@@ -38,6 +38,7 @@ export interface DeliveryHubProps {
   acceptance?: AcceptanceSyncStatus | null;
   renderScenarioAction?: (storyId: string | null) => ReactNode;
   onFocusEntity?: (entityRef: string, lens?: 'engineering') => void;
+  onDebugFlow?: (storyId: string, entityRef: string) => void;
   onClose: () => void;
   onRestoreFocus: () => void;
 }
@@ -53,6 +54,7 @@ export const DeliveryHub = ({
   renderScenarioAction,
   onClose,
   onFocusEntity,
+  onDebugFlow,
   onRestoreFocus,
 }: DeliveryHubProps) => {
   const [view, setView] = useState<DeliveryView>('flow-review');
@@ -252,6 +254,7 @@ export const DeliveryHub = ({
                 }
                 stale={!current}
                 onFocusEntity={onFocusEntity}
+                onDebugFlow={onDebugFlow}
               />
             )}
           </TabsContent>

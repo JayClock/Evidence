@@ -132,6 +132,7 @@ export function FlowReviewWorkspace({
   initialNegativeId,
   stale,
   onFocusEntity,
+  onDebugFlow,
 }: {
   analysis: LiveDeliveryPreview;
   activeStoryId: string | null;
@@ -144,6 +145,7 @@ export function FlowReviewWorkspace({
   initialNegativeId?: string | undefined;
   stale: boolean;
   onFocusEntity?: ((ref: string) => void) | undefined;
+  onDebugFlow?: ((storyId: string, entityRef: string) => void) | undefined;
 }) {
   const [filter, setFilter] = useState<FlowFilter>('all');
   const [mode, setMode] = useState('routes');
@@ -332,6 +334,17 @@ export function FlowReviewWorkspace({
                   )
                 }
                 onFocusEntity={onFocusEntity}
+                onDebug={
+                  onDebugFlow &&
+                  result.story &&
+                  selectedStep?.routeId === selectedId
+                    ? () =>
+                        onDebugFlow(
+                          result.story!.storyId,
+                          selected.route.entityRef,
+                        )
+                    : undefined
+                }
                 selectedNegativeId={negativeCase?.id}
                 onSelectNegative={setSelectedNegativeId}
               />

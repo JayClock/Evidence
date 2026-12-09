@@ -68,7 +68,8 @@ import {
   type SelectionActionsProps,
 } from './CanvasIntentBar';
 import { CanvasScopeLegendPill } from './CanvasScopeLegendPill';
-import { useDevOverlay } from './DevOverlayContext';
+import { useLiveChain } from './LiveChainContext';
+import { LivePlaybackDock } from './LivePlaybackDock';
 import { longestSegmentMidpoint } from './edgeLabels';
 import { CanvasConversationDock } from './CanvasConversationDock';
 import { ContextGroupNode, EntityNode } from './EntityNode';
@@ -88,7 +89,7 @@ import type {
 import {
   boundsOf,
   convertLayoutToReactFlow,
-  projectDevEdges,
+  projectLiveChainEdges,
   type CanvasFlowEdge,
   type CanvasFlowNode,
 } from './useReactFlowAdapter';
@@ -157,8 +158,6 @@ interface CanvasViewportProps
   onSelectNode: CanvasInteraction['onSelectNode'];
   onSelectEdge: CanvasInteraction['onSelectEdge'];
   /** Reveal an authored edge before centering it, including folded contexts. */
-  onFocusArchitectureEdge?: (id: string) => void;
-  onFocusArchitectureEntity?: (id: string) => void;
   onClearSelection: () => void;
 }
 
@@ -334,11 +333,9 @@ const CanvasSurface = ({
   onFrameComplete,
   onSelectNode,
   onSelectEdge,
-  onFocusArchitectureEdge,
-  onFocusArchitectureEntity,
   onClearSelection,
 }: CanvasViewportProps) => {
-  const { snapshot, suspended } = useDevOverlay();
+  const { overlay: chainOverlay } = useLiveChain();
   const {
     fitBounds,
     setCenter,
@@ -512,10 +509,10 @@ const CanvasSurface = ({
     ],
   );
   const canvasEdges = useMemo(() => {
-    if (snapshot === null) return edges;
-    const additions = projectDevEdges(layout, snapshot, scope, hoveredEdgeId);
-    return additions.length ? [...edges, ...additions] : edges;
-  }, [edges, snapshot, layout, scope, hoveredEdgeId]);
+    return chainOverlay
+      ? [...edges, ...projectLiveChainEdges(layout, chainOverlay, scope)]
+      : edges;
+  }, [edges, chainOverlay, layout, scope]);
 
   const patchEdgeGuides = useMemo(() => {
     const guides = new Map<
@@ -995,8 +992,7 @@ const CanvasSurface = ({
       )}
       data-region="canvas-viewport"
       data-canvas-mode={viewMode}
-      data-dev-overlay={snapshot !== null}
-      data-architecture-suspended={suspended || undefined}
+      data-live-chain={!!chainOverlay}
       data-flow-id={flowHighlight?.storyId}
       style={
         flowHighlight
@@ -1208,6 +1204,7 @@ const CanvasSurface = ({
                 : '展开对话'}
             </Button>
           )}
+          <LivePlaybackDock />
           <div hidden={hideComposer} className="shrink-0">
             <CanvasIntentBar
               composerSlot={composerSlot}
@@ -1235,8 +1232,6 @@ const CanvasSurface = ({
           selectedScope={scope?.contextId ?? null}
           onScopeChange={onScopeChange}
           viewMode={viewMode}
-          onFocusEdge={onFocusArchitectureEdge}
-          onFocusEntity={onFocusArchitectureEntity}
         />
         {hud && (
           <div

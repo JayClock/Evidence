@@ -1,9 +1,7 @@
 import type { ReactNode } from 'react';
-import { Badge, cn } from '@evidence/desktop-ui-kit';
-
-import { useDevOverlay } from './DevOverlayContext';
-import { ArchitectureRoutes } from './ArchitectureRoutes';
-import { EVOLUTION_TIERS } from './architectureStyles';
+import { Badge, Button, cn } from '@evidence/desktop-ui-kit';
+import { chainRunLabel, useLiveChain } from './LiveChainContext';
+import type { LiveChainStatus } from '@evidence/canvas-interaction';
 import {
   isEvidenceEntity,
   isParticipantEntity,
@@ -50,7 +48,14 @@ interface NodeCardProps {
   onDoubleClick?: (nodeId: string) => void;
 }
 
-const EMPTY_ROUTES = [] as const;
+export const chainStatusStyle = {
+  locked: ['未到达', 'var(--color-border-strong)'],
+  ready: ['可运行', 'var(--color-dev-accent)'],
+  passed: ['通过', 'var(--color-success)'],
+  async: ['202 Async', 'var(--color-chart-4)'],
+  failed: ['未通过', 'var(--color-destructive)'],
+  guard: ['防线命中', 'var(--color-destructive)'],
+} satisfies Record<LiveChainStatus, readonly [string, string]>;
 
 const businessTime = (entity: EntityAST): string | null => {
   if (!isEvidenceEntity(entity)) return null;
@@ -190,13 +195,12 @@ export const NodeCard = ({
     : primarySelected
       ? 'ring-2 ring-primary ring-offset-1'
       : 'ring-2 ring-primary/65';
-  const { snapshot, stale } = useDevOverlay();
-  const devNode = snapshot?.nodes.get(entity.id);
+  const chain = useLiveChain();
+  const step = !virtual && !outOfScope ? chain.stepOf(entity.id) : undefined;
+  const status = chain.overlay?.nodes
+    .get(entity.id)
+    ?.find(({ ref }) => ref === step?.ref)?.status;
   const standard = viewMode === 'standard';
-  const tier =
-    standard && devNode?.stabilityTier
-      ? EVOLUTION_TIERS[devNode.stabilityTier]
-      : undefined;
   const token = CATEGORY_TOKENS[entity.category];
   const time = businessTime(entity);
   const shape = entityShape(entity);
@@ -216,14 +220,13 @@ export const NodeCard = ({
   );
   const remaining =
     summary.remainingAttributes + summary.attributes.length - fields.length;
-  const socket = devNode?.isSocket;
-  const categoryAccent = socket ? 'var(--color-success)' : token.stroke;
+  const categoryAccent = token.stroke;
   const borderColor = frozen
     ? FLOW_HIGHLIGHT_STYLES.frozenStroke
-    : standard
-      ? 'var(--color-border-strong)'
-      : socket
-        ? categoryAccent
+    : status
+      ? chainStatusStyle[status][1]
+      : standard
+        ? 'var(--color-border-strong)'
         : token.borderMuted;
   const inspectHint = onDoubleClick ? '双击查看对象详情' : undefined;
   const activate = (event: {
@@ -250,8 +253,7 @@ export const NodeCard = ({
       data-category={entity.category}
       data-flow-role={flowOverlay?.role}
       data-flow-progress={progress}
-      data-evolution-tier={devNode?.stabilityTier}
-      data-evolution-socket={socket || undefined}
+      data-chain-status={status}
       data-participant-role={participantRole}
       data-node-shape={shape}
       data-pill={pill || undefined}
@@ -263,6 +265,7 @@ export const NodeCard = ({
         selected ? selectionClass : '',
         highlighted && !selected ? 'ring-2 ring-ring' : '',
         dimmed ? 'opacity-20' : 'opacity-100',
+        step ? 'pb-7' : '',
       ].join(' ')}
       style={{
         opacity:
@@ -274,7 +277,9 @@ export const NodeCard = ({
             ? `0 0 0 2px ${flowColor}`
             : undefined,
         borderStyle:
-          frozen || progress === 'upcoming' || socket ? 'dashed' : undefined,
+          frozen || progress === 'upcoming' || status === 'locked'
+            ? 'dashed'
+            : undefined,
         pointerEvents: outOfScope ? 'none' : undefined,
         left: box.x,
         top: box.y,
@@ -311,14 +316,6 @@ export const NodeCard = ({
         }
       }}
     >
-      {tier && (
-        <span
-          aria-hidden="true"
-          data-evolution-accent=""
-          className="pointer-events-none absolute inset-x-0 top-0 h-0.5 rounded-t-[inherit]"
-          style={{ backgroundColor: tier.stroke }}
-        />
-      )}
       {ringColor && (
         <span
           aria-hidden="true"
@@ -383,18 +380,6 @@ export const NodeCard = ({
           {roleBadge}
         </span>
       )}
-      {devNode?.asyncWaitPoint || devNode?.isCalculator ? (
-        <Badge
-          variant="info"
-          className={cn(
-            'pointer-events-none absolute right-1 z-1',
-            roleBadge ? '-top-6' : '-top-2',
-          )}
-          data-architecture-node-badge=""
-        >
-          {devNode.asyncWaitPoint ? '异步等待' : '计算器'}
-        </Badge>
-      ) : null}
       <header
         className={
           standard
@@ -430,11 +415,6 @@ export const NodeCard = ({
         className={`flex min-h-0 max-w-full flex-col justify-center gap-0.5 overflow-hidden px-2 text-[9px] leading-tight ${standard ? 'flex-1' : ''}`}
       >
         <div className="flex min-w-0 max-w-full items-center gap-1 empty:hidden">
-          {socket && (
-            <Badge variant="success" data-evidence-socket="">
-              能力插槽
-            </Badge>
-          )}
           {summary.compensation && (
             <Badge
               variant="role"
@@ -536,15 +516,6 @@ export const NodeCard = ({
           />
         ) : null}
       </div>
-      {snapshot &&
-      (devNode?.projectionHealth || (stale && isEvidenceEntity(entity))) ? (
-        <ArchitectureRoutes
-          routes={devNode?.routes ?? EMPTY_ROUTES}
-          health={devNode?.projectionHealth}
-          entrypoint={devNode?.isEntrypoint}
-          stale={stale}
-        />
-      ) : null}
       {standard && !virtual ? (
         <div
           data-card-meta=""
@@ -598,6 +569,43 @@ export const NodeCard = ({
   return (
     <>
       {card}
+      {step && status && (
+        <div
+          className="nodrag nopan absolute z-2 flex items-center justify-between gap-1 rounded-b border-t border-border bg-surface px-2 text-[10px]"
+          style={{
+            left: box.x + 3,
+            top: box.y + box.height - 27,
+            width: box.width - 6,
+            height: 26,
+          }}
+        >
+          <span
+            className="min-w-0 truncate font-semibold"
+            style={{ color: chainStatusStyle[status][1] }}
+            title={JSON.stringify(step.receipt?.captures)}
+          >
+            {chainStatusStyle[status][0]}
+            {step.receipt?.status && status !== 'async'
+              ? ` · ${step.receipt.status}`
+              : ''}
+            {step.receipt ? ` · ${step.receipt.durationMs} ms` : ''}
+          </span>
+          {step.url && (
+            <Button
+              size="xs"
+              variant={step.receipt ? 'outline' : 'default'}
+              disabled={chain.busy}
+              onClick={(event) => {
+                event.stopPropagation();
+                chain.focusStep(step.ref, step.entityId);
+                chain.invoke([{ stepRef: step.ref }]);
+              }}
+            >
+              {chainRunLabel(!!step.receipt)}
+            </Button>
+          )}
+        </div>
+      )}
       {sequenceBadge && (
         <div
           className="absolute -top-2 -left-2 z-2"

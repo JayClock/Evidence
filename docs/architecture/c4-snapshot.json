@@ -357,11 +357,11 @@
   },
   "project": "evidence",
   "sourceDigests": {
-    "i18n.zh-CN.json": "8311d099b851cc41aa72ebeb8ca43eb691d4e3b22f193f5c8924810ff95e1080",
+    "i18n.zh-CN.json": "c16a3ddeb6f294293650499d7e7a3d178a8d8976ad9a506994a53dddd2ad4825",
     "likec4.config.json": "a86c4d03e9d89cc07a882a9a8e8f2bacb5807bf70a1e23fe52bb38a46b8a3efa",
     "model-context.c4": "935d0a0a211ecbc7df762e1c81785f0879999b302aff13f08d3ed9f4e3c76659",
     "model-core-libs.c4": "e47788df1e4b561b6ccb9b2455792a1ca1f4e6298d6aef08082cb98637144edb",
-    "model-desktop-libs.c4": "6f5daaed140eb9d6a8d24ecdf281a1e137fb4f1f9349e4839efb4392b6a9e758",
+    "model-desktop-libs.c4": "ede4efc7272bdefef67291909c5cc9627faffc3bc2af4b238fa695521b224038",
     "specification.c4": "2b00b3c182092eea5c60aea6a2aa89ccca4e5308b97a70ad36df78fde7e8692e",
     "views.c4": "367895ea9e1870a11e466ea9960a97524195962545d12ead89eea975f0ed81ff",
     "tools/architecture/render-c4-svg.mjs": "bc8e0bac6302b8e17523cf16a6c8cc05b319a7037f940825472f2b4156fd02b8",
@@ -409,7 +409,7 @@
     "Consumes browser-safe delivery routes and hypermedia types",
     "Consumes preload window.evidenceAPI types",
     "Consumes projected routes, hypermedia, and OpenAPI",
-    "Delegates project persistence, story and settings IPC, artifacts and agent sessions",
+    "Delegates project persistence, story, settings and chain-debug IPC, artifacts and agent sessions",
     "Discovers workspace & loads .evidence/model/",
     "Discovers workspaces and writes derived files",
     "Edits models in projection and hypermedia tests",
@@ -445,7 +445,7 @@
     "Loads workspace sources and syncs draft delivery through managed I/O",
     "Mounts AI modeling & patch review dock",
     "Mounts API delivery hub",
-    "Mounts React Flow canvas screen",
+    "Mounts React Flow canvas and live chain controls",
     "Mounts blueprint/text ingestion wizard",
     "Mounts entity & rule inspector",
     "Mounts key-data ledger",
@@ -551,14 +551,14 @@
     "Writes changed .evidence/model/*.json atomically"
   ],
   "svgDigests": {
-    "agent-mcp-en.svg": "43041be611cf16e2e958554a8287afba2e182db9556c6427a62c09d4aa42267e",
-    "agent-mcp-zh.svg": "435f2363b47445b11dad49bef296d7ffbc81b4508c61f90367e963d3bb717d14",
+    "agent-mcp-en.svg": "2f88a6cde7b915368bf5ce609cbfb4372d219b1dd00fe788bb7db2fa085add78",
+    "agent-mcp-zh.svg": "4bb96f0623a1a695f83a93c816b4e6c92ae00f5ec5a2f1cb24fcaa0e75446b31",
     "containers-en.svg": "3659974c76986d5f2adfdf28ceacb279469fdd304e1ceddd4b1af1dc3f6e9de2",
     "containers-zh.svg": "af1385fbaca4cf02c99523e556c8a74f0659615bd55c4b471ff3b940d0bf1963",
     "core-pipeline-en.svg": "ff1e066f07e3418edd094f1e829741c37983fb690a2bd4575a7a1413c7272abf",
     "core-pipeline-zh.svg": "9838f2cf16c2e4cb7b7f5ef4d57478705b2539584644d552b61cd4b7a1881c01",
-    "desktop-workbench-en.svg": "352233cb7ddc1db01450bd7f63cc1d892870d92116c58ccc02ec7abd278ab532",
-    "desktop-workbench-zh.svg": "a04ece3117823ce0ef80cc8e8489ee0decd4fa45909c4baffa46c337ae5896d0",
+    "desktop-workbench-en.svg": "2008c4b0ce69eed4f81def5e77ca8441c423f224da2d4d5c1b638f017d1148b6",
+    "desktop-workbench-zh.svg": "8681d8a6361a975bd448ce98910011531bf6fa26d3e754101da0739ecf1f6b8c",
     "flow-desktop-mcp-write-en.svg": "bc4cb0dc2ac30863ed58507329be162bdc9d391c2bbfae5b2e0fabc178bac769",
     "flow-desktop-mcp-write-zh.svg": "d521e3e129e46499fc7fdf41c51282790d420bce4a43fd7c37fd1ae658b6e801",
     "flow-schema-to-acceptance-en.svg": "7431b9fd3ca1195d06dbfb736aedec640f44dfb4a754a364268d834609cbfb88",
@@ -1244,7 +1244,7 @@
       "source": "evidence.desktop-host",
       "target": "evidence.libs.desktop-services",
       "kind": "inproc",
-      "title": "Delegates project persistence, story and settings IPC, artifacts and agent sessions"
+      "title": "Delegates project persistence, story, settings and chain-debug IPC, artifacts and agent sessions"
     },
     {
       "source": "evidence.desktop-host",
@@ -1334,7 +1334,7 @@
       "source": "evidence.desktop-renderer",
       "target": "evidence.libs.desktop-feature-canvas",
       "kind": "inproc",
-      "title": "Mounts React Flow canvas screen"
+      "title": "Mounts React Flow canvas and live chain controls"
     },
     {
       "source": "evidence.desktop-renderer",
@@ -1496,7 +1496,7 @@
       "source": "evidence.libs.desktop-contracts",
       "target": "evidence.libs.evidence-acceptance",
       "kind": "inproc",
-      "title": "Shares contract diff DTO types"
+      "title": "Shares contract diff and live chain receipt DTO types"
     },
     {
       "source": "evidence.libs.desktop-contracts",
@@ -1598,7 +1598,7 @@
       "source": "evidence.libs.desktop-feature-canvas",
       "target": "evidence.libs.evidence-canvas-interaction",
       "kind": "inproc",
-      "title": "Computes swimlane layout and edge paths"
+      "title": "Computes swimlane layout, edge paths and live chain projection"
     },
     {
       "source": "evidence.libs.desktop-feature-canvas",
@@ -1838,7 +1838,13 @@
       "source": "evidence.libs.desktop-services",
       "target": "evidence.libs.evidence-acceptance-compiler",
       "kind": "inproc",
-      "title": "Projects negative defenses for live delivery previews"
+      "title": "Projects story steps and negative defenses for live delivery"
+    },
+    {
+      "source": "evidence.libs.desktop-services",
+      "target": "evidence.libs.evidence-acceptance",
+      "kind": "inproc",
+      "title": "Runs window-scoped hypermedia debug sessions with contract stubs or a configured backend"
     },
     {
       "source": "evidence.libs.desktop-services",

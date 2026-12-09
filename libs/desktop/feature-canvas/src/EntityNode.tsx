@@ -1,4 +1,3 @@
-import { EVOLUTION_TIER_LABELS } from '@evidence/canvas-interaction';
 import { Handle, Position, type NodeProps } from '@xyflow/react';
 import {
   Button,
@@ -11,8 +10,6 @@ import {
 } from '@evidence/desktop-ui-kit';
 
 import { useCanvasInteraction } from './CanvasInteractionContext';
-import { useDevOverlay } from './DevOverlayContext';
-import { ARCHITECTURE_CONTEXTS } from './architectureStyles';
 import { NodeCard } from './NodeCard';
 import { FlowSequenceBadge } from './FlowSequenceBadge';
 import { flowNodeOpacity, FLOW_HIGHLIGHT_STYLES } from './colors';
@@ -222,10 +219,6 @@ export const EntityNode = ({ data }: NodeProps<EntityFlowNode>) => {
 export const ContextGroupNode = ({ data }: NodeProps<ContextFlowNode>) => {
   const { focusedContractId, onFoldContext, flowActive, viewMode } =
     useCanvasInteraction();
-  const { snapshot } = useDevOverlay();
-  const service = snapshot?.contexts.get(data.contextId);
-  const architecture = service && ARCHITECTURE_CONTEXTS[service.contextKind];
-  const prefixes = service?.routePrefixes ?? [];
   const removals = data.removals;
   const foldLabel =
     viewMode === 'simplified' ? '收起为合约角色' : '合约上下文角色化';
@@ -234,8 +227,6 @@ export const ContextGroupNode = ({ data }: NodeProps<ContextFlowNode>) => {
       role="group"
       aria-label={data.label}
       data-context-id={data.contextId}
-      data-context-kind={service?.contextKind}
-      data-evolution-tier={service?.stabilityTier}
       className={[
         'h-full w-full rounded-lg border border-dashed transition-opacity duration-150',
         data.dimmed ? 'opacity-30' : 'opacity-100',
@@ -246,17 +237,14 @@ export const ContextGroupNode = ({ data }: NodeProps<ContextFlowNode>) => {
             ? FLOW_HIGHLIGHT_STYLES.dimOpacity
             : undefined,
         pointerEvents: 'none',
-        backgroundColor: architecture
-          ? `color-mix(in srgb, ${architecture.fill} 65%, var(--color-surface))`
-          : data.kind === 'domain'
+        backgroundColor:
+          data.kind === 'domain'
             ? 'color-mix(in srgb, var(--color-domain-participant-subtle) 55%, transparent)'
             : 'color-mix(in srgb, var(--color-surface) 72%, transparent)',
         borderColor:
-          architecture?.stroke ??
-          (data.kind === 'domain'
+          data.kind === 'domain'
             ? 'var(--color-domain-participant-border)'
-            : 'var(--color-border-strong)'),
-        borderStyle: architecture?.borderStyle,
+            : 'var(--color-border-strong)',
       }}
     >
       <div className="absolute inset-x-4 top-2 flex flex-col gap-0.5 text-[11px] font-medium tracking-wide text-secondary-foreground">
@@ -287,21 +275,6 @@ export const ContextGroupNode = ({ data }: NodeProps<ContextFlowNode>) => {
                 {foldLabel}
               </Button>
             )}
-          {architecture && (
-            <Badge
-              className="pointer-events-auto ml-auto max-w-[65%] truncate"
-              variant={architecture.variant}
-              title={[
-                service && EVOLUTION_TIER_LABELS[service.stabilityTier],
-                service?.summary,
-                ...prefixes,
-              ]
-                .filter(Boolean)
-                .join(' · ')}
-            >
-              {architecture.label} {prefixes.join(' · ')}
-            </Badge>
-          )}
           {removals && (
             <Badge
               variant="outline"

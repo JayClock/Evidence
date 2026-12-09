@@ -1,8 +1,5 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
-import { createDomainGraph } from '@evidence/model-core';
-import { createDesktopArchitectureFixture } from '@evidence/desktop-testing';
-import { DevOverlayProvider } from './DevOverlayContext';
+import { describe, expect, it } from 'vitest';
 import { CanvasScopeLegendPill } from './CanvasScopeLegendPill';
 import { CATEGORY_TOKENS, FLOW_HIGHLIGHT_STYLES } from './colors';
 import { pointOnRoute } from './edgeLabels';
@@ -102,61 +99,6 @@ describe('CanvasScopeLegendPill', () => {
       expect(sample.textContent).toBe('');
     }
     expect(screen.queryByText(/业务反例|拒收场景|负向拒绝/)).toBeNull();
-  });
-
-  it('switches architecture legends and cycles the warning count in order', () => {
-    const graph = createDomainGraph(createDesktopArchitectureFixture());
-    const onFocusEdge = vi.fn();
-    const legend = <CanvasScopeLegendPill onFocusEdge={onFocusEdge} />;
-    const { rerender } = render(
-      <DevOverlayProvider graph={graph} enabled>
-        {legend}
-      </DevOverlayProvider>,
-    );
-    fireEvent.click(screen.getByRole('button', { name: '工程图例' }));
-    for (const label of [
-      '渠道上下文',
-      '核心履约',
-      '领域上下文',
-      '能力支撑',
-      '同步签约切换',
-      '异步履约窗口',
-    ])
-      expect(screen.getByText(label)).toBeVisible();
-
-    rerender(
-      <DevOverlayProvider graph={graph} enabled>
-        {legend}
-      </DevOverlayProvider>,
-    );
-    for (const label of [
-      '核心骨架',
-      '策略独立演化',
-      '高频变化边界',
-      '已隔离 0',
-    ])
-      expect(screen.getByText(label)).toBeVisible();
-    const count = screen.getByRole('button', {
-      name: '未隔离直连 2，定位下一条',
-    });
-    for (const edge of [
-      'relation.carrier-1',
-      'relation.carrier-2',
-      'relation.carrier-1',
-    ]) {
-      fireEvent.click(count);
-      expect(onFocusEdge).toHaveBeenLastCalledWith(edge);
-    }
-
-    rerender(
-      <DevOverlayProvider graph={graph} enabled suspended>
-        {legend}
-      </DevOverlayProvider>,
-    );
-    expect(
-      screen.getByRole('complementary', { name: '业务图例' }),
-    ).toBeVisible();
-    expect(count).not.toBeInTheDocument();
   });
 });
 

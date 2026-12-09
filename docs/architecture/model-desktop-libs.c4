@@ -105,7 +105,7 @@ model {
       }
       -[inproc]-> evidence.libs.desktop-contracts 'Uses canvas IPC types'
       -[inproc]-> evidence.libs.desktop-ui-kit 'Renders controls and theme tokens'
-      -[inproc]-> evidence.libs.evidence-canvas-interaction 'Computes swimlane layout and edge paths'
+      -[inproc]-> evidence.libs.evidence-canvas-interaction 'Computes swimlane layout, edge paths and live chain projection'
       -[inproc]-> evidence.libs.evidence-model-core 'Queries DomainGraph and reads diagnostic overlays'
       -[inproc]-> evidence.libs.evidence-model-session 'Dispatches typed operator mutations'
       -[inproc]-> evidence.libs.evidence-schema 'Reads AST entities and relationships'
@@ -253,7 +253,7 @@ model {
   // Desktop Renderer (Browser UI) composition edges
   evidence.desktop-renderer -[inproc]-> evidence.libs.desktop-contracts 'Consumes preload window.evidenceAPI types'
   evidence.desktop-renderer -[inproc]-> evidence.libs.desktop-feature-agent 'Mounts AI modeling & patch review dock'
-  evidence.desktop-renderer -[inproc]-> evidence.libs.desktop-feature-canvas 'Mounts React Flow canvas screen'
+  evidence.desktop-renderer -[inproc]-> evidence.libs.desktop-feature-canvas 'Mounts React Flow canvas and live chain controls'
   evidence.desktop-renderer -[inproc]-> evidence.libs.desktop-feature-delivery 'Mounts API delivery hub'
   evidence.desktop-renderer -[inproc]-> evidence.libs.desktop-feature-diagnostics 'Mounts problems panel'
   evidence.desktop-renderer -[inproc]-> evidence.libs.desktop-feature-ingestion 'Mounts blueprint/text ingestion wizard'

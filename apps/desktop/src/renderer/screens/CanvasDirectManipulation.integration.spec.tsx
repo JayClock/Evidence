@@ -32,35 +32,15 @@ const details = () => {
 };
 
 describe('direct manipulation in the desktop editor', () => {
-  it('locates folded warnings and reviews AI roleification before updating the dependency', async () => {
+  it('reviews AI roleification from a modeled relationship', async () => {
     const document = createDesktopArchitectureFixture();
     const api = readyProject(document);
     const { container } = render(editor);
     await readyCanvas();
-    const frame = () =>
-      container.querySelector(
-        '[data-context-id="8f48cdbe-082f-5872-ac0e-24f9de7b0acc"]',
-      );
-    fireEvent.click(
-      screen.getByRole('button', { name: '收起为合约角色：承运合同' }),
-    );
-    expect(frame()).toBeNull();
     fireEvent.keyDown(window, { key: 'D', shiftKey: true });
-    fireEvent.click(screen.getByRole('button', { name: '工程图例' }));
-    const next = screen.getByRole('button', {
-      name: '未隔离直连 2，定位下一条',
-    });
-    for (const id of ['relation.carrier-1', 'relation.carrier-2']) {
-      fireEvent.click(next);
-      expect(frame()).toBeInTheDocument();
-      expect(container.querySelector(`[data-edge-id="${id}"]`)).toHaveAttribute(
-        'aria-pressed',
-        'true',
-      );
-    }
-    fireEvent.keyDown(screen.getByRole('dialog', { name: '工程图例' }), {
-      key: 'Escape',
-    });
+    fireEvent.click(
+      container.querySelector('[data-edge-id="relation.carrier-2"]')!,
+    );
     expect(api.calls.persistence).toHaveLength(0);
     const alert = within(
       details().getByRole('region', { name: '未隔离跨合同直连' }),
@@ -134,13 +114,6 @@ describe('direct manipulation in the desktop editor', () => {
     expect(
       saved?.relationships.some(({ id }) => id === 'relation.carrier-2'),
     ).toBe(false);
-    fireEvent.click(screen.getByRole('button', { name: '工程图例' }));
-    expect(
-      screen.getByRole('button', { name: '未隔离直连 1，定位下一条' }),
-    ).toBeVisible();
-    expect(
-      container.querySelector('[data-evolution-socket]'),
-    ).toHaveTextContent('能力插槽');
   });
 
   it('inspects an endpoint without offering manual object deletion or role rebinding', async () => {
@@ -363,7 +336,7 @@ describe('direct manipulation in the desktop editor', () => {
         '[data-region="canvas-viewport"]',
       );
       fireEvent.keyDown(window, { key: 'D', shiftKey: true });
-      expect(viewport).toHaveAttribute('data-dev-overlay', 'true');
+      expect(screen.getByRole('region', { name: '链式联调' })).toBeVisible();
       const proposal = screen.getByRole('button', { name: /^商品报价（/ });
       fireEvent.click(proposal);
       fireEvent.click(screen.getByRole('button', { name: /^商品询价（/ }), {
@@ -440,8 +413,10 @@ describe('direct manipulation in the desktop editor', () => {
         expect(
           container.querySelector(`[data-overlay-node-id="${id}"]`),
         ).toHaveAttribute('data-overlay-change', 'modified');
-      expect(viewport).toHaveAttribute('data-dev-overlay', 'false');
-      expect(viewport).toHaveAttribute('data-architecture-suspended', 'true');
+      expect(viewport).toHaveAttribute('data-live-chain', 'false');
+      expect(
+        screen.getByRole('button', { name: '▶ 运行全链路' }),
+      ).toBeDisabled();
       const settle = screen.getByRole('button', { name: decision });
       expect(settle).toBeDisabled();
       await act(async () => {
@@ -460,8 +435,6 @@ describe('direct manipulation in the desktop editor', () => {
       });
       for (const key of ['Delete', 'Backspace'])
         fireEvent.keyDown(proposal, { key });
-      expect(viewport).toHaveAttribute('data-dev-overlay', 'true');
-      expect(viewport).not.toHaveAttribute('data-architecture-suspended');
       expect(container.querySelector('[data-overlay-node-id]')).toBeNull();
       if (decision === '撤销修改') {
         expect(api.agentMock.liveModel()?.document).toEqual(document);

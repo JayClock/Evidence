@@ -1,3 +1,4 @@
+export { NegativeCasesTable } from './inspector/NegativeCasesTable.js';
 export {
   resolveInspectorHeaderMeta,
   type InspectorHeaderMeta,

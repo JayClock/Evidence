@@ -18,7 +18,7 @@ const lenses = [
   {
     value: 'engineering',
     label: '工程视角',
-    description: '展示属性、约束、关系和实体的接口映射。',
+    description: '保留属性与约束，在画布直接运行 HATEOAS 请求和负向用例。',
   },
 ] as const;
 

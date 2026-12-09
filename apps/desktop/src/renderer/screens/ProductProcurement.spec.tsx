@@ -1,4 +1,3 @@
-import { buildDeliveryRoutes } from '@evidence/api/delivery';
 import path from 'node:path';
 
 import {
@@ -8,13 +7,12 @@ import {
   waitFor,
   within,
 } from '@testing-library/react';
-import { beforeAll, describe, expect, it, vi } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 
 import { readModelDirectory } from '@evidence/model-io';
 import type { DomainModelDocument } from '@evidence/schema';
 
 import { EditorScreen } from './EditorScreen';
-import { livePreviewOf } from '@evidence/desktop-services';
 import {
   installDesktopApi,
   projectSummary,
@@ -107,53 +105,6 @@ describe('EditorScreen with product-procurement', () => {
     );
     expect(container.querySelectorAll(cardinalities)).toHaveLength(2);
     expect(screen.getByRole('button', { name: '工程图例' })).toBeVisible();
-  });
-
-  it('uses the live delivery projection for service boundaries, signing and compact route badges', async () => {
-    const api = installDesktopApi({
-      openResult: {
-        success: true,
-        project: projectSummary({ name: document.manifest.name }),
-        document,
-        issues: [],
-      },
-    });
-    vi.spyOn(api.projects, 'deliveryLivePreview').mockImplementation(
-      async (input) => ({
-        success: true,
-        analysis: await livePreviewOf(input, {
-          schemaVersion: '1.0',
-          selectedOptionalRouteIds: buildDeliveryRoutes(input.document).map(
-            (route) => route.id,
-          ),
-        }),
-      }),
-    );
-    const { container } = render(
-      <EditorScreen rootPath="/models/product-procurement" />,
-    );
-    const toggle = await screen.findByRole('button', { name: '画布工程透视' });
-    expect(container.querySelector('[data-architecture-routes]')).toBeNull();
-    fireEvent.click(toggle);
-    expect(
-      container.querySelector('[data-architecture-edge="async_wait"]'),
-    ).toBeInTheDocument();
-    await waitFor(() => {
-      expect(
-        container.querySelector('[data-context-kind="channel"]'),
-      ).toBeInTheDocument();
-      expect(
-        container.querySelector('[data-architecture-edge="sync_sign"]'),
-      ).toBeInTheDocument();
-      expect(
-        container.querySelector('[data-architecture-routes="compact"]'),
-      ).toHaveTextContent(/GET|POST/);
-    });
-    expect(
-      container.querySelector('[data-evolution-tier="core_skeleton"]'),
-    ).toBeInTheDocument();
-    expect(container.querySelector('[data-architecture-routes]')).toBeVisible();
-    expect(api.calls.persistence).toHaveLength(0);
   });
 
   it('opens the inspector for a canvas node', async () => {

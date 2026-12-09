@@ -7,7 +7,7 @@ import {
   rmSync,
   writeFileSync,
 } from 'node:fs';
-import { link, mkdir, rename, rm, writeFile } from 'node:fs/promises';
+import { link, mkdir, mkdtemp, rename, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import writeFileAtomic from 'write-file-atomic';
 
@@ -65,6 +65,21 @@ const writeFileDurably = (
   // Only the staged directory is private; file-level rename here would be redundant.
   writeFileSync(destination, content, { flag: 'wx', flush: true });
 };
+
+/** Publishes a generated tree under a fresh child of an existing directory. */
+export async function writeNewExportDirectory(
+  parent: string,
+  outputs: Readonly<Record<string, string>>,
+): Promise<string> {
+  const directory = await mkdtemp(path.join(parent, 'evidence-chain-'));
+  try {
+    writeDirectoryAtomically(directory, outputs);
+    return directory;
+  } catch (error) {
+    await rm(directory, { recursive: true, force: true });
+    throw error;
+  }
+}
 
 /**
  * Replaces a generated directory, keeping the old one when anything fails.

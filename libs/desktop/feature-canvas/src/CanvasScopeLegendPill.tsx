@@ -1,5 +1,4 @@
 import { useId } from 'react';
-import { RefreshCw } from 'lucide-react';
 import {
   Button,
   Popover,
@@ -14,8 +13,8 @@ import type {
   CanvasViewMode,
   ContextLayoutGroup,
 } from '@evidence/canvas-interaction';
-import { useDevOverlay } from './DevOverlayContext';
-import { ArchitectureLegend, EvolutionSummary } from './ArchitectureLegend';
+import { useLiveChain } from './LiveChainContext';
+import { chainStatusStyle } from './NodeCard';
 
 import {
   CATEGORY_TOKENS,
@@ -48,39 +47,20 @@ export function CanvasScopeLegendPill({
   contextGroups = [],
   selectedScope = null,
   onScopeChange,
-  onFocusEdge,
-  onFocusEntity,
 }: {
   compact?: boolean;
   viewMode?: CanvasViewMode;
   contextGroups?: readonly ContextLayoutGroup[];
   selectedScope?: string | null;
   onScopeChange?: (id: string | null) => void;
-  onFocusEdge?: (id: string) => void;
-  onFocusEntity?: (id: string) => void;
 }) {
   const id = useId();
-  const { snapshot, stale } = useDevOverlay();
+  const chain = useLiveChain();
   const standard = viewMode === 'standard';
-  const title = snapshot ? '工程图例' : '业务图例';
-  const summary = snapshot && (
-    <>
-      <EvolutionSummary
-        snapshot={snapshot}
-        onFocusEdge={onFocusEdge}
-        onFocusEntity={stale ? undefined : onFocusEntity}
-      />
-      {stale && (
-        <span
-          title="服务拓扑待刷新"
-          className="inline-flex items-center text-warning"
-        >
-          <RefreshCw aria-hidden="true" className="size-3" />
-          <span className="sr-only">服务拓扑待刷新</span>
-        </span>
-      )}
-    </>
-  );
+  const title = chain.enabled ? '工程图例' : '业务图例';
+  const summary = chain.enabled ? (
+    <span className="text-muted-foreground">HATEOAS 联调</span>
+  ) : null;
   return (
     <aside
       aria-label={title}
@@ -88,7 +68,7 @@ export function CanvasScopeLegendPill({
       data-evidence-capture-hide=""
       className={cn(
         'pointer-events-auto flex h-8 min-w-0 items-center gap-2 rounded-full border bg-surface/95 px-3 text-[11px] whitespace-nowrap shadow-sm @max-[460px]/canvas:gap-1 @max-[460px]/canvas:px-2',
-        standard || snapshot ? 'border-dev-border' : 'border-border',
+        standard ? 'border-dev-border' : 'border-border',
       )}
     >
       {onScopeChange && (
@@ -137,7 +117,7 @@ export function CanvasScopeLegendPill({
             type="button"
             variant="ghost"
             size="xs"
-            aria-label={snapshot ? title : '图例说明'}
+            aria-label={chain.enabled ? title : '图例说明'}
             className="size-6 shrink-0 rounded-full p-0"
           >
             ?
@@ -151,8 +131,17 @@ export function CanvasScopeLegendPill({
           className="max-h-(--radix-popover-content-available-height) w-56 space-y-2 overflow-auto text-[11px]"
         >
           {compact && summary}
-          {snapshot ? (
-            <ArchitectureLegend />
+          {chain.enabled ? (
+            Object.entries(chainStatusStyle).map(([key, [label, color]]) => (
+              <div key={key} className="flex items-center gap-2">
+                <i
+                  aria-hidden="true"
+                  className="size-2 rounded-full"
+                  style={{ backgroundColor: color }}
+                />
+                {label}
+              </div>
+            ))
           ) : (
             <BusinessLegendEntries standard={standard} />
           )}

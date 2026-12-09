@@ -157,10 +157,10 @@
     <text x="1963" y="470.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">接收 PatchTransaction</text>
   </g>
   <g class="c4-edge" data-id="13xohr2">
-    <path d="M 1793 585 C 1761 553, 1722 521, 1679 502 C 1395 381, 1293 456, 985 472 C 858 479, 815 446, 701 502 C 665 520, 634 549, 607 577" fill="none" stroke="#94a3b8" stroke-opacity="0.82" stroke-width="2.2" marker-end="url(#arrow-gray)"/>
-    <rect x="962" y="434" width="249" height="48" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
-    <text x="1086.5" y="452" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">委托项目持久化、故事和设置 IPC、</text>
-    <text x="1086.5" y="470" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">产物生成与智能体会话</text>
+    <path d="M 1793 585 C 1761 553, 1722 521, 1679 502 C 1392 380, 1289 455, 978 472 C 854 479, 812 448, 701 502 C 665 520, 634 549, 608 578" fill="none" stroke="#94a3b8" stroke-opacity="0.82" stroke-width="2.2" marker-end="url(#arrow-gray)"/>
+    <rect x="965" y="434" width="243" height="48" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
+    <text x="1086.5" y="452" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">委托项目持久化、故事、设置及联调</text>
+    <text x="1086.5" y="470" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">IPC、产物生成与智能体会话</text>
   </g>
   <g class="c4-edge" data-id="giospb">
     <path d="M 1706 757 C 1697 760, 1688 762, 1679 765 C 1532 804, 1133 747, 996 813 C 966 827, 972 849, 945 868 C 900 899, 882 894, 832 916 C 821 920, 810 925, 799 930" fill="none" stroke="#94a3b8" stroke-opacity="0.82" stroke-width="2.2" marker-end="url(#arrow-gray)"/>

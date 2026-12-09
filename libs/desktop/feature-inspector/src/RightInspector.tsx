@@ -85,9 +85,6 @@ export const RightInspector = ({
             quickMutate={quickMutate}
             onDispatchIntent={onDispatchIntent}
             selectedAttribute={selection.attributeName}
-            delivery={delivery}
-            onOpenDelivery={onOpenDelivery}
-            onSelectNode={onSelectNode}
           />
         </div>
       );

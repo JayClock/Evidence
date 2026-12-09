@@ -1,11 +1,12 @@
-import { ipcMain, type WebContents } from 'electron';
+import { BrowserWindow, dialog, ipcMain, type WebContents } from 'electron';
 import {
+  ChainExportSchema,
   ChainInvokeSchema,
   ChainSessionIdSchema,
   ChainStartSchema,
 } from '@evidence/desktop-contracts/chainDebug';
 import { CHAIN_DEBUG_IPC_CHANNELS as channels } from '@evidence/desktop-contracts/ipc';
-import { startChainDebug } from '@evidence/desktop-services';
+import { saveChainSuite, startChainDebug } from '@evidence/desktop-services';
 
 type Session = Awaited<ReturnType<typeof startChainDebug>>;
 interface Entry {
@@ -79,6 +80,22 @@ export function registerChainDebugIpc(
   ipcMain.handle(channels.resetSession, ({ sender }, raw: unknown) =>
     current(sender, ChainSessionIdSchema.parse(raw)).reset(),
   );
+  ipcMain.handle(channels.exportSuite, async ({ sender }, raw: unknown) => {
+    const { id, format, save } = ChainExportSchema.parse(raw);
+    const session = current(sender, id);
+    const files = await session.exportSuite(format);
+    if (!save) return { files };
+    const window = BrowserWindow.fromWebContents(sender);
+    if (!window) throw new Error('联调窗口已关闭。');
+    const { canceled, filePaths } = await dialog.showOpenDialog(window, {
+      title: '选择联调套件导出位置',
+      properties: ['openDirectory', 'createDirectory'],
+    });
+    const [parent] = filePaths;
+    if (canceled || !parent) return { files };
+    current(sender, id);
+    return { files, directory: await saveChainSuite(parent, files) };
+  });
   ipcMain.handle(channels.stopSession, async ({ sender }, raw: unknown) => {
     const id = ChainSessionIdSchema.parse(raw);
     const entry = sessions.get(sender);

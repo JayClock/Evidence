@@ -1,5 +1,7 @@
 import type { FlowStepRouteContext } from '@evidence/api/delivery';
 import { useMemo } from 'react';
+import { useLiveChain } from '@evidence/desktop-feature-canvas';
+import { ChainStepDrawer } from './ChainStepDrawer';
 import type { LiveDeliveryPreview } from '@evidence/desktop-contracts/delivery';
 import type { CanvasQuickMutatorActions } from '@evidence/desktop-contracts/canvas';
 import { InspectorShell } from '../../components/layout/InspectorShell';
@@ -24,6 +26,8 @@ export const EditorDetailsRail = ({
   gateReport,
   analysis,
   deliveryStale,
+  debugFlowId,
+  onChooseDebugFlow,
   selectionError,
   onPlayStory,
   quickMutate,
@@ -36,6 +40,8 @@ export const EditorDetailsRail = ({
   revealOnGraph: (nodeId: string) => void;
   analysis: LiveDeliveryPreview | null;
   deliveryStale?: boolean;
+  debugFlowId?: string;
+  onChooseDebugFlow: (id: string) => void;
   selectionError?: string | null;
   onPlayStory: (storyId?: string) => void;
   gateReport: SensorReport | null;
@@ -87,6 +93,25 @@ export const EditorDetailsRail = ({
     selectedFlowId,
     storyFlows,
   ]);
+  const chain = useLiveChain();
+  const entityId =
+    state.selection.kind === 'entities' && state.selection.nodeIds.length === 1
+      ? state.selection.primaryId
+      : undefined;
+  const preferredRef = flowStepRoute
+    ? `${flowStepRoute.storyId}#${flowStepRoute.stepId}`
+    : undefined;
+  const step = entityId
+    ? chain.stepOf(entityId, preferredRef)
+    : state.selection.kind === 'none'
+      ? chain.snapshot?.steps[0]
+      : undefined;
+  const showChain =
+    engineeringLens &&
+    (state.selection.kind === 'none' ||
+      (state.selection.kind === 'entities' &&
+        state.selection.nodeIds.length === 1 &&
+        !state.selection.attributeName));
   if (ledgerActive) return null;
   const showInspector =
     selectedFlowId === null ||
@@ -135,7 +160,7 @@ export const EditorDetailsRail = ({
           </DropdownMenuItem>
         )
       }
-      collapsed={rightRailCollapsed}
+      collapsed={rightRailCollapsed && !engineeringLens}
       onReturnToCanvas={returnToCanvas}
       returnOnEscape={
         selectedFlowId === null && patchReview.review === null && !threadOpen
@@ -146,36 +171,46 @@ export const EditorDetailsRail = ({
           {selectionError}
         </p>
       )}
-      <RightInspector
-        delivery={{
-          engineeringLens,
-          preview: analysis,
-          stale: deliveryStale,
-          flowStepRoute,
-        }}
-        onOpenDelivery={surfaces.layout.openDelivery}
-        onPlayStory={onPlayStory}
-        graph={state.graph}
-        selection={state.selection}
-        gateReport={
-          gateReport && {
-            ...gateReport,
-            breakingChangeCount:
-              analysis?.apiSummary.breakingChangeCount ??
-              gateReport.apiSummary?.breakingChangeCount,
+      {showChain && (
+        <ChainStepDrawer
+          analysis={analysis}
+          flowId={debugFlowId}
+          chooseFlow={onChooseDebugFlow}
+          step={step}
+        />
+      )}
+      {(!showChain || !step) && (
+        <RightInspector
+          delivery={{
+            engineeringLens,
+            preview: analysis,
+            stale: deliveryStale,
+            flowStepRoute,
+          }}
+          onOpenDelivery={surfaces.layout.openDelivery}
+          onPlayStory={onPlayStory}
+          graph={state.graph}
+          selection={state.selection}
+          gateReport={
+            gateReport && {
+              ...gateReport,
+              breakingChangeCount:
+                analysis?.apiSummary.breakingChangeCount ??
+                gateReport.apiSummary?.breakingChangeCount,
+            }
           }
-        }
-        quickMutate={quickMutate}
-        onDispatchIntent={
-          modelActionsBlocked
-            ? undefined
-            : (intent) => {
-                story.pause();
-                return dispatchIntent(intent);
-              }
-        }
-        onSelectNode={revealOnGraph}
-      />
+          quickMutate={quickMutate}
+          onDispatchIntent={
+            modelActionsBlocked
+              ? undefined
+              : (intent) => {
+                  story.pause();
+                  return dispatchIntent(intent);
+                }
+          }
+          onSelectNode={revealOnGraph}
+        />
+      )}
     </InspectorShell>
   );
 };

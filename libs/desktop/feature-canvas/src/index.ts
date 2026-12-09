@@ -11,4 +11,8 @@ export {
   type ZoomDirection,
 } from './CanvasViewport.js';
 export type { CanvasViewMode } from '@evidence/canvas-interaction';
-export { DevOverlayProvider } from './DevOverlayContext.js';
+export {
+  LiveChainProvider,
+  useLiveChain,
+  chainRunLabel,
+} from './LiveChainContext.js';

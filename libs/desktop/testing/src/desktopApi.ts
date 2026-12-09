@@ -421,6 +421,7 @@ export const installDesktopApi = ({
   };
   const api: DesktopApiMock = {
     chainDebug: {
+      exportSuite: noChain,
       startSession: noChain,
       invoke: noChain,
       resetSession: noChain,

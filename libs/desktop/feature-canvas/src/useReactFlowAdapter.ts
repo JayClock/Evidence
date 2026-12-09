@@ -6,13 +6,13 @@ import {
   type CollapsedContextProjection,
   type ContextScope,
   type DomainGraphLayout,
-  type DevOverlaySnapshot,
+  type LiveChainOverlaySnapshot,
+  type LiveChainEdge,
   type FlowEdgeOverlay,
   type FlowHighlightResult,
   type FlowNodeOverlay,
   type LayoutEdge,
   type LayoutNode,
-  type Point,
 } from '@evidence/canvas-interaction';
 import {
   primaryNodeIdOf,
@@ -29,7 +29,6 @@ import {
 import type { ContextKind } from '@evidence/schema';
 
 import type { CardSummary } from './cardSummary';
-import { HYPERMEDIA_EDGES } from './architectureStyles';
 import type {
   ModelOverlay,
   OverlayChange,
@@ -71,6 +70,7 @@ export interface FulfillmentEdgeData extends Record<string, unknown> {
   canRoleify: boolean;
   canSetCardinality: boolean;
   flowOverlay?: FlowEdgeOverlay;
+  chain?: LiveChainEdge;
   activeVisit?: FlowEdgeOverlay['badges'][number];
   stepMuted: boolean;
   label: string;
@@ -347,113 +347,75 @@ export const convertLayoutToReactFlow = ({
   return { nodes, edges };
 };
 
-/** View-only edges reuse routes already placed by the canonical layout. */
-export function projectDevEdges(
+/** Reuse canonical model routes when available; otherwise use a view-only segment. */
+export function projectLiveChainEdges(
   layout: DomainGraphLayout,
-  snapshot: DevOverlaySnapshot,
+  snapshot: LiveChainOverlaySnapshot,
   scope: ContextScope | null,
-  hoveredEdgeId: string | null,
 ): CanvasFlowEdge[] {
-  const edges: CanvasFlowEdge[] = [];
-  const visible = (ref: string) =>
-    scope === null || scope.nodeIds.has(ref) || scope.contextIds.has(ref);
-  const append = (
-    id: string,
-    source: string,
-    target: string,
-    points: readonly Point[],
-    crossContext: boolean,
-    protocol = false,
-  ) => {
-    const marker = snapshot.edges.get(id);
-    const startPoint = points[0];
-    const endPoint = points.at(-1);
-    if (
-      !marker ||
-      !visible(source) ||
-      !visible(target) ||
-      !startPoint ||
-      !endPoint
-    )
-      return;
-    const label =
-      marker.badge ??
-      (marker.hypermediaStatus
-        ? HYPERMEDIA_EDGES[marker.hypermediaStatus].label
-        : '超媒体迁移');
-    edges.push({
-      id,
-      type: 'fulfillmentEdge',
-      source,
-      target,
-      sourceHandle: 'source',
-      targetHandle: 'target',
-      selectable: false,
-      focusable: false,
-      zIndex: 2,
-      data: {
-        edge: {
-          relationshipId: id,
-          sourceRef: source,
-          targetRef: target,
-          kind: 'references',
+  return snapshot.edges.flatMap((chain) => {
+    const { source, target, stepRef, label } = chain;
+    if (scope && (!scope.nodeIds.has(source) || !scope.nodeIds.has(target)))
+      return [];
+    const from = layout.nodeById.get(source);
+    const to = layout.nodeById.get(target);
+    if (!from || !to) return [];
+    const points =
+      layout.edges.find(
+        (edge) => edge.sourceRef === source && edge.targetRef === target,
+      )?.points ??
+      layout.fulfillmentPairs.find(
+        (pair) => pair.requestId === source && pair.confirmationId === target,
+      )?.points ??
+      routeStraightEdgeBetweenBoxes(from.worldBox, to.worldBox);
+    const startPoint = points?.[0];
+    const endPoint = points?.at(-1);
+    if (!points || !startPoint || !endPoint) return [];
+    const id = `chain:${stepRef}`;
+    const crossContext = from.contextId !== to.contextId;
+    return [
+      {
+        id,
+        type: 'fulfillmentEdge',
+        source,
+        target,
+        sourceHandle: 'source',
+        targetHandle: 'target',
+        selectable: false,
+        focusable: false,
+        zIndex: 2,
+        data: {
+          edge: {
+            relationshipId: id,
+            sourceRef: source,
+            targetRef: target,
+            kind: 'references',
+            label,
+            points,
+            route: { startPoint, bendPoints: points.slice(1, -1), endPoint },
+            crossContext,
+            dashed: true,
+            arrow: true,
+          },
+          chain,
           label,
-          points,
-          route: { startPoint, bendPoints: points.slice(1, -1), endPoint },
-          crossContext,
-          dashed: true,
-          arrow: protocol,
+          modeled: false,
+          highlighted: false,
+          hovered: false,
+          dimmed: false,
+          outOfScope: false,
+          selected: false,
+          isCrossContext: crossContext,
+          canRoleify: false,
+          canSetCardinality: false,
+          stepMuted: false,
+          hoverRole: null,
+          cardinality: {},
+          diagnosticSeverity: null,
         },
-        label,
-        modeled: false,
-        highlighted: false,
-        hovered: hoveredEdgeId === id,
-        dimmed: false,
-        outOfScope: false,
-        selected: false,
-        isCrossContext: crossContext,
-        canRoleify: false,
-        canSetCardinality: false,
-        stepMuted: false,
-        hoverRole: null,
-        cardinality: {},
-        diagnosticSeverity: null,
       },
-    });
-  };
-  for (const {
-    relationshipId,
-    sourceRef,
-    targetRef,
-    points,
-  } of layout.architectureEdges)
-    append(relationshipId, sourceRef, targetRef, points, true);
-  for (const {
-    id,
-    requestId,
-    confirmationId,
-    points,
-  } of layout.fulfillmentPairs)
-    append(id, requestId, confirmationId, points, false);
-  for (const { id, sourceRef, targetRef } of snapshot.protocolEdges) {
-    const source = layout.nodeById.get(sourceRef);
-    const target = layout.nodeById.get(targetRef);
-    if (!source || !target) continue;
-    const points = routeStraightEdgeBetweenBoxes(
-      source.worldBox,
-      target.worldBox,
-    );
-    if (!points) continue;
-    append(
-      id,
-      sourceRef,
-      targetRef,
-      points,
-      source.contextId !== target.contextId,
-      true,
-    );
-  }
-  return edges;
+    ];
+  });
 }
 
 /**

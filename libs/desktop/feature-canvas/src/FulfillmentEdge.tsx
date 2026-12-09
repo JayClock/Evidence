@@ -14,12 +14,7 @@ import { diagnosticColor } from './diagnosticColor';
 import { EdgeLabelRenderer, useStore, type EdgeProps } from '@xyflow/react';
 
 import { useCanvasInteraction } from './CanvasInteractionContext';
-import { useDevOverlay } from './DevOverlayContext';
-import {
-  ELASTICITY_EDGES,
-  EVOLUTION_EDGES,
-  HYPERMEDIA_EDGES,
-} from './architectureStyles';
+import { useLiveChain } from './LiveChainContext';
 import type { Point } from '@evidence/canvas-interaction';
 import {
   EDGE_STYLES,
@@ -54,11 +49,63 @@ export const FulfillmentEdge = ({ data }: EdgeProps<FulfillmentFlowEdge>) => {
     onInspect,
     viewMode,
     graph,
-    edgeOrigins,
   } = useCanvasInteraction();
-  const { snapshot } = useDevOverlay();
+  const { focusStep } = useLiveChain();
 
   if (data === undefined) return null;
+  if (data.chain) {
+    const { available, breach, stepRef, target, label } = data.chain;
+    const points = data.edge.points.map(({ x, y }) => `${x},${y}`).join(' ');
+    const center = longestSegmentMidpoint(data.edge.points);
+    const stroke = breach
+      ? 'var(--color-warning)'
+      : available
+        ? 'var(--color-dev-accent)'
+        : 'var(--color-border-strong)';
+    return (
+      <g data-live-chain-edge={available ? 'available' : 'locked'}>
+        <polyline
+          points={points}
+          fill="none"
+          stroke={stroke}
+          strokeWidth={2}
+          strokeDasharray={breach || !available ? '5 4' : undefined}
+        />
+        {available && (
+          <polyline
+            aria-hidden="true"
+            points={points}
+            fill="none"
+            stroke="var(--color-surface)"
+            strokeWidth={1.5}
+            strokeDasharray="3 15"
+            className="pointer-events-none motion-safe:animate-[evidence-flow-travel_1s_linear_infinite]"
+          />
+        )}
+        <EndArrow points={data.edge.points} color={stroke} />
+        {center && available && (
+          <EdgeLabelRenderer>
+            <button
+              type="button"
+              className="nopan nodrag pointer-events-auto absolute z-[7] rounded-full border bg-surface px-2 py-0.5 font-mono text-[10px] font-semibold focus-visible:outline-2"
+              style={{
+                borderColor: stroke,
+                color: stroke,
+                transform: `translate(-50%, -50%) translate(${center.x}px, ${center.y}px)`,
+              }}
+              onClick={(event) => {
+                event.stopPropagation();
+                focusStep(stepRef, target);
+              }}
+            >
+              {breach ? 'breachBranch · ' : ''}
+              {label}
+            </button>
+          </EdgeLabelRenderer>
+        )}
+      </g>
+    );
+  }
 
   const {
     edge,
@@ -77,50 +124,6 @@ export const FulfillmentEdge = ({ data }: EdgeProps<FulfillmentFlowEdge>) => {
     reviewChange,
   } = data;
 
-  const origins = edgeOrigins?.get(edge.relationshipId)?.relationshipIds ?? [];
-  const candidates = snapshot
-    ? [edge.relationshipId, ...origins].flatMap((id) => {
-        const overlay = snapshot.edges.get(id);
-        return overlay ? [{ id, overlay }] : [];
-      })
-    : [];
-  const exposed = candidates.find(
-    ({ overlay }) => overlay.couplingStatus === 'exposed_coupling',
-  );
-  const exposedOrigin = exposed?.id;
-  const marker = (
-    exposed ??
-    candidates.find(
-      ({ overlay }) => overlay.couplingStatus === 'isolated_socket',
-    ) ??
-    candidates[0]
-  )?.overlay;
-  const edgeStatus = marker?.couplingStatus;
-  const hypermedia =
-    candidates.find(
-      ({ overlay }) => overlay.hypermediaStatus === 'broken_overlay',
-    ) ??
-    candidates.find(({ overlay }) => overlay.hypermediaStatus === 'breach') ??
-    candidates.find(({ overlay }) => overlay.hypermediaStatus === 'active');
-  const hypermediaStatus = hypermedia?.overlay.hypermediaStatus;
-  const rels = [
-    ...new Set(candidates.flatMap(({ overlay }) => overlay.rels ?? [])),
-  ];
-  const protocolStyle = hypermediaStatus
-    ? HYPERMEDIA_EDGES[hypermediaStatus]
-    : undefined;
-  const architectureStyle =
-    edgeStatus && edgeStatus !== 'neutral'
-      ? EVOLUTION_EDGES[edgeStatus]
-      : marker?.flowMode
-        ? ELASTICITY_EDGES[marker.flowMode]
-        : undefined;
-  const protocolEdge = edge.relationshipId.startsWith('api-network:');
-  const architectureBadge =
-    marker?.badge ?? (protocolEdge ? protocolStyle?.label : undefined);
-  const badgeStyle =
-    architectureStyle ?? (protocolEdge ? protocolStyle : undefined);
-
   const midpoint = pointOnRoute(edge.points, 0.5);
   const direction = activeVisit ?? flowOverlay;
   const sideLink = flowOverlay?.participantLink;
@@ -132,9 +135,6 @@ export const FulfillmentEdge = ({ data }: EdgeProps<FulfillmentFlowEdge>) => {
   const badgePoint = flowOverlay?.badges.length
     ? longestSegmentMidpoint(edge.points)
     : undefined;
-  const architecturePoint = architectureBadge
-    ? longestSegmentMidpoint(edge.points)
-    : undefined;
   const badgeBounds =
     badgePoint && flowOverlay
       ? {
@@ -143,13 +143,7 @@ export const FulfillmentEdge = ({ data }: EdgeProps<FulfillmentFlowEdge>) => {
           halfHeight: 12,
           inverseZoom: true,
         }
-      : architecturePoint && architectureBadge
-        ? {
-            center: architecturePoint,
-            halfWidth: architectureBadge.length * 5.5 + 7,
-            halfHeight: 9,
-          }
-        : undefined;
+      : undefined;
   const backgroundStroke =
     viewMode === 'standard' && !data.selected && !hovered
       ? EDGE_STYLES.engineeringStroke
@@ -165,12 +159,11 @@ export const FulfillmentEdge = ({ data }: EdgeProps<FulfillmentFlowEdge>) => {
           ? FLOW_HIGHLIGHT_STYLES.frozenStroke
           : direction
             ? FLOW_HIGHLIGHT_STYLES[direction.role]
-            : (architectureStyle?.stroke ??
-              (hoverRole
-                ? EDGE_STYLES[hoverRole]
-                : edge.kind === 'role_refs'
-                  ? EDGE_STYLES.role_refs
-                  : backgroundStroke));
+            : hoverRole
+              ? EDGE_STYLES[hoverRole]
+              : edge.kind === 'role_refs'
+                ? EDGE_STYLES.role_refs
+                : backgroundStroke;
   const opacity =
     outOfScope || (flowActive && dimmed)
       ? FLOW_HIGHLIGHT_STYLES.dimOpacity
@@ -183,19 +176,11 @@ export const FulfillmentEdge = ({ data }: EdgeProps<FulfillmentFlowEdge>) => {
           : stepMuted
             ? FLOW_HIGHLIGHT_STYLES.flowStepDimOpacity
             : dimmed && !hovered
-              ? architectureStyle
-                ? 0.55
-                : 0.16
+              ? 0.16
               : 1;
   const interactive = !outOfScope;
-  const paintedStroke = reviewChange
-    ? OVERLAY_COLOR[reviewChange]
-    : hypermediaStatus === 'broken_overlay' ||
-        (!direction && (hypermediaStatus === 'breach' || protocolEdge))
-      ? (protocolStyle?.stroke ?? stroke)
-      : stroke;
-
-  const selectable = interactive && (data.modeled || !!exposedOrigin);
+  const paintedStroke = reviewChange ? OVERLAY_COLOR[reviewChange] : stroke;
+  const selectable = interactive && data.modeled;
   const quick =
     selectable && data.modeled && !flowActive ? onQuickMutate : undefined;
   const editableCardinality =
@@ -208,7 +193,7 @@ export const FulfillmentEdge = ({ data }: EdgeProps<FulfillmentFlowEdge>) => {
           showUnset || !!(cardinality.source && cardinality.target),
         )
       : null;
-  const select = () => onSelectEdge(exposedOrigin || edge.relationshipId);
+  const select = () => onSelectEdge(edge.relationshipId);
   const inspect = () => {
     select();
     onInspect?.();
@@ -230,11 +215,6 @@ export const FulfillmentEdge = ({ data }: EdgeProps<FulfillmentFlowEdge>) => {
       data-selected={data.selected || undefined}
       data-edge-id={edge.relationshipId}
       data-edge-kind={edge.kind}
-      data-architecture-edge={
-        edgeStatus === 'neutral' ? marker?.flowMode : edgeStatus
-      }
-      data-hypermedia-status={hypermediaStatus}
-      data-hypermedia-rels={rels.length ? rels.join(' ') : undefined}
       data-hover-role={hoverRole ?? undefined}
       data-flow-role={direction?.role}
       data-flow-progress={progress}
@@ -245,16 +225,12 @@ export const FulfillmentEdge = ({ data }: EdgeProps<FulfillmentFlowEdge>) => {
           : opacity
       }
       tabIndex={selectable || (interactive && hiddenLabels) ? 0 : undefined}
-      role={selectable ? 'button' : architectureBadge ? 'img' : undefined}
+      role={selectable ? 'button' : undefined}
       aria-pressed={selectable ? data.selected : undefined}
       aria-label={
-        rels.length
-          ? `${selectable ? '选择关系：' : ''}${label} · ${protocolStyle?.label} · ${rels.join('、')}`
-          : architectureBadge
-            ? `${selectable ? '选择关系：' : ''}${label}${label === architectureBadge ? '' : ` · ${architectureBadge}`}${hiddenLabels ? ` · ${hiddenLabels.join('、')}` : ''}`
-            : hiddenLabels
-              ? `${label}：${hiddenLabels.join('、')}`
-              : `选择关系：${label}`
+        hiddenLabels
+          ? `${label}：${hiddenLabels.join('、')}`
+          : `选择关系：${label}`
       }
       className="focus-visible:outline-2 focus-visible:outline-primary"
       onClick={
@@ -313,16 +289,6 @@ export const FulfillmentEdge = ({ data }: EdgeProps<FulfillmentFlowEdge>) => {
           pointerEvents="none"
         />
       )}
-      {edgeStatus === 'exposed_coupling' && (
-        <polyline
-          points={points}
-          fill="none"
-          stroke={EVOLUTION_EDGES.exposed_coupling.stroke}
-          strokeWidth={7}
-          opacity={0.24}
-          pointerEvents="none"
-        />
-      )}
       {diagnosticSeverity === null ? null : (
         <polyline
           points={points}
@@ -353,9 +319,6 @@ export const FulfillmentEdge = ({ data }: EdgeProps<FulfillmentFlowEdge>) => {
           path={`M ${points}`}
         />
       )}
-      {rels.length ? (
-        <title>{`${protocolStyle?.label} · ${rels.join('、')}`}</title>
-      ) : null}
       <polyline
         points={points}
         fill="none"
@@ -366,28 +329,24 @@ export const FulfillmentEdge = ({ data }: EdgeProps<FulfillmentFlowEdge>) => {
             ? 3.5
             : sideLink
               ? 1.5
-              : highlighted || hovered || architectureStyle
+              : highlighted || hovered
                 ? EDGE_STYLES.activeWidth
                 : EDGE_STYLES.width
         }
         strokeDasharray={
-          hypermediaStatus === 'broken_overlay'
-            ? HYPERMEDIA_EDGES.broken_overlay.dash
-            : sideLink
-              ? EDGE_STYLES.dashed
-              : progress === 'blocked'
-                ? FLOW_HIGHLIGHT_STYLES.frozenDash
-                : progress === 'upcoming'
-                  ? EDGE_STYLES.dashed
-                  : progress === 'completed'
-                    ? undefined
-                    : direction
-                      ? flowStrokeDasharray(direction.role)
-                      : architectureStyle
-                        ? architectureStyle.dash
-                        : edge.dashed
-                          ? EDGE_STYLES.dashed
-                          : undefined
+          sideLink
+            ? EDGE_STYLES.dashed
+            : progress === 'blocked'
+              ? FLOW_HIGHLIGHT_STYLES.frozenDash
+              : progress === 'upcoming'
+                ? EDGE_STYLES.dashed
+                : progress === 'completed'
+                  ? undefined
+                  : direction
+                    ? flowStrokeDasharray(direction.role)
+                    : edge.dashed
+                      ? EDGE_STYLES.dashed
+                      : undefined
         }
         style={{
           pointerEvents: interactive ? 'stroke' : 'none',
@@ -433,33 +392,6 @@ export const FulfillmentEdge = ({ data }: EdgeProps<FulfillmentFlowEdge>) => {
           </div>
         </EdgeLabelRenderer>
       )}
-      {architectureBadge && architecturePoint && badgeStyle && badgeBounds && (
-        <g
-          aria-hidden="true"
-          data-architecture-edge-badge=""
-          transform={`translate(${architecturePoint.x}, ${architecturePoint.y})`}
-          pointerEvents={selectable ? 'all' : 'none'}
-        >
-          <rect
-            x={-badgeBounds.halfWidth}
-            y={-9}
-            width={badgeBounds.halfWidth * 2}
-            height={18}
-            rx={9}
-            fill="var(--color-surface)"
-            stroke={badgeStyle.stroke}
-          />
-          <text
-            y={3.5}
-            fontSize={10}
-            fontWeight={600}
-            textAnchor="middle"
-            fill={badgeStyle.stroke}
-          >
-            {architectureBadge}
-          </text>
-        </g>
-      )}
       {cardinalityPoints &&
         (['source', 'target'] as const).map((end) => {
           const value = cardinality[end];
@@ -498,7 +430,7 @@ export const FulfillmentEdge = ({ data }: EdgeProps<FulfillmentFlowEdge>) => {
             </ul>
           </div>
         </EdgeLabelRenderer>
-      ) : hovered && !architectureBadge ? (
+      ) : hovered ? (
         <g
           transform={`translate(${midpoint.x}, ${midpoint.y - 28})`}
           data-responsibility-popover=""

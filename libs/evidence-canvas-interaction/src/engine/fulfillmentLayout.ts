@@ -272,20 +272,15 @@ function collectFreeEdges(
     string,
     { sourceId: string; targetId: string; weight: number }
   >();
-  for (const [edges, weight] of [
-    [root.edges, 1],
-    [root.architectureEdges, 0.5],
-  ] as const) {
-    for (const edge of edges ?? []) {
-      const from = ownerOf.get(edge.sourceId);
-      const to = ownerOf.get(edge.targetId);
-      if (from === undefined || to === undefined || from === to) continue;
-      const [sourceId, targetId] = from < to ? [from, to] : [to, from];
-      const key = JSON.stringify([sourceId, targetId]);
-      const existing = pairs.get(key);
-      if (existing) existing.weight += weight;
-      else pairs.set(key, { sourceId, targetId, weight });
-    }
+  for (const edge of root.edges ?? []) {
+    const from = ownerOf.get(edge.sourceId);
+    const to = ownerOf.get(edge.targetId);
+    if (from === undefined || to === undefined || from === to) continue;
+    const [sourceId, targetId] = from < to ? [from, to] : [to, from];
+    const key = JSON.stringify([sourceId, targetId]);
+    const existing = pairs.get(key);
+    if (existing) existing.weight++;
+    else pairs.set(key, { sourceId, targetId, weight: 1 });
   }
   return [...pairs.values()];
 }
@@ -357,15 +352,11 @@ export const computeFulfillmentLayout = (
     }
   }
   const business = root.edges ?? [];
-  const architecture = root.architectureEdges ?? [];
   const routes = routeOrthogonalEdges({
     boxes,
     cards: cardIds,
     topControls: boundaryNodes,
-    edges: [
-      ...business.map((edge) => ({ ...edge, required: true })),
-      ...architecture.map((edge) => ({ ...edge, required: false })),
-    ],
+    edges: business.map((edge) => ({ ...edge, required: true })),
   });
   let right = 0;
   let bottom = 0;
@@ -390,7 +381,7 @@ export const computeFulfillmentLayout = (
       node.y! -= top;
     }
   }
-  for (const edge of [...business, ...architecture]) {
+  for (const edge of business) {
     const points = routes.get(edge.id);
     edge.points =
       left || top

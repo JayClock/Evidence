@@ -1,4 +1,4 @@
-import { DevOverlayProvider } from '@evidence/desktop-feature-canvas';
+import { LiveChainProvider } from '@evidence/desktop-feature-canvas';
 import { useLayoutEffect, useMemo, useState } from 'react';
 import { Sparkles } from 'lucide-react';
 import { createModelSession, primaryNodeIdOf } from '@evidence/model-session';
@@ -31,6 +31,8 @@ import { useAiConfiguration } from '../state/AiConfiguration';
 import { AgentSessionProvider } from '../state/AgentSessionState';
 import { useEditorSession } from '../state/useEditorSession';
 import { EditorCanvasStage } from './editor/EditorCanvasStage';
+import { EngineeringChainToolbar } from './editor/EngineeringChainToolbar';
+import type { ChainSnapshot } from '@evidence/desktop-contracts/chainDebug';
 import { EditorDetailsRail } from './editor/EditorDetailsRail';
 import { EditorHeader } from './editor/EditorHeader';
 import { ProjectLoader } from './editor/ProjectLoader';
@@ -154,12 +156,82 @@ const EditorWorkspace = ({
   const { persistence } = state;
   const pendingPersistence = persistence.kind !== 'persisted';
   const externalConflict = persistence.kind === 'conflict';
+  const [formatRevision, setFormatRevision] = useState(0);
+  const [savingFormat, setSavingFormat] = useState(false);
+  const [waitingForFormat, setWaitingForFormat] =
+    useState<ChainSnapshot['format']>();
+  const [formatError, setFormatError] = useState<string>();
   const delivery = useDeliveryHub(
     window.evidenceAPI.projects,
     project.rootPath,
     state.session,
     initialDocument,
-    ai?.settingsRevision,
+    (ai?.settingsRevision ?? 0) + formatRevision,
+  );
+  const engineering = surfaces.canvasLens === 'engineering';
+  const [debugFlow, setDebugFlow] = useState<string>();
+  const storyFlows = delivery.analysis?.storyFlows;
+  const flowId = (
+    storyFlows?.find(
+      ({ storyId }) => storyId === (debugFlow ?? selectedFlowId),
+    ) ??
+    storyFlows?.find(({ kind }) => kind === 'primary') ??
+    storyFlows?.[0]
+  )?.storyId;
+  const chainFormat = delivery.analysis?.hypermediaFormat;
+  if (waitingForFormat !== undefined && waitingForFormat === chainFormat)
+    setWaitingForFormat(undefined);
+  const changingFormat =
+    savingFormat ||
+    (!delivery.error &&
+      waitingForFormat !== undefined &&
+      waitingForFormat !== chainFormat);
+  const changeFormat = async (format: ChainSnapshot['format']) => {
+    if (format === chainFormat || changingFormat) return;
+    setSavingFormat(true);
+    setFormatError(undefined);
+    const settings = window.evidenceAPI.settings;
+    try {
+      const before = await settings.getWorkspace(project.rootPath);
+      if (!before.success) throw new Error(before.error);
+      const result = await settings.updateWorkspace({
+        rootPath: project.rootPath,
+        expectedRevision: before.data.revision,
+        config: {
+          ...before.data.config,
+          delivery: {
+            ...before.data.config.delivery,
+            hypermediaFormat: format,
+          },
+        },
+      });
+      if (!result.success) throw new Error(result.error);
+      setWaitingForFormat(format);
+      setFormatRevision((revision) => revision + 1);
+    } catch (error) {
+      setFormatError(error instanceof Error ? error.message : String(error));
+    } finally {
+      setSavingFormat(false);
+    }
+  };
+  const chainEnabled =
+    engineering &&
+    !reviewPending &&
+    !delivery.stale &&
+    !ledgerActive &&
+    !isDeliveryOpen &&
+    !changingFormat;
+  const chainRequest = useMemo(
+    () =>
+      delivery.analysis && chainFormat && flowId
+        ? {
+            rootPath: project.rootPath,
+            document: state.document,
+            flowId,
+            format: chainFormat,
+          }
+        : undefined,
+    [project.rootPath, state.document, flowId, chainFormat, delivery.analysis],
   );
   const deliverySync =
     !delivery.stale && delivery.analysis?.savedDelivery
@@ -223,13 +295,13 @@ const EditorWorkspace = ({
   ) : null;
 
   return (
-    <DevOverlayProvider
+    <LiveChainProvider
+      api={window.evidenceAPI.chainDebug}
       graph={state.graph}
-      enabled={surfaces.canvasLens === 'engineering'}
-      suspended={patchReview.review !== null}
-      stale={delivery.stale}
-      topology={delivery.analysis?.preview}
+      enabled={engineering}
+      request={chainEnabled ? chainRequest : undefined}
       network={delivery.analysis?.preview.network}
+      focusEntity={focusNode}
     >
       <div
         ref={workspaceRef}
@@ -246,6 +318,18 @@ const EditorWorkspace = ({
           openCommands={() => setPaletteOpen(true)}
         />
 
+        {engineering && !ledgerActive && (
+          <EngineeringChainToolbar
+            format={chainFormat}
+            changing={changingFormat || delivery.stale || reviewPending}
+            onFormat={(format) => void changeFormat(format)}
+          />
+        )}
+        {formatError && (
+          <p role="alert" className="px-3 text-xs text-destructive">
+            {formatError}
+          </p>
+        )}
         {liveModel.error === null ? null : (
           <p role="alert">实时诊断同步失败：{liveModel.error}</p>
         )}
@@ -341,7 +425,7 @@ const EditorWorkspace = ({
                 defaultSize={30}
                 minSize={18}
                 maxSize={selectedFlowId ? 45 : 40}
-                collapsible
+                collapsible={!engineering}
                 collapsedSize={0}
                 onCollapse={() => setRightRailCollapsed(true)}
                 onExpand={() => setRightRailCollapsed(false)}
@@ -350,12 +434,14 @@ const EditorWorkspace = ({
                 <EditorDetailsRail
                   analysis={delivery.analysis}
                   deliveryStale={delivery.stale}
+                  debugFlowId={flowId}
+                  onChooseDebugFlow={setDebugFlow}
                   selectionError={delivery.error}
-                  onPlayStory={(storyId) =>
-                    storyId
-                      ? playback.openStory(storyId)
-                      : playback.playCoreStory()
-                  }
+                  onPlayStory={(storyId) => {
+                    setDebugFlow(undefined);
+                    if (storyId) playback.openStory(storyId);
+                    else playback.playCoreStory();
+                  }}
                   state={state}
                   surfaces={surfaces}
                   modeling={modeling}
@@ -384,6 +470,14 @@ const EditorWorkspace = ({
             }
             onFocusEntity={(entityRef, lens) => {
               if (lens) surfaces.applyCanvasLens(lens);
+              layout.closeDelivery();
+              workspaceView.returnToGraph();
+              focusNode(entityRef);
+            }}
+            onDebugFlow={(id, entityRef) => {
+              playback.story.pause();
+              setDebugFlow(id);
+              surfaces.applyCanvasLens('engineering');
               layout.closeDelivery();
               workspaceView.returnToGraph();
               focusNode(entityRef);
@@ -434,6 +528,6 @@ const EditorWorkspace = ({
         />
         <Toaster />
       </div>
-    </DevOverlayProvider>
+    </LiveChainProvider>
   );
 };

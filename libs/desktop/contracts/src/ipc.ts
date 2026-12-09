@@ -70,6 +70,7 @@ export const CHAIN_DEBUG_IPC_CHANNELS = {
   invoke: 'evidence:chain-debug:invoke',
   resetSession: 'evidence:chain-debug:reset',
   stopSession: 'evidence:chain-debug:stop',
+  exportSuite: 'evidence:chain-debug:export',
 } as const;
 
 /** The only surface the renderer can reach: no `ipcRenderer`, no `fs`. */

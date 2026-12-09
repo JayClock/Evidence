@@ -17,18 +17,14 @@ export {
 export { computeFulfillmentLayout } from './engine/fulfillmentLayout.js';
 export { initCanvasRoutingRuntime } from './engine/routerRuntime.js';
 export {
-  buildDevOverlay,
-  EVOLUTION_TIER_LABELS,
-} from './overlay/devOverlay.js';
+  projectLiveChainOverlay,
+  liveChainStatus,
+} from './overlay/liveChainOverlay.js';
 export type {
-  ArchitectureRoute,
   ApiNetworkProjection,
-  ProjectionHealth,
-  ArchitectureTopology,
-  DevOverlaySnapshot,
-  ElasticityEdgeKind,
-  ArchitectureContextKind,
-  EvolutionStabilityTier,
+  LiveChainOverlaySnapshot,
+  LiveChainEdge,
+  LiveChainStatus,
 } from './overlay/types.js';
 export {
   EMPTY_GRAPH_LAYOUT,

@@ -168,11 +168,7 @@ describe('fulfillment topology', () => {
           n.nodeId,
         ).toEqual([]);
       }
-      for (const e of [
-        ...layout.edges,
-        ...layout.fulfillmentPairs,
-        ...layout.architectureEdges,
-      ]) {
+      for (const e of [...layout.edges, ...layout.fulfillmentPairs]) {
         expect(e.points.length).toBeGreaterThanOrEqual(2);
         for (const [i, p] of e.points.entries()) {
           expect(rectContainsPoint(layout.bounds, p)).toBe(true);

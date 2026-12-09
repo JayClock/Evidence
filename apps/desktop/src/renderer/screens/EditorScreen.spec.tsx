@@ -15,8 +15,13 @@ import {
 import { resolveStoryTraces } from '@evidence/model-core';
 import {
   candidateRoute,
+  forbiddenRoleDefense,
   reviewRoute,
 } from '@evidence/desktop-testing/liveDelivery';
+import type {
+  CallReceipt,
+  ChainSnapshot,
+} from '@evidence/desktop-contracts/chainDebug';
 import { livePreviewOf } from '@evidence/desktop-services';
 import { EditorScreen } from './EditorScreen';
 import {
@@ -588,39 +593,120 @@ describe('EditorScreen', () => {
     expect(api.calls.persistence).toHaveLength(0);
   });
 
-  it('shows only the compact entity endpoints in engineering view outside a business flow', async () => {
-    const api = readyProject(createDesktopStoryFixture());
-    vi.spyOn(api.projects, 'deliveryLivePreview').mockImplementation(
-      async (input) => ({
-        success: true,
-        analysis: await livePreviewOf(input),
-      }),
+  it('runs a ready node and runs a negative case from its separate tab', async () => {
+    const document = createDesktopStoryFixture();
+    const api = readyProject(document);
+    const story = document.stories[0]!;
+    const request = story.steps[1]!;
+    const stepRef = `${story.id}#${request.id}`;
+    const routeId = `route.request.${request.workObjectRef}`;
+    const caseId = forbiddenRoleDefense.id;
+    const receipt: CallReceipt = {
+      id: 'demo/1',
+      flow: story.id,
+      tier: 'happy',
+      name: stepRef,
+      method: 'POST',
+      url: 'http://stub.evidence.invalid/requests',
+      status: 201,
+      expectedStatus: 201,
+      passed: true,
+      skipped: false,
+      errored: false,
+      durationMs: 5,
+      assertions: [],
+      captures: { requestId: 'req-1' },
+      navigation: [],
+      body: {},
+    };
+    const snapshot: ChainSnapshot = {
+      flowId: story.id,
+      format: 'hal',
+      steps: [
+        {
+          ref: stepRef,
+          routeId,
+          entityId: request.workObjectRef,
+          roleRef: request.actorRef,
+          allowedRoles: [{ ref: request.actorRef, label: '卖方' }],
+          method: 'POST',
+          path: '/requests',
+          url: receipt.url,
+          navigation: { kind: 'entry', path: '/requests' },
+          callback: false,
+          inputs: {},
+          variables: {},
+          caseIds: [caseId],
+          receipt: undefined,
+        },
+      ],
+      caseReceipts: {},
+    };
+    api.chainDebug.startSession = vi.fn(async () => snapshot);
+    api.chainDebug.stopSession = vi.fn(async () => undefined);
+    api.chainDebug.invoke = vi.fn(async (input) =>
+      input.caseId
+        ? {
+            receipt: { ...receipt, status: 403 },
+            snapshot: {
+              ...snapshot,
+              caseReceipts: { [caseId]: { ...receipt, status: 403 } },
+            },
+          }
+        : {
+            receipt,
+            snapshot: {
+              ...snapshot,
+              steps: [{ ...snapshot.steps[0]!, receipt }],
+            },
+          },
     );
-    render(<EditorScreen rootPath="/models/procurement" />);
+    vi.spyOn(api.projects, 'deliveryLivePreview').mockImplementation(
+      async (input) => {
+        const analysis = await livePreviewOf(input);
+        return {
+          success: true,
+          analysis: {
+            ...analysis,
+            preview: {
+              ...analysis.preview,
+              negativeDefenses: { [routeId]: [forbiddenRoleDefense] },
+            },
+          },
+        };
+      },
+    );
+    const { container } = render(
+      <EditorScreen rootPath="/models/procurement" />,
+    );
     await readyCanvas();
     fireEvent.keyDown(window, { key: 'D', shiftKey: true });
-    fireEvent.click(
-      screen.getByRole('button', { name: '交付请求（履约请求）' }),
+    await waitFor(() =>
+      expect(
+        container.querySelector('[data-chain-status="ready"]'),
+      ).toBeVisible(),
     );
-    const routes = within(
-      await screen.findByRole('region', { name: '对象投影接口' }),
+    const canvas = within(
+      container.querySelector<HTMLElement>('[data-region="canvas-viewport"]')!,
     );
-    const table = within(routes.getByRole('table'));
-    expect(
-      table.getByRole('columnheader', { name: '角色 / 导出' }),
-    ).toBeVisible();
-    expect(
-      table.getByRole('row', {
-        name: /POST.*\/contracts\/\{contractId\}\/requests/,
-      }),
-    ).toBeVisible();
-    expect(table.getAllByRole('row', { name: /GET/ }).length).toBeGreaterThan(
-      0,
+    fireEvent.click(canvas.getByRole('button', { name: '▶ 运行' }));
+    const drawer = within(screen.getByRole('region', { name: '链式联调' }));
+    expect(await drawer.findByText('201 · 5 ms')).toBeVisible();
+    expect(drawer.queryByRole('combobox', { name: '调用身份' })).toBeNull();
+    fireEvent.keyDown(drawer.getByRole('tab', { name: '负向用例 1' }), {
+      key: 'Enter',
+    });
+    expect(drawer.queryByRole('tabpanel', { name: '正向请求' })).toBeNull();
+    fireEvent.click(drawer.getByRole('button', { name: '▶ 运行全部' }));
+    expect(await drawer.findByText('403 · 5 ms')).toBeVisible();
+    expect(api.chainDebug.invoke).toHaveBeenLastCalledWith(
+      expect.objectContaining({ caseId, stepRef }),
     );
-    expect(
-      screen.queryByRole('region', { name: '完成本业务所需接口' }),
-    ).toBeNull();
-    expect(screen.getByRole('region', { name: '字段清单' })).toBeVisible();
+    fireEvent.keyDown(window, { key: 'D', shiftKey: true });
+    await waitFor(() =>
+      expect(api.chainDebug.stopSession).toHaveBeenCalledTimes(1),
+    );
+    expect(screen.queryByRole('region', { name: '链式联调' })).toBeNull();
   });
 
   it('explains a missing project path instead of rendering an empty canvas', async () => {

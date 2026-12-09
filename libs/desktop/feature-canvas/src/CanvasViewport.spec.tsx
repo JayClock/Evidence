@@ -37,15 +37,11 @@ import {
   executeOperator,
   type ModelSelection,
 } from '@evidence/model-session';
-import {
-  createDesktopArchitectureFixture,
-  createDesktopFixture,
-} from '@evidence/desktop-testing';
+import { createDesktopFixture } from '@evidence/desktop-testing';
 import { createDesktopStoryFixture } from '@evidence/desktop-testing/story';
 import type { WhatIfFocus } from '@evidence/desktop-contracts/agentIpc';
 import { CanvasViewport } from './CanvasViewport';
 import { canvasSuggestionsFor } from './CanvasIntentBar';
-import { DevOverlayProvider } from './DevOverlayContext';
 import { EDGE_STYLES } from './colors';
 import {
   cardinalityChipPositions,
@@ -491,97 +487,6 @@ describe('CanvasViewport', () => {
     ]);
   });
 
-  it('paints in place and opens the same roleification intent from the edge and the canvas bar', async () => {
-    const document = createDesktopArchitectureFixture();
-    const graph = createDomainGraph(document);
-    const layout = computeFulfillmentLayout(graph, 'standard');
-    const dispatch = vi.fn();
-    const quick = quickActions();
-    const Harness = ({
-      enabled,
-      suspended,
-    }: {
-      enabled: boolean;
-      suspended?: boolean;
-    }) => {
-      const [session] = useState(() => createModelSession({ document }));
-      const selection = useSyncExternalStore(
-        session.subscribe,
-        session.getSelection,
-      );
-      return (
-        <DevOverlayProvider
-          graph={graph}
-          enabled={enabled}
-          suspended={suspended}
-        >
-          <CanvasViewport
-            composerSlot={composerSlot}
-            document={document}
-            graph={graph}
-            layout={layout}
-            selection={selection}
-            viewMode="standard"
-            focusRequest={null}
-            zoomCommand={null}
-            onSelectNode={session.select}
-            onSelectEdge={session.selectEdge}
-            onClearSelection={session.clearSelection}
-            onQuickMutate={quick}
-            onDispatchIntent={dispatch}
-          />
-        </DevOverlayProvider>
-      );
-    };
-    const { container, rerender } = render(<Harness enabled={false} />);
-    const geometry = () => [
-      ...[...container.querySelectorAll<HTMLElement>('.react-flow__node')].map(
-        (node) => node.style.transform,
-      ),
-      ...[...container.querySelectorAll('[data-edge-line]')].map((edge) =>
-        edge.getAttribute('points'),
-      ),
-    ];
-    const original = geometry();
-    expect(original.length).toBeGreaterThan(layout.nodes.length);
-    rerender(<Harness enabled />);
-    expect(geometry()).toEqual(original);
-    expect(
-      screen.getByText('异步履约窗口', { selector: 'text' }),
-    ).toBeVisible();
-    rerender(<Harness enabled />);
-    expect(geometry()).toEqual(original);
-    const warning = screen.getByRole('button', {
-      name: /引用承运回执 1.*未隔离直连/,
-    });
-    fireEvent.click(within(warning).getByText('未隔离直连'));
-    expect(warning).toHaveAttribute('aria-pressed', 'true');
-    const actions = within(screen.getByRole('region', { name: '选区意图' }));
-    const focus = {
-      kind: 'relationship',
-      edgeId: 'relation.carrier-1',
-    } as const;
-    const [suggestion] = canvasSuggestionsFor(graph, focus, true);
-    expect(suggestion.title).toBe('角色化并反转依赖');
-    expect(
-      actions.getByRole('group', { name: '直接编辑' }),
-    ).not.toHaveTextContent(suggestion.title);
-    fireEvent.contextMenu(warning);
-    fireEvent.click(
-      await screen.findByRole('menuitem', { name: 'AI 角色化并反转依赖' }),
-    );
-    expect(dispatch).toHaveBeenCalledExactlyOnceWith({
-      focus,
-      prompt: suggestion.prompt,
-    });
-    rerender(<Harness enabled suspended />);
-    expect(container.querySelector('[data-architecture-edge]')).toBeNull();
-    expect(
-      container.querySelector('[data-architecture-suspended]'),
-    ).toHaveAttribute('data-dev-overlay', 'false');
-    rerender(<Harness enabled />);
-    expect(screen.getByRole('region', { name: '选区意图' })).toBeVisible();
-  });
   it('offers focused AI intents without batch deletion for a multi-selection', () => {
     const { container } = setup({ onQuickMutate: quickActions() });
     const node = (id: string) =>

@@ -3,7 +3,6 @@ import { rect, type Point } from '../geometry.js';
 import type {
   ContextLayoutGroup,
   DomainGraphLayout,
-  LayoutEdge,
   LayoutNode,
   ResponsibilityLink,
 } from '../layout/types.js';
@@ -144,27 +143,6 @@ export const layoutTreeToGraph = (
       });
     }
   }
-  const architectureEdges = (root.architectureEdges ?? []).flatMap<LayoutEdge>(
-    ({ id, sourceId, targetId, points }) => {
-      const startPoint = points?.[0];
-      const endPoint = points?.at(-1);
-      if (!points || !startPoint || !endPoint || points.length < 2) return [];
-      return [
-        {
-          relationshipId: id,
-          sourceRef: sourceId,
-          targetRef: targetId,
-          kind: 'references',
-          label: '规则依赖',
-          points,
-          route: { startPoint, bendPoints: points.slice(1, -1), endPoint },
-          crossContext: true,
-          dashed: true,
-          arrow: false,
-        },
-      ];
-    },
-  );
   return {
     bounds: rect(0, 0, root.width ?? 0, root.height ?? 0),
     nodes,
@@ -174,7 +152,6 @@ export const layoutTreeToGraph = (
     edges,
     edgeById: new Map(edges.map((edge) => [edge.relationshipId, edge])),
     fulfillmentPairs,
-    architectureEdges,
     responsibilityLinks,
   };
 };

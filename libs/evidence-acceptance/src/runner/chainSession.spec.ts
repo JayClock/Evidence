@@ -69,6 +69,28 @@ describe.each(['hal', 'hal-forms'] as const)('chain session (%s)', (format) => {
         status: 403,
       });
       expect(snapshot.steps).toEqual(before);
+      const files = await session.exportSuite('arazzo');
+      const arazzo = JSON.parse(files['chain.arazzo.json']!);
+      expect(arazzo).toMatchObject({
+        arazzo: '1.1.0',
+        sourceDescriptions: [{ name: 'api', url: './openapi.json' }],
+      });
+      expect(arazzo.workflows[0].steps[1]).toMatchObject({
+        'x-evidence-navigation': { fromStepId: 'step-1' },
+        parameters: expect.arrayContaining([
+          {
+            name: 'contractId',
+            in: 'path',
+            value: expect.stringMatching(/^\$steps\.step-1\.outputs\./),
+          },
+        ]),
+      });
+      expect(JSON.parse(files['openapi.json']!).openapi).toMatch(/^3\.1\./);
+      expect(
+        Object.keys(await session.exportSuite('bruno')).some(
+          (path) => path.endsWith('.bru') && path.includes('/'),
+        ),
+      ).toBe(true);
       expect((await session.reset()).steps[1]!.url).toBeUndefined();
       expect(session.snapshot().caseReceipts).toEqual({});
     } finally {

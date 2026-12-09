@@ -223,11 +223,13 @@ export const useEditorSurfaces = (
     setFocusWhatIf(true);
   }, [canvasLens, expandRightRail, session, setCanvasLensDirect]);
   const toggleRightRail = useCallback(() => {
-    if (!expandRightRail()) rightRail.current?.collapse();
-  }, [expandRightRail]);
+    if (canvasLens !== 'engineering' && !expandRightRail())
+      rightRail.current?.collapse();
+  }, [canvasLens, expandRightRail]);
   useLayoutEffect(() => {
-    if (selectedFlowId && !ledgerActive) expandRightRail();
-  }, [selectedFlowId, ledgerActive, expandRightRail]);
+    if (!ledgerActive && (selectedFlowId || canvasLens === 'engineering'))
+      expandRightRail();
+  }, [selectedFlowId, canvasLens, ledgerActive, expandRightRail]);
   const layout = useWorkspaceLayoutState(
     workspaceView.toggleLedger,
     ledgerActive ? workspaceView.returnToGraph : undefined,
