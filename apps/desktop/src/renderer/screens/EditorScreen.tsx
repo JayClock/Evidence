@@ -31,7 +31,6 @@ import { useAiConfiguration } from '../state/AiConfiguration';
 import { AgentSessionProvider } from '../state/AgentSessionState';
 import { useEditorSession } from '../state/useEditorSession';
 import { EditorCanvasStage } from './editor/EditorCanvasStage';
-import { EngineeringChainToolbar } from './editor/EngineeringChainToolbar';
 import { EditorDetailsRail } from './editor/EditorDetailsRail';
 import { EditorHeader } from './editor/EditorHeader';
 import { ProjectLoader } from './editor/ProjectLoader';
@@ -274,7 +273,6 @@ const EditorWorkspace = ({
           openCommands={() => setPaletteOpen(true)}
         />
 
-        {engineering && !ledgerActive && <EngineeringChainToolbar />}
         {liveModel.error === null ? null : (
           <p role="alert">实时诊断同步失败：{liveModel.error}</p>
         )}

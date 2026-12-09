@@ -58,9 +58,6 @@ export function CanvasScopeLegendPill({
   const chain = useLiveChain();
   const standard = viewMode === 'standard';
   const title = chain.enabled ? '工程图例' : '业务图例';
-  const summary = chain.enabled ? (
-    <span className="text-muted-foreground">HATEOAS 联调</span>
-  ) : null;
   return (
     <aside
       aria-label={title}
@@ -94,23 +91,23 @@ export function CanvasScopeLegendPill({
               </SelectItem>
             ))}
           </SelectField>
-          {!compact && (
+          {!compact && !chain.enabled && (
             <Separator orientation="vertical" className="max-h-3.5" />
           )}
         </>
       )}
       {!compact &&
-        (summary ??
-          (['evidence', 'participant', 'role'] as const).map((key) => (
-            <span key={key} className="inline-flex shrink-0 items-center gap-1">
-              <i
-                aria-hidden="true"
-                className="size-2 rounded-full"
-                style={{ backgroundColor: CATEGORY_TOKENS[key].stroke }}
-              />
-              {CATEGORY_TOKENS[key].label}
-            </span>
-          )))}
+        !chain.enabled &&
+        (['evidence', 'participant', 'role'] as const).map((key) => (
+          <span key={key} className="inline-flex shrink-0 items-center gap-1">
+            <i
+              aria-hidden="true"
+              className="size-2 rounded-full"
+              style={{ backgroundColor: CATEGORY_TOKENS[key].stroke }}
+            />
+            {CATEGORY_TOKENS[key].label}
+          </span>
+        ))}
       <Popover>
         <PopoverTrigger asChild>
           <Button
@@ -130,7 +127,6 @@ export function CanvasScopeLegendPill({
           collisionPadding={12}
           className="max-h-(--radix-popover-content-available-height) w-56 space-y-2 overflow-auto text-[11px]"
         >
-          {compact && summary}
           {chain.enabled ? (
             Object.entries(chainStatusStyle).map(([key, [label, color]]) => (
               <div key={key} className="flex items-center gap-2">

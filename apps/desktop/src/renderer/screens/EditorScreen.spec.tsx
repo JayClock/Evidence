@@ -689,9 +689,7 @@ describe('EditorScreen', () => {
       container.querySelector<HTMLElement>('[data-region="canvas-viewport"]')!,
     );
     fireEvent.click(canvas.getByRole('button', { name: '▶ 运行' }));
-    const mode = screen.getByRole('group', { name: '工程联调模式' });
-    expect(within(mode).getByText('内置 Stub')).toBeVisible();
-    expect(within(mode).queryByRole('button')).toBeNull();
+    expect(screen.getByRole('button', { name: '工程图例' })).toBeVisible();
     expect(
       screen.queryByRole('button', { name: /导出 (?:\.bru|Arazzo)/ }),
     ).toBeNull();
