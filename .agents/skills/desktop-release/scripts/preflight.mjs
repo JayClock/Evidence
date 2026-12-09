@@ -88,6 +88,7 @@ const ghAvailable = run('gh', ['--version']).status === 0;
 const args = [
   ...positionals,
   ...(values.preid ? ['--preid', values.preid] : []),
+  '--groups=desktop',
   '--skip-publish',
   ...(firstRelease ? ['--first-release'] : []),
 ];

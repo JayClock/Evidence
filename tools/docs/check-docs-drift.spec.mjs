@@ -161,6 +161,13 @@ test('Rule 1: blocks stray markdown files outside allowlisted roots', () => {
   assert.ok(errors.some((e) => e.includes('"libs/evidence-schema/NOTES.md"')));
 });
 
+test('Rule 1: allows the generated desktop changelog but not arbitrary desktop docs', () => {
+  const input = sampleInputs();
+  input.repoMarkdownPaths.push('apps/desktop/CHANGELOG.md');
+  assert.deepEqual(evaluateDocsDrift(input), []);
+  assert.equal(isAllowedMarkdownPath('apps/desktop/NOTES.md'), false);
+});
+
 test('Rule 2: validates frontmatter schema and section matrix rules', () => {
   const input = sampleInputs();
   input.docPages.set('guide/quickstart.md', '# No frontmatter\n');

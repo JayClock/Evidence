@@ -138,6 +138,7 @@ export function isAllowedMarkdownPath(relPath) {
     return true;
   }
   if (LEGACY_DOCS_ALLOWED_MD.has(normalized)) return true;
+  if (normalized === 'apps/desktop/CHANGELOG.md') return true;
   if (normalized === 'templates/ci/README.md') return true;
   if (/^apps\/[^/]+\/README\.md$/.test(normalized)) return true;
   if (/^libs\/[^/]+\/README\.md$/.test(normalized)) return true;

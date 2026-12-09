@@ -57,7 +57,13 @@ jobs:
         run: pnpm install --frozen-lockfile
       - run: pnpm boundaries:drill
       - run: pnpm api:setup
-      - run: pnpm nx run-many -t lint,typecheck,test --all
+      - name: Lint and typecheck
+        run: pnpm nx run-many -t lint,typecheck --all
+      - name: Run workspace tests
+        env:
+          # Match CI: acceptance tests also spawn Playwright API workers.
+          VITEST_MAX_WORKERS: '2'
+        run: pnpm nx run-many -t test --all --parallel=1
 
   prepare-release:
     needs: verify
