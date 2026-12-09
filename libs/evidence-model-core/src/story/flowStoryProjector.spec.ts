@@ -164,9 +164,7 @@ it('projects a deterministic DST handoff from both dependency forms, with locali
     },
     narrative: {
       headline: '供应商销售部提交《付款申请单》',
-      prose: expect.stringContaining(
-        '承接第 1 步中供应商销售部经手的《采购合同》',
-      ),
+      prose: expect.stringContaining('以《采购合同》为依据'),
       status: 'baseline',
     },
   });
@@ -257,7 +255,7 @@ it('uses recorded narration and falls back to deterministic prose for other step
     status: 'recorded',
   });
   expect(projection.scenes[1]?.narrative).toMatchObject({
-    prose: expect.stringContaining('承接第 1 步'),
+    prose: expect.stringContaining('以《采购合同》为依据'),
     status: 'baseline',
   });
   expect(projectStoryFacts(trace)).toEqual(projection);
@@ -515,6 +513,41 @@ it('keeps unmodeled values in a compact receipt and omits an unknown actor', () 
   });
 });
 
+it('narrates only direct business support when the authored prose is missing', async () => {
+  const { document, issues } = await readModelRoot(
+    fileURLToPath(
+      new URL(
+        '../../../../examples/commodity-rfp/.evidence/model',
+        import.meta.url,
+      ),
+    ),
+  );
+  expect(issues).toEqual([]);
+  const trace = resolveStoryTraces(document).find(
+    ({ flowId }) => flowId === 'order-from-quotation',
+  )!;
+  const steps = trace.steps.map((step) => ({ ...step, narration: undefined }));
+  const scenes = projectStoryFacts({ ...trace, steps }, document).scenes;
+  const prose = (stepId: string) => {
+    const { narrative } = scenes.find((scene) => scene.stepId === stepId)!;
+    expect(narrative.status).toBe('baseline');
+    return narrative.prose;
+  };
+  expect(prose('quote')).toContain('每件单价为12.50元');
+  expect(prose('quote')).not.toMatch(/价格计算器|商品订单合同/u);
+  expect(prose('pay')).toContain(
+    '采购方通过快捷支付渠道取得《支付凭证》，向供货方',
+  );
+  expect(prose('pay')).not.toMatch(/发货单|电子发票|商品订单合同/u);
+  expect(prose('deliver')).toContain('以仓储履约服务出具的《发货单》为佐证');
+  expect(prose('issued')).toContain('税务开票服务出具的《电子发票》');
+  expect(prose('issued')).toContain('回传结果并');
+  expect(prose('issued')).toContain('电子发票号码');
+  expect(scenes.map(({ narrative }) => narrative.prose).join('\n')).not.toMatch(
+    /capability-output|other_evidence|plays_role|role\.domain|UUID/u,
+  );
+});
+
 it('closes each subscription period through its own payment and preserves both parties', async () => {
   const { document } = await readModelRoot(
     fileURLToPath(
@@ -574,7 +607,13 @@ it('closes each subscription period through its own payment and preserves both p
       }),
     );
     expect(paid.activity.workObject.playedRoles).toEqual([socket]);
-    expect(paid.narrative.prose).toContain('该单据同时作为《充值确认》');
+    expect(paid.narrative.prose).toContain(
+      '这份单据也作为《充值申请》的《充值确认》',
+    );
+    expect(paid.narrative.prose).toContain('支付通道');
+    expect(paid.narrative.prose).toContain('回传结果');
+    expect(charge.narrative.prose).toContain('《充值确认》');
+    expect(charge.narrative.prose).not.toMatch(/《自动代扣确认》|支付通道/u);
     expect(
       paid.activity.fulfillment?.requests.map(({ stepIndex, viaRole }) => [
         stepIndex,

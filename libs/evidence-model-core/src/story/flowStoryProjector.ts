@@ -14,12 +14,14 @@ import {
 import { resolveStoryTraces } from '../trace/storyResolver.js';
 import type { FlowScenarioTrace, FlowStepTrace } from '../trace/types.js';
 import { buildFmCheckReport } from '../validation/fmCheck.js';
+import { buildBaselineNarration } from './storyBaselineNarration.js';
 import {
   buildStoryDocument,
   businessDate,
   documentReferenceOf,
 } from './storyDocument.js';
 import { describeConfirmationRole } from './storyExpectation.js';
+import { collectStepSupportingContext } from './storyNarrationContext.js';
 import type {
   BusinessStoryProjection,
   DomainActivity,
@@ -399,24 +401,30 @@ export const projectStoryFacts = (
         rawIso: step.asOf,
         displayDate: businessDate(step.asOf) ?? '业务时点待明确',
       };
-      const preceding = prerequisites
-        .map(
-          ({ previousLocalIndex, fromActorLabel, workObjectLabel }) =>
-            `${previousLocalIndex === undefined ? '前置故事' : `第 ${previousLocalIndex} 步`}${fromActorLabel === '经办方待明确' ? '的' : `中${fromActorLabel}经手的`}《${workObjectLabel}》`,
-        )
-        .join('、');
       const headline = activitySentence(activity);
       const narration = step.narration?.trim();
+      const playedRoleRequests = new Map<string, string[]>();
+      if (!narration && fulfillment?.phase === 'confirmation') {
+        for (const { stepIndex, viaRole } of fulfillment.requests) {
+          const label =
+            priorScenes.get(stepIndex)?.activity.workObject.entityLabel;
+          if (!viaRole || !label) continue;
+          const labels = playedRoleRequests.get(viaRole.roleId) ?? [];
+          labels.push(label);
+          playedRoleRequests.set(viaRole.roleId, labels);
+        }
+      }
       const prose =
         narration ||
-        [
-          preceding && `本环节承接${preceding}。`,
-          `${timing.displayDate}，${headline}。`,
-          playedRoles.length > 0 &&
-            `该单据同时作为${playedRoles.map(({ roleLabel }) => `《${roleLabel}》`).join('、')}。`,
-        ]
-          .filter(Boolean)
-          .join('\n\n');
+        buildBaselineNarration(step, {
+          preceding: parents,
+          timing,
+          activity,
+          supportingContext:
+            graph && collectStepSupportingContext(graph, step.entityId),
+          playedRoleRequests,
+          graph,
+        });
       const scene: StoryScene = {
         stepIndex: step.sequence,
         storyId: step.storyId,

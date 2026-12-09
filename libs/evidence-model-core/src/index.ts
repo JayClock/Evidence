@@ -91,6 +91,10 @@ export {
   projectModelStories,
   projectStoryFacts,
 } from './story/flowStoryProjector.js';
+export {
+  collectStepSupportingContext,
+  type StepSupportingContext,
+} from './story/storyNarrationContext.js';
 export { businessTextValue } from './story/storyDocument.js';
 export { storyRoleLabel } from './story/storyRoleLabel.js';
 export { describeStoryExpectation } from './story/storyExpectation.js';
