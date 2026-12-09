@@ -59,7 +59,6 @@
     "@nx/eslint": "23.2.0",
     "@nx/eslint-plugin": "23.2.0",
     "@nx/js": "23.2.0",
-    "@nx/react": "23.2.0",
     "@nx/vitest": "23.2.0",
     "@swc/cli": "~0.8.1",
     "@swc/core": "~1.15.5",

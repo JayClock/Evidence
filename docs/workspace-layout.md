@@ -214,10 +214,6 @@ pnpm exec nx g @nx/js:library libs/evidence-foo \
   --name=evidence-foo --importPath=@evidence/foo \
   --bundler=tsc --unitTestRunner=vitest --linter=eslint \
   --tags=type:lib,layer:domain,platform:universal,scope:model
-pnpm exec nx g @nx/react:library libs/desktop/feature-foo \
-  --name=desktop-feature-foo --importPath=@evidence/desktop-feature-foo \
-  --bundler=none --unitTestRunner=vitest --component=false \
-  --tags=type:lib,layer:feature,platform:browser,scope:desktop
 pnpm exec nx sync
 pnpm exec nx sync:check
 ```
@@ -227,5 +223,6 @@ TypeScript sync generator manages project references; do not hand-maintain a
 second dependency graph. Check the `exports` source condition, `workspace:*`
 dependencies in each consumer, the generated references, and the new project's
 `nx.tags`. React library configs must repeat the source export condition and
-apply `tools/eslint/browser-platform.mjs`; copy the established Feature config
-rather than relying on the generator's generic Vite defaults.
+apply `tools/eslint/browser-platform.mjs`. Use an existing `libs/desktop/feature-*`
+package as the template for JSX, browser tests and tagging; the workspace does
+not install the Nx React/Vite scaffolders.
