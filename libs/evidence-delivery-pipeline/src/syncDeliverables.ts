@@ -3,7 +3,6 @@ import {
   checkManagedFiles,
   checkWorkspacePath,
   readWorkspaceFile,
-  removeWorkspaceFile,
   mergeManagedSection,
   verifyDirectoryOutput,
   verifyManagedSection,
@@ -12,16 +11,14 @@ import {
   writeWorkspaceFile,
   type workspacePaths,
 } from '@evidence/model-io';
-import { digestBytes, type DomainModelDocument } from '@evidence/schema';
-import { renderGithubWorkflows } from './githubWorkflows.js';
 import {
-  suiteManifest,
-  readAcceptanceSuite,
-  renderAcceptanceSuite,
-} from '@evidence/acceptance';
+  digestBytes,
+  prettyCanonicalJson,
+  type DomainModelDocument,
+} from '@evidence/schema';
+import { renderGithubWorkflows } from './githubWorkflows.js';
 import { renderDeliverables } from './renderDeliverables.js';
 import {
-  isBrunoOutputPath,
   readWorkspaceDeliverableInputs,
   type ResolveEffectiveConfigOptions,
 } from './workspaceConfig.js';
@@ -29,7 +26,22 @@ import {
 type Workspace = ReturnType<typeof workspacePaths>;
 type Files = Readonly<Record<string, string>>;
 type Rendered = Awaited<ReturnType<typeof renderDeliverables>>;
-type Write = () => Promise<void>;
+const acceptanceDigests = 'evidence-output-digests.json';
+
+/** Record the complete tree, including index files that cannot be rebuilt from the suite alone. */
+function withAcceptanceDigests(files: Files): Files {
+  const entries = Object.entries(files);
+  return entries.length
+    ? {
+        ...files,
+        [acceptanceDigests]: prettyCanonicalJson(
+          Object.fromEntries(
+            entries.map(([name, bytes]) => [name, digestBytes(bytes)]),
+          ),
+        ),
+      }
+    : files;
+}
 
 type Inputs = ReturnType<typeof readWorkspaceDeliverableInputs>;
 interface PlanOptions extends ResolveEffectiveConfigOptions {
@@ -73,7 +85,7 @@ function workflowsOf(
   mode: PlanOptions['workflows'],
 ) {
   const { config, effectiveConfig } = inputs;
-  const { bruno, agentsMd, githubWorkflows } = effectiveConfig.delivery;
+  const { agentsMd, githubWorkflows } = effectiveConfig.delivery;
   if (
     mode === 'missing-only'
       ? config.delivery?.githubWorkflows !== true
@@ -81,7 +93,6 @@ function workflowsOf(
   )
     return undefined;
   const files = renderGithubWorkflows({
-    bruno,
     agentsMd,
     workspaceDelivery: config.delivery,
     concurrency: effectiveConfig.acceptance.concurrency,
@@ -114,13 +125,12 @@ export async function planWorkspaceDeliverables(
     render = renderDeliverables,
   } = options;
   const { effectiveConfig, selection } = inputs;
-  const { bruno, agentsMd } = effectiveConfig.delivery;
+  const { agentsMd } = effectiveConfig.delivery;
   const rendered =
     openapi || tests
       ? await render(document, {
           openapi,
           tests,
-          bruno,
           selection,
           effectiveConfig,
           rulePaths: options.rulePaths,
@@ -128,7 +138,12 @@ export async function planWorkspaceDeliverables(
       : undefined;
   const plan: WorkspaceDeliverablesPlan = {
     releaseFiles: openapi ? rendered?.releaseFiles : undefined,
-    acceptanceFiles: tests ? rendered?.files : clearAcceptance ? {} : undefined,
+    acceptanceFiles:
+      tests && rendered
+        ? withAcceptanceDigests(rendered.files)
+        : clearAcceptance
+          ? {}
+          : undefined,
     workflows: workflowsOf(workspace, inputs, options.workflows),
     workflowsMissingOnly: options.workflows === 'missing-only',
     workspaceIndex: workspaceMetadata ? rendered?.workspaceIndex : undefined,
@@ -151,14 +166,13 @@ export async function planWorkspaceDeliverables(
 }
 
 function outputsOf(workspace: Workspace, plan: WorkspaceDeliverablesPlan) {
-  const outputs: { directory: string; files: Files; acceptance?: true }[] = [];
+  const outputs: { directory: string; files: Files }[] = [];
   if (plan.releaseFiles)
     outputs.push({ directory: workspace.release, files: plan.releaseFiles });
   if (plan.acceptanceFiles)
     outputs.push({
       directory: workspace.acceptance,
       files: plan.acceptanceFiles,
-      acceptance: true,
     });
   return outputs;
 }
@@ -235,13 +249,8 @@ export function verifyWorkspaceDeliverables(
     for (const file of paths)
       differences.push({ kind, path: path.relative(workspace.root, file) });
   };
-  for (const { directory, files, acceptance } of outputsOf(workspace, plan)) {
-    const diff = verifyDirectoryOutput(directory, files, {
-      ignore:
-        acceptance && !plan.effectiveConfig.delivery.bruno
-          ? isBrunoOutputPath
-          : undefined,
-    });
+  for (const { directory, files } of outputsOf(workspace, plan)) {
+    const diff = verifyDirectoryOutput(directory, files);
     add(
       'missing',
       diff.missingFiles.map((file) => path.join(directory, file)),
@@ -290,44 +299,14 @@ export async function commitWorkspaceDeliverables(
   hooks: CommitHooks = {},
 ): Promise<boolean> {
   const { root } = workspace;
-  const preserveBruno = !plan.effectiveConfig.delivery.bruno;
-  const publishDirectory = async (
-    directory: string,
-    files: Files,
-    nativeOnly = false,
-  ) => {
-    checkWorkspacePath(root, directory, 'directory');
-    if (
-      verifyDirectoryOutput(directory, files, {
-        ignore: nativeOnly ? isBrunoOutputPath : undefined,
-      }).synchronized
-    )
-      return;
-    if (nativeOnly) {
-      const file = path.join(directory, suiteManifest);
-      const content = files[suiteManifest];
-      if (content !== undefined) await writeWorkspaceFile(root, file, content);
-      else removeWorkspaceFile(root, file);
-    } else writeDirectoryAtomically(directory, files);
-  };
-  const acceptance = plan.acceptanceFiles;
-  let publishAcceptance: Write | undefined;
-  if (acceptance) {
-    checkWorkspacePath(root, workspace.acceptance, 'directory');
-    const write = () =>
-      publishDirectory(workspace.acceptance, acceptance, preserveBruno);
-    publishAcceptance = hooks.guardExternalEdits
-      ? await prepareAcceptanceOutput(workspace, acceptance, write, {
-          preserveBruno,
-        })
-      : write;
-  }
   if (hooks.beforeCommit && !(await hooks.beforeCommit())) return false;
   checkOutputs(workspace, plan, true);
+  if (plan.acceptanceFiles && hooks.guardExternalEdits)
+    checkAcceptanceOutput(workspace, plan.acceptanceFiles);
   const agentEntries = agentEntriesOf(workspace, plan, true);
-  if (plan.releaseFiles)
-    await publishDirectory(workspace.release, plan.releaseFiles);
-  await publishAcceptance?.();
+  for (const { directory, files } of outputsOf(workspace, plan))
+    if (!verifyDirectoryOutput(directory, files).synchronized)
+      writeDirectoryAtomically(directory, files);
   if (plan.workspaceIndex)
     await writeWorkspaceFile(
       root,
@@ -343,128 +322,45 @@ export async function commitWorkspaceDeliverables(
   return true;
 }
 
-function writeBrunoProof(
-  root: string,
-  proofFile: string,
-  files: Readonly<Record<string, string>>,
-) {
-  if (!Object.hasOwn(files, 'bruno.json')) return;
-  const proof = Object.fromEntries(
-    Object.entries(files)
-      .filter(([name]) => name !== suiteManifest)
-      .map(([name, bytes]) => [name, digestBytes(bytes)]),
-  );
-  return writeWorkspaceFile(root, proofFile, JSON.stringify(proof) + '\n');
-}
-
-/** Never replace hand-maintained files in the automatic export path. */
-async function prepareAcceptanceOutput(
-  workspace: Workspace,
-  files: Readonly<Record<string, string>>,
-  write: () => Promise<void>,
-  { preserveBruno = false }: { preserveBruno?: boolean } = {},
-) {
+/** Compare the previous tree to the digests published in the same directory swap. */
+function checkAcceptanceOutput(workspace: Workspace, next: Files) {
   const directory = workspace.acceptance;
-  const retainedBruno = path.join(workspace.cache, 'retained-bruno.json');
-  if (preserveBruno)
-    return prepareManifest(
-      workspace,
-      retainedBruno,
-      files[suiteManifest],
-      write,
-    );
-  if (verifyDirectoryOutput(directory, files).synchronized)
-    return async () => {
-      if (!verifyDirectoryOutput(directory, files).synchronized)
-        throw new Error('验收目录已变更，未替换。');
-      await writeBrunoProof(workspace.root, retainedBruno, files);
-    };
-  const hasNative = Boolean(
-    readWorkspaceFile(workspace.root, path.join(directory, suiteManifest)),
+  if (
+    verifyDirectoryOutput(directory, next).synchronized ||
+    verifyDirectoryOutput(directory, {}).synchronized
+  )
+    return;
+  const bytes = readWorkspaceFile(
+    workspace.root,
+    path.join(directory, acceptanceDigests),
   );
-  const projection = hasNative
-    ? await readAcceptanceSuite(directory)
-    : undefined;
-  const hasBruno = Boolean(
-    readWorkspaceFile(workspace.root, path.join(directory, 'bruno.json')),
-  );
-  const native = projection
-    ? renderAcceptanceSuite(projection, { bruno: false })
-    : {};
-  const previous =
-    projection && hasBruno ? renderAcceptanceSuite(projection) : native;
-  const matchesRetained = () => {
-    if (!hasBruno) return false;
-    const bytes = readWorkspaceFile(workspace.root, retainedBruno);
-    if (!bytes) return false;
-    const proofs: Record<string, string> = JSON.parse(bytes.toString('utf8'));
-    const manifest = native[suiteManifest];
-    return verifyDirectoryOutput(
-      directory,
-      {
-        ...proofs,
-        ...(manifest !== undefined && {
-          [suiteManifest]: digestBytes(manifest),
-        }),
-      },
-      { encode: digestBytes },
-    ).synchronized;
-  };
-  return async () => {
-    if (verifyDirectoryOutput(directory, files).synchronized) {
-      await writeBrunoProof(workspace.root, retainedBruno, files);
-      return;
+  if (bytes) {
+    let digests: unknown;
+    try {
+      digests = JSON.parse(bytes.toString('utf8'));
+    } catch {
+      // Malformed digests cannot authorize replacing files.
     }
     if (
-      !verifyDirectoryOutput(directory, previous).synchronized &&
-      !matchesRetained()
+      digests &&
+      typeof digests === 'object' &&
+      !Array.isArray(digests) &&
+      !Object.hasOwn(digests, acceptanceDigests) &&
+      Object.values(digests).every(
+        (digest) => typeof digest === 'string' && /^[a-f0-9]{64}$/.test(digest),
+      ) &&
+      verifyDirectoryOutput(
+        directory,
+        {
+          ...digests,
+          [acceptanceDigests]: digestBytes(prettyCanonicalJson(digests)),
+        },
+        { encode: digestBytes },
+      ).synchronized
     )
-      throw new Error('验收目录含外部修改或非生成文件，未替换。');
-    await write();
-    // Contract index cards also depend on release metadata, not only the suite.
-    await writeBrunoProof(workspace.root, retainedBruno, files);
-  };
-}
-
-/** With Bruno off, verify and replace only the native suite manifest. */
-async function prepareManifest(
-  workspace: Workspace,
-  retainedBruno: string,
-  next: string | undefined,
-  write: () => Promise<void>,
-) {
-  const directory = workspace.acceptance;
-  const file = path.join(directory, suiteManifest);
-  const read = () => readWorkspaceFile(workspace.root, file)?.toString('utf8');
-  const current = read();
-  if (current === next) return async () => undefined;
-  let proof: Readonly<Record<string, string>> | undefined;
-  if (current !== undefined) {
-    const projection = await readAcceptanceSuite(directory);
-    const previous = renderAcceptanceSuite(projection, { bruno: false });
-    if (previous[suiteManifest] !== current)
-      throw new Error('验收清单含外部修改，未替换。');
-    // When the native suite moves forward, keep proof of any untouched Bruno
-    // files so enabling Bruno later can safely pick up where it left off.
-    if (readWorkspaceFile(workspace.root, path.join(directory, 'bruno.json'))) {
-      try {
-        const generated = renderAcceptanceSuite(projection);
-        if (verifyDirectoryOutput(directory, generated).synchronized)
-          proof = generated;
-      } catch {
-        // A paused Bruno collection must never prevent native suite updates.
-      }
-    }
+      return;
   }
-  return async () => {
-    if (read() !== current) throw new Error('验收清单已变更，未替换。');
-    try {
-      if (proof && verifyDirectoryOutput(directory, proof).synchronized)
-        await writeBrunoProof(workspace.root, retainedBruno, proof);
-    } catch {
-      // Proof of an untouched Bruno collection is best-effort while paused.
-    }
-    if (read() !== current) throw new Error('验收清单已变更，未替换。');
-    await write();
-  };
+  throw new Error(
+    '验收目录含外部修改、非生成文件或旧版产物，未替换。Run evidence export --tests to regenerate after reviewing local changes.',
+  );
 }

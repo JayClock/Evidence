@@ -22,15 +22,9 @@ export function readWorkspaceDeliverableInputs(
   };
 }
 
-export const isBrunoOutputPath = (relativePath: string): boolean =>
-  relativePath === 'bruno.json' ||
-  relativePath.endsWith('.bru') ||
-  relativePath === 'index' ||
-  relativePath.startsWith('index/');
-
 export interface ResolveEffectiveConfigOptions {
   readonly overrides?: Partial<
-    Pick<WorkspaceDeliveryConfig, 'bruno' | 'agentsMd' | 'githubWorkflows'>
+    Pick<WorkspaceDeliveryConfig, 'agentsMd' | 'githubWorkflows'>
   >;
 }
 

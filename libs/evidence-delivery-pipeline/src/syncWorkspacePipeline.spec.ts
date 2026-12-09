@@ -37,7 +37,7 @@ it('drops an in-flight draft when workspace settings change before publication',
         async plan() {
           await writeWorkspaceConfig(workspace.root, {
             version: 2,
-            delivery: { bruno: false },
+            delivery: { githubWorkflows: false },
           });
           return {
             status: 'blocked',

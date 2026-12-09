@@ -260,7 +260,7 @@ log: { type: stdout, format: pretty, level: warn }
   await evidence('inspect');
   await evidence('check');
   await evidence('story');
-  const exportArgs = ['export', '--bruno', '--no-github', '--no-agents-md'];
+  const exportArgs = ['export', '--no-github', '--no-agents-md'];
   await evidence(...exportArgs);
   await evidence(...exportArgs, '--verify');
   const contract = '.evidence/delivery/release/openapi.json';

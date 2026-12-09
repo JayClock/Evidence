@@ -34,7 +34,7 @@ const fixture = async (relative: string) =>
     )
   ).document;
 
-it('writes API and Bruno outputs from the same persisted revision, blocks bad CEL and preserves prior products', async () => {
+it('writes API and acceptance outputs from the same persisted revision, blocks bad CEL and preserves prior products', async () => {
   const document = await fixture(
     'libs/evidence-model-core/tests/fixtures/models/shared-evidence-performance',
   );
@@ -90,6 +90,18 @@ it('writes API and Bruno outputs from the same persisted revision, blocks bad CE
     }),
   );
   const previous = await readFile(manifest);
+  const arazzo = path.join(workspace.acceptance, 'evidence.arazzo.json');
+  const previousArazzo = await readFile(arazzo, 'utf8');
+  expect(JSON.parse(previousArazzo).arazzo).toBe('1.1.0');
+  expect(
+    await readFile(path.join(workspace.acceptance, 'collection.bru'), 'utf8'),
+  ).not.toBe('');
+  expect(
+    await readFile(
+      path.join(workspace.acceptance, 'index/manifest.json'),
+      'utf8',
+    ),
+  ).not.toBe('');
   expect(JSON.parse(previous.toString())).toMatchObject({
     version: 17,
     projection: {
@@ -117,6 +129,7 @@ it('writes API and Bruno outputs from the same persisted revision, blocks bad CE
     }),
   );
   expect(await readFile(manifest)).toEqual(previous);
+  expect(await readFile(arazzo, 'utf8')).toBe(previousArazzo);
   expect(
     JSON.parse(
       await readFile(
@@ -253,7 +266,6 @@ it('syncs the split release and workflow defaults using the same settings as CLI
   const config = {
     version: 2,
     delivery: {
-      bruno: false,
       githubWorkflows: true,
     },
     acceptance: { concurrency: 9 },
@@ -282,29 +294,13 @@ it('syncs the split release and workflow defaults using the same settings as CLI
   expect(await readFile(bruno, 'utf8')).toBe(previousBruno);
   const gate = path.join(workspace.workflows, 'evidence-contract-gate.yml');
   const workflow = await readFile(gate, 'utf8');
-  expect(workflow).toContain('bruno=false');
+  expect(workflow).toContain('evidence export --verify');
   expect(
     await readFile(
       path.join(workspace.workflows, 'evidence-acceptance.yml'),
       'utf8',
     ),
   ).toContain('default: 9');
-  await writeWorkspaceConfig(root, {
-    ...config,
-    delivery: { ...config.delivery, bruno: true },
-  });
-  await sync();
-  expect(publish).toHaveBeenLastCalledWith(
-    expect.objectContaining({
-      acceptance: expect.objectContaining({ kind: 'synced' }),
-    }),
-  );
-  expect(
-    await readFile(
-      path.join(workspace.acceptance, 'evidence-acceptance.json'),
-      'utf8',
-    ),
-  ).toContain('follow-hal');
   await writeFile(bruno, 'owner edit');
   await writeWorkspaceConfig(root, {
     ...config,
@@ -315,5 +311,10 @@ it('syncs the split release and workflow defaults using the same settings as CLI
   });
   await sync();
   expect(await readFile(bruno, 'utf8')).toBe('owner edit');
-  expect(await readFile(gate, 'utf8')).toContain('bruno=true');
+  expect(await readFile(gate, 'utf8')).toBe(workflow);
+  expect(publish).toHaveBeenLastCalledWith(
+    expect.objectContaining({
+      acceptance: expect.objectContaining({ kind: 'failed' }),
+    }),
+  );
 });

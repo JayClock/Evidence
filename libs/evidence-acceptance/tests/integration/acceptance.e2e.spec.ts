@@ -46,10 +46,7 @@ async function writeSuite(modelDirectory: string, out: string) {
     delivery.openapi,
     { delivery },
   );
-  writeDirectoryAtomically(
-    out,
-    renderAcceptanceSuite(projection, { bruno: false }),
-  );
+  writeDirectoryAtomically(out, renderAcceptanceSuite(projection));
 }
 
 vi.setConfig({ testTimeout: 60_000 });
@@ -398,10 +395,7 @@ it('runs both commodity stories over HTTP using the required writes and canonica
   );
   const { document } = await readModelDirectory(example);
   const workspace = await initializeWorkspace(root, document);
-  const { files, releaseFiles, delivery } = renderRunnerFixture(
-    document,
-    false,
-  );
+  const { files, releaseFiles, delivery } = renderRunnerFixture(document);
   expect(delivery.routes).toHaveLength(19);
   mkdirSync(workspace.delivery, { recursive: true });
   writeDirectoryAtomically(workspace.release, releaseFiles);

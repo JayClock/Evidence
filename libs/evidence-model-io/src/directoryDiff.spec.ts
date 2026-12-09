@@ -102,32 +102,6 @@ it('classifies links at expected paths as stale and unexpected links as extra', 
   });
 });
 
-it('omits ignored paths from both sides, including files in otherwise unused directories', async () => {
-  await mkdir(path.join(output, 'smoke'), { recursive: true });
-  await writeFile(path.join(output, 'smoke', 'actual.bru'), 'ignored');
-  await writeFile(path.join(output, 'suite.json'), '{}');
-  const ignore = (relative: string) => relative.endsWith('.bru');
-  expect(
-    verifyDirectoryOutput(
-      output,
-      {
-        'smoke/expected.bru': 'also ignored',
-        'suite.json': '{}',
-      },
-      { ignore },
-    ).synchronized,
-  ).toBe(true);
-  expect(
-    verifyDirectoryOutput(
-      path.join(root, 'absent'),
-      {
-        'expected.bru': 'ignored',
-      },
-      { ignore },
-    ).synchronized,
-  ).toBe(true);
-});
-
 it('supports comparing digests of binary files', async () => {
   await mkdir(output);
   const bytes = Buffer.from([0xff, 0x00, 0xfe]);

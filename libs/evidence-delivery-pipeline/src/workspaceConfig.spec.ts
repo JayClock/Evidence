@@ -26,14 +26,14 @@ it('uses only v2 config and explicit flags, ignoring published artifacts', async
     );
     await writeWorkspaceConfig(workspace.root, {
       version: 2,
-      delivery: { bruno: false, pagination: { style: 'cursor' } },
+      delivery: { githubWorkflows: false, pagination: { style: 'cursor' } },
       acceptance: { asyncPoll: { maxAttempts: 12 } },
     });
     const { effectiveConfig } = readWorkspaceDeliverableInputs(workspace, {
       overrides: { agentsMd: false },
     });
     expect(effectiveConfig.delivery).toMatchObject({
-      bruno: false,
+      githubWorkflows: false,
       agentsMd: false,
       pagination: { style: 'cursor', defaultPageSize: 20 },
     });

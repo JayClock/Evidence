@@ -8,10 +8,7 @@ import type { DomainModelDocument } from '@evidence/schema';
 import { renderAcceptanceSuite } from '../../src/renderers/suiteRenderer.js';
 
 /** Build local suite and contract inputs for runner tests, without workspace delivery orchestration. */
-export function renderRunnerFixture(
-  document: DomainModelDocument,
-  bruno = true,
-) {
+export function renderRunnerFixture(document: DomainModelDocument) {
   const delivery = buildDelivery(document);
   const split = splitOpenApiContract(delivery.openapi);
   const projection = projectAcceptanceTests(
@@ -30,7 +27,6 @@ export function renderRunnerFixture(
       ]),
     ),
     files: renderAcceptanceSuite(projection, {
-      bruno,
       indexContext: { delivery, model: document, split },
     }),
   };

@@ -66,6 +66,8 @@ it('exports validated contracts and native acceptance together, deterministicall
     'collection.bru',
     'environments',
     'evidence-acceptance.json',
+    'evidence-output-digests.json',
+    'evidence.arazzo.json',
     'index',
   ]);
   expect(readFileSync(path.join(paths.evidence, 'INDEX.md'), 'utf8')).toContain(
@@ -105,6 +107,8 @@ it('selects individual artifacts without stale mixed generations', async () => {
     'collection.bru',
     'environments',
     'evidence-acceptance.json',
+    'evidence-output-digests.json',
+    'evidence.arazzo.json',
     'index',
   ]);
 });
@@ -121,6 +125,27 @@ it('exports and verifies HAL contracts, acceptance and the generated workflow to
       'utf8',
     ),
   );
+  const arazzoFile = path.join(paths.acceptance, 'evidence.arazzo.json');
+  const arazzo = JSON.parse(readFileSync(arazzoFile, 'utf8'));
+  expect(arazzo.arazzo).toBe('1.1.0');
+  expect(
+    path.resolve(path.dirname(arazzoFile), arazzo.sourceDescriptions[0].url),
+  ).toBe(path.join(paths.release, 'openapi.json'));
+  const operationIds = new Set(
+    Object.values(contract.paths).flatMap((entry) => {
+      const { $ref } = entry as { $ref: string };
+      const item = JSON.parse(
+        readFileSync(path.join(paths.release, $ref), 'utf8'),
+      );
+      return Object.values(item).flatMap(
+        (operation) =>
+          (operation as { operationId?: string })?.operationId ?? [],
+      );
+    }),
+  );
+  for (const workflow of arazzo.workflows)
+    for (const { operationId } of workflow.steps)
+      expect(operationIds.has(operationId), operationId).toBe(true);
   const ref = contract.paths['/agreements'].$ref;
   const item = JSON.parse(readFileSync(path.join(paths.release, ref), 'utf8'));
   expect(item.post.responses['201'].content).toHaveProperty([
@@ -201,9 +226,6 @@ it('requires regenerating legacy Bruno exports and removes their retired artifac
   expect(messages.at(-1)).toContain(
     'MISSING: .evidence/acceptance/index/triage.json',
   );
-  expect(
-    await dispatch(['export', '--verify', '--no-bruno', '--no-github'], ctx),
-  ).toBe(0);
   const legacyGuide = path.join(paths.acceptance, 'PLAN.md');
   const legacyPlan = path.join(paths.acceptance, 'plan');
   writeFileSync(legacyGuide, 'legacy guide');
@@ -337,10 +359,7 @@ it('manages only owned workflows, verifies their bytes and supports opting out',
   const customEvidence = path.join(paths.workflows, 'evidence-custom.yml');
   writeFileSync(userFile, 'user release');
   writeFileSync(customEvidence, 'user evidence');
-  expect(
-    await dispatch(['export', '--no-github', '--no-bruno'], context()),
-  ).toBe(0);
-  expect(readdirSync(paths.acceptance)).toEqual(['evidence-acceptance.json']);
+  expect(await dispatch(['export', '--no-github'], context())).toBe(0);
   expect(readdirSync(paths.workflows).sort()).toEqual([
     'evidence-custom.yml',
     'release.yml',
@@ -372,9 +391,7 @@ it('manages only owned workflows, verifies their bytes and supports opting out',
   expect(readFileSync(gate, 'utf8')).toBe('user contract gate');
   expect(readFileSync(userFile, 'utf8')).toBe('user release');
   expect(readFileSync(customEvidence, 'utf8')).toBe('user evidence');
-  expect(
-    await dispatch(['export', '--no-github', '--no-bruno', '--verify'], cli),
-  ).toBe(0);
+  expect(await dispatch(['export', '--no-github', '--verify'], cli)).toBe(0);
   expect(await dispatch(['export', '--no-github', '--github-only'], cli)).toBe(
     1,
   );
@@ -483,7 +500,7 @@ it('reports retired release artifacts as EXTRA and removes them on regeneration'
   expect(await dispatch(['export', '--verify'], context())).toBe(0);
 });
 
-it('uses configured deliverables, preserves disabled files and accepts explicit overrides', async () => {
+it('always regenerates acceptance artifacts even when workflows are disabled', async () => {
   expect(await dispatch(['export'], context())).toBe(0);
   const bruno = path.join(paths.acceptance, 'collection.bru');
   const manifest = path.join(paths.acceptance, 'index/manifest.json');
@@ -495,7 +512,6 @@ it('uses configured deliverables, preserves disabled files and accepts explicit 
   await writeWorkspaceConfig(root, {
     version: 2,
     delivery: {
-      bruno: false,
       githubWorkflows: false,
     },
     acceptance: { concurrency: 7 },
@@ -503,15 +519,21 @@ it('uses configured deliverables, preserves disabled files and accepts explicit 
   expect(await dispatch(['export'], context())).toBe(0);
   expect(await dispatch(['export', '--verify'], context())).toBe(0);
   for (const file of [bruno, manifest, triage])
-    expect(readFileSync(file, 'utf8')).toBe('owner edit');
+    expect(readFileSync(file, 'utf8')).not.toBe('owner edit');
   expect(readFileSync(workflow, 'utf8')).toBe(previous);
-  expect(await dispatch(['export', '--verify', '--bruno'], context())).toBe(1);
   expect(await dispatch(['export', '--github'], context())).toBe(0);
-  expect(readFileSync(workflow, 'utf8')).toContain('bruno=false');
   expect(
     readFileSync(path.join(paths.workflows, 'evidence-acceptance.yml'), 'utf8'),
   ).toContain('default: 7');
 });
+
+it.each(['--bruno', '--no-bruno'])(
+  'rejects the retired %s option',
+  async (flag) => {
+    expect(await dispatch(['export', flag], context())).toBe(1);
+    expect(existsSync(paths.acceptance)).toBe(false);
+  },
+);
 
 it('records the GitHub opt-out during initialization', async () => {
   const child = path.join(root, 'no-github');

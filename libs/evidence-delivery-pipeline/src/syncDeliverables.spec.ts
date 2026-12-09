@@ -2,6 +2,7 @@ import {
   mkdir,
   mkdtemp,
   readFile,
+  readdir,
   realpath,
   rm,
   writeFile,
@@ -29,13 +30,16 @@ beforeEach(async () => {
 });
 afterEach(async () => rm(workspace.root, { recursive: true, force: true }));
 
-it('checks revision currency after preparing acceptance and before writing any artifacts', async () => {
-  const { document } = await readModelRoot(
+const readFixture = () =>
+  readModelRoot(
     path.resolve(
       import.meta.dirname,
       '../../evidence-model-core/tests/fixtures/acceptance/procurement/.evidence/model',
     ),
   );
+
+it('checks revision currency before writing any artifacts', async () => {
+  const { document } = await readFixture();
   const plan = await planWorkspaceDeliverables(workspace, document, {
     openapi: true,
     tests: true,
@@ -54,6 +58,49 @@ it('checks revision currency after preparing acceptance and before writing any a
 
   expect(await commitWorkspaceDeliverables(workspace, plan)).toBe(true);
   expect(verifyWorkspaceDeliverables(workspace, plan)).toEqual([]);
+});
+
+it('replaces a complete generated suite, but preserves edits and blocks the corresponding release', async () => {
+  const { document } = await readFixture();
+  const plan = () =>
+    planWorkspaceDeliverables(workspace, document, {
+      openapi: true,
+      tests: true,
+    });
+  const initial = await plan();
+  await commitWorkspaceDeliverables(workspace, initial);
+  document.manifest.name = 'Updated procurement';
+  const next = await plan();
+  const hooks = { guardExternalEdits: true };
+  for (const name of [
+    'evidence-acceptance.json',
+    'evidence.arazzo.json',
+    'collection.bru',
+    'index/manifest.json',
+  ]) {
+    const file = path.join(workspace.acceptance, name);
+    const original = await readFile(file, 'utf8');
+    await writeFile(file, 'local changes');
+    await expect(
+      commitWorkspaceDeliverables(workspace, next, hooks),
+    ).rejects.toThrow('验收目录含外部修改');
+    expect(await readFile(file, 'utf8')).toBe('local changes');
+    await writeFile(file, original);
+    expect(verifyWorkspaceDeliverables(workspace, initial)).toEqual([]);
+  }
+  expect(await commitWorkspaceDeliverables(workspace, next, hooks)).toBe(true);
+  expect(verifyWorkspaceDeliverables(workspace, next)).toEqual([]);
+  expect(verifyWorkspaceDeliverables(workspace, initial)).not.toEqual([]);
+
+  const cleared = await planWorkspaceDeliverables(workspace, document, {
+    openapi: false,
+    tests: false,
+    clearAcceptance: true,
+  });
+  expect(await commitWorkspaceDeliverables(workspace, cleared, hooks)).toBe(
+    true,
+  );
+  expect(await readdir(workspace.acceptance)).toEqual([]);
 });
 
 it('bootstraps only missing workflows, preserving a file created after planning', async () => {

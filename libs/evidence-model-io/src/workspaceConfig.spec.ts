@@ -55,7 +55,7 @@ it.each([
   { version: 2, acceptance: { singletonRaceConcurrency: 17 } },
   { version: 2, acceptance: { targetHost: 'http://user@localhost' } },
   { version: 2, other: true },
-  { version: 2, delivery: { bruno: 'false' } },
+  { version: 2, delivery: { bruno: false } },
   { version: 2, delivery: { agentsMd: 'false' } },
   { version: 2, delivery: { unknownSetting: true } },
   { version: 2, delivery: { hypermediaFormat: 'hal' } },
@@ -76,7 +76,7 @@ it('replaces the file atomically, with no staging files left behind', async () =
   );
   const config = {
     version: 2,
-    delivery: { bruno: false, agentsMd: false },
+    delivery: { githubWorkflows: false, agentsMd: false },
     acceptance: { concurrency: 32 },
   } as const;
   try {

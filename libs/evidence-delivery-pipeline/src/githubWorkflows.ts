@@ -183,26 +183,16 @@ const tiers = (fallback: string) => [
 ];
 
 export function renderGithubWorkflows({
-  bruno,
   agentsMd,
   workspaceDelivery,
   concurrency = DEFAULT_WORKSPACE_CONFIG.acceptance.concurrency,
 }: {
-  bruno?: boolean;
   agentsMd?: boolean;
-  workspaceDelivery?: Pick<
-    Partial<WorkspaceDeliveryConfig>,
-    'bruno' | 'agentsMd'
-  >;
+  workspaceDelivery?: Pick<Partial<WorkspaceDeliveryConfig>, 'agentsMd'>;
   concurrency?: number;
 } = {}): Record<string, string> {
-  const configuredBruno = workspaceDelivery?.bruno;
   const configuredAgentsMd = workspaceDelivery?.agentsMd;
   const exportFlags = [
-    ...(bruno !== undefined &&
-    bruno !== (configuredBruno ?? DEFAULT_WORKSPACE_CONFIG.delivery.bruno)
-      ? [bruno ? '--bruno' : '--no-bruno']
-      : []),
     ...(agentsMd !== undefined &&
     agentsMd !==
       (configuredAgentsMd ?? DEFAULT_WORKSPACE_CONFIG.delivery.agentsMd)
@@ -210,7 +200,6 @@ export function renderGithubWorkflows({
       : []),
   ];
   const verifySettings = Object.entries({
-    bruno: configuredBruno,
     agentsMd: configuredAgentsMd,
   }).flatMap(([key, value]) =>
     value === undefined ? [] : [`${key}=${value}`],

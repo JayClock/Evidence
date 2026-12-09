@@ -105,10 +105,7 @@ async function fixture(
     : steps;
   const server = createServer(handler);
   try {
-    writeDirectoryAtomically(
-      suitePath,
-      renderAcceptanceSuite(projection, { bruno: false }),
-    );
+    writeDirectoryAtomically(suitePath, renderAcceptanceSuite(projection));
     await new Promise<void>((resolve) =>
       server.listen(0, '127.0.0.1', resolve),
     );
@@ -675,15 +672,12 @@ it('bounds parallel flows and tracks each server-generated ID across repeated ru
       firstWave = wave(2);
       writeDirectoryAtomically(
         options.suitePath,
-        renderAcceptanceSuite(
-          {
-            ...projection,
-            stages: stages.map((stage) =>
-              stage.tier === 'happy' ? { ...stage, maxConcurrency: 2 } : stage,
-            ),
-          },
-          { bruno: false },
-        ),
+        renderAcceptanceSuite({
+          ...projection,
+          stages: stages.map((stage) =>
+            stage.tier === 'happy' ? { ...stage, maxConcurrency: 2 } : stage,
+          ),
+        }),
       );
       const second = await runAcceptanceSuite(options);
       expect(second.passed, JSON.stringify(second)).toBe(true);
@@ -923,7 +917,7 @@ it('follows a named HAL result across contract-backed dependency stubs', async (
   );
   try {
     const workspace = await initializeWorkspace(workspaceRoot, model);
-    const { files: suite, releaseFiles } = renderRunnerFixture(model, false);
+    const { files: suite, releaseFiles } = renderRunnerFixture(model);
     await mkdir(workspace.delivery, { recursive: true });
     writeDirectoryAtomically(workspace.release, releaseFiles);
     writeDirectoryAtomically(workspace.acceptance, suite);

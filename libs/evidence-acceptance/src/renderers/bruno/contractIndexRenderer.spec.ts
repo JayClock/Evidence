@@ -145,14 +145,6 @@ it('emits only byte-stable contract cards, a manifest and separate triage with B
         `${JSON.stringify(JSON.parse(content), null, 2)}\n`,
       );
   }
-  expect(
-    Object.keys(
-      renderAcceptanceSuite(projection, {
-        bruno: false,
-        indexContext: context,
-      }),
-    ),
-  ).toEqual(['evidence-acceptance.json']);
 });
 
 it('describes the shared HAL contract', () => {

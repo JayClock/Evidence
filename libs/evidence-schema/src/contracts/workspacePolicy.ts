@@ -76,7 +76,6 @@ export const workspaceConfigSchema = z
     version: z.literal(2),
     delivery: z
       .strictObject({
-        bruno: z.boolean().default(true),
         agentsMd: z.boolean().default(true),
         githubWorkflows: z.boolean().default(true),
         auth: deliveryAuthSchema.prefault({}),

@@ -56,12 +56,12 @@ export function DeliverySettings({
       String(saved.pagination.maxPageSize),
     ],
   );
-  const command = `evidence export --verify${value.bruno ? '' : ' --no-bruno'}${value.agentsMd ? '' : ' --no-agents-md'}${value.githubWorkflows ? '' : ' --no-github'}`;
+  const command = `evidence export --verify${value.agentsMd ? '' : ' --no-agents-md'}${value.githubWorkflows ? '' : ' --no-github'}`;
   return (
     <>
       <SettingsSection
         title="交付产物与协议"
-        description="定义服务对外发布的 HTTP 契约，以及导出时同步哪些文件。"
+        description="模型变更时自动同步 OpenAPI 契约、原生验收清单、Bruno 集合与契约索引，以及 Arazzo 工作流。"
         file=".evidence/config.json"
       />
       {breaking && (
@@ -331,19 +331,7 @@ export function DeliverySettings({
           </SettingsFieldPair>
         )}
       </SettingsGroup>
-      <SettingsGroup title="自动同步的交付产物">
-        <SettingsToggle
-          name="delivery.bruno"
-          label="生成 Bruno 接口调试集合"
-          checked={value.bruno}
-          onChange={(bruno) => onChange({ ...value, bruno })}
-          description={
-            <>
-              导出 Bruno 调试请求。关闭后仍生成原生验收套件，并保留已有的 Bruno
-              文件。
-            </>
-          }
-        />
+      <SettingsGroup title="交付辅助文件">
         <SettingsToggle
           name="delivery.agentsMd"
           label="同步 AI 助手的工作区指引"
@@ -351,8 +339,9 @@ export function DeliverySettings({
           onChange={(agentsMd) => onChange({ ...value, agentsMd })}
           description={
             <>
-              导出时更新 <code>AGENTS.md</code> 和已有 <code>CLAUDE.md</code> 的
-              Evidence 托管段落；关闭后不再更新，不删除已有指引。
+              运行 CLI 导出时更新 <code>AGENTS.md</code> 和已有{' '}
+              <code>CLAUDE.md</code> 的 Evidence
+              托管段落；关闭后不再更新，不删除已有指引。
             </>
           }
         />

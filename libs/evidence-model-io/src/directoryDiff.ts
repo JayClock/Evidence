@@ -10,8 +10,6 @@ export interface DirectoryVerifyResult {
 }
 
 export interface VerifyDirectoryOptions {
-  /** Skip matching relative paths, written with `/` separators. */
-  readonly ignore?: (relativePath: string) => boolean;
   /** Compare an encoded form (e.g. SHA-256) rather than the raw UTF-8 bytes. */
   readonly encode?: (bytes: Buffer) => string;
 }
@@ -20,11 +18,9 @@ export interface VerifyDirectoryOptions {
 export function verifyDirectoryOutput(
   directory: string,
   expected: Readonly<Record<string, string>>,
-  { ignore, encode }: VerifyDirectoryOptions = {},
+  { encode }: VerifyDirectoryOptions = {},
 ): DirectoryVerifyResult {
-  const remaining = new Map(
-    Object.entries(expected).filter(([relative]) => !ignore?.(relative)),
-  );
+  const remaining = new Map(Object.entries(expected));
   const expectedDirectories = new Set<string>();
   for (const relative of remaining.keys()) {
     let parent = relative;
@@ -42,7 +38,6 @@ export function verifyDirectoryOutput(
       const relative = prefix + entry.name;
       const file = path.join(dir, entry.name);
       const content = remaining.get(relative);
-      const ignored = ignore?.(relative);
       if (content !== undefined) {
         remaining.delete(relative);
         if (!entry.isFile()) staleFiles.push(relative);
@@ -55,7 +50,7 @@ export function verifyDirectoryOutput(
           )
             staleFiles.push(relative);
         }
-      } else if (!entry.isDirectory() && !ignored) {
+      } else if (!entry.isDirectory()) {
         extraFiles.push(relative);
       }
       if (entry.isDirectory()) {
@@ -63,7 +58,6 @@ export function verifyDirectoryOutput(
         // Do not silently discard user-created empty directories in autosync.
         if (
           empty &&
-          !ignored &&
           content === undefined &&
           !expectedDirectories.has(relative)
         )

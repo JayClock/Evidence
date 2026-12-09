@@ -57,12 +57,11 @@ afterEach(async () => {
 it('guards workspace reads and writes and regenerates artifacts after saving resolved settings', async () => {
   const previous = await snapshot();
   expect(previous.config.delivery).toMatchObject({
-    bruno: true,
     githubWorkflows: true,
   });
   const config = {
     ...previous.config,
-    delivery: { ...previous.config.delivery, bruno: false },
+    delivery: { ...previous.config.delivery, githubWorkflows: false },
   };
   const request = {
     rootPath: workspace.root,
@@ -107,13 +106,13 @@ it('preserves the CLI agent entry opt-out when saving desktop settings', async (
       expectedRevision: previous.revision,
       config: {
         ...previous.config,
-        delivery: { ...previous.config.delivery, bruno: false },
+        delivery: { ...previous.config.delivery, githubWorkflows: false },
       },
     }),
   ).resolves.toMatchObject({ success: true });
   expect(readWorkspaceConfig(workspace.root).delivery).toMatchObject({
     agentsMd: false,
-    bruno: false,
+    githubWorkflows: false,
   });
 });
 

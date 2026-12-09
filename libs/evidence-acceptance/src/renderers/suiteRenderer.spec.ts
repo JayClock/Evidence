@@ -28,8 +28,8 @@ it('serializes ordered flows with shared response schemas and rejects invalid ma
     });
   const projection = project();
   model.stories.reverse();
-  expect(renderAcceptanceSuite(project(), { bruno: false })).toEqual(
-    renderAcceptanceSuite(projection, { bruno: false }),
+  expect(renderAcceptanceSuite(project())).toEqual(
+    renderAcceptanceSuite(projection),
   );
   const parse = (flows: typeof projection.flows) =>
     parseSuite(
@@ -120,6 +120,11 @@ it('round-trips derived rejections and selects them without running their parent
   );
   const files = renderAcceptanceSuite(projection);
   const parsed = parseSuite(files[suiteManifest]!);
+  const arazzo = JSON.parse(files['evidence.arazzo.json']!);
+  expect(arazzo.arazzo).toBe('1.1.0');
+  expect(
+    arazzo.workflows.map(({ summary }: { summary: string }) => summary),
+  ).toEqual(parsed.flows.map(({ id }) => id));
   const flows = selectAcceptanceFlows(parsed, {
     tiers: ['derived_negative'],
   }).flows;

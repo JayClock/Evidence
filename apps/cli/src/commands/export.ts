@@ -36,7 +36,6 @@ export async function exportCommand(
     verify,
     rulePaths,
     overrides: {
-      ...(typeof values.bruno === 'boolean' && { bruno: values.bruno }),
       ...(typeof values.agentsMd === 'boolean' && {
         agentsMd: values.agentsMd,
       }),

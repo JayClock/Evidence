@@ -50,7 +50,6 @@ export {
   initializeWorkspace,
   entryAt,
   readWorkspaceFile,
-  removeWorkspaceFile,
   writeWorkspaceFile,
 } from './workspace.js';
 export {

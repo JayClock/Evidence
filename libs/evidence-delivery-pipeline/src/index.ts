@@ -18,7 +18,6 @@ export {
   type WorkspaceDeliverablesPlan,
 } from './syncDeliverables.js';
 export {
-  isBrunoOutputPath,
   readWorkspaceDeliverableInputs,
   resolveEffectiveWorkspaceConfig,
   type ResolveEffectiveConfigOptions,

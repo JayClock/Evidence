@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { writeFileAtomically } from './adapters/atomicIo.js';
-import { lstatSync, realpathSync, readFileSync, rmSync } from 'node:fs';
+import { lstatSync, realpathSync, readFileSync } from 'node:fs';
 import { mkdir, rename, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { MODEL_MANIFEST_PATH } from '@evidence/model-core';
@@ -258,11 +258,6 @@ export function readAcceptanceManifestText(
   const file = path.resolve(directory, manifestName);
   verifyContainedPath(directory, file, 'file');
   return readFileSync(file, 'utf8');
-}
-
-export function removeWorkspaceFile(root: string, file: string): void {
-  checkWorkspacePath(root, file, 'file');
-  rmSync(file, { force: true });
 }
 
 /** Replace a single project artifact atomically, leaving equal bytes alone. */

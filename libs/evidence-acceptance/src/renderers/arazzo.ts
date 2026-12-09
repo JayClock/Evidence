@@ -1,4 +1,4 @@
-import type { AcceptanceProjection } from '@evidence/acceptance-compiler';
+import type { SuiteProjection } from '@evidence/acceptance-compiler';
 import { parseResponsePath, readResponsePath } from '@evidence/fulfillment';
 import { HAL_MEDIA_TYPE } from '@evidence/api/delivery';
 
@@ -13,7 +13,7 @@ const bodyExpression = (path: string) => {
 
 /** Portable operation-based steps, with live hypermedia/acceptance behavior retained as extensions. */
 export function renderArazzo(
-  projection: AcceptanceProjection,
+  projection: SuiteProjection,
   sourceUrl = './openapi.json',
 ): string {
   const { auth, acceptance } = projection.execution;
@@ -80,7 +80,11 @@ export function renderArazzo(
         return {
           stepId,
           description: step.ref,
-          operationId: step.route.operationId,
+          ...(step.route.operationId
+            ? { operationId: step.route.operationId }
+            : {
+                operationPath: `$sourceDescriptions.api#/paths/${encodeURIComponent(pointerPart(step.route.path))}/${step.route.method.toLowerCase()}`,
+              }),
           parameters,
           ...(prereqs.length > 0 && { dependsOn: prereqs }),
           ...(step.route.method === 'POST' && {
@@ -137,7 +141,7 @@ export function renderArazzo(
     {
       arazzo: '1.1.0',
       info: {
-        title: `${projection.modelId} — Chain debug`,
+        title: `${projection.modelId} — HTTP acceptance`,
         version: '1.0.0',
         description:
           'Operation-based workflow. Live affordance discovery and specialized Evidence checks are described by x-evidence extensions.',

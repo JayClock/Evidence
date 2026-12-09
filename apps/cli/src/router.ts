@@ -107,10 +107,6 @@ function createCli(context: CommandContext): CAC {
     .option('--openapi', 'Export only the contract')
     .option('--tests', 'Export the HTTP acceptance suite without OpenAPI')
     .option(
-      '--bruno, --no-bruno',
-      'Enable or skip the Bruno debugging collection',
-    )
-    .option(
       '--agents-md, --no-agents-md',
       'Synchronize the root AGENTS.md evidence entry (default: enabled)',
     )
