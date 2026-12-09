@@ -166,7 +166,7 @@ describe('StoryDrawer', () => {
     ).toBeNull();
     expect(screen.queryByRole('form', { name: '固化违约分支' })).toBeNull();
     expect(screen.getByRole('article', { name: '本幕叙事' })).toHaveTextContent(
-      '采购方签署《采购协议》。',
+      '2026年11月11日 08:00 UTC，采购方向供应方签署《采购协议》。',
     );
     expect(screen.getByText(/尚未保存的画布修改/)).toBeInTheDocument();
     expect(screen.getByText(/可从状态栏重新加载/)).toBeInTheDocument();
