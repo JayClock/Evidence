@@ -115,7 +115,8 @@
         "route.open.bfc51985-7014-55f1-bc0c-b0c7a40126b1",
         "route.propose.f8ad0bcf-e6c0-52c7-9ad6-be40f2e40d2b",
         "route.read.bfc51985-7014-55f1-bc0c-b0c7a40126b1",
-        "route.read.f8ad0bcf-e6c0-52c7-9ad6-be40f2e40d2b"
+        "route.read.f8ad0bcf-e6c0-52c7-9ad6-be40f2e40d2b",
+        "route.sign-from-f8ad0bcf-e6c0-52c7-9ad6-be40f2e40d2b.7d907933-1d49-5cf9-938b-3e695b1a4e7b"
       ],
       "supplies": []
     },
@@ -181,7 +182,6 @@
         "/cargo-signoff-requests",
         "/dispatch-confirmations",
         "/dispatch-requests",
-        "/load-offers",
         "/loading-confirmations",
         "/loading-requests",
         "/unloading-confirmations",
@@ -205,14 +205,13 @@
         "route.request.00b1db17-3200-570d-b681-29c7953cbfb9",
         "route.request.b825defb-c148-50ee-b88f-1ecc27c0f465",
         "route.request.ebfd2d23-a7e1-5b3b-a521-24583c363d83",
-        "route.request.f312814a-0c0f-5f33-ba5c-c46243a90158",
-        "route.sign-from-f8ad0bcf-e6c0-52c7-9ad6-be40f2e40d2b.7d907933-1d49-5cf9-938b-3e695b1a4e7b"
+        "route.request.f312814a-0c0f-5f33-ba5c-c46243a90158"
       ],
       "supplies": []
     }
   ],
   "limitations": [
-    "派生属性 rfp.load-offer.expired_at、proposal.freight-quote.expired_at、confirmation.freight-payment.paid_minor、confirmation.invoice.invoiced_minor、contract.freight-settlement.penalty_minor、contract.freight-settlement.payable_minor、request.freight-payment.expired_at、request.invoice.expired_at、confirmation.unloading.late_days、contract.waybill.freight_minor、request.cargo-signoff.expired_at、request.dispatch.expired_at、request.loading.expired_at、request.unloading.expired_at 需要服务端的规则运行时求值，本契约只声明其来源。"
+    "派生属性 rfp.load-offer.expired_at、proposal.freight-quote.expired_at、contract.waybill.freight_minor、confirmation.freight-payment.paid_minor、confirmation.invoice.invoiced_minor、contract.freight-settlement.penalty_minor、contract.freight-settlement.payable_minor、request.freight-payment.expired_at、request.invoice.expired_at、confirmation.unloading.late_days、request.cargo-signoff.expired_at、request.dispatch.expired_at、request.loading.expired_at、request.unloading.expired_at 需要服务端的规则运行时求值，本契约只声明其来源。"
   ],
   "links": [
     {

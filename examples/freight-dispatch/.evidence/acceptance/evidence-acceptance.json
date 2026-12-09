@@ -121,7 +121,7 @@
             "status": 201
           },
           {
-            "actingRoleRef": "1adcf302-bead-54f7-93cf-98115bcce8a3",
+            "actingRoleRef": "9bfdd829-3221-5ac9-9792-868e13a5c3c5",
             "asOf": "2026-08-01T11:00:00Z",
             "assertions": {
               "$[\"base_minor\"]": 80000,
@@ -135,7 +135,7 @@
             "captures": {
               "capture_3_0": "$.id"
             },
-            "contextRef": "ecd39f3c-6a46-51da-b5b3-598899394175",
+            "contextRef": "b2b61a5c-8988-595a-8ce7-9a393eb19e48",
             "dependencies": [
               "waybill-fulfillment#quote"
             ],
@@ -158,10 +158,7 @@
             "ref": "waybill-fulfillment#waybill",
             "requiredLinkRels": [
               "self",
-              "curies",
-              "ev:request-dispatch",
-              "ev:request-loading",
-              "ev:request-unloading"
+              "curies"
             ],
             "requiresLocation": true,
             "responseSchemaRef": "contract.waybill",
@@ -191,6 +188,7 @@
             "navigation": {
               "fromStepRef": "waybill-fulfillment#waybill",
               "kind": "follow-hal",
+              "optional": true,
               "rel": "ev:request-dispatch"
             },
             "parameters": {
@@ -597,7 +595,7 @@
             "status": 201
           },
           {
-            "actingRoleRef": "1adcf302-bead-54f7-93cf-98115bcce8a3",
+            "actingRoleRef": "9bfdd829-3221-5ac9-9792-868e13a5c3c5",
             "asOf": "2026-08-01T11:00:00Z",
             "assertions": {
               "$[\"base_minor\"]": 80000,
@@ -611,7 +609,7 @@
             "captures": {
               "capture_3_0": "$.id"
             },
-            "contextRef": "ecd39f3c-6a46-51da-b5b3-598899394175",
+            "contextRef": "b2b61a5c-8988-595a-8ce7-9a393eb19e48",
             "dependencies": [
               "waybill-fulfillment#quote"
             ],
@@ -634,10 +632,7 @@
             "ref": "waybill-fulfillment#waybill",
             "requiredLinkRels": [
               "self",
-              "curies",
-              "ev:request-dispatch",
-              "ev:request-loading",
-              "ev:request-unloading"
+              "curies"
             ],
             "requiresLocation": true,
             "responseSchemaRef": "contract.waybill",
@@ -667,6 +662,7 @@
             "navigation": {
               "fromStepRef": "waybill-fulfillment#waybill",
               "kind": "follow-hal",
+              "optional": true,
               "rel": "ev:request-dispatch"
             },
             "parameters": {
@@ -1072,7 +1068,7 @@
             "status": 201
           },
           {
-            "actingRoleRef": "1adcf302-bead-54f7-93cf-98115bcce8a3",
+            "actingRoleRef": "9bfdd829-3221-5ac9-9792-868e13a5c3c5",
             "asOf": "2026-08-01T11:00:00Z",
             "assertions": {
               "$[\"base_minor\"]": 80000,
@@ -1086,7 +1082,7 @@
             "captures": {
               "capture_3_0": "$.id"
             },
-            "contextRef": "ecd39f3c-6a46-51da-b5b3-598899394175",
+            "contextRef": "b2b61a5c-8988-595a-8ce7-9a393eb19e48",
             "dependencies": [
               "waybill-fulfillment#quote"
             ],
@@ -1109,10 +1105,7 @@
             "ref": "waybill-fulfillment#waybill",
             "requiredLinkRels": [
               "self",
-              "curies",
-              "ev:request-dispatch",
-              "ev:request-loading",
-              "ev:request-unloading"
+              "curies"
             ],
             "requiresLocation": true,
             "responseSchemaRef": "contract.waybill",
@@ -1142,6 +1135,7 @@
             "navigation": {
               "fromStepRef": "waybill-fulfillment#waybill",
               "kind": "follow-hal",
+              "optional": true,
               "rel": "ev:request-dispatch"
             },
             "parameters": {
@@ -1751,7 +1745,7 @@
             "status": 201
           },
           {
-            "actingRoleRef": "1adcf302-bead-54f7-93cf-98115bcce8a3",
+            "actingRoleRef": "9bfdd829-3221-5ac9-9792-868e13a5c3c5",
             "asOf": "2026-08-01T11:00:00Z",
             "assertions": {
               "$[\"base_minor\"]": 80000,
@@ -1765,7 +1759,7 @@
             "captures": {
               "capture_3_0": "$.id"
             },
-            "contextRef": "ecd39f3c-6a46-51da-b5b3-598899394175",
+            "contextRef": "b2b61a5c-8988-595a-8ce7-9a393eb19e48",
             "dependencies": [
               "waybill-fulfillment#quote"
             ],
@@ -1788,10 +1782,7 @@
             "ref": "waybill-fulfillment#waybill",
             "requiredLinkRels": [
               "self",
-              "curies",
-              "ev:request-dispatch",
-              "ev:request-loading",
-              "ev:request-unloading"
+              "curies"
             ],
             "requiresLocation": true,
             "responseSchemaRef": "contract.waybill",
@@ -1821,6 +1812,7 @@
             "navigation": {
               "fromStepRef": "waybill-fulfillment#waybill",
               "kind": "follow-hal",
+              "optional": true,
               "rel": "ev:request-dispatch"
             },
             "parameters": {
@@ -2960,7 +2952,7 @@
       },
       {
         "derivation": {
-          "distinguishingKey": "role.unauthorized",
+          "distinguishingKey": "f73c533f-d10a-5c68-a6f0-5ff04dbe1276",
           "rule": "auth.forbidden_role",
           "sourceFlowId": "waybill-fulfillment",
           "sourceStepRef": "waybill-fulfillment#waybill"
@@ -3057,13 +3049,13 @@
             "status": 201
           },
           {
-            "actingRoleRef": "role.unauthorized",
+            "actingRoleRef": "f73c533f-d10a-5c68-a6f0-5ff04dbe1276",
             "asOf": "2026-08-01T11:00:00Z",
             "assertions": {
               "$.code": "role.forbidden"
             },
             "captures": {},
-            "contextRef": "ecd39f3c-6a46-51da-b5b3-598899394175",
+            "contextRef": "b2b61a5c-8988-595a-8ce7-9a393eb19e48",
             "dependencies": [
               "waybill-fulfillment#quote"
             ],
@@ -3328,11 +3320,11 @@
             "status": 201
           },
           {
-            "actingRoleRef": "1adcf302-bead-54f7-93cf-98115bcce8a3",
+            "actingRoleRef": "9bfdd829-3221-5ac9-9792-868e13a5c3c5",
             "asOf": "2026-08-01T11:00:00Z",
             "assertions": {},
             "captures": {},
-            "contextRef": "ecd39f3c-6a46-51da-b5b3-598899394175",
+            "contextRef": "b2b61a5c-8988-595a-8ce7-9a393eb19e48",
             "dependencies": [
               "waybill-fulfillment#quote"
             ],
@@ -3465,13 +3457,13 @@
             "status": 201
           },
           {
-            "actingRoleRef": "1adcf302-bead-54f7-93cf-98115bcce8a3",
+            "actingRoleRef": "9bfdd829-3221-5ac9-9792-868e13a5c3c5",
             "asOf": "2026-08-01T11:00:00Z",
             "assertions": {
               "$.code": "input.invalid"
             },
             "captures": {},
-            "contextRef": "ecd39f3c-6a46-51da-b5b3-598899394175",
+            "contextRef": "b2b61a5c-8988-595a-8ce7-9a393eb19e48",
             "dependencies": [
               "waybill-fulfillment#quote"
             ],
@@ -3600,13 +3592,13 @@
             "status": 201
           },
           {
-            "actingRoleRef": "1adcf302-bead-54f7-93cf-98115bcce8a3",
+            "actingRoleRef": "9bfdd829-3221-5ac9-9792-868e13a5c3c5",
             "asOf": "2026-08-01T11:00:00Z",
             "assertions": {
               "$.code": "input.forbiddenField"
             },
             "captures": {},
-            "contextRef": "ecd39f3c-6a46-51da-b5b3-598899394175",
+            "contextRef": "b2b61a5c-8988-595a-8ce7-9a393eb19e48",
             "dependencies": [
               "waybill-fulfillment#quote"
             ],
@@ -3737,7 +3729,7 @@
             "status": 201
           },
           {
-            "actingRoleRef": "1adcf302-bead-54f7-93cf-98115bcce8a3",
+            "actingRoleRef": "9bfdd829-3221-5ac9-9792-868e13a5c3c5",
             "asOf": "2026-08-01T11:00:00Z",
             "assertions": {
               "$[\"base_minor\"]": 80000,
@@ -3751,7 +3743,7 @@
             "captures": {
               "capture_3_0": "$.id"
             },
-            "contextRef": "ecd39f3c-6a46-51da-b5b3-598899394175",
+            "contextRef": "b2b61a5c-8988-595a-8ce7-9a393eb19e48",
             "dependencies": [
               "waybill-fulfillment#quote"
             ],
@@ -3774,10 +3766,7 @@
             "ref": "waybill-fulfillment#waybill",
             "requiredLinkRels": [
               "self",
-              "curies",
-              "ev:request-dispatch",
-              "ev:request-loading",
-              "ev:request-unloading"
+              "curies"
             ],
             "requiresLocation": true,
             "responseSchemaRef": "contract.waybill",
@@ -3921,7 +3910,7 @@
             "status": 201
           },
           {
-            "actingRoleRef": "1adcf302-bead-54f7-93cf-98115bcce8a3",
+            "actingRoleRef": "9bfdd829-3221-5ac9-9792-868e13a5c3c5",
             "asOf": "2026-08-01T11:00:00Z",
             "assertions": {
               "$[\"base_minor\"]": 80000,
@@ -3935,7 +3924,7 @@
             "captures": {
               "capture_3_0": "$.id"
             },
-            "contextRef": "ecd39f3c-6a46-51da-b5b3-598899394175",
+            "contextRef": "b2b61a5c-8988-595a-8ce7-9a393eb19e48",
             "dependencies": [
               "waybill-fulfillment#quote"
             ],
@@ -3958,10 +3947,7 @@
             "ref": "waybill-fulfillment#waybill",
             "requiredLinkRels": [
               "self",
-              "curies",
-              "ev:request-dispatch",
-              "ev:request-loading",
-              "ev:request-unloading"
+              "curies"
             ],
             "requiresLocation": true,
             "responseSchemaRef": "contract.waybill",
@@ -3986,6 +3972,7 @@
             "navigation": {
               "fromStepRef": "waybill-fulfillment#waybill",
               "kind": "follow-hal",
+              "optional": true,
               "rel": "ev:request-dispatch"
             },
             "omitAuth": true,
@@ -4105,7 +4092,7 @@
             "status": 201
           },
           {
-            "actingRoleRef": "1adcf302-bead-54f7-93cf-98115bcce8a3",
+            "actingRoleRef": "9bfdd829-3221-5ac9-9792-868e13a5c3c5",
             "asOf": "2026-08-01T11:00:00Z",
             "assertions": {
               "$[\"base_minor\"]": 80000,
@@ -4119,7 +4106,7 @@
             "captures": {
               "capture_3_0": "$.id"
             },
-            "contextRef": "ecd39f3c-6a46-51da-b5b3-598899394175",
+            "contextRef": "b2b61a5c-8988-595a-8ce7-9a393eb19e48",
             "dependencies": [
               "waybill-fulfillment#quote"
             ],
@@ -4142,10 +4129,7 @@
             "ref": "waybill-fulfillment#waybill",
             "requiredLinkRels": [
               "self",
-              "curies",
-              "ev:request-dispatch",
-              "ev:request-loading",
-              "ev:request-unloading"
+              "curies"
             ],
             "requiresLocation": true,
             "responseSchemaRef": "contract.waybill",
@@ -4158,7 +4142,7 @@
             "status": 201
           },
           {
-            "actingRoleRef": "1adcf302-bead-54f7-93cf-98115bcce8a3",
+            "actingRoleRef": "27b2d78f-4da4-5893-b0d8-49f6d5aa7794",
             "asOf": "2026-08-01T11:00:00Z",
             "assertions": {},
             "captures": {},
@@ -4293,7 +4277,7 @@
             "status": 201
           },
           {
-            "actingRoleRef": "1adcf302-bead-54f7-93cf-98115bcce8a3",
+            "actingRoleRef": "9bfdd829-3221-5ac9-9792-868e13a5c3c5",
             "asOf": "2026-08-01T11:00:00Z",
             "assertions": {
               "$[\"base_minor\"]": 80000,
@@ -4307,7 +4291,7 @@
             "captures": {
               "capture_3_0": "$.id"
             },
-            "contextRef": "ecd39f3c-6a46-51da-b5b3-598899394175",
+            "contextRef": "b2b61a5c-8988-595a-8ce7-9a393eb19e48",
             "dependencies": [
               "waybill-fulfillment#quote"
             ],
@@ -4330,10 +4314,7 @@
             "ref": "waybill-fulfillment#waybill",
             "requiredLinkRels": [
               "self",
-              "curies",
-              "ev:request-dispatch",
-              "ev:request-loading",
-              "ev:request-unloading"
+              "curies"
             ],
             "requiresLocation": true,
             "responseSchemaRef": "contract.waybill",
@@ -4479,7 +4460,7 @@
             "status": 201
           },
           {
-            "actingRoleRef": "1adcf302-bead-54f7-93cf-98115bcce8a3",
+            "actingRoleRef": "9bfdd829-3221-5ac9-9792-868e13a5c3c5",
             "asOf": "2026-08-01T11:00:00Z",
             "assertions": {
               "$[\"base_minor\"]": 80000,
@@ -4493,7 +4474,7 @@
             "captures": {
               "capture_3_0": "$.id"
             },
-            "contextRef": "ecd39f3c-6a46-51da-b5b3-598899394175",
+            "contextRef": "b2b61a5c-8988-595a-8ce7-9a393eb19e48",
             "dependencies": [
               "waybill-fulfillment#quote"
             ],
@@ -4516,10 +4497,7 @@
             "ref": "waybill-fulfillment#waybill",
             "requiredLinkRels": [
               "self",
-              "curies",
-              "ev:request-dispatch",
-              "ev:request-loading",
-              "ev:request-unloading"
+              "curies"
             ],
             "requiresLocation": true,
             "responseSchemaRef": "contract.waybill",
@@ -4549,6 +4527,7 @@
             "navigation": {
               "fromStepRef": "waybill-fulfillment#waybill",
               "kind": "follow-hal",
+              "optional": true,
               "rel": "ev:request-dispatch"
             },
             "parameters": {
@@ -4709,7 +4688,7 @@
             "status": 201
           },
           {
-            "actingRoleRef": "1adcf302-bead-54f7-93cf-98115bcce8a3",
+            "actingRoleRef": "9bfdd829-3221-5ac9-9792-868e13a5c3c5",
             "asOf": "2026-08-01T11:00:00Z",
             "assertions": {
               "$[\"base_minor\"]": 80000,
@@ -4723,7 +4702,7 @@
             "captures": {
               "capture_3_0": "$.id"
             },
-            "contextRef": "ecd39f3c-6a46-51da-b5b3-598899394175",
+            "contextRef": "b2b61a5c-8988-595a-8ce7-9a393eb19e48",
             "dependencies": [
               "waybill-fulfillment#quote"
             ],
@@ -4746,10 +4725,7 @@
             "ref": "waybill-fulfillment#waybill",
             "requiredLinkRels": [
               "self",
-              "curies",
-              "ev:request-dispatch",
-              "ev:request-loading",
-              "ev:request-unloading"
+              "curies"
             ],
             "requiresLocation": true,
             "responseSchemaRef": "contract.waybill",
@@ -4779,6 +4755,7 @@
             "navigation": {
               "fromStepRef": "waybill-fulfillment#waybill",
               "kind": "follow-hal",
+              "optional": true,
               "rel": "ev:request-dispatch"
             },
             "parameters": {
@@ -4935,7 +4912,7 @@
             "status": 201
           },
           {
-            "actingRoleRef": "1adcf302-bead-54f7-93cf-98115bcce8a3",
+            "actingRoleRef": "9bfdd829-3221-5ac9-9792-868e13a5c3c5",
             "asOf": "2026-08-01T11:00:00Z",
             "assertions": {
               "$[\"base_minor\"]": 80000,
@@ -4949,7 +4926,7 @@
             "captures": {
               "capture_3_0": "$.id"
             },
-            "contextRef": "ecd39f3c-6a46-51da-b5b3-598899394175",
+            "contextRef": "b2b61a5c-8988-595a-8ce7-9a393eb19e48",
             "dependencies": [
               "waybill-fulfillment#quote"
             ],
@@ -4972,10 +4949,7 @@
             "ref": "waybill-fulfillment#waybill",
             "requiredLinkRels": [
               "self",
-              "curies",
-              "ev:request-dispatch",
-              "ev:request-loading",
-              "ev:request-unloading"
+              "curies"
             ],
             "requiresLocation": true,
             "responseSchemaRef": "contract.waybill",
@@ -5005,6 +4979,7 @@
             "navigation": {
               "fromStepRef": "waybill-fulfillment#waybill",
               "kind": "follow-hal",
+              "optional": true,
               "rel": "ev:request-dispatch"
             },
             "parameters": {
@@ -5166,7 +5141,7 @@
             "status": 201
           },
           {
-            "actingRoleRef": "1adcf302-bead-54f7-93cf-98115bcce8a3",
+            "actingRoleRef": "9bfdd829-3221-5ac9-9792-868e13a5c3c5",
             "asOf": "2026-08-01T11:00:00Z",
             "assertions": {
               "$[\"base_minor\"]": 80000,
@@ -5180,7 +5155,7 @@
             "captures": {
               "capture_3_0": "$.id"
             },
-            "contextRef": "ecd39f3c-6a46-51da-b5b3-598899394175",
+            "contextRef": "b2b61a5c-8988-595a-8ce7-9a393eb19e48",
             "dependencies": [
               "waybill-fulfillment#quote"
             ],
@@ -5203,10 +5178,7 @@
             "ref": "waybill-fulfillment#waybill",
             "requiredLinkRels": [
               "self",
-              "curies",
-              "ev:request-dispatch",
-              "ev:request-loading",
-              "ev:request-unloading"
+              "curies"
             ],
             "requiresLocation": true,
             "responseSchemaRef": "contract.waybill",
@@ -5236,6 +5208,7 @@
             "navigation": {
               "fromStepRef": "waybill-fulfillment#waybill",
               "kind": "follow-hal",
+              "optional": true,
               "rel": "ev:request-dispatch"
             },
             "parameters": {
@@ -5398,7 +5371,7 @@
             "status": 201
           },
           {
-            "actingRoleRef": "1adcf302-bead-54f7-93cf-98115bcce8a3",
+            "actingRoleRef": "9bfdd829-3221-5ac9-9792-868e13a5c3c5",
             "asOf": "2026-08-01T11:00:00Z",
             "assertions": {
               "$[\"base_minor\"]": 80000,
@@ -5412,7 +5385,7 @@
             "captures": {
               "capture_3_0": "$.id"
             },
-            "contextRef": "ecd39f3c-6a46-51da-b5b3-598899394175",
+            "contextRef": "b2b61a5c-8988-595a-8ce7-9a393eb19e48",
             "dependencies": [
               "waybill-fulfillment#quote"
             ],
@@ -5435,10 +5408,7 @@
             "ref": "waybill-fulfillment#waybill",
             "requiredLinkRels": [
               "self",
-              "curies",
-              "ev:request-dispatch",
-              "ev:request-loading",
-              "ev:request-unloading"
+              "curies"
             ],
             "requiresLocation": true,
             "responseSchemaRef": "contract.waybill",
@@ -5468,6 +5438,7 @@
             "navigation": {
               "fromStepRef": "waybill-fulfillment#waybill",
               "kind": "follow-hal",
+              "optional": true,
               "rel": "ev:request-dispatch"
             },
             "parameters": {
@@ -5620,7 +5591,7 @@
             "status": 201
           },
           {
-            "actingRoleRef": "1adcf302-bead-54f7-93cf-98115bcce8a3",
+            "actingRoleRef": "9bfdd829-3221-5ac9-9792-868e13a5c3c5",
             "asOf": "2026-08-01T11:00:00Z",
             "assertions": {
               "$[\"base_minor\"]": 80000,
@@ -5634,7 +5605,7 @@
             "captures": {
               "capture_3_0": "$.id"
             },
-            "contextRef": "ecd39f3c-6a46-51da-b5b3-598899394175",
+            "contextRef": "b2b61a5c-8988-595a-8ce7-9a393eb19e48",
             "dependencies": [
               "waybill-fulfillment#quote"
             ],
@@ -5657,10 +5628,7 @@
             "ref": "waybill-fulfillment#waybill",
             "requiredLinkRels": [
               "self",
-              "curies",
-              "ev:request-dispatch",
-              "ev:request-loading",
-              "ev:request-unloading"
+              "curies"
             ],
             "requiresLocation": true,
             "responseSchemaRef": "contract.waybill",
@@ -5690,6 +5658,7 @@
             "navigation": {
               "fromStepRef": "waybill-fulfillment#waybill",
               "kind": "follow-hal",
+              "optional": true,
               "rel": "ev:request-dispatch"
             },
             "parameters": {
@@ -5852,7 +5821,7 @@
             "status": 201
           },
           {
-            "actingRoleRef": "1adcf302-bead-54f7-93cf-98115bcce8a3",
+            "actingRoleRef": "9bfdd829-3221-5ac9-9792-868e13a5c3c5",
             "asOf": "2026-08-01T11:00:00Z",
             "assertions": {
               "$[\"base_minor\"]": 80000,
@@ -5866,7 +5835,7 @@
             "captures": {
               "capture_3_0": "$.id"
             },
-            "contextRef": "ecd39f3c-6a46-51da-b5b3-598899394175",
+            "contextRef": "b2b61a5c-8988-595a-8ce7-9a393eb19e48",
             "dependencies": [
               "waybill-fulfillment#quote"
             ],
@@ -5889,10 +5858,7 @@
             "ref": "waybill-fulfillment#waybill",
             "requiredLinkRels": [
               "self",
-              "curies",
-              "ev:request-dispatch",
-              "ev:request-loading",
-              "ev:request-unloading"
+              "curies"
             ],
             "requiresLocation": true,
             "responseSchemaRef": "contract.waybill",
@@ -5922,6 +5888,7 @@
             "navigation": {
               "fromStepRef": "waybill-fulfillment#waybill",
               "kind": "follow-hal",
+              "optional": true,
               "rel": "ev:request-dispatch"
             },
             "parameters": {
@@ -6121,7 +6088,7 @@
             "status": 201
           },
           {
-            "actingRoleRef": "1adcf302-bead-54f7-93cf-98115bcce8a3",
+            "actingRoleRef": "9bfdd829-3221-5ac9-9792-868e13a5c3c5",
             "asOf": "2026-08-01T11:00:00Z",
             "assertions": {
               "$[\"base_minor\"]": 80000,
@@ -6135,7 +6102,7 @@
             "captures": {
               "capture_3_0": "$.id"
             },
-            "contextRef": "ecd39f3c-6a46-51da-b5b3-598899394175",
+            "contextRef": "b2b61a5c-8988-595a-8ce7-9a393eb19e48",
             "dependencies": [
               "waybill-fulfillment#quote"
             ],
@@ -6158,10 +6125,7 @@
             "ref": "waybill-fulfillment#waybill",
             "requiredLinkRels": [
               "self",
-              "curies",
-              "ev:request-dispatch",
-              "ev:request-loading",
-              "ev:request-unloading"
+              "curies"
             ],
             "requiresLocation": true,
             "responseSchemaRef": "contract.waybill",
@@ -6191,6 +6155,7 @@
             "navigation": {
               "fromStepRef": "waybill-fulfillment#waybill",
               "kind": "follow-hal",
+              "optional": true,
               "rel": "ev:request-dispatch"
             },
             "parameters": {
@@ -6391,7 +6356,7 @@
             "status": 201
           },
           {
-            "actingRoleRef": "1adcf302-bead-54f7-93cf-98115bcce8a3",
+            "actingRoleRef": "9bfdd829-3221-5ac9-9792-868e13a5c3c5",
             "asOf": "2026-08-01T11:00:00Z",
             "assertions": {
               "$[\"base_minor\"]": 80000,
@@ -6405,7 +6370,7 @@
             "captures": {
               "capture_3_0": "$.id"
             },
-            "contextRef": "ecd39f3c-6a46-51da-b5b3-598899394175",
+            "contextRef": "b2b61a5c-8988-595a-8ce7-9a393eb19e48",
             "dependencies": [
               "waybill-fulfillment#quote"
             ],
@@ -6428,10 +6393,7 @@
             "ref": "waybill-fulfillment#waybill",
             "requiredLinkRels": [
               "self",
-              "curies",
-              "ev:request-dispatch",
-              "ev:request-loading",
-              "ev:request-unloading"
+              "curies"
             ],
             "requiresLocation": true,
             "responseSchemaRef": "contract.waybill",
@@ -6461,6 +6423,7 @@
             "navigation": {
               "fromStepRef": "waybill-fulfillment#waybill",
               "kind": "follow-hal",
+              "optional": true,
               "rel": "ev:request-dispatch"
             },
             "parameters": {
@@ -6672,7 +6635,7 @@
             "status": 201
           },
           {
-            "actingRoleRef": "1adcf302-bead-54f7-93cf-98115bcce8a3",
+            "actingRoleRef": "9bfdd829-3221-5ac9-9792-868e13a5c3c5",
             "asOf": "2026-08-01T11:00:00Z",
             "assertions": {
               "$[\"base_minor\"]": 80000,
@@ -6686,7 +6649,7 @@
             "captures": {
               "capture_3_0": "$.id"
             },
-            "contextRef": "ecd39f3c-6a46-51da-b5b3-598899394175",
+            "contextRef": "b2b61a5c-8988-595a-8ce7-9a393eb19e48",
             "dependencies": [
               "waybill-fulfillment#quote"
             ],
@@ -6709,10 +6672,7 @@
             "ref": "waybill-fulfillment#waybill",
             "requiredLinkRels": [
               "self",
-              "curies",
-              "ev:request-dispatch",
-              "ev:request-loading",
-              "ev:request-unloading"
+              "curies"
             ],
             "requiresLocation": true,
             "responseSchemaRef": "contract.waybill",
@@ -6742,6 +6702,7 @@
             "navigation": {
               "fromStepRef": "waybill-fulfillment#waybill",
               "kind": "follow-hal",
+              "optional": true,
               "rel": "ev:request-dispatch"
             },
             "parameters": {
@@ -6943,7 +6904,7 @@
             "status": 201
           },
           {
-            "actingRoleRef": "1adcf302-bead-54f7-93cf-98115bcce8a3",
+            "actingRoleRef": "9bfdd829-3221-5ac9-9792-868e13a5c3c5",
             "asOf": "2026-08-01T11:00:00Z",
             "assertions": {
               "$[\"base_minor\"]": 80000,
@@ -6957,7 +6918,7 @@
             "captures": {
               "capture_3_0": "$.id"
             },
-            "contextRef": "ecd39f3c-6a46-51da-b5b3-598899394175",
+            "contextRef": "b2b61a5c-8988-595a-8ce7-9a393eb19e48",
             "dependencies": [
               "waybill-fulfillment#quote"
             ],
@@ -6980,10 +6941,7 @@
             "ref": "waybill-fulfillment#waybill",
             "requiredLinkRels": [
               "self",
-              "curies",
-              "ev:request-dispatch",
-              "ev:request-loading",
-              "ev:request-unloading"
+              "curies"
             ],
             "requiresLocation": true,
             "responseSchemaRef": "contract.waybill",
@@ -7013,6 +6971,7 @@
             "navigation": {
               "fromStepRef": "waybill-fulfillment#waybill",
               "kind": "follow-hal",
+              "optional": true,
               "rel": "ev:request-dispatch"
             },
             "parameters": {
@@ -7220,7 +7179,7 @@
             "status": 201
           },
           {
-            "actingRoleRef": "1adcf302-bead-54f7-93cf-98115bcce8a3",
+            "actingRoleRef": "9bfdd829-3221-5ac9-9792-868e13a5c3c5",
             "asOf": "2026-08-01T11:00:00Z",
             "assertions": {
               "$[\"base_minor\"]": 80000,
@@ -7234,7 +7193,7 @@
             "captures": {
               "capture_3_0": "$.id"
             },
-            "contextRef": "ecd39f3c-6a46-51da-b5b3-598899394175",
+            "contextRef": "b2b61a5c-8988-595a-8ce7-9a393eb19e48",
             "dependencies": [
               "waybill-fulfillment#quote"
             ],
@@ -7257,10 +7216,7 @@
             "ref": "waybill-fulfillment#waybill",
             "requiredLinkRels": [
               "self",
-              "curies",
-              "ev:request-dispatch",
-              "ev:request-loading",
-              "ev:request-unloading"
+              "curies"
             ],
             "requiresLocation": true,
             "responseSchemaRef": "contract.waybill",
@@ -7290,6 +7246,7 @@
             "navigation": {
               "fromStepRef": "waybill-fulfillment#waybill",
               "kind": "follow-hal",
+              "optional": true,
               "rel": "ev:request-dispatch"
             },
             "parameters": {
@@ -7530,7 +7487,7 @@
             "status": 201
           },
           {
-            "actingRoleRef": "1adcf302-bead-54f7-93cf-98115bcce8a3",
+            "actingRoleRef": "9bfdd829-3221-5ac9-9792-868e13a5c3c5",
             "asOf": "2026-08-01T11:00:00Z",
             "assertions": {
               "$[\"base_minor\"]": 80000,
@@ -7544,7 +7501,7 @@
             "captures": {
               "capture_3_0": "$.id"
             },
-            "contextRef": "ecd39f3c-6a46-51da-b5b3-598899394175",
+            "contextRef": "b2b61a5c-8988-595a-8ce7-9a393eb19e48",
             "dependencies": [
               "waybill-fulfillment#quote"
             ],
@@ -7567,10 +7524,7 @@
             "ref": "waybill-fulfillment#waybill",
             "requiredLinkRels": [
               "self",
-              "curies",
-              "ev:request-dispatch",
-              "ev:request-loading",
-              "ev:request-unloading"
+              "curies"
             ],
             "requiresLocation": true,
             "responseSchemaRef": "contract.waybill",
@@ -7600,6 +7554,7 @@
             "navigation": {
               "fromStepRef": "waybill-fulfillment#waybill",
               "kind": "follow-hal",
+              "optional": true,
               "rel": "ev:request-dispatch"
             },
             "parameters": {
@@ -7842,7 +7797,7 @@
             "status": 201
           },
           {
-            "actingRoleRef": "1adcf302-bead-54f7-93cf-98115bcce8a3",
+            "actingRoleRef": "9bfdd829-3221-5ac9-9792-868e13a5c3c5",
             "asOf": "2026-08-01T11:00:00Z",
             "assertions": {
               "$[\"base_minor\"]": 80000,
@@ -7856,7 +7811,7 @@
             "captures": {
               "capture_3_0": "$.id"
             },
-            "contextRef": "ecd39f3c-6a46-51da-b5b3-598899394175",
+            "contextRef": "b2b61a5c-8988-595a-8ce7-9a393eb19e48",
             "dependencies": [
               "waybill-fulfillment#quote"
             ],
@@ -7879,10 +7834,7 @@
             "ref": "waybill-fulfillment#waybill",
             "requiredLinkRels": [
               "self",
-              "curies",
-              "ev:request-dispatch",
-              "ev:request-loading",
-              "ev:request-unloading"
+              "curies"
             ],
             "requiresLocation": true,
             "responseSchemaRef": "contract.waybill",
@@ -7912,6 +7864,7 @@
             "navigation": {
               "fromStepRef": "waybill-fulfillment#waybill",
               "kind": "follow-hal",
+              "optional": true,
               "rel": "ev:request-dispatch"
             },
             "parameters": {
@@ -8153,7 +8106,7 @@
             "status": 201
           },
           {
-            "actingRoleRef": "1adcf302-bead-54f7-93cf-98115bcce8a3",
+            "actingRoleRef": "9bfdd829-3221-5ac9-9792-868e13a5c3c5",
             "asOf": "2026-08-01T11:00:00Z",
             "assertions": {
               "$[\"base_minor\"]": 80000,
@@ -8167,7 +8120,7 @@
             "captures": {
               "capture_3_0": "$.id"
             },
-            "contextRef": "ecd39f3c-6a46-51da-b5b3-598899394175",
+            "contextRef": "b2b61a5c-8988-595a-8ce7-9a393eb19e48",
             "dependencies": [
               "waybill-fulfillment#quote"
             ],
@@ -8190,10 +8143,7 @@
             "ref": "waybill-fulfillment#waybill",
             "requiredLinkRels": [
               "self",
-              "curies",
-              "ev:request-dispatch",
-              "ev:request-loading",
-              "ev:request-unloading"
+              "curies"
             ],
             "requiresLocation": true,
             "responseSchemaRef": "contract.waybill",
@@ -8223,6 +8173,7 @@
             "navigation": {
               "fromStepRef": "waybill-fulfillment#waybill",
               "kind": "follow-hal",
+              "optional": true,
               "rel": "ev:request-dispatch"
             },
             "parameters": {
@@ -8461,7 +8412,7 @@
             "status": 201
           },
           {
-            "actingRoleRef": "1adcf302-bead-54f7-93cf-98115bcce8a3",
+            "actingRoleRef": "9bfdd829-3221-5ac9-9792-868e13a5c3c5",
             "asOf": "2026-08-01T11:00:00Z",
             "assertions": {
               "$[\"base_minor\"]": 80000,
@@ -8475,7 +8426,7 @@
             "captures": {
               "capture_3_0": "$.id"
             },
-            "contextRef": "ecd39f3c-6a46-51da-b5b3-598899394175",
+            "contextRef": "b2b61a5c-8988-595a-8ce7-9a393eb19e48",
             "dependencies": [
               "waybill-fulfillment#quote"
             ],
@@ -8498,10 +8449,7 @@
             "ref": "waybill-fulfillment#waybill",
             "requiredLinkRels": [
               "self",
-              "curies",
-              "ev:request-dispatch",
-              "ev:request-loading",
-              "ev:request-unloading"
+              "curies"
             ],
             "requiresLocation": true,
             "responseSchemaRef": "contract.waybill",
@@ -8531,6 +8479,7 @@
             "navigation": {
               "fromStepRef": "waybill-fulfillment#waybill",
               "kind": "follow-hal",
+              "optional": true,
               "rel": "ev:request-dispatch"
             },
             "parameters": {
@@ -8772,7 +8721,7 @@
             "status": 201
           },
           {
-            "actingRoleRef": "1adcf302-bead-54f7-93cf-98115bcce8a3",
+            "actingRoleRef": "9bfdd829-3221-5ac9-9792-868e13a5c3c5",
             "asOf": "2026-08-01T11:00:00Z",
             "assertions": {
               "$[\"base_minor\"]": 80000,
@@ -8786,7 +8735,7 @@
             "captures": {
               "capture_3_0": "$.id"
             },
-            "contextRef": "ecd39f3c-6a46-51da-b5b3-598899394175",
+            "contextRef": "b2b61a5c-8988-595a-8ce7-9a393eb19e48",
             "dependencies": [
               "waybill-fulfillment#quote"
             ],
@@ -8809,10 +8758,7 @@
             "ref": "waybill-fulfillment#waybill",
             "requiredLinkRels": [
               "self",
-              "curies",
-              "ev:request-dispatch",
-              "ev:request-loading",
-              "ev:request-unloading"
+              "curies"
             ],
             "requiresLocation": true,
             "responseSchemaRef": "contract.waybill",
@@ -8842,6 +8788,7 @@
             "navigation": {
               "fromStepRef": "waybill-fulfillment#waybill",
               "kind": "follow-hal",
+              "optional": true,
               "rel": "ev:request-dispatch"
             },
             "parameters": {
@@ -9080,7 +9027,7 @@
             "status": 201
           },
           {
-            "actingRoleRef": "1adcf302-bead-54f7-93cf-98115bcce8a3",
+            "actingRoleRef": "9bfdd829-3221-5ac9-9792-868e13a5c3c5",
             "asOf": "2026-08-01T11:00:00Z",
             "assertions": {
               "$[\"base_minor\"]": 80000,
@@ -9094,7 +9041,7 @@
             "captures": {
               "capture_3_0": "$.id"
             },
-            "contextRef": "ecd39f3c-6a46-51da-b5b3-598899394175",
+            "contextRef": "b2b61a5c-8988-595a-8ce7-9a393eb19e48",
             "dependencies": [
               "waybill-fulfillment#quote"
             ],
@@ -9117,10 +9064,7 @@
             "ref": "waybill-fulfillment#waybill",
             "requiredLinkRels": [
               "self",
-              "curies",
-              "ev:request-dispatch",
-              "ev:request-loading",
-              "ev:request-unloading"
+              "curies"
             ],
             "requiresLocation": true,
             "responseSchemaRef": "contract.waybill",
@@ -9150,6 +9094,7 @@
             "navigation": {
               "fromStepRef": "waybill-fulfillment#waybill",
               "kind": "follow-hal",
+              "optional": true,
               "rel": "ev:request-dispatch"
             },
             "parameters": {
@@ -9429,7 +9374,7 @@
             "status": 201
           },
           {
-            "actingRoleRef": "1adcf302-bead-54f7-93cf-98115bcce8a3",
+            "actingRoleRef": "9bfdd829-3221-5ac9-9792-868e13a5c3c5",
             "asOf": "2026-08-01T11:00:00Z",
             "assertions": {
               "$[\"base_minor\"]": 80000,
@@ -9443,7 +9388,7 @@
             "captures": {
               "capture_3_0": "$.id"
             },
-            "contextRef": "ecd39f3c-6a46-51da-b5b3-598899394175",
+            "contextRef": "b2b61a5c-8988-595a-8ce7-9a393eb19e48",
             "dependencies": [
               "waybill-fulfillment#quote"
             ],
@@ -9466,10 +9411,7 @@
             "ref": "waybill-fulfillment#waybill",
             "requiredLinkRels": [
               "self",
-              "curies",
-              "ev:request-dispatch",
-              "ev:request-loading",
-              "ev:request-unloading"
+              "curies"
             ],
             "requiresLocation": true,
             "responseSchemaRef": "contract.waybill",
@@ -9499,6 +9441,7 @@
             "navigation": {
               "fromStepRef": "waybill-fulfillment#waybill",
               "kind": "follow-hal",
+              "optional": true,
               "rel": "ev:request-dispatch"
             },
             "parameters": {
@@ -9782,7 +9725,7 @@
             "status": 201
           },
           {
-            "actingRoleRef": "1adcf302-bead-54f7-93cf-98115bcce8a3",
+            "actingRoleRef": "9bfdd829-3221-5ac9-9792-868e13a5c3c5",
             "asOf": "2026-08-01T11:00:00Z",
             "assertions": {
               "$[\"base_minor\"]": 80000,
@@ -9796,7 +9739,7 @@
             "captures": {
               "capture_3_0": "$.id"
             },
-            "contextRef": "ecd39f3c-6a46-51da-b5b3-598899394175",
+            "contextRef": "b2b61a5c-8988-595a-8ce7-9a393eb19e48",
             "dependencies": [
               "waybill-fulfillment#quote"
             ],
@@ -9819,10 +9762,7 @@
             "ref": "waybill-fulfillment#waybill",
             "requiredLinkRels": [
               "self",
-              "curies",
-              "ev:request-dispatch",
-              "ev:request-loading",
-              "ev:request-unloading"
+              "curies"
             ],
             "requiresLocation": true,
             "responseSchemaRef": "contract.waybill",
@@ -9852,6 +9792,7 @@
             "navigation": {
               "fromStepRef": "waybill-fulfillment#waybill",
               "kind": "follow-hal",
+              "optional": true,
               "rel": "ev:request-dispatch"
             },
             "parameters": {
@@ -10132,7 +10073,7 @@
             "status": 201
           },
           {
-            "actingRoleRef": "1adcf302-bead-54f7-93cf-98115bcce8a3",
+            "actingRoleRef": "9bfdd829-3221-5ac9-9792-868e13a5c3c5",
             "asOf": "2026-08-01T11:00:00Z",
             "assertions": {
               "$[\"base_minor\"]": 80000,
@@ -10146,7 +10087,7 @@
             "captures": {
               "capture_3_0": "$.id"
             },
-            "contextRef": "ecd39f3c-6a46-51da-b5b3-598899394175",
+            "contextRef": "b2b61a5c-8988-595a-8ce7-9a393eb19e48",
             "dependencies": [
               "waybill-fulfillment#quote"
             ],
@@ -10169,10 +10110,7 @@
             "ref": "waybill-fulfillment#waybill",
             "requiredLinkRels": [
               "self",
-              "curies",
-              "ev:request-dispatch",
-              "ev:request-loading",
-              "ev:request-unloading"
+              "curies"
             ],
             "requiresLocation": true,
             "responseSchemaRef": "contract.waybill",
@@ -10202,6 +10140,7 @@
             "navigation": {
               "fromStepRef": "waybill-fulfillment#waybill",
               "kind": "follow-hal",
+              "optional": true,
               "rel": "ev:request-dispatch"
             },
             "parameters": {
@@ -10483,7 +10422,7 @@
             "status": 201
           },
           {
-            "actingRoleRef": "1adcf302-bead-54f7-93cf-98115bcce8a3",
+            "actingRoleRef": "9bfdd829-3221-5ac9-9792-868e13a5c3c5",
             "asOf": "2026-08-01T11:00:00Z",
             "assertions": {
               "$[\"base_minor\"]": 80000,
@@ -10497,7 +10436,7 @@
             "captures": {
               "capture_3_0": "$.id"
             },
-            "contextRef": "ecd39f3c-6a46-51da-b5b3-598899394175",
+            "contextRef": "b2b61a5c-8988-595a-8ce7-9a393eb19e48",
             "dependencies": [
               "waybill-fulfillment#quote"
             ],
@@ -10520,10 +10459,7 @@
             "ref": "waybill-fulfillment#waybill",
             "requiredLinkRels": [
               "self",
-              "curies",
-              "ev:request-dispatch",
-              "ev:request-loading",
-              "ev:request-unloading"
+              "curies"
             ],
             "requiresLocation": true,
             "responseSchemaRef": "contract.waybill",
@@ -10553,6 +10489,7 @@
             "navigation": {
               "fromStepRef": "waybill-fulfillment#waybill",
               "kind": "follow-hal",
+              "optional": true,
               "rel": "ev:request-dispatch"
             },
             "parameters": {
@@ -10834,7 +10771,7 @@
             "status": 201
           },
           {
-            "actingRoleRef": "1adcf302-bead-54f7-93cf-98115bcce8a3",
+            "actingRoleRef": "9bfdd829-3221-5ac9-9792-868e13a5c3c5",
             "asOf": "2026-08-01T11:00:00Z",
             "assertions": {
               "$[\"base_minor\"]": 80000,
@@ -10848,7 +10785,7 @@
             "captures": {
               "capture_3_0": "$.id"
             },
-            "contextRef": "ecd39f3c-6a46-51da-b5b3-598899394175",
+            "contextRef": "b2b61a5c-8988-595a-8ce7-9a393eb19e48",
             "dependencies": [
               "waybill-fulfillment#quote"
             ],
@@ -10871,10 +10808,7 @@
             "ref": "waybill-fulfillment#waybill",
             "requiredLinkRels": [
               "self",
-              "curies",
-              "ev:request-dispatch",
-              "ev:request-loading",
-              "ev:request-unloading"
+              "curies"
             ],
             "requiresLocation": true,
             "responseSchemaRef": "contract.waybill",
@@ -10904,6 +10838,7 @@
             "navigation": {
               "fromStepRef": "waybill-fulfillment#waybill",
               "kind": "follow-hal",
+              "optional": true,
               "rel": "ev:request-dispatch"
             },
             "parameters": {
@@ -11224,7 +11159,7 @@
             "status": 201
           },
           {
-            "actingRoleRef": "1adcf302-bead-54f7-93cf-98115bcce8a3",
+            "actingRoleRef": "9bfdd829-3221-5ac9-9792-868e13a5c3c5",
             "asOf": "2026-08-01T11:00:00Z",
             "assertions": {
               "$[\"base_minor\"]": 80000,
@@ -11238,7 +11173,7 @@
             "captures": {
               "capture_3_0": "$.id"
             },
-            "contextRef": "ecd39f3c-6a46-51da-b5b3-598899394175",
+            "contextRef": "b2b61a5c-8988-595a-8ce7-9a393eb19e48",
             "dependencies": [
               "waybill-fulfillment#quote"
             ],
@@ -11261,10 +11196,7 @@
             "ref": "waybill-fulfillment#waybill",
             "requiredLinkRels": [
               "self",
-              "curies",
-              "ev:request-dispatch",
-              "ev:request-loading",
-              "ev:request-unloading"
+              "curies"
             ],
             "requiresLocation": true,
             "responseSchemaRef": "contract.waybill",
@@ -11294,6 +11226,7 @@
             "navigation": {
               "fromStepRef": "waybill-fulfillment#waybill",
               "kind": "follow-hal",
+              "optional": true,
               "rel": "ev:request-dispatch"
             },
             "parameters": {
@@ -11615,7 +11548,7 @@
             "status": 201
           },
           {
-            "actingRoleRef": "1adcf302-bead-54f7-93cf-98115bcce8a3",
+            "actingRoleRef": "9bfdd829-3221-5ac9-9792-868e13a5c3c5",
             "asOf": "2026-08-01T11:00:00Z",
             "assertions": {
               "$[\"base_minor\"]": 80000,
@@ -11629,7 +11562,7 @@
             "captures": {
               "capture_3_0": "$.id"
             },
-            "contextRef": "ecd39f3c-6a46-51da-b5b3-598899394175",
+            "contextRef": "b2b61a5c-8988-595a-8ce7-9a393eb19e48",
             "dependencies": [
               "waybill-fulfillment#quote"
             ],
@@ -11652,10 +11585,7 @@
             "ref": "waybill-fulfillment#waybill",
             "requiredLinkRels": [
               "self",
-              "curies",
-              "ev:request-dispatch",
-              "ev:request-loading",
-              "ev:request-unloading"
+              "curies"
             ],
             "requiresLocation": true,
             "responseSchemaRef": "contract.waybill",
@@ -11685,6 +11615,7 @@
             "navigation": {
               "fromStepRef": "waybill-fulfillment#waybill",
               "kind": "follow-hal",
+              "optional": true,
               "rel": "ev:request-dispatch"
             },
             "parameters": {
@@ -12007,7 +11938,7 @@
             "status": 201
           },
           {
-            "actingRoleRef": "1adcf302-bead-54f7-93cf-98115bcce8a3",
+            "actingRoleRef": "9bfdd829-3221-5ac9-9792-868e13a5c3c5",
             "asOf": "2026-08-01T11:00:00Z",
             "assertions": {
               "$[\"base_minor\"]": 80000,
@@ -12021,7 +11952,7 @@
             "captures": {
               "capture_3_0": "$.id"
             },
-            "contextRef": "ecd39f3c-6a46-51da-b5b3-598899394175",
+            "contextRef": "b2b61a5c-8988-595a-8ce7-9a393eb19e48",
             "dependencies": [
               "waybill-fulfillment#quote"
             ],
@@ -12044,10 +11975,7 @@
             "ref": "waybill-fulfillment#waybill",
             "requiredLinkRels": [
               "self",
-              "curies",
-              "ev:request-dispatch",
-              "ev:request-loading",
-              "ev:request-unloading"
+              "curies"
             ],
             "requiresLocation": true,
             "responseSchemaRef": "contract.waybill",
@@ -12077,6 +12005,7 @@
             "navigation": {
               "fromStepRef": "waybill-fulfillment#waybill",
               "kind": "follow-hal",
+              "optional": true,
               "rel": "ev:request-dispatch"
             },
             "parameters": {
@@ -12395,7 +12324,7 @@
             "status": 201
           },
           {
-            "actingRoleRef": "1adcf302-bead-54f7-93cf-98115bcce8a3",
+            "actingRoleRef": "9bfdd829-3221-5ac9-9792-868e13a5c3c5",
             "asOf": "2026-08-01T11:00:00Z",
             "assertions": {
               "$[\"base_minor\"]": 80000,
@@ -12409,7 +12338,7 @@
             "captures": {
               "capture_3_0": "$.id"
             },
-            "contextRef": "ecd39f3c-6a46-51da-b5b3-598899394175",
+            "contextRef": "b2b61a5c-8988-595a-8ce7-9a393eb19e48",
             "dependencies": [
               "waybill-fulfillment#quote"
             ],
@@ -12432,10 +12361,7 @@
             "ref": "waybill-fulfillment#waybill",
             "requiredLinkRels": [
               "self",
-              "curies",
-              "ev:request-dispatch",
-              "ev:request-loading",
-              "ev:request-unloading"
+              "curies"
             ],
             "requiresLocation": true,
             "responseSchemaRef": "contract.waybill",
@@ -12465,6 +12391,7 @@
             "navigation": {
               "fromStepRef": "waybill-fulfillment#waybill",
               "kind": "follow-hal",
+              "optional": true,
               "rel": "ev:request-dispatch"
             },
             "parameters": {
@@ -12786,7 +12713,7 @@
             "status": 201
           },
           {
-            "actingRoleRef": "1adcf302-bead-54f7-93cf-98115bcce8a3",
+            "actingRoleRef": "9bfdd829-3221-5ac9-9792-868e13a5c3c5",
             "asOf": "2026-08-01T11:00:00Z",
             "assertions": {
               "$[\"base_minor\"]": 80000,
@@ -12800,7 +12727,7 @@
             "captures": {
               "capture_3_0": "$.id"
             },
-            "contextRef": "ecd39f3c-6a46-51da-b5b3-598899394175",
+            "contextRef": "b2b61a5c-8988-595a-8ce7-9a393eb19e48",
             "dependencies": [
               "waybill-fulfillment#quote"
             ],
@@ -12823,10 +12750,7 @@
             "ref": "waybill-fulfillment#waybill",
             "requiredLinkRels": [
               "self",
-              "curies",
-              "ev:request-dispatch",
-              "ev:request-loading",
-              "ev:request-unloading"
+              "curies"
             ],
             "requiresLocation": true,
             "responseSchemaRef": "contract.waybill",
@@ -12856,6 +12780,7 @@
             "navigation": {
               "fromStepRef": "waybill-fulfillment#waybill",
               "kind": "follow-hal",
+              "optional": true,
               "rel": "ev:request-dispatch"
             },
             "parameters": {
@@ -13174,7 +13099,7 @@
             "status": 201
           },
           {
-            "actingRoleRef": "1adcf302-bead-54f7-93cf-98115bcce8a3",
+            "actingRoleRef": "9bfdd829-3221-5ac9-9792-868e13a5c3c5",
             "asOf": "2026-08-01T11:00:00Z",
             "assertions": {
               "$[\"base_minor\"]": 80000,
@@ -13188,7 +13113,7 @@
             "captures": {
               "capture_3_0": "$.id"
             },
-            "contextRef": "ecd39f3c-6a46-51da-b5b3-598899394175",
+            "contextRef": "b2b61a5c-8988-595a-8ce7-9a393eb19e48",
             "dependencies": [
               "waybill-fulfillment#quote"
             ],
@@ -13211,10 +13136,7 @@
             "ref": "waybill-fulfillment#waybill",
             "requiredLinkRels": [
               "self",
-              "curies",
-              "ev:request-dispatch",
-              "ev:request-loading",
-              "ev:request-unloading"
+              "curies"
             ],
             "requiresLocation": true,
             "responseSchemaRef": "contract.waybill",
@@ -13244,6 +13166,7 @@
             "navigation": {
               "fromStepRef": "waybill-fulfillment#waybill",
               "kind": "follow-hal",
+              "optional": true,
               "rel": "ev:request-dispatch"
             },
             "parameters": {
@@ -13605,7 +13528,7 @@
             "status": 201
           },
           {
-            "actingRoleRef": "1adcf302-bead-54f7-93cf-98115bcce8a3",
+            "actingRoleRef": "9bfdd829-3221-5ac9-9792-868e13a5c3c5",
             "asOf": "2026-08-01T11:00:00Z",
             "assertions": {
               "$[\"base_minor\"]": 80000,
@@ -13619,7 +13542,7 @@
             "captures": {
               "capture_3_0": "$.id"
             },
-            "contextRef": "ecd39f3c-6a46-51da-b5b3-598899394175",
+            "contextRef": "b2b61a5c-8988-595a-8ce7-9a393eb19e48",
             "dependencies": [
               "waybill-fulfillment#quote"
             ],
@@ -13642,10 +13565,7 @@
             "ref": "waybill-fulfillment#waybill",
             "requiredLinkRels": [
               "self",
-              "curies",
-              "ev:request-dispatch",
-              "ev:request-loading",
-              "ev:request-unloading"
+              "curies"
             ],
             "requiresLocation": true,
             "responseSchemaRef": "contract.waybill",
@@ -13675,6 +13595,7 @@
             "navigation": {
               "fromStepRef": "waybill-fulfillment#waybill",
               "kind": "follow-hal",
+              "optional": true,
               "rel": "ev:request-dispatch"
             },
             "parameters": {
@@ -14040,7 +13961,7 @@
             "status": 201
           },
           {
-            "actingRoleRef": "1adcf302-bead-54f7-93cf-98115bcce8a3",
+            "actingRoleRef": "9bfdd829-3221-5ac9-9792-868e13a5c3c5",
             "asOf": "2026-08-01T11:00:00Z",
             "assertions": {
               "$[\"base_minor\"]": 80000,
@@ -14054,7 +13975,7 @@
             "captures": {
               "capture_3_0": "$.id"
             },
-            "contextRef": "ecd39f3c-6a46-51da-b5b3-598899394175",
+            "contextRef": "b2b61a5c-8988-595a-8ce7-9a393eb19e48",
             "dependencies": [
               "waybill-fulfillment#quote"
             ],
@@ -14077,10 +13998,7 @@
             "ref": "waybill-fulfillment#waybill",
             "requiredLinkRels": [
               "self",
-              "curies",
-              "ev:request-dispatch",
-              "ev:request-loading",
-              "ev:request-unloading"
+              "curies"
             ],
             "requiresLocation": true,
             "responseSchemaRef": "contract.waybill",
@@ -14110,6 +14028,7 @@
             "navigation": {
               "fromStepRef": "waybill-fulfillment#waybill",
               "kind": "follow-hal",
+              "optional": true,
               "rel": "ev:request-dispatch"
             },
             "parameters": {
@@ -14471,7 +14390,7 @@
             "status": 201
           },
           {
-            "actingRoleRef": "1adcf302-bead-54f7-93cf-98115bcce8a3",
+            "actingRoleRef": "9bfdd829-3221-5ac9-9792-868e13a5c3c5",
             "asOf": "2026-08-01T11:00:00Z",
             "assertions": {
               "$[\"base_minor\"]": 80000,
@@ -14485,7 +14404,7 @@
             "captures": {
               "capture_3_0": "$.id"
             },
-            "contextRef": "ecd39f3c-6a46-51da-b5b3-598899394175",
+            "contextRef": "b2b61a5c-8988-595a-8ce7-9a393eb19e48",
             "dependencies": [
               "waybill-fulfillment#quote"
             ],
@@ -14508,10 +14427,7 @@
             "ref": "waybill-fulfillment#waybill",
             "requiredLinkRels": [
               "self",
-              "curies",
-              "ev:request-dispatch",
-              "ev:request-loading",
-              "ev:request-unloading"
+              "curies"
             ],
             "requiresLocation": true,
             "responseSchemaRef": "contract.waybill",
@@ -14541,6 +14457,7 @@
             "navigation": {
               "fromStepRef": "waybill-fulfillment#waybill",
               "kind": "follow-hal",
+              "optional": true,
               "rel": "ev:request-dispatch"
             },
             "parameters": {
@@ -14904,7 +14821,7 @@
             "status": 201
           },
           {
-            "actingRoleRef": "1adcf302-bead-54f7-93cf-98115bcce8a3",
+            "actingRoleRef": "9bfdd829-3221-5ac9-9792-868e13a5c3c5",
             "asOf": "2026-08-01T11:00:00Z",
             "assertions": {
               "$[\"base_minor\"]": 80000,
@@ -14918,7 +14835,7 @@
             "captures": {
               "capture_3_0": "$.id"
             },
-            "contextRef": "ecd39f3c-6a46-51da-b5b3-598899394175",
+            "contextRef": "b2b61a5c-8988-595a-8ce7-9a393eb19e48",
             "dependencies": [
               "waybill-fulfillment#quote"
             ],
@@ -14941,10 +14858,7 @@
             "ref": "waybill-fulfillment#waybill",
             "requiredLinkRels": [
               "self",
-              "curies",
-              "ev:request-dispatch",
-              "ev:request-loading",
-              "ev:request-unloading"
+              "curies"
             ],
             "requiresLocation": true,
             "responseSchemaRef": "contract.waybill",
@@ -14974,6 +14888,7 @@
             "navigation": {
               "fromStepRef": "waybill-fulfillment#waybill",
               "kind": "follow-hal",
+              "optional": true,
               "rel": "ev:request-dispatch"
             },
             "parameters": {
@@ -15337,7 +15252,7 @@
             "status": 201
           },
           {
-            "actingRoleRef": "1adcf302-bead-54f7-93cf-98115bcce8a3",
+            "actingRoleRef": "9bfdd829-3221-5ac9-9792-868e13a5c3c5",
             "asOf": "2026-08-01T11:00:00Z",
             "assertions": {
               "$[\"base_minor\"]": 80000,
@@ -15351,7 +15266,7 @@
             "captures": {
               "capture_3_0": "$.id"
             },
-            "contextRef": "ecd39f3c-6a46-51da-b5b3-598899394175",
+            "contextRef": "b2b61a5c-8988-595a-8ce7-9a393eb19e48",
             "dependencies": [
               "waybill-fulfillment#quote"
             ],
@@ -15374,10 +15289,7 @@
             "ref": "waybill-fulfillment#waybill",
             "requiredLinkRels": [
               "self",
-              "curies",
-              "ev:request-dispatch",
-              "ev:request-loading",
-              "ev:request-unloading"
+              "curies"
             ],
             "requiresLocation": true,
             "responseSchemaRef": "contract.waybill",
@@ -15407,6 +15319,7 @@
             "navigation": {
               "fromStepRef": "waybill-fulfillment#waybill",
               "kind": "follow-hal",
+              "optional": true,
               "rel": "ev:request-dispatch"
             },
             "parameters": {
@@ -15808,7 +15721,7 @@
             "status": 201
           },
           {
-            "actingRoleRef": "1adcf302-bead-54f7-93cf-98115bcce8a3",
+            "actingRoleRef": "9bfdd829-3221-5ac9-9792-868e13a5c3c5",
             "asOf": "2026-08-01T11:00:00Z",
             "assertions": {
               "$[\"base_minor\"]": 80000,
@@ -15822,7 +15735,7 @@
             "captures": {
               "capture_3_0": "$.id"
             },
-            "contextRef": "ecd39f3c-6a46-51da-b5b3-598899394175",
+            "contextRef": "b2b61a5c-8988-595a-8ce7-9a393eb19e48",
             "dependencies": [
               "waybill-fulfillment#quote"
             ],
@@ -15845,10 +15758,7 @@
             "ref": "waybill-fulfillment#waybill",
             "requiredLinkRels": [
               "self",
-              "curies",
-              "ev:request-dispatch",
-              "ev:request-loading",
-              "ev:request-unloading"
+              "curies"
             ],
             "requiresLocation": true,
             "responseSchemaRef": "contract.waybill",
@@ -15878,6 +15788,7 @@
             "navigation": {
               "fromStepRef": "waybill-fulfillment#waybill",
               "kind": "follow-hal",
+              "optional": true,
               "rel": "ev:request-dispatch"
             },
             "parameters": {
@@ -16281,7 +16192,7 @@
             "status": 201
           },
           {
-            "actingRoleRef": "1adcf302-bead-54f7-93cf-98115bcce8a3",
+            "actingRoleRef": "9bfdd829-3221-5ac9-9792-868e13a5c3c5",
             "asOf": "2026-08-01T11:00:00Z",
             "assertions": {
               "$[\"base_minor\"]": 80000,
@@ -16295,7 +16206,7 @@
             "captures": {
               "capture_3_0": "$.id"
             },
-            "contextRef": "ecd39f3c-6a46-51da-b5b3-598899394175",
+            "contextRef": "b2b61a5c-8988-595a-8ce7-9a393eb19e48",
             "dependencies": [
               "waybill-fulfillment#quote"
             ],
@@ -16318,10 +16229,7 @@
             "ref": "waybill-fulfillment#waybill",
             "requiredLinkRels": [
               "self",
-              "curies",
-              "ev:request-dispatch",
-              "ev:request-loading",
-              "ev:request-unloading"
+              "curies"
             ],
             "requiresLocation": true,
             "responseSchemaRef": "contract.waybill",
@@ -16351,6 +16259,7 @@
             "navigation": {
               "fromStepRef": "waybill-fulfillment#waybill",
               "kind": "follow-hal",
+              "optional": true,
               "rel": "ev:request-dispatch"
             },
             "parameters": {
@@ -16753,7 +16662,7 @@
             "status": 201
           },
           {
-            "actingRoleRef": "1adcf302-bead-54f7-93cf-98115bcce8a3",
+            "actingRoleRef": "9bfdd829-3221-5ac9-9792-868e13a5c3c5",
             "asOf": "2026-08-01T11:00:00Z",
             "assertions": {
               "$[\"base_minor\"]": 80000,
@@ -16767,7 +16676,7 @@
             "captures": {
               "capture_3_0": "$.id"
             },
-            "contextRef": "ecd39f3c-6a46-51da-b5b3-598899394175",
+            "contextRef": "b2b61a5c-8988-595a-8ce7-9a393eb19e48",
             "dependencies": [
               "waybill-fulfillment#quote"
             ],
@@ -16790,10 +16699,7 @@
             "ref": "waybill-fulfillment#waybill",
             "requiredLinkRels": [
               "self",
-              "curies",
-              "ev:request-dispatch",
-              "ev:request-loading",
-              "ev:request-unloading"
+              "curies"
             ],
             "requiresLocation": true,
             "responseSchemaRef": "contract.waybill",
@@ -16823,6 +16729,7 @@
             "navigation": {
               "fromStepRef": "waybill-fulfillment#waybill",
               "kind": "follow-hal",
+              "optional": true,
               "rel": "ev:request-dispatch"
             },
             "parameters": {
@@ -17222,7 +17129,7 @@
             "status": 201
           },
           {
-            "actingRoleRef": "1adcf302-bead-54f7-93cf-98115bcce8a3",
+            "actingRoleRef": "9bfdd829-3221-5ac9-9792-868e13a5c3c5",
             "asOf": "2026-08-01T11:00:00Z",
             "assertions": {
               "$[\"base_minor\"]": 80000,
@@ -17236,7 +17143,7 @@
             "captures": {
               "capture_3_0": "$.id"
             },
-            "contextRef": "ecd39f3c-6a46-51da-b5b3-598899394175",
+            "contextRef": "b2b61a5c-8988-595a-8ce7-9a393eb19e48",
             "dependencies": [
               "waybill-fulfillment#quote"
             ],
@@ -17259,10 +17166,7 @@
             "ref": "waybill-fulfillment#waybill",
             "requiredLinkRels": [
               "self",
-              "curies",
-              "ev:request-dispatch",
-              "ev:request-loading",
-              "ev:request-unloading"
+              "curies"
             ],
             "requiresLocation": true,
             "responseSchemaRef": "contract.waybill",
@@ -17292,6 +17196,7 @@
             "navigation": {
               "fromStepRef": "waybill-fulfillment#waybill",
               "kind": "follow-hal",
+              "optional": true,
               "rel": "ev:request-dispatch"
             },
             "parameters": {
@@ -17694,7 +17599,7 @@
             "status": 201
           },
           {
-            "actingRoleRef": "1adcf302-bead-54f7-93cf-98115bcce8a3",
+            "actingRoleRef": "9bfdd829-3221-5ac9-9792-868e13a5c3c5",
             "asOf": "2026-08-01T11:00:00Z",
             "assertions": {
               "$[\"base_minor\"]": 80000,
@@ -17708,7 +17613,7 @@
             "captures": {
               "capture_3_0": "$.id"
             },
-            "contextRef": "ecd39f3c-6a46-51da-b5b3-598899394175",
+            "contextRef": "b2b61a5c-8988-595a-8ce7-9a393eb19e48",
             "dependencies": [
               "waybill-fulfillment#quote"
             ],
@@ -17731,10 +17636,7 @@
             "ref": "waybill-fulfillment#waybill",
             "requiredLinkRels": [
               "self",
-              "curies",
-              "ev:request-dispatch",
-              "ev:request-loading",
-              "ev:request-unloading"
+              "curies"
             ],
             "requiresLocation": true,
             "responseSchemaRef": "contract.waybill",
@@ -17764,6 +17666,7 @@
             "navigation": {
               "fromStepRef": "waybill-fulfillment#waybill",
               "kind": "follow-hal",
+              "optional": true,
               "rel": "ev:request-dispatch"
             },
             "parameters": {
@@ -18163,7 +18066,7 @@
             "status": 201
           },
           {
-            "actingRoleRef": "1adcf302-bead-54f7-93cf-98115bcce8a3",
+            "actingRoleRef": "9bfdd829-3221-5ac9-9792-868e13a5c3c5",
             "asOf": "2026-08-01T11:00:00Z",
             "assertions": {
               "$[\"base_minor\"]": 80000,
@@ -18177,7 +18080,7 @@
             "captures": {
               "capture_3_0": "$.id"
             },
-            "contextRef": "ecd39f3c-6a46-51da-b5b3-598899394175",
+            "contextRef": "b2b61a5c-8988-595a-8ce7-9a393eb19e48",
             "dependencies": [
               "waybill-fulfillment#quote"
             ],
@@ -18200,10 +18103,7 @@
             "ref": "waybill-fulfillment#waybill",
             "requiredLinkRels": [
               "self",
-              "curies",
-              "ev:request-dispatch",
-              "ev:request-loading",
-              "ev:request-unloading"
+              "curies"
             ],
             "requiresLocation": true,
             "responseSchemaRef": "contract.waybill",
@@ -18233,6 +18133,7 @@
             "navigation": {
               "fromStepRef": "waybill-fulfillment#waybill",
               "kind": "follow-hal",
+              "optional": true,
               "rel": "ev:request-dispatch"
             },
             "parameters": {
@@ -18677,7 +18578,7 @@
             "status": 201
           },
           {
-            "actingRoleRef": "1adcf302-bead-54f7-93cf-98115bcce8a3",
+            "actingRoleRef": "9bfdd829-3221-5ac9-9792-868e13a5c3c5",
             "asOf": "2026-08-01T11:00:00Z",
             "assertions": {
               "$[\"base_minor\"]": 80000,
@@ -18691,7 +18592,7 @@
             "captures": {
               "capture_3_0": "$.id"
             },
-            "contextRef": "ecd39f3c-6a46-51da-b5b3-598899394175",
+            "contextRef": "b2b61a5c-8988-595a-8ce7-9a393eb19e48",
             "dependencies": [
               "waybill-fulfillment#quote"
             ],
@@ -18714,10 +18615,7 @@
             "ref": "waybill-fulfillment#waybill",
             "requiredLinkRels": [
               "self",
-              "curies",
-              "ev:request-dispatch",
-              "ev:request-loading",
-              "ev:request-unloading"
+              "curies"
             ],
             "requiresLocation": true,
             "responseSchemaRef": "contract.waybill",
@@ -18747,6 +18645,7 @@
             "navigation": {
               "fromStepRef": "waybill-fulfillment#waybill",
               "kind": "follow-hal",
+              "optional": true,
               "rel": "ev:request-dispatch"
             },
             "parameters": {
@@ -19189,7 +19088,7 @@
             "status": 201
           },
           {
-            "actingRoleRef": "1adcf302-bead-54f7-93cf-98115bcce8a3",
+            "actingRoleRef": "9bfdd829-3221-5ac9-9792-868e13a5c3c5",
             "asOf": "2026-08-01T11:00:00Z",
             "assertions": {
               "$[\"base_minor\"]": 80000,
@@ -19203,7 +19102,7 @@
             "captures": {
               "capture_3_0": "$.id"
             },
-            "contextRef": "ecd39f3c-6a46-51da-b5b3-598899394175",
+            "contextRef": "b2b61a5c-8988-595a-8ce7-9a393eb19e48",
             "dependencies": [
               "waybill-fulfillment#quote"
             ],
@@ -19226,10 +19125,7 @@
             "ref": "waybill-fulfillment#waybill",
             "requiredLinkRels": [
               "self",
-              "curies",
-              "ev:request-dispatch",
-              "ev:request-loading",
-              "ev:request-unloading"
+              "curies"
             ],
             "requiresLocation": true,
             "responseSchemaRef": "contract.waybill",
@@ -19259,6 +19155,7 @@
             "navigation": {
               "fromStepRef": "waybill-fulfillment#waybill",
               "kind": "follow-hal",
+              "optional": true,
               "rel": "ev:request-dispatch"
             },
             "parameters": {
@@ -19700,7 +19597,7 @@
             "status": 201
           },
           {
-            "actingRoleRef": "1adcf302-bead-54f7-93cf-98115bcce8a3",
+            "actingRoleRef": "9bfdd829-3221-5ac9-9792-868e13a5c3c5",
             "asOf": "2026-08-01T11:00:00Z",
             "assertions": {
               "$[\"base_minor\"]": 80000,
@@ -19714,7 +19611,7 @@
             "captures": {
               "capture_3_0": "$.id"
             },
-            "contextRef": "ecd39f3c-6a46-51da-b5b3-598899394175",
+            "contextRef": "b2b61a5c-8988-595a-8ce7-9a393eb19e48",
             "dependencies": [
               "waybill-fulfillment#quote"
             ],
@@ -19737,10 +19634,7 @@
             "ref": "waybill-fulfillment#waybill",
             "requiredLinkRels": [
               "self",
-              "curies",
-              "ev:request-dispatch",
-              "ev:request-loading",
-              "ev:request-unloading"
+              "curies"
             ],
             "requiresLocation": true,
             "responseSchemaRef": "contract.waybill",
@@ -19770,6 +19664,7 @@
             "navigation": {
               "fromStepRef": "waybill-fulfillment#waybill",
               "kind": "follow-hal",
+              "optional": true,
               "rel": "ev:request-dispatch"
             },
             "parameters": {
@@ -20212,7 +20107,7 @@
             "status": 201
           },
           {
-            "actingRoleRef": "1adcf302-bead-54f7-93cf-98115bcce8a3",
+            "actingRoleRef": "9bfdd829-3221-5ac9-9792-868e13a5c3c5",
             "asOf": "2026-08-01T11:00:00Z",
             "assertions": {
               "$[\"base_minor\"]": 80000,
@@ -20226,7 +20121,7 @@
             "captures": {
               "capture_3_0": "$.id"
             },
-            "contextRef": "ecd39f3c-6a46-51da-b5b3-598899394175",
+            "contextRef": "b2b61a5c-8988-595a-8ce7-9a393eb19e48",
             "dependencies": [
               "waybill-fulfillment#quote"
             ],
@@ -20249,10 +20144,7 @@
             "ref": "waybill-fulfillment#waybill",
             "requiredLinkRels": [
               "self",
-              "curies",
-              "ev:request-dispatch",
-              "ev:request-loading",
-              "ev:request-unloading"
+              "curies"
             ],
             "requiresLocation": true,
             "responseSchemaRef": "contract.waybill",
@@ -20282,6 +20174,7 @@
             "navigation": {
               "fromStepRef": "waybill-fulfillment#waybill",
               "kind": "follow-hal",
+              "optional": true,
               "rel": "ev:request-dispatch"
             },
             "parameters": {
@@ -20721,7 +20614,7 @@
             "status": 201
           },
           {
-            "actingRoleRef": "1adcf302-bead-54f7-93cf-98115bcce8a3",
+            "actingRoleRef": "9bfdd829-3221-5ac9-9792-868e13a5c3c5",
             "asOf": "2026-08-01T11:00:00Z",
             "assertions": {
               "$[\"base_minor\"]": 80000,
@@ -20735,7 +20628,7 @@
             "captures": {
               "capture_3_0": "$.id"
             },
-            "contextRef": "ecd39f3c-6a46-51da-b5b3-598899394175",
+            "contextRef": "b2b61a5c-8988-595a-8ce7-9a393eb19e48",
             "dependencies": [
               "waybill-fulfillment#quote"
             ],
@@ -20758,10 +20651,7 @@
             "ref": "waybill-fulfillment#waybill",
             "requiredLinkRels": [
               "self",
-              "curies",
-              "ev:request-dispatch",
-              "ev:request-loading",
-              "ev:request-unloading"
+              "curies"
             ],
             "requiresLocation": true,
             "responseSchemaRef": "contract.waybill",
@@ -20791,6 +20681,7 @@
             "navigation": {
               "fromStepRef": "waybill-fulfillment#waybill",
               "kind": "follow-hal",
+              "optional": true,
               "rel": "ev:request-dispatch"
             },
             "parameters": {
@@ -21233,7 +21124,7 @@
             "status": 201
           },
           {
-            "actingRoleRef": "1adcf302-bead-54f7-93cf-98115bcce8a3",
+            "actingRoleRef": "9bfdd829-3221-5ac9-9792-868e13a5c3c5",
             "asOf": "2026-08-01T11:00:00Z",
             "assertions": {
               "$[\"base_minor\"]": 80000,
@@ -21247,7 +21138,7 @@
             "captures": {
               "capture_3_0": "$.id"
             },
-            "contextRef": "ecd39f3c-6a46-51da-b5b3-598899394175",
+            "contextRef": "b2b61a5c-8988-595a-8ce7-9a393eb19e48",
             "dependencies": [
               "waybill-fulfillment#quote"
             ],
@@ -21270,10 +21161,7 @@
             "ref": "waybill-fulfillment#waybill",
             "requiredLinkRels": [
               "self",
-              "curies",
-              "ev:request-dispatch",
-              "ev:request-loading",
-              "ev:request-unloading"
+              "curies"
             ],
             "requiresLocation": true,
             "responseSchemaRef": "contract.waybill",
@@ -21303,6 +21191,7 @@
             "navigation": {
               "fromStepRef": "waybill-fulfillment#waybill",
               "kind": "follow-hal",
+              "optional": true,
               "rel": "ev:request-dispatch"
             },
             "parameters": {
@@ -21788,7 +21677,7 @@
             "status": 201
           },
           {
-            "actingRoleRef": "1adcf302-bead-54f7-93cf-98115bcce8a3",
+            "actingRoleRef": "9bfdd829-3221-5ac9-9792-868e13a5c3c5",
             "asOf": "2026-08-01T11:00:00Z",
             "assertions": {
               "$[\"base_minor\"]": 80000,
@@ -21802,7 +21691,7 @@
             "captures": {
               "capture_3_0": "$.id"
             },
-            "contextRef": "ecd39f3c-6a46-51da-b5b3-598899394175",
+            "contextRef": "b2b61a5c-8988-595a-8ce7-9a393eb19e48",
             "dependencies": [
               "waybill-fulfillment#quote"
             ],
@@ -21825,10 +21714,7 @@
             "ref": "waybill-fulfillment#waybill",
             "requiredLinkRels": [
               "self",
-              "curies",
-              "ev:request-dispatch",
-              "ev:request-loading",
-              "ev:request-unloading"
+              "curies"
             ],
             "requiresLocation": true,
             "responseSchemaRef": "contract.waybill",
@@ -21858,6 +21744,7 @@
             "navigation": {
               "fromStepRef": "waybill-fulfillment#waybill",
               "kind": "follow-hal",
+              "optional": true,
               "rel": "ev:request-dispatch"
             },
             "parameters": {
@@ -22344,7 +22231,7 @@
             "status": 201
           },
           {
-            "actingRoleRef": "1adcf302-bead-54f7-93cf-98115bcce8a3",
+            "actingRoleRef": "9bfdd829-3221-5ac9-9792-868e13a5c3c5",
             "asOf": "2026-08-01T11:00:00Z",
             "assertions": {
               "$[\"base_minor\"]": 80000,
@@ -22358,7 +22245,7 @@
             "captures": {
               "capture_3_0": "$.id"
             },
-            "contextRef": "ecd39f3c-6a46-51da-b5b3-598899394175",
+            "contextRef": "b2b61a5c-8988-595a-8ce7-9a393eb19e48",
             "dependencies": [
               "waybill-fulfillment#quote"
             ],
@@ -22381,10 +22268,7 @@
             "ref": "waybill-fulfillment#waybill",
             "requiredLinkRels": [
               "self",
-              "curies",
-              "ev:request-dispatch",
-              "ev:request-loading",
-              "ev:request-unloading"
+              "curies"
             ],
             "requiresLocation": true,
             "responseSchemaRef": "contract.waybill",
@@ -22414,6 +22298,7 @@
             "navigation": {
               "fromStepRef": "waybill-fulfillment#waybill",
               "kind": "follow-hal",
+              "optional": true,
               "rel": "ev:request-dispatch"
             },
             "parameters": {
@@ -22903,7 +22788,7 @@
             "status": 201
           },
           {
-            "actingRoleRef": "1adcf302-bead-54f7-93cf-98115bcce8a3",
+            "actingRoleRef": "9bfdd829-3221-5ac9-9792-868e13a5c3c5",
             "asOf": "2026-08-01T11:00:00Z",
             "assertions": {
               "$[\"base_minor\"]": 80000,
@@ -22917,7 +22802,7 @@
             "captures": {
               "capture_3_0": "$.id"
             },
-            "contextRef": "ecd39f3c-6a46-51da-b5b3-598899394175",
+            "contextRef": "b2b61a5c-8988-595a-8ce7-9a393eb19e48",
             "dependencies": [
               "waybill-fulfillment#quote"
             ],
@@ -22940,10 +22825,7 @@
             "ref": "waybill-fulfillment#waybill",
             "requiredLinkRels": [
               "self",
-              "curies",
-              "ev:request-dispatch",
-              "ev:request-loading",
-              "ev:request-unloading"
+              "curies"
             ],
             "requiresLocation": true,
             "responseSchemaRef": "contract.waybill",
@@ -22973,6 +22855,7 @@
             "navigation": {
               "fromStepRef": "waybill-fulfillment#waybill",
               "kind": "follow-hal",
+              "optional": true,
               "rel": "ev:request-dispatch"
             },
             "parameters": {
@@ -23460,7 +23343,7 @@
             "status": 201
           },
           {
-            "actingRoleRef": "1adcf302-bead-54f7-93cf-98115bcce8a3",
+            "actingRoleRef": "9bfdd829-3221-5ac9-9792-868e13a5c3c5",
             "asOf": "2026-08-01T11:00:00Z",
             "assertions": {
               "$[\"base_minor\"]": 80000,
@@ -23474,7 +23357,7 @@
             "captures": {
               "capture_3_0": "$.id"
             },
-            "contextRef": "ecd39f3c-6a46-51da-b5b3-598899394175",
+            "contextRef": "b2b61a5c-8988-595a-8ce7-9a393eb19e48",
             "dependencies": [
               "waybill-fulfillment#quote"
             ],
@@ -23497,10 +23380,7 @@
             "ref": "waybill-fulfillment#waybill",
             "requiredLinkRels": [
               "self",
-              "curies",
-              "ev:request-dispatch",
-              "ev:request-loading",
-              "ev:request-unloading"
+              "curies"
             ],
             "requiresLocation": true,
             "responseSchemaRef": "contract.waybill",
@@ -23530,6 +23410,7 @@
             "navigation": {
               "fromStepRef": "waybill-fulfillment#waybill",
               "kind": "follow-hal",
+              "optional": true,
               "rel": "ev:request-dispatch"
             },
             "parameters": {
@@ -24054,7 +23935,7 @@
             "status": 201
           },
           {
-            "actingRoleRef": "1adcf302-bead-54f7-93cf-98115bcce8a3",
+            "actingRoleRef": "9bfdd829-3221-5ac9-9792-868e13a5c3c5",
             "asOf": "2026-08-01T11:00:00Z",
             "assertions": {
               "$[\"base_minor\"]": 80000,
@@ -24068,7 +23949,7 @@
             "captures": {
               "capture_3_0": "$.id"
             },
-            "contextRef": "ecd39f3c-6a46-51da-b5b3-598899394175",
+            "contextRef": "b2b61a5c-8988-595a-8ce7-9a393eb19e48",
             "dependencies": [
               "waybill-fulfillment#quote"
             ],
@@ -24091,10 +23972,7 @@
             "ref": "waybill-fulfillment#waybill",
             "requiredLinkRels": [
               "self",
-              "curies",
-              "ev:request-dispatch",
-              "ev:request-loading",
-              "ev:request-unloading"
+              "curies"
             ],
             "requiresLocation": true,
             "responseSchemaRef": "contract.waybill",
@@ -24124,6 +24002,7 @@
             "navigation": {
               "fromStepRef": "waybill-fulfillment#waybill",
               "kind": "follow-hal",
+              "optional": true,
               "rel": "ev:request-dispatch"
             },
             "parameters": {
@@ -24652,7 +24531,7 @@
             "status": 201
           },
           {
-            "actingRoleRef": "1adcf302-bead-54f7-93cf-98115bcce8a3",
+            "actingRoleRef": "9bfdd829-3221-5ac9-9792-868e13a5c3c5",
             "asOf": "2026-08-01T11:00:00Z",
             "assertions": {
               "$[\"base_minor\"]": 80000,
@@ -24666,7 +24545,7 @@
             "captures": {
               "capture_3_0": "$.id"
             },
-            "contextRef": "ecd39f3c-6a46-51da-b5b3-598899394175",
+            "contextRef": "b2b61a5c-8988-595a-8ce7-9a393eb19e48",
             "dependencies": [
               "waybill-fulfillment#quote"
             ],
@@ -24689,10 +24568,7 @@
             "ref": "waybill-fulfillment#waybill",
             "requiredLinkRels": [
               "self",
-              "curies",
-              "ev:request-dispatch",
-              "ev:request-loading",
-              "ev:request-unloading"
+              "curies"
             ],
             "requiresLocation": true,
             "responseSchemaRef": "contract.waybill",
@@ -24722,6 +24598,7 @@
             "navigation": {
               "fromStepRef": "waybill-fulfillment#waybill",
               "kind": "follow-hal",
+              "optional": true,
               "rel": "ev:request-dispatch"
             },
             "parameters": {
@@ -25247,7 +25124,7 @@
             "status": 201
           },
           {
-            "actingRoleRef": "1adcf302-bead-54f7-93cf-98115bcce8a3",
+            "actingRoleRef": "9bfdd829-3221-5ac9-9792-868e13a5c3c5",
             "asOf": "2026-08-01T11:00:00Z",
             "assertions": {
               "$[\"base_minor\"]": 80000,
@@ -25261,7 +25138,7 @@
             "captures": {
               "capture_3_0": "$.id"
             },
-            "contextRef": "ecd39f3c-6a46-51da-b5b3-598899394175",
+            "contextRef": "b2b61a5c-8988-595a-8ce7-9a393eb19e48",
             "dependencies": [
               "waybill-fulfillment#quote"
             ],
@@ -25284,10 +25161,7 @@
             "ref": "waybill-fulfillment#waybill",
             "requiredLinkRels": [
               "self",
-              "curies",
-              "ev:request-dispatch",
-              "ev:request-loading",
-              "ev:request-unloading"
+              "curies"
             ],
             "requiresLocation": true,
             "responseSchemaRef": "contract.waybill",
@@ -25317,6 +25191,7 @@
             "navigation": {
               "fromStepRef": "waybill-fulfillment#waybill",
               "kind": "follow-hal",
+              "optional": true,
               "rel": "ev:request-dispatch"
             },
             "parameters": {
@@ -25843,7 +25718,7 @@
             "status": 201
           },
           {
-            "actingRoleRef": "1adcf302-bead-54f7-93cf-98115bcce8a3",
+            "actingRoleRef": "9bfdd829-3221-5ac9-9792-868e13a5c3c5",
             "asOf": "2026-08-01T11:00:00Z",
             "assertions": {
               "$[\"base_minor\"]": 80000,
@@ -25857,7 +25732,7 @@
             "captures": {
               "capture_3_0": "$.id"
             },
-            "contextRef": "ecd39f3c-6a46-51da-b5b3-598899394175",
+            "contextRef": "b2b61a5c-8988-595a-8ce7-9a393eb19e48",
             "dependencies": [
               "waybill-fulfillment#quote"
             ],
@@ -25880,10 +25755,7 @@
             "ref": "waybill-fulfillment#waybill",
             "requiredLinkRels": [
               "self",
-              "curies",
-              "ev:request-dispatch",
-              "ev:request-loading",
-              "ev:request-unloading"
+              "curies"
             ],
             "requiresLocation": true,
             "responseSchemaRef": "contract.waybill",
@@ -25913,6 +25785,7 @@
             "navigation": {
               "fromStepRef": "waybill-fulfillment#waybill",
               "kind": "follow-hal",
+              "optional": true,
               "rel": "ev:request-dispatch"
             },
             "parameters": {
@@ -26437,7 +26310,7 @@
             "status": 201
           },
           {
-            "actingRoleRef": "1adcf302-bead-54f7-93cf-98115bcce8a3",
+            "actingRoleRef": "9bfdd829-3221-5ac9-9792-868e13a5c3c5",
             "asOf": "2026-08-01T11:00:00Z",
             "assertions": {
               "$[\"base_minor\"]": 80000,
@@ -26451,7 +26324,7 @@
             "captures": {
               "capture_3_0": "$.id"
             },
-            "contextRef": "ecd39f3c-6a46-51da-b5b3-598899394175",
+            "contextRef": "b2b61a5c-8988-595a-8ce7-9a393eb19e48",
             "dependencies": [
               "waybill-fulfillment#quote"
             ],
@@ -26474,10 +26347,7 @@
             "ref": "waybill-fulfillment#waybill",
             "requiredLinkRels": [
               "self",
-              "curies",
-              "ev:request-dispatch",
-              "ev:request-loading",
-              "ev:request-unloading"
+              "curies"
             ],
             "requiresLocation": true,
             "responseSchemaRef": "contract.waybill",
@@ -26507,6 +26377,7 @@
             "navigation": {
               "fromStepRef": "waybill-fulfillment#waybill",
               "kind": "follow-hal",
+              "optional": true,
               "rel": "ev:request-dispatch"
             },
             "parameters": {
@@ -27071,7 +26942,7 @@
             "status": 201
           },
           {
-            "actingRoleRef": "1adcf302-bead-54f7-93cf-98115bcce8a3",
+            "actingRoleRef": "9bfdd829-3221-5ac9-9792-868e13a5c3c5",
             "asOf": "2026-08-01T11:00:00Z",
             "assertions": {
               "$[\"base_minor\"]": 80000,
@@ -27085,7 +26956,7 @@
             "captures": {
               "capture_3_0": "$.id"
             },
-            "contextRef": "ecd39f3c-6a46-51da-b5b3-598899394175",
+            "contextRef": "b2b61a5c-8988-595a-8ce7-9a393eb19e48",
             "dependencies": [
               "waybill-fulfillment#quote"
             ],
@@ -27108,10 +26979,7 @@
             "ref": "waybill-fulfillment#waybill",
             "requiredLinkRels": [
               "self",
-              "curies",
-              "ev:request-dispatch",
-              "ev:request-loading",
-              "ev:request-unloading"
+              "curies"
             ],
             "requiresLocation": true,
             "responseSchemaRef": "contract.waybill",
@@ -27141,6 +27009,7 @@
             "navigation": {
               "fromStepRef": "waybill-fulfillment#waybill",
               "kind": "follow-hal",
+              "optional": true,
               "rel": "ev:request-dispatch"
             },
             "parameters": {
@@ -27705,7 +27574,7 @@
             "status": 201
           },
           {
-            "actingRoleRef": "1adcf302-bead-54f7-93cf-98115bcce8a3",
+            "actingRoleRef": "9bfdd829-3221-5ac9-9792-868e13a5c3c5",
             "asOf": "2026-08-01T11:00:00Z",
             "assertions": {
               "$[\"base_minor\"]": 80000,
@@ -27719,7 +27588,7 @@
             "captures": {
               "capture_3_0": "$.id"
             },
-            "contextRef": "ecd39f3c-6a46-51da-b5b3-598899394175",
+            "contextRef": "b2b61a5c-8988-595a-8ce7-9a393eb19e48",
             "dependencies": [
               "waybill-fulfillment#quote"
             ],
@@ -27742,10 +27611,7 @@
             "ref": "waybill-fulfillment#waybill",
             "requiredLinkRels": [
               "self",
-              "curies",
-              "ev:request-dispatch",
-              "ev:request-loading",
-              "ev:request-unloading"
+              "curies"
             ],
             "requiresLocation": true,
             "responseSchemaRef": "contract.waybill",
@@ -27775,6 +27641,7 @@
             "navigation": {
               "fromStepRef": "waybill-fulfillment#waybill",
               "kind": "follow-hal",
+              "optional": true,
               "rel": "ev:request-dispatch"
             },
             "parameters": {
@@ -28343,7 +28210,7 @@
             "status": 201
           },
           {
-            "actingRoleRef": "1adcf302-bead-54f7-93cf-98115bcce8a3",
+            "actingRoleRef": "9bfdd829-3221-5ac9-9792-868e13a5c3c5",
             "asOf": "2026-08-01T11:00:00Z",
             "assertions": {
               "$[\"base_minor\"]": 80000,
@@ -28357,7 +28224,7 @@
             "captures": {
               "capture_3_0": "$.id"
             },
-            "contextRef": "ecd39f3c-6a46-51da-b5b3-598899394175",
+            "contextRef": "b2b61a5c-8988-595a-8ce7-9a393eb19e48",
             "dependencies": [
               "waybill-fulfillment#quote"
             ],
@@ -28380,10 +28247,7 @@
             "ref": "waybill-fulfillment#waybill",
             "requiredLinkRels": [
               "self",
-              "curies",
-              "ev:request-dispatch",
-              "ev:request-loading",
-              "ev:request-unloading"
+              "curies"
             ],
             "requiresLocation": true,
             "responseSchemaRef": "contract.waybill",
@@ -28413,6 +28277,7 @@
             "navigation": {
               "fromStepRef": "waybill-fulfillment#waybill",
               "kind": "follow-hal",
+              "optional": true,
               "rel": "ev:request-dispatch"
             },
             "parameters": {
@@ -28979,7 +28844,7 @@
             "status": 201
           },
           {
-            "actingRoleRef": "1adcf302-bead-54f7-93cf-98115bcce8a3",
+            "actingRoleRef": "9bfdd829-3221-5ac9-9792-868e13a5c3c5",
             "asOf": "2026-08-01T11:00:00Z",
             "assertions": {
               "$[\"base_minor\"]": 80000,
@@ -28993,7 +28858,7 @@
             "captures": {
               "capture_3_0": "$.id"
             },
-            "contextRef": "ecd39f3c-6a46-51da-b5b3-598899394175",
+            "contextRef": "b2b61a5c-8988-595a-8ce7-9a393eb19e48",
             "dependencies": [
               "waybill-fulfillment#quote"
             ],
@@ -29016,10 +28881,7 @@
             "ref": "waybill-fulfillment#waybill",
             "requiredLinkRels": [
               "self",
-              "curies",
-              "ev:request-dispatch",
-              "ev:request-loading",
-              "ev:request-unloading"
+              "curies"
             ],
             "requiresLocation": true,
             "responseSchemaRef": "contract.waybill",
@@ -29049,6 +28911,7 @@
             "navigation": {
               "fromStepRef": "waybill-fulfillment#waybill",
               "kind": "follow-hal",
+              "optional": true,
               "rel": "ev:request-dispatch"
             },
             "parameters": {
@@ -29613,7 +29476,7 @@
             "status": 201
           },
           {
-            "actingRoleRef": "1adcf302-bead-54f7-93cf-98115bcce8a3",
+            "actingRoleRef": "9bfdd829-3221-5ac9-9792-868e13a5c3c5",
             "asOf": "2026-08-01T11:00:00Z",
             "assertions": {
               "$[\"base_minor\"]": 80000,
@@ -29627,7 +29490,7 @@
             "captures": {
               "capture_3_0": "$.id"
             },
-            "contextRef": "ecd39f3c-6a46-51da-b5b3-598899394175",
+            "contextRef": "b2b61a5c-8988-595a-8ce7-9a393eb19e48",
             "dependencies": [
               "waybill-fulfillment#quote"
             ],
@@ -29650,10 +29513,7 @@
             "ref": "waybill-fulfillment#waybill",
             "requiredLinkRels": [
               "self",
-              "curies",
-              "ev:request-dispatch",
-              "ev:request-loading",
-              "ev:request-unloading"
+              "curies"
             ],
             "requiresLocation": true,
             "responseSchemaRef": "contract.waybill",
@@ -29683,6 +29543,7 @@
             "navigation": {
               "fromStepRef": "waybill-fulfillment#waybill",
               "kind": "follow-hal",
+              "optional": true,
               "rel": "ev:request-dispatch"
             },
             "parameters": {
@@ -30287,7 +30148,7 @@
             "status": 201
           },
           {
-            "actingRoleRef": "1adcf302-bead-54f7-93cf-98115bcce8a3",
+            "actingRoleRef": "9bfdd829-3221-5ac9-9792-868e13a5c3c5",
             "asOf": "2026-08-01T11:00:00Z",
             "assertions": {
               "$[\"base_minor\"]": 80000,
@@ -30301,7 +30162,7 @@
             "captures": {
               "capture_3_0": "$.id"
             },
-            "contextRef": "ecd39f3c-6a46-51da-b5b3-598899394175",
+            "contextRef": "b2b61a5c-8988-595a-8ce7-9a393eb19e48",
             "dependencies": [
               "waybill-fulfillment#quote"
             ],
@@ -30324,10 +30185,7 @@
             "ref": "waybill-fulfillment#waybill",
             "requiredLinkRels": [
               "self",
-              "curies",
-              "ev:request-dispatch",
-              "ev:request-loading",
-              "ev:request-unloading"
+              "curies"
             ],
             "requiresLocation": true,
             "responseSchemaRef": "contract.waybill",
@@ -30357,6 +30215,7 @@
             "navigation": {
               "fromStepRef": "waybill-fulfillment#waybill",
               "kind": "follow-hal",
+              "optional": true,
               "rel": "ev:request-dispatch"
             },
             "parameters": {
@@ -30963,7 +30822,7 @@
             "status": 201
           },
           {
-            "actingRoleRef": "1adcf302-bead-54f7-93cf-98115bcce8a3",
+            "actingRoleRef": "9bfdd829-3221-5ac9-9792-868e13a5c3c5",
             "asOf": "2026-08-01T11:00:00Z",
             "assertions": {
               "$[\"base_minor\"]": 80000,
@@ -30977,7 +30836,7 @@
             "captures": {
               "capture_3_0": "$.id"
             },
-            "contextRef": "ecd39f3c-6a46-51da-b5b3-598899394175",
+            "contextRef": "b2b61a5c-8988-595a-8ce7-9a393eb19e48",
             "dependencies": [
               "waybill-fulfillment#quote"
             ],
@@ -31000,10 +30859,7 @@
             "ref": "waybill-fulfillment#waybill",
             "requiredLinkRels": [
               "self",
-              "curies",
-              "ev:request-dispatch",
-              "ev:request-loading",
-              "ev:request-unloading"
+              "curies"
             ],
             "requiresLocation": true,
             "responseSchemaRef": "contract.waybill",
@@ -31033,6 +30889,7 @@
             "navigation": {
               "fromStepRef": "waybill-fulfillment#waybill",
               "kind": "follow-hal",
+              "optional": true,
               "rel": "ev:request-dispatch"
             },
             "parameters": {
@@ -31638,7 +31495,7 @@
             "status": 201
           },
           {
-            "actingRoleRef": "1adcf302-bead-54f7-93cf-98115bcce8a3",
+            "actingRoleRef": "9bfdd829-3221-5ac9-9792-868e13a5c3c5",
             "asOf": "2026-08-01T11:00:00Z",
             "assertions": {
               "$[\"base_minor\"]": 80000,
@@ -31652,7 +31509,7 @@
             "captures": {
               "capture_3_0": "$.id"
             },
-            "contextRef": "ecd39f3c-6a46-51da-b5b3-598899394175",
+            "contextRef": "b2b61a5c-8988-595a-8ce7-9a393eb19e48",
             "dependencies": [
               "waybill-fulfillment#quote"
             ],
@@ -31675,10 +31532,7 @@
             "ref": "waybill-fulfillment#waybill",
             "requiredLinkRels": [
               "self",
-              "curies",
-              "ev:request-dispatch",
-              "ev:request-loading",
-              "ev:request-unloading"
+              "curies"
             ],
             "requiresLocation": true,
             "responseSchemaRef": "contract.waybill",
@@ -31708,6 +31562,7 @@
             "navigation": {
               "fromStepRef": "waybill-fulfillment#waybill",
               "kind": "follow-hal",
+              "optional": true,
               "rel": "ev:request-dispatch"
             },
             "parameters": {
@@ -32310,7 +32165,7 @@
             "status": 201
           },
           {
-            "actingRoleRef": "1adcf302-bead-54f7-93cf-98115bcce8a3",
+            "actingRoleRef": "9bfdd829-3221-5ac9-9792-868e13a5c3c5",
             "asOf": "2026-08-01T11:00:00Z",
             "assertions": {
               "$[\"base_minor\"]": 80000,
@@ -32324,7 +32179,7 @@
             "captures": {
               "capture_3_0": "$.id"
             },
-            "contextRef": "ecd39f3c-6a46-51da-b5b3-598899394175",
+            "contextRef": "b2b61a5c-8988-595a-8ce7-9a393eb19e48",
             "dependencies": [
               "waybill-fulfillment#quote"
             ],
@@ -32347,10 +32202,7 @@
             "ref": "waybill-fulfillment#waybill",
             "requiredLinkRels": [
               "self",
-              "curies",
-              "ev:request-dispatch",
-              "ev:request-loading",
-              "ev:request-unloading"
+              "curies"
             ],
             "requiresLocation": true,
             "responseSchemaRef": "contract.waybill",
@@ -32380,6 +32232,7 @@
             "navigation": {
               "fromStepRef": "waybill-fulfillment#waybill",
               "kind": "follow-hal",
+              "optional": true,
               "rel": "ev:request-dispatch"
             },
             "parameters": {
@@ -32985,7 +32838,7 @@
             "status": 201
           },
           {
-            "actingRoleRef": "1adcf302-bead-54f7-93cf-98115bcce8a3",
+            "actingRoleRef": "9bfdd829-3221-5ac9-9792-868e13a5c3c5",
             "asOf": "2026-08-01T11:00:00Z",
             "assertions": {
               "$[\"base_minor\"]": 80000,
@@ -32999,7 +32852,7 @@
             "captures": {
               "capture_3_0": "$.id"
             },
-            "contextRef": "ecd39f3c-6a46-51da-b5b3-598899394175",
+            "contextRef": "b2b61a5c-8988-595a-8ce7-9a393eb19e48",
             "dependencies": [
               "waybill-fulfillment#quote"
             ],
@@ -33022,10 +32875,7 @@
             "ref": "waybill-fulfillment#waybill",
             "requiredLinkRels": [
               "self",
-              "curies",
-              "ev:request-dispatch",
-              "ev:request-loading",
-              "ev:request-unloading"
+              "curies"
             ],
             "requiresLocation": true,
             "responseSchemaRef": "contract.waybill",
@@ -33055,6 +32905,7 @@
             "navigation": {
               "fromStepRef": "waybill-fulfillment#waybill",
               "kind": "follow-hal",
+              "optional": true,
               "rel": "ev:request-dispatch"
             },
             "parameters": {
@@ -33657,7 +33508,7 @@
             "status": 201
           },
           {
-            "actingRoleRef": "1adcf302-bead-54f7-93cf-98115bcce8a3",
+            "actingRoleRef": "9bfdd829-3221-5ac9-9792-868e13a5c3c5",
             "asOf": "2026-08-01T11:00:00Z",
             "assertions": {
               "$[\"base_minor\"]": 80000,
@@ -33671,7 +33522,7 @@
             "captures": {
               "capture_3_0": "$.id"
             },
-            "contextRef": "ecd39f3c-6a46-51da-b5b3-598899394175",
+            "contextRef": "b2b61a5c-8988-595a-8ce7-9a393eb19e48",
             "dependencies": [
               "waybill-fulfillment#quote"
             ],
@@ -33694,10 +33545,7 @@
             "ref": "waybill-fulfillment#waybill",
             "requiredLinkRels": [
               "self",
-              "curies",
-              "ev:request-dispatch",
-              "ev:request-loading",
-              "ev:request-unloading"
+              "curies"
             ],
             "requiresLocation": true,
             "responseSchemaRef": "contract.waybill",
@@ -33727,6 +33575,7 @@
             "navigation": {
               "fromStepRef": "waybill-fulfillment#waybill",
               "kind": "follow-hal",
+              "optional": true,
               "rel": "ev:request-dispatch"
             },
             "parameters": {
@@ -34375,7 +34224,7 @@
             "status": 201
           },
           {
-            "actingRoleRef": "1adcf302-bead-54f7-93cf-98115bcce8a3",
+            "actingRoleRef": "9bfdd829-3221-5ac9-9792-868e13a5c3c5",
             "asOf": "2026-08-01T11:00:00Z",
             "assertions": {
               "$[\"base_minor\"]": 80000,
@@ -34389,7 +34238,7 @@
             "captures": {
               "capture_3_0": "$.id"
             },
-            "contextRef": "ecd39f3c-6a46-51da-b5b3-598899394175",
+            "contextRef": "b2b61a5c-8988-595a-8ce7-9a393eb19e48",
             "dependencies": [
               "waybill-fulfillment#quote"
             ],
@@ -34412,10 +34261,7 @@
             "ref": "waybill-fulfillment#waybill",
             "requiredLinkRels": [
               "self",
-              "curies",
-              "ev:request-dispatch",
-              "ev:request-loading",
-              "ev:request-unloading"
+              "curies"
             ],
             "requiresLocation": true,
             "responseSchemaRef": "contract.waybill",
@@ -34445,6 +34291,7 @@
             "navigation": {
               "fromStepRef": "waybill-fulfillment#waybill",
               "kind": "follow-hal",
+              "optional": true,
               "rel": "ev:request-dispatch"
             },
             "parameters": {
@@ -35002,8 +34849,8 @@
         "uncovered": []
       },
       "transition": {
-        "covered": 6,
-        "ratio": 0.15,
+        "covered": 3,
+        "ratio": 0.075,
         "total": 40,
         "uncovered": [
           {
@@ -35203,6 +35050,24 @@
             "rel": "ev:request-cargo-signoff",
             "sourceId": "route.sign-from-f8ad0bcf-e6c0-52c7-9ad6-be40f2e40d2b.7d907933-1d49-5cf9-938b-3e695b1a4e7b",
             "targetId": "route.request.f312814a-0c0f-5f33-ba5c-c46243a90158"
+          },
+          {
+            "id": "[\"route.sign-from-f8ad0bcf-e6c0-52c7-9ad6-be40f2e40d2b.7d907933-1d49-5cf9-938b-3e695b1a4e7b\",\"ev:request-dispatch\",\"route.request.b825defb-c148-50ee-b88f-1ecc27c0f465\"]",
+            "rel": "ev:request-dispatch",
+            "sourceId": "route.sign-from-f8ad0bcf-e6c0-52c7-9ad6-be40f2e40d2b.7d907933-1d49-5cf9-938b-3e695b1a4e7b",
+            "targetId": "route.request.b825defb-c148-50ee-b88f-1ecc27c0f465"
+          },
+          {
+            "id": "[\"route.sign-from-f8ad0bcf-e6c0-52c7-9ad6-be40f2e40d2b.7d907933-1d49-5cf9-938b-3e695b1a4e7b\",\"ev:request-loading\",\"route.request.ebfd2d23-a7e1-5b3b-a521-24583c363d83\"]",
+            "rel": "ev:request-loading",
+            "sourceId": "route.sign-from-f8ad0bcf-e6c0-52c7-9ad6-be40f2e40d2b.7d907933-1d49-5cf9-938b-3e695b1a4e7b",
+            "targetId": "route.request.ebfd2d23-a7e1-5b3b-a521-24583c363d83"
+          },
+          {
+            "id": "[\"route.sign-from-f8ad0bcf-e6c0-52c7-9ad6-be40f2e40d2b.7d907933-1d49-5cf9-938b-3e695b1a4e7b\",\"ev:request-unloading\",\"route.request.00b1db17-3200-570d-b681-29c7953cbfb9\"]",
+            "rel": "ev:request-unloading",
+            "sourceId": "route.sign-from-f8ad0bcf-e6c0-52c7-9ad6-be40f2e40d2b.7d907933-1d49-5cf9-938b-3e695b1a4e7b",
+            "targetId": "route.request.00b1db17-3200-570d-b681-29c7953cbfb9"
           },
           {
             "id": "[\"route.sign.ea172db3-7015-55ca-b76d-eddaadc8c3f8\",\"ev:request-freight-payment\",\"route.request.107e3743-f9cc-5238-808b-121c32be78f7\"]",

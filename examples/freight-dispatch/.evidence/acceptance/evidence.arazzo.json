@@ -185,7 +185,7 @@
             {
               "name": "x-evidence-role",
               "in": "header",
-              "value": "1adcf302-bead-54f7-93cf-98115bcce8a3"
+              "value": "9bfdd829-3221-5ac9-9792-868e13a5c3c5"
             },
             {
               "name": "x-evidence-asof",
@@ -250,12 +250,9 @@
             },
             "requiredLinkRels": [
               "self",
-              "curies",
-              "ev:request-dispatch",
-              "ev:request-loading",
-              "ev:request-unloading"
+              "curies"
             ],
-            "roleRef": "1adcf302-bead-54f7-93cf-98115bcce8a3",
+            "roleRef": "9bfdd829-3221-5ac9-9792-868e13a5c3c5",
             "generatedId": "on-time-settlement-waybill"
           }
         },
@@ -307,6 +304,7 @@
             "kind": "follow-hal",
             "fromStepRef": "waybill-fulfillment#waybill",
             "rel": "ev:request-dispatch",
+            "optional": true,
             "fromStepId": "step-3"
           },
           "x-evidence-checks": {
@@ -962,7 +960,7 @@
             {
               "name": "x-evidence-role",
               "in": "header",
-              "value": "1adcf302-bead-54f7-93cf-98115bcce8a3"
+              "value": "9bfdd829-3221-5ac9-9792-868e13a5c3c5"
             },
             {
               "name": "x-evidence-asof",
@@ -1027,12 +1025,9 @@
             },
             "requiredLinkRels": [
               "self",
-              "curies",
-              "ev:request-dispatch",
-              "ev:request-loading",
-              "ev:request-unloading"
+              "curies"
             ],
-            "roleRef": "1adcf302-bead-54f7-93cf-98115bcce8a3",
+            "roleRef": "9bfdd829-3221-5ac9-9792-868e13a5c3c5",
             "generatedId": "on-time-settlement-waybill"
           }
         },
@@ -1084,6 +1079,7 @@
             "kind": "follow-hal",
             "fromStepRef": "waybill-fulfillment#waybill",
             "rel": "ev:request-dispatch",
+            "optional": true,
             "fromStepId": "step-3"
           },
           "x-evidence-checks": {
@@ -1739,7 +1735,7 @@
             {
               "name": "x-evidence-role",
               "in": "header",
-              "value": "1adcf302-bead-54f7-93cf-98115bcce8a3"
+              "value": "9bfdd829-3221-5ac9-9792-868e13a5c3c5"
             },
             {
               "name": "x-evidence-asof",
@@ -1804,12 +1800,9 @@
             },
             "requiredLinkRels": [
               "self",
-              "curies",
-              "ev:request-dispatch",
-              "ev:request-loading",
-              "ev:request-unloading"
+              "curies"
             ],
-            "roleRef": "1adcf302-bead-54f7-93cf-98115bcce8a3",
+            "roleRef": "9bfdd829-3221-5ac9-9792-868e13a5c3c5",
             "generatedId": "on-time-settlement-waybill"
           }
         },
@@ -1861,6 +1854,7 @@
             "kind": "follow-hal",
             "fromStepRef": "waybill-fulfillment#waybill",
             "rel": "ev:request-dispatch",
+            "optional": true,
             "fromStepId": "step-3"
           },
           "x-evidence-checks": {
@@ -2857,7 +2851,7 @@
             {
               "name": "x-evidence-role",
               "in": "header",
-              "value": "1adcf302-bead-54f7-93cf-98115bcce8a3"
+              "value": "9bfdd829-3221-5ac9-9792-868e13a5c3c5"
             },
             {
               "name": "x-evidence-asof",
@@ -2922,12 +2916,9 @@
             },
             "requiredLinkRels": [
               "self",
-              "curies",
-              "ev:request-dispatch",
-              "ev:request-loading",
-              "ev:request-unloading"
+              "curies"
             ],
-            "roleRef": "1adcf302-bead-54f7-93cf-98115bcce8a3",
+            "roleRef": "9bfdd829-3221-5ac9-9792-868e13a5c3c5",
             "generatedId": "on-time-settlement-waybill"
           }
         },
@@ -2979,6 +2970,7 @@
             "kind": "follow-hal",
             "fromStepRef": "waybill-fulfillment#waybill",
             "rel": "ev:request-dispatch",
+            "optional": true,
             "fromStepId": "step-3"
           },
           "x-evidence-checks": {
@@ -4709,7 +4701,7 @@
         "rule": "auth.forbidden_role",
         "sourceFlowId": "waybill-fulfillment",
         "sourceStepRef": "waybill-fulfillment#waybill",
-        "distinguishingKey": "role.unauthorized"
+        "distinguishingKey": "f73c533f-d10a-5c68-a6f0-5ff04dbe1276"
       },
       "steps": [
         {
@@ -4879,7 +4871,7 @@
             {
               "name": "x-evidence-role",
               "in": "header",
-              "value": "role.unauthorized"
+              "value": "f73c533f-d10a-5c68-a6f0-5ff04dbe1276"
             },
             {
               "name": "x-evidence-asof",
@@ -4916,7 +4908,7 @@
               "$.code": "role.forbidden"
             },
             "requiredLinkRels": [],
-            "roleRef": "role.unauthorized"
+            "roleRef": "f73c533f-d10a-5c68-a6f0-5ff04dbe1276"
           }
         }
       ]
@@ -5327,7 +5319,7 @@
           "x-evidence-checks": {
             "assertions": {},
             "requiredLinkRels": [],
-            "roleRef": "1adcf302-bead-54f7-93cf-98115bcce8a3",
+            "roleRef": "9bfdd829-3221-5ac9-9792-868e13a5c3c5",
             "omitAuth": true
           }
         }
@@ -5511,7 +5503,7 @@
             {
               "name": "x-evidence-role",
               "in": "header",
-              "value": "1adcf302-bead-54f7-93cf-98115bcce8a3"
+              "value": "9bfdd829-3221-5ac9-9792-868e13a5c3c5"
             },
             {
               "name": "x-evidence-asof",
@@ -5547,7 +5539,7 @@
               "$.code": "input.invalid"
             },
             "requiredLinkRels": [],
-            "roleRef": "1adcf302-bead-54f7-93cf-98115bcce8a3"
+            "roleRef": "9bfdd829-3221-5ac9-9792-868e13a5c3c5"
           }
         }
       ]
@@ -5730,7 +5722,7 @@
             {
               "name": "x-evidence-role",
               "in": "header",
-              "value": "1adcf302-bead-54f7-93cf-98115bcce8a3"
+              "value": "9bfdd829-3221-5ac9-9792-868e13a5c3c5"
             },
             {
               "name": "x-evidence-asof",
@@ -5768,7 +5760,7 @@
               "$.code": "input.forbiddenField"
             },
             "requiredLinkRels": [],
-            "roleRef": "1adcf302-bead-54f7-93cf-98115bcce8a3"
+            "roleRef": "9bfdd829-3221-5ac9-9792-868e13a5c3c5"
           }
         }
       ]
@@ -5951,7 +5943,7 @@
             {
               "name": "x-evidence-role",
               "in": "header",
-              "value": "1adcf302-bead-54f7-93cf-98115bcce8a3"
+              "value": "9bfdd829-3221-5ac9-9792-868e13a5c3c5"
             },
             {
               "name": "x-evidence-asof",
@@ -6016,12 +6008,9 @@
             },
             "requiredLinkRels": [
               "self",
-              "curies",
-              "ev:request-dispatch",
-              "ev:request-loading",
-              "ev:request-unloading"
+              "curies"
             ],
-            "roleRef": "1adcf302-bead-54f7-93cf-98115bcce8a3",
+            "roleRef": "9bfdd829-3221-5ac9-9792-868e13a5c3c5",
             "generatedId": "on-time-settlement-waybill"
           }
         },
@@ -6258,7 +6247,7 @@
             {
               "name": "x-evidence-role",
               "in": "header",
-              "value": "1adcf302-bead-54f7-93cf-98115bcce8a3"
+              "value": "9bfdd829-3221-5ac9-9792-868e13a5c3c5"
             },
             {
               "name": "x-evidence-asof",
@@ -6323,12 +6312,9 @@
             },
             "requiredLinkRels": [
               "self",
-              "curies",
-              "ev:request-dispatch",
-              "ev:request-loading",
-              "ev:request-unloading"
+              "curies"
             ],
-            "roleRef": "1adcf302-bead-54f7-93cf-98115bcce8a3",
+            "roleRef": "9bfdd829-3221-5ac9-9792-868e13a5c3c5",
             "generatedId": "on-time-settlement-waybill"
           }
         },
@@ -6369,6 +6355,7 @@
             "kind": "follow-hal",
             "fromStepRef": "waybill-fulfillment#waybill",
             "rel": "ev:request-dispatch",
+            "optional": true,
             "fromStepId": "step-3"
           },
           "x-evidence-checks": {
@@ -6558,7 +6545,7 @@
             {
               "name": "x-evidence-role",
               "in": "header",
-              "value": "1adcf302-bead-54f7-93cf-98115bcce8a3"
+              "value": "9bfdd829-3221-5ac9-9792-868e13a5c3c5"
             },
             {
               "name": "x-evidence-asof",
@@ -6623,12 +6610,9 @@
             },
             "requiredLinkRels": [
               "self",
-              "curies",
-              "ev:request-dispatch",
-              "ev:request-loading",
-              "ev:request-unloading"
+              "curies"
             ],
-            "roleRef": "1adcf302-bead-54f7-93cf-98115bcce8a3",
+            "roleRef": "9bfdd829-3221-5ac9-9792-868e13a5c3c5",
             "generatedId": "on-time-settlement-waybill"
           }
         },
@@ -6664,7 +6648,7 @@
           "x-evidence-checks": {
             "assertions": {},
             "requiredLinkRels": [],
-            "roleRef": "1adcf302-bead-54f7-93cf-98115bcce8a3",
+            "roleRef": "27b2d78f-4da4-5893-b0d8-49f6d5aa7794",
             "omitAuth": true
           }
         }
@@ -6848,7 +6832,7 @@
             {
               "name": "x-evidence-role",
               "in": "header",
-              "value": "1adcf302-bead-54f7-93cf-98115bcce8a3"
+              "value": "9bfdd829-3221-5ac9-9792-868e13a5c3c5"
             },
             {
               "name": "x-evidence-asof",
@@ -6913,12 +6897,9 @@
             },
             "requiredLinkRels": [
               "self",
-              "curies",
-              "ev:request-dispatch",
-              "ev:request-loading",
-              "ev:request-unloading"
+              "curies"
             ],
-            "roleRef": "1adcf302-bead-54f7-93cf-98115bcce8a3",
+            "roleRef": "9bfdd829-3221-5ac9-9792-868e13a5c3c5",
             "generatedId": "on-time-settlement-waybill"
           }
         },
@@ -7157,7 +7138,7 @@
             {
               "name": "x-evidence-role",
               "in": "header",
-              "value": "1adcf302-bead-54f7-93cf-98115bcce8a3"
+              "value": "9bfdd829-3221-5ac9-9792-868e13a5c3c5"
             },
             {
               "name": "x-evidence-asof",
@@ -7222,12 +7203,9 @@
             },
             "requiredLinkRels": [
               "self",
-              "curies",
-              "ev:request-dispatch",
-              "ev:request-loading",
-              "ev:request-unloading"
+              "curies"
             ],
-            "roleRef": "1adcf302-bead-54f7-93cf-98115bcce8a3",
+            "roleRef": "9bfdd829-3221-5ac9-9792-868e13a5c3c5",
             "generatedId": "on-time-settlement-waybill"
           }
         },
@@ -7279,6 +7257,7 @@
             "kind": "follow-hal",
             "fromStepRef": "waybill-fulfillment#waybill",
             "rel": "ev:request-dispatch",
+            "optional": true,
             "fromStepId": "step-3"
           },
           "x-evidence-checks": {
@@ -7528,7 +7507,7 @@
             {
               "name": "x-evidence-role",
               "in": "header",
-              "value": "1adcf302-bead-54f7-93cf-98115bcce8a3"
+              "value": "9bfdd829-3221-5ac9-9792-868e13a5c3c5"
             },
             {
               "name": "x-evidence-asof",
@@ -7593,12 +7572,9 @@
             },
             "requiredLinkRels": [
               "self",
-              "curies",
-              "ev:request-dispatch",
-              "ev:request-loading",
-              "ev:request-unloading"
+              "curies"
             ],
-            "roleRef": "1adcf302-bead-54f7-93cf-98115bcce8a3",
+            "roleRef": "9bfdd829-3221-5ac9-9792-868e13a5c3c5",
             "generatedId": "on-time-settlement-waybill"
           }
         },
@@ -7650,6 +7626,7 @@
             "kind": "follow-hal",
             "fromStepRef": "waybill-fulfillment#waybill",
             "rel": "ev:request-dispatch",
+            "optional": true,
             "fromStepId": "step-3"
           },
           "x-evidence-checks": {
@@ -7882,7 +7859,7 @@
             {
               "name": "x-evidence-role",
               "in": "header",
-              "value": "1adcf302-bead-54f7-93cf-98115bcce8a3"
+              "value": "9bfdd829-3221-5ac9-9792-868e13a5c3c5"
             },
             {
               "name": "x-evidence-asof",
@@ -7947,12 +7924,9 @@
             },
             "requiredLinkRels": [
               "self",
-              "curies",
-              "ev:request-dispatch",
-              "ev:request-loading",
-              "ev:request-unloading"
+              "curies"
             ],
-            "roleRef": "1adcf302-bead-54f7-93cf-98115bcce8a3",
+            "roleRef": "9bfdd829-3221-5ac9-9792-868e13a5c3c5",
             "generatedId": "on-time-settlement-waybill"
           }
         },
@@ -8004,6 +7978,7 @@
             "kind": "follow-hal",
             "fromStepRef": "waybill-fulfillment#waybill",
             "rel": "ev:request-dispatch",
+            "optional": true,
             "fromStepId": "step-3"
           },
           "x-evidence-checks": {
@@ -8247,7 +8222,7 @@
             {
               "name": "x-evidence-role",
               "in": "header",
-              "value": "1adcf302-bead-54f7-93cf-98115bcce8a3"
+              "value": "9bfdd829-3221-5ac9-9792-868e13a5c3c5"
             },
             {
               "name": "x-evidence-asof",
@@ -8312,12 +8287,9 @@
             },
             "requiredLinkRels": [
               "self",
-              "curies",
-              "ev:request-dispatch",
-              "ev:request-loading",
-              "ev:request-unloading"
+              "curies"
             ],
-            "roleRef": "1adcf302-bead-54f7-93cf-98115bcce8a3",
+            "roleRef": "9bfdd829-3221-5ac9-9792-868e13a5c3c5",
             "generatedId": "on-time-settlement-waybill"
           }
         },
@@ -8369,6 +8341,7 @@
             "kind": "follow-hal",
             "fromStepRef": "waybill-fulfillment#waybill",
             "rel": "ev:request-dispatch",
+            "optional": true,
             "fromStepId": "step-3"
           },
           "x-evidence-checks": {
@@ -8620,7 +8593,7 @@
             {
               "name": "x-evidence-role",
               "in": "header",
-              "value": "1adcf302-bead-54f7-93cf-98115bcce8a3"
+              "value": "9bfdd829-3221-5ac9-9792-868e13a5c3c5"
             },
             {
               "name": "x-evidence-asof",
@@ -8685,12 +8658,9 @@
             },
             "requiredLinkRels": [
               "self",
-              "curies",
-              "ev:request-dispatch",
-              "ev:request-loading",
-              "ev:request-unloading"
+              "curies"
             ],
-            "roleRef": "1adcf302-bead-54f7-93cf-98115bcce8a3",
+            "roleRef": "9bfdd829-3221-5ac9-9792-868e13a5c3c5",
             "generatedId": "on-time-settlement-waybill"
           }
         },
@@ -8742,6 +8712,7 @@
             "kind": "follow-hal",
             "fromStepRef": "waybill-fulfillment#waybill",
             "rel": "ev:request-dispatch",
+            "optional": true,
             "fromStepId": "step-3"
           },
           "x-evidence-checks": {
@@ -8991,7 +8962,7 @@
             {
               "name": "x-evidence-role",
               "in": "header",
-              "value": "1adcf302-bead-54f7-93cf-98115bcce8a3"
+              "value": "9bfdd829-3221-5ac9-9792-868e13a5c3c5"
             },
             {
               "name": "x-evidence-asof",
@@ -9056,12 +9027,9 @@
             },
             "requiredLinkRels": [
               "self",
-              "curies",
-              "ev:request-dispatch",
-              "ev:request-loading",
-              "ev:request-unloading"
+              "curies"
             ],
-            "roleRef": "1adcf302-bead-54f7-93cf-98115bcce8a3",
+            "roleRef": "9bfdd829-3221-5ac9-9792-868e13a5c3c5",
             "generatedId": "on-time-settlement-waybill"
           }
         },
@@ -9113,6 +9081,7 @@
             "kind": "follow-hal",
             "fromStepRef": "waybill-fulfillment#waybill",
             "rel": "ev:request-dispatch",
+            "optional": true,
             "fromStepId": "step-3"
           },
           "x-evidence-checks": {
@@ -9378,7 +9347,7 @@
             {
               "name": "x-evidence-role",
               "in": "header",
-              "value": "1adcf302-bead-54f7-93cf-98115bcce8a3"
+              "value": "9bfdd829-3221-5ac9-9792-868e13a5c3c5"
             },
             {
               "name": "x-evidence-asof",
@@ -9443,12 +9412,9 @@
             },
             "requiredLinkRels": [
               "self",
-              "curies",
-              "ev:request-dispatch",
-              "ev:request-loading",
-              "ev:request-unloading"
+              "curies"
             ],
-            "roleRef": "1adcf302-bead-54f7-93cf-98115bcce8a3",
+            "roleRef": "9bfdd829-3221-5ac9-9792-868e13a5c3c5",
             "generatedId": "on-time-settlement-waybill"
           }
         },
@@ -9500,6 +9466,7 @@
             "kind": "follow-hal",
             "fromStepRef": "waybill-fulfillment#waybill",
             "rel": "ev:request-dispatch",
+            "optional": true,
             "fromStepId": "step-3"
           },
           "x-evidence-checks": {
@@ -9814,7 +9781,7 @@
             {
               "name": "x-evidence-role",
               "in": "header",
-              "value": "1adcf302-bead-54f7-93cf-98115bcce8a3"
+              "value": "9bfdd829-3221-5ac9-9792-868e13a5c3c5"
             },
             {
               "name": "x-evidence-asof",
@@ -9879,12 +9846,9 @@
             },
             "requiredLinkRels": [
               "self",
-              "curies",
-              "ev:request-dispatch",
-              "ev:request-loading",
-              "ev:request-unloading"
+              "curies"
             ],
-            "roleRef": "1adcf302-bead-54f7-93cf-98115bcce8a3",
+            "roleRef": "9bfdd829-3221-5ac9-9792-868e13a5c3c5",
             "generatedId": "on-time-settlement-waybill"
           }
         },
@@ -9936,6 +9900,7 @@
             "kind": "follow-hal",
             "fromStepRef": "waybill-fulfillment#waybill",
             "rel": "ev:request-dispatch",
+            "optional": true,
             "fromStepId": "step-3"
           },
           "x-evidence-checks": {
@@ -10244,7 +10209,7 @@
             {
               "name": "x-evidence-role",
               "in": "header",
-              "value": "1adcf302-bead-54f7-93cf-98115bcce8a3"
+              "value": "9bfdd829-3221-5ac9-9792-868e13a5c3c5"
             },
             {
               "name": "x-evidence-asof",
@@ -10309,12 +10274,9 @@
             },
             "requiredLinkRels": [
               "self",
-              "curies",
-              "ev:request-dispatch",
-              "ev:request-loading",
-              "ev:request-unloading"
+              "curies"
             ],
-            "roleRef": "1adcf302-bead-54f7-93cf-98115bcce8a3",
+            "roleRef": "9bfdd829-3221-5ac9-9792-868e13a5c3c5",
             "generatedId": "on-time-settlement-waybill"
           }
         },
@@ -10366,6 +10328,7 @@
             "kind": "follow-hal",
             "fromStepRef": "waybill-fulfillment#waybill",
             "rel": "ev:request-dispatch",
+            "optional": true,
             "fromStepId": "step-3"
           },
           "x-evidence-checks": {
@@ -10663,7 +10626,7 @@
             {
               "name": "x-evidence-role",
               "in": "header",
-              "value": "1adcf302-bead-54f7-93cf-98115bcce8a3"
+              "value": "9bfdd829-3221-5ac9-9792-868e13a5c3c5"
             },
             {
               "name": "x-evidence-asof",
@@ -10728,12 +10691,9 @@
             },
             "requiredLinkRels": [
               "self",
-              "curies",
-              "ev:request-dispatch",
-              "ev:request-loading",
-              "ev:request-unloading"
+              "curies"
             ],
-            "roleRef": "1adcf302-bead-54f7-93cf-98115bcce8a3",
+            "roleRef": "9bfdd829-3221-5ac9-9792-868e13a5c3c5",
             "generatedId": "on-time-settlement-waybill"
           }
         },
@@ -10785,6 +10745,7 @@
             "kind": "follow-hal",
             "fromStepRef": "waybill-fulfillment#waybill",
             "rel": "ev:request-dispatch",
+            "optional": true,
             "fromStepId": "step-3"
           },
           "x-evidence-checks": {
@@ -11101,7 +11062,7 @@
             {
               "name": "x-evidence-role",
               "in": "header",
-              "value": "1adcf302-bead-54f7-93cf-98115bcce8a3"
+              "value": "9bfdd829-3221-5ac9-9792-868e13a5c3c5"
             },
             {
               "name": "x-evidence-asof",
@@ -11166,12 +11127,9 @@
             },
             "requiredLinkRels": [
               "self",
-              "curies",
-              "ev:request-dispatch",
-              "ev:request-loading",
-              "ev:request-unloading"
+              "curies"
             ],
-            "roleRef": "1adcf302-bead-54f7-93cf-98115bcce8a3",
+            "roleRef": "9bfdd829-3221-5ac9-9792-868e13a5c3c5",
             "generatedId": "on-time-settlement-waybill"
           }
         },
@@ -11223,6 +11181,7 @@
             "kind": "follow-hal",
             "fromStepRef": "waybill-fulfillment#waybill",
             "rel": "ev:request-dispatch",
+            "optional": true,
             "fromStepId": "step-3"
           },
           "x-evidence-checks": {
@@ -11537,7 +11496,7 @@
             {
               "name": "x-evidence-role",
               "in": "header",
-              "value": "1adcf302-bead-54f7-93cf-98115bcce8a3"
+              "value": "9bfdd829-3221-5ac9-9792-868e13a5c3c5"
             },
             {
               "name": "x-evidence-asof",
@@ -11602,12 +11561,9 @@
             },
             "requiredLinkRels": [
               "self",
-              "curies",
-              "ev:request-dispatch",
-              "ev:request-loading",
-              "ev:request-unloading"
+              "curies"
             ],
-            "roleRef": "1adcf302-bead-54f7-93cf-98115bcce8a3",
+            "roleRef": "9bfdd829-3221-5ac9-9792-868e13a5c3c5",
             "generatedId": "on-time-settlement-waybill"
           }
         },
@@ -11659,6 +11615,7 @@
             "kind": "follow-hal",
             "fromStepRef": "waybill-fulfillment#waybill",
             "rel": "ev:request-dispatch",
+            "optional": true,
             "fromStepId": "step-3"
           },
           "x-evidence-checks": {
@@ -12040,7 +11997,7 @@
             {
               "name": "x-evidence-role",
               "in": "header",
-              "value": "1adcf302-bead-54f7-93cf-98115bcce8a3"
+              "value": "9bfdd829-3221-5ac9-9792-868e13a5c3c5"
             },
             {
               "name": "x-evidence-asof",
@@ -12105,12 +12062,9 @@
             },
             "requiredLinkRels": [
               "self",
-              "curies",
-              "ev:request-dispatch",
-              "ev:request-loading",
-              "ev:request-unloading"
+              "curies"
             ],
-            "roleRef": "1adcf302-bead-54f7-93cf-98115bcce8a3",
+            "roleRef": "9bfdd829-3221-5ac9-9792-868e13a5c3c5",
             "generatedId": "on-time-settlement-waybill"
           }
         },
@@ -12162,6 +12116,7 @@
             "kind": "follow-hal",
             "fromStepRef": "waybill-fulfillment#waybill",
             "rel": "ev:request-dispatch",
+            "optional": true,
             "fromStepId": "step-3"
           },
           "x-evidence-checks": {
@@ -12524,7 +12479,7 @@
             {
               "name": "x-evidence-role",
               "in": "header",
-              "value": "1adcf302-bead-54f7-93cf-98115bcce8a3"
+              "value": "9bfdd829-3221-5ac9-9792-868e13a5c3c5"
             },
             {
               "name": "x-evidence-asof",
@@ -12589,12 +12544,9 @@
             },
             "requiredLinkRels": [
               "self",
-              "curies",
-              "ev:request-dispatch",
-              "ev:request-loading",
-              "ev:request-unloading"
+              "curies"
             ],
-            "roleRef": "1adcf302-bead-54f7-93cf-98115bcce8a3",
+            "roleRef": "9bfdd829-3221-5ac9-9792-868e13a5c3c5",
             "generatedId": "on-time-settlement-waybill"
           }
         },
@@ -12646,6 +12598,7 @@
             "kind": "follow-hal",
             "fromStepRef": "waybill-fulfillment#waybill",
             "rel": "ev:request-dispatch",
+            "optional": true,
             "fromStepId": "step-3"
           },
           "x-evidence-checks": {
@@ -13021,7 +12974,7 @@
             {
               "name": "x-evidence-role",
               "in": "header",
-              "value": "1adcf302-bead-54f7-93cf-98115bcce8a3"
+              "value": "9bfdd829-3221-5ac9-9792-868e13a5c3c5"
             },
             {
               "name": "x-evidence-asof",
@@ -13086,12 +13039,9 @@
             },
             "requiredLinkRels": [
               "self",
-              "curies",
-              "ev:request-dispatch",
-              "ev:request-loading",
-              "ev:request-unloading"
+              "curies"
             ],
-            "roleRef": "1adcf302-bead-54f7-93cf-98115bcce8a3",
+            "roleRef": "9bfdd829-3221-5ac9-9792-868e13a5c3c5",
             "generatedId": "on-time-settlement-waybill"
           }
         },
@@ -13143,6 +13093,7 @@
             "kind": "follow-hal",
             "fromStepRef": "waybill-fulfillment#waybill",
             "rel": "ev:request-dispatch",
+            "optional": true,
             "fromStepId": "step-3"
           },
           "x-evidence-checks": {
@@ -13522,7 +13473,7 @@
             {
               "name": "x-evidence-role",
               "in": "header",
-              "value": "1adcf302-bead-54f7-93cf-98115bcce8a3"
+              "value": "9bfdd829-3221-5ac9-9792-868e13a5c3c5"
             },
             {
               "name": "x-evidence-asof",
@@ -13587,12 +13538,9 @@
             },
             "requiredLinkRels": [
               "self",
-              "curies",
-              "ev:request-dispatch",
-              "ev:request-loading",
-              "ev:request-unloading"
+              "curies"
             ],
-            "roleRef": "1adcf302-bead-54f7-93cf-98115bcce8a3",
+            "roleRef": "9bfdd829-3221-5ac9-9792-868e13a5c3c5",
             "generatedId": "on-time-settlement-waybill"
           }
         },
@@ -13644,6 +13592,7 @@
             "kind": "follow-hal",
             "fromStepRef": "waybill-fulfillment#waybill",
             "rel": "ev:request-dispatch",
+            "optional": true,
             "fromStepId": "step-3"
           },
           "x-evidence-checks": {
@@ -14026,7 +13975,7 @@
             {
               "name": "x-evidence-role",
               "in": "header",
-              "value": "1adcf302-bead-54f7-93cf-98115bcce8a3"
+              "value": "9bfdd829-3221-5ac9-9792-868e13a5c3c5"
             },
             {
               "name": "x-evidence-asof",
@@ -14091,12 +14040,9 @@
             },
             "requiredLinkRels": [
               "self",
-              "curies",
-              "ev:request-dispatch",
-              "ev:request-loading",
-              "ev:request-unloading"
+              "curies"
             ],
-            "roleRef": "1adcf302-bead-54f7-93cf-98115bcce8a3",
+            "roleRef": "9bfdd829-3221-5ac9-9792-868e13a5c3c5",
             "generatedId": "on-time-settlement-waybill"
           }
         },
@@ -14148,6 +14094,7 @@
             "kind": "follow-hal",
             "fromStepRef": "waybill-fulfillment#waybill",
             "rel": "ev:request-dispatch",
+            "optional": true,
             "fromStepId": "step-3"
           },
           "x-evidence-checks": {
@@ -14527,7 +14474,7 @@
             {
               "name": "x-evidence-role",
               "in": "header",
-              "value": "1adcf302-bead-54f7-93cf-98115bcce8a3"
+              "value": "9bfdd829-3221-5ac9-9792-868e13a5c3c5"
             },
             {
               "name": "x-evidence-asof",
@@ -14592,12 +14539,9 @@
             },
             "requiredLinkRels": [
               "self",
-              "curies",
-              "ev:request-dispatch",
-              "ev:request-loading",
-              "ev:request-unloading"
+              "curies"
             ],
-            "roleRef": "1adcf302-bead-54f7-93cf-98115bcce8a3",
+            "roleRef": "9bfdd829-3221-5ac9-9792-868e13a5c3c5",
             "generatedId": "on-time-settlement-waybill"
           }
         },
@@ -14649,6 +14593,7 @@
             "kind": "follow-hal",
             "fromStepRef": "waybill-fulfillment#waybill",
             "rel": "ev:request-dispatch",
+            "optional": true,
             "fromStepId": "step-3"
           },
           "x-evidence-checks": {
@@ -15095,7 +15040,7 @@
             {
               "name": "x-evidence-role",
               "in": "header",
-              "value": "1adcf302-bead-54f7-93cf-98115bcce8a3"
+              "value": "9bfdd829-3221-5ac9-9792-868e13a5c3c5"
             },
             {
               "name": "x-evidence-asof",
@@ -15160,12 +15105,9 @@
             },
             "requiredLinkRels": [
               "self",
-              "curies",
-              "ev:request-dispatch",
-              "ev:request-loading",
-              "ev:request-unloading"
+              "curies"
             ],
-            "roleRef": "1adcf302-bead-54f7-93cf-98115bcce8a3",
+            "roleRef": "9bfdd829-3221-5ac9-9792-868e13a5c3c5",
             "generatedId": "on-time-settlement-waybill"
           }
         },
@@ -15217,6 +15159,7 @@
             "kind": "follow-hal",
             "fromStepRef": "waybill-fulfillment#waybill",
             "rel": "ev:request-dispatch",
+            "optional": true,
             "fromStepId": "step-3"
           },
           "x-evidence-checks": {
@@ -15646,7 +15589,7 @@
             {
               "name": "x-evidence-role",
               "in": "header",
-              "value": "1adcf302-bead-54f7-93cf-98115bcce8a3"
+              "value": "9bfdd829-3221-5ac9-9792-868e13a5c3c5"
             },
             {
               "name": "x-evidence-asof",
@@ -15711,12 +15654,9 @@
             },
             "requiredLinkRels": [
               "self",
-              "curies",
-              "ev:request-dispatch",
-              "ev:request-loading",
-              "ev:request-unloading"
+              "curies"
             ],
-            "roleRef": "1adcf302-bead-54f7-93cf-98115bcce8a3",
+            "roleRef": "9bfdd829-3221-5ac9-9792-868e13a5c3c5",
             "generatedId": "on-time-settlement-waybill"
           }
         },
@@ -15768,6 +15708,7 @@
             "kind": "follow-hal",
             "fromStepRef": "waybill-fulfillment#waybill",
             "rel": "ev:request-dispatch",
+            "optional": true,
             "fromStepId": "step-3"
           },
           "x-evidence-checks": {
@@ -16208,7 +16149,7 @@
             {
               "name": "x-evidence-role",
               "in": "header",
-              "value": "1adcf302-bead-54f7-93cf-98115bcce8a3"
+              "value": "9bfdd829-3221-5ac9-9792-868e13a5c3c5"
             },
             {
               "name": "x-evidence-asof",
@@ -16273,12 +16214,9 @@
             },
             "requiredLinkRels": [
               "self",
-              "curies",
-              "ev:request-dispatch",
-              "ev:request-loading",
-              "ev:request-unloading"
+              "curies"
             ],
-            "roleRef": "1adcf302-bead-54f7-93cf-98115bcce8a3",
+            "roleRef": "9bfdd829-3221-5ac9-9792-868e13a5c3c5",
             "generatedId": "on-time-settlement-waybill"
           }
         },
@@ -16330,6 +16268,7 @@
             "kind": "follow-hal",
             "fromStepRef": "waybill-fulfillment#waybill",
             "rel": "ev:request-dispatch",
+            "optional": true,
             "fromStepId": "step-3"
           },
           "x-evidence-checks": {
@@ -16778,7 +16717,7 @@
             {
               "name": "x-evidence-role",
               "in": "header",
-              "value": "1adcf302-bead-54f7-93cf-98115bcce8a3"
+              "value": "9bfdd829-3221-5ac9-9792-868e13a5c3c5"
             },
             {
               "name": "x-evidence-asof",
@@ -16843,12 +16782,9 @@
             },
             "requiredLinkRels": [
               "self",
-              "curies",
-              "ev:request-dispatch",
-              "ev:request-loading",
-              "ev:request-unloading"
+              "curies"
             ],
-            "roleRef": "1adcf302-bead-54f7-93cf-98115bcce8a3",
+            "roleRef": "9bfdd829-3221-5ac9-9792-868e13a5c3c5",
             "generatedId": "on-time-settlement-waybill"
           }
         },
@@ -16900,6 +16836,7 @@
             "kind": "follow-hal",
             "fromStepRef": "waybill-fulfillment#waybill",
             "rel": "ev:request-dispatch",
+            "optional": true,
             "fromStepId": "step-3"
           },
           "x-evidence-checks": {
@@ -17348,7 +17285,7 @@
             {
               "name": "x-evidence-role",
               "in": "header",
-              "value": "1adcf302-bead-54f7-93cf-98115bcce8a3"
+              "value": "9bfdd829-3221-5ac9-9792-868e13a5c3c5"
             },
             {
               "name": "x-evidence-asof",
@@ -17413,12 +17350,9 @@
             },
             "requiredLinkRels": [
               "self",
-              "curies",
-              "ev:request-dispatch",
-              "ev:request-loading",
-              "ev:request-unloading"
+              "curies"
             ],
-            "roleRef": "1adcf302-bead-54f7-93cf-98115bcce8a3",
+            "roleRef": "9bfdd829-3221-5ac9-9792-868e13a5c3c5",
             "generatedId": "on-time-settlement-waybill"
           }
         },
@@ -17470,6 +17404,7 @@
             "kind": "follow-hal",
             "fromStepRef": "waybill-fulfillment#waybill",
             "rel": "ev:request-dispatch",
+            "optional": true,
             "fromStepId": "step-3"
           },
           "x-evidence-checks": {
@@ -17983,7 +17918,7 @@
             {
               "name": "x-evidence-role",
               "in": "header",
-              "value": "1adcf302-bead-54f7-93cf-98115bcce8a3"
+              "value": "9bfdd829-3221-5ac9-9792-868e13a5c3c5"
             },
             {
               "name": "x-evidence-asof",
@@ -18048,12 +17983,9 @@
             },
             "requiredLinkRels": [
               "self",
-              "curies",
-              "ev:request-dispatch",
-              "ev:request-loading",
-              "ev:request-unloading"
+              "curies"
             ],
-            "roleRef": "1adcf302-bead-54f7-93cf-98115bcce8a3",
+            "roleRef": "9bfdd829-3221-5ac9-9792-868e13a5c3c5",
             "generatedId": "on-time-settlement-waybill"
           }
         },
@@ -18105,6 +18037,7 @@
             "kind": "follow-hal",
             "fromStepRef": "waybill-fulfillment#waybill",
             "rel": "ev:request-dispatch",
+            "optional": true,
             "fromStepId": "step-3"
           },
           "x-evidence-checks": {
@@ -18612,7 +18545,7 @@
             {
               "name": "x-evidence-role",
               "in": "header",
-              "value": "1adcf302-bead-54f7-93cf-98115bcce8a3"
+              "value": "9bfdd829-3221-5ac9-9792-868e13a5c3c5"
             },
             {
               "name": "x-evidence-asof",
@@ -18677,12 +18610,9 @@
             },
             "requiredLinkRels": [
               "self",
-              "curies",
-              "ev:request-dispatch",
-              "ev:request-loading",
-              "ev:request-unloading"
+              "curies"
             ],
-            "roleRef": "1adcf302-bead-54f7-93cf-98115bcce8a3",
+            "roleRef": "9bfdd829-3221-5ac9-9792-868e13a5c3c5",
             "generatedId": "on-time-settlement-waybill"
           }
         },
@@ -18734,6 +18664,7 @@
             "kind": "follow-hal",
             "fromStepRef": "waybill-fulfillment#waybill",
             "rel": "ev:request-dispatch",
+            "optional": true,
             "fromStepId": "step-3"
           },
           "x-evidence-checks": {
@@ -19228,7 +19159,7 @@
             {
               "name": "x-evidence-role",
               "in": "header",
-              "value": "1adcf302-bead-54f7-93cf-98115bcce8a3"
+              "value": "9bfdd829-3221-5ac9-9792-868e13a5c3c5"
             },
             {
               "name": "x-evidence-asof",
@@ -19293,12 +19224,9 @@
             },
             "requiredLinkRels": [
               "self",
-              "curies",
-              "ev:request-dispatch",
-              "ev:request-loading",
-              "ev:request-unloading"
+              "curies"
             ],
-            "roleRef": "1adcf302-bead-54f7-93cf-98115bcce8a3",
+            "roleRef": "9bfdd829-3221-5ac9-9792-868e13a5c3c5",
             "generatedId": "on-time-settlement-waybill"
           }
         },
@@ -19350,6 +19278,7 @@
             "kind": "follow-hal",
             "fromStepRef": "waybill-fulfillment#waybill",
             "rel": "ev:request-dispatch",
+            "optional": true,
             "fromStepId": "step-3"
           },
           "x-evidence-checks": {
@@ -19861,7 +19790,7 @@
             {
               "name": "x-evidence-role",
               "in": "header",
-              "value": "1adcf302-bead-54f7-93cf-98115bcce8a3"
+              "value": "9bfdd829-3221-5ac9-9792-868e13a5c3c5"
             },
             {
               "name": "x-evidence-asof",
@@ -19926,12 +19855,9 @@
             },
             "requiredLinkRels": [
               "self",
-              "curies",
-              "ev:request-dispatch",
-              "ev:request-loading",
-              "ev:request-unloading"
+              "curies"
             ],
-            "roleRef": "1adcf302-bead-54f7-93cf-98115bcce8a3",
+            "roleRef": "9bfdd829-3221-5ac9-9792-868e13a5c3c5",
             "generatedId": "on-time-settlement-waybill"
           }
         },
@@ -19983,6 +19909,7 @@
             "kind": "follow-hal",
             "fromStepRef": "waybill-fulfillment#waybill",
             "rel": "ev:request-dispatch",
+            "optional": true,
             "fromStepId": "step-3"
           },
           "x-evidence-checks": {
@@ -20497,7 +20424,7 @@
             {
               "name": "x-evidence-role",
               "in": "header",
-              "value": "1adcf302-bead-54f7-93cf-98115bcce8a3"
+              "value": "9bfdd829-3221-5ac9-9792-868e13a5c3c5"
             },
             {
               "name": "x-evidence-asof",
@@ -20562,12 +20489,9 @@
             },
             "requiredLinkRels": [
               "self",
-              "curies",
-              "ev:request-dispatch",
-              "ev:request-loading",
-              "ev:request-unloading"
+              "curies"
             ],
-            "roleRef": "1adcf302-bead-54f7-93cf-98115bcce8a3",
+            "roleRef": "9bfdd829-3221-5ac9-9792-868e13a5c3c5",
             "generatedId": "on-time-settlement-waybill"
           }
         },
@@ -20619,6 +20543,7 @@
             "kind": "follow-hal",
             "fromStepRef": "waybill-fulfillment#waybill",
             "rel": "ev:request-dispatch",
+            "optional": true,
             "fromStepId": "step-3"
           },
           "x-evidence-checks": {
@@ -21130,7 +21055,7 @@
             {
               "name": "x-evidence-role",
               "in": "header",
-              "value": "1adcf302-bead-54f7-93cf-98115bcce8a3"
+              "value": "9bfdd829-3221-5ac9-9792-868e13a5c3c5"
             },
             {
               "name": "x-evidence-asof",
@@ -21195,12 +21120,9 @@
             },
             "requiredLinkRels": [
               "self",
-              "curies",
-              "ev:request-dispatch",
-              "ev:request-loading",
-              "ev:request-unloading"
+              "curies"
             ],
-            "roleRef": "1adcf302-bead-54f7-93cf-98115bcce8a3",
+            "roleRef": "9bfdd829-3221-5ac9-9792-868e13a5c3c5",
             "generatedId": "on-time-settlement-waybill"
           }
         },
@@ -21252,6 +21174,7 @@
             "kind": "follow-hal",
             "fromStepRef": "waybill-fulfillment#waybill",
             "rel": "ev:request-dispatch",
+            "optional": true,
             "fromStepId": "step-3"
           },
           "x-evidence-checks": {
@@ -21835,7 +21758,7 @@
             {
               "name": "x-evidence-role",
               "in": "header",
-              "value": "1adcf302-bead-54f7-93cf-98115bcce8a3"
+              "value": "9bfdd829-3221-5ac9-9792-868e13a5c3c5"
             },
             {
               "name": "x-evidence-asof",
@@ -21900,12 +21823,9 @@
             },
             "requiredLinkRels": [
               "self",
-              "curies",
-              "ev:request-dispatch",
-              "ev:request-loading",
-              "ev:request-unloading"
+              "curies"
             ],
-            "roleRef": "1adcf302-bead-54f7-93cf-98115bcce8a3",
+            "roleRef": "9bfdd829-3221-5ac9-9792-868e13a5c3c5",
             "generatedId": "on-time-settlement-waybill"
           }
         },
@@ -21957,6 +21877,7 @@
             "kind": "follow-hal",
             "fromStepRef": "waybill-fulfillment#waybill",
             "rel": "ev:request-dispatch",
+            "optional": true,
             "fromStepId": "step-3"
           },
           "x-evidence-checks": {
@@ -22523,7 +22444,7 @@
             {
               "name": "x-evidence-role",
               "in": "header",
-              "value": "1adcf302-bead-54f7-93cf-98115bcce8a3"
+              "value": "9bfdd829-3221-5ac9-9792-868e13a5c3c5"
             },
             {
               "name": "x-evidence-asof",
@@ -22588,12 +22509,9 @@
             },
             "requiredLinkRels": [
               "self",
-              "curies",
-              "ev:request-dispatch",
-              "ev:request-loading",
-              "ev:request-unloading"
+              "curies"
             ],
-            "roleRef": "1adcf302-bead-54f7-93cf-98115bcce8a3",
+            "roleRef": "9bfdd829-3221-5ac9-9792-868e13a5c3c5",
             "generatedId": "on-time-settlement-waybill"
           }
         },
@@ -22645,6 +22563,7 @@
             "kind": "follow-hal",
             "fromStepRef": "waybill-fulfillment#waybill",
             "rel": "ev:request-dispatch",
+            "optional": true,
             "fromStepId": "step-3"
           },
           "x-evidence-checks": {
@@ -23221,7 +23140,7 @@
             {
               "name": "x-evidence-role",
               "in": "header",
-              "value": "1adcf302-bead-54f7-93cf-98115bcce8a3"
+              "value": "9bfdd829-3221-5ac9-9792-868e13a5c3c5"
             },
             {
               "name": "x-evidence-asof",
@@ -23286,12 +23205,9 @@
             },
             "requiredLinkRels": [
               "self",
-              "curies",
-              "ev:request-dispatch",
-              "ev:request-loading",
-              "ev:request-unloading"
+              "curies"
             ],
-            "roleRef": "1adcf302-bead-54f7-93cf-98115bcce8a3",
+            "roleRef": "9bfdd829-3221-5ac9-9792-868e13a5c3c5",
             "generatedId": "on-time-settlement-waybill"
           }
         },
@@ -23343,6 +23259,7 @@
             "kind": "follow-hal",
             "fromStepRef": "waybill-fulfillment#waybill",
             "rel": "ev:request-dispatch",
+            "optional": true,
             "fromStepId": "step-3"
           },
           "x-evidence-checks": {
@@ -23928,7 +23845,7 @@
             {
               "name": "x-evidence-role",
               "in": "header",
-              "value": "1adcf302-bead-54f7-93cf-98115bcce8a3"
+              "value": "9bfdd829-3221-5ac9-9792-868e13a5c3c5"
             },
             {
               "name": "x-evidence-asof",
@@ -23993,12 +23910,9 @@
             },
             "requiredLinkRels": [
               "self",
-              "curies",
-              "ev:request-dispatch",
-              "ev:request-loading",
-              "ev:request-unloading"
+              "curies"
             ],
-            "roleRef": "1adcf302-bead-54f7-93cf-98115bcce8a3",
+            "roleRef": "9bfdd829-3221-5ac9-9792-868e13a5c3c5",
             "generatedId": "on-time-settlement-waybill"
           }
         },
@@ -24050,6 +23964,7 @@
             "kind": "follow-hal",
             "fromStepRef": "waybill-fulfillment#waybill",
             "rel": "ev:request-dispatch",
+            "optional": true,
             "fromStepId": "step-3"
           },
           "x-evidence-checks": {
@@ -24635,7 +24550,7 @@
             {
               "name": "x-evidence-role",
               "in": "header",
-              "value": "1adcf302-bead-54f7-93cf-98115bcce8a3"
+              "value": "9bfdd829-3221-5ac9-9792-868e13a5c3c5"
             },
             {
               "name": "x-evidence-asof",
@@ -24700,12 +24615,9 @@
             },
             "requiredLinkRels": [
               "self",
-              "curies",
-              "ev:request-dispatch",
-              "ev:request-loading",
-              "ev:request-unloading"
+              "curies"
             ],
-            "roleRef": "1adcf302-bead-54f7-93cf-98115bcce8a3",
+            "roleRef": "9bfdd829-3221-5ac9-9792-868e13a5c3c5",
             "generatedId": "on-time-settlement-waybill"
           }
         },
@@ -24757,6 +24669,7 @@
             "kind": "follow-hal",
             "fromStepRef": "waybill-fulfillment#waybill",
             "rel": "ev:request-dispatch",
+            "optional": true,
             "fromStepId": "step-3"
           },
           "x-evidence-checks": {
@@ -25406,7 +25319,7 @@
             {
               "name": "x-evidence-role",
               "in": "header",
-              "value": "1adcf302-bead-54f7-93cf-98115bcce8a3"
+              "value": "9bfdd829-3221-5ac9-9792-868e13a5c3c5"
             },
             {
               "name": "x-evidence-asof",
@@ -25471,12 +25384,9 @@
             },
             "requiredLinkRels": [
               "self",
-              "curies",
-              "ev:request-dispatch",
-              "ev:request-loading",
-              "ev:request-unloading"
+              "curies"
             ],
-            "roleRef": "1adcf302-bead-54f7-93cf-98115bcce8a3",
+            "roleRef": "9bfdd829-3221-5ac9-9792-868e13a5c3c5",
             "generatedId": "on-time-settlement-waybill"
           }
         },
@@ -25528,6 +25438,7 @@
             "kind": "follow-hal",
             "fromStepRef": "waybill-fulfillment#waybill",
             "rel": "ev:request-dispatch",
+            "optional": true,
             "fromStepId": "step-3"
           },
           "x-evidence-checks": {
@@ -26158,7 +26069,7 @@
             {
               "name": "x-evidence-role",
               "in": "header",
-              "value": "1adcf302-bead-54f7-93cf-98115bcce8a3"
+              "value": "9bfdd829-3221-5ac9-9792-868e13a5c3c5"
             },
             {
               "name": "x-evidence-asof",
@@ -26223,12 +26134,9 @@
             },
             "requiredLinkRels": [
               "self",
-              "curies",
-              "ev:request-dispatch",
-              "ev:request-loading",
-              "ev:request-unloading"
+              "curies"
             ],
-            "roleRef": "1adcf302-bead-54f7-93cf-98115bcce8a3",
+            "roleRef": "9bfdd829-3221-5ac9-9792-868e13a5c3c5",
             "generatedId": "on-time-settlement-waybill"
           }
         },
@@ -26280,6 +26188,7 @@
             "kind": "follow-hal",
             "fromStepRef": "waybill-fulfillment#waybill",
             "rel": "ev:request-dispatch",
+            "optional": true,
             "fromStepId": "step-3"
           },
           "x-evidence-checks": {
@@ -26923,7 +26832,7 @@
             {
               "name": "x-evidence-role",
               "in": "header",
-              "value": "1adcf302-bead-54f7-93cf-98115bcce8a3"
+              "value": "9bfdd829-3221-5ac9-9792-868e13a5c3c5"
             },
             {
               "name": "x-evidence-asof",
@@ -26988,12 +26897,9 @@
             },
             "requiredLinkRels": [
               "self",
-              "curies",
-              "ev:request-dispatch",
-              "ev:request-loading",
-              "ev:request-unloading"
+              "curies"
             ],
-            "roleRef": "1adcf302-bead-54f7-93cf-98115bcce8a3",
+            "roleRef": "9bfdd829-3221-5ac9-9792-868e13a5c3c5",
             "generatedId": "on-time-settlement-waybill"
           }
         },
@@ -27045,6 +26951,7 @@
             "kind": "follow-hal",
             "fromStepRef": "waybill-fulfillment#waybill",
             "rel": "ev:request-dispatch",
+            "optional": true,
             "fromStepId": "step-3"
           },
           "x-evidence-checks": {
@@ -27692,7 +27599,7 @@
             {
               "name": "x-evidence-role",
               "in": "header",
-              "value": "1adcf302-bead-54f7-93cf-98115bcce8a3"
+              "value": "9bfdd829-3221-5ac9-9792-868e13a5c3c5"
             },
             {
               "name": "x-evidence-asof",
@@ -27757,12 +27664,9 @@
             },
             "requiredLinkRels": [
               "self",
-              "curies",
-              "ev:request-dispatch",
-              "ev:request-loading",
-              "ev:request-unloading"
+              "curies"
             ],
-            "roleRef": "1adcf302-bead-54f7-93cf-98115bcce8a3",
+            "roleRef": "9bfdd829-3221-5ac9-9792-868e13a5c3c5",
             "generatedId": "on-time-settlement-waybill"
           }
         },
@@ -27814,6 +27718,7 @@
             "kind": "follow-hal",
             "fromStepRef": "waybill-fulfillment#waybill",
             "rel": "ev:request-dispatch",
+            "optional": true,
             "fromStepId": "step-3"
           },
           "x-evidence-checks": {
@@ -28464,7 +28369,7 @@
             {
               "name": "x-evidence-role",
               "in": "header",
-              "value": "1adcf302-bead-54f7-93cf-98115bcce8a3"
+              "value": "9bfdd829-3221-5ac9-9792-868e13a5c3c5"
             },
             {
               "name": "x-evidence-asof",
@@ -28529,12 +28434,9 @@
             },
             "requiredLinkRels": [
               "self",
-              "curies",
-              "ev:request-dispatch",
-              "ev:request-loading",
-              "ev:request-unloading"
+              "curies"
             ],
-            "roleRef": "1adcf302-bead-54f7-93cf-98115bcce8a3",
+            "roleRef": "9bfdd829-3221-5ac9-9792-868e13a5c3c5",
             "generatedId": "on-time-settlement-waybill"
           }
         },
@@ -28586,6 +28488,7 @@
             "kind": "follow-hal",
             "fromStepRef": "waybill-fulfillment#waybill",
             "rel": "ev:request-dispatch",
+            "optional": true,
             "fromStepId": "step-3"
           },
           "x-evidence-checks": {
@@ -29233,7 +29136,7 @@
             {
               "name": "x-evidence-role",
               "in": "header",
-              "value": "1adcf302-bead-54f7-93cf-98115bcce8a3"
+              "value": "9bfdd829-3221-5ac9-9792-868e13a5c3c5"
             },
             {
               "name": "x-evidence-asof",
@@ -29298,12 +29201,9 @@
             },
             "requiredLinkRels": [
               "self",
-              "curies",
-              "ev:request-dispatch",
-              "ev:request-loading",
-              "ev:request-unloading"
+              "curies"
             ],
-            "roleRef": "1adcf302-bead-54f7-93cf-98115bcce8a3",
+            "roleRef": "9bfdd829-3221-5ac9-9792-868e13a5c3c5",
             "generatedId": "on-time-settlement-waybill"
           }
         },
@@ -29355,6 +29255,7 @@
             "kind": "follow-hal",
             "fromStepRef": "waybill-fulfillment#waybill",
             "rel": "ev:request-dispatch",
+            "optional": true,
             "fromStepId": "step-3"
           },
           "x-evidence-checks": {
@@ -30052,7 +29953,7 @@
             {
               "name": "x-evidence-role",
               "in": "header",
-              "value": "1adcf302-bead-54f7-93cf-98115bcce8a3"
+              "value": "9bfdd829-3221-5ac9-9792-868e13a5c3c5"
             },
             {
               "name": "x-evidence-asof",
@@ -30117,12 +30018,9 @@
             },
             "requiredLinkRels": [
               "self",
-              "curies",
-              "ev:request-dispatch",
-              "ev:request-loading",
-              "ev:request-unloading"
+              "curies"
             ],
-            "roleRef": "1adcf302-bead-54f7-93cf-98115bcce8a3",
+            "roleRef": "9bfdd829-3221-5ac9-9792-868e13a5c3c5",
             "generatedId": "on-time-settlement-waybill"
           }
         },
@@ -30174,6 +30072,7 @@
             "kind": "follow-hal",
             "fromStepRef": "waybill-fulfillment#waybill",
             "rel": "ev:request-dispatch",
+            "optional": true,
             "fromStepId": "step-3"
           },
           "x-evidence-checks": {
@@ -30890,7 +30789,7 @@
             {
               "name": "x-evidence-role",
               "in": "header",
-              "value": "1adcf302-bead-54f7-93cf-98115bcce8a3"
+              "value": "9bfdd829-3221-5ac9-9792-868e13a5c3c5"
             },
             {
               "name": "x-evidence-asof",
@@ -30955,12 +30854,9 @@
             },
             "requiredLinkRels": [
               "self",
-              "curies",
-              "ev:request-dispatch",
-              "ev:request-loading",
-              "ev:request-unloading"
+              "curies"
             ],
-            "roleRef": "1adcf302-bead-54f7-93cf-98115bcce8a3",
+            "roleRef": "9bfdd829-3221-5ac9-9792-868e13a5c3c5",
             "generatedId": "on-time-settlement-waybill"
           }
         },
@@ -31012,6 +30908,7 @@
             "kind": "follow-hal",
             "fromStepRef": "waybill-fulfillment#waybill",
             "rel": "ev:request-dispatch",
+            "optional": true,
             "fromStepId": "step-3"
           },
           "x-evidence-checks": {
@@ -31724,7 +31621,7 @@
             {
               "name": "x-evidence-role",
               "in": "header",
-              "value": "1adcf302-bead-54f7-93cf-98115bcce8a3"
+              "value": "9bfdd829-3221-5ac9-9792-868e13a5c3c5"
             },
             {
               "name": "x-evidence-asof",
@@ -31789,12 +31686,9 @@
             },
             "requiredLinkRels": [
               "self",
-              "curies",
-              "ev:request-dispatch",
-              "ev:request-loading",
-              "ev:request-unloading"
+              "curies"
             ],
-            "roleRef": "1adcf302-bead-54f7-93cf-98115bcce8a3",
+            "roleRef": "9bfdd829-3221-5ac9-9792-868e13a5c3c5",
             "generatedId": "on-time-settlement-waybill"
           }
         },
@@ -31846,6 +31740,7 @@
             "kind": "follow-hal",
             "fromStepRef": "waybill-fulfillment#waybill",
             "rel": "ev:request-dispatch",
+            "optional": true,
             "fromStepId": "step-3"
           },
           "x-evidence-checks": {
@@ -32552,7 +32447,7 @@
             {
               "name": "x-evidence-role",
               "in": "header",
-              "value": "1adcf302-bead-54f7-93cf-98115bcce8a3"
+              "value": "9bfdd829-3221-5ac9-9792-868e13a5c3c5"
             },
             {
               "name": "x-evidence-asof",
@@ -32617,12 +32512,9 @@
             },
             "requiredLinkRels": [
               "self",
-              "curies",
-              "ev:request-dispatch",
-              "ev:request-loading",
-              "ev:request-unloading"
+              "curies"
             ],
-            "roleRef": "1adcf302-bead-54f7-93cf-98115bcce8a3",
+            "roleRef": "9bfdd829-3221-5ac9-9792-868e13a5c3c5",
             "generatedId": "on-time-settlement-waybill"
           }
         },
@@ -32674,6 +32566,7 @@
             "kind": "follow-hal",
             "fromStepRef": "waybill-fulfillment#waybill",
             "rel": "ev:request-dispatch",
+            "optional": true,
             "fromStepId": "step-3"
           },
           "x-evidence-checks": {
@@ -33384,7 +33277,7 @@
             {
               "name": "x-evidence-role",
               "in": "header",
-              "value": "1adcf302-bead-54f7-93cf-98115bcce8a3"
+              "value": "9bfdd829-3221-5ac9-9792-868e13a5c3c5"
             },
             {
               "name": "x-evidence-asof",
@@ -33449,12 +33342,9 @@
             },
             "requiredLinkRels": [
               "self",
-              "curies",
-              "ev:request-dispatch",
-              "ev:request-loading",
-              "ev:request-unloading"
+              "curies"
             ],
-            "roleRef": "1adcf302-bead-54f7-93cf-98115bcce8a3",
+            "roleRef": "9bfdd829-3221-5ac9-9792-868e13a5c3c5",
             "generatedId": "on-time-settlement-waybill"
           }
         },
@@ -33506,6 +33396,7 @@
             "kind": "follow-hal",
             "fromStepRef": "waybill-fulfillment#waybill",
             "rel": "ev:request-dispatch",
+            "optional": true,
             "fromStepId": "step-3"
           },
           "x-evidence-checks": {
@@ -34219,7 +34110,7 @@
             {
               "name": "x-evidence-role",
               "in": "header",
-              "value": "1adcf302-bead-54f7-93cf-98115bcce8a3"
+              "value": "9bfdd829-3221-5ac9-9792-868e13a5c3c5"
             },
             {
               "name": "x-evidence-asof",
@@ -34284,12 +34175,9 @@
             },
             "requiredLinkRels": [
               "self",
-              "curies",
-              "ev:request-dispatch",
-              "ev:request-loading",
-              "ev:request-unloading"
+              "curies"
             ],
-            "roleRef": "1adcf302-bead-54f7-93cf-98115bcce8a3",
+            "roleRef": "9bfdd829-3221-5ac9-9792-868e13a5c3c5",
             "generatedId": "on-time-settlement-waybill"
           }
         },
@@ -34341,6 +34229,7 @@
             "kind": "follow-hal",
             "fromStepRef": "waybill-fulfillment#waybill",
             "rel": "ev:request-dispatch",
+            "optional": true,
             "fromStepId": "step-3"
           },
           "x-evidence-checks": {
@@ -35130,7 +35019,7 @@
             {
               "name": "x-evidence-role",
               "in": "header",
-              "value": "1adcf302-bead-54f7-93cf-98115bcce8a3"
+              "value": "9bfdd829-3221-5ac9-9792-868e13a5c3c5"
             },
             {
               "name": "x-evidence-asof",
@@ -35195,12 +35084,9 @@
             },
             "requiredLinkRels": [
               "self",
-              "curies",
-              "ev:request-dispatch",
-              "ev:request-loading",
-              "ev:request-unloading"
+              "curies"
             ],
-            "roleRef": "1adcf302-bead-54f7-93cf-98115bcce8a3",
+            "roleRef": "9bfdd829-3221-5ac9-9792-868e13a5c3c5",
             "generatedId": "on-time-settlement-waybill"
           }
         },
@@ -35252,6 +35138,7 @@
             "kind": "follow-hal",
             "fromStepRef": "waybill-fulfillment#waybill",
             "rel": "ev:request-dispatch",
+            "optional": true,
             "fromStepId": "step-3"
           },
           "x-evidence-checks": {
@@ -36035,7 +35922,7 @@
             {
               "name": "x-evidence-role",
               "in": "header",
-              "value": "1adcf302-bead-54f7-93cf-98115bcce8a3"
+              "value": "9bfdd829-3221-5ac9-9792-868e13a5c3c5"
             },
             {
               "name": "x-evidence-asof",
@@ -36100,12 +35987,9 @@
             },
             "requiredLinkRels": [
               "self",
-              "curies",
-              "ev:request-dispatch",
-              "ev:request-loading",
-              "ev:request-unloading"
+              "curies"
             ],
-            "roleRef": "1adcf302-bead-54f7-93cf-98115bcce8a3",
+            "roleRef": "9bfdd829-3221-5ac9-9792-868e13a5c3c5",
             "generatedId": "on-time-settlement-waybill"
           }
         },
@@ -36157,6 +36041,7 @@
             "kind": "follow-hal",
             "fromStepRef": "waybill-fulfillment#waybill",
             "rel": "ev:request-dispatch",
+            "optional": true,
             "fromStepId": "step-3"
           },
           "x-evidence-checks": {
@@ -36929,7 +36814,7 @@
             {
               "name": "x-evidence-role",
               "in": "header",
-              "value": "1adcf302-bead-54f7-93cf-98115bcce8a3"
+              "value": "9bfdd829-3221-5ac9-9792-868e13a5c3c5"
             },
             {
               "name": "x-evidence-asof",
@@ -36994,12 +36879,9 @@
             },
             "requiredLinkRels": [
               "self",
-              "curies",
-              "ev:request-dispatch",
-              "ev:request-loading",
-              "ev:request-unloading"
+              "curies"
             ],
-            "roleRef": "1adcf302-bead-54f7-93cf-98115bcce8a3",
+            "roleRef": "9bfdd829-3221-5ac9-9792-868e13a5c3c5",
             "generatedId": "on-time-settlement-waybill"
           }
         },
@@ -37051,6 +36933,7 @@
             "kind": "follow-hal",
             "fromStepRef": "waybill-fulfillment#waybill",
             "rel": "ev:request-dispatch",
+            "optional": true,
             "fromStepId": "step-3"
           },
           "x-evidence-checks": {
@@ -37842,7 +37725,7 @@
             {
               "name": "x-evidence-role",
               "in": "header",
-              "value": "1adcf302-bead-54f7-93cf-98115bcce8a3"
+              "value": "9bfdd829-3221-5ac9-9792-868e13a5c3c5"
             },
             {
               "name": "x-evidence-asof",
@@ -37907,12 +37790,9 @@
             },
             "requiredLinkRels": [
               "self",
-              "curies",
-              "ev:request-dispatch",
-              "ev:request-loading",
-              "ev:request-unloading"
+              "curies"
             ],
-            "roleRef": "1adcf302-bead-54f7-93cf-98115bcce8a3",
+            "roleRef": "9bfdd829-3221-5ac9-9792-868e13a5c3c5",
             "generatedId": "on-time-settlement-waybill"
           }
         },
@@ -37964,6 +37844,7 @@
             "kind": "follow-hal",
             "fromStepRef": "waybill-fulfillment#waybill",
             "rel": "ev:request-dispatch",
+            "optional": true,
             "fromStepId": "step-3"
           },
           "x-evidence-checks": {
@@ -38818,7 +38699,7 @@
             {
               "name": "x-evidence-role",
               "in": "header",
-              "value": "1adcf302-bead-54f7-93cf-98115bcce8a3"
+              "value": "9bfdd829-3221-5ac9-9792-868e13a5c3c5"
             },
             {
               "name": "x-evidence-asof",
@@ -38883,12 +38764,9 @@
             },
             "requiredLinkRels": [
               "self",
-              "curies",
-              "ev:request-dispatch",
-              "ev:request-loading",
-              "ev:request-unloading"
+              "curies"
             ],
-            "roleRef": "1adcf302-bead-54f7-93cf-98115bcce8a3",
+            "roleRef": "9bfdd829-3221-5ac9-9792-868e13a5c3c5",
             "generatedId": "on-time-settlement-waybill"
           }
         },
@@ -38940,6 +38818,7 @@
             "kind": "follow-hal",
             "fromStepRef": "waybill-fulfillment#waybill",
             "rel": "ev:request-dispatch",
+            "optional": true,
             "fromStepId": "step-3"
           },
           "x-evidence-checks": {
@@ -39777,7 +39656,7 @@
             {
               "name": "x-evidence-role",
               "in": "header",
-              "value": "1adcf302-bead-54f7-93cf-98115bcce8a3"
+              "value": "9bfdd829-3221-5ac9-9792-868e13a5c3c5"
             },
             {
               "name": "x-evidence-asof",
@@ -39842,12 +39721,9 @@
             },
             "requiredLinkRels": [
               "self",
-              "curies",
-              "ev:request-dispatch",
-              "ev:request-loading",
-              "ev:request-unloading"
+              "curies"
             ],
-            "roleRef": "1adcf302-bead-54f7-93cf-98115bcce8a3",
+            "roleRef": "9bfdd829-3221-5ac9-9792-868e13a5c3c5",
             "generatedId": "on-time-settlement-waybill"
           }
         },
@@ -39899,6 +39775,7 @@
             "kind": "follow-hal",
             "fromStepRef": "waybill-fulfillment#waybill",
             "rel": "ev:request-dispatch",
+            "optional": true,
             "fromStepId": "step-3"
           },
           "x-evidence-checks": {
@@ -40747,7 +40624,7 @@
             {
               "name": "x-evidence-role",
               "in": "header",
-              "value": "1adcf302-bead-54f7-93cf-98115bcce8a3"
+              "value": "9bfdd829-3221-5ac9-9792-868e13a5c3c5"
             },
             {
               "name": "x-evidence-asof",
@@ -40812,12 +40689,9 @@
             },
             "requiredLinkRels": [
               "self",
-              "curies",
-              "ev:request-dispatch",
-              "ev:request-loading",
-              "ev:request-unloading"
+              "curies"
             ],
-            "roleRef": "1adcf302-bead-54f7-93cf-98115bcce8a3",
+            "roleRef": "9bfdd829-3221-5ac9-9792-868e13a5c3c5",
             "generatedId": "on-time-settlement-waybill"
           }
         },
@@ -40869,6 +40743,7 @@
             "kind": "follow-hal",
             "fromStepRef": "waybill-fulfillment#waybill",
             "rel": "ev:request-dispatch",
+            "optional": true,
             "fromStepId": "step-3"
           },
           "x-evidence-checks": {
@@ -41725,7 +41600,7 @@
             {
               "name": "x-evidence-role",
               "in": "header",
-              "value": "1adcf302-bead-54f7-93cf-98115bcce8a3"
+              "value": "9bfdd829-3221-5ac9-9792-868e13a5c3c5"
             },
             {
               "name": "x-evidence-asof",
@@ -41790,12 +41665,9 @@
             },
             "requiredLinkRels": [
               "self",
-              "curies",
-              "ev:request-dispatch",
-              "ev:request-loading",
-              "ev:request-unloading"
+              "curies"
             ],
-            "roleRef": "1adcf302-bead-54f7-93cf-98115bcce8a3",
+            "roleRef": "9bfdd829-3221-5ac9-9792-868e13a5c3c5",
             "generatedId": "on-time-settlement-waybill"
           }
         },
@@ -41847,6 +41719,7 @@
             "kind": "follow-hal",
             "fromStepRef": "waybill-fulfillment#waybill",
             "rel": "ev:request-dispatch",
+            "optional": true,
             "fromStepId": "step-3"
           },
           "x-evidence-checks": {
@@ -42701,7 +42574,7 @@
             {
               "name": "x-evidence-role",
               "in": "header",
-              "value": "1adcf302-bead-54f7-93cf-98115bcce8a3"
+              "value": "9bfdd829-3221-5ac9-9792-868e13a5c3c5"
             },
             {
               "name": "x-evidence-asof",
@@ -42766,12 +42639,9 @@
             },
             "requiredLinkRels": [
               "self",
-              "curies",
-              "ev:request-dispatch",
-              "ev:request-loading",
-              "ev:request-unloading"
+              "curies"
             ],
-            "roleRef": "1adcf302-bead-54f7-93cf-98115bcce8a3",
+            "roleRef": "9bfdd829-3221-5ac9-9792-868e13a5c3c5",
             "generatedId": "on-time-settlement-waybill"
           }
         },
@@ -42823,6 +42693,7 @@
             "kind": "follow-hal",
             "fromStepRef": "waybill-fulfillment#waybill",
             "rel": "ev:request-dispatch",
+            "optional": true,
             "fromStepId": "step-3"
           },
           "x-evidence-checks": {
@@ -43743,7 +43614,7 @@
             {
               "name": "x-evidence-role",
               "in": "header",
-              "value": "1adcf302-bead-54f7-93cf-98115bcce8a3"
+              "value": "9bfdd829-3221-5ac9-9792-868e13a5c3c5"
             },
             {
               "name": "x-evidence-asof",
@@ -43808,12 +43679,9 @@
             },
             "requiredLinkRels": [
               "self",
-              "curies",
-              "ev:request-dispatch",
-              "ev:request-loading",
-              "ev:request-unloading"
+              "curies"
             ],
-            "roleRef": "1adcf302-bead-54f7-93cf-98115bcce8a3",
+            "roleRef": "9bfdd829-3221-5ac9-9792-868e13a5c3c5",
             "generatedId": "on-time-settlement-waybill"
           }
         },
@@ -43865,6 +43733,7 @@
             "kind": "follow-hal",
             "fromStepRef": "waybill-fulfillment#waybill",
             "rel": "ev:request-dispatch",
+            "optional": true,
             "fromStepId": "step-3"
           },
           "x-evidence-checks": {
@@ -44778,7 +44647,7 @@
             {
               "name": "x-evidence-role",
               "in": "header",
-              "value": "1adcf302-bead-54f7-93cf-98115bcce8a3"
+              "value": "9bfdd829-3221-5ac9-9792-868e13a5c3c5"
             },
             {
               "name": "x-evidence-asof",
@@ -44843,12 +44712,9 @@
             },
             "requiredLinkRels": [
               "self",
-              "curies",
-              "ev:request-dispatch",
-              "ev:request-loading",
-              "ev:request-unloading"
+              "curies"
             ],
-            "roleRef": "1adcf302-bead-54f7-93cf-98115bcce8a3",
+            "roleRef": "9bfdd829-3221-5ac9-9792-868e13a5c3c5",
             "generatedId": "on-time-settlement-waybill"
           }
         },
@@ -44900,6 +44766,7 @@
             "kind": "follow-hal",
             "fromStepRef": "waybill-fulfillment#waybill",
             "rel": "ev:request-dispatch",
+            "optional": true,
             "fromStepId": "step-3"
           },
           "x-evidence-checks": {
@@ -45803,7 +45670,7 @@
             {
               "name": "x-evidence-role",
               "in": "header",
-              "value": "1adcf302-bead-54f7-93cf-98115bcce8a3"
+              "value": "9bfdd829-3221-5ac9-9792-868e13a5c3c5"
             },
             {
               "name": "x-evidence-asof",
@@ -45868,12 +45735,9 @@
             },
             "requiredLinkRels": [
               "self",
-              "curies",
-              "ev:request-dispatch",
-              "ev:request-loading",
-              "ev:request-unloading"
+              "curies"
             ],
-            "roleRef": "1adcf302-bead-54f7-93cf-98115bcce8a3",
+            "roleRef": "9bfdd829-3221-5ac9-9792-868e13a5c3c5",
             "generatedId": "on-time-settlement-waybill"
           }
         },
@@ -45925,6 +45789,7 @@
             "kind": "follow-hal",
             "fromStepRef": "waybill-fulfillment#waybill",
             "rel": "ev:request-dispatch",
+            "optional": true,
             "fromStepId": "step-3"
           },
           "x-evidence-checks": {
@@ -46847,7 +46712,7 @@
             {
               "name": "x-evidence-role",
               "in": "header",
-              "value": "1adcf302-bead-54f7-93cf-98115bcce8a3"
+              "value": "9bfdd829-3221-5ac9-9792-868e13a5c3c5"
             },
             {
               "name": "x-evidence-asof",
@@ -46912,12 +46777,9 @@
             },
             "requiredLinkRels": [
               "self",
-              "curies",
-              "ev:request-dispatch",
-              "ev:request-loading",
-              "ev:request-unloading"
+              "curies"
             ],
-            "roleRef": "1adcf302-bead-54f7-93cf-98115bcce8a3",
+            "roleRef": "9bfdd829-3221-5ac9-9792-868e13a5c3c5",
             "generatedId": "on-time-settlement-waybill"
           }
         },
@@ -46969,6 +46831,7 @@
             "kind": "follow-hal",
             "fromStepRef": "waybill-fulfillment#waybill",
             "rel": "ev:request-dispatch",
+            "optional": true,
             "fromStepId": "step-3"
           },
           "x-evidence-checks": {
@@ -47889,7 +47752,7 @@
             {
               "name": "x-evidence-role",
               "in": "header",
-              "value": "1adcf302-bead-54f7-93cf-98115bcce8a3"
+              "value": "9bfdd829-3221-5ac9-9792-868e13a5c3c5"
             },
             {
               "name": "x-evidence-asof",
@@ -47954,12 +47817,9 @@
             },
             "requiredLinkRels": [
               "self",
-              "curies",
-              "ev:request-dispatch",
-              "ev:request-loading",
-              "ev:request-unloading"
+              "curies"
             ],
-            "roleRef": "1adcf302-bead-54f7-93cf-98115bcce8a3",
+            "roleRef": "9bfdd829-3221-5ac9-9792-868e13a5c3c5",
             "generatedId": "on-time-settlement-waybill"
           }
         },
@@ -48011,6 +47871,7 @@
             "kind": "follow-hal",
             "fromStepRef": "waybill-fulfillment#waybill",
             "rel": "ev:request-dispatch",
+            "optional": true,
             "fromStepId": "step-3"
           },
           "x-evidence-checks": {
@@ -48997,7 +48858,7 @@
             {
               "name": "x-evidence-role",
               "in": "header",
-              "value": "1adcf302-bead-54f7-93cf-98115bcce8a3"
+              "value": "9bfdd829-3221-5ac9-9792-868e13a5c3c5"
             },
             {
               "name": "x-evidence-asof",
@@ -49062,12 +48923,9 @@
             },
             "requiredLinkRels": [
               "self",
-              "curies",
-              "ev:request-dispatch",
-              "ev:request-loading",
-              "ev:request-unloading"
+              "curies"
             ],
-            "roleRef": "1adcf302-bead-54f7-93cf-98115bcce8a3",
+            "roleRef": "9bfdd829-3221-5ac9-9792-868e13a5c3c5",
             "generatedId": "on-time-settlement-waybill"
           }
         },
@@ -49119,6 +48977,7 @@
             "kind": "follow-hal",
             "fromStepRef": "waybill-fulfillment#waybill",
             "rel": "ev:request-dispatch",
+            "optional": true,
             "fromStepId": "step-3"
           },
           "x-evidence-checks": {
@@ -50086,7 +49945,7 @@
             {
               "name": "x-evidence-role",
               "in": "header",
-              "value": "1adcf302-bead-54f7-93cf-98115bcce8a3"
+              "value": "9bfdd829-3221-5ac9-9792-868e13a5c3c5"
             },
             {
               "name": "x-evidence-asof",
@@ -50151,12 +50010,9 @@
             },
             "requiredLinkRels": [
               "self",
-              "curies",
-              "ev:request-dispatch",
-              "ev:request-loading",
-              "ev:request-unloading"
+              "curies"
             ],
-            "roleRef": "1adcf302-bead-54f7-93cf-98115bcce8a3",
+            "roleRef": "9bfdd829-3221-5ac9-9792-868e13a5c3c5",
             "generatedId": "on-time-settlement-waybill"
           }
         },
@@ -50208,6 +50064,7 @@
             "kind": "follow-hal",
             "fromStepRef": "waybill-fulfillment#waybill",
             "rel": "ev:request-dispatch",
+            "optional": true,
             "fromStepId": "step-3"
           },
           "x-evidence-checks": {
@@ -51188,7 +51045,7 @@
             {
               "name": "x-evidence-role",
               "in": "header",
-              "value": "1adcf302-bead-54f7-93cf-98115bcce8a3"
+              "value": "9bfdd829-3221-5ac9-9792-868e13a5c3c5"
             },
             {
               "name": "x-evidence-asof",
@@ -51253,12 +51110,9 @@
             },
             "requiredLinkRels": [
               "self",
-              "curies",
-              "ev:request-dispatch",
-              "ev:request-loading",
-              "ev:request-unloading"
+              "curies"
             ],
-            "roleRef": "1adcf302-bead-54f7-93cf-98115bcce8a3",
+            "roleRef": "9bfdd829-3221-5ac9-9792-868e13a5c3c5",
             "generatedId": "on-time-settlement-waybill"
           }
         },
@@ -51310,6 +51164,7 @@
             "kind": "follow-hal",
             "fromStepRef": "waybill-fulfillment#waybill",
             "rel": "ev:request-dispatch",
+            "optional": true,
             "fromStepId": "step-3"
           },
           "x-evidence-checks": {
@@ -52294,7 +52149,7 @@
             {
               "name": "x-evidence-role",
               "in": "header",
-              "value": "1adcf302-bead-54f7-93cf-98115bcce8a3"
+              "value": "9bfdd829-3221-5ac9-9792-868e13a5c3c5"
             },
             {
               "name": "x-evidence-asof",
@@ -52359,12 +52214,9 @@
             },
             "requiredLinkRels": [
               "self",
-              "curies",
-              "ev:request-dispatch",
-              "ev:request-loading",
-              "ev:request-unloading"
+              "curies"
             ],
-            "roleRef": "1adcf302-bead-54f7-93cf-98115bcce8a3",
+            "roleRef": "9bfdd829-3221-5ac9-9792-868e13a5c3c5",
             "generatedId": "on-time-settlement-waybill"
           }
         },
@@ -52416,6 +52268,7 @@
             "kind": "follow-hal",
             "fromStepRef": "waybill-fulfillment#waybill",
             "rel": "ev:request-dispatch",
+            "optional": true,
             "fromStepId": "step-3"
           },
           "x-evidence-checks": {
@@ -53403,7 +53256,7 @@
             {
               "name": "x-evidence-role",
               "in": "header",
-              "value": "1adcf302-bead-54f7-93cf-98115bcce8a3"
+              "value": "9bfdd829-3221-5ac9-9792-868e13a5c3c5"
             },
             {
               "name": "x-evidence-asof",
@@ -53468,12 +53321,9 @@
             },
             "requiredLinkRels": [
               "self",
-              "curies",
-              "ev:request-dispatch",
-              "ev:request-loading",
-              "ev:request-unloading"
+              "curies"
             ],
-            "roleRef": "1adcf302-bead-54f7-93cf-98115bcce8a3",
+            "roleRef": "9bfdd829-3221-5ac9-9792-868e13a5c3c5",
             "generatedId": "on-time-settlement-waybill"
           }
         },
@@ -53525,6 +53375,7 @@
             "kind": "follow-hal",
             "fromStepRef": "waybill-fulfillment#waybill",
             "rel": "ev:request-dispatch",
+            "optional": true,
             "fromStepId": "step-3"
           },
           "x-evidence-checks": {
@@ -54509,7 +54360,7 @@
             {
               "name": "x-evidence-role",
               "in": "header",
-              "value": "1adcf302-bead-54f7-93cf-98115bcce8a3"
+              "value": "9bfdd829-3221-5ac9-9792-868e13a5c3c5"
             },
             {
               "name": "x-evidence-asof",
@@ -54574,12 +54425,9 @@
             },
             "requiredLinkRels": [
               "self",
-              "curies",
-              "ev:request-dispatch",
-              "ev:request-loading",
-              "ev:request-unloading"
+              "curies"
             ],
-            "roleRef": "1adcf302-bead-54f7-93cf-98115bcce8a3",
+            "roleRef": "9bfdd829-3221-5ac9-9792-868e13a5c3c5",
             "generatedId": "on-time-settlement-waybill"
           }
         },
@@ -54631,6 +54479,7 @@
             "kind": "follow-hal",
             "fromStepRef": "waybill-fulfillment#waybill",
             "rel": "ev:request-dispatch",
+            "optional": true,
             "fromStepId": "step-3"
           },
           "x-evidence-checks": {
@@ -55669,7 +55518,7 @@
             {
               "name": "x-evidence-role",
               "in": "header",
-              "value": "1adcf302-bead-54f7-93cf-98115bcce8a3"
+              "value": "9bfdd829-3221-5ac9-9792-868e13a5c3c5"
             },
             {
               "name": "x-evidence-asof",
@@ -55734,12 +55583,9 @@
             },
             "requiredLinkRels": [
               "self",
-              "curies",
-              "ev:request-dispatch",
-              "ev:request-loading",
-              "ev:request-unloading"
+              "curies"
             ],
-            "roleRef": "1adcf302-bead-54f7-93cf-98115bcce8a3",
+            "roleRef": "9bfdd829-3221-5ac9-9792-868e13a5c3c5",
             "generatedId": "on-time-settlement-waybill"
           }
         },
@@ -55791,6 +55637,7 @@
             "kind": "follow-hal",
             "fromStepRef": "waybill-fulfillment#waybill",
             "rel": "ev:request-dispatch",
+            "optional": true,
             "fromStepId": "step-3"
           },
           "x-evidence-checks": {
