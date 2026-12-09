@@ -423,6 +423,7 @@ export const installDesktopApi = ({
     chainDebug: {
       startSession: noChain,
       invoke: noChain,
+      resetSession: noChain,
       stopSession: async () => undefined,
     },
     calls,

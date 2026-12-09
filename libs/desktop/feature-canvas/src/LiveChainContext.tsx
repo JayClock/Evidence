@@ -57,6 +57,7 @@ export interface LiveChainValue {
   stepOf: (entityId: string, preferredRef?: string) => ChainStep | undefined;
   invoke: (commands: readonly Invocation[]) => void;
   runTo: (stepRef: string, roleRef?: string) => void;
+  reset: () => void;
   setRole: (ref: string, roleRef: string) => void;
 }
 
@@ -72,6 +73,7 @@ const LiveChainContext = createContext<LiveChainValue>({
   stepOf: noop,
   invoke: noop,
   runTo: noop,
+  reset: noop,
   setRole: noop,
 });
 const message = (error: unknown) =>
@@ -177,6 +179,15 @@ export function LiveChainProvider({
       );
     },
     [],
+  );
+  const reset = useCallback(
+    () =>
+      run(async (session, update) => {
+        const snapshot = await api.resetSession(session.id);
+        session.roles.clear();
+        update(snapshot);
+      }),
+    [api, run],
   );
   const invoke = useCallback(
     (commands: readonly Invocation[]) =>
@@ -286,6 +297,7 @@ export function LiveChainProvider({
       stepOf,
       invoke,
       runTo,
+      reset,
       setRole,
     }),
     [
@@ -300,6 +312,7 @@ export function LiveChainProvider({
       stepOf,
       invoke,
       runTo,
+      reset,
       setRole,
     ],
   );

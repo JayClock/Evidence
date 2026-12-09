@@ -76,6 +76,10 @@ export function registerChainDebugIpc(
     const { id, ...request } = ChainInvokeSchema.parse(raw);
     return current(sender, id).invoke(request);
   });
+  ipcMain.handle(channels.resetSession, ({ sender }, raw: unknown) => {
+    const id = ChainSessionIdSchema.parse(raw);
+    return current(sender, id).reset();
+  });
   ipcMain.handle(channels.stopSession, async ({ sender }, raw: unknown) => {
     const id = ChainSessionIdSchema.parse(raw);
     const entry = sessions.get(sender);

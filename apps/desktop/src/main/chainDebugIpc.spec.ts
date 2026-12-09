@@ -44,8 +44,57 @@ afterEach(() => {
 it('registers only live session channels', () => {
   dispose = registerChainDebugIpc(() => true);
   expect([...mocks.handlers.keys()].sort()).toEqual(
-    [channels.startSession, channels.invoke, channels.stopSession].sort(),
+    [
+      channels.startSession,
+      channels.invoke,
+      channels.resetSession,
+      channels.stopSession,
+    ].sort(),
   );
+});
+
+const resetFixture = async () => {
+  const owner = contents();
+  const id = crypto.randomUUID();
+  const snapshot = { flowId: 'payment', steps: [], caseReceipts: {} };
+  const reset = vi.fn(async () => snapshot);
+  const start = vi.fn(() => ({ ...snapshot, caseReceipts: { old: {} } }));
+  let ownsProject = true;
+  dispose = registerChainDebugIpc(() => ownsProject);
+  mocks.start.mockResolvedValue({ close: vi.fn(), snapshot: start, reset });
+  await send(channels.startSession, owner, request(id));
+  return { owner, id, snapshot, reset, revoke: () => (ownsProject = false) };
+};
+
+it('resets the live session and returns its cleared snapshot', async () => {
+  const { owner, id, snapshot, reset } = await resetFixture();
+  await expect(send(channels.resetSession, owner, id)).resolves.toEqual(
+    snapshot,
+  );
+  expect(reset).toHaveBeenCalledOnce();
+  expect(mocks.start).toHaveBeenCalledOnce();
+});
+
+it('rejects reset from another window or a window that no longer owns the project', async () => {
+  const { owner, id, reset, revoke } = await resetFixture();
+  await expect(send(channels.resetSession, contents(), id)).rejects.toThrow(
+    '已失效',
+  );
+  revoke();
+  await expect(send(channels.resetSession, owner, id)).rejects.toThrow(
+    '已失效',
+  );
+  expect(reset).not.toHaveBeenCalled();
+});
+
+it('validates the reset id and rejects an expired session', async () => {
+  const { owner, id, reset } = await resetFixture();
+  await expect(send(channels.resetSession, owner, 'invalid')).rejects.toThrow();
+  await send(channels.stopSession, owner, id);
+  await expect(send(channels.resetSession, owner, id)).rejects.toThrow(
+    '已失效',
+  );
+  expect(reset).not.toHaveBeenCalled();
 });
 
 it('reclaims a pending session after the window exits and rejects other windows', async () => {
