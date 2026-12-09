@@ -58,6 +58,8 @@ Instead of feeding all 19 routes at once, dispatch slices following `index/manif
 2. **Dependent entry slices next**: `proposeProposalQuotation` (`dependsOn: ["openRfpInquiry"]`) → `sign-from-proposal.quotationContractCommodityOrder` (`dependsOn: ["proposeProposalQuotation"]`).
 3. **Downstream fulfillment slices**: `requestRequestPayment` → `confirmConfirmationPayment` → `requestRequestDelivery` → `confirmConfirmationDelivery` → `requestRequestInvoice` → `confirmConfirmationInvoice`.
 
+`order-from-quotation#sign` belongs to the pre-contract sourcing slice. The inquirer (`role.inquirer`) follows `ev:sign-commodity-order` from the quotation detail. Signing returns `Location: /commodity-orders/{contractId}`. Reading the order, signing directly, and fulfilling the order still belong to the contract slice and use the buyer, supplier, or the step's designated callback role.
+
 Start the zero-dependency reference server and load the local auth profiles required by strict ownership checks:
 
 ```sh

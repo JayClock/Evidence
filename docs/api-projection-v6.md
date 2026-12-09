@@ -116,8 +116,11 @@ Downstream POSTs continue under the singleton entrance, as in
 individual upstream evidence's canonical URI. For example, a proposal under
 `/design-briefs/{briefId}/designs` is signed at `/designs/{designId}/renovations`.
 A proposal that answers an RFP identifies it through `references` and omits
-`anchorRef`. The Contract Context owns signing from a proposal, and its direct
-and proposal-based signing operations share the same canonical contract URI.
+`anchorRef`. The Pre-contract Context owns signing from a proposal and calls
+into the Contract Context without requiring a write back to the channel. Both
+signing entrances return the same canonical contract URI shape in `Location`.
+Direct signing, contract reads, and fulfillment belong to the Contract Context;
+its scoped OpenAPI does not include the channel's signing entrance.
 
 Fulfillment requests are created under the contract item. Confirmation creation
 uses the modeled relationship topology.
@@ -228,15 +231,17 @@ actual response ID and reuse it in subsequent references and assertions.
 
 All five Role kinds have zero resource operations. Contract resource GETs admit
 both bound Party Roles played by participants. Fulfillment and breach POSTs
-require the bound `responsibleRoleRef`. Signing admits the bound parties when
-no responsible role is declared, including when the URI is nested under a
-proposal.
+require the bound `responsibleRoleRef`. Direct signing admits the bound
+contract parties when no responsible role is declared.
 
 Pre-contract resource GETs admit the Party Roles in that Pre-contract Context
 that are played by participants. Opening an RFP or submitting a proposal admits
 its local `responsibleRoleRef` when declared and played, or the context's played
-Party Roles when omitted. The same rules apply to entrances under domain
-resources. Domain-context authorization follows the actors in domain stories.
+Party Roles when omitted. To sign from a proposal, use a played channel Party
+Role other than the proposal's `responsibleRoleRef`. If there is no responsible
+role or no other played party, all played channel parties may sign. The same
+rules apply to entrances under domain resources. Domain-context authorization
+follows the actors in domain stories.
 
 When migrating a channel that used contract roles, define channel roles and link
 their players with `plays_role`. Update its evidence `responsibleRoleRef` and

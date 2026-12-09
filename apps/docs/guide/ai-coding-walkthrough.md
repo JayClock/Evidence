@@ -58,6 +58,8 @@ pnpm evidence export --workspace examples/commodity-rfp --verify
 2. **再接上游依赖切片**：`proposeProposalQuotation`（依赖 `openRfpInquiry`）→ `sign-from-proposal.quotationContractCommodityOrder`（依赖 `proposeProposalQuotation`）。
 3. **最后接履约后端切片**：`requestRequestPayment` → `confirmConfirmationPayment` → `requestRequestDelivery` → `confirmConfirmationDelivery` → `requestRequestInvoice` → `confirmConfirmationInvoice`。
 
+`order-from-quotation#sign` 属于合约前的采购磋商切片，由询价方（`role.inquirer`）从报价详情的 `ev:sign-commodity-order` 发起。签约返回 `Location: /commodity-orders/{contractId}`；读取订单、直接签约和后续履约仍由合约切片负责，使用采购方、供货方或该步骤指定的回调角色。
+
 启动零依赖参考服务，并加载本地测试主体环境变量（供严格归属权校验使用）：
 
 ```sh
