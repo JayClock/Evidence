@@ -1383,7 +1383,9 @@ describe('CanvasViewport', () => {
     const card = container.querySelector(
       '[data-node-id="9f790b4d-f91f-59f1-afa0-5408679f49dd"]',
     )!;
-    const paper = container.querySelector('.react-flow__node-contextGroup')!;
+    const paper = container.querySelector(
+      '.react-flow__node:has([data-context-id])',
+    )!;
 
     for (const target of [card, paper]) {
       fireEvent.mouseEnter(target);
@@ -1405,7 +1407,9 @@ describe('CanvasViewport', () => {
     const buyer = card('60db6e9d-fb72-5844-a565-ecfdfeabe61b');
     const ref = container.querySelector('[data-edge-kind="references"]')!;
     const refLine = ref.querySelector('[data-edge-line]')!;
-    const paper = container.querySelector('.react-flow__node-contextGroup')!;
+    const paper = container.querySelector(
+      '.react-flow__node:has([data-context-id])',
+    )!;
 
     fireEvent.click(request);
     expect(request).toHaveAttribute('aria-pressed', 'true');
@@ -1670,6 +1674,7 @@ describe('CanvasViewport', () => {
     for (const key of ['Enter', ' ']) {
       onSelect.mockClear();
       fireEvent.keyDown(card, { key });
+      fireEvent.keyUp(card, { key });
       expect(onSelect).toHaveBeenCalledExactlyOnceWith(
         '35f8cb1d-50ea-5a11-a3d0-20b967bfd12a',
       );
@@ -1677,7 +1682,9 @@ describe('CanvasViewport', () => {
 
     fireEvent.click(container.querySelector('.react-flow__pane')!);
     expect(onClearSelection).toHaveBeenCalledOnce();
-    fireEvent.click(container.querySelector('.react-flow__node-contextGroup')!);
+    fireEvent.click(
+      container.querySelector('.react-flow__node:has([data-context-id])')!,
+    );
     expect(onClearSelection).toHaveBeenCalledTimes(2);
   });
 

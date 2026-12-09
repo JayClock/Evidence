@@ -5,6 +5,9 @@ import {
   type CanvasViewMode,
   type CollapsedContextProjection,
   type ContextScope,
+  type ContextNodeType,
+  type EntityLeafNodeType,
+  type VirtualNodeType,
   type DomainGraphLayout,
   type LiveChainOverlaySnapshot,
   type LiveChainEdge,
@@ -26,7 +29,7 @@ import {
   type SensorSeverity,
   type DiagnosticIndex,
 } from '@evidence/model-core';
-import type { ContextKind } from '@evidence/schema';
+import { NODE_STRATEGY_MANIFEST } from './nodes';
 
 import type { CardSummary } from './cardSummary';
 import type {
@@ -34,7 +37,7 @@ import type {
   OverlayChange,
 } from '@evidence/desktop-contracts/canvas';
 
-/** A business object placed inside its Context, drawn by `NodeCard`. */
+/** A placed leaf (business entity or folded context representative). */
 export interface EntityNodeData extends Record<string, unknown> {
   /** The placed object, with its position folded to the node's own origin. */
   node: LayoutNode;
@@ -54,7 +57,6 @@ export interface EntityNodeData extends Record<string, unknown> {
 export interface ContextNodeData extends Record<string, unknown> {
   contextId: string;
   label: string;
-  kind: ContextKind;
   highlighted: boolean;
   dimmed: boolean;
   outOfScope: boolean;
@@ -88,10 +90,22 @@ export interface FulfillmentEdgeData extends Record<string, unknown> {
   reviewChange?: OverlayChange;
 }
 
-export type EntityFlowNode = Node<EntityNodeData, 'entityNode'>;
-export type ContextFlowNode = Node<ContextNodeData, 'contextGroup'>;
+type TypedFlowNode<
+  Data extends Record<string, unknown>,
+  Type extends string,
+> = Node<Data, Type> & { type: Type };
+
+export type EntityFlowNode = TypedFlowNode<EntityNodeData, EntityLeafNodeType>;
+export type ContextFlowNode = TypedFlowNode<ContextNodeData, ContextNodeType>;
+export type CollapsedContextFlowNode = TypedFlowNode<
+  EntityNodeData,
+  VirtualNodeType
+>;
 export type FulfillmentFlowEdge = Edge<FulfillmentEdgeData, 'fulfillmentEdge'>;
-export type CanvasFlowNode = EntityFlowNode | ContextFlowNode;
+export type CanvasFlowNode =
+  | EntityFlowNode
+  | ContextFlowNode
+  | CollapsedContextFlowNode;
 export type CanvasFlowEdge = FulfillmentFlowEdge;
 
 export interface ConvertLayoutInput {
@@ -160,11 +174,12 @@ export const convertLayoutToReactFlow = ({
 
     nodes.push({
       id: group.contextId,
-      type: 'contextGroup',
+      type: group.nodeType,
       position: { x: group.box.x, y: group.box.y },
       handles: edgeHandles(group.box.width, group.box.height),
       draggable: false,
-      selectable: false,
+      selectable:
+        NODE_STRATEGY_MANIFEST[group.nodeType].capabilities.selectable,
       connectable: false,
       // Seed the size so the engine can place children and route edges before
       // it has measured anything; the layout already knows every box.
@@ -180,7 +195,6 @@ export const convertLayoutToReactFlow = ({
       data: {
         contextId: group.contextId,
         label: group.entity.label,
-        kind: group.entity.kind,
         removals: overlay?.contextRemovals.get(group.contextId),
         highlighted,
         dimmed: dimUnrelated && !highlighted,
@@ -198,7 +212,8 @@ export const convertLayoutToReactFlow = ({
 
     nodes.push({
       id: node.nodeId,
-      type: 'entityNode',
+      type: node.nodeType,
+      selectable: NODE_STRATEGY_MANIFEST[node.nodeType].capabilities.selectable,
       position: { x: node.box.x, y: node.box.y },
       ...(node.contextId === null ? {} : { parentId: node.contextId }),
       zIndex: node.straddlesBoundary ? 4 : 3,

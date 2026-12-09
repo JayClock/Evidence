@@ -1,0 +1,75 @@
+import type { ReactNode } from 'react';
+import { Badge } from '@evidence/desktop-ui-kit';
+import { useCanvasInteraction } from '../../CanvasInteractionContext';
+import { FLOW_HIGHLIGHT_STYLES } from '../../colors';
+import type { ContextNodeData } from '../../useReactFlowAdapter';
+import { EdgeHandles } from './EdgeHandles';
+
+export interface ContextPaper {
+  fill: string;
+  border: string;
+}
+
+/** The paper under the notes. React Flow owns the child nodes and their coordinates. */
+export function ContextGroupShell({
+  data,
+  paper,
+  headerExtra,
+  children,
+}: {
+  data: ContextNodeData;
+  paper: ContextPaper;
+  headerExtra?: ReactNode;
+  children?: ReactNode;
+}) {
+  const { flowActive } = useCanvasInteraction();
+  const { removals } = data;
+  return (
+    <div
+      role="group"
+      aria-label={data.label}
+      data-context-id={data.contextId}
+      className={[
+        'h-full w-full rounded-lg border border-dashed transition-opacity duration-150',
+        data.dimmed ? 'opacity-30' : 'opacity-100',
+      ].join(' ')}
+      style={{
+        opacity:
+          data.outOfScope || (flowActive && data.dimmed)
+            ? FLOW_HIGHLIGHT_STYLES.dimOpacity
+            : undefined,
+        pointerEvents: 'none',
+        backgroundColor: paper.fill,
+        borderColor: paper.border,
+      }}
+    >
+      <div className="absolute inset-x-4 top-2 flex flex-col gap-0.5 text-[11px] font-medium tracking-wide text-secondary-foreground">
+        <div className="flex items-center gap-2">
+          <span
+            className="truncate rounded bg-surface/85 px-1.5 py-0.5 text-secondary-foreground"
+            title={data.label}
+          >
+            {data.label}
+          </span>
+          {headerExtra}
+          {removals && (
+            <Badge
+              variant="outline"
+              className="border-destructive-border bg-destructive-subtle text-destructive"
+            >
+              已删除{' '}
+              {[
+                removals.nodes ? `${removals.nodes} 个对象` : '',
+                removals.edges ? `${removals.edges} 条关系` : '',
+              ]
+                .filter(Boolean)
+                .join(' · ')}
+            </Badge>
+          )}
+        </div>
+      </div>
+      {children}
+      <EdgeHandles />
+    </div>
+  );
+}

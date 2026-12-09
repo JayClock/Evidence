@@ -69,9 +69,8 @@ export const summarizeCards = (
       const ref = isEvidenceEntity(entity)
         ? (entity.responsibleRoleRef ?? null)
         : null;
-      // A Contract states both sides; a one-signer badge would hide the other.
       const participants =
-        ref === null || entity.kind === 'contract'
+        ref === null
           ? []
           : graph.partiesOfRole(ref).map(({ id, label }) => ({ id, label }));
       const first = participants[0];

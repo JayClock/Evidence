@@ -5,6 +5,7 @@ import {
   computeContextScope,
   computeFlowHighlight,
   computeFulfillmentLayout,
+  isContextNodeType,
 } from '@evidence/canvas-interaction';
 import { createDomainGraph, resolveStorySteps } from '@evidence/model-core';
 import { createDesktopFixture } from '@evidence/desktop-testing';
@@ -205,15 +206,15 @@ describe('convertLayoutToReactFlow', () => {
 
   it('lists every Context before the notes pinned to it', () => {
     const { nodes } = convert();
-    const firstEntity = nodes.findIndex((node) => node.type === 'entityNode');
+    const firstEntity = nodes.findIndex(
+      (node) => !isContextNodeType(node.type),
+    );
 
     expect(firstEntity).toBe(layout.contextGroups.length);
-    expect(nodes.filter((node) => node.type === 'contextGroup')).toHaveLength(
-      layout.contextGroups.length,
-    );
-    expect(nodes.filter((node) => node.type === 'entityNode')).toHaveLength(
-      layout.nodes.length,
-    );
+    expect(nodes.map(({ type }) => type)).toEqual([
+      ...layout.contextGroups.map(({ nodeType }) => nodeType),
+      ...layout.nodes.map(({ nodeType }) => nodeType),
+    ]);
   });
 
   it('uses journey local positions directly and keeps free nodes absolute', () => {
@@ -345,7 +346,7 @@ describe('convertLayoutToReactFlow', () => {
     // A Context is paper: it must never paint over the notes it holds.
     expect(selected.zIndex).toBeGreaterThan(2);
     expect(
-      nodes.find((candidate) => candidate.type === 'contextGroup')!.style,
+      nodes.find((candidate) => isContextNodeType(candidate.type))!.style,
     ).toMatchObject({ zIndex: 0 });
   });
 

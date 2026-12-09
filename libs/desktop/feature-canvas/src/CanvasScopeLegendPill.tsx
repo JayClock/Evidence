@@ -14,7 +14,7 @@ import type {
   ContextLayoutGroup,
 } from '@evidence/canvas-interaction';
 import { useLiveChain } from './LiveChainContext';
-import { chainStatusStyle } from './NodeCard';
+import { chainStatusStyle } from './nodes/shared/chainStatusStyle';
 
 import {
   CATEGORY_TOKENS,

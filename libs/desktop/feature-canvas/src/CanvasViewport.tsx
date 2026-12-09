@@ -27,7 +27,6 @@ import {
   getViewportForBounds,
   useReactFlow,
   useStore,
-  type NodeTypes,
   type EdgeTypes,
 } from '@xyflow/react';
 
@@ -53,7 +52,7 @@ import type {
   DiagnosticIndex,
   SensorIssue,
 } from '@evidence/model-core';
-import type { DomainModelDocument, EntityAST } from '@evidence/schema';
+import type { DomainModelDocument } from '@evidence/schema';
 import { type WhatIfFocus } from '@evidence/desktop-contracts/agentIpc';
 import { focusOfSelection } from './focusOfSelection';
 import type { CanvasAiIntent } from '@evidence/desktop-contracts/canvas';
@@ -71,14 +70,13 @@ import { CanvasScopeLegendPill } from './CanvasScopeLegendPill';
 import { useLiveChain } from './LiveChainContext';
 import { longestSegmentMidpoint } from './edgeLabels';
 import { CanvasConversationDock } from './CanvasConversationDock';
-import { ContextGroupNode, EntityNode } from './EntityNode';
+import { getNodeStrategy, NODE_TYPES } from './nodes';
 import { FulfillmentEdge } from './FulfillmentEdge';
 import {
   FlowActiveBanner,
   type FlowPlaybackControls,
 } from './FlowActiveBanner';
 import { summarizeCards } from './cardSummary';
-import { entityColor } from './colors';
 import { ChangeRing, EdgeChangeHalo, edgeGuideBetween } from './canvasOverlay';
 import { DiagnosticMarkers } from './DiagnosticMarkers';
 import type {
@@ -204,11 +202,6 @@ const MAX_ZOOM = 2;
 const FIT_PADDING = 0.08;
 const noop = () => undefined;
 
-const NODE_TYPES = {
-  entityNode: EntityNode,
-  contextGroup: ContextGroupNode,
-} satisfies NodeTypes;
-
 const EDGE_TYPES = {
   fulfillmentEdge: FulfillmentEdge,
 } satisfies EdgeTypes;
@@ -246,13 +239,6 @@ const reducedMotion = (): boolean =>
  * delegation cheap: a node's position is the box the layout placed, and an edge
  * is the polyline the router returned.
  */
-/** The business object a flow node draws, if it draws one at all. */
-const entityOfFlowNode = (node: { data?: unknown }): EntityAST | null => {
-  const data = node.data as { node?: { entity?: EntityAST } } | undefined;
-
-  return data?.node?.entity ?? null;
-};
-
 /** The box a "zoom to selection" request should frame. */
 const nodeBox = (layout: DomainGraphLayout, id: string) =>
   layout.nodeById.get(id)?.worldBox ??
@@ -1035,7 +1021,8 @@ const CanvasSurface = ({
           onPaneClick={onClearSelection}
           onNodeClick={(_, node) => {
             // Clicking empty context paper clears selection just like the pane.
-            if (node.type === 'contextGroup') onClearSelection();
+            if (getNodeStrategy(node.type)?.capabilities.isContainer)
+              onClearSelection();
           }}
           aria-label="履约模型画布"
         >
@@ -1123,13 +1110,10 @@ const CanvasSurface = ({
               position="top-right"
               ariaLabel="画布雷达"
               style={{ width: 176, height: 120, marginTop: 48 }}
-              nodeColor={(node) => {
-                const entity = entityOfFlowNode(node);
-
-                return entity === null
-                  ? 'var(--color-border-strong)'
-                  : entityColor(entity);
-              }}
+              nodeColor={(node) =>
+                getNodeStrategy(node.type)?.presentation.minimapColor(node) ??
+                'var(--color-border-strong)'
+              }
               nodeStrokeWidth={2}
               maskColor="color-mix(in srgb, var(--color-background) 72%, transparent)"
             />

@@ -1,10 +1,5 @@
-import { evidenceTimeRolesOf } from '@evidence/schema';
-import type { EntityAST } from '@evidence/schema';
 import type { FlowNodeOverlay } from '@evidence/canvas-interaction';
-import {
-  CATEGORY_TOKENS,
-  FLOW_HIGHLIGHT_STYLES,
-} from '@evidence/desktop-ui-kit';
+import { FLOW_HIGHLIGHT_STYLES } from '@evidence/desktop-ui-kit';
 export {
   EDGE_STYLES,
   CATEGORY_TOKENS,
@@ -27,54 +22,3 @@ export function flowNodeOpacity(
   if (role === 'flow_member') return FLOW_HIGHLIGHT_STYLES.actorMember;
   return muted ? FLOW_HIGHLIGHT_STYLES.flowStepDimOpacity : undefined;
 }
-
-/** Type annotations used on the standard fulfillment diagram. */
-export const diagramType = (entity: EntityAST): string => {
-  if (entity.category === 'evidence') {
-    switch (entity.kind) {
-      case 'fulfillment_request':
-        return 'request';
-      case 'fulfillment_confirmation':
-        return 'confirmation';
-      case 'other_evidence':
-        return 'evidence';
-    }
-  }
-  return entity.kind === 'third_party' ? '3rd system' : entity.kind;
-};
-
-export const entityColor = (entity: EntityAST): string =>
-  CATEGORY_TOKENS[entity.category].stroke;
-
-/** Evidence keeps square corners, roles and participants are rounded cards. */
-export const entityRadius = (entity: EntityAST): number =>
-  CATEGORY_TOKENS[entity.category].radius;
-
-/**
- * The business time a card shows, in reading order.
- *
- * A window joins its two ends with an arrow (`开始 → 截止`) so the card states a
- * period; a single attribute stays one word because a signing or a confirmation
- * is an instant.
- */
-export const formatBusinessTimeWindow = (
-  names: readonly string[],
-  labelOf: (name: string) => string | undefined,
-): string | null => {
-  if (names.length === 0) {
-    return null;
-  }
-
-  return names.map((name) => labelOf(name) ?? name).join(' → ');
-};
-
-/** How a node states its relationship to the clock. */
-export type NodeShape = 'interval' | 'moment' | 'card';
-
-export const entityShape = (entity: EntityAST): NodeShape => {
-  if (entity.category !== 'evidence') return 'card';
-
-  return evidenceTimeRolesOf(entity).includes('occurrence')
-    ? 'moment'
-    : 'interval';
-};
