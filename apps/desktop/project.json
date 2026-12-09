@@ -19,10 +19,7 @@
       "executor": "nx:run-commands",
       "dependsOn": ["prepare-oasdiff"],
       "inputs": ["production", "^production", "oasdiffSetup"],
-      "outputs": [
-        "{projectRoot}/.vite",
-        "{projectRoot}/out/Evidence Modeling-*"
-      ],
+      "outputs": ["{projectRoot}/.vite", "{projectRoot}/out/check"],
       "options": {
         "commands": [
           {

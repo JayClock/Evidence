@@ -1,4 +1,5 @@
 import { execFileSync } from 'node:child_process';
+import { rmSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
@@ -31,6 +32,7 @@ function run(script, args) {
     env: {
       ...process.env,
       FORGE_OASDIFF_DIR: staged,
+      FORGE_VERIFY_BUILD: values.unsigned ? '1' : '0',
       ...(values.unsigned && {
         APPLE_SIGNING_IDENTITY: '',
         WINDOWS_CERT_FILE: '',
@@ -45,6 +47,9 @@ if (command === 'prepare-oasdiff') {
     `--out-dir=${staged}`,
   ]);
 } else {
+  if (values.unsigned) {
+    rmSync(path.join(desktop, 'out/check'), { recursive: true, force: true });
+  }
   const forge = fileURLToPath(
     new URL(
       'dist/electron-forge.js',

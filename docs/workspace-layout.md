@@ -1,6 +1,6 @@
 ---
 date: 2026-12-08 14:11:16
-updated: 2026-12-09 12:08:40
+updated: 2026-12-09 12:13:42
 ---
 
 # Workspace layout
@@ -187,8 +187,9 @@ Root scripts are thin wrappers: `pnpm build`, `pnpm test`, `pnpm lint` all call
 `nx run-many`, so the target graph — not the script — decides what runs. Use `pnpm desktop` for the modeling workbench and `pnpm docs:dev` for the user documentation site.
 
 `apps/desktop` defines `prepare-oasdiff`, `build`, `package`, `verify-packaged`,
-`make`, `nx-release-publish`, `start` and `typecheck`. Its release targets forward
-the target architecture to Forge. `lint` and `test` are inferred from
+`make`, `nx-release-publish`, `start` and `typecheck`. The cached `build` writes
+an unsigned host app to `out/check`; the uncached release targets use `out/` and
+forward the target architecture to Forge. `lint` and `test` are inferred from
 `eslint.config.mjs` and `vitest.config.mts` by
 `@nx/eslint/plugin` and `@nx/vitest`. All Vitest projects use `vitest.config.mts`
 and the same `nx test <project>` target locally and in CI. Project-level overrides

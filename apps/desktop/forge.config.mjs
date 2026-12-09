@@ -42,6 +42,8 @@ const {
 
 /** @type {import('@electron-forge/shared-types').ForgeConfig} */
 const config = {
+  // Verification outputs are cacheable, but must never enter release staging.
+  ...(process.env.FORGE_VERIFY_BUILD === '1' && { outDir: 'out/check' }),
   packagerConfig: {
     name: productName,
     appBundleId: 'dev.evidence.modeling',
