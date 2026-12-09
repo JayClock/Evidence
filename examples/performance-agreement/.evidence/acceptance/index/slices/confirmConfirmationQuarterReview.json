@@ -105,7 +105,6 @@
       "ev:contract",
       "ev:confirm-quarter-lock"
     ],
-    "outgoingTemplates": [],
     "targetSlices": [
       "confirmConfirmationQuarterLock"
     ]

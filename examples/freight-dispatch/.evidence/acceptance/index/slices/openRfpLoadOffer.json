@@ -89,7 +89,6 @@
       "curies",
       "ev:propose-freight-quote"
     ],
-    "outgoingTemplates": [],
     "targetSlices": [
       "proposeProposalFreightQuote"
     ]

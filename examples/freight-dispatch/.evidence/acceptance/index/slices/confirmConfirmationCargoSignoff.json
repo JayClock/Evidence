@@ -96,7 +96,6 @@
       "ev:contract",
       "ev:sign-freight-settlement"
     ],
-    "outgoingTemplates": [],
     "targetSlices": [
       "signContractFreightSettlement"
     ]

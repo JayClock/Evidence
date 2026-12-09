@@ -104,7 +104,6 @@
       "ev:result",
       "ev:confirm-quarter-review"
     ],
-    "outgoingTemplates": [],
     "targetSlices": [
       "confirmConfirmationQuarterReview"
     ]

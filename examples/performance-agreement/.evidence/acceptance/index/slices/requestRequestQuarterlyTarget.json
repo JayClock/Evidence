@@ -101,7 +101,6 @@
       "ev:confirm-quarterly-target",
       "ev:request-quarter-review"
     ],
-    "outgoingTemplates": [],
     "targetSlices": [
       "confirmConfirmationQuarterLock",
       "confirmConfirmationQuarterlyTarget",

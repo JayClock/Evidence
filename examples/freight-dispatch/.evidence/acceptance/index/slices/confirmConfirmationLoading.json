@@ -96,7 +96,6 @@
       "ev:contract",
       "ev:request-unloading"
     ],
-    "outgoingTemplates": [],
     "targetSlices": [
       "requestRequestUnloading"
     ]

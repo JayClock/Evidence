@@ -103,7 +103,6 @@
       "ev:result",
       "ev:confirm-annual-target"
     ],
-    "outgoingTemplates": [],
     "targetSlices": [
       "confirmConfirmationAnnualTarget"
     ]

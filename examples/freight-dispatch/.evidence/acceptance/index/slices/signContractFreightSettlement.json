@@ -108,7 +108,6 @@
       "ev:request-invoice",
       "ev:request-freight-payment"
     ],
-    "outgoingTemplates": [],
     "targetSlices": [
       "requestRequestFreightPayment",
       "requestRequestInvoice"

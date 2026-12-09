@@ -79,7 +79,6 @@
       "ev:request-quarterly-target",
       "ev:request-quarter-review"
     ],
-    "outgoingTemplates": [],
     "targetSlices": [
       "requestRequestAnnualTarget",
       "requestRequestQuarterReview",

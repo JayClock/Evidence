@@ -104,7 +104,6 @@
       "ev:rfp",
       "ev:sign-waybill"
     ],
-    "outgoingTemplates": [],
     "targetSlices": [
       "sign-from-proposal.freight-quoteContractWaybill"
     ]

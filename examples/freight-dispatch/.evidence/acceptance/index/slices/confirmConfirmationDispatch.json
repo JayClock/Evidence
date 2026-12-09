@@ -158,7 +158,6 @@
       "ev:contract",
       "ev:request-loading"
     ],
-    "outgoingTemplates": [],
     "targetSlices": [
       "requestRequestLoading"
     ]

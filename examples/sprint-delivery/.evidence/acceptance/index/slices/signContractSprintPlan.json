@@ -78,7 +78,6 @@
       "ev:request-backlog",
       "ev:request-sprint-review"
     ],
-    "outgoingTemplates": [],
     "targetSlices": [
       "requestRequestBacklog",
       "requestRequestSprintReview"
