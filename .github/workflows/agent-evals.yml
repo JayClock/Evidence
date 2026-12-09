@@ -75,7 +75,7 @@ jobs:
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
           PROMPTFOO_CONFIG_DIR: ${{ runner.temp }}/promptfoo-head
           PROMPTFOO_PASS_RATE_THRESHOLD: '100'
-        run: pnpm exec nx run evidence-evals:eval-regression --no-table --no-cache
+        run: pnpm exec nx run evidence-evals:eval-regression -- --no-table --no-cache
       - name: Comment with the before and after results
         if: "!cancelled() && github.event_name == 'pull_request' && hashFiles('dist/evals/regression.json') != ''"
         uses: actions/github-script@v7
@@ -96,7 +96,7 @@ jobs:
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
           PROMPTFOO_FAILED_TEST_EXIT_CODE: '0'
         run: |
-          pnpm exec nx run evidence-evals:eval-capability --no-table
+          pnpm exec nx run evidence-evals:eval-capability -- --no-table
           node -e "const {errors} = require('./dist/evals/capability.json').results.stats; if (errors) throw Error(errors + ' capability errors')"
       - uses: actions/upload-artifact@v4
         if: "!cancelled() && hashFiles('dist/evals/*.json') != ''"

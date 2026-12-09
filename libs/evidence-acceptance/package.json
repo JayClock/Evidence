@@ -57,6 +57,12 @@
         "cache": false,
         "dependsOn": [
           {
+            "projects": [
+              "workspace"
+            ],
+            "target": "api-setup"
+          },
+          {
             "target": "build",
             "projects": [
               "cli"
@@ -69,7 +75,16 @@
         }
       },
       "test": {
-        "cache": false
+        "cache": false,
+        "dependsOn": [
+          "^build",
+          {
+            "projects": [
+              "workspace"
+            ],
+            "target": "api-setup"
+          }
+        ]
       }
     }
   },

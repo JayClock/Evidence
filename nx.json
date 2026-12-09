@@ -12,7 +12,12 @@
       "!{projectRoot}/src/test-setup.[jt]s",
       "!{projectRoot}/src/test/**/*"
     ],
-    "sharedGlobals": ["{workspaceRoot}/tools/eslint/**/*"]
+    "sharedGlobals": ["{workspaceRoot}/tools/eslint/**/*"],
+    "oasdiffSetup": [
+      "{workspaceRoot}/tools/oasdiff/setup.mjs",
+      "{workspaceRoot}/tools/oasdiff/platforms.mjs",
+      { "runtime": "node -p \"process.platform + '-' + process.arch\"" }
+    ]
   },
   "plugins": [
     {

@@ -64,8 +64,6 @@ jobs:
       - *pnpm
       - *node
       - *install
-      - name: Install the pinned OpenAPI comparator
-        run: pnpm api:setup
       - name: Run workspace tests
         env:
           # Acceptance tests also start Playwright API workers in child processes.

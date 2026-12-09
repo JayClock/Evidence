@@ -56,7 +56,6 @@ jobs:
       - &install
         run: pnpm install --frozen-lockfile
       - run: pnpm boundaries:drill
-      - run: pnpm api:setup
       - name: Lint and typecheck
         run: pnpm nx run-many -t lint,typecheck --all
       - name: Run workspace tests

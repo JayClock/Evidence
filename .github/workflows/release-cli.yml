@@ -45,7 +45,6 @@ jobs:
       - run: pnpm boundaries:drill
       - run: pnpm c4:check
       - run: pnpm docs:check
-      - run: pnpm api:setup
       - run: pnpm nx run-many -t lint,typecheck,test --all
 
   stage-packages:

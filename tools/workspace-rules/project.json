@@ -1,0 +1,12 @@
+{
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "name": "workspace",
+  "targets": {
+    "api-setup": {
+      "command": "node tools/oasdiff/setup.mjs",
+      "cache": true,
+      "inputs": ["oasdiffSetup"],
+      "outputs": ["{workspaceRoot}/node_modules/.cache/evidence/oasdiff"]
+    }
+  }
+}

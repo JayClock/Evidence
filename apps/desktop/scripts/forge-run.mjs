@@ -13,6 +13,7 @@ const { values } = parseArgs({
     arch: { type: 'string', default: process.arch },
     platform: { type: 'string', default: process.platform },
     'skip-package': { type: 'boolean' },
+    unsigned: { type: 'boolean' },
     'dry-run': { type: 'boolean' },
   },
 });
@@ -27,17 +28,23 @@ function run(script, args) {
   execFileSync(process.execPath, [script, ...args], {
     cwd: desktop,
     stdio: 'inherit',
-    env: { ...process.env, FORGE_OASDIFF_DIR: staged },
+    env: {
+      ...process.env,
+      FORGE_OASDIFF_DIR: staged,
+      ...(values.unsigned && {
+        APPLE_SIGNING_IDENTITY: '',
+        WINDOWS_CERT_FILE: '',
+      }),
+    },
   });
 }
-if (!values['skip-package']) {
+if (command === 'prepare-oasdiff') {
   run('../../tools/oasdiff/setup.mjs', [
     `--platform=${platform}`,
     `--arch=${arch}`,
     `--out-dir=${staged}`,
   ]);
-}
-if (command !== 'prepare-oasdiff') {
+} else {
   const forge = fileURLToPath(
     new URL(
       'dist/electron-forge.js',

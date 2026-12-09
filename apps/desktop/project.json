@@ -7,7 +7,9 @@
   "targets": {
     "prepare-oasdiff": {
       "executor": "nx:run-commands",
-      "cache": false,
+      "cache": true,
+      "inputs": ["oasdiffSetup", "{projectRoot}/scripts/forge-run.mjs"],
+      "outputs": ["{projectRoot}/resources/*/oasdiff"],
       "options": {
         "command": "node scripts/forge-run.mjs prepare-oasdiff",
         "cwd": "apps/desktop"
@@ -15,27 +17,29 @@
     },
     "build": {
       "executor": "nx:run-commands",
-      "cache": true,
-      "inputs": [
-        "production",
-        "^production",
-        "{workspaceRoot}/tools/oasdiff/setup.mjs",
-        {
-          "runtime": "node -p \"process.platform + process.arch\""
-        }
+      "dependsOn": ["prepare-oasdiff"],
+      "inputs": ["production", "^production", "oasdiffSetup"],
+      "outputs": [
+        "{projectRoot}/.vite",
+        "{projectRoot}/out/Evidence Modeling-*"
       ],
-      "outputs": ["{projectRoot}/.vite", "{projectRoot}/out"],
       "options": {
-        "command": "node scripts/forge-run.mjs package",
+        "commands": [
+          {
+            "command": "node scripts/forge-run.mjs package --unsigned",
+            "forwardAllArgs": false
+          }
+        ],
         "cwd": "apps/desktop"
       },
       "metadata": {
-        "description": "Build the unpacked host app for local and CI verification"
+        "description": "Build the unsigned unpacked host app for local and CI verification"
       }
     },
     "package": {
       "executor": "nx:run-commands",
       "cache": false,
+      "dependsOn": [{ "target": "prepare-oasdiff", "params": "forward" }],
       "options": {
         "command": "node scripts/forge-run.mjs package",
         "cwd": "apps/desktop"
@@ -47,6 +51,7 @@
     "make": {
       "executor": "nx:run-commands",
       "cache": false,
+      "dependsOn": [{ "target": "prepare-oasdiff", "params": "forward" }],
       "options": {
         "command": "node scripts/forge-run.mjs make",
         "cwd": "apps/desktop"
@@ -55,6 +60,7 @@
     "nx-release-publish": {
       "executor": "nx:run-commands",
       "cache": false,
+      "dependsOn": [{ "target": "prepare-oasdiff", "params": "forward" }],
       "options": {
         "command": "node scripts/forge-run.mjs publish",
         "cwd": "apps/desktop"
@@ -72,7 +78,6 @@
     },
     "typecheck": {
       "executor": "nx:run-commands",
-      "cache": true,
       "dependsOn": ["^build"],
       "inputs": ["default", "^production"],
       "options": {
