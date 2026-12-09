@@ -30,7 +30,7 @@
         "cwd": "apps/desktop"
       },
       "metadata": {
-        "description": "Bundle main, preload and renderer with Vite and emit the unpacked app"
+        "description": "Build the unpacked host app for local and CI verification"
       }
     },
     "package": {
@@ -39,6 +39,9 @@
       "options": {
         "command": "node scripts/forge-run.mjs package",
         "cwd": "apps/desktop"
+      },
+      "metadata": {
+        "description": "Package the release app for the requested architecture and signing environment"
       }
     },
     "make": {
@@ -63,6 +66,9 @@
         "command": "electron-forge start",
         "cwd": "apps/desktop"
       }
+    },
+    "test": {
+      "cache": false
     },
     "typecheck": {
       "executor": "nx:run-commands",

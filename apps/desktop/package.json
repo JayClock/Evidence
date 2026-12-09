@@ -69,13 +69,6 @@
     "playwright-core": "^1.65.2",
     "tailwindcss": "^4.1.16"
   },
-  "nx": {
-    "targets": {
-      "test": {
-        "cache": false
-      }
-    }
-  },
   "author": "JayClock",
   "license": "MIT",
   "homepage": "https://github.com/JayClock/Evidence"
