@@ -3,6 +3,7 @@ import path from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
 import {
   EVIDENCE_AGENT_IPC_CHANNELS as channels,
+  type AgentSessionState,
   type LiveModelInput,
   type PatchTransaction,
 } from '@evidence/desktop-contracts/agentIpc';
@@ -110,10 +111,16 @@ describe('agent transaction IPC', () => {
           revision: 2,
         },
       });
-      expect(owner.send).toHaveBeenCalledExactlyOnceWith(
-        channels.patchCommitted,
-        expect.objectContaining({ rootPath, editorId: initial.editorId }),
-      );
+      expect(
+        owner.send.mock.calls.filter(
+          ([channel]) => channel === channels.patchCommitted,
+        ),
+      ).toEqual([
+        [
+          channels.patchCommitted,
+          expect.objectContaining({ rootPath, editorId: initial.editorId }),
+        ],
+      ]);
       expect(other.send).not.toHaveBeenCalled();
     } finally {
       binding.dispose();
@@ -164,22 +171,110 @@ describe('agent transaction IPC', () => {
           },
         }),
       ).resolves.toMatchObject({ success: false, transactions: [] });
-      expect(owner.send).not.toHaveBeenCalled();
+      expect(owner.send).not.toHaveBeenCalledWith(
+        channels.patchCommitted,
+        expect.anything(),
+      );
       const payload = { rootPath, editorId: initial.editorId, transaction };
       await expect(invoke(channels.prompt, owner, input)).resolves.toEqual({
         success: false,
         error: 'provider failed after commit',
         transactions: [transaction],
       });
-      expect(owner.send).toHaveBeenCalledExactlyOnceWith(
-        channels.patchCommitted,
-        payload,
-      );
+      expect(
+        owner.send.mock.calls.filter(
+          ([channel]) => channel === channels.patchCommitted,
+        ),
+      ).toEqual([[channels.patchCommitted, payload]]);
       expect(other.send).not.toHaveBeenCalled();
     } finally {
       binding.dispose();
     }
     expect(ipc.size).toBe(0);
+  });
+
+  it('prewarms only on binding and scopes configuration and broadcasts to the owning editor', async () => {
+    const owner = renderer();
+    const other = renderer();
+    const state: AgentSessionState = {
+      rootPath,
+      agentId: 'external',
+      phase: 'ready',
+      configOptions: [],
+    };
+    const warm = vi.fn(async () => state);
+    const dispose = vi.fn();
+    const resetModel = vi.fn(async () => undefined);
+    const setConfigOption =
+      vi.fn<
+        (
+          id: string,
+          value: string | boolean,
+        ) => Promise<{ success: true; state: AgentSessionState }>
+      >();
+    const createRuntime = vi.fn<typeof createAgentRuntime>((options) => {
+      setConfigOption.mockImplementation(async () => {
+        options.transport.publishSessionState(state);
+        return { success: true, state };
+      });
+      return {
+        ...createAgentRuntime(options),
+        notifyModelChanged: vi.fn(),
+        getSessionState: () => state,
+        warm,
+        setConfigOption,
+        resetModel,
+        dispose,
+      };
+    });
+    const binding = registerAgentIpc({ createRuntime });
+    const config = { rootPath, configId: 'model', value: 'smart' };
+    try {
+      expect(
+        invoke(channels.getSessionState, owner, { rootPath }),
+      ).toMatchObject({ phase: 'unconfigured' });
+      await expect(
+        invoke(channels.setConfigOption, owner, config),
+      ).resolves.toMatchObject({ success: false });
+      expect(createRuntime).not.toHaveBeenCalled();
+      invoke(channels.modelChanged, owner, initial);
+      invoke(channels.modelChanged, owner, { ...initial, revision: 2 });
+      expect(warm).toHaveBeenCalledOnce();
+      expect(invoke(channels.getSessionState, owner, { rootPath })).toBe(state);
+      await expect(
+        invoke(channels.warmSession, owner, { rootPath }),
+      ).resolves.toBe(state);
+      expect(warm).toHaveBeenLastCalledWith({ force: true });
+      await expect(
+        invoke(channels.setConfigOption, other, config),
+      ).resolves.toMatchObject({ success: false });
+      for (const invalid of [
+        { ...config, extra: true },
+        { ...config, configId: '' },
+        { ...config, value: 1 },
+      ])
+        await expect(
+          invoke(channels.setConfigOption, owner, invalid),
+        ).resolves.toMatchObject({ success: false });
+      await expect(
+        invoke(channels.setConfigOption, owner, config),
+      ).resolves.toEqual({ success: true, state });
+      expect(setConfigOption).toHaveBeenCalledExactlyOnceWith('model', 'smart');
+      expect(owner.send).toHaveBeenCalledExactlyOnceWith(
+        channels.sessionStateChanged,
+        state,
+      );
+      expect(other.send).not.toHaveBeenCalled();
+      await binding.resetModels();
+      expect(resetModel).toHaveBeenCalledExactlyOnceWith({ rewarm: true });
+      owner.emit('destroyed');
+      expect(dispose).toHaveBeenCalledOnce();
+      expect(
+        invoke(channels.getSessionState, other, { rootPath }),
+      ).toMatchObject({ phase: 'unconfigured' });
+    } finally {
+      binding.dispose();
+    }
   });
 
   it('assigns a stable desktop transcript directory to each project', () => {

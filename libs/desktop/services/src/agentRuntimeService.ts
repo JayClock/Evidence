@@ -2,12 +2,18 @@ import { randomUUID } from 'node:crypto';
 import path from 'node:path';
 import { z } from 'zod';
 import type { LiveDeliveryInput } from '@evidence/desktop-contracts/delivery';
-import { BUILTIN_AGENT_ID } from '@evidence/desktop-contracts/aiConfig';
 import {
+  AI_NOT_CONFIGURED,
+  BUILTIN_AGENT_ID,
+} from '@evidence/desktop-contracts/aiConfig';
+import {
+  unconfiguredAgentSessionState,
+  type AgentSessionState,
   type AgentTurnFocus,
   type CanvasContext,
   type LiveModelInput,
   type PatchTransaction,
+  type SetAgentConfigOptionResult,
 } from '@evidence/desktop-contracts/agentIpc';
 import {
   createAcpAgentSession,
@@ -58,7 +64,17 @@ export function workspaceAgentSessionDirectory(rootPath: string) {
   return directory;
 }
 
+export class AgentLaunchUnavailableError extends Error {
+  constructor(
+    readonly agentId: string,
+    message: string,
+  ) {
+    super(message);
+  }
+}
+
 export interface AgentRuntimeTransport {
+  publishSessionState: (state: AgentSessionState) => void;
   publishEvent: (event: AgentStreamEvent) => void;
   publishReport: (report: SensorReport) => void;
   publishPatch: (transaction: PatchTransaction) => void;
@@ -83,7 +99,12 @@ type ActiveSession = {
   client: AcpAgentSession;
   agentId: string;
   token: string;
-  resumeFile?: string;
+  resumeKey: string;
+  close: (cancel?: boolean) => Promise<void>;
+};
+type Opening = {
+  candidate?: ActiveSession;
+  promise: Promise<AgentSessionState>;
 };
 type Turn = {
   id: string;
@@ -100,6 +121,11 @@ type Turn = {
 
 const evidenceTools = new Set<string>(Object.values(TOOL_NAMES));
 const sessionIdSchema = z.string().min(1).max(4096).nullable();
+const notConfiguredMessage = `${AI_NOT_CONFIGURED}: 请配置 AI 对话引擎。`;
+const disconnectedMessage = 'ACP 会话连接已断开。';
+const activeTurnMessage = '当前对话尚未结束，请结束后再切换模型或配置。';
+const configuringMessage = '正在切换 ACP 会话配置。';
+const cancelledMessage = '访谈已取消。';
 
 /** One ACP conversation and one live model mirror per editor. */
 export const createAgentRuntime = ({
@@ -123,6 +149,7 @@ export const createAgentRuntime = ({
 }: AgentRuntimeOptions) => {
   const resolvedRoot = path.resolve(rootPath);
   const sessionIds = new Map<string, string>();
+  const preferredOptions = new Map<string, Map<string, string | boolean>>();
   const traces = new Map<
     string,
     { trace: TurnTrace; writtenAt?: number; sent: Set<FeedbackKind> }
@@ -142,8 +169,23 @@ export const createAgentRuntime = ({
   let disposed = false;
   let generation = 0;
   let session: ActiveSession | undefined;
-  let opening: ActiveSession | undefined;
+  let opening: Opening | undefined;
+  let closing = Promise.resolve();
+  let configuring: ActiveSession | undefined;
   let activeTurn: Turn | null = null;
+  const initialState = unconfiguredAgentSessionState(resolvedRoot);
+  let sessionState = initialState;
+  const publishState = (next: AgentSessionState) => {
+    sessionState = next;
+    if (!disposed) {
+      try {
+        transport.publishSessionState(next);
+      } catch {
+        // The window can close before a broadcast; getSessionState retains the snapshot.
+      }
+    }
+    return next;
+  };
   const model = createDesktopMcpSession({
     rootPath: resolvedRoot,
     sensors,
@@ -165,20 +207,30 @@ export const createAgentRuntime = ({
     },
   });
 
-  const openSession = async (turn: Turn) => {
-    if (session) {
-      turn.sessionToken = session.token;
-      return session;
-    }
-    const current = generation;
+  const isCurrent = (current: number) => !disposed && generation === current;
+  const checkGeneration = (current: number) => {
+    if (!isCurrent(current)) throw new Error(cancelledMessage);
+  };
+  const stop = (previous: ActiveSession, cancel = false) => {
+    closing = Promise.allSettled([closing, previous.close(cancel)]).then(
+      ([, result]) => {
+        if (result.status === 'rejected') throw result.reason;
+      },
+    );
+    return closing;
+  };
+
+  const startSession = async (current: number, pending: Opening) => {
+    await closing.catch(() => undefined);
+    checkGeneration(current);
     const directory =
       sessionDirectory ??
       path.join(workspacePaths(resolvedRoot).cache, 'sessions');
     const selection = await resolveLaunchSpec?.(directory);
-    if (!selection) throw new Error('AI_NOT_CONFIGURED: 请配置 AI 对话引擎。');
-    if (disposed || generation !== current || turn.controller.signal.aborted)
-      throw new Error('访谈已取消。');
+    checkGeneration(current);
+    if (!selection) throw new Error(notConfiguredMessage);
     const { agentId, launch, supportsMcpPassthrough } = selection;
+    publishState({ ...sessionState, agentId });
     const token = createMcpBearerToken();
     const mcpServers: AcpMcpServer[] = [];
     if (supportsMcpPassthrough) {
@@ -213,8 +265,8 @@ export const createAgentRuntime = ({
         // A stale resume marker should not prevent a new session.
       }
     }
-    if (disposed || generation !== current || turn.controller.signal.aborted)
-      throw new Error('访谈已取消。');
+    checkGeneration(current);
+    let disconnected = false;
     const client = sessionFactory({
       cwd: resolvedRoot,
       launch,
@@ -258,44 +310,148 @@ export const createAgentRuntime = ({
           traces.delete(traces.keys().next().value as string);
       },
       onClose: () => {
-        if (session?.token === token) session = undefined;
+        disconnected = true;
+        if (!isCurrent(current) || session !== created) return;
+        session = undefined;
+        if (configuring === created) configuring = undefined;
         if (activeTurn?.sessionToken === token) activeTurn.controller.abort();
+        void stop(created).catch(() => undefined);
+        publishState({
+          ...initialState,
+          agentId,
+          phase: 'error',
+          error: disconnectedMessage,
+        });
       },
     });
-    const created = { client, agentId: resumeKey, token, resumeFile };
-    opening = created;
-    turn.sessionToken = token;
-    client.subscribe((event) => {
-      if (activeTurn?.sessionToken === token && !disposed)
+    const unsubscribeEvents = client.subscribe((event) => {
+      if (isCurrent(current) && activeTurn?.sessionToken === token)
         transport.publishEvent(event);
     });
+    const unsubscribeConfig = client.subscribeConfigOptions((configOptions) => {
+      if (isCurrent(current) && session === created)
+        publishState({ ...sessionState, configOptions });
+    });
+    let release: Promise<void> | undefined;
+    const created: ActiveSession = {
+      client,
+      agentId,
+      token,
+      resumeKey,
+      close: (cancel) =>
+        (release ??= (async () => {
+          unsubscribeEvents();
+          unsubscribeConfig();
+          try {
+            if (cancel) await client.abort();
+          } finally {
+            await client.dispose();
+          }
+        })()),
+    };
+    pending.candidate = created;
     try {
       await client.start();
-      if (disposed || generation !== current || turn.controller.signal.aborted)
-        throw new Error('访谈已取消。');
+      checkGeneration(current);
+      if (disconnected) throw new Error(disconnectedMessage);
+      const id = client.getSessionId();
+      if (id && sessionIds.get(resumeKey) !== id) {
+        sessionIds.set(resumeKey, id);
+        if (resumeFile) {
+          try {
+            createLocalConfig(resumeFile, sessionIdSchema, null).save(id);
+          } catch {
+            // Resumption is best effort.
+          }
+        }
+      }
+      for (const [configId, value] of preferredOptions.get(resumeKey) ?? []) {
+        checkGeneration(current);
+        if (disconnected) throw new Error(disconnectedMessage);
+        const option = client
+          .getConfigOptions()
+          .find(({ id }) => id === configId);
+        if (
+          option &&
+          option.currentValue !== value &&
+          typeof option.currentValue === typeof value
+        )
+          await client.setConfigOption(configId, value).catch(() => undefined);
+      }
+      checkGeneration(current);
+      if (disconnected) throw new Error(disconnectedMessage);
       session = created;
-      return created;
+      return publishState({
+        ...initialState,
+        agentId,
+        phase: 'ready',
+        configOptions: client.getConfigOptions(),
+      });
     } catch (error) {
-      await client.dispose();
+      await created.close().catch(() => undefined);
       throw error;
-    } finally {
-      if (opening === created) opening = undefined;
     }
   };
 
-  const cancelTurn = () => {
-    activeTurn?.controller.abort();
+  const warm = ({ force = false } = {}): Promise<AgentSessionState> => {
+    if (disposed) return Promise.resolve(sessionState);
+    if (opening) return opening.promise;
+    if (session && (!force || activeTurn || configuring))
+      return Promise.resolve(sessionState);
+    if (session) void retireSession().catch(() => undefined);
+    const current = generation;
+    const pending: Opening = {
+      promise: Promise.resolve()
+        .then(() => startSession(current, pending))
+        .catch((error: unknown) => {
+          if (!isCurrent(current)) return sessionState;
+          const message =
+            error instanceof Error ? error.message : '无法启动 ACP 会话。';
+          if (message.startsWith(AI_NOT_CONFIGURED))
+            return publishState(initialState);
+          return publishState({
+            ...initialState,
+            agentId:
+              error instanceof AgentLaunchUnavailableError
+                ? error.agentId
+                : sessionState.agentId,
+            phase: 'error',
+            error: message,
+          });
+        })
+        .finally(() => {
+          if (opening === pending) opening = undefined;
+        }),
+    };
+    opening = pending;
+    publishState({ ...initialState, phase: 'warming' });
+    return pending.promise;
   };
-  const resetModel = async () => {
-    cancelTurn();
+
+  const retireSession = () => {
     ++generation;
-    const previous = session ?? opening;
-    session = opening = undefined;
-    try {
-      await previous?.client.abort();
-    } finally {
-      await previous?.client.dispose();
-    }
+    const previous = session ?? opening?.candidate;
+    const cancel =
+      previous !== undefined && activeTurn?.sessionToken === previous.token;
+    activeTurn?.controller.abort();
+    session = opening = configuring = undefined;
+    return previous ? stop(previous, cancel) : closing;
+  };
+
+  const resetModel = async ({ rewarm = false } = {}) => {
+    const stopped = retireSession();
+    if (rewarm && !disposed) void warm();
+    else publishState(initialState);
+    await stopped;
+  };
+
+  const ensureReady = async (turn: Turn) => {
+    const current = generation;
+    if (!session) await warm();
+    checkGeneration(current);
+    if (turn.controller.signal.aborted) throw new Error(cancelledMessage);
+    if (!session) throw new Error(sessionState.error ?? notConfiguredMessage);
+    return session;
   };
   return {
     rootPath: resolvedRoot,
@@ -304,7 +460,51 @@ export const createAgentRuntime = ({
     requestSessionPatch: model.requestSessionPatch,
     handleMcpRead: model.handleMcpRead,
     ownsToken: (token: string) =>
-      !disposed && (session?.token === token || opening?.token === token),
+      !disposed &&
+      (session?.token === token || opening?.candidate?.token === token),
+    getSessionState: () => sessionState,
+    warm,
+    async setConfigOption(
+      configId: string,
+      value: string | boolean,
+    ): Promise<SetAgentConfigOptionResult> {
+      const fail = (error: string) => ({
+        success: false as const,
+        error,
+        state: sessionState,
+      });
+      if (disposed) return fail('当前项目已关闭。');
+      if (activeTurn) return fail(activeTurnMessage);
+      const current = generation;
+      if (!session) await warm();
+      if (!isCurrent(current)) return fail('ACP 会话已更换。');
+      if (activeTurn) return fail(activeTurnMessage);
+      if (configuring) return fail(configuringMessage);
+      if (!session) return fail(sessionState.error ?? notConfiguredMessage);
+      if (session.agentId === BUILTIN_AGENT_ID)
+        return fail('请在 AI 配置中切换内置模型。');
+      const target = session;
+      configuring = target;
+      try {
+        await target.client.setConfigOption(configId, value);
+        if (session !== target)
+          return fail(sessionState.error ?? 'ACP 会话已更换。');
+        const preferences = preferredOptions.get(target.resumeKey) ?? new Map();
+        preferences.set(configId, value);
+        preferredOptions.set(target.resumeKey, preferences);
+        // A notification may have superseded the RPC response before this continuation.
+        const configOptions = target.client.getConfigOptions();
+        if (sessionState.configOptions !== configOptions)
+          publishState({ ...sessionState, configOptions });
+        return { success: true, state: sessionState };
+      } catch (error) {
+        return fail(
+          error instanceof Error ? error.message : '无法切换 ACP 会话配置。',
+        );
+      } finally {
+        if (configuring === target) configuring = undefined;
+      }
+    },
     async prompt(
       text: string,
       focus?: AgentTurnFocus,
@@ -315,6 +515,7 @@ export const createAgentRuntime = ({
     ) {
       if (disposed) throw new Error('当前项目已关闭。');
       if (activeTurn) throw new Error('本轮访谈尚未结束。');
+      if (configuring) throw new Error(configuringMessage);
       const { selection, whatIf, canvas, focusNodeId } = model.prepareTurn(
         focus,
         expectedRevision,
@@ -335,8 +536,10 @@ export const createAgentRuntime = ({
       };
       activeTurn = turn;
       try {
-        const active = await openSession(turn);
-        if (turn.controller.signal.aborted) throw new Error('访谈已取消。');
+        const active = await ensureReady(turn);
+        if (turn.controller.signal.aborted || session !== active)
+          throw new Error(cancelledMessage);
+        turn.sessionToken = active.token;
         const prefix =
           !focus || selection.kind === 'none'
             ? ''
@@ -369,29 +572,13 @@ export const createAgentRuntime = ({
           );
         } finally {
           turn.running = false;
-          const id = active.client.getSessionId();
-          if (id && sessionIds.get(active.agentId) !== id) {
-            sessionIds.set(active.agentId, id);
-            if (active.resumeFile)
-              try {
-                createLocalConfig(
-                  active.resumeFile,
-                  sessionIdSchema,
-                  null,
-                ).save(id);
-              } catch {
-                // Resumption is best effort.
-              }
-          }
         }
       } finally {
         turn.controller.abort();
         activeTurn = null;
       }
     },
-    async abort() {
-      if (activeTurn) await resetModel();
-    },
+    abort: () => resetModel({ rewarm: true }),
     runSensors: model.runSensors,
     latestReport: model.latestReport,
     notifyModelChanged(

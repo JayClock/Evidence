@@ -144,6 +144,34 @@ describe('AI configuration IPC', () => {
     expect(stopProgress).toHaveBeenCalledOnce();
   });
 
+  it('stops the active agent before uninstall and only then rewarms its replacement', async () => {
+    const id = 'example-acp';
+    const activeStatus = { ...status, activeAgentId: id };
+    const order: string[] = [];
+    let current = activeStatus;
+    const service = {
+      ...events,
+      getStatus: async () => current,
+      uninstallAgent: async () => {
+        order.push('uninstall');
+        current = status;
+      },
+    } as unknown as AiConfigService;
+    registerAiConfigIpc(service, async (options) => {
+      order.push(
+        options?.rewarm === false ? 'stop' : `warm ${current.activeAgentId}`,
+      );
+    });
+    await expect(
+      electron.handlers.get(AI.uninstallAgent)?.({}, id),
+    ).resolves.toEqual(status);
+    expect(order).toEqual([
+      'stop',
+      'uninstall',
+      `warm ${status.activeAgentId}`,
+    ]);
+  });
+
   it('opens only HTTPS repository URLs looked up in the registry', async () => {
     const repositoryFor = vi
       .fn()

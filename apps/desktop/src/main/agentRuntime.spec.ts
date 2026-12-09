@@ -1,12 +1,16 @@
-import { mkdtemp, rm } from 'node:fs/promises';
+import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
-import type { PatchTransaction } from '@evidence/desktop-contracts/agentIpc';
+import type {
+  AgentSessionState,
+  PatchTransaction,
+} from '@evidence/desktop-contracts/agentIpc';
 import {
   composeEvidenceSystemPrompt,
   type AcpAgentSession,
   type AcpAgentSessionOptions,
+  type AcpConfigOption,
   type AgentStreamEvent,
 } from '@evidence/agent';
 import { applyModelPatches } from '@evidence/model-session';
@@ -21,6 +25,7 @@ import type { SensorsEngine } from '@evidence/sensors';
 import {
   createAgentRuntime,
   type AgentRuntimeOptions,
+  type AgentLaunchSelection,
 } from '@evidence/desktop-services';
 
 const rootPath = path.resolve('/models/procurement');
@@ -35,15 +40,45 @@ const launch = {
   supportsMcpPassthrough: true,
 };
 const externalLaunch = { ...launch, agentId: 'external' };
+const modelOption = (currentValue = 'fast'): AcpConfigOption => ({
+  id: 'model',
+  name: 'Model',
+  category: 'model',
+  type: 'select',
+  currentValue,
+  options: [
+    { value: 'fast', name: 'Fast' },
+    { value: 'smart', name: 'Smart' },
+  ],
+});
 
 const setup = (options: Partial<AgentRuntimeOptions> = {}) => {
   const events: AgentStreamEvent[] = [];
   const patches: PatchTransaction[] = [];
   const publishReport = vi.fn();
+  const states: AgentSessionState[] = [];
   let update = (_event: AgentStreamEvent) => undefined as void;
+  let configOptions: readonly AcpConfigOption[] = [modelOption()];
+  let configListener = (_options: readonly AcpConfigOption[]) =>
+    undefined as void;
+  const emitOptions = (options: readonly AcpConfigOption[]) => {
+    configOptions = options;
+    configListener(options);
+  };
   const fake = {
-    start: vi.fn(async () => undefined),
+    start: vi.fn<() => Promise<void>>(async () => undefined),
     getSessionId: () => 'session',
+    getConfigOptions: () => configOptions,
+    setConfigOption: vi.fn(async (_id: string, value: string | boolean) => {
+      emitOptions([modelOption(String(value))]);
+      return configOptions;
+    }),
+    subscribeConfigOptions: (listener: typeof configListener) => {
+      configListener = listener;
+      return () => {
+        configListener = () => undefined;
+      };
+    },
     prompt: vi.fn(async (_text: string): Promise<void> => undefined),
     abort: vi.fn(async () => undefined),
     dispose: vi.fn(async () => undefined),
@@ -63,6 +98,7 @@ const setup = (options: Partial<AgentRuntimeOptions> = {}) => {
       return fake;
     },
     transport: {
+      publishSessionState: (state) => states.push(state),
       publishEvent: (event) => events.push(event),
       publishReport,
       publishPatch: (patch) => patches.push(patch),
@@ -80,8 +116,10 @@ const setup = (options: Partial<AgentRuntimeOptions> = {}) => {
     fake,
     sessions,
     events,
+    states,
     patches,
     publishReport,
+    emitOptions,
     emit: (event: AgentStreamEvent) => update(event),
     token: () =>
       sessions
@@ -184,9 +222,16 @@ describe('ACP editor runtime', () => {
     expect(fake.prompt).toHaveBeenCalledOnce();
     runtime.dispose();
   });
-  it('starts lazily, pins focus and streams throughout a reused session', async () => {
+  it('prewarms a session and reuses it while pinning focus for each turn', async () => {
     const { runtime, fake, sessions, token, events, emit } = setup();
-    expect(fake.start).not.toHaveBeenCalled();
+    await expect(runtime.warm()).resolves.toMatchObject({
+      phase: 'ready',
+      agentId: launch.agentId,
+    });
+    expect(fake.start).toHaveBeenCalledOnce();
+    expect(fake.prompt).not.toHaveBeenCalled();
+    emit({ type: 'assistant-message', done: true, parts: [] });
+    expect(events).toEqual([]);
     const focus = {
       kind: 'entities' as const,
       nodeIds: [document.entities[0].id],
@@ -231,6 +276,170 @@ describe('ACP editor runtime', () => {
     expect(runtime.ownsToken(token())).toBe(true);
     runtime.dispose();
     expect(runtime.ownsToken(token())).toBe(false);
+  });
+
+  it('shares a single prewarm across retry, config and the first prompt', async () => {
+    const { runtime, fake, states } = setup({
+      resolveLaunchSpec: async () => externalLaunch,
+    });
+    let resume = () => undefined as void;
+    fake.start.mockReturnValueOnce(
+      new Promise<void>((resolve) => {
+        resume = resolve;
+      }),
+    );
+    try {
+      const warming = runtime.warm();
+      expect(runtime.warm({ force: true })).toBe(warming);
+      const config = runtime.setConfigOption('model', 'smart');
+      const prompt = runtime.prompt('first');
+      resume();
+      await expect(config).resolves.toMatchObject({
+        success: false,
+        error: expect.stringContaining('尚未结束'),
+      });
+      await prompt;
+      expect(fake.start).toHaveBeenCalledOnce();
+      expect(fake.setConfigOption).not.toHaveBeenCalled();
+      expect(states[0]).toMatchObject({ phase: 'warming', configOptions: [] });
+      expect(states.at(-1)).toMatchObject({
+        phase: 'ready',
+        agentId: externalLaunch.agentId,
+      });
+    } finally {
+      runtime.dispose();
+    }
+  });
+
+  it.each([
+    async () => {
+      throw new Error('AI_NOT_CONFIGURED: missing credentials');
+    },
+    undefined,
+  ])(
+    'does not start a session when AI is unconfigured',
+    async (resolveLaunchSpec) => {
+      const { runtime, fake } = setup({ resolveLaunchSpec });
+      try {
+        await expect(runtime.warm()).resolves.toEqual({
+          rootPath,
+          agentId: null,
+          phase: 'unconfigured',
+          configOptions: [],
+        });
+        expect(fake.start).not.toHaveBeenCalled();
+      } finally {
+        runtime.dispose();
+      }
+    },
+  );
+
+  it('reports a startup failure, retries, and applies idle configuration on the same session', async () => {
+    const { runtime, fake, sessions, states, emitOptions } = setup({
+      resolveLaunchSpec: async () => externalLaunch,
+    });
+    fake.start.mockRejectedValueOnce(new Error('login required'));
+    try {
+      await expect(runtime.warm()).resolves.toMatchObject({
+        phase: 'error',
+        error: 'login required',
+        agentId: externalLaunch.agentId,
+      });
+      expect(fake.dispose).toHaveBeenCalledOnce();
+      await expect(runtime.warm({ force: true })).resolves.toMatchObject({
+        phase: 'ready',
+        configOptions: [modelOption()],
+      });
+      expect(sessions[1].canUseTool?.('update_entity')).toBe(false);
+      emitOptions([modelOption('smart')]);
+      expect(states.at(-1)?.configOptions).toEqual([modelOption('smart')]);
+      await expect(
+        runtime.setConfigOption('model', 'fast'),
+      ).resolves.toMatchObject({
+        success: true,
+        state: { configOptions: [modelOption()] },
+      });
+      fake.prompt.mockImplementationOnce(async () => {
+        await expect(
+          runtime.setConfigOption('model', 'smart'),
+        ).resolves.toMatchObject({ success: false });
+        await expect(runtime.warm({ force: true })).resolves.toMatchObject({
+          phase: 'ready',
+        });
+      });
+      await runtime.prompt('first');
+      expect(fake.start).toHaveBeenCalledTimes(2);
+      expect(fake.setConfigOption).toHaveBeenCalledExactlyOnceWith(
+        'model',
+        'fast',
+      );
+    } finally {
+      runtime.dispose();
+    }
+  });
+
+  it('does not overwrite a newer config notification with a set response', async () => {
+    const { runtime, fake, emitOptions } = setup({
+      resolveLaunchSpec: async () => externalLaunch,
+    });
+    fake.setConfigOption.mockImplementationOnce(async () => {
+      emitOptions([modelOption('smart')]);
+      const response = fake.getConfigOptions();
+      emitOptions([modelOption('fast')]);
+      return response;
+    });
+    try {
+      await runtime.warm();
+      await expect(
+        runtime.setConfigOption('model', 'smart'),
+      ).resolves.toMatchObject({
+        success: true,
+        state: { configOptions: [modelOption('fast')] },
+      });
+    } finally {
+      runtime.dispose();
+    }
+  });
+
+  it('replays chosen options after reset and reconnect, but not for another launch', async () => {
+    let selection: AgentLaunchSelection = externalLaunch;
+    const { runtime, fake, sessions, emitOptions, token } = setup({
+      resolveLaunchSpec: async () => selection,
+    });
+    fake.start.mockImplementation(async () => emitOptions([modelOption()]));
+    try {
+      await runtime.warm();
+      await runtime.setConfigOption('model', 'smart');
+      const oldToken = token();
+      await runtime.resetModel({ rewarm: true });
+      expect(runtime.ownsToken(oldToken)).toBe(false);
+      expect(fake.dispose).toHaveBeenCalledOnce();
+      await vi.waitFor(() =>
+        expect(runtime.getSessionState()).toMatchObject({
+          phase: 'ready',
+          configOptions: [modelOption('smart')],
+        }),
+      );
+      expect(fake.setConfigOption).toHaveBeenCalledTimes(2);
+      sessions[1].onClose?.();
+      expect(runtime.getSessionState()).toMatchObject({
+        phase: 'error',
+        configOptions: [],
+      });
+      await runtime.prompt('recover');
+      expect(sessions[2].sessionId).toBe('session');
+      expect(fake.setConfigOption).toHaveBeenCalledTimes(3);
+      selection = {
+        ...externalLaunch,
+        launch: { ...launch.launch, args: ['different-command-args'] },
+      };
+      await runtime.resetModel({ rewarm: true });
+      await runtime.warm();
+      expect(sessions[3].sessionId).toBeUndefined();
+      expect(fake.setConfigOption).toHaveBeenCalledTimes(3);
+    } finally {
+      runtime.dispose();
+    }
   });
 
   it('stages writes directly from the active turn and rejects stale or missing credentials', async () => {
@@ -353,7 +562,16 @@ describe('ACP editor runtime', () => {
     const sessionDirectory = await mkdtemp(path.join(tmpdir(), 'editor-acp-'));
     const first = setup({ sessionDirectory });
     try {
-      await first.runtime.prompt('first');
+      await first.runtime.warm();
+      expect(
+        JSON.parse(
+          await readFile(
+            path.join(sessionDirectory, 'acp-builtin.json'),
+            'utf8',
+          ),
+        ),
+      ).toBe('session');
+      expect(first.fake.prompt).not.toHaveBeenCalled();
       await first.runtime.resetModel();
       await first.runtime.prompt('second');
       expect(first.sessions[1].sessionId).toBe('session');

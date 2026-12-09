@@ -46,6 +46,7 @@ import { AcpInstallerService } from './acpInstallerService';
 import { createAcpLaunchResolver } from './acpLaunchResolver';
 import { AiCredentialStore, type CredentialCipher } from './aiConfigFiles';
 import {
+  AgentLaunchUnavailableError,
   createLocalConfig,
   type AgentLaunchSelection,
 } from '@evidence/desktop-services';
@@ -639,8 +640,9 @@ export class AiConfigService {
         ? (await this.registryLaunch(entry)).launch
         : await this.customLaunch(agents.custom);
       if (!launch)
-        throw new Error(
-          `${AI_NOT_CONFIGURED}: 请安装所选 ACP 助手并在 CLI 完成登录。`,
+        throw new AgentLaunchUnavailableError(
+          agentId,
+          '无法启动所选 ACP 助手，请检查安装或命令配置。',
         );
       return {
         agentId,

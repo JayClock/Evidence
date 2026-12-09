@@ -8,6 +8,10 @@ import {
   CanvasContextRegistrationSchema,
   McpWriteInputSchema,
   PatchFeedbackSchema,
+  SetAgentConfigOptionSchema,
+  unconfiguredAgentSessionState,
+  type AgentProjectInput,
+  type SetAgentConfigOptionResult,
   type AgentActionResult,
   type AgentPromptInput,
   type AgentPromptResult,
@@ -90,6 +94,8 @@ export const registerAgentIpc = ({
       version,
       sessionDirectory,
       transport: {
+        publishSessionState: (state) =>
+          send(channels.sessionStateChanged, state),
         publishEvent: (event) => {
           owner.prompt?.replay.receive(event);
           send(channels.events, { event, turnId: owner.prompt?.turnId });
@@ -112,6 +118,36 @@ export const registerAgentIpc = ({
     sender.once('destroyed', detach);
     return owner;
   };
+
+  ipcMain.handle(
+    channels.getSessionState,
+    (event, input: AgentProjectInput) => {
+      const root = canonicalRoot(input.rootPath);
+      return (
+        existingOwner(event.sender, root)?.runtime.getSessionState() ??
+        unconfiguredAgentSessionState(root)
+      );
+    },
+  );
+  ipcMain.handle(channels.warmSession, (event, input: AgentProjectInput) =>
+    ownerFor(event.sender, input.rootPath).runtime.warm({ force: true }),
+  );
+  ipcMain.handle(
+    channels.setConfigOption,
+    async (event, value: unknown): Promise<SetAgentConfigOptionResult> => {
+      try {
+        const parsed = SetAgentConfigOptionSchema.safeParse(value);
+        if (!parsed.success)
+          return { success: false, error: '无效的 ACP 会话配置。' };
+        const { rootPath, configId, value: selected } = parsed.data;
+        const owner = existingOwner(event.sender, canonicalRoot(rootPath));
+        if (!owner?.editorId) throw new Error('当前画布尚未同步。');
+        return await owner.runtime.setConfigOption(configId, selected);
+      } catch (error) {
+        return { success: false, error: toMessage(error) };
+      }
+    },
+  );
 
   ipcMain.handle(
     channels.prompt,
@@ -228,7 +264,8 @@ export const registerAgentIpc = ({
       throw new Error('无效的编辑会话。');
     const root = canonicalRoot(input.rootPath);
     const previous = existingOwner(event.sender, root);
-    if (previous?.editorId !== input.editorId) {
+    const bindingEditor = previous?.editorId !== input.editorId;
+    if (bindingEditor) {
       if (input.revision !== 1) throw new Error('编辑会话已关闭。');
       if (previous?.editorId !== undefined) previous.detach();
     }
@@ -239,6 +276,7 @@ export const registerAgentIpc = ({
       PatchFeedbackSchema.optional().parse(feedback),
     );
     owner.editorId = editorId;
+    if (bindingEditor) void owner.runtime.warm();
   });
   ipcMain.handle(channels.canvasContext, (event, input: unknown) => {
     const { rootPath, selection } =
@@ -285,16 +323,19 @@ export const registerAgentIpc = ({
         mcpWrites.delete(ticket);
       }
     },
-    resetModels: async () => {
+    resetModels: async ({ rewarm = true } = {}) => {
       await Promise.all(
-        [...owners.values()].map(({ runtime }) => runtime.resetModel()),
+        [...owners.values()].map(({ runtime, editorId }) =>
+          runtime.resetModel({ rewarm: rewarm && editorId !== undefined }),
+        ),
       );
     },
     dispose: () => {
       mcpWrites.clear();
       for (const owner of owners.values()) owner.detach();
       for (const channel of Object.values(channels))
-        ipcMain.removeHandler(channel);
+        if (channel !== channels.sessionStateChanged)
+          ipcMain.removeHandler(channel);
     },
   };
 };

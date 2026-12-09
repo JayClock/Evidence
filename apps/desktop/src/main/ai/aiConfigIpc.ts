@@ -19,7 +19,7 @@ const activeEngine = (status: AiConfigStatus) => {
 
 export const registerAiConfigIpc = (
   service: AiConfigService,
-  resetModels: () => Promise<void>,
+  resetModels: (options?: { rewarm?: boolean }) => Promise<void>,
 ) => {
   let queue: Promise<unknown> = Promise.resolve();
   let lastStatus: AiConfigStatus | undefined;
@@ -29,9 +29,9 @@ export const registerAiConfigIpc = (
     queue = work.catch(() => undefined);
     return work;
   };
-  const reset = async () => {
+  const reset = async (options?: { rewarm?: boolean }) => {
     try {
-      await resetModels();
+      await resetModels(options);
     } catch {
       process.stderr.write('无法刷新 AI 会话，请重新打开项目。\n');
     }
@@ -147,9 +147,11 @@ export const registerAiConfigIpc = (
   });
   ipcMain.handle(AI.uninstallAgent, (_event, id: unknown) =>
     submit(async () => {
+      let removingActive = false;
       try {
-        // Release a running Windows executable before moving its directory.
-        if ((await service.getStatus()).activeAgentId === id) await reset();
+        // Do not rewarm the old engine while releasing its Windows executable.
+        removingActive = (await service.getStatus()).activeAgentId === id;
+        if (removingActive) await reset({ rewarm: false });
         await service.uninstallAgent(id);
       } catch (error) {
         throw new Error(
@@ -157,6 +159,8 @@ export const registerAiConfigIpc = (
             ? error.message
             : '无法卸载 ACP 助手。',
         );
+      } finally {
+        if (removingActive) await reset();
       }
       return publish(await service.getStatus());
     }),

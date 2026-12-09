@@ -50,6 +50,10 @@ export const EVIDENCE_IPC_CHANNELS = {
 export const EVIDENCE_AGENT_IPC_CHANNELS = {
   prompt: 'evidence:agent:prompt',
   abort: 'evidence:agent:abort',
+  getSessionState: 'evidence:agent:session-state',
+  warmSession: 'evidence:agent:warm-session',
+  setConfigOption: 'evidence:agent:set-config-option',
+  sessionStateChanged: 'evidence:agent:session-state-changed',
   events: 'evidence:agent:events',
   patchCommitted: 'evidence:agent:patch-committed',
   commitMcpPatch: 'evidence:agent:commit-mcp-patch',

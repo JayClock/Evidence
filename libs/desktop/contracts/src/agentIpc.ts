@@ -12,7 +12,10 @@ import {
   StoryStepIdSchema,
 } from '@evidence/schema';
 import type { LiveDeliveryInput } from './delivery.js';
-import type { AgentStreamEvent } from '@evidence/agent/browser';
+import type {
+  AcpConfigOption,
+  AgentStreamEvent,
+} from '@evidence/agent/browser';
 
 export { EVIDENCE_AGENT_IPC_CHANNELS } from './ipc.js';
 
@@ -20,6 +23,39 @@ export { EVIDENCE_AGENT_IPC_CHANNELS } from './ipc.js';
 export interface AgentProjectInput {
   rootPath: string;
 }
+
+export type AgentSessionPhase = 'unconfigured' | 'warming' | 'ready' | 'error';
+
+export interface AgentSessionState {
+  rootPath: string;
+  agentId: string | null;
+  phase: AgentSessionPhase;
+  configOptions: readonly AcpConfigOption[];
+  error?: string;
+}
+
+export const unconfiguredAgentSessionState = (
+  rootPath: string,
+): AgentSessionState => ({
+  rootPath,
+  agentId: null,
+  phase: 'unconfigured',
+  configOptions: [],
+});
+
+export const SetAgentConfigOptionSchema = z
+  .object({
+    rootPath: z.string().min(1),
+    configId: z.string().min(1).max(256),
+    value: z.union([z.string().min(1).max(1024), z.boolean()]),
+  })
+  .strict();
+export type SetAgentConfigOptionInput = z.infer<
+  typeof SetAgentConfigOptionSchema
+>;
+export type SetAgentConfigOptionResult =
+  | { success: true; state: AgentSessionState }
+  | { success: false; error: string; state?: AgentSessionState };
 
 const inquiryFields = {
   inquiry: z.literal('trace').optional(),
@@ -192,6 +228,14 @@ export type CanvasContextRegistration = z.infer<
 
 /** The agent surface the renderer may reach. */
 export interface EvidenceAgentApi {
+  getSessionState: (input: AgentProjectInput) => Promise<AgentSessionState>;
+  warmSession: (input: AgentProjectInput) => Promise<AgentSessionState>;
+  setConfigOption: (
+    input: SetAgentConfigOptionInput,
+  ) => Promise<SetAgentConfigOptionResult>;
+  onSessionStateChanged: (
+    listener: (state: AgentSessionState) => void,
+  ) => () => void;
   prompt: (input: AgentPromptInput) => Promise<AgentPromptResult>;
   commitMcpPatch: (input: McpWriteInput) => Promise<McpWriteSettlement>;
   abort: (input: AgentProjectInput) => Promise<AgentActionResult>;
@@ -211,6 +255,7 @@ export interface EvidenceAgentApi {
 }
 
 export type {
+  AcpConfigOption,
   AgentStreamEvent,
   ModelPatchRequest,
   ModelPatchResult,

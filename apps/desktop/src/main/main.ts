@@ -129,9 +129,7 @@ const startApplication = async (): Promise<void> => {
     });
   });
   const storyIpc = registerStoryIpc({ ownsProject: ownsEditorProject });
-  const aiConfigIpc = registerAiConfigIpc(aiConfig, () =>
-    agentIpc.resetModels(),
-  );
+  const aiConfigIpc = registerAiConfigIpc(aiConfig, agentIpc.resetModels);
   app.once('will-quit', () => aiConfigIpc.dispose());
   app.once('will-quit', () => storyIpc.dispose());
   registerDeliveryIpc(ownsEditorProject, persistence.regenerate);

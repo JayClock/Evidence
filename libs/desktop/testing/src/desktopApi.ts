@@ -13,15 +13,18 @@ import {
   type DomainModelDocument,
 } from '@evidence/schema';
 import { liveDeliveryPreview } from './liveDelivery';
-import type {
-  AgentEventPayload,
-  AgentPromptInput,
-  LiveModelInput,
-  ModelPatchRequest,
-  PatchCommittedPayload,
-  CanvasContextRegistration,
-  SensorReport,
-  SensorReportPayload,
+import {
+  unconfiguredAgentSessionState,
+  type AgentEventPayload,
+  type AgentSessionState,
+  type SetAgentConfigOptionInput,
+  type AgentPromptInput,
+  type LiveModelInput,
+  type ModelPatchRequest,
+  type PatchCommittedPayload,
+  type CanvasContextRegistration,
+  type SensorReport,
+  type SensorReportPayload,
 } from '@evidence/desktop-contracts/agentIpc';
 import type { ArtifactStatus } from '@evidence/desktop-contracts/delivery';
 import type { EvidenceDesktopApi } from '@evidence/desktop-contracts/ipc';
@@ -146,6 +149,7 @@ export const healthyReport = (
 
 /** Test hooks for the agent surface; nothing here touches real IPC. */
 export interface AgentMockController {
+  emitSessionState: (state: AgentSessionState) => void;
   /** Streams one agent event to every renderer subscriber. */
   emitEvent: (event: AgentEventPayload['event']) => void;
   /** Streams one sensor verdict to every renderer subscriber. */
@@ -188,6 +192,8 @@ export interface DesktopApiMock extends EvidenceDesktopApi {
     showCreateDialog: number;
     create: CreateProjectInput[];
     prompt: AgentPromptInput[];
+    warmSession: string[];
+    setConfigOption: SetAgentConfigOptionInput[];
     abort: string[];
     triggerSensors: string[];
     modelChanged: string[];
@@ -248,6 +254,8 @@ export const installDesktopApi = ({
     showCreateDialog: 0,
     create: [],
     prompt: [],
+    warmSession: [],
+    setConfigOption: [],
     abort: [],
     triggerSensors: [],
     modelChanged: [],
@@ -259,6 +267,10 @@ export const installDesktopApi = ({
       ? openResult.project.rootPath
       : '/models/procurement';
 
+  const sessionListeners = new Set<(state: AgentSessionState) => void>();
+  const sessionStates = new Map<string, AgentSessionState>();
+  const sessionStateFor = (root: string) =>
+    sessionStates.get(root) ?? unconfiguredAgentSessionState(root);
   const eventListeners = new Set<(payload: AgentEventPayload) => void>();
   const reportListeners = new Set<(payload: SensorReportPayload) => void>();
   const artifactListeners = new Set<(status: ArtifactStatus) => void>();
@@ -359,6 +371,10 @@ export const installDesktopApi = ({
   };
 
   const agentMock: AgentMockController = {
+    emitSessionState: (state) => {
+      sessionStates.set(state.rootPath, state);
+      for (const listener of sessionListeners) listener(state);
+    },
     emitEvent: (event) => {
       for (const listener of eventListeners) {
         listener({ rootPath, event });
@@ -537,6 +553,42 @@ export const installDesktopApi = ({
       },
     },
     agent: {
+      getSessionState: async ({ rootPath }) => sessionStateFor(rootPath),
+      warmSession: async ({ rootPath }) => {
+        calls.warmSession.push(rootPath);
+        return sessionStateFor(rootPath);
+      },
+      setConfigOption: async (input) => {
+        calls.setConfigOption.push(input);
+        const state = sessionStateFor(input.rootPath);
+        const option = state.configOptions.find(
+          ({ id }) => id === input.configId,
+        );
+        const { value } = input;
+        if (
+          state.phase !== 'ready' ||
+          !option ||
+          typeof option.currentValue !== typeof value
+        )
+          return { success: false, error: 'No matching session option', state };
+        const next = {
+          ...state,
+          configOptions: state.configOptions.map((entry) => {
+            if (entry !== option) return entry;
+            if (entry.type === 'boolean' && typeof value === 'boolean')
+              return { ...entry, currentValue: value };
+            if (entry.type === 'select' && typeof value === 'string')
+              return { ...entry, currentValue: value };
+            return entry;
+          }),
+        };
+        agentMock.emitSessionState(next);
+        return { success: true, state: next };
+      },
+      onSessionStateChanged: (listener) => {
+        sessionListeners.add(listener);
+        return () => sessionListeners.delete(listener);
+      },
       commitMcpPatch: async ({ ticket, rootPath, editorId, revision }) => {
         const request = mcpWrites.get(ticket);
         if (

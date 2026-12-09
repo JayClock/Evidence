@@ -12,10 +12,12 @@ export type { PersistedModel } from './livePersistence.js';
 export { createStarterModels } from './starterModels.js';
 export { createArtifactPipeline } from './artifactPipelineService.js';
 export {
+  AgentLaunchUnavailableError,
   createAgentRuntime,
   workspaceAgentSessionDirectory,
   type AgentRuntime,
   type AgentRuntimeOptions,
+  type AgentRuntimeTransport,
   type AgentLaunchSelection,
 } from './agentRuntimeService.js';
 export { createLocalConfig } from './localConfig.js';

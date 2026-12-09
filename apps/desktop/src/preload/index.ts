@@ -5,6 +5,7 @@ import type {
   AgentPromptInput,
   AgentPromptResult,
   AgentEventPayload,
+  AgentSessionState,
   PatchCommittedPayload,
   CanvasContextRegistration,
   SensorReportPayload,
@@ -135,6 +136,21 @@ const api: EvidenceDesktopApi = {
     load: (input) => ipcRenderer.invoke(STORY_IPC_CHANNELS.LOAD, input),
   },
   agent: {
+    getSessionState: (input) =>
+      ipcRenderer.invoke(EVIDENCE_AGENT_IPC_CHANNELS.getSessionState, input),
+    warmSession: (input) =>
+      ipcRenderer.invoke(EVIDENCE_AGENT_IPC_CHANNELS.warmSession, input),
+    setConfigOption: (input) =>
+      ipcRenderer.invoke(EVIDENCE_AGENT_IPC_CHANNELS.setConfigOption, input),
+    onSessionStateChanged: (listener) => {
+      const channel = EVIDENCE_AGENT_IPC_CHANNELS.sessionStateChanged;
+      const handler = (
+        _event: Electron.IpcRendererEvent,
+        state: AgentSessionState,
+      ) => listener(state);
+      ipcRenderer.on(channel, handler);
+      return () => ipcRenderer.removeListener(channel, handler);
+    },
     prompt: (input: AgentPromptInput): Promise<AgentPromptResult> =>
       ipcRenderer.invoke(EVIDENCE_AGENT_IPC_CHANNELS.prompt, input),
     commitMcpPatch: (input) =>

@@ -30,6 +30,9 @@ const PROJECT_ROOT = '/models/procurement';
 const fakeSession = (): AcpAgentSession => ({
   start: async () => undefined,
   getSessionId: () => 'test',
+  getConfigOptions: () => [],
+  setConfigOption: async () => [],
+  subscribeConfigOptions: () => () => undefined,
   prompt: async () => undefined,
   abort: async () => undefined,
   subscribe: () => () => undefined,
@@ -120,6 +123,7 @@ describe('phase 3 control loop', () => {
         return agentSession;
       },
       transport: {
+        publishSessionState: () => undefined,
         publishEvent: () => undefined,
         publishReport: (report) => published.push(report),
         publishPatch: (tx) => {
@@ -142,6 +146,7 @@ describe('phase 3 control loop', () => {
       document: before,
       baseDocument: before,
     });
+    await runtime.warm();
     await runtime.prompt('初始化');
 
     const options = captured as AcpAgentSessionOptions | null;
