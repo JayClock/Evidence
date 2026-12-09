@@ -1,6 +1,6 @@
 {
   "name": "@evidence/desktop",
-  "version": "0.1.0-rc.0",
+  "version": "0.1.0-rc.1",
   "private": true,
   "description": "Evidence 履约建模法桌面端：本地 .evidence/model 源树的交互式画布",
   "productName": "Evidence Modeling",

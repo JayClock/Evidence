@@ -1,3 +1,13 @@
+## 0.1.0-rc.1 (2026-12-09)
+
+### 🩹 Fixes
+
+- **desktop:** align prerelease verification with workspace CI ([194a6e727](https://github.com/JayClock/Evidence/commit/194a6e727))
+
+### ❤️ Thank You
+
+- JayClock @JayClock
+
 ## 0.1.0-rc.0 (2026-12-09)
 
 ### 🚀 Features
