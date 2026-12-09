@@ -24,7 +24,7 @@ it('projects runnable transitions by step, without unlocking edges from the stat
     ref: 'remedy',
     entityId: 'remedy',
     routeId: 'submit-remedy',
-    navigation: { kind: 'follow-template', fromStepRef: 'sign', key: 'remedy' },
+    navigation: { kind: 'follow-hal', fromStepRef: 'sign', rel: 'ev:remedy' },
     caseIds: ['denied'],
   };
   const network = {
@@ -46,16 +46,14 @@ it('projects runnable transitions by step, without unlocking edges from the stat
     { ref: 'remedy', status: 'locked' },
   ]);
   expect(before.edges).toMatchObject([
-    { label: '_templates.remedy', breach: true, available: false },
+    { label: 'ev:remedy', breach: true, available: false },
   ]);
   const open = { ...action, url: 'http://backend.test/remedy' };
   const after = projectLiveChainOverlay(graph, network, {
     steps: [entry, open, { ...action, ref: 'missing', entityId: 'absent' }],
     caseReceipts: {},
   });
-  expect(after.edges).toMatchObject([
-    { label: '_templates.remedy', available: true },
-  ]);
+  expect(after.edges).toMatchObject([{ label: 'ev:remedy', available: true }]);
   expect(after.nodes.get('remedy')).toEqual([
     { ref: 'remedy', status: 'ready' },
   ]);

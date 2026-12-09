@@ -19,7 +19,6 @@ const bundle = (): DeliveryBundle =>
     apiId: 'procurement-api',
     mode: 'draft',
     hypermedia: [],
-    hypermediaFormat: 'hal',
     affordances: [],
     diagnostics: [],
     digests: { model: `sha256:${'0'.repeat(64)}` },

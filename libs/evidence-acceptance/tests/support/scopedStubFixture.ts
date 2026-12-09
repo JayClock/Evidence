@@ -25,7 +25,6 @@ export async function runScopedStubFixture(
     options.workspaceRoot,
     contextIds,
     suite.modelId,
-    suite.hypermediaFormat,
   );
   const stubs = await startContractStubs(contracts, flow);
   const writes = sliceFlow(flow, (step) => step.contextRef === scope)

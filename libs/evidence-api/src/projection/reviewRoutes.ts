@@ -28,8 +28,7 @@ export function projectCandidateReviewRoutes(
   {
     hypermedia,
     affordances,
-    hypermediaFormat: format,
-  }: Pick<ModelDelivery, 'hypermedia' | 'affordances' | 'hypermediaFormat'>,
+  }: Pick<ModelDelivery, 'hypermedia' | 'affordances'>,
   candidateRoutes: readonly CandidateRouteEntry[],
 ): DeliveryCandidateRoute[] {
   return candidateRoutes.map(({ route, locked, selected }) => {
@@ -57,11 +56,7 @@ export function projectCandidateReviewRoutes(
         anchorEntityLabel:
           graph.getEntity(anchorEntityRef)?.label ?? anchorEntityRef,
       }),
-      examples: reviewExamplesOf(
-        route,
-        { links: hypermedia, affordances },
-        format,
-      ),
+      examples: reviewExamplesOf(route, { links: hypermedia, affordances }),
     };
   });
 }

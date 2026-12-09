@@ -1,27 +1,12 @@
 import { useId, useRef, useState } from 'react';
-import {
-  Button,
-  SelectField,
-  SelectItem,
-  ToggleGroup,
-  ToggleGroupItem,
-} from '@evidence/desktop-ui-kit';
+import { Button, SelectField, SelectItem } from '@evidence/desktop-ui-kit';
 import { useLiveChain } from '@evidence/desktop-feature-canvas';
 import type {
   ChainExportInput,
   ChainExportResult,
-  ChainSnapshot,
 } from '@evidence/desktop-contracts/chainDebug';
 
-export function EngineeringChainToolbar({
-  format,
-  changing,
-  onFormat,
-}: {
-  format?: ChainSnapshot['format'];
-  changing: boolean;
-  onFormat: (value: ChainSnapshot['format']) => void;
-}) {
+export function EngineeringChainToolbar() {
   const chain = useLiveChain();
   const dialog = useRef<HTMLDialogElement>(null);
   const requestId = useRef(0);
@@ -75,18 +60,6 @@ export function EngineeringChainToolbar({
         <span className="text-muted-foreground">
           {chain.target.mode === 'stub' ? '内置 Stub' : '真实后端'}
         </span>
-        <ToggleGroup
-          type="single"
-          value={format ?? ''}
-          disabled={!format || changing || chain.busy}
-          aria-label="超媒体协议"
-          onValueChange={(value) => {
-            if (value === 'hal' || value === 'hal-forms') onFormat(value);
-          }}
-        >
-          <ToggleGroupItem value="hal">HAL</ToggleGroupItem>
-          <ToggleGroupItem value="hal-forms">HAL-FORMS</ToggleGroupItem>
-        </ToggleGroup>
       </div>
       <div className="flex gap-1">
         <Button

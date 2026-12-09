@@ -111,7 +111,6 @@ export const liveDeliveryPreview = (
         'uvx schemathesis run .evidence/delivery/release/openapi.json --url http://localhost:3000',
     },
   },
-  hypermediaFormat: 'hal',
   openapi: {
     openapi: '3.1.0',
     info: {

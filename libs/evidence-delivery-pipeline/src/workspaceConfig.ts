@@ -30,10 +30,7 @@ export const isBrunoOutputPath = (relativePath: string): boolean =>
 
 export interface ResolveEffectiveConfigOptions {
   readonly overrides?: Partial<
-    Pick<
-      WorkspaceDeliveryConfig,
-      'hypermediaFormat' | 'bruno' | 'agentsMd' | 'githubWorkflows'
-    >
+    Pick<WorkspaceDeliveryConfig, 'bruno' | 'agentsMd' | 'githubWorkflows'>
   >;
 }
 

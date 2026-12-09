@@ -10,7 +10,6 @@ import type {
 import {
   buildDelivery,
   splitOpenApiContract,
-  type HypermediaFormat,
   type ApiSelectionDocument,
   type Diagnostic,
   hasErrors,
@@ -26,11 +25,10 @@ import {
 
 function validatedDelivery(
   model: DomainModelDocument,
-  hypermediaFormat?: HypermediaFormat,
   selection?: ApiSelectionDocument,
   policy?: DeliveryProjectionPolicy,
 ) {
-  const delivery = buildDelivery(model, hypermediaFormat, selection, policy);
+  const delivery = buildDelivery(model, selection, policy);
   if (hasErrors(delivery.diagnostics))
     throw new Error(
       delivery.diagnostics
@@ -49,7 +47,6 @@ export async function compileWorkspaceAcceptanceBaseline(
     readWorkspaceDeliverableInputs(workspace);
   const delivery = validatedDelivery(
     model,
-    effectiveConfig.delivery.hypermediaFormat,
     selection,
     effectiveConfig.delivery,
   );
@@ -76,7 +73,6 @@ export async function renderDeliverables(
     openapi: boolean;
     tests: boolean;
     bruno?: boolean;
-    hypermediaFormat?: HypermediaFormat;
     selection?: ApiSelectionDocument;
     effectiveConfig?: ResolvedWorkspaceConfig;
     rulePaths?: ReadonlyMap<string, string>;
@@ -84,7 +80,6 @@ export async function renderDeliverables(
 ) {
   const delivery = validatedDelivery(
     model,
-    options.hypermediaFormat,
     options.selection,
     options.effectiveConfig?.delivery,
   );

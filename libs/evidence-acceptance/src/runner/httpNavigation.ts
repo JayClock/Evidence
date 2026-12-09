@@ -1,5 +1,6 @@
 import { Client, resolve } from 'ketting';
 import { readResponseField as field } from '@evidence/fulfillment';
+import { HAL_MEDIA_TYPE } from '@evidence/api/delivery';
 import { expandPath } from '@evidence/acceptance-compiler';
 import { webUrl } from './webUrl.js';
 export { webUrl } from './webUrl.js';
@@ -17,7 +18,6 @@ const client = new Client('http://localhost');
 
 /** Parse only navigation; Ketting never sends requests or loads embedded resources. */
 export async function parseNavigation(body: unknown, base: URL) {
-  const templates = new Map<string, string>();
   const links = Object.fromEntries(
     entries(field(body, '_links')).map(([rel, value]) => [
       rel,
@@ -35,59 +35,31 @@ export async function parseNavigation(body: unknown, base: URL) {
       }),
     ]),
   );
-  const actions = Object.fromEntries(
-    entries(field(body, '_templates')).flatMap(([name, value]) => {
-      const target = field(value, 'target');
-      const method = field(value, 'method');
-      const contentType = field(value, 'contentType');
-      if (
-        !isAddress(target) ||
-        method !== 'POST' ||
-        contentType !== 'application/json'
-      )
-        return [];
-      templates.set(name, target);
-      // Resolve the real target only after parameter substitution and URI checks.
-      return [[name, { target: '/', method, contentType }]];
-    }),
-  );
   const state = await client.getStateForResponse(
     base.href,
     Response.json(
-      { _links: links, _templates: actions },
+      { _links: links },
       {
-        headers: { 'content-type': 'application/prs.hal-forms+json' },
+        headers: { 'content-type': HAL_MEDIA_TYPE },
       },
     ),
   );
   return {
     listNavigation() {
-      return [
-        ...Object.keys(links).flatMap((rel) =>
-          state.links.getMany(rel).map(({ name, href }) => ({
-            kind: 'link' as const,
-            rel,
-            ...(typeof name === 'string' && { name }),
-            href,
-          })),
-        ),
-        ...[...templates].flatMap(([key, href]) =>
-          state.findAction(key)
-            ? [{ kind: 'template' as const, key, href }]
-            : [],
-        ),
-      ];
+      return Object.keys(links).flatMap((rel) =>
+        state.links.getMany(rel).map(({ name, href }) => ({
+          kind: 'link' as const,
+          rel,
+          ...(typeof name === 'string' && { name }),
+          href,
+        })),
+      );
     },
     link(rel: string, name?: string) {
       const link = state.links
         .getMany(rel)
         .find((entry) => name === undefined || entry.name === name);
       return link && { href: link.href, templated: link.templated === true };
-    },
-    template(key: string) {
-      const action = state.findAction(key);
-      const target = templates.get(key);
-      return action && target ? { target } : undefined;
     },
   };
 }
@@ -107,12 +79,4 @@ export function followHal(
     link.templated ? expandPath(link.href, variables) : link.href,
     base,
   );
-}
-
-export function followTemplate(
-  template: { target: string },
-  base: URL,
-  variables: ReadonlyMap<string, unknown>,
-): URL {
-  return follow(expandPath(template.target, variables), base);
 }

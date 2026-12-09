@@ -24,9 +24,7 @@ export {
 export { weaveHypermedia } from './hypermedia/weaver.js';
 export {
   EVIDENCE_CURIE,
-  hypermediaFormatOf,
-  HYPERMEDIA_MEDIA_TYPES,
-  type HypermediaFormat,
+  HAL_MEDIA_TYPE,
   type HypermediaLink,
   type HypermediaGraph,
 } from './hypermedia/format.js';

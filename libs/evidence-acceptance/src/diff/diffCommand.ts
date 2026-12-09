@@ -109,13 +109,11 @@ export const runDiff = async (options: DiffCliOptions): Promise<CliResult> => {
     const afterPolicy = configForModelDirectory(afterTarget.path).delivery;
     const before = buildProjection({
       policy: beforePolicy,
-      hypermediaFormat: beforePolicy.hypermediaFormat,
       index: base.index,
       selection: selectionForModelDirectory(beforeTarget.path),
     }).projection;
     const after = buildProjection({
       policy: afterPolicy,
-      hypermediaFormat: afterPolicy.hypermediaFormat,
       index: target.index,
       selection: selectionForModelDirectory(afterTarget.path),
     }).projection;

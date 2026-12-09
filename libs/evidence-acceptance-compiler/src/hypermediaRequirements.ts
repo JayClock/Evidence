@@ -1,16 +1,15 @@
 import {
   indexApiNetwork,
   type ApiNetwork,
-  type HypermediaFormat,
   type HypermediaGraph,
   type HypermediaLink,
 } from '@evidence/api/delivery';
 import type { HypermediaRequirements } from './types.js';
 
-export function requirementsOf(
-  { links, affordances }: HypermediaGraph,
-  format: HypermediaFormat,
-): HypermediaRequirements {
+export function requirementsOf({
+  links,
+  affordances,
+}: HypermediaGraph): HypermediaRequirements {
   const requiredLinkRels = [
     'self',
     'curies',
@@ -21,15 +20,8 @@ export function requirementsOf(
     ),
   ];
   const actions = affordances.filter(({ breachBranch }) => !breachBranch);
-  if (format === 'hal')
-    return {
-      requiredLinkRels: [...requiredLinkRels, ...actions.map(({ rel }) => rel)],
-    };
   return {
-    requiredLinkRels,
-    ...(actions.length > 0 && {
-      requiredTemplateKeys: actions.map(({ actionKey }) => actionKey),
-    }),
+    requiredLinkRels: [...requiredLinkRels, ...actions.map(({ rel }) => rel)],
   };
 }
 

@@ -21,7 +21,6 @@ import {
   type Diagnostic,
 } from '../diagnostics.js';
 import type { EvidenceApiSnapshot } from '../types.js';
-import type { HypermediaFormat } from '../hypermedia/format.js';
 
 import {
   resolveEffectiveRoutes,
@@ -32,7 +31,6 @@ import { type ApiSelectionDocument } from '@evidence/model-io';
 export interface BuildProjectionInput {
   index: ModelIndex;
   selection?: ApiSelectionDocument;
-  hypermediaFormat?: HypermediaFormat;
   policy?: DeliveryProjectionPolicy;
 }
 
@@ -46,7 +44,6 @@ export interface BuildProjectionResult {
 export const buildProjection = ({
   index,
   selection,
-  hypermediaFormat,
   policy,
 }: BuildProjectionInput): BuildProjectionResult => {
   const { document: model, graph } = index;
@@ -79,7 +76,6 @@ export const buildProjection = ({
   diagnostics.push(...resolved.diagnostics);
   const delivery = buildModelDelivery(
     model,
-    hypermediaFormat,
     resolved.effectiveRoutes,
     routes,
     graph,
@@ -113,11 +109,9 @@ export const buildProjection = ({
 /** Synchronous authoring entry point used by desktop and agent previews. */
 export const buildDelivery = (
   document: DomainModelDocument,
-  hypermediaFormat?: HypermediaFormat,
   selection?: ApiSelectionDocument,
   policy?: DeliveryProjectionPolicy,
 ): EvidenceApiSnapshot => {
   const { index } = loadModelFromDocument(document);
-  return buildProjection({ index: index!, hypermediaFormat, selection, policy })
-    .projection;
+  return buildProjection({ index: index!, selection, policy }).projection;
 };

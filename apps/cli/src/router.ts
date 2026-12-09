@@ -106,7 +106,6 @@ function createCli(context: CommandContext): CAC {
     .ignoreOptionDefaultValue()
     .option('--openapi', 'Export only the contract')
     .option('--tests', 'Export the HTTP acceptance suite without OpenAPI')
-    .option('--hypermedia <format>', 'hal | hal-forms', { default: 'hal' })
     .option(
       '--bruno, --no-bruno',
       'Enable or skip the Bruno debugging collection',

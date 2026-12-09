@@ -14,12 +14,7 @@ import {
   readModelRoot,
   writeWorkspaceConfig,
 } from '@evidence/model-io';
-import {
-  planDelivery,
-  buildDelivery,
-  readPublishedHypermediaFormat,
-  type DeliveryPlan,
-} from '@evidence/api';
+import { planDelivery, buildDelivery, type DeliveryPlan } from '@evidence/api';
 import { createArtifactPipeline } from './artifactPipelineService.js';
 import { createLivePersistence } from './livePersistence.js';
 import { createProjectStore } from './projectStoreService.js';
@@ -45,9 +40,8 @@ it('writes API and Bruno outputs from the same persisted revision, blocks bad CE
   );
   const workspace = await initializeWorkspace(root, document, {
     version: 2,
-    delivery: { hypermediaFormat: 'hal-forms' },
   });
-  const release = buildDelivery(document, 'hal-forms');
+  const release = buildDelivery(document);
   await mkdir(workspace.release, { recursive: true });
   await writeFile(
     path.join(workspace.release, 'openapi.json'),
@@ -99,13 +93,12 @@ it('writes API and Bruno outputs from the same persisted revision, blocks bad CE
   expect(JSON.parse(previous.toString())).toMatchObject({
     version: 17,
     projection: {
-      hypermediaFormat: 'hal-forms',
       responseSchemas: expect.any(Object),
     },
   });
   expect(
     JSON.parse(await readFile(aggregate, 'utf8')).components.schemas,
-  ).toHaveProperty('HALFormsTemplates');
+  ).toHaveProperty('HALLinks');
   const draft = structuredClone(document);
   draft.rules.find(
     ({ id }) => id === 'rule.request.annual-target-deadline',
@@ -260,7 +253,6 @@ it('syncs the split release and workflow defaults using the same settings as CLI
   const config = {
     version: 2,
     delivery: {
-      hypermediaFormat: 'hal-forms',
       bruno: false,
       githubWorkflows: true,
     },
@@ -273,25 +265,24 @@ it('syncs the split release and workflow defaults using the same settings as CLI
       acceptance: expect.objectContaining({ kind: 'synced' }),
     }),
   );
-  expect(readPublishedHypermediaFormat(root)).toBe('hal-forms');
   expect(
     JSON.parse(
       await readFile(
         path.join(workspace.acceptance, 'evidence-acceptance.json'),
         'utf8',
       ),
-    ).projection.hypermediaFormat,
-  ).toBe('hal-forms');
+    ),
+  ).toMatchObject({ version: 17 });
   expect(
     await readFile(
-      path.join(workspace.release, 'components/schemas/HALFormsTemplates.json'),
+      path.join(workspace.release, 'components/schemas/HALLinks.json'),
       'utf8',
     ),
   ).toContain('object');
   expect(await readFile(bruno, 'utf8')).toBe(previousBruno);
   const gate = path.join(workspace.workflows, 'evidence-contract-gate.yml');
   const workflow = await readFile(gate, 'utf8');
-  expect(workflow).toContain('hypermediaFormat=hal-forms, bruno=false');
+  expect(workflow).toContain('bruno=false');
   expect(
     await readFile(
       path.join(workspace.workflows, 'evidence-acceptance.yml'),
@@ -313,25 +304,16 @@ it('syncs the split release and workflow defaults using the same settings as CLI
       path.join(workspace.acceptance, 'evidence-acceptance.json'),
       'utf8',
     ),
-  ).toContain('hal-forms');
+  ).toContain('follow-hal');
   await writeFile(bruno, 'owner edit');
   await writeWorkspaceConfig(root, {
     ...config,
     delivery: {
       ...config.delivery,
-      hypermediaFormat: 'hal',
       githubWorkflows: false,
     },
   });
   await sync();
   expect(await readFile(bruno, 'utf8')).toBe('owner edit');
-  expect(await readFile(gate, 'utf8')).toContain(
-    'hypermediaFormat=hal-forms, bruno=true',
-  );
-  expect(readPublishedHypermediaFormat(root)).toBe('hal');
-  await expect(
-    readFile(
-      path.join(workspace.release, 'components/schemas/HALFormsTemplates.json'),
-    ),
-  ).rejects.toMatchObject({ code: 'ENOENT' });
+  expect(await readFile(gate, 'utf8')).toContain('bruno=true');
 });

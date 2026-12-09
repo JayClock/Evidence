@@ -2,7 +2,6 @@ import {
   buildDelivery,
   releaseFilesOf,
   splitOpenApiContract,
-  type HypermediaFormat,
 } from '@evidence/api';
 import { projectAcceptanceTests } from '@evidence/acceptance-compiler';
 import type { DomainModelDocument } from '@evidence/schema';
@@ -11,10 +10,9 @@ import { renderAcceptanceSuite } from '../../src/renderers/suiteRenderer.js';
 /** Build local suite and contract inputs for runner tests, without workspace delivery orchestration. */
 export function renderRunnerFixture(
   document: DomainModelDocument,
-  hypermediaFormat?: HypermediaFormat,
   bruno = true,
 ) {
-  const delivery = buildDelivery(document, hypermediaFormat);
+  const delivery = buildDelivery(document);
   const split = splitOpenApiContract(delivery.openapi);
   const projection = projectAcceptanceTests(
     document,

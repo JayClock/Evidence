@@ -55,7 +55,6 @@ it.each([
     );
     const suitePath = path.join(workspaceRoot, '.evidence/acceptance');
     const published = await readAcceptanceSuite(suitePath);
-    expect(published.hypermediaFormat).toBe('hal');
     expect(published.flows).toEqual(
       flows.map((flow) => ({
         ...flow,

@@ -7,11 +7,11 @@ import { projectAcceptanceTests } from '@evidence/acceptance-compiler';
 import { startChainSession } from './chainSession.js';
 import { modelDailyDeadlines } from '../../tests/support/dailyDeadlines.js';
 
-describe.each(['hal', 'hal-forms'] as const)('chain session (%s)', (format) => {
+describe('chain session', () => {
   it('walks real affordances, isolates a negative case and resets captures', async () => {
     const model = createAcceptanceModel();
     modelDailyDeadlines(model);
-    const delivery = buildDelivery(model, format, {
+    const delivery = buildDelivery(model, {
       schemaVersion: '1.0',
       selectedOptionalRouteIds: buildDeliveryRoutes(model).map(({ id }) => id),
     });
@@ -144,7 +144,7 @@ it('keeps a 202 receipt and discovers the delegated callback', async () => {
   });
   callback.callbackRoleRefs = [roleRef];
   steps[2]!.actorRef = roleRef;
-  const delivery = buildDelivery(model, 'hal-forms', {
+  const delivery = buildDelivery(model, {
     schemaVersion: '1.0',
     selectedOptionalRouteIds: buildDeliveryRoutes(model).map(({ id }) => id),
   });
@@ -190,7 +190,7 @@ it('keeps a 202 receipt and discovers the delegated callback', async () => {
 it('uses an explicitly mapped context backend but keeps an out-of-origin affordance locked', async () => {
   const model = createAcceptanceModel();
   modelDailyDeadlines(model);
-  const delivery = buildDelivery(model, 'hal', {
+  const delivery = buildDelivery(model, {
     schemaVersion: '1.0',
     selectedOptionalRouteIds: buildDeliveryRoutes(model).map(({ id }) => id),
   });

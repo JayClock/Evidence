@@ -157,9 +157,9 @@ it('uses the projected GET cache contract in the generated Bruno tests', () => {
   expect(() => run('private, no-cache', undefined, '')).toThrow();
 });
 
-it('follows the advertised HAL-FORMS template in the generated Bruno command', () => {
+it('follows the advertised HAL action link in the generated Bruno command', () => {
   const model = createAcceptanceModel();
-  const { routes, openapi } = buildDelivery(model, 'hal-forms');
+  const { routes, openapi } = buildDelivery(model);
   const projection = projectAcceptanceTests(model, routes, undefined, openapi);
   const files = renderBruno(projection);
   const producer = files['00-smoke/flow-001/002-requested.bru']!;
@@ -168,22 +168,21 @@ it('follows the advertised HAL-FORMS template in the generated Bruno command', (
     headers: expect.arrayContaining([
       {
         name: 'Accept',
-        value: 'application/prs.hal-forms+json, application/json',
+        value: 'application/hal+json, application/json',
         enabled: true,
       },
     ]),
     vars: {
       res: expect.arrayContaining([
         expect.objectContaining({
-          value: 'res.body?._templates?.["confirm-payment"]',
+          value: 'res.body?._links?.["ev:confirm-payment"]',
         }),
       ]),
     },
-    tests: expect.not.stringContaining('HAL-FORMS template confirm-payment'),
+    tests: expect.not.stringContaining('HAL link ev:confirm-payment'),
   });
-  expect(consumer).toContain('value.target');
-  expect(consumer).toContain('Missing confirm-payment target');
-  expect(consumer).not.toContain('ev:confirm-payment');
+  expect(consumer).toContain('link?.href');
+  expect(consumer).toContain('Missing ev:confirm-payment target');
   expect(bruToJsonV2(consumer)).toMatchObject({ http: { method: 'post' } });
 });
 

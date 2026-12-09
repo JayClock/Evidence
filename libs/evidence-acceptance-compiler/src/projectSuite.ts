@@ -10,7 +10,6 @@ import {
   buildApiNetwork,
   buildDeliveryContract,
   buildDeliveryRoutes,
-  hypermediaFormatOf,
   itemResponseSchemaOf,
   resolveEffectiveRoutes,
   weaveHypermedia,
@@ -118,7 +117,6 @@ export function projectAcceptanceTests(
   } = {},
 ): AcceptanceProjection {
   assertValidDomainModel(model);
-  const format = hypermediaFormatOf(contract);
   const candidates = buildDeliveryRoutes(model);
   const projection =
     delivery ??
@@ -188,7 +186,6 @@ export function projectAcceptanceTests(
         navigationOf,
         readRoutes,
         seedRoutes,
-        format,
         execution.acceptance.asyncPoll,
       ),
     );
@@ -240,7 +237,6 @@ export function projectAcceptanceTests(
     modelId: model.manifest.id,
     execution,
     ...(skippedDerivations.length && { skippedDerivations }),
-    hypermediaFormat: format,
     stages: acceptanceTiers.map((tier) => ({
       tier,
       bailOnFailure: tier === 'smoke',

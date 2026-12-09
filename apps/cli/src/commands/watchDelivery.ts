@@ -7,7 +7,6 @@ import {
   openWorkspace,
   readStableModelRoot,
   watchModelSource,
-  type WorkspaceDeliveryConfig,
 } from '@evidence/model-io';
 import { equalJsonData } from '@evidence/schema';
 import type { CommandContext } from '../context.js';
@@ -15,7 +14,6 @@ import type { CommandContext } from '../context.js';
 /** Watch stable saved inputs. Draft sync never publishes a release. */
 export async function watchDelivery(
   root: string,
-  explicitFormat: WorkspaceDeliveryConfig['hypermediaFormat'] | undefined,
   context: CommandContext,
 ): Promise<number> {
   async function read() {
@@ -30,9 +28,7 @@ export async function watchDelivery(
           .map(({ path, message }) => `FM_INVALID: ${path}: ${message}`)
           .join('\n'),
       );
-    const inputs = readWorkspaceDeliverableInputs(workspace, {
-      overrides: { hypermediaFormat: explicitFormat },
-    });
+    const inputs = readWorkspaceDeliverableInputs(workspace);
     return {
       workspace,
       inputs,

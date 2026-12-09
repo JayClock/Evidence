@@ -69,6 +69,33 @@ it('serializes ordered flows with shared response schemas and rejects invalid ma
   expect(() => parse([smoke!, smoke!])).toThrow('Duplicate acceptance flow ID');
 });
 
+it('rejects retired protocol fields and navigation in version 17 manifests', () => {
+  const projection = projectAcceptanceTests(createAcceptanceModel());
+  const manifest = { version: suiteVersion, projection };
+  expect(suiteVersion).toBe(17);
+  expect(() => parseSuite(JSON.stringify(manifest))).not.toThrow();
+  expect(() =>
+    parseSuite(
+      JSON.stringify({
+        ...manifest,
+        projection: { ...projection, hypermediaFormat: 'hal' },
+      }),
+    ),
+  ).toThrow();
+  const step = projection.flows[0]!.steps[1]!;
+  Object.assign(step, { requiredTemplateKeys: ['request-payment'] });
+  expect(() => parseSuite(JSON.stringify(manifest))).toThrow();
+  Reflect.deleteProperty(step, 'requiredTemplateKeys');
+  Object.assign(step, {
+    navigation: {
+      kind: 'follow-template',
+      fromStepRef: projection.flows[0]!.steps[0]!.ref,
+      key: 'request-payment',
+    },
+  });
+  expect(() => parseSuite(JSON.stringify(manifest))).toThrow();
+});
+
 it('refuses template injection in literal example data', () => {
   const projection = projectAcceptanceTests(createAcceptanceModel());
   projection.flows[0]!.steps[0]!.inputs['id'] = '${{env.host}}';

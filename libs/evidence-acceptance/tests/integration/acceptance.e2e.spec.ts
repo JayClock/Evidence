@@ -37,7 +37,6 @@ async function writeSuite(modelDirectory: string, out: string) {
   expect(issues).toEqual([]);
   const delivery = buildDelivery(
     document,
-    undefined,
     selectionForModelDirectory(modelDirectory),
   );
   const projection = projectAcceptanceTests(
@@ -204,201 +203,190 @@ describe(
   },
 );
 
-it.each(['hal', 'hal-forms'] as const)(
-  'runs %s exports against a monolith, a split gateway, and scoped HTTP dependency stubs',
-  async (hypermediaFormat) => {
-    const { document } = await readModelDirectory(model);
-    const [story] = document.stories;
-    const request = document.entities.find(
-      ({ id }) => id === 'aff208af-3f58-5cc1-8fa6-56c6ab47c338',
-    );
-    if (request?.category !== 'evidence') throw new Error('Missing request');
-    request.asyncAcceptance = true;
-    document.relationships.find(
-      ({ sourceRef, targetRef }) =>
-        sourceRef === '61cc152a-7cfe-57ec-8c7c-b8e09b22707e' &&
-        targetRef === 'ed7c77a1-dbb8-5462-8851-451e6cb24b07',
-    )!.sourceCardinality = { min: 0, max: 'many' };
-    for (const step of story!.steps) step.sequence += 2;
-    story!.steps[0]!.basedOn = ['offered'];
-    for (const [id, workObjectRef, actorRef, parent] of [
-      [
-        'opened',
-        'ed7c77a1-dbb8-5462-8851-451e6cb24b07',
-        '986bcdc0-f51d-533f-9459-786c2c857b0b',
-        undefined,
-      ],
-      [
-        'offered',
-        '61cc152a-7cfe-57ec-8c7c-b8e09b22707e',
-        '33e90670-3390-56f3-bfa9-775e1bd5086d',
-        'opened',
-      ],
-    ] as const) {
-      story!.steps.push({
+it('runs HAL exports against a monolith, a split gateway, and scoped HTTP dependency stubs', async () => {
+  const { document } = await readModelDirectory(model);
+  const [story] = document.stories;
+  const request = document.entities.find(
+    ({ id }) => id === 'aff208af-3f58-5cc1-8fa6-56c6ab47c338',
+  );
+  if (request?.category !== 'evidence') throw new Error('Missing request');
+  request.asyncAcceptance = true;
+  document.relationships.find(
+    ({ sourceRef, targetRef }) =>
+      sourceRef === '61cc152a-7cfe-57ec-8c7c-b8e09b22707e' &&
+      targetRef === 'ed7c77a1-dbb8-5462-8851-451e6cb24b07',
+  )!.sourceCardinality = { min: 0, max: 'many' };
+  for (const step of story!.steps) step.sequence += 2;
+  story!.steps[0]!.basedOn = ['offered'];
+  for (const [id, workObjectRef, actorRef, parent] of [
+    [
+      'opened',
+      'ed7c77a1-dbb8-5462-8851-451e6cb24b07',
+      '986bcdc0-f51d-533f-9459-786c2c857b0b',
+      undefined,
+    ],
+    [
+      'offered',
+      '61cc152a-7cfe-57ec-8c7c-b8e09b22707e',
+      '33e90670-3390-56f3-bfa9-775e1bd5086d',
+      'opened',
+    ],
+  ] as const) {
+    story!.steps.push({
+      id,
+      workObjectRef,
+      actorRef,
+      basedOn: parent ? [parent] : [],
+      sequence: parent ? 2 : 1,
+      asOf: '2026-03-31T10:00:00Z',
+      activity: id,
+      values: {
         id,
-        workObjectRef,
-        actorRef,
-        basedOn: parent ? [parent] : [],
-        sequence: parent ? 2 : 1,
-        asOf: '2026-03-31T10:00:00Z',
-        activity: id,
-        values: {
-          id,
-          started_at: '2026-03-31T10:00:00Z',
-          expired_at: '2026-04-01T10:00:00Z',
-        },
-      });
+        started_at: '2026-03-31T10:00:00Z',
+        expired_at: '2026-04-01T10:00:00Z',
+      },
+    });
+  }
+  modelDailyDeadlines(document);
+  const workspaceRoot = path.join(root, 'workspace');
+  mkdirSync(workspaceRoot);
+  const workspace = await initializeWorkspace(workspaceRoot, document);
+  const { files, releaseFiles } = renderRunnerFixture(document);
+  mkdirSync(path.dirname(workspace.release), { recursive: true });
+  writeDirectoryAtomically(workspace.release, releaseFiles);
+  writeDirectoryAtomically(workspace.acceptance, files);
+  const split = Object.entries(releaseFiles)
+    .filter(([file]) => file !== 'topology.json')
+    .map(([path, content]) => ({ path, content }));
+  await assertOpenApiContract(split);
+  const topology = JSON.parse(releaseFiles['topology.json']!);
+  expect(topology.asyncSeams).toEqual(
+    expect.arrayContaining([
+      expect.objectContaining({
+        kind: 'fulfillment',
+        httpAsyncAcceptance: true,
+      }),
+      expect.objectContaining({
+        kind: 'pre_contract',
+        httpAsyncAcceptance: false,
+      }),
+    ]),
+  );
+  expect(topology.variationPoints).toContainEqual(
+    expect.objectContaining({ kind: 'pre_contract_channel' }),
+  );
+  const manifest = JSON.parse(files['index/manifest.json']!);
+  expect(manifest.schemaVersion).toBe('3.0');
+  for (const { file } of manifest.slices) {
+    const { refs } = JSON.parse(
+      readFileSync(path.join(workspaceRoot, file), 'utf8'),
+    );
+    for (const ref of [refs.post, refs.get].filter(Boolean)) {
+      const [operationFile, verb] = ref.operation.split('#/');
+      expect(
+        JSON.parse(
+          readFileSync(path.join(workspaceRoot, operationFile), 'utf8'),
+        )[verb],
+      ).toHaveProperty('operationId');
+      for (const schema of ref.schemas)
+        expect(
+          readFileSync(path.join(workspaceRoot, schema), 'utf8'),
+        ).toBeTruthy();
     }
-    modelDailyDeadlines(document);
-    const workspaceRoot = path.join(root, 'workspace');
-    mkdirSync(workspaceRoot);
-    const workspace = await initializeWorkspace(workspaceRoot, document);
-    const { files, releaseFiles } = renderRunnerFixture(
-      document,
-      hypermediaFormat,
+    for (const { id, file: ruleFile } of refs.rules)
+      expect(
+        JSON.parse(readFileSync(path.join(workspaceRoot, ruleFile), 'utf8')).id,
+      ).toBe(id);
+    for (const id of refs.topology.asyncSeamIds)
+      expect(
+        topology.asyncSeams.some((item: { id: string }) => item.id === id),
+      ).toBe(true);
+    for (const id of refs.topology.variationPointIds)
+      expect(
+        topology.variationPoints.some((item: { id: string }) => item.id === id),
+      ).toBe(true);
+  }
+  const options = { suitePath: workspace.acceptance, workspaceRoot };
+  const baseline = readFileSync(
+    path.join(workspace.acceptance, 'evidence-acceptance.json'),
+  );
+  const verify = async (
+    targetUrl: string,
+    scope?: string,
+    stubMap?: Record<string, string>,
+  ) => {
+    const report = await runAcceptanceSuite({
+      tiers: ['smoke', 'happy', 'rule_counterexample'],
+      ...options,
+      targetUrl,
+      ...(scope && { scope }),
+      ...(stubMap && { stubMap }),
+    });
+    expect(
+      report.passed,
+      JSON.stringify(report.steps.filter((step) => !step.passed)),
+    ).toBe(true);
+    expect(report.steps.at(-1)?.assertions).toContainEqual(
+      expect.objectContaining({
+        path: 'result.ev:result[confirmation.payment].res.status',
+        actual: 200,
+        passed: true,
+      }),
     );
-    mkdirSync(path.dirname(workspace.release), { recursive: true });
-    writeDirectoryAtomically(workspace.release, releaseFiles);
-    writeDirectoryAtomically(workspace.acceptance, files);
-    const split = Object.entries(releaseFiles)
-      .filter(([file]) => file !== 'topology.json')
-      .map(([path, content]) => ({ path, content }));
-    await assertOpenApiContract(split);
-    const topology = JSON.parse(releaseFiles['topology.json']!);
-    expect(topology.asyncSeams).toEqual(
-      expect.arrayContaining([
-        expect.objectContaining({
-          kind: 'fulfillment',
-          httpAsyncAcceptance: true,
-        }),
-        expect.objectContaining({
-          kind: 'pre_contract',
-          httpAsyncAcceptance: false,
-        }),
-      ]),
-    );
-    expect(topology.variationPoints).toContainEqual(
-      expect.objectContaining({ kind: 'pre_contract_channel' }),
-    );
-    const manifest = JSON.parse(files['index/manifest.json']!);
-    expect(manifest.schemaVersion).toBe('3.0');
-    for (const { file } of manifest.slices) {
-      const { refs } = JSON.parse(
-        readFileSync(path.join(workspaceRoot, file), 'utf8'),
-      );
-      for (const ref of [refs.post, refs.get].filter(Boolean)) {
-        const [operationFile, verb] = ref.operation.split('#/');
-        expect(
-          JSON.parse(
-            readFileSync(path.join(workspaceRoot, operationFile), 'utf8'),
-          )[verb],
-        ).toHaveProperty('operationId');
-        for (const schema of ref.schemas)
-          expect(
-            readFileSync(path.join(workspaceRoot, schema), 'utf8'),
-          ).toBeTruthy();
-      }
-      for (const { id, file: ruleFile } of refs.rules)
-        expect(
-          JSON.parse(readFileSync(path.join(workspaceRoot, ruleFile), 'utf8'))
-            .id,
-        ).toBe(id);
-      for (const id of refs.topology.asyncSeamIds)
-        expect(
-          topology.asyncSeams.some((item: { id: string }) => item.id === id),
-        ).toBe(true);
-      for (const id of refs.topology.variationPointIds)
-        expect(
-          topology.variationPoints.some(
-            (item: { id: string }) => item.id === id,
-          ),
-        ).toBe(true);
-    }
-    const options = { suitePath: workspace.acceptance, workspaceRoot };
-    const baseline = readFileSync(
-      path.join(workspace.acceptance, 'evidence-acceptance.json'),
-    );
-    const verify = async (
-      targetUrl: string,
-      scope?: string,
-      stubMap?: Record<string, string>,
-    ) => {
-      const report = await runAcceptanceSuite({
+    return report;
+  };
+  await withPaymentServer('none', (host) => verify(host), {
+    asynchronous: true,
+  });
+  await withPaymentServer(
+    'none',
+    async (host, services) => {
+      const report = await verify(host);
+      expect(
+        report.steps.find(({ name }) => name === 'payment#signed')?.url,
+      ).toContain(services.procurement);
+    },
+    {
+      split: true,
+      asynchronous: true,
+      templatedResult: true,
+    },
+  );
+  await withPaymentServer(
+    'none',
+    (_host, services) =>
+      verify(services.procurement, '49eed369-c00a-5d32-a50b-e138642ff58b'),
+    { split: true, asynchronous: true },
+  );
+  await withPaymentServer(
+    'none',
+    (_host, services) =>
+      verify(services.procurement, '49eed369-c00a-5d32-a50b-e138642ff58b', {
+        '7729f3f7-03ac-55fe-afff-acf04129682d': services.sourcing,
+      }),
+    { split: true, asynchronous: true },
+  );
+  await withPaymentServer(
+    'none',
+    async (_host, services) => {
+      const sliced = await runAcceptanceSuite({
         tiers: ['smoke', 'happy', 'rule_counterexample'],
         ...options,
-        targetUrl,
-        ...(scope && { scope }),
-        ...(stubMap && { stubMap }),
+        targetUrl: services.sourcing,
+        scope: '7729f3f7-03ac-55fe-afff-acf04129682d',
       });
-      expect(
-        report.passed,
-        JSON.stringify(report.steps.filter((step) => !step.passed)),
-      ).toBe(true);
-      expect(report.steps.at(-1)?.assertions).toContainEqual(
-        expect.objectContaining({
-          path: 'result.ev:result[confirmation.payment].res.status',
-          actual: 200,
-          passed: true,
-        }),
-      );
-      return report;
-    };
-    await withPaymentServer('none', (host) => verify(host), {
-      asynchronous: true,
-      hypermediaFormat,
-    });
-    await withPaymentServer(
-      'none',
-      async (host, services) => {
-        const report = await verify(host);
-        expect(
-          report.steps.find(({ name }) => name === 'payment#signed')?.url,
-        ).toContain(services.procurement);
-      },
-      {
-        split: true,
-        asynchronous: true,
-        templatedResult: true,
-        hypermediaFormat,
-      },
-    );
-    await withPaymentServer(
-      'none',
-      (_host, services) =>
-        verify(services.procurement, '49eed369-c00a-5d32-a50b-e138642ff58b'),
-      { split: true, asynchronous: true, hypermediaFormat },
-    );
-    await withPaymentServer(
-      'none',
-      (_host, services) =>
-        verify(services.procurement, '49eed369-c00a-5d32-a50b-e138642ff58b', {
-          '7729f3f7-03ac-55fe-afff-acf04129682d': services.sourcing,
-        }),
-      { split: true, asynchronous: true, hypermediaFormat },
-    );
-    await withPaymentServer(
-      'none',
-      async (_host, services) => {
-        const sliced = await runAcceptanceSuite({
-          tiers: ['smoke', 'happy', 'rule_counterexample'],
-          ...options,
-          targetUrl: services.sourcing,
-          scope: '7729f3f7-03ac-55fe-afff-acf04129682d',
-        });
-        expect(sliced.passed, JSON.stringify(sliced)).toBe(true);
-        expect(sliced.steps.map(({ name }) => name)).toEqual([
-          'payment#opened',
-          'payment#offered',
-        ]);
-      },
-      { split: true, asynchronous: true, hypermediaFormat },
-    );
-    expect(
-      readFileSync(path.join(workspace.acceptance, 'evidence-acceptance.json')),
-    ).toEqual(baseline);
-  },
-);
+      expect(sliced.passed, JSON.stringify(sliced)).toBe(true);
+      expect(sliced.steps.map(({ name }) => name)).toEqual([
+        'payment#opened',
+        'payment#offered',
+      ]);
+    },
+    { split: true, asynchronous: true },
+  );
+  expect(
+    readFileSync(path.join(workspace.acceptance, 'evidence-acceptance.json')),
+  ).toEqual(baseline);
+});
 
 it('runs both commodity stories over HTTP using the required writes and canonical reads', async () => {
   const { readAcceptanceSuite } = await import('../../src/suite/io.js');
@@ -412,7 +400,6 @@ it('runs both commodity stories over HTTP using the required writes and canonica
   const workspace = await initializeWorkspace(root, document);
   const { files, releaseFiles, delivery } = renderRunnerFixture(
     document,
-    undefined,
     false,
   );
   expect(delivery.routes).toHaveLength(19);

@@ -161,7 +161,6 @@ export async function startChainSession(
         inspectDrift,
         authProfiles,
         execution: projection.execution,
-        hypermediaFormat: projection.hypermediaFormat,
         timeoutMs: projection.execution.acceptance.timeoutMs,
       },
       transport,
@@ -190,7 +189,6 @@ export async function startChainSession(
   function snapshot() {
     return {
       flowId,
-      format: projection.hypermediaFormat,
       steps: flow!.steps.map((step) => ({
         ref: step.ref,
         routeId: step.route.id,

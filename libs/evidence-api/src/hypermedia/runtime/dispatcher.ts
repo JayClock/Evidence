@@ -19,12 +19,7 @@ import {
   SHARED_REQUEST_IDS,
   type DeliveryRoute,
 } from '../../projection/routes.js';
-import {
-  HYPERMEDIA_MEDIA_TYPES,
-  halSelf,
-  type HypermediaGraph,
-  type HypermediaFormat,
-} from '../format.js';
+import { HAL_MEDIA_TYPE, halSelf, type HypermediaGraph } from '../format.js';
 import { boundPath, renderRuntimeHypermedia } from './render.js';
 
 export interface DispatchHttpRequest {
@@ -62,13 +57,11 @@ export function createHttpDispatcher({
   routes,
   hypermedia,
   runtime,
-  format = 'hal-forms',
 }: {
   document: DomainModelDocument;
   routes: readonly DeliveryRoute[];
   hypermedia: HypermediaGraph;
   runtime: FulfillmentRuntime;
-  format?: HypermediaFormat;
 }) {
   const domainContexts = new Set(
     document.entities
@@ -223,7 +216,7 @@ export function createHttpDispatcher({
       parents.push(matches[0]!);
     }
     const headers: Record<string, string> = {
-      'content-type': HYPERMEDIA_MEDIA_TYPES[format],
+      'content-type': HAL_MEDIA_TYPE,
     };
     const representation = (f: FactInstance, r: DeliveryRoute) => ({
       ...f.values,
@@ -234,7 +227,7 @@ export function createHttpDispatcher({
         f.instanceId,
         role,
         asOf,
-        { route: r, routes, format },
+        { route: r, routes },
       ),
     });
     if (route.method === 'GET') {

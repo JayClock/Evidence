@@ -17,10 +17,7 @@ import {
 import { componentName } from '../shared/primitives.js';
 import { assertOpenApiContract } from './validateContract.js';
 import { createAcceptanceModel } from '../testing/acceptance.js';
-import {
-  EVIDENCE_CURIE,
-  HYPERMEDIA_MEDIA_TYPES,
-} from '../hypermedia/format.js';
+import { EVIDENCE_CURIE, HAL_MEDIA_TYPE } from '../hypermedia/format.js';
 
 const addSample = (
   model: ReturnType<typeof procurementEvolution>[number],
@@ -456,61 +453,44 @@ it('publishes distinct HAL collection schemas with linked summaries', () => {
   expect(snapshot.openapi.info.version).toBe(snapshot.modelVersion);
 });
 
-it.each(['hal', 'hal-forms'] as const)(
-  'publishes %s response examples and schema from the same navigation and commands',
-  async (format) => {
-    const snapshot = buildSelectedDelivery(createAcceptanceModel(), format);
-    const { openapi } = snapshot;
-    expect(snapshot.hypermediaFormat).toBe(format);
-    await assertOpenApiContract(openapi);
-    const request = operationFor(
-      snapshot,
-      'route.read.186b3e07-8be8-5cea-ad93-f899c416d066',
-    );
-    const content = request.responses['200']!.content!;
-    expect(Object.keys(content)).toEqual([HYPERMEDIA_MEDIA_TYPES[format]]);
-    const media = content[HYPERMEDIA_MEDIA_TYPES[format]]!;
-    const schema = compileSchema(
-      itemResponseSchemaOf(openapi, 'request.payment'),
-    );
-    const { value } = Object.values(media.examples!)[0] as {
-      value: Record<string, unknown> & { _links: Record<string, unknown> };
-    };
-    expect(schema.validate(value)).toBe(true);
-    expect(value._links.curies).toEqual([EVIDENCE_CURIE]);
-    expect(
-      schema.validate({
-        ...value,
-        _links: {
-          ...value._links,
-          'ev:forged': { href: '/target', method: 'POST' },
-        },
-      }),
-    ).toBe(false);
-    expect(value._links['ev:result']).toMatchObject({
-      name: 'confirmation.payment',
-    });
-    if (format === 'hal') {
-      expect(value._links['ev:confirm-payment']).toEqual({
-        href: '/payment-requests/{paymentRequestId}/confirmation',
-        templated: true,
-      });
-      expect(value).not.toHaveProperty('_templates');
-      expect(schema.validate({ ...value, _templates: {} })).toBe(false);
-      expect(media).not.toHaveProperty('x-evidence-action-templates');
-    } else {
-      expect(value._links).not.toHaveProperty(['ev:confirm-payment']);
-      expect(value._templates).toMatchObject({
-        'confirm-payment': {
-          method: 'POST',
-          contentType: 'application/json',
-          target: '/payment-requests/{paymentRequestId}/confirmation',
-          properties: [{ name: 'note', required: false }],
-        },
-      });
-    }
-  },
-);
+it('publishes HAL response examples and schema from the same navigation and commands', async () => {
+  const snapshot = buildSelectedDelivery(createAcceptanceModel());
+  const { openapi } = snapshot;
+  await assertOpenApiContract(openapi);
+  const request = operationFor(
+    snapshot,
+    'route.read.186b3e07-8be8-5cea-ad93-f899c416d066',
+  );
+  const content = request.responses['200']!.content!;
+  expect(Object.keys(content)).toEqual([HAL_MEDIA_TYPE]);
+  const media = content[HAL_MEDIA_TYPE]!;
+  const schema = compileSchema(
+    itemResponseSchemaOf(openapi, 'request.payment'),
+  );
+  const { value } = Object.values(media.examples!)[0] as {
+    value: Record<string, unknown> & { _links: Record<string, unknown> };
+  };
+  expect(schema.validate(value)).toBe(true);
+  expect(value._links.curies).toEqual([EVIDENCE_CURIE]);
+  expect(
+    schema.validate({
+      ...value,
+      _links: {
+        ...value._links,
+        'ev:forged': { href: '/target', method: 'POST' },
+      },
+    }),
+  ).toBe(false);
+  expect(value._links['ev:result']).toMatchObject({
+    name: 'confirmation.payment',
+  });
+
+  expect(value._links['ev:confirm-payment']).toEqual({
+    href: '/payment-requests/{paymentRequestId}/confirmation',
+    templated: true,
+  });
+  expect(media).not.toHaveProperty('x-evidence-action-templates');
+});
 
 it('registers schemas even when an entity key would shadow an object prototype key', async () => {
   const model = stages[1]!;

@@ -8,7 +8,6 @@ import {
   splitOpenApiContract,
   type EvidenceApiSnapshot,
   type DeliveryContract,
-  type HypermediaFormat,
 } from '@evidence/api';
 import { assertLocalReferences } from '../localOpenApi.js';
 import type { DomainModelDocument } from '@evidence/schema';
@@ -20,10 +19,7 @@ import {
 } from '@evidence/model-io';
 
 export interface StubContract
-  extends Pick<
-    EvidenceApiSnapshot,
-    'routes' | 'hypermediaFormat' | 'hypermedia' | 'affordances'
-  > {
+  extends Pick<EvidenceApiSnapshot, 'routes' | 'hypermedia' | 'affordances'> {
   model: DomainModelDocument;
   document: DeliveryContract;
   contextIds: readonly string[];
@@ -33,7 +29,6 @@ export async function loadStubContracts(
   workspaceRoot: string,
   contextIds: readonly string[],
   modelId: string,
-  expectedFormat: HypermediaFormat,
 ): Promise<StubContract | undefined> {
   if (!contextIds.length) return undefined;
   try {
@@ -44,7 +39,6 @@ export async function loadStubContracts(
     const model = index.document;
     const projection = buildDelivery(
       model,
-      expectedFormat,
       readDeliverySelection(workspaceRoot),
       resolveWorkspaceConfig(readWorkspaceConfig(workspaceRoot)).delivery,
     );
@@ -57,7 +51,7 @@ export async function loadStubContracts(
       );
     assertLocalReferences(document);
     await assertOpenApiContract(document);
-    const { routes, hypermedia, affordances, hypermediaFormat } = projection;
+    const { routes, hypermedia, affordances } = projection;
     for (const id of contextIds)
       if (!routes.some(({ contextRef }) => contextRef === id))
         throw new Error('Unknown stub context: ' + id);
@@ -67,7 +61,6 @@ export async function loadStubContracts(
       routes,
       hypermedia,
       affordances,
-      hypermediaFormat,
       contextIds,
     };
   } catch (cause) {

@@ -25,7 +25,6 @@ import type {
   DeliveryContract,
   DeliveryContractFlowMeta,
   DeliveryDomainContextMeta,
-  HypermediaFormat,
 } from '@evidence/api';
 import type {
   ApiCoverageSummary,
@@ -81,7 +80,6 @@ export interface LiveDeliveryPreview {
   };
   /** Full authoring preview. Automatic sync writes only a valid contract. */
   openapi: DeliveryContract;
-  hypermediaFormat: HypermediaFormat;
   diff: ContractComparison | null;
   changeLog: string;
   apiSummary: ApiCoverageSummary;

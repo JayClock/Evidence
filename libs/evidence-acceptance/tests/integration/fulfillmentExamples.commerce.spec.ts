@@ -302,7 +302,6 @@ it('executes the first anchored business request with a static seed capture', as
     renovation,
     [...new Set([domainRead.contextRef, brief!.contextRef])],
     document.manifest.id,
-    snapshot.hypermediaFormat,
   );
   const stubs = await startContractStubs(contracts, custom);
   try {

@@ -3,13 +3,8 @@ import {
   checkWorkspacePath,
   entryAt,
   readRegularFile,
-  readWorkspaceFile,
   workspacePaths,
 } from '@evidence/model-io';
-import {
-  hypermediaFormatOf,
-  type HypermediaFormat,
-} from '../hypermedia/format.js';
 import {
   bundleOpenApiContract,
   contractReferenceTarget,
@@ -58,10 +53,4 @@ export function readPublishedContract(
   if (!('openapi' in document))
     throw new Error(`Expected an OpenAPI document in ${entry}`);
   return document;
-}
-
-export function readPublishedHypermediaFormat(root: string): HypermediaFormat {
-  const entry = path.join(workspacePaths(root).release, openApiEntry);
-  const bytes = readWorkspaceFile(root, entry);
-  return hypermediaFormatOf(bytes ? JSON.parse(bytes.toString('utf8')) : {});
 }

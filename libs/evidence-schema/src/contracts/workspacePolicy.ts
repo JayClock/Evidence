@@ -76,7 +76,6 @@ export const workspaceConfigSchema = z
     version: z.literal(2),
     delivery: z
       .strictObject({
-        hypermediaFormat: z.enum(['hal', 'hal-forms']).default('hal'),
         bruno: z.boolean().default(true),
         agentsMd: z.boolean().default(true),
         githubWorkflows: z.boolean().default(true),

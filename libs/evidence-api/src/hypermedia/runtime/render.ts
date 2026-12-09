@@ -3,7 +3,6 @@ import type { DeliveryRoute } from '../../projection/routes.js';
 import {
   isEvidenceOwnerLink,
   renderHypermedia,
-  type HypermediaFormat,
   type HypermediaGraph,
 } from '../format.js';
 
@@ -34,10 +33,9 @@ export function renderRuntimeHypermedia(
   options: {
     route: DeliveryRoute;
     routes: readonly DeliveryRoute[];
-    format?: HypermediaFormat;
   },
 ) {
-  const { route, routes, format } = options;
+  const { route, routes } = options;
   const fact = runtime.get(instanceId)!;
   const lineage = (f: FactInstance) => [
     f,
@@ -117,7 +115,6 @@ export function renderRuntimeHypermedia(
       return path ? [{ ...action, target: path }] : [];
     });
   return renderHypermedia({ links, affordances }, route.id, {
-    format,
     selfHref: boundPath(route.itemPath, route, facts),
     includeConditionalActions: true,
   });

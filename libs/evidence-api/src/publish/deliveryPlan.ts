@@ -16,7 +16,6 @@ import {
   normalizeDiagnostics,
   type Diagnostic,
 } from '../diagnostics.js';
-import type { HypermediaFormat } from '../hypermedia/format.js';
 import {
   splitOpenApiContract,
   type DeliveryFile,
@@ -36,7 +35,6 @@ export type DeliveryPlan = {
 /** A draft is one contract: any blocking diagnostic retains the last valid tree. */
 export async function planDelivery(
   input: DomainModelDocument,
-  hypermediaFormat?: HypermediaFormat,
   selection?: ApiSelectionDocument,
   policy?: DeliveryProjectionPolicy,
 ): Promise<DeliveryPlan> {
@@ -65,7 +63,7 @@ export async function planDelivery(
   }
   const model = parsed.data;
   try {
-    const snapshot = buildDelivery(model, hypermediaFormat, selection, policy);
+    const snapshot = buildDelivery(model, selection, policy);
     modelDigest = snapshot.digests.model;
     diagnostics.push(...snapshot.diagnostics);
     for (const { entityRef, message } of completenessFindings(model))

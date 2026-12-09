@@ -33,7 +33,6 @@ import {
   readPublishedContract,
   projectCandidateReviewRoutes,
   type ApiSelectionDocument,
-  type HypermediaFormat,
   type DeliveryPlan,
   type DeliverySyncResult,
 } from '@evidence/api';
@@ -73,26 +72,22 @@ export function parseLiveDeliveryInput(input: unknown): LiveDeliveryInput {
 export const livePreviewOf = async (
   request: LiveDeliveryInput,
   selectionOverride?: ApiSelectionDocument,
-  formatOverride?: HypermediaFormat,
 ): Promise<LiveDeliveryPreview> => {
   const input = parseLiveDeliveryInput(request);
   const selection = selectionOverride ?? readDeliverySelection(input.rootPath);
   const { delivery, acceptance } = resolveWorkspaceConfig(
     readWorkspaceConfig(input.rootPath),
   );
-  const hypermediaFormat = formatOverride ?? delivery.hypermediaFormat;
   const outcome = await checkNativeApiSensor({
     currentDocument: input.document,
     selection,
     baseSelection: input.baseSelection,
     publishedContract: readPublishedContract(input.rootPath),
-    hypermediaFormat,
     policy: delivery,
     baseDocument: input.baseDocument,
   });
   const diff = outcome.diff;
   const { graph, snapshot } = outcome;
-  const format = snapshot.hypermediaFormat;
   const candidateRoutes = projectCandidateReviewRoutes(
     graph,
     snapshot,
@@ -117,7 +112,6 @@ export const livePreviewOf = async (
       ),
       fuzzReadiness: fuzzReadinessOf(outcome.snapshot.openapi),
     },
-    hypermediaFormat: format,
     openapi: outcome.snapshot.openapi,
     diff,
     apiSummary: outcome.summary,
@@ -150,12 +144,7 @@ export async function updateLiveDeliverySelection(
     throw new Error('当前窗口未打开此工作区。');
   const workspace = openWorkspace(input.rootPath);
   const inputs = readWorkspaceDeliverableInputs(workspace);
-  const {
-    effectiveConfig: {
-      delivery: { hypermediaFormat },
-    },
-    selection: previous,
-  } = inputs;
+  const { selection: previous } = inputs;
   if (
     input.expectedSelection &&
     !equalJsonData(parseDeliverySelection(input.expectedSelection), previous)
@@ -177,7 +166,6 @@ export async function updateLiveDeliverySelection(
       baseSelection: input.baseSelection ?? previous,
     },
     requested,
-    hypermediaFormat,
   );
   if (
     input.expectedModelDigest &&

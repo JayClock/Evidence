@@ -69,16 +69,6 @@ export function checks(
       '});',
     );
   }
-  for (const key of step.requiredTemplateKeys ?? []) {
-    tests.push(
-      `test(${JSON.stringify(`HAL-FORMS template ${key}`)}, function () {`,
-      `  const template = res.body?._templates?.[${JSON.stringify(key)}];`,
-      '  expect(template?.method).to.equal("POST");',
-      '  expect(template?.contentType).to.equal("application/json");',
-      '  expect(template?.target).to.be.a("string").and.match(/\\S/);',
-      '});',
-    );
-  }
   for (const [path, expected] of entries(step.assertions)) {
     if (step.generatedId === expected && path === '$["id"]') continue;
     const expression = responseExpression(path, step.ref);

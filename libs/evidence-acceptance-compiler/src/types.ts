@@ -4,7 +4,7 @@ import type {
   WorkspaceAcceptanceConfig,
   DeliveryProjectionPolicy,
 } from '@evidence/schema';
-import type { DeliveryRoute, HypermediaFormat } from '@evidence/api/delivery';
+import type { DeliveryRoute } from '@evidence/api/delivery';
 
 export type StepNavigation =
   | { kind: 'entry'; path: string }
@@ -15,17 +15,10 @@ export type StepNavigation =
       rel: string;
       name?: string;
       optional?: true;
-    }
-  | {
-      kind: 'follow-template';
-      fromStepRef: string;
-      key: string;
-      optional?: true;
     };
 
 export interface HypermediaRequirements {
   requiredLinkRels: readonly string[];
-  requiredTemplateKeys?: readonly string[];
 }
 
 export interface AsyncPollResult {
@@ -181,7 +174,6 @@ export interface AcceptanceProjection {
   skippedDerivations?: readonly SkippedDerivation[];
   responseSchemas?: Record<string, Record<string, unknown>>;
   modelId: string;
-  hypermediaFormat: HypermediaFormat;
   stages: readonly SuiteStage[];
   flows: AcceptanceFlow[];
   networkCoverage: NetworkCoverage;

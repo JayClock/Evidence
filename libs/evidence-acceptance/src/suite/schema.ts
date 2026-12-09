@@ -45,16 +45,9 @@ const navigation = z.discriminatedUnion('kind', [
     optional: z.literal(true).optional(),
     name: name.optional(),
   }),
-  z.object({
-    kind: z.literal('follow-template'),
-    fromStepRef: name,
-    key: name,
-    optional: z.literal(true).optional(),
-  }),
 ]);
 const hypermediaRequirements = {
   requiredLinkRels: z.array(name),
-  requiredTemplateKeys: z.array(name).optional(),
 };
 const networkLayerCoverage = z
   .object({
@@ -73,7 +66,7 @@ const networkLayerCoverage = z
   );
 const manifest = z.object({
   version: z.literal(suiteVersion),
-  projection: z.object({
+  projection: z.strictObject({
     modelId: z.string().min(1),
     execution: z.strictObject({
       auth: deliveryAuthSchema,
@@ -89,7 +82,6 @@ const manifest = z.object({
       )
       .optional(),
     responseSchemas: z.record(z.string(), data).optional(),
-    hypermediaFormat: z.enum(['hal', 'hal-forms']),
     networkCoverage: z
       .object({
         transition: networkLayerCoverage,
@@ -149,7 +141,7 @@ const manifest = z.object({
           ),
           steps: z
             .array(
-              z.object({
+              z.strictObject({
                 ref: z.string().min(1),
                 contextRef: name,
 
@@ -194,7 +186,7 @@ const manifest = z.object({
                 generatedId: name.optional(),
                 ...hypermediaRequirements,
                 asyncPoll: z
-                  .object({
+                  .strictObject({
                     maxAttempts: z.number().int().positive().max(1000),
                     intervalMs: z.number().int().nonnegative().max(2147483647),
                     ...hypermediaRequirements,
@@ -361,17 +353,6 @@ export function parseSuite(text: string): SuiteProjection {
         (step.route.method !== 'POST' || ![201, 202].includes(step.status))
       )
         throw new Error(`Invalid generated identity in ${step.ref}`);
-      if (
-        (navigation.kind === 'follow-template' &&
-          (step.route.method !== 'POST' ||
-            projection.hypermediaFormat !== 'hal-forms')) ||
-        (navigation.kind === 'follow-hal' &&
-          step.route.method === 'POST' &&
-          projection.hypermediaFormat === 'hal-forms')
-      )
-        throw new Error(
-          `Invalid navigation for ${projection.hypermediaFormat} in ${step.ref}`,
-        );
       if (asyncPoll) {
         if (
           asyncPoll.results.some(({ afterStepRef, parameters }) => {

@@ -621,7 +621,6 @@ describe('EditorScreen', () => {
     };
     const snapshot: ChainSnapshot = {
       flowId: story.id,
-      format: 'hal',
       steps: [
         {
           ref: stepRef,

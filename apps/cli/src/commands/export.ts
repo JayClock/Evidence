@@ -4,11 +4,7 @@ import {
   verifyWorkspaceDeliverables,
 } from '@evidence/delivery-pipeline';
 import { watchDelivery } from './watchDelivery.js';
-import {
-  stringOption,
-  type CommandContext,
-  type CommandOptions,
-} from '../context.js';
+import { type CommandContext, type CommandOptions } from '../context.js';
 import { getWorkspace, readSourceModel } from '../model.js';
 
 export async function exportCommand(
@@ -16,13 +12,6 @@ export async function exportCommand(
   context: CommandContext,
 ): Promise<number> {
   const workspace = getWorkspace(context, values);
-  const explicitFormat = stringOption(values.hypermedia);
-  if (
-    explicitFormat !== undefined &&
-    explicitFormat !== 'hal' &&
-    explicitFormat !== 'hal-forms'
-  )
-    throw new Error('--hypermedia must be hal or hal-forms');
   const watch = values.watch === true;
   const verify = values.verify === true;
   const githubOnly = values.githubOnly === true;
@@ -36,7 +25,7 @@ export async function exportCommand(
       throw new Error(
         '--watch syncs the OpenAPI draft and cannot be combined with --tests or --verify',
       );
-    return watchDelivery(workspace.root, explicitFormat, context);
+    return watchDelivery(workspace.root, context);
   }
   const openapi = !githubOnly && (values.openapi === true || !values.tests);
   const tests = !githubOnly && (values.tests === true || !values.openapi);
@@ -47,7 +36,6 @@ export async function exportCommand(
     verify,
     rulePaths,
     overrides: {
-      ...(explicitFormat !== undefined && { hypermediaFormat: explicitFormat }),
       ...(typeof values.bruno === 'boolean' && { bruno: values.bruno }),
       ...(typeof values.agentsMd === 'boolean' && {
         agentsMd: values.agentsMd,

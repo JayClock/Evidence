@@ -20,7 +20,6 @@ export const readDelivery = async (
   }
   const { delivery } = configForModelDirectory(modelRoot);
   const built = buildProjection({
-    hypermediaFormat: delivery.hypermediaFormat,
     policy: delivery,
     index: loaded.index,
     selection: selectionForModelDirectory(modelRoot),

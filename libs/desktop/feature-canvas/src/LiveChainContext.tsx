@@ -203,8 +203,7 @@ export function LiveChainProvider({
           if (!session.active) return;
           const step = session.snapshot?.steps.find((item) => item.ref === ref);
           if (step?.receipt?.passed) continue;
-          if (!step?.url)
-            throw new Error(`${ref}：未发现可用的上游链接或表单。`);
+          if (!step?.url) throw new Error(`${ref}：未发现可用的上游链接。`);
           const roleRef = session.roles.get(ref);
           const result = await api.invoke({
             id: session.id,

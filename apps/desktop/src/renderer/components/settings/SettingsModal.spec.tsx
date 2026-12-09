@@ -494,24 +494,24 @@ it('opens the three local tabs without a workspace and saves machine preferences
   expect(update).toHaveBeenCalledExactlyOnceWith({ canvasLens: 'engineering' });
 });
 
-it('previews HAL-FORMS, warns before saving and notifies the workspace after IPC succeeds', async () => {
+it('previews delivery policy, warns before saving and notifies the workspace after IPC succeeds', async () => {
   const { update, saved } = setupWorkspace();
   expect(screen.getAllByRole('tab')).toHaveLength(5);
-  fireEvent.click(await screen.findByRole('radio', { name: 'HAL-FORMS' }));
+  await selectSetting('认证方案', 'Bearer');
   expect(screen.getByText(/Breaking Change/)).toBeVisible();
-  expect(
-    screen.getByText('evidence export --verify --hypermedia hal-forms'),
-  ).toBeVisible();
+  expect(screen.getByText('evidence export --verify')).toBeVisible();
   fireEvent.click(screen.getByRole('button', { name: '预览 config.json' }));
   const preview = screen.getByRole('region', { name: '工作区配置预览' });
-  expect(preview).toHaveTextContent('"hypermediaFormat": "hal-forms"');
+  expect(preview).toHaveTextContent('"scheme": "bearer"');
   fireEvent.click(save());
   expect(await screen.findByText(/工作区设置已保存/)).toBeVisible();
   expect(update).toHaveBeenCalledExactlyOnceWith(
     expect.objectContaining({
       rootPath: workspace.rootPath,
       config: expect.objectContaining({
-        delivery: expect.objectContaining({ hypermediaFormat: 'hal-forms' }),
+        delivery: expect.objectContaining({
+          auth: expect.objectContaining({ scheme: 'bearer' }),
+        }),
       }),
     }),
   );
@@ -700,9 +700,7 @@ it('explains cross-tab requirements and focuses existing conflicts without disca
 
 it('retains workspace edits across tabs and focuses an out-of-range field without writing', async () => {
   const { update } = setupWorkspace();
-  expect(
-    await screen.findByRole('radio', { name: 'HAL（默认）' }),
-  ).toBeChecked();
+  await screen.findByRole('combobox', { name: '认证方案' });
   selectTab('验收与门禁');
   const concurrency = screen.getByRole('spinbutton', {
     name: '最大并发场景流数',

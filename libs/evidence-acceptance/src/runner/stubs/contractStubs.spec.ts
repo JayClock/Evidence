@@ -60,7 +60,7 @@ it('handles unscripted HTTP commands in causal order and rechecks guards, roles 
       schemaVersion: '1.0' as const,
       selectedOptionalRouteIds: routes.map(({ id }) => id),
     };
-    const delivery = buildDelivery(document, 'hal-forms', selection);
+    const delivery = buildDelivery(document, selection);
     const releaseFiles = Object.fromEntries(
       releaseFilesOf(delivery, splitOpenApiContract(delivery.openapi)).map(
         ({ path, content }) => [path, content],
@@ -73,7 +73,6 @@ it('handles unscripted HTTP commands in causal order and rechecks guards, roles 
       root,
       [contextRef],
       document.manifest.id,
-      'hal-forms',
     );
     const flow = { domainSeeds: [], steps: [] };
     const stubs = await startContractStubs(contracts, flow);
@@ -158,7 +157,7 @@ it('handles unscripted HTTP commands in causal order and rechecks guards, roles 
         ready,
         stubs.address(contextRef, location, ''),
       );
-      const target = navigation.template('confirm-payment')!.target;
+      const target = navigation.link('ev:confirm-payment')!.href;
       expect(
         (
           await call(target, receipt!.actorRef, {
@@ -170,7 +169,9 @@ it('handles unscripted HTTP commands in causal order and rechecks guards, roles 
       expect(await confirmed.json()).toMatchObject({ total_amount: 14 });
       const closed = await read();
       expect(closed).toMatchObject({ requestState: 'completed' });
-      expect(field(closed, '_templates')).toBeUndefined();
+      expect(field(closed, '_links')).not.toHaveProperty([
+        'ev:confirm-payment',
+      ]);
     } finally {
       await stubs.close();
     }

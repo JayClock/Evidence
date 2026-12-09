@@ -4,14 +4,12 @@ import {
   type ApiSelectionDocument,
   type workspacePaths,
 } from '@evidence/model-io';
-import type { HypermediaFormat } from '../hypermedia/format.js';
 import { planDelivery, type DeliveryPlan } from './deliveryPlan.js';
 import { writeDelivery } from './deliverySync.js';
 
 interface WorkspaceDraftOptions {
   workspace: ReturnType<typeof workspacePaths>;
   document: DomainModelDocument;
-  hypermediaFormat?: HypermediaFormat;
   selection?: ApiSelectionDocument;
   /** Set only when the caller is also committing a new route selection. */
   saveSelection?: boolean;
@@ -24,7 +22,6 @@ export async function syncWorkspaceDraft(
   {
     workspace,
     document,
-    hypermediaFormat,
     selection,
     saveSelection,
     isStillCurrent,
@@ -32,8 +29,7 @@ export async function syncWorkspaceDraft(
   }: WorkspaceDraftOptions,
   write = writeDelivery,
 ) {
-  const plan = await (planned ??
-    planDelivery(document, hypermediaFormat, selection));
+  const plan = await (planned ?? planDelivery(document, selection));
   if (!(await isStillCurrent())) return undefined;
   checkWorkspacePath(workspace.root, workspace.delivery, 'directory');
   const result = await write(workspace.delivery, plan, workspace.model, {

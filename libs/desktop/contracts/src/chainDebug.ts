@@ -29,7 +29,6 @@ export const ChainStartSchema = z.strictObject({
   rootPath: z.string().min(1),
   document: z.custom<DomainModelDocument>(isDomainModelDocumentShape),
   flowId: ref,
-  format: z.enum(['hal', 'hal-forms']),
   target: ChainTargetSchema,
 });
 export const ChainInvokeSchema = z.strictObject({

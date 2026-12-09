@@ -15,7 +15,6 @@ import { weaveHypermedia } from '../hypermedia/weaver.js';
 import {
   halSelf,
   type HypermediaAffordance,
-  type HypermediaFormat,
   type HypermediaLink,
 } from '../hypermedia/format.js';
 import {
@@ -37,9 +36,7 @@ export const buildDeliveryContract = (
     document,
     buildDeliveryRoutes(document),
   ).effectiveRoutes,
-  hypermediaFormat: HypermediaFormat = 'hal',
-): DeliveryContract =>
-  generateDeliveryContract(document, routes, hypermediaFormat).openapi;
+): DeliveryContract => generateDeliveryContract(document, routes).openapi;
 
 const hypermediaSchemasOf = ({ components: { schemas } }: DeliveryContract) =>
   Object.fromEntries(
@@ -98,7 +95,6 @@ export interface ModelDelivery extends DeliveryTopology {
   modelName: string;
   modelVersion: string;
   routes: readonly DeliveryRoute[];
-  hypermediaFormat: HypermediaFormat;
   hypermedia: readonly HypermediaLink[];
   affordances: readonly HypermediaAffordance[];
   openapi: DeliveryContract;
@@ -139,7 +135,6 @@ const limitationsOf = (
 /** Composes routes, topology and contract into one in-memory projection. */
 export const buildModelDelivery = (
   document: DomainModelDocument,
-  hypermediaFormat: HypermediaFormat = 'hal',
   routes?: readonly DeliveryRoute[],
   candidates?: readonly DeliveryRoute[],
   graph = createDomainGraph(document),
@@ -165,7 +160,6 @@ export const buildModelDelivery = (
   const contract = generateDeliveryContract(
     document,
     routes,
-    hypermediaFormat,
     hypermedia,
     policy,
   );
@@ -176,7 +170,6 @@ export const buildModelDelivery = (
     modelName: document.manifest.name,
     modelVersion: document.manifest.version,
     routes: contract.routes,
-    hypermediaFormat,
     hypermedia: hypermedia.links,
     affordances: hypermedia.affordances,
     ...topology,

@@ -60,7 +60,6 @@ export async function startContractStubs(
       document: source.model,
       runtime,
       routes: source.routes,
-      format: source.hypermediaFormat,
       hypermedia: {
         links: source.hypermedia,
         affordances: source.affordances,

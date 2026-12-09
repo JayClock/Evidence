@@ -23,7 +23,6 @@ export function renderAcceptanceSuite(
       modelId: projection.modelId,
       execution: projection.execution,
       skippedDerivations: projection.skippedDerivations,
-      hypermediaFormat: projection.hypermediaFormat,
       stages: projection.stages,
       responseSchemas: projection.responseSchemas,
       ...(projection.networkCoverage && {

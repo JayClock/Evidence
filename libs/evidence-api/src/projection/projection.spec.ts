@@ -70,25 +70,9 @@ describe('model-driven snapshots', () => {
     expect(releaseFilesOf(projected)).toEqual(outputs);
   });
 
-  it('switches formats without changing route, service, or navigation semantics', async () => {
+  it('rejects invalid navigation link metadata', async () => {
     const index = await fullLifecycleIndex();
     const hal = buildSelectedProjection({ index }).projection;
-    const forms = buildSelectedProjection({
-      index,
-      hypermediaFormat: 'hal-forms',
-    }).projection;
-    expect(hal.hypermediaFormat).toBe('hal');
-    expect(forms.hypermediaFormat).toBe('hal-forms');
-    for (const key of [
-      'routes',
-      'contexts',
-      'links',
-      'hypermedia',
-      'affordances',
-      'network',
-    ] as const)
-      expect(forms[key]).toEqual(hal[key]);
-    expect(validateProjection(forms)).toEqual([]);
     expect(
       validateProjection({
         ...hal,

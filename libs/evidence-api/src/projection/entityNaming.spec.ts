@@ -65,8 +65,8 @@ it('keeps public names and HAL stable with different entity IDs and multiple sig
   const project = (variant: string) => {
     const document = fixture(variant);
     const routes = buildDeliveryRoutes(document);
-    const projection = buildModelDelivery(document, undefined, routes);
-    const openapi = buildDeliveryContract(document, routes, 'hal-forms');
+    const projection = buildModelDelivery(document, routes);
+    const openapi = buildDeliveryContract(document, routes);
     const hypermedia = weaveHypermedia(document, routes);
     return {
       identities: routes.map(({ id, entityRef }) => ({ id, entityRef })),
@@ -74,7 +74,7 @@ it('keeps public names and HAL stable with different entity IDs and multiple sig
         operationId,
         method,
         path,
-        hal: renderHypermedia(hypermedia, id, { format: 'hal-forms' }),
+        hal: renderHypermedia(hypermedia, id),
       })),
       components: Object.keys(openapi.components.schemas).sort(),
       contexts: projection.contexts.map(({ name }) => name),

@@ -1,14 +1,11 @@
 import type { DeliveryCandidateRoute } from './reviewRoutes.js';
 import { isCanonicalDetailRoute, routeRequestRefs } from './routeHelpers.js';
 import {
-  halFormsTemplatePointer,
   halLinkPointer,
-  hypermediaActionPointer,
   OPEN_REQUEST_STATE_SAMPLE,
   routeOpensRequest,
   withOpenRequestStateSample,
   type HypermediaAffordance,
-  type HypermediaFormat,
 } from '../hypermedia/format.js';
 import {
   indexApiNetwork,
@@ -90,7 +87,6 @@ export type EntityApiView =
       readonly preHandoff: {
         readonly rel: string;
         readonly halText: string;
-        readonly halFormsText: string;
         readonly gateRoles: readonly string[];
       } | null;
       readonly write: {
@@ -184,13 +180,11 @@ export function resolveEntityApiView({
   entityRef,
   routes,
   network,
-  hypermediaFormat,
   flowStepRoute,
 }: {
   entityRef: string;
   routes: readonly DeliveryCandidateRoute[];
   network: ApiNetwork;
-  hypermediaFormat: HypermediaFormat;
   flowStepRoute: FlowStepRouteContext | null;
 }): EntityApiView {
   const entityRoutes = routes.filter((route) => route.entityRef === entityRef);
@@ -274,11 +268,7 @@ export function resolveEntityApiView({
     return {
       route,
       entryPoints: [
-        ...new Set(
-          affordances.map((action) =>
-            hypermediaActionPointer(action, hypermediaFormat),
-          ),
-        ),
+        ...new Set(affordances.map((action) => halLinkPointer(action.rel))),
       ],
       consumedOutputs: route.outputFields.flatMap((field) => {
         const name = fields?.get(field.name);
@@ -295,7 +285,6 @@ export function resolveEntityApiView({
       : {
           rel: entryAction.rel,
           halText: `↳ ${halLinkPointer(entryAction.rel)}`,
-          halFormsText: `↳ ${halFormsTemplatePointer(entryAction)}（含 target + ${entryAction.properties.filter((field) => field.required).length} 项必填声明）`,
           gateRoles: writeRoute.allowedRoleLabels,
         };
 

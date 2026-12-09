@@ -60,11 +60,8 @@ const entriesOf = (files: Record<string, string>): Entry[] =>
 const slicesOf = (files: Record<string, string>): Slice[] =>
   entriesOf(files).map((entry) => JSON.parse(files[cardKey(entry)]!));
 
-function project(
-  model = createAcceptanceModel(),
-  format: SuiteProjection['hypermediaFormat'] = 'hal',
-) {
-  const delivery = buildDelivery(model, format);
+function project(model = createAcceptanceModel()) {
+  const delivery = buildDelivery(model);
   const projection = projectAcceptanceTests(
     model,
     delivery.routes,
@@ -158,36 +155,32 @@ it('emits only byte-stable contract cards, a manifest and separate triage with B
   ).toEqual(['evidence-acceptance.json']);
 });
 
-it.each([
-  ['hal', 'application/hal+json', '_links'],
-  ['hal-forms', 'application/prs.hal-forms+json', '_templates'],
-] as const)(
-  'specializes the shared contract for %s',
-  (format, mediaType, actionContainer) => {
-    const { projection, context } = project(undefined, format);
-    const files = renderIndex(projection, context);
-    expect(indexOf(files)).toMatchObject({
-      model: { hypermediaFormat: format, mediaType },
-      contract: {
-        hypermedia: {
-          mediaType,
-          actionContainer,
-          curie: { name: 'ev', templated: true },
-        },
+it('describes the shared HAL contract', () => {
+  const mediaType = 'application/hal+json';
+  const actionContainer = '_links';
+  const { projection, context } = project();
+  const files = renderIndex(projection, context);
+  expect(indexOf(files)).toMatchObject({
+    model: { mediaType },
+    contract: {
+      hypermedia: {
+        mediaType,
+        actionContainer,
+        curie: { name: 'ev', templated: true },
       },
-    });
-    const slices = slicesOf(files);
-    expect(slices.length).toBeGreaterThan(0);
-    for (const slice of slices) {
-      expect(slice.refs.get?.operation).toMatch(/paths\/.+\.json#\/get$/);
-    }
-    expect(indexOf(files).domainResources).toEqual({
-      contexts: [],
-      routes: [],
-      seeds: [],
-    });
-  },
-);
+    },
+  });
+  const slices = slicesOf(files);
+  expect(slices.length).toBeGreaterThan(0);
+  for (const slice of slices) {
+    expect(slice.refs.get?.operation).toMatch(/paths\/.+\.json#\/get$/);
+  }
+  expect(indexOf(files).domainResources).toEqual({
+    contexts: [],
+    routes: [],
+    seeds: [],
+  });
+});
 
 it('changes the slice digest for a referenced schema, rule or Bruno edit without changing its card', async () => {
   const { projection, context } = project();
@@ -262,7 +255,6 @@ function syntheticProjection(steps: SuiteStep[]): SuiteProjection {
       auth: DEFAULT_WORKSPACE_CONFIG.delivery.auth,
       acceptance: DEFAULT_WORKSPACE_CONFIG.acceptance,
     },
-    hypermediaFormat: 'hal',
     stages: [{ tier: 'smoke', bailOnFailure: true }],
     flows: [
       {
@@ -415,11 +407,7 @@ it.each([
       `${root}/.evidence/model`,
     );
     expect(issues).toEqual([]);
-    const delivery = buildDelivery(
-      model,
-      undefined,
-      readDeliverySelection(root),
-    );
+    const delivery = buildDelivery(model, readDeliverySelection(root));
     const projection = projectAcceptanceTests(
       model,
       delivery.routes,

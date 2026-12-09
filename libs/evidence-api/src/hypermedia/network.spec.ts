@@ -181,22 +181,19 @@ it('checks each modeled breach relationship against the active branch affordance
   );
 });
 
-it.each(['hal', 'hal-forms'] as const)(
-  'keeps network and fixture routing headers out of %s OpenAPI',
-  (format) => {
-    const snapshot = buildSelectedDelivery(model, format);
-    expect(snapshot.openapi.openapi).toBe('3.1.0');
-    expect(JSON.stringify(snapshot.openapi)).not.toMatch(
-      /"(?:network|prunedEdges|brokenByOverlay|x-evidence-asof)"/,
-    );
-    expect(validateProjection(snapshot)).toEqual([]);
-    const { network: _network, ...withoutNetwork } = snapshot;
-    expect(validateProjection(withoutNetwork)).not.toEqual([]);
-    expect(
-      validateProjection({ ...snapshot, schemaVersion: '12.0' }),
-    ).not.toEqual([]);
-  },
-);
+it('keeps network and fixture routing headers out of HAL OpenAPI', () => {
+  const snapshot = buildSelectedDelivery(model);
+  expect(snapshot.openapi.openapi).toBe('3.1.0');
+  expect(JSON.stringify(snapshot.openapi)).not.toMatch(
+    /"(?:network|prunedEdges|brokenByOverlay|x-evidence-asof)"/,
+  );
+  expect(validateProjection(snapshot)).toEqual([]);
+  const { network: _network, ...withoutNetwork } = snapshot;
+  expect(validateProjection(withoutNetwork)).not.toEqual([]);
+  expect(
+    validateProjection({ ...snapshot, schemaVersion: '12.0' }),
+  ).not.toEqual([]);
+});
 
 it('queries selected entrances, canonical reads and role-scoped action input', () => {
   const allowed = item.allowedPartyRoleRefs[0]!;

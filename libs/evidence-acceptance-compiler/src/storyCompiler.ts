@@ -16,7 +16,6 @@ import {
   type BoundStoryFlow,
   type BoundStoryStep,
   type DeliveryRoute,
-  type HypermediaFormat,
   type HypermediaGraph,
 } from '@evidence/api/delivery';
 import { domainSeedResourceId, expandPath } from './pathValues.js';
@@ -56,7 +55,6 @@ export function projectStory(
   navigationOf: (routeId: string) => HypermediaGraph,
   readRoutes: ReadonlyMap<string, DeliveryRoute>,
   seedRoutes: ReadonlyMap<string, DeliveryRoute>,
-  format: HypermediaFormat,
   asyncPoll: WorkspaceAcceptanceConfig['asyncPoll'],
 ): AcceptanceFlow {
   const cases = new Map<string, Case>();
@@ -325,7 +323,7 @@ export function projectStory(
       ...((status === 201 || status === 202) && { requiresLocation: true }),
       ...(generatedId !== undefined && { generatedId }),
       ...(hasRepresentation(status)
-        ? requirementsOf(navigation, format)
+        ? requirementsOf(navigation)
         : { requiredLinkRels: [] }),
       inputs,
       assertions,
@@ -440,20 +438,12 @@ export function projectStory(
             .affordances.includes(action);
           if (!required && names.some((name) => !sources.has(name))) continue;
           const optional = required ? {} : { optional: true as const };
-          step.navigation =
-            format === 'hal-forms'
-              ? {
-                  kind: 'follow-template',
-                  fromStepRef: source.ref,
-                  key: action.actionKey,
-                  ...optional,
-                }
-              : {
-                  kind: 'follow-hal',
-                  fromStepRef: source.ref,
-                  rel: action.rel,
-                  ...optional,
-                };
+          step.navigation = {
+            kind: 'follow-hal',
+            fromStepRef: source.ref,
+            rel: action.rel,
+            ...optional,
+          };
         }
         break;
       }
@@ -518,17 +508,14 @@ export function projectStory(
     step.asyncPoll = {
       ...asyncPoll,
       ...(read!.requiresAuth === false && { omitAuth: true }),
-      ...requirementsOf(
-        {
-          links: detailNavigation.links.filter((l) =>
-            available
-              .get(step.ref)
-              ?.links.some((link) => link.targetRouteId === l.targetRouteId),
-          ),
-          affordances: [],
-        },
-        format,
-      ),
+      ...requirementsOf({
+        links: detailNavigation.links.filter((l) =>
+          available
+            .get(step.ref)
+            ?.links.some((link) => link.targetRouteId === l.targetRouteId),
+        ),
+        affordances: [],
+      }),
       results,
     };
   }

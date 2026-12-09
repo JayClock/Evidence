@@ -3,11 +3,7 @@ export {
   type CandidateRouteEntry,
 } from './projection/routeSelection.js';
 export type { ApiSelectionDocument } from '@evidence/model-io';
-export {
-  hypermediaFormatOf,
-  HYPERMEDIA_MEDIA_TYPES,
-  type HypermediaFormat,
-} from './hypermedia/format.js';
+export { HAL_MEDIA_TYPE } from './hypermedia/format.js';
 
 export { syncWorkspaceDraft } from './publish/workspaceDraft.js';
 export { projectCandidateReviewRoutes } from './projection/reviewRoutes.js';
@@ -30,7 +26,6 @@ export { prettyCanonicalJson as canonicalJson } from '@evidence/schema';
 export {
   readOpenApiContractFiles,
   readPublishedContract,
-  readPublishedHypermediaFormat,
 } from './model/publishedContract.js';
 
 export { loadModel, loadModelFromDocument } from './model/modelIndex.js';

@@ -29,30 +29,20 @@ export function networkCoverageOf(
     const byRef = new Map(flow.steps.map((step) => [step.ref, step]));
     for (const step of flow.steps) {
       if (!succeeded(step)) continue;
-      // A required link or template is checked on this exact response.
+      // A required link is checked on this exact response.
       for (const edge of outgoing.get(step.route.id) ?? []) {
         if (!edge.affordance) continue;
-        if (
-          step.requiredLinkRels.includes(edge.rel) ||
-          step.requiredTemplateKeys?.includes(edge.affordance.actionKey)
-        )
-          covered.add(edge.id);
+        if (step.requiredLinkRels.includes(edge.rel)) covered.add(edge.id);
       }
       const actions = (incoming.get(step.route.id) ?? []).filter(
         (edge) => edge.affordance && !covered.has(edge.id),
       );
       if (!actions.length) continue;
       const navigation = step.navigation;
-      if (
-        navigation.kind === 'follow-hal' ||
-        navigation.kind === 'follow-template'
-      ) {
+      if (navigation.kind === 'follow-hal') {
         const producer = byRef.get(navigation.fromStepRef);
         for (const edge of actions) {
-          const matches =
-            navigation.kind === 'follow-hal'
-              ? edge.rel === navigation.rel
-              : edge.affordance?.actionKey === navigation.key;
+          const matches = edge.rel === navigation.rel;
           if (
             matches &&
             producer?.route.id === edge.sourceId &&
@@ -62,7 +52,7 @@ export function networkCoverageOf(
         }
       }
       // A breach Story can bind the conditional write by path. The successful
-      // dependency establishes the source instance even when no template is asserted.
+      // dependency establishes the source instance even when no link is asserted.
       const pending = [...step.dependencies];
       const visited = new Set<string>();
       const sources = new Set<string>();

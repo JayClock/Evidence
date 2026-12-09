@@ -27,12 +27,7 @@ export async function loadExample(name: string) {
   const { delivery, acceptance } = resolveWorkspaceConfig(
     readWorkspaceConfig(root),
   );
-  const snapshot = buildDelivery(
-    document,
-    delivery.hypermediaFormat,
-    selection,
-    delivery,
-  );
+  const snapshot = buildDelivery(document, selection, delivery);
   expect(
     snapshot.diagnostics.filter(({ severity }) => severity === 'error'),
   ).toEqual([]);

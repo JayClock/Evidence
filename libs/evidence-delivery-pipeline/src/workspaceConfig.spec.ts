@@ -17,7 +17,7 @@ it('uses only v2 config and explicit flags, ignoring published artifacts', async
     await mkdir(workspace.release, { recursive: true });
     await writeFile(
       path.join(workspace.release, 'openapi.json'),
-      '{"components":{"schemas":{"HALFormsTemplates":{}}}}',
+      '{"components":{"schemas":{"UnrelatedSchema":{}}}}',
     );
     await mkdir(workspace.acceptance, { recursive: true });
     await writeFile(path.join(workspace.acceptance, 'suite.json'), '{}');
@@ -30,11 +30,11 @@ it('uses only v2 config and explicit flags, ignoring published artifacts', async
       acceptance: { asyncPoll: { maxAttempts: 12 } },
     });
     const { effectiveConfig } = readWorkspaceDeliverableInputs(workspace, {
-      overrides: { hypermediaFormat: 'hal-forms' },
+      overrides: { agentsMd: false },
     });
     expect(effectiveConfig.delivery).toMatchObject({
       bruno: false,
-      hypermediaFormat: 'hal-forms',
+      agentsMd: false,
       pagination: { style: 'cursor', defaultPageSize: 20 },
     });
     expect(effectiveConfig.acceptance.asyncPoll).toEqual({

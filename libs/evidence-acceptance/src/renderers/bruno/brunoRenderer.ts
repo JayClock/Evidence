@@ -3,7 +3,7 @@ import {
   jsonToBruV2,
   jsonToCollectionBru,
 } from '@usebruno/lang';
-import { HYPERMEDIA_MEDIA_TYPES } from '@evidence/api/delivery';
+import { HAL_MEDIA_TYPE } from '@evidence/api/delivery';
 import { readResponsePath } from '@evidence/fulfillment';
 import { digestBytes } from '@evidence/schema';
 import type {
@@ -132,7 +132,7 @@ export function renderBruno(
   const { clockHeader } = acceptance;
   const host = new URL(acceptance.targetHost).origin;
   const credentials = new Set<string>();
-  const mediaType = HYPERMEDIA_MEDIA_TYPES[projection.hypermediaFormat];
+  const mediaType = HAL_MEDIA_TYPE;
   const override =
     options.asOf === undefined
       ? undefined
@@ -236,11 +236,7 @@ export function renderBruno(
       if (body !== undefined) script.push(`req.setBody(${body});`);
       if (navigation.kind !== 'entry') {
         const rel =
-          navigation.kind === 'follow-location'
-            ? 'Location'
-            : navigation.kind === 'follow-template'
-              ? navigation.key
-              : navigation.rel;
+          navigation.kind === 'follow-location' ? 'Location' : navigation.rel;
         const variable = outgoing
           .get(navigation.fromStepRef)
           ?.get(addressKey(navigation))?.variable;

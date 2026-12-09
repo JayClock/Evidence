@@ -3,12 +3,7 @@ import type {
   DeliveryRoute,
 } from '../projection/routes.js';
 
-export type HypermediaFormat = 'hal' | 'hal-forms';
-
-export const HYPERMEDIA_MEDIA_TYPES = {
-  hal: 'application/hal+json',
-  'hal-forms': 'application/prs.hal-forms+json',
-} as const satisfies Record<HypermediaFormat, string>;
+export const HAL_MEDIA_TYPE = 'application/hal+json';
 
 export const EVIDENCE_CURIE = {
   name: 'ev',
@@ -20,21 +15,6 @@ export const halSelf = (href: string) => ({
   curies: [{ ...EVIDENCE_CURIE }],
   self: { href, ...(href.includes('{') && { templated: true }) },
 });
-
-/** Generated HAL-FORMS contracts register their template component even with no selected routes. */
-export function hypermediaFormatOf(contract: object): HypermediaFormat {
-  const components = 'components' in contract && contract.components;
-  const schemas =
-    components &&
-    typeof components === 'object' &&
-    'schemas' in components &&
-    components.schemas;
-  return schemas &&
-    typeof schemas === 'object' &&
-    Object.hasOwn(schemas, 'HALFormsTemplates')
-    ? 'hal-forms'
-    : 'hal';
-}
 
 export interface HypermediaLink {
   sourceRouteId: string;
@@ -68,19 +48,6 @@ export interface HypermediaAffordance {
 
 export const halLinkPointer = (rel: string): string =>
   `_links[${JSON.stringify(rel)}].href`;
-
-export const halFormsTemplatePointer = ({
-  actionKey,
-}: Pick<HypermediaAffordance, 'actionKey'>): string =>
-  `_templates[${JSON.stringify(actionKey)}]`;
-
-export const hypermediaActionPointer = (
-  affordance: Pick<HypermediaAffordance, 'rel' | 'actionKey'>,
-  format: HypermediaFormat,
-): string =>
-  format === 'hal-forms'
-    ? halFormsTemplatePointer(affordance)
-    : halLinkPointer(affordance.rel);
 
 export const OPEN_REQUEST_STATE_SAMPLE = {
   name: 'requestState',
@@ -121,17 +88,8 @@ export interface HalLinkObject {
   name?: string;
 }
 
-export interface HalFormsTemplate {
-  title: string;
-  method: 'POST';
-  target: string;
-  contentType: HypermediaAffordance['contentType'];
-  properties: readonly AffordanceProperty[];
-}
-
 interface RenderOptions {
   selfHref?: string;
-  format?: HypermediaFormat;
   includeConditionalActions?: boolean;
 }
 
@@ -140,7 +98,7 @@ export const halLinksFor = (
   links: readonly HypermediaLink[],
   affordances: readonly HypermediaAffordance[],
   routeId: string,
-  { format = 'hal', includeConditionalActions = false }: RenderOptions = {},
+  { includeConditionalActions = false }: RenderOptions = {},
 ): Record<string, HalLinkObject | HalLinkObject[]> => {
   const rendered = new Map<string, HalLinkObject | HalLinkObject[]>([
     ['curies', [{ ...EVIDENCE_CURIE }]],
@@ -169,39 +127,19 @@ export const halLinksFor = (
         `Conflicting HAL link cardinality for ${rel} on ${routeId}`,
       );
   }
-  if (format === 'hal') {
-    for (const action of affordances) {
-      if (
-        action.sourceRouteId !== routeId ||
-        (action.breachBranch && !includeConditionalActions)
-      )
-        continue;
-      rendered.set(action.rel, {
-        href: action.target,
-        ...(action.target.includes('{') && { templated: true }),
-      });
-    }
+  for (const action of affordances) {
+    if (
+      action.sourceRouteId !== routeId ||
+      (action.breachBranch && !includeConditionalActions)
+    )
+      continue;
+    rendered.set(action.rel, {
+      href: action.target,
+      ...(action.target.includes('{') && { templated: true }),
+    });
   }
   return Object.fromEntries(rendered);
 };
-
-export const halTemplatesFor = (
-  affordances: readonly HypermediaAffordance[],
-  routeId: string,
-  includeConditionalActions = false,
-): Record<string, HalFormsTemplate> =>
-  Object.fromEntries(
-    affordances
-      .filter(
-        (action) =>
-          action.sourceRouteId === routeId &&
-          (includeConditionalActions || !action.breachBranch),
-      )
-      .map(({ actionKey, title, target, contentType, properties }) => [
-        actionKey,
-        { title, method: 'POST', target, contentType, properties },
-      ]),
-  );
 
 export const renderHypermedia = (
   { links, affordances }: HypermediaGraph,
@@ -211,9 +149,5 @@ export const renderHypermedia = (
   const _links = halLinksFor(links, affordances, routeId, options);
   if (!_links.self && options.selfHref)
     _links.self = halSelf(options.selfHref).self;
-  const _templates =
-    options.format === 'hal-forms'
-      ? halTemplatesFor(affordances, routeId, options.includeConditionalActions)
-      : {};
-  return { _links, ...(Object.keys(_templates).length > 0 && { _templates }) };
+  return { _links };
 };

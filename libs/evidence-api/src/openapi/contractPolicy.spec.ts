@@ -34,7 +34,6 @@ it.each(['cursor', 'offset'] as const)(
     });
     const { openapi, routes } = buildDelivery(
       model,
-      'hal',
       selectAllRoutes(model),
       delivery,
     );

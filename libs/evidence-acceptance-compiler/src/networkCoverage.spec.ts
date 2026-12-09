@@ -93,9 +93,9 @@ it('reports each active edge and counts authored navigation and bound breach act
       step('confirm', {
         dependencies: ['request'],
         navigation: {
-          kind: 'follow-template',
+          kind: 'follow-hal',
           fromStepRef: 'request',
-          key: 'confirm',
+          rel: 'ev:confirm',
         },
       }),
       step('refund', { dependencies: ['request'] }),

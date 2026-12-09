@@ -102,7 +102,6 @@ export function deriveHttpFlows(
               requiresLocation: undefined,
               assertions: {},
               requiredLinkRels: [],
-              requiredTemplateKeys: undefined,
               responseSchemaRef: undefined,
               ...changes,
             },

@@ -1,11 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { createServer, type RequestListener } from 'node:http';
 import type { AddressInfo } from 'node:net';
-import {
-  EVIDENCE_CURIE,
-  HYPERMEDIA_MEDIA_TYPES,
-  type HypermediaFormat,
-} from '@evidence/api/delivery';
+import { EVIDENCE_CURIE, HAL_MEDIA_TYPE } from '@evidence/api/delivery';
 
 async function listen(handler: RequestListener) {
   const server = createServer(handler);
@@ -35,15 +31,13 @@ export async function withPaymentServer<T>(
     split = false,
     asynchronous = false,
     templatedResult = false,
-    hypermediaFormat = 'hal',
   }: {
     split?: boolean;
     asynchronous?: boolean;
     templatedResult?: boolean;
-    hypermediaFormat?: HypermediaFormat;
   } = {},
 ): Promise<T> {
-  const mediaType = HYPERMEDIA_MEDIA_TYPES[hypermediaFormat];
+  const mediaType = HAL_MEDIA_TYPE;
   const agreements = new Set<string>();
   const inquiries = new Set<string>();
   const payments = new Map<
@@ -79,26 +73,10 @@ export async function withPaymentServer<T>(
           self: { href },
           curies: [EVIDENCE_CURIE],
           ...links,
-          ...(hypermediaFormat === 'hal' &&
-            Object.fromEntries(
-              actions.map(([key, target]) => [`ev:${key}`, { href: target }]),
-            )),
+          ...Object.fromEntries(
+            actions.map(([key, target]) => [`ev:${key}`, { href: target }]),
+          ),
         },
-        ...(hypermediaFormat === 'hal-forms' &&
-          actions.length > 0 && {
-            _templates: Object.fromEntries(
-              actions.map(([key, target]) => [
-                key,
-                {
-                  title: key,
-                  method: 'POST',
-                  target,
-                  contentType: 'application/json',
-                  properties: [],
-                },
-              ]),
-            ),
-          }),
       };
     };
     const created = (

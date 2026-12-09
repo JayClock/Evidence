@@ -162,13 +162,9 @@ export function fingerprintFlow(
       requiresLocation: step.requiresLocation,
       generatedId: step.generatedId,
       requiredLinkRels: [...step.requiredLinkRels].sort(),
-      requiredTemplateKeys: [...(step.requiredTemplateKeys ?? [])].sort(),
       asyncPoll: asyncPoll && {
         ...asyncPoll,
         requiredLinkRels: [...asyncPoll.requiredLinkRels].sort(),
-        requiredTemplateKeys: [
-          ...(asyncPoll.requiredTemplateKeys ?? []),
-        ].sort(),
         results: asyncPoll.results.map((result) => ({
           ...result,
           afterStepRef: indexes.get(result.afterStepRef),
@@ -239,7 +235,6 @@ export function selectAcceptanceFlows(
       const prior = previous.get(flow.id);
       if (
         !prior ||
-        source.hypermediaFormat !== baseline?.hypermediaFormat ||
         !equalJsonData(source.execution.auth, baseline.execution.auth) ||
         source.execution.acceptance.clockHeader !==
           baseline.execution.acceptance.clockHeader ||

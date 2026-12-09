@@ -55,15 +55,11 @@ export function responseExpression(path: string, ref: string): string {
 
 export function addressKey(navigation: LinkedNavigation): string {
   if (navigation.kind === 'follow-location') return 'location';
-  if (navigation.kind === 'follow-template')
-    return `template:${navigation.key}`;
   return `link:${JSON.stringify([navigation.rel, navigation.name])}`;
 }
 
 export function addressExpression(navigation: LinkedNavigation): string {
   if (navigation.kind === 'follow-location') return 'res.getHeader("location")';
-  if (navigation.kind === 'follow-template')
-    return `res.body?._templates?.[${JSON.stringify(navigation.key)}]`;
   return `res.body?._links?.[${JSON.stringify(navigation.rel)}]`;
 }
 
@@ -74,12 +70,6 @@ export function readAddress(
   const load = `const value = bru.getVar(${JSON.stringify(variable)});`;
   if (navigation.kind === 'follow-location')
     return [load, 'const templated = false;', 'let href = value;'];
-  if (navigation.kind === 'follow-template')
-    return [
-      load,
-      'const templated = true;',
-      'let href = value?.method === "POST" && value?.contentType === "application/json" ? value.target : undefined;',
-    ];
   const named =
     navigation.name === undefined
       ? ''

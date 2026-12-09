@@ -1,7 +1,6 @@
 import {
   assertOpenApiContract,
   hasContractErrors,
-  HYPERMEDIA_MEDIA_TYPES,
   type EvidenceApiSnapshot,
 } from '@evidence/api';
 import { OasdiffRunner, type OasdiffComparison } from './oasdiffRunner.js';
@@ -40,15 +39,6 @@ export const compareContracts = async (
     { ...target.openapi },
     runner,
   );
-  if (base.hypermediaFormat !== target.hypermediaFormat) {
-    const text = `Hypermedia format changed from ${HYPERMEDIA_MEDIA_TYPES[base.hypermediaFormat]} to ${HYPERMEDIA_MEDIA_TYPES[target.hypermediaFormat]}.`;
-    comparison.changes = [
-      { id: 'evidence-hypermedia-format-changed', text, level: 3 },
-      ...comparison.changes,
-    ];
-    comparison.hasBreakingChanges = true;
-    comparison.changelog = `**${text}**\n\n${comparison.changelog}`;
-  }
   return {
     ...comparison,
     baseModelDigest: base.digests.model,

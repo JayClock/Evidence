@@ -1,6 +1,6 @@
 import type { AcceptanceProjection } from '@evidence/acceptance-compiler';
 import { parseResponsePath, readResponsePath } from '@evidence/fulfillment';
-import { HYPERMEDIA_MEDIA_TYPES } from '@evidence/api/delivery';
+import { HAL_MEDIA_TYPE } from '@evidence/api/delivery';
 
 const pointerPart = (value: string | number) =>
   String(value).replaceAll('~', '~0').replaceAll('/', '~1');
@@ -50,7 +50,7 @@ export function renderArazzo(
         parameters.push({
           name: 'Accept',
           in: 'header',
-          value: HYPERMEDIA_MEDIA_TYPES[projection.hypermediaFormat],
+          value: HAL_MEDIA_TYPE,
         });
         if (
           auth.scheme === 'header' &&
@@ -118,7 +118,6 @@ export function renderArazzo(
           'x-evidence-checks': {
             assertions: step.assertions,
             requiredLinkRels: step.requiredLinkRels,
-            requiredTemplateKeys: step.requiredTemplateKeys,
             roleRef: step.actingRoleRef,
             actorSlot: step.actorSlot,
             omitAuth: step.omitAuth,

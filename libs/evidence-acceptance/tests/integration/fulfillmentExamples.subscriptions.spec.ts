@@ -490,7 +490,6 @@ it('preloads nested domain details into each local HTTP stub', async () => {
     workspace,
     [publishing.id],
     suite.modelId,
-    suite.hypermediaFormat,
   );
   const stubs = await startContractStubs(contracts, paid);
   try {

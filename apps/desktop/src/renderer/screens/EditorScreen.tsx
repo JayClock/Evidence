@@ -32,7 +32,6 @@ import { AgentSessionProvider } from '../state/AgentSessionState';
 import { useEditorSession } from '../state/useEditorSession';
 import { EditorCanvasStage } from './editor/EditorCanvasStage';
 import { EngineeringChainToolbar } from './editor/EngineeringChainToolbar';
-import type { ChainSnapshot } from '@evidence/desktop-contracts/chainDebug';
 import { EditorDetailsRail } from './editor/EditorDetailsRail';
 import { EditorHeader } from './editor/EditorHeader';
 import { ProjectLoader } from './editor/ProjectLoader';
@@ -156,17 +155,12 @@ const EditorWorkspace = ({
   const { persistence } = state;
   const pendingPersistence = persistence.kind !== 'persisted';
   const externalConflict = persistence.kind === 'conflict';
-  const [formatRevision, setFormatRevision] = useState(0);
-  const [savingFormat, setSavingFormat] = useState(false);
-  const [waitingForFormat, setWaitingForFormat] =
-    useState<ChainSnapshot['format']>();
-  const [formatError, setFormatError] = useState<string>();
   const delivery = useDeliveryHub(
     window.evidenceAPI.projects,
     project.rootPath,
     state.session,
     initialDocument,
-    (ai?.settingsRevision ?? 0) + formatRevision,
+    ai?.settingsRevision ?? 0,
   );
   const engineering = surfaces.canvasLens === 'engineering';
   const [debugFlow, setDebugFlow] = useState<string>();
@@ -178,60 +172,22 @@ const EditorWorkspace = ({
     storyFlows?.find(({ kind }) => kind === 'primary') ??
     storyFlows?.[0]
   )?.storyId;
-  const chainFormat = delivery.analysis?.hypermediaFormat;
-  if (waitingForFormat !== undefined && waitingForFormat === chainFormat)
-    setWaitingForFormat(undefined);
-  const changingFormat =
-    savingFormat ||
-    (!delivery.error &&
-      waitingForFormat !== undefined &&
-      waitingForFormat !== chainFormat);
-  const changeFormat = async (format: ChainSnapshot['format']) => {
-    if (format === chainFormat || changingFormat) return;
-    setSavingFormat(true);
-    setFormatError(undefined);
-    const settings = window.evidenceAPI.settings;
-    try {
-      const before = await settings.getWorkspace(project.rootPath);
-      if (!before.success) throw new Error(before.error);
-      const result = await settings.updateWorkspace({
-        rootPath: project.rootPath,
-        expectedRevision: before.data.revision,
-        config: {
-          ...before.data.config,
-          delivery: {
-            ...before.data.config.delivery,
-            hypermediaFormat: format,
-          },
-        },
-      });
-      if (!result.success) throw new Error(result.error);
-      setWaitingForFormat(format);
-      setFormatRevision((revision) => revision + 1);
-    } catch (error) {
-      setFormatError(error instanceof Error ? error.message : String(error));
-    } finally {
-      setSavingFormat(false);
-    }
-  };
   const chainEnabled =
     engineering &&
     !reviewPending &&
     !delivery.stale &&
     !ledgerActive &&
-    !isDeliveryOpen &&
-    !changingFormat;
+    !isDeliveryOpen;
   const chainRequest = useMemo(
     () =>
-      delivery.analysis && chainFormat && flowId
+      delivery.analysis && flowId
         ? {
             rootPath: project.rootPath,
             document: state.document,
             flowId,
-            format: chainFormat,
           }
         : undefined,
-    [project.rootPath, state.document, flowId, chainFormat, delivery.analysis],
+    [project.rootPath, state.document, flowId, delivery.analysis],
   );
   const deliverySync =
     !delivery.stale && delivery.analysis?.savedDelivery
@@ -318,18 +274,7 @@ const EditorWorkspace = ({
           openCommands={() => setPaletteOpen(true)}
         />
 
-        {engineering && !ledgerActive && (
-          <EngineeringChainToolbar
-            format={chainFormat}
-            changing={changingFormat || delivery.stale || reviewPending}
-            onFormat={(format) => void changeFormat(format)}
-          />
-        )}
-        {formatError && (
-          <p role="alert" className="px-3 text-xs text-destructive">
-            {formatError}
-          </p>
-        )}
+        {engineering && !ledgerActive && <EngineeringChainToolbar />}
         {liveModel.error === null ? null : (
           <p role="alert">实时诊断同步失败：{liveModel.error}</p>
         )}

@@ -37,7 +37,6 @@
         "tier": "smoke"
       }
     ],
-    "hypermediaFormat": "hal",
     "modelId": "smoke",
     "responseSchemas": {
       "payment": {

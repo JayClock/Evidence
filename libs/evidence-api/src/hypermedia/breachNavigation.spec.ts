@@ -3,7 +3,7 @@ import { validateProjection } from '../testing/validateProjection.js';
 import { buildSelectedDelivery } from '../testing/selectedRoutes.js';
 import { operationFor } from '../testing/contract.js';
 import { procurementEvolution } from '../testing/procurement.js';
-import { halLinksFor, halTemplatesFor } from './format.js';
+import { halLinksFor } from './format.js';
 
 const modeledBranches = () => {
   let model = procurementEvolution()[3]!;
@@ -147,16 +147,8 @@ it('omits conditional links from static examples unless explicitly requested', (
   )!;
   expect(halLinksFor([], candidates, source)).not.toHaveProperty([branch.rel]);
   expect(
-    Object.keys(
-      halLinksFor([], candidates, source, {
-        includeConditionalActions: true,
-      }),
-    ),
-  ).toContain(branch.rel);
-  expect(halTemplatesFor(candidates, source)).not.toHaveProperty(
-    branch.actionKey,
-  );
-  expect(
-    halTemplatesFor(candidates, source, true)[branch.actionKey],
-  ).toMatchObject({ target: branch.target, method: 'POST' });
+    halLinksFor([], candidates, source, {
+      includeConditionalActions: true,
+    })[branch.rel],
+  ).toMatchObject({ href: branch.target });
 });

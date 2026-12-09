@@ -57,13 +57,12 @@ afterEach(async () => {
 it('guards workspace reads and writes and regenerates artifacts after saving resolved settings', async () => {
   const previous = await snapshot();
   expect(previous.config.delivery).toMatchObject({
-    hypermediaFormat: 'hal',
     bruno: true,
     githubWorkflows: true,
   });
   const config = {
     ...previous.config,
-    delivery: { ...previous.config.delivery, hypermediaFormat: 'hal-forms' },
+    delivery: { ...previous.config.delivery, bruno: false },
   };
   const request = {
     rootPath: workspace.root,

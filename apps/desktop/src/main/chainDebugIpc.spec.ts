@@ -30,7 +30,6 @@ const request = (id: string) => ({
   id,
   rootPath: '/models/p',
   flowId: 'payment',
-  format: 'hal',
   target: { mode: 'stub' },
   document: createEmptyDomainModel(),
 });

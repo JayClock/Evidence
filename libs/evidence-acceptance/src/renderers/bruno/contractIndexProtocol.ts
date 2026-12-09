@@ -1,8 +1,4 @@
-import {
-  EVIDENCE_CURIE,
-  HYPERMEDIA_MEDIA_TYPES,
-  type HypermediaFormat,
-} from '@evidence/api/delivery';
+import { EVIDENCE_CURIE, HAL_MEDIA_TYPE } from '@evidence/api/delivery';
 import { WORKSPACE_RELATIVE_PATHS } from '@evidence/model-io';
 import {
   authHeadersOf,
@@ -28,11 +24,9 @@ export const indexPaths = {
 } as const;
 
 export function protocolContract(
-  format: HypermediaFormat,
   auth: DeliveryProjectionPolicy['auth'],
   acceptance: WorkspaceAcceptanceConfig,
 ) {
-  const forms = format === 'hal-forms';
   return {
     readOnlyPaths: [`${evidenceDir}/`],
     avoidLoadingFullFiles: [
@@ -95,17 +89,14 @@ export function protocolContract(
       },
     ],
     hypermedia: {
-      format,
-      mediaType: HYPERMEDIA_MEDIA_TYPES[format],
-      actionContainer: forms ? '_templates' : '_links',
+      mediaType: HAL_MEDIA_TYPE,
+      actionContainer: '_links',
       curie: EVIDENCE_CURIE,
       invariants: [
         'Use the declared media type for successful representations; always emit _links.self and _links.curies.',
         'On 201/202, publish the concrete itemPath in Location; the decoded leaf of Location and _links.self.href must equal the generated body.id.',
         'Emit modeled structural links and select available actions using resource state, caller role and asOf.',
-        forms
-          ? 'Emit POST actions as _templates[actionKey] with title, method: POST, target, contentType: application/json and properties.'
-          : 'Emit POST actions as _links[rel] with href and templated: true when the URI requires bindings.',
+        'Emit POST actions as _links[rel] with href and templated: true when the URI requires bindings.',
         'On 202, Location addresses the request item; its GET exposes ev:result when the result becomes available.',
       ],
     },
@@ -137,7 +128,7 @@ export const triageCatalog = {
       id: 'pre-request-missing-target',
       symptom: 'Missing ev:... target / Unbound URI variable',
       cause:
-        'An earlier response omitted a link or template, returned an ID inconsistent with Location/self, or earlier prefix steps were skipped.',
+        'An earlier response omitted a link, returned an ID inconsistent with Location/self, or earlier prefix steps were skipped.',
       fix: 'Emit applicable hypermedia from the slice file, check response identity and URI bindings, and run the full prefixCommand.',
     },
     {

@@ -1,17 +1,13 @@
 import {
-  hypermediaActionPointer,
+  halLinkPointer,
   routeOpensRequest,
   withOpenRequestStateSample,
 } from './format.js';
 
-it('formats pointers from the relation and exact template key independently', () => {
-  const affordance = { rel: 'ev:start', actionKey: 'submit"order' } as const;
-
-  expect(hypermediaActionPointer(affordance, 'hal')).toBe(
-    '_links["ev:start"].href',
-  );
-  expect(hypermediaActionPointer(affordance, 'hal-forms')).toBe(
-    String.raw`_templates["submit\"order"]`,
+it('formats pointers from the exact relation', () => {
+  expect(halLinkPointer('ev:start')).toBe('_links["ev:start"].href');
+  expect(halLinkPointer('ev:submit"order')).toBe(
+    String.raw`_links["ev:submit\"order"].href`,
   );
 });
 

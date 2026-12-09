@@ -61,7 +61,7 @@ const agreement = candidateRoute(
       id: 'purchase-1',
       unit_price: 250,
       unused: 90,
-      _templates: { 'submit-delivery': { target: '/deliver' } },
+      _links: { 'ev:delivery': { href: '/deliver' } },
     }),
   }),
 );
@@ -140,7 +140,6 @@ const options = {
   entityRef,
   flowStepRoute: step,
   routes: [agreement, stock, extra, write, read],
-  hypermediaFormat: 'hal-forms' as const,
   network: reviewNetwork(
     [
       agreement,
@@ -214,15 +213,14 @@ describe('resolveEntityApiView', () => {
       preReads: [
         {
           route: agreement,
-          entryPoints: ['_templates["submit-delivery"]'],
+          entryPoints: ['_links["ev:delivery"].href'],
           consumedOutputs: [{ name: 'terms.unit_price', sampleValue: 250 }],
           sampleJson: agreement.examples[0]?.responseBody,
         },
       ],
       preHandoff: {
         rel: 'ev:delivery',
-        halFormsText:
-          '↳ _templates["submit-delivery"]（含 target + 1 项必填声明）',
+        halText: '↳ _links["ev:delivery"].href',
         gateRoles: ['采购方'],
       },
       write: {
@@ -427,7 +425,6 @@ describe('resolveEntityApiView', () => {
     expect(
       resolveEntityApiView({
         ...options,
-        hypermediaFormat: 'hal',
         routes: [alternate, ...options.routes],
       }),
     ).toMatchObject({

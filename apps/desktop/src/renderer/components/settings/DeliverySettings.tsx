@@ -3,7 +3,6 @@ import { Alert, AlertDescription, AlertTitle } from '@evidence/desktop-ui-kit';
 import { equalJsonData } from '@evidence/schema';
 import type { WorkspaceSettingsConfig } from '@evidence/desktop-contracts/settings';
 import {
-  SettingsChoices,
   SettingsFieldPair,
   SettingsGroup,
   SettingsInput,
@@ -19,21 +18,6 @@ import type {
 } from './workspaceSettingsDraft';
 
 type Delivery = WorkspaceSettingsConfig['delivery'];
-const formats = [
-  {
-    value: 'hal',
-    label: 'HAL（默认）',
-    detail: 'application/hal+json',
-    description: '通过 _links 描述资源跳转与下一步操作。',
-  },
-  {
-    value: 'hal-forms',
-    label: 'HAL-FORMS',
-    detail: 'application/prs.hal-forms+json',
-    description: '通过 _templates 描述命令表单与字段元数据。',
-  },
-] as const;
-
 export function DeliverySettings({
   value,
   saved,
@@ -54,27 +38,25 @@ export function DeliverySettings({
   const { auth, cache, idempotency, pagination } = value;
   const defaultSize = 'delivery.pagination.defaultPageSize';
   const maxSize = 'delivery.pagination.maxPageSize';
-  const breaking =
-    value.hypermediaFormat !== saved.hypermediaFormat ||
-    !equalJsonData(
-      [
-        auth,
-        cache,
-        idempotency,
-        pagination,
-        numbers[defaultSize],
-        numbers[maxSize],
-      ],
-      [
-        saved.auth,
-        saved.cache,
-        saved.idempotency,
-        saved.pagination,
-        String(saved.pagination.defaultPageSize),
-        String(saved.pagination.maxPageSize),
-      ],
-    );
-  const command = `evidence export --verify --hypermedia ${value.hypermediaFormat}${value.bruno ? '' : ' --no-bruno'}${value.agentsMd ? '' : ' --no-agents-md'}${value.githubWorkflows ? '' : ' --no-github'}`;
+  const breaking = !equalJsonData(
+    [
+      auth,
+      cache,
+      idempotency,
+      pagination,
+      numbers[defaultSize],
+      numbers[maxSize],
+    ],
+    [
+      saved.auth,
+      saved.cache,
+      saved.idempotency,
+      saved.pagination,
+      String(saved.pagination.defaultPageSize),
+      String(saved.pagination.maxPageSize),
+    ],
+  );
+  const command = `evidence export --verify${value.bruno ? '' : ' --no-bruno'}${value.agentsMd ? '' : ' --no-agents-md'}${value.githubWorkflows ? '' : ' --no-github'}`;
   return (
     <>
       <SettingsSection
@@ -91,14 +73,6 @@ export function DeliverySettings({
           </AlertDescription>
         </Alert>
       )}
-      <SettingsChoices
-        title="超媒体格式"
-        value={value.hypermediaFormat}
-        choices={formats}
-        onChange={(hypermediaFormat) =>
-          onChange({ ...value, hypermediaFormat })
-        }
-      />
       <SettingsGroup title="身份认证">
         <SettingsSelect
           label="认证方案"

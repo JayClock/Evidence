@@ -135,22 +135,6 @@ it('does not claim that an unchanged OpenAPI proves unchanged CEL semantics', as
   expect(comparison.baseModelDigest).not.toBe(comparison.targetModelDigest);
 });
 
-it('reports a HAL to HAL-FORMS switch as a breaking media type change', async () => {
-  const model = procurementEvolution()[0]!;
-  const comparison = await compareContracts(
-    buildSelectedDelivery(model),
-    buildSelectedDelivery(model, 'hal-forms'),
-  );
-  expect(comparison.hasBreakingChanges).toBe(true);
-  expect(comparison.changes).toContainEqual(
-    expect.objectContaining({
-      id: 'evidence-hypermedia-format-changed',
-      level: 3,
-    }),
-  );
-  expect(comparison.changelog).toContain('application/prs.hal-forms+json');
-});
-
 it('rejects invalid models and mismatched identities before invoking a process', async () => {
   const base = buildSelectedDelivery(procurementEvolution()[0]!);
   const runner = new OasdiffRunner({ binary: '/does/not/exist' });

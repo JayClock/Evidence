@@ -58,6 +58,8 @@ it.each([
   { version: 2, delivery: { bruno: 'false' } },
   { version: 2, delivery: { agentsMd: 'false' } },
   { version: 2, delivery: { unknownSetting: true } },
+  { version: 2, delivery: { hypermediaFormat: 'hal' } },
+  { version: 2, delivery: { hypermediaFormat: 'hal-forms' } },
   { version: 2, delivery: [] },
   { version: 2, acceptance: { timeoutMs: 499 } },
   { version: 2, acceptance: { concurrency: 33 } },

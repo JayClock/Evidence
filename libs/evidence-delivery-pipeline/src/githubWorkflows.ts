@@ -1,4 +1,3 @@
-import type { HypermediaFormat } from '@evidence/api';
 import {
   DEFAULT_WORKSPACE_CONFIG,
   WORKSPACE_RELATIVE_PATHS,
@@ -183,31 +182,23 @@ const tiers = (fallback: string) => [
   'fi',
 ];
 
-export function renderGithubWorkflows(
-  hypermediaFormat: HypermediaFormat = DEFAULT_WORKSPACE_CONFIG.delivery
-    .hypermediaFormat,
-  {
-    bruno,
-    agentsMd,
-    workspaceDelivery,
-    concurrency = DEFAULT_WORKSPACE_CONFIG.acceptance.concurrency,
-  }: {
-    bruno?: boolean;
-    agentsMd?: boolean;
-    workspaceDelivery?: Pick<
-      Partial<WorkspaceDeliveryConfig>,
-      'hypermediaFormat' | 'bruno' | 'agentsMd'
-    >;
-    concurrency?: number;
-  } = {},
-): Record<string, string> {
-  const configuredFormat = workspaceDelivery?.hypermediaFormat;
+export function renderGithubWorkflows({
+  bruno,
+  agentsMd,
+  workspaceDelivery,
+  concurrency = DEFAULT_WORKSPACE_CONFIG.acceptance.concurrency,
+}: {
+  bruno?: boolean;
+  agentsMd?: boolean;
+  workspaceDelivery?: Pick<
+    Partial<WorkspaceDeliveryConfig>,
+    'bruno' | 'agentsMd'
+  >;
+  concurrency?: number;
+} = {}): Record<string, string> {
   const configuredBruno = workspaceDelivery?.bruno;
   const configuredAgentsMd = workspaceDelivery?.agentsMd;
   const exportFlags = [
-    ...(hypermediaFormat !== (configuredFormat ?? 'hal')
-      ? [`--hypermedia ${hypermediaFormat}`]
-      : []),
     ...(bruno !== undefined &&
     bruno !== (configuredBruno ?? DEFAULT_WORKSPACE_CONFIG.delivery.bruno)
       ? [bruno ? '--bruno' : '--no-bruno']
@@ -219,7 +210,6 @@ export function renderGithubWorkflows(
       : []),
   ];
   const verifySettings = Object.entries({
-    hypermediaFormat: configuredFormat,
     bruno: configuredBruno,
     agentsMd: configuredAgentsMd,
   }).flatMap(([key, value]) =>

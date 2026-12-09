@@ -48,7 +48,7 @@ describe('route selection', () => {
       ({ method }) => method === 'GET',
     );
     const optional = minimum.candidateRoutes.find((entry) => !entry.locked)!;
-    const selected = buildDelivery(model, undefined, {
+    const selected = buildDelivery(model, {
       schemaVersion: '1.0',
       selectedOptionalRouteIds: [
         formerlyOptional!.id,

@@ -73,15 +73,14 @@ function workflowsOf(
   mode: PlanOptions['workflows'],
 ) {
   const { config, effectiveConfig } = inputs;
-  const { hypermediaFormat, bruno, agentsMd, githubWorkflows } =
-    effectiveConfig.delivery;
+  const { bruno, agentsMd, githubWorkflows } = effectiveConfig.delivery;
   if (
     mode === 'missing-only'
       ? config.delivery?.githubWorkflows !== true
       : !githubWorkflows
   )
     return undefined;
-  const files = renderGithubWorkflows(hypermediaFormat, {
+  const files = renderGithubWorkflows({
     bruno,
     agentsMd,
     workspaceDelivery: config.delivery,
@@ -115,14 +114,13 @@ export async function planWorkspaceDeliverables(
     render = renderDeliverables,
   } = options;
   const { effectiveConfig, selection } = inputs;
-  const { bruno, agentsMd, hypermediaFormat } = effectiveConfig.delivery;
+  const { bruno, agentsMd } = effectiveConfig.delivery;
   const rendered =
     openapi || tests
       ? await render(document, {
           openapi,
           tests,
           bruno,
-          hypermediaFormat,
           selection,
           effectiveConfig,
           rulePaths: options.rulePaths,

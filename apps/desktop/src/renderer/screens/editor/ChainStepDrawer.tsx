@@ -139,16 +139,13 @@ function StepTabs({
   const cases = Object.values(analysis.preview.negativeDefenses)
     .flatMap((items) => items ?? [])
     .filter(({ id }) => step.caseIds.includes(id));
-  const forms = chain.snapshot?.format === 'hal-forms';
   const nav = step.navigation;
   const relation =
     nav.kind === 'follow-hal'
       ? nav.rel
-      : nav.kind === 'follow-template'
-        ? `_templates.${nav.key}`
-        : nav.kind === 'follow-location'
-          ? 'Location'
-          : null;
+      : nav.kind === 'follow-location'
+        ? 'Location'
+        : null;
   const roleName =
     step.allowedRoles.find(({ ref }) => ref === role)?.label ?? role;
   return (
@@ -180,7 +177,7 @@ function StepTabs({
           </code>
         ) : (
           <p className="text-muted-foreground">
-            未到达：等待上游返回可用的链接或表单。
+            未到达：等待上游返回可用的链接。
           </p>
         )}
         {relation && (
@@ -216,38 +213,8 @@ function StepTabs({
         </div>
         {step.method === 'POST' && (
           <section className="flex flex-col gap-2" aria-label="请求体">
-            <h3 className="font-semibold">
-              {forms ? '表单字段' : 'JSON 请求体'}
-            </h3>
-            {forms ? (
-              <>
-                <dl className="grid grid-cols-2 gap-1 rounded-md border border-border bg-surface p-2">
-                  {Object.keys(step.inputs).length ? (
-                    Object.entries(step.inputs).map(([key, value]) => (
-                      <div
-                        key={key}
-                        className="col-span-2 grid grid-cols-2 gap-2"
-                      >
-                        <dt className="wrap-anywhere font-mono">{key}</dt>
-                        <dd className="wrap-anywhere">
-                          {JSON.stringify(value)}
-                        </dd>
-                      </div>
-                    ))
-                  ) : (
-                    <div className="col-span-2 text-muted-foreground">
-                      无入参
-                    </div>
-                  )}
-                </dl>
-                <details>
-                  <summary>查看 JSON 源码</summary>
-                  <Json value={step.inputs} />
-                </details>
-              </>
-            ) : (
-              <Json value={step.inputs} />
-            )}
+            <h3 className="font-semibold">JSON 请求体</h3>
+            <Json value={step.inputs} />
           </section>
         )}
         {step.receipt && <Receipt receipt={step.receipt} />}

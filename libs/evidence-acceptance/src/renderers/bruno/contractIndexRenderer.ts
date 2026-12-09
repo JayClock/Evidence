@@ -6,10 +6,7 @@ import {
   splitOpenApiContract,
   type SplitOpenApiContract,
 } from '@evidence/api';
-import {
-  HYPERMEDIA_MEDIA_TYPES,
-  type DeliveryRoute,
-} from '@evidence/api/delivery';
+import { HAL_MEDIA_TYPE, type DeliveryRoute } from '@evidence/api/delivery';
 import { modelSourcePaths } from '@evidence/model-io';
 import {
   acceptanceTiers,
@@ -212,7 +209,6 @@ function outgoingFor(
   routeKeys: ReadonlySet<string | undefined>,
   routeIds: ReadonlySet<string | undefined>,
   steps: readonly SuiteStep[],
-  format: SuiteProjection['hypermediaFormat'],
   delivery?: BrunoIndexContext['delivery'],
 ) {
   const declarations = steps.filter(({ route }) =>
@@ -228,17 +224,7 @@ function outgoingFor(
         ...(delivery?.hypermedia ?? [])
           .filter(({ sourceRouteId }) => routeIds.has(sourceRouteId))
           .map(({ rel }) => rel),
-        ...(format === 'hal' ? affordances.map(({ rel }) => rel) : []),
-      ]),
-    ],
-    outgoingTemplates: [
-      ...new Set([
-        ...declarations.flatMap(
-          ({ requiredTemplateKeys }) => requiredTemplateKeys ?? [],
-        ),
-        ...(format === 'hal-forms'
-          ? affordances.map(({ actionKey }) => actionKey)
-          : []),
+        ...affordances.map(({ rel }) => rel),
       ]),
     ],
     targetRouteIds: [
@@ -348,7 +334,7 @@ function buildContractIndex(
   { delivery, model, split, rulePaths }: BrunoIndexContext,
   brunoFiles: Readonly<Record<string, string>>,
 ) {
-  const { modelId, hypermediaFormat: format } = projection;
+  const { modelId } = projection;
   const flows = indexFlows(projection);
   const authored = flows.filter(({ flow }) => flow.origin === 'authored');
   const derived = flows.filter(({ flow }) => flow.origin !== 'authored');
@@ -388,7 +374,6 @@ function buildContractIndex(
         new Set([routeKey(route)]),
         new Set([route.id]),
         allSteps,
-        format,
         delivery,
       ).outgoingLinks,
     })),
@@ -485,7 +470,6 @@ function buildContractIndex(
         new Set([key, getRoute && routeKey(getRoute)]),
         new Set([route?.id, getRoute?.id]),
         allSteps,
-        format,
         delivery,
       );
       const prefixFiles = requestPaths.slice(0, index + 1);
@@ -539,7 +523,6 @@ function buildContractIndex(
           : { contextRef: step.contextRef },
         navigation: {
           outgoingLinks: outgoing.outgoingLinks,
-          outgoingTemplates: outgoing.outgoingTemplates,
           targetSlices: [] as string[],
         },
         bruno: {
@@ -659,8 +642,7 @@ function buildContractIndex(
         name: delivery?.modelName ?? modelId,
         version: delivery?.modelVersion ?? null,
         digest: delivery?.digests?.model ?? null,
-        hypermediaFormat: format,
-        mediaType: HYPERMEDIA_MEDIA_TYPES[format],
+        mediaType: HAL_MEDIA_TYPE,
       },
       env: {
         host: projection.execution.acceptance.targetHost,
@@ -676,7 +658,6 @@ function buildContractIndex(
       ),
       tierCounts,
       contract: protocolContract(
-        format,
         projection.execution.auth,
         projection.execution.acceptance,
       ),

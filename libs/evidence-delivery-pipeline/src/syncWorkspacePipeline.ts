@@ -108,7 +108,6 @@ export async function syncWorkspacePipeline({
   const planned = Promise.resolve().then(() =>
     (tools.plan ?? planDelivery)(
       document,
-      inputs.effectiveConfig.delivery.hypermediaFormat,
       selection,
       inputs.effectiveConfig.delivery,
     ),

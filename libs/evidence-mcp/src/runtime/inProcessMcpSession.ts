@@ -216,7 +216,6 @@ export function createInProcessMcpSession(options: SessionOptions) {
       ? options.loadSavedDelivery()
       : buildDelivery(
           requireSnapshot().document,
-          undefined,
           options.deliverySelection?.(),
         );
   const client = {

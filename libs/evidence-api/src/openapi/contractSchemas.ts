@@ -2,15 +2,11 @@ import type { OpenAPIRegistry } from '@asteasolutions/zod-to-openapi';
 import type { DeliveryField, DeliveryRoute } from '../projection/routes.js';
 import { SHARED_REQUEST_IDS } from '../projection/routes.js';
 import { componentName } from '../shared/primitives.js';
-import { halSelf, type HypermediaFormat } from '../hypermedia/format.js';
+import { halSelf } from '../hypermedia/format.js';
 import { valueSchemaFor, z } from './zodSchemas.js';
 
 // Uppercase names cannot collide with components derived from FM business keys.
-export const hypermediaSchemaNames = [
-  'HALLink',
-  'HALLinks',
-  'HALFormsTemplates',
-] as const;
+export const hypermediaSchemaNames = ['HALLink', 'HALLinks'] as const;
 const errorResponseName = 'ErrorResponse';
 
 // Check known fields without forbidding error extensions in the wire contract.
@@ -47,24 +43,6 @@ const halLink = z
     deprecation: z.string().optional(),
     profile: z.string().optional(),
     hreflang: z.string().optional(),
-  })
-  .strict();
-
-const halFormsProperty = z
-  .object({
-    name: z.string(),
-    prompt: z.string(),
-    required: z.boolean(),
-    type: z.enum(['number', 'date']).optional(),
-  })
-  .strict();
-const halFormsTemplate = z
-  .object({
-    title: z.string(),
-    method: z.literal('POST'),
-    target: z.string(),
-    contentType: z.literal('application/json'),
-    properties: z.array(halFormsProperty),
   })
   .strict();
 
@@ -114,7 +92,6 @@ export const collectionRelOf = (route: DeliveryRoute): string => {
 export const registerSchemas = (
   registry: OpenAPIRegistry,
   routes: readonly DeliveryRoute[],
-  format: HypermediaFormat,
 ) => {
   const { items, collections } = schemaRoutesOf(routes);
   const itemSchemas = new Map<string, z.ZodType<unknown>>();
@@ -136,11 +113,6 @@ export const registerSchemas = (
   );
   const hypermediaShape = {
     _links: links,
-    ...(format === 'hal-forms' && {
-      _templates: registry
-        .register('HALFormsTemplates', z.record(z.string(), halFormsTemplate))
-        .optional(),
-    }),
   };
   const resourceExamples = new Map(
     routes

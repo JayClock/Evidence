@@ -16,7 +16,6 @@ const purpose = z.enum([
   'escalate',
 ]);
 const exposure = z.enum(['external', 'internal']);
-const format = z.enum(['hal', 'hal-forms']);
 const rel = text.regex(/^(self|ev:[a-z0-9-]+)$/);
 const object = z.looseObject({});
 const list = z.array(z.unknown());
@@ -217,7 +216,6 @@ export const apiProjectionSchema = z
     modelName: text,
     modelVersion: text,
     routes: z.array(route),
-    hypermediaFormat: format,
     hypermedia: z.array(link),
     affordances: z.array(affordance),
     network: z.strictObject({

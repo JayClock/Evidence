@@ -17,11 +17,7 @@ export interface RightInspectorProps {
     engineeringLens: boolean;
     preview: Pick<
       LiveDeliveryPreview,
-      | 'candidateRoutes'
-      | 'issues'
-      | 'hypermediaFormat'
-      | 'preview'
-      | 'storyFlows'
+      'candidateRoutes' | 'issues' | 'preview' | 'storyFlows'
     > | null;
     stale?: boolean;
     flowStepRoute: FlowStepRouteContext | null;

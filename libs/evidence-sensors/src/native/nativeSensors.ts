@@ -82,7 +82,6 @@ export const runNativeSensors = async (
   try {
     const { delivery } = configForModelDirectory(input.modelRoot);
     const api = await checkNativeApiSensor({
-      hypermediaFormat: delivery.hypermediaFormat,
       policy: delivery,
       currentDocument: sources.model,
       selection: selectionForModelDirectory(input.modelRoot),

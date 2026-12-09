@@ -262,7 +262,6 @@ export async function runAcceptanceSuite(
     regression ? baselineRoot : root,
     [...external],
     projection.modelId,
-    projection.hypermediaFormat,
   );
   const openApi = stubContract
     ? undefined
@@ -278,7 +277,6 @@ export async function runAcceptanceSuite(
     bail: options.bail,
     parents,
     strictDrift: options.strictDrift ?? !acceptance.allowDrift,
-    hypermediaFormat: projection.hypermediaFormat,
     stubMap,
     stubContract,
     ...(asOf && { asOf }),

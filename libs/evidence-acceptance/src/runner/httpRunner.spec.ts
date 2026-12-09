@@ -5,7 +5,7 @@ import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
-import { HYPERMEDIA_MEDIA_TYPES } from '@evidence/api';
+import { HAL_MEDIA_TYPE } from '@evidence/api';
 import { DEFAULT_WORKSPACE_CONFIG } from '@evidence/schema';
 import {
   addExternalPayment,
@@ -76,7 +76,6 @@ async function fixture(
         modelId: 'smoke',
         execution,
         stages,
-        hypermediaFormat: 'hal',
         ...(steps.some(
           ({ responseSchemaRef }) => responseSchemaRef === 'amount',
         ) && {
@@ -149,7 +148,6 @@ it.each([403, 404] as const)(
             ownership: { mode: 'strict', rejectionStatus },
           },
         },
-        hypermediaFormat: 'hal',
         stages,
         flows: [
           {
@@ -258,7 +256,7 @@ it('enforces stage barriers and prunes the full selected lineage after a failure
   const hits: string[] = [];
   let smokeFails = true;
   await fixture(
-    { modelId: 'stages', execution, hypermediaFormat: 'hal', stages, flows },
+    { modelId: 'stages', execution, stages, flows },
     (req, res) => {
       const path = req.url!;
       hits.push(`start ${path}`);
@@ -589,7 +587,6 @@ it('bounds parallel flows and tracks each server-generated ID across repeated ru
     modelId: 'smoke',
     execution,
     stages,
-    hypermediaFormat: 'hal',
     flows: Array.from({ length: 6 }, (_, index) => ({
       domainSeeds: [],
       id: `flow-${index}`,
@@ -696,180 +693,146 @@ it('bounds parallel flows and tracks each server-generated ID across repeated ru
   );
 });
 
-it.each(['hal', 'hal-forms'] as const)(
-  'polls in %s mode and reads the named result after confirmation',
-  async (format) => {
-    const mediaType = HYPERMEDIA_MEDIA_TYPES[format];
-    const steps = [
-      request({
-        status: 202,
-        captures: { job: '$.id' },
-        asyncPoll: {
-          maxAttempts: 3,
-          intervalMs: 1,
-          requiredLinkRels: ['self'],
-          results: [
-            {
-              name: 'approval',
-              afterStepRef: 'approve',
-              parameters: {},
-              readerRoleRef: 'role.approver',
-            },
-          ],
-        },
-      }),
-      request({
-        ref: 'approve',
-        status: 201,
-        route: { method: 'POST', path: '/unused/{id}' },
-        navigation:
-          format === 'hal'
-            ? {
-                kind: 'follow-hal',
-                fromStepRef: 'receipt',
-                rel: 'ev:confirm-approval',
-              }
-            : {
-                kind: 'follow-template',
-                fromStepRef: 'receipt',
-                key: 'confirm-approval',
-              },
-        parameters: { id: 'job' },
-        dependencies: ['receipt'],
-        assertions: { '$.answer': 'confirmed' },
-      }),
-    ];
-    const hits: string[] = [];
-    let confirmed = false,
-      pending = true,
-      omitResult = false,
-      wrongMediaType = false,
-      method = 'POST';
-    await fixture(
-      {
-        modelId: 'smoke',
-        execution,
-        stages,
-        hypermediaFormat: format,
-        flows: [
+it('polls HAL and reads the named result after confirmation', async () => {
+  const mediaType = HAL_MEDIA_TYPE;
+  const steps = [
+    request({
+      status: 202,
+      captures: { job: '$.id' },
+      asyncPoll: {
+        maxAttempts: 3,
+        intervalMs: 1,
+        requiredLinkRels: ['self'],
+        results: [
           {
-            id: 'flow',
-            origin: 'authored',
-            tier: 'happy',
-            storyKind: 'primary',
-            domainSeeds: [],
-            steps,
+            name: 'approval',
+            afterStepRef: 'approve',
+            parameters: {},
+            readerRoleRef: 'role.approver',
           },
         ],
       },
-      (req, res) => {
-        const url = req.url!;
-        hits.push(`${req.method} ${url}`);
-        if (req.headers.accept !== `${mediaType}, application/json`) {
-          res.writeHead(406).end();
-          return;
-        }
-        res.setHeader(
-          'Content-Type',
-          wrongMediaType ? 'application/json' : mediaType,
-        );
-        if (url === '/receipts')
-          res.writeHead(202, { location: '/queue/job' }).end(
-            JSON.stringify({
-              id: 'job',
-              ...(format === 'hal'
-                ? {
-                    _links: {
-                      ...hal,
-                      'ev:confirm-approval': {
-                        href: '/approve/{id}',
-                        templated: true,
-                      },
-                    },
-                  }
-                : {
-                    _links: hal,
-                    _templates: {
-                      'confirm-approval': {
-                        method,
-                        target: '/approve/{id}',
-                        contentType: 'application/json',
-                        properties: [],
-                      },
-                    },
-                  }),
-            }),
-          );
-        else if (url === '/approve/job' && req.method === 'POST') {
-          confirmed = true;
-          res
-            .writeHead(201, { location: '/approvals/a' })
-            .end(JSON.stringify({ answer: 'confirmed', _links: hal }));
-        } else if (url === '/queue/job') {
-          const visible = confirmed && !pending && !omitResult;
-          if (confirmed) pending = false;
-          res.end(
-            JSON.stringify({
-              _links: {
-                ...hal,
-                'ev:result': [
-                  { href: '/other', name: 'another-provider' },
-                  ...(visible
-                    ? [{ href: '../approvals/a', name: 'approval' }]
-                    : []),
-                ],
+    }),
+    request({
+      ref: 'approve',
+      status: 201,
+      route: { method: 'POST', path: '/unused/{id}' },
+      navigation: {
+        kind: 'follow-hal',
+        fromStepRef: 'receipt',
+        rel: 'ev:confirm-approval',
+      },
+      parameters: { id: 'job' },
+      dependencies: ['receipt'],
+      assertions: { '$.answer': 'confirmed' },
+    }),
+  ];
+  const hits: string[] = [];
+  let confirmed = false,
+    pending = true,
+    omitResult = false,
+    wrongMediaType = false;
+  await fixture(
+    {
+      modelId: 'smoke',
+      execution,
+      stages,
+      flows: [
+        {
+          id: 'flow',
+          origin: 'authored',
+          tier: 'happy',
+          storyKind: 'primary',
+          domainSeeds: [],
+          steps,
+        },
+      ],
+    },
+    (req, res) => {
+      const url = req.url!;
+      hits.push(`${req.method} ${url}`);
+      if (req.headers.accept !== `${mediaType}, application/json`) {
+        res.writeHead(406).end();
+        return;
+      }
+      res.setHeader(
+        'Content-Type',
+        wrongMediaType ? 'application/json' : mediaType,
+      );
+      if (url === '/receipts')
+        res.writeHead(202, { location: '/queue/job' }).end(
+          JSON.stringify({
+            id: 'job',
+            _links: {
+              ...hal,
+              'ev:confirm-approval': {
+                href: '/approve/{id}',
+                templated: true,
               },
-            }),
-          );
-        } else if (
-          url === '/approvals/a' &&
-          req.headers['x-evidence-role'] === 'role.approver'
-        )
-          res.end(JSON.stringify({ answer: 'confirmed', _links: hal }));
-        else res.writeHead(404).end();
-      },
-      async (options) => {
-        const green = await runAcceptanceSuite(options);
-        expect(green.passed, JSON.stringify(green)).toBe(true);
-        expect(hits).toEqual([
-          'POST /receipts',
-          'GET /queue/job',
-          'POST /approve/job',
-          'GET /queue/job',
-          'GET /queue/job',
-          'GET /approvals/a',
-        ]);
-        confirmed = false;
-        omitResult = true;
-        const red = await runAcceptanceSuite(options);
-        expect(red.steps[1]!.assertions).toContainEqual({
-          path: 'poll._links.ev:result[approval].href',
-          actual: false,
-          expected: true,
-          passed: false,
-        });
-        if (format === 'hal-forms') {
-          method = 'GET';
-          const invalid = await runAcceptanceSuite(options);
-          expect(invalid.steps[1]?.failureDetails).toContain(
-            'invalid HAL-FORMS template',
-          );
-          method = 'POST';
-        }
-        wrongMediaType = true;
-        const wrongType = await runAcceptanceSuite(options);
-        expect(wrongType.steps[0]?.assertions).toContainEqual({
-          path: 'content-type',
-          expected: mediaType,
-          actual: 'application/json',
-          passed: false,
-        });
-      },
-    );
-  },
-);
+            },
+          }),
+        );
+      else if (url === '/approve/job' && req.method === 'POST') {
+        confirmed = true;
+        res
+          .writeHead(201, { location: '/approvals/a' })
+          .end(JSON.stringify({ answer: 'confirmed', _links: hal }));
+      } else if (url === '/queue/job') {
+        const visible = confirmed && !pending && !omitResult;
+        if (confirmed) pending = false;
+        res.end(
+          JSON.stringify({
+            _links: {
+              ...hal,
+              'ev:result': [
+                { href: '/other', name: 'another-provider' },
+                ...(visible
+                  ? [{ href: '../approvals/a', name: 'approval' }]
+                  : []),
+              ],
+            },
+          }),
+        );
+      } else if (
+        url === '/approvals/a' &&
+        req.headers['x-evidence-role'] === 'role.approver'
+      )
+        res.end(JSON.stringify({ answer: 'confirmed', _links: hal }));
+      else res.writeHead(404).end();
+    },
+    async (options) => {
+      const green = await runAcceptanceSuite(options);
+      expect(green.passed, JSON.stringify(green)).toBe(true);
+      expect(hits).toEqual([
+        'POST /receipts',
+        'GET /queue/job',
+        'POST /approve/job',
+        'GET /queue/job',
+        'GET /queue/job',
+        'GET /approvals/a',
+      ]);
+      confirmed = false;
+      omitResult = true;
+      const red = await runAcceptanceSuite(options);
+      expect(red.steps[1]!.assertions).toContainEqual({
+        path: 'poll._links.ev:result[approval].href',
+        actual: false,
+        expected: true,
+        passed: false,
+      });
+      wrongMediaType = true;
+      const wrongType = await runAcceptanceSuite(options);
+      expect(wrongType.steps[0]?.assertions).toContainEqual({
+        path: 'content-type',
+        expected: mediaType,
+        actual: 'application/json',
+        passed: false,
+      });
+    },
+  );
+});
 
-it('follows a named HAL-FORMS result across contract-backed dependency stubs', async () => {
+it('follows a named HAL result across contract-backed dependency stubs', async () => {
   const model = addExternalPayment(createAcceptanceModel());
   const request = model.entities.find(
     ({ id }) => id === '186b3e07-8be8-5cea-ad93-f899c416d066',
@@ -960,11 +923,7 @@ it('follows a named HAL-FORMS result across contract-backed dependency stubs', a
   );
   try {
     const workspace = await initializeWorkspace(workspaceRoot, model);
-    const { files: suite, releaseFiles } = renderRunnerFixture(
-      model,
-      'hal-forms',
-      false,
-    );
+    const { files: suite, releaseFiles } = renderRunnerFixture(model, false);
     await mkdir(workspace.delivery, { recursive: true });
     writeDirectoryAtomically(workspace.release, releaseFiles);
     writeDirectoryAtomically(workspace.acceptance, suite);

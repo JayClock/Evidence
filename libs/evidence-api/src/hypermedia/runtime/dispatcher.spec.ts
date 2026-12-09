@@ -78,7 +78,6 @@ it.each(['cursor', 'offset'] as const)(
     const { routes } = generateDeliveryContract(
       document,
       candidates,
-      'hal',
       hypermedia,
       delivery,
     );
@@ -103,7 +102,6 @@ it.each(['cursor', 'offset'] as const)(
       routes,
       runtime,
       hypermedia,
-      format: 'hal',
     });
     const get = (query = '') =>
       handle({
@@ -145,7 +143,6 @@ it('projects and serves private conditional reads without validating dynamic hyp
   const { routes, openapi } = generateDeliveryContract(
     document,
     candidates,
-    'hal',
     hypermedia,
   );
   const domain = routes.find(
@@ -370,21 +367,20 @@ it.each([false, true])(
         path: requested.headers.Location!,
         headers: { 'x-evidence-role': role },
       });
-    const form = Object.values(
-      read(confirm!.actorRef).body._templates as Record<
-        string,
-        { target: string }
-      >,
-    )[0]!;
-    expect(form.target).not.toContain('{');
-    expect(requested.body._templates).toBeUndefined();
+    const rel = 'ev:confirm-payment';
+    const action = (
+      read(confirm!.actorRef).body._links as Record<string, { href: string }>
+    )[rel]!;
+    expect(action.href).not.toContain('{');
+    expect(requested.headers['content-type']).toBe('application/hal+json');
+    expect(requested.body._links).not.toHaveProperty([rel]);
     expect(
-      post(form.target, { paid_minor_units: 200 }, 'unknown', 'receipt').status,
+      post(action.href, { paid_minor_units: 200 }, 'unknown', 'receipt').status,
     ).toBe(403);
     const receiptPath = '/payment-confirmations/receipt';
     expect(
       post(
-        form.target,
+        action.href,
         { paid_minor_units: 200 },
         confirm!.actorRef,
         'receipt',
@@ -412,9 +408,9 @@ it.each([false, true])(
         _links: { 'ev:result': { href: receiptPath } },
       },
     });
-    expect(read(confirm!.actorRef).body._templates).toBeUndefined();
+    expect(read(confirm!.actorRef).body._links).not.toHaveProperty([rel]);
     expect(
-      post(form.target, { paid_minor_units: 200 }, confirm!.actorRef, 'another')
+      post(action.href, { paid_minor_units: 200 }, confirm!.actorRef, 'another')
         .status,
     ).toBe(409);
   },

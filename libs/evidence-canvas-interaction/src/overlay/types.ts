@@ -24,8 +24,7 @@ export interface LiveChainStepState {
   readonly navigation:
     | { kind: 'entry' }
     | { kind: 'follow-location'; fromStepRef: string }
-    | { kind: 'follow-hal'; fromStepRef: string; rel: string }
-    | { kind: 'follow-template'; fromStepRef: string; key: string };
+    | { kind: 'follow-hal'; fromStepRef: string; rel: string };
   readonly receipt?: { readonly status?: number; readonly passed: boolean };
   readonly caseIds: readonly string[];
 }

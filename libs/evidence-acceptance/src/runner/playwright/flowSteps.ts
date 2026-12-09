@@ -7,11 +7,7 @@ import {
   readResponseField as field,
   readResponsePath,
 } from '@evidence/fulfillment';
-import {
-  EVIDENCE_CURIE,
-  HYPERMEDIA_MEDIA_TYPES,
-  type HypermediaFormat,
-} from '@evidence/api/delivery';
+import { EVIDENCE_CURIE, HAL_MEDIA_TYPE } from '@evidence/api/delivery';
 import {
   expandPath,
   type AsyncPollResult,
@@ -22,12 +18,7 @@ import {
 } from '@evidence/acceptance-compiler';
 import type { DriftIssue } from '../driftInspector.js';
 import type { SuiteDrift } from '../suiteDrift.js';
-import {
-  followHal,
-  followTemplate,
-  parseNavigation,
-  webUrl,
-} from '../httpNavigation.js';
+import { followHal, parseNavigation, webUrl } from '../httpNavigation.js';
 import type { AssertionResult, StepExecutionResult } from '../index.js';
 import type { startContractStubs } from '../stubs/stubServer.js';
 import { bindEvidenceIds } from '../../suite/evidenceIds.js';
@@ -38,7 +29,6 @@ export interface HttpRunOptions {
   authProfiles?: AuthProfiles;
   timeoutMs: number;
   strictDrift: boolean;
-  hypermediaFormat: HypermediaFormat;
   asOf?: string;
   scope?: string;
   stubMap: ReadonlyMap<string, string>;
@@ -86,7 +76,7 @@ export function createFlowExecutor(
   evidenceIds: Map<string, string>,
 ) {
   const { targetUrl, scope } = options;
-  const mediaType = HYPERMEDIA_MEDIA_TYPES[options.hypermediaFormat];
+  const mediaType = HAL_MEDIA_TYPE;
   const primary = new URL(targetUrl);
   const bases = [
     primary,
@@ -142,21 +132,6 @@ export function createFlowExecutor(
     const bindings = variables(step.parameters);
     const entry = () =>
       webUrl(`${targetUrl}${expandPath(step.route.path, bindings)}`);
-    if (navigation.kind === 'follow-template') {
-      const template = upstream.navigation.template(navigation.key);
-      if (
-        !template &&
-        (!options.interactive || options.allowOptionalEntry) &&
-        navigation.optional &&
-        !field(field(upstream.body, '_templates'), navigation.key)
-      )
-        return entry();
-      if (!template)
-        throw new Error(
-          `Missing or invalid HAL-FORMS template '${navigation.key}' from ${navigation.fromStepRef}`,
-        );
-      return followTemplate(template, upstream.url, bindings);
-    }
     const link = upstream.navigation.link(navigation.rel, navigation.name);
     if (
       !link &&
@@ -310,7 +285,6 @@ export function createFlowExecutor(
     spec: {
       status: number;
       requiredLinkRels: readonly string[];
-      requiredTemplateKeys?: readonly string[];
       step: SuiteStep;
       read?: boolean;
       requiresLocation?: true;
@@ -363,12 +337,6 @@ export function createFlowExecutor(
             : Boolean(link),
         );
       }
-      for (const key of spec.requiredTemplateKeys ?? [])
-        check(
-          `${prefix}_templates.${key}`,
-          true,
-          Boolean(response.navigation.template(key)),
-        );
     }
     if (spec.requiresLocation || [201, 202].includes(spec.status)) {
       let valid = false;

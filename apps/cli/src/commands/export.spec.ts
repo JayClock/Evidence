@@ -109,8 +109,8 @@ it('selects individual artifacts without stale mixed generations', async () => {
   ]);
 });
 
-it('exports and verifies HAL-FORMS contracts, acceptance and the generated workflow together', async () => {
-  const args = ['export', '--hypermedia', 'hal-forms'];
+it('exports and verifies HAL contracts, acceptance and the generated workflow together', async () => {
+  const args = ['export'];
   expect(await dispatch(args, context())).toBe(0);
   const contract = JSON.parse(
     readFileSync(path.join(paths.release, 'openapi.json'), 'utf8'),
@@ -124,28 +124,25 @@ it('exports and verifies HAL-FORMS contracts, acceptance and the generated workf
   const ref = contract.paths['/agreements'].$ref;
   const item = JSON.parse(readFileSync(path.join(paths.release, ref), 'utf8'));
   expect(item.post.responses['201'].content).toHaveProperty([
-    'application/prs.hal-forms+json',
+    'application/hal+json',
   ]);
   expect(suite).toMatchObject({
     version: 17,
-    projection: { hypermediaFormat: 'hal-forms' },
   });
   expect(suite.projection.flows[0].steps[1].navigation).toMatchObject({
-    kind: 'follow-template',
-    key: 'request-payment',
+    kind: 'follow-hal',
+    rel: 'ev:request-payment',
   });
   expect(
     readFileSync(
       path.join(paths.workflows, 'evidence-contract-gate.yml'),
       'utf8',
     ),
-  ).toContain('export --verify --hypermedia hal-forms');
+  ).toContain('export --verify');
   expect(await dispatch([...args, '--verify'], context())).toBe(0);
-  expect(await dispatch(['export', '--verify'], context())).toBe(1);
   expect(
-    await dispatch(['export', '--verify', '--hypermedia', 'hal'], context()),
+    await dispatch(['export', '--hypermedia', 'hal-forms'], context()),
   ).toBe(1);
-  expect(await dispatch(['export', '--hypermedia', 'json'], context())).toBe(1);
 });
 it('leaves previous output intact if acceptance compilation fails', async () => {
   expect(await dispatch(['export'], context())).toBe(0);
@@ -498,7 +495,6 @@ it('uses configured deliverables, preserves disabled files and accepts explicit 
   await writeWorkspaceConfig(root, {
     version: 2,
     delivery: {
-      hypermediaFormat: 'hal-forms',
       bruno: false,
       githubWorkflows: false,
     },
@@ -509,17 +505,9 @@ it('uses configured deliverables, preserves disabled files and accepts explicit 
   for (const file of [bruno, manifest, triage])
     expect(readFileSync(file, 'utf8')).toBe('owner edit');
   expect(readFileSync(workflow, 'utf8')).toBe(previous);
-  expect(
-    await dispatch(['export', '--verify', '--hypermedia', 'hal'], context()),
-  ).toBe(1);
   expect(await dispatch(['export', '--verify', '--bruno'], context())).toBe(1);
   expect(await dispatch(['export', '--github'], context())).toBe(0);
-  expect(readFileSync(workflow, 'utf8')).toContain(
-    'hypermediaFormat=hal-forms, bruno=false',
-  );
-  expect(readFileSync(workflow, 'utf8')).not.toContain(
-    'export --verify --hypermedia',
-  );
+  expect(readFileSync(workflow, 'utf8')).toContain('bruno=false');
   expect(
     readFileSync(path.join(paths.workflows, 'evidence-acceptance.yml'), 'utf8'),
   ).toContain('default: 7');

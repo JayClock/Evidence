@@ -1,4 +1,4 @@
-import { HYPERMEDIA_MEDIA_TYPES } from '@evidence/api/delivery';
+import { HAL_MEDIA_TYPE } from '@evidence/api/delivery';
 import type { IHttpResponse } from '@stoplight/prism-http';
 import prismRouter from '@stoplight/prism-http/dist/router/index.js';
 import type { SuiteProjection, SuiteStep } from '@evidence/acceptance-compiler';
@@ -18,7 +18,7 @@ export async function createSuiteDrift(
   document?: object,
 ) {
   const operations = document && (await loadResponseOperations(document));
-  const mediaType = HYPERMEDIA_MEDIA_TYPES[projection.hypermediaFormat];
+  const mediaType = HAL_MEDIA_TYPE;
   const fallbacks = new Map<string, Promise<ContractOperation[]>>();
   for (const flow of projection.flows) {
     for (const step of flow.steps) {

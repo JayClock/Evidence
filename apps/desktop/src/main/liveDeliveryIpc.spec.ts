@@ -550,7 +550,7 @@ it('persists optional IDs with the draft contracts and compares deselection with
   }
 });
 
-it('uses the configured hypermedia format for preview and selection saves before a release exists', async () => {
+it('uses the configured auth policy for preview and selection saves before a release exists', async () => {
   const preview = await input();
   const directory = await mkdtemp(
     path.join(tmpdir(), 'evidence-live-delivery-settings-'),
@@ -559,13 +559,19 @@ it('uses the configured hypermedia format for preview and selection saves before
     const workspace = await initializeWorkspace(directory, preview.document);
     await writeWorkspaceConfig(workspace.root, {
       version: 2,
-      delivery: { hypermediaFormat: 'hal-forms' },
+      delivery: { auth: { scheme: 'bearer' } },
     });
     registerDeliveryIpc((_sender, root) => root === workspace.root);
     const rootPath = workspace.root;
     await expect(invoke({ ...preview, rootPath })).resolves.toMatchObject({
       success: true,
-      analysis: { hypermediaFormat: 'hal-forms' },
+      analysis: {
+        openapi: {
+          components: {
+            securitySchemes: { BearerAuth: { type: 'http', scheme: 'bearer' } },
+          },
+        },
+      },
     });
     await expect(
       handlers.get(EVIDENCE_IPC_CHANNELS.updateDeliverySelection)!(
@@ -574,7 +580,13 @@ it('uses the configured hypermedia format for preview and selection saves before
       ),
     ).resolves.toMatchObject({
       success: true,
-      analysis: { hypermediaFormat: 'hal-forms' },
+      analysis: {
+        openapi: {
+          components: {
+            securitySchemes: { BearerAuth: { type: 'http', scheme: 'bearer' } },
+          },
+        },
+      },
     });
   } finally {
     await rm(directory, { recursive: true, force: true });

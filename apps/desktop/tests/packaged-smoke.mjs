@@ -256,7 +256,6 @@ async function run() {
       rootPath: workspace,
       document: chainDocument,
       flowId: chainDocument.stories[0].id,
-      format: preview.analysis.hypermediaFormat,
     },
   );
   assert.deepEqual(receipt.driftIssues ?? [], []);

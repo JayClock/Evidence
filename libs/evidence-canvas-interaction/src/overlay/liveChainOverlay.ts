@@ -47,12 +47,7 @@ export function projectLiveChainOverlay(
     if (nav.kind === 'entry') continue;
     const upstream = byRef.get(nav.fromStepRef);
     if (!upstream || upstream.entityId === step.entityId) continue;
-    const label =
-      nav.kind === 'follow-hal'
-        ? nav.rel
-        : nav.kind === 'follow-template'
-          ? `_templates.${nav.key}`
-          : 'Location';
+    const label = nav.kind === 'follow-hal' ? nav.rel : 'Location';
     const breach =
       network?.edges.some(
         (edge) =>

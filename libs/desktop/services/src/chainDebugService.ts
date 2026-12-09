@@ -11,15 +11,12 @@ export async function startChainDebug(
   input: ChainStartInput,
   signal: AbortSignal,
 ) {
-  const { document, rootPath, format, flowId, target } = input;
+  const { document, rootPath, flowId, target } = input;
   const { delivery, acceptance } = resolveWorkspaceConfig(
     readWorkspaceConfig(rootPath),
   );
-  if (format !== delivery.hypermediaFormat)
-    throw new Error('超媒体协议已变更，请等待交付预览刷新。');
   const snapshot = buildDelivery(
     document,
-    format,
     readDeliverySelection(rootPath),
     delivery,
   );

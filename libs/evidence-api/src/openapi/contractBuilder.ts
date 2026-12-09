@@ -38,9 +38,8 @@ import type { ReadCacheContract } from '../projection/cacheContract.js';
 import { applyRoutePolicies } from '../projection/routePolicies.js';
 import {
   halSelf,
-  HYPERMEDIA_MEDIA_TYPES,
+  HAL_MEDIA_TYPE,
   renderHypermedia,
-  type HypermediaFormat,
   type HypermediaGraph,
 } from '../hypermedia/format.js';
 import {
@@ -188,11 +187,9 @@ const responseValue = (
 export const reviewExamplesOf = (
   route: DeliveryRoute,
   hypermedia: HypermediaGraph,
-  format: HypermediaFormat = 'hal',
 ) => {
   if (route.examples.length === 0) return [];
   const hal = renderHypermedia(hypermedia, route.id, {
-    format,
     selfHref:
       route.responseShape === 'collection' ? route.path : route.itemPath,
   });
@@ -247,7 +244,6 @@ function responseContent(
   { status, entityRef }: DeliveryRoute['responses'][number],
   responseSchema: ReturnType<typeof registerSchemas>,
   hypermedia: HypermediaGraph,
-  format: HypermediaFormat,
 ): ResponseConfig['content'] {
   const matches = (example: DeliveryExample) =>
     example.expectedStatus === status;
@@ -272,7 +268,6 @@ function responseContent(
   if (status < 200 || status >= 300 || entityRef === undefined)
     return undefined;
   const hal = renderHypermedia(hypermedia, route.id, {
-    format,
     selfHref:
       route.responseShape === 'collection' ? route.path : route.itemPath,
   });
@@ -282,7 +277,7 @@ function responseContent(
     matches,
   );
   return {
-    [HYPERMEDIA_MEDIA_TYPES[format]]: {
+    [HAL_MEDIA_TYPE]: {
       schema: responseSchema.resource(entityRef, route.responseShape),
       ...(entries.length > 0 && { examples: Object.fromEntries(entries) }),
     },
@@ -364,7 +359,6 @@ const operationOf = (
   tags: string[],
   responseSchema: ReturnType<typeof registerSchemas>,
   hypermedia: HypermediaGraph,
-  format: HypermediaFormat,
   security: Record<string, string[]>,
 ): RouteConfig & { responses: Record<string, ResponseConfig> } => ({
   method: methodOf(route.method),
@@ -398,7 +392,6 @@ const operationOf = (
         response,
         responseSchema,
         hypermedia,
-        format,
       );
       return [
         String(status),
@@ -419,7 +412,6 @@ const operationOf = (
 export const generateDeliveryContract = (
   document: DomainModelDocument,
   candidates: readonly DeliveryRoute[],
-  format: HypermediaFormat = 'hal',
   hypermedia = weaveHypermedia(document, candidates),
   policy: DeliveryProjectionPolicy = DEFAULT_WORKSPACE_CONFIG.delivery,
 ): { routes: readonly DeliveryRoute[]; openapi: DeliveryContract } => {
@@ -429,7 +421,7 @@ export const generateDeliveryContract = (
     Object.keys(securitySchemes).map((name) => [name, []]),
   );
   const registry = new OpenAPIRegistry();
-  const responseSchema = registerSchemas(registry, routes, format);
+  const responseSchema = registerSchemas(registry, routes);
   const { byRoute, ...navigation } = buildOpenApiTagMetadata(document, routes);
   for (const route of routes)
     registry.registerPath(
@@ -438,7 +430,6 @@ export const generateDeliveryContract = (
         byRoute.get(route.id)!,
         responseSchema,
         hypermedia,
-        format,
         security,
       ),
     );
