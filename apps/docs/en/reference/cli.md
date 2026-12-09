@@ -79,7 +79,6 @@ pnpm evidence export --workspace examples/commodity-rfp --verify
 | -------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
 | `--verify`                                   | Read-only byte comparison against committed deliverables; exits `1` on missing, stale, or modified files.                           |
 | `--openapi` / `--tests`                      | Export only OpenAPI contracts or only the HTTP acceptance suite (default exports both).                                             |
-| `--hypermedia <format>`                      | Choose `hal` or `hal-forms` to override the shared setting.                                                                         |
 | `--bruno` / `--no-bruno`                     | Enable or skip the Bruno collection and contract index. Skipping leaves existing Bruno files and index in place and unverified.     |
 | `--agents-md` / `--no-agents-md`             | Enable or skip synchronizing and verifying the Evidence sections in root agent files (enabled by default).                          |
 | `--github` / `--no-github` / `--github-only` | Enable or skip managed workflows. Use `--github-only` to generate or verify workflows alone.                                        |

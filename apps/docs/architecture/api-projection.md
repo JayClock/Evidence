@@ -24,7 +24,7 @@ covers:
 
 | 维度           | 说明                                                                                                                                                                  |
 | :------------- | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **输入**       | `loadModel` / `loadModelFromDocument` 产出的索引、可选 `ApiSelectionDocument`（选定发布路由）、可选超媒体格式。                                                       |
+| **输入**       | `loadModel` / `loadModelFromDocument` 产出的索引、可选 `ApiSelectionDocument`（选定发布路由）。                                                                       |
 | **输出**       | `EvidenceApiSnapshot`（含规范化 `routes`、`topology`、`hypermedia`、`openapi`、`limitations` 与有序 `diagnostics`），以及通过 `releaseFilesOf` 生成的静态发布文件树。 |
 | **关键不变量** | 投影草稿在存在静态警告或阻断时仍可返回诊断，但 `renderDeliverables` 在有 error 诊断时拒绝发布正式交付物；`POST` 请求体严格剔除派生字段与服务端时间字段。              |
 
@@ -61,7 +61,7 @@ covers:
 1. 用 `buildDeliveryRoutes` 生成基线路由及资源的规范地址，再用 `strictValidateDomainModel` 校验模型。
 2. 用 `resolveEffectiveRoutes` 应用选区，确定交付范围。
 3. 用 `buildModelDelivery` 生成所选路由的契约与服务拓扑。
-4. 编织超媒体链接：`hal` 模式通过 `_links["ev:<actionKey>"]` 暴露后续动作，`hal-forms` 模式通过 `_templates` 表达动作与输入模板；启用 `asyncAcceptance` 的请求返回 `202 Accepted`、`Location` 与轮询链接 `ev:result`；
+4. 编织超媒体链接：通过 `_links["ev:<actionKey>"]` 暴露后续动作，OpenAPI 描述请求方法与输入 Schema；启用 `asyncAcceptance` 的请求返回 `202 Accepted`、`Location` 与轮询链接 `ev:result`；
 5. 构建并校验超媒体状态迁移网络（`buildApiNetwork` / `validateApiNetwork`）及 OpenAPI 3.1 契约结构（`assertOpenApiContract`）。
 
 ---

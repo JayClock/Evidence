@@ -79,7 +79,6 @@ pnpm evidence export --workspace examples/commodity-rfp --verify
 | -------------------------------------------- | -------------------------------------------------------------------------------------------------- |
 | `--verify`                                   | 只读校验模式：在内存中重新投影并与已提交交付物逐字节比对，有缺失、差异或工作流过期时退出码为 `1`。 |
 | `--openapi` / `--tests`                      | 仅导出 OpenAPI 契约，或仅导出 HTTP 验收套件（默认同时导出）。                                      |
-| `--hypermedia <format>`                      | 指定 `hal` 或 `hal-forms`，覆盖共享配置。                                                          |
 | `--bruno` / `--no-bruno`                     | 启用或跳过 Bruno 集合和契约索引。跳过时保留已有文件并不校验。                                      |
 | `--agents-md` / `--no-agents-md`             | 启用或跳过同步与校验根目录 Agent 文件中的 Evidence 区块（默认启用）。                              |
 | `--github` / `--no-github` / `--github-only` | 启用或跳过受管工作流。`--github-only` 仅生成或校验工作流。                                         |

@@ -43,7 +43,7 @@ To migrate FM v10 models to FM v11, add a `primaryContextRef` to each story, spl
 These contracts face downstream code generation, third-party OpenAPI tooling, and CI gates:
 
 - **7 Published JSON Schemas**: shipped under `libs/evidence-schema/schemas/*.schema.json` and kept field-for-field aligned with `DomainModelDocumentSchema`.
-- **Extension-Free OpenAPI 3.1**: `.evidence/delivery/release/openapi.json` emits pure OpenAPI 3.1 (`info.version` carries `manifest.version`) with zero `x-evidence-*` vendor extensions, paired with standard HAL / HAL-FORMS hypermedia.
+- **Extension-Free OpenAPI 3.1**: `.evidence/delivery/release/openapi.json` emits pure OpenAPI 3.1 (`info.version` carries `manifest.version`) with zero `x-evidence-*` vendor extensions, paired with standard HAL hypermedia.
 - **CLI Exit Codes** ([`apps/cli/src/router.ts`](https://github.com/JayClock/Evidence/blob/main/apps/cli/src/router.ts)):
   - `0`: command succeeded (including `--help`, `--version`, and `evidence test --gate dod --allow-pending` when no execution errors or strict schema drift occurred).
   - `1`: invalid arguments/inputs, static check errors, byte mismatch on `evidence export --verify`, breaking API changes reported by `evidence diff`, or failed black-box HTTP acceptance.

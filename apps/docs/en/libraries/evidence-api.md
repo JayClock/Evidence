@@ -1,6 +1,6 @@
 ---
 title: evidence-api Library
-description: Deterministic projection from domain models to delivery routes, logical context topology, HAL / HAL-FORMS hypermedia networks, and extension-free OpenAPI 3.1 contracts.
+description: Deterministic projection from domain models to delivery routes, logical context topology, HAL hypermedia networks, and extension-free OpenAPI 3.1 contracts.
 docType: library
 nxProjects:
   - evidence-api
@@ -18,7 +18,7 @@ covers:
 
 # `evidence-api` Library
 
-`@evidence/api` is the API projection and delivery contract library of Evidence (`layer:projection`, `platform:node`, `surface:browser-safe`, `scope:api`). It deterministically projects `DomainModelDocument` inputs into **context-agnostic business routes, logical service topology, `HAL` / `HAL-FORMS` hypermedia transition networks, extension-free OpenAPI 3.1 contracts, and a single split contract tree**.
+`@evidence/api` is the API projection and delivery contract library of Evidence (`layer:projection`, `platform:node`, `surface:browser-safe`, `scope:api`). It deterministically projects `DomainModelDocument` inputs into **context-agnostic business routes, logical service topology, `HAL` hypermedia transition networks, extension-free OpenAPI 3.1 contracts, and a single split contract tree**.
 
 - **Runtime Boundary & Entrypoints**: The root `@evidence/api` entrypoint provides Node disk loaders, delivery sync, and published contract readers. Browser and Electron renderer consumers must import the `surface:browser-safe` subpath `@evidence/api/delivery`. Shared cross-library test fixtures are exposed from `@evidence/api/testing`.
 - **Source**: [`libs/evidence-api`](https://github.com/JayClock/Evidence/tree/main/libs/evidence-api) · public entrypoints live at `.`, `./delivery`, and `./testing`.
@@ -65,7 +65,7 @@ await writeDelivery(workspace.delivery, plan, workspace.model);
 ### 3.1 Model Loading & Projection Core (`@evidence/api`)
 
 - **Loading & Validation**: `loadModel(modelDirectory, checkReport?)` (detects concurrent disk edits via `SOURCE_CHANGED`), `loadModelFromDocument(document, options?)`, `digestBytes`, `assertOpenApiContract`, `reviewExamplesOf`, `diagnosticToJson`, `hasErrors`, `hasContractErrors`.
-- **Projection & Contracts**: `buildProjection({ index, selection, hypermediaFormat })`, `buildDelivery(document, hypermediaFormat?, selection?)`, `buildDeliveryRoutes`, `resolveEffectiveRoutes`, `allowedCallerRoleRefs`, `bindStoryFlowsToRoutes`, `canonicalJson`.
+- **Projection & Contracts**: `buildProjection({ index, selection, policy })`, `buildDelivery(document, selection?, policy?)`, `buildDeliveryRoutes`, `resolveEffectiveRoutes`, `allowedCallerRoleRefs`, `bindStoryFlowsToRoutes`, `canonicalJson`.
 
 ### 3.2 Topology, sync and release
 
@@ -76,11 +76,11 @@ await writeDelivery(workspace.delivery, plan, workspace.model);
 ### 3.3 Hypermedia Network & Runtime Dispatcher (`@evidence/api`)
 
 - **API Network & Diagnostics**: `API_NETWORK_DIAGNOSTIC_CODES`, `queryApiNetwork` (graph construction and indexing are in `./delivery`).
-- **Runtime Formatting & Dispatch**: `hypermediaFormatOf`, `HYPERMEDIA_MEDIA_TYPES` (`application/hal+json` and `application/prs.hal-forms+json`), `createHttpDispatcher` (in-memory HTTP dispatcher backed by `FulfillmentRuntime`, with Hono route matching and `fresh` for conditional GET).
+- **Runtime Formatting & Dispatch**: `HAL_MEDIA_TYPE` (`application/hal+json`), `createHttpDispatcher` (in-memory HTTP dispatcher backed by `FulfillmentRuntime`, with Hono route matching and `fresh` for conditional GET).
 
 ### 3.4 Browser-Safe & Testing Subpaths
 
-- **`@evidence/api/delivery` (`surface:browser-safe`)**: Exports pure in-memory helpers (`buildDeliveryRoutes`, `buildDeliveryContract`, `resolveEffectiveRoutes`, `fieldFor`, `bindStoryFlowsToRoutes`, `itemResponseSchemaOf`, `weaveHypermedia`, `hypermediaFormatOf`, `HYPERMEDIA_MEDIA_TYPES`, `EVIDENCE_CURIE`, `buildApiNetwork`, `indexApiNetwork`, `API_NETWORK_DIAGNOSTIC_CODES`, `parseResponsePath`, `compareText`).
+- **`@evidence/api/delivery` (`surface:browser-safe`)**: Exports pure in-memory helpers (`buildDeliveryRoutes`, `buildDeliveryContract`, `resolveEffectiveRoutes`, `fieldFor`, `bindStoryFlowsToRoutes`, `itemResponseSchemaOf`, `weaveHypermedia`, `HAL_MEDIA_TYPE`, `EVIDENCE_CURIE`, `buildApiNetwork`, `indexApiNetwork`, `API_NETWORK_DIAGNOSTIC_CODES`, `parseResponsePath`, `compareText`).
 - **`@evidence/api/testing`**: Exports shared contract and projection fixtures for cross-library tests.
 
 ## 4. Common Errors & Diagnostics

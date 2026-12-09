@@ -72,7 +72,7 @@ import { withBase } from 'vitepress'
 ## 4. 运行时 HTTP 执行、双门禁与契约校验（`runner/`、`diff/` 与受管工作流）
 
 1. **黑盒 HTTP 执行器（`runner/playwright/`）**
-   - Playwright API Testing 负责流程隔离和阶段依赖，无需浏览器二进制；跟随 `Location` 与 HAL/HAL-FORMS，使用 `expect.poll` 轮询 `ev:result`。
+   - Playwright API Testing 负责流程隔离和阶段依赖，无需浏览器二进制；跟随 `Location` 与 HAL，使用 `expect.poll` 轮询 `ev:result`。
    - Prism 按已发布 OpenAPI 校验响应状态码、媒体类型、响应头和响应体；缺少发布契约时，按 v17 清单的去重表 `responseSchemas` 校验响应体。
    - `--scope` 内未用 `--stub-map` 映射的依赖由 OpenAPIBackend 有状态桩接管。
 2. **Regression / DoD 双门禁（`suite/selection.ts`）**

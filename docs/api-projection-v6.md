@@ -157,26 +157,23 @@ retain the parameter named for the final word of their business noun. A new root
 that actually collides with an existing business name changes the contract and
 should be checked with `evidence diff`.
 
-## Hypermedia formats
+## HAL hypermedia
 
-OpenAPI declares the response media type on each operation. The projection records
-`hypermediaFormat`. Both formats share the same operations, roles, contexts and navigation. Successful creation and
-acceptance responses identify the canonical GET through `Location` and
-`_links.self`. Collection GETs return linked summaries in
+OpenAPI declares `application/hal+json` for successful representations.
+Successful creation and acceptance responses identify the canonical GET through
+`Location` and `_links.self`. Collection GETs return linked summaries in
 `_embedded["ev:<collection>"]` and a nonnegative `total`.
-
-| Format          | Success media type               | POST discovery                                                                                                                                                |
-| --------------- | -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `hal` (default) | `application/hal+json`           | `_links["ev:<actionKey>"].href` identifies the target. The OpenAPI operation supplies the method and input schema.                                            |
-| `hal-forms`     | `application/prs.hal-forms+json` | `_templates["<actionKey>"]` supplies the `POST` method, `target`, JSON `contentType` and caller-owned `properties`. The `_links` map contains GET navigation. |
+POST actions are discoverable through `_links["ev:<actionKey>"].href`, with
+`templated: true` for URI templates. The OpenAPI operation declares the
+method and input schema.
 
 The action key combines the operation purpose and evidence segment, for example
 `confirm-payment`. When keys collide on a resource, the projector adds a
 deterministic suffix. The in-memory projection records route-keyed links and affordances.
-The HTTP stubs render these as HAL links or HAL-FORMS action templates.
+The HTTP stubs render these as HAL links.
 Error example bodies use `application/json`.
 
-Both formats declare the `ev` CURIE in `_links.curies` using
+HAL declares the `ev` CURIE in `_links.curies` using
 `https://evidence.local/rels/{rel}`. `self` is the standard single canonical link.
 The scalar `ev:contract` on fulfillment and hand-off details links to the owning
 contract. `ev:rfp` on a responding proposal links to its inquiry, and `ev:proposal`
@@ -210,8 +207,8 @@ Only caller-owned attributes appear in POST input, with
 `id` (`service-id`) before evaluating guards and derivations. The response marks
 `id` as required and `readOnly`. Its value matches the identity in `Location`
 and HAL `self`. Supplying `id` in a POST body returns `422 input.forbiddenField`.
-An operation with no caller-owned fields accepts `{}` and advertises an empty
-HAL-FORMS `properties` array.
+An operation with no caller-owned fields accepts `{}` as declared by its OpenAPI
+request schema.
 
 Business references such as `column_id` remain caller-owned when the caller
 chooses the referenced resource. Derived references and service-owned values
@@ -305,8 +302,7 @@ seed/poll/result reads are locked automatically.
   consistent multi-file read should verify the digests and retry on mismatch.
 - Release and acceptance artifacts are refreshed by `evidence export` and valid
   saved desktop revisions. A blocked desktop sync retains the last release and
-  acceptance suite. The declared hypermedia format comes from workspace config
-  or the last release; `--hypermedia` explicitly overrides it in the CLI.
+  acceptance suite. The hypermedia representation is fixed to HAL.
 
 ## Verification and generated documents
 

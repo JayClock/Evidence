@@ -63,7 +63,7 @@
     },
     "target-service": {
       "title": "被测 HTTP 服务 (SUT)",
-      "technology": "HTTP / JSON + HAL / HAL-FORMS",
+      "technology": "HTTP / JSON + HAL",
       "summary": "任意语言实现的后端服务，由 evidence test 与契约 CI 验收"
     },
     "telemetry-backend": {
@@ -407,7 +407,7 @@
     "Requests approval & prepares PatchTransaction": "请求批准并构造 PatchTransaction",
     "Resolves field origins (derived/service-time/caller)": "判定字段来源（derived / service-time / caller）",
     "Returns HTTP status & JSON responses": "返回 HTTP 状态码与 JSON 响应体",
-    "Returns OpenAPI 3.1 + HAL/HAL-FORMS routes & topology": "返回 OpenAPI 3.1 与 HAL/HAL-FORMS 路由及拓扑",
+    "Returns OpenAPI 3.1 + HAL routes & topology": "返回 OpenAPI 3.1 与 HAL 路由及拓扑",
     "Returns files + SHA-256 model digest": "返回模型文件与 SHA-256 内容摘要",
     "Runs FM check v6, story projection, compile, and lineage": "运行 FM 检查 v6、故事投影、快照编译与属性溯源",
     "Runs Pi / ACP agent runtime": "运行 Pi 与 ACP Agent 运行时",

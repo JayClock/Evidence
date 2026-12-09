@@ -1,6 +1,6 @@
 ---
 title: evidence-api 交付与 OpenAPI 投影库
-description: 领域模型向交付路由、逻辑上下文拓扑、HAL / HAL-FORMS 超媒体网络与零私有扩展 OpenAPI 3.1 的确定性投影与发布同步。
+description: 领域模型向交付路由、逻辑上下文拓扑、HAL 超媒体网络与零私有扩展 OpenAPI 3.1 的确定性投影与发布同步。
 docType: library
 nxProjects:
   - evidence-api
@@ -18,7 +18,7 @@ covers:
 
 # `evidence-api` 交付与 OpenAPI 投影库
 
-`@evidence/api` 是 Evidence 的 API 投影与交付契约库（`layer:projection`、`platform:node`、`surface:browser-safe`、`scope:api`），负责将 `DomainModelDocument` 确定性投影为**去上下文化前缀的业务路由、逻辑上下文拓扑、`HAL` / `HAL-FORMS` 超媒体迁移网、零私有扩展 OpenAPI 3.1 文档，以及单点契约文件树**。
+`@evidence/api` 是 Evidence 的 API 投影与交付契约库（`layer:projection`、`platform:node`、`surface:browser-safe`、`scope:api`），负责将 `DomainModelDocument` 确定性投影为**去上下文化前缀的业务路由、逻辑上下文拓扑、`HAL` 超媒体迁移网、零私有扩展 OpenAPI 3.1 文档，以及单点契约文件树**。
 
 - **运行环境与子路径**：根入口 `@evidence/api` 包含 Node 文件加载、交付同步与已发布契约读取；浏览器和 Electron 渲染进程必须导入标记为 `surface:browser-safe` 的纯内存子入口 `@evidence/api/delivery`；跨库测试夹具由 `@evidence/api/testing` 提供。
 - **源码位置**：[`libs/evidence-api`](https://github.com/JayClock/Evidence/tree/main/libs/evidence-api) · 公开导出路径为 `.`、`./delivery` 与 `./testing`。
@@ -65,7 +65,7 @@ await writeDelivery(workspace.delivery, plan, workspace.model);
 ### 3.1 投影核心与模型加载（`@evidence/api`）
 
 - **索引与校验**：`loadModel(modelDirectory, checkReport?)`（读取磁盘源树并校验读取期间未发生外部变更）、`loadModelFromDocument(document, options?)`、`digestBytes`、`assertOpenApiContract`、`reviewExamplesOf`、`diagnosticToJson`、`hasErrors`、`hasContractErrors`。
-- **投影与契约构造**：`buildProjection({ index, selection, hypermediaFormat })`、`buildDelivery(document, hypermediaFormat?, selection?)`、`buildDeliveryRoutes`、`resolveEffectiveRoutes`、`allowedCallerRoleRefs`、`bindStoryFlowsToRoutes`、`canonicalJson`。
+- **投影与契约构造**：`buildProjection({ index, selection, policy })`、`buildDelivery(document, selection?, policy?)`、`buildDeliveryRoutes`、`resolveEffectiveRoutes`、`allowedCallerRoleRefs`、`bindStoryFlowsToRoutes`、`canonicalJson`。
 
 ### 3.2 拓扑、草稿同步与发布
 
@@ -76,11 +76,11 @@ await writeDelivery(workspace.delivery, plan, workspace.model);
 ### 3.3 超媒体网络与运行时分发（`@evidence/api`）
 
 - **网络图与静态诊断**：`API_NETWORK_DIAGNOSTIC_CODES`、`queryApiNetwork`（构建与索引见 `./delivery`）。
-- **超媒体格式与运行时**：`hypermediaFormatOf`、`HYPERMEDIA_MEDIA_TYPES`（`application/hal+json` 与 `application/prs.hal-forms+json`）、`createHttpDispatcher`（基于 `FulfillmentRuntime` 的内存 HTTP 分发器，使用 Hono 匹配路由、`fresh` 处理条件 GET，供参考服务与测试桩复用）。
+- **HAL 与运行时**：`HAL_MEDIA_TYPE`（`application/hal+json`）、`createHttpDispatcher`（基于 `FulfillmentRuntime` 的内存 HTTP 分发器，使用 Hono 匹配路由、`fresh` 处理条件 GET，供参考服务与测试桩复用）。
 
 ### 3.4 浏览器安全子入口与测试子入口
 
-- **`@evidence/api/delivery`（`surface:browser-safe`）**：导出无 `node:fs` 依赖的投影与网络能力，包括 `buildDeliveryRoutes`、`buildDeliveryContract`、`resolveEffectiveRoutes`、`fieldFor`、`bindStoryFlowsToRoutes`、`itemResponseSchemaOf`、`weaveHypermedia`、`hypermediaFormatOf`、`HYPERMEDIA_MEDIA_TYPES`、`EVIDENCE_CURIE`、`buildApiNetwork`、`indexApiNetwork`、`API_NETWORK_DIAGNOSTIC_CODES`、`parseResponsePath` 与 `compareText`。
+- **`@evidence/api/delivery`（`surface:browser-safe`）**：导出无 `node:fs` 依赖的投影与网络能力，包括 `buildDeliveryRoutes`、`buildDeliveryContract`、`resolveEffectiveRoutes`、`fieldFor`、`bindStoryFlowsToRoutes`、`itemResponseSchemaOf`、`weaveHypermedia`、`HAL_MEDIA_TYPE`、`EVIDENCE_CURIE`、`buildApiNetwork`、`indexApiNetwork`、`API_NETWORK_DIAGNOSTIC_CODES`、`parseResponsePath` 与 `compareText`。
 - **`@evidence/api/testing`**：导出跨库共享的契约与投影测试夹具构造器。
 
 ## 4. 常见错误与诊断排查表

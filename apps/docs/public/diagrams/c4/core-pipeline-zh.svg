@@ -37,7 +37,7 @@
     <rect x="58" y="1197" width="76" height="20" rx="6" fill="#475569" fill-opacity="0.22" stroke="#64748b" stroke-opacity="0.5"/>
     <text x="96" y="1211" text-anchor="middle" fill="#64748b" font-size="10.5" font-weight="700" letter-spacing="0.05em">外部系统</text>
     <text x="204" y="1243" text-anchor="middle" fill="#f8fafc" font-size="20.5" font-weight="700">被测 HTTP 服务 (SUT)</text>
-    <text x="204" y="1270" text-anchor="middle" fill="#64748b" font-size="13" font-weight="600">[HTTP / JSON + HAL / HAL-FORMS]</text>
+    <text x="204" y="1270" text-anchor="middle" fill="#64748b" font-size="13" font-weight="600">[HTTP / JSON + HAL]</text>
     <text x="204" y="1293" text-anchor="middle" fill="#94a3b8" font-size="12.5">任意语言实现的后端服务，由 evidence test 与</text>
     <text x="204" y="1310" text-anchor="middle" fill="#94a3b8" font-size="12.5">契约 CI 验收</text>
   </g>

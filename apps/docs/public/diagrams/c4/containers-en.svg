@@ -65,7 +65,7 @@
     <text x="717.5" y="804" text-anchor="middle" fill="#64748b" font-size="10.5" font-weight="700" letter-spacing="0.05em">EXTERNAL SYSTEM</text>
     <text x="791" y="836" text-anchor="middle" fill="#f8fafc" font-size="20.5" font-weight="700">Target HTTP Service</text>
     <text x="791" y="861" text-anchor="middle" fill="#f8fafc" font-size="20.5" font-weight="700">(SUT)</text>
-    <text x="791" y="888" text-anchor="middle" fill="#64748b" font-size="13" font-weight="600">[HTTP / JSON + HAL / HAL-FORMS]</text>
+    <text x="791" y="888" text-anchor="middle" fill="#64748b" font-size="13" font-weight="600">[HTTP / JSON + HAL]</text>
     <text x="791" y="911" text-anchor="middle" fill="#94a3b8" font-size="12.5">Any backend implementation verified by</text>
     <text x="791" y="928" text-anchor="middle" fill="#94a3b8" font-size="12.5">evidence test and contract CI</text>
   </g>

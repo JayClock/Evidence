@@ -47,7 +47,7 @@ pnpm api:setup
 常见原因有三种：
 
 1. **修改了模型却未重新导出**：运行 `pnpm evidence export --workspace <dir>` 刷新 `.evidence/delivery/` 与 `.evidence/acceptance/` 并检查 Git 差异。
-2. **超媒体格式不一致**：核对 `.evidence/config.json` 的 `delivery.hypermediaFormat`。使用显式 `--hypermedia` 导出时，按同样的参数校验。
+2. **超媒体契约不一致**：重新运行 `evidence export` 刷新交付与验收文件，确认后端成功响应使用 `application/hal+json`，动作由 `_links` 和 OpenAPI 操作描述。
 3. **受管工作流配置不一致**：核对 `delivery.githubWorkflows`。如果此次导出使用 `--no-github` 或 `--github-only`，校验时沿用相同参数。
 
 ### 5. `pnpm examples:verify` 提示 `Stale story report`

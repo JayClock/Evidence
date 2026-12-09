@@ -55,9 +55,8 @@ With a workspace open in the desktop app, press `Cmd/Ctrl+,` and choose **项目
 
 ```json
 {
-  "version": 1,
+  "version": 2,
   "delivery": {
-    "hypermediaFormat": "hal",
     "bruno": true,
     "agentsMd": true,
     "githubWorkflows": true
@@ -71,11 +70,11 @@ With a workspace open in the desktop app, press `Cmd/Ctrl+,` and choose **项目
 }
 ```
 
-`timeoutMs` accepts integers from 500 to 120000 and `concurrency` accepts integers from 1 to 32. `allowPending` applies only to the `dod` gate. `hypermediaFormat` accepts `hal` and `hal-forms`. Switching formats changes the response media type, so review clients and downstream contracts when you save it.
+`timeoutMs` accepts integers from 500 to 120000 and `concurrency` accepts integers from 1 to 32. `allowPending` applies only to the `dod` gate. Successful representations use `application/hal+json`; OpenAPI 3.1 declares operation methods and input schemas.
 
 Use the Delivery Hub to select optional API routes in `.evidence/delivery/selection.json`. The release contains one `openapi.json` entry with relative references to `paths/` and `components/`. `topology.json` identifies business context links, async seams and variation points.
 
-Explicit CLI flags override shared settings. The legacy file `{"version":1}` is still supported. Omitted format falls back to the existing published contract. The desktop detects existing Bruno and workflow outputs for omitted switches. The CLI generates workflows by default and detects Bruno when verifying a legacy acceptance directory. `evidence init --no-github` records the workflow opt-out.
+Explicit CLI flags override shared settings. Configuration must use v2; unknown fields fail validation. Omitted settings use built-in defaults, not values inferred from published artifacts. `evidence init --no-github` records the workflow opt-out.
 
 Set `delivery.agentsMd` to `false` to disable synchronization and verification of the root agent sections in the CLI. The workspace index is still generated.
 

@@ -81,7 +81,7 @@ the local installer, version preview and GitHub release commands.
 - Switch to **工程视角** from the canvas toolbar or press **Shift+D**. Select
   a story in the right rail, or use **在工程视角原位联调** from a story step in the
   delivery hub. Run a node or the whole chain. Dependent commands stay locked
-  until the upstream response provides a matching link or form; enable optional
+  until the upstream response provides a matching HAL link; enable optional
   routes in the delivery hub when they are needed for navigation. **正向请求**
   shows the allowed roles, captures and OpenAPI checks. **负向用例** runs the
   compiled rule counterexamples and derived checks with a separate prerequisite
@@ -94,8 +94,7 @@ the local installer, version preview and GitHub release commands.
   remote data; switching, stopping, and resetting a session do not undo them.
   Transport checks such as ownership, idempotency and caching should be verified
   against the real test backend.
-- The **HAL / HAL-FORMS** switch updates the project's shared delivery format.
-  The engineering toolbar previews and saves the current story and its negative
+- The engineering toolbar previews and saves the current story and its negative
   cases as a Bruno collection or Arazzo 1.1 JSON with the matching OpenAPI
   document. Standard Arazzo runners can use the operation-based workflow;
   Evidence-specific navigation and checks are described in `x-evidence-*` fields.
@@ -250,7 +249,7 @@ a library's `/browser` entry whenever a Node-only adapter exists.
 - Unfinished CEL in a structurally valid model can be written. Failed diagnostics
   or blocked API/acceptance projections do not roll back that model. Blocked
   context files and the previous Bruno collection are not marked current.
-  Workspaces with an explicit hypermedia or deployment setting also refresh their release contracts after a successful projection. Run `evidence test` against a deployed service to execute HTTP acceptance.
+  A successful projection also refreshes the release contract. Run `evidence test` against a deployed service to execute HTTP acceptance.
 - The renderer sees only the typed `window.evidenceAPI`; it has no `fs`, Node,
   or raw Electron IPC access.
 

@@ -67,8 +67,9 @@ called after deployment with `target_url`, and optionally `scope`, `gate`, and `
 ### Migrate a workspace to config v2
 
 1. Change `.evidence/config.json` to `"version": 2` and explicitly set any desired
-   `hypermediaFormat`, `bruno` or `githubWorkflows` values. Existing generated files
-   no longer configure those switches.
+   `bruno` or `githubWorkflows` values. Remove the obsolete `delivery.hypermediaFormat`
+   field if present: successful representations now use HAL only. Existing generated
+   files no longer configure these switches.
 2. Set `delivery.auth`, `idempotency`, `cache` and `pagination` to match the service,
    then run `evidence export` and `evidence export --verify`. The projection is now
    v15 and the suite is v17; `evidence test` rejects v16 and older.

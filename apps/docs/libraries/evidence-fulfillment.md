@@ -26,7 +26,7 @@ covers:
 | 假设与因果回放                 | `buildDeterministicWhatIfTriggers`、`createWhatIfScenario`、`evaluateWhatIfTrigger`、`buildWhatIfFocusContext` |
 | 动态漂移                       | `detectStoryDrift`、`derivationDiagnostics`                                                                    |
 
-OpenAPI 与 HAL/HAL-FORMS 投影由 [`evidence-api`](/libraries/evidence-api) 负责，与情景回放和验收共用同一套路由和字段寻址。只比较模型结构时，使用内核的 `diffDomainModels`。推演成功或得出 What-If 结论都不能证明已部署的服务具有同样的行为。
+OpenAPI 与 HAL 投影由 [`evidence-api`](/libraries/evidence-api) 负责，与情景回放和验收共用同一套路由和字段寻址。只比较模型结构时，使用内核的 `diffDomainModels`。推演成功或得出 What-If 结论都不能证明已部署的服务具有同样的行为。
 
 ```ts
 import { buildRouteAddresses, evaluateScenario } from '@evidence/fulfillment';

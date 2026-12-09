@@ -26,7 +26,7 @@ covers:
 | Hypotheses and causal replay                                | `buildDeterministicWhatIfTriggers`, `createWhatIfScenario`, `evaluateWhatIfTrigger`, `buildWhatIfFocusContext` |
 | Dynamic drift                                               | `detectStoryDrift`, `derivationDiagnostics`                                                                    |
 
-OpenAPI and HAL/HAL-FORMS projection live in [`evidence-api`](/en/libraries/evidence-api); they consume the same route and field addressing as scenario replay and acceptance. Use core's `diffDomainModels` when only structural differences are needed. Neither a successful rehearsal nor a What-If verdict is evidence that a deployed service behaves the same way.
+OpenAPI and HAL projection live in [`evidence-api`](/en/libraries/evidence-api); they consume the same route and field addressing as scenario replay and acceptance. Use core's `diffDomainModels` when only structural differences are needed. Neither a successful rehearsal nor a What-If verdict is evidence that a deployed service behaves the same way.
 
 ```ts
 import { buildRouteAddresses, evaluateScenario } from '@evidence/fulfillment';

@@ -13,7 +13,7 @@ covers:
 
 # Module 3: OpenAPI 3.1 & Hypermedia Projection
 
-This module occupies `layer:projection` (`scope:api`), deterministically projecting a domain model—plus optional route selection—into OpenAPI 3.1 contracts, HAL/HAL-FORMS affordances, and logical service topology.
+This module occupies `layer:projection` (`scope:api`), deterministically projecting a domain model—plus optional route selection—into OpenAPI 3.1 contracts, HAL affordances, and logical service topology.
 
 - **Source Package**: [`libs/evidence-api`](https://github.com/JayClock/Evidence/tree/main/libs/evidence-api)
 - **Boundary Discipline**: Marked `surface:browser-safe` so the Desktop Delivery Hub shares the exact same projection engine as the CLI; never depends on `evidence-acceptance`, `@usebruno/lang`, or `oasdiff`.
@@ -24,7 +24,7 @@ This module occupies `layer:projection` (`scope:api`), deterministically project
 
 | Boundary       | Details                                                                                                                                                                                           |
 | :------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **Inputs**     | Loaded `ModelIndex` (`loadModel` / `loadModelFromDocument`), optional `ApiSelectionDocument`, optional hypermedia format.                                                                         |
+| **Inputs**     | Loaded `ModelIndex` (`loadModel` / `loadModelFromDocument`), optional `ApiSelectionDocument`.                                                                                                     |
 | **Outputs**    | `EvidenceApiSnapshot` (`routes`, `topology`, `hypermedia`, `openapi`, `limitations`, sorted `diagnostics`) and publishable files via `releaseFilesOf`.                                            |
 | **Invariants** | Draft projections still surface diagnostics when issues exist, while `renderDeliverables` blocks formal release output on errors; `POST` schemas exclude all `derived` and `service-time` fields. |
 
@@ -61,7 +61,7 @@ Projection follows a fixed order.
 1. Generate baseline routes with `buildDeliveryRoutes`, including canonical resource addresses, then validate the model with `strictValidateDomainModel`.
 2. Apply route selection with `resolveEffectiveRoutes`.
 3. Build the contract and service topology for the selected routes with `buildModelDelivery`.
-4. Weave hypermedia (`_links["ev:<actionKey>"]` for `hal`, `_templates` for `hal-forms`; `asyncAcceptance` emits `202 Accepted` + `Location` + `ev:result` polling links);
+4. Weave hypermedia (`_links["ev:<actionKey>"]` exposes actions, while OpenAPI describes the method and input schema; `asyncAcceptance` emits `202 Accepted` + `Location` + `ev:result` polling links);
 5. Validate the hypermedia state network (`buildApiNetwork` / `validateApiNetwork`) and OpenAPI 3.1 compliance (`assertOpenApiContract`).
 
 ---

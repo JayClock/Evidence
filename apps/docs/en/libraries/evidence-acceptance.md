@@ -65,12 +65,12 @@ console.log(suite.flows.length, report.passed);
 
 ### 3.2 HTTP Runner & Drift Detection (`@evidence/acceptance/runner` & `.`)
 
-- **`runAcceptanceSuite(options)`**: Tier-ordered concurrent runner (default concurrency `4`, `--bail` ancestor/stage pruning), supporting `gate: 'regression' | 'dod'`, `scope` + `stubMap` contract stubs, `asyncPoll` polling, and HAL / HAL-FORMS navigation.
+- **`runAcceptanceSuite(options)`**: Tier-ordered concurrent runner (default concurrency `4`, `--bail` ancestor/stage pruning), supporting `gate: 'regression' | 'dod'`, `scope` + `stubMap` contract stubs, `asyncPoll` polling, and HAL navigation.
 - **`validateAsOf` / `validateTargetUrl`**: Strict UTC RFC 3339 timestamp validation and credential/query-free HTTP(S) target URL validation.
 
 ### 3.3 Contract Diffing and Commands (`.`, `./commands`)
 
-- **Diffing (`.`)**: `compareContracts(baseSnapshot, targetSnapshot, runner?)` (checks matching `modelId`, clean diagnostics, and hypermedia media type changes), `compareOpenApiContracts(base, target, runner?)`, `OasdiffRunner`.
+- **Diffing (`.`)**: `compareContracts(baseSnapshot, targetSnapshot, runner?)` (checks matching `modelId`, and clean diagnostics before invoking the native comparator), `compareOpenApiContracts(base, target, runner?)`, `OasdiffRunner`.
 - **CLI Handlers (`@evidence/acceptance/commands`)**: `runDiff` (returns exit code `0` compatible / `1` breaking / `2` invalid input or tool error).
 
 ## 4. Common Errors & Troubleshooting

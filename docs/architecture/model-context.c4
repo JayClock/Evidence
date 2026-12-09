@@ -25,7 +25,7 @@ model {
 
   target-service = externalSystem 'Target HTTP Service (SUT)' {
     #external
-    technology 'HTTP / JSON + HAL / HAL-FORMS'
+    technology 'HTTP / JSON + HAL'
     summary 'Any backend implementation verified by evidence test and contract CI'
   }
 

@@ -119,7 +119,7 @@ views {
     evidence.cli -> evidence.libs.evidence-delivery-pipeline 'Calls renderDeliverables for workspace export'
     evidence.libs.evidence-delivery-pipeline -> evidence.libs.evidence-api 'Calls buildDelivery / buildProjection'
     evidence.libs.evidence-api -> evidence.libs.evidence-fulfillment 'Resolves field origins (derived/service-time/caller)'
-    evidence.libs.evidence-delivery-pipeline <- evidence.libs.evidence-api 'Returns OpenAPI 3.1 + HAL/HAL-FORMS routes & topology'
+    evidence.libs.evidence-delivery-pipeline <- evidence.libs.evidence-api 'Returns OpenAPI 3.1 + HAL routes & topology'
     evidence.libs.evidence-delivery-pipeline -> evidence.libs.evidence-acceptance-compiler 'Calls projectAcceptanceTests with projected routes'
     evidence.libs.evidence-acceptance-compiler -> evidence.libs.evidence-fulfillment 'Replays candidate negative scenarios'
     evidence.libs.evidence-delivery-pipeline <- evidence.libs.evidence-acceptance-compiler 'Returns authored stories and derived negative flows'

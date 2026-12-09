@@ -55,9 +55,8 @@ my-business-project/
 
 ```json
 {
-  "version": 1,
+  "version": 2,
   "delivery": {
-    "hypermediaFormat": "hal",
     "bruno": true,
     "agentsMd": true,
     "githubWorkflows": true
@@ -71,11 +70,11 @@ my-business-project/
 }
 ```
 
-`timeoutMs` 必须为 500–120000 的整数，`concurrency` 必须为 1–32 的整数。`allowPending` 仅作用于 `dod` 门禁。`hypermediaFormat` 支持 `hal` 和 `hal-forms`。更改格式会改变响应媒体类型，保存后请核对客户端和下游契约。
+`timeoutMs` 必须为 500–120000 的整数，`concurrency` 必须为 1–32 的整数。`allowPending` 仅作用于 `dod` 门禁。成功响应使用固定媒体类型 `application/hal+json`，操作方法和输入 Schema 由 OpenAPI 3.1 声明。
 
 在「交付中心」勾选可选接口，选区记录于 `.evidence/delivery/selection.json`。发布使用单点 `openapi.json` 入口，相对引用 `paths/` 和 `components/` 文件；`topology.json` 记录业务上下文连接、异步缝隙与变化点。
 
-CLI 显式参数优先于共享设置。旧文件 `{"version":1}` 仍可使用，缺省的超媒体格式从现有发布契约读取。桌面端对缺省的 Bruno 与工作流开关沿用产物探测，CLI 默认生成工作流，并在校验旧验收目录时识别是否已生成 Bruno。`evidence init --no-github` 会写入工作流关闭设置。
+CLI 显式参数优先于共享设置。配置必须使用 v2，未知字段会导致校验失败；未指定的字段采用内置默认值，不从发布产物推断。`evidence init --no-github` 会写入工作流关闭设置。
 
 将 `delivery.agentsMd` 设为 `false` 可关闭 CLI 对根目录 Agent 文件中 Evidence 区块的同步和校验；仍会生成工作区索引。
 

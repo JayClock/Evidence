@@ -70,7 +70,7 @@ console.log(suite.flows.length, report.passed);
 
 ### 3.3 契约比对与命令（`.`、`./commands`）
 
-- **契约比对（`.`）**：`compareContracts(baseSnapshot, targetSnapshot, runner?)`（校验同 `modelId`、无契约报错与超媒体格式变更检测）、`compareOpenApiContracts(base, target, runner?)`、`OasdiffRunner`。
+- **契约比对（`.`）**：`compareContracts(baseSnapshot, targetSnapshot, runner?)`（校验同 `modelId`及无契约报错后调用原生比较器）、`compareOpenApiContracts(base, target, runner?)`、`OasdiffRunner`。
 - **CLI 命令封装（`@evidence/acceptance/commands`）**：`runDiff`（返回 `exitCode` `0` 兼容 / `1` 破坏 / `2` 输入或工具错误）.
 
 ## 4. 常见错误与诊断排查表

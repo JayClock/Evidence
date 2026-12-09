@@ -43,7 +43,7 @@ FM v10 升级到 FM v11 时，先补齐每条故事的 `primaryContextRef`，将
 以下边界直接面向下游前后端生成、第三方工具链与自动化 CI 门禁，变更遵循严格兼容与回归门禁：
 
 - **7 份正式 JSON Schema**：随 `libs/evidence-schema/schemas/*.schema.json` 发布，与 `DomainModelDocumentSchema` 保持字段级同步。
-- **零私有扩展 OpenAPI 3.1 投影**：`.evidence/delivery/release/openapi.json` 严格遵循标准 OpenAPI 3.1（`info.version` 映射业务模型 `manifest.version`），不包含任何 `x-evidence-*` 私有扩展字段，超媒体链接固定使用标准 HAL / HAL-FORMS。
+- **零私有扩展 OpenAPI 3.1 投影**：`.evidence/delivery/release/openapi.json` 严格遵循标准 OpenAPI 3.1（`info.version` 映射业务模型 `manifest.version`），不包含任何 `x-evidence-*` 私有扩展字段，超媒体链接固定使用标准 HAL。
 - **CLI 退出码契约**（[`apps/cli/src/router.ts`](https://github.com/JayClock/Evidence/blob/main/apps/cli/src/router.ts)）：
   - `0`：命令成功执行（含 `--help`、`--version`，以及 `evidence test --gate dod --allow-pending` 下无执行报错或严格漂移的待完成状态）。
   - `1`：参数/输入错误、静态检查失败、`evidence export --verify` 字节不一致、`evidence diff` 检出破坏性接口变更，或黑盒 HTTP 验收失败。
