@@ -85,10 +85,12 @@ model {
 
     docs-site = container 'Bilingual Docs Site' {
       #container
+      #layer-app
       technology 'VitePress (apps/docs)'
       summary 'ZH/EN open-source documentation, guides, schema reference, and Living C4 architecture diagrams'
       metadata {
         nxProject 'docs'
+        layer 'app'
         platform 'browser'
         scope 'docs'
       }

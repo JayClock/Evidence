@@ -41,10 +41,10 @@ After generating a TypeScript or React library with Nx, verify all four workspac
 ```sh
 pnpm install
 pnpm exec nx sync:check
-pnpm c4:sync
+pnpm exec nx sync
 ```
 
-> Whenever you add or remove an Nx package or change cross-package dependencies, update `docs/architecture/*.c4` and `i18n.zh-CN.json`, then run `pnpm c4:sync` to regenerate bilingual SVGs and `c4-snapshot.json`.
+> Whenever you add or remove an Nx package or change cross-package dependencies, update `docs/architecture/*.c4` and `i18n.zh-CN.json`, then run `pnpm exec nx sync` to regenerate bilingual SVGs and `c4-snapshot.json`.
 
 ## 2. Extending MCP Tools
 

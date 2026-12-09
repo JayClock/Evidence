@@ -41,10 +41,10 @@ covers:
 ```sh
 pnpm install
 pnpm exec nx sync:check
-pnpm c4:sync
+pnpm exec nx sync
 ```
 
-> 新增或删除 Nx 包、或调整包间依赖后，先更新 `docs/architecture/*.c4` 与 `i18n.zh-CN.json`，再运行 `pnpm c4:sync` 刷新双语架构图与 `c4-snapshot.json`。
+> 新增或删除 Nx 包、或调整包间依赖后，先更新 `docs/architecture/*.c4` 与 `i18n.zh-CN.json`，再运行 `pnpm exec nx sync` 刷新双语架构图与 `c4-snapshot.json`。
 
 ## 2. 扩展 MCP 工具
 

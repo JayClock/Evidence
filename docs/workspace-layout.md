@@ -1,6 +1,6 @@
 ---
 date: 2026-12-08 14:11:16
-updated: 2026-12-09 11:56:14
+updated: 2026-12-09 12:08:40
 ---
 
 # Workspace layout
@@ -69,9 +69,9 @@ for the current controls.
 
 pnpm is pinned in `package.json` (`"packageManager": "pnpm@12.16.1"`); the
 lockfile is `pnpm-lock.yaml` and CI should install with
-`pnpm install --frozen-lockfile`, then run `pnpm api:setup` before API
-compatibility checks and their tests. The latter provisions the pinned native
-`oasdiff`; it is an explicit setup step, not a pnpm install hook.
+`pnpm install --frozen-lockfile`. Nx provisions the pinned native `oasdiff`
+for tests that use it. Run `pnpm api:setup` when calling `evidence diff` from a
+source checkout or running those tests directly via Vitest.
 
 `pnpm-workspace.yaml` is the only place workspace settings live — pnpm 10 moved
 them out of `.npmrc` and `package.json`, and an `.npmrc` setting is silently
@@ -88,7 +88,7 @@ Because the linker is hoisted, an undeclared import can still resolve locally;
 the `@nx/dependency-checks` rule, not the installer, is the guard.
 `node_modules/.cache` holds the build caches (Nx, Vite, the desktop resource
 tree) and the provisioned `oasdiff` binary. After deleting `node_modules`, rerun
-`pnpm install` and `pnpm api:setup` before API compatibility checks or their tests.
+`pnpm install`. Nx will restore or provision the binary on the next dependent task.
 
 ## How imports resolve
 
@@ -160,10 +160,10 @@ Tags drive `@nx/enforce-module-boundaries` in `eslint.config.mjs`:
 
 ## Architecture & extraction boundaries (C4 source of truth)
 
-The authoritative system, container, and library dependency boundaries (all 32 Nx projects and their `layer:*` / `platform:*` / `scope:*` tags) live in the LikeC4 architecture model at [`docs/architecture/`](architecture/likec4.config.json) and the bilingual [Architecture Overview](../apps/docs/en/architecture/index.md).
+The authoritative system, container, and library dependency boundaries (all 32 product projects under `apps/` and `libs/` and their Nx tags) live in the LikeC4 architecture model at [`docs/architecture/`](architecture/likec4.config.json) and the bilingual [Architecture Overview](../apps/docs/en/architecture/index.md).
 
 - Run `pnpm c4:check` to verify the C4 model, rendered bilingual SVGs, Nx graph/tag parity, and the external dependency inventory at Nx project roots.
-- Run `pnpm c4:sync` after adding/removing a workspace package or changing workspace or external dependencies.
+- Run `pnpm exec nx sync` after changing packages, dependency edges, the LikeC4 model or the JSON Schema contracts. Commit the generated changes together with their sources.
 - Run `npx likec4 start docs/architecture` to browse the interactive architecture views locally.
 
 ## Common commands
@@ -193,6 +193,18 @@ the target architecture to Forge. `lint` and `test` are inferred from
 `@nx/eslint/plugin` and `@nx/vitest`. All Vitest projects use `vitest.config.mts`
 and the same `nx test <project>` target locally and in CI. Project-level overrides
 can add prerequisites or disable caching without replacing the inferred command.
+
+`docs` has `build`, `lint`, and `typecheck` targets. `pnpm docs:build` uses
+the cached VitePress build; `DOCS_BASE` is part of its cache key. The internal
+`workspace` project owns the architecture, docs, boundary and Knip gates and
+the pinned native comparator setup. These tool targets are not C4 components.
+
+`nx.json` holds common cache and dependency defaults. Inferred TypeScript
+targets keep their more precise inputs, including test files for `typecheck`.
+`nx sync` runs the TypeScript reference sync plus the local C4 and schema
+sync generators in `tools/nx-plugin/`. Use `nx sync:check` in CI to detect
+stale generated artifacts without writing them. `pnpm schemas:generate` can
+also regenerate just the schema packages through their build tasks.
 
 ## Adding a library
 

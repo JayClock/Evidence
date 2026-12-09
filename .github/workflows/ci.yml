@@ -39,6 +39,8 @@ jobs:
       - name: Verify architecture, documentation and unused code
         run: pnpm exec nx run-many -p workspace -t c4-check,docs-check,knip
       - run: pnpm c4:test && pnpm docs:test
+      - name: Check TypeScript references and derived artifacts
+        run: pnpm exec nx sync:check
       - name: Check formatting (Nx)
         env:
           PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}

@@ -1,6 +1,6 @@
 ## Environment
 
-The workspace uses Node.js and pnpm. `pnpm install` installs workspace dependencies. Run `pnpm api:setup` separately to provision the pinned native `oasdiff` for API compatibility checks and their tests. HTTP acceptance uses Playwright API Testing with local Node fixtures and no browser binaries. No Go toolchain or Docker is required locally.
+The workspace uses Node.js and pnpm. `pnpm install` installs workspace dependencies. Nx provisions the pinned native `oasdiff` for tests that need it. Run `pnpm api:setup` separately only when invoking native API compatibility checks directly from a source checkout. HTTP acceptance uses Playwright API Testing with local Node fixtures and no browser binaries. No Go toolchain or Docker is required locally.
 
 - The model checks, derived documents and API projection are TypeScript commands in `libs/`. See [ENVIRONMENT.md](ENVIRONMENT.md).
 - There is no skill tree. The modeling instructions and the JSON Schemas ship inside the libraries that read them, so a project only holds its `.evidence/` sources and the desktop discovers no instructions from a working copy.

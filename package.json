@@ -46,7 +46,6 @@
     "docs:preview": "pnpm --filter @evidence/docs preview",
     "docs:check": "nx run workspace:docs-check",
     "docs:test": "node --test tools/docs/check-docs-drift.spec.mjs",
-    "c4:sync": "node tools/architecture/sync-architecture.mjs",
     "c4:check": "nx run workspace:c4-check",
     "c4:test": "node --test tools/architecture/check-c4-drift.test.mjs"
   },
@@ -56,6 +55,7 @@
     "@commitlint/cli": "^21.3.0",
     "@commitlint/config-conventional": "^21.3.0",
     "@eslint/js": "^9.8.0",
+    "@nx/devkit": "23.2.0",
     "@nx/eslint": "23.2.0",
     "@nx/eslint-plugin": "23.2.0",
     "@nx/js": "23.2.0",

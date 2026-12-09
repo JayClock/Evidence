@@ -84,6 +84,12 @@
       "dependsOn": ["^build"]
     }
   },
+  "sync": {
+    "globalGenerators": [
+      "./tools/nx-plugin/generators.json:schemas-sync",
+      "./tools/nx-plugin/generators.json:c4-sync"
+    ]
+  },
   "generators": {
     "@nx/react": {
       "application": {

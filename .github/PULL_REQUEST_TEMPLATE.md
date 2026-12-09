@@ -12,7 +12,7 @@
 # Examples:
 # pnpm check
 # pnpm test
-# pnpm nx build cli && pnpm examples:verify
+# pnpm examples:verify
 # pnpm docs:build
 ```
 

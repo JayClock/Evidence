@@ -1,6 +1,6 @@
 ---
 title: 'Living C4 & Anti-Drift Governance'
-description: 'How LikeC4 single-source modeling, deterministic bilingual SVG rendering (pnpm c4:sync), and offline Nx graph parity checks (pnpm c4:check) prevent drift.'
+description: 'How LikeC4 single-source modeling, deterministic bilingual SVG rendering (pnpm exec nx sync), and offline Nx graph parity checks (pnpm c4:check) prevent drift.'
 docType: architecture
 nxProjects:
   - docs
@@ -18,7 +18,7 @@ Hand-drawn architecture diagrams and prose specs silently rot during large refac
 
 | Layer                         | Source of Truth                                                                             | Sync Trigger                                    | Automated Gate                                                                                                                       |
 | :---------------------------- | :------------------------------------------------------------------------------------------ | :---------------------------------------------- | :----------------------------------------------------------------------------------------------------------------------------------- |
-| **L1–L3 C4 Model & Diagrams** | `docs/architecture/*.c4` + `i18n.zh-CN.json` + `apps/docs/public/diagrams/c4/*-{zh,en}.svg` | Run `pnpm c4:sync` on package/edge changes      | `likec4 validate` checks DSL; **`pnpm c4:check` blocks CI on missing projects, tag drift, edge mismatches, or missing translations** |
+| **L1–L3 C4 Model & Diagrams** | `docs/architecture/*.c4` + `i18n.zh-CN.json` + `apps/docs/public/diagrams/c4/*-{zh,en}.svg` | Run `pnpm exec nx sync` on package/edge changes | `likec4 validate` checks DSL; **`pnpm c4:check` blocks CI on missing projects, tag drift, edge mismatches, or missing translations** |
 | **Examples & CLI Contracts**  | `examples/*` + `apps/docs/`                                                                 | Model, projection, or CLI edits                 | `docs.yml` verifies examples, runs reference-server acceptance, and builds the site; `ci.yml` does not repeat the example matrix     |
 | **4D Package Boundaries**     | `eslint.config.mjs` + `nx.tags`                                                             | Every PR                                        | `ci.yml` executes `pnpm boundaries:drill` and `nx lint`                                                                              |
 | **L4 Code Index**             | `openwiki/` (+ `.claims/` provenance)                                                       | After major refactors via `openwiki-update.yml` | `openwiki code --update` diffs commit history incrementally rather than duplicating file internals in user docs                      |
@@ -42,7 +42,7 @@ npx likec4 start docs/architecture
 
 ---
 
-## 2. Deterministic Validation & SVG Generation (`pnpm c4:sync`)
+## 2. Deterministic Validation & SVG Generation (`pnpm exec nx sync`)
 
 [`tools/architecture/sync-architecture.mjs`](https://github.com/JayClock/Evidence/blob/main/tools/architecture/sync-architecture.mjs) updates all C4 artifacts without requiring Playwright or a native `dot` binary:
 
@@ -57,7 +57,7 @@ npx likec4 start docs/architecture
 
 [`tools/architecture/check-c4-drift.mjs`](https://github.com/JayClock/Evidence/blob/main/tools/architecture/check-c4-drift.mjs) runs offline inside both `ci.yml` and `docs.yml`, failing if any of five invariants break:
 
-1. **Source-to-Snapshot Parity**: `.c4`, `likec4.config.json`, or `i18n.zh-CN.json` files edited without running `pnpm c4:sync`.
+1. **Source-to-Snapshot Parity**: `.c4`, `likec4.config.json`, or `i18n.zh-CN.json` files edited without running `pnpm exec nx sync`.
 2. **Bilingual SVG & Translation Parity**: Every view has matching `*-zh.svg` and `*-en.svg` files synced with `c4-snapshot.json`, and every view/element/edge label has a `zh-CN` entry.
 3. **Nx Project Coverage**: Any new `apps/*` or `libs/*` package missing from C4, or any removed package still referenced by `metadata.nxProject`.
 4. **4D Tag Parity**: Any `layer:*`, `platform:*`, `scope:*`, or `surface:*` tag mismatch between `package.json`/`project.json` and LikeC4 `metadata`.
@@ -69,7 +69,7 @@ npx likec4 start docs/architecture
 
 1. **Mid-refactor**: Change code, schemas, and tests first; avoid rewriting long prose guides while interfaces are still shifting.
 2. **Pre-merge stabilization**:
-   - Run `pnpm c4:sync` to update the LikeC4 model and inspect which module boundaries or flows changed;
+   - Run `pnpm exec nx sync` to update the LikeC4 model and inspect which module boundaries or flows changed;
    - Run `pnpm c4:check`, `pnpm boundaries:drill`, and `pnpm examples:verify`;
    - Update only the affected module docs under `apps/docs/architecture/` and `apps/docs/en/architecture/`, then verify `pnpm docs:build`;
    - After merging, optionally trigger `OpenWiki Update` (`.github/workflows/openwiki-update.yml`) to refresh L4 source summaries.

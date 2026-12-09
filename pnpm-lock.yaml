@@ -182,6 +182,9 @@ importers:
       '@eslint/js':
         specifier: ^9.8.0
         version: 9.39.5
+      '@nx/devkit':
+        specifier: 23.2.0
+        version: 23.2.0(nx@23.2.0(@swc/core@1.15.47(@swc/helpers@0.5.24)))
       '@nx/eslint':
         specifier: 23.2.0
         version: 23.2.0(@babel/traverse@7.29.13(supports-color@8.1.1))(@swc/cli@0.8.2(@swc/core@1.15.47(@swc/helpers@0.5.24))(supports-color@8.1.1))(@swc/core@1.15.47(@swc/helpers@0.5.24))(@zkochan/js-yaml@0.0.7)(eslint@9.39.5(jiti@2.4.2)(supports-color@8.1.1))(nx@23.2.0(@swc/core@1.15.47(@swc/helpers@0.5.24)))(supports-color@8.1.1)

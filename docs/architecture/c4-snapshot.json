@@ -359,11 +359,13 @@
   "sourceDigests": {
     "i18n.zh-CN.json": "8311d099b851cc41aa72ebeb8ca43eb691d4e3b22f193f5c8924810ff95e1080",
     "likec4.config.json": "a86c4d03e9d89cc07a882a9a8e8f2bacb5807bf70a1e23fe52bb38a46b8a3efa",
-    "model-context.c4": "e5b805a40723b405ad8437df7ebbf3a0713c6e1d733781cb09743dcca4e3f12d",
+    "model-context.c4": "935d0a0a211ecbc7df762e1c81785f0879999b302aff13f08d3ed9f4e3c76659",
     "model-core-libs.c4": "e47788df1e4b561b6ccb9b2455792a1ca1f4e6298d6aef08082cb98637144edb",
     "model-desktop-libs.c4": "6f5daaed140eb9d6a8d24ecdf281a1e137fb4f1f9349e4839efb4392b6a9e758",
     "specification.c4": "2b00b3c182092eea5c60aea6a2aa89ccca4e5308b97a70ad36df78fde7e8692e",
-    "views.c4": "367895ea9e1870a11e466ea9960a97524195962545d12ead89eea975f0ed81ff"
+    "views.c4": "367895ea9e1870a11e466ea9960a97524195962545d12ead89eea975f0ed81ff",
+    "tools/architecture/render-c4-svg.mjs": "bc8e0bac6302b8e17523cf16a6c8cc05b319a7037f940825472f2b4156fd02b8",
+    "tools/architecture/sync-architecture.mjs": "a4943cac3388a865ee8b37c593c149aa0c43a6a8cb3481f97c5106513a875c09"
   },
   "views": [
     "agent-mcp",
@@ -636,10 +638,12 @@
       "kind": "container",
       "title": "Bilingual Docs Site",
       "tags": [
-        "container"
+        "container",
+        "layer-app"
       ],
       "metadata": {
         "nxProject": "docs",
+        "layer": "app",
         "platform": "browser",
         "scope": "docs"
       }

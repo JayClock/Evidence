@@ -13,26 +13,28 @@ function sampleInputs() {
     'index-en.svg': 'ccc-en',
     'index-zh.svg': 'ccc-zh',
   };
-  const projectTags = {
-    'evidence-schema': {
-      manifest: 'libs/evidence-schema/package.json',
-      tags: ['type:lib', 'layer:schema', 'platform:universal', 'scope:shared'],
-    },
-    'evidence-cel': {
-      manifest: 'libs/evidence-cel/package.json',
-      tags: ['type:lib', 'layer:domain', 'platform:universal', 'scope:model'],
-    },
-    cli: {
-      manifest: 'apps/cli/package.json',
-      tags: ['type:app', 'layer:app', 'platform:node', 'scope:cli'],
-    },
-  };
   const nxGraph = {
     graph: {
       nodes: {
-        'evidence-schema': { name: 'evidence-schema' },
-        'evidence-cel': { name: 'evidence-cel' },
-        cli: { name: 'cli' },
+        'evidence-schema': {
+          data: {
+            root: 'libs/evidence-schema',
+            tags: ['layer:schema', 'platform:universal', 'scope:shared'],
+          },
+        },
+        'evidence-cel': {
+          data: {
+            root: 'libs/evidence-cel',
+            tags: ['layer:domain', 'platform:universal', 'scope:model'],
+          },
+        },
+        cli: {
+          data: {
+            root: 'apps/cli',
+            tags: ['layer:app', 'platform:node', 'scope:cli'],
+          },
+        },
+        workspace: { data: { root: 'tools/workspace-rules' } },
       },
       dependencies: {
         'evidence-schema': [],
@@ -116,7 +118,6 @@ function sampleInputs() {
 
   return {
     nxGraph,
-    projectTags,
     snapshot,
     sourceDigests,
     svgDigests,
@@ -134,7 +135,7 @@ test('requires the snapshot to track direct external dependency changes', () => 
   const externalDependencies = { cli: { dependencies: { cac: '7.0.0' } } };
   assert.deepEqual(
     evaluateArchitectureDrift({ ...inputs, externalDependencies }),
-    ['External dependency inventory drift for "cli". Run "pnpm c4:sync".'],
+    ['External dependency inventory drift for "cli". Run "pnpm exec nx sync".'],
   );
   assert.deepEqual(
     evaluateArchitectureDrift({
@@ -148,7 +149,9 @@ test('requires the snapshot to track direct external dependency changes', () => 
 
 test('detects missing and stale Nx projects, tag drift, and edge drift', () => {
   const input = sampleInputs();
-  input.nxGraph.graph.nodes['evidence-api'] = { name: 'evidence-api' };
+  input.nxGraph.graph.nodes['evidence-api'] = {
+    data: { root: 'libs/evidence-api' },
+  };
   input.nxGraph.graph.dependencies.cli.push({ target: 'evidence-api' });
   input.snapshot.elements['evidence.libs.old-pkg'] = {
     id: 'evidence.libs.old-pkg',

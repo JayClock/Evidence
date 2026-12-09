@@ -9,7 +9,7 @@
         "nxProjectGraph",
         "{workspaceRoot}/docs/architecture/**/*",
         "{workspaceRoot}/apps/docs/public/diagrams/c4/*.svg",
-        "{workspaceRoot}/tools/architecture/check-c4-drift.mjs"
+        "{workspaceRoot}/tools/architecture/*.mjs"
       ]
     },
     "docs-check": {

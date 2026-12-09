@@ -9,28 +9,23 @@ import {
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { pathToFileURL } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { promisify } from 'node:util';
 
 const execute = promisify(execFile);
 
-export const ARCHITECTURE_DIR = path.join('docs', 'architecture');
-export const SNAPSHOT_PATH = path.join(ARCHITECTURE_DIR, 'c4-snapshot.json');
-export const I18N_ZH_PATH = path.join(ARCHITECTURE_DIR, 'i18n.zh-CN.json');
-export const DIAGRAMS_DIR = path.join(
-  'apps',
-  'docs',
-  'public',
-  'diagrams',
-  'c4',
-);
+export const ARCHITECTURE_DIR = 'docs/architecture';
+export const SNAPSHOT_PATH = `${ARCHITECTURE_DIR}/c4-snapshot.json`;
+export const I18N_ZH_PATH = `${ARCHITECTURE_DIR}/i18n.zh-CN.json`;
+export const DIAGRAMS_DIR = 'apps/docs/public/diagrams/c4';
 
 export function sha256Bytes(bytes) {
   return createHash('sha256').update(bytes).digest('hex');
 }
 
-/** Compute deterministic SHA-256 digests for all .c4, config, and i18n sources. */
-export function computeSourceDigests(archDir) {
+/** Hash the model and the renderer so the offline check also spots tooling drift. */
+export function computeSourceDigests(rootDir) {
+  const archDir = path.join(rootDir, ARCHITECTURE_DIR);
   const entries = readdirSync(archDir, { withFileTypes: true })
     .filter(
       (entry) =>
@@ -47,58 +42,28 @@ export function computeSourceDigests(archDir) {
   for (const name of entries) {
     digests[name] = sha256Bytes(readFileSync(path.join(archDir, name)));
   }
+  for (const file of [
+    'tools/architecture/render-c4-svg.mjs',
+    'tools/architecture/sync-architecture.mjs',
+  ]) {
+    digests[file] = sha256Bytes(readFileSync(path.join(rootDir, file)));
+  }
   return digests;
 }
 
-/** Collect Nx project tag declarations from apps/ and libs/ manifests. */
-export function collectProjectTags(rootDir) {
-  const projects = {};
-
-  function walk(relDir) {
-    const absDir = path.join(rootDir, relDir);
-    if (!existsSync(absDir)) return;
-    for (const entry of readdirSync(absDir, { withFileTypes: true })) {
-      if (
-        entry.name === 'node_modules' ||
-        entry.name === 'dist' ||
-        entry.name === 'out-tsc' ||
-        entry.name.startsWith('.')
-      ) {
-        continue;
-      }
-      const childRel = path.join(relDir, entry.name);
-      if (entry.isDirectory()) {
-        walk(childRel);
-        continue;
-      }
-      if (entry.name !== 'package.json' && entry.name !== 'project.json') {
-        continue;
-      }
-      const raw = JSON.parse(
-        readFileSync(path.join(rootDir, childRel), 'utf8'),
-      );
-      const name = entry.name === 'project.json' ? raw.name : raw.nx?.name;
-      const tags = entry.name === 'project.json' ? raw.tags : raw.nx?.tags;
-      if (!name || !Array.isArray(tags)) continue;
-      projects[name] = {
-        manifest: childRel.replaceAll('\\', '/'),
-        tags: [...tags],
-      };
-    }
-  }
-
-  walk('apps');
-  walk('libs');
-  return projects;
+// Only product projects belong in the architecture model, not Nx tool targets.
+function productProjects(nxGraph) {
+  return Object.entries(nxGraph.graph.nodes).filter(([, { data }]) =>
+    /^(apps|libs)\//.test(data.root),
+  );
 }
 
 /** Nx's exported graph omits npm nodes; inventory direct package dependencies at its project roots. */
 export function collectExternalDependencies(rootDir, nxGraph) {
   const inventory = {};
-  for (const [name, node] of Object.entries(nxGraph.graph.nodes).sort(
-    ([a], [b]) => a.localeCompare(b),
+  for (const [name, node] of productProjects(nxGraph).sort(([a], [b]) =>
+    a.localeCompare(b),
   )) {
-    if (typeof node.data?.root !== 'string') continue;
     const manifest = path.join(rootDir, node.data.root, 'package.json');
     if (!existsSync(manifest)) continue;
     const raw = JSON.parse(readFileSync(manifest, 'utf8'));
@@ -140,7 +105,6 @@ function parseTagMap(tags) {
  */
 export function evaluateArchitectureDrift({
   nxGraph,
-  projectTags,
   snapshot,
   sourceDigests,
   svgDigests,
@@ -158,7 +122,7 @@ export function evaluateArchitectureDrift({
       JSON.stringify(externalDependencies[project])
     )
       errors.push(
-        `External dependency inventory drift for "${project}". Run "pnpm c4:sync".`,
+        `External dependency inventory drift for "${project}". Run "pnpm exec nx sync".`,
       );
   }
 
@@ -168,13 +132,13 @@ export function evaluateArchitectureDrift({
   const expectedSourceKeys = Object.keys(expectedSources).sort();
   if (JSON.stringify(actualSourceKeys) !== JSON.stringify(expectedSourceKeys)) {
     errors.push(
-      `LikeC4 source files changed (${expectedSourceKeys.join(', ')} -> ${actualSourceKeys.join(', ')}). Run "pnpm c4:sync".`,
+      `LikeC4 source files changed (${expectedSourceKeys.join(', ')} -> ${actualSourceKeys.join(', ')}). Run "pnpm exec nx sync".`,
     );
   } else {
     for (const file of actualSourceKeys) {
       if (sourceDigests[file] !== expectedSources[file]) {
         errors.push(
-          `LikeC4 source "${file}" was modified without regenerating snapshot/SVGs. Run "pnpm c4:sync".`,
+          `LikeC4 source "${file}" was modified without regenerating snapshot/SVGs. Run "pnpm exec nx sync".`,
         );
       }
     }
@@ -186,13 +150,13 @@ export function evaluateArchitectureDrift({
   const expectedSvgKeys = Object.keys(expectedSvgs).sort();
   if (JSON.stringify(actualSvgKeys) !== JSON.stringify(expectedSvgKeys)) {
     errors.push(
-      `Rendered C4 SVG set mismatch (expected [${expectedSvgKeys.join(', ')}], found [${actualSvgKeys.join(', ')}]). Run "pnpm c4:sync".`,
+      `Rendered C4 SVG set mismatch (expected [${expectedSvgKeys.join(', ')}], found [${actualSvgKeys.join(', ')}]). Run "pnpm exec nx sync".`,
     );
   } else {
     for (const svgName of actualSvgKeys) {
       if (svgDigests[svgName] !== expectedSvgs[svgName]) {
         errors.push(
-          `Rendered SVG "${svgName}" is out of sync with snapshot. Run "pnpm c4:sync".`,
+          `Rendered SVG "${svgName}" is out of sync with snapshot. Run "pnpm exec nx sync".`,
         );
       }
     }
@@ -203,7 +167,7 @@ export function evaluateArchitectureDrift({
       const fileName = `${viewId}-${suffix}.svg`;
       if (!svgDigests[fileName]) {
         errors.push(
-          `Missing bilingual diagram "${fileName}" in ${DIAGRAMS_DIR}. Run "pnpm c4:sync".`,
+          `Missing bilingual diagram "${fileName}" in ${DIAGRAMS_DIR}. Run "pnpm exec nx sync".`,
         );
       }
     }
@@ -237,8 +201,8 @@ export function evaluateArchitectureDrift({
   }
 
   // 4. Verify Nx project coverage and tag parity
-  const nodes = nxGraph?.graph?.nodes || {};
-  const dependencies = nxGraph?.graph?.dependencies || {};
+  const nodes = Object.fromEntries(productProjects(nxGraph));
+  const dependencies = nxGraph.graph.dependencies;
   const nxProjectNames = Object.keys(nodes).sort();
 
   const elementsById = snapshot.elements || {};
@@ -261,9 +225,8 @@ export function evaluateArchitectureDrift({
       continue;
     }
 
-    const manifestMeta = projectTags[nxName];
-    if (!manifestMeta) continue;
-    const expectedTags = parseTagMap(manifestMeta.tags);
+    const { root, tags = [] } = nodes[nxName].data;
+    const expectedTags = parseTagMap(tags);
     for (const elem of mapped) {
       const meta = elem.metadata || {};
       for (const field of ['layer', 'platform', 'scope', 'surface']) {
@@ -271,7 +234,7 @@ export function evaluateArchitectureDrift({
         const actualValue = meta[field] ?? null;
         if (expectedValue !== actualValue) {
           errors.push(
-            `Tag drift on "${elem.id}" (nxProject=${nxName}): metadata.${field}="${actualValue}" differs from ${manifestMeta.manifest} (${field}:${expectedValue}).`,
+            `Tag drift on "${elem.id}" (nxProject=${nxName}): metadata.${field}="${actualValue}" differs from Nx tags for ${root} (${field}:${expectedValue}).`,
           );
         }
       }
@@ -331,7 +294,8 @@ export async function loadNxGraph(rootDir, graphFile) {
   const scratch = mkdtempSync(path.join(tmpdir(), 'evidence-nx-graph-'));
   const outputPath = path.join(scratch, 'nx-graph.json');
   try {
-    await execute('pnpm', ['exec', 'nx', 'graph', `--file=${outputPath}`], {
+    const nx = fileURLToPath(import.meta.resolve('nx'));
+    await execute(process.execPath, [nx, 'graph', `--file=${outputPath}`], {
       cwd: rootDir,
       env: { ...process.env, NX_DAEMON: 'false' },
       maxBuffer: 16 * 1024 * 1024,
@@ -358,7 +322,7 @@ export async function runDriftCheck(rootDir, { nxGraphFile, graph } = {}) {
   const snapshotPath = path.join(rootDir, SNAPSHOT_PATH);
   if (!existsSync(snapshotPath)) {
     return [
-      `Missing ${SNAPSHOT_PATH}. Run "pnpm c4:sync" to generate snapshot and C4 SVGs.`,
+      `Missing ${SNAPSHOT_PATH}. Run "pnpm exec nx sync" to generate snapshot and C4 SVGs.`,
     ];
   }
   const i18nPath = path.join(rootDir, I18N_ZH_PATH);
@@ -369,14 +333,10 @@ export async function runDriftCheck(rootDir, { nxGraphFile, graph } = {}) {
   const snapshot = JSON.parse(readFileSync(snapshotPath, 'utf8'));
   const i18nZh = JSON.parse(readFileSync(i18nPath, 'utf8'));
   const nxGraph = graph ?? (await loadNxGraph(rootDir, nxGraphFile));
-  const projectTags = collectProjectTags(rootDir);
-  const sourceDigests = computeSourceDigests(
-    path.join(rootDir, ARCHITECTURE_DIR),
-  );
+  const sourceDigests = computeSourceDigests(rootDir);
   const svgDigests = readSvgDigests(rootDir);
   return evaluateArchitectureDrift({
     nxGraph,
-    projectTags,
     snapshot,
     sourceDigests,
     svgDigests,
@@ -386,10 +346,7 @@ export async function runDriftCheck(rootDir, { nxGraphFile, graph } = {}) {
 }
 
 async function main() {
-  const rootDir = path.resolve(
-    path.dirname(new URL(import.meta.url).pathname),
-    '../..',
-  );
+  const rootDir = fileURLToPath(new URL('../../', import.meta.url));
   const args = process.argv.slice(2);
   const graphIdx = args.indexOf('--nx-graph');
   const nxGraphFile = graphIdx >= 0 ? args[graphIdx + 1] : undefined;
@@ -424,5 +381,8 @@ if (
   process.argv[1] &&
   import.meta.url === pathToFileURL(process.argv[1]).href
 ) {
-  await main();
+  main().catch((error) => {
+    console.error(error);
+    process.exitCode = 1;
+  });
 }

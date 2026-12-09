@@ -1,12 +1,12 @@
 # Environment
 
-Use Node.js 22 and pnpm. `pnpm install` installs the workspace dependencies. Run `pnpm api:setup`
-separately to provision the pinned native `oasdiff` used by API compatibility
-checks and their tests. The prebuilt binary needs neither a Go toolchain nor Docker.
+Use Node.js 22 and pnpm. `pnpm install` installs the workspace dependencies.
+Nx provisions the pinned native `oasdiff` for tests that need it. Run
+`pnpm api:setup` yourself before direct source-checkout API diffs or raw Vitest
+runs that use the comparator. The prebuilt binary needs neither Go nor Docker.
 
 ```bash
 pnpm install
-pnpm api:setup
 npx nx run-many -t test typecheck lint
 npx nx start desktop
 ```
