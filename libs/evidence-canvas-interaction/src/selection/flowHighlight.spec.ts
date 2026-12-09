@@ -123,7 +123,7 @@ function projectFlow(
   const layout = computeFulfillmentLayout(
     projection.graph,
     'standard',
-    projection.placeholders,
+    projection,
   );
   return computeFlowHighlight({
     graph,

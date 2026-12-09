@@ -12,6 +12,7 @@ import type { LayoutTreeNode } from '../adapter/layoutTree.js';
 import { layoutTreeToGraph } from '../adapter/layoutTreeToGraph.js';
 import { rect, rectBottom, rectRight, type Rect } from '../geometry.js';
 import type { CanvasViewMode, DomainGraphLayout } from '../layout/types.js';
+import type { CollapsedContextProjection } from './collapseContextProjection.js';
 import { routeOrthogonalEdges } from './libavoidRouter.js';
 import { getAvoidInstance } from './routerRuntime.js';
 import { layoutFreeRects, type FreeLayoutEdge } from './webcolaFreeLayout.js';
@@ -21,7 +22,10 @@ const GAP = 40;
 const MACRO_GAP = 64;
 const PAD = 24;
 const HEADER = 60;
-type Membership = { has(id: string): boolean };
+type LayoutProjection = Pick<
+  CollapsedContextProjection,
+  'collapsedPlaceholderIds' | 'placeholders'
+>;
 
 /** Read prerequisites first, including when two requests share a result. */
 function causalOrder(graph: DomainGraph) {
@@ -144,9 +148,8 @@ function placeContents(
   container: LayoutTreeNode,
   graph: DomainGraph,
   rank: ReadonlyMap<string, number>,
-  placeholders?: Membership,
+  placeholders?: LayoutProjection['placeholders'],
 ) {
-  const context = graph.getEntity(container.id);
   const cards = (container.children ?? [])
     .filter((n) => !n.children)
     .sort((a, b) => rank.get(a.id)! - rank.get(b.id)!);
@@ -161,27 +164,35 @@ function placeContents(
     right: [] as LayoutTreeNode[],
     bottom: [] as LayoutTreeNode[],
   };
-  if (context?.kind === 'contract' || context?.kind === 'pre_contract')
+  if (
+    container.nodeType === 'context.contract' ||
+    container.nodeType === 'context.pre_contract'
+  )
     for (const card of cards) {
-      const role = graph.getEntity(card.id)!;
-      if (role.category !== 'role' || role.kind === 'party') continue;
+      const contextRole =
+        card.nodeType === 'role.context' ||
+        card.nodeType === 'virtual.collapsed_context';
+      const evidenceRole = card.nodeType === 'role.evidence';
+      if (
+        !contextRole &&
+        !evidenceRole &&
+        card.nodeType !== 'role.domain' &&
+        card.nodeType !== 'role.third_party'
+      )
+        continue;
       // A collapsed provider delivering to a local evidence socket sits above it.
       const aboveSocket =
-        placeholders?.has(role.id) &&
+        placeholders?.has(card.id) &&
         graph
-          .outgoing(role.id)
+          .outgoing(card.id)
           .some(
             (edge) =>
               edge.kind === 'plays_role' &&
               graph.getEntity(edge.targetRef)?.kind === 'evidence',
           );
       const side =
-        role.kind === 'evidence' || aboveSocket
-          ? 'left'
-          : role.kind === 'context'
-            ? 'right'
-            : 'bottom';
-      boundary[side].push(...take(role.id));
+        evidenceRole || aboveSocket ? 'left' : contextRole ? 'right' : 'bottom';
+      boundary[side].push(...take(card.id));
       card.straddlesBoundary = true;
     }
   boundary.left.sort(
@@ -219,7 +230,7 @@ function placeContents(
   );
   right = Math.max(right, rows.right);
   bottom = Math.max(bottom, rows.bottom);
-  if (context?.kind === 'pre_contract') {
+  if (container.nodeType === 'context.pre_contract') {
     for (const { rfp, proposals } of graph.preContractPairs()) {
       if (!remaining.has(rfp.id)) continue;
       const members = [
@@ -241,7 +252,7 @@ function placeContents(
   }
   const bottomRow = placeRow(boundary.bottom, left, 0);
   container.width = Math.max(
-    260,
+    container.width,
     Math.max(right, rectRight(bottomRow)) + PAD + halfWidth(boundary.right),
   );
   for (const side of ['left', 'right'] as const) {
@@ -294,7 +305,7 @@ function placeDomainContents(ctx: LayoutTreeNode, root: LayoutTreeNode) {
     offsetY: HEADER,
   });
   for (const card of cards) Object.assign(card, result.positions.get(card.id)!);
-  ctx.width = Math.max(260, result.width + PAD * 2);
+  ctx.width = Math.max(ctx.width, result.width + PAD * 2);
   ctx.height = Math.max(96, HEADER + result.height + PAD);
   return { leftOverhang: 0, rightOverhang: 0, bottomOverhang: 0 };
 }
@@ -302,22 +313,26 @@ function placeDomainContents(ctx: LayoutTreeNode, root: LayoutTreeNode) {
 export const computeFulfillmentLayout = (
   graph: DomainGraph,
   viewMode: CanvasViewMode = 'simplified',
-  boundaryNodes?: Membership,
+  projection?: LayoutProjection,
 ): DomainGraphLayout => {
   getAvoidInstance();
-  const root = buildLayoutTree(graph, viewMode);
+  const root = buildLayoutTree(
+    graph,
+    viewMode,
+    projection?.collapsedPlaceholderIds,
+  );
   const topLevel = root.children!;
   const rank = causalOrder(graph);
   const ownerOf = new Map<string, string>();
   const panels = new Map<string, ReturnType<typeof placeContents>>();
   const macroNodes = topLevel.map((node) => {
     ownerOf.set(node.id, node.id);
-    if (!node.children) return node;
+    if (!node.children?.length) return node;
     for (const card of node.children) ownerOf.set(card.id, node.id);
     const panel =
-      graph.getEntity(node.id)?.kind === 'domain'
+      node.nodeType === 'context.domain'
         ? placeDomainContents(node, root)
-        : placeContents(node, graph, rank, boundaryNodes);
+        : placeContents(node, graph, rank, projection?.placeholders);
     panels.set(node.id, panel);
     return {
       id: node.id,
@@ -355,7 +370,7 @@ export const computeFulfillmentLayout = (
   const routes = routeOrthogonalEdges({
     boxes,
     cards: cardIds,
-    topControls: boundaryNodes,
+    topControls: projection?.placeholders,
     edges: business.map((edge) => ({ ...edge, required: true })),
   });
   let right = 0;

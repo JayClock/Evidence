@@ -232,7 +232,9 @@ describe('collapsed context projection', () => {
     );
     const graph = createDomainGraph(doc);
     const check = (projection: ReturnType<typeof project>) => {
-      const id = '__collapsed_ctx:seller:bank';
+      const [id] = projection.collapsedPlaceholderIds;
+      expect(projection.collapsedPlaceholderIds.size).toBe(1);
+      if (!id) throw new Error('Missing generated placeholder');
       expect(projection.graph.getEntity(id)).toMatchObject({
         category: 'role',
         kind: 'context',
@@ -255,9 +257,11 @@ describe('collapsed context projection', () => {
       const layout = computeFulfillmentLayout(
         projection.graph,
         'standard',
-        projection.placeholders,
+        projection,
       );
-      const box = layout.nodeById.get(id)!.worldBox;
+      const node = layout.nodeById.get(id)!;
+      expect(node.nodeType).toBe('virtual.collapsed_context');
+      const box = node.worldBox;
       const owner = layout.contextGroupById.get('seller')!.worldBox;
       expect(box.x + box.width / 2).toBe(owner.x + owner.width);
       return primary.id;
@@ -322,7 +326,7 @@ describe('collapsed context projection', () => {
     const layout = computeFulfillmentLayout(
       projection.graph,
       'standard',
-      projection.placeholders,
+      projection,
     );
     expect(layout.contextGroups.map(({ contextId }) => contextId)).toEqual([
       '996d1987-b6dd-59bd-a595-5b2cdb1a123a',
@@ -373,11 +377,7 @@ describe('collapsed context projection', () => {
     );
     for (const p of [bank, core]) {
       for (const density of ['simplified', 'standard'] as const) {
-        const layout = computeFulfillmentLayout(
-          p.graph,
-          density,
-          p.placeholders,
-        );
+        const layout = computeFulfillmentLayout(p.graph, density, p);
         const edge = layout.edges.find(
           (e) => p.edgeOrigins.has(e.relationshipId) && e.kind === 'plays_role',
         )!;

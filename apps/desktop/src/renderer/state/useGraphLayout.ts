@@ -20,11 +20,11 @@ const EMPTY_LAYOUT: DomainGraphLayout = {
 export const placeGraph = (
   graph: DomainGraph,
   viewMode: CanvasViewMode,
-  placeholders?: CollapsedContextProjection['placeholders'],
+  projection?: CollapsedContextProjection,
 ) => {
   try {
     return {
-      layout: computeFulfillmentLayout(graph, viewMode, placeholders),
+      layout: computeFulfillmentLayout(graph, viewMode, projection),
       layoutError: null,
     };
   } catch (error) {

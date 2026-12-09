@@ -30,6 +30,17 @@ export {
   EMPTY_GRAPH_LAYOUT,
   toSerializableLayout,
 } from './layout/serializable.js';
+export {
+  getNodeDescriptor,
+  isContextNodeType,
+  NODE_DESCRIPTOR_MANIFEST,
+  resolveEntityNodeType,
+  type CanvasNodeType,
+  type ContextNodeType,
+  type EntityLeafNodeType,
+  type NodeDescriptor,
+  type VirtualNodeType,
+} from './layout/nodeDescriptors.js';
 export type {
   CanvasViewMode,
   ContextLayoutGroup,

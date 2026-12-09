@@ -6,7 +6,7 @@ import type {
   ResponsibilityLink,
 } from './types.js';
 
-/** Geometry only: entity records and runtime Map indexes never travel to HTML. */
+/** Geometry and node types only: entity records and runtime Map indexes stay local. */
 export type PlacedNode = Omit<DomainGraphLayout['nodes'][number], 'entity'>;
 export type PlacedContext = Omit<
   DomainGraphLayout['contextGroups'][number],
@@ -36,8 +36,9 @@ export const toSerializableLayout = (
 ): SerializableGraphLayout => ({
   bounds: layout.bounds,
   nodes: layout.nodes.map(
-    ({ nodeId, contextId, box, worldBox, straddlesBoundary }) => ({
+    ({ nodeId, nodeType, contextId, box, worldBox, straddlesBoundary }) => ({
       nodeId,
+      nodeType,
       contextId,
       box,
       worldBox,
@@ -45,8 +46,9 @@ export const toSerializableLayout = (
     }),
   ),
   contextGroups: layout.contextGroups.map(
-    ({ contextId, box, worldBox, titleBox, nodeIds }) => ({
+    ({ contextId, nodeType, box, worldBox, titleBox, nodeIds }) => ({
       contextId,
+      nodeType,
       box,
       worldBox,
       titleBox,

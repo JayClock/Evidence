@@ -27,6 +27,8 @@ export interface CollapsedEdgeOrigins {
 export interface CollapsedContextProjection {
   /** Transient input for layout and highlighting. Editing always uses the session graph. */
   readonly graph: DomainGraph;
+  /** Only generated nodes, not existing context roles used as representatives. */
+  readonly collapsedPlaceholderIds: ReadonlySet<string>;
   readonly placeholders: ReadonlyMap<
     string,
     readonly CollapsedContextSummary[]
@@ -42,6 +44,7 @@ export function collapseContextProjection({
   graph,
   collapsedContextIds,
 }: CollapsedProjectionInput): CollapsedContextProjection {
+  const collapsedPlaceholderIds = new Set<string>();
   const placeholders = new Map<string, CollapsedContextSummary[]>();
   const hiddenOwners = new Map<string, string>();
   const edgeOrigins = new Map<string, CollapsedEdgeOrigins>();
@@ -60,7 +63,13 @@ export function collapseContextProjection({
       hiddenOwners.set(member.id, id);
   }
   if (!summaries.size)
-    return { graph, placeholders, hiddenOwners, edgeOrigins };
+    return {
+      graph,
+      collapsedPlaceholderIds,
+      placeholders,
+      hiddenOwners,
+      edgeOrigins,
+    };
 
   const virtualRoles = new Map<string, RoleEntityAST>();
   const represented = new Set<string>();
@@ -126,6 +135,7 @@ export function collapseContextProjection({
         label: summary.label,
         contextRef: host ?? contextId,
       });
+      collapsedPlaceholderIds.add(id);
       mark(id, summary);
     }
     return id;
@@ -217,5 +227,11 @@ export function collapseContextProjection({
       .rules()
       .filter((rule) => !hiddenOwners.has(rule.contextRef ?? '')),
   });
-  return { graph: projected, placeholders, hiddenOwners, edgeOrigins };
+  return {
+    graph: projected,
+    collapsedPlaceholderIds,
+    placeholders,
+    hiddenOwners,
+    edgeOrigins,
+  };
 }

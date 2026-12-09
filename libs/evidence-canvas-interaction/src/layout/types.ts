@@ -1,11 +1,14 @@
 import type { ContextEntityAST, EntityAST } from '@evidence/schema';
 import type { Point, Rect } from '../geometry.js';
 
+import type { CanvasNodeType, ContextNodeType } from './nodeDescriptors.js';
+
 export type CanvasViewMode = 'simplified' | 'standard';
 
 export interface LayoutNode {
   nodeId: string;
-  entity: EntityAST;
+  nodeType: Exclude<CanvasNodeType, ContextNodeType>;
+  entity: Exclude<EntityAST, ContextEntityAST>;
   /** Position relative to the enclosing Context (React Flow parentId). */
   box: Rect;
   /** Absolute canvas coordinates for SVG, focus, overlays and scope bounds. */
@@ -16,6 +19,7 @@ export interface LayoutNode {
 
 export interface ContextLayoutGroup {
   contextId: string;
+  nodeType: ContextNodeType;
   entity: ContextEntityAST;
   box: Rect;
   worldBox: Rect;

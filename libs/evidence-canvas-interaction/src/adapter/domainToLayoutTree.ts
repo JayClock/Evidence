@@ -2,26 +2,15 @@ import type { DomainGraph } from '@evidence/model-core';
 import {
   isContractEntity,
   isPartyRole,
-  type EntityAST,
   type EvidenceEntityAST,
   type RelationshipAST,
 } from '@evidence/schema';
+import {
+  getNodeDescriptor,
+  resolveEntityNodeType,
+} from '../layout/nodeDescriptors.js';
 import type { CanvasViewMode, LayoutEdgeKind } from '../layout/types.js';
 import type { LayoutTreeNode } from './layoutTree.js';
-
-/** Match the card's density without measuring UI content. */
-const measureNodeSize = (mode: CanvasViewMode, entity: EntityAST) => {
-  if (
-    mode === 'simplified' &&
-    (entity.category === 'participant' ||
-      (entity.category === 'role' && entity.kind !== 'evidence'))
-  )
-    return { width: 180, height: 54 };
-  return {
-    width: 220,
-    height: mode === 'simplified' ? 82 : 156,
-  };
-};
 
 // Internal ids cannot collide with ids authored in a document.
 export const relationshipEdgeId = (id: string) => `relationship:${id}`;
@@ -64,21 +53,20 @@ export const canvasRelationships = (
 export const buildLayoutTree = (
   graph: DomainGraph,
   viewMode: CanvasViewMode = 'standard',
+  collapsedPlaceholderIds?: ReadonlySet<string>,
 ): LayoutTreeNode => {
   const nodes = new Map<string, LayoutTreeNode>();
   for (const entity of graph.entities()) {
-    nodes.set(
-      entity.id,
-      entity.category === 'context'
-        ? {
-            id: entity.id,
-            children: [],
-            // Empty Contexts are still meaningful boundaries.
-            width: 260,
-            height: 84,
-          }
-        : { id: entity.id, ...measureNodeSize(viewMode, entity) },
-    );
+    const nodeType = resolveEntityNodeType(entity, {
+      virtualCollapsed: collapsedPlaceholderIds?.has(entity.id) ?? false,
+    });
+    const descriptor = getNodeDescriptor(nodeType);
+    nodes.set(entity.id, {
+      id: entity.id,
+      nodeType,
+      ...descriptor.measureSize(viewMode),
+      ...(descriptor.isContainer && { children: [] }),
+    });
   }
   const root: LayoutTreeNode = {
     id: '__evidence_layout_root__',

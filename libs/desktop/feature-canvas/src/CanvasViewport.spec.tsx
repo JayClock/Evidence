@@ -982,7 +982,7 @@ describe('CanvasViewport', () => {
     const layout = computeFulfillmentLayout(
       projection.graph,
       'standard',
-      projection.placeholders,
+      projection,
     );
     const flow = computeFlowHighlight({
       graph,
@@ -1358,7 +1358,7 @@ describe('CanvasViewport', () => {
       layout: computeFulfillmentLayout(
         projection.graph,
         'standard',
-        projection.placeholders,
+        projection,
       ),
     });
     const edge = screen.getByLabelText(/引用：交付确认.*交付请求/);
@@ -1467,7 +1467,7 @@ describe('CanvasViewport', () => {
           layout={computeFulfillmentLayout(
             projection.graph,
             'simplified',
-            projection.placeholders,
+            projection,
           )}
           viewMode="simplified"
           onFoldContext={(_id, next) => setCollapsed(next)}
@@ -1492,7 +1492,7 @@ describe('CanvasViewport', () => {
     const bounds = computeFulfillmentLayout(
       projection.graph,
       'simplified',
-      projection.placeholders,
+      projection,
     ).bounds;
     const { x, y, zoom } = getViewportForBounds(bounds, 900, 600, 0.1, 2, 0.08);
     await waitFor(() =>

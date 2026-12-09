@@ -218,7 +218,7 @@ export const useEditorSession = (
     const visible =
       projection.graph === snapshot.graph
         ? placement
-        : placeGraph(projection.graph, viewMode, projection.placeholders);
+        : placeGraph(projection.graph, viewMode, projection);
     return { projection, ...visible };
   }, [snapshot.graph, collapsedContextIds, placement, viewMode]);
   return {

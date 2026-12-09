@@ -1,5 +1,6 @@
 import type { DomainGraph } from '@evidence/model-core';
 import { rect, type Point } from '../geometry.js';
+import { isContextNodeType } from '../layout/nodeDescriptors.js';
 import type {
   ContextLayoutGroup,
   DomainGraphLayout,
@@ -46,28 +47,38 @@ export const layoutTreeToGraph = (
       }
       routes.set(edge.id, points);
     }
-    const entity = graph.getEntity(node.id);
-    if (entity?.category === 'context') {
-      contextGroups.push({
-        contextId: node.id,
-        entity,
-        box,
-        worldBox,
-        titleBox: { ...worldBox, height: 36 },
-        nodeIds: (node.children ?? []).map(({ id }) => id),
-      });
-    } else if (entity !== undefined) {
-      nodes.push({
-        nodeId: node.id,
-        entity,
-        box,
-        worldBox,
-        contextId: ownerId,
-        ...(node.straddlesBoundary && { straddlesBoundary: true }),
-      });
+    const { nodeType } = node;
+    const isContainer = nodeType !== undefined && isContextNodeType(nodeType);
+    if (nodeType !== undefined) {
+      const entity = graph.getEntity(node.id);
+      if (isContainer && entity?.category === 'context') {
+        contextGroups.push({
+          contextId: node.id,
+          nodeType,
+          entity,
+          box,
+          worldBox,
+          titleBox: { ...worldBox, height: 36 },
+          nodeIds: (node.children ?? []).map(({ id }) => id),
+        });
+      } else if (!isContainer && entity && entity.category !== 'context') {
+        nodes.push({
+          nodeId: node.id,
+          nodeType,
+          entity,
+          box,
+          worldBox,
+          contextId: ownerId,
+          ...(node.straddlesBoundary && { straddlesBoundary: true }),
+        });
+      } else {
+        throw new Error(
+          `Journey node type does not match its entity: ${node.id}`,
+        );
+      }
     }
     for (const child of node.children ?? []) {
-      walk(child, worldBox, entity?.category === 'context' ? node.id : ownerId);
+      walk(child, worldBox, isContainer ? node.id : ownerId);
     }
   };
   walk(root, { x: 0, y: 0 }, null);

@@ -13,6 +13,7 @@ const rootOf = (): LayoutTreeNode => ({
   children: [
     {
       id: 'b42f9151-623d-5450-b4a0-8d9713d923bf',
+      nodeType: 'context.contract',
       x: 60,
       y: 90,
       width: 600,
@@ -20,6 +21,7 @@ const rootOf = (): LayoutTreeNode => ({
       children: [
         {
           id: '6ac6863c-9d02-5af7-a463-9c4021c495f4',
+          nodeType: 'evidence.fulfillment_request',
           x: 10,
           y: 20,
           width: 100,
@@ -27,6 +29,7 @@ const rootOf = (): LayoutTreeNode => ({
         },
         {
           id: '6b402d90-a772-5e64-a301-e5b2404b8ef3',
+          nodeType: 'evidence.fulfillment_confirmation',
           x: 200,
           y: 20,
           width: 100,
@@ -56,6 +59,7 @@ describe('journey tree extraction', () => {
     expect(
       result.nodeById.get('6ac6863c-9d02-5af7-a463-9c4021c495f4'),
     ).toMatchObject({
+      nodeType: 'evidence.fulfillment_request',
       box: { x: 10, y: 20 },
       worldBox: { x: 70, y: 110 },
       contextId: 'b42f9151-623d-5450-b4a0-8d9713d923bf',
@@ -63,6 +67,7 @@ describe('journey tree extraction', () => {
     expect(
       result.contextGroupById.get('b42f9151-623d-5450-b4a0-8d9713d923bf'),
     ).toMatchObject({
+      nodeType: 'context.contract',
       box: { x: 60, y: 90 },
       worldBox: { x: 60, y: 90 },
     });

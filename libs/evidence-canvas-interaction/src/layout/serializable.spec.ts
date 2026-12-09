@@ -18,11 +18,15 @@ describe('toSerializableLayout', () => {
     const node = computed.nodes[0]!;
     expect(persisted.nodes[0]).toEqual({
       nodeId: node.nodeId,
+      nodeType: node.nodeType,
       box: node.box,
       worldBox: node.worldBox,
       contextId: node.contextId,
     });
     expect(persisted.nodes[0]).not.toHaveProperty('entity');
+    expect(persisted.contextGroups.map(({ nodeType }) => nodeType)).toEqual(
+      computed.contextGroups.map(({ nodeType }) => nodeType),
+    );
     expect(persisted.contextGroups[0]).not.toHaveProperty('entity');
     expect(persisted).not.toHaveProperty('nodeById');
     expect(persisted).not.toHaveProperty('edgeById');
