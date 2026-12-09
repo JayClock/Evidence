@@ -296,11 +296,19 @@ export async function startChainSession(
     async reset() {
       return exclusive(async () => {
         const replacement = await open(flow);
-        await active.close();
+        if (signal.aborted) {
+          await replacement.close();
+          signal.throwIfAborted();
+        }
+        // Publish ownership before awaiting cleanup: an IPC stop during reset
+        // must close the replacement, not the retiring listener a second time.
+        const retired = active;
         active = replacement;
         receipts.clear();
         caseReceipts.clear();
         roleOverrides.clear();
+        await retired.close();
+        signal.throwIfAborted();
         return snapshot();
       });
     },

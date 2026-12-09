@@ -1,10 +1,11 @@
 import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { buildDelivery, buildDeliveryRoutes } from '@evidence/api';
 import { createAcceptanceModel } from '@evidence/api/testing';
 import { projectAcceptanceTests } from '@evidence/acceptance-compiler';
 import { startChainSession } from './chainSession.js';
+import * as stubServer from './stubs/stubServer.js';
 import { modelDailyDeadlines } from '../../tests/support/dailyDeadlines.js';
 
 describe('chain session', () => {
@@ -91,6 +92,73 @@ describe('chain session', () => {
       await session.close();
     }
   });
+});
+
+it('closes the replacement stub when a session is stopped during reset', async () => {
+  const model = createAcceptanceModel();
+  modelDailyDeadlines(model);
+  const delivery = buildDelivery(model);
+  const { routes, openapi } = delivery;
+  const projection = projectAcceptanceTests(model, routes, undefined, openapi, {
+    delivery,
+  });
+  const flow = projection.flows.find(({ origin }) => origin === 'authored')!;
+  const abort = new AbortController();
+  const { promise: retiring, resolve: notifyRetiring } =
+    Promise.withResolvers<void>();
+  const { promise: resume, resolve: finishRetiring } =
+    Promise.withResolvers<void>();
+  const start = stubServer.startContractStubs;
+  const closedReplacement = vi.fn();
+  const spy = vi
+    .spyOn(stubServer, 'startContractStubs')
+    .mockImplementationOnce(async (...args) => {
+      const stub = await start(...args);
+      return {
+        ...stub,
+        async close() {
+          notifyRetiring();
+          await resume;
+          await stub.close();
+        },
+      };
+    })
+    .mockImplementationOnce(async (...args) => {
+      const stub = await start(...args);
+      return {
+        ...stub,
+        async close() {
+          await stub.close();
+          closedReplacement();
+        },
+      };
+    });
+  try {
+    const session = await startChainSession(
+      projection,
+      {
+        ...delivery,
+        model,
+        document: openapi,
+        contextIds: [...new Set(routes.map(({ contextRef }) => contextRef))],
+      },
+      flow.id,
+      { mode: 'stub' },
+      abort.signal,
+    );
+    const reset = expect(session.reset()).rejects.toThrow(/abort/i);
+    try {
+      await retiring;
+      abort.abort();
+      await session.close();
+      expect(closedReplacement).toHaveBeenCalledOnce();
+    } finally {
+      finishRetiring();
+      await reset;
+    }
+  } finally {
+    spy.mockRestore();
+  }
 });
 
 it('keeps a 202 receipt and discovers the delegated callback', async () => {
