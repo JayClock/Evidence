@@ -55,7 +55,13 @@
       },
       "test": {
         "dependsOn": [
-          "build"
+          "build",
+          {
+            "projects": [
+              "workspace"
+            ],
+            "target": "api-setup"
+          }
         ],
         "cache": false
       }
