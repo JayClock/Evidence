@@ -3,7 +3,7 @@ import {
   type ApiNetwork,
   type ApiNetworkNode,
 } from './network.js';
-import type { HalFormsTemplate } from './format.js';
+import type { HypermediaAffordance } from './format.js';
 import type { DeliveryBreachBranch } from '../projection/routes.js';
 
 export interface ApiNetworkQuery {
@@ -27,9 +27,13 @@ export type ApiNetworkQueryResult =
       readonly affordances: readonly {
         readonly routeId: string;
         readonly rel: string;
-        readonly templateKey: string;
+        readonly actionKey: string;
         readonly pathParameters: readonly string[];
-        readonly template: HalFormsTemplate;
+        readonly title: string;
+        readonly method: 'POST';
+        readonly target: string;
+        readonly contentType: HypermediaAffordance['contentType'];
+        readonly properties: HypermediaAffordance['properties'];
         readonly breachBranch?: DeliveryBreachBranch;
       }[];
     };
@@ -81,20 +85,18 @@ export function queryApiNetwork(
       links.push({ ...targetRoute, rel: edge.rel });
       continue;
     }
-    const {
-      templateKey,
-      title,
-      target,
-      contentType,
-      properties,
-      breachBranch,
-    } = edge.affordance;
+    const { actionKey, title, target, contentType, properties, breachBranch } =
+      edge.affordance;
     affordances.push({
       routeId: edge.targetId,
       rel: edge.rel,
-      templateKey,
+      actionKey,
       pathParameters: targetRoute.pathParameters,
-      template: { title, method: 'POST', target, contentType, properties },
+      title,
+      method: 'POST',
+      target,
+      contentType,
+      properties,
       ...(breachBranch && { breachBranch }),
     });
   }

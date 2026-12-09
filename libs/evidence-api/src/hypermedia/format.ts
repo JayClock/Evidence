@@ -46,7 +46,7 @@ export interface HypermediaLink {
   name?: string;
 }
 
-export interface HalFormsProperty {
+export interface AffordanceProperty {
   name: string;
   prompt: string;
   required: boolean;
@@ -57,11 +57,11 @@ export interface HypermediaAffordance {
   sourceRouteId: string;
   targetRouteId: string;
   rel: `ev:${string}`;
-  templateKey: string;
+  actionKey: string;
   title: string;
   target: string;
   contentType: 'application/json';
-  properties: readonly HalFormsProperty[];
+  properties: readonly AffordanceProperty[];
   /** A documented possibility; evaluated against a resource instance by its owner. */
   breachBranch?: DeliveryBreachBranch;
 }
@@ -70,12 +70,12 @@ export const halLinkPointer = (rel: string): string =>
   `_links[${JSON.stringify(rel)}].href`;
 
 export const halFormsTemplatePointer = ({
-  templateKey,
-}: Pick<HypermediaAffordance, 'templateKey'>): string =>
-  `_templates[${JSON.stringify(templateKey)}]`;
+  actionKey,
+}: Pick<HypermediaAffordance, 'actionKey'>): string =>
+  `_templates[${JSON.stringify(actionKey)}]`;
 
 export const hypermediaActionPointer = (
-  affordance: Pick<HypermediaAffordance, 'rel' | 'templateKey'>,
+  affordance: Pick<HypermediaAffordance, 'rel' | 'actionKey'>,
   format: HypermediaFormat,
 ): string =>
   format === 'hal-forms'
@@ -126,13 +126,13 @@ export interface HalFormsTemplate {
   method: 'POST';
   target: string;
   contentType: HypermediaAffordance['contentType'];
-  properties: readonly HalFormsProperty[];
+  properties: readonly AffordanceProperty[];
 }
 
 interface RenderOptions {
   selfHref?: string;
   format?: HypermediaFormat;
-  includeConditionalTemplates?: boolean;
+  includeConditionalActions?: boolean;
 }
 
 /** Static URI templates describe possible targets; callers bind and authorize them at runtime. */
@@ -140,7 +140,7 @@ export const halLinksFor = (
   links: readonly HypermediaLink[],
   affordances: readonly HypermediaAffordance[],
   routeId: string,
-  { format = 'hal', includeConditionalTemplates = false }: RenderOptions = {},
+  { format = 'hal', includeConditionalActions = false }: RenderOptions = {},
 ): Record<string, HalLinkObject | HalLinkObject[]> => {
   const rendered = new Map<string, HalLinkObject | HalLinkObject[]>([
     ['curies', [{ ...EVIDENCE_CURIE }]],
@@ -173,7 +173,7 @@ export const halLinksFor = (
     for (const action of affordances) {
       if (
         action.sourceRouteId !== routeId ||
-        (action.breachBranch && !includeConditionalTemplates)
+        (action.breachBranch && !includeConditionalActions)
       )
         continue;
       rendered.set(action.rel, {
@@ -188,17 +188,17 @@ export const halLinksFor = (
 export const halTemplatesFor = (
   affordances: readonly HypermediaAffordance[],
   routeId: string,
-  includeConditionalTemplates = false,
+  includeConditionalActions = false,
 ): Record<string, HalFormsTemplate> =>
   Object.fromEntries(
     affordances
       .filter(
         (action) =>
           action.sourceRouteId === routeId &&
-          (includeConditionalTemplates || !action.breachBranch),
+          (includeConditionalActions || !action.breachBranch),
       )
-      .map(({ templateKey, title, target, contentType, properties }) => [
-        templateKey,
+      .map(({ actionKey, title, target, contentType, properties }) => [
+        actionKey,
         { title, method: 'POST', target, contentType, properties },
       ]),
   );
@@ -213,11 +213,7 @@ export const renderHypermedia = (
     _links.self = halSelf(options.selfHref).self;
   const _templates =
     options.format === 'hal-forms'
-      ? halTemplatesFor(
-          affordances,
-          routeId,
-          options.includeConditionalTemplates,
-        )
+      ? halTemplatesFor(affordances, routeId, options.includeConditionalActions)
       : {};
   return { _links, ...(Object.keys(_templates).length > 0 && { _templates }) };
 };

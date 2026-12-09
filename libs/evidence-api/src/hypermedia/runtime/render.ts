@@ -119,6 +119,6 @@ export function renderRuntimeHypermedia(
   return renderHypermedia({ links, affordances }, route.id, {
     format,
     selfHref: boundPath(route.itemPath, route, facts),
-    includeConditionalTemplates: true,
+    includeConditionalActions: true,
   });
 }

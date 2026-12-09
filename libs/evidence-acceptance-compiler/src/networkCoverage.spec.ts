@@ -45,7 +45,7 @@ function edge(
       sourceRouteId: sourceId,
       targetRouteId: targetId,
       rel,
-      templateKey: key,
+      actionKey: key,
       title: key,
       target: `/${targetId}`,
       contentType: 'application/json',

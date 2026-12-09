@@ -157,7 +157,7 @@ const options = {
         ...entryEdge,
         affordance: {
           ...entryEdge.affordance!,
-          templateKey: 'submit-delivery',
+          actionKey: 'submit-delivery',
           properties: [{ name: 'quantity', prompt: '数量', required: true }],
         },
       },

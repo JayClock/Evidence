@@ -237,7 +237,7 @@ function outgoingFor(
           ({ requiredTemplateKeys }) => requiredTemplateKeys ?? [],
         ),
         ...(format === 'hal-forms'
-          ? affordances.map(({ templateKey }) => templateKey)
+          ? affordances.map(({ actionKey }) => actionKey)
           : []),
       ]),
     ],

@@ -34,7 +34,7 @@ export function networkCoverageOf(
         if (!edge.affordance) continue;
         if (
           step.requiredLinkRels.includes(edge.rel) ||
-          step.requiredTemplateKeys?.includes(edge.affordance.templateKey)
+          step.requiredTemplateKeys?.includes(edge.affordance.actionKey)
         )
           covered.add(edge.id);
       }
@@ -52,7 +52,7 @@ export function networkCoverageOf(
           const matches =
             navigation.kind === 'follow-hal'
               ? edge.rel === navigation.rel
-              : edge.affordance?.templateKey === navigation.key;
+              : edge.affordance?.actionKey === navigation.key;
           if (
             matches &&
             producer?.route.id === edge.sourceId &&

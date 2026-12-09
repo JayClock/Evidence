@@ -104,7 +104,7 @@ export function protocolContract(
         'On 201/202, publish the concrete itemPath in Location; the decoded leaf of Location and _links.self.href must equal the generated body.id.',
         'Emit modeled structural links and select available actions using resource state, caller role and asOf.',
         forms
-          ? 'Emit POST actions as _templates[templateKey] with title, method: POST, target, contentType: application/json and properties.'
+          ? 'Emit POST actions as _templates[actionKey] with title, method: POST, target, contentType: application/json and properties.'
           : 'Emit POST actions as _links[rel] with href and templated: true when the URI requires bindings.',
         'On 202, Location addresses the request item; its GET exposes ev:result when the result becomes available.',
       ],

@@ -28,7 +28,7 @@ export function requirementsOf(
   return {
     requiredLinkRels,
     ...(actions.length > 0 && {
-      requiredTemplateKeys: actions.map(({ templateKey }) => templateKey),
+      requiredTemplateKeys: actions.map(({ actionKey }) => actionKey),
     }),
   };
 }

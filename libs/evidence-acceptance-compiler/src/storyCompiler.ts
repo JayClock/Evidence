@@ -445,7 +445,7 @@ export function projectStory(
               ? {
                   kind: 'follow-template',
                   fromStepRef: source.ref,
-                  key: action.templateKey,
+                  key: action.actionKey,
                   ...optional,
                 }
               : {

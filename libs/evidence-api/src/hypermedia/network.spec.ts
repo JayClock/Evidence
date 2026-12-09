@@ -31,7 +31,7 @@ const action = (
   sourceRouteId: source.id,
   targetRouteId: target.id,
   rel: `ev:${target.purpose}`,
-  templateKey: target.purpose,
+  actionKey: target.purpose,
   target: target.path,
   contentType: 'application/json',
   title: target.summary,
@@ -236,10 +236,9 @@ it('queries selected entrances, canonical reads and role-scoped action input', (
       {
         routeId: actionRoute.id,
         rel: 'ev:confirm',
-        template: {
-          method: 'POST',
-          properties: [{ name: 'receipt', required: true }],
-        },
+        actionKey: 'confirm',
+        method: 'POST',
+        properties: [{ name: 'receipt', required: true }],
       },
     ],
   });

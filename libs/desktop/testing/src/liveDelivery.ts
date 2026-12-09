@@ -30,7 +30,7 @@ export function reviewNetworkEdge(
           sourceRouteId: sourceId,
           targetRouteId: targetId,
           rel,
-          templateKey: rel.slice(3),
+          actionKey: rel.slice(3),
           title: rel,
           target: `/${targetId}`,
           contentType: 'application/json',

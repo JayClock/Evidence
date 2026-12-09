@@ -157,7 +157,7 @@ const affordance = z.strictObject({
   sourceRouteId: text,
   targetRouteId: text,
   rel: text.regex(/^ev:[a-z0-9-]+$/),
-  templateKey: text.regex(/^[a-z0-9-]+$/),
+  actionKey: text.regex(/^[a-z0-9-]+$/),
   title: text,
   target: path,
   contentType: z.literal('application/json'),

@@ -699,7 +699,7 @@
           "pattern": "^ev:[a-z0-9-]+$",
           "$ref": "#/$defs/__schema2"
         },
-        "templateKey": {
+        "actionKey": {
           "pattern": "^[a-z0-9-]+$",
           "$ref": "#/$defs/__schema2"
         },
@@ -751,7 +751,7 @@
         "sourceRouteId",
         "targetRouteId",
         "rel",
-        "templateKey",
+        "actionKey",
         "title",
         "target",
         "contentType",

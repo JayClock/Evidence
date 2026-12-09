@@ -23,7 +23,7 @@ import {
   type DeliveryRoute,
 } from '../projection/routes.js';
 import {
-  type HalFormsProperty,
+  type AffordanceProperty,
   type HypermediaLink,
   type HypermediaAffordance,
   type HypermediaGraph,
@@ -31,7 +31,7 @@ import {
 
 export * from './format.js';
 
-const propertyTypes: Partial<Record<string, HalFormsProperty['type']>> = {
+const propertyTypes: Partial<Record<string, AffordanceProperty['type']>> = {
   int: 'number',
   uint: 'number',
   double: 'number',
@@ -299,12 +299,12 @@ export const weaveHypermedia = (
       })),
     );
     for (const target of targets.values()) {
-      const templateKey = keys.segmentOf(target.id);
+      const actionKey = keys.segmentOf(target.id);
       affordances.push({
         sourceRouteId,
         targetRouteId: target.id,
-        rel: `ev:${templateKey}`,
-        templateKey,
+        rel: `ev:${actionKey}`,
+        actionKey,
         title: target.summary,
         target: target.path,
         contentType: 'application/json',

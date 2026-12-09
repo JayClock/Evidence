@@ -5,7 +5,7 @@ import {
 } from './format.js';
 
 it('formats pointers from the relation and exact template key independently', () => {
-  const affordance = { rel: 'ev:start', templateKey: 'submit"order' } as const;
+  const affordance = { rel: 'ev:start', actionKey: 'submit"order' } as const;
 
   expect(hypermediaActionPointer(affordance, 'hal')).toBe(
     '_links["ev:start"].href',

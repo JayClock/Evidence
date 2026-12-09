@@ -149,14 +149,14 @@ it('omits conditional links from static examples unless explicitly requested', (
   expect(
     Object.keys(
       halLinksFor([], candidates, source, {
-        includeConditionalTemplates: true,
+        includeConditionalActions: true,
       }),
     ),
   ).toContain(branch.rel);
   expect(halTemplatesFor(candidates, source)).not.toHaveProperty(
-    branch.templateKey,
+    branch.actionKey,
   );
   expect(
-    halTemplatesFor(candidates, source, true)[branch.templateKey],
+    halTemplatesFor(candidates, source, true)[branch.actionKey],
   ).toMatchObject({ target: branch.target, method: 'POST' });
 });
