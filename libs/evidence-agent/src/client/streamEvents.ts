@@ -3,6 +3,42 @@ import type {
   ToolCallUpdate,
 } from '@agentclientprotocol/sdk';
 
+export type AcpConfigOptionCategory =
+  | 'mode'
+  | 'model'
+  | 'model_config'
+  | 'thought_level'
+  | (string & {});
+
+export interface AcpConfigSelectChoice {
+  value: string;
+  name: string;
+  description?: string | null;
+}
+
+export interface AcpConfigSelectGroup {
+  group: string;
+  name: string;
+  options: readonly AcpConfigSelectChoice[];
+}
+
+/** ACP configuration projected without protocol extension metadata. */
+export type AcpConfigOption = {
+  id: string;
+  name: string;
+  description?: string | null;
+  category?: AcpConfigOptionCategory | null;
+} & (
+  | {
+      type: 'select';
+      currentValue: string;
+      options:
+        | readonly AcpConfigSelectChoice[]
+        | readonly AcpConfigSelectGroup[];
+    }
+  | { type: 'boolean'; currentValue: boolean }
+);
+
 export type AssistantPart =
   | { type: 'text' | 'reasoning'; text: string }
   | { type: 'tool-call'; toolCallId: string; toolName: string; input: unknown };

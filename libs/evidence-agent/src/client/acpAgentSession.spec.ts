@@ -53,6 +53,109 @@ it.each([undefined, 'loaded'])(
   },
 );
 
+it.each([undefined, 'loaded', 'notified'])(
+  'reads and projects startup configuration (%s)',
+  async (sessionId) => {
+    const session = createAcpAgentSession({ ...options, sessionId });
+    const changed = vi.fn();
+    session.subscribeConfigOptions(changed);
+    try {
+      await session.start();
+      expect(session.getConfigOptions()).toStrictEqual([
+        {
+          id: 'model',
+          name: 'Model',
+          description: undefined,
+          category: 'model',
+          type: 'select',
+          currentValue: sessionId ? 'smart' : 'fast',
+          options: [
+            {
+              group: 'provider',
+              name: 'Provider',
+              options: [
+                { value: 'fast', name: 'Fast', description: undefined },
+                { value: 'smart', name: 'Smart', description: undefined },
+              ],
+            },
+          ],
+        },
+        {
+          id: 'reasoning',
+          name: 'Reasoning',
+          description: undefined,
+          category: 'thought_level',
+          type: 'boolean',
+          currentValue: false,
+        },
+      ]);
+      expect(changed).toHaveBeenCalledExactlyOnceWith(
+        session.getConfigOptions(),
+      );
+    } finally {
+      await session.dispose();
+    }
+  },
+);
+
+it('sets select and boolean options and receives idle updates outside the turn stream', async () => {
+  const session = createAcpAgentSession(options);
+  const changed = vi.fn();
+  const unsubscribe = session.subscribeConfigOptions(changed);
+  const event = vi.fn();
+  session.subscribe(event);
+  try {
+    await session.start();
+    await expect(
+      session.setConfigOption('model', 'smart'),
+    ).resolves.toMatchObject([
+      { currentValue: 'smart' },
+      { currentValue: false },
+    ]);
+    await expect(
+      session.setConfigOption('reasoning', true),
+    ).resolves.toMatchObject([
+      { currentValue: 'smart' },
+      { currentValue: true },
+    ]);
+    await vi.waitFor(() =>
+      expect(changed).toHaveBeenLastCalledWith([
+        expect.objectContaining({ id: 'model', currentValue: 'fast' }),
+        expect.objectContaining({ id: 'reasoning', currentValue: true }),
+      ]),
+    );
+    expect(event).not.toHaveBeenCalled();
+    unsubscribe();
+    changed.mockClear();
+    await session.setConfigOption('model', 'smart');
+    expect(changed).not.toHaveBeenCalled();
+  } finally {
+    await session.dispose();
+  }
+});
+
+it('rejects config changes during a prompt', async () => {
+  const attempted = vi.fn();
+  const session = createAcpAgentSession({
+    ...options,
+    canUseTool: () => {
+      attempted(
+        expect(session.setConfigOption('model', 'smart')).rejects.toThrow(
+          '本轮访谈尚未结束',
+        ),
+      );
+      return false;
+    },
+  });
+  try {
+    await session.prompt('hello');
+    expect(attempted).toHaveBeenCalledOnce();
+    await attempted.mock.calls[0]?.[0];
+  } finally {
+    await session.dispose();
+  }
+});
+
 it('times out a process without an ACP handshake', async () => {
   await expect(
     testAcpHandshake(

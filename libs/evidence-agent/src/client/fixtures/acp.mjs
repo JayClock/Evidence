@@ -4,6 +4,44 @@ import { agent, ndJsonStream } from '@agentclientprotocol/sdk';
 if (process.argv.includes('--hang'))
   await new Promise((resolve) => process.stdin.once('end', resolve));
 else {
+  let model = 'fast';
+  let reasoning = false;
+  const configOptions = () => [
+    {
+      id: 'model',
+      name: 'Model',
+      category: 'model',
+      type: 'select',
+      currentValue: model,
+      _meta: { private: true },
+      options: [
+        {
+          group: 'provider',
+          name: 'Provider',
+          _meta: { private: true },
+          options: [
+            { value: 'fast', name: 'Fast', _meta: { private: true } },
+            { value: 'smart', name: 'Smart' },
+          ],
+        },
+      ],
+    },
+    {
+      id: 'reasoning',
+      name: 'Reasoning',
+      category: 'thought_level',
+      type: 'boolean',
+      currentValue: reasoning,
+    },
+  ];
+  const notifyConfig = (client, sessionId) =>
+    client.notify('session/update', {
+      sessionId,
+      update: {
+        sessionUpdate: 'config_option_update',
+        configOptions: configOptions(),
+      },
+    });
   const app = agent()
     .onRequest('initialize', () => ({
       protocolVersion: 1,
@@ -12,11 +50,38 @@ else {
     .onRequest('session/new', ({ params }) => {
       if (params.systemPrompt || params.mcpServers[0]?.name !== 'test-mcp')
         throw new Error('Invalid setup');
-      return { sessionId: 'fixture' };
+      return { sessionId: 'fixture', configOptions: configOptions() };
     })
-    .onRequest('session/load', ({ params }) => {
-      if (params.systemPrompt || params.sessionId !== 'loaded')
+    .onRequest('session/load', async ({ params, client }) => {
+      if (
+        params.systemPrompt ||
+        !['loaded', 'notified'].includes(params.sessionId)
+      )
         throw new Error('Invalid resume');
+      model = 'smart';
+      if (params.sessionId === 'notified') {
+        await notifyConfig(client, params.sessionId);
+        return {};
+      }
+      return { configOptions: configOptions() };
+    })
+    .onRequest('session/set_config_option', ({ params, client }) => {
+      if (params.configId === 'model' && typeof params.value === 'string') {
+        model = params.value;
+      } else if (
+        params.configId === 'reasoning' &&
+        params.type === 'boolean' &&
+        typeof params.value === 'boolean'
+      ) {
+        reasoning = params.value;
+        setTimeout(() => {
+          model = 'fast';
+          void notifyConfig(client, params.sessionId);
+        }, 50);
+      } else {
+        throw new Error('Invalid config');
+      }
+      return { configOptions: configOptions() };
     })
     .onRequest(
       'session/prompt',

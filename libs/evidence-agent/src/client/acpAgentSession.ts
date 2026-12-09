@@ -9,11 +9,14 @@ import {
   type ClientConnection,
   type McpServer,
   type RequestPermissionResponse,
+  type SessionConfigOption,
   type SystemPrompt,
   type NewSessionRequest,
 } from '@agentclientprotocol/sdk';
 import {
   createAcpEventProjector,
+  type AcpConfigOption,
+  type AcpConfigSelectChoice,
   type AgentStreamEvent,
 } from './streamEvents.js';
 
@@ -48,6 +51,14 @@ export interface AcpAgentSessionOptions {
 export interface AcpAgentSession {
   start(): Promise<void>;
   getSessionId(): string | undefined;
+  getConfigOptions(): readonly AcpConfigOption[];
+  setConfigOption(
+    configId: string,
+    value: string | boolean,
+  ): Promise<readonly AcpConfigOption[]>;
+  subscribeConfigOptions(
+    listener: (options: readonly AcpConfigOption[]) => void,
+  ): () => void;
   prompt(
     text: string,
     correlation?: { turnId: string; userTextOffset: number },
@@ -61,6 +72,34 @@ const cancelled: RequestPermissionResponse = {
   outcome: { outcome: 'cancelled' },
 };
 const START_TIMEOUT_MS = 20_000;
+
+function projectConfigOptions(
+  raw?: SessionConfigOption[] | null,
+): AcpConfigOption[] {
+  const choice = ({ value, name, description }: AcpConfigSelectChoice) => ({
+    value,
+    name,
+    description,
+  });
+  return (raw ?? []).map(({ id, name, description, category, ...option }) => {
+    const base = { id, name, description, category };
+    if (option.type === 'boolean')
+      return { ...base, type: option.type, currentValue: option.currentValue };
+    const { options, type, currentValue } = option;
+    return {
+      ...base,
+      type,
+      currentValue,
+      options: options.every((entry) => 'group' in entry)
+        ? options.map(({ group, name, options }) => ({
+            group,
+            name,
+            options: options.map(choice),
+          }))
+        : options.filter((entry) => !('group' in entry)).map(choice),
+    };
+  });
+}
 
 function openProcess(
   { command, args = [], env }: AcpLaunchSpec,
@@ -165,9 +204,20 @@ export function createAcpAgentSession(
   const projector = createAcpEventProjector(publish);
   let child: ReturnType<typeof openProcess> | undefined;
   let sessionId: string | undefined;
+  let loadingSessionId: string | undefined;
   let starting: Promise<void> | undefined;
   let disposing: Promise<void> | undefined;
   let active: Promise<void> | undefined;
+  let configuring = false;
+  let configOptions: readonly AcpConfigOption[] = [];
+  const configListeners = new Set<
+    (options: readonly AcpConfigOption[]) => void
+  >();
+  const updateConfigOptions = (raw?: SessionConfigOption[] | null) => {
+    configOptions = projectConfigOptions(raw);
+    for (const listener of configListeners) listener(configOptions);
+    return configOptions;
+  };
   let cancelling = false;
   let disposed = false;
   const app = client()
@@ -176,7 +226,11 @@ export function createAcpAgentSession(
         options.onTurnTrace?.(params);
     })
     .onNotification('session/update', ({ params }) => {
-      if (active && params.sessionId === sessionId) projector.update(params);
+      if (disposed || params.sessionId !== (sessionId ?? loadingSessionId))
+        return;
+      if (params.update.sessionUpdate === 'config_option_update')
+        updateConfigOptions(params.update.configOptions);
+      else if (active) projector.update(params);
     })
     .onRequest('session/request_permission', ({ params }) => {
       if (!active || cancelling || disposed || params.sessionId !== sessionId)
@@ -195,7 +249,7 @@ export function createAcpAgentSession(
       const launched = openProcess(options.launch, options.cwd, app);
       child = launched;
       void launched.connection.closed.then(() => {
-        options.onClose?.();
+        if (!disposed) options.onClose?.();
         // A broken pipe must also tear down a process that is still running.
         void dispose();
       });
@@ -232,16 +286,22 @@ export function createAcpAgentSession(
         };
         if (options.sessionId && agentCapabilities?.loadSession) {
           try {
-            await launched.connection.agent.request(
+            loadingSessionId = options.sessionId;
+            const result = await launched.connection.agent.request(
               'session/load',
               { ...setup, sessionId: options.sessionId },
               { cancellationSignal: signal, stopWaitingOnCancel: true },
             );
+            if (disposed) throw new Error('ACP 会话已关闭。');
             sessionId = options.sessionId;
+            if (result?.configOptions != null)
+              updateConfigOptions(result.configOptions);
             return;
           } catch (error) {
             if (!(error instanceof RequestError) || error.code !== -32002)
               throw error;
+          } finally {
+            loadingSessionId = undefined;
           }
         }
         const result = await launched.connection.agent.request(
@@ -249,7 +309,9 @@ export function createAcpAgentSession(
           setup,
           { cancellationSignal: signal, stopWaitingOnCancel: true },
         );
+        if (disposed) throw new Error('ACP 会话已关闭。');
         sessionId = result.sessionId;
+        updateConfigOptions(result.configOptions);
       } catch {
         await dispose();
         throw new Error(
@@ -262,16 +324,50 @@ export function createAcpAgentSession(
   const dispose = () => {
     disposed = true;
     listeners.clear();
+    configListeners.clear();
     return (disposing ??= child?.dispose() ?? Promise.resolve());
   };
 
   return {
     start,
     getSessionId: () => sessionId,
+    getConfigOptions: () => configOptions,
+    subscribeConfigOptions(listener) {
+      configListeners.add(listener);
+      return () => configListeners.delete(listener);
+    },
+    async setConfigOption(configId, value) {
+      if (disposed || !child || !sessionId) throw new Error('ACP 会话未就绪。');
+      if (active)
+        throw new Error('本轮访谈尚未结束，请结束后再切换模型或配置。');
+      if (configuring) throw new Error('正在切换 ACP 会话配置。');
+      configuring = true;
+      try {
+        const result = await child.connection.agent.request(
+          'session/set_config_option',
+          typeof value === 'boolean'
+            ? { sessionId, configId, type: 'boolean', value }
+            : { sessionId, configId, value },
+          {
+            cancellationSignal: AbortSignal.timeout(
+              options.timeoutMs ?? START_TIMEOUT_MS,
+            ),
+            stopWaitingOnCancel: true,
+          },
+        );
+        if (disposed) throw new Error('ACP 会话已关闭。');
+        return updateConfigOptions(result.configOptions);
+      } catch {
+        throw new Error('无法切换 ACP 会话配置，请检查 Agent 是否支持该选项。');
+      } finally {
+        configuring = false;
+      }
+    },
     async prompt(text, correlation) {
       await start();
       if (disposed || !sessionId || !child) throw new Error('ACP 会话已关闭。');
       if (active) throw new Error('本轮访谈尚未结束。');
+      if (configuring) throw new Error('正在切换 ACP 会话配置。');
       const launched = child;
       const id = sessionId;
       active = (async () => {

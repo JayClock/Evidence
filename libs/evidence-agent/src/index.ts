@@ -16,7 +16,13 @@ export {
 } from './prompts/workflow.js';
 export { STORY_NARRATION_INSTRUCTIONS } from './prompts/modeling.js';
 
-export type { AgentStreamEvent } from './client/streamEvents.js';
+export type {
+  AcpConfigOption,
+  AcpConfigOptionCategory,
+  AcpConfigSelectChoice,
+  AcpConfigSelectGroup,
+  AgentStreamEvent,
+} from './client/streamEvents.js';
 
 export {
   createAcpAgentSession,
