@@ -6,11 +6,68 @@ import {
 } from '@evidence/canvas-interaction';
 import { createDomainGraph } from '@evidence/model-core';
 import { createDesktopFixture } from '@evidence/desktop-testing';
+import { createEmptyDomainModel } from '@evidence/schema';
 import { CATEGORY_TOKENS, ROLE_BADGE_STYLE } from '../../colors';
 import { summarizeCards } from '../../cardSummary';
 import { TestLeafNode } from '../testSupport';
 
 describe('evidence node strategies', () => {
+  it.each([
+    ['rfp', 'interval', '履行时段'],
+    ['proposal', 'interval', '履行时段'],
+    ['fulfillment_request', 'interval', '履行时段'],
+    ['contract', 'moment', '签署时刻'],
+    ['fulfillment_confirmation', 'moment', '盖章确认'],
+    ['other_evidence', 'moment', '凭证时刻'],
+  ] as const)(
+    'renders %s even without an authored business time',
+    (kind, shape, label) => {
+      const doc = createEmptyDomainModel();
+      const id = 'evidence-under-test';
+      doc.entities.push({
+        type: 'entity',
+        category: 'evidence',
+        kind,
+        id,
+        key: 'draft',
+        name: 'Draft',
+        label: '草稿',
+      });
+      const node = computeFulfillmentLayout(
+        createDomainGraph(doc),
+      ).nodeById.get(id)!;
+      render(
+        <TestLeafNode
+          node={node}
+          viewMode="simplified"
+          summary={summarizeCards(doc).get(id)!}
+        />,
+      );
+      expect(screen.getByLabelText(`${label}：未设置`)).toHaveAttribute(
+        'data-node-shape',
+        shape,
+      );
+    },
+  );
+
+  it('never displays a single party or owner on a contract, even if provided in the summary', () => {
+    const doc = createDesktopFixture();
+    const id = '35f8cb1d-50ea-5a11-a3d0-20b967bfd12a';
+    const node = computeFulfillmentLayout(
+      createDomainGraph(doc),
+      'standard',
+    ).nodeById.get(id)!;
+    const summary = summarizeCards(doc).get(
+      '9f790b4d-f91f-59f1-afa0-5408679f49dd',
+    )!;
+    expect(summary.partyBadge).not.toBeNull();
+    expect(summary.responsibility).not.toBeNull();
+    render(<TestLeafNode node={node} viewMode="standard" summary={summary} />);
+    expect(screen.getByLabelText(/^签署时刻：/)).toBeVisible();
+    expect(
+      screen.queryByLabelText(/^责任角色：|^当事人：/),
+    ).not.toBeInTheDocument();
+  });
   it('shows the authored moment while reserving unresolved field details for expanded cards', () => {
     const document = createDesktopFixture();
     const proof = {
@@ -98,6 +155,8 @@ describe('evidence node strategies', () => {
       />,
     );
     const stamp = screen.getByLabelText(/^盖章确认：/);
+    expect(screen.getByLabelText(/^责任角色：/)).toBeVisible();
+    expect(screen.getByLabelText(/^当事人：/)).toBeVisible();
     expect(stamp).toHaveAttribute('data-time-attribute', 'confirmed_at');
     const token = CATEGORY_TOKENS.evidence;
     expect(stamp).toHaveClass('border');

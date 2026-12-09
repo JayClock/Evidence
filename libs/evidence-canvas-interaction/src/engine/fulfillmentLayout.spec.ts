@@ -530,7 +530,10 @@ describe('fulfillment topology', () => {
     });
     const layout = computeFulfillmentLayout(createDomainGraph(doc));
     expect(layout.contextGroups).toHaveLength(1);
-    expect(layout.contextGroups[0]!.nodeIds).toEqual([]);
+    expect(layout.contextGroups[0]).toMatchObject({
+      nodeIds: [],
+      box: { width: 260, height: 84 },
+    });
     expect(layout.nodes).toHaveLength(doc.entities.length - 1);
     expect(layout.nodes.every((n) => n.contextId === null)).toBe(true);
     expect(layout.edgeById.has('dangling')).toBe(false);

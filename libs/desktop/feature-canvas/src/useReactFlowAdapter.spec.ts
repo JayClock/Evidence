@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import {
   applySimulationToFlowHighlight,
+  collapseContextProjection,
   computeContextScope,
   computeFlowHighlight,
   computeFulfillmentLayout,
@@ -10,6 +11,7 @@ import {
 import { createDomainGraph, resolveStorySteps } from '@evidence/model-core';
 import { createDesktopFixture } from '@evidence/desktop-testing';
 import { createDesktopStoryFixture } from '@evidence/desktop-testing/story';
+import { createEmptyDomainModel } from '@evidence/schema';
 
 import { summarizeCards } from './cardSummary';
 import { boundsOf, convertLayoutToReactFlow } from './useReactFlowAdapter';
@@ -39,6 +41,44 @@ const convert = (
   });
 
 describe('convertLayoutToReactFlow', () => {
+  it('passes through virtual placement and keeps the placeholder out of entity selection', () => {
+    const doc = createEmptyDomainModel();
+    doc.entities.push({
+      type: 'entity',
+      id: 'folded',
+      key: 'folded',
+      label: '折叠',
+      name: 'Folded',
+      category: 'context',
+      kind: 'contract',
+    });
+    const sourceGraph = createDomainGraph(doc);
+    const projection = collapseContextProjection({
+      graph: sourceGraph,
+      collapsedContextIds: new Set(['folded']),
+    });
+    const layout = computeFulfillmentLayout(
+      projection.graph,
+      'simplified',
+      projection,
+    );
+    const { nodes } = convert({
+      graph: sourceGraph,
+      layout,
+      summaries: new Map(),
+      viewMode: 'simplified',
+    });
+    expect(nodes).toMatchObject([
+      {
+        id: [...projection.collapsedPlaceholderIds][0],
+        type: 'virtual.collapsed_context',
+        selectable: false,
+        initialWidth: 220,
+        initialHeight: 82,
+      },
+    ]);
+  });
+
   it('keeps layout and wiring fixed while distinguishing primary, additive and edge focus', () => {
     const ids = [
       '9f790b4d-f91f-59f1-afa0-5408679f49dd',

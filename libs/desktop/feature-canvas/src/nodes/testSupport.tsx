@@ -3,6 +3,7 @@ import { ReactFlowProvider, type NodeProps } from '@xyflow/react';
 import type { CanvasViewMode, LayoutNode } from '@evidence/canvas-interaction';
 import { createDomainGraph } from '@evidence/model-core';
 import { createEmptyDomainModel } from '@evidence/schema';
+import { TooltipProvider } from '@evidence/desktop-ui-kit';
 import {
   CanvasInteractionProvider,
   type CanvasInteraction,
@@ -38,7 +39,7 @@ export function TestNodeProviders({
           ...interaction,
         }}
       >
-        {children}
+        <TooltipProvider>{children}</TooltipProvider>
       </CanvasInteractionProvider>
     </ReactFlowProvider>
   );

@@ -1515,8 +1515,22 @@ describe('CanvasViewport', () => {
     );
   });
 
-  it('draws the placed objects, their Contexts and the routed relationships', () => {
+  it('draws different registered node types, their Contexts and the routed relationships together', () => {
     const { container } = setup();
+    const types = [
+      'evidence.contract',
+      'evidence.fulfillment_request',
+      'evidence.fulfillment_confirmation',
+      'role.party',
+      'participant.party',
+      'context.contract',
+      'context.domain',
+    ];
+    for (const type of types) {
+      expect(
+        container.getElementsByClassName(`react-flow__node-${type}`).length,
+      ).toBeGreaterThan(0);
+    }
 
     expect(
       container.querySelector(
@@ -1682,10 +1696,12 @@ describe('CanvasViewport', () => {
 
     fireEvent.click(container.querySelector('.react-flow__pane')!);
     expect(onClearSelection).toHaveBeenCalledOnce();
-    fireEvent.click(
-      container.querySelector('.react-flow__node:has([data-context-id])')!,
+    const papers = container.querySelectorAll(
+      '.react-flow__node:has([data-context-id])',
     );
-    expect(onClearSelection).toHaveBeenCalledTimes(2);
+    expect(papers.length).toBeGreaterThan(1);
+    for (const paper of papers) fireEvent.click(paper);
+    expect(onClearSelection).toHaveBeenCalledTimes(1 + papers.length);
   });
 
   it('does not clear the selection when the modeler presses canvas furniture', () => {

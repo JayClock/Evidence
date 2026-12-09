@@ -1,7 +1,9 @@
 import { createDomainGraph } from '@evidence/model-core';
+import { createEmptyDomainModel } from '@evidence/schema';
 import { createFixtureDocument } from '../../tests/support/fixtureModel.js';
 import {
   EMPTY_GRAPH_LAYOUT,
+  collapseContextProjection,
   computeFulfillmentLayout,
   toSerializableLayout,
 } from '../index.js';
@@ -37,6 +39,36 @@ describe('toSerializableLayout', () => {
     expect(JSON.parse(JSON.stringify(persisted))).toEqual(persisted);
     expect(persisted.edges).toEqual(computed.edges);
     expect(persisted.fulfillmentPairs).toEqual(computed.fulfillmentPairs);
+  });
+  it('retains a generated placeholder type across a JSON round trip', () => {
+    const doc = createEmptyDomainModel();
+    doc.entities.push({
+      type: 'entity',
+      category: 'context',
+      kind: 'contract',
+      id: 'folded',
+      key: 'folded',
+      name: 'Folded',
+      label: '折叠',
+    });
+    const projection = collapseContextProjection({
+      graph: createDomainGraph(doc),
+      collapsedContextIds: new Set(['folded']),
+    });
+    const layout = computeFulfillmentLayout(
+      projection.graph,
+      'simplified',
+      projection,
+    );
+    const persisted = JSON.parse(JSON.stringify(toSerializableLayout(layout)));
+    expect(persisted.nodes).toEqual([
+      expect.objectContaining({
+        nodeType: 'virtual.collapsed_context',
+        box: expect.objectContaining({ width: 220, height: 82 }),
+      }),
+    ]);
+    expect(persisted.nodes[0]).not.toHaveProperty('entity');
+    expect(persisted.contextGroups).toEqual([]);
   });
   it('has zero extent when empty', () => {
     expect(EMPTY_GRAPH_LAYOUT.nodes).toEqual([]);

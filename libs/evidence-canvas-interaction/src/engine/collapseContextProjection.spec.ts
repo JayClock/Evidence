@@ -150,6 +150,7 @@ describe('collapsed context projection', () => {
     const projected = project(createDomainGraph(doc), 'bank');
     const [supply] = projected.graph.incoming('channel.socket');
     const placeholder = supply!.sourceRef;
+    expect(projected.collapsedPlaceholderIds).toEqual(new Set([placeholder]));
     expect(projected.graph.getEntity(placeholder)).toMatchObject({
       kind: 'context',
       contextRef: 'channel',
@@ -167,6 +168,17 @@ describe('collapsed context projection', () => {
     const before = structuredClone(doc);
     const graph = createDomainGraph(doc);
     const projected = project(graph, 'bank');
+    const roleId = 'b4dbd04b-5c0d-5298-a16b-b7f8c3b43567';
+    expect(projected.collapsedPlaceholderIds).toEqual(new Set());
+    const layout = computeFulfillmentLayout(
+      projected.graph,
+      'simplified',
+      projected,
+    );
+    expect(layout.nodeById.get(roleId)).toMatchObject({
+      nodeType: 'role.context',
+      box: { width: 180, height: 54 },
+    });
     expect(
       projected.placeholders.get('b4dbd04b-5c0d-5298-a16b-b7f8c3b43567'),
     ).toEqual([
@@ -261,6 +273,16 @@ describe('collapsed context projection', () => {
       );
       const node = layout.nodeById.get(id)!;
       expect(node.nodeType).toBe('virtual.collapsed_context');
+      expect(
+        computeFulfillmentLayout(
+          projection.graph,
+          'simplified',
+          projection,
+        ).nodeById.get(id),
+      ).toMatchObject({
+        nodeType: 'virtual.collapsed_context',
+        box: { width: 220, height: 82 },
+      });
       const box = node.worldBox;
       const owner = layout.contextGroupById.get('seller')!.worldBox;
       expect(box.x + box.width / 2).toBe(owner.x + owner.width);
@@ -366,15 +388,17 @@ describe('collapsed context projection', () => {
       }),
     );
     const core = project(graph, 'a61db0cc-296c-553a-8614-66972d4c340a');
-    expect(
-      core.graph.incoming('2948f16a-e867-5918-8953-f33479fd795e'),
-    ).toContainEqual(
-      expect.objectContaining({
-        kind: 'plays_role',
-        sourceRef:
-          '__collapsed_ctx:361a1a86-fd12-54ab-94b2-31aba914b6e7:a61db0cc-296c-553a-8614-66972d4c340a',
-      }),
-    );
+    const supply = core.graph
+      .incoming('2948f16a-e867-5918-8953-f33479fd795e')
+      .find(
+        (edge) =>
+          edge.kind === 'plays_role' &&
+          core.collapsedPlaceholderIds.has(edge.sourceRef),
+      );
+    expect(supply).toBeDefined();
+    expect(core.graph.getEntity(supply!.sourceRef)).toMatchObject({
+      contextRef: '361a1a86-fd12-54ab-94b2-31aba914b6e7',
+    });
     for (const p of [bank, core]) {
       for (const density of ['simplified', 'standard'] as const) {
         const layout = computeFulfillmentLayout(p.graph, density, p);

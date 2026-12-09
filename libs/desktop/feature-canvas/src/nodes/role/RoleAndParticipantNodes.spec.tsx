@@ -3,9 +3,55 @@ import { expect, it, vi } from 'vitest';
 import { computeFulfillmentLayout } from '@evidence/canvas-interaction';
 import { createDomainGraph } from '@evidence/model-core';
 import { createDesktopFixture } from '@evidence/desktop-testing';
+import { createEmptyDomainModel, type EntityAST } from '@evidence/schema';
 import { CATEGORY_TOKENS } from '../../colors';
 import { summarizeCards } from '../../cardSummary';
 import { TestLeafNode } from '../testSupport';
+it.each([
+  ['role', 'third_party', '3rd system'],
+  ['participant', 'thing', 'thing'],
+] as const)(
+  'uses the %s %s annotation and identity only in standard mode',
+  (category, kind, diagramType) => {
+    const doc = createEmptyDomainModel();
+    const entity = {
+      type: 'entity',
+      id: 'test-leaf',
+      key: 'test',
+      name: 'Test Leaf',
+      label: '测试对象',
+      contextRef: 'missing',
+      ...(category === 'role'
+        ? { category, kind: 'third_party' }
+        : { category, kind: 'thing' }),
+    } satisfies EntityAST;
+    doc.entities.push(entity);
+    const graph = createDomainGraph(doc);
+    const summary = summarizeCards(doc).get(entity.id)!;
+    const standard = computeFulfillmentLayout(graph, 'standard').nodeById.get(
+      entity.id,
+    )!;
+    const { rerender } = render(
+      <TestLeafNode node={standard} viewMode="standard" summary={summary} />,
+    );
+    const card = screen.getByRole('button');
+    expect(card).toHaveAttribute('data-node-type', `${category}.${kind}`);
+    expect(card).not.toHaveAttribute('data-pill');
+    expect(card).toHaveTextContent(`<${diagramType}>`);
+    expect(card).toHaveTextContent(`${entity.id} · ${entity.name}`);
+    expect(card.querySelector('[data-card-meta]')).toBeInTheDocument();
+    const compact = computeFulfillmentLayout(graph, 'simplified').nodeById.get(
+      entity.id,
+    )!;
+    rerender(
+      <TestLeafNode node={compact} viewMode="simplified" summary={summary} />,
+    );
+    expect(card).toHaveAttribute('data-pill', 'true');
+    expect(card).not.toHaveTextContent(`<${diagramType}>`);
+    expect(card).not.toHaveTextContent(entity.name);
+  },
+);
+
 it('distinguishes compact pills from an evidence socket and omits badges on the agreement and socket', () => {
   const doc = createDesktopFixture();
   doc.entities.push({

@@ -110,6 +110,19 @@ function story(
   doc.stories.push(flow);
   return flow;
 }
+function bankPlaceholderId(doc: DomainModelDocument) {
+  const projection = collapseContextProjection({
+    graph: createDomainGraph(doc),
+    collapsedContextIds: new Set(['bank']),
+  });
+  const id = [...projection.collapsedPlaceholderIds].find((id) => {
+    const entity = projection.graph.getEntity(id);
+    return entity?.category === 'role' && entity.contextRef === 'buyer';
+  });
+  if (!id) throw new Error('Expected a folded bank node in buyer');
+  return id;
+}
+
 function projectFlow(
   doc: DomainModelDocument,
   flow: DomainStoryAST,
@@ -360,7 +373,7 @@ describe('computeFlowHighlight', () => {
     expect(edge.badges.map((b) => b.sequence)).toEqual([3, 4, 5]);
     expect(edge.reversed).toBe(true);
     expect(result.orderedSteps.slice(2).map((b) => b.nodeId)).toEqual(
-      Array(3).fill('__collapsed_ctx:buyer:bank'),
+      Array(3).fill(bankPlaceholderId(doc)),
     );
     expect(result.nodeIds.has('bank.start')).toBe(false);
     expect(highlight(doc, flow).edgeIds.has('bank.start-confirmation')).toBe(
@@ -609,9 +622,9 @@ describe('applySimulationToFlowHighlight', () => {
 
     const folded = highlight(doc, flow, 'bank');
     const foldedActive = applySimulationToFlowHighlight(folded, simulation);
-    expect(
-      foldedActive.nodeOverlays.get('__collapsed_ctx:buyer:bank'),
-    ).toMatchObject({ participantRole: 'flow_member', sequences: [] });
+    expect(foldedActive.nodeOverlays.get(bankPlaceholderId(doc))).toMatchObject(
+      { participantRole: 'flow_member', sequences: [] },
+    );
     const aggregateEdges = folded.stepParticipants
       .get(2)!
       .supportingEdgeIds.filter((id) => id.startsWith('__collapsed_edge:'));
@@ -858,8 +871,9 @@ describe('applySimulationToFlowHighlight', () => {
     expect(result.stepParticipants.get(2)?.actorId).toBe(
       '68cdde53-4ac4-5a21-a9b9-265d7e8eb67f',
     );
-    expect(result.nodeOverlays.get('__collapsed_ctx:buyer:bank')).toMatchObject(
-      { participantRole: 'actor', progressState: 'active' },
-    );
+    expect(result.nodeOverlays.get(bankPlaceholderId(doc))).toMatchObject({
+      participantRole: 'actor',
+      progressState: 'active',
+    });
   });
 });
