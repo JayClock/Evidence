@@ -3,6 +3,9 @@ import { defineConfig } from 'vitest/config';
 export default defineConfig(() => ({
   root: import.meta.dirname,
   cacheDir: '../../node_modules/.vite/libs/evidence-schema',
+  resolve: {
+    conditions: ['@evidence/source', 'node', 'import', 'default'],
+  },
   test: {
     name: 'evidence-schema',
     watch: false,

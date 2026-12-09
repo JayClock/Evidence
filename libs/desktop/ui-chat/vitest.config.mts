@@ -1,4 +1,4 @@
-import { defineConfig } from 'vite';
+import { defineConfig } from 'vitest/config';
 import react from '@vitejs/plugin-react';
 
 /**
@@ -7,13 +7,13 @@ import react from '@vitejs/plugin-react';
  */
 export default defineConfig(() => ({
   root: import.meta.dirname,
-  cacheDir: '../../../node_modules/.vite/libs/desktop/feature-inspector',
+  cacheDir: '../../../node_modules/.vite/libs/desktop/ui-chat',
   plugins: [react()],
   resolve: {
     conditions: ['@evidence/source', 'module', 'browser'],
   },
   test: {
-    name: 'desktop-feature-inspector',
+    name: 'desktop-ui-chat',
     watch: false,
     globals: true,
     environment: 'jsdom',

@@ -194,9 +194,6 @@ importers:
       '@nx/react':
         specifier: 23.2.0
         version: 23.2.0(@babel/core@7.29.13(supports-color@8.1.1))(@babel/traverse@7.29.13(supports-color@8.1.1))(@swc/cli@0.8.2(@swc/core@1.15.47(@swc/helpers@0.5.24))(supports-color@8.1.1))(@swc/core@1.15.47(@swc/helpers@0.5.24))(@zkochan/js-yaml@0.0.7)(debug@4.4.3(supports-color@8.1.1))(eslint@9.39.5(jiti@2.4.2)(supports-color@8.1.1))(nx@23.2.0(@swc/core@1.15.47(@swc/helpers@0.5.24)))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@8.1.1)(typescript@6.0.3)(vite@8.3.7(@types/node@22.20.5)(esbuild@0.28.2)(jiti@2.4.2)(terser@5.51.2)(tsx@4.23.15)(yaml@2.9.0))(vitest@4.1.12)
-      '@nx/vite':
-        specifier: 23.2.0
-        version: 23.2.0(@babel/traverse@7.29.13(supports-color@8.1.1))(@nx/eslint@23.2.0(@babel/traverse@7.29.13(supports-color@8.1.1))(@swc/cli@0.8.2(@swc/core@1.15.47(@swc/helpers@0.5.24))(supports-color@8.1.1))(@swc/core@1.15.47(@swc/helpers@0.5.24))(@zkochan/js-yaml@0.0.7)(eslint@9.39.5(jiti@2.4.2)(supports-color@8.1.1))(nx@23.2.0(@swc/core@1.15.47(@swc/helpers@0.5.24)))(supports-color@8.1.1))(@swc/cli@0.8.2(@swc/core@1.15.47(@swc/helpers@0.5.24))(supports-color@8.1.1))(@swc/core@1.15.47(@swc/helpers@0.5.24))(nx@23.2.0(@swc/core@1.15.47(@swc/helpers@0.5.24)))(supports-color@8.1.1)(typescript@6.0.3)(vite@8.3.7(@types/node@22.20.5)(esbuild@0.28.2)(jiti@2.4.2)(terser@5.51.2)(tsx@4.23.15)(yaml@2.9.0))(vitest@4.1.12)
       '@nx/vitest':
         specifier: 23.2.0
         version: 23.2.0(@babel/traverse@7.29.13(supports-color@8.1.1))(@nx/eslint@23.2.0(@babel/traverse@7.29.13(supports-color@8.1.1))(@swc/cli@0.8.2(@swc/core@1.15.47(@swc/helpers@0.5.24))(supports-color@8.1.1))(@swc/core@1.15.47(@swc/helpers@0.5.24))(@zkochan/js-yaml@0.0.7)(eslint@9.39.5(jiti@2.4.2)(supports-color@8.1.1))(nx@23.2.0(@swc/core@1.15.47(@swc/helpers@0.5.24)))(supports-color@8.1.1))(@swc/cli@0.8.2(@swc/core@1.15.47(@swc/helpers@0.5.24))(supports-color@8.1.1))(@swc/core@1.15.47(@swc/helpers@0.5.24))(nx@23.2.0(@swc/core@1.15.47(@swc/helpers@0.5.24)))(supports-color@8.1.1)(typescript@6.0.3)(vite@8.3.7(@types/node@22.20.5)(esbuild@0.28.2)(jiti@2.4.2)(terser@5.51.2)(tsx@4.23.15)(yaml@2.9.0))(vitest@4.1.12)
@@ -339,6 +336,15 @@ importers:
       '@earendil-works/pi-coding-agent':
         specifier: ^1.5.2
         version: 1.5.2(@aws-sdk/credential-provider-node@3.972.95)(@modelcontextprotocol/sdk@1.32.2(supports-color@8.1.1)(zod@4.6.7))(@smithy/hash-node@4.5.2)(@smithy/signature-v4@5.7.5)(supports-color@8.1.1)(ws@8.22.2)(zod@4.6.7)
+      '@evidence/agent':
+        specifier: workspace:*
+        version: link:../../libs/evidence-agent
+      '@evidence/api':
+        specifier: workspace:*
+        version: link:../../libs/evidence-api
+      '@evidence/canvas-interaction':
+        specifier: workspace:*
+        version: link:../../libs/evidence-canvas-interaction
       '@evidence/desktop-contracts':
         specifier: workspace:*
         version: link:../../libs/desktop/contracts
@@ -375,15 +381,6 @@ importers:
       '@evidence/desktop-ui-kit':
         specifier: workspace:*
         version: link:../../libs/desktop/ui-kit
-      '@evidence/agent':
-        specifier: workspace:*
-        version: link:../../libs/evidence-agent
-      '@evidence/api':
-        specifier: workspace:*
-        version: link:../../libs/evidence-api
-      '@evidence/canvas-interaction':
-        specifier: workspace:*
-        version: link:../../libs/evidence-canvas-interaction
       '@evidence/mcp':
         specifier: workspace:*
         version: link:../../libs/evidence-mcp
@@ -475,12 +472,12 @@ importers:
       '@electron/fuses':
         specifier: ^1.8.0
         version: 1.8.0
-      '@evidence/desktop-testing':
-        specifier: workspace:*
-        version: link:../../libs/desktop/testing
       '@evidence/delivery-pipeline':
         specifier: workspace:*
         version: link:../../libs/evidence-delivery-pipeline
+      '@evidence/desktop-testing':
+        specifier: workspace:*
+        version: link:../../libs/desktop/testing
       '@evidence/model-io':
         specifier: workspace:*
         version: link:../../libs/evidence-model-io
@@ -590,15 +587,15 @@ importers:
 
   libs/desktop/feature-canvas:
     dependencies:
+      '@evidence/canvas-interaction':
+        specifier: workspace:*
+        version: link:../../evidence-canvas-interaction
       '@evidence/desktop-contracts':
         specifier: workspace:*
         version: link:../contracts
       '@evidence/desktop-ui-kit':
         specifier: workspace:*
         version: link:../ui-kit
-      '@evidence/canvas-interaction':
-        specifier: workspace:*
-        version: link:../../evidence-canvas-interaction
       '@evidence/model-core':
         specifier: workspace:*
         version: link:../../evidence-model-core
@@ -627,18 +624,18 @@ importers:
 
   libs/desktop/feature-delivery:
     dependencies:
-      '@evidence/desktop-contracts':
-        specifier: workspace:*
-        version: link:../contracts
-      '@evidence/desktop-ui-kit':
-        specifier: workspace:*
-        version: link:../ui-kit
       '@evidence/acceptance-compiler':
         specifier: workspace:*
         version: link:../../evidence-acceptance-compiler
       '@evidence/api':
         specifier: workspace:*
         version: link:../../evidence-api
+      '@evidence/desktop-contracts':
+        specifier: workspace:*
+        version: link:../contracts
+      '@evidence/desktop-ui-kit':
+        specifier: workspace:*
+        version: link:../ui-kit
       '@evidence/model-core':
         specifier: workspace:*
         version: link:../../evidence-model-core
@@ -714,12 +711,6 @@ importers:
       '@codemirror/view':
         specifier: ^6.43.15
         version: 6.43.15
-      '@evidence/desktop-contracts':
-        specifier: workspace:*
-        version: link:../contracts
-      '@evidence/desktop-ui-kit':
-        specifier: workspace:*
-        version: link:../ui-kit
       '@evidence/acceptance-compiler':
         specifier: workspace:*
         version: link:../../evidence-acceptance-compiler
@@ -729,6 +720,12 @@ importers:
       '@evidence/cel':
         specifier: workspace:*
         version: link:../../evidence-cel
+      '@evidence/desktop-contracts':
+        specifier: workspace:*
+        version: link:../contracts
+      '@evidence/desktop-ui-kit':
+        specifier: workspace:*
+        version: link:../ui-kit
       '@evidence/fulfillment':
         specifier: workspace:*
         version: link:../../evidence-fulfillment
@@ -824,9 +821,6 @@ importers:
 
   libs/desktop/services:
     dependencies:
-      '@evidence/desktop-contracts':
-        specifier: workspace:*
-        version: link:../contracts
       '@evidence/acceptance-compiler':
         specifier: workspace:*
         version: link:../../evidence-acceptance-compiler
@@ -839,6 +833,9 @@ importers:
       '@evidence/delivery-pipeline':
         specifier: workspace:*
         version: link:../../evidence-delivery-pipeline
+      '@evidence/desktop-contracts':
+        specifier: workspace:*
+        version: link:../contracts
       '@evidence/fulfillment':
         specifier: workspace:*
         version: link:../../evidence-fulfillment
@@ -16551,6 +16548,7 @@ snapshots:
       - typescript
       - verdaccio
       - vitest
+    optional: true
 
   '@nx/vitest@23.2.0(@babel/traverse@7.29.13(supports-color@8.1.1))(@nx/eslint@23.2.0(@babel/traverse@7.29.13(supports-color@8.1.1))(@swc/cli@0.8.2(@swc/core@1.15.47(@swc/helpers@0.5.24))(supports-color@8.1.1))(@swc/core@1.15.47(@swc/helpers@0.5.24))(@zkochan/js-yaml@0.0.7)(eslint@9.39.5(jiti@2.4.2)(supports-color@8.1.1))(nx@23.2.0(@swc/core@1.15.47(@swc/helpers@0.5.24)))(supports-color@8.1.1))(@swc/cli@0.8.2(@swc/core@1.15.47(@swc/helpers@0.5.24))(supports-color@8.1.1))(@swc/core@1.15.47(@swc/helpers@0.5.24))(nx@23.2.0(@swc/core@1.15.47(@swc/helpers@0.5.24)))(supports-color@8.1.1)(typescript@6.0.3)(vite@8.3.7(@types/node@22.20.5)(esbuild@0.28.2)(jiti@2.4.2)(terser@5.51.2)(tsx@4.23.15)(yaml@2.9.0))(vitest@4.1.12)':
     dependencies:
