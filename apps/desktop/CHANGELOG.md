@@ -1,3 +1,16 @@
+## 0.1.0-rc.2 (2026-12-09)
+
+### 🩹 Fixes
+
+- **desktop:** use compatible runners for release packaging ([d50fb38a7](https://github.com/JayClock/Evidence/commit/d50fb38a7))
+- **desktop:** isolate cached verification output from release packages ([cdde75a31](https://github.com/JayClock/Evidence/commit/cdde75a31))
+- **docs:** cache builds and include the site in Nx checks ([5d521a443](https://github.com/JayClock/Evidence/commit/5d521a443))
+- **nx:** infer UI typechecking from TypeScript alone ([c76f69788](https://github.com/JayClock/Evidence/commit/c76f69788))
+
+### ❤️ Thank You
+
+- JayClock @JayClock
+
 ## 0.1.0-rc.1 (2026-12-09)
 
 ### 🩹 Fixes
