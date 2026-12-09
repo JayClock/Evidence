@@ -1,3 +1,8 @@
+---
+date: 2026-12-08 14:11:16
+updated: 2026-12-09 11:56:14
+---
+
 # Workspace layout
 
 The repository is one pnpm workspace driven by Nx. Two directories carry code;
@@ -185,8 +190,9 @@ Root scripts are thin wrappers: `pnpm build`, `pnpm test`, `pnpm lint` all call
 `make`, `nx-release-publish`, `start` and `typecheck`. Its release targets forward
 the target architecture to Forge. `lint` and `test` are inferred from
 `eslint.config.mjs` and `vitest.config.mts` by
-`@nx/eslint/plugin` and `@nx/vitest`. Do not re-declare an inferred target — a
-second definition silently wins and loses the per-file `test-ci--*` targets.
+`@nx/eslint/plugin` and `@nx/vitest`. All Vitest projects use `vitest.config.mts`
+and the same `nx test <project>` target locally and in CI. Project-level overrides
+can add prerequisites or disable caching without replacing the inferred command.
 
 ## Adding a library
 
