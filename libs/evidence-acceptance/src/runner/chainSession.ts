@@ -241,22 +241,6 @@ export async function startChainSession(
   }
   return {
     snapshot,
-    async exportSuite(
-      format: 'bruno' | 'arazzo',
-    ): Promise<Record<string, string>> {
-      const selected = { ...projection, flows: [flow, ...negatives] };
-      if (format === 'bruno') {
-        const { renderBruno } = await import(
-          '../renderers/bruno/brunoRenderer.js'
-        );
-        return renderBruno(selected);
-      }
-      const { renderArazzo } = await import('../renderers/arazzo.js');
-      return {
-        'chain.arazzo.json': renderArazzo(selected),
-        'openapi.json': `${JSON.stringify(source.document, null, 2)}\n`,
-      };
-    },
     async invoke({ stepRef, roleRef, caseId }: ChainInvocation) {
       return exclusive(async () => {
         const index = flow.steps.findIndex(({ ref }) => ref === stepRef);

@@ -118,9 +118,7 @@ export const DeliveryHub = ({
               <span aria-hidden="true" className="text-border-strong">
                 /
               </span>
-              <DialogTitle className="shrink-0 text-xs">
-                交付与导出中枢
-              </DialogTitle>
+              <DialogTitle className="shrink-0 text-xs">交付中枢</DialogTitle>
             </div>
             <TabsList
               aria-label="交付视图"

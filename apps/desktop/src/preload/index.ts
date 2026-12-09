@@ -31,8 +31,6 @@ import {
  */
 const api: EvidenceDesktopApi = {
   chainDebug: {
-    exportSuite: (input) =>
-      ipcRenderer.invoke(CHAIN_DEBUG_IPC_CHANNELS.exportSuite, input),
     startSession: (input) =>
       ipcRenderer.invoke(CHAIN_DEBUG_IPC_CHANNELS.startSession, input),
     invoke: (input) =>

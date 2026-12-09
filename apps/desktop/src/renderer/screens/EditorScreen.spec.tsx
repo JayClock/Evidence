@@ -483,7 +483,7 @@ describe('EditorScreen', () => {
     await readyCanvas();
     fireEvent.click(screen.getByRole('radio', { name: '总台账' }));
     fireEvent.click(screen.getByRole('button', { name: '打开交付中心' }));
-    const hub = within(screen.getByRole('dialog', { name: '交付与导出中枢' }));
+    const hub = within(screen.getByRole('dialog', { name: '交付中枢' }));
     fireEvent.click(hub.getByRole('button', { name: 'AI 生成验收场景' }));
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(
@@ -586,7 +586,7 @@ describe('EditorScreen', () => {
     fireEvent.keyDown(window, { key: '2', metaKey: true });
     expect(screen.getByLabelText('模型检查结果')).toBeVisible();
     fireEvent.keyDown(window, { code: 'KeyD', altKey: true });
-    const hub = screen.getByRole('dialog', { name: '交付与导出中枢' });
+    const hub = screen.getByRole('dialog', { name: '交付中枢' });
     fireEvent.keyDown(hub, { key: 'Escape' });
     await waitFor(() => expect(hub).not.toBeInTheDocument());
     expect(selected).toHaveAttribute('aria-pressed', 'true');
@@ -689,6 +689,12 @@ describe('EditorScreen', () => {
       container.querySelector<HTMLElement>('[data-region="canvas-viewport"]')!,
     );
     fireEvent.click(canvas.getByRole('button', { name: '▶ 运行' }));
+    const mode = screen.getByRole('group', { name: '工程联调模式' });
+    expect(within(mode).getByText('内置 Stub')).toBeVisible();
+    expect(within(mode).queryByRole('button')).toBeNull();
+    expect(
+      screen.queryByRole('button', { name: /导出 (?:\.bru|Arazzo)/ }),
+    ).toBeNull();
     const drawer = within(screen.getByRole('region', { name: '链式联调' }));
     expect(await drawer.findByText('201 · 5 ms')).toBeVisible();
     expect(drawer.queryByRole('combobox', { name: '调用身份' })).toBeNull();
@@ -1035,7 +1041,7 @@ describe('EditorScreen', () => {
     await readyCanvas();
     fireEvent.keyDown(window, { code: 'KeyD', altKey: true });
 
-    const hub = await screen.findByRole('dialog', { name: '交付与导出中枢' });
+    const hub = await screen.findByRole('dialog', { name: '交付中枢' });
     expect(
       await within(hub).findByRole('table', { name: 'API 候选清单' }),
     ).toHaveTextContent('签署采购协议');
@@ -1061,7 +1067,7 @@ describe('EditorScreen', () => {
       within(hub).queryByRole('button', { name: '导出当前草稿' }),
     ).toBeNull();
     fireEvent.keyDown(hub, { key: 'Escape' });
-    expect(screen.queryByRole('dialog', { name: '交付与导出中枢' })).toBeNull();
+    expect(screen.queryByRole('dialog', { name: '交付中枢' })).toBeNull();
     expect(screen.getByText('已保存')).toBeInTheDocument();
     fireEvent.keyDown(window, { key: 'K', ctrlKey: true });
     const palette = await screen.findByRole('dialog', { name: '快速命令' });
@@ -1072,7 +1078,7 @@ describe('EditorScreen', () => {
       within(palette).getByRole('option', { name: /打开交付中心/ }),
     );
     const reopened = await screen.findByRole('dialog', {
-      name: '交付与导出中枢',
+      name: '交付中枢',
     });
     fireEvent.keyDown(reopened, { code: 'Digit2', altKey: true });
     fireEvent.click(
@@ -1218,10 +1224,10 @@ describe('EditorScreen sensors', () => {
     fireEvent.keyDown(window, { key: '1', metaKey: true });
     expect(ledger).toHaveAttribute('aria-checked', 'false');
     fireEvent.click(delivery);
-    expect(screen.queryByRole('dialog', { name: '交付与导出中枢' })).toBeNull();
+    expect(screen.queryByRole('dialog', { name: '交付中枢' })).toBeNull();
     expect(review).toHaveFocus();
     fireEvent.keyDown(window, { code: 'KeyD', altKey: true });
-    expect(screen.queryByRole('dialog', { name: '交付与导出中枢' })).toBeNull();
+    expect(screen.queryByRole('dialog', { name: '交付中枢' })).toBeNull();
     fireEvent.keyDown(review, { key: 'z', metaKey: true });
     fireEvent.keyDown(review, { key: 'Z', metaKey: true, shiftKey: true });
     fireEvent.keyDown(review, { key: 's', metaKey: true });
@@ -1312,7 +1318,7 @@ describe('EditorScreen sensors', () => {
 
     fireEvent.click(screen.getByRole('button', { name: '打开交付中心' }));
     const delivery = await screen.findByRole('dialog', {
-      name: '交付与导出中枢',
+      name: '交付中枢',
     });
     review = await stageFromMcp('交付期间修改');
     expect(delivery).not.toBeInTheDocument();

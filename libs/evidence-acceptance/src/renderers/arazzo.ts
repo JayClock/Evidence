@@ -14,7 +14,7 @@ const bodyExpression = (path: string) => {
 /** Portable operation-based steps, with live hypermedia/acceptance behavior retained as extensions. */
 export function renderArazzo(
   projection: SuiteProjection,
-  sourceUrl = './openapi.json',
+  sourceUrl: string,
 ): string {
   const { auth, acceptance } = projection.execution;
   const workflows = projection.flows.map((flow, index) => {

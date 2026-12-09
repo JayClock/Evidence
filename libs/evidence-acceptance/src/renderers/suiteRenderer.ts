@@ -11,7 +11,7 @@ import {
 export function renderAcceptanceSuite(
   projection: SuiteProjection,
   {
-    sourceUrl,
+    sourceUrl = '../delivery/release/openapi.json',
     indexContext,
   }: {
     readonly sourceUrl?: string;

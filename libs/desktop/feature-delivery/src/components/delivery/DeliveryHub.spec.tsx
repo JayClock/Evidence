@@ -264,7 +264,7 @@ describe('DeliveryHub', () => {
       undefined,
       { kind: 'synced', flows: 2 },
     );
-    const hub = screen.getByRole('dialog', { name: '交付与导出中枢' });
+    const hub = screen.getByRole('dialog', { name: '交付中枢' });
     const views = within(
       within(hub).getByRole('tablist', { name: '交付视图' }),
     );

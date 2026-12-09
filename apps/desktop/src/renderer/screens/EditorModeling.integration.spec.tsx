@@ -282,7 +282,7 @@ describe('Editor modeling and patch review', () => {
       fireEvent.click(screen.getByRole('button', { name: '打开交付中心' }));
     openDelivery();
     fireEvent.click(screen.getByRole('button', { name: 'AI 生成验收场景' }));
-    expect(screen.queryByRole('dialog', { name: '交付与导出中枢' })).toBeNull();
+    expect(screen.queryByRole('dialog', { name: '交付中枢' })).toBeNull();
     const canvas = within(
       await screen.findByRole('region', { name: '画布 AI 对话' }),
     );
@@ -304,7 +304,7 @@ describe('Editor modeling and patch review', () => {
     );
     openDelivery();
     const delivery = within(
-      await screen.findByRole('dialog', { name: '交付与导出中枢' }),
+      await screen.findByRole('dialog', { name: '交付中枢' }),
     );
     const storyId = api.calls.persistence
       .at(-1)!
@@ -894,7 +894,7 @@ describe('Editor modeling and patch review', () => {
 
     fireEvent.keyDown(window, { code: 'KeyD', altKey: true });
     const delivery = await screen.findByRole('dialog', {
-      name: '交付与导出中枢',
+      name: '交付中枢',
     });
     expect(reopened).not.toBeVisible();
     fireEvent.keyDown(delivery, { key: 'Escape' });

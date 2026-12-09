@@ -39,18 +39,7 @@ export const ChainInvokeSchema = z.strictObject({
 });
 export type ChainStartInput = z.infer<typeof ChainStartSchema>;
 export type ChainTarget = z.infer<typeof ChainTargetSchema>;
-export const ChainExportSchema = z.strictObject({
-  id: ChainSessionIdSchema,
-  format: z.enum(['bruno', 'arazzo']),
-  save: z.boolean().optional(),
-});
-export type ChainExportInput = z.infer<typeof ChainExportSchema>;
-export interface ChainExportResult {
-  files: Readonly<Record<string, string>>;
-  directory?: string;
-}
 export interface EvidenceChainDebugApi {
-  exportSuite(input: ChainExportInput): Promise<ChainExportResult>;
   startSession(input: ChainStartInput): Promise<ChainSnapshot>;
   invoke(
     input: z.infer<typeof ChainInvokeSchema>,

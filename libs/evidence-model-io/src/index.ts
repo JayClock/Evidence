@@ -9,7 +9,6 @@
 export {
   writeDirectoryAtomically,
   writeFileAtomically,
-  writeNewExportDirectory,
 } from './adapters/atomicIo.js';
 export {
   readRegularFile,

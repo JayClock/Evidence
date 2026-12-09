@@ -121,7 +121,22 @@ it('round-trips derived rejections and selects them without running their parent
   const files = renderAcceptanceSuite(projection);
   const parsed = parseSuite(files[suiteManifest]!);
   const arazzo = JSON.parse(files['evidence.arazzo.json']!);
-  expect(arazzo.arazzo).toBe('1.1.0');
+  expect(arazzo).toMatchObject({
+    arazzo: '1.1.0',
+    sourceDescriptions: [
+      { name: 'api', url: '../delivery/release/openapi.json' },
+    ],
+  });
+  expect(arazzo.workflows[0].steps[1]).toMatchObject({
+    'x-evidence-navigation': { fromStepId: 'step-1' },
+    parameters: expect.arrayContaining([
+      {
+        name: 'contractId',
+        in: 'path',
+        value: expect.stringMatching(/^\$steps\.step-1\.outputs\./),
+      },
+    ]),
+  });
   expect(
     arazzo.workflows.map(({ summary }: { summary: string }) => summary),
   ).toEqual(parsed.flows.map(({ id }) => id));

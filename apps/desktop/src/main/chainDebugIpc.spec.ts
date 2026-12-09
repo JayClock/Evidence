@@ -10,8 +10,6 @@ const mocks = vi.hoisted(() => ({
   start: vi.fn(),
 }));
 vi.mock('electron', () => ({
-  BrowserWindow: {},
-  dialog: {},
   ipcMain: {
     handle: (
       name: string,
@@ -22,7 +20,6 @@ vi.mock('electron', () => ({
 }));
 vi.mock('@evidence/desktop-services', () => ({
   startChainDebug: mocks.start,
-  saveChainSuite: vi.fn(),
 }));
 const contents = () =>
   Object.assign(new EventEmitter(), { isDestroyed: () => false });
@@ -42,6 +39,18 @@ let dispose: (() => void) | undefined;
 afterEach(() => {
   dispose?.();
   vi.resetAllMocks();
+});
+
+it('registers only live session channels', () => {
+  dispose = registerChainDebugIpc(() => true);
+  expect([...mocks.handlers.keys()].sort()).toEqual(
+    [
+      channels.startSession,
+      channels.invoke,
+      channels.resetSession,
+      channels.stopSession,
+    ].sort(),
+  );
 });
 
 it('reclaims a pending session after the window exits and rejects other windows', async () => {

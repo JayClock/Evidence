@@ -238,6 +238,8 @@ async function run() {
   const receipt = await editor.evaluate(
     async (input) => {
       const chain = window.evidenceAPI.chainDebug;
+      if ('exportSuite' in chain)
+        throw new Error('Manual chain export is still exposed');
       const id = crypto.randomUUID();
       try {
         const snapshot = await chain.startSession({

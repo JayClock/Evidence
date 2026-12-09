@@ -15,8 +15,6 @@ import {
 } from '@evidence/canvas-interaction';
 import type { DomainGraph } from '@evidence/model-core';
 import type {
-  ChainExportInput,
-  ChainExportResult,
   ChainSnapshot,
   ChainStartInput,
   ChainTarget,
@@ -48,9 +46,6 @@ export interface LiveChainValue {
   runAll: () => void;
   reset: () => void;
   setRole: (ref: string, roleRef: string) => void;
-  exportSuite: (
-    input: Omit<ChainExportInput, 'id'>,
-  ) => Promise<ChainExportResult>;
 }
 
 const stub = { mode: 'stub' } as const;
@@ -67,9 +62,6 @@ const LiveChainContext = createContext<LiveChainValue>({
   runAll: noop,
   reset: noop,
   setRole: noop,
-  exportSuite: async () => {
-    throw new Error('联调会话未启动。');
-  },
 });
 const message = (error: unknown) =>
   error instanceof Error
@@ -230,15 +222,6 @@ export function LiveChainProvider({
       return;
     session.roles.set(ref, roleRef);
   }, []);
-  const exportSuite = useCallback(
-    async (input: Omit<ChainExportInput, 'id'>) => {
-      const session = current.current;
-      if (!session?.active || !session.snapshot)
-        throw new Error('联调会话未启动。');
-      return api.exportSuite({ ...input, id: session.id });
-    },
-    [api],
-  );
   const focusStep = useCallback(
     (ref: string, entityId: string) => {
       setFocusedStep(ref);
@@ -284,7 +267,6 @@ export function LiveChainProvider({
       runAll,
       reset,
       setRole,
-      exportSuite,
     }),
     [
       enabled,
@@ -300,7 +282,6 @@ export function LiveChainProvider({
       runAll,
       reset,
       setRole,
-      exportSuite,
     ],
   );
   return (
