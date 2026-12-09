@@ -75,16 +75,15 @@ pnpm evidence export --workspace examples/commodity-rfp
 pnpm evidence export --workspace examples/commodity-rfp --verify
 ```
 
-| Flag                                         | Effect                                                                                                                              |
-| -------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
-| `--verify`                                   | Read-only byte comparison against committed deliverables; exits `1` on missing, stale, or modified files.                           |
-| `--openapi` / `--tests`                      | Export only OpenAPI contracts or only the HTTP acceptance suite (default exports both).                                             |
-| `--bruno` / `--no-bruno`                     | Enable or skip the Bruno collection and contract index. Skipping leaves existing Bruno files and index in place and unverified.     |
-| `--agents-md` / `--no-agents-md`             | Enable or skip synchronizing and verifying the Evidence sections in root agent files (enabled by default).                          |
-| `--github` / `--no-github` / `--github-only` | Enable or skip managed workflows. Use `--github-only` to generate or verify workflows alone.                                        |
-| `--watch`                                    | Continuously sync the saved model into the single OpenAPI draft. Does not publish a release or combine with `--verify` / `--tests`. |
+| Flag                                         | Effect                                                                                                                                                                  |
+| -------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `--verify`                                   | Read-only byte comparison against committed deliverables; exits `1` on missing, stale, or modified files.                                                               |
+| `--openapi` / `--tests`                      | Export only OpenAPI contracts or only the HTTP acceptance suite (default exports both).                                                                                 |
+| `--agents-md` / `--no-agents-md`             | Enable or skip synchronizing and verifying the Evidence sections in root agent files (enabled by default).                                                              |
+| `--github` / `--no-github` / `--github-only` | Enable or skip managed workflows. Use `--github-only` to generate or verify workflows alone.                                                                            |
+| `--watch`                                    | Continuously sync draft, release, and all acceptance artifacts using workspace settings; cannot combine with output selections, configuration overrides, or `--verify`. |
 
-Start at `.evidence/INDEX.md`. With Bruno enabled, find a single endpoint card via `.evidence/acceptance/index/manifest.json` and open `.evidence/acceptance/index/triage.json` only when a check fails. The index lists dependencies and Bruno commands, not an implementation order. Run `evidence export` to migrate older collections and remove retired artifacts.
+Acceptance always includes the native suite, Bruno collection and index, and Arazzo 1.1 workflow. Autosync preserves the previous release when the saved model is blocked or the acceptance tree contains external edits. Start at `.evidence/INDEX.md`. Find a single endpoint card via `.evidence/acceptance/index/manifest.json` and open `.evidence/acceptance/index/triage.json` only when a check fails. The index lists dependencies and Bruno commands, not an implementation order. Remove the retired `delivery.bruno` setting, review local changes and run `evidence export` once to migrate older collections. Autosync refuses to replace old trees without complete output digests.
 
 The export creates `AGENTS.md` if needed and syncs `CLAUDE.md` only when it already exists. `--verify` compares only the managed sections in these files; it still checks all of `.evidence/INDEX.md` with `--no-agents-md`.
 

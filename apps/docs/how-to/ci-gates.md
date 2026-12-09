@@ -35,7 +35,7 @@ evidence export --workspace "$MODEL_DIR"
 
 - `.evidence/model/`：领域模型源文件；
 - `.evidence/delivery/selection.json`（如有）和 `.evidence/delivery/release/`：OpenAPI 入口、被引用的契约单元及业务拓扑；
-- `.evidence/acceptance/`：编译后的 HTTP 验收清单与可选 Bruno 调试集合；
+- `.evidence/acceptance/`：编译后的 HTTP 验收清单、Bruno 调试集合与索引、Arazzo 1.1 工作流；
 - `.github/workflows/evidence-*.yml`：受管 CI 工作流（仅刷新工作流可加 `--github-only`）。
 
 ### 静态契约门禁（`evidence-contract-gate.yml`）
@@ -111,7 +111,7 @@ uvx schemathesis run "$MODEL_DIR/.evidence/delivery/release/openapi.json" --url 
 Evidence 本身不代写前后端业务代码，而是通过导出的标准契约与验收套件把「前后端并行联调」和「后端实现校准」串成自动化流水线：
 
 1. **前端与后端共享类型与 Mock 起点**：`.evidence/delivery/release/openapi.json` 是**零私有扩展（不含 `x-evidence-*`）的标准 OpenAPI 3.1 文档**，并内嵌了基于领域故事生成的请求与只读响应样例。在路线图中的内建生成器落地前（见 [Roadmap](https://github.com/JayClock/Evidence/blob/main/ROADMAP.md)），前后端团队可直接用 `openapi-typescript`、`orval`、Prism 或 MSW 等 OpenAPI 生态工具生成类型定义（DTO / Client Types）与本地 Mock 服务，让前端开发不阻塞于后端实现。
-2. **类 Hurl 思路的黑盒端到端验证闭环**：`.evidence/acceptance/evidence-acceptance.json`（及可选生成的 Bruno `.bru` 集合）把领域故事编译成可重复执行的 HTTP 验证流水线——与 Hurl 等声明式 HTTP 测试工具同源，但内置了对 `Location` 与 HAL 超媒体链路的动态追踪、异步 `ev:result` 轮询、`readOnly` 派生字段覆盖拒收（HTTP `422` / `409`）与响应 Schema 漂移检查。后端无论用 Java、Go、TypeScript 还是 Rust 实现，只需持续运行 `evidence test` 并依据第一条失败断言迭代修复代码，就能形成后端版的「出码 → 验证 → 迭代校准」闭环。
+2. **类 Hurl 思路的黑盒端到端验证闭环**：`.evidence/acceptance/evidence-acceptance.json`（及自动生成的 Bruno `.bru` 集合与 Arazzo 工作流）把领域故事编译成可重复执行的 HTTP 验证流水线——与 Hurl 等声明式 HTTP 测试工具同源，但内置了对 `Location` 与 HAL 超媒体链路的动态追踪、异步 `ev:result` 轮询、`readOnly` 派生字段覆盖拒收（HTTP `422` / `409`）与响应 Schema 漂移检查。后端无论用 Java、Go、TypeScript 还是 Rust 实现，只需持续运行 `evidence test` 并依据第一条失败断言迭代修复代码，就能形成后端版的「出码 → 验证 → 迭代校准」闭环。
 
 ## 演示 · 核对产物并验收逾期付款
 

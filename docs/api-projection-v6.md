@@ -16,7 +16,7 @@ left untouched. Set `delivery.agentsMd: false` in `.evidence/config.json`
 or pass `--no-agents-md` to skip both agent files. This does not disable the
 workspace index.
 
-With Bruno enabled, `.evidence/acceptance/index/manifest.json` records the
+`.evidence/acceptance/index/manifest.json` records the
 model digest, shared protocol, domain resources, slice dependencies and
 acceptance gates. Read the one `index/slices/<sliceKey>.json` card relevant
 to your change for its contract and project-root-relative Bruno commands.
@@ -34,10 +34,14 @@ for API compatibility. Run each affected slice's `bruno.prefixCommand` and
 
 `evidence export --verify` checks the exact bytes of the workspace index and
 selected generated artifacts, and compares only the managed sections of the
-agent files. Re-export with Bruno enabled to replace older collections with
-the contract index and remove retired files reported as `EXTRA`. `--no-bruno`
-leaves existing `.bru` files, `bruno.json`, and `index/` untouched and skips
-them during verification.
+agent files. Re-export to replace older collections and remove retired files
+reported as `EXTRA`. Bruno and the contract index are always generated alongside
+`evidence-acceptance.json` and `evidence.arazzo.json`, whose source is
+`../delivery/release/openapi.json`. Arazzo captures every compiled flow; dynamic
+HAL navigation and native-only checks are described in Evidence extensions.
+Remove `delivery.bruno` from old configurations and discard the retired CLI flags.
+Review any hand-edited artifacts and run `evidence export` once to regenerate
+the tree with `evidence-output-digests.json` before enabling autosync.
 
 The generated contract uses OpenAPI 3.1 with the business model's version in
 `info.version`. The aggregate and all slices contain zero `x-evidence-*` extensions.
@@ -286,10 +290,10 @@ from route selections. Select the internal reads you want to publish.
 Regenerate with `evidence export`. Use `evidence diff` to compare old and new entry
 files and `evidence export --verify` to check the generated tree.
 
-## Automatic API draft sync
+## Automatic delivery sync
 
-The desktop synchronizes the latest verified disk revision. The CLI command
-`evidence export --watch` waits for a stable saved model and writes drafts only.
+The desktop and `evidence export --watch` synchronize the latest verified disk
+revision, including draft, release and acceptance artifacts.
 Both use the single split contract layout under `.evidence/delivery/`. Selection in
 `selection.json` applies after allocating the full candidate URI space; without a
 selection file, bound story operations, their canonical GETs, and required
@@ -300,9 +304,11 @@ seed/poll/result reads are locked automatically.
 - A successful sync stages all changes, then replaces files atomically one by
   one, with the file digest/size manifest and status last. Consumers that need a
   consistent multi-file read should verify the digests and retry on mismatch.
-- Release and acceptance artifacts are refreshed by `evidence export` and valid
-  saved desktop revisions. A blocked desktop sync retains the last release and
-  acceptance suite. The hypermedia representation is fixed to HAL.
+- Release and acceptance artifacts are refreshed by `evidence export` and both
+  autosync paths. A blocked sync retains the last release and acceptance suite.
+  Automatic replacement verifies the complete previous acceptance tree against
+  its recorded digests; external edits, extra files and older trees block replacement.
+  The hypermedia representation is fixed to HAL.
 
 ## Verification and generated documents
 

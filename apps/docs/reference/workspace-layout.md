@@ -37,8 +37,10 @@ my-business-project/
 │   │   └── release/                    # 生成的发布契约与拓扑（Git 必提交）
 │   ├── acceptance/
 │   │   ├── evidence-acceptance.json    # 编译后的 HTTP 黑盒验收清单（Git 必提交）
-│   │   ├── bruno.json / *.bru          # 可选 Bruno 调试集合
-│   │   └── index/                      # 启用 Bruno 时生成的契约索引
+│   │   ├── evidence.arazzo.json        # Arazzo 1.1 工作流
+│   │   ├── evidence-output-digests.json # 完整产物字节摘要，用于保护外部修改
+│   │   ├── bruno.json / *.bru          # Bruno 调试集合
+│   │   └── index/                      # Bruno 契约索引
 │   ├── stories/                        # evidence story --export 生成的故事报告
 │   ├── derived/                        # compile / lineage 生成的快照与溯源图
 │   ├── reports/                        # test --write-reports 写出的测试报告
@@ -57,7 +59,6 @@ my-business-project/
 {
   "version": 2,
   "delivery": {
-    "bruno": true,
     "agentsMd": true,
     "githubWorkflows": true
   },
@@ -78,7 +79,7 @@ CLI 显式参数优先于共享设置。配置必须使用 v2，未知字段会�
 
 将 `delivery.agentsMd` 设为 `false` 可关闭 CLI 对根目录 Agent 文件中 Evidence 区块的同步和校验；仍会生成工作区索引。
 
-关闭 Bruno 或 GitHub Actions 工作流会停止该类文件的同步与校验，已有文件可按需从 Git 手动移除。GitHub 会继续识别已提交的工作流。桌面端在已保存模型通过校验后刷新发布契约与验收产物。API 草稿阻断时保留上一版发布契约与验收套件。
+关闭 GitHub Actions 工作流会停止该类文件的同步与校验；GitHub 会继续识别已提交的工作流。桌面端及 `evidence export --watch` 在已保存模型通过校验后刷新发布契约和全部验收产物。API 草稿阻断、验收目录存在外部修改时保留上一版发布契约与验收套件。
 
 ## Git 提交与忽略边界
 

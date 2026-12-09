@@ -94,10 +94,13 @@ the local installer, version preview and GitHub release commands.
   remote data; switching, stopping, and resetting a session do not undo them.
   Transport checks such as ownership, idempotency and caching should be verified
   against the real test backend.
-- The engineering toolbar previews and saves the current story and its negative
-  cases as a Bruno collection or Arazzo 1.1 JSON with the matching OpenAPI
-  document. Standard Arazzo runners can use the operation-based workflow;
+- The engineering toolbar displays the active target mode. Saved model changes
+  automatically synchronize the OpenAPI release and the complete acceptance
+  suite under `.evidence/acceptance/`, including native, Bruno, contract index
+  and Arazzo 1.1 files. Arazzo references the released OpenAPI document;
   Evidence-specific navigation and checks are described in `x-evidence-*` fields.
+  Review local edits and run `evidence export` once to upgrade older generated
+  trees before autosync can replace them.
 - In the business view of a flow, double-click or Alt+click a step node, press
   **Alt+Enter** while it has focus, or use its context menu to open the same
   inspector used outside the flow.

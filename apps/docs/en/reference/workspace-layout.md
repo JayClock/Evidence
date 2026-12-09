@@ -37,8 +37,10 @@ my-business-project/
 │   │   └── release/                    # Released contracts & topology (commit to Git)
 │   ├── acceptance/
 │   │   ├── evidence-acceptance.json    # Compiled HTTP acceptance manifest (commit to Git)
-│   │   ├── bruno.json / *.bru          # Optional Bruno collection
-│   │   └── index/                      # Contract index, generated with Bruno
+│   │   ├── evidence.arazzo.json        # Arazzo 1.1 workflow
+│   │   ├── evidence-output-digests.json # Complete output digests for safe autosync
+│   │   ├── bruno.json / *.bru          # Bruno collection
+│   │   └── index/                      # Bruno contract index
 │   ├── stories/                        # Rendered story reports from `story --export`
 │   ├── derived/                        # Snapshots & lineage from `compile` / `lineage`
 │   ├── reports/                        # Test reports written by `test --write-reports`
@@ -57,7 +59,6 @@ With a workspace open in the desktop app, press `Cmd/Ctrl+,` and choose **项目
 {
   "version": 2,
   "delivery": {
-    "bruno": true,
     "agentsMd": true,
     "githubWorkflows": true
   },
@@ -78,7 +79,7 @@ Explicit CLI flags override shared settings. Configuration must use v2; unknown 
 
 Set `delivery.agentsMd` to `false` to disable synchronization and verification of the root agent sections in the CLI. The workspace index is still generated.
 
-Turning off Bruno or GitHub workflows stops updating and verifying those files. You can remove the existing files from Git manually. GitHub continues to recognize any committed workflow. The desktop refreshes the release contract and acceptance suite from valid saved models. A blocked draft preserves the last valid outputs.
+Turning off GitHub workflows stops updating and verifying those files; GitHub continues to recognize any committed workflow. Desktop and `evidence export --watch` refresh release contracts and all acceptance artifacts from valid saved models. A blocked draft or external edits to the acceptance tree preserve the last valid release and suite.
 
 ## What to Commit vs. Ignore
 

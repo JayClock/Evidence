@@ -56,20 +56,25 @@ pnpm api:setup
 pnpm evidence diff ./baseline-workspace ./target-workspace --format markdown
 ```
 
-`export` writes the aggregate and context OpenAPI contracts under
-`.evidence/delivery/release/`, the HTTP acceptance suite under `.evidence/acceptance/`,
-and three managed workflows under `.github/workflows/`. Commit these outputs with the model.
+`export` writes the OpenAPI contract under `.evidence/delivery/release/`,
+the native HTTP acceptance manifest, Bruno collection and contract index, and
+Arazzo 1.1 workflow under `.evidence/acceptance/`, and three managed workflows
+under `.github/workflows/`. Commit these outputs with the model.
+Desktop saves and `export --watch` synchronize the draft, release and acceptance
+trees from valid saved inputs. They preserve previous releases when blocked and
+refuse to overwrite externally modified acceptance artifacts.
 `export --verify` compares generated files byte for byte. Use `--github-only` to
-refresh just the workflows, `--no-github` to skip them, and `--no-bruno` to omit
-optional Bruno debugging files from the suite. The reusable acceptance workflow can be
+refresh just the workflows or `--no-github` to skip them. The reusable acceptance workflow can be
 called after deployment with `target_url`, and optionally `scope`, `gate`, and `concurrency`.
 
 ### Migrate a workspace to config v2
 
 1. Change `.evidence/config.json` to `"version": 2` and explicitly set any desired
-   `bruno` or `githubWorkflows` values. Remove the obsolete `delivery.hypermediaFormat`
-   field if present: successful representations now use HAL only. Existing generated
-   files no longer configure these switches.
+   `agentsMd` or `githubWorkflows` values. Remove the retired `delivery.bruno` and
+   `delivery.hypermediaFormat` fields if present: Bruno is always generated and
+   successful representations use HAL only. Review local acceptance changes and
+   run `evidence export` once to regenerate the complete suite with its output
+   digests. Autosync refuses to replace older output trees without those digests.
 2. Set `delivery.auth`, `idempotency`, `cache` and `pagination` to match the service,
    then run `evidence export` and `evidence export --verify`. The projection is now
    v15 and the suite is v17; `evidence test` rejects v16 and older.
