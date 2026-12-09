@@ -3,7 +3,15 @@ import { spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { constants } from 'node:fs';
 import { once } from 'node:events';
-import { cp, mkdir, mkdtemp, readFile, realpath, rm } from 'node:fs/promises';
+import {
+  cp,
+  mkdir,
+  mkdtemp,
+  readdir,
+  readFile,
+  realpath,
+  rm,
+} from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { createInterface } from 'node:readline';
@@ -14,10 +22,17 @@ import { chromium } from 'playwright-core';
 import pkg from '../package.json' with { type: 'json' };
 
 const {
-  values: { arch },
-} = parseArgs({ options: { arch: { type: 'string', default: process.arch } } });
+  values: { arch, 'check-build': checkBuild },
+} = parseArgs({
+  options: {
+    arch: { type: 'string', default: process.arch },
+    'check-build': { type: 'boolean' },
+  },
+});
 const { platform } = process;
-const out = fileURLToPath(new URL('../out/', import.meta.url));
+const out = fileURLToPath(
+  new URL(checkBuild ? '../out/check/' : '../out/', import.meta.url),
+);
 const temp = await realpath(
   await mkdtemp(path.join(tmpdir(), 'desktop-smoke-')),
 );
@@ -198,6 +213,61 @@ async function run() {
   );
   assert(preview.success, preview.error);
   assert.deepEqual(preview.analysis.diff?.changes, []);
+
+  // A valid compiled story exercises the bundled Prism response validator,
+  // not just contract projection or a mocked renderer receipt.
+  const fixture = fileURLToPath(
+    new URL(
+      '../../../libs/evidence-model-core/tests/fixtures/acceptance/procurement/.evidence/model/',
+      import.meta.url,
+    ),
+  );
+  const readJson = async (file) => JSON.parse(await readFile(file, 'utf8'));
+  const chainDocument = {
+    manifest: await readJson(path.join(fixture, 'model.json')),
+  };
+  for (const section of ['entities', 'relationships', 'rules', 'stories']) {
+    const dir = path.join(fixture, section);
+    chainDocument[section] = await Promise.all(
+      (await readdir(dir))
+        .filter((name) => name.endsWith('.json'))
+        .sort()
+        .map((name) => readJson(path.join(dir, name))),
+    );
+  }
+  const receipt = await editor.evaluate(
+    async (input) => {
+      const chain = window.evidenceAPI.chainDebug;
+      const id = crypto.randomUUID();
+      try {
+        const snapshot = await chain.startSession({
+          ...input,
+          id,
+          target: { mode: 'stub' },
+        });
+        const entry = snapshot.steps.find(({ url }) => url);
+        if (!entry) throw new Error('No runnable chain entry');
+        return (await chain.invoke({ id, stepRef: entry.ref })).receipt;
+      } finally {
+        await chain.stopSession(id);
+      }
+    },
+    {
+      rootPath: workspace,
+      document: chainDocument,
+      flowId: chainDocument.stories[0].id,
+      format: preview.analysis.hypermediaFormat,
+    },
+  );
+  assert.deepEqual(receipt.driftIssues ?? [], []);
+  assert(
+    receipt.passed &&
+      receipt.assertions.some(
+        ({ path, passed }) => path === 'schema' && passed,
+      ),
+    JSON.stringify(receipt),
+  );
+  console.log('Packaged HATEOAS response validation passed');
 
   const config = JSON.parse(
     await readFile(path.join(temp, '.cursor/mcp.json'), 'utf8'),

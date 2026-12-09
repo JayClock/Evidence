@@ -16,6 +16,18 @@ const SOURCE_CONDITIONS = [
 ];
 
 export default defineConfig({
+  plugins: [
+    {
+      name: 'prism-uri-template-commonjs',
+      enforce: 'pre',
+      transform(code, id) {
+        if (!id.endsWith('/uri-template-lite/index.js')) return;
+        // uri-template-lite publishes URI via top-level `this`. Make the
+        // CommonJS export explicit before Rolldown rewrites `this` to undefined.
+        return code.replace('this.URI || (this.URI = {})', 'exports.URI = {}');
+      },
+    },
+  ],
   resolve: {
     conditions: SOURCE_CONDITIONS,
     // Bruno calls require('ohm-js').grammar, but Ohm 16's `module` entry
