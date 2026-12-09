@@ -18,6 +18,10 @@ import {
   type RuleAST,
 } from '@evidence/schema';
 import { capabilityRequirements } from '../delivery/capabilities.js';
+import {
+  channelSigningRoles,
+  signingProposalRef,
+} from '../delivery/channelSigning.js';
 import { invokeCapabilities } from './capabilities.js';
 import { fieldFor } from '../delivery/fieldOrigin.js';
 import { buildRouteAddresses } from '../delivery/routeAddressing.js';
@@ -44,6 +48,27 @@ export function createFulfillmentRuntime(
   const routes = buildRouteAddresses(document, graph).filter(
     (route) => route.method === 'POST',
   );
+  const routesById = new Map(routes.map((route) => [route.id, route]));
+  const channelSignings = new Map(
+    routes.flatMap((route) => {
+      const proposalRef = signingProposalRef(route);
+      return proposalRef === undefined
+        ? []
+        : [
+            [
+              route.id,
+              {
+                proposalRef,
+                roles: channelSigningRoles(
+                  graph,
+                  route.contextRef,
+                  proposalRef,
+                ),
+              },
+            ] as const,
+          ];
+    }),
+  );
   const pairs = graph.fulfillmentPairs();
   const domainParents = new Map<string, ReadonlySet<string>>();
   for (const context of document.entities)
@@ -54,8 +79,15 @@ export function createFulfillmentRuntime(
     graph
       .attributesOf(entityRef)
       .map((attribute) => fieldFor(attribute, graph, entityRef));
-  const allowed = (entity: EvidenceEntityAST, role?: string) => {
+  const allowed = (
+    entity: EvidenceEntityAST,
+    role?: string,
+    routeId?: string,
+  ) => {
     if (!role) return false;
+    const signing =
+      routeId === undefined ? undefined : channelSignings.get(routeId);
+    if (signing) return signing.roles.includes(role);
     if (entity.callbackRoleRefs?.includes(role)) return true;
     if (entity.responsibleRoleRef) return entity.responsibleRoleRef === role;
     const actor = graph.getEntity(role);
@@ -233,8 +265,38 @@ export function createFulfillmentRuntime(
           'input.invalid',
           `Unknown writable entity '${entityRef}'.`,
         );
-      if (!allowed(entity, actingRoleRef))
+      let routeId = command.routeId;
+      if (
+        routeId !== undefined &&
+        routesById.get(routeId)?.entityRef !== entityRef
+      )
+        return fail(
+          422,
+          'input.invalid',
+          'Operation does not emit this entity.',
+        );
+      const parentTypes = new Set(
+        parentInstanceIds.map((id) => instances.get(id)?.entityRef),
+      );
+      if (routeId === undefined && entity.kind === 'contract') {
+        // Model-only scenario commands select the entrance by their proposal dependency.
+        const entrances = [...parentTypes]
+          .map((ref) => `route.sign-from-${ref}.${entityRef}`)
+          .filter((id) => channelSignings.has(id));
+        if (entrances.length > 1)
+          return fail(
+            422,
+            'input.invalid',
+            'Ambiguous proposal signing entrance.',
+          );
+        routeId = entrances[0];
+      }
+      const signing =
+        routeId === undefined ? undefined : channelSignings.get(routeId);
+      if (!allowed(entity, actingRoleRef, routeId))
         return fail(403, 'role.forbidden', `Role cannot emit ${entity.label}.`);
+      if (signing && !parentTypes.has(signing.proposalRef))
+        return fail(422, 'input.invalid', 'Missing upstream proposal.');
       if (!isTimestampText(asOf))
         return fail(422, 'input.invalid', 'Invalid business clock.');
       const attributes = fields(entityRef);
@@ -609,13 +671,14 @@ export function createFulfillmentRuntime(
                 (p) => p.request.id === fact.entityRef,
               );
           if (!relevant) return [];
+          const signing = channelSignings.get(route.id);
           if (
             route.purpose === 'sign' &&
-            route.id !== `route.sign-from-${fact.entityRef}.${entity.id}`
+            signing?.proposalRef !== fact.entityRef
           )
             return [];
           let reason: string | undefined;
-          if (!allowed(entity, role)) reason = 'role.forbidden';
+          if (!allowed(entity, role, route.id)) reason = 'role.forbidden';
           else if (
             (branch && fact.requestState !== 'breached') ||
             (route.purpose === 'confirm' &&

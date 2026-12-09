@@ -54,7 +54,6 @@ describe('buildDeliveryTopology', () => {
         '/invoice-requests',
         '/payment-confirmations',
         '/payment-requests',
-        '/product-inquiries',
         '/product-procurements',
       ],
       ['/product-inquiries', '/product-quotations'],
@@ -271,8 +270,13 @@ it('projects fulfillment responses, inquiry handoffs and replaceable providers f
   const inquiry = asyncSeams.find(({ kind }) => kind === 'pre_contract')!;
   const routeById = new Map(routes.map((route) => [route.id, route]));
   expect(
-    inquiry.confirmRouteIds.map((id) => routeById.get(id)!.purpose).sort(),
-  ).toEqual(['propose', 'sign']);
+    inquiry.confirmRouteIds
+      .map((id) => routeById.get(id)!)
+      .sort((a, b) => a.purpose.localeCompare(b.purpose)),
+  ).toMatchObject([
+    { purpose: 'propose', contextRef: inquiry.contextRef },
+    { purpose: 'sign', contextRef: inquiry.contextRef },
+  ]);
   expect(variationPoints).toEqual(
     expect.arrayContaining([
       expect.objectContaining({
@@ -281,6 +285,8 @@ it('projects fulfillment responses, inquiry handoffs and replaceable providers f
       }),
       expect.objectContaining({
         kind: 'pre_contract_channel',
+        consumerContextRef: 'b42f9151-623d-5450-b4a0-8d9713d923bf',
+        providerContextRefs: [inquiry.contextRef],
         asyncSeamIds: [inquiry.id],
       }),
     ]),

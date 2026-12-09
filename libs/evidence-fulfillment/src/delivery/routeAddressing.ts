@@ -686,7 +686,6 @@ export const buildRouteAddresses = (
               : rootSegments.segmentOf(id),
         );
         for (const contract of contracts) {
-          const owner = contract.contextRef!;
           const contractAddress = topLevel(contract.id);
           const sign = address(
             downstream.itemPath + '/' + signSegments.segmentOf(contract.id),
@@ -694,10 +693,10 @@ export const buildRouteAddresses = (
             shapes.get(contract.id)!,
             downstream,
           );
-          // Signing executes in the contract context while retaining the proposal URI.
+          // The channel owns the command; its result is a canonical contract resource.
           add(
             contract.id,
-            owner,
+            context.id,
             sign,
             'sign',
             '接受' + proposal.label + '并签署' + contract.label,

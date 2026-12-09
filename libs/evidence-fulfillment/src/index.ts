@@ -5,6 +5,10 @@ export {
   type DeliveryRouteMethod,
 } from './delivery/routeAddressing.js';
 export {
+  channelSigningRoles,
+  signingProposalRef,
+} from './delivery/channelSigning.js';
+export {
   indexStoryRoutes,
   selectStepRoute,
 } from './delivery/storyRouteSelection.js';

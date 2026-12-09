@@ -297,9 +297,14 @@ function businessChanges(
               (entry) =>
                 entry.kind === 'pre_contract' &&
                 entry.contextRef === link.from &&
-                entry.confirmRouteIds.some(
-                  (ref) => byId.get(ref)?.contextRef === link.to,
-                ),
+                entry.confirmRouteIds.some((ref) => {
+                  const route = byId.get(ref);
+                  return (
+                    route?.purpose === 'sign' &&
+                    route.contextRef === link.from &&
+                    route.entityRef === link.viaRef
+                  );
+                }),
             )
             .map(({ id }) => id),
         ),
@@ -524,7 +529,7 @@ export const buildDeliveryTopology = (
         links.push({
           id: `link.signs.${context.id}.${contract.contextRef}`,
           from: context.id,
-          to: signing.contextRef,
+          to: contract.contextRef,
           kind: 'signs',
           mode: 'sync',
           label: `签约${contract.label}`,

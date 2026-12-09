@@ -226,11 +226,8 @@ it('anchors promotion but switches signing and all fulfillment operations to the
         purpose: 'sign',
         path: '/ads/{adId}/promotion/proposal/order',
         itemPath: '/orders/{contractId}',
-        contextRef: 'ac99d2a1-a0e9-5a55-a0e1-ee84206513e1',
-        allowedPartyRoleRefs: [
-          'b87f1b7f-ae7f-5789-a4b3-86e318c4b72b',
-          'a1eb48fa-2bed-52e0-a783-8b8d7775a30b',
-        ],
+        contextRef: 'b05b27ff-e9cb-514f-aa61-9c8cf3c542f7',
+        allowedPartyRoleRefs: ['c3f9e7d5-2cab-50ff-a21c-1a809933b49c'],
       }),
     ]),
   );

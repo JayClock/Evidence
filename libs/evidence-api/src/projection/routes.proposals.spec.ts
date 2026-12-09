@@ -40,7 +40,8 @@ it.each([
   },
 ] as const)('projects a $shape Proposal anchored to $anchorRef', (example) => {
   const { shape, max, anchorRef, anchorPath, reverseRel } = example;
-  const snapshot = buildSelectedDelivery(adaptation(anchorRef, max));
+  const document = adaptation(anchorRef, max);
+  const snapshot = buildSelectedDelivery(document);
   expect(
     snapshot.diagnostics.filter(({ severity }) => severity === 'error'),
   ).toEqual([]);
@@ -96,7 +97,8 @@ it.each([
     ),
   ).toMatchObject({
     purpose: 'sign',
-    contextRef: '93604415-a0cd-5604-a482-ded24f02fd93',
+    contextRef: '5b24463f-34c0-5091-ad93-85a003dff382',
+    allowedPartyRoleRefs: ['ba7b2212-79a0-59bb-a1a2-a92c2c2d880b'],
     lineageRefs: expect.arrayContaining([proposalRef]),
     causalPredecessors: [proposalRef],
   });
@@ -113,6 +115,18 @@ it.each([
     },
   });
   expect(snapshot.openapi.paths[contractPath]?.get).toBeDefined();
+  const contractRoutes = buildDeliveryRoutes(
+    document,
+    new Set(['93604415-a0cd-5604-a482-ded24f02fd93']),
+  );
+  expect(contractRoutes.map(({ path }) => path)).not.toContain(signPath);
+  expect(contractRoutes.map(({ path }) => path)).not.toContain(itemPath);
+  expect(contractRoutes.map(({ method, path }) => `${method} ${path}`)).toEqual(
+    expect.arrayContaining(['POST /contracts', `GET ${contractPath}`]),
+  );
+  expect(
+    contractRoutes.some(({ id }) => id.startsWith('route.sign-from-')),
+  ).toBe(false);
   const fulfillment = snapshot.routes.filter(({ entityRef }) =>
     [
       '186b3e07-8be8-5cea-ad93-f899c416d066',

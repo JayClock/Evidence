@@ -135,7 +135,12 @@ it('selects the proposal from the signing dependency and binds each call to its 
       workObjectRef: '0d26abae-2c9c-5122-a989-fc0c6f98f345',
       actorRef: '7e73a427-cd5d-5a78-a3de-b2b6ca276977',
     },
-    { ...signed, sequence: 2, basedOn: ['offer'] },
+    {
+      ...signed,
+      sequence: 2,
+      basedOn: ['offer'],
+      actorRef: '2a8d52bd-3a76-5cfc-add2-03ddf66ada86',
+    },
     { ...signed, sequence: 3, id: 'direct' },
   ];
   expect(
@@ -149,7 +154,7 @@ it('selects the proposal from the signing dependency and binds each call to its 
   ]);
 
   story.steps[0]!.actorRef = '49cf3b57-b5d5-5982-a5a6-dda759fc3da4';
-  story.steps[1]!.actorRef = '2a8d52bd-3a76-5cfc-add2-03ddf66ada86';
+  story.steps[1]!.actorRef = signed.actorRef;
   expect(
     bindStoryFlowsToRoutes(model, buildDeliveryRoutes(model))[0]!.steps,
   ).toMatchObject([
@@ -160,8 +165,7 @@ it('selects the proposal from the signing dependency and binds each call to its 
     },
     {
       route: null,
-      bindingError:
-        "role '2a8d52bd-3a76-5cfc-add2-03ddf66ada86' cannot call route.sign-from-0d26abae-2c9c-5122-a989-fc0c6f98f345.99473381-f84a-57cd-a9e8-8d41c8866698",
+      bindingError: `role '${signed.actorRef}' cannot call route.sign-from-0d26abae-2c9c-5122-a989-fc0c6f98f345.99473381-f84a-57cd-a9e8-8d41c8866698`,
     },
     { route: { id: 'route.sign.99473381-f84a-57cd-a9e8-8d41c8866698' } },
   ]);

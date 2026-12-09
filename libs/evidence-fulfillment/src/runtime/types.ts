@@ -59,6 +59,8 @@ export type FactInstance = DomainFactInstance | EvidenceFactInstance;
 
 export interface DispatchCommand {
   readonly entityRef: string;
+  /** The selected operation when dispatching an addressed command. */
+  readonly routeId?: string;
   readonly actingRoleRef?: string;
   readonly callerInputs: Readonly<Record<string, unknown>>;
   readonly parentInstanceIds: readonly string[];

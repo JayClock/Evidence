@@ -440,12 +440,36 @@ describe('buildDeliveryRoutes', () => {
     const payment = routes.find(({ entityRef }) => entityRef === paymentId)!;
     expect(payment).toMatchObject({
       method: 'POST',
-      contextRef: 'c5bedf93-d5a9-597b-83b4-dd0597ac2c92',
-      // The payment agreement has no explicitly played signatory roles.
-      allowedPartyRoleRefs: [],
-      exposure: 'internal',
+      contextRef: '35c9520e-e827-5d80-9f42-d2a4e1ad217f',
+      allowedPartyRoleRefs: ['27e04af5-c639-590b-b968-20a97d292cbf'],
+      exposure: 'external',
     });
     expect(payment.path).not.toBe(procurement!.path);
+  });
+
+  it('falls back to played channel parties when no acceptor is specified by the proposal', async () => {
+    const document = await model();
+    const proposal = document.entities.find(
+      ({ key }) => key === 'proposal.product-quotation',
+    );
+    if (proposal?.category !== 'evidence') throw new Error('Missing proposal');
+    const roles = () =>
+      buildDeliveryRoutes(document).find(({ id }) =>
+        id.startsWith(`route.sign-from-${proposal.id}.`),
+      )!.allowedPartyRoleRefs;
+    const inquirer = '27e04af5-c639-590b-b968-20a97d292cbf';
+    const quoter = '676e68c5-dc75-5cbd-a85f-2328158acb85';
+    delete proposal.responsibleRoleRef;
+    expect(roles()).toEqual([inquirer, quoter]);
+    proposal.responsibleRoleRef = quoter;
+    document.relationships = document.relationships.filter(
+      ({ kind, targetRef }) => kind !== 'plays_role' || targetRef !== inquirer,
+    );
+    expect(roles()).toEqual([quoter]);
+    document.relationships = document.relationships.filter(
+      ({ kind, targetRef }) => kind !== 'plays_role' || targetRef !== quoter,
+    );
+    expect(roles()).toEqual([]);
   });
 
   it('gives every created resource a canonical GET, including proposal signing', async () => {
@@ -468,11 +492,8 @@ describe('buildDeliveryRoutes', () => {
     expect(sign).toMatchObject({
       path: '/product-inquiries/{inquiryId}/product-quotation/product-procurements',
       itemPath: '/product-procurements/{contractId}',
-      contextRef: 'b42f9151-623d-5450-b4a0-8d9713d923bf',
-      allowedPartyRoleRefs: [
-        '9e7cfa2e-e7ed-5fc0-8b6a-750c12ec6634',
-        '22667a55-c54f-56d5-a518-5e0c4b24d730',
-      ],
+      contextRef: '35c9520e-e827-5d80-9f42-d2a4e1ad217f',
+      allowedPartyRoleRefs: ['27e04af5-c639-590b-b968-20a97d292cbf'],
     });
   });
 

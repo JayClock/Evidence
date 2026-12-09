@@ -417,6 +417,7 @@ export function createHttpDispatcher({
       );
     const result = runtime.dispatch({
       entityRef: route.entityRef,
+      routeId: route.id,
       actingRoleRef: role,
       callerInputs: inputs,
       parentInstanceIds: [...ids],

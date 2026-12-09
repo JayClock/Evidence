@@ -479,14 +479,31 @@ it('resolves the implicit ad, promotion and proposal chain from creation routes'
   expect(
     post(entrance + '/proposal', bidder, 'proposal').headers.Location,
   ).toBe('/proposals/proposal');
-  expect(
-    post(entrance + '/proposal/order', advertiser, 'order').headers.Location,
-  ).toBe('/orders/order');
-  expect(get(entrance, promoter).status).toBe(404);
-  expect(get('/proposals/proposal', bidder)).toMatchObject({
+  const signPath = entrance + '/proposal/order';
+  expect(get('/proposals/proposal', promoter)).toMatchObject({
+    status: 200,
+    body: { _links: { 'ev:sign-order': { href: signPath } } },
+  });
+  const proposalForBidder = get('/proposals/proposal', bidder);
+  expect(proposalForBidder).toMatchObject({
     status: 200,
     body: { _links: { 'ev:rfp': { href: '/promotions/promotion' } } },
   });
+  expect(proposalForBidder.body._links).not.toHaveProperty('ev:sign-order');
+  for (const role of [advertiser, bidder])
+    expect(post(signPath, role, 'order')).toMatchObject({
+      status: 403,
+      body: { code: 'role.forbidden' },
+    });
+  expect(post('/orders', promoter, 'direct')).toMatchObject({
+    status: 403,
+    body: { code: 'role.forbidden' },
+  });
+  expect(post(signPath, promoter, 'order').headers.Location).toBe(
+    '/orders/order',
+  );
+  expect(get('/orders/order', promoter).status).toBe(403);
+  expect(get(entrance, promoter).status).toBe(404);
   expect(get('/orders/order', advertiser)).toMatchObject({
     status: 200,
     body: { _links: { 'ev:proposal': { href: '/proposals/proposal' } } },
