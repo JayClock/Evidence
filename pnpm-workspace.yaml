@@ -44,4 +44,6 @@ minimumReleaseAgeExclude:
   - '@earendil-works/pi-tui@1.5.2'
 
 patchedDependencies:
+  # Chokidar 4 can miss files written while a newly discovered directory is scanned.
+  chokidar@4.0.3: patches/chokidar@4.0.3.patch
   graphology@0.26.0: patches/graphology@0.26.0.patch

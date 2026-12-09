@@ -1,0 +1,58 @@
+diff --git a/esm/handler.js b/esm/handler.js
+index bbda010174650be45dd52668df88a19fc197e08b..ba39dd9a3596681d85add15fb4d1b9f5010985a7 100644
+--- a/esm/handler.js
++++ b/esm/handler.js
+@@ -538,7 +538,7 @@ export class NodeFsHandler {
+         let closer;
+         const oDepth = this.fsw.options.depth;
+         if ((oDepth == null || depth <= oDepth) && !this.fsw._symlinkPaths.has(realpath)) {
+-            if (!target) {
++            if (!target && initialAdd) {
+                 await this._handleRead(dir, initialAdd, wh, target, dir, depth, throttler);
+                 if (this.fsw.closed)
+                     return;
+@@ -549,6 +549,15 @@ export class NodeFsHandler {
+                     return;
+                 this._handleRead(dirPath, false, wh, target, dir, depth, throttler);
+             });
++            if (!target && !initialAdd) {
++                // Subscribe before scanning a new directory so writes between
++                // the readdir snapshot and watcher setup cannot be lost.
++                // Register the closer before awaiting in case close() runs.
++                if (closer)
++                    this.fsw._addPathCloser(dir, closer);
++                await this._handleRead(dir, initialAdd, wh, target, dir, depth, throttler);
++                return;
++            }
+         }
+         return closer;
+     }
+diff --git a/handler.js b/handler.js
+index 9c2ef2877268c815fd4e5c9e71454cd8779f3087..9f269abff74610d756348d86351544c0576d7823 100644
+--- a/handler.js
++++ b/handler.js
+@@ -543,7 +543,7 @@ class NodeFsHandler {
+         let closer;
+         const oDepth = this.fsw.options.depth;
+         if ((oDepth == null || depth <= oDepth) && !this.fsw._symlinkPaths.has(realpath)) {
+-            if (!target) {
++            if (!target && initialAdd) {
+                 await this._handleRead(dir, initialAdd, wh, target, dir, depth, throttler);
+                 if (this.fsw.closed)
+                     return;
+@@ -554,6 +554,15 @@ class NodeFsHandler {
+                     return;
+                 this._handleRead(dirPath, false, wh, target, dir, depth, throttler);
+             });
++            if (!target && !initialAdd) {
++                // Subscribe before scanning a new directory so writes between
++                // the readdir snapshot and watcher setup cannot be lost.
++                // Register the closer before awaiting in case close() runs.
++                if (closer)
++                    this.fsw._addPathCloser(dir, closer);
++                await this._handleRead(dir, initialAdd, wh, target, dir, depth, throttler);
++                return;
++            }
+         }
+         return closer;
+     }

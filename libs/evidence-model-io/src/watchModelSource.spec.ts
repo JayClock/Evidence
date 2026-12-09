@@ -35,7 +35,7 @@ describe('model source watching (real filesystem)', () => {
 
   it('ignores initial discovery and non-model files, but sees nested sources', async () => {
     const fm = path.join(root, 'fm');
-    await mkdir(path.join(fm, 'entities', 'nested'), { recursive: true });
+    await mkdir(path.join(fm, 'entities'), { recursive: true });
     await writeFile(path.join(fm, 'model.json'), '{}');
     await start(fm);
     await delay(400);
@@ -43,7 +43,10 @@ describe('model source watching (real filesystem)', () => {
     await writeFile(path.join(fm, 'README.md'), 'ignored');
     await writeFile(path.join(fm, 'entities', 'notes.txt'), 'ignored');
     await writeFile(path.join(root, 'unrelated.json'), '{}');
-    const entity = path.join(fm, 'entities', 'nested', 'one.json');
+    const nested = path.join(fm, 'entities', 'nested');
+    const entity = path.join(nested, 'one.json');
+    await mkdir(nested);
+    // Write immediately: directory creation and the first file can race discovery.
     await writeFile(entity, '{}');
     await received(entity);
     expect(seen()).toEqual([entity]);
