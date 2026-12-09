@@ -14,8 +14,53 @@
     "name": "docs",
     "tags": [
       "type:app",
+      "layer:app",
       "platform:browser",
       "scope:docs"
-    ]
+    ],
+    "targets": {
+      "build": {
+        "executor": "nx:run-commands",
+        "cache": true,
+        "inputs": [
+          "{projectRoot}/**/*",
+          "!{projectRoot}/.vitepress/cache/**/*",
+          "!{projectRoot}/.vitepress/dist/**/*",
+          "{workspaceRoot}/docs/architecture/*.c4",
+          {
+            "env": "DOCS_BASE"
+          }
+        ],
+        "outputs": [
+          "{projectRoot}/.vitepress/dist"
+        ],
+        "options": {
+          "command": "vitepress build",
+          "cwd": "apps/docs"
+        }
+      },
+      "typecheck": {
+        "executor": "nx:run-commands",
+        "cache": true,
+        "inputs": [
+          "{projectRoot}/.vitepress/config.mts",
+          "{projectRoot}/.vitepress/theme/**/*",
+          "{projectRoot}/tsconfig.json",
+          "{workspaceRoot}/tsconfig.base.json",
+          {
+            "externalDependencies": [
+              "typescript",
+              "@types/node",
+              "vitepress",
+              "vite"
+            ]
+          }
+        ],
+        "options": {
+          "command": "tsc -p tsconfig.json",
+          "cwd": "apps/docs"
+        }
+      }
+    }
   }
 }

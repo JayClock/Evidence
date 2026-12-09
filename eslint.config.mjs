@@ -333,6 +333,7 @@ export default [
               'mcp',
               'desktop',
               'cli',
+              'docs',
             ].map((scope) => ({
               sourceTag: 'scope:' + scope,
               notDependOnLibsWithTags: ['scope:evals'],

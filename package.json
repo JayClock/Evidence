@@ -42,7 +42,7 @@
     "evals:view": "promptfoo view",
     "evals:import-traces": "nx build evidence-evals && node libs/evidence-evals/dist/sync/importFromLangfuse.js",
     "docs:dev": "pnpm --filter @evidence/docs dev",
-    "docs:build": "pnpm --filter @evidence/docs build",
+    "docs:build": "nx build docs",
     "docs:preview": "pnpm --filter @evidence/docs preview",
     "docs:check": "node tools/docs/check-docs-drift.mjs",
     "docs:test": "node --test tools/docs/check-docs-drift.spec.mjs",

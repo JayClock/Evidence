@@ -1,0 +1,11 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "composite": false,
+    "emitDeclarationOnly": false,
+    "declarationMap": false,
+    "noEmit": true,
+    "types": ["node", "vite/client"]
+  },
+  "include": [".vitepress/config.mts", ".vitepress/theme/**/*.ts"]
+}
