@@ -1,5 +1,7 @@
 import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
+import { fileURLToPath } from 'node:url';
+import { readModelDirectory } from '@evidence/model-io';
 import { describe, expect, it, vi } from 'vitest';
 import { buildDelivery, buildDeliveryRoutes } from '@evidence/api';
 import { createAcceptanceModel } from '@evidence/api/testing';
@@ -92,6 +94,66 @@ describe('chain session', () => {
       await session.close();
     }
   });
+});
+
+it('discovers signing as the inquirer and continues from the canonical order in a stub chain', async () => {
+  const { document: model } = await readModelDirectory(
+    fileURLToPath(
+      new URL(
+        '../../../../examples/commodity-rfp/.evidence/model',
+        import.meta.url,
+      ),
+    ),
+  );
+  const delivery = buildDelivery(model);
+  const { routes, openapi } = delivery;
+  const projection = projectAcceptanceTests(model, routes, undefined, openapi, {
+    delivery,
+  });
+  const flow = projection.flows.find(
+    ({ id }) => id === 'order-from-quotation',
+  )!;
+  expect(flow.steps.map(({ ref }) => ref.split('#')[1])).toEqual([
+    'inquire',
+    'quote',
+    'sign',
+    'bill',
+    'pay',
+    'ship',
+    'deliver',
+    'invoice',
+    'issued',
+  ]);
+  const [, quote, sign, bill] = flow.steps;
+  expect(sign!.navigation).toMatchObject({
+    kind: 'follow-hal',
+    fromStepRef: quote!.ref,
+    rel: 'ev:sign-commodity-order',
+    optional: true,
+  });
+  expect(sign!.contextRef).toBe(quote!.contextRef);
+  expect(sign!.contextRef).not.toBe(bill!.contextRef);
+  const session = await startChainSession(
+    projection,
+    {
+      ...delivery,
+      model,
+      document: openapi,
+      contextIds: [...new Set(routes.map(({ contextRef }) => contextRef))],
+    },
+    flow.id,
+    { mode: 'stub' },
+    new AbortController().signal,
+  );
+  try {
+    for (const [index, step] of flow.steps.entries()) {
+      expect(session.snapshot().steps[index]?.url, step.ref).toBeDefined();
+      const { receipt } = await session.invoke({ stepRef: step.ref });
+      expect(receipt, JSON.stringify(receipt)).toMatchObject({ passed: true });
+    }
+  } finally {
+    await session.close();
+  }
 });
 
 it('closes the replacement stub when a session is stopped during reset', async () => {

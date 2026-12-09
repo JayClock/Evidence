@@ -248,6 +248,7 @@ export async function startContractStubs(
           : decodeURIComponent(pathname.split('/').at(-1)!);
       const result = runtime.dispatch({
         entityRef: route.entityRef,
+        routeId: route.id,
         parentInstanceIds: parents(step),
         actingRoleRef: step.actingRoleRef,
         asOf: step.asOf,

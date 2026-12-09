@@ -113,11 +113,22 @@ it('signs the same renovation contract from a revised design, a standalone packa
   expect(
     snapshot.contexts.find(({ id }) => id === selected.contextRef)
       ?.routePrefixes,
+  ).toEqual(['/design-briefs', '/designs', '/houses']);
+  expect(
+    snapshot.contexts.find(
+      ({ id }) =>
+        id ===
+        step(flow('standard-package'), 'standard-package#sign').contextRef,
+    )?.routePrefixes,
+  ).toEqual(['/packages']);
+  expect(
+    snapshot.contexts.find(
+      ({ id }) =>
+        id === step(flow('direct-signing'), 'direct-signing#sign').contextRef,
+    )?.routePrefixes,
   ).toEqual([
-    '/designs',
     '/handover-confirmations',
     '/handover-requests',
-    '/packages',
     '/renovations',
     '/start-work-confirmations',
     '/start-work-requests',

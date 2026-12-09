@@ -6,6 +6,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { runAcceptanceSuite } from '../../src/runner/index.js';
+import { startChainSession } from '../../src/runner/chainSession.js';
 import { Ajv2020 } from 'ajv/dist/2020.js';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
@@ -215,6 +216,7 @@ it('runs HAL exports against a monolith, a split gateway, and scoped HTTP depend
   )!.sourceCardinality = { min: 0, max: 'many' };
   for (const step of story!.steps) step.sequence += 2;
   story!.steps[0]!.basedOn = ['offered'];
+  story!.steps[0]!.actorRef = '986bcdc0-f51d-533f-9459-786c2c857b0b';
   for (const [id, workObjectRef, actorRef, parent] of [
     [
       'opened',
@@ -248,7 +250,7 @@ it('runs HAL exports against a monolith, a split gateway, and scoped HTTP depend
   const workspaceRoot = path.join(root, 'workspace');
   mkdirSync(workspaceRoot);
   const workspace = await initializeWorkspace(workspaceRoot, document);
-  const { files, releaseFiles } = renderRunnerFixture(document);
+  const { files, releaseFiles, delivery } = renderRunnerFixture(document);
   mkdirSync(path.dirname(workspace.release), { recursive: true });
   writeDirectoryAtomically(workspace.release, releaseFiles);
   writeDirectoryAtomically(workspace.acceptance, files);
@@ -341,7 +343,7 @@ it('runs HAL exports against a monolith, a split gateway, and scoped HTTP depend
       const report = await verify(host);
       expect(
         report.steps.find(({ name }) => name === 'payment#signed')?.url,
-      ).toContain(services.procurement);
+      ).toContain(services.sourcing);
     },
     {
       split: true,
@@ -353,7 +355,15 @@ it('runs HAL exports against a monolith, a split gateway, and scoped HTTP depend
     'none',
     (_host, services) =>
       verify(services.procurement, '49eed369-c00a-5d32-a50b-e138642ff58b'),
-    { split: true, asynchronous: true },
+    {
+      split: true,
+      asynchronous: true,
+      // The real procurement service cannot see the built-in sourcing stub's ledger.
+      seededAgreement: {
+        id: 'agreement-001',
+        signed_at: story!.steps[0]!.asOf,
+      },
+    },
   );
   await withPaymentServer(
     'none',
@@ -376,9 +386,52 @@ it('runs HAL exports against a monolith, a split gateway, and scoped HTTP depend
       expect(sliced.steps.map(({ name }) => name)).toEqual([
         'payment#opened',
         'payment#offered',
+        'payment#signed',
       ]);
     },
     { split: true, asynchronous: true },
+  );
+  await withPaymentServer(
+    'none',
+    async (_host, services) => {
+      const { routes, openapi } = delivery;
+      const projection = projectAcceptanceTests(
+        document,
+        routes,
+        undefined,
+        openapi,
+        { delivery },
+      );
+      const flow = projection.flows.find(({ id }) => id === 'payment')!;
+      const session = await startChainSession(
+        projection,
+        {
+          ...delivery,
+          model: document,
+          document: openapi,
+          contextIds: delivery.contexts.map(({ id }) => id),
+        },
+        flow.id,
+        {
+          mode: 'backend',
+          baseUrl: services.sourcing,
+          stubMap: { '49eed369-c00a-5d32-a50b-e138642ff58b': null },
+        },
+        new AbortController().signal,
+      );
+      try {
+        for (const [index, step] of flow.steps.entries()) {
+          expect(session.snapshot().steps[index]?.url, step.ref).toBeDefined();
+          const { receipt } = await session.invoke({ stepRef: step.ref });
+          expect(receipt, JSON.stringify(receipt)).toMatchObject({
+            passed: true,
+          });
+        }
+      } finally {
+        await session.close();
+      }
+    },
+    { split: true, asynchronous: true, discoverHandoffs: true },
   );
   expect(
     readFileSync(path.join(workspace.acceptance, 'evidence-acceptance.json')),

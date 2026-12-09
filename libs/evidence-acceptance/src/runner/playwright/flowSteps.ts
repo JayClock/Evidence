@@ -36,7 +36,9 @@ export interface HttpRunOptions {
   /** Interactive chains require a real affordance and constrain its origin. */
   interactive?: boolean;
   allowOptionalEntry?: boolean;
-  discoveryRoles?: (step: SuiteStep) => readonly string[];
+  discoveryRead?: (
+    step: SuiteStep,
+  ) => { contextRef: string; roles: readonly string[] } | undefined;
   signal?: AbortSignal;
 }
 
@@ -687,9 +689,9 @@ export function createFlowExecutor(
     if (passed) {
       succeeded.add(step.ref);
       if (options.interactive && observed?.headers.has('location')) {
-        // Command representations can hide actions from the caller (e.g. a
-        // delegated callback). Read the returned resource as the intended next
-        // actor or a modeled reader, never by guessing the command URI.
+        // Command representations can hide actions from the caller. Read
+        // Location in the resource's owning context, not the command's.
+        const reader = options.discoveryRead?.(step);
         for (const next of flow.steps) {
           if (
             next.navigation.kind === 'entry' ||
@@ -700,12 +702,17 @@ export function createFlowExecutor(
             continue;
           for (const role of new Set([
             next.actingRoleRef,
-            ...(options.discoveryRoles?.(step) ?? []),
+            ...(reader?.roles ?? []),
           ])) {
             if (options.signal?.aborted) break;
             try {
               const resource = await send(
-                { ...step, actingRoleRef: role, omitAuth: undefined },
+                {
+                  ...step,
+                  contextRef: reader?.contextRef ?? next.contextRef,
+                  actingRoleRef: role,
+                  omitAuth: undefined,
+                },
                 locationOf(observed),
                 { read: true, clock: next.asOf },
               );

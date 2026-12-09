@@ -31,21 +31,35 @@ export async function withPaymentServer<T>(
     split = false,
     asynchronous = false,
     templatedResult = false,
+    discoverHandoffs = false,
+    seededAgreement,
   }: {
     split?: boolean;
     asynchronous?: boolean;
     templatedResult?: boolean;
+    discoverHandoffs?: boolean;
+    seededAgreement?: { id: string; signed_at: string };
   } = {},
 ): Promise<T> {
   const mediaType = HAL_MEDIA_TYPE;
-  const agreements = new Set<string>();
+  const agreements = new Map<string, object>();
+  if (seededAgreement)
+    agreements.set(`/agreements/${seededAgreement.id}`, seededAgreement);
   const inquiries = new Set<string>();
+  const quotations = new Map<string, object>();
   const payments = new Map<
     string,
     { value: object; contract: string; total: number; result?: string }
   >();
   const results = new Map<string, object>();
+  let sourcingUrl = '';
   let procurementUrl = '';
+  const signAction = (quotation: string) => ({
+    'sign-agreement': `${sourcingUrl}${quotation}/agreements`,
+  });
+  const paymentAction = (agreement: string) => ({
+    'request-payment': `${procurementUrl}${agreement}/payments`,
+  });
   const handler: RequestListener = async (req, res) => {
     const url = req.url!;
     const reply = (status: number, body: object) =>
@@ -113,7 +127,14 @@ export async function withPaymentServer<T>(
             },
           ),
         );
-      } else if (results.has(url))
+      } else if (quotations.has(url))
+        reply(200, representation(url, quotations.get(url)!, signAction(url)));
+      else if (agreements.has(url))
+        reply(
+          200,
+          representation(url, agreements.get(url)!, paymentAction(url)),
+        );
+      else if (results.has(url))
         reply(200, representation(url, results.get(url)!));
       else reply(404, {});
       return;
@@ -150,30 +171,30 @@ export async function withPaymentServer<T>(
       !child
     ) {
       const href = `/quotations/${id}`;
-      created(
-        href,
-        { ...body, id, started_at: clock, expired_at: expiry },
-        {
-          'sign-agreement': `${procurementUrl}${href}/agreements`,
-        },
-      );
+      const value = { ...body, id, started_at: clock, expired_at: expiry };
+      quotations.set(href, value);
+      created(href, value, discoverHandoffs ? {} : signAction(href));
     } else if (
       (collection === 'agreements' && !resource) ||
       (collection === 'quotations' && action === 'agreements' && !child)
     ) {
-      agreements.add(id);
+      const href = `/agreements/${id}`;
+      const value = {
+        id,
+        signed_at: fault === 'clock' ? '2000-01-01T00:00:00Z' : clock,
+        ...(fault === 'extra-field' && { extra: true }),
+      };
+      agreements.set(href, value);
       created(
-        '/agreements/' + id,
-        {
-          id,
-          signed_at: fault === 'clock' ? '2000-01-01T00:00:00Z' : clock,
-          ...(fault === 'extra-field' && { extra: true }),
-        },
-        { 'request-payment': `/agreements/${id}/payments` },
+        href,
+        value,
+        discoverHandoffs && collection === 'quotations'
+          ? {}
+          : paymentAction(href),
       );
     } else if (
       collection === 'agreements' &&
-      agreements.has(resource!) &&
+      agreements.has(`/agreements/${resource}`) &&
       action === 'payments' &&
       !child
     ) {
@@ -213,8 +234,7 @@ export async function withPaymentServer<T>(
     } else reply(404, {});
   };
   const isSourcing = (url: string) =>
-    url.startsWith('/inquiries') ||
-    (url.startsWith('/quotations/') && !url.endsWith('/agreements'));
+    url.startsWith('/inquiries') || url.startsWith('/quotations/');
   const backends = [];
   try {
     if (!split) {
@@ -226,6 +246,7 @@ export async function withPaymentServer<T>(
       isSourcing(req.url!) ? handler(req, res) : res.writeHead(404).end(),
     );
     backends.push(sourcing);
+    sourcingUrl = sourcing.url;
     const procurement = await listen((req, res) =>
       !isSourcing(req.url!) ? handler(req, res) : res.writeHead(404).end(),
     );

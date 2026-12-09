@@ -142,7 +142,7 @@ export async function startChainSession(
         scope: '@interactive',
         interactive: true,
         allowOptionalEntry: negative,
-        discoveryRoles: (step) => {
+        discoveryRead: (step) => {
           const writer = source.routes.find(
             (route) => route.operationId === step.route.operationId,
           );
@@ -154,7 +154,12 @@ export async function startChainSession(
                 route.method === 'GET' &&
                 route.path === writer.itemPath,
             );
-          return reader ? allowedCallerRoleRefs(reader) : [];
+          return (
+            reader && {
+              contextRef: reader.contextRef,
+              roles: allowedCallerRoleRefs(reader),
+            }
+          );
         },
         signal,
         strictDrift: true,

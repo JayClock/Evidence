@@ -452,7 +452,10 @@ it('selects proposal signing from example causality and captures business-named 
       },
     });
   }
-  getStep(model, '99473381-f84a-57cd-a9e8-8d41c8866698').basedOn = ['offered'];
+  Object.assign(getStep(model, '99473381-f84a-57cd-a9e8-8d41c8866698'), {
+    basedOn: ['offered'],
+    actorRef: '2a8d52bd-3a76-5cfc-add2-03ddf66ada86',
+  });
   const projection = projectAcceptanceTests(model);
   const steps = projection.flows[0]!.steps;
   expect(steps.map((step) => step.route.purpose)).toEqual([
@@ -464,9 +467,13 @@ it('selects proposal signing from example causality and captures business-named 
   ]);
   expect(steps[2]!.route.path).toBe('/quotations/{quotationId}/agreements');
   expect(Object.keys(steps[2]!.parameters)).toEqual(['quotationId']);
+  expect(steps[2]!.contextRef).toBe(steps[1]!.contextRef);
+  expect(steps[2]!.contextRef).not.toBe(steps[3]!.contextRef);
   expect(steps[2]!.navigation).toMatchObject({
     kind: 'follow-hal',
+    fromStepRef: steps[1]!.ref,
     rel: 'ev:sign-agreement',
+    optional: true,
   });
 });
 
