@@ -86,11 +86,16 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { target: darwin-arm64, os: macos-latest, arch: arm64 }
-          - { target: darwin-x64, os: macos-latest, arch: x64 }
+          - { target: darwin-arm64, os: macos-26, arch: arm64 }
+          # Run the packaged x64 app natively, including its ACP handshake.
+          - { target: darwin-x64, os: macos-15-intel, arch: x64 }
           - { target: win32-x64, os: windows-latest, arch: x64 }
-          - { target: linux-x64, os: ubuntu-latest, arch: x64 }
+          # electron-installer-redhat 3.4.0 needs the pre-4.20 RPM build layout.
+          - { target: linux-x64, os: ubuntu-24.04, arch: x64 }
     steps:
+      - name: Enable Git long paths before checkout
+        if: runner.os == 'Windows'
+        run: git config --global core.longpaths true
       - *checkout
       - *pnpm
       - *node
@@ -105,8 +110,6 @@ jobs:
       - run: node .github/scripts/desktop-release.mjs preview-version
       - if: runner.os == 'Linux'
         run: sudo apt-get update && sudo apt-get install -y rpm fakeroot dpkg xvfb
-      - if: matrix.target == 'darwin-x64' && runner.arch == 'ARM64'
-        run: arch -x86_64 /usr/bin/true || softwareupdate --install-rosetta --agree-to-license
       - name: Import Apple signing identity
         if: runner.os == 'macOS'
         env:
