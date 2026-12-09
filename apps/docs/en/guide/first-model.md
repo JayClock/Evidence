@@ -71,25 +71,28 @@ pnpm evidence export --workspace "$MODEL_DIR" --verify
 
 (To compare against a complete reference model, set `MODEL_DIR=examples/commodity-rfp`.)
 
-Hand two projected deliverables (rather than a long natural-language spec) to your frontend/backend team or coding agent:
+Hand the generated index and slice artifacts (rather than a long natural-language spec) to your frontend/backend team or coding agent:
 
-- `.evidence/delivery/release/openapi.json` — the extension-free OpenAPI 3.1 contract locking external boundaries and `readOnly` derived fields (ready for `openapi-typescript`, `orval`, or Prism to derive client/server types and mocks);
-- `.evidence/acceptance/evidence-acceptance.json` — the black-box HTTP acceptance suite acting as an independent external exam (`evidence test` drives iterative backend fixes).
+- `.evidence/INDEX.md` and the managed `AGENTS.md` block — guide coding agents to load one endpoint slice card at a time (`.evidence/acceptance/index/slices/<sliceKey>.json`) instead of dumping every file upfront;
+- `.evidence/delivery/release/openapi.json` — the extension-free HAL-only OpenAPI 3.1 contract locking external boundaries and `readOnly` derived fields (ready for `openapi-typescript`, `orval`, or Prism);
+- `.evidence/acceptance/` — per-slice Bruno checks, `index/triage.json`, and the compiled black-box HTTP acceptance manifest (`evidence test` drives iterative backend fixes).
 
 Prompt your coding agent clearly:
 
-> _"Implement the signing, payment, and delivery endpoints strictly matching `.evidence/delivery/release/openapi.json` using any internal design or stack. Compute `total_amount_minor` server-side and reject client overrides, then verify against `.evidence/acceptance/evidence-acceptance.json`."_
+> _"Start from `.evidence/INDEX.md` and implement one slice at a time following `.evidence/acceptance/index/manifest.json` using any internal stack. Compute `total_amount_minor` server-side and reject client overrides. Verify each slice with its Bruno commands, then run `evidence test` against the full contract."_
+
+See [Driving AI Coding with Evidence](../how-to/ai-coding-workflow) for detailed context slicing patterns.
 
 ## Step 4: Verify Your Running Test Service
 
-Start your service against a clean test ledger and run:
+Start your service against a clean test ledger, provide local test subject profiles when strict ownership is enabled (`EVIDENCE_ACCEPTANCE_AUTH_PROFILES` or `--auth-profiles`), and run:
 
 ```sh
 TEST_URL=http://127.0.0.1:8080
 pnpm evidence test --workspace "$MODEL_DIR" --target "$TEST_URL" --verbose
 ```
 
-If any step fails, start from the first failing step's HTTP status, response shape, or assertion — such as returning `422` when a client attempts to supply `total_amount_minor`, or returning valid HAL / `Location` navigation links. See [The Three Independent Gates](../concepts/three-gates).
+If any step fails, check `.evidence/acceptance/index/triage.json` and the first failing step's HTTP status, response shape, or assertion — such as returning `422 input.forbiddenField` when a client attempts to supply `total_amount_minor`, or returning valid HAL `_links` and `Location` headers. You can also press `Shift+D` in the desktop workbench to debug steps in place against your backend. See [The Three Independent Gates](../concepts/three-gates).
 
 ## Walkthrough · Drafting and Reviewing Three Documents
 

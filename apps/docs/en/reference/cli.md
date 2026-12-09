@@ -100,14 +100,16 @@ pnpm evidence test --workspace examples/commodity-rfp --target "$TEST_URL" --ver
 
 | Flag                                     | Effect                                                                                                                                                  |
 | ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `--target <url>`                         | **Required** base URL of the running backend under test.                                                                                                |
+| `--target <url>`                         | Base URL of the running backend under test (defaults to `acceptance.targetHost` in workspace settings when omitted).                                    |
+| `--auth-profiles <json-or-file>`         | Role credentials by subject slot (`primary` / `foreign`); prefer a local JSON file or `EVIDENCE_ACCEPTANCE_AUTH_PROFILES`.                              |
 | `--as-of <utc>`                          | Override request clock header (`x-evidence-asof`); compiled expectations still come from the story. Only trusted test servers should honor this header. |
 | `--timeout <ms>`                         | Per-request timeout in milliseconds. Reads `acceptance.timeoutMs` (built-in default `5000`).                                                            |
 | `--concurrency <n>`                      | Max concurrent flows. Reads `acceptance.concurrency` (built-in default `4`). Steps within a flow run in sequence.                                       |
 | `--filter <pattern>`                     | Substring or glob matching whole flows (includes inherited prefix steps for branches).                                                                  |
 | `--tag <label>`                          | Repeatable tag filter; flows must match all specified tags.                                                                                             |
-| `--tier <tier>`                          | Repeatable acceptance tier filter (for example `smoke`, `happy`, `breach`, `derived_negative`).                                                         |
+| `--tier <tier>`                          | Repeatable acceptance tier filter (`smoke`, `happy`, `rule_counterexample`, `derived_negative`).                                                        |
 | `--rule <rule>`                          | Repeatable derivation rule filter (for example `input.forbidden_field`, `state.deadline_expired`).                                                      |
+| `--bail` / `--no-bail`                   | Override whether a failed stage stops later stages.                                                                                                     |
 | `--gate <gate>`                          | Run `regression` or `dod` acceptance gate.                                                                                                              |
 | `--baseline-workspace <dir>`             | Baseline workspace used with `--gate` to diff flow fingerprints; falls back to story tags when omitted.                                                 |
 | `--scope <id>`                           | Test one business context against `--target`.                                                                                                           |

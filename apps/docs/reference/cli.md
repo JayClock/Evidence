@@ -100,14 +100,16 @@ pnpm evidence test --workspace examples/commodity-rfp --target "$TEST_URL" --ver
 
 | 参数                                     | 作用                                                                                                        |
 | ---------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
-| `--target <url>`                         | **必填**，待验收的后端服务基址。                                                                            |
+| `--target <url>`                         | 待验收的后端服务基址（省略时回退读取工作区配置中的 `acceptance.targetHost`）。                              |
+| `--auth-profiles <json-or-file>`         | 按主体槽位提供角色凭据（优先使用本地 JSON 文件路径或环境变量 `EVIDENCE_ACCEPTANCE_AUTH_PROFILES`）。        |
 | `--as-of <utc>`                          | 覆盖发送请求时附带的业务时钟头（`x-evidence-asof`），已编译断言仍取自故事；仅受信任测试服务应消费该请求头。 |
 | `--timeout <ms>`                         | 单次 HTTP 请求超时毫秒数，由 `acceptance.timeoutMs` 提供默认值（内置 `5000`）。                             |
 | `--concurrency <n>`                      | 并发执行的故事流数量，由 `acceptance.concurrency` 提供默认值（内置 `4`）。每条流内的步骤按顺序执行。        |
 | `--filter <pattern>`                     | 按流程名子串或 glob 筛选整条故事（会包含分支前的所有前置步骤）。                                            |
 | `--tag <label>`                          | 可重复传入多个标签过滤，要求故事同时匹配全部标签。                                                          |
-| `--tier <tier>`                          | 可重复传入验收层级过滤（如 `smoke`、`happy`、`breach`、`derived_negative`）。                               |
+| `--tier <tier>`                          | 可重复传入验收层级过滤（`smoke`、`happy`、`rule_counterexample`、`derived_negative`）。                     |
 | `--rule <rule>`                          | 可重复传入派生拒绝规则过滤（如 `input.forbidden_field`、`state.deadline_expired`）。                        |
+| `--bail` / `--no-bail`                   | 覆盖清单中的阶段失败中断策略（决定当前阶段失败后是否跳过后续阶段）。                                        |
 | `--gate <gate>`                          | 指定 `regression` 或 `dod` 门禁。                                                                           |
 | `--baseline-workspace <dir>`             | 指定基线工作区供 `regression` / `dod` 对比流程指纹；未传基线时按同名标签筛选。                              |
 | `--scope <id>`                           | 仅对指定业务上下文运行验收。                                                                                |

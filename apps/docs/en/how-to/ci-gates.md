@@ -94,6 +94,7 @@ Set the repository variable `EVIDENCE_ACCEPTANCE_TARGET_URL` to run the PR gate 
   pnpm evidence test --workspace "$MODEL_DIR" --scope 3cfa87d0-ea5c-5e09-8f99-f72ccd3f5bc6 --stub-map ./stubs.json --target "$TEST_URL"
   ```
 - **Relaxation Flags**: By default, response contract drift (status, media type, headers, or body schema) fails the gate. Pass `--allow-drift` to report drift as warnings, or `--allow-pending` (DoD only) to report unfinished flows as pending without turning execution errors green.
+- **Auth Profiles**: For Bearer/API Key endpoints or strict ownership checks, provide `primary` and `foreign` subject credentials via the `EVIDENCE_ACCEPTANCE_AUTH_PROFILES` secret or `--auth-profiles /path/to/local.json`. Never commit credentials or pass them as command-line literals.
 - **Reports**: Pass `--report junit` for CI-ready XML on stdout, or `--write-reports` to save JSON, Markdown, and JUnit XML under `.evidence/reports/`.
 
 ## OpenAPI contract fuzzing
@@ -111,7 +112,7 @@ Use the single OpenAPI entry; `--mode all` also includes valid inputs. The manag
 Evidence intentionally does not write application code; instead, it connects parallel client/server development and backend verification into a single automated pipeline:
 
 1. **Shared Types & Mock Starting Points**: `.evidence/delivery/release/openapi.json` is a **standard OpenAPI 3.1 specification with zero `x-evidence-*` extensions**, pre-populated with story-derived request and read-only response examples. Until native generators on the [Roadmap](https://github.com/JayClock/Evidence/blob/main/ROADMAP.md) land, teams can plug `openapi.json` straight into standard OpenAPI ecosystem tools such as `openapi-typescript`, `orval`, Prism, or MSW to derive frontend/backend types and mock servers—unblocking UI work before backend persistence exists.
-2. **Hurl-Inspired Black-Box HTTP E2E Pipeline**: `.evidence/acceptance/evidence-acceptance.json` (paired with generated Bruno `.bru` collection and Arazzo workflows) compiles domain stories into a repeatable HTTP pipeline. Sharing the declarative spirit of tools like Hurl, `evidence test` adds dynamic `Location` and HAL hypermedia link following, async `ev:result` polling, `readOnly` override rejections (`422` / `409`), and response schema drift checks. Implementers in any stack (Java, Go, TypeScript, Rust) run `evidence test` and iterate on failing assertions—closing the backend equivalent of Pencil's visual repair loop.
+2. **Hurl-Inspired Black-Box HTTP E2E Pipeline**: `.evidence/acceptance/evidence-acceptance.json` (paired with the generated Bruno `.bru` collection, endpoint slice index, and Arazzo workflows) compiles domain stories into a repeatable HTTP pipeline. Sharing the declarative spirit of tools like Hurl, `evidence test` adds dynamic `Location` and HAL hypermedia link following, async `ev:result` polling, `readOnly` override rejections (`422` / `409`), and response schema drift checks. For incremental slice-based local coding, see [Driving AI Coding with Evidence](./ai-coding-workflow).
 
 ## Walkthrough · Sync Check & Overdue Payment Rejection
 

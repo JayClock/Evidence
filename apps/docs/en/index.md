@@ -12,14 +12,14 @@ hero:
       text: 5-Minute Quickstart
       link: /en/guide/quickstart
     - theme: alt
-      text: Why "The Pencil for Backend"
-      link: /en/concepts/philosophy
+      text: Macro Determinism & Control Plane
+      link: /en/concepts/ai-coding-paradigm
+    - theme: alt
+      text: AI Coding Workflow
+      link: /en/how-to/ai-coding-workflow
     - theme: alt
       text: Installation & Setup
       link: /en/guide/installation
-    - theme: alt
-      text: Build Your First Model
-      link: /en/guide/first-model
 features:
   - title: Align Roles Around Agreements & Evidence
     details: Stop talking past dashboards, forms, and DB tables. Start with "Agreement → Evidence → Reference & Calculation" using Domain Storytelling and FM—without generating app code.
@@ -33,9 +33,9 @@ features:
   - title: Story Replay & What-If Simulation
     details: Replay domain stories offline with explicit business clocks and narration. Evaluate five local breach hypotheses to see frozen downstream steps and co-author remedies with AI.
     link: /en/how-to/story-and-whatif
-  - title: OpenAPI 3.1 & HTTP E2E Pipeline
-    details: Export extension-free OpenAPI 3.1 (ready for client/server typegen & mocks) alongside a Hurl-inspired declarative HTTP acceptance suite and oasdiff compatibility gates.
-    link: /en/how-to/ci-gates
+  - title: OpenAPI 3.1 & Slice-Driven HTTP Acceptance
+    details: Export extension-free HAL-only OpenAPI 3.1 (ready for typegen & mocks), .evidence/INDEX.md slice cards, and black-box HTTP acceptance paired with oasdiff and in-place Engineering Lens debugging.
+    link: /en/how-to/ai-coding-workflow
   - title: Opt-In OTLP / Langfuse Observability
     details: Disabled by default. Trace turn-level model usage and MCP tool calls, attribute implicit human review feedback, and import candidate traces into Promptfoo suites.
     link: /en/how-to/observability
@@ -58,8 +58,8 @@ import { withBase } from 'vitepress'
   <img :src="withBase('/media/draft-review.jpg')" alt="Evidence Desktop Workbench — AI Draft and Turn Review" />
 </div>
 
-::: info Source Preview Mode
-The CLI is currently previewed by cloning this repository and building locally (standalone Desktop installers are available via [GitHub Releases](https://github.com/JayClock/Evidence/releases); a standalone global `evidence` CLI distribution is planned in an upcoming release).
+::: tip Install via npm CLI, Desktop Release, or Source
+Install `@jayclock/evidence-cli` via npm (`npm install -g @jayclock/evidence-cli` or `npx @jayclock/evidence-cli`), download standalone Desktop installers from [GitHub Releases](https://github.com/JayClock/Evidence/releases), or run the source commands below (see [Installation & Setup](/en/guide/installation)).
 :::
 
 ```sh

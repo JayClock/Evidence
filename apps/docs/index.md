@@ -13,13 +13,13 @@ hero:
       link: /guide/quickstart
     - theme: alt
       text: 为什么是后端的 Pencil
-      link: /concepts/philosophy
+      link: /concepts/ai-coding-paradigm
+    - theme: alt
+      text: 驱动 AI Coding 实战
+      link: /how-to/ai-coding-workflow
     - theme: alt
       text: 安装与环境准备
       link: /guide/installation
-    - theme: alt
-      text: 建立第一个模型
-      link: /guide/first-model
 features:
   - title: 聚焦核心约定，对齐跨角色共识
     details: 告别看板、表单与建表各说各话：从「约定 → 凭证 → 引用与核算」出发，用领域故事与履约建模法沉淀无歧义的数据与引用模型，不代写业务代码。
@@ -33,9 +33,9 @@ features:
   - title: 故事回放与 What-If 异常推演
     details: 离线重放带业务时钟和旁白的领域故事；在任意履约请求上推演 5 类本地异常假设，观察被冻结步骤并与 AI 续写补救分支。
     link: /how-to/story-and-whatif
-  - title: OpenAPI 3.1 与 HTTP 黑盒验收流水线
-    details: 导出零私有扩展的 OpenAPI 3.1（可供前后端生成类型与 Mock），编译类 Hurl 思路的 HTTP 端到端验收套件并配合 oasdiff 迭代校验实现。
-    link: /how-to/ci-gates
+  - title: OpenAPI 3.1 与切片化黑盒验收
+    details: 导出零私有扩展的 HAL-only OpenAPI 3.1（可供前后端生成类型与 Mock）、.evidence/INDEX.md 切片索引及 HTTP 端到端验收套件，配合 oasdiff 与工程视角原位联调实现代码。
+    link: /how-to/ai-coding-workflow
   - title: 可选 OTLP / Langfuse 轨迹观测
     details: 默认关闭遥测；可按轮次追踪工具调用和 token 用量，将审阅撤回与手动覆盖反馈回流至 Promptfoo 评测套件。
     link: /how-to/observability
@@ -58,8 +58,8 @@ import { withBase } from 'vitepress'
   <img :src="withBase('/media/draft-review.jpg')" alt="Evidence 桌面工作台：从原文起草凭证并逐轮审阅" />
 </div>
 
-::: info 源码预览模式（Source Preview）
-当前 CLI 以克隆本仓库并在本地构建的形式提供预览体验（独立桌面安装包可从 [GitHub Releases](https://github.com/JayClock/Evidence/releases) 下载，全局 `evidence` CLI 包分发入口将在后续版本提供）。
+::: tip 安装方式：npm CLI、桌面安装包或源码预览
+可通过 `npm install -g @jayclock/evidence-cli`（或 `npx @jayclock/evidence-cli`）直接运行独立 CLI，前往 [GitHub Releases](https://github.com/JayClock/Evidence/releases) 下载桌面安装包，或克隆本仓库运行下文源码命令（详见 [安装与环境准备](/guide/installation)）。
 :::
 
 ```sh

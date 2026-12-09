@@ -20,8 +20,8 @@ Steps 1–4 run offline with no AI API key or external service required; the fin
 
 If you have not installed dependencies yet, follow [Installation & Setup](./installation) first. From the repository root:
 
-::: info Source Preview Mode
-This walkthrough runs the CLI from a local source build (`pnpm nx build cli`). If you only want to explore the modeling canvas and story replay, install a standalone Desktop release from [GitHub Releases](https://github.com/JayClock/Evidence/releases); a standalone global CLI distribution is planned for a future release.
+::: tip Choosing Your CLI Setup
+This walkthrough runs the CLI from a local source build (`pnpm nx build cli`). You can also install the standalone CLI with `npm install -g @jayclock/evidence-cli`, or grab a Desktop installer from [GitHub Releases](https://github.com/JayClock/Evidence/releases).
 :::
 
 ```sh
@@ -77,11 +77,12 @@ pnpm evidence export --workspace examples/commodity-rfp --verify
 
 Check the files generated inside `examples/commodity-rfp/`:
 
-| Artifact                                        | Purpose                                                                                                                                        |
-| ----------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
-| `.evidence/delivery/release/openapi.json`       | Aggregate OpenAPI 3.1 specification for backend implementers (derived attributes like `total_amount_minor` are excluded from request schemas). |
-| `.evidence/acceptance/evidence-acceptance.json` | Compiled black-box HTTP acceptance manifest containing request sequences, prerequisites, expected status codes, and value assertions.          |
-| `.evidence/stories/story.md`                    | Human-readable story report, refreshed via `evidence story --export`.                                                                          |
+| Artifact                                        | Purpose                                                                                                                                           |
+| ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `.evidence/INDEX.md`                            | Progressive entry point for coding agents (paired with the managed `AGENTS.md` block and `index/slices/*.json` endpoint cards).                   |
+| `.evidence/delivery/release/openapi.json`       | Single-entry OpenAPI 3.1 specification for backend implementers (derived attributes like `total_amount_minor` are excluded from request schemas). |
+| `.evidence/acceptance/evidence-acceptance.json` | Compiled black-box HTTP acceptance manifest containing request sequences, prerequisites, expected status codes, and value assertions.             |
+| `.evidence/stories/story.md`                    | Human-readable story report, refreshed via `evidence story --export`.                                                                             |
 
 ## Step 4: Inspect the Same Order on the Desktop Canvas
 
@@ -99,11 +100,13 @@ After running the offline checks, you can exercise the full black-box HTTP accep
 # Terminal 1: start the zero-dependency reference server (default port 8080)
 pnpm example:commodity-rfp:server
 
-# Terminal 2: run black-box HTTP acceptance (including 422 rejection and 15,000-minor-unit total assertions)
-pnpm evidence test --workspace examples/commodity-rfp --target http://127.0.0.1:8080 --verbose
+# Terminal 2: export local test subject profiles and verify primary flows + 422 override rejection
+export EVIDENCE_ACCEPTANCE_AUTH_PROFILES="$(node --input-type=module -e 'import { fixtureProfiles } from "./examples/commodity-rfp/reference-server/server.mjs"; console.log(JSON.stringify(fixtureProfiles()))')"
+pnpm evidence test --workspace examples/commodity-rfp --target http://127.0.0.1:8080 --tier smoke --tier happy
+pnpm evidence test --workspace examples/commodity-rfp --target http://127.0.0.1:8080 --rule input.forbidden_field
 ```
 
-Or run the automated smoke test in one command using an ephemeral port:
+Or run the complete automated suite in one command using an ephemeral port (verifying all 93 flows, 368 steps, and 0 drift issues):
 
 ```sh
 pnpm example:commodity-rfp:accept
@@ -112,5 +115,6 @@ pnpm example:commodity-rfp:accept
 ## Next Steps
 
 - Draft a model from scratch with AI in [Build Your First Model](./first-model).
+- Hand `.evidence/` slices to a coding assistant with [Driving AI Coding with Evidence](../how-to/ai-coding-workflow) or the [End-to-End Walkthrough](./ai-coding-walkthrough).
 - Explore all seven patterns in [7 Graded Examples](./examples).
 - Wire black-box verification into your service CI with [CI Contract & Acceptance Gates](../how-to/ci-gates).

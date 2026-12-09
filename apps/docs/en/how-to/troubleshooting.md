@@ -93,4 +93,12 @@ Primary flows and breach branches (such as `on-time-settlement` and `late-settle
 
 ### 11. `evidence test` fails on a negative override step (e.g., returns `200` instead of `422`)
 
-Your backend is likely accepting client-supplied derived fields (such as `total_amount_minor`) directly into persistence. Follow [Lock Server-Side Derivation & Capability Outputs](./cel-derivation) so derived fields are computed server-side and overridden payloads fail validation with the modeled 4xx status and error payload.
+Your backend is likely accepting client-supplied derived fields (such as `total_amount_minor`) directly into persistence. Follow [Lock Server-Side Derivation & Capability Outputs](./cel-derivation) so derived fields are computed server-side and overridden payloads fail validation with the modeled 4xx status and error payload. See `.evidence/acceptance/index/triage.json` for common symptom mappings.
+
+### 12. `evidence test` fails with `Missing primary/foreign auth profile for role ...`
+
+Workspaces using Bearer/API Key auth or strict ownership (`acceptance.ownership.mode: "strict"`) require test subject credentials. Set `EVIDENCE_ACCEPTANCE_AUTH_PROFILES` or pass `--auth-profiles /path/to/local.json`. For `examples/commodity-rfp`, export `fixtureProfiles()` from `reference-server/server.mjs` as shown in the [5-Minute Quickstart](../guide/quickstart).
+
+### 13. `evidence export --watch` or desktop autosync refuses to overwrite `.evidence/acceptance/`
+
+Acceptance outputs are guarded by `evidence-output-digests.json`. If you manually modified files under `.evidence/acceptance/`, or are migrating an older workspace (remove retired `delivery.bruno` / `delivery.hypermediaFormat` fields if present), inspect your local diff and run `evidence export` once to regenerate the full suite with digests.

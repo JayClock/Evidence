@@ -71,25 +71,28 @@ pnpm evidence export --workspace "$MODEL_DIR" --verify
 
 （若想先对照完整参考模型，可将 `MODEL_DIR` 设为 `examples/commodity-rfp`。）
 
-将生成的两份核心产物（而非冗长的自然语言 Spec）交给前后端开发者或编码助手：
+将生成的入口与切片索引（而非冗长的自然语言 Spec）交给前后端开发者或编码助手：
 
-- `.evidence/delivery/release/openapi.json`：零私有扩展的 OpenAPI 3.1 接口规格（约定外部资源边界与只读派生字段，可直接对接 `openapi-typescript` / `orval` / Prism 等工具衍生前后端类型定义与 Mock 数据）；
-- `.evidence/acceptance/evidence-acceptance.json`：黑盒 HTTP 验收清单（作为独立于实现代码的外部考卷，通过 `evidence test` 驱动后端迭代修复）。
+- `.evidence/INDEX.md` 与 `AGENTS.md` 受管区块：指导编码助手按需读取单个端点切片卡（`.evidence/acceptance/index/slices/<sliceKey>.json`），避免一次性塞入全部文档；
+- `.evidence/delivery/release/openapi.json`：零私有扩展的 HAL-only OpenAPI 3.1 接口规格（约定外部资源边界与只读派生字段，可直接对接 `openapi-typescript` / `orval` / Prism 等工具衍生前后端类型定义与 Mock 数据）；
+- `.evidence/acceptance/`：含独立切片 Bruno 用例、故障速查表 `index/triage.json` 与黑盒 HTTP 验收清单（通过 `evidence test` 驱动后端迭代修复）。
 
 你可以给编码助手下达明确提示：
 
-> 「请严格按 `.evidence/delivery/release/openapi.json` 实现签约、付款与交货接口；技术栈与内部结构由你选择，服务端按规则核算 `total_amount_minor` 并拒绝客户端覆盖。实现后直接对着 `.evidence/acceptance/evidence-acceptance.json` 运行黑盒验收。」
+> 「请从 `.evidence/INDEX.md` 开始，按 `.evidence/acceptance/index/manifest.json` 逐张实现并验证切片；技术栈与内部结构由你选择，服务端按规则核算 `total_amount_minor` 并拒绝客户端覆盖。每完成一张切片跑通其 Bruno 用例，最后用 `evidence test` 跑通全量契约。」
+
+更多上下文划分技巧详见 [用 Evidence 驱动 AI Coding](../how-to/ai-coding-workflow)。
 
 ## 第四步：对运行的测试服务执行黑盒验收
 
-启动你的后端服务并保证测试账本为空，将 `TEST_URL` 替换为服务地址后执行：
+启动你的后端服务并保证测试账本为空，在严格归属模式下配置本地测试主体凭证（`EVIDENCE_ACCEPTANCE_AUTH_PROFILES` 或 `--auth-profiles`），将 `TEST_URL` 替换为服务地址后执行：
 
 ```sh
 TEST_URL=http://127.0.0.1:8080
 pnpm evidence test --workspace "$MODEL_DIR" --target "$TEST_URL" --verbose
 ```
 
-若测试出现红灯，从第一条失败步骤的状态码、响应字段或数值断言入手排查——例如尝试手填总价时是否返回预期的 `422`，或 `Location` / HAL 链接是否可继续追踪后续步骤。[了解三道关卡各自的职责](../concepts/three-gates)
+若测试出现红灯，先对照 `.evidence/acceptance/index/triage.json` 与第一条失败步骤的状态码排查（例如尝试手填总价时是否返回预期的 `422 input.forbiddenField`，或 `Location` / HAL `_links` 是否可继续追踪后续步骤）；也可以在桌面端按 `Shift+D` 切入工程视角，直接对运行中的测试服务做单步链式联调。[了解三道关卡各自的职责](../concepts/three-gates)
 
 ## 演示 · 从原文起草并审阅三份凭证
 

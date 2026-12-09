@@ -93,4 +93,12 @@ Evidence 采用单线程逐轮原子审阅机制。当底部出现待审阅的 A
 
 ### 11. `evidence test` 在负向步骤失败（例如返回 200 而不是 422）
 
-检查后端是否直接把整个 JSON 请求体透传写入数据库，从而允许调用方传入 `total_amount_minor` 等服务端派生字段。按照 [锁定 CEL 服务端派生值与能力输出](./cel-derivation)，服务端应拒绝或严格校验客户端传入的派生字段，并在负向用例返回对应的 4xx 状态码与错误结构。
+检查后端是否直接把整个 JSON 请求体透传写入数据库，从而允许调用方传入 `total_amount_minor` 等服务端派生字段。按照 [锁定 CEL 服务端派生值与能力输出](./cel-derivation)，服务端应拒绝或严格校验客户端传入的派生字段，并在负向用例返回对应的 4xx 状态码与错误结构。详细排查对照表可参考 `.evidence/acceptance/index/triage.json`。
+
+### 12. `evidence test` 提示 `Missing primary/foreign auth profile for role ...`
+
+当工作区启用了 Bearer/API Key 认证或严格归属权校验（`acceptance.ownership.mode: "strict"`）时，必须配置测试主体凭据。设置环境变量 `EVIDENCE_ACCEPTANCE_AUTH_PROFILES` 或传入 `--auth-profiles /path/to/local.json`；如果是运行 `examples/commodity-rfp`，可直接从 `reference-server/server.mjs` 导出本地测试主体 `fixtureProfiles()`。
+
+### 13. `evidence export --watch` 或桌面自动同步提示外部修改保护
+
+`.evidence/acceptance/` 通过 `evidence-output-digests.json` 保护导出产物不被外部手改覆盖。若你手动改过该目录，或从旧版工作区升级（曾包含已退役的 `delivery.bruno` 配置），请先审阅本地改动、移除旧配置字段并显式运行一次 `evidence export` 重建完整摘要树。

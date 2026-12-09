@@ -68,7 +68,7 @@ export default defineConfig({
       themeConfig: {
         nav: [
           { text: '快速开始', link: '/guide/quickstart' },
-          { text: '核心概念', link: '/concepts/fulfillment-101' },
+          { text: '核心概念', link: '/concepts/ai-coding-paradigm' },
           { text: '架构原理', link: '/architecture/' },
           { text: '实践指南', link: '/how-to/ai-and-mcp' },
           { text: '参考手册', link: '/reference/cli' },
@@ -82,6 +82,10 @@ export default defineConfig({
               { text: '安装与环境准备', link: '/guide/installation' },
               { text: '五分钟快速体验', link: '/guide/quickstart' },
               { text: '十五分钟建立第一个模型', link: '/guide/first-model' },
+              {
+                text: '端到端实录：AI Coding 交付后端',
+                link: '/guide/ai-coding-walkthrough',
+              },
               { text: '七个分级案例导览', link: '/guide/examples' },
             ],
           },
@@ -89,12 +93,20 @@ export default defineConfig({
             text: '核心概念',
             items: [
               {
+                text: '宏观确定性，微观灵活性',
+                link: '/concepts/ai-coding-paradigm',
+              },
+              {
                 text: '领域故事与履约建模法融合',
                 link: '/concepts/domain-storytelling-and-fm',
               },
               {
                 text: '履约建模法与 plays_role',
                 link: '/concepts/fulfillment-101',
+              },
+              {
+                text: '统一语言、模型到 API 绑定',
+                link: '/concepts/model-to-api-binding',
               },
               { text: '设计初衷与画布哲学', link: '/concepts/philosophy' },
               { text: '三道独立关卡', link: '/concepts/three-gates' },
@@ -116,6 +128,10 @@ export default defineConfig({
               {
                 text: '播放故事与 What-If 推演',
                 link: '/how-to/story-and-whatif',
+              },
+              {
+                text: '用 Evidence 驱动 AI Coding',
+                link: '/how-to/ai-coding-workflow',
               },
               { text: '接入 CI 契约与验收门禁', link: '/how-to/ci-gates' },
               {
@@ -255,7 +271,7 @@ export default defineConfig({
       themeConfig: {
         nav: [
           { text: 'Quickstart', link: '/en/guide/quickstart' },
-          { text: 'Concepts', link: '/en/concepts/fulfillment-101' },
+          { text: 'Concepts', link: '/en/concepts/ai-coding-paradigm' },
           { text: 'Architecture', link: '/en/architecture/' },
           { text: 'How-To', link: '/en/how-to/ai-and-mcp' },
           { text: 'Reference', link: '/en/reference/cli' },
@@ -269,6 +285,10 @@ export default defineConfig({
               { text: 'Installation & Setup', link: '/en/guide/installation' },
               { text: '5-Minute Quickstart', link: '/en/guide/quickstart' },
               { text: 'Build Your First Model', link: '/en/guide/first-model' },
+              {
+                text: 'End-to-End AI Coding Walkthrough',
+                link: '/en/guide/ai-coding-walkthrough',
+              },
               { text: '7 Graded Examples', link: '/en/guide/examples' },
             ],
           },
@@ -276,12 +296,20 @@ export default defineConfig({
             text: 'Core Concepts',
             items: [
               {
+                text: 'Macro Determinism & Control Plane',
+                link: '/en/concepts/ai-coding-paradigm',
+              },
+              {
                 text: 'Storytelling & FM in Practice',
                 link: '/en/concepts/domain-storytelling-and-fm',
               },
               {
                 text: 'Fulfillment Modeling & plays_role',
                 link: '/en/concepts/fulfillment-101',
+              },
+              {
+                text: 'Language, Model to RESTful API',
+                link: '/en/concepts/model-to-api-binding',
               },
               {
                 text: 'Why Evidence & Canvas Philosophy',
@@ -312,6 +340,10 @@ export default defineConfig({
               {
                 text: 'Stories & What-If Simulation',
                 link: '/en/how-to/story-and-whatif',
+              },
+              {
+                text: 'Driving AI Coding with Evidence',
+                link: '/en/how-to/ai-coding-workflow',
               },
               {
                 text: 'CI Contract & Acceptance Gates',

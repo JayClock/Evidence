@@ -20,8 +20,8 @@ covers:
 
 如果你尚未安装依赖，请先完成 [安装与环境准备](./installation)。在仓库根目录执行：
 
-::: info 源码预览模式（Source Preview）
-本快速体验基于克隆仓库后的本地 CLI 构建运行（`pnpm nx build cli`）。如果你只想体验画布与故事模拟，可直接安装 [GitHub Releases](https://github.com/JayClock/Evidence/releases) 提供的独立桌面安装包；全局 CLI 分发入口将在后续版本开放。
+::: tip 运行方式选择
+本快速体验命令基于克隆仓库后的本地 CLI 构建运行（`pnpm nx build cli`）。你也可以通过 `npm install -g @jayclock/evidence-cli` 使用已发布的独立 CLI，或从 [GitHub Releases](https://github.com/JayClock/Evidence/releases) 下载独立桌面安装包。
 :::
 
 ```sh
@@ -79,7 +79,8 @@ pnpm evidence export --workspace examples/commodity-rfp --verify
 
 | 文件                                            | 作用                                                                                              |
 | ----------------------------------------------- | ------------------------------------------------------------------------------------------------- |
-| `.evidence/delivery/release/openapi.json`       | 面向后端实现方的聚合 OpenAPI 3.1 规格（派生字段如 `total_amount_minor` 不会出现在签约请求体中）。 |
+| `.evidence/INDEX.md`                            | 供编码助手按需导航的工作区入口（配合 `AGENTS.md` 受管区块与 `index/slices/*.json` 切片卡）。      |
+| `.evidence/delivery/release/openapi.json`       | 面向后端实现方的单点 OpenAPI 3.1 规格（派生字段如 `total_amount_minor` 不会出现在签约请求体中）。 |
 | `.evidence/acceptance/evidence-acceptance.json` | 编译后的 HTTP 黑盒验收清单，包含请求序列、前置步骤、状态码及金额断言。                            |
 | `.evidence/stories/story.md`                    | 可读性强的离线业务故事报告，可通过 `evidence story --export` 刷新。                               |
 
@@ -99,11 +100,13 @@ pnpm evidence export --workspace examples/commodity-rfp --verify
 # 终端 1：启动零依赖参考后端（默认端口 8080）
 pnpm example:commodity-rfp:server
 
-# 终端 2：运行黑盒 HTTP 验收（含 422 拒收与 15,000 分总价断言）
-pnpm evidence test --workspace examples/commodity-rfp --target http://127.0.0.1:8080 --verbose
+# 终端 2：加载只供本地使用的两个测试主体，运行主流程与 422 拒收验证
+export EVIDENCE_ACCEPTANCE_AUTH_PROFILES="$(node --input-type=module -e 'import { fixtureProfiles } from "./examples/commodity-rfp/reference-server/server.mjs"; console.log(JSON.stringify(fixtureProfiles()))')"
+pnpm evidence test --workspace examples/commodity-rfp --target http://127.0.0.1:8080 --tier smoke --tier happy
+pnpm evidence test --workspace examples/commodity-rfp --target http://127.0.0.1:8080 --rule input.forbidden_field
 ```
 
-或者运行一条自动化冒烟命令，在临时端口拉起服务并验证两条故事全绿：
+或者运行一条自动化验收命令，在临时端口拉起服务并验证全部 93 条验收流（368 步，0 漂移）：
 
 ```sh
 pnpm example:commodity-rfp:accept
@@ -112,5 +115,6 @@ pnpm example:commodity-rfp:accept
 ## 下一步
 
 - 想从零用自然语言和 AI 起草一个新模型？继续 [十五分钟建立第一个模型](./first-model)。
+- 想把导出的 `.evidence/` 切片直接喂给编码助手增量开发？阅读 [用 Evidence 驱动 AI Coding](../how-to/ai-coding-workflow) 或 [端到端实录](./ai-coding-walkthrough)。
 - 想了解跨合同角色扮演与七个模式案例？浏览 [七个分级案例导览](./examples)。
 - 想让验收运行器请求你自己的测试后端？查看 [接入 CI 契约与验收门禁](../how-to/ci-gates)。
