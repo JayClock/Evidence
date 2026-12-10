@@ -37,7 +37,10 @@ export function indexStoryRoutes<T extends StoryRoute>(
 }
 
 export function selectStepRoute<T extends StoryRoute>(
-  step: ResolvedStoryStep,
+  step: {
+    basedOn: readonly string[];
+    pathParameters?: ResolvedStoryStep['pathParameters'];
+  },
   candidates: readonly T[],
   preceding: ReadonlyMap<string, string>,
 ): readonly T[] {

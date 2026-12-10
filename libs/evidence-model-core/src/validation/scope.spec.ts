@@ -70,7 +70,7 @@ describe('referencesOf', () => {
           targetRef: 'b',
           bindings: { x: { ref: 'c' }, y: { targetRefs: ['d'] } },
           basedOn: ['e'],
-          nested: { anchorRef: 'f' },
+          nested: { entityRef: 'f' },
         }),
       ].sort(),
     ).toEqual(['a', 'b', 'c', 'd', 'e', 'f']);
@@ -111,6 +111,69 @@ describe('selectScope', () => {
     expect(scoped.entities.some(({ id }) => id === channelId)).toBe(true);
     expect(scoped.entities.filter(({ kind }) => kind === 'contract')).toEqual(
       [],
+    );
+  });
+
+  it('keeps a multi-round channel and its subject when selecting a signing contract', async () => {
+    const { document } = await load(
+      'multi-context-procurement/.evidence/model',
+    );
+    const first = document.entities.find(
+      (entity): entity is EvidenceEntityAST =>
+        entity.category === 'evidence' && entity.kind === 'rfp',
+    )!;
+    const proposal = document.entities.find(({ kind }) => kind === 'proposal')!;
+    const contract = document.entities.find(
+      (entity) =>
+        entity.kind === 'contract' &&
+        document.relationships.some(
+          (edge) =>
+            edge.sourceRef === entity.id && edge.targetRef === proposal.id,
+        ),
+    )!;
+    const counter = {
+      ...first,
+      id: 'db42d2b2-6942-5761-8c9f-6592d2a2b44b',
+      key: 'rfp.counter-inquiry',
+    };
+    document.entities.push(counter);
+    const signing = document.relationships.find(
+      (edge) =>
+        edge.sourceRef === contract.id && edge.targetRef === proposal.id,
+    )!;
+    signing.targetRef = counter.id;
+    document.relationships.push({
+      type: 'relationship',
+      kind: 'references',
+      id: 'relation.counter-proposal',
+      sourceRef: counter.id,
+      targetRef: proposal.id,
+      label: '回应上一轮',
+    });
+    if (contract.category !== 'evidence') throw new Error('Missing contract');
+    const subject = document.entities.find(({ kind }) => kind === 'thing')!;
+    document.relationships.push({
+      type: 'relationship',
+      kind: 'references',
+      id: 'relation.channel-subject',
+      sourceRef: first.id,
+      targetRef: subject.id,
+      label: '询价标的物',
+    });
+    const scoped = selectScope(document, [contract.contextRef!]);
+    expect(scoped.entities.map(({ id }) => id)).toEqual(
+      expect.arrayContaining([first.id, proposal.id, counter.id, subject.id]),
+    );
+    expect(
+      completenessIssues(scoped).some((issue) =>
+        /channel entry|negotiation round/u.test(issue),
+      ),
+    ).toBe(false);
+    scoped.relationships = scoped.relationships.filter(
+      ({ id }) => id !== 'relation.channel-subject',
+    );
+    expect(completenessIssues(scoped)).toContain(
+      `${first.id}: channel entry requires a subject Thing reference or subjectMatter: service`,
     );
   });
 

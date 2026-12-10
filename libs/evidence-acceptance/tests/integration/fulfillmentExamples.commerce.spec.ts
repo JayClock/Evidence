@@ -90,7 +90,7 @@ it('signs the same renovation contract from a revised design, a standalone packa
   });
   expect(document.relationships).toContainEqual(
     expect.objectContaining({
-      sourceRef: 'e6be410d-cc32-5ea6-9173-bde42eec7935',
+      sourceRef: '60761307-7ffd-5309-b368-86b574eaf818',
       targetRef: 'cac2a808-316a-5b13-a943-8b414b06b0f9',
     }),
   );
@@ -201,17 +201,34 @@ it('signs commodity orders directly and from a quotation while keeping the total
     const forbidden = flows.find(
       ({ derivation, steps }) =>
         derivation?.rule === 'input.forbidden_field' &&
-        steps.at(-1)?.route.id === sign.route.id,
+        steps.at(-1)?.route.id === sign.route.id &&
+        Object.hasOwn(steps.at(-1)?.inputs ?? {}, 'total_amount_minor'),
     );
     expect(forbidden?.steps.at(-1)).toMatchObject({
       status: 422,
       inputs: { total_amount_minor: expect.anything() },
     });
+    if (id === 'order-from-quotation') {
+      expect(sign.inputs).toEqual({});
+      expect(
+        flows.some(
+          ({ derivation, steps }) =>
+            derivation?.rule === 'input.forbidden_field' &&
+            steps.at(-1)?.route.id === sign.route.id &&
+            steps.at(-1)?.inputs.unit_price_minor === 1,
+        ),
+      ).toBe(true);
+    } else
+      expect(sign.inputs).toMatchObject({
+        sku: expect.any(String),
+        quantity: expect.any(Number),
+        unit_price_minor: expect.any(Number),
+      });
     expect(step(order, `${id}#pay`).assertions['$["payment_proof_id"]']).toBe(
       `${id}-payment-trace`,
     );
     expect(step(order, `${id}#deliver`).assertions).toMatchObject({
-      '$["delivered_quantity"]': sign.inputs.quantity,
+      '$["delivered_quantity"]': sign.assertions['$["quantity"]'],
       '$["dispatch_note_id"]': `${id}-dispatch-note`,
     });
     const issued = step(order, `${id}#issued`);

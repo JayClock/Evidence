@@ -58,6 +58,17 @@ export const analyzeEntityFocusReadiness = (
       if (edge.kind === 'references') channelEvidence.add(edge.targetRef);
     }
   }
+  const negotiationRounds =
+    context?.kind === 'pre_contract'
+      ? graph
+          .negotiationRounds(context.id)
+          .map(({ evidence, predecessors, responses, signingContracts }) => ({
+            evidence: named(evidence),
+            predecessorRefs: predecessors.map(({ id }) => id),
+            responseRefs: responses.map(({ id }) => id),
+            signingContractRefs: signingContracts.map(({ id }) => id),
+          }))
+      : [];
   const channelResponses =
     stage === 'rfp' || stage === 'proposal'
       ? graph
@@ -126,7 +137,16 @@ export const analyzeEntityFocusReadiness = (
 
   let suggestedNextStep: NextQuestion | undefined;
   if (stage === 'rfp' || stage === 'proposal') {
-    if (channelResponses.length === 0)
+    if (
+      !negotiationRounds.some(
+        ({ evidence, predecessorRefs, responseRefs, signingContractRefs }) =>
+          channelEvidence.has(evidence.id) &&
+          predecessorRefs.length +
+            responseRefs.length +
+            signingContractRefs.length >
+            0,
+      )
+    )
       suggestedNextStep = 'clarify_channel_response';
   } else if (!isTerminalHandoff) {
     if (stage === 'contract' && parties.length < 2) {
@@ -162,6 +182,7 @@ export const analyzeEntityFocusReadiness = (
     context: context ? { ...named(context), kind: context.kind } : null,
     contract: contract ? named(contract) : null,
     parties,
+    negotiationRounds,
     channelResponses,
     fulfillments,
     subjectMatters,

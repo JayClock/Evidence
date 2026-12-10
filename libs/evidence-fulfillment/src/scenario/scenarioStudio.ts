@@ -15,7 +15,15 @@ import {
 } from '@evidence/schema';
 
 import { readResponsePath } from './responsePath.js';
-import { fieldFor } from '../delivery/fieldOrigin.js';
+import { fieldFor, subjectField } from '../delivery/fieldOrigin.js';
+import {
+  buildRouteAddresses,
+  type RouteAddress,
+} from '../delivery/routeAddressing.js';
+import {
+  indexStoryRoutes,
+  selectStepRoute,
+} from '../delivery/storyRouteSelection.js';
 import { capabilityRequirements } from '../delivery/capabilities.js';
 import { exampleCapabilityResults } from './capabilityExamples.js';
 import { createFulfillmentRuntime } from '../runtime/fulfillmentRuntime.js';
@@ -43,10 +51,14 @@ export function exampleInputs(
   graph: DomainGraph,
   entityRef: string,
   values: Readonly<Record<string, unknown>>,
+  route?: RouteAddress,
 ) {
-  const fields = graph
-    .attributesOf(entityRef)
-    .map((attr) => fieldFor(attr, graph, entityRef));
+  const fields = [
+    ...graph
+      .attributesOf(entityRef)
+      .map((attr) => fieldFor(attr, graph, entityRef, route)),
+    ...(route?.subjectInputs ?? []).map((input) => subjectField(input, graph)),
+  ];
   const contracts = capabilityRequirements(graph, fields);
   return {
     callerInputs: Object.fromEntries(
@@ -83,6 +95,13 @@ export function evaluateScenario(
   const graph = createDomainGraph(model),
     entities = new Map(model.entities.map((e) => [e.id, e]));
   const runtime = createInteractiveScenarioSession(model, steps[0]!.asOf);
+  const { commands } = indexStoryRoutes(
+    model,
+    buildRouteAddresses(model, graph),
+  );
+  const preceding = new Map(
+    steps.map(({ ref, workObjectRef }) => [ref, workObjectRef]),
+  );
   const emitted = new Map<string, string>();
   const instanceOf = (ref: string) => emitted.get(ref) ?? ref;
   const fixtureGaps: string[] = [];
@@ -111,14 +130,21 @@ export function evaluateScenario(
     const parentInstanceIds = parents(step.basedOn, step.pathParameters).map(
       instanceOf,
     );
+    const candidates = selectStepRoute(
+      step,
+      commands.get(step.workObjectRef) ?? [],
+      preceding,
+    );
+    const route = candidates.length === 1 ? candidates[0] : undefined;
     runtime.advanceClock(step.asOf);
     const res = runtime.dispatch({
+      ...(route && { routeId: route.id }),
       entityRef: step.workObjectRef,
       actingRoleRef: step.actorRef,
       asOf: step.asOf,
       injectedInstanceId: storyStepInstanceId(step.ref, step.values),
       parentInstanceIds,
-      ...exampleInputs(graph, step.workObjectRef, step.values),
+      ...exampleInputs(graph, step.workObjectRef, step.values, route),
     });
     if (res.ok) emitted.set(step.ref, res.instance.instanceId);
     const gaps = index === 0 ? [...fixtureGaps] : [];

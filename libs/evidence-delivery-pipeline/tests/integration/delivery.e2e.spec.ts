@@ -31,7 +31,11 @@ it('links the HAL release and acceptance index and runs an exported smoke flow',
         JSON.stringify({
           id: 'agreement-001',
           signed_at: EXAMPLE_AS_OF,
-          _links: { self: { href }, curies: [EVIDENCE_CURIE] },
+          _links: {
+            self: { href },
+            curies: [EVIDENCE_CURIE],
+            'ev:child-payments': { href: `${href}/payments` },
+          },
         }),
       );
   });

@@ -1,11 +1,32 @@
 import {
+  channelSigningBases,
   isAttributeSourceReference,
   validateAttributeSource,
+  type AttributeSource,
   type DomainModelDocument,
+  type EntityAST,
+  type RelationshipAST,
 } from '@evidence/schema';
 import type { ModelAdvisory } from '../validation/lintRules.js';
 
 const pathOf = (ref: string, attribute: string) => `${ref}#${attribute}`;
+
+/** Expand a channel source to the concrete attributes a signing route can inherit. */
+export function sourceProviderRefs(
+  consumerRef: string,
+  source: Extract<AttributeSource, { entityRef: string }>,
+  relationships: readonly RelationshipAST[],
+  entities: ReadonlyMap<string, EntityAST>,
+): readonly string[] {
+  const provider = entities.get(source.entityRef);
+  return source.kind === 'preceding-evidence' &&
+    provider?.category === 'context' &&
+    provider.kind === 'pre_contract'
+    ? channelSigningBases(consumerRef, provider.id, relationships, (id) =>
+        entities.get(id),
+      ).map(({ id }) => id)
+    : [source.entityRef];
+}
 
 /** Unverified source declarations must not resolve lineage. */
 export const inspectAttributeSources = (
@@ -13,7 +34,10 @@ export const inspectAttributeSources = (
 ): ReadonlyMap<string, ModelAdvisory> => {
   const entities = new Map(model.entities.map((entity) => [entity.id, entity]));
   const warnings = new Map<string, ModelAdvisory>();
-  const links = new Map<string, { entityId: string; providerPath: string }>();
+  const links = new Map<
+    string,
+    { entityId: string; providers: readonly string[] }
+  >();
   const warn = (path: string, entityId: string, reason: string) => {
     warnings.set(path, {
       code: 'ATTRIBUTE_SOURCE_UNVERIFIED',
@@ -38,30 +62,36 @@ export const inspectAttributeSources = (
       else if (isAttributeSourceReference(source)) {
         links.set(path, {
           entityId: entity.id,
-          providerPath: pathOf(source.entityRef, source.attribute),
+          providers: sourceProviderRefs(
+            entity.id,
+            source,
+            model.relationships,
+            entities,
+          ).map((ref) => pathOf(ref, source.attribute)),
         });
       }
     }
   }
 
   const checked = new Set<string>();
-  for (const path of links.keys()) {
-    const chain = new Set<string>();
-    let cursor = path;
-    while (links.has(cursor) && !checked.has(cursor) && !chain.has(cursor)) {
-      chain.add(cursor);
-      cursor = links.get(cursor)!.providerPath;
+  const active = new Set<string>();
+  function verify(path: string): string | undefined {
+    if (active.has(path)) return `Source chain reaches a cycle at '${path}'.`;
+    if (warnings.has(path))
+      return `Source chain reaches an unverified declaration at '${path}'.`;
+    const link = links.get(path);
+    if (!link || checked.has(path)) return;
+    active.add(path);
+    let reason: string | undefined;
+    for (const provider of link.providers) {
+      reason = verify(provider);
+      if (reason !== undefined) break;
     }
-    const reason = chain.has(cursor)
-      ? `Source chain reaches a cycle at '${cursor}'.`
-      : warnings.has(cursor)
-        ? `Source chain reaches an unverified declaration at '${cursor}'.`
-        : undefined;
-    for (const member of chain) {
-      checked.add(member);
-      if (reason !== undefined)
-        warn(member, links.get(member)!.entityId, reason);
-    }
+    active.delete(path);
+    checked.add(path);
+    if (reason !== undefined) warn(path, link.entityId, reason);
+    return reason;
   }
+  for (const path of links.keys()) verify(path);
   return warnings;
 };

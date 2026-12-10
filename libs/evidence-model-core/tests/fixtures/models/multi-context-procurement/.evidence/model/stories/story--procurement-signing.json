@@ -44,10 +44,10 @@
     {
       "id": "step-3",
       "sequence": 3,
-      "actorRef": "b56e5141-d902-5a05-a3f8-c809ad9b0c88",
+      "actorRef": "75358671-1001-5c0d-bdf3-4e8adb59c601",
       "activity": "签署",
       "workObjectRef": "c3745721-6290-50f0-9f79-e429d096c364",
-      "targetActorRef": "cc200709-d1f7-567e-b2c6-1f37e64be6fe",
+      "targetActorRef": "59726e06-c14e-5ed8-bbb3-e7b79749f5be",
       "asOf": "2026-01-03T09:00:00Z",
       "basedOn": ["step-2"],
       "values": {

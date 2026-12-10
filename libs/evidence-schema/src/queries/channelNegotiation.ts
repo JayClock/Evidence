@@ -33,6 +33,27 @@ export function isNegotiationReference(
   );
 }
 
+export function channelSigningBases(
+  contractRef: string,
+  contextRef: string,
+  outgoing: readonly RelationshipAST[],
+  resolve: (id: string) => EntityAST | undefined,
+): readonly EvidenceEntityAST[] {
+  const bases = new Set<EvidenceEntityAST>();
+  for (const edge of outgoing) {
+    if (
+      edge.sourceRef !== contractRef ||
+      edge.kind !== 'references' ||
+      (edge.flowKind ?? 'primary') !== 'primary'
+    )
+      continue;
+    const basis = resolve(edge.targetRef);
+    if (isChannelEvidence(basis) && basis.contextRef === contextRef)
+      bases.add(basis);
+  }
+  return [...bases];
+}
+
 /** Routing uses all participant references; subject matter itself is limited to Things. */
 export function channelParticipantReferences(
   entry: EvidenceEntityAST,

@@ -74,7 +74,8 @@ export function signingContextsOf(
   edge: RelationshipAST,
   resolve: (id: string) => EntityAST | undefined,
 ): { contractContextId: string; channelId: string } | undefined {
-  if (edge.kind !== 'references') return;
+  if (edge.kind !== 'references' || (edge.flowKind ?? 'primary') !== 'primary')
+    return;
   const contract = resolve(edge.sourceRef);
   if (!isContractEntity(contract) || !contract.contextRef) return;
   const basis = resolve(edge.targetRef);
@@ -436,7 +437,11 @@ export const validateRelationships = (
   }
   for (const id of predecessors.keys()) visit(id);
   for (const [position, edge] of document.relationships.entries()) {
-    if (continued.has(edge.targetRef) && signingContextsOf(edge, resolve)) {
+    if (
+      edge.kind === 'references' &&
+      continued.has(edge.targetRef) &&
+      isContractEntity(resolve(edge.sourceRef))
+    ) {
       addIssue(
         ctx,
         'relationship.signing.nonTerminal',

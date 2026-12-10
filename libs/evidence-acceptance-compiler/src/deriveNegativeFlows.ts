@@ -143,7 +143,9 @@ export function deriveNegativeFlows(
         const routeRule = signature(
           step.route,
           ruleKey,
-          ruleKey === 'capability.error' ? key : undefined,
+          ruleKey === 'capability.error' || ruleKey === 'input.forbidden_field'
+            ? key
+            : undefined,
         );
         const failExample = (message: string) => {
           if (example)

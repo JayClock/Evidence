@@ -43,6 +43,100 @@ it('keeps a multi-subject proposal top-level and projects a required ID list', (
   });
 });
 
+it('opens a counter-inquiry under its proposal and signs from the terminal RFP', () => {
+  const document = adaptation(identities['thing.novel'], 'many');
+  const proposal = document.entities.find(({ id }) => id === proposalRef)!;
+  if (proposal.category !== 'evidence') throw new Error('Missing proposal');
+  const counter = {
+    ...proposal,
+    id: 'db42d2b2-6942-5761-8c9f-6592d2a2b44b',
+    kind: 'rfp' as const,
+    key: 'rfp.counter-inquiry',
+    name: 'Counter Inquiry',
+    label: '还价单',
+    attributes: [
+      {
+        name: 'unit_price',
+        label: '单价',
+        meaning: '成交金额',
+        valueType: 'int' as const,
+        required: true,
+      },
+    ],
+  };
+  document.entities.push(counter);
+  const contract = document.entities.find(
+    ({ category, kind }) => category === 'evidence' && kind === 'contract',
+  )!;
+  if (contract.category !== 'evidence') throw new Error('Missing contract');
+  contract.attributes = [
+    ...(contract.attributes ?? []),
+    {
+      ...counter.attributes[0]!,
+      source: {
+        kind: 'preceding-evidence',
+        entityRef: counter.id,
+        attribute: 'unit_price',
+      },
+    },
+  ];
+  const signing = document.relationships.find(
+    ({ sourceRef, targetRef }) =>
+      sourceRef === contract.id && targetRef === proposalRef,
+  )!;
+  signing.targetRef = counter.id;
+  document.relationships.push({
+    type: 'relationship',
+    kind: 'references',
+    id: 'relation.counter-proposal',
+    sourceRef: counter.id,
+    targetRef: proposalRef,
+    label: '回应上一轮',
+  });
+  const snapshot = buildSelectedDelivery(document);
+  const routes = buildDeliveryRoutes(document);
+  expect(routes.find(({ purpose }) => purpose === 'open')).toMatchObject({
+    path: '/adaptation-proposals/{adaptationProposalId}/counter-inquiries',
+    channelBasisRef: proposalRef,
+  });
+  const mediated = routes.find(
+    ({ purpose, channelBasisRef }) =>
+      purpose === 'sign' && channelBasisRef === counter.id,
+  )!;
+  expect(mediated.path).toBe('/counter-inquiries/{inquiryId}/contracts');
+  expect(mediated.fields.some(({ name }) => name === 'unit_price')).toBe(false);
+  expect(mediated.serviceValues).toContainEqual(
+    expect.objectContaining({
+      name: 'unit_price',
+      reason: 'service-value',
+      preceding: { entityRef: counter.id, attribute: 'unit_price' },
+    }),
+  );
+  expect(
+    routes.find(({ id }) => id === `route.sign.${contract.id}`)?.fields,
+  ).toContainEqual(
+    expect.objectContaining({ name: 'unit_price', reason: 'caller' }),
+  );
+  expect(
+    halLinksFor(
+      snapshot.hypermedia,
+      snapshot.affordances,
+      `route.read.${counter.id}`,
+    ),
+  ).toMatchObject({
+    'ev:proposal': { href: '/adaptation-proposals/{adaptationProposalId}' },
+  });
+  expect(
+    halLinksFor(
+      snapshot.hypermedia,
+      snapshot.affordances,
+      `route.read.${contract.id}`,
+    ),
+  ).toMatchObject({
+    'ev:rfp': { href: '/counter-inquiries/{inquiryId}' },
+  });
+});
+
 it.each([
   {
     shape: 'singleton',

@@ -16,7 +16,10 @@ import {
 } from '@evidence/cel/ast';
 
 import { compileCelExpression } from '@evidence/cel';
-import { inspectAttributeSources } from '../keyData/attributeSources.js';
+import {
+  inspectAttributeSources,
+  sourceProviderRefs,
+} from '../keyData/attributeSources.js';
 import type { ModelAdvisory } from './lintRules.js';
 
 /**
@@ -361,12 +364,19 @@ export const analyzeTraceability = (
     for (const attribute of entity.attributes ?? []) {
       const source = attribute.source;
       if (!isAttributeSourceReference(source)) continue;
-      const sourcePath = attributePath(source.entityRef, source.attribute);
       const target = attributePath(entity.id, attribute.name);
       if (sourceWarnings.has(target)) continue;
-      accessedPaths.add(sourcePath);
-      accessedPaths.add(target);
-      edges.push({ source: sourcePath, target, sourceKind: source.kind });
+      for (const ref of sourceProviderRefs(
+        entity.id,
+        source,
+        model.relationships,
+        entities,
+      )) {
+        const sourcePath = attributePath(ref, source.attribute);
+        accessedPaths.add(sourcePath);
+        accessedPaths.add(target);
+        edges.push({ source: sourcePath, target, sourceKind: source.kind });
+      }
     }
   }
 

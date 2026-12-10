@@ -164,6 +164,7 @@ export const createProcurementBaseModel = (): DomainModelDocument => {
       key: 'rfp.inquiry',
       category: 'evidence',
       kind: 'rfp',
+      subjectMatter: 'service',
       contextRef: 'cf6547c6-f88b-5758-ae52-96ef96eaccc6',
       name: 'Inquiry',
       label: '询价单',

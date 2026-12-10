@@ -8,7 +8,7 @@ import {
   type EntityAST,
 } from '../model/entity.js';
 import { isDomainParticipant } from '../queries/domainParticipant.js';
-import { isChannelEvidence } from '../queries/channelNegotiation.js';
+import { channelSigningBases } from '../queries/channelNegotiation.js';
 
 import type { RelationshipAST } from '../model/relationship.js';
 import type { ValidationCode } from './errors.js';
@@ -107,18 +107,12 @@ export function validateAttributeSource(
     provider?.category === 'context' &&
     provider.kind === 'pre_contract'
   ) {
-    const bases = relationships.flatMap((edge) => {
-      if (
-        edge.sourceRef !== entity.id ||
-        edge.kind !== 'references' ||
-        (edge.flowKind ?? 'primary') !== 'primary'
-      )
-        return [];
-      const basis = entities.get(edge.targetRef);
-      return isChannelEvidence(basis) && basis.contextRef === provider.id
-        ? [basis]
-        : [];
-    });
+    const bases = channelSigningBases(
+      entity.id,
+      provider.id,
+      relationships,
+      (id) => entities.get(id),
+    );
     if (
       bases.length &&
       bases.every((basis) => {

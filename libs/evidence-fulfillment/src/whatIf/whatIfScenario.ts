@@ -17,6 +17,11 @@ import {
   whatIfRulesForStep,
 } from '@evidence/model-core';
 import { fieldFor } from '../delivery/fieldOrigin.js';
+import { buildRouteAddresses } from '../delivery/routeAddressing.js';
+import {
+  indexStoryRoutes,
+  selectStepRoute,
+} from '../delivery/storyRouteSelection.js';
 
 export interface WhatIfExpectedItem {
   readonly id: string;
@@ -183,17 +188,33 @@ export function createWhatIfScenario(
     });
     emitted.set(fixture.ref, fact.instanceId);
   }
+  const { commands } = indexStoryRoutes(
+    graph.document,
+    buildRouteAddresses(graph.document, graph),
+  );
+  const preceding = new Map(
+    trace.steps.map((step) => [stepRef(step), step.entityId]),
+  );
   const commandFor = (
     step: FlowStepTrace,
     values: Readonly<Record<string, unknown>> = step.values,
-  ) => ({
-    entityRef: step.entityId,
-    asOf: step.asOf,
-    actingRoleRef: step.actorRef,
-    parentInstanceIds: step.basedOn.map(instanceOf),
-    injectedInstanceId: storyStepInstanceId(stepRef(step), values),
-    ...exampleInputs(graph, step.entityId, values),
-  });
+  ) => {
+    const candidates = selectStepRoute(
+      step,
+      commands.get(step.entityId) ?? [],
+      preceding,
+    );
+    const route = candidates.length === 1 ? candidates[0] : undefined;
+    return {
+      entityRef: step.entityId,
+      ...(route && { routeId: route.id }),
+      asOf: step.asOf,
+      actingRoleRef: step.actorRef,
+      parentInstanceIds: step.basedOn.map(instanceOf),
+      injectedInstanceId: storyStepInstanceId(stepRef(step), values),
+      ...exampleInputs(graph, step.entityId, values, route),
+    };
+  };
   for (const step of upstream) {
     baseRuntime.advanceClock(step.asOf);
     const result = baseRuntime.dispatch(commandFor(step));
