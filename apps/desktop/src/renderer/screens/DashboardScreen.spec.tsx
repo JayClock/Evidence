@@ -257,6 +257,32 @@ it('drops a document anywhere to load it, without creating a project', async () 
   expect(api.calls.create).toEqual([]);
 });
 
+it('loads a selected text file and lets a preset replace it without creating a project', async () => {
+  const api = installDesktopApi({ projects: [] });
+  const { container } = render(<DashboardScreen />);
+  const input = await screen.findByRole('textbox', { name: '业务原文' });
+  const picker =
+    container.querySelector<HTMLInputElement>('input[type="file"]')!;
+  const openPicker = vi.spyOn(picker, 'click');
+  fireEvent.click(screen.getByRole('button', { name: '选择或拖入文件' }));
+  expect(openPicker).toHaveBeenCalledOnce();
+  expect(picker.accept.split(',')).toEqual(
+    expect.arrayContaining(['.md', '.txt', '.docx']),
+  );
+  fireEvent.change(picker, {
+    target: { files: [new File([source], 'terms.txt')] },
+  });
+  expect(await screen.findByText('已载入原文：terms.txt')).toBeVisible();
+  expect(input).toHaveValue(source);
+  fireEvent.click(screen.getByRole('button', { name: '合同条款：云服务采购' }));
+  expect((input as HTMLTextAreaElement).value).toContain(
+    '企业级云服务采购协议',
+  );
+  expect(input).toHaveFocus();
+  expect(screen.queryByText('已载入原文：terms.txt')).not.toBeInTheDocument();
+  expect(api.calls.create).toEqual([]);
+});
+
 it('opens a dropped project directory and surfaces invalid workspaces without opening an editor', async () => {
   const api = installDesktopApi({
     openResult: { success: false, error: '找不到 .evidence/model/model.json' },

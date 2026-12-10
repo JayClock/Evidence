@@ -7,12 +7,9 @@ import {
 } from 'react';
 import { Paperclip, Sparkles } from 'lucide-react';
 import { Button, Card, Input, Kbd, Textarea } from '@evidence/desktop-ui-kit';
-import {
-  INGESTION_PRESETS,
-  ingestionFileAccept,
-  readIngestionFile,
-} from '@evidence/desktop-feature-ingestion';
 import type { EvidenceProjectSummary } from '@evidence/desktop-contracts/projects';
+import { INGESTION_PRESETS } from './presets';
+import { ingestionFileAccept, readIngestionFile } from './readIngestionFile';
 import {
   DEFAULT_PROJECT_NAME,
   ProjectLocation,

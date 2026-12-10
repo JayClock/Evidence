@@ -190,21 +190,21 @@ pins `preload.js` — the name `windows.ts` loads.
 
 Renderer behavior is shared through Nx libraries:
 
-| Renderer concern                                                   | Source of truth                                                                      |
-| ------------------------------------------------------------------ | ------------------------------------------------------------------------------------ |
-| read-only graph, story projections, diagnostic reports and indices | `@evidence/model-core` (universal)                                                   |
-| undo, typed commands, patch transactions, and selection            | `@evidence/model-session` (universal)                                                |
-| canonical delivery addressing and What-If evaluation               | `@evidence/fulfillment` (universal)                                                  |
-| IPC DTOs and channel constants                                     | `@evidence/desktop-contracts`                                                        |
-| layout, viewport                                                   | `@evidence/canvas-interaction`                                                       |
-| canvas and inspector UI                                            | `@evidence/desktop-feature-canvas`, `desktop-feature-inspector`                      |
-| story, delivery, modeling agent UI/hooks                           | `desktop-feature-story`, `desktop-feature-delivery`, `desktop-feature-agent`         |
-| document import, domain ledger, model diagnostics                  | `desktop-feature-ingestion`, `desktop-feature-ledger`, `desktop-feature-diagnostics` |
-| chat thread and message parts                                      | `desktop-ui-chat`                                                                    |
-| desktop MCP bridge and services                                    | `desktop-services`                                                                   |
-| browser agent stream event DTOs                                    | `@evidence/agent/browser`                                                            |
-| domain story acceptance compilation                                | `@evidence/acceptance-compiler`                                                      |
-| shared scripted API/renderer fixtures                              | `@evidence/desktop-testing` (tests only)                                             |
+| Renderer concern                                                   | Source of truth                                                              |
+| ------------------------------------------------------------------ | ---------------------------------------------------------------------------- |
+| read-only graph, story projections, diagnostic reports and indices | `@evidence/model-core` (universal)                                           |
+| undo, typed commands, patch transactions, and selection            | `@evidence/model-session` (universal)                                        |
+| canonical delivery addressing and What-If evaluation               | `@evidence/fulfillment` (universal)                                          |
+| IPC DTOs and channel constants                                     | `@evidence/desktop-contracts`                                                |
+| layout, viewport                                                   | `@evidence/canvas-interaction`                                               |
+| canvas and inspector UI                                            | `@evidence/desktop-feature-canvas`, `desktop-feature-inspector`              |
+| story, delivery, modeling agent UI/hooks                           | `desktop-feature-story`, `desktop-feature-delivery`, `desktop-feature-agent` |
+| domain ledger, model diagnostics                                   | `desktop-feature-ledger`, `desktop-feature-diagnostics`                      |
+| chat thread and message parts                                      | `desktop-ui-chat`                                                            |
+| desktop MCP bridge and services                                    | `desktop-services`                                                           |
+| browser agent stream event DTOs                                    | `@evidence/agent/browser`                                                    |
+| domain story acceptance compilation                                | `@evidence/acceptance-compiler`                                              |
+| shared scripted API/renderer fixtures                              | `@evidence/desktop-testing` (tests only)                                     |
 
 The feature libraries own their colocated tests. `EditorScreen` still coordinates
 selection, layout and cross-feature behavior; project services, window lifecycle

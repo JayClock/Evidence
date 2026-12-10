@@ -60,9 +60,6 @@
       "path": "../../libs/desktop/feature-inspector/tsconfig.lib.json"
     },
     {
-      "path": "../../libs/desktop/feature-ingestion/tsconfig.lib.json"
-    },
-    {
       "path": "../../libs/desktop/feature-diagnostics/tsconfig.lib.json"
     },
     {
