@@ -68,7 +68,7 @@ describe('buildDeliveryRoutes', () => {
       routes.some(
         ({ method, path }) => method === 'GET' && path === paymentConfirm?.path,
       ),
-    ).toBe(false);
+    ).toBe(true);
   });
 
   it('appends to a contract-scoped collection when the request is a singleton', async () => {

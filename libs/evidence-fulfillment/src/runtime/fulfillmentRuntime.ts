@@ -481,6 +481,7 @@ export function createFulfillmentRuntime(
         contextRef: entity.contextRef,
         actingRoleRef,
         emittedAt: asOf,
+        ...(routeId !== undefined && { creationRouteId: routeId }),
         parentRefs: [...new Set(parentInstanceIds)],
         values,
         ...(isFulfillmentRequest(entity) && { requestState: 'open' }),

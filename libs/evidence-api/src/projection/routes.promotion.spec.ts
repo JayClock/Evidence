@@ -245,6 +245,8 @@ it('anchors promotion but switches signing and all fulfillment operations to the
       .filter(({ method }) => method === 'GET')
       .map(({ path }) => path),
   ).toEqual([
+    '/orders/{contractId}/payment',
+    '/orders/{contractId}/payment/confirmation',
     '/payment-confirmations/{paymentConfirmationId}',
     '/payment-requests/{paymentRequestId}',
   ]);
@@ -359,6 +361,9 @@ it('keeps the same contract and fulfillment details when a second channel signs 
   const snapshot = buildSelectedDelivery(document);
   expect(details([...snapshot.routes])).toEqual(before);
   expect(
-    snapshot.hypermedia.filter(({ rel }) => rel === 'ev:proposal'),
+    snapshot.hypermedia.filter(
+      ({ rel, sourceRouteId }) =>
+        rel === 'ev:proposal' && sourceRouteId.startsWith('route.read.'),
+    ),
   ).toHaveLength(2);
 });

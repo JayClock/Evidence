@@ -51,6 +51,7 @@ export interface DomainFactInstance extends FactIdentity {
   readonly requestState?: never;
 }
 export interface EvidenceFactInstance extends FactIdentity {
+  readonly creationRouteId?: string;
   readonly actingRoleRef?: string;
   readonly emittedAt: string;
   readonly requestState?: RequestLifecycleState;

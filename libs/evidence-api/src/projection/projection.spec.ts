@@ -22,7 +22,7 @@ describe('model-driven snapshots', () => {
     expect(
       current.diagnostics.filter(({ severity }) => severity === 'error'),
     ).toEqual([]);
-    expect(current.routes).toHaveLength(baseline.routes.length + 8);
+    expect(current.routes).toHaveLength(baseline.routes.length + 12);
     const routeId = 'route.confirm.462c8452-5d3d-53b2-a9a6-e4450c3c83f1';
     const route = current.routes.find(({ id }) => id === routeId)!;
     expect(route).toEqual(baseline.routes.find(({ id }) => id === routeId));

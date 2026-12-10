@@ -16,6 +16,10 @@ import {
 } from '@evidence/schema';
 import { allowedCallerRoleRefs } from '../../projection/addressing.js';
 import {
+  findCanonicalDetailRoute,
+  isProposalContractRead,
+} from '../../projection/routeHelpers.js';
+import {
   SHARED_REQUEST_IDS,
   type DeliveryRoute,
 } from '../../projection/routes.js';
@@ -231,6 +235,14 @@ export function createHttpDispatcher({
       ),
     });
     if (route.method === 'GET') {
+      const contractIndex = isProposalContractRead(route);
+      const detail = findCanonicalDetailRoute(routes, route.entityRef);
+      const indexEntry = (fact: FactInstance) => ({
+        id: fact.instanceId,
+        _links: halSelf(
+          boundPath(detail?.path ?? route.itemPath, detail ?? route, [fact])!,
+        ),
+      });
       const read = (body: Record<string, unknown>): DispatchHttpResponse => {
         const cache = route.cacheContract;
         if (cache) {
@@ -248,12 +260,20 @@ export function createHttpDispatcher({
         }
         return { status: 200, headers, body };
       };
+      const creationRouteId = route.breachBranch
+        ? `route.branch-${route.breachBranch.relationshipRef}.${route.entityRef}`
+        : contractIndex
+          ? route.id.replace(/^route\.(?:read|list)-from-/, 'route.sign-from-')
+          : undefined;
       const matches = runtime
         .instances()
         .filter(
           (f) =>
             f.entityRef === route.entityRef &&
             within(f) &&
+            (!creationRouteId ||
+              !('creationRouteId' in f) ||
+              f.creationRouteId === creationRouteId) &&
             (route.responseShape === 'collection' ||
               !parents.some(
                 (p) =>
@@ -262,13 +282,6 @@ export function createHttpDispatcher({
               )),
         );
       if (route.responseShape === 'collection') {
-        const detail = routes.find(
-          (r) =>
-            r.method === 'GET' &&
-            r.entityRef === route.entityRef &&
-            r.path === r.itemPath &&
-            r.responseShape === 'item',
-        );
         const pagination = route.pagination;
         const sorted = matches.toSorted((a, b) =>
           a.instanceId < b.instanceId
@@ -286,7 +299,9 @@ export function createHttpDispatcher({
             ...page,
             _embedded: {
               [route.collectionRel!]: facts.map((fact) =>
-                representation(fact, detail ?? route),
+                contractIndex
+                  ? indexEntry(fact)
+                  : representation(fact, detail ?? route),
               ),
             },
           });
@@ -339,7 +354,10 @@ export function createHttpDispatcher({
         return embed(page, { nextCursor });
       }
       if (matches.length !== 1) return fail(404, 'resource.missing');
-      return read(representation(matches[0]!, route));
+      const fact = matches[0]!;
+      return read(
+        contractIndex ? indexEntry(fact) : representation(fact, route),
+      );
     }
     const body = request.body === undefined ? {} : request.body;
     if (!body || typeof body !== 'object' || Array.isArray(body))

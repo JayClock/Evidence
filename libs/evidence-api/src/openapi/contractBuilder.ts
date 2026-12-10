@@ -36,6 +36,7 @@ import {
 import { weaveHypermedia } from '../hypermedia/weaver.js';
 import type { ReadCacheContract } from '../projection/cacheContract.js';
 import { applyRoutePolicies } from '../projection/routePolicies.js';
+import { isProposalContractRead } from '../projection/routeHelpers.js';
 import {
   halSelf,
   HAL_MEDIA_TYPE,
@@ -159,14 +160,15 @@ const responseValue = (
   route: DeliveryRoute,
   value: ExampleValue,
   hypermedia: ReturnType<typeof renderHypermedia>,
-): ExampleValue =>
-  route.responseShape === 'collection'
+): ExampleValue => {
+  const fields = isProposalContractRead(route) ? { id: value.id } : value;
+  return route.responseShape === 'collection'
     ? {
         ...hypermedia,
         _embedded: {
           [collectionRelOf(route)]: [
             {
-              ...value,
+              ...fields,
               _links: halSelf(route.itemPath),
             },
           ],
@@ -181,7 +183,8 @@ const responseValue = (
               }),
             }),
       }
-    : { ...value, ...hypermedia };
+    : { ...fields, ...hypermedia };
+};
 
 /** The same named request and HAL response bodies published in the OpenAPI operation. */
 export const reviewExamplesOf = (
@@ -278,7 +281,10 @@ function responseContent(
   );
   return {
     [HAL_MEDIA_TYPE]: {
-      schema: responseSchema.resource(entityRef, route.responseShape),
+      schema:
+        isProposalContractRead(route) && route.responseShape === 'item'
+          ? responseSchema.contractIndexEntry
+          : responseSchema.resource(entityRef, route.responseShape),
       ...(entries.length > 0 && { examples: Object.fromEntries(entries) }),
     },
   };

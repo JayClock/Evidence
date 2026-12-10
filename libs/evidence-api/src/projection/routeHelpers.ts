@@ -10,11 +10,12 @@ export const routeRequestRefs = (
 
 type DetailAddress = Pick<
   DeliveryRoute,
-  'method' | 'path' | 'itemPath' | 'responseShape'
+  'id' | 'method' | 'path' | 'itemPath' | 'responseShape'
 >;
 
 export const isCanonicalDetailRoute = (route: DetailAddress): boolean =>
   route.method === 'GET' &&
+  !route.id.startsWith('route.read-from-') &&
   route.path === route.itemPath &&
   route.responseShape === 'item';
 
@@ -27,6 +28,14 @@ export const findCanonicalDetailRoute = <
   routes.find(
     (route) => route.entityRef === entityRef && isCanonicalDetailRoute(route),
   );
+
+/** A channel can index contracts signed from its proposal, but cannot read contract details. */
+export const isProposalContractRead = (
+  route: Pick<DeliveryRoute, 'id' | 'method' | 'entityRef' | 'contractRef'>,
+): boolean =>
+  route.method === 'GET' &&
+  route.entityRef === route.contractRef &&
+  /^route\.(?:read|list)-from-/.test(route.id);
 
 export const routeLifecycleStageOf = (
   { purpose }: Pick<DeliveryRoute, 'purpose'>,

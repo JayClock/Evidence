@@ -78,7 +78,7 @@ it.each([
   });
   expect(
     snapshot.routes.find(({ id }) => id === `route.list.${proposalRef}`)?.path,
-  ).toBe(shape === 'collection' ? '/adaptation-proposals' : undefined);
+  ).toBe('/adaptation-proposals');
   const links = (id: string) =>
     halLinksFor(snapshot.hypermedia, snapshot.affordances, `route.read.${id}`);
   expect(links(anchorRef)).toMatchObject({
@@ -142,6 +142,8 @@ it.each([
       .filter(({ method }) => method === 'GET')
       .map(({ path }) => path),
   ).toEqual([
+    '/contracts/{contractId}/payment',
+    '/contracts/{contractId}/payment/confirmation',
     '/payment-confirmations/{paymentConfirmationId}',
     '/payment-requests/{paymentRequestId}',
   ]);

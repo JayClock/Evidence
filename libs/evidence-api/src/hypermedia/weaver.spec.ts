@@ -23,6 +23,7 @@ it('keeps branch links and HAL responses consistent across cycles', () => {
   expect(Object.keys(links).sort()).toEqual([
     'curies',
     'ev:capability-payment-proof',
+    'ev:contract',
     'ev:request',
     'ev:request-delivery',
     'ev:request-invoicing',
@@ -138,7 +139,8 @@ it('keeps navigation templates explicit and derives links from modeled relations
   const empty = buildSelectedDelivery({ ...document, relationships: [] });
   expect(
     empty.hypermedia.every(
-      ({ rel }) => rel === 'self' || rel === 'ev:contract',
+      ({ rel }) =>
+        rel === 'self' || rel === 'ev:contract' || rel.startsWith('ev:child-'),
     ),
   ).toBe(true);
   for (const route of result.routes) {
@@ -240,9 +242,12 @@ it.each([false, true])(
         }),
       );
       expect(linksFor(projection, request.id)).toMatchObject({
-        'ev:confirmations': [
-          { href: trace.path, name: 'confirmation.payment' },
-        ],
+        'ev:confirmations': expect.arrayContaining([
+          expect.objectContaining({
+            href: trace.path,
+            name: 'confirmation.payment',
+          }),
+        ]),
       });
       expect(trace.itemPath).toBe(path);
       expect(linksFor(projection, trace.id).self).toMatchObject({

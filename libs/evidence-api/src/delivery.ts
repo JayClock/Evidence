@@ -22,6 +22,7 @@ export {
   type BoundStoryStep,
 } from './projection/storyBinding.js';
 export { weaveHypermedia } from './hypermedia/weaver.js';
+export { bindRuntimeHypermedia } from './hypermedia/runtime/render.js';
 export {
   EVIDENCE_CURIE,
   HAL_MEDIA_TYPE,

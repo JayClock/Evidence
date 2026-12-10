@@ -19,6 +19,7 @@ describe('delivery route helpers', () => {
 
   it('finds the item GET at the canonical address for the requested entity', () => {
     const detail = {
+      id: 'route.read.evidence',
       entityRef: 'evidence',
       method: 'GET',
       path: '/items/{id}',
@@ -30,6 +31,7 @@ describe('delivery route helpers', () => {
       { ...detail, method: 'POST' },
       { ...detail, path: '/items' },
       { ...detail, responseShape: 'collection' },
+      { ...detail, id: 'route.read-from-parent.evidence' },
       detail,
     ] as const;
     expect(findCanonicalDetailRoute(routes, 'evidence')).toBe(detail);

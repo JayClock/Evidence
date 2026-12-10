@@ -72,7 +72,11 @@ it('projects each confirmed branch once and records legal hand-off rather than f
   const ref = (key: string) =>
     routes.find(({ entityKey }) => entityKey === key)!.entityRef;
   const branchFor = (ref: string) =>
-    routes.find((route) => route.breachBranch?.breachedRequestRef === ref)!;
+    routes.find(
+      (route) =>
+        route.method === 'POST' &&
+        route.breachBranch?.breachedRequestRef === ref,
+    )!;
   const refund = branchFor('56f272c4-3923-57fe-a3a8-63d6189daea8');
   expect(refund.purpose).toBe('compensate');
   expect(refund.path).toContain('/compensations/');
@@ -124,9 +128,38 @@ it('projects each confirmed branch once and records legal hand-off rather than f
     },
     allowedPartyRoleRefs: ['60db6e9d-fb72-5844-a565-ecfdfeabe61b'],
   });
+  for (const branch of [refund, penalty, escalation]) {
+    const read = routes.find(
+      ({ method, path }) => method === 'GET' && path === branch.path,
+    )!;
+    expect(read.breachBranch).toEqual(branch.breachBranch);
+    const source = `route.read.${branch.breachBranch!.breachedRequestRef}`;
+    const target = `route.read.${branch.entityRef}`;
+    expect(snapshot.network.edges).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          sourceId: source,
+          targetId: target,
+          rel: 'ev:remedy',
+          layer: 'navigation',
+        }),
+        expect.objectContaining({
+          sourceId: target,
+          targetId: source,
+          rel: 'ev:breached-request',
+          layer: 'navigation',
+        }),
+      ]),
+    );
+    expect(snapshot.network.entrypoints).not.toContain(read.id);
+  }
   expect(
-    affordances.filter(({ breachBranch }) => breachBranch !== undefined),
-  ).toHaveLength(3);
+    new Set(
+      affordances
+        .filter(({ breachBranch }) => breachBranch)
+        .map(({ targetRouteId }) => targetRouteId),
+    ),
+  ).toEqual(new Set([refund.id, penalty.id, escalation.id]));
   expect(
     affordances.some(
       ({ breachBranch, targetRouteId }) =>

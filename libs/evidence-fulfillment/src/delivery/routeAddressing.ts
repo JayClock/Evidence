@@ -306,7 +306,7 @@ export const buildRouteAddresses = (
     const item = primary ?? location;
     const parameterEntityRefs = { ...item.parameterEntityRefs };
     const path = (
-      reading && !collectionRead ? item.itemPath : location.path
+      reading && !collectionRead ? location.itemPath : location.path
     ).replace(/\{([^{}]+)\}/g, (part, name: string) => {
       const ref = location.parameterEntityRefs[name]!;
       let parameter = name;
@@ -447,7 +447,7 @@ export const buildRouteAddresses = (
         name: prefix + keyOf(parentRef) + disambiguator,
         ...(item && { item: true }),
       },
-      item ? undefined : canonical,
+      canonical,
       breachBranch,
     );
   };

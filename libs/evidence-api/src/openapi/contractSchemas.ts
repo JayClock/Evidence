@@ -114,6 +114,9 @@ export const registerSchemas = (
   const hypermediaShape = {
     _links: links,
   };
+  const contractIndexEntry = z
+    .object({ id: z.string(), ...hypermediaShape })
+    .strict();
   const resourceExamples = new Map(
     routes
       .filter((route) => route.id === `route.read.${route.entityRef}`)
@@ -172,7 +175,13 @@ export const registerSchemas = (
     );
     const summary = registry.register(
       summaryName(route.entityKey),
-      z.object({ ...hypermediaShape, ...summaryShape }).strict(),
+      z
+        .object({
+          ...hypermediaShape,
+          ...summaryShape,
+          ...(shape.requestState && { requestState: shape.requestState }),
+        })
+        .strict(),
     );
     const collection = z
       .object({
@@ -209,5 +218,5 @@ export const registerSchemas = (
       throw new Error(`Missing response schema: ${ref} (${shape})`);
     return resolved;
   };
-  return { error, resource };
+  return { error, resource, contractIndexEntry };
 };

@@ -333,6 +333,21 @@ it.each([false, true])(
     );
     expect(signed.status).toBe(201);
     expect(signed.headers.Location).toContain('contract%20id');
+    const get = (path: string, role = confirm!.actorRef) =>
+      dispatcher.handle({
+        method: 'GET',
+        path,
+        headers: { 'x-evidence-role': role },
+      });
+    const contractPath = signed.headers.Location!;
+    const requestPath = path(byPurpose('request').path);
+    expect(get(contractPath).body._links).not.toHaveProperty(
+      'ev:child-payment',
+    );
+    expect(get(requestPath)).toMatchObject({
+      status: 404,
+      body: { code: 'resource.missing' },
+    });
     const requested = post(
       path(byPurpose('request').path),
       { requested_minor_units: 200 },
@@ -355,23 +370,27 @@ it.each([false, true])(
         'duplicate',
       ),
     ).toMatchObject({ status: 409, body: { code: 'state.conflict' } });
-    expect(
-      dispatcher.handle({
-        method: 'GET',
-        path: path(byPurpose('request').path),
-      }).status,
-    ).toBe(404);
-    const read = (role: string) =>
-      dispatcher.handle({
-        method: 'GET',
-        path: requested.headers.Location!,
-        headers: { 'x-evidence-role': role },
-      });
+    const links = (body: Record<string, unknown>) =>
+      body._links as Record<string, { href: string }>;
+    const child = links(get(contractPath).body)['ev:child-payment']!.href;
+    expect(child).toBe(requestPath);
+    expect(get(contractPath).body._links).not.toHaveProperty(
+      'ev:confirm-payment',
+    );
+    const read = (role: string) => get(child, role);
+    expect(read(confirm!.actorRef)).toMatchObject({
+      status: 200,
+      body: { requestState: 'open' },
+    });
     const rel = 'ev:confirm-payment';
     const action = (
       read(confirm!.actorRef).body._links as Record<string, { href: string }>
     )[rel]!;
     expect(action.href).not.toContain('{');
+    expect(get(action.href)).toMatchObject({
+      status: 404,
+      body: { code: 'resource.missing' },
+    });
     expect(requested.headers['content-type']).toBe('application/hal+json');
     expect(requested.body._links).not.toHaveProperty([rel]);
     expect(
@@ -401,6 +420,10 @@ it.each([false, true])(
       body: {
         _links: { 'ev:contract': { href: '/procurements/contract%20id' } },
       },
+    });
+    expect(get(action.href)).toMatchObject({
+      status: 200,
+      body: { _links: { self: { href: receiptPath } } },
     });
     expect(read(confirm!.actorRef)).toMatchObject({
       body: {
@@ -503,7 +526,23 @@ it('resolves the implicit ad, promotion and proposal chain from creation routes'
     '/orders/order',
   );
   expect(get('/orders/order', promoter).status).toBe(403);
-  expect(get(entrance, promoter).status).toBe(404);
+  expect(get('/ads/ad', promoter).body._links).toMatchObject({
+    'ev:child-promotion': { href: entrance },
+  });
+  expect(get(entrance, promoter).body._links).toMatchObject({
+    'ev:proposals': { href: entrance + '/proposal' },
+  });
+  expect(get('/proposals/proposal', promoter).body._links).toMatchObject({
+    'ev:contracts': [{ href: signPath }],
+  });
+  expect(get(signPath, promoter)).toMatchObject({ status: 200 });
+  expect(get(signPath, promoter).body).toEqual({
+    id: 'order',
+    _links: { self: { href: '/orders/order' }, curies: expect.any(Array) },
+  });
+  expect(get('/ads/other-ad/promotion/proposal/order', promoter)).toMatchObject(
+    { status: 404, body: { code: 'resource.missing' } },
+  );
   expect(get('/orders/order', advertiser)).toMatchObject({
     status: 200,
     body: { _links: { 'ev:proposal': { href: '/proposals/proposal' } } },
@@ -540,21 +579,49 @@ it('keeps the fulfillment ledger contextual and embeds canonical confirmation li
       injectedInstanceId: id,
     });
   expect(
-    post('/procurements', sign!.actorRef, 'contract', { quantity: 2 }).status,
-  ).toBe(201);
+    post('/procurements', sign!.actorRef, 'contract', { quantity: 2 }),
+  ).toMatchObject({
+    status: 201,
+    body: {
+      _links: {
+        'ev:child-payments': { href: '/procurements/contract/payments' },
+      },
+    },
+  });
+  const follow = (path: string) =>
+    handle({
+      method: 'GET',
+      path,
+      headers: { 'x-evidence-role': confirm!.actorRef },
+    });
+  expect(follow('/procurements/contract/payments')).toMatchObject({
+    status: 200,
+    body: { total: 0 },
+  });
   expect(
     post('/procurements/contract/payments', request!.actorRef, 'request', {
       requested_minor_units: 200,
     }).headers.Location,
   ).toBe('/payment-requests/request');
+  const requests = follow('/procurements/contract/payments').body
+    ._embedded as Record<
+    string,
+    { requestState: string; _links: { self: { href: string } } }[]
+  >;
+  const pending = Object.values(requests)[0]!.find(
+    ({ requestState }) => requestState === 'open',
+  )!;
+  const item = follow(pending._links.self.href);
+  const action = (item.body._links as Record<string, { href: string }>)[
+    'ev:confirm-payment'
+  ]!.href;
   expect(
-    post('/payment-requests/request/payments', confirm!.actorRef, 'receipt', {
-      paid_minor_units: 200,
-    }).headers.Location,
+    post(action, confirm!.actorRef, 'receipt', { paid_minor_units: 200 })
+      .headers.Location,
   ).toBe('/payment-confirmations/receipt');
 
   const headers = { 'x-evidence-role': confirm!.actorRef };
-  const ledger = '/procurements/contract/payments/request/payments';
+  const ledger = action;
   expect(
     handle({ method: 'GET', path: '/payment-requests/request', headers }),
   ).toMatchObject({

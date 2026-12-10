@@ -286,6 +286,9 @@ export function buildApiNetwork(
         return true;
       return (
         route.exposure === 'external' &&
+        !(
+          route.method === 'GET' && /^route\.(?:read|list)-from-/.test(route.id)
+        ) &&
         !incoming.has(route.id) &&
         Object.values(route.parameterEntityRefs).every(
           (ref) => ref === route.entityRef,

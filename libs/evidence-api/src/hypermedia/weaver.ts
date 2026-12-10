@@ -1,5 +1,6 @@
 import {
   findCanonicalDetailRoute,
+  isProposalContractRead,
   routeRequestRefs,
 } from '../projection/routeHelpers.js';
 import {
@@ -13,9 +14,9 @@ import {
 } from '@evidence/schema';
 import { createDomainGraph } from '@evidence/model-core';
 import {
+  buildRouteAddresses,
   createSegmentAllocator,
   createEntitySegmentAllocator,
-  pluralSegmentOf,
   rawSegmentOf,
 } from '@evidence/fulfillment';
 import {
@@ -103,10 +104,47 @@ export const weaveHypermedia = (
       const contract = detailOf(route.contractRef);
       if (contract) addLink(route, contract, 'ev:contract', 'single');
     }
-    if (route.breachBranch) {
+    if (route.method === 'POST' && route.breachBranch) {
       const source = detailOf(route.breachBranch.breachedRequestRef);
-      if (source) addAction(source, route);
+      if (source) {
+        addAction(source, route);
+        for (const result of itemsOf(route.entityRef)) {
+          addLink(result, source, 'ev:breached-request', 'single');
+        }
+        const result = detailOf(route.entityRef);
+        if (result)
+          addLink(source, result, 'ev:remedy', 'many', result.entityKey);
+      }
     }
+  }
+  const contextualReadOf = (parent: string, child: string) =>
+    byId.get(`route.list-from-${parent}.${child}`) ??
+    byId.get(`route.read-from-${parent}.${child}`);
+  const addresses = new Map(
+    buildRouteAddresses(document, graph).map(({ id, path }) => [id, path]),
+  );
+  const segmentOf = (route: DeliveryRoute) =>
+    (addresses.get(route.id) ?? route.path).split('/').at(-1)!;
+  for (const route of routes) {
+    if (route.method === 'GET' && route.breachBranch) {
+      const source = detailOf(route.breachBranch.breachedRequestRef);
+      const namespace =
+        route.breachBranch.kind === 'escalation' ? 'handoffs' : 'compensations';
+      if (source)
+        addLink(
+          source,
+          route,
+          `ev:child-${namespace}-${segmentOf(route)}`,
+          'single',
+        );
+    }
+    if (route.purpose !== 'request' || route.contractRef === null) continue;
+    const source = detailOf(route.contractRef);
+    const target =
+      byId.get(`route.ledger.${route.entityRef}`) ??
+      contextualReadOf(route.contractRef, route.entityRef);
+    if (source && target)
+      addLink(source, target, `ev:child-${segmentOf(route)}`, 'single');
   }
   const domainRoots = new Set<string>();
   for (const context of document.entities) {
@@ -129,16 +167,12 @@ export const weaveHypermedia = (
     for (const [parent, siblings] of children) {
       const source = detailOf(parent);
       if (!source) continue;
-      const segments = createEntitySegmentAllocator(
-        [...siblings.keys()],
-        keyOf,
-        (key, ref) =>
-          siblings.get(ref)?.responseShape === 'collection'
-            ? pluralSegmentOf(key)
-            : rawSegmentOf(key),
-      );
-      for (const [ref, route] of siblings)
-        addLink(source, route, `ev:child-${segments.segmentOf(ref)}`, 'single');
+      for (const route of siblings.values()) {
+        const path = addresses.get(route.id) ?? route.path;
+        const parts = path.split('/');
+        if (parts.at(-1)?.startsWith('{')) parts.pop();
+        addLink(source, route, `ev:child-${parts.at(-1)!}`, 'single');
+      }
     }
   }
   const linkParticipant = (dependent: string, participantRef: string) => {
@@ -163,7 +197,11 @@ export const weaveHypermedia = (
     const entry = forEntity(entity.id).find(
       ({ purpose }) => purpose === entryPurpose,
     );
-    if (anchor && entry) addAction(anchor, entry);
+    const child = contextualReadOf(entity.anchorRef, entity.id);
+    if (anchor && entry && child) {
+      addAction(anchor, entry);
+      addLink(anchor, child, `ev:child-${segmentOf(entry)}`, 'single');
+    }
     linkParticipant(entity.id, entity.anchorRef);
   }
   const socketSegments = createEntitySegmentAllocator(
@@ -228,6 +266,32 @@ export const weaveHypermedia = (
       const detail = detailOf(dependent.id);
       const upstream = detailOf(prerequisite.id);
       if (detail && upstream) addLink(detail, upstream, upstreamRel, 'single');
+      if (upstream) {
+        const child = contextualReadOf(prerequisite.id, dependent.id);
+        if (upstreamRel === 'ev:rfp') {
+          const proposals = child ?? byId.get(`route.list.${dependent.id}`);
+          if (proposals)
+            addLink(
+              upstream,
+              proposals,
+              'ev:proposals',
+              'single',
+              proposals.entityKey,
+            );
+        } else if (child) {
+          addLink(upstream, child, 'ev:contracts', 'many', child.entityKey);
+        }
+      }
+    } else if (
+      !isFulfillmentRequest(dependent) &&
+      !isFulfillmentRequest(prerequisite)
+    ) {
+      const child = detailOf(dependent.id);
+      const parent = detailOf(prerequisite.id);
+      if (child && parent) {
+        addLink(parent, child, 'ev:downstream', 'many', child.entityKey);
+        addLink(child, parent, 'ev:upstream', 'many', parent.entityKey);
+      }
     }
     const targets = forEntity(dependent.id).filter((route) => {
       if (route.method !== 'POST' || route.breachBranch) return false;
@@ -280,15 +344,48 @@ export const weaveHypermedia = (
       if (request)
         for (const source of results)
           addLink(source, request, 'ev:request', 'many', request.entityKey);
-      const trace = forEntity(confirm.entityRef).find(
-        (route) =>
-          route.responseShape === 'collection' && route.requestRef === ref,
-      );
+      const trace =
+        contextualReadOf(ref, confirm.entityRef) ??
+        forEntity(confirm.entityRef).find(
+          (route) =>
+            route.responseShape === 'collection' && route.requestRef === ref,
+        );
       if (trace)
         for (const source of itemsOf(ref))
           addLink(source, trace, 'ev:confirmations', 'many', confirm.entityKey);
     }
   }
+  // Every representation of an item exposes the same navigation, except for
+  // the intentionally reduced contract index in a pre-contract channel.
+  for (const route of routes) {
+    if (route.responseShape !== 'item' || isProposalContractRead(route))
+      continue;
+    const detail = detailOf(route.entityRef);
+    if (!detail || detail === route) continue;
+    for (const link of [...links.values()]) {
+      if (link.sourceRouteId !== detail.id || link.rel === 'self') continue;
+      addLink(
+        route,
+        byId.get(link.targetRouteId)!,
+        link.rel,
+        link.cardinality,
+        link.name,
+      );
+    }
+    for (const target of actions.get(detail.id)?.values() ?? [])
+      addAction(route, target);
+  }
+  // An RFP can accept more than one model of proposal.
+  const proposalsBySource = new Map<string, HypermediaLink[]>();
+  for (const link of links.values()) {
+    if (link.rel !== 'ev:proposals') continue;
+    const group = proposalsBySource.get(link.sourceRouteId) ?? [];
+    group.push(link);
+    proposalsBySource.set(link.sourceRouteId, group);
+  }
+  for (const group of proposalsBySource.values())
+    if (group.length > 1) for (const link of group) link.cardinality = 'many';
+
   const affordances: HypermediaAffordance[] = [];
   for (const [sourceRouteId, targets] of actions) {
     const keys = createSegmentAllocator(
