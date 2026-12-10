@@ -10,6 +10,18 @@
           "templated": true
         }
       ],
+      "ev:child-annual-target": {
+        "href": "/performance-agreements/{contractId}/annual-target",
+        "templated": true
+      },
+      "ev:child-quarter-reviews": {
+        "href": "/performance-agreements/{contractId}/quarter-reviews",
+        "templated": true
+      },
+      "ev:child-quarterly-targets": {
+        "href": "/performance-agreements/{contractId}/quarterly-targets",
+        "templated": true
+      },
       "ev:request-annual-target": {
         "href": "/performance-agreements/{contractId}/annual-target",
         "templated": true

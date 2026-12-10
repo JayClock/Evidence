@@ -16,7 +16,7 @@
     "id": "sprint-delivery",
     "name": "研发敏捷迭代交付",
     "version": "1.0.0",
-    "digest": "sha256:df02c38f42c747f105f668a786c5e13fb5d62ceed38c49466c6bf14637246ada",
+    "digest": "sha256:c552c02fa4abb4f979dea5d5a0627d187efd6703bc15e0dda66476e6d5c12d91",
     "mediaType": "application/hal+json"
   },
   "env": {

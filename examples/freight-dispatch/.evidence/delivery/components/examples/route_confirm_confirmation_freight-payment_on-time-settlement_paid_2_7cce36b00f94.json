@@ -10,6 +10,10 @@
           "templated": true
         }
       ],
+      "ev:contract": {
+        "href": "/freight-settlements/{contractId}",
+        "templated": true
+      },
       "ev:request": [
         {
           "href": "/freight-payment-requests/{freightPaymentRequestId}",

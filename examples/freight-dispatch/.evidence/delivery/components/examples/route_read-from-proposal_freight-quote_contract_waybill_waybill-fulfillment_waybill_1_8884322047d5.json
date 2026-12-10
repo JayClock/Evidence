@@ -1,0 +1,36 @@
+{
+  "description": "托运需求方在货运撮合渠道接受承运报价方的《司机运费报价》，签发《货物运单》，运费合计850元。运单约定8月3日 09:00（UTC）前送达，每逾期一天扣25元。",
+  "summary": "waybill-fulfillment#waybill",
+  "value": {
+    "_links": {
+      "curies": [
+        {
+          "href": "https://evidence.local/rels/{rel}",
+          "name": "ev",
+          "templated": true
+        }
+      ],
+      "ev:request-cargo-signoff": {
+        "href": "/waybills/{contractId}/cargo-signoff",
+        "templated": true
+      },
+      "ev:request-dispatch": {
+        "href": "/waybills/{contractId}/dispatch",
+        "templated": true
+      },
+      "ev:request-loading": {
+        "href": "/waybills/{contractId}/loading",
+        "templated": true
+      },
+      "ev:request-unloading": {
+        "href": "/waybills/{contractId}/unloading",
+        "templated": true
+      },
+      "self": {
+        "href": "/waybills/{contractId}",
+        "templated": true
+      }
+    },
+    "id": "on-time-settlement-waybill"
+  }
+}

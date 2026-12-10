@@ -1,0 +1,43 @@
+{
+  "description": "研发团队向产品负责人登记《用户故事确认》，确认 SAVE-08 已完成。这条完成记录引用了团队认领的《代办清单确认》。",
+  "summary": "complete-sprint-stories#save",
+  "value": {
+    "_embedded": {
+      "ev:user-stories": [
+        {
+          "_links": {
+            "curies": [
+              {
+                "href": "https://evidence.local/rels/{rel}",
+                "name": "ev",
+                "templated": true
+              }
+            ],
+            "self": {
+              "href": "/user-stories/{userStoryId}",
+              "templated": true
+            }
+          },
+          "backlog_id": "complete-sprint-stories-committed",
+          "confirmed_at": "2026-05-13T12:00:00Z",
+          "id": "complete-sprint-stories-save",
+          "story_key": "SAVE-08"
+        }
+      ]
+    },
+    "_links": {
+      "curies": [
+        {
+          "href": "https://evidence.local/rels/{rel}",
+          "name": "ev",
+          "templated": true
+        }
+      ],
+      "self": {
+        "href": "/sprint-plans/{contractId}/user-stories",
+        "templated": true
+      }
+    },
+    "total": 1
+  }
+}

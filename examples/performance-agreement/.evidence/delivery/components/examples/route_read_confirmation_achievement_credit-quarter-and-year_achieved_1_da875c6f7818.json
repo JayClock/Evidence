@@ -30,6 +30,18 @@
         "href": "/performance-agreements/{contractId}/quarter-reviews",
         "templated": true
       },
+      "ev:upstream": [
+        {
+          "href": "/annual-target-confirmations/{annualTargetConfirmationId}",
+          "name": "confirmation.annual-target",
+          "templated": true
+        },
+        {
+          "href": "/quarterly-target-confirmations/{quarterlyTargetConfirmationId}",
+          "name": "confirmation.quarterly-target",
+          "templated": true
+        }
+      ],
       "self": {
         "href": "/achievements/{achievementId}",
         "templated": true

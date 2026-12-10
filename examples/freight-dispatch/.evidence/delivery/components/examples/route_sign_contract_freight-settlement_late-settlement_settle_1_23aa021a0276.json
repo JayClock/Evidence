@@ -10,6 +10,14 @@
           "templated": true
         }
       ],
+      "ev:child-freight-payment": {
+        "href": "/freight-settlements/{contractId}/freight-payment",
+        "templated": true
+      },
+      "ev:child-invoice": {
+        "href": "/freight-settlements/{contractId}/invoice",
+        "templated": true
+      },
       "ev:request-freight-payment": {
         "href": "/freight-settlements/{contractId}/freight-payment",
         "templated": true
@@ -18,6 +26,18 @@
         "href": "/freight-settlements/{contractId}/invoice",
         "templated": true
       },
+      "ev:upstream": [
+        {
+          "href": "/cargo-signoff-confirmations/{cargoSignoffConfirmationId}",
+          "name": "confirmation.cargo-signoff",
+          "templated": true
+        },
+        {
+          "href": "/unloading-confirmations/{unloadingConfirmationId}",
+          "name": "confirmation.unloading",
+          "templated": true
+        }
+      ],
       "self": {
         "href": "/freight-settlements/{contractId}",
         "templated": true

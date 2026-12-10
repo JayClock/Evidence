@@ -98,6 +98,7 @@
       "f8ad0bcf-e6c0-52c7-9ad6-be40f2e40d2b"
     ],
     "capabilities": [],
+    "channelBasisRef": "f8ad0bcf-e6c0-52c7-9ad6-be40f2e40d2b",
     "readAllowedRoles": [
       "27b2d78f-4da4-5893-b0d8-49f6d5aa7794",
       "1adcf302-bead-54f7-93cf-98115bcce8a3"

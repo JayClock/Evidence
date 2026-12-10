@@ -18,6 +18,13 @@
         "href": "/performance-agreements/{contractId}",
         "templated": true
       },
+      "ev:downstream": [
+        {
+          "href": "/quarter-locks/{quarterLockId}",
+          "name": "confirmation.quarter-lock",
+          "templated": true
+        }
+      ],
       "ev:request": [
         {
           "href": "/quarter-review-requests/{quarterReviewRequestId}",

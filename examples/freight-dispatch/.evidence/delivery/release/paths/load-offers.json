@@ -46,7 +46,7 @@
             }
           }
         },
-        "description": "发起货源询价单，向对方征询方案",
+        "description": "发起货源询价单",
         "headers": {
           "Location": {
             "description": "新凭证地址",
@@ -115,7 +115,7 @@
         "RoleHeader": []
       }
     ],
-    "summary": "发起货源询价单，向对方征询方案",
+    "summary": "发起货源询价单",
     "tags": [
       "flow:pre_contract"
     ]

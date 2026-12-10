@@ -14,6 +14,22 @@
         "href": "/waybills/{contractId}/loading/confirmation",
         "templated": true
       },
+      "ev:confirmations": [
+        {
+          "href": "/waybills/{contractId}/loading/confirmation",
+          "name": "confirmation.loading",
+          "templated": true
+        }
+      ],
+      "ev:contract": {
+        "href": "/waybills/{contractId}",
+        "templated": true
+      },
+      "ev:result": {
+        "href": "/loading-confirmations/{loadingConfirmationId}",
+        "name": "confirmation.loading",
+        "templated": true
+      },
       "self": {
         "href": "/loading-requests/{loadingRequestId}",
         "templated": true

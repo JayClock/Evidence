@@ -10,6 +10,11 @@
           "templated": true
         }
       ],
+      "ev:proposals": {
+        "href": "/load-offers/{offerId}/freight-quote",
+        "name": "proposal.freight-quote",
+        "templated": true
+      },
       "ev:propose-freight-quote": {
         "href": "/load-offers/{offerId}/freight-quote",
         "templated": true

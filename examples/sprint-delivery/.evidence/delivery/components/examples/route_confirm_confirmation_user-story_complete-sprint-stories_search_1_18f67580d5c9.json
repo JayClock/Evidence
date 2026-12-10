@@ -10,6 +10,10 @@
           "templated": true
         }
       ],
+      "ev:contract": {
+        "href": "/sprint-plans/{contractId}",
+        "templated": true
+      },
       "ev:request": [
         {
           "href": "/backlog-requests/{backlogRequestId}",
@@ -21,6 +25,13 @@
         "href": "/sprint-plans/{contractId}/sprint-review",
         "templated": true
       },
+      "ev:upstream": [
+        {
+          "href": "/backlog-confirmations/{backlogConfirmationId}",
+          "name": "confirmation.backlog",
+          "templated": true
+        }
+      ],
       "self": {
         "href": "/user-stories/{userStoryId}",
         "templated": true

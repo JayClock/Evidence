@@ -14,6 +14,22 @@
         "href": "/sprint-plans/{contractId}/sprint-review/confirmation",
         "templated": true
       },
+      "ev:confirmations": [
+        {
+          "href": "/sprint-plans/{contractId}/sprint-review/confirmation",
+          "name": "confirmation.sprint-review",
+          "templated": true
+        }
+      ],
+      "ev:contract": {
+        "href": "/sprint-plans/{contractId}",
+        "templated": true
+      },
+      "ev:result": {
+        "href": "/sprint-review-confirmations/{sprintReviewConfirmationId}",
+        "name": "confirmation.sprint-review",
+        "templated": true
+      },
       "self": {
         "href": "/sprint-review-requests/{sprintReviewRequestId}",
         "templated": true

@@ -223,7 +223,7 @@
   "environments/test.bru": "5bc88e7f7b38ef357354fa979cf2171640ce18bc8691fd2a1a26e554f83ffbcc",
   "evidence-acceptance.json": "d0777778c43faa062fe1574407995587cb35602bd2ea59010dd2702fdaabf764",
   "evidence.arazzo.json": "9b99a10267330f9aa74551f5b89ff85910b30587a66453de099fd0aea6ca4a97",
-  "index/manifest.json": "c39eb64ad752e116b8d1ad502abbf6967054ed9d6467693d30b41ad228749cab",
+  "index/manifest.json": "d3227e39cbea46fc83896a05f11325507dc9ae50f812ea49164fda7594016093",
   "index/slices/confirmConfirmationBacklog.json": "14e337b4d1a4f0d062e60b8e710caa0fc5e6e91767598e8705984c4a56f080b2",
   "index/slices/confirmConfirmationSprintReview.json": "efaf43575c039e2af3c395175b0d8e34ea7dd990e903f8aee2ff78753c52c774",
   "index/slices/confirmConfirmationUserStory.json": "575f751fdc4f78f539160e237f448c3a03fec8c6423c673453b9c68fa8a90421",

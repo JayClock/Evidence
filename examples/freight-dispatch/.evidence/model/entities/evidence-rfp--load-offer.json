@@ -3,6 +3,7 @@
   "id": "bfc51985-7014-55f1-bc0c-b0c7a40126b1",
   "category": "evidence",
   "kind": "rfp",
+  "subjectMatter": "service",
   "name": "Load RFP",
   "label": "货源询价单",
   "contextRef": "b2b61a5c-8988-595a-8ce7-9a393eb19e48",

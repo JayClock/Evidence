@@ -16,7 +16,7 @@
     "id": "performance-agreement",
     "name": "组织内部绩效协议",
     "version": "1.0.0",
-    "digest": "sha256:840c71991438e0c44ab41b5a6b1176d2f1ebe0048027a1a492a7d2a7ece59487",
+    "digest": "sha256:42016961ac85fa9cfe00a709b180bb9e300adc359faae1842600a5a6d340e76e",
     "mediaType": "application/hal+json"
   },
   "env": {

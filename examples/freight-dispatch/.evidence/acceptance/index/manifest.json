@@ -16,7 +16,7 @@
     "id": "freight-dispatch",
     "name": "三方货运调度与托运履约",
     "version": "1.0.0",
-    "digest": "sha256:57282a98056d614c8d27d889a7be915bd6498615ee1d8b6f0aa23d3a06b28d47",
+    "digest": "sha256:7cee3d0043ac065e90fa952c0aef8dde67e395619e0791121efbd60800c7515a",
     "mediaType": "application/hal+json"
   },
   "env": {
@@ -259,7 +259,7 @@
       "tier": "smoke",
       "dependsOn": [],
       "dependsOnDomainSeeds": false,
-      "digest": "sha256:3ee98ba0bdc96c198f1640eea1ab100de7ae3b80d05cb40b32af8a024c823375",
+      "digest": "sha256:6073acffccc4d70c6e4eb8175bbc88499e1be62c7c17ccbe5b6029c90e6bb82d",
       "file": ".evidence/acceptance/index/slices/openRfpLoadOffer.json"
     },
     {
@@ -273,7 +273,7 @@
         "openRfpLoadOffer"
       ],
       "dependsOnDomainSeeds": false,
-      "digest": "sha256:f27a656789892865ddeaa53d4187b60ed963fccd1f5f14d8238368b25cf9d42b",
+      "digest": "sha256:944ac7648dab63c251f33fc07eff146cc1a81415d26efbeb144cc0b679a485f3",
       "file": ".evidence/acceptance/index/slices/proposeProposalFreightQuote.json"
     },
     {
@@ -371,7 +371,7 @@
         "proposeProposalFreightQuote"
       ],
       "dependsOnDomainSeeds": false,
-      "digest": "sha256:ff82d81eb5a2a26ff1114ea99739087192071b83fdb7e0de006eb3b669c2f6d8",
+      "digest": "sha256:3c22b49863141fc5ec4fa7962c9ae668df8f8aa53df971a415d7b6af956837e2",
       "file": ".evidence/acceptance/index/slices/sign-from-proposal.freight-quoteContractWaybill.json"
     },
     {

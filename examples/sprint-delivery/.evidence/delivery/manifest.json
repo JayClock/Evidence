@@ -7,12 +7,12 @@
       "sha256": "ba4faa4149a0fbdbab3912f62c5465f4c03e1b56dc96f4bc4c3235761dadf590"
     },
     "components/examples/route_confirm_confirmation_backlog_complete-sprint-stories_committed_1_e9dcc6944cd9.json": {
-      "bytes": 982,
-      "sha256": "836b4643482656db7580dd365cb0759251b664b2cbbb5d19fef8d56930e405cd"
+      "bytes": 1262,
+      "sha256": "6e896f3523a87920d8efa05a39c86e3dc7e6ebff9e82b8a6cdffa2a8f62bbe29"
     },
     "components/examples/route_confirm_confirmation_sprint-review_complete-sprint-stories_accepted_1_233662653c0d.json": {
-      "bytes": 859,
-      "sha256": "8b9ebe7195192b99c8de4c0706f0d73a3b177770c97dd9d7a7ab7efc283edc08"
+      "bytes": 963,
+      "sha256": "c51b9280df11acbf361d120afc7cc7588461b82b2abbc176ee50793a57e3c377"
     },
     "components/examples/route_confirm_confirmation_sprint-review_complete-sprint-stories_accepted_1_ad99d1594acd.json": {
       "bytes": 274,
@@ -23,24 +23,48 @@
       "sha256": "192be7c1f9f567983d288377539fb9e6a0c8d283d7bb887b7fec80f037c689b8"
     },
     "components/examples/route_confirm_confirmation_user-story_complete-sprint-stories_save_2_c6766f99fbb9.json": {
-      "bytes": 993,
-      "sha256": "4b86c1b8d5c213a80b42d05e1bee1389425c0aa3a6ad69e33457ffa2e6d525d6"
+      "bytes": 1287,
+      "sha256": "618a03c6c23d2997a4a31d5135a0f2819bb8c8b680ed3a519a8e3cdf86fdbb97"
     },
     "components/examples/route_confirm_confirmation_user-story_complete-sprint-stories_search_1_18f67580d5c9.json": {
-      "bytes": 1004,
-      "sha256": "078246cba0bb33ceb3b2b4b6e674c226f545cec8a144713ce780a0759a5018e1"
+      "bytes": 1298,
+      "sha256": "5e6e73ef6ab0f7de5d0f60344727a75ae700bfd710cfa378c177f2fa63aae76a"
     },
     "components/examples/route_confirm_confirmation_user-story_complete-sprint-stories_search_1_2eae3a497bd2.json": {
       "bytes": 282,
       "sha256": "dcd87c8020555d0367e6b2acac842776f6a0b61389a4a3985d185923e90ee081"
+    },
+    "components/examples/route_list_confirmation_user-story_complete-sprint-stories_save_2_9f424d7b7a70.json": {
+      "bytes": 1172,
+      "sha256": "a7d59615905bbd55b2e890d20886fcfb1afb8e98c34eaec956cb99d239d2bba1"
+    },
+    "components/examples/route_list_confirmation_user-story_complete-sprint-stories_search_1_b3d29a0318eb.json": {
+      "bytes": 1183,
+      "sha256": "530fd538c0ae0f2debec384f228e2ffb79ee11a75858e9679f107817bbabb804"
+    },
+    "components/examples/route_read-from-contract_sprint-plan_request_backlog_complete-sprint-stories_backlog_1_3b05bea48b53.json": {
+      "bytes": 1609,
+      "sha256": "f5e9445333ccc676b0d3924810bb9a3ecee1490c89d2de378e9770f98abd3310"
+    },
+    "components/examples/route_read-from-contract_sprint-plan_request_sprint-review_complete-sprint-stories_review_1_de1f6bb798f0.json": {
+      "bytes": 1348,
+      "sha256": "000ef528ed2c6a0ee86c7b7d7cbbe84567799d62c67a65a6e3a3285901c71694"
+    },
+    "components/examples/route_read-from-request_backlog_confirmation_backlog_complete-sprint-stories_committed_1_e3ecdb3664c3.json": {
+      "bytes": 1262,
+      "sha256": "6e896f3523a87920d8efa05a39c86e3dc7e6ebff9e82b8a6cdffa2a8f62bbe29"
+    },
+    "components/examples/route_read-from-request_sprint-review_confirmation_sprint-review_complete-sprint-stories_accepted_1_12f4686ce7ef.json": {
+      "bytes": 963,
+      "sha256": "c51b9280df11acbf361d120afc7cc7588461b82b2abbc176ee50793a57e3c377"
     },
     "components/examples/route_read_confirmation_backlog_complete-sprint-stories_committed_1.json": {
       "bytes": 681,
       "sha256": "a8895639cb083db2fba8c32c1ae75c7fde85752bd54c0a555bae0ca0411bfb82"
     },
     "components/examples/route_read_confirmation_backlog_complete-sprint-stories_committed_1_182be9155e31.json": {
-      "bytes": 1086,
-      "sha256": "a48953e68723a1a865d0ad29f4e0fe2670d07c4fc44e7935c826432e6ab12a43"
+      "bytes": 1262,
+      "sha256": "6e896f3523a87920d8efa05a39c86e3dc7e6ebff9e82b8a6cdffa2a8f62bbe29"
     },
     "components/examples/route_read_confirmation_sprint-review_complete-sprint-stories_accepted_1.json": {
       "bytes": 668,
@@ -55,60 +79,60 @@
       "sha256": "322b3d9aac62a86d32ab734e12a044e89b3e9acc9a8574fb617022a07dec3a2d"
     },
     "components/examples/route_read_confirmation_user-story_complete-sprint-stories_save_2_3baf344887ce.json": {
-      "bytes": 1097,
-      "sha256": "b0ea96fa108dc4749c455ff148c01a9ebc569387de9f8d3aaf7d4c2f6fd12f58"
+      "bytes": 1287,
+      "sha256": "618a03c6c23d2997a4a31d5135a0f2819bb8c8b680ed3a519a8e3cdf86fdbb97"
     },
     "components/examples/route_read_confirmation_user-story_complete-sprint-stories_search_1.json": {
       "bytes": 699,
       "sha256": "76cbfe97d508394a29c7c43dafb8abac716a3f9263302c28a952ce9631a41309"
     },
     "components/examples/route_read_confirmation_user-story_complete-sprint-stories_search_1_cf6d7e583444.json": {
-      "bytes": 1108,
-      "sha256": "5593afa0a19b29e7544718a54b15125e87284f69e117bc93c7ed7de1efe91b75"
+      "bytes": 1298,
+      "sha256": "5e6e73ef6ab0f7de5d0f60344727a75ae700bfd710cfa378c177f2fa63aae76a"
     },
     "components/examples/route_read_contract_sprint-plan_complete-sprint-stories_plan_1.json": {
       "bytes": 630,
       "sha256": "87cbf03d346f1a5c3ae3ca694b26a3dfade542721a77ef139c43611ba3e795ac"
     },
     "components/examples/route_read_contract_sprint-plan_complete-sprint-stories_plan_1_6d3ff695f2ab.json": {
-      "bytes": 880,
-      "sha256": "d61485ef7297dfeef1990fd2a5f9f5c5d743a622c526fd2857db1c9ed1199dc6"
+      "bytes": 1126,
+      "sha256": "a23f3378205b10c802985f6ca999cbb7da6c38c88f81b53b73e8e9cf118a4a18"
     },
     "components/examples/route_read_request_backlog_complete-sprint-stories_backlog_1.json": {
       "bytes": 691,
       "sha256": "c566f9b6daaea8b61401b575580e412e47620b00eb340974a517967e7f566927"
     },
     "components/examples/route_read_request_backlog_complete-sprint-stories_backlog_1_670811a92197.json": {
-      "bytes": 1258,
-      "sha256": "197e4f181457024eb5b88d2872098b5e0b16dad3ae4eac149f43c6543554f83a"
+      "bytes": 1609,
+      "sha256": "f5e9445333ccc676b0d3924810bb9a3ecee1490c89d2de378e9770f98abd3310"
     },
     "components/examples/route_read_request_sprint-review_complete-sprint-stories_review_1.json": {
       "bytes": 713,
       "sha256": "1123072abd1b25ff1cab27b3b2683574daa3ea7f5062494739ea5ef81411da44"
     },
     "components/examples/route_read_request_sprint-review_complete-sprint-stories_review_1_e7a1f2d20c5d.json": {
-      "bytes": 1140,
-      "sha256": "8e4eb6c6e9149c2c48b4e736e765dd453183b58062a1f23e8d818cc72d3e95e8"
+      "bytes": 1348,
+      "sha256": "000ef528ed2c6a0ee86c7b7d7cbbe84567799d62c67a65a6e3a3285901c71694"
     },
     "components/examples/route_request_request_backlog_complete-sprint-stories_backlog_1_358be5b6903b.json": {
       "bytes": 279,
       "sha256": "3958cfe47afb21b649e8e9f4dfc6fe2672f3296433268c8570f601d9a303af64"
     },
     "components/examples/route_request_request_backlog_complete-sprint-stories_backlog_1_ec54512fcc4a.json": {
-      "bytes": 823,
-      "sha256": "56ebf4025e615d043aa462a0010b9fb8599f33bceb6bc0c93a76cb14549b5f4f"
+      "bytes": 1609,
+      "sha256": "f5e9445333ccc676b0d3924810bb9a3ecee1490c89d2de378e9770f98abd3310"
     },
     "components/examples/route_request_request_sprint-review_complete-sprint-stories_review_1_08ed7647816c.json": {
-      "bytes": 857,
-      "sha256": "9d539667e051fa855c866067693ae35ce900a3bf65216b6730b2c926b9951ce1"
+      "bytes": 1348,
+      "sha256": "000ef528ed2c6a0ee86c7b7d7cbbe84567799d62c67a65a6e3a3285901c71694"
     },
     "components/examples/route_request_request_sprint-review_complete-sprint-stories_review_1_362605e38f2e.json": {
       "bytes": 289,
       "sha256": "d8663299a8346bd40148837a8500b7b3eb482b40543925aa324e78d2803035aa"
     },
     "components/examples/route_sign_contract_sprint-plan_complete-sprint-stories_plan_1_511f58ae7f93.json": {
-      "bytes": 880,
-      "sha256": "d61485ef7297dfeef1990fd2a5f9f5c5d743a622c526fd2857db1c9ed1199dc6"
+      "bytes": 1126,
+      "sha256": "a23f3378205b10c802985f6ca999cbb7da6c38c88f81b53b73e8e9cf118a4a18"
     },
     "components/examples/route_sign_contract_sprint-plan_complete-sprint-stories_plan_1_83ab30066cb4.json": {
       "bytes": 274,
@@ -138,6 +162,14 @@
       "bytes": 1727,
       "sha256": "8560df9f0aebf6c1c617f4b79f242ef95a8a6206a5835a5a066369fd344f2f1f"
     },
+    "components/schemas/confirmation_user-storyCollection.json": {
+      "bytes": 594,
+      "sha256": "2de73740473dd652b7c457c736a7c3ed1260de111c97ab363e70821006e91aa4"
+    },
+    "components/schemas/confirmation_user-storySummary.json": {
+      "bytes": 649,
+      "sha256": "808cb2e30c821f68e9b865c5d34ffd930010b96dceb983aac3a39d48343f7c8e"
+    },
     "components/schemas/contract_sprint-plan.json": {
       "bytes": 1031,
       "sha256": "02834f9432e6637048e28efc58144b2949ba73171b385f9ae8b0a720c31b96f9"
@@ -151,56 +183,56 @@
       "sha256": "7855f03f469723742c99a6461972e3ac43f6a3c9186d126dc373f161d0382cb6"
     },
     "openapi.json": {
-      "bytes": 9869,
-      "sha256": "a537e73f022e9e3387aed1be4860a6e182bfba25d6b6830bf9c55426b1af8f2a"
+      "bytes": 12099,
+      "sha256": "21bb294fd22a13a1503366907d7fbf5abfe2f39282d15083ceb970aa7db6e608"
     },
     "paths/backlog-confirmations--backlogConfirmationId.json": {
-      "bytes": 3345,
-      "sha256": "776e654eb589e37e20c98b2fa0650239864472d8e4414973ca45b184372c66fb"
+      "bytes": 3576,
+      "sha256": "fe34ac6bca81d0bc5125e0d8888f057f52c8708db1998aa6f13a6523c2de6b7e"
     },
     "paths/backlog-requests--backlogRequestId.json": {
-      "bytes": 1986,
-      "sha256": "06325f32ca9594665595a95246c9a242ccdaf185f4b621bf70b8888d5a5298b0"
+      "bytes": 2276,
+      "sha256": "22326665346e11b712c68e108dd95b56bde61b900df87f5e8530b6372a985676"
     },
     "paths/sprint-plans--contractId--backlog--confirmation.json": {
-      "bytes": 3006,
-      "sha256": "7f6552923d2683010908b17676b02d5d8af11a04553c824ef3014e50d735881f"
+      "bytes": 6980,
+      "sha256": "df50b915b30f5bb2daf61c66e8c2b36bfb6df1a427092474667a3c8316fb4d43"
     },
     "paths/sprint-plans--contractId--backlog.json": {
-      "bytes": 3608,
-      "sha256": "1587c2ec7aa6ad6813c58e0c2eb2f76b998ab8a72621149eed150e3e46032e44"
+      "bytes": 6302,
+      "sha256": "e69399e8e26a7d374ef68e793c607a6e53f9cbd46fb132fe574cd005e1ae7939"
     },
     "paths/sprint-plans--contractId--sprint-review--confirmation.json": {
-      "bytes": 3587,
-      "sha256": "590decda4fad7fbe57cf6721e7437018462c03aa6170aed0a5744964092a9aa8"
+      "bytes": 7600,
+      "sha256": "29e436165f4659bcd4359afa6c72c6949657c8da9d40f5aa7328349eecc40846"
     },
     "paths/sprint-plans--contractId--sprint-review.json": {
-      "bytes": 3089,
-      "sha256": "c5356d27b36677b2aaf2598ed619431b3870c6f8b0bea1788161eeead1616c27"
+      "bytes": 5804,
+      "sha256": "514e64f39d304536fd100124a2a80f0db668e0f1bf430489a65feec9aaebee78"
     },
     "paths/sprint-plans--contractId--user-stories.json": {
-      "bytes": 3698,
-      "sha256": "0e0bdedee1c694aeef6780e4d644ccfa7678ebfb9ef18ca48c58cdd8fa304087"
+      "bytes": 6588,
+      "sha256": "02f3af6ea14ed15281b9ea7e49b82ea5b34c223d0a18ef76690b7dff275d1e7c"
     },
     "paths/sprint-plans--contractId.json": {
-      "bytes": 1993,
-      "sha256": "99e4ee24efd04355fa137c9e7ab28a9323f3910ae6f5afae93aec37e0da294ee"
+      "bytes": 2283,
+      "sha256": "99b0cb9f38e473ac59a20f8379812b022c653ff3542621b8b3b7e90f66bad75e"
     },
     "paths/sprint-plans.json": {
-      "bytes": 3061,
-      "sha256": "f9cc9b72fb9ec7bbb77afb2deea7a982b0fcd71dee0e3079af72e53380ff4f43"
+      "bytes": 3410,
+      "sha256": "5d03100080edd06ef61a23aef828f86f7965070a83068dcfdf04f6a01bd46920"
     },
     "paths/sprint-review-confirmations--sprintReviewConfirmationId.json": {
-      "bytes": 3371,
-      "sha256": "7553e45d18b36761412880791771641201f28848b40e4886ad3cd3776bd0e832"
+      "bytes": 3602,
+      "sha256": "fa3902fa0fa095e7c91a4dd245c95b656f8122d7c60fdf51a9441e27e6062602"
     },
     "paths/sprint-review-requests--sprintReviewRequestId.json": {
-      "bytes": 2012,
-      "sha256": "12a37ccaad54ab5062655d336cc65d00404eea1147d139e820264fc75fe4da66"
+      "bytes": 2302,
+      "sha256": "94333e7b2c3fe103717bc01bf2f9c8783ceb83c85df4e0b74dd8726341b9ff8c"
     },
     "paths/user-stories--userStoryId.json": {
-      "bytes": 3575,
-      "sha256": "167ec0d5619f0f1b6f17e9df8143d3f69a4cd2f409cf14f0a0278276da3fd3d4"
+      "bytes": 3806,
+      "sha256": "ec156c4221176067ae2fc9e1a0e0e4f4c82906c2f0f23433c62d2620d29f19d7"
     }
   }
 }

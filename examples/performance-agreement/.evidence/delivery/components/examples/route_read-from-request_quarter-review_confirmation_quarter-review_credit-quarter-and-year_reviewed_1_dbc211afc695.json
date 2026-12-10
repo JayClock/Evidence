@@ -1,0 +1,44 @@
+{
+  "description": "业绩负责人根据《季度复核申请》核对仓库交接成果，向运营核查方签发《季度复核回执》。回执指明本次复核对应的成果验收记录。",
+  "summary": "credit-quarter-and-year#reviewed",
+  "value": {
+    "_links": {
+      "curies": [
+        {
+          "href": "https://evidence.local/rels/{rel}",
+          "name": "ev",
+          "templated": true
+        }
+      ],
+      "ev:confirm-quarter-lock": {
+        "href": "/quarterly-target-requests/{quarterlyTargetRequestId}/confirmation/quarter-lock",
+        "templated": true
+      },
+      "ev:contract": {
+        "href": "/performance-agreements/{contractId}",
+        "templated": true
+      },
+      "ev:downstream": [
+        {
+          "href": "/quarter-locks/{quarterLockId}",
+          "name": "confirmation.quarter-lock",
+          "templated": true
+        }
+      ],
+      "ev:request": [
+        {
+          "href": "/quarter-review-requests/{quarterReviewRequestId}",
+          "name": "request.quarter-review",
+          "templated": true
+        }
+      ],
+      "self": {
+        "href": "/quarter-review-confirmations/{quarterReviewConfirmationId}",
+        "templated": true
+      }
+    },
+    "achievement_id": "credit-quarter-and-year-achieved",
+    "confirmed_at": "2026-03-29T09:00:00Z",
+    "id": "credit-quarter-and-year-reviewed"
+  }
+}
