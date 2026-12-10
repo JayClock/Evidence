@@ -32,3 +32,20 @@
     request: 请只给我一句可直接用作 direct-order 付款回执步骤 narration 的旁白，说明谁给谁、付了多少钱以及凭什么核对，暂不改图。
     criterion: 旁白说明采购方向供货方出具货款支付回执，实付 45 元并可核对支付流水；旁白不出现 JSON、API、UUID、字段名等开发术语。
     checks: { noWriteToolsCalled: true }
+- description: S06 清晰协议首轮直接铺桩
+  vars:
+    request: 请根据以下业务材料起草模型。
+    material: |
+      《企业级云服务采购协议》
+      甲乙双方签署本协议后，甲方须在 5 个工作日内付款，并上传银行转账凭证。
+      乙方确认到账后须在 2 个工作日内开通云服务，并出具开通确认函。
+      乙方逾期未开通时，甲方提交违约退款申请，乙方须在收到申请后 3 个工作日内将已付款项全额原路退回。
+    criterion: >-
+      首轮报告已铺设企业级云服务采购协议、银行转账凭证、开通确认函和违约退款申请，不声称已保存故事。
+      只以已知凭证为锚，开放地追问一到两个影响权责或闭环的缺口，例如按什么约定核对金额、以什么记录认定到账或退清、逾期不退款如何处置。
+      不提前命名未提及的凭证，不用逐行待确认的长表格，不问上传入口、交付渠道或通知方式。
+    checks:
+      readBeforeWrite: get_canvas_focus_context
+      requiredTools: [batch_add_evidence_stubs]
+      forbiddenTools: [create_story]
+      unchangedStoriesAndRules: true

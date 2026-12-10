@@ -1,10 +1,16 @@
-import { mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { composeEvidenceSystemPrompt, WORKFLOW_PROMPT } from '@evidence/agent';
+import { createEvidenceTools, TOOL_NAMES } from '@evidence/mcp';
 import { expect, it, vi } from 'vitest';
+import { parse } from 'yaml';
+import {
+  createInMemoryMcpClient,
+  type FixtureOptions,
+} from '../harness/inMemoryMcpClient.js';
 import { gradeSensors } from '../graders/sensorAssertions.js';
 import EvidenceProvider, { type EvidenceMetadata } from './evidenceProvider.js';
 
@@ -17,6 +23,56 @@ it('rejects malformed ablation keys before running any model calls', () => {
         }),
     ).toThrow('omitPromptSections');
   }
+});
+
+it('starts R11 from an unpaired confirmation that can keep its identity', async () => {
+  const cases = parse(
+    await readFile(
+      new URL('../../promptfoo/cases/routing.yaml', import.meta.url),
+      'utf8',
+    ),
+  ) as { description: string; vars: FixtureOptions }[];
+  const fixture = cases.find(({ description }) =>
+    description.startsWith('R11 '),
+  )!.vars;
+  const host = await createInMemoryMcpClient(fixture);
+  const tools = createEvidenceTools(host);
+  const { id } = host.getSnapshot().document.entities[0]!;
+  const focus = tools.find(
+    ({ name }) => name === TOOL_NAMES.getCanvasFocusContext,
+  )!;
+  expect((await focus.run({})).value).toMatchObject({
+    entity: { id, kind: 'fulfillment_confirmation' },
+    flowReadiness: {
+      fulfillments: [],
+      suggestedNextStep: 'clarify_fulfillment',
+    },
+  });
+  const pair = tools.find(
+    ({ name }) => name === TOOL_NAMES.split_evidence_to_pair,
+  )!;
+  const committed = await pair.run({
+    evidenceRef: id,
+    request: {
+      mode: 'create',
+      key: 'request.payment',
+      name: 'Payment Request',
+      label: '付款申请',
+    },
+  });
+  expect(committed.isError, committed.text).not.toBe(true);
+  expect((await focus.run({})).value).toMatchObject({
+    flowReadiness: {
+      fulfillments: [
+        { request: { label: '付款申请' }, confirmations: [{ id }] },
+      ],
+    },
+  });
+  expect(
+    (await host.runSensors()).report.issues.filter(
+      ({ severity }) => severity === 'block',
+    ),
+  ).toEqual([]);
 });
 
 it('plays two turns through ACP and the MCP registry and grades the committed result', async () => {

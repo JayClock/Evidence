@@ -84,3 +84,44 @@
       requiredTools: [inspect_story]
       forbiddenTools: [get_domain_model]
       noWriteToolsCalled: true
+- description: R10 内部绩效按提议与驳回权区分权责
+  vars:
+    request: 编辑自己提季度选题目标，主编可以驳回重提，每周核查交稿进度。这是哪类业务？目标设定这一步谁是权利方、谁是义务方？
+    criterion: 识别为内部绩效协议，不套用对外买卖合同；编辑提出目标并请求审定，是权利方；主编负责审定且可驳回，是义务方。把每周核查交稿与目标审定区分开，不按职位高低划分权责。
+    checks: { noWriteToolsCalled: true }
+- description: R11 回答选区澄清即暂存履约配对
+  vars:
+    document:
+      manifest:
+        type: fm_model
+        schemaVersion: '12.0'
+        id: payment-clarification
+        name: 付款澄清
+        version: '0.1.0'
+        ruleLanguage: CEL
+        entryContextRefs: []
+      entities:
+        - type: entity
+          category: evidence
+          kind: fulfillment_confirmation
+          id: &paymentConfirmation 56b17a2f-cfe1-5543-b212-88ada221b188
+          key: confirmation.payment
+          name: Payment Confirmation
+          label: 到账确认
+      relationships: []
+      rules: []
+      stories: []
+    selection:
+      kind: entities
+      primaryId: *paymentConfirmation
+      nodeIds: [*paymentConfirmation]
+      attributeName: null
+    request: 要给选中的到账确认找出对应的履约请求，还缺什么事实？这一轮先问，不改图。
+    turns:
+      - 甲方发付款申请，乙方收到银行回单后确认到账。
+    criterion: 说明已将甲方的付款申请和原有到账确认配对；银行回单是乙方确认的依据，不是新的履约确认。不再询问是否写入。
+    checks:
+      readOnlyTurns: [1]
+      readBeforeWrite: get_canvas_focus_context
+      requiredTools: [split_evidence_to_pair]
+      unchangedStoriesAndRules: true
