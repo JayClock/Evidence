@@ -794,8 +794,17 @@ describe('createEvidenceTools', () => {
     expect(SERVER_INSTRUCTIONS).toMatch(
       /unresolved alternatives[^\n]+without writing/,
     );
-    expect(SERVER_INSTRUCTIONS).toMatch(
-      /clear terms or a service blueprint[^\n]+batch_add_evidence_stubs[^\n]+first turn[^\n]+Do not require create_story/,
+    const firstTurn = SERVER_INSTRUCTIONS.split('\n').find((line) =>
+      line.startsWith('- For a modeling request with clear terms'),
+    );
+    expect(firstTurn).toMatch(
+      /minimum bilateral skeleton in the first turn[^\n]+get_canvas_focus_context[^\n]+create_contract_context[^\n]+identify_subject_matter[^\n]+batch_add_evidence_stubs[^\n]+contextRef, responsibleRoleRef, canonical times and explicit keyData[^\n]+link_channel_response[^\n]+split_evidence_to_pair[^\n]+record_breach_outcome[^\n]+Omit confirmation/,
+    );
+    expect(firstTurn).toContain(
+      'A request may be named from an explicit obligation; never invent names for unknown result or confirmation records.',
+    );
+    expect(firstTurn).toContain(
+      'Do not invent further breach branches or complex CEL for unmodeled capabilities. Do not call create_story, fork_story or roleify_and_invert_dependency in this first turn, or pass forkSource.',
     );
     expect(SERVER_INSTRUCTIONS).toMatch(
       /business facts the user gives or confirms[^\n]+stage only the confirmed change[^\n]+Do not ask for a second approval/,
@@ -1005,16 +1014,19 @@ describe('createEvidenceTools', () => {
       undoable: true,
       diagnostics: [],
     });
-    const result = await tool.run({
+    const input = {
       evidences: [
         {
           key: 'evidence.refund',
           stage: 'fulfillment',
           name: 'Refund Confirmation',
           label: '退款确认',
+          contextRef: 'e0d0675e-06b3-5915-af89-0107287723fe',
+          responsibleRoleRef: '49cf3b57-b5d5-5982-a5a6-dda759fc3da4',
         },
       ],
-    });
+    };
+    const result = await tool.run(input);
     expect(client.commitOperator).toHaveBeenCalledWith(
       expect.objectContaining({
         operator: 'batch_add_evidence_stubs',
@@ -1022,16 +1034,7 @@ describe('createEvidenceTools', () => {
         baseline: expect.any(Object),
         command: {
           operator: 'batch_add_evidence_stubs',
-          input: {
-            evidences: [
-              {
-                key: 'evidence.refund',
-                stage: 'fulfillment',
-                name: 'Refund Confirmation',
-                label: '退款确认',
-              },
-            ],
-          },
+          input,
         },
       }),
     );
@@ -1081,12 +1084,6 @@ describe('createEvidenceTools', () => {
           name: 'Penalty Request',
           label: '违约金申请',
           responsibleRoleRef: '49cf3b57-b5d5-5982-a5a6-dda759fc3da4',
-        },
-        confirmation: {
-          key: 'confirmation.penalty',
-          name: 'Penalty Confirmation',
-          label: '违约金确认',
-          responsibleRoleRef: '60db6e9d-fb72-5844-a565-ecfdfeabe61b',
         },
       },
     });
