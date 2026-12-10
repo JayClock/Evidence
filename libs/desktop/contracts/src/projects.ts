@@ -12,6 +12,8 @@ export interface EvidenceProjectSummary {
   relationshipCount: number;
   ruleCount: number;
   lastOpenedAt: string;
+  /** Fresh availability check, populated when reading recent projects. */
+  exists?: boolean;
 }
 
 /** Parse or FM check finding surfaced next to the dashboard entry. */
@@ -101,6 +103,8 @@ export interface ProjectTemplateMeta {
 export interface CreateProjectInput {
   /** Absolute path of the selected workspace directory. */
   targetPath: string;
+  /** Exclusively create the suggested directory before initializing it. */
+  createDirectory?: true;
   name: string;
   modelId?: string;
   templateId?: ProjectTemplateId;

@@ -124,6 +124,40 @@ describe('projectStore', () => {
     expect(persisted).toHaveLength(1);
   });
 
+  it('checks availability at read time and removes history without deleting projects', async () => {
+    const projectStore = store();
+    const opened = await projectStore.open(projectRoot);
+    if (!opened.success) throw new Error(opened.error);
+    expect(await projectStore.listRecent()).toMatchObject([{ exists: true }]);
+    const targetPath = path.join(tempRoot, 'default', 'another');
+    const created = await projectStore.create({
+      targetPath,
+      createDirectory: true,
+      name: 'Another',
+    });
+    if (!created.success) throw new Error(created.error);
+    expect(
+      await projectStore.create({
+        targetPath,
+        createDirectory: true,
+        name: 'Collision',
+      }),
+    ).toMatchObject({ success: false });
+    await rm(opened.project.modelDirectory, { recursive: true });
+    expect(await projectStore.listRecent()).toMatchObject([
+      { exists: true },
+      { exists: false },
+    ]);
+    await projectStore.removeRecent(opened.project.rootPath);
+    expect(await store().listRecent()).toMatchObject([
+      { rootPath: created.project.rootPath, exists: true },
+    ]);
+    await projectStore.removeRecent(created.project.rootPath);
+    await expect(
+      readFile(workspacePaths(targetPath).manifest, 'utf8'),
+    ).resolves.toContain('Another');
+  });
+
   it('refuses a folder without .evidence/model/model.json', async () => {
     const empty = path.join(tempRoot, 'empty');
 

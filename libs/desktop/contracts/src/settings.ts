@@ -18,10 +18,14 @@ export interface AppPreferences {
   canvasLens: CanvasLens;
   autoUpdate: boolean;
   theme: 'light';
+  defaultProjectsDir: string;
+  reopenLastProject: boolean;
+  closeDashboardOnOpen: boolean;
 }
 
 export interface AppPreferencesSnapshot {
   preferences: AppPreferences;
+  homeDirectory: string;
   autoUpdateDisabledByEnvironment: boolean;
 }
 

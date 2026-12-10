@@ -40,6 +40,9 @@ export const EVIDENCE_IPC_CHANNELS = {
   persistenceStatus: 'evidence:project:persistence-status',
   readPersistenceStatus: 'evidence:project:read-persistence-status',
   recent: 'evidence:project:recent',
+  projectsRemoveRecent: 'evidence:projects:remove-recent',
+  projectsRevealInFinder: 'evidence:projects:reveal-in-finder',
+  projectsResolveDefaultPath: 'evidence:projects:resolve-default-path',
   openEditorWindow: 'evidence:project:open-editor-window',
   updateDeliverySelection: 'evidence:project:update-delivery-selection',
   deliveryLivePreview: 'evidence:project:delivery-live-preview',
@@ -100,6 +103,12 @@ export interface EvidenceDesktopApi {
       listener: (status: PersistenceStatus) => void,
     ) => () => void;
     listRecent: () => Promise<RecentProjectsResult>;
+    removeRecent: (rootPath: string) => Promise<PersistenceResult>;
+    revealInFinder: (rootPath: string) => Promise<void>;
+    resolveDefaultPath: (projectName: string) => Promise<{
+      rootPath: string;
+      baseDir: string;
+    }>;
     /** Optionally hand a new workspace window the source for its first canvas turn. */
     openEditorWindow: (
       rootPath: string,
@@ -127,6 +136,8 @@ export interface EvidenceDesktopApi {
   mcp: EvidenceMcpApi;
   system: {
     platform: NodeJS.Platform;
+    /** Resolve an OS-backed DOM File in the sandboxed preload. */
+    getPathForFile: (file: File) => string;
   };
 }
 

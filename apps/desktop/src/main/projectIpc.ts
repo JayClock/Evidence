@@ -1,7 +1,10 @@
+import { lstatSync } from 'node:fs';
+import path from 'node:path';
 import {
   BrowserWindow,
   dialog,
   ipcMain,
+  shell,
   type OpenDialogOptions,
   type WebContents,
 } from 'electron';
@@ -19,8 +22,48 @@ import {
   type ProjectStore,
 } from '@evidence/desktop-services';
 
+import type { createAppPreferences } from './appPreferences';
+
+function resolveSuggestedPath(baseDir: string, name: string) {
+  const slug =
+    Array.from(
+      name
+        .normalize('NFKC')
+        .toLowerCase()
+        .replace(/[^\p{L}\p{N}]+/gu, '-')
+        .replace(/^-|-$/g, ''),
+    )
+      .slice(0, 48)
+      .join('')
+      .replace(/-$/, '') || 'project';
+  const safeName = /^(con|prn|aux|nul|com[0-9]|lpt[0-9])$/i.test(slug)
+    ? 'project-' + slug
+    : slug;
+  for (let suffix = 1; ; suffix++) {
+    const rootPath = path.join(
+      baseDir,
+      safeName + (suffix === 1 ? '' : '-' + suffix),
+    );
+    try {
+      lstatSync(rootPath); // Files and dangling symlinks also occupy the name.
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code === 'ENOENT')
+        return { rootPath, baseDir };
+      throw error;
+    }
+  }
+}
+
+function isAbsolutePath(value: unknown): value is string {
+  return (
+    typeof value === 'string' && path.isAbsolute(value) && !value.includes('\0')
+  );
+}
+
 export interface ProjectIpcOptions {
   projectStore: ProjectStore;
+  preferences: Pick<ReturnType<typeof createAppPreferences>, 'get'>;
+  closeDashboardFor?: (sender: WebContents) => void;
   openEditorWindow: (rootPath: string, initialPrompt?: string) => unknown;
   ownsProject?: (sender: WebContents, rootPath: string) => boolean;
   takeInitialPrompt?: (sender: WebContents) => string | undefined;
@@ -37,6 +80,8 @@ export interface ProjectIpcOptions {
  */
 export const registerProjectIpc = ({
   projectStore,
+  preferences,
+  closeDashboardFor,
   openEditorWindow,
   ownsProject = () => false,
   takeInitialPrompt,
@@ -156,7 +201,7 @@ export const registerProjectIpc = ({
 
   ipcMain.handle(
     EVIDENCE_IPC_CHANNELS.openEditorWindow,
-    async (_event, rootPath: string, initialPrompt?: string) => {
+    async ({ sender }, rootPath: string, initialPrompt?: string) => {
       if (typeof rootPath !== 'string' || !rootPath.trim())
         throw new Error('缺少项目路径。');
       if (
@@ -165,6 +210,13 @@ export const registerProjectIpc = ({
       )
         throw new Error('业务原文为空或格式无效。');
       await openEditorWindow(rootPath, initialPrompt);
+      if (
+        closeDashboardFor &&
+        (await preferences.get().catch(() => undefined))
+          ?.closeDashboardOnOpen !== false
+      ) {
+        closeDashboardFor(sender);
+      }
     },
   );
 
@@ -181,6 +233,47 @@ export const registerProjectIpc = ({
       } as const;
     }
   });
+
+  ipcMain.handle(
+    EVIDENCE_IPC_CHANNELS.projectsRemoveRecent,
+    async (_event, rootPath: unknown) => {
+      try {
+        if (!isAbsolutePath(rootPath)) throw new Error('项目路径无效。');
+        await projectStore.removeRecent(rootPath);
+        return { success: true } as const;
+      } catch (error) {
+        return {
+          success: false,
+          error: error instanceof Error ? error.message : '无法移除最近项目。',
+        } as const;
+      }
+    },
+  );
+
+  ipcMain.handle(
+    EVIDENCE_IPC_CHANNELS.projectsRevealInFinder,
+    async ({ sender }, rootPath: unknown) => {
+      if (!isAbsolutePath(rootPath)) throw new Error('项目路径无效。');
+      const authorized =
+        ownsProject(sender, rootPath) ||
+        (await projectStore.listRecent()).some(
+          (project) =>
+            project.rootPath === rootPath && project.exists !== false,
+        );
+      if (!authorized) throw new Error('无法显示未打开或已失效的项目。');
+      shell.showItemInFolder(rootPath);
+    },
+  );
+
+  ipcMain.handle(
+    EVIDENCE_IPC_CHANNELS.projectsResolveDefaultPath,
+    async (_event, name: unknown) => {
+      if (typeof name !== 'string' || !name.trim())
+        throw new Error('请填写模型名称。');
+      const { defaultProjectsDir } = await preferences.get();
+      return resolveSuggestedPath(defaultProjectsDir, name);
+    },
+  );
 
   return {
     regenerate: projects.regenerate,

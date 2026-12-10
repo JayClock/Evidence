@@ -4,6 +4,8 @@ import { createLocalConfig } from './localConfig.js';
 import { scaffoldWorkspace } from '@evidence/delivery-pipeline';
 import {
   commitModelDirectory,
+  createWorkspaceRoot,
+  modelDirectoryExists,
   ModelSourceChangedError,
   modelDigestOf,
   openWorkspace,
@@ -35,6 +37,7 @@ export interface ProjectStoreOptions {
 export interface ProjectStore {
   listTemplates: ReturnType<typeof createStarterModels>['listProjectTemplates'];
   listRecent(): Promise<readonly EvidenceProjectSummary[]>;
+  removeRecent(rootPath: string): Promise<void>;
   open(rootPath: string): Promise<OpenProjectResult>;
   /** Writes a starter model to a new workspace. */
   create(input: CreateProjectInput): Promise<CreateProjectResult>;
@@ -142,7 +145,16 @@ export const createProjectStore = ({
   return {
     listTemplates: listProjectTemplates,
     async listRecent() {
-      return readRecent();
+      return readRecent().map((project) => ({
+        ...project,
+        exists: modelDirectoryExists(project.rootPath),
+      }));
+    },
+    async removeRecent(rootPath) {
+      const entries = recentProjectsStore.read();
+      const remaining = entries.filter((item) => item.rootPath !== rootPath);
+      if (remaining.length !== entries.length)
+        recentProjectsStore.save(remaining);
     },
 
     async create(input) {
@@ -152,6 +164,8 @@ export const createProjectStore = ({
           modelId: input.modelId ?? deriveModelId(input.name),
         });
 
+        if (input.createDirectory === true)
+          await createWorkspaceRoot(input.targetPath);
         return await writeProject(input.targetPath, document);
       } catch (error) {
         return { success: false, error: toMessage(error) };

@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { writeFileAtomically } from './adapters/atomicIo.js';
-import { lstatSync, realpathSync, readFileSync } from 'node:fs';
+import { existsSync, lstatSync, realpathSync, readFileSync } from 'node:fs';
 import { mkdir, rename, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { MODEL_MANIFEST_PATH } from '@evidence/model-core';
@@ -193,6 +193,18 @@ function resolveDirectory(rootPath: string) {
   if (!entryAt(root)?.isDirectory())
     throw new Error(`WORKSPACE_NOT_DIRECTORY: ${rootPath}`);
   return workspacePaths(root);
+}
+
+/** A lightweight history check; opening still verifies and parses the workspace. */
+export function modelDirectoryExists(rootPath: string): boolean {
+  return existsSync(workspacePaths(rootPath).model);
+}
+
+/** Claim a new root without ever reusing an occupied path. */
+export async function createWorkspaceRoot(rootPath: string): Promise<void> {
+  if (!path.isAbsolute(rootPath)) throw new Error('项目位置必须是绝对路径。');
+  await mkdir(path.dirname(path.normalize(rootPath)), { recursive: true });
+  await mkdir(rootPath);
 }
 
 export function openWorkspace(rootPath: string) {

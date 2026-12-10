@@ -4,6 +4,7 @@ import {
   app,
   BrowserWindow,
   ipcMain,
+  Menu,
   nativeTheme,
   safeStorage,
   protocol,
@@ -36,7 +37,8 @@ import { registerChainDebugIpc } from './chainDebugIpc';
 import { registerProjectIpc } from './projectIpc';
 import { registerStoryIpc } from './storyIpc';
 import {
-  createDashboardWindow,
+  closeDashboardFor,
+  openOrFocusDashboardWindow,
   listEditorWindows,
   openEditorWindow,
   ownsEditorProject,
@@ -75,7 +77,7 @@ const startApplication = async (): Promise<void> => {
   });
 
   const userData = app.getPath('userData');
-  const preferences = createAppPreferences(userData);
+  const preferences = createAppPreferences(userData, app.getPath('documents'));
   let mcpEndpoint: string | undefined;
   const headlessEntry = path.join(__dirname, 'headless.js');
   const cipher =
@@ -110,6 +112,8 @@ const startApplication = async (): Promise<void> => {
 
   const persistence = registerProjectIpc({
     projectStore,
+    preferences,
+    closeDashboardFor,
     openEditorWindow,
     ownsProject: ownsEditorProject,
     takeInitialPrompt: takeEditorInitialPrompt,
@@ -211,12 +215,48 @@ const startApplication = async (): Promise<void> => {
     });
   }
 
-  createDashboardWindow();
+  Menu.setApplicationMenu(
+    Menu.buildFromTemplate([
+      ...(isMac ? [{ role: 'appMenu' as const }] : []),
+      {
+        label: '文件',
+        submenu: [
+          {
+            label: '打开首页',
+            accelerator: 'CommandOrControl+Shift+H',
+            click: openOrFocusDashboardWindow,
+          },
+          { type: 'separator' },
+          { role: isMac ? 'close' : 'quit' },
+        ],
+      },
+      { role: 'editMenu' },
+      { role: 'viewMenu' },
+      { role: 'windowMenu' },
+    ]),
+  );
   const local = await preferences.get().catch((error: unknown) => {
     console.warn('[preferences]', error);
     return undefined;
   });
   startAutoUpdates(local?.autoUpdate);
+  if (local?.reopenLastProject) {
+    try {
+      const latest = (await projectStore.listRecent()).find(
+        (item) => item.exists !== false,
+      );
+      if (latest) {
+        const result = await projectStore.open(latest.rootPath);
+        if (result.success) {
+          await openEditorWindow(result.project.rootPath);
+          return;
+        }
+      }
+    } catch (error) {
+      console.warn('[restore project]', error);
+    }
+  }
+  openOrFocusDashboardWindow();
 };
 
 if (handlingInstallerEvent || !app.requestSingleInstanceLock()) {
@@ -246,7 +286,7 @@ if (handlingInstallerEvent || !app.requestSingleInstanceLock()) {
         const window =
           BrowserWindow.getFocusedWindow() ??
           BrowserWindow.getAllWindows()[0] ??
-          createDashboardWindow();
+          openOrFocusDashboardWindow();
         if (window.isMinimized()) window.restore();
         window.focus();
       };

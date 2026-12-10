@@ -277,6 +277,18 @@ export const SettingsModal = ({
         ...(localDraft.autoUpdate !== local.preferences.autoUpdate && {
           autoUpdate: localDraft.autoUpdate,
         }),
+        ...(localDraft.defaultProjectsDir !==
+          local.preferences.defaultProjectsDir && {
+          defaultProjectsDir: localDraft.defaultProjectsDir,
+        }),
+        ...(localDraft.reopenLastProject !==
+          local.preferences.reopenLastProject && {
+          reopenLastProject: localDraft.reopenLastProject,
+        }),
+        ...(localDraft.closeDashboardOnOpen !==
+          local.preferences.closeDashboardOnOpen && {
+          closeDashboardOnOpen: localDraft.closeDashboardOnOpen,
+        }),
       });
       if (!result.success) throw new Error(result.error);
       setLocal(result.data);

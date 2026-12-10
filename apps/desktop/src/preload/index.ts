@@ -1,5 +1,5 @@
 import { EVIDENCE_AI_CONFIG_IPC_CHANNELS as AI } from '@evidence/desktop-contracts/aiConfig';
-import { contextBridge, ipcRenderer } from 'electron';
+import { contextBridge, ipcRenderer, webUtils } from 'electron';
 
 import type {
   AgentPromptInput,
@@ -121,6 +121,18 @@ const api: EvidenceDesktopApi = {
       return () => ipcRenderer.removeListener(channel, handler);
     },
     listRecent: () => ipcRenderer.invoke(EVIDENCE_IPC_CHANNELS.recent),
+    removeRecent: (rootPath) =>
+      ipcRenderer.invoke(EVIDENCE_IPC_CHANNELS.projectsRemoveRecent, rootPath),
+    revealInFinder: (rootPath) =>
+      ipcRenderer.invoke(
+        EVIDENCE_IPC_CHANNELS.projectsRevealInFinder,
+        rootPath,
+      ),
+    resolveDefaultPath: (name) =>
+      ipcRenderer.invoke(
+        EVIDENCE_IPC_CHANNELS.projectsResolveDefaultPath,
+        name,
+      ),
     openEditorWindow: (rootPath, initialPrompt) =>
       ipcRenderer.invoke(
         EVIDENCE_IPC_CHANNELS.openEditorWindow,
@@ -253,6 +265,7 @@ const api: EvidenceDesktopApi = {
   },
   system: {
     platform: process.platform,
+    getPathForFile: (file) => webUtils.getPathForFile(file),
   },
 };
 

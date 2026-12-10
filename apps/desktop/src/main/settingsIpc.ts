@@ -1,3 +1,4 @@
+import { homedir } from 'node:os';
 import { createWorkspaceSettingsService } from '@evidence/desktop-services';
 import { ipcMain, type WebContents } from 'electron';
 import { EVIDENCE_IPC_CHANNELS as channels } from '@evidence/desktop-contracts/ipc';
@@ -50,6 +51,7 @@ export function registerSettingsIpc({
   ipcMain.handle(channels.appPreferencesGet, (_event, legacyLens: unknown) =>
     result(async () => ({
       preferences: await preferences.get(legacyLens),
+      homeDirectory: homedir(),
       autoUpdateDisabledByEnvironment: autoUpdateDisabledByEnvironment(),
     })),
   );
@@ -57,6 +59,7 @@ export function registerSettingsIpc({
     result(async () => {
       const snapshot = {
         preferences: await preferences.update(input),
+        homeDirectory: homedir(),
         autoUpdateDisabledByEnvironment: autoUpdateDisabledByEnvironment(),
       };
       publishPreferences(snapshot);

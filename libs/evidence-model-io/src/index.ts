@@ -34,6 +34,8 @@ export {
 
 export {
   workspacePaths,
+  modelDirectoryExists,
+  createWorkspaceRoot,
   WORKSPACE_RELATIVE_PATHS,
   readDeliverySelection,
   parseDeliverySelection,

@@ -1,5 +1,12 @@
 import { EventEmitter } from 'node:events';
-import { mkdtemp, readFile, realpath, rm, writeFile } from 'node:fs/promises';
+import {
+  mkdir,
+  mkdtemp,
+  readFile,
+  realpath,
+  rm,
+  writeFile,
+} from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 
@@ -7,10 +14,13 @@ import { describe, expect, it, vi } from 'vitest';
 import { EVIDENCE_IPC_CHANNELS as channels } from '@evidence/desktop-contracts/ipc';
 import type { OpenProjectResult } from '@evidence/desktop-contracts/projects';
 import { registerProjectIpc } from './projectIpc';
+import { createAppPreferences } from './appPreferences';
 import { createProjectStore } from '@evidence/desktop-services';
 import {
+  closeDashboardFor,
   listEditorWindows,
   openEditorWindow,
+  openOrFocusDashboardWindow,
   ownsEditorProject,
   takeEditorInitialPrompt,
 } from './windows';
@@ -23,6 +33,7 @@ const starterModelsDirectory = path.resolve(
 const mocks = vi.hoisted(() => ({
   handlers: new Map<string, (...args: unknown[]) => unknown>(),
   changes: [] as (() => void)[],
+  reveal: vi.fn(),
   close: vi.fn(async () => undefined),
   loadURL: vi.fn(async (_url: string) => undefined),
 }));
@@ -37,6 +48,11 @@ vi.mock('electron', () => ({
     webContents = editor(3);
     loadURL = mocks.loadURL;
     isDestroyed = vi.fn(() => false);
+    isMinimized = vi.fn(() => false);
+    focus = vi.fn();
+    close() {
+      this.destroy();
+    }
     destroy() {
       this.webContents.emit('destroyed');
       this.isDestroyed.mockReturnValue(true);
@@ -44,6 +60,7 @@ vi.mock('electron', () => ({
     }
   },
   dialog: {},
+  shell: { showItemInFolder: mocks.reveal },
 }));
 vi.mock('@evidence/model-io', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@evidence/model-io')>()),
@@ -65,6 +82,101 @@ const editor = (id: number) =>
     send: vi.fn(),
     isDestroyed: vi.fn(() => false),
   });
+
+it('suggests safe unused paths and only reveals known projects', async () => {
+  const root = await realpath(
+    await mkdtemp(path.join(tmpdir(), 'dashboard-ipc-')),
+  );
+  const projectStore = createProjectStore({
+    starterModelsDirectory,
+    recentProjectsFile: path.join(root, 'recents.json'),
+  });
+  const preferences = createAppPreferences(root, root);
+  const baseDir = path.join(root, 'custom');
+  await preferences.update({ defaultProjectsDir: baseDir });
+  registerProjectIpc({ projectStore, preferences, openEditorWindow: vi.fn() });
+  const sender = editor(1);
+  const targetPath = path.join(baseDir, '采购-计划');
+  try {
+    expect(
+      await invoke(
+        channels.projectsResolveDefaultPath,
+        sender,
+        '../采购 /计划',
+      ),
+    ).toEqual({ rootPath: targetPath, baseDir });
+    await mkdir(baseDir);
+    await writeFile(targetPath, 'existing file');
+    const next = path.join(baseDir, '采购-计划-2');
+    expect(
+      await invoke(channels.projectsResolveDefaultPath, sender, '采购 计划'),
+    ).toEqual({ rootPath: next, baseDir });
+    expect(
+      await invoke(channels.projectsResolveDefaultPath, sender, 'CON'),
+    ).toEqual({ rootPath: path.join(baseDir, 'project-con'), baseDir });
+    await expect(
+      invoke(channels.projectsRevealInFinder, sender, root),
+    ).rejects.toThrow();
+    expect(
+      await projectStore.create({
+        targetPath: next,
+        createDirectory: true,
+        name: '采购计划',
+      }),
+    ).toMatchObject({ success: true });
+    await invoke(channels.projectsRevealInFinder, sender, next);
+    expect(mocks.reveal).toHaveBeenLastCalledWith(next);
+    expect(await invoke(channels.projectsRemoveRecent, sender, next)).toEqual({
+      success: true,
+    });
+    await expect(
+      invoke(channels.projectsRevealInFinder, sender, next),
+    ).rejects.toThrow();
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
+it('keeps a singleton dashboard and closes only the sending dashboard after a successful open', async () => {
+  vi.stubGlobal('MAIN_WINDOW_VITE_DEV_SERVER_URL', undefined);
+  const root = await mkdtemp(path.join(tmpdir(), 'dashboard-close-'));
+  const dashboard = openOrFocusDashboardWindow();
+  const projectStore = createProjectStore({
+    starterModelsDirectory,
+    recentProjectsFile: path.join(root, 'recents.json'),
+  });
+  const preferences = createAppPreferences(root, root);
+  const open = vi.fn(async () => undefined);
+  registerProjectIpc({
+    projectStore,
+    preferences,
+    closeDashboardFor,
+    openEditorWindow: open,
+  });
+  try {
+    expect(openOrFocusDashboardWindow()).toBe(dashboard);
+    open.mockRejectedValueOnce(new Error('failed to open'));
+    await expect(
+      invoke(channels.openEditorWindow, dashboard.webContents, root),
+    ).rejects.toThrow('failed to open');
+    expect(dashboard.isDestroyed()).toBe(false);
+    await invoke(channels.openEditorWindow, editor(5), root);
+    expect(dashboard.isDestroyed()).toBe(false);
+    await preferences.update({ closeDashboardOnOpen: false });
+    await invoke(channels.openEditorWindow, dashboard.webContents, root);
+    expect(dashboard.isDestroyed()).toBe(false);
+    await preferences.update({ closeDashboardOnOpen: true });
+    await invoke(channels.openEditorWindow, dashboard.webContents, root);
+    expect(dashboard.isDestroyed()).toBe(true);
+    const reopened = openOrFocusDashboardWindow();
+    expect(reopened).not.toBe(dashboard);
+    reopened.destroy();
+  } finally {
+    if (!dashboard.isDestroyed()) dashboard.destroy();
+    vi.unstubAllGlobals();
+    await rm(root, { recursive: true, force: true });
+  }
+});
 
 describe('project persistence IPC', () => {
   it('hands the original text to the owning editor once without placing it in the URL or model', async () => {
@@ -90,6 +202,7 @@ describe('project persistence IPC', () => {
       });
       registerProjectIpc({
         projectStore,
+        preferences: createAppPreferences(root, root),
         openEditorWindow,
         ownsProject: ownsEditorProject,
         takeInitialPrompt: takeEditorInitialPrompt,
@@ -151,6 +264,7 @@ describe('project persistence IPC', () => {
       const onPersisted = vi.fn();
       const persistence = registerProjectIpc({
         projectStore,
+        preferences: createAppPreferences(root, root),
         openEditorWindow: vi.fn(),
         ownsProject: (contents, project) =>
           contents.id === sender.id && project === root,

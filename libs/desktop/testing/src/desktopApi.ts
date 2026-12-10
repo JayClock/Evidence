@@ -409,7 +409,15 @@ export const installDesktopApi = ({
     config: structuredClone(DEFAULT_WORKSPACE_CONFIG),
   };
   let preferences: AppPreferencesSnapshot = {
-    preferences: { canvasLens: 'business', autoUpdate: true, theme: 'light' },
+    preferences: {
+      canvasLens: 'business',
+      autoUpdate: true,
+      theme: 'light',
+      defaultProjectsDir: '/Users/user/Documents/EvidenceProjects',
+      reopenLastProject: false,
+      closeDashboardOnOpen: true,
+    },
+    homeDirectory: '/Users/user',
     autoUpdateDisabledByEnvironment: false,
   };
   let lensPersisted = false;
@@ -528,6 +536,12 @@ export const installDesktopApi = ({
         };
       },
       listRecent: async () => ({ success: true, projects }),
+      removeRecent: async () => ({ success: true }),
+      revealInFinder: async () => undefined,
+      resolveDefaultPath: async (name) => {
+        const baseDir = preferences.preferences.defaultProjectsDir;
+        return { rootPath: baseDir + '/' + name, baseDir };
+      },
       openEditorWindow: async (rootPath, initialPrompt) => {
         calls.openEditorWindow.push(rootPath);
         if (initialPrompt !== undefined)
@@ -690,7 +704,7 @@ export const installDesktopApi = ({
     story: {
       load: async () => ({ snapshotId: 'empty', flows: [] }),
     },
-    system: { platform: 'darwin' },
+    system: { platform: 'darwin', getPathForFile: () => '' },
   };
 
   Object.defineProperty(window, 'evidenceAPI', {

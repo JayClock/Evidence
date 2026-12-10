@@ -9,17 +9,28 @@ const schema = z
     canvasLens,
     autoUpdate: z.boolean(),
     theme: z.literal('light'),
+    defaultProjectsDir: z
+      .string()
+      .trim()
+      .refine(
+        (value) => path.isAbsolute(value) && !value.includes('\0'),
+        '默认项目目录必须是绝对路径。',
+      ),
+    reopenLastProject: z.boolean(),
+    closeDashboardOnOpen: z.boolean(),
   })
   .partial()
   .strict();
 
-const defaults: AppPreferences = {
-  canvasLens: 'business',
-  autoUpdate: true,
-  theme: 'light',
-};
-
-export function createAppPreferences(userData: string) {
+export function createAppPreferences(userData: string, documentsDir: string) {
+  const defaults: AppPreferences = {
+    canvasLens: 'business',
+    autoUpdate: true,
+    theme: 'light',
+    defaultProjectsDir: path.join(documentsDir, 'EvidenceProjects'),
+    reopenLastProject: false,
+    closeDashboardOnOpen: true,
+  };
   const preferencesStore = createLocalConfig(
     path.join(userData, 'preferences.json'),
     schema,
@@ -40,9 +51,9 @@ export function createAppPreferences(userData: string) {
       const patch = schema.parse(input);
       const next = {
         ...current,
-        ...(patch.canvasLens !== undefined && { canvasLens: patch.canvasLens }),
-        ...(patch.autoUpdate !== undefined && { autoUpdate: patch.autoUpdate }),
-        ...(patch.theme !== undefined && { theme: patch.theme }),
+        ...Object.fromEntries(
+          Object.entries(patch).filter(([, value]) => value !== undefined),
+        ),
       };
       preferencesStore.save(next);
       return { ...defaults, ...next };

@@ -5,6 +5,7 @@ import type {
 } from '@evidence/desktop-contracts/settings';
 import {
   SettingsChoices,
+  SettingsInput,
   SettingsSection,
   SettingsToggle,
 } from './SettingsFields';
@@ -35,7 +36,7 @@ export function GeneralSettings({
     <>
       <SettingsSection
         title="工作台与通用"
-        description="设置画布默认视角和桌面端更新行为。"
+        description="设置项目保存位置、首页行为、画布默认视角和桌面端更新。"
         file="preferences.json"
       />
       <SettingsChoices
@@ -44,7 +45,32 @@ export function GeneralSettings({
         value={value.canvasLens}
         onChange={(canvasLens) => onChange({ ...value, canvasLens })}
       />
+      <SettingsInput
+        name="defaultProjectsDir"
+        label="默认项目目录"
+        value={value.defaultProjectsDir}
+        description="填写绝对路径。新建时会在此目录下建议一个不重名的子文件夹。"
+        onChange={(defaultProjectsDir) =>
+          onChange({ ...value, defaultProjectsDir })
+        }
+      />
       <div className="divide-y divide-border rounded-lg border border-border">
+        <SettingsToggle
+          name="reopenLastProject"
+          label="启动时恢复上次项目"
+          checked={value.reopenLastProject}
+          onChange={(reopenLastProject) =>
+            onChange({ ...value, reopenLastProject })
+          }
+        />
+        <SettingsToggle
+          name="closeDashboardOnOpen"
+          label="打开工作台后关闭首页"
+          checked={value.closeDashboardOnOpen}
+          onChange={(closeDashboardOnOpen) =>
+            onChange({ ...value, closeDashboardOnOpen })
+          }
+        />
         <SettingsToggle
           name="autoUpdate"
           label="自动检查并下载桌面端更新"

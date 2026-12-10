@@ -1,5 +1,5 @@
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { homedir, tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { EVIDENCE_IPC_CHANNELS as channels } from '@evidence/desktop-contracts/ipc';
@@ -44,7 +44,7 @@ beforeEach(async () => {
   publishPreferences.mockClear();
   registerSettingsIpc({
     ownsProject: (sender, root) => sender === owner && root === workspace.root,
-    preferences: createAppPreferences(path.join(directory, 'local')),
+    preferences: createAppPreferences(path.join(directory, 'local'), directory),
     regenerate,
     publishPreferences,
   });
@@ -152,7 +152,11 @@ it('publishes machine preferences with an environment override, independently of
       canvasLens: 'engineering',
       autoUpdate: false,
       theme: 'light',
+      defaultProjectsDir: path.join(directory, 'EvidenceProjects'),
+      reopenLastProject: false,
+      closeDashboardOnOpen: true,
     },
+    homeDirectory: homedir(),
     autoUpdateDisabledByEnvironment: true,
   });
   expect(readWorkspaceConfig(workspace.root)).toEqual({ version: 2 });

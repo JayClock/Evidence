@@ -8,6 +8,7 @@ const WINDOW_CASCADE_OFFSET = 24;
 const DASHBOARD_SIZE = { width: 1024, height: 680 };
 const EDITOR_SIZE = { width: 1440, height: 900 };
 
+let dashboardWindow: BrowserWindow | null = null;
 let editorWindowOpenCount = 0;
 const editorWindows = new Map<string, BrowserWindow>();
 const initialPrompts = new WeakMap<WebContents, string>();
@@ -57,7 +58,12 @@ const baseWindowOptions = (): Electron.BrowserWindowConstructorOptions => ({
   },
 });
 
-export const createDashboardWindow = (): BrowserWindow => {
+export const openOrFocusDashboardWindow = (): BrowserWindow => {
+  if (dashboardWindow && !dashboardWindow.isDestroyed()) {
+    if (dashboardWindow.isMinimized()) dashboardWindow.restore();
+    dashboardWindow.focus();
+    return dashboardWindow;
+  }
   const window = new BrowserWindow({
     ...DASHBOARD_SIZE,
     minWidth: 900,
@@ -65,10 +71,23 @@ export const createDashboardWindow = (): BrowserWindow => {
     ...baseWindowOptions(),
   });
 
-  void loadRendererRoute(window, '/dashboard');
+  dashboardWindow = window;
+  window.once('closed', () => {
+    if (dashboardWindow === window) dashboardWindow = null;
+  });
+  void loadRendererRoute(window, '/dashboard').catch((error: unknown) => {
+    console.error('[dashboard]', error);
+    if (!window.isDestroyed()) window.destroy();
+  });
 
   return window;
 };
+
+export function closeDashboardFor(sender: WebContents) {
+  const window = dashboardWindow;
+  if (window && !window.isDestroyed() && window.webContents === sender)
+    window.close();
+}
 
 /**
  * Opens the model workspace for one project root, focusing the existing editor
@@ -89,6 +108,7 @@ export const openEditorWindow = async (
   if (existing !== undefined && !existing.isDestroyed()) {
     if (initialPrompt !== undefined)
       throw new Error('此工作区已在打开的工作台中，请关闭该窗口后重试。');
+    if (existing.isMinimized()) existing.restore();
     existing.focus();
 
     return existing;
