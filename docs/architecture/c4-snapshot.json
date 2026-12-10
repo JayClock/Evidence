@@ -89,6 +89,7 @@
     },
     "desktop-feature-ingestion": {
       "dependencies": {
+        "fflate": "^0.8.3",
         "lucide-react": "^1.72.0",
         "react": "^19.2.8",
         "tslib": "^2.3.0"
