@@ -1,15 +1,16 @@
 import {
   BindPartyRoleInputSchema,
   IdentifySubjectMatterInputSchema,
-  LinkProposalToRfpInputSchema,
+  LinkChannelResponseInputSchema,
   isContractContext,
+  isChannelEvidence,
   isEvidenceEntity,
   isParticipantEntity,
   type BindPartyRoleInput,
   type DomainModelDocument,
   type EntityAST,
   type IdentifySubjectMatterInput,
-  type LinkProposalToRfpInput,
+  type LinkChannelResponseInput,
   type RelationshipAST,
   type RoleEntityAST,
 } from '@evidence/schema';
@@ -27,7 +28,6 @@ import {
 import { assertEntityEdits } from './entityEdits.js';
 import {
   assertEntityPlacement,
-  fail,
   requireContext,
   requireEntity,
   requirePartyRole,
@@ -54,38 +54,36 @@ const addBinding = (
 };
 
 /** Records an explicit channel response without creating a fulfillment item. */
-export const linkProposalToRfpMutator = (
+export const linkChannelResponseMutator = (
   draft: DomainModelDocument,
-  input: LinkProposalToRfpInput,
+  input: LinkChannelResponseInput,
 ): OperatorResult => {
-  const { proposalRef, rfpRef } = LinkProposalToRfpInputSchema.parse(input);
-  const proposal = requireEntity(draft, proposalRef);
-  const rfp = requireEntity(draft, rfpRef);
-  if (!isEvidenceEntity(proposal) || proposal.kind !== 'proposal')
-    throw new Error(`${proposalRef} 不是报价或投标凭证。`);
-  if (!isEvidenceEntity(rfp) || rfp.kind !== 'rfp')
-    throw new Error(`${rfpRef} 不是询价或投标邀请凭证。`);
-  if (proposal.anchorRef !== undefined)
-    fail(
-      'entity.proposal.anchorRef.conflictWithRfp',
-      '回应询价的方案不能声明 anchorRef。',
-    );
-  const contextRef = proposal.contextRef;
+  const { responseRef, predecessorRef } =
+    LinkChannelResponseInputSchema.parse(input);
+  const response = requireEntity(draft, responseRef);
+  const predecessor = requireEntity(draft, predecessorRef);
   if (
-    contextRef !== rfp.contextRef ||
+    !isChannelEvidence(response) ||
+    !isChannelEvidence(predecessor) ||
+    response.kind === predecessor.kind
+  )
+    throw new Error('渠道协商必须在询价与报价之间交替。');
+  const contextRef = response.contextRef;
+  if (
+    contextRef !== predecessor.contextRef ||
     (contextRef !== undefined &&
       requireContext(draft, contextRef).kind !== 'pre_contract')
   )
-    throw new Error('报价与询价必须同属一个前期上下文，或同时尚无归属。');
+    throw new Error('协商凭证必须同属一个前期上下文，或同时尚无归属。');
 
   const createdIds: string[] = [];
   addBinding(draft, createdIds, {
     type: 'relationship',
-    id: `relation.${proposal.key}-responds-${rfp.key}`,
+    id: `relation.${response.key}-responds-${predecessor.key}`,
     kind: 'references',
-    sourceRef: proposalRef,
-    targetRef: rfpRef,
-    label: '报价响应询价',
+    sourceRef: responseRef,
+    targetRef: predecessorRef,
+    label: response.kind === 'proposal' ? '报价响应询价' : '反要约回应报价',
   });
   return { createdIds };
 };
@@ -144,7 +142,7 @@ export const identifySubjectMatterMutator = (
   draft: DomainModelDocument,
   input: IdentifySubjectMatterInput,
 ): OperatorResult => {
-  const { evidenceRefs, subjectMatter } =
+  const { evidenceRefs, subjectMatter, cardinality, entryPlacement } =
     IdentifySubjectMatterInputSchema.parse(input);
   for (const ref of evidenceRefs) {
     if (!isEvidenceEntity(requireEntity(draft, ref)))
@@ -167,6 +165,16 @@ export const identifySubjectMatterMutator = (
     throw new Error(`${thing.id} 不是业务标的物。`);
   if (subjectMatter.mode === 'create') createdIds.push(thing.id);
   for (const ref of new Set(evidenceRefs)) {
+    if (entryPlacement === 'top_level')
+      updateEntityMutator(draft, ref, { entryPlacement });
+    const existing = draft.relationships.find(
+      (edge) =>
+        edge.kind === 'references' &&
+        (edge.flowKind ?? 'primary') === 'primary' &&
+        edge.sourceRef === ref &&
+        edge.targetRef === thing.id,
+    );
+    if (existing && cardinality) existing.targetCardinality = cardinality;
     addBinding(draft, createdIds, {
       type: 'relationship',
       id: `relation.${requireEntity(draft, ref).key}-concerns-${thing.key}`,
@@ -174,7 +182,12 @@ export const identifySubjectMatterMutator = (
       sourceRef: ref,
       targetRef: thing.id,
       label: '凭证涉及标的物',
+      ...(cardinality && { targetCardinality: cardinality }),
     });
+    if (entryPlacement === 'anchored')
+      updateEntityMutator(draft, ref, { entryPlacement });
+    else if (existing && cardinality)
+      assertEntityPlacement(draft, requireEntity(draft, ref));
   }
   return { createdIds };
 };

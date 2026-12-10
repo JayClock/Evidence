@@ -11,6 +11,44 @@ const BLUEPRINT = `| 阶段 | 客户旅程 / 前台活动 | 业务凭证 | 凭�
 | 履约交付 | 提供转账凭据 | 银行回单 | evidence | 甲方财务 | 采购货款 | 银行接口 |`;
 
 describe('reading the service-blueprint variant', () => {
+  it('imports multiple subjects and only cites the terminal negotiation round for signing', () => {
+    const parsed = parseBlueprint(`| 凭证 | 类型 | 标的物 | 回应上一轮 |
+| --- | --- | --- | --- |
+| 询价单 | rfp | 茶叶、茶杯 | |
+| 首次报价 | proposal | | 询价单 |
+| 还价单 | rfp | | 首次报价 |
+| 采购合同 | contract | | |`);
+    if (!parsed.success) throw new Error(parsed.error);
+    const { draft } = parsed;
+    const get = (label: string) =>
+      draft.evidences.find((evidence) => evidence.label === label)!.id;
+    expect(draft.things.map(({ label }) => label)).toEqual(['茶叶', '茶杯']);
+    expect(draft.relationships).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          sourceRef: get('首次报价'),
+          targetRef: get('询价单'),
+        }),
+        expect.objectContaining({
+          sourceRef: get('还价单'),
+          targetRef: get('首次报价'),
+        }),
+        expect.objectContaining({
+          sourceRef: get('采购合同'),
+          targetRef: get('还价单'),
+        }),
+      ]),
+    );
+    expect(
+      draft.relationships.find(
+        ({ sourceRef, targetRef }) =>
+          sourceRef === get('采购合同') && targetRef === get('首次报价'),
+      ),
+    ).toBeUndefined();
+    expect(
+      draft.contexts.find(({ kind }) => kind === 'pre_contract')?.rootRefs,
+    ).toEqual([get('询价单')]);
+  });
   it('splits the pre-contract context from the contract context at the contract row', () => {
     const result = parseBlueprint(BLUEPRINT, { modelName: '采购蓝图' });
 

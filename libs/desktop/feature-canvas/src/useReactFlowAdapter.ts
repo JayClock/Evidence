@@ -61,6 +61,7 @@ export interface ContextNodeData extends Record<string, unknown> {
   dimmed: boolean;
   outOfScope: boolean;
   removals?: { nodes: number; edges: number };
+  negotiationCount?: number;
 }
 
 /** One routed relationship, drawn as the polyline the layout computed. */
@@ -196,6 +197,9 @@ export const convertLayoutToReactFlow = ({
         contextId: group.contextId,
         label: group.entity.label,
         removals: overlay?.contextRemovals.get(group.contextId),
+        ...(graph.getEntity(group.contextId)?.kind === 'pre_contract' && {
+          negotiationCount: graph.negotiationRounds(group.contextId).length,
+        }),
         highlighted,
         dimmed: dimUnrelated && !highlighted,
         outOfScope,

@@ -6,8 +6,6 @@ import {
 } from '@evidence/schema';
 import { createDomainGraph } from '@evidence/model-core';
 import { createModelSession } from '../session/createModelSession.js';
-import { updateEntityMutator } from './entityMutations.js';
-import { createRelationshipMutator } from './relationshipMutations.js';
 
 const fixture = (): EntityAST[] => [
   {
@@ -135,8 +133,8 @@ const setup = () =>
   });
 
 const link = {
-  proposalRef: 'f4e052b8-0f1c-5416-a2b8-73ae9ce5c8cc',
-  rfpRef: '21028d3e-6700-5dec-a2eb-d50e7d7383d0',
+  responseRef: 'f4e052b8-0f1c-5416-a2b8-73ae9ce5c8cc',
+  predecessorRef: '21028d3e-6700-5dec-a2eb-d50e7d7383d0',
 };
 
 describe('business bindings', () => {
@@ -144,31 +142,31 @@ describe('business bindings', () => {
     const session = setup();
     const before = session.getDocument();
     session.dispatch(
-      { operator: 'link_proposal_to_rfp', input: link },
+      { operator: 'link_channel_response', input: link },
       { rationale: 'link' },
     );
     const after = session.getDocument();
     expect(after.relationships).toEqual([
       expect.objectContaining({
         kind: 'references',
-        sourceRef: link.proposalRef,
-        targetRef: link.rfpRef,
+        sourceRef: link.responseRef,
+        targetRef: link.predecessorRef,
       }),
     ]);
     expect(after.entities).toEqual(before.entities);
     expect(after.rules).toEqual([]);
     session.dispatch(
-      { operator: 'link_proposal_to_rfp', input: link },
+      { operator: 'link_channel_response', input: link },
       { rationale: 'repeat' },
     );
     expect(session.getDocument()).toBe(after);
     expect(() =>
       session.dispatch(
         {
-          operator: 'link_proposal_to_rfp',
+          operator: 'link_channel_response',
           input: {
             ...link,
-            proposalRef: '4f59e126-a219-52d9-a089-8cfa5c9fbb5c',
+            responseRef: '4f59e126-a219-52d9-a089-8cfa5c9fbb5c',
           },
         },
         { rationale: 'cross channel' },
@@ -177,51 +175,65 @@ describe('business bindings', () => {
     expect(session.getDocument()).toBe(after);
   });
 
-  it('rejects an RFP response link from an anchored Proposal', () => {
+  it('links a counter-inquiry to a quote, but does not allow a cycle', () => {
     const model = { ...createEmptyDomainModel(), entities: fixture() };
-    updateEntityMutator(model, link.proposalRef, {
-      anchorRef: 'e4a0b7ea-fa3d-5340-a4f8-70167c8f9337',
-    });
-    const conflict = expect.objectContaining({
-      code: 'entity.proposal.anchorRef.conflictWithRfp',
-    });
-    expect(() =>
-      createRelationshipMutator(model, {
-        type: 'relationship',
-        id: 'relation.proposal-answers-rfp',
-        label: '报价响应询价',
-        kind: 'references',
-        sourceRef: link.proposalRef,
-        targetRef: link.rfpRef,
-      }),
-    ).toThrowError(conflict);
-    expect(model.relationships).toEqual([]);
-    expect(strictValidateDomainModel(model).issues).toEqual([]);
-
+    const original = model.entities.find(
+      ({ id }) => id === link.predecessorRef,
+    )!;
+    const counter = 'db42d2b2-6942-5761-8c9f-6592d2a2b44b';
+    model.entities.push({ ...original, id: counter, key: 'rfp.counter' });
     const session = createModelSession({ document: model });
-    expect(() =>
-      session.dispatch({ operator: 'link_proposal_to_rfp', input: link }),
-    ).toThrowError(conflict);
-    expect(session.getDocument()).toBe(model);
-    expect(session.canUndo()).toBe(false);
-  });
-
-  it('rejects adding an anchor to a Proposal that already answers an RFP', () => {
-    const session = setup();
-    session.dispatch({ operator: 'link_proposal_to_rfp', input: link });
-    const before = session.getDocument();
-    const model = structuredClone(before);
-
-    expect(() =>
-      updateEntityMutator(model, link.proposalRef, {
-        anchorRef: 'e4a0b7ea-fa3d-5340-a4f8-70167c8f9337',
-      }),
-    ).toThrowError(
+    session.dispatch({ operator: 'link_channel_response', input: link });
+    session.dispatch({
+      operator: 'link_channel_response',
+      input: { responseRef: counter, predecessorRef: link.responseRef },
+    });
+    expect(session.getDocument().relationships).toContainEqual(
       expect.objectContaining({
-        code: 'entity.proposal.anchorRef.conflictWithRfp',
+        sourceRef: counter,
+        targetRef: link.responseRef,
       }),
     );
-    expect(model).toEqual(before);
+    const before = session.getDocument();
+    expect(() =>
+      session.dispatch({
+        operator: 'link_channel_response',
+        input: {
+          responseRef: link.predecessorRef,
+          predecessorRef: link.responseRef,
+        },
+      }),
+    ).toThrowError(
+      expect.objectContaining({ code: 'relationship.negotiation.cycle' }),
+    );
+    expect(session.getDocument()).toBe(before);
+  });
+
+  it('records a subject cardinality and explicit channel entry placement', () => {
+    const session = setup();
+    session.dispatch({
+      operator: 'identify_subject_matter',
+      input: {
+        evidenceRefs: [link.predecessorRef],
+        subjectMatter: {
+          mode: 'reuse',
+          ref: 'e4a0b7ea-fa3d-5340-a4f8-70167c8f9337',
+        },
+        cardinality: { min: 1, max: 'many' },
+        entryPlacement: 'top_level',
+      },
+    });
+    expect(session.getDocument().relationships).toContainEqual(
+      expect.objectContaining({
+        sourceRef: link.predecessorRef,
+        targetCardinality: { min: 1, max: 'many' },
+      }),
+    );
+    expect(
+      session
+        .getDocument()
+        .entities.find(({ id }) => id === link.predecessorRef),
+    ).toMatchObject({ entryPlacement: 'top_level' });
   });
 
   it('requires an existing domain and shares a thing across evidence from different contexts', () => {

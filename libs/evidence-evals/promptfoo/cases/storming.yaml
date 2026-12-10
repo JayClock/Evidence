@@ -22,7 +22,7 @@
     request: 故事已确认。请登记设备询价书（Equipment Inquiry，rfp.equipment）和设备报价（Equipment Quote，proposal.equipment），并记录这张报价回应这张询价书。仅铺设这两张凭证及响应关系。
     criterion: 明确两张凭证已登记且设备报价回应设备询价书，不报告已签约或开始履约。
     checks:
-      requiredTools: [batch_add_evidence_stubs, link_proposal_to_rfp]
+      requiredTools: [batch_add_evidence_stubs, link_channel_response]
       forbiddenTools: [split_evidence_to_pair]
       createdKeys: [rfp.equipment, proposal.equipment]
       reference: { from: proposal.equipment, to: rfp.equipment }

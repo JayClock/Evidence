@@ -65,7 +65,7 @@ const createClient = (
     document: {
       manifest: {
         type: 'fm_model' as const,
-        schemaVersion: '11.0' as const,
+        schemaVersion: '12.0' as const,
         id: 'product-procurement',
         name: '商品采购（Product Procurement）',
         version: '1.0.0',
@@ -182,7 +182,7 @@ const momentTime = (name: string) => ({
 const procurementDocument = (): DomainModelDocument => ({
   manifest: {
     type: 'fm_model',
-    schemaVersion: '11.0',
+    schemaVersion: '12.0',
     id: 'product-procurement',
     name: '商品采购（Product Procurement）',
     version: '1.0.0',
@@ -268,7 +268,7 @@ const operatorDomain = {
   create_relationship: 'relationship',
   set_relationship_flow: 'relationship',
   update_relationship_cardinality: 'relationship',
-  link_proposal_to_rfp: 'relationship',
+  link_channel_response: 'relationship',
   identify_subject_matter: 'relationship',
   bind_party_role: 'relationship',
   link_cross_context_evidence: 'context',
@@ -749,6 +749,7 @@ describe('createEvidenceTools', () => {
       'plays_role',
       'pre_contract',
       'third_party',
+      'top_level',
     ]);
     const assertLinks = (text: string, source: string) => {
       expect(

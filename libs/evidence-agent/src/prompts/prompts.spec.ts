@@ -44,7 +44,7 @@ describe('evidence modeling instructions', () => {
     expect(EVIDENCE_SYSTEM_PROMPT).toContain(CLARIFICATION_PROMPT);
     expect(STORMING_PROMPT).toContain('不写资料出处或摘录');
     for (const businessOperator of [
-      'link_proposal_to_rfp',
+      'link_channel_response',
       'split_evidence_to_pair',
       'bind_party_role',
       'identify_subject_matter',

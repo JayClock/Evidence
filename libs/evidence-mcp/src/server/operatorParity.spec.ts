@@ -212,7 +212,7 @@ const cases = {
   },
   update_entity: {
     valid: { entityId: freeEntity, patch: { notes: 'Awaiting approval' } },
-    invalid: { entityId: capabilityRoleRef, patch: { anchorRef: null } },
+    invalid: { entityId: capabilityRoleRef, patch: { entryPlacement: null } },
   },
   create_relationship: {
     valid: safeReference,
@@ -381,14 +381,14 @@ const cases = {
       request: { mode: 'reuse', ref: '55be199f-b3f2-5cb1-a3d2-8937cd0a379f' },
     },
   },
-  link_proposal_to_rfp: {
+  link_channel_response: {
     valid: {
-      proposalRef: 'f4e052b8-0f1c-5416-a2b8-73ae9ce5c8cc',
-      rfpRef: '21028d3e-6700-5dec-a2eb-d50e7d7383d0',
+      responseRef: 'f4e052b8-0f1c-5416-a2b8-73ae9ce5c8cc',
+      predecessorRef: '21028d3e-6700-5dec-a2eb-d50e7d7383d0',
     },
     invalid: {
-      proposalRef: 'f4e052b8-0f1c-5416-a2b8-73ae9ce5c8cc',
-      rfpRef: 'bec92c11-2455-5e8f-a8c0-07e6e3759259',
+      responseRef: 'f4e052b8-0f1c-5416-a2b8-73ae9ce5c8cc',
+      predecessorRef: 'bec92c11-2455-5e8f-a8c0-07e6e3759259',
     },
   },
   identify_subject_matter: {

@@ -223,7 +223,15 @@ describe('live delivery IPC', () => {
       name: 'House Estimate',
       label: '房屋装修报价',
       contextRef: channel.id,
-      anchorRef,
+    });
+    document.relationships.push({
+      type: 'relationship',
+      id: 'relation.estimate-house',
+      kind: 'references',
+      sourceRef: proposalRef,
+      targetRef: anchorRef,
+      label: '装修标的物',
+      targetCardinality: { min: 1, max: 1 },
     });
 
     expect(await invoke({ ...value, document })).toMatchObject({
@@ -453,7 +461,7 @@ it('persists optional IDs with the draft contracts and compares deselection with
     registerDeliveryIpc((_sender, project) => project === rootPath);
     const preview = await invoke(value);
     if (!preview.success) throw new Error(preview.error);
-    expect(preview.analysis.candidateRoutes).toHaveLength(31);
+    expect(preview.analysis.candidateRoutes).toHaveLength(39);
     expect(preview.analysis.candidateRoutes).toEqual(
       expect.arrayContaining([
         expect.objectContaining({
@@ -473,7 +481,7 @@ it('persists optional IDs with the draft contracts and compares deselection with
         (route) => route.id === id && route.locked,
       ),
     );
-    expect(lockedRoutes).toHaveLength(19);
+    expect(lockedRoutes).toHaveLength(27);
     const internal = preview.analysis.candidateRoutes.find(
       (route) => route.path === '/skus' && !route.locked,
     )!;

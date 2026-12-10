@@ -34,6 +34,8 @@ export type MutationErrorCode =
   | 'relationship.playsRole.duplicate'
   | 'relationship.fulfillment.sameResponsibleRole'
   | 'relationship.references.crossContext'
+  | 'relationship.negotiation.cycle'
+  | 'relationship.signing.nonTerminal'
   | 'relationship.references.endpoints'
   | 'relationship.flowKind'
   | 'relationship.self'

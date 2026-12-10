@@ -574,9 +574,9 @@ describe('shared model tool registry', () => {
         },
       ],
     });
-    await run('link_proposal_to_rfp', {
-      proposalRef: ref('proposal.sale'),
-      rfpRef: ref('rfp.sale'),
+    await run('link_channel_response', {
+      responseRef: ref('proposal.sale'),
+      predecessorRef: ref('rfp.sale'),
     });
     await run('identify_subject_matter', {
       evidenceRefs: [ref('proposal.sale')],

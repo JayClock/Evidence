@@ -46,8 +46,7 @@ export function assertEntityEdits(
       isEdited(entity.id) ||
       isEdited(owner) ||
       (entity.category === 'evidence' &&
-        (isEdited(entity.anchorRef) ||
-          isEdited(entity.responsibleRoleRef) ||
+        (isEdited(entity.responsibleRoleRef) ||
           entity.roleRefs?.some(isEdited) ||
           entity.callbackRoleRefs?.some(isEdited) ||
           changedBinding))

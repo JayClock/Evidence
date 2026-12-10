@@ -25,6 +25,7 @@ export const BLUEPRINT_COLUMNS = [
   'stage',
   'activity',
   'fulfillmentAction',
+  'respondsTo',
   'evidence',
   'kind',
   'party',
@@ -54,6 +55,7 @@ const COLUMN_ALIASES: Readonly<Record<BlueprintColumn, readonly string[]>> = {
   ],
   fulfillmentAction: ['履约动作', 'fulfillment action', 'obligation'],
   evidence: ['业务凭证', '凭证', '单据', 'evidence', 'document'],
+  respondsTo: ['回应上一轮', '回应凭证', 'responds to', 'preceding round'],
   kind: ['凭证类型', '类型', 'type', 'kind'],
   party: ['当事人', '责任人', '参与人', 'party', 'owner', 'actor'],
   thing: ['标的物', '标的', '对象', 'thing', 'object', 'subject'],
@@ -236,6 +238,7 @@ const readTable = (
 
     const thing = columnValue(cells, 'thing');
     const fulfillmentAction = columnValue(cells, 'fulfillmentAction');
+    const respondsTo = columnValue(cells, 'respondsTo');
 
     rows.push({
       line,
@@ -245,7 +248,15 @@ const readTable = (
       evidence: evidenceLabel,
       ...(kind === undefined ? {} : { kind }),
       parties: splitNames(columnValue(cells, 'party')),
-      ...(thing.length === 0 ? {} : { thing }),
+      ...(thing.length === 0
+        ? {}
+        : {
+            things: thing
+              .split(/[,，、;；]/u)
+              .map((name) => name.trim())
+              .filter(Boolean),
+          }),
+      ...(respondsTo ? { respondsTo } : {}),
     });
   }
 

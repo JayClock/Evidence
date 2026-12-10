@@ -144,7 +144,8 @@ const STRUCTURAL_ENTITY_FIELDS = [
   'kind',
   'contextRef',
   'stage',
-  'anchorRef',
+  'entryPlacement',
+  'subjectMatter',
   'responsibleRoleRef',
   'roleRefs',
   'callbackRoleRefs',
@@ -231,7 +232,8 @@ export const entityReferences = (
     for (const field of [
       'contextRef',
       'responsibleRoleRef',
-      'anchorRef',
+      'entryPlacement',
+      'subjectMatter',
     ] as const) {
       if (
         field in entity &&

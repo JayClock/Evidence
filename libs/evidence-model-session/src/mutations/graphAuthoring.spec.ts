@@ -5,7 +5,7 @@ import { createProcurementModel } from '@evidence/model-core/testing';
 
 import {
   identifySubjectMatterMutator,
-  linkProposalToRfpMutator,
+  linkChannelResponseMutator,
 } from './businessBindings.js';
 import { recordBreachOutcomeMutator } from './evidenceGrowth.js';
 
@@ -54,13 +54,13 @@ describe('graph queries after editing', () => {
         contextRef: 'e0d0675e-06b3-5915-af89-0107287723fe',
       },
     );
-    for (const proposalRef of [
+    for (const responseRef of [
       '01000001-0000-5000-8000-000000000000',
       '01000002-0000-5000-8000-000000000000',
     ]) {
-      linkProposalToRfpMutator(model, {
-        proposalRef,
-        rfpRef: 'a5c727c8-3bcf-540a-ae11-385f72d6d3d6',
+      linkChannelResponseMutator(model, {
+        responseRef,
+        predecessorRef: 'a5c727c8-3bcf-540a-ae11-385f72d6d3d6',
       });
     }
     identifySubjectMatterMutator(model, {

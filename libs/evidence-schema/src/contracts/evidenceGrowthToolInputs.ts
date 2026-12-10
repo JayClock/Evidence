@@ -14,7 +14,10 @@ import {
   DomainIdSchema,
 } from '../primitives/identifiers.js';
 import { JsonObjectSchema, TimestampSchema } from '../primitives/json.js';
-import { TerminalRemedyKindSchema } from '../model/relationship.js';
+import {
+  CardinalityASTSchema,
+  TerminalRemedyKindSchema,
+} from '../model/relationship.js';
 import { StoryForkAnchorSchema, StoryNarrationSchema } from '../model/story.js';
 import { RuleBindingSchema, RuleTriggerSchema } from '../model/rule.js';
 import { ValueTypeSchema } from '../primitives/valueTypes.js';
@@ -146,13 +149,18 @@ const reuse = z
   .object({ mode: z.literal('reuse'), ref: EntityIdSchema })
   .strict();
 
-export const LinkProposalToRfpInputSchema = z
-  .object({ proposalRef: EntityIdSchema, rfpRef: EntityIdSchema })
+export const LinkChannelResponseInputSchema = z
+  .object({
+    responseRef: EntityIdSchema.describe('新一轮凭证（报价或反要约）'),
+    predecessorRef: EntityIdSchema.describe('它所回应的上一轮凭证'),
+  })
   .strict();
 
 export const IdentifySubjectMatterInputSchema = z
   .object({
     evidenceRefs: z.array(EntityIdSchema).min(1),
+    cardinality: CardinalityASTSchema.optional(),
+    entryPlacement: z.enum(['anchored', 'top_level']).optional(),
     subjectMatter: z.discriminatedUnion('mode', [
       NamedEntitySchema.extend({
         mode: z.literal('create'),
@@ -300,8 +308,8 @@ export type BatchAddEvidenceInput = z.infer<typeof BatchAddEvidenceInputSchema>;
 export type SplitEvidenceToPairInput = z.infer<
   typeof SplitEvidenceToPairInputSchema
 >;
-export type LinkProposalToRfpInput = z.infer<
-  typeof LinkProposalToRfpInputSchema
+export type LinkChannelResponseInput = z.infer<
+  typeof LinkChannelResponseInputSchema
 >;
 export type IdentifySubjectMatterInput = z.infer<
   typeof IdentifySubjectMatterInputSchema

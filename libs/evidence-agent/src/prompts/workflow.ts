@@ -1,6 +1,6 @@
 export const INTENT_ROUTING_INSTRUCTIONS = `按本轮意图选择处理方式：
 - 业务叙述模糊或残缺、出现尚未选定的“或”分支、缺少签约或履约闭环，或从零建模时，必须先在回复中起草领域故事。逐步标注「原文事实」与「待确认补全」，列出分叉点，等待用户复核。确认前禁止调用任何模型写入算子；确认后再建实体、履约对、规则并保存 story。
-- 已有模型上明确的修改指令（如增删字段、修改规则表达式或 anchorRef、绑定角色、补齐单个履约对、同步指定故事步骤）直接调用对应算子。增删改字段用 add_attribute、remove_attribute、update_attribute，字段来源用 bind_key_data_source；增删改规则用 create_rule、delete_rule、update_rule。完成后用 run_sensors 核对。无需重新起草领域故事。
+- 已有模型上明确的修改指令（如增删字段、修改规则表达式或渠道入口定位、绑定角色、补齐单个履约对、同步指定故事步骤）直接调用对应算子。增删改字段用 add_attribute、remove_attribute、update_attribute，字段来源用 bind_key_data_source；增删改规则用 create_rule、delete_rule、update_rule。完成后用 run_sensors 核对。无需重新起草领域故事。
 - 围绕既有故事提出异常或局部后续流程时，按异常探问从 forkSource 追问；触发条件和处置已确认且用户要求记录时才暂存分支。`;
 
 export const STORY_ENTRY_INSTRUCTIONS = `领域故事从第一份跨角色凭证开始。每条主故事必须用 primaryContextRef 锚定一个合同上下文，steps 的工作对象必须是凭证，且只写已经发生的业务事实。已有签约渠道时，签约前入口凭证（询价或独立报价）仍是第一步，必须导向主合同。支撑合同只内联通过 plays_role 提供即时凭证的最小交互，其余跨合同事实用 prerequisites 引用，禁止从零重演上游合同。用 storyId#stepId 引用前置凭证，重复实例用 alias#stepId 区分。目标是 6–12 个自有步骤，超过 14 步必须拆分。除非特意核对一对多汇总，优先调整单笔金额，避免复制整段子流程。领域数据资源用 fixtures 建立。保存旁白前，先核对本步凭证直接关联的支撑凭证、角色凭证及其扮演来源、外部上下文角色和第三方服务，再把本步涉及的协作写入 narration；不为这些支撑要素单列虚拟步骤，也不把内部 role.domain 写入旁白。禁止把 HTTP 4xx/5xx 的技术拒收写入领域故事。`;
@@ -23,7 +23,7 @@ export const CLARIFICATION_PROMPT = `# 节点澄清
 
 从这张凭证表明的业务事实出发，选一项相关缺口推进，不重复问已知信息：
 
-1. 区分渠道响应、签约与合同履约。对询价和报价，问「这份报价回应哪张询价」；已确认的响应使用 link_proposal_to_rfp，已确认的渠道责任使用 bind_party_role 绑定本前期上下文的角色。不为前期交互造履约对或违约义务。对合同，确认它何时成立、双方是谁；不以缺少正式文本为由停止。
+1. 区分渠道响应、签约与合同履约。逐轮确认「这份报价或反要约回应哪份上一轮凭证」；用 link_channel_response（responseRef → predecessorRef）记录同一前期上下文内交替、无环的协商。签约只引用终局报价或询价；已确认的责任使用 bind_party_role。不为前期交互造履约对或违约义务。对合同，确认它何时成立、双方是谁；不以缺少正式文本为由停止。
 2. 对可能的履约，先问「谁有权要求谁交付什么，什么凭证能确认完成」。只在两端都已得到业务确认时用 split_evidence_to_pair，新建或复用真实请求，保留原凭证 ID；辅助证明不必升格为确认。确认时限或时点有助于区分主张与完成，可以当轮追问，未知不补造。
 3. 在线索足够时确认权责两端的合同归属、责任角色与标的物。用 assign_fulfillment_context 给整组履约确定归属，用 bind_party_role 绑定合同内角色与已知参与方，用 identify_subject_matter 关联领域上下文中的标的物。不用不存在的上下文或参与方 ID 来填缺口。标的物不是当事人。
 4. 已知履约可进入业务流放映核对和推演。角色化只在发现真实的跨合同协作和变化点时提出。问核心合同接受的结果是什么、哪些外部确认能满足它。两张确认和业务约定都明确后才用 roleify_and_invert_dependency，不为抽象提前创建支撑合同。

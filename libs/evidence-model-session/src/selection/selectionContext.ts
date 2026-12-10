@@ -3,6 +3,7 @@ import {
   isCapabilityRole,
   isContextEntity,
   isContractContext,
+  isChannelEvidence,
   isEvidenceEntity,
   isFulfillmentConfirmation,
   type EntityAST,
@@ -129,7 +130,7 @@ export function describeSelectionContext(
 }
 
 export type SelectionOperator = OperatorCommand<
-  | 'link_proposal_to_rfp'
+  | 'link_channel_response'
   | 'identify_subject_matter'
   | 'bind_boundary_role'
   | 'link_cross_context_evidence'
@@ -143,19 +144,18 @@ export function selectionOperators(
 ): SelectionOperator[] {
   if (entities.length !== 2) return [];
   const [first, second] = entities;
-  const proposal = entities.find((entity) => entity.kind === 'proposal');
-  const rfp = entities.find((entity) => entity.kind === 'rfp');
   if (
-    isEvidenceEntity(proposal) &&
-    isEvidenceEntity(rfp) &&
-    proposal.contextRef === rfp.contextRef &&
-    (!proposal.contextRef ||
-      graph.getEntity(proposal.contextRef)?.kind === 'pre_contract')
+    isChannelEvidence(first) &&
+    isChannelEvidence(second) &&
+    first.kind !== second.kind &&
+    first.contextRef === second.contextRef &&
+    (!first.contextRef ||
+      graph.getEntity(first.contextRef)?.kind === 'pre_contract')
   )
     return [
       {
-        operator: 'link_proposal_to_rfp',
-        input: { proposalRef: proposal.id, rfpRef: rfp.id },
+        operator: 'link_channel_response',
+        input: { responseRef: first.id, predecessorRef: second.id },
       },
     ];
   const evidence = entities.find(isEvidenceEntity);

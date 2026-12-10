@@ -87,9 +87,6 @@ export function collectFlowParticipants(
     fixtures.map(({ workObjectRef }) => workObjectRef),
   );
   for (const ref of visits.keys()) {
-    const entity = graph.getEntity(ref);
-    if (entity?.category === 'evidence' && entity.anchorRef)
-      contextRefs.add(entity.anchorRef);
     for (const rel of graph.outgoing(ref))
       if (
         rel.kind === 'references' &&

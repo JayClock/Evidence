@@ -144,9 +144,9 @@ const multiSelectionIntents: Record<
   SelectionOperator['operator'],
   IntentSuggestion
 > = {
-  link_proposal_to_rfp: {
-    title: '澄清报价响应条款',
-    prompt: '请核对所选报价回应这份询价的哪些条款。',
+  link_channel_response: {
+    title: '澄清本轮协商条款',
+    prompt: '请核对选中的报价或反要约回应了上一轮的哪些条款。',
   },
   identify_subject_matter: {
     title: '澄清标的物属性',

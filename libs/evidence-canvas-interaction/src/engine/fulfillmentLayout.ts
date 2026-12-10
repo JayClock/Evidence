@@ -231,15 +231,11 @@ function placeContents(
   right = Math.max(right, rows.right);
   bottom = Math.max(bottom, rows.bottom);
   if (container.nodeType === 'context.pre_contract') {
-    for (const { rfp, proposals } of graph.preContractPairs()) {
-      if (!remaining.has(rfp.id)) continue;
-      const members = [
-        ...take(rfp.id),
-        ...[...proposals]
-          .sort((a, b) => a.id.localeCompare(b.id))
-          .flatMap((p) => take(p.id)),
-      ];
-      const row = placeRow(members, left, bottom);
+    const rounds = graph
+      .negotiationRounds(container.id)
+      .flatMap(({ evidence }) => take(evidence.id));
+    if (rounds.length) {
+      const row = placeRow(rounds, left, bottom);
       right = Math.max(right, rectRight(row));
       bottom = rectBottom(row) + GAP;
     }

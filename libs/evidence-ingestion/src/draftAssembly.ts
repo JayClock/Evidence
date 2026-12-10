@@ -33,6 +33,8 @@ export interface DraftRow {
   kind?: EvidenceKind;
   parties: string[];
   thing?: string;
+  things?: readonly string[];
+  respondsTo?: string;
 }
 
 export interface DraftOwnershipOptions {
@@ -319,19 +321,21 @@ export const assembleDraftFromRows = (
     evidencesByRow.set(row, evidence);
     draft.evidences.push(evidence);
 
-    if (row.thing !== undefined && row.thing.length > 0) {
-      let thing = thingByLabel.get(row.thing);
+    for (const subject of new Set(
+      row.things ?? (row.thing ? [row.thing] : []),
+    )) {
+      let thing = thingByLabel.get(subject);
 
       if (thing === undefined) {
-        const thingId = uniqueId('thing', row.thing, takenThingIds);
+        const thingId = uniqueId('thing', subject, takenThingIds);
         thing = {
           id: thingId,
           name: draftEntityName(thingId),
-          label: row.thing,
-          meaning: `${row.thing}（业务标的物）`,
+          label: subject,
+          meaning: `${subject}（业务标的物）`,
           contextRef: domainContext.id,
         };
-        thingByLabel.set(row.thing, thing);
+        thingByLabel.set(subject, thing);
         draft.things.push(thing);
       }
 
@@ -340,7 +344,7 @@ export const assembleDraftFromRows = (
         kind: 'references',
         sourceRef: id,
         targetRef: thing.id,
-        label: `${row.evidence}针对${row.thing}`,
+        label: `${row.evidence}针对${subject}`,
       });
     }
   }
@@ -599,33 +603,56 @@ export const assembleDraftFromRows = (
     }
   }
 
+  const priorRounds: DraftEvidence[] = [];
+  const answered = new Set<string>();
+  const responding = new Set<string>();
+  for (const [row, evidence] of evidencesByRow) {
+    if (evidence.kind !== 'proposal' && evidence.kind !== 'rfp') continue;
+    const candidates = row.respondsTo
+      ? priorRounds.filter(
+          ({ kind, label }) =>
+            kind !== evidence.kind && label === row.respondsTo,
+        )
+      : evidence.kind === 'proposal'
+        ? priorRounds.filter(({ kind }) => kind === 'rfp').slice(-1)
+        : [];
+    const [prior] = candidates;
+    if (prior && candidates.length === 1) {
+      draft.relationships.push({
+        id: `relation.${evidence.id}-references-${prior.id}`,
+        kind: 'references',
+        sourceRef: evidence.id,
+        targetRef: prior.id,
+        label: '回应上一轮协商',
+      });
+      answered.add(prior.id);
+      responding.add(evidence.id);
+    } else if (row.respondsTo) {
+      issues.push(
+        `「${row.evidence}」应回应唯一一份在前且类型相反的凭证「${row.respondsTo}」。`,
+      );
+    }
+    priorRounds.push(evidence);
+  }
+  if (priorRounds.length)
+    preContractContext.rootRefs = priorRounds
+      .filter(({ id }) => !responding.has(id))
+      .map(({ id }) => id);
   if (contractId !== undefined) {
-    // A proposal in the signing sequence supplies the agreement's basis.
-    for (const evidence of preContractEvidences) {
-      if (evidence.kind !== 'proposal') {
+    for (const evidence of priorRounds) {
+      if (
+        answered.has(evidence.id) ||
+        (evidence.kind === 'rfp' && !responding.has(evidence.id))
+      )
         continue;
-      }
-
       draft.relationships.push({
         id: `relation.${contractId}-references-${evidence.id}`,
         kind: 'references',
         sourceRef: contractId,
         targetRef: evidence.id,
-        label: '合约引用提案作为签订依据',
+        label: '合约引用终局协商凭证',
       });
     }
-  }
-
-  const inquiry = preContractEvidences.find(({ kind }) => kind === 'rfp');
-  for (const evidence of preContractEvidences) {
-    if (evidence.kind !== 'proposal' || inquiry === undefined) continue;
-    draft.relationships.push({
-      id: `relation.${evidence.id}-references-${inquiry.id}`,
-      kind: 'references',
-      sourceRef: evidence.id,
-      targetRef: inquiry.id,
-      label: '提案引用询价作为发起依据',
-    });
   }
 
   return { draft, issues };

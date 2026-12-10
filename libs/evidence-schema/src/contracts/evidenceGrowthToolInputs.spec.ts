@@ -3,7 +3,7 @@ import {
   BatchAddEvidenceInputSchema,
   BindPartyRoleInputSchema,
   IdentifySubjectMatterInputSchema,
-  LinkProposalToRfpInputSchema,
+  LinkChannelResponseInputSchema,
   RecordBreachOutcomeInputSchema,
 } from './evidenceGrowthToolInputs.js';
 
@@ -73,12 +73,12 @@ describe('business modeling inputs', () => {
 
   it('links existing negotiation records without asking for a fulfillment or a contract', () => {
     const intent = {
-      proposalRef: '6633057a-c0ed-59d5-ada0-bcabd2e9e8da',
-      rfpRef: 'db749851-5da7-5600-a1b8-ba6e47068da8',
+      responseRef: '6633057a-c0ed-59d5-ada0-bcabd2e9e8da',
+      predecessorRef: 'db749851-5da7-5600-a1b8-ba6e47068da8',
     };
-    expect(LinkProposalToRfpInputSchema.parse(intent)).toEqual(intent);
+    expect(LinkChannelResponseInputSchema.parse(intent)).toEqual(intent);
     expect(
-      LinkProposalToRfpInputSchema.safeParse({
+      LinkChannelResponseInputSchema.safeParse({
         ...intent,
         requestRef: '66ab3fd2-baf4-5f5a-aaa6-9a58666a35e6',
       }).success,

@@ -1,6 +1,7 @@
 import { createDomainGraph, type DomainGraph } from '@evidence/model-core';
 import {
   isContractContext,
+  isChannelEvidence,
   isFulfillmentRequest,
   signingContextsOf,
   type EntityAST,
@@ -209,7 +210,15 @@ export function collapseContextProjection({
       terminalRemedyKind: first.terminalRemedyKind,
       sourceRef: group.sourceRef,
       targetRef: group.targetRef,
-      label: first.kind === 'references' ? '引用' : '扮演',
+      label: group.originals.every(
+        (edge) =>
+          isChannelEvidence(graph.getEntity(edge.sourceRef)) &&
+          graph.classifyRelationshipSemantic(edge) === 'subjectMatter',
+      )
+        ? '标的物'
+        : first.kind === 'references'
+          ? '引用'
+          : '扮演',
     });
     edgeOrigins.set(id, {
       relationshipIds: group.originals.map((edge) => edge.id).sort(),

@@ -353,7 +353,7 @@ describe('direct manipulation in the desktop editor', () => {
       ).toEqual(['商品报价', '商品询价']);
       expect(summary.queryByRole('button')).toBeNull();
       fireEvent.click(
-        intentBar().getByRole('button', { name: '澄清报价响应条款' }),
+        intentBar().getByRole('button', { name: '澄清本轮协商条款' }),
       );
       const dock = await screen.findByRole('region', { name: '画布 AI 对话' });
       const focusChip = within(dock).getByRole('button', {
@@ -376,8 +376,8 @@ describe('direct manipulation in the desktop editor', () => {
       ).toBeNull();
       expect(api.calls.persistence).toHaveLength(0);
       const linkProposal = commandPatch(document, {
-        operator: 'link_proposal_to_rfp',
-        input: { proposalRef, rfpRef },
+        operator: 'link_channel_response',
+        input: { responseRef: proposalRef, predecessorRef: rfpRef },
       });
       act(() => {
         api.agentMock.commitPatch(linkProposal);

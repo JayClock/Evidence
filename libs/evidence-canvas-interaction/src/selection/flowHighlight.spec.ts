@@ -182,7 +182,6 @@ describe('computeFlowHighlight', () => {
     const request = doc.entities.find((entity) => entity.id === 'request');
     assert(request?.category === 'evidence');
     request.kind = 'rfp';
-    request.anchorRef = anchorRef;
     link(doc, 'request', anchorRef);
     const main = story(doc, 'main', ['request'], {
       fixtures: [

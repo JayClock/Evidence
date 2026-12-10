@@ -240,7 +240,7 @@ it('updates entity metadata, clears optional fields, and rechecks placement on s
       operator: 'update_entity',
       input: {
         entityId: model.manifest.entryContextRefs[0]!,
-        patch: { anchorRef: null },
+        patch: { entryPlacement: null },
       },
     }),
   ).toThrow(expect.objectContaining({ code: 'entity.shape' }));
