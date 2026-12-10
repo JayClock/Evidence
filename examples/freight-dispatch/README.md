@@ -35,6 +35,20 @@ pnpm evidence story --workspace examples/freight-dispatch --flow late-settlement
 pnpm evidence export --workspace examples/freight-dispatch --verify
 ```
 
+## 只验收结算服务
+
+```sh
+pnpm example:freight-dispatch:accept-scoped
+```
+
+命令将结算上下文作为被测目标，使用临时端口启动上游 HTTP 测试替身。`--scope` 只选结算故事，并保留它们依赖的托运步骤；`--stub-map` 将上游挂单和托运上下文转到替身。结算服务根据签收编号向上游查询卸货事实，自行计算扣款、应付运费和开票金额。检查同时覆盖准时与逾期两条 `happy` 路径。
+
+也可分别在两个终端启动 `node examples/freight-dispatch/reference-servers/waybill-service.mjs` 和 `node examples/freight-dispatch/reference-servers/settlement-service.mjs`，再用下方命令验证。两个服务仅监听本机，使用内存账本；重复演示前请重启服务。
+
+```sh
+pnpm evidence test --workspace examples/freight-dispatch --target http://127.0.0.1:8092 --scope 9f3d2feb-1bfc-565e-b476-fe3ab2c1ab0f --stub-map examples/freight-dispatch/reference-servers/stubs.json --tier happy
+```
+
 ## 在桌面端体验
 
 打开 `examples/freight-dispatch`，按 `Cmd/Ctrl+3` 进入业务流。在 `waybill-fulfillment` 的 `unload` 步骤进入 `late-waybill-fulfillment`，再对照 `on-time-settlement` 与 `late-settlement` 的结算和发票。可展开前置事实查看各自引用的签收回执。卡片按当前模型的规则显示，也可以用「和 AI 一起续写异常分支」讨论尚未建模的情况。

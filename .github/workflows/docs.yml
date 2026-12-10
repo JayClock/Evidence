@@ -29,6 +29,7 @@ on:
       - 'tools/check-domain-naming*.mjs'
       - 'tools/check-fulfillment-actions.mjs'
       - 'tools/example-workspaces.mjs'
+      - 'tools/examples/**'
       - 'tools/verify-fulfillment-examples*.mjs'
       - 'tools/oasdiff/**'
       - '.github/workflows/docs.yml'
@@ -61,6 +62,15 @@ jobs:
         run: pnpm examples:verify
       - name: Verify the quickstart against its reference server
         run: pnpm example:commodity-rfp:accept
+      - name: Verify language parity when Python is available
+        run: |
+          if command -v python3 >/dev/null; then
+            pnpm example:commodity-rfp:accept-python
+          else
+            echo 'Python not installed; skipping the optional reference backend.'
+          fi
+      - name: Verify the order gates and scoped freight settlement
+        run: pnpm example:order-evolution:accept && pnpm example:freight-dispatch:accept-scoped
       - name: Read the Pages site path
         id: pages
         if: github.event_name == 'push'

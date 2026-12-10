@@ -44,6 +44,36 @@
           "build"
         ]
       },
+      "accept-commodity-rfp-python": {
+        "command": "node examples/commodity-rfp/reference-server/server.spec.mjs --python",
+        "dependsOn": [
+          "build"
+        ]
+      },
+      "accept-freight-dispatch-scoped": {
+        "command": "node examples/freight-dispatch/reference-servers/accept-scoped.mjs",
+        "dependsOn": [
+          "build"
+        ]
+      },
+      "diff-order-evolution": {
+        "command": "node apps/cli/dist/cli.js diff examples/workflows/order-evolution/v1 examples/workflows/order-evolution/v2 --format markdown",
+        "dependsOn": [
+          "build",
+          {
+            "projects": [
+              "workspace"
+            ],
+            "target": "api-setup"
+          }
+        ]
+      },
+      "accept-order-evolution": {
+        "command": "node examples/workflows/order-evolution/reference-server.mjs",
+        "dependsOn": [
+          "build"
+        ]
+      },
       "accept-multi-channel-retail": {
         "command": "node examples/multi-channel-retail/reference-server/server.spec.mjs",
         "dependsOn": [

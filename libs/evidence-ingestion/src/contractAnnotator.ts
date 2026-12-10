@@ -30,14 +30,31 @@ export interface ClauseReadingResult {
  * them as obligations produces a model full of duties no system can discharge.
  */
 const BOILERPLATE: readonly { pattern: RegExp; label: string }[] = [
-  { pattern: /不可抗力/, label: '不可抗力' },
-  { pattern: /争议|仲裁|诉讼|法院|管辖/, label: '争议解决' },
+  {
+    pattern: /不可抗力|\bforce majeure\b|^(?:\([a-z]\)\s*)?excusable delays\./i,
+    label: '不可抗力',
+  },
+  {
+    pattern: /争议|仲裁|诉讼|法院|管辖|^(?:\([a-z]\)\s*)?disputes\./i,
+    label: '争议解决',
+  },
   { pattern: /保密|商业秘密/, label: '保密义务' },
   { pattern: /送达|通知方式|通知地址|联系方式/, label: '通知与送达' },
-  { pattern: /适用法律|法律适用|依照.{0,6}法律/, label: '法律适用' },
+  {
+    pattern:
+      /适用法律|法律适用|依照.{0,6}法律|^(?:\([a-z]\)\s*)?governing law\./i,
+    label: '法律适用',
+  },
   { pattern: /免责|责任限制|不承担任何责任/, label: '责任限制' },
   { pattern: /一式|份数|附件|签署地|协议标题|可分割性/, label: '文件形式' },
-  { pattern: /权利义务.{0,4}转让/, label: '权利义务转让' },
+  {
+    pattern: /权利义务.{0,4}转让|^(?:\([a-z]\)\s*)?assignment\./i,
+    label: '权利义务转让',
+  },
+  {
+    pattern: /^(?:\([a-z]\)\s*)?order of precedence\./i,
+    label: '文件优先顺序',
+  },
   { pattern: /律师费|诉讼费|公证费/, label: '费用承担' },
 ];
 
@@ -52,12 +69,21 @@ const BUSINESS_ACTIONS =
   /支付|付款|转账|缴纳|结算|发货|配送|送达.{0,4}货物|出库|开通|授权|激活|开票|开具|验收|签收|入库|交付|提交|出具|订阅|续费|扣费|代扣|退订|退款|退还|补偿|赔付|赔偿|提供|使用|访问|享受|领取|兑换|消费|终止|中止|暂停|解约|停服|注销|升级|降级|调整|签订|签署|签约|达成/;
 
 /** Vocabulary that names a computed value rather than an act. */
+// English inputs use explicit obligation verbs or named clause headings, not
+// loose matches for words such as "delivery" inside a legal cross-reference.
+const ENGLISH_ACTIONS =
+  /^(?:\([a-z]\)\s*)?(?:inspection\/acceptance|invoice|payment|termination for (?:cause|the government['’]s convenience))\.|\b(?:shall|must)\s+(?:pay|deliver|inspect|submit|repair|replace|provide|reperform|terminate)\b/i;
+
 const COMPUTATION: readonly { pattern: RegExp; label: string }[] = [
   {
     pattern: /计算|折算|核算|公式|算法|按比例|比例|系数|费率|税率|汇率/,
     label: '计算口径',
   },
-  { pattern: /百分之|\d+(?:\.\d+)?\s*%|乘以|除以|乘上/, label: '数值换算' },
+  {
+    pattern:
+      /百分之|\d+(?:\.\d+)?\s*%|乘以|除以|乘上|\b(?:(?:multiplied|divided)\s+by|multiplying\b[^.;]{1,100}\bby)\b/i,
+    label: '数值换算',
+  },
   { pattern: /四舍五入|取整|进位|精度/, label: '取整规则' },
   { pattern: /阶梯|档位|区间|分段/, label: '阶梯规则' },
   { pattern: /上限|下限|封顶|保底|配额|额度/, label: '额度约束' },
@@ -125,7 +151,8 @@ export const annotateContractClauses = (text: string): ClauseReadingResult => {
       pattern.test(clause),
     );
     const computation = firstMatch(COMPUTATION, clause);
-    const action = BUSINESS_ACTIONS.test(clause);
+    const action =
+      BUSINESS_ACTIONS.test(clause) || ENGLISH_ACTIONS.test(clause);
 
     const [category, reason] = ((): [ClauseCategory, string] => {
       if (legal !== undefined) {

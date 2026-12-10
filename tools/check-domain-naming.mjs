@@ -21,6 +21,8 @@ const counts = new Map([
   ['video-vip-membership', 30],
   ['freight-dispatch', 32],
   ['performance-agreement', 15],
+  ['workflows/order-evolution/v1', 9],
+  ['workflows/order-evolution/v2', 11],
 ]);
 const englishSuffix = /[（(][^()（）]*[A-Za-z][^()（）]*[)）]$/u;
 const block = (message) => {
