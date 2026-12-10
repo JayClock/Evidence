@@ -196,16 +196,21 @@ export const createEvidenceTools = (
     name: TOOL_NAMES.runSensors,
     title: '运行质量传感器',
     description:
-      '运行一致性和关键数据传感器，返回阻塞与警告项。includeKeyDataDetails 为 true 时附带同一轮检查的待决项和派生明细。',
+      '运行一致性和关键数据传感器。检查全图时省略 scope 或传 null；检查指定范围时只传独立上下文的 UUID，不传凭证 ID。includeKeyDataDetails 为 true 时附带同一轮检查的待决项和派生明细。',
     inputSchema: z.strictObject({
-      scope: EntityIdSchema.optional(),
+      scope: EntityIdSchema.nullish(),
       includeKeyDataDetails: z.boolean().optional(),
     }),
     annotations: READ_ONLY,
-    run: async (input) =>
+    run: async ({ scope, ...input }) =>
       json(
-        (await client.readModelDiagnostics({ method: 'run_sensors', ...input }))
-          .value,
+        (
+          await client.readModelDiagnostics({
+            method: 'run_sensors',
+            ...input,
+            ...(scope == null ? {} : { scope }),
+          })
+        ).value,
       ),
   }),
   defineTool({

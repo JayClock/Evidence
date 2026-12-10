@@ -839,12 +839,30 @@ describe('createEvidenceTools', () => {
     await expect(
       diff.tool.run({ rationale: 'old contract' }),
     ).rejects.toThrow();
+  });
 
-    const sensors = toolOf(TOOL_NAMES.runSensors);
-    await sensors.tool.run({ includeKeyDataDetails: true });
-    expect(sensors.client.readModelDiagnostics).toHaveBeenCalledWith({
+  it('runs sensors across the whole model for an omitted or null scope', async () => {
+    const { client, tool } = toolOf(TOOL_NAMES.runSensors);
+    const wholeModelQuery = {
       method: 'run_sensors',
       includeKeyDataDetails: true,
+    };
+    await tool.run({ includeKeyDataDetails: true });
+    await tool.run({ scope: null, includeKeyDataDetails: true });
+    expect(client.readModelDiagnostics).toHaveBeenNthCalledWith(
+      1,
+      wholeModelQuery,
+    );
+    expect(client.readModelDiagnostics).toHaveBeenNthCalledWith(
+      2,
+      wholeModelQuery,
+    );
+
+    const scope = 'c4ba2d7b-cf05-58b9-95e4-d24365c36c34';
+    await tool.run({ scope });
+    expect(client.readModelDiagnostics).toHaveBeenNthCalledWith(3, {
+      method: 'run_sensors',
+      scope,
     });
   });
 
