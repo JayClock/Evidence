@@ -64,7 +64,7 @@ The **What if this step fails to happen as agreed?** panel displays only the hyp
 
 ### Three Guardrails for What-If Breach Discovery
 
-- **Retry, cancellation, or manual handoff ≠ compensation**: Only add a `breach_compensation` pair via `record_breach_outcome` when a genuine new compensating obligation exists; undecided options like "retry or stop auto-renewal" remain open clarification items.
+- **Retry, cancellation, or manual handoff ≠ compensation**: Use `record_breach_outcome` only for a genuine new compensating obligation. If no confirmation record is known, add only the request and breach edge. Undecided options like "retry or stop auto-renewal" remain open clarification items.
 - **Separate overdue non-delivery from late confirmation**: `missing_confirmation` (`on_deadline`) establishes only that no confirmation arrived by the deadline—never invent penalty totals without actual late confirmation data; `late_confirmation` (`on_emit`) computes deductions from the actual confirmation timestamp and values.
 - **Never fabricate CEL for unmodeled business calendars**: When terms specify "three business days" without a modeled calendar or start event, retain the business condition for clarification instead of converting it to `72h`.
 

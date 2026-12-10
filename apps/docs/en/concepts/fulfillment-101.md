@@ -138,8 +138,8 @@ In day-to-day practice, Domain Storytelling and Fulfillment Modeling work as a s
 
 ### Path A: Progressive Modeling in Chat and on the Canvas
 
-1. **Choose a starting point**: Work through vague scenarios, incomplete information, or open branches with a read-only story draft. A clear agreement or blueprint can start with stubs on the first turn.
-2. **Lay down stubs before saving a story**: Use `batch_add_evidence_stubs` to add known RFP, proposal, contract, and fulfillment records for the modeler to keep or revert. Leave contexts, roles, deadlines, and fields open until known. Save the story when contract ownership and the main pairs are clear.
+1. **Choose a starting point**: Work through vague scenarios, incomplete information, or open branches with a read-only story draft.
+2. **Build the skeleton before saving a story**: For a clear agreement or blueprint, stage the known contracts, roles, subject matter, evidence, fulfillment pairs and remedies for the modeler to keep or revert. Leave unknown result records and rules for clarification. Save a story once you have facts for a specific instance.
 3. **Clarify Incrementally on the Canvas**: Use `/` on specific cards to link proposals (`link_channel_response`), pair requests and confirmations (`split_evidence_to_pair`), assign contract contexts and party roles, attach subject matters, and follow non-blocking hints from `scan_model_health` (`Cmd/Ctrl+2`).
 4. **Close the Loop with Playback & What-If**: Replay stories, probe failure branches to uncover breach pairs and CEL rules, then review projected routes flow by flow in the Delivery Center ([walkthrough: Draft from Text, Blueprints & Progressive Modeling](../how-to/ingestion-and-progressive-modeling)).
 
@@ -147,7 +147,7 @@ In day-to-day practice, Domain Storytelling and Fulfillment Modeling work as a s
 
 1. **Identify contracts and pre-contract channels**: Read the agreement directly and set aside legal and procedural boilerplate and partition `pre_contract` channels from bilateral `contract` contexts.
 2. **Extract primary fulfillment pairs**: Break contractual obligations into asynchronous `fulfillment_request` (duration) and `fulfillment_confirmation` (moment) pairs.
-3. **Chain breach remedies**: Ask what happens when each request is overdue, late, short, failed, or missing proof; model `breach_compensation` pairs up to terminal legal escalation boundaries.
+3. **Chain breach remedies**: Ask what happens when each request is overdue, late, short, failed, or missing proof; model confirmed `breach_compensation` branches and leave the confirmation missing when it is not known. Clarify what closes each remedy or leads to terminal escalation.
 4. **Trace evidence & lock key-data provenance**: Connect supporting documents and lock amounts, quantities, and deadlines using CEL `derivation` / `completion` rules, `attributeSource`, and `capability-output`.
 5. **Extract participants & domain boundaries**: Move shared `Party` and `Thing` entities into `domain` contexts.
 6. **Introduce roles to isolate variation points**: Bind all five `Role` kinds, using `role.evidence` + `plays_role` to invert cross-contract dependencies where providers may vary.

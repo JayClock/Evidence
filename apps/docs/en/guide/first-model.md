@@ -26,7 +26,7 @@ This tutorial takes you from plain business text to an AI-drafted Fulfillment Mo
 - An empty writable directory for your project workspace.
 - For the final step, a test backend implementing the exported contract.
 
-## Step 1: Import the Scenario and Review the First Stubs
+## Step 1: Import the Scenario and Review the First Skeleton
 
 On the start screen, you can begin in two ways:
 
@@ -37,9 +37,9 @@ On the start screen, you can begin in two ways:
 
 Click **Create & Draft on Canvas** to start the conversation:
 
-1. **Review the first stubs**: The main flow above is clear enough to lay down the order and named payment and delivery records. Use `Cmd/Ctrl+Enter` to keep the turn or `Cmd/Ctrl+Backspace` to revert it.
-2. **Clarify the fulfillment pairs**: Say who requests payment or delivery from whom, and what proves payment and receipt. The assistant can stage the confirmed pairs, role bindings, payment trace, and dispatch note without another request to write.
-3. **Save the story**: Once the contract and main pairs are clear, save the story from signing through payment and delivery with business-language `narration`.
+1. **Review the first skeleton**: Check the order contract, buyer and supplier roles, subject matter, and known payment and delivery records and pairs. Use `Cmd/Ctrl+Enter` to keep the turn or `Cmd/Ctrl+Backspace` to revert it.
+2. **Clarify the remaining gaps**: For example, does the payment trace prove the funds arrived, and what record proves the remaining goods were delivered? The assistant stages confirmed facts without another request to write.
+3. **Save the story**: Once the contract, main pairs and instance facts such as dates and amounts are known, save the story from signing through payment and delivery with business-language `narration`.
 
 ::: tip Discuss unresolved branches first
 For an ambiguous scenario or unresolved branch, the assistant drafts in chat without changing the canvas. See [Progressive Modeling](../how-to/ingestion-and-progressive-modeling).
