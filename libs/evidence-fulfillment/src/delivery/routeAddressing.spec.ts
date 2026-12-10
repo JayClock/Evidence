@@ -31,7 +31,10 @@ it('allocates independent payment details and keeps the creation cardinality', (
     lineageRefs: [request.entityRef, contract.entityRef],
     causalPredecessors: [request.entityRef, contract.entityRef],
   });
-  for (const write of [request, confirmation]) {
+  for (const [parent, write] of [
+    [contract, request],
+    [request, confirmation],
+  ] as const) {
     expect(routes).toContainEqual(
       expect.objectContaining({
         method: 'GET',
@@ -42,11 +45,14 @@ it('allocates independent payment details and keeps the creation cardinality', (
         itemPath: write.itemPath,
       }),
     );
-    expect(
-      routes.some(
-        ({ method, path }) => method === 'GET' && path === write.path,
-      ),
-    ).toBe(false);
+    expect(routes).toContainEqual(
+      expect.objectContaining({
+        id: `route.read-from-${parent.entityRef}.${write.entityRef}`,
+        method: 'GET',
+        path: write.path,
+        responseShape: 'item',
+      }),
+    );
   }
 });
 
@@ -63,8 +69,9 @@ it('disambiguates remaining root collisions by business key independent of entit
   const details = () =>
     buildRouteAddresses(document)
       .filter(
-        ({ method, entityKey }) =>
-          method === 'GET' && entityKey.startsWith('confirmation.'),
+        ({ id, entityRef, entityKey }) =>
+          id === `route.read.${entityRef}` &&
+          entityKey.startsWith('confirmation.'),
       )
       .map(({ entityKey, path }) => [entityKey, path])
       .sort();

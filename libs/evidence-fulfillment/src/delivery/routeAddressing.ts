@@ -287,7 +287,7 @@ export const buildRouteAddresses = (
       requestRefs?: readonly string[];
       confirmationRef?: string;
     } = {},
-    suffix?: string | { identity: string; name: string },
+    suffix?: string | { identity: string; name: string; item?: true },
     primary?: Address,
     breachBranch?: DeliveryBreachBranch,
   ): void => {
@@ -299,7 +299,10 @@ export const buildRouteAddresses = (
       (purpose === 'request' || purpose === 'compensate') &&
       entity?.category === 'evidence' &&
       entity.asyncAcceptance === true;
-    const collectionRead = reading && suffix !== undefined;
+    const collectionRead =
+      reading &&
+      suffix !== undefined &&
+      !(typeof suffix === 'object' && suffix.item);
     const item = primary ?? location;
     const parameterEntityRefs = { ...item.parameterEntityRefs };
     const path = (
@@ -418,6 +421,36 @@ export const buildRouteAddresses = (
         primary,
       );
   };
+  const contextualRead = (
+    contextRef: string,
+    entrance: Address,
+    canonical: Address,
+    refs: Parameters<typeof add>[5] = {},
+    breachBranch?: DeliveryBreachBranch,
+  ) => {
+    const parentRef = entrance.ancestors.at(-1)!;
+    const item = entrance.shape === 'singleton';
+    // Branches between the same entity types can have distinct addresses.
+    const disambiguator = breachBranch
+      ? `-${breachBranch.relationshipRef}`
+      : '';
+    const prefix = item ? 'read-from-' : 'list-from-';
+    add(
+      entrance.entityRef,
+      contextRef,
+      entrance,
+      'read',
+      item ? '读取资源详情' : '读取资源集合',
+      refs,
+      {
+        identity: prefix + parentRef + disambiguator,
+        name: prefix + keyOf(parentRef) + disambiguator,
+        ...(item && { item: true }),
+      },
+      item ? undefined : canonical,
+      breachBranch,
+    );
+  };
   const topLevel = (entityRef: string) => {
     const evidence = evidenceById.get(entityRef);
     const noun = nounOf(entityRef);
@@ -449,7 +482,9 @@ export const buildRouteAddresses = (
       ? topLevel(entry.id)
       : anchoredEntryAddresses.get(entry.id);
   const downstreamOf = (entityRef: string, entrance: Address) =>
-    entrance.shape === 'singleton' ? entrance : topLevel(entityRef);
+    entrance.shape === 'singleton' && !branchEntities.has(entityRef)
+      ? entrance
+      : topLevel(entityRef);
 
   // Allocate complete domain trees and their pre-contract entrances before walking channels.
   for (const { context, roots, parents } of hierarchies) {
@@ -532,7 +567,11 @@ export const buildRouteAddresses = (
         ]),
       );
       const appended = pairs
-        .filter(({ request }) => shapes.get(request.id) === 'singleton')
+        .filter(
+          ({ request }) =>
+            shapes.get(request.id) === 'singleton' &&
+            !branchEntities.has(request.id),
+        )
         .flatMap(({ request }) =>
           ownedConfirmations(request.id, 'exclusive_collection'),
         );
@@ -575,6 +614,8 @@ export const buildRouteAddresses = (
             primary,
           );
         reads(pair.request.id, context.id, primary, refs, entrance, 'ledger');
+        if (shape === 'singleton' && !branchEntities.has(pair.request.id))
+          contextualRead(context.id, entrance, primary, refs);
       }
       continue;
     }
@@ -601,7 +642,9 @@ export const buildRouteAddresses = (
           undefined,
           primary,
         );
-        reads(rfp.id, context.id, primary, {}, downstreamOf(rfp.id, entrance));
+        reads(rfp.id, context.id, primary);
+        if (rfp.anchorRef !== undefined)
+          contextualRead(context.id, entrance, primary);
       }
       const proposals = members.filter((entity) => entity.kind === 'proposal');
       const proposalSegments = new Map(
@@ -655,8 +698,14 @@ export const buildRouteAddresses = (
           context.id,
           primary,
           {},
-          parent ? entrance : downstream,
+          parent ? entrance : primary,
         );
+        if (
+          parent
+            ? entrance.shape === 'singleton'
+            : proposal.anchorRef !== undefined
+        )
+          contextualRead(context.id, entrance, primary);
         const contracts = [
           ...new Set(
             graph
@@ -707,6 +756,9 @@ export const buildRouteAddresses = (
             },
             contractAddress,
           );
+          contextualRead(context.id, sign, contractAddress, {
+            contractRef: contract.id,
+          });
         }
       }
       continue;
@@ -756,7 +808,7 @@ export const buildRouteAddresses = (
     const primary = topLevel(dependent.id);
     const shape = compensation
       ? requestAddresses.get(dependent.id)?.entrance.shape
-      : primary.shape;
+      : childShape(graph, edge.targetRef, dependent.id);
     if (shape === undefined) continue;
     const upstream = downstreamOf(edge.targetRef, parent.entrance);
     const entrance = address(
@@ -767,6 +819,14 @@ export const buildRouteAddresses = (
       shape,
       upstream,
     );
+    const breachBranch: DeliveryBreachBranch = {
+      relationshipRef: edge.id,
+      breachedRequestRef: edge.targetRef,
+      ...(edge.notes === undefined ? {} : { condition: edge.notes }),
+      ...(branch.kind === 'terminal_escalation'
+        ? { kind: 'escalation', remedyKind: branch.remedyKind }
+        : { kind: 'breach_compensation' }),
+    };
     add(
       dependent.id,
       owner,
@@ -778,15 +838,9 @@ export const buildRouteAddresses = (
       refs,
       `branch-${edge.id}`,
       primary,
-      {
-        relationshipRef: edge.id,
-        breachedRequestRef: edge.targetRef,
-        ...(edge.notes === undefined ? {} : { condition: edge.notes }),
-        ...(branch.kind === 'terminal_escalation'
-          ? { kind: 'escalation', remedyKind: branch.remedyKind }
-          : { kind: 'breach_compensation' }),
-      },
+      breachBranch,
     );
+    contextualRead(owner, entrance, primary, refs, breachBranch);
   }
   for (const { entity, incomingRequests, topologyKind } of confirmations) {
     const { id, contextRef, label } = entity;
@@ -826,11 +880,14 @@ export const buildRouteAddresses = (
       for (const request of incomingRequests) {
         const parent = requestAddresses.get(request.id);
         if (parent === undefined || request.contextRef === undefined) continue;
+        const owner = branchEntities.has(request.id)
+          ? topLevel(request.id)
+          : parent.entrance;
         const reverse = address(
-          parent.entrance.itemPath + '/' + segment,
+          owner.itemPath + '/' + segment,
           id,
           'collection',
-          parent.entrance,
+          owner,
         );
         add(
           id,
@@ -862,7 +919,9 @@ export const buildRouteAddresses = (
     if (parent === undefined) continue;
     const append = topologyKind === 'exclusive_collection';
     const owner =
-      append && parent.entrance.shape === 'singleton'
+      append &&
+      parent.entrance.shape === 'singleton' &&
+      !branchEntities.has(request!.id)
         ? parent.root
         : downstreamOf(request!.id, parent.entrance);
     let action = append ? segment : 'confirmation';
@@ -891,7 +950,10 @@ export const buildRouteAddresses = (
       primary,
     );
     if (append) {
-      const ledgerOwner = owner === parent.root ? owner : parent.entrance;
+      const ledgerOwner =
+        owner === parent.root || branchEntities.has(request!.id)
+          ? owner
+          : parent.entrance;
       add(
         id,
         contextRef,
@@ -907,13 +969,15 @@ export const buildRouteAddresses = (
         'list',
         primary,
       );
+      if (ledgerOwner !== owner)
+        contextualRead(contextRef, entrance, primary, exclusiveRefs);
+    } else {
+      contextualRead(contextRef, entrance, primary, exclusiveRefs);
     }
   }
   const projectedDetails = new Set(
     routes
-      .filter(
-        (route) => route.method === 'GET' && route.responseShape === 'item',
-      )
+      .filter((route) => route.id === `route.read.${route.entityRef}`)
       .map(({ entityRef }) => entityRef),
   );
   for (const entity of evidenceRoots) {
