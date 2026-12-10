@@ -2,6 +2,7 @@ import { useState } from 'react';
 import {
   storyRoleLabel,
   type DocumentCardField,
+  type FlowGapSlot,
   type StoryScene,
 } from '@evidence/model-core';
 import {
@@ -68,7 +69,13 @@ function ReceiptFields({
   );
 }
 
-export const StorySceneSheet = ({ scene }: { scene: StoryScene }) => {
+export const StorySceneSheet = ({
+  scene,
+  onGapSlot,
+}: {
+  scene: StoryScene;
+  onGapSlot?: (slot: FlowGapSlot) => void;
+}) => {
   const { activity, documentCard, timing, narrative } = scene;
   const { isBreach, submittedFields, systemFields, submittedBy } = documentCard;
   const hasSystemFields = systemFields.length > 0;
@@ -93,13 +100,34 @@ export const StorySceneSheet = ({ scene }: { scene: StoryScene }) => {
             </>
           ) : null}
         </h3>
-        <time
-          dateTime={timing.rawIso}
-          className="text-[11px] text-muted-foreground"
-        >
-          {timing.displayDate}
-          {timing.relativeTime ? ` · ${timing.relativeTime}` : ''}
-        </time>
+        {timing.rawIso ? (
+          <time
+            dateTime={timing.rawIso}
+            className="text-[11px] text-muted-foreground"
+          >
+            {timing.displayDate}
+            {timing.relativeTime ? ` · ${timing.relativeTime}` : ''}
+          </time>
+        ) : (
+          <span className="text-muted-foreground">{timing.displayDate}</span>
+        )}
+        {scene.acceptanceStatus && (
+          <Badge
+            variant={
+              scene.acceptanceStatus === 'compiled'
+                ? 'success'
+                : scene.acceptanceStatus === 'frontier'
+                  ? 'warning'
+                  : 'outline'
+            }
+          >
+            {scene.acceptanceStatus === 'compiled'
+              ? '已生成验收产物'
+              : scene.acceptanceStatus === 'frontier'
+                ? '推进前沿'
+                : '等待前序'}
+          </Badge>
+        )}
       </header>
       <article aria-label="本幕叙事" className="flex flex-col gap-2">
         {narrative.prose.split(/\r?\n\s*\r?\n/u).map((paragraph, i) => (
@@ -172,8 +200,27 @@ export const StorySceneSheet = ({ scene }: { scene: StoryScene }) => {
           )}
           {!submittedFields.length && !hasSystemFields && (
             <p className="px-3 py-2 text-muted-foreground">
-              本步仅确认签署，无额外填报明细。
+              {scene.acceptanceStatus === 'compiled' &&
+              activity.workObject.entityKind === 'contract'
+                ? '本步仅确认签署，无额外填报明细。'
+                : '尚无示例填报明细。'}
             </p>
+          )}
+          {!!scene.gapSlots?.length && (
+            <div className="flex flex-col gap-2 p-3">
+              {scene.gapSlots.map((slot) => (
+                <Button
+                  key={slot.slotId}
+                  type="button"
+                  variant="outline"
+                  className="h-auto justify-start border-dashed text-start whitespace-normal"
+                  disabled={!onGapSlot}
+                  onClick={() => onGapSlot?.(slot)}
+                >
+                  {slot.label} · 澄清
+                </Button>
+              ))}
+            </div>
           )}
         </article>
       </Card>

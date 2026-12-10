@@ -216,6 +216,21 @@ export const useStoryPlayback = ({
           return true;
         }
       }
+      const targetFlow = flows.find(({ steps }) =>
+        steps.some(
+          (candidate) =>
+            candidate.origin === 'local' && candidate.entityId === entityId,
+        ),
+      );
+      const targetStep = targetFlow?.steps.find(
+        (candidate) =>
+          candidate.origin === 'local' && candidate.entityId === entityId,
+      );
+      if (targetFlow && targetStep && controlled) {
+        setIsPlaying(false);
+        onPositionChange?.(targetFlow.flowId, targetStep.sequence);
+        return true;
+      }
       const matchesEntity = (step: StoryStepAST) =>
         step.workObjectRef === entityId;
       const hasStep = (story: DomainModelDocument['stories'][number]) =>
@@ -253,6 +268,7 @@ export const useStoryPlayback = ({
       activeFlowId,
       controlled,
       onPositionChange,
+      flows,
     ],
   );
 
@@ -327,15 +343,19 @@ export const useStoryPlayback = ({
     if (!flow || !breachedStep) return new Map<number, StoryScene>();
     const bySequence = new Map(scenes.map((scene) => [scene.stepIndex, scene]));
     const blocked = new Map<number, StoryScene>();
-    for (const { sequence } of collectBlockedStorySteps(
-      flow.steps,
-      breachedStep,
-    )) {
+    const blockedSteps = activeEvaluation?.blockedEntityIds
+      ? flow.steps.filter(
+          (step) =>
+            step.sequence > breachedStep.sequence &&
+            activeEvaluation.blockedEntityIds!.includes(step.entityId),
+        )
+      : collectBlockedStorySteps(flow.steps, breachedStep);
+    for (const { sequence } of blockedSteps) {
       const scene = bySequence.get(sequence);
       if (scene) blocked.set(sequence, scene);
     }
     return blocked;
-  }, [flow, breachedStep, scenes]);
+  }, [flow, breachedStep, scenes, activeEvaluation]);
   const selectFlow = (flowId: string, atStep?: FlowStepTrace) => {
     setIsPlaying(false);
     const targetFlow = flows.find((flow) => flow.flowId === flowId);

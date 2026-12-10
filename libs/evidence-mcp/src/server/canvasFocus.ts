@@ -2,6 +2,7 @@ import {
   analyzeEntityFocusReadiness,
   buildKeyDataLedger,
   createDomainGraph,
+  projectModelStories,
 } from '@evidence/model-core';
 import {
   describeSelectionContext,
@@ -43,6 +44,7 @@ export function canvasFocus(
     gapSlotFocus,
   }: { nodeRefs?: string[]; edgeRef?: string; gapSlotFocus?: GapSlotFocus },
   whatIf?: McpAppState['whatIf'],
+  readiness?: McpAppState['storyReadiness'],
 ) {
   const graph = createDomainGraph(document);
   const missing = (ref: string) => ({
@@ -50,6 +52,23 @@ export function canvasFocus(
     text: `选区对象 ${ref} 已不存在，请重新选择。`,
     isError: true,
   });
+  const gapFlow =
+    gapSlotFocus &&
+    projectModelStories(document, {
+      targetFlowId: gapSlotFocus.flowId,
+      readiness,
+    }).flows[0];
+  const gapStep =
+    gapFlow &&
+    gapFlow.steps.find(
+      ({ sequence }) => sequence === gapSlotFocus?.stepSequence,
+    );
+  if (gapSlotFocus && (!gapStep || gapStep.entityId !== gapSlotFocus.entityId))
+    return {
+      ...result({ gapSlotFocus, stale: true }),
+      text: '业务流步骤已变化，请重新选择缺口。',
+      isError: true,
+    };
   if (gapSlotFocus) nodeRefs = [gapSlotFocus.entityId];
   const effectiveSelection: ModelSelection = edgeRef
     ? { kind: 'relationship', edgeId: edgeRef }
@@ -99,13 +118,18 @@ export function canvasFocus(
     ...(gapSlotFocus && {
       gapSlotFocus: {
         ...gapSlotFocus,
+        frontierStepSequence: gapFlow?.prefixProgress?.frontierStepSequence,
+        stepId: gapStep?.stepId,
+        status: gapStep?.acceptanceStatus,
         source: gapSlotFocus.flowId.startsWith('structural:')
           ? 'structural'
           : 'authored',
         suggestedOperators: gapSlotFocus.flowId.startsWith('structural:')
-          ? operatorsByGap[gapSlotFocus.kind].filter(
-              (operator) => operator !== 'upsert_story_step',
-            )
+          ? gapSlotFocus.kind === 'missing_as_of'
+            ? ['add_attribute', 'update_attribute']
+            : operatorsByGap[gapSlotFocus.kind].filter(
+                (operator) => operator !== 'upsert_story_step',
+              )
           : operatorsByGap[gapSlotFocus.kind],
       },
     }),

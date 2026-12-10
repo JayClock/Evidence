@@ -157,6 +157,14 @@ export function WhatIfSection({
           className="border-t border-border pt-2"
         >
           <h4 className="font-semibold">后续故事中断</h4>
+          {activeEvaluation.trigger.mode === 'structural' && (
+            <p className="text-muted-foreground">
+              结构级推演：只展示受阻依赖，不代表业务时点或 CEL 规则已经验证。
+            </p>
+          )}
+          {activeEvaluation.missingRemedy && (
+            <p>{activeEvaluation.missingRemedy}</p>
+          )}
           {blockedScenes.size ? (
             <ul className="list-disc ps-4">
               {[...blockedScenes.values()].map(

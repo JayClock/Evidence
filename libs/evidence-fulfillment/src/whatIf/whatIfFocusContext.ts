@@ -1,7 +1,8 @@
 import {
   collectBlockedStorySteps,
   type DomainGraph,
-  resolveStoryTraces,
+  type FlowReadinessInput,
+  projectModelStories,
   whatIfRulesForStep,
 } from '@evidence/model-core';
 
@@ -27,8 +28,9 @@ interface WhatIfFocusInput {
 export function buildWhatIfFocusContext(
   graph: DomainGraph,
   focus: WhatIfFocusInput,
+  readiness?: readonly FlowReadinessInput[],
 ) {
-  const flow = resolveStoryTraces(graph.document).find(
+  const flow = projectModelStories(graph.document, { readiness }).flows.find(
     ({ flowId }) => flowId === focus.flowId,
   );
   const current = flow?.steps.find(
@@ -48,7 +50,6 @@ export function buildWhatIfFocusContext(
     !rules.some(({ id }) => id === focus.targetedRuleId)
   )
     throw new Error('目标规则已变化，请重新选择触发点。');
-  const scenario = createWhatIfScenario(graph, flow, current, rules);
   const trigger =
     focus.triggerKind || focus.triggerSummary
       ? buildDeterministicWhatIfTriggers(graph, flow, current, rules).find(
@@ -65,15 +66,34 @@ export function buildWhatIfFocusContext(
     throw new Error('触发情境已变化，请重新选择触发点。');
   const evaluation =
     trigger && evaluateWhatIfTrigger(graph, flow, current, trigger);
+  const scenario = (() => {
+    if (
+      flow.source === 'structural' ||
+      trigger?.mode === 'structural' ||
+      !current.asOf ||
+      !Object.keys(current.values).length
+    )
+      return undefined;
+    try {
+      return createWhatIfScenario(graph, flow, current, rules);
+    } catch {
+      return undefined;
+    }
+  })();
 
   const blockedSteps = evaluation?.breached
-    ? collectBlockedStorySteps(flow.steps, current).map(
-        ({ sequence, entityId, entityLabel }) => ({
-          sequence,
-          entityId,
-          entityLabel,
-        }),
-      )
+    ? (evaluation.blockedEntityIds
+        ? flow.steps.filter(
+            (step) =>
+              step.sequence > current.sequence &&
+              evaluation.blockedEntityIds!.includes(step.entityId),
+          )
+        : collectBlockedStorySteps(flow.steps, current)
+      ).map(({ sequence, entityId, entityLabel }) => ({
+        sequence,
+        entityId,
+        entityLabel,
+      }))
     : [];
   return {
     request: {
@@ -87,11 +107,12 @@ export function buildWhatIfFocusContext(
       stepId: current.stepId,
       ...(trigger?.hypothesis.asOf && { asOf: trigger.hypothesis.asOf }),
     },
+    source: flow.source ?? 'authored',
     inherited: current.origin !== 'local',
     triggerSummary: trigger?.triggerSummary,
     triggerKind: trigger?.category,
     targetedRuleId: trigger?.targetedRuleId ?? focus.targetedRuleId,
-    expectedItems: trigger?.expectedItems ?? scenario.expectedItems,
+    expectedItems: trigger?.expectedItems ?? scenario?.expectedItems ?? [],
     hypothesis: trigger?.hypothesis,
     verdict: evaluation && {
       breached: evaluation.breached,
@@ -100,6 +121,7 @@ export function buildWhatIfFocusContext(
       ruleOutcomes: evaluation.ruleOutcomes,
       unevaluatedRules: evaluation.unevaluatedRules,
       attempts: evaluation.attempts,
+      missingRemedy: evaluation.missingRemedy,
     },
     blockedSteps,
     rules,
@@ -107,7 +129,7 @@ export function buildWhatIfFocusContext(
       graph,
       pair,
       current,
-      scenario.upstream,
+      scenario?.upstream ?? [],
       rules,
     ),
   };

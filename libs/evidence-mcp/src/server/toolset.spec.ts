@@ -6,6 +6,7 @@ import {
 } from '@evidence/model-session';
 import {
   createCapabilityModel,
+  createPaymentStory,
   createProcurementModel,
 } from '@evidence/model-core/testing';
 import { describe, expect, expectTypeOf, it, vi } from 'vitest';
@@ -359,6 +360,36 @@ describe('createEvidenceTools', () => {
       fulfillmentPair: null,
     });
     expect(targeted).not.toHaveProperty('whatIf');
+  });
+
+  it('resolves a frontier slot to its current receipt and rejects a stale pointer', () => {
+    const document = createProcurementModel();
+    const story = createPaymentStory();
+    document.stories = [story];
+    delete story.steps[0]!.asOf;
+    const selection = { kind: 'none' } as const;
+    const gapSlotFocus = {
+      flowId: story.id,
+      stepSequence: 1,
+      entityId: story.steps[0]!.workObjectRef,
+      kind: 'missing_as_of' as const,
+    };
+    expect(
+      canvasFocus(document, selection, { gapSlotFocus }).value,
+    ).toMatchObject({
+      entity: { id: gapSlotFocus.entityId },
+      gapSlotFocus: {
+        source: 'authored',
+        frontierStepSequence: 1,
+        stepId: story.steps[0]!.id,
+        suggestedOperators: ['upsert_story_step'],
+      },
+    });
+    expect(
+      canvasFocus(document, selection, {
+        gapSlotFocus: { ...gapSlotFocus, stepSequence: 99 },
+      }),
+    ).toMatchObject({ isError: true });
   });
 
   it('keeps multiselect, edge and empty selection reads available', () => {

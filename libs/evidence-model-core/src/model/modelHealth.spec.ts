@@ -292,7 +292,7 @@ describe('履约建模法 health advisories', () => {
     ).toEqual([
       {
         code: 'missing_breach_rule',
-        inquiry: undefined,
+        inquiry: { kind: 'story', nodeId: comp.id },
       },
       {
         code: 'missing_breach_rule',

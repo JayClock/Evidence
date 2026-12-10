@@ -66,11 +66,7 @@ describe('Editor playback', () => {
       <EditorScreen rootPath="/models/procurement" />,
     );
     await readyCanvas();
-    const overview = within(screen.getByRole('region', { name: '模型总览' }));
-    expect(
-      overview.getByRole('button', { name: /采购履约流/ }),
-    ).toHaveTextContent('3 步');
-    fireEvent.click(overview.getByRole('button', { name: /逾期交付.*分支/ }));
+    await selectCanvasFlow(/逾期交付/);
     const drawer = within(
       await screen.findByRole('region', { name: '业务故事' }),
     );
@@ -85,11 +81,13 @@ describe('Editor playback', () => {
         expect.objectContaining({ preferredFlowId: 'late-delivery' }),
       ),
     );
-    expect(drawer.queryByRole('tablist')).toBeNull();
+    expect(screen.getByRole('tablist', { name: '业务步骤详情' })).toBeVisible();
     expect(
       container.querySelector('[data-region="right-inspector"]'),
     ).toBeNull();
-    fireEvent.doubleClick(screen.getByRole('button', { name: /^交付请求（/ }));
+    fireEvent.mouseDown(screen.getByRole('tab', { name: '对象属性' }), {
+      button: 0,
+    });
     expect(
       container.querySelector('[data-region="right-inspector"]'),
     ).toHaveTextContent('交付请求');
@@ -99,10 +97,10 @@ describe('Editor playback', () => {
     ).toHaveTextContent('1/1');
     fireEvent.keyDown(window, { key: 'D', shiftKey: true });
     fireEvent.keyDown(window, { key: 'Escape' });
-    expect(screen.queryByRole('group', { name: '当前业务流' })).toBeNull();
-    fireEvent.click(container.querySelector('.react-flow__pane')!);
-    fireEvent.click(screen.getByRole('button', { name: /逾期交付.*分支/ }));
-    expect(screen.getByRole('region', { name: '交付请求' })).toBeVisible();
+    expect(screen.getByRole('group', { name: '当前业务流' })).toBeVisible();
+    expect(screen.getByRole('article', { name: '业务单据' })).toHaveTextContent(
+      '交付请求',
+    );
     expect(
       screen.getByRole('button', { name: '返回业务流全景' }),
     ).toHaveTextContent('1/1');
@@ -122,7 +120,6 @@ describe('Editor playback', () => {
       '[data-region="canvas-viewport"]',
     )!;
     const canvas = within(viewport);
-    expect(api.story.load).not.toHaveBeenCalled();
     const drawer = await selectCanvasFlow();
     expect(drawer.getByRole('heading', { name: '既定领域前提' })).toBeVisible();
     expect(drawer.getByText('已有库存《设备库存》')).toBeVisible();
@@ -168,25 +165,29 @@ describe('Editor playback', () => {
     const confirmation = screen.getByRole('button', { name: /^交付确认（/ });
     for (let click = 0; click < 2; click += 1) {
       fireEvent.click(confirmation);
-      expect(confirmation).toHaveAttribute('aria-pressed', 'false');
+      expect(confirmation).toHaveAttribute('aria-pressed', 'true');
       expect(
         screen.getByRole('article', { name: '业务单据' }),
       ).toHaveTextContent('交付确认');
     }
-    fireEvent.doubleClick(confirmation);
+    fireEvent.mouseDown(screen.getByRole('tab', { name: '对象属性' }), {
+      button: 0,
+    });
     const nodeDetails = within(
       container.querySelector<HTMLElement>('[data-region="right-inspector"]')!,
     );
-    expect(
-      nodeDetails.getByRole('region', { name: '对象摘要' }),
-    ).toHaveTextContent('交付确认');
+    expect(nodeDetails.getByRole('textbox', { name: '业务名称' })).toHaveValue(
+      '交付确认',
+    );
     expect(nodeDetails.getByRole('region', { name: '字段清单' })).toBeVisible();
     expect(nodeDetails.queryByRole('tablist')).toBeNull();
     fireEvent.click(container.querySelector('.react-flow__pane')!);
     expect(screen.getByRole('article', { name: '业务单据' })).toHaveTextContent(
       '交付确认',
     );
-    fireEvent.click(confirmation, { altKey: true });
+    fireEvent.mouseDown(screen.getByRole('tab', { name: '对象属性' }), {
+      button: 0,
+    });
     expect(screen.getByRole('region', { name: '交付确认' })).toBeVisible();
     fireEvent.click(confirmation);
     expect(screen.getByRole('region', { name: '业务故事' })).toBeVisible();
@@ -276,13 +277,16 @@ describe('Editor playback', () => {
     );
   });
 
-  it('returns from a flow object to its story before Escape exits the flow', async () => {
+  it('returns from properties to the pinned receipt and Escape never exits the flow', async () => {
     readyProject(createDesktopStoryFixture());
     render(<EditorScreen rootPath="/models/procurement" />);
     await readyCanvas();
     await selectCanvasFlow();
     const request = screen.getByRole('button', { name: /^交付请求（/ });
-    fireEvent.doubleClick(request);
+    fireEvent.click(request);
+    fireEvent.mouseDown(screen.getByRole('tab', { name: '对象属性' }), {
+      button: 0,
+    });
     const inspector = within(screen.getByRole('region', { name: '交付请求' }));
     const returnToCanvas = inspector.getByRole('button', { name: '返回画布' });
     act(() => returnToCanvas.focus());
@@ -293,8 +297,8 @@ describe('Editor playback', () => {
     fireEvent.keyDown(story, { key: 'Escape', repeat: true });
     expect(story).toBeVisible();
     fireEvent.keyDown(story, { key: 'Escape' });
-    expect(screen.queryByRole('group', { name: '当前业务流' })).toBeNull();
-    expect(screen.getByRole('region', { name: '模型总览' })).toBeVisible();
+    expect(screen.getByRole('group', { name: '当前业务流' })).toBeVisible();
+    expect(screen.getByRole('region', { name: '业务故事' })).toBeVisible();
   });
 
   it('keeps the pinned step and engineering lens when an external edit deletes the inspected object', async () => {
@@ -320,9 +324,7 @@ describe('Editor playback', () => {
     fireEvent.click(screen.getByRole('button', { name: '下一步' }));
     fireEvent.keyDown(window, { key: 'D', shiftKey: true });
     fireEvent.click(screen.getByRole('button', { name: /^临时资料角色（/ }));
-    expect(screen.getByRole('region', { name: '对象摘要' })).toHaveTextContent(
-      '临时资料角色',
-    );
+    expect(screen.getByRole('region', { name: '临时资料角色' })).toBeVisible();
     const document = createDesktopStoryFixture();
     document.entities.find(
       (e) => e.id === '9f790b4d-f91f-59f1-afa0-5408679f49dd',
@@ -355,7 +357,7 @@ describe('Editor playback', () => {
     fireEvent.click(screen.getByRole('button', { name: '重新加载' }));
     fireEvent.click(screen.getByRole('button', { name: '放弃修改并重新加载' }));
     expect(
-      await screen.findByRole('region', { name: '模型总览' }),
+      await screen.findByRole('region', { name: '业务故事' }),
     ).toBeVisible();
     expect(
       screen.getByRole('button', { name: '画布工程透视' }),
@@ -367,23 +369,36 @@ describe('Editor playback', () => {
       ).toHaveTextContent('外部更新交付请求'),
     );
     expect(screen.getByText('第 2 / 3 步')).toBeVisible();
-    fireEvent.click(screen.getByRole('button', { name: '退出业务流高亮' }));
-    expect(screen.getByRole('region', { name: '模型总览' })).toBeVisible();
+    fireEvent.click(screen.getByRole('button', { name: '返回单据' }));
+    expect(screen.getByRole('region', { name: '业务故事' })).toBeVisible();
   });
 
-  it.each([createEmptyDomainModel(), createDesktopFixture()])(
-    'shows an empty flow drawer for a model without stories',
-    async (document) => {
-      const api = readyProject(document);
-      api.story.load = vi.fn();
-      render(<EditorScreen rootPath="/models/procurement" />);
-      await readyCanvas();
-      fireEvent.click(screen.getByRole('button', { name: '业务流' }));
-      expect(screen.getByText('暂无业务流')).toBeVisible();
-      expect(screen.queryByRole('button', { name: '播放模拟' })).toBeNull();
-      expect(api.story.load).not.toHaveBeenCalled();
-    },
-  );
+  it('shows an empty flow drawer only for an empty canvas', async () => {
+    const api = readyProject(createEmptyDomainModel());
+    api.story.load = vi.fn();
+    render(<EditorScreen rootPath="/models/procurement" />);
+    await readyCanvas();
+    fireEvent.click(screen.getByRole('button', { name: '业务流' }));
+    expect(screen.getByText('暂无业务流')).toBeVisible();
+    expect(api.story.load).not.toHaveBeenCalled();
+  });
+
+  it('walks a structure with no authored story and simulates a missing confirmation without writing', async () => {
+    const document = createDesktopFixture();
+    const api = readyProject(document);
+    render(<EditorScreen rootPath="/models/procurement" />);
+    await readyCanvas();
+    expect(await screen.findByText('结构走查 · 只读投影')).toBeVisible();
+    fireEvent.click(screen.getByRole('button', { name: /^交付请求（/ }));
+    const receipt = await screen.findByRole('article', { name: '业务单据' });
+    expect(receipt).toHaveTextContent('交付请求');
+    fireEvent.click(screen.getByRole('button', { name: /未收到履约确认/ }));
+    expect(
+      screen.getByRole('region', { name: '后续故事中断' }),
+    ).toHaveTextContent('结构级推演');
+    expect(api.calls.persistence).toHaveLength(0);
+    expect(document.stories).toEqual([]);
+  });
 
   it('evaluates an overdue request offline and can play its previously modeled branch', async () => {
     let document = createDesktopStoryFixture();
@@ -842,7 +857,7 @@ describe('Editor playback', () => {
     expect(screen.getByText('第 2 / 3 步')).toBeVisible();
   });
 
-  it('opens a collapsed rail from the command palette and exits from the rail with one Escape', async () => {
+  it('opens a collapsed receipt rail from the command palette without leaving the flow on Escape', async () => {
     const api = readyProject(createDesktopStoryFixture());
     api.story.load = vi.fn(async () => storySnapshot());
     const { container } = render(
@@ -853,9 +868,9 @@ describe('Editor playback', () => {
       '[data-node-id="35f8cb1d-50ea-5a11-a3d0-20b967bfd12a"]',
     )!;
     fireEvent.click(node);
-    const inspector = screen.getByRole('region', { name: '采购协议' });
+    const receipt = screen.getByRole('region', { name: '业务故事' });
     fireEvent.keyDown(node, { key: 'i', metaKey: true });
-    expect(inspector).toHaveAttribute('inert');
+    expect(receipt).toHaveAttribute('inert');
     fireEvent.click(screen.getByRole('button', { name: '打开快速命令' }));
     fireEvent.click(await screen.findByRole('option', { name: /播放业务流/ }));
     const details = screen.getByRole('region', { name: '业务故事' });
@@ -868,9 +883,8 @@ describe('Editor playback', () => {
     });
     act(() => jump.focus());
     fireEvent.keyDown(jump, { key: 'Escape' });
-    expect(screen.queryByRole('group', { name: '当前业务流' })).toBeNull();
-    expect(screen.queryByRole('region', { name: '业务故事' })).toBeNull();
-    expect(screen.getByRole('region', { name: '模型总览' })).toBeVisible();
+    expect(screen.getByRole('group', { name: '当前业务流' })).toBeVisible();
+    expect(screen.getByRole('region', { name: '业务故事' })).toBeVisible();
     expect(
       container.querySelector(
         '[data-node-id="35f8cb1d-50ea-5a11-a3d0-20b967bfd12a"]',
@@ -888,7 +902,7 @@ describe('Editor playback', () => {
     fireEvent.click(screen.getByRole('button', { name: '下一步' }));
     expect(
       screen.getByRole('button', { name: '返回业务流全景' }),
-    ).toHaveTextContent('1/3');
+    ).toHaveTextContent('2/3');
     const story = screen.getByRole('region', { name: '业务故事' });
     fireEvent.keyDown(window, { key: 'i', metaKey: true });
     expect(story).toHaveAttribute('inert');
@@ -900,11 +914,11 @@ describe('Editor playback', () => {
     const inspector = await screen.findByRole('region', { name: '交付确认' });
     expect(inspector).not.toHaveAttribute('inert');
     expect(
-      within(inspector).getByRole('region', { name: '对象摘要' }),
-    ).toHaveTextContent('交付确认');
+      within(inspector).getByRole('textbox', { name: '业务名称' }),
+    ).toHaveValue('交付确认');
     expect(
       screen.getByRole('button', { name: '返回业务流全景' }),
-    ).toHaveTextContent('1/3');
+    ).toHaveTextContent('2/3');
   });
 
   it('retries a failed story on the stage and restores the current document in the rail', async () => {
@@ -915,9 +929,7 @@ describe('Editor playback', () => {
       .mockResolvedValue(storySnapshot());
     render(<EditorScreen rootPath="/models/procurement" />);
     await readyCanvas();
-    await startCanvasSimulation();
     const banner = within(screen.getByRole('group', { name: '当前业务流' }));
-    expect(banner.getByRole('status')).toHaveTextContent('正在读取业务流');
     expect(await banner.findByRole('alert')).toHaveTextContent(
       '故事快照暂不可用',
     );

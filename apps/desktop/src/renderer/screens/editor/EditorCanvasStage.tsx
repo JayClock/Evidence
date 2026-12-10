@@ -6,7 +6,14 @@ import {
 } from '@evidence/desktop-contracts/agentIpc';
 import { AgentSwitch } from '../../components/settings/AgentSwitch';
 import { CanvasFloatingHud } from '../../components/canvas/CanvasFloatingHud';
-import { useCallback, useEffect, useMemo, useRef, type ReactNode } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
 import {
   ExternalThreadProvider,
   MessageNotSentError,
@@ -148,8 +155,14 @@ export const EditorCanvasStage = ({
         state.graph,
         activeFocus,
         canvasLens === 'engineering',
+        playback.story.projection?.prefixProgress,
       ),
-    [state.graph, activeFocus, canvasLens],
+    [
+      state.graph,
+      activeFocus,
+      canvasLens,
+      playback.story.projection?.prefixProgress,
+    ],
   );
   const ask = useCallback(
     (intent: Parameters<typeof dispatchIntent>[0]) => {
@@ -274,11 +287,54 @@ export const EditorCanvasStage = ({
     [focusInquiry],
   );
   const reviewBusy = agent.running || state.session.isDocumentLocked();
+  const pending = state.session.getPendingReview();
+  const [progressSummary, setProgressSummary] = useState<{
+    pending: typeof pending;
+    summaries: string[];
+  }>();
+  useEffect(() => {
+    if (!pending || reviewBusy) return;
+    let active = true;
+    const rootPath = state.project.rootPath;
+    void Promise.all(
+      [pending.before, pending.after].map((document) =>
+        window.evidenceAPI.story.load({ rootPath, document }),
+      ),
+    )
+      .then(([before, after]) => {
+        if (!active || !before || !after) return;
+        const summaries = after.flows.flatMap((flow) => {
+          if (flow.source !== 'authored' || !flow.prefixProgress) return [];
+          const prior = before.flows.find(
+            ({ flowId }) => flowId === flow.flowId,
+          )?.prefixProgress;
+          const next = flow.prefixProgress;
+          if (
+            prior?.compiledCount === next.compiledCount &&
+            prior.totalCount === next.totalCount
+          )
+            return [];
+          return [
+            `${flow.flowTitle}：验收前缀 ${prior?.compiledCount ?? 0}/${prior?.totalCount ?? 0} → ${next.compiledCount}/${next.totalCount} 步`,
+          ];
+        });
+        setProgressSummary({ pending, summaries });
+      })
+      .catch(() => undefined);
+    return () => {
+      active = false;
+    };
+  }, [pending, reviewBusy, state.project.rootPath]);
+  const storyProgressSummary =
+    progressSummary?.pending === pending
+      ? progressSummary?.summaries
+      : undefined;
   const reviewCard = useMemo(
     () =>
       review ? (
         <InlinePatchCard
           review={review}
+          storyProgressSummary={storyProgressSummary}
           busy={reviewBusy}
           placement={isAgentPatch ? 'thread' : 'bar'}
           focusOnMount={review.transactions[0].source === 'ui'}
@@ -305,6 +361,7 @@ export const EditorCanvasStage = ({
       ) : null,
     [
       review,
+      storyProgressSummary,
       reviewBusy,
       isAgentPatch,
       acceptPatch,
@@ -413,7 +470,7 @@ export const EditorCanvasStage = ({
               previewFlowStep={surfaces.previewFlowStep}
               onSelectFlowStep={playback.chooseStep}
               onPreviewFlowStep={surfaces.setPreviewFlowStep}
-              onClearFlow={surfaces.clearFlow}
+              onClearFlow={surfaces.escapeFlow}
               onEscapeFlow={surfaces.escapeFlow}
               focusRequest={focusRequest}
               zoomCommand={zoomCommand}

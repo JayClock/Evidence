@@ -475,16 +475,18 @@ export const projectStoryFacts = (
         }
       }
       const prose =
-        narration ||
-        buildBaselineNarration(step, {
-          preceding: parents,
-          timing,
-          activity,
-          supportingContext:
-            graph && collectStepSupportingContext(graph, step.entityId),
-          playedRoleRequests,
-          graph,
-        });
+        source === 'structural'
+          ? `沿当前结构走查：${headline}。${parents.length ? `依据 ${parents.map(({ entityLabel }) => `《${entityLabel}》`).join('、')} 的模型关联。` : ''}尚未记录具体交易实例。`
+          : narration ||
+            buildBaselineNarration(step, {
+              preceding: parents,
+              timing,
+              activity,
+              supportingContext:
+                graph && collectStepSupportingContext(graph, step.entityId),
+              playedRoleRequests,
+              graph,
+            });
       const scene: StoryScene = {
         stepIndex: step.sequence,
         storyId: step.storyId,
@@ -498,30 +500,40 @@ export const projectStoryFacts = (
         gapSlots: gapSlots.filter(
           ({ stepSequence }) => stepSequence === step.sequence,
         ),
-        ...(source === 'authored' && {
-          acceptanceStatus:
-            step.sequence <= prefixProgress.compiledCount
-              ? 'compiled'
-              : step.sequence === prefixProgress.frontierStepSequence
-                ? 'frontier'
-                : 'waiting_upstream',
-        }),
+        ...(source === 'authored' &&
+          trace.prefixProgress &&
+          (trace.prefixProgress.frontierStepSequence !== undefined ||
+            trace.prefixProgress.compiledCount > 0) && {
+            acceptanceStatus:
+              step.sequence <= prefixProgress.compiledCount
+                ? 'compiled'
+                : step.sequence === prefixProgress.frontierStepSequence
+                  ? 'frontier'
+                  : 'waiting_upstream',
+          }),
         narrative: {
           headline,
           prose,
           status: narration ? 'recorded' : 'baseline',
         },
-        documentCard: buildStoryDocument(
-          step,
-          graph,
-          (ref) => {
-            const linked = resolve(ref) ?? priorByNumber.get(ref);
-            return linked && linked.sequence < step.sequence
-              ? `《${linked.entityLabel}》`
-              : undefined;
-          },
-          { actorLabel: actor.roleLabel, verb: step.activity, isBreach },
-        ),
+        documentCard: {
+          ...buildStoryDocument(
+            step,
+            graph,
+            (ref) => {
+              const linked = resolve(ref) ?? priorByNumber.get(ref);
+              return linked && linked.sequence < step.sequence
+                ? `《${linked.entityLabel}》`
+                : undefined;
+            },
+            { actorLabel: actor.roleLabel, verb: step.activity, isBreach },
+          ),
+          ...(source === 'structural'
+            ? { statusLabel: '结构走查' }
+            : !step.asOf
+              ? { statusLabel: '业务事实待补齐' }
+              : {}),
+        },
         ...(expectation ? { expectation } : {}),
       };
       for (const number of new Set([step.values.id, step.values.ref])) {

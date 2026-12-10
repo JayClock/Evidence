@@ -101,7 +101,7 @@ describe('FlowDrawer', () => {
     fireEvent.click(rows[0]!);
     expect(onSelectStep).toHaveBeenCalledWith(3);
     fireEvent.click(branchButton);
-    expect(onSelectFlow).toHaveBeenLastCalledWith(null);
+    expect(onSelectFlow).toHaveBeenLastCalledWith('late');
   });
 
   it('keeps deep and cross-contract branches at one level, and searches steps within the active filter', async () => {

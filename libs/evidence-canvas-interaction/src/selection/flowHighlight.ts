@@ -1,6 +1,7 @@
 import {
   resolveStoryFixtures,
   type FlowSegmentRole,
+  type FlowScenarioTrace,
   type DomainGraph,
   type ResolvedStoryStep,
 } from '@evidence/model-core';
@@ -45,6 +46,7 @@ export interface FlowSimulationSnapshot {
 
 export interface FlowStepBadge {
   progressState?: FlowProgressState;
+  acceptanceStatus?: FlowScenarioTrace['steps'][number]['acceptanceStatus'];
   sequence: number;
   label: string;
   stepId: string;
@@ -58,6 +60,7 @@ export interface FlowStepBadge {
 
 export interface FlowEdgeOverlay {
   progressState?: FlowProgressState;
+  draft?: boolean;
   participantLink?:
     | 'actor_link'
     | 'party_link'
@@ -75,6 +78,7 @@ export interface FlowNodeOverlay {
   progressState?: FlowProgressState;
   participantRole?: FlowParticipantRole;
   breached?: boolean;
+  ghostConfirmation?: boolean;
   forks?: readonly FlowForkChip[];
   nodeId: string;
   sequences: readonly number[];
@@ -87,6 +91,8 @@ export interface FlowNodeOverlay {
 }
 
 export interface FlowHighlightResult {
+  source?: FlowScenarioTrace['source'];
+  prefixProgress?: FlowScenarioTrace['prefixProgress'];
   storyId: string;
   storyTitle: string;
   storyKind: Exclude<StoryKind, 'negative'>;
@@ -235,12 +241,14 @@ export function computeFlowHighlight({
   projection,
   story,
   resolvedSteps,
+  trace,
 }: {
   graph: DomainGraph;
   layout: DomainGraphLayout;
   projection?: CollapsedContextProjection;
   story: DomainStoryAST;
   resolvedSteps: readonly ResolvedStoryStep[];
+  trace?: FlowScenarioTrace;
 }): FlowHighlightResult | null {
   const visibleSteps = resolvedSteps.filter(({ workObjectRef }) => {
     const entity = graph.getEntity(workObjectRef);
@@ -255,10 +263,15 @@ export function computeFlowHighlight({
           { ...story, forkedFrom: undefined, prerequisites: undefined },
         ],
       };
-  const fixtures = resolveStoryFixtures(fixtureModel, story.id);
+  const fixtures =
+    trace?.source === 'structural'
+      ? []
+      : resolveStoryFixtures(fixtureModel, story.id);
   const findRoute = routeFinder(graph, layout, projection);
   const steps = visibleSteps.map((step, index) => {
-    const actorLabel = graph.getEntity(step.actorRef)?.label ?? step.actorRef;
+    const actorLabel =
+      graph.getEntity(step.actorRef)?.label ??
+      (step.actorRef || '经办方待明确');
     const objectLabel =
       graph.getEntity(step.workObjectRef)?.label ?? step.workObjectRef;
     return {
@@ -275,6 +288,7 @@ export function computeFlowHighlight({
         actorLabel,
         summary: `${actorLabel} · ${step.activity}《${objectLabel}》`,
         asOf: step.asOf,
+        acceptanceStatus: trace?.steps[index]?.acceptanceStatus,
         role:
           step.origin !== 'local'
             ? 'shared'
@@ -525,6 +539,8 @@ export function computeFlowHighlight({
         detail,
       };
     }),
+    source: trace?.source,
+    prefixProgress: trace?.prefixProgress,
     storyId: story.id,
     storyTitle: story.title,
     storyKind: story.kind,
@@ -532,8 +548,37 @@ export function computeFlowHighlight({
     nodeIds: new Set(nodes.keys()),
     edgeIds: new Set(edges.keys()),
     contextIds,
-    nodeOverlays: nodes,
-    edgeOverlays: edges,
+    nodeOverlays: new Map(
+      [...nodes].map(([id, node]) => [
+        id,
+        {
+          ...node,
+          ghostConfirmation:
+            trace?.source === 'structural' &&
+            trace.gapSlots?.some(
+              ({ entityId, kind }) =>
+                entityId === id && kind === 'missing_confirmation',
+            ),
+        },
+      ]),
+    ),
+    edgeOverlays: new Map(
+      [...edges].map(([id, edge]) => [
+        id,
+        {
+          ...edge,
+          draft:
+            trace?.source === 'structural' ||
+            (edge.badges.length > 0 &&
+              trace?.steps.some(
+                ({ acceptanceStatus }) => acceptanceStatus !== undefined,
+              ) === true &&
+              edge.badges.every(
+                ({ acceptanceStatus }) => acceptanceStatus !== 'compiled',
+              )),
+        },
+      ]),
+    ),
     orderedSteps,
     bounds: boundsOfRects(boxes),
   };

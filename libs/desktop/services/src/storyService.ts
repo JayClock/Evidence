@@ -10,6 +10,7 @@ import {
 } from '@evidence/model-io';
 import {
   DomainModelDocumentSchema,
+  strictValidateDomainModel,
   type DomainModelDocument,
 } from '@evidence/schema';
 import type {
@@ -26,22 +27,20 @@ async function readSavedModel(rootPath: string) {
   return document;
 }
 
-export async function loadStorySnapshot(
-  { rootPath, document, preferredFlowId }: StoryLoadInput,
-  readModel: (
-    rootPath: string,
-  ) => Promise<DomainModelDocument> = readSavedModel,
-): Promise<Omit<StorySnapshot, 'snapshotId'>> {
-  const model = DomainModelDocumentSchema.parse(
-    document ?? (await readModel(rootPath)),
-  );
+export function storyReadinessFor(
+  rootPath: string,
+  model: DomainModelDocument,
+) {
+  if (!model.stories.length || !strictValidateDomainModel(model).valid)
+    return [];
   const config = resolveWorkspaceConfig(readWorkspaceConfig(rootPath));
   const delivery = buildDelivery(
     model,
     readDeliverySelection(rootPath),
     config.delivery,
+    () => false,
   );
-  const { storyReadiness } = projectAcceptanceTests(
+  return projectAcceptanceTests(
     model,
     delivery.routes,
     undefined,
@@ -51,7 +50,19 @@ export async function loadStorySnapshot(
       execution: { auth: config.delivery.auth, acceptance: config.acceptance },
       readinessOnly: true,
     },
+  ).storyReadiness;
+}
+
+export async function loadStorySnapshot(
+  { rootPath, document, preferredFlowId }: StoryLoadInput,
+  readModel: (
+    rootPath: string,
+  ) => Promise<DomainModelDocument> = readSavedModel,
+): Promise<Omit<StorySnapshot, 'snapshotId'>> {
+  const model = DomainModelDocumentSchema.parse(
+    document ?? (await readModel(rootPath)),
   );
+  const storyReadiness = storyReadinessFor(rootPath, model);
   const { flows, selected } = projectModelStories(model, {
     preferredFlowId,
     readiness: storyReadiness,

@@ -40,6 +40,7 @@ import {
 } from '@evidence/model-io';
 import { parseLiveDeliveryInput } from './liveDeliveryPreview.js';
 import { readDelivery } from './readDelivery.js';
+import { storyReadinessFor } from './storyService.js';
 
 export const isMcpModelWrite = (name: string) =>
   Object.hasOwn(MODEL_OPERATORS, name);
@@ -128,6 +129,7 @@ export function createDesktopMcpSession({
     sensors,
     publishReport,
     deliverySelection: () => readDeliverySelection(rootPath),
+    storyReadiness: (document) => storyReadinessFor(rootPath, document),
     loadSavedDelivery: () => readDelivery(openWorkspace(rootPath).model),
     stageGateUsesSavedSources: true,
     loadDocument: async () =>
@@ -161,6 +163,7 @@ export function createDesktopMcpSession({
       if (
         command?.operator === 'record_breach_outcome' &&
         whatIf &&
+        whatIf.source !== 'structural' &&
         command.input?.requestRef === whatIf.request.id
       ) {
         const { forkSource } = command.input;
@@ -256,7 +259,11 @@ export function createDesktopMcpSession({
         focusNodeId: focus ? primaryNodeIdOf(selection) : null,
         whatIf:
           focus?.kind === 'what_if' && graph
-            ? buildWhatIfFocusContext(graph, focus)
+            ? buildWhatIfFocusContext(
+                graph,
+                focus,
+                storyReadinessFor(rootPath, graph.document),
+              )
             : undefined,
         canvas: graph
           ? canvasContextFor(rootPath, graph, selection)

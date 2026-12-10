@@ -243,6 +243,9 @@ describe('direct manipulation in the desktop editor', () => {
       screen.getByRole('button', { name: '交付请求（履约请求）' }),
     );
     fireEvent.click(screen.getByRole('button', { name: '画布工程透视' }));
+    fireEvent.mouseDown(screen.getByRole('tab', { name: '对象属性' }), {
+      button: 0,
+    });
     const name = details().getByRole('textbox', { name: '业务名称' });
     fireEvent.change(name, { target: { value: '设备交付请求' } });
     fireEvent.blur(name);

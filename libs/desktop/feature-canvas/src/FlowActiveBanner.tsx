@@ -259,15 +259,40 @@ export function FlowActiveBanner({
             )}
           </>
         )}
+        {flow.source === 'structural' ? (
+          <span>结构走查 · 只读</span>
+        ) : (
+          flow.prefixProgress && (
+            <>
+              <span>
+                已生成 {flow.prefixProgress.compiledCount} /{' '}
+                {flow.prefixProgress.totalCount} 步验收产物
+              </span>
+              {flow.prefixProgress.frontierStepSequence !== undefined && (
+                <Button
+                  type="button"
+                  size="xs"
+                  variant="outline"
+                  onClick={() =>
+                    onSelectStep(
+                      flow.prefixProgress?.frontierStepSequence ?? null,
+                    )
+                  }
+                >
+                  定位前沿
+                </Button>
+              )}
+            </>
+          )
+        )}
         <Button
           type="button"
           variant="ghost"
           size="xs"
-          aria-label="退出业务流高亮"
           aria-keyshortcuts="Escape"
           onClick={onClear}
         >
-          退出
+          返回单据
         </Button>
       </div>
     </div>

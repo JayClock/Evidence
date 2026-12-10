@@ -929,7 +929,7 @@ const CanvasSurface = ({
       activeFlowStep,
       onSelectFlowStep,
       onPreviewFlowStep,
-      onHoverEdge: flowHighlight ? noop : setHoveredEdgeId,
+      onHoverEdge: setHoveredEdgeId,
       graph,
       placeholders: projection?.placeholders,
       edgeOrigins: projection?.edgeOrigins,

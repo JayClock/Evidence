@@ -91,6 +91,7 @@ const setup = async ({
   const onOpenBranchEntity = vi.fn();
   const onDiscussWhatIf = vi.fn();
   const onConfigureAi = vi.fn();
+  const onGapSlot = vi.fn();
   const Harness = () => {
     const playback = useStoryPlayback({
       api: window.evidenceAPI.story,
@@ -112,6 +113,7 @@ const setup = async ({
           onConfigureAi={onConfigureAi}
           onOpenBranchEntity={onOpenBranchEntity}
           onDiscussWhatIf={onDiscussWhatIf}
+          onGapSlot={onGapSlot}
           reviewPending={reviewPending}
           pendingPersistence
           externalConflict
@@ -127,6 +129,7 @@ const setup = async ({
     flow,
     onDiscussWhatIf,
     onConfigureAi,
+    onGapSlot,
   };
 };
 afterEach(() => {
@@ -134,6 +137,37 @@ afterEach(() => {
 });
 
 describe('StoryDrawer', () => {
+  it('focuses the blocking step and sends its specific gap as a spatial pointer', async () => {
+    const flow = storyFlow();
+    const slot = {
+      slotId: 'step-2-clock',
+      stepSequence: 2,
+      entityId: flow.steps[1]!.entityId,
+      kind: 'missing_as_of' as const,
+      label: '补齐业务时点',
+      suggestedPrompt: '请确认业务时点',
+    };
+    const { onGapSlot } = await setup({
+      initialFlow: {
+        ...flow,
+        prefixProgress: {
+          compiledCount: 1,
+          totalCount: 3,
+          frontierStepSequence: 2,
+        },
+        gapSlots: [slot],
+      },
+    });
+    expect(screen.getByText('已生成 1 / 3 步验收产物')).toBeVisible();
+    fireEvent.click(screen.getByRole('button', { name: '聚焦推进前沿' }));
+    expect(screen.getByText('推进前沿', { exact: true })).toBeVisible();
+    fireEvent.click(
+      screen.getByRole('button', { name: '补齐业务时点 · 澄清' }),
+    );
+    expect(onGapSlot).toHaveBeenCalledExactlyOnceWith(slot);
+    fireEvent.click(screen.getByRole('button', { name: '下一步' }));
+    expect(screen.getByText(/自身已齐备，待前序第 2 步/)).toBeVisible();
+  });
   it('keeps the current narrative, document and canvas target in sync', async () => {
     const model = createDesktopStoryFixture();
     const confirmation = storyFlow().steps[2]!;
@@ -258,7 +292,7 @@ describe('StoryDrawer', () => {
     ).toBeNull();
   });
 
-  it('keeps a submitted-only receipt compact and shows a signing note for an empty receipt', async () => {
+  it('keeps a submitted-only receipt compact and distinguishes an empty draft receipt', async () => {
     const flow = storyFlow();
     await setup({
       withDeadline: false,
@@ -282,9 +316,7 @@ describe('StoryDrawer', () => {
     ).toBeNull();
     expect(screen.queryByRole('note', { name: '违约处置分支说明' })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: '下一步' }));
-    expect(
-      receipt().getByText('本步仅确认签署，无额外填报明细。'),
-    ).toBeVisible();
+    expect(receipt().getByText('尚无示例填报明细。')).toBeVisible();
   });
 
   it('collapses only the system values of the current receipt', async () => {

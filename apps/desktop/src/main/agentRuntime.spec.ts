@@ -489,7 +489,7 @@ describe('ACP editor runtime', () => {
     );
     expect(fake.prompt.mock.calls[0][0]).toContain('`narration`');
     expect(fake.prompt.mock.calls[0][0]).toContain(
-      '即使画布为空，首轮也直接用 batch_add_evidence_stubs',
+      '建好最小双边骨架后，同一轮用 create_story',
     );
     expect(fake.prompt.mock.calls[0][0]).toContain('询价或独立报价');
     expect(fake.prompt.mock.calls[0][0]).toContain(

@@ -89,11 +89,11 @@ describe('buildCommands', () => {
     expect(find('view.journey', { surface: 'ledger' })?.disabled).toBe(false);
   });
 
-  it('offers simulation from the overview and keeps zoom and exit available during a step', () => {
+  it('offers restart, zoom and return to the receipt during a step', () => {
     expect(find('story.start', { flowActive: true })?.disabled).toBe(false);
     expect(
       find('story.start', { flowActive: true, simulating: true })?.disabled,
-    ).toBe(true);
+    ).toBe(false);
     expect(find('story.close', { flowActive: true })?.disabled).toBe(false);
     expect(
       find('view.zoom-selection', { simulating: true, hasSelection: true })

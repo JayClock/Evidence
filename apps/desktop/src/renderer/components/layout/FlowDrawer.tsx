@@ -6,6 +6,7 @@ import {
   buildStoryFlowGroups,
   type FlattenedBreachStory,
   type StoryFlowGroup,
+  type FlowScenarioTrace,
 } from '@evidence/model-core';
 import { hotkeysCoreFeature, syncDataLoaderFeature } from '@headless-tree/core';
 import { useTree } from '@headless-tree/react';
@@ -25,6 +26,7 @@ import {
 type FlowDrawerProps = {
   coverage?: readonly DeliveryStoryFlow[];
   stories: readonly DomainStoryAST[];
+  structuralFlows?: readonly FlowScenarioTrace[];
   terminalWorkObjectRefs?: ReadonlySet<string>;
   flow: FlowHighlightResult | null;
   selectedStoryId: string | null;
@@ -128,6 +130,15 @@ function FlowSteps({
                         跨合同变化点
                       </small>
                     ) : null}
+                    {step.acceptanceStatus && (
+                      <small className="rounded border px-1">
+                        {step.acceptanceStatus === 'compiled'
+                          ? '已验收'
+                          : step.acceptanceStatus === 'frontier'
+                            ? '前沿'
+                            : '等待前序'}
+                      </small>
+                    )}
                     {step.breached && (
                       <small className="rounded bg-destructive-subtle px-1 text-destructive">
                         触发违约
@@ -232,10 +243,7 @@ function StoryTree({
       getChildren: (id) => children.get(id) ?? [],
     },
     features: [syncDataLoaderFeature, hotkeysCoreFeature],
-    onPrimaryAction: (item) =>
-      controls.onSelectFlow(
-        item.getId() === selectedStoryId ? null : item.getId(),
-      ),
+    onPrimaryAction: (item) => controls.onSelectFlow(item.getId()),
     hotkeys: {
       expandOrDown: {
         hotkey: 'ArrowRight',
@@ -420,6 +428,7 @@ export function FlowDrawer({
   stories,
   coverage,
   terminalWorkObjectRefs,
+  structuralFlows = [],
   ...controls
 }: FlowDrawerProps) {
   const [query, setQuery] = useState('');
@@ -446,7 +455,7 @@ export function FlowDrawer({
     >
       <header className="flex h-9 shrink-0 items-center justify-between gap-1 border-b border-border px-3">
         <h2 className="text-xs font-semibold text-foreground">
-          业务流 ({stories.length})
+          业务流 ({stories.length + structuralFlows.length})
         </h2>
         {projectedSteps && (
           <Badge title="所有业务流中已绑定接口的验收步骤">
@@ -478,6 +487,28 @@ export function FlowDrawer({
         </ToggleGroup>
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto p-2">
+        {filter !== 'breach' &&
+          structuralFlows
+            .filter(({ flowTitle }) => flowTitle.toLowerCase().includes(search))
+            .map((trace) => (
+              <section key={trace.flowId} className="flex flex-col gap-1">
+                <button
+                  type="button"
+                  className={rowClass}
+                  aria-pressed={controls.selectedStoryId === trace.flowId}
+                  onClick={() => controls.onSelectFlow(trace.flowId)}
+                >
+                  {trace.flowTitle}
+                </button>
+                {controls.flow?.storyId === trace.flowId && (
+                  <FlowSteps
+                    {...controls}
+                    flow={controls.flow}
+                    title={trace.flowTitle}
+                  />
+                )}
+              </section>
+            ))}
         {visible.length ? (
           <StoryTree
             key={`${filter}:${search}`}
@@ -486,14 +517,14 @@ export function FlowDrawer({
             terminalWorkObjectRefs={terminalWorkObjectRefs}
             {...controls}
           />
-        ) : (
+        ) : structuralFlows.length === 0 ? (
           <p
             role="status"
             className="px-1.5 py-1 text-xs text-muted-foreground"
           >
             {stories.length ? '没有匹配的业务流' : '暂无业务流'}
           </p>
-        )}
+        ) : null}
       </div>
     </aside>
   );

@@ -57,6 +57,9 @@ type SessionOptions = {
   initial?: McpSessionSnapshot;
   selection?: () => ModelSelection;
   whatIf?: (document: DomainModelDocument) => McpAppState['whatIf'];
+  storyReadiness?: (
+    document: DomainModelDocument,
+  ) => McpAppState['storyReadiness'];
   deliverySelection?: () => ApiSelectionDocument | undefined;
   loadDocument?: () => Promise<DomainModelDocument>;
   /** Desktop handoffs read saved sources rather than uncommitted authoring state. */
@@ -235,6 +238,10 @@ export function createInProcessMcpSession(options: SessionOptions) {
             }
           : null,
         selection: view?.selection ?? selection(),
+        ...(snapshot &&
+          options.storyReadiness && {
+            storyReadiness: options.storyReadiness(snapshot.document),
+          }),
         whatIf: view
           ? view.whatIf
           : snapshot && options.whatIf?.(snapshot.document),

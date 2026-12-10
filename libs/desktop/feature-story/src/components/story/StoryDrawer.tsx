@@ -1,3 +1,4 @@
+import type { FlowGapSlot } from '@evidence/model-core';
 import type { WhatIfFocus } from '@evidence/desktop-contracts/agentIpc';
 import { useEffect, useRef } from 'react';
 import { Badge, Button } from '@evidence/desktop-ui-kit';
@@ -18,6 +19,7 @@ interface StoryDrawerProps {
   onOpenBranchEntity?: (nodeId: string) => void;
   onDiscussWhatIf?: (focus: WhatIfFocus) => void;
   reviewPending?: boolean;
+  onGapSlot?: (slot: FlowGapSlot) => void;
 }
 
 export const StoryDrawer = ({
@@ -33,6 +35,7 @@ export const StoryDrawer = ({
   onOpenBranchEntity,
   onDiscussWhatIf,
   reviewPending = false,
+  onGapSlot,
 }: StoryDrawerProps) => {
   const whatIfHeading = useRef<HTMLElement>(null);
   const revealWhatIf = () => {
@@ -53,6 +56,7 @@ export const StoryDrawer = ({
   }, [focusWhatIf, collapsed, playback.ready, onWhatIfFocused]);
   const { step, scene } = playback;
   const title = flowTitle ?? playback.projection?.storyTitle;
+  const progress = playback.projection?.prefixProgress;
   return (
     <section
       aria-label="业务故事"
@@ -86,6 +90,37 @@ export const StoryDrawer = ({
           </p>
         ) : null}
         {title && <h3 className="break-words font-semibold">{title}</h3>}
+        {playback.projection?.source === 'structural' ? (
+          <Badge variant="outline">结构走查 · 只读投影</Badge>
+        ) : (
+          progress && (
+            <div className="flex flex-wrap items-center gap-2">
+              <span role="status">
+                已生成 {progress.compiledCount} / {progress.totalCount}{' '}
+                步验收产物
+              </span>
+              {progress.frontierStepSequence !== undefined && (
+                <Button
+                  type="button"
+                  size="xs"
+                  variant="outline"
+                  onClick={() =>
+                    playback.jumpToStep(progress.frontierStepSequence!)
+                  }
+                >
+                  聚焦推进前沿
+                </Button>
+              )}
+            </div>
+          )
+        )}
+        {scene?.acceptanceStatus === 'waiting_upstream' &&
+          !scene.gapSlots?.length && (
+            <p className="text-muted-foreground">
+              自身已齐备，待前序第 {progress?.frontierStepSequence}{' '}
+              步就绪后顺次纳入验收。
+            </p>
+          )}
         {playback.projection?.kind === 'breach_branch' &&
           playback.projection.branchContext && (
             <div
@@ -125,6 +160,7 @@ export const StoryDrawer = ({
           <StorySceneSheet
             key={`${playback.projection?.flowId}:${step.storyId}:${step.stepId}`}
             scene={scene}
+            onGapSlot={reviewPending ? undefined : onGapSlot}
           />
         ) : null}
         {step && (

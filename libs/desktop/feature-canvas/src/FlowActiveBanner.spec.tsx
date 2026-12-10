@@ -76,8 +76,8 @@ describe('FlowActiveBanner', () => {
     rerender(<FlowActiveBanner {...props} activeStep={3} previewStep={null} />);
     expect(screen.getByRole('button', { name: '下一步' })).toBeDisabled();
     fireEvent.keyDown(window, { key: 'Escape' });
-    const exit = screen.getByRole('button', { name: '退出业务流高亮' });
-    expect(exit).toHaveTextContent(/^退出$/);
+    const exit = screen.getByRole('button', { name: '返回单据' });
+    expect(exit).toHaveTextContent(/^返回单据$/);
     expect(exit).toHaveAttribute('aria-keyshortcuts', 'Escape');
     fireEvent.click(exit);
     expect(onClear).toHaveBeenCalledTimes(2);

@@ -130,10 +130,16 @@ const EditorWorkspace = ({
   const playback = useEditorPlayback(state, surfaces);
   const { story } = playback;
 
-  const navigation = useCanvasNavigation(state, surfaces, playback.simulation);
+  const navigation = useCanvasNavigation(
+    state,
+    surfaces,
+    playback.simulation,
+    playback.localFlows,
+    story.flows,
+  );
   const quickMutate = useCanvasQuickMutations(
     state.session,
-    !modelActionsBlocked && !selectedFlowId,
+    !modelActionsBlocked,
   );
   const { revealOnGraph, focusNode, focusIssue, resolveIssueTarget } =
     navigation;
@@ -256,7 +262,15 @@ const EditorWorkspace = ({
       request={chainEnabled ? chainRequest : undefined}
       network={delivery.analysis?.preview.network}
       activeFlowStep={surfaces.activeFlowStep}
-      focusEntity={focusNode}
+      focusEntity={(id) => {
+        const step = playback.localFlows
+          .find((trace) => trace.flowId === selectedFlowId)
+          ?.steps.find(
+            ({ entityId, origin }) => entityId === id && origin === 'local',
+          );
+        if (step) playback.chooseStep(step.sequence);
+        focusNode(id, false, !step);
+      }}
     >
       <div
         ref={workspaceRef}
@@ -308,6 +322,9 @@ const EditorWorkspace = ({
               terminalWorkObjectRefs={terminalWorkObjectRefs}
               coverage={delivery.analysis?.storyFlows}
               stories={state.document.stories}
+              structuralFlows={playback.localFlows.filter(
+                ({ source }) => source === 'structural',
+              )}
               flow={navigation.flowHighlight}
               selectedStoryId={selectedFlowId}
               activeStep={surfaces.activeFlowStep}
@@ -389,6 +406,13 @@ const EditorWorkspace = ({
                   surfaces={surfaces}
                   modeling={modeling}
                   story={story}
+                  activeWorkObject={
+                    playback.localFlows
+                      .find(({ flowId }) => flowId === selectedFlowId)
+                      ?.steps.find(
+                        ({ sequence }) => sequence === surfaces.activeFlowStep,
+                      )?.entityId
+                  }
                   quickMutate={quickMutate}
                   revealOnGraph={revealOnGraph}
                   gateReport={diagnosticsStale ? null : sensors.report}

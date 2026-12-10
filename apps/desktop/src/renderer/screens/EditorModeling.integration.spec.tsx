@@ -13,7 +13,7 @@ import {
   storySnapshot,
 } from '@evidence/desktop-testing/story';
 import type { OperatorCommand } from '@evidence/model-session';
-import { projectStoryFacts, resolveStoryTraces } from '@evidence/model-core';
+import { projectModelStories, resolveStoryTraces } from '@evidence/model-core';
 import {
   createPaymentStory,
   createProcurementModel,
@@ -1027,9 +1027,9 @@ describe('Editor modeling and patch review', () => {
     expect(story.getByRole('article', { name: '业务单据' })).toHaveTextContent(
       '交付请求',
     );
-    expect(story.getByRole('button', { name: /到期仍未/ })).toBeVisible();
+    expect(story.getByRole('button', { name: /未收到履约确认/ })).toBeVisible();
     expect(api.calls.prompt).toEqual([]);
-    fireEvent.click(screen.getByRole('button', { name: '退出业务流高亮' }));
+    fireEvent.click(screen.getByRole('button', { name: '返回单据' }));
     drawer = await radar();
     fireEvent.click(
       drawer.getByRole('button', { name: /引导澄清.*交付请求.*责任角色/ }),
@@ -1302,16 +1302,10 @@ describe('Editor modeling and patch review', () => {
     const deadline = '2026-04-01T12:00:00Z';
     const breachAsOf = '2026-04-02T12:00:00.000Z';
     const refundDeadline = '2026-04-04T12:00:00Z';
-    api.story.load = vi.fn(async ({ document: model, preferredFlowId }) => {
-      const flows = resolveStoryTraces(model!);
-      const flow =
-        flows.find((flow) => flow.flowId === preferredFlowId) ?? flows[0]!;
-      return {
-        flows,
-        snapshotId: crypto.randomUUID(),
-        selected: { flow, projection: projectStoryFacts(flow, model) },
-      };
-    });
+    api.story.load = vi.fn(async ({ document: model, preferredFlowId }) => ({
+      snapshotId: crypto.randomUUID(),
+      ...projectModelStories(model!, { preferredFlowId }),
+    }));
     const exceptionStory =
       '双方确认逾期未到账时，卖方提出退款请求，买方两天内退回货款，以退款确认收尾。请固化。';
     const prompt = api.agent.prompt;
@@ -1573,12 +1567,12 @@ describe('Editor modeling and patch review', () => {
       return result;
     };
 
-    const inspector = screen.getByRole('region', { name: '模型总览' });
+    const emptyInspector = screen.getByRole('region', { name: '模型总览' });
     const scenario = screen.getByLabelText('业务场景');
     fireEvent.keyDown(window, { key: '/' });
     expect(scenario).toHaveFocus();
     expect(scenario.closest('[data-region="canvas-viewport"]')).not.toBeNull();
-    expect(inspector).not.toContainElement(scenario);
+    expect(emptyInspector).not.toContainElement(scenario);
     fireEvent.change(scenario, { target: { value: example } });
     fireEvent.keyDown(scenario, { key: 'Enter' });
     expect(
@@ -1607,9 +1601,7 @@ describe('Editor modeling and patch review', () => {
       within(globalConversation).getByRole('button', { name: '收起' }),
     );
     expect(api.calls.persistence).toHaveLength(1);
-    expect(within(inspector).getByLabelText('工程指标')).toHaveTextContent(
-      '服务端派生',
-    );
+    expect(await screen.findByText('结构走查 · 只读投影')).toBeVisible();
     for (const key of [
       'evidence.enquiry',
       'evidence.quotation',
@@ -1663,9 +1655,15 @@ describe('Editor modeling and patch review', () => {
     expect(screen.getByRole('region', { name: '选区意图' })).toBeVisible();
     expect(sourcing).toBeInTheDocument();
     expect(screen.getByText('权责履约 1')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /^付款凭证（/ }));
+    if (!screen.queryByRole('region', { name: '付款凭证' }))
+      fireEvent.mouseDown(screen.getByRole('tab', { name: '对象属性' }), {
+        button: 0,
+      });
+    const inspector = screen.getByRole('region', { name: '付款凭证' });
     expect(
       within(inspector).getByRole('region', { name: '对象摘要' }),
-    ).toHaveTextContent('付款凭证');
+    ).toBeVisible();
     fireEvent.click(
       within(inspector).getByRole('button', { name: 'confirmed_at 字段详情' }),
     );

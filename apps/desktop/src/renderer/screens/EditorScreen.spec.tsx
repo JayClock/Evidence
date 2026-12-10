@@ -168,14 +168,14 @@ describe('EditorScreen', () => {
     expect(banner).toHaveTextContent('1/1');
     fireEvent.keyDown(window, { key: 'Escape' });
     expect(
-      within(canvas).queryByRole('group', { name: '当前业务流' }),
-    ).toBeNull();
+      within(canvas).getByRole('group', { name: '当前业务流' }),
+    ).toBeVisible();
     expect(node).toHaveAttribute('aria-pressed', 'false');
-    expect(screen.getByRole('region', { name: '模型总览' })).toBeVisible();
+    expect(screen.getByRole('region', { name: '业务故事' })).toBeVisible();
     expect(api.calls.persistence).toHaveLength(0);
   });
 
-  it('exits a deleted flow and keeps it cleared after undo', async () => {
+  it('replaces a deleted flow with a structural walkthrough and restores the story on undo', async () => {
     const doc = createDesktopStoryFixture();
     const api = readyProject(doc);
     const { container } = render(<EditorScreen rootPath="/models/flow-edit" />);
@@ -194,16 +194,20 @@ describe('EditorScreen', () => {
         }),
       );
     });
-    expect(await drawer.findByText('暂无业务流')).toBeVisible();
-    expect(screen.queryByRole('group', { name: '当前业务流' })).toBeNull();
+    expect(
+      await drawer.findByRole('button', { name: /商品采购 · 结构走查/ }),
+    ).toBeVisible();
+    expect(screen.getByRole('group', { name: '当前业务流' })).toBeVisible();
     const review = screen.getByLabelText('MCP 修改复核');
     expect(review).toHaveTextContent('删除故事');
     fireEvent.click(within(review).getByRole('button', { name: '保留修改' }));
     fireEvent.keyDown(window, { key: 'z', metaKey: true });
     expect(
       await drawer.findByRole('treeitem', { name: /采购履约流/ }),
-    ).toHaveAttribute('aria-selected', 'false');
-    expect(container.querySelector('[data-flow-role]')).toBeNull();
+    ).toHaveAttribute('aria-selected', 'true');
+    expect(
+      container.querySelector('[data-flow-id="procurement"]'),
+    ).not.toBeNull();
   });
 
   it('returns from the ledger to the fitted flow after an earlier quick search reveal', async () => {
@@ -460,7 +464,7 @@ describe('EditorScreen', () => {
         container.querySelector(
           '[data-node-id="9f790b4d-f91f-59f1-afa0-5408679f49dd"]',
         ),
-      ).toHaveClass('ring-2'),
+      ).toHaveAttribute('aria-pressed', 'true'),
     );
     expect(world().style.transform).toContain('scale(1)');
     const ledger = screen.getByRole('radio', { name: '总台账' });
@@ -473,7 +477,7 @@ describe('EditorScreen', () => {
       container.querySelector(
         '[data-node-id="9f790b4d-f91f-59f1-afa0-5408679f49dd"]',
       ),
-    ).toHaveClass('ring-2');
+    ).toHaveAttribute('aria-pressed', 'true');
     expect(api.calls.persistence).toHaveLength(0);
   });
 
@@ -506,6 +510,12 @@ describe('EditorScreen', () => {
     const editor = <EditorScreen rootPath="/models/procurement" />;
     const { container, unmount } = render(editor);
     await readyCanvas();
+    fireEvent.click(
+      screen.getByRole('button', { name: '交付请求（履约请求）' }),
+    );
+    fireEvent.mouseDown(screen.getByRole('tab', { name: '对象属性' }), {
+      button: 0,
+    });
     const surfaces = ['canvas-viewport', 'right-inspector'].map(
       (region) => container.querySelector(`[data-region="${region}"]`)!,
     );
@@ -516,9 +526,6 @@ describe('EditorScreen', () => {
     }
     const lens = () => screen.getByRole('button', { name: '画布工程透视' });
     expect(lens()).toHaveAttribute('aria-pressed', 'false');
-    fireEvent.click(
-      screen.getByRole('button', { name: '交付请求（履约请求）' }),
-    );
     fireEvent.keyDown(window, { key: '2', metaKey: true });
     fireEvent.keyDown(window, { key: 'D', shiftKey: true });
     expect(lens()).toHaveAttribute('aria-pressed', 'true');
@@ -1192,7 +1199,9 @@ describe('EditorScreen', () => {
       ),
     ).not.toBeNull();
     expect(screen.getByText('业务对象 8')).toBeInTheDocument();
-    expect(screen.getByText('模型总览')).toBeInTheDocument();
+    expect(
+      screen.getByRole('region', { name: '业务故事' }),
+    ).toBeInTheDocument();
     const intent = within(screen.getByRole('region', { name: '画布意图栏' }));
     expect(intent.getByRole('textbox', { name: '业务场景' })).toBeVisible();
     expect(intent.getByText('全局画布')).toBeVisible();
@@ -1221,7 +1230,7 @@ describe('EditorScreen', () => {
       await screen.findByLabelText('模型检查结果'),
     );
     expect(
-      screen.getByRole('region', { name: '模型总览' }),
+      screen.getByRole('region', { name: '业务故事' }),
     ).not.toContainElement(screen.getByLabelText('模型检查结果'));
     fireEvent.keyDown(window, { code: 'KeyX', altKey: true });
     expect(screen.queryByLabelText('模型检查结果')).toBeNull();
@@ -1281,17 +1290,16 @@ describe('EditorScreen', () => {
     render(<EditorScreen rootPath="/models/procurement" />);
     await readyCanvas();
 
-    const pane = screen.getByRole('region', { name: '模型总览' });
-    expect(pane).toHaveAttribute('data-region', 'right-inspector');
+    const pane = screen.getByRole('region', { name: '业务故事' });
     expect(
-      within(pane).getByRole('heading', { name: '模型总览' }),
+      within(pane).getByRole('heading', { name: '故事剧情与步骤' }),
     ).toBeVisible();
 
     fireEvent.keyDown(window, { key: 'i', metaKey: true });
     expect(pane).toHaveAttribute('inert');
     fireEvent.keyDown(window, { key: 'i', metaKey: true });
     expect(pane).not.toHaveAttribute('inert');
-    expect(pane).toHaveTextContent('模型总览');
+    expect(pane).toHaveTextContent('故事剧情与步骤');
   });
 
   it('keeps the inspector collapsed across a lens switch and opens it only on explicit inspection', async () => {
@@ -1301,9 +1309,7 @@ describe('EditorScreen', () => {
     );
     await readyCanvas();
     fireEvent.keyDown(window, { key: 'i', metaKey: true });
-    const inspector = container.querySelector(
-      '[data-region="right-inspector"]',
-    )!;
+    const inspector = container.querySelector('[aria-label="业务故事"]')!;
     expect(inspector).toHaveAttribute('inert');
     const stage = container.querySelector('[data-panel-id="center-stage"]')!;
     const before = stage.getAttribute('style');
@@ -1313,9 +1319,12 @@ describe('EditorScreen', () => {
     const request = screen.getByRole('button', {
       name: '交付请求（履约请求）',
     });
-    fireEvent.doubleClick(request);
+    fireEvent.click(request);
     expect(request).toHaveAttribute('aria-pressed', 'true');
     expect(inspector).not.toHaveAttribute('inert');
+    fireEvent.mouseDown(screen.getByRole('tab', { name: '对象属性' }), {
+      button: 0,
+    });
     expect(screen.getByRole('region', { name: '字段清单' })).toBeVisible();
   });
 
@@ -1329,10 +1338,13 @@ describe('EditorScreen', () => {
       '[data-node-id="35f8cb1d-50ea-5a11-a3d0-20b967bfd12a"]',
     )!;
     fireEvent.click(node);
+    fireEvent.mouseDown(screen.getByRole('tab', { name: '对象属性' }), {
+      button: 0,
+    });
     const pane = screen.getByRole('region', { name: '采购协议' });
     const back = within(pane).getByRole('button', { name: '返回画布' });
     back.focus();
-    fireEvent.keyDown(back, { key: 'Escape' });
+    fireEvent.click(back);
     expect(node).toHaveFocus();
     expect(node).toHaveAttribute('aria-pressed', 'true');
   });

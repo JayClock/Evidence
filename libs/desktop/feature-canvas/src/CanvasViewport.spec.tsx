@@ -769,7 +769,7 @@ describe('CanvasViewport', () => {
       canvasSuggestionsFor(graph, { kind: 'relationship', edgeId: id }, true),
     ).toContainEqual(expect.objectContaining({ title: '澄清关系约束' }));
   });
-  it('separates stepping from inspection in a business flow', () => {
+  it('uses the same step gesture for both lenses and preserves spatial pointers', () => {
     const doc = createDesktopStoryFixture();
     const story = doc.stories[0]!;
     const graph = createDomainGraph(doc);
@@ -809,16 +809,15 @@ describe('CanvasViewport', () => {
     const { container, rerender } = render(renderCanvas('simplified'));
     const requestId = '9f790b4d-f91f-59f1-afa0-5408679f49dd';
     const request = screen.getByRole('button', { name: /^交付请求（/ });
-    expect(request).toHaveAttribute('title', '双击查看对象详情');
+    expect(request).not.toHaveAttribute('aria-keyshortcuts', 'Alt+Enter');
     fireEvent.click(request);
     expect(onSelectFlowStep).toHaveBeenCalledExactlyOnceWith(2);
-    expect(onSelectNode).not.toHaveBeenCalled();
-    expect(onInspect).not.toHaveBeenCalled();
-
+    expect(onSelectNode).toHaveBeenCalledExactlyOnceWith(requestId, false);
     fireEvent.doubleClick(request);
+    expect(onSelectFlowStep).toHaveBeenCalledTimes(1);
     fireEvent.click(request, { altKey: true });
     fireEvent.keyDown(request, { key: 'Enter', altKey: true });
-    expect(onSelectFlowStep.mock.calls).toEqual([[2], [2], [2], [2]]);
+    expect(onSelectFlowStep.mock.calls).toEqual([[2], [2], [2]]);
     expect(onSelectNode.mock.calls).toEqual(Array(3).fill([requestId, false]));
     expect(onInspect).toHaveBeenCalledTimes(3);
 
@@ -841,19 +840,19 @@ describe('CanvasViewport', () => {
       edge.querySelector('polyline[stroke="var(--color-primary)"]'),
     ).toBeInTheDocument();
     expect(onInspect).toHaveBeenCalledTimes(5);
-    expect(onSelectFlowStep).toHaveBeenCalledTimes(5);
+    expect(onSelectFlowStep).toHaveBeenCalledTimes(4);
 
     rerender(renderCanvas('standard'));
     const confirmation = screen.getByRole('button', { name: /^交付确认（/ });
     fireEvent.click(confirmation);
-    expect(onSelectFlowStep).toHaveBeenCalledTimes(6);
+    expect(onSelectFlowStep).toHaveBeenCalledTimes(5);
     expect(onSelectFlowStep).toHaveBeenLastCalledWith(3);
     expect(onSelectNode).toHaveBeenLastCalledWith(
       confirmation.getAttribute('data-node-id'),
       false,
     );
     fireEvent.click(confirmation, { ctrlKey: true });
-    expect(onSelectFlowStep).toHaveBeenCalledTimes(6);
+    expect(onSelectFlowStep).toHaveBeenCalledTimes(5);
     expect(onSelectNode).toHaveBeenLastCalledWith(
       confirmation.getAttribute('data-node-id'),
       true,

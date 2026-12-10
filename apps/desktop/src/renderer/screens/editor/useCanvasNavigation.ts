@@ -14,6 +14,7 @@ import {
 } from '@evidence/model-session';
 import {
   resolveStorySteps,
+  type FlowScenarioTrace,
   splitSensorIssueTarget,
   type SensorIssue,
 } from '@evidence/model-core';
@@ -46,6 +47,8 @@ export const useCanvasNavigation = (
   state: EditorSessionState,
   surfaces: EditorSurfaces,
   simulation: FlowSimulationSnapshot,
+  localFlows: readonly FlowScenarioTrace[],
+  currentFlows: readonly FlowScenarioTrace[],
 ) => {
   const {
     expandRightRail,
@@ -53,7 +56,8 @@ export const useCanvasNavigation = (
     selectedScope,
     setSelectedScope,
     selectedFlowId,
-    clearFlow,
+    selectFlow,
+    setShowStepProperties,
     activeFlowStep,
     selectFlowStep,
     previewFlowStep,
@@ -112,18 +116,41 @@ export const useCanvasNavigation = (
     [focusedContractId, state.graph, state.session, setContextCollapsed],
   );
   const resolvedFlow = useMemo(() => {
+    const local = localFlows.find(({ flowId }) => flowId === selectedFlowId);
+    if (!local) return null;
+    const trace =
+      currentFlows.find(
+        ({ flowId, traceDigest }) =>
+          flowId === local.flowId && traceDigest === local.traceDigest,
+      ) ?? local;
     const story = state.document.stories.find((s) => s.id === selectedFlowId);
-    if (!story) return null;
-    // A draft edit can temporarily remove a parent or its fork anchor.
-    try {
+    if (story)
       return {
         story,
+        trace,
         resolvedSteps: resolveStorySteps(state.document, story.id),
       };
-    } catch {
-      return null;
-    }
-  }, [state.document, selectedFlowId]);
+    if (trace.source !== 'structural') return null;
+    const resolvedSteps = trace.steps.map((step) => ({
+      ...step,
+      id: step.stepId,
+      workObjectRef: step.entityId,
+      basedOn: [...step.basedOn],
+      values: { ...step.values },
+    }));
+    return {
+      trace,
+      resolvedSteps,
+      story: {
+        type: 'story' as const,
+        kind: trace.kind,
+        id: trace.flowId,
+        title: trace.flowTitle,
+        primaryContextRef: trace.primaryContextRef ?? '',
+        steps: resolvedSteps,
+      },
+    };
+  }, [state.document, selectedFlowId, localFlows, currentFlows]);
   const baseHighlight = useMemo(
     () =>
       resolvedFlow &&
@@ -156,20 +183,18 @@ export const useCanvasNavigation = (
   }, [selectedFlowId]);
   const stepCount = flowHighlight?.orderedSteps.length ?? 0;
   useEffect(() => {
-    if (selectedFlowId && !resolvedFlow) clearFlow();
-    else {
-      if (activeFlowStep !== null && activeFlowStep > stepCount)
-        selectFlowStep(null);
-      if (previewFlowStep !== null && previewFlowStep > stepCount)
-        setPreviewFlowStep(null);
-    }
+    if (activeFlowStep !== null && activeFlowStep > stepCount)
+      selectFlowStep(
+        resolvedFlow?.resolvedSteps.find(({ origin }) => origin === 'local')
+          ?.sequence ?? null,
+      );
+    if (previewFlowStep !== null && previewFlowStep > stepCount)
+      setPreviewFlowStep(null);
   }, [
-    selectedFlowId,
     resolvedFlow,
     stepCount,
     activeFlowStep,
     previewFlowStep,
-    clearFlow,
     selectFlowStep,
     setPreviewFlowStep,
   ]);
@@ -177,13 +202,21 @@ export const useCanvasNavigation = (
     () => computeContextScope(state.canvas.layout, selectedScope),
     [state.canvas.layout, selectedScope],
   );
-  const scope = excludesFlow(selectedContextScope, flowHighlight)
-    ? null
-    : selectedContextScope;
+  const scope = selectedContextScope;
   const changeScope = useCallback(
     (contextId: string | null) => {
       const next = computeContextScope(state.layout, contextId);
-      if (excludesFlow(next, flowHighlight)) clearFlow();
+      if (excludesFlow(next, flowHighlight)) {
+        const target = localFlows.find(
+          ({ primaryContextRef }) => primaryContextRef === contextId,
+        );
+        if (target)
+          selectFlow(
+            target.flowId,
+            target.steps.find(({ origin }) => origin === 'local')?.sequence ??
+              null,
+          );
+      }
       if (contextId) revealOwners(contextId);
       if (next && outsideScope(state.selection, next))
         state.session.clearSelection();
@@ -196,7 +229,8 @@ export const useCanvasNavigation = (
       revealOwners,
       setSelectedScope,
       flowHighlight,
-      clearFlow,
+      localFlows,
+      selectFlow,
     ],
   );
   // Deletion/undo and selection from inspectors, sensors or MCP must never
@@ -238,10 +272,11 @@ export const useCanvasNavigation = (
   }, [ledgerActive, state.selection, selectedFlowId]);
 
   const focusNode = useCallback(
-    (nodeId: string, aboveAiDock = false) => {
+    (nodeId: string, aboveAiDock = false, inspect = true) => {
       revealOwners(nodeId);
       if (scope !== null && !scope.nodeIds.has(nodeId)) setSelectedScope(null);
       state.session.select(nodeId);
+      setShowStepProperties(inspect);
       if (selectedFlowId !== null) expandRightRail();
       tokenRef.current += 1;
       setFocusRequest({ nodeId, token: tokenRef.current, aboveAiDock });
@@ -253,6 +288,7 @@ export const useCanvasNavigation = (
       expandRightRail,
       revealOwners,
       setSelectedScope,
+      setShowStepProperties,
     ],
   );
 

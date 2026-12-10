@@ -198,10 +198,11 @@ export const createEvidenceTools = (
           .length > 1
       )
         throw new Error('请指定节点集合、一条关系或一个缺口槽位。');
-      const [{ selection, whatIf }, { document }] = await Promise.all([
-        client.getAppState(),
-        client.getDomainModel({ includeRules: true }),
-      ]);
+      const [{ selection, whatIf, storyReadiness }, { document }] =
+        await Promise.all([
+          client.getAppState(),
+          client.getDomainModel({ includeRules: true }),
+        ]);
       return canvasFocus(
         document,
         selection ?? { kind: 'none' },
@@ -211,6 +212,7 @@ export const createEvidenceTools = (
           gapSlotFocus: input.gapSlotFocus,
         },
         whatIf,
+        storyReadiness,
       );
     },
   }),

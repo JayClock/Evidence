@@ -257,9 +257,7 @@ export const inspectModelHealth = (graph: DomainGraph): ModelHealthReport => {
     breachRules,
   } of graph.fulfillmentPairs()) {
     const trace = { inquiry: { nodeId: request.id, kind: 'trace' } } as const;
-    const story = covered.has(request.id)
-      ? { inquiry: { nodeId: request.id, kind: 'story' as const } }
-      : undefined;
+    const story = { inquiry: { nodeId: request.id, kind: 'story' as const } };
     const hasOutcome =
       graph.breachOutcomesOf(request.id).length > 0 ||
       graph

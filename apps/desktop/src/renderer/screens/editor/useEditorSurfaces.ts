@@ -7,7 +7,6 @@ import {
 } from 'react';
 import type { ImperativePanelHandle } from 'react-resizable-panels';
 import type { CameraFollowMode } from '@evidence/canvas-interaction';
-import { resolveStorySteps } from '@evidence/model-core';
 import type { ModelSession } from '@evidence/model-session';
 import { toast } from '@evidence/desktop-ui-kit';
 import {
@@ -24,20 +23,6 @@ import type {
 import { loadAppPreferences } from '../../state/appPreferences';
 
 export type { CanvasLens } from '@evidence/desktop-contracts/settings';
-
-const stepWorkObject = (
-  session: ModelSession,
-  flowId: string,
-  step: number,
-) => {
-  const document = session.getDocument();
-  try {
-    return resolveStorySteps(document, flowId)[step - 1]?.workObjectRef ?? null;
-  } catch {
-    // A draft can remove the flow or its fork anchor between interactions.
-    return null;
-  }
-};
 
 export const useEditorSurfaces = (
   session: ModelSession,
@@ -147,16 +132,11 @@ export const useEditorSurfaces = (
   const clearWhatIfFocus = useCallback(() => setFocusWhatIf(false), []);
   const [cameraFollowMode, setCameraFollowMode] =
     useState<CameraFollowMode>('auto');
-  // Apply selection only at a flow transition so later inspection, clearing,
-  // and document reloads can leave their own selection in place.
-  const selectForFlowStep = useCallback(
-    (id: string, step: number | null) => {
-      if (canvasLens === 'engineering' && step !== null)
-        session.select(stepWorkObject(session, id, step));
-      else session.clearSelection();
-    },
-    [canvasLens, session],
-  );
+  const [showStepProperties, setShowStepProperties] = useState(false);
+  const restoreStepReceipt = useCallback(() => {
+    setShowStepProperties(false);
+    session.clearSelection();
+  }, [session]);
   const selectFlow = useCallback(
     (id: string | null, step: number | null = null) => {
       setFocusWhatIf(false);
@@ -164,24 +144,22 @@ export const useEditorSurfaces = (
       setActiveFlowStep(step);
       setPreviewFlowStep(null);
       setCameraFollowMode('auto');
-      if (id !== null) selectForFlowStep(id, step);
+      if (id !== null) restoreStepReceipt();
     },
-    [selectForFlowStep],
+    [restoreStepReceipt],
   );
   const selectFlowStep = useCallback(
     (step: number | null) => {
       setActiveFlowStep(step);
       setPreviewFlowStep(null);
-      if (selectedFlowId !== null) selectForFlowStep(selectedFlowId, step);
+      restoreStepReceipt();
     },
-    [selectedFlowId, selectForFlowStep],
+    [restoreStepReceipt],
   );
-  const clearFlow = useCallback(() => selectFlow(null), [selectFlow]);
   const escapeFlow = useCallback(() => {
-    if (canvasLens === 'business' && session.getSelection().kind !== 'none')
-      session.clearSelection();
-    else clearFlow();
-  }, [canvasLens, clearFlow, session]);
+    restoreStepReceipt();
+    canvasStageRef.current?.focus({ preventScroll: true });
+  }, [restoreStepReceipt]);
   const rightRail = useRef<ImperativePanelHandle>(null);
   const workspaceRef = useRef<HTMLDivElement>(null);
   const returnToCanvas = useCallback(() => {
@@ -202,9 +180,9 @@ export const useEditorSurfaces = (
   const openWhatIf = useCallback(() => {
     expandRightRail();
     if (canvasLens === 'engineering') setCanvasLensDirect('business');
-    if (session.getSelection().kind !== 'none') session.clearSelection();
+    restoreStepReceipt();
     setFocusWhatIf(true);
-  }, [canvasLens, expandRightRail, session, setCanvasLensDirect]);
+  }, [canvasLens, expandRightRail, restoreStepReceipt, setCanvasLensDirect]);
   const toggleRightRail = useCallback(() => {
     if (!expandRightRail()) rightRail.current?.collapse();
   }, [expandRightRail]);
@@ -227,7 +205,9 @@ export const useEditorSurfaces = (
     setSelectedScope,
     selectedFlowId,
     selectFlow,
-    clearFlow,
+    showStepProperties,
+    setShowStepProperties,
+    restoreStepReceipt,
     escapeFlow,
     activeFlowStep,
     selectFlowStep,

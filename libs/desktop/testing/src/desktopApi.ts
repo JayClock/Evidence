@@ -13,6 +13,7 @@ import {
   type DomainModelDocument,
 } from '@evidence/schema';
 import { liveDeliveryPreview } from './liveDelivery';
+import { projectModelStories } from '@evidence/model-core';
 import {
   unconfiguredAgentSessionState,
   type AgentEventPayload,
@@ -718,7 +719,12 @@ export const installDesktopApi = ({
       },
     },
     story: {
-      load: async () => ({ snapshotId: 'empty', flows: [] }),
+      load: async ({ document, preferredFlowId }) => ({
+        snapshotId: 'test-story',
+        ...(document
+          ? projectModelStories(document, { preferredFlowId })
+          : { flows: [] }),
+      }),
     },
     system: { platform: 'darwin', getPathForFile: () => '' },
   };

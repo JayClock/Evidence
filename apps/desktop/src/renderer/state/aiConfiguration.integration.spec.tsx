@@ -5,17 +5,13 @@ import {
   screen,
   waitFor,
 } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import {
   aiConfigStatus,
   installDesktopApi,
   projectSummary,
 } from '@evidence/desktop-testing/desktopApi';
-import {
-  createDesktopStoryFixture,
-  storySnapshot,
-} from '@evidence/desktop-testing/story';
-import { resolveStoryTraces } from '@evidence/model-core';
+import { createDesktopStoryFixture } from '@evidence/desktop-testing/story';
 import type { AiConfigStatus } from '@evidence/desktop-contracts/aiConfig';
 import { AiConfigurationProvider } from './AiConfiguration';
 import { startCanvasSimulation } from '../../../tests/editorScreenFixture';
@@ -95,9 +91,6 @@ describe('AI model onboarding integration', () => {
   });
   it('plays recorded narration and baseline prose with no AI configured', async () => {
     const { api } = await setup();
-    api.story.load = vi.fn(async ({ document, preferredFlowId }) =>
-      storySnapshot(resolveStoryTraces(document!), preferredFlowId),
-    );
     await startCanvasSimulation();
     await screen.findByText('第 1 / 3 步');
     expect(screen.getByRole('article', { name: '本幕叙事' })).toHaveTextContent(
@@ -107,7 +100,6 @@ describe('AI model onboarding integration', () => {
     expect(screen.getByRole('article', { name: '本幕叙事' })).toHaveTextContent(
       '交付请求',
     );
-    expect(api.story.load).toHaveBeenCalledOnce();
     expect(api.calls.prompt).toEqual([]);
   });
   it('exposes model settings through the command palette', async () => {

@@ -21,6 +21,7 @@ import type { PatchReview } from '../../state/usePatchReview';
 
 export interface InlinePatchCardProps {
   review: PatchReview;
+  storyProgressSummary?: readonly string[];
   onAccept: () => boolean;
   onSyncStoryDrift?: (drifts: readonly StoryDriftItem[]) => void;
   onRevert: () => void;
@@ -56,6 +57,7 @@ const OperatorStep = ({ transaction }: { transaction: ModelTransaction }) => {
 
 export const InlinePatchCard = ({
   review,
+  storyProgressSummary = [],
   onAccept,
   onSyncStoryDrift,
   onRevert,
@@ -135,6 +137,16 @@ export const InlinePatchCard = ({
         </span>
       </div>
 
+      {storyProgressSummary.length > 0 && (
+        <ul
+          className="mt-2 flex flex-col gap-1 rounded border border-border px-2 py-1"
+          aria-label="本轮业务流推进"
+        >
+          {storyProgressSummary.map((summary) => (
+            <li key={summary}>{summary}</li>
+          ))}
+        </ul>
+      )}
       {transactions.length === 1 && (
         <p className="mt-1 text-secondary-foreground">
           {transactions[0].source === 'ui' &&

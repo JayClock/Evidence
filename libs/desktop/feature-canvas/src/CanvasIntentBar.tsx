@@ -309,19 +309,44 @@ export function canvasSuggestionsFor(
   graph: DomainGraph,
   focus: AgentTurnFocus,
   engineeringLens: boolean,
+  progress?: {
+    compiledCount: number;
+    totalCount: number;
+    frontierStepSequence?: number;
+  },
 ): readonly IntentSuggestion[] {
   if (focus.kind === 'what_if') return whatIfSuggestions;
   if (focus.kind !== 'canvas')
     return suggestionsFor(graph, focus, engineeringLens).slice(0, 2);
+  if (graph.document.entities.length > 0 && !graph.document.stories.length)
+    return [
+      {
+        title: '把当前骨架固化为首条业务流',
+        prompt:
+          '请按现有主线凭证及已知角色顺序调用 create_story，未知业务时点与实例值留空。不要补造凭证。',
+      },
+      {
+        title: '按结构走查逐项填平缺口',
+        prompt:
+          '请沿结构走查核对权责、确认凭证和数据来源，先澄清一个最影响业务闭环的缺口。',
+      },
+    ];
+  if (progress?.frontierStepSequence !== undefined)
+    return [
+      {
+        title: `推进第 ${progress.frontierStepSequence} 步验收前沿`,
+        prompt: `请检查当前业务流第 ${progress.frontierStepSequence} 步的验收缺口，并和我确认真实业务事实；不跳过前序，不补造数据。`,
+      },
+    ];
   return graph.document.entities.length === 0
     ? [
         {
-          title: '起草采购履约场景',
+          title: '讲一笔具体交易起草',
           prompt:
             '请和我一起起草采购履约的领域故事，先核对经办人、单据与完成条件。',
         },
         {
-          title: '从业务资料起草',
+          title: '导入业务文档自动成图与故事',
           prompt:
             '请引导我提供业务资料，根据原文事实起草领域故事并标出待确认的内容。',
         },
@@ -332,7 +357,7 @@ export function canvasSuggestionsFor(
           prompt: '请对当前画布运行一致性体检，指出缺失的履约闭环。',
         },
         {
-          title: '补齐违约与异常场景',
+          title: '探索违约与异常分支',
           prompt: '请和我核对当前模型中未覆盖的违约与异常场景。',
         },
       ];

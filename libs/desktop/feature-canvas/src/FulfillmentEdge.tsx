@@ -181,8 +181,7 @@ export const FulfillmentEdge = ({ data }: EdgeProps<FulfillmentFlowEdge>) => {
   const interactive = !outOfScope;
   const paintedStroke = reviewChange ? OVERLAY_COLOR[reviewChange] : stroke;
   const selectable = interactive && data.modeled;
-  const quick =
-    selectable && data.modeled && !flowActive ? onQuickMutate : undefined;
+  const quick = selectable && data.modeled ? onQuickMutate : undefined;
   const editableCardinality =
     !!quick && data.canSetCardinality && viewMode !== 'simplified';
   const showUnset = editableCardinality && data.selected;
@@ -339,15 +338,21 @@ export const FulfillmentEdge = ({ data }: EdgeProps<FulfillmentFlowEdge>) => {
             ? EDGE_STYLES.dashed
             : progress === 'blocked'
               ? FLOW_HIGHLIGHT_STYLES.frozenDash
-              : progress === 'upcoming'
+              : flowOverlay?.draft ||
+                  (activeVisit?.acceptanceStatus &&
+                    activeVisit.acceptanceStatus !== 'compiled')
                 ? EDGE_STYLES.dashed
-                : progress === 'completed'
+                : activeVisit?.acceptanceStatus === 'compiled'
                   ? undefined
-                  : direction
-                    ? flowStrokeDasharray(direction.role)
-                    : edge.dashed
-                      ? EDGE_STYLES.dashed
-                      : undefined
+                  : progress === 'upcoming'
+                    ? EDGE_STYLES.dashed
+                    : progress === 'completed'
+                      ? undefined
+                      : direction
+                        ? flowStrokeDasharray(direction.role)
+                        : edge.dashed
+                          ? EDGE_STYLES.dashed
+                          : undefined
         }
         style={{
           pointerEvents: interactive ? 'stroke' : 'none',
@@ -416,7 +421,7 @@ export const FulfillmentEdge = ({ data }: EdgeProps<FulfillmentFlowEdge>) => {
             />
           );
         })}
-      {hovered && hiddenLabels ? (
+      {(hovered || (flowActive && data.selected)) && hiddenLabels ? (
         <EdgeLabelRenderer>
           <div
             className="pointer-events-none absolute max-w-72 rounded border border-border bg-surface p-2 text-xs text-secondary-foreground shadow-sm"
@@ -456,10 +461,7 @@ export const FulfillmentEdge = ({ data }: EdgeProps<FulfillmentFlowEdge>) => {
   if (!selectable || !modelEdge) return line;
   return (
     <ContextMenu>
-      <ContextMenuTrigger
-        asChild
-        onContextMenu={flowActive ? undefined : select}
-      >
+      <ContextMenuTrigger asChild onContextMenu={select}>
         {line}
       </ContextMenuTrigger>
       <ContextMenuContent

@@ -167,15 +167,12 @@ export const buildCommands = (
       category: 'view',
       icon: Clapperboard,
       keywords: ['story', 'playback', '场景'],
-      disabled:
-        !capabilities.canPlayStory ||
-        capabilities.simulating ||
-        capabilities.surface !== 'canvas',
+      disabled: !capabilities.canPlayStory || capabilities.surface !== 'canvas',
       perform: handlers.openFlow,
     },
     {
       id: 'story.close',
-      title: '退出业务流高亮',
+      title: '返回当前步骤单据',
       category: 'view',
       shortcut: 'Esc',
       icon: Clapperboard,

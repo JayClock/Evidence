@@ -64,8 +64,14 @@ const inquiryFields = {
 export const WhatIfFocusSchema = z
   .object({
     kind: z.literal('what_if'),
-    flowId: DomainIdSchema,
-    storyId: DomainIdSchema,
+    flowId: z.union([
+      DomainIdSchema,
+      z.string().regex(/^structural:(?:unscoped|[a-f0-9-]{36})$/u),
+    ]),
+    storyId: z.union([
+      DomainIdSchema,
+      z.string().regex(/^structural:(?:unscoped|[a-f0-9-]{36})$/u),
+    ]),
     stepId: StoryStepIdSchema,
     entityId: EntityIdSchema,
     triggerSummary: z.string().min(1).max(500).optional(),

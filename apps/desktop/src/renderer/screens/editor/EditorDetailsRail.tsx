@@ -6,7 +6,13 @@ import type { LiveDeliveryPreview } from '@evidence/desktop-contracts/delivery';
 import type { CanvasQuickMutatorActions } from '@evidence/desktop-contracts/canvas';
 import { InspectorShell } from '../../components/layout/InspectorShell';
 import { StoryDrawer } from '@evidence/desktop-feature-story';
-import { DropdownMenuItem } from '@evidence/desktop-ui-kit';
+import {
+  DropdownMenuItem,
+  Tabs,
+  TabsList,
+  TabsTrigger,
+  TabsContent,
+} from '@evidence/desktop-ui-kit';
 import {
   RightInspector,
   resolveInspectorHeaderMeta,
@@ -22,6 +28,7 @@ export const EditorDetailsRail = ({
   surfaces,
   modeling,
   story,
+  activeWorkObject,
   revealOnGraph,
   gateReport,
   analysis,
@@ -37,6 +44,7 @@ export const EditorDetailsRail = ({
   surfaces: EditorSurfaces;
   modeling: EditorModeling;
   story: StoryPlaybackController;
+  activeWorkObject?: string;
   revealOnGraph: (nodeId: string) => void;
   analysis: LiveDeliveryPreview | null;
   deliveryStale?: boolean;
@@ -104,7 +112,9 @@ export const EditorDetailsRail = ({
   const step = entityId
     ? chain.stepOf(entityId, preferredRef)
     : state.selection.kind === 'none'
-      ? chain.snapshot?.steps[0]
+      ? ((activeWorkObject
+          ? chain.stepOf(activeWorkObject, preferredRef)
+          : undefined) ?? chain.snapshot?.steps[0])
       : undefined;
   const showChain =
     engineeringLens &&
@@ -113,12 +123,29 @@ export const EditorDetailsRail = ({
         state.selection.nodeIds.length === 1 &&
         !state.selection.attributeName));
   if (ledgerActive) return null;
-  const showInspector =
+  const activeEntity = activeWorkObject ?? story.step?.entityId;
+  const properties =
     selectedFlowId === null ||
-    engineeringLens ||
-    state.selection.kind !== 'none';
-  if (!showInspector) {
-    return (
+    (state.selection.kind !== 'none' &&
+      (surfaces.showStepProperties ||
+        entityId === undefined ||
+        entityId !== activeEntity ||
+        (state.selection.kind === 'entities' &&
+          state.selection.attributeName !== null)));
+  const chainPanel = showChain ? (
+    <ChainStepDrawer
+      analysis={analysis}
+      flowId={debugFlowId}
+      chooseFlow={onChooseDebugFlow}
+      step={step}
+      route={
+        step && analysis?.reviewRoutes.find(({ id }) => id === step.routeId)
+      }
+      entityLabel={(id) => state.graph.getEntity(id)?.label ?? id}
+    />
+  ) : null;
+  const receipt = (
+    <div className="flex h-full min-h-0 flex-col">
       <StoryDrawer
         aiConfigured={ai?.aiConfigured}
         onConfigureAi={ai?.openSettings}
@@ -130,6 +157,24 @@ export const EditorDetailsRail = ({
         onWhatIfFocused={surfaces.clearWhatIfFocus}
         collapsed={rightRailCollapsed}
         onOpenBranchEntity={revealOnGraph}
+        onGapSlot={
+          modelActionsBlocked
+            ? undefined
+            : (slot) => {
+                story.pause();
+                const focus = {
+                  flowId: selectedFlowId,
+                  stepSequence: slot.stepSequence,
+                  entityId: slot.entityId,
+                  kind: slot.kind,
+                };
+                void dispatchIntent({
+                  focus: { kind: 'entities', nodeIds: [slot.entityId] },
+                  prompt: `请先调用 get_canvas_focus_context，传入 gapSlotFocus: ${JSON.stringify(focus)}。${slot.suggestedPrompt}`,
+                  sketch: false,
+                });
+              }
+        }
         onDiscussWhatIf={
           modelActionsBlocked
             ? undefined
@@ -142,10 +187,11 @@ export const EditorDetailsRail = ({
         pendingPersistence={state.persistence.kind !== 'persisted'}
         externalConflict={state.persistence.kind === 'conflict'}
       />
-    );
-  }
+      {chainPanel}
+    </div>
+  );
   const header = resolveInspectorHeaderMeta(state.selection, state.graph);
-  return (
+  const inspector = (
     <InspectorShell
       header={header}
       engineeringLens={engineeringLens}
@@ -171,18 +217,7 @@ export const EditorDetailsRail = ({
           {selectionError}
         </p>
       )}
-      {showChain && (
-        <ChainStepDrawer
-          analysis={analysis}
-          flowId={debugFlowId}
-          chooseFlow={onChooseDebugFlow}
-          step={step}
-          route={
-            step && analysis?.reviewRoutes.find(({ id }) => id === step.routeId)
-          }
-          entityLabel={(id) => state.graph.getEntity(id)?.label ?? id}
-        />
-      )}
+      {chainPanel}
       {(!showChain || !step) && (
         <RightInspector
           delivery={{
@@ -216,5 +251,39 @@ export const EditorDetailsRail = ({
         />
       )}
     </InspectorShell>
+  );
+  if (!selectedFlowId) return inspector;
+  return (
+    <Tabs
+      value={properties ? 'properties' : 'receipt'}
+      onValueChange={(value) => {
+        if (value === 'receipt') surfaces.restoreStepReceipt();
+        else if (activeEntity) {
+          surfaces.setShowStepProperties(true);
+          state.session.select(activeEntity);
+        }
+      }}
+      className="flex h-full min-h-0 flex-col"
+    >
+      <TabsList
+        aria-label="业务步骤详情"
+        variant="underline"
+        className="shrink-0"
+      >
+        <TabsTrigger value="receipt">单据与推演</TabsTrigger>
+        <TabsTrigger
+          value="properties"
+          disabled={!activeEntity && state.selection.kind === 'none'}
+        >
+          对象属性
+        </TabsTrigger>
+      </TabsList>
+      <TabsContent value="receipt" className="min-h-0 flex-1">
+        {receipt}
+      </TabsContent>
+      <TabsContent value="properties" className="min-h-0 flex-1">
+        {inspector}
+      </TabsContent>
+    </Tabs>
   );
 };

@@ -54,6 +54,11 @@ export function synthesizeStructuralFlows(
   const covered = new Set(
     model.stories.map(({ primaryContextRef }) => primaryContextRef),
   );
+  const authored = new Set(
+    model.stories.flatMap(({ steps }) =>
+      steps.map(({ workObjectRef }) => workObjectRef),
+    ),
+  );
   const claimed = new Set<string>();
   const objects = listStoryWorkObjects(model.entities);
   const groups: {
@@ -78,18 +83,18 @@ export function synthesizeStructuralFlows(
       ),
     ];
     members.forEach(({ id }) => claimed.add(id));
-    if (!covered.has(context.id))
+    if (
+      !covered.has(context.id) ||
+      owned.some(
+        ({ id, kind }) => kind === 'fulfillment_request' && !authored.has(id),
+      )
+    )
       groups.push({
         context: context.id,
         title: `${context.label} · 结构走查`,
         objects: members,
       });
   }
-  const authored = new Set(
-    model.stories.flatMap(({ steps }) =>
-      steps.map(({ workObjectRef }) => workObjectRef),
-    ),
-  );
   const unscoped = objects.filter(
     ({ id }) => !claimed.has(id) && !authored.has(id),
   );
@@ -189,6 +194,17 @@ export function synthesizeStructuralFlows(
             gap.slice(gap.indexOf(':') + 1).trim(),
           ),
         ),
+      ...(step.entityKind === 'fulfillment_request' &&
+      !graph.breachOutcomesOf(step.entityId).length
+        ? [
+            flowGapSlot(
+              flowId,
+              step,
+              'missing_breach',
+              '尚未明确未完成时的后续业务处置',
+            ),
+          ]
+        : []),
       ...dataGaps
         .filter(({ entityRef }) => entityRef === step.entityId)
         .map(({ attribute }) =>
@@ -203,6 +219,7 @@ export function synthesizeStructuralFlows(
     ]);
     return {
       source: 'structural',
+      prefixProgress: { compiledCount: 0, totalCount: steps.length },
       flowId,
       flowTitle: title,
       kind: 'primary',

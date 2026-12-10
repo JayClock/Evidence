@@ -48,9 +48,7 @@ export const useEditorModeling = (
     workspaceView: { returnToGraph },
     ledgerActive,
     canvasStageRef,
-    selectedFlowId,
     layout: { isDeliveryOpen, closeDelivery },
-    clearFlow,
     returnToCanvas,
     allowModelAction,
     setSelectedScope,
@@ -135,21 +133,10 @@ export const useEditorModeling = (
       ?.focus();
   }, [canvasStageRef, threadOpen]);
 
-  const prepareCanvas = useCallback(
-    (keepFlow = false) => {
-      if (!keepFlow && selectedFlowId !== null) clearFlow();
-      if (isDeliveryOpen) closeDelivery();
-      if (ledgerActive) returnToGraph();
-    },
-    [
-      clearFlow,
-      closeDelivery,
-      isDeliveryOpen,
-      ledgerActive,
-      returnToGraph,
-      selectedFlowId,
-    ],
-  );
+  const prepareCanvas = useCallback(() => {
+    if (isDeliveryOpen) closeDelivery();
+    if (ledgerActive) returnToGraph();
+  }, [closeDelivery, isDeliveryOpen, ledgerActive, returnToGraph]);
 
   const openCanvasAi = useCallback(() => {
     setDock((current) => (current.open ? current : { ...current, open: true }));
@@ -178,7 +165,7 @@ export const useEditorModeling = (
       allowModelAction();
       return;
     }
-    prepareCanvas(true);
+    prepareCanvas();
     setComposerFocusToken((token) => token + 1);
   }, [allowModelAction, prepareCanvas, session]);
 
@@ -223,7 +210,7 @@ export const useEditorModeling = (
           !(active?.isConnected && canvasStageRef.current?.contains(active)))
       )
         focusNextDock.current = true;
-      prepareCanvas(focus.kind === 'what_if');
+      prepareCanvas();
       const text = prompt?.trim();
       if (!text || ai?.aiConfigured === false) {
         openCanvasAi();

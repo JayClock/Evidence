@@ -55,6 +55,7 @@ export const EditorHeader = ({
             revealOnGraph(target);
             if (kind === 'guide' && issue.inquiry?.kind === 'story') {
               if (story.openAtEntityExample(target)) openWhatIf();
+              else return false;
             } else if (kind === 'guide')
               void dispatchIntent({
                 focus: { kind: 'entities', nodeIds: [target] },

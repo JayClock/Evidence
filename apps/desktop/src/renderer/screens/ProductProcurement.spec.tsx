@@ -135,6 +135,9 @@ describe('EditorScreen with product-procurement', () => {
     ) as HTMLElement;
 
     fireEvent.click(contract);
+    fireEvent.mouseDown(screen.getByRole('tab', { name: '对象属性' }), {
+      button: 0,
+    });
     const inspector = within(
       screen.getByRole('region', { name: '商品采购协议' }),
     );

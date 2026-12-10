@@ -352,7 +352,10 @@ export const convertLayoutToReactFlow = ({
             : { target: relationship.targetCardinality }),
         },
         highlighted,
-        hovered: !flowHighlight && hoveredEdgeId === edge.relationshipId,
+        hovered:
+          (!flowHighlight ||
+            !!hiddenLabels?.get(edge.relationshipId)?.length) &&
+          hoveredEdgeId === edge.relationshipId,
         dimmed: dimUnrelated && !highlighted,
         outOfScope: scope !== null && !scope.edgeIds.has(edge.relationshipId),
         diagnosticSeverity: severity,

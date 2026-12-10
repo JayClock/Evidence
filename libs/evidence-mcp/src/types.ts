@@ -9,7 +9,7 @@ import type {
   ModelPatchResult,
   ModelSelection,
 } from '@evidence/model-session';
-import type { ModelDiff } from '@evidence/model-core';
+import type { FlowReadinessInput, ModelDiff } from '@evidence/model-core';
 import type { WhatIfTriggerEvaluation } from '@evidence/fulfillment';
 import type { JsonPatchOperation } from '@evidence/schema';
 import type { DomainModelDocument } from '@evidence/schema';
@@ -59,6 +59,7 @@ export interface McpAppState {
     decisionOwedCount: number;
     isStageGateReady: boolean;
   } | null;
+  storyReadiness?: readonly FlowReadinessInput[];
   whatIf?: {
     request: { id: string };
     forkSource: { storyId: string; stepId: string; asOf?: string };

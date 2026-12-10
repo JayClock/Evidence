@@ -4,7 +4,7 @@ import type {
   FlowSimulationSnapshot,
 } from '@evidence/canvas-interaction';
 import type { FlowPlaybackControls } from '@evidence/desktop-feature-canvas';
-import { resolveStorySteps } from '@evidence/model-core';
+import { projectModelStories } from '@evidence/model-core';
 import { useStoryPlayback } from '@evidence/desktop-feature-story';
 import type { EditorSessionState } from '../../state/useEditorSession';
 import type { EditorSurfaces } from './useEditorSurfaces';
@@ -24,15 +24,48 @@ export const useEditorPlayback = (
     layout,
     cameraFollowMode,
     setCameraFollowMode,
+    expandRightRail,
+    selectedScope,
+    setSelectedScope,
   } = surfaces;
-  const businessStories = state.document.stories;
+  const localFlows = useMemo(
+    () => projectModelStories(state.document).flows,
+    [state.document],
+  );
+  const primary =
+    localFlows.find(
+      ({ kind, source }) => kind === 'primary' && source === 'authored',
+    ) ?? localFlows[0];
   const selectFlow = useCallback(
     (id: string | null, step: number | null = null) => {
-      if (businessStories.some((story) => story.id === id)) setFlow(id, step);
-      else setFlow(null);
+      const target = localFlows.find(({ flowId }) => flowId === id) ?? primary;
+      if (
+        target &&
+        selectedScope &&
+        !target.involvedContextRefs.includes(selectedScope)
+      )
+        setSelectedScope(null);
+      setFlow(
+        target?.flowId ?? null,
+        step ??
+          target?.steps.find(({ origin }) => origin === 'local')?.sequence ??
+          null,
+      );
     },
-    [businessStories, setFlow],
+    [localFlows, primary, selectedScope, setFlow, setSelectedScope],
   );
+  useEffect(() => {
+    const current = localFlows.find(({ flowId }) => flowId === selectedFlowId);
+    if (
+      primary &&
+      (!current ||
+        (current.source === 'structural' &&
+          primary.source === 'authored' &&
+          primary.primaryContextRef === current.primaryContextRef))
+    )
+      selectFlow(null);
+    else if (!primary && selectedFlowId !== null) setFlow(null);
+  }, [localFlows, primary, selectFlow, selectedFlowId, setFlow]);
   const onPositionChange = useCallback(
     (flowId: string, sequence: number) => {
       if (flowId === selectedFlowId) selectFlowStep(sequence);
@@ -40,7 +73,7 @@ export const useEditorPlayback = (
     },
     [selectedFlowId, selectFlow, selectFlowStep],
   );
-  const canPlayStory = businessStories.length > 0;
+  const canPlayStory = localFlows.some(({ steps }) => steps.length > 0);
   const story = useStoryPlayback({
     api: window.evidenceAPI.story,
     rootPath: project.rootPath,
@@ -57,27 +90,19 @@ export const useEditorPlayback = (
   const requestedPlayback = useRef<string | null>(null);
   const openStory = useCallback(
     (id: string) => {
-      try {
-        const start = resolveStorySteps(state.document, id).find(
-          ({ origin }) => origin === 'local',
-        );
-        selectFlow(id, start?.sequence ?? null);
-      } catch {
-        selectFlow(id);
-      }
+      selectFlow(id);
+      expandRightRail();
     },
-    [selectFlow, state.document],
+    [selectFlow, expandRightRail],
   );
   const openFlow = useCallback(
     (autoplay = false) => {
-      const first =
-        businessStories.find((s) => s.kind === 'primary') ?? businessStories[0];
-      if (!first || ledgerActive) return;
-      requestedPlayback.current = autoplay ? first.id : null;
+      if (!primary || ledgerActive) return;
+      requestedPlayback.current = autoplay ? primary.flowId : null;
       openFlowsDrawer();
-      openStory(first.id);
+      openStory(primary.flowId);
     },
-    [businessStories, ledgerActive, openFlowsDrawer, openStory],
+    [primary, ledgerActive, openFlowsDrawer, openStory],
   );
   const { ready, error, canPlay, isPlaying, togglePlaying } = story;
   useEffect(() => {
@@ -136,6 +161,7 @@ export const useEditorPlayback = (
   );
   const chooseStep = useCallback(
     (sequence: number | null) => {
+      if (sequence !== null) expandRightRail();
       if (sequence !== null && blockedScenes.has(sequence)) {
         if (canvasLens === 'business') selectFlowStep(activeFlowStep);
         return;
@@ -143,7 +169,14 @@ export const useEditorPlayback = (
       pause();
       selectFlowStep(sequence);
     },
-    [activeFlowStep, blockedScenes, canvasLens, pause, selectFlowStep],
+    [
+      activeFlowStep,
+      blockedScenes,
+      canvasLens,
+      pause,
+      selectFlowStep,
+      expandRightRail,
+    ],
   );
   const anchor = story.forkedFrom;
   const parent =
@@ -184,7 +217,8 @@ export const useEditorPlayback = (
     playCoreStory: () => openFlow(true),
     selectFlow,
     canPlayStory,
-    flowCount: businessStories.length,
+    localFlows,
+    flowCount: localFlows.length,
   };
 };
 

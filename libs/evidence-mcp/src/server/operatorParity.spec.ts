@@ -519,7 +519,7 @@ const cases = {
   },
   remove_story_step: {
     valid: { storyId: story.id, stepId: 'confirm' },
-    invalid: { storyId: story.id, stepId: 'sign' },
+    invalid: { storyId: story.id, stepId: 'absent' },
   },
   replace_story: {
     valid: { story: { ...story, title: '正在付款' } },

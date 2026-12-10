@@ -114,20 +114,20 @@ export function EntityNodeShell({
   const onSelect = (id: string, additive: boolean) => {
     if (currentStep !== undefined && !additive) {
       onSelectFlowStep(currentStep);
-      if (!standard) return;
+      if (capabilities.selectable) onSelectNode(id, false);
+      if (capabilities.inspectable) onInspect?.();
+      return;
     }
     if (!capabilities.selectable) return;
     onSelectNode(id, additive);
     if (flowActive && capabilities.inspectable) onInspect?.();
   };
+  // Outside a flow retain the ordinary engineering inspection shortcut.
   const onDoubleClick =
-    capabilities.inspectable &&
-    ((!standard && currentStep !== undefined) ||
-      (standard && !flowActive && onInspect))
-      ? (id: string) => {
-          if (currentStep !== undefined) onSelectFlowStep(currentStep);
-          onSelectNode(id, false);
-          onInspect?.();
+    !flowActive && standard && capabilities.inspectable && onInspect
+      ? () => {
+          onSelectNode(entity.id, false);
+          onInspect();
         }
       : undefined;
   const interactiveRole = capabilities.selectable || !!flowOverlay;
@@ -166,15 +166,8 @@ export function EntityNodeShell({
       : standard
         ? 'var(--color-border-strong)'
         : token.borderMuted;
-  const inspectHint = onDoubleClick ? '双击查看对象详情' : undefined;
-  const activate = (event: {
-    altKey: boolean;
-    metaKey: boolean;
-    ctrlKey: boolean;
-  }) => {
-    const additive = event.metaKey || event.ctrlKey;
-    if (event.altKey && !additive && onDoubleClick) onDoubleClick(entity.id);
-    else onSelect(entity.id, additive);
+  const activate = (event: { metaKey: boolean; ctrlKey: boolean }) => {
+    onSelect(entity.id, event.metaKey || event.ctrlKey);
   };
 
   const card = (
@@ -183,9 +176,8 @@ export function EntityNodeShell({
       tabIndex={interactive ? 0 : -1}
       aria-disabled={outOfScope || undefined}
       aria-label={`${entity.label}（${entityKindLabel(entity)}）`}
-      aria-keyshortcuts={inspectHint ? 'Alt+Enter' : undefined}
       aria-pressed={capabilities.selectable ? selected : undefined}
-      title={standard && capabilities.inspectable ? entity.id : inspectHint}
+      title={standard && capabilities.inspectable ? entity.id : undefined}
       data-node-id={entity.id}
       data-node-type={nodeType}
       data-primary-selected={primarySelected || undefined}
@@ -237,12 +229,7 @@ export function EntityNodeShell({
           : (presentation.radius ?? token.radius),
       }}
       onClick={(event) => interactive && activate(event)}
-      onDoubleClick={(event) => {
-        if (!interactive || !onDoubleClick || event.metaKey || event.ctrlKey)
-          return;
-        event.preventDefault();
-        onDoubleClick(entity.id);
-      }}
+      onDoubleClick={onDoubleClick}
       onKeyDown={(event) => {
         if (!interactive) return;
         if (event.key === 'Enter' || event.key === ' ') {
@@ -400,6 +387,17 @@ export function EntityNodeShell({
             </Button>
           ))}
         </div>
+      )}
+      {flowOverlay?.ghostConfirmation && !outOfScope && (
+        <Button
+          type="button"
+          size="xs"
+          variant="outline"
+          className="nodrag nopan absolute top-full left-0 mt-1 border-dashed"
+          onClick={() => onSelect(entity.id, false)}
+        >
+          确认凭证待补齐
+        </Button>
       )}
       {!!flowOverlay?.forks?.length && onSelectFork && !outOfScope && (
         <div className="nodrag nopan absolute top-full left-0 z-2 mt-1 flex max-w-full flex-col items-start gap-0.5">
