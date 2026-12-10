@@ -48,14 +48,25 @@ describe('evidence modeling instructions', () => {
     );
   });
 
-  it('stubs clear business records on the first turn without requiring a story', () => {
-    expect(WORKFLOW_PROMPT).toMatch(
-      /协议、制度或服务蓝图[^\n]+即使画布为空，首轮也直接用 batch_add_evidence_stubs[^\n]+按轮保留或撤回/,
+  it('builds a bilateral skeleton from clear facts before saving a story', () => {
+    const firstTurn = WORKFLOW_PROMPT.split('\n2. ')[1]?.split('\n3. ')[0];
+    expect(firstTurn).toMatch(
+      /协议、制度或服务蓝图[^\n]+即使画布为空，首轮也直接搭建最小双边骨架[^\n]+按轮保留或撤回/,
+    );
+    expect(firstTurn).toMatch(
+      /create_contract_context[^\n]+双方角色[^\n]+identify_subject_matter[\s\S]+batch_add_evidence_stubs[^\n]+contextRef、responsibleRoleRef、标准 times 与显式 keyData[\s\S]+link_channel_response[^\n]+split_evidence_to_pair[^\n]+record_breach_outcome[^\n]+省略 confirmation[^\n]+不脑补后续违约/,
+    );
+    expect(firstTurn).toMatch(
+      /首轮不调用 create_story \/ fork_story，也不传 forkSource；不编造依赖未建模能力的 CEL，不做 roleify_and_invert_dependency/,
+    );
+    expect(STORMING_PROMPT).toMatch(
+      /create_contract_context[^\n]+根合同保留原文名称[\s\S]+batch_add_evidence_stubs[^\n]+split_evidence_to_pair[\s\S]+record_breach_outcome[^\n]+省略 confirmation[^\n]+不脑补后续违约[^\n]+首轮不调用 create_story \/ fork_story[^\n]+不做 roleify_and_invert_dependency[^\n]+不把文字时限硬写成 CEL/,
     );
     expect(STORMING_PROMPT).toContain('不写资料出处或摘录');
-    expect(STORMING_PROMPT).toContain('合同、角色、时标和字段可留空');
+    expect(STORMING_PROMPT).toContain('支撑系统列不建凭证');
+    expect(STORMING_PROMPT).toContain('request.mode: reuse');
     expect(STORMING_PROMPT).toContain(
-      '合同归属和主要履约对明确后，再用 create_story 固化主故事并写 narration',
+      '合同归属和主要履约对明确且有具体实例事实后，再用 create_story 固化主故事并写 narration',
     );
   });
 
@@ -98,10 +109,12 @@ describe('evidence modeling instructions', () => {
       '不问页面、上传入口、交付渠道或通知方式',
       '不逐行凑待确认事项；每轮最多问一到两个',
       '不问“要不要我写入”',
-      '不替业务方提前命名未知凭证',
     ]) {
       expect(STORMING_PROMPT).toContain(boundary);
     }
+    expect(STORMING_PROMPT).toMatch(
+      /书名号《》只锚定材料或画布上已知的凭证[^\n]+履约请求可按原文已写明的义务动作规范命名[^\n]+严禁替业务方提前命名原文未提及的客观结果或确认凭证[^\n]+以什么记录认定到账或退清/,
+    );
   });
 
   it('declares domain seeds in fixtures for both forms of anchored entrance', () => {
