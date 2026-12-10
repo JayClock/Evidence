@@ -1,6 +1,6 @@
 ---
 title: 稳定性策略与 Schema 演进
-description: 说明 FM v11（schemaVersion 11.0）、API 投影（15.0）、OpenAPI 3.1 零私有扩展契约、CLI 退出码的分级稳定性承诺与升级核验清单。
+description: 说明 FM v12（schemaVersion 12.0）、API 投影（15.0）、OpenAPI 3.1 零私有扩展契约、CLI 退出码的分级稳定性承诺与升级核验清单。
 docType: reference
 nxProjects:
   - evidence-schema
@@ -21,7 +21,7 @@ Evidence 将模型源格式、导出契约与交互工作面划分为不同的�
 
 | 层次                     | 常量 / 字段                                   | 当前版本               | 定义位置                                                                                                                                                      |
 | :----------------------- | :-------------------------------------------- | :--------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **履约模型源（FM AST）** | `FM_SCHEMA_VERSION` / `ruleLanguage`          | `"11.0"` / `"CEL"`     | [`libs/evidence-schema/src/model/document.ts`](https://github.com/JayClock/Evidence/blob/main/libs/evidence-schema/src/model/document.ts)                     |
+| **履约模型源（FM AST）** | `FM_SCHEMA_VERSION` / `ruleLanguage`          | `"12.0"` / `"CEL"`     | [`libs/evidence-schema/src/model/document.ts`](https://github.com/JayClock/Evidence/blob/main/libs/evidence-schema/src/model/document.ts)                     |
 | **用户业务模型版本**     | `manifest.version`（`MODEL_VERSION_PATTERN`） | SemVer（如 `"1.0.0"`） | [`libs/evidence-schema/src/primitives/identifiers.ts`](https://github.com/JayClock/Evidence/blob/main/libs/evidence-schema/src/primitives/identifiers.ts)     |
 | **静态检查报告**         | `FM_CHECK_VERSION`                            | `6`                    | [`libs/evidence-model-core/src/validation/fmCheck.ts`](https://github.com/JayClock/Evidence/blob/main/libs/evidence-model-core/src/validation/fmCheck.ts)     |
 | **API 投影**             | `schemaVersion`                               | `"15.0"`               | [`libs/evidence-api/schemas/api-projection.schema.json`](https://github.com/JayClock/Evidence/blob/main/libs/evidence-api/schemas/api-projection.schema.json) |
@@ -30,11 +30,11 @@ Evidence 将模型源格式、导出契约与交互工作面划分为不同的�
 
 ### 兼容演进与破坏性升级边界
 
-- **向后兼容增补（保持 `schemaVersion: "11.0"`）**：新增可选实体/属性字段、扩展 `ValidationCode` 静态诊断或 `ModelAdvisoryCode` 非阻断建议、补充新的受控算子或只读查询接口，不要求既有 `.evidence/model/` 源文件修改格式即可继续通过校验。
+- **向后兼容增补（保持 `schemaVersion: "12.0"`）**：新增可选实体/属性字段、扩展 `ValidationCode` 静态诊断或 `ModelAdvisoryCode` 非阻断建议、补充新的受控算子或只读查询接口，不要求既有 `.evidence/model/` 源文件修改格式即可继续通过校验。
 - **破坏性变更（递增主版本常量）**：修改或移除必填字段、收紧现有枚举或路径语义、更改 `FmCheckReport` 结构（递增 `FM_CHECK_VERSION`）或更改投影快照输出格式（递增 API 投影 `schemaVersion`）。
 - **规则语言锁定**：模型层规则表达式统一使用原生 `CEL`（`FM_RULE_LANGUAGE = "CEL"`），避免跨运行时方言漂移。
 
-FM v10 升级到 FM v11 时，先补齐每条故事的 `primaryContextRef`，将跨合同前置事实拆成 `prerequisites`，将手工拒收步骤移交验收派生或规则的 `counterexamples`。随后更新 `model.json` 的 `schemaVersion` 并重新导出验收清单。
+从 FM v11 升级时，将每个 `anchorRef` 改为目标基数 `1..1` 的主要 `references` 边，只保留对终局询价或报价的签约引用。若入口必须放在顶层，显式声明 `entryPlacement: "top_level"`。更新 `schemaVersion` 为 `12.0`，检查经渠道签约时自动带出的字段，再重新导出故事和验收产物。
 
 ## 2. 稳定契约与演进中能力分级
 
@@ -85,5 +85,5 @@ pnpm examples:verify
 ## 延伸阅读
 
 - [`evidence-schema` 契约库](/libraries/evidence-schema) — 查看 `FM_SCHEMA_VERSION` 与类型化 AST / 校验 API。
-- [DSL 与 JSON Schema 参考（FM v11）](/reference/dsl-schema) — 查阅全部 7 份正式 JSON Schema 契约。
+- [DSL 与 JSON Schema 参考（FM v12）](/reference/dsl-schema) — 查阅全部 7 份正式 JSON Schema 契约。
 - [接入 CI 契约与双门禁 HTTP 验收](/how-to/ci-gates) — 在业务仓库中固定工具链引用并运行 `oasdiff` 与 Regression/DoD 门禁。

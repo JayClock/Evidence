@@ -1,10 +1,10 @@
-# API delivery (FM v10, projection v14)
+# API delivery (FM v12, projection v15)
 
-FM source documents use schema version 10.0. API snapshots use schema version
-14.0. Refresh an older release snapshot with `evidence export`. Generated HTTP
-acceptance suites use version 15. The manifest records the execution tier and
+FM source documents use schema version 12.0. API snapshots use schema version
+15.0. Refresh an older release snapshot with `evidence export`. Generated HTTP
+acceptance suites use version 18. The manifest records the execution tier and
 parent for each flow. Select authored flows with
-`--tier smoke --tier happy --tier authored_negative` and derived flows with
+`--tier smoke --tier happy` and derived flows with
 `--tier derived_negative`. The Bruno collection places derived requests under
 `30-derived-neg/` (Derived negative).
 
@@ -102,25 +102,38 @@ also supply the parameter.
 
 ### Pre-contract entrances and fulfillment
 
-An RFP or a standalone proposal can use `anchorRef` to open under the detail URI
-of a Thing or Party in a Domain Context. The anchor detail advertises the entrance
-with an `open-<segment>` or `propose-<segment>` action. The evidence detail links
-back through `ev:subject` or `ev:party`. When the Pre-contract Context declares
-`rootRefs`, include the anchored entrance there to expose it. Open and multi-subject
-entrances use top-level collections by omitting `anchorRef`.
+An RFP or proposal with no negotiation predecessor is a channel entry. A single
+primary `references` edge to a Domain Thing or Party with target cardinality
+1..1 defaults to a creation route under that participant's detail URI. Use
+`entryPlacement: "top_level"` to keep a collection at the API root; explicit
+`"anchored"` requires the 1..1 reference. Multiple participants, optional
+references, and 1..many references do not anchor the URI. A top-level write
+accepts scalar `*_id` or array `*_ids` fields for those references, with
+IDs resolved as domain instances. The stable route metadata lists them as
+`subjectInputs`. HAL links back through `ev:subject` or `ev:party`. A channel
+entry without a Thing requires `subjectMatter: "service"` for scope completion.
 
-The `references` cardinality determines the creation shape. A singleton POST
-returns `409` with `state.conflict` when the fact already exists for its parent.
-Downstream POSTs continue under the singleton entrance, as in
-`/ads/{adId}/promotion/proposal/order`. For a collection, downstream POSTs use the
-individual upstream evidence's canonical URI. For example, a proposal under
-`/design-briefs/{briefId}/designs` is signed at `/designs/{designId}/renovations`.
-A proposal that answers an RFP identifies it through `references` and omits
-`anchorRef`. The Pre-contract Context owns signing from a proposal and calls
-into the Contract Context without requiring a write back to the channel. Both
-signing entrances return the same canonical contract URI shape in `Location`.
-Direct signing, contract reads, and fulfillment belong to the Contract Context;
-its scoped OpenAPI does not include the channel's signing entrance.
+Within one channel, the newer RFP or Proposal references the previous,
+opposite type. Those references must form a DAG. A response can be created
+from each modeled predecessor, with the chosen one recorded as
+`channelBasisRef`. HAL links use `ev:rfp` and `ev:proposal` for lineage and
+actions for the next round. For example, a counter-inquiry opens at
+`POST /quotations/{quotationId}/counter-inquiries`. The source cardinality
+of the edge determines whether the response is a singleton or a collection.
+A singleton POST returns `409 state.conflict` if it already exists for its
+parent. Descendant writes use the singleton entrance or the collection item's
+canonical URI.
+
+A Contract references terminal RFPs or Proposals as alternative signing bases;
+the channel must not reference the Contract back. The channel owns its signing
+POST. Direct signing, canonical contract reads, and fulfillment belong to the
+Contract Context. Both signing paths return the same canonical contract URI
+shape in `Location`. A `preceding-evidence` field supplied by the selected
+basis or a guaranteed earlier round is a `service-value` on that signing route.
+Use the channel Context as the source when each of its terminal signing bases
+provides the same typed attribute. Inherited fields are excluded from that
+POST body and tested with derived `input.forbidden_field` checks (HTTP 422,
+`input.forbiddenField`). At a direct entrance the same field is caller-owned.
 
 Fulfillment requests are created under the contract item. Confirmation creation
 uses the modeled relationship topology.
@@ -313,13 +326,15 @@ references. For a scoped HTTP acceptance run, use `evidence test --scope <contex
 with an optional `--stub-map` of dependency context IDs to HTTP URLs. Built-in
 stubs use the same contract, bundled in memory, and the current model.
 
-### Migrating FM v9 workspaces to FM v10
+### Migrating FM v11 workspaces to FM v12
 
-Update the model manifest to version 10.0. Remove `lifecycle` from participants
-and remove `actorRef` and `asOf` from story `fixtures`. Keep seed values and
-any `dependsOn` or `pathParameters` bindings. Remove explicit business `stage`
-from supporting evidence owned by a Domain Context and registration operations
-from route selections. Select the internal reads you want to publish.
+Update the manifest to `12.0`. Replace each removed `anchorRef` with a primary
+`references` edge to that participant with target cardinality 1..1. Reuse an
+existing edge if present. An entry that should stay top-level can declare
+`entryPlacement: "top_level"`. Keep signing references only to terminal channel
+evidence; earlier rounds remain reachable through the negotiation chain. Review
+route selections, story captures and backend request DTOs for the new entrances
+and inherited fields.
 
 Regenerate with `evidence export`. Use `evidence diff` to compare old and new entry
 files and `evidence export --verify` to check the generated tree.
@@ -355,7 +370,7 @@ pnpm evidence export --workspace examples/commodity-rfp --verify
 pnpm examples:verify
 ```
 
-Use Node 22 as described in [ENVIRONMENT.md](../ENVIRONMENT.md). Local HTTP fixtures exercise HAL navigation, asynchronous results, rejected inputs, clocks and response schemas. CI verifies released OpenAPI contracts, HTTP acceptance suites and managed workflows for all seven examples. See the [example index](../examples/README.md).
+Use Node 22 as described in [ENVIRONMENT.md](../ENVIRONMENT.md). Local HTTP fixtures exercise HAL navigation, asynchronous results, rejected inputs, clocks and response schemas. CI verifies released OpenAPI contracts, HTTP acceptance suites and managed workflows for all eight examples. See the [example index](../examples/README.md).
 
 OpenWiki is maintained through the pinned OpenWiki 0.9.0 generation lifecycle or
 `.github/workflows/openwiki-update.yml`; the workflow currently requires manual

@@ -57,7 +57,7 @@ When evaluating Evidence, teams most often compare it with three mature categori
 **Key differences**:
 
 - **Miro / EventStorming optimize for divergence**: Sticky notes have near-zero friction during discovery workshops, but the artifact decays the moment the workshop ends—a board cannot statically check missing data provenance, validate a calculation, or gate a CI pipeline.
-- **Evidence optimizes for convergence and execution**: Its deterministic React Flow canvas and conversational AI workflow converge unstructured requirements into a strict FM v11 schema stored as Git-reviewable JSON, backed by static checks, offline story replay, and What-If simulation.
+- **Evidence optimizes for convergence and execution**: Its deterministic React Flow canvas and conversational AI workflow converge unstructured requirements into a strict FM v12 schema stored as Git-reviewable JSON, backed by static checks, offline story replay, and What-If simulation.
 
 **When to choose which**:
 

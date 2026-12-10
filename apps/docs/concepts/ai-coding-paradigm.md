@@ -31,7 +31,7 @@ Evidence 想要建立的，是一套**“宏观确定性，微观灵活性”**�
 在一个健康运转的研发流程里，三个角色各自只握住自己最擅长的那一层：
 
 - **人类掌控宏观决定**：决定系统要记录哪些业务凭证（**What**）、各业务流按什么先后顺序推进以及异步缝隙如何切分（**Order**）、采用履约建模法来对齐多方权责与异常分支（**Methodology**）。
-- **Evidence 守住外部边界与考卷**：通过底层 FM v11 Schema 与 CEL 表达式把业务共识固化为仓库里的源文件，再确定性投影出零私有扩展的 OpenAPI 3.1 契约、带 `dependsOn` 依赖拓扑的端点切片索引，以及不可篡改的黑盒 HTTP 验收套件（**Verification**）。至于 Evidence 自身如何用运行时约束保障建模过程不跑偏，可参阅 [Agent 驾驭架构](/architecture/agent-harness)。
+- **Evidence 守住外部边界与考卷**：通过底层 FM v12 Schema 与 CEL 表达式把业务共识固化为仓库里的源文件，再确定性投影出零私有扩展的 OpenAPI 3.1 契约、带 `dependsOn` 依赖拓扑的端点切片索引，以及不可篡改的黑盒 HTTP 验收套件（**Verification**）。至于 Evidence 自身如何用运行时约束保障建模过程不跑偏，可参阅 [Agent 驾驭架构](/architecture/agent-harness)。
 - **Coding Agent 与研发团队负责微观实现**：全权决定内部怎么写（**How**）——选 TypeScript、Go、Java 还是 Rust，用关系型数据库还是文档库，分几层模块、怎么组织仓储和领域对象，Evidence 一概不管。只要暴露出的 HTTP 资源路径、HAL `_links`、状态码和服务端派生数值能跑通全部黑盒考卷，内部实现就可以按最工程化的方式演进。
 
 换句话说，Evidence 只锁外边界，不锁内部设计。产品本身的画布布局哲学和“后端架构的 Pencil”定位，详见 [设计初衷与画布哲学](/concepts/philosophy)。

@@ -1,6 +1,6 @@
 ---
-title: DSL & JSON Schemas (FM v11)
-description: Reference for FM v11 workspace AST files (model.json, entities, relationships, rules, stories) and the 7 published JSON Schema contracts.
+title: DSL & JSON Schemas (FM v12)
+description: Reference for FM v12 workspace AST files (model.json, entities, relationships, rules, stories) and the 7 published JSON Schema contracts.
 docType: reference
 nxProjects:
   - evidence-schema
@@ -11,9 +11,9 @@ covers:
   - libs/evidence-schema/src/model/*.ts
 ---
 
-# DSL & JSON Schemas (FM v11)
+# DSL & JSON Schemas (FM v12)
 
-Evidence captures business agreements in a language-independent JSON AST (`schemaVersion: "11.0"`, `ruleLanguage: "CEL"`). All 7 official JSON Schema Draft 2020-12 specifications live in `libs/evidence-schema/schemas/`:
+Evidence captures business agreements in a language-independent JSON AST (`schemaVersion: "12.0"`, `ruleLanguage: "CEL"`). All 7 official JSON Schema Draft 2020-12 specifications live in `libs/evidence-schema/schemas/`:
 
 - [`model.schema.json`](https://github.com/JayClock/Evidence/blob/main/libs/evidence-schema/schemas/model.schema.json)
 - [`entity.schema.json`](https://github.com/JayClock/Evidence/blob/main/libs/evidence-schema/schemas/entity.schema.json)
@@ -30,7 +30,7 @@ Declares the model ID, name, version, rule language, and required verification e
 ```json
 {
   "type": "fm_model",
-  "schemaVersion": "11.0",
+  "schemaVersion": "12.0",
   "id": "commodity-rfp",
   "name": "商品询价与订单签约",
   "version": "1.0.0",
@@ -43,17 +43,18 @@ Declares the model ID, name, version, rule language, and required verification e
 
 Every entity carries a permanent UUID `id`, a globally unique business `key` (used for file names and derived API routes), an English business `name`, and a Chinese display `label`.
 
-| `category`    | Allowed `kind` Values                                                                              | Notable Fields                                                                                                                                        |
-| ------------- | -------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `context`     | `contract`, `pre_contract`, `domain`                                                               | Cannot carry `contextRef`                                                                                                                             |
-| `participant` | `party`, `thing`                                                                                   | `thing` requires `contextRef`                                                                                                                         |
-| `role`        | `party`, `domain`, `third_party`, `context`, `evidence`                                            | Requires `contextRef`; cannot carry `responsibleRoleRef` or `roleRefs`; `domain`/`third_party` may declare `capabilities`                             |
-| `evidence`    | `rfp`, `proposal`, `contract`, `fulfillment_request`, `fulfillment_confirmation`, `other_evidence` | `responsibleRoleRef`, `stage`, `fulfillmentAction` (request only), `asyncAcceptance`, `callbackRoleRefs` (confirmation only), `anchorRef`, `roleRefs` |
+| `category`    | Allowed `kind` Values                                                                              | Notable Fields                                                                                                                                                              |
+| ------------- | -------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `context`     | `contract`, `pre_contract`, `domain`                                                               | Cannot carry `contextRef`                                                                                                                                                   |
+| `participant` | `party`, `thing`                                                                                   | `thing` requires `contextRef`                                                                                                                                               |
+| `role`        | `party`, `domain`, `third_party`, `context`, `evidence`                                            | Requires `contextRef`; cannot carry `responsibleRoleRef` or `roleRefs`; `domain`/`third_party` may declare `capabilities`                                                   |
+| `evidence`    | `rfp`, `proposal`, `contract`, `fulfillment_request`, `fulfillment_confirmation`, `other_evidence` | `responsibleRoleRef`, `stage`, `fulfillmentAction` (request only), `asyncAcceptance`, `callbackRoleRefs` (confirmation only), `entryPlacement`, `subjectMatter`, `roleRefs` |
 
 ### Role Capabilities & Advanced Semantics
 
 - **Boundary Capabilities (`capabilities`)**: `role.domain` and `role.third_party` can declare operations with `name`, `label`, `description`, `inputs`, `outputs` (min 1), plus optional `errors` (`code`, `label`, `httpStatus: 409 | 422 | 502 | 503`, `retryable`) and `idempotency` (`none` / `natural-key` / `idempotency-key`).
-- **Domain Resources and Anchored Entrances**: Domain participants project as internal read-only contracts. An `rfp` or standalone `proposal` may set `anchorRef` to nest its business entrance under a domain resource URI.
+- **Channel entrances**: A unique primary `references` edge with `targetCardinality: { "min": 1, "max": 1 }` nests an entry under its Domain participant. `entryPlacement: "top_level"` overrides nesting. Multiple or repeatable subjects stay top-level and supply instance IDs in the body. A service-only entry may declare `subjectMatter: "service"`.
+- **Negotiation**: A later RFP or Proposal references its predecessor of the opposite kind within the same `pre_contract` Context. The references must be acyclic. A Contract can sign from a terminal RFP or Proposal, never the reverse. On that entrance, a matching `preceding-evidence` source inherits terms server-side; direct signing still accepts those fields.
 - **Async Acceptance & Callbacks**: Only `fulfillment_request` may declare `asyncAcceptance: true` (`202 Accepted` with `ev:result` polling on GET); `fulfillment_confirmation` may set `callbackRoleRefs` to authorize a local `role.third_party` callback caller.
 
 ### Attribute Time Roles & Provenance Rules

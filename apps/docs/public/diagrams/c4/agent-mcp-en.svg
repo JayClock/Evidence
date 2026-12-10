@@ -145,9 +145,9 @@
     <text x="558.5" y="2264" text-anchor="middle" fill="#38bdf8" font-size="10.5" font-weight="700" letter-spacing="0.05em">COMPONENT</text>
     <text x="656" y="2296" text-anchor="middle" fill="#f8fafc" font-size="20.5" font-weight="700">evidence-fulfillment</text>
     <text x="656" y="2323" text-anchor="middle" fill="#38bdf8" font-size="13" font-weight="600">[TypeScript / In-memory fulfillment…</text>
-    <text x="656" y="2346" text-anchor="middle" fill="#94a3b8" font-size="12.5">Canonical route and field addressing,</text>
-    <text x="656" y="2363" text-anchor="middle" fill="#94a3b8" font-size="12.5">scenario replay, What-If simulation, and</text>
-    <text x="656" y="2380" text-anchor="middle" fill="#94a3b8" font-size="12.5">dynamic story drift</text>
+    <text x="656" y="2346" text-anchor="middle" fill="#94a3b8" font-size="12.5">Projects channel addresses from subject</text>
+    <text x="656" y="2363" text-anchor="middle" fill="#94a3b8" font-size="12.5">references, resolves inherited signing</text>
+    <text x="656" y="2380" text-anchor="middle" fill="#94a3b8" font-size="12.5">fields, and replays scenarios</text>
   </g>
   <g class="c4-node" data-id="evidence.libs.evidence-model-core">
     <rect x="712" y="2571" width="320" height="180" rx="12" fill="#0f172a" stroke="#38bdf8" stroke-width="2"/>
@@ -155,9 +155,9 @@
     <text x="774.5" y="2595" text-anchor="middle" fill="#38bdf8" font-size="10.5" font-weight="700" letter-spacing="0.05em">COMPONENT</text>
     <text x="872" y="2627" text-anchor="middle" fill="#f8fafc" font-size="20.5" font-weight="700">evidence-model-core</text>
     <text x="872" y="2654" text-anchor="middle" fill="#38bdf8" font-size="13" font-weight="600">[TypeScript / CEL]</text>
-    <text x="872" y="2677" text-anchor="middle" fill="#94a3b8" font-size="12.5">Read-only DomainGraph, FM check v6, key</text>
-    <text x="872" y="2694" text-anchor="middle" fill="#94a3b8" font-size="12.5">data, diagnostics, static story</text>
-    <text x="872" y="2711" text-anchor="middle" fill="#94a3b8" font-size="12.5">projections, and structural diffs</text>
+    <text x="872" y="2677" text-anchor="middle" fill="#94a3b8" font-size="12.5">Read-only DomainGraph with a channel</text>
+    <text x="872" y="2694" text-anchor="middle" fill="#94a3b8" font-size="12.5">negotiation DAG, FM check v6, key data,</text>
+    <text x="872" y="2711" text-anchor="middle" fill="#94a3b8" font-size="12.5">and static story projections</text>
   </g>
   <g class="c4-edge" data-id="43k59z">
     <path d="M 1860 374 C 1859 390, 1858 407, 1858 422 C 1857 473, 1858 528, 1860 575" fill="none" stroke="#60a5fa" stroke-opacity="0.82" stroke-width="2.2" marker-end="url(#arrow-blue)"/>

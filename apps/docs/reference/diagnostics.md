@@ -25,16 +25,18 @@ covers:
 
 ## 1. 标识、实体与上下文归属（`evidence-schema`）
 
-| 错误码                                                                    | 触发原因                                                                       | 最小错误示例（Don't）                                    | 最小正确示例（Do）                                                      |
-| :------------------------------------------------------------------------ | :----------------------------------------------------------------------------- | :------------------------------------------------------- | :---------------------------------------------------------------------- |
-| `id.invalid`                                                              | 实体 `id` 不是标准小写 UUID（36 位）                                           | `"id": "entity.order"`                                   | `"id": "7a1f3e20-9b44-4c68-8f12-1e3a9d5b6c01"`                          |
-| `id.duplicate` / `key.duplicate`                                          | 模型内两个对象复用了同一个 `id` 或业务键 `key`                                 | 两个实体均使用 `"key": "evidence.order"`                 | 为每个实体分配全局唯一 `id` 与 `key`，重命名走 `rename_entity`          |
-| `entity.unknownField`                                                     | 实体或子对象包含 Schema 未声明的多余字段（`.strict()` 拦截）                   | 在 `EntityAST` 中写入 `"position": { "x": 100 }`         | 删除自定义 UI 字段，仅保留 Schema 契约字段                              |
-| `entity.contextRef.missing` / `entity.contextRef.forbidden`               | `participant` / `role` 缺少 `contextRef`，或 `context` 自身声明了 `contextRef` | `context` 上写入 `"contextRef": "<uuid>"`                | `participant` / `role` 指向所属上下文 UUID；`context` 不设 `contextRef` |
-| `entity.responsibleRole.notPartyRole` / `entity.responsibleRole.foreign`  | 凭证的 `responsibleRoleRef` 指向了非 `role.party`，或指向了其他上下文的角色    | `responsibleRoleRef` 指向 `role.domain` 或外部合同的角色 | 指向**同一上下文**内的 `role.party` UUID                                |
-| `entity.roleRefs.count`                                                   | `evidence.contract` 的 `roleRefs` 数量不合法（或含重复/外部角色）              | `contract` 只填 1 个 `roleRefs`                          | 声明同一合同上下文内 2 个不同的 `role.party`                            |
-| `entity.domainHierarchy.ambiguousParent` / `entity.domainHierarchy.cycle` | 领域上下文内 `thing` 存在多个聚合父级或循环引用                                | `A -> B` 且 `B -> A`，或 `C` 同时被 `A` 与 `B` 聚合      | 在 `domain` 上下文的 `rootRefs` 中显式声明独立根资源，消除环路          |
-| `entity.proposal.anchorRef.conflictWithRfp`                               | 已经回应 `rfp` 的 `proposal` 同时声明了 `anchorRef`                            | `proposal` 既有 `references -> rfp` 又填 `"anchorRef"`   | 回应 `rfp` 的方案去掉 `anchorRef`；仅独立方案可设 `anchorRef`           |
+| 错误码                                                                    | 触发原因                                                                       | 最小错误示例（Don't）                                         | 最小正确示例（Do）                                                      |
+| :------------------------------------------------------------------------ | :----------------------------------------------------------------------------- | :------------------------------------------------------------ | :---------------------------------------------------------------------- |
+| `id.invalid`                                                              | 实体 `id` 不是标准小写 UUID（36 位）                                           | `"id": "entity.order"`                                        | `"id": "7a1f3e20-9b44-4c68-8f12-1e3a9d5b6c01"`                          |
+| `id.duplicate` / `key.duplicate`                                          | 模型内两个对象复用了同一个 `id` 或业务键 `key`                                 | 两个实体均使用 `"key": "evidence.order"`                      | 为每个实体分配全局唯一 `id` 与 `key`，重命名走 `rename_entity`          |
+| `entity.unknownField`                                                     | 实体或子对象包含 Schema 未声明的多余字段（`.strict()` 拦截）                   | 在 `EntityAST` 中写入 `"position": { "x": 100 }`              | 删除自定义 UI 字段，仅保留 Schema 契约字段                              |
+| `entity.contextRef.missing` / `entity.contextRef.forbidden`               | `participant` / `role` 缺少 `contextRef`，或 `context` 自身声明了 `contextRef` | `context` 上写入 `"contextRef": "<uuid>"`                     | `participant` / `role` 指向所属上下文 UUID；`context` 不设 `contextRef` |
+| `entity.responsibleRole.notPartyRole` / `entity.responsibleRole.foreign`  | 凭证的 `responsibleRoleRef` 指向了非 `role.party`，或指向了其他上下文的角色    | `responsibleRoleRef` 指向 `role.domain` 或外部合同的角色      | 指向**同一上下文**内的 `role.party` UUID                                |
+| `entity.roleRefs.count`                                                   | `evidence.contract` 的 `roleRefs` 数量不合法（或含重复/外部角色）              | `contract` 只填 1 个 `roleRefs`                               | 声明同一合同上下文内 2 个不同的 `role.party`                            |
+| `entity.domainHierarchy.ambiguousParent` / `entity.domainHierarchy.cycle` | 领域上下文内 `thing` 存在多个聚合父级或循环引用                                | `A -> B` 且 `B -> A`，或 `C` 同时被 `A` 与 `B` 聚合           | 在 `domain` 上下文的 `rootRefs` 中显式声明独立根资源，消除环路          |
+| `entity.preContract.entryPlacement`                                       | 渠道入口定位无效                                                               | 仅在入口声明；`anchored` 需要唯一一条 `1..1` 领域参与者引用。 |
+| `relationship.negotiation.cycle`                                          | 询价与报价的协商引用成环                                                       | 让每轮凭证引用较早的一轮。                                    |
+| `relationship.signing.nonTerminal`                                        | 合同引用了非终局轮次                                                           | 让合同引用终局询价或报价，早期轮次沿协商链追溯。              |
 
 ## 2. 属性、时间角色与来源契约（`evidence-schema`）
 

@@ -1,6 +1,6 @@
 model {
   modeler = person 'Domain Modeler & Architect' {
-    summary 'Authors FM v11 models, CEL rules, and domain stories in Desktop or .evidence/ files'
+    summary 'Authors FM v12 models, CEL rules, and domain stories in Desktop or .evidence/ files'
   }
 
   engineer = person 'Backend & QA Engineer' {

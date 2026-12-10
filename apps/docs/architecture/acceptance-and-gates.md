@@ -97,4 +97,4 @@ pnpm example:commodity-rfp:accept
 pnpm examples:verify
 ```
 
-> 参考关联：[七个分级案例导览](/guide/examples) · [接入 CI 契约与验收门禁](/how-to/ci-gates)
+> 参考关联：[八个分级案例导览](/guide/examples) · [接入 CI 契约与验收门禁](/how-to/ci-gates)

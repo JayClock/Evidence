@@ -29,7 +29,7 @@ Treating "the domain" as one catch-all bucket mixes commercial obligations with 
 
 A **business system** uses business logic to run operations and leverages domain logic to create value. Keeping them distinct prevents domain data structures from dictating contractual boundaries and preserves clean scaling/elasticity boundaries.
 
-A Domain Context sits outside the business clock and owns resource writes, state changes and permissions. Evidence projects internal read-only contracts for these resources. Business entrances can use `anchorRef` to compose a URI under a domain resource or `role.domain` to consume a capability. Story `fixtures` describe domain seed data available before the first business step.
+A Domain Context sits outside the business clock and owns resource writes, state changes and permissions. Evidence projects internal read-only contracts for these resources. A channel entry with one mandatory `1..1` Domain participant reference can nest under its detail URI; a multi-subject entry stays top-level. A channel can also consume domain capabilities through `role.domain`.
 
 ---
 
@@ -140,7 +140,7 @@ In day-to-day practice, Domain Storytelling and Fulfillment Modeling work as a s
 
 1. **Align with a Domain Story First**: When starting from rough prose, interviews, or service blueprints, draft a step-by-step story in conversation first—marking **Source Facts** vs **Pending Completions** and open branches before writing model files.
 2. **Lay Down Evidence Stubs**: Once the story is confirmed, create identifiable records across RFP, proposal, contract, and fulfillment via `batch_add_evidence_stubs`, leaving contexts, roles, deadlines, and fields open where facts are not yet decided.
-3. **Clarify Incrementally on the Canvas**: Use `/` on specific cards to link proposals (`link_proposal_to_rfp`), pair requests and confirmations (`split_evidence_to_pair`), assign contract contexts and party roles, attach subject matters, and follow non-blocking hints from `scan_model_health` (`Cmd/Ctrl+2`).
+3. **Clarify Incrementally on the Canvas**: Use `/` on specific cards to link proposals (`link_channel_response`), pair requests and confirmations (`split_evidence_to_pair`), assign contract contexts and party roles, attach subject matters, and follow non-blocking hints from `scan_model_health` (`Cmd/Ctrl+2`).
 4. **Close the Loop with Playback & What-If**: Replay stories, probe failure branches to uncover breach pairs and CEL rules, then review projected routes flow by flow in the Delivery Center ([walkthrough: Draft from Text, Blueprints & Progressive Modeling](../how-to/ingestion-and-progressive-modeling)).
 
 ### Path B: Contract-Driven 7-Step Deductive Method (When Clear Written Contracts Exist)

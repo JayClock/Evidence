@@ -138,8 +138,8 @@
     <text x="548" y="2264" text-anchor="middle" fill="#38bdf8" font-size="10.5" font-weight="700" letter-spacing="0.05em">组件</text>
     <text x="656" y="2296" text-anchor="middle" fill="#f8fafc" font-size="20.5" font-weight="700">evidence-fulfillment</text>
     <text x="656" y="2323" text-anchor="middle" fill="#38bdf8" font-size="13" font-weight="600">[TypeScript / 内存履约运行时]</text>
-    <text x="656" y="2346" text-anchor="middle" fill="#94a3b8" font-size="12.5">规范路由和字段寻址、情景回放、What-If 推演与</text>
-    <text x="656" y="2363" text-anchor="middle" fill="#94a3b8" font-size="12.5">动态故事漂移</text>
+    <text x="656" y="2346" text-anchor="middle" fill="#94a3b8" font-size="12.5">从标的物引用推导渠道地址、解析签约带出字段，</text>
+    <text x="656" y="2363" text-anchor="middle" fill="#94a3b8" font-size="12.5">并回放业务情景</text>
   </g>
   <g class="c4-node" data-id="evidence.libs.evidence-model-core">
     <rect x="712" y="2571" width="320" height="180" rx="12" fill="#0f172a" stroke="#38bdf8" stroke-width="2"/>
@@ -147,8 +147,8 @@
     <text x="764" y="2595" text-anchor="middle" fill="#38bdf8" font-size="10.5" font-weight="700" letter-spacing="0.05em">组件</text>
     <text x="872" y="2627" text-anchor="middle" fill="#f8fafc" font-size="20.5" font-weight="700">evidence-model-core</text>
     <text x="872" y="2654" text-anchor="middle" fill="#38bdf8" font-size="13" font-weight="600">[TypeScript / CEL]</text>
-    <text x="872" y="2677" text-anchor="middle" fill="#94a3b8" font-size="12.5">只读 DomainGraph、FM 检查 v6、关键数据、诊</text>
-    <text x="872" y="2694" text-anchor="middle" fill="#94a3b8" font-size="12.5">断契约、静态故事投影与结构差异</text>
+    <text x="872" y="2677" text-anchor="middle" fill="#94a3b8" font-size="12.5">只读 DomainGraph 与渠道协商 DAG、FM 检查</text>
+    <text x="872" y="2694" text-anchor="middle" fill="#94a3b8" font-size="12.5">v6、关键数据与静态故事投影</text>
   </g>
   <g class="c4-edge" data-id="43k59z">
     <path d="M 1860 374 C 1859 390, 1858 407, 1858 422 C 1857 473, 1858 528, 1860 575" fill="none" stroke="#60a5fa" stroke-opacity="0.82" stroke-width="2.2" marker-end="url(#arrow-blue)"/>

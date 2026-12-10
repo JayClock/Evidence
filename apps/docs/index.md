@@ -25,7 +25,7 @@ features:
     details: 告别看板、表单与建表各说各话：从「约定 → 凭证 → 引用与核算」出发，用领域故事与履约建模法沉淀无歧义的数据与引用模型，不代写业务代码。
     link: /concepts/domain-storytelling-and-fm
   - title: React Flow 导览与 AI 审阅门禁
-    details: 底层 FM v11 Schema 协议保证机器无歧义；上层通过确定性 React Flow 画布呈现实况导览，结合对话式 AI 建模并支持一键保留或撤回整轮修改。
+    details: 底层 FM v12 Schema 协议保证机器无歧义；上层通过确定性 React Flow 画布呈现实况导览，结合对话式 AI 建模并支持一键保留或撤回整轮修改。
     link: /concepts/philosophy
   - title: CEL 派生与能力契约隔离
     details: 金额、期限与跨期引用核算由服务端 CEL 规则或领域/第三方能力输出求值；导出 OpenAPI 时自动剥离入参并用 HTTP 422 负向用例验证。

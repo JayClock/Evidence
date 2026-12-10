@@ -27,7 +27,7 @@ import { withBase } from 'vitepress'
 | **变化原因与弹性**       | 随商业模式、签约渠道、合作方或结算条款变化；与核心交易并发及审计诉求强相关。     | 随专业技术与问题复杂度演进；对业务而言是**潜在变化点**。                                 |
 | **在 Evidence 中的载体** | **`pre_contract`**（合约前上下文）与 **`contract`**（合约上下文）。              | **`domain`**（领域上下文）以及隔离在角色背后的计算/领域服务。                            |
 
-**业务系统**是用业务逻辑支撑运营、利用领域逻辑实现盈利的系统。`domain` 上下文独立于业务时钟，自主管理领域资源的写入、状态和权限。Evidence 为领域资源投影服务间只读契约。业务可以借助 `anchorRef` 把征询或独立提案入口挂到资源 URI 下，也可以通过 `role.domain` 消费领域能力。
+**业务系统**用业务逻辑支撑运营，利用领域逻辑实现盈利。`domain` 上下文独立于业务时钟，自主管理领域资源的写入、状态和权限；Evidence 为它投影服务间只读契约。具有唯一 `1..1` 领域参与者引用的渠道入口可挂到资源详情 URI 下，多标的物入口保留在顶层。渠道也可以通过 `role.domain` 消费领域能力。
 
 ---
 
@@ -140,7 +140,7 @@ import { withBase } from 'vitepress'
 
 1. **先讲故事对齐事实**：面对口述需求、服务蓝图或残缺材料时，先在对话中起草分步领域故事，明确标出「原文事实」与「待确认补全」及分叉点，确认前不写模型。
 2. **铺设凭证桩与故事骨架**：用户确认故事后，先用 `batch_add_evidence_stubs` 按邀请投标、投标、合同、履约落出可指名的具体凭证（可暂留空合同、角色、时标或字段）。
-3. **画布逐轮澄清**：选中单据按 `/` 逐项明确渠道响应（`link_proposal_to_rfp`）、请求/确认配对（`split_evidence_to_pair`）、合同归属与双方角色、标的物，并结合 `scan_model_health`（`Cmd/Ctrl+2`）的非阻塞线索收敛模型。
+3. **画布逐轮澄清**：选中单据按 `/` 逐项明确渠道响应（`link_channel_response`）、请求/确认配对（`split_evidence_to_pair`）、合同归属与双方角色、标的物，并结合 `scan_model_health`（`Cmd/Ctrl+2`）的非阻塞线索收敛模型。
 4. **回放与 What-If 反哺**：播放故事并用 What-If 推演异常分支，反推出补偿履约对、CEL 规则与负向用例，再进入交付中心逐流审阅并导出验收套件（完整步骤见 [从原文、蓝图与对话渐进建模](../how-to/ingestion-and-progressive-modeling)）。
 
 ### 路径 B：合约驱动的七步建模法（已有明确合同文本时）
@@ -166,4 +166,4 @@ import { withBase } from 'vitepress'
 ## 下一步：在可运行案例中对照体验
 
 - [商品询价与订单签约](../guide/quickstart)：体验 `pre_contract`（RFP / Proposal）到 `contract`、CEL 总额锁死与 HTTP 422 拒收覆盖。
-- [七个分级案例导览](../guide/examples)：依次对照 `column-subscription`（凭证角色化 `plays_role`）、`video-vip-membership`（共享标的 + 双类 `plays_role` 多期闭环）与 `freight-dispatch`（跨合约直连与违约扣款分叉）。
+- [八个分级案例导览](../guide/examples)：依次对照 `column-subscription`（凭证角色化 `plays_role`）、`video-vip-membership`（共享标的 + 双类 `plays_role` 多期闭环）与 `freight-dispatch`（跨合约直连与违约扣款分叉）。

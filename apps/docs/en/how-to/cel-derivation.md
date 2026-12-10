@@ -19,16 +19,16 @@ Server-side calculations—such as `quantity * unit_price_minor`, tiered late-de
 
 Press `Cmd/Ctrl+1` to open the **Total Ledger** and expand any document's fields. Every key attribute displays its classified provenance:
 
-| Provenance           | Meaning                                                                                      | Exposed in Request Input?             |
-| -------------------- | -------------------------------------------------------------------------------------------- | ------------------------------------- |
-| `request-input`      | External input genuinely supplied by the caller (e.g., `quantity`, `unit_price_minor`).      | Yes                                   |
-| `contract-term`      | Fixed parameter carried from the parent contract (e.g., plan duration, base freight).        | No (projected from contract)          |
-| `domain-source`      | Attribute read from a domain context or subject matter record.                               | No                                    |
-| `negotiation-source` | Attribute captured on a pre-contract `rfp` or `proposal`.                                    | Pre-contract input only               |
-| `preceding-evidence` | Identifier or value inherited from an earlier document (e.g., chosen quotation ID).          | By link/path parameter only           |
-| `result-fact`        | Outcome observed when confirming fulfillment (e.g., actual delivered count, confirmed time). | Yes (on confirmation endpoint)        |
-| `capability-output`  | Output produced by a `role.domain` or `role.third_party` capability operation.               | **No (stripped from request schema)** |
-| `derivedByRuleRef`   | Bound to a `derivation` CEL rule evaluated by the server.                                    | **No (stripped from request schema)** |
+| Provenance           | Meaning                                                                                      | Exposed in Request Input?                                                   |
+| -------------------- | -------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
+| `request-input`      | External input genuinely supplied by the caller (e.g., `quantity`, `unit_price_minor`).      | Yes                                                                         |
+| `contract-term`      | Fixed parameter carried from the parent contract (e.g., plan duration, base freight).        | No (projected from contract)                                                |
+| `domain-source`      | Attribute read from a domain context or subject matter record.                               | No                                                                          |
+| `negotiation-source` | Attribute captured on a pre-contract `rfp` or `proposal`.                                    | Pre-contract input only                                                     |
+| `preceding-evidence` | Inherit a field from an earlier document or the selected channel basis.                      | Server-owned when the signing route supplies it; direct signing accepts it. |
+| `result-fact`        | Outcome observed when confirming fulfillment (e.g., actual delivered count, confirmed time). | Yes (on confirmation endpoint)                                              |
+| `capability-output`  | Output produced by a `role.domain` or `role.third_party` capability operation.               | **No (stripped from request schema)**                                       |
+| `derivedByRuleRef`   | Bound to a `derivation` CEL rule evaluated by the server.                                    | **No (stripped from request schema)**                                       |
 
 ### Choosing Between Inline CEL `derivation` and `capability-output`
 

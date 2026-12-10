@@ -1,6 +1,6 @@
 ---
 title: evidence-schema Library
-description: Universal FM v11 AST types, Zod runtime validation, static semantic checks, read-only domain queries, and external collaboration contracts.
+description: Universal FM v12 AST types, Zod runtime validation, static semantic checks, read-only domain queries, and external collaboration contracts.
 docType: library
 nxProjects:
   - evidence-schema
@@ -16,7 +16,7 @@ covers:
 
 # `evidence-schema` Library
 
-`@evidence/schema` is the foundational universal contract package of Evidence (`layer:schema`, `platform:universal`, `scope:shared`). It provides the single source of truth for **Fulfillment Modeling (FM v11) AST types, two-stage Zod validation, and pure read-only domain queries** shared by the desktop workbench, model core, OpenAPI projector, and MCP tools.
+`@evidence/schema` is the foundational universal contract package of Evidence (`layer:schema`, `platform:universal`, `scope:shared`). It provides the single source of truth for **Fulfillment Modeling (FM v12) AST types, two-stage Zod validation, and pure read-only domain queries** shared by the desktop workbench, model core, OpenAPI projector, and MCP tools.
 
 - **Runtime Boundary**: Zero Node.js or DOM dependencies—safe to import in browsers, Electron renderers, and Node services. Package boundaries forbid importing any upper layer (`onlyDependOnLibsWithTags: []`).
 - **Source & Schemas**: [`libs/evidence-schema`](https://github.com/JayClock/Evidence/tree/main/libs/evidence-schema) · ships 7 formal JSON Schema files under `libs/evidence-schema/schemas/*.schema.json`.
@@ -102,7 +102,7 @@ try {
 
 ## 2. Common Pitfalls (Do / Don't)
 
-FM v11 static validation encodes core Fulfillment Modeling invariants. These six Do/Don't pairs prevent the most frequent integration and modeling failures:
+FM v12 static validation encodes core Fulfillment Modeling invariants. These six Do/Don't pairs prevent the most frequent integration and modeling failures:
 
 | Topic                                   | Do                                                                                                                                                                                                                      | Don't                                                                                                                            | Enforced Code                                                       |
 | :-------------------------------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------ |
@@ -119,7 +119,7 @@ All symbols below are exported from the root entrypoint `@evidence/schema`:
 
 ### 3.1 Document Construction & Two-Stage Validation
 
-- **Construction & Shape Guards**: `FM_SCHEMA_VERSION` (`"11.0"`), `createEmptyDomainModel`, `isDomainModelDocumentShape`, `isDomainModelManifest`.
+- **Construction & Shape Guards**: `FM_SCHEMA_VERSION` (`"12.0"`), `createEmptyDomainModel`, `isDomainModelDocumentShape`, `isDomainModelManifest`.
 - **Full Validation**: `DomainModelDocumentSyntaxSchema` (`.strict()` syntax pass), `DomainModelDocumentSchema` (syntax + semantic `superRefine`), `strictValidateDomainModel`, `assertValidDomainModel`, `DomainModelValidationError`.
 - **Targeted Pre-Checks (for editors and mutation operators)**: `entityPlacementIssues`, `isAllowedRoleContext`, `validateAttributeSource`, `isAllowedPlaysRoleEndpoints`, `isAllowedReferenceEndpoints`, `referenceConstraintIssues`, `signingContextsOf`, `ruleTriggerIssues`.
 
@@ -177,5 +177,5 @@ pnpm nx lint evidence-schema
 ## Related Reading
 
 - [Module 1: Schema Contracts & Workspace IO](/en/architecture/schema-and-io) — how `evidence-schema` and `evidence-model-io` collaborate at the pipeline boundary.
-- [DSL & JSON Schemas (FM v11)](/en/reference/dsl-schema) — on-disk `.evidence/model/` file structure and field semantics.
+- [DSL & JSON Schemas (FM v12)](/en/reference/dsl-schema) — on-disk `.evidence/model/` file structure and field semantics.
 - [Fulfillment Modeling & `plays_role`](/en/concepts/fulfillment-101) — domain rationale behind moments vs. intervals, responsibility separation, and cross-contract collaboration.

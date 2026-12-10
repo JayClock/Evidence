@@ -1,6 +1,6 @@
 ---
-title: 七个分级案例导览
-description: 导览 examples/ 下的 7 个递进业务建模案例，涵盖多入口报价、一对多/多对一核销、plays_role 角色扮演与跨协议结算。
+title: 八个分级案例导览
+description: 导览 examples/ 下的 8 个递进业务建模案例，涵盖多入口报价、一对多/多对一核销、plays_role 角色扮演与跨协议结算。
 docType: guide
 nxProjects:
   - cli
@@ -10,9 +10,9 @@ covers:
   - examples/*/README.md
 ---
 
-# 七个分级案例导览
+# 八个分级案例导览
 
-仓库的 `examples/` 目录内置了 7 个按建模复杂度递进排列的完整业务工作区。每个工作区都包含 `.evidence/model/` 源码、离线故事报告（`.evidence/stories/story.md`）、已导出的 OpenAPI 3.1 契约与 HTTP 黑盒验收套件，全部通过 `pnpm examples:verify` 持续校验。
+仓库的 `examples/` 目录内置了 8 个按建模复杂度递进排列的完整业务工作区。每个工作区都包含 `.evidence/model/` 源码、离线故事报告（`.evidence/stories/story.md`）、已导出的 OpenAPI 3.1 契约与 HTTP 黑盒验收套件，全部通过 `pnpm examples:verify` 持续校验。
 
 ## 学习梯度总览
 
@@ -25,6 +25,7 @@ covers:
 | **L3 · 多协议出版协作与凭证角色化** | `column-subscription`（内容专栏订阅与多协议出版协作） | 通过 `plays_role` 统一接入第三方代付与预付费账户双支付渠道；覆盖 `pre_contract` 立项提案门槛、作者创作与跨合同版税抵扣结算、编辑目标驳回重提与周度进度溯源、24 小时超时门禁以及断更退款与作者违约赔付递归边界。                                                                                                     |
 | **L3 · 共享标的与角色扮演**         | `video-vip-membership`（在线视频会员订阅与自动续费）  | 会员服务与自动续费两份协议共享套餐标的物；同一「订阅用户」通过 `Party → role.party` 担任不同协议角色；《自动代扣确认》通过 `Evidence → role.evidence` 在不拆虚拟步骤的前提下扮演《充值确认》；通过 `role.domain`/`third_party` 声明权益计算器与支付通道 `capability-output`；含首期/次期续费与冷静期 422 退款分支。 |
 | **L3 · 跨协议结算**                 | `freight-dispatch`（三方货运调度与托运履约）          | 结算合同直接引用托运合同的卸货与签收回执；对比提前 8 小时送达（85,000 分）与逾期 26 小时扣款（80,000 分）。                                                                                                                                                                                                         |
+| **L3 · 多渠道协商**                 | `multi-channel-retail`（多渠道零售）                  | 购物车选择多件商品并核算组合价；企业买家两轮协商后接受终版报价。两条渠道共用采购订单合同，验收检查不得覆盖议定金额。                                                                                                                                                                                                |
 
 ## 快速验证全部案例
 

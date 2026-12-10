@@ -64,7 +64,7 @@ When creating a project directly on the start screen, choose from four templates
 
 Select any card or edge on the canvas and press `/` for selection-scoped clarification. `get_canvas_focus_context` returns `flowReadiness` hints to guide one concrete question at a time without forcing a rigid checklist:
 
-1. **Separate Channel Negotiation from Fulfillment**: Link quotes to inquiries (`link_proposal_to_rfp`) and bind pre-contract roles (`bind_party_role`). Never invent fulfillment obligations or breach remedies for inquiries or proposals.
+1. **Separate Channel Negotiation from Fulfillment**: Link quotes to inquiries (`link_channel_response`) and bind pre-contract roles (`bind_party_role`). Never invent fulfillment obligations or breach remedies for inquiries or proposals.
 2. **Pair Claims with Deliveries**: Confirm who claims what from whom and which document proves completion, then use `split_evidence_to_pair` to promote the existing card (preserving its UUID) into a `fulfillment_confirmation` paired with a `fulfillment_request`. Supporting attachments stay `other_evidence`.
 3. **Assign Contract Ownership, Roles & Subject Matters**: Group requests, confirmations, and local remedies under one contract with `assign_fulfillment_context`, bind counterparties via `bind_party_role`, and attach `domain` objects via `identify_subject_matter`.
 4. **Lock Key-Data Sources & Capability Boundaries**: Use `bind_key_data_source` in the Total Ledger (`Cmd/Ctrl+1`); for complex calculations or external gateways, define operations via `define_role_capability` and bind `capability-output` fields (see [Lock Server-Side Derivation & Capability Outputs](./cel-derivation)).

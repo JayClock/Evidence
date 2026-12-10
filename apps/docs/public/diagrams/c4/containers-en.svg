@@ -34,7 +34,7 @@
     <path d="M 1822 134 C 1822 127, 1842 127, 1842 134" fill="none" stroke="#34d399" stroke-width="1.8"/>
     <text x="1700" y="160" text-anchor="middle" fill="#f8fafc" font-size="20.5" font-weight="700">Domain Modeler &amp;</text>
     <text x="1700" y="185" text-anchor="middle" fill="#f8fafc" font-size="20.5" font-weight="700">Architect</text>
-    <text x="1700" y="214" text-anchor="middle" fill="#94a3b8" font-size="12.5">Authors FM v11 models, CEL rules, and</text>
+    <text x="1700" y="214" text-anchor="middle" fill="#94a3b8" font-size="12.5">Authors FM v12 models, CEL rules, and</text>
     <text x="1700" y="231" text-anchor="middle" fill="#94a3b8" font-size="12.5">domain stories in Desktop or .evidence/</text>
     <text x="1700" y="248" text-anchor="middle" fill="#94a3b8" font-size="12.5">files</text>
   </g>

@@ -4,7 +4,7 @@ model {
     evidence-schema = component 'evidence-schema' {
       #layer-schema
       technology 'TypeScript / Zod / canonical JSON'
-      summary 'FM v11 AST schemas, syntax & strict semantic validators, primitives, and domain queries'
+      summary 'FM v12 AST schemas, syntax & strict semantic validators, primitives, and domain queries'
       metadata {
         nxProject 'evidence-schema'
         layer 'schema'
@@ -43,7 +43,7 @@ model {
     evidence-model-core = component 'evidence-model-core' {
       #layer-domain
       technology 'TypeScript / CEL'
-      summary 'Read-only DomainGraph, FM check v6, key data, diagnostics, static story projections, and structural diffs'
+      summary 'Read-only DomainGraph with a channel negotiation DAG, FM check v6, key data, and static story projections'
       metadata {
         nxProject 'evidence-model-core'
         layer 'domain'
@@ -57,7 +57,7 @@ model {
     evidence-fulfillment = component 'evidence-fulfillment' {
       #layer-domain
       technology 'TypeScript / In-memory fulfillment runtime'
-      summary 'Canonical route and field addressing, scenario replay, What-If simulation, and dynamic story drift'
+      summary 'Projects channel addresses from subject references, resolves inherited signing fields, and replays scenarios'
       metadata {
         nxProject 'evidence-fulfillment'
         layer 'domain'

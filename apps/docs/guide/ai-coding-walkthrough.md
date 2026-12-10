@@ -21,7 +21,7 @@ covers:
 
 核心业务规则只有两条签约入口：
 
-- 经询价报价签约（`order-from-quotation`）：12 件 × 1,250 分，服务端必须算出 `15,000` 分；
+- 经询价报价签约（`order-from-quotation`）：12 件 × 1,250 分，服务端必须算出 `15,000` 分； 商品、数量和单价都由服务端从协商链带出，经报价签约的请求体为 `{}`。
 - 直接签约（`direct-order`）：3 件 × 1,500 分，服务端必须算出 `4,500` 分；
 - 无论哪条入口，客户端如果在请求体里偷填 `total_amount_minor`，都必须当场返回 HTTP `422`（`input.forbiddenField`）。
 
@@ -131,4 +131,4 @@ pnpm evidence export --workspace examples/commodity-rfp --verify
 
 - 把这套工作流应用到自己的业务项目：参考 [用 Evidence 驱动 AI Coding：任务上下文划分与增量黑盒验收](/how-to/ai-coding-workflow)。
 - 接通 GitHub Actions 自动化门禁与 `oasdiff` 兼容检查：查看 [接入 CI 契约与双门禁 HTTP 验收](/how-to/ci-gates)。
-- 探索更多跨合同与异常补偿模式：浏览 [七个分级案例导览](/guide/examples)。
+- 探索更多跨合同与异常补偿模式：浏览 [八个分级案例导览](/guide/examples)。

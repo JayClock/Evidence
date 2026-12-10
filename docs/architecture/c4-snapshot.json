@@ -357,13 +357,13 @@
   },
   "project": "evidence",
   "sourceDigests": {
-    "i18n.zh-CN.json": "4ca354cda61d9010997c78903d17f5b0cfcb13c4822be6c9c119de96b88f92e6",
+    "i18n.zh-CN.json": "89d22f18ff8c5f22104f22c08f5bf1b7f037c1b90a276c9ae93ec34fc6ac126c",
     "likec4.config.json": "a86c4d03e9d89cc07a882a9a8e8f2bacb5807bf70a1e23fe52bb38a46b8a3efa",
-    "model-context.c4": "c22d4f41ad71c60065c9f6eab06a61d5eddbbe166ec65cc78484244c1ca82e86",
-    "model-core-libs.c4": "2feedab3575bb6479ddc6fd736c050fcc6d6b3664e8b4a4b0b90f200f1f73891",
+    "model-context.c4": "a3021843ec588ff7c90bde429e25d6df6ba40b4d2bf9cb013be966f3d702cb67",
+    "model-core-libs.c4": "7e93bff5d0b37f254f9cdaaf0247496e7479a9f0a7e329a8a82c025a068bf46f",
     "model-desktop-libs.c4": "ede4efc7272bdefef67291909c5cc9627faffc3bc2af4b238fa695521b224038",
     "specification.c4": "2b00b3c182092eea5c60aea6a2aa89ccca4e5308b97a70ad36df78fde7e8692e",
-    "views.c4": "dfe6be6ed4ff453b958ca8247215fff7979de497e152db0b5e4a61dbebafe739",
+    "views.c4": "c819c3778773820c81801e8c8975e802134da28f66600cddc3dfe6f677819c22",
     "tools/architecture/render-c4-svg.mjs": "bc8e0bac6302b8e17523cf16a6c8cc05b319a7037f940825472f2b4156fd02b8",
     "tools/architecture/sync-architecture.mjs": "a4943cac3388a865ee8b37c593c149aa0c43a6a8cb3481f97c5106513a875c09"
   },
@@ -536,7 +536,7 @@
     "Uses workspace creation IPC ports",
     "Validates ASTs, patches, and semantics",
     "Validates FM documents and schemas",
-    "Validates FM v11 syntax & strict semantics",
+    "Validates FM v12 syntax & strict semantics",
     "Validates and prepares PatchTransaction",
     "Validates documents and value schemas",
     "Validates manifests and model files on load",
@@ -550,20 +550,20 @@
     "Writes changed .evidence/model/*.json atomically"
   ],
   "svgDigests": {
-    "agent-mcp-en.svg": "2f88a6cde7b915368bf5ce609cbfb4372d219b1dd00fe788bb7db2fa085add78",
-    "agent-mcp-zh.svg": "4bb96f0623a1a695f83a93c816b4e6c92ae00f5ec5a2f1cb24fcaa0e75446b31",
-    "containers-en.svg": "9ab0f7a94a3100d9285b3ee0f1e3e58f424ba5c79d21a8c58179c912e4795f7c",
-    "containers-zh.svg": "92f0946af471709458e97724b4e41900c18607551a863b18422ec5719f102945",
-    "core-pipeline-en.svg": "fbacf0f6fa664ad0108249f265ecc1e1974f0d26e00a215859ba145a72288224",
-    "core-pipeline-zh.svg": "a4d47cc81c6c5ea1ba95c3df507cc0f4f46187e25a0fe62673a96cb354edeec7",
+    "agent-mcp-en.svg": "53182146332e52721a0eb6c23f8c57384e03fe545731905c8e47f82c1906be6e",
+    "agent-mcp-zh.svg": "90433676f3bc142e769c20e0bcaba5395a2a672a5cc62df8810a7667c268b395",
+    "containers-en.svg": "f9645877615516e1d28d4ada06cfc477c8b589f03989157a9f4f270fec5d336f",
+    "containers-zh.svg": "b06df222c2f2b371f7a62114f4cb5670f6eca1bb19f7f7d6a673e36c33fa4140",
+    "core-pipeline-en.svg": "56d5526ab1df674566c0ea8361d13385b91716469dfc3f3c1f1d82f3c19d4f6c",
+    "core-pipeline-zh.svg": "f29dce2272bfc5122a71bfb2cc6bb003c9b4f270f4edb8692efa8a09e729d15b",
     "desktop-workbench-en.svg": "2008c4b0ce69eed4f81def5e77ca8441c423f224da2d4d5c1b638f017d1148b6",
     "desktop-workbench-zh.svg": "8681d8a6361a975bd448ce98910011531bf6fa26d3e754101da0739ecf1f6b8c",
     "flow-desktop-mcp-write-en.svg": "bc4cb0dc2ac30863ed58507329be162bdc9d391c2bbfae5b2e0fabc178bac769",
     "flow-desktop-mcp-write-zh.svg": "d521e3e129e46499fc7fdf41c51282790d420bce4a43fd7c37fd1ae658b6e801",
-    "flow-schema-to-acceptance-en.svg": "6708ca922dd7ff0aecc358f5d18eb015e6fdeb6898617f3ce81c1681fd6b05eb",
-    "flow-schema-to-acceptance-zh.svg": "734bb7094fd160b0630f588e8aa0cdc85652af2f97a8e762056a2003413aa021",
-    "index-en.svg": "70069bb1b58428a7ef1066e6796153780c0ca27fd0add4e4c922395302f8d191",
-    "index-zh.svg": "d02717e7cd55f74353865291f88442ab533a5fa0a971c442d0f29086a3fecb13"
+    "flow-schema-to-acceptance-en.svg": "1c92a553e9fdf54ad92d8a4979cb85a51ee74b82e1bde5aa97f4cca417e3ea38",
+    "flow-schema-to-acceptance-zh.svg": "b9ef83311385ab19dc0cd279e753db11fdcef405b0cc369ef00bbe1fac55ead6",
+    "index-en.svg": "1b3338a7f4a0811db1c09861227bbaa35393cbbe948b3846d837131ad33e7558",
+    "index-zh.svg": "3ec2d72d581ed540a6bf5477e3934d0de615f726240733416b2938222053912f"
   },
   "elements": {
     "ci-maintainer": {

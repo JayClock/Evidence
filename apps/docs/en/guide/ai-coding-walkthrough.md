@@ -21,7 +21,7 @@ Walking through the `examples/commodity-rfp` workspace (commodity inquiry and or
 
 The core business rules cover two signing entry points:
 
-- **Order from quotation (`order-from-quotation`)**: 12 units × 1,250 minor units = `15,000` computed server-side;
+- **Order from quotation (`order-from-quotation`)**: 12 units × 1,250 minor units = `15,000` computed server-side; The server inherits SKU, quantity and unit price; the quoted signing body is `{}`.
 - **Direct order (`direct-order`)**: 3 units × 1,500 minor units = `4,500` computed server-side;
 - On either entry point, sending `total_amount_minor` in the request body must fail immediately with HTTP `422` (`input.forbiddenField`).
 

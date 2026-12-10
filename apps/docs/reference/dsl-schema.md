@@ -1,6 +1,6 @@
 ---
-title: DSL 与 JSON Schema 参考（FM v11）
-description: FM v11 工作区模型源格式（model.json、entities、relationships、rules、stories）与 7 份正式 JSON Schema 契约参考。
+title: DSL 与 JSON Schema 参考（FM v12）
+description: FM v12 工作区模型源格式（model.json、entities、relationships、rules、stories）与 7 份正式 JSON Schema 契约参考。
 docType: reference
 nxProjects:
   - evidence-schema
@@ -11,9 +11,9 @@ covers:
   - libs/evidence-schema/src/model/*.ts
 ---
 
-# DSL 与 JSON Schema 参考（FM v11）
+# DSL 与 JSON Schema 参考（FM v12）
 
-Evidence 使用语言无关的 JSON AST 描述履约模型，当前规范版本为 `schemaVersion: "11.0"`，规则语言固定为 `CEL`。完整的 7 份正式 Schema 定义随 `libs/evidence-schema/schemas/` 发布：
+Evidence 使用语言无关的 JSON AST 描述履约模型，当前规范版本为 `schemaVersion: "12.0"`，规则语言固定为 `CEL`。完整的 7 份正式 Schema 定义随 `libs/evidence-schema/schemas/` 发布：
 
 - [`model.schema.json`](https://github.com/JayClock/Evidence/blob/main/libs/evidence-schema/schemas/model.schema.json)
 - [`entity.schema.json`](https://github.com/JayClock/Evidence/blob/main/libs/evidence-schema/schemas/entity.schema.json)
@@ -30,7 +30,7 @@ Evidence 使用语言无关的 JSON AST 描述履约模型，当前规范版本�
 ```json
 {
   "type": "fm_model",
-  "schemaVersion": "11.0",
+  "schemaVersion": "12.0",
   "id": "commodity-rfp",
   "name": "商品询价与订单签约",
   "version": "1.0.0",
@@ -43,17 +43,18 @@ Evidence 使用语言无关的 JSON AST 描述履约模型，当前规范版本�
 
 每个实体具有全局唯一 UUID `id`、用于文件名与路由派生的唯一业务键 `key`、英文业务名 `name` 和中文展示名 `label`（不加括号英文后缀，不含 `角色`/`上下文` 等元模型词）。
 
-| `category`    | `kind` 可选值                                                                                      | 关键特有字段                                                                                                                           |
-| ------------- | -------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
-| `context`     | `contract`、`pre_contract`、`domain`                                                               | 不含 `contextRef`                                                                                                                      |
-| `participant` | `party`（组织/个人）、`thing`（标的物）                                                            | `thing` 必须带 `contextRef`                                                                                                            |
-| `role`        | `party`、`domain`、`third_party`、`context`、`evidence`                                            | 必须带 `contextRef`；不可设置 `responsibleRoleRef`；`domain`/`third_party` 可声明 `capabilities` 操作契约                              |
-| `evidence`    | `rfp`、`proposal`、`contract`、`fulfillment_request`、`fulfillment_confirmation`、`other_evidence` | `responsibleRoleRef`、`stage`、`fulfillmentAction`（仅请求）、`asyncAcceptance`、`callbackRoleRefs`（仅确认）、`anchorRef`、`roleRefs` |
+| `category`    | `kind` 可选值                                                                                      | 关键特有字段                                                                                                                                                 |
+| ------------- | -------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `context`     | `contract`、`pre_contract`、`domain`                                                               | 不含 `contextRef`                                                                                                                                            |
+| `participant` | `party`（组织/个人）、`thing`（标的物）                                                            | `thing` 必须带 `contextRef`                                                                                                                                  |
+| `role`        | `party`、`domain`、`third_party`、`context`、`evidence`                                            | 必须带 `contextRef`；不可设置 `responsibleRoleRef`；`domain`/`third_party` 可声明 `capabilities` 操作契约                                                    |
+| `evidence`    | `rfp`、`proposal`、`contract`、`fulfillment_request`、`fulfillment_confirmation`、`other_evidence` | `responsibleRoleRef`、`stage`、`fulfillmentAction`（仅请求）、`asyncAcceptance`、`callbackRoleRefs`（仅确认）、`entryPlacement`、`subjectMatter`、`roleRefs` |
 
 ### 角色能力契约（`capabilities`）与高阶语义
 
 - **边界能力契约**：`role.domain` 与 `role.third_party` 可声明 `capabilities` 数组，每项包含操作名 `name`、`label`、`description`、`inputs`、`outputs`（至少一项），以及可选的 `errors`（`code`、`label`、`httpStatus: 409 | 422 | 502 | 503`、`retryable`）和 `idempotency`（`none` / `natural-key` / `idempotency-key`）。
-- **领域资源与锚定入口**：`domain` 上下文内的 `participant` 提供服务间只读契约。`rfp` 或未回应已有 `rfp` 的独立 `proposal` 可声明 `anchorRef`，把业务入口挂到领域资源详情路径下。
+- **渠道入口**：唯一一条 `targetCardinality: { "min": 1, "max": 1 }` 的主要 `references` 边把入口挂到领域参与者详情下。`entryPlacement: "top_level"` 可保持顶层入口。多个或可重复的标的物使用顶层入口，实例 ID 放在请求体中。纯服务入口可声明 `subjectMatter: "service"`。
+- **渠道协商**：后续 `rfp` 或 `proposal` 在同一 `pre_contract` 内引用上一轮不同类型的凭证，禁止成环。合同只能引用终局 `rfp` 或 `proposal` 签约，不能反向引用。经渠道签约时，匹配所选协商链的 `preceding-evidence` 字段由服务端带出；直签仍接受这些字段。
 - **异步受理与第三方回调**：仅 `fulfillment_request` 可设 `asyncAcceptance: true`（POST 返回 `202 Accepted`，后续由请求 GET 暴露 `ev:result` 供轮询）；`fulfillment_confirmation` 可通过 `callbackRoleRefs` 授权同一上下文内的 `role.third_party` 执行回调写入。
 
 ### 属性时间角色与来源约束
