@@ -42,6 +42,7 @@ export function compileStoryPrefix(
   story: BoundStoryFlow,
   compile: (slice: BoundStoryFlow) => ReturnType<typeof projectStory>,
   invalidAttributes: ReadonlyMap<string, readonly string[]>,
+  hasDetailRoute: (entityId: string) => boolean,
 ) {
   let compiled: ReturnType<typeof projectStory> | undefined;
   let compiledPrefixLength = 0;
@@ -78,9 +79,17 @@ export function compileStoryPrefix(
           : 'unbound_route',
         message,
       );
+    } else if (step.expectedStatus === 202 && !hasDetailRoute(entityId))
+      add('unbound_route', 'accepted request needs a detail route');
+    const invalidFields = new Set(
+      invalidAttributes.get(`${step.storyId}#${stepId}`),
+    );
+    if (route) {
+      const output = new Set(route.outputFields.map(({ name }) => name));
+      for (const field of Object.keys(source.values))
+        if (!output.has(field)) invalidFields.add(field);
     }
-    for (const field of invalidAttributes.get(`${step.storyId}#${stepId}`) ??
-      [])
+    for (const field of invalidFields)
       add(
         'invalid_example_attribute',
         `unknown or invalid example attribute '${field}'`,

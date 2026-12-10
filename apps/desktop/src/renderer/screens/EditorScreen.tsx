@@ -171,10 +171,8 @@ const EditorWorkspace = ({
   );
   const engineering = surfaces.canvasLens === 'engineering';
   const storyFlows = delivery.analysis?.storyFlows;
-  const flowId = (
-    storyFlows?.find(({ storyId }) => storyId === selectedFlowId) ??
-    storyFlows?.find(({ kind }) => kind === 'primary') ??
-    storyFlows?.[0]
+  const flowId = storyFlows?.find(
+    ({ storyId }) => storyId === selectedFlowId,
   )?.storyId;
   const chainEnabled =
     engineering &&

@@ -1,6 +1,9 @@
 import type { FlowStepRouteContext } from '@evidence/api/delivery';
 import { useMemo } from 'react';
-import { useLiveChain } from '@evidence/desktop-feature-canvas';
+import {
+  gapClarificationPrompt,
+  useLiveChain,
+} from '@evidence/desktop-feature-canvas';
 import { ChainStepDrawer } from './ChainStepDrawer';
 import type { LiveDeliveryPreview } from '@evidence/desktop-contracts/delivery';
 import type { CanvasQuickMutatorActions } from '@evidence/desktop-contracts/canvas';
@@ -162,15 +165,10 @@ export const EditorDetailsRail = ({
             ? undefined
             : (slot) => {
                 story.pause();
-                const focus = {
-                  flowId: selectedFlowId,
-                  stepSequence: slot.stepSequence,
-                  entityId: slot.entityId,
-                  kind: slot.kind,
-                };
+                if (!selectedFlowId) return;
                 void dispatchIntent({
                   focus: { kind: 'entities', nodeIds: [slot.entityId] },
-                  prompt: `请先调用 get_canvas_focus_context，传入 gapSlotFocus: ${JSON.stringify(focus)}。${slot.suggestedPrompt}`,
+                  prompt: gapClarificationPrompt(selectedFlowId, slot),
                   sketch: false,
                 });
               }

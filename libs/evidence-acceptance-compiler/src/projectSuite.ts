@@ -209,6 +209,7 @@ export function projectAcceptanceTests(
             execution.acceptance.asyncPoll,
           ),
         invalidAttributes,
+        (entityId) => readRoutes.has(entityId),
       ),
     );
   const flows = compiled.flatMap(({ flow }) => (flow ? [flow] : []));

@@ -23,6 +23,8 @@ import {
 } from '@evidence/desktop-contracts/canvas';
 import {
   relationshipCapabilities,
+  type BusinessStoryProjection,
+  type StoryScene,
   type DomainGraph,
 } from '@evidence/model-core';
 import {
@@ -309,15 +311,28 @@ export function canvasSuggestionsFor(
   graph: DomainGraph,
   focus: AgentTurnFocus,
   engineeringLens: boolean,
-  progress?: {
-    compiledCount: number;
-    totalCount: number;
-    frontierStepSequence?: number;
-  },
+  story?: BusinessStoryProjection,
+  scene?: StoryScene,
 ): readonly IntentSuggestion[] {
   if (focus.kind === 'what_if') return whatIfSuggestions;
-  if (focus.kind !== 'canvas')
-    return suggestionsFor(graph, focus, engineeringLens).slice(0, 2);
+  const progress = story?.prefixProgress;
+  const onReceipt =
+    focus.kind === 'entities' &&
+    focus.nodeIds.length === 1 &&
+    focus.nodeIds[0] === scene?.activity.workObject.entityId;
+  if (focus.kind !== 'canvas') {
+    const spatial = suggestionsFor(graph, focus, engineeringLens);
+    const slot = onReceipt ? scene?.gapSlots?.[0] : undefined;
+    return story && slot
+      ? [
+          {
+            title: slot.label,
+            prompt: gapClarificationPrompt(story.flowId, slot),
+          },
+          ...spatial.slice(0, 1),
+        ]
+      : spatial.slice(0, 2);
+  }
   if (graph.document.entities.length > 0 && !graph.document.stories.length)
     return [
       {
@@ -335,7 +350,15 @@ export function canvasSuggestionsFor(
     return [
       {
         title: `推进第 ${progress.frontierStepSequence} 步验收前沿`,
-        prompt: `请检查当前业务流第 ${progress.frontierStepSequence} 步的验收缺口，并和我确认真实业务事实；不跳过前序，不补造数据。`,
+        prompt: (() => {
+          const slot = story?.gapSlots.find(
+            ({ stepSequence }) =>
+              stepSequence === progress.frontierStepSequence,
+          );
+          return story && slot
+            ? gapClarificationPrompt(story.flowId, slot)
+            : `请检查当前业务流第 ${progress.frontierStepSequence} 步的验收缺口，并和我确认真实业务事实；不跳过前序，不补造数据。`;
+        })(),
       },
     ];
   return graph.document.entities.length === 0
@@ -361,6 +384,19 @@ export function canvasSuggestionsFor(
           prompt: '请和我核对当前模型中未覆盖的违约与异常场景。',
         },
       ];
+}
+
+export function gapClarificationPrompt(
+  flowId: string,
+  {
+    stepSequence,
+    entityId,
+    kind,
+    suggestedPrompt,
+  }: BusinessStoryProjection['gapSlots'][number],
+) {
+  const focus = { flowId, stepSequence, entityId, kind };
+  return `请先调用 get_canvas_focus_context，传入 gapSlotFocus: ${JSON.stringify(focus)}。${suggestedPrompt}`;
 }
 
 export function canvasFocusLabel(graph: DomainGraph, focus: AgentTurnFocus) {

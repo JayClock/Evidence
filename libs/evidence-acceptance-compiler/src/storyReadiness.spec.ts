@@ -37,6 +37,24 @@ it('exports only the contiguous prefix, then advances past a waiting step when t
   ).toMatchObject({ fullyReady: true, compiledPrefixLength: 4 });
 });
 
+it('retains a waiting step’s own input gaps without attempting to publish it', () => {
+  const model = createAcceptanceModel();
+  const story = model.stories[0]!;
+  delete story.steps[0]!.asOf;
+  delete story.steps[1]!.values.quantity;
+  const result = projectAcceptanceTests(model, undefined, story.id);
+  expect(result.flows).toEqual([]);
+  expect(result.storyReadiness[0]?.steps[1]).toMatchObject({
+    status: 'waiting_upstream',
+    ownGaps: expect.arrayContaining([
+      expect.objectContaining({
+        kind: 'missing_required_input',
+        fieldName: 'quantity',
+      }),
+    ]),
+  });
+});
+
 it('keeps zero-prefix and partial stories from blocking independent ready stories', () => {
   const model = createAcceptanceModel();
   const ready = model.stories[0]!;

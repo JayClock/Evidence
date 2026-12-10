@@ -155,13 +155,15 @@ export const EditorCanvasStage = ({
         state.graph,
         activeFocus,
         canvasLens === 'engineering',
-        playback.story.projection?.prefixProgress,
+        playback.story.projection,
+        playback.story.scene,
       ),
     [
       state.graph,
       activeFocus,
       canvasLens,
-      playback.story.projection?.prefixProgress,
+      playback.story.projection,
+      playback.story.scene,
     ],
   );
   const ask = useCallback(
