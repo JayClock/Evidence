@@ -1,7 +1,6 @@
 import {
   useCallback,
   useEffect,
-  useEffectEvent,
   useLayoutEffect,
   useRef,
   useState,
@@ -83,21 +82,6 @@ export const useEditorSurfaces = (
   const [selectedScope, setSelectedScope] = useState<string | null>(null);
   const [selectedFlowId, setSelectedFlowId] = useState<string | null>(null);
   const [activeFlowStep, setActiveFlowStep] = useState<number | null>(null);
-  const applyCanvasLens = useCallback(
-    (next: CanvasLens) => {
-      if (next === canvasLens) return;
-      setCanvasLens(next);
-      if (selectedFlowId === null) return;
-      if (next === 'business') session.clearSelection();
-      else if (
-        activeFlowStep !== null &&
-        session.getSelection().kind === 'none'
-      )
-        session.select(stepWorkObject(session, selectedFlowId, activeFlowStep));
-    },
-    [activeFlowStep, canvasLens, selectedFlowId, session],
-  );
-  const syncLens = useEffectEvent(applyCanvasLens);
   const edit = useRef(0);
   useEffect(() => {
     let active = true;
@@ -106,7 +90,7 @@ export const useEditorSurfaces = (
     const unsubscribe = preferences.onAppPreferencesChanged(
       ({ preferences: next }) => {
         changed = true;
-        syncLens(next.canvasLens);
+        setCanvasLens(next.canvasLens);
       },
     );
     void loadAppPreferences(preferences)
@@ -117,18 +101,17 @@ export const useEditorSurfaces = (
           initialEdit === edit.current &&
           result.success
         )
-          syncLens(result.data.preferences.canvasLens);
+          setCanvasLens(result.data.preferences.canvasLens);
       })
       .catch(() => undefined);
     return () => {
       active = false;
       unsubscribe();
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- Effect Events read the latest state without resubscribing.
   }, [preferences]);
   const setCanvasLensDirect = useCallback(
     (next: CanvasLens) => {
-      applyCanvasLens(next);
+      setCanvasLens(next);
       ++edit.current;
       void preferences
         .updateAppPreferences({ canvasLens: next })
@@ -137,7 +120,7 @@ export const useEditorSurfaces = (
         })
         .catch(() => toast.error('未能保存默认画布视角。'));
     },
-    [applyCanvasLens, preferences],
+    [preferences],
   );
   const toggleCanvasLens = useCallback(() => {
     setCanvasLensDirect(canvasLens === 'business' ? 'engineering' : 'business');
@@ -223,13 +206,11 @@ export const useEditorSurfaces = (
     setFocusWhatIf(true);
   }, [canvasLens, expandRightRail, session, setCanvasLensDirect]);
   const toggleRightRail = useCallback(() => {
-    if (canvasLens !== 'engineering' && !expandRightRail())
-      rightRail.current?.collapse();
-  }, [canvasLens, expandRightRail]);
+    if (!expandRightRail()) rightRail.current?.collapse();
+  }, [expandRightRail]);
   useLayoutEffect(() => {
-    if (!ledgerActive && (selectedFlowId || canvasLens === 'engineering'))
-      expandRightRail();
-  }, [selectedFlowId, canvasLens, ledgerActive, expandRightRail]);
+    if (!ledgerActive && selectedFlowId) expandRightRail();
+  }, [selectedFlowId, ledgerActive, expandRightRail]);
   const layout = useWorkspaceLayoutState(
     workspaceView.toggleLedger,
     ledgerActive ? workspaceView.returnToGraph : undefined,
@@ -240,7 +221,7 @@ export const useEditorSurfaces = (
   return {
     viewMode,
     canvasLens,
-    applyCanvasLens,
+    applyCanvasLens: setCanvasLens,
     toggleCanvasLens,
     selectedScope,
     setSelectedScope,

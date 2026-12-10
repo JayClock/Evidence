@@ -1326,6 +1326,31 @@ describe('EditorScreen', () => {
     expect(pane).toHaveTextContent('模型总览');
   });
 
+  it('keeps the inspector collapsed across a lens switch and opens it only on explicit inspection', async () => {
+    readyProject();
+    const { container } = render(
+      <EditorScreen rootPath="/models/procurement" />,
+    );
+    await readyCanvas();
+    fireEvent.keyDown(window, { key: 'i', metaKey: true });
+    const inspector = container.querySelector(
+      '[data-region="right-inspector"]',
+    )!;
+    expect(inspector).toHaveAttribute('inert');
+    const stage = container.querySelector('[data-panel-id="center-stage"]')!;
+    const before = stage.getAttribute('style');
+    fireEvent.click(screen.getByRole('button', { name: '画布工程透视' }));
+    expect(inspector).toHaveAttribute('inert');
+    expect(stage.getAttribute('style')).toBe(before);
+    const request = screen.getByRole('button', {
+      name: '交付请求（履约请求）',
+    });
+    fireEvent.doubleClick(request);
+    expect(request).toHaveAttribute('aria-pressed', 'true');
+    expect(inspector).not.toHaveAttribute('inert');
+    expect(screen.getByRole('region', { name: '字段清单' })).toBeVisible();
+  });
+
   it('returns keyboard focus to the selected node without clearing selection', async () => {
     readyProject();
     const { container } = render(

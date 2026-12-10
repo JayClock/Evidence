@@ -160,7 +160,7 @@ export const EditorDetailsRail = ({
           </DropdownMenuItem>
         )
       }
-      collapsed={rightRailCollapsed && !engineeringLens}
+      collapsed={rightRailCollapsed}
       onReturnToCanvas={returnToCanvas}
       returnOnEscape={
         selectedFlowId === null && patchReview.review === null && !threadOpen

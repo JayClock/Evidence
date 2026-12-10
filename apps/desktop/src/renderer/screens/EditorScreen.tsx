@@ -365,7 +365,7 @@ const EditorWorkspace = ({
                 defaultSize={30}
                 minSize={18}
                 maxSize={selectedFlowId ? 45 : 40}
-                collapsible={!engineering}
+                collapsible
                 collapsedSize={0}
                 onCollapse={() => setRightRailCollapsed(true)}
                 onExpand={() => setRightRailCollapsed(false)}

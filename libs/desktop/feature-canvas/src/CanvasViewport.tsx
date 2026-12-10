@@ -71,6 +71,7 @@ import { useLiveChain } from './LiveChainContext';
 import { longestSegmentMidpoint } from './edgeLabels';
 import { CanvasConversationDock } from './CanvasConversationDock';
 import { getNodeStrategy, NODE_TYPES } from './nodes';
+import { NodeXRayPopover } from './nodes/shared/NodeXRayPopover';
 import { FulfillmentEdge } from './FulfillmentEdge';
 import {
   FlowActiveBanner,
@@ -334,6 +335,7 @@ const CanvasSurface = ({
   } = useReactFlow<CanvasFlowNode, CanvasFlowEdge>();
   const zoom = useStore((state) => state.transform[2]);
   const aiPanelId = useId();
+  const paperId = useId();
   const empty = document.entities.length === 0;
   const threadOpen = aiSession?.open ?? false;
   const hasPendingAgentPatch = aiSession?.hasPendingPatch ?? false;
@@ -439,6 +441,34 @@ const CanvasSurface = ({
   );
 
   const primaryId = primaryNodeIdOf(selection);
+  const [hoveredNodeId, setHoveredNodeId] = useState<string | null>(null);
+  const hoverTimer = useRef<number | undefined>(undefined);
+  const previewNode = (id: string | null) => {
+    window.clearTimeout(hoverTimer.current);
+    setHoveredNodeId(null);
+    if (id !== null) {
+      hoverTimer.current = window.setTimeout(() => setHoveredNodeId(id), 160);
+    }
+  };
+  const xrayEnabled = viewMode === 'standard' && !flowHighlight;
+  useEffect(() => () => window.clearTimeout(hoverTimer.current), [xrayEnabled]);
+  const xrayTarget = (id: string | null) => {
+    if (!xrayEnabled || id === null) return null;
+    if (scope && !scope.nodeIds.has(id) && !scope.contextIds.has(id))
+      return null;
+    const placed = layout.nodeById.get(id) ?? layout.contextGroupById.get(id);
+    const summary = summaries.get(id);
+    // Folded representatives do not have an authored schema.
+    return placed && summary
+      ? {
+          entity: placed.entity,
+          box: placed.worldBox,
+          summary,
+          selected: id === primaryId,
+        }
+      : null;
+  };
+  const xray = xrayTarget(hoveredNodeId) ?? xrayTarget(primaryId);
   const focusNodeId = flowHighlight ? null : primaryId;
   const displayedStep = activeFlowStep ?? previewFlowStep;
   const highlight = useMemo<HighlightResult>(
@@ -472,7 +502,6 @@ const CanvasSurface = ({
         edgeOrigins: projection?.edgeOrigins,
         summaries,
         hoveredEdgeId,
-        viewMode,
         ...(diagnostics === undefined ? {} : { diagnostics }),
       }),
     [
@@ -489,7 +518,6 @@ const CanvasSurface = ({
       projection?.edgeOrigins,
       summaries,
       hoveredEdgeId,
-      viewMode,
       diagnostics,
     ],
   );
@@ -958,6 +986,22 @@ const CanvasSurface = ({
       data-canvas-mode={viewMode}
       data-live-chain={!!chainOverlay}
       data-flow-id={flowHighlight?.storyId}
+      onKeyDown={(event) => {
+        if (event.key !== 'Escape' || event.defaultPrevented || !xray) return;
+        if (!(event.target instanceof HTMLElement)) return;
+        const fromPreview = !!event.target.closest('[data-node-xray]');
+        if (!fromPreview && !event.target.closest('[data-node-id]')) return;
+        event.stopPropagation();
+        previewNode(null);
+        if (fromPreview && primaryId) {
+          canvasRef.current
+            ?.querySelector<HTMLElement>(
+              `[data-node-id="${CSS.escape(primaryId)}"]`,
+            )
+            ?.focus({ preventScroll: true });
+        }
+        if (xray.selected) onClearSelection();
+      }}
       style={
         flowHighlight
           ? ({ '--flow-inverse-zoom': 1 / zoom } as CSSProperties)
@@ -998,6 +1042,10 @@ const CanvasSurface = ({
               playback?.onCameraModeChange('manual');
           }}
           onPaneClick={onClearSelection}
+          onNodeMouseEnter={(_, node) =>
+            previewNode(xrayEnabled ? node.id : null)
+          }
+          onNodeMouseLeave={() => previewNode(null)}
           onNodeClick={(_, node) => {
             // Clicking empty context paper clears selection just like the pane.
             if (getNodeStrategy(node.type)?.capabilities.isContainer)
@@ -1007,18 +1055,28 @@ const CanvasSurface = ({
         >
           {grid === 'none' ? null : (
             <Background
+              id={`${paperId}-paper`}
               variant={
-                grid === 'lines' && viewMode !== 'standard'
+                grid === 'lines'
                   ? BackgroundVariant.Lines
                   : BackgroundVariant.Dots
               }
-              gap={grid === 'lines' && viewMode !== 'standard' ? 96 : 18}
+              gap={grid === 'lines' ? 96 : 18}
               size={1}
               color={
                 viewMode === 'standard'
                   ? 'var(--color-canvas-dev-grid)'
                   : 'color-mix(in srgb, var(--color-border-strong) 75%, transparent)'
               }
+            />
+          )}
+          {viewMode === 'standard' && grid === 'lines' && (
+            <Background
+              id={`${paperId}-blueprint`}
+              variant={BackgroundVariant.Dots}
+              gap={18}
+              size={1}
+              color="color-mix(in srgb, var(--color-canvas-dev-grid) 55%, transparent)"
             />
           )}
 
@@ -1034,6 +1092,8 @@ const CanvasSurface = ({
               }}
             />
           </ViewportPortal>
+
+          {xray && <NodeXRayPopover key={xray.entity.id} {...xray} />}
 
           {/* Review guides and diagnostics share the canvas coordinate system. */}
           <ViewportPortal>

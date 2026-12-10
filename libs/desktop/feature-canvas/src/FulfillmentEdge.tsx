@@ -187,7 +187,8 @@ export const FulfillmentEdge = ({ data }: EdgeProps<FulfillmentFlowEdge>) => {
     !!quick && data.canSetCardinality && viewMode !== 'simplified';
   const showUnset = editableCardinality && data.selected;
   const cardinalityPoints =
-    cardinality.source || cardinality.target || showUnset
+    viewMode === 'standard' &&
+    (cardinality.source || cardinality.target || showUnset)
       ? cardinalityChipPositions(
           edge.points,
           showUnset || !!(cardinality.source && cardinality.target),

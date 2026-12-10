@@ -36,7 +36,6 @@ const convert = (
     overlay: null,
     summaries,
     hoveredEdgeId: null,
-    viewMode: 'standard',
     ...overrides,
   });
 
@@ -62,7 +61,6 @@ describe('convertLayoutToReactFlow', () => {
       graph: sourceGraph,
       layout,
       summaries: new Map(),
-      viewMode: 'simplified',
     });
     expect(nodes).toMatchObject([
       {

@@ -121,9 +121,11 @@ export function EntityNodeShell({
     if (flowActive && capabilities.inspectable) onInspect?.();
   };
   const onDoubleClick =
-    capabilities.inspectable && !standard && currentStep !== undefined
+    capabilities.inspectable &&
+    ((!standard && currentStep !== undefined) ||
+      (standard && !flowActive && onInspect))
       ? (id: string) => {
-          onSelectFlowStep(currentStep);
+          if (currentStep !== undefined) onSelectFlowStep(currentStep);
           onSelectNode(id, false);
           onInspect?.();
         }

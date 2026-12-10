@@ -492,7 +492,7 @@ describe('fulfillment topology', () => {
       ...(agreement.roleRefs ?? []),
       'd3b950a6-2c37-5e79-ab67-bf0d3bcf8f05',
     ];
-    const layout = computeFulfillmentLayout(createDomainGraph(doc), 'standard');
+    const layout = computeFulfillmentLayout(createDomainGraph(doc));
     const placed = layout.contextGroupById.get(channel.id)!;
     expect(placed.worldBox).toEqual(
       clean.contextGroupById.get(channel.id)?.worldBox,

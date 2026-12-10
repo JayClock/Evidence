@@ -169,6 +169,7 @@ beforeEach(() => {
   vi.stubGlobal('ResizeObserver', MeasuredResizeObserver);
 });
 afterEach(() => {
+  vi.useRealTimers();
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
 });
@@ -192,6 +193,7 @@ describe('CanvasViewport', () => {
       });
       const placed = computeFulfillmentLayout(projection.graph, projection);
       const props = {
+        composerSlot,
         document,
         graph,
         projection,
@@ -270,6 +272,139 @@ describe('CanvasViewport', () => {
       }
     },
   );
+
+  it('opens one zero-space Schema preview after 160ms, or immediately on primary selection', () => {
+    const model = createDesktopStoryFixture();
+    const id = '9f790b4d-f91f-59f1-afa0-5408679f49dd';
+    const request = model.entities.find((entity) => entity.id === id)!;
+    request.attributes!.push(
+      ...Array.from({ length: 6 }, (_, i) => ({
+        name: `extra_${i}`,
+        label: `自定义字段 ${i}`,
+        meaning: 'Schema preview fixture',
+        valueType: 'int' as const,
+        ...(i === 5
+          ? { keyData: true, derivedByRuleRef: 'rule.schema.5' }
+          : {}),
+      })),
+    );
+    model.rules.push(
+      ...Array.from({ length: 6 }, (_, i) => ({
+        ...model.rules[0]!,
+        id: `rule.schema.${i}`,
+        kind: 'derivation' as const,
+        label: `派生规则 ${i}`,
+        target: { entityRef: id, attribute: `extra_${i}` },
+      })),
+    );
+    const modelGraph = createDomainGraph(model);
+    const modelLayout = computeFulfillmentLayout(modelGraph);
+    const node = modelLayout.nodeById.get(id)!;
+    const props = {
+      composerSlot,
+      document: model,
+      graph: modelGraph,
+      layout: modelLayout,
+      focusRequest: null,
+      zoomCommand: null,
+      onSelectNode: vi.fn(),
+      onInspect: vi.fn(),
+      onSelectEdge: vi.fn(),
+      onClearSelection: vi.fn(),
+    };
+    const none = { kind: 'none' } as const;
+    const { container, rerender } = render(
+      <CanvasViewport {...props} viewMode="standard" selection={none} />,
+    );
+    const card = container.querySelector<HTMLElement>(
+      `[data-node-id="${id}"]`,
+    )!;
+    const preview = () =>
+      screen.queryByRole('region', { name: '交付请求的 Schema 预览' });
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    fireEvent.mouseEnter(card);
+    act(() => vi.advanceTimersByTime(159));
+    expect(preview()).toBeNull();
+    fireEvent.mouseLeave(card);
+    act(() => vi.advanceTimersByTime(160));
+    expect(preview()).toBeNull();
+    fireEvent.mouseEnter(card);
+    act(() => vi.advanceTimersByTime(160));
+    const panel = preview()!;
+    expect(panel).toBeVisible();
+    expect(panel).toHaveClass('absolute', 'w-64', 'pointer-events-none');
+    expect(panel).toHaveStyle({
+      left: `${node.worldBox.x}px`,
+      top: `${node.worldBox.y + node.worldBox.height + 6}px`,
+    });
+    expect(card.closest('.react-flow__node')).not.toContainElement(panel);
+    expect(within(panel).getByText(id)).toBeVisible();
+    expect(within(panel).getByText('凭证 · 履约请求')).toBeVisible();
+    const derivedField = within(panel).getByText('extra_5').closest('li')!;
+    expect(derivedField).toHaveTextContent('int');
+    expect(
+      within(derivedField).getByRole('img', { name: '核心要素' }),
+    ).toBeVisible();
+    expect(
+      within(derivedField).getByRole('img', { name: '派生字段' }),
+    ).toBeVisible();
+    expect(within(panel).getByText('另有 3 条规则')).toBeVisible();
+    expect(within(panel).queryByText('派生规则 5')).toBeNull();
+    fireEvent.mouseLeave(card);
+    expect(preview()).toBeNull();
+    vi.useRealTimers();
+
+    fireEvent.keyDown(card, { key: 'Enter' });
+    expect(props.onSelectNode).toHaveBeenLastCalledWith(id, false);
+    const selection: ModelSelection = {
+      kind: 'entities',
+      nodeIds: [id],
+      primaryId: id,
+      attributeName: null,
+    };
+    rerender(
+      <CanvasViewport {...props} viewMode="standard" selection={selection} />,
+    );
+    expect(preview()).toHaveClass('pointer-events-auto');
+    expect(preview()).toHaveAttribute('tabindex', '0');
+    fireEvent.doubleClick(card);
+    expect(props.onInspect).toHaveBeenCalledOnce();
+    const scope = computeContextScope(
+      modelLayout,
+      'c972e527-0f1b-5bbd-a650-05566aeecf0b',
+    );
+    expect(scope?.nodeIds.has(id)).toBe(false);
+    rerender(
+      <CanvasViewport
+        {...props}
+        viewMode="standard"
+        selection={selection}
+        scope={scope}
+      />,
+    );
+    expect(preview()).toBeNull();
+
+    const story = model.stories[0]!;
+    const flowHighlight = computeFlowHighlight({
+      graph: modelGraph,
+      layout: modelLayout,
+      story,
+      resolvedSteps: resolveStorySteps(model, story.id),
+    });
+    rerender(
+      <CanvasViewport
+        {...props}
+        viewMode="standard"
+        selection={selection}
+        flowHighlight={flowHighlight}
+      />,
+    );
+    expect(preview()).toBeNull();
+    rerender(
+      <CanvasViewport {...props} viewMode="simplified" selection={selection} />,
+    );
+    expect(preview()).toBeNull();
+  });
 
   it('mounts the supplied composer in the empty canvas sketch', () => {
     const emptyDocument = {

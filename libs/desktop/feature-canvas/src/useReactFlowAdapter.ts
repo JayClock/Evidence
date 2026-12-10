@@ -2,7 +2,6 @@ import { Position, type Edge, type Node, type NodeHandle } from '@xyflow/react';
 
 import {
   routeStraightEdgeBetweenBoxes,
-  type CanvasViewMode,
   type CollapsedContextProjection,
   type ContextScope,
   type ContextNodeType,
@@ -127,8 +126,6 @@ export interface ConvertLayoutInput {
   flowHighlight?: FlowHighlightResult | null;
   activeFlowStep?: number | null;
   hiddenLabels?: ReadonlyMap<string, readonly string[]>;
-  /** The card density the stage is reading at. */
-  viewMode: CanvasViewMode;
 }
 
 /**
@@ -156,7 +153,6 @@ export const convertLayoutToReactFlow = ({
   flowHighlight = null,
   activeFlowStep = null,
   hiddenLabels,
-  viewMode,
 }: ConvertLayoutInput): {
   nodes: CanvasFlowNode[];
   edges: CanvasFlowEdge[];
@@ -310,8 +306,7 @@ export const convertLayoutToReactFlow = ({
           : edge.sourceRef === focusNodeId
             ? 'outgoing'
             : 'incoming';
-    const showCardinality =
-      viewMode !== 'simplified' && edge.kind === 'references';
+    const supportsCardinality = edge.kind === 'references';
 
     edges.push({
       id: edge.relationshipId,
@@ -347,10 +342,12 @@ export const convertLayoutToReactFlow = ({
         hiddenLabels: hiddenLabels?.get(edge.relationshipId),
         hoverRole,
         cardinality: {
-          ...(!showCardinality || relationship?.sourceCardinality === undefined
+          ...(!supportsCardinality ||
+          relationship?.sourceCardinality === undefined
             ? {}
             : { source: relationship.sourceCardinality }),
-          ...(!showCardinality || relationship?.targetCardinality === undefined
+          ...(!supportsCardinality ||
+          relationship?.targetCardinality === undefined
             ? {}
             : { target: relationship.targetCardinality }),
         },
