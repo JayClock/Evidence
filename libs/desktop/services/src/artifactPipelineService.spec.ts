@@ -103,7 +103,7 @@ it('writes API and acceptance outputs from the same persisted revision, blocks b
     ),
   ).not.toBe('');
   expect(JSON.parse(previous.toString())).toMatchObject({
-    version: 17,
+    version: 18,
     projection: {
       responseSchemas: expect.any(Object),
     },
@@ -142,7 +142,7 @@ it('writes API and acceptance outputs from the same persisted revision, blocks b
   // An older generated suite must be explicitly re-exported, not overwritten by autosync.
   const outdated = previous
     .toString()
-    .replace('"version": 17', '"version": 16');
+    .replace('"version": 18', '"version": 17');
   await writeFile(manifest, outdated);
   editor.enqueue({ persistenceId: 'editor', revision: 3, document });
   expect(await editor.flush()).toEqual({ success: true });
@@ -284,7 +284,7 @@ it('syncs the split release and workflow defaults using the same settings as CLI
         'utf8',
       ),
     ),
-  ).toMatchObject({ version: 17 });
+  ).toMatchObject({ version: 18 });
   expect(
     await readFile(
       path.join(workspace.release, 'components/schemas/HALLinks.json'),

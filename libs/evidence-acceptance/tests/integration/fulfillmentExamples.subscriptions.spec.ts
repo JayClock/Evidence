@@ -8,7 +8,7 @@ import { operationFor } from '@evidence/api/testing';
 import { startContractStubs } from '../../src/runner/stubs/stubServer.js';
 import { loadExample, step } from '../support/fulfillmentExamples.js';
 
-it('records multiple distinct user stories under one backlog without publishing its collection read', async () => {
+it('records multiple distinct user stories under one backlog and publishes the contextual collection', async () => {
   const { flow, snapshot, evaluate } = await loadExample('sprint-delivery');
   const journey = flow('complete-sprint-stories');
   const request = step(journey, `${journey.id}#backlog`);
@@ -21,7 +21,9 @@ it('records multiple distinct user stories under one backlog without publishing 
     'SAVE-08',
   ]);
   const path = '/sprint-plans/{contractId}/user-stories';
-  expect(snapshot.openapi.paths[path]?.get).toBeUndefined();
+  expect(
+    snapshot.openapi.paths[path]?.get?.responses['200']?.content,
+  ).toHaveProperty(['application/hal+json']);
   for (const item of items) {
     expect(item.route).toMatchObject({
       method: 'POST',
@@ -124,15 +126,17 @@ it('seeds the publishing aggregate before crediting the originating transfer rec
   expect(
     new Set(receipts.flatMap(({ captures }) => Object.keys(captures))).size,
   ).toBe(receipts.flatMap(({ captures }) => Object.keys(captures)).length);
-  expect(royalty.steps.at(-2)).toMatchObject({
-    ref: 'monthly-author-royalty#request-royalty',
-    dependencies: expect.arrayContaining(receipts.map(({ ref }) => ref)),
-    assertions: {
-      '$["gross_royalty_minor"]': 2340,
-      '$["advance_offset_minor"]': 1500,
-      '$["net_payout_minor"]': 840,
+  expect(step(royalty, 'monthly-author-royalty#request-royalty')).toMatchObject(
+    {
+      ref: 'monthly-author-royalty#request-royalty',
+      dependencies: expect.arrayContaining(receipts.map(({ ref }) => ref)),
+      assertions: {
+        '$["gross_royalty_minor"]': 2340,
+        '$["advance_offset_minor"]': 1500,
+        '$["net_payout_minor"]': 840,
+      },
     },
-  });
+  );
   const overdue = flows.find(
     ({ derivation, steps }) =>
       derivation?.rule === 'state.deadline_expired' &&
@@ -270,7 +274,9 @@ it('branches after membership activation and refunds only the original payment d
   expect(activation.assertions['$["active_until"]']).toBe(
     '2026-07-01T10:00:00Z',
   );
-  expect(renewal.steps.at(-1)?.assertions).toMatchObject({
+  expect(
+    renewal.steps.findLast(({ route }) => route.method === 'POST')?.assertions,
+  ).toMatchObject({
     '$["active_until"]': '2026-07-31T10:00:00Z',
     '$["transaction_id"]': nextPayment.assertions['$["transaction_id"]'],
     '$["paid_minor"]': nextPayment.assertions['$["paid_minor"]'],
@@ -324,7 +330,9 @@ it('branches after membership activation and refunds only the original payment d
     status: 503,
     assertions: { '$.capabilityRef.errorCode': 'CHANNEL_TIMEOUT' },
   });
-  expect(fork.steps.at(-1)?.assertions).toMatchObject({
+  expect(
+    fork.steps.findLast(({ route }) => route.method === 'POST')?.assertions,
+  ).toMatchObject({
     '$["original_transaction_id"]': payment.assertions['$["transaction_id"]'],
     '$["refunded_minor"]': 3000,
   });
@@ -468,9 +476,11 @@ it('aggregates distinct outcomes per target and locks the quarter with its own r
       '$.failedRuleRef': 'rule.review-before-lock',
     },
   });
-  expect(journey.steps.at(-1)?.assertions['$["review_id"]']).toBe(
-    step(journey, 'credit-quarter-and-year#reviewed').generatedId,
-  );
+  expect(
+    journey.steps.findLast(({ route }) => route.method === 'POST')?.assertions[
+      '$["review_id"]'
+    ],
+  ).toBe(step(journey, 'credit-quarter-and-year#reviewed').generatedId);
 });
 
 it('preloads nested domain details into each local HTTP stub', async () => {

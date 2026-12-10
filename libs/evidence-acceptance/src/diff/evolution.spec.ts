@@ -31,7 +31,7 @@ describe('procurement contract evolution', () => {
     );
     expect(
       result.changes.filter((change) => change.id === 'endpoint-added'),
-    ).toHaveLength(8);
+    ).toHaveLength(12);
   });
 
   it('reports removed operations and required input additions', async () => {

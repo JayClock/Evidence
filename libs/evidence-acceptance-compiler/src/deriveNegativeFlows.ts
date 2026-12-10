@@ -107,6 +107,7 @@ export function deriveNegativeFlows(
       step.dependencies.flatMap((ref) => ids.get(ref) ?? []);
     const command = (step: AcceptanceStep) => ({
       entityRef: step.route.entityRef,
+      routeId: step.route.id,
       actingRoleRef: step.actingRoleRef,
       asOf: step.asOf,
       callerInputs: step.inputs,
@@ -227,7 +228,8 @@ export function deriveNegativeFlows(
                 ? prior.route.outputFields.some((field) => field.name === 'id')
                 : Object.hasOwn(prior.values, 'id')),
           );
-          if (producers.length !== 1)
+          // A discovery/re-read can observe the same instance as its producer.
+          if (new Set(producers.map((prior) => ids.get(prior.ref))).size !== 1)
             return failExample(`cannot bind path parameter '${name}'`);
           const producer = producers[0]!;
           const existing = Object.entries(producer.captures).find(

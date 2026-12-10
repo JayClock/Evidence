@@ -118,25 +118,28 @@ it('ignores mapping ordinals and documentation, but detects a changed capture pr
   const changed = structuredClone(baseline);
   changed.id = 'for a different report';
   changed.tags = ['dod'];
-  const [first, producer, consumer] = changed.steps;
-  const [variable, path] = Object.entries(producer!.captures)[0]!;
-  const oldRef = producer!.ref;
-  producer!.ref = 'a different label';
-  consumer!.dependencies = consumer!.dependencies.map((ref) =>
-    ref === oldRef ? producer!.ref : ref,
-  );
-  if (
-    consumer!.navigation.kind !== 'entry' &&
-    consumer!.navigation.fromStepRef === oldRef
-  )
-    consumer!.navigation.fromStepRef = producer!.ref;
-  producer!.captures = { renumbered: path };
-  consumer!.parameters = Object.fromEntries(
-    Object.entries(consumer!.parameters).map(([parameter, name]) => [
-      parameter,
-      name === variable ? 'renumbered' : name,
-    ]),
-  );
+  const first = changed.steps[0]!;
+  const producer = changed.steps.find(({ ref }) => ref.endsWith('#requested'))!;
+  const [variable, path] = Object.entries(producer.captures)[0]!;
+  const oldRef = producer.ref;
+  producer.ref = 'a different label';
+  producer.captures = { renumbered: path };
+  for (const consumer of changed.steps) {
+    consumer.dependencies = consumer.dependencies.map((ref) =>
+      ref === oldRef ? producer.ref : ref,
+    );
+    if (
+      consumer.navigation.kind !== 'entry' &&
+      consumer.navigation.fromStepRef === oldRef
+    )
+      consumer.navigation.fromStepRef = producer.ref;
+    consumer.parameters = Object.fromEntries(
+      Object.entries(consumer.parameters).map(([parameter, name]) => [
+        parameter,
+        name === variable ? 'renumbered' : name,
+      ]),
+    );
+  }
   const schemas = fixture().responseSchemas!;
   const key = first!.responseSchemaRef!;
   const annotated = {

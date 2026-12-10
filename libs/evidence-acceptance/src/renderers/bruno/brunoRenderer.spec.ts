@@ -23,7 +23,10 @@ it('renders a deterministic native collection with ordered requests, tags and is
   );
   const flow = projection.flows[0]!;
   flow.tags = ['smoke-test', 'regression'];
-  flow.steps[2]!.asOf = '2026-06-01T00:03:00Z';
+  const confirmation = flow.steps.find(
+    ({ route }) => route.purpose === 'confirm',
+  )!;
+  confirmation.asOf = '2026-06-01T00:03:00Z';
   projection.flows.push({ ...structuredClone(flow), id: 'another flow' });
   const files = renderBruno(projection);
   expect(renderBruno(projection)).toEqual(files);
@@ -57,19 +60,25 @@ it('renders a deterministic native collection with ordered requests, tags and is
         (path) => path.startsWith(prefix) && !path.endsWith('/folder.bru'),
       )
       .sort();
-    expect(requests).toHaveLength(3);
-    const [request, confirm] = requests
-      .slice(1)
-      .map((path) => bruToJsonV2(files[path]!));
+    expect(requests).toHaveLength(5);
+    const [, , request, discovery, confirm] = requests.map((path) =>
+      bruToJsonV2(files[path]!),
+    );
     const flowNumber = directory === 'flow-001' ? 1 : 2;
     expect(request).toMatchObject({
       vars: {
         res: expect.arrayContaining([
           expect.objectContaining({
-            name: `capture_${flowNumber}_2_1`,
+            name: `capture_${flowNumber}_3_1`,
             value: 'res.body?.id',
             enabled: true,
           }),
+        ]),
+      },
+    });
+    expect(discovery).toMatchObject({
+      vars: {
+        res: expect.arrayContaining([
           expect.objectContaining({
             value: 'res.body?._links?.["ev:confirm-payment"]',
           }),
@@ -77,7 +86,7 @@ it('renders a deterministic native collection with ordered requests, tags and is
       },
     });
     expect(confirm).toMatchObject({
-      meta: { name: flow.steps[2]!.ref, seq: '3' },
+      meta: { name: confirmation.ref, seq: '5' },
       http: {
         method: 'post',
         url: '{{host}}',
@@ -85,7 +94,7 @@ it('renders a deterministic native collection with ordered requests, tags and is
       headers: expect.arrayContaining([
         expect.objectContaining({
           name: 'x-evidence-role',
-          value: flow.steps[2]!.actingRoleRef,
+          value: confirmation.actingRoleRef,
         }),
         expect.objectContaining({
           name: 'x-evidence-asof',
@@ -162,9 +171,14 @@ it('follows the advertised HAL action link in the generated Bruno command', () =
   const { routes, openapi } = buildDelivery(model);
   const projection = projectAcceptanceTests(model, routes, undefined, openapi);
   const files = renderBruno(projection);
-  const producer = files['00-smoke/flow-001/002-requested.bru']!;
-  const consumer = files['00-smoke/flow-001/003-confirmed.bru']!;
-  expect(bruToJsonV2(producer)).toMatchObject({
+  const producer = files['00-smoke/flow-001/003-requested.bru']!;
+  const discovery = files['00-smoke/flow-001/004-discover.bru']!;
+  const consumer = files['00-smoke/flow-001/005-confirmed.bru']!;
+  expect(bruToJsonV2(producer).tests).toContain(
+    'HAL link ev:confirm-payment is absent',
+  );
+  expect(bruToJsonV2(discovery)).toMatchObject({
+    http: { method: 'get' },
     headers: expect.arrayContaining([
       {
         name: 'Accept',
@@ -179,10 +193,11 @@ it('follows the advertised HAL action link in the generated Bruno command', () =
         }),
       ]),
     },
-    tests: expect.not.stringContaining('HAL link ev:confirm-payment'),
+    tests: expect.stringContaining('test("HAL link ev:confirm-payment"'),
   });
   expect(consumer).toContain('link?.href');
   expect(consumer).toContain('Missing ev:confirm-payment target');
+  expect(consumer).not.toContain('value == null) href');
   expect(bruToJsonV2(consumer)).toMatchObject({ http: { method: 'post' } });
 });
 

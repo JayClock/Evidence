@@ -14,11 +14,11 @@ export type StepNavigation =
       fromStepRef: string;
       rel: string;
       name?: string;
-      optional?: true;
     };
 
 export interface HypermediaRequirements {
   requiredLinkRels: readonly string[];
+  forbiddenLinkRels?: readonly string[];
 }
 
 export interface AsyncPollResult {
@@ -179,7 +179,7 @@ export interface AcceptanceProjection {
   networkCoverage: NetworkCoverage;
 }
 
-export type SuiteVersion = 17;
+export type SuiteVersion = 18;
 
 /** The persisted runner manifest only needs the HTTP method and path. */
 export type SuiteStep = Omit<AcceptanceStep, 'route'> & {

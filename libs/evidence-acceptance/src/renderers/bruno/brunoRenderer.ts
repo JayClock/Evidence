@@ -257,15 +257,8 @@ export function renderBruno(
         assertLiteralData(seededParameters, '{{', step.ref);
         script.push(
           ...readAddress(navigation, variable!),
-          ...('optional' in navigation && navigation.optional
-            ? [
-                `if (value == null) href = bru.getEnvVar("host").replace(/\\/$/, "") + ${JSON.stringify(step.route.path)};`,
-              ]
-            : []),
           `if (typeof href !== "string" || !href) throw new Error(${JSON.stringify(`Missing ${rel} target`)});`,
-          'optional' in navigation && navigation.optional
-            ? 'if (templated || value == null) {'
-            : 'if (templated) {',
+          'if (templated) {',
           `  const parameters = ${JSON.stringify(parameters)};`,
           '  href = href.replace(/\\{([^{}]+)\\}/g, (_, name) => {',
           ...(Object.keys(seededParameters).length

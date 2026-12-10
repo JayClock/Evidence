@@ -141,7 +141,6 @@ export async function startChainSession(
         stubMap,
         scope: '@interactive',
         interactive: true,
-        allowOptionalEntry: negative,
         discoveryRead: (step) => {
           const writer = source.routes.find(
             (route) => route.operationId === step.route.operationId,

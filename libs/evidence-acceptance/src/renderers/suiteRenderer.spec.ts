@@ -69,10 +69,10 @@ it('serializes ordered flows with shared response schemas and rejects invalid ma
   expect(() => parse([smoke!, smoke!])).toThrow('Duplicate acceptance flow ID');
 });
 
-it('rejects retired protocol fields and navigation in version 17 manifests', () => {
+it('rejects retired protocol fields and navigation in version 18 manifests', () => {
   const projection = projectAcceptanceTests(createAcceptanceModel());
   const manifest = { version: suiteVersion, projection };
-  expect(suiteVersion).toBe(17);
+  expect(suiteVersion).toBe(18);
   expect(() => parseSuite(JSON.stringify(manifest))).not.toThrow();
   expect(() =>
     parseSuite(
@@ -156,7 +156,7 @@ it('round-trips derived rejections and selects them without running their parent
   }
   expect(parsed.flows).toHaveLength(projection.flows.length);
   expect(() =>
-    parseSuite(files[suiteManifest]!.replace('"version": 17', '"version": 16')),
+    parseSuite(files[suiteManifest]!.replace('"version": 18', '"version": 17')),
   ).toThrow();
   expect(files['30-derived-neg/folder.bru']).toBeDefined();
   expect(

@@ -43,11 +43,7 @@ export function networkCoverageOf(
         const producer = byRef.get(navigation.fromStepRef);
         for (const edge of actions) {
           const matches = edge.rel === navigation.rel;
-          if (
-            matches &&
-            producer?.route.id === edge.sourceId &&
-            !navigation.optional
-          )
+          if (matches && producer?.route.id === edge.sourceId)
             covered.add(edge.id);
         }
       }

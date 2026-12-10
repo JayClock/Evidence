@@ -113,7 +113,8 @@ it('discovers signing as the inquirer and continues from the canonical order in 
   const flow = projection.flows.find(
     ({ id }) => id === 'order-from-quotation',
   )!;
-  expect(flow.steps.map(({ ref }) => ref.split('#')[1])).toEqual([
+  const writes = flow.steps.filter(({ route }) => route.method === 'POST');
+  expect(writes.map(({ ref }) => ref.split('#')[1])).toEqual([
     'inquire',
     'quote',
     'sign',
@@ -124,12 +125,17 @@ it('discovers signing as the inquirer and continues from the canonical order in 
     'invoice',
     'issued',
   ]);
-  const [, quote, sign, bill] = flow.steps;
-  expect(sign!.navigation).toMatchObject({
+  const [, quote, sign, bill] = writes;
+  expect(sign!.navigation).toEqual({
     kind: 'follow-hal',
-    fromStepRef: quote!.ref,
+    fromStepRef: `${sign!.ref}#discover`,
     rel: 'ev:sign-commodity-order',
-    optional: true,
+  });
+  expect(
+    flow.steps.find(({ ref }) => ref === `${sign!.ref}#discover`),
+  ).toMatchObject({
+    navigation: { kind: 'follow-location', fromStepRef: quote!.ref },
+    actingRoleRef: sign!.actingRoleRef,
   });
   expect(sign!.contextRef).toBe(quote!.contextRef);
   expect(sign!.contextRef).not.toBe(bill!.contextRef);
@@ -183,13 +189,18 @@ it('discovers a revised proposal from the same RFP once the first proposal passe
     new AbortController().signal,
   );
   try {
-    const [brief, first, revised] = session.snapshot().steps;
+    const [brief, discovery, first, rediscovery, revised] =
+      session.snapshot().steps;
+    expect(rediscovery).toMatchObject({
+      ref: 'custom-design#revised-design#discover',
+      dependencies: expect.arrayContaining([brief!.ref, first!.ref]),
+      navigation: { kind: 'follow-location', fromStepRef: brief!.ref },
+    });
     expect(revised).toMatchObject({
       ref: 'custom-design#revised-design',
-      dependencies: [brief!.ref, first!.ref],
       navigation: {
         kind: 'follow-hal',
-        fromStepRef: brief!.ref,
+        fromStepRef: rediscovery!.ref,
         rel: 'ev:propose-design',
       },
     });
@@ -203,13 +214,27 @@ it('discovers a revised proposal from the same RFP once the first proposal passe
     );
     expect(afterBrief.steps[1]?.url).toBeDefined();
     expect(afterBrief.steps[2]?.url).toBeUndefined();
+    expect(
+      (await session.invoke({ stepRef: discovery!.ref })).receipt.passed,
+    ).toBe(true);
 
     const { receipt: firstReceipt, snapshot: afterFirst } =
       await session.invoke({ stepRef: first!.ref });
     expect(firstReceipt, JSON.stringify(firstReceipt)).toMatchObject({
       passed: true,
     });
-    expect(afterFirst.steps[2]?.url).toBe(firstReceipt.url);
+    expect(afterFirst.steps[3]?.url).toBe(
+      briefReceipt.body &&
+        new URL(
+          (
+            briefReceipt.body as { _links: { self: { href: string } } }
+          )._links.self.href,
+          briefReceipt.url,
+        ).href,
+    );
+    expect(
+      (await session.invoke({ stepRef: rediscovery!.ref })).receipt.passed,
+    ).toBe(true);
 
     const { receipt, snapshot } = await session.invoke({
       stepRef: revised!.ref,
@@ -218,10 +243,10 @@ it('discovers a revised proposal from the same RFP once the first proposal passe
       passed: true,
       status: 201,
     });
-    expect(snapshot.steps[3]?.url).toMatch(
-      /\/designs\/custom-design-revised-design\/renovations$/,
+    expect(snapshot.steps[5]?.url).toMatch(
+      /\/designs\/custom-design-revised-design$/,
     );
-    for (const { ref } of snapshot.steps.slice(3)) {
+    for (const { ref } of snapshot.steps.slice(5)) {
       const { receipt: result } = await session.invoke({ stepRef: ref });
       expect(result, JSON.stringify(result)).toMatchObject({ passed: true });
     }
@@ -351,16 +376,18 @@ it('keeps a 202 receipt and discovers the delegated callback', async () => {
   try {
     const refs = flow.steps.map(({ ref }) => ref);
     await session.invoke({ stepRef: refs[0]! });
-    const { receipt, snapshot } = await session.invoke({ stepRef: refs[1]! });
+    await session.invoke({ stepRef: refs[1]! });
+    const { receipt, snapshot } = await session.invoke({ stepRef: refs[2]! });
     expect(receipt, JSON.stringify(receipt)).toMatchObject({
       status: 202,
       passed: true,
     });
-    expect(snapshot.steps[2]).toMatchObject({
+    expect(snapshot.steps[3]).toMatchObject({
       callback: true,
+      navigation: { kind: 'entry' },
       url: expect.any(String),
     });
-    const result = await session.invoke({ stepRef: refs[2]! });
+    const result = await session.invoke({ stepRef: refs[3]! });
     expect(result.receipt, JSON.stringify(result.receipt)).toMatchObject({
       status: 201,
       passed: true,
@@ -386,13 +413,16 @@ it('uses an explicitly mapped context backend but keeps an out-of-origin afforda
   const calls: string[] = [];
   const server = createServer((request, response) => {
     calls.push(`${request.method} ${request.url}`);
-    if (request.method !== 'POST') {
-      response.writeHead(404).end();
-      return;
-    }
-    response.writeHead(201, {
+    const reading = request.method === 'GET';
+    response.writeHead(reading ? 200 : 201, {
       'content-type': 'application/hal+json',
-      location: '/agreements/agr-remote',
+      ...(reading
+        ? {
+            'cache-control': 'private, no-cache',
+            vary: 'authorization, accept, x-evidence-role',
+            etag: 'W/"contract"',
+          }
+        : { location: '/agreements/agr-remote' }),
     });
     response.end(
       JSON.stringify({
@@ -407,9 +437,12 @@ it('uses an explicitly mapped context backend but keeps an out-of-origin afforda
             },
           ],
           self: { href: '/agreements/agr-remote' },
-          'ev:request-payment': {
-            href: 'http://127.0.0.1:1/agreements/agr-remote/payments',
-          },
+          'ev:child-payments': { href: '/agreements/agr-remote/payments' },
+          ...(reading && {
+            'ev:request-payment': {
+              href: 'http://127.0.0.1:1/agreements/agr-remote/payments',
+            },
+          }),
         },
       }),
     );
@@ -430,7 +463,7 @@ it('uses an explicitly mapped context backend but keeps an out-of-origin afforda
       signal.signal,
     );
     try {
-      const [entry, next] = session.snapshot().steps;
+      const [entry, discovery, next] = session.snapshot().steps;
       expect(entry?.url).toBe(`${backend}/agreements`);
       const { receipt, snapshot } = await session.invoke({
         stepRef: entry!.ref,
@@ -439,7 +472,10 @@ it('uses an explicitly mapped context backend but keeps an out-of-origin afforda
         status: 201,
         passed: true,
       });
-      expect(snapshot.steps[1]?.url).toBeUndefined();
+      expect(snapshot.steps[1]?.url).toBe(`${backend}/agreements/agr-remote`);
+      const observed = (await session.invoke({ stepRef: discovery!.ref }))
+        .receipt;
+      expect(observed.passed, JSON.stringify(observed)).toBe(true);
       await expect(session.invoke({ stepRef: next!.ref })).rejects.toThrow(
         'navigation',
       );

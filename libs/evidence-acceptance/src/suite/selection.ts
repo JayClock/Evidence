@@ -162,9 +162,11 @@ export function fingerprintFlow(
       requiresLocation: step.requiresLocation,
       generatedId: step.generatedId,
       requiredLinkRels: [...step.requiredLinkRels].sort(),
+      forbiddenLinkRels: [...(step.forbiddenLinkRels ?? [])].sort(),
       asyncPoll: asyncPoll && {
         ...asyncPoll,
         requiredLinkRels: [...asyncPoll.requiredLinkRels].sort(),
+        forbiddenLinkRels: [...(asyncPoll.forbiddenLinkRels ?? [])].sort(),
         results: asyncPoll.results.map((result) => ({
           ...result,
           afterStepRef: indexes.get(result.afterStepRef),

@@ -68,7 +68,9 @@ it('signs the same renovation contract from a revised design, a standalone packa
   expect(branch.domainSeeds).toEqual(custom.domainSeeds);
   expect(branch.steps[0]!.ref).toBe(brief.ref);
   const proposals = custom.steps.filter(
-    ({ route }) => route.entityRef === '60761307-7ffd-5309-b368-86b574eaf818',
+    ({ route }) =>
+      route.purpose === 'propose' &&
+      route.entityRef === '60761307-7ffd-5309-b368-86b574eaf818',
   );
   expect(proposals.map(({ inputs }) => inputs.revision)).toEqual([1, 2]);
   expect(proposals[0]!.route.path).toBe('/design-briefs/{briefId}/designs');
@@ -106,9 +108,10 @@ it('signs the same renovation contract from a revised design, a standalone packa
     expect(step(journey, `${id}#started`).assertions['$["crew_code"]']).toBe(
       'crew-07',
     );
-    expect(journey.steps.at(-1)?.assertions['$["accepted_scope"]']).toBe(
-      sign.inputs.work_scope,
-    );
+    expect(
+      journey.steps.findLast(({ route }) => route.method === 'POST')
+        ?.assertions['$["accepted_scope"]'],
+    ).toBe(sign.inputs.work_scope);
   }
   expect(
     snapshot.contexts.find(({ id }) => id === selected.contextRef)

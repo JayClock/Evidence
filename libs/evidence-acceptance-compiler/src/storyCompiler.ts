@@ -10,9 +10,11 @@ import {
   deriveExampleValues,
   exampleCapabilityResults,
   readResponsePath,
+  type RequestTransition,
 } from '@evidence/fulfillment';
 import { createDomainGraph, storyStepInstanceId } from '@evidence/model-core';
 import {
+  bindRuntimeHypermedia,
   type BoundStoryFlow,
   type BoundStoryStep,
   type DeliveryRoute,
@@ -53,6 +55,7 @@ export function projectStory(
   tags: readonly string[] | undefined,
   responseSchemaOf: (entityKey: string) => string | undefined,
   navigationOf: (routeId: string) => HypermediaGraph,
+  routes: readonly DeliveryRoute[],
   readRoutes: ReadonlyMap<string, DeliveryRoute>,
   seedRoutes: ReadonlyMap<string, DeliveryRoute>,
   asyncPoll: WorkspaceAcceptanceConfig['asyncPoll'],
@@ -186,6 +189,61 @@ export function projectStory(
   }
   flow.domainSeeds = [...seeds.values()];
   const available = new Map<string, HypermediaGraph>();
+  const pollRequirements = new Map<string, ReturnType<typeof requirementsOf>>();
+  const bind = (
+    instanceId: string,
+    route: DeliveryRoute,
+    role: string,
+    asOf: string,
+  ) =>
+    bindRuntimeHypermedia(
+      navigationOf(route.id),
+      runtime,
+      instanceId,
+      role,
+      asOf,
+      { route, routes },
+    );
+  const canRead = (route: DeliveryRoute, role: string) =>
+    route.allowedPartyRoleRefs.length === 0 ||
+    route.allowedPartyRoleRefs.includes(role);
+  const observe = (
+    producer: AcceptanceStep,
+    route: DeliveryRoute,
+    instanceId: string,
+    role: string,
+    asOf: string,
+    ref: string,
+    dependencies: readonly string[],
+    assertions: Record<string, unknown> = {},
+  ): AcceptanceStep => {
+    const navigation = bind(instanceId, route, role, asOf);
+    const responseSchemaRef = responseSchemaOf(route.entityKey);
+    const step: AcceptanceStep = {
+      ref,
+      contextRef: route.contextRef,
+      route,
+      navigation: { kind: 'follow-location', fromStepRef: producer.ref },
+      dependencies: [...new Set([...dependencies, producer.ref])],
+      actingRoleRef: role,
+      asOf,
+      status: 200,
+      ...requirementsOf(navigation, navigationOf(route.id).affordances),
+      ...(responseSchemaRef !== undefined && { responseSchemaRef }),
+      inputs: {},
+      assertions,
+      parameters: {},
+      captures: {},
+    };
+    for (const [, name] of route.path.matchAll(/\{([^{}]+)\}/g)) {
+      if (route.parameterEntityRefs[name!] === route.entityRef)
+        step.parameters[name!] = capture(producer, '$.id');
+    }
+    emitted.set(ref, instanceId);
+    available.set(ref, navigation);
+    flow.steps.push(step);
+    return step;
+  };
   for (const item of cases.values()) {
     const { ref, route, source: test, status, dependencies } = item;
     if (!route.responses.some((response) => response.status === status))
@@ -271,9 +329,76 @@ export function projectStory(
       route.capabilities,
       values,
     );
+    let discovered: AcceptanceStep['navigation'] | undefined;
+    let transitionedRequests: RequestTransition[] = [];
     if (route.method === 'POST') {
+      const actionOf = (navigation: HypermediaGraph | undefined) =>
+        navigation?.affordances.find(
+          ({ targetRouteId }) => targetRouteId === route.id,
+        );
+      const sources = upstream.toSorted(
+        (a, b) =>
+          Number(dependencies.includes(b.ref)) -
+          Number(dependencies.includes(a.ref)),
+      );
+      const reuse = sources.find((source) => {
+        const parent = emitted.get(source.ref);
+        const advertised = actionOf(available.get(source.ref));
+        return (
+          source.source.actorRef === test.actorRef &&
+          parent &&
+          advertised &&
+          actionOf(bind(parent, source.route, test.actorRef, test.asOf))
+            ?.target === advertised.target
+        );
+      });
+      let hasReader = false;
+      if (reuse) {
+        discovered = {
+          kind: 'follow-hal',
+          fromStepRef: reuse.ref,
+          rel: actionOf(available.get(reuse.ref))!.rel,
+        };
+      } else {
+        for (const source of sources) {
+          const producer = steps.get(source.ref)!;
+          const detail = readRoutes.get(source.route.entityRef);
+          const parent = emitted.get(source.ref);
+          if (
+            !producer.requiresLocation ||
+            !detail ||
+            !parent ||
+            !canRead(detail, test.actorRef)
+          )
+            continue;
+          if (!actionOf(navigationOf(detail.id))) continue;
+          hasReader = true;
+          const action = actionOf(
+            bind(parent, detail, test.actorRef, test.asOf),
+          );
+          if (!action) continue;
+          const state = runtime.get(parent)?.requestState;
+          const discovery = observe(
+            producer,
+            detail,
+            parent,
+            test.actorRef,
+            test.asOf,
+            `${ref}#discover`,
+            dependencies,
+            state ? { '$.requestState': state } : {},
+          );
+          discovered = {
+            kind: 'follow-hal',
+            fromStepRef: discovery.ref,
+            rel: action.rel,
+          };
+          break;
+        }
+      }
       const call = runtime.dispatch({
         entityRef: route.entityRef,
+        routeId: route.id,
         actingRoleRef: test.actorRef,
         callerInputs: inputs,
         asOf: test.asOf,
@@ -286,27 +411,26 @@ export function projectStory(
           ref,
           `Runtime rejected with ${call.status} ${call.code}: ${call.message}`,
         );
+      // An ingress without a readable owner (for example a delegated callback)
+      // is an explicit entry. An advertised transition must never fall back to it.
+      if (hasReader && !discovered)
+        compilerFail(
+          ref,
+          `no ready HAL action for ${route.id} on an authorized predecessor`,
+        );
       instanceId = call.instance.instanceId;
+      transitionedRequests = call.transitionedRequests;
     }
     const possible = navigationOf(route.id);
-    const lineage = instanceId
-      ? [runtime.get(instanceId)!, ...runtime.ancestors(instanceId)]
-      : [];
-    const linkRefs = new Set(lineage.map((f) => `route.read.${f.entityRef}`));
-    const ready = new Set(
-      instanceId
-        ? runtime
-            .affordancesOf(instanceId, test.actorRef, test.asOf)
-            .filter((a) => a.status === 'ready')
-            .map((a) => a.routeId)
-        : [],
-    );
-    const navigation = {
-      links: possible.links.filter((l) => linkRefs.has(l.targetRouteId)),
-      affordances: possible.affordances.filter((a) =>
-        ready.has(a.targetRouteId),
-      ),
-    };
+    const navigation = instanceId
+      ? bind(instanceId, route, test.actorRef, test.asOf)
+      : { links: [], affordances: [] };
+    const detail = readRoutes.get(route.entityRef);
+    if (status === 202 && instanceId && detail)
+      pollRequirements.set(
+        ref,
+        requirementsOf(bind(instanceId, detail, test.actorRef, test.asOf)),
+      );
     available.set(ref, navigation);
     if (instanceId) emitted.set(ref, instanceId);
     const responseSchemaRef = responseSchemaOf(route.entityKey);
@@ -315,15 +439,19 @@ export function projectStory(
       contextRef: route.contextRef,
 
       route,
-      navigation: { kind: 'entry', path: route.path },
-      dependencies,
+      navigation: discovered ?? { kind: 'entry', path: route.path },
+      dependencies:
+        discovered?.kind === 'follow-hal' &&
+        !dependencies.includes(discovered.fromStepRef)
+          ? [...dependencies, discovered.fromStepRef]
+          : dependencies,
       asOf: test.asOf,
       actingRoleRef: test.actorRef,
       status,
       ...((status === 201 || status === 202) && { requiresLocation: true }),
       ...(generatedId !== undefined && { generatedId }),
       ...(hasRepresentation(status)
-        ? requirementsOf(navigation)
+        ? requirementsOf(navigation, possible.affordances)
         : { requiredLinkRels: [] }),
       inputs,
       assertions,
@@ -402,7 +530,7 @@ export function projectStory(
       if (source)
         step.navigation = { kind: 'follow-location', fromStepRef: source.ref };
     }
-    if (step.navigation.kind === 'entry') {
+    if (step.navigation.kind === 'entry' && route.method === 'GET') {
       for (const source of upstream) {
         if (!hasRepresentation(source.status)) continue;
         if (
@@ -414,37 +542,24 @@ export function projectStory(
           )
         )
           continue;
-        const { links, affordances } = navigationOf(source.route.id);
-        if (route.method === 'GET') {
-          const link = links.find(
-            ({ rel, targetRouteId }) =>
-              rel !== 'self' && targetRouteId === route.id,
-          );
-          if (!link) continue;
-          step.navigation = {
-            kind: 'follow-hal',
-            fromStepRef: source.ref,
-            rel: link.rel,
-            ...(link.name === undefined ? {} : { name: link.name }),
-          };
-        } else {
-          const action = affordances.find(
-            ({ targetRouteId, breachBranch }) =>
-              targetRouteId === route.id && !breachBranch,
-          );
-          if (!action) continue;
-          const required = available
-            .get(source.ref)!
-            .affordances.includes(action);
-          if (!required && names.some((name) => !sources.has(name))) continue;
-          const optional = required ? {} : { optional: true as const };
-          step.navigation = {
-            kind: 'follow-hal',
-            fromStepRef: source.ref,
-            rel: action.rel,
-            ...optional,
-          };
-        }
+        const links = available.get(source.ref)?.links ?? [];
+        const link = links.find(
+          ({ rel, targetRouteId }) =>
+            rel !== 'self' && targetRouteId === route.id,
+        );
+        if (
+          !link ||
+          links.filter(
+            ({ rel, name }) => rel === link.rel && name === link.name,
+          ).length !== 1
+        )
+          continue;
+        step.navigation = {
+          kind: 'follow-hal',
+          fromStepRef: source.ref,
+          rel: link.rel,
+          ...(link.name === undefined ? {} : { name: link.name }),
+        };
         break;
       }
     }
@@ -459,6 +574,58 @@ export function projectStory(
     facts.set(ref, values);
     steps.set(ref, step);
     flow.steps.push(step);
+    if (route.breachBranch && route.method === 'POST') {
+      const parent =
+        instanceId &&
+        runtime
+          .get(instanceId)
+          ?.parentRefs.find(
+            (id) =>
+              runtime.get(id)?.entityRef ===
+              route.breachBranch!.breachedRequestRef,
+          );
+      const producer =
+        parent &&
+        flow.steps.find(
+          (prior) =>
+            prior.requiresLocation && emitted.get(prior.ref) === parent,
+        );
+      const detail = readRoutes.get(route.breachBranch.breachedRequestRef);
+      if (producer && parent && detail && canRead(detail, test.actorRef))
+        observe(
+          producer,
+          detail,
+          parent,
+          test.actorRef,
+          test.asOf,
+          `${ref}#remedies`,
+          [ref],
+          { '$.requestState': 'breached' },
+        );
+    }
+    for (const transition of transitionedRequests) {
+      if (transition.nextState !== 'completed') continue;
+      const parent = transition.requestInstanceId;
+      const producer = flow.steps.find(
+        (prior) => prior.requiresLocation && emitted.get(prior.ref) === parent,
+      );
+      const detail = producer && readRoutes.get(producer.route.entityRef);
+      if (!producer || !detail) continue;
+      const role = [test.actorRef, producer.actingRoleRef].find((role) =>
+        canRead(detail, role),
+      );
+      if (!role) continue;
+      observe(
+        producer,
+        detail,
+        parent,
+        role,
+        test.asOf,
+        `${ref}#completed-${producer.ref}`,
+        [ref],
+        { '$.requestState': 'completed' },
+      );
+    }
   }
   for (const [index, step] of flow.steps.entries()) {
     if (step.status !== 202) continue;
@@ -508,14 +675,8 @@ export function projectStory(
     step.asyncPoll = {
       ...asyncPoll,
       ...(read!.requiresAuth === false && { omitAuth: true }),
-      ...requirementsOf({
-        links: detailNavigation.links.filter((l) =>
-          available
-            .get(step.ref)
-            ?.links.some((link) => link.targetRouteId === l.targetRouteId),
-        ),
-        affordances: [],
-      }),
+      ...(pollRequirements.get(step.ref) ??
+        requirementsOf({ links: [], affordances: [] })),
       results,
     };
   }

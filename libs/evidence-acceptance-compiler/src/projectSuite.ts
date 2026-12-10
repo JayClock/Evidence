@@ -133,9 +133,7 @@ export function projectAcceptanceTests(
   );
   const readRoutes = new Map(
     routes
-      .filter(
-        (route) => route.method === 'GET' && route.path === route.itemPath,
-      )
+      .filter((route) => route.id === `route.read.${route.entityRef}`)
       .map((route) => [route.entityRef, route]),
   );
   if (!model.stories.length)
@@ -184,6 +182,7 @@ export function projectAcceptanceTests(
         tags.get(flow.storyId),
         responseSchemaOf,
         navigationOf,
+        routes,
         readRoutes,
         seedRoutes,
         execution.acceptance.asyncPoll,

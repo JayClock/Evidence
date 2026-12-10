@@ -122,6 +122,9 @@ export function renderArazzo(
           'x-evidence-checks': {
             assertions: step.assertions,
             requiredLinkRels: step.requiredLinkRels,
+            ...(step.forbiddenLinkRels && {
+              forbiddenLinkRels: step.forbiddenLinkRels,
+            }),
             roleRef: step.actingRoleRef,
             actorSlot: step.actorSlot,
             omitAuth: step.omitAuth,

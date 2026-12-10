@@ -58,7 +58,12 @@ describe('scenario studio to standard acceptance', () => {
       { includeDerivedNegative: false },
     );
     expect(projection.flows).toHaveLength(2);
-    expect(projection.flows.every((f) => f.steps.length === 3)).toBe(true);
+    expect(
+      projection.flows.every(
+        (f) =>
+          f.steps.filter(({ route }) => route.method === 'POST').length === 3,
+      ),
+    ).toBe(true);
     expect(
       projection.flows.find(({ id }) => id === 'branch')?.steps.at(-1),
     ).toMatchObject({

@@ -69,6 +69,13 @@ export function checks(
       '});',
     );
   }
+  for (const rel of step.forbiddenLinkRels ?? []) {
+    tests.push(
+      `test(${JSON.stringify(`HAL link ${rel} is absent`)}, function () {`,
+      `  expect(res.body?._links?.[${JSON.stringify(rel)}]).to.equal(undefined);`,
+      '});',
+    );
+  }
   for (const [path, expected] of entries(step.assertions)) {
     if (step.generatedId === expected && path === '$["id"]') continue;
     const expression = responseExpression(path, step.ref);

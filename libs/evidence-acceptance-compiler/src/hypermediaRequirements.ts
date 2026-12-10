@@ -6,22 +6,22 @@ import {
 } from '@evidence/api/delivery';
 import type { HypermediaRequirements } from './types.js';
 
-export function requirementsOf({
-  links,
-  affordances,
-}: HypermediaGraph): HypermediaRequirements {
-  const requiredLinkRels = [
+export function requirementsOf(
+  { links, affordances }: HypermediaGraph,
+  possibleActions: HypermediaGraph['affordances'] = [],
+): HypermediaRequirements {
+  const required = new Set([
     'self',
     'curies',
-    ...new Set(
-      links
-        .filter(({ rel }) => rel === 'ev:subject' || rel === 'ev:party')
-        .map(({ rel }) => rel),
-    ),
-  ];
-  const actions = affordances.filter(({ breachBranch }) => !breachBranch);
+    ...links.map(({ rel }) => rel),
+    ...affordances.map(({ rel }) => rel),
+  ]);
+  const forbiddenLinkRels = [
+    ...new Set(possibleActions.map(({ rel }) => rel)),
+  ].filter((rel) => !required.has(rel));
   return {
-    requiredLinkRels: [...requiredLinkRels, ...actions.map(({ rel }) => rel)],
+    requiredLinkRels: [...required],
+    ...(forbiddenLinkRels.length && { forbiddenLinkRels }),
   };
 }
 

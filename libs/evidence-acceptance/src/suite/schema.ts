@@ -14,7 +14,7 @@ import {
 } from '@evidence/acceptance-compiler';
 
 export const suiteManifest = 'evidence-acceptance.json';
-export const suiteVersion: SuiteVersion = 17;
+export const suiteVersion: SuiteVersion = 18;
 
 const data = z.custom<Record<string, unknown>>(
   (value) =>
@@ -42,12 +42,12 @@ const navigation = z.discriminatedUnion('kind', [
     kind: z.literal('follow-hal'),
     fromStepRef: name,
     rel: name,
-    optional: z.literal(true).optional(),
     name: name.optional(),
   }),
 ]);
 const hypermediaRequirements = {
   requiredLinkRels: z.array(name),
+  forbiddenLinkRels: z.array(name).optional(),
 };
 const networkLayerCoverage = z
   .object({

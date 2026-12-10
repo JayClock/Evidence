@@ -152,10 +152,15 @@ it('exports and verifies HAL contracts, acceptance and the generated workflow to
     'application/hal+json',
   ]);
   expect(suite).toMatchObject({
-    version: 17,
+    version: 18,
   });
-  expect(suite.projection.flows[0].steps[1].navigation).toMatchObject({
+  expect(suite.projection.flows[0].steps[1].navigation).toEqual({
+    kind: 'follow-location',
+    fromStepRef: 'payment#signed',
+  });
+  expect(suite.projection.flows[0].steps[2].navigation).toEqual({
     kind: 'follow-hal',
+    fromStepRef: 'payment#requested#discover',
     rel: 'ev:request-payment',
   });
   expect(

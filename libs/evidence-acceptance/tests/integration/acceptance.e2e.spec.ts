@@ -89,7 +89,13 @@ describe(
       ).toBe(true);
       const steps = report.steps;
       expect(report.selectedFlowCount).toBe(1);
-      expect(steps).toHaveLength(3);
+      expect(steps.map(({ method }) => method)).toEqual([
+        'POST',
+        'GET',
+        'POST',
+        'GET',
+        'POST',
+      ]);
       expect(steps.every((step) => !step.errored && !step.skipped)).toBe(true);
       const negative = await execute('none', true);
       expect(negative.passed, JSON.stringify(negative.steps)).toBe(true);
@@ -132,7 +138,11 @@ describe(
         JSON.stringify(report.steps.filter((step) => !step.passed)),
       ).toBe(true);
       expect(report.selectedFlowCount).toBe(1);
-      expect(report.steps.map((step) => step.name)).toEqual([
+      expect(
+        report.steps
+          .filter(({ method }) => method === 'POST')
+          .map((step) => step.name),
+      ).toEqual([
         `${parent.id}#${agreement!.id}`,
         `${parent.id}#${request!.id}`,
         'payment-review#reviewed',
@@ -152,6 +162,31 @@ describe(
       });
       expect((await execute()).passed).toBe(true);
     });
+    it.each([
+      [
+        'leaked-action',
+        'payment#requested',
+        '_links.ev:confirm-payment.absent',
+      ],
+      [
+        'missing-action',
+        'payment#confirmed#discover',
+        '_links.ev:confirm-payment.href',
+      ],
+    ])(
+      'fails discovery assertions for %s without falling back to POST',
+      async (fault, ref, path) => {
+        const report = await execute(fault);
+        expect(report.passed).toBe(false);
+        expect(
+          report.steps.find(({ name }) => name === ref)?.assertions,
+        ).toContainEqual(expect.objectContaining({ path, passed: false }));
+        expect(
+          report.steps.find(({ name }) => name === 'payment#confirmed')
+            ?.skipped,
+        ).toBe(true);
+      },
+    );
     it('goes red if a backend accepts caller-supplied derived fields', async () => {
       const broken = await execute('accept-derived', true);
       expect(broken.passed).toBe(false);
@@ -383,11 +418,11 @@ it('runs HAL exports against a monolith, a split gateway, and scoped HTTP depend
         scope: '7729f3f7-03ac-55fe-afff-acf04129682d',
       });
       expect(sliced.passed, JSON.stringify(sliced)).toBe(true);
-      expect(sliced.steps.map(({ name }) => name)).toEqual([
-        'payment#opened',
-        'payment#offered',
-        'payment#signed',
-      ]);
+      expect(
+        sliced.steps
+          .filter(({ method }) => method === 'POST')
+          .map(({ name }) => name),
+      ).toEqual(['payment#opened', 'payment#offered', 'payment#signed']);
     },
     { split: true, asynchronous: true },
   );
@@ -431,14 +466,14 @@ it('runs HAL exports against a monolith, a split gateway, and scoped HTTP depend
         await session.close();
       }
     },
-    { split: true, asynchronous: true, discoverHandoffs: true },
+    { split: true, asynchronous: true, relativeContractLocation: true },
   );
   expect(
     readFileSync(path.join(workspace.acceptance, 'evidence-acceptance.json')),
   ).toEqual(baseline);
 });
 
-it('runs both commodity stories over HTTP using the required writes and canonical reads', async () => {
+it('runs both commodity stories over HTTP with contextual and canonical reads', async () => {
   const { readAcceptanceSuite } = await import('../../src/suite/io.js');
   const example = fileURLToPath(
     new URL(
@@ -449,7 +484,7 @@ it('runs both commodity stories over HTTP using the required writes and canonica
   const { document } = await readModelDirectory(example);
   const workspace = await initializeWorkspace(root, document);
   const { files, releaseFiles, delivery } = renderRunnerFixture(document);
-  expect(delivery.routes).toHaveLength(19);
+  expect(delivery.routes).toHaveLength(27);
   mkdirSync(workspace.delivery, { recursive: true });
   writeDirectoryAtomically(workspace.release, releaseFiles);
   const paths = Object.entries(
@@ -460,7 +495,12 @@ it('runs both commodity stories over HTTP using the required writes and canonica
   );
   expect(paths.filter(([, operations]) => operations.post)).toHaveLength(10);
   const reads = paths.filter(([, operations]) => operations.get);
-  expect(reads).toHaveLength(9);
+  expect(reads).toHaveLength(17);
+  expect(
+    paths.find(
+      ([path]) => path === '/commodity-orders/{contractId}/payment',
+    )?.[1],
+  ).toMatchObject({ get: expect.any(Object), post: expect.any(Object) });
   expect(reads.some(([path]) => !path.includes('{'))).toBe(false);
   writeDirectoryAtomically(workspace.acceptance, files);
   const suite = await readAcceptanceSuite(workspace.acceptance);
@@ -482,6 +522,6 @@ it('runs both commodity stories over HTTP using the required writes and canonica
         ),
     )
   ).flatMap((report) => report.steps);
-  expect(steps).toHaveLength(16);
+  expect(steps.filter(({ method }) => method === 'POST')).toHaveLength(16);
   expect(steps.filter((step) => !step.passed)).toEqual([]);
 });

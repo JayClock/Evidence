@@ -35,7 +35,6 @@ export interface HttpRunOptions {
   inspectDrift?: SuiteDrift;
   /** Interactive chains require a real affordance and constrain its origin. */
   interactive?: boolean;
-  allowOptionalEntry?: boolean;
   discoveryRead?: (
     step: SuiteStep,
   ) => { contextRef: string; roles: readonly string[] } | undefined;
@@ -132,16 +131,7 @@ export function createFlowExecutor(
       throw new Error(`Missing response from ${navigation.fromStepRef}`);
     if (navigation.kind === 'follow-location') return locationOf(upstream);
     const bindings = variables(step.parameters);
-    const entry = () =>
-      webUrl(`${targetUrl}${expandPath(step.route.path, bindings)}`);
     const link = upstream.navigation.link(navigation.rel, navigation.name);
-    if (
-      !link &&
-      (!options.interactive || options.allowOptionalEntry) &&
-      navigation.optional &&
-      !field(field(upstream.body, '_links'), navigation.rel)
-    )
-      return entry();
     if (!link)
       throw new Error(
         `Missing HAL link '${navigation.rel}' from ${navigation.fromStepRef}`,
@@ -287,6 +277,7 @@ export function createFlowExecutor(
     spec: {
       status: number;
       requiredLinkRels: readonly string[];
+      forbiddenLinkRels?: readonly string[];
       step: SuiteStep;
       read?: boolean;
       requiresLocation?: true;
@@ -339,6 +330,12 @@ export function createFlowExecutor(
             : Boolean(link),
         );
       }
+      for (const rel of spec.forbiddenLinkRels ?? [])
+        check(
+          `${prefix}_links.${rel}.absent`,
+          undefined,
+          field(field(response.body, '_links'), rel),
+        );
     }
     if (spec.requiresLocation || [201, 202].includes(spec.status)) {
       let valid = false;

@@ -97,8 +97,8 @@ it('selects baseline and incremental flows and records pending and unchanged DoD
   try {
     for (const [gate, flows] of [
       ['regression', ['payment']],
-      // The additional deposit operation does not change this actor's payment affordances.
-      ['dod', ['deposit']],
+      // The new deposit ledger is now discoverable on the agreement response in both stories.
+      ['dod', ['deposit', 'payment']],
     ] as const) {
       const red = await run(
         ...gateArgs(gate),
@@ -113,11 +113,13 @@ it('selects baseline and incremental flows and records pending and unchanged DoD
       expect(red.code, red.stderr).toBe(1);
       const { steps, selectedFlowCount } = JSON.parse(red.stdout).suites[0];
       expect(selectedFlowCount).toBe(flows.length);
-      expect(
-        steps.filter((step: { skipped: boolean }) => !step.skipped),
-      ).toMatchObject(
-        flows.map((flow) => ({ flow, status: 404, passed: false })),
+      const attempted = steps.filter(
+        (step: { skipped: boolean }) => !step.skipped,
       );
+      // A failed smoke run prevents the later selected flow from starting.
+      expect(attempted).toMatchObject([
+        { flow: flows[0], status: 404, passed: false },
+      ]);
       expect(steps.at(-1)).toMatchObject({ skipped: true });
       expect(
         readFileSync(

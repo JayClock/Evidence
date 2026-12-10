@@ -123,22 +123,38 @@ describe('native story acceptance projection', () => {
     const steps = projection.flows[0]!.steps;
     expect(steps.map((step) => step.route.purpose)).toEqual([
       'sign',
+      'read',
       'request',
+      'read',
       'confirm',
     ]);
-    expect(steps[2]!.assertions['$["total_amount"]']).toBe(500);
-    expect(steps[2]!.inputs).not.toHaveProperty('total_amount');
-    expect(steps[2]!.inputs).not.toHaveProperty('confirmed_at');
-    expect(steps[2]!.inputs).toEqual({});
-    expect(steps[2]).toMatchObject({
+    const submitted = steps[2]!;
+    const discovery = steps[3]!;
+    const confirmation = steps[4]!;
+    expect(submitted.forbiddenLinkRels).toContain('ev:confirm-payment');
+    expect(discovery).toMatchObject({
+      actingRoleRef: confirmation.actingRoleRef,
+      navigation: { kind: 'follow-location', fromStepRef: submitted.ref },
+      requiredLinkRels: expect.arrayContaining(['ev:confirm-payment']),
+    });
+    expect(confirmation.navigation).toEqual({
+      kind: 'follow-hal',
+      fromStepRef: discovery.ref,
+      rel: 'ev:confirm-payment',
+    });
+    expect(confirmation.assertions['$["total_amount"]']).toBe(500);
+    expect(confirmation.inputs).not.toHaveProperty('total_amount');
+    expect(confirmation.inputs).not.toHaveProperty('confirmed_at');
+    expect(confirmation.inputs).toEqual({});
+    expect(confirmation).toMatchObject({
       generatedId: 'confirmation-001',
       assertions: { '$["id"]': 'confirmation-001' },
     });
     expect(steps.every(({ inputs }) => !Object.hasOwn(inputs, 'id'))).toBe(
       true,
     );
-    expect(Object.values(steps[1]!.captures)).toContain('$.id');
-    expect(steps[2]!.parameters.paymentRequestId).toBeDefined();
+    expect(Object.values(submitted.captures)).toContain('$.id');
+    expect(confirmation.parameters.paymentRequestId).toBeDefined();
     expect(model).toEqual(before);
     expect(projectAcceptanceTests(model)).toEqual(projection);
   });
@@ -167,7 +183,12 @@ describe('native story acceptance projection', () => {
     getStep(model).actorRef = roleRef;
 
     const projection = projectAcceptanceTests(model);
-    expect(projection.flows[0]!.steps[2]).toMatchObject({
+    expect(
+      projection.flows[0]!.steps.find(
+        ({ route }) => route.purpose === 'confirm',
+      ),
+    ).toMatchObject({
+      navigation: { kind: 'entry' },
       actingRoleRef: roleRef,
       status: 201,
       route: {
@@ -235,7 +256,25 @@ describe('native story acceptance projection', () => {
       '/payment-requests/{paymentRequestId}/compensations/penalty',
     );
     expect(original.captures[claim.parameters.paymentRequestId!]).toBe('$.id');
+    const discovery = steps.find(({ ref }) => ref === `${claim.ref}#discover`)!;
+    expect(discovery).toMatchObject({
+      assertions: { '$.requestState': 'breached' },
+      requiredLinkRels: expect.arrayContaining(['ev:compensate-penalty']),
+      forbiddenLinkRels: ['ev:confirm-payment'],
+    });
+    expect(
+      steps.find(({ ref }) => ref === `${claim.ref}#remedies`),
+    ).toMatchObject({
+      assertions: { '$.requestState': 'breached' },
+      requiredLinkRels: expect.arrayContaining(['ev:remedy']),
+    });
+    expect(claim.requiredLinkRels).toContain('ev:breached-request');
     expect(claim).toMatchObject({
+      navigation: {
+        kind: 'follow-hal',
+        fromStepRef: discovery.ref,
+        rel: 'ev:compensate-penalty',
+      },
       asOf,
       assertions: { '$["started_at"]': asOf, '$["expired_at"]': expiredAt },
     });
@@ -277,7 +316,7 @@ describe('native story acceptance projection', () => {
     const example = projection.flows.find(
       ({ origin }) => origin === 'rule_counterexample',
     )!;
-    expect(example.steps.map(({ status }) => status)).toEqual([201, 422]);
+    expect(example.steps.map(({ status }) => status)).toEqual([201, 200, 422]);
     expect(example.steps.at(-1)?.assertions).toMatchObject({
       '$.code': 'guard.rejected',
       '$.failedRuleRef': rule.id,
@@ -394,7 +433,11 @@ describe('native story acceptance projection', () => {
       },
     });
     const steps = projectAcceptanceTests(model).flows[0]!.steps;
-    expect(Object.values(steps[1]!.captures)).toContain('$.reference');
+    expect(
+      Object.values(
+        steps.find(({ route }) => route.purpose === 'request')!.captures,
+      ),
+    ).toContain('$.reference');
   });
   it('keeps independent authored flows separate', () => {
     const model = createAcceptanceModel();
@@ -411,7 +454,7 @@ describe('native story acceptance projection', () => {
         .filter(({ origin }) => origin === 'authored')
         .map((flow) => flow.steps.length)
         .sort(),
-    ).toEqual([1, 3]);
+    ).toEqual([1, 5]);
   });
 });
 
@@ -457,7 +500,8 @@ it('selects proposal signing from example causality and captures business-named 
     actorRef: '2a8d52bd-3a76-5cfc-add2-03ddf66ada86',
   });
   const projection = projectAcceptanceTests(model);
-  const steps = projection.flows[0]!.steps;
+  const flow = projection.flows[0]!;
+  const steps = flow.steps.filter(({ route }) => route.method === 'POST');
   expect(steps.map((step) => step.route.purpose)).toEqual([
     'open',
     'propose',
@@ -471,9 +515,8 @@ it('selects proposal signing from example causality and captures business-named 
   expect(steps[2]!.contextRef).not.toBe(steps[3]!.contextRef);
   expect(steps[2]!.navigation).toMatchObject({
     kind: 'follow-hal',
-    fromStepRef: steps[1]!.ref,
+    fromStepRef: `${steps[2]!.ref}#discover`,
     rel: 'ev:sign-agreement',
-    optional: true,
   });
 });
 
@@ -486,18 +529,20 @@ it('compiles mandatory hypermedia and a confirmation-bound async result', () => 
   request.asyncAcceptance = true;
   const smoke = projectAcceptanceTests(model).flows[0]!;
   expect(smoke.tier).toBe('smoke');
-  const [sign, submitted, confirm] = smoke.steps;
+  const [sign, submitted, confirm] = smoke.steps.filter(
+    ({ route }) => route.method === 'POST',
+  );
   expect(sign).toMatchObject({
     status: 201,
     requiresLocation: true,
-    requiredLinkRels: ['self', 'curies'],
+    requiredLinkRels: expect.arrayContaining(['self', 'curies']),
   });
   expect(submitted).toMatchObject({
     status: 202,
     requiresLocation: true,
     navigation: {
       kind: 'follow-hal',
-      fromStepRef: 'payment#signed',
+      fromStepRef: 'payment#requested#discover',
       rel: 'ev:request-payment',
     },
     asyncPoll: {

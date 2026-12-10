@@ -31,13 +31,13 @@ export async function withPaymentServer<T>(
     split = false,
     asynchronous = false,
     templatedResult = false,
-    discoverHandoffs = false,
+    relativeContractLocation = false,
     seededAgreement,
   }: {
     split?: boolean;
     asynchronous?: boolean;
     templatedResult?: boolean;
-    discoverHandoffs?: boolean;
+    relativeContractLocation?: boolean;
     seededAgreement?: { id: string; signed_at: string };
   } = {},
 ): Promise<T> {
@@ -45,8 +45,12 @@ export async function withPaymentServer<T>(
   const agreements = new Map<string, object>();
   if (seededAgreement)
     agreements.set(`/agreements/${seededAgreement.id}`, seededAgreement);
-  const inquiries = new Set<string>();
-  const quotations = new Map<string, object>();
+  const inquiries = new Map<string, object>();
+  const quotations = new Map<string, { value: object; inquiry: string }>();
+  const signedFrom = new Map<string, string>();
+  if (seededAgreement)
+    signedFrom.set(`/agreements/${seededAgreement.id}`, '/quotations/offered');
+  const receiptLinks = new Map<string, Record<string, unknown>>();
   const payments = new Map<
     string,
     { value: object; contract: string; total: number; result?: string }
@@ -54,6 +58,10 @@ export async function withPaymentServer<T>(
   const results = new Map<string, object>();
   let sourcingUrl = '';
   let procurementUrl = '';
+  const buyer = '68efe1ca-1d31-507a-a39a-f8edbd4afa1a';
+  const confirmer = '30a2ee1f-84fe-5db7-ac65-7756fceccf88';
+  const inquirer = '986bcdc0-f51d-533f-9459-786c2c857b0b';
+  const proposer = '33e90670-3390-56f3-bfa9-775e1bd5086d';
   const signAction = (quotation: string) => ({
     'sign-agreement': `${sourcingUrl}${quotation}/agreements`,
   });
@@ -62,6 +70,16 @@ export async function withPaymentServer<T>(
   });
   const handler: RequestListener = async (req, res) => {
     const url = req.url!;
+    const role = req.headers['x-evidence-role'];
+    const agreementLinks = (agreement: string) => ({
+      'ev:child-payments': { href: `${agreement}/payments` },
+      ...(signedFrom.has(agreement) && {
+        'ev:proposal': { href: signedFrom.get(agreement) },
+      }),
+    });
+    const inquiryLinks = (inquiry: string) => ({
+      'ev:proposals': { href: `${inquiry}/quotations` },
+    });
     const reply = (status: number, body: object) =>
       res
         .writeHead(status, {
@@ -98,9 +116,10 @@ export async function withPaymentServer<T>(
       body: object,
       commands = {},
       status = 201,
+      links = {},
     ) => {
       res.setHeader('location', href);
-      reply(status, representation(href, body, commands));
+      reply(status, representation(href, body, commands, links));
     };
     if (req.method === 'GET') {
       const payment = payments.get(url);
@@ -109,11 +128,17 @@ export async function withPaymentServer<T>(
           200,
           representation(
             url,
-            payment.value,
-            payment.result ? {} : { 'confirm-payment': `${url}/confirmation` },
+            {
+              ...payment.value,
+              requestState: payment.result ? 'completed' : 'open',
+            },
+            !payment.result && role === confirmer && fault !== 'missing-action'
+              ? { 'confirm-payment': `${url}/confirmation` }
+              : {},
             {
               'ev:contract': { href: payment.contract },
               ...(payment.result && {
+                'ev:confirmations': [{ href: `${url}/confirmation` }],
                 'ev:result': {
                   name: 'confirmation.payment',
                   ...(templatedResult
@@ -127,15 +152,44 @@ export async function withPaymentServer<T>(
             },
           ),
         );
-      } else if (quotations.has(url))
-        reply(200, representation(url, quotations.get(url)!, signAction(url)));
-      else if (agreements.has(url))
+      } else if (inquiries.has(url))
         reply(
           200,
-          representation(url, agreements.get(url)!, paymentAction(url)),
+          representation(
+            url,
+            inquiries.get(url)!,
+            role === proposer
+              ? { 'propose-quotation': `${url}/quotations` }
+              : {},
+            inquiryLinks(url),
+          ),
+        );
+      else if (quotations.has(url)) {
+        const quote = quotations.get(url)!;
+        reply(
+          200,
+          representation(
+            url,
+            quote.value,
+            role === inquirer ? signAction(url) : {},
+            { 'ev:rfp': { href: quote.inquiry } },
+          ),
+        );
+      } else if (agreements.has(url))
+        reply(
+          200,
+          representation(
+            url,
+            agreements.get(url)!,
+            role === buyer ? paymentAction(url) : {},
+            agreementLinks(url),
+          ),
         );
       else if (results.has(url))
-        reply(200, representation(url, results.get(url)!));
+        reply(
+          200,
+          representation(url, results.get(url)!, {}, receiptLinks.get(url)),
+        );
       else reply(404, {});
       return;
     }
@@ -155,25 +209,21 @@ export async function withPaymentServer<T>(
       .replace('.000Z', 'Z');
     const [, collection, resource, action, child] = url.split('/');
     if (collection === 'inquiries' && !resource) {
-      inquiries.add(id);
       const href = `/inquiries/${id}`;
-      created(
-        href,
-        { ...body, id, started_at: clock, expired_at: expiry },
-        {
-          'propose-quotation': `${href}/quotations`,
-        },
-      );
+      const value = { ...body, id, started_at: clock, expired_at: expiry };
+      inquiries.set(href, value);
+      created(href, value, {}, 201, inquiryLinks(href));
     } else if (
       collection === 'inquiries' &&
       action === 'quotations' &&
-      inquiries.has(resource!) &&
+      inquiries.has(`/inquiries/${resource}`) &&
       !child
     ) {
       const href = `/quotations/${id}`;
       const value = { ...body, id, started_at: clock, expired_at: expiry };
-      quotations.set(href, value);
-      created(href, value, discoverHandoffs ? {} : signAction(href));
+      const inquiry = `/inquiries/${resource}`;
+      quotations.set(href, { value, inquiry });
+      created(href, value, {}, 201, { 'ev:rfp': { href: inquiry } });
     } else if (
       (collection === 'agreements' && !resource) ||
       (collection === 'quotations' && action === 'agreements' && !child)
@@ -185,12 +235,14 @@ export async function withPaymentServer<T>(
         ...(fault === 'extra-field' && { extra: true }),
       };
       agreements.set(href, value);
+      if (collection === 'quotations')
+        signedFrom.set(href, `/quotations/${resource}`);
       created(
-        href,
+        relativeContractLocation ? href : procurementUrl + href,
         value,
-        discoverHandoffs && collection === 'quotations'
-          ? {}
-          : paymentAction(href),
+        role === buyer ? paymentAction(href) : {},
+        201,
+        agreementLinks(href),
       );
     } else if (
       collection === 'agreements' &&
@@ -207,9 +259,12 @@ export async function withPaymentServer<T>(
       });
       created(
         href,
-        value,
-        { 'confirm-payment': `${href}/confirmation` },
+        { ...value, requestState: 'open' },
+        fault === 'leaked-action'
+          ? { 'confirm-payment': `${href}/confirmation` }
+          : {},
         asynchronous ? 202 : 201,
+        { 'ev:contract': { href: `/agreements/${resource}` } },
       );
     } else if (
       collection === 'payment-requests' &&
@@ -230,7 +285,12 @@ export async function withPaymentServer<T>(
       const href = `/payment-confirmations/${id}`;
       payment.result = href;
       results.set(href, value);
-      created(href, value);
+      const links = {
+        'ev:contract': { href: payment.contract },
+        'ev:request': [{ href: `/payment-requests/${resource}` }],
+      };
+      receiptLinks.set(href, links);
+      created(href, value, {}, 201, links);
     } else reply(404, {});
   };
   const isSourcing = (url: string) =>
