@@ -157,6 +157,12 @@ export {
 export { domainHierarchy } from './queries/domainHierarchy.js';
 export { isDomainParticipant } from './queries/domainParticipant.js';
 export {
+  channelEntryHost,
+  channelParticipantReferences,
+  isChannelEvidence,
+  isNegotiationReference,
+} from './queries/channelNegotiation.js';
+export {
   buildStoryDependencyGraph,
   storyLineage,
   storyLineageFixtures,

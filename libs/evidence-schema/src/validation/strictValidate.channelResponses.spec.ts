@@ -68,6 +68,67 @@ const channelModel = (
 };
 
 describe('channel responses', () => {
+  it('accepts a counter-inquiry as terminal signing evidence and rejects cycles and premature signing', () => {
+    const channel = '3267f59a-addf-5fef-a647-8083660159dc';
+    const model = channelModel(channel, channel);
+    const reply = model.relationships[0]!;
+    const counter = 'db42d2b2-6942-5761-8c9f-6592d2a2b44b';
+    const contract = '579e6f5c-ec8a-5687-80c4-7ae1159c9420';
+    const contractContext = 'c93f9eb4-5762-5659-9539-03b2a9b83b3c';
+    model.entities.push(
+      { ...model.entities[2]!, id: counter, key: 'rfp.counter' },
+      {
+        type: 'entity',
+        category: 'context',
+        kind: 'contract',
+        id: contractContext,
+        key: 'context.order',
+        name: 'Orders',
+        label: '订单上下文',
+        rootRefs: [contract],
+      },
+      {
+        type: 'entity',
+        category: 'evidence',
+        kind: 'contract',
+        id: contract,
+        key: 'contract.order',
+        name: 'Order',
+        label: '订单',
+        contextRef: contractContext,
+      },
+    );
+    const signing = {
+      ...reply,
+      id: 'relation.sign',
+      sourceRef: contract,
+      targetRef: counter,
+    };
+    model.relationships.push(
+      {
+        ...reply,
+        id: 'relation.counter',
+        sourceRef: counter,
+        targetRef: reply.sourceRef,
+      },
+      signing,
+    );
+    expect(DomainModelDocumentSchema.safeParse(model).success).toBe(true);
+    signing.targetRef = reply.sourceRef;
+    expect(() => DomainModelDocumentSchema.parse(model)).toThrow(
+      'terminal Proposal or RFP',
+    );
+    signing.targetRef = counter;
+    model.relationships.push({
+      ...reply,
+      id: 'relation.cycle',
+      sourceRef: reply.targetRef,
+      targetRef: reply.sourceRef,
+    });
+    expect(() => DomainModelDocumentSchema.parse(model)).toThrow(
+      'must be acyclic',
+    );
+  });
   it('accepts a quote answering an inquiry without a signed contract', () => {
     const model = channelModel(
       '3267f59a-addf-5fef-a647-8083660159dc',

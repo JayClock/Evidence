@@ -9,7 +9,11 @@ import {
   type EvidenceStage,
 } from '../model/entity.js';
 import type { RelationshipAST } from '../model/relationship.js';
-import { isDomainParticipant } from '../queries/domainParticipant.js';
+import {
+  channelEntryHost,
+  isChannelEvidence,
+  isNegotiationReference,
+} from '../queries/channelNegotiation.js';
 import type { ReportPlacementIssue } from './validateEntity.js';
 
 const expectedContextKind = {
@@ -150,30 +154,30 @@ export function checkEvidencePlacement(
     );
   }
 
-  if (entity.anchorRef !== undefined) {
-    if (
-      (entity.kind !== 'rfp' && entity.kind !== 'proposal') ||
-      !isDomainParticipant(entities.get(entity.anchorRef), entities)
-    ) {
-      report(
-        'entity.preContract.anchorRef.kind',
-        ['anchorRef'],
-        'anchorRef requires an RFP or a Proposal and must target a participant in a Domain Context.',
+  if (entity.subjectMatter !== undefined && !isChannelEvidence(entity)) {
+    report(
+      'entity.shape',
+      ['subjectMatter'],
+      'Only RFPs and Proposals may declare a service subject.',
+    );
+  }
+  if (entity.entryPlacement !== undefined) {
+    const entry =
+      isChannelEvidence(entity) &&
+      !relationships.some(
+        (edge) =>
+          edge.sourceRef === entity.id &&
+          isNegotiationReference(edge, (id) => entities.get(id)),
       );
-    }
     if (
-      entity.kind === 'proposal' &&
-      relationships.some((edge) => {
-        if (edge.kind !== 'references' || edge.sourceRef !== entity.id)
-          return false;
-        const target = entities.get(edge.targetRef);
-        return target?.category === 'evidence' && target.kind === 'rfp';
-      })
+      !entry ||
+      (entity.entryPlacement === 'anchored' &&
+        channelEntryHost(entity, relationships, entities) === undefined)
     ) {
       report(
-        'entity.proposal.anchorRef.conflictWithRfp',
-        ['anchorRef'],
-        'A Proposal that answers an RFP cannot declare anchorRef.',
+        'entity.preContract.entryPlacement',
+        ['entryPlacement'],
+        'Entry placement applies only to the start of a channel. An anchored entry requires exactly one 1..1 Domain participant reference.',
       );
     }
   }

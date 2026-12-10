@@ -14,8 +14,7 @@ export type EntityPlacementCode =
   | 'entity.roleRefs.foreign'
   | 'entity.evidenceContext.kind'
   | 'entity.participantParty.contextKind'
-  | 'entity.preContract.anchorRef.kind'
-  | 'entity.proposal.anchorRef.conflictWithRfp';
+  | 'entity.preContract.entryPlacement';
 
 /** Machine-readable identifiers for every static FM finding. */
 export type ValidationCode =
@@ -64,6 +63,8 @@ export type ValidationCode =
   | 'relationship.fulfillment.sameResponsibleRole'
   | 'relationship.references.endpoints'
   | 'relationship.references.crossContext'
+  | 'relationship.negotiation.cycle'
+  | 'relationship.signing.nonTerminal'
   | 'story.shape'
   | 'story.fork'
   | 'story.reference'

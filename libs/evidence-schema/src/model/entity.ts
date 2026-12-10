@@ -186,10 +186,10 @@ export const EvidenceEntitySchema = EntityBaseSchema.extend({
   /** Accept processing now; record the outcome separately as a confirmation. */
   asyncAcceptance: z.literal(true).optional(),
   roleRefs: z.array(EntityIdSchema).optional(),
-  /** Domain participant whose detail URI owns this pre-contract entrance. */
-  anchorRef: EntityIdSchema.optional().describe(
-    'Domain participant hosting an RFP or a standalone Proposal that does not answer an RFP.',
-  ),
+  /** Routing preference only; subject identity and multiplicity live on references. */
+  entryPlacement: z.enum(['anchored', 'top_level']).optional(),
+  /** This channel entry is for a service rather than a catalog Thing. */
+  subjectMatter: z.literal('service').optional(),
 }).strict();
 
 /** Every Participant (Party or Thing) belongs to a Domain Context. */

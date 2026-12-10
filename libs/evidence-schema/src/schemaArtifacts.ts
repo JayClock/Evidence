@@ -125,7 +125,7 @@ const contractMetadata = () => {
         ),
       ),
       {
-        if: has('anchorRef'),
+        if: { anyOf: [has('entryPlacement'), has('subjectMatter')] },
         then: fields({ kind: { enum: ['rfp', 'proposal'] } }),
       },
       {

@@ -117,7 +117,7 @@ describe('full-spectrum procurement golden model', () => {
     expect(references).toContainEqual(
       expect.objectContaining({
         sourceRef: 'c3745721-6290-50f0-9f79-e429d096c364',
-        targetRef: 'bc6efebc-98f8-52ad-a860-c006e1c9db5e',
+        targetRef: 'c751ec83-0d18-52e6-8341-cf40402fbde8',
       }),
     );
   });

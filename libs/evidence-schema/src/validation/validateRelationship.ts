@@ -2,6 +2,10 @@ import type { RefinementCtx } from 'zod';
 import type { DomainModelDocument } from '../model/document.js';
 import { domainHierarchy } from '../queries/domainHierarchy.js';
 import {
+  isChannelEvidence,
+  isNegotiationReference,
+} from '../queries/channelNegotiation.js';
+import {
   ownerContextOf,
   entitySignature,
   isContractContext,
@@ -92,7 +96,6 @@ export function signingContextsOf(
 
 interface ReferenceIssue {
   code:
-    | 'entity.proposal.anchorRef.conflictWithRfp'
     | 'relationship.cardinality'
     | 'relationship.references.endpoints'
     | 'relationship.references.crossContext'
@@ -109,15 +112,26 @@ export function* referenceConstraintIssues(
 ): Iterable<ReferenceIssue> {
   const sourceContext = ownerContextOf(source);
   const targetContext = ownerContextOf(target);
-  const answersRfp =
-    source.category === 'evidence' &&
-    source.kind === 'proposal' &&
-    entitySignature(target) === 'evidence.rfp';
-  if (answersRfp && source.anchorRef !== undefined) {
-    yield {
-      code: 'entity.proposal.anchorRef.conflictWithRfp',
-      message: 'A Proposal that answers an RFP cannot declare anchorRef.',
-    };
+  const negotiating = isChannelEvidence(source) && isChannelEvidence(target);
+  if (negotiating) {
+    if (sourceContext !== targetContext) {
+      yield {
+        code: 'relationship.references.crossContext',
+        message:
+          'Negotiating evidence must share one Pre-contract Context or both be unassigned.',
+      };
+    }
+    if (
+      source.kind === target.kind ||
+      (edge.flowKind ?? 'primary') !== 'primary'
+    ) {
+      yield {
+        code: 'relationship.references.endpoints',
+        message:
+          'Negotiation must alternate RFP and Proposal and is not a breach response.',
+      };
+    }
+    return;
   }
   const confirmsRequest =
     isFulfillmentConfirmation(source) && isFulfillmentRequest(target);
@@ -166,22 +180,6 @@ export function* referenceConstraintIssues(
     }
     return;
   }
-  if (answersRfp) {
-    if (sourceContext !== targetContext) {
-      yield {
-        code: 'relationship.references.crossContext',
-        message:
-          'Proposal and RFP must share one Pre-contract Context or both be unassigned.',
-      };
-    }
-    if (edge.flowKind !== undefined && edge.flowKind !== 'primary') {
-      yield {
-        code: 'relationship.references.endpoints',
-        message: 'A Proposal can answer an RFP, but is not a breach response.',
-      };
-    }
-    return;
-  }
   if (
     confirmsRequest ||
     (edge.flowKind === 'breach_compensation' &&
@@ -224,13 +222,9 @@ export function* referenceConstraintIssues(
     };
     return;
   }
-  if (targetContext === undefined) return;
-  if (
-    isContractEntity(source) &&
-    target.category === 'evidence' &&
-    (target.kind === 'proposal' || target.kind === 'rfp')
-  ) {
-    const preContractContext = resolve(targetContext);
+  if (isContractEntity(source) && isChannelEvidence(target)) {
+    const preContractContext =
+      targetContext === undefined ? undefined : resolve(targetContext);
     if (
       preContractContext?.category !== 'context' ||
       preContractContext.kind !== 'pre_contract'
@@ -241,8 +235,15 @@ export function* referenceConstraintIssues(
           'Contract references to a Proposal or RFP must target a Pre-contract Context.',
       };
     }
+    if ((edge.flowKind ?? 'primary') !== 'primary') {
+      yield {
+        code: 'relationship.references.endpoints',
+        message: 'Signing from a channel must use primary flow.',
+      };
+    }
     return;
   }
+  if (targetContext === undefined) return;
   if (
     sourceContext !== undefined &&
     sourceContext !== targetContext &&
@@ -401,4 +402,48 @@ export const validateRelationships = (
     }
   }
   validateDomainHierarchies(document, index, ctx);
+
+  const predecessors = new Map<
+    string,
+    { edge: RelationshipAST; position: number }[]
+  >();
+  const continued = new Set<string>();
+  for (const [position, edge] of document.relationships.entries()) {
+    if (!isNegotiationReference(edge, resolve)) continue;
+    const edges = predecessors.get(edge.sourceRef) ?? [];
+    edges.push({ edge, position });
+    predecessors.set(edge.sourceRef, edges);
+    continued.add(edge.targetRef);
+  }
+  const active = new Set<string>();
+  const seen = new Set<string>();
+  function visit(id: string) {
+    if (seen.has(id)) return;
+    seen.add(id);
+    active.add(id);
+    for (const { edge, position } of predecessors.get(id) ?? []) {
+      if (active.has(edge.targetRef)) {
+        addIssue(
+          ctx,
+          'relationship.negotiation.cycle',
+          ['relationships', position],
+          'Channel negotiation references must be acyclic.',
+          edge.id,
+        );
+      } else visit(edge.targetRef);
+    }
+    active.delete(id);
+  }
+  for (const id of predecessors.keys()) visit(id);
+  for (const [position, edge] of document.relationships.entries()) {
+    if (continued.has(edge.targetRef) && signingContextsOf(edge, resolve)) {
+      addIssue(
+        ctx,
+        'relationship.signing.nonTerminal',
+        ['relationships', position],
+        'A Contract must reference a terminal Proposal or RFP, not an earlier round.',
+        edge.id,
+      );
+    }
+  }
 };

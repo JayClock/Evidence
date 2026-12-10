@@ -343,6 +343,11 @@ describe('references endpoints', () => {
       '25cc1ca8-aa76-5b05-9b4f-cc85b10747f4',
       target,
     );
+    if (target === '95232770-9aee-515f-aaef-2b64df229d8a') {
+      document.relationships = document.relationships.filter(
+        ({ id }) => id !== 'relation.inquiry-precedes-quotation',
+      );
+    }
     document.relationships.push(reference);
     expect(validate(document).issues).toEqual([]);
     document.relationships.push({

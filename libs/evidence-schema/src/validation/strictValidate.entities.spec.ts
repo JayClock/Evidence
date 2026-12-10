@@ -168,12 +168,12 @@ describe('entity fields and ownership', () => {
     [
       '95232770-9aee-515f-aaef-2b64df229d8a',
       { anchorRef: '9e7cfa2e-e7ed-5fc0-8b6a-750c12ec6634' },
-      'entity.preContract.anchorRef.kind',
+      'entity.unknownField',
     ],
     [
       '95232770-9aee-515f-aaef-2b64df229d8a',
-      { anchorRef: 'efa2405c-bfd3-510a-a9fe-1d811e7d2f20' },
-      'entity.preContract.anchorRef.kind',
+      { entryPlacement: 'anchored' },
+      'entity.preContract.entryPlacement',
     ],
   ] as const)('rejects %s with %j (%s)', (id, fields, code) => {
     const document = baseDocument();
@@ -196,10 +196,7 @@ describe('entity fields and ownership', () => {
       'c24c6de2-36a0-59cd-9dc1-a4871d5c3eec',
       { contextRef: 'f1ce3090-1166-55d6-ab37-36bcecda11bd' },
     ],
-    [
-      '95232770-9aee-515f-aaef-2b64df229d8a',
-      { anchorRef: 'eb9e26ab-ae49-573c-881a-61725c6e7b07' },
-    ],
+    ['95232770-9aee-515f-aaef-2b64df229d8a', { entryPlacement: 'top_level' }],
   ] as const)('accepts %s with %j', (id, fields) => {
     const document = baseDocument();
     Object.assign(requireEntity(document, id), fields);
@@ -242,67 +239,35 @@ describe('entity fields and ownership', () => {
     },
   );
 
-  it.each([
-    '25cc1ca8-aa76-5b05-9b4f-cc85b10747f4',
-    '05d382d1-d743-5da3-8985-3f8277790a2c',
-    '5f4b9e51-5c38-5657-ac39-e7af452ad0e4',
-  ])('rejects an anchor on %s in the document and published schema', (id) => {
-    const document = baseDocument();
-    const evidence = requireEvidence(document, id);
-    evidence.anchorRef = 'eb9e26ab-ae49-573c-881a-61725c6e7b07';
-    expectIssue(document, 'entity.preContract.anchorRef.kind');
-    expect(validateJson(evidence)).toBe(false);
-  });
-
-  it.each([
-    'eb9e26ab-ae49-573c-881a-61725c6e7b07',
-    'c24c6de2-36a0-59cd-9dc1-a4871d5c3eec',
-  ])('accepts a standalone Proposal anchored to %s', (anchorRef) => {
-    const document = baseDocument();
-    const proposal = requireEvidence(
-      document,
-      'd1a05da0-3a76-5036-bd46-4532ecee98e7',
+  it('rejects removed anchorRef in the published schema', () => {
+    const rfp = requireEvidence(
+      baseDocument(),
+      '95232770-9aee-515f-aaef-2b64df229d8a',
     );
-    proposal.anchorRef = anchorRef;
-    requireParticipant(
-      document,
-      'c24c6de2-36a0-59cd-9dc1-a4871d5c3eec',
-    ).contextRef = 'f1ce3090-1166-55d6-ab37-36bcecda11bd';
-    document.relationships = document.relationships.filter(
-      ({ sourceRef, targetRef }) =>
-        sourceRef !== proposal.id ||
-        targetRef !== '95232770-9aee-515f-aaef-2b64df229d8a',
-    );
-
-    expect(validate(document).issues).toEqual([]);
-    expect(validateJson(proposal)).toBe(true);
-  });
-
-  it('reports the conflict on both the Proposal anchor and its RFP reference', () => {
-    const document = baseDocument();
-    const proposal = requireEvidence(
-      document,
-      'd1a05da0-3a76-5036-bd46-4532ecee98e7',
-    );
-    proposal.anchorRef = 'eb9e26ab-ae49-573c-881a-61725c6e7b07';
-
-    const { issues } = expectIssue(
-      document,
-      'entity.proposal.anchorRef.conflictWithRfp',
-    );
-    expect(issues).toEqual([
-      expect.objectContaining({
-        code: 'entity.proposal.anchorRef.conflictWithRfp',
-        path: expect.stringMatching(/^entities\[\d+\]\.anchorRef$/u),
-        objectId: proposal.id,
+    expect(
+      validateJson({
+        ...rfp,
+        anchorRef: 'eb9e26ab-ae49-573c-881a-61725c6e7b07',
       }),
-      expect.objectContaining({
-        code: 'entity.proposal.anchorRef.conflictWithRfp',
-        path: expect.stringMatching(/^relationships\[\d+\]$/u),
-        objectId: 'relation.inquiry-precedes-quotation',
-      }),
-    ]);
+    ).toBe(false);
   });
+
+  it.each([1, 'many'] as const)(
+    'requires exactly one subject for an anchored entry (%s)',
+    (max) => {
+      const document = baseDocument();
+      const rfp = requireEvidence(
+        document,
+        '95232770-9aee-515f-aaef-2b64df229d8a',
+      );
+      rfp.entryPlacement = 'anchored';
+      document.relationships.find(
+        ({ id }) => id === 'relation.rfp-product-inquiry-references-product',
+      )!.targetCardinality = { min: 1, max };
+      if (max === 1) expect(validate(document).issues).toEqual([]);
+      else expectIssue(document, 'entity.preContract.entryPlacement');
+    },
+  );
 });
 
 describe('attribute checks', () => {

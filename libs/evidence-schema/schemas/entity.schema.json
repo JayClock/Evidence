@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://jayclock.dev/fm/v11/entity.schema.json",
+  "$id": "https://jayclock.dev/fm/v12/entity.schema.json",
   "oneOf": [
     {
       "type": "object",
@@ -377,12 +377,16 @@
             "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
           }
         },
-        "anchorRef": {
+        "entryPlacement": {
           "type": "string",
-          "minLength": 36,
-          "maxLength": 36,
-          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
-          "description": "Domain participant hosting an RFP or a standalone Proposal that does not answer an RFP."
+          "enum": [
+            "anchored",
+            "top_level"
+          ]
+        },
+        "subjectMatter": {
+          "type": "string",
+          "const": "service"
         }
       },
       "required": [
@@ -689,8 +693,17 @@
         },
         {
           "if": {
-            "required": [
-              "anchorRef"
+            "anyOf": [
+              {
+                "required": [
+                  "entryPlacement"
+                ]
+              },
+              {
+                "required": [
+                  "subjectMatter"
+                ]
+              }
             ]
           },
           "then": {
