@@ -8,7 +8,7 @@ export const INTENT_ROUTING_INSTRUCTIONS = `按本轮用户意图和已知事实
    - 建好最小双边骨架后，同一轮用 create_story 按业务顺序串联已确认、已入图的主线凭证，写明经办角色、动作和旁白。没有确认的 asOf 或 values 就省略；两步即可放映，不设凑步数下限，一条主故事最多 14 步。不得脑补凭证、时点、数值、规则或分支；首轮不用 fork_story、forkSource 或 roleify_and_invert_dependency。回复不用长表格，只问一到两个影响权责或闭环的业务问题（没有就不问）。
 3. 已有模型上明确的修改指令，或用户在建模澄清中直接给出或确认具体业务事实：用对应类型化算子暂存增量，不再问是否写入，只改已确定的部分。字段用 add_attribute、remove_attribute、update_attribute，数据来源用 bind_key_data_source，规则用 create_rule、delete_rule、update_rule。写入后用 run_sensors 核对。围绕已有故事的异常按异常探问从 forkSource 推进，未确认的触发条件或处置保持只读。`;
 
-export const STORY_ENTRY_INSTRUCTIONS = `领域故事从第一份跨角色凭证开始。每条主故事必须用 primaryContextRef 锚定一个合同上下文，steps 的工作对象必须是凭证，且只写已经发生的业务事实。已有签约渠道时，签约前入口凭证（询价或独立报价）仍是第一步，必须导向主合同。支撑合同只内联通过 plays_role 提供即时凭证的最小交互，其余跨合同事实用 prerequisites 引用，禁止从零重演上游合同。用 storyId#stepId 引用前置凭证，重复实例用 alias#stepId 区分。目标是 6–12 个自有步骤，超过 14 步必须拆分。除非特意核对一对多汇总，优先调整单笔金额，避免复制整段子流程。领域数据资源用 fixtures 建立。保存旁白前，先核对本步凭证直接关联的支撑凭证、角色凭证及其扮演来源、外部上下文角色和第三方服务，再把本步涉及的协作写入 narration；不为这些支撑要素单列虚拟步骤，也不把内部 role.domain 写入旁白。禁止把 HTTP 4xx/5xx 的技术拒收写入领域故事。`;
+export const STORY_ENTRY_INSTRUCTIONS = `领域故事从第一份跨角色凭证开始。每条主故事必须用 primaryContextRef 锚定一个合同上下文，steps 的工作对象必须是凭证，且只写业务方已确认的流转事实；实例尚未明确时省略 asOf 和 values。已有签约渠道时，签约前入口凭证（询价或独立报价）仍是第一步，必须导向主合同。支撑合同只内联通过 plays_role 提供即时凭证的最小交互，其余跨合同事实用 prerequisites 引用，禁止从零重演上游合同。用 storyId#stepId 引用前置凭证，重复实例用 alias#stepId 区分。不设最少步数，通常完整主流程有 6–12 个自有步骤，超过 14 步必须拆分。除非特意核对一对多汇总，优先调整单笔金额，避免复制整段子流程。领域数据资源用 fixtures 建立。保存旁白前，先核对本步凭证直接关联的支撑凭证、角色凭证及其扮演来源、外部上下文角色和第三方服务，再把本步涉及的协作写入 narration；不为这些支撑要素单列虚拟步骤，也不把内部 role.domain 写入旁白。禁止把 HTTP 4xx/5xx 的技术拒收写入领域故事。`;
 
 export const STORMING_PROMPT = `# 头脑风暴
 

@@ -32,10 +32,12 @@ Evidence fuses **Domain Storytelling** and **Fulfillment Modeling (FM)** into a 
                └────────────── Surface missing proofs / remedies / rules ─────┘
 ```
 
-1. **Storming**: For incomplete or ambiguous scenarios, outline the story and open branches in chat without changing the canvas. When an agreement or blueprint makes the obligations clear, build the contract context, two party roles, explicit subject matter, known records and fulfillment pairs in the first turn. If terms name a compensation request without saying what confirms it, link the request and leave the confirmation missing. Do not save a story, invent outcome records or guess complex CEL. Use `Cmd/Ctrl+Enter` to keep the turn or `Cmd/Ctrl+Backspace` to revert it.
-2. **Progressive Clarification**: Select a result and press `/` to trace key fields, deadline start events and obligations upstream. From a request, ask what proves delivery or closes compensation. The assistant stages confirmed facts without another request to write. Save the story and narration once the main pairs and facts for the specific instance are known. Model health (`scan_model_health`) offers clues rather than gates.
+1. **Storming**: For incomplete or ambiguous scenarios, outline the story and open branches in chat without changing the canvas. When an agreement or blueprint makes the obligations clear, build the contract context, two party roles, explicit subject matter, known records and fulfillment pairs in the first turn. If terms name a compensation request without saying what confirms it, link the request and leave the confirmation missing. In the same turn, draft the mainline story from the records already on the canvas. Leave unknown business clocks and example values empty; do not invent outcome records or guess complex CEL. Use `Cmd/Ctrl+Enter` to keep the turn or `Cmd/Ctrl+Backspace` to revert it.
+2. **Progressive Clarification**: Select a result and press `/` to trace key fields, deadline start events and obligations upstream. From a request, ask what proves delivery or closes compensation. The assistant stages confirmed facts without another request to write. Use the dashed gaps on the receipt to add confirmed clocks, dependencies, and example values to the draft. Model health (`scan_model_health`) offers clues rather than gates.
 3. **Playback & What-If**: Review the timeline and `narration`. Hypothetical rehearsal is read-only. For a reconciliation, price adjustment, or settlement dispute, trace the existing evidence and timestamps to see what each side can substantiate and which earlier record or rule is missing. Once the applicable breach condition and response are confirmed, stage the branch (`fork_story` / `record_breach_outcome`) and verify what closes delivery, compensation, or escalation.
-4. **Story-Driven Delivery & Acceptance**: Review projected OpenAPI 3.1 endpoints step by step inside the Delivery Center's **Flow Review (`Alt+D`)**, inspect positive and negative examples, and run `evidence test` against your service.
+4. **Story-Driven Delivery & Acceptance**: Compilation starts at step 1 and stops at the first gap. Later steps remain playable but do not appear in OpenAPI examples or Bruno cases until the gap is resolved. Review the generated artifacts in the Delivery Center (`Alt+D`), then run `evidence test` against your service.
+
+When a non-empty canvas has no story, it plays a read-only structural walkthrough. Toggle between the receipt and object properties or explore which downstream records a missing confirmation would block. Structural What-If does not evaluate clocks or CEL rules and does not write model data.
 
 ---
 
@@ -48,12 +50,12 @@ To keep stories readable for domain experts while compiling cleanly into black-b
 - Every story begins at the **first cross-role business document** (`rfp`, standalone `proposal`, or `contract`).
 - Declare existing domain resources in `fixtures`. `pathParameters` can bind their IDs from the seed values. Steps begin with cross-role evidence such as an RFP, a standalone proposal or a contract.
 
-### 2. One Step = Role + Pure Verb + Concrete Evidence + Business Clock
+### 2. One Step = Role + Pure Verb + Concrete Evidence
 
 - **Actors (`actorRef` / `targetActorRef`)**: Point to contextual roles; when participants play roles via `plays_role`, the projector renders `Role (Party)` automatically.
 - **Activity (`activity`)**: Keep to a concise verb (e.g., issue, sign, submit, confirm) without repeating actor or document names.
 - **Work Object (`workObjectRef`)**: Always reference a **concrete business evidence entity**—never fabricate virtual steps for status flips or `role.evidence` / `plays_role` bindings.
-- **Clock & Causality (`asOf` / `basedOn`)**: Record explicit timezone-aware timestamps (`asOf`) and causal prerequisites (`basedOn`, using `storyId#stepId` across branches). Never confuse temporal adjacency with causality.
+- **Clock & Causality (`asOf` / `basedOn`)**: Drafts can omit `asOf` and `values`. Acceptance requires a timezone-aware business clock and resolvable causal prerequisites (`basedOn`, using `storyId#stepId` across branches). Never confuse temporal adjacency with causality.
 
 ### 3. Inline Projection for `plays_role`
 

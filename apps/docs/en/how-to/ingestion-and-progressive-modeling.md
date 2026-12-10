@@ -33,7 +33,7 @@ Paste an agreement into the dashboard composer or try the **Cloud Procurement Co
 - **Known records and links**: `batch_add_evidence_stubs` records known ownership, responsible roles, standard time fields and key data. Link explicit negotiation steps, and pair obligations with their known confirmations. Leave unknown sources for amounts or rates unset.
 - **Agreed remedies**: `record_breach_outcome` can create a compensation request and breach edge without a confirmation. For example, keep the request if an agreement names a refund application but does not say what proves repayment. Name requests from explicit obligations; do not invent names for unknown confirmations.
 
-Do not save a story, roleify cross-contract evidence, or write CEL for unmodeled capabilities such as a business calendar on the first turn. Set aside purely legal or procedural clauses, and do not combine alternative terms with baseline terms. Use `Cmd/Ctrl+Enter` to keep the turn or `Cmd/Ctrl+Backspace` to revert it. If AI is not configured, the dashboard puts the text into the editor without sending it.
+Draft the mainline story from confirmed records in the same turn. Leave unknown business clocks and example values empty. Do not roleify cross-contract evidence or write CEL for unmodeled capabilities such as a business calendar on the first turn. Set aside purely legal or procedural clauses, and do not combine alternative terms with baseline terms. Use `Cmd/Ctrl+Enter` to keep the turn or `Cmd/Ctrl+Backspace` to revert it. If AI is not configured, the dashboard puts the text into the editor without sending it.
 
 ### 3. Read a workshop service blueprint
 
