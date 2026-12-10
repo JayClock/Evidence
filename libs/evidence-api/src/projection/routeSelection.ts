@@ -13,6 +13,25 @@ export interface CandidateRouteEntry {
   selected: boolean;
 }
 
+/** Contextual reads travel with published creation entrances; global lists remain optional. */
+function includeContextualReads(
+  routes: readonly DeliveryRoute[],
+  selected: Set<string>,
+) {
+  const entrances = new Set(
+    routes
+      .filter(({ id, method }) => method === 'POST' && selected.has(id))
+      .map(({ path }) => path),
+  );
+  for (const route of routes)
+    if (
+      route.method === 'GET' &&
+      route.path.includes('{') &&
+      entrances.has(route.path)
+    )
+      selected.add(route.id);
+}
+
 export function computeLockedRouteIds(
   model: DomainModelDocument,
   routes: readonly DeliveryRoute[],
@@ -45,6 +64,7 @@ export function computeLockedRouteIds(
       if (link.rel === 'ev:result' && polls.has(link.sourceRouteId))
         locked.add(link.targetRouteId);
   }
+  includeContextualReads(routes, locked);
   return locked;
 }
 
@@ -57,9 +77,11 @@ export function resolveEffectiveRoutes(
   const lockedIds = computeLockedRouteIds(model, routes, graph);
   const optionalIds = new Set(selection?.selectedOptionalRouteIds);
   const knownIds = new Set(routes.map((route) => route.id));
+  const selectedIds = new Set([...lockedIds, ...optionalIds]);
+  includeContextualReads(routes, selectedIds);
   const candidateRoutes = routes.map((route): CandidateRouteEntry => {
     const locked = lockedIds.has(route.id);
-    const selected = locked || optionalIds.has(route.id);
+    const selected = selectedIds.has(route.id);
     return { route, locked, selected };
   });
   const diagnostics: Diagnostic[] = [...optionalIds]

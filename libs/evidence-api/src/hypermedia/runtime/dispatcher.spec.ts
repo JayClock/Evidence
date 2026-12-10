@@ -641,6 +641,221 @@ it('keeps the fulfillment ledger contextual and embeds canonical confirmation li
   });
 });
 
+it('discovers breached-request remedies in both directions and keeps branch ledgers scoped', () => {
+  const document = createProcurementModel();
+  const [sign, request, confirm] = createPaymentStory().steps;
+  const payment = document.entities.find(
+    ({ id }) => id === request!.workObjectRef,
+  )!;
+  const handoff = document.entities.find(
+    ({ key }) => key === 'evidence.bank-slip',
+  )!;
+  const refund = {
+    ...payment,
+    id: 'refund-type',
+    key: 'request.refund',
+    responsibleRoleRef: confirm!.actorRef,
+  };
+  const edge = document.relationships.find(
+    ({ id }) => id === 'relation.request-references-contract',
+  )!;
+  document.entities.push(refund);
+  document.relationships.push(
+    {
+      ...edge,
+      id: 'relation.refund-contract',
+      sourceRef: refund.id,
+      sourceCardinality: { min: 0, max: 'many' },
+    },
+    {
+      ...edge,
+      id: 'relation.refund',
+      sourceRef: refund.id,
+      sourceCardinality: { min: 0, max: 'many' },
+      targetRef: payment.id,
+      flowKind: 'breach_compensation',
+    },
+    {
+      ...edge,
+      id: 'relation.escalation',
+      sourceRef: handoff.id,
+      targetRef: payment.id,
+      sourceCardinality: { min: 0, max: 'many' },
+      flowKind: 'escalation',
+      terminalRemedyKind: 'arbitration',
+    },
+  );
+  document.rules.push({
+    ...document.rules[0]!,
+    id: 'rule.payment-breach',
+    kind: 'breach',
+    expression: 'true',
+    bindings: {},
+    trigger: { event: 'on_deadline', subjectRef: payment.id },
+  });
+  const routes = buildDeliveryRoutes(document);
+  const runtime = createFulfillmentRuntime(document, {
+    clock: () => sign!.asOf,
+    idGenerator: (key, n) => `${key}-${n}`,
+  });
+  const { handle } = createHttpDispatcher({
+    document,
+    routes,
+    hypermedia: weaveHypermedia(document, routes),
+    runtime,
+  });
+  const post = (path: string, id: string, role: string, body: object = {}) =>
+    handle({
+      method: 'POST',
+      path,
+      headers: { 'x-evidence-role': role },
+      injectedInstanceId: id,
+      body,
+    });
+  const get = (path: string, role = confirm!.actorRef, asOf?: string) =>
+    handle({ method: 'GET', path, asOf, headers: { 'x-evidence-role': role } });
+  for (const name of ['first', 'second']) {
+    expect(
+      post('/procurements', name, sign!.actorRef, { quantity: 2 }).status,
+    ).toBe(201);
+    expect(
+      post(
+        `/procurements/${name}/payment`,
+        `${name}-request`,
+        request!.actorRef,
+        { requested_minor_units: 200 },
+      ).status,
+    ).toBe(201);
+  }
+  const original = '/payment-requests/first-request';
+  expect(get(original).body._links).not.toHaveProperty('ev:escalate-bank-slip');
+  expect(
+    get(original, confirm!.actorRef, '2026-01-08T00:00:00Z'),
+  ).toMatchObject({ body: { requestState: 'breached' } });
+  expect(get(original).body._links).not.toHaveProperty('ev:confirm-payment');
+  for (const route of routes.filter(
+    ({ method, breachBranch }) => method === 'POST' && breachBranch,
+  )) {
+    const role = route.allowedPartyRoleRefs[0]!;
+    const links = get(original, role).body._links as Record<
+      string,
+      { href: string }
+    >;
+    const rel =
+      route.purpose === 'escalate'
+        ? 'ev:escalate-bank-slip'
+        : 'ev:compensate-refund';
+    expect(links, route.id).toHaveProperty(rel);
+    const href = links[rel]!.href;
+    const body =
+      route.purpose === 'escalate' ? {} : { requested_minor_units: 200 };
+    const result = post(href, route.purpose, role, body);
+    expect(result).toMatchObject({
+      status: 201,
+      body: { _links: { 'ev:breached-request': { href: original } } },
+    });
+    expect(get(original, role).body._links).toMatchObject({
+      'ev:remedy': expect.arrayContaining([
+        expect.objectContaining({ href: result.headers.Location }),
+      ]),
+    });
+    expect(get(href, role)).toMatchObject({ status: 200, body: { total: 1 } });
+    expect(get(href.replace('/first/', '/second/'), role)).toMatchObject({
+      status: 200,
+      body: { total: 0 },
+    });
+  }
+});
+
+it('binds chained confirmations to their own predecessor, not another receipt of the same type', () => {
+  const document = createProcurementModel();
+  // This request remains open for the follow-up receipt.
+  document.rules = document.rules.filter(({ kind }) => kind !== 'completion');
+  const [sign, request, confirm] = createPaymentStory().steps;
+  const first = document.entities.find(
+    ({ id }) => id === confirm!.workObjectRef,
+  )!;
+  document.entities.push({
+    ...first,
+    id: 'confirmation-review',
+    key: 'confirmation.review',
+  });
+  const edge = document.relationships.find(
+    ({ id }) => id === 'relation.confirmation-references-request',
+  )!;
+  document.relationships.push({
+    ...edge,
+    id: 'relation.review-payment',
+    sourceRef: 'confirmation-review',
+    targetRef: first.id,
+  });
+  const routes = buildDeliveryRoutes(document);
+  const runtime = createFulfillmentRuntime(document, {
+    clock: () => sign!.asOf,
+    idGenerator: (key, n) => `${key}-${n}`,
+  });
+  const { handle } = createHttpDispatcher({
+    document,
+    routes,
+    hypermedia: weaveHypermedia(document, routes),
+    runtime,
+  });
+  for (const id of ['one', 'two']) {
+    expect(
+      runtime.dispatch({
+        entityRef: sign!.workObjectRef,
+        actingRoleRef: sign!.actorRef,
+        callerInputs: { quantity: 2 },
+        parentInstanceIds: [],
+        injectedInstanceId: `contract-${id}`,
+      }).ok,
+    ).toBe(true);
+    expect(
+      runtime.dispatch({
+        entityRef: request!.workObjectRef,
+        actingRoleRef: request!.actorRef,
+        callerInputs: { requested_minor_units: 200 },
+        parentInstanceIds: [`contract-${id}`],
+        injectedInstanceId: `request-${id}`,
+      }).ok,
+    ).toBe(true);
+    expect(
+      runtime.dispatch({
+        entityRef: first.id,
+        actingRoleRef: confirm!.actorRef,
+        callerInputs: { paid_minor_units: 200 },
+        parentInstanceIds: [`request-${id}`],
+        injectedInstanceId: `receipt-${id}`,
+      }).ok,
+    ).toBe(true);
+  }
+  expect(
+    runtime.dispatch({
+      entityRef: 'confirmation-review',
+      actingRoleRef: confirm!.actorRef,
+      callerInputs: { paid_minor_units: 200 },
+      parentInstanceIds: ['receipt-one'],
+      injectedInstanceId: 'review',
+    }),
+  ).toMatchObject({ ok: true });
+  const get = (path: string) =>
+    handle({
+      method: 'GET',
+      path,
+      headers: { 'x-evidence-role': confirm!.actorRef },
+    });
+  const reviewPath = '/reviews/review';
+  expect(get('/payment-confirmations/receipt-one').body._links).toMatchObject({
+    'ev:downstream': [{ href: reviewPath }],
+  });
+  expect(
+    get('/payment-confirmations/receipt-two').body._links,
+  ).not.toHaveProperty('ev:downstream');
+  expect(get(reviewPath).body._links).toMatchObject({
+    'ev:upstream': [{ href: '/payment-confirmations/receipt-one' }],
+  });
+});
+
 it('keeps capability metadata in memory and publishes upstream failures on the wire', () => {
   const document = createCapabilityModel();
   const routes = buildDeliveryRoutes(document);

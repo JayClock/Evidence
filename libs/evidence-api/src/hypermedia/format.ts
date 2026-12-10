@@ -106,10 +106,10 @@ export const halLinksFor = (
   const outgoing = links.filter((link) => link.sourceRouteId === routeId);
   for (const edge of outgoing) {
     const { rel, href, cardinality, templated, name } = edge;
-    // Static examples cannot choose the proposal of a contract with several entrances.
+    // Static examples cannot select a causal owner when several entrances are possible.
     if (
       templated &&
-      isEvidenceOwnerLink(edge) &&
+      (isEvidenceOwnerLink(edge) || rel === 'ev:breached-request') &&
       outgoing.some((other) => other !== edge && other.rel === rel)
     )
       continue;

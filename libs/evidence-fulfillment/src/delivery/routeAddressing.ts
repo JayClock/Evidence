@@ -806,9 +806,10 @@ export const buildRouteAddresses = (
       ...(compensation ? { requestRef: dependent.id } : {}),
     };
     const primary = topLevel(dependent.id);
-    const shape = compensation
-      ? requestAddresses.get(dependent.id)?.entrance.shape
-      : childShape(graph, edge.targetRef, dependent.id);
+    const shape =
+      compensation && edge.sourceCardinality === undefined
+        ? requestAddresses.get(dependent.id)?.entrance.shape
+        : childShape(graph, edge.targetRef, dependent.id);
     if (shape === undefined) continue;
     const upstream = downstreamOf(edge.targetRef, parent.entrance);
     const entrance = address(
@@ -949,31 +950,18 @@ export const buildRouteAddresses = (
       undefined,
       primary,
     );
-    if (append) {
-      const ledgerOwner =
-        owner === parent.root || branchEntities.has(request!.id)
-          ? owner
-          : parent.entrance;
+    if (append)
       add(
         id,
         contextRef,
-        address(
-          ledgerOwner.itemPath + '/' + action,
-          id,
-          'collection',
-          ledgerOwner,
-        ),
+        entrance,
         'read',
         '读取资源集合',
         exclusiveRefs,
         'list',
         primary,
       );
-      if (ledgerOwner !== owner)
-        contextualRead(contextRef, entrance, primary, exclusiveRefs);
-    } else {
-      contextualRead(contextRef, entrance, primary, exclusiveRefs);
-    }
+    else contextualRead(contextRef, entrance, primary, exclusiveRefs);
   }
   const projectedDetails = new Set(
     routes

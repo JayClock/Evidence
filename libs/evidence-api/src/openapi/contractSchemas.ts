@@ -1,6 +1,7 @@
 import type { OpenAPIRegistry } from '@asteasolutions/zod-to-openapi';
 import type { DeliveryField, DeliveryRoute } from '../projection/routes.js';
 import { SHARED_REQUEST_IDS } from '../projection/routes.js';
+import { isProposalContractRead } from '../projection/routeHelpers.js';
 import { componentName } from '../shared/primitives.js';
 import { halSelf } from '../hypermedia/format.js';
 import { valueSchemaFor, z } from './zodSchemas.js';
@@ -94,6 +95,9 @@ export const registerSchemas = (
   routes: readonly DeliveryRoute[],
 ) => {
   const { items, collections } = schemaRoutesOf(routes);
+  const indexedContracts = new Set(
+    routes.filter(isProposalContractRead).map(({ entityRef }) => entityRef),
+  );
   const itemSchemas = new Map<string, z.ZodType<unknown>>();
   const collectionSchemas = new Map<string, z.ZodType<unknown>>();
   const error = registry.register(errorResponseName, errorResponse);
@@ -173,6 +177,8 @@ export const registerSchemas = (
         requiredIds.has(field.name) ? schema : schema.optional(),
       ]),
     );
+    // An index can identify a contract even if the model has no explicit ID attribute.
+    if (indexedContracts.has(ref)) summaryShape.id ??= z.string().optional();
     const summary = registry.register(
       summaryName(route.entityKey),
       z

@@ -12,7 +12,7 @@ const model = createAcceptanceModel();
 const routes = buildDeliveryRoutes(model);
 
 describe('route selection', () => {
-  it('locks story commands and their canonical reads while keeping lists optional', () => {
+  it('locks story commands and their contextual and canonical reads, but not global lists', () => {
     const minimum = resolveEffectiveRoutes(model, routes);
     const commands = minimum.effectiveRoutes.filter(
       ({ method }) => method === 'POST',
@@ -39,11 +39,18 @@ describe('route selection', () => {
         selected: true,
       });
     }
-    expect(
-      minimum.candidateRoutes.filter(
-        ({ route }) => route.responseShape === 'collection',
-      ),
-    ).not.toContainEqual(expect.objectContaining({ locked: true }));
+    for (const entry of minimum.candidateRoutes) {
+      if (entry.route.responseShape === 'collection')
+        expect(entry.locked).toBe(
+          commands.some(({ path }) => path === entry.route.path),
+        );
+    }
+    for (const command of commands.filter(({ path }) => path.includes('{')))
+      expect(minimum.candidateRoutes).toContainEqual({
+        route: expect.objectContaining({ method: 'GET', path: command.path }),
+        locked: true,
+        selected: true,
+      });
     const [formerlyOptional] = minimum.effectiveRoutes.filter(
       ({ method }) => method === 'GET',
     );
