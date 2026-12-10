@@ -94,47 +94,40 @@ describe('full-spectrum model lifecycle acceptance', () => {
     }
   });
 
-  it.each(['simplified', 'standard'] as const)(
-    'projects every procurement entity, modeled relationship and signing party in %s mode',
-    (mode) => {
-      const model = fullSpectrumModel();
-      const graph = createModelSession({ document: model }).getGraph();
-      const layout = computeFulfillmentLayout(graph, mode);
-      const entities = [
-        ...layout.nodeById.keys(),
-        ...layout.contextGroupById.keys(),
-      ].sort();
-      expect(entities).toHaveLength(35);
-      expect(entities).toEqual(model.entities.map((e) => e.id).sort());
-      const modeled = layout.edges.filter((e) => e.kind !== 'role_refs');
-      expect(modeled).toHaveLength(32);
-      expect(
-        modeled
-          .map((e) => [e.relationshipId, e.kind, e.sourceRef, e.targetRef])
-          .sort(),
-      ).toEqual(
-        model.relationships
-          .map((r) => [r.id, r.kind, r.sourceRef, r.targetRef])
-          .sort(),
-      );
-      expect(layout.edges.filter((e) => e.kind === 'role_refs')).toHaveLength(
-        4,
-      );
-    },
-  );
+  it('projects every procurement entity, modeled relationship and signing party', () => {
+    const model = fullSpectrumModel();
+    const graph = createModelSession({ document: model }).getGraph();
+    const layout = computeFulfillmentLayout(graph);
+    const entities = [
+      ...layout.nodeById.keys(),
+      ...layout.contextGroupById.keys(),
+    ].sort();
+    expect(entities).toHaveLength(35);
+    expect(entities).toEqual(model.entities.map((e) => e.id).sort());
+    const modeled = layout.edges.filter((e) => e.kind !== 'role_refs');
+    expect(modeled).toHaveLength(32);
+    expect(
+      modeled
+        .map((e) => [e.relationshipId, e.kind, e.sourceRef, e.targetRef])
+        .sort(),
+    ).toEqual(
+      model.relationships
+        .map((r) => [r.id, r.kind, r.sourceRef, r.targetRef])
+        .sort(),
+    );
+    expect(layout.edges.filter((e) => e.kind === 'role_refs')).toHaveLength(4);
+  });
 
-  it('does not create history or lose selection when changing density, including undo and redo', () => {
+  it('does not create history or lose selection when laying out the graph, including undo and redo', () => {
     const session = createModelSession({ document: fullSpectrumModel() });
     session.select('71b1c7b5-ecf9-58b5-bad3-6e3593bb3f7d');
     const before = session.getDocument();
-    for (const density of ['simplified', 'standard'] as const) {
-      computeFulfillmentLayout(session.getGraph(), density);
-      expect(session.canUndo()).toBe(false);
-      expect(session.getDocument()).toBe(before);
-      expect(primaryNodeIdOf(session.getSelection())).toBe(
-        '71b1c7b5-ecf9-58b5-bad3-6e3593bb3f7d',
-      );
-    }
+    computeFulfillmentLayout(session.getGraph());
+    expect(session.canUndo()).toBe(false);
+    expect(session.getDocument()).toBe(before);
+    expect(primaryNodeIdOf(session.getSelection())).toBe(
+      '71b1c7b5-ecf9-58b5-bad3-6e3593bb3f7d',
+    );
     session.dispatch({
       operator: 'rename_entity',
       input: {

@@ -1380,7 +1380,7 @@ describe('EditorScreen', () => {
         container.querySelector(
           '[data-node-id="5afa0590-beb3-53e9-a423-4578e2f61936"]',
         ),
-      ).toHaveStyle({ height: '156px' }),
+      ).toHaveStyle({ height: '64px' }),
     );
     // Undo has no history to walk, and the hub reports that instead of the
     // header, which no longer carries a greyed-out history button.

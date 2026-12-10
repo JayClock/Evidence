@@ -90,7 +90,6 @@ const EditorWorkspace = ({
   const session = useEditorSession(
     project,
     model,
-    surfaces.viewMode,
     persistenceId,
     surfaces.collapsedContextIds,
   );

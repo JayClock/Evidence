@@ -8,7 +8,6 @@ import {
 } from '@evidence/schema';
 import {
   collapseContextProjection,
-  type CanvasViewMode,
   type CollapsedContextProjection,
   type DomainGraphLayout,
 } from '@evidence/canvas-interaction';
@@ -57,7 +56,6 @@ const errorMessage = (cause: unknown) =>
 export const useEditorSession = (
   project: EvidenceProjectSummary,
   session: ModelSession,
-  viewMode: CanvasViewMode = 'simplified',
   persistenceId?: string,
   collapsedContextIds: ReadonlySet<string> = EXPANDED,
 ): EditorSessionController => {
@@ -209,7 +207,7 @@ export const useEditorSession = (
       validation: session.validate(),
     };
   }, [project, session, version]);
-  const placement = useGraphLayout(snapshot.graph, viewMode);
+  const placement = useGraphLayout(snapshot.graph);
   const canvas = useMemo(() => {
     const projection = collapseContextProjection({
       graph: snapshot.graph,
@@ -218,9 +216,9 @@ export const useEditorSession = (
     const visible =
       projection.graph === snapshot.graph
         ? placement
-        : placeGraph(projection.graph, viewMode, projection);
+        : placeGraph(projection.graph, projection);
     return { projection, ...visible };
-  }, [snapshot.graph, collapsedContextIds, placement, viewMode]);
+  }, [snapshot.graph, collapsedContextIds, placement]);
   return {
     state: {
       ...snapshot,

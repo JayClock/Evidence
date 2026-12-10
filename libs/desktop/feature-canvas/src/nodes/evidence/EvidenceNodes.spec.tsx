@@ -53,10 +53,9 @@ describe('evidence node strategies', () => {
   it('never displays a single party or owner on a contract, even if provided in the summary', () => {
     const doc = createDesktopFixture();
     const id = '35f8cb1d-50ea-5a11-a3d0-20b967bfd12a';
-    const node = computeFulfillmentLayout(
-      createDomainGraph(doc),
-      'standard',
-    ).nodeById.get(id)!;
+    const node = computeFulfillmentLayout(createDomainGraph(doc)).nodeById.get(
+      id,
+    )!;
     const summary = summarizeCards(doc).get(
       '9f790b4d-f91f-59f1-afa0-5408679f49dd',
     )!;
@@ -176,7 +175,7 @@ describe('evidence node strategies', () => {
   it('keeps an accessible responsibility in bounds and hides detail only in simplified mode', () => {
     const document = createDesktopFixture();
     const graph = createDomainGraph(document);
-    const node = computeFulfillmentLayout(graph, 'standard').nodeById.get(
+    const node = computeFulfillmentLayout(graph).nodeById.get(
       '9f790b4d-f91f-59f1-afa0-5408679f49dd',
     )!;
     const props = {
@@ -223,7 +222,7 @@ describe('evidence node strategies', () => {
       '交付完成（Delivery Completion）',
     );
     expect(card).toHaveStyle({
-      height: '156px',
+      height: '104px',
       backgroundColor: 'var(--color-surface)',
       borderLeftColor: CATEGORY_TOKENS.evidence.stroke,
     });
@@ -234,9 +233,7 @@ describe('evidence node strategies', () => {
     fireEvent.click(card, { ctrlKey: true });
     expect(props.onSelect).toHaveBeenLastCalledWith(node.nodeId, true);
 
-    const compact = computeFulfillmentLayout(graph, 'simplified').nodeById.get(
-      node.nodeId,
-    )!;
+    const compact = computeFulfillmentLayout(graph).nodeById.get(node.nodeId)!;
     rerender(
       <TestLeafNode {...props} node={compact} viewMode="simplified" selected />,
     );
@@ -258,7 +255,7 @@ describe('evidence node strategies', () => {
     expect(within(card).getByLabelText(/^履行时段/)).toBeVisible();
     expect(within(card).queryByText('履约请求')).toBeNull();
     expect(card).toHaveStyle({
-      height: '82px',
+      height: '104px',
       borderWidth: '1px',
       borderLeftColor: CATEGORY_TOKENS.evidence.borderMuted,
       backgroundColor: CATEGORY_TOKENS.evidence.businessFill,

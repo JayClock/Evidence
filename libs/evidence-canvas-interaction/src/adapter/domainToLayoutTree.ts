@@ -9,7 +9,7 @@ import {
   getNodeDescriptor,
   resolveEntityNodeType,
 } from '../layout/nodeDescriptors.js';
-import type { CanvasViewMode, LayoutEdgeKind } from '../layout/types.js';
+import type { LayoutEdgeKind } from '../layout/types.js';
 import type { LayoutTreeNode } from './layoutTree.js';
 
 // Internal ids cannot collide with ids authored in a document.
@@ -52,7 +52,6 @@ export const canvasRelationships = (
 /** Construct a fresh compound tree without changing the document or indexes. */
 export const buildLayoutTree = (
   graph: DomainGraph,
-  viewMode: CanvasViewMode = 'standard',
   collapsedPlaceholderIds?: ReadonlySet<string>,
 ): LayoutTreeNode => {
   const nodes = new Map<string, LayoutTreeNode>();
@@ -64,7 +63,7 @@ export const buildLayoutTree = (
     nodes.set(entity.id, {
       id: entity.id,
       nodeType,
-      ...descriptor.measureSize(viewMode),
+      ...descriptor.size,
       ...(descriptor.isContainer && { children: [] }),
     });
   }

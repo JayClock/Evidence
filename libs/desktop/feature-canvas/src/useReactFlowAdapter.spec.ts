@@ -18,7 +18,7 @@ import { boundsOf, convertLayoutToReactFlow } from './useReactFlowAdapter';
 
 const document = createDesktopFixture();
 const graph = createDomainGraph(document);
-const layout = computeFulfillmentLayout(graph, 'standard');
+const layout = computeFulfillmentLayout(graph);
 const summaries = summarizeCards(document);
 
 const convert = (
@@ -57,11 +57,7 @@ describe('convertLayoutToReactFlow', () => {
       graph: sourceGraph,
       collapsedContextIds: new Set(['folded']),
     });
-    const layout = computeFulfillmentLayout(
-      projection.graph,
-      'simplified',
-      projection,
-    );
+    const layout = computeFulfillmentLayout(projection.graph, projection);
     const { nodes } = convert({
       graph: sourceGraph,
       layout,
@@ -74,7 +70,7 @@ describe('convertLayoutToReactFlow', () => {
         type: 'virtual.collapsed_context',
         selectable: false,
         initialWidth: 220,
-        initialHeight: 82,
+        initialHeight: 104,
       },
     ]);
   });

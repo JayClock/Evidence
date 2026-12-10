@@ -60,7 +60,7 @@ const quickActions = () => ({
 });
 const document = createDesktopFixture();
 const graph = createDomainGraph(document);
-const layout = computeFulfillmentLayout(graph, 'standard');
+const layout = computeFulfillmentLayout(graph);
 
 it('separates both cardinality chips on short routes and leaves a single label on its line', () => {
   const route = [
@@ -186,7 +186,7 @@ describe('CanvasViewport', () => {
     setup({
       document: emptyDocument,
       graph: emptyGraph,
-      layout: computeFulfillmentLayout(emptyGraph, 'standard'),
+      layout: computeFulfillmentLayout(emptyGraph),
     });
     const bar = within(screen.getByRole('region', { name: '画布意图栏' }));
     expect(
@@ -389,7 +389,7 @@ describe('CanvasViewport', () => {
     const doc = createDesktopStoryFixture();
     const story = doc.stories[0]!;
     const graph = createDomainGraph(doc);
-    const layout = computeFulfillmentLayout(graph, 'standard');
+    const layout = computeFulfillmentLayout(graph);
     const flow = computeFlowHighlight({
       graph,
       layout,
@@ -547,7 +547,7 @@ describe('CanvasViewport', () => {
     const onInspect = vi.fn();
     const edgeId = 'relation.confirmation-references-request';
     const renderCanvas = (viewMode: 'simplified' | 'standard') => {
-      const layout = computeFulfillmentLayout(graph, viewMode);
+      const layout = computeFulfillmentLayout(graph);
       const flowHighlight = computeFlowHighlight({
         graph,
         layout,
@@ -643,7 +643,7 @@ describe('CanvasViewport', () => {
       label: '依据采购协议',
     });
     const graph = createDomainGraph(doc);
-    const layout = computeFulfillmentLayout(graph, 'standard');
+    const layout = computeFulfillmentLayout(graph);
     const flow = computeFlowHighlight({
       graph,
       layout,
@@ -979,11 +979,7 @@ describe('CanvasViewport', () => {
       graph,
       collapsedContextIds: new Set(['43c9fe2c-cf53-5cc3-ae8d-3957647a3d98']),
     });
-    const layout = computeFulfillmentLayout(
-      projection.graph,
-      'standard',
-      projection,
-    );
+    const layout = computeFulfillmentLayout(projection.graph, projection);
     const flow = computeFlowHighlight({
       graph,
       layout,
@@ -1114,7 +1110,7 @@ describe('CanvasViewport', () => {
     const { container } = setup({
       document: doc,
       graph,
-      layout: computeFulfillmentLayout(graph, 'standard'),
+      layout: computeFulfillmentLayout(graph),
     });
     expect(
       container.querySelector(
@@ -1141,7 +1137,7 @@ describe('CanvasViewport', () => {
       const { container } = setup({
         graph: g,
         document: model,
-        layout: computeFulfillmentLayout(g, 'standard'),
+        layout: computeFulfillmentLayout(g),
       });
       const ref = container.querySelector('[data-edge-kind="references"]')!;
       expect(
@@ -1246,7 +1242,7 @@ describe('CanvasViewport', () => {
     const { container } = setup({
       document: model,
       graph: modelGraph,
-      layout: computeFulfillmentLayout(modelGraph, 'standard'),
+      layout: computeFulfillmentLayout(modelGraph),
     });
     const card = (id: string) =>
       container.querySelector(`[data-node-id="${id}"]`)!;
@@ -1355,11 +1351,7 @@ describe('CanvasViewport', () => {
       document: model,
       graph,
       projection,
-      layout: computeFulfillmentLayout(
-        projection.graph,
-        'standard',
-        projection,
-      ),
+      layout: computeFulfillmentLayout(projection.graph, projection),
     });
     const edge = screen.getByLabelText(/引用：交付确认.*交付请求/);
     const line = edge.querySelector('[data-edge-line]')!;
@@ -1468,11 +1460,7 @@ describe('CanvasViewport', () => {
           graph={graph}
           document={document}
           projection={projection}
-          layout={computeFulfillmentLayout(
-            projection.graph,
-            'simplified',
-            projection,
-          )}
+          layout={computeFulfillmentLayout(projection.graph, projection)}
           viewMode="simplified"
           onFoldContext={(_id, next) => setCollapsed(next)}
           selection={{ kind: 'none' as const }}
@@ -1495,7 +1483,6 @@ describe('CanvasViewport', () => {
     });
     const bounds = computeFulfillmentLayout(
       projection.graph,
-      'simplified',
       projection,
     ).bounds;
     const { x, y, zoom } = getViewportForBounds(bounds, 900, 600, 0.1, 2, 0.08);

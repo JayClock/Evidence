@@ -25,7 +25,7 @@ it('renders an opaque placeholder id as an expandable Flow target, never an insp
   const placeholders = new Map([
     [entity.id, [{ contextId: 'bank', label: entity.label, requestCount: 2 }]],
   ]);
-  const layout = computeFulfillmentLayout(createDomainGraph(doc), 'standard', {
+  const layout = computeFulfillmentLayout(createDomainGraph(doc), {
     collapsedPlaceholderIds: new Set([entity.id]),
     placeholders,
   });

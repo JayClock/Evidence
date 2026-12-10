@@ -28,9 +28,7 @@ it.each([
     doc.entities.push(entity);
     const graph = createDomainGraph(doc);
     const summary = summarizeCards(doc).get(entity.id)!;
-    const standard = computeFulfillmentLayout(graph, 'standard').nodeById.get(
-      entity.id,
-    )!;
+    const standard = computeFulfillmentLayout(graph).nodeById.get(entity.id)!;
     const { rerender } = render(
       <TestLeafNode node={standard} viewMode="standard" summary={summary} />,
     );
@@ -40,9 +38,7 @@ it.each([
     expect(card).toHaveTextContent(`<${diagramType}>`);
     expect(card).toHaveTextContent(`${entity.id} · ${entity.name}`);
     expect(card.querySelector('[data-card-meta]')).toBeInTheDocument();
-    const compact = computeFulfillmentLayout(graph, 'simplified').nodeById.get(
-      entity.id,
-    )!;
+    const compact = computeFulfillmentLayout(graph).nodeById.get(entity.id)!;
     rerender(
       <TestLeafNode node={compact} viewMode="simplified" summary={summary} />,
     );
@@ -64,7 +60,7 @@ it('distinguishes compact pills from an evidence socket and omits badges on the 
     label: '凭单',
     contextRef: 'e0d0675e-06b3-5915-af89-0107287723fe',
   });
-  const layout = computeFulfillmentLayout(createDomainGraph(doc), 'simplified');
+  const layout = computeFulfillmentLayout(createDomainGraph(doc));
   const summaries = summarizeCards(doc);
   const props = {
     selected: false,

@@ -6,7 +6,6 @@ import type {
   RoleEntityAST,
 } from '@evidence/schema';
 import type { Size } from '../geometry.js';
-import type { CanvasViewMode } from './types.js';
 
 export type ContextNodeType = `context.${ContextKind}`;
 export type EntityLeafNodeType =
@@ -24,16 +23,12 @@ export interface NodeDescriptor<T extends CanvasNodeType = CanvasNodeType> {
   isContainer: boolean;
   isVirtual: boolean;
   shape: 'container' | 'interval' | 'moment' | 'card' | 'pill';
-  measureSize: (viewMode: CanvasViewMode) => Size;
+  readonly size: Readonly<Size>;
 }
 
-const containerSize = (): Size => ({ width: 260, height: 84 });
-const cardSize = (viewMode: CanvasViewMode): Size => ({
-  width: 220,
-  height: viewMode === 'simplified' ? 82 : 156,
-});
-const pillSize = (viewMode: CanvasViewMode): Size =>
-  viewMode === 'simplified' ? { width: 180, height: 54 } : cardSize(viewMode);
+const CONTAINER_SIZE = { width: 260, height: 84 } as const;
+const CARD_SIZE = { width: 220, height: 104 } as const;
+const COMPACT_SIZE = { width: 180, height: 64 } as const;
 
 function describe<T extends CanvasNodeType>(
   type: T,
@@ -45,12 +40,12 @@ function describe<T extends CanvasNodeType>(
     shape,
     isContainer: shape === 'container',
     isVirtual,
-    measureSize:
+    size:
       shape === 'container'
-        ? containerSize
+        ? CONTAINER_SIZE
         : shape === 'pill'
-          ? pillSize
-          : cardSize,
+          ? COMPACT_SIZE
+          : CARD_SIZE,
   };
 }
 

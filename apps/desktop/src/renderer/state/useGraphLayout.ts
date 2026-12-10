@@ -4,7 +4,6 @@ import {
   computeFulfillmentLayout,
   type CollapsedContextProjection,
   EMPTY_GRAPH_LAYOUT,
-  type CanvasViewMode,
   type DomainGraphLayout,
 } from '@evidence/canvas-interaction';
 
@@ -19,12 +18,11 @@ const EMPTY_LAYOUT: DomainGraphLayout = {
 
 export const placeGraph = (
   graph: DomainGraph,
-  viewMode: CanvasViewMode,
   projection?: CollapsedContextProjection,
 ) => {
   try {
     return {
-      layout: computeFulfillmentLayout(graph, viewMode, projection),
+      layout: computeFulfillmentLayout(graph, projection),
       layoutError: null,
     };
   } catch (error) {
@@ -35,6 +33,6 @@ export const placeGraph = (
   }
 };
 
-/** Selection and playback updates must not recompute journey geometry. */
-export const useGraphLayout = (graph: DomainGraph, viewMode: CanvasViewMode) =>
-  useMemo(() => placeGraph(graph, viewMode), [graph, viewMode]);
+/** Lens, selection and playback updates must not recompute journey geometry. */
+export const useGraphLayout = (graph: DomainGraph) =>
+  useMemo(() => placeGraph(graph), [graph]);

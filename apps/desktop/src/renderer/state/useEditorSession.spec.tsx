@@ -17,9 +17,7 @@ const setup = () => {
   const document = createDesktopFixture();
   const project = projectSummary();
   const session = createModelSession({ document });
-  const hook = renderHook(() =>
-    useEditorSession(project, session, 'simplified', 'editor'),
-  );
+  const hook = renderHook(() => useEditorSession(project, session, 'editor'));
   const edit = (label: string, turnId?: string) =>
     act(() =>
       hook.result.current.state.session.dispatch(

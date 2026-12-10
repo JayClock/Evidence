@@ -87,137 +87,136 @@ describe('fulfillment topology', () => {
     ).toBe(true);
   });
 
-  it.each(['simplified', 'standard'] as const)(
-    'places the procurement topology and routes every edge clear of every card in %s mode',
-    (mode) => {
-      const layout = computeFulfillmentLayout(graph, mode);
-      const context = (id: string) => layout.contextGroupById.get(id)!.worldBox;
-      const node = (id: string) => layout.nodeById.get(id)!.worldBox;
-      const fulfillmentFrames = layout.contextGroups
-        .filter((group) => group.entity.kind !== 'domain')
-        .map((group) => group.worldBox);
+  it('places the procurement topology and routes every edge clear of every card', () => {
+    const layout = computeFulfillmentLayout(graph);
+    const context = (id: string) => layout.contextGroupById.get(id)!.worldBox;
+    const node = (id: string) => layout.nodeById.get(id)!.worldBox;
+    const fulfillmentFrames = layout.contextGroups
+      .filter((group) => group.entity.kind !== 'domain')
+      .map((group) => group.worldBox);
+    expect(new Set(fulfillmentFrames.map((box) => box.x)).size).toBeGreaterThan(
+      1,
+    );
+    expect(new Set(fulfillmentFrames.map((box) => box.y)).size).toBeGreaterThan(
+      1,
+    );
+    const macroBoxes = [
+      ...layout.contextGroups.map(
+        (c) => boundsOfRects([c.worldBox, ...c.nodeIds.map(node)])!,
+      ),
+      ...layout.nodes
+        .filter((n) => n.contextId === null)
+        .map((n) => n.worldBox),
+    ];
+    for (const [i, box] of macroBoxes.entries()) {
+      expect(rectContainsRect(layout.bounds, box)).toBe(true);
+      for (const other of macroBoxes.slice(i + 1)) {
+        expect(
+          Math.max(
+            box.x - rectRight(other),
+            other.x - rectRight(box),
+            box.y - rectBottom(other),
+            other.y - rectBottom(box),
+          ),
+        ).toBeGreaterThanOrEqual(64);
+      }
+    }
+    for (const edge of graph.relationships())
+      expect(layout.edgeById.has(edge.id)).toBe(true);
+    const catalog = context('bf0d3c5d-1f1b-539e-b0e9-6a54e9983fc5');
+    for (const id of [
+      '53399625-f37d-5aaf-a4fe-01ff55635f6c',
+      '5c25be2a-e787-564d-98e0-cbc6ad654b6a',
+    ]) {
+      expect(rectContainsRect(catalog, node(id))).toBe(true);
+    }
+    for (const [id, side] of [
+      ['96254122-7a47-55f3-988a-ea59058a9ef8', 'right'],
+      ['2948f16a-e867-5918-8953-f33479fd795e', 'left'],
+      ['b960a758-93f4-564c-bcdc-453180463cc0', 'bottom'],
+      ['6e8e4c02-d565-5017-924a-489c12e30653', 'bottom'],
+    ] as const) {
+      const placed = layout.nodeById.get(id)!;
+      expect(placed.straddlesBoundary).toBe(true);
+      const center = rectCenter(placed.worldBox);
+      const host = context(placed.contextId!);
+      expect(side === 'bottom' ? center.y : center.x).toBe(
+        side === 'bottom'
+          ? rectBottom(host)
+          : side === 'left'
+            ? host.x
+            : rectRight(host),
+      );
+    }
+    for (const [i, n] of layout.nodes.entries()) {
+      if (n.nodeType.startsWith('evidence.')) {
+        expect(n.box).toMatchObject({ width: 220, height: 104 });
+      } else if (
+        n.nodeType === 'role.party' ||
+        n.nodeType.startsWith('participant.')
+      ) {
+        expect(n.box).toMatchObject({ width: 180, height: 64 });
+      }
+      expect(rectContainsRect(layout.bounds, n.worldBox)).toBe(true);
+      if (n.contextId) {
+        const owner = context(n.contextId);
+        expect(n.box.x + owner.x).toBe(n.worldBox.x);
+        expect(n.box.y + owner.y).toBe(n.worldBox.y);
+        expect(rectContainsRect(owner, n.worldBox)).toBe(!n.straddlesBoundary);
+      }
       expect(
-        new Set(fulfillmentFrames.map((box) => box.x)).size,
-      ).toBeGreaterThan(1);
-      expect(
-        new Set(fulfillmentFrames.map((box) => box.y)).size,
-      ).toBeGreaterThan(1);
-      const macroBoxes = [
-        ...layout.contextGroups.map(
-          (c) => boundsOfRects([c.worldBox, ...c.nodeIds.map(node)])!,
-        ),
-        ...layout.nodes
-          .filter((n) => n.contextId === null)
-          .map((n) => n.worldBox),
-      ];
-      for (const [i, box] of macroBoxes.entries()) {
-        expect(rectContainsRect(layout.bounds, box)).toBe(true);
-        for (const other of macroBoxes.slice(i + 1)) {
-          expect(
-            Math.max(
-              box.x - rectRight(other),
-              other.x - rectRight(box),
-              box.y - rectBottom(other),
-              other.y - rectBottom(box),
-            ),
-          ).toBeGreaterThanOrEqual(64);
-        }
-      }
-      for (const edge of graph.relationships())
-        expect(layout.edgeById.has(edge.id)).toBe(true);
-      const catalog = context('bf0d3c5d-1f1b-539e-b0e9-6a54e9983fc5');
-      for (const id of [
-        '53399625-f37d-5aaf-a4fe-01ff55635f6c',
-        '5c25be2a-e787-564d-98e0-cbc6ad654b6a',
-      ]) {
-        expect(rectContainsRect(catalog, node(id))).toBe(true);
-      }
-      for (const [id, side] of [
-        ['96254122-7a47-55f3-988a-ea59058a9ef8', 'right'],
-        ['2948f16a-e867-5918-8953-f33479fd795e', 'left'],
-        ['b960a758-93f4-564c-bcdc-453180463cc0', 'bottom'],
-        ['6e8e4c02-d565-5017-924a-489c12e30653', 'bottom'],
-      ] as const) {
-        const placed = layout.nodeById.get(id)!;
-        expect(placed.straddlesBoundary).toBe(true);
-        const center = rectCenter(placed.worldBox);
-        const host = context(placed.contextId!);
-        expect(side === 'bottom' ? center.y : center.x).toBe(
-          side === 'bottom'
-            ? rectBottom(host)
-            : side === 'left'
-              ? host.x
-              : rectRight(host),
-        );
-      }
-      for (const [i, n] of layout.nodes.entries()) {
-        expect(rectContainsRect(layout.bounds, n.worldBox)).toBe(true);
-        if (n.contextId) {
-          const owner = context(n.contextId);
-          expect(n.box.x + owner.x).toBe(n.worldBox.x);
-          expect(n.box.y + owner.y).toBe(n.worldBox.y);
-          expect(rectContainsRect(owner, n.worldBox)).toBe(
-            !n.straddlesBoundary,
-          );
-        }
+        layout.nodes
+          .slice(i + 1)
+          .filter((other) => rectsIntersect(n.worldBox, other.worldBox))
+          .map((o) => o.nodeId),
+        n.nodeId,
+      ).toEqual([]);
+    }
+    for (const e of [...layout.edges, ...layout.fulfillmentPairs]) {
+      expect(e.points.length).toBeGreaterThanOrEqual(2);
+      for (const [i, p] of e.points.entries()) {
+        expect(rectContainsPoint(layout.bounds, p)).toBe(true);
+        if (!i) continue;
+        const prev = e.points[i - 1]!;
+        expect(prev.x === p.x || prev.y === p.y).toBe(true);
         expect(
           layout.nodes
-            .slice(i + 1)
-            .filter((other) => rectsIntersect(n.worldBox, other.worldBox))
-            .map((o) => o.nodeId),
-          n.nodeId,
+            .filter((n) => crosses(prev, p, n.worldBox))
+            .map((n) => n.nodeId),
+          `${'relationshipId' in e ? e.relationshipId : e.id} ${i}`,
         ).toEqual([]);
       }
-      for (const e of [...layout.edges, ...layout.fulfillmentPairs]) {
-        expect(e.points.length).toBeGreaterThanOrEqual(2);
-        for (const [i, p] of e.points.entries()) {
-          expect(rectContainsPoint(layout.bounds, p)).toBe(true);
-          if (!i) continue;
-          const prev = e.points[i - 1]!;
-          expect(prev.x === p.x || prev.y === p.y).toBe(true);
-          expect(
-            layout.nodes
-              .filter((n) => crosses(prev, p, n.worldBox))
-              .map((n) => n.nodeId),
-            `${'relationshipId' in e ? e.relationshipId : e.id} ${i}`,
-          ).toEqual([]);
-        }
-      }
-      expect(layout.edges.filter((e) => e.kind === 'role_refs')).toHaveLength(
-        4,
-      );
-      for (const edge of layout.edges) {
-        expect(edge.dashed).toBe(
-          edge.kind === 'plays_role' || edge.crossContext,
-        );
-        expect(edge.arrow).toBe(edge.kind === 'plays_role');
-      }
-      for (const row of [
-        [
-          'b851034d-a82f-5901-b364-25158d819df6',
-          '2494b2a8-bbed-5cff-805e-016471be8400',
-        ],
-        [
-          '71b1c7b5-ecf9-58b5-bad3-6e3593bb3f7d',
-          '51f1ebfe-e665-56b2-8099-f86eaa23bf53',
-          '58e3b3d7-1505-556a-b5f1-fd1b86e5d899',
-        ],
-        [
-          'e0525193-1cd8-5e45-bb4b-2e1ccd5814c5',
-          'ab4beebf-056e-5ae7-861a-4c1cc86e7eaf',
-        ],
-        [
-          '32b3582c-a7d1-550b-9161-da2a03f4647a',
-          'c692afc5-959d-54f3-abb7-4fbbce248213',
-        ],
-        [
-          '64406d9e-7a06-5a59-8317-c95c75e1096c',
-          '771bdaaa-13ed-5bf4-bad4-5e4f05a713db',
-        ],
-      ])
-        expectRow(layout, ...row);
-    },
-  );
+    }
+    expect(layout.edges.filter((e) => e.kind === 'role_refs')).toHaveLength(4);
+    for (const edge of layout.edges) {
+      expect(edge.dashed).toBe(edge.kind === 'plays_role' || edge.crossContext);
+      expect(edge.arrow).toBe(edge.kind === 'plays_role');
+    }
+    for (const row of [
+      [
+        'b851034d-a82f-5901-b364-25158d819df6',
+        '2494b2a8-bbed-5cff-805e-016471be8400',
+      ],
+      [
+        '71b1c7b5-ecf9-58b5-bad3-6e3593bb3f7d',
+        '51f1ebfe-e665-56b2-8099-f86eaa23bf53',
+        '58e3b3d7-1505-556a-b5f1-fd1b86e5d899',
+      ],
+      [
+        'e0525193-1cd8-5e45-bb4b-2e1ccd5814c5',
+        'ab4beebf-056e-5ae7-861a-4c1cc86e7eaf',
+      ],
+      [
+        '32b3582c-a7d1-550b-9161-da2a03f4647a',
+        'c692afc5-959d-54f3-abb7-4fbbce248213',
+      ],
+      [
+        '64406d9e-7a06-5a59-8317-c95c75e1096c',
+        '771bdaaa-13ed-5bf4-bad4-5e4f05a713db',
+      ],
+    ])
+      expectRow(layout, ...row);
+  });
 
   it('is stable under file reordering and leaves the source untouched', () => {
     const original = structuredClone(model);
@@ -486,7 +485,7 @@ describe('fulfillment topology', () => {
     );
     if (channel?.category !== 'context' || agreement?.category !== 'evidence')
       throw new Error('missing procurement fixture');
-    const clean = computeFulfillmentLayout(createDomainGraph(doc), 'standard');
+    const clean = computeFulfillmentLayout(createDomainGraph(doc));
     agreement.roleRefs = [
       agreement.id,
       '6ac6863c-9d02-5af7-a463-9c4021c495f4',

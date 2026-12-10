@@ -3,6 +3,7 @@ import type { Point, Rect } from '../geometry.js';
 
 import type { CanvasNodeType, ContextNodeType } from './nodeDescriptors.js';
 
+/** Presentation lens only; node geometry is independent of the view. */
 export type CanvasViewMode = 'simplified' | 'standard';
 
 export interface LayoutNode {

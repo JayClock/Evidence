@@ -133,11 +133,7 @@ function projectFlow(
     graph,
     collapsedContextIds: new Set(fold),
   });
-  const layout = computeFulfillmentLayout(
-    projection.graph,
-    'standard',
-    projection,
-  );
+  const layout = computeFulfillmentLayout(projection.graph, projection);
   return computeFlowHighlight({
     graph,
     layout,
@@ -244,7 +240,7 @@ describe('computeFlowHighlight', () => {
       isEnd: true,
       fallbackSequences: [],
     });
-    const layout = computeFulfillmentLayout(createDomainGraph(doc), 'standard');
+    const layout = computeFulfillmentLayout(createDomainGraph(doc));
     for (const id of result.nodeIds)
       expect(
         rectContainsRect(result.bounds!, layout.nodeById.get(id)!.worldBox),

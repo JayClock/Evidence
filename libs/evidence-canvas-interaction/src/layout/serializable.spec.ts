@@ -10,7 +10,6 @@ import {
 
 const computed = computeFulfillmentLayout(
   createDomainGraph(createFixtureDocument()),
-  'standard',
 );
 
 describe('toSerializableLayout', () => {
@@ -55,16 +54,12 @@ describe('toSerializableLayout', () => {
       graph: createDomainGraph(doc),
       collapsedContextIds: new Set(['folded']),
     });
-    const layout = computeFulfillmentLayout(
-      projection.graph,
-      'simplified',
-      projection,
-    );
+    const layout = computeFulfillmentLayout(projection.graph, projection);
     const persisted = JSON.parse(JSON.stringify(toSerializableLayout(layout)));
     expect(persisted.nodes).toEqual([
       expect.objectContaining({
         nodeType: 'virtual.collapsed_context',
-        box: expect.objectContaining({ width: 220, height: 82 }),
+        box: expect.objectContaining({ width: 220, height: 104 }),
       }),
     ]);
     expect(persisted.nodes[0]).not.toHaveProperty('entity');

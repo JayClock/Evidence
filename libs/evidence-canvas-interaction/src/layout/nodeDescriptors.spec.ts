@@ -39,21 +39,18 @@ describe('canvas node descriptors', () => {
     );
   });
 
-  it.each(allTypes)('%s has the correct size in each density', (type) => {
+  it.each(allTypes)('%s has a fixed geometry', (type) => {
     const descriptor = getNodeDescriptor(type);
     const container = type.startsWith('context.');
     expect(descriptor.type).toBe(type);
     expect(isContextNodeType(type)).toBe(container);
     expect(descriptor.isVirtual).toBe(type === virtual);
-    expect(descriptor.measureSize('simplified')).toEqual(
+    expect(descriptor.size).toEqual(
       container
         ? { width: 260, height: 84 }
         : pills.has(type)
-          ? { width: 180, height: 54 }
-          : { width: 220, height: 82 },
-    );
-    expect(descriptor.measureSize('standard')).toEqual(
-      container ? { width: 260, height: 84 } : { width: 220, height: 156 },
+          ? { width: 180, height: 64 }
+          : { width: 220, height: 104 },
     );
   });
 

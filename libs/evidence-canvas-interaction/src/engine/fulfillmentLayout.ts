@@ -11,7 +11,7 @@ import {
 import type { LayoutTreeNode } from '../adapter/layoutTree.js';
 import { layoutTreeToGraph } from '../adapter/layoutTreeToGraph.js';
 import { rect, rectBottom, rectRight, type Rect } from '../geometry.js';
-import type { CanvasViewMode, DomainGraphLayout } from '../layout/types.js';
+import type { DomainGraphLayout } from '../layout/types.js';
 import type { CollapsedContextProjection } from './collapseContextProjection.js';
 import { routeOrthogonalEdges } from './libavoidRouter.js';
 import { getAvoidInstance } from './routerRuntime.js';
@@ -308,15 +308,10 @@ function placeDomainContents(ctx: LayoutTreeNode, root: LayoutTreeNode) {
 
 export const computeFulfillmentLayout = (
   graph: DomainGraph,
-  viewMode: CanvasViewMode = 'simplified',
   projection?: LayoutProjection,
 ): DomainGraphLayout => {
   getAvoidInstance();
-  const root = buildLayoutTree(
-    graph,
-    viewMode,
-    projection?.collapsedPlaceholderIds,
-  );
+  const root = buildLayoutTree(graph, projection?.collapsedPlaceholderIds);
   const topLevel = root.children!;
   const rank = causalOrder(graph);
   const ownerOf = new Map<string, string>();

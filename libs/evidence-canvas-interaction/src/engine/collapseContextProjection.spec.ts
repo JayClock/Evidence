@@ -170,14 +170,10 @@ describe('collapsed context projection', () => {
     const projected = project(graph, 'bank');
     const roleId = 'b4dbd04b-5c0d-5298-a16b-b7f8c3b43567';
     expect(projected.collapsedPlaceholderIds).toEqual(new Set());
-    const layout = computeFulfillmentLayout(
-      projected.graph,
-      'simplified',
-      projected,
-    );
+    const layout = computeFulfillmentLayout(projected.graph, projected);
     expect(layout.nodeById.get(roleId)).toMatchObject({
       nodeType: 'role.context',
-      box: { width: 180, height: 54 },
+      box: { width: 180, height: 64 },
     });
     expect(
       projected.placeholders.get('b4dbd04b-5c0d-5298-a16b-b7f8c3b43567'),
@@ -266,22 +262,11 @@ describe('collapsed context projection', () => {
       expect(projection.graph.incoming('seller.receipt')).toMatchObject([
         { sourceRef: id },
       ]);
-      const layout = computeFulfillmentLayout(
-        projection.graph,
-        'standard',
-        projection,
-      );
+      const layout = computeFulfillmentLayout(projection.graph, projection);
       const node = layout.nodeById.get(id)!;
-      expect(node.nodeType).toBe('virtual.collapsed_context');
-      expect(
-        computeFulfillmentLayout(
-          projection.graph,
-          'simplified',
-          projection,
-        ).nodeById.get(id),
-      ).toMatchObject({
+      expect(node).toMatchObject({
         nodeType: 'virtual.collapsed_context',
-        box: { width: 220, height: 82 },
+        box: { width: 220, height: 104 },
       });
       const box = node.worldBox;
       const owner = layout.contextGroupById.get('seller')!.worldBox;
@@ -345,11 +330,7 @@ describe('collapsed context projection', () => {
     );
     const projection = project(graph, 'buyer', 'bank', 'seller');
     expect(projection.hiddenOwners.has(rfpId)).toBe(false);
-    const layout = computeFulfillmentLayout(
-      projection.graph,
-      'standard',
-      projection,
-    );
+    const layout = computeFulfillmentLayout(projection.graph, projection);
     expect(layout.contextGroups.map(({ contextId }) => contextId)).toEqual([
       '996d1987-b6dd-59bd-a595-5b2cdb1a123a',
     ]);
@@ -400,24 +381,22 @@ describe('collapsed context projection', () => {
       contextRef: '361a1a86-fd12-54ab-94b2-31aba914b6e7',
     });
     for (const p of [bank, core]) {
-      for (const density of ['simplified', 'standard'] as const) {
-        const layout = computeFulfillmentLayout(p.graph, density, p);
-        const edge = layout.edges.find(
-          (e) => p.edgeOrigins.has(e.relationshipId) && e.kind === 'plays_role',
-        )!;
-        for (const [id, point] of [
-          [edge.sourceRef, edge.route.startPoint],
-          [edge.targetRef, edge.route.endPoint],
-        ] as const) {
-          const { worldBox: box, straddlesBoundary } = layout.nodeById.get(id)!;
-          expect(
-            point.x === box.x ||
-              point.x === box.x + box.width ||
-              point.y === box.y ||
-              point.y === box.y + box.height,
-          ).toBe(true);
-          if (p.placeholders.has(id)) expect(straddlesBoundary).toBe(true);
-        }
+      const layout = computeFulfillmentLayout(p.graph, p);
+      const edge = layout.edges.find(
+        (e) => p.edgeOrigins.has(e.relationshipId) && e.kind === 'plays_role',
+      )!;
+      for (const [id, point] of [
+        [edge.sourceRef, edge.route.startPoint],
+        [edge.targetRef, edge.route.endPoint],
+      ] as const) {
+        const { worldBox: box, straddlesBoundary } = layout.nodeById.get(id)!;
+        expect(
+          point.x === box.x ||
+            point.x === box.x + box.width ||
+            point.y === box.y ||
+            point.y === box.y + box.height,
+        ).toBe(true);
+        if (p.placeholders.has(id)) expect(straddlesBoundary).toBe(true);
       }
     }
   });

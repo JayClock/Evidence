@@ -27,14 +27,14 @@ beforeEach(() => {
 });
 
 describe('useGraphLayout', () => {
-  it('only recomputes journey geometry when graph or density changes', () => {
+  it('reuses the exact layout on lens switches and recomputes only when the graph changes', () => {
     const graph = graphOf();
     const initialProps: { graph: typeof graph; viewMode: CanvasViewMode } = {
       graph,
       viewMode: 'standard',
     };
     const { result, rerender } = renderHook(
-      ({ graph, viewMode }) => useGraphLayout(graph, viewMode),
+      ({ graph }) => useGraphLayout(graph),
       { initialProps },
     );
     const layout = result.current.layout;
@@ -49,15 +49,17 @@ describe('useGraphLayout', () => {
     expect(result.current.layout).toBe(layout);
     expect(compute).toHaveBeenCalledOnce();
     rerender({ graph, viewMode: 'simplified' });
-    expect(compute).toHaveBeenLastCalledWith(graph, 'simplified', undefined);
+    expect(result.current.layout).toBe(layout);
+    expect(compute).toHaveBeenCalledOnce();
     const next = graphOf();
     rerender({ graph: next, viewMode: 'simplified' });
-    expect(compute).toHaveBeenLastCalledWith(next, 'simplified', undefined);
+    expect(compute).toHaveBeenCalledTimes(2);
+    expect(compute).toHaveBeenLastCalledWith(next, undefined);
   });
 
   it('clears geometry on failure and recovers on the next graph', () => {
     const { result, rerender } = renderHook(
-      ({ graph }) => useGraphLayout(graph, 'standard'),
+      ({ graph }) => useGraphLayout(graph),
       { initialProps: { graph: graphOf() } },
     );
     compute.mockImplementationOnce(() => {
