@@ -18,9 +18,10 @@ export interface CardSummary {
     label: string;
     valueType: string | undefined;
     key: boolean;
-    derived?: boolean;
+    derived: boolean;
   }[];
-  remainingAttributes: number;
+  totalAttributes: number;
+  derivedCount: number;
   keyDataCount: number;
   rules: string[];
 }
@@ -92,14 +93,17 @@ export const summarizeCards = (
             .map(({ id, label }) => ({ id, label })),
           compensation: compensationIds.has(entity.id),
           terminalRemedies: [...(terminalRemedies.get(entity.id) ?? [])],
-          attributes: attributes.slice(0, 3).map((attribute) => ({
+          attributes: attributes.map((attribute) => ({
             name: attribute.name,
             label: attribute.label,
             valueType: attribute.valueType,
             derived: !!attribute.derivedByRuleRef,
             key: attribute.keyData === true,
           })),
-          remainingAttributes: Math.max(0, attributes.length - 3),
+          totalAttributes: attributes.length,
+          derivedCount: attributes.filter(
+            (attribute) => !!attribute.derivedByRuleRef,
+          ).length,
           keyDataCount: attributes.filter(
             (attribute) => attribute.keyData === true,
           ).length,

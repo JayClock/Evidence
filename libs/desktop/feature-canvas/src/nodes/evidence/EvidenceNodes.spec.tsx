@@ -1,9 +1,6 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import {
-  computeFulfillmentLayout,
-  toSerializableLayout,
-} from '@evidence/canvas-interaction';
+import { computeFulfillmentLayout } from '@evidence/canvas-interaction';
 import { createDomainGraph } from '@evidence/model-core';
 import { createDesktopFixture } from '@evidence/desktop-testing';
 import { createEmptyDomainModel } from '@evidence/schema';
@@ -133,9 +130,8 @@ describe('evidence node strategies', () => {
         summary={summaries.get('9f790b4d-f91f-59f1-afa0-5408679f49dd')!}
       />,
     );
-    expect(
-      screen.getByText('started_at: timestamp · 核心要素'),
-    ).toBeInTheDocument();
+    expect(screen.getByText('started_at → expired_at')).toBeVisible();
+    expect(screen.getByText('核心 2/2')).toBeVisible();
     expect(screen.getByText('权利方主张')).toHaveAttribute(
       'title',
       expect.stringContaining('主张方：供应方企业'),
@@ -155,8 +151,9 @@ describe('evidence node strategies', () => {
     );
     const stamp = screen.getByLabelText(/^盖章确认：/);
     expect(screen.getByLabelText(/^责任角色：/)).toBeVisible();
-    expect(screen.getByLabelText(/^当事人：/)).toBeVisible();
+    expect(screen.queryByLabelText(/^当事人：/)).not.toBeInTheDocument();
     expect(stamp).toHaveAttribute('data-time-attribute', 'confirmed_at');
+    expect(within(stamp).getByText('confirmed_at')).toBeVisible();
     const token = CATEGORY_TOKENS.evidence;
     expect(stamp).toHaveClass('border');
     expect(stamp).not.toHaveClass('border-double');
@@ -199,24 +196,23 @@ describe('evidence node strategies', () => {
       borderColor: ROLE_BADGE_STYLE.border,
       color: ROLE_BADGE_STYLE.text,
     });
-    expect(within(card).getByText('履约请求').parentElement).toHaveClass(
-      'bg-muted/70',
-      'text-secondary-foreground',
+    expect(within(card).getByText('<FR>')).toHaveAttribute(
+      'title',
+      '凭证 · 履约请求',
     );
+    expect(card).toHaveAttribute('title', node.entity.id);
+    expect(card).toHaveTextContent(node.entity.name);
+    expect(card).not.toHaveTextContent(node.entity.id);
     const interval = within(card).getByLabelText(/^履行时段：/);
-    expect(within(card).getByText('<request>')).toBeVisible();
-    expect(within(interval).getByText('开始时间 → 截止时间')).toHaveStyle({
+    expect(interval).toHaveClass('font-mono');
+    expect(within(interval).getByText('started_at → expired_at')).toHaveStyle({
       color: '#9f1239',
     });
     expect(interval.firstElementChild).toHaveStyle({
       backgroundColor: CATEGORY_TOKENS.evidence.stroke,
     });
-    expect(within(card).getByLabelText('当事人：供应方企业')).toHaveTextContent(
-      '供应方企业',
-    );
-    expect(
-      within(card).getByText('时间：开始时间 → 截止时间'),
-    ).toBeInTheDocument();
+    expect(within(card).queryByLabelText('当事人：供应方企业')).toBeNull();
+    expect(card.querySelector('[data-node-telemetry]')).toHaveClass('h-6');
     expect(within(card).getByText('规则 1')).toHaveAttribute(
       'title',
       '交付完成（Delivery Completion）',
@@ -233,26 +229,25 @@ describe('evidence node strategies', () => {
     fireEvent.click(card, { ctrlKey: true });
     expect(props.onSelect).toHaveBeenLastCalledWith(node.nodeId, true);
 
-    const compact = computeFulfillmentLayout(graph).nodeById.get(node.nodeId)!;
-    rerender(
-      <TestLeafNode {...props} node={compact} viewMode="simplified" selected />,
-    );
+    rerender(<TestLeafNode {...props} viewMode="simplified" selected />);
     expect(screen.queryByText('规则 1')).toBeNull();
     expect(screen.getByLabelText('责任角色：供应方')).toBeInTheDocument();
-    expect(screen.getByLabelText('当事人：供应方企业')).toHaveClass(
-      'absolute',
-      'bottom-1',
-      'left-1',
-    );
+    const businessStrip = card.querySelector<HTMLElement>(
+      '[data-node-business-strip]',
+    )!;
+    expect(businessStrip).toHaveClass('h-6');
+    expect(
+      within(businessStrip).getByLabelText('当事人：供应方企业'),
+    ).toBeVisible();
     expect(card).not.toHaveTextContent(
-      /<request>|evidence\.request|started_at|expired_at|CEL/,
+      /<FR>|evidence\.request|started_at|expired_at|CEL/,
     );
     for (const hint of card.querySelectorAll('[title]')) {
       expect(hint.getAttribute('title')).not.toMatch(
         /role\.supplier|participant\.supplier/,
       );
     }
-    expect(within(card).getByLabelText(/^履行时段/)).toBeVisible();
+    expect(within(card).getByText('开始时间 → 截止时间')).toBeVisible();
     expect(within(card).queryByText('履约请求')).toBeNull();
     expect(card).toHaveStyle({
       height: '104px',
@@ -261,11 +256,6 @@ describe('evidence node strategies', () => {
       backgroundColor: CATEGORY_TOKENS.evidence.businessFill,
     });
     expect(card).toHaveClass('ring-primary');
-    expect(card.querySelector('header')).toHaveClass('text-foreground');
-    expect(
-      toSerializableLayout(
-        computeFulfillmentLayout(graph, 'simplified'),
-      ).nodes.find((placed) => placed.nodeId === node.nodeId)!.box,
-    ).toEqual(compact.box);
+    expect(card.querySelector('header')).toHaveClass('h-7', 'text-foreground');
   });
 });

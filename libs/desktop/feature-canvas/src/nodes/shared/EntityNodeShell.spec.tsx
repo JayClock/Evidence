@@ -116,7 +116,7 @@ it('renders the live step state and runs the selected step without selecting the
     caseIds: [],
     receipt: undefined,
   };
-  vi.spyOn(liveChain, 'useLiveChain').mockReturnValue({
+  const chain: liveChain.LiveChainValue = {
     enabled: true,
     busy: false,
     target: { mode: 'stub' },
@@ -133,16 +133,35 @@ it('renders the live step state and runs the selected step without selecting the
       nodes: new Map([[id, [{ ref: step.ref, status: 'ready' }]]]),
       edges: [],
     },
-  });
-  const { rerender } = render(
+  };
+  const chainHook = vi
+    .spyOn(liveChain, 'useLiveChain')
+    .mockReturnValue({ ...chain, stepOf: () => undefined });
+  const leaf = (
     <TestLeafNode
       node={node}
       summary={summary}
-      viewMode="simplified"
+      viewMode="standard"
+      onSelect={onSelect}
+    />
+  );
+  const { container, rerender } = render(leaf);
+  const card = screen.getByRole('button', { name: /交付确认/ });
+  const before = card.querySelector('[data-node-telemetry]');
+  expect(before).toHaveClass('h-6');
+  chainHook.mockReturnValue(chain);
+  rerender(
+    <TestLeafNode
+      node={node}
+      summary={summary}
+      viewMode="standard"
       onSelect={onSelect}
     />,
   );
-  const card = screen.getByRole('button', { name: /交付确认/ });
+  expect(card).toHaveStyle({ width: '220px', height: '104px' });
+  expect(card.querySelector('[data-node-telemetry]')).toBeNull();
+  expect(container.querySelector('[data-live-chain-bar]')).toHaveClass('h-6');
+  expect(within(card).queryByRole('button')).toBeNull();
   expect(card).toHaveAttribute('data-chain-status', 'ready');
   expect(screen.getByText('可运行')).toBeVisible();
   fireEvent.click(screen.getByRole('button', { name: '▶ 运行' }));

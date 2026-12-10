@@ -21,13 +21,14 @@ import type { NodeCapabilities, LeafPresentation } from '../registry';
 import { EdgeHandles } from './EdgeHandles';
 import { LiveChainBar } from './LiveChainBar';
 import { NodeHeader } from './NodeHeader';
-import { NodeMetaFooter } from './NodeMetaFooter';
+import { PartyBadge } from './NodeBadges';
+import { NodeTelemetryStrip } from './NodeTelemetryStrip';
 import { chainStatusStyle } from './chainStatusStyle';
 
 export interface EntityNodeContent {
   badges?: ReactNode;
   responsibility?: ReactNode;
-  time?: string | null;
+  partyBadge?: EntityNodeData['summary']['partyBadge'];
   children?: ReactNode;
 }
 
@@ -72,13 +73,12 @@ export function EntityNodeShell({
   const flowDimmed = flowActive && dimmed;
   const token = presentation.token;
   const standard = viewMode === 'standard';
-  const pill = !standard && descriptor.shape === 'pill';
-  const {
-    badges,
-    responsibility,
-    time = null,
-    children,
-  } = content(standard, !!flowOverlay);
+  const compact = descriptor.shape === 'pill';
+  const pill = !standard && compact;
+  const { badges, responsibility, partyBadge, children } = content(
+    standard,
+    !!flowOverlay,
+  );
   const collapsed = placeholders?.get(entity.id);
   const fallbackStep = capabilities.supportsFlowPreview
     ? (fallbackSteps.find((step) => step.sequence === activeFlowStep) ??
@@ -150,7 +150,7 @@ export function EntityNodeShell({
       : 'ring-2 ring-primary/65';
   const chain = useLiveChain();
   const step =
-    capabilities.supportsLiveChain && !outOfScope
+    capabilities.supportsLiveChain && !compact && !outOfScope
       ? chain.stepOf(entity.id)
       : undefined;
   const status =
@@ -183,7 +183,7 @@ export function EntityNodeShell({
       aria-label={`${entity.label}（${entityKindLabel(entity)}）`}
       aria-keyshortcuts={inspectHint ? 'Alt+Enter' : undefined}
       aria-pressed={capabilities.selectable ? selected : undefined}
-      title={inspectHint}
+      title={standard && capabilities.inspectable ? entity.id : inspectHint}
       data-node-id={entity.id}
       data-node-type={nodeType}
       data-primary-selected={primarySelected || undefined}
@@ -195,14 +195,14 @@ export function EntityNodeShell({
       data-node-shape={descriptor.shape === 'pill' ? 'card' : descriptor.shape}
       data-pill={pill || undefined}
       className={[
-        'absolute flex cursor-pointer flex-col border text-left transition-[opacity,box-shadow] duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary motion-reduce:transition-none',
+        'relative col-start-1 row-span-full row-start-1 flex cursor-pointer flex-col border text-left transition-[background-color,border-color,border-radius,box-shadow,opacity] duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary motion-reduce:transition-none',
         standard
           ? 'shadow-card-engineering'
-          : 'items-center justify-center px-3 text-center shadow-card-business',
+          : 'text-center shadow-card-business',
+        pill ? 'justify-center' : '',
         selected ? selectionClass : '',
         highlighted && !selected ? 'ring-2 ring-ring' : '',
         dimmed ? 'opacity-20' : 'opacity-100',
-        step ? 'pb-7' : '',
       ].join(' ')}
       style={{
         opacity:
@@ -222,18 +222,16 @@ export function EntityNodeShell({
         top: box.y,
         width: box.width,
         height: box.height,
-        borderWidth: standard
-          ? '1px 1px 1px 3px'
-          : descriptor.shape === 'moment'
-            ? 1.5
-            : 1,
+        borderWidth: standard ? '1px 1px 1px 3px' : 1,
         borderTopColor: borderColor,
         borderRightColor: borderColor,
         borderBottomColor: borderColor,
         borderLeftColor: standard && !frozen ? token.stroke : borderColor,
         backgroundColor: standard ? 'var(--color-surface)' : token.businessFill,
-        borderRadius: pill
-          ? box.height / 2
+        borderRadius: compact
+          ? standard
+            ? 10
+            : box.height / 2
           : (presentation.radius ?? token.radius),
       }}
       onClick={(event) => interactive && activate(event)}
@@ -309,30 +307,39 @@ export function EntityNodeShell({
         categoryLabel={token.label}
         diagramType={presentation.diagramType}
         standard={standard}
-        inspectHint={inspectHint}
       />
-      <div
-        className={`flex min-h-0 max-w-full flex-col justify-center gap-0.5 overflow-hidden px-2 text-[9px] leading-tight ${standard ? 'flex-1' : ''}`}
-      >
-        {badges}
-        {standard && capabilities.showEntityIdentityInStandard && (
-          <span
-            className="max-w-full truncate font-mono text-[8px] text-muted-foreground"
-            title={entity.id}
-          >
-            {entity.id} · {entity.name}
-          </span>
-        )}
-        {children}
-      </div>
-      {standard && capabilities.showMetaFooterInStandard && (
-        <NodeMetaFooter summary={summary} time={time} />
+      {!pill && (
+        <div
+          className={`flex min-h-0 flex-1 flex-col justify-center gap-0.5 overflow-hidden px-2 text-[9px] leading-tight ${standard ? '' : 'items-center'}`}
+        >
+          {standard && capabilities.inspectable && (
+            <span className="truncate font-mono text-[10px] text-muted-foreground tabular-nums">
+              {entity.name}
+              {compact ? ` · ${summary.totalAttributes} 字段` : ''}
+            </span>
+          )}
+          {!compact && children}
+          {!compact && badges}
+        </div>
       )}
+      {!compact &&
+        (step && status ? (
+          <div className="h-6 shrink-0" />
+        ) : standard && capabilities.inspectable ? (
+          <NodeTelemetryStrip summary={summary} />
+        ) : (
+          <div
+            data-node-business-strip=""
+            className="flex h-6 shrink-0 items-center px-2 text-[9px]"
+          >
+            {!standard && partyBadge && <PartyBadge party={partyBadge} />}
+          </div>
+        ))}
     </div>
   );
   const node = (
     <div
-      className="relative"
+      className="relative grid grid-cols-1 grid-rows-[minmax(0,1fr)_24px_1px]"
       data-straddles-boundary={data.node.straddlesBoundary || undefined}
       style={{ width: box.width, height: box.height }}
       onMouseEnter={previewStep}
@@ -349,8 +356,9 @@ export function EntityNodeShell({
       }}
     >
       {card}
-      {step && (
-        <LiveChainBar chain={chain} step={step} status={status} box={box} />
+      {/* Shares the reserved bottom row without nesting its action inside the card button. */}
+      {step && status && (
+        <LiveChainBar chain={chain} step={step} status={status} />
       )}
       {sequenceBadge && (
         <div

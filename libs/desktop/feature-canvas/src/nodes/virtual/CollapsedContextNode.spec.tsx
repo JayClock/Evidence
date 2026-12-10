@@ -53,7 +53,9 @@ it('renders an opaque placeholder id as an expandable Flow target, never an insp
   const card = screen.getByRole('group', { name: /托管合同/ });
   expect(card).toHaveAttribute('data-node-type', 'virtual.collapsed_context');
   expect(card).not.toHaveTextContent(entity.name);
-  expect(card.querySelector('[data-card-meta], [data-pill]')).toBeNull();
+  expect(card).toHaveStyle({ width: '220px', height: '104px' });
+  expect(card.querySelector('[data-node-telemetry], [data-pill]')).toBeNull();
+  expect(within(card).getByText('<Context>')).toBeVisible();
   fireEvent.contextMenu(card);
   fireEvent.doubleClick(card);
   expect(screen.queryByRole('menu')).not.toBeInTheDocument();

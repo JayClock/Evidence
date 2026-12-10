@@ -4,7 +4,7 @@ import { createEntityStrategy } from '../shared/createEntityStrategy';
 export const collapsedContextStrategy = createEntityStrategy(
   'virtual.collapsed_context',
   {
-    diagramType: 'context',
+    diagramType: 'Context',
     token: CATEGORY_TOKENS.role,
   },
 );

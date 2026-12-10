@@ -46,15 +46,9 @@ export function createEvidenceStrategy<T extends EvidenceNodeType>(
         .join(' → ');
       const time = momentLabel ? (occurrence?.label ?? null) : window || null;
       return {
-        time,
+        partyBadge: partyBadge ? summary.partyBadge : null,
         badges: (
-          <NodeBadges
-            summary={summary}
-            standard={standard}
-            partyBadge={partyBadge ? summary.partyBadge : null}
-          >
-            {renderBadge?.(summary)}
-          </NodeBadges>
+          <NodeBadges summary={summary}>{renderBadge?.(summary)}</NodeBadges>
         ),
         responsibility: responsibilityBadge ? (
           <ResponsibilityBadge
@@ -70,6 +64,7 @@ export function createEvidenceStrategy<T extends EvidenceNodeType>(
             textColor={token.text}
             time={time}
             attributeName={occurrence?.name}
+            standard={standard}
             label={momentLabel}
           />
         ) : (
@@ -79,6 +74,7 @@ export function createEvidenceStrategy<T extends EvidenceNodeType>(
             window={time}
             start={start?.name}
             deadline={deadline?.name}
+            standard={standard}
           />
         ),
       };

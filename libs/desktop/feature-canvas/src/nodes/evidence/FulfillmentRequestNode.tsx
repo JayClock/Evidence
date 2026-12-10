@@ -4,7 +4,7 @@ import { createEvidenceStrategy } from './createEvidenceStrategy';
 export const fulfillmentRequestStrategy = createEvidenceStrategy(
   'evidence.fulfillment_request',
   {
-    diagramType: 'request',
+    diagramType: 'FR',
     renderBadge: (summary) => (
       <span
         data-rights-claim=""

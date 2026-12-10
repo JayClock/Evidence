@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Badge, cn } from '@evidence/desktop-ui-kit';
+import { Badge } from '@evidence/desktop-ui-kit';
 import {
   CATEGORY_TOKENS,
   ROLE_BADGE_STYLE,
@@ -18,13 +18,9 @@ const participantLabelStyle = {
 
 export function NodeBadges({
   summary,
-  partyBadge,
-  standard,
   children,
 }: {
   summary: CardSummary;
-  partyBadge: CardSummary['partyBadge'];
-  standard: boolean;
   children?: ReactNode;
 }) {
   const [firstSubject, ...otherSubjects] = summary.subjectMatters;
@@ -66,24 +62,26 @@ export function NodeBadges({
         </Badge>
       )}
       {children}
-      {partyBadge !== null ? (
-        <span
-          className={cn(
-            'min-w-0 truncate rounded border border-domain-participant-border px-1',
-            !standard && 'absolute bottom-1 left-1 max-w-1/2',
-          )}
-          style={participantLabelStyle}
-          title={`当事人：${partyBadge.participants
-            .map(({ label, id }) => (standard ? `${label}（${id}）` : label))
-            .join('、')}`}
-          aria-label={`当事人：${partyBadge.label}`}
-          data-card-party-badge=""
-        >
-          ◉ {partyBadge.label}
-          {partyBadge.total > 1 ? ` +${partyBadge.total - 1}` : ''}
-        </span>
-      ) : null}
     </div>
+  );
+}
+
+export function PartyBadge({
+  party,
+}: {
+  party: NonNullable<CardSummary['partyBadge']>;
+}) {
+  return (
+    <span
+      className="min-w-0 max-w-full truncate rounded border border-domain-participant-border px-1"
+      style={participantLabelStyle}
+      title={`当事人：${party.participants.map(({ label }) => label).join('、')}`}
+      aria-label={`当事人：${party.label}`}
+      data-card-party-badge=""
+    >
+      ◉ {party.label}
+      {party.total > 1 ? ` +${party.total - 1}` : ''}
+    </span>
   );
 }
 

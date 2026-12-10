@@ -35,8 +35,6 @@ describe('canvas strategy registry', () => {
         inspectable: realLeaf,
         supportsFlowPreview: !descriptor.isContainer,
         supportsLiveChain: realLeaf,
-        showEntityIdentityInStandard: realLeaf,
-        showMetaFooterInStandard: realLeaf,
       });
       expect(
         strategy.presentation.minimapColor({
@@ -50,12 +48,12 @@ describe('canvas strategy registry', () => {
   );
 
   it.each([
-    ['evidence.rfp', 'rfp', undefined, true],
-    ['evidence.proposal', 'proposal', undefined, true],
-    ['evidence.fulfillment_request', 'request', undefined, true],
-    ['evidence.contract', 'contract', '签署时刻', false],
-    ['evidence.fulfillment_confirmation', 'confirmation', '盖章确认', true],
-    ['evidence.other_evidence', 'evidence', '凭证时刻', true],
+    ['evidence.rfp', 'RFP', undefined, true],
+    ['evidence.proposal', 'Prop', undefined, true],
+    ['evidence.fulfillment_request', 'FR', undefined, true],
+    ['evidence.contract', 'Contract', '签署时刻', false],
+    ['evidence.fulfillment_confirmation', 'FC', '盖章确认', true],
+    ['evidence.other_evidence', 'Proof', '凭证时刻', true],
   ] as const)(
     '%s declares its evidence presentation',
     (type, diagramType, momentLabel, partyBadge) => {

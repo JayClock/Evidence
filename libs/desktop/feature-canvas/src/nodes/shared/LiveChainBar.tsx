@@ -1,5 +1,5 @@
 import { Button } from '@evidence/desktop-ui-kit';
-import type { LiveChainStatus, Rect } from '@evidence/canvas-interaction';
+import type { LiveChainStatus } from '@evidence/canvas-interaction';
 import { chainRunLabel, type LiveChainValue } from '../../LiveChainContext';
 import { chainStatusStyle } from './chainStatusStyle';
 
@@ -7,14 +7,11 @@ export function LiveChainBar({
   chain,
   step,
   status,
-  box,
 }: {
   chain: LiveChainValue;
   step: NonNullable<ReturnType<LiveChainValue['stepOf']>>;
-  status?: LiveChainStatus;
-  box: Rect;
+  status: LiveChainStatus;
 }) {
-  if (!status) return null;
   const guard =
     status === 'guard'
       ? step.caseIds
@@ -31,13 +28,8 @@ export function LiveChainBar({
       : undefined;
   return (
     <div
-      className="nodrag nopan absolute z-2 flex items-center justify-between gap-1 rounded-b border-t border-border bg-surface px-2 text-[10px]"
-      style={{
-        left: box.x + 3,
-        top: box.y + box.height - 27,
-        width: box.width - 6,
-        height: 26,
-      }}
+      data-live-chain-bar=""
+      className="nodrag nopan relative z-2 col-start-1 row-start-2 mx-1 flex h-6 min-w-0 items-center justify-between gap-1 rounded-b border-t border-border bg-surface px-2 text-[10px] tabular-nums"
     >
       <span
         className="min-w-0 truncate font-semibold"
@@ -53,6 +45,7 @@ export function LiveChainBar({
       </span>
       <Button
         size="xs"
+        className="h-5"
         variant={step.receipt || !step.url ? 'outline' : 'default'}
         disabled={chain.busy}
         onClick={(event) => {

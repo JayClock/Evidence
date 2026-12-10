@@ -38,8 +38,11 @@ describe('business card summaries', () => {
       '开始时间',
       '截止时间',
       '金额',
+      '备注',
+      '状态',
     ]);
-    expect(summary.remainingAttributes).toBe(2);
+    expect(summary.totalAttributes).toBe(5);
+    expect(summary.derivedCount).toBe(1);
     expect(summary.rules).toEqual([
       '交付完成（Delivery Completion）',
       '金额派生',

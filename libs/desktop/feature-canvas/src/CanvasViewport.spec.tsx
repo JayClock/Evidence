@@ -174,6 +174,103 @@ afterEach(() => {
 });
 
 describe('CanvasViewport', () => {
+  it.each([false, true])(
+    'preserves every box, route and the zoomed camera when switching lenses (folded: %s)',
+    async (folded) => {
+      vi.stubGlobal('matchMedia', () => ({ matches: true }));
+      vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(
+        900,
+      );
+      vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(
+        600,
+      );
+      const projection = collapseContextProjection({
+        graph,
+        collapsedContextIds: new Set(
+          folded ? ['e0d0675e-06b3-5915-af89-0107287723fe'] : [],
+        ),
+      });
+      const placed = computeFulfillmentLayout(projection.graph, projection);
+      const props = {
+        document,
+        graph,
+        projection,
+        layout: placed,
+        selection: { kind: 'none' } as const,
+        focusRequest: null,
+        onSelectEdge: vi.fn(),
+        onSelectNode: vi.fn(),
+        onClearSelection: vi.fn(),
+      };
+      const { container, rerender } = render(
+        <CanvasViewport {...props} viewMode="simplified" zoomCommand={null} />,
+      );
+      const fitted = viewportTransform(container);
+      const zoomCommand = { direction: 'in', token: 1 } as const;
+      rerender(
+        <CanvasViewport
+          {...props}
+          viewMode="simplified"
+          zoomCommand={zoomCommand}
+        />,
+      );
+      await waitFor(() =>
+        expect(viewportTransform(container)).not.toBe(fitted),
+      );
+      const snapshot = () => ({
+        transform: viewportTransform(container),
+        nodes: Array.from(
+          container.querySelectorAll<HTMLElement>(
+            '[data-node-id], [data-context-id]',
+          ),
+          (node) => {
+            const { left, top, width, height } = node.style;
+            const wrapper = node.closest<HTMLElement>('.react-flow__node')!;
+            return [
+              node.dataset.nodeId ?? node.dataset.contextId,
+              left,
+              top,
+              width,
+              height,
+              wrapper.style.transform,
+            ];
+          },
+        ),
+        edges: Array.from(
+          container.querySelectorAll('[data-edge-line]'),
+          (line) => [
+            line.getAttribute('data-edge-line'),
+            line.getAttribute('points'),
+          ],
+        ),
+      });
+      const before = snapshot();
+      expect(before.nodes).toHaveLength(
+        placed.nodes.length + placed.contextGroups.length,
+      );
+      if (folded) {
+        expect(projection.collapsedPlaceholderIds.size).toBeGreaterThan(0);
+      } else {
+        expect(before.edges.length).toBeGreaterThan(0);
+      }
+      expect(before.edges).toHaveLength(placed.edges.length);
+      expect(before.edges.every(([, points]) => !!points)).toBe(true);
+      for (const viewMode of ['standard', 'simplified'] as const) {
+        rerender(
+          <CanvasViewport
+            {...props}
+            viewMode={viewMode}
+            zoomCommand={zoomCommand}
+          />,
+        );
+        expect(
+          container.querySelector('[data-region="canvas-viewport"]'),
+        ).toHaveAttribute('data-canvas-mode', viewMode);
+        expect(snapshot()).toEqual(before);
+      }
+    },
+  );
+
   it('mounts the supplied composer in the empty canvas sketch', () => {
     const emptyDocument = {
       ...document,
@@ -1251,8 +1348,8 @@ describe('CanvasViewport', () => {
         '[data-subject-matter]',
       ),
     ).toHaveAttribute('title', '采购商品、备件');
-    expect(card('07244739-3135-5902-a45e-8469104982b4')).toHaveTextContent(
-      '凭证角色',
+    expect(card('07244739-3135-5902-a45e-8469104982b4')).toHaveAccessibleName(
+      /凭证角色/,
     );
     expect(card(idOf('request.refund'))).toHaveTextContent('违约补偿');
     expect(card(idOf('evidence.refund'))).toHaveTextContent('违约补偿');

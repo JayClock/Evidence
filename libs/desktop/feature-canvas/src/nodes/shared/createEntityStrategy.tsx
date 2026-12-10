@@ -27,10 +27,8 @@ export function createEntityStrategy<
 >(
   type: T,
   config: Omit<LeafPresentation, 'minimapColor'>,
-  renderContent: RenderContent = ({ summary }, standard) => ({
-    badges: (
-      <NodeBadges summary={summary} partyBadge={null} standard={standard} />
-    ),
+  renderContent: RenderContent = ({ summary }) => ({
+    badges: <NodeBadges summary={summary} />,
   }),
 ) {
   const capabilities = nodeCapabilities(type);

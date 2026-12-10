@@ -11,8 +11,6 @@ export interface NodeCapabilities {
   inspectable: boolean;
   supportsFlowPreview: boolean;
   supportsLiveChain: boolean;
-  showEntityIdentityInStandard: boolean;
-  showMetaFooterInStandard: boolean;
 }
 
 interface NodePresentation {
@@ -48,8 +46,6 @@ export function nodeCapabilities(type: CanvasNodeType): NodeCapabilities {
     inspectable: canInspect,
     supportsFlowPreview: !isContainer,
     supportsLiveChain: canInspect,
-    showEntityIdentityInStandard: canInspect,
-    showMetaFooterInStandard: canInspect,
   };
 }
 

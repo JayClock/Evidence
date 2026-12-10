@@ -8,8 +8,8 @@ import { CATEGORY_TOKENS } from '../../colors';
 import { summarizeCards } from '../../cardSummary';
 import { TestLeafNode } from '../testSupport';
 it.each([
-  ['role', 'third_party', '3rd system'],
-  ['participant', 'thing', 'thing'],
+  ['role', 'third_party', 'Role'],
+  ['participant', 'thing', 'Thing'],
 ] as const)(
   'uses the %s %s annotation and identity only in standard mode',
   (category, kind, diagramType) => {
@@ -28,20 +28,29 @@ it.each([
     doc.entities.push(entity);
     const graph = createDomainGraph(doc);
     const summary = summarizeCards(doc).get(entity.id)!;
-    const standard = computeFulfillmentLayout(graph).nodeById.get(entity.id)!;
+    const node = computeFulfillmentLayout(graph).nodeById.get(entity.id)!;
     const { rerender } = render(
-      <TestLeafNode node={standard} viewMode="standard" summary={summary} />,
+      <TestLeafNode node={node} viewMode="standard" summary={summary} />,
     );
     const card = screen.getByRole('button');
     expect(card).toHaveAttribute('data-node-type', `${category}.${kind}`);
     expect(card).not.toHaveAttribute('data-pill');
     expect(card).toHaveTextContent(`<${diagramType}>`);
-    expect(card).toHaveTextContent(`${entity.id} · ${entity.name}`);
-    expect(card.querySelector('[data-card-meta]')).toBeInTheDocument();
-    const compact = computeFulfillmentLayout(graph).nodeById.get(entity.id)!;
+    expect(card).toHaveTextContent(`${entity.name} · 0 字段`);
+    expect(card).toHaveAttribute('title', entity.id);
+    expect(card).toHaveStyle({
+      width: '180px',
+      height: '64px',
+      borderRadius: '10px',
+    });
     rerender(
-      <TestLeafNode node={compact} viewMode="simplified" summary={summary} />,
+      <TestLeafNode node={node} viewMode="simplified" summary={summary} />,
     );
+    expect(card).toHaveStyle({
+      width: '180px',
+      height: '64px',
+      borderRadius: '32px',
+    });
     expect(card).toHaveAttribute('data-pill', 'true');
     expect(card).not.toHaveTextContent(`<${diagramType}>`);
     expect(card).not.toHaveTextContent(entity.name);

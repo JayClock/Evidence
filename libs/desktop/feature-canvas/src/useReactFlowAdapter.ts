@@ -244,7 +244,8 @@ export const convertLayoutToReactFlow = ({
           // builder summarises every placed node, so this is unreachable.
           {
             attributes: [],
-            remainingAttributes: 0,
+            totalAttributes: 0,
+            derivedCount: 0,
             keyDataCount: 0,
             rules: [],
             partyBadge: null,

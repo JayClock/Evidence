@@ -554,7 +554,6 @@ const CanvasSurface = ({
     flowId: string | null;
     bounds: typeof fitArea;
     step: number | null;
-    scopeId: string | null;
     collapsedContexts: string;
     layout: DomainGraphLayout;
     width: number;
@@ -565,14 +564,13 @@ const CanvasSurface = ({
       return;
     const scopeId = scope?.contextId ?? null;
     const flowId = flowHighlight?.storyId ?? null;
-    const key = JSON.stringify([scopeId, viewMode, flowId]);
+    const key = JSON.stringify([scopeId, flowId]);
     const previous = previousFit.current;
     previousFit.current = {
       key,
       flowId,
       bounds: fitArea,
       step: activeFlowStep,
-      scopeId,
       layout,
       collapsedContexts,
       width: viewportWidth,
@@ -639,24 +637,6 @@ const CanvasSurface = ({
         return;
       }
     }
-    if (previous && previous.scopeId === scopeId) {
-      const viewport = getViewport();
-      const center = {
-        x: (viewportWidth / 2 - viewport.x) / viewport.zoom,
-        y: (viewportHeight / 2 - viewport.y) / viewport.zoom,
-      };
-      const nearest = nearestNodeId(previous.layout, center.x, center.y);
-      const anchorId = primaryId ?? nearest;
-      const anchor = anchorId ? nodeBox(layout, anchorId) : null;
-      if (anchor) {
-        void setCenter(
-          anchor.x + anchor.width / 2,
-          anchor.y + anchor.height / 2,
-          { zoom: viewport.zoom, duration: reducedMotion() ? 0 : 180 },
-        );
-        return;
-      }
-    }
     // On startup, frame the model immediately instead of animating from 100%.
     if (previous === null) fitContentBounds(0);
     else fitToContent();
@@ -670,7 +650,6 @@ const CanvasSurface = ({
     fitToContent,
     layout,
     scope,
-    viewMode,
     viewportInitialized,
     viewportSized,
     getViewport,
@@ -1029,11 +1008,11 @@ const CanvasSurface = ({
           {grid === 'none' ? null : (
             <Background
               variant={
-                grid === 'lines'
+                grid === 'lines' && viewMode !== 'standard'
                   ? BackgroundVariant.Lines
                   : BackgroundVariant.Dots
               }
-              gap={grid === 'lines' ? 96 : 18}
+              gap={grid === 'lines' && viewMode !== 'standard' ? 96 : 18}
               size={1}
               color={
                 viewMode === 'standard'

@@ -4,7 +4,7 @@ import { createEntityStrategy } from '../shared/createEntityStrategy';
 export const thingParticipantStrategy = createEntityStrategy(
   'participant.thing',
   {
-    diagramType: 'thing',
+    diagramType: 'Thing',
     token: CATEGORY_TOKENS.participant,
   },
 );
