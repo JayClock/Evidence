@@ -99,6 +99,7 @@ export interface ValidationIssue {
 export interface ValidationResult {
   valid: boolean;
   issues: ValidationIssue[];
+  warnings?: ValidationIssue[];
 }
 
 export interface IssueInput {

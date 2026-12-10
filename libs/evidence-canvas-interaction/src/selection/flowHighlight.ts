@@ -52,7 +52,7 @@ export interface FlowStepBadge {
   activity: string;
   actorLabel: string;
   summary: string;
-  asOf: string;
+  asOf?: string;
   role: BusinessSegmentRole;
 }
 

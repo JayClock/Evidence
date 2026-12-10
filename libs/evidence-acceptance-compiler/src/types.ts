@@ -170,6 +170,9 @@ export interface SkippedDerivation {
 }
 
 export interface AcceptanceProjection {
+  storyReadiness: readonly import('./storyReadiness.js').StoryReadinessReport[];
+  partialStories: readonly import('./storyReadiness.js').StoryReadinessReport[];
+  incompleteStories: readonly import('./storyReadiness.js').StoryReadinessReport[];
   execution: AcceptanceExecutionPolicy;
   skippedDerivations?: readonly SkippedDerivation[];
   responseSchemas?: Record<string, Record<string, unknown>>;
@@ -193,7 +196,11 @@ export type SuiteFlow = Omit<AcceptanceFlow, 'steps'> & { steps: SuiteStep[] };
 
 export type SuiteProjection = Omit<
   AcceptanceProjection,
-  'flows' | 'networkCoverage'
+  | 'flows'
+  | 'networkCoverage'
+  | 'storyReadiness'
+  | 'partialStories'
+  | 'incompleteStories'
 > & {
   networkCoverage?: NetworkCoverage;
   flows: SuiteFlow[];

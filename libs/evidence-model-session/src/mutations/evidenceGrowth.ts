@@ -350,13 +350,18 @@ export const recordBreachOutcomeMutator = (
     const anchor = sourceStory.steps.find((step) => step.id === stepId);
     if (!anchor) throw new Error(`Unknown fork anchor '${stepId}'`);
     const branchAsOf = asOf ?? anchor.asOf;
-    const branchTime = Date.parse(branchAsOf);
-    if (branchTime < Date.parse(anchor.asOf))
+    const branchTime =
+      branchAsOf === undefined ? undefined : Date.parse(branchAsOf);
+    if (
+      branchTime !== undefined &&
+      anchor.asOf &&
+      branchTime < Date.parse(anchor.asOf)
+    )
       throw new Error('违约分支首步的业务时点不能早于分叉锚点步骤。');
     const values = { ...forkSource.values };
     if (outcome.kind === 'compensation_pair') {
       const { start, deadline } = EVIDENCE_TIME_ATTRIBUTES.fulfillment_request;
-      if (Object.hasOwn(values, start)) {
+      if (branchTime !== undefined && Object.hasOwn(values, start)) {
         const startedAt = TimestampSchema.safeParse(values[start]);
         if (!startedAt.success || Date.parse(startedAt.data) !== branchTime)
           throw new Error(
@@ -364,11 +369,15 @@ export const recordBreachOutcomeMutator = (
           );
       }
       const expiredAt = values[deadline];
-      if (typeof expiredAt === 'string' && Date.parse(expiredAt) < branchTime)
+      if (
+        branchTime !== undefined &&
+        typeof expiredAt === 'string' &&
+        Date.parse(expiredAt) < branchTime
+      )
         throw new Error(
           '履约截止时间 expired_at 不能早于违约分支首步的业务时点。',
         );
-      values[start] = branchAsOf;
+      if (branchAsOf !== undefined) values[start] = branchAsOf;
     }
     const id = `${storyId}.${evidence.key}`;
     forkStory(draft, {

@@ -10,7 +10,7 @@ import { createFulfillmentRuntime } from './fulfillmentRuntime.js';
 const model = createProcurementModel();
 const [sign, request, receipt] = createPaymentStory().steps;
 const ports = {
-  clock: () => sign!.asOf,
+  clock: () => sign!.asOf!,
   idGenerator: (key: string, n: number) => `${key}-${n}`,
 };
 const command = {
@@ -134,7 +134,7 @@ it('isolates forks, processes deadline and receipt events, and exports replayabl
     }),
   ).toMatchObject({ ok: true });
   const fork = runtime.fork();
-  expect(fork.advanceClock(receipt!.asOf)).toMatchObject([
+  expect(fork.advanceClock(receipt!.asOf!)).toMatchObject([
     { nextState: 'breached' },
   ]);
   expect(runtime.get('request')?.requestState).toBe('open');
@@ -321,7 +321,7 @@ it('opens the modeled remedy only at breach and closes a request through a forei
       .affordancesOf('req', request!.actorRef)
       .find((a) => a.purpose === 'compensate');
   expect(remedyOf()?.status).toBe('blocked');
-  fork.advanceClock(receipt!.asOf);
+  fork.advanceClock(receipt!.asOf!);
   expect(remedyOf()?.status).toBe('ready');
   expect(
     runtime.dispatch({

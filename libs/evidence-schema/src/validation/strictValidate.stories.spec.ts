@@ -50,12 +50,20 @@ describe('domain story validation', () => {
   it('scopes equal step IDs to their owner and permits inherited inputs', () => {
     expect(validate(parent, child).issues).toEqual([]);
   });
-  it('refuses a missing anchor, sibling, forward, or later dependency', () => {
-    for (const ref of ['payment#finish', 'unknown', 'pay', 'other#pay'])
+  it('warns about unresolved dependencies but refuses self references, missing anchors and time travel', () => {
+    for (const ref of ['payment#finish', 'unknown', 'other#pay'])
       expect(
-        validate(parent, { ...child, steps: [{ ...step, basedOn: [ref] }] })
-          .issues[0]?.code,
-      ).toBe('story.dependency');
+        validate(parent, { ...child, steps: [{ ...step, basedOn: [ref] }] }),
+      ).toMatchObject({
+        valid: true,
+        warnings: expect.arrayContaining([
+          expect.objectContaining({ code: 'story.dependency' }),
+        ]),
+      });
+    expect(
+      validate(parent, { ...child, steps: [{ ...step, basedOn: ['pay'] }] })
+        .issues[0]?.code,
+    ).toBe('story.dependency');
     expect(
       validate(
         { ...parent, steps: [{ ...step, asOf: '2027-01-01T00:00:00Z' }] },
@@ -113,17 +121,14 @@ describe('domain story validation', () => {
       validate(base, upstream, {
         ...consumer,
         steps: [{ ...step, basedOn: ['left#finish'] }],
-      }).valid,
-    ).toBe(false);
+      }).warnings,
+    ).toContainEqual(expect.objectContaining({ code: 'story.dependency' }));
   });
   it('validates roles, evidence, values, trigger rules and capture sources', () => {
     for (const patch of [
       { actorRef: '05d382d1-d743-5da3-8985-3f8277790a2c' },
       { targetActorRef: '1ad0b0d9-1b17-56e7-aeae-d04695799000' },
       { workObjectRef: '9e7cfa2e-e7ed-5fc0-8b6a-750c12ec6634' },
-      { values: { missing: true } },
-      { values: { started_at: 'yesterday' } },
-      { pathParameters: { id: { stepRef: 'absent', jsonpath: '$.id' } } },
     ])
       expect(
         validate({ ...parent, steps: [{ ...step, ...patch }] }).valid,
@@ -211,8 +216,31 @@ describe('domain story validation', () => {
       check(withFixture, {
         ...branch,
         steps: [{ ...step, basedOn: ['product'] }],
-      }).valid,
-    ).toBe(false);
+      }).warnings,
+    ).toContainEqual(expect.objectContaining({ code: 'story.dependency' }));
+  });
+  it('saves undated narrative steps and warns about unfilled or invalid example values', () => {
+    const draft = StoryStepASTSchema.parse({
+      ...step,
+      values: undefined,
+      asOf: undefined,
+    });
+    expect(draft.values).toEqual({});
+    expect(validate({ ...parent, steps: [draft] })).toMatchObject({
+      valid: true,
+      warnings: expect.arrayContaining([
+        expect.objectContaining({ path: 'stories[0].steps[0].asOf' }),
+      ]),
+    });
+    expect(
+      validate({ ...parent, steps: [{ ...step, values: { missing: true } }] })
+        .warnings,
+    ).toContainEqual(
+      expect.objectContaining({
+        code: 'story.value',
+        path: 'stories[0].steps[0].values.missing',
+      }),
+    );
   });
   it('checks clocks, JSON facts and negative HTTP overrides', () => {
     const cycle: Record<string, unknown> = {};

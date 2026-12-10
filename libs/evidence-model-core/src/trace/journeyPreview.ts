@@ -56,6 +56,7 @@ export function previewJourneyStep(
   const triggeredRuleIds: string[] = [];
   const triggeredRefs = new Set<string>();
   for (const rule of graph.rules()) {
+    if (!step.asOf) break;
     const inputs = resolveRuleBindings(
       graph,
       rule,

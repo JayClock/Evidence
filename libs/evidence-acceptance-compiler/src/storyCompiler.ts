@@ -33,15 +33,39 @@ interface Case {
   ref: string;
   source: Pick<
     BoundStoryStep['source'],
-    'values' | 'pathParameters' | 'expect' | 'asOf' | 'actorRef'
-  >;
+    'values' | 'pathParameters' | 'expect' | 'actorRef'
+  > & { asOf: string };
   status: number;
   route: DeliveryRoute;
   dependencies: string[];
 }
 
-export const compilerFail = (ref: string, message: string): never => {
-  throw new Error(`ACCEPTANCE_INVALID: ${ref}: ${message}`);
+export type StoryReadinessGapKind =
+  | 'missing_as_of'
+  | 'unbound_route'
+  | 'missing_causal_dependency'
+  | 'missing_required_input'
+  | 'invalid_example_attribute'
+  | 'unresolvable_derivation';
+
+export class AcceptanceCompileError extends Error {
+  constructor(
+    readonly ref: string,
+    readonly reason: string,
+    readonly kind: StoryReadinessGapKind,
+    readonly fieldName?: string,
+  ) {
+    super(`ACCEPTANCE_INVALID: ${ref}: ${reason}`);
+  }
+}
+
+export const compilerFail = (
+  ref: string,
+  message: string,
+  kind: StoryReadinessGapKind = 'unbound_route',
+  fieldName?: string,
+): never => {
+  throw new AcceptanceCompileError(ref, message, kind, fieldName);
 };
 
 const fieldPath = (name: string): string => `$[${JSON.stringify(name)}]`;
@@ -69,6 +93,12 @@ export function projectStory(
     expectedStatus,
   } of story.steps) {
     if (!route) return compilerFail(ref, bindingError!);
+    if (!source.asOf)
+      return compilerFail(
+        ref,
+        'business clock (asOf) is required',
+        'missing_as_of',
+      );
     const dependencies = [
       ...new Set([
         ...source.basedOn,
@@ -80,7 +110,7 @@ export function projectStory(
     cases.set(ref, {
       ref,
       route,
-      source,
+      source: { ...source, asOf: source.asOf },
       dependencies,
       status: expectedStatus,
     });
@@ -106,7 +136,12 @@ export function projectStory(
       if (found.has(ref)) return;
       found.add(ref);
       const source = cases.get(ref)?.dependencies ?? seeds.get(ref)?.dependsOn;
-      if (!source) return compilerFail(ref, 'missing causal dependency');
+      if (!source)
+        return compilerFail(
+          ref,
+          'missing causal dependency',
+          'missing_causal_dependency',
+        );
       source.forEach(walk);
     };
     dependencies.forEach(walk);
@@ -131,7 +166,7 @@ export function projectStory(
     return variable;
   };
   const runtime = createFulfillmentRuntime(model, {
-    clock: () => story.steps[0]!.source.asOf,
+    clock: () => cases.values().next().value!.source.asOf,
     idGenerator: (key, n) => `${key}-${n}`,
   });
   const emitted = new Map<string, string>();
@@ -251,7 +286,12 @@ export function projectStory(
     const fields = new Set(route.outputFields.map((field) => field.name));
     for (const name of Object.keys(test.values))
       if (!fields.has(name))
-        compilerFail(ref, `unknown example attribute '${name}'`);
+        compilerFail(
+          ref,
+          `unknown example attribute '${name}'`,
+          'invalid_example_attribute',
+          name,
+        );
     const values = structuredClone(test.values);
     const instanceIdForWrite = storyStepInstanceId(ref, test.values);
     const generatedId =
@@ -294,7 +334,12 @@ export function projectStory(
         rule.target?.entityRef !== route.entityRef ||
         rule.target.attribute !== field.name
       )
-        compilerFail(ref, `missing derivation for '${field.name}'`);
+        compilerFail(
+          ref,
+          `missing derivation for '${field.name}'`,
+          'unresolvable_derivation',
+          field.name,
+        );
       return rule!;
     });
     // Clear asserted derived values first: the oracle may not read its own expected answer.
@@ -309,7 +354,12 @@ export function projectStory(
       values,
       [],
     );
-    if (error) compilerFail(ref, `cannot evaluate derivations: ${error.error}`);
+    if (error)
+      compilerFail(
+        ref,
+        `cannot evaluate derivations: ${error.error}`,
+        'unresolvable_derivation',
+      );
     for (const rule of rules) {
       const name = rule.target!.attribute;
       if (
@@ -331,7 +381,12 @@ export function projectStory(
           );
     for (const field of route.fields)
       if (field.required && !Object.hasOwn(inputs, field.name))
-        compilerFail(ref, `missing required input '${field.name}'`);
+        compilerFail(
+          ref,
+          `missing required input '${field.name}'`,
+          'missing_required_input',
+          field.name,
+        );
     const assertions: Record<string, unknown> = Object.fromEntries(
       Object.entries(values).map(([name, value]) => [fieldPath(name), value]),
     );
@@ -340,7 +395,12 @@ export function projectStory(
         Object.hasOwn(assertions, path) &&
         !equalJsonData(assertions[path], value)
       )
-        compilerFail(ref, `conflicting assertion '${path}'`);
+        compilerFail(
+          ref,
+          `conflicting assertion '${path}'`,
+          'invalid_example_attribute',
+          path,
+        );
       assertions[path] = value;
     }
     runtime.advanceClock(test.asOf);
@@ -594,6 +654,8 @@ export function projectStory(
         compilerFail(
           ref,
           `path parameter '${unbound}' needs an explicit stepRef/jsonpath source`,
+          'missing_causal_dependency',
+          unbound,
         );
     }
     facts.set(ref, values);

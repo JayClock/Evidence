@@ -6,7 +6,17 @@ export {
   groupRouteNegativeCases,
   type RouteNegativeCase,
 } from './negativeDefenses.js';
-export { projectAcceptanceTests } from './projectSuite.js';
+export {
+  evaluateStoryReadiness,
+  projectAcceptanceTests,
+} from './projectSuite.js';
+export type {
+  StoryReadinessReport,
+  StoryReadinessGap,
+  StoryReadinessGapKind,
+  StoryStepReadiness,
+  StepAcceptanceStatus,
+} from './storyReadiness.js';
 export { domainSeedResourceId, expandPath } from './pathValues.js';
 export { acceptanceTiers, negativeDerivationRules } from './types.js';
 export type {

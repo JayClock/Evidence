@@ -175,18 +175,19 @@ function expand(
       ...dependencies,
       ...Object.values(pathParameters ?? {}).map(({ stepRef }) => stepRef),
     ]);
-    if (owner.prerequisiteAlias && typeof step.values.id === 'string')
+    const values = step.values ?? {};
+    if (owner.prerequisiteAlias && typeof values.id === 'string')
       replayIdByRef.set(owner.ref, [
-        step.values.id,
+        values.id,
         storyStepInstanceId(owner.ref, {}),
       ]);
-    const ids = idsFor(owner.ref, step.values.id);
+    const ids = idsFor(owner.ref, values.id);
     return {
       ...structuredClone(step),
       ...owner,
       sequence: index + 1,
       values: replaceReplayIds(
-        structuredClone(step.values),
+        structuredClone(values),
         ids,
       ) as StoryStepAST['values'],
       basedOn: dependencies,

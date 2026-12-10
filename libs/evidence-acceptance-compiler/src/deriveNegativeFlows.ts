@@ -68,6 +68,7 @@ export function deriveNegativeFlows(
   > = DEFAULT_WORKSPACE_CONFIG.acceptance,
   skipped: SkippedDerivation[] = [],
   testRole = true,
+  partialStoryIds: ReadonlySet<string> = new Set(),
 ): AcceptanceFlow[] {
   const covered = new Set<string>();
   const graph = createDomainGraph(model);
@@ -540,6 +541,7 @@ export function deriveNegativeFlows(
   }
   for (const [ref, group] of counterexamples) {
     const { ruleRef, example } = group[0]!;
+    if (partialStoryIds.has(example.storyId)) continue;
     compilerFail(
       `${ruleRef}/${example.id}`,
       `no executable POST step at '${ref}'`,

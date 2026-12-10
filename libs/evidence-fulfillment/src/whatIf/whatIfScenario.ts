@@ -114,6 +114,11 @@ export function createWhatIfScenario(
 ) {
   const ancestors = indexAncestors(trace);
   const { steps: upstream, fixtures: upstreamFixtures } = ancestors(current);
+  const currentClock = current.asOf;
+  if (!currentClock || upstream.some(({ asOf }) => !asOf))
+    throw new Error(
+      'Instance What-If requires business clocks for its causal steps.',
+    );
   const pair = graph.fulfillmentPair(current.entityId);
   const received = new Set(
     [...upstream, ...upstreamFixtures].map(({ entityId }) => entityId),
@@ -175,7 +180,7 @@ export function createWhatIfScenario(
       );
   const baseRuntime = createInteractiveScenarioSession(
     graph.document,
-    current.asOf,
+    currentClock,
   );
   const emitted = new Map<string, string>();
   const instanceOf = (ref: string) => emitted.get(ref) ?? ref;
@@ -216,7 +221,7 @@ export function createWhatIfScenario(
     };
   };
   for (const step of upstream) {
-    baseRuntime.advanceClock(step.asOf);
+    baseRuntime.advanceClock(step.asOf!);
     const result = baseRuntime.dispatch(commandFor(step));
     if (!result.ok) throw new Error(`${stepRef(step)}: ${result.message}`);
     emitted.set(stepRef(step), result.instance.instanceId);
@@ -242,7 +247,7 @@ export function createWhatIfScenario(
       if (attr.required && sample && Object.hasOwn(sample.values, attr.name))
         inputs[attr.name] = sample.values[attr.name];
     return {
-      confirmedAt: current.asOf,
+      confirmedAt: currentClock,
       downstreamValues: { [entityRef]: { ...inputs, [name]: value } },
     };
   };
@@ -280,12 +285,12 @@ export function createWhatIfScenario(
         throw new Error(`No outstanding evidence '${id}'.`);
       validateInputs(id, values);
     }
-    const asOf = hypothesis.asOf ?? current.asOf;
+    const asOf = hypothesis.asOf ?? currentClock;
     if (!isTimestampText(asOf))
       throw new Error('Hypothesis clock must be an RFC 3339 timestamp.');
     const confirmedAt =
       hypothesis.confirmedAt ??
-      (hypothesis.omitProofs ? current.asOf : undefined);
+      (hypothesis.omitProofs ? currentClock : undefined);
     if (
       confirmedAt !== undefined &&
       (!isTimestampText(confirmedAt) ||
@@ -294,13 +299,15 @@ export function createWhatIfScenario(
       throw new Error(
         'Hypothetical confirmation must have a valid timestamp at or before the sandbox clock.',
       );
-    if (upstream.some((source) => Date.parse(source.asOf) > Date.parse(asOf))) {
+    if (
+      upstream.some((source) => Date.parse(source.asOf!) > Date.parse(asOf))
+    ) {
       throw new Error('Hypothesis clock precedes its dependency facts.');
     }
 
     const runtime = baseRuntime.fork();
     const ref = stepRef(current);
-    runtime.advanceClock(current.asOf);
+    runtime.advanceClock(currentClock);
     const result = runtime.dispatch(
       commandFor(current, { ...current.values, ...hypothesis.values }),
     );

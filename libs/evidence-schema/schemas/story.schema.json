@@ -220,6 +220,7 @@
             }
           },
           "values": {
+            "default": {},
             "type": "object"
           },
           "narration": {
@@ -265,9 +266,7 @@
           "sequence",
           "actorRef",
           "activity",
-          "workObjectRef",
-          "asOf",
-          "values"
+          "workObjectRef"
         ],
         "additionalProperties": false
       }

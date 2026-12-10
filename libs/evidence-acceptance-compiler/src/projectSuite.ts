@@ -1,9 +1,11 @@
 import {
-  assertValidDomainModel,
+  strictValidateDomainModel,
+  DomainModelValidationError,
   DEFAULT_WORKSPACE_CONFIG,
   buildStoryDependencyGraph,
   compareText,
   type DomainModelDocument,
+  type DomainStoryAST,
 } from '@evidence/schema';
 import {
   bindStoryFlowsToRoutes,
@@ -23,6 +25,7 @@ import { createHypermediaNavigation } from './hypermediaRequirements.js';
 import { deriveNegativeFlows } from './deriveNegativeFlows.js';
 import { deriveHttpFlows } from './deriveHttpFlows.js';
 import { compilerFail, projectStory } from './storyCompiler.js';
+import { compileStoryPrefix } from './storyReadiness.js';
 import {
   acceptanceTiers,
   negativeDerivationRules,
@@ -116,7 +119,21 @@ export function projectAcceptanceTests(
     delivery?: { network: ApiNetwork; hypermedia: readonly HypermediaLink[] };
   } = {},
 ): AcceptanceProjection {
-  assertValidDomainModel(model);
+  const validation = strictValidateDomainModel(model);
+  if (!validation.valid)
+    throw new DomainModelValidationError(validation.issues);
+  const invalidAttributes = new Map<string, string[]>();
+  for (const { code, path } of validation.warnings ?? []) {
+    const match =
+      code === 'story.value' &&
+      /^stories\[(\d+)\]\.steps\[(\d+)\]\.values\.(.+)$/u.exec(path);
+    if (!match) continue;
+    const owner = model.stories[Number(match[1])]!;
+    const ref = `${owner.id}#${owner.steps[Number(match[2])]!.id}`;
+    const fields = invalidAttributes.get(ref) ?? [];
+    fields.push(match[3]!);
+    invalidAttributes.set(ref, fields);
+  }
   const candidates = buildDeliveryRoutes(model);
   const projection =
     delivery ??
@@ -136,8 +153,6 @@ export function projectAcceptanceTests(
       .filter((route) => route.id === `route.read.${route.entityRef}`)
       .map((route) => [route.entityRef, route]),
   );
-  if (!model.stories.length)
-    compilerFail(model.manifest.id, 'no domain stories');
   const bound = bindStoryFlowsToRoutes(model, routes);
   // Resolve gaps against every candidate so an invalid actor or branch keeps its modeling diagnostic.
   if (bound.some((flow) => flow.steps.some((step) => !step.route))) {
@@ -165,7 +180,8 @@ export function projectAcceptanceTests(
     storyId === undefined
       ? bound
       : bound.filter((flow) => flow.storyId === storyId);
-  if (!selected.length) compilerFail(storyId!, 'unknown story');
+  if (storyId !== undefined && !selected.length)
+    compilerFail(storyId, 'unknown story');
   const tags = new Map(model.stories.map((story) => [story.id, story.tags]));
   const schemas = new Map<string, Record<string, unknown> | undefined>();
   const responseSchemaOf = (entityKey: string) => {
@@ -173,21 +189,28 @@ export function projectAcceptanceTests(
       schemas.set(entityKey, itemResponseSchemaOf(contract, entityKey));
     return schemas.get(entityKey) === undefined ? undefined : entityKey;
   };
-  const flows = selected
+  const compiled = selected
     .sort((a, b) => compareText(a.storyId, b.storyId))
     .map((flow) =>
-      projectStory(
-        model,
+      compileStoryPrefix(
         flow,
-        tags.get(flow.storyId),
-        responseSchemaOf,
-        navigationOf,
-        routes,
-        readRoutes,
-        seedRoutes,
-        execution.acceptance.asyncPoll,
+        (slice) =>
+          projectStory(
+            model,
+            slice,
+            tags.get(flow.storyId),
+            responseSchemaOf,
+            navigationOf,
+            routes,
+            readRoutes,
+            seedRoutes,
+            execution.acceptance.asyncPoll,
+          ),
+        invalidAttributes,
       ),
     );
+  const flows = compiled.flatMap(({ flow }) => (flow ? [flow] : []));
+  const storyReadiness = compiled.map(({ readiness }) => readiness);
   const storyGraph = buildStoryDependencyGraph(model.stories);
   const dependenciesOf: FlowDependencies = (flow) => {
     if (flow.origin === 'authored') return storyGraph.inNeighbors(flow.id);
@@ -219,6 +242,11 @@ export function projectAcceptanceTests(
       execution.acceptance,
       skippedDerivations,
       execution.auth.scheme !== 'none',
+      new Set(
+        storyReadiness
+          .filter(({ fullyReady }) => !fullyReady)
+          .map(({ storyId }) => storyId),
+      ),
     ),
     ...(includeDerivedNegative
       ? deriveHttpFlows(flows, routes, execution.acceptance, skippedDerivations)
@@ -241,6 +269,23 @@ export function projectAcceptanceTests(
       bailOnFailure: tier === 'smoke',
     })),
     flows,
+    storyReadiness,
+    partialStories: storyReadiness.filter(
+      (story) => !story.fullyReady && story.compiledPrefixLength > 0,
+    ),
+    incompleteStories: storyReadiness.filter(
+      (story) => story.compiledPrefixLength === 0,
+    ),
     networkCoverage: networkCoverageOf(projection.network, flows),
   };
+}
+
+export function evaluateStoryReadiness(
+  model: DomainModelDocument,
+  story: DomainStoryAST,
+  routes: readonly DeliveryRoute[],
+  contract: DeliveryContract,
+) {
+  return projectAcceptanceTests(model, routes, story.id, contract)
+    .storyReadiness[0]!;
 }

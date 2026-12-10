@@ -90,11 +90,13 @@ export function evaluateScenario(
   flowId: string,
 ): readonly ScenarioEvaluation[] {
   if (!model.stories.some((s) => s.id === flowId)) return [];
-  const steps = resolveStorySteps(model, flowId);
+  const resolved = resolveStorySteps(model, flowId);
+  const firstUndated = resolved.findIndex((step) => !step.asOf);
+  const steps = firstUndated < 0 ? resolved : resolved.slice(0, firstUndated);
   if (!steps.length) return [];
   const graph = createDomainGraph(model),
     entities = new Map(model.entities.map((e) => [e.id, e]));
-  const runtime = createInteractiveScenarioSession(model, steps[0]!.asOf);
+  const runtime = createInteractiveScenarioSession(model, steps[0]!.asOf!);
   const { commands } = indexStoryRoutes(
     model,
     buildRouteAddresses(model, graph),
@@ -136,12 +138,13 @@ export function evaluateScenario(
       preceding,
     );
     const route = candidates.length === 1 ? candidates[0] : undefined;
-    runtime.advanceClock(step.asOf);
+    const asOf = step.asOf!; // The executable prefix stops before any undated step.
+    runtime.advanceClock(asOf);
     const res = runtime.dispatch({
       ...(route && { routeId: route.id }),
       entityRef: step.workObjectRef,
       actingRoleRef: step.actorRef,
-      asOf: step.asOf,
+      asOf,
       injectedInstanceId: storyStepInstanceId(step.ref, step.values),
       parentInstanceIds,
       ...exampleInputs(graph, step.workObjectRef, step.values, route),
@@ -188,7 +191,7 @@ export function evaluateScenario(
         res.failedRuleRef && { rejectedByRuleRef: res.failedRuleRef }),
       gaps,
       nextAffordances: source
-        ? runtime.affordancesOf(source, step.actorRef, step.asOf)
+        ? runtime.affordancesOf(source, step.actorRef, asOf)
         : [],
     };
   });

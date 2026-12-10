@@ -12,7 +12,7 @@ export interface StepFingerprintInput {
   readonly actorRef: string;
   readonly activity: string;
   readonly targetActorRef?: string;
-  readonly asOf: string;
+  readonly asOf?: string;
   readonly basedOn: readonly string[];
   readonly values: Readonly<Record<string, unknown>>;
   readonly derivedAssertions?: Readonly<Record<string, unknown>>;

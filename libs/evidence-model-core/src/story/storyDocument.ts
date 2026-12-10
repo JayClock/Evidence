@@ -11,7 +11,8 @@ import type { FlowStepTrace } from '../trace/types.js';
 import type { DocumentCardField, StoryDocumentCard } from './types.js';
 
 /** Use the wall clock and offset declared by the example, not the machine's timezone. */
-export const businessDate = (value: string): string | undefined => {
+export const businessDate = (value?: string): string | undefined => {
+  if (!value) return undefined;
   const parts =
     /^(\d{4})-(\d{2})-(\d{2})(?:T(\d{2}:\d{2}):(\d{2})(?:\.\d+)?(Z|[+-]\d{2}:\d{2}))?$/iu.exec(
       value,

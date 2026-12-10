@@ -71,7 +71,14 @@ function isEarlier(
 
 export function validateStories(
   document: DomainModelDocument,
-  ctx: RefinementCtx,
+  ctx: Pick<RefinementCtx, 'addIssue'>,
+  warn?: (
+    storyIndex: number,
+    code: ValidationCode,
+    path: (string | number)[],
+    message: string,
+    storyId: string,
+  ) => void,
 ): void {
   const stories = new Map(document.stories.map((story) => [story.id, story]));
   const entities = new Map(
@@ -173,6 +180,7 @@ export function validateStories(
         if (workObject && contextOf(workObject) === context) support.add(ref);
       }
     }
+    const stepRefs = new Set(lineage.steps.map(({ ref }) => ref));
     const preceding = new Map<string, StoryStepAST | StoryFixtureAST>();
     for (const { origin, fixture, ref, resolveRef } of lineage.fixtures) {
       let valid = true;
@@ -225,15 +233,18 @@ export function validateStories(
             `expected evidence at '${step.workObjectRef}'`,
           );
         else {
-          validateValues(
-            entity,
-            step.values,
-            issue,
-            isChannelEvidence(entity)
-              ? channelSubjectInputs(entity, document.relationships, entities)
-              : [],
-          );
+          if (warn)
+            validateValues(
+              entity,
+              step.values,
+              (code, location, message) =>
+                warn(position, code, [...path, ...location], message, story.id),
+              isChannelEvidence(entity)
+                ? channelSubjectInputs(entity, document.relationships, entities)
+                : [],
+            );
           if (
+            entity.contextRef &&
             story.kind === 'primary' &&
             !permittedContexts.has(entity.contextRef ?? '') &&
             !support.has(ref)
@@ -245,14 +256,39 @@ export function validateStories(
             );
         }
         const check = (ref: string, location: (string | number)[]) => {
-          const source = preceding.get(resolveRef(ref));
-          if (!source || ('sequence' in source && !isEarlier(source, step)))
-            issue(
+          const resolved = resolveRef(ref);
+          const source = preceding.get(resolved);
+          const message = `'${ref}' must reference a preceding fixture or step at or before this business clock`;
+          if (!source && !stepRefs.has(resolved))
+            warn?.(
+              position,
               'story.dependency',
-              location,
-              `'${ref}' must reference a preceding fixture or step at or before this business clock`,
+              [...path, ...location],
+              message,
+              story.id,
             );
+          else if (
+            !source ||
+            ('sequence' in source && !isEarlier(source, step))
+          )
+            issue('story.dependency', location, message);
         };
+        if (!step.asOf)
+          warn?.(
+            position,
+            'story.shape',
+            [...path, 'asOf'],
+            'business clock is not specified',
+            story.id,
+          );
+        if (!Object.keys(step.values).length)
+          warn?.(
+            position,
+            'story.value',
+            [...path, 'values'],
+            'no example values specified',
+            story.id,
+          );
         step.basedOn.forEach((ref, i) => check(ref, ['basedOn', i]));
         for (const [name, source] of Object.entries(step.pathParameters ?? {}))
           check(source.stepRef, ['pathParameters', name, 'stepRef']);

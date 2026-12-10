@@ -197,6 +197,7 @@ function timeTriggers(
   const due = whenEvaluable(baseline.requestDeadline);
   if (!due) return [];
   const day = 86_400_000;
+  if (!step.asOf) return [];
   const latest = Date.parse(step.asOf);
   const nextDay = Date.parse(due.value) + day;
   const alreadyLate = latest >= nextDay;

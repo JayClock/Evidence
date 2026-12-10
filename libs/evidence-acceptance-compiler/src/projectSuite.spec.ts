@@ -17,9 +17,13 @@ describe('native story acceptance projection', () => {
     const routes = buildDeliveryRoutes(model).filter(
       (route) => route.purpose !== 'request',
     );
-    expect(() => projectAcceptanceTests(model, routes)).toThrow(
-      'ACCEPTANCE_INVALID: payment#requested: requires exactly one modeled command route',
-    );
+    expect(
+      projectAcceptanceTests(model, routes).partialStories[0]?.steps[1],
+    ).toMatchObject({
+      stepId: 'requested',
+      status: 'frontier',
+      ownGaps: [expect.objectContaining({ kind: 'unbound_route' })],
+    });
     expect(
       projectAcceptanceTests(model, routes, 'sign-only').flows[0]!.steps,
     ).toHaveLength(1);
@@ -197,7 +201,9 @@ describe('native story acceptance projection', () => {
       },
     });
     getStep(model, '186b3e07-8be8-5cea-ad93-f899c416d066').actorRef = roleRef;
-    expect(() => projectAcceptanceTests(model)).toThrow(
+    expect(
+      JSON.stringify(projectAcceptanceTests(model).partialStories),
+    ).toContain(
       'cannot call route.request.186b3e07-8be8-5cea-ad93-f899c416d066',
     );
   });
@@ -279,9 +285,9 @@ describe('native story acceptance projection', () => {
       assertions: { '$["started_at"]': asOf, '$["expired_at"]': expiredAt },
     });
     branch.steps[0]!.basedOn = ['payment#signed'];
-    expect(() => projectAcceptanceTests(model)).toThrow(
-      'requires one breach branch',
-    );
+    expect(
+      JSON.stringify(projectAcceptanceTests(model).partialStories),
+    ).toContain('requires one breach branch');
   });
   it('replays a rule counterexample with the same positive prefix and verifies the exact rule', () => {
     const model = createAcceptanceModel();
@@ -333,7 +339,10 @@ describe('native story acceptance projection', () => {
   it('does not turn documentation-only examples into executable tests', () => {
     const model = createAcceptanceModel();
     model.stories = [];
-    expect(() => projectAcceptanceTests(model)).toThrow('no domain stories');
+    expect(projectAcceptanceTests(model)).toMatchObject({
+      flows: [],
+      storyReadiness: [],
+    });
   });
   it.each([
     [
@@ -403,7 +412,12 @@ describe('native story acceptance projection', () => {
   ])('fails closed for %s', (_name, mutate, message) => {
     const model = createAcceptanceModel();
     mutate(model);
-    expect(() => projectAcceptanceTests(model)).toThrow(message);
+    if (['cycle', 'obsolete status override', 'time travel'].includes(_name))
+      expect(() => projectAcceptanceTests(model)).toThrow(message);
+    else
+      expect(
+        JSON.stringify(projectAcceptanceTests(model).storyReadiness),
+      ).toContain(message);
   });
   it('refuses ambiguous rule bindings', () => {
     const model = createAcceptanceModel();
@@ -420,7 +434,9 @@ describe('native story acceptance projection', () => {
     Object.assign(getStep(model), {
       basedOn: ['requested', 'another'],
     });
-    expect(() => projectAcceptanceTests(model)).toThrow('found 2');
+    expect(
+      JSON.stringify(projectAcceptanceTests(model).partialStories),
+    ).toContain('found 2');
   });
   it('supports an explicit JSONPath capture for nonstandard IDs', () => {
     const model = createAcceptanceModel();

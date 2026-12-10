@@ -99,7 +99,7 @@ export interface StoryScene {
   readonly localStepIndex?: number;
   readonly stepHash: string;
   readonly timing: {
-    readonly rawIso: string;
+    readonly rawIso?: string;
     readonly displayDate: string;
     readonly relativeTime?: string;
   };
