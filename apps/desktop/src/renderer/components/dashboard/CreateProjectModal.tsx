@@ -9,70 +9,69 @@ import {
 import { useState } from 'react';
 
 import type {
-  CreateProjectInput,
   EvidenceProjectSummary,
   ProjectTemplateId,
   ProjectTemplateMeta,
 } from '@evidence/desktop-contracts/projects';
 
+import {
+  DEFAULT_PROJECT_NAME,
+  ProjectLocation,
+  useProjectLocation,
+} from './projectLocation';
+
 export interface CreateProjectModalProps {
   templates: readonly ProjectTemplateMeta[];
   /** Template the dashboard already had in mind, if any. */
   initialTemplateId?: ProjectTemplateId;
+  homeDirectory?: string;
+  baseDirectory?: string;
   onCreated: (project: EvidenceProjectSummary) => void;
   onClose: () => void;
 }
 
-const DEFAULT_NAME = '新履约模型';
-
-/**
- * Collects the three decisions a new project needs: a name, a starter and a
- * destination. The destination comes from the main process dialog, so the
- * renderer never resolves a path on its own.
- */
+/** Create at the suggested path unless the user explicitly changes location. */
 export const CreateProjectModal = ({
   templates,
   initialTemplateId = 'procurement',
+  homeDirectory,
+  baseDirectory,
   onCreated,
   onClose,
 }: CreateProjectModalProps) => {
-  const [name, setName] = useState(DEFAULT_NAME);
+  const [name, setName] = useState(DEFAULT_PROJECT_NAME);
   const [templateId, setTemplateId] =
     useState<ProjectTemplateId>(initialTemplateId);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [created, setCreated] = useState<EvidenceProjectSummary>();
+  const projectName = name.trim() || DEFAULT_PROJECT_NAME;
+  const location = useProjectLocation(projectName, baseDirectory);
+  const blocked = busy || location.choosing;
 
   const submit = async () => {
-    const trimmed = name.trim();
-    const projectName = trimmed.length > 0 ? trimmed : DEFAULT_NAME;
-
+    if (blocked || (!created && !location.destination)) return;
     setBusy(true);
     setError(null);
-
+    const api = window.evidenceAPI.projects;
     try {
-      const dialog = await window.evidenceAPI.projects.showCreateDialog();
-
-      if (!dialog.success) {
-        if (dialog.canceled !== true) {
-          setError(dialog.error);
+      let project = created;
+      if (!project && location.destination) {
+        const result = await api.create({
+          ...location.destination,
+          name: projectName,
+          templateId,
+        });
+        if (!result.success) {
+          location.refresh();
+          throw new Error(result.error);
         }
-
-        return;
+        project = result.project;
+        setCreated(project);
+        onCreated(project);
       }
-
-      const input: CreateProjectInput = {
-        targetPath: dialog.targetPath,
-        name: projectName,
-        templateId,
-      };
-      const created = await window.evidenceAPI.projects.create(input);
-
-      if (!created.success) {
-        setError(created.error);
-        return;
-      }
-
-      onCreated(created.project);
+      if (!project) return;
+      await api.openEditorWindow(project.rootPath);
       onClose();
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : '无法新建模型。');
@@ -86,14 +85,14 @@ export const CreateProjectModal = ({
       size="md"
       title="新建履约模型"
       description="选择起点模板和保存位置。模型将写入 .evidence/model/，随后在工作台打开。"
-      busy={busy}
+      busy={blocked}
       onClose={onClose}
     >
       <form
         className="flex min-h-0 flex-col gap-4 overflow-auto"
         onSubmit={(event) => {
           event.preventDefault();
-          if (!busy) void submit();
+          void submit();
         }}
       >
         <div className="flex flex-col gap-1.5">
@@ -103,11 +102,12 @@ export const CreateProjectModal = ({
             name="modelName"
             data-dialog-autofocus=""
             value={name}
-            disabled={busy}
+            disabled={blocked}
+            readOnly={Boolean(created)}
             onChange={(event) => setName(event.target.value)}
           />
         </div>
-        <fieldset className="min-w-0" disabled={busy}>
+        <fieldset className="min-w-0" disabled={blocked || Boolean(created)}>
           <legend
             id="create-template-label"
             className="mb-1.5 text-xs font-medium text-secondary-foreground"
@@ -118,7 +118,7 @@ export const CreateProjectModal = ({
             type="single"
             orientation="vertical"
             aria-labelledby="create-template-label"
-            disabled={busy}
+            disabled={blocked || Boolean(created)}
             value={templateId}
             onValueChange={(value) => {
               if (value) setTemplateId(value as ProjectTemplateId);
@@ -146,20 +146,33 @@ export const CreateProjectModal = ({
             ))}
           </ToggleGroup>
         </fieldset>
+        <ProjectLocation
+          location={location}
+          homeDirectory={homeDirectory}
+          disabled={blocked}
+          rootPath={created?.rootPath}
+        />
         {error && (
           <p
             role="alert"
             className="rounded-md border border-destructive-border bg-destructive-subtle px-3 py-2 text-xs whitespace-pre-wrap text-destructive"
           >
+            {created ? '模型已创建。' : ''}
             {error}
           </p>
         )}
         <div className="flex justify-end gap-2">
-          <Button type="button" disabled={busy} onClick={onClose}>
+          <Button type="button" disabled={blocked} onClick={onClose}>
             取消
           </Button>
-          <Button type="submit" variant="default" size="md" loading={busy}>
-            {busy ? '正在创建…' : '选择位置并创建'}
+          <Button
+            type="submit"
+            variant="default"
+            size="md"
+            disabled={blocked || (!created && !location.destination)}
+            loading={busy}
+          >
+            {created ? '重试打开工作台' : '创建并打开工作台'}
           </Button>
         </div>
       </form>

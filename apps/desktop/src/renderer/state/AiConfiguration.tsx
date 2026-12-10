@@ -71,7 +71,16 @@ export const AiConfigurationProvider = ({
   }, []);
   useEffect(() => {
     const handler = (event: KeyboardEvent) => {
-      if ((event.metaKey || event.ctrlKey) && event.key === ',') {
+      if (
+        (event.metaKey || event.ctrlKey) &&
+        event.key === ',' &&
+        !event.altKey &&
+        !event.shiftKey &&
+        !event.repeat &&
+        !event.isComposing &&
+        !event.defaultPrevented &&
+        !document.querySelector('[role="dialog"]')
+      ) {
         event.preventDefault();
         openUnifiedSettings();
       }

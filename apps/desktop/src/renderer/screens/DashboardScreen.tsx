@@ -1,347 +1,401 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-
+import { CircleAlert } from 'lucide-react';
 import type {
   EvidenceProjectSummary,
   ProjectTemplateId,
   ProjectTemplateMeta,
 } from '@evidence/desktop-contracts/projects';
-import { Card } from '@evidence/desktop-ui-kit';
-
+import type {
+  AppPreferences,
+  AppPreferencesSnapshot,
+} from '@evidence/desktop-contracts/settings';
+import { Button, cn } from '@evidence/desktop-ui-kit';
 import { CreateProjectModal } from '../components/dashboard/CreateProjectModal';
+import {
+  DashboardAiComposer,
+  type ComposerHandle,
+} from '../components/dashboard/DashboardAiComposer';
+import { DashboardDropOverlay } from '../components/dashboard/DashboardDropOverlay';
+import { DashboardFooter } from '../components/dashboard/DashboardFooter';
 import { DashboardNavbar } from '../components/dashboard/DashboardNavbar';
-import { HeroIngestionCard } from '../components/dashboard/HeroIngestionCard';
-import { RecentProjectCard } from '../components/dashboard/RecentProjectCard';
-import { StarterTemplateCard } from '../components/dashboard/StarterTemplateCard';
+import {
+  RecentProjectsSection,
+  type RecentProjectsHandle,
+} from '../components/dashboard/RecentProjectsSection';
+import { TemplateStrip } from '../components/dashboard/TemplateStrip';
 import { useAiConfiguration } from '../state/AiConfiguration';
-import { IngestDraftModal } from '@evidence/desktop-feature-ingestion';
+import { loadAppPreferences } from '../state/appPreferences';
 
-type RecentsState = {
-  projects: readonly EvidenceProjectSummary[];
-  loading: boolean;
-  error?: string;
-};
+const messageOf = (cause: unknown, fallback: string) =>
+  cause instanceof Error ? cause.message : fallback;
 
-type TemplatesState =
-  | { name: 'loading' }
-  | { name: 'ready'; templates: readonly ProjectTemplateMeta[] }
-  | { name: 'error'; message: string };
-
-type OpenRequest = { name: 'choosing' } | { name: 'opening'; path: string };
-
-const featuredTemplateIds = ['procurement', 'blank'] as const;
-
-export const DashboardScreen = () => {
+export function DashboardScreen() {
   const ai = useAiConfiguration();
-  const [recents, setRecents] = useState<RecentsState>({
-    projects: [],
-    loading: true,
-  });
-  const [openRequest, setOpenRequest] = useState<OpenRequest | null>(null);
-  const [openError, setOpenError] = useState<string | null>(null);
-  const isOpening = useRef(false);
-  const [templatesState, setTemplatesState] = useState<TemplatesState>({
-    name: 'loading',
-  });
-  const [createTemplate, setCreateTemplate] =
-    useState<ProjectTemplateId | null>(null);
-  const [isIngestOpen, setIsIngestOpen] = useState(false);
-  const dashboardModalOpen = createTemplate !== null || isIngestOpen;
+  const isMac = window.evidenceAPI.system.platform === 'darwin';
+  const shortcut = isMac ? '⌘' : 'Ctrl+';
+  const composer = useRef<ComposerHandle>(null);
+  const recentList = useRef<RecentProjectsHandle>(null);
+  const opening = useRef(false);
+  const [openingPath, setOpeningPath] = useState<string>();
+  const [projects, setProjects] = useState<readonly EvidenceProjectSummary[]>(
+    [],
+  );
+  const [recentsLoading, setRecentsLoading] = useState(true);
+  const [recentsError, setRecentsError] = useState<string>();
+  const [templates, setTemplates] = useState<readonly ProjectTemplateMeta[]>();
+  const [templatesError, setTemplatesError] = useState<string>();
+  const [error, setError] = useState<string>();
+  const [local, setLocal] = useState<AppPreferencesSnapshot>();
+  const [savingPreferences, setSavingPreferences] = useState(false);
+  const [createTemplate, setCreateTemplate] = useState<ProjectTemplateId>();
+  const [composerBusy, setComposerBusy] = useState(false);
+  const [ignoreAi, setIgnoreAi] = useState(false);
+  const returning = projects.length > 0;
+  const busy = openingPath !== undefined || composerBusy;
+  const suggested =
+    templates?.find(({ id }) => id === 'procurement') ?? templates?.[0];
+  const defaultProjectsDir = local?.preferences.defaultProjectsDir;
 
   useEffect(() => {
     let active = true;
-    const api = window.evidenceAPI.projects;
-
+    const { projects: api, settings } = window.evidenceAPI;
     void api
       .listRecent()
       .then((result) => {
         if (!active) return;
-        if (!result.success) {
-          setRecents((current) => ({
+        if (!result.success) setRecentsError(result.error);
+        else
+          setProjects((current) => [
             ...current,
-            loading: false,
-            error: result.error,
-          }));
-          return;
-        }
-
-        setRecents((current) => ({
-          loading: false,
-          // An open/create can finish before the initial history load.
-          projects: [
-            ...current.projects,
             ...result.projects.filter(
-              (project) =>
-                !current.projects.some(
-                  (item) => item.rootPath === project.rootPath,
-                ),
+              ({ rootPath }) =>
+                !current.some((item) => item.rootPath === rootPath),
             ),
-          ],
-        }));
+          ]);
+        setRecentsLoading(false);
       })
       .catch(() => {
-        if (active) {
-          setRecents((current) => ({
-            ...current,
-            loading: false,
-            error: '无法读取最近项目。',
-          }));
-        }
+        if (!active) return;
+        setRecentsError('无法读取最近项目。');
+        setRecentsLoading(false);
       });
-
     void api
       .listTemplates()
       .then((result) => {
         if (!active) return;
-        setTemplatesState(
-          result.success
-            ? { name: 'ready', templates: result.templates }
-            : { name: 'error', message: result.error },
-        );
+        if (result.success) setTemplates(result.templates);
+        else setTemplatesError(result.error);
       })
       .catch(() => {
-        if (active)
-          setTemplatesState({ name: 'error', message: '无法读取起点模板。' });
+        if (active) setTemplatesError('无法读取起点模板。');
       });
-
+    let changed = false;
+    const unsubscribe = settings.onAppPreferencesChanged((next) => {
+      changed = true;
+      if (active) setLocal(next);
+    });
+    void loadAppPreferences(settings)
+      .then((result) => {
+        if (result.success && active && !changed) setLocal(result.data);
+        else if (!result.success && active && !changed) setError(result.error);
+      })
+      .catch(() => {
+        if (active && !changed) setError('无法读取本机偏好。');
+      });
     return () => {
       active = false;
+      unsubscribe();
     };
   }, []);
 
   const rememberProject = useCallback((project: EvidenceProjectSummary) => {
-    setRecents((current) => ({
-      ...current,
-      projects: [
+    setProjects((current) =>
+      [
         project,
-        ...current.projects.filter(
-          (item) => item.rootPath !== project.rootPath,
-        ),
-      ],
-    }));
+        ...current.filter(({ rootPath }) => rootPath !== project.rootPath),
+      ].slice(0, 20),
+    );
   }, []);
 
   const openProject = useCallback(
     async (rootPath?: string) => {
-      if (isOpening.current) return;
-      isOpening.current = true;
-      setOpenError(null);
+      if (opening.current) return;
+      opening.current = true;
+      setError(undefined);
+      setOpeningPath(rootPath ?? '');
       const api = window.evidenceAPI.projects;
-
       try {
         if (rootPath === undefined) {
-          setOpenRequest({ name: 'choosing' });
-          const dialog = await api.showOpenDialog();
-          if (!dialog.success) {
-            if (dialog.canceled !== true) setOpenError(dialog.error);
+          const picked = await api.showOpenDialog();
+          if (!picked.success) {
+            if (!picked.canceled) setError(picked.error);
             return;
           }
-          rootPath = dialog.rootPath;
+          rootPath = picked.rootPath;
+          setOpeningPath(rootPath);
         }
-
-        setOpenRequest({ name: 'opening', path: rootPath });
         const result = await api.open(rootPath);
-        if (!result.success) {
-          setOpenError(result.error);
-          return;
-        }
-
+        if (!result.success) throw new Error(result.error);
         await api.openEditorWindow(result.project.rootPath);
         rememberProject(result.project);
-      } catch (error) {
-        setOpenError(error instanceof Error ? error.message : '无法打开项目。');
+      } catch (cause) {
+        setError(messageOf(cause, '无法打开项目。'));
       } finally {
-        isOpening.current = false;
-        setOpenRequest(null);
+        opening.current = false;
+        setOpeningPath(undefined);
       }
     },
     [rememberProject],
   );
 
+  const removeProject = async (rootPath: string) => {
+    setError(undefined);
+    try {
+      const result = await window.evidenceAPI.projects.removeRecent(rootPath);
+      if (!result.success) throw new Error(result.error);
+      setProjects((current) =>
+        current.filter((project) => project.rootPath !== rootPath),
+      );
+    } catch (cause) {
+      setError(messageOf(cause, '无法移除最近项目。'));
+    }
+  };
+  const revealProject = async (rootPath: string) => {
+    setError(undefined);
+    try {
+      await window.evidenceAPI.projects.revealInFinder(rootPath);
+    } catch (cause) {
+      setError(messageOf(cause, '无法在文件管理器中显示项目。'));
+    }
+  };
+  const updatePreferences = async (patch: Partial<AppPreferences>) => {
+    if (savingPreferences) return;
+    setSavingPreferences(true);
+    setError(undefined);
+    try {
+      const result =
+        await window.evidenceAPI.settings.updateAppPreferences(patch);
+      if (!result.success) throw new Error(result.error);
+      setLocal(result.data);
+    } catch (cause) {
+      setError(messageOf(cause, '无法保存本机偏好。'));
+    } finally {
+      setSavingPreferences(false);
+    }
+  };
+
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (
+        busy ||
+        createTemplate ||
+        document.querySelector('[role="dialog"]') ||
         event.defaultPrevented ||
         event.isComposing ||
-        event.repeat ||
-        event.shiftKey ||
-        event.altKey ||
-        !(event.metaKey || event.ctrlKey) ||
-        event.key.toLowerCase() !== 'o' ||
-        dashboardModalOpen ||
-        document.querySelector('[role="dialog"]') !== null
-      ) {
+        event.keyCode === 229
+      )
+        return;
+      if (!event.metaKey && !event.ctrlKey) {
+        recentList.current?.navigate(event);
         return;
       }
-      event.preventDefault();
-      void openProject();
+      if (event.altKey || event.shiftKey || event.repeat) return;
+      switch (event.key.toLowerCase()) {
+        case 'o':
+          event.preventDefault();
+          void openProject();
+          break;
+        case 'n':
+          event.preventDefault();
+          if (suggested) setCreateTemplate(suggested.id);
+          break;
+        case 'i':
+          event.preventDefault();
+          composer.current?.focus();
+          break;
+        case 'f':
+          if (returning) {
+            event.preventDefault();
+            recentList.current?.focusSearch();
+          }
+          break;
+        // Settings is handled by the shared shell shortcut.
+      }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [dashboardModalOpen, openProject]);
+  }, [busy, createTemplate, openProject, returning, suggested]);
 
-  const rememberCreated = (project: EvidenceProjectSummary) => {
-    rememberProject(project);
-    void window.evidenceAPI.projects
-      .openEditorWindow(project.rootPath)
-      .catch(() => {
-        setOpenError('模型已创建，但无法打开工作台。请从最近项目重试。');
-      });
-  };
-
-  const { projects } = recents;
-  const templates =
-    templatesState.name === 'ready' ? templatesState.templates : [];
-  const suggestedTemplate =
-    templates.find((template) => template.id === 'procurement') ?? templates[0];
-  const featuredTemplates = featuredTemplateIds.flatMap((id) => {
-    const template = templates.find((item) => item.id === id);
-    return template ? [template] : [];
-  });
+  const dropFolder = useCallback(
+    (rootPath: string) => {
+      void openProject(rootPath);
+    },
+    [openProject],
+  );
+  const dropFiles = useCallback((files: readonly File[]) => {
+    setError(undefined);
+    composer.current?.loadFiles(files);
+  }, []);
 
   return (
     <>
       <div
         className="flex h-full flex-col bg-background"
         data-dashboard
-        inert={dashboardModalOpen || undefined}
+        inert={createTemplate !== undefined || undefined}
       >
         <DashboardNavbar
-          openDisabled={openRequest !== null}
-          createDisabled={!suggestedTemplate || openRequest !== null}
+          isMac={isMac}
+          openDisabled={busy}
           onOpen={() => void openProject()}
-          onCreate={() => {
-            if (suggestedTemplate) setCreateTemplate(suggestedTemplate.id);
-          }}
         />
-
-        <main className="@container/dashboard min-h-0 flex-1 overflow-y-auto">
-          <div className="mx-auto max-w-[1440px] px-6 py-6 @min-[60rem]/dashboard:px-8 @min-[84rem]/dashboard:px-12">
-            <div className="grid max-w-[1312px] items-start gap-6 @min-[58rem]/dashboard:grid-cols-[minmax(0,820fr)_minmax(0,460fr)]">
-              <section
-                aria-labelledby="recent-projects-title"
-                className="flex min-w-0 flex-col gap-4"
+        <main className="min-h-0 flex-1 overflow-y-auto">
+          <div
+            className={cn(
+              'mx-auto flex w-full flex-col gap-5 px-6 py-8',
+              returning ? 'max-w-[1168px]' : 'max-w-[1088px]',
+            )}
+          >
+            {error && (
+              <p
+                role="alert"
+                className="rounded-lg border border-destructive-border bg-destructive-subtle px-3 py-2 text-xs whitespace-pre-wrap wrap-anywhere text-destructive"
               >
-                <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-                  <h1
-                    className="text-base font-semibold text-foreground"
-                    id="recent-projects-title"
-                  >
-                    最近打开的项目
-                  </h1>
-                  {!recents.loading && !recents.error ? (
-                    <p className="text-xs text-muted-foreground">
-                      共 {projects.length} 个项目 · 由本地 .evidence/model 驱动
-                    </p>
-                  ) : null}
-                </div>
-
-                {recents.loading ? (
-                  <p className="text-xs text-muted-foreground" role="status">
-                    正在读取最近项目…
-                  </p>
-                ) : null}
-                {recents.error ? (
-                  <p
-                    className="text-xs break-words text-destructive"
-                    role="alert"
-                  >
-                    {recents.error}
-                  </p>
-                ) : null}
-                {openError ? (
-                  <p
-                    className="rounded-md border border-destructive-border bg-destructive-subtle px-3 py-2 text-xs whitespace-pre-wrap break-words text-destructive"
-                    role="alert"
-                  >
-                    {openError}
-                  </p>
-                ) : null}
-                {!recents.loading && !recents.error && projects.length === 0 ? (
-                  <Card className="flex flex-col gap-2 border-dashed px-6 py-6 text-center">
-                    <p className="text-sm font-semibold text-foreground">
-                      还没有打开过模型
-                    </p>
-                    <p className="text-xs text-muted-foreground">
-                      打开包含 <code>.evidence/model/</code>{' '}
-                      的工作区，也可以在目标目录用模板或业务文档初始化。
-                    </p>
-                  </Card>
-                ) : null}
-                {projects.length > 0 ? (
-                  <ul className="flex flex-col gap-3">
-                    {projects.map((project, index) => (
-                      <li key={project.rootPath}>
-                        <RecentProjectCard
-                          project={project}
-                          isMostRecent={index === 0}
-                          disabled={openRequest !== null}
-                          opening={
-                            openRequest?.name === 'opening' &&
-                            openRequest.path === project.rootPath
-                          }
-                          onOpen={() => void openProject(project.rootPath)}
-                        />
-                      </li>
-                    ))}
-                  </ul>
-                ) : null}
-              </section>
-
-              <section
-                aria-labelledby="quick-start-title"
-                className="flex min-w-0 flex-col gap-4"
+                {error}
+              </p>
+            )}
+            {recentsError && (
+              <p
+                role="alert"
+                className="text-xs wrap-anywhere text-destructive"
               >
-                <h2
-                  className="text-base font-semibold text-foreground"
-                  id="quick-start-title"
-                >
-                  快速开始与智能摄取
-                </h2>
-                <HeroIngestionCard onOpen={() => setIsIngestOpen(true)} />
-                {featuredTemplates.map((template) => (
-                  <StarterTemplateCard
-                    key={template.id}
-                    template={template}
-                    onSelect={() => setCreateTemplate(template.id)}
+                {recentsError}
+              </p>
+            )}
+            {recentsLoading ? (
+              <p role="status" className="text-xs text-muted-foreground">
+                正在读取最近项目…
+              </p>
+            ) : (
+              <>
+                {!returning ? (
+                  <div className="space-y-2 pt-[clamp(1rem,7vh,4rem)] pb-2 text-center">
+                    <h1 className="text-2xl font-semibold">
+                      从业务原文开始构建你的履约模型
+                    </h1>
+                    <p className="text-xs text-muted-foreground">
+                      粘贴需求、拖入合同文档让 AI
+                      起草，或从下方内置模板快速开始。
+                    </p>
+                  </div>
+                ) : (
+                  <h1 className="sr-only">Evidence Studio 首页</h1>
+                )}
+                {ai?.status && !ai.aiConfigured && !ignoreAi && (
+                  <div className="flex flex-wrap items-center gap-2 rounded-lg border border-border bg-surface px-3 py-2 text-xs">
+                    <CircleAlert
+                      aria-hidden="true"
+                      className="size-4 shrink-0 text-primary"
+                    />
+                    <p className="mr-auto">
+                      <strong>AI 尚未配置。</strong> 配置后可让 AI
+                      起草，也可以先带着原文进入画布。
+                    </p>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="xs"
+                      onClick={ai.openSettings}
+                    >
+                      立即配置
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="xs"
+                      onClick={() => setIgnoreAi(true)}
+                    >
+                      忽略
+                    </Button>
+                  </div>
+                )}
+                <DashboardAiComposer
+                  ref={composer}
+                  canCollapse={returning}
+                  disabled={openingPath !== undefined}
+                  aiConfigured={ai?.aiConfigured === true}
+                  baseDirectory={defaultProjectsDir}
+                  latestProject={projects[0]?.rootPath}
+                  homeDirectory={local?.homeDirectory}
+                  shortcut={shortcut}
+                  onCreated={rememberProject}
+                  onBusyChange={setComposerBusy}
+                />
+                {returning && (
+                  <RecentProjectsSection
+                    ref={recentList}
+                    projects={projects}
+                    openingPath={openingPath}
+                    disabled={busy}
+                    homeDirectory={local?.homeDirectory}
+                    shortcut={shortcut}
+                    onOpen={(rootPath) => void openProject(rootPath)}
+                    onRemove={(rootPath) => void removeProject(rootPath)}
+                    onReveal={(rootPath) => void revealProject(rootPath)}
                   />
-                ))}
-                {templatesState.name === 'loading' ? (
-                  <p className="text-xs text-muted-foreground" role="status">
+                )}
+                {templates?.length ? (
+                  <TemplateStrip
+                    templates={templates}
+                    disabled={busy}
+                    shortcut={shortcut}
+                    onSelect={setCreateTemplate}
+                    onCreate={() => {
+                      if (suggested) setCreateTemplate(suggested.id);
+                    }}
+                  />
+                ) : null}
+                {templatesError && (
+                  <p
+                    role="alert"
+                    className="text-xs wrap-anywhere text-destructive"
+                  >
+                    {templatesError}
+                  </p>
+                )}
+                {!templates && !templatesError && (
+                  <p role="status" className="text-xs text-muted-foreground">
                     正在读取起点模板…
                   </p>
-                ) : null}
-                {templatesState.name === 'error' ? (
-                  <p
-                    className="text-xs break-words text-destructive"
-                    role="alert"
-                  >
-                    {templatesState.message}
-                  </p>
-                ) : null}
-              </section>
-            </div>
+                )}
+              </>
+            )}
           </div>
         </main>
-      </div>
-
-      {isIngestOpen ? (
-        <IngestDraftModal
-          projects={window.evidenceAPI.projects}
-          aiConfigured={ai?.aiConfigured}
-          onConfigureAi={ai?.openSettings}
-          onClose={() => setIsIngestOpen(false)}
-          onCreated={rememberProject}
+        <DashboardFooter
+          preferences={local?.preferences}
+          disabled={savingPreferences || busy}
+          shortcut={shortcut}
+          hasRecents={returning}
+          onChange={(patch) => void updatePreferences(patch)}
         />
-      ) : null}
-
-      {createTemplate !== null ? (
+      </div>
+      <DashboardDropOverlay
+        disabled={busy || recentsLoading || createTemplate !== undefined}
+        onFolder={dropFolder}
+        onFiles={dropFiles}
+        onError={setError}
+      />
+      {createTemplate && templates && (
         <CreateProjectModal
           initialTemplateId={createTemplate}
-          onClose={() => setCreateTemplate(null)}
-          onCreated={rememberCreated}
           templates={templates}
+          baseDirectory={defaultProjectsDir}
+          homeDirectory={local?.homeDirectory}
+          onCreated={rememberProject}
+          onClose={() => setCreateTemplate(undefined)}
         />
-      ) : null}
+      )}
     </>
   );
-};
+}

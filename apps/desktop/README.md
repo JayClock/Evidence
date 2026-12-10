@@ -289,9 +289,16 @@ a library's `/browser` entry whenever a Node-only adapter exists.
 
 Type a business example on an empty canvas to sketch evidence cards in
 lifecycle order. Command search is available from the header or **Cmd/Ctrl+K**.
-From the dashboard, **导入原文并 AI 起草** takes a text file or pasted source,
-creates a blank workspace and opens the same canvas review. If AI needs setup,
-the source stays in the canvas composer ready to send.
+Paste source into the dashboard composer, or drop a document such as Markdown,
+plain text or Word (.docx) anywhere in the window. On a return visit, press
+**Cmd/Ctrl+I** to expand the composer. **创建并 AI 起草** creates a blank workspace
+at the suggested location and opens the canvas review. Use **更改位置** to choose
+an existing folder. If AI is not configured, **创建并进入画布** brings the source
+into the canvas composer without sending it.
+
+The dashboard closes when the workbench opens by default. Reopen it from
+**文件 → 打开首页** (**Cmd/Ctrl+Shift+H**). The **工作台与通用** settings include
+the default project directory and whether to reopen the last project on launch.
 
 Select a card, a set of cards, or a relationship to see the available actions.
 Choose a suggested question, click **问 AI…**, or press **/** to open the

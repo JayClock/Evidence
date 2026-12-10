@@ -114,6 +114,22 @@ export const defaultTemplates = (): readonly ProjectTemplateMeta[] => [
     relationshipCount: 15,
     ruleCount: 3,
   },
+  {
+    id: 'subscription',
+    name: '专栏订阅与断更补偿',
+    description: '订阅付款与内容访问两组履约项，断更退款作为违约触发项。',
+    entityCount: 24,
+    relationshipCount: 14,
+    ruleCount: 4,
+  },
+  {
+    id: 'service_blueprint',
+    name: '服务蓝图起点',
+    description: '把服务蓝图的阶段与活动落成一条最小链路。',
+    entityCount: 17,
+    relationshipCount: 10,
+    ruleCount: 1,
+  },
 ];
 
 export const commandPatch = (

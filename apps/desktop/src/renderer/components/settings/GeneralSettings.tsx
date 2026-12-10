@@ -58,6 +58,7 @@ export function GeneralSettings({
         <SettingsToggle
           name="reopenLastProject"
           label="启动时恢复上次项目"
+          description="找不到可用项目时仍会打开首页。"
           checked={value.reopenLastProject}
           onChange={(reopenLastProject) =>
             onChange({ ...value, reopenLastProject })
@@ -66,6 +67,7 @@ export function GeneralSettings({
         <SettingsToggle
           name="closeDashboardOnOpen"
           label="打开工作台后关闭首页"
+          description="可以从应用菜单的「文件 → 打开首页」重新打开。"
           checked={value.closeDashboardOnOpen}
           onChange={(closeDashboardOnOpen) =>
             onChange({ ...value, closeDashboardOnOpen })

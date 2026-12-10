@@ -188,7 +188,9 @@ async function run() {
     ai.availableModels.length > 0,
     ai.error || 'Bundled Pi model catalog is empty',
   );
-  const editorReady = context.waitForEvent('page');
+  const templates = dashboard.getByRole('region', { name: '从起点模板创建' });
+  await templates.getByRole('button', { name: /服务蓝图起点/ }).waitFor();
+  assert.equal(await templates.getByRole('listitem').count(), 4);
   const document = await dashboard.evaluate(async (targetPath) => {
     const api = window.evidenceAPI.projects;
     const result = await api.create({
@@ -197,10 +199,16 @@ async function run() {
       templateId: 'procurement',
     });
     if (!result.success) throw new Error(result.error);
-    await api.openEditorWindow(result.project.rootPath);
     return result.document;
   }, workspace);
-  const editor = await editorReady;
+  await dashboard.reload();
+  const [editor] = await Promise.all([
+    context.waitForEvent('page'),
+    dashboard.waitForEvent('close'),
+    dashboard
+      .getByRole('button', { name: '打开工作台：Smoke procurement' })
+      .click(),
+  ]);
   await editor.locator('[data-node-id]').first().waitFor();
   await editor.locator('svg path[d]').first().waitFor({ state: 'attached' });
   console.log(
@@ -378,7 +386,7 @@ async function run() {
   );
   assert.deepEqual(errors, []);
   console.log('Live delivery, bundled oasdiff and persisted manifests passed');
-  // Electron keeps the dashboard alive on macOS until the app is explicitly quit.
+  // Quit Electron explicitly instead of relying on the last window closing.
   const cdp = await browser.newBrowserCDPSession();
   await cdp.send('Browser.close').catch(() => undefined);
   const [exitCode] = await until(children.get(gui), 10000, 'GUI shutdown');
