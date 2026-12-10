@@ -696,7 +696,7 @@ const definitions = [
     name: 'create_story',
     label: '创建领域故事',
     description:
-      '从首份跨角色凭证开始写领域故事。steps 的工作对象必须是凭证。用 fixtures 声明验收依赖的外部领域资源，可用 pathParameters 引用种子 values 中的 ID。',
+      '从首份跨角色凭证开始写领域故事。steps 的工作对象必须是已入图的凭证；未知的 asOf 和 values 可以省略，不要补造。用 fixtures 声明验收依赖的外部领域资源，可用 pathParameters 引用种子 values 中的 ID。',
     inputSchema: storyInput,
     apply: (draft, { story }) => {
       createStory(draft, story);

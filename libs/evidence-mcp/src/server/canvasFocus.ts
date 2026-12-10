@@ -16,12 +16,32 @@ import {
 } from '@evidence/schema';
 import type { McpAppState } from '../types.js';
 
+const operatorsByGap = {
+  missing_role: ['bind_party_role'],
+  missing_confirmation: ['split_evidence_to_pair'],
+  missing_as_of: ['upsert_story_step'],
+  missing_data_source: ['bind_key_data_source', 'upsert_story_step'],
+  missing_required_value: ['upsert_story_step'],
+  missing_breach: ['record_breach_outcome'],
+} as const;
+
+export interface GapSlotFocus {
+  flowId: string;
+  stepSequence: number;
+  entityId: string;
+  kind: keyof typeof operatorsByGap;
+}
+
 const result = (value: unknown) => ({ value, text: JSON.stringify(value) });
 
 export function canvasFocus(
   document: DomainModelDocument,
   selection: ModelSelection,
-  { nodeRefs, edgeRef }: { nodeRefs?: string[]; edgeRef?: string },
+  {
+    nodeRefs,
+    edgeRef,
+    gapSlotFocus,
+  }: { nodeRefs?: string[]; edgeRef?: string; gapSlotFocus?: GapSlotFocus },
   whatIf?: McpAppState['whatIf'],
 ) {
   const graph = createDomainGraph(document);
@@ -30,6 +50,7 @@ export function canvasFocus(
     text: `选区对象 ${ref} 已不存在，请重新选择。`,
     isError: true,
   });
+  if (gapSlotFocus) nodeRefs = [gapSlotFocus.entityId];
   const effectiveSelection: ModelSelection = edgeRef
     ? { kind: 'relationship', edgeId: edgeRef }
     : nodeRefs
@@ -74,7 +95,20 @@ export function canvasFocus(
         );
 
   const context = {
-    selection,
+    selection: gapSlotFocus ? effectiveSelection : selection,
+    ...(gapSlotFocus && {
+      gapSlotFocus: {
+        ...gapSlotFocus,
+        source: gapSlotFocus.flowId.startsWith('structural:')
+          ? 'structural'
+          : 'authored',
+        suggestedOperators: gapSlotFocus.flowId.startsWith('structural:')
+          ? operatorsByGap[gapSlotFocus.kind].filter(
+              (operator) => operator !== 'upsert_story_step',
+            )
+          : operatorsByGap[gapSlotFocus.kind],
+      },
+    }),
     ...(details && {
       attributeName: details.attributeName,
       context: details.context,

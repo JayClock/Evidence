@@ -900,9 +900,6 @@ it('applies story tools through the host patch and history boundary', async () =
     activity: '登记',
     workObjectRef: '3a2ccaef-70d9-5956-a018-34b3cf78a9ff',
     actorRef: 'ad5393f6-2fd7-5e92-a918-b24b938e4023',
-    asOf: '2026-01-01T00:00:00Z',
-    values: {},
-    basedOn: [],
   };
   await tool('create_story').run({
     story: {
@@ -914,6 +911,11 @@ it('applies story tools through the host patch and history boundary', async () =
       steps: [step],
     },
   });
+  expect(session.getDocument().stories[0]?.steps[0]).toMatchObject({
+    values: {},
+    basedOn: [],
+  });
+  expect(session.getDocument().stories[0]?.steps[0]?.asOf).toBeUndefined();
   await tool('upsert_story_step').run({
     storyId: 'normal',
     step: { ...step, activity: '核对' },

@@ -804,7 +804,7 @@ describe('createEvidenceTools', () => {
       'A request may be named from an explicit obligation; never invent names for unknown result or confirmation records.',
     );
     expect(firstTurn).toContain(
-      'Do not invent further breach branches or complex CEL for unmodeled capabilities. Do not call create_story, fork_story or roleify_and_invert_dependency in this first turn, or pass forkSource.',
+      'In the same turn call create_story to connect only the confirmed mainline records already on the canvas.',
     );
     expect(SERVER_INSTRUCTIONS).toMatch(
       /business facts the user gives or confirms[^\n]+stage only the confirmed change[^\n]+Do not ask for a second approval/,

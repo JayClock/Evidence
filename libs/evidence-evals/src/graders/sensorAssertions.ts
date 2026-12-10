@@ -37,6 +37,7 @@ export interface CaseChecks {
   };
   beforeEmitGuard?: { key: string; id: string };
   unchangedStoriesAndRules?: boolean;
+  firstStory?: { orderedReceipts: string[]; excludedReceipts?: string[] };
   bilateralSkeleton?: {
     contract: string;
     subjectMatter: string;
@@ -433,6 +434,42 @@ export function gradeSensors(
       !isDeepStrictEqual(beforeDocument.rules, finalDocument.rules))
   )
     failures.push('unchangedStoriesAndRules');
+  if (checks.firstStory) {
+    const entities = new Map(
+      finalDocument.entities.map((entity) => [entity.id, entity]),
+    );
+    const stories = finalDocument.stories.filter(
+      ({ id }) => !beforeDocument.stories.some((story) => story.id === id),
+    );
+    const story = stories[0];
+    const steps = [...(story?.steps ?? [])].sort(
+      (a, b) => a.sequence - b.sequence,
+    );
+    const labels = steps.map(
+      ({ workObjectRef }) => entities.get(workObjectRef)?.label,
+    );
+    const expected = checks.firstStory.orderedReceipts.map((label) =>
+      labels.indexOf(label),
+    );
+    if (
+      stories.length !== 1 ||
+      story?.kind !== 'primary' ||
+      steps.length > 14 ||
+      expected.some(
+        (index, i) => index < 0 || (i > 0 && index <= expected[i - 1]!),
+      ) ||
+      checks.firstStory.excludedReceipts?.some((label) =>
+        labels.includes(label),
+      ) ||
+      steps.some(
+        ({ asOf, values }) => asOf !== undefined || Object.keys(values).length,
+      ) ||
+      !isDeepStrictEqual(beforeDocument.rules, finalDocument.rules)
+    )
+      failures.push(
+        'firstStory: expected one faithful, undated mainline story and no invented rules',
+      );
+  }
   if (checks.bilateralSkeleton)
     failures.push(
       ...skeletonIssues(finalDocument, checks.bilateralSkeleton).map(

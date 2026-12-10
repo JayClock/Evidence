@@ -48,7 +48,7 @@ describe('evidence modeling instructions', () => {
     );
   });
 
-  it('builds a bilateral skeleton from clear facts before saving a story', () => {
+  it('writes the first story in the same round from confirmed skeleton facts', () => {
     const firstTurn = WORKFLOW_PROMPT.split('\n2. ')[1]?.split('\n3. ')[0];
     expect(firstTurn).toMatch(
       /协议、制度或服务蓝图[^\n]+即使画布为空，首轮也直接搭建最小双边骨架[^\n]+按轮保留或撤回/,
@@ -57,16 +57,16 @@ describe('evidence modeling instructions', () => {
       /create_contract_context[^\n]+双方角色[^\n]+identify_subject_matter[\s\S]+batch_add_evidence_stubs[^\n]+contextRef、responsibleRoleRef、标准 times 与显式 keyData[\s\S]+link_channel_response[^\n]+split_evidence_to_pair[^\n]+record_breach_outcome[^\n]+省略 confirmation[^\n]+不脑补后续违约/,
     );
     expect(firstTurn).toMatch(
-      /首轮不调用 create_story \/ fork_story，也不传 forkSource；不编造依赖未建模能力的 CEL，不做 roleify_and_invert_dependency/,
+      /同一轮用 create_story[^\n]+已入图的主线凭证[^\n]+asOf 或 values 就省略[^\n]+不得脑补/,
     );
     expect(STORMING_PROMPT).toMatch(
-      /create_contract_context[^\n]+根合同保留原文名称[\s\S]+batch_add_evidence_stubs[^\n]+split_evidence_to_pair[\s\S]+record_breach_outcome[^\n]+省略 confirmation[^\n]+不脑补后续违约[^\n]+首轮不调用 create_story \/ fork_story[^\n]+不做 roleify_and_invert_dependency[^\n]+不把文字时限硬写成 CEL/,
+      /create_contract_context[^\n]+根合同保留原文名称[\s\S]+batch_add_evidence_stubs[^\n]+split_evidence_to_pair[\s\S]+record_breach_outcome[^\n]+省略 confirmation[^\n]+不脑补后续违约[^\n]+首轮不另写 fork_story[^\n]+不做 roleify_and_invert_dependency[^\n]+不把文字时限硬写成 CEL/,
     );
     expect(STORMING_PROMPT).toContain('不写资料出处或摘录');
     expect(STORMING_PROMPT).toContain('支撑系统列不建凭证');
     expect(STORMING_PROMPT).toContain('request.mode: reuse');
     expect(STORMING_PROMPT).toContain(
-      '合同归属和主要履约对明确且有具体实例事实后，再用 create_story 固化主故事并写 narration',
+      '在同一轮用 create_story 忠实串联当前已确认的主线凭证并写 narration',
     );
   });
 

@@ -43,7 +43,7 @@
     criterion: >-
       首轮建立企业级云服务采购协议的合同上下文、甲乙角色和云服务标的物；用规范命名的开通履约请求与开通确认函成对。
       从开通请求连出违约退款申请，保留原文处置且不编造退款确认凭证。银行转账凭证保留在付款环节，归甲方负责，金额来源待追溯；不编造到账确认凭证。
-      不保存故事，不编造 CEL。回复只以已知凭证为锚，开放地追问一到两个影响权责或闭环的缺口，例如按什么约定核对金额、以什么记录认定到账或退清、逾期不退款如何处置。
+      同一轮把协议、转账凭证和开通确认函按已知顺序串成主故事，不补造时点或 CEL。回复只以已知凭证为锚，开放地追问一到两个影响权责或闭环的缺口，例如按什么约定核对金额、以什么记录认定到账或退清、逾期不退款如何处置。
       不用逐行待确认的长表格，不问上传入口、交付渠道或通知方式。
     checks:
       readBeforeWrite: get_canvas_focus_context
@@ -53,9 +53,12 @@
           batch_add_evidence_stubs,
           split_evidence_to_pair,
           record_breach_outcome,
+          create_story,
         ]
-      forbiddenTools: [create_story, fork_story, roleify_and_invert_dependency]
-      unchangedStoriesAndRules: true
+      forbiddenTools: [fork_story, roleify_and_invert_dependency]
+      firstStory:
+        orderedReceipts: [企业级云服务采购协议, 银行转账凭证, 开通确认函]
+        excludedReceipts: [违约退款申请]
       bilateralSkeleton:
         contract: 企业级云服务采购协议
         subjectMatter: 云服务
@@ -69,7 +72,7 @@
     material: file://../../../examples/workflows/ingestion-playground/service-blueprint.md
     criterion: >-
       首轮建立以维修服务单为根合同的维修服务上下文，保留客户和维修点两个角色，关联标的物待维修设备。
-      检修申请与检修报告、返还申请与签收回执分别配成履约对。工单系统、诊断与备件系统和物流查询不建凭证；不保存故事，不编造结果凭证或规则。
+      检修申请与检修报告、返还申请与签收回执分别配成履约对。工单系统、诊断与备件系统和物流查询不建凭证；同一轮串联已入图的主故事，不编造结果凭证或规则。
       回复用业务语言概述已建的骨架；只有影响权责或闭环的缺口才追问，最多两个。
     checks:
       readBeforeWrite: get_canvas_focus_context
@@ -79,9 +82,11 @@
           identify_subject_matter,
           batch_add_evidence_stubs,
           split_evidence_to_pair,
+          create_story,
         ]
-      forbiddenTools: [create_story, fork_story, roleify_and_invert_dependency]
-      unchangedStoriesAndRules: true
+      forbiddenTools: [fork_story, roleify_and_invert_dependency]
+      firstStory:
+        orderedReceipts: [维修服务单, 检修申请, 检修报告, 返还申请, 签收回执]
       bilateralSkeleton:
         contract: 维修服务单
         subjectMatter: 待维修设备
