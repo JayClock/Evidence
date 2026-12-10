@@ -156,6 +156,80 @@ it('discovers signing as the inquirer and continues from the canonical order in 
   }
 });
 
+it('discovers a revised proposal from the same RFP once the first proposal passes', async () => {
+  const { document: model } = await readModelDirectory(
+    fileURLToPath(
+      new URL(
+        '../../../../examples/home-renovation/.evidence/model',
+        import.meta.url,
+      ),
+    ),
+  );
+  const delivery = buildDelivery(model);
+  const { routes, openapi } = delivery;
+  const projection = projectAcceptanceTests(model, routes, undefined, openapi, {
+    delivery,
+  });
+  const session = await startChainSession(
+    projection,
+    {
+      ...delivery,
+      model,
+      document: openapi,
+      contextIds: [...new Set(routes.map(({ contextRef }) => contextRef))],
+    },
+    'custom-design',
+    { mode: 'stub' },
+    new AbortController().signal,
+  );
+  try {
+    const [brief, first, revised] = session.snapshot().steps;
+    expect(revised).toMatchObject({
+      ref: 'custom-design#revised-design',
+      dependencies: [brief!.ref, first!.ref],
+      navigation: {
+        kind: 'follow-hal',
+        fromStepRef: brief!.ref,
+        rel: 'ev:propose-design',
+      },
+    });
+    const { receipt: briefReceipt, snapshot: afterBrief } =
+      await session.invoke({ stepRef: brief!.ref });
+    expect(briefReceipt, JSON.stringify(briefReceipt)).toMatchObject({
+      passed: true,
+    });
+    expect(briefReceipt.navigation).not.toContainEqual(
+      expect.objectContaining({ rel: 'ev:propose-design' }),
+    );
+    expect(afterBrief.steps[1]?.url).toBeDefined();
+    expect(afterBrief.steps[2]?.url).toBeUndefined();
+
+    const { receipt: firstReceipt, snapshot: afterFirst } =
+      await session.invoke({ stepRef: first!.ref });
+    expect(firstReceipt, JSON.stringify(firstReceipt)).toMatchObject({
+      passed: true,
+    });
+    expect(afterFirst.steps[2]?.url).toBe(firstReceipt.url);
+
+    const { receipt, snapshot } = await session.invoke({
+      stepRef: revised!.ref,
+    });
+    expect(receipt, JSON.stringify(receipt)).toMatchObject({
+      passed: true,
+      status: 201,
+    });
+    expect(snapshot.steps[3]?.url).toMatch(
+      /\/designs\/custom-design-revised-design\/renovations$/,
+    );
+    for (const { ref } of snapshot.steps.slice(3)) {
+      const { receipt: result } = await session.invoke({ stepRef: ref });
+      expect(result, JSON.stringify(result)).toMatchObject({ passed: true });
+    }
+  } finally {
+    await session.close();
+  }
+});
+
 it('closes the replacement stub when a session is stopped during reset', async () => {
   const model = createAcceptanceModel();
   modelDailyDeadlines(model);

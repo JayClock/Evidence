@@ -490,15 +490,15 @@ export function createFlowExecutor(
       );
   }
 
+  function dependenciesPassed(step: SuiteStep) {
+    return step.dependencies.every(
+      (ref) =>
+        succeeded.has(ref) || flow.domainSeeds.some((seed) => seed.ref === ref),
+    );
+  }
+
   function address(step: SuiteStep) {
-    if (
-      !step.dependencies.every(
-        (ref) =>
-          succeeded.has(ref) ||
-          flow.domainSeeds.some((seed) => seed.ref === ref),
-      )
-    )
-      return;
+    if (!dependenciesPassed(step)) return;
     try {
       const url = navigate(step);
       if (!options.interactive || allowedAddress(url, step))
@@ -688,18 +688,26 @@ export function createFlowExecutor(
     const passed = !skipped && !failureDetails && canContinue();
     if (passed) {
       succeeded.add(step.ref);
-      if (options.interactive && observed?.headers.has('location')) {
-        // Command representations can hide actions from the caller. Read
-        // Location in the resource's owning context, not the command's.
-        const reader = options.discoveryRead?.(step);
+      if (options.interactive) {
         for (const next of flow.steps) {
+          const { navigation } = next;
           if (
-            next.navigation.kind === 'entry' ||
-            next.navigation.kind === 'follow-location' ||
-            next.navigation.fromStepRef !== step.ref ||
+            navigation.kind !== 'follow-hal' ||
+            (navigation.fromStepRef !== step.ref &&
+              !next.dependencies.includes(step.ref)) ||
+            !dependenciesPassed(next) ||
             address(next)
           )
             continue;
+          // The last dependency to pass need not be the link source. Read
+          // the original source's Location when the dependent step is ready.
+          const upstream = responses.get(navigation.fromStepRef);
+          if (!upstream?.headers.has('location')) continue;
+          const source = flow.steps.find(
+            ({ ref }) => ref === navigation.fromStepRef,
+          );
+          if (!source) continue;
+          const reader = options.discoveryRead?.(source);
           for (const role of new Set([
             next.actingRoleRef,
             ...(reader?.roles ?? []),
@@ -708,12 +716,12 @@ export function createFlowExecutor(
             try {
               const resource = await send(
                 {
-                  ...step,
+                  ...source,
                   contextRef: reader?.contextRef ?? next.contextRef,
                   actingRoleRef: role,
                   omitAuth: undefined,
                 },
-                locationOf(observed),
+                locationOf(upstream),
                 { read: true, clock: next.asOf },
               );
               if (resource.status === 200 && !resource.invalidJson) {
