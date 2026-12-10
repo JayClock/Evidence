@@ -489,7 +489,7 @@ describe('ACP editor runtime', () => {
     );
     expect(fake.prompt.mock.calls[0][0]).toContain('`narration`');
     expect(fake.prompt.mock.calls[0][0]).toContain(
-      '确认前禁止调用任何模型写入算子',
+      '即使画布为空，首轮也直接用 batch_add_evidence_stubs',
     );
     expect(fake.prompt.mock.calls[0][0]).toContain('询价或独立报价');
     expect(fake.prompt.mock.calls[0][0]).toContain(
@@ -675,7 +675,10 @@ describe('ACP editor runtime', () => {
       const asOf = explicitAsOf ?? triggerAsOf;
       const values = { case_number: 'A-17' };
       fake.prompt.mockImplementation(async (text) => {
-        expect(text).toContain('异常探问');
+        expect(text).toContain('假设推演和争议举证只读');
+        expect(text).toContain(
+          '确认实际适用的触发条件及处置方式后，直接用 record_breach_outcome 暂存',
+        );
         expect(
           await runtime.handleMcpRead(
             { method: 'get_app_state' },
@@ -746,7 +749,11 @@ describe('ACP editor runtime', () => {
           success: true,
         });
       });
-      await runtime.prompt('核对违约结果', focus, 2);
+      await runtime.prompt(
+        '确认未按期收到交付确认时，交由经办方提交仲裁移交单。',
+        focus,
+        2,
+      );
       const [transaction] = patches;
       const edited = applyModelPatches(document, transaction.patches);
       expect(edited.stories).toContainEqual(

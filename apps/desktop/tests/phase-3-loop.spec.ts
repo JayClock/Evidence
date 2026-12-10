@@ -79,7 +79,11 @@ it('keeps the packaged modeling instructions aligned with the MCP tool names', (
     WORKFLOW_PROMPT,
   ]) {
     // Qualified input fields such as forkSource.values.expired_at are not tool calls.
-    const modelKeywords = new Set(['plays_role', 'breach_branch']);
+    const modelKeywords = new Set([
+      'plays_role',
+      'breach_branch',
+      'pre_contract',
+    ]);
     for (const name of prompt.match(/(?<!\.)\b[a-z]+(?:_[a-z]+)+\b/g) ?? [])
       if (!modelKeywords.has(name)) expect(evidenceToolNames).toContain(name);
   }
