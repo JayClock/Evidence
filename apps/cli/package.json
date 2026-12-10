@@ -44,6 +44,12 @@
           "build"
         ]
       },
+      "accept-multi-channel-retail": {
+        "command": "node examples/multi-channel-retail/reference-server/server.spec.mjs",
+        "dependsOn": [
+          "build"
+        ]
+      },
       "stage-packages": {
         "command": "node tools/cli-release/stage-cli-packages.mjs",
         "dependsOn": [

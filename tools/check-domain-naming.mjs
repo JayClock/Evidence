@@ -10,6 +10,7 @@ const counts = new Map([
   ['column-subscription', 62],
   ['commodity-rfp', 27],
   ['home-renovation', 23],
+  ['multi-channel-retail', 29],
   ['sprint-delivery', 12],
   ['video-vip-membership', 30],
   ['freight-dispatch', 32],

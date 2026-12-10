@@ -2,7 +2,7 @@
 
 [中文](README.md) · [Back to Home](../README.en.md) · [Online Handbook](https://jayclock.github.io/Evidence/en/guide/examples)
 
-Each of the seven runnable workspaces includes a complete model (`.evidence/model/`), rendered story report (`.evidence/stories/story.md`), exported OpenAPI 3.1 contracts (`.evidence/delivery/release/`), and black-box HTTP acceptance suite (`.evidence/acceptance/`).
+Each of the eight runnable workspaces includes a complete model (`.evidence/model/`), rendered story report (`.evidence/stories/story.md`), exported OpenAPI 3.1 contracts (`.evidence/delivery/release/`), and black-box HTTP acceptance suite (`.evidence/acceptance/`).
 
 Build the unified CLI once from the repository root:
 
@@ -24,10 +24,11 @@ In the desktop workbench, choose **Open Local Project** (`Cmd/Ctrl+O`) and open 
 | **L3 · Multi-Contract Collaboration & Evidence Role-Play** | [Column Subscription Ecosystem](column-subscription/README.md) | Decoupled `role.payment-proof` fulfilled via `plays_role` across third-party transfer and prepaid deduction channels; `pre_contract` proposal & sample threshold, cross-contract royalty settlement, self-managed editor goal resubmission & weekly review, 24-hour expiration gate, and discontinuation refund with `breach_compensation` boundary. | [Story](column-subscription/.evidence/stories/story.md) · [OpenAPI](column-subscription/.evidence/delivery/release/openapi.json)     |
 | **L3 · Shared Subject & Roles**                            | [Video VIP Membership](video-vip-membership/README.md)         | Shared plan subject matter, `Party → role.party` multi-role identity, `Evidence → role.evidence` multi-period auto-debit role-playing, `capability-output` bindings for entitlement & payment traces, and HTTP 422 cooling-off refund branching.                                                                                                     | [Story](video-vip-membership/.evidence/stories/story.md) · [OpenAPI](video-vip-membership/.evidence/delivery/release/openapi.json)   |
 | **L3 · Cross-Contract Settlement**                         | [Freight Dispatch](freight-dispatch/README.md)                 | Settlement contract referencing transport unloading & sign-off receipts; on-time vs. 26-hour late-delivery deduction & invoice comparison.                                                                                                                                                                                                           | [Story](freight-dispatch/.evidence/stories/story.md) · [OpenAPI](freight-dispatch/.evidence/delivery/release/openapi.json)           |
+| **L3 · Multi-Channel Negotiation**                         | [Multi-Channel Retail](multi-channel-retail/README.md)         | Multi-SKU pricing, B2B counteroffers, inherited signing terms, and overdue refunds.                                                                                                                                                                                                                                                                  | [Story](multi-channel-retail/.evidence/stories/story.md) · [OpenAPI](multi-channel-retail/.evidence/delivery/release/openapi.json)   |
 
 ## Verification & Service Testing
 
-- **Verify all seven workspaces** (naming rules, fulfillment actions, scoped static checks, story report sync, and byte-exact export verification):
+- **Verify all eight workspaces** (naming rules, fulfillment actions, scoped static checks, story report sync, and byte-exact export verification):
 
 ```sh
 pnpm examples:verify

@@ -2,7 +2,7 @@
 
 [English](README.en.md) · [返回首页](../README.md) · [在线文档](https://jayclock.github.io/Evidence/guide/examples)
 
-七个可运行工作区均包含完整模型（`.evidence/model/`）、离线故事报告（`.evidence/stories/story.md`）、已导出的 OpenAPI 3.1 契约（`.evidence/delivery/release/`）与 HTTP 黑盒验收套件（`.evidence/acceptance/`）。
+八个可运行工作区均包含完整模型（`.evidence/model/`）、离线故事报告（`.evidence/stories/story.md`）、已导出的 OpenAPI 3.1 契约（`.evidence/delivery/release/`）与 HTTP 黑盒验收套件（`.evidence/acceptance/`）。
 
 在仓库根目录执行一次前置构建：
 
@@ -24,10 +24,11 @@ pnpm nx build cli
 | **L3 · 多协议出版协作与凭证角色化** | [内容专栏订阅与多协议出版协作](column-subscription/README.md) | 通过 `plays_role` 统一接入第三方代付与预付费账户双支付渠道；覆盖 `pre_contract` 立项提案门槛、作者创作与跨合同版税抵扣结算、编辑目标驳回重提与周度进度溯源、24 小时超时门禁以及断更退款与作者违约赔付递归边界。   | [故事报告](column-subscription/.evidence/stories/story.md) · [OpenAPI](column-subscription/.evidence/delivery/release/openapi.json)     |
 | **L3 · 共享标的与角色扮演**         | [在线视频会员订阅与自动续费](video-vip-membership/README.md)  | 两份协议共享套餐标的物；同一参与方扮演不同上下文角色（`Party → role.party`）；代扣确认扮演充值确认（`Evidence → role.evidence`）；权益计算器与支付通道使用 `capability-output`；含多期续费与冷静期 422 退款分支。 | [故事报告](video-vip-membership/.evidence/stories/story.md) · [OpenAPI](video-vip-membership/.evidence/delivery/release/openapi.json)   |
 | **L3 · 跨协议结算**                 | [三方货运调度与托运履约](freight-dispatch/README.md)          | 结算合同直接引用托运合同的卸货与签收回执；按按时/逾期 26 小时分叉验证扣款与票面金额。                                                                                                                             | [故事报告](freight-dispatch/.evidence/stories/story.md) · [OpenAPI](freight-dispatch/.evidence/delivery/release/openapi.json)           |
+| **L3 · 多渠道协商**                 | [多渠道零售](multi-channel-retail/README.md)                  | 多商品组合定价、企业多轮反要约、按签约入口自动带出议定条款；逾期退款与 HTTP 422 覆盖拒绝。                                                                                                                        | [故事报告](multi-channel-retail/.evidence/stories/story.md) · [OpenAPI](multi-channel-retail/.evidence/delivery/release/openapi.json)   |
 
 ## 一键校验与服务验收
 
-- **全量校验 7 个案例**（检查命名规范、动作声明、作用域静态检查、故事报告一致性及产物逐字节同步）：
+- **全量校验 8 个案例**（检查命名规范、动作声明、作用域静态检查、故事报告一致性及产物逐字节同步）：
 
 ```sh
 pnpm examples:verify
