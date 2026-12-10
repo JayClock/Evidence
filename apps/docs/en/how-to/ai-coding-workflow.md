@@ -133,6 +133,8 @@ This workflow carries real upfront modeling cost. For plain single-table CRUD ap
 
 When a backend handles multi-party agreements, immutable evidence chains, server-computed amounts or deadlines, and strict state transitions, spending roughly 15% of the effort upfront to lock down the external boundaries and acceptance suite lets engineers and coding agents freely iterate on internal architecture, language stack, and storage without relying on manual line-by-line review to catch business regressions.
 
+For an end-to-end local rehearsal, follow the [example workflows](/en/guide/examples): draft from public material, compare the order contracts and affected slices, then test freight settlement with a waybill stub.
+
 ## Further Reading
 
 - [Macro Determinism, Micro Flexibility: The AI-Era Backend Control Plane](/en/concepts/ai-coding-paradigm) — How humans, Evidence, and coding agents divide responsibility.

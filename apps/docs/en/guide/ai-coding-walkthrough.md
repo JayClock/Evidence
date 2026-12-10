@@ -131,4 +131,4 @@ Whenever a service enforces multi-party commitments, server-owned calculations, 
 
 - Apply this loop to your own service: [Driving AI Coding with Evidence: Context Slicing & Incremental Black-Box Acceptance](/en/how-to/ai-coding-workflow).
 - Automate contract diffing and acceptance gates in GitHub Actions: [Integrate CI Contract & Acceptance Gates](/en/how-to/ci-gates).
-- Explore more multi-contract and compensation examples: [7 Graded Examples](/en/guide/examples).
+- Explore more multi-contract and compensation examples: [Examples and Workflows](/en/guide/examples).

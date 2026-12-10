@@ -7,6 +7,9 @@ out-tsc
 .vite
 apps/desktop/out
 /examples/*/target/
+
+# Local Evidence workspace sessions and caches (including retired examples).
+/examples/**/.evidence/cache/
 *.tsbuildinfo
 
 # dependencies

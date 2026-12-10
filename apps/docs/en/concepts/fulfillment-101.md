@@ -166,4 +166,4 @@ When neither clear stories nor written contracts exist initially, consult domain
 ## Next: See Every Pattern Running
 
 - [5-Minute Quickstart](../guide/quickstart): Walk through `pre_contract` → `contract`, locked CEL totals, and HTTP `422` rejection in `commodity-rfp`.
-- [7 Graded Examples](../guide/examples): Compare `column-subscription` (`plays_role`), `video-vip-membership` (shared `Thing`, dual `plays_role`, multi-period closure), and `freight-dispatch` (cross-contract direct references and deduction branching).
+- [Examples and Workflows](../guide/examples): Compare `column-subscription` (`plays_role`), `video-vip-membership` (shared `Thing`, dual `plays_role`, multi-period closure), and `freight-dispatch` (cross-contract direct references and deduction branching).

@@ -166,9 +166,9 @@ In `examples/freight-dispatch`, unloading receipts in the transport contract dri
 
 ---
 
-## 10 Graded Runnable Examples
+## Business Examples
 
-All ten business workspaces live under [`examples/`](examples/README.en.md) with complete models, stories, OpenAPI 3.1 contracts, and HTTP acceptance suites verified by `pnpm examples:verify`:
+The ten core workspaces and one advanced example live under [`examples/`](examples/README.en.md) with complete models, stories, OpenAPI 3.1 contracts, and HTTP acceptance suites verified by `pnpm examples:verify`:
 
 | Level                                                      | Example                                                                       | Patterns Demonstrated                                                                                                                                                                       |
 | ---------------------------------------------------------- | ----------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -182,6 +182,14 @@ All ten business workspaces live under [`examples/`](examples/README.en.md) with
 | **L3 · Shared Subject & Roles**                            | [Video VIP Membership](examples/video-vip-membership/README.md)               | Shared plan subject matter, `Party → role.party` & `Evidence → role.evidence` multi-period renewal, and cooling-off refund branch                                                           |
 | **L3 · Cross-Contract Settlement**                         | [Freight Dispatch](examples/freight-dispatch/README.md)                       | Direct cross-contract unloading & sign-off references driving tiered late-delivery deductions                                                                                               |
 | **L3 · Multi-Channel Negotiation**                         | [Multi-Channel Retail](examples/multi-channel-retail/README.md)               | Multi-SKU pricing, B2B counteroffers, a shared purchase order, overdue refunds and HTTP 422 override rejection                                                                              |
+| **L3 · Async Testing**                                     | [Third-Party Testing Commission](examples/lab-testing-commission/README.md)   | Qualification and custody gates, delegated callbacks and result polling, and retesting tied to the original sample.                                                                         |
+
+## Engineering Workflows
+
+- [Ingestion playground](examples/workflows/ingestion-playground/README.md): draft from public contract clauses, a service blueprint, or an ambiguous spoken requirement.
+- [Order evolution](examples/workflows/order-evolution/README.md): run `pnpm example:order-evolution:diff` for the contract diff and `pnpm example:order-evolution:accept` for the regression and incremental gates.
+- [Scoped service acceptance](examples/freight-dispatch/README.md): use `pnpm example:freight-dispatch:accept-scoped` to test settlement while routing waybill dependencies to an HTTP stub.
+- [Cross-language acceptance](examples/commodity-rfp/README.md): run `pnpm example:commodity-rfp:accept-python` against the Python standard-library backend using the same suite.
 
 ---
 

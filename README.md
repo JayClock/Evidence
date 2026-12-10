@@ -166,9 +166,9 @@ pnpm evidence test --workspace examples/commodity-rfp --target http://127.0.0.1:
 
 ---
 
-## 10 个分级可运行示例
+## 业务领域案例
 
-所有示例均位于 [`examples/`](examples/README.md)，包含模型源码、故事报告、OpenAPI 3.1 契约与 HTTP 验收套件，可通过 `pnpm examples:verify` 一键核对：
+[`examples/`](examples/README.md) 提供 10 个核心业务案例和 1 个异步检测进阶案例。每个案例包含模型、故事、OpenAPI 3.1 契约和 HTTP 验收套件，可通过 `pnpm examples:verify` 核对：
 
 | 梯度                                | 案例目录                                                               | 核心模式与核对重点                                                                                                                                       |
 | ----------------------------------- | ---------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -182,6 +182,14 @@ pnpm evidence test --workspace examples/commodity-rfp --target http://127.0.0.1:
 | **L3 · 共享标的与角色扮演**         | [在线视频会员订阅与自动续费](examples/video-vip-membership/README.md)  | 共享套餐标的、`Party → role.party` 跨协议身份与 `Evidence → role.evidence` 多期代扣扮演，以及冷静期退款分支                                              |
 | **L3 · 跨协议结算**                 | [三方货运调度与托运履约](examples/freight-dispatch/README.md)          | 跨合同直连卸货与签收凭证、按时间阶梯扣款与发票金额分叉                                                                                                   |
 | **L3 · 多渠道协商**                 | [多渠道零售](examples/multi-channel-retail/README.md)                  | 多商品组合定价、企业多轮反要约、统一采购订单、逾期退款与 HTTP 422 覆盖拒绝                                                                               |
+| **L3 · 异步检测**                   | [第三方合规检测委托](examples/lab-testing-commission/README.md)        | 资质与采样交接门槛、第三方回调与结果轮询、引用原样品复检。                                                                                               |
+
+## 工程工作流专题
+
+- [起草练习场](examples/workflows/ingestion-playground/README.md)：用公开合同、服务蓝图和口头需求演练渐进起草。
+- [订单契约演进](examples/workflows/order-evolution/README.md)：用 `pnpm example:order-evolution:diff` 查看契约变更，用 `pnpm example:order-evolution:accept` 跑回归与增量双门禁。
+- [分服务验收](examples/freight-dispatch/README.md)：用 `pnpm example:freight-dispatch:accept-scoped` 把托运依赖映射到 HTTP 测试替身，只验收结算。
+- [跨语言验收](examples/commodity-rfp/README.md)：用 `pnpm example:commodity-rfp:accept-python` 对 Python 标准库后端运行同一套验收。
 
 ---
 
@@ -208,7 +216,7 @@ pnpm evidence test --workspace examples/commodity-rfp --target http://127.0.0.1:
 │   ├── desktop/      # Electron + React Flow 桌面建模工作台
 │   └── docs/         # VitePress 中英双语用户文档站（含双语 C4 架构图）
 ├── libs/             # 各分层库包（完整拓扑与边界见 docs/architecture/）
-├── examples/         # 10 个分级可运行业务工作区
+├── examples/         # 业务案例与工程工作流专题
 ├── docs/             # LikeC4 单模型源（docs/architecture/）与工程规范
 └── openwiki/         # 自动生成的源码架构 Wiki（contrib 索引）
 ```

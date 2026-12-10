@@ -370,7 +370,7 @@ pnpm evidence export --workspace examples/commodity-rfp --verify
 pnpm examples:verify
 ```
 
-Use Node 22 as described in [ENVIRONMENT.md](../ENVIRONMENT.md). Local HTTP fixtures exercise HAL navigation, asynchronous results, rejected inputs, clocks and response schemas. CI verifies released OpenAPI contracts, HTTP acceptance suites and managed workflows for all eight examples. See the [example index](../examples/README.md).
+Use Node 22 as described in [ENVIRONMENT.md](../ENVIRONMENT.md). Local HTTP fixtures exercise HAL navigation, asynchronous results, rejected inputs, clocks and response schemas. CI verifies released OpenAPI contracts, HTTP acceptance suites and managed workflows for the business examples and model-based workflows. See the [example index](../examples/README.md).
 
 OpenWiki is maintained through the pinned OpenWiki 0.9.0 generation lifecycle or
 `.github/workflows/openwiki-update.yml`; the workflow currently requires manual

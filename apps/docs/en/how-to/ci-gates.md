@@ -97,6 +97,8 @@ Set the repository variable `EVIDENCE_ACCEPTANCE_TARGET_URL` to run the PR gate 
 - **Auth Profiles**: For Bearer/API Key endpoints or strict ownership checks, provide `primary` and `foreign` subject credentials via the `EVIDENCE_ACCEPTANCE_AUTH_PROFILES` secret or `--auth-profiles /path/to/local.json`. Never commit credentials or pass them as command-line literals.
 - **Reports**: Pass `--report junit` for CI-ready XML on stdout, or `--write-reports` to save JSON, Markdown, and JUnit XML under `.evidence/reports/`.
 
+From a source checkout, run `pnpm example:order-evolution:accept` for both gates or `pnpm example:freight-dispatch:accept-scoped` for the custom HTTP stub. See the [engineering workflows](/en/guide/examples#engineering-workflows).
+
 ## OpenAPI contract fuzzing
 
 Run Schemathesis directly against an authorized test deployment and the published OpenAPI contract.

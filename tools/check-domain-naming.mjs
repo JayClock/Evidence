@@ -18,6 +18,7 @@ const counts = new Map([
   ['venue-booking-cancellation', 18],
   ['saas-usage-billing', 19],
   ['insurance-claim', 23],
+  ['lab-testing-commission', 21],
   ['multi-channel-retail', 29],
   ['sprint-delivery', 12],
   ['video-vip-membership', 30],

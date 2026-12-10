@@ -91,4 +91,4 @@ pnpm evidence inspect --workspace examples/commodity-rfp
 pnpm examples:verify
 ```
 
-Once `inspect` prints the model counts and `examples:verify` passes across all seven workspaces, move on to the [5-Minute Quickstart](./quickstart). If something fails, check [Troubleshooting & FAQ](../how-to/troubleshooting).
+Once `inspect` prints the model counts and `examples:verify` passes for the example library, move on to the [5-Minute Quickstart](./quickstart). If something fails, check [Troubleshooting & FAQ](../how-to/troubleshooting).

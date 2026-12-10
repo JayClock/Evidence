@@ -116,5 +116,5 @@ pnpm example:commodity-rfp:accept
 
 - 想从零用自然语言和 AI 起草一个新模型？继续 [十五分钟建立第一个模型](./first-model)。
 - 想把导出的 `.evidence/` 切片直接喂给编码助手增量开发？阅读 [用 Evidence 驱动 AI Coding](../how-to/ai-coding-workflow) 或 [端到端实录](./ai-coding-walkthrough)。
-- 想了解跨合同角色扮演与八个模式案例？浏览 [八个分级案例导览](./examples)。
+- 想了解跨合同角色扮演、契约演进或分服务验收？浏览 [分级案例与工作流](./examples)。
 - 想让验收运行器请求你自己的测试后端？查看 [接入 CI 契约与验收门禁](../how-to/ci-gates)。

@@ -131,4 +131,4 @@ pnpm evidence export --workspace examples/commodity-rfp --verify
 
 - 把这套工作流应用到自己的业务项目：参考 [用 Evidence 驱动 AI Coding：任务上下文划分与增量黑盒验收](/how-to/ai-coding-workflow)。
 - 接通 GitHub Actions 自动化门禁与 `oasdiff` 兼容检查：查看 [接入 CI 契约与双门禁 HTTP 验收](/how-to/ci-gates)。
-- 探索更多跨合同与异常补偿模式：浏览 [八个分级案例导览](/guide/examples)。
+- 探索更多跨合同与异常补偿模式：浏览 [分级案例与工作流](/guide/examples)。

@@ -98,6 +98,8 @@ covers:
 
 ---
 
+在[起草练习场](https://github.com/JayClock/Evidence/tree/main/examples/workflows/ingestion-playground) 可下载公开合同条款、维修服务蓝图和口头需求，对照自检要点逐一练习。
+
 ## 下一步
 
 - 理解融合方法的理论脉络与故事约束：[领域故事与履约建模法融合实践](../concepts/domain-storytelling-and-fm)

@@ -97,6 +97,8 @@ pnpm evidence test --workspace "$MODEL_DIR" --gate dod --baseline-workspace "$BA
 - **认证主体配置**：当接口启用 Bearer、API Key 或严格归属权校验时，通过工作流 secret `EVIDENCE_ACCEPTANCE_AUTH_PROFILES` 或本地 `--auth-profiles /path/to/local.json` 提供 `primary` 与 `foreign` 主体凭据；不要把密钥提交进模型或命令行字面量。
 - **报告导出**：添加 `--report junit` 在标准输出生成 JUnit XML，或加 `--write-reports` 将 JSON、Markdown 与 JUnit 三份报告一并写入 `.evidence/reports/`。
 
+在源码仓库可运行 `pnpm example:order-evolution:accept` 体验回归与增量双门禁，或运行 `pnpm example:freight-dispatch:accept-scoped` 体验自定义 HTTP 桩。入口见[工程工作流专题](/guide/examples#工程工作流专题)。
+
 ## OpenAPI 契约模糊测试
 
 使用 Schemathesis 直接对已授权的测试部署验证发布契约。

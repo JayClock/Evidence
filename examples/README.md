@@ -2,7 +2,7 @@
 
 [English](README.en.md) · [返回首页](../README.md) · [在线文档](https://jayclock.github.io/Evidence/guide/examples)
 
-八个可运行工作区均包含完整模型（`.evidence/model/`）、离线故事报告（`.evidence/stories/story.md`）、已导出的 OpenAPI 3.1 契约（`.evidence/delivery/release/`）与 HTTP 黑盒验收套件（`.evidence/acceptance/`）。
+业务案例均包含完整模型（`.evidence/model/`）、离线故事报告（`.evidence/stories/story.md`）、已导出的 OpenAPI 3.1 契约（`.evidence/delivery/release/`）与 HTTP 黑盒验收套件（`.evidence/acceptance/`）。
 
 在仓库根目录执行一次前置构建：
 
@@ -13,7 +13,7 @@ pnpm nx build cli
 
 桌面端点击「打开本地项目」（`Cmd/Ctrl+O`），选择对应案例的根目录（即包含 `.evidence/` 的目录）即可浏览画布、播放故事与推演 What-If 异常假设。
 
-## 按学习梯度浏览
+## 业务领域案例
 
 | 学习梯度                            | 案例                                                          | 核心模式与核对重点                                                                                                                                                                                                | 产物快捷入口                                                                                                                                      |
 | ----------------------------------- | ------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -27,10 +27,18 @@ pnpm nx build cli
 | **L3 · 共享标的与角色扮演**         | [在线视频会员订阅与自动续费](video-vip-membership/README.md)  | 两份协议共享套餐标的物；同一参与方扮演不同上下文角色（`Party → role.party`）；代扣确认扮演充值确认（`Evidence → role.evidence`）；权益计算器与支付通道使用 `capability-output`；含多期续费与冷静期 422 退款分支。 | [故事报告](video-vip-membership/.evidence/stories/story.md) · [OpenAPI](video-vip-membership/.evidence/delivery/release/openapi.json)             |
 | **L3 · 跨协议结算**                 | [三方货运调度与托运履约](freight-dispatch/README.md)          | 结算合同直接引用托运合同的卸货与签收回执；按按时/逾期 26 小时分叉验证扣款与票面金额。                                                                                                                             | [故事报告](freight-dispatch/.evidence/stories/story.md) · [OpenAPI](freight-dispatch/.evidence/delivery/release/openapi.json)                     |
 | **L3 · 多渠道协商**                 | [多渠道零售](multi-channel-retail/README.md)                  | 多商品组合定价、企业多轮反要约、按签约入口自动带出议定条款；逾期退款与 HTTP 422 覆盖拒绝。                                                                                                                        | [故事报告](multi-channel-retail/.evidence/stories/story.md) · [OpenAPI](multi-channel-retail/.evidence/delivery/release/openapi.json)             |
+| **L3 · 异步检测**                   | [第三方合规检测委托](lab-testing-commission/README.md)        | 资质与采样交接门槛、第三方回调与结果轮询、引用原样品复检。                                                                                                                                                        | [故事报告](lab-testing-commission/.evidence/stories/story.md) · [OpenAPI](lab-testing-commission/.evidence/delivery/release/openapi.json)         |
+
+## 工程工作流专题
+
+- [起草练习场](workflows/ingestion-playground/README.md)：用公开合同、服务蓝图和口头需求演练渐进起草。
+- [订单契约演进](workflows/order-evolution/README.md)：用 `pnpm example:order-evolution:diff` 查看契约变更，用 `pnpm example:order-evolution:accept` 跑回归与增量双门禁。
+- [分服务验收](freight-dispatch/README.md)：用 `pnpm example:freight-dispatch:accept-scoped` 把托运依赖映射到 HTTP 测试替身，只验收结算。
+- [跨语言验收](commodity-rfp/README.md)：用 `pnpm example:commodity-rfp:accept-python` 对 Python 标准库后端运行同一套验收。
 
 ## 一键校验与服务验收
 
-- **全量校验 8 个案例**（检查命名规范、动作声明、作用域静态检查、故事报告一致性及产物逐字节同步）：
+- **全量校验案例库**（检查命名规范、动作声明、作用域静态检查、故事报告一致性及产物逐字节同步）：
 
 ```sh
 pnpm examples:verify

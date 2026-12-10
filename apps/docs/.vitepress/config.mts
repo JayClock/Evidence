@@ -86,7 +86,7 @@ export default defineConfig({
                 text: '端到端实录：AI Coding 交付后端',
                 link: '/guide/ai-coding-walkthrough',
               },
-              { text: '八个分级案例导览', link: '/guide/examples' },
+              { text: '分级案例与工作流', link: '/guide/examples' },
             ],
           },
           {
@@ -289,7 +289,7 @@ export default defineConfig({
                 text: 'End-to-End AI Coding Walkthrough',
                 link: '/en/guide/ai-coding-walkthrough',
               },
-              { text: '7 Graded Examples', link: '/en/guide/examples' },
+              { text: 'Examples and Workflows', link: '/en/guide/examples' },
             ],
           },
           {

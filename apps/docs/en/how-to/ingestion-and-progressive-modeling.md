@@ -98,6 +98,8 @@ Static checks also surface non-blocking advisories for readability:
 
 ---
 
+Use the [ingestion playground](https://github.com/JayClock/Evidence/tree/main/examples/workflows/ingestion-playground) to try public contract clauses, a repair service blueprint, and an ambiguous request, with a checklist for each.
+
 ## Next Steps
 
 - See how stories and FM constraints fit together conceptually: [Domain Storytelling & Fulfillment Modeling in Practice](../concepts/domain-storytelling-and-fm)

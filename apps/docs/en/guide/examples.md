@@ -1,6 +1,6 @@
 ---
-title: 10 Graded Examples
-description: Tour ten progressive modeling examples under examples/, from basic RFPs and multi-entry contracts to cross-contract plays_role and settlements.
+title: Business Examples and Engineering Workflows
+description: Explore business models and engineering workflows, from drafting and asynchronous callbacks to contract evolution and scoped acceptance.
 docType: guide
 nxProjects:
   - cli
@@ -10,11 +10,11 @@ covers:
   - examples/*/README.md
 ---
 
-# 10 Graded Examples
+# Business Examples and Engineering Workflows
 
-The `examples/` directory contains ten progressive, runnable business workspaces. Every workspace ships complete `.evidence/model/` sources, rendered story reports (`.evidence/stories/story.md`), exported OpenAPI 3.1 contracts, and black-box HTTP acceptance suites continuously verified by `pnpm examples:verify`.
+The `examples/` directory contains ten core business workspaces, one advanced asynchronous case, and two engineering workshops. Every workspace ships complete `.evidence/model/` sources, rendered story reports (`.evidence/stories/story.md`), exported OpenAPI 3.1 contracts, and black-box HTTP acceptance suites continuously verified by `pnpm examples:verify`.
 
-## Progression Overview
+## Business Examples
 
 | Level                                                      | Workspace                                                   | Patterns & Verification Focus                                                                                                                                                                                                                                                                                                                        |
 | ---------------------------------------------------------- | ----------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -28,6 +28,14 @@ The `examples/` directory contains ten progressive, runnable business workspaces
 | **L3 · Shared Subject & Roles**                            | `video-vip-membership` (Video VIP Membership)               | Shared plan subject matter; `Party → role.party` multi-role identity; `Evidence → role.evidence` auto-debit fulfillment across periods without virtual steps; `role.domain` / `third_party` `capability-output` bindings for entitlement windows and payment traces; multi-period renewal and HTTP 422 cooling-off refund branch.                    |
 | **L3 · Cross-Contract Settlement**                         | `freight-dispatch` (Freight Dispatch)                       | Settlement contract referencing transport unloading & sign-off receipts; comparing 8h early delivery (`85,000`) vs. 26h late deduction (`80,000`).                                                                                                                                                                                                   |
 | **L3 · Multi-Channel Negotiation**                         | `multi-channel-retail` (Multi-Channel Retail)               | Price a multi-SKU basket, or negotiate two rounds of B2B offers. Both channels sign the same order contract; acceptance verifies that clients cannot override negotiated terms.                                                                                                                                                                      |
+| **L3 · Async Testing**                                     | `lab-testing-commission` (Third-Party Testing Commission)   | Qualification and custody gates, delegated callbacks and result polling, and retesting tied to the original sample.                                                                                                                                                                                                                                  |
+
+## Engineering Workflows
+
+- [Ingestion playground](https://github.com/JayClock/Evidence/tree/main/examples/workflows/ingestion-playground/README.md): draft from public contract clauses, a service blueprint, or an ambiguous spoken requirement.
+- [Order evolution](https://github.com/JayClock/Evidence/tree/main/examples/workflows/order-evolution/README.md): run `pnpm example:order-evolution:diff` for the contract diff and `pnpm example:order-evolution:accept` for the regression and incremental gates.
+- [Scoped service acceptance](https://github.com/JayClock/Evidence/tree/main/examples/freight-dispatch/README.md): use `pnpm example:freight-dispatch:accept-scoped` to test settlement while routing waybill dependencies to an HTTP stub.
+- [Cross-language acceptance](https://github.com/JayClock/Evidence/tree/main/examples/commodity-rfp/README.md): run `pnpm example:commodity-rfp:accept-python` against the Python standard-library backend using the same suite.
 
 ## Verify the Example Library
 
@@ -40,10 +48,11 @@ pnpm examples:verify
 
 `examples:verify` verifies:
 
-1. Domain naming rules and fulfillment action definitions across all 201 entities and 36 fulfillment actions;
-2. Scoped `check`, `story --flow`, and `export --verify` commands documented in each example `README.md`;
+1. Domain naming and fulfillment action definitions;
+2. Scoped `check`, `story --flow`, and `export --verify` commands in each business example README;
 3. Exact match between `.evidence/stories/story.md` and current model projections;
-4. Byte-exact synchronization of all exported OpenAPI 3.1 and HTTP acceptance files.
+4. Byte-exact synchronization of all exported OpenAPI 3.1 and HTTP acceptance files;
+5. Non-empty drafting materials and a valid diff between both order-evolution workspaces.
 
 ## Recommended Study Path
 

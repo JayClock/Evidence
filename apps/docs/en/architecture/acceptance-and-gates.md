@@ -97,4 +97,4 @@ pnpm example:commodity-rfp:accept
 pnpm examples:verify
 ```
 
-> Related: [7 Graded Examples](/en/guide/examples) · [CI Contract & Acceptance Gates](/en/how-to/ci-gates)
+> Related: [Examples and Workflows](/en/guide/examples) · [CI Contract & Acceptance Gates](/en/how-to/ci-gates)

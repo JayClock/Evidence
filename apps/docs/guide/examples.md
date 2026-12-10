@@ -1,6 +1,6 @@
 ---
-title: 八个分级案例导览
-description: 导览 examples/ 下的 8 个递进业务建模案例，涵盖多入口报价、一对多/多对一核销、plays_role 角色扮演与跨协议结算。
+title: 分级案例与工作流
+description: 按业务领域与工程工作流浏览案例，从入门建模到契约演进、异步回调和分服务验收。
 docType: guide
 nxProjects:
   - cli
@@ -10,11 +10,11 @@ covers:
   - examples/*/README.md
 ---
 
-# 八个分级案例导览
+# 分级案例与工作流
 
-仓库的 `examples/` 目录内置了 10 个按建模复杂度递进排列的完整业务工作区。每个工作区都包含 `.evidence/model/` 源码、离线故事报告（`.evidence/stories/story.md`）、已导出的 OpenAPI 3.1 契约与 HTTP 黑盒验收套件，全部通过 `pnpm examples:verify` 持续校验。
+仓库的 `examples/` 目录包含 10 个核心业务案例、1 个异步检测进阶案例，以及 2 个工程工作流专题。每个工作区都包含 `.evidence/model/` 源码、离线故事报告（`.evidence/stories/story.md`）、已导出的 OpenAPI 3.1 契约与 HTTP 黑盒验收套件，全部通过 `pnpm examples:verify` 持续校验。
 
-## 学习梯度总览
+## 业务领域案例
 
 | 梯度                                | 案例名称                                              | 核心建模模式与关键验证点                                                                                                                                                                                                                                                                                            |
 | ----------------------------------- | ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -28,6 +28,14 @@ covers:
 | **L3 · 共享标的与角色扮演**         | `video-vip-membership`（在线视频会员订阅与自动续费）  | 会员服务与自动续费两份协议共享套餐标的物；同一「订阅用户」通过 `Party → role.party` 担任不同协议角色；《自动代扣确认》通过 `Evidence → role.evidence` 在不拆虚拟步骤的前提下扮演《充值确认》；通过 `role.domain`/`third_party` 声明权益计算器与支付通道 `capability-output`；含首期/次期续费与冷静期 422 退款分支。 |
 | **L3 · 跨协议结算**                 | `freight-dispatch`（三方货运调度与托运履约）          | 结算合同直接引用托运合同的卸货与签收回执；对比提前 8 小时送达（85,000 分）与逾期 26 小时扣款（80,000 分）。                                                                                                                                                                                                         |
 | **L3 · 多渠道协商**                 | `multi-channel-retail`（多渠道零售）                  | 购物车选择多件商品并核算组合价；企业买家两轮协商后接受终版报价。两条渠道共用采购订单合同，验收检查不得覆盖议定金额。                                                                                                                                                                                                |
+| **L3 · 异步检测**                   | `lab-testing-commission`（第三方合规检测委托）        | 资质与采样交接门槛、第三方回调与结果轮询、引用原样品复检。                                                                                                                                                                                                                                                          |
+
+## 工程工作流专题
+
+- [起草练习场](https://github.com/JayClock/Evidence/tree/main/examples/workflows/ingestion-playground/README.md)：用公开合同、服务蓝图和口头需求演练渐进起草。
+- [订单契约演进](https://github.com/JayClock/Evidence/tree/main/examples/workflows/order-evolution/README.md)：用 `pnpm example:order-evolution:diff` 查看契约变更，用 `pnpm example:order-evolution:accept` 跑回归与增量双门禁。
+- [分服务验收](https://github.com/JayClock/Evidence/tree/main/examples/freight-dispatch/README.md)：用 `pnpm example:freight-dispatch:accept-scoped` 把托运依赖映射到 HTTP 测试替身，只验收结算。
+- [跨语言验收](https://github.com/JayClock/Evidence/tree/main/examples/commodity-rfp/README.md)：用 `pnpm example:commodity-rfp:accept-python` 对 Python 标准库后端运行同一套验收。
 
 ## 快速验证全部案例
 
@@ -43,7 +51,8 @@ pnpm examples:verify
 1. 所有案例的中英文业务命名规范与履约动作声明；
 2. 每个案例 `README.md` 中的作用域 `check`、指定 `--flow` 的 `story` 以及 `export --verify`；
 3. `.evidence/stories/story.md` 与当前模型是否完全一致；
-4. 所有 OpenAPI 3.1 与 HTTP 验收产物是否逐字节同步。
+4. 所有 OpenAPI 3.1 与 HTTP 验收产物是否逐字节同步；
+5. 起草素材非空、订单 `v1` / `v2` 工作区完整且契约 diff 可运行。
 
 ## 重点推荐学习路线
 

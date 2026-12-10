@@ -93,8 +93,8 @@ pnpm nx run-many -t test -p evidence-acceptance-compiler,evidence-acceptance,evi
 pnpm nx build cli
 pnpm example:commodity-rfp:accept
 
-# 3. 一次性校验所有 7 个分级教学案例的模型、故事报告与导出产物一致性
+# 3. 一次性校验业务案例与工作流的模型、故事报告和导出产物
 pnpm examples:verify
 ```
 
-> 参考关联：[八个分级案例导览](/guide/examples) · [接入 CI 契约与验收门禁](/how-to/ci-gates)
+> 参考关联：[分级案例与工作流](/guide/examples) · [接入 CI 契约与验收门禁](/how-to/ci-gates)

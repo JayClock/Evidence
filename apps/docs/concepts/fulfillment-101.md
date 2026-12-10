@@ -166,4 +166,4 @@ import { withBase } from 'vitepress'
 ## 下一步：在可运行案例中对照体验
 
 - [商品询价与订单签约](../guide/quickstart)：体验 `pre_contract`（RFP / Proposal）到 `contract`、CEL 总额锁死与 HTTP 422 拒收覆盖。
-- [八个分级案例导览](../guide/examples)：依次对照 `column-subscription`（凭证角色化 `plays_role`）、`video-vip-membership`（共享标的 + 双类 `plays_role` 多期闭环）与 `freight-dispatch`（跨合约直连与违约扣款分叉）。
+- [分级案例与工作流](../guide/examples)：依次对照 `column-subscription`（凭证角色化 `plays_role`）、`video-vip-membership`（共享标的 + 双类 `plays_role` 多期闭环）与 `freight-dispatch`（跨合约直连与违约扣款分叉）。

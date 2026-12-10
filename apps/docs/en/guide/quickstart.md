@@ -116,5 +116,5 @@ pnpm example:commodity-rfp:accept
 
 - Draft a model from scratch with AI in [Build Your First Model](./first-model).
 - Hand `.evidence/` slices to a coding assistant with [Driving AI Coding with Evidence](../how-to/ai-coding-workflow) or the [End-to-End Walkthrough](./ai-coding-walkthrough).
-- Explore all seven patterns in [7 Graded Examples](./examples).
+- Explore cross-contract roles, contract evolution, and scoped acceptance in [Examples and Workflows](./examples).
 - Wire black-box verification into your service CI with [CI Contract & Acceptance Gates](../how-to/ci-gates).

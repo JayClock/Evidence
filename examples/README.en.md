@@ -2,7 +2,7 @@
 
 [中文](README.md) · [Back to Home](../README.en.md) · [Online Handbook](https://jayclock.github.io/Evidence/en/guide/examples)
 
-Each of the eight runnable workspaces includes a complete model (`.evidence/model/`), rendered story report (`.evidence/stories/story.md`), exported OpenAPI 3.1 contracts (`.evidence/delivery/release/`), and black-box HTTP acceptance suite (`.evidence/acceptance/`).
+Each business workspace includes a complete model (`.evidence/model/`), rendered story report (`.evidence/stories/story.md`), exported OpenAPI 3.1 contracts (`.evidence/delivery/release/`), and black-box HTTP acceptance suite (`.evidence/acceptance/`).
 
 Build the unified CLI once from the repository root:
 
@@ -13,7 +13,7 @@ pnpm nx build cli
 
 In the desktop workbench, choose **Open Local Project** (`Cmd/Ctrl+O`) and open any example directory (the folder containing `.evidence/`) to inspect the canvas, play stories, and simulate What-If breach hypotheses.
 
-## Learning Progression (L1 → L3)
+## Business Examples
 
 | Level                                                      | Workspace                                                            | Modeling Patterns & Verification Focus                                                                                                                                                                                                                                                                                                               | Artifacts                                                                                                                                      |
 | ---------------------------------------------------------- | -------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -27,6 +27,14 @@ In the desktop workbench, choose **Open Local Project** (`Cmd/Ctrl+O`) and open 
 | **L3 · Shared Subject & Roles**                            | [Video VIP Membership](video-vip-membership/README.md)               | Shared plan subject matter, `Party → role.party` multi-role identity, `Evidence → role.evidence` multi-period auto-debit role-playing, `capability-output` bindings for entitlement & payment traces, and HTTP 422 cooling-off refund branching.                                                                                                     | [Story](video-vip-membership/.evidence/stories/story.md) · [OpenAPI](video-vip-membership/.evidence/delivery/release/openapi.json)             |
 | **L3 · Cross-Contract Settlement**                         | [Freight Dispatch](freight-dispatch/README.md)                       | Settlement contract referencing transport unloading & sign-off receipts; on-time vs. 26-hour late-delivery deduction & invoice comparison.                                                                                                                                                                                                           | [Story](freight-dispatch/.evidence/stories/story.md) · [OpenAPI](freight-dispatch/.evidence/delivery/release/openapi.json)                     |
 | **L3 · Multi-Channel Negotiation**                         | [Multi-Channel Retail](multi-channel-retail/README.md)               | Multi-SKU pricing, B2B counteroffers, inherited signing terms, and overdue refunds.                                                                                                                                                                                                                                                                  | [Story](multi-channel-retail/.evidence/stories/story.md) · [OpenAPI](multi-channel-retail/.evidence/delivery/release/openapi.json)             |
+| **L3 · Async Testing**                                     | [Third-Party Testing Commission](lab-testing-commission/README.md)   | Qualification and custody gates, delegated callbacks and result polling, and retesting tied to the original sample.                                                                                                                                                                                                                                  | [Story](lab-testing-commission/.evidence/stories/story.md) · [OpenAPI](lab-testing-commission/.evidence/delivery/release/openapi.json)         |
+
+## Engineering Workflows
+
+- [Ingestion playground](workflows/ingestion-playground/README.md): draft from public contract clauses, a service blueprint, or an ambiguous spoken requirement.
+- [Order evolution](workflows/order-evolution/README.md): run `pnpm example:order-evolution:diff` for the contract diff and `pnpm example:order-evolution:accept` for the regression and incremental gates.
+- [Scoped service acceptance](freight-dispatch/README.md): use `pnpm example:freight-dispatch:accept-scoped` to test settlement while routing waybill dependencies to an HTTP stub.
+- [Cross-language acceptance](commodity-rfp/README.md): run `pnpm example:commodity-rfp:accept-python` against the Python standard-library backend using the same suite.
 
 ## Verification & Service Testing
 
