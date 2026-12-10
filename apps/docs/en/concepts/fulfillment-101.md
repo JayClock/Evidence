@@ -145,7 +145,7 @@ In day-to-day practice, Domain Storytelling and Fulfillment Modeling work as a s
 
 ### Path B: Contract-Driven 7-Step Deductive Method (When Clear Written Contracts Exist)
 
-1. **Identify contracts and pre-contract channels**: Classify agreement text (`annotate_contract_clauses` keeps boilerplate out) and partition `pre_contract` channels from bilateral `contract` contexts.
+1. **Identify contracts and pre-contract channels**: Read the agreement directly and set aside legal and procedural boilerplate and partition `pre_contract` channels from bilateral `contract` contexts.
 2. **Extract primary fulfillment pairs**: Break contractual obligations into asynchronous `fulfillment_request` (duration) and `fulfillment_confirmation` (moment) pairs.
 3. **Chain breach remedies**: Ask what happens when each request is overdue, late, short, failed, or missing proof; model `breach_compensation` pairs up to terminal legal escalation boundaries.
 4. **Trace evidence & lock key-data provenance**: Connect supporting documents and lock amounts, quantities, and deadlines using CEL `derivation` / `completion` rules, `attributeSource`, and `capability-output`.

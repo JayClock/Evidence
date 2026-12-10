@@ -145,7 +145,7 @@ import { withBase } from 'vitepress'
 
 ### 路径 B：合约驱动的七步建模法（已有明确合同文本时）
 
-1. **识别合约与通道**：通读并分类业务约定（`annotate_contract_clauses` 过滤法务套话），划分 `pre_contract` 通道与双边 `contract` 上下文。
+1. **识别合约与通道**：直接通读业务约定，排除纯法务与程序性条款，划分 `pre_contract` 通道与双边 `contract` 上下文。
 2. **提取权责与履约对**：列出合同双方的主要权利与义务，拆为 `fulfillment_request`（时段）与 `fulfillment_confirmation`（时刻）成对结构。
 3. **补全违约补偿链**：针对每个履约请求追问「到期未交、超时确认、量额不足、结果不达标或缺少佐证时怎么办」，建立 `breach_compensation` 履约对，直到触及法律诉讼/仲裁/解约等终极救济边界。
 4. **串联凭证与关键数据来源**：沿每个阶段追溯必须留存的凭证，并用 CEL `derivation` / `completion` 规则、字段来源与 `capability-output` 锁死计算与调用责任。

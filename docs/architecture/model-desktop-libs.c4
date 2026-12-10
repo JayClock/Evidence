@@ -167,21 +167,6 @@ model {
       -[testdep]-> evidence.libs.desktop-testing 'Vitest fixtures'
     }
 
-    desktop-feature-ingestion = component 'desktop-feature-ingestion' {
-      #layer-feature
-      technology 'React / Ingestion Wizard'
-      summary 'Imports raw business text, contracts, and blueprints into AI modeling prompts'
-      metadata {
-        nxProject 'desktop-feature-ingestion'
-        layer 'feature'
-        platform 'browser'
-        scope 'desktop'
-      }
-      -[inproc]-> evidence.libs.desktop-contracts 'Uses workspace creation IPC ports'
-      -[inproc]-> evidence.libs.desktop-ui-kit 'Renders ingestion modal'
-      -[testdep]-> evidence.libs.desktop-testing 'Vitest fixtures'
-    }
-
     desktop-feature-inspector = component 'desktop-feature-inspector' {
       #layer-feature
       technology 'React / Entity & CEL Inspector'
@@ -256,7 +241,6 @@ model {
   evidence.desktop-renderer -[inproc]-> evidence.libs.desktop-feature-canvas 'Mounts React Flow canvas and live chain controls'
   evidence.desktop-renderer -[inproc]-> evidence.libs.desktop-feature-delivery 'Mounts API delivery hub'
   evidence.desktop-renderer -[inproc]-> evidence.libs.desktop-feature-diagnostics 'Mounts problems panel'
-  evidence.desktop-renderer -[inproc]-> evidence.libs.desktop-feature-ingestion 'Mounts blueprint/text ingestion wizard'
   evidence.desktop-renderer -[inproc]-> evidence.libs.desktop-feature-inspector 'Mounts entity & rule inspector'
   evidence.desktop-renderer -[inproc]-> evidence.libs.desktop-feature-ledger 'Mounts key-data ledger'
   evidence.desktop-renderer -[inproc]-> evidence.libs.desktop-feature-story 'Mounts story playback & What-If drawer'

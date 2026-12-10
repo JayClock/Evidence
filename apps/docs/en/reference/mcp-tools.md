@@ -1,6 +1,6 @@
 ---
 title: MCP Tools & Write Boundaries
-description: Inventory of read-only queries, text/blueprint ingestion helpers, and controlled write operators exposed over MCP to Pi, ACP, and external clients.
+description: Inventory of read-only queries and controlled write operators exposed over MCP to Pi, ACP, and external clients.
 docType: reference
 nxProjects:
   - evidence-mcp
@@ -44,12 +44,7 @@ When a workspace is open in the desktop workbench, built-in Pi, ACP CLIs, and ex
 | `get_api_network_next_hops`   | Finds entrypoints by `roleRef`; add a `routeId` for navigation links and action metadata.                                                                                                                                                                                                            |
 | `preview_openapi_contract`    | Projects the OpenAPI 3.1 contract in memory without writing release artifacts.                                                                                                                                                                                                                       |
 
-### 3. Document & Blueprint Ingestion (Read-Only)
-
-| Tool | Purpose |
-| ---- | ------- |
-
-### 4. Guarded Model Mutation Operators (Write)
+### 3. Guarded Model Mutation Operators (Write)
 
 | Category                             | Tools                                                                                                                                                                                                                                                                                         |
 | ------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

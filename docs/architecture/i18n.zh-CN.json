@@ -124,11 +124,6 @@
       "technology": "TypeScript / @marcbachmann/cel-js",
       "summary": "原生 CEL AST 词法分析、精确 bigint 求值与瞬态样例预期生成器"
     },
-    "evidence.libs.evidence-ingestion": {
-      "title": "evidence-ingestion",
-      "technology": "TypeScript",
-      "summary": "为建模 Agent 解析服务蓝图并标注合同条款"
-    },
     "evidence.libs.evidence-model-core": {
       "title": "evidence-model-core",
       "technology": "TypeScript / CEL",
@@ -233,11 +228,6 @@
       "title": "desktop-feature-diagnostics",
       "technology": "React / 问题面板",
       "summary": "筛选 FM 静态错误、完整性缺口与阶段门禁建议"
-    },
-    "evidence.libs.desktop-feature-ingestion": {
-      "title": "desktop-feature-ingestion",
-      "technology": "React / 资料导入向导",
-      "summary": "导入业务原文、合同文本与服务蓝图并生成 AI 起草提示"
     },
     "evidence.libs.desktop-feature-inspector": {
       "title": "desktop-feature-inspector",
@@ -364,13 +354,11 @@
     "Mounts AI modeling & patch review dock": "挂载 AI 建模与补丁审阅侧栏",
     "Mounts API delivery hub": "挂载 API 交付中心面板",
     "Mounts React Flow canvas and live chain controls": "挂载 React Flow 画布与实时联调控件",
-    "Mounts blueprint/text ingestion wizard": "挂载蓝图与原文导入向导",
     "Mounts entity & rule inspector": "挂载实体与规则检查器",
     "Mounts key-data ledger": "挂载关键数据台账面板",
     "Mounts problems panel": "挂载问题诊断面板",
     "Mounts story playback & What-If drawer": "挂载故事播放与 What-If 抽屉",
     "Opens and watches workspace model sources": "打开并监听工作区模型源文件",
-    "Parses service blueprints and annotates contract clauses": "解析服务蓝图并标注合同条款",
     "Projects DomainGraph and story traces into lanes": "将 DomainGraph 与故事轨迹投影为泳道",
     "Pushes committed PatchTransaction over IPC": "经 IPC 向渲染进程推送已提交 PatchTransaction",
     "Queries rule bindings, entity labels, and DiagnosticIndex": "查询规则绑定、实体标签与 DiagnosticIndex",
@@ -395,7 +383,6 @@
     "Renders chat surfaces": "渲染对话交互界面",
     "Renders controls and theme tokens": "渲染控件与主题 Token",
     "Renders delivery hub UI": "渲染交付中心界面",
-    "Renders ingestion modal": "渲染资料导入弹窗",
     "Renders inspector forms": "渲染检查器表单",
     "Renders ledger table controls": "渲染台账表格控件",
     "Renders problems panel UI": "渲染问题列表界面",
@@ -438,7 +425,6 @@
     "Triggers background native sensors on saved digest": "基于已落盘摘要触发后台原生传感器",
     "Uses agent IPC types": "使用 Agent IPC 类型",
     "Uses canvas IPC types": "使用画布 IPC 类型",
-    "Uses ingestion draft schemas for parsed blueprints": "用摄取草稿 Schema 表示已解析的蓝图",
     "Uses inspector IPC ports": "使用检查器 IPC 端口",
     "Uses workspace creation IPC ports": "使用工作区创建 IPC 端口",
     "Validates ASTs, patches, and semantics": "校验 AST、JSON Patch 与语义不变量",

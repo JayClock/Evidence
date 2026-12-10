@@ -43,7 +43,6 @@ views {
       evidence.cli,
       evidence.libs.evidence-schema,
       evidence.libs.evidence-cel,
-      evidence.libs.evidence-ingestion,
       evidence.libs.evidence-model-core,
       evidence.libs.evidence-fulfillment,
       evidence.libs.evidence-model-session,
@@ -96,7 +95,6 @@ views {
       evidence.libs.desktop-feature-story,
       evidence.libs.desktop-feature-delivery,
       evidence.libs.desktop-feature-agent,
-      evidence.libs.desktop-feature-ingestion,
       evidence.libs.desktop-feature-ledger,
       evidence.libs.desktop-feature-diagnostics
     exclude evidence.libs.desktop-testing

@@ -7,21 +7,18 @@ nxProjects:
   - evidence-fulfillment
   - evidence-model-session
   - evidence-cel
-  - evidence-ingestion
   - evidence-canvas-interaction
 nxTargets:
   - evidence-model-core:test
   - evidence-fulfillment:test
   - evidence-model-session:test
   - evidence-cel:test
-  - evidence-ingestion:test
   - cli:build
 covers:
   - libs/evidence-model-core/src/index.ts
   - libs/evidence-fulfillment/src/index.ts
   - libs/evidence-model-session/src/index.ts
   - libs/evidence-cel/src/index.ts
-  - libs/evidence-ingestion/src/index.ts
 ---
 
 # Module 2: Model Building, CEL Derivation & Static Gates
@@ -44,7 +41,7 @@ The three model packages share `layer:domain` and `platform:universal`. Dependen
 
 | Boundary       | Details                                                                                                                                                                       |
 | :------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Inputs**     | `DomainModelDocument`, raw text/blueprints/contracts (`evidence-ingestion`), typed operator commands or RFC 6902 patches, explicit business clock `asOf`, and `scopeRefs`.    |
+| **Inputs**     | `DomainModelDocument`, typed operator commands or RFC 6902 patches, explicit business clock `asOf`, and `scopeRefs`.                                                          |
 | **Outputs**    | Memoized `DomainGraph`, forward/reverse `ModelTransaction` patches, native CEL ASTs and `bigint`-preserving values, DOM-free swimlane geometry, and `FmCheckReport` (v6).     |
 | **Invariants** | All writes preserve a single undo/redo history across UI and MCP channels; evaluation is deterministic in memory with **zero HTTP calls and zero implicit wall-clock reads**. |
 
@@ -57,8 +54,8 @@ The three model packages share `layer:domain` and `platform:universal`. Dependen
   <div class="ev-diagram-caption">Dynamic Flow · Whether triggered from the UI or Pi/external MCP clients, model edits pass through guarded operators and atomic host transactions before replaying into the renderer's undo stack</div>
 </div>
 
-1. **Modeling source parsing (`evidence-ingestion`)**
-   - MCP uses `parse_service_blueprint` to parse service blueprints and `annotate_contract_clauses` to annotate contract clauses. The modeling agent uses the source material and confirmed facts to update the model through guarded operators.
+1. **Source material and confirmation**
+   - The modeling agent reads contracts or blueprints directly and drafts a domain story in conversation. Only confirmed facts reach the core, through guarded operators.
 2. **Read-only graph and guarded mutators**
    - Core's `createDomainGraph` indexes entities, `FulfillmentPair`s, and relationships; private mutators in `evidence-model-session` run against Immer drafts with business guards (rejecting self-references, dangling derivation target removals, or invalid `plays_role` directions).
 3. **Unified Operators & `ModelSession` (`evidence-model-session`)**
@@ -92,7 +89,6 @@ The three model packages share `layer:domain` and `platform:universal`. Dependen
 ```sh
 pnpm nx run-many -t test -p evidence-model-core,evidence-fulfillment,evidence-model-session
 pnpm nx test evidence-cel
-pnpm nx test evidence-ingestion
 
 pnpm nx build cli
 pnpm evidence check --workspace examples/commodity-rfp --scope c4ba2d7b-cf05-58b9-95e4-d24365c36c34 --json

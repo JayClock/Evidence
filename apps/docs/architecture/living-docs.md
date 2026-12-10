@@ -31,7 +31,7 @@ covers:
 
 - [`likec4.config.json`](https://github.com/JayClock/Evidence/blob/main/docs/architecture/likec4.config.json)：项目标识与全局配置。
 - [`specification.c4`](https://github.com/JayClock/Evidence/blob/main/docs/architecture/specification.c4)：定义元素类型（`person`、`system`、`externalSystem`、`container`、`storage`、`subsystem`、`component`）、关系语义（`inproc`、`ipc`、`mcp`、`http`、`fs`、`llm`、`otlp`、`subprocess`、`testdep`）与主题 token。
-- `model-context.c4` / `model-core-libs.c4` / `model-desktop-libs.c4`：描述 L1/L2 运行时边界与全部 32 个 Nx 项目的真实依赖关系，并在元素 `metadata` 中声明 `nxProject`、`layer`、`platform`、`scope` 与 `surface`。
+- `model-context.c4` / `model-core-libs.c4` / `model-desktop-libs.c4`：描述 L1/L2 运行时边界与各产品 Nx 项目的真实依赖关系，并在元素 `metadata` 中声明 `nxProject`、`layer`、`platform`、`scope` 与 `surface`。
 - [`views.c4`](https://github.com/JayClock/Evidence/blob/main/docs/architecture/views.c4)：从同一模型派生 L1（`index`）、L2（`containers`）、三张 L3 组件视图（`core-pipeline`、`agent-mcp`、`desktop-workbench`）以及两张动态序列图（`flow-schema-to-acceptance`、`flow-desktop-mcp-write`）。
 
 本地交互式浏览与编辑预览：

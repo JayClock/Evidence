@@ -7,21 +7,18 @@ nxProjects:
   - evidence-fulfillment
   - evidence-model-session
   - evidence-cel
-  - evidence-ingestion
   - evidence-canvas-interaction
 nxTargets:
   - evidence-model-core:test
   - evidence-fulfillment:test
   - evidence-model-session:test
   - evidence-cel:test
-  - evidence-ingestion:test
   - cli:build
 covers:
   - libs/evidence-model-core/src/index.ts
   - libs/evidence-fulfillment/src/index.ts
   - libs/evidence-model-session/src/index.ts
   - libs/evidence-cel/src/index.ts
-  - libs/evidence-ingestion/src/index.ts
 ---
 
 # 模块二：模型构建、CEL 派生与静态门禁
@@ -42,11 +39,11 @@ import { withBase } from 'vitepress'
 
 ## 1. 输入与输出边界
 
-| 维度           | 说明                                                                                                                                                        |
-| :------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **输入**       | `DomainModelDocument`、非结构化原文/蓝图/合同片段（`evidence-ingestion`）、类型化算子命令或 RFC 6902 补丁、显式业务时标 `asOf` 与上下文作用域 `scopeRefs`。 |
-| **输出**       | 惰性维护的 `DomainGraph`、包含正反补丁的 `ModelTransaction`、原生 CEL AST 与 `bigint` 安全求值结果、无 DOM 泳道布局几何、以及 `FmCheckReport`（v6）。       |
-| **核心不变量** | 任何写操作不得破坏撤销历史与并发 revision；所有计算在内存中确定性完成，**不发送 HTTP 请求，也不读写系统时钟**。                                             |
+| 维度           | 说明                                                                                                                                                  |
+| :------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **输入**       | `DomainModelDocument`、类型化算子命令或 RFC 6902 补丁、显式业务时标 `asOf` 与上下文作用域 `scopeRefs`。                                               |
+| **输出**       | 惰性维护的 `DomainGraph`、包含正反补丁的 `ModelTransaction`、原生 CEL AST 与 `bigint` 安全求值结果、无 DOM 泳道布局几何、以及 `FmCheckReport`（v6）。 |
+| **核心不变量** | 任何写操作不得破坏撤销历史与并发 revision；所有计算在内存中确定性完成，**不发送 HTTP 请求，也不读写系统时钟**。                                       |
 
 ---
 
@@ -57,8 +54,8 @@ import { withBase } from 'vitepress'
   <div class="ev-diagram-caption">动态流 · 无论来自桌面 UI 还是内置 Pi / 外部 MCP 工具，所有模型变更都经类型化算子与宿主原子事务进入同一撤销栈</div>
 </div>
 
-1. **建模资料解析（`evidence-ingestion`）**
-   - MCP 通过 `parse_service_blueprint` 解析服务蓝图，通过 `annotate_contract_clauses` 标注合同条款。建模 Agent 根据这些资料与用户确认的事实，调用受控算子写入模型。
+1. **直读材料与人工确认**
+   - 建模 Agent 直接阅读协议或蓝图，在对话中起草领域故事。只有用户确认的业务事实才通过受控算子进入模型内核。
 2. **只读图谱与受控变更**
    - 内核的 `createDomainGraph` 构建实体索引、履约对（`FulfillmentPair`）与关系拓扑；`evidence-model-session` 的私有变更函数在 Immer 草稿上执行原地变更并校验业务守卫（例如禁止自引用关系、禁止删除仍被派生规则引用的目标属性、`plays_role` 方向检验）。
 3. **统一算子契约与 `ModelSession`（`evidence-model-session`）**
@@ -92,7 +89,6 @@ import { withBase } from 'vitepress'
 ```sh
 pnpm nx run-many -t test -p evidence-model-core,evidence-fulfillment,evidence-model-session
 pnpm nx test evidence-cel
-pnpm nx test evidence-ingestion
 
 # 使用样例运行带作用域的静态门禁与离线故事推演
 pnpm nx build cli

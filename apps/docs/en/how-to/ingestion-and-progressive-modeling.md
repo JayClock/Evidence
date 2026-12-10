@@ -1,18 +1,21 @@
 ---
 title: Draft from Text, Blueprints & Progressive Modeling
-description: Start modeling from ambiguous chats, contract clause annotations (annotate_contract_clauses), service blueprints (parse_service_blueprint), or starter templates.
+description: Start modeling from ambiguous conversations, contracts, service blueprints, or starter templates.
 docType: how-to
 nxProjects:
-  - evidence-ingestion
+  - evidence-agent
+  - desktop
 nxTargets:
-  - evidence-ingestion:test
+  - evidence-agent:test
+  - desktop:test
 covers:
-  - libs/evidence-ingestion/src/index.ts
+  - libs/evidence-agent/src/prompts/workflow.ts
+  - apps/desktop/src/renderer/components/dashboard/DashboardAiComposer.tsx
 ---
 
 # Draft from Text, Blueprints & Progressive Modeling
 
-Real-world requirements rarely arrive as tidy contract clauses. Evidence supports starting from **ambiguous conversations, raw contracts, service blueprint tables, or starter templates**, following a consistent rhythm: **align facts through a domain story first, then formalize progressively on the canvas**. Incomplete drafts can always be saved safely.
+Real-world requirements rarely arrive as tidy contract clauses. Evidence supports starting from **ambiguous conversations, raw contracts, service blueprint tables, or starter templates**, following a consistent rhythm: **align facts through a domain story first, then formalize progressively on the canvas**. Confirmed evidence stubs can be saved while details are still open.
 
 ---
 
@@ -20,34 +23,19 @@ Real-world requirements rarely arrive as tidy contract clauses. Evidence support
 
 ### 1. Ambiguous Ideas or Greenfield Discovery: Story-First Co-Creation
 
-When you only have rough notes (e.g., _"suppliers sometimes send a quote, sometimes ship directly"_) or paste text into **Import Text & Draft with AI** on the start screen:
+When you only have rough notes (e.g., _"suppliers sometimes send a quote, sometimes ship directly"_) or paste or load a file in the dashboard composer and choose **创建并 AI 起草** (Create and draft with AI):
 
 1. The assistant first responds with a **step-by-step domain story**, tagging each step as **Source Fact (`原文事实`)** or **Pending Completion (`待确认补全`)** and listing decision branches—**calling zero write operators until you confirm**.
 2. Once confirmed, it uses `batch_add_evidence_stubs` to lay down named evidence stubs across `rfp` → `proposal` → `contract` → `fulfillment`, and records the story with `create_story`.
 3. Contexts, roles, timestamps, and attributes may remain open at this stage so brainstorming never turns into premature form-filling.
 
-### 2. Contracts & Policies: Three-Bucket Clause Reading (`annotate_contract_clauses`)
+### 2. Read contracts and policies directly
 
-When starting from written agreements (including the built-in **Cloud Procurement Contract** preset), use the importer or `annotate_contract_clauses` to classify each sentence:
+Paste the agreement into the dashboard composer, or try the **Cloud Procurement Contract** preset. Ask the agent to set aside purely legal or procedural clauses such as jurisdiction, dispute resolution, force majeure, confidentiality, and notice delivery. Identify who owes what to whom as candidate evidence. Keep rates, discounts, tiers, limits, validity periods, and eligibility criteria as candidates for domain rules. If one sentence contains both a fulfillment action and a formula, keep both. Do not combine alternative clauses or guess missing values.
 
-- **`business`**: Who delivers what to whom and when — candidate evidence and fulfillment pairs;
-- **`domain`**: Pricing tiers, discounts, eligibility, or validity formulas (`computesValue`) — retained as basis for CEL rules or capability contracts;
-- **`boilerplate`**: Force majeure, arbitration/jurisdiction, confidentiality, notices, and signature formalities — **explicitly excluded from the model** so legal disclaimers never become fake obligations.
+### 3. Read a workshop service blueprint
 
-### 3. Workshop Service Blueprints: `parse_service_blueprint`
-
-For two-dimensional workshop tables, pick the **Service Blueprint** preset in the import dialog or paste a Markdown / CSV table. `parse_service_blueprint` recognizes these columns (with Chinese and English header aliases):
-
-| Column                 | Accepted Aliases                       | Mapping Behavior                                                                                           |
-| ---------------------- | -------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
-| **Stage**              | `阶段`, `stage`, `环节`                | Partitions negotiation (`pre_contract`) from binding execution (`contract`)                                |
-| **Activity**           | `活动`, `客户旅程`, `前台`, `activity` | Activity summary and story action source                                                                   |
-| **Fulfillment Action** | `履约动作`, `fulfillmentAction`        | Captures the obligor's concrete duty on requests (distinct from "submit form")                             |
-| **Evidence**           | `业务凭证`, `凭证`, `单据`, `evidence` | **Required**: classified as `rfp`, `proposal`, `contract`, request, or confirmation                        |
-| **Kind**               | `凭证类型`, `type`, `kind`             | Explicit evidence kind; inferred from document title when omitted                                          |
-| **Party**              | `当事人`, `责任人`, `actor`, `party`   | Extracts participants and binds contextual `party` roles via `plays_role`                                  |
-| **Subject Matter**     | `标的物`, `对象`, `thing`, `subject`   | Placed inside a `domain` context                                                                           |
-| **Support System**     | `支撑系统`, `system`, `support`        | Accepted so real tables parse cleanly, but **not compiled into evidence** (kept for future boundary roles) |
+Load or paste a Markdown or CSV table, or use the **Service Blueprint** preset on the dashboard. Read all rows together: use the agreement row to distinguish pre-contract negotiation from the main contract. Map job titles such as “Party A Finance” to the corresponding contract party role. Keep supporting systems out of the evidence list until a real collaboration or variation point has been confirmed. If the table starts with an agreement, do not invent an earlier negotiation.
 
 ### 4. Four Built-In Desktop Starter Templates
 

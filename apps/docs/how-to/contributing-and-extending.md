@@ -32,7 +32,7 @@ covers:
    - `type:*`：`type:lib`（库不得反向导入 `type:app`）
    - `layer:*`：按内向外为 `schema` → `domain` → `io` → `projection` → `orchestration`（或桌面端 `contract` / `service` / `ui` / `feature`）
    - `platform:*`：`universal`（零 `node:*` 或 DOM 依赖）｜ `node` ｜ `browser`（禁止直接导入 `electron`、`@modelcontextprotocol/sdk` 与 Pi SDK）
-   - `scope:*`：`shared` / `model` / `ingestion` / `api` / `acceptance` / `agent` / `mcp` / `desktop` / `evals`（生产代码禁止依赖 `scope:evals`）
+   - `scope:*`：`shared` / `model` / `api` / `acceptance` / `agent` / `mcp` / `desktop` / `evals`（生产代码禁止依赖 `scope:evals`）
    - 如 Node 包需要向浏览器端暴露纯计算子路径（如 `/delivery`、`/projection`），额外声明 `surface:browser-safe`。
 2. **`@evidence/source` 条件导出**：在 `package.json` 的 `exports["."]` 中保留 `"@evidence/source": "./src/index.ts"`，确保 Vitest、Vite 与本地开发直接解析 `src/` 而非陈旧的 `dist/`。
 3. **依赖声明与 `workspace:*` 协议**：运行时依赖必须写在直接导入它的子包 `package.json` 中（根目录仅放开发工具链）；工作区内部包互相依赖统一写 `"workspace:*"`（`@nx/dependency-checks` 会双向检查漏写或冗余依赖）。

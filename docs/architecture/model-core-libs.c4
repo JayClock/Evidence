@@ -27,19 +27,6 @@ model {
       -[inproc]-> evidence.libs.evidence-schema 'Reads FM AST, rule bindings, and value types'
     }
 
-    evidence-ingestion = component 'evidence-ingestion' {
-      #layer-domain
-      technology 'TypeScript / Papa Parse / remark GFM'
-      summary 'Parses service blueprints and annotates contract clauses for modeling agents'
-      metadata {
-        nxProject 'evidence-ingestion'
-        layer 'domain'
-        platform 'universal'
-        scope 'ingestion'
-      }
-      -[inproc]-> evidence.libs.evidence-schema 'Uses ingestion draft schemas for parsed blueprints'
-    }
-
     evidence-model-core = component 'evidence-model-core' {
       #layer-domain
       technology 'TypeScript / CEL'
@@ -249,7 +236,6 @@ model {
       }
       -[inproc]-> evidence.libs.evidence-sensors 'Runs sensors and stage gates for MCP tools'
       -[inproc]-> evidence.libs.evidence-api 'Builds delivery topology and OpenAPI snapshots'
-      -[inproc]-> evidence.libs.evidence-ingestion 'Parses service blueprints and annotates contract clauses'
       -[inproc]-> evidence.libs.evidence-model-core 'Queries DomainGraph and adapts SensorReport'
       -[inproc]-> evidence.libs.evidence-fulfillment 'Shares What-If evaluation types'
       -[inproc]-> evidence.libs.evidence-model-session 'Reads operator definitions and prepares model transactions'
