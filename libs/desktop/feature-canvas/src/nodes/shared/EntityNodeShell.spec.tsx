@@ -126,6 +126,8 @@ it('renders the live step state and runs the selected step without selecting the
     runTo,
     stepOf: () => step,
     invoke: vi.fn(),
+    reset: vi.fn(),
+    roleOf: (chainStep) => chainStep.roleRef,
     setRole: vi.fn(),
     overlay: {
       nodes: new Map([[id, [{ ref: step.ref, status: 'ready' }]]]),
