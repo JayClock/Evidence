@@ -143,8 +143,18 @@ describe('detectStoryDrift', () => {
             kind: 'pre_contract',
             rootRefs: [entry.id],
           },
-          { ...entry, ...(model === after && { anchorRef: product.id }) },
+          { ...entry },
         );
+        if (model === after)
+          model.relationships.push({
+            type: 'relationship',
+            kind: 'references',
+            id: 'relation.offer-product',
+            sourceRef: entry.id,
+            targetRef: product.id,
+            label: '标的物',
+            targetCardinality: { min: 1, max: 1 },
+          });
         model.stories[0].fixtures = [
           { id: 'register', workObjectRef: product.id, values: {} },
         ];

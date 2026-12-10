@@ -152,11 +152,6 @@ function businessChanges(
   links: readonly DeliveryLink[],
   providersBySocket: ReadonlyMap<string, readonly string[]>,
 ) {
-  const proposalsByRfp = new Map(
-    graph
-      .preContractPairs()
-      .map(({ rfp, proposals }) => [rfp.id, proposals.map(({ id }) => id)]),
-  );
   const commands = routes
     .filter(({ method }) => method === 'POST')
     .sort((left, right) => left.id.localeCompare(right.id));
@@ -228,23 +223,37 @@ function businessChanges(
       seamsBySocket.set(ref, seams);
     }
   }
-  for (const request of commands.filter(({ purpose }) => purpose === 'open')) {
-    const proposalRefs = proposalsByRfp.get(request.entityRef) ?? [];
-    if (!proposalRefs.length) continue;
-    const proposals = proposalRefs.flatMap(
-      (ref) =>
-        byEntity.get(ref)?.filter(({ purpose }) => purpose === 'propose') ?? [],
-    );
-    const signing = proposalRefs.flatMap((entityRef) =>
+  const seenRounds = new Set<string>();
+  for (const request of commands) {
+    if (request.purpose !== 'open' && request.purpose !== 'propose') continue;
+    if (seenRounds.has(request.entityRef)) continue;
+    seenRounds.add(request.entityRef);
+    const answers = graph
+      .negotiationResponses(request.entityRef)
+      .flatMap(
+        ({ id }) =>
+          byEntity
+            .get(id)
+            ?.filter(
+              ({ channelBasisRef }) => channelBasisRef === request.entityRef,
+            ) ?? [],
+      );
+    const signing = (
+      answers.length
+        ? answers.map(({ entityRef }) => entityRef)
+        : request.channelBasisRef === undefined
+          ? [request.entityRef]
+          : []
+    ).flatMap((entityRef) =>
       graph.incoming(entityRef).flatMap((edge) => {
-        const route =
-          edge.kind === 'references'
-            ? byId.get(`route.sign-from-${entityRef}.${edge.sourceRef}`)
-            : undefined;
+        const route = byId.get(
+          `route.sign-from-${entityRef}.${edge.sourceRef}`,
+        );
         return route ? [route] : [];
       }),
     );
-    seam('pre_contract', request, [...proposals, ...signing]);
+    if (answers.length || signing.length)
+      seam('pre_contract', request, [...answers, ...signing]);
   }
 
   const variationPoints = new Map<string, BusinessVariationPoint>();
@@ -500,11 +509,6 @@ export const buildDeliveryTopology = (
     for (const entity of members) {
       if (!isEvidenceEntity(entity) || !selectedEntities.has(entity.id))
         continue;
-      if (
-        (entity.kind === 'rfp' || entity.kind === 'proposal') &&
-        entity.anchorRef !== undefined
-      )
-        linkDomainResource('subject', entity.anchorRef);
       for (const edge of graph.outgoing(entity.id))
         if (edge.kind === 'references')
           linkDomainResource('subject', edge.targetRef);
@@ -512,7 +516,11 @@ export const buildDeliveryTopology = (
 
     if (context.kind !== 'pre_contract') continue;
     for (const quote of members) {
-      if (!isEvidenceEntity(quote) || quote.kind !== 'proposal') continue;
+      if (
+        !isEvidenceEntity(quote) ||
+        (quote.kind !== 'proposal' && quote.kind !== 'rfp')
+      )
+        continue;
       for (const edge of graph.incoming(quote.id)) {
         const contract = graph.getEntity(edge.sourceRef);
         if (

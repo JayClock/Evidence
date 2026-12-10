@@ -10,6 +10,39 @@ import {
 } from '../../tests/support/domainRoutesFixtures.js';
 import { buildDeliveryRoutes } from './routes.js';
 
+it('keeps a multi-subject proposal top-level and projects a required ID list', () => {
+  const targetRef = identities['thing.novel'];
+  const document = adaptation(targetRef, 'many');
+  document.relationships.find(
+    (edge) => edge.sourceRef === proposalRef && edge.targetRef === targetRef,
+  )!.targetCardinality = { min: 1, max: 'many' };
+  const snapshot = buildSelectedDelivery(document);
+  const route = snapshot.routes.find(({ purpose }) => purpose === 'propose');
+  expect(route).toMatchObject({
+    path: '/adaptation-proposals',
+    fields: expect.arrayContaining([
+      expect.objectContaining({
+        name: 'novel_ids',
+        valueType: 'list',
+        required: true,
+      }),
+    ]),
+  });
+  expect(snapshot.openapi.paths['/adaptation-proposals']?.post).toMatchObject({
+    requestBody: {
+      content: {
+        'application/json': {
+          schema: {
+            properties: {
+              novel_ids: { type: 'array', minItems: 1, uniqueItems: true },
+            },
+          },
+        },
+      },
+    },
+  });
+});
+
 it.each([
   {
     shape: 'singleton',

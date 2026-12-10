@@ -1,7 +1,7 @@
 import type { DomainGraph } from '@evidence/model-core';
 import {
   channelSigningRoles,
-  signingProposalRef,
+  signingEvidenceRef,
   type RouteAddress,
 } from '@evidence/fulfillment';
 import {
@@ -34,15 +34,15 @@ export const callerRoles = (
   graph: DomainGraph,
   route: Pick<
     RouteAddress,
-    'id' | 'entityRef' | 'contextRef' | 'method' | 'purpose'
+    'entityRef' | 'contextRef' | 'method' | 'purpose' | 'channelBasisRef'
   >,
 ): string[] => {
   const entity = graph.getEntity(route.entityRef);
   const context = graph.getEntity(route.contextRef);
   if (!isContextEntity(context) || context.kind === 'domain') return [];
-  const proposalRef = signingProposalRef(route);
-  if (context.kind === 'pre_contract' && proposalRef !== undefined)
-    return channelSigningRoles(graph, context.id, proposalRef);
+  const basis = signingEvidenceRef(route);
+  if (context.kind === 'pre_contract' && basis !== undefined)
+    return channelSigningRoles(graph, context.id, basis);
   const refs =
     context.kind === 'pre_contract'
       ? graph

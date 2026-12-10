@@ -1,6 +1,7 @@
 import { bindStoryFlowsToRoutes, type BoundStoryFlow } from './storyBinding.js';
 import {
   fieldFor,
+  subjectField,
   type DeliveryField,
   buildRouteAddresses,
   capabilityRequirements,
@@ -164,7 +165,7 @@ function examplesOf(
 
 /** Classifies every attribute of one object once, in declaration order. */
 const fieldsOf = (
-  entityRef: string,
+  route: Omit<RouteAddress, 'accepted'>,
   graph: DomainGraph,
 ): {
   fields: DeliveryField[];
@@ -173,9 +174,12 @@ const fieldsOf = (
   serviceIds: DeliveryField[];
   serviceValues: DeliveryField[];
 } => {
-  const classified = graph
-    .attributesOf(entityRef)
-    .map((attribute) => fieldFor(attribute, graph, entityRef));
+  const classified = [
+    ...graph
+      .attributesOf(route.entityRef)
+      .map((attribute) => fieldFor(attribute, graph, route.entityRef, route)),
+    ...(route.subjectInputs ?? []).map((input) => subjectField(input, graph)),
+  ];
 
   return {
     serviceValues: classified.filter(
@@ -199,7 +203,7 @@ export const buildDeliveryRoutes = (
   const routes = buildRouteAddresses(document, graph).map(
     ({ accepted, ...route }): DeliveryRoute => {
       const { entityRef, purpose, summary } = route;
-      const classified = fieldsOf(entityRef, graph);
+      const classified = fieldsOf(route, graph);
       if (route.requestRefs !== undefined) {
         classified.fields = [
           ...classified.fields.filter(
@@ -321,9 +325,14 @@ export const buildDeliveryRoutes = (
           completions: ids('completion'),
           breaches: ids('breach'),
         },
-        outputFields: graph
-          .attributesOf(entityRef)
-          .map((attribute) => fieldFor(attribute, graph, entityRef)),
+        outputFields: [
+          ...graph
+            .attributesOf(entityRef)
+            .map((attribute) => fieldFor(attribute, graph, entityRef)),
+          ...graph
+            .channelSubjectInputs(entityRef)
+            .map((input) => subjectField(input, graph)),
+        ],
         examples: [],
       };
     },

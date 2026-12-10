@@ -188,21 +188,21 @@ export const weaveHypermedia = (
   for (const entity of document.entities) {
     if (
       !isEvidenceEntity(entity) ||
-      (entity.kind !== 'rfp' && entity.kind !== 'proposal') ||
-      entity.anchorRef === undefined
+      (entity.kind !== 'rfp' && entity.kind !== 'proposal')
     )
       continue;
-    const anchor = detailOf(entity.anchorRef);
+    const host = graph.channelEntryHost(entity.id);
+    if (!host) continue;
+    const anchor = detailOf(host);
     const entryPurpose = entity.kind === 'rfp' ? 'open' : 'propose';
     const entry = forEntity(entity.id).find(
       ({ purpose }) => purpose === entryPurpose,
     );
-    const child = contextualReadOf(entity.anchorRef, entity.id);
+    const child = contextualReadOf(host, entity.id);
     if (anchor && entry && child) {
       addAction(anchor, entry);
       addLink(anchor, child, `ev:child-${segmentOf(entry)}`, 'single');
     }
-    linkParticipant(entity.id, entity.anchorRef);
   }
   const socketSegments = createEntitySegmentAllocator(
     document.entities.flatMap((entity) =>
@@ -256,27 +256,32 @@ export const weaveHypermedia = (
       continue;
     }
     if (!isEvidenceEntity(prerequisite)) continue;
+    const negotiating =
+      graph.classifyRelationshipSemantic(edge) === 'channelResponse';
+    const signing =
+      dependent.kind === 'contract' &&
+      (prerequisite.kind === 'rfp' || prerequisite.kind === 'proposal');
     const upstreamRel =
-      dependent.kind === 'proposal' && prerequisite.kind === 'rfp'
-        ? 'ev:rfp'
-        : dependent.kind === 'contract' && prerequisite.kind === 'proposal'
-          ? 'ev:proposal'
-          : undefined;
+      negotiating || signing
+        ? prerequisite.kind === 'rfp'
+          ? 'ev:rfp'
+          : 'ev:proposal'
+        : undefined;
     if (upstreamRel) {
       const detail = detailOf(dependent.id);
       const upstream = detailOf(prerequisite.id);
       if (detail && upstream) addLink(detail, upstream, upstreamRel, 'single');
       if (upstream) {
         const child = contextualReadOf(prerequisite.id, dependent.id);
-        if (upstreamRel === 'ev:rfp') {
-          const proposals = child ?? byId.get(`route.list.${dependent.id}`);
-          if (proposals)
+        if (negotiating) {
+          const answers = child ?? byId.get(`route.list.${dependent.id}`);
+          if (answers)
             addLink(
               upstream,
-              proposals,
-              'ev:proposals',
+              answers,
+              dependent.kind === 'proposal' ? 'ev:proposals' : 'ev:rfps',
               'single',
-              proposals.entityKey,
+              answers.entityKey,
             );
         } else if (child) {
           addLink(upstream, child, 'ev:contracts', 'many', child.entityKey);
@@ -295,13 +300,9 @@ export const weaveHypermedia = (
     }
     const targets = forEntity(dependent.id).filter((route) => {
       if (route.method !== 'POST' || route.breachBranch) return false;
-      if (dependent.kind === 'contract' && prerequisite.kind === 'proposal') {
-        // Overlay paths are presentation; the signing entrance still belongs to this proposal.
-        return (
-          route.id === `route.sign-from-${prerequisite.id}.${dependent.id}`
-        );
-      }
-      return !route.id.startsWith('route.sign-from-');
+      if (negotiating || signing)
+        return route.channelBasisRef === prerequisite.id;
+      return route.channelBasisRef === undefined;
     });
     for (const source of itemsOf(prerequisite.id))
       for (const target of targets) addAction(source, target);
@@ -375,15 +376,14 @@ export const weaveHypermedia = (
     for (const target of actions.get(detail.id)?.values() ?? [])
       addAction(route, target);
   }
-  // An RFP can accept more than one model of proposal.
-  const proposalsBySource = new Map<string, HypermediaLink[]>();
-  for (const link of links.values()) {
-    if (link.rel !== 'ev:proposals') continue;
-    const group = proposalsBySource.get(link.sourceRouteId) ?? [];
-    group.push(link);
-    proposalsBySource.set(link.sourceRouteId, group);
-  }
-  for (const group of proposalsBySource.values())
+  // A round can have more than one type of response.
+  const responsesBySource = Map.groupBy(
+    [...links.values()].filter(
+      ({ rel }) => rel === 'ev:proposals' || rel === 'ev:rfps',
+    ),
+    ({ sourceRouteId, rel }) => `${sourceRouteId}:${rel}`,
+  );
+  for (const group of responsesBySource.values())
     if (group.length > 1) for (const link of group) link.cardinality = 'many';
 
   const affordances: HypermediaAffordance[] = [];

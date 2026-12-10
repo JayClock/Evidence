@@ -82,6 +82,19 @@ const route = z.looseObject({
   path,
   entityRef: text,
   breachBranch: breachBranch.optional(),
+  channelBasisRef: nonempty.optional(),
+  subjectInputs: z
+    .array(
+      z.strictObject({
+        name: nonempty,
+        targetRef: nonempty,
+        cardinality: z.strictObject({
+          min: z.number().int().nonnegative(),
+          max: z.union([z.number().int().positive(), z.literal('many')]),
+        }),
+      }),
+    )
+    .optional(),
   uniquenessScope: z
     .strictObject({
       parentEntityRefs: strings,
@@ -206,7 +219,7 @@ const networkEdge = z.discriminatedUnion('layer', [
   edge.extend({ layer: z.enum(['navigation', 'reference', 'capability']) }),
 ]);
 
-/** The structural v14 wire contract; the compiler owns the richer delivery types. */
+/** The structural v15 wire contract; the compiler owns the richer delivery types. */
 export const apiProjectionSchema = z
   .strictObject({
     schemaVersion: z.literal('15.0'),

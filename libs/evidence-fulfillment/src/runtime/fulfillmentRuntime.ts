@@ -9,6 +9,7 @@ import { validateTypedValue } from '@evidence/cel';
 import {
   domainHierarchy,
   isAttributeSourceReference,
+  isChannelEvidence,
   isDomainParticipant,
   isFulfillmentRequest,
   isTimestampText,
@@ -20,11 +21,14 @@ import {
 import { capabilityRequirements } from '../delivery/capabilities.js';
 import {
   channelSigningRoles,
-  signingProposalRef,
+  signingEvidenceRef,
 } from '../delivery/channelSigning.js';
 import { invokeCapabilities } from './capabilities.js';
-import { fieldFor } from '../delivery/fieldOrigin.js';
-import { buildRouteAddresses } from '../delivery/routeAddressing.js';
+import { fieldFor, subjectField } from '../delivery/fieldOrigin.js';
+import {
+  buildRouteAddresses,
+  type RouteAddress,
+} from '../delivery/routeAddressing.js';
 
 import { storyDraft, type DispatchRecord } from './storyDraft.js';
 import type {
@@ -51,19 +55,15 @@ export function createFulfillmentRuntime(
   const routesById = new Map(routes.map((route) => [route.id, route]));
   const channelSignings = new Map(
     routes.flatMap((route) => {
-      const proposalRef = signingProposalRef(route);
-      return proposalRef === undefined
+      const basisRef = signingEvidenceRef(route);
+      return basisRef === undefined
         ? []
         : [
             [
               route.id,
               {
-                proposalRef,
-                roles: channelSigningRoles(
-                  graph,
-                  route.contextRef,
-                  proposalRef,
-                ),
+                basisRef,
+                roles: channelSigningRoles(graph, route.contextRef, basisRef),
               },
             ] as const,
           ];
@@ -75,10 +75,12 @@ export function createFulfillmentRuntime(
     if (context.category === 'context' && context.kind === 'domain')
       for (const [child, parents] of domainHierarchy(document, context).parents)
         domainParents.set(child, parents);
-  const fields = (entityRef: string) =>
-    graph
+  const fields = (entityRef: string, route?: RouteAddress) => [
+    ...graph
       .attributesOf(entityRef)
-      .map((attribute) => fieldFor(attribute, graph, entityRef));
+      .map((attribute) => fieldFor(attribute, graph, entityRef, route)),
+    ...(route?.subjectInputs ?? []).map((input) => subjectField(input, graph)),
+  ];
   const allowed = (
     entity: EvidenceEntityAST,
     role?: string,
@@ -279,7 +281,7 @@ export function createFulfillmentRuntime(
         parentInstanceIds.map((id) => instances.get(id)?.entityRef),
       );
       if (routeId === undefined && entity.kind === 'contract') {
-        // Model-only scenario commands select the entrance by their proposal dependency.
+        // Model-only scenario commands select the entrance by their channel dependency.
         const entrances = [...parentTypes]
           .map((ref) => `route.sign-from-${ref}.${entityRef}`)
           .filter((id) => channelSignings.has(id));
@@ -287,19 +289,45 @@ export function createFulfillmentRuntime(
           return fail(
             422,
             'input.invalid',
-            'Ambiguous proposal signing entrance.',
+            'Ambiguous channel signing entrance.',
           );
         routeId = entrances[0];
       }
-      const signing =
-        routeId === undefined ? undefined : channelSignings.get(routeId);
+      if (routeId === undefined && isChannelEvidence(entity)) {
+        const entrances = routes.filter(
+          (route) =>
+            route.entityRef === entityRef &&
+            (!route.channelBasisRef || parentTypes.has(route.channelBasisRef)),
+        );
+        if (
+          entrances.length !== 1 &&
+          routes.some((route) => route.entityRef === entityRef)
+        )
+          return fail(
+            422,
+            'input.invalid',
+            'Missing or ambiguous negotiation predecessor.',
+          );
+        routeId = entrances[0]?.id;
+      }
+      const route = routeId === undefined ? undefined : routesById.get(routeId);
       if (!allowed(entity, actingRoleRef, routeId))
         return fail(403, 'role.forbidden', `Role cannot emit ${entity.label}.`);
-      if (signing && !parentTypes.has(signing.proposalRef))
-        return fail(422, 'input.invalid', 'Missing upstream proposal.');
+      const basis =
+        route?.channelBasisRef === undefined
+          ? []
+          : parentInstanceIds.filter(
+              (id) => instances.get(id)?.entityRef === route.channelBasisRef,
+            );
+      if (route?.channelBasisRef && new Set(basis).size !== 1)
+        return fail(
+          422,
+          'input.invalid',
+          'Expected one selected negotiation predecessor.',
+        );
       if (!isTimestampText(asOf))
         return fail(422, 'input.invalid', 'Invalid business clock.');
-      const attributes = fields(entityRef);
+      const attributes = fields(entityRef, route);
       for (const key of Object.keys(callerInputs))
         if (
           key === 'id' ||
@@ -313,7 +341,33 @@ export function createFulfillmentRuntime(
       const missing = parentInstanceIds.find((id) => !instances.has(id));
       if (missing)
         return fail(422, 'input.invalid', `缺少前置用例 ${missing}。`);
-      const ancestors = lineage(parentInstanceIds, true);
+      const subjectIds: string[] = [];
+      for (const { name, targetRef, cardinality } of route?.subjectInputs ??
+        []) {
+        const value = callerInputs[name];
+        const ids =
+          value === undefined ? [] : cardinality.max === 1 ? [value] : value;
+        if (
+          !Array.isArray(ids) ||
+          ids.length < cardinality.min ||
+          (cardinality.max !== 'many' && ids.length > cardinality.max) ||
+          new Set(ids).size !== ids.length ||
+          ids.some(
+            (id) =>
+              typeof id !== 'string' ||
+              instances.get(id)?.entityRef !== targetRef,
+          )
+        )
+          return fail(
+            422,
+            'input.invalid',
+            `Invalid participant references in '${name}'.`,
+          );
+        subjectIds.push(...ids);
+      }
+      const parents = [...new Set([...parentInstanceIds, ...subjectIds])];
+      const ancestors = lineage(parents, true);
+      const basisLineage = lineage(basis, true);
       const id =
         command.injectedInstanceId ??
         ports.idGenerator(entity.key, emittedCount + 1);
@@ -343,10 +397,14 @@ export function createFulfillmentRuntime(
               ? id
               : field.reason === 'service-time'
                 ? asOf
-                : isAttributeSourceReference(source)
-                  ? ancestors.find((f) => f.entityRef === source.entityRef)
-                      ?.values[source.attribute]
-                  : undefined;
+                : field.preceding
+                  ? basisLineage.find(
+                      (f) => f.entityRef === field.preceding!.entityRef,
+                    )?.values[field.preceding.attribute]
+                  : isAttributeSourceReference(source)
+                    ? ancestors.find((f) => f.entityRef === source.entityRef)
+                        ?.values[source.attribute]
+                    : undefined;
         if (value === undefined) {
           if (field.required)
             return fail(
@@ -428,25 +486,9 @@ export function createFulfillmentRuntime(
         return fail(409, 'state.conflict', 'Confirmation already exists.');
       if (owners.some((f) => f.requestState !== 'open'))
         return fail(409, 'state.conflict', 'Request is already closed.');
-      if (
-        entity.anchorRef &&
-        !ancestors.some((f) => f.entityRef === entity.anchorRef)
-      )
-        return fail(422, 'input.invalid', 'Missing domain anchor.');
-      const requiredRfp =
-        entity.kind === 'proposal' &&
-        graph
-          .outgoing(entityRef)
-          .find(
-            (edge) =>
-              edge.kind === 'references' &&
-              graph.getEntity(edge.targetRef)?.kind === 'rfp',
-          );
-      if (
-        requiredRfp &&
-        !ancestors.some((f) => f.entityRef === requiredRfp.targetRef)
-      )
-        return fail(422, 'input.invalid', 'Missing upstream inquiry.');
+      const host = graph.channelEntryHost(entityRef);
+      if (host && !ancestors.some((f) => f.entityRef === host))
+        return fail(422, 'input.invalid', 'Missing domain participant.');
       const branches = routes.filter(
         (r) => r.entityRef === entityRef && r.breachBranch,
       );
@@ -482,12 +524,12 @@ export function createFulfillmentRuntime(
         actingRoleRef,
         emittedAt: asOf,
         ...(routeId !== undefined && { creationRouteId: routeId }),
-        parentRefs: [...new Set(parentInstanceIds)],
+        parentRefs: parents,
         values,
         ...(isFulfillmentRequest(entity) && { requestState: 'open' }),
       };
       const facts = [
-        ...lineage(parentInstanceIds).filter((f) => f.entityRef !== entityRef),
+        ...lineage(parents).filter((f) => f.entityRef !== entityRef),
         candidate,
       ];
       const triggered = graph
@@ -659,24 +701,22 @@ export function createFulfillmentRuntime(
           const branch = route.breachBranch;
           const relevant = branch
             ? branch.breachedRequestRef === fact.entityRef
-            : entity.anchorRef === fact.entityRef ||
-              graph
-                .outgoing(entity.id)
-                .some(
-                  (e) =>
-                    e.kind === 'references' &&
-                    (e.flowKind ?? 'primary') === 'primary' &&
-                    e.targetRef === fact.entityRef,
-                ) ||
-              ownerPairs(entity.id).some(
-                (p) => p.request.id === fact.entityRef,
-              );
+            : route.channelBasisRef !== undefined
+              ? route.channelBasisRef === fact.entityRef
+              : graph
+                  .outgoing(entity.id)
+                  .some(
+                    (e) =>
+                      e.kind === 'references' &&
+                      (e.flowKind ?? 'primary') === 'primary' &&
+                      e.targetRef === fact.entityRef,
+                  ) ||
+                ownerPairs(entity.id).some(
+                  (p) => p.request.id === fact.entityRef,
+                );
           if (!relevant) return [];
           const signing = channelSignings.get(route.id);
-          if (
-            route.purpose === 'sign' &&
-            signing?.proposalRef !== fact.entityRef
-          )
+          if (route.purpose === 'sign' && signing?.basisRef !== fact.entityRef)
             return [];
           let reason: string | undefined;
           if (!allowed(entity, role, route.id)) reason = 'role.forbidden';

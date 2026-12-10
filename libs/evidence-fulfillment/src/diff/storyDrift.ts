@@ -10,6 +10,7 @@ import { derivationDiagnostics } from './storyRuleDrift.js';
 import { buildRouteAddresses } from '../delivery/routeAddressing.js';
 import {
   storyIssueLocation,
+  createDomainGraph,
   diffDomainModels,
   type ModelDiff,
 } from '@evidence/model-core';
@@ -167,17 +168,18 @@ function scanRequiredFields(
 
 function scanChangedAnchors(
   model: DomainModelDocument,
-  diff: ModelDiff,
+  before: DomainModelDocument,
   report: Report,
 ) {
+  const previous = createDomainGraph(before);
+  const current = createDomainGraph(model);
   const anchors = new Map(
-    diff.entities.flatMap(({ id, base, target }) =>
-      target?.category === 'evidence' &&
-      target.anchorRef &&
-      (base?.category !== 'evidence' || base.anchorRef !== target.anchorRef)
-        ? [[id, target.anchorRef] as const]
-        : [],
-    ),
+    model.entities.flatMap(({ id }) => {
+      const host = current.channelEntryHost(id);
+      return host && host !== previous.channelEntryHost(id)
+        ? [[id, host] as const]
+        : [];
+    }),
   );
   if (!anchors.size) return;
   const entrances = new Map(
@@ -201,7 +203,7 @@ function scanChangedAnchors(
           story,
           step.id,
           'missing_anchor_parameter',
-          `无法解析锚点 ${anchor} 的入口路径，请核对 anchorRef 和领域前提。`,
+          `无法解析锚点 ${anchor} 的入口路径，请核对标的物引用和领域前提。`,
         );
         continue;
       }
@@ -286,7 +288,7 @@ export function detectStoryDrift(
       report(issue.story, issue.stepId, issue.reason, issue.summary);
   }
   scanRequiredFields(after, changes, report);
-  scanChangedAnchors(after, changes, report);
+  scanChangedAnchors(after, before, report);
   scanRemovedReferences(after, changes, report);
   return [...groups.values()]
     .map(({ item, summaries }) => ({

@@ -171,7 +171,6 @@ export function promotion(document: DomainModelDocument, anchorRef: string) {
       category: 'evidence',
       kind: 'rfp',
       contextRef: 'b05b27ff-e9cb-514f-aa61-9c8cf3c542f7',
-      anchorRef,
       responsibleRoleRef: 'c3f9e7d5-2cab-50ff-a21c-1a809933b49c',
     },
     {
@@ -283,6 +282,7 @@ export function promotion(document: DomainModelDocument, anchorRef: string) {
     'plays_role',
   );
   link(document, 'c05b959e-488e-5234-afa3-a2929dce1a40', anchorRef, 1);
+  document.relationships.at(-1)!.targetCardinality = { min: 1, max: 1 };
   link(
     document,
     'c659f0f5-9849-5e59-ab49-4084b808c102',
@@ -345,7 +345,6 @@ export function adaptation(anchorRef: string, max?: 1 | 'many') {
       category: 'evidence',
       kind: 'proposal',
       contextRef: '5b24463f-34c0-5091-ad93-85a003dff382',
-      anchorRef,
       responsibleRoleRef: 'ba7b2212-79a0-59bb-a1a2-a92c2c2d880b',
     },
     {
@@ -392,7 +391,8 @@ export function adaptation(anchorRef: string, max?: 1 | 'many') {
     1,
     'plays_role',
   );
-  if (max !== undefined) link(document, proposalRef, anchorRef, max);
+  link(document, proposalRef, anchorRef, max);
+  document.relationships.at(-1)!.targetCardinality = { min: 1, max: 1 };
   link(document, '261518d9-9491-57f6-a3ca-768fea4efcc3', proposalRef, max);
   link(
     document,

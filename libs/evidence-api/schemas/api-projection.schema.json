@@ -130,6 +130,57 @@
           "breachBranch": {
             "$ref": "#/$defs/__schema8"
           },
+          "channelBasisRef": {
+            "$ref": "#/$defs/__schema1"
+          },
+          "subjectInputs": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "$ref": "#/$defs/__schema1"
+                },
+                "targetRef": {
+                  "$ref": "#/$defs/__schema1"
+                },
+                "cardinality": {
+                  "type": "object",
+                  "properties": {
+                    "min": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
+                    },
+                    "max": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "exclusiveMinimum": 0,
+                          "maximum": 9007199254740991
+                        },
+                        {
+                          "type": "string",
+                          "const": "many"
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "min",
+                    "max"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "required": [
+                "name",
+                "targetRef",
+                "cardinality"
+              ],
+              "additionalProperties": false
+            }
+          },
           "uniquenessScope": {
             "type": "object",
             "properties": {

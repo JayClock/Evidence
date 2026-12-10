@@ -184,7 +184,7 @@ describe('buildDeliveryContract', () => {
 const openEndedModel = (): DomainModelDocument => ({
   manifest: {
     type: 'fm_model',
-    schemaVersion: '11.0',
+    schemaVersion: '12.0',
     id: 'open-ended',
     name: '未闭合模型',
     version: '1.0.0',

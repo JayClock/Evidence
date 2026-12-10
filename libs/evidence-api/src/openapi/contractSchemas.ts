@@ -50,8 +50,22 @@ const halLink = z
 export const requestSchema = (route: DeliveryRoute) => {
   const shape: Shape = Object.fromEntries(
     route.fields.map((field) => {
-      const schema =
-        route.requestRefs !== undefined && field.name === SHARED_REQUEST_IDS
+      const cardinality = route.subjectInputs?.find(
+        ({ name }) => name === field.name,
+      )?.cardinality;
+      const refs =
+        cardinality && cardinality.max !== 1
+          ? z.array(z.string().min(1)).min(cardinality.min)
+          : undefined;
+      const boundedRefs =
+        refs && typeof cardinality?.max === 'number'
+          ? refs.max(cardinality.max)
+          : refs;
+      const schema = boundedRefs
+        ? boundedRefs
+            .refine((ids) => new Set(ids).size === ids.length)
+            .meta({ uniqueItems: true, description: field.meaning })
+        : route.requestRefs !== undefined && field.name === SHARED_REQUEST_IDS
           ? z
               .array(z.string().min(1))
               .min(1)

@@ -444,18 +444,31 @@ export function deriveNegativeFlows(
           index,
         );
       }
-      const forbidden = [
+      const representative = [
         ...route.derived,
         ...route.stamped,
         ...route.serviceIds,
       ][0];
-      if (forbidden)
+      const forbidden = [
+        ...(representative ? [representative] : []),
+        ...route.serviceValues.filter(
+          ({ preceding }) => preceding !== undefined,
+        ),
+      ];
+      for (const field of forbidden)
         candidate(
           'input.forbidden_field',
-          forbidden.name,
+          field.name,
           {
             ...source,
-            inputs: { ...source.inputs, [forbidden.name]: 'forged-value' },
+            inputs: {
+              ...source.inputs,
+              [field.name]:
+                field.preceding &&
+                ['int', 'uint', 'money'].includes(field.valueType)
+                  ? 1
+                  : 'forged-value',
+            },
           },
           index,
         );

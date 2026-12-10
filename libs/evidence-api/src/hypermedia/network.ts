@@ -1,6 +1,5 @@
 import {
   isContextEntity,
-  isEvidenceEntity,
   isRoleEntity,
   domainHierarchy,
   type DomainModelDocument,
@@ -155,8 +154,6 @@ export function buildApiNetwork(
       for (const root of domainHierarchy(document, entity).roots)
         roots.add(root.id);
     }
-    if (isEvidenceEntity(entity) && entity.anchorRef)
-      roots.add(entity.anchorRef);
   }
   const nodes = new Map<string, ApiNetworkNode>();
   const edges = new Map<string, ApiNetworkEdge>();

@@ -355,12 +355,17 @@ describe('buildDeliveryRoutes', () => {
           relationship.id !== 'relation.inquiry-precedes-quotation',
       ),
     };
+    const channel = orphaned.entities.find(
+      (entity) =>
+        entity.category === 'context' && entity.kind === 'pre_contract',
+    );
+    if (channel?.category !== 'context') throw new Error('Missing channel');
+    channel.rootRefs = undefined;
     const propose = buildDeliveryRoutes(orphaned).find(
       (route) => route.purpose === 'propose',
     );
-
     expect(propose?.path).toBe('/product-quotations');
-    expect(propose?.summary).toContain('模型未声明所属征询');
+    expect(propose?.channelBasisRef).toBeUndefined();
   });
 
   it('follows both endpoint cardinalities and keeps unplayed roles internal', async () => {

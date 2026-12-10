@@ -73,6 +73,16 @@ export function bindRuntimeHypermedia(
   const links = outgoing.flatMap((link) => {
     const target = targets.get(link.targetRouteId);
     if (!target) return [];
+    if (link.rel === 'ev:subject' || link.rel === 'ev:party') {
+      return facts
+        .filter(
+          (parent) => parent !== fact && parent.entityRef === target.entityRef,
+        )
+        .flatMap((parent) => {
+          const href = boundPath(link.href, target, lineage(parent));
+          return href ? [{ ...link, href, templated: false }] : [];
+        });
+    }
     if (isEvidenceOwnerLink(link)) {
       const refs = new Set(
         outgoing
@@ -119,7 +129,7 @@ export function bindRuntimeHypermedia(
       ) ||
       (target.responseShape === 'item' &&
         (link.rel.startsWith('ev:child-') ||
-          ['ev:proposals', 'ev:confirmations'].includes(link.rel)))
+          ['ev:proposals', 'ev:rfps', 'ev:confirmations'].includes(link.rel)))
     ) {
       const descendants = runtime.instances().filter((child) => {
         if (child.entityRef !== target.entityRef) return false;

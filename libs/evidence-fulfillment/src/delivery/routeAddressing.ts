@@ -1,5 +1,7 @@
 import {
   domainHierarchy,
+  isChannelEvidence,
+  type ChannelSubjectInput,
   type DomainModelDocument,
   type EvidenceEntityAST,
   type TerminalRemedyKind,
@@ -56,6 +58,10 @@ export interface RouteAddress {
   path: string;
   purpose: DeliveryRoutePurpose;
   breachBranch?: DeliveryBreachBranch;
+  /** The selected predecessor for a channel response or signing command. */
+  channelBasisRef?: string;
+  /** Domain participant instance identifiers submitted with a top-level channel entry. */
+  subjectInputs?: readonly ChannelSubjectInput[];
   /** Business context that owns this operation. */
   contextRef: string;
   /** Evidence or domain object the route acts on. */
@@ -108,36 +114,11 @@ export const childShape = (
     : 'collection';
 };
 
-/**
- * Which enquiry each proposal answers, when the model says so.
- *
- * The reference is the only authority here: a proposal nested under the wrong
- * window would misdescribe when its price was true.
- */
-const answeredRfpOf = (graph: DomainGraph): Map<string, string> => {
-  const answered = new Map<string, string>();
-
-  for (const relationship of graph.relationships()) {
-    if (relationship.kind !== 'references') {
-      continue;
-    }
-
-    const target = graph.getEntity(relationship.targetRef);
-
-    if (target?.category === 'evidence' && target.kind === 'rfp') {
-      answered.set(relationship.sourceRef, target.id);
-    }
-  }
-
-  return answered;
-};
-
 /** Business addresses are independent of the Context that deploys them. */
 export const buildRouteAddresses = (
   document: DomainModelDocument,
   graph = createDomainGraph(document),
 ): RouteAddress[] => {
-  const answeredBy = answeredRfpOf(graph);
   const branches = graph.fulfillmentPairs().flatMap(({ request }) =>
     graph.breachOutcomesOf(request.id).filter((branch) => {
       const dependent =
@@ -186,22 +167,22 @@ export const buildRouteAddresses = (
     .filter(({ kind }) => kind === 'pre_contract')
     .flatMap((context) =>
       graph
-        .entitiesInContext(context.id)
+        .negotiationRounds(context.id)
         .filter(
-          (entity): entity is EvidenceEntityAST =>
-            entity.category === 'evidence' &&
-            (entity.kind === 'rfp' ||
-              (entity.kind === 'proposal' && !answeredBy.has(entity.id))) &&
+          ({ evidence, predecessors }) =>
+            !predecessors.length &&
             (context.rootRefs === undefined ||
-              context.rootRefs.includes(entity.id)),
-        ),
+              context.rootRefs.includes(evidence.id)),
+        )
+        .map(({ evidence }) => evidence),
     );
   const anchoredEntries = new Map<string, EvidenceEntityAST[]>();
   for (const entry of preContractEntries) {
-    if (entry.anchorRef === undefined) continue;
-    const entries = anchoredEntries.get(entry.anchorRef) ?? [];
+    const host = graph.channelEntryHost(entry.id);
+    if (host === undefined) continue;
+    const entries = anchoredEntries.get(host) ?? [];
     entries.push(entry);
-    anchoredEntries.set(entry.anchorRef, entries);
+    anchoredEntries.set(host, entries);
   }
   const evidenceRoots = graph
     .entities()
@@ -286,6 +267,8 @@ export const buildRouteAddresses = (
       requestRef?: string;
       requestRefs?: readonly string[];
       confirmationRef?: string;
+      channelBasisRef?: string;
+      subjectInputs?: readonly ChannelSubjectInput[];
     } = {},
     suffix?: string | { identity: string; name: string; item?: true },
     primary?: Address,
@@ -333,7 +316,7 @@ export const buildRouteAddresses = (
             refs.requestRef,
             ...(refs.requestRefs ?? []),
             breachBranch?.breachedRequestRef,
-            ...(entity.category === 'evidence' ? [entity.anchorRef] : []),
+            refs.channelBasisRef,
             ...graph.outgoing(entityRef).flatMap((edge) => {
               if (
                 edge.kind !== 'references' ||
@@ -341,9 +324,15 @@ export const buildRouteAddresses = (
               )
                 return [];
               const target = graph.getEntity(edge.targetRef);
-              // Proposal entrances are alternatives, not prerequisites of direct signing
-              // or of signing from a different proposal. The address carries the selected one.
-              if (purpose === 'sign' && target?.kind === 'proposal') return [];
+              // The address carries the selected channel alternative, if any.
+              if (
+                isChannelEvidence(target) &&
+                (purpose === 'sign' ||
+                  graph
+                    .negotiationPredecessors(entityRef)
+                    .some(({ id }) => id === target.id))
+              )
+                return [];
               return target?.category === 'evidence' ||
                 target?.category === 'participant'
                 ? [target.id]
@@ -376,6 +365,12 @@ export const buildRouteAddresses = (
       path,
       purpose,
       ...(breachBranch === undefined ? {} : { breachBranch }),
+      ...(refs.channelBasisRef === undefined
+        ? {}
+        : { channelBasisRef: refs.channelBasisRef }),
+      ...(refs.subjectInputs?.length
+        ? { subjectInputs: refs.subjectInputs }
+        : {}),
       contextRef,
       entityRef,
       contractRef: refs.contractRef ?? null,
@@ -477,10 +472,7 @@ export const buildRouteAddresses = (
     shape === 'singleton'
       ? rawSegmentOf(entityKey)
       : pluralSegmentOf(entityKey);
-  const entryAddress = (entry: EvidenceEntityAST) =>
-    entry.anchorRef === undefined
-      ? topLevel(entry.id)
-      : anchoredEntryAddresses.get(entry.id);
+  const entryIds = new Set(preContractEntries.map(({ id }) => id));
   const downstreamOf = (entityRef: string, entrance: Address) =>
     entrance.shape === 'singleton' && !branchEntities.has(entityRef)
       ? entrance
@@ -620,116 +612,101 @@ export const buildRouteAddresses = (
       continue;
     }
     if (context.kind === 'pre_contract') {
-      const members = graph
-        .entitiesInContext(context.id)
-        .filter((entity) => entity.category === 'evidence');
-      const rfps = preContractEntries.filter(
-        (entry) => entry.kind === 'rfp' && entry.contextRef === context.id,
-      );
-      const rfpEntrances = new Map<string, Address>();
-      for (const rfp of rfps) {
-        const entrance = entryAddress(rfp);
-        if (entrance === undefined) continue;
-        const primary = topLevel(rfp.id);
-        rfpEntrances.set(rfp.id, entrance);
-        add(
-          rfp.id,
-          context.id,
-          entrance,
-          'open',
-          '发起' + rfp.label + '，向对方征询方案',
-          {},
-          undefined,
-          primary,
-        );
-        reads(rfp.id, context.id, primary);
-        if (rfp.anchorRef !== undefined)
-          contextualRead(context.id, entrance, primary);
-      }
-      const proposals = members.filter((entity) => entity.kind === 'proposal');
-      const proposalSegments = new Map(
-        rfps.map((rfp) => [
-          rfp.id,
+      const rounds = graph.negotiationRounds(context.id);
+      const downstreams = new Map<string, Address>();
+      const responseSegments = new Map(
+        rounds.map(({ evidence, responses }) => [
+          evidence.id,
           entitySegments(
-            proposals
-              .filter(({ id }) => answeredBy.get(id) === rfp.id)
-              .map(({ id }) => id),
-            (key, id) => childSegment(key, childShape(graph, rfp.id, id)),
+            responses.map(({ id }) => id),
+            (key, id) => childSegment(key, childShape(graph, evidence.id, id)),
           ),
         ]),
       );
-      for (const proposal of proposals) {
-        const rfpRef = answeredBy.get(proposal.id);
-        const rfpEntrance =
-          rfpRef === undefined ? undefined : rfpEntrances.get(rfpRef);
-        if (rfpRef !== undefined && rfpEntrance === undefined) continue;
-        const parent = rfpEntrance && downstreamOf(rfpRef!, rfpEntrance);
-        const entrance =
-          parent === undefined
-            ? entryAddress(proposal)
-            : address(
-                parent.itemPath +
-                  '/' +
-                  proposalSegments.get(rfpRef!)!.segmentOf(proposal.id),
-                proposal.id,
-                childShape(graph, rfpRef!, proposal.id),
-                parent,
-              );
-        if (entrance === undefined) continue;
-        const primary = topLevel(proposal.id);
-        const downstream = downstreamOf(proposal.id, entrance);
-        add(
-          proposal.id,
-          context.id,
-          entrance,
-          'propose',
-          parent === undefined
-            ? '提交' + proposal.label + '（模型未声明所属征询）'
-            : '提交' +
-                proposal.label +
-                '，回应' +
-                graph.getEntity(rfpRef!)!.label,
-          {},
-          undefined,
-          primary,
-        );
-        reads(
-          proposal.id,
-          context.id,
-          primary,
-          {},
-          parent ? entrance : primary,
-        );
-        if (
-          parent
-            ? entrance.shape === 'singleton'
-            : proposal.anchorRef !== undefined
-        )
-          contextualRead(context.id, entrance, primary);
-        const contracts = [
-          ...new Set(
-            graph
-              .incoming(proposal.id)
-              .filter(({ kind }) => kind === 'references')
-              .map(({ sourceRef }) => sourceRef),
-          ),
-        ].flatMap((ref) => {
-          const contract = graph.getEntity(ref);
-          return contract?.category === 'evidence' &&
-            contract.kind === 'contract' &&
-            contract.contextRef !== undefined &&
-            graph.rootContractOf(contract.contextRef)?.id === ref
-            ? [contract]
+      for (const { evidence, predecessors, signingContracts } of rounds) {
+        const primary = topLevel(evidence.id);
+        const anchored = anchoredEntryAddresses.get(evidence.id);
+        const purpose = evidence.kind === 'rfp' ? 'open' : 'propose';
+        const entrances = predecessors.length
+          ? predecessors.flatMap((basis) => {
+              const parent = downstreams.get(basis.id);
+              if (!parent) return [];
+              return [
+                {
+                  basis,
+                  location: address(
+                    parent.itemPath +
+                      '/' +
+                      responseSegments.get(basis.id)!.segmentOf(evidence.id),
+                    evidence.id,
+                    childShape(graph, basis.id, evidence.id),
+                    parent,
+                  ),
+                },
+              ];
+            })
+          : entryIds.has(evidence.id)
+            ? [{ basis: undefined, location: anchored ?? primary }]
             : [];
-        });
+        if (!entrances.length) continue;
+        const [first] = entrances;
+        downstreams.set(
+          evidence.id,
+          entrances.length === 1
+            ? downstreamOf(evidence.id, first!.location)
+            : primary,
+        );
+        for (const { basis, location } of entrances) {
+          add(
+            evidence.id,
+            context.id,
+            location,
+            purpose,
+            basis
+              ? '提交' + evidence.label + '，回应' + basis.label
+              : '发起' + evidence.label,
+            {
+              channelBasisRef: basis?.id,
+              subjectInputs:
+                !basis && !anchored
+                  ? graph.channelSubjectInputs(evidence.id)
+                  : undefined,
+            },
+            basis && predecessors.length > 1
+              ? {
+                  identity: purpose + '-from-' + basis.id,
+                  name: purpose + '-from-' + basis.key,
+                }
+              : undefined,
+            primary,
+          );
+          if (
+            anchored ||
+            (basis && (location.shape === 'singleton' || entrances.length > 1))
+          )
+            contextualRead(context.id, location, primary);
+        }
+        reads(
+          evidence.id,
+          context.id,
+          primary,
+          {},
+          first!.basis && entrances.length === 1 ? first!.location : primary,
+        );
+        const contracts = signingContracts.filter(
+          (contract) =>
+            graph.rootContractOf(contract.contextRef!)?.id === contract.id,
+        );
+        const downstream = downstreams.get(evidence.id)!;
         const shapes = new Map(
-          contracts.map(({ id }) => [id, childShape(graph, proposal.id, id)]),
+          contracts.map(({ id }) => [id, childShape(graph, evidence.id, id)]),
         );
         const signSegments = entitySegments(
           contracts.map(({ id }) => id),
           (key, id) =>
-            entrance.shape === 'singleton' &&
-            (rfpEntrance === undefined || rfpEntrance.shape === 'singleton') &&
+            downstream.shape === 'singleton' &&
+            (!first!.basis ||
+              downstreams.get(first!.basis.id)?.shape === 'singleton') &&
             shapes.get(id) === 'singleton'
               ? rawSegmentOf(key)
               : rootSegments.segmentOf(id),
@@ -748,11 +725,11 @@ export const buildRouteAddresses = (
             context.id,
             sign,
             'sign',
-            '接受' + proposal.label + '并签署' + contract.label,
-            { contractRef: contract.id },
+            '接受' + evidence.label + '并签署' + contract.label,
+            { contractRef: contract.id, channelBasisRef: evidence.id },
             {
-              identity: 'sign-from-' + proposal.id,
-              name: 'sign-from-' + proposal.key,
+              identity: 'sign-from-' + evidence.id,
+              name: 'sign-from-' + evidence.key,
             },
             contractAddress,
           );
@@ -761,7 +738,6 @@ export const buildRouteAddresses = (
           });
         }
       }
-      continue;
     }
   }
   // A branch creates an instance under the breached request. Reads and result

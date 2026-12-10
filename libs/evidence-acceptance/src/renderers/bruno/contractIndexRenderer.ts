@@ -153,6 +153,13 @@ function runtimeOf(route: DeliveryRoute) {
     lineageRefs: route.lineageRefs ?? [],
     causalPredecessors: route.causalPredecessors ?? [],
     capabilities: route.capabilities,
+    ...(route.channelBasisRef && { channelBasisRef: route.channelBasisRef }),
+    ...(route.subjectInputs?.length && { subjectInputs: route.subjectInputs }),
+    ...(route.serviceValues.some(({ preceding }) => preceding) && {
+      inheritedFields: route.serviceValues.flatMap(({ name, preceding }) =>
+        preceding ? [{ name, ...preceding }] : [],
+      ),
+    }),
   };
 }
 

@@ -11,6 +11,7 @@ type StoryRoute = Pick<
   | 'path'
   | 'itemPath'
   | 'breachBranch'
+  | 'channelBasisRef'
 >;
 
 export function indexStoryRoutes<T extends StoryRoute>(
@@ -51,13 +52,17 @@ export function selectStepRoute<T extends StoryRoute>(
       requests.has(route.breachBranch!.breachedRequestRef),
     );
   }
-  const proposalSignings = new Set(
-    step.basedOn.map(
-      (ref) => `route.sign-from-${preceding.get(ref)}.${step.workObjectRef}`,
-    ),
+  const causes = new Set(
+    [
+      ...step.basedOn,
+      ...Object.values(step.pathParameters ?? {}).map(({ stepRef }) => stepRef),
+    ].map((ref) => preceding.get(ref)),
   );
-  const signings = candidates.filter((route) => proposalSignings.has(route.id));
-  return signings.length
-    ? signings
-    : candidates.filter((route) => !route.id.startsWith('route.sign-from-'));
+  const selected = candidates.filter(
+    ({ channelBasisRef }) =>
+      channelBasisRef !== undefined && causes.has(channelBasisRef),
+  );
+  return selected.length
+    ? selected
+    : candidates.filter(({ channelBasisRef }) => channelBasisRef === undefined);
 }

@@ -127,36 +127,49 @@ it('selects the proposal from the signing dependency and binds each call to its 
   const model = createAcceptanceModel();
   const story = model.stories[0]!;
   const signed = story.steps[0]!;
+  const inquiry = model.entities.find(({ kind }) => kind === 'rfp');
+  if (inquiry?.category !== 'evidence' || !inquiry.responsibleRoleRef)
+    throw new Error('Missing inquiry');
   story.steps = [
     {
       ...signed,
       sequence: 1,
+      id: 'inquiry',
+      workObjectRef: inquiry.id,
+      actorRef: inquiry.responsibleRoleRef,
+    },
+    {
+      ...signed,
+      sequence: 2,
       id: 'offer',
+      basedOn: ['inquiry'],
       workObjectRef: '0d26abae-2c9c-5122-a989-fc0c6f98f345',
       actorRef: '7e73a427-cd5d-5a78-a3de-b2b6ca276977',
     },
     {
       ...signed,
-      sequence: 2,
+      sequence: 3,
       basedOn: ['offer'],
       actorRef: '2a8d52bd-3a76-5cfc-add2-03ddf66ada86',
     },
-    { ...signed, sequence: 3, id: 'direct' },
+    { ...signed, sequence: 4, id: 'direct' },
   ];
   expect(
-    bindStoryFlowsToRoutes(model, buildDeliveryRoutes(model))[0]!.steps.map(
-      ({ route }) => route?.id,
-    ),
+    bindStoryFlowsToRoutes(model, buildDeliveryRoutes(model))[0]!
+      .steps.slice(1)
+      .map(({ route }) => route?.id),
   ).toEqual([
     'route.propose.0d26abae-2c9c-5122-a989-fc0c6f98f345',
     'route.sign-from-0d26abae-2c9c-5122-a989-fc0c6f98f345.99473381-f84a-57cd-a9e8-8d41c8866698',
     'route.sign.99473381-f84a-57cd-a9e8-8d41c8866698',
   ]);
 
-  story.steps[0]!.actorRef = '49cf3b57-b5d5-5982-a5a6-dda759fc3da4';
-  story.steps[1]!.actorRef = signed.actorRef;
+  story.steps[1]!.actorRef = '49cf3b57-b5d5-5982-a5a6-dda759fc3da4';
+  story.steps[2]!.actorRef = signed.actorRef;
   expect(
-    bindStoryFlowsToRoutes(model, buildDeliveryRoutes(model))[0]!.steps,
+    bindStoryFlowsToRoutes(model, buildDeliveryRoutes(model))[0]!.steps.slice(
+      1,
+    ),
   ).toMatchObject([
     {
       route: null,

@@ -33,11 +33,7 @@ export function projectCandidateReviewRoutes(
 ): DeliveryCandidateRoute[] {
   return candidateRoutes.map(({ route, locked, selected }) => {
     const entity = graph.getEntity(route.entityRef);
-    const anchorEntityRef =
-      entity?.category === 'evidence' &&
-      (entity.kind === 'rfp' || entity.kind === 'proposal')
-        ? entity.anchorRef
-        : undefined;
+    const anchorEntityRef = graph.channelEntryHost(route.entityRef);
     return {
       ...route,
       locked,

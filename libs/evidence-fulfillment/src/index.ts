@@ -6,7 +6,7 @@ export {
 } from './delivery/routeAddressing.js';
 export {
   channelSigningRoles,
-  signingProposalRef,
+  signingEvidenceRef,
 } from './delivery/channelSigning.js';
 export {
   indexStoryRoutes,
@@ -18,7 +18,11 @@ export {
   pluralSegmentOf,
   rawSegmentOf,
 } from './delivery/segments.js';
-export { fieldFor, type DeliveryField } from './delivery/fieldOrigin.js';
+export {
+  fieldFor,
+  subjectField,
+  type DeliveryField,
+} from './delivery/fieldOrigin.js';
 export * from './delivery/capabilities.js';
 export { createFulfillmentRuntime } from './runtime/fulfillmentRuntime.js';
 export type * from './runtime/types.js';

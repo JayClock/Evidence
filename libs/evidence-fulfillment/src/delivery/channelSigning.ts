@@ -1,31 +1,21 @@
 import type { DomainGraph } from '@evidence/model-core';
-import { isEvidenceEntity, isPartyRole } from '@evidence/schema';
+import { isChannelEvidence, isPartyRole } from '@evidence/schema';
 import type { RouteAddress } from './routeAddressing.js';
 
-export function signingProposalRef(
-  route: Pick<RouteAddress, 'id' | 'entityRef' | 'purpose'>,
+export function signingEvidenceRef(
+  route: Pick<RouteAddress, 'purpose' | 'channelBasisRef'>,
 ): string | undefined {
-  const prefix = 'route.sign-from-';
-  const suffix = `.${route.entityRef}`;
-  return route.purpose === 'sign' &&
-    route.id.startsWith(prefix) &&
-    route.id.endsWith(suffix)
-    ? route.id.slice(prefix.length, -suffix.length)
-    : undefined;
+  return route.purpose === 'sign' ? route.channelBasisRef : undefined;
 }
 
-/** A proposal is accepted by the other played channel parties, if any. */
+/** The selected negotiation round is accepted by the other played channel parties. */
 export function channelSigningRoles(
   graph: DomainGraph,
   contextRef: string,
-  proposalRef: string,
+  evidenceRef: string,
 ): string[] {
-  const proposal = graph.getEntity(proposalRef);
-  if (
-    !isEvidenceEntity(proposal) ||
-    proposal.kind !== 'proposal' ||
-    proposal.contextRef !== contextRef
-  )
+  const evidence = graph.getEntity(evidenceRef);
+  if (!isChannelEvidence(evidence) || evidence.contextRef !== contextRef)
     return [];
   const parties = graph
     .entitiesInContext(contextRef)
@@ -34,7 +24,7 @@ export function channelSigningRoles(
     .sort((a, b) => a.key.localeCompare(b.key))
     .map(({ id }) => id);
   const accepting = parties.filter(
-    (ref) => ref !== proposal.responsibleRoleRef,
+    (ref) => ref !== evidence.responsibleRoleRef,
   );
   return accepting.length ? accepting : parties;
 }
