@@ -53,6 +53,33 @@ it.each([undefined, 'loaded'])(
   },
 );
 
+it.each(['missing', 'unmaterialized'])(
+  'starts a fresh conversation when the saved session is %s',
+  async (sessionId) => {
+    const session = createAcpAgentSession({ ...options, sessionId });
+    try {
+      await session.prompt('hello');
+      expect(session.getSessionId()).toBe('fixture');
+      expect(session.getConfigOptions()[0]?.currentValue).toBe('fast');
+    } finally {
+      await session.dispose();
+    }
+  },
+);
+
+it('does not start a fresh conversation when session loading requires login', async () => {
+  const session = createAcpAgentSession({
+    ...options,
+    sessionId: 'requires-auth',
+  });
+  try {
+    await expect(session.start()).rejects.toThrow('无法启动 ACP 会话');
+    expect(session.getSessionId()).toBeUndefined();
+  } finally {
+    await session.dispose();
+  }
+});
+
 it.each([undefined, 'loaded', 'notified'])(
   'reads and projects startup configuration (%s)',
   async (sessionId) => {

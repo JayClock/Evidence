@@ -1,5 +1,5 @@
 import { Readable, Writable } from 'node:stream';
-import { agent, ndJsonStream } from '@agentclientprotocol/sdk';
+import { agent, ndJsonStream, RequestError } from '@agentclientprotocol/sdk';
 
 if (process.argv.includes('--hang'))
   await new Promise((resolve) => process.stdin.once('end', resolve));
@@ -53,6 +53,12 @@ else {
       return { sessionId: 'fixture', configOptions: configOptions() };
     })
     .onRequest('session/load', async ({ params, client }) => {
+      if (params.sessionId === 'missing')
+        throw RequestError.sessionNotFound(params.sessionId);
+      if (params.sessionId === 'unmaterialized')
+        throw RequestError.internalError({ details: 'no rollout found' });
+      if (params.sessionId === 'requires-auth')
+        throw RequestError.authRequired();
       if (
         params.systemPrompt ||
         !['loaded', 'notified'].includes(params.sessionId)

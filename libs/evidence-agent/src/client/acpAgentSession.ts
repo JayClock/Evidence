@@ -298,7 +298,14 @@ export function createAcpAgentSession(
               updateConfigOptions(result.configOptions);
             return;
           } catch (error) {
-            if (!(error instanceof RequestError) || error.code !== -32002)
+            // Resume is best effort: some agents (e.g. Codex) return an internal
+            // error instead of session-not-found when no transcript is available.
+            if (
+              disposed ||
+              signal.aborted ||
+              !(error instanceof RequestError) ||
+              (error.code !== -32002 && error.code !== -32603)
+            )
               throw error;
           } finally {
             loadingSessionId = undefined;
