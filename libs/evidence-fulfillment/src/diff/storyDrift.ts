@@ -37,7 +37,13 @@ type Report = (
 ) => void;
 
 function storyDiagnostics(model: DomainModelDocument) {
-  return strictValidateDomainModel(model).issues.flatMap((issue) => {
+  const { issues, warnings } = strictValidateDomainModel(model);
+  return [
+    ...issues,
+    ...(warnings ?? []).filter(({ path }) =>
+      /\.values\.|\.basedOn\[|\.pathParameters\./u.test(path),
+    ),
+  ].flatMap((issue) => {
     const location = storyIssueLocation(model, issue.path);
     if (!location) return [];
     const { story, stepId, fixtureId, field } = location;

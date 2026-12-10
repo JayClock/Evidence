@@ -6,6 +6,12 @@ import type {
   EvidenceKind,
 } from '@evidence/schema';
 
+import type {
+  FlowGapSlot,
+  FlowPrefixProgress,
+  FlowStepStatus,
+} from '../story/flowProgress.js';
+
 export interface StepFingerprintInput {
   readonly entityId: string;
   readonly entityKind: EvidenceKind;
@@ -31,6 +37,7 @@ export interface FlowStepTrace extends StepFingerprintInput {
   readonly contextRef?: string;
   readonly responsibleRoleRef?: string;
   readonly narration?: string;
+  readonly acceptanceStatus?: FlowStepStatus;
   readonly gaps: readonly string[];
 }
 
@@ -50,7 +57,10 @@ export interface FlowScenarioTrace {
   readonly flowId: string;
   readonly flowTitle: string;
   readonly kind: StoryKind;
-  readonly primaryContextRef: string;
+  readonly source?: 'structural' | 'authored';
+  readonly prefixProgress?: FlowPrefixProgress;
+  readonly gapSlots?: readonly FlowGapSlot[];
+  readonly primaryContextRef?: string;
   readonly prerequisites?: readonly StoryPrerequisite[];
   readonly forkedFrom?: StoryForkAnchor;
   readonly involvedContextRefs: readonly string[];

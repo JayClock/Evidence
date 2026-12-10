@@ -305,6 +305,7 @@ export function resolveStoryTraces(
       };
     });
     return {
+      source: 'authored',
       flowId,
       flowTitle: story.title,
       kind: story.kind,

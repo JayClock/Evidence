@@ -17,13 +17,18 @@ export const DomainModelDocumentSchema =
 /** Syntax comes from the AST schemas; graph semantics from their superRefine. */
 export function strictValidateDomainModel(input: unknown): ValidationResult {
   const parsed = DomainModelDocumentSchema.safeParse(input);
-  if (parsed.success) {
-    const warnings = mapZodIssues(collectStoryWarnings(parsed.data), input);
-    return { valid: true, issues: [], ...(warnings.length && { warnings }) };
-  }
+  const syntax = parsed.success
+    ? parsed
+    : DomainModelDocumentSyntaxSchema.safeParse(input);
+  const warnings = syntax.success
+    ? mapZodIssues(collectStoryWarnings(syntax.data), input)
+    : [];
   return {
-    valid: false,
-    issues: dedupeIssues(mapZodIssues(parsed.error.issues, input)),
+    valid: parsed.success,
+    issues: parsed.success
+      ? []
+      : dedupeIssues(mapZodIssues(parsed.error.issues, input)),
+    ...(warnings.length && { warnings }),
   };
 }
 

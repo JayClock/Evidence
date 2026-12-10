@@ -97,6 +97,13 @@ export {
 } from './story/storyNarrationContext.js';
 export { businessTextValue } from './story/storyDocument.js';
 export { storyRoleLabel } from './story/storyRoleLabel.js';
+export { synthesizeStructuralFlows } from './trace/structuralWalkthrough.js';
+export type {
+  FlowGapSlot,
+  FlowGapKind,
+  FlowPrefixProgress,
+  FlowReadinessInput,
+} from './story/flowProgress.js';
 export { describeStoryExpectation } from './story/storyExpectation.js';
 export type {
   BusinessStoryProjection,

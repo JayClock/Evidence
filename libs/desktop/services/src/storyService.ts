@@ -1,5 +1,13 @@
 import { projectModelStories } from '@evidence/model-core';
-import { openWorkspace, readModelDirectory } from '@evidence/model-io';
+import { buildDelivery } from '@evidence/api';
+import { projectAcceptanceTests } from '@evidence/acceptance-compiler';
+import {
+  openWorkspace,
+  readModelDirectory,
+  readDeliverySelection,
+  readWorkspaceConfig,
+  resolveWorkspaceConfig,
+} from '@evidence/model-io';
 import {
   DomainModelDocumentSchema,
   type DomainModelDocument,
@@ -27,6 +35,26 @@ export async function loadStorySnapshot(
   const model = DomainModelDocumentSchema.parse(
     document ?? (await readModel(rootPath)),
   );
-  const { flows, selected } = projectModelStories(model, { preferredFlowId });
+  const config = resolveWorkspaceConfig(readWorkspaceConfig(rootPath));
+  const delivery = buildDelivery(
+    model,
+    readDeliverySelection(rootPath),
+    config.delivery,
+  );
+  const { storyReadiness } = projectAcceptanceTests(
+    model,
+    delivery.routes,
+    undefined,
+    delivery.openapi,
+    {
+      delivery,
+      execution: { auth: config.delivery.auth, acceptance: config.acceptance },
+      readinessOnly: true,
+    },
+  );
+  const { flows, selected } = projectModelStories(model, {
+    preferredFlowId,
+    readiness: storyReadiness,
+  });
   return { flows, ...(selected && { selected }) };
 }

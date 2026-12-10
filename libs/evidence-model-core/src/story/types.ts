@@ -5,6 +5,12 @@ import type {
   StoryWorkObjectKind,
 } from '@evidence/schema';
 
+import type {
+  FlowGapSlot,
+  FlowPrefixProgress,
+  FlowStepStatus,
+} from './flowProgress.js';
+
 export type DocumentCardFieldOrigin = 'submitted' | 'derived' | 'referenced';
 export type DocumentCardFieldEmphasis = 'normal' | 'number' | 'highlight';
 
@@ -108,6 +114,8 @@ export interface StoryScene {
   readonly narrative: StoryNarrativeText;
   readonly documentCard: StoryDocumentCard;
   readonly expectation?: NextStepExpectation;
+  readonly acceptanceStatus?: FlowStepStatus;
+  readonly gapSlots?: readonly FlowGapSlot[];
 }
 
 export interface StoryPrerequisiteFacts {
@@ -118,6 +126,9 @@ export interface StoryPrerequisiteFacts {
 }
 
 export interface BusinessStoryProjection {
+  readonly source: 'structural' | 'authored';
+  readonly prefixProgress: FlowPrefixProgress;
+  readonly gapSlots: readonly FlowGapSlot[];
   readonly primaryContextRef?: string;
   readonly primaryContextLabel?: string;
   readonly prerequisiteFacts?: readonly StoryPrerequisiteFacts[];

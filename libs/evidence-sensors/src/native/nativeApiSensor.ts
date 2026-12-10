@@ -32,6 +32,7 @@ export interface ApiSensorInput {
   policy?: DeliveryProjectionPolicy;
   baseDocument?: DomainModelDocument;
   mode?: 'draft' | 'release';
+  includeExample?: Parameters<typeof buildDelivery>[3];
 }
 
 export interface ApiSensorOutcome {
@@ -52,12 +53,14 @@ export const checkNativeApiSensor = async ({
   publishedContract,
   policy,
   mode = 'draft',
+  includeExample,
 }: ApiSensorInput): Promise<ApiSensorOutcome> => {
   const index = loadModelFromDocument(currentDocument).index!;
   const { projection: snapshot, candidateRoutes } = buildProjection({
     index,
     selection,
     policy,
+    includeExample,
   });
   const baseline =
     baseDocument === undefined || publishedContract

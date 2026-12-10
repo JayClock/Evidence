@@ -13,7 +13,7 @@ import {
   buildModelDelivery,
   validateDeliveryExamples,
 } from './modelDelivery.js';
-import { buildDeliveryRoutes } from './routes.js';
+import { buildDeliveryRoutes, type DeliveryExample } from './routes.js';
 import {
   errorDiagnostic,
   normalizeDiagnostics,
@@ -32,6 +32,7 @@ export interface BuildProjectionInput {
   index: ModelIndex;
   selection?: ApiSelectionDocument;
   policy?: DeliveryProjectionPolicy;
+  includeExample?: (example: DeliveryExample) => boolean;
 }
 
 export interface BuildProjectionResult {
@@ -45,9 +46,16 @@ export const buildProjection = ({
   index,
   selection,
   policy,
+  includeExample,
 }: BuildProjectionInput): BuildProjectionResult => {
   const { document: model, graph } = index;
-  const routes = buildDeliveryRoutes(model, undefined, graph);
+  const candidates = buildDeliveryRoutes(model, undefined, graph);
+  const routes = includeExample
+    ? candidates.map((route) => ({
+        ...route,
+        examples: route.examples.filter(includeExample),
+      }))
+    : candidates;
   const diagnostics: Diagnostic[] = [...index.diagnostics];
   const checked = strictValidateDomainModel(model);
   for (const issue of checked.issues) {
@@ -111,7 +119,9 @@ export const buildDelivery = (
   document: DomainModelDocument,
   selection?: ApiSelectionDocument,
   policy?: DeliveryProjectionPolicy,
+  includeExample?: BuildProjectionInput['includeExample'],
 ): EvidenceApiSnapshot => {
   const { index } = loadModelFromDocument(document);
-  return buildProjection({ index: index!, selection, policy }).projection;
+  return buildProjection({ index: index!, selection, policy, includeExample })
+    .projection;
 };

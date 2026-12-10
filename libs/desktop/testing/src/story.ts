@@ -75,7 +75,7 @@ export const createDesktopStoryFixture = ({ withFixture = false } = {}) => {
     type: 'story',
     id: flow.flowId,
     kind: 'primary',
-    primaryContextRef: flow.primaryContextRef,
+    primaryContextRef: flow.primaryContextRef!,
     title: flow.flowTitle,
     ...(withFixture &&
       inventory && {
@@ -118,6 +118,12 @@ export const storySnapshot = (
 const storyResult = (flow = storyFlow()): StoryProjectResult => ({
   flow,
   projection: {
+    source: flow.source ?? 'authored',
+    prefixProgress: flow.prefixProgress ?? {
+      compiledCount: flow.steps.length,
+      totalCount: flow.steps.length,
+    },
+    gapSlots: flow.gapSlots ?? [],
     flowId: flow.flowId,
     kind: flow.kind,
     storyTitle: flow.flowTitle,

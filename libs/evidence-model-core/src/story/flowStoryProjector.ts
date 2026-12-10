@@ -12,6 +12,12 @@ import {
   type FulfillmentPair,
 } from '../model/graph.js';
 import { resolveStoryTraces } from '../trace/storyResolver.js';
+import { synthesizeStructuralFlows } from '../trace/structuralWalkthrough.js';
+import {
+  acceptanceGapKind,
+  flowGapSlot,
+  type FlowReadinessInput,
+} from './flowProgress.js';
 import type { FlowScenarioTrace, FlowStepTrace } from '../trace/types.js';
 import { buildFmCheckReport } from '../validation/fmCheck.js';
 import { buildBaselineNarration } from './storyBaselineNarration.js';
@@ -39,16 +45,64 @@ export function projectModelStories(
     targetFlowId,
     strict = false,
     allFlows = false,
+    readiness = [],
   }: {
     preferredFlowId?: string;
     targetFlowId?: string;
     strict?: boolean;
     allFlows?: boolean;
+    readiness?: readonly FlowReadinessInput[];
   } = {},
 ) {
   const { report } = buildFmCheckReport({ model });
   if (strict && report.errors.length) throw new Error(report.errors.join('\n'));
-  const flows = resolveStoryTraces(model, report).filter(
+  const byStory = new Map(readiness.map((item) => [item.storyId, item]));
+  const flows = [
+    ...resolveStoryTraces(model, report).map((flow) => {
+      const compiled = byStory.get(flow.flowId);
+      const firstUndated = flow.steps.find(({ asOf }) => !asOf);
+      return {
+        ...flow,
+        steps: compiled
+          ? flow.steps.map((step) => ({
+              ...step,
+              acceptanceStatus: compiled.steps[step.sequence - 1]?.status,
+            }))
+          : flow.steps,
+        prefixProgress: {
+          compiledCount: compiled?.compiledPrefixLength ?? 0,
+          totalCount: flow.steps.length,
+          frontierStepSequence: compiled
+            ? compiled.frontierStepSequence
+            : firstUndated?.sequence,
+        },
+        gapSlots: flow.steps.flatMap((step) => {
+          const result = compiled?.steps[step.sequence - 1];
+          if (result)
+            return result.ownGaps.map((gap) =>
+              flowGapSlot(
+                flow.flowId,
+                step,
+                acceptanceGapKind(gap.kind),
+                gap.message,
+                gap.fieldName,
+              ),
+            );
+          return step.asOf
+            ? []
+            : [
+                flowGapSlot(
+                  flow.flowId,
+                  step,
+                  'missing_as_of',
+                  '尚未填写业务时点',
+                ),
+              ];
+        }),
+      };
+    }),
+    ...synthesizeStructuralFlows(model, report),
+  ].filter(
     ({ flowId }) => targetFlowId === undefined || flowId === targetFlowId,
   );
   const primary =
@@ -174,6 +228,12 @@ export const projectStoryFacts = (
   model?: DomainModelDocument,
 ): BusinessStoryProjection => {
   const graph = model && createDomainGraph(model);
+  const source = trace.source ?? 'authored';
+  const prefixProgress = trace.prefixProgress ?? {
+    compiledCount: 0,
+    totalCount: trace.steps.length,
+  };
+  const gapSlots = trace.gapSlots ?? [];
   const roleLabel = (ref: string | undefined): string | undefined => {
     const role = ref ? graph?.getEntity(ref) : undefined;
     return isRoleEntity(role) ? role.label : ref;
@@ -435,6 +495,17 @@ export const projectStoryFacts = (
         timing,
         activity,
         prerequisites,
+        gapSlots: gapSlots.filter(
+          ({ stepSequence }) => stepSequence === step.sequence,
+        ),
+        ...(source === 'authored' && {
+          acceptanceStatus:
+            step.sequence <= prefixProgress.compiledCount
+              ? 'compiled'
+              : step.sequence === prefixProgress.frontierStepSequence
+                ? 'frontier'
+                : 'waiting_upstream',
+        }),
         narrative: {
           headline,
           prose,
@@ -462,9 +533,14 @@ export const projectStoryFacts = (
     })
     .filter(({ origin }) => origin === 'local');
   return {
+    source,
+    prefixProgress,
+    gapSlots,
     flowId: trace.flowId,
     primaryContextRef: trace.primaryContextRef,
-    primaryContextLabel: graph?.getEntity(trace.primaryContextRef)?.label,
+    primaryContextLabel: trace.primaryContextRef
+      ? graph?.getEntity(trace.primaryContextRef)?.label
+      : undefined,
     prerequisiteFacts: [...summaries.values()],
     kind: trace.kind,
     forkedFrom: trace.forkedFrom,

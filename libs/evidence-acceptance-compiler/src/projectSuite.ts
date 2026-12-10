@@ -108,6 +108,7 @@ export function projectAcceptanceTests(
   contract: DeliveryContract = buildDeliveryContract(model, routes),
   {
     includeDerivedNegative = storyId === undefined,
+    readinessOnly = false,
     delivery,
     execution = {
       auth: DEFAULT_WORKSPACE_CONFIG.delivery.auth,
@@ -115,6 +116,7 @@ export function projectAcceptanceTests(
     },
   }: {
     includeDerivedNegative?: boolean;
+    readinessOnly?: boolean;
     execution?: AcceptanceExecutionPolicy;
     delivery?: { network: ApiNetwork; hypermedia: readonly HypermediaLink[] };
   } = {},
@@ -233,25 +235,31 @@ export function projectAcceptanceTests(
   };
   sortFlows();
   const skippedDerivations: SkippedDerivation[] = [];
-  flows.push(
-    ...deriveNegativeFlows(
-      model,
-      flows,
-      routes,
-      includeDerivedNegative,
-      execution.acceptance,
-      skippedDerivations,
-      execution.auth.scheme !== 'none',
-      new Set(
-        storyReadiness
-          .filter(({ fullyReady }) => !fullyReady)
-          .map(({ storyId }) => storyId),
+  if (!readinessOnly)
+    flows.push(
+      ...deriveNegativeFlows(
+        model,
+        flows,
+        routes,
+        includeDerivedNegative,
+        execution.acceptance,
+        skippedDerivations,
+        execution.auth.scheme !== 'none',
+        new Set(
+          storyReadiness
+            .filter(({ fullyReady }) => !fullyReady)
+            .map(({ storyId }) => storyId),
+        ),
       ),
-    ),
-    ...(includeDerivedNegative
-      ? deriveHttpFlows(flows, routes, execution.acceptance, skippedDerivations)
-      : []),
-  );
+      ...(includeDerivedNegative
+        ? deriveHttpFlows(
+            flows,
+            routes,
+            execution.acceptance,
+            skippedDerivations,
+          )
+        : []),
+    );
   sortFlows();
   const responseSchemas = Object.fromEntries(
     [...schemas].filter(
@@ -286,6 +294,7 @@ export function evaluateStoryReadiness(
   routes: readonly DeliveryRoute[],
   contract: DeliveryContract,
 ) {
-  return projectAcceptanceTests(model, routes, story.id, contract)
-    .storyReadiness[0]!;
+  return projectAcceptanceTests(model, routes, story.id, contract, {
+    readinessOnly: true,
+  }).storyReadiness[0]!;
 }

@@ -2,6 +2,8 @@ import {
   configForModelDirectory,
   selectionForModelDirectory,
 } from '@evidence/model-io';
+import { buildDelivery } from '@evidence/api';
+import { projectAcceptanceTests } from '@evidence/acceptance';
 import type { DomainModelDocument } from '@evidence/schema';
 import { checkNativeApiSensor } from './nativeApiSensor.js';
 
@@ -80,11 +82,51 @@ export const runNativeSensors = async (
   input.signal?.throwIfAborted();
   let report = baseReport;
   try {
-    const { delivery } = configForModelDirectory(input.modelRoot);
+    const { delivery, acceptance } = configForModelDirectory(input.modelRoot);
+    const selection = selectionForModelDirectory(input.modelRoot);
+    const exampleRefs = new Set<string>();
+    if (fmCheck.modelValidated && sources.model.stories.length) {
+      const snapshot = buildDelivery(
+        sources.model,
+        selection,
+        delivery,
+        () => false,
+      );
+      const { storyReadiness, flows } = projectAcceptanceTests(
+        sources.model,
+        snapshot.routes,
+        undefined,
+        snapshot.openapi,
+        {
+          delivery: snapshot,
+          execution: { auth: delivery.auth, acceptance },
+          readinessOnly: true,
+        },
+      );
+      for (const flow of flows) {
+        for (const { ref } of [...flow.steps, ...flow.domainSeeds])
+          exampleRefs.add(ref);
+      }
+      for (const story of storyReadiness) {
+        const frontier = story.steps[story.compiledPrefixLength];
+        if (!frontier) continue;
+        issues.push({
+          issueId: `audit_story_complexity:STORY_ACCEPTANCE_FRONTIER:${story.storyId}#${frontier.stepId}`,
+          source: 'audit_story_complexity',
+          severity: 'warn',
+          code: 'STORY_ACCEPTANCE_FRONTIER',
+          title: `已生成 ${story.compiledPrefixLength}/${story.totalSteps} 步；推进第 ${frontier.stepSequence} 步`,
+          message: frontier.ownGaps.map(({ message }) => message).join('；'),
+          targetNodeId: frontier.ownGaps[0]?.entityId,
+        });
+      }
+    }
     const api = await checkNativeApiSensor({
       policy: delivery,
       currentDocument: sources.model,
-      selection: selectionForModelDirectory(input.modelRoot),
+      selection,
+      includeExample: (example) =>
+        exampleRefs.has(`${example.storyId}#${example.stepId}`),
       ...(input.baseDocument === undefined
         ? {}
         : { baseDocument: input.baseDocument }),

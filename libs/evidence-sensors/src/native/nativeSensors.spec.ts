@@ -248,10 +248,10 @@ describe('runNativeSensors', () => {
     const { report } = await runNativeSensors({ modelRoot: golden, document });
     expect(report.issues).toContainEqual(
       expect.objectContaining({
-        code: 'FM_INCONSISTENT',
-        message: expect.stringMatching(
-          /payment#sign .*steps\[0\]\.values\.quantity/,
-        ),
+        code: 'STORY_ACCEPTANCE_FRONTIER',
+        severity: 'warn',
+        issueId: expect.stringContaining('payment#sign'),
+        message: expect.stringContaining('quantity'),
       }),
     );
   });

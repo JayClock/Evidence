@@ -25,6 +25,11 @@ import {
   type WhatIfTraceInput,
 } from './whatIfScenario.js';
 
+import {
+  evaluateStructuralWhatIf,
+  structuralWhatIfTrigger,
+} from './structuralWhatIf.js';
+
 type TimeTriggerKind = 'missing_confirmation' | 'late_confirmation';
 export type WhatIfTriggerCategory =
   | TimeTriggerKind
@@ -35,6 +40,7 @@ export type WhatIfTriggerCategory =
 export interface WhatIfTrigger {
   readonly id: string;
   readonly category: WhatIfTriggerCategory;
+  readonly mode?: 'structural';
   readonly label: string;
   readonly triggerSummary: string;
   readonly targetedRuleId?: string;
@@ -76,6 +82,8 @@ export interface WhatIfTriggerEvaluation {
     readonly expectedItems: readonly WhatIfExpectedItem[];
   };
   readonly breached: boolean;
+  readonly blockedEntityIds?: readonly string[];
+  readonly missingRemedy?: string;
 }
 
 type BoundField = {
@@ -448,6 +456,10 @@ export function buildDeterministicWhatIfTriggers(
   rules?: readonly RuleAST[],
 ): readonly WhatIfTrigger[] {
   if (step.entityKind !== 'fulfillment_request') return [];
+  const structural = () => [
+    structuralWhatIfTrigger(graph, step.entityId, 'missing_confirmation'),
+  ];
+  if (!step.asOf || !Object.keys(step.values).length) return structural();
   const decisions = [...whatIfRulesForStep(graph, step.entityId, rules)].sort(
     (a, b) => Number(b.kind === 'breach') - Number(a.kind === 'breach'),
   );
@@ -455,7 +467,11 @@ export function buildDeterministicWhatIfTriggers(
     createWhatIfScenario(graph, trace, step, decisions),
   );
   const baseline = whenEvaluable(() => scenario?.apply());
-  if (!scenario || !baseline) return [];
+  if (!scenario || !baseline)
+    return step.acceptanceStatus === 'frontier' ||
+      step.acceptanceStatus === 'waiting_upstream'
+      ? structural()
+      : [];
   const { pair, expectedItems } = scenario;
   if (!pair) return [];
   const obligorLabel =
@@ -509,6 +525,13 @@ export function evaluateWhatIfTrigger(
   step: FlowStepTrace,
   trigger: WhatIfTrigger,
 ): WhatIfTriggerEvaluation {
+  if (
+    trigger.mode === 'structural' &&
+    (trigger.category === 'missing_confirmation' ||
+      trigger.category === 'late_confirmation' ||
+      trigger.category === 'missing_proof')
+  )
+    return evaluateStructuralWhatIf(graph, step.entityId, trigger.category);
   const rules = whatIfRulesForStep(graph, step.entityId);
   if (
     trigger.targetedRuleId !== undefined &&

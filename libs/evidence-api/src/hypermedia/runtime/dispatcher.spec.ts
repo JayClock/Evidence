@@ -34,7 +34,7 @@ it('rejects caller identity and returns the generated ID through body, Location 
   const sign = routes.find(({ purpose }) => purpose === 'sign')!;
   const [step] = createPaymentStory().steps;
   const runtime = createFulfillmentRuntime(document, {
-    clock: () => step!.asOf,
+    clock: () => step!.asOf!,
     idGenerator: () => 'server-contract',
   });
   const { handle } = createHttpDispatcher({
@@ -304,7 +304,7 @@ it.each([false, true])(
     );
     const { routes, hypermedia, affordances } = projection;
     const runtime = createFulfillmentRuntime(document, {
-      clock: () => sign!.asOf,
+      clock: () => sign!.asOf!,
       idGenerator: (key, n) => `${key}-${n}`,
     });
     const dispatcher = createHttpDispatcher({
@@ -561,7 +561,7 @@ it('keeps the fulfillment ledger contextual and embeds canonical confirmation li
   const [sign, request, confirm] = createPaymentStory().steps;
   const routes = buildDeliveryRoutes(document);
   const runtime = createFulfillmentRuntime(document, {
-    clock: () => sign!.asOf,
+    clock: () => sign!.asOf!,
     idGenerator: (key, n) => `${key}-${n}`,
   });
   const { handle } = createHttpDispatcher({
@@ -695,7 +695,7 @@ it('discovers breached-request remedies in both directions and keeps branch ledg
   });
   const routes = buildDeliveryRoutes(document);
   const runtime = createFulfillmentRuntime(document, {
-    clock: () => sign!.asOf,
+    clock: () => sign!.asOf!,
     idGenerator: (key, n) => `${key}-${n}`,
   });
   const { handle } = createHttpDispatcher({
@@ -791,7 +791,7 @@ it('binds chained confirmations to their own predecessor, not another receipt of
   });
   const routes = buildDeliveryRoutes(document);
   const runtime = createFulfillmentRuntime(document, {
-    clock: () => sign!.asOf,
+    clock: () => sign!.asOf!,
     idGenerator: (key, n) => `${key}-${n}`,
   });
   const { handle } = createHttpDispatcher({

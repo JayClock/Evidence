@@ -29,8 +29,9 @@ function validatedDelivery(
   model: DomainModelDocument,
   selection?: ApiSelectionDocument,
   policy?: DeliveryProjectionPolicy,
+  includeExample?: Parameters<typeof buildDelivery>[3],
 ) {
-  const delivery = buildDelivery(model, selection, policy);
+  const delivery = buildDelivery(model, selection, policy, includeExample);
   if (hasErrors(delivery.diagnostics))
     throw new Error(
       delivery.diagnostics
@@ -51,6 +52,7 @@ export async function compileWorkspaceAcceptanceBaseline(
     model,
     selection,
     effectiveConfig.delivery,
+    () => false,
   );
   await assertOpenApiContract(delivery.openapi);
   return projectAcceptanceTests(
@@ -79,10 +81,43 @@ export async function renderDeliverables(
     rulePaths?: ReadonlyMap<string, string>;
   },
 ) {
+  const candidate = validatedDelivery(
+    model,
+    options.selection,
+    options.effectiveConfig?.delivery,
+    () => false,
+  );
+  const projection = projectAcceptanceTests(
+    model,
+    candidate.routes,
+    undefined,
+    candidate.openapi,
+    {
+      delivery: candidate,
+      readinessOnly: !options.tests,
+      ...(options.effectiveConfig && {
+        execution: {
+          auth: options.effectiveConfig.delivery.auth,
+          acceptance: options.effectiveConfig.acceptance,
+        },
+      }),
+    },
+  );
+  const exampleRefs = new Set(
+    projection.flows.flatMap((flow) =>
+      flow.origin === 'authored'
+        ? [
+            ...flow.steps.map(({ ref }) => ref),
+            ...flow.domainSeeds.map(({ ref }) => ref),
+          ]
+        : [],
+    ),
+  );
   const delivery = validatedDelivery(
     model,
     options.selection,
     options.effectiveConfig?.delivery,
+    (example) => exampleRefs.has(`${example.storyId}#${example.stepId}`),
   );
   const files: Record<string, string> = {};
   const split = splitOpenApiContract(delivery.openapi);
@@ -95,24 +130,7 @@ export async function renderDeliverables(
         ]),
       )
     : {};
-  const projection = options.tests
-    ? projectAcceptanceTests(
-        model,
-        delivery.routes,
-        undefined,
-        delivery.openapi,
-        {
-          delivery,
-          ...(options.effectiveConfig && {
-            execution: {
-              auth: options.effectiveConfig.delivery.auth,
-              acceptance: options.effectiveConfig.acceptance,
-            },
-          }),
-        },
-      )
-    : undefined;
-  if (projection)
+  if (options.tests)
     Object.assign(
       files,
       renderAcceptanceSuite(projection, {
@@ -126,6 +144,16 @@ export async function renderDeliverables(
   const warnings: Diagnostic[] = delivery.diagnostics.filter(
     (issue) => issue.severity === 'warning',
   );
+  for (const story of [
+    ...projection.partialStories,
+    ...projection.incompleteStories,
+  ])
+    warnings.push({
+      severity: 'warning',
+      code: 'STORY_ACCEPTANCE_FRONTIER',
+      targetRef: story.storyId,
+      message: `${story.storyId}: 已生成 ${story.compiledPrefixLength}/${story.totalSteps} 步；第 ${story.frontierStepSequence} 步：${story.steps[story.compiledPrefixLength]?.ownGaps.map(({ message }) => message).join('；')}`,
+    });
   return {
     files,
     releaseFiles,
@@ -137,18 +165,21 @@ export async function renderDeliverables(
     contexts: delivery.contexts,
     warnings,
     endpointCount: delivery.routes.length,
-    flowCount: projection?.flows.length ?? 0,
-    authoredFlowCount:
-      projection?.flows.filter(({ origin }) => origin === 'authored').length ??
-      0,
-    ruleCounterexampleFlowCount:
-      projection?.flows.filter(({ origin }) => origin === 'rule_counterexample')
-        .length ?? 0,
-    derivedFlowCount:
-      projection?.flows.filter(({ origin }) => origin === 'derived').length ??
-      0,
-    stepCount:
-      projection?.flows.reduce((total, flow) => total + flow.steps.length, 0) ??
-      0,
+    storyReadiness: projection.storyReadiness,
+    flowCount: options.tests ? projection.flows.length : 0,
+    authoredFlowCount: options.tests
+      ? projection.flows.filter(({ origin }) => origin === 'authored').length
+      : 0,
+    ruleCounterexampleFlowCount: options.tests
+      ? projection.flows.filter(
+          ({ origin }) => origin === 'rule_counterexample',
+        ).length
+      : 0,
+    derivedFlowCount: options.tests
+      ? projection.flows.filter(({ origin }) => origin === 'derived').length
+      : 0,
+    stepCount: options.tests
+      ? projection.flows.reduce((total, flow) => total + flow.steps.length, 0)
+      : 0,
   };
 }
