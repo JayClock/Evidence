@@ -5,6 +5,7 @@ import type { ArtifactStatus } from '@evidence/desktop-contracts/delivery';
 import type {
   LivePersistenceInput,
   OpenProjectResult,
+  ProjectSourceHandoff,
   PersistenceStatus,
 } from '@evidence/desktop-contracts/projects';
 import {
@@ -26,7 +27,7 @@ export function createProjectEditorService<
 }: {
   projectStore: ProjectStore;
   ownsProject: (sender: Sender, root: string) => boolean;
-  takeInitialPrompt?: (sender: Sender) => string | undefined;
+  takeInitialPrompt?: (sender: Sender) => ProjectSourceHandoff | undefined;
   onEditorReady: (sender: Sender) => void;
   publishArtifacts: (sender: Sender, status: ArtifactStatus) => void;
   publishPersistence: (sender: Sender, status: PersistenceStatus) => void;
@@ -145,12 +146,7 @@ export function createProjectEditorService<
           sourceDigest: result.sourceDigest,
           document: result.document,
         });
-        const initialPrompt = takeInitialPrompt?.(sender);
-        return {
-          ...result,
-          persistenceId,
-          ...(initialPrompt === undefined ? {} : { initialPrompt }),
-        };
+        return { ...result, persistenceId, ...takeInitialPrompt?.(sender) };
       } finally {
         if (editors.get(senderId) === previous) previous?.lane.resume();
         opening.delete(senderId);

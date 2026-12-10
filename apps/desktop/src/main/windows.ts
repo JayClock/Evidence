@@ -2,6 +2,7 @@ import { realpathSync } from 'node:fs';
 import path from 'node:path';
 
 import { app, BrowserWindow, type WebContents } from 'electron';
+import type { ProjectSourceHandoff } from '@evidence/desktop-contracts/projects';
 
 const isMac = process.platform === 'darwin';
 const WINDOW_CASCADE_OFFSET = 24;
@@ -11,7 +12,7 @@ const EDITOR_SIZE = { width: 1440, height: 900 };
 let dashboardWindow: BrowserWindow | null = null;
 let editorWindowOpenCount = 0;
 const editorWindows = new Map<string, BrowserWindow>();
-const initialPrompts = new WeakMap<WebContents, string>();
+const initialPrompts = new WeakMap<WebContents, ProjectSourceHandoff>();
 
 const getPreloadPath = (): string => path.join(__dirname, 'preload.js');
 const developmentIcon = (filename: 'icon.png' | 'icon.ico'): string =>
@@ -96,6 +97,7 @@ export function closeDashboardFor(sender: WebContents) {
 export const openEditorWindow = async (
   rootPath: string,
   initialPrompt?: string,
+  startAiDraft?: boolean,
 ): Promise<BrowserWindow> => {
   // A symlink and its target must never open independent writers.
   try {
@@ -126,7 +128,10 @@ export const openEditorWindow = async (
   editorWindowOpenCount += 1;
   editorWindows.set(rootPath, window);
   if (initialPrompt !== undefined)
-    initialPrompts.set(window.webContents, initialPrompt);
+    initialPrompts.set(window.webContents, {
+      initialPrompt,
+      ...(startAiDraft !== undefined && { startAiDraft }),
+    });
   window.on('closed', () => {
     if (editorWindows.get(rootPath) === window) {
       editorWindows.delete(rootPath);

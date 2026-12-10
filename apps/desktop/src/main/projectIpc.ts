@@ -15,6 +15,7 @@ import type {
   CreateProjectDialogResult,
   CreateProjectInput,
   LivePersistenceInput,
+  ProjectSourceHandoff,
 } from '@evidence/desktop-contracts/projects';
 import {
   createProjectEditorService,
@@ -64,9 +65,13 @@ export interface ProjectIpcOptions {
   projectStore: ProjectStore;
   preferences: Pick<ReturnType<typeof createAppPreferences>, 'get'>;
   closeDashboardFor?: (sender: WebContents) => void;
-  openEditorWindow: (rootPath: string, initialPrompt?: string) => unknown;
+  openEditorWindow: (
+    rootPath: string,
+    initialPrompt?: string,
+    startAiDraft?: boolean,
+  ) => unknown;
   ownsProject?: (sender: WebContents, rootPath: string) => boolean;
-  takeInitialPrompt?: (sender: WebContents) => string | undefined;
+  takeInitialPrompt?: (sender: WebContents) => ProjectSourceHandoff | undefined;
   onPersisted?: (
     model: PersistedModel,
     isCurrent: () => boolean,
@@ -201,7 +206,12 @@ export const registerProjectIpc = ({
 
   ipcMain.handle(
     EVIDENCE_IPC_CHANNELS.openEditorWindow,
-    async ({ sender }, rootPath: string, initialPrompt?: string) => {
+    async (
+      { sender },
+      rootPath: string,
+      initialPrompt?: string,
+      startAiDraft?: boolean,
+    ) => {
       if (typeof rootPath !== 'string' || !rootPath.trim())
         throw new Error('缺少项目路径。');
       if (
@@ -209,7 +219,9 @@ export const registerProjectIpc = ({
         (typeof initialPrompt !== 'string' || !initialPrompt.trim())
       )
         throw new Error('业务原文为空或格式无效。');
-      await openEditorWindow(rootPath, initialPrompt);
+      if (startAiDraft !== undefined && typeof startAiDraft !== 'boolean')
+        throw new Error('起草选项无效。');
+      await openEditorWindow(rootPath, initialPrompt, startAiDraft);
       if (
         closeDashboardFor &&
         (await preferences.get().catch(() => undefined))
@@ -254,14 +266,15 @@ export const registerProjectIpc = ({
     EVIDENCE_IPC_CHANNELS.projectsRevealInFinder,
     async ({ sender }, rootPath: unknown) => {
       if (!isAbsolutePath(rootPath)) throw new Error('项目路径无效。');
+      const normalized = path.resolve(rootPath);
       const authorized =
-        ownsProject(sender, rootPath) ||
+        ownsProject(sender, normalized) ||
         (await projectStore.listRecent()).some(
           (project) =>
-            project.rootPath === rootPath && project.exists !== false,
+            project.rootPath === normalized && project.exists !== false,
         );
       if (!authorized) throw new Error('无法显示未打开或已失效的项目。');
-      shell.showItemInFolder(rootPath);
+      shell.showItemInFolder(normalized);
     },
   );
 

@@ -41,19 +41,24 @@ const convertMessage = (message: ThreadMessageLike) => message;
 function ImportedSketch({
   prompt,
   ready,
+  autoStart,
+  showComposer,
   start,
 }: {
   prompt: string;
   ready: boolean;
+  autoStart: boolean;
+  showComposer: () => void;
   start: EditorModeling['startImportedSketch'];
 }) {
   const aui = useAui();
   const pending = useRef(true);
   useEffect(() => {
     aui.composer().setText(prompt);
-  }, [aui, prompt]);
+    if (!autoStart) showComposer();
+  }, [aui, prompt, autoStart, showComposer]);
   useEffect(() => {
-    if (!ready || !pending.current) return;
+    if (!autoStart || !ready || !pending.current) return;
     // The live-model bridge subscribes in the parent editor's mount effect.
     const timer = setTimeout(async () => {
       pending.current = false;
@@ -63,13 +68,14 @@ function ImportedSketch({
         composer.setText('');
     }, 0);
     return () => clearTimeout(timer);
-  }, [aui, prompt, ready, start]);
+  }, [aui, prompt, ready, autoStart, start]);
   return null;
 }
 
 export const EditorCanvasStage = ({
   state,
   initialPrompt,
+  startAiDraft = true,
   surfaces,
   navigation,
   modeling,
@@ -80,6 +86,7 @@ export const EditorCanvasStage = ({
 }: {
   state: EditorSessionState;
   initialPrompt?: string;
+  startAiDraft?: boolean;
   surfaces: EditorSurfaces;
   navigation: CanvasNavigation;
   modeling: EditorModeling;
@@ -335,6 +342,8 @@ export const EditorCanvasStage = ({
       {initialPrompt && (
         <ImportedSketch
           prompt={initialPrompt}
+          autoStart={startAiDraft}
+          showComposer={openCanvasAi}
           ready={ai?.status !== null && !modelActionsBlocked}
           start={modeling.startImportedSketch}
         />

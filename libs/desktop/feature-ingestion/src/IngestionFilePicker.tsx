@@ -74,7 +74,8 @@ export const IngestionFilePicker = ({
           id={`${id}-help`}
           className="text-[11px] font-normal text-muted-foreground"
         >
-          Markdown、TXT、CSV、OpenAPI JSON/YAML 或 DDL SQL · UTF-8 · 最大 20 MB
+          Word (.docx) 或 UTF-8 文本（Markdown、TXT、CSV、JSON/YAML、SQL）· 最大
+          20 MB
         </span>
       </Button>
     </div>

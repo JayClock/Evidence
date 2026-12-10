@@ -13,26 +13,7 @@ import {
 import { IngestionFilePicker } from './IngestionFilePicker';
 import { readIngestionFile } from './readIngestionFile';
 
-const PRESETS: readonly { id: string; label: string; content: string }[] = [
-  {
-    id: 'contract',
-    label: '合同条款：云服务采购',
-    content:
-      '甲乙双方签订《企业级云服务采购协议》。合同签订后 5 个工作日内，甲方应向乙方支付首期技术服务费，并上传银行转账凭证；乙方在确认款项到账后 2 个工作日内开通企业账号权限，并出具开通确认函。若乙方在约定期限内未能开通服务，甲方有权发起违约退款申请，乙方应在 3 个工作日内全额原路退还款项。',
-  },
-  {
-    id: 'blueprint',
-    label: '服务蓝图表格',
-    content: `| 阶段 | 客户旅程 / 前台活动 | 业务凭证 | 凭证类型 | 当事人 | 标的物 |
-| :--- | :--- | :--- | :--- | :--- | :--- |
-| 合约前阶段 | 提交采购意向 | 商品询价单 | rfp | 甲方采购员 | 采购物资 |
-| 合约前阶段 | 提供商品报价 | 商品报价单 | proposal | 乙方销售 | 采购物资 |
-| 合约确立 | 签署采购协议 | 采购框架合同 | contract | 甲方代表, 乙方代表 | 采购物资 |
-| 履约交付 | 提交付款申请 | 支付申请单 | request | 甲方财务 | 采购物资 |
-| 履约交付 | 确认款项到账 | 支付确认单 | confirmation | 乙方财务 | 采购物资 |
-| 履约交付 | 提供转账凭据 | 银行回单 | evidence | 甲方财务 | 采购物资 |`,
-  },
-];
+import { INGESTION_PRESETS } from './presets';
 
 export interface IngestDraftModalProps {
   projects: Pick<
@@ -194,7 +175,7 @@ export const IngestDraftModal = ({
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <span className="text-xs text-muted-foreground">示例</span>
-            {PRESETS.map((preset) => (
+            {INGESTION_PRESETS.map((preset) => (
               <Button
                 type="button"
                 size="xs"

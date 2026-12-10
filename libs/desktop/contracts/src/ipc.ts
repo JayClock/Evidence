@@ -113,6 +113,7 @@ export interface EvidenceDesktopApi {
     openEditorWindow: (
       rootPath: string,
       initialPrompt?: string,
+      startAiDraft?: boolean,
     ) => Promise<void>;
     /** Read-only authoring preview; it never triggers disk sync. */
     deliveryLivePreview: (

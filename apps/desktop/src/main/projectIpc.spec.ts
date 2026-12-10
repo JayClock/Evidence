@@ -215,7 +215,7 @@ describe('project persistence IPC', () => {
         invoke(channels.openEditorWindow, dashboard, root, source),
       ).rejects.toThrow('renderer unavailable');
       expect(listEditorWindows()).toHaveLength(0);
-      await invoke(channels.openEditorWindow, dashboard, root, source);
+      await invoke(channels.openEditorWindow, dashboard, root, source, false);
       expect(mocks.loadURL).toHaveBeenLastCalledWith(
         `evidence://app/index.html#/editor?rootPath=${encodeURIComponent(root)}`,
       );
@@ -230,7 +230,11 @@ describe('project persistence IPC', () => {
         contents,
         root,
       );
-      expect(opened).toMatchObject({ success: true, initialPrompt: source });
+      expect(opened).toMatchObject({
+        success: true,
+        initialPrompt: source,
+        startAiDraft: false,
+      });
       expect(JSON.stringify(await projectStore.open(root))).not.toContain(
         '开通确认函',
       );

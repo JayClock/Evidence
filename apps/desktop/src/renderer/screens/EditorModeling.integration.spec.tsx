@@ -202,6 +202,32 @@ describe('Editor modeling and patch review', () => {
     expect(api.calls.prompt).toHaveLength(1);
   });
 
+  it('keeps a source-only handoff unsent even when the editor has a configured model', async () => {
+    const source = '合同要求提交交付请求并出具验收证明。';
+    const api = installDesktopApi({
+      openResult: {
+        success: true,
+        project: projectSummary(),
+        document: createEmptyDomainModel(),
+        issues: [],
+        initialPrompt: source,
+        startAiDraft: false,
+      },
+    });
+    render(
+      <AiConfigurationProvider>
+        <EditorScreen rootPath="/models/procurement" />
+      </AiConfigurationProvider>,
+    );
+    expect(
+      await screen.findByRole('region', { name: '画布 AI 对话' }),
+    ).toBeVisible();
+    expect(screen.getByRole('textbox', { name: '业务场景' })).toHaveValue(
+      source,
+    );
+    expect(api.calls.prompt).toHaveLength(0);
+  });
+
   it.each([true, false])(
     'keeps an unsent imported source in the composer when the agent is unavailable (configured: %s)',
     async (configured) => {

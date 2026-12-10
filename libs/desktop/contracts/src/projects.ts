@@ -23,17 +23,22 @@ export interface ProjectSourceIssue {
   code?: string;
 }
 
+export interface ProjectSourceHandoff {
+  /** Transient source passed only to the newly opened editor window. */
+  initialPrompt: string;
+  /** False keeps the source in the composer without submitting it. */
+  startAiDraft?: boolean;
+}
+
 export type OpenProjectResult =
-  | {
+  | ({
       success: true;
       project: EvidenceProjectSummary;
       document: DomainModelDocument;
       issues: readonly ProjectSourceIssue[];
       sourceDigest?: string;
       persistenceId?: string;
-      /** Transient source passed only to the newly opened editor window. */
-      initialPrompt?: string;
-    }
+    } & Partial<ProjectSourceHandoff>)
   | { success: false; error: string };
 
 export interface LivePersistenceInput {

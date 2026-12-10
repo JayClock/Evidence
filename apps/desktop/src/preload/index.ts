@@ -133,11 +133,12 @@ const api: EvidenceDesktopApi = {
         EVIDENCE_IPC_CHANNELS.projectsResolveDefaultPath,
         name,
       ),
-    openEditorWindow: (rootPath, initialPrompt) =>
+    openEditorWindow: (rootPath, initialPrompt, startAiDraft) =>
       ipcRenderer.invoke(
         EVIDENCE_IPC_CHANNELS.openEditorWindow,
         rootPath,
         initialPrompt,
+        startAiDraft,
       ),
     deliveryLivePreview: (input) =>
       ipcRenderer.invoke(EVIDENCE_IPC_CHANNELS.deliveryLivePreview, input),

@@ -43,12 +43,13 @@ import { useWorkspaceCommands } from './editor/useWorkspaceCommands';
 
 export const EditorScreen = ({ rootPath }: { rootPath: string }) => (
   <ProjectLoader key={rootPath} rootPath={rootPath}>
-    {({ project, document, persistenceId, initialPrompt }) => (
+    {({ project, document, persistenceId, initialPrompt, startAiDraft }) => (
       <EditorWorkspace
         project={project}
         initialDocument={document}
         persistenceId={persistenceId}
         initialPrompt={initialPrompt}
+        startAiDraft={startAiDraft}
       />
     )}
   </ProjectLoader>
@@ -59,6 +60,7 @@ interface EditorWorkspaceProps {
   initialDocument: DomainModelDocument;
   persistenceId?: string;
   initialPrompt?: string;
+  startAiDraft?: boolean;
 }
 
 const EditorWorkspace = ({
@@ -66,6 +68,7 @@ const EditorWorkspace = ({
   initialDocument,
   persistenceId,
   initialPrompt,
+  startAiDraft,
 }: EditorWorkspaceProps) => {
   const [model] = useState(() =>
     createModelSession({ document: initialDocument }),
@@ -344,6 +347,7 @@ const EditorWorkspace = ({
                   >
                     <EditorCanvasStage
                       initialPrompt={initialPrompt}
+                      startAiDraft={startAiDraft}
                       state={state}
                       surfaces={surfaces}
                       navigation={navigation}
