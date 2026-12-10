@@ -1,0 +1,117 @@
+{
+  "additionalProperties": false,
+  "description": "读取资源详情",
+  "examples": [
+    {
+      "_links": {
+        "curies": [
+          {
+            "href": "https://evidence.local/rels/{rel}",
+            "name": "ev",
+            "templated": true
+          }
+        ],
+        "self": {
+          "href": "/api-subscriptions/{contractId}",
+          "templated": true
+        }
+      },
+      "id": "within-quota-and-overage-paid-subscribe",
+      "included": 100,
+      "limit": 500,
+      "plan": "api-standard",
+      "signed_at": "2026-09-01T09:00:00Z",
+      "tier_one_rate": 2,
+      "tier_two_rate": 4
+    }
+  ],
+  "properties": {
+    "_links": {
+      "$ref": "./HALLinks.json"
+    },
+    "id": {
+      "description": "凭证编号",
+      "readOnly": true,
+      "type": "string"
+    },
+    "included": {
+      "anyOf": [
+        {
+          "maximum": 9007199254740991,
+          "minimum": -9007199254740991,
+          "type": "integer"
+        },
+        {
+          "pattern": "^(?:0|-?[1-9][0-9]*)$",
+          "type": "string"
+        }
+      ],
+      "description": "账期基础额度"
+    },
+    "limit": {
+      "anyOf": [
+        {
+          "maximum": 9007199254740991,
+          "minimum": -9007199254740991,
+          "type": "integer"
+        },
+        {
+          "pattern": "^(?:0|-?[1-9][0-9]*)$",
+          "type": "string"
+        }
+      ],
+      "description": "账期用量硬上限"
+    },
+    "plan": {
+      "description": "套餐编码",
+      "type": "string"
+    },
+    "signed_at": {
+      "description": "签订时间",
+      "format": "date-time",
+      "readOnly": true,
+      "type": "string"
+    },
+    "tier_one_rate": {
+      "anyOf": [
+        {
+          "maximum": 9007199254740991,
+          "minimum": -9007199254740991,
+          "type": "integer"
+        },
+        {
+          "pattern": "^(?:0|-?[1-9][0-9]*)$",
+          "type": "string"
+        }
+      ],
+      "description": "超额首档单价（分）",
+      "readOnly": true
+    },
+    "tier_two_rate": {
+      "anyOf": [
+        {
+          "maximum": 9007199254740991,
+          "minimum": -9007199254740991,
+          "type": "integer"
+        },
+        {
+          "pattern": "^(?:0|-?[1-9][0-9]*)$",
+          "type": "string"
+        }
+      ],
+      "description": "超额次档单价（分）",
+      "readOnly": true
+    }
+  },
+  "required": [
+    "id",
+    "signed_at",
+    "plan",
+    "included",
+    "limit",
+    "tier_one_rate",
+    "tier_two_rate",
+    "_links"
+  ],
+  "type": "object"
+}

@@ -1,0 +1,178 @@
+{
+  "post": {
+    "operationId": "signContractApiSubscription",
+    "parameters": [],
+    "requestBody": {
+      "content": {
+        "application/json": {
+          "examples": {
+            "route_sign_contract_api-subscription_within-quota-and-overage-paid_subscribe_1": {
+              "$ref": "../components/examples/route_sign_contract_api-subscription_within-quota-and-overage-paid_subscribe_1_7192f7459a5a.json"
+            }
+          },
+          "schema": {
+            "additionalProperties": false,
+            "properties": {
+              "included": {
+                "anyOf": [
+                  {
+                    "maximum": 9007199254740991,
+                    "minimum": -9007199254740991,
+                    "type": "integer"
+                  },
+                  {
+                    "pattern": "^(?:0|-?[1-9][0-9]*)$",
+                    "type": "string"
+                  }
+                ],
+                "description": "账期基础额度"
+              },
+              "limit": {
+                "anyOf": [
+                  {
+                    "maximum": 9007199254740991,
+                    "minimum": -9007199254740991,
+                    "type": "integer"
+                  },
+                  {
+                    "pattern": "^(?:0|-?[1-9][0-9]*)$",
+                    "type": "string"
+                  }
+                ],
+                "description": "账期用量硬上限"
+              },
+              "plan": {
+                "description": "套餐编码",
+                "type": "string"
+              }
+            },
+            "required": [
+              "plan",
+              "included",
+              "limit"
+            ],
+            "type": "object"
+          }
+        }
+      },
+      "required": true
+    },
+    "responses": {
+      "201": {
+        "content": {
+          "application/hal+json": {
+            "examples": {
+              "route_sign_contract_api-subscription_within-quota-and-overage-paid_subscribe_1": {
+                "$ref": "../components/examples/route_sign_contract_api-subscription_within-quota-and-overage-paid_subscribe_1_9e9d1d82920f.json"
+              }
+            },
+            "schema": {
+              "$ref": "../components/schemas/contract_api-subscription.json"
+            }
+          }
+        },
+        "description": "签署企业用量订阅，双方权责自此成立",
+        "headers": {
+          "Location": {
+            "description": "新凭证地址",
+            "required": true,
+            "schema": {
+              "format": "uri-reference",
+              "type": "string"
+            }
+          }
+        }
+      },
+      "400": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "../components/schemas/ErrorResponse.json"
+            }
+          }
+        },
+        "description": "请求语法或媒体类型无效"
+      },
+      "401": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "../components/schemas/ErrorResponse.json"
+            }
+          }
+        },
+        "description": "缺少有效的认证凭据"
+      },
+      "403": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "../components/schemas/ErrorResponse.json"
+            }
+          }
+        },
+        "description": "调用方业务角色无权执行此操作"
+      },
+      "404": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "../components/schemas/ErrorResponse.json"
+            }
+          }
+        },
+        "description": "资源不存在"
+      },
+      "409": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "../components/schemas/ErrorResponse.json"
+            }
+          }
+        },
+        "description": "业务窗口已关闭或资源状态冲突"
+      },
+      "422": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "../components/schemas/ErrorResponse.json"
+            }
+          }
+        },
+        "description": "输入内容或业务角色不成立"
+      },
+      "502": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "../components/schemas/ErrorResponse.json"
+            }
+          }
+        },
+        "description": "能力提供方返回不符合契约的结果"
+      },
+      "503": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "../components/schemas/ErrorResponse.json"
+            }
+          }
+        },
+        "description": "能力服务暂时不可用"
+      }
+    },
+    "security": [
+      {
+        "ActorHeader": [],
+        "RoleHeader": []
+      }
+    ],
+    "summary": "签署企业用量订阅，双方权责自此成立",
+    "tags": [
+      "flow:signing"
+    ]
+  }
+}

@@ -1,0 +1,66 @@
+{
+  "type": "entity",
+  "id": "351bebaa-63ad-53cb-a866-66e24ea3bcd4",
+  "category": "evidence",
+  "kind": "contract",
+  "key": "contract.venue-booking",
+  "name": "Venue Booking",
+  "label": "场地预订合同",
+  "contextRef": "64124c83-d61a-5260-a54f-b5196d34bb8d",
+  "roleRefs": [
+    "03c3b18c-5024-5299-a35a-e9b0d740ee33",
+    "a8359a02-949a-5476-a85d-ee02bf3d5750"
+  ],
+  "attributes": [
+    {
+      "name": "id",
+      "label": "凭证编号",
+      "meaning": "凭证编号",
+      "valueType": "id",
+      "required": true
+    },
+    {
+      "name": "signed_at",
+      "label": "签订时间",
+      "meaning": "签订时间",
+      "valueType": "timestamp",
+      "required": true,
+      "keyData": true,
+      "timeRole": "occurrence"
+    },
+    {
+      "name": "slot_id",
+      "label": "场地档期编号",
+      "meaning": "场地档期编号",
+      "valueType": "id",
+      "required": true
+    },
+    {
+      "name": "check_in_at",
+      "label": "预约使用时间",
+      "meaning": "预约使用时间",
+      "valueType": "timestamp",
+      "required": true
+    },
+    {
+      "name": "deposit_minor",
+      "label": "押金（分）",
+      "meaning": "押金（分）",
+      "valueType": "int",
+      "required": true
+    },
+    {
+      "name": "hold_id",
+      "label": "占位编号",
+      "meaning": "占位编号",
+      "valueType": "id",
+      "required": true,
+      "source": {
+        "kind": "capability-output",
+        "roleRef": "8d00fd6a-8eaf-5b06-a82d-79d5b952163f",
+        "operation": "hold_slot",
+        "output": "hold_id"
+      }
+    }
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "type": "relationship",
+  "id": "relation.confirmation.statement-request.billing",
+  "kind": "references",
+  "sourceRef": "e6239336-288f-59ed-a143-af258cb33303",
+  "targetRef": "2d49a039-8655-52c2-ad87-200281de8db1",
+  "label": "凭用量账单确认账期结算申请",
+  "sourceCardinality": {
+    "min": 0,
+    "max": 1
+  },
+  "targetCardinality": {
+    "min": 1,
+    "max": 1
+  }
+}

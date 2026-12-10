@@ -1,0 +1,49 @@
+{
+  "description": "预订人签署合同，库存分配器锁定场地档期，押金为 800 元。",
+  "summary": "late-cancel-within-24h#prior-book",
+  "value": {
+    "_links": {
+      "curies": [
+        {
+          "href": "https://evidence.local/rels/{rel}",
+          "name": "ev",
+          "templated": true
+        }
+      ],
+      "ev:child-cancellation": {
+        "href": "/venue-bookings/{contractId}/cancellation",
+        "templated": true
+      },
+      "ev:child-check-in": {
+        "href": "/venue-bookings/{contractId}/check-in",
+        "templated": true
+      },
+      "ev:child-deposit": {
+        "href": "/venue-bookings/{contractId}/deposit",
+        "templated": true
+      },
+      "ev:request-cancellation": {
+        "href": "/venue-bookings/{contractId}/cancellation",
+        "templated": true
+      },
+      "ev:request-check-in": {
+        "href": "/venue-bookings/{contractId}/check-in",
+        "templated": true
+      },
+      "ev:request-deposit": {
+        "href": "/venue-bookings/{contractId}/deposit",
+        "templated": true
+      },
+      "self": {
+        "href": "/venue-bookings/{contractId}",
+        "templated": true
+      }
+    },
+    "check_in_at": "2026-09-02T09:00:00Z",
+    "deposit_minor": 80000,
+    "hold_id": "hold-prior-2",
+    "id": "late-cancel-within-24h-prior-book",
+    "signed_at": "2026-09-01T09:00:00Z",
+    "slot_id": "slot-prior-2"
+  }
+}

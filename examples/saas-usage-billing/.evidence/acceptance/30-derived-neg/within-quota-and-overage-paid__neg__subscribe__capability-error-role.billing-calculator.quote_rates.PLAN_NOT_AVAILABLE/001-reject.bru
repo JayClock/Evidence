@@ -1,0 +1,41 @@
+meta {
+  name: within-quota-and-overage-paid__neg__subscribe__capability-error-role.billing-calculator.quote_rates.PLAN_NOT_AVAILABLE#reject
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{host}}/api-subscriptions
+  body: json
+  auth: none
+}
+
+headers {
+  Accept: application/hal+json, application/json
+  Content-Type: application/json
+  x-evidence-role: 05982cea-6ecd-5ab6-aef2-0f989b6b4db8
+  x-evidence-actor: primary
+  x-evidence-asof: {{asOf}}
+}
+
+body:json {
+  {
+    "included": 100,
+    "limit": 500,
+    "plan": "api-standard"
+  }
+}
+
+assert {
+  res.status: eq 409
+  res.body?.capabilityRef?.errorCode: eq "PLAN_NOT_AVAILABLE"
+  res.body?.capabilityRef?.operation: eq "quote_rates"
+  res.body?.capabilityRef?.retryable: eq false
+  res.body?.capabilityRef?.roleRef: eq "0d5acb97-064d-505b-af78-8e2411f0be18"
+  res.body?.code: eq "capability.rejected"
+}
+
+settings {
+  followRedirects: false
+  timeout: 5000
+}

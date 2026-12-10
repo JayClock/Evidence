@@ -1,0 +1,57 @@
+{
+  "type": "entity",
+  "id": "0a77f0e9-23de-5690-a664-f2949aac14df",
+  "category": "evidence",
+  "kind": "other_evidence",
+  "key": "evidence.loss-assessment",
+  "name": "Loss Assessment",
+  "label": "独立定损单",
+  "contextRef": "42ded521-cfd9-5647-ae99-fa77b06d7084",
+  "responsibleRoleRef": "717fc96c-694d-5cd7-ae7a-323dfbc9049a",
+  "attributes": [
+    {
+      "name": "id",
+      "label": "凭证编号",
+      "meaning": "凭证编号",
+      "valueType": "id",
+      "required": true
+    },
+    {
+      "name": "created_at",
+      "label": "材料出具时间",
+      "meaning": "材料出具时间",
+      "valueType": "timestamp",
+      "required": true,
+      "timeRole": "occurrence",
+      "keyData": true
+    },
+    {
+      "name": "archive_ref",
+      "label": "原件归档编号",
+      "meaning": "原件归档编号",
+      "valueType": "id",
+      "required": true
+    },
+    {
+      "name": "accident_code",
+      "label": "事故编号",
+      "meaning": "事故编号",
+      "valueType": "id",
+      "required": true
+    },
+    {
+      "name": "issuer",
+      "label": "独立定损机构",
+      "meaning": "独立定损机构",
+      "valueType": "string",
+      "required": true
+    },
+    {
+      "name": "loss_minor",
+      "label": "核定损失（分）",
+      "meaning": "核定损失（分）",
+      "valueType": "int",
+      "required": true
+    }
+  ]
+}

@@ -1,0 +1,25 @@
+{
+  "description": "申请人提交维修方出具的同事故票据。",
+  "summary": "approved-claim-payout#invoice",
+  "value": {
+    "_links": {
+      "curies": [
+        {
+          "href": "https://evidence.local/rels/{rel}",
+          "name": "ev",
+          "templated": true
+        }
+      ],
+      "self": {
+        "href": "/invoice-verification-confirmations/{invoiceVerificationConfirmationId}",
+        "templated": true
+      }
+    },
+    "accident_code": "incident-001",
+    "confirmed_at": "2026-09-04T09:00:00Z",
+    "id": "approved-claim-payout-invoice",
+    "invoice_minor": 800000,
+    "issuer": "设备维修商",
+    "proof_ref": "invoice-392"
+  }
+}

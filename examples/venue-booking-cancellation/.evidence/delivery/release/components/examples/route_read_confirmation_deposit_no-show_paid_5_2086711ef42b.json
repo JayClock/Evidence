@@ -1,0 +1,41 @@
+{
+  "description": "预订人付款并登记 800 元到账回执。",
+  "summary": "no-show#paid",
+  "value": {
+    "_links": {
+      "curies": [
+        {
+          "href": "https://evidence.local/rels/{rel}",
+          "name": "ev",
+          "templated": true
+        }
+      ],
+      "ev:contract": {
+        "href": "/venue-bookings/{contractId}",
+        "templated": true
+      },
+      "ev:request": [
+        {
+          "href": "/deposit-requests/{depositRequestId}",
+          "name": "request.deposit",
+          "templated": true
+        }
+      ],
+      "ev:request-cancellation": {
+        "href": "/venue-bookings/{contractId}/cancellation",
+        "templated": true
+      },
+      "ev:request-check-in": {
+        "href": "/venue-bookings/{contractId}/check-in",
+        "templated": true
+      },
+      "self": {
+        "href": "/deposit-confirmations/{depositConfirmationId}",
+        "templated": true
+      }
+    },
+    "confirmed_at": "2026-09-01T11:00:00Z",
+    "id": "no-show-paid",
+    "paid_minor": 80000
+  }
+}

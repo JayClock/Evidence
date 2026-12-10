@@ -1,0 +1,35 @@
+meta {
+  name: approved-claim-payout__neg__invoice-request__input-forbidden-field-expired_at#reject
+  type: http
+  seq: 12
+}
+
+post {
+  url: {{host}}/coverages/{{capture_46_1_1}}/invoice-verification
+  body: json
+  auth: none
+}
+
+headers {
+  Accept: application/hal+json, application/json
+  Content-Type: application/json
+  x-evidence-role: 717fc96c-694d-5cd7-ae7a-323dfbc9049a
+  x-evidence-actor: primary
+  x-evidence-asof: {{asOf_7}}
+}
+
+body:json {
+  {
+    "expired_at": "forged-value"
+  }
+}
+
+assert {
+  res.status: eq 422
+  res.body?.code: eq "input.forbiddenField"
+}
+
+settings {
+  followRedirects: false
+  timeout: 5000
+}

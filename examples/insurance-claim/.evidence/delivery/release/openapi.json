@@ -1,0 +1,608 @@
+{
+  "components": {
+    "examples": {
+      "route_confirm_confirmation_claim-intake_approved-claim-payout_accepted_1_0d884f6051b1": {
+        "$ref": "./components/examples/route_confirm_confirmation_claim-intake_approved-claim-payout_accepted_1_0d884f6051b1.json"
+      },
+      "route_confirm_confirmation_claim-intake_approved-claim-payout_accepted_1_dcc2d06a41c0": {
+        "$ref": "./components/examples/route_confirm_confirmation_claim-intake_approved-claim-payout_accepted_1_dcc2d06a41c0.json"
+      },
+      "route_confirm_confirmation_claim-intake_rejected-and-reconsidered-claim_accepted_2_84d2084fca3d": {
+        "$ref": "./components/examples/route_confirm_confirmation_claim-intake_rejected-and-reconsidered-claim_accepted_2_84d2084fca3d.json"
+      },
+      "route_confirm_confirmation_claim-intake_rejected-and-reconsidered-claim_accepted_2_a6abd2c496cc": {
+        "$ref": "./components/examples/route_confirm_confirmation_claim-intake_rejected-and-reconsidered-claim_accepted_2_a6abd2c496cc.json"
+      },
+      "route_confirm_confirmation_decision_approved-claim-payout_approved_1_c1affcedf63e": {
+        "$ref": "./components/examples/route_confirm_confirmation_decision_approved-claim-payout_approved_1_c1affcedf63e.json"
+      },
+      "route_confirm_confirmation_decision_approved-claim-payout_approved_1_ceadbd3c1e89": {
+        "$ref": "./components/examples/route_confirm_confirmation_decision_approved-claim-payout_approved_1_ceadbd3c1e89.json"
+      },
+      "route_confirm_confirmation_decision_rejected-and-reconsidered-claim_approved_3_94c5a10bff91": {
+        "$ref": "./components/examples/route_confirm_confirmation_decision_rejected-and-reconsidered-claim_approved_3_94c5a10bff91.json"
+      },
+      "route_confirm_confirmation_decision_rejected-and-reconsidered-claim_approved_3_a9cdcbc824b5": {
+        "$ref": "./components/examples/route_confirm_confirmation_decision_rejected-and-reconsidered-claim_approved_3_a9cdcbc824b5.json"
+      },
+      "route_confirm_confirmation_decision_rejected-and-reconsidered-claim_denied_2_355d68150d4e": {
+        "$ref": "./components/examples/route_confirm_confirmation_decision_rejected-and-reconsidered-claim_denied_2_355d68150d4e.json"
+      },
+      "route_confirm_confirmation_decision_rejected-and-reconsidered-claim_denied_2_6932f6d00c37": {
+        "$ref": "./components/examples/route_confirm_confirmation_decision_rejected-and-reconsidered-claim_denied_2_6932f6d00c37.json"
+      },
+      "route_confirm_confirmation_incident-registration_approved-claim-payout_report_1_8a21d5c9cc99": {
+        "$ref": "./components/examples/route_confirm_confirmation_incident-registration_approved-claim-payout_report_1_8a21d5c9cc99.json"
+      },
+      "route_confirm_confirmation_incident-registration_approved-claim-payout_report_1_d1f1f46043f3": {
+        "$ref": "./components/examples/route_confirm_confirmation_incident-registration_approved-claim-payout_report_1_d1f1f46043f3.json"
+      },
+      "route_confirm_confirmation_incident-registration_rejected-and-reconsidered-claim_report_2_675d8ea93101": {
+        "$ref": "./components/examples/route_confirm_confirmation_incident-registration_rejected-and-reconsidered-claim_report_2_675d8ea93101.json"
+      },
+      "route_confirm_confirmation_incident-registration_rejected-and-reconsidered-claim_report_2_8263f8eb765a": {
+        "$ref": "./components/examples/route_confirm_confirmation_incident-registration_rejected-and-reconsidered-claim_report_2_8263f8eb765a.json"
+      },
+      "route_confirm_confirmation_invoice-verification_approved-claim-payout_invoice_1_23cea7452e18": {
+        "$ref": "./components/examples/route_confirm_confirmation_invoice-verification_approved-claim-payout_invoice_1_23cea7452e18.json"
+      },
+      "route_confirm_confirmation_invoice-verification_approved-claim-payout_invoice_1_5bf1c26060fc": {
+        "$ref": "./components/examples/route_confirm_confirmation_invoice-verification_approved-claim-payout_invoice_1_5bf1c26060fc.json"
+      },
+      "route_confirm_confirmation_invoice-verification_rejected-and-reconsidered-claim_invoice_2_04f29a147e18": {
+        "$ref": "./components/examples/route_confirm_confirmation_invoice-verification_rejected-and-reconsidered-claim_invoice_2_04f29a147e18.json"
+      },
+      "route_confirm_confirmation_invoice-verification_rejected-and-reconsidered-claim_invoice_2_f7c37d3b4abd": {
+        "$ref": "./components/examples/route_confirm_confirmation_invoice-verification_rejected-and-reconsidered-claim_invoice_2_f7c37d3b4abd.json"
+      },
+      "route_confirm_confirmation_loss-verification_approved-claim-payout_estimate_1_10ae91390b07": {
+        "$ref": "./components/examples/route_confirm_confirmation_loss-verification_approved-claim-payout_estimate_1_10ae91390b07.json"
+      },
+      "route_confirm_confirmation_loss-verification_approved-claim-payout_estimate_1_1737d8a820e3": {
+        "$ref": "./components/examples/route_confirm_confirmation_loss-verification_approved-claim-payout_estimate_1_1737d8a820e3.json"
+      },
+      "route_confirm_confirmation_loss-verification_rejected-and-reconsidered-claim_estimate_2_53160e8331dc": {
+        "$ref": "./components/examples/route_confirm_confirmation_loss-verification_rejected-and-reconsidered-claim_estimate_2_53160e8331dc.json"
+      },
+      "route_confirm_confirmation_loss-verification_rejected-and-reconsidered-claim_estimate_2_f27f21021779": {
+        "$ref": "./components/examples/route_confirm_confirmation_loss-verification_rejected-and-reconsidered-claim_estimate_2_f27f21021779.json"
+      },
+      "route_confirm_confirmation_payout_approved-claim-payout_paid_1_6130e0a08417": {
+        "$ref": "./components/examples/route_confirm_confirmation_payout_approved-claim-payout_paid_1_6130e0a08417.json"
+      },
+      "route_confirm_confirmation_payout_approved-claim-payout_paid_1_eafafb7f3c97": {
+        "$ref": "./components/examples/route_confirm_confirmation_payout_approved-claim-payout_paid_1_eafafb7f3c97.json"
+      },
+      "route_confirm_confirmation_payout_rejected-and-reconsidered-claim_paid_2_1d025e840577": {
+        "$ref": "./components/examples/route_confirm_confirmation_payout_rejected-and-reconsidered-claim_paid_2_1d025e840577.json"
+      },
+      "route_confirm_confirmation_payout_rejected-and-reconsidered-claim_paid_2_49a16f97bc46": {
+        "$ref": "./components/examples/route_confirm_confirmation_payout_rejected-and-reconsidered-claim_paid_2_49a16f97bc46.json"
+      },
+      "route_ledger_request_assessment_approved-claim-payout_review_1_bc8293768dbf": {
+        "$ref": "./components/examples/route_ledger_request_assessment_approved-claim-payout_review_1_bc8293768dbf.json"
+      },
+      "route_ledger_request_assessment_rejected-and-reconsidered-claim_appeal_3_44080a635562": {
+        "$ref": "./components/examples/route_ledger_request_assessment_rejected-and-reconsidered-claim_appeal_3_44080a635562.json"
+      },
+      "route_ledger_request_assessment_rejected-and-reconsidered-claim_first-review_2_6d0b50109fd1": {
+        "$ref": "./components/examples/route_ledger_request_assessment_rejected-and-reconsidered-claim_first-review_2_6d0b50109fd1.json"
+      },
+      "route_read-from-contract_coverage_request_claim_approved-claim-payout_claim_1_77236b793aee": {
+        "$ref": "./components/examples/route_read-from-contract_coverage_request_claim_approved-claim-payout_claim_1_77236b793aee.json"
+      },
+      "route_read-from-contract_coverage_request_claim_rejected-and-reconsidered-claim_claim_2_e1467e1c035f": {
+        "$ref": "./components/examples/route_read-from-contract_coverage_request_claim_rejected-and-reconsidered-claim_claim_2_e1467e1c035f.json"
+      },
+      "route_read-from-contract_coverage_request_incident-registration_approved-claim-payout_report-request_1_c398bcd2b53d": {
+        "$ref": "./components/examples/route_read-from-contract_coverage_request_incident-registration_approved-claim-payout_report-request_1_c398bcd2b53d.json"
+      },
+      "route_read-from-contract_coverage_request_incident-registration_rejected-and-reconsidered-claim_report-request_2_427910e5f250": {
+        "$ref": "./components/examples/route_read-from-contract_coverage_request_incident-registration_rejected-and-reconsidered-claim_report-request_2_427910e5f250.json"
+      },
+      "route_read-from-contract_coverage_request_invoice-verification_approved-claim-payout_invoice-request_1_be490e16fe0a": {
+        "$ref": "./components/examples/route_read-from-contract_coverage_request_invoice-verification_approved-claim-payout_invoice-request_1_be490e16fe0a.json"
+      },
+      "route_read-from-contract_coverage_request_invoice-verification_rejected-and-reconsidered-claim_invoice-request_2_171f670cd4ea": {
+        "$ref": "./components/examples/route_read-from-contract_coverage_request_invoice-verification_rejected-and-reconsidered-claim_invoice-request_2_171f670cd4ea.json"
+      },
+      "route_read-from-contract_coverage_request_loss-verification_approved-claim-payout_estimate-request_1_d938f6e5e892": {
+        "$ref": "./components/examples/route_read-from-contract_coverage_request_loss-verification_approved-claim-payout_estimate-request_1_d938f6e5e892.json"
+      },
+      "route_read-from-contract_coverage_request_loss-verification_rejected-and-reconsidered-claim_estimate-request_2_9282ab0b435b": {
+        "$ref": "./components/examples/route_read-from-contract_coverage_request_loss-verification_rejected-and-reconsidered-claim_estimate-request_2_9282ab0b435b.json"
+      },
+      "route_read-from-contract_coverage_request_payout_approved-claim-payout_payout_1_c54fee11790e": {
+        "$ref": "./components/examples/route_read-from-contract_coverage_request_payout_approved-claim-payout_payout_1_c54fee11790e.json"
+      },
+      "route_read-from-contract_coverage_request_payout_rejected-and-reconsidered-claim_payout_2_fe3b5ec0211a": {
+        "$ref": "./components/examples/route_read-from-contract_coverage_request_payout_rejected-and-reconsidered-claim_payout_2_fe3b5ec0211a.json"
+      },
+      "route_read-from-request_assessment_confirmation_decision_approved-claim-payout_approved_1_0c3f6b811a03": {
+        "$ref": "./components/examples/route_read-from-request_assessment_confirmation_decision_approved-claim-payout_approved_1_0c3f6b811a03.json"
+      },
+      "route_read-from-request_assessment_confirmation_decision_rejected-and-reconsidered-claim_approved_3_7d8bcb587990": {
+        "$ref": "./components/examples/route_read-from-request_assessment_confirmation_decision_rejected-and-reconsidered-claim_approved_3_7d8bcb587990.json"
+      },
+      "route_read-from-request_assessment_confirmation_decision_rejected-and-reconsidered-claim_denied_2_1c9f777ae322": {
+        "$ref": "./components/examples/route_read-from-request_assessment_confirmation_decision_rejected-and-reconsidered-claim_denied_2_1c9f777ae322.json"
+      },
+      "route_read-from-request_claim_confirmation_claim-intake_approved-claim-payout_accepted_1_45873da91a77": {
+        "$ref": "./components/examples/route_read-from-request_claim_confirmation_claim-intake_approved-claim-payout_accepted_1_45873da91a77.json"
+      },
+      "route_read-from-request_claim_confirmation_claim-intake_rejected-and-reconsidered-claim_accepted_2_e5560aa7cc77": {
+        "$ref": "./components/examples/route_read-from-request_claim_confirmation_claim-intake_rejected-and-reconsidered-claim_accepted_2_e5560aa7cc77.json"
+      },
+      "route_read-from-request_incident-registration_confirmation_incident-registration_approved-claim-payout_report_1_19bf337bb7b2": {
+        "$ref": "./components/examples/route_read-from-request_incident-registration_confirmation_incident-registration_approved-claim-payout_report_1_19bf337bb7b2.json"
+      },
+      "route_read-from-request_incident-registration_confirmation_incident-registration_rejected-and-reconsidered-claim_report_2_860b30133f4f": {
+        "$ref": "./components/examples/route_read-from-request_incident-registration_confirmation_incident-registration_rejected-and-reconsidered-claim_report_2_860b30133f4f.json"
+      },
+      "route_read-from-request_invoice-verification_confirmation_invoice-verification_approved-claim-payout_invoice_1_2bd25c399f7b": {
+        "$ref": "./components/examples/route_read-from-request_invoice-verification_confirmation_invoice-verification_approved-claim-payout_invoice_1_2bd25c399f7b.json"
+      },
+      "route_read-from-request_invoice-verification_confirmation_invoice-verification_rejected-and-reconsidered-claim_invoice_2_03f7f88804a4": {
+        "$ref": "./components/examples/route_read-from-request_invoice-verification_confirmation_invoice-verification_rejected-and-reconsidered-claim_invoice_2_03f7f88804a4.json"
+      },
+      "route_read-from-request_loss-verification_confirmation_loss-verification_approved-claim-payout_estimate_1_d0d3f22742b0": {
+        "$ref": "./components/examples/route_read-from-request_loss-verification_confirmation_loss-verification_approved-claim-payout_estimate_1_d0d3f22742b0.json"
+      },
+      "route_read-from-request_loss-verification_confirmation_loss-verification_rejected-and-reconsidered-claim_estimate_2_b109496a4c1d": {
+        "$ref": "./components/examples/route_read-from-request_loss-verification_confirmation_loss-verification_rejected-and-reconsidered-claim_estimate_2_b109496a4c1d.json"
+      },
+      "route_read-from-request_payout_confirmation_payout_approved-claim-payout_paid_1_0f75d2a6e1bf": {
+        "$ref": "./components/examples/route_read-from-request_payout_confirmation_payout_approved-claim-payout_paid_1_0f75d2a6e1bf.json"
+      },
+      "route_read-from-request_payout_confirmation_payout_rejected-and-reconsidered-claim_paid_2_8d59ac6f740e": {
+        "$ref": "./components/examples/route_read-from-request_payout_confirmation_payout_rejected-and-reconsidered-claim_paid_2_8d59ac6f740e.json"
+      },
+      "route_read_confirmation_claim-intake_approved-claim-payout_accepted_1": {
+        "$ref": "./components/examples/route_read_confirmation_claim-intake_approved-claim-payout_accepted_1.json"
+      },
+      "route_read_confirmation_claim-intake_approved-claim-payout_accepted_1_42ce9a51b9ae": {
+        "$ref": "./components/examples/route_read_confirmation_claim-intake_approved-claim-payout_accepted_1_42ce9a51b9ae.json"
+      },
+      "route_read_confirmation_claim-intake_rejected-and-reconsidered-claim_accepted_2": {
+        "$ref": "./components/examples/route_read_confirmation_claim-intake_rejected-and-reconsidered-claim_accepted_2.json"
+      },
+      "route_read_confirmation_claim-intake_rejected-and-reconsidered-claim_accepted_2_983a1488d9dc": {
+        "$ref": "./components/examples/route_read_confirmation_claim-intake_rejected-and-reconsidered-claim_accepted_2_983a1488d9dc.json"
+      },
+      "route_read_confirmation_decision_approved-claim-payout_approved_1": {
+        "$ref": "./components/examples/route_read_confirmation_decision_approved-claim-payout_approved_1.json"
+      },
+      "route_read_confirmation_decision_approved-claim-payout_approved_1_6a51a926f1ac": {
+        "$ref": "./components/examples/route_read_confirmation_decision_approved-claim-payout_approved_1_6a51a926f1ac.json"
+      },
+      "route_read_confirmation_decision_rejected-and-reconsidered-claim_approved_3": {
+        "$ref": "./components/examples/route_read_confirmation_decision_rejected-and-reconsidered-claim_approved_3.json"
+      },
+      "route_read_confirmation_decision_rejected-and-reconsidered-claim_approved_3_7bb8d16a1813": {
+        "$ref": "./components/examples/route_read_confirmation_decision_rejected-and-reconsidered-claim_approved_3_7bb8d16a1813.json"
+      },
+      "route_read_confirmation_decision_rejected-and-reconsidered-claim_denied_2": {
+        "$ref": "./components/examples/route_read_confirmation_decision_rejected-and-reconsidered-claim_denied_2.json"
+      },
+      "route_read_confirmation_decision_rejected-and-reconsidered-claim_denied_2_9b748a543e83": {
+        "$ref": "./components/examples/route_read_confirmation_decision_rejected-and-reconsidered-claim_denied_2_9b748a543e83.json"
+      },
+      "route_read_confirmation_incident-registration_approved-claim-payout_report_1": {
+        "$ref": "./components/examples/route_read_confirmation_incident-registration_approved-claim-payout_report_1.json"
+      },
+      "route_read_confirmation_incident-registration_approved-claim-payout_report_1_35ca908ece94": {
+        "$ref": "./components/examples/route_read_confirmation_incident-registration_approved-claim-payout_report_1_35ca908ece94.json"
+      },
+      "route_read_confirmation_incident-registration_rejected-and-reconsidered-claim_report_2": {
+        "$ref": "./components/examples/route_read_confirmation_incident-registration_rejected-and-reconsidered-claim_report_2.json"
+      },
+      "route_read_confirmation_incident-registration_rejected-and-reconsidered-claim_report_2_edb8af1f388a": {
+        "$ref": "./components/examples/route_read_confirmation_incident-registration_rejected-and-reconsidered-claim_report_2_edb8af1f388a.json"
+      },
+      "route_read_confirmation_invoice-verification_approved-claim-payout_invoice_1": {
+        "$ref": "./components/examples/route_read_confirmation_invoice-verification_approved-claim-payout_invoice_1.json"
+      },
+      "route_read_confirmation_invoice-verification_approved-claim-payout_invoice_1_24c1bd84dbeb": {
+        "$ref": "./components/examples/route_read_confirmation_invoice-verification_approved-claim-payout_invoice_1_24c1bd84dbeb.json"
+      },
+      "route_read_confirmation_invoice-verification_rejected-and-reconsidered-claim_invoice_2": {
+        "$ref": "./components/examples/route_read_confirmation_invoice-verification_rejected-and-reconsidered-claim_invoice_2.json"
+      },
+      "route_read_confirmation_invoice-verification_rejected-and-reconsidered-claim_invoice_2_0c02d26705d4": {
+        "$ref": "./components/examples/route_read_confirmation_invoice-verification_rejected-and-reconsidered-claim_invoice_2_0c02d26705d4.json"
+      },
+      "route_read_confirmation_loss-verification_approved-claim-payout_estimate_1": {
+        "$ref": "./components/examples/route_read_confirmation_loss-verification_approved-claim-payout_estimate_1.json"
+      },
+      "route_read_confirmation_loss-verification_approved-claim-payout_estimate_1_b5fa3229091d": {
+        "$ref": "./components/examples/route_read_confirmation_loss-verification_approved-claim-payout_estimate_1_b5fa3229091d.json"
+      },
+      "route_read_confirmation_loss-verification_rejected-and-reconsidered-claim_estimate_2": {
+        "$ref": "./components/examples/route_read_confirmation_loss-verification_rejected-and-reconsidered-claim_estimate_2.json"
+      },
+      "route_read_confirmation_loss-verification_rejected-and-reconsidered-claim_estimate_2_e2ddd21ee2e6": {
+        "$ref": "./components/examples/route_read_confirmation_loss-verification_rejected-and-reconsidered-claim_estimate_2_e2ddd21ee2e6.json"
+      },
+      "route_read_confirmation_payout_approved-claim-payout_paid_1": {
+        "$ref": "./components/examples/route_read_confirmation_payout_approved-claim-payout_paid_1.json"
+      },
+      "route_read_confirmation_payout_approved-claim-payout_paid_1_5e1159b1d06b": {
+        "$ref": "./components/examples/route_read_confirmation_payout_approved-claim-payout_paid_1_5e1159b1d06b.json"
+      },
+      "route_read_confirmation_payout_rejected-and-reconsidered-claim_paid_2": {
+        "$ref": "./components/examples/route_read_confirmation_payout_rejected-and-reconsidered-claim_paid_2.json"
+      },
+      "route_read_confirmation_payout_rejected-and-reconsidered-claim_paid_2_c5d5a8128432": {
+        "$ref": "./components/examples/route_read_confirmation_payout_rejected-and-reconsidered-claim_paid_2_c5d5a8128432.json"
+      },
+      "route_read_contract_coverage_approved-claim-payout_policy_1": {
+        "$ref": "./components/examples/route_read_contract_coverage_approved-claim-payout_policy_1.json"
+      },
+      "route_read_contract_coverage_approved-claim-payout_policy_1_3bdb3cfaa64f": {
+        "$ref": "./components/examples/route_read_contract_coverage_approved-claim-payout_policy_1_3bdb3cfaa64f.json"
+      },
+      "route_read_contract_coverage_rejected-and-reconsidered-claim_policy_2": {
+        "$ref": "./components/examples/route_read_contract_coverage_rejected-and-reconsidered-claim_policy_2.json"
+      },
+      "route_read_contract_coverage_rejected-and-reconsidered-claim_policy_2_0397e436269e": {
+        "$ref": "./components/examples/route_read_contract_coverage_rejected-and-reconsidered-claim_policy_2_0397e436269e.json"
+      },
+      "route_read_request_assessment_approved-claim-payout_review_1": {
+        "$ref": "./components/examples/route_read_request_assessment_approved-claim-payout_review_1.json"
+      },
+      "route_read_request_assessment_approved-claim-payout_review_1_2f2825c90c4c": {
+        "$ref": "./components/examples/route_read_request_assessment_approved-claim-payout_review_1_2f2825c90c4c.json"
+      },
+      "route_read_request_assessment_rejected-and-reconsidered-claim_appeal_3": {
+        "$ref": "./components/examples/route_read_request_assessment_rejected-and-reconsidered-claim_appeal_3.json"
+      },
+      "route_read_request_assessment_rejected-and-reconsidered-claim_appeal_3_e398e6136ad6": {
+        "$ref": "./components/examples/route_read_request_assessment_rejected-and-reconsidered-claim_appeal_3_e398e6136ad6.json"
+      },
+      "route_read_request_assessment_rejected-and-reconsidered-claim_first-review_2": {
+        "$ref": "./components/examples/route_read_request_assessment_rejected-and-reconsidered-claim_first-review_2.json"
+      },
+      "route_read_request_assessment_rejected-and-reconsidered-claim_first-review_2_bf6421755214": {
+        "$ref": "./components/examples/route_read_request_assessment_rejected-and-reconsidered-claim_first-review_2_bf6421755214.json"
+      },
+      "route_read_request_claim_approved-claim-payout_claim_1": {
+        "$ref": "./components/examples/route_read_request_claim_approved-claim-payout_claim_1.json"
+      },
+      "route_read_request_claim_approved-claim-payout_claim_1_4a4d74961799": {
+        "$ref": "./components/examples/route_read_request_claim_approved-claim-payout_claim_1_4a4d74961799.json"
+      },
+      "route_read_request_claim_rejected-and-reconsidered-claim_claim_2": {
+        "$ref": "./components/examples/route_read_request_claim_rejected-and-reconsidered-claim_claim_2.json"
+      },
+      "route_read_request_claim_rejected-and-reconsidered-claim_claim_2_bb27a293c6d9": {
+        "$ref": "./components/examples/route_read_request_claim_rejected-and-reconsidered-claim_claim_2_bb27a293c6d9.json"
+      },
+      "route_read_request_incident-registration_approved-claim-payout_report-request_1": {
+        "$ref": "./components/examples/route_read_request_incident-registration_approved-claim-payout_report-request_1.json"
+      },
+      "route_read_request_incident-registration_approved-claim-payout_report-request_1_bf7b8ff69d40": {
+        "$ref": "./components/examples/route_read_request_incident-registration_approved-claim-payout_report-request_1_bf7b8ff69d40.json"
+      },
+      "route_read_request_incident-registration_rejected-and-reconsidered-claim_report-request_2": {
+        "$ref": "./components/examples/route_read_request_incident-registration_rejected-and-reconsidered-claim_report-request_2.json"
+      },
+      "route_read_request_incident-registration_rejected-and-reconsidered-claim_report-request_2_117c87b3aca6": {
+        "$ref": "./components/examples/route_read_request_incident-registration_rejected-and-reconsidered-claim_report-request_2_117c87b3aca6.json"
+      },
+      "route_read_request_invoice-verification_approved-claim-payout_invoice-request_1": {
+        "$ref": "./components/examples/route_read_request_invoice-verification_approved-claim-payout_invoice-request_1.json"
+      },
+      "route_read_request_invoice-verification_approved-claim-payout_invoice-request_1_f2a7fa022001": {
+        "$ref": "./components/examples/route_read_request_invoice-verification_approved-claim-payout_invoice-request_1_f2a7fa022001.json"
+      },
+      "route_read_request_invoice-verification_rejected-and-reconsidered-claim_invoice-request_2": {
+        "$ref": "./components/examples/route_read_request_invoice-verification_rejected-and-reconsidered-claim_invoice-request_2.json"
+      },
+      "route_read_request_invoice-verification_rejected-and-reconsidered-claim_invoice-request_2_2b499e300de2": {
+        "$ref": "./components/examples/route_read_request_invoice-verification_rejected-and-reconsidered-claim_invoice-request_2_2b499e300de2.json"
+      },
+      "route_read_request_loss-verification_approved-claim-payout_estimate-request_1": {
+        "$ref": "./components/examples/route_read_request_loss-verification_approved-claim-payout_estimate-request_1.json"
+      },
+      "route_read_request_loss-verification_approved-claim-payout_estimate-request_1_fff60092082d": {
+        "$ref": "./components/examples/route_read_request_loss-verification_approved-claim-payout_estimate-request_1_fff60092082d.json"
+      },
+      "route_read_request_loss-verification_rejected-and-reconsidered-claim_estimate-request_2": {
+        "$ref": "./components/examples/route_read_request_loss-verification_rejected-and-reconsidered-claim_estimate-request_2.json"
+      },
+      "route_read_request_loss-verification_rejected-and-reconsidered-claim_estimate-request_2_f6938d139143": {
+        "$ref": "./components/examples/route_read_request_loss-verification_rejected-and-reconsidered-claim_estimate-request_2_f6938d139143.json"
+      },
+      "route_read_request_payout_approved-claim-payout_payout_1": {
+        "$ref": "./components/examples/route_read_request_payout_approved-claim-payout_payout_1.json"
+      },
+      "route_read_request_payout_approved-claim-payout_payout_1_6d5ce67180c9": {
+        "$ref": "./components/examples/route_read_request_payout_approved-claim-payout_payout_1_6d5ce67180c9.json"
+      },
+      "route_read_request_payout_rejected-and-reconsidered-claim_payout_2": {
+        "$ref": "./components/examples/route_read_request_payout_rejected-and-reconsidered-claim_payout_2.json"
+      },
+      "route_read_request_payout_rejected-and-reconsidered-claim_payout_2_6f3a0bac6cfc": {
+        "$ref": "./components/examples/route_read_request_payout_rejected-and-reconsidered-claim_payout_2_6f3a0bac6cfc.json"
+      },
+      "route_request_request_assessment_approved-claim-payout_review_1_54c149f19735": {
+        "$ref": "./components/examples/route_request_request_assessment_approved-claim-payout_review_1_54c149f19735.json"
+      },
+      "route_request_request_assessment_approved-claim-payout_review_1_d1591dc54f25": {
+        "$ref": "./components/examples/route_request_request_assessment_approved-claim-payout_review_1_d1591dc54f25.json"
+      },
+      "route_request_request_assessment_rejected-and-reconsidered-claim_appeal_3_22ea7dfcf9d0": {
+        "$ref": "./components/examples/route_request_request_assessment_rejected-and-reconsidered-claim_appeal_3_22ea7dfcf9d0.json"
+      },
+      "route_request_request_assessment_rejected-and-reconsidered-claim_appeal_3_355f34c843a3": {
+        "$ref": "./components/examples/route_request_request_assessment_rejected-and-reconsidered-claim_appeal_3_355f34c843a3.json"
+      },
+      "route_request_request_assessment_rejected-and-reconsidered-claim_first-review_2_5069f1f71b29": {
+        "$ref": "./components/examples/route_request_request_assessment_rejected-and-reconsidered-claim_first-review_2_5069f1f71b29.json"
+      },
+      "route_request_request_assessment_rejected-and-reconsidered-claim_first-review_2_fd9e5dd82981": {
+        "$ref": "./components/examples/route_request_request_assessment_rejected-and-reconsidered-claim_first-review_2_fd9e5dd82981.json"
+      },
+      "route_request_request_claim_approved-claim-payout_claim_1_365225773480": {
+        "$ref": "./components/examples/route_request_request_claim_approved-claim-payout_claim_1_365225773480.json"
+      },
+      "route_request_request_claim_approved-claim-payout_claim_1_40f39c8f499a": {
+        "$ref": "./components/examples/route_request_request_claim_approved-claim-payout_claim_1_40f39c8f499a.json"
+      },
+      "route_request_request_claim_rejected-and-reconsidered-claim_claim_2_43a46717f5e7": {
+        "$ref": "./components/examples/route_request_request_claim_rejected-and-reconsidered-claim_claim_2_43a46717f5e7.json"
+      },
+      "route_request_request_claim_rejected-and-reconsidered-claim_claim_2_d15539b050f2": {
+        "$ref": "./components/examples/route_request_request_claim_rejected-and-reconsidered-claim_claim_2_d15539b050f2.json"
+      },
+      "route_request_request_incident-registration_approved-claim-payout_report-request_1_4fbf23416003": {
+        "$ref": "./components/examples/route_request_request_incident-registration_approved-claim-payout_report-request_1_4fbf23416003.json"
+      },
+      "route_request_request_incident-registration_approved-claim-payout_report-request_1_7a3406ce7a03": {
+        "$ref": "./components/examples/route_request_request_incident-registration_approved-claim-payout_report-request_1_7a3406ce7a03.json"
+      },
+      "route_request_request_incident-registration_rejected-and-reconsidered-claim_report-request_2_75134a31279d": {
+        "$ref": "./components/examples/route_request_request_incident-registration_rejected-and-reconsidered-claim_report-request_2_75134a31279d.json"
+      },
+      "route_request_request_incident-registration_rejected-and-reconsidered-claim_report-request_2_d483309db358": {
+        "$ref": "./components/examples/route_request_request_incident-registration_rejected-and-reconsidered-claim_report-request_2_d483309db358.json"
+      },
+      "route_request_request_invoice-verification_approved-claim-payout_invoice-request_1_74c18278eaba": {
+        "$ref": "./components/examples/route_request_request_invoice-verification_approved-claim-payout_invoice-request_1_74c18278eaba.json"
+      },
+      "route_request_request_invoice-verification_approved-claim-payout_invoice-request_1_94eed9c491bb": {
+        "$ref": "./components/examples/route_request_request_invoice-verification_approved-claim-payout_invoice-request_1_94eed9c491bb.json"
+      },
+      "route_request_request_invoice-verification_rejected-and-reconsidered-claim_invoice-request_2_78fb8488dc54": {
+        "$ref": "./components/examples/route_request_request_invoice-verification_rejected-and-reconsidered-claim_invoice-request_2_78fb8488dc54.json"
+      },
+      "route_request_request_invoice-verification_rejected-and-reconsidered-claim_invoice-request_2_badbff876b4b": {
+        "$ref": "./components/examples/route_request_request_invoice-verification_rejected-and-reconsidered-claim_invoice-request_2_badbff876b4b.json"
+      },
+      "route_request_request_loss-verification_approved-claim-payout_estimate-request_1_20e9d4c4ee76": {
+        "$ref": "./components/examples/route_request_request_loss-verification_approved-claim-payout_estimate-request_1_20e9d4c4ee76.json"
+      },
+      "route_request_request_loss-verification_approved-claim-payout_estimate-request_1_82e9e2f3e7f0": {
+        "$ref": "./components/examples/route_request_request_loss-verification_approved-claim-payout_estimate-request_1_82e9e2f3e7f0.json"
+      },
+      "route_request_request_loss-verification_rejected-and-reconsidered-claim_estimate-request_2_12e75e10e099": {
+        "$ref": "./components/examples/route_request_request_loss-verification_rejected-and-reconsidered-claim_estimate-request_2_12e75e10e099.json"
+      },
+      "route_request_request_loss-verification_rejected-and-reconsidered-claim_estimate-request_2_788af8dd673a": {
+        "$ref": "./components/examples/route_request_request_loss-verification_rejected-and-reconsidered-claim_estimate-request_2_788af8dd673a.json"
+      },
+      "route_request_request_payout_approved-claim-payout_payout_1_441ddfccb319": {
+        "$ref": "./components/examples/route_request_request_payout_approved-claim-payout_payout_1_441ddfccb319.json"
+      },
+      "route_request_request_payout_approved-claim-payout_payout_1_624069917f36": {
+        "$ref": "./components/examples/route_request_request_payout_approved-claim-payout_payout_1_624069917f36.json"
+      },
+      "route_request_request_payout_rejected-and-reconsidered-claim_payout_2_2cbc86bb9a4c": {
+        "$ref": "./components/examples/route_request_request_payout_rejected-and-reconsidered-claim_payout_2_2cbc86bb9a4c.json"
+      },
+      "route_request_request_payout_rejected-and-reconsidered-claim_payout_2_6f836576ec01": {
+        "$ref": "./components/examples/route_request_request_payout_rejected-and-reconsidered-claim_payout_2_6f836576ec01.json"
+      },
+      "route_sign_contract_coverage_approved-claim-payout_policy_1_11520aaa4121": {
+        "$ref": "./components/examples/route_sign_contract_coverage_approved-claim-payout_policy_1_11520aaa4121.json"
+      },
+      "route_sign_contract_coverage_approved-claim-payout_policy_1_187965dac778": {
+        "$ref": "./components/examples/route_sign_contract_coverage_approved-claim-payout_policy_1_187965dac778.json"
+      },
+      "route_sign_contract_coverage_rejected-and-reconsidered-claim_policy_2_bdd2c5fdaf28": {
+        "$ref": "./components/examples/route_sign_contract_coverage_rejected-and-reconsidered-claim_policy_2_bdd2c5fdaf28.json"
+      },
+      "route_sign_contract_coverage_rejected-and-reconsidered-claim_policy_2_c4ed486399e0": {
+        "$ref": "./components/examples/route_sign_contract_coverage_rejected-and-reconsidered-claim_policy_2_c4ed486399e0.json"
+      }
+    },
+    "schemas": {
+      "ErrorResponse": {
+        "$ref": "./components/schemas/ErrorResponse.json"
+      },
+      "HALLink": {
+        "$ref": "./components/schemas/HALLink.json"
+      },
+      "HALLinks": {
+        "$ref": "./components/schemas/HALLinks.json"
+      },
+      "confirmation_claim-intake": {
+        "$ref": "./components/schemas/confirmation_claim-intake.json"
+      },
+      "confirmation_decision": {
+        "$ref": "./components/schemas/confirmation_decision.json"
+      },
+      "confirmation_incident-registration": {
+        "$ref": "./components/schemas/confirmation_incident-registration.json"
+      },
+      "confirmation_invoice-verification": {
+        "$ref": "./components/schemas/confirmation_invoice-verification.json"
+      },
+      "confirmation_loss-verification": {
+        "$ref": "./components/schemas/confirmation_loss-verification.json"
+      },
+      "confirmation_payout": {
+        "$ref": "./components/schemas/confirmation_payout.json"
+      },
+      "contract_coverage": {
+        "$ref": "./components/schemas/contract_coverage.json"
+      },
+      "request_assessment": {
+        "$ref": "./components/schemas/request_assessment.json"
+      },
+      "request_assessmentCollection": {
+        "$ref": "./components/schemas/request_assessmentCollection.json"
+      },
+      "request_assessmentSummary": {
+        "$ref": "./components/schemas/request_assessmentSummary.json"
+      },
+      "request_claim": {
+        "$ref": "./components/schemas/request_claim.json"
+      },
+      "request_incident-registration": {
+        "$ref": "./components/schemas/request_incident-registration.json"
+      },
+      "request_invoice-verification": {
+        "$ref": "./components/schemas/request_invoice-verification.json"
+      },
+      "request_loss-verification": {
+        "$ref": "./components/schemas/request_loss-verification.json"
+      },
+      "request_payout": {
+        "$ref": "./components/schemas/request_payout.json"
+      }
+    },
+    "securitySchemes": {
+      "ActorHeader": {
+        "description": "Subject asserted by a trusted gateway or test fixture.",
+        "in": "header",
+        "name": "x-evidence-actor",
+        "type": "apiKey"
+      },
+      "RoleHeader": {
+        "description": "Role asserted by a trusted gateway or test fixture.",
+        "in": "header",
+        "name": "x-evidence-role",
+        "type": "apiKey"
+      }
+    }
+  },
+  "info": {
+    "description": "由履约模型直接投影的契约：业务上下文路径对应只可创建和读取的凭证，领域上下文为持久化主体与标的物聚合提供服务间只读支撑契约，其写生命周期由领域服务独立管理。\n凭证主键由服务端生成，业务时间由服务端打点，派生值由服务端计算，调用方不能提交或回填。",
+    "title": "保险理赔与复议",
+    "version": "1.0.0"
+  },
+  "openapi": "3.1.0",
+  "paths": {
+    "/assessments/{assessmentId}": {
+      "$ref": "./paths/assessments--assessmentId.json"
+    },
+    "/assessments/{assessmentId}/confirmation": {
+      "$ref": "./paths/assessments--assessmentId--confirmation.json"
+    },
+    "/claim-intakes/{claimIntakeId}": {
+      "$ref": "./paths/claim-intakes--claimIntakeId.json"
+    },
+    "/claims/{claimId}": {
+      "$ref": "./paths/claims--claimId.json"
+    },
+    "/coverages": {
+      "$ref": "./paths/coverages.json"
+    },
+    "/coverages/{contractId}": {
+      "$ref": "./paths/coverages--contractId.json"
+    },
+    "/coverages/{contractId}/assessments": {
+      "$ref": "./paths/coverages--contractId--assessments.json"
+    },
+    "/coverages/{contractId}/claim": {
+      "$ref": "./paths/coverages--contractId--claim.json"
+    },
+    "/coverages/{contractId}/claim/confirmation": {
+      "$ref": "./paths/coverages--contractId--claim--confirmation.json"
+    },
+    "/coverages/{contractId}/incident-registration": {
+      "$ref": "./paths/coverages--contractId--incident-registration.json"
+    },
+    "/coverages/{contractId}/incident-registration/confirmation": {
+      "$ref": "./paths/coverages--contractId--incident-registration--confirmation.json"
+    },
+    "/coverages/{contractId}/invoice-verification": {
+      "$ref": "./paths/coverages--contractId--invoice-verification.json"
+    },
+    "/coverages/{contractId}/invoice-verification/confirmation": {
+      "$ref": "./paths/coverages--contractId--invoice-verification--confirmation.json"
+    },
+    "/coverages/{contractId}/loss-verification": {
+      "$ref": "./paths/coverages--contractId--loss-verification.json"
+    },
+    "/coverages/{contractId}/loss-verification/confirmation": {
+      "$ref": "./paths/coverages--contractId--loss-verification--confirmation.json"
+    },
+    "/coverages/{contractId}/payout": {
+      "$ref": "./paths/coverages--contractId--payout.json"
+    },
+    "/coverages/{contractId}/payout/confirmation": {
+      "$ref": "./paths/coverages--contractId--payout--confirmation.json"
+    },
+    "/decisions/{decisionId}": {
+      "$ref": "./paths/decisions--decisionId.json"
+    },
+    "/incident-registration-confirmations/{incidentRegistrationConfirmationId}": {
+      "$ref": "./paths/incident-registration-confirmations--incidentRegistrationConfirmationId.json"
+    },
+    "/incident-registration-requests/{incidentRegistrationRequestId}": {
+      "$ref": "./paths/incident-registration-requests--incidentRegistrationRequestId.json"
+    },
+    "/invoice-verification-confirmations/{invoiceVerificationConfirmationId}": {
+      "$ref": "./paths/invoice-verification-confirmations--invoiceVerificationConfirmationId.json"
+    },
+    "/invoice-verification-requests/{invoiceVerificationRequestId}": {
+      "$ref": "./paths/invoice-verification-requests--invoiceVerificationRequestId.json"
+    },
+    "/loss-verification-confirmations/{lossVerificationConfirmationId}": {
+      "$ref": "./paths/loss-verification-confirmations--lossVerificationConfirmationId.json"
+    },
+    "/loss-verification-requests/{lossVerificationRequestId}": {
+      "$ref": "./paths/loss-verification-requests--lossVerificationRequestId.json"
+    },
+    "/payout-confirmations/{payoutConfirmationId}": {
+      "$ref": "./paths/payout-confirmations--payoutConfirmationId.json"
+    },
+    "/payout-requests/{payoutRequestId}": {
+      "$ref": "./paths/payout-requests--payoutRequestId.json"
+    }
+  },
+  "tags": [
+    {
+      "description": "签署契约，确立双方权责。",
+      "name": "flow:signing",
+      "x-displayName": "契约签署"
+    },
+    {
+      "description": "发起履约请求与登记确认凭证。",
+      "name": "flow:fulfillment",
+      "x-displayName": "正常履约"
+    },
+    {
+      "description": "读取凭证与领域资源详情、集合及关联台账。",
+      "name": "flow:queries",
+      "x-displayName": "台账与详情查询"
+    }
+  ],
+  "x-tagGroups": [
+    {
+      "name": "正常业务流（Primary Flow）",
+      "tags": [
+        "flow:signing",
+        "flow:fulfillment"
+      ]
+    },
+    {
+      "name": "查询与台账（Queries）",
+      "tags": [
+        "flow:queries"
+      ]
+    }
+  ]
+}

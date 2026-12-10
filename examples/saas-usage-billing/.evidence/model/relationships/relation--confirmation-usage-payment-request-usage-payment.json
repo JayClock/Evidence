@@ -1,0 +1,16 @@
+{
+  "type": "relationship",
+  "id": "relation.confirmation.usage-payment-request.usage-payment",
+  "kind": "references",
+  "sourceRef": "e3a59f9d-6245-5fe8-a32d-b4fdc83b4b63",
+  "targetRef": "c65d40c2-240c-5a81-a194-c8274d64631a",
+  "label": "凭超额缴费回执确认账单付款申请",
+  "sourceCardinality": {
+    "min": 0,
+    "max": 1
+  },
+  "targetCardinality": {
+    "min": 1,
+    "max": 1
+  }
+}

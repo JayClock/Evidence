@@ -1,0 +1,23 @@
+{
+  "description": "申请审查同次事故报案、定损和票据。",
+  "summary": "approved-claim-payout#review",
+  "value": {
+    "_links": {
+      "curies": [
+        {
+          "href": "https://evidence.local/rels/{rel}",
+          "name": "ev",
+          "templated": true
+        }
+      ],
+      "self": {
+        "href": "/assessments/{assessmentId}",
+        "templated": true
+      }
+    },
+    "expired_at": "2026-09-05T10:00:00Z",
+    "id": "approved-claim-payout-review",
+    "reconsideration": false,
+    "started_at": "2026-09-04T10:00:00Z"
+  }
+}

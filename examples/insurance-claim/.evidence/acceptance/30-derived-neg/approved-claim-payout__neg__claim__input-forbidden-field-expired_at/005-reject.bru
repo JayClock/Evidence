@@ -1,0 +1,36 @@
+meta {
+  name: approved-claim-payout__neg__claim__input-forbidden-field-expired_at#reject
+  type: http
+  seq: 5
+}
+
+post {
+  url: {{host}}/coverages/{{capture_24_1_1}}/claim
+  body: json
+  auth: none
+}
+
+headers {
+  Accept: application/hal+json, application/json
+  Content-Type: application/json
+  x-evidence-role: 71601a4b-caad-51f5-adf5-8a307f178c27
+  x-evidence-actor: primary
+  x-evidence-asof: {{asOf_4}}
+}
+
+body:json {
+  {
+    "accident_code": "incident-001",
+    "expired_at": "forged-value"
+  }
+}
+
+assert {
+  res.status: eq 422
+  res.body?.code: eq "input.forbiddenField"
+}
+
+settings {
+  followRedirects: false
+  timeout: 5000
+}

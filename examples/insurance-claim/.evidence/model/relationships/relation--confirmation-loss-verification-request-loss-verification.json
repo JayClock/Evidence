@@ -1,0 +1,16 @@
+{
+  "type": "relationship",
+  "id": "relation.confirmation.loss-verification-request.loss-verification",
+  "kind": "references",
+  "sourceRef": "1a1a757b-4229-564c-a018-42e8ca9347fd",
+  "targetRef": "a8f31185-3db5-5f36-af6c-9055f2ea8dac",
+  "label": "凭独立定损核验回执确认定损核验申请",
+  "sourceCardinality": {
+    "min": 0,
+    "max": 1
+  },
+  "targetCardinality": {
+    "min": 1,
+    "max": 1
+  }
+}

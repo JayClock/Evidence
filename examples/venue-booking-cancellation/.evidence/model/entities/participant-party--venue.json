@@ -1,0 +1,26 @@
+{
+  "type": "entity",
+  "id": "3bc3ad40-ee4b-5891-ac53-daded6e683e8",
+  "category": "participant",
+  "kind": "party",
+  "key": "party.venue",
+  "name": "Venue Operator",
+  "label": "场地运营商",
+  "contextRef": "a25fb513-234d-5417-a629-8a2ab3358b0c",
+  "attributes": [
+    {
+      "name": "id",
+      "label": "编号",
+      "meaning": "编号",
+      "valueType": "id",
+      "required": true
+    },
+    {
+      "name": "display_name",
+      "label": "名称",
+      "meaning": "名称",
+      "valueType": "string",
+      "required": true
+    }
+  ]
+}

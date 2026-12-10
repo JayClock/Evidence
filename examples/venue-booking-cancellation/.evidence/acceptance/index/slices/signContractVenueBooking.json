@@ -1,0 +1,213 @@
+{
+  "schemaVersion": "3.0",
+  "sliceKey": "signContractVenueBooking",
+  "tier": "smoke",
+  "dependsOn": [],
+  "dependsOnDomainSeeds": false,
+  "introducedIn": {
+    "flowId": "free-cancel-before-72h",
+    "flowFolder": "00-smoke/flow-001",
+    "stepSeq": 1,
+    "stepRef": "free-cancel-before-72h#book",
+    "bruFile": "00-smoke/flow-001/001-book.bru",
+    "expectedStatus": 201,
+    "asyncPoll": null
+  },
+  "refs": {
+    "post": {
+      "routeId": "route.sign.351bebaa-63ad-53cb-a866-66e24ea3bcd4",
+      "operation": ".evidence/delivery/release/paths/venue-bookings.json#/post",
+      "schemas": [
+        ".evidence/delivery/release/components/schemas/ErrorResponse.json",
+        ".evidence/delivery/release/components/schemas/HALLink.json",
+        ".evidence/delivery/release/components/schemas/HALLinks.json",
+        ".evidence/delivery/release/components/schemas/contract_venue-booking.json"
+      ]
+    },
+    "get": {
+      "routeId": "route.read.351bebaa-63ad-53cb-a866-66e24ea3bcd4",
+      "operation": ".evidence/delivery/release/paths/venue-bookings--contractId.json#/get",
+      "schemas": [
+        ".evidence/delivery/release/components/schemas/ErrorResponse.json",
+        ".evidence/delivery/release/components/schemas/HALLink.json",
+        ".evidence/delivery/release/components/schemas/HALLinks.json",
+        ".evidence/delivery/release/components/schemas/contract_venue-booking.json"
+      ]
+    },
+    "rules": [],
+    "topology": {
+      "file": ".evidence/delivery/release/topology.json",
+      "asyncSeamIds": [],
+      "variationPointIds": []
+    }
+  },
+  "runtime": {
+    "entityRef": "351bebaa-63ad-53cb-a866-66e24ea3bcd4",
+    "contextRef": "64124c83-d61a-5260-a54f-b5196d34bb8d",
+    "purpose": "sign",
+    "allowedRoles": [
+      "03c3b18c-5024-5299-a35a-e9b0d740ee33",
+      "a8359a02-949a-5476-a85d-ee02bf3d5750"
+    ],
+    "forbiddenFields": [
+      {
+        "name": "id",
+        "reason": "service-id"
+      },
+      {
+        "name": "hold_id",
+        "reason": "service-value"
+      },
+      {
+        "name": "signed_at",
+        "reason": "service-time"
+      }
+    ],
+    "breachBranch": null,
+    "concurrency": {
+      "shape": "collection"
+    },
+    "lineageRefs": [
+      "8e6b6924-c3f8-5171-af72-59d7a682cd82"
+    ],
+    "causalPredecessors": [],
+    "capabilities": [
+      {
+        "label": "锁定指定档期",
+        "description": "核对档期余量，临时占位并返回占位凭证编号。",
+        "inputs": [
+          {
+            "name": "slot_id",
+            "label": "场地档期编号",
+            "valueType": "id",
+            "required": true,
+            "meaning": "场地档期编号"
+          },
+          {
+            "name": "check_in_at",
+            "label": "预约使用时间",
+            "valueType": "timestamp",
+            "required": true,
+            "meaning": "预约使用时间"
+          }
+        ],
+        "outputs": [
+          {
+            "name": "hold_id",
+            "label": "占位编号",
+            "valueType": "id",
+            "required": true,
+            "meaning": "占位编号"
+          }
+        ],
+        "errors": [
+          {
+            "code": "SLOT_UNAVAILABLE",
+            "label": "档期已满",
+            "httpStatus": 409,
+            "retryable": false
+          }
+        ],
+        "idempotency": "natural-key",
+        "operation": "hold_slot",
+        "roleRef": "8d00fd6a-8eaf-5b06-a82d-79d5b952163f",
+        "roleKey": "role.availability-allocator",
+        "roleKind": "domain",
+        "bindings": [
+          {
+            "attribute": "hold_id",
+            "output": "hold_id",
+            "required": true
+          }
+        ]
+      }
+    ],
+    "readAllowedRoles": [
+      "03c3b18c-5024-5299-a35a-e9b0d740ee33",
+      "a8359a02-949a-5476-a85d-ee02bf3d5750"
+    ]
+  },
+  "navigation": {
+    "outgoingLinks": [
+      "self",
+      "curies",
+      "ev:request-cancellation",
+      "ev:request-check-in",
+      "ev:request-deposit",
+      "ev:child-cancellation",
+      "ev:child-check-in",
+      "ev:child-deposit"
+    ],
+    "targetSlices": [
+      "requestRequestCancellation",
+      "requestRequestCheckIn",
+      "requestRequestDeposit"
+    ]
+  },
+  "bruno": {
+    "cwd": ".evidence/acceptance",
+    "flowFolder": "00-smoke/flow-001",
+    "prefixFiles": [
+      "00-smoke/flow-001/001-book.bru"
+    ],
+    "prefixCommand": "(cd .evidence/acceptance && npx @usebruno/cli run 00-smoke/flow-001/001-book.bru --env test --bail)",
+    "inPlaceDerived": [
+      {
+        "id": "free-cancel-before-72h__neg__book__auth-forbidden-role",
+        "folder": "30-derived-neg/free-cancel-before-72h__neg__book__auth-forbidden-role",
+        "origin": "derived",
+        "rule": "auth.forbidden_role",
+        "key": "role.unauthorized",
+        "sourceFlowId": "free-cancel-before-72h",
+        "sourceStepRef": "free-cancel-before-72h#book",
+        "stepCount": 1,
+        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/free-cancel-before-72h__neg__book__auth-forbidden-role --env test --bail)"
+      },
+      {
+        "id": "free-cancel-before-72h__http__book__route.sign.351bebaa-63ad-53cb-a866-66e24ea3bcd4__auth-unauthenticated",
+        "folder": "30-derived-neg/free-cancel-before-72h__http__book__route.sign.351bebaa-63ad-53cb-a866-66e24ea3bcd4__auth-unauthenticated",
+        "origin": "derived",
+        "rule": "auth.unauthenticated",
+        "key": "route.sign.351bebaa-63ad-53cb-a866-66e24ea3bcd4",
+        "sourceFlowId": "free-cancel-before-72h",
+        "sourceStepRef": "free-cancel-before-72h#book",
+        "stepCount": 1,
+        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/free-cancel-before-72h__http__book__route.sign.351bebaa-63ad-53cb-a866-66e24ea3bcd4__auth-unauthenticated --env test --bail)"
+      },
+      {
+        "id": "free-cancel-before-72h__neg__book__input-missing-required-check_in_at",
+        "folder": "30-derived-neg/free-cancel-before-72h__neg__book__input-missing-required-check_in_at",
+        "origin": "derived",
+        "rule": "input.missing_required",
+        "key": "check_in_at",
+        "sourceFlowId": "free-cancel-before-72h",
+        "sourceStepRef": "free-cancel-before-72h#book",
+        "stepCount": 1,
+        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/free-cancel-before-72h__neg__book__input-missing-required-check_in_at --env test --bail)"
+      },
+      {
+        "id": "free-cancel-before-72h__neg__book__input-forbidden-field-signed_at",
+        "folder": "30-derived-neg/free-cancel-before-72h__neg__book__input-forbidden-field-signed_at",
+        "origin": "derived",
+        "rule": "input.forbidden_field",
+        "key": "signed_at",
+        "sourceFlowId": "free-cancel-before-72h",
+        "sourceStepRef": "free-cancel-before-72h#book",
+        "stepCount": 1,
+        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/free-cancel-before-72h__neg__book__input-forbidden-field-signed_at --env test --bail)"
+      },
+      {
+        "id": "free-cancel-before-72h__neg__book__capability-error-role.availability-allocator.hold_slot.SLOT_UNAVAILABLE",
+        "folder": "30-derived-neg/free-cancel-before-72h__neg__book__capability-error-role.availability-allocator.hold_slot.SLOT_UNAVAILABLE",
+        "origin": "derived",
+        "rule": "capability.error",
+        "key": "role.availability-allocator.hold_slot.SLOT_UNAVAILABLE",
+        "sourceFlowId": "free-cancel-before-72h",
+        "sourceStepRef": "free-cancel-before-72h#book",
+        "stepCount": 1,
+        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/free-cancel-before-72h__neg__book__capability-error-role.availability-allocator.hold_slot.SLOT_UNAVAILABLE --env test --bail)"
+      }
+    ],
+    "otherDerived": []
+  }
+}

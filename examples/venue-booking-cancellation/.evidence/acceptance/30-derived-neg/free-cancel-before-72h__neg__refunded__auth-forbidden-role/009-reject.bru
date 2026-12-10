@@ -1,0 +1,33 @@
+meta {
+  name: free-cancel-before-72h__neg__refunded__auth-forbidden-role#reject
+  type: http
+  seq: 9
+}
+
+post {
+  url: {{host}}/venue-bookings/{{capture_36_1_1}}/cancellation/confirmation
+  body: json
+  auth: none
+}
+
+headers {
+  Accept: application/hal+json, application/json
+  Content-Type: application/json
+  x-evidence-role: 03c3b18c-5024-5299-a35a-e9b0d740ee33
+  x-evidence-actor: primary
+  x-evidence-asof: {{asOf_4}}
+}
+
+body:json {
+  {}
+}
+
+assert {
+  res.status: eq 403
+  res.body?.code: eq "role.forbidden"
+}
+
+settings {
+  followRedirects: false
+  timeout: 5000
+}

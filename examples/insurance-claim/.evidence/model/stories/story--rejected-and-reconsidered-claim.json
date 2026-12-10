@@ -1,0 +1,267 @@
+{
+  "type": "story",
+  "id": "rejected-and-reconsidered-claim",
+  "title": "初核拒赔，补足票据后复议打款",
+  "kind": "primary",
+  "primaryContextRef": "42ded521-cfd9-5647-ae99-fa77b06d7084",
+  "steps": [
+    {
+      "id": "policy",
+      "sequence": 1,
+      "actorRef": "71601a4b-caad-51f5-adf5-8a307f178c27",
+      "targetActorRef": "717fc96c-694d-5cd7-ae7a-323dfbc9049a",
+      "activity": "签署",
+      "workObjectRef": "19c6f0d5-8e68-57e7-a2ea-b9cfb26e3c0d",
+      "asOf": "2026-09-01T09:00:00Z",
+      "basedOn": [],
+      "narration": "签发财产保险单：免赔 500 元，赔付比例 80%，单次赔付封顶 5000 元。",
+      "values": {
+        "id": "rejected-and-reconsidered-claim-policy",
+        "signed_at": "2026-09-01T09:00:00Z",
+        "product": "property-standard",
+        "deductible_minor": 50000,
+        "limit_minor": 500000,
+        "coverage_percent": 80
+      }
+    },
+    {
+      "id": "report-request",
+      "sequence": 2,
+      "actorRef": "71601a4b-caad-51f5-adf5-8a307f178c27",
+      "targetActorRef": "717fc96c-694d-5cd7-ae7a-323dfbc9049a",
+      "activity": "发起",
+      "workObjectRef": "af1ad662-65e0-53c5-a16e-9ca7c0dd328d",
+      "asOf": "2026-09-02T09:00:00Z",
+      "basedOn": ["policy"],
+      "narration": "申请人提交事故报案。",
+      "values": {
+        "id": "rejected-and-reconsidered-claim-report-request",
+        "started_at": "2026-09-02T09:00:00Z",
+        "expired_at": "2026-09-03T09:00:00Z"
+      }
+    },
+    {
+      "id": "report",
+      "sequence": 3,
+      "actorRef": "717fc96c-694d-5cd7-ae7a-323dfbc9049a",
+      "targetActorRef": "71601a4b-caad-51f5-adf5-8a307f178c27",
+      "activity": "确认",
+      "workObjectRef": "e0463168-5919-5868-a701-a66432517da4",
+      "asOf": "2026-09-02T10:00:00Z",
+      "basedOn": ["report-request"],
+      "narration": "保险公司登记报案回执，保留原件编号与出证方。",
+      "values": {
+        "id": "rejected-and-reconsidered-claim-report",
+        "confirmed_at": "2026-09-02T10:00:00Z",
+        "proof_ref": "report-050",
+        "accident_code": "incident-002",
+        "reporter": "现场管理员"
+      }
+    },
+    {
+      "id": "claim",
+      "sequence": 4,
+      "actorRef": "71601a4b-caad-51f5-adf5-8a307f178c27",
+      "targetActorRef": "717fc96c-694d-5cd7-ae7a-323dfbc9049a",
+      "activity": "发起",
+      "workObjectRef": "dc3625e2-fa8c-532d-aaa6-2210fe2ec88d",
+      "asOf": "2026-09-02T11:00:00Z",
+      "basedOn": ["report"],
+      "narration": "申请人为这次事故提交理赔申请。",
+      "values": {
+        "id": "rejected-and-reconsidered-claim-claim",
+        "started_at": "2026-09-02T11:00:00Z",
+        "expired_at": "2026-09-03T11:00:00Z",
+        "accident_code": "incident-002"
+      }
+    },
+    {
+      "id": "accepted",
+      "sequence": 5,
+      "actorRef": "717fc96c-694d-5cd7-ae7a-323dfbc9049a",
+      "targetActorRef": "71601a4b-caad-51f5-adf5-8a307f178c27",
+      "activity": "确认",
+      "workObjectRef": "1a1d172b-ed67-5126-a09f-d0d0063ba266",
+      "asOf": "2026-09-02T12:00:00Z",
+      "basedOn": ["claim"],
+      "narration": "保险公司确认受理，同一保单只允许受理本次事故。",
+      "values": {
+        "id": "rejected-and-reconsidered-claim-accepted",
+        "confirmed_at": "2026-09-02T12:00:00Z"
+      }
+    },
+    {
+      "id": "estimate-request",
+      "sequence": 6,
+      "actorRef": "71601a4b-caad-51f5-adf5-8a307f178c27",
+      "targetActorRef": "717fc96c-694d-5cd7-ae7a-323dfbc9049a",
+      "activity": "发起",
+      "workObjectRef": "a8f31185-3db5-5f36-af6c-9055f2ea8dac",
+      "asOf": "2026-09-03T09:00:00Z",
+      "basedOn": ["policy"],
+      "narration": "申请核验独立机构出具的定损单。",
+      "values": {
+        "id": "rejected-and-reconsidered-claim-estimate-request",
+        "started_at": "2026-09-03T09:00:00Z",
+        "expired_at": "2026-09-04T09:00:00Z"
+      }
+    },
+    {
+      "id": "estimate",
+      "sequence": 7,
+      "actorRef": "717fc96c-694d-5cd7-ae7a-323dfbc9049a",
+      "targetActorRef": "71601a4b-caad-51f5-adf5-8a307f178c27",
+      "activity": "确认",
+      "workObjectRef": "1a1a757b-4229-564c-a018-42e8ca9347fd",
+      "asOf": "2026-09-03T09:00:00Z",
+      "basedOn": ["estimate-request"],
+      "narration": "核赔员归档定损单编号，事故编号与报案一致。",
+      "values": {
+        "id": "rejected-and-reconsidered-claim-estimate",
+        "confirmed_at": "2026-09-03T09:00:00Z",
+        "proof_ref": "assessment-802",
+        "accident_code": "incident-002",
+        "issuer": "独立定损机构",
+        "loss_minor": 820000
+      }
+    },
+    {
+      "id": "first-review",
+      "sequence": 8,
+      "actorRef": "71601a4b-caad-51f5-adf5-8a307f178c27",
+      "targetActorRef": "717fc96c-694d-5cd7-ae7a-323dfbc9049a",
+      "activity": "发起",
+      "workObjectRef": "74042a2d-123f-56fa-ae9d-69f7a1885297",
+      "asOf": "2026-09-03T10:00:00Z",
+      "basedOn": ["accepted", "estimate"],
+      "narration": "报案和定损齐备，但维修方票据尚未收到。",
+      "values": {
+        "id": "rejected-and-reconsidered-claim-first-review",
+        "started_at": "2026-09-03T10:00:00Z",
+        "expired_at": "2026-09-04T10:00:00Z",
+        "reconsideration": false
+      }
+    },
+    {
+      "id": "denied",
+      "sequence": 9,
+      "actorRef": "717fc96c-694d-5cd7-ae7a-323dfbc9049a",
+      "targetActorRef": "71601a4b-caad-51f5-adf5-8a307f178c27",
+      "activity": "确认",
+      "workObjectRef": "a43e33a6-f5d8-5bb6-a663-ed9501fb5f02",
+      "asOf": "2026-09-03T11:00:00Z",
+      "basedOn": ["first-review"],
+      "narration": "核赔员拒赔，要求补交同事故票据。",
+      "values": {
+        "id": "rejected-and-reconsidered-claim-denied",
+        "confirmed_at": "2026-09-03T11:00:00Z",
+        "approved": false,
+        "reason": "缺少费用票据",
+        "amount_minor": 0
+      }
+    },
+    {
+      "id": "invoice-request",
+      "sequence": 10,
+      "actorRef": "717fc96c-694d-5cd7-ae7a-323dfbc9049a",
+      "targetActorRef": "71601a4b-caad-51f5-adf5-8a307f178c27",
+      "activity": "发起",
+      "workObjectRef": "1f652a3e-8944-582b-af8d-29c699ff1ad6",
+      "asOf": "2026-09-04T09:00:00Z",
+      "basedOn": ["policy"],
+      "narration": "核赔员要求提交维修票据。",
+      "values": {
+        "id": "rejected-and-reconsidered-claim-invoice-request",
+        "started_at": "2026-09-04T09:00:00Z",
+        "expired_at": "2026-09-05T09:00:00Z"
+      }
+    },
+    {
+      "id": "invoice",
+      "sequence": 11,
+      "actorRef": "71601a4b-caad-51f5-adf5-8a307f178c27",
+      "targetActorRef": "717fc96c-694d-5cd7-ae7a-323dfbc9049a",
+      "activity": "确认",
+      "workObjectRef": "533b66c0-7261-5e4c-a496-81f0e3a6fd0e",
+      "asOf": "2026-09-04T09:00:00Z",
+      "basedOn": ["invoice-request"],
+      "narration": "申请人提交维修方出具的同事故票据。",
+      "values": {
+        "id": "rejected-and-reconsidered-claim-invoice",
+        "confirmed_at": "2026-09-04T09:00:00Z",
+        "proof_ref": "invoice-392",
+        "accident_code": "incident-002",
+        "issuer": "设备维修商",
+        "invoice_minor": 400000
+      }
+    },
+    {
+      "id": "appeal",
+      "sequence": 12,
+      "actorRef": "71601a4b-caad-51f5-adf5-8a307f178c27",
+      "targetActorRef": "717fc96c-694d-5cd7-ae7a-323dfbc9049a",
+      "activity": "发起",
+      "workObjectRef": "74042a2d-123f-56fa-ae9d-69f7a1885297",
+      "asOf": "2026-09-04T10:00:00Z",
+      "basedOn": ["accepted", "estimate", "invoice", "denied"],
+      "narration": "申请人引用原拒赔决定，补交同事故票据并请求复议。",
+      "values": {
+        "id": "rejected-and-reconsidered-claim-appeal",
+        "started_at": "2026-09-04T10:00:00Z",
+        "expired_at": "2026-09-05T10:00:00Z",
+        "reconsideration": true
+      }
+    },
+    {
+      "id": "approved",
+      "sequence": 13,
+      "actorRef": "717fc96c-694d-5cd7-ae7a-323dfbc9049a",
+      "targetActorRef": "71601a4b-caad-51f5-adf5-8a307f178c27",
+      "activity": "确认",
+      "workObjectRef": "a43e33a6-f5d8-5bb6-a663-ed9501fb5f02",
+      "asOf": "2026-09-05T09:00:00Z",
+      "basedOn": ["appeal"],
+      "narration": "核赔员按 4000 元票据、500 元免赔和 80% 的比例核准赔付 2800 元。",
+      "values": {
+        "id": "rejected-and-reconsidered-claim-approved",
+        "confirmed_at": "2026-09-05T09:00:00Z",
+        "approved": true,
+        "reason": "补件有效",
+        "amount_minor": 280000
+      }
+    },
+    {
+      "id": "payout",
+      "sequence": 14,
+      "actorRef": "71601a4b-caad-51f5-adf5-8a307f178c27",
+      "targetActorRef": "717fc96c-694d-5cd7-ae7a-323dfbc9049a",
+      "activity": "发起",
+      "workObjectRef": "ba822cb8-72ff-517e-a56e-9ec23ca9ab52",
+      "asOf": "2026-09-06T09:00:00Z",
+      "basedOn": ["accepted", "approved"],
+      "narration": "申请人凭批准决定申请打款。",
+      "values": {
+        "id": "rejected-and-reconsidered-claim-payout",
+        "started_at": "2026-09-06T09:00:00Z",
+        "expired_at": "2026-09-07T09:00:00Z"
+      }
+    },
+    {
+      "id": "paid",
+      "sequence": 15,
+      "actorRef": "717fc96c-694d-5cd7-ae7a-323dfbc9049a",
+      "targetActorRef": "71601a4b-caad-51f5-adf5-8a307f178c27",
+      "activity": "确认",
+      "workObjectRef": "b1207570-c1f8-5a33-ad6b-e52a1e2e46e9",
+      "asOf": "2026-09-06T10:00:00Z",
+      "basedOn": ["payout"],
+      "narration": "核赔员记录财务打款流水，到账金额与核准赔付相符。",
+      "values": {
+        "id": "rejected-and-reconsidered-claim-paid",
+        "confirmed_at": "2026-09-06T10:00:00Z",
+        "transfer_ref": "transfer-150",
+        "paid_minor": 280000
+      }
+    }
+  ]
+}

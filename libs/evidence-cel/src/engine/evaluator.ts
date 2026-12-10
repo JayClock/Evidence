@@ -3,7 +3,26 @@ import { Environment, type ParseResult } from '@marcbachmann/cel-js';
 import { isTimestampText } from '@evidence/schema';
 import { walkCelAst } from './ast.js';
 
-const environment = new Environment({ unlistedVariablesAreDyn: true });
+const environment = new Environment({
+  unlistedVariablesAreDyn: true,
+}).registerFunction({
+  name: 'sum',
+  receiverType: 'list',
+  returnType: 'int',
+  description: 'Add a list of CEL int values; an empty list sums to zero.',
+  params: [],
+  handler: (values: readonly bigint[]) => {
+    let total = 0n;
+    for (const value of values) {
+      if (typeof value !== 'bigint')
+        throw new TypeError('sum() requires CEL int elements');
+      total += value;
+    }
+    if (total < -(1n << 63n) || total >= 1n << 63n)
+      throw new RangeError('sum() result exceeds CEL int range');
+    return total;
+  },
+});
 
 /** Built-in type constants and namespaces are not business bindings. */
 export const isCelBuiltin = (name: string): boolean =>

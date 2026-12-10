@@ -1,0 +1,5 @@
+{
+  "description": "场地方按取消时间对应的档位核算扣款和退款。",
+  "summary": "free-cancel-before-72h#refunded",
+  "value": {}
+}

@@ -1,0 +1,16 @@
+{
+  "type": "relationship",
+  "id": "relation.request.payout-confirmation.decision",
+  "kind": "references",
+  "sourceRef": "ba822cb8-72ff-517e-a56e-9ec23ca9ab52",
+  "targetRef": "a43e33a6-f5d8-5bb6-a663-ed9501fb5f02",
+  "label": "根据有效批准决定打款",
+  "sourceCardinality": {
+    "min": 0,
+    "max": 1
+  },
+  "targetCardinality": {
+    "min": 1,
+    "max": 1
+  }
+}

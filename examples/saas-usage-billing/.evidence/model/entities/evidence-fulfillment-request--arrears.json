@@ -1,0 +1,40 @@
+{
+  "type": "entity",
+  "id": "ccd0af2c-cfdf-540c-a2f6-21411ac613f6",
+  "category": "evidence",
+  "kind": "fulfillment_request",
+  "key": "request.arrears",
+  "name": "Arrears Payment Request",
+  "label": "补缴申请",
+  "contextRef": "d66edb68-d7ae-58c3-aed4-59ffab2ceba1",
+  "responsibleRoleRef": "05982cea-6ecd-5ab6-aef2-0f989b6b4db8",
+  "fulfillmentAction": "缴清到期未缴的超额费用",
+  "attributes": [
+    {
+      "name": "id",
+      "label": "凭证编号",
+      "meaning": "凭证编号",
+      "valueType": "id",
+      "required": true
+    },
+    {
+      "name": "started_at",
+      "label": "发起时间",
+      "meaning": "发起时间",
+      "valueType": "timestamp",
+      "required": true,
+      "keyData": true,
+      "timeRole": "start"
+    },
+    {
+      "name": "expired_at",
+      "label": "截止时间",
+      "meaning": "截止时间",
+      "valueType": "timestamp",
+      "required": true,
+      "keyData": true,
+      "timeRole": "deadline",
+      "derivedByRuleRef": "rule.arrears-deadline"
+    }
+  ]
+}

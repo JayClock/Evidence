@@ -195,7 +195,9 @@ describe('fixture dependencies in What-If scenarios', () => {
     'offers both timing failures on the downstream requests in %s',
     async (example, flowId, stepIds) => {
       const { document, issues } = await readFixtureModel(
-        `../../../examples/${example}/.evidence/model/`,
+        example === 'home-renovation'
+          ? '../../evidence-model-core/tests/fixtures/acceptance/home-renovation/.evidence/model/'
+          : `../../../examples/${example}/.evidence/model/`,
       );
       expect(issues).toEqual([]);
       const graph = createDomainGraph(document);

@@ -1,0 +1,35 @@
+meta {
+  name: oversell-upgrade-compensation__neg__upgrade__auth-forbidden-role#reject
+  type: http
+  seq: 9
+}
+
+post {
+  url: {{host}}/venue-bookings/{{capture_47_1_1}}/check-in/compensations/upgrade
+  body: json
+  auth: none
+}
+
+headers {
+  Accept: application/hal+json, application/json
+  Content-Type: application/json
+  x-evidence-role: a8359a02-949a-5476-a85d-ee02bf3d5750
+  x-evidence-actor: primary
+  x-evidence-asof: {{asOf_6}}
+}
+
+body:json {
+  {
+    "upgrade_rate_minor": 100000
+  }
+}
+
+assert {
+  res.status: eq 403
+  res.body?.code: eq "role.forbidden"
+}
+
+settings {
+  followRedirects: false
+  timeout: 5000
+}

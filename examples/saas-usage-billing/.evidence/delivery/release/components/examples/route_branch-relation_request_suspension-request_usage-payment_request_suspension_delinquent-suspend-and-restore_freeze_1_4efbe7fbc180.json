@@ -1,0 +1,5 @@
+{
+  "description": "付款窗口已过且未到账，进入欠费冻结。",
+  "summary": "delinquent-suspend-and-restore#freeze",
+  "value": {}
+}

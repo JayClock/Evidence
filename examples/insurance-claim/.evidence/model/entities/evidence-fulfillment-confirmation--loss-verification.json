@@ -1,0 +1,57 @@
+{
+  "type": "entity",
+  "id": "1a1a757b-4229-564c-a018-42e8ca9347fd",
+  "category": "evidence",
+  "kind": "fulfillment_confirmation",
+  "key": "confirmation.loss-verification",
+  "name": "Loss Assessment Receipt",
+  "label": "独立定损核验回执",
+  "contextRef": "42ded521-cfd9-5647-ae99-fa77b06d7084",
+  "responsibleRoleRef": "717fc96c-694d-5cd7-ae7a-323dfbc9049a",
+  "attributes": [
+    {
+      "name": "id",
+      "label": "凭证编号",
+      "meaning": "凭证编号",
+      "valueType": "id",
+      "required": true
+    },
+    {
+      "name": "confirmed_at",
+      "label": "确认时间",
+      "meaning": "确认时间",
+      "valueType": "timestamp",
+      "required": true,
+      "keyData": true,
+      "timeRole": "occurrence"
+    },
+    {
+      "name": "proof_ref",
+      "label": "外部材料编号",
+      "meaning": "外部材料编号",
+      "valueType": "id",
+      "required": true
+    },
+    {
+      "name": "accident_code",
+      "label": "事故编号",
+      "meaning": "事故编号",
+      "valueType": "id",
+      "required": true
+    },
+    {
+      "name": "issuer",
+      "label": "独立定损机构",
+      "meaning": "独立定损机构",
+      "valueType": "string",
+      "required": true
+    },
+    {
+      "name": "loss_minor",
+      "label": "核定损失（分）",
+      "meaning": "核定损失（分）",
+      "valueType": "int",
+      "required": true
+    }
+  ]
+}

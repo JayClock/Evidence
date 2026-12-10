@@ -1,0 +1,22 @@
+{
+  "description": "预订人付款并登记 800 元到账回执。",
+  "summary": "standard-check-in#paid",
+  "value": {
+    "_links": {
+      "curies": [
+        {
+          "href": "https://evidence.local/rels/{rel}",
+          "name": "ev",
+          "templated": true
+        }
+      ],
+      "self": {
+        "href": "/deposit-confirmations/{depositConfirmationId}",
+        "templated": true
+      }
+    },
+    "confirmed_at": "2026-09-01T11:00:00Z",
+    "id": "standard-check-in-paid",
+    "paid_minor": 80000
+  }
+}

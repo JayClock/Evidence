@@ -1,0 +1,44 @@
+{
+  "description": "申请 80 单位，仍在基础额度内。",
+  "summary": "within-quota-and-overage-paid#grant-base",
+  "value": {
+    "_embedded": {
+      "ev:usage-grants": [
+        {
+          "_links": {
+            "curies": [
+              {
+                "href": "https://evidence.local/rels/{rel}",
+                "name": "ev",
+                "templated": true
+              }
+            ],
+            "self": {
+              "href": "/usage-grants/{usageGrantId}",
+              "templated": true
+            }
+          },
+          "cycle": "2026-09",
+          "expired_at": "2026-09-03T09:00:00Z",
+          "id": "within-quota-and-overage-paid-grant-base",
+          "started_at": "2026-09-02T09:00:00Z",
+          "units": 80
+        }
+      ]
+    },
+    "_links": {
+      "curies": [
+        {
+          "href": "https://evidence.local/rels/{rel}",
+          "name": "ev",
+          "templated": true
+        }
+      ],
+      "self": {
+        "href": "/api-subscriptions/{contractId}/usage-grants",
+        "templated": true
+      }
+    },
+    "total": 1
+  }
+}

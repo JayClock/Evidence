@@ -1,0 +1,8 @@
+{
+  "type": "relationship",
+  "id": "relation.contract.coverage-role.claim-calculator",
+  "kind": "references",
+  "sourceRef": "19c6f0d5-8e68-57e7-a2ea-b9cfb26e3c0d",
+  "targetRef": "23b9e4f0-d530-548e-a457-e7a96a53263f",
+  "label": "按险种锁定签单时的赔付比例"
+}

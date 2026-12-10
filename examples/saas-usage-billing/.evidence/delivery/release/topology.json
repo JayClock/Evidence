@@ -1,0 +1,159 @@
+{
+  "asyncSeams": [
+    {
+      "breachRouteIds": [],
+      "confirmRouteIds": [
+        "route.confirm.e6239336-288f-59ed-a143-af258cb33303"
+      ],
+      "contextRef": "d66edb68-d7ae-58c3-aed4-59ffab2ceba1",
+      "httpAsyncAcceptance": false,
+      "id": "seam.fulfillment.2d49a039-8655-52c2-ad87-200281de8db1",
+      "kind": "fulfillment",
+      "rationale": "履约主张与确认之间可独立持久化业务中间态；超时或失败由明确的违约分支处理。",
+      "requestEntityRef": "2d49a039-8655-52c2-ad87-200281de8db1",
+      "requestRouteId": "route.request.2d49a039-8655-52c2-ad87-200281de8db1"
+    },
+    {
+      "breachRouteIds": [],
+      "confirmRouteIds": [
+        "route.confirm.02aef249-c4dc-5ec5-aba3-29bb08c6c800"
+      ],
+      "contextRef": "d66edb68-d7ae-58c3-aed4-59ffab2ceba1",
+      "httpAsyncAcceptance": false,
+      "id": "seam.fulfillment.be7764ca-6a00-5394-ae30-a34b0b7927f5",
+      "kind": "fulfillment",
+      "rationale": "履约主张与确认之间可独立持久化业务中间态；超时或失败由明确的违约分支处理。",
+      "requestEntityRef": "be7764ca-6a00-5394-ae30-a34b0b7927f5",
+      "requestRouteId": "route.request.be7764ca-6a00-5394-ae30-a34b0b7927f5"
+    },
+    {
+      "breachRouteIds": [
+        "route.branch-relation.request.suspension-request.usage-payment.e8864ca3-4e1b-553e-ad4c-cffa96552eba"
+      ],
+      "confirmRouteIds": [
+        "route.confirm.e3a59f9d-6245-5fe8-a32d-b4fdc83b4b63"
+      ],
+      "contextRef": "d66edb68-d7ae-58c3-aed4-59ffab2ceba1",
+      "httpAsyncAcceptance": false,
+      "id": "seam.fulfillment.c65d40c2-240c-5a81-a194-c8274d64631a",
+      "kind": "fulfillment",
+      "rationale": "履约主张与确认之间可独立持久化业务中间态；超时或失败由明确的违约分支处理。",
+      "requestEntityRef": "c65d40c2-240c-5a81-a194-c8274d64631a",
+      "requestRouteId": "route.request.c65d40c2-240c-5a81-a194-c8274d64631a"
+    },
+    {
+      "breachRouteIds": [],
+      "confirmRouteIds": [
+        "route.confirm.1abff0cb-95e9-5e09-a185-8eec38361063",
+        "route.confirm.dc99c48e-681c-5ffe-a0e1-d759217a63e5"
+      ],
+      "contextRef": "d66edb68-d7ae-58c3-aed4-59ffab2ceba1",
+      "httpAsyncAcceptance": false,
+      "id": "seam.fulfillment.ccd0af2c-cfdf-540c-a2f6-21411ac613f6",
+      "kind": "fulfillment",
+      "rationale": "履约主张与确认之间可独立持久化业务中间态；超时或失败由明确的违约分支处理。",
+      "requestEntityRef": "ccd0af2c-cfdf-540c-a2f6-21411ac613f6",
+      "requestRouteId": "route.request.ccd0af2c-cfdf-540c-a2f6-21411ac613f6"
+    },
+    {
+      "breachRouteIds": [],
+      "confirmRouteIds": [
+        "route.confirm.f312049b-acde-5e0a-a961-01993ab84857"
+      ],
+      "contextRef": "d66edb68-d7ae-58c3-aed4-59ffab2ceba1",
+      "httpAsyncAcceptance": false,
+      "id": "seam.fulfillment.e8864ca3-4e1b-553e-ad4c-cffa96552eba",
+      "kind": "fulfillment",
+      "rationale": "履约主张与确认之间可独立持久化业务中间态；超时或失败由明确的违约分支处理。",
+      "requestEntityRef": "e8864ca3-4e1b-553e-ad4c-cffa96552eba",
+      "requestRouteId": "route.branch-relation.request.suspension-request.usage-payment.e8864ca3-4e1b-553e-ad4c-cffa96552eba"
+    }
+  ],
+  "contexts": [
+    {
+      "consumes": [],
+      "evidenceRefs": [
+        "02aef249-c4dc-5ec5-aba3-29bb08c6c800",
+        "1abff0cb-95e9-5e09-a185-8eec38361063",
+        "2d49a039-8655-52c2-ad87-200281de8db1",
+        "be7764ca-6a00-5394-ae30-a34b0b7927f5",
+        "c65d40c2-240c-5a81-a194-c8274d64631a",
+        "c7596d5f-63ca-5493-ae49-26788960654d",
+        "ccd0af2c-cfdf-540c-a2f6-21411ac613f6",
+        "dc99c48e-681c-5ffe-a0e1-d759217a63e5",
+        "e3a59f9d-6245-5fe8-a32d-b4fdc83b4b63",
+        "e6239336-288f-59ed-a143-af258cb33303",
+        "e8864ca3-4e1b-553e-ad4c-cffa96552eba",
+        "f312049b-acde-5e0a-a961-01993ab84857"
+      ],
+      "id": "d66edb68-d7ae-58c3-aed4-59ffab2ceba1",
+      "kind": "fulfillment",
+      "name": "企业用量订阅",
+      "notes": "合同上下文：拥有独立的履约账本，异常走补偿履约而非回滚。",
+      "rootRefs": [
+        "c7596d5f-63ca-5493-ae49-26788960654d"
+      ],
+      "routePrefixes": [
+        "/api-subscriptions",
+        "/arrears-confirmations",
+        "/arrears-requests",
+        "/billings",
+        "/restorations",
+        "/statements",
+        "/suspension-confirmations",
+        "/suspension-requests",
+        "/usage-grants",
+        "/usage-payment-confirmations",
+        "/usage-payment-requests",
+        "/usages"
+      ],
+      "routes": [
+        "route.branch-relation.request.suspension-request.usage-payment.e8864ca3-4e1b-553e-ad4c-cffa96552eba",
+        "route.confirm.02aef249-c4dc-5ec5-aba3-29bb08c6c800",
+        "route.confirm.1abff0cb-95e9-5e09-a185-8eec38361063",
+        "route.confirm.dc99c48e-681c-5ffe-a0e1-d759217a63e5",
+        "route.confirm.e3a59f9d-6245-5fe8-a32d-b4fdc83b4b63",
+        "route.confirm.e6239336-288f-59ed-a143-af258cb33303",
+        "route.confirm.f312049b-acde-5e0a-a961-01993ab84857",
+        "route.ledger.2d49a039-8655-52c2-ad87-200281de8db1",
+        "route.ledger.be7764ca-6a00-5394-ae30-a34b0b7927f5",
+        "route.read-from-2d49a039-8655-52c2-ad87-200281de8db1.e6239336-288f-59ed-a143-af258cb33303",
+        "route.read-from-be7764ca-6a00-5394-ae30-a34b0b7927f5.02aef249-c4dc-5ec5-aba3-29bb08c6c800",
+        "route.read-from-c65d40c2-240c-5a81-a194-c8274d64631a-relation.request.suspension-request.usage-payment.e8864ca3-4e1b-553e-ad4c-cffa96552eba",
+        "route.read-from-c65d40c2-240c-5a81-a194-c8274d64631a.e3a59f9d-6245-5fe8-a32d-b4fdc83b4b63",
+        "route.read-from-c7596d5f-63ca-5493-ae49-26788960654d.c65d40c2-240c-5a81-a194-c8274d64631a",
+        "route.read-from-c7596d5f-63ca-5493-ae49-26788960654d.ccd0af2c-cfdf-540c-a2f6-21411ac613f6",
+        "route.read-from-ccd0af2c-cfdf-540c-a2f6-21411ac613f6.1abff0cb-95e9-5e09-a185-8eec38361063",
+        "route.read-from-ccd0af2c-cfdf-540c-a2f6-21411ac613f6.dc99c48e-681c-5ffe-a0e1-d759217a63e5",
+        "route.read-from-e8864ca3-4e1b-553e-ad4c-cffa96552eba.f312049b-acde-5e0a-a961-01993ab84857",
+        "route.read.02aef249-c4dc-5ec5-aba3-29bb08c6c800",
+        "route.read.1abff0cb-95e9-5e09-a185-8eec38361063",
+        "route.read.2d49a039-8655-52c2-ad87-200281de8db1",
+        "route.read.be7764ca-6a00-5394-ae30-a34b0b7927f5",
+        "route.read.c65d40c2-240c-5a81-a194-c8274d64631a",
+        "route.read.c7596d5f-63ca-5493-ae49-26788960654d",
+        "route.read.ccd0af2c-cfdf-540c-a2f6-21411ac613f6",
+        "route.read.dc99c48e-681c-5ffe-a0e1-d759217a63e5",
+        "route.read.e3a59f9d-6245-5fe8-a32d-b4fdc83b4b63",
+        "route.read.e6239336-288f-59ed-a143-af258cb33303",
+        "route.read.e8864ca3-4e1b-553e-ad4c-cffa96552eba",
+        "route.read.f312049b-acde-5e0a-a961-01993ab84857",
+        "route.request.2d49a039-8655-52c2-ad87-200281de8db1",
+        "route.request.be7764ca-6a00-5394-ae30-a34b0b7927f5",
+        "route.request.c65d40c2-240c-5a81-a194-c8274d64631a",
+        "route.request.ccd0af2c-cfdf-540c-a2f6-21411ac613f6",
+        "route.sign.c7596d5f-63ca-5493-ae49-26788960654d"
+      ],
+      "supplies": []
+    }
+  ],
+  "limitations": [
+    "派生属性 request.suspension.expired_at、confirmation.arrears.paid_minor、confirmation.statement.total_units、confirmation.statement.overage_units、confirmation.statement.amount_minor、confirmation.usage-payment.paid_minor、request.billing.expired_at、request.usage-grant.expired_at、request.arrears.expired_at、request.usage-payment.expired_at 需要服务端的规则运行时求值，本契约只声明其来源。"
+  ],
+  "links": [],
+  "modelId": "saas-usage-billing",
+  "modelName": "SaaS 周期用量计费",
+  "modelVersion": "1.0.0",
+  "schemaVersion": "15.0",
+  "variationPoints": []
+}

@@ -1,0 +1,16 @@
+{
+  "type": "relationship",
+  "id": "relation.request.usage-payment-confirmation.statement",
+  "kind": "references",
+  "sourceRef": "c65d40c2-240c-5a81-a194-c8274d64631a",
+  "targetRef": "e6239336-288f-59ed-a143-af258cb33303",
+  "label": "按出具的用量账单缴费",
+  "sourceCardinality": {
+    "min": 0,
+    "max": 1
+  },
+  "targetCardinality": {
+    "min": 1,
+    "max": 1
+  }
+}

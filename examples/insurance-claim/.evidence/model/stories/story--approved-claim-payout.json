@@ -1,0 +1,232 @@
+{
+  "type": "story",
+  "id": "approved-claim-payout",
+  "title": "核赔通过，按保额封顶打款",
+  "kind": "primary",
+  "primaryContextRef": "42ded521-cfd9-5647-ae99-fa77b06d7084",
+  "steps": [
+    {
+      "id": "policy",
+      "sequence": 1,
+      "actorRef": "71601a4b-caad-51f5-adf5-8a307f178c27",
+      "targetActorRef": "717fc96c-694d-5cd7-ae7a-323dfbc9049a",
+      "activity": "签署",
+      "workObjectRef": "19c6f0d5-8e68-57e7-a2ea-b9cfb26e3c0d",
+      "asOf": "2026-09-01T09:00:00Z",
+      "basedOn": [],
+      "narration": "签发财产保险单：免赔 500 元，赔付比例 80%，单次赔付封顶 5000 元。",
+      "values": {
+        "id": "approved-claim-payout-policy",
+        "signed_at": "2026-09-01T09:00:00Z",
+        "product": "property-standard",
+        "deductible_minor": 50000,
+        "limit_minor": 500000,
+        "coverage_percent": 80
+      }
+    },
+    {
+      "id": "report-request",
+      "sequence": 2,
+      "actorRef": "71601a4b-caad-51f5-adf5-8a307f178c27",
+      "targetActorRef": "717fc96c-694d-5cd7-ae7a-323dfbc9049a",
+      "activity": "发起",
+      "workObjectRef": "af1ad662-65e0-53c5-a16e-9ca7c0dd328d",
+      "asOf": "2026-09-02T09:00:00Z",
+      "basedOn": ["policy"],
+      "narration": "申请人提交事故报案。",
+      "values": {
+        "id": "approved-claim-payout-report-request",
+        "started_at": "2026-09-02T09:00:00Z",
+        "expired_at": "2026-09-03T09:00:00Z"
+      }
+    },
+    {
+      "id": "report",
+      "sequence": 3,
+      "actorRef": "717fc96c-694d-5cd7-ae7a-323dfbc9049a",
+      "targetActorRef": "71601a4b-caad-51f5-adf5-8a307f178c27",
+      "activity": "确认",
+      "workObjectRef": "e0463168-5919-5868-a701-a66432517da4",
+      "asOf": "2026-09-02T10:00:00Z",
+      "basedOn": ["report-request"],
+      "narration": "保险公司登记报案回执，保留原件编号与出证方。",
+      "values": {
+        "id": "approved-claim-payout-report",
+        "confirmed_at": "2026-09-02T10:00:00Z",
+        "proof_ref": "report-050",
+        "accident_code": "incident-001",
+        "reporter": "现场管理员"
+      }
+    },
+    {
+      "id": "claim",
+      "sequence": 4,
+      "actorRef": "71601a4b-caad-51f5-adf5-8a307f178c27",
+      "targetActorRef": "717fc96c-694d-5cd7-ae7a-323dfbc9049a",
+      "activity": "发起",
+      "workObjectRef": "dc3625e2-fa8c-532d-aaa6-2210fe2ec88d",
+      "asOf": "2026-09-02T11:00:00Z",
+      "basedOn": ["report"],
+      "narration": "申请人为这次事故提交理赔申请。",
+      "values": {
+        "id": "approved-claim-payout-claim",
+        "started_at": "2026-09-02T11:00:00Z",
+        "expired_at": "2026-09-03T11:00:00Z",
+        "accident_code": "incident-001"
+      }
+    },
+    {
+      "id": "accepted",
+      "sequence": 5,
+      "actorRef": "717fc96c-694d-5cd7-ae7a-323dfbc9049a",
+      "targetActorRef": "71601a4b-caad-51f5-adf5-8a307f178c27",
+      "activity": "确认",
+      "workObjectRef": "1a1d172b-ed67-5126-a09f-d0d0063ba266",
+      "asOf": "2026-09-02T12:00:00Z",
+      "basedOn": ["claim"],
+      "narration": "保险公司确认受理，同一保单只允许受理本次事故。",
+      "values": {
+        "id": "approved-claim-payout-accepted",
+        "confirmed_at": "2026-09-02T12:00:00Z"
+      }
+    },
+    {
+      "id": "estimate-request",
+      "sequence": 6,
+      "actorRef": "71601a4b-caad-51f5-adf5-8a307f178c27",
+      "targetActorRef": "717fc96c-694d-5cd7-ae7a-323dfbc9049a",
+      "activity": "发起",
+      "workObjectRef": "a8f31185-3db5-5f36-af6c-9055f2ea8dac",
+      "asOf": "2026-09-03T09:00:00Z",
+      "basedOn": ["policy"],
+      "narration": "申请核验独立机构出具的定损单。",
+      "values": {
+        "id": "approved-claim-payout-estimate-request",
+        "started_at": "2026-09-03T09:00:00Z",
+        "expired_at": "2026-09-04T09:00:00Z"
+      }
+    },
+    {
+      "id": "estimate",
+      "sequence": 7,
+      "actorRef": "717fc96c-694d-5cd7-ae7a-323dfbc9049a",
+      "targetActorRef": "71601a4b-caad-51f5-adf5-8a307f178c27",
+      "activity": "确认",
+      "workObjectRef": "1a1a757b-4229-564c-a018-42e8ca9347fd",
+      "asOf": "2026-09-03T09:00:00Z",
+      "basedOn": ["estimate-request"],
+      "narration": "核赔员归档定损单编号，事故编号与报案一致。",
+      "values": {
+        "id": "approved-claim-payout-estimate",
+        "confirmed_at": "2026-09-03T09:00:00Z",
+        "proof_ref": "assessment-802",
+        "accident_code": "incident-001",
+        "issuer": "独立定损机构",
+        "loss_minor": 820000
+      }
+    },
+    {
+      "id": "invoice-request",
+      "sequence": 8,
+      "actorRef": "717fc96c-694d-5cd7-ae7a-323dfbc9049a",
+      "targetActorRef": "71601a4b-caad-51f5-adf5-8a307f178c27",
+      "activity": "发起",
+      "workObjectRef": "1f652a3e-8944-582b-af8d-29c699ff1ad6",
+      "asOf": "2026-09-04T09:00:00Z",
+      "basedOn": ["policy"],
+      "narration": "核赔员要求提交维修票据。",
+      "values": {
+        "id": "approved-claim-payout-invoice-request",
+        "started_at": "2026-09-04T09:00:00Z",
+        "expired_at": "2026-09-05T09:00:00Z"
+      }
+    },
+    {
+      "id": "invoice",
+      "sequence": 9,
+      "actorRef": "71601a4b-caad-51f5-adf5-8a307f178c27",
+      "targetActorRef": "717fc96c-694d-5cd7-ae7a-323dfbc9049a",
+      "activity": "确认",
+      "workObjectRef": "533b66c0-7261-5e4c-a496-81f0e3a6fd0e",
+      "asOf": "2026-09-04T09:00:00Z",
+      "basedOn": ["invoice-request"],
+      "narration": "申请人提交维修方出具的同事故票据。",
+      "values": {
+        "id": "approved-claim-payout-invoice",
+        "confirmed_at": "2026-09-04T09:00:00Z",
+        "proof_ref": "invoice-392",
+        "accident_code": "incident-001",
+        "issuer": "设备维修商",
+        "invoice_minor": 800000
+      }
+    },
+    {
+      "id": "review",
+      "sequence": 10,
+      "actorRef": "71601a4b-caad-51f5-adf5-8a307f178c27",
+      "targetActorRef": "717fc96c-694d-5cd7-ae7a-323dfbc9049a",
+      "activity": "发起",
+      "workObjectRef": "74042a2d-123f-56fa-ae9d-69f7a1885297",
+      "asOf": "2026-09-04T10:00:00Z",
+      "basedOn": ["accepted", "estimate", "invoice"],
+      "narration": "申请审查同次事故报案、定损和票据。",
+      "values": {
+        "id": "approved-claim-payout-review",
+        "started_at": "2026-09-04T10:00:00Z",
+        "expired_at": "2026-09-05T10:00:00Z",
+        "reconsideration": false
+      }
+    },
+    {
+      "id": "approved",
+      "sequence": 11,
+      "actorRef": "717fc96c-694d-5cd7-ae7a-323dfbc9049a",
+      "targetActorRef": "71601a4b-caad-51f5-adf5-8a307f178c27",
+      "activity": "确认",
+      "workObjectRef": "a43e33a6-f5d8-5bb6-a663-ed9501fb5f02",
+      "asOf": "2026-09-05T09:00:00Z",
+      "basedOn": ["review"],
+      "narration": "按较低的 8000 元核定，扣 500 元免赔后按 80% 计 6000 元，最终封顶 5000 元。",
+      "values": {
+        "id": "approved-claim-payout-approved",
+        "confirmed_at": "2026-09-05T09:00:00Z",
+        "approved": true,
+        "reason": "材料齐备，按保单限额赔付",
+        "amount_minor": 500000
+      }
+    },
+    {
+      "id": "payout",
+      "sequence": 12,
+      "actorRef": "71601a4b-caad-51f5-adf5-8a307f178c27",
+      "targetActorRef": "717fc96c-694d-5cd7-ae7a-323dfbc9049a",
+      "activity": "发起",
+      "workObjectRef": "ba822cb8-72ff-517e-a56e-9ec23ca9ab52",
+      "asOf": "2026-09-06T09:00:00Z",
+      "basedOn": ["accepted", "approved"],
+      "narration": "申请人凭批准决定申请打款。",
+      "values": {
+        "id": "approved-claim-payout-payout",
+        "started_at": "2026-09-06T09:00:00Z",
+        "expired_at": "2026-09-07T09:00:00Z"
+      }
+    },
+    {
+      "id": "paid",
+      "sequence": 13,
+      "actorRef": "717fc96c-694d-5cd7-ae7a-323dfbc9049a",
+      "targetActorRef": "71601a4b-caad-51f5-adf5-8a307f178c27",
+      "activity": "确认",
+      "workObjectRef": "b1207570-c1f8-5a33-ad6b-e52a1e2e46e9",
+      "asOf": "2026-09-06T10:00:00Z",
+      "basedOn": ["payout"],
+      "narration": "核赔员记录财务打款流水，到账金额与核准赔付相符。",
+      "values": {
+        "id": "approved-claim-payout-paid",
+        "confirmed_at": "2026-09-06T10:00:00Z",
+        "transfer_ref": "transfer-150",
+        "paid_minor": 500000
+      }
+    }
+  ]
+}

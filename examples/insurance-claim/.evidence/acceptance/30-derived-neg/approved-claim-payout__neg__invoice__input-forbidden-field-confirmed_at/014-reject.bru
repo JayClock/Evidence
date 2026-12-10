@@ -1,0 +1,39 @@
+meta {
+  name: approved-claim-payout__neg__invoice__input-forbidden-field-confirmed_at#reject
+  type: http
+  seq: 14
+}
+
+post {
+  url: {{host}}/coverages/{{capture_52_1_1}}/invoice-verification/confirmation
+  body: json
+  auth: none
+}
+
+headers {
+  Accept: application/hal+json, application/json
+  Content-Type: application/json
+  x-evidence-role: 71601a4b-caad-51f5-adf5-8a307f178c27
+  x-evidence-actor: primary
+  x-evidence-asof: {{asOf_7}}
+}
+
+body:json {
+  {
+    "accident_code": "incident-001",
+    "confirmed_at": "forged-value",
+    "invoice_minor": 800000,
+    "issuer": "设备维修商",
+    "proof_ref": "invoice-392"
+  }
+}
+
+assert {
+  res.status: eq 422
+  res.body?.code: eq "input.forbiddenField"
+}
+
+settings {
+  followRedirects: false
+  timeout: 5000
+}

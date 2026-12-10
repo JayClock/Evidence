@@ -1,0 +1,7 @@
+{
+  "description": "预订人申请退改，引用这笔预订的押金回执。",
+  "summary": "half-charge-at-24h#cancel",
+  "value": {
+    "no_show": false
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "description": "预订人按约定时间到场，申请核销。",
+  "summary": "standard-check-in#visit",
+  "value": {
+    "_links": {
+      "curies": [
+        {
+          "href": "https://evidence.local/rels/{rel}",
+          "name": "ev",
+          "templated": true
+        }
+      ],
+      "self": {
+        "href": "/check-in-requests/{checkInRequestId}",
+        "templated": true
+      }
+    },
+    "expired_at": "2026-09-06T11:00:00Z",
+    "id": "standard-check-in-visit",
+    "started_at": "2026-09-06T09:00:00Z"
+  }
+}

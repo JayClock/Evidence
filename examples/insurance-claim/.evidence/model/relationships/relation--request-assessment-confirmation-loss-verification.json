@@ -1,0 +1,16 @@
+{
+  "type": "relationship",
+  "id": "relation.request.assessment-confirmation.loss-verification",
+  "kind": "references",
+  "sourceRef": "74042a2d-123f-56fa-ae9d-69f7a1885297",
+  "targetRef": "1a1a757b-4229-564c-a018-42e8ca9347fd",
+  "label": "核验独立机构提供的定损金额",
+  "sourceCardinality": {
+    "min": 0,
+    "max": "many"
+  },
+  "targetCardinality": {
+    "min": 1,
+    "max": 1
+  }
+}

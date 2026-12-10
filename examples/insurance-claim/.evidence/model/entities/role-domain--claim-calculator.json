@@ -1,0 +1,44 @@
+{
+  "type": "entity",
+  "id": "23b9e4f0-d530-548e-a457-e7a96a53263f",
+  "category": "role",
+  "kind": "domain",
+  "key": "role.claim-calculator",
+  "name": "Claim Calculator",
+  "label": "核赔计算器",
+  "contextRef": "42ded521-cfd9-5647-ae99-fa77b06d7084",
+  "capabilities": [
+    {
+      "name": "policy_rate",
+      "label": "按险种锁定比例",
+      "description": "保单签发时读取险种约定的赔付比例。",
+      "inputs": [
+        {
+          "name": "product",
+          "label": "险种代码",
+          "meaning": "险种代码",
+          "valueType": "id",
+          "required": true
+        }
+      ],
+      "outputs": [
+        {
+          "name": "coverage_percent",
+          "label": "赔付比例（百分数）",
+          "meaning": "赔付比例（百分数）",
+          "valueType": "int",
+          "required": true
+        }
+      ],
+      "errors": [
+        {
+          "code": "PRODUCT_EXPIRED",
+          "label": "险种已下架",
+          "httpStatus": 409,
+          "retryable": false
+        }
+      ],
+      "idempotency": "natural-key"
+    }
+  ]
+}

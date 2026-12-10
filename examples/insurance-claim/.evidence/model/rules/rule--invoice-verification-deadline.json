@@ -1,0 +1,19 @@
+{
+  "type": "rule",
+  "id": "rule.invoice-verification-deadline",
+  "kind": "derivation",
+  "label": "维修票据核验申请的办理时限",
+  "description": "维修票据核验申请的办理时限",
+  "contextRef": "42ded521-cfd9-5647-ae99-fa77b06d7084",
+  "bindings": {
+    "request": {
+      "ref": "1f652a3e-8944-582b-af8d-29c699ff1ad6"
+    }
+  },
+  "expression": "request.started_at + duration('24h')",
+  "resultType": "timestamp",
+  "target": {
+    "entityRef": "1f652a3e-8944-582b-af8d-29c699ff1ad6",
+    "attribute": "expired_at"
+  }
+}

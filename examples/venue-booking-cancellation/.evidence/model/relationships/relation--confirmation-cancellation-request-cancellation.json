@@ -1,0 +1,16 @@
+{
+  "type": "relationship",
+  "id": "relation.confirmation.cancellation-request.cancellation",
+  "kind": "references",
+  "sourceRef": "a6ba7b1e-4ca9-592c-a257-af3ac3ffd784",
+  "targetRef": "57a65853-3b10-507d-ae3f-6bcfce95aaa1",
+  "label": "凭退改结算凭证确认预订退改申请",
+  "sourceCardinality": {
+    "min": 0,
+    "max": 1
+  },
+  "targetCardinality": {
+    "min": 1,
+    "max": 1
+  }
+}

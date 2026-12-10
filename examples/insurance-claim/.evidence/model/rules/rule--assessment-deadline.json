@@ -1,0 +1,19 @@
+{
+  "type": "rule",
+  "id": "rule.assessment-deadline",
+  "kind": "derivation",
+  "label": "核赔审查申请的办理时限",
+  "description": "核赔审查申请的办理时限",
+  "contextRef": "42ded521-cfd9-5647-ae99-fa77b06d7084",
+  "bindings": {
+    "request": {
+      "ref": "74042a2d-123f-56fa-ae9d-69f7a1885297"
+    }
+  },
+  "expression": "request.started_at + duration('24h')",
+  "resultType": "timestamp",
+  "target": {
+    "entityRef": "74042a2d-123f-56fa-ae9d-69f7a1885297",
+    "attribute": "expired_at"
+  }
+}

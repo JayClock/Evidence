@@ -1,0 +1,44 @@
+{
+  "description": "同账期再申请 170 单位。",
+  "summary": "within-quota-and-overage-paid#grant-extra",
+  "value": {
+    "_embedded": {
+      "ev:usage-grants": [
+        {
+          "_links": {
+            "curies": [
+              {
+                "href": "https://evidence.local/rels/{rel}",
+                "name": "ev",
+                "templated": true
+              }
+            ],
+            "self": {
+              "href": "/usage-grants/{usageGrantId}",
+              "templated": true
+            }
+          },
+          "cycle": "2026-09",
+          "expired_at": "2026-09-05T09:00:00Z",
+          "id": "within-quota-and-overage-paid-grant-extra",
+          "started_at": "2026-09-04T09:00:00Z",
+          "units": 170
+        }
+      ]
+    },
+    "_links": {
+      "curies": [
+        {
+          "href": "https://evidence.local/rels/{rel}",
+          "name": "ev",
+          "templated": true
+        }
+      ],
+      "self": {
+        "href": "/api-subscriptions/{contractId}/usage-grants",
+        "templated": true
+      }
+    },
+    "total": 1
+  }
+}

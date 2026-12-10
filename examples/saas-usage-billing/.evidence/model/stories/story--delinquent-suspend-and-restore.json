@@ -1,0 +1,109 @@
+{
+  "type": "story",
+  "id": "delinquent-suspend-and-restore",
+  "title": "欠费冻结，原账单补缴后恢复",
+  "kind": "breach_branch",
+  "primaryContextRef": "d66edb68-d7ae-58c3-aed4-59ffab2ceba1",
+  "forkedFrom": {
+    "storyId": "within-quota-and-overage-paid",
+    "stepId": "charge"
+  },
+  "steps": [
+    {
+      "id": "freeze",
+      "sequence": 1,
+      "actorRef": "5fecb0f7-e2f7-54b9-af44-e58885d4a402",
+      "targetActorRef": "05982cea-6ecd-5ab6-aef2-0f989b6b4db8",
+      "activity": "发起",
+      "workObjectRef": "e8864ca3-4e1b-553e-ad4c-cffa96552eba",
+      "asOf": "2026-10-01T12:00:00Z",
+      "basedOn": ["within-quota-and-overage-paid#charge"],
+      "narration": "付款窗口已过且未到账，进入欠费冻结。",
+      "values": {
+        "id": "delinquent-suspend-and-restore-freeze",
+        "started_at": "2026-10-01T12:00:00Z",
+        "expired_at": "2026-10-02T12:00:00Z"
+      }
+    },
+    {
+      "id": "suspended",
+      "sequence": 2,
+      "actorRef": "05982cea-6ecd-5ab6-aef2-0f989b6b4db8",
+      "targetActorRef": "5fecb0f7-e2f7-54b9-af44-e58885d4a402",
+      "activity": "确认",
+      "workObjectRef": "f312049b-acde-5e0a-a961-01993ab84857",
+      "asOf": "2026-10-01T13:00:00Z",
+      "basedOn": ["freeze"],
+      "narration": "登记冻结回执，此时拒绝新额度申请。",
+      "values": {
+        "id": "delinquent-suspend-and-restore-suspended",
+        "confirmed_at": "2026-10-01T13:00:00Z"
+      }
+    },
+    {
+      "id": "arrears",
+      "sequence": 3,
+      "actorRef": "05982cea-6ecd-5ab6-aef2-0f989b6b4db8",
+      "targetActorRef": "5fecb0f7-e2f7-54b9-af44-e58885d4a402",
+      "activity": "发起",
+      "workObjectRef": "ccd0af2c-cfdf-540c-a2f6-21411ac613f6",
+      "asOf": "2026-10-02T09:00:00Z",
+      "basedOn": ["freeze"],
+      "narration": "客户补缴原账单未付的 400 分。",
+      "values": {
+        "id": "delinquent-suspend-and-restore-arrears",
+        "started_at": "2026-10-02T09:00:00Z",
+        "expired_at": "2026-10-03T09:00:00Z"
+      }
+    },
+    {
+      "id": "collected",
+      "sequence": 4,
+      "actorRef": "5fecb0f7-e2f7-54b9-af44-e58885d4a402",
+      "targetActorRef": "05982cea-6ecd-5ab6-aef2-0f989b6b4db8",
+      "activity": "确认",
+      "workObjectRef": "dc99c48e-681c-5ffe-a0e1-d759217a63e5",
+      "asOf": "2026-10-02T10:00:00Z",
+      "basedOn": ["arrears"],
+      "narration": "计费服务确认补缴到账。",
+      "values": {
+        "id": "delinquent-suspend-and-restore-collected",
+        "confirmed_at": "2026-10-02T10:00:00Z",
+        "paid_minor": 400
+      }
+    },
+    {
+      "id": "restore",
+      "sequence": 5,
+      "actorRef": "5fecb0f7-e2f7-54b9-af44-e58885d4a402",
+      "targetActorRef": "05982cea-6ecd-5ab6-aef2-0f989b6b4db8",
+      "activity": "确认",
+      "workObjectRef": "1abff0cb-95e9-5e09-a185-8eec38361063",
+      "asOf": "2026-10-02T11:00:00Z",
+      "basedOn": ["collected"],
+      "narration": "计费服务签发恢复回执。",
+      "values": {
+        "id": "delinquent-suspend-and-restore-restore",
+        "confirmed_at": "2026-10-02T11:00:00Z"
+      }
+    },
+    {
+      "id": "resume-use",
+      "sequence": 6,
+      "actorRef": "05982cea-6ecd-5ab6-aef2-0f989b6b4db8",
+      "targetActorRef": "5fecb0f7-e2f7-54b9-af44-e58885d4a402",
+      "activity": "发起",
+      "workObjectRef": "be7764ca-6a00-5394-ae30-a34b0b7927f5",
+      "asOf": "2026-10-03T09:00:00Z",
+      "basedOn": ["restore"],
+      "narration": "订阅恢复后，客户可以为下一个账期申请新额度。",
+      "values": {
+        "id": "delinquent-suspend-and-restore-resume-use",
+        "started_at": "2026-10-03T09:00:00Z",
+        "expired_at": "2026-10-04T09:00:00Z",
+        "cycle": "2026-10",
+        "units": 40
+      }
+    }
+  ]
+}

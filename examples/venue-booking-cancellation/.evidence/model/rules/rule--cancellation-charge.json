@@ -1,0 +1,25 @@
+{
+  "type": "rule",
+  "id": "rule.cancellation-charge",
+  "kind": "derivation",
+  "label": "距预约至少 72 小时不扣款，至少 24 小时扣半，其余或未到场全扣",
+  "description": "距预约至少 72 小时不扣款，至少 24 小时扣半，其余或未到场全扣",
+  "contextRef": "64124c83-d61a-5260-a54f-b5196d34bb8d",
+  "bindings": {
+    "booking": {
+      "ref": "351bebaa-63ad-53cb-a866-66e24ea3bcd4"
+    },
+    "cancel": {
+      "ref": "57a65853-3b10-507d-ae3f-6bcfce95aaa1"
+    },
+    "paid": {
+      "ref": "a8da6f79-008f-503c-a084-bcc73af0c4e0"
+    }
+  },
+  "expression": "cancel.no_show ? paid.paid_minor : booking.check_in_at - cancel.started_at >= duration('72h') ? 0 : booking.check_in_at - cancel.started_at >= duration('24h') ? paid.paid_minor / 2 : paid.paid_minor",
+  "resultType": "int",
+  "target": {
+    "entityRef": "a6ba7b1e-4ca9-592c-a257-af3ac3ffd784",
+    "attribute": "charge_minor"
+  }
+}

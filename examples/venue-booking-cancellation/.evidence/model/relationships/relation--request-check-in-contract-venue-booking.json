@@ -1,0 +1,16 @@
+{
+  "type": "relationship",
+  "id": "relation.request.check-in-contract.venue-booking",
+  "kind": "references",
+  "sourceRef": "09524520-f28d-5838-a312-ff4045219d8b",
+  "targetRef": "351bebaa-63ad-53cb-a866-66e24ea3bcd4",
+  "label": "依据上游凭证发出场地核销申请",
+  "sourceCardinality": {
+    "min": 0,
+    "max": 1
+  },
+  "targetCardinality": {
+    "min": 1,
+    "max": 1
+  }
+}

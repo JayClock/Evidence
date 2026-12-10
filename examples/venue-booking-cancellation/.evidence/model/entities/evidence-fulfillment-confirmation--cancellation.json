@@ -1,0 +1,45 @@
+{
+  "type": "entity",
+  "id": "a6ba7b1e-4ca9-592c-a257-af3ac3ffd784",
+  "category": "evidence",
+  "kind": "fulfillment_confirmation",
+  "key": "confirmation.cancellation",
+  "name": "Cancellation Refund",
+  "label": "退改结算凭证",
+  "contextRef": "64124c83-d61a-5260-a54f-b5196d34bb8d",
+  "responsibleRoleRef": "a8359a02-949a-5476-a85d-ee02bf3d5750",
+  "attributes": [
+    {
+      "name": "id",
+      "label": "凭证编号",
+      "meaning": "凭证编号",
+      "valueType": "id",
+      "required": true
+    },
+    {
+      "name": "confirmed_at",
+      "label": "确认时间",
+      "meaning": "确认时间",
+      "valueType": "timestamp",
+      "required": true,
+      "keyData": true,
+      "timeRole": "occurrence"
+    },
+    {
+      "name": "charge_minor",
+      "label": "退改扣款（分）",
+      "meaning": "退改扣款（分）",
+      "valueType": "int",
+      "required": true,
+      "derivedByRuleRef": "rule.cancellation-charge"
+    },
+    {
+      "name": "refund_minor",
+      "label": "退回押金（分）",
+      "meaning": "退回押金（分）",
+      "valueType": "int",
+      "required": true,
+      "derivedByRuleRef": "rule.cancellation-refund"
+    }
+  ]
+}

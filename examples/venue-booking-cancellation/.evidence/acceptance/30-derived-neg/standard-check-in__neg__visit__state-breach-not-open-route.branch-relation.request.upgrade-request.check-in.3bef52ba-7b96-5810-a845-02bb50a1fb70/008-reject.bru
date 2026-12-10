@@ -1,0 +1,35 @@
+meta {
+  name: standard-check-in__neg__visit__state-breach-not-open-route.branch-relation.request.upgrade-request.check-in.3bef52ba-7b96-5810-a845-02bb50a1fb70#reject
+  type: http
+  seq: 8
+}
+
+post {
+  url: {{host}}/venue-bookings/{{capture_35_1_1}}/check-in/compensations/upgrade
+  body: json
+  auth: none
+}
+
+headers {
+  Accept: application/hal+json, application/json
+  Content-Type: application/json
+  x-evidence-role: 03c3b18c-5024-5299-a35a-e9b0d740ee33
+  x-evidence-actor: primary
+  x-evidence-asof: {{asOf_7}}
+}
+
+body:json {
+  {
+    "upgrade_rate_minor": 100000
+  }
+}
+
+assert {
+  res.status: eq 409
+  res.body?.code: eq "state.conflict"
+}
+
+settings {
+  followRedirects: false
+  timeout: 5000
+}

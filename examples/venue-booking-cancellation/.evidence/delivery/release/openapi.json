@@ -1,0 +1,625 @@
+{
+  "components": {
+    "examples": {
+      "route_branch-relation_request_upgrade-request_check-in_request_upgrade_oversell-upgrade-compensation_upgrade_1_1ee0c10d25ad": {
+        "$ref": "./components/examples/route_branch-relation_request_upgrade-request_check-in_request_upgrade_oversell-upgrade-compensation_upgrade_1_1ee0c10d25ad.json"
+      },
+      "route_branch-relation_request_upgrade-request_check-in_request_upgrade_oversell-upgrade-compensation_upgrade_1_8eaf713a9eaf": {
+        "$ref": "./components/examples/route_branch-relation_request_upgrade-request_check-in_request_upgrade_oversell-upgrade-compensation_upgrade_1_8eaf713a9eaf.json"
+      },
+      "route_confirm_confirmation_cancellation_free-cancel-before-72h_refunded_1_03e9363aa396": {
+        "$ref": "./components/examples/route_confirm_confirmation_cancellation_free-cancel-before-72h_refunded_1_03e9363aa396.json"
+      },
+      "route_confirm_confirmation_cancellation_free-cancel-before-72h_refunded_1_05798d886635": {
+        "$ref": "./components/examples/route_confirm_confirmation_cancellation_free-cancel-before-72h_refunded_1_05798d886635.json"
+      },
+      "route_confirm_confirmation_cancellation_half-charge-at-24h_refunded_2_249288c4d324": {
+        "$ref": "./components/examples/route_confirm_confirmation_cancellation_half-charge-at-24h_refunded_2_249288c4d324.json"
+      },
+      "route_confirm_confirmation_cancellation_half-charge-at-24h_refunded_2_7c45e6161d4a": {
+        "$ref": "./components/examples/route_confirm_confirmation_cancellation_half-charge-at-24h_refunded_2_7c45e6161d4a.json"
+      },
+      "route_confirm_confirmation_cancellation_late-cancel-within-24h_refunded_3_9d2966f962d5": {
+        "$ref": "./components/examples/route_confirm_confirmation_cancellation_late-cancel-within-24h_refunded_3_9d2966f962d5.json"
+      },
+      "route_confirm_confirmation_cancellation_late-cancel-within-24h_refunded_3_aa7faf969fe3": {
+        "$ref": "./components/examples/route_confirm_confirmation_cancellation_late-cancel-within-24h_refunded_3_aa7faf969fe3.json"
+      },
+      "route_confirm_confirmation_cancellation_no-show_refunded_4_5ded40e90c76": {
+        "$ref": "./components/examples/route_confirm_confirmation_cancellation_no-show_refunded_4_5ded40e90c76.json"
+      },
+      "route_confirm_confirmation_cancellation_no-show_refunded_4_80fec2267017": {
+        "$ref": "./components/examples/route_confirm_confirmation_cancellation_no-show_refunded_4_80fec2267017.json"
+      },
+      "route_confirm_confirmation_check-in_late-cancel-within-24h_prior-used_1_3ec189d85564": {
+        "$ref": "./components/examples/route_confirm_confirmation_check-in_late-cancel-within-24h_prior-used_1_3ec189d85564.json"
+      },
+      "route_confirm_confirmation_check-in_late-cancel-within-24h_prior-used_1_7d9cf1b30039": {
+        "$ref": "./components/examples/route_confirm_confirmation_check-in_late-cancel-within-24h_prior-used_1_7d9cf1b30039.json"
+      },
+      "route_confirm_confirmation_check-in_standard-check-in_used_2_24e448b70b1d": {
+        "$ref": "./components/examples/route_confirm_confirmation_check-in_standard-check-in_used_2_24e448b70b1d.json"
+      },
+      "route_confirm_confirmation_check-in_standard-check-in_used_2_ba9e64b08348": {
+        "$ref": "./components/examples/route_confirm_confirmation_check-in_standard-check-in_used_2_ba9e64b08348.json"
+      },
+      "route_confirm_confirmation_deposit_free-cancel-before-72h_paid_1_32c5da0e61ce": {
+        "$ref": "./components/examples/route_confirm_confirmation_deposit_free-cancel-before-72h_paid_1_32c5da0e61ce.json"
+      },
+      "route_confirm_confirmation_deposit_free-cancel-before-72h_paid_1_50cd9bab0eca": {
+        "$ref": "./components/examples/route_confirm_confirmation_deposit_free-cancel-before-72h_paid_1_50cd9bab0eca.json"
+      },
+      "route_confirm_confirmation_deposit_half-charge-at-24h_paid_2_04f14f43cd64": {
+        "$ref": "./components/examples/route_confirm_confirmation_deposit_half-charge-at-24h_paid_2_04f14f43cd64.json"
+      },
+      "route_confirm_confirmation_deposit_half-charge-at-24h_paid_2_8b806fc2f9e4": {
+        "$ref": "./components/examples/route_confirm_confirmation_deposit_half-charge-at-24h_paid_2_8b806fc2f9e4.json"
+      },
+      "route_confirm_confirmation_deposit_late-cancel-within-24h_paid_4_57e739221f58": {
+        "$ref": "./components/examples/route_confirm_confirmation_deposit_late-cancel-within-24h_paid_4_57e739221f58.json"
+      },
+      "route_confirm_confirmation_deposit_late-cancel-within-24h_paid_4_b1f8f2a8b927": {
+        "$ref": "./components/examples/route_confirm_confirmation_deposit_late-cancel-within-24h_paid_4_b1f8f2a8b927.json"
+      },
+      "route_confirm_confirmation_deposit_late-cancel-within-24h_prior-paid_3_6d9276e0a30b": {
+        "$ref": "./components/examples/route_confirm_confirmation_deposit_late-cancel-within-24h_prior-paid_3_6d9276e0a30b.json"
+      },
+      "route_confirm_confirmation_deposit_late-cancel-within-24h_prior-paid_3_e9ab3d862ae6": {
+        "$ref": "./components/examples/route_confirm_confirmation_deposit_late-cancel-within-24h_prior-paid_3_e9ab3d862ae6.json"
+      },
+      "route_confirm_confirmation_deposit_no-show_paid_5_7ce925b569b5": {
+        "$ref": "./components/examples/route_confirm_confirmation_deposit_no-show_paid_5_7ce925b569b5.json"
+      },
+      "route_confirm_confirmation_deposit_no-show_paid_5_eefce19756d1": {
+        "$ref": "./components/examples/route_confirm_confirmation_deposit_no-show_paid_5_eefce19756d1.json"
+      },
+      "route_confirm_confirmation_deposit_standard-check-in_paid_6_0cbd352d3484": {
+        "$ref": "./components/examples/route_confirm_confirmation_deposit_standard-check-in_paid_6_0cbd352d3484.json"
+      },
+      "route_confirm_confirmation_deposit_standard-check-in_paid_6_6c8eb57ba0df": {
+        "$ref": "./components/examples/route_confirm_confirmation_deposit_standard-check-in_paid_6_6c8eb57ba0df.json"
+      },
+      "route_confirm_confirmation_upgrade_oversell-upgrade-compensation_compensated_1_167e5870e97b": {
+        "$ref": "./components/examples/route_confirm_confirmation_upgrade_oversell-upgrade-compensation_compensated_1_167e5870e97b.json"
+      },
+      "route_confirm_confirmation_upgrade_oversell-upgrade-compensation_compensated_1_9cac8a519694": {
+        "$ref": "./components/examples/route_confirm_confirmation_upgrade_oversell-upgrade-compensation_compensated_1_9cac8a519694.json"
+      },
+      "route_read-from-contract_venue-booking_request_cancellation_free-cancel-before-72h_cancel_1_d2e7328e4fce": {
+        "$ref": "./components/examples/route_read-from-contract_venue-booking_request_cancellation_free-cancel-before-72h_cancel_1_d2e7328e4fce.json"
+      },
+      "route_read-from-contract_venue-booking_request_cancellation_half-charge-at-24h_cancel_2_853781b0b585": {
+        "$ref": "./components/examples/route_read-from-contract_venue-booking_request_cancellation_half-charge-at-24h_cancel_2_853781b0b585.json"
+      },
+      "route_read-from-contract_venue-booking_request_cancellation_late-cancel-within-24h_cancel_3_54bf5fbd5084": {
+        "$ref": "./components/examples/route_read-from-contract_venue-booking_request_cancellation_late-cancel-within-24h_cancel_3_54bf5fbd5084.json"
+      },
+      "route_read-from-contract_venue-booking_request_cancellation_no-show_cancel_4_5aa8f4b27282": {
+        "$ref": "./components/examples/route_read-from-contract_venue-booking_request_cancellation_no-show_cancel_4_5aa8f4b27282.json"
+      },
+      "route_read-from-contract_venue-booking_request_check-in_late-cancel-within-24h_prior-visit_1_5b70742040f3": {
+        "$ref": "./components/examples/route_read-from-contract_venue-booking_request_check-in_late-cancel-within-24h_prior-visit_1_5b70742040f3.json"
+      },
+      "route_read-from-contract_venue-booking_request_check-in_standard-check-in_visit_2_783222a64d0a": {
+        "$ref": "./components/examples/route_read-from-contract_venue-booking_request_check-in_standard-check-in_visit_2_783222a64d0a.json"
+      },
+      "route_read-from-contract_venue-booking_request_deposit_free-cancel-before-72h_deposit_1_d95e6ea68f20": {
+        "$ref": "./components/examples/route_read-from-contract_venue-booking_request_deposit_free-cancel-before-72h_deposit_1_d95e6ea68f20.json"
+      },
+      "route_read-from-contract_venue-booking_request_deposit_half-charge-at-24h_deposit_2_d82d6b9003b9": {
+        "$ref": "./components/examples/route_read-from-contract_venue-booking_request_deposit_half-charge-at-24h_deposit_2_d82d6b9003b9.json"
+      },
+      "route_read-from-contract_venue-booking_request_deposit_late-cancel-within-24h_deposit_4_ee088e75eff6": {
+        "$ref": "./components/examples/route_read-from-contract_venue-booking_request_deposit_late-cancel-within-24h_deposit_4_ee088e75eff6.json"
+      },
+      "route_read-from-contract_venue-booking_request_deposit_late-cancel-within-24h_prior-deposit_3_f43709e55590": {
+        "$ref": "./components/examples/route_read-from-contract_venue-booking_request_deposit_late-cancel-within-24h_prior-deposit_3_f43709e55590.json"
+      },
+      "route_read-from-contract_venue-booking_request_deposit_no-show_deposit_5_869685a0abd2": {
+        "$ref": "./components/examples/route_read-from-contract_venue-booking_request_deposit_no-show_deposit_5_869685a0abd2.json"
+      },
+      "route_read-from-contract_venue-booking_request_deposit_standard-check-in_deposit_6_cac7e72c647f": {
+        "$ref": "./components/examples/route_read-from-contract_venue-booking_request_deposit_standard-check-in_deposit_6_cac7e72c647f.json"
+      },
+      "route_read-from-request_cancellation_confirmation_cancellation_free-cancel-before-72h_refunded_1_da40cf27de4e": {
+        "$ref": "./components/examples/route_read-from-request_cancellation_confirmation_cancellation_free-cancel-before-72h_refunded_1_da40cf27de4e.json"
+      },
+      "route_read-from-request_cancellation_confirmation_cancellation_half-charge-at-24h_refunded_2_f328a3050bec": {
+        "$ref": "./components/examples/route_read-from-request_cancellation_confirmation_cancellation_half-charge-at-24h_refunded_2_f328a3050bec.json"
+      },
+      "route_read-from-request_cancellation_confirmation_cancellation_late-cancel-within-24h_refunded_3_961c0bb45b9d": {
+        "$ref": "./components/examples/route_read-from-request_cancellation_confirmation_cancellation_late-cancel-within-24h_refunded_3_961c0bb45b9d.json"
+      },
+      "route_read-from-request_cancellation_confirmation_cancellation_no-show_refunded_4_98106486d180": {
+        "$ref": "./components/examples/route_read-from-request_cancellation_confirmation_cancellation_no-show_refunded_4_98106486d180.json"
+      },
+      "route_read-from-request_check-in-relation_request_upgrade-request_check-in_request_upgrade_oversell-upgrade-compensation_upgrade_1_109ea379184a": {
+        "$ref": "./components/examples/route_read-from-request_check-in-relation_request_upgrade-request_check-in_request_upgrade_oversell-upgrade-compensation_upgrade_1_109ea379184a.json"
+      },
+      "route_read-from-request_check-in_confirmation_check-in_late-cancel-within-24h_prior-used_1_bd39a0232699": {
+        "$ref": "./components/examples/route_read-from-request_check-in_confirmation_check-in_late-cancel-within-24h_prior-used_1_bd39a0232699.json"
+      },
+      "route_read-from-request_check-in_confirmation_check-in_standard-check-in_used_2_f98ae72e6315": {
+        "$ref": "./components/examples/route_read-from-request_check-in_confirmation_check-in_standard-check-in_used_2_f98ae72e6315.json"
+      },
+      "route_read-from-request_deposit_confirmation_deposit_free-cancel-before-72h_paid_1_e9870d88807a": {
+        "$ref": "./components/examples/route_read-from-request_deposit_confirmation_deposit_free-cancel-before-72h_paid_1_e9870d88807a.json"
+      },
+      "route_read-from-request_deposit_confirmation_deposit_half-charge-at-24h_paid_2_2383c9d9bce3": {
+        "$ref": "./components/examples/route_read-from-request_deposit_confirmation_deposit_half-charge-at-24h_paid_2_2383c9d9bce3.json"
+      },
+      "route_read-from-request_deposit_confirmation_deposit_late-cancel-within-24h_paid_4_3284579d43d7": {
+        "$ref": "./components/examples/route_read-from-request_deposit_confirmation_deposit_late-cancel-within-24h_paid_4_3284579d43d7.json"
+      },
+      "route_read-from-request_deposit_confirmation_deposit_late-cancel-within-24h_prior-paid_3_d08218263301": {
+        "$ref": "./components/examples/route_read-from-request_deposit_confirmation_deposit_late-cancel-within-24h_prior-paid_3_d08218263301.json"
+      },
+      "route_read-from-request_deposit_confirmation_deposit_no-show_paid_5_7860c657f54c": {
+        "$ref": "./components/examples/route_read-from-request_deposit_confirmation_deposit_no-show_paid_5_7860c657f54c.json"
+      },
+      "route_read-from-request_deposit_confirmation_deposit_standard-check-in_paid_6_8fb49ba698f0": {
+        "$ref": "./components/examples/route_read-from-request_deposit_confirmation_deposit_standard-check-in_paid_6_8fb49ba698f0.json"
+      },
+      "route_read-from-request_upgrade_confirmation_upgrade_oversell-upgrade-compensation_compensated_1_863ca3f49b4e": {
+        "$ref": "./components/examples/route_read-from-request_upgrade_confirmation_upgrade_oversell-upgrade-compensation_compensated_1_863ca3f49b4e.json"
+      },
+      "route_read_confirmation_cancellation_free-cancel-before-72h_refunded_1": {
+        "$ref": "./components/examples/route_read_confirmation_cancellation_free-cancel-before-72h_refunded_1.json"
+      },
+      "route_read_confirmation_cancellation_free-cancel-before-72h_refunded_1_41125d1e8aa5": {
+        "$ref": "./components/examples/route_read_confirmation_cancellation_free-cancel-before-72h_refunded_1_41125d1e8aa5.json"
+      },
+      "route_read_confirmation_cancellation_half-charge-at-24h_refunded_2": {
+        "$ref": "./components/examples/route_read_confirmation_cancellation_half-charge-at-24h_refunded_2.json"
+      },
+      "route_read_confirmation_cancellation_half-charge-at-24h_refunded_2_e2df61deb98f": {
+        "$ref": "./components/examples/route_read_confirmation_cancellation_half-charge-at-24h_refunded_2_e2df61deb98f.json"
+      },
+      "route_read_confirmation_cancellation_late-cancel-within-24h_refunded_3": {
+        "$ref": "./components/examples/route_read_confirmation_cancellation_late-cancel-within-24h_refunded_3.json"
+      },
+      "route_read_confirmation_cancellation_late-cancel-within-24h_refunded_3_900653a94472": {
+        "$ref": "./components/examples/route_read_confirmation_cancellation_late-cancel-within-24h_refunded_3_900653a94472.json"
+      },
+      "route_read_confirmation_cancellation_no-show_refunded_4": {
+        "$ref": "./components/examples/route_read_confirmation_cancellation_no-show_refunded_4.json"
+      },
+      "route_read_confirmation_cancellation_no-show_refunded_4_738d2363eb7d": {
+        "$ref": "./components/examples/route_read_confirmation_cancellation_no-show_refunded_4_738d2363eb7d.json"
+      },
+      "route_read_confirmation_check-in_late-cancel-within-24h_prior-used_1": {
+        "$ref": "./components/examples/route_read_confirmation_check-in_late-cancel-within-24h_prior-used_1.json"
+      },
+      "route_read_confirmation_check-in_late-cancel-within-24h_prior-used_1_6b56915fe9b0": {
+        "$ref": "./components/examples/route_read_confirmation_check-in_late-cancel-within-24h_prior-used_1_6b56915fe9b0.json"
+      },
+      "route_read_confirmation_check-in_standard-check-in_used_2": {
+        "$ref": "./components/examples/route_read_confirmation_check-in_standard-check-in_used_2.json"
+      },
+      "route_read_confirmation_check-in_standard-check-in_used_2_a570bab1e105": {
+        "$ref": "./components/examples/route_read_confirmation_check-in_standard-check-in_used_2_a570bab1e105.json"
+      },
+      "route_read_confirmation_deposit_free-cancel-before-72h_paid_1": {
+        "$ref": "./components/examples/route_read_confirmation_deposit_free-cancel-before-72h_paid_1.json"
+      },
+      "route_read_confirmation_deposit_free-cancel-before-72h_paid_1_35cd0ea16d4b": {
+        "$ref": "./components/examples/route_read_confirmation_deposit_free-cancel-before-72h_paid_1_35cd0ea16d4b.json"
+      },
+      "route_read_confirmation_deposit_half-charge-at-24h_paid_2": {
+        "$ref": "./components/examples/route_read_confirmation_deposit_half-charge-at-24h_paid_2.json"
+      },
+      "route_read_confirmation_deposit_half-charge-at-24h_paid_2_106d83fbe7de": {
+        "$ref": "./components/examples/route_read_confirmation_deposit_half-charge-at-24h_paid_2_106d83fbe7de.json"
+      },
+      "route_read_confirmation_deposit_late-cancel-within-24h_paid_4": {
+        "$ref": "./components/examples/route_read_confirmation_deposit_late-cancel-within-24h_paid_4.json"
+      },
+      "route_read_confirmation_deposit_late-cancel-within-24h_paid_4_46498d34d0ab": {
+        "$ref": "./components/examples/route_read_confirmation_deposit_late-cancel-within-24h_paid_4_46498d34d0ab.json"
+      },
+      "route_read_confirmation_deposit_late-cancel-within-24h_prior-paid_3": {
+        "$ref": "./components/examples/route_read_confirmation_deposit_late-cancel-within-24h_prior-paid_3.json"
+      },
+      "route_read_confirmation_deposit_late-cancel-within-24h_prior-paid_3_a0e93cf9249b": {
+        "$ref": "./components/examples/route_read_confirmation_deposit_late-cancel-within-24h_prior-paid_3_a0e93cf9249b.json"
+      },
+      "route_read_confirmation_deposit_no-show_paid_5": {
+        "$ref": "./components/examples/route_read_confirmation_deposit_no-show_paid_5.json"
+      },
+      "route_read_confirmation_deposit_no-show_paid_5_2086711ef42b": {
+        "$ref": "./components/examples/route_read_confirmation_deposit_no-show_paid_5_2086711ef42b.json"
+      },
+      "route_read_confirmation_deposit_standard-check-in_paid_6": {
+        "$ref": "./components/examples/route_read_confirmation_deposit_standard-check-in_paid_6.json"
+      },
+      "route_read_confirmation_deposit_standard-check-in_paid_6_3521bfb5fdbf": {
+        "$ref": "./components/examples/route_read_confirmation_deposit_standard-check-in_paid_6_3521bfb5fdbf.json"
+      },
+      "route_read_confirmation_upgrade_oversell-upgrade-compensation_compensated_1": {
+        "$ref": "./components/examples/route_read_confirmation_upgrade_oversell-upgrade-compensation_compensated_1.json"
+      },
+      "route_read_confirmation_upgrade_oversell-upgrade-compensation_compensated_1_551a9c490a26": {
+        "$ref": "./components/examples/route_read_confirmation_upgrade_oversell-upgrade-compensation_compensated_1_551a9c490a26.json"
+      },
+      "route_read_contract_venue-booking_free-cancel-before-72h_book_1": {
+        "$ref": "./components/examples/route_read_contract_venue-booking_free-cancel-before-72h_book_1.json"
+      },
+      "route_read_contract_venue-booking_free-cancel-before-72h_book_1_82c817c9fc7c": {
+        "$ref": "./components/examples/route_read_contract_venue-booking_free-cancel-before-72h_book_1_82c817c9fc7c.json"
+      },
+      "route_read_contract_venue-booking_half-charge-at-24h_book_2": {
+        "$ref": "./components/examples/route_read_contract_venue-booking_half-charge-at-24h_book_2.json"
+      },
+      "route_read_contract_venue-booking_half-charge-at-24h_book_2_de072e5d6a90": {
+        "$ref": "./components/examples/route_read_contract_venue-booking_half-charge-at-24h_book_2_de072e5d6a90.json"
+      },
+      "route_read_contract_venue-booking_late-cancel-within-24h_book_4": {
+        "$ref": "./components/examples/route_read_contract_venue-booking_late-cancel-within-24h_book_4.json"
+      },
+      "route_read_contract_venue-booking_late-cancel-within-24h_book_4_b2aca58fb36a": {
+        "$ref": "./components/examples/route_read_contract_venue-booking_late-cancel-within-24h_book_4_b2aca58fb36a.json"
+      },
+      "route_read_contract_venue-booking_late-cancel-within-24h_prior-book_3": {
+        "$ref": "./components/examples/route_read_contract_venue-booking_late-cancel-within-24h_prior-book_3.json"
+      },
+      "route_read_contract_venue-booking_late-cancel-within-24h_prior-book_3_5bc1a6903799": {
+        "$ref": "./components/examples/route_read_contract_venue-booking_late-cancel-within-24h_prior-book_3_5bc1a6903799.json"
+      },
+      "route_read_contract_venue-booking_no-show_book_5": {
+        "$ref": "./components/examples/route_read_contract_venue-booking_no-show_book_5.json"
+      },
+      "route_read_contract_venue-booking_no-show_book_5_9d10891e7193": {
+        "$ref": "./components/examples/route_read_contract_venue-booking_no-show_book_5_9d10891e7193.json"
+      },
+      "route_read_contract_venue-booking_standard-check-in_book_6": {
+        "$ref": "./components/examples/route_read_contract_venue-booking_standard-check-in_book_6.json"
+      },
+      "route_read_contract_venue-booking_standard-check-in_book_6_31b218840d08": {
+        "$ref": "./components/examples/route_read_contract_venue-booking_standard-check-in_book_6_31b218840d08.json"
+      },
+      "route_read_request_cancellation_free-cancel-before-72h_cancel_1": {
+        "$ref": "./components/examples/route_read_request_cancellation_free-cancel-before-72h_cancel_1.json"
+      },
+      "route_read_request_cancellation_free-cancel-before-72h_cancel_1_0fb33a7e0bd6": {
+        "$ref": "./components/examples/route_read_request_cancellation_free-cancel-before-72h_cancel_1_0fb33a7e0bd6.json"
+      },
+      "route_read_request_cancellation_half-charge-at-24h_cancel_2": {
+        "$ref": "./components/examples/route_read_request_cancellation_half-charge-at-24h_cancel_2.json"
+      },
+      "route_read_request_cancellation_half-charge-at-24h_cancel_2_26c2148d21a1": {
+        "$ref": "./components/examples/route_read_request_cancellation_half-charge-at-24h_cancel_2_26c2148d21a1.json"
+      },
+      "route_read_request_cancellation_late-cancel-within-24h_cancel_3": {
+        "$ref": "./components/examples/route_read_request_cancellation_late-cancel-within-24h_cancel_3.json"
+      },
+      "route_read_request_cancellation_late-cancel-within-24h_cancel_3_144b455ff7bf": {
+        "$ref": "./components/examples/route_read_request_cancellation_late-cancel-within-24h_cancel_3_144b455ff7bf.json"
+      },
+      "route_read_request_cancellation_no-show_cancel_4": {
+        "$ref": "./components/examples/route_read_request_cancellation_no-show_cancel_4.json"
+      },
+      "route_read_request_cancellation_no-show_cancel_4_a9b33c023b3f": {
+        "$ref": "./components/examples/route_read_request_cancellation_no-show_cancel_4_a9b33c023b3f.json"
+      },
+      "route_read_request_check-in_late-cancel-within-24h_prior-visit_1": {
+        "$ref": "./components/examples/route_read_request_check-in_late-cancel-within-24h_prior-visit_1.json"
+      },
+      "route_read_request_check-in_late-cancel-within-24h_prior-visit_1_5f90ca58ecc7": {
+        "$ref": "./components/examples/route_read_request_check-in_late-cancel-within-24h_prior-visit_1_5f90ca58ecc7.json"
+      },
+      "route_read_request_check-in_standard-check-in_visit_2": {
+        "$ref": "./components/examples/route_read_request_check-in_standard-check-in_visit_2.json"
+      },
+      "route_read_request_check-in_standard-check-in_visit_2_1f532341b97d": {
+        "$ref": "./components/examples/route_read_request_check-in_standard-check-in_visit_2_1f532341b97d.json"
+      },
+      "route_read_request_deposit_free-cancel-before-72h_deposit_1": {
+        "$ref": "./components/examples/route_read_request_deposit_free-cancel-before-72h_deposit_1.json"
+      },
+      "route_read_request_deposit_free-cancel-before-72h_deposit_1_0aac2f13d44b": {
+        "$ref": "./components/examples/route_read_request_deposit_free-cancel-before-72h_deposit_1_0aac2f13d44b.json"
+      },
+      "route_read_request_deposit_half-charge-at-24h_deposit_2": {
+        "$ref": "./components/examples/route_read_request_deposit_half-charge-at-24h_deposit_2.json"
+      },
+      "route_read_request_deposit_half-charge-at-24h_deposit_2_1419b9214da5": {
+        "$ref": "./components/examples/route_read_request_deposit_half-charge-at-24h_deposit_2_1419b9214da5.json"
+      },
+      "route_read_request_deposit_late-cancel-within-24h_deposit_4": {
+        "$ref": "./components/examples/route_read_request_deposit_late-cancel-within-24h_deposit_4.json"
+      },
+      "route_read_request_deposit_late-cancel-within-24h_deposit_4_c85909ae9c61": {
+        "$ref": "./components/examples/route_read_request_deposit_late-cancel-within-24h_deposit_4_c85909ae9c61.json"
+      },
+      "route_read_request_deposit_late-cancel-within-24h_prior-deposit_3": {
+        "$ref": "./components/examples/route_read_request_deposit_late-cancel-within-24h_prior-deposit_3.json"
+      },
+      "route_read_request_deposit_late-cancel-within-24h_prior-deposit_3_4e200d83a7bf": {
+        "$ref": "./components/examples/route_read_request_deposit_late-cancel-within-24h_prior-deposit_3_4e200d83a7bf.json"
+      },
+      "route_read_request_deposit_no-show_deposit_5": {
+        "$ref": "./components/examples/route_read_request_deposit_no-show_deposit_5.json"
+      },
+      "route_read_request_deposit_no-show_deposit_5_e61c5b566f6c": {
+        "$ref": "./components/examples/route_read_request_deposit_no-show_deposit_5_e61c5b566f6c.json"
+      },
+      "route_read_request_deposit_standard-check-in_deposit_6": {
+        "$ref": "./components/examples/route_read_request_deposit_standard-check-in_deposit_6.json"
+      },
+      "route_read_request_deposit_standard-check-in_deposit_6_1a05526a5b2e": {
+        "$ref": "./components/examples/route_read_request_deposit_standard-check-in_deposit_6_1a05526a5b2e.json"
+      },
+      "route_read_request_upgrade_oversell-upgrade-compensation_upgrade_1": {
+        "$ref": "./components/examples/route_read_request_upgrade_oversell-upgrade-compensation_upgrade_1.json"
+      },
+      "route_read_request_upgrade_oversell-upgrade-compensation_upgrade_1_e2515043dac5": {
+        "$ref": "./components/examples/route_read_request_upgrade_oversell-upgrade-compensation_upgrade_1_e2515043dac5.json"
+      },
+      "route_request_request_cancellation_free-cancel-before-72h_cancel_1_b6ed4868ecd0": {
+        "$ref": "./components/examples/route_request_request_cancellation_free-cancel-before-72h_cancel_1_b6ed4868ecd0.json"
+      },
+      "route_request_request_cancellation_free-cancel-before-72h_cancel_1_e730bb5ca601": {
+        "$ref": "./components/examples/route_request_request_cancellation_free-cancel-before-72h_cancel_1_e730bb5ca601.json"
+      },
+      "route_request_request_cancellation_half-charge-at-24h_cancel_2_2a0f5ff5241b": {
+        "$ref": "./components/examples/route_request_request_cancellation_half-charge-at-24h_cancel_2_2a0f5ff5241b.json"
+      },
+      "route_request_request_cancellation_half-charge-at-24h_cancel_2_504c76d2eb23": {
+        "$ref": "./components/examples/route_request_request_cancellation_half-charge-at-24h_cancel_2_504c76d2eb23.json"
+      },
+      "route_request_request_cancellation_late-cancel-within-24h_cancel_3_9713e4c48c29": {
+        "$ref": "./components/examples/route_request_request_cancellation_late-cancel-within-24h_cancel_3_9713e4c48c29.json"
+      },
+      "route_request_request_cancellation_late-cancel-within-24h_cancel_3_ef2d8e46e2dd": {
+        "$ref": "./components/examples/route_request_request_cancellation_late-cancel-within-24h_cancel_3_ef2d8e46e2dd.json"
+      },
+      "route_request_request_cancellation_no-show_cancel_4_88b0ce65706c": {
+        "$ref": "./components/examples/route_request_request_cancellation_no-show_cancel_4_88b0ce65706c.json"
+      },
+      "route_request_request_cancellation_no-show_cancel_4_f6638ef0927d": {
+        "$ref": "./components/examples/route_request_request_cancellation_no-show_cancel_4_f6638ef0927d.json"
+      },
+      "route_request_request_check-in_late-cancel-within-24h_prior-visit_1_616669856c6e": {
+        "$ref": "./components/examples/route_request_request_check-in_late-cancel-within-24h_prior-visit_1_616669856c6e.json"
+      },
+      "route_request_request_check-in_late-cancel-within-24h_prior-visit_1_d7f93da3d88a": {
+        "$ref": "./components/examples/route_request_request_check-in_late-cancel-within-24h_prior-visit_1_d7f93da3d88a.json"
+      },
+      "route_request_request_check-in_standard-check-in_visit_2_1690b610ad96": {
+        "$ref": "./components/examples/route_request_request_check-in_standard-check-in_visit_2_1690b610ad96.json"
+      },
+      "route_request_request_check-in_standard-check-in_visit_2_762f225449a9": {
+        "$ref": "./components/examples/route_request_request_check-in_standard-check-in_visit_2_762f225449a9.json"
+      },
+      "route_request_request_deposit_free-cancel-before-72h_deposit_1_0a4a1bb2de10": {
+        "$ref": "./components/examples/route_request_request_deposit_free-cancel-before-72h_deposit_1_0a4a1bb2de10.json"
+      },
+      "route_request_request_deposit_free-cancel-before-72h_deposit_1_a4dc8cce68a9": {
+        "$ref": "./components/examples/route_request_request_deposit_free-cancel-before-72h_deposit_1_a4dc8cce68a9.json"
+      },
+      "route_request_request_deposit_half-charge-at-24h_deposit_2_5f0a14274523": {
+        "$ref": "./components/examples/route_request_request_deposit_half-charge-at-24h_deposit_2_5f0a14274523.json"
+      },
+      "route_request_request_deposit_half-charge-at-24h_deposit_2_c9131e60e8a0": {
+        "$ref": "./components/examples/route_request_request_deposit_half-charge-at-24h_deposit_2_c9131e60e8a0.json"
+      },
+      "route_request_request_deposit_late-cancel-within-24h_deposit_4_04d7f55b101f": {
+        "$ref": "./components/examples/route_request_request_deposit_late-cancel-within-24h_deposit_4_04d7f55b101f.json"
+      },
+      "route_request_request_deposit_late-cancel-within-24h_deposit_4_45a0be23d455": {
+        "$ref": "./components/examples/route_request_request_deposit_late-cancel-within-24h_deposit_4_45a0be23d455.json"
+      },
+      "route_request_request_deposit_late-cancel-within-24h_prior-deposit_3_5d2369fa22ad": {
+        "$ref": "./components/examples/route_request_request_deposit_late-cancel-within-24h_prior-deposit_3_5d2369fa22ad.json"
+      },
+      "route_request_request_deposit_late-cancel-within-24h_prior-deposit_3_83529135950a": {
+        "$ref": "./components/examples/route_request_request_deposit_late-cancel-within-24h_prior-deposit_3_83529135950a.json"
+      },
+      "route_request_request_deposit_no-show_deposit_5_b03a15599758": {
+        "$ref": "./components/examples/route_request_request_deposit_no-show_deposit_5_b03a15599758.json"
+      },
+      "route_request_request_deposit_no-show_deposit_5_e892a405fbfc": {
+        "$ref": "./components/examples/route_request_request_deposit_no-show_deposit_5_e892a405fbfc.json"
+      },
+      "route_request_request_deposit_standard-check-in_deposit_6_16e4343b499a": {
+        "$ref": "./components/examples/route_request_request_deposit_standard-check-in_deposit_6_16e4343b499a.json"
+      },
+      "route_request_request_deposit_standard-check-in_deposit_6_1b498ae654ed": {
+        "$ref": "./components/examples/route_request_request_deposit_standard-check-in_deposit_6_1b498ae654ed.json"
+      },
+      "route_sign_contract_venue-booking_free-cancel-before-72h_book_1_4c303a4a04fa": {
+        "$ref": "./components/examples/route_sign_contract_venue-booking_free-cancel-before-72h_book_1_4c303a4a04fa.json"
+      },
+      "route_sign_contract_venue-booking_free-cancel-before-72h_book_1_7bf7040b6303": {
+        "$ref": "./components/examples/route_sign_contract_venue-booking_free-cancel-before-72h_book_1_7bf7040b6303.json"
+      },
+      "route_sign_contract_venue-booking_half-charge-at-24h_book_2_3aff27e73d97": {
+        "$ref": "./components/examples/route_sign_contract_venue-booking_half-charge-at-24h_book_2_3aff27e73d97.json"
+      },
+      "route_sign_contract_venue-booking_half-charge-at-24h_book_2_eced22a0e497": {
+        "$ref": "./components/examples/route_sign_contract_venue-booking_half-charge-at-24h_book_2_eced22a0e497.json"
+      },
+      "route_sign_contract_venue-booking_late-cancel-within-24h_book_4_81b72d4add03": {
+        "$ref": "./components/examples/route_sign_contract_venue-booking_late-cancel-within-24h_book_4_81b72d4add03.json"
+      },
+      "route_sign_contract_venue-booking_late-cancel-within-24h_book_4_85de8cb115ca": {
+        "$ref": "./components/examples/route_sign_contract_venue-booking_late-cancel-within-24h_book_4_85de8cb115ca.json"
+      },
+      "route_sign_contract_venue-booking_late-cancel-within-24h_prior-book_3_63689c866350": {
+        "$ref": "./components/examples/route_sign_contract_venue-booking_late-cancel-within-24h_prior-book_3_63689c866350.json"
+      },
+      "route_sign_contract_venue-booking_late-cancel-within-24h_prior-book_3_a0a31f32330f": {
+        "$ref": "./components/examples/route_sign_contract_venue-booking_late-cancel-within-24h_prior-book_3_a0a31f32330f.json"
+      },
+      "route_sign_contract_venue-booking_no-show_book_5_c46522e2a428": {
+        "$ref": "./components/examples/route_sign_contract_venue-booking_no-show_book_5_c46522e2a428.json"
+      },
+      "route_sign_contract_venue-booking_no-show_book_5_d866db0ade0d": {
+        "$ref": "./components/examples/route_sign_contract_venue-booking_no-show_book_5_d866db0ade0d.json"
+      },
+      "route_sign_contract_venue-booking_standard-check-in_book_6_27b579b2e9d0": {
+        "$ref": "./components/examples/route_sign_contract_venue-booking_standard-check-in_book_6_27b579b2e9d0.json"
+      },
+      "route_sign_contract_venue-booking_standard-check-in_book_6_5a7483f7f58b": {
+        "$ref": "./components/examples/route_sign_contract_venue-booking_standard-check-in_book_6_5a7483f7f58b.json"
+      }
+    },
+    "schemas": {
+      "ErrorResponse": {
+        "$ref": "./components/schemas/ErrorResponse.json"
+      },
+      "HALLink": {
+        "$ref": "./components/schemas/HALLink.json"
+      },
+      "HALLinks": {
+        "$ref": "./components/schemas/HALLinks.json"
+      },
+      "confirmation_cancellation": {
+        "$ref": "./components/schemas/confirmation_cancellation.json"
+      },
+      "confirmation_check-in": {
+        "$ref": "./components/schemas/confirmation_check-in.json"
+      },
+      "confirmation_deposit": {
+        "$ref": "./components/schemas/confirmation_deposit.json"
+      },
+      "confirmation_upgrade": {
+        "$ref": "./components/schemas/confirmation_upgrade.json"
+      },
+      "contract_venue-booking": {
+        "$ref": "./components/schemas/contract_venue-booking.json"
+      },
+      "request_cancellation": {
+        "$ref": "./components/schemas/request_cancellation.json"
+      },
+      "request_check-in": {
+        "$ref": "./components/schemas/request_check-in.json"
+      },
+      "request_deposit": {
+        "$ref": "./components/schemas/request_deposit.json"
+      },
+      "request_upgrade": {
+        "$ref": "./components/schemas/request_upgrade.json"
+      }
+    },
+    "securitySchemes": {
+      "ActorHeader": {
+        "description": "Subject asserted by a trusted gateway or test fixture.",
+        "in": "header",
+        "name": "x-evidence-actor",
+        "type": "apiKey"
+      },
+      "RoleHeader": {
+        "description": "Role asserted by a trusted gateway or test fixture.",
+        "in": "header",
+        "name": "x-evidence-role",
+        "type": "apiKey"
+      }
+    }
+  },
+  "info": {
+    "description": "由履约模型直接投影的契约：业务上下文路径对应只可创建和读取的凭证，领域上下文为持久化主体与标的物聚合提供服务间只读支撑契约，其写生命周期由领域服务独立管理。\n凭证主键由服务端生成，业务时间由服务端打点，派生值由服务端计算，调用方不能提交或回填。",
+    "title": "场地预订与阶梯退改",
+    "version": "1.0.0"
+  },
+  "openapi": "3.1.0",
+  "paths": {
+    "/cancellation-confirmations/{cancellationConfirmationId}": {
+      "$ref": "./paths/cancellation-confirmations--cancellationConfirmationId.json"
+    },
+    "/cancellation-requests/{cancellationRequestId}": {
+      "$ref": "./paths/cancellation-requests--cancellationRequestId.json"
+    },
+    "/check-in-confirmations/{checkInConfirmationId}": {
+      "$ref": "./paths/check-in-confirmations--checkInConfirmationId.json"
+    },
+    "/check-in-requests/{checkInRequestId}": {
+      "$ref": "./paths/check-in-requests--checkInRequestId.json"
+    },
+    "/deposit-confirmations/{depositConfirmationId}": {
+      "$ref": "./paths/deposit-confirmations--depositConfirmationId.json"
+    },
+    "/deposit-requests/{depositRequestId}": {
+      "$ref": "./paths/deposit-requests--depositRequestId.json"
+    },
+    "/upgrade-confirmations/{upgradeConfirmationId}": {
+      "$ref": "./paths/upgrade-confirmations--upgradeConfirmationId.json"
+    },
+    "/upgrade-requests/{upgradeRequestId}": {
+      "$ref": "./paths/upgrade-requests--upgradeRequestId.json"
+    },
+    "/upgrade-requests/{upgradeRequestId}/confirmation": {
+      "$ref": "./paths/upgrade-requests--upgradeRequestId--confirmation.json"
+    },
+    "/venue-bookings": {
+      "$ref": "./paths/venue-bookings.json"
+    },
+    "/venue-bookings/{contractId}": {
+      "$ref": "./paths/venue-bookings--contractId.json"
+    },
+    "/venue-bookings/{contractId}/cancellation": {
+      "$ref": "./paths/venue-bookings--contractId--cancellation.json"
+    },
+    "/venue-bookings/{contractId}/cancellation/confirmation": {
+      "$ref": "./paths/venue-bookings--contractId--cancellation--confirmation.json"
+    },
+    "/venue-bookings/{contractId}/check-in": {
+      "$ref": "./paths/venue-bookings--contractId--check-in.json"
+    },
+    "/venue-bookings/{contractId}/check-in/compensations/upgrade": {
+      "$ref": "./paths/venue-bookings--contractId--check-in--compensations--upgrade.json"
+    },
+    "/venue-bookings/{contractId}/check-in/confirmation": {
+      "$ref": "./paths/venue-bookings--contractId--check-in--confirmation.json"
+    },
+    "/venue-bookings/{contractId}/deposit": {
+      "$ref": "./paths/venue-bookings--contractId--deposit.json"
+    },
+    "/venue-bookings/{contractId}/deposit/confirmation": {
+      "$ref": "./paths/venue-bookings--contractId--deposit--confirmation.json"
+    }
+  },
+  "tags": [
+    {
+      "description": "签署契约，确立双方权责。",
+      "name": "flow:signing",
+      "x-displayName": "契约签署"
+    },
+    {
+      "description": "发起履约请求与登记确认凭证。",
+      "name": "flow:fulfillment",
+      "x-displayName": "正常履约"
+    },
+    {
+      "description": "违约后发起补偿请求与登记补偿结果。",
+      "name": "flow:breach_compensation",
+      "x-displayName": "违约补偿"
+    },
+    {
+      "description": "读取凭证与领域资源详情、集合及关联台账。",
+      "name": "flow:queries",
+      "x-displayName": "台账与详情查询"
+    }
+  ],
+  "x-tagGroups": [
+    {
+      "name": "正常业务流（Primary Flow）",
+      "tags": [
+        "flow:signing",
+        "flow:fulfillment"
+      ]
+    },
+    {
+      "name": "异常处置流（Exception & Remedy Flow）",
+      "tags": [
+        "flow:breach_compensation"
+      ]
+    },
+    {
+      "name": "查询与台账（Queries）",
+      "tags": [
+        "flow:queries"
+      ]
+    }
+  ]
+}

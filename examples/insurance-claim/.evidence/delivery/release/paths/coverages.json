@@ -1,0 +1,184 @@
+{
+  "post": {
+    "operationId": "signContractCoverage",
+    "parameters": [],
+    "requestBody": {
+      "content": {
+        "application/json": {
+          "examples": {
+            "route_sign_contract_coverage_approved-claim-payout_policy_1": {
+              "$ref": "../components/examples/route_sign_contract_coverage_approved-claim-payout_policy_1_11520aaa4121.json"
+            },
+            "route_sign_contract_coverage_rejected-and-reconsidered-claim_policy_2": {
+              "$ref": "../components/examples/route_sign_contract_coverage_rejected-and-reconsidered-claim_policy_2_c4ed486399e0.json"
+            }
+          },
+          "schema": {
+            "additionalProperties": false,
+            "properties": {
+              "deductible_minor": {
+                "anyOf": [
+                  {
+                    "maximum": 9007199254740991,
+                    "minimum": -9007199254740991,
+                    "type": "integer"
+                  },
+                  {
+                    "pattern": "^(?:0|-?[1-9][0-9]*)$",
+                    "type": "string"
+                  }
+                ],
+                "description": "免赔额（分）"
+              },
+              "limit_minor": {
+                "anyOf": [
+                  {
+                    "maximum": 9007199254740991,
+                    "minimum": -9007199254740991,
+                    "type": "integer"
+                  },
+                  {
+                    "pattern": "^(?:0|-?[1-9][0-9]*)$",
+                    "type": "string"
+                  }
+                ],
+                "description": "本次赔付上限（分）"
+              },
+              "product": {
+                "description": "险种代码",
+                "type": "string"
+              }
+            },
+            "required": [
+              "product",
+              "deductible_minor",
+              "limit_minor"
+            ],
+            "type": "object"
+          }
+        }
+      },
+      "required": true
+    },
+    "responses": {
+      "201": {
+        "content": {
+          "application/hal+json": {
+            "examples": {
+              "route_sign_contract_coverage_approved-claim-payout_policy_1": {
+                "$ref": "../components/examples/route_sign_contract_coverage_approved-claim-payout_policy_1_187965dac778.json"
+              },
+              "route_sign_contract_coverage_rejected-and-reconsidered-claim_policy_2": {
+                "$ref": "../components/examples/route_sign_contract_coverage_rejected-and-reconsidered-claim_policy_2_bdd2c5fdaf28.json"
+              }
+            },
+            "schema": {
+              "$ref": "../components/schemas/contract_coverage.json"
+            }
+          }
+        },
+        "description": "签署单次事故财产保单，双方权责自此成立",
+        "headers": {
+          "Location": {
+            "description": "新凭证地址",
+            "required": true,
+            "schema": {
+              "format": "uri-reference",
+              "type": "string"
+            }
+          }
+        }
+      },
+      "400": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "../components/schemas/ErrorResponse.json"
+            }
+          }
+        },
+        "description": "请求语法或媒体类型无效"
+      },
+      "401": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "../components/schemas/ErrorResponse.json"
+            }
+          }
+        },
+        "description": "缺少有效的认证凭据"
+      },
+      "403": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "../components/schemas/ErrorResponse.json"
+            }
+          }
+        },
+        "description": "调用方业务角色无权执行此操作"
+      },
+      "404": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "../components/schemas/ErrorResponse.json"
+            }
+          }
+        },
+        "description": "资源不存在"
+      },
+      "409": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "../components/schemas/ErrorResponse.json"
+            }
+          }
+        },
+        "description": "业务窗口已关闭或资源状态冲突"
+      },
+      "422": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "../components/schemas/ErrorResponse.json"
+            }
+          }
+        },
+        "description": "输入内容或业务角色不成立"
+      },
+      "502": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "../components/schemas/ErrorResponse.json"
+            }
+          }
+        },
+        "description": "能力提供方返回不符合契约的结果"
+      },
+      "503": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "../components/schemas/ErrorResponse.json"
+            }
+          }
+        },
+        "description": "能力服务暂时不可用"
+      }
+    },
+    "security": [
+      {
+        "ActorHeader": [],
+        "RoleHeader": []
+      }
+    ],
+    "summary": "签署单次事故财产保单，双方权责自此成立",
+    "tags": [
+      "flow:signing"
+    ]
+  }
+}

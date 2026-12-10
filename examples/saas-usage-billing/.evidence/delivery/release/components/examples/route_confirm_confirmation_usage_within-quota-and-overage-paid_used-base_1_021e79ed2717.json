@@ -1,0 +1,8 @@
+{
+  "description": "登记第一笔 80 单位用量凭证。",
+  "summary": "within-quota-and-overage-paid#used-base",
+  "value": {
+    "cycle": "2026-09",
+    "units": 80
+  }
+}

@@ -1,0 +1,47 @@
+{
+  "type": "entity",
+  "id": "2d49a039-8655-52c2-ad87-200281de8db1",
+  "category": "evidence",
+  "kind": "fulfillment_request",
+  "key": "request.billing",
+  "name": "Billing Request",
+  "label": "账期结算申请",
+  "contextRef": "d66edb68-d7ae-58c3-aed4-59ffab2ceba1",
+  "responsibleRoleRef": "05982cea-6ecd-5ab6-aef2-0f989b6b4db8",
+  "fulfillmentAction": "汇总所选账期的不同用量凭证，出具账单",
+  "attributes": [
+    {
+      "name": "id",
+      "label": "凭证编号",
+      "meaning": "凭证编号",
+      "valueType": "id",
+      "required": true
+    },
+    {
+      "name": "started_at",
+      "label": "发起时间",
+      "meaning": "发起时间",
+      "valueType": "timestamp",
+      "required": true,
+      "keyData": true,
+      "timeRole": "start"
+    },
+    {
+      "name": "expired_at",
+      "label": "截止时间",
+      "meaning": "截止时间",
+      "valueType": "timestamp",
+      "required": true,
+      "keyData": true,
+      "timeRole": "deadline",
+      "derivedByRuleRef": "rule.billing-deadline"
+    },
+    {
+      "name": "cycle",
+      "label": "用量账期",
+      "meaning": "用量账期",
+      "valueType": "string",
+      "required": true
+    }
+  ]
+}

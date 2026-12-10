@@ -1,0 +1,40 @@
+meta {
+  name: free-cancel-before-72h__http__book__route.sign.351bebaa-63ad-53cb-a866-66e24ea3bcd4__auth-unauthenticated#check
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{host}}/venue-bookings
+  body: json
+  auth: none
+}
+
+headers {
+  Accept: application/hal+json, application/json
+  Content-Type: application/json
+  x-evidence-asof: {{asOf}}
+}
+
+body:json {
+  {
+    "check_in_at": "2026-09-06T09:00:00Z",
+    "deposit_minor": 80000,
+    "slot_id": "slot-main-6"
+  }
+}
+
+assert {
+  res.status: eq 401
+}
+
+tests {
+  test("HAL link ev:request-deposit is absent", function () {
+    expect(res.body?._links?.["ev:request-deposit"]).to.equal(undefined);
+  });
+}
+
+settings {
+  followRedirects: false
+  timeout: 5000
+}

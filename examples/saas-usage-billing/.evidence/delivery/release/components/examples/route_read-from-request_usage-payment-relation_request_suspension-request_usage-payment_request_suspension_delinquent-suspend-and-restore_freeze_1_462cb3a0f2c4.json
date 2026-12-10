@@ -1,0 +1,50 @@
+{
+  "description": "付款窗口已过且未到账，进入欠费冻结。",
+  "summary": "delinquent-suspend-and-restore#freeze",
+  "value": {
+    "_links": {
+      "curies": [
+        {
+          "href": "https://evidence.local/rels/{rel}",
+          "name": "ev",
+          "templated": true
+        }
+      ],
+      "ev:breached-request": {
+        "href": "/usage-payment-requests/{usagePaymentRequestId}",
+        "templated": true
+      },
+      "ev:confirm-suspension": {
+        "href": "/suspension-requests/{suspensionRequestId}/confirmation",
+        "templated": true
+      },
+      "ev:confirmations": [
+        {
+          "href": "/suspension-requests/{suspensionRequestId}/confirmation",
+          "name": "confirmation.suspension",
+          "templated": true
+        }
+      ],
+      "ev:contract": {
+        "href": "/api-subscriptions/{contractId}",
+        "templated": true
+      },
+      "ev:request-arrears": {
+        "href": "/api-subscriptions/{contractId}/arrears",
+        "templated": true
+      },
+      "ev:result": {
+        "href": "/suspension-confirmations/{suspensionConfirmationId}",
+        "name": "confirmation.suspension",
+        "templated": true
+      },
+      "self": {
+        "href": "/suspension-requests/{suspensionRequestId}",
+        "templated": true
+      }
+    },
+    "expired_at": "2026-10-02T12:00:00Z",
+    "id": "delinquent-suspend-and-restore-freeze",
+    "started_at": "2026-10-01T12:00:00Z"
+  }
+}

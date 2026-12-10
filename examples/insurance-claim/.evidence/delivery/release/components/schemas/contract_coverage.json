@@ -1,0 +1,121 @@
+{
+  "additionalProperties": false,
+  "description": "读取资源详情",
+  "examples": [
+    {
+      "_links": {
+        "curies": [
+          {
+            "href": "https://evidence.local/rels/{rel}",
+            "name": "ev",
+            "templated": true
+          }
+        ],
+        "self": {
+          "href": "/coverages/{contractId}",
+          "templated": true
+        }
+      },
+      "coverage_percent": 80,
+      "deductible_minor": 50000,
+      "id": "approved-claim-payout-policy",
+      "limit_minor": 500000,
+      "product": "property-standard",
+      "signed_at": "2026-09-01T09:00:00Z"
+    },
+    {
+      "_links": {
+        "curies": [
+          {
+            "href": "https://evidence.local/rels/{rel}",
+            "name": "ev",
+            "templated": true
+          }
+        ],
+        "self": {
+          "href": "/coverages/{contractId}",
+          "templated": true
+        }
+      },
+      "coverage_percent": 80,
+      "deductible_minor": 50000,
+      "id": "rejected-and-reconsidered-claim-policy",
+      "limit_minor": 500000,
+      "product": "property-standard",
+      "signed_at": "2026-09-01T09:00:00Z"
+    }
+  ],
+  "properties": {
+    "_links": {
+      "$ref": "./HALLinks.json"
+    },
+    "coverage_percent": {
+      "anyOf": [
+        {
+          "maximum": 9007199254740991,
+          "minimum": -9007199254740991,
+          "type": "integer"
+        },
+        {
+          "pattern": "^(?:0|-?[1-9][0-9]*)$",
+          "type": "string"
+        }
+      ],
+      "description": "赔付比例（百分数）",
+      "readOnly": true
+    },
+    "deductible_minor": {
+      "anyOf": [
+        {
+          "maximum": 9007199254740991,
+          "minimum": -9007199254740991,
+          "type": "integer"
+        },
+        {
+          "pattern": "^(?:0|-?[1-9][0-9]*)$",
+          "type": "string"
+        }
+      ],
+      "description": "免赔额（分）"
+    },
+    "id": {
+      "description": "凭证编号",
+      "readOnly": true,
+      "type": "string"
+    },
+    "limit_minor": {
+      "anyOf": [
+        {
+          "maximum": 9007199254740991,
+          "minimum": -9007199254740991,
+          "type": "integer"
+        },
+        {
+          "pattern": "^(?:0|-?[1-9][0-9]*)$",
+          "type": "string"
+        }
+      ],
+      "description": "本次赔付上限（分）"
+    },
+    "product": {
+      "description": "险种代码",
+      "type": "string"
+    },
+    "signed_at": {
+      "description": "签订时间",
+      "format": "date-time",
+      "readOnly": true,
+      "type": "string"
+    }
+  },
+  "required": [
+    "id",
+    "signed_at",
+    "product",
+    "deductible_minor",
+    "limit_minor",
+    "coverage_percent",
+    "_links"
+  ],
+  "type": "object"
+}

@@ -1,0 +1,10 @@
+{
+  "type": "entity",
+  "id": "71601a4b-caad-51f5-adf5-8a307f178c27",
+  "category": "role",
+  "kind": "party",
+  "key": "role.insured",
+  "name": "Claimant",
+  "label": "申请理赔方",
+  "contextRef": "42ded521-cfd9-5647-ae99-fa77b06d7084"
+}

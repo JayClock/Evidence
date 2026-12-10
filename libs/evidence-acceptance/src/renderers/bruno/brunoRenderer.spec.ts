@@ -1,4 +1,4 @@
-import { fileURLToPath } from 'node:url';
+import { exampleRoot } from '../../../tests/support/fulfillmentExamples.js';
 import {
   bruToJsonV2,
   bruToEnvJsonV2,
@@ -311,7 +311,10 @@ it('renders deep equality, literal strings, 202 Location and exact decimal value
 it.each([
   'column-subscription',
   'commodity-rfp',
-  'home-renovation',
+  'home-renovation', // Historical multi-entry regression fixture.
+  'insurance-claim',
+  'saas-usage-billing',
+  'venue-booking-cancellation',
   'sprint-delivery',
   'video-vip-membership',
   'freight-dispatch',
@@ -319,11 +322,9 @@ it.each([
 ])(
   'renders all %s acceptance requests as native Bru syntax',
   async (example) => {
-    const path = new URL(
-      `../../../../../examples/${example}/.evidence/model`,
-      import.meta.url,
+    const { document, issues } = await readModelDirectory(
+      `${exampleRoot(example)}/.evidence/model`,
     );
-    const { document, issues } = await readModelDirectory(fileURLToPath(path));
     expect(issues).toEqual([]);
     const projection = projectAcceptanceTests(document);
     const requests = Object.entries(renderBruno(projection)).filter(

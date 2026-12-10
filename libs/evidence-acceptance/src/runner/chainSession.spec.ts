@@ -166,7 +166,7 @@ it('discovers a revised proposal from the same RFP once the first proposal passe
   const { document: model } = await readModelDirectory(
     fileURLToPath(
       new URL(
-        '../../../../examples/home-renovation/.evidence/model',
+        '../../../evidence-model-core/tests/fixtures/acceptance/home-renovation/.evidence/model',
         import.meta.url,
       ),
     ),

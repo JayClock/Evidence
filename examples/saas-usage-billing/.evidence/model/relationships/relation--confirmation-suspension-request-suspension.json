@@ -1,0 +1,16 @@
+{
+  "type": "relationship",
+  "id": "relation.confirmation.suspension-request.suspension",
+  "kind": "references",
+  "sourceRef": "f312049b-acde-5e0a-a961-01993ab84857",
+  "targetRef": "e8864ca3-4e1b-553e-ad4c-cffa96552eba",
+  "label": "凭订阅冻结回执确认欠费冻结通知",
+  "sourceCardinality": {
+    "min": 0,
+    "max": 1
+  },
+  "targetCardinality": {
+    "min": 1,
+    "max": 1
+  }
+}

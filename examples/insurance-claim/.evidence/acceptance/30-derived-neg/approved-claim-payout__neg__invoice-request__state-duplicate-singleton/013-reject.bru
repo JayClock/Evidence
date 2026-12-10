@@ -1,0 +1,33 @@
+meta {
+  name: approved-claim-payout__neg__invoice-request__state-duplicate-singleton#reject
+  type: http
+  seq: 13
+}
+
+post {
+  url: {{host}}/coverages/{{capture_48_1_1}}/invoice-verification
+  body: json
+  auth: none
+}
+
+headers {
+  Accept: application/hal+json, application/json
+  Content-Type: application/json
+  x-evidence-role: 717fc96c-694d-5cd7-ae7a-323dfbc9049a
+  x-evidence-actor: primary
+  x-evidence-asof: {{asOf_7}}
+}
+
+body:json {
+  {}
+}
+
+assert {
+  res.status: eq 409
+  res.body?.code: eq "state.conflict"
+}
+
+settings {
+  followRedirects: false
+  timeout: 5000
+}

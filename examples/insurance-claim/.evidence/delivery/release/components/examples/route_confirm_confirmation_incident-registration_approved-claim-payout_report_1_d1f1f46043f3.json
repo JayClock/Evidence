@@ -1,0 +1,9 @@
+{
+  "description": "保险公司登记报案回执，保留原件编号与出证方。",
+  "summary": "approved-claim-payout#report",
+  "value": {
+    "accident_code": "incident-001",
+    "proof_ref": "report-050",
+    "reporter": "现场管理员"
+  }
+}

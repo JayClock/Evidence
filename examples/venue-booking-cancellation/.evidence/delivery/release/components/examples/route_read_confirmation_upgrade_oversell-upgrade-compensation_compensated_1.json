@@ -1,0 +1,23 @@
+{
+  "description": "场地方提供备用档期并承担 200 元差价。",
+  "summary": "oversell-upgrade-compensation#compensated",
+  "value": {
+    "_links": {
+      "curies": [
+        {
+          "href": "https://evidence.local/rels/{rel}",
+          "name": "ev",
+          "templated": true
+        }
+      ],
+      "self": {
+        "href": "/upgrade-confirmations/{upgradeConfirmationId}",
+        "templated": true
+      }
+    },
+    "compensation_minor": 20000,
+    "confirmed_at": "2026-09-06T13:00:00Z",
+    "id": "oversell-upgrade-compensation-compensated",
+    "replacement_slot": "slot-upgraded"
+  }
+}

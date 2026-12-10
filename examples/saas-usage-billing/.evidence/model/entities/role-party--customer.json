@@ -1,0 +1,10 @@
+{
+  "type": "entity",
+  "id": "05982cea-6ecd-5ab6-aef2-0f989b6b4db8",
+  "category": "role",
+  "kind": "party",
+  "key": "role.customer",
+  "name": "API Customer",
+  "label": "订阅客户",
+  "contextRef": "d66edb68-d7ae-58c3-aed4-59ffab2ceba1"
+}

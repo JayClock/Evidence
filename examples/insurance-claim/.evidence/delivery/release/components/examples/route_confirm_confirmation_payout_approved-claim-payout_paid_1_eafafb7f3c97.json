@@ -1,0 +1,7 @@
+{
+  "description": "核赔员记录财务打款流水，到账金额与核准赔付相符。",
+  "summary": "approved-claim-payout#paid",
+  "value": {
+    "transfer_ref": "transfer-150"
+  }
+}

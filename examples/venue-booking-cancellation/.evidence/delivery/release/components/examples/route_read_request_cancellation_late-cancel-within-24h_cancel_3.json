@@ -1,0 +1,23 @@
+{
+  "description": "预订人申请退改，引用这笔预订的押金回执。",
+  "summary": "late-cancel-within-24h#cancel",
+  "value": {
+    "_links": {
+      "curies": [
+        {
+          "href": "https://evidence.local/rels/{rel}",
+          "name": "ev",
+          "templated": true
+        }
+      ],
+      "self": {
+        "href": "/cancellation-requests/{cancellationRequestId}",
+        "templated": true
+      }
+    },
+    "expired_at": "2026-09-06T20:00:00Z",
+    "id": "late-cancel-within-24h-cancel",
+    "no_show": false,
+    "started_at": "2026-09-05T20:00:00Z"
+  }
+}

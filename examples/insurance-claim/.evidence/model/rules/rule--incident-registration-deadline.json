@@ -1,0 +1,19 @@
+{
+  "type": "rule",
+  "id": "rule.incident-registration-deadline",
+  "kind": "derivation",
+  "label": "事故报案登记申请的办理时限",
+  "description": "事故报案登记申请的办理时限",
+  "contextRef": "42ded521-cfd9-5647-ae99-fa77b06d7084",
+  "bindings": {
+    "request": {
+      "ref": "af1ad662-65e0-53c5-a16e-9ca7c0dd328d"
+    }
+  },
+  "expression": "request.started_at + duration('24h')",
+  "resultType": "timestamp",
+  "target": {
+    "entityRef": "af1ad662-65e0-53c5-a16e-9ca7c0dd328d",
+    "attribute": "expired_at"
+  }
+}

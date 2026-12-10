@@ -1,0 +1,5 @@
+{
+  "description": "客户补缴原账单未付的 400 分。",
+  "summary": "delinquent-suspend-and-restore#arrears",
+  "value": {}
+}

@@ -1,0 +1,22 @@
+{
+  "description": "场地方按合同发出押金支付申请。",
+  "summary": "no-show#deposit",
+  "value": {
+    "_links": {
+      "curies": [
+        {
+          "href": "https://evidence.local/rels/{rel}",
+          "name": "ev",
+          "templated": true
+        }
+      ],
+      "self": {
+        "href": "/deposit-requests/{depositRequestId}",
+        "templated": true
+      }
+    },
+    "expired_at": "2026-09-02T10:00:00Z",
+    "id": "no-show-deposit",
+    "started_at": "2026-09-01T10:00:00Z"
+  }
+}

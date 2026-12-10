@@ -1,0 +1,101 @@
+meta {
+  name: approved-claim-payout#policy
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{host}}/coverages
+  body: json
+  auth: none
+}
+
+headers {
+  Accept: application/hal+json, application/json
+  Content-Type: application/json
+  x-evidence-role: 71601a4b-caad-51f5-adf5-8a307f178c27
+  x-evidence-actor: primary
+  x-evidence-asof: {{asOf}}
+}
+
+body:json {
+  {
+    "deductible_minor": 50000,
+    "limit_minor": 500000,
+    "product": "property-standard"
+  }
+}
+
+vars:post-response {
+  capture_76_1_1: res.body?.id
+  address_76_1: req.getUrl()
+  address_76_1_1: res.body?._links?.["ev:request-incident-registration"]
+  address_76_1_2: res.body?._links?.["ev:request-claim"]
+  address_76_1_3: res.body?._links?.["ev:request-loss-verification"]
+  address_76_1_4: res.getHeader("location")
+  identity_76_1: res.body?.id
+}
+
+assert {
+  res.status: eq 201
+  res.body?.coverage_percent: eq 80
+  res.body?.deductible_minor: eq 50000
+  res.body?.limit_minor: eq 500000
+  res.body?.product: eq "property-standard"
+  res.body?.signed_at: eq "2026-09-01T09:00:00Z"
+}
+
+tests {
+  test("Response media type", function () {
+    expect(res.getHeader("content-type")?.split(";")[0]?.trim().toLowerCase()).to.equal("application/hal+json");
+  });
+  test("201 requires a non-empty Location header", function () {
+    expect(res.getHeader("location")).to.be.a("string").and.match(/\S/);
+  });
+  test("Generated ID matches Location and self", function () {
+    const id = res.body?.id;
+    expect(id).to.be.a("string").and.not.empty;
+    const resourceId = href => decodeURIComponent(href.split(/[?#]/)[0].split("/").pop());
+    expect(resourceId(res.getHeader("location"))).to.equal(id);
+    expect(resourceId(res.body._links.self.href)).to.equal(id);
+  });
+  test("HAL link self", function () {
+    const value = res.body?._links?.["self"];
+    expect((Array.isArray(value) ? value : [value]).some(link => typeof link?.href === "string" && /\S/.test(link.href))).to.equal(true);
+  });
+  test("HAL link curies", function () {
+    const value = res.body?._links?.["curies"];
+    expect(Array.isArray(value) && value.some(link => link?.name === "ev" && link?.href === "https://evidence.local/rels/{rel}" && link.templated === true)).to.equal(true);
+  });
+  test("HAL link ev:child-assessments", function () {
+    const value = res.body?._links?.["ev:child-assessments"];
+    expect((Array.isArray(value) ? value : [value]).some(link => typeof link?.href === "string" && /\S/.test(link.href))).to.equal(true);
+  });
+  test("HAL link ev:request-assessment", function () {
+    const value = res.body?._links?.["ev:request-assessment"];
+    expect((Array.isArray(value) ? value : [value]).some(link => typeof link?.href === "string" && /\S/.test(link.href))).to.equal(true);
+  });
+  test("HAL link ev:request-claim", function () {
+    const value = res.body?._links?.["ev:request-claim"];
+    expect((Array.isArray(value) ? value : [value]).some(link => typeof link?.href === "string" && /\S/.test(link.href))).to.equal(true);
+  });
+  test("HAL link ev:request-incident-registration", function () {
+    const value = res.body?._links?.["ev:request-incident-registration"];
+    expect((Array.isArray(value) ? value : [value]).some(link => typeof link?.href === "string" && /\S/.test(link.href))).to.equal(true);
+  });
+  test("HAL link ev:request-loss-verification", function () {
+    const value = res.body?._links?.["ev:request-loss-verification"];
+    expect((Array.isArray(value) ? value : [value]).some(link => typeof link?.href === "string" && /\S/.test(link.href))).to.equal(true);
+  });
+  test("HAL link ev:request-invoice-verification is absent", function () {
+    expect(res.body?._links?.["ev:request-invoice-verification"]).to.equal(undefined);
+  });
+  test("HAL link ev:request-payout is absent", function () {
+    expect(res.body?._links?.["ev:request-payout"]).to.equal(undefined);
+  });
+}
+
+settings {
+  followRedirects: false
+  timeout: 5000
+}

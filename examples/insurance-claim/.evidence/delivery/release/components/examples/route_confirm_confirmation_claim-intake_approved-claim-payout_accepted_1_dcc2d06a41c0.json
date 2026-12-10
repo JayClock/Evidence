@@ -1,0 +1,5 @@
+{
+  "description": "保险公司确认受理，同一保单只允许受理本次事故。",
+  "summary": "approved-claim-payout#accepted",
+  "value": {}
+}

@@ -1,0 +1,23 @@
+{
+  "description": "申请人为这次事故提交理赔申请。",
+  "summary": "approved-claim-payout#claim",
+  "value": {
+    "_links": {
+      "curies": [
+        {
+          "href": "https://evidence.local/rels/{rel}",
+          "name": "ev",
+          "templated": true
+        }
+      ],
+      "self": {
+        "href": "/claims/{claimId}",
+        "templated": true
+      }
+    },
+    "accident_code": "incident-001",
+    "expired_at": "2026-09-03T11:00:00Z",
+    "id": "approved-claim-payout-claim",
+    "started_at": "2026-09-02T11:00:00Z"
+  }
+}

@@ -1,0 +1,51 @@
+{
+  "type": "entity",
+  "id": "0d5acb97-064d-505b-af78-8e2411f0be18",
+  "category": "role",
+  "kind": "domain",
+  "key": "role.billing-calculator",
+  "name": "Billing Calculator",
+  "label": "套餐计费计算器",
+  "contextRef": "d66edb68-d7ae-58c3-aed4-59ffab2ceba1",
+  "capabilities": [
+    {
+      "name": "quote_rates",
+      "label": "读取订阅套餐阶梯费率",
+      "description": "按订阅套餐返回签约时锁定的两档单价。",
+      "inputs": [
+        {
+          "name": "plan",
+          "label": "套餐编码",
+          "meaning": "套餐编码",
+          "valueType": "id",
+          "required": true
+        }
+      ],
+      "outputs": [
+        {
+          "name": "tier_one_rate",
+          "label": "超额首档单价（分）",
+          "meaning": "超额首档单价（分）",
+          "valueType": "int",
+          "required": true
+        },
+        {
+          "name": "tier_two_rate",
+          "label": "超额次档单价（分）",
+          "meaning": "超额次档单价（分）",
+          "valueType": "int",
+          "required": true
+        }
+      ],
+      "errors": [
+        {
+          "code": "PLAN_NOT_AVAILABLE",
+          "label": "套餐已停售",
+          "httpStatus": 409,
+          "retryable": false
+        }
+      ],
+      "idempotency": "natural-key"
+    }
+  ]
+}

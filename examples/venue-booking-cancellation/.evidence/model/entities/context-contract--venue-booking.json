@@ -1,0 +1,10 @@
+{
+  "type": "entity",
+  "id": "64124c83-d61a-5260-a54f-b5196d34bb8d",
+  "category": "context",
+  "kind": "contract",
+  "key": "context.venue-booking",
+  "name": "Venue Booking",
+  "label": "场地预订合同",
+  "rootRefs": ["351bebaa-63ad-53cb-a866-66e24ea3bcd4"]
+}

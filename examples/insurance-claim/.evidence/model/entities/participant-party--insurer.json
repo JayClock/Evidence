@@ -1,0 +1,26 @@
+{
+  "type": "entity",
+  "id": "ad9b1d5f-3366-55a1-a1c7-8b52093fd273",
+  "category": "participant",
+  "kind": "party",
+  "key": "party.insurer",
+  "name": "Underwriter",
+  "label": "保险公司",
+  "contextRef": "1bd96967-9262-562c-ac82-4349a5560977",
+  "attributes": [
+    {
+      "name": "id",
+      "label": "编号",
+      "meaning": "编号",
+      "valueType": "id",
+      "required": true
+    },
+    {
+      "name": "display_name",
+      "label": "名称",
+      "meaning": "名称",
+      "valueType": "string",
+      "required": true
+    }
+  ]
+}

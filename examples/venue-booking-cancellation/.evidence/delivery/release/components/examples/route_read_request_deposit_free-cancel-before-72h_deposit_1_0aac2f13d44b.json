@@ -1,0 +1,42 @@
+{
+  "description": "场地方按合同发出押金支付申请。",
+  "summary": "free-cancel-before-72h#deposit",
+  "value": {
+    "_links": {
+      "curies": [
+        {
+          "href": "https://evidence.local/rels/{rel}",
+          "name": "ev",
+          "templated": true
+        }
+      ],
+      "ev:confirm-deposit": {
+        "href": "/venue-bookings/{contractId}/deposit/confirmation",
+        "templated": true
+      },
+      "ev:confirmations": [
+        {
+          "href": "/venue-bookings/{contractId}/deposit/confirmation",
+          "name": "confirmation.deposit",
+          "templated": true
+        }
+      ],
+      "ev:contract": {
+        "href": "/venue-bookings/{contractId}",
+        "templated": true
+      },
+      "ev:result": {
+        "href": "/deposit-confirmations/{depositConfirmationId}",
+        "name": "confirmation.deposit",
+        "templated": true
+      },
+      "self": {
+        "href": "/deposit-requests/{depositRequestId}",
+        "templated": true
+      }
+    },
+    "expired_at": "2026-09-02T10:00:00Z",
+    "id": "free-cancel-before-72h-deposit",
+    "started_at": "2026-09-01T10:00:00Z"
+  }
+}

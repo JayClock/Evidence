@@ -1,0 +1,24 @@
+{
+  "description": "核赔员拒赔，要求补交同事故票据。",
+  "summary": "rejected-and-reconsidered-claim#denied",
+  "value": {
+    "_links": {
+      "curies": [
+        {
+          "href": "https://evidence.local/rels/{rel}",
+          "name": "ev",
+          "templated": true
+        }
+      ],
+      "self": {
+        "href": "/decisions/{decisionId}",
+        "templated": true
+      }
+    },
+    "amount_minor": 0,
+    "approved": false,
+    "confirmed_at": "2026-09-03T11:00:00Z",
+    "id": "rejected-and-reconsidered-claim-denied",
+    "reason": "缺少费用票据"
+  }
+}

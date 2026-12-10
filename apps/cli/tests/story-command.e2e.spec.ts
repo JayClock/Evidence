@@ -222,7 +222,13 @@ describe('built evidence story binary', () => {
   ])(
     'keeps $workspace registration in fixtures and starts its CLI story with evidence',
     async ({ workspace, flowId, firstStep, registrations }) => {
-      const example = path.join(repo, 'examples', workspace);
+      const example = path.join(
+        repo,
+        workspace === 'home-renovation'
+          ? 'libs/evidence-model-core/tests/fixtures/acceptance'
+          : 'examples',
+        workspace,
+      );
       const { document } = await readModelDirectory(
         path.join(example, '.evidence/model'),
       );

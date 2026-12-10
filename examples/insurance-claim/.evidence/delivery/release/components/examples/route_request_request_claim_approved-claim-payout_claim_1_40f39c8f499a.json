@@ -1,0 +1,7 @@
+{
+  "description": "申请人为这次事故提交理赔申请。",
+  "summary": "approved-claim-payout#claim",
+  "value": {
+    "accident_code": "incident-001"
+  }
+}

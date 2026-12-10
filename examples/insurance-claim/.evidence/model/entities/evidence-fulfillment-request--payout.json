@@ -1,0 +1,40 @@
+{
+  "type": "entity",
+  "id": "ba822cb8-72ff-517e-a56e-9ec23ca9ab52",
+  "category": "evidence",
+  "kind": "fulfillment_request",
+  "key": "request.payout",
+  "name": "Approved Claim Payment Request",
+  "label": "理赔打款申请",
+  "contextRef": "42ded521-cfd9-5647-ae99-fa77b06d7084",
+  "responsibleRoleRef": "71601a4b-caad-51f5-adf5-8a307f178c27",
+  "fulfillmentAction": "依据批准结论对该次保险标的事故打款一次",
+  "attributes": [
+    {
+      "name": "id",
+      "label": "凭证编号",
+      "meaning": "凭证编号",
+      "valueType": "id",
+      "required": true
+    },
+    {
+      "name": "started_at",
+      "label": "发起时间",
+      "meaning": "发起时间",
+      "valueType": "timestamp",
+      "required": true,
+      "keyData": true,
+      "timeRole": "start"
+    },
+    {
+      "name": "expired_at",
+      "label": "截止时间",
+      "meaning": "截止时间",
+      "valueType": "timestamp",
+      "required": true,
+      "keyData": true,
+      "timeRole": "deadline",
+      "derivedByRuleRef": "rule.payout-deadline"
+    }
+  ]
+}

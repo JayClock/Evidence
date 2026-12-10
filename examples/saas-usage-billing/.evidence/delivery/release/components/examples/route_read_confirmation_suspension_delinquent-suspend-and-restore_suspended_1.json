@@ -1,0 +1,21 @@
+{
+  "description": "登记冻结回执，此时拒绝新额度申请。",
+  "summary": "delinquent-suspend-and-restore#suspended",
+  "value": {
+    "_links": {
+      "curies": [
+        {
+          "href": "https://evidence.local/rels/{rel}",
+          "name": "ev",
+          "templated": true
+        }
+      ],
+      "self": {
+        "href": "/suspension-confirmations/{suspensionConfirmationId}",
+        "templated": true
+      }
+    },
+    "confirmed_at": "2026-10-01T13:00:00Z",
+    "id": "delinquent-suspend-and-restore-suspended"
+  }
+}

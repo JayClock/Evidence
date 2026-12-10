@@ -1,0 +1,35 @@
+meta {
+  name: within-quota-and-overage-paid__neg__used-base__input-missing-required-cycle#reject
+  type: http
+  seq: 4
+}
+
+post {
+  url: {{host}}/usage-grants/{{capture_18_2_1}}/confirmation
+  body: json
+  auth: none
+}
+
+headers {
+  Accept: application/hal+json, application/json
+  Content-Type: application/json
+  x-evidence-role: 5fecb0f7-e2f7-54b9-af44-e58885d4a402
+  x-evidence-actor: primary
+  x-evidence-asof: {{asOf_3}}
+}
+
+body:json {
+  {
+    "units": 80
+  }
+}
+
+assert {
+  res.status: eq 422
+  res.body?.code: eq "input.invalid"
+}
+
+settings {
+  followRedirects: false
+  timeout: 5000
+}

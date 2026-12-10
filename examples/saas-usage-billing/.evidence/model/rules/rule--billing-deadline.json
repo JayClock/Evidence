@@ -1,0 +1,19 @@
+{
+  "type": "rule",
+  "id": "rule.billing-deadline",
+  "kind": "derivation",
+  "label": "账期结算申请的办理时限",
+  "description": "账期结算申请的办理时限",
+  "contextRef": "d66edb68-d7ae-58c3-aed4-59ffab2ceba1",
+  "bindings": {
+    "request": {
+      "ref": "2d49a039-8655-52c2-ad87-200281de8db1"
+    }
+  },
+  "expression": "request.started_at + duration('24h')",
+  "resultType": "timestamp",
+  "target": {
+    "entityRef": "2d49a039-8655-52c2-ad87-200281de8db1",
+    "attribute": "expired_at"
+  }
+}

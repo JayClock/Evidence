@@ -1,0 +1,47 @@
+{
+  "type": "entity",
+  "id": "3bef52ba-7b96-5810-a845-02bb50a1fb70",
+  "category": "evidence",
+  "kind": "fulfillment_request",
+  "key": "request.upgrade",
+  "name": "Upgrade Compensation Request",
+  "label": "超售升级补偿申请",
+  "contextRef": "64124c83-d61a-5260-a54f-b5196d34bb8d",
+  "responsibleRoleRef": "03c3b18c-5024-5299-a35a-e9b0d740ee33",
+  "fulfillmentAction": "免费升级到可用场地并承担升级差价",
+  "attributes": [
+    {
+      "name": "id",
+      "label": "凭证编号",
+      "meaning": "凭证编号",
+      "valueType": "id",
+      "required": true
+    },
+    {
+      "name": "started_at",
+      "label": "发起时间",
+      "meaning": "发起时间",
+      "valueType": "timestamp",
+      "required": true,
+      "keyData": true,
+      "timeRole": "start"
+    },
+    {
+      "name": "expired_at",
+      "label": "截止时间",
+      "meaning": "截止时间",
+      "valueType": "timestamp",
+      "required": true,
+      "keyData": true,
+      "timeRole": "deadline",
+      "derivedByRuleRef": "rule.upgrade-deadline"
+    },
+    {
+      "name": "upgrade_rate_minor",
+      "label": "升级场地价（分）",
+      "meaning": "升级场地价（分）",
+      "valueType": "int",
+      "required": true
+    }
+  ]
+}

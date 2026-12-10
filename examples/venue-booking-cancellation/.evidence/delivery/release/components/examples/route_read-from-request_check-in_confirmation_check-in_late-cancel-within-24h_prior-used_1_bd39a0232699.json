@@ -1,0 +1,32 @@
+{
+  "description": "场地方交付场地并核销到场。",
+  "summary": "late-cancel-within-24h#prior-used",
+  "value": {
+    "_links": {
+      "curies": [
+        {
+          "href": "https://evidence.local/rels/{rel}",
+          "name": "ev",
+          "templated": true
+        }
+      ],
+      "ev:contract": {
+        "href": "/venue-bookings/{contractId}",
+        "templated": true
+      },
+      "ev:request": [
+        {
+          "href": "/check-in-requests/{checkInRequestId}",
+          "name": "request.check-in",
+          "templated": true
+        }
+      ],
+      "self": {
+        "href": "/check-in-confirmations/{checkInConfirmationId}",
+        "templated": true
+      }
+    },
+    "confirmed_at": "2026-09-02T10:00:00Z",
+    "id": "late-cancel-within-24h-prior-used"
+  }
+}

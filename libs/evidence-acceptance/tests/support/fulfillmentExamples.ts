@@ -13,16 +13,20 @@ import {
   type AcceptanceFlow,
 } from '@evidence/acceptance-compiler';
 
+export function exampleRoot(name: string) {
+  const relative =
+    name === 'home-renovation'
+      ? '../../../evidence-model-core/tests/fixtures/acceptance/home-renovation'
+      : `../../../../examples/${name}`;
+  return fileURLToPath(new URL(relative, import.meta.url));
+}
+
 export async function loadExample(name: string) {
+  const root = exampleRoot(name);
   const { document, issues } = await readModelDirectory(
-    fileURLToPath(
-      new URL(`../../../../examples/${name}/.evidence/model`, import.meta.url),
-    ),
+    `${root}/.evidence/model`,
   );
   expect(issues).toEqual([]);
-  const root = fileURLToPath(
-    new URL(`../../../../examples/${name}`, import.meta.url),
-  );
   const selection = readDeliverySelection(root);
   const { delivery, acceptance } = resolveWorkspaceConfig(
     readWorkspaceConfig(root),

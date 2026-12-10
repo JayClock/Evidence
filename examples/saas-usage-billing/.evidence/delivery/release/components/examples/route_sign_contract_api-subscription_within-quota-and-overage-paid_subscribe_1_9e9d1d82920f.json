@@ -1,0 +1,69 @@
+{
+  "description": "企业客户签订 API 套餐：每期含 100 单位，可按阶梯购买超额用量，硬上限为 500。",
+  "summary": "within-quota-and-overage-paid#subscribe",
+  "value": {
+    "_links": {
+      "curies": [
+        {
+          "href": "https://evidence.local/rels/{rel}",
+          "name": "ev",
+          "templated": true
+        }
+      ],
+      "ev:child-arrears": {
+        "href": "/api-subscriptions/{contractId}/arrears",
+        "templated": true
+      },
+      "ev:child-billings": {
+        "href": "/api-subscriptions/{contractId}/billings",
+        "templated": true
+      },
+      "ev:child-usage-grants": {
+        "href": "/api-subscriptions/{contractId}/usage-grants",
+        "templated": true
+      },
+      "ev:child-usage-payment": {
+        "href": "/api-subscriptions/{contractId}/usage-payment",
+        "templated": true
+      },
+      "ev:confirm-restoration": {
+        "href": "/api-subscriptions/{contractId}/arrears/confirmation/restoration",
+        "templated": true
+      },
+      "ev:downstream": [
+        {
+          "href": "/restorations/{restorationId}",
+          "name": "confirmation.restoration",
+          "templated": true
+        }
+      ],
+      "ev:request-arrears": {
+        "href": "/api-subscriptions/{contractId}/arrears",
+        "templated": true
+      },
+      "ev:request-billing": {
+        "href": "/api-subscriptions/{contractId}/billings",
+        "templated": true
+      },
+      "ev:request-usage-grant": {
+        "href": "/api-subscriptions/{contractId}/usage-grants",
+        "templated": true
+      },
+      "ev:request-usage-payment": {
+        "href": "/api-subscriptions/{contractId}/usage-payment",
+        "templated": true
+      },
+      "self": {
+        "href": "/api-subscriptions/{contractId}",
+        "templated": true
+      }
+    },
+    "id": "within-quota-and-overage-paid-subscribe",
+    "included": 100,
+    "limit": 500,
+    "plan": "api-standard",
+    "signed_at": "2026-09-01T09:00:00Z",
+    "tier_one_rate": 2,
+    "tier_two_rate": 4
+  }
+}

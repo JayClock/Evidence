@@ -1,0 +1,16 @@
+{
+  "type": "relationship",
+  "id": "relation.evidence.repair-invoice-confirmation.invoice-verification",
+  "kind": "references",
+  "sourceRef": "1dcbb507-0f46-586b-a9a2-22804d0fb6aa",
+  "targetRef": "533b66c0-7261-5e4c-a496-81f0e3a6fd0e",
+  "label": "外部原件通过材料编号关联不可变核验回执",
+  "sourceCardinality": {
+    "min": 0,
+    "max": 1
+  },
+  "targetCardinality": {
+    "min": 1,
+    "max": 1
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "type": "entity",
+  "id": "d66edb68-d7ae-58c3-aed4-59ffab2ceba1",
+  "category": "context",
+  "kind": "contract",
+  "key": "context.api-subscription",
+  "name": "API Subscription",
+  "label": "企业用量订阅",
+  "rootRefs": ["c7596d5f-63ca-5493-ae49-26788960654d"]
+}

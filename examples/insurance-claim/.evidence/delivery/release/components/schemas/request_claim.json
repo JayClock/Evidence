@@ -1,0 +1,87 @@
+{
+  "additionalProperties": false,
+  "description": "读取资源详情",
+  "examples": [
+    {
+      "_links": {
+        "curies": [
+          {
+            "href": "https://evidence.local/rels/{rel}",
+            "name": "ev",
+            "templated": true
+          }
+        ],
+        "self": {
+          "href": "/claims/{claimId}",
+          "templated": true
+        }
+      },
+      "accident_code": "incident-001",
+      "expired_at": "2026-09-03T11:00:00Z",
+      "id": "approved-claim-payout-claim",
+      "started_at": "2026-09-02T11:00:00Z"
+    },
+    {
+      "_links": {
+        "curies": [
+          {
+            "href": "https://evidence.local/rels/{rel}",
+            "name": "ev",
+            "templated": true
+          }
+        ],
+        "self": {
+          "href": "/claims/{claimId}",
+          "templated": true
+        }
+      },
+      "accident_code": "incident-002",
+      "expired_at": "2026-09-03T11:00:00Z",
+      "id": "rejected-and-reconsidered-claim-claim",
+      "started_at": "2026-09-02T11:00:00Z"
+    }
+  ],
+  "properties": {
+    "_links": {
+      "$ref": "./HALLinks.json"
+    },
+    "accident_code": {
+      "description": "事故编号",
+      "type": "string"
+    },
+    "expired_at": {
+      "description": "截止时间",
+      "format": "date-time",
+      "readOnly": true,
+      "type": "string"
+    },
+    "id": {
+      "description": "凭证编号",
+      "readOnly": true,
+      "type": "string"
+    },
+    "requestState": {
+      "enum": [
+        "open",
+        "completed",
+        "breached"
+      ],
+      "readOnly": true,
+      "type": "string"
+    },
+    "started_at": {
+      "description": "发起时间",
+      "format": "date-time",
+      "readOnly": true,
+      "type": "string"
+    }
+  },
+  "required": [
+    "id",
+    "started_at",
+    "expired_at",
+    "accident_code",
+    "_links"
+  ],
+  "type": "object"
+}

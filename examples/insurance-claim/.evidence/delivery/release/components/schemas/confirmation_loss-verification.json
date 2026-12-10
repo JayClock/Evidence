@@ -1,0 +1,100 @@
+{
+  "additionalProperties": false,
+  "description": "读取资源详情",
+  "examples": [
+    {
+      "_links": {
+        "curies": [
+          {
+            "href": "https://evidence.local/rels/{rel}",
+            "name": "ev",
+            "templated": true
+          }
+        ],
+        "self": {
+          "href": "/loss-verification-confirmations/{lossVerificationConfirmationId}",
+          "templated": true
+        }
+      },
+      "accident_code": "incident-001",
+      "confirmed_at": "2026-09-03T09:00:00Z",
+      "id": "approved-claim-payout-estimate",
+      "issuer": "独立定损机构",
+      "loss_minor": 820000,
+      "proof_ref": "assessment-802"
+    },
+    {
+      "_links": {
+        "curies": [
+          {
+            "href": "https://evidence.local/rels/{rel}",
+            "name": "ev",
+            "templated": true
+          }
+        ],
+        "self": {
+          "href": "/loss-verification-confirmations/{lossVerificationConfirmationId}",
+          "templated": true
+        }
+      },
+      "accident_code": "incident-002",
+      "confirmed_at": "2026-09-03T09:00:00Z",
+      "id": "rejected-and-reconsidered-claim-estimate",
+      "issuer": "独立定损机构",
+      "loss_minor": 820000,
+      "proof_ref": "assessment-802"
+    }
+  ],
+  "properties": {
+    "_links": {
+      "$ref": "./HALLinks.json"
+    },
+    "accident_code": {
+      "description": "事故编号",
+      "type": "string"
+    },
+    "confirmed_at": {
+      "description": "确认时间",
+      "format": "date-time",
+      "readOnly": true,
+      "type": "string"
+    },
+    "id": {
+      "description": "凭证编号",
+      "readOnly": true,
+      "type": "string"
+    },
+    "issuer": {
+      "description": "独立定损机构",
+      "type": "string"
+    },
+    "loss_minor": {
+      "anyOf": [
+        {
+          "maximum": 9007199254740991,
+          "minimum": -9007199254740991,
+          "type": "integer"
+        },
+        {
+          "pattern": "^(?:0|-?[1-9][0-9]*)$",
+          "type": "string"
+        }
+      ],
+      "description": "核定损失（分）"
+    },
+    "proof_ref": {
+      "description": "外部材料编号",
+      "type": "string"
+    }
+  },
+  "required": [
+    "id",
+    "confirmed_at",
+    "proof_ref",
+    "accident_code",
+    "issuer",
+    "loss_minor",
+    "_links"
+  ],
+  "type": "object"
+}

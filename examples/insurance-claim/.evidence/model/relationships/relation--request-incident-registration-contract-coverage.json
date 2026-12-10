@@ -1,0 +1,16 @@
+{
+  "type": "relationship",
+  "id": "relation.request.incident-registration-contract.coverage",
+  "kind": "references",
+  "sourceRef": "af1ad662-65e0-53c5-a16e-9ca7c0dd328d",
+  "targetRef": "19c6f0d5-8e68-57e7-a2ea-b9cfb26e3c0d",
+  "label": "依据上游凭证发出事故报案登记申请",
+  "sourceCardinality": {
+    "min": 0,
+    "max": 1
+  },
+  "targetCardinality": {
+    "min": 1,
+    "max": 1
+  }
+}

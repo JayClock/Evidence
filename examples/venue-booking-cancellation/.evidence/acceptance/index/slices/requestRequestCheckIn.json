@@ -1,0 +1,182 @@
+{
+  "schemaVersion": "3.0",
+  "sliceKey": "requestRequestCheckIn",
+  "tier": "happy",
+  "dependsOn": [
+    "confirmConfirmationDeposit"
+  ],
+  "dependsOnDomainSeeds": false,
+  "introducedIn": {
+    "flowId": "standard-check-in",
+    "flowFolder": "10-happy-path/flow-003",
+    "stepSeq": 7,
+    "stepRef": "standard-check-in#visit",
+    "bruFile": "10-happy-path/flow-003/007-visit.bru",
+    "expectedStatus": 201,
+    "asyncPoll": null
+  },
+  "refs": {
+    "post": {
+      "routeId": "route.request.09524520-f28d-5838-a312-ff4045219d8b",
+      "operation": ".evidence/delivery/release/paths/venue-bookings--contractId--check-in.json#/post",
+      "schemas": [
+        ".evidence/delivery/release/components/schemas/ErrorResponse.json",
+        ".evidence/delivery/release/components/schemas/HALLink.json",
+        ".evidence/delivery/release/components/schemas/HALLinks.json",
+        ".evidence/delivery/release/components/schemas/request_check-in.json"
+      ]
+    },
+    "get": {
+      "routeId": "route.read.09524520-f28d-5838-a312-ff4045219d8b",
+      "operation": ".evidence/delivery/release/paths/check-in-requests--checkInRequestId.json#/get",
+      "schemas": [
+        ".evidence/delivery/release/components/schemas/ErrorResponse.json",
+        ".evidence/delivery/release/components/schemas/HALLink.json",
+        ".evidence/delivery/release/components/schemas/HALLinks.json",
+        ".evidence/delivery/release/components/schemas/request_check-in.json"
+      ]
+    },
+    "rules": [
+      {
+        "id": "rule.check-in-deadline",
+        "file": ".evidence/model/rules/rule--check-in-deadline.json"
+      },
+      {
+        "id": "rule.oversold-slot",
+        "file": ".evidence/model/rules/rule--oversold-slot.json"
+      }
+    ],
+    "topology": {
+      "file": ".evidence/delivery/release/topology.json",
+      "asyncSeamIds": [
+        "seam.fulfillment.09524520-f28d-5838-a312-ff4045219d8b"
+      ],
+      "variationPointIds": []
+    }
+  },
+  "runtime": {
+    "entityRef": "09524520-f28d-5838-a312-ff4045219d8b",
+    "contextRef": "64124c83-d61a-5260-a54f-b5196d34bb8d",
+    "purpose": "request",
+    "allowedRoles": [
+      "03c3b18c-5024-5299-a35a-e9b0d740ee33"
+    ],
+    "forbiddenFields": [
+      {
+        "name": "id",
+        "reason": "service-id"
+      },
+      {
+        "name": "started_at",
+        "reason": "service-time"
+      },
+      {
+        "name": "expired_at",
+        "reason": "derived"
+      }
+    ],
+    "breachBranch": null,
+    "concurrency": {
+      "shape": "singleton",
+      "uniquenessScope": {
+        "parentEntityRefs": [
+          "351bebaa-63ad-53cb-a866-66e24ea3bcd4"
+        ],
+        "entityRef": "09524520-f28d-5838-a312-ff4045219d8b",
+        "conflictStatus": 409,
+        "conflictCode": "state.conflict"
+      }
+    },
+    "lineageRefs": [
+      "351bebaa-63ad-53cb-a866-66e24ea3bcd4",
+      "a8da6f79-008f-503c-a084-bcc73af0c4e0"
+    ],
+    "causalPredecessors": [
+      "351bebaa-63ad-53cb-a866-66e24ea3bcd4",
+      "a8da6f79-008f-503c-a084-bcc73af0c4e0"
+    ],
+    "capabilities": [],
+    "readAllowedRoles": [
+      "03c3b18c-5024-5299-a35a-e9b0d740ee33",
+      "a8359a02-949a-5476-a85d-ee02bf3d5750"
+    ]
+  },
+  "navigation": {
+    "outgoingLinks": [
+      "self",
+      "curies",
+      "ev:contract",
+      "ev:confirm-check-in",
+      "ev:confirmations",
+      "ev:result",
+      "ev:compensate-upgrade",
+      "ev:child-compensations-upgrade",
+      "ev:remedy"
+    ],
+    "targetSlices": [
+      "branch-relation.request.upgrade-request.check-inRequestUpgrade",
+      "confirmConfirmationCheckIn"
+    ]
+  },
+  "bruno": {
+    "cwd": ".evidence/acceptance",
+    "flowFolder": "10-happy-path/flow-003",
+    "prefixFiles": [
+      "10-happy-path/flow-003/001-book.bru",
+      "10-happy-path/flow-003/002-discover.bru",
+      "10-happy-path/flow-003/003-deposit.bru",
+      "10-happy-path/flow-003/004-discover.bru",
+      "10-happy-path/flow-003/005-paid.bru",
+      "10-happy-path/flow-003/006-deposit.bru",
+      "10-happy-path/flow-003/007-visit.bru"
+    ],
+    "prefixCommand": "(cd .evidence/acceptance && npx @usebruno/cli run 10-happy-path/flow-003/001-book.bru 10-happy-path/flow-003/002-discover.bru 10-happy-path/flow-003/003-deposit.bru 10-happy-path/flow-003/004-discover.bru 10-happy-path/flow-003/005-paid.bru 10-happy-path/flow-003/006-deposit.bru 10-happy-path/flow-003/007-visit.bru --env test --bail)",
+    "inPlaceDerived": [
+      {
+        "id": "standard-check-in__neg__visit__auth-forbidden-role",
+        "folder": "30-derived-neg/standard-check-in__neg__visit__auth-forbidden-role",
+        "origin": "derived",
+        "rule": "auth.forbidden_role",
+        "key": "a8359a02-949a-5476-a85d-ee02bf3d5750",
+        "sourceFlowId": "standard-check-in",
+        "sourceStepRef": "standard-check-in#visit",
+        "stepCount": 7,
+        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/standard-check-in__neg__visit__auth-forbidden-role --env test --bail)"
+      },
+      {
+        "id": "standard-check-in__http__visit__route.request.09524520-f28d-5838-a312-ff4045219d8b__auth-unauthenticated",
+        "folder": "30-derived-neg/standard-check-in__http__visit__route.request.09524520-f28d-5838-a312-ff4045219d8b__auth-unauthenticated",
+        "origin": "derived",
+        "rule": "auth.unauthenticated",
+        "key": "route.request.09524520-f28d-5838-a312-ff4045219d8b",
+        "sourceFlowId": "standard-check-in",
+        "sourceStepRef": "standard-check-in#visit",
+        "stepCount": 7,
+        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/standard-check-in__http__visit__route.request.09524520-f28d-5838-a312-ff4045219d8b__auth-unauthenticated --env test --bail)"
+      },
+      {
+        "id": "standard-check-in__neg__visit__input-forbidden-field-expired_at",
+        "folder": "30-derived-neg/standard-check-in__neg__visit__input-forbidden-field-expired_at",
+        "origin": "derived",
+        "rule": "input.forbidden_field",
+        "key": "expired_at",
+        "sourceFlowId": "standard-check-in",
+        "sourceStepRef": "standard-check-in#visit",
+        "stepCount": 7,
+        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/standard-check-in__neg__visit__input-forbidden-field-expired_at --env test --bail)"
+      },
+      {
+        "id": "standard-check-in__neg__visit__state-duplicate-singleton",
+        "folder": "30-derived-neg/standard-check-in__neg__visit__state-duplicate-singleton",
+        "origin": "derived",
+        "rule": "state.duplicate_singleton",
+        "key": "09524520-f28d-5838-a312-ff4045219d8b",
+        "sourceFlowId": "standard-check-in",
+        "sourceStepRef": "standard-check-in#visit",
+        "stepCount": 8,
+        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/standard-check-in__neg__visit__state-duplicate-singleton --env test --bail)"
+      }
+    ],
+    "otherDerived": []
+  }
+}

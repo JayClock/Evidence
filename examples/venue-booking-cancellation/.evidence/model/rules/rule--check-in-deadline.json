@@ -1,0 +1,19 @@
+{
+  "type": "rule",
+  "id": "rule.check-in-deadline",
+  "kind": "derivation",
+  "label": "场地核销申请的办理时限",
+  "description": "场地核销申请的办理时限",
+  "contextRef": "64124c83-d61a-5260-a54f-b5196d34bb8d",
+  "bindings": {
+    "request": {
+      "ref": "09524520-f28d-5838-a312-ff4045219d8b"
+    }
+  },
+  "expression": "request.started_at + duration('2h')",
+  "resultType": "timestamp",
+  "target": {
+    "entityRef": "09524520-f28d-5838-a312-ff4045219d8b",
+    "attribute": "expired_at"
+  }
+}

@@ -166,16 +166,18 @@ pnpm evidence test --workspace examples/commodity-rfp --target http://127.0.0.1:
 
 ---
 
-## 8 个分级可运行示例
+## 10 个分级可运行示例
 
 所有示例均位于 [`examples/`](examples/README.md)，包含模型源码、故事报告、OpenAPI 3.1 契约与 HTTP 验收套件，可通过 `pnpm examples:verify` 一键核对：
 
 | 梯度                                | 案例目录                                                               | 核心模式与核对重点                                                                                                                                       |
 | ----------------------------------- | ---------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **L1 · 入门**                       | [商品询价与订单签约](examples/commodity-rfp/README.md)                 | 报价签约与直接签约双入口、CEL 总额派生、HTTP 422 拒收覆盖                                                                                                |
-| **L2 · 多入口**                     | [家庭装修服务](examples/home-renovation/README.md)                     | 多轮设计提案选择、定制 / 套餐 / 直接签约三条入口汇入同一开工流程                                                                                         |
+| **L2 · 时间窗**                     | [场地预订与阶梯退改](examples/venue-booking-cancellation/README.md)    | 按 72 / 24 小时阶梯退押金，已核销拒绝取消，超售后升级并赔付差价。                                                                                        |
 | **L2 · 一对多**                     | [研发敏捷迭代交付](examples/sprint-delivery/README.md)                 | 认领一次清单后逐条登记并去重核验多个用户故事                                                                                                             |
 | **L2 · 多对一**                     | [销售绩效协议](examples/performance-agreement/README.md)               | 一份大客户签约凭证同时核销季度和年度销售 KPI；复核前禁止锁账（HTTP 409）                                                                                 |
+| **L2 · 周期计费**                   | [SaaS 周期用量计费](examples/saas-usage-billing/README.md)             | 多笔用量按账期核销，超额分档计价，欠费冻结与补缴恢复。                                                                                                   |
+| **L3 · 凭证核验**                   | [保险理赔与复议](examples/insurance-claim/README.md)                   | 核对报案、定损与费用票据，按免赔额、比例和上限赔付，支持拒赔后补件复议。                                                                                 |
 | **L3 · 多协议出版协作与凭证角色化** | [内容专栏订阅与多协议出版协作](examples/column-subscription/README.md) | 统一 `role.payment-proof` 经 `plays_role` 接入第三方代付与预付费扣款双渠道；覆盖 `pre_contract` 立项门槛、跨合同版税结算、编辑目标驳回与断更退赔递归边界 |
 | **L3 · 共享标的与角色扮演**         | [在线视频会员订阅与自动续费](examples/video-vip-membership/README.md)  | 共享套餐标的、`Party → role.party` 跨协议身份与 `Evidence → role.evidence` 多期代扣扮演，以及冷静期退款分支                                              |
 | **L3 · 跨协议结算**                 | [三方货运调度与托运履约](examples/freight-dispatch/README.md)          | 跨合同直连卸货与签收凭证、按时间阶梯扣款与发票金额分叉                                                                                                   |
@@ -206,7 +208,7 @@ pnpm evidence test --workspace examples/commodity-rfp --target http://127.0.0.1:
 │   ├── desktop/      # Electron + React Flow 桌面建模工作台
 │   └── docs/         # VitePress 中英双语用户文档站（含双语 C4 架构图）
 ├── libs/             # 各分层库包（完整拓扑与边界见 docs/architecture/）
-├── examples/         # 8 个分级可运行业务工作区
+├── examples/         # 10 个分级可运行业务工作区
 ├── docs/             # LikeC4 单模型源（docs/architecture/）与工程规范
 └── openwiki/         # 自动生成的源码架构 Wiki（contrib 索引）
 ```

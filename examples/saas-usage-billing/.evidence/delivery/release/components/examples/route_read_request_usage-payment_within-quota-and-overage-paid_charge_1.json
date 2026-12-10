@@ -1,0 +1,22 @@
+{
+  "description": "计费服务方请求在一天内缴清 400 分。",
+  "summary": "within-quota-and-overage-paid#charge",
+  "value": {
+    "_links": {
+      "curies": [
+        {
+          "href": "https://evidence.local/rels/{rel}",
+          "name": "ev",
+          "templated": true
+        }
+      ],
+      "self": {
+        "href": "/usage-payment-requests/{usagePaymentRequestId}",
+        "templated": true
+      }
+    },
+    "expired_at": "2026-10-01T11:00:00Z",
+    "id": "within-quota-and-overage-paid-charge",
+    "started_at": "2026-09-30T11:00:00Z"
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "type": "relationship",
+  "id": "relation.confirmation.incident-registration-request.incident-registration",
+  "kind": "references",
+  "sourceRef": "e0463168-5919-5868-a701-a66432517da4",
+  "targetRef": "af1ad662-65e0-53c5-a16e-9ca7c0dd328d",
+  "label": "凭报案凭证回执确认事故报案登记申请",
+  "sourceCardinality": {
+    "min": 0,
+    "max": 1
+  },
+  "targetCardinality": {
+    "min": 1,
+    "max": 1
+  }
+}

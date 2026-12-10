@@ -1,0 +1,33 @@
+meta {
+  name: free-cancel-before-72h__neg__deposit__state-duplicate-singleton#reject
+  type: http
+  seq: 4
+}
+
+post {
+  url: {{host}}/venue-bookings/{{capture_18_1_1}}/deposit
+  body: json
+  auth: none
+}
+
+headers {
+  Accept: application/hal+json, application/json
+  Content-Type: application/json
+  x-evidence-role: a8359a02-949a-5476-a85d-ee02bf3d5750
+  x-evidence-actor: primary
+  x-evidence-asof: {{asOf_2}}
+}
+
+body:json {
+  {}
+}
+
+assert {
+  res.status: eq 409
+  res.body?.code: eq "state.conflict"
+}
+
+settings {
+  followRedirects: false
+  timeout: 5000
+}

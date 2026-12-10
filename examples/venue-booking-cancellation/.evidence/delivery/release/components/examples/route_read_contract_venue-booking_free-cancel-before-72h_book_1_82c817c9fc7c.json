@@ -1,0 +1,49 @@
+{
+  "description": "预订人签署合同，库存分配器锁定场地档期，押金为 800 元。",
+  "summary": "free-cancel-before-72h#book",
+  "value": {
+    "_links": {
+      "curies": [
+        {
+          "href": "https://evidence.local/rels/{rel}",
+          "name": "ev",
+          "templated": true
+        }
+      ],
+      "ev:child-cancellation": {
+        "href": "/venue-bookings/{contractId}/cancellation",
+        "templated": true
+      },
+      "ev:child-check-in": {
+        "href": "/venue-bookings/{contractId}/check-in",
+        "templated": true
+      },
+      "ev:child-deposit": {
+        "href": "/venue-bookings/{contractId}/deposit",
+        "templated": true
+      },
+      "ev:request-cancellation": {
+        "href": "/venue-bookings/{contractId}/cancellation",
+        "templated": true
+      },
+      "ev:request-check-in": {
+        "href": "/venue-bookings/{contractId}/check-in",
+        "templated": true
+      },
+      "ev:request-deposit": {
+        "href": "/venue-bookings/{contractId}/deposit",
+        "templated": true
+      },
+      "self": {
+        "href": "/venue-bookings/{contractId}",
+        "templated": true
+      }
+    },
+    "check_in_at": "2026-09-06T09:00:00Z",
+    "deposit_minor": 80000,
+    "hold_id": "hold-main-6",
+    "id": "free-cancel-before-72h-book",
+    "signed_at": "2026-09-01T09:00:00Z",
+    "slot_id": "slot-main-6"
+  }
+}

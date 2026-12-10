@@ -1,0 +1,13 @@
+{
+  "type": "entity",
+  "id": "1bd96967-9262-562c-ac82-4349a5560977",
+  "category": "context",
+  "kind": "domain",
+  "key": "context.participants",
+  "name": "Insurance Operations",
+  "label": "财产保险业务",
+  "rootRefs": [
+    "f10d3fc6-2a2d-5367-a3f9-49be8113d7e2",
+    "ad9b1d5f-3366-55a1-a1c7-8b52093fd273"
+  ]
+}

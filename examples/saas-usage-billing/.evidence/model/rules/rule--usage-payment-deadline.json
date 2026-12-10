@@ -1,0 +1,19 @@
+{
+  "type": "rule",
+  "id": "rule.usage-payment-deadline",
+  "kind": "derivation",
+  "label": "账单付款申请的办理时限",
+  "description": "账单付款申请的办理时限",
+  "contextRef": "d66edb68-d7ae-58c3-aed4-59ffab2ceba1",
+  "bindings": {
+    "request": {
+      "ref": "c65d40c2-240c-5a81-a194-c8274d64631a"
+    }
+  },
+  "expression": "request.started_at + duration('24h')",
+  "resultType": "timestamp",
+  "target": {
+    "entityRef": "c65d40c2-240c-5a81-a194-c8274d64631a",
+    "attribute": "expired_at"
+  }
+}

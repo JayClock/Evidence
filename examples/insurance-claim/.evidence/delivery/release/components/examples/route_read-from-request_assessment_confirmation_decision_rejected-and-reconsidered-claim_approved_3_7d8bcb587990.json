@@ -1,0 +1,39 @@
+{
+  "description": "核赔员按 4000 元票据、500 元免赔和 80% 的比例核准赔付 2800 元。",
+  "summary": "rejected-and-reconsidered-claim#approved",
+  "value": {
+    "_links": {
+      "curies": [
+        {
+          "href": "https://evidence.local/rels/{rel}",
+          "name": "ev",
+          "templated": true
+        }
+      ],
+      "ev:contract": {
+        "href": "/coverages/{contractId}",
+        "templated": true
+      },
+      "ev:request": [
+        {
+          "href": "/assessments/{assessmentId}",
+          "name": "request.assessment",
+          "templated": true
+        }
+      ],
+      "ev:request-payout": {
+        "href": "/coverages/{contractId}/payout",
+        "templated": true
+      },
+      "self": {
+        "href": "/decisions/{decisionId}",
+        "templated": true
+      }
+    },
+    "amount_minor": 280000,
+    "approved": true,
+    "confirmed_at": "2026-09-05T09:00:00Z",
+    "id": "rejected-and-reconsidered-claim-approved",
+    "reason": "补件有效"
+  }
+}

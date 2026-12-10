@@ -1,0 +1,41 @@
+meta {
+  name: approved-claim-payout__neg__policy__capability-error-role.claim-calculator.policy_rate.PRODUCT_EXPIRED#reject
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{host}}/coverages
+  body: json
+  auth: none
+}
+
+headers {
+  Accept: application/hal+json, application/json
+  Content-Type: application/json
+  x-evidence-role: 71601a4b-caad-51f5-adf5-8a307f178c27
+  x-evidence-actor: primary
+  x-evidence-asof: {{asOf}}
+}
+
+body:json {
+  {
+    "deductible_minor": 50000,
+    "limit_minor": 500000,
+    "product": "property-standard"
+  }
+}
+
+assert {
+  res.status: eq 409
+  res.body?.capabilityRef?.errorCode: eq "PRODUCT_EXPIRED"
+  res.body?.capabilityRef?.operation: eq "policy_rate"
+  res.body?.capabilityRef?.retryable: eq false
+  res.body?.capabilityRef?.roleRef: eq "23b9e4f0-d530-548e-a457-e7a96a53263f"
+  res.body?.code: eq "capability.rejected"
+}
+
+settings {
+  followRedirects: false
+  timeout: 5000
+}

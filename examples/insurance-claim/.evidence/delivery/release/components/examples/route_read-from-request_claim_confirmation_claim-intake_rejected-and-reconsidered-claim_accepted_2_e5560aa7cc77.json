@@ -1,0 +1,40 @@
+{
+  "description": "保险公司确认受理，同一保单只允许受理本次事故。",
+  "summary": "rejected-and-reconsidered-claim#accepted",
+  "value": {
+    "_links": {
+      "curies": [
+        {
+          "href": "https://evidence.local/rels/{rel}",
+          "name": "ev",
+          "templated": true
+        }
+      ],
+      "ev:contract": {
+        "href": "/coverages/{contractId}",
+        "templated": true
+      },
+      "ev:request": [
+        {
+          "href": "/claims/{claimId}",
+          "name": "request.claim",
+          "templated": true
+        }
+      ],
+      "ev:request-assessment": {
+        "href": "/coverages/{contractId}/assessments",
+        "templated": true
+      },
+      "ev:request-payout": {
+        "href": "/coverages/{contractId}/payout",
+        "templated": true
+      },
+      "self": {
+        "href": "/claim-intakes/{claimIntakeId}",
+        "templated": true
+      }
+    },
+    "confirmed_at": "2026-09-02T12:00:00Z",
+    "id": "rejected-and-reconsidered-claim-accepted"
+  }
+}

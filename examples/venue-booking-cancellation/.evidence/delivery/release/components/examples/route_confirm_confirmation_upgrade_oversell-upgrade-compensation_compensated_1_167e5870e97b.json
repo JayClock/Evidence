@@ -1,0 +1,7 @@
+{
+  "description": "场地方提供备用档期并承担 200 元差价。",
+  "summary": "oversell-upgrade-compensation#compensated",
+  "value": {
+    "replacement_slot": "slot-upgraded"
+  }
+}

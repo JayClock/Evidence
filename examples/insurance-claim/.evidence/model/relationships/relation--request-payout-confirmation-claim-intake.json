@@ -1,0 +1,16 @@
+{
+  "type": "relationship",
+  "id": "relation.request.payout-confirmation.claim-intake",
+  "kind": "references",
+  "sourceRef": "ba822cb8-72ff-517e-a56e-9ec23ca9ab52",
+  "targetRef": "1a1d172b-ed67-5126-a09f-d0d0063ba266",
+  "label": "每笔理赔受理只允许一次打款",
+  "sourceCardinality": {
+    "min": 0,
+    "max": 1
+  },
+  "targetCardinality": {
+    "min": 1,
+    "max": 1
+  }
+}

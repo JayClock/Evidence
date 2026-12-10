@@ -1,4 +1,4 @@
-import { fileURLToPath } from 'node:url';
+import { exampleRoot } from '../../../tests/support/fulfillmentExamples.js';
 import { expect, it } from 'vitest';
 import { buildDelivery, splitOpenApiContract } from '@evidence/api';
 import { createAcceptanceModel } from '@evidence/api/testing';
@@ -385,16 +385,17 @@ it.each([
   'column-subscription',
   'commodity-rfp',
   'freight-dispatch',
-  'home-renovation',
+  'home-renovation', // Historical multi-entry regression fixture.
+  'insurance-claim',
+  'saas-usage-billing',
+  'venue-booking-cancellation',
   'performance-agreement',
   'sprint-delivery',
   'video-vip-membership',
 ])(
   'references only rendered Bruno files and resolvable causal dependencies for %s',
   async (example) => {
-    const root = fileURLToPath(
-      new URL(`../../../../../examples/${example}`, import.meta.url),
-    );
+    const root = exampleRoot(example);
     const { document: model, issues } = await readModelDirectory(
       `${root}/.evidence/model`,
     );

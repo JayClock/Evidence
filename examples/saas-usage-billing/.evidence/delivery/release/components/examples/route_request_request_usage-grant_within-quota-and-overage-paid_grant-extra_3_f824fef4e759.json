@@ -1,0 +1,8 @@
+{
+  "description": "同账期再申请 170 单位。",
+  "summary": "within-quota-and-overage-paid#grant-extra",
+  "value": {
+    "cycle": "2026-09",
+    "units": 170
+  }
+}

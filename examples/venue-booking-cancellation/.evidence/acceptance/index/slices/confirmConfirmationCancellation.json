@@ -1,0 +1,180 @@
+{
+  "schemaVersion": "3.0",
+  "sliceKey": "confirmConfirmationCancellation",
+  "tier": "smoke",
+  "dependsOn": [
+    "requestRequestCancellation"
+  ],
+  "dependsOnDomainSeeds": false,
+  "introducedIn": {
+    "flowId": "free-cancel-before-72h",
+    "flowFolder": "00-smoke/flow-001",
+    "stepSeq": 9,
+    "stepRef": "free-cancel-before-72h#refunded",
+    "bruFile": "00-smoke/flow-001/009-refunded.bru",
+    "expectedStatus": 201,
+    "asyncPoll": null
+  },
+  "refs": {
+    "post": {
+      "routeId": "route.confirm.a6ba7b1e-4ca9-592c-a257-af3ac3ffd784",
+      "operation": ".evidence/delivery/release/paths/venue-bookings--contractId--cancellation--confirmation.json#/post",
+      "schemas": [
+        ".evidence/delivery/release/components/schemas/ErrorResponse.json",
+        ".evidence/delivery/release/components/schemas/HALLink.json",
+        ".evidence/delivery/release/components/schemas/HALLinks.json",
+        ".evidence/delivery/release/components/schemas/confirmation_cancellation.json"
+      ]
+    },
+    "get": {
+      "routeId": "route.read.a6ba7b1e-4ca9-592c-a257-af3ac3ffd784",
+      "operation": ".evidence/delivery/release/paths/cancellation-confirmations--cancellationConfirmationId.json#/get",
+      "schemas": [
+        ".evidence/delivery/release/components/schemas/ErrorResponse.json",
+        ".evidence/delivery/release/components/schemas/HALLink.json",
+        ".evidence/delivery/release/components/schemas/HALLinks.json",
+        ".evidence/delivery/release/components/schemas/confirmation_cancellation.json"
+      ]
+    },
+    "rules": [
+      {
+        "id": "rule.cancellation-charge",
+        "file": ".evidence/model/rules/rule--cancellation-charge.json"
+      },
+      {
+        "id": "rule.cancellation-refund",
+        "file": ".evidence/model/rules/rule--cancellation-refund.json"
+      }
+    ],
+    "topology": {
+      "file": ".evidence/delivery/release/topology.json",
+      "asyncSeamIds": [
+        "seam.fulfillment.57a65853-3b10-507d-ae3f-6bcfce95aaa1"
+      ],
+      "variationPointIds": []
+    }
+  },
+  "runtime": {
+    "entityRef": "a6ba7b1e-4ca9-592c-a257-af3ac3ffd784",
+    "contextRef": "64124c83-d61a-5260-a54f-b5196d34bb8d",
+    "purpose": "confirm",
+    "allowedRoles": [
+      "a8359a02-949a-5476-a85d-ee02bf3d5750"
+    ],
+    "forbiddenFields": [
+      {
+        "name": "id",
+        "reason": "service-id"
+      },
+      {
+        "name": "confirmed_at",
+        "reason": "service-time"
+      },
+      {
+        "name": "charge_minor",
+        "reason": "derived"
+      },
+      {
+        "name": "refund_minor",
+        "reason": "derived"
+      }
+    ],
+    "breachBranch": null,
+    "concurrency": {
+      "shape": "singleton",
+      "uniquenessScope": {
+        "parentEntityRefs": [
+          "351bebaa-63ad-53cb-a866-66e24ea3bcd4"
+        ],
+        "entityRef": "a6ba7b1e-4ca9-592c-a257-af3ac3ffd784",
+        "conflictStatus": 409,
+        "conflictCode": "state.conflict"
+      }
+    },
+    "lineageRefs": [
+      "351bebaa-63ad-53cb-a866-66e24ea3bcd4",
+      "57a65853-3b10-507d-ae3f-6bcfce95aaa1"
+    ],
+    "causalPredecessors": [
+      "351bebaa-63ad-53cb-a866-66e24ea3bcd4",
+      "57a65853-3b10-507d-ae3f-6bcfce95aaa1"
+    ],
+    "capabilities": [],
+    "readAllowedRoles": [
+      "03c3b18c-5024-5299-a35a-e9b0d740ee33",
+      "a8359a02-949a-5476-a85d-ee02bf3d5750"
+    ]
+  },
+  "navigation": {
+    "outgoingLinks": [
+      "self",
+      "curies",
+      "ev:contract",
+      "ev:request"
+    ],
+    "targetSlices": []
+  },
+  "bruno": {
+    "cwd": ".evidence/acceptance",
+    "flowFolder": "00-smoke/flow-001",
+    "prefixFiles": [
+      "00-smoke/flow-001/001-book.bru",
+      "00-smoke/flow-001/002-discover.bru",
+      "00-smoke/flow-001/003-deposit.bru",
+      "00-smoke/flow-001/004-discover.bru",
+      "00-smoke/flow-001/005-paid.bru",
+      "00-smoke/flow-001/006-deposit.bru",
+      "00-smoke/flow-001/007-cancel.bru",
+      "00-smoke/flow-001/008-discover.bru",
+      "00-smoke/flow-001/009-refunded.bru"
+    ],
+    "prefixCommand": "(cd .evidence/acceptance && npx @usebruno/cli run 00-smoke/flow-001/001-book.bru 00-smoke/flow-001/002-discover.bru 00-smoke/flow-001/003-deposit.bru 00-smoke/flow-001/004-discover.bru 00-smoke/flow-001/005-paid.bru 00-smoke/flow-001/006-deposit.bru 00-smoke/flow-001/007-cancel.bru 00-smoke/flow-001/008-discover.bru 00-smoke/flow-001/009-refunded.bru --env test --bail)",
+    "inPlaceDerived": [
+      {
+        "id": "free-cancel-before-72h__neg__refunded__auth-forbidden-role",
+        "folder": "30-derived-neg/free-cancel-before-72h__neg__refunded__auth-forbidden-role",
+        "origin": "derived",
+        "rule": "auth.forbidden_role",
+        "key": "03c3b18c-5024-5299-a35a-e9b0d740ee33",
+        "sourceFlowId": "free-cancel-before-72h",
+        "sourceStepRef": "free-cancel-before-72h#refunded",
+        "stepCount": 9,
+        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/free-cancel-before-72h__neg__refunded__auth-forbidden-role --env test --bail)"
+      },
+      {
+        "id": "free-cancel-before-72h__http__refunded__route.confirm.a6ba7b1e-4ca9-592c-a257-af3ac3ffd784__auth-unauthenticated",
+        "folder": "30-derived-neg/free-cancel-before-72h__http__refunded__route.confirm.a6ba7b1e-4ca9-592c-a257-af3ac3ffd784__auth-unauthenticated",
+        "origin": "derived",
+        "rule": "auth.unauthenticated",
+        "key": "route.confirm.a6ba7b1e-4ca9-592c-a257-af3ac3ffd784",
+        "sourceFlowId": "free-cancel-before-72h",
+        "sourceStepRef": "free-cancel-before-72h#refunded",
+        "stepCount": 9,
+        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/free-cancel-before-72h__http__refunded__route.confirm.a6ba7b1e-4ca9-592c-a257-af3ac3ffd784__auth-unauthenticated --env test --bail)"
+      },
+      {
+        "id": "free-cancel-before-72h__neg__refunded__input-forbidden-field-charge_minor",
+        "folder": "30-derived-neg/free-cancel-before-72h__neg__refunded__input-forbidden-field-charge_minor",
+        "origin": "derived",
+        "rule": "input.forbidden_field",
+        "key": "charge_minor",
+        "sourceFlowId": "free-cancel-before-72h",
+        "sourceStepRef": "free-cancel-before-72h#refunded",
+        "stepCount": 9,
+        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/free-cancel-before-72h__neg__refunded__input-forbidden-field-charge_minor --env test --bail)"
+      },
+      {
+        "id": "free-cancel-before-72h__neg__refunded__state-duplicate-singleton",
+        "folder": "30-derived-neg/free-cancel-before-72h__neg__refunded__state-duplicate-singleton",
+        "origin": "derived",
+        "rule": "state.duplicate_singleton",
+        "key": "a6ba7b1e-4ca9-592c-a257-af3ac3ffd784",
+        "sourceFlowId": "free-cancel-before-72h",
+        "sourceStepRef": "free-cancel-before-72h#refunded",
+        "stepCount": 10,
+        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/free-cancel-before-72h__neg__refunded__state-duplicate-singleton --env test --bail)"
+      }
+    ],
+    "otherDerived": []
+  }
+}

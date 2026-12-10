@@ -1,0 +1,68 @@
+{
+  "additionalProperties": false,
+  "description": "读取资源详情",
+  "examples": [
+    {
+      "_links": {
+        "curies": [
+          {
+            "href": "https://evidence.local/rels/{rel}",
+            "name": "ev",
+            "templated": true
+          }
+        ],
+        "self": {
+          "href": "/upgrade-confirmations/{upgradeConfirmationId}",
+          "templated": true
+        }
+      },
+      "compensation_minor": 20000,
+      "confirmed_at": "2026-09-06T13:00:00Z",
+      "id": "oversell-upgrade-compensation-compensated",
+      "replacement_slot": "slot-upgraded"
+    }
+  ],
+  "properties": {
+    "_links": {
+      "$ref": "./HALLinks.json"
+    },
+    "compensation_minor": {
+      "anyOf": [
+        {
+          "maximum": 9007199254740991,
+          "minimum": -9007199254740991,
+          "type": "integer"
+        },
+        {
+          "pattern": "^(?:0|-?[1-9][0-9]*)$",
+          "type": "string"
+        }
+      ],
+      "description": "差价赔付（分）",
+      "readOnly": true
+    },
+    "confirmed_at": {
+      "description": "确认时间",
+      "format": "date-time",
+      "readOnly": true,
+      "type": "string"
+    },
+    "id": {
+      "description": "凭证编号",
+      "readOnly": true,
+      "type": "string"
+    },
+    "replacement_slot": {
+      "description": "替换档期编号",
+      "type": "string"
+    }
+  },
+  "required": [
+    "id",
+    "confirmed_at",
+    "replacement_slot",
+    "compensation_minor",
+    "_links"
+  ],
+  "type": "object"
+}

@@ -1,0 +1,38 @@
+meta {
+  name: within-quota-and-overage-paid__neg__subscribe__input-forbidden-field-signed_at#reject
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{host}}/api-subscriptions
+  body: json
+  auth: none
+}
+
+headers {
+  Accept: application/hal+json, application/json
+  Content-Type: application/json
+  x-evidence-role: 05982cea-6ecd-5ab6-aef2-0f989b6b4db8
+  x-evidence-actor: primary
+  x-evidence-asof: {{asOf}}
+}
+
+body:json {
+  {
+    "included": 100,
+    "limit": 500,
+    "plan": "api-standard",
+    "signed_at": "forged-value"
+  }
+}
+
+assert {
+  res.status: eq 422
+  res.body?.code: eq "input.forbiddenField"
+}
+
+settings {
+  followRedirects: false
+  timeout: 5000
+}

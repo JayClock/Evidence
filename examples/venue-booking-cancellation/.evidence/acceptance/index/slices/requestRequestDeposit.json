@@ -1,0 +1,168 @@
+{
+  "schemaVersion": "3.0",
+  "sliceKey": "requestRequestDeposit",
+  "tier": "smoke",
+  "dependsOn": [
+    "signContractVenueBooking"
+  ],
+  "dependsOnDomainSeeds": false,
+  "introducedIn": {
+    "flowId": "free-cancel-before-72h",
+    "flowFolder": "00-smoke/flow-001",
+    "stepSeq": 3,
+    "stepRef": "free-cancel-before-72h#deposit",
+    "bruFile": "00-smoke/flow-001/003-deposit.bru",
+    "expectedStatus": 201,
+    "asyncPoll": null
+  },
+  "refs": {
+    "post": {
+      "routeId": "route.request.4a753228-c420-5c82-af74-684f9833900c",
+      "operation": ".evidence/delivery/release/paths/venue-bookings--contractId--deposit.json#/post",
+      "schemas": [
+        ".evidence/delivery/release/components/schemas/ErrorResponse.json",
+        ".evidence/delivery/release/components/schemas/HALLink.json",
+        ".evidence/delivery/release/components/schemas/HALLinks.json",
+        ".evidence/delivery/release/components/schemas/request_deposit.json"
+      ]
+    },
+    "get": {
+      "routeId": "route.read.4a753228-c420-5c82-af74-684f9833900c",
+      "operation": ".evidence/delivery/release/paths/deposit-requests--depositRequestId.json#/get",
+      "schemas": [
+        ".evidence/delivery/release/components/schemas/ErrorResponse.json",
+        ".evidence/delivery/release/components/schemas/HALLink.json",
+        ".evidence/delivery/release/components/schemas/HALLinks.json",
+        ".evidence/delivery/release/components/schemas/request_deposit.json"
+      ]
+    },
+    "rules": [
+      {
+        "id": "rule.deposit-deadline",
+        "file": ".evidence/model/rules/rule--deposit-deadline.json"
+      }
+    ],
+    "topology": {
+      "file": ".evidence/delivery/release/topology.json",
+      "asyncSeamIds": [
+        "seam.fulfillment.4a753228-c420-5c82-af74-684f9833900c"
+      ],
+      "variationPointIds": []
+    }
+  },
+  "runtime": {
+    "entityRef": "4a753228-c420-5c82-af74-684f9833900c",
+    "contextRef": "64124c83-d61a-5260-a54f-b5196d34bb8d",
+    "purpose": "request",
+    "allowedRoles": [
+      "a8359a02-949a-5476-a85d-ee02bf3d5750"
+    ],
+    "forbiddenFields": [
+      {
+        "name": "id",
+        "reason": "service-id"
+      },
+      {
+        "name": "started_at",
+        "reason": "service-time"
+      },
+      {
+        "name": "expired_at",
+        "reason": "derived"
+      }
+    ],
+    "breachBranch": null,
+    "concurrency": {
+      "shape": "singleton",
+      "uniquenessScope": {
+        "parentEntityRefs": [
+          "351bebaa-63ad-53cb-a866-66e24ea3bcd4"
+        ],
+        "entityRef": "4a753228-c420-5c82-af74-684f9833900c",
+        "conflictStatus": 409,
+        "conflictCode": "state.conflict"
+      }
+    },
+    "lineageRefs": [
+      "351bebaa-63ad-53cb-a866-66e24ea3bcd4"
+    ],
+    "causalPredecessors": [
+      "351bebaa-63ad-53cb-a866-66e24ea3bcd4"
+    ],
+    "capabilities": [],
+    "readAllowedRoles": [
+      "03c3b18c-5024-5299-a35a-e9b0d740ee33",
+      "a8359a02-949a-5476-a85d-ee02bf3d5750"
+    ]
+  },
+  "navigation": {
+    "outgoingLinks": [
+      "self",
+      "curies",
+      "ev:contract",
+      "ev:confirm-deposit",
+      "ev:confirmations",
+      "ev:result"
+    ],
+    "targetSlices": [
+      "confirmConfirmationDeposit"
+    ]
+  },
+  "bruno": {
+    "cwd": ".evidence/acceptance",
+    "flowFolder": "00-smoke/flow-001",
+    "prefixFiles": [
+      "00-smoke/flow-001/001-book.bru",
+      "00-smoke/flow-001/002-discover.bru",
+      "00-smoke/flow-001/003-deposit.bru"
+    ],
+    "prefixCommand": "(cd .evidence/acceptance && npx @usebruno/cli run 00-smoke/flow-001/001-book.bru 00-smoke/flow-001/002-discover.bru 00-smoke/flow-001/003-deposit.bru --env test --bail)",
+    "inPlaceDerived": [
+      {
+        "id": "free-cancel-before-72h__neg__deposit__auth-forbidden-role",
+        "folder": "30-derived-neg/free-cancel-before-72h__neg__deposit__auth-forbidden-role",
+        "origin": "derived",
+        "rule": "auth.forbidden_role",
+        "key": "03c3b18c-5024-5299-a35a-e9b0d740ee33",
+        "sourceFlowId": "free-cancel-before-72h",
+        "sourceStepRef": "free-cancel-before-72h#deposit",
+        "stepCount": 3,
+        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/free-cancel-before-72h__neg__deposit__auth-forbidden-role --env test --bail)"
+      },
+      {
+        "id": "free-cancel-before-72h__http__deposit__route.request.4a753228-c420-5c82-af74-684f9833900c__auth-unauthenticated",
+        "folder": "30-derived-neg/free-cancel-before-72h__http__deposit__route.request.4a753228-c420-5c82-af74-684f9833900c__auth-unauthenticated",
+        "origin": "derived",
+        "rule": "auth.unauthenticated",
+        "key": "route.request.4a753228-c420-5c82-af74-684f9833900c",
+        "sourceFlowId": "free-cancel-before-72h",
+        "sourceStepRef": "free-cancel-before-72h#deposit",
+        "stepCount": 3,
+        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/free-cancel-before-72h__http__deposit__route.request.4a753228-c420-5c82-af74-684f9833900c__auth-unauthenticated --env test --bail)"
+      },
+      {
+        "id": "free-cancel-before-72h__neg__deposit__input-forbidden-field-expired_at",
+        "folder": "30-derived-neg/free-cancel-before-72h__neg__deposit__input-forbidden-field-expired_at",
+        "origin": "derived",
+        "rule": "input.forbidden_field",
+        "key": "expired_at",
+        "sourceFlowId": "free-cancel-before-72h",
+        "sourceStepRef": "free-cancel-before-72h#deposit",
+        "stepCount": 3,
+        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/free-cancel-before-72h__neg__deposit__input-forbidden-field-expired_at --env test --bail)"
+      },
+      {
+        "id": "free-cancel-before-72h__neg__deposit__state-duplicate-singleton",
+        "folder": "30-derived-neg/free-cancel-before-72h__neg__deposit__state-duplicate-singleton",
+        "origin": "derived",
+        "rule": "state.duplicate_singleton",
+        "key": "4a753228-c420-5c82-af74-684f9833900c",
+        "sourceFlowId": "free-cancel-before-72h",
+        "sourceStepRef": "free-cancel-before-72h#deposit",
+        "stepCount": 4,
+        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/free-cancel-before-72h__neg__deposit__state-duplicate-singleton --env test --bail)"
+      }
+    ],
+    "otherDerived": []
+  }
+}

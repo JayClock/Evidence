@@ -1,0 +1,47 @@
+{
+  "description": "核销窗口结束仍无可用档期。预订人要求升级：替换档期价为 1000 元。",
+  "summary": "oversell-upgrade-compensation#upgrade",
+  "value": {
+    "_links": {
+      "curies": [
+        {
+          "href": "https://evidence.local/rels/{rel}",
+          "name": "ev",
+          "templated": true
+        }
+      ],
+      "ev:breached-request": {
+        "href": "/check-in-requests/{checkInRequestId}",
+        "templated": true
+      },
+      "ev:confirm-upgrade": {
+        "href": "/upgrade-requests/{upgradeRequestId}/confirmation",
+        "templated": true
+      },
+      "ev:confirmations": [
+        {
+          "href": "/upgrade-requests/{upgradeRequestId}/confirmation",
+          "name": "confirmation.upgrade",
+          "templated": true
+        }
+      ],
+      "ev:contract": {
+        "href": "/venue-bookings/{contractId}",
+        "templated": true
+      },
+      "ev:result": {
+        "href": "/upgrade-confirmations/{upgradeConfirmationId}",
+        "name": "confirmation.upgrade",
+        "templated": true
+      },
+      "self": {
+        "href": "/upgrade-requests/{upgradeRequestId}",
+        "templated": true
+      }
+    },
+    "expired_at": "2026-09-07T12:00:00Z",
+    "id": "oversell-upgrade-compensation-upgrade",
+    "started_at": "2026-09-06T12:00:00Z",
+    "upgrade_rate_minor": 100000
+  }
+}

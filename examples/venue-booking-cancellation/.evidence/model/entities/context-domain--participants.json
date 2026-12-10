@@ -1,0 +1,13 @@
+{
+  "type": "entity",
+  "id": "a25fb513-234d-5417-a629-8a2ab3358b0c",
+  "category": "context",
+  "kind": "domain",
+  "key": "context.participants",
+  "name": "Venue Operations",
+  "label": "场地运营",
+  "rootRefs": [
+    "bbeff493-a2f4-575b-a138-55959e620e0f",
+    "3bc3ad40-ee4b-5891-ac53-daded6e683e8"
+  ]
+}

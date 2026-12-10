@@ -1,0 +1,8 @@
+{
+  "type": "relationship",
+  "id": "relation.party.insurer-role.insurer",
+  "kind": "plays_role",
+  "sourceRef": "ad9b1d5f-3366-55a1-a1c7-8b52093fd273",
+  "targetRef": "717fc96c-694d-5cd7-ae7a-323dfbc9049a",
+  "label": "以核赔员身份履约"
+}

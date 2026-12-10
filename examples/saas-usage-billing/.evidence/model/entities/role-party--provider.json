@@ -1,0 +1,10 @@
+{
+  "type": "entity",
+  "id": "5fecb0f7-e2f7-54b9-af44-e58885d4a402",
+  "category": "role",
+  "kind": "party",
+  "key": "role.provider",
+  "name": "Billing Operator",
+  "label": "计费服务方",
+  "contextRef": "d66edb68-d7ae-58c3-aed4-59ffab2ceba1"
+}

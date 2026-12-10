@@ -1,0 +1,16 @@
+{
+  "type": "relationship",
+  "id": "relation.confirmation.payout-request.payout",
+  "kind": "references",
+  "sourceRef": "b1207570-c1f8-5a33-ad6b-e52a1e2e46e9",
+  "targetRef": "ba822cb8-72ff-517e-a56e-9ec23ca9ab52",
+  "label": "凭赔款到账回执确认理赔打款申请",
+  "sourceCardinality": {
+    "min": 0,
+    "max": 1
+  },
+  "targetCardinality": {
+    "min": 1,
+    "max": 1
+  }
+}

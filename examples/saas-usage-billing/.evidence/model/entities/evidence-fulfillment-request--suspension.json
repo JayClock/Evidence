@@ -1,0 +1,40 @@
+{
+  "type": "entity",
+  "id": "e8864ca3-4e1b-553e-ad4c-cffa96552eba",
+  "category": "evidence",
+  "kind": "fulfillment_request",
+  "key": "request.suspension",
+  "name": "Subscription Suspension Request",
+  "label": "欠费冻结通知",
+  "contextRef": "d66edb68-d7ae-58c3-aed4-59ffab2ceba1",
+  "responsibleRoleRef": "5fecb0f7-e2f7-54b9-af44-e58885d4a402",
+  "fulfillmentAction": "暂停欠费订阅的新额度申请，保留原账单",
+  "attributes": [
+    {
+      "name": "id",
+      "label": "凭证编号",
+      "meaning": "凭证编号",
+      "valueType": "id",
+      "required": true
+    },
+    {
+      "name": "started_at",
+      "label": "发起时间",
+      "meaning": "发起时间",
+      "valueType": "timestamp",
+      "required": true,
+      "keyData": true,
+      "timeRole": "start"
+    },
+    {
+      "name": "expired_at",
+      "label": "截止时间",
+      "meaning": "截止时间",
+      "valueType": "timestamp",
+      "required": true,
+      "keyData": true,
+      "timeRole": "deadline",
+      "derivedByRuleRef": "rule.suspension-deadline"
+    }
+  ]
+}

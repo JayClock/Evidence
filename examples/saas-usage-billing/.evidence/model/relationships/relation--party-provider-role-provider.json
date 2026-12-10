@@ -1,0 +1,8 @@
+{
+  "type": "relationship",
+  "id": "relation.party.provider-role.provider",
+  "kind": "plays_role",
+  "sourceRef": "edac9582-3480-5e4a-a54f-50f573caaa3e",
+  "targetRef": "5fecb0f7-e2f7-54b9-af44-e58885d4a402",
+  "label": "以计费服务方身份履约"
+}

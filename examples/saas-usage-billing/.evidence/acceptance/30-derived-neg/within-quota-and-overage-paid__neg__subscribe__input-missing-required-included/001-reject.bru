@@ -1,0 +1,36 @@
+meta {
+  name: within-quota-and-overage-paid__neg__subscribe__input-missing-required-included#reject
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{host}}/api-subscriptions
+  body: json
+  auth: none
+}
+
+headers {
+  Accept: application/hal+json, application/json
+  Content-Type: application/json
+  x-evidence-role: 05982cea-6ecd-5ab6-aef2-0f989b6b4db8
+  x-evidence-actor: primary
+  x-evidence-asof: {{asOf}}
+}
+
+body:json {
+  {
+    "limit": 500,
+    "plan": "api-standard"
+  }
+}
+
+assert {
+  res.status: eq 422
+  res.body?.code: eq "input.invalid"
+}
+
+settings {
+  followRedirects: false
+  timeout: 5000
+}

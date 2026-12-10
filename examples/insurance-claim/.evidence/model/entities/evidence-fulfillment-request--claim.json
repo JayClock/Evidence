@@ -1,0 +1,47 @@
+{
+  "type": "entity",
+  "id": "dc3625e2-fa8c-532d-aaa6-2210fe2ec88d",
+  "category": "evidence",
+  "kind": "fulfillment_request",
+  "key": "request.claim",
+  "name": "Claim Application",
+  "label": "理赔申请",
+  "contextRef": "42ded521-cfd9-5647-ae99-fa77b06d7084",
+  "responsibleRoleRef": "71601a4b-caad-51f5-adf5-8a307f178c27",
+  "fulfillmentAction": "核验该次报案并登记单次理赔申请",
+  "attributes": [
+    {
+      "name": "id",
+      "label": "凭证编号",
+      "meaning": "凭证编号",
+      "valueType": "id",
+      "required": true
+    },
+    {
+      "name": "started_at",
+      "label": "发起时间",
+      "meaning": "发起时间",
+      "valueType": "timestamp",
+      "required": true,
+      "keyData": true,
+      "timeRole": "start"
+    },
+    {
+      "name": "expired_at",
+      "label": "截止时间",
+      "meaning": "截止时间",
+      "valueType": "timestamp",
+      "required": true,
+      "keyData": true,
+      "timeRole": "deadline",
+      "derivedByRuleRef": "rule.claim-deadline"
+    },
+    {
+      "name": "accident_code",
+      "label": "事故编号",
+      "meaning": "事故编号",
+      "valueType": "id",
+      "required": true
+    }
+  ]
+}

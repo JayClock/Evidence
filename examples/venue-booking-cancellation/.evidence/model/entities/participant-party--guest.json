@@ -1,0 +1,26 @@
+{
+  "type": "entity",
+  "id": "bbeff493-a2f4-575b-a138-55959e620e0f",
+  "category": "participant",
+  "kind": "party",
+  "key": "party.guest",
+  "name": "Event Organizer",
+  "label": "活动主办方",
+  "contextRef": "a25fb513-234d-5417-a629-8a2ab3358b0c",
+  "attributes": [
+    {
+      "name": "id",
+      "label": "编号",
+      "meaning": "编号",
+      "valueType": "id",
+      "required": true
+    },
+    {
+      "name": "display_name",
+      "label": "名称",
+      "meaning": "名称",
+      "valueType": "string",
+      "required": true
+    }
+  ]
+}

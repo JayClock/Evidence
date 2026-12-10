@@ -1,0 +1,16 @@
+{
+  "type": "relationship",
+  "id": "relation.request.usage-payment-contract.api-subscription",
+  "kind": "references",
+  "sourceRef": "c65d40c2-240c-5a81-a194-c8274d64631a",
+  "targetRef": "c7596d5f-63ca-5493-ae49-26788960654d",
+  "label": "依据上游凭证发出账单付款申请",
+  "sourceCardinality": {
+    "min": 0,
+    "max": 1
+  },
+  "targetCardinality": {
+    "min": 1,
+    "max": 1
+  }
+}

@@ -1,0 +1,100 @@
+{
+  "additionalProperties": false,
+  "description": "读取资源详情",
+  "examples": [
+    {
+      "_links": {
+        "curies": [
+          {
+            "href": "https://evidence.local/rels/{rel}",
+            "name": "ev",
+            "templated": true
+          }
+        ],
+        "self": {
+          "href": "/invoice-verification-confirmations/{invoiceVerificationConfirmationId}",
+          "templated": true
+        }
+      },
+      "accident_code": "incident-001",
+      "confirmed_at": "2026-09-04T09:00:00Z",
+      "id": "approved-claim-payout-invoice",
+      "invoice_minor": 800000,
+      "issuer": "设备维修商",
+      "proof_ref": "invoice-392"
+    },
+    {
+      "_links": {
+        "curies": [
+          {
+            "href": "https://evidence.local/rels/{rel}",
+            "name": "ev",
+            "templated": true
+          }
+        ],
+        "self": {
+          "href": "/invoice-verification-confirmations/{invoiceVerificationConfirmationId}",
+          "templated": true
+        }
+      },
+      "accident_code": "incident-002",
+      "confirmed_at": "2026-09-04T09:00:00Z",
+      "id": "rejected-and-reconsidered-claim-invoice",
+      "invoice_minor": 400000,
+      "issuer": "设备维修商",
+      "proof_ref": "invoice-392"
+    }
+  ],
+  "properties": {
+    "_links": {
+      "$ref": "./HALLinks.json"
+    },
+    "accident_code": {
+      "description": "事故编号",
+      "type": "string"
+    },
+    "confirmed_at": {
+      "description": "确认时间",
+      "format": "date-time",
+      "readOnly": true,
+      "type": "string"
+    },
+    "id": {
+      "description": "凭证编号",
+      "readOnly": true,
+      "type": "string"
+    },
+    "invoice_minor": {
+      "anyOf": [
+        {
+          "maximum": 9007199254740991,
+          "minimum": -9007199254740991,
+          "type": "integer"
+        },
+        {
+          "pattern": "^(?:0|-?[1-9][0-9]*)$",
+          "type": "string"
+        }
+      ],
+      "description": "票据核定金额（分）"
+    },
+    "issuer": {
+      "description": "维修票据出具方",
+      "type": "string"
+    },
+    "proof_ref": {
+      "description": "外部材料编号",
+      "type": "string"
+    }
+  },
+  "required": [
+    "id",
+    "confirmed_at",
+    "proof_ref",
+    "accident_code",
+    "issuer",
+    "invoice_minor",
+    "_links"
+  ],
+  "type": "object"
+}

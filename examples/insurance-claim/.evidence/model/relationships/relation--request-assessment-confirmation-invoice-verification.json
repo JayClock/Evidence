@@ -1,0 +1,16 @@
+{
+  "type": "relationship",
+  "id": "relation.request.assessment-confirmation.invoice-verification",
+  "kind": "references",
+  "sourceRef": "74042a2d-123f-56fa-ae9d-69f7a1885297",
+  "targetRef": "533b66c0-7261-5e4c-a496-81f0e3a6fd0e",
+  "label": "核对维修机构票据金额",
+  "sourceCardinality": {
+    "min": 0,
+    "max": "many"
+  },
+  "targetCardinality": {
+    "min": 1,
+    "max": 1
+  }
+}

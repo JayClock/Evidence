@@ -1,0 +1,20 @@
+{
+  "type": "rule",
+  "id": "rule.paid-decided-amount",
+  "kind": "derivation",
+  "label": "赔款不得超过核准赔付额",
+  "description": "赔款不得超过核准赔付额",
+  "contextRef": "42ded521-cfd9-5647-ae99-fa77b06d7084",
+  "bindings": {
+    "decisions": {
+      "ref": "a43e33a6-f5d8-5bb6-a663-ed9501fb5f02",
+      "cardinality": "many"
+    }
+  },
+  "expression": "decisions.filter(d, d.approved).map(d, d.amount_minor).sum()",
+  "resultType": "int",
+  "target": {
+    "entityRef": "b1207570-c1f8-5a33-ad6b-e52a1e2e46e9",
+    "attribute": "paid_minor"
+  }
+}

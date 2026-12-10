@@ -1,0 +1,16 @@
+{
+  "type": "relationship",
+  "id": "relation.contract.venue-booking-thing.venue-slot",
+  "kind": "references",
+  "sourceRef": "351bebaa-63ad-53cb-a866-66e24ea3bcd4",
+  "targetRef": "8e6b6924-c3f8-5171-af72-59d7a682cd82",
+  "label": "在场地目录选定同一档期",
+  "sourceCardinality": {
+    "min": 0,
+    "max": "many"
+  },
+  "targetCardinality": {
+    "min": 1,
+    "max": 1
+  }
+}

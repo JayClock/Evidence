@@ -1,0 +1,8 @@
+{
+  "type": "relationship",
+  "id": "relation.party.venue-role.venue",
+  "kind": "plays_role",
+  "sourceRef": "3bc3ad40-ee4b-5891-ac53-daded6e683e8",
+  "targetRef": "a8359a02-949a-5476-a85d-ee02bf3d5750",
+  "label": "以场地方身份履约"
+}

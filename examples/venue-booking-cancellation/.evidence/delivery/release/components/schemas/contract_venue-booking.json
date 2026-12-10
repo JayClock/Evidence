@@ -1,0 +1,186 @@
+{
+  "additionalProperties": false,
+  "description": "读取资源详情",
+  "examples": [
+    {
+      "_links": {
+        "curies": [
+          {
+            "href": "https://evidence.local/rels/{rel}",
+            "name": "ev",
+            "templated": true
+          }
+        ],
+        "self": {
+          "href": "/venue-bookings/{contractId}",
+          "templated": true
+        }
+      },
+      "check_in_at": "2026-09-06T09:00:00Z",
+      "deposit_minor": 80000,
+      "hold_id": "hold-main-6",
+      "id": "free-cancel-before-72h-book",
+      "signed_at": "2026-09-01T09:00:00Z",
+      "slot_id": "slot-main-6"
+    },
+    {
+      "_links": {
+        "curies": [
+          {
+            "href": "https://evidence.local/rels/{rel}",
+            "name": "ev",
+            "templated": true
+          }
+        ],
+        "self": {
+          "href": "/venue-bookings/{contractId}",
+          "templated": true
+        }
+      },
+      "check_in_at": "2026-09-06T09:00:00Z",
+      "deposit_minor": 80000,
+      "hold_id": "hold-main-6",
+      "id": "half-charge-at-24h-book",
+      "signed_at": "2026-09-01T09:00:00Z",
+      "slot_id": "slot-main-6"
+    },
+    {
+      "_links": {
+        "curies": [
+          {
+            "href": "https://evidence.local/rels/{rel}",
+            "name": "ev",
+            "templated": true
+          }
+        ],
+        "self": {
+          "href": "/venue-bookings/{contractId}",
+          "templated": true
+        }
+      },
+      "check_in_at": "2026-09-02T09:00:00Z",
+      "deposit_minor": 80000,
+      "hold_id": "hold-prior-2",
+      "id": "late-cancel-within-24h-prior-book",
+      "signed_at": "2026-09-01T09:00:00Z",
+      "slot_id": "slot-prior-2"
+    },
+    {
+      "_links": {
+        "curies": [
+          {
+            "href": "https://evidence.local/rels/{rel}",
+            "name": "ev",
+            "templated": true
+          }
+        ],
+        "self": {
+          "href": "/venue-bookings/{contractId}",
+          "templated": true
+        }
+      },
+      "check_in_at": "2026-09-06T09:00:00Z",
+      "deposit_minor": 80000,
+      "hold_id": "hold-main-6",
+      "id": "late-cancel-within-24h-book",
+      "signed_at": "2026-09-03T09:00:00Z",
+      "slot_id": "slot-main-6"
+    },
+    {
+      "_links": {
+        "curies": [
+          {
+            "href": "https://evidence.local/rels/{rel}",
+            "name": "ev",
+            "templated": true
+          }
+        ],
+        "self": {
+          "href": "/venue-bookings/{contractId}",
+          "templated": true
+        }
+      },
+      "check_in_at": "2026-09-06T09:00:00Z",
+      "deposit_minor": 80000,
+      "hold_id": "hold-main-6",
+      "id": "no-show-book",
+      "signed_at": "2026-09-01T09:00:00Z",
+      "slot_id": "slot-main-6"
+    },
+    {
+      "_links": {
+        "curies": [
+          {
+            "href": "https://evidence.local/rels/{rel}",
+            "name": "ev",
+            "templated": true
+          }
+        ],
+        "self": {
+          "href": "/venue-bookings/{contractId}",
+          "templated": true
+        }
+      },
+      "check_in_at": "2026-09-06T09:00:00Z",
+      "deposit_minor": 80000,
+      "hold_id": "hold-main-6",
+      "id": "standard-check-in-book",
+      "signed_at": "2026-09-01T09:00:00Z",
+      "slot_id": "slot-main-6"
+    }
+  ],
+  "properties": {
+    "_links": {
+      "$ref": "./HALLinks.json"
+    },
+    "check_in_at": {
+      "description": "预约使用时间",
+      "format": "date-time",
+      "type": "string"
+    },
+    "deposit_minor": {
+      "anyOf": [
+        {
+          "maximum": 9007199254740991,
+          "minimum": -9007199254740991,
+          "type": "integer"
+        },
+        {
+          "pattern": "^(?:0|-?[1-9][0-9]*)$",
+          "type": "string"
+        }
+      ],
+      "description": "押金（分）"
+    },
+    "hold_id": {
+      "description": "占位编号",
+      "readOnly": true,
+      "type": "string"
+    },
+    "id": {
+      "description": "凭证编号",
+      "readOnly": true,
+      "type": "string"
+    },
+    "signed_at": {
+      "description": "签订时间",
+      "format": "date-time",
+      "readOnly": true,
+      "type": "string"
+    },
+    "slot_id": {
+      "description": "场地档期编号",
+      "type": "string"
+    }
+  },
+  "required": [
+    "id",
+    "signed_at",
+    "slot_id",
+    "check_in_at",
+    "deposit_minor",
+    "hold_id",
+    "_links"
+  ],
+  "type": "object"
+}

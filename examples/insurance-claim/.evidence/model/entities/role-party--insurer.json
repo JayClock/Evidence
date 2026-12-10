@@ -1,0 +1,10 @@
+{
+  "type": "entity",
+  "id": "717fc96c-694d-5cd7-ae7a-323dfbc9049a",
+  "category": "role",
+  "kind": "party",
+  "key": "role.insurer",
+  "name": "Claims Officer",
+  "label": "核赔员",
+  "contextRef": "42ded521-cfd9-5647-ae99-fa77b06d7084"
+}

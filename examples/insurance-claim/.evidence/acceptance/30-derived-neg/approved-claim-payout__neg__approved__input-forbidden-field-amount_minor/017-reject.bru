@@ -1,0 +1,37 @@
+meta {
+  name: approved-claim-payout__neg__approved__input-forbidden-field-amount_minor#reject
+  type: http
+  seq: 17
+}
+
+post {
+  url: {{host}}/assessments/{{capture_63_15_1}}/confirmation
+  body: json
+  auth: none
+}
+
+headers {
+  Accept: application/hal+json, application/json
+  Content-Type: application/json
+  x-evidence-role: 717fc96c-694d-5cd7-ae7a-323dfbc9049a
+  x-evidence-actor: primary
+  x-evidence-asof: {{asOf_9}}
+}
+
+body:json {
+  {
+    "amount_minor": "forged-value",
+    "approved": true,
+    "reason": "材料齐备，按保单限额赔付"
+  }
+}
+
+assert {
+  res.status: eq 422
+  res.body?.code: eq "input.forbiddenField"
+}
+
+settings {
+  followRedirects: false
+  timeout: 5000
+}

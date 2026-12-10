@@ -1,0 +1,178 @@
+{
+  "schemaVersion": "3.0",
+  "sliceKey": "confirmConfirmationRestoration",
+  "tier": "happy",
+  "dependsOn": [
+    "confirmConfirmationArrears"
+  ],
+  "dependsOnDomainSeeds": false,
+  "introducedIn": {
+    "flowId": "delinquent-suspend-and-restore",
+    "flowFolder": "10-happy-path/flow-001",
+    "stepSeq": 21,
+    "stepRef": "delinquent-suspend-and-restore#restore",
+    "bruFile": "10-happy-path/flow-001/021-restore.bru",
+    "expectedStatus": 201,
+    "asyncPoll": null
+  },
+  "refs": {
+    "post": {
+      "routeId": "route.confirm.1abff0cb-95e9-5e09-a185-8eec38361063",
+      "operation": ".evidence/delivery/release/paths/api-subscriptions--contractId--arrears--confirmation--restoration.json#/post",
+      "schemas": [
+        ".evidence/delivery/release/components/schemas/ErrorResponse.json",
+        ".evidence/delivery/release/components/schemas/HALLink.json",
+        ".evidence/delivery/release/components/schemas/HALLinks.json",
+        ".evidence/delivery/release/components/schemas/confirmation_restoration.json"
+      ]
+    },
+    "get": {
+      "routeId": "route.read.1abff0cb-95e9-5e09-a185-8eec38361063",
+      "operation": ".evidence/delivery/release/paths/restorations--restorationId.json#/get",
+      "schemas": [
+        ".evidence/delivery/release/components/schemas/ErrorResponse.json",
+        ".evidence/delivery/release/components/schemas/HALLink.json",
+        ".evidence/delivery/release/components/schemas/HALLinks.json",
+        ".evidence/delivery/release/components/schemas/confirmation_restoration.json"
+      ]
+    },
+    "rules": [],
+    "topology": {
+      "file": ".evidence/delivery/release/topology.json",
+      "asyncSeamIds": [
+        "seam.fulfillment.ccd0af2c-cfdf-540c-a2f6-21411ac613f6"
+      ],
+      "variationPointIds": []
+    }
+  },
+  "runtime": {
+    "entityRef": "1abff0cb-95e9-5e09-a185-8eec38361063",
+    "contextRef": "d66edb68-d7ae-58c3-aed4-59ffab2ceba1",
+    "purpose": "confirm",
+    "allowedRoles": [
+      "5fecb0f7-e2f7-54b9-af44-e58885d4a402"
+    ],
+    "forbiddenFields": [
+      {
+        "name": "id",
+        "reason": "service-id"
+      },
+      {
+        "name": "confirmed_at",
+        "reason": "service-time"
+      }
+    ],
+    "breachBranch": null,
+    "concurrency": {
+      "shape": "singleton",
+      "uniquenessScope": {
+        "parentEntityRefs": [
+          "c7596d5f-63ca-5493-ae49-26788960654d"
+        ],
+        "entityRef": "1abff0cb-95e9-5e09-a185-8eec38361063",
+        "conflictStatus": 409,
+        "conflictCode": "state.conflict"
+      }
+    },
+    "lineageRefs": [
+      "c7596d5f-63ca-5493-ae49-26788960654d",
+      "ccd0af2c-cfdf-540c-a2f6-21411ac613f6",
+      "dc99c48e-681c-5ffe-a0e1-d759217a63e5"
+    ],
+    "causalPredecessors": [
+      "c7596d5f-63ca-5493-ae49-26788960654d",
+      "ccd0af2c-cfdf-540c-a2f6-21411ac613f6",
+      "dc99c48e-681c-5ffe-a0e1-d759217a63e5"
+    ],
+    "capabilities": [],
+    "readAllowedRoles": [
+      "05982cea-6ecd-5ab6-aef2-0f989b6b4db8",
+      "5fecb0f7-e2f7-54b9-af44-e58885d4a402"
+    ]
+  },
+  "navigation": {
+    "outgoingLinks": [
+      "self",
+      "curies",
+      "ev:contract",
+      "ev:request",
+      "ev:upstream"
+    ],
+    "targetSlices": []
+  },
+  "bruno": {
+    "cwd": ".evidence/acceptance",
+    "flowFolder": "10-happy-path/flow-001",
+    "prefixFiles": [
+      "10-happy-path/flow-001/001-subscribe.bru",
+      "10-happy-path/flow-001/002-grant-base.bru",
+      "10-happy-path/flow-001/003-discover.bru",
+      "10-happy-path/flow-001/004-used-base.bru",
+      "10-happy-path/flow-001/005-grant-base.bru",
+      "10-happy-path/flow-001/006-grant-extra.bru",
+      "10-happy-path/flow-001/007-discover.bru",
+      "10-happy-path/flow-001/008-used-extra.bru",
+      "10-happy-path/flow-001/009-billing.bru",
+      "10-happy-path/flow-001/010-discover.bru",
+      "10-happy-path/flow-001/011-statement.bru",
+      "10-happy-path/flow-001/012-charge.bru",
+      "10-happy-path/flow-001/013-discover.bru",
+      "10-happy-path/flow-001/014-freeze.bru",
+      "10-happy-path/flow-001/015-remedies.bru",
+      "10-happy-path/flow-001/016-discover.bru",
+      "10-happy-path/flow-001/017-suspended.bru",
+      "10-happy-path/flow-001/018-arrears.bru",
+      "10-happy-path/flow-001/019-discover.bru",
+      "10-happy-path/flow-001/020-collected.bru",
+      "10-happy-path/flow-001/021-restore.bru"
+    ],
+    "prefixCommand": "(cd .evidence/acceptance && npx @usebruno/cli run 10-happy-path/flow-001/001-subscribe.bru 10-happy-path/flow-001/002-grant-base.bru 10-happy-path/flow-001/003-discover.bru 10-happy-path/flow-001/004-used-base.bru 10-happy-path/flow-001/005-grant-base.bru 10-happy-path/flow-001/006-grant-extra.bru 10-happy-path/flow-001/007-discover.bru 10-happy-path/flow-001/008-used-extra.bru 10-happy-path/flow-001/009-billing.bru 10-happy-path/flow-001/010-discover.bru 10-happy-path/flow-001/011-statement.bru 10-happy-path/flow-001/012-charge.bru 10-happy-path/flow-001/013-discover.bru 10-happy-path/flow-001/014-freeze.bru 10-happy-path/flow-001/015-remedies.bru 10-happy-path/flow-001/016-discover.bru 10-happy-path/flow-001/017-suspended.bru 10-happy-path/flow-001/018-arrears.bru 10-happy-path/flow-001/019-discover.bru 10-happy-path/flow-001/020-collected.bru 10-happy-path/flow-001/021-restore.bru --env test --bail)",
+    "inPlaceDerived": [
+      {
+        "id": "delinquent-suspend-and-restore__neg__restore__auth-forbidden-role",
+        "folder": "30-derived-neg/delinquent-suspend-and-restore__neg__restore__auth-forbidden-role",
+        "origin": "derived",
+        "rule": "auth.forbidden_role",
+        "key": "05982cea-6ecd-5ab6-aef2-0f989b6b4db8",
+        "sourceFlowId": "delinquent-suspend-and-restore",
+        "sourceStepRef": "delinquent-suspend-and-restore#restore",
+        "stepCount": 21,
+        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/delinquent-suspend-and-restore__neg__restore__auth-forbidden-role --env test --bail)"
+      },
+      {
+        "id": "delinquent-suspend-and-restore__http__restore__route.confirm.1abff0cb-95e9-5e09-a185-8eec38361063__auth-unauthenticated",
+        "folder": "30-derived-neg/delinquent-suspend-and-restore__http__restore__route.confirm.1abff0cb-95e9-5e09-a185-8eec38361063__auth-unauthenticated",
+        "origin": "derived",
+        "rule": "auth.unauthenticated",
+        "key": "route.confirm.1abff0cb-95e9-5e09-a185-8eec38361063",
+        "sourceFlowId": "delinquent-suspend-and-restore",
+        "sourceStepRef": "delinquent-suspend-and-restore#restore",
+        "stepCount": 21,
+        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/delinquent-suspend-and-restore__http__restore__route.confirm.1abff0cb-95e9-5e09-a185-8eec38361063__auth-unauthenticated --env test --bail)"
+      },
+      {
+        "id": "delinquent-suspend-and-restore__neg__restore__input-forbidden-field-confirmed_at",
+        "folder": "30-derived-neg/delinquent-suspend-and-restore__neg__restore__input-forbidden-field-confirmed_at",
+        "origin": "derived",
+        "rule": "input.forbidden_field",
+        "key": "confirmed_at",
+        "sourceFlowId": "delinquent-suspend-and-restore",
+        "sourceStepRef": "delinquent-suspend-and-restore#restore",
+        "stepCount": 21,
+        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/delinquent-suspend-and-restore__neg__restore__input-forbidden-field-confirmed_at --env test --bail)"
+      },
+      {
+        "id": "delinquent-suspend-and-restore__neg__restore__state-duplicate-singleton",
+        "folder": "30-derived-neg/delinquent-suspend-and-restore__neg__restore__state-duplicate-singleton",
+        "origin": "derived",
+        "rule": "state.duplicate_singleton",
+        "key": "1abff0cb-95e9-5e09-a185-8eec38361063",
+        "sourceFlowId": "delinquent-suspend-and-restore",
+        "sourceStepRef": "delinquent-suspend-and-restore#restore",
+        "stepCount": 22,
+        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/delinquent-suspend-and-restore__neg__restore__state-duplicate-singleton --env test --bail)"
+      }
+    ],
+    "otherDerived": []
+  }
+}

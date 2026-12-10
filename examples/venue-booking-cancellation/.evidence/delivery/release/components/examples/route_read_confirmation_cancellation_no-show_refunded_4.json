@@ -1,0 +1,23 @@
+{
+  "description": "场地方按取消时间对应的档位核算扣款和退款。",
+  "summary": "no-show#refunded",
+  "value": {
+    "_links": {
+      "curies": [
+        {
+          "href": "https://evidence.local/rels/{rel}",
+          "name": "ev",
+          "templated": true
+        }
+      ],
+      "self": {
+        "href": "/cancellation-confirmations/{cancellationConfirmationId}",
+        "templated": true
+      }
+    },
+    "charge_minor": 80000,
+    "confirmed_at": "2026-09-06T12:00:00Z",
+    "id": "no-show-refunded",
+    "refund_minor": 0
+  }
+}

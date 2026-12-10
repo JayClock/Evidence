@@ -1,0 +1,16 @@
+{
+  "type": "relationship",
+  "id": "relation.request.billing-contract.api-subscription",
+  "kind": "references",
+  "sourceRef": "2d49a039-8655-52c2-ad87-200281de8db1",
+  "targetRef": "c7596d5f-63ca-5493-ae49-26788960654d",
+  "label": "依据上游凭证发出账期结算申请",
+  "sourceCardinality": {
+    "min": 0,
+    "max": "many"
+  },
+  "targetCardinality": {
+    "min": 1,
+    "max": 1
+  }
+}

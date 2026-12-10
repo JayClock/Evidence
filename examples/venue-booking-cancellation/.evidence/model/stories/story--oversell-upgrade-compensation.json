@@ -1,0 +1,47 @@
+{
+  "type": "story",
+  "id": "oversell-upgrade-compensation",
+  "title": "超售未按时交付，免费升级并赔付差价",
+  "kind": "breach_branch",
+  "primaryContextRef": "64124c83-d61a-5260-a54f-b5196d34bb8d",
+  "forkedFrom": {
+    "storyId": "standard-check-in",
+    "stepId": "visit"
+  },
+  "steps": [
+    {
+      "id": "upgrade",
+      "sequence": 1,
+      "actorRef": "03c3b18c-5024-5299-a35a-e9b0d740ee33",
+      "targetActorRef": "a8359a02-949a-5476-a85d-ee02bf3d5750",
+      "activity": "发起",
+      "workObjectRef": "3bef52ba-7b96-5810-a845-02bb50a1fb70",
+      "asOf": "2026-09-06T12:00:00Z",
+      "basedOn": ["standard-check-in#visit"],
+      "narration": "核销窗口结束仍无可用档期。预订人要求升级：替换档期价为 1000 元。",
+      "values": {
+        "id": "oversell-upgrade-compensation-upgrade",
+        "started_at": "2026-09-06T12:00:00Z",
+        "expired_at": "2026-09-07T12:00:00Z",
+        "upgrade_rate_minor": 100000
+      }
+    },
+    {
+      "id": "compensated",
+      "sequence": 2,
+      "actorRef": "a8359a02-949a-5476-a85d-ee02bf3d5750",
+      "targetActorRef": "03c3b18c-5024-5299-a35a-e9b0d740ee33",
+      "activity": "确认",
+      "workObjectRef": "5d224393-6b0e-5799-a83e-593302b19cd7",
+      "asOf": "2026-09-06T13:00:00Z",
+      "basedOn": ["upgrade"],
+      "narration": "场地方提供备用档期并承担 200 元差价。",
+      "values": {
+        "id": "oversell-upgrade-compensation-compensated",
+        "confirmed_at": "2026-09-06T13:00:00Z",
+        "replacement_slot": "slot-upgraded",
+        "compensation_minor": 20000
+      }
+    }
+  ]
+}

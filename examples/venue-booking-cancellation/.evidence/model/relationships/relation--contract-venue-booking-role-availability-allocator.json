@@ -1,0 +1,8 @@
+{
+  "type": "relationship",
+  "id": "relation.contract.venue-booking-role.availability-allocator",
+  "kind": "references",
+  "sourceRef": "351bebaa-63ad-53cb-a866-66e24ea3bcd4",
+  "targetRef": "8d00fd6a-8eaf-5b06-a82d-79d5b952163f",
+  "label": "调用库存分配器锁定目录中的档期"
+}

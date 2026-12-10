@@ -45,7 +45,9 @@ const invoke = (value: unknown): Promise<LiveDeliveryResult> =>
 const exampleInput = async (name: string): Promise<LiveDeliveryInput> => {
   const rootPath = path.resolve(
     import.meta.dirname,
-    '../../../../examples',
+    name === 'home-renovation'
+      ? '../../../../libs/evidence-model-core/tests/fixtures/acceptance'
+      : '../../../../examples',
     name,
   );
   const { document } = await readModelRoot(

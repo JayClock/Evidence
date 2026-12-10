@@ -1,0 +1,44 @@
+{
+  "type": "entity",
+  "id": "5d224393-6b0e-5799-a83e-593302b19cd7",
+  "category": "evidence",
+  "kind": "fulfillment_confirmation",
+  "key": "confirmation.upgrade",
+  "name": "Upgrade Compensation Receipt",
+  "label": "升级与差价赔付回执",
+  "contextRef": "64124c83-d61a-5260-a54f-b5196d34bb8d",
+  "responsibleRoleRef": "a8359a02-949a-5476-a85d-ee02bf3d5750",
+  "attributes": [
+    {
+      "name": "id",
+      "label": "凭证编号",
+      "meaning": "凭证编号",
+      "valueType": "id",
+      "required": true
+    },
+    {
+      "name": "confirmed_at",
+      "label": "确认时间",
+      "meaning": "确认时间",
+      "valueType": "timestamp",
+      "required": true,
+      "keyData": true,
+      "timeRole": "occurrence"
+    },
+    {
+      "name": "replacement_slot",
+      "label": "替换档期编号",
+      "meaning": "替换档期编号",
+      "valueType": "id",
+      "required": true
+    },
+    {
+      "name": "compensation_minor",
+      "label": "差价赔付（分）",
+      "meaning": "差价赔付（分）",
+      "valueType": "int",
+      "required": true,
+      "derivedByRuleRef": "rule.upgrade-difference"
+    }
+  ]
+}

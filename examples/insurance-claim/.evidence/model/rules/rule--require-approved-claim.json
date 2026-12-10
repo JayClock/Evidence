@@ -1,0 +1,20 @@
+{
+  "type": "rule",
+  "id": "rule.require-approved-claim",
+  "kind": "precondition",
+  "label": "没有核准赔付的结论不能打款",
+  "description": "没有核准赔付的结论不能打款",
+  "contextRef": "42ded521-cfd9-5647-ae99-fa77b06d7084",
+  "bindings": {
+    "decisions": {
+      "ref": "a43e33a6-f5d8-5bb6-a663-ed9501fb5f02",
+      "cardinality": "many"
+    }
+  },
+  "expression": "decisions.exists_one(d, d.approved && d.amount_minor > 0)",
+  "resultType": "bool",
+  "trigger": {
+    "event": "before_emit",
+    "subjectRef": "ba822cb8-72ff-517e-a56e-9ec23ca9ab52"
+  }
+}

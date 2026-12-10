@@ -1,0 +1,23 @@
+{
+  "description": "场地方按取消时间对应的档位核算扣款和退款。",
+  "summary": "free-cancel-before-72h#refunded",
+  "value": {
+    "_links": {
+      "curies": [
+        {
+          "href": "https://evidence.local/rels/{rel}",
+          "name": "ev",
+          "templated": true
+        }
+      ],
+      "self": {
+        "href": "/cancellation-confirmations/{cancellationConfirmationId}",
+        "templated": true
+      }
+    },
+    "charge_minor": 0,
+    "confirmed_at": "2026-09-03T09:00:00Z",
+    "id": "free-cancel-before-72h-refunded",
+    "refund_minor": 80000
+  }
+}

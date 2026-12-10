@@ -1,0 +1,23 @@
+{
+  "type": "rule",
+  "id": "rule.total-units",
+  "kind": "derivation",
+  "label": "只累计本账期的用量凭证",
+  "description": "只累计本账期的用量凭证",
+  "contextRef": "d66edb68-d7ae-58c3-aed4-59ffab2ceba1",
+  "bindings": {
+    "statement": {
+      "ref": "2d49a039-8655-52c2-ad87-200281de8db1"
+    },
+    "receipts": {
+      "ref": "02aef249-c4dc-5ec5-aba3-29bb08c6c800",
+      "cardinality": "many"
+    }
+  },
+  "expression": "receipts.filter(r, r.cycle == statement.cycle).map(r, r.units).sum()",
+  "resultType": "int",
+  "target": {
+    "entityRef": "e6239336-288f-59ed-a143-af258cb33303",
+    "attribute": "total_units"
+  }
+}

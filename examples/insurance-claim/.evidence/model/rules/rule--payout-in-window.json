@@ -1,0 +1,23 @@
+{
+  "type": "rule",
+  "id": "rule.payout-in-window",
+  "kind": "completion",
+  "label": "赔款在付款窗口内到账",
+  "description": "赔款在付款窗口内到账",
+  "contextRef": "42ded521-cfd9-5647-ae99-fa77b06d7084",
+  "bindings": {
+    "paid": {
+      "ref": "b1207570-c1f8-5a33-ad6b-e52a1e2e46e9"
+    },
+    "payout": {
+      "ref": "ba822cb8-72ff-517e-a56e-9ec23ca9ab52"
+    }
+  },
+  "expression": "paid.confirmed_at <= payout.expired_at",
+  "resultType": "bool",
+  "trigger": {
+    "event": "on_emit",
+    "subjectRef": "b1207570-c1f8-5a33-ad6b-e52a1e2e46e9",
+    "requestRef": "ba822cb8-72ff-517e-a56e-9ec23ca9ab52"
+  }
+}

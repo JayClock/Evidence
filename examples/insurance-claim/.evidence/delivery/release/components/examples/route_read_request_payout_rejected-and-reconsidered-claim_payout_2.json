@@ -1,0 +1,22 @@
+{
+  "description": "申请人凭批准决定申请打款。",
+  "summary": "rejected-and-reconsidered-claim#payout",
+  "value": {
+    "_links": {
+      "curies": [
+        {
+          "href": "https://evidence.local/rels/{rel}",
+          "name": "ev",
+          "templated": true
+        }
+      ],
+      "self": {
+        "href": "/payout-requests/{payoutRequestId}",
+        "templated": true
+      }
+    },
+    "expired_at": "2026-09-07T09:00:00Z",
+    "id": "rejected-and-reconsidered-claim-payout",
+    "started_at": "2026-09-06T09:00:00Z"
+  }
+}

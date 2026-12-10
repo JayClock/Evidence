@@ -1,0 +1,79 @@
+{
+  "type": "entity",
+  "id": "c7596d5f-63ca-5493-ae49-26788960654d",
+  "category": "evidence",
+  "kind": "contract",
+  "key": "contract.api-subscription",
+  "name": "API Subscription",
+  "label": "企业用量订阅",
+  "contextRef": "d66edb68-d7ae-58c3-aed4-59ffab2ceba1",
+  "roleRefs": [
+    "05982cea-6ecd-5ab6-aef2-0f989b6b4db8",
+    "5fecb0f7-e2f7-54b9-af44-e58885d4a402"
+  ],
+  "attributes": [
+    {
+      "name": "id",
+      "label": "凭证编号",
+      "meaning": "凭证编号",
+      "valueType": "id",
+      "required": true
+    },
+    {
+      "name": "signed_at",
+      "label": "签订时间",
+      "meaning": "签订时间",
+      "valueType": "timestamp",
+      "required": true,
+      "keyData": true,
+      "timeRole": "occurrence"
+    },
+    {
+      "name": "plan",
+      "label": "套餐编码",
+      "meaning": "套餐编码",
+      "valueType": "id",
+      "required": true
+    },
+    {
+      "name": "included",
+      "label": "账期基础额度",
+      "meaning": "账期基础额度",
+      "valueType": "int",
+      "required": true
+    },
+    {
+      "name": "limit",
+      "label": "账期用量硬上限",
+      "meaning": "账期用量硬上限",
+      "valueType": "int",
+      "required": true
+    },
+    {
+      "name": "tier_one_rate",
+      "label": "超额首档单价（分）",
+      "meaning": "超额首档单价（分）",
+      "valueType": "int",
+      "required": true,
+      "source": {
+        "kind": "capability-output",
+        "roleRef": "0d5acb97-064d-505b-af78-8e2411f0be18",
+        "operation": "quote_rates",
+        "output": "tier_one_rate"
+      }
+    },
+    {
+      "name": "tier_two_rate",
+      "label": "超额次档单价（分）",
+      "meaning": "超额次档单价（分）",
+      "valueType": "int",
+      "required": true,
+      "source": {
+        "kind": "capability-output",
+        "roleRef": "0d5acb97-064d-505b-af78-8e2411f0be18",
+        "operation": "quote_rates",
+        "output": "tier_two_rate"
+      }
+    }
+  ]
+}

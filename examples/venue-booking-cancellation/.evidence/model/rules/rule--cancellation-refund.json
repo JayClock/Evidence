@@ -1,0 +1,22 @@
+{
+  "type": "rule",
+  "id": "rule.cancellation-refund",
+  "kind": "derivation",
+  "label": "押金减去退改扣款后退回",
+  "description": "押金减去退改扣款后退回",
+  "contextRef": "64124c83-d61a-5260-a54f-b5196d34bb8d",
+  "bindings": {
+    "paid": {
+      "ref": "a8da6f79-008f-503c-a084-bcc73af0c4e0"
+    },
+    "refund": {
+      "ref": "a6ba7b1e-4ca9-592c-a257-af3ac3ffd784"
+    }
+  },
+  "expression": "paid.paid_minor - refund.charge_minor",
+  "resultType": "int",
+  "target": {
+    "entityRef": "a6ba7b1e-4ca9-592c-a257-af3ac3ffd784",
+    "attribute": "refund_minor"
+  }
+}

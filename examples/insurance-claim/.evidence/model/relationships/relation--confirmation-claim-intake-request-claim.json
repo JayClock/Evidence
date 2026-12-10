@@ -1,0 +1,16 @@
+{
+  "type": "relationship",
+  "id": "relation.confirmation.claim-intake-request.claim",
+  "kind": "references",
+  "sourceRef": "1a1d172b-ed67-5126-a09f-d0d0063ba266",
+  "targetRef": "dc3625e2-fa8c-532d-aaa6-2210fe2ec88d",
+  "label": "凭理赔受理回执确认理赔申请",
+  "sourceCardinality": {
+    "min": 0,
+    "max": 1
+  },
+  "targetCardinality": {
+    "min": 1,
+    "max": 1
+  }
+}

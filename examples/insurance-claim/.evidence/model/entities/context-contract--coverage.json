@@ -1,0 +1,10 @@
+{
+  "type": "entity",
+  "id": "42ded521-cfd9-5647-ae99-fa77b06d7084",
+  "category": "context",
+  "kind": "contract",
+  "key": "context.coverage",
+  "name": "Single Incident Policy",
+  "label": "单次事故财产保单",
+  "rootRefs": ["19c6f0d5-8e68-57e7-a2ea-b9cfb26e3c0d"]
+}

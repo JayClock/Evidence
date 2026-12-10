@@ -1,0 +1,40 @@
+{
+  "description": "核赔员归档定损单编号，事故编号与报案一致。",
+  "summary": "approved-claim-payout#estimate",
+  "value": {
+    "_links": {
+      "curies": [
+        {
+          "href": "https://evidence.local/rels/{rel}",
+          "name": "ev",
+          "templated": true
+        }
+      ],
+      "ev:contract": {
+        "href": "/coverages/{contractId}",
+        "templated": true
+      },
+      "ev:request": [
+        {
+          "href": "/loss-verification-requests/{lossVerificationRequestId}",
+          "name": "request.loss-verification",
+          "templated": true
+        }
+      ],
+      "ev:request-assessment": {
+        "href": "/coverages/{contractId}/assessments",
+        "templated": true
+      },
+      "self": {
+        "href": "/loss-verification-confirmations/{lossVerificationConfirmationId}",
+        "templated": true
+      }
+    },
+    "accident_code": "incident-001",
+    "confirmed_at": "2026-09-03T09:00:00Z",
+    "id": "approved-claim-payout-estimate",
+    "issuer": "独立定损机构",
+    "loss_minor": 820000,
+    "proof_ref": "assessment-802"
+  }
+}

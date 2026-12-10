@@ -1,0 +1,16 @@
+{
+  "type": "relationship",
+  "id": "relation.confirmation.check-in-request.check-in",
+  "kind": "references",
+  "sourceRef": "a5a471d1-9e7f-525e-a026-138a1e5e04ee",
+  "targetRef": "09524520-f28d-5838-a312-ff4045219d8b",
+  "label": "凭到场核销回执确认场地核销申请",
+  "sourceCardinality": {
+    "min": 0,
+    "max": 1
+  },
+  "targetCardinality": {
+    "min": 1,
+    "max": 1
+  }
+}

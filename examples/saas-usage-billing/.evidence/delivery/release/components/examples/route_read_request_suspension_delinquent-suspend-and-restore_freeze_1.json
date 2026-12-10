@@ -1,0 +1,22 @@
+{
+  "description": "付款窗口已过且未到账，进入欠费冻结。",
+  "summary": "delinquent-suspend-and-restore#freeze",
+  "value": {
+    "_links": {
+      "curies": [
+        {
+          "href": "https://evidence.local/rels/{rel}",
+          "name": "ev",
+          "templated": true
+        }
+      ],
+      "self": {
+        "href": "/suspension-requests/{suspensionRequestId}",
+        "templated": true
+      }
+    },
+    "expired_at": "2026-10-02T12:00:00Z",
+    "id": "delinquent-suspend-and-restore-freeze",
+    "started_at": "2026-10-01T12:00:00Z"
+  }
+}

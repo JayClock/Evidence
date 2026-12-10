@@ -1,0 +1,5 @@
+{
+  "description": "基础抵扣 100，超额 150；前 100 单位每单位 2 分，其余 50 单位每单位 4 分。",
+  "summary": "within-quota-and-overage-paid#statement",
+  "value": {}
+}

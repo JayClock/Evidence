@@ -1,0 +1,8 @@
+{
+  "description": "订阅恢复后，客户可以为下一个账期申请新额度。",
+  "summary": "delinquent-suspend-and-restore#resume-use",
+  "value": {
+    "cycle": "2026-10",
+    "units": 40
+  }
+}

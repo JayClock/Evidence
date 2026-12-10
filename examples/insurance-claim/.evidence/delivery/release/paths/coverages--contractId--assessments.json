@@ -1,0 +1,243 @@
+{
+  "get": {
+    "operationId": "ledgerRequestAssessment",
+    "parameters": [
+      {
+        "in": "path",
+        "name": "contractId",
+        "required": true,
+        "schema": {
+          "type": "string"
+        }
+      }
+    ],
+    "responses": {
+      "200": {
+        "content": {
+          "application/hal+json": {
+            "examples": {
+              "route_ledger_request_assessment_approved-claim-payout_review_1": {
+                "$ref": "../components/examples/route_ledger_request_assessment_approved-claim-payout_review_1_bc8293768dbf.json"
+              },
+              "route_ledger_request_assessment_rejected-and-reconsidered-claim_appeal_3": {
+                "$ref": "../components/examples/route_ledger_request_assessment_rejected-and-reconsidered-claim_appeal_3_44080a635562.json"
+              },
+              "route_ledger_request_assessment_rejected-and-reconsidered-claim_first-review_2": {
+                "$ref": "../components/examples/route_ledger_request_assessment_rejected-and-reconsidered-claim_first-review_2_6d0b50109fd1.json"
+              }
+            },
+            "schema": {
+              "$ref": "../components/schemas/request_assessmentCollection.json"
+            }
+          }
+        },
+        "description": "读取资源集合",
+        "headers": {
+          "Cache-Control": {
+            "description": "当前业务表示的缓存策略。",
+            "required": true,
+            "schema": {
+              "const": "private, no-cache",
+              "type": "string"
+            }
+          },
+          "Vary": {
+            "description": "影响响应选择的请求头（字段名不区分大小写）。",
+            "required": true,
+            "schema": {
+              "example": "Accept",
+              "type": "string"
+            }
+          }
+        }
+      },
+      "401": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "../components/schemas/ErrorResponse.json"
+            }
+          }
+        },
+        "description": "缺少有效的认证凭据"
+      },
+      "403": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "../components/schemas/ErrorResponse.json"
+            }
+          }
+        },
+        "description": "调用方业务角色无权执行此操作"
+      },
+      "404": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "../components/schemas/ErrorResponse.json"
+            }
+          }
+        },
+        "description": "资源不存在"
+      }
+    },
+    "security": [
+      {
+        "ActorHeader": [],
+        "RoleHeader": []
+      }
+    ],
+    "summary": "读取资源集合",
+    "tags": [
+      "flow:queries"
+    ]
+  },
+  "post": {
+    "operationId": "requestRequestAssessment",
+    "parameters": [
+      {
+        "in": "path",
+        "name": "contractId",
+        "required": true,
+        "schema": {
+          "type": "string"
+        }
+      }
+    ],
+    "requestBody": {
+      "content": {
+        "application/json": {
+          "examples": {
+            "route_request_request_assessment_approved-claim-payout_review_1": {
+              "$ref": "../components/examples/route_request_request_assessment_approved-claim-payout_review_1_54c149f19735.json"
+            },
+            "route_request_request_assessment_rejected-and-reconsidered-claim_appeal_3": {
+              "$ref": "../components/examples/route_request_request_assessment_rejected-and-reconsidered-claim_appeal_3_22ea7dfcf9d0.json"
+            },
+            "route_request_request_assessment_rejected-and-reconsidered-claim_first-review_2": {
+              "$ref": "../components/examples/route_request_request_assessment_rejected-and-reconsidered-claim_first-review_2_5069f1f71b29.json"
+            }
+          },
+          "schema": {
+            "additionalProperties": false,
+            "properties": {
+              "reconsideration": {
+                "description": "是否为补件复议",
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "reconsideration"
+            ],
+            "type": "object"
+          }
+        }
+      },
+      "required": true
+    },
+    "responses": {
+      "201": {
+        "content": {
+          "application/hal+json": {
+            "examples": {
+              "route_request_request_assessment_approved-claim-payout_review_1": {
+                "$ref": "../components/examples/route_request_request_assessment_approved-claim-payout_review_1_d1591dc54f25.json"
+              },
+              "route_request_request_assessment_rejected-and-reconsidered-claim_appeal_3": {
+                "$ref": "../components/examples/route_request_request_assessment_rejected-and-reconsidered-claim_appeal_3_355f34c843a3.json"
+              },
+              "route_request_request_assessment_rejected-and-reconsidered-claim_first-review_2": {
+                "$ref": "../components/examples/route_request_request_assessment_rejected-and-reconsidered-claim_first-review_2_fd9e5dd82981.json"
+              }
+            },
+            "schema": {
+              "$ref": "../components/schemas/request_assessment.json"
+            }
+          }
+        },
+        "description": "发起核赔审查申请，开启一个有截止时间的履约窗口",
+        "headers": {
+          "Location": {
+            "description": "新凭证地址",
+            "required": true,
+            "schema": {
+              "format": "uri-reference",
+              "type": "string"
+            }
+          }
+        }
+      },
+      "400": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "../components/schemas/ErrorResponse.json"
+            }
+          }
+        },
+        "description": "请求语法或媒体类型无效"
+      },
+      "401": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "../components/schemas/ErrorResponse.json"
+            }
+          }
+        },
+        "description": "缺少有效的认证凭据"
+      },
+      "403": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "../components/schemas/ErrorResponse.json"
+            }
+          }
+        },
+        "description": "调用方业务角色无权执行此操作"
+      },
+      "404": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "../components/schemas/ErrorResponse.json"
+            }
+          }
+        },
+        "description": "资源不存在"
+      },
+      "409": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "../components/schemas/ErrorResponse.json"
+            }
+          }
+        },
+        "description": "业务窗口已关闭或资源状态冲突"
+      },
+      "422": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "../components/schemas/ErrorResponse.json"
+            }
+          }
+        },
+        "description": "输入内容或业务角色不成立"
+      }
+    },
+    "security": [
+      {
+        "ActorHeader": [],
+        "RoleHeader": []
+      }
+    ],
+    "summary": "发起核赔审查申请，开启一个有截止时间的履约窗口",
+    "tags": [
+      "flow:fulfillment"
+    ]
+  }
+}

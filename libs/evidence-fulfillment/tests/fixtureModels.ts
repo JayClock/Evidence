@@ -2,7 +2,8 @@ import { parseModelSourceFiles } from '@evidence/model-core';
 
 const fixtureFiles = import.meta.glob<string>(
   [
-    '../../../examples/{column-subscription,home-renovation,commodity-rfp}/.evidence/model/**/*.json',
+    '../../../examples/{column-subscription,commodity-rfp}/.evidence/model/**/*.json',
+    '../../evidence-model-core/tests/fixtures/acceptance/home-renovation/.evidence/model/**/*.json',
     '../../evidence-model-core/tests/fixtures/acceptance/procurement/.evidence/model/**/*.json',
     '../../evidence-model-core/tests/fixtures/models/shared-evidence-performance/**/*.json',
   ],

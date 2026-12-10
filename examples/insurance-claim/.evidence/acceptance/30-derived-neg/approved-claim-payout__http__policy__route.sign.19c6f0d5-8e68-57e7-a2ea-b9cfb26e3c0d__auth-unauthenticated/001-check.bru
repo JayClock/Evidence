@@ -1,0 +1,43 @@
+meta {
+  name: approved-claim-payout__http__policy__route.sign.19c6f0d5-8e68-57e7-a2ea-b9cfb26e3c0d__auth-unauthenticated#check
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{host}}/coverages
+  body: json
+  auth: none
+}
+
+headers {
+  Accept: application/hal+json, application/json
+  Content-Type: application/json
+  x-evidence-asof: {{asOf}}
+}
+
+body:json {
+  {
+    "deductible_minor": 50000,
+    "limit_minor": 500000,
+    "product": "property-standard"
+  }
+}
+
+assert {
+  res.status: eq 401
+}
+
+tests {
+  test("HAL link ev:request-invoice-verification is absent", function () {
+    expect(res.body?._links?.["ev:request-invoice-verification"]).to.equal(undefined);
+  });
+  test("HAL link ev:request-payout is absent", function () {
+    expect(res.body?._links?.["ev:request-payout"]).to.equal(undefined);
+  });
+}
+
+settings {
+  followRedirects: false
+  timeout: 5000
+}

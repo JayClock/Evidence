@@ -1,0 +1,192 @@
+{
+  "schemaVersion": "3.0",
+  "sliceKey": "requestRequestUsageGrant",
+  "tier": "smoke",
+  "dependsOn": [
+    "signContractApiSubscription"
+  ],
+  "dependsOnDomainSeeds": false,
+  "introducedIn": {
+    "flowId": "within-quota-and-overage-paid",
+    "flowFolder": "00-smoke/flow-001",
+    "stepSeq": 2,
+    "stepRef": "within-quota-and-overage-paid#grant-base",
+    "bruFile": "00-smoke/flow-001/002-grant-base.bru",
+    "expectedStatus": 201,
+    "asyncPoll": null
+  },
+  "refs": {
+    "post": {
+      "routeId": "route.request.be7764ca-6a00-5394-ae30-a34b0b7927f5",
+      "operation": ".evidence/delivery/release/paths/api-subscriptions--contractId--usage-grants.json#/post",
+      "schemas": [
+        ".evidence/delivery/release/components/schemas/ErrorResponse.json",
+        ".evidence/delivery/release/components/schemas/HALLink.json",
+        ".evidence/delivery/release/components/schemas/HALLinks.json",
+        ".evidence/delivery/release/components/schemas/request_usage-grant.json"
+      ]
+    },
+    "get": {
+      "routeId": "route.read.be7764ca-6a00-5394-ae30-a34b0b7927f5",
+      "operation": ".evidence/delivery/release/paths/usage-grants--usageGrantId.json#/get",
+      "schemas": [
+        ".evidence/delivery/release/components/schemas/ErrorResponse.json",
+        ".evidence/delivery/release/components/schemas/HALLink.json",
+        ".evidence/delivery/release/components/schemas/HALLinks.json",
+        ".evidence/delivery/release/components/schemas/request_usage-grant.json"
+      ]
+    },
+    "rules": [
+      {
+        "id": "rule.no-usage-while-suspended",
+        "file": ".evidence/model/rules/rule--no-usage-while-suspended.json"
+      },
+      {
+        "id": "rule.quota-cap",
+        "file": ".evidence/model/rules/rule--quota-cap.json"
+      },
+      {
+        "id": "rule.usage-grant-deadline",
+        "file": ".evidence/model/rules/rule--usage-grant-deadline.json"
+      }
+    ],
+    "topology": {
+      "file": ".evidence/delivery/release/topology.json",
+      "asyncSeamIds": [
+        "seam.fulfillment.be7764ca-6a00-5394-ae30-a34b0b7927f5"
+      ],
+      "variationPointIds": []
+    }
+  },
+  "runtime": {
+    "entityRef": "be7764ca-6a00-5394-ae30-a34b0b7927f5",
+    "contextRef": "d66edb68-d7ae-58c3-aed4-59ffab2ceba1",
+    "purpose": "request",
+    "allowedRoles": [
+      "05982cea-6ecd-5ab6-aef2-0f989b6b4db8"
+    ],
+    "forbiddenFields": [
+      {
+        "name": "id",
+        "reason": "service-id"
+      },
+      {
+        "name": "started_at",
+        "reason": "service-time"
+      },
+      {
+        "name": "expired_at",
+        "reason": "derived"
+      }
+    ],
+    "breachBranch": null,
+    "concurrency": {
+      "shape": "collection"
+    },
+    "lineageRefs": [
+      "c7596d5f-63ca-5493-ae49-26788960654d"
+    ],
+    "causalPredecessors": [
+      "c7596d5f-63ca-5493-ae49-26788960654d"
+    ],
+    "capabilities": [],
+    "readAllowedRoles": [
+      "05982cea-6ecd-5ab6-aef2-0f989b6b4db8",
+      "5fecb0f7-e2f7-54b9-af44-e58885d4a402"
+    ]
+  },
+  "navigation": {
+    "outgoingLinks": [
+      "self",
+      "curies",
+      "ev:contract",
+      "ev:confirm-usage",
+      "ev:confirmations",
+      "ev:result"
+    ],
+    "targetSlices": [
+      "confirmConfirmationUsage"
+    ]
+  },
+  "bruno": {
+    "cwd": ".evidence/acceptance",
+    "flowFolder": "00-smoke/flow-001",
+    "prefixFiles": [
+      "00-smoke/flow-001/001-subscribe.bru",
+      "00-smoke/flow-001/002-grant-base.bru"
+    ],
+    "prefixCommand": "(cd .evidence/acceptance && npx @usebruno/cli run 00-smoke/flow-001/001-subscribe.bru 00-smoke/flow-001/002-grant-base.bru --env test --bail)",
+    "inPlaceDerived": [
+      {
+        "id": "within-quota-and-overage-paid__neg__grant-base__auth-forbidden-role",
+        "folder": "30-derived-neg/within-quota-and-overage-paid__neg__grant-base__auth-forbidden-role",
+        "origin": "derived",
+        "rule": "auth.forbidden_role",
+        "key": "5fecb0f7-e2f7-54b9-af44-e58885d4a402",
+        "sourceFlowId": "within-quota-and-overage-paid",
+        "sourceStepRef": "within-quota-and-overage-paid#grant-base",
+        "stepCount": 2,
+        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/within-quota-and-overage-paid__neg__grant-base__auth-forbidden-role --env test --bail)"
+      },
+      {
+        "id": "within-quota-and-overage-paid__http__grant-base__route.request.be7764ca-6a00-5394-ae30-a34b0b7927f5__auth-unauthenticated",
+        "folder": "30-derived-neg/within-quota-and-overage-paid__http__grant-base__route.request.be7764ca-6a00-5394-ae30-a34b0b7927f5__auth-unauthenticated",
+        "origin": "derived",
+        "rule": "auth.unauthenticated",
+        "key": "route.request.be7764ca-6a00-5394-ae30-a34b0b7927f5",
+        "sourceFlowId": "within-quota-and-overage-paid",
+        "sourceStepRef": "within-quota-and-overage-paid#grant-base",
+        "stepCount": 2,
+        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/within-quota-and-overage-paid__http__grant-base__route.request.be7764ca-6a00-5394-ae30-a34b0b7927f5__auth-unauthenticated --env test --bail)"
+      },
+      {
+        "id": "within-quota-and-overage-paid__neg__grant-base__input-missing-required-cycle",
+        "folder": "30-derived-neg/within-quota-and-overage-paid__neg__grant-base__input-missing-required-cycle",
+        "origin": "derived",
+        "rule": "input.missing_required",
+        "key": "cycle",
+        "sourceFlowId": "within-quota-and-overage-paid",
+        "sourceStepRef": "within-quota-and-overage-paid#grant-base",
+        "stepCount": 2,
+        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/within-quota-and-overage-paid__neg__grant-base__input-missing-required-cycle --env test --bail)"
+      },
+      {
+        "id": "within-quota-and-overage-paid__neg__grant-base__input-forbidden-field-expired_at",
+        "folder": "30-derived-neg/within-quota-and-overage-paid__neg__grant-base__input-forbidden-field-expired_at",
+        "origin": "derived",
+        "rule": "input.forbidden_field",
+        "key": "expired_at",
+        "sourceFlowId": "within-quota-and-overage-paid",
+        "sourceStepRef": "within-quota-and-overage-paid#grant-base",
+        "stepCount": 2,
+        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/within-quota-and-overage-paid__neg__grant-base__input-forbidden-field-expired_at --env test --bail)"
+      }
+    ],
+    "otherDerived": [
+      {
+        "id": "rule__rule.quota-cap__quota-exhausted",
+        "folder": "20-rule-counterexamples/flow-001",
+        "origin": "rule_counterexample",
+        "ruleRef": "rule.quota-cap",
+        "key": "quota-exhausted",
+        "title": "申请量超过账期硬上限",
+        "sourceFlowId": "within-quota-and-overage-paid",
+        "sourceStepRef": "within-quota-and-overage-paid#grant-extra",
+        "stepCount": 6,
+        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 20-rule-counterexamples/flow-001 --env test --bail)"
+      },
+      {
+        "id": "rule__rule.no-usage-while-suspended__frozen-new-grant",
+        "folder": "20-rule-counterexamples/flow-002",
+        "origin": "rule_counterexample",
+        "ruleRef": "rule.no-usage-while-suspended",
+        "key": "frozen-new-grant",
+        "title": "冻结后补缴前拒绝申请新额度",
+        "sourceFlowId": "delinquent-suspend-and-restore",
+        "sourceStepRef": "delinquent-suspend-and-restore#resume-use",
+        "stepCount": 22,
+        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 20-rule-counterexamples/flow-002 --env test --bail)"
+      }
+    ]
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "description": "核赔员归档定损单编号，事故编号与报案一致。",
+  "summary": "rejected-and-reconsidered-claim#estimate",
+  "value": {
+    "accident_code": "incident-002",
+    "issuer": "独立定损机构",
+    "loss_minor": 820000,
+    "proof_ref": "assessment-802"
+  }
+}

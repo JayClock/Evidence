@@ -1,0 +1,33 @@
+meta {
+  name: approved-claim-payout__neg__invoice-request__auth-forbidden-role#reject
+  type: http
+  seq: 12
+}
+
+post {
+  url: {{host}}/coverages/{{capture_44_1_1}}/invoice-verification
+  body: json
+  auth: none
+}
+
+headers {
+  Accept: application/hal+json, application/json
+  Content-Type: application/json
+  x-evidence-role: 71601a4b-caad-51f5-adf5-8a307f178c27
+  x-evidence-actor: primary
+  x-evidence-asof: {{asOf_7}}
+}
+
+body:json {
+  {}
+}
+
+assert {
+  res.status: eq 403
+  res.body?.code: eq "role.forbidden"
+}
+
+settings {
+  followRedirects: false
+  timeout: 5000
+}

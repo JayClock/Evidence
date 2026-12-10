@@ -1,0 +1,9 @@
+{
+  "description": "企业客户签订 API 套餐：每期含 100 单位，可按阶梯购买超额用量，硬上限为 500。",
+  "summary": "within-quota-and-overage-paid#subscribe",
+  "value": {
+    "included": 100,
+    "limit": 500,
+    "plan": "api-standard"
+  }
+}

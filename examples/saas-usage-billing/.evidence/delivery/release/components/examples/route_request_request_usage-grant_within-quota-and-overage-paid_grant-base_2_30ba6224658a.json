@@ -1,0 +1,8 @@
+{
+  "description": "申请 80 单位，仍在基础额度内。",
+  "summary": "within-quota-and-overage-paid#grant-base",
+  "value": {
+    "cycle": "2026-09",
+    "units": 80
+  }
+}

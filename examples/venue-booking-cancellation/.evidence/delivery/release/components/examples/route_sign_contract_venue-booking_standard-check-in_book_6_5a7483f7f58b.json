@@ -1,0 +1,9 @@
+{
+  "description": "预订人签署合同，库存分配器锁定场地档期，押金为 800 元。",
+  "summary": "standard-check-in#book",
+  "value": {
+    "check_in_at": "2026-09-06T09:00:00Z",
+    "deposit_minor": 80000,
+    "slot_id": "slot-main-6"
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "type": "relationship",
+  "id": "relation.request.billing-confirmation.usage",
+  "kind": "references",
+  "sourceRef": "2d49a039-8655-52c2-ad87-200281de8db1",
+  "targetRef": "02aef249-c4dc-5ec5-aba3-29bb08c6c800",
+  "label": "结算归档同账期的多笔用量",
+  "sourceCardinality": {
+    "min": 0,
+    "max": "many"
+  },
+  "targetCardinality": {
+    "min": 1,
+    "max": "many"
+  }
+}

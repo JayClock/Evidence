@@ -1,0 +1,10 @@
+{
+  "type": "entity",
+  "id": "03c3b18c-5024-5299-a35a-e9b0d740ee33",
+  "category": "role",
+  "kind": "party",
+  "key": "role.guest",
+  "name": "Booking Customer",
+  "label": "预订人",
+  "contextRef": "64124c83-d61a-5260-a54f-b5196d34bb8d"
+}

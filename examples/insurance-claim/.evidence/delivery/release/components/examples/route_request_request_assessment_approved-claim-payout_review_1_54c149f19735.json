@@ -1,0 +1,7 @@
+{
+  "description": "申请审查同次事故报案、定损和票据。",
+  "summary": "approved-claim-payout#review",
+  "value": {
+    "reconsideration": false
+  }
+}

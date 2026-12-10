@@ -1,0 +1,73 @@
+{
+  "description": "签发财产保险单：免赔 500 元，赔付比例 80%，单次赔付封顶 5000 元。",
+  "summary": "approved-claim-payout#policy",
+  "value": {
+    "_links": {
+      "curies": [
+        {
+          "href": "https://evidence.local/rels/{rel}",
+          "name": "ev",
+          "templated": true
+        }
+      ],
+      "ev:child-assessments": {
+        "href": "/coverages/{contractId}/assessments",
+        "templated": true
+      },
+      "ev:child-claim": {
+        "href": "/coverages/{contractId}/claim",
+        "templated": true
+      },
+      "ev:child-incident-registration": {
+        "href": "/coverages/{contractId}/incident-registration",
+        "templated": true
+      },
+      "ev:child-invoice-verification": {
+        "href": "/coverages/{contractId}/invoice-verification",
+        "templated": true
+      },
+      "ev:child-loss-verification": {
+        "href": "/coverages/{contractId}/loss-verification",
+        "templated": true
+      },
+      "ev:child-payout": {
+        "href": "/coverages/{contractId}/payout",
+        "templated": true
+      },
+      "ev:request-assessment": {
+        "href": "/coverages/{contractId}/assessments",
+        "templated": true
+      },
+      "ev:request-claim": {
+        "href": "/coverages/{contractId}/claim",
+        "templated": true
+      },
+      "ev:request-incident-registration": {
+        "href": "/coverages/{contractId}/incident-registration",
+        "templated": true
+      },
+      "ev:request-invoice-verification": {
+        "href": "/coverages/{contractId}/invoice-verification",
+        "templated": true
+      },
+      "ev:request-loss-verification": {
+        "href": "/coverages/{contractId}/loss-verification",
+        "templated": true
+      },
+      "ev:request-payout": {
+        "href": "/coverages/{contractId}/payout",
+        "templated": true
+      },
+      "self": {
+        "href": "/coverages/{contractId}",
+        "templated": true
+      }
+    },
+    "coverage_percent": 80,
+    "deductible_minor": 50000,
+    "id": "approved-claim-payout-policy",
+    "limit_minor": 500000,
+    "product": "property-standard",
+    "signed_at": "2026-09-01T09:00:00Z"
+  }
+}

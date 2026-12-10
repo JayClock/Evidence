@@ -1,0 +1,202 @@
+{
+  "schemaVersion": "3.0",
+  "sliceKey": "requestRequestCancellation",
+  "tier": "smoke",
+  "dependsOn": [
+    "confirmConfirmationDeposit"
+  ],
+  "dependsOnDomainSeeds": false,
+  "introducedIn": {
+    "flowId": "free-cancel-before-72h",
+    "flowFolder": "00-smoke/flow-001",
+    "stepSeq": 7,
+    "stepRef": "free-cancel-before-72h#cancel",
+    "bruFile": "00-smoke/flow-001/007-cancel.bru",
+    "expectedStatus": 201,
+    "asyncPoll": null
+  },
+  "refs": {
+    "post": {
+      "routeId": "route.request.57a65853-3b10-507d-ae3f-6bcfce95aaa1",
+      "operation": ".evidence/delivery/release/paths/venue-bookings--contractId--cancellation.json#/post",
+      "schemas": [
+        ".evidence/delivery/release/components/schemas/ErrorResponse.json",
+        ".evidence/delivery/release/components/schemas/HALLink.json",
+        ".evidence/delivery/release/components/schemas/HALLinks.json",
+        ".evidence/delivery/release/components/schemas/request_cancellation.json"
+      ]
+    },
+    "get": {
+      "routeId": "route.read.57a65853-3b10-507d-ae3f-6bcfce95aaa1",
+      "operation": ".evidence/delivery/release/paths/cancellation-requests--cancellationRequestId.json#/get",
+      "schemas": [
+        ".evidence/delivery/release/components/schemas/ErrorResponse.json",
+        ".evidence/delivery/release/components/schemas/HALLink.json",
+        ".evidence/delivery/release/components/schemas/HALLinks.json",
+        ".evidence/delivery/release/components/schemas/request_cancellation.json"
+      ]
+    },
+    "rules": [
+      {
+        "id": "rule.cancel-before-checkin",
+        "file": ".evidence/model/rules/rule--cancel-before-checkin.json"
+      },
+      {
+        "id": "rule.cancellation-deadline",
+        "file": ".evidence/model/rules/rule--cancellation-deadline.json"
+      }
+    ],
+    "topology": {
+      "file": ".evidence/delivery/release/topology.json",
+      "asyncSeamIds": [
+        "seam.fulfillment.57a65853-3b10-507d-ae3f-6bcfce95aaa1"
+      ],
+      "variationPointIds": []
+    }
+  },
+  "runtime": {
+    "entityRef": "57a65853-3b10-507d-ae3f-6bcfce95aaa1",
+    "contextRef": "64124c83-d61a-5260-a54f-b5196d34bb8d",
+    "purpose": "request",
+    "allowedRoles": [
+      "03c3b18c-5024-5299-a35a-e9b0d740ee33"
+    ],
+    "forbiddenFields": [
+      {
+        "name": "id",
+        "reason": "service-id"
+      },
+      {
+        "name": "started_at",
+        "reason": "service-time"
+      },
+      {
+        "name": "expired_at",
+        "reason": "derived"
+      }
+    ],
+    "breachBranch": null,
+    "concurrency": {
+      "shape": "singleton",
+      "uniquenessScope": {
+        "parentEntityRefs": [
+          "351bebaa-63ad-53cb-a866-66e24ea3bcd4"
+        ],
+        "entityRef": "57a65853-3b10-507d-ae3f-6bcfce95aaa1",
+        "conflictStatus": 409,
+        "conflictCode": "state.conflict"
+      }
+    },
+    "lineageRefs": [
+      "351bebaa-63ad-53cb-a866-66e24ea3bcd4",
+      "a8da6f79-008f-503c-a084-bcc73af0c4e0"
+    ],
+    "causalPredecessors": [
+      "351bebaa-63ad-53cb-a866-66e24ea3bcd4",
+      "a8da6f79-008f-503c-a084-bcc73af0c4e0"
+    ],
+    "capabilities": [],
+    "readAllowedRoles": [
+      "03c3b18c-5024-5299-a35a-e9b0d740ee33",
+      "a8359a02-949a-5476-a85d-ee02bf3d5750"
+    ]
+  },
+  "navigation": {
+    "outgoingLinks": [
+      "self",
+      "curies",
+      "ev:contract",
+      "ev:confirm-cancellation",
+      "ev:confirmations",
+      "ev:result"
+    ],
+    "targetSlices": [
+      "confirmConfirmationCancellation"
+    ]
+  },
+  "bruno": {
+    "cwd": ".evidence/acceptance",
+    "flowFolder": "00-smoke/flow-001",
+    "prefixFiles": [
+      "00-smoke/flow-001/001-book.bru",
+      "00-smoke/flow-001/002-discover.bru",
+      "00-smoke/flow-001/003-deposit.bru",
+      "00-smoke/flow-001/004-discover.bru",
+      "00-smoke/flow-001/005-paid.bru",
+      "00-smoke/flow-001/006-deposit.bru",
+      "00-smoke/flow-001/007-cancel.bru"
+    ],
+    "prefixCommand": "(cd .evidence/acceptance && npx @usebruno/cli run 00-smoke/flow-001/001-book.bru 00-smoke/flow-001/002-discover.bru 00-smoke/flow-001/003-deposit.bru 00-smoke/flow-001/004-discover.bru 00-smoke/flow-001/005-paid.bru 00-smoke/flow-001/006-deposit.bru 00-smoke/flow-001/007-cancel.bru --env test --bail)",
+    "inPlaceDerived": [
+      {
+        "id": "free-cancel-before-72h__neg__cancel__auth-forbidden-role",
+        "folder": "30-derived-neg/free-cancel-before-72h__neg__cancel__auth-forbidden-role",
+        "origin": "derived",
+        "rule": "auth.forbidden_role",
+        "key": "a8359a02-949a-5476-a85d-ee02bf3d5750",
+        "sourceFlowId": "free-cancel-before-72h",
+        "sourceStepRef": "free-cancel-before-72h#cancel",
+        "stepCount": 7,
+        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/free-cancel-before-72h__neg__cancel__auth-forbidden-role --env test --bail)"
+      },
+      {
+        "id": "free-cancel-before-72h__http__cancel__route.request.57a65853-3b10-507d-ae3f-6bcfce95aaa1__auth-unauthenticated",
+        "folder": "30-derived-neg/free-cancel-before-72h__http__cancel__route.request.57a65853-3b10-507d-ae3f-6bcfce95aaa1__auth-unauthenticated",
+        "origin": "derived",
+        "rule": "auth.unauthenticated",
+        "key": "route.request.57a65853-3b10-507d-ae3f-6bcfce95aaa1",
+        "sourceFlowId": "free-cancel-before-72h",
+        "sourceStepRef": "free-cancel-before-72h#cancel",
+        "stepCount": 7,
+        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/free-cancel-before-72h__http__cancel__route.request.57a65853-3b10-507d-ae3f-6bcfce95aaa1__auth-unauthenticated --env test --bail)"
+      },
+      {
+        "id": "free-cancel-before-72h__neg__cancel__input-missing-required-no_show",
+        "folder": "30-derived-neg/free-cancel-before-72h__neg__cancel__input-missing-required-no_show",
+        "origin": "derived",
+        "rule": "input.missing_required",
+        "key": "no_show",
+        "sourceFlowId": "free-cancel-before-72h",
+        "sourceStepRef": "free-cancel-before-72h#cancel",
+        "stepCount": 7,
+        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/free-cancel-before-72h__neg__cancel__input-missing-required-no_show --env test --bail)"
+      },
+      {
+        "id": "free-cancel-before-72h__neg__cancel__input-forbidden-field-expired_at",
+        "folder": "30-derived-neg/free-cancel-before-72h__neg__cancel__input-forbidden-field-expired_at",
+        "origin": "derived",
+        "rule": "input.forbidden_field",
+        "key": "expired_at",
+        "sourceFlowId": "free-cancel-before-72h",
+        "sourceStepRef": "free-cancel-before-72h#cancel",
+        "stepCount": 7,
+        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/free-cancel-before-72h__neg__cancel__input-forbidden-field-expired_at --env test --bail)"
+      },
+      {
+        "id": "free-cancel-before-72h__neg__cancel__state-duplicate-singleton",
+        "folder": "30-derived-neg/free-cancel-before-72h__neg__cancel__state-duplicate-singleton",
+        "origin": "derived",
+        "rule": "state.duplicate_singleton",
+        "key": "57a65853-3b10-507d-ae3f-6bcfce95aaa1",
+        "sourceFlowId": "free-cancel-before-72h",
+        "sourceStepRef": "free-cancel-before-72h#cancel",
+        "stepCount": 8,
+        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/free-cancel-before-72h__neg__cancel__state-duplicate-singleton --env test --bail)"
+      }
+    ],
+    "otherDerived": [
+      {
+        "id": "rule__rule.cancel-before-checkin__already-checked-in",
+        "folder": "20-rule-counterexamples/flow-001",
+        "origin": "rule_counterexample",
+        "ruleRef": "rule.cancel-before-checkin",
+        "key": "already-checked-in",
+        "title": "已经核销到场的订单拒绝取消",
+        "sourceFlowId": "late-cancel-within-24h",
+        "sourceStepRef": "late-cancel-within-24h#cancel",
+        "stepCount": 17,
+        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 20-rule-counterexamples/flow-001 --env test --bail)"
+      }
+    ]
+  }
+}

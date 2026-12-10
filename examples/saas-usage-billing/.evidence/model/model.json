@@ -1,0 +1,10 @@
+{
+  "type": "fm_model",
+  "schemaVersion": "12.0",
+  "id": "saas-usage-billing",
+  "name": "SaaS 周期用量计费",
+  "description": "按账期汇总 API 用量，超额分档计价；欠费冻结，补缴后恢复申请。",
+  "version": "1.0.0",
+  "ruleLanguage": "CEL",
+  "entryContextRefs": ["d66edb68-d7ae-58c3-aed4-59ffab2ceba1"]
+}

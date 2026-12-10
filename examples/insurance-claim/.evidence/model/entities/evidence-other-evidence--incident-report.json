@@ -1,0 +1,50 @@
+{
+  "type": "entity",
+  "id": "1024aa04-e50e-55e8-a57d-a064dce7d7dd",
+  "category": "evidence",
+  "kind": "other_evidence",
+  "key": "evidence.incident-report",
+  "name": "Incident Report",
+  "label": "事故报告",
+  "contextRef": "42ded521-cfd9-5647-ae99-fa77b06d7084",
+  "responsibleRoleRef": "71601a4b-caad-51f5-adf5-8a307f178c27",
+  "attributes": [
+    {
+      "name": "id",
+      "label": "凭证编号",
+      "meaning": "凭证编号",
+      "valueType": "id",
+      "required": true
+    },
+    {
+      "name": "created_at",
+      "label": "材料出具时间",
+      "meaning": "材料出具时间",
+      "valueType": "timestamp",
+      "required": true,
+      "timeRole": "occurrence",
+      "keyData": true
+    },
+    {
+      "name": "archive_ref",
+      "label": "原件归档编号",
+      "meaning": "原件归档编号",
+      "valueType": "id",
+      "required": true
+    },
+    {
+      "name": "accident_code",
+      "label": "事故编号",
+      "meaning": "事故编号",
+      "valueType": "id",
+      "required": true
+    },
+    {
+      "name": "reporter",
+      "label": "报案机关或当事人",
+      "meaning": "报案机关或当事人",
+      "valueType": "string",
+      "required": true
+    }
+  ]
+}

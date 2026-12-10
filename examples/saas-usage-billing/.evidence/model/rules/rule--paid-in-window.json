@@ -1,0 +1,23 @@
+{
+  "type": "rule",
+  "id": "rule.paid-in-window",
+  "kind": "completion",
+  "label": "付款须在窗口内到账",
+  "description": "付款须在窗口内到账",
+  "contextRef": "d66edb68-d7ae-58c3-aed4-59ffab2ceba1",
+  "bindings": {
+    "paid": {
+      "ref": "e3a59f9d-6245-5fe8-a32d-b4fdc83b4b63"
+    },
+    "charge": {
+      "ref": "c65d40c2-240c-5a81-a194-c8274d64631a"
+    }
+  },
+  "expression": "paid.confirmed_at <= charge.expired_at",
+  "resultType": "bool",
+  "trigger": {
+    "event": "on_emit",
+    "subjectRef": "e3a59f9d-6245-5fe8-a32d-b4fdc83b4b63",
+    "requestRef": "c65d40c2-240c-5a81-a194-c8274d64631a"
+  }
+}

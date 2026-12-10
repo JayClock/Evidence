@@ -1,0 +1,7 @@
+{
+  "description": "归集两份同账期凭证并申请出账。",
+  "summary": "within-quota-and-overage-paid#billing",
+  "value": {
+    "cycle": "2026-09"
+  }
+}

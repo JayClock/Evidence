@@ -1,0 +1,38 @@
+{
+  "description": "登记第二笔用量，累计 250。",
+  "summary": "within-quota-and-overage-paid#used-extra",
+  "value": {
+    "_links": {
+      "curies": [
+        {
+          "href": "https://evidence.local/rels/{rel}",
+          "name": "ev",
+          "templated": true
+        }
+      ],
+      "ev:contract": {
+        "href": "/api-subscriptions/{contractId}",
+        "templated": true
+      },
+      "ev:request": [
+        {
+          "href": "/usage-grants/{usageGrantId}",
+          "name": "request.usage-grant",
+          "templated": true
+        }
+      ],
+      "ev:request-billing": {
+        "href": "/api-subscriptions/{contractId}/billings",
+        "templated": true
+      },
+      "self": {
+        "href": "/usages/{usageId}",
+        "templated": true
+      }
+    },
+    "confirmed_at": "2026-09-04T10:00:00Z",
+    "cycle": "2026-09",
+    "id": "within-quota-and-overage-paid-used-extra",
+    "units": 170
+  }
+}

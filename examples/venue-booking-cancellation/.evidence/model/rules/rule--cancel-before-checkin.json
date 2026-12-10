@@ -1,0 +1,33 @@
+{
+  "type": "rule",
+  "id": "rule.cancel-before-checkin",
+  "kind": "precondition",
+  "label": "已核销到场的预订不能再取消",
+  "description": "已核销到场的预订不能再取消",
+  "contextRef": "64124c83-d61a-5260-a54f-b5196d34bb8d",
+  "bindings": {
+    "admissions": {
+      "ref": "a5a471d1-9e7f-525e-a026-138a1e5e04ee",
+      "cardinality": "many"
+    },
+    "paid": {
+      "ref": "a8da6f79-008f-503c-a084-bcc73af0c4e0"
+    }
+  },
+  "expression": "!admissions.exists(r, r.confirmed_at >= paid.confirmed_at)",
+  "resultType": "bool",
+  "trigger": {
+    "event": "before_emit",
+    "subjectRef": "57a65853-3b10-507d-ae3f-6bcfce95aaa1"
+  },
+  "counterexamples": [
+    {
+      "id": "already-checked-in",
+      "title": "已经核销到场的订单拒绝取消",
+      "storyId": "late-cancel-within-24h",
+      "atStepId": "cancel",
+      "basedOn": ["prior-paid", "prior-used"],
+      "expectedStatus": 409
+    }
+  ]
+}

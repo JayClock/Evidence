@@ -1,0 +1,33 @@
+{
+  "type": "rule",
+  "id": "rule.claim-payout",
+  "kind": "derivation",
+  "label": "从定损和票据较低金额扣免赔，再按比例并封顶",
+  "description": "从定损和票据较低金额扣免赔，再按比例并封顶",
+  "contextRef": "42ded521-cfd9-5647-ae99-fa77b06d7084",
+  "bindings": {
+    "policy": {
+      "ref": "19c6f0d5-8e68-57e7-a2ea-b9cfb26e3c0d"
+    },
+    "claim": {
+      "ref": "dc3625e2-fa8c-532d-aaa6-2210fe2ec88d"
+    },
+    "decision": {
+      "ref": "a43e33a6-f5d8-5bb6-a663-ed9501fb5f02"
+    },
+    "estimates": {
+      "ref": "1a1a757b-4229-564c-a018-42e8ca9347fd",
+      "cardinality": "many"
+    },
+    "invoices": {
+      "ref": "533b66c0-7261-5e4c-a496-81f0e3a6fd0e",
+      "cardinality": "many"
+    }
+  },
+  "expression": "!decision.approved ? 0 : cel.bind(l, estimates.filter(e, e.accident_code == claim.accident_code).map(e, e.loss_minor).sum(), cel.bind(i, invoices.filter(e, e.accident_code == claim.accident_code).map(e, e.invoice_minor).sum(), cel.bind(eligible, (l < i ? l : i) - policy.deductible_minor, cel.bind(payout, eligible > 0 ? eligible * policy.coverage_percent / 100 : 0, payout < policy.limit_minor ? payout : policy.limit_minor))))",
+  "resultType": "int",
+  "target": {
+    "entityRef": "a43e33a6-f5d8-5bb6-a663-ed9501fb5f02",
+    "attribute": "amount_minor"
+  }
+}

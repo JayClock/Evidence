@@ -1,0 +1,105 @@
+{
+  "get": {
+    "operationId": "readRequestDeposit",
+    "parameters": [
+      {
+        "in": "path",
+        "name": "depositRequestId",
+        "required": true,
+        "schema": {
+          "type": "string"
+        }
+      }
+    ],
+    "responses": {
+      "200": {
+        "content": {
+          "application/hal+json": {
+            "examples": {
+              "route_read_request_deposit_free-cancel-before-72h_deposit_1": {
+                "$ref": "../components/examples/route_read_request_deposit_free-cancel-before-72h_deposit_1_0aac2f13d44b.json"
+              },
+              "route_read_request_deposit_half-charge-at-24h_deposit_2": {
+                "$ref": "../components/examples/route_read_request_deposit_half-charge-at-24h_deposit_2_1419b9214da5.json"
+              },
+              "route_read_request_deposit_late-cancel-within-24h_deposit_4": {
+                "$ref": "../components/examples/route_read_request_deposit_late-cancel-within-24h_deposit_4_c85909ae9c61.json"
+              },
+              "route_read_request_deposit_late-cancel-within-24h_prior-deposit_3": {
+                "$ref": "../components/examples/route_read_request_deposit_late-cancel-within-24h_prior-deposit_3_4e200d83a7bf.json"
+              },
+              "route_read_request_deposit_no-show_deposit_5": {
+                "$ref": "../components/examples/route_read_request_deposit_no-show_deposit_5_e61c5b566f6c.json"
+              },
+              "route_read_request_deposit_standard-check-in_deposit_6": {
+                "$ref": "../components/examples/route_read_request_deposit_standard-check-in_deposit_6_1a05526a5b2e.json"
+              }
+            },
+            "schema": {
+              "$ref": "../components/schemas/request_deposit.json"
+            }
+          }
+        },
+        "description": "读取资源详情",
+        "headers": {
+          "Cache-Control": {
+            "description": "当前业务表示的缓存策略。",
+            "required": true,
+            "schema": {
+              "const": "private, no-cache",
+              "type": "string"
+            }
+          },
+          "Vary": {
+            "description": "影响响应选择的请求头（字段名不区分大小写）。",
+            "required": true,
+            "schema": {
+              "example": "Accept",
+              "type": "string"
+            }
+          }
+        }
+      },
+      "401": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "../components/schemas/ErrorResponse.json"
+            }
+          }
+        },
+        "description": "缺少有效的认证凭据"
+      },
+      "403": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "../components/schemas/ErrorResponse.json"
+            }
+          }
+        },
+        "description": "调用方业务角色无权执行此操作"
+      },
+      "404": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "../components/schemas/ErrorResponse.json"
+            }
+          }
+        },
+        "description": "资源不存在"
+      }
+    },
+    "security": [
+      {
+        "ActorHeader": [],
+        "RoleHeader": []
+      }
+    ],
+    "summary": "读取资源详情",
+    "tags": [
+      "flow:queries"
+    ]
+  }
+}

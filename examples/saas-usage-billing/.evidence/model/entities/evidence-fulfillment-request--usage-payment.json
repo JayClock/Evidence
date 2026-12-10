@@ -1,0 +1,40 @@
+{
+  "type": "entity",
+  "id": "c65d40c2-240c-5a81-a194-c8274d64631a",
+  "category": "evidence",
+  "kind": "fulfillment_request",
+  "key": "request.usage-payment",
+  "name": "Invoice Payment Request",
+  "label": "账单付款申请",
+  "contextRef": "d66edb68-d7ae-58c3-aed4-59ffab2ceba1",
+  "responsibleRoleRef": "5fecb0f7-e2f7-54b9-af44-e58885d4a402",
+  "fulfillmentAction": "在付款窗口内缴清超额费用",
+  "attributes": [
+    {
+      "name": "id",
+      "label": "凭证编号",
+      "meaning": "凭证编号",
+      "valueType": "id",
+      "required": true
+    },
+    {
+      "name": "started_at",
+      "label": "发起时间",
+      "meaning": "发起时间",
+      "valueType": "timestamp",
+      "required": true,
+      "keyData": true,
+      "timeRole": "start"
+    },
+    {
+      "name": "expired_at",
+      "label": "截止时间",
+      "meaning": "截止时间",
+      "valueType": "timestamp",
+      "required": true,
+      "keyData": true,
+      "timeRole": "deadline",
+      "derivedByRuleRef": "rule.usage-payment-deadline"
+    }
+  ]
+}

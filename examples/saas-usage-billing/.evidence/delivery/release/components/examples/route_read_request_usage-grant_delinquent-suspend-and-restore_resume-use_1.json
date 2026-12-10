@@ -1,0 +1,24 @@
+{
+  "description": "订阅恢复后，客户可以为下一个账期申请新额度。",
+  "summary": "delinquent-suspend-and-restore#resume-use",
+  "value": {
+    "_links": {
+      "curies": [
+        {
+          "href": "https://evidence.local/rels/{rel}",
+          "name": "ev",
+          "templated": true
+        }
+      ],
+      "self": {
+        "href": "/usage-grants/{usageGrantId}",
+        "templated": true
+      }
+    },
+    "cycle": "2026-10",
+    "expired_at": "2026-10-04T09:00:00Z",
+    "id": "delinquent-suspend-and-restore-resume-use",
+    "started_at": "2026-10-03T09:00:00Z",
+    "units": 40
+  }
+}

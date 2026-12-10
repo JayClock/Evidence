@@ -1,0 +1,16 @@
+{
+  "type": "relationship",
+  "id": "relation.confirmation.decision-request.assessment",
+  "kind": "references",
+  "sourceRef": "a43e33a6-f5d8-5bb6-a663-ed9501fb5f02",
+  "targetRef": "74042a2d-123f-56fa-ae9d-69f7a1885297",
+  "label": "凭核赔决定书确认核赔审查申请",
+  "sourceCardinality": {
+    "min": 0,
+    "max": 1
+  },
+  "targetCardinality": {
+    "min": 1,
+    "max": 1
+  }
+}

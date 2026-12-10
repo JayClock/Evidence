@@ -1,0 +1,87 @@
+{
+  "additionalProperties": false,
+  "description": "读取资源详情",
+  "examples": [
+    {
+      "_links": {
+        "curies": [
+          {
+            "href": "https://evidence.local/rels/{rel}",
+            "name": "ev",
+            "templated": true
+          }
+        ],
+        "self": {
+          "href": "/payout-confirmations/{payoutConfirmationId}",
+          "templated": true
+        }
+      },
+      "confirmed_at": "2026-09-06T10:00:00Z",
+      "id": "approved-claim-payout-paid",
+      "paid_minor": 500000,
+      "transfer_ref": "transfer-150"
+    },
+    {
+      "_links": {
+        "curies": [
+          {
+            "href": "https://evidence.local/rels/{rel}",
+            "name": "ev",
+            "templated": true
+          }
+        ],
+        "self": {
+          "href": "/payout-confirmations/{payoutConfirmationId}",
+          "templated": true
+        }
+      },
+      "confirmed_at": "2026-09-06T10:00:00Z",
+      "id": "rejected-and-reconsidered-claim-paid",
+      "paid_minor": 280000,
+      "transfer_ref": "transfer-150"
+    }
+  ],
+  "properties": {
+    "_links": {
+      "$ref": "./HALLinks.json"
+    },
+    "confirmed_at": {
+      "description": "确认时间",
+      "format": "date-time",
+      "readOnly": true,
+      "type": "string"
+    },
+    "id": {
+      "description": "凭证编号",
+      "readOnly": true,
+      "type": "string"
+    },
+    "paid_minor": {
+      "anyOf": [
+        {
+          "maximum": 9007199254740991,
+          "minimum": -9007199254740991,
+          "type": "integer"
+        },
+        {
+          "pattern": "^(?:0|-?[1-9][0-9]*)$",
+          "type": "string"
+        }
+      ],
+      "description": "实际赔付（分）",
+      "readOnly": true
+    },
+    "transfer_ref": {
+      "description": "打款流水号",
+      "type": "string"
+    }
+  },
+  "required": [
+    "id",
+    "confirmed_at",
+    "transfer_ref",
+    "paid_minor",
+    "_links"
+  ],
+  "type": "object"
+}

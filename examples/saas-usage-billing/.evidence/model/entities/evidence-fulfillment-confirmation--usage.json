@@ -1,0 +1,43 @@
+{
+  "type": "entity",
+  "id": "02aef249-c4dc-5ec5-aba3-29bb08c6c800",
+  "category": "evidence",
+  "kind": "fulfillment_confirmation",
+  "key": "confirmation.usage",
+  "name": "Usage Receipt",
+  "label": "用量凭证",
+  "contextRef": "d66edb68-d7ae-58c3-aed4-59ffab2ceba1",
+  "responsibleRoleRef": "5fecb0f7-e2f7-54b9-af44-e58885d4a402",
+  "attributes": [
+    {
+      "name": "id",
+      "label": "凭证编号",
+      "meaning": "凭证编号",
+      "valueType": "id",
+      "required": true
+    },
+    {
+      "name": "confirmed_at",
+      "label": "确认时间",
+      "meaning": "确认时间",
+      "valueType": "timestamp",
+      "required": true,
+      "keyData": true,
+      "timeRole": "occurrence"
+    },
+    {
+      "name": "cycle",
+      "label": "用量账期",
+      "meaning": "用量账期",
+      "valueType": "string",
+      "required": true
+    },
+    {
+      "name": "units",
+      "label": "实际消耗单位",
+      "meaning": "实际消耗单位",
+      "valueType": "int",
+      "required": true
+    }
+  ]
+}

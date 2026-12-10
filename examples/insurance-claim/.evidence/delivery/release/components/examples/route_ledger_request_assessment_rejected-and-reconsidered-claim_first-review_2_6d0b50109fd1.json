@@ -1,0 +1,43 @@
+{
+  "description": "报案和定损齐备，但维修方票据尚未收到。",
+  "summary": "rejected-and-reconsidered-claim#first-review",
+  "value": {
+    "_embedded": {
+      "ev:assessments": [
+        {
+          "_links": {
+            "curies": [
+              {
+                "href": "https://evidence.local/rels/{rel}",
+                "name": "ev",
+                "templated": true
+              }
+            ],
+            "self": {
+              "href": "/assessments/{assessmentId}",
+              "templated": true
+            }
+          },
+          "expired_at": "2026-09-04T10:00:00Z",
+          "id": "rejected-and-reconsidered-claim-first-review",
+          "reconsideration": false,
+          "started_at": "2026-09-03T10:00:00Z"
+        }
+      ]
+    },
+    "_links": {
+      "curies": [
+        {
+          "href": "https://evidence.local/rels/{rel}",
+          "name": "ev",
+          "templated": true
+        }
+      ],
+      "self": {
+        "href": "/coverages/{contractId}/assessments",
+        "templated": true
+      }
+    },
+    "total": 1
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "type": "entity",
+  "id": "e82c437a-2509-5c9f-ac09-4b4baf3e17ee",
+  "category": "context",
+  "kind": "domain",
+  "key": "context.participants",
+  "name": "API Metering",
+  "label": "用量服务",
+  "rootRefs": [
+    "482dfe0b-2a29-54a9-a7e4-3618aabd5e43",
+    "edac9582-3480-5e4a-a54f-50f573caaa3e"
+  ]
+}

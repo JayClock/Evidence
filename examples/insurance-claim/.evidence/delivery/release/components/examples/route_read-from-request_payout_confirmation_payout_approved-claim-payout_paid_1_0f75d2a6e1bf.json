@@ -1,0 +1,34 @@
+{
+  "description": "核赔员记录财务打款流水，到账金额与核准赔付相符。",
+  "summary": "approved-claim-payout#paid",
+  "value": {
+    "_links": {
+      "curies": [
+        {
+          "href": "https://evidence.local/rels/{rel}",
+          "name": "ev",
+          "templated": true
+        }
+      ],
+      "ev:contract": {
+        "href": "/coverages/{contractId}",
+        "templated": true
+      },
+      "ev:request": [
+        {
+          "href": "/payout-requests/{payoutRequestId}",
+          "name": "request.payout",
+          "templated": true
+        }
+      ],
+      "self": {
+        "href": "/payout-confirmations/{payoutConfirmationId}",
+        "templated": true
+      }
+    },
+    "confirmed_at": "2026-09-06T10:00:00Z",
+    "id": "approved-claim-payout-paid",
+    "paid_minor": 500000,
+    "transfer_ref": "transfer-150"
+  }
+}

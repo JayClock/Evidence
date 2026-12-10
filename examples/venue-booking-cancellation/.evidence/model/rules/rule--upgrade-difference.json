@@ -1,0 +1,22 @@
+{
+  "type": "rule",
+  "id": "rule.upgrade-difference",
+  "kind": "derivation",
+  "label": "升级价超出原押金的差额由场地方赔付",
+  "description": "升级价超出原押金的差额由场地方赔付",
+  "contextRef": "64124c83-d61a-5260-a54f-b5196d34bb8d",
+  "bindings": {
+    "booking": {
+      "ref": "351bebaa-63ad-53cb-a866-66e24ea3bcd4"
+    },
+    "upgrade": {
+      "ref": "3bef52ba-7b96-5810-a845-02bb50a1fb70"
+    }
+  },
+  "expression": "upgrade.upgrade_rate_minor > booking.deposit_minor ? upgrade.upgrade_rate_minor - booking.deposit_minor : 0",
+  "resultType": "int",
+  "target": {
+    "entityRef": "5d224393-6b0e-5799-a83e-593302b19cd7",
+    "attribute": "compensation_minor"
+  }
+}

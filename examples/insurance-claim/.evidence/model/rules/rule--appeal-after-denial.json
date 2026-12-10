@@ -1,0 +1,23 @@
+{
+  "type": "rule",
+  "id": "rule.appeal-after-denial",
+  "kind": "precondition",
+  "label": "复议必须引用前次拒赔决定",
+  "description": "复议必须引用前次拒赔决定",
+  "contextRef": "42ded521-cfd9-5647-ae99-fa77b06d7084",
+  "bindings": {
+    "review": {
+      "ref": "74042a2d-123f-56fa-ae9d-69f7a1885297"
+    },
+    "decisions": {
+      "ref": "a43e33a6-f5d8-5bb6-a663-ed9501fb5f02",
+      "cardinality": "many"
+    }
+  },
+  "expression": "!review.reconsideration || decisions.exists(d, !d.approved)",
+  "resultType": "bool",
+  "trigger": {
+    "event": "before_emit",
+    "subjectRef": "74042a2d-123f-56fa-ae9d-69f7a1885297"
+  }
+}

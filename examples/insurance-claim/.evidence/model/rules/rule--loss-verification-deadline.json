@@ -1,0 +1,19 @@
+{
+  "type": "rule",
+  "id": "rule.loss-verification-deadline",
+  "kind": "derivation",
+  "label": "定损核验申请的办理时限",
+  "description": "定损核验申请的办理时限",
+  "contextRef": "42ded521-cfd9-5647-ae99-fa77b06d7084",
+  "bindings": {
+    "request": {
+      "ref": "a8f31185-3db5-5f36-af6c-9055f2ea8dac"
+    }
+  },
+  "expression": "request.started_at + duration('24h')",
+  "resultType": "timestamp",
+  "target": {
+    "entityRef": "a8f31185-3db5-5f36-af6c-9055f2ea8dac",
+    "attribute": "expired_at"
+  }
+}

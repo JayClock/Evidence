@@ -1,0 +1,21 @@
+{
+  "description": "计费服务签发恢复回执。",
+  "summary": "delinquent-suspend-and-restore#restore",
+  "value": {
+    "_links": {
+      "curies": [
+        {
+          "href": "https://evidence.local/rels/{rel}",
+          "name": "ev",
+          "templated": true
+        }
+      ],
+      "self": {
+        "href": "/restorations/{restorationId}",
+        "templated": true
+      }
+    },
+    "confirmed_at": "2026-10-02T11:00:00Z",
+    "id": "delinquent-suspend-and-restore-restore"
+  }
+}

@@ -1,0 +1,130 @@
+{
+  "asyncSeams": [
+    {
+      "breachRouteIds": [
+        "route.branch-relation.request.upgrade-request.check-in.3bef52ba-7b96-5810-a845-02bb50a1fb70"
+      ],
+      "confirmRouteIds": [
+        "route.confirm.a5a471d1-9e7f-525e-a026-138a1e5e04ee"
+      ],
+      "contextRef": "64124c83-d61a-5260-a54f-b5196d34bb8d",
+      "httpAsyncAcceptance": false,
+      "id": "seam.fulfillment.09524520-f28d-5838-a312-ff4045219d8b",
+      "kind": "fulfillment",
+      "rationale": "履约主张与确认之间可独立持久化业务中间态；超时或失败由明确的违约分支处理。",
+      "requestEntityRef": "09524520-f28d-5838-a312-ff4045219d8b",
+      "requestRouteId": "route.request.09524520-f28d-5838-a312-ff4045219d8b"
+    },
+    {
+      "breachRouteIds": [],
+      "confirmRouteIds": [
+        "route.confirm.5d224393-6b0e-5799-a83e-593302b19cd7"
+      ],
+      "contextRef": "64124c83-d61a-5260-a54f-b5196d34bb8d",
+      "httpAsyncAcceptance": false,
+      "id": "seam.fulfillment.3bef52ba-7b96-5810-a845-02bb50a1fb70",
+      "kind": "fulfillment",
+      "rationale": "履约主张与确认之间可独立持久化业务中间态；超时或失败由明确的违约分支处理。",
+      "requestEntityRef": "3bef52ba-7b96-5810-a845-02bb50a1fb70",
+      "requestRouteId": "route.branch-relation.request.upgrade-request.check-in.3bef52ba-7b96-5810-a845-02bb50a1fb70"
+    },
+    {
+      "breachRouteIds": [],
+      "confirmRouteIds": [
+        "route.confirm.a8da6f79-008f-503c-a084-bcc73af0c4e0"
+      ],
+      "contextRef": "64124c83-d61a-5260-a54f-b5196d34bb8d",
+      "httpAsyncAcceptance": false,
+      "id": "seam.fulfillment.4a753228-c420-5c82-af74-684f9833900c",
+      "kind": "fulfillment",
+      "rationale": "履约主张与确认之间可独立持久化业务中间态；超时或失败由明确的违约分支处理。",
+      "requestEntityRef": "4a753228-c420-5c82-af74-684f9833900c",
+      "requestRouteId": "route.request.4a753228-c420-5c82-af74-684f9833900c"
+    },
+    {
+      "breachRouteIds": [],
+      "confirmRouteIds": [
+        "route.confirm.a6ba7b1e-4ca9-592c-a257-af3ac3ffd784"
+      ],
+      "contextRef": "64124c83-d61a-5260-a54f-b5196d34bb8d",
+      "httpAsyncAcceptance": false,
+      "id": "seam.fulfillment.57a65853-3b10-507d-ae3f-6bcfce95aaa1",
+      "kind": "fulfillment",
+      "rationale": "履约主张与确认之间可独立持久化业务中间态；超时或失败由明确的违约分支处理。",
+      "requestEntityRef": "57a65853-3b10-507d-ae3f-6bcfce95aaa1",
+      "requestRouteId": "route.request.57a65853-3b10-507d-ae3f-6bcfce95aaa1"
+    }
+  ],
+  "contexts": [
+    {
+      "consumes": [],
+      "evidenceRefs": [
+        "09524520-f28d-5838-a312-ff4045219d8b",
+        "351bebaa-63ad-53cb-a866-66e24ea3bcd4",
+        "3bef52ba-7b96-5810-a845-02bb50a1fb70",
+        "4a753228-c420-5c82-af74-684f9833900c",
+        "57a65853-3b10-507d-ae3f-6bcfce95aaa1",
+        "5d224393-6b0e-5799-a83e-593302b19cd7",
+        "a5a471d1-9e7f-525e-a026-138a1e5e04ee",
+        "a6ba7b1e-4ca9-592c-a257-af3ac3ffd784",
+        "a8da6f79-008f-503c-a084-bcc73af0c4e0"
+      ],
+      "id": "64124c83-d61a-5260-a54f-b5196d34bb8d",
+      "kind": "fulfillment",
+      "name": "场地预订合同",
+      "notes": "合同上下文：拥有独立的履约账本，异常走补偿履约而非回滚。",
+      "rootRefs": [
+        "351bebaa-63ad-53cb-a866-66e24ea3bcd4"
+      ],
+      "routePrefixes": [
+        "/cancellation-confirmations",
+        "/cancellation-requests",
+        "/check-in-confirmations",
+        "/check-in-requests",
+        "/deposit-confirmations",
+        "/deposit-requests",
+        "/upgrade-confirmations",
+        "/upgrade-requests",
+        "/venue-bookings"
+      ],
+      "routes": [
+        "route.branch-relation.request.upgrade-request.check-in.3bef52ba-7b96-5810-a845-02bb50a1fb70",
+        "route.confirm.5d224393-6b0e-5799-a83e-593302b19cd7",
+        "route.confirm.a5a471d1-9e7f-525e-a026-138a1e5e04ee",
+        "route.confirm.a6ba7b1e-4ca9-592c-a257-af3ac3ffd784",
+        "route.confirm.a8da6f79-008f-503c-a084-bcc73af0c4e0",
+        "route.read-from-09524520-f28d-5838-a312-ff4045219d8b-relation.request.upgrade-request.check-in.3bef52ba-7b96-5810-a845-02bb50a1fb70",
+        "route.read-from-09524520-f28d-5838-a312-ff4045219d8b.a5a471d1-9e7f-525e-a026-138a1e5e04ee",
+        "route.read-from-351bebaa-63ad-53cb-a866-66e24ea3bcd4.09524520-f28d-5838-a312-ff4045219d8b",
+        "route.read-from-351bebaa-63ad-53cb-a866-66e24ea3bcd4.4a753228-c420-5c82-af74-684f9833900c",
+        "route.read-from-351bebaa-63ad-53cb-a866-66e24ea3bcd4.57a65853-3b10-507d-ae3f-6bcfce95aaa1",
+        "route.read-from-3bef52ba-7b96-5810-a845-02bb50a1fb70.5d224393-6b0e-5799-a83e-593302b19cd7",
+        "route.read-from-4a753228-c420-5c82-af74-684f9833900c.a8da6f79-008f-503c-a084-bcc73af0c4e0",
+        "route.read-from-57a65853-3b10-507d-ae3f-6bcfce95aaa1.a6ba7b1e-4ca9-592c-a257-af3ac3ffd784",
+        "route.read.09524520-f28d-5838-a312-ff4045219d8b",
+        "route.read.351bebaa-63ad-53cb-a866-66e24ea3bcd4",
+        "route.read.3bef52ba-7b96-5810-a845-02bb50a1fb70",
+        "route.read.4a753228-c420-5c82-af74-684f9833900c",
+        "route.read.57a65853-3b10-507d-ae3f-6bcfce95aaa1",
+        "route.read.5d224393-6b0e-5799-a83e-593302b19cd7",
+        "route.read.a5a471d1-9e7f-525e-a026-138a1e5e04ee",
+        "route.read.a6ba7b1e-4ca9-592c-a257-af3ac3ffd784",
+        "route.read.a8da6f79-008f-503c-a084-bcc73af0c4e0",
+        "route.request.09524520-f28d-5838-a312-ff4045219d8b",
+        "route.request.4a753228-c420-5c82-af74-684f9833900c",
+        "route.request.57a65853-3b10-507d-ae3f-6bcfce95aaa1",
+        "route.sign.351bebaa-63ad-53cb-a866-66e24ea3bcd4"
+      ],
+      "supplies": []
+    }
+  ],
+  "limitations": [
+    "派生属性 request.upgrade.expired_at、confirmation.cancellation.charge_minor、confirmation.cancellation.refund_minor、confirmation.deposit.paid_minor、confirmation.upgrade.compensation_minor、request.cancellation.expired_at、request.check-in.expired_at、request.deposit.expired_at 需要服务端的规则运行时求值，本契约只声明其来源。"
+  ],
+  "links": [],
+  "modelId": "venue-booking-cancellation",
+  "modelName": "场地预订与阶梯退改",
+  "modelVersion": "1.0.0",
+  "schemaVersion": "15.0",
+  "variationPoints": []
+}

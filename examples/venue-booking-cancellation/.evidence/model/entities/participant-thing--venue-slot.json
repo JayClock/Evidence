@@ -1,0 +1,26 @@
+{
+  "type": "entity",
+  "id": "8e6b6924-c3f8-5171-af72-59d7a682cd82",
+  "category": "participant",
+  "kind": "thing",
+  "key": "thing.venue-slot",
+  "name": "Bookable Slot",
+  "label": "可预订档期",
+  "contextRef": "6f732fdd-1a7b-5321-a68a-ce0135b0c628",
+  "attributes": [
+    {
+      "name": "id",
+      "label": "档期编号",
+      "meaning": "档期编号",
+      "valueType": "id",
+      "required": true
+    },
+    {
+      "name": "display_name",
+      "label": "档期名称",
+      "meaning": "档期名称",
+      "valueType": "string",
+      "required": true
+    }
+  ]
+}

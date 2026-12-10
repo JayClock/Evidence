@@ -1,0 +1,25 @@
+{
+  "description": "签发财产保险单：免赔 500 元，赔付比例 80%，单次赔付封顶 5000 元。",
+  "summary": "rejected-and-reconsidered-claim#policy",
+  "value": {
+    "_links": {
+      "curies": [
+        {
+          "href": "https://evidence.local/rels/{rel}",
+          "name": "ev",
+          "templated": true
+        }
+      ],
+      "self": {
+        "href": "/coverages/{contractId}",
+        "templated": true
+      }
+    },
+    "coverage_percent": 80,
+    "deductible_minor": 50000,
+    "id": "rejected-and-reconsidered-claim-policy",
+    "limit_minor": 500000,
+    "product": "property-standard",
+    "signed_at": "2026-09-01T09:00:00Z"
+  }
+}

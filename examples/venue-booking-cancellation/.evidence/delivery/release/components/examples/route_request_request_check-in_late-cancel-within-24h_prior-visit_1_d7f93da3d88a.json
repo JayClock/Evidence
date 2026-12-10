@@ -1,0 +1,5 @@
+{
+  "description": "预订人按约定时间到场，申请核销。",
+  "summary": "late-cancel-within-24h#prior-visit",
+  "value": {}
+}

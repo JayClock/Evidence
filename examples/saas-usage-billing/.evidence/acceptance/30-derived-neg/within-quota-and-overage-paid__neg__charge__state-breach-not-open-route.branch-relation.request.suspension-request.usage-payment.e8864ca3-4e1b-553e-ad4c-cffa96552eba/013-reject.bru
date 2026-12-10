@@ -1,0 +1,33 @@
+meta {
+  name: within-quota-and-overage-paid__neg__charge__state-breach-not-open-route.branch-relation.request.suspension-request.usage-payment.e8864ca3-4e1b-553e-ad4c-cffa96552eba#reject
+  type: http
+  seq: 13
+}
+
+post {
+  url: {{host}}/api-subscriptions/{{capture_37_1_1}}/usage-payment/compensations/suspension
+  body: json
+  auth: none
+}
+
+headers {
+  Accept: application/hal+json, application/json
+  Content-Type: application/json
+  x-evidence-role: 5fecb0f7-e2f7-54b9-af44-e58885d4a402
+  x-evidence-actor: primary
+  x-evidence-asof: {{asOf_8}}
+}
+
+body:json {
+  {}
+}
+
+assert {
+  res.status: eq 409
+  res.body?.code: eq "state.conflict"
+}
+
+settings {
+  followRedirects: false
+  timeout: 5000
+}

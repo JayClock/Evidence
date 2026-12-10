@@ -1,0 +1,39 @@
+{
+  "description": "基础抵扣 100，超额 150；前 100 单位每单位 2 分，其余 50 单位每单位 4 分。",
+  "summary": "within-quota-and-overage-paid#statement",
+  "value": {
+    "_links": {
+      "curies": [
+        {
+          "href": "https://evidence.local/rels/{rel}",
+          "name": "ev",
+          "templated": true
+        }
+      ],
+      "ev:contract": {
+        "href": "/api-subscriptions/{contractId}",
+        "templated": true
+      },
+      "ev:request": [
+        {
+          "href": "/billings/{billingId}",
+          "name": "request.billing",
+          "templated": true
+        }
+      ],
+      "ev:request-usage-payment": {
+        "href": "/api-subscriptions/{contractId}/usage-payment",
+        "templated": true
+      },
+      "self": {
+        "href": "/statements/{statementId}",
+        "templated": true
+      }
+    },
+    "amount_minor": 400,
+    "confirmed_at": "2026-09-30T10:00:00Z",
+    "id": "within-quota-and-overage-paid-statement",
+    "overage_units": 150,
+    "total_units": 250
+  }
+}

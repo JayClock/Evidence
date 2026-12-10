@@ -1,0 +1,66 @@
+{
+  "type": "entity",
+  "id": "19c6f0d5-8e68-57e7-a2ea-b9cfb26e3c0d",
+  "category": "evidence",
+  "kind": "contract",
+  "key": "contract.coverage",
+  "name": "Single Incident Policy",
+  "label": "单次事故财产保单",
+  "contextRef": "42ded521-cfd9-5647-ae99-fa77b06d7084",
+  "roleRefs": [
+    "71601a4b-caad-51f5-adf5-8a307f178c27",
+    "717fc96c-694d-5cd7-ae7a-323dfbc9049a"
+  ],
+  "attributes": [
+    {
+      "name": "id",
+      "label": "凭证编号",
+      "meaning": "凭证编号",
+      "valueType": "id",
+      "required": true
+    },
+    {
+      "name": "signed_at",
+      "label": "签订时间",
+      "meaning": "签订时间",
+      "valueType": "timestamp",
+      "required": true,
+      "keyData": true,
+      "timeRole": "occurrence"
+    },
+    {
+      "name": "product",
+      "label": "险种代码",
+      "meaning": "险种代码",
+      "valueType": "id",
+      "required": true
+    },
+    {
+      "name": "deductible_minor",
+      "label": "免赔额（分）",
+      "meaning": "免赔额（分）",
+      "valueType": "int",
+      "required": true
+    },
+    {
+      "name": "limit_minor",
+      "label": "本次赔付上限（分）",
+      "meaning": "本次赔付上限（分）",
+      "valueType": "int",
+      "required": true
+    },
+    {
+      "name": "coverage_percent",
+      "label": "赔付比例（百分数）",
+      "meaning": "赔付比例（百分数）",
+      "valueType": "int",
+      "required": true,
+      "source": {
+        "kind": "capability-output",
+        "roleRef": "23b9e4f0-d530-548e-a457-e7a96a53263f",
+        "operation": "policy_rate",
+        "output": "coverage_percent"
+      }
+    }
+  ]
+}

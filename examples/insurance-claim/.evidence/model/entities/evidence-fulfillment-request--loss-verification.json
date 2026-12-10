@@ -1,0 +1,40 @@
+{
+  "type": "entity",
+  "id": "a8f31185-3db5-5f36-af6c-9055f2ea8dac",
+  "category": "evidence",
+  "kind": "fulfillment_request",
+  "key": "request.loss-verification",
+  "name": "Loss Verification Request",
+  "label": "定损核验申请",
+  "contextRef": "42ded521-cfd9-5647-ae99-fa77b06d7084",
+  "responsibleRoleRef": "71601a4b-caad-51f5-adf5-8a307f178c27",
+  "fulfillmentAction": "凭独立定损报告核对损失金额",
+  "attributes": [
+    {
+      "name": "id",
+      "label": "凭证编号",
+      "meaning": "凭证编号",
+      "valueType": "id",
+      "required": true
+    },
+    {
+      "name": "started_at",
+      "label": "发起时间",
+      "meaning": "发起时间",
+      "valueType": "timestamp",
+      "required": true,
+      "keyData": true,
+      "timeRole": "start"
+    },
+    {
+      "name": "expired_at",
+      "label": "截止时间",
+      "meaning": "截止时间",
+      "valueType": "timestamp",
+      "required": true,
+      "keyData": true,
+      "timeRole": "deadline",
+      "derivedByRuleRef": "rule.loss-verification-deadline"
+    }
+  ]
+}

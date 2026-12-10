@@ -1,0 +1,53 @@
+{
+  "description": "预订人按约定时间到场，申请核销。",
+  "summary": "standard-check-in#visit",
+  "value": {
+    "_links": {
+      "curies": [
+        {
+          "href": "https://evidence.local/rels/{rel}",
+          "name": "ev",
+          "templated": true
+        }
+      ],
+      "ev:child-compensations-upgrade": {
+        "href": "/venue-bookings/{contractId}/check-in/compensations/upgrade",
+        "templated": true
+      },
+      "ev:confirm-check-in": {
+        "href": "/venue-bookings/{contractId}/check-in/confirmation",
+        "templated": true
+      },
+      "ev:confirmations": [
+        {
+          "href": "/venue-bookings/{contractId}/check-in/confirmation",
+          "name": "confirmation.check-in",
+          "templated": true
+        }
+      ],
+      "ev:contract": {
+        "href": "/venue-bookings/{contractId}",
+        "templated": true
+      },
+      "ev:remedy": [
+        {
+          "href": "/upgrade-requests/{upgradeRequestId}",
+          "name": "request.upgrade",
+          "templated": true
+        }
+      ],
+      "ev:result": {
+        "href": "/check-in-confirmations/{checkInConfirmationId}",
+        "name": "confirmation.check-in",
+        "templated": true
+      },
+      "self": {
+        "href": "/check-in-requests/{checkInRequestId}",
+        "templated": true
+      }
+    },
+    "expired_at": "2026-09-06T11:00:00Z",
+    "id": "standard-check-in-visit",
+    "started_at": "2026-09-06T09:00:00Z"
+  }
+}

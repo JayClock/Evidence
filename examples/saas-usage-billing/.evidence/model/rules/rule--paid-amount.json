@@ -1,0 +1,19 @@
+{
+  "type": "rule",
+  "id": "rule.paid-amount",
+  "kind": "derivation",
+  "label": "确认到账金额等于已出具账单",
+  "description": "确认到账金额等于已出具账单",
+  "contextRef": "d66edb68-d7ae-58c3-aed4-59ffab2ceba1",
+  "bindings": {
+    "billed": {
+      "ref": "e6239336-288f-59ed-a143-af258cb33303"
+    }
+  },
+  "expression": "billed.amount_minor",
+  "resultType": "int",
+  "target": {
+    "entityRef": "e3a59f9d-6245-5fe8-a32d-b4fdc83b4b63",
+    "attribute": "paid_minor"
+  }
+}

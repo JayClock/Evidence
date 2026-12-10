@@ -1,0 +1,43 @@
+{
+  "description": "预约时间已过且未到场，登记未到场结算。",
+  "summary": "no-show#cancel",
+  "value": {
+    "_links": {
+      "curies": [
+        {
+          "href": "https://evidence.local/rels/{rel}",
+          "name": "ev",
+          "templated": true
+        }
+      ],
+      "ev:confirm-cancellation": {
+        "href": "/venue-bookings/{contractId}/cancellation/confirmation",
+        "templated": true
+      },
+      "ev:confirmations": [
+        {
+          "href": "/venue-bookings/{contractId}/cancellation/confirmation",
+          "name": "confirmation.cancellation",
+          "templated": true
+        }
+      ],
+      "ev:contract": {
+        "href": "/venue-bookings/{contractId}",
+        "templated": true
+      },
+      "ev:result": {
+        "href": "/cancellation-confirmations/{cancellationConfirmationId}",
+        "name": "confirmation.cancellation",
+        "templated": true
+      },
+      "self": {
+        "href": "/cancellation-requests/{cancellationRequestId}",
+        "templated": true
+      }
+    },
+    "expired_at": "2026-09-07T12:00:00Z",
+    "id": "no-show-cancel",
+    "no_show": true,
+    "started_at": "2026-09-06T12:00:00Z"
+  }
+}

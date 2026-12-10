@@ -1,0 +1,186 @@
+{
+  "schemaVersion": "3.0",
+  "sliceKey": "confirmConfirmationUpgrade",
+  "tier": "happy",
+  "dependsOn": [
+    "branch-relation.request.upgrade-request.check-inRequestUpgrade"
+  ],
+  "dependsOnDomainSeeds": false,
+  "introducedIn": {
+    "flowId": "oversell-upgrade-compensation",
+    "flowFolder": "10-happy-path/flow-005",
+    "stepSeq": 12,
+    "stepRef": "oversell-upgrade-compensation#compensated",
+    "bruFile": "10-happy-path/flow-005/012-compensated.bru",
+    "expectedStatus": 201,
+    "asyncPoll": null
+  },
+  "refs": {
+    "post": {
+      "routeId": "route.confirm.5d224393-6b0e-5799-a83e-593302b19cd7",
+      "operation": ".evidence/delivery/release/paths/upgrade-requests--upgradeRequestId--confirmation.json#/post",
+      "schemas": [
+        ".evidence/delivery/release/components/schemas/ErrorResponse.json",
+        ".evidence/delivery/release/components/schemas/HALLink.json",
+        ".evidence/delivery/release/components/schemas/HALLinks.json",
+        ".evidence/delivery/release/components/schemas/confirmation_upgrade.json"
+      ]
+    },
+    "get": {
+      "routeId": "route.read.5d224393-6b0e-5799-a83e-593302b19cd7",
+      "operation": ".evidence/delivery/release/paths/upgrade-confirmations--upgradeConfirmationId.json#/get",
+      "schemas": [
+        ".evidence/delivery/release/components/schemas/ErrorResponse.json",
+        ".evidence/delivery/release/components/schemas/HALLink.json",
+        ".evidence/delivery/release/components/schemas/HALLinks.json",
+        ".evidence/delivery/release/components/schemas/confirmation_upgrade.json"
+      ]
+    },
+    "rules": [
+      {
+        "id": "rule.upgrade-difference",
+        "file": ".evidence/model/rules/rule--upgrade-difference.json"
+      }
+    ],
+    "topology": {
+      "file": ".evidence/delivery/release/topology.json",
+      "asyncSeamIds": [
+        "seam.fulfillment.3bef52ba-7b96-5810-a845-02bb50a1fb70"
+      ],
+      "variationPointIds": []
+    }
+  },
+  "runtime": {
+    "entityRef": "5d224393-6b0e-5799-a83e-593302b19cd7",
+    "contextRef": "64124c83-d61a-5260-a54f-b5196d34bb8d",
+    "purpose": "confirm",
+    "allowedRoles": [
+      "a8359a02-949a-5476-a85d-ee02bf3d5750"
+    ],
+    "forbiddenFields": [
+      {
+        "name": "id",
+        "reason": "service-id"
+      },
+      {
+        "name": "confirmed_at",
+        "reason": "service-time"
+      },
+      {
+        "name": "compensation_minor",
+        "reason": "derived"
+      }
+    ],
+    "breachBranch": null,
+    "concurrency": {
+      "shape": "singleton",
+      "uniquenessScope": {
+        "parentEntityRefs": [
+          "3bef52ba-7b96-5810-a845-02bb50a1fb70"
+        ],
+        "entityRef": "5d224393-6b0e-5799-a83e-593302b19cd7",
+        "conflictStatus": 409,
+        "conflictCode": "state.conflict"
+      }
+    },
+    "lineageRefs": [
+      "351bebaa-63ad-53cb-a866-66e24ea3bcd4",
+      "3bef52ba-7b96-5810-a845-02bb50a1fb70"
+    ],
+    "causalPredecessors": [
+      "351bebaa-63ad-53cb-a866-66e24ea3bcd4",
+      "3bef52ba-7b96-5810-a845-02bb50a1fb70"
+    ],
+    "capabilities": [],
+    "readAllowedRoles": [
+      "03c3b18c-5024-5299-a35a-e9b0d740ee33",
+      "a8359a02-949a-5476-a85d-ee02bf3d5750"
+    ]
+  },
+  "navigation": {
+    "outgoingLinks": [
+      "self",
+      "curies",
+      "ev:contract",
+      "ev:request"
+    ],
+    "targetSlices": []
+  },
+  "bruno": {
+    "cwd": ".evidence/acceptance",
+    "flowFolder": "10-happy-path/flow-005",
+    "prefixFiles": [
+      "10-happy-path/flow-005/001-book.bru",
+      "10-happy-path/flow-005/002-discover.bru",
+      "10-happy-path/flow-005/003-deposit.bru",
+      "10-happy-path/flow-005/004-discover.bru",
+      "10-happy-path/flow-005/005-paid.bru",
+      "10-happy-path/flow-005/006-deposit.bru",
+      "10-happy-path/flow-005/007-visit.bru",
+      "10-happy-path/flow-005/008-discover.bru",
+      "10-happy-path/flow-005/009-upgrade.bru",
+      "10-happy-path/flow-005/010-remedies.bru",
+      "10-happy-path/flow-005/011-discover.bru",
+      "10-happy-path/flow-005/012-compensated.bru"
+    ],
+    "prefixCommand": "(cd .evidence/acceptance && npx @usebruno/cli run 10-happy-path/flow-005/001-book.bru 10-happy-path/flow-005/002-discover.bru 10-happy-path/flow-005/003-deposit.bru 10-happy-path/flow-005/004-discover.bru 10-happy-path/flow-005/005-paid.bru 10-happy-path/flow-005/006-deposit.bru 10-happy-path/flow-005/007-visit.bru 10-happy-path/flow-005/008-discover.bru 10-happy-path/flow-005/009-upgrade.bru 10-happy-path/flow-005/010-remedies.bru 10-happy-path/flow-005/011-discover.bru 10-happy-path/flow-005/012-compensated.bru --env test --bail)",
+    "inPlaceDerived": [
+      {
+        "id": "oversell-upgrade-compensation__neg__compensated__auth-forbidden-role",
+        "folder": "30-derived-neg/oversell-upgrade-compensation__neg__compensated__auth-forbidden-role",
+        "origin": "derived",
+        "rule": "auth.forbidden_role",
+        "key": "03c3b18c-5024-5299-a35a-e9b0d740ee33",
+        "sourceFlowId": "oversell-upgrade-compensation",
+        "sourceStepRef": "oversell-upgrade-compensation#compensated",
+        "stepCount": 12,
+        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/oversell-upgrade-compensation__neg__compensated__auth-forbidden-role --env test --bail)"
+      },
+      {
+        "id": "oversell-upgrade-compensation__http__compensated__route.confirm.5d224393-6b0e-5799-a83e-593302b19cd7__auth-unauthenticated",
+        "folder": "30-derived-neg/oversell-upgrade-compensation__http__compensated__route.confirm.5d224393-6b0e-5799-a83e-593302b19cd7__auth-unauthenticated",
+        "origin": "derived",
+        "rule": "auth.unauthenticated",
+        "key": "route.confirm.5d224393-6b0e-5799-a83e-593302b19cd7",
+        "sourceFlowId": "oversell-upgrade-compensation",
+        "sourceStepRef": "oversell-upgrade-compensation#compensated",
+        "stepCount": 12,
+        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/oversell-upgrade-compensation__http__compensated__route.confirm.5d224393-6b0e-5799-a83e-593302b19cd7__auth-unauthenticated --env test --bail)"
+      },
+      {
+        "id": "oversell-upgrade-compensation__neg__compensated__input-missing-required-replacement_slot",
+        "folder": "30-derived-neg/oversell-upgrade-compensation__neg__compensated__input-missing-required-replacement_slot",
+        "origin": "derived",
+        "rule": "input.missing_required",
+        "key": "replacement_slot",
+        "sourceFlowId": "oversell-upgrade-compensation",
+        "sourceStepRef": "oversell-upgrade-compensation#compensated",
+        "stepCount": 12,
+        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/oversell-upgrade-compensation__neg__compensated__input-missing-required-replacement_slot --env test --bail)"
+      },
+      {
+        "id": "oversell-upgrade-compensation__neg__compensated__input-forbidden-field-compensation_minor",
+        "folder": "30-derived-neg/oversell-upgrade-compensation__neg__compensated__input-forbidden-field-compensation_minor",
+        "origin": "derived",
+        "rule": "input.forbidden_field",
+        "key": "compensation_minor",
+        "sourceFlowId": "oversell-upgrade-compensation",
+        "sourceStepRef": "oversell-upgrade-compensation#compensated",
+        "stepCount": 12,
+        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/oversell-upgrade-compensation__neg__compensated__input-forbidden-field-compensation_minor --env test --bail)"
+      },
+      {
+        "id": "oversell-upgrade-compensation__neg__compensated__state-duplicate-singleton",
+        "folder": "30-derived-neg/oversell-upgrade-compensation__neg__compensated__state-duplicate-singleton",
+        "origin": "derived",
+        "rule": "state.duplicate_singleton",
+        "key": "5d224393-6b0e-5799-a83e-593302b19cd7",
+        "sourceFlowId": "oversell-upgrade-compensation",
+        "sourceStepRef": "oversell-upgrade-compensation#compensated",
+        "stepCount": 13,
+        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/oversell-upgrade-compensation__neg__compensated__state-duplicate-singleton --env test --bail)"
+      }
+    ],
+    "otherDerived": []
+  }
+}

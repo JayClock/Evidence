@@ -1,0 +1,23 @@
+{
+  "type": "rule",
+  "id": "rule.usage-recorded",
+  "kind": "completion",
+  "label": "用量凭证须在窗口内计量，同账期且不超过获授权的额度",
+  "description": "用量凭证须在窗口内计量，同账期且不超过获授权的额度",
+  "contextRef": "d66edb68-d7ae-58c3-aed4-59ffab2ceba1",
+  "bindings": {
+    "used": {
+      "ref": "02aef249-c4dc-5ec5-aba3-29bb08c6c800"
+    },
+    "use": {
+      "ref": "be7764ca-6a00-5394-ae30-a34b0b7927f5"
+    }
+  },
+  "expression": "used.confirmed_at <= use.expired_at && used.cycle == use.cycle && used.units > 0 && used.units <= use.units",
+  "resultType": "bool",
+  "trigger": {
+    "event": "on_emit",
+    "subjectRef": "02aef249-c4dc-5ec5-aba3-29bb08c6c800",
+    "requestRef": "be7764ca-6a00-5394-ae30-a34b0b7927f5"
+  }
+}

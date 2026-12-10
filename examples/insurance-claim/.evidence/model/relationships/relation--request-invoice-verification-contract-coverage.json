@@ -1,0 +1,16 @@
+{
+  "type": "relationship",
+  "id": "relation.request.invoice-verification-contract.coverage",
+  "kind": "references",
+  "sourceRef": "1f652a3e-8944-582b-af8d-29c699ff1ad6",
+  "targetRef": "19c6f0d5-8e68-57e7-a2ea-b9cfb26e3c0d",
+  "label": "依据上游凭证发出维修票据核验申请",
+  "sourceCardinality": {
+    "min": 0,
+    "max": 1
+  },
+  "targetCardinality": {
+    "min": 1,
+    "max": 1
+  }
+}

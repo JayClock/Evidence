@@ -1,0 +1,9 @@
+{
+  "description": "签发财产保险单：免赔 500 元，赔付比例 80%，单次赔付封顶 5000 元。",
+  "summary": "rejected-and-reconsidered-claim#policy",
+  "value": {
+    "deductible_minor": 50000,
+    "limit_minor": 500000,
+    "product": "property-standard"
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "type": "relationship",
+  "id": "relation.confirmation.upgrade-request.upgrade",
+  "kind": "references",
+  "sourceRef": "5d224393-6b0e-5799-a83e-593302b19cd7",
+  "targetRef": "3bef52ba-7b96-5810-a845-02bb50a1fb70",
+  "label": "凭升级与差价赔付回执确认超售升级补偿申请",
+  "sourceCardinality": {
+    "min": 0,
+    "max": 1
+  },
+  "targetCardinality": {
+    "min": 1,
+    "max": 1
+  }
+}

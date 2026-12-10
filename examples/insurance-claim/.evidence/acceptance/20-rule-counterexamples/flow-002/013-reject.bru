@@ -1,0 +1,37 @@
+meta {
+  name: rule__rule.approve-only-with-evidence__approve-without-invoice#reject
+  type: http
+  seq: 13
+}
+
+post {
+  url: {{host}}/assessments/{{capture_4_11_1}}/confirmation
+  body: json
+  auth: none
+}
+
+headers {
+  Accept: application/hal+json, application/json
+  Content-Type: application/json
+  x-evidence-role: 717fc96c-694d-5cd7-ae7a-323dfbc9049a
+  x-evidence-actor: primary
+  x-evidence-asof: {{asOf_13}}
+}
+
+body:json {
+  {
+    "approved": true,
+    "reason": "缺少费用票据"
+  }
+}
+
+assert {
+  res.status: eq 409
+  res.body?.code: eq "guard.rejected"
+  res.body?.failedRuleRef: eq "rule.approve-only-with-evidence"
+}
+
+settings {
+  followRedirects: false
+  timeout: 5000
+}

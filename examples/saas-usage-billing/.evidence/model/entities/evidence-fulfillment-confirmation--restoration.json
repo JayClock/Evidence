@@ -1,0 +1,29 @@
+{
+  "type": "entity",
+  "id": "1abff0cb-95e9-5e09-a185-8eec38361063",
+  "category": "evidence",
+  "kind": "fulfillment_confirmation",
+  "key": "confirmation.restoration",
+  "name": "Service Restoration Receipt",
+  "label": "订阅恢复回执",
+  "contextRef": "d66edb68-d7ae-58c3-aed4-59ffab2ceba1",
+  "responsibleRoleRef": "5fecb0f7-e2f7-54b9-af44-e58885d4a402",
+  "attributes": [
+    {
+      "name": "id",
+      "label": "凭证编号",
+      "meaning": "凭证编号",
+      "valueType": "id",
+      "required": true
+    },
+    {
+      "name": "confirmed_at",
+      "label": "确认时间",
+      "meaning": "确认时间",
+      "valueType": "timestamp",
+      "required": true,
+      "keyData": true,
+      "timeRole": "occurrence"
+    }
+  ]
+}

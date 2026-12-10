@@ -1,0 +1,35 @@
+meta {
+  name: delinquent-suspend-and-restore__neg__collected__input-forbidden-field-paid_minor#reject
+  type: http
+  seq: 20
+}
+
+post {
+  url: {{host}}/api-subscriptions/{{capture_61_1_1}}/arrears/confirmation/arrears
+  body: json
+  auth: none
+}
+
+headers {
+  Accept: application/hal+json, application/json
+  Content-Type: application/json
+  x-evidence-role: 5fecb0f7-e2f7-54b9-af44-e58885d4a402
+  x-evidence-actor: primary
+  x-evidence-asof: {{asOf_13}}
+}
+
+body:json {
+  {
+    "paid_minor": "forged-value"
+  }
+}
+
+assert {
+  res.status: eq 422
+  res.body?.code: eq "input.forbiddenField"
+}
+
+settings {
+  followRedirects: false
+  timeout: 5000
+}

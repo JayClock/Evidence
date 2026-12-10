@@ -1,0 +1,35 @@
+meta {
+  name: within-quota-and-overage-paid__neg__statement__input-forbidden-field-total_units#reject
+  type: http
+  seq: 11
+}
+
+post {
+  url: {{host}}/billings/{{capture_29_9_1}}/confirmation
+  body: json
+  auth: none
+}
+
+headers {
+  Accept: application/hal+json, application/json
+  Content-Type: application/json
+  x-evidence-role: 5fecb0f7-e2f7-54b9-af44-e58885d4a402
+  x-evidence-actor: primary
+  x-evidence-asof: {{asOf_7}}
+}
+
+body:json {
+  {
+    "total_units": "forged-value"
+  }
+}
+
+assert {
+  res.status: eq 422
+  res.body?.code: eq "input.forbiddenField"
+}
+
+settings {
+  followRedirects: false
+  timeout: 5000
+}

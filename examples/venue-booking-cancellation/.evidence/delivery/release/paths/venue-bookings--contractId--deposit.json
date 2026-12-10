@@ -1,0 +1,262 @@
+{
+  "get": {
+    "operationId": "read-from-contract.venue-bookingRequestDeposit",
+    "parameters": [
+      {
+        "in": "path",
+        "name": "contractId",
+        "required": true,
+        "schema": {
+          "type": "string"
+        }
+      }
+    ],
+    "responses": {
+      "200": {
+        "content": {
+          "application/hal+json": {
+            "examples": {
+              "route_read-from-contract_venue-booking_request_deposit_free-cancel-before-72h_deposit_1": {
+                "$ref": "../components/examples/route_read-from-contract_venue-booking_request_deposit_free-cancel-before-72h_deposit_1_d95e6ea68f20.json"
+              },
+              "route_read-from-contract_venue-booking_request_deposit_half-charge-at-24h_deposit_2": {
+                "$ref": "../components/examples/route_read-from-contract_venue-booking_request_deposit_half-charge-at-24h_deposit_2_d82d6b9003b9.json"
+              },
+              "route_read-from-contract_venue-booking_request_deposit_late-cancel-within-24h_deposit_4": {
+                "$ref": "../components/examples/route_read-from-contract_venue-booking_request_deposit_late-cancel-within-24h_deposit_4_ee088e75eff6.json"
+              },
+              "route_read-from-contract_venue-booking_request_deposit_late-cancel-within-24h_prior-deposit_3": {
+                "$ref": "../components/examples/route_read-from-contract_venue-booking_request_deposit_late-cancel-within-24h_prior-deposit_3_f43709e55590.json"
+              },
+              "route_read-from-contract_venue-booking_request_deposit_no-show_deposit_5": {
+                "$ref": "../components/examples/route_read-from-contract_venue-booking_request_deposit_no-show_deposit_5_869685a0abd2.json"
+              },
+              "route_read-from-contract_venue-booking_request_deposit_standard-check-in_deposit_6": {
+                "$ref": "../components/examples/route_read-from-contract_venue-booking_request_deposit_standard-check-in_deposit_6_cac7e72c647f.json"
+              }
+            },
+            "schema": {
+              "$ref": "../components/schemas/request_deposit.json"
+            }
+          }
+        },
+        "description": "读取资源详情",
+        "headers": {
+          "Cache-Control": {
+            "description": "当前业务表示的缓存策略。",
+            "required": true,
+            "schema": {
+              "const": "private, no-cache",
+              "type": "string"
+            }
+          },
+          "Vary": {
+            "description": "影响响应选择的请求头（字段名不区分大小写）。",
+            "required": true,
+            "schema": {
+              "example": "Accept",
+              "type": "string"
+            }
+          }
+        }
+      },
+      "401": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "../components/schemas/ErrorResponse.json"
+            }
+          }
+        },
+        "description": "缺少有效的认证凭据"
+      },
+      "403": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "../components/schemas/ErrorResponse.json"
+            }
+          }
+        },
+        "description": "调用方业务角色无权执行此操作"
+      },
+      "404": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "../components/schemas/ErrorResponse.json"
+            }
+          }
+        },
+        "description": "资源不存在"
+      }
+    },
+    "security": [
+      {
+        "ActorHeader": [],
+        "RoleHeader": []
+      }
+    ],
+    "summary": "读取资源详情",
+    "tags": [
+      "flow:queries"
+    ]
+  },
+  "post": {
+    "operationId": "requestRequestDeposit",
+    "parameters": [
+      {
+        "in": "path",
+        "name": "contractId",
+        "required": true,
+        "schema": {
+          "type": "string"
+        }
+      }
+    ],
+    "requestBody": {
+      "content": {
+        "application/json": {
+          "examples": {
+            "route_request_request_deposit_free-cancel-before-72h_deposit_1": {
+              "$ref": "../components/examples/route_request_request_deposit_free-cancel-before-72h_deposit_1_0a4a1bb2de10.json"
+            },
+            "route_request_request_deposit_half-charge-at-24h_deposit_2": {
+              "$ref": "../components/examples/route_request_request_deposit_half-charge-at-24h_deposit_2_c9131e60e8a0.json"
+            },
+            "route_request_request_deposit_late-cancel-within-24h_deposit_4": {
+              "$ref": "../components/examples/route_request_request_deposit_late-cancel-within-24h_deposit_4_04d7f55b101f.json"
+            },
+            "route_request_request_deposit_late-cancel-within-24h_prior-deposit_3": {
+              "$ref": "../components/examples/route_request_request_deposit_late-cancel-within-24h_prior-deposit_3_83529135950a.json"
+            },
+            "route_request_request_deposit_no-show_deposit_5": {
+              "$ref": "../components/examples/route_request_request_deposit_no-show_deposit_5_e892a405fbfc.json"
+            },
+            "route_request_request_deposit_standard-check-in_deposit_6": {
+              "$ref": "../components/examples/route_request_request_deposit_standard-check-in_deposit_6_1b498ae654ed.json"
+            }
+          },
+          "schema": {
+            "additionalProperties": false,
+            "properties": {},
+            "type": "object"
+          }
+        }
+      },
+      "required": true
+    },
+    "responses": {
+      "201": {
+        "content": {
+          "application/hal+json": {
+            "examples": {
+              "route_request_request_deposit_free-cancel-before-72h_deposit_1": {
+                "$ref": "../components/examples/route_request_request_deposit_free-cancel-before-72h_deposit_1_a4dc8cce68a9.json"
+              },
+              "route_request_request_deposit_half-charge-at-24h_deposit_2": {
+                "$ref": "../components/examples/route_request_request_deposit_half-charge-at-24h_deposit_2_5f0a14274523.json"
+              },
+              "route_request_request_deposit_late-cancel-within-24h_deposit_4": {
+                "$ref": "../components/examples/route_request_request_deposit_late-cancel-within-24h_deposit_4_45a0be23d455.json"
+              },
+              "route_request_request_deposit_late-cancel-within-24h_prior-deposit_3": {
+                "$ref": "../components/examples/route_request_request_deposit_late-cancel-within-24h_prior-deposit_3_5d2369fa22ad.json"
+              },
+              "route_request_request_deposit_no-show_deposit_5": {
+                "$ref": "../components/examples/route_request_request_deposit_no-show_deposit_5_b03a15599758.json"
+              },
+              "route_request_request_deposit_standard-check-in_deposit_6": {
+                "$ref": "../components/examples/route_request_request_deposit_standard-check-in_deposit_6_16e4343b499a.json"
+              }
+            },
+            "schema": {
+              "$ref": "../components/schemas/request_deposit.json"
+            }
+          }
+        },
+        "description": "发起押金支付申请，开启一个有截止时间的履约窗口",
+        "headers": {
+          "Location": {
+            "description": "新凭证地址",
+            "required": true,
+            "schema": {
+              "format": "uri-reference",
+              "type": "string"
+            }
+          }
+        }
+      },
+      "400": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "../components/schemas/ErrorResponse.json"
+            }
+          }
+        },
+        "description": "请求语法或媒体类型无效"
+      },
+      "401": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "../components/schemas/ErrorResponse.json"
+            }
+          }
+        },
+        "description": "缺少有效的认证凭据"
+      },
+      "403": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "../components/schemas/ErrorResponse.json"
+            }
+          }
+        },
+        "description": "调用方业务角色无权执行此操作"
+      },
+      "404": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "../components/schemas/ErrorResponse.json"
+            }
+          }
+        },
+        "description": "资源不存在"
+      },
+      "409": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "../components/schemas/ErrorResponse.json"
+            }
+          }
+        },
+        "description": "业务窗口已关闭或资源状态冲突"
+      },
+      "422": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "../components/schemas/ErrorResponse.json"
+            }
+          }
+        },
+        "description": "输入内容或业务角色不成立"
+      }
+    },
+    "security": [
+      {
+        "ActorHeader": [],
+        "RoleHeader": []
+      }
+    ],
+    "summary": "发起押金支付申请，开启一个有截止时间的履约窗口",
+    "tags": [
+      "flow:fulfillment"
+    ]
+  }
+}

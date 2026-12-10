@@ -1,0 +1,19 @@
+{
+  "type": "rule",
+  "id": "rule.arrears-amount",
+  "kind": "derivation",
+  "label": "冻结不改变原账单，补缴金额沿用原账单",
+  "description": "冻结不改变原账单，补缴金额沿用原账单",
+  "contextRef": "d66edb68-d7ae-58c3-aed4-59ffab2ceba1",
+  "bindings": {
+    "billed": {
+      "ref": "e6239336-288f-59ed-a143-af258cb33303"
+    }
+  },
+  "expression": "billed.amount_minor",
+  "resultType": "int",
+  "target": {
+    "entityRef": "dc99c48e-681c-5ffe-a0e1-d759217a63e5",
+    "attribute": "paid_minor"
+  }
+}

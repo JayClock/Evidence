@@ -1,0 +1,8 @@
+{
+  "type": "relationship",
+  "id": "relation.contract.api-subscription-role.billing-calculator",
+  "kind": "references",
+  "sourceRef": "c7596d5f-63ca-5493-ae49-26788960654d",
+  "targetRef": "0d5acb97-064d-505b-af78-8e2411f0be18",
+  "label": "签约时锁定套餐费率"
+}

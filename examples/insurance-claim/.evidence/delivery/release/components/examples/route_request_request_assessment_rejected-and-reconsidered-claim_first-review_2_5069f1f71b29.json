@@ -1,0 +1,7 @@
+{
+  "description": "报案和定损齐备，但维修方票据尚未收到。",
+  "summary": "rejected-and-reconsidered-claim#first-review",
+  "value": {
+    "reconsideration": false
+  }
+}

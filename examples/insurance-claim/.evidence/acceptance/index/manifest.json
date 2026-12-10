@@ -1,0 +1,353 @@
+{
+  "schemaVersion": "3.0",
+  "paths": {
+    "workspaceIndexFile": ".evidence/INDEX.md",
+    "acceptanceDir": ".evidence/acceptance",
+    "releaseDir": ".evidence/delivery/release",
+    "openapiEntryFile": ".evidence/delivery/release/openapi.json",
+    "openapiPathsDir": ".evidence/delivery/release/paths",
+    "openapiSchemasDir": ".evidence/delivery/release/components/schemas",
+    "topologyFile": ".evidence/delivery/release/topology.json",
+    "rulesDir": ".evidence/model/rules",
+    "manifestFile": ".evidence/acceptance/index/manifest.json",
+    "triageFile": ".evidence/acceptance/index/triage.json"
+  },
+  "model": {
+    "id": "insurance-claim",
+    "name": "保险理赔与复议",
+    "version": "1.0.0",
+    "digest": "sha256:8a2c99346951cf23bbd19ad4d5bb73e16214e3d96cfc5bb38aa5394637f018c7",
+    "mediaType": "application/hal+json"
+  },
+  "env": {
+    "host": "http://localhost:8080",
+    "environment": "test"
+  },
+  "contexts": [
+    {
+      "id": "42ded521-cfd9-5647-ae99-fa77b06d7084",
+      "kind": "fulfillment",
+      "name": "单次事故财产保单",
+      "routeCount": 38
+    }
+  ],
+  "tierCounts": {
+    "smoke": 1,
+    "happy": 1,
+    "rule_counterexample": 2,
+    "derived_negative": 72
+  },
+  "contract": {
+    "readOnlyPaths": [
+      ".evidence/"
+    ],
+    "avoidLoadingFullFiles": [
+      ".evidence/acceptance/evidence-acceptance.json"
+    ],
+    "requestContextHeaders": {
+      "scheme": "header",
+      "auth": [
+        "x-evidence-role",
+        "x-evidence-actor"
+      ],
+      "asOf": "x-evidence-asof"
+    },
+    "nativeOnlyChecks": [
+      "idempotency.replay",
+      "idempotency.conflict",
+      "cache.conditional_get",
+      "concurrency.singleton_race"
+    ],
+    "credentials": "Set the auth_* secret variables locally in Bruno (never commit credentials). Use evidence test with EVIDENCE_ACCEPTANCE_AUTH_PROFILES for the full suite.",
+    "pipelineOrder": [
+      {
+        "step": 1,
+        "check": "route_match",
+        "status": 404,
+        "code": "route.missing"
+      },
+      {
+        "step": 2,
+        "check": "role_auth",
+        "status": [
+          401,
+          403
+        ],
+        "code": "role.forbidden",
+        "error": "role.forbidden"
+      },
+      {
+        "step": 3,
+        "check": "forbidden_fields",
+        "status": 422,
+        "code": "input.forbiddenField",
+        "error": "INVALID_INPUT"
+      },
+      {
+        "step": 4,
+        "check": "schema_validation",
+        "status": 422,
+        "code": "input.invalid",
+        "error": "INVALID_INPUT"
+      },
+      {
+        "step": 5,
+        "check": "parent_and_state",
+        "status": [
+          404,
+          409
+        ],
+        "codes": [
+          "resource.missing",
+          "state.conflict"
+        ]
+      },
+      {
+        "step": 6,
+        "check": "rules_and_capabilities",
+        "status": [
+          409,
+          422,
+          502,
+          503
+        ],
+        "codes": [
+          "guard.rejected",
+          "invariant.violated",
+          "derivation.failed",
+          "capability.rejected",
+          "capability.contractViolation",
+          "capability.missingProvider"
+        ]
+      }
+    ],
+    "hypermedia": {
+      "mediaType": "application/hal+json",
+      "actionContainer": "_links",
+      "curie": {
+        "name": "ev",
+        "href": "https://evidence.local/rels/{rel}",
+        "templated": true
+      },
+      "invariants": [
+        "Use the declared media type for successful representations; always emit _links.self and _links.curies.",
+        "On 201/202, publish the concrete itemPath in Location; the decoded leaf of Location and _links.self.href must equal the generated body.id.",
+        "Emit modeled structural links and select available actions using resource state, caller role and asOf.",
+        "Emit POST actions as _links[rel] with href and templated: true when the URI requires bindings.",
+        "On 202, Location addresses the request item; its GET exposes ev:result when the result becomes available."
+      ]
+    },
+    "backend": {
+      "immutability": "Append immutable business evidence. Record exceptions as new compensation or handoff facts, never edits to history.",
+      "instanceOwnership": "Bind the authenticated caller to the parties of the specific contract or inquiry. Verify parent-child ownership and keep causal parent instance IDs for navigation.",
+      "exactArithmetic": "Use exact integer or decimal arithmetic for monetary and quantity derivations.",
+      "monotonicClock": "Evaluate business windows and stamp facts in UTC using RequestContext.asOf. An occurrence cannot precede its causal predecessors.",
+      "atomicity": "Commit evidence and the resulting parent requestState together, enforcing any singleton slot atomically. Failed checks and capability calls leave no partial writes.",
+      "contextBoundaries": "Treat domain contexts as read-only. Signing does not write back to the channel. Use topology.json to identify business seams without changing public addresses.",
+      "httpCaching": "Follow the GET operation’s OpenAPI headers. Never use public caching for role-scoped or state-dependent navigation; authorize before checking If-None-Match.",
+      "flowIsolation": "Reset or isolate the test ledger before each independent flow (including retries and derived flows), reloading its domain fixtures. Preserve state within a flow."
+    }
+  },
+  "domainResources": {
+    "contexts": [],
+    "routes": [],
+    "seeds": []
+  },
+  "slices": [
+    {
+      "sliceKey": "confirmConfirmationClaimIntake",
+      "routeId": "route.confirm.1a1d172b-ed67-5126-a09f-d0d0063ba266",
+      "method": "POST",
+      "path": "/coverages/{contractId}/claim/confirmation",
+      "contextRef": "42ded521-cfd9-5647-ae99-fa77b06d7084",
+      "tier": "smoke",
+      "dependsOn": [
+        "requestRequestClaim"
+      ],
+      "dependsOnDomainSeeds": false,
+      "digest": "sha256:9a131d9111829eafced85587ab94bf90d43360807f26fde3038dfa7384bedb7c",
+      "file": ".evidence/acceptance/index/slices/confirmConfirmationClaimIntake.json"
+    },
+    {
+      "sliceKey": "confirmConfirmationDecision",
+      "routeId": "route.confirm.a43e33a6-f5d8-5bb6-a663-ed9501fb5f02",
+      "method": "POST",
+      "path": "/assessments/{assessmentId}/confirmation",
+      "contextRef": "42ded521-cfd9-5647-ae99-fa77b06d7084",
+      "tier": "smoke",
+      "dependsOn": [
+        "requestRequestAssessment"
+      ],
+      "dependsOnDomainSeeds": false,
+      "digest": "sha256:c5ad495bc0b2267192e954d65ee2175e404fc2f29aa822f84557f5ea4463b7de",
+      "file": ".evidence/acceptance/index/slices/confirmConfirmationDecision.json"
+    },
+    {
+      "sliceKey": "confirmConfirmationIncidentRegistration",
+      "routeId": "route.confirm.e0463168-5919-5868-a701-a66432517da4",
+      "method": "POST",
+      "path": "/coverages/{contractId}/incident-registration/confirmation",
+      "contextRef": "42ded521-cfd9-5647-ae99-fa77b06d7084",
+      "tier": "smoke",
+      "dependsOn": [
+        "requestRequestIncidentRegistration"
+      ],
+      "dependsOnDomainSeeds": false,
+      "digest": "sha256:6337fdece59776aa4d8ebe43e4210f6e777fe7f6965b50311f255e52600bbe9a",
+      "file": ".evidence/acceptance/index/slices/confirmConfirmationIncidentRegistration.json"
+    },
+    {
+      "sliceKey": "confirmConfirmationInvoiceVerification",
+      "routeId": "route.confirm.533b66c0-7261-5e4c-a496-81f0e3a6fd0e",
+      "method": "POST",
+      "path": "/coverages/{contractId}/invoice-verification/confirmation",
+      "contextRef": "42ded521-cfd9-5647-ae99-fa77b06d7084",
+      "tier": "smoke",
+      "dependsOn": [
+        "requestRequestInvoiceVerification"
+      ],
+      "dependsOnDomainSeeds": false,
+      "digest": "sha256:9404dad1b2baad6ce3b195b967f5d324259745e2bb9ae807ff6d9d0eeb96f98b",
+      "file": ".evidence/acceptance/index/slices/confirmConfirmationInvoiceVerification.json"
+    },
+    {
+      "sliceKey": "confirmConfirmationLossVerification",
+      "routeId": "route.confirm.1a1a757b-4229-564c-a018-42e8ca9347fd",
+      "method": "POST",
+      "path": "/coverages/{contractId}/loss-verification/confirmation",
+      "contextRef": "42ded521-cfd9-5647-ae99-fa77b06d7084",
+      "tier": "smoke",
+      "dependsOn": [
+        "requestRequestLossVerification"
+      ],
+      "dependsOnDomainSeeds": false,
+      "digest": "sha256:2346a41794cefecb6e69155d398f91be644b0e8b61fb29311f839a82279b205e",
+      "file": ".evidence/acceptance/index/slices/confirmConfirmationLossVerification.json"
+    },
+    {
+      "sliceKey": "confirmConfirmationPayout",
+      "routeId": "route.confirm.b1207570-c1f8-5a33-ad6b-e52a1e2e46e9",
+      "method": "POST",
+      "path": "/coverages/{contractId}/payout/confirmation",
+      "contextRef": "42ded521-cfd9-5647-ae99-fa77b06d7084",
+      "tier": "smoke",
+      "dependsOn": [
+        "requestRequestPayout"
+      ],
+      "dependsOnDomainSeeds": false,
+      "digest": "sha256:0f50430c7759376413d11c99122949fd8cbd988c2bd992f5b876a968e0bd7439",
+      "file": ".evidence/acceptance/index/slices/confirmConfirmationPayout.json"
+    },
+    {
+      "sliceKey": "requestRequestAssessment",
+      "routeId": "route.request.74042a2d-123f-56fa-ae9d-69f7a1885297",
+      "method": "POST",
+      "path": "/coverages/{contractId}/assessments",
+      "contextRef": "42ded521-cfd9-5647-ae99-fa77b06d7084",
+      "tier": "smoke",
+      "dependsOn": [
+        "confirmConfirmationClaimIntake",
+        "confirmConfirmationInvoiceVerification",
+        "confirmConfirmationLossVerification"
+      ],
+      "dependsOnDomainSeeds": false,
+      "digest": "sha256:3ee3080e1e8ca5dea93f96c82d6cac34996ea4bcf6c80381ddfb6a01daac5015",
+      "file": ".evidence/acceptance/index/slices/requestRequestAssessment.json"
+    },
+    {
+      "sliceKey": "requestRequestClaim",
+      "routeId": "route.request.dc3625e2-fa8c-532d-aaa6-2210fe2ec88d",
+      "method": "POST",
+      "path": "/coverages/{contractId}/claim",
+      "contextRef": "42ded521-cfd9-5647-ae99-fa77b06d7084",
+      "tier": "smoke",
+      "dependsOn": [
+        "confirmConfirmationIncidentRegistration",
+        "signContractCoverage"
+      ],
+      "dependsOnDomainSeeds": false,
+      "digest": "sha256:b0778bbf1dad4e83162a54c798742b81d849149abbe796011603a41db3e5d43c",
+      "file": ".evidence/acceptance/index/slices/requestRequestClaim.json"
+    },
+    {
+      "sliceKey": "requestRequestIncidentRegistration",
+      "routeId": "route.request.af1ad662-65e0-53c5-a16e-9ca7c0dd328d",
+      "method": "POST",
+      "path": "/coverages/{contractId}/incident-registration",
+      "contextRef": "42ded521-cfd9-5647-ae99-fa77b06d7084",
+      "tier": "smoke",
+      "dependsOn": [
+        "signContractCoverage"
+      ],
+      "dependsOnDomainSeeds": false,
+      "digest": "sha256:f59ddd1c5b37e4d79b035ad7a959c3abb3d3c22d33728b71550a8814c1eb3218",
+      "file": ".evidence/acceptance/index/slices/requestRequestIncidentRegistration.json"
+    },
+    {
+      "sliceKey": "requestRequestInvoiceVerification",
+      "routeId": "route.request.1f652a3e-8944-582b-af8d-29c699ff1ad6",
+      "method": "POST",
+      "path": "/coverages/{contractId}/invoice-verification",
+      "contextRef": "42ded521-cfd9-5647-ae99-fa77b06d7084",
+      "tier": "smoke",
+      "dependsOn": [
+        "signContractCoverage"
+      ],
+      "dependsOnDomainSeeds": false,
+      "digest": "sha256:53a0bde86deb0de94b026a585fa128a32ba2e919261a8ff6ec3de0a21e4cf351",
+      "file": ".evidence/acceptance/index/slices/requestRequestInvoiceVerification.json"
+    },
+    {
+      "sliceKey": "requestRequestLossVerification",
+      "routeId": "route.request.a8f31185-3db5-5f36-af6c-9055f2ea8dac",
+      "method": "POST",
+      "path": "/coverages/{contractId}/loss-verification",
+      "contextRef": "42ded521-cfd9-5647-ae99-fa77b06d7084",
+      "tier": "smoke",
+      "dependsOn": [
+        "signContractCoverage"
+      ],
+      "dependsOnDomainSeeds": false,
+      "digest": "sha256:8eabc09a134a03c51107797aa44eb119270e05a13bb349396e2748a1b5cb2046",
+      "file": ".evidence/acceptance/index/slices/requestRequestLossVerification.json"
+    },
+    {
+      "sliceKey": "requestRequestPayout",
+      "routeId": "route.request.ba822cb8-72ff-517e-a56e-9ec23ca9ab52",
+      "method": "POST",
+      "path": "/coverages/{contractId}/payout",
+      "contextRef": "42ded521-cfd9-5647-ae99-fa77b06d7084",
+      "tier": "smoke",
+      "dependsOn": [
+        "confirmConfirmationClaimIntake",
+        "confirmConfirmationDecision"
+      ],
+      "dependsOnDomainSeeds": false,
+      "digest": "sha256:00c791f327f48724304b33e25058ebeab5a031283015d5dbe3e1f0228c9c8669",
+      "file": ".evidence/acceptance/index/slices/requestRequestPayout.json"
+    },
+    {
+      "sliceKey": "signContractCoverage",
+      "routeId": "route.sign.19c6f0d5-8e68-57e7-a2ea-b9cfb26e3c0d",
+      "method": "POST",
+      "path": "/coverages",
+      "contextRef": "42ded521-cfd9-5647-ae99-fa77b06d7084",
+      "tier": "smoke",
+      "dependsOn": [],
+      "dependsOnDomainSeeds": false,
+      "digest": "sha256:239abf01ae06f16fd95c22faec737b63106c1d4fb72d221eea19791ae4b7d7fd",
+      "file": ".evidence/acceptance/index/slices/signContractCoverage.json"
+    }
+  ],
+  "gates": {
+    "smoke": "(cd .evidence/acceptance && npx @usebruno/cli run 00-smoke -r --env test --bail)",
+    "happy": "(cd .evidence/acceptance && npx @usebruno/cli run 10-happy-path -r --env test)",
+    "ruleCounterexamples": "(cd .evidence/acceptance && npx @usebruno/cli run 20-rule-counterexamples -r --env test)",
+    "full": "(cd .evidence/acceptance && npx @usebruno/cli run 00-smoke 10-happy-path 20-rule-counterexamples 30-derived-neg -r --env test)"
+  },
+  "flowIsolation": "Tier commands require per-flow ledger isolation. If isolation is manual, run one generated flow folder at a time with --env test and reset the ledger before the next folder. A null command means no flows in that gate.",
+  "unexercisedPostRoutes": [],
+  "limitations": [
+    "派生属性 confirmation.decision.amount_minor、confirmation.payout.paid_minor、request.assessment.expired_at、request.claim.expired_at、request.incident-registration.expired_at、request.invoice-verification.expired_at、request.loss-verification.expired_at、request.payout.expired_at 需要服务端的规则运行时求值，本契约只声明其来源。"
+  ]
+}

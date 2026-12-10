@@ -1,0 +1,22 @@
+{
+  "description": "申请人提交事故报案。",
+  "summary": "approved-claim-payout#report-request",
+  "value": {
+    "_links": {
+      "curies": [
+        {
+          "href": "https://evidence.local/rels/{rel}",
+          "name": "ev",
+          "templated": true
+        }
+      ],
+      "self": {
+        "href": "/incident-registration-requests/{incidentRegistrationRequestId}",
+        "templated": true
+      }
+    },
+    "expired_at": "2026-09-03T09:00:00Z",
+    "id": "approved-claim-payout-report-request",
+    "started_at": "2026-09-02T09:00:00Z"
+  }
+}

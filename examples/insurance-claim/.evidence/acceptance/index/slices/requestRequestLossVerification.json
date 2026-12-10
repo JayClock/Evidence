@@ -1,0 +1,173 @@
+{
+  "schemaVersion": "3.0",
+  "sliceKey": "requestRequestLossVerification",
+  "tier": "smoke",
+  "dependsOn": [
+    "signContractCoverage"
+  ],
+  "dependsOnDomainSeeds": false,
+  "introducedIn": {
+    "flowId": "approved-claim-payout",
+    "flowFolder": "00-smoke/flow-001",
+    "stepSeq": 8,
+    "stepRef": "approved-claim-payout#estimate-request",
+    "bruFile": "00-smoke/flow-001/008-estimate-request.bru",
+    "expectedStatus": 201,
+    "asyncPoll": null
+  },
+  "refs": {
+    "post": {
+      "routeId": "route.request.a8f31185-3db5-5f36-af6c-9055f2ea8dac",
+      "operation": ".evidence/delivery/release/paths/coverages--contractId--loss-verification.json#/post",
+      "schemas": [
+        ".evidence/delivery/release/components/schemas/ErrorResponse.json",
+        ".evidence/delivery/release/components/schemas/HALLink.json",
+        ".evidence/delivery/release/components/schemas/HALLinks.json",
+        ".evidence/delivery/release/components/schemas/request_loss-verification.json"
+      ]
+    },
+    "get": {
+      "routeId": "route.read.a8f31185-3db5-5f36-af6c-9055f2ea8dac",
+      "operation": ".evidence/delivery/release/paths/loss-verification-requests--lossVerificationRequestId.json#/get",
+      "schemas": [
+        ".evidence/delivery/release/components/schemas/ErrorResponse.json",
+        ".evidence/delivery/release/components/schemas/HALLink.json",
+        ".evidence/delivery/release/components/schemas/HALLinks.json",
+        ".evidence/delivery/release/components/schemas/request_loss-verification.json"
+      ]
+    },
+    "rules": [
+      {
+        "id": "rule.loss-verification-deadline",
+        "file": ".evidence/model/rules/rule--loss-verification-deadline.json"
+      }
+    ],
+    "topology": {
+      "file": ".evidence/delivery/release/topology.json",
+      "asyncSeamIds": [
+        "seam.fulfillment.a8f31185-3db5-5f36-af6c-9055f2ea8dac"
+      ],
+      "variationPointIds": []
+    }
+  },
+  "runtime": {
+    "entityRef": "a8f31185-3db5-5f36-af6c-9055f2ea8dac",
+    "contextRef": "42ded521-cfd9-5647-ae99-fa77b06d7084",
+    "purpose": "request",
+    "allowedRoles": [
+      "71601a4b-caad-51f5-adf5-8a307f178c27"
+    ],
+    "forbiddenFields": [
+      {
+        "name": "id",
+        "reason": "service-id"
+      },
+      {
+        "name": "started_at",
+        "reason": "service-time"
+      },
+      {
+        "name": "expired_at",
+        "reason": "derived"
+      }
+    ],
+    "breachBranch": null,
+    "concurrency": {
+      "shape": "singleton",
+      "uniquenessScope": {
+        "parentEntityRefs": [
+          "19c6f0d5-8e68-57e7-a2ea-b9cfb26e3c0d"
+        ],
+        "entityRef": "a8f31185-3db5-5f36-af6c-9055f2ea8dac",
+        "conflictStatus": 409,
+        "conflictCode": "state.conflict"
+      }
+    },
+    "lineageRefs": [
+      "19c6f0d5-8e68-57e7-a2ea-b9cfb26e3c0d"
+    ],
+    "causalPredecessors": [
+      "19c6f0d5-8e68-57e7-a2ea-b9cfb26e3c0d"
+    ],
+    "capabilities": [],
+    "readAllowedRoles": [
+      "71601a4b-caad-51f5-adf5-8a307f178c27",
+      "717fc96c-694d-5cd7-ae7a-323dfbc9049a"
+    ]
+  },
+  "navigation": {
+    "outgoingLinks": [
+      "self",
+      "curies",
+      "ev:contract",
+      "ev:confirm-loss-verification",
+      "ev:confirmations",
+      "ev:result"
+    ],
+    "targetSlices": [
+      "confirmConfirmationLossVerification"
+    ]
+  },
+  "bruno": {
+    "cwd": ".evidence/acceptance",
+    "flowFolder": "00-smoke/flow-001",
+    "prefixFiles": [
+      "00-smoke/flow-001/001-policy.bru",
+      "00-smoke/flow-001/002-report-request.bru",
+      "00-smoke/flow-001/003-discover.bru",
+      "00-smoke/flow-001/004-report.bru",
+      "00-smoke/flow-001/005-claim.bru",
+      "00-smoke/flow-001/006-discover.bru",
+      "00-smoke/flow-001/007-accepted.bru",
+      "00-smoke/flow-001/008-estimate-request.bru"
+    ],
+    "prefixCommand": "(cd .evidence/acceptance && npx @usebruno/cli run 00-smoke/flow-001/001-policy.bru 00-smoke/flow-001/002-report-request.bru 00-smoke/flow-001/003-discover.bru 00-smoke/flow-001/004-report.bru 00-smoke/flow-001/005-claim.bru 00-smoke/flow-001/006-discover.bru 00-smoke/flow-001/007-accepted.bru 00-smoke/flow-001/008-estimate-request.bru --env test --bail)",
+    "inPlaceDerived": [
+      {
+        "id": "approved-claim-payout__neg__estimate-request__auth-forbidden-role",
+        "folder": "30-derived-neg/approved-claim-payout__neg__estimate-request__auth-forbidden-role",
+        "origin": "derived",
+        "rule": "auth.forbidden_role",
+        "key": "717fc96c-694d-5cd7-ae7a-323dfbc9049a",
+        "sourceFlowId": "approved-claim-payout",
+        "sourceStepRef": "approved-claim-payout#estimate-request",
+        "stepCount": 8,
+        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/approved-claim-payout__neg__estimate-request__auth-forbidden-role --env test --bail)"
+      },
+      {
+        "id": "approved-claim-payout__http__estimate-request__route.request.a8f31185-3db5-5f36-af6c-9055f2ea8dac__auth-unauthenticated",
+        "folder": "30-derived-neg/approved-claim-payout__http__estimate-request__route.request.a8f31185-3db5-5f36-af6c-9055f2ea8dac__auth-unauthenticated",
+        "origin": "derived",
+        "rule": "auth.unauthenticated",
+        "key": "route.request.a8f31185-3db5-5f36-af6c-9055f2ea8dac",
+        "sourceFlowId": "approved-claim-payout",
+        "sourceStepRef": "approved-claim-payout#estimate-request",
+        "stepCount": 8,
+        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/approved-claim-payout__http__estimate-request__route.request.a8f31185-3db5-5f36-af6c-9055f2ea8dac__auth-unauthenticated --env test --bail)"
+      },
+      {
+        "id": "approved-claim-payout__neg__estimate-request__input-forbidden-field-expired_at",
+        "folder": "30-derived-neg/approved-claim-payout__neg__estimate-request__input-forbidden-field-expired_at",
+        "origin": "derived",
+        "rule": "input.forbidden_field",
+        "key": "expired_at",
+        "sourceFlowId": "approved-claim-payout",
+        "sourceStepRef": "approved-claim-payout#estimate-request",
+        "stepCount": 8,
+        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/approved-claim-payout__neg__estimate-request__input-forbidden-field-expired_at --env test --bail)"
+      },
+      {
+        "id": "approved-claim-payout__neg__estimate-request__state-duplicate-singleton",
+        "folder": "30-derived-neg/approved-claim-payout__neg__estimate-request__state-duplicate-singleton",
+        "origin": "derived",
+        "rule": "state.duplicate_singleton",
+        "key": "a8f31185-3db5-5f36-af6c-9055f2ea8dac",
+        "sourceFlowId": "approved-claim-payout",
+        "sourceStepRef": "approved-claim-payout#estimate-request",
+        "stepCount": 9,
+        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/approved-claim-payout__neg__estimate-request__state-duplicate-singleton --env test --bail)"
+      }
+    ],
+    "otherDerived": []
+  }
+}

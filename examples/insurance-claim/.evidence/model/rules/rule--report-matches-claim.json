@@ -1,0 +1,34 @@
+{
+  "type": "rule",
+  "id": "rule.report-matches-claim",
+  "kind": "precondition",
+  "label": "理赔申请必须引用与申报事故一致的报案",
+  "description": "理赔申请必须引用与申报事故一致的报案",
+  "contextRef": "42ded521-cfd9-5647-ae99-fa77b06d7084",
+  "bindings": {
+    "claim": {
+      "ref": "dc3625e2-fa8c-532d-aaa6-2210fe2ec88d"
+    },
+    "report": {
+      "ref": "e0463168-5919-5868-a701-a66432517da4"
+    }
+  },
+  "expression": "claim.accident_code == report.accident_code",
+  "resultType": "bool",
+  "trigger": {
+    "event": "before_emit",
+    "subjectRef": "dc3625e2-fa8c-532d-aaa6-2210fe2ec88d"
+  },
+  "counterexamples": [
+    {
+      "id": "wrong-incident",
+      "title": "同一保单下不得引用另一事故的报案",
+      "storyId": "approved-claim-payout",
+      "atStepId": "claim",
+      "inputs": {
+        "accident_code": "other-incident"
+      },
+      "expectedStatus": 409
+    }
+  ]
+}

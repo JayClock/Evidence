@@ -1,0 +1,293 @@
+{
+  "schemaVersion": "3.0",
+  "paths": {
+    "workspaceIndexFile": ".evidence/INDEX.md",
+    "acceptanceDir": ".evidence/acceptance",
+    "releaseDir": ".evidence/delivery/release",
+    "openapiEntryFile": ".evidence/delivery/release/openapi.json",
+    "openapiPathsDir": ".evidence/delivery/release/paths",
+    "openapiSchemasDir": ".evidence/delivery/release/components/schemas",
+    "topologyFile": ".evidence/delivery/release/topology.json",
+    "rulesDir": ".evidence/model/rules",
+    "manifestFile": ".evidence/acceptance/index/manifest.json",
+    "triageFile": ".evidence/acceptance/index/triage.json"
+  },
+  "model": {
+    "id": "venue-booking-cancellation",
+    "name": "场地预订与阶梯退改",
+    "version": "1.0.0",
+    "digest": "sha256:ba9881e5836dfd5b2462c2a3aedb71f3fec15fb62b2f3e09a610976a626a8fcf",
+    "mediaType": "application/hal+json"
+  },
+  "env": {
+    "host": "http://localhost:8080",
+    "environment": "test"
+  },
+  "contexts": [
+    {
+      "id": "64124c83-d61a-5260-a54f-b5196d34bb8d",
+      "kind": "fulfillment",
+      "name": "场地预订合同",
+      "routeCount": 26
+    }
+  ],
+  "tierCounts": {
+    "smoke": 1,
+    "happy": 5,
+    "rule_counterexample": 1,
+    "derived_negative": 51
+  },
+  "contract": {
+    "readOnlyPaths": [
+      ".evidence/"
+    ],
+    "avoidLoadingFullFiles": [
+      ".evidence/acceptance/evidence-acceptance.json"
+    ],
+    "requestContextHeaders": {
+      "scheme": "header",
+      "auth": [
+        "x-evidence-role",
+        "x-evidence-actor"
+      ],
+      "asOf": "x-evidence-asof"
+    },
+    "nativeOnlyChecks": [
+      "idempotency.replay",
+      "idempotency.conflict",
+      "cache.conditional_get",
+      "concurrency.singleton_race"
+    ],
+    "credentials": "Set the auth_* secret variables locally in Bruno (never commit credentials). Use evidence test with EVIDENCE_ACCEPTANCE_AUTH_PROFILES for the full suite.",
+    "pipelineOrder": [
+      {
+        "step": 1,
+        "check": "route_match",
+        "status": 404,
+        "code": "route.missing"
+      },
+      {
+        "step": 2,
+        "check": "role_auth",
+        "status": [
+          401,
+          403
+        ],
+        "code": "role.forbidden",
+        "error": "role.forbidden"
+      },
+      {
+        "step": 3,
+        "check": "forbidden_fields",
+        "status": 422,
+        "code": "input.forbiddenField",
+        "error": "INVALID_INPUT"
+      },
+      {
+        "step": 4,
+        "check": "schema_validation",
+        "status": 422,
+        "code": "input.invalid",
+        "error": "INVALID_INPUT"
+      },
+      {
+        "step": 5,
+        "check": "parent_and_state",
+        "status": [
+          404,
+          409
+        ],
+        "codes": [
+          "resource.missing",
+          "state.conflict"
+        ]
+      },
+      {
+        "step": 6,
+        "check": "rules_and_capabilities",
+        "status": [
+          409,
+          422,
+          502,
+          503
+        ],
+        "codes": [
+          "guard.rejected",
+          "invariant.violated",
+          "derivation.failed",
+          "capability.rejected",
+          "capability.contractViolation",
+          "capability.missingProvider"
+        ]
+      }
+    ],
+    "hypermedia": {
+      "mediaType": "application/hal+json",
+      "actionContainer": "_links",
+      "curie": {
+        "name": "ev",
+        "href": "https://evidence.local/rels/{rel}",
+        "templated": true
+      },
+      "invariants": [
+        "Use the declared media type for successful representations; always emit _links.self and _links.curies.",
+        "On 201/202, publish the concrete itemPath in Location; the decoded leaf of Location and _links.self.href must equal the generated body.id.",
+        "Emit modeled structural links and select available actions using resource state, caller role and asOf.",
+        "Emit POST actions as _links[rel] with href and templated: true when the URI requires bindings.",
+        "On 202, Location addresses the request item; its GET exposes ev:result when the result becomes available."
+      ]
+    },
+    "backend": {
+      "immutability": "Append immutable business evidence. Record exceptions as new compensation or handoff facts, never edits to history.",
+      "instanceOwnership": "Bind the authenticated caller to the parties of the specific contract or inquiry. Verify parent-child ownership and keep causal parent instance IDs for navigation.",
+      "exactArithmetic": "Use exact integer or decimal arithmetic for monetary and quantity derivations.",
+      "monotonicClock": "Evaluate business windows and stamp facts in UTC using RequestContext.asOf. An occurrence cannot precede its causal predecessors.",
+      "atomicity": "Commit evidence and the resulting parent requestState together, enforcing any singleton slot atomically. Failed checks and capability calls leave no partial writes.",
+      "contextBoundaries": "Treat domain contexts as read-only. Signing does not write back to the channel. Use topology.json to identify business seams without changing public addresses.",
+      "httpCaching": "Follow the GET operation’s OpenAPI headers. Never use public caching for role-scoped or state-dependent navigation; authorize before checking If-None-Match.",
+      "flowIsolation": "Reset or isolate the test ledger before each independent flow (including retries and derived flows), reloading its domain fixtures. Preserve state within a flow."
+    }
+  },
+  "domainResources": {
+    "contexts": [],
+    "routes": [],
+    "seeds": []
+  },
+  "slices": [
+    {
+      "sliceKey": "branch-relation.request.upgrade-request.check-inRequestUpgrade",
+      "routeId": "route.branch-relation.request.upgrade-request.check-in.3bef52ba-7b96-5810-a845-02bb50a1fb70",
+      "method": "POST",
+      "path": "/venue-bookings/{contractId}/check-in/compensations/upgrade",
+      "contextRef": "64124c83-d61a-5260-a54f-b5196d34bb8d",
+      "tier": "happy",
+      "dependsOn": [
+        "requestRequestCheckIn"
+      ],
+      "dependsOnDomainSeeds": false,
+      "digest": "sha256:41619b9052c14fc07e70b8599dfc8e59bf681529d54f19b234e24ca2c1f86cbb",
+      "file": ".evidence/acceptance/index/slices/branch-relation.request.upgrade-request.check-inRequestUpgrade.json"
+    },
+    {
+      "sliceKey": "confirmConfirmationCancellation",
+      "routeId": "route.confirm.a6ba7b1e-4ca9-592c-a257-af3ac3ffd784",
+      "method": "POST",
+      "path": "/venue-bookings/{contractId}/cancellation/confirmation",
+      "contextRef": "64124c83-d61a-5260-a54f-b5196d34bb8d",
+      "tier": "smoke",
+      "dependsOn": [
+        "requestRequestCancellation"
+      ],
+      "dependsOnDomainSeeds": false,
+      "digest": "sha256:4eecbc9bc3f6b016d5786f468abe6951744a337e84ee4692190f85ee97be58df",
+      "file": ".evidence/acceptance/index/slices/confirmConfirmationCancellation.json"
+    },
+    {
+      "sliceKey": "confirmConfirmationCheckIn",
+      "routeId": "route.confirm.a5a471d1-9e7f-525e-a026-138a1e5e04ee",
+      "method": "POST",
+      "path": "/venue-bookings/{contractId}/check-in/confirmation",
+      "contextRef": "64124c83-d61a-5260-a54f-b5196d34bb8d",
+      "tier": "happy",
+      "dependsOn": [
+        "requestRequestCheckIn"
+      ],
+      "dependsOnDomainSeeds": false,
+      "digest": "sha256:a020f3994722171f28b404ea8f72f7442044b8e2bee827113cbca7987d2be174",
+      "file": ".evidence/acceptance/index/slices/confirmConfirmationCheckIn.json"
+    },
+    {
+      "sliceKey": "confirmConfirmationDeposit",
+      "routeId": "route.confirm.a8da6f79-008f-503c-a084-bcc73af0c4e0",
+      "method": "POST",
+      "path": "/venue-bookings/{contractId}/deposit/confirmation",
+      "contextRef": "64124c83-d61a-5260-a54f-b5196d34bb8d",
+      "tier": "smoke",
+      "dependsOn": [
+        "requestRequestDeposit"
+      ],
+      "dependsOnDomainSeeds": false,
+      "digest": "sha256:90f2b8d3ddb0ee6fe7689956ba50a42b58c63b155c90e5e895637b061784b504",
+      "file": ".evidence/acceptance/index/slices/confirmConfirmationDeposit.json"
+    },
+    {
+      "sliceKey": "confirmConfirmationUpgrade",
+      "routeId": "route.confirm.5d224393-6b0e-5799-a83e-593302b19cd7",
+      "method": "POST",
+      "path": "/upgrade-requests/{upgradeRequestId}/confirmation",
+      "contextRef": "64124c83-d61a-5260-a54f-b5196d34bb8d",
+      "tier": "happy",
+      "dependsOn": [
+        "branch-relation.request.upgrade-request.check-inRequestUpgrade"
+      ],
+      "dependsOnDomainSeeds": false,
+      "digest": "sha256:5168ec3a11e28f4442f386e20524eb3be384825d9975f895e7a2b59d0edd41c2",
+      "file": ".evidence/acceptance/index/slices/confirmConfirmationUpgrade.json"
+    },
+    {
+      "sliceKey": "requestRequestCancellation",
+      "routeId": "route.request.57a65853-3b10-507d-ae3f-6bcfce95aaa1",
+      "method": "POST",
+      "path": "/venue-bookings/{contractId}/cancellation",
+      "contextRef": "64124c83-d61a-5260-a54f-b5196d34bb8d",
+      "tier": "smoke",
+      "dependsOn": [
+        "confirmConfirmationDeposit"
+      ],
+      "dependsOnDomainSeeds": false,
+      "digest": "sha256:f72ccfbeda13783dc27276f59d8aa5839e83224786f42633b74895ed46d85017",
+      "file": ".evidence/acceptance/index/slices/requestRequestCancellation.json"
+    },
+    {
+      "sliceKey": "requestRequestCheckIn",
+      "routeId": "route.request.09524520-f28d-5838-a312-ff4045219d8b",
+      "method": "POST",
+      "path": "/venue-bookings/{contractId}/check-in",
+      "contextRef": "64124c83-d61a-5260-a54f-b5196d34bb8d",
+      "tier": "happy",
+      "dependsOn": [
+        "confirmConfirmationDeposit"
+      ],
+      "dependsOnDomainSeeds": false,
+      "digest": "sha256:2f4f61e021d304f3535c5b3ae58ca8dec397dad4afea9db1fdcc5750a2d27d6c",
+      "file": ".evidence/acceptance/index/slices/requestRequestCheckIn.json"
+    },
+    {
+      "sliceKey": "requestRequestDeposit",
+      "routeId": "route.request.4a753228-c420-5c82-af74-684f9833900c",
+      "method": "POST",
+      "path": "/venue-bookings/{contractId}/deposit",
+      "contextRef": "64124c83-d61a-5260-a54f-b5196d34bb8d",
+      "tier": "smoke",
+      "dependsOn": [
+        "signContractVenueBooking"
+      ],
+      "dependsOnDomainSeeds": false,
+      "digest": "sha256:a920aa53bfb15d18bfb84cb7b93ad3902e2dad1bbcc06c2fce9befb4157d785d",
+      "file": ".evidence/acceptance/index/slices/requestRequestDeposit.json"
+    },
+    {
+      "sliceKey": "signContractVenueBooking",
+      "routeId": "route.sign.351bebaa-63ad-53cb-a866-66e24ea3bcd4",
+      "method": "POST",
+      "path": "/venue-bookings",
+      "contextRef": "64124c83-d61a-5260-a54f-b5196d34bb8d",
+      "tier": "smoke",
+      "dependsOn": [],
+      "dependsOnDomainSeeds": false,
+      "digest": "sha256:2405ac5dbdc845a4b75a3f54e4bbfefa9559540c2e384c3ffbbae515cdb86bb4",
+      "file": ".evidence/acceptance/index/slices/signContractVenueBooking.json"
+    }
+  ],
+  "gates": {
+    "smoke": "(cd .evidence/acceptance && npx @usebruno/cli run 00-smoke -r --env test --bail)",
+    "happy": "(cd .evidence/acceptance && npx @usebruno/cli run 10-happy-path -r --env test)",
+    "ruleCounterexamples": "(cd .evidence/acceptance && npx @usebruno/cli run 20-rule-counterexamples -r --env test)",
+    "full": "(cd .evidence/acceptance && npx @usebruno/cli run 00-smoke 10-happy-path 20-rule-counterexamples 30-derived-neg -r --env test)"
+  },
+  "flowIsolation": "Tier commands require per-flow ledger isolation. If isolation is manual, run one generated flow folder at a time with --env test and reset the ledger before the next folder. A null command means no flows in that gate.",
+  "unexercisedPostRoutes": [],
+  "limitations": [
+    "派生属性 request.upgrade.expired_at、confirmation.cancellation.charge_minor、confirmation.cancellation.refund_minor、confirmation.deposit.paid_minor、confirmation.upgrade.compensation_minor、request.cancellation.expired_at、request.check-in.expired_at、request.deposit.expired_at 需要服务端的规则运行时求值，本契约只声明其来源。"
+  ]
+}

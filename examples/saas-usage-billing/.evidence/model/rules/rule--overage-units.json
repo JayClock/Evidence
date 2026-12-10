@@ -1,0 +1,22 @@
+{
+  "type": "rule",
+  "id": "rule.overage-units",
+  "kind": "derivation",
+  "label": "扣减基础包用量，不足时超额计零",
+  "description": "扣减基础包用量，不足时超额计零",
+  "contextRef": "d66edb68-d7ae-58c3-aed4-59ffab2ceba1",
+  "bindings": {
+    "billed": {
+      "ref": "e6239336-288f-59ed-a143-af258cb33303"
+    },
+    "sub": {
+      "ref": "c7596d5f-63ca-5493-ae49-26788960654d"
+    }
+  },
+  "expression": "billed.total_units > sub.included ? billed.total_units - sub.included : 0",
+  "resultType": "int",
+  "target": {
+    "entityRef": "e6239336-288f-59ed-a143-af258cb33303",
+    "attribute": "overage_units"
+  }
+}

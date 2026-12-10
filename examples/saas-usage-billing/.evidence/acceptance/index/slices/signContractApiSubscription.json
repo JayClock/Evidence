@@ -1,0 +1,226 @@
+{
+  "schemaVersion": "3.0",
+  "sliceKey": "signContractApiSubscription",
+  "tier": "smoke",
+  "dependsOn": [],
+  "dependsOnDomainSeeds": false,
+  "introducedIn": {
+    "flowId": "within-quota-and-overage-paid",
+    "flowFolder": "00-smoke/flow-001",
+    "stepSeq": 1,
+    "stepRef": "within-quota-and-overage-paid#subscribe",
+    "bruFile": "00-smoke/flow-001/001-subscribe.bru",
+    "expectedStatus": 201,
+    "asyncPoll": null
+  },
+  "refs": {
+    "post": {
+      "routeId": "route.sign.c7596d5f-63ca-5493-ae49-26788960654d",
+      "operation": ".evidence/delivery/release/paths/api-subscriptions.json#/post",
+      "schemas": [
+        ".evidence/delivery/release/components/schemas/ErrorResponse.json",
+        ".evidence/delivery/release/components/schemas/HALLink.json",
+        ".evidence/delivery/release/components/schemas/HALLinks.json",
+        ".evidence/delivery/release/components/schemas/contract_api-subscription.json"
+      ]
+    },
+    "get": {
+      "routeId": "route.read.c7596d5f-63ca-5493-ae49-26788960654d",
+      "operation": ".evidence/delivery/release/paths/api-subscriptions--contractId.json#/get",
+      "schemas": [
+        ".evidence/delivery/release/components/schemas/ErrorResponse.json",
+        ".evidence/delivery/release/components/schemas/HALLink.json",
+        ".evidence/delivery/release/components/schemas/HALLinks.json",
+        ".evidence/delivery/release/components/schemas/contract_api-subscription.json"
+      ]
+    },
+    "rules": [],
+    "topology": {
+      "file": ".evidence/delivery/release/topology.json",
+      "asyncSeamIds": [],
+      "variationPointIds": []
+    }
+  },
+  "runtime": {
+    "entityRef": "c7596d5f-63ca-5493-ae49-26788960654d",
+    "contextRef": "d66edb68-d7ae-58c3-aed4-59ffab2ceba1",
+    "purpose": "sign",
+    "allowedRoles": [
+      "05982cea-6ecd-5ab6-aef2-0f989b6b4db8",
+      "5fecb0f7-e2f7-54b9-af44-e58885d4a402"
+    ],
+    "forbiddenFields": [
+      {
+        "name": "id",
+        "reason": "service-id"
+      },
+      {
+        "name": "tier_one_rate",
+        "reason": "service-value"
+      },
+      {
+        "name": "tier_two_rate",
+        "reason": "service-value"
+      },
+      {
+        "name": "signed_at",
+        "reason": "service-time"
+      }
+    ],
+    "breachBranch": null,
+    "concurrency": {
+      "shape": "collection"
+    },
+    "lineageRefs": [],
+    "causalPredecessors": [],
+    "capabilities": [
+      {
+        "label": "读取订阅套餐阶梯费率",
+        "description": "按订阅套餐返回签约时锁定的两档单价。",
+        "inputs": [
+          {
+            "name": "plan",
+            "label": "套餐编码",
+            "valueType": "id",
+            "required": true,
+            "meaning": "套餐编码"
+          }
+        ],
+        "outputs": [
+          {
+            "name": "tier_one_rate",
+            "label": "超额首档单价（分）",
+            "valueType": "int",
+            "required": true,
+            "meaning": "超额首档单价（分）"
+          },
+          {
+            "name": "tier_two_rate",
+            "label": "超额次档单价（分）",
+            "valueType": "int",
+            "required": true,
+            "meaning": "超额次档单价（分）"
+          }
+        ],
+        "errors": [
+          {
+            "code": "PLAN_NOT_AVAILABLE",
+            "label": "套餐已停售",
+            "httpStatus": 409,
+            "retryable": false
+          }
+        ],
+        "idempotency": "natural-key",
+        "operation": "quote_rates",
+        "roleRef": "0d5acb97-064d-505b-af78-8e2411f0be18",
+        "roleKey": "role.billing-calculator",
+        "roleKind": "domain",
+        "bindings": [
+          {
+            "attribute": "tier_one_rate",
+            "output": "tier_one_rate",
+            "required": true
+          },
+          {
+            "attribute": "tier_two_rate",
+            "output": "tier_two_rate",
+            "required": true
+          }
+        ]
+      }
+    ],
+    "readAllowedRoles": [
+      "05982cea-6ecd-5ab6-aef2-0f989b6b4db8",
+      "5fecb0f7-e2f7-54b9-af44-e58885d4a402"
+    ]
+  },
+  "navigation": {
+    "outgoingLinks": [
+      "self",
+      "curies",
+      "ev:child-billings",
+      "ev:child-usage-grants",
+      "ev:request-arrears",
+      "ev:request-billing",
+      "ev:request-usage-grant",
+      "ev:child-arrears",
+      "ev:child-usage-payment",
+      "ev:downstream",
+      "ev:confirm-restoration",
+      "ev:request-usage-payment"
+    ],
+    "targetSlices": [
+      "confirmConfirmationRestoration",
+      "requestRequestArrears",
+      "requestRequestBilling",
+      "requestRequestUsageGrant",
+      "requestRequestUsagePayment"
+    ]
+  },
+  "bruno": {
+    "cwd": ".evidence/acceptance",
+    "flowFolder": "00-smoke/flow-001",
+    "prefixFiles": [
+      "00-smoke/flow-001/001-subscribe.bru"
+    ],
+    "prefixCommand": "(cd .evidence/acceptance && npx @usebruno/cli run 00-smoke/flow-001/001-subscribe.bru --env test --bail)",
+    "inPlaceDerived": [
+      {
+        "id": "within-quota-and-overage-paid__neg__subscribe__auth-forbidden-role",
+        "folder": "30-derived-neg/within-quota-and-overage-paid__neg__subscribe__auth-forbidden-role",
+        "origin": "derived",
+        "rule": "auth.forbidden_role",
+        "key": "role.unauthorized",
+        "sourceFlowId": "within-quota-and-overage-paid",
+        "sourceStepRef": "within-quota-and-overage-paid#subscribe",
+        "stepCount": 1,
+        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/within-quota-and-overage-paid__neg__subscribe__auth-forbidden-role --env test --bail)"
+      },
+      {
+        "id": "within-quota-and-overage-paid__http__subscribe__route.sign.c7596d5f-63ca-5493-ae49-26788960654d__auth-unauthenticated",
+        "folder": "30-derived-neg/within-quota-and-overage-paid__http__subscribe__route.sign.c7596d5f-63ca-5493-ae49-26788960654d__auth-unauthenticated",
+        "origin": "derived",
+        "rule": "auth.unauthenticated",
+        "key": "route.sign.c7596d5f-63ca-5493-ae49-26788960654d",
+        "sourceFlowId": "within-quota-and-overage-paid",
+        "sourceStepRef": "within-quota-and-overage-paid#subscribe",
+        "stepCount": 1,
+        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/within-quota-and-overage-paid__http__subscribe__route.sign.c7596d5f-63ca-5493-ae49-26788960654d__auth-unauthenticated --env test --bail)"
+      },
+      {
+        "id": "within-quota-and-overage-paid__neg__subscribe__input-missing-required-included",
+        "folder": "30-derived-neg/within-quota-and-overage-paid__neg__subscribe__input-missing-required-included",
+        "origin": "derived",
+        "rule": "input.missing_required",
+        "key": "included",
+        "sourceFlowId": "within-quota-and-overage-paid",
+        "sourceStepRef": "within-quota-and-overage-paid#subscribe",
+        "stepCount": 1,
+        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/within-quota-and-overage-paid__neg__subscribe__input-missing-required-included --env test --bail)"
+      },
+      {
+        "id": "within-quota-and-overage-paid__neg__subscribe__input-forbidden-field-signed_at",
+        "folder": "30-derived-neg/within-quota-and-overage-paid__neg__subscribe__input-forbidden-field-signed_at",
+        "origin": "derived",
+        "rule": "input.forbidden_field",
+        "key": "signed_at",
+        "sourceFlowId": "within-quota-and-overage-paid",
+        "sourceStepRef": "within-quota-and-overage-paid#subscribe",
+        "stepCount": 1,
+        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/within-quota-and-overage-paid__neg__subscribe__input-forbidden-field-signed_at --env test --bail)"
+      },
+      {
+        "id": "within-quota-and-overage-paid__neg__subscribe__capability-error-role.billing-calculator.quote_rates.PLAN_NOT_AVAILABLE",
+        "folder": "30-derived-neg/within-quota-and-overage-paid__neg__subscribe__capability-error-role.billing-calculator.quote_rates.PLAN_NOT_AVAILABLE",
+        "origin": "derived",
+        "rule": "capability.error",
+        "key": "role.billing-calculator.quote_rates.PLAN_NOT_AVAILABLE",
+        "sourceFlowId": "within-quota-and-overage-paid",
+        "sourceStepRef": "within-quota-and-overage-paid#subscribe",
+        "stepCount": 1,
+        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/within-quota-and-overage-paid__neg__subscribe__capability-error-role.billing-calculator.quote_rates.PLAN_NOT_AVAILABLE --env test --bail)"
+      }
+    ],
+    "otherDerived": []
+  }
+}

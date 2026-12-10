@@ -1,0 +1,50 @@
+{
+  "type": "entity",
+  "id": "e0463168-5919-5868-a701-a66432517da4",
+  "category": "evidence",
+  "kind": "fulfillment_confirmation",
+  "key": "confirmation.incident-registration",
+  "name": "Incident Report Receipt",
+  "label": "报案凭证回执",
+  "contextRef": "42ded521-cfd9-5647-ae99-fa77b06d7084",
+  "responsibleRoleRef": "717fc96c-694d-5cd7-ae7a-323dfbc9049a",
+  "attributes": [
+    {
+      "name": "id",
+      "label": "凭证编号",
+      "meaning": "凭证编号",
+      "valueType": "id",
+      "required": true
+    },
+    {
+      "name": "confirmed_at",
+      "label": "确认时间",
+      "meaning": "确认时间",
+      "valueType": "timestamp",
+      "required": true,
+      "keyData": true,
+      "timeRole": "occurrence"
+    },
+    {
+      "name": "proof_ref",
+      "label": "外部材料编号",
+      "meaning": "外部材料编号",
+      "valueType": "id",
+      "required": true
+    },
+    {
+      "name": "accident_code",
+      "label": "事故编号",
+      "meaning": "事故编号",
+      "valueType": "id",
+      "required": true
+    },
+    {
+      "name": "reporter",
+      "label": "报案机关或当事人",
+      "meaning": "报案机关或当事人",
+      "valueType": "string",
+      "required": true
+    }
+  ]
+}

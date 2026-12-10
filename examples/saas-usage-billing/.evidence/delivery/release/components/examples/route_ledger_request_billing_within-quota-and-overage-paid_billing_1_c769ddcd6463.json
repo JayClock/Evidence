@@ -1,0 +1,43 @@
+{
+  "description": "归集两份同账期凭证并申请出账。",
+  "summary": "within-quota-and-overage-paid#billing",
+  "value": {
+    "_embedded": {
+      "ev:billings": [
+        {
+          "_links": {
+            "curies": [
+              {
+                "href": "https://evidence.local/rels/{rel}",
+                "name": "ev",
+                "templated": true
+              }
+            ],
+            "self": {
+              "href": "/billings/{billingId}",
+              "templated": true
+            }
+          },
+          "cycle": "2026-09",
+          "expired_at": "2026-10-01T09:00:00Z",
+          "id": "within-quota-and-overage-paid-billing",
+          "started_at": "2026-09-30T09:00:00Z"
+        }
+      ]
+    },
+    "_links": {
+      "curies": [
+        {
+          "href": "https://evidence.local/rels/{rel}",
+          "name": "ev",
+          "templated": true
+        }
+      ],
+      "self": {
+        "href": "/api-subscriptions/{contractId}/billings",
+        "templated": true
+      }
+    },
+    "total": 1
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "description": "场地方按取消时间对应的档位核算扣款和退款。",
+  "summary": "half-charge-at-24h#refunded",
+  "value": {
+    "_links": {
+      "curies": [
+        {
+          "href": "https://evidence.local/rels/{rel}",
+          "name": "ev",
+          "templated": true
+        }
+      ],
+      "self": {
+        "href": "/cancellation-confirmations/{cancellationConfirmationId}",
+        "templated": true
+      }
+    },
+    "charge_minor": 40000,
+    "confirmed_at": "2026-09-05T09:00:00Z",
+    "id": "half-charge-at-24h-refunded",
+    "refund_minor": 40000
+  }
+}

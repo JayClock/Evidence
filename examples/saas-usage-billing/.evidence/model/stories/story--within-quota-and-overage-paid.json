@@ -1,0 +1,166 @@
+{
+  "type": "story",
+  "id": "within-quota-and-overage-paid",
+  "title": "聚合基础额度与两档超额费并完成缴费",
+  "kind": "primary",
+  "primaryContextRef": "d66edb68-d7ae-58c3-aed4-59ffab2ceba1",
+  "steps": [
+    {
+      "id": "subscribe",
+      "sequence": 1,
+      "actorRef": "05982cea-6ecd-5ab6-aef2-0f989b6b4db8",
+      "targetActorRef": "5fecb0f7-e2f7-54b9-af44-e58885d4a402",
+      "activity": "签署",
+      "workObjectRef": "c7596d5f-63ca-5493-ae49-26788960654d",
+      "asOf": "2026-09-01T09:00:00Z",
+      "basedOn": [],
+      "narration": "企业客户签订 API 套餐：每期含 100 单位，可按阶梯购买超额用量，硬上限为 500。",
+      "values": {
+        "id": "within-quota-and-overage-paid-subscribe",
+        "signed_at": "2026-09-01T09:00:00Z",
+        "plan": "api-standard",
+        "included": 100,
+        "limit": 500,
+        "tier_one_rate": 2,
+        "tier_two_rate": 4
+      }
+    },
+    {
+      "id": "grant-base",
+      "sequence": 2,
+      "actorRef": "05982cea-6ecd-5ab6-aef2-0f989b6b4db8",
+      "targetActorRef": "5fecb0f7-e2f7-54b9-af44-e58885d4a402",
+      "activity": "发起",
+      "workObjectRef": "be7764ca-6a00-5394-ae30-a34b0b7927f5",
+      "asOf": "2026-09-02T09:00:00Z",
+      "basedOn": ["subscribe"],
+      "narration": "申请 80 单位，仍在基础额度内。",
+      "values": {
+        "id": "within-quota-and-overage-paid-grant-base",
+        "started_at": "2026-09-02T09:00:00Z",
+        "expired_at": "2026-09-03T09:00:00Z",
+        "cycle": "2026-09",
+        "units": 80
+      }
+    },
+    {
+      "id": "used-base",
+      "sequence": 3,
+      "actorRef": "5fecb0f7-e2f7-54b9-af44-e58885d4a402",
+      "targetActorRef": "05982cea-6ecd-5ab6-aef2-0f989b6b4db8",
+      "activity": "确认",
+      "workObjectRef": "02aef249-c4dc-5ec5-aba3-29bb08c6c800",
+      "asOf": "2026-09-02T10:00:00Z",
+      "basedOn": ["grant-base"],
+      "narration": "登记第一笔 80 单位用量凭证。",
+      "values": {
+        "id": "within-quota-and-overage-paid-used-base",
+        "confirmed_at": "2026-09-02T10:00:00Z",
+        "cycle": "2026-09",
+        "units": 80
+      }
+    },
+    {
+      "id": "grant-extra",
+      "sequence": 4,
+      "actorRef": "05982cea-6ecd-5ab6-aef2-0f989b6b4db8",
+      "targetActorRef": "5fecb0f7-e2f7-54b9-af44-e58885d4a402",
+      "activity": "发起",
+      "workObjectRef": "be7764ca-6a00-5394-ae30-a34b0b7927f5",
+      "asOf": "2026-09-04T09:00:00Z",
+      "basedOn": ["subscribe", "used-base"],
+      "narration": "同账期再申请 170 单位。",
+      "values": {
+        "id": "within-quota-and-overage-paid-grant-extra",
+        "started_at": "2026-09-04T09:00:00Z",
+        "expired_at": "2026-09-05T09:00:00Z",
+        "cycle": "2026-09",
+        "units": 170
+      }
+    },
+    {
+      "id": "used-extra",
+      "sequence": 5,
+      "actorRef": "5fecb0f7-e2f7-54b9-af44-e58885d4a402",
+      "targetActorRef": "05982cea-6ecd-5ab6-aef2-0f989b6b4db8",
+      "activity": "确认",
+      "workObjectRef": "02aef249-c4dc-5ec5-aba3-29bb08c6c800",
+      "asOf": "2026-09-04T10:00:00Z",
+      "basedOn": ["grant-extra"],
+      "narration": "登记第二笔用量，累计 250。",
+      "values": {
+        "id": "within-quota-and-overage-paid-used-extra",
+        "confirmed_at": "2026-09-04T10:00:00Z",
+        "cycle": "2026-09",
+        "units": 170
+      }
+    },
+    {
+      "id": "billing",
+      "sequence": 6,
+      "actorRef": "05982cea-6ecd-5ab6-aef2-0f989b6b4db8",
+      "targetActorRef": "5fecb0f7-e2f7-54b9-af44-e58885d4a402",
+      "activity": "发起",
+      "workObjectRef": "2d49a039-8655-52c2-ad87-200281de8db1",
+      "asOf": "2026-09-30T09:00:00Z",
+      "basedOn": ["subscribe", "used-base", "used-extra"],
+      "narration": "归集两份同账期凭证并申请出账。",
+      "values": {
+        "id": "within-quota-and-overage-paid-billing",
+        "started_at": "2026-09-30T09:00:00Z",
+        "expired_at": "2026-10-01T09:00:00Z",
+        "cycle": "2026-09"
+      }
+    },
+    {
+      "id": "statement",
+      "sequence": 7,
+      "actorRef": "5fecb0f7-e2f7-54b9-af44-e58885d4a402",
+      "targetActorRef": "05982cea-6ecd-5ab6-aef2-0f989b6b4db8",
+      "activity": "确认",
+      "workObjectRef": "e6239336-288f-59ed-a143-af258cb33303",
+      "asOf": "2026-09-30T10:00:00Z",
+      "basedOn": ["billing"],
+      "narration": "基础抵扣 100，超额 150；前 100 单位每单位 2 分，其余 50 单位每单位 4 分。",
+      "values": {
+        "id": "within-quota-and-overage-paid-statement",
+        "confirmed_at": "2026-09-30T10:00:00Z",
+        "total_units": 250,
+        "overage_units": 150,
+        "amount_minor": 400
+      }
+    },
+    {
+      "id": "charge",
+      "sequence": 8,
+      "actorRef": "5fecb0f7-e2f7-54b9-af44-e58885d4a402",
+      "targetActorRef": "05982cea-6ecd-5ab6-aef2-0f989b6b4db8",
+      "activity": "发起",
+      "workObjectRef": "c65d40c2-240c-5a81-a194-c8274d64631a",
+      "asOf": "2026-09-30T11:00:00Z",
+      "basedOn": ["statement"],
+      "narration": "计费服务方请求在一天内缴清 400 分。",
+      "values": {
+        "id": "within-quota-and-overage-paid-charge",
+        "started_at": "2026-09-30T11:00:00Z",
+        "expired_at": "2026-10-01T11:00:00Z"
+      }
+    },
+    {
+      "id": "paid",
+      "sequence": 9,
+      "actorRef": "05982cea-6ecd-5ab6-aef2-0f989b6b4db8",
+      "targetActorRef": "5fecb0f7-e2f7-54b9-af44-e58885d4a402",
+      "activity": "确认",
+      "workObjectRef": "e3a59f9d-6245-5fe8-a32d-b4fdc83b4b63",
+      "asOf": "2026-09-30T12:00:00Z",
+      "basedOn": ["charge"],
+      "narration": "客户在期限内缴清超额费用。",
+      "values": {
+        "id": "within-quota-and-overage-paid-paid",
+        "confirmed_at": "2026-09-30T12:00:00Z",
+        "paid_minor": 400
+      }
+    }
+  ]
+}

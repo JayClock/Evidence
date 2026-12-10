@@ -1,0 +1,40 @@
+{
+  "type": "entity",
+  "id": "1f652a3e-8944-582b-af8d-29c699ff1ad6",
+  "category": "evidence",
+  "kind": "fulfillment_request",
+  "key": "request.invoice-verification",
+  "name": "Invoice Verification Request",
+  "label": "维修票据核验申请",
+  "contextRef": "42ded521-cfd9-5647-ae99-fa77b06d7084",
+  "responsibleRoleRef": "717fc96c-694d-5cd7-ae7a-323dfbc9049a",
+  "fulfillmentAction": "提交并核对同事故费用票据",
+  "attributes": [
+    {
+      "name": "id",
+      "label": "凭证编号",
+      "meaning": "凭证编号",
+      "valueType": "id",
+      "required": true
+    },
+    {
+      "name": "started_at",
+      "label": "发起时间",
+      "meaning": "发起时间",
+      "valueType": "timestamp",
+      "required": true,
+      "keyData": true,
+      "timeRole": "start"
+    },
+    {
+      "name": "expired_at",
+      "label": "截止时间",
+      "meaning": "截止时间",
+      "valueType": "timestamp",
+      "required": true,
+      "keyData": true,
+      "timeRole": "deadline",
+      "derivedByRuleRef": "rule.invoice-verification-deadline"
+    }
+  ]
+}

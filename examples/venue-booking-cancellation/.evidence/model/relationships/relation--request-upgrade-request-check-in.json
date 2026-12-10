@@ -1,0 +1,17 @@
+{
+  "type": "relationship",
+  "id": "relation.request.upgrade-request.check-in",
+  "kind": "references",
+  "sourceRef": "3bef52ba-7b96-5810-a845-02bb50a1fb70",
+  "targetRef": "09524520-f28d-5838-a312-ff4045219d8b",
+  "label": "原档期超售后触发升级补偿",
+  "sourceCardinality": {
+    "min": 0,
+    "max": 1
+  },
+  "targetCardinality": {
+    "min": 1,
+    "max": 1
+  },
+  "flowKind": "breach_compensation"
+}

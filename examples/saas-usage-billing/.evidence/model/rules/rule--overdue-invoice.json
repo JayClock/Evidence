@@ -1,0 +1,22 @@
+{
+  "type": "rule",
+  "id": "rule.overdue-invoice",
+  "kind": "breach",
+  "label": "付款窗口届满仍未结清用量账单",
+  "description": "付款窗口届满仍未结清用量账单",
+  "contextRef": "d66edb68-d7ae-58c3-aed4-59ffab2ceba1",
+  "bindings": {
+    "charge": {
+      "ref": "c65d40c2-240c-5a81-a194-c8274d64631a"
+    },
+    "asOf": {
+      "type": "timestamp"
+    }
+  },
+  "expression": "asOf > charge.expired_at",
+  "resultType": "bool",
+  "trigger": {
+    "event": "on_deadline",
+    "subjectRef": "c65d40c2-240c-5a81-a194-c8274d64631a"
+  }
+}

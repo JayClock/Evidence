@@ -1,0 +1,177 @@
+{
+  "asyncSeams": [
+    {
+      "breachRouteIds": [],
+      "confirmRouteIds": [
+        "route.confirm.533b66c0-7261-5e4c-a496-81f0e3a6fd0e"
+      ],
+      "contextRef": "42ded521-cfd9-5647-ae99-fa77b06d7084",
+      "httpAsyncAcceptance": false,
+      "id": "seam.fulfillment.1f652a3e-8944-582b-af8d-29c699ff1ad6",
+      "kind": "fulfillment",
+      "rationale": "履约主张与确认之间可独立持久化业务中间态；超时或失败由明确的违约分支处理。",
+      "requestEntityRef": "1f652a3e-8944-582b-af8d-29c699ff1ad6",
+      "requestRouteId": "route.request.1f652a3e-8944-582b-af8d-29c699ff1ad6"
+    },
+    {
+      "breachRouteIds": [],
+      "confirmRouteIds": [
+        "route.confirm.a43e33a6-f5d8-5bb6-a663-ed9501fb5f02"
+      ],
+      "contextRef": "42ded521-cfd9-5647-ae99-fa77b06d7084",
+      "httpAsyncAcceptance": false,
+      "id": "seam.fulfillment.74042a2d-123f-56fa-ae9d-69f7a1885297",
+      "kind": "fulfillment",
+      "rationale": "履约主张与确认之间可独立持久化业务中间态；超时或失败由明确的违约分支处理。",
+      "requestEntityRef": "74042a2d-123f-56fa-ae9d-69f7a1885297",
+      "requestRouteId": "route.request.74042a2d-123f-56fa-ae9d-69f7a1885297"
+    },
+    {
+      "breachRouteIds": [],
+      "confirmRouteIds": [
+        "route.confirm.1a1a757b-4229-564c-a018-42e8ca9347fd"
+      ],
+      "contextRef": "42ded521-cfd9-5647-ae99-fa77b06d7084",
+      "httpAsyncAcceptance": false,
+      "id": "seam.fulfillment.a8f31185-3db5-5f36-af6c-9055f2ea8dac",
+      "kind": "fulfillment",
+      "rationale": "履约主张与确认之间可独立持久化业务中间态；超时或失败由明确的违约分支处理。",
+      "requestEntityRef": "a8f31185-3db5-5f36-af6c-9055f2ea8dac",
+      "requestRouteId": "route.request.a8f31185-3db5-5f36-af6c-9055f2ea8dac"
+    },
+    {
+      "breachRouteIds": [],
+      "confirmRouteIds": [
+        "route.confirm.e0463168-5919-5868-a701-a66432517da4"
+      ],
+      "contextRef": "42ded521-cfd9-5647-ae99-fa77b06d7084",
+      "httpAsyncAcceptance": false,
+      "id": "seam.fulfillment.af1ad662-65e0-53c5-a16e-9ca7c0dd328d",
+      "kind": "fulfillment",
+      "rationale": "履约主张与确认之间可独立持久化业务中间态；超时或失败由明确的违约分支处理。",
+      "requestEntityRef": "af1ad662-65e0-53c5-a16e-9ca7c0dd328d",
+      "requestRouteId": "route.request.af1ad662-65e0-53c5-a16e-9ca7c0dd328d"
+    },
+    {
+      "breachRouteIds": [],
+      "confirmRouteIds": [
+        "route.confirm.b1207570-c1f8-5a33-ad6b-e52a1e2e46e9"
+      ],
+      "contextRef": "42ded521-cfd9-5647-ae99-fa77b06d7084",
+      "httpAsyncAcceptance": false,
+      "id": "seam.fulfillment.ba822cb8-72ff-517e-a56e-9ec23ca9ab52",
+      "kind": "fulfillment",
+      "rationale": "履约主张与确认之间可独立持久化业务中间态；超时或失败由明确的违约分支处理。",
+      "requestEntityRef": "ba822cb8-72ff-517e-a56e-9ec23ca9ab52",
+      "requestRouteId": "route.request.ba822cb8-72ff-517e-a56e-9ec23ca9ab52"
+    },
+    {
+      "breachRouteIds": [],
+      "confirmRouteIds": [
+        "route.confirm.1a1d172b-ed67-5126-a09f-d0d0063ba266"
+      ],
+      "contextRef": "42ded521-cfd9-5647-ae99-fa77b06d7084",
+      "httpAsyncAcceptance": false,
+      "id": "seam.fulfillment.dc3625e2-fa8c-532d-aaa6-2210fe2ec88d",
+      "kind": "fulfillment",
+      "rationale": "履约主张与确认之间可独立持久化业务中间态；超时或失败由明确的违约分支处理。",
+      "requestEntityRef": "dc3625e2-fa8c-532d-aaa6-2210fe2ec88d",
+      "requestRouteId": "route.request.dc3625e2-fa8c-532d-aaa6-2210fe2ec88d"
+    }
+  ],
+  "contexts": [
+    {
+      "consumes": [],
+      "evidenceRefs": [
+        "0a77f0e9-23de-5690-a664-f2949aac14df",
+        "1024aa04-e50e-55e8-a57d-a064dce7d7dd",
+        "19c6f0d5-8e68-57e7-a2ea-b9cfb26e3c0d",
+        "1a1a757b-4229-564c-a018-42e8ca9347fd",
+        "1a1d172b-ed67-5126-a09f-d0d0063ba266",
+        "1dcbb507-0f46-586b-a9a2-22804d0fb6aa",
+        "1f652a3e-8944-582b-af8d-29c699ff1ad6",
+        "533b66c0-7261-5e4c-a496-81f0e3a6fd0e",
+        "74042a2d-123f-56fa-ae9d-69f7a1885297",
+        "a43e33a6-f5d8-5bb6-a663-ed9501fb5f02",
+        "a8f31185-3db5-5f36-af6c-9055f2ea8dac",
+        "af1ad662-65e0-53c5-a16e-9ca7c0dd328d",
+        "b1207570-c1f8-5a33-ad6b-e52a1e2e46e9",
+        "ba822cb8-72ff-517e-a56e-9ec23ca9ab52",
+        "dc3625e2-fa8c-532d-aaa6-2210fe2ec88d",
+        "e0463168-5919-5868-a701-a66432517da4"
+      ],
+      "id": "42ded521-cfd9-5647-ae99-fa77b06d7084",
+      "kind": "fulfillment",
+      "name": "单次事故财产保单",
+      "notes": "合同上下文：拥有独立的履约账本，异常走补偿履约而非回滚。",
+      "rootRefs": [
+        "19c6f0d5-8e68-57e7-a2ea-b9cfb26e3c0d"
+      ],
+      "routePrefixes": [
+        "/assessments",
+        "/claim-intakes",
+        "/claims",
+        "/coverages",
+        "/decisions",
+        "/incident-registration-confirmations",
+        "/incident-registration-requests",
+        "/invoice-verification-confirmations",
+        "/invoice-verification-requests",
+        "/loss-verification-confirmations",
+        "/loss-verification-requests",
+        "/payout-confirmations",
+        "/payout-requests"
+      ],
+      "routes": [
+        "route.confirm.1a1a757b-4229-564c-a018-42e8ca9347fd",
+        "route.confirm.1a1d172b-ed67-5126-a09f-d0d0063ba266",
+        "route.confirm.533b66c0-7261-5e4c-a496-81f0e3a6fd0e",
+        "route.confirm.a43e33a6-f5d8-5bb6-a663-ed9501fb5f02",
+        "route.confirm.b1207570-c1f8-5a33-ad6b-e52a1e2e46e9",
+        "route.confirm.e0463168-5919-5868-a701-a66432517da4",
+        "route.ledger.74042a2d-123f-56fa-ae9d-69f7a1885297",
+        "route.read-from-19c6f0d5-8e68-57e7-a2ea-b9cfb26e3c0d.1f652a3e-8944-582b-af8d-29c699ff1ad6",
+        "route.read-from-19c6f0d5-8e68-57e7-a2ea-b9cfb26e3c0d.a8f31185-3db5-5f36-af6c-9055f2ea8dac",
+        "route.read-from-19c6f0d5-8e68-57e7-a2ea-b9cfb26e3c0d.af1ad662-65e0-53c5-a16e-9ca7c0dd328d",
+        "route.read-from-19c6f0d5-8e68-57e7-a2ea-b9cfb26e3c0d.ba822cb8-72ff-517e-a56e-9ec23ca9ab52",
+        "route.read-from-19c6f0d5-8e68-57e7-a2ea-b9cfb26e3c0d.dc3625e2-fa8c-532d-aaa6-2210fe2ec88d",
+        "route.read-from-1f652a3e-8944-582b-af8d-29c699ff1ad6.533b66c0-7261-5e4c-a496-81f0e3a6fd0e",
+        "route.read-from-74042a2d-123f-56fa-ae9d-69f7a1885297.a43e33a6-f5d8-5bb6-a663-ed9501fb5f02",
+        "route.read-from-a8f31185-3db5-5f36-af6c-9055f2ea8dac.1a1a757b-4229-564c-a018-42e8ca9347fd",
+        "route.read-from-af1ad662-65e0-53c5-a16e-9ca7c0dd328d.e0463168-5919-5868-a701-a66432517da4",
+        "route.read-from-ba822cb8-72ff-517e-a56e-9ec23ca9ab52.b1207570-c1f8-5a33-ad6b-e52a1e2e46e9",
+        "route.read-from-dc3625e2-fa8c-532d-aaa6-2210fe2ec88d.1a1d172b-ed67-5126-a09f-d0d0063ba266",
+        "route.read.19c6f0d5-8e68-57e7-a2ea-b9cfb26e3c0d",
+        "route.read.1a1a757b-4229-564c-a018-42e8ca9347fd",
+        "route.read.1a1d172b-ed67-5126-a09f-d0d0063ba266",
+        "route.read.1f652a3e-8944-582b-af8d-29c699ff1ad6",
+        "route.read.533b66c0-7261-5e4c-a496-81f0e3a6fd0e",
+        "route.read.74042a2d-123f-56fa-ae9d-69f7a1885297",
+        "route.read.a43e33a6-f5d8-5bb6-a663-ed9501fb5f02",
+        "route.read.a8f31185-3db5-5f36-af6c-9055f2ea8dac",
+        "route.read.af1ad662-65e0-53c5-a16e-9ca7c0dd328d",
+        "route.read.b1207570-c1f8-5a33-ad6b-e52a1e2e46e9",
+        "route.read.ba822cb8-72ff-517e-a56e-9ec23ca9ab52",
+        "route.read.dc3625e2-fa8c-532d-aaa6-2210fe2ec88d",
+        "route.read.e0463168-5919-5868-a701-a66432517da4",
+        "route.request.1f652a3e-8944-582b-af8d-29c699ff1ad6",
+        "route.request.74042a2d-123f-56fa-ae9d-69f7a1885297",
+        "route.request.a8f31185-3db5-5f36-af6c-9055f2ea8dac",
+        "route.request.af1ad662-65e0-53c5-a16e-9ca7c0dd328d",
+        "route.request.ba822cb8-72ff-517e-a56e-9ec23ca9ab52",
+        "route.request.dc3625e2-fa8c-532d-aaa6-2210fe2ec88d",
+        "route.sign.19c6f0d5-8e68-57e7-a2ea-b9cfb26e3c0d"
+      ],
+      "supplies": []
+    }
+  ],
+  "limitations": [
+    "派生属性 confirmation.decision.amount_minor、confirmation.payout.paid_minor、request.assessment.expired_at、request.claim.expired_at、request.incident-registration.expired_at、request.invoice-verification.expired_at、request.loss-verification.expired_at、request.payout.expired_at 需要服务端的规则运行时求值，本契约只声明其来源。"
+  ],
+  "links": [],
+  "modelId": "insurance-claim",
+  "modelName": "保险理赔与复议",
+  "modelVersion": "1.0.0",
+  "schemaVersion": "15.0",
+  "variationPoints": []
+}

@@ -1,0 +1,10 @@
+{
+  "description": "申请人提交维修方出具的同事故票据。",
+  "summary": "rejected-and-reconsidered-claim#invoice",
+  "value": {
+    "accident_code": "incident-002",
+    "invoice_minor": 400000,
+    "issuer": "设备维修商",
+    "proof_ref": "invoice-392"
+  }
+}

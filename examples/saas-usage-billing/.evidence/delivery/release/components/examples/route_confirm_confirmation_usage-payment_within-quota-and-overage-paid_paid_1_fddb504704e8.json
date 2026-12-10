@@ -1,0 +1,5 @@
+{
+  "description": "客户在期限内缴清超额费用。",
+  "summary": "within-quota-and-overage-paid#paid",
+  "value": {}
+}

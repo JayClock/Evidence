@@ -1,0 +1,40 @@
+{
+  "type": "entity",
+  "id": "af1ad662-65e0-53c5-a16e-9ca7c0dd328d",
+  "category": "evidence",
+  "kind": "fulfillment_request",
+  "key": "request.incident-registration",
+  "name": "Incident Registration Request",
+  "label": "事故报案登记申请",
+  "contextRef": "42ded521-cfd9-5647-ae99-fa77b06d7084",
+  "responsibleRoleRef": "71601a4b-caad-51f5-adf5-8a307f178c27",
+  "fulfillmentAction": "核对保单并登记事故报案",
+  "attributes": [
+    {
+      "name": "id",
+      "label": "凭证编号",
+      "meaning": "凭证编号",
+      "valueType": "id",
+      "required": true
+    },
+    {
+      "name": "started_at",
+      "label": "发起时间",
+      "meaning": "发起时间",
+      "valueType": "timestamp",
+      "required": true,
+      "keyData": true,
+      "timeRole": "start"
+    },
+    {
+      "name": "expired_at",
+      "label": "截止时间",
+      "meaning": "截止时间",
+      "valueType": "timestamp",
+      "required": true,
+      "keyData": true,
+      "timeRole": "deadline",
+      "derivedByRuleRef": "rule.incident-registration-deadline"
+    }
+  ]
+}

@@ -1,0 +1,35 @@
+meta {
+  name: within-quota-and-overage-paid__neg__charge__input-forbidden-field-expired_at#reject
+  type: http
+  seq: 12
+}
+
+post {
+  url: {{host}}/api-subscriptions/{{capture_33_1_1}}/usage-payment
+  body: json
+  auth: none
+}
+
+headers {
+  Accept: application/hal+json, application/json
+  Content-Type: application/json
+  x-evidence-role: 5fecb0f7-e2f7-54b9-af44-e58885d4a402
+  x-evidence-actor: primary
+  x-evidence-asof: {{asOf_8}}
+}
+
+body:json {
+  {
+    "expired_at": "forged-value"
+  }
+}
+
+assert {
+  res.status: eq 422
+  res.body?.code: eq "input.forbiddenField"
+}
+
+settings {
+  followRedirects: false
+  timeout: 5000
+}

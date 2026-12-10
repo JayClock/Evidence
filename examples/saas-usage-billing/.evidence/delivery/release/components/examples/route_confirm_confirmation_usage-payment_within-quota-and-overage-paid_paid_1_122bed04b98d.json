@@ -1,0 +1,33 @@
+{
+  "description": "客户在期限内缴清超额费用。",
+  "summary": "within-quota-and-overage-paid#paid",
+  "value": {
+    "_links": {
+      "curies": [
+        {
+          "href": "https://evidence.local/rels/{rel}",
+          "name": "ev",
+          "templated": true
+        }
+      ],
+      "ev:contract": {
+        "href": "/api-subscriptions/{contractId}",
+        "templated": true
+      },
+      "ev:request": [
+        {
+          "href": "/usage-payment-requests/{usagePaymentRequestId}",
+          "name": "request.usage-payment",
+          "templated": true
+        }
+      ],
+      "self": {
+        "href": "/usage-payment-confirmations/{usagePaymentConfirmationId}",
+        "templated": true
+      }
+    },
+    "confirmed_at": "2026-09-30T12:00:00Z",
+    "id": "within-quota-and-overage-paid-paid",
+    "paid_minor": 400
+  }
+}

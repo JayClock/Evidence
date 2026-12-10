@@ -1,5 +1,4 @@
 import { expect, it } from 'vitest';
-import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import { operationFor } from '@evidence/api/testing';
 import { evaluateScenario } from '@evidence/fulfillment';
@@ -9,10 +8,13 @@ import { startContractStubs } from '../../src/runner/stubs/stubServer.js';
 import { readAcceptanceSuite } from '../../src/suite/io.js';
 import { runScopedStubFixture } from '../support/scopedStubFixture.js';
 
-const renovation = fileURLToPath(
-  new URL('../../../../examples/home-renovation', import.meta.url),
-);
-import { loadExample, step } from '../support/fulfillmentExamples.js';
+import {
+  exampleRoot,
+  loadExample,
+  step,
+} from '../support/fulfillmentExamples.js';
+
+const renovation = exampleRoot('home-renovation');
 
 it('signs the same renovation contract from a revised design, a standalone package or a direct agreement', async () => {
   const { document, snapshot, flow } = await loadExample('home-renovation');

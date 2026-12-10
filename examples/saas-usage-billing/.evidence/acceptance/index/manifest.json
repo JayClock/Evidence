@@ -1,0 +1,337 @@
+{
+  "schemaVersion": "3.0",
+  "paths": {
+    "workspaceIndexFile": ".evidence/INDEX.md",
+    "acceptanceDir": ".evidence/acceptance",
+    "releaseDir": ".evidence/delivery/release",
+    "openapiEntryFile": ".evidence/delivery/release/openapi.json",
+    "openapiPathsDir": ".evidence/delivery/release/paths",
+    "openapiSchemasDir": ".evidence/delivery/release/components/schemas",
+    "topologyFile": ".evidence/delivery/release/topology.json",
+    "rulesDir": ".evidence/model/rules",
+    "manifestFile": ".evidence/acceptance/index/manifest.json",
+    "triageFile": ".evidence/acceptance/index/triage.json"
+  },
+  "model": {
+    "id": "saas-usage-billing",
+    "name": "SaaS 周期用量计费",
+    "version": "1.0.0",
+    "digest": "sha256:65788df4088bdc22052f0a0cd0a05934c7ffbb6e4793fe1d30c3ad6b86df02df",
+    "mediaType": "application/hal+json"
+  },
+  "env": {
+    "host": "http://localhost:8080",
+    "environment": "test"
+  },
+  "contexts": [
+    {
+      "id": "d66edb68-d7ae-58c3-aed4-59ffab2ceba1",
+      "kind": "fulfillment",
+      "name": "企业用量订阅",
+      "routeCount": 35
+    }
+  ],
+  "tierCounts": {
+    "smoke": 1,
+    "happy": 1,
+    "rule_counterexample": 2,
+    "derived_negative": 64
+  },
+  "contract": {
+    "readOnlyPaths": [
+      ".evidence/"
+    ],
+    "avoidLoadingFullFiles": [
+      ".evidence/acceptance/evidence-acceptance.json"
+    ],
+    "requestContextHeaders": {
+      "scheme": "header",
+      "auth": [
+        "x-evidence-role",
+        "x-evidence-actor"
+      ],
+      "asOf": "x-evidence-asof"
+    },
+    "nativeOnlyChecks": [
+      "idempotency.replay",
+      "idempotency.conflict",
+      "cache.conditional_get",
+      "concurrency.singleton_race"
+    ],
+    "credentials": "Set the auth_* secret variables locally in Bruno (never commit credentials). Use evidence test with EVIDENCE_ACCEPTANCE_AUTH_PROFILES for the full suite.",
+    "pipelineOrder": [
+      {
+        "step": 1,
+        "check": "route_match",
+        "status": 404,
+        "code": "route.missing"
+      },
+      {
+        "step": 2,
+        "check": "role_auth",
+        "status": [
+          401,
+          403
+        ],
+        "code": "role.forbidden",
+        "error": "role.forbidden"
+      },
+      {
+        "step": 3,
+        "check": "forbidden_fields",
+        "status": 422,
+        "code": "input.forbiddenField",
+        "error": "INVALID_INPUT"
+      },
+      {
+        "step": 4,
+        "check": "schema_validation",
+        "status": 422,
+        "code": "input.invalid",
+        "error": "INVALID_INPUT"
+      },
+      {
+        "step": 5,
+        "check": "parent_and_state",
+        "status": [
+          404,
+          409
+        ],
+        "codes": [
+          "resource.missing",
+          "state.conflict"
+        ]
+      },
+      {
+        "step": 6,
+        "check": "rules_and_capabilities",
+        "status": [
+          409,
+          422,
+          502,
+          503
+        ],
+        "codes": [
+          "guard.rejected",
+          "invariant.violated",
+          "derivation.failed",
+          "capability.rejected",
+          "capability.contractViolation",
+          "capability.missingProvider"
+        ]
+      }
+    ],
+    "hypermedia": {
+      "mediaType": "application/hal+json",
+      "actionContainer": "_links",
+      "curie": {
+        "name": "ev",
+        "href": "https://evidence.local/rels/{rel}",
+        "templated": true
+      },
+      "invariants": [
+        "Use the declared media type for successful representations; always emit _links.self and _links.curies.",
+        "On 201/202, publish the concrete itemPath in Location; the decoded leaf of Location and _links.self.href must equal the generated body.id.",
+        "Emit modeled structural links and select available actions using resource state, caller role and asOf.",
+        "Emit POST actions as _links[rel] with href and templated: true when the URI requires bindings.",
+        "On 202, Location addresses the request item; its GET exposes ev:result when the result becomes available."
+      ]
+    },
+    "backend": {
+      "immutability": "Append immutable business evidence. Record exceptions as new compensation or handoff facts, never edits to history.",
+      "instanceOwnership": "Bind the authenticated caller to the parties of the specific contract or inquiry. Verify parent-child ownership and keep causal parent instance IDs for navigation.",
+      "exactArithmetic": "Use exact integer or decimal arithmetic for monetary and quantity derivations.",
+      "monotonicClock": "Evaluate business windows and stamp facts in UTC using RequestContext.asOf. An occurrence cannot precede its causal predecessors.",
+      "atomicity": "Commit evidence and the resulting parent requestState together, enforcing any singleton slot atomically. Failed checks and capability calls leave no partial writes.",
+      "contextBoundaries": "Treat domain contexts as read-only. Signing does not write back to the channel. Use topology.json to identify business seams without changing public addresses.",
+      "httpCaching": "Follow the GET operation’s OpenAPI headers. Never use public caching for role-scoped or state-dependent navigation; authorize before checking If-None-Match.",
+      "flowIsolation": "Reset or isolate the test ledger before each independent flow (including retries and derived flows), reloading its domain fixtures. Preserve state within a flow."
+    }
+  },
+  "domainResources": {
+    "contexts": [],
+    "routes": [],
+    "seeds": []
+  },
+  "slices": [
+    {
+      "sliceKey": "branch-relation.request.suspension-request.usage-paymentRequestSuspension",
+      "routeId": "route.branch-relation.request.suspension-request.usage-payment.e8864ca3-4e1b-553e-ad4c-cffa96552eba",
+      "method": "POST",
+      "path": "/api-subscriptions/{contractId}/usage-payment/compensations/suspension",
+      "contextRef": "d66edb68-d7ae-58c3-aed4-59ffab2ceba1",
+      "tier": "happy",
+      "dependsOn": [
+        "requestRequestUsagePayment"
+      ],
+      "dependsOnDomainSeeds": false,
+      "digest": "sha256:2ba1c00d612d7ac01c274ab0e107105da2a196f22f369a3bd838d14d09784e2d",
+      "file": ".evidence/acceptance/index/slices/branch-relation.request.suspension-request.usage-paymentRequestSuspension.json"
+    },
+    {
+      "sliceKey": "confirmConfirmationArrears",
+      "routeId": "route.confirm.dc99c48e-681c-5ffe-a0e1-d759217a63e5",
+      "method": "POST",
+      "path": "/api-subscriptions/{contractId}/arrears/confirmation/arrears",
+      "contextRef": "d66edb68-d7ae-58c3-aed4-59ffab2ceba1",
+      "tier": "happy",
+      "dependsOn": [
+        "requestRequestArrears"
+      ],
+      "dependsOnDomainSeeds": false,
+      "digest": "sha256:fab284c96037b15e2e4a22a746615c8f8401850e7aabe8a59a577fe7d4c70295",
+      "file": ".evidence/acceptance/index/slices/confirmConfirmationArrears.json"
+    },
+    {
+      "sliceKey": "confirmConfirmationRestoration",
+      "routeId": "route.confirm.1abff0cb-95e9-5e09-a185-8eec38361063",
+      "method": "POST",
+      "path": "/api-subscriptions/{contractId}/arrears/confirmation/restoration",
+      "contextRef": "d66edb68-d7ae-58c3-aed4-59ffab2ceba1",
+      "tier": "happy",
+      "dependsOn": [
+        "confirmConfirmationArrears"
+      ],
+      "dependsOnDomainSeeds": false,
+      "digest": "sha256:7b05039202c1c5ea876d092c2b83afa497e8d973d4b29f9b386dc0f69f6123dc",
+      "file": ".evidence/acceptance/index/slices/confirmConfirmationRestoration.json"
+    },
+    {
+      "sliceKey": "confirmConfirmationStatement",
+      "routeId": "route.confirm.e6239336-288f-59ed-a143-af258cb33303",
+      "method": "POST",
+      "path": "/billings/{billingId}/confirmation",
+      "contextRef": "d66edb68-d7ae-58c3-aed4-59ffab2ceba1",
+      "tier": "smoke",
+      "dependsOn": [
+        "requestRequestBilling"
+      ],
+      "dependsOnDomainSeeds": false,
+      "digest": "sha256:a268c62fc4cefdf15ed3756f76eeb377996a7a70929eb401e45bcdcb7b82635d",
+      "file": ".evidence/acceptance/index/slices/confirmConfirmationStatement.json"
+    },
+    {
+      "sliceKey": "confirmConfirmationSuspension",
+      "routeId": "route.confirm.f312049b-acde-5e0a-a961-01993ab84857",
+      "method": "POST",
+      "path": "/suspension-requests/{suspensionRequestId}/confirmation",
+      "contextRef": "d66edb68-d7ae-58c3-aed4-59ffab2ceba1",
+      "tier": "happy",
+      "dependsOn": [
+        "branch-relation.request.suspension-request.usage-paymentRequestSuspension"
+      ],
+      "dependsOnDomainSeeds": false,
+      "digest": "sha256:35a06d1bb95e0e329f0be0f5cbeda915740d90dc21714cf4bd8a8299fb8a395d",
+      "file": ".evidence/acceptance/index/slices/confirmConfirmationSuspension.json"
+    },
+    {
+      "sliceKey": "confirmConfirmationUsage",
+      "routeId": "route.confirm.02aef249-c4dc-5ec5-aba3-29bb08c6c800",
+      "method": "POST",
+      "path": "/usage-grants/{usageGrantId}/confirmation",
+      "contextRef": "d66edb68-d7ae-58c3-aed4-59ffab2ceba1",
+      "tier": "smoke",
+      "dependsOn": [
+        "requestRequestUsageGrant"
+      ],
+      "dependsOnDomainSeeds": false,
+      "digest": "sha256:fd1fa6a1fc9cb70564320c29202ccff4439d88cee05683ead78825059879d2e7",
+      "file": ".evidence/acceptance/index/slices/confirmConfirmationUsage.json"
+    },
+    {
+      "sliceKey": "confirmConfirmationUsagePayment",
+      "routeId": "route.confirm.e3a59f9d-6245-5fe8-a32d-b4fdc83b4b63",
+      "method": "POST",
+      "path": "/api-subscriptions/{contractId}/usage-payment/confirmation",
+      "contextRef": "d66edb68-d7ae-58c3-aed4-59ffab2ceba1",
+      "tier": "smoke",
+      "dependsOn": [
+        "requestRequestUsagePayment"
+      ],
+      "dependsOnDomainSeeds": false,
+      "digest": "sha256:4e3f093137d90857b10fc1ee99fbc3622468fef68d13728988eb3fc1b0229985",
+      "file": ".evidence/acceptance/index/slices/confirmConfirmationUsagePayment.json"
+    },
+    {
+      "sliceKey": "requestRequestArrears",
+      "routeId": "route.request.ccd0af2c-cfdf-540c-a2f6-21411ac613f6",
+      "method": "POST",
+      "path": "/api-subscriptions/{contractId}/arrears",
+      "contextRef": "d66edb68-d7ae-58c3-aed4-59ffab2ceba1",
+      "tier": "happy",
+      "dependsOn": [
+        "branch-relation.request.suspension-request.usage-paymentRequestSuspension",
+        "signContractApiSubscription"
+      ],
+      "dependsOnDomainSeeds": false,
+      "digest": "sha256:35d4dcc7345f1502133da00e88fa4e101d3e21359c911df7b7c35086278a97d6",
+      "file": ".evidence/acceptance/index/slices/requestRequestArrears.json"
+    },
+    {
+      "sliceKey": "requestRequestBilling",
+      "routeId": "route.request.2d49a039-8655-52c2-ad87-200281de8db1",
+      "method": "POST",
+      "path": "/api-subscriptions/{contractId}/billings",
+      "contextRef": "d66edb68-d7ae-58c3-aed4-59ffab2ceba1",
+      "tier": "smoke",
+      "dependsOn": [
+        "confirmConfirmationUsage",
+        "signContractApiSubscription"
+      ],
+      "dependsOnDomainSeeds": false,
+      "digest": "sha256:a10c0cd9cedea6cb185aa7930465f5c35ab6132f44da4ef4aa087c8c4a9148ec",
+      "file": ".evidence/acceptance/index/slices/requestRequestBilling.json"
+    },
+    {
+      "sliceKey": "requestRequestUsageGrant",
+      "routeId": "route.request.be7764ca-6a00-5394-ae30-a34b0b7927f5",
+      "method": "POST",
+      "path": "/api-subscriptions/{contractId}/usage-grants",
+      "contextRef": "d66edb68-d7ae-58c3-aed4-59ffab2ceba1",
+      "tier": "smoke",
+      "dependsOn": [
+        "signContractApiSubscription"
+      ],
+      "dependsOnDomainSeeds": false,
+      "digest": "sha256:692c83c2fb5e8a8f41a77e9b62b0cb78bd75145c9bc4bdeabea009c9cc2a7b2e",
+      "file": ".evidence/acceptance/index/slices/requestRequestUsageGrant.json"
+    },
+    {
+      "sliceKey": "requestRequestUsagePayment",
+      "routeId": "route.request.c65d40c2-240c-5a81-a194-c8274d64631a",
+      "method": "POST",
+      "path": "/api-subscriptions/{contractId}/usage-payment",
+      "contextRef": "d66edb68-d7ae-58c3-aed4-59ffab2ceba1",
+      "tier": "smoke",
+      "dependsOn": [
+        "confirmConfirmationStatement"
+      ],
+      "dependsOnDomainSeeds": false,
+      "digest": "sha256:3ebfd3dd74fc1e64c8c972e516cb373beca4b9969d6705ecc8f8ed657101731a",
+      "file": ".evidence/acceptance/index/slices/requestRequestUsagePayment.json"
+    },
+    {
+      "sliceKey": "signContractApiSubscription",
+      "routeId": "route.sign.c7596d5f-63ca-5493-ae49-26788960654d",
+      "method": "POST",
+      "path": "/api-subscriptions",
+      "contextRef": "d66edb68-d7ae-58c3-aed4-59ffab2ceba1",
+      "tier": "smoke",
+      "dependsOn": [],
+      "dependsOnDomainSeeds": false,
+      "digest": "sha256:e4dbe5bc9596acab52eaa7b40ccc5977fc1ab65a653a6ac7353271834d71ae79",
+      "file": ".evidence/acceptance/index/slices/signContractApiSubscription.json"
+    }
+  ],
+  "gates": {
+    "smoke": "(cd .evidence/acceptance && npx @usebruno/cli run 00-smoke -r --env test --bail)",
+    "happy": "(cd .evidence/acceptance && npx @usebruno/cli run 10-happy-path -r --env test)",
+    "ruleCounterexamples": "(cd .evidence/acceptance && npx @usebruno/cli run 20-rule-counterexamples -r --env test)",
+    "full": "(cd .evidence/acceptance && npx @usebruno/cli run 00-smoke 10-happy-path 20-rule-counterexamples 30-derived-neg -r --env test)"
+  },
+  "flowIsolation": "Tier commands require per-flow ledger isolation. If isolation is manual, run one generated flow folder at a time with --env test and reset the ledger before the next folder. A null command means no flows in that gate.",
+  "unexercisedPostRoutes": [],
+  "limitations": [
+    "派生属性 request.suspension.expired_at、confirmation.arrears.paid_minor、confirmation.statement.total_units、confirmation.statement.overage_units、confirmation.statement.amount_minor、confirmation.usage-payment.paid_minor、request.billing.expired_at、request.usage-grant.expired_at、request.arrears.expired_at、request.usage-payment.expired_at 需要服务端的规则运行时求值，本契约只声明其来源。"
+  ]
+}

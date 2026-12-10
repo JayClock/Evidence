@@ -1,0 +1,22 @@
+{
+  "description": "计费服务确认补缴到账。",
+  "summary": "delinquent-suspend-and-restore#collected",
+  "value": {
+    "_links": {
+      "curies": [
+        {
+          "href": "https://evidence.local/rels/{rel}",
+          "name": "ev",
+          "templated": true
+        }
+      ],
+      "self": {
+        "href": "/arrears-confirmations/{arrearsConfirmationId}",
+        "templated": true
+      }
+    },
+    "confirmed_at": "2026-10-02T10:00:00Z",
+    "id": "delinquent-suspend-and-restore-collected",
+    "paid_minor": 400
+  }
+}

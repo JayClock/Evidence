@@ -1,0 +1,10 @@
+{
+  "type": "entity",
+  "id": "a8359a02-949a-5476-a85d-ee02bf3d5750",
+  "category": "role",
+  "kind": "party",
+  "key": "role.venue",
+  "name": "Venue Host",
+  "label": "场地方",
+  "contextRef": "64124c83-d61a-5260-a54f-b5196d34bb8d"
+}

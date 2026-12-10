@@ -1,0 +1,23 @@
+{
+  "description": "申请人引用原拒赔决定，补交同事故票据并请求复议。",
+  "summary": "rejected-and-reconsidered-claim#appeal",
+  "value": {
+    "_links": {
+      "curies": [
+        {
+          "href": "https://evidence.local/rels/{rel}",
+          "name": "ev",
+          "templated": true
+        }
+      ],
+      "self": {
+        "href": "/assessments/{assessmentId}",
+        "templated": true
+      }
+    },
+    "expired_at": "2026-09-05T10:00:00Z",
+    "id": "rejected-and-reconsidered-claim-appeal",
+    "reconsideration": true,
+    "started_at": "2026-09-04T10:00:00Z"
+  }
+}

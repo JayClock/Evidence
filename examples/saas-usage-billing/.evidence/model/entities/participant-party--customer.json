@@ -1,0 +1,26 @@
+{
+  "type": "entity",
+  "id": "482dfe0b-2a29-54a9-a7e4-3618aabd5e43",
+  "category": "participant",
+  "kind": "party",
+  "key": "party.customer",
+  "name": "Enterprise Client",
+  "label": "企业客户",
+  "contextRef": "e82c437a-2509-5c9f-ac09-4b4baf3e17ee",
+  "attributes": [
+    {
+      "name": "id",
+      "label": "编号",
+      "meaning": "编号",
+      "valueType": "id",
+      "required": true
+    },
+    {
+      "name": "display_name",
+      "label": "名称",
+      "meaning": "名称",
+      "valueType": "string",
+      "required": true
+    }
+  ]
+}

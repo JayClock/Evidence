@@ -1,0 +1,51 @@
+{
+  "type": "entity",
+  "id": "8d00fd6a-8eaf-5b06-a82d-79d5b952163f",
+  "category": "role",
+  "kind": "domain",
+  "key": "role.availability-allocator",
+  "name": "Availability Allocator",
+  "label": "场地库存分配器",
+  "contextRef": "64124c83-d61a-5260-a54f-b5196d34bb8d",
+  "capabilities": [
+    {
+      "name": "hold_slot",
+      "label": "锁定指定档期",
+      "description": "核对档期余量，临时占位并返回占位凭证编号。",
+      "inputs": [
+        {
+          "name": "slot_id",
+          "label": "场地档期编号",
+          "meaning": "场地档期编号",
+          "valueType": "id",
+          "required": true
+        },
+        {
+          "name": "check_in_at",
+          "label": "预约使用时间",
+          "meaning": "预约使用时间",
+          "valueType": "timestamp",
+          "required": true
+        }
+      ],
+      "outputs": [
+        {
+          "name": "hold_id",
+          "label": "占位编号",
+          "meaning": "占位编号",
+          "valueType": "id",
+          "required": true
+        }
+      ],
+      "errors": [
+        {
+          "code": "SLOT_UNAVAILABLE",
+          "label": "档期已满",
+          "httpStatus": 409,
+          "retryable": false
+        }
+      ],
+      "idempotency": "natural-key"
+    }
+  ]
+}

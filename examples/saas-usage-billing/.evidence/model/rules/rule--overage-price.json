@@ -1,0 +1,22 @@
+{
+  "type": "rule",
+  "id": "rule.overage-price",
+  "kind": "derivation",
+  "label": "超额前 100 单位按首档，余量按次档计费",
+  "description": "超额前 100 单位按首档，余量按次档计费",
+  "contextRef": "d66edb68-d7ae-58c3-aed4-59ffab2ceba1",
+  "bindings": {
+    "billed": {
+      "ref": "e6239336-288f-59ed-a143-af258cb33303"
+    },
+    "sub": {
+      "ref": "c7596d5f-63ca-5493-ae49-26788960654d"
+    }
+  },
+  "expression": "billed.overage_units <= 100 ? billed.overage_units * sub.tier_one_rate : 100 * sub.tier_one_rate + (billed.overage_units - 100) * sub.tier_two_rate",
+  "resultType": "int",
+  "target": {
+    "entityRef": "e6239336-288f-59ed-a143-af258cb33303",
+    "attribute": "amount_minor"
+  }
+}

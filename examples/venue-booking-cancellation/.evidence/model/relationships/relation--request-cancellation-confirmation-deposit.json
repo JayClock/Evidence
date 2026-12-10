@@ -1,0 +1,16 @@
+{
+  "type": "relationship",
+  "id": "relation.request.cancellation-confirmation.deposit",
+  "kind": "references",
+  "sourceRef": "57a65853-3b10-507d-ae3f-6bcfce95aaa1",
+  "targetRef": "a8da6f79-008f-503c-a084-bcc73af0c4e0",
+  "label": "退改时引用押金到账凭证",
+  "sourceCardinality": {
+    "min": 0,
+    "max": 1
+  },
+  "targetCardinality": {
+    "min": 1,
+    "max": 1
+  }
+}

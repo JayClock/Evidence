@@ -1,0 +1,22 @@
+{
+  "description": "核赔员要求提交维修票据。",
+  "summary": "approved-claim-payout#invoice-request",
+  "value": {
+    "_links": {
+      "curies": [
+        {
+          "href": "https://evidence.local/rels/{rel}",
+          "name": "ev",
+          "templated": true
+        }
+      ],
+      "self": {
+        "href": "/invoice-verification-requests/{invoiceVerificationRequestId}",
+        "templated": true
+      }
+    },
+    "expired_at": "2026-09-05T09:00:00Z",
+    "id": "approved-claim-payout-invoice-request",
+    "started_at": "2026-09-04T09:00:00Z"
+  }
+}

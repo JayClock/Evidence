@@ -1,0 +1,47 @@
+{
+  "type": "entity",
+  "id": "74042a2d-123f-56fa-ae9d-69f7a1885297",
+  "category": "evidence",
+  "kind": "fulfillment_request",
+  "key": "request.assessment",
+  "name": "Claim Review Request",
+  "label": "核赔审查申请",
+  "contextRef": "42ded521-cfd9-5647-ae99-fa77b06d7084",
+  "responsibleRoleRef": "71601a4b-caad-51f5-adf5-8a307f178c27",
+  "fulfillmentAction": "核对与该次报案对应的定损和票据，给出核赔结论",
+  "attributes": [
+    {
+      "name": "id",
+      "label": "凭证编号",
+      "meaning": "凭证编号",
+      "valueType": "id",
+      "required": true
+    },
+    {
+      "name": "started_at",
+      "label": "发起时间",
+      "meaning": "发起时间",
+      "valueType": "timestamp",
+      "required": true,
+      "keyData": true,
+      "timeRole": "start"
+    },
+    {
+      "name": "expired_at",
+      "label": "截止时间",
+      "meaning": "截止时间",
+      "valueType": "timestamp",
+      "required": true,
+      "keyData": true,
+      "timeRole": "deadline",
+      "derivedByRuleRef": "rule.assessment-deadline"
+    },
+    {
+      "name": "reconsideration",
+      "label": "是否为补件复议",
+      "meaning": "是否为补件复议",
+      "valueType": "bool",
+      "required": true
+    }
+  ]
+}

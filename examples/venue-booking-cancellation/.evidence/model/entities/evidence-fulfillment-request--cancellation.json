@@ -1,0 +1,47 @@
+{
+  "type": "entity",
+  "id": "57a65853-3b10-507d-ae3f-6bcfce95aaa1",
+  "category": "evidence",
+  "kind": "fulfillment_request",
+  "key": "request.cancellation",
+  "name": "Cancellation Request",
+  "label": "预订退改申请",
+  "contextRef": "64124c83-d61a-5260-a54f-b5196d34bb8d",
+  "responsibleRoleRef": "03c3b18c-5024-5299-a35a-e9b0d740ee33",
+  "fulfillmentAction": "按提出时间核对退改档位并返还可退押金",
+  "attributes": [
+    {
+      "name": "id",
+      "label": "凭证编号",
+      "meaning": "凭证编号",
+      "valueType": "id",
+      "required": true
+    },
+    {
+      "name": "started_at",
+      "label": "发起时间",
+      "meaning": "发起时间",
+      "valueType": "timestamp",
+      "required": true,
+      "keyData": true,
+      "timeRole": "start"
+    },
+    {
+      "name": "expired_at",
+      "label": "截止时间",
+      "meaning": "截止时间",
+      "valueType": "timestamp",
+      "required": true,
+      "keyData": true,
+      "timeRole": "deadline",
+      "derivedByRuleRef": "rule.cancellation-deadline"
+    },
+    {
+      "name": "no_show",
+      "label": "未到场",
+      "meaning": "未到场",
+      "valueType": "bool",
+      "required": true
+    }
+  ]
+}

@@ -1,0 +1,21 @@
+{
+  "description": "保险公司确认受理，同一保单只允许受理本次事故。",
+  "summary": "approved-claim-payout#accepted",
+  "value": {
+    "_links": {
+      "curies": [
+        {
+          "href": "https://evidence.local/rels/{rel}",
+          "name": "ev",
+          "templated": true
+        }
+      ],
+      "self": {
+        "href": "/claim-intakes/{claimIntakeId}",
+        "templated": true
+      }
+    },
+    "confirmed_at": "2026-09-02T12:00:00Z",
+    "id": "approved-claim-payout-accepted"
+  }
+}

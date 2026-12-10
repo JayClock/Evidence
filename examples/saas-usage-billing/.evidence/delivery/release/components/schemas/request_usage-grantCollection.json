@@ -1,0 +1,33 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "_embedded": {
+      "additionalProperties": false,
+      "properties": {
+        "ev:usage-grants": {
+          "items": {
+            "$ref": "./request_usage-grantSummary.json"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "ev:usage-grants"
+      ],
+      "type": "object"
+    },
+    "_links": {
+      "$ref": "./HALLinks.json"
+    },
+    "total": {
+      "minimum": 0,
+      "type": "integer"
+    }
+  },
+  "required": [
+    "_links",
+    "_embedded",
+    "total"
+  ],
+  "type": "object"
+}

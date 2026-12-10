@@ -1,4 +1,3 @@
-import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import { expect, it } from 'vitest';
 import {
@@ -12,13 +11,20 @@ import { createModelSession } from '@evidence/model-session';
 import { projectAcceptanceTests } from '@evidence/acceptance-compiler';
 import { runScopedStubFixture } from '../support/scopedStubFixture.js';
 import { readAcceptanceSuite } from '../../src/suite/io.js';
-import { loadExample, step } from '../support/fulfillmentExamples.js';
+import {
+  exampleRoot,
+  loadExample,
+  step,
+} from '../support/fulfillmentExamples.js';
 
 it.each([
   'column-subscription',
   'commodity-rfp',
   'freight-dispatch',
-  'home-renovation',
+  'home-renovation', // Historical multi-entry regression fixture.
+  'insurance-claim',
+  'saas-usage-billing',
+  'venue-booking-cancellation',
   'performance-agreement',
   'sprint-delivery',
   'video-vip-membership',
@@ -50,9 +56,7 @@ it.each([
           ).toBe(true);
       }
     }
-    const workspaceRoot = fileURLToPath(
-      new URL(`../../../../examples/${name}`, import.meta.url),
-    );
+    const workspaceRoot = exampleRoot(name);
     const suitePath = path.join(workspaceRoot, '.evidence/acceptance');
     const published = await readAcceptanceSuite(suitePath);
     expect(published.flows).toEqual(

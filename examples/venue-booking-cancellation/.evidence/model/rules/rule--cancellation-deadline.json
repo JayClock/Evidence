@@ -1,0 +1,19 @@
+{
+  "type": "rule",
+  "id": "rule.cancellation-deadline",
+  "kind": "derivation",
+  "label": "预订退改申请的办理时限",
+  "description": "预订退改申请的办理时限",
+  "contextRef": "64124c83-d61a-5260-a54f-b5196d34bb8d",
+  "bindings": {
+    "request": {
+      "ref": "57a65853-3b10-507d-ae3f-6bcfce95aaa1"
+    }
+  },
+  "expression": "request.started_at + duration('24h')",
+  "resultType": "timestamp",
+  "target": {
+    "entityRef": "57a65853-3b10-507d-ae3f-6bcfce95aaa1",
+    "attribute": "expired_at"
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "type": "relationship",
+  "id": "relation.confirmation.invoice-verification-request.invoice-verification",
+  "kind": "references",
+  "sourceRef": "533b66c0-7261-5e4c-a496-81f0e3a6fd0e",
+  "targetRef": "1f652a3e-8944-582b-af8d-29c699ff1ad6",
+  "label": "凭维修票据核验回执确认维修票据核验申请",
+  "sourceCardinality": {
+    "min": 0,
+    "max": 1
+  },
+  "targetCardinality": {
+    "min": 1,
+    "max": 1
+  }
+}

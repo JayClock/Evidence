@@ -1,0 +1,19 @@
+{
+  "type": "rule",
+  "id": "rule.deposit-deadline",
+  "kind": "derivation",
+  "label": "押金支付申请的办理时限",
+  "description": "押金支付申请的办理时限",
+  "contextRef": "64124c83-d61a-5260-a54f-b5196d34bb8d",
+  "bindings": {
+    "request": {
+      "ref": "4a753228-c420-5c82-af74-684f9833900c"
+    }
+  },
+  "expression": "request.started_at + duration('24h')",
+  "resultType": "timestamp",
+  "target": {
+    "entityRef": "4a753228-c420-5c82-af74-684f9833900c",
+    "attribute": "expired_at"
+  }
+}

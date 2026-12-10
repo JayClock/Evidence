@@ -1,0 +1,19 @@
+{
+  "type": "rule",
+  "id": "rule.payout-deadline",
+  "kind": "derivation",
+  "label": "理赔打款申请的办理时限",
+  "description": "理赔打款申请的办理时限",
+  "contextRef": "42ded521-cfd9-5647-ae99-fa77b06d7084",
+  "bindings": {
+    "request": {
+      "ref": "ba822cb8-72ff-517e-a56e-9ec23ca9ab52"
+    }
+  },
+  "expression": "request.started_at + duration('24h')",
+  "resultType": "timestamp",
+  "target": {
+    "entityRef": "ba822cb8-72ff-517e-a56e-9ec23ca9ab52",
+    "attribute": "expired_at"
+  }
+}

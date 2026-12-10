@@ -1,0 +1,234 @@
+{
+  "get": {
+    "operationId": "read-from-contract.coverageRequestClaim",
+    "parameters": [
+      {
+        "in": "path",
+        "name": "contractId",
+        "required": true,
+        "schema": {
+          "type": "string"
+        }
+      }
+    ],
+    "responses": {
+      "200": {
+        "content": {
+          "application/hal+json": {
+            "examples": {
+              "route_read-from-contract_coverage_request_claim_approved-claim-payout_claim_1": {
+                "$ref": "../components/examples/route_read-from-contract_coverage_request_claim_approved-claim-payout_claim_1_77236b793aee.json"
+              },
+              "route_read-from-contract_coverage_request_claim_rejected-and-reconsidered-claim_claim_2": {
+                "$ref": "../components/examples/route_read-from-contract_coverage_request_claim_rejected-and-reconsidered-claim_claim_2_e1467e1c035f.json"
+              }
+            },
+            "schema": {
+              "$ref": "../components/schemas/request_claim.json"
+            }
+          }
+        },
+        "description": "读取资源详情",
+        "headers": {
+          "Cache-Control": {
+            "description": "当前业务表示的缓存策略。",
+            "required": true,
+            "schema": {
+              "const": "private, no-cache",
+              "type": "string"
+            }
+          },
+          "Vary": {
+            "description": "影响响应选择的请求头（字段名不区分大小写）。",
+            "required": true,
+            "schema": {
+              "example": "Accept",
+              "type": "string"
+            }
+          }
+        }
+      },
+      "401": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "../components/schemas/ErrorResponse.json"
+            }
+          }
+        },
+        "description": "缺少有效的认证凭据"
+      },
+      "403": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "../components/schemas/ErrorResponse.json"
+            }
+          }
+        },
+        "description": "调用方业务角色无权执行此操作"
+      },
+      "404": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "../components/schemas/ErrorResponse.json"
+            }
+          }
+        },
+        "description": "资源不存在"
+      }
+    },
+    "security": [
+      {
+        "ActorHeader": [],
+        "RoleHeader": []
+      }
+    ],
+    "summary": "读取资源详情",
+    "tags": [
+      "flow:queries"
+    ]
+  },
+  "post": {
+    "operationId": "requestRequestClaim",
+    "parameters": [
+      {
+        "in": "path",
+        "name": "contractId",
+        "required": true,
+        "schema": {
+          "type": "string"
+        }
+      }
+    ],
+    "requestBody": {
+      "content": {
+        "application/json": {
+          "examples": {
+            "route_request_request_claim_approved-claim-payout_claim_1": {
+              "$ref": "../components/examples/route_request_request_claim_approved-claim-payout_claim_1_40f39c8f499a.json"
+            },
+            "route_request_request_claim_rejected-and-reconsidered-claim_claim_2": {
+              "$ref": "../components/examples/route_request_request_claim_rejected-and-reconsidered-claim_claim_2_43a46717f5e7.json"
+            }
+          },
+          "schema": {
+            "additionalProperties": false,
+            "properties": {
+              "accident_code": {
+                "description": "事故编号",
+                "type": "string"
+              }
+            },
+            "required": [
+              "accident_code"
+            ],
+            "type": "object"
+          }
+        }
+      },
+      "required": true
+    },
+    "responses": {
+      "201": {
+        "content": {
+          "application/hal+json": {
+            "examples": {
+              "route_request_request_claim_approved-claim-payout_claim_1": {
+                "$ref": "../components/examples/route_request_request_claim_approved-claim-payout_claim_1_365225773480.json"
+              },
+              "route_request_request_claim_rejected-and-reconsidered-claim_claim_2": {
+                "$ref": "../components/examples/route_request_request_claim_rejected-and-reconsidered-claim_claim_2_d15539b050f2.json"
+              }
+            },
+            "schema": {
+              "$ref": "../components/schemas/request_claim.json"
+            }
+          }
+        },
+        "description": "发起理赔申请，开启一个有截止时间的履约窗口",
+        "headers": {
+          "Location": {
+            "description": "新凭证地址",
+            "required": true,
+            "schema": {
+              "format": "uri-reference",
+              "type": "string"
+            }
+          }
+        }
+      },
+      "400": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "../components/schemas/ErrorResponse.json"
+            }
+          }
+        },
+        "description": "请求语法或媒体类型无效"
+      },
+      "401": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "../components/schemas/ErrorResponse.json"
+            }
+          }
+        },
+        "description": "缺少有效的认证凭据"
+      },
+      "403": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "../components/schemas/ErrorResponse.json"
+            }
+          }
+        },
+        "description": "调用方业务角色无权执行此操作"
+      },
+      "404": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "../components/schemas/ErrorResponse.json"
+            }
+          }
+        },
+        "description": "资源不存在"
+      },
+      "409": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "../components/schemas/ErrorResponse.json"
+            }
+          }
+        },
+        "description": "业务窗口已关闭或资源状态冲突"
+      },
+      "422": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "../components/schemas/ErrorResponse.json"
+            }
+          }
+        },
+        "description": "输入内容或业务角色不成立"
+      }
+    },
+    "security": [
+      {
+        "ActorHeader": [],
+        "RoleHeader": []
+      }
+    ],
+    "summary": "发起理赔申请，开启一个有截止时间的履约窗口",
+    "tags": [
+      "flow:fulfillment"
+    ]
+  }
+}

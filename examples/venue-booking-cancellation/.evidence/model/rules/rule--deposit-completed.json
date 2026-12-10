@@ -1,0 +1,23 @@
+{
+  "type": "rule",
+  "id": "rule.deposit-completed",
+  "kind": "completion",
+  "label": "押金须在支付窗口内到账",
+  "description": "押金须在支付窗口内到账",
+  "contextRef": "64124c83-d61a-5260-a54f-b5196d34bb8d",
+  "bindings": {
+    "payment": {
+      "ref": "4a753228-c420-5c82-af74-684f9833900c"
+    },
+    "paid": {
+      "ref": "a8da6f79-008f-503c-a084-bcc73af0c4e0"
+    }
+  },
+  "expression": "paid.confirmed_at <= payment.expired_at",
+  "resultType": "bool",
+  "trigger": {
+    "event": "on_emit",
+    "subjectRef": "a8da6f79-008f-503c-a084-bcc73af0c4e0",
+    "requestRef": "4a753228-c420-5c82-af74-684f9833900c"
+  }
+}

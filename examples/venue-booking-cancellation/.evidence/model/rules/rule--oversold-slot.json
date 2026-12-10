@@ -1,0 +1,22 @@
+{
+  "type": "rule",
+  "id": "rule.oversold-slot",
+  "kind": "breach",
+  "label": "到场核销窗口结束，场地方仍未交付可用场地",
+  "description": "到场核销窗口结束，场地方仍未交付可用场地",
+  "contextRef": "64124c83-d61a-5260-a54f-b5196d34bb8d",
+  "bindings": {
+    "visit": {
+      "ref": "09524520-f28d-5838-a312-ff4045219d8b"
+    },
+    "asOf": {
+      "type": "timestamp"
+    }
+  },
+  "expression": "asOf > visit.expired_at",
+  "resultType": "bool",
+  "trigger": {
+    "event": "on_deadline",
+    "subjectRef": "09524520-f28d-5838-a312-ff4045219d8b"
+  }
+}

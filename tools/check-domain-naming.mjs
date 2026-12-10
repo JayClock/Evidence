@@ -15,7 +15,9 @@ const examples = join(root, 'examples');
 const counts = new Map([
   ['column-subscription', 62],
   ['commodity-rfp', 27],
-  ['home-renovation', 23],
+  ['venue-booking-cancellation', 18],
+  ['saas-usage-billing', 19],
+  ['insurance-claim', 23],
   ['multi-channel-retail', 29],
   ['sprint-delivery', 12],
   ['video-vip-membership', 30],

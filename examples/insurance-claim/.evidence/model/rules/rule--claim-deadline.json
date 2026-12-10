@@ -1,0 +1,19 @@
+{
+  "type": "rule",
+  "id": "rule.claim-deadline",
+  "kind": "derivation",
+  "label": "理赔申请的办理时限",
+  "description": "理赔申请的办理时限",
+  "contextRef": "42ded521-cfd9-5647-ae99-fa77b06d7084",
+  "bindings": {
+    "request": {
+      "ref": "dc3625e2-fa8c-532d-aaa6-2210fe2ec88d"
+    }
+  },
+  "expression": "request.started_at + duration('24h')",
+  "resultType": "timestamp",
+  "target": {
+    "entityRef": "dc3625e2-fa8c-532d-aaa6-2210fe2ec88d",
+    "attribute": "expired_at"
+  }
+}

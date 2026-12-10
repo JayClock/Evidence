@@ -1,0 +1,57 @@
+{
+  "type": "entity",
+  "id": "1dcbb507-0f46-586b-a9a2-22804d0fb6aa",
+  "category": "evidence",
+  "kind": "other_evidence",
+  "key": "evidence.repair-invoice",
+  "name": "Repair Invoice",
+  "label": "维修费用票据",
+  "contextRef": "42ded521-cfd9-5647-ae99-fa77b06d7084",
+  "responsibleRoleRef": "71601a4b-caad-51f5-adf5-8a307f178c27",
+  "attributes": [
+    {
+      "name": "id",
+      "label": "凭证编号",
+      "meaning": "凭证编号",
+      "valueType": "id",
+      "required": true
+    },
+    {
+      "name": "created_at",
+      "label": "材料出具时间",
+      "meaning": "材料出具时间",
+      "valueType": "timestamp",
+      "required": true,
+      "timeRole": "occurrence",
+      "keyData": true
+    },
+    {
+      "name": "archive_ref",
+      "label": "原件归档编号",
+      "meaning": "原件归档编号",
+      "valueType": "id",
+      "required": true
+    },
+    {
+      "name": "accident_code",
+      "label": "事故编号",
+      "meaning": "事故编号",
+      "valueType": "id",
+      "required": true
+    },
+    {
+      "name": "issuer",
+      "label": "维修票据出具方",
+      "meaning": "维修票据出具方",
+      "valueType": "string",
+      "required": true
+    },
+    {
+      "name": "invoice_minor",
+      "label": "票据核定金额（分）",
+      "meaning": "票据核定金额（分）",
+      "valueType": "int",
+      "required": true
+    }
+  ]
+}

@@ -1,0 +1,38 @@
+{
+  "type": "rule",
+  "id": "rule.quota-cap",
+  "kind": "precondition",
+  "label": "同账期已用额度加本次申请不得超过硬上限",
+  "description": "同账期已用额度加本次申请不得超过硬上限",
+  "contextRef": "d66edb68-d7ae-58c3-aed4-59ffab2ceba1",
+  "bindings": {
+    "sub": {
+      "ref": "c7596d5f-63ca-5493-ae49-26788960654d"
+    },
+    "use": {
+      "ref": "be7764ca-6a00-5394-ae30-a34b0b7927f5"
+    },
+    "receipts": {
+      "ref": "02aef249-c4dc-5ec5-aba3-29bb08c6c800",
+      "cardinality": "many"
+    }
+  },
+  "expression": "use.units > 0 && use.units + receipts.filter(r, r.cycle == use.cycle).map(r, r.units).sum() <= sub.limit",
+  "resultType": "bool",
+  "trigger": {
+    "event": "before_emit",
+    "subjectRef": "be7764ca-6a00-5394-ae30-a34b0b7927f5"
+  },
+  "counterexamples": [
+    {
+      "id": "quota-exhausted",
+      "title": "申请量超过账期硬上限",
+      "storyId": "within-quota-and-overage-paid",
+      "atStepId": "grant-extra",
+      "inputs": {
+        "units": 500
+      },
+      "expectedStatus": 409
+    }
+  ]
+}

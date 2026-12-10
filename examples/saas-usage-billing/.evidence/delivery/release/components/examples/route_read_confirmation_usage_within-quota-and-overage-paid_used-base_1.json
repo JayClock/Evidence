@@ -1,0 +1,23 @@
+{
+  "description": "登记第一笔 80 单位用量凭证。",
+  "summary": "within-quota-and-overage-paid#used-base",
+  "value": {
+    "_links": {
+      "curies": [
+        {
+          "href": "https://evidence.local/rels/{rel}",
+          "name": "ev",
+          "templated": true
+        }
+      ],
+      "self": {
+        "href": "/usages/{usageId}",
+        "templated": true
+      }
+    },
+    "confirmed_at": "2026-09-02T10:00:00Z",
+    "cycle": "2026-09",
+    "id": "within-quota-and-overage-paid-used-base",
+    "units": 80
+  }
+}

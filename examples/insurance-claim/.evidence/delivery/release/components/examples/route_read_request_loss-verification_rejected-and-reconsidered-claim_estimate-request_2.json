@@ -1,0 +1,22 @@
+{
+  "description": "申请核验独立机构出具的定损单。",
+  "summary": "rejected-and-reconsidered-claim#estimate-request",
+  "value": {
+    "_links": {
+      "curies": [
+        {
+          "href": "https://evidence.local/rels/{rel}",
+          "name": "ev",
+          "templated": true
+        }
+      ],
+      "self": {
+        "href": "/loss-verification-requests/{lossVerificationRequestId}",
+        "templated": true
+      }
+    },
+    "expired_at": "2026-09-04T09:00:00Z",
+    "id": "rejected-and-reconsidered-claim-estimate-request",
+    "started_at": "2026-09-03T09:00:00Z"
+  }
+}

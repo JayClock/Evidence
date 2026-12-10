@@ -1,0 +1,35 @@
+meta {
+  name: delinquent-suspend-and-restore__neg__restore__input-forbidden-field-confirmed_at#reject
+  type: http
+  seq: 21
+}
+
+post {
+  url: {{host}}/api-subscriptions/{{capture_65_1_1}}/arrears/confirmation/restoration
+  body: json
+  auth: none
+}
+
+headers {
+  Accept: application/hal+json, application/json
+  Content-Type: application/json
+  x-evidence-role: 5fecb0f7-e2f7-54b9-af44-e58885d4a402
+  x-evidence-actor: primary
+  x-evidence-asof: {{asOf_14}}
+}
+
+body:json {
+  {
+    "confirmed_at": "forged-value"
+  }
+}
+
+assert {
+  res.status: eq 422
+  res.body?.code: eq "input.forbiddenField"
+}
+
+settings {
+  followRedirects: false
+  timeout: 5000
+}

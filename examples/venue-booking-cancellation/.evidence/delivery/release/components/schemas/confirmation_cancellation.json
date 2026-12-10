@@ -1,0 +1,136 @@
+{
+  "additionalProperties": false,
+  "description": "读取资源详情",
+  "examples": [
+    {
+      "_links": {
+        "curies": [
+          {
+            "href": "https://evidence.local/rels/{rel}",
+            "name": "ev",
+            "templated": true
+          }
+        ],
+        "self": {
+          "href": "/cancellation-confirmations/{cancellationConfirmationId}",
+          "templated": true
+        }
+      },
+      "charge_minor": 0,
+      "confirmed_at": "2026-09-03T09:00:00Z",
+      "id": "free-cancel-before-72h-refunded",
+      "refund_minor": 80000
+    },
+    {
+      "_links": {
+        "curies": [
+          {
+            "href": "https://evidence.local/rels/{rel}",
+            "name": "ev",
+            "templated": true
+          }
+        ],
+        "self": {
+          "href": "/cancellation-confirmations/{cancellationConfirmationId}",
+          "templated": true
+        }
+      },
+      "charge_minor": 40000,
+      "confirmed_at": "2026-09-05T09:00:00Z",
+      "id": "half-charge-at-24h-refunded",
+      "refund_minor": 40000
+    },
+    {
+      "_links": {
+        "curies": [
+          {
+            "href": "https://evidence.local/rels/{rel}",
+            "name": "ev",
+            "templated": true
+          }
+        ],
+        "self": {
+          "href": "/cancellation-confirmations/{cancellationConfirmationId}",
+          "templated": true
+        }
+      },
+      "charge_minor": 80000,
+      "confirmed_at": "2026-09-05T20:00:00Z",
+      "id": "late-cancel-within-24h-refunded",
+      "refund_minor": 0
+    },
+    {
+      "_links": {
+        "curies": [
+          {
+            "href": "https://evidence.local/rels/{rel}",
+            "name": "ev",
+            "templated": true
+          }
+        ],
+        "self": {
+          "href": "/cancellation-confirmations/{cancellationConfirmationId}",
+          "templated": true
+        }
+      },
+      "charge_minor": 80000,
+      "confirmed_at": "2026-09-06T12:00:00Z",
+      "id": "no-show-refunded",
+      "refund_minor": 0
+    }
+  ],
+  "properties": {
+    "_links": {
+      "$ref": "./HALLinks.json"
+    },
+    "charge_minor": {
+      "anyOf": [
+        {
+          "maximum": 9007199254740991,
+          "minimum": -9007199254740991,
+          "type": "integer"
+        },
+        {
+          "pattern": "^(?:0|-?[1-9][0-9]*)$",
+          "type": "string"
+        }
+      ],
+      "description": "退改扣款（分）",
+      "readOnly": true
+    },
+    "confirmed_at": {
+      "description": "确认时间",
+      "format": "date-time",
+      "readOnly": true,
+      "type": "string"
+    },
+    "id": {
+      "description": "凭证编号",
+      "readOnly": true,
+      "type": "string"
+    },
+    "refund_minor": {
+      "anyOf": [
+        {
+          "maximum": 9007199254740991,
+          "minimum": -9007199254740991,
+          "type": "integer"
+        },
+        {
+          "pattern": "^(?:0|-?[1-9][0-9]*)$",
+          "type": "string"
+        }
+      ],
+      "description": "退回押金（分）",
+      "readOnly": true
+    }
+  },
+  "required": [
+    "id",
+    "confirmed_at",
+    "charge_minor",
+    "refund_minor",
+    "_links"
+  ],
+  "type": "object"
+}

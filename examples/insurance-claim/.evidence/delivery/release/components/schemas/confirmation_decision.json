@@ -1,0 +1,114 @@
+{
+  "additionalProperties": false,
+  "description": "读取资源详情",
+  "examples": [
+    {
+      "_links": {
+        "curies": [
+          {
+            "href": "https://evidence.local/rels/{rel}",
+            "name": "ev",
+            "templated": true
+          }
+        ],
+        "self": {
+          "href": "/decisions/{decisionId}",
+          "templated": true
+        }
+      },
+      "amount_minor": 500000,
+      "approved": true,
+      "confirmed_at": "2026-09-05T09:00:00Z",
+      "id": "approved-claim-payout-approved",
+      "reason": "材料齐备，按保单限额赔付"
+    },
+    {
+      "_links": {
+        "curies": [
+          {
+            "href": "https://evidence.local/rels/{rel}",
+            "name": "ev",
+            "templated": true
+          }
+        ],
+        "self": {
+          "href": "/decisions/{decisionId}",
+          "templated": true
+        }
+      },
+      "amount_minor": 0,
+      "approved": false,
+      "confirmed_at": "2026-09-03T11:00:00Z",
+      "id": "rejected-and-reconsidered-claim-denied",
+      "reason": "缺少费用票据"
+    },
+    {
+      "_links": {
+        "curies": [
+          {
+            "href": "https://evidence.local/rels/{rel}",
+            "name": "ev",
+            "templated": true
+          }
+        ],
+        "self": {
+          "href": "/decisions/{decisionId}",
+          "templated": true
+        }
+      },
+      "amount_minor": 280000,
+      "approved": true,
+      "confirmed_at": "2026-09-05T09:00:00Z",
+      "id": "rejected-and-reconsidered-claim-approved",
+      "reason": "补件有效"
+    }
+  ],
+  "properties": {
+    "_links": {
+      "$ref": "./HALLinks.json"
+    },
+    "amount_minor": {
+      "anyOf": [
+        {
+          "maximum": 9007199254740991,
+          "minimum": -9007199254740991,
+          "type": "integer"
+        },
+        {
+          "pattern": "^(?:0|-?[1-9][0-9]*)$",
+          "type": "string"
+        }
+      ],
+      "description": "核准赔付（分）",
+      "readOnly": true
+    },
+    "approved": {
+      "description": "是否批准",
+      "type": "boolean"
+    },
+    "confirmed_at": {
+      "description": "确认时间",
+      "format": "date-time",
+      "readOnly": true,
+      "type": "string"
+    },
+    "id": {
+      "description": "凭证编号",
+      "readOnly": true,
+      "type": "string"
+    },
+    "reason": {
+      "description": "核赔结论依据",
+      "type": "string"
+    }
+  },
+  "required": [
+    "id",
+    "confirmed_at",
+    "approved",
+    "reason",
+    "amount_minor",
+    "_links"
+  ],
+  "type": "object"
+}

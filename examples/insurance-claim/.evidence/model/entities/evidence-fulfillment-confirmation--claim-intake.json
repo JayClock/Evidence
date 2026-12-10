@@ -1,0 +1,29 @@
+{
+  "type": "entity",
+  "id": "1a1d172b-ed67-5126-a09f-d0d0063ba266",
+  "category": "evidence",
+  "kind": "fulfillment_confirmation",
+  "key": "confirmation.claim-intake",
+  "name": "Claim Intake Receipt",
+  "label": "理赔受理回执",
+  "contextRef": "42ded521-cfd9-5647-ae99-fa77b06d7084",
+  "responsibleRoleRef": "717fc96c-694d-5cd7-ae7a-323dfbc9049a",
+  "attributes": [
+    {
+      "name": "id",
+      "label": "凭证编号",
+      "meaning": "凭证编号",
+      "valueType": "id",
+      "required": true
+    },
+    {
+      "name": "confirmed_at",
+      "label": "确认时间",
+      "meaning": "确认时间",
+      "valueType": "timestamp",
+      "required": true,
+      "keyData": true,
+      "timeRole": "occurrence"
+    }
+  ]
+}

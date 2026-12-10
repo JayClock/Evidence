@@ -1,0 +1,16 @@
+{
+  "type": "relationship",
+  "id": "relation.request.cancellation-contract.venue-booking",
+  "kind": "references",
+  "sourceRef": "57a65853-3b10-507d-ae3f-6bcfce95aaa1",
+  "targetRef": "351bebaa-63ad-53cb-a866-66e24ea3bcd4",
+  "label": "依据上游凭证发出预订退改申请",
+  "sourceCardinality": {
+    "min": 0,
+    "max": 1
+  },
+  "targetCardinality": {
+    "min": 1,
+    "max": 1
+  }
+}

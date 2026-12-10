@@ -1,0 +1,40 @@
+{
+  "type": "entity",
+  "id": "09524520-f28d-5838-a312-ff4045219d8b",
+  "category": "evidence",
+  "kind": "fulfillment_request",
+  "key": "request.check-in",
+  "name": "Check In Request",
+  "label": "场地核销申请",
+  "contextRef": "64124c83-d61a-5260-a54f-b5196d34bb8d",
+  "responsibleRoleRef": "03c3b18c-5024-5299-a35a-e9b0d740ee33",
+  "fulfillmentAction": "在预约窗口交付所订场地并核销到场凭证",
+  "attributes": [
+    {
+      "name": "id",
+      "label": "凭证编号",
+      "meaning": "凭证编号",
+      "valueType": "id",
+      "required": true
+    },
+    {
+      "name": "started_at",
+      "label": "发起时间",
+      "meaning": "发起时间",
+      "valueType": "timestamp",
+      "required": true,
+      "keyData": true,
+      "timeRole": "start"
+    },
+    {
+      "name": "expired_at",
+      "label": "截止时间",
+      "meaning": "截止时间",
+      "valueType": "timestamp",
+      "required": true,
+      "keyData": true,
+      "timeRole": "deadline",
+      "derivedByRuleRef": "rule.check-in-deadline"
+    }
+  ]
+}

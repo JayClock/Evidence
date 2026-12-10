@@ -1,0 +1,42 @@
+{
+  "type": "rule",
+  "id": "rule.approve-only-with-evidence",
+  "kind": "precondition",
+  "label": "批准前必须收到同次事故的定损与费用票据",
+  "description": "批准前必须收到同次事故的定损与费用票据",
+  "contextRef": "42ded521-cfd9-5647-ae99-fa77b06d7084",
+  "bindings": {
+    "claim": {
+      "ref": "dc3625e2-fa8c-532d-aaa6-2210fe2ec88d"
+    },
+    "decision": {
+      "ref": "a43e33a6-f5d8-5bb6-a663-ed9501fb5f02"
+    },
+    "estimates": {
+      "ref": "1a1a757b-4229-564c-a018-42e8ca9347fd",
+      "cardinality": "many"
+    },
+    "invoices": {
+      "ref": "533b66c0-7261-5e4c-a496-81f0e3a6fd0e",
+      "cardinality": "many"
+    }
+  },
+  "expression": "!decision.approved || (estimates.exists_one(e, e.accident_code == claim.accident_code) && invoices.exists_one(i, i.accident_code == claim.accident_code))",
+  "resultType": "bool",
+  "trigger": {
+    "event": "before_emit",
+    "subjectRef": "a43e33a6-f5d8-5bb6-a663-ed9501fb5f02"
+  },
+  "counterexamples": [
+    {
+      "id": "approve-without-invoice",
+      "title": "没有同次事故的维修票据时不能批准",
+      "storyId": "rejected-and-reconsidered-claim",
+      "atStepId": "denied",
+      "inputs": {
+        "approved": true
+      },
+      "expectedStatus": 409
+    }
+  ]
+}

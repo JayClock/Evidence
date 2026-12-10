@@ -1,0 +1,42 @@
+{
+  "description": "申请人提交事故报案。",
+  "summary": "rejected-and-reconsidered-claim#report-request",
+  "value": {
+    "_links": {
+      "curies": [
+        {
+          "href": "https://evidence.local/rels/{rel}",
+          "name": "ev",
+          "templated": true
+        }
+      ],
+      "ev:confirm-incident-registration": {
+        "href": "/coverages/{contractId}/incident-registration/confirmation",
+        "templated": true
+      },
+      "ev:confirmations": [
+        {
+          "href": "/coverages/{contractId}/incident-registration/confirmation",
+          "name": "confirmation.incident-registration",
+          "templated": true
+        }
+      ],
+      "ev:contract": {
+        "href": "/coverages/{contractId}",
+        "templated": true
+      },
+      "ev:result": {
+        "href": "/incident-registration-confirmations/{incidentRegistrationConfirmationId}",
+        "name": "confirmation.incident-registration",
+        "templated": true
+      },
+      "self": {
+        "href": "/incident-registration-requests/{incidentRegistrationRequestId}",
+        "templated": true
+      }
+    },
+    "expired_at": "2026-09-03T09:00:00Z",
+    "id": "rejected-and-reconsidered-claim-report-request",
+    "started_at": "2026-09-02T09:00:00Z"
+  }
+}

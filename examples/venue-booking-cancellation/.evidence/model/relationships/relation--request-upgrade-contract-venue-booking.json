@@ -1,0 +1,16 @@
+{
+  "type": "relationship",
+  "id": "relation.request.upgrade-contract.venue-booking",
+  "kind": "references",
+  "sourceRef": "3bef52ba-7b96-5810-a845-02bb50a1fb70",
+  "targetRef": "351bebaa-63ad-53cb-a866-66e24ea3bcd4",
+  "label": "依据上游凭证发出超售升级补偿申请",
+  "sourceCardinality": {
+    "min": 0,
+    "max": 1
+  },
+  "targetCardinality": {
+    "min": 1,
+    "max": 1
+  }
+}

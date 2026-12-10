@@ -1,0 +1,19 @@
+{
+  "type": "rule",
+  "id": "rule.deposit-paid",
+  "kind": "derivation",
+  "label": "押金到账金额按已签预订合同确认",
+  "description": "押金到账金额按已签预订合同确认",
+  "contextRef": "64124c83-d61a-5260-a54f-b5196d34bb8d",
+  "bindings": {
+    "booking": {
+      "ref": "351bebaa-63ad-53cb-a866-66e24ea3bcd4"
+    }
+  },
+  "expression": "booking.deposit_minor",
+  "resultType": "int",
+  "target": {
+    "entityRef": "a8da6f79-008f-503c-a084-bcc73af0c4e0",
+    "attribute": "paid_minor"
+  }
+}

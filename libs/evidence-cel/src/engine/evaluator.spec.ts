@@ -160,6 +160,19 @@ describe('evaluateCelExpression (native CEL)', () => {
     expect(evaluateCelExpression('type([]) == list', {})).toBe(true);
   });
 
+  it('sums mapped CEL integers and rejects non-integers and overflow', () => {
+    expect(
+      evaluateCelExpression('items.map(i, i.units).sum()', {
+        items: [{ units: 80n }, { units: 170n }],
+      }),
+    ).toBe(250n);
+    expect(evaluateCelExpression('[].sum()', {})).toBe(0n);
+    expect(() => evaluateCelExpression('[1, 2.0].sum()', {})).toThrow();
+    expect(() =>
+      evaluateCelExpression('[9223372036854775807, 1].sum()', {}),
+    ).toThrow();
+  });
+
   it('exposes native parse and evaluation errors with source ranges', () => {
     expect(() =>
       evaluateCelExpression('request.missing', { request: {} }),

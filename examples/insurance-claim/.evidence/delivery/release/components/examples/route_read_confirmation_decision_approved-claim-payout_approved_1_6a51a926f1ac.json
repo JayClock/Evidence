@@ -1,0 +1,39 @@
+{
+  "description": "按较低的 8000 元核定，扣 500 元免赔后按 80% 计 6000 元，最终封顶 5000 元。",
+  "summary": "approved-claim-payout#approved",
+  "value": {
+    "_links": {
+      "curies": [
+        {
+          "href": "https://evidence.local/rels/{rel}",
+          "name": "ev",
+          "templated": true
+        }
+      ],
+      "ev:contract": {
+        "href": "/coverages/{contractId}",
+        "templated": true
+      },
+      "ev:request": [
+        {
+          "href": "/assessments/{assessmentId}",
+          "name": "request.assessment",
+          "templated": true
+        }
+      ],
+      "ev:request-payout": {
+        "href": "/coverages/{contractId}/payout",
+        "templated": true
+      },
+      "self": {
+        "href": "/decisions/{decisionId}",
+        "templated": true
+      }
+    },
+    "amount_minor": 500000,
+    "approved": true,
+    "confirmed_at": "2026-09-05T09:00:00Z",
+    "id": "approved-claim-payout-approved",
+    "reason": "材料齐备，按保单限额赔付"
+  }
+}

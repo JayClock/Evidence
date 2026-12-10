@@ -1,0 +1,305 @@
+{
+  "get": {
+    "operationId": "read-from-request.depositConfirmationDeposit",
+    "parameters": [
+      {
+        "in": "path",
+        "name": "contractId",
+        "required": true,
+        "schema": {
+          "type": "string"
+        }
+      },
+      {
+        "description": "如果当前表示的 ETag 匹配，则返回 304。",
+        "in": "header",
+        "name": "If-None-Match",
+        "schema": {
+          "type": "string"
+        }
+      }
+    ],
+    "responses": {
+      "200": {
+        "content": {
+          "application/hal+json": {
+            "examples": {
+              "route_read-from-request_deposit_confirmation_deposit_free-cancel-before-72h_paid_1": {
+                "$ref": "../components/examples/route_read-from-request_deposit_confirmation_deposit_free-cancel-before-72h_paid_1_e9870d88807a.json"
+              },
+              "route_read-from-request_deposit_confirmation_deposit_half-charge-at-24h_paid_2": {
+                "$ref": "../components/examples/route_read-from-request_deposit_confirmation_deposit_half-charge-at-24h_paid_2_2383c9d9bce3.json"
+              },
+              "route_read-from-request_deposit_confirmation_deposit_late-cancel-within-24h_paid_4": {
+                "$ref": "../components/examples/route_read-from-request_deposit_confirmation_deposit_late-cancel-within-24h_paid_4_3284579d43d7.json"
+              },
+              "route_read-from-request_deposit_confirmation_deposit_late-cancel-within-24h_prior-paid_3": {
+                "$ref": "../components/examples/route_read-from-request_deposit_confirmation_deposit_late-cancel-within-24h_prior-paid_3_d08218263301.json"
+              },
+              "route_read-from-request_deposit_confirmation_deposit_no-show_paid_5": {
+                "$ref": "../components/examples/route_read-from-request_deposit_confirmation_deposit_no-show_paid_5_7860c657f54c.json"
+              },
+              "route_read-from-request_deposit_confirmation_deposit_standard-check-in_paid_6": {
+                "$ref": "../components/examples/route_read-from-request_deposit_confirmation_deposit_standard-check-in_paid_6_8fb49ba698f0.json"
+              }
+            },
+            "schema": {
+              "$ref": "../components/schemas/confirmation_deposit.json"
+            }
+          }
+        },
+        "description": "读取资源详情",
+        "headers": {
+          "Cache-Control": {
+            "description": "当前业务表示的缓存策略。",
+            "required": true,
+            "schema": {
+              "const": "private, no-cache",
+              "type": "string"
+            }
+          },
+          "ETag": {
+            "description": "表示验证器；可在 If-None-Match 中使用。",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          "Vary": {
+            "description": "影响响应选择的请求头（字段名不区分大小写）。",
+            "required": true,
+            "schema": {
+              "example": "Accept",
+              "type": "string"
+            }
+          }
+        }
+      },
+      "304": {
+        "description": "表示未修改；不返回响应体",
+        "headers": {
+          "Cache-Control": {
+            "description": "当前业务表示的缓存策略。",
+            "required": true,
+            "schema": {
+              "const": "private, no-cache",
+              "type": "string"
+            }
+          },
+          "ETag": {
+            "description": "表示验证器；可在 If-None-Match 中使用。",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          "Vary": {
+            "description": "影响响应选择的请求头（字段名不区分大小写）。",
+            "required": true,
+            "schema": {
+              "example": "Accept",
+              "type": "string"
+            }
+          }
+        }
+      },
+      "401": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "../components/schemas/ErrorResponse.json"
+            }
+          }
+        },
+        "description": "缺少有效的认证凭据"
+      },
+      "403": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "../components/schemas/ErrorResponse.json"
+            }
+          }
+        },
+        "description": "调用方业务角色无权执行此操作"
+      },
+      "404": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "../components/schemas/ErrorResponse.json"
+            }
+          }
+        },
+        "description": "资源不存在"
+      }
+    },
+    "security": [
+      {
+        "ActorHeader": [],
+        "RoleHeader": []
+      }
+    ],
+    "summary": "读取资源详情",
+    "tags": [
+      "flow:queries"
+    ]
+  },
+  "post": {
+    "operationId": "confirmConfirmationDeposit",
+    "parameters": [
+      {
+        "in": "path",
+        "name": "contractId",
+        "required": true,
+        "schema": {
+          "type": "string"
+        }
+      }
+    ],
+    "requestBody": {
+      "content": {
+        "application/json": {
+          "examples": {
+            "route_confirm_confirmation_deposit_free-cancel-before-72h_paid_1": {
+              "$ref": "../components/examples/route_confirm_confirmation_deposit_free-cancel-before-72h_paid_1_50cd9bab0eca.json"
+            },
+            "route_confirm_confirmation_deposit_half-charge-at-24h_paid_2": {
+              "$ref": "../components/examples/route_confirm_confirmation_deposit_half-charge-at-24h_paid_2_04f14f43cd64.json"
+            },
+            "route_confirm_confirmation_deposit_late-cancel-within-24h_paid_4": {
+              "$ref": "../components/examples/route_confirm_confirmation_deposit_late-cancel-within-24h_paid_4_b1f8f2a8b927.json"
+            },
+            "route_confirm_confirmation_deposit_late-cancel-within-24h_prior-paid_3": {
+              "$ref": "../components/examples/route_confirm_confirmation_deposit_late-cancel-within-24h_prior-paid_3_6d9276e0a30b.json"
+            },
+            "route_confirm_confirmation_deposit_no-show_paid_5": {
+              "$ref": "../components/examples/route_confirm_confirmation_deposit_no-show_paid_5_7ce925b569b5.json"
+            },
+            "route_confirm_confirmation_deposit_standard-check-in_paid_6": {
+              "$ref": "../components/examples/route_confirm_confirmation_deposit_standard-check-in_paid_6_6c8eb57ba0df.json"
+            }
+          },
+          "schema": {
+            "additionalProperties": false,
+            "properties": {},
+            "type": "object"
+          }
+        }
+      },
+      "required": true
+    },
+    "responses": {
+      "201": {
+        "content": {
+          "application/hal+json": {
+            "examples": {
+              "route_confirm_confirmation_deposit_free-cancel-before-72h_paid_1": {
+                "$ref": "../components/examples/route_confirm_confirmation_deposit_free-cancel-before-72h_paid_1_32c5da0e61ce.json"
+              },
+              "route_confirm_confirmation_deposit_half-charge-at-24h_paid_2": {
+                "$ref": "../components/examples/route_confirm_confirmation_deposit_half-charge-at-24h_paid_2_8b806fc2f9e4.json"
+              },
+              "route_confirm_confirmation_deposit_late-cancel-within-24h_paid_4": {
+                "$ref": "../components/examples/route_confirm_confirmation_deposit_late-cancel-within-24h_paid_4_57e739221f58.json"
+              },
+              "route_confirm_confirmation_deposit_late-cancel-within-24h_prior-paid_3": {
+                "$ref": "../components/examples/route_confirm_confirmation_deposit_late-cancel-within-24h_prior-paid_3_e9ab3d862ae6.json"
+              },
+              "route_confirm_confirmation_deposit_no-show_paid_5": {
+                "$ref": "../components/examples/route_confirm_confirmation_deposit_no-show_paid_5_eefce19756d1.json"
+              },
+              "route_confirm_confirmation_deposit_standard-check-in_paid_6": {
+                "$ref": "../components/examples/route_confirm_confirmation_deposit_standard-check-in_paid_6_0cbd352d3484.json"
+              }
+            },
+            "schema": {
+              "$ref": "../components/schemas/confirmation_deposit.json"
+            }
+          }
+        },
+        "description": "登记押金到账回执",
+        "headers": {
+          "Location": {
+            "description": "新凭证地址",
+            "required": true,
+            "schema": {
+              "format": "uri-reference",
+              "type": "string"
+            }
+          }
+        }
+      },
+      "400": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "../components/schemas/ErrorResponse.json"
+            }
+          }
+        },
+        "description": "请求语法或媒体类型无效"
+      },
+      "401": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "../components/schemas/ErrorResponse.json"
+            }
+          }
+        },
+        "description": "缺少有效的认证凭据"
+      },
+      "403": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "../components/schemas/ErrorResponse.json"
+            }
+          }
+        },
+        "description": "调用方业务角色无权执行此操作"
+      },
+      "404": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "../components/schemas/ErrorResponse.json"
+            }
+          }
+        },
+        "description": "资源不存在"
+      },
+      "409": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "../components/schemas/ErrorResponse.json"
+            }
+          }
+        },
+        "description": "业务窗口已关闭或资源状态冲突"
+      },
+      "422": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "../components/schemas/ErrorResponse.json"
+            }
+          }
+        },
+        "description": "输入内容或业务角色不成立"
+      }
+    },
+    "security": [
+      {
+        "ActorHeader": [],
+        "RoleHeader": []
+      }
+    ],
+    "summary": "登记押金到账回执",
+    "tags": [
+      "flow:fulfillment"
+    ]
+  }
+}

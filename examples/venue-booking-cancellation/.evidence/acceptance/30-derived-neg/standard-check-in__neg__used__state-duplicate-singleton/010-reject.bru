@@ -1,0 +1,33 @@
+meta {
+  name: standard-check-in__neg__used__state-duplicate-singleton#reject
+  type: http
+  seq: 10
+}
+
+post {
+  url: {{host}}/venue-bookings/{{capture_46_1_1}}/check-in/confirmation
+  body: json
+  auth: none
+}
+
+headers {
+  Accept: application/hal+json, application/json
+  Content-Type: application/json
+  x-evidence-role: a8359a02-949a-5476-a85d-ee02bf3d5750
+  x-evidence-actor: primary
+  x-evidence-asof: {{asOf_8}}
+}
+
+body:json {
+  {}
+}
+
+assert {
+  res.status: eq 409
+  res.body?.code: eq "state.conflict"
+}
+
+settings {
+  followRedirects: false
+  timeout: 5000
+}

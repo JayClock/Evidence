@@ -1,0 +1,8 @@
+{
+  "description": "核赔员拒赔，要求补交同事故票据。",
+  "summary": "rejected-and-reconsidered-claim#denied",
+  "value": {
+    "approved": false,
+    "reason": "缺少费用票据"
+  }
+}

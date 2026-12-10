@@ -1,0 +1,29 @@
+{
+  "type": "entity",
+  "id": "a5a471d1-9e7f-525e-a026-138a1e5e04ee",
+  "category": "evidence",
+  "kind": "fulfillment_confirmation",
+  "key": "confirmation.check-in",
+  "name": "Check In Receipt",
+  "label": "到场核销回执",
+  "contextRef": "64124c83-d61a-5260-a54f-b5196d34bb8d",
+  "responsibleRoleRef": "a8359a02-949a-5476-a85d-ee02bf3d5750",
+  "attributes": [
+    {
+      "name": "id",
+      "label": "凭证编号",
+      "meaning": "凭证编号",
+      "valueType": "id",
+      "required": true
+    },
+    {
+      "name": "confirmed_at",
+      "label": "确认时间",
+      "meaning": "确认时间",
+      "valueType": "timestamp",
+      "required": true,
+      "keyData": true,
+      "timeRole": "occurrence"
+    }
+  ]
+}

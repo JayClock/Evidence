@@ -1,0 +1,19 @@
+{
+  "type": "rule",
+  "id": "rule.suspension-deadline",
+  "kind": "derivation",
+  "label": "欠费冻结通知的办理时限",
+  "description": "欠费冻结通知的办理时限",
+  "contextRef": "d66edb68-d7ae-58c3-aed4-59ffab2ceba1",
+  "bindings": {
+    "request": {
+      "ref": "e8864ca3-4e1b-553e-ad4c-cffa96552eba"
+    }
+  },
+  "expression": "request.started_at + duration('24h')",
+  "resultType": "timestamp",
+  "target": {
+    "entityRef": "e8864ca3-4e1b-553e-ad4c-cffa96552eba",
+    "attribute": "expired_at"
+  }
+}

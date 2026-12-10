@@ -1,0 +1,37 @@
+{
+  "type": "entity",
+  "id": "a8da6f79-008f-503c-a084-bcc73af0c4e0",
+  "category": "evidence",
+  "kind": "fulfillment_confirmation",
+  "key": "confirmation.deposit",
+  "name": "Deposit Receipt",
+  "label": "押金到账回执",
+  "contextRef": "64124c83-d61a-5260-a54f-b5196d34bb8d",
+  "responsibleRoleRef": "03c3b18c-5024-5299-a35a-e9b0d740ee33",
+  "attributes": [
+    {
+      "name": "id",
+      "label": "凭证编号",
+      "meaning": "凭证编号",
+      "valueType": "id",
+      "required": true
+    },
+    {
+      "name": "confirmed_at",
+      "label": "确认时间",
+      "meaning": "确认时间",
+      "valueType": "timestamp",
+      "required": true,
+      "keyData": true,
+      "timeRole": "occurrence"
+    },
+    {
+      "name": "paid_minor",
+      "label": "实收押金（分）",
+      "meaning": "实收押金（分）",
+      "valueType": "int",
+      "required": true,
+      "derivedByRuleRef": "rule.deposit-paid"
+    }
+  ]
+}

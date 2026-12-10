@@ -1,0 +1,8 @@
+{
+  "type": "relationship",
+  "id": "relation.party.customer-role.customer",
+  "kind": "plays_role",
+  "sourceRef": "482dfe0b-2a29-54a9-a7e4-3618aabd5e43",
+  "targetRef": "05982cea-6ecd-5ab6-aef2-0f989b6b4db8",
+  "label": "以订阅客户身份履约"
+}

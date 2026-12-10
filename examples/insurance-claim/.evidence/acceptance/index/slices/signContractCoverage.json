@@ -1,0 +1,213 @@
+{
+  "schemaVersion": "3.0",
+  "sliceKey": "signContractCoverage",
+  "tier": "smoke",
+  "dependsOn": [],
+  "dependsOnDomainSeeds": false,
+  "introducedIn": {
+    "flowId": "approved-claim-payout",
+    "flowFolder": "00-smoke/flow-001",
+    "stepSeq": 1,
+    "stepRef": "approved-claim-payout#policy",
+    "bruFile": "00-smoke/flow-001/001-policy.bru",
+    "expectedStatus": 201,
+    "asyncPoll": null
+  },
+  "refs": {
+    "post": {
+      "routeId": "route.sign.19c6f0d5-8e68-57e7-a2ea-b9cfb26e3c0d",
+      "operation": ".evidence/delivery/release/paths/coverages.json#/post",
+      "schemas": [
+        ".evidence/delivery/release/components/schemas/ErrorResponse.json",
+        ".evidence/delivery/release/components/schemas/HALLink.json",
+        ".evidence/delivery/release/components/schemas/HALLinks.json",
+        ".evidence/delivery/release/components/schemas/contract_coverage.json"
+      ]
+    },
+    "get": {
+      "routeId": "route.read.19c6f0d5-8e68-57e7-a2ea-b9cfb26e3c0d",
+      "operation": ".evidence/delivery/release/paths/coverages--contractId.json#/get",
+      "schemas": [
+        ".evidence/delivery/release/components/schemas/ErrorResponse.json",
+        ".evidence/delivery/release/components/schemas/HALLink.json",
+        ".evidence/delivery/release/components/schemas/HALLinks.json",
+        ".evidence/delivery/release/components/schemas/contract_coverage.json"
+      ]
+    },
+    "rules": [],
+    "topology": {
+      "file": ".evidence/delivery/release/topology.json",
+      "asyncSeamIds": [],
+      "variationPointIds": []
+    }
+  },
+  "runtime": {
+    "entityRef": "19c6f0d5-8e68-57e7-a2ea-b9cfb26e3c0d",
+    "contextRef": "42ded521-cfd9-5647-ae99-fa77b06d7084",
+    "purpose": "sign",
+    "allowedRoles": [
+      "71601a4b-caad-51f5-adf5-8a307f178c27",
+      "717fc96c-694d-5cd7-ae7a-323dfbc9049a"
+    ],
+    "forbiddenFields": [
+      {
+        "name": "id",
+        "reason": "service-id"
+      },
+      {
+        "name": "coverage_percent",
+        "reason": "service-value"
+      },
+      {
+        "name": "signed_at",
+        "reason": "service-time"
+      }
+    ],
+    "breachBranch": null,
+    "concurrency": {
+      "shape": "collection"
+    },
+    "lineageRefs": [],
+    "causalPredecessors": [],
+    "capabilities": [
+      {
+        "label": "按险种锁定比例",
+        "description": "保单签发时读取险种约定的赔付比例。",
+        "inputs": [
+          {
+            "name": "product",
+            "label": "险种代码",
+            "valueType": "id",
+            "required": true,
+            "meaning": "险种代码"
+          }
+        ],
+        "outputs": [
+          {
+            "name": "coverage_percent",
+            "label": "赔付比例（百分数）",
+            "valueType": "int",
+            "required": true,
+            "meaning": "赔付比例（百分数）"
+          }
+        ],
+        "errors": [
+          {
+            "code": "PRODUCT_EXPIRED",
+            "label": "险种已下架",
+            "httpStatus": 409,
+            "retryable": false
+          }
+        ],
+        "idempotency": "natural-key",
+        "operation": "policy_rate",
+        "roleRef": "23b9e4f0-d530-548e-a457-e7a96a53263f",
+        "roleKey": "role.claim-calculator",
+        "roleKind": "domain",
+        "bindings": [
+          {
+            "attribute": "coverage_percent",
+            "output": "coverage_percent",
+            "required": true
+          }
+        ]
+      }
+    ],
+    "readAllowedRoles": [
+      "71601a4b-caad-51f5-adf5-8a307f178c27",
+      "717fc96c-694d-5cd7-ae7a-323dfbc9049a"
+    ]
+  },
+  "navigation": {
+    "outgoingLinks": [
+      "self",
+      "curies",
+      "ev:child-assessments",
+      "ev:request-assessment",
+      "ev:request-claim",
+      "ev:request-incident-registration",
+      "ev:request-loss-verification",
+      "ev:child-claim",
+      "ev:child-incident-registration",
+      "ev:child-loss-verification",
+      "ev:request-invoice-verification",
+      "ev:child-invoice-verification",
+      "ev:child-payout",
+      "ev:request-payout"
+    ],
+    "targetSlices": [
+      "requestRequestAssessment",
+      "requestRequestClaim",
+      "requestRequestIncidentRegistration",
+      "requestRequestInvoiceVerification",
+      "requestRequestLossVerification",
+      "requestRequestPayout"
+    ]
+  },
+  "bruno": {
+    "cwd": ".evidence/acceptance",
+    "flowFolder": "00-smoke/flow-001",
+    "prefixFiles": [
+      "00-smoke/flow-001/001-policy.bru"
+    ],
+    "prefixCommand": "(cd .evidence/acceptance && npx @usebruno/cli run 00-smoke/flow-001/001-policy.bru --env test --bail)",
+    "inPlaceDerived": [
+      {
+        "id": "approved-claim-payout__neg__policy__auth-forbidden-role",
+        "folder": "30-derived-neg/approved-claim-payout__neg__policy__auth-forbidden-role",
+        "origin": "derived",
+        "rule": "auth.forbidden_role",
+        "key": "role.unauthorized",
+        "sourceFlowId": "approved-claim-payout",
+        "sourceStepRef": "approved-claim-payout#policy",
+        "stepCount": 1,
+        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/approved-claim-payout__neg__policy__auth-forbidden-role --env test --bail)"
+      },
+      {
+        "id": "approved-claim-payout__http__policy__route.sign.19c6f0d5-8e68-57e7-a2ea-b9cfb26e3c0d__auth-unauthenticated",
+        "folder": "30-derived-neg/approved-claim-payout__http__policy__route.sign.19c6f0d5-8e68-57e7-a2ea-b9cfb26e3c0d__auth-unauthenticated",
+        "origin": "derived",
+        "rule": "auth.unauthenticated",
+        "key": "route.sign.19c6f0d5-8e68-57e7-a2ea-b9cfb26e3c0d",
+        "sourceFlowId": "approved-claim-payout",
+        "sourceStepRef": "approved-claim-payout#policy",
+        "stepCount": 1,
+        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/approved-claim-payout__http__policy__route.sign.19c6f0d5-8e68-57e7-a2ea-b9cfb26e3c0d__auth-unauthenticated --env test --bail)"
+      },
+      {
+        "id": "approved-claim-payout__neg__policy__input-missing-required-deductible_minor",
+        "folder": "30-derived-neg/approved-claim-payout__neg__policy__input-missing-required-deductible_minor",
+        "origin": "derived",
+        "rule": "input.missing_required",
+        "key": "deductible_minor",
+        "sourceFlowId": "approved-claim-payout",
+        "sourceStepRef": "approved-claim-payout#policy",
+        "stepCount": 1,
+        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/approved-claim-payout__neg__policy__input-missing-required-deductible_minor --env test --bail)"
+      },
+      {
+        "id": "approved-claim-payout__neg__policy__input-forbidden-field-signed_at",
+        "folder": "30-derived-neg/approved-claim-payout__neg__policy__input-forbidden-field-signed_at",
+        "origin": "derived",
+        "rule": "input.forbidden_field",
+        "key": "signed_at",
+        "sourceFlowId": "approved-claim-payout",
+        "sourceStepRef": "approved-claim-payout#policy",
+        "stepCount": 1,
+        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/approved-claim-payout__neg__policy__input-forbidden-field-signed_at --env test --bail)"
+      },
+      {
+        "id": "approved-claim-payout__neg__policy__capability-error-role.claim-calculator.policy_rate.PRODUCT_EXPIRED",
+        "folder": "30-derived-neg/approved-claim-payout__neg__policy__capability-error-role.claim-calculator.policy_rate.PRODUCT_EXPIRED",
+        "origin": "derived",
+        "rule": "capability.error",
+        "key": "role.claim-calculator.policy_rate.PRODUCT_EXPIRED",
+        "sourceFlowId": "approved-claim-payout",
+        "sourceStepRef": "approved-claim-payout#policy",
+        "stepCount": 1,
+        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/approved-claim-payout__neg__policy__capability-error-role.claim-calculator.policy_rate.PRODUCT_EXPIRED --env test --bail)"
+      }
+    ],
+    "otherDerived": []
+  }
+}

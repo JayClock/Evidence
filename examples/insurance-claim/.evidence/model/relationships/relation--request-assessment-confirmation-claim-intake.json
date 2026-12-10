@@ -1,0 +1,16 @@
+{
+  "type": "relationship",
+  "id": "relation.request.assessment-confirmation.claim-intake",
+  "kind": "references",
+  "sourceRef": "74042a2d-123f-56fa-ae9d-69f7a1885297",
+  "targetRef": "1a1d172b-ed67-5126-a09f-d0d0063ba266",
+  "label": "仅核赔已受理的申请",
+  "sourceCardinality": {
+    "min": 0,
+    "max": "many"
+  },
+  "targetCardinality": {
+    "min": 1,
+    "max": 1
+  }
+}

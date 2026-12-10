@@ -1,0 +1,26 @@
+{
+  "type": "entity",
+  "id": "edac9582-3480-5e4a-a54f-50f573caaa3e",
+  "category": "participant",
+  "kind": "party",
+  "key": "party.provider",
+  "name": "API Platform",
+  "label": "接口服务商",
+  "contextRef": "e82c437a-2509-5c9f-ac09-4b4baf3e17ee",
+  "attributes": [
+    {
+      "name": "id",
+      "label": "编号",
+      "meaning": "编号",
+      "valueType": "id",
+      "required": true
+    },
+    {
+      "name": "display_name",
+      "label": "名称",
+      "meaning": "名称",
+      "valueType": "string",
+      "required": true
+    }
+  ]
+}

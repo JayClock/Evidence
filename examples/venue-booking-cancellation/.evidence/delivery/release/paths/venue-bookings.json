@@ -1,0 +1,199 @@
+{
+  "post": {
+    "operationId": "signContractVenueBooking",
+    "parameters": [],
+    "requestBody": {
+      "content": {
+        "application/json": {
+          "examples": {
+            "route_sign_contract_venue-booking_free-cancel-before-72h_book_1": {
+              "$ref": "../components/examples/route_sign_contract_venue-booking_free-cancel-before-72h_book_1_7bf7040b6303.json"
+            },
+            "route_sign_contract_venue-booking_half-charge-at-24h_book_2": {
+              "$ref": "../components/examples/route_sign_contract_venue-booking_half-charge-at-24h_book_2_eced22a0e497.json"
+            },
+            "route_sign_contract_venue-booking_late-cancel-within-24h_book_4": {
+              "$ref": "../components/examples/route_sign_contract_venue-booking_late-cancel-within-24h_book_4_81b72d4add03.json"
+            },
+            "route_sign_contract_venue-booking_late-cancel-within-24h_prior-book_3": {
+              "$ref": "../components/examples/route_sign_contract_venue-booking_late-cancel-within-24h_prior-book_3_63689c866350.json"
+            },
+            "route_sign_contract_venue-booking_no-show_book_5": {
+              "$ref": "../components/examples/route_sign_contract_venue-booking_no-show_book_5_c46522e2a428.json"
+            },
+            "route_sign_contract_venue-booking_standard-check-in_book_6": {
+              "$ref": "../components/examples/route_sign_contract_venue-booking_standard-check-in_book_6_5a7483f7f58b.json"
+            }
+          },
+          "schema": {
+            "additionalProperties": false,
+            "properties": {
+              "check_in_at": {
+                "description": "预约使用时间",
+                "format": "date-time",
+                "type": "string"
+              },
+              "deposit_minor": {
+                "anyOf": [
+                  {
+                    "maximum": 9007199254740991,
+                    "minimum": -9007199254740991,
+                    "type": "integer"
+                  },
+                  {
+                    "pattern": "^(?:0|-?[1-9][0-9]*)$",
+                    "type": "string"
+                  }
+                ],
+                "description": "押金（分）"
+              },
+              "slot_id": {
+                "description": "场地档期编号",
+                "type": "string"
+              }
+            },
+            "required": [
+              "slot_id",
+              "check_in_at",
+              "deposit_minor"
+            ],
+            "type": "object"
+          }
+        }
+      },
+      "required": true
+    },
+    "responses": {
+      "201": {
+        "content": {
+          "application/hal+json": {
+            "examples": {
+              "route_sign_contract_venue-booking_free-cancel-before-72h_book_1": {
+                "$ref": "../components/examples/route_sign_contract_venue-booking_free-cancel-before-72h_book_1_4c303a4a04fa.json"
+              },
+              "route_sign_contract_venue-booking_half-charge-at-24h_book_2": {
+                "$ref": "../components/examples/route_sign_contract_venue-booking_half-charge-at-24h_book_2_3aff27e73d97.json"
+              },
+              "route_sign_contract_venue-booking_late-cancel-within-24h_book_4": {
+                "$ref": "../components/examples/route_sign_contract_venue-booking_late-cancel-within-24h_book_4_85de8cb115ca.json"
+              },
+              "route_sign_contract_venue-booking_late-cancel-within-24h_prior-book_3": {
+                "$ref": "../components/examples/route_sign_contract_venue-booking_late-cancel-within-24h_prior-book_3_a0a31f32330f.json"
+              },
+              "route_sign_contract_venue-booking_no-show_book_5": {
+                "$ref": "../components/examples/route_sign_contract_venue-booking_no-show_book_5_d866db0ade0d.json"
+              },
+              "route_sign_contract_venue-booking_standard-check-in_book_6": {
+                "$ref": "../components/examples/route_sign_contract_venue-booking_standard-check-in_book_6_27b579b2e9d0.json"
+              }
+            },
+            "schema": {
+              "$ref": "../components/schemas/contract_venue-booking.json"
+            }
+          }
+        },
+        "description": "签署场地预订合同，双方权责自此成立",
+        "headers": {
+          "Location": {
+            "description": "新凭证地址",
+            "required": true,
+            "schema": {
+              "format": "uri-reference",
+              "type": "string"
+            }
+          }
+        }
+      },
+      "400": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "../components/schemas/ErrorResponse.json"
+            }
+          }
+        },
+        "description": "请求语法或媒体类型无效"
+      },
+      "401": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "../components/schemas/ErrorResponse.json"
+            }
+          }
+        },
+        "description": "缺少有效的认证凭据"
+      },
+      "403": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "../components/schemas/ErrorResponse.json"
+            }
+          }
+        },
+        "description": "调用方业务角色无权执行此操作"
+      },
+      "404": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "../components/schemas/ErrorResponse.json"
+            }
+          }
+        },
+        "description": "资源不存在"
+      },
+      "409": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "../components/schemas/ErrorResponse.json"
+            }
+          }
+        },
+        "description": "业务窗口已关闭或资源状态冲突"
+      },
+      "422": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "../components/schemas/ErrorResponse.json"
+            }
+          }
+        },
+        "description": "输入内容或业务角色不成立"
+      },
+      "502": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "../components/schemas/ErrorResponse.json"
+            }
+          }
+        },
+        "description": "能力提供方返回不符合契约的结果"
+      },
+      "503": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "../components/schemas/ErrorResponse.json"
+            }
+          }
+        },
+        "description": "能力服务暂时不可用"
+      }
+    },
+    "security": [
+      {
+        "ActorHeader": [],
+        "RoleHeader": []
+      }
+    ],
+    "summary": "签署场地预订合同，双方权责自此成立",
+    "tags": [
+      "flow:signing"
+    ]
+  }
+}

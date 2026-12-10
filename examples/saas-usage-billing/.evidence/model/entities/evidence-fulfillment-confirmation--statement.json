@@ -1,0 +1,53 @@
+{
+  "type": "entity",
+  "id": "e6239336-288f-59ed-a143-af258cb33303",
+  "category": "evidence",
+  "kind": "fulfillment_confirmation",
+  "key": "confirmation.statement",
+  "name": "Usage Statement",
+  "label": "用量账单",
+  "contextRef": "d66edb68-d7ae-58c3-aed4-59ffab2ceba1",
+  "responsibleRoleRef": "5fecb0f7-e2f7-54b9-af44-e58885d4a402",
+  "attributes": [
+    {
+      "name": "id",
+      "label": "凭证编号",
+      "meaning": "凭证编号",
+      "valueType": "id",
+      "required": true
+    },
+    {
+      "name": "confirmed_at",
+      "label": "确认时间",
+      "meaning": "确认时间",
+      "valueType": "timestamp",
+      "required": true,
+      "keyData": true,
+      "timeRole": "occurrence"
+    },
+    {
+      "name": "total_units",
+      "label": "已核销的实际用量",
+      "meaning": "已核销的实际用量",
+      "valueType": "int",
+      "required": true,
+      "derivedByRuleRef": "rule.total-units"
+    },
+    {
+      "name": "overage_units",
+      "label": "超出基础额度的用量",
+      "meaning": "超出基础额度的用量",
+      "valueType": "int",
+      "required": true,
+      "derivedByRuleRef": "rule.overage-units"
+    },
+    {
+      "name": "amount_minor",
+      "label": "超额费用（分）",
+      "meaning": "超额费用（分）",
+      "valueType": "int",
+      "required": true,
+      "derivedByRuleRef": "rule.overage-price"
+    }
+  ]
+}

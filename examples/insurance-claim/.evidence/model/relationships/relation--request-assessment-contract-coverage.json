@@ -1,0 +1,16 @@
+{
+  "type": "relationship",
+  "id": "relation.request.assessment-contract.coverage",
+  "kind": "references",
+  "sourceRef": "74042a2d-123f-56fa-ae9d-69f7a1885297",
+  "targetRef": "19c6f0d5-8e68-57e7-a2ea-b9cfb26e3c0d",
+  "label": "依据上游凭证发出核赔审查申请",
+  "sourceCardinality": {
+    "min": 0,
+    "max": "many"
+  },
+  "targetCardinality": {
+    "min": 1,
+    "max": 1
+  }
+}

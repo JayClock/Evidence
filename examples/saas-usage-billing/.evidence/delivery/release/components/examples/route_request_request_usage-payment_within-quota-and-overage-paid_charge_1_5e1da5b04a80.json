@@ -1,0 +1,5 @@
+{
+  "description": "计费服务方请求在一天内缴清 400 分。",
+  "summary": "within-quota-and-overage-paid#charge",
+  "value": {}
+}

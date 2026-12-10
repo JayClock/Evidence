@@ -1,0 +1,16 @@
+{
+  "type": "relationship",
+  "id": "relation.request.deposit-contract.venue-booking",
+  "kind": "references",
+  "sourceRef": "4a753228-c420-5c82-af74-684f9833900c",
+  "targetRef": "351bebaa-63ad-53cb-a866-66e24ea3bcd4",
+  "label": "依据上游凭证发出押金支付申请",
+  "sourceCardinality": {
+    "min": 0,
+    "max": 1
+  },
+  "targetCardinality": {
+    "min": 1,
+    "max": 1
+  }
+}

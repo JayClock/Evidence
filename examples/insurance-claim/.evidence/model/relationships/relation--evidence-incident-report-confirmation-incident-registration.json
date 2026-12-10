@@ -1,0 +1,16 @@
+{
+  "type": "relationship",
+  "id": "relation.evidence.incident-report-confirmation.incident-registration",
+  "kind": "references",
+  "sourceRef": "1024aa04-e50e-55e8-a57d-a064dce7d7dd",
+  "targetRef": "e0463168-5919-5868-a701-a66432517da4",
+  "label": "外部原件通过材料编号关联不可变核验回执",
+  "sourceCardinality": {
+    "min": 0,
+    "max": 1
+  },
+  "targetCardinality": {
+    "min": 1,
+    "max": 1
+  }
+}

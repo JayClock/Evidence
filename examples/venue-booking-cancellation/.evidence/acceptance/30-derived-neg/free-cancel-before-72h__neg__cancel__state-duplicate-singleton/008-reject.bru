@@ -1,0 +1,35 @@
+meta {
+  name: free-cancel-before-72h__neg__cancel__state-duplicate-singleton#reject
+  type: http
+  seq: 8
+}
+
+post {
+  url: {{host}}/venue-bookings/{{capture_33_1_1}}/cancellation
+  body: json
+  auth: none
+}
+
+headers {
+  Accept: application/hal+json, application/json
+  Content-Type: application/json
+  x-evidence-role: 03c3b18c-5024-5299-a35a-e9b0d740ee33
+  x-evidence-actor: primary
+  x-evidence-asof: {{asOf_4}}
+}
+
+body:json {
+  {
+    "no_show": false
+  }
+}
+
+assert {
+  res.status: eq 409
+  res.body?.code: eq "state.conflict"
+}
+
+settings {
+  followRedirects: false
+  timeout: 5000
+}

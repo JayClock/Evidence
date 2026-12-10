@@ -1,0 +1,176 @@
+{
+  "type": "story",
+  "id": "late-cancel-within-24h",
+  "title": "比照已完成预订，临近预约取消另一笔预订",
+  "kind": "primary",
+  "primaryContextRef": "64124c83-d61a-5260-a54f-b5196d34bb8d",
+  "steps": [
+    {
+      "id": "prior-book",
+      "sequence": 1,
+      "actorRef": "03c3b18c-5024-5299-a35a-e9b0d740ee33",
+      "targetActorRef": "a8359a02-949a-5476-a85d-ee02bf3d5750",
+      "activity": "签署",
+      "workObjectRef": "351bebaa-63ad-53cb-a866-66e24ea3bcd4",
+      "asOf": "2026-09-01T09:00:00Z",
+      "basedOn": [],
+      "narration": "预订人签署合同，库存分配器锁定场地档期，押金为 800 元。",
+      "values": {
+        "id": "late-cancel-within-24h-prior-book",
+        "signed_at": "2026-09-01T09:00:00Z",
+        "slot_id": "slot-prior-2",
+        "check_in_at": "2026-09-02T09:00:00Z",
+        "deposit_minor": 80000,
+        "hold_id": "hold-prior-2"
+      }
+    },
+    {
+      "id": "prior-deposit",
+      "sequence": 2,
+      "actorRef": "a8359a02-949a-5476-a85d-ee02bf3d5750",
+      "targetActorRef": "03c3b18c-5024-5299-a35a-e9b0d740ee33",
+      "activity": "发起",
+      "workObjectRef": "4a753228-c420-5c82-af74-684f9833900c",
+      "asOf": "2026-09-01T10:00:00Z",
+      "basedOn": ["prior-book"],
+      "narration": "场地方按合同发出押金支付申请。",
+      "values": {
+        "id": "late-cancel-within-24h-prior-deposit",
+        "started_at": "2026-09-01T10:00:00Z",
+        "expired_at": "2026-09-02T10:00:00Z"
+      }
+    },
+    {
+      "id": "prior-paid",
+      "sequence": 3,
+      "actorRef": "03c3b18c-5024-5299-a35a-e9b0d740ee33",
+      "targetActorRef": "a8359a02-949a-5476-a85d-ee02bf3d5750",
+      "activity": "确认",
+      "workObjectRef": "a8da6f79-008f-503c-a084-bcc73af0c4e0",
+      "asOf": "2026-09-01T11:00:00Z",
+      "basedOn": ["prior-deposit"],
+      "narration": "预订人付款并登记 800 元到账回执。",
+      "values": {
+        "id": "late-cancel-within-24h-prior-paid",
+        "confirmed_at": "2026-09-01T11:00:00Z",
+        "paid_minor": 80000
+      }
+    },
+    {
+      "id": "prior-visit",
+      "sequence": 4,
+      "actorRef": "03c3b18c-5024-5299-a35a-e9b0d740ee33",
+      "targetActorRef": "a8359a02-949a-5476-a85d-ee02bf3d5750",
+      "activity": "发起",
+      "workObjectRef": "09524520-f28d-5838-a312-ff4045219d8b",
+      "asOf": "2026-09-02T09:00:00Z",
+      "basedOn": ["prior-paid"],
+      "narration": "预订人按约定时间到场，申请核销。",
+      "values": {
+        "id": "late-cancel-within-24h-prior-visit",
+        "started_at": "2026-09-02T09:00:00Z",
+        "expired_at": "2026-09-02T11:00:00Z"
+      }
+    },
+    {
+      "id": "prior-used",
+      "sequence": 5,
+      "actorRef": "a8359a02-949a-5476-a85d-ee02bf3d5750",
+      "targetActorRef": "03c3b18c-5024-5299-a35a-e9b0d740ee33",
+      "activity": "确认",
+      "workObjectRef": "a5a471d1-9e7f-525e-a026-138a1e5e04ee",
+      "asOf": "2026-09-02T10:00:00Z",
+      "basedOn": ["prior-visit"],
+      "narration": "场地方交付场地并核销到场。",
+      "values": {
+        "id": "late-cancel-within-24h-prior-used",
+        "confirmed_at": "2026-09-02T10:00:00Z"
+      }
+    },
+    {
+      "id": "book",
+      "sequence": 6,
+      "actorRef": "03c3b18c-5024-5299-a35a-e9b0d740ee33",
+      "targetActorRef": "a8359a02-949a-5476-a85d-ee02bf3d5750",
+      "activity": "签署",
+      "workObjectRef": "351bebaa-63ad-53cb-a866-66e24ea3bcd4",
+      "asOf": "2026-09-03T09:00:00Z",
+      "basedOn": [],
+      "narration": "预订人签署合同，库存分配器锁定场地档期，押金为 800 元。",
+      "values": {
+        "id": "late-cancel-within-24h-book",
+        "signed_at": "2026-09-03T09:00:00Z",
+        "slot_id": "slot-main-6",
+        "check_in_at": "2026-09-06T09:00:00Z",
+        "deposit_minor": 80000,
+        "hold_id": "hold-main-6"
+      }
+    },
+    {
+      "id": "deposit",
+      "sequence": 7,
+      "actorRef": "a8359a02-949a-5476-a85d-ee02bf3d5750",
+      "targetActorRef": "03c3b18c-5024-5299-a35a-e9b0d740ee33",
+      "activity": "发起",
+      "workObjectRef": "4a753228-c420-5c82-af74-684f9833900c",
+      "asOf": "2026-09-03T10:00:00Z",
+      "basedOn": ["book"],
+      "narration": "场地方按合同发出押金支付申请。",
+      "values": {
+        "id": "late-cancel-within-24h-deposit",
+        "started_at": "2026-09-03T10:00:00Z",
+        "expired_at": "2026-09-04T10:00:00Z"
+      }
+    },
+    {
+      "id": "paid",
+      "sequence": 8,
+      "actorRef": "03c3b18c-5024-5299-a35a-e9b0d740ee33",
+      "targetActorRef": "a8359a02-949a-5476-a85d-ee02bf3d5750",
+      "activity": "确认",
+      "workObjectRef": "a8da6f79-008f-503c-a084-bcc73af0c4e0",
+      "asOf": "2026-09-03T11:00:00Z",
+      "basedOn": ["deposit"],
+      "narration": "预订人付款并登记 800 元到账回执。",
+      "values": {
+        "id": "late-cancel-within-24h-paid",
+        "confirmed_at": "2026-09-03T11:00:00Z",
+        "paid_minor": 80000
+      }
+    },
+    {
+      "id": "cancel",
+      "sequence": 9,
+      "actorRef": "03c3b18c-5024-5299-a35a-e9b0d740ee33",
+      "targetActorRef": "a8359a02-949a-5476-a85d-ee02bf3d5750",
+      "activity": "发起",
+      "workObjectRef": "57a65853-3b10-507d-ae3f-6bcfce95aaa1",
+      "asOf": "2026-09-05T20:00:00Z",
+      "basedOn": ["paid"],
+      "narration": "预订人申请退改，引用这笔预订的押金回执。",
+      "values": {
+        "id": "late-cancel-within-24h-cancel",
+        "started_at": "2026-09-05T20:00:00Z",
+        "expired_at": "2026-09-06T20:00:00Z",
+        "no_show": false
+      }
+    },
+    {
+      "id": "refunded",
+      "sequence": 10,
+      "actorRef": "a8359a02-949a-5476-a85d-ee02bf3d5750",
+      "targetActorRef": "03c3b18c-5024-5299-a35a-e9b0d740ee33",
+      "activity": "确认",
+      "workObjectRef": "a6ba7b1e-4ca9-592c-a257-af3ac3ffd784",
+      "asOf": "2026-09-05T20:00:00Z",
+      "basedOn": ["cancel"],
+      "narration": "场地方按取消时间对应的档位核算扣款和退款。",
+      "values": {
+        "id": "late-cancel-within-24h-refunded",
+        "confirmed_at": "2026-09-05T20:00:00Z",
+        "charge_minor": 80000,
+        "refund_minor": 0
+      }
+    }
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "type": "entity",
+  "id": "6f732fdd-1a7b-5321-a68a-ce0135b0c628",
+  "category": "context",
+  "kind": "domain",
+  "key": "context.venue-catalog",
+  "name": "Venue Catalog",
+  "label": "场地档期目录",
+  "rootRefs": ["8e6b6924-c3f8-5171-af72-59d7a682cd82"]
+}

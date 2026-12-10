@@ -1,0 +1,43 @@
+meta {
+  name: within-quota-and-overage-paid__http__subscribe__route.sign.c7596d5f-63ca-5493-ae49-26788960654d__auth-unauthenticated#check
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{host}}/api-subscriptions
+  body: json
+  auth: none
+}
+
+headers {
+  Accept: application/hal+json, application/json
+  Content-Type: application/json
+  x-evidence-asof: {{asOf}}
+}
+
+body:json {
+  {
+    "included": 100,
+    "limit": 500,
+    "plan": "api-standard"
+  }
+}
+
+assert {
+  res.status: eq 401
+}
+
+tests {
+  test("HAL link ev:confirm-restoration is absent", function () {
+    expect(res.body?._links?.["ev:confirm-restoration"]).to.equal(undefined);
+  });
+  test("HAL link ev:request-usage-payment is absent", function () {
+    expect(res.body?._links?.["ev:request-usage-payment"]).to.equal(undefined);
+  });
+}
+
+settings {
+  followRedirects: false
+  timeout: 5000
+}

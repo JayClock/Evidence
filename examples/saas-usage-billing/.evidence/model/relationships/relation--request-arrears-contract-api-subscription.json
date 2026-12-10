@@ -1,0 +1,16 @@
+{
+  "type": "relationship",
+  "id": "relation.request.arrears-contract.api-subscription",
+  "kind": "references",
+  "sourceRef": "ccd0af2c-cfdf-540c-a2f6-21411ac613f6",
+  "targetRef": "c7596d5f-63ca-5493-ae49-26788960654d",
+  "label": "依据上游凭证发出补缴申请",
+  "sourceCardinality": {
+    "min": 0,
+    "max": 1
+  },
+  "targetCardinality": {
+    "min": 1,
+    "max": 1
+  }
+}
