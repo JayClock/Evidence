@@ -5,14 +5,10 @@ description: Electron window ownership, preload and IPC, workspace persistence, 
 tags: [desktop, electron, ipc, workspace, persistence]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-08T11:13:44.479Z
+    at: 2026-12-10T08:33:29.738Z
 sources:
-  - id: openwiki-source-28a71bf83b4a4fcde60bbcfd
-    resource: repo://apps/desktop/src/main/agentIpcHandlers.spec.ts
   - id: openwiki-source-f85ce0e3a462797434d822a8
     resource: repo://apps/desktop/src/main/agentIpcHandlers.ts
-  - id: openwiki-source-db59d33fa24fde2a30d85df7
-    resource: repo://apps/desktop/src/main/ai/aiConfigIpc.ts
   - id: openwiki-source-bac6e4737fa193d3a8a82a82
     resource: repo://apps/desktop/src/main/ai/aiConfigService.ts
   - id: openwiki-source-c8d6c908e749a45544b1e625
@@ -35,18 +31,14 @@ sources:
     resource: repo://apps/desktop/src/renderer/App.tsx
   - id: openwiki-source-8cf0a9a71aa931358b6f4ffc
     resource: repo://apps/desktop/src/renderer/components/dashboard/CreateProjectModal.tsx
+  - id: openwiki-source-08ec61c40ad8c1a2b1279cfa
+    resource: repo://apps/desktop/src/renderer/components/dashboard/DashboardAiComposer.tsx
   - id: openwiki-source-22956292b0951fa33ef92a77
     resource: repo://apps/desktop/src/renderer/screens/DashboardScreen.tsx
-  - id: openwiki-source-f0f06a0981a7ca97c510b44d
-    resource: repo://apps/desktop/src/renderer/state/useEditorSession.ts
-  - id: openwiki-source-87e5669496e1e215691f3e0c
-    resource: repo://apps/desktop/src/renderer/state/useLiveModelBridge.ts
-  - id: openwiki-source-4118fb8b792cfa64e27f061d
-    resource: repo://libs/desktop/feature-ingestion/src/IngestDraftModal.tsx
+  - id: openwiki-source-0eb1e2486ee737e76d47c212
+    resource: repo://libs/desktop/services/src/agentRuntimeService.ts
   - id: openwiki-source-328c614bffde722fa42535e8
     resource: repo://libs/desktop/services/src/artifactPipelineService.ts
-  - id: openwiki-source-b204e8e3f9acde657a4f110f
-    resource: repo://libs/desktop/services/src/desktopMcpSession.ts
   - id: openwiki-source-5c0b91be08c1cd34f15838eb
     resource: repo://libs/desktop/services/src/liveDeliveryPreview.ts
   - id: openwiki-source-77a8089435db7392f02644cd
@@ -63,8 +55,6 @@ sources:
     resource: repo://libs/desktop/services/src/projectStoreService.ts
   - id: openwiki-source-0e09ba7550a18a4bf3d152e1
     resource: repo://libs/desktop/services/src/workspaceSettingsService.ts
-  - id: openwiki-source-6972dec65b1da05da7edd643
-    resource: repo://libs/evidence-delivery-pipeline/src/index.ts
   - id: openwiki-source-2c4cbeffd18cdc1b75d15ef4
     resource: repo://libs/evidence-model-io/src/adapters/diskAdapter.ts
   - id: openwiki-source-4fa503355d9f3a8084bea718
@@ -73,7 +63,7 @@ sources:
     resource: repo://libs/evidence-model-io/src/watchModelSource.ts
   - id: openwiki-source-e399a918ad3d695b7f506627
     resource: repo://libs/evidence-model-io/src/workspace.ts
-generated: { by: "pi", at: "2026-12-08T11:13:44.479Z" }
+generated: { by: "pi", at: "2026-12-10T08:33:29.738Z" }
 ---
 
 # Desktop host and project lifecycle
@@ -84,7 +74,7 @@ The Electron main process owns filesystem and runtime services. The renderer own
 
 Main wires the project, story, AI configuration, delivery, settings and agent IPC, starts authenticated loopback MCP, and synchronizes client registration after the listener starts. A failed bridge logs an error but does not prevent the Dashboard from opening. On quit, pending persistence and artifact work are drained and the agent, story, configuration and bridge services are disposed. AI configuration changes reset active agent sessions; credentials are not exposed in the public settings view.
 
-The Dashboard lists recent workspaces and templates, with explicit paths for opening an existing workspace or creating a new one. Windows are keyed by normalized real path, so reopening focuses the existing editor. The renderer route works in development and in the packaged protocol. Import creates a blank workspace first, forwards the original text as a one-time `initialPrompt`, and lets the agent draft on that canvas. The headless entry can instead run built-in Pi ACP or forward MCP stdio to the authenticated HTTP listener without opening an Electron window.
+The Dashboard lists recent workspaces and templates, with explicit paths for opening an existing workspace or creating a new one. Windows are keyed by normalized real path, so reopening focuses the existing editor. The renderer route works in development and in the packaged protocol. The dashboard source composer creates a blank workspace and forwards the original text to the editor as a one-time handoff. With AI configured it can start a conversation draft; otherwise the text arrives unsent. The headless entry can instead run built-in Pi ACP or forward MCP stdio to the authenticated HTTP listener without opening an Electron window.
 
 ## Disk ownership and external edits
 

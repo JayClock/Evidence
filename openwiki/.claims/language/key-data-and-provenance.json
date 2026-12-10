@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:957c468bccc7be38117cc75bf243ba481ada75cf93f983f3ef2dd0731fc53a52",
+  "pageVersion": "sha256:2345c1e8fef307fe68bbea6980e0198a592a811b1ab01f35e087d48de6ea32e8",
   "claims": [
     {
       "id": "claim_ee126c5ec7e54e45ba574ec335210e21",
@@ -52,7 +52,7 @@
       "evidence": [
         {
           "resource": "repo://libs/evidence-model-core/src/keyData/keyDataLedger.spec.ts",
-          "version": "repo-file-v1:sha256:2c8cd53d374d6b48c7db0bd2acd59ff50981adca12733734711de0f81419c0e9"
+          "version": "repo-file-v1:sha256:bb4bf2b5dd1dbec40338f52c02b1ecff4ca71a96a4ac04c76dabba2d285fc66a"
         },
         {
           "resource": "repo://libs/evidence-model-core/src/keyData/keyDataLedger.ts",
@@ -94,7 +94,7 @@
         },
         {
           "resource": "repo://libs/evidence-schema/src/model/entity.ts",
-          "version": "repo-file-v1:sha256:6d565506326e4e9e05a00c21352c808e7928841fc20f1b9bb96090ec9f9e8eab"
+          "version": "repo-file-v1:sha256:2701563e29da7758e5091fa5a185fd2b2b5d9b7dbd044e4431245e514b10bb99"
         },
         {
           "resource": "repo://libs/evidence-schema/src/validation/validateAttribute.ts",
@@ -108,7 +108,7 @@
       "evidence": [
         {
           "resource": "repo://libs/evidence-model-core/src/validation/traceability.ts",
-          "version": "repo-file-v1:sha256:6e269dd02b10d6f2a138d036a6fff2dd75c278e076a49d6e6e6c7fb94745bd60"
+          "version": "repo-file-v1:sha256:572a447bb457755d3105f01cd94ede138765162072230c4e758d20481f74471b"
         }
       ]
     },
@@ -118,7 +118,7 @@
       "evidence": [
         {
           "resource": "repo://libs/evidence-model-core/src/validation/traceability.ts",
-          "version": "repo-file-v1:sha256:6e269dd02b10d6f2a138d036a6fff2dd75c278e076a49d6e6e6c7fb94745bd60"
+          "version": "repo-file-v1:sha256:572a447bb457755d3105f01cd94ede138765162072230c4e758d20481f74471b"
         }
       ]
     },
@@ -128,25 +128,7 @@
       "evidence": [
         {
           "resource": "repo://libs/evidence-model-core/src/validation/traceability.ts",
-          "version": "repo-file-v1:sha256:6e269dd02b10d6f2a138d036a6fff2dd75c278e076a49d6e6e6c7fb94745bd60"
-        }
-      ]
-    },
-    {
-      "id": "claim_1821d89346c14667a4445e0df28bb512",
-      "statement": "Optional provenance is stored on the manifest as sourceDocument and on an entity as sourceSnippet; UTF-16 ranges are validated.",
-      "evidence": [
-        {
-          "resource": "repo://libs/evidence-schema/src/model/document.ts",
-          "version": "repo-file-v1:sha256:ce5e7c477504d559849dec60b3817c1e020b00d1dc1e02f5548634c8d7e514f4"
-        },
-        {
-          "resource": "repo://libs/evidence-schema/src/model/entity.ts",
-          "version": "repo-file-v1:sha256:6d565506326e4e9e05a00c21352c808e7928841fc20f1b9bb96090ec9f9e8eab"
-        },
-        {
-          "resource": "repo://libs/evidence-schema/src/model/provenance.ts",
-          "version": "repo-file-v1:sha256:36b9333223a1359d5009f3b14c6676cdfe8035c7e5523ffd235e6672811accbf"
+          "version": "repo-file-v1:sha256:572a447bb457755d3105f01cd94ede138765162072230c4e758d20481f74471b"
         }
       ]
     },
@@ -226,31 +208,17 @@
       "evidence": [
         {
           "resource": "repo://libs/evidence-model-core/src/validation/traceability.ts",
-          "version": "repo-file-v1:sha256:6e269dd02b10d6f2a138d036a6fff2dd75c278e076a49d6e6e6c7fb94745bd60"
-        }
-      ]
-    },
-    {
-      "id": "claim_b4b07496ae8f4ff8bc4813bbed661591",
-      "statement": "ClauseAnnotation 在草稿前记录条款分类与理由：business 对应凭证、domain 对应领域对象、boilerplate 不进模型。",
-      "evidence": [
-        {
-          "resource": "repo://libs/evidence-schema/src/model/clause.ts",
-          "version": "repo-file-v1:sha256:db2b86a535466d304c33606bf6268d546136df97b38b12c8d0c18ca8b4e50e4c"
+          "version": "repo-file-v1:sha256:572a447bb457755d3105f01cd94ede138765162072230c4e758d20481f74471b"
         }
       ]
     },
     {
       "id": "claim_0e61f60655b64c07b1e45d7f3899a7ec",
-      "statement": "Native sensors check model inputs, saved or in memory, not interview transcripts; interview provenance is only an authored source label.",
+      "statement": "Native sensors analyze model inputs from saved sources or a supplied in-memory document, not interviews or the business source material.",
       "evidence": [
         {
-          "resource": "repo://libs/evidence-schema/src/model/provenance.ts",
-          "version": "repo-file-v1:sha256:36b9333223a1359d5009f3b14c6676cdfe8035c7e5523ffd235e6672811accbf"
-        },
-        {
-          "resource": "repo://libs/evidence-sensors/src/native/nativeSensors.ts#L45-L65",
-          "version": "repo-lines-v1:sha256:f2e0d8420caa9c9aa2614d9370a5447ef6473dcaa24dfe5911d52885c62bd5e7:eyJzZWxlY3RlZExpbmVDb3VudCI6MjEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImRjNTRlN2MwYTJmNWU1ZjM5ZWM3MmMyMzZkMDc2ZTdhNTI4Yzc5NDE2ODk4YTlkNjIwZjQxYmIxZjAwMDI4ZmUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImIzN2U1ZDFkZDA5NmVhMGE0NzNmMmUxYTE1ZjJjYTEwMjE2MDAzYzhmNjgxOWYzY2Q5MGM1MjlkZWI1ZDIxN2QifQ"
+          "resource": "repo://libs/evidence-sensors/src/native/nativeSensors.ts#L27-L62",
+          "version": "repo-lines-v1:sha256:bdc8290245a8f50354f564bde29e148d65e5c914a006601b7971b6dabbd99824:eyJzZWxlY3RlZExpbmVDb3VudCI6MzYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjcxZDNiY2FjMjg4OGY0YjM1ODJjZmEyYWM3ZTRhNWM3YzEwNjI2YTcxZWFmMGMyMzBiM2Q5ZjhiMDhjYjMzM2YiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImEyZjhiNmRkZmE1OGZmYTY4YmU5NmRiNmVkNzFkZWJkOTlkYTM1ZmI0ZmM1MzNiMGM2ZGMzZmY1NzQ5YTdjMTkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjIyOTAxODczNjEzNzY4N2Y0YWIzMTIyOTNmMGM5ZGVhZTk0NTc1MGY5NGM4NTUzOTU1MzY1YTY5YjIxMTVmNTEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjliZDBhZjk3NGNhMjQ3MDQ4N2ZiN2UwMDQ4NjMwYzk3MGJiNWUyZjUzZDJjYmZhMzVkZDYzNjJiYWQ3YzljOTEifQ"
         }
       ]
     },
@@ -260,11 +228,15 @@
       "evidence": [
         {
           "resource": "repo://libs/evidence-api/src/projection/modelDelivery.ts",
-          "version": "repo-file-v1:sha256:56e0848369be2152b0df4010773d406cc23c556657ee7f893d77d12d5cf2279d"
+          "version": "repo-file-v1:sha256:5fd298f28a31739d56129925a790094c358de2162677f2ff650584c8964b426d"
         },
         {
           "resource": "repo://libs/evidence-model-core/src/story/flowStoryProjector.ts",
-          "version": "repo-file-v1:sha256:74b597014932674e5e6cab8de76fc1e79c1888f6b4666e8889988c54e186d2d6"
+          "version": "repo-file-v1:sha256:f76c0fb9c9de8859949ef42ed34b10e55882bbdf8f6be25a5c69ffe8c2b247ad"
+        },
+        {
+          "resource": "repo://libs/evidence-schema/src/model/document.ts#L15-L26",
+          "version": "repo-lines-v1:sha256:548ac2ff8f3184c9525d803ac0ae713a5194225c65abf6c898abf09ef0c8dd9c:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImMwYzBkMTY2ODc0NjNkMmZhZTgwY2VmNTgyMDRmZjQyMmRhMjQ1MTk2NWUyMzJjM2E4M2MzMThiOTFhMTUxOTgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY3OTI1YzJiMTg0OWJhZTcwNjVjZDM2Y2Y5NzYwZWVjOGMyODY0N2NlMDc3MmU1NTU3NWY3OWU3NDdiY2I2NzIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjQzOGY0MzA4MDM5MDJjZTQwOTlhYjEzYzZlMmI0MDJjYzU0ZTcxNzQ4Nzc3ZmRlZGZhMDM0OTAzMmY0YWJkN2MiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjM1MWUzMTcwMjNlYmQ0M2MzODc3NjhhNjZmN2ZhYjc0Yzc2MjVkYjcyNjhmNDBhZGE0YzUyNzNhNjc2Yjg1MDEifQ"
         }
       ]
     },
@@ -274,7 +246,7 @@
       "evidence": [
         {
           "resource": "repo://libs/evidence-model-core/src/diff/modelDiff.ts",
-          "version": "repo-file-v1:sha256:368a782a95880a0c742c5104314c6b7cfc021cb44170b6a527564d8ffc8db2d3"
+          "version": "repo-file-v1:sha256:cf26e82786f827c433e2ac688a026b51bea8cab2e077402d4e8c061cc54f824a"
         }
       ]
     },
@@ -284,7 +256,7 @@
       "evidence": [
         {
           "resource": "repo://libs/evidence-model-core/src/keyData/keyDataLedger.spec.ts",
-          "version": "repo-file-v1:sha256:2c8cd53d374d6b48c7db0bd2acd59ff50981adca12733734711de0f81419c0e9"
+          "version": "repo-file-v1:sha256:bb4bf2b5dd1dbec40338f52c02b1ecff4ca71a96a4ac04c76dabba2d285fc66a"
         },
         {
           "resource": "repo://libs/evidence-schema/src/queries/keyDataSource.spec.ts",
@@ -306,7 +278,7 @@
         },
         {
           "resource": "repo://libs/evidence-schema/src/validation/validateAttributeSource.ts",
-          "version": "repo-file-v1:sha256:418642c08a519ae7b83a943e434f2d6a92303745574b3eadf6f792ff88ee432b"
+          "version": "repo-file-v1:sha256:e25c34a7b73c69a724910174c00c1ba61553a2abb74ff1d881bf704e11d14c76"
         }
       ]
     },
@@ -316,17 +288,17 @@
       "evidence": [
         {
           "resource": "repo://libs/evidence-model-core/src/keyData/attributeSources.ts",
-          "version": "repo-file-v1:sha256:0afeec53c585e7921e8778270ee893d8b0f3bc76e0ab11e9492a2d3f2575d8fa"
+          "version": "repo-file-v1:sha256:803627b1cf59dd979e039778a3ad6ee87c500b496fc0baa88ac9debe5c3d2b61"
         },
         {
-          "resource": "repo://libs/evidence-model-core/src/keyData/keyDataLedger.ts",
-          "version": "repo-file-v1:sha256:7d2a2e4add6b427f7f0da32a617814954452527b916f736004e5d9beeb479a26"
+          "resource": "repo://libs/evidence-model-core/src/keyData/keyDataLedger.ts#L88-L134",
+          "version": "repo-lines-v1:sha256:9541d086e89227c07e38b3bc7a14084f1afc25c0773b50e8bff6064b5e34a92e:eyJzZWxlY3RlZExpbmVDb3VudCI6NDcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjVhOGNiMDIzYzE5ZDQyYzRlNGY4NjkwNmE4NWM0Mzg5ZTFmNTQ3YzhlMzc3NzAzY2QxZDE3ZWY2ZTEwMzY1MDMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVmZjQzZDhmMWRhNzAxZGU2M2VhYWI4YmRhMWVmNzBlMzM3YWVjYTg0YjkwYzNkYTA2ODllOTY1NGIwYTI3YzgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjJkZjQzZTUxOWViZTk1OTQwZGMzZTFkYTViZWM0ZmUxMjg2MGNhODFiYmMwYTUxZjU5MDkyOTI3NWZkYTQ3ZWIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjhiZDVkNzkwN2I1YmI1MmM1ZGUwZGI2OGJkOTY2YjY0NWYxZGY3Yjg0ZjkxZDFhMjkyYTBmMGVkNTE3ZjBkOTEifQ"
         }
       ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-08T11:13:44.479Z"
+    "at": "2026-12-10T08:33:29.738Z"
   }
 }

@@ -1,11 +1,11 @@
 ---
 type: concept
 title: Key data, derivation and provenance
-description: How Evidence separates the key-data ledger, provider decisions, CEL lineage and source excerpts.
+description: How Evidence tracks business field providers, key-data decisions, and CEL lineage.
 tags: [key-data, lineage, provenance, cel, model]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-08T11:13:44.479Z
+    at: 2026-12-10T08:33:29.738Z
 sources:
   - id: openwiki-source-000b39f31699cab4b8d68ff9
     resource: repo://libs/desktop/feature-inspector/src/inspector/AttributeDataGrid.tsx
@@ -31,14 +31,10 @@ sources:
     resource: repo://libs/evidence-model-core/src/validation/traceability.ts
   - id: openwiki-source-e6486731de7e719a114b7196
     resource: repo://libs/evidence-model-session/src/mutations/fieldSource.ts
-  - id: openwiki-source-bb644615eda76f5d0dfe5de9
-    resource: repo://libs/evidence-schema/src/model/clause.ts
   - id: openwiki-source-ebae7169c4c86b4368b9d4c7
     resource: repo://libs/evidence-schema/src/model/document.ts
   - id: openwiki-source-8b53e11e448e84683dfc92bb
     resource: repo://libs/evidence-schema/src/model/entity.ts
-  - id: openwiki-source-aa919b70c2d3e9a252f9af40
-    resource: repo://libs/evidence-schema/src/model/provenance.ts
   - id: openwiki-source-e68739f406cbfc417aa82256
     resource: repo://libs/evidence-schema/src/queries/keyDataSource.spec.ts
   - id: openwiki-source-6417a58871bb0404de4baae3
@@ -53,12 +49,12 @@ sources:
     resource: repo://libs/evidence-sensors/src/native/nativeKeyDataAudit.ts
   - id: openwiki-source-6158767bcaa9474b5a41084f
     resource: repo://libs/evidence-sensors/src/native/nativeSensors.ts
-generated: { by: "pi", at: "2026-12-08T11:13:44.479Z" }
+generated: { by: "pi", at: "2026-12-10T08:33:29.738Z" }
 ---
 
 # Key data, derivation and provenance
 
-`keyData: true` determines whether a field enters the ledger. A provider category explains how a value is obtained; lineage checks references and rules; an optional source excerpt identifies the material that led to an element. None of these alone demonstrates backend behavior.
+`keyData: true` determines whether a field enters the ledger. A provider category explains how a modeled value is obtained. Lineage checks the references and rules that produce it; neither demonstrates backend behavior.
 
 ## Ledger and readiness
 
@@ -74,6 +70,6 @@ Traceability walks the scoped CEL AST rather than searching expression strings. 
 
 ## Source material
 
-Clause annotation can classify private text as business, domain or boilerplate. The schema still permits `manifest.sourceDocument` and an entity `sourceSnippet` with validated UTF-16 offsets, but they are not public API or story presentation fields. Sensors analyze model inputs, including live snapshots when supplied, not the accuracy of the underlying interview record.
+Contracts, interviews, and blueprints inform the initial story and stay outside persisted model fields. That is distinct from field provenance, which records how a modeled value is obtained. Sensors analyze model inputs, including live snapshots when supplied, not the accuracy of the interview record.
 
 Focused ledger, source validation, lineage and sensor tests cover precedence, explicit marker filtering, capability output, dependency cycles and report summaries. See [FM language](./fm-dsl.md), [sensors](../agents/sensor-orchestration.md) and [canvas inspector](../desktop/canvas-and-inspector.md).

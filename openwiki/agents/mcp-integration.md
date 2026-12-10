@@ -5,7 +5,7 @@ description: How Evidence serves MCP over loopback HTTP, routes live reads and a
 tags: [mcp, desktop, bridge, ipc, agent, security]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-08T11:13:44.479Z
+    at: 2026-12-10T08:33:29.738Z
 sources:
   - id: openwiki-source-97029bfc63aaa8f0d97e713c
     resource: repo://apps/cli/src/commands/test.ts
@@ -31,6 +31,8 @@ sources:
     resource: repo://libs/desktop/services/src/mcpRequestHandler.spec.ts
   - id: openwiki-source-f914c929c674a53cdbb8b53c
     resource: repo://libs/desktop/services/src/mcpRequestHandler.ts
+  - id: openwiki-source-f8003381a11b670e15d29c4c
+    resource: repo://libs/evidence-agent/src/prompts/workflow.ts
   - id: openwiki-source-617c6b5d2754474ac93fee84
     resource: repo://libs/evidence-api/src/hypermedia/networkQuery.ts
   - id: openwiki-source-f845b1df32ea367240191ae6
@@ -51,7 +53,7 @@ sources:
     resource: repo://libs/evidence-mcp/src/server/toolset.spec.ts
   - id: openwiki-source-aac6631a251b846350b2d550
     resource: repo://libs/evidence-mcp/src/server/toolset.ts
-generated: { by: "pi", at: "2026-12-08T11:13:44.479Z" }
+generated: { by: "pi", at: "2026-12-10T08:33:29.738Z" }
 ---
 
 # MCP tools and the desktop bridge
@@ -69,12 +71,14 @@ Cursor connects over HTTP directly. Claude Desktop on macOS and Windows uses the
 | Need | Tools and data source |
 | --- | --- |
 | Project, selection and model | `get_app_state`, `get_domain_model`, `get_canvas_focus_context`; the latter combines session state and the document for the current or explicit node/edge selection. Without an editor the host reports a running app with no active project, not a transport outage. Most other session requests require a project. |
-| Targeted inspection | `search_model_entities`, `inspect_story`, and `evaluate_rule_or_scenario` avoid fetching the whole model to resolve a reference, investigate fork drift or rehearse an authored rule or scenario in memory. `annotate_contract_clauses` and `parse_service_blueprint` assist import without writing. |
+| Targeted inspection | `search_model_entities`, `inspect_story`, and `evaluate_rule_or_scenario` avoid fetching the whole model to resolve a reference, investigate fork drift or rehearse an authored rule or scenario in memory. |
 | Session history | `get_model_history` returns committed operator summaries newest first; an optional baseline diff compares against the loaded baseline and is null when none exists. |
 | Live diagnostics | `run_sensors` can include the key-data audit, including derived entries when available. An unavailable audit is flagged explicitly rather than presented as a successful empty report. `get_api_diff` can evaluate proposed patches without committing them. |
 | Saved delivery | `get_api_topology`, `get_api_network_next_hops`, and `preview_openapi_contract` share the saved delivery projection. Topology includes precise routes, prefixes and route counts; the contract preview includes path count and limitations. Network queries use a required `roleRef` and optional `routeId` to show entrypoints or role-visible links and HAL-FORMS actions. Projection failures remain tool errors. |
 | Stage gates | Desktop `run_stage_gate` uses saved sources even when a live snapshot exists. A gate that cannot execute returns `passed: false`, `exitCode: 1` and reasons. |
 | Screenshot | `get_canvas_screenshot` asks the renderer for the crop rectangle. A missing rectangle produces `SCREENSHOT_FAILED`. Capture hides editor decorations and restores them in `finally`; the result is PNG. |
+
+The modeling agent reads contracts and blueprint tables directly. Drafts stay in conversation until the user confirms the facts; only then do guarded model tools write them.
 
 The saved delivery reads are not proof that unsaved edits pass. `evidence test`, not MCP, runs HTTP acceptance against the backend. See [API projection](../contracts/api-projection.md) and [CLI governance](../workflows/cli-governance.md).
 

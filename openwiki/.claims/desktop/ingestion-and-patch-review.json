@@ -1,32 +1,32 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:21865e77ac650797b222ae0bcea117fe1d1589fe1cdf561b94e31df5e6ccac57",
+  "pageVersion": "sha256:11627305d36922a7c799b43bd864fbedb154acae955d1f4ce869e5e9d02fb02e",
   "claims": [
     {
       "id": "claim_71a034064f924c369c99bf50d91bde55",
-      "statement": "桌面导入创建空白工作区，把原文交给普通画布会话，不再调用单独编译 IPC。",
+      "statement": "Submitting source in the dashboard creates a blank workspace once, passes the source to the normal editor, and retries editor opening without creating another workspace.",
       "evidence": [
         {
-          "resource": "repo://apps/desktop/src/preload/index.ts",
-          "version": "repo-file-v1:sha256:2ef7cb71cc1bf65f1c0b6b61411e3189f6816be01a9e56f4dc2887d979301aec"
-        },
-        {
-          "resource": "repo://libs/desktop/feature-ingestion/src/IngestDraftModal.tsx#L75-L123",
-          "version": "repo-lines-v1:sha256:31ac1a18cda95c6ce8236f52683410d1aec4e492edcf0ea38c421f6cf2a7ca5d:eyJzZWxlY3RlZExpbmVDb3VudCI6NDksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQ1YjY3ZWU4ZTcwNTczNGQ4ZGY0YTQ5OTU3MzA1YmViZTYyOWQ2OGY4OTNkZjgzMTIxZGQ2YjNmYWYyNDIxMjciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjM1OWYyOWM4MzM1MWE5YTlhZDU0ZTFlMzY4OTJkZTMxNmU0ZWYwNjlkZDI1MTNhMzE0ZGI0NTMyMTMxNzFlNDQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImIyNzBkYTAyZmQzNjI0OTI2NTgxNDUwZmUzNmM3ZWVhMmI5MDEwYjE4MDBiMmQ3ZDczZGYxODRjOWE0YzI1OTMifQ"
+          "resource": "repo://apps/desktop/src/renderer/components/dashboard/DashboardAiComposer.tsx#L112-L147",
+          "version": "repo-lines-v1:sha256:21c1d4bcdc2c55c041d21d444b64a0a183232d53efb95447fdc16716137947fc:eyJzZWxlY3RlZExpbmVDb3VudCI6MzYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjYyZDdiZGJjYmE2MTQ2NTRkZDY5ZDc5ZmVhYzQxODIxMTQwYjJlYzgxMmU3NWVhZDQ0ZTYzODViY2ExODI4NjAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImIxZDZiNjAxMzM1NjRhNmQ2YTNjODRiY2JlN2RiMGFkZDMwYzY2N2QxOGI3MzVlNmE1ZDY2ZDJkYzhjOTRlZDAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjY4NWY2MTcwYTUzNDQzZGI2MTE1ZWFjNzkxMmIwNzFhYTk1OWJmOTAwMmNhNDhhOGVlNDBmODRkNTAxZDM3ZjQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjJkYWZlMzg0NGMxYzJlOWY4OTRjOGEyMDQ3MmFmMmFiZDIzNzI3ZGY0ZGJlYWQ0ZGZkMzhiNzAyYzg0ZjY1NmYifQ"
         }
       ]
     },
     {
       "id": "claim_63f3d9d4c63a48cd878f435fe5b53179",
-      "statement": "初始原文在新窗口一次性交付；画布在就绪且模型为空时起草，已有对象则保留原文待人核对。",
+      "statement": "The editor consumes the initial source once. A source-only handoff stays unsent even with AI configured; automatic drafting requires a ready, empty canvas.",
       "evidence": [
         {
-          "resource": "repo://apps/desktop/src/main/windows.ts#L78-L138",
-          "version": "repo-lines-v1:sha256:9002384fa82ca0c0467f8a39bb78c662b42548c18e5294f6a149f0826a6c89c7:eyJzZWxlY3RlZExpbmVDb3VudCI6NjEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImI2NGJjY2FiZDZkNzNmMTFhNWM0MjllM2MyMTdjNjY4NjBiNmJlZDIxOGFkNGRlY2IxZGI1OWMyOTU0ZWJiYWUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjRjOTVhMWQwYzQzNGRjMWE3NGUwNTA3ZGZiMDU5MmFlN2NmMmNkNjk2MjBmNTkyMGQ0NTEwZDk5N2E4ZjVlZDgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjdiOTM3OGE2YTFjNjJjNmQwODNlN2RiZjA5ZDVkM2RhM2YxNjcwMzIzMGM2ZmFlMWUwMmVhNzE4NTJmNzdhNjMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjVmZTU0NzJjNDkxOWRkNjE0ZjU3OTAxNWViNWFmYzQ0ZWNlMDI1Y2MxMThmYzk1YzI3ODI5NDg2MzBjNDAwODMifQ"
+          "resource": "repo://apps/desktop/src/main/windows.ts#L129-L156",
+          "version": "repo-lines-v1:sha256:a64f6518184ac2691c034cccb617b4cbdcbb71031dc0e0f8b1061a81948a1763:eyJzZWxlY3RlZExpbmVDb3VudCI6MjgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjgyNzEzZjI2YWRjYTNkNTM4MzMwNjgxODAyZmU0MTdlNGEyYTExZjZmYWY2ZWY3NzdmOTYyMDg1YmQ1ZGU4MDMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRkNzg1ZGIzMTlhZDQ3Njk0MTMwMjY1NmY0N2EzNzFkNWM3MThlNzI2NzUzZDBkYjIxN2EyZDY2ODg5NmI5ZTUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjEwMDQwZjFlMmFhZDliMmJmMDU3ZmNjZGY1MjgwNmFjNTcxNzVjZGU2NjAzOWRkODU2NmQxODhjYjk5Nzg4ZGYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImEyNmRjY2YwMWY3NGRlODAxYTllYjMyZmUxMWY3MGQ5Y2E3YmZkOTA0Mzg3NzBjNjg0Nzc5MzdiNjhkMWY1NjIifQ"
         },
         {
-          "resource": "repo://apps/desktop/src/renderer/screens/editor/useEditorModeling.ts#L294-L309",
-          "version": "repo-lines-v1:sha256:5103d9433e40ac8b03a377a0e6c47aa911762bfe840aebf4df971bb423f9cd24:eyJzZWxlY3RlZExpbmVDb3VudCI6MTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZlZjY5MDA3YTdlNzVjY2RiMmMxOWVmYTlkOTVjNDNiZjc4N2YzM2EyYjljODI2NWM0YTVjZTY0MmZlNmRiZWEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjU5YTRjY2RhMDQ1YTUxYmIzZDEzZWU4ZGRmMDI5NzhhMWJkNTllOTFjMjdmMTY3ZjBhNjQxYTY5Mjc3Y2MwNmUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijk5YWU1OGNlODhjNGEzMTI1NDRlNDEzYWQ3YWNlODgxMjIyY2JiNGU2OTMzYmFlNzM3NzE4YzU2NTdiYjhjM2UifQ"
+          "resource": "repo://apps/desktop/src/renderer/screens/editor/EditorCanvasStage.tsx#L42-L71",
+          "version": "repo-lines-v1:sha256:e04d9ac0c3e1eebca9e3bb850fd2015cac555618672614cc1cf2748c2afa76fc:eyJzZWxlY3RlZExpbmVDb3VudCI6MzAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjRiNThjOThiNGQ2MWUxNDFhOGYxZjRhZDVmMDNhOTk0ZjE3ZjI5ZWQyOWQ1YzRhNzczZTJlNTBmY2FhMjI1NTkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFlMTgzOGQwNTU3MDdiMGQ1M2UxZWJmMjg1NWQwMTJlNTI1ZTExZWI4MWE4MjIzNDFmNjliODdjM2U1MGJiMTYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImY3NTMwYTVlMjgwODNiNDVmNjMzNjFlYTQ3YTE1YjA3NWZiNmJjNWE0Y2JiZjY2YjkwZTFlNTQ4ZGVlNTBiNDAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImU5ZjFiZmNiZGUyMzdhMTIxNDEyMDUyNDRhOWNhNDAzM2I4OGVkYzAwNTlmNmQ1YzAzM2U0MTcxMmRhYTEyMWIifQ"
+        },
+        {
+          "resource": "repo://apps/desktop/src/renderer/screens/editor/useEditorModeling.ts#L281-L305",
+          "version": "repo-lines-v1:sha256:581a0ca379af57aa94a084b812668680d66a7317b80753016181744c052f04de:eyJzZWxlY3RlZExpbmVDb3VudCI6MjUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijc1MTVkMmQwZDkzNjZmODVkODhmZmJjZDA1OTIxYTk4M2Q2YjczYWM2ZjVjNWIzNmIzZjE3MzFjODBlOWJmMmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImI0MDFjM2EyYWVhNjRkOTBiMjkxOGQzNzQ3OTM5NDY0ODY0OWU1YzYyYmUxYzYzMTBiMjY1Y2FkZmViYzU0MjYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjI4MmRkMmUxOTA5ZjJmNGU4OWUxYWQ5YTZkZWE4N2QxODNmMGZlYjQwNDg3MDViZTJlZGM4NjZlZWYxZDNmNDciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQxMTIzMGRhYzY3OWNhNGRjM2Y4OTIzNmJlMzlhMWRkY2JkYmVmMWYzNzUwZGJmZjM5NTBiOGY2ZmUzYjkzYzYifQ"
         }
       ]
     },
@@ -60,19 +60,23 @@
     },
     {
       "id": "claim_ad5d2f544faf4ed8ac3ea016f7d0fbbb",
-      "statement": "示例测试覆盖导入取消与重试、审查差异、补丁历史及权限优先级。",
+      "statement": "Dashboard and editor tests cover file selection and drop without creating a project, presets, Word extraction, one-time source handoff, and review shortcut priority.",
       "evidence": [
         {
-          "resource": "repo://apps/desktop/src/renderer/screens/EditorScreen.spec.tsx",
-          "version": "repo-file-v1:sha256:3c2991b3d9d681dc3a27f381988a462b5764638eafcb12d7d28b7b6643dd4ed7"
+          "resource": "repo://apps/desktop/src/renderer/components/dashboard/readIngestionFile.spec.ts",
+          "version": "repo-file-v1:sha256:0c6b9d0c483304173de5e0b6e26e8993df3917dff7641ba466b862bae1d15a55"
         },
         {
-          "resource": "repo://libs/desktop/feature-agent/src/state/usePatchReview.spec.tsx",
-          "version": "repo-file-v1:sha256:a3f82f37187d105395b6e1d57837117a54130137c06dd00e4fb8c2dd31cc18dd"
+          "resource": "repo://apps/desktop/src/renderer/screens/DashboardScreen.spec.tsx#L246-L288",
+          "version": "repo-lines-v1:sha256:f242f142b113886d4530269b26830286d4549569b1053bff62888070a72bafdb:eyJzZWxlY3RlZExpbmVDb3VudCI6NDMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBiOThmYmE2NGNmYjFkYWM2ZjIwYmZhZDY1MGIzNDY3YzU3NTk0YjY3NmJjMzdjNjI4ZjFhY2VmNzU2OWYxMzMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU1ZDE3NzYzOTg4NDc1OTM2ZDJlZTVjYTlkMzNjNDNlOGY5NmNhMzg3MTU5N2JhMDkwMmNmZDAwMTZjMWNmM2YiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImU5Mzc3NjFlNmVlMjcwZTBjODQ0NWE5N2Q1OGI1MTEzYjk4ZmQxYzk2MWU1NTU1YTJkYzkzMWRjNWIzNTM4ZWEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjVlYzcwNjk1ZWNiZDk3NzllNWU4NjQ0Yzg1ODgxNDI3NTYxMDdmZmFiMzc2MzcwYzUyMTJjZDU4MDVlYjc4Y2UifQ"
         },
         {
-          "resource": "repo://libs/desktop/feature-ingestion/src/IngestDraftModal.spec.tsx",
-          "version": "repo-file-v1:sha256:20296669d80c62492eb58cb8f91dac8149d9582d6cbc2458c85c0833f96eb1c6"
+          "resource": "repo://apps/desktop/src/renderer/screens/EditorModeling.integration.spec.tsx#L148-L229",
+          "version": "repo-lines-v1:sha256:5e04a7d286c9948874b2d724256d60e7b4b607bf91935b25b116ccb57ae34bd7:eyJzZWxlY3RlZExpbmVDb3VudCI6ODIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjEzMTFjYTZjZjYxMWY2YjQ0NmFjNWU4Y2E4ZWJmMTk2MzU2Y2EyOWU5MzE1ZDQ4OTRlMzM5ZDM2NmQxOGY2YWIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjNhM2U0NmY5NDI3NmI2ZjZmNGVkMWYwMmFmNzhiZWY2YTJlZTFjNDM5ZGQ1NTg0Yjk3Mzk0ODMxMzIxNGQyYjciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjJkNmMzYzFjMTgyZjBhMTI2MDNhZDFmOTZmNzgzZmM4MmJkMjAyODk3ODIwNmVjZWEyMGEzZTJiZWNmNDg1MWYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjIxN2VkNWYzOGZkZTk0NWQyYzJiMzE4Mjk2YzY4MGY3OWU4ZWUyYjY1YTlmZGRkN2JkYjhlZGU0Y2VkMGJjOTMifQ"
+        },
+        {
+          "resource": "repo://apps/desktop/src/renderer/screens/EditorScreen.spec.tsx#L1693-L1723",
+          "version": "repo-lines-v1:sha256:f8c42788e993563e46fac29902e08f9bf395f3477420afd991acd2d3ebd9dec6:eyJzZWxlY3RlZExpbmVDb3VudCI6MzEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjVkYjJiMDQ1OWE1MGYwYjA0ZTViOTM0MmQ1ODgwZmNhYzAzNjQ4MWRmNmU5ZjJjZWY3OWRhMjdiNzc0MTA4MmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI1NDI5NzFiMzc5NTViODMwMTJhMWNkMWI5ZWMwYzhhNTQyZGRlZjQyZjJlMDA1YTgxZTI5NDYxYmEwYWJiNzYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImMyMDgyZTlhZDUxZjc4ZjhhMGM5NjBlYTBiYjNjZjQ0Y2M2NGRhYjlkNjU2NzFhYTI2NDNiYmQ0ZjFkMDliN2EiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImRjYTc1NzNmNzMwZTIyZGU5YjU4ZTlkMWQ5ZDAzMjY3MjM3YTA1MDExYWRiZDg1NzQ5MWNhYmVmY2RlYTYyOWMifQ"
         }
       ]
     },
@@ -114,7 +118,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/src/renderer/screens/EditorScreen.spec.tsx",
-          "version": "repo-file-v1:sha256:3c2991b3d9d681dc3a27f381988a462b5764638eafcb12d7d28b7b6643dd4ed7"
+          "version": "repo-file-v1:sha256:f9e6a10753031bb43c53579f353b7d7c4e53128adfc168871cef46bfe2c95a28"
         },
         {
           "resource": "repo://apps/desktop/src/renderer/screens/editor/useEditorModeling.ts#L117-L132",
@@ -128,11 +132,15 @@
     },
     {
       "id": "claim_d23480da784a4064b1a27b1520b815c0",
-      "statement": "摄取可从本地文件装入原文，再走与粘贴内容相同的草稿入口。",
+      "statement": "The dashboard loads UTF-8 text and the Word body from .docx files locally, then uses the same source field as pasted or preset text.",
       "evidence": [
         {
-          "resource": "repo://libs/desktop/feature-ingestion/src/IngestDraftModal.tsx",
-          "version": "repo-file-v1:sha256:e91dc284f853657bdca3cf07099f74834394607e113a6ae99faa04d67153c091"
+          "resource": "repo://apps/desktop/src/renderer/components/dashboard/DashboardAiComposer.tsx#L83-L106",
+          "version": "repo-lines-v1:sha256:e7453bc633b1ee1bdd17d2c9dc8dd87125d68337f98e0b7cd3cee35bf62c62cd:eyJzZWxlY3RlZExpbmVDb3VudCI6MjQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImNmMTNmNmUzOTExYWNiMTk4ZGVmODAwZGZmNGU4ZDEzYTk5ZDk1ZjA4ZGFmYjI1YTkxZDFhNDY3MTI5NTAwODMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjlkOTgzNTQ5OWU1YmE5MWY4NzI2N2M5NTJiNzhlYWVkZDZjNDY2Zjk1YjY4ODFiMDdiNDZjY2FlYzBjZGYxNDYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImQzOWQwNWY0YjY3NDM3ZDMxYWY2OGI3YWY2OTBhZmJiMGU3MmQ4Yjc4ZmI3MDViMTk1ZmU0NTI0ZWYwNzU5MDYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImJjMzNiZjdlMTc4OGQyNDY4M2FiNzkyZDQ5M2QyYmFhN2RlNzliOWNmYWM4NzZkMjY3OGQ0YmI1MzcwOGZjZDAifQ"
+        },
+        {
+          "resource": "repo://apps/desktop/src/renderer/components/dashboard/readIngestionFile.ts",
+          "version": "repo-file-v1:sha256:f3a8d015248d92d58387ca7a6c85e76ef3cd0bcad859bce77cb7940b527902d3"
         }
       ]
     },
@@ -147,32 +155,18 @@
       ]
     },
     {
-      "id": "claim_9c9a12b1c2a14947b6dbe319fc37838b",
-      "statement": "blueprintParser 按 stage、activity、fulfillmentAction、evidence、kind、party、thing、system 等表头别名解析服务蓝图表格为 IngestionDraft 草案。",
+      "id": "claim_e69d8242832c4dd78c7a22e84c2b1807",
+      "statement": "The agent reads agreements for fulfillment actions and domain rules and reads blueprint rows in contract context, without creating evidence for supporting systems. It drafts in conversation before writing confirmed facts.",
       "evidence": [
         {
-          "resource": "repo://libs/evidence-ingestion/src/blueprintParser.ts#L24-L84",
-          "version": "repo-lines-v1:sha256:159bf8998e811c65211cec7e9e50e31e93b7eadb21bf4d2bf0c62a780e0cd26f:eyJzZWxlY3RlZExpbmVDb3VudCI6NjEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijc4MTlkN2JhMjY2NGZhYjU0ZGRkMTJiYmY2NjBjOWViYTYyYmMxY2ExYTUwY2MyNTBkMGYyNWVlNWQ4ZTQwOGUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjY2OTZkZjA4NDQyYmNlNTQ2ZDRjN2VhOGRjOGE1MGI3M2RmZDAzYzdkOWQ1Y2ZiYTZiNjYxMGIyYjVhZmRiYTQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjljZTRlNjYxYzNiNjEzZTAyY2Y5OGVjN2FmZDlmMmY0NzhiZGFmNTk0ZTg0MjIzYjlkN2EyODA2OGJjMDE5YzYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImQ1ZmYzYWQyNTU1Njk4OWVmNzVlYmQ3ZDBhZTI2MWY5MjA0M2Y3YmYzMTM5YTY3ODg4ZjQwMjgyMzQxOWU5OTQifQ"
-        }
-      ]
-    },
-    {
-      "id": "claim_a59c4110424449219efddb08bddf7482",
-      "statement": "The standalone ingestion package exposes clause annotation and blueprint parsing; MCP exposes both as read-only tools.",
-      "evidence": [
-        {
-          "resource": "repo://libs/evidence-ingestion/src/index.ts",
-          "version": "repo-file-v1:sha256:b0b7897eadfcda688a66f324402edd86e50e0cc91c2df9ad4f2dcf41eae2e811"
-        },
-        {
-          "resource": "repo://libs/evidence-mcp/src/server/toolset.ts#L237-L317",
-          "version": "repo-lines-v1:sha256:6469e07008622c5f78d2ceb097ffa4c570ea93bbb6d33a1e38356ef8d82c5a6f:eyJzZWxlY3RlZExpbmVDb3VudCI6ODEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQyZTZmY2RkNGQ3Mjc0ODdlOGI4ZDdhNDM3N2YwNjJjZDFiY2U1OTQ0NGQ2ZDczYWE4OGNhNTg0OGY5NGI0ZTEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjcwZTE1ZTFjM2YzNThjZThhY2M3NzUxOGRkMjE0ZmU4MzlhYjM5YjQzNzI3YWI5NGRhMzI3YmY1ODA5NWYzMDciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImI3NjE2NjExNTdmZjAwMDQxOTYyYWJmODRhM2QzMDM1NDkxNmVmZTM0ZWFmN2U1NTliMGVhYzg5N2QyNTk3MmYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImJiM2UzNjI5ZmVjN2IxOTQ4NDczMTgzOWNhNmNlZmEzZWViMWIxNGMyNDM5NjgyMGRlZTUxNTQ2NjJhNjcyMDQifQ"
+          "resource": "repo://libs/evidence-agent/src/prompts/workflow.ts#L8-L20",
+          "version": "repo-lines-v1:sha256:c742d9f4951cbc2a1a5fe1f79bf15d412234b838c0e2909605a1b23616d553d9:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImI1MmUxYTQ4YWFjZjMyM2EyMGQ1YTk5ZjVjOWEzYjY1YzRmNDVhNWYzYWY5NTU1YTYxOTk5Yjk1YmQzNGI0MDAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjZlMmFlYzQ1N2MwMmNhNmU0MzQ2OTRhY2VhNTc5MDAyODY4OTc0NWJmZWNmM2U3ZWUzMDI5MTdkY2FkZWE2NWUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjEzZTk4ODdmZmIxY2QyMzQ3YTAwNmRjZTYwM2E2M2VjZTlmY2FiMjFhODcwNzAxMGI2MWIzZGM2YWVjZmVkZjcifQ"
         }
       ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-08T11:13:44.479Z"
+    "at": "2026-12-10T08:33:29.738Z"
   }
 }
