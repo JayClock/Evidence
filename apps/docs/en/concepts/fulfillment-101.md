@@ -136,10 +136,10 @@ Both `Party → role.party` and `Evidence → role.evidence` are **structural bi
 
 In day-to-day practice, Domain Storytelling and Fulfillment Modeling work as a single iterative loop rather than separate sequential phases ([see Integrated Practice](./domain-storytelling-and-fm)):
 
-### Path A: Story-First Progressive Modeling (Recommended for Greenfield, Discovery & Blueprints)
+### Path A: Progressive Modeling in Chat and on the Canvas
 
-1. **Align with a Domain Story First**: When starting from rough prose, interviews, or service blueprints, draft a step-by-step story in conversation first—marking **Source Facts** vs **Pending Completions** and open branches before writing model files.
-2. **Lay Down Evidence Stubs**: Once the story is confirmed, create identifiable records across RFP, proposal, contract, and fulfillment via `batch_add_evidence_stubs`, leaving contexts, roles, deadlines, and fields open where facts are not yet decided.
+1. **Choose a starting point**: Work through vague scenarios, incomplete information, or open branches with a read-only story draft. A clear agreement or blueprint can start with stubs on the first turn.
+2. **Lay down stubs before saving a story**: Use `batch_add_evidence_stubs` to add known RFP, proposal, contract, and fulfillment records for the modeler to keep or revert. Leave contexts, roles, deadlines, and fields open until known. Save the story when contract ownership and the main pairs are clear.
 3. **Clarify Incrementally on the Canvas**: Use `/` on specific cards to link proposals (`link_channel_response`), pair requests and confirmations (`split_evidence_to_pair`), assign contract contexts and party roles, attach subject matters, and follow non-blocking hints from `scan_model_health` (`Cmd/Ctrl+2`).
 4. **Close the Loop with Playback & What-If**: Replay stories, probe failure branches to uncover breach pairs and CEL rules, then review projected routes flow by flow in the Delivery Center ([walkthrough: Draft from Text, Blueprints & Progressive Modeling](../how-to/ingestion-and-progressive-modeling)).
 

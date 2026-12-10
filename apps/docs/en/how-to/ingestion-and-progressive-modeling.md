@@ -15,27 +15,25 @@ covers:
 
 # Draft from Text, Blueprints & Progressive Modeling
 
-Real-world requirements rarely arrive as tidy contract clauses. Evidence supports starting from **ambiguous conversations, raw contracts, service blueprint tables, or starter templates**, following a consistent rhythm: **align facts through a domain story first, then formalize progressively on the canvas**. Confirmed evidence stubs can be saved while details are still open.
+An empty canvas need not wait for a complete story. **Start with known evidence when the main flow is clear; discuss the branches first when it is not.** You can keep the stubs without filling in contracts, roles, timestamps, or fields in the same turn. Save the primary story and its narration once contract ownership and the main fulfillment pairs are clear.
 
 ---
 
 ## 1. Four Starting Points & When to Use Each
 
-### 1. Ambiguous Ideas or Greenfield Discovery: Story-First Co-Creation
+### 1. Rough scenarios: draft a story in chat
 
-When you only have rough notes (e.g., _"suppliers sometimes send a quote, sometimes ship directly"_) or paste or load a file in the dashboard composer and choose **创建并 AI 起草** (Create and draft with AI):
+With rough notes, incomplete material, or an unresolved branch (such as “suppliers sometimes send a quote, sometimes ship directly”), the assistant outlines a story in chat, distinguishing known facts from open branches **without changing the canvas**. After you confirm a part of the flow, it can stub the known evidence and leave unresolved branches in chat. You can also explicitly ask for a draft without changes.
 
-1. The assistant first responds with a **step-by-step domain story**, tagging each step as **Source Fact (`原文事实`)** or **Pending Completion (`待确认补全`)** and listing decision branches—**calling zero write operators until you confirm**.
-2. Once confirmed, it uses `batch_add_evidence_stubs` to lay down named evidence stubs across `rfp` → `proposal` → `contract` → `fulfillment`, and records the story with `create_story`.
-3. Contexts, roles, timestamps, and attributes may remain open at this stage so brainstorming never turns into premature form-filling.
+### 2. Clear contracts and policies: add stubs on the first turn
 
-### 2. Read contracts and policies directly
+Paste an agreement into the dashboard composer or try the **Cloud Procurement Contract** preset, then choose **创建并 AI 起草** (Create and draft with AI). If the main flow and evidence are clear, `batch_add_evidence_stubs` adds the named records across `rfp`, `proposal`, `contract`, and `fulfillment` on the first turn, without inventing missing stages or records. Use `Cmd/Ctrl+Enter` to keep the batch or `Cmd/Ctrl+Backspace` to revert it. If AI is not configured, the dashboard puts the text into the editor without sending it.
 
-Paste the agreement into the dashboard composer, or try the **Cloud Procurement Contract** preset. Ask the agent to set aside purely legal or procedural clauses such as jurisdiction, dispute resolution, force majeure, confidentiality, and notice delivery. Identify who owes what to whom as candidate evidence. Keep rates, discounts, tiers, limits, validity periods, and eligibility criteria as candidates for domain rules. If one sentence contains both a fulfillment action and a formula, keep both. Do not combine alternative clauses or guess missing values.
+Ask the agent to set aside purely legal or procedural clauses such as jurisdiction, dispute resolution, force majeure, confidentiality, and notice delivery. Identify who owes what to whom as candidate evidence. Keep rates, discounts, tiers, limits, validity periods, and eligibility criteria as candidates for domain rules. If one sentence contains both a fulfillment action and a formula, keep both. Do not combine alternative clauses or guess missing values.
 
 ### 3. Read a workshop service blueprint
 
-Load or paste a Markdown or CSV table, or use the **Service Blueprint** preset on the dashboard. Read all rows together: use the agreement row to distinguish pre-contract negotiation from the main contract. Map job titles such as “Party A Finance” to the corresponding contract party role. Keep supporting systems out of the evidence list until a real collaboration or variation point has been confirmed. If the table starts with an agreement, do not invent an earlier negotiation.
+Load or paste a Markdown or CSV table, or use the **Service Blueprint** preset on the dashboard. A clear blueprint can also produce stubs on the first turn. Read all rows together: use the agreement row to distinguish pre-contract negotiation from the main contract. Map job titles such as “Party A Finance” to the corresponding contract party role. Keep supporting systems out of the evidence list until a real collaboration or variation point has been confirmed. If the table starts with an agreement, do not invent an earlier negotiation.
 
 ### 4. Four Built-In Desktop Starter Templates
 
@@ -46,16 +44,27 @@ When creating a project directly on the start screen, choose from four templates
 - `subscription`: Column subscription with separate payment contract and suspension compensation;
 - `service_blueprint`: Minimal Stage-to-FM chain (`Service RFP → Service Agreement → Service Delivery & Acceptance`).
 
+### Decide whether the problem calls for a contract
+
+- **External trade** has a commercial cash flow. Model the two parties and their actual obligations.
+- **Internal performance or workflow agreements** usually have no cash flow. Model goal setting and progress checks. The person requesting approval for a goal is the claimant; the person responsible for deciding can reject it. Fixed annual negotiations can sit in `pre_contract`; iterative goal setting can be fulfillment inside a `contract`.
+- **Domain-only systems** belong in a `domain` context. Do not invent a contract.
+- **Tooling or glue** needs no business model.
+
+A contract has two parties. If a third party such as a payment processor or carrier has a separate obligation, model it in its own bilateral contract first. Then connect their stories through shared subject matter and cross-contract evidence references.
+
 ---
 
 ## 2. Iterative Clarification on the Canvas
 
-Select any card or edge on the canvas and press `/` for selection-scoped clarification. `get_canvas_focus_context` returns `flowReadiness` hints to guide one concrete question at a time without forcing a rigid checklist:
+**Follow the main flow, trace backward from results, and follow obligations through to completion.** First lay down known evidence in flow order. Then select a result and press `/` to trace it upstream: which agreement or record fixes the amount, rate, or quantity? What record and event start the deadline? Whose claim does the result satisfy, and under which contract? From a request, trace downstream: what proves delivery, what happens if it falls short, and what closes the remedy if compensation also fails? Ask at most two concrete questions per turn. Leave out upload screens and notification channels, and let the business name records you have not seen yet.
+
+Inspecting a selection, asking a question, and rehearsing a hypothesis are read-only. When you give a concrete fact during modeling clarification, the assistant stages the corresponding edit and checks it with `run_sensors`; you do not need to ask it to write. The `flowReadiness` hints from `get_canvas_focus_context` are not a checklist:
 
 1. **Separate Channel Negotiation from Fulfillment**: Link quotes to inquiries (`link_channel_response`) and bind pre-contract roles (`bind_party_role`). Never invent fulfillment obligations or breach remedies for inquiries or proposals.
 2. **Pair Claims with Deliveries**: Confirm who claims what from whom and which document proves completion, then use `split_evidence_to_pair` to promote the existing card (preserving its UUID) into a `fulfillment_confirmation` paired with a `fulfillment_request`. Supporting attachments stay `other_evidence`.
 3. **Assign Contract Ownership, Roles & Subject Matters**: Group requests, confirmations, and local remedies under one contract with `assign_fulfillment_context`, bind counterparties via `bind_party_role`, and attach `domain` objects via `identify_subject_matter`.
-4. **Lock Key-Data Sources & Capability Boundaries**: Use `bind_key_data_source` in the Total Ledger (`Cmd/Ctrl+1`); for complex calculations or external gateways, define operations via `define_role_capability` and bind `capability-output` fields (see [Lock Server-Side Derivation & Capability Outputs](./cel-derivation)).
+4. **Trace Key Data & Capability Results**: `clarify_key_data_lineage` points to data whose business origin is unresolved. Once known, use `bind_key_data_source` and check the binding in the Total Ledger (`Cmd/Ctrl+1`); for complex calculations or external gateways, define operations via `define_role_capability` and bind `capability-output` fields (see [Lock Server-Side Derivation & Capability Outputs](./cel-derivation)).
 5. **Direct Edits on Mature Models**: Once an intent is explicit (e.g., renaming a field label or adding a `before_emit` guard rule), instruct AI directly—it applies `update_attribute`, `create_rule`, or `rename_entity` and verifies with `run_sensors` without re-drafting a full story.
 
 ---
@@ -64,12 +73,12 @@ Select any card or edge on the canvas and press `/` for selection-scoped clarifi
 
 Press `Cmd/Ctrl+2` (or invoke `scan_model_health`) to inspect four non-blocking modeling dimensions:
 
-| Dimension            | What It Probes                                                                                                     |
-| -------------------- | ------------------------------------------------------------------------------------------------------------------ |
-| **`fulfillment`**    | Evidence missing from stories, requests lacking breach paths, unhedged compensation chains, missing breach rules   |
-| **`boundary`**       | Fulfillment pairs missing a linked subject matter, or unreferenced domain objects                                  |
-| **`variation`**      | Direct cross-contract confirmation references (candidates to evaluate for roleification), unbound evidence sockets |
-| **`responsibility`** | Missing `responsibleRoleRef`, unbound party roles, or incomplete start/deadline/occurrence timestamps              |
+| Dimension            | What It Probes                                                                                                             |
+| -------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| **`fulfillment`**    | Evidence missing from stories, requests lacking breach paths, unhedged compensation chains, missing breach rules           |
+| **`boundary`**       | Fulfillment pairs missing a linked subject matter, or unreferenced domain objects                                          |
+| **`variation`**      | Direct cross-contract confirmation references (candidates to evaluate for roleification), unbound evidence sockets         |
+| **`responsibility`** | Missing fulfillment responsibilities, parties, timestamps, or declared sources for key amounts and rates within a contract |
 
 Static checks also surface non-blocking advisories for readability:
 
@@ -86,7 +95,7 @@ Static checks also surface non-blocking advisories for readability:
 
 ---
 
-Use the [ingestion playground](https://github.com/JayClock/Evidence/tree/main/examples/workflows/ingestion-playground) to try public contract clauses, a repair service blueprint, and an ambiguous request, with a checklist for each.
+Use the [drafting playground](https://github.com/JayClock/Evidence/tree/main/examples/workflows/ingestion-playground) to try an agreement, a service blueprint, and an ambiguous request, with a checklist for each.
 
 ## Next Steps
 

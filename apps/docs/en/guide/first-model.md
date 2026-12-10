@@ -26,7 +26,7 @@ This tutorial takes you from plain business text to an AI-drafted Fulfillment Mo
 - An empty writable directory for your project workspace.
 - For the final step, a test backend implementing the exported contract.
 
-## Step 1: Import Source Text, Review the Story Draft, and Lay Down the Model
+## Step 1: Import the Scenario and Review the First Stubs
 
 On the start screen, you can begin in two ways:
 
@@ -35,16 +35,14 @@ On the start screen, you can begin in two ways:
 
 > A buyer orders 12 units directly from a supplier at 1,250 minor units each. The server computes the order total upon signing. The buyer confirms payment with a payment-channel trace, the supplier delivers goods, and the buyer confirms received quantity using a dispatch note. When delivery falls short, keep the delivery request open until the supplier fulfills the remainder.
 
-Clicking **Create & Draft on Canvas** opens the composer following the **Story-First co-creation flow**:
+Click **Create & Draft on Canvas** to start the conversation:
 
-1. **Review the Story Draft First**: The assistant first replies with a step-by-step domain story tagging **Source Facts (`原文事实`)** vs. **Pending Completions (`待确认补全`)**, without modifying the model yet.
-2. **Confirm & Lay Down the Skeleton**: Once satisfied, reply confirming the story and ask the assistant to:
-   - Create the buyer and supplier party roles, the commodity order contract, and the payment and delivery request/confirmation pairs;
-   - Link the supporting payment trace and dispatch note evidence;
-   - Save the primary domain story with business-language `narration`.
+1. **Review the first stubs**: The main flow above is clear enough to lay down the order and named payment and delivery records. Use `Cmd/Ctrl+Enter` to keep the turn or `Cmd/Ctrl+Backspace` to revert it.
+2. **Clarify the fulfillment pairs**: Say who requests payment or delivery from whom, and what proves payment and receipt. The assistant can stage the confirmed pairs, role bindings, payment trace, and dispatch note without another request to write.
+3. **Save the story**: Once the contract and main pairs are clear, save the story from signing through payment and delivery with business-language `narration`.
 
-::: tip Story First, Skeleton Next, Tighten Details Iteratively
-Align open branches in the story draft before writing entities. Once a model exists, explicit incremental requests (renaming a label or adding a rule) execute directly via typed operators without re-drafting the whole story ([see Progressive Modeling](../how-to/ingestion-and-progressive-modeling)).
+::: tip Discuss unresolved branches first
+For an ambiguous scenario or unresolved branch, the assistant drafts in chat without changing the canvas. See [Progressive Modeling](../how-to/ingestion-and-progressive-modeling).
 :::
 
 ## Step 2: Review on the Canvas and Lock Server-Side Derivation
@@ -53,7 +51,7 @@ Align open branches in the story draft before writing entities. Once a model exi
 2. **Audit the Ledger & Lock CEL Derivation**: Settle any pending turn first, then press `Cmd/Ctrl+1` to open the **Total Ledger**. Expand `total_amount_minor` on the order:
    - `quantity` and `unit_price_minor` belong to **`request-input`**;
    - `total_amount_minor` must bind to a **CEL derivation rule (`quantity * unit_price_minor`)** with conflicting input sources removed so clients cannot override the payable amount. See [Server-Side CEL & Capability Outputs](../how-to/cel-derivation).
-3. **Keep or Revert Each Turn**: Every AI turn presents a review bar at the bottom of the canvas:
+3. **Keep or Revert Each Turn**: A turn that stages changes presents a review card:
    - Press `Cmd/Ctrl+Enter` to **Keep** the atomic transaction (recorded as one undoable step and persisted to disk);
    - Press `Cmd/Ctrl+Backspace` to **Revert** the entire turn and clarify your prompt.
 4. **Diagnostics, Replay & Flow Review**: Press `Cmd/Ctrl+2` to inspect non-blocking health probes, press `Cmd/Ctrl+3` to replay the story and confirm the calculated order total equals `15,000` minor units, and press `Alt+D` to audit the projected OpenAPI routes step by step by story flow.

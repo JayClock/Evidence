@@ -14,9 +14,9 @@ Evidence fuses **Domain Storytelling** and **Fulfillment Modeling (FM)** into a 
 
 ## 1. Why Combine Both Methods?
 
-| Dimension               | Domain Storytelling Alone                                        | Fulfillment Modeling Alone (Abstract Upfront)                               | Integrated Practice (Story-First + Progressive FM)                                                                                           |
+| Dimension               | Domain Storytelling Alone                                        | Fulfillment Modeling Alone (Abstract Upfront)                               | Integrated Practice (Stories + Progressive FM)                                                                                               |
 | ----------------------- | ---------------------------------------------------------------- | --------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Cold-Start Friction** | Stakeholders naturally explain who sends what to whom.           | Asking for contexts, roles, and fields immediately feels like form-filling. | For greenfield or ambiguous prose, **draft a step-by-step story first**, confirm, then lay down stubs via `batch_add_evidence_stubs`.        |
+| **Cold-Start Friction** | Stakeholders naturally explain who sends what to whom.           | Asking for contexts, roles, and fields immediately feels like form-filling. | Discuss unresolved branches in chat; for a clear agreement or blueprint, lay down known evidence in the first turn for review.               |
 | **Async & Breaches**    | Linear flows easily overlook deadlines and remedies.             | Separates `request` (duration) from `confirmation` (moment).                | Replay any request step to launch **What-If breach probes**, turning failure stories into compensation pairs.                                |
 | **Boundary Discipline** | Business actions, pricing logic, and external APIs mix together. | Separates `pre_contract` / `contract` / `domain` and five role kinds.       | Stories record cross-role **business evidence** only; algorithms & external gateways live behind `role.domain` / `third_party` capabilities. |
 | **Delivery Alignment**  | Stops at workshop diagrams requiring manual PRDs.                | Immutable CR resources map cleanly to OpenAPI endpoints.                    | Story steps drive **Flow Review** in the Delivery Center and compile directly into black-box HTTP acceptance suites.                         |
@@ -26,15 +26,15 @@ Evidence fuses **Domain Storytelling** and **Fulfillment Modeling (FM)** into a 
 ## 2. The End-to-End Dual-Wheel Loop
 
 ```text
-  1. Story-First Storming ──▶ 2. Stubs & Canvas Clarification ──▶ 3. Playback & What-If ──▶ 4. Story-Driven HTTP Verification
-     (Text + branch review)       (Spatial selection + health)       (Narration + forks)       (Flow review + 422/409 suite)
+  1. Known Evidence ──▶ 2. Canvas Clarification ──▶ 3. Playback & What-If ──▶ 4. Story-Driven HTTP Verification
+     (Chat or stubs)      (Trace time and data)       (Narration + forks)       (Flow review + 422/409 suite)
                ▲                                                              │
                └────────────── Surface missing proofs / remedies / rules ─────┘
 ```
 
-1. **Story-First Storming**: When starting from scratch or facing ambiguous prose, the assistant first drafts a numbered domain story in chat—explicitly separating **Source Facts (`原文事实`)** from **Pending Completions (`待确认补全`)** and listing decision forks. No model write tools run before human confirmation. Once confirmed, `batch_add_evidence_stubs` lays down named evidence records without forcing premature contracts, roles, or attributes.
-2. **Progressive Clarification**: Using selection-scoped questions (`/`) on the canvas, clarify one gap at a time: distinguish pre-contract negotiation from binding obligations, split settled facts into `fulfillment_request` + `fulfillment_confirmation` pairs, bind contract contexts, party roles, and subject matters, and consult non-blocking health probes (`scan_model_health`).
-3. **Playback & What-If Probing**: Verify business timelines and `narration` offline; on any fulfillment request, trigger the five deterministic breach hypotheses, inspect frozen downstream steps, and co-author compensation branches (`fork_story` / `record_breach_outcome`).
+1. **Storming**: For incomplete or ambiguous scenarios, outline the story and open branches in chat without changing the canvas. When an agreement or blueprint makes the main flow clear, `batch_add_evidence_stubs` lays down known evidence in the first turn, even on an empty canvas. Use `Cmd/Ctrl+Enter` to keep the turn or `Cmd/Ctrl+Backspace` to revert it. Save the story later, once contract ownership and the main fulfillment pairs are clear.
+2. **Progressive Clarification**: Select a result and press `/` to trace upstream. Find where amounts, rates, or quantities come from, when the deadline starts, and whose claim the result satisfies. Once those facts are clear, the assistant stages the pair, contract assignment, or field binding without another request to write. Model health (`scan_model_health`) offers clues rather than gates.
+3. **Playback & What-If**: Review the timeline and `narration`. Hypothetical rehearsal is read-only. For a reconciliation, price adjustment, or settlement dispute, trace the existing evidence and timestamps to see what each side can substantiate and which earlier record or rule is missing. Once the applicable breach condition and response are confirmed, stage the branch (`fork_story` / `record_breach_outcome`) and verify what closes delivery, compensation, or escalation.
 4. **Story-Driven Delivery & Acceptance**: Review projected OpenAPI 3.1 endpoints step by step inside the Delivery Center's **Flow Review (`Alt+D`)**, inspect positive and negative examples, and run `evidence test` against your service.
 
 ---
@@ -57,7 +57,7 @@ To keep stories readable for domain experts while compiling cleanly into black-b
 
 ### 3. Inline Projection for `plays_role`
 
-Both `Party → role.party` and `Evidence → role.evidence` are **structural bindings**, never standalone activities:
+Both `Party → role.party` and `Evidence → role.evidence` are **structural bindings**, never standalone activities. Evidence roleification applies to point-in-time records such as confirmations, not `fulfillment_request`:
 
 - A confirmation fulfilling a foreign slot (such as `自动代扣确认` in `examples/video-vip-membership`) carries an inline role badge (`扮演：充值确认`) on its document card;
 - Causal references in `basedOn` and step `values` close each cycle's request independently, lighting up the exact `party_link` and `roleify_link` edges on the canvas.

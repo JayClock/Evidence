@@ -54,7 +54,7 @@ Full autonomy without checkpoints lets subtle business mistakes ship silently; p
 
 The fix is not more approvals—it is moving human judgment to **high-leverage, irreversible business commitments**:
 
-- **Fact-checking story drafts**: Before writing model files, the modeling assistant distinguishes source facts from inferred completions so humans confirm business reality first.
+- **Fact-checking drafts**: Discuss unresolved branches in chat. When the main flow is clear, the assistant can lay down known evidence for people to review and keep or revert on the canvas.
 - **Turn-level atomic Keep / Revert**: On the desktop canvas, each AI edit executes as a single transaction. Reviewers check visual deltas, key-data provenance, and diagnostics, pressing `Cmd/Ctrl+Enter` to keep or `Cmd/Ctrl+Backspace` to revert cleanly instead of hand-patching JSON.
 - **What-If breach decisions**: Humans decide how overdue deliveries, partial quantities, or missing evidence trigger remedy branches before backend handlers are written.
 - **Delivery route selection**: Teams explicitly choose which routes publish externally (saved in `.evidence/delivery/selection.json`) and guard compatibility with `evidence diff`.
