@@ -5,7 +5,6 @@ import {
   DOMAIN_ID_PATTERN,
   DomainIdSchema,
 } from '../primitives/identifiers.js';
-import { ProvenanceSnippetSchema } from './provenance.js';
 import { ValueTypeSchema } from '../primitives/valueTypes.js';
 import { vocabularyIds, vocabularyLabels } from '../primitives/vocabulary.js';
 
@@ -165,7 +164,6 @@ const EntityBaseSchema = z.object({
   aliases: z.array(z.string().min(1)).optional(),
   attributes: z.array(AttributeASTSchema).optional(),
   notes: z.string().min(1).optional(),
-  sourceSnippet: ProvenanceSnippetSchema.optional(),
 });
 
 export const FulfillmentActionSchema = z.string().regex(/\S/u);

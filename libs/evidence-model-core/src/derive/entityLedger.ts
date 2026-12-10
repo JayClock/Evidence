@@ -12,14 +12,12 @@ export interface EntityLedgerFacts {
   derivedCount: number;
   routes: string[];
   responsible: string;
-  clause: string;
-  missingSource: boolean;
   invariants: readonly { id: string; label: string; expression: string }[];
 }
 
 export type LedgerRoute = { entityRef: string; method: string; path: string };
 
-/** Aggregate entity, route, source and invariant facts from an existing graph. */
+/** Aggregate entity, route and invariant facts from an existing graph. */
 export const projectEntityLedgerRows = (
   graph: DomainGraph,
   routes: readonly LedgerRoute[] = [],
@@ -52,10 +50,6 @@ export const projectEntityLedgerRows = (
               .filter(Boolean)
               .join('、')
           : '',
-      missingSource: !entity.sourceSnippet?.text?.trim(),
-      clause: [entity.sourceSnippet?.locator, entity.sourceSnippet?.text]
-        .filter(Boolean)
-        .join(' · '),
       routes: routesByEntity.get(entity.id) ?? [],
       derivedCount:
         entity.attributes?.filter((field) => field.derivedByRuleRef).length ??

@@ -135,12 +135,6 @@ export {
 } from './model/rule.js';
 export * from './model/story.js';
 export * from './model/capability.js';
-export type { ClauseAnnotation, ClauseCategory } from './model/clause.js';
-export {
-  ProvenanceSnippetSchema,
-  type IngestionSourceKind,
-  type ProvenanceSnippet,
-} from './model/provenance.js';
 
 // L2 Domain Queries
 export {
@@ -206,20 +200,6 @@ export {
 export { ruleTriggerIssues } from './validation/validateRuleTrigger.js';
 
 // L4 External Contracts
-export {
-  createEmptyIngestionDraft,
-  draftEvidenceIsMoment,
-  isIngestionDraftShape,
-  normalizeDraftEvidenceKind,
-  type DraftAttribute,
-  type DraftContext,
-  type DraftEvidence,
-  type DraftFulfillmentPair,
-  type DraftParticipant,
-  type DraftRole,
-  type DraftThing,
-  type IngestionDraft,
-} from './contracts/ingestionDraft.js';
 export {
   RoleifyConfirmationIntentSchema,
   type RoleifyConfirmationIntent,

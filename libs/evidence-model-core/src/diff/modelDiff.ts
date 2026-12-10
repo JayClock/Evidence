@@ -127,7 +127,6 @@ const ENTITY_FIELDS = [
   'label',
   'aliases',
   'notes',
-  'sourceSnippet',
   'stage',
   'contextRef',
   'responsibleRoleRef',

@@ -92,7 +92,6 @@ describe('entity ledger projection', () => {
     expect(countLedgerCategories(rows)).toEqual({
       all: 8,
       evidence: 3,
-      missing_source: 8,
       bound_route: 0,
     });
   });
@@ -137,15 +136,6 @@ describe('entity ledger projection', () => {
 
   it('counts overlapping governance views per object and searches bound routes across all columns', () => {
     const model = fixture();
-    for (const entity of model.entities) {
-      entity.sourceSnippet = {
-        text:
-          entity.id === '9f790b4d-f91f-59f1-afa0-5408679f49dd'
-            ? '  '
-            : '约定条款',
-        locator: '第 1 条',
-      };
-    }
     const rows = projectEntityLedger(model, null, [
       {
         entityRef: '9f790b4d-f91f-59f1-afa0-5408679f49dd',
@@ -161,21 +151,13 @@ describe('entity ledger projection', () => {
     expect(countLedgerCategories(rows)).toEqual({
       all: 8,
       evidence: 3,
-      missing_source: 1,
       bound_route: 1,
     });
-    for (const category of [
-      'evidence',
-      'missing_source',
-      'bound_route',
-    ] as const) {
+    for (const category of ['evidence', 'bound_route'] as const) {
       expect(
         rowIds(filterEntityLedger(rows, category, ' post /ORDERS ')),
       ).toEqual(['9f790b4d-f91f-59f1-afa0-5408679f49dd']);
     }
-    expect(rowIds(filterEntityLedger(rows, 'missing_source', ''))).toEqual([
-      '9f790b4d-f91f-59f1-afa0-5408679f49dd',
-    ]);
     expect(
       rowIds(filterEntityLedger(rows, 'bound_route', '/receipts')),
     ).toEqual(['9f790b4d-f91f-59f1-afa0-5408679f49dd']);

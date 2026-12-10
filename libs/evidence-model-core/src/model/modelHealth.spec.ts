@@ -156,7 +156,7 @@ describe('履约建模法 health advisories', () => {
         evidence('proposal.work', 'proposal'),
         {
           ...evidence('evidence.note', 'other_evidence'),
-          sourceSnippet: { text: '材料片段' },
+          notes: '不改变业务事实的备注',
         },
       ],
       [edge('proposal.work', 'rfp.work')],

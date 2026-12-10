@@ -66,7 +66,6 @@ describe('DomainLedgerTable', () => {
       '英文名',
       '所属上下文',
       '责任方',
-      '条款依据',
       '关联接口',
       '派生字段数',
       '字段数',
@@ -97,14 +96,7 @@ describe('DomainLedgerTable', () => {
       within(table)
         .getAllByRole('columnheader')
         .map((header) => header.textContent),
-    ).toEqual([
-      '业务名称 / 分类',
-      '所属上下文',
-      '责任方',
-      '条款依据',
-      '检查结果',
-      '操作',
-    ]);
+    ).toEqual(['业务名称 / 分类', '所属上下文', '责任方', '检查结果', '操作']);
     expect(table).not.toHaveTextContent(
       /Procurement Contract|evidence\.contract|contract.signed_at/,
     );
@@ -114,6 +106,7 @@ describe('DomainLedgerTable', () => {
     const search = screen.getByRole('searchbox', {
       name: '筛选业务对象',
     });
+    expect(screen.getAllByRole('tab')).toHaveLength(3);
     const chooseView = (name: string) =>
       fireEvent.mouseDown(screen.getByRole('tab', { name }), { button: 0 });
     chooseView('业务凭证 (3)');
@@ -126,8 +119,6 @@ describe('DomainLedgerTable', () => {
     fireEvent.change(search, { target: { value: 'SIGNED_AT <' } });
     expect(screen.getAllByRole('rowheader')).toHaveLength(1);
     expect(rowFor('35f8cb1d-50ea-5a11-a3d0-20b967bfd12a')).toBeInTheDocument();
-    chooseView('待补齐来源 (8)');
-    expect(rowFor('35f8cb1d-50ea-5a11-a3d0-20b967bfd12a')).toBeVisible();
     chooseView('已绑定接口 (0)');
     expect(screen.getByText('未找到匹配的业务对象。')).toBeVisible();
     fireEvent.change(search, { target: { value: '' } });

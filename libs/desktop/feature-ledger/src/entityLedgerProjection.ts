@@ -6,11 +6,7 @@ import {
   type DiagnosticIndex,
 } from '@evidence/model-core';
 
-export type LedgerCategory =
-  | 'all'
-  | 'evidence'
-  | 'missing_source'
-  | 'bound_route';
+export type LedgerCategory = 'all' | 'evidence' | 'bound_route';
 export type LedgerGate = 'unchecked' | 'clear' | 'info' | 'warn' | 'block';
 
 export const LEDGER_GATE_LABELS: Record<LedgerGate, string> = {
@@ -52,12 +48,10 @@ export const countLedgerCategories = (
   const counts = {
     all: rows.length,
     evidence: 0,
-    missing_source: 0,
     bound_route: 0,
   };
   for (const row of rows) {
     if (row.category === 'evidence') counts.evidence += 1;
-    if (row.missingSource) counts.missing_source += 1;
     if (row.routes.length > 0) counts.bound_route += 1;
   }
   return counts;
@@ -72,7 +66,6 @@ export const filterEntityLedger = (
   const matches = (value: string | null) =>
     value?.toLowerCase().includes(needle);
   return rows.filter((row) => {
-    if (category === 'missing_source' && !row.missingSource) return false;
     if (category === 'bound_route' && row.routes.length === 0) return false;
     if (category === 'evidence' && row.category !== 'evidence') return false;
     return (
@@ -84,7 +77,6 @@ export const filterEntityLedger = (
         row.contextId,
         row.contextLabel,
         row.responsible,
-        row.clause,
       ].some(matches) ||
       row.routes.some(matches) ||
       row.invariants.some(

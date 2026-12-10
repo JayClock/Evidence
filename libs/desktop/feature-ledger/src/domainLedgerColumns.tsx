@@ -58,10 +58,6 @@ export const createLedgerColumns = (onRevealOnGraph: (id: string) => void) => [
     header: '责任方',
     cell: ({ getValue }) => getValue() || '—',
   }),
-  column.accessor('clause', {
-    header: '条款依据',
-    cell: ({ getValue }) => <span title={getValue()}>{getValue() || '—'}</span>,
-  }),
   column.accessor('routes', {
     header: '关联接口',
     cell: ({ getValue }) => (

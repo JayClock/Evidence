@@ -23,13 +23,11 @@ import type { LedgerCategory } from './entityLedgerProjection';
 const CATEGORY_OPTIONS = [
   ['all', '全部对象'],
   ['evidence', '业务凭证'],
-  ['missing_source', '待补齐来源'],
   ['bound_route', '已绑定接口'],
 ] as const satisfies readonly (readonly [LedgerCategory, string])[];
 const EMPTY_MESSAGES: Record<LedgerCategory, string> = {
   all: '当前暂无业务对象。',
   evidence: '当前暂无业务凭证。',
-  missing_source: '所有业务对象均已补齐条款来源。',
   bound_route: '当前暂无已绑定接口的业务对象。',
 };
 const HEADER_HEIGHT = 40;

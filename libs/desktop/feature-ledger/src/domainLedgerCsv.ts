@@ -14,7 +14,6 @@ const HEADERS = [
   '门禁状态',
   '英文名',
   '责任方',
-  '条款依据',
   '派生字段数',
   '关联接口',
 ];
@@ -32,7 +31,6 @@ export const serializeLedgerCsv = (
     LEDGER_GATE_LABELS[row.gate],
     row.name,
     row.responsible,
-    row.clause,
     row.derivedCount,
     row.routes.join('\n'),
   ]);

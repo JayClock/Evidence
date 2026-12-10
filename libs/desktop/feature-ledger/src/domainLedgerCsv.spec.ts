@@ -13,8 +13,6 @@ const row: LedgerEntityRow = {
   fieldCount: 2,
   derivedCount: 0,
   responsible: '',
-  clause: '',
-  missingSource: true,
   routes: [],
   invariants: [
     { id: 'rule.amount', label: '金额要求', expression: 'po.amount > 0' },
@@ -30,8 +28,8 @@ const row: LedgerEntityRow = {
 describe('ledger CSV export', () => {
   it('writes BOM, engineering columns, escaped labels and every invariant', () => {
     expect(serializeLedgerCsv([row])).toBe(
-      '\uFEFF"实体标识 (ID)","中文名称 / 分类","所属上下文 (Context)","字段数","业务不变量 (CEL 规则)","门禁状态","英文名","责任方","条款依据","派生字段数","关联接口"\r\n' +
-        '"35f8cb1d-50ea-5a11-a3d0-20b967bfd12a","采购, ""协议""\n第二行 · Evidence","e0d0675e-06b3-5915-af89-0107287723fe","2","po.amount > 0\npo.status == ""active""","待检查","Procurement Agreement","","","0",""\r\n',
+      '\uFEFF"实体标识 (ID)","中文名称 / 分类","所属上下文 (Context)","字段数","业务不变量 (CEL 规则)","门禁状态","英文名","责任方","派生字段数","关联接口"\r\n' +
+        '"35f8cb1d-50ea-5a11-a3d0-20b967bfd12a","采购, ""协议""\n第二行 · Evidence","e0d0675e-06b3-5915-af89-0107287723fe","2","po.amount > 0\npo.status == ""active""","待检查","Procurement Agreement","","0",""\r\n',
     );
   });
 

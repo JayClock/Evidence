@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { createModelSession } from '@evidence/model-session';
 import { createDesktopFixture } from '@evidence/desktop-testing';
@@ -13,7 +13,6 @@ const setup = () => {
   const contract = document.entities.find(
     (entity) => entity.id === '35f8cb1d-50ea-5a11-a3d0-20b967bfd12a',
   )!;
-  contract.sourceSnippet = { text: '采购数量应为正数。' };
   contract.attributes!.push({
     name: 'quantity',
     label: '采购数量',
@@ -56,15 +55,12 @@ const setup = () => {
 };
 
 describe('entity invariants', () => {
-  it('reads only bound invariants once, and shows only modeled provenance', () => {
+  it('reads only bound invariants and shows each rule once', () => {
     const { select } = setup();
     expect(screen.getAllByText(id)).toHaveLength(1);
-    expect(screen.getByRole('region', { name: '业务约束' })).toBeVisible();
-    expect(screen.getByRole('blockquote')).toHaveTextContent(
-      '采购数量应为正数。',
-    );
+    const invariants = screen.getByRole('region', { name: '业务约束' });
+    expect(within(invariants).getByText('采购数量应为正数。')).toBeVisible();
     select('9f790b4d-f91f-59f1-afa0-5408679f49dd');
-    expect(screen.queryByRole('region', { name: '依据条款原文' })).toBeNull();
     expect(screen.queryByRole('region', { name: '业务约束' })).toBeNull();
   });
 

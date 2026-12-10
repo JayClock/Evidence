@@ -501,38 +501,6 @@ describe('EditorScreen', () => {
     expect(api.calls.persistence).toHaveLength(0);
   });
 
-  it('shows the selected object’s fields and source excerpt together', async () => {
-    const document = createDesktopFixture();
-    document.entities.find(
-      (entity) => entity.id === '9f790b4d-f91f-59f1-afa0-5408679f49dd',
-    )!.sourceSnippet = {
-      text: '交货条款',
-      source: 'contract',
-      locator: '第 1 条',
-    };
-    installDesktopApi({
-      openResult: {
-        success: true,
-        project: projectSummary({ name: '桌面端夹具（Desktop Fixture）' }),
-        document,
-        issues: [],
-      },
-    });
-    const { container } = render(
-      <EditorScreen rootPath="/models/procurement" />,
-    );
-    await readyCanvas();
-    fireEvent.click(
-      container.querySelector(
-        '[data-node-id="9f790b4d-f91f-59f1-afa0-5408679f49dd"]',
-      )!,
-    );
-    const excerpt = await screen.findByLabelText('依据条款原文');
-    expect(screen.getByRole('region', { name: '字段清单' })).toBeVisible();
-    expect(excerpt).toHaveTextContent('交货条款');
-    expect(excerpt).toHaveTextContent('第 1 条');
-  });
-
   it('remembers the canvas lens across restarts and keeps inspection and diagnostics in place', async () => {
     const api = readyProject();
     const editor = <EditorScreen rootPath="/models/procurement" />;

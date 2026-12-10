@@ -16,7 +16,6 @@ import {
   RoleEntitySchema,
   TimeRoleSchema,
 } from './model/entity.js';
-import { ProvenanceSnippetSchema } from './model/provenance.js';
 import { RelationshipASTSchema } from './model/relationship.js';
 import { RuleASTSchema, RULE_TRIGGER_EVENTS_BY_KIND } from './model/rule.js';
 import {
@@ -72,10 +71,6 @@ const contractMetadata = () => {
   metadata.add(NamedEntitySchema.shape.label, {
     ...NamedEntitySchema.shape.label.meta(),
     pattern: '\\S',
-  });
-  metadata.add(ProvenanceSnippetSchema, {
-    description:
-      'Sentence an ingested element was read from, so a reviewer can re-read the clause instead of trusting the extraction.',
   });
   metadata.add(EvidenceEntitySchema.shape.aliases, { uniqueItems: true });
   metadata.add(ContextEntitySchema.shape.rootRefs, { uniqueItems: true });

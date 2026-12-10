@@ -19,7 +19,6 @@ import {
   FulfillmentActionSchema,
   ModelVersionSchema,
   NamedEntitySchema,
-  ProvenanceSnippetSchema,
   RelationshipFlowKindSchema,
   RelationshipKindSchema,
   TerminalRemedyKindSchema,
@@ -142,7 +141,6 @@ const rulePatch = RuleASTSyntaxSchema.omit({
 const entityMetadata = {
   aliases: z.array(z.string().min(1)).nullish(),
   notes: z.string().min(1).nullish(),
-  sourceSnippet: ProvenanceSnippetSchema.nullish(),
 };
 const entityPatch = z
   .strictObject({

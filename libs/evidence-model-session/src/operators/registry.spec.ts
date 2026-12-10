@@ -206,26 +206,24 @@ it('updates entity metadata, clears optional fields, and rechecks placement on s
     input: {
       entityId: slipId,
       patch: {
-        notes: 'Imported',
+        notes: 'Reviewed',
         aliases: ['Slip'],
-        sourceSnippet: { text: 'Original' },
       },
     },
   });
   expect(edit.document.entities.find(({ id }) => id === slipId)).toMatchObject({
-    notes: 'Imported',
+    notes: 'Reviewed',
     aliases: ['Slip'],
-    sourceSnippet: { text: 'Original' },
   });
   const clear = executeOperator(edit.document, {
     operator: 'update_entity',
     input: {
       entityId: slipId,
-      patch: { notes: null, aliases: null, sourceSnippet: null, stage: null },
+      patch: { notes: null, aliases: null, stage: null },
     },
   });
   const entity = clear.document.entities.find(({ id }) => id === slipId);
-  for (const field of ['notes', 'aliases', 'sourceSnippet', 'stage'])
+  for (const field of ['notes', 'aliases', 'stage'])
     expect(entity).not.toHaveProperty(field);
   expectReplay(model, edit);
   expectReplay(edit.document, clear);

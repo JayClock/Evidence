@@ -270,7 +270,7 @@ describe('RightInspector', () => {
     },
   );
 
-  it('shows modeled clauses and notes below related fulfillment rules', () => {
+  it('shows notes below related fulfillment rules', () => {
     const document = createDesktopFixture();
     const confirmation = document.entities.find(
       ({ key }) => key === 'evidence.confirmation',
@@ -286,21 +286,15 @@ describe('RightInspector', () => {
         }}
       />
     );
-    confirmation.sourceSnippet = { text: '签收后出具交付确认。' };
     confirmation.notes = '分批签收。';
     const { rerender } = render(inspect());
     const rules = screen.getByRole('region', { name: '关联履约规则' });
-    const clause = screen.getByRole('region', { name: '依据条款原文' });
     const notes = screen.getByRole('region', { name: '备注' });
     expect(rules).toHaveTextContent('rule.delivery-completion');
-    expect(rules).toAppearBefore(clause);
-    expect(clause).toHaveTextContent(confirmation.sourceSnippet.text);
-    expect(clause).toAppearBefore(notes);
+    expect(rules).toAppearBefore(notes);
     expect(notes).toHaveTextContent(confirmation.notes);
-    delete confirmation.sourceSnippet;
     confirmation.notes = '   ';
     rerender(inspect());
-    expect(screen.queryByRole('region', { name: '依据条款原文' })).toBeNull();
     expect(screen.queryByRole('region', { name: '备注' })).toBeNull();
   });
 

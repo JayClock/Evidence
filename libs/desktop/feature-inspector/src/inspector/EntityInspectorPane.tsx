@@ -5,7 +5,6 @@ import { entityKindLabel, type EntityAST } from '@evidence/schema';
 import type { RightInspectorProps } from '../RightInspector';
 import { AttributeDataGridCard } from './AttributeDataGrid';
 import { CelRuleDetails } from './CelRuleDetails';
-import { ClauseCard } from './ClauseCard';
 import { InlineName } from './InlineName';
 import { InspectorCard } from './InspectorCard';
 import { InvariantRulesSection } from './InvariantRulesSection';
@@ -102,7 +101,6 @@ export function EntityInspectorPane({
           </InspectorCard>
         )
       )}
-      {entity.sourceSnippet && <ClauseCard snippet={entity.sourceSnippet} />}
       {entity.notes?.trim() && (
         <InspectorCard title="备注">
           <p className="wrap-anywhere whitespace-pre-wrap">{entity.notes}</p>

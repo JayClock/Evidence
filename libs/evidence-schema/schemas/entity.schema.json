@@ -266,49 +266,6 @@
           "type": "string",
           "minLength": 1
         },
-        "sourceSnippet": {
-          "type": "object",
-          "properties": {
-            "text": {
-              "type": "string",
-              "minLength": 1
-            },
-            "locator": {
-              "type": "string",
-              "minLength": 1
-            },
-            "source": {
-              "type": "string",
-              "enum": [
-                "contract",
-                "prd",
-                "interview",
-                "blueprint",
-                "unknown"
-              ]
-            },
-            "clauseIndex": {
-              "type": "integer",
-              "exclusiveMinimum": 0,
-              "maximum": 9007199254740991
-            },
-            "charStart": {
-              "type": "integer",
-              "minimum": 0,
-              "maximum": 9007199254740991
-            },
-            "charEnd": {
-              "type": "integer",
-              "exclusiveMinimum": 0,
-              "maximum": 9007199254740991
-            }
-          },
-          "required": [
-            "text"
-          ],
-          "additionalProperties": false,
-          "description": "Sentence an ingested element was read from, so a reviewer can re-read the clause instead of trusting the extraction."
-        },
         "category": {
           "type": "string",
           "const": "evidence"
@@ -1020,49 +977,6 @@
           "type": "string",
           "minLength": 1
         },
-        "sourceSnippet": {
-          "type": "object",
-          "properties": {
-            "text": {
-              "type": "string",
-              "minLength": 1
-            },
-            "locator": {
-              "type": "string",
-              "minLength": 1
-            },
-            "source": {
-              "type": "string",
-              "enum": [
-                "contract",
-                "prd",
-                "interview",
-                "blueprint",
-                "unknown"
-              ]
-            },
-            "clauseIndex": {
-              "type": "integer",
-              "exclusiveMinimum": 0,
-              "maximum": 9007199254740991
-            },
-            "charStart": {
-              "type": "integer",
-              "minimum": 0,
-              "maximum": 9007199254740991
-            },
-            "charEnd": {
-              "type": "integer",
-              "exclusiveMinimum": 0,
-              "maximum": 9007199254740991
-            }
-          },
-          "required": [
-            "text"
-          ],
-          "additionalProperties": false,
-          "description": "Sentence an ingested element was read from, so a reviewer can re-read the clause instead of trusting the extraction."
-        },
         "category": {
           "type": "string",
           "const": "participant"
@@ -1369,49 +1283,6 @@
         "notes": {
           "type": "string",
           "minLength": 1
-        },
-        "sourceSnippet": {
-          "type": "object",
-          "properties": {
-            "text": {
-              "type": "string",
-              "minLength": 1
-            },
-            "locator": {
-              "type": "string",
-              "minLength": 1
-            },
-            "source": {
-              "type": "string",
-              "enum": [
-                "contract",
-                "prd",
-                "interview",
-                "blueprint",
-                "unknown"
-              ]
-            },
-            "clauseIndex": {
-              "type": "integer",
-              "exclusiveMinimum": 0,
-              "maximum": 9007199254740991
-            },
-            "charStart": {
-              "type": "integer",
-              "minimum": 0,
-              "maximum": 9007199254740991
-            },
-            "charEnd": {
-              "type": "integer",
-              "exclusiveMinimum": 0,
-              "maximum": 9007199254740991
-            }
-          },
-          "required": [
-            "text"
-          ],
-          "additionalProperties": false,
-          "description": "Sentence an ingested element was read from, so a reviewer can re-read the clause instead of trusting the extraction."
         },
         "category": {
           "type": "string",
@@ -1929,49 +1800,6 @@
         "notes": {
           "type": "string",
           "minLength": 1
-        },
-        "sourceSnippet": {
-          "type": "object",
-          "properties": {
-            "text": {
-              "type": "string",
-              "minLength": 1
-            },
-            "locator": {
-              "type": "string",
-              "minLength": 1
-            },
-            "source": {
-              "type": "string",
-              "enum": [
-                "contract",
-                "prd",
-                "interview",
-                "blueprint",
-                "unknown"
-              ]
-            },
-            "clauseIndex": {
-              "type": "integer",
-              "exclusiveMinimum": 0,
-              "maximum": 9007199254740991
-            },
-            "charStart": {
-              "type": "integer",
-              "minimum": 0,
-              "maximum": 9007199254740991
-            },
-            "charEnd": {
-              "type": "integer",
-              "exclusiveMinimum": 0,
-              "maximum": 9007199254740991
-            }
-          },
-          "required": [
-            "text"
-          ],
-          "additionalProperties": false,
-          "description": "Sentence an ingested element was read from, so a reviewer can re-read the clause instead of trusting the extraction."
         },
         "category": {
           "type": "string",

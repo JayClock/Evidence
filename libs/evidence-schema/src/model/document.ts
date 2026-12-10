@@ -7,7 +7,6 @@ import { EntityIdSchema, EntityASTSchema } from './entity.js';
 import { RelationshipASTSchema } from './relationship.js';
 import { DomainStoryASTSchema } from './story.js';
 import { RuleASTSchema } from './rule.js';
-import { ContractSourceDocumentSchema } from './provenance.js';
 
 /** FM schema version emitted by this package. */
 export const FM_SCHEMA_VERSION = '12.0' as const;
@@ -23,8 +22,6 @@ export const DomainModelManifestSchema = z
     ruleLanguage: z.literal(FM_RULE_LANGUAGE),
     entryContextRefs: z.array(EntityIdSchema),
     description: z.string().min(1).optional(),
-    // Private authoring material; deliberately excluded from published projections.
-    sourceDocument: ContractSourceDocumentSchema.optional(),
   })
   .strict();
 
