@@ -66,6 +66,12 @@ export function canvasFocus(
       : undefined;
   const ref = entity?.id ?? null;
   const evidences = document.entities.filter(isEvidenceEntity);
+  const keyData =
+    ref === null
+      ? []
+      : buildKeyDataLedger(document).entries.filter(
+          (entry) => entry.entityRef === ref,
+        );
 
   const context = {
     selection,
@@ -90,13 +96,8 @@ export function canvasFocus(
             ...(contextRef !== undefined && { contextRef }),
           },
     flowReadiness:
-      ref === null ? null : analyzeEntityFocusReadiness(graph, ref),
-    keyData:
-      ref === null
-        ? []
-        : buildKeyDataLedger(document).entries.filter(
-            (entry) => entry.entityRef === ref,
-          ),
+      ref === null ? null : analyzeEntityFocusReadiness(graph, ref, keyData),
+    keyData,
     evidences: evidences.map((evidence) => ({
       id: evidence.id,
       label: evidence.label,

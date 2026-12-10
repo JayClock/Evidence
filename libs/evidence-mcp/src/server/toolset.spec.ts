@@ -496,6 +496,63 @@ describe('createEvidenceTools', () => {
     expect(answered).not.toHaveProperty('suggestedNextStep');
   });
 
+  it.each([
+    ['paid_minor_units', '实付', 'int'],
+    ['units_delivered', '已交付', 'int'],
+    ['fee_rate', '费率', 'decimal'],
+    ['tracking_code', '跟踪号', 'string'],
+  ] as const)(
+    'suggests tracing pending fulfillment data (%s) until its source is declared',
+    async (name, label, valueType) => {
+      const { client, tool } = toolOf(TOOL_NAMES.getCanvasFocusContext);
+      const document = createProcurementModel();
+      const confirmation = document.entities.find(
+        ({ key }) => key === 'confirmation.payment',
+      )!;
+      const attribute = {
+        name,
+        label,
+        meaning: label,
+        valueType,
+        keyData: true,
+      } as const;
+      confirmation.attributes = [attribute];
+      vi.mocked(client.getDomainModel).mockResolvedValue({
+        document,
+        summary: {
+          contracts: 1,
+          fulfillments: 1,
+          entities: document.entities.length,
+          rules: document.rules.length,
+        },
+      });
+      const focus = async () =>
+        (await tool.run({ nodeRefs: [confirmation.id] })).value;
+      expect(await focus()).toMatchObject({
+        flowReadiness: {
+          stage: 'fulfillment',
+          suggestedNextStep: 'clarify_key_data_lineage',
+        },
+        keyData: [
+          { attribute: name, source: 'needs-decision', decisionOwed: true },
+        ],
+      });
+      confirmation.attributes = [
+        { ...attribute, source: { kind: 'result-fact' } },
+      ];
+      expect(await focus()).toMatchObject({
+        flowReadiness: { stage: 'fulfillment' },
+        keyData: [
+          { attribute: name, source: 'result-fact', decisionOwed: false },
+        ],
+      });
+      expect(await focus()).not.toHaveProperty(
+        'flowReadiness.suggestedNextStep',
+        'clarify_key_data_lineage',
+      );
+    },
+  );
+
   it('reports separate party roles when focusing on a channel and a contract', () => {
     const document = createProcurementModel();
     document.entities.push(

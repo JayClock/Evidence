@@ -9,6 +9,10 @@ import {
   type EntityAST,
   type RelationshipAST,
 } from '@evidence/schema';
+import {
+  hasDeclaredLineage,
+  quantitativeKeyDataKind,
+} from '../keyData/quantitativeKeyData.js';
 import type { DomainGraph } from './graph.js';
 import {
   negativeCoverageGaps,
@@ -99,6 +103,12 @@ const RULES = {
     'review',
     '参与方角色尚未绑定扮演者',
     '该角色由哪个已知参与方扮演？若角色由业务实例动态决定，不必虚构固定主体。',
+  ],
+  untraced_key_amount: [
+    'responsibility',
+    'notice',
+    '关键金额或费率尚未注明来源',
+    '请核对金额或费率按哪份前序凭证或哪项派生规则确定，或者是否由本凭证首次记录。',
   ],
   temporal_semantic_mismatch: [
     'responsibility',
@@ -291,6 +301,26 @@ export const inspectModelHealth = (graph: DomainGraph): ModelHealthReport => {
   }
 
   for (const entity of graph.entities()) {
+    if (
+      isEvidenceEntity(entity) &&
+      evidenceInContract(entity) &&
+      graph.evidenceStageOf(entity) === 'fulfillment'
+    ) {
+      const amounts = (entity.attributes ?? []).filter((attribute) => {
+        const kind = quantitativeKeyDataKind(attribute);
+        return kind === 'amount' || kind === 'rate';
+      });
+      if (amounts.length) {
+        check(
+          'untraced_key_amount',
+          entity,
+          amounts.some((attribute) => !hasDeclaredLineage(attribute)),
+          {
+            inquiry: { nodeId: entity.id, kind: 'trace' },
+          },
+        );
+      }
+    }
     if (
       isEvidenceEntity(entity) &&
       (entity.kind === 'fulfillment_request' ||

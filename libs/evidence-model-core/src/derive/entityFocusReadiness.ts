@@ -1,5 +1,13 @@
 import type { DomainGraph } from '../model/graph.js';
 import {
+  buildKeyDataLedger,
+  type KeyDataEntry,
+} from '../keyData/keyDataLedger.js';
+import {
+  hasDeclaredLineage,
+  quantitativeKeyDataKind,
+} from '../keyData/quantitativeKeyData.js';
+import {
   isContextEntity,
   isEvidenceEntity,
   isFulfillmentConfirmation,
@@ -12,6 +20,7 @@ type NextQuestion =
   | 'clarify_channel_response'
   | 'clarify_agreement_and_parties'
   | 'clarify_fulfillment'
+  | 'clarify_key_data_lineage'
   | 'clarify_time_window'
   | 'clarify_change_point';
 
@@ -25,6 +34,7 @@ const fulfillmentMoment = (entity: EvidenceEntityAST) => ({
 export const analyzeEntityFocusReadiness = (
   graph: DomainGraph,
   entityId: string,
+  keyData?: readonly KeyDataEntry[],
 ) => {
   const entity = graph.getEntity(entityId);
   if (!isEvidenceEntity(entity)) return null;
@@ -153,6 +163,17 @@ export const analyzeEntityFocusReadiness = (
       suggestedNextStep = 'clarify_agreement_and_parties';
     } else if (stage === 'fulfillment') {
       if (
+        entity.attributes?.some(
+          (attribute) =>
+            quantitativeKeyDataKind(attribute) &&
+            !hasDeclaredLineage(attribute),
+        ) ||
+        (keyData ?? buildKeyDataLedger(graph.document).decisionOwed).some(
+          (entry) => entry.entityRef === entity.id && entry.decisionOwed,
+        )
+      ) {
+        suggestedNextStep = 'clarify_key_data_lineage';
+      } else if (
         pairs.length === 0 ||
         fulfillments.some(({ confirmations }) => confirmations.length === 0)
       ) {

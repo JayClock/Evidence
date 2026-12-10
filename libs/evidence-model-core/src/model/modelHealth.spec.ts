@@ -149,6 +149,69 @@ describe('履约建模法 health advisories', () => {
       `temporal_semantic_mismatch:${request.id}`,
     );
   });
+  it('advises on undeclared amounts or rates in contract fulfillment only', () => {
+    const amount = {
+      name: 'paid_minor_units',
+      label: '实付',
+      meaning: '实际付款',
+      valueType: 'int',
+      keyData: true,
+    } as const;
+    const rate = {
+      ...amount,
+      name: 'feeRate',
+      label: '费率',
+      valueType: 'decimal',
+    } as const;
+    const quantity = { ...amount, name: 'quantity', label: '数量' };
+    const findings = (entities: EntityAST[]) =>
+      scan([contractContext, ...entities]).issues.filter(
+        ({ code }) => code === 'untraced_key_amount',
+      );
+    expect(
+      findings([
+        { ...result, attributes: [amount, rate] },
+        { ...request, attributes: [quantity] },
+        {
+          ...evidence('proof.refund', 'other_evidence', contractContext.id),
+          attributes: [rate],
+        },
+        {
+          ...evidence('proof.unassigned', 'other_evidence'),
+          stage: 'fulfillment',
+          attributes: [amount],
+        },
+        {
+          ...evidence('proof.terms', 'contract', contractContext.id),
+          attributes: [amount],
+        },
+      ]),
+    ).toEqual([
+      expect.objectContaining({
+        targetNodeId: result.id,
+        dimension: 'responsibility',
+        severity: 'notice',
+        inquiry: { nodeId: result.id, kind: 'trace' },
+      }),
+      expect.objectContaining({
+        targetNodeId: 'proof.refund',
+        severity: 'notice',
+      }),
+    ]);
+    expect(
+      findings([
+        {
+          ...result,
+          attributes: [
+            { ...amount, source: { kind: 'result-fact' } },
+            { ...rate, derivedByRuleRef: 'rule.fee-rate' },
+            { ...amount, name: 'other_amount', keyData: false },
+          ],
+        },
+      ]),
+    ).toEqual([]);
+  });
+
   it('does not score an empty board, channel responses or evidence notes', () => {
     const report = scan(
       [
