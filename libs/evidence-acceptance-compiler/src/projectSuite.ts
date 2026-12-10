@@ -212,6 +212,15 @@ export function projectAcceptanceTests(
       ),
     );
   const flows = compiled.flatMap(({ flow }) => (flow ? [flow] : []));
+  const exampleValues = new Map<string, Record<string, unknown>>();
+  for (const { flow, exampleValues: values } of compiled) {
+    if (!flow || !values) continue;
+    for (const [ref, value] of values)
+      if (ref.startsWith(`${flow.id}#`)) exampleValues.set(ref, value);
+    for (const seed of flow.domainSeeds)
+      if (seed.ref.startsWith(`${flow.id}#`))
+        exampleValues.set(seed.ref, seed.values);
+  }
   const storyReadiness = compiled.map(({ readiness }) => readiness);
   const storyGraph = buildStoryDependencyGraph(model.stories);
   const dependenciesOf: FlowDependencies = (flow) => {
@@ -277,6 +286,7 @@ export function projectAcceptanceTests(
       bailOnFailure: tier === 'smoke',
     })),
     flows,
+    exampleValues,
     storyReadiness,
     partialStories: storyReadiness.filter(
       (story) => !story.fullyReady && story.compiledPrefixLength > 0,

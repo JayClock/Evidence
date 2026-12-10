@@ -68,6 +68,8 @@ it('publishes examples and Bruno only for the continuous prefix and clears obsol
     tests: true,
   });
   await commitWorkspaceDeliverables(workspace, initial);
+  // The accepted contract can rely on the service stamping the signing time.
+  delete story.steps[0]!.values.signed_at;
   delete story.steps[1]!.asOf;
   const partial = await planWorkspaceDeliverables(workspace, document, {
     openapi: true,
@@ -75,6 +77,7 @@ it('publishes examples and Bruno only for the continuous prefix and clears obsol
   });
   const release = Object.values(partial.releaseFiles ?? {}).join('\n');
   expect(release).toContain('payment#signed');
+  expect(release).toContain(`"signed_at": "${story.steps[0]!.asOf}"`);
   expect(release).not.toContain('payment#requested');
   expect(release).not.toContain('payment#confirmed');
   const acceptance = partial.acceptanceFiles!;

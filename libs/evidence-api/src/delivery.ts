@@ -14,7 +14,7 @@ export {
   buildDeliveryContract,
   itemResponseSchemaOf,
 } from './projection/modelDelivery.js';
-export type { DeliveryRoute } from './projection/routes.js';
+export type { DeliveryExample, DeliveryRoute } from './projection/routes.js';
 
 export {
   bindStoryFlowsToRoutes,

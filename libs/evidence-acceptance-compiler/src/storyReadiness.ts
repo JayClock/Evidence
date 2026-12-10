@@ -3,7 +3,7 @@ import {
   AcceptanceCompileError,
   type StoryReadinessGapKind,
 } from './storyCompiler.js';
-import type { AcceptanceFlow } from './types.js';
+import type { projectStory } from './storyCompiler.js';
 
 export type { StoryReadinessGapKind } from './storyCompiler.js';
 export type StepAcceptanceStatus = 'compiled' | 'frontier' | 'waiting_upstream';
@@ -40,10 +40,10 @@ export interface StoryReadinessReport {
  */
 export function compileStoryPrefix(
   story: BoundStoryFlow,
-  compile: (slice: BoundStoryFlow) => AcceptanceFlow,
+  compile: (slice: BoundStoryFlow) => ReturnType<typeof projectStory>,
   invalidAttributes: ReadonlyMap<string, readonly string[]>,
 ) {
-  let flow: AcceptanceFlow | undefined;
+  let compiled: ReturnType<typeof projectStory> | undefined;
   let compiledPrefixLength = 0;
   const steps = story.steps.map((step, index): StoryStepReadiness => {
     const {
@@ -88,7 +88,10 @@ export function compileStoryPrefix(
       );
     if (index === compiledPrefixLength && ownGaps.length === 0) {
       try {
-        flow = compile({ ...story, steps: story.steps.slice(0, index + 1) });
+        compiled = compile({
+          ...story,
+          steps: story.steps.slice(0, index + 1),
+        });
         compiledPrefixLength += 1;
       } catch (error) {
         if (!(error instanceof AcceptanceCompileError)) throw error;
@@ -138,5 +141,5 @@ export function compileStoryPrefix(
     }),
     steps,
   };
-  return { flow, readiness };
+  return { ...compiled, readiness };
 }

@@ -1,4 +1,7 @@
-export { projectAcceptanceTests } from '@evidence/acceptance-compiler';
+export {
+  projectAcceptanceTests,
+  projectCompiledExample,
+} from '@evidence/acceptance-compiler';
 export { renderAcceptanceSuite } from './renderers/suiteRenderer.js';
 export { indexPaths } from './renderers/bruno/contractIndexProtocol.js';
 export { readAcceptanceSuite } from './suite/io.js';

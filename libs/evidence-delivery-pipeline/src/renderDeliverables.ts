@@ -18,7 +18,10 @@ import {
   assertOpenApiContract,
   releaseFilesOf,
 } from '@evidence/api';
-import { projectAcceptanceTests } from '@evidence/acceptance-compiler';
+import {
+  projectAcceptanceTests,
+  projectCompiledExample,
+} from '@evidence/acceptance-compiler';
 import { indexPaths, renderAcceptanceSuite } from '@evidence/acceptance';
 import {
   renderAgentsEntryBlock,
@@ -125,21 +128,11 @@ export async function renderDeliverables(
       }),
     },
   );
-  const exampleRefs = new Set(
-    projection.flows.flatMap((flow) =>
-      flow.origin === 'authored'
-        ? [
-            ...flow.steps.map(({ ref }) => ref),
-            ...flow.domainSeeds.map(({ ref }) => ref),
-          ]
-        : [],
-    ),
-  );
   const delivery = validatedDelivery(
     model,
     options.selection,
     options.effectiveConfig?.delivery,
-    (example) => exampleRefs.has(`${example.storyId}#${example.stepId}`),
+    projectCompiledExample(projection),
   );
   const files: Record<string, string> = {};
   const split = splitOpenApiContract(delivery.openapi);

@@ -32,7 +32,8 @@ export interface BuildProjectionInput {
   index: ModelIndex;
   selection?: ApiSelectionDocument;
   policy?: DeliveryProjectionPolicy;
-  includeExample?: (example: DeliveryExample) => boolean;
+  /** Return true to keep the declared example, false to omit it, or a replacement. */
+  includeExample?: (example: DeliveryExample) => boolean | DeliveryExample;
 }
 
 export interface BuildProjectionResult {
@@ -53,7 +54,10 @@ export const buildProjection = ({
   const routes = includeExample
     ? candidates.map((route) => ({
         ...route,
-        examples: route.examples.filter(includeExample),
+        examples: route.examples.flatMap((example) => {
+          const result = includeExample(example);
+          return result === true ? [example] : result === false ? [] : [result];
+        }),
       }))
     : candidates;
   const diagnostics: Diagnostic[] = [...index.diagnostics];

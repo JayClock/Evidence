@@ -3,7 +3,10 @@ import {
   selectionForModelDirectory,
 } from '@evidence/model-io';
 import { buildDelivery } from '@evidence/api';
-import { projectAcceptanceTests } from '@evidence/acceptance';
+import {
+  projectAcceptanceTests,
+  projectCompiledExample,
+} from '@evidence/acceptance';
 import type { DomainModelDocument } from '@evidence/schema';
 import { checkNativeApiSensor } from './nativeApiSensor.js';
 
@@ -84,7 +87,7 @@ export const runNativeSensors = async (
   try {
     const { delivery, acceptance } = configForModelDirectory(input.modelRoot);
     const selection = selectionForModelDirectory(input.modelRoot);
-    const exampleRefs = new Set<string>();
+    let includeExample: Parameters<typeof buildDelivery>[3] = () => false;
     if (fmCheck.modelValidated && sources.model.stories.length) {
       const snapshot = buildDelivery(
         sources.model,
@@ -92,7 +95,7 @@ export const runNativeSensors = async (
         delivery,
         () => false,
       );
-      const { storyReadiness, flows } = projectAcceptanceTests(
+      const projection = projectAcceptanceTests(
         sources.model,
         snapshot.routes,
         undefined,
@@ -103,11 +106,8 @@ export const runNativeSensors = async (
           readinessOnly: true,
         },
       );
-      for (const flow of flows) {
-        for (const { ref } of [...flow.steps, ...flow.domainSeeds])
-          exampleRefs.add(ref);
-      }
-      for (const story of storyReadiness) {
+      includeExample = projectCompiledExample(projection);
+      for (const story of projection.storyReadiness) {
         const frontier = story.steps[story.compiledPrefixLength];
         if (!frontier) continue;
         issues.push({
@@ -125,8 +125,7 @@ export const runNativeSensors = async (
       policy: delivery,
       currentDocument: sources.model,
       selection,
-      includeExample: (example) =>
-        exampleRefs.has(`${example.storyId}#${example.stepId}`),
+      includeExample,
       ...(input.baseDocument === undefined
         ? {}
         : { baseDocument: input.baseDocument }),

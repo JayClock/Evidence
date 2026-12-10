@@ -14,6 +14,7 @@ const suiteProjection = ({
   storyReadiness: _readiness,
   partialStories: _partial,
   incompleteStories: _incomplete,
+  exampleValues: _examples,
   ...suite
 }: ReturnType<typeof projectAcceptanceTests>) => suite;
 

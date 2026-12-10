@@ -1,5 +1,9 @@
 import { checkNativeApiSensor } from '@evidence/sensors';
-import { negativeDefensesOf } from '@evidence/acceptance-compiler';
+import {
+  negativeDefensesOf,
+  projectAcceptanceTests,
+  projectCompiledExample,
+} from '@evidence/acceptance-compiler';
 import { fuzzReadinessOf } from '@evidence/api/delivery';
 import {
   LiveDeliveryInputSchema,
@@ -8,7 +12,7 @@ import {
   type DeliverySyncStatus,
 } from '@evidence/desktop-contracts/delivery';
 import path from 'node:path';
-import { equalJsonData } from '@evidence/schema';
+import { equalJsonData, strictValidateDomainModel } from '@evidence/schema';
 import {
   createWorkspaceRevisionGuard,
   readWorkspaceDeliverableInputs,
@@ -27,6 +31,7 @@ import {
 
 import {
   bindStoryFlowsToRoutes,
+  buildDelivery,
   projectContractFlows,
   projectDomainContexts,
   projectDeliveryTopologySummary,
@@ -78,6 +83,25 @@ export const livePreviewOf = async (
   const { delivery, acceptance } = resolveWorkspaceConfig(
     readWorkspaceConfig(input.rootPath),
   );
+  const candidate = buildDelivery(
+    input.document,
+    selection,
+    delivery,
+    () => false,
+  );
+  const compiled = strictValidateDomainModel(input.document).valid
+    ? projectAcceptanceTests(
+        input.document,
+        candidate.routes,
+        undefined,
+        candidate.openapi,
+        {
+          delivery: candidate,
+          execution: { auth: delivery.auth, acceptance },
+          readinessOnly: true,
+        },
+      )
+    : undefined;
   const outcome = await checkNativeApiSensor({
     currentDocument: input.document,
     selection,
@@ -85,6 +109,7 @@ export const livePreviewOf = async (
     publishedContract: readPublishedContract(input.rootPath),
     policy: delivery,
     baseDocument: input.baseDocument,
+    includeExample: compiled ? projectCompiledExample(compiled) : () => false,
   });
   const diff = outcome.diff;
   const { graph, snapshot } = outcome;
@@ -117,6 +142,7 @@ export const livePreviewOf = async (
     apiSummary: outcome.summary,
     domainContexts: projectDomainContexts(graph),
     contractFlows: projectContractFlows(graph),
+    storyReadiness: compiled?.storyReadiness ?? [],
     storyFlows: bindStoryFlowsToRoutes(input.document, candidateRoutes).map(
       ({ fixtures, steps, ...flow }) => ({
         ...flow,

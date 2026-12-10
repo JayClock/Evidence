@@ -24,7 +24,10 @@ import {
   planWorkspaceDeliverables,
 } from './syncDeliverables.js';
 import { readWorkspaceDeliverableInputs } from './workspaceConfig.js';
-import { projectAcceptanceTests } from '@evidence/acceptance-compiler';
+import {
+  projectAcceptanceTests,
+  projectCompiledExample,
+} from '@evidence/acceptance-compiler';
 import type { renderDeliverables } from './renderDeliverables.js';
 
 type Workspace = ReturnType<typeof workspacePaths>;
@@ -114,9 +117,9 @@ export async function syncWorkspacePipeline({
   if (!(await guard())) return;
   onStart?.();
   const { delivery, acceptance } = inputs.effectiveConfig;
-  const compiledRefs = new Set<string>();
   let hasReadyPrefix = false;
   const planned = Promise.resolve().then(() => {
+    let includeExample: Parameters<typeof buildDelivery>[3] = () => false;
     if (strictValidateDomainModel(document).valid && document.stories.length) {
       const snapshot = buildDelivery(
         document,
@@ -136,15 +139,13 @@ export async function syncWorkspacePipeline({
         },
       );
       hasReadyPrefix = result.flows.length > 0;
-      for (const flow of result.flows)
-        for (const { ref } of [...flow.steps, ...flow.domainSeeds])
-          compiledRefs.add(ref);
+      includeExample = projectCompiledExample(result);
     }
     return (tools.plan ?? planDelivery)(
       document,
       selection,
       delivery,
-      (example) => compiledRefs.has(`${example.storyId}#${example.stepId}`),
+      includeExample,
     );
   });
   async function draft() {

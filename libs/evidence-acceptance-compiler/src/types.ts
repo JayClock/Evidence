@@ -170,6 +170,8 @@ export interface SkippedDerivation {
 }
 
 export interface AcceptanceProjection {
+  /** Authored fact ref to its compiled representation, including service-generated fields. */
+  exampleValues: ReadonlyMap<string, Record<string, unknown>>;
   storyReadiness: readonly import('./storyReadiness.js').StoryReadinessReport[];
   partialStories: readonly import('./storyReadiness.js').StoryReadinessReport[];
   incompleteStories: readonly import('./storyReadiness.js').StoryReadinessReport[];
@@ -201,6 +203,7 @@ export type SuiteProjection = Omit<
   | 'storyReadiness'
   | 'partialStories'
   | 'incompleteStories'
+  | 'exampleValues'
 > & {
   networkCoverage?: NetworkCoverage;
   flows: SuiteFlow[];

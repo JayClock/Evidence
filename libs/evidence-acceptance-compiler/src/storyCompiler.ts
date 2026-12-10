@@ -83,7 +83,11 @@ export function projectStory(
   readRoutes: ReadonlyMap<string, DeliveryRoute>,
   seedRoutes: ReadonlyMap<string, DeliveryRoute>,
   asyncPoll: WorkspaceAcceptanceConfig['asyncPoll'],
-): AcceptanceFlow {
+): {
+  flow: AcceptanceFlow;
+  exampleValues: ReadonlyMap<string, Record<string, unknown>>;
+} {
+  const exampleValues = new Map<string, Record<string, unknown>>();
   const cases = new Map<string, Case>();
   for (const {
     source,
@@ -323,6 +327,8 @@ export function projectStory(
         compilerFail(
           ref,
           `expected '${name}' disagrees with the selected channel evidence`,
+          'invalid_example_attribute',
+          name,
         );
       if (value !== undefined) values[name] = value;
     }
@@ -369,6 +375,8 @@ export function projectStory(
         compilerFail(
           ref,
           `expected '${name}' disagrees with ${rule.id}: ${compactCanonicalJson(values[name])}`,
+          'invalid_example_attribute',
+          name,
         );
     }
     const inputs =
@@ -580,6 +588,8 @@ export function projectStory(
           compilerFail(
             ref,
             `invalid domain seed capture '${source.stepRef}${source.jsonpath}': ${String(error)}`,
+            'missing_causal_dependency',
+            name,
           );
         }
       }
@@ -588,6 +598,8 @@ export function projectStory(
         compilerFail(
           ref,
           `capture source '${source.stepRef}' is not a domain seed or an earlier step`,
+          'missing_causal_dependency',
+          name,
         );
       step.parameters[name] = capture(producer!, source.jsonpath);
       sources.set(name, source.stepRef);
@@ -658,6 +670,11 @@ export function projectStory(
           unbound,
         );
     }
+    const representation = instanceId
+      ? runtime.get(instanceId)?.values
+      : undefined;
+    // Fill service-generated output when the story intentionally left it out.
+    exampleValues.set(ref, { ...representation, ...values });
     facts.set(ref, values);
     steps.set(ref, step);
     flow.steps.push(step);
@@ -767,5 +784,5 @@ export function projectStory(
       results,
     };
   }
-  return flow;
+  return { flow, exampleValues };
 }

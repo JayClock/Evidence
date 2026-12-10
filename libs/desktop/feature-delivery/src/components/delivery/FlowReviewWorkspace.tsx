@@ -217,6 +217,9 @@ export function FlowReviewWorkspace({
               flow.forkedFrom && tree.byStoryId.get(flow.forkedFrom.storyId);
             const active =
               mode === 'routes' && flow.storyId === result.story?.storyId;
+            const progress = analysis.storyReadiness?.find(
+              ({ storyId }) => storyId === flow.storyId,
+            );
             return (
               <Button
                 key={flow.storyId}
@@ -236,6 +239,11 @@ export function FlowReviewWorkspace({
                 {parent && <span aria-hidden="true">↳</span>}
                 <FlowDot role={FLOW_KIND_TO_ROLE[flow.kind]} />
                 <span className="truncate">{flow.title}</span>
+                {progress && (
+                  <span className="shrink-0 text-muted-foreground">
+                    {progress.compiledPrefixLength}/{progress.totalSteps}
+                  </span>
+                )}
               </Button>
             );
           })}

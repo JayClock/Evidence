@@ -17,6 +17,7 @@ export type {
   StoryStepReadiness,
   StepAcceptanceStatus,
 } from './storyReadiness.js';
+export { projectCompiledExample } from './compiledExamples.js';
 export { domainSeedResourceId, expandPath } from './pathValues.js';
 export { acceptanceTiers, negativeDerivationRules } from './types.js';
 export type {

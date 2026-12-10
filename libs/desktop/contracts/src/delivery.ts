@@ -1,5 +1,8 @@
 import type { ContractComparison } from '@evidence/acceptance';
-import type { RouteNegativeCase } from '@evidence/acceptance-compiler';
+import type {
+  RouteNegativeCase,
+  StoryReadinessReport,
+} from '@evidence/acceptance-compiler';
 import type { DeliveryFuzzReadiness } from '@evidence/api/delivery';
 export type { RouteNegativeCase } from '@evidence/acceptance-compiler';
 export type { DeliveryFuzzReadiness } from '@evidence/api/delivery';
@@ -88,6 +91,7 @@ export interface LiveDeliveryPreview {
   contractFlows: readonly DeliveryContractFlowMeta[];
   /** Only flows authored in the model's business stories. */
   storyFlows: readonly DeliveryStoryFlow[];
+  storyReadiness?: readonly StoryReadinessReport[];
   selection: ApiSelectionDocument;
   candidateRoutes: readonly DeliveryCandidateRoute[];
   reviewRoutes: readonly DeliveryReviewRoute[];
