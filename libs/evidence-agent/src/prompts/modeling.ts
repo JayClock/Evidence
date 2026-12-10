@@ -21,6 +21,7 @@ export const MODELING_PROMPT = `# 业务模型约束
 - 定价、权益核算、开票和扣款等能力由 \`role.domain\` 或 \`role.third_party\` 提供。选中角色时，get_canvas_focus_context 的 capabilities 与 capabilityBindings 已给出操作、消费凭证 UUID 和绑定字段。查看某张凭证的派生公式用 get_canvas_focus_context，传 nodeRefs: [凭证 UUID]、edgeRef: null。用 define_role_capability 保存操作的输入、输出、错误及幂等约定，更新时保留仍在使用的约定。新关联用 bind_boundary_role。用 bind_key_data_source 将结果登记到关键数据台账，decision 为 {kind: "direct", source: {kind: "capability-output", roleRef, operation, output}}。新字段在该 decision 加 createFromOutput: true 即可同时建立并绑定，字段类型和可选性继承操作输出。实现由运行时提供。
 - 先用 identify_subject_matter 连上渠道入口与领域标的物。唯一 1..1 引用默认挂在领域详情下；多标的或 entryPlacement: top_level 使用顶层入口。纯服务入口可声明 subjectMatter: service。签约字段按入口区分：谈妥的条件可通过 preceding-evidence 从所选渠道带出，直签仍由调用方提供。
 - 询价与报价属于合同前的渠道响应，不是履约项。履约请求是可指认的权利主张，履约确认是义务交付结果。单向协议只建已约定的履约，权利方按每项约定确定。两端同属一个合同上下文或同时未归属；跨合同的是凭证引用或角色协作，不是履约配对。
+- 凭证角色化（\`role.evidence\` + \`plays_role\`）仅用于履约确认等时刻类凭证，禁止角色化 \`fulfillment_request\`。
 - 区分申请金额、合同应付额与实际到账金额。仅在同一数据确实传递时引用具体来源属性；不同业务含义不可合并。直接取值绑定具体合同参数、前序凭证属性或领域属性；请求输入和结果事实只标在各自的产生者。派生规则用已建模输入和可验证的 CEL；工作日历等依赖尚未建模时，保留原始含义，不换算成自然日或捏造表达式。
 - 写规则时，bindings 声明 CEL 读取的输入。derivation 只写 target。其余规则用 trigger.subjectRef 指明触发凭证：precondition、eligibility 在 before_emit 检查，invariant 在 on_emit 检查。completion 和凭确认判定的 breach 用 on_emit，subjectRef 指向确认，requestRef 指向被判定的履约请求。超时 breach 用 on_deadline，subjectRef 指向请求。仅确认判定填写 requestRef。
 - 确认引用请求；归属明确且根合同已存在时，请求引用它。只有确有另一项补偿责任时，才建新的补偿履约项，不能把重试、终止、没有额外动作或转人工统称为赔付。
