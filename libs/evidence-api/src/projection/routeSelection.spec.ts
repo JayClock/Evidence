@@ -42,7 +42,9 @@ describe('route selection', () => {
     for (const entry of minimum.candidateRoutes) {
       if (entry.route.responseShape === 'collection')
         expect(entry.locked).toBe(
-          commands.some(({ path }) => path === entry.route.path),
+          commands.some(
+            ({ path }) => path.includes('{') && path === entry.route.path,
+          ),
         );
     }
     for (const command of commands.filter(({ path }) => path.includes('{')))

@@ -490,6 +490,25 @@ it('publishes HAL response examples and schema from the same navigation and comm
     templated: true,
   });
   expect(media).not.toHaveProperty('x-evidence-action-templates');
+  const write = snapshot.routes.find(({ purpose }) => purpose === 'request')!;
+  const ledger = snapshot.routes.find(
+    ({ method, path }) => method === 'GET' && path === write.path,
+  )!;
+  const sign = snapshot.routes.find(({ purpose }) => purpose === 'sign')!;
+  const signMedia = operationFor(snapshot, sign.id).responses['201']!.content![
+    HAL_MEDIA_TYPE
+  ]!;
+  expect(Object.values(signMedia.examples!)[0]).toMatchObject({
+    value: {
+      _links: { 'ev:child-payments': { href: ledger.path, templated: true } },
+    },
+  });
+  const ledgerResponse = operationFor(withResolvedSchemas(snapshot), ledger.id)
+    .responses['200']!.content![HAL_MEDIA_TYPE]!;
+  expect(
+    ledgerResponse.schema.properties!._embedded!.properties!['ev:payments']!
+      .items!.properties,
+  ).toHaveProperty('requestState');
 });
 
 it('registers schemas even when an entity key would shadow an object prototype key', async () => {
