@@ -3,8 +3,8 @@
   "id": "74f8c0ab-3650-5e30-9442-246de9b6f9d3",
   "category": "context",
   "kind": "contract",
-  "name": "Performance Agreement",
-  "label": "年度与季度绩效协议",
+  "name": "Sales Performance Agreement",
+  "label": "年度与季度销售绩效协议",
   "rootRefs": ["67bea59c-949a-5a85-bdf3-ec99da750795"],
   "key": "context.performance-contract"
 }

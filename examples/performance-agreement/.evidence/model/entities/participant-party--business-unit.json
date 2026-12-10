@@ -3,22 +3,22 @@
   "id": "82bf08dd-46c2-573d-9b9d-6b91e6529b8d",
   "category": "participant",
   "kind": "party",
-  "name": "Business Unit",
-  "label": "业务部门",
+  "name": "Sales Management",
+  "label": "销售管理组",
   "key": "party.business-unit",
   "contextRef": "9c97bf93-415b-569e-8bc7-82a8019811a1",
   "attributes": [
     {
       "name": "id",
-      "label": "业务部门编号",
-      "meaning": "唯一标识业务部门的编号",
+      "label": "销售管理组编号",
+      "meaning": "唯一标识销售管理组的编号",
       "valueType": "id",
       "required": true
     },
     {
       "name": "display_name",
-      "label": "业务部门名称",
-      "meaning": "业务部门对业务人员展示的名称",
+      "label": "销售管理组名称",
+      "meaning": "在客户关系管理系统中显示的销售管理组名称",
       "valueType": "string",
       "required": true
     }

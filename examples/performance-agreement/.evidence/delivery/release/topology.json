@@ -60,7 +60,7 @@
       ],
       "id": "74f8c0ab-3650-5e30-9442-246de9b6f9d3",
       "kind": "fulfillment",
-      "name": "年度与季度绩效协议",
+      "name": "年度与季度销售绩效协议",
       "notes": "合同上下文：拥有独立的履约账本，异常走补偿履约而非回滚。",
       "rootRefs": [
         "67bea59c-949a-5a85-bdf3-ec99da750795"
@@ -111,7 +111,7 @@
   ],
   "links": [],
   "modelId": "performance-agreement",
-  "modelName": "组织内部绩效协议",
+  "modelName": "销售绩效协议",
   "modelVersion": "1.0.0",
   "schemaVersion": "15.0",
   "variationPoints": []

@@ -1,20 +1,19 @@
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { discoverExamples, entityDirectory } from './example-workspaces.mjs';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const examples = join(root, 'examples');
+const { workspaces } = discoverExamples(examples);
 let requests = 0;
 const issues = [];
 
-for (const entry of readdirSync(examples, { withFileTypes: true })) {
-  if (!entry.isDirectory()) continue;
-  const dir = join(examples, entry.name, '.evidence/model/entities');
-  if (!existsSync(dir)) continue;
-  for (const file of readdirSync(dir).filter((name) =>
-    name.endsWith('.json'),
-  )) {
-    const path = join(dir, file);
+for (const workspace of workspaces) {
+  const dir = join(examples, workspace, entityDirectory);
+  for (const file of readdirSync(dir, { withFileTypes: true })) {
+    if (!file.isFile() || !file.name.endsWith('.json')) continue;
+    const path = join(dir, file.name);
     const entity = JSON.parse(readFileSync(path, 'utf8'));
     const field = `${relative(root, path)}#fulfillmentAction`;
     if (

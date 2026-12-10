@@ -2,8 +2,8 @@
   "type": "rule",
   "id": "rule.reviewed-achievement",
   "kind": "derivation",
-  "label": "复核回执记录本次核对的成果凭证",
-  "description": "复核回执记录本次核对的成果凭证",
+  "label": "复核回执记录本次核验的签约凭证",
+  "description": "复核回执记录本次核验的签约凭证",
   "contextRef": "74f8c0ab-3650-5e30-9442-246de9b6f9d3",
   "bindings": {
     "achievement": {

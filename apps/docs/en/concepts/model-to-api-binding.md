@@ -27,12 +27,12 @@ Keeping Ubiquitous Language, domain models, and RESTful APIs aligned requires st
 
 ### Step 1: Ubiquitous Language → Fulfillment Model (FM v12)
 
-In `examples/performance-agreement`, the domain vocabulary is concrete:
+In `examples/performance-agreement`, the domain vocabulary comes from sales KPI tracking in a CRM:
 
-- A business owner and operations team sign an annual performance agreement;
-- Operations issues quarterly and annual target confirmations;
-- A single `warehouse-handover` evidence record references and credits both targets;
-- Locking the quarter without a quarterly review receipt must be rejected.
+- A sales manager and a sales representative sign an annual sales performance agreement;
+- The representative confirms both quarterly and annual targets;
+- A single key account signing receipt references and credits both targets;
+- The quarter cannot be locked without the sales manager’s review receipt.
 
 In Evidence, those terms are not wiki definitions. They live under `.evidence/model/` as typed entities and relationships: `Party`, `role.*`, `Contract`, time-window `Request`, point-in-time `Confirmation`, immutable `Evidence`, explicit `references`, and cross-contract `plays_role` links. Rules such as `rule.review-before-lock` live in `.evidence/model/rules/*.json` alongside CEL expressions. To see how stories converge into these primitives, read [Storytelling & FM in Practice](/en/concepts/domain-storytelling-and-fm) and [Fulfillment Modeling & `plays_role`](/en/concepts/fulfillment-101).
 

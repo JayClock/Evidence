@@ -27,12 +27,12 @@ Evidence 的做法很朴素：**把统一语言直接写进可校验的领域模
 
 ### 第一段：统一语言 → 履约模型（FM v12）
 
-在 `examples/performance-agreement`（组织内部绩效协议）里，业务方讨论的词汇并不抽象：
+在 `examples/performance-agreement`（销售绩效协议）里，业务方讨论的是 CRM 里的签约指标：
 
-- 业务负责人与运营核查组签署《年度绩效承诺书》；
-- 核查组签发《季度指标确认》与《年度指标确认》；
-- 日常登记一次 `warehouse-handover` 成果凭证，同时引用并核销季度和年度两个指标；
-- 缺少《季度复核回执》时禁止季度锁账。
+- 销售经理与一线销售签署《年度销售绩效承诺书》；
+- 一线销售签发《季度指标确认》与《年度指标确认》，确认领下目标；
+- 一线销售登记一份大客户签约凭证，同时核销季度和年度两个指标；
+- 缺少经理签发的《季度复核回执》时禁止季度锁账。
 
 在 Evidence 中，这些词汇不是写在 Wiki 里的名词解释，而是直接落盘为 `.evidence/model/` 下的结构化实体和关系：参与方（`Party`）、角色（`role.*`）、履约合同（`Contract`）、时段性履约请求（`Request`）、时刻性履约确认（`Confirmation`）、不可变佐证（`Evidence`），以及显式的 `references` 与跨合同 `plays_role` 关系。统一语言里的每一条约束，也直接变成 `.evidence/model/rules/*.json` 中的 CEL 规则或前置条件（如 `rule.review-before-lock`）。关于如何从领域故事步步收敛出这些原语，可参阅 [领域故事与履约建模法融合实践](/concepts/domain-storytelling-and-fm) 与 [履约建模法与 `plays_role`](/concepts/fulfillment-101)。
 

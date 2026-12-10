@@ -3,8 +3,8 @@
   "id": "f3d051e1-89c9-5d27-929c-aa59a7d6b877",
   "category": "role",
   "kind": "party",
-  "name": "Performance Reviewer",
-  "label": "运营核查方",
+  "name": "Sales Representative",
+  "label": "一线销售",
   "contextRef": "74f8c0ab-3650-5e30-9442-246de9b6f9d3",
   "key": "role.reviewer"
 }

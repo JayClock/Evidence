@@ -3,22 +3,22 @@
   "id": "7dedfa5b-7f6a-5f59-a42c-60bb10ff776c",
   "category": "participant",
   "kind": "party",
-  "name": "Operations Review Team",
-  "label": "运营核查组",
+  "name": "Account Sales Team",
+  "label": "大客户销售组",
   "key": "party.operations",
   "contextRef": "9c97bf93-415b-569e-8bc7-82a8019811a1",
   "attributes": [
     {
       "name": "id",
-      "label": "运营核查组编号",
-      "meaning": "唯一标识运营核查组的编号",
+      "label": "大客户销售组编号",
+      "meaning": "唯一标识大客户销售组的编号",
       "valueType": "id",
       "required": true
     },
     {
       "name": "display_name",
-      "label": "运营核查组名称",
-      "meaning": "运营核查组对业务人员展示的名称",
+      "label": "大客户销售组名称",
+      "meaning": "在客户关系管理系统中显示的大客户销售组名称",
       "valueType": "string",
       "required": true
     }

@@ -93,7 +93,9 @@ machine-readable results, including derivations skipped when the clock header
 is disabled. `test --as-of` changes only the request clock, not compiled expected
 values. Configure `acceptance.clockHeader: null` for a service with no trusted test
 clock. Playwright API Testing needs no browser download. See the
-[example index](examples/README.md) for the seven teaching workspaces.
+[example index](examples/README.md) for the teaching workspaces. If the checkout
+contains `examples/workflows/order-evolution/`, run `pnpm api:setup` before
+`pnpm examples:verify` to enable the contract diff check.
 
 API diff uses the pinned native `oasdiff` provisioned explicitly by
 `pnpm api:setup`, not by `pnpm install`. Setup downloads the official release and

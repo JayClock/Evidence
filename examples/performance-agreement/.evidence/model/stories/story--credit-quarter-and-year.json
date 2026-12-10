@@ -1,7 +1,7 @@
 {
   "type": "story",
   "id": "credit-quarter-and-year",
-  "title": "一笔成果同时核销季度与年度目标并锁账",
+  "title": "一份大客户签约凭证同时核销季度与年度销售指标",
   "kind": "primary",
   "steps": [
     {
@@ -25,7 +25,7 @@
           "2026-12-31T23:59:00Z"
         ]
       },
-      "narration": "业绩负责人（业务部门）与运营核查方（运营核查组）签署《年度绩效承诺书》，约定2026年度的考核时间。季度考核分别截止于3月、6月、9月和12月的最后一天23:59（UTC），年度考核截止于12月31日23:59（UTC）。"
+      "narration": "销售经理（销售管理组）与一线销售（大客户销售组）签署《年度销售绩效承诺书》，约定 2026 年的考核时间。季度考核分别截止于 3 月、6 月、9 月和 12 月的最后一天 23:59（UTC），年度考核截止于 12 月 31 日 23:59（UTC）。"
     },
     {
       "id": "annual",
@@ -42,7 +42,7 @@
         "started_at": "2026-01-01T10:00:00Z",
         "expired_at": "2026-12-31T23:59:00Z"
       },
-      "narration": "业绩负责人凭《年度绩效承诺书》向运营核查方提交《年度指标申请》。本年度须验收1个项目，截止时间为12月31日 23:59（UTC）。"
+      "narration": "销售经理依据《年度销售绩效承诺书》向一线销售下达《年度指标申请》：年内至少完成并登记一笔大客户签约，截止时间为 12 月 31 日 23:59（UTC）。"
     },
     {
       "id": "quarter",
@@ -60,7 +60,7 @@
         "started_at": "2026-01-01T10:00:00Z",
         "expired_at": "2026-03-31T23:59:00Z"
       },
-      "narration": "业绩负责人按《年度绩效承诺书》向运营核查方提交《季度指标申请》。第一季度须验收1个项目，截止时间为3月31日 23:59（UTC）。"
+      "narration": "销售经理向一线销售下达《季度指标申请》：首季至少完成并登记一笔大客户签约，截止时间为 3 月 31 日 23:59（UTC）。"
     },
     {
       "id": "annual-confirmed",
@@ -76,7 +76,7 @@
         "request_id": "credit-quarter-and-year-annual",
         "confirmed_at": "2026-01-02T09:00:00Z"
       },
-      "narration": "运营核查方核对《年度指标申请》，向业绩负责人签发《年度指标确认》。确认单对应本年度验收1个项目的目标。"
+      "narration": "一线销售签发《年度指标确认》，向销售经理确认领下全年签约目标，同时记下对应的申请编号。"
     },
     {
       "id": "quarter-confirmed",
@@ -92,7 +92,7 @@
         "request_id": "credit-quarter-and-year-quarter",
         "confirmed_at": "2026-01-02T09:00:00Z"
       },
-      "narration": "运营核查方核对《季度指标申请》，向业绩负责人签发《季度指标确认》。本次签认的指标是第一季度验收1个项目。"
+      "narration": "一线销售签发《季度指标确认》，向销售经理确认领下首季签约目标，同时记下对应的申请编号。"
     },
     {
       "id": "achieved",
@@ -105,7 +105,7 @@
       "basedOn": ["quarter-confirmed", "annual-confirmed"],
       "values": {
         "id": "credit-quarter-and-year-achieved",
-        "outcome_id": "warehouse-handover",
+        "outcome_id": "key-account-opportunity-001",
         "request_ids": [
           "credit-quarter-and-year-quarter",
           "credit-quarter-and-year-annual"
@@ -114,7 +114,7 @@
         "annual_confirmation_id": "credit-quarter-and-year-annual-confirmed",
         "quarter_confirmation_id": "credit-quarter-and-year-quarter-confirmed"
       },
-      "narration": "运营核查方对照《季度指标确认》和《年度指标确认》，向业绩负责人出具一份《成果验收确认》。同一次仓库交接关联首季和年度两份指标申请。"
+      "narration": "一线销售跟进客户拜访中发现的商机，促成签约后向销售经理登记《大客户签约凭证》。凭证关联首季与年度两份指标申请，并归档对应的确认编号。"
     },
     {
       "id": "review",
@@ -132,7 +132,7 @@
         "started_at": "2026-03-28T09:00:00Z",
         "expired_at": "2026-03-31T23:59:00Z"
       },
-      "narration": "运营核查方将《季度指标申请》和《成果验收确认》一并交给业绩负责人，提交《季度复核申请》。本次要核对仓库交接的首季归属，复核截止时间为3月31日 23:59（UTC）。"
+      "narration": "一线销售向销售经理提交《季度复核申请》，附上首季《季度指标申请》和《大客户签约凭证》，请经理核对这笔签约能否计入首季。复核截止时间为 3 月 31 日 23:59（UTC）。"
     },
     {
       "id": "reviewed",
@@ -148,7 +148,7 @@
         "achievement_id": "credit-quarter-and-year-achieved",
         "confirmed_at": "2026-03-29T09:00:00Z"
       },
-      "narration": "业绩负责人根据《季度复核申请》核对仓库交接成果，向运营核查方签发《季度复核回执》。回执指明本次复核对应的成果验收记录。"
+      "narration": "销售经理核验签约凭证的商机编号和季度归属，向一线销售签发《季度复核回执》。回执记载本次核验的签约凭证编号。"
     },
     {
       "id": "lock",
@@ -164,7 +164,7 @@
         "review_id": "credit-quarter-and-year-reviewed",
         "confirmed_at": "2026-03-30T09:00:00Z"
       },
-      "narration": "运营核查方核对首季《季度指标申请》和《季度复核回执》，向业绩负责人签发《季度锁账回执》。本季账目已锁定，回执记载了所依据的复核记录。"
+      "narration": "一线销售凭首季《季度指标申请》和经理签发的《季度复核回执》确认锁账。《季度锁账回执》记载所依据的复核编号；年度指标仍可追溯这笔签约。"
     }
   ],
   "primaryContextRef": "74f8c0ab-3650-5e30-9442-246de9b6f9d3"

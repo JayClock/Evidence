@@ -23,7 +23,7 @@
             "additionalProperties": false,
             "properties": {
               "outcome_id": {
-                "description": "已验收的业务成果编号",
+                "description": "客户签约后在系统中归档的商机编号，同一考核期内不可重复核销同一商机",
                 "type": "string"
               },
               "request_ids": {
@@ -61,7 +61,7 @@
             }
           }
         },
-        "description": "登记成果验收确认",
+        "description": "登记大客户签约凭证",
         "headers": {
           "Location": {
             "description": "新凭证地址",
@@ -140,7 +140,7 @@
         "RoleHeader": []
       }
     ],
-    "summary": "登记成果验收确认",
+    "summary": "登记大客户签约凭证",
     "tags": [
       "flow:fulfillment"
     ]

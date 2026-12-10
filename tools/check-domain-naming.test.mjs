@@ -19,6 +19,10 @@ function fixture(t) {
   mkdirSync(join(root, 'tools'));
   const check = join(root, 'tools/check-domain-naming.mjs');
   copyFileSync(new URL('./check-domain-naming.mjs', import.meta.url), check);
+  copyFileSync(
+    new URL('./example-workspaces.mjs', import.meta.url),
+    join(root, 'tools/example-workspaces.mjs'),
+  );
 
   const entity = (name, index) =>
     join(root, 'examples', name, '.evidence/model/entities', `${index}.json`);
@@ -31,36 +35,74 @@ function fixture(t) {
       }),
     );
   };
-  for (const [name, count] of [
-    ['column-subscription', 20],
-    ['commodity-rfp', 24],
-    ['home-renovation', 15],
-    ['sprint-delivery', 11],
-    ['video-vip-membership', 29],
-    ['freight-dispatch', 27],
-    ['performance-agreement', 14],
-  ]) {
+  const addWorkspace = (name, count) => {
     mkdirSync(join(entity(name, 0), '..'), { recursive: true });
+    writeFileSync(join(entity(name, 0), '../../model.json'), '{}');
     for (let i = 1; i <= count; i++) write(name, i, buyer);
-  }
+  };
+  for (const [name, count] of [
+    ['column-subscription', 62],
+    ['commodity-rfp', 27],
+    ['home-renovation', 23],
+    ['multi-channel-retail', 29],
+    ['sprint-delivery', 12],
+    ['video-vip-membership', 30],
+    ['freight-dispatch', 32],
+    ['performance-agreement', 15],
+  ])
+    addWorkspace(name, count);
+  mkdirSync(join(root, 'examples/workflows/ingestion-playground'), {
+    recursive: true,
+  });
   const run = (...args) =>
     spawnSync(process.execPath, [check, ...args], {
       cwd: root,
       encoding: 'utf8',
     });
-  return { entity, write, run };
+  return { addWorkspace, entity, write, run };
 }
 
-test('checks all seven teaching workspaces and supports selecting a single workspace', (t) => {
+test('checks all teaching workspaces and supports selecting a single workspace', (t) => {
   const { run } = fixture(t);
   const result = run();
   assert.equal(result.status, 0, result.stderr);
-  assert.equal(result.stdout, 'PASS: 140 entities verified\n');
+  assert.equal(result.stdout, 'PASS: 230 entities verified\n');
   assert.equal(result.stderr, '');
   const scoped = run('--workspace', 'examples/column-subscription');
   assert.equal(scoped.status, 0, scoped.stderr);
-  assert.equal(scoped.stdout, 'PASS: 20 entities verified\n');
+  assert.equal(scoped.stdout, 'PASS: 62 entities verified\n');
+  const material = run(
+    '--workspace',
+    'examples/workflows/ingestion-playground',
+  );
+  assert.equal(material.status, 0, material.stderr);
+  assert.match(material.stdout, /has no model entities/);
   assert.equal(run('--workspace', 'examples/missing-workspace').status, 1);
+});
+
+test('checks a nested workspace by its full relative path, not its basename', (t) => {
+  const { addWorkspace, write, run } = fixture(t);
+  const name = 'workflows/order-evolution/commodity-rfp';
+  addWorkspace(name, 27);
+  write(name, 1, { label: '买方角色', name: 'Buyer' });
+  for (const args of [[], ['--workspace', `examples/${name}`]]) {
+    const result = run(...args);
+    assert.equal(result.status, 1);
+    assert.ok(
+      result.stderr.includes(
+        `examples/${name}: active workspace has no expected entity count`,
+      ),
+    );
+    assert.match(result.stderr, /1\.json#label: forbidden metamodel term/);
+  }
+});
+
+test('does not silently skip a workspace from the count map if its manifest is missing', (t) => {
+  const { entity, run } = fixture(t);
+  rmSync(join(entity('commodity-rfp', 0), '../../model.json'));
+  const result = run();
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /examples\/commodity-rfp: missing .*model\.json/);
 });
 
 test('fails on format, forbidden terms, invalid JSON and missing entity files', (t) => {
@@ -82,7 +124,7 @@ test('fails on format, forbidden terms, invalid JSON and missing entity files', 
   const { status, stdout, stderr } = run('--workspace', `examples/${name}`);
   assert.equal(status, 1);
   assert.equal(stdout, '');
-  assert.match(stderr, /expected 24 entity files, found 23/);
+  assert.match(stderr, /expected 27 entity files, found 26/);
   assert.match(stderr, /1\.json#label: expected .* "buyer"/);
   assert.match(stderr, /2\.json#label: forbidden metamodel term "角色"/);
   assert.match(stderr, /1\.json#name: expected .* "买方"/);
@@ -105,7 +147,7 @@ test('warns on non-standard acronym casing without blocking a valid name', (t) =
     'examples/commodity-rfp',
   );
   assert.equal(status, 0);
-  assert.equal(stdout, 'PASS: 24 entities verified\n');
+  assert.equal(stdout, 'PASS: 27 entities verified\n');
   assert.match(stderr, /WARNING: non-standard acronym casing/);
   assert.match(stderr, /1\.json#name.*rfp → RFP/);
 });

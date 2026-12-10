@@ -63,7 +63,7 @@
             }
           }
         },
-        "description": "签署年度绩效承诺书，双方权责自此成立",
+        "description": "签署年度销售绩效承诺书，双方权责自此成立",
         "headers": {
           "Location": {
             "description": "新凭证地址",
@@ -142,7 +142,7 @@
         "RoleHeader": []
       }
     ],
-    "summary": "签署年度绩效承诺书，双方权责自此成立",
+    "summary": "签署年度销售绩效承诺书，双方权责自此成立",
     "tags": [
       "flow:signing"
     ]

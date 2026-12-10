@@ -6,8 +6,8 @@
     "event": "before_emit",
     "subjectRef": "b1d8609e-b088-5f32-b71c-17d8cdb739bf"
   },
-  "label": "锁账必须有同季度复核回执且已核验该季成果",
-  "description": "锁账必须有同季度复核回执且已核验该季成果",
+  "label": "锁账前必须复核本季签约凭证",
+  "description": "锁账须引用同一季度的复核回执，回执须核验了计入本季指标的签约凭证。",
   "contextRef": "74f8c0ab-3650-5e30-9442-246de9b6f9d3",
   "bindings": {
     "quarter": {

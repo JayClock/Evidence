@@ -26,9 +26,11 @@ on:
       - 'tools/eslint/**'
       - 'tools/architecture/**'
       - 'tools/docs/**'
-      - 'tools/check-domain-naming.mjs'
+      - 'tools/check-domain-naming*.mjs'
       - 'tools/check-fulfillment-actions.mjs'
-      - 'tools/verify-fulfillment-examples.mjs'
+      - 'tools/example-workspaces.mjs'
+      - 'tools/verify-fulfillment-examples*.mjs'
+      - 'tools/oasdiff/**'
       - '.github/workflows/docs.yml'
 
 permissions:
@@ -50,6 +52,11 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm c4:check
       - run: pnpm docs:check && pnpm docs:test
+      - name: Test the example validators
+        run: node --test tools/check-domain-naming.test.mjs tools/verify-fulfillment-examples.test.mjs
+      - name: Set up oasdiff for the order evolution example
+        if: ${{ hashFiles('examples/workflows/order-evolution/**') != '' }}
+        run: pnpm api:setup
       - name: Verify tutorial examples and published artifacts
         run: pnpm examples:verify
       - name: Verify the quickstart against its reference server

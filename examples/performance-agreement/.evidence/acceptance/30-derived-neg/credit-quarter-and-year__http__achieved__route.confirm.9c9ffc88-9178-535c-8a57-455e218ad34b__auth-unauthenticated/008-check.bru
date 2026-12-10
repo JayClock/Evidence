@@ -18,7 +18,7 @@ headers {
 
 body:json {
   {
-    "outcome_id": "warehouse-handover",
+    "outcome_id": "key-account-opportunity-001",
     "request_ids": [
       "credit-quarter-and-year-quarter",
       "credit-quarter-and-year-annual"
@@ -31,7 +31,7 @@ assert {
 }
 
 script:pre-request {
-  req.setBody(Object.fromEntries([["outcome_id", JSON.parse("\"warehouse-handover\"")], ["request_ids", [bru.getVar("identity_28_3"), bru.getVar("identity_28_2")]]]));
+  req.setBody(Object.fromEntries([["outcome_id", JSON.parse("\"key-account-opportunity-001\"")], ["request_ids", [bru.getVar("identity_28_3"), bru.getVar("identity_28_2")]]]));
   const value = bru.getVar("address_28_7_1");
   const link = (Array.isArray(value) ? value : [value]).find(entry => typeof entry?.href === "string");
   const templated = link?.templated === true;

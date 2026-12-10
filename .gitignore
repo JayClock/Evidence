@@ -6,6 +6,7 @@ tmp
 out-tsc
 .vite
 apps/desktop/out
+/examples/*/target/
 *.tsbuildinfo
 
 # dependencies

@@ -111,7 +111,7 @@
             "additionalProperties": false,
             "properties": {
               "achievement_id": {
-                "description": "送审的成果凭证编号",
+                "description": "送审的大客户签约凭证编号",
                 "type": "string"
               },
               "quarter_id": {

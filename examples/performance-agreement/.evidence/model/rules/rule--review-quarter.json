@@ -6,8 +6,8 @@
     "event": "before_emit",
     "subjectRef": "29d20be9-ac57-5da7-a5e7-c76a4b1879fd"
   },
-  "label": "送审成果必须关联所指定的季度指标",
-  "description": "送审成果必须关联所指定的季度指标",
+  "label": "送审的签约凭证必须关联所指定的季度指标",
+  "description": "送审的签约凭证必须关联所指定的季度指标",
   "contextRef": "74f8c0ab-3650-5e30-9442-246de9b6f9d3",
   "bindings": {
     "review": {

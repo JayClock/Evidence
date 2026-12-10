@@ -3,8 +3,8 @@
   "id": "9c97bf93-415b-569e-8bc7-82a8019811a1",
   "category": "context",
   "kind": "domain",
-  "name": "Company Organization",
-  "label": "企业组织",
+  "name": "Sales Organization",
+  "label": "销售组织",
   "rootRefs": [
     "82bf08dd-46c2-573d-9b9d-6b91e6529b8d",
     "7dedfa5b-7f6a-5f59-a42c-60bb10ff776c"

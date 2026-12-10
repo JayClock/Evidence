@@ -543,7 +543,7 @@
           "requestBody": {
             "contentType": "application/json",
             "payload": {
-              "outcome_id": "warehouse-handover",
+              "outcome_id": "key-account-opportunity-001",
               "request_ids": [
                 "credit-quarter-and-year-quarter",
                 "credit-quarter-and-year-annual"
@@ -561,7 +561,7 @@
               "condition": "$response.body#/confirmed_at == \"2026-03-25T09:00:00Z\""
             },
             {
-              "condition": "$response.body#/outcome_id == \"warehouse-handover\""
+              "condition": "$response.body#/outcome_id == \"key-account-opportunity-001\""
             },
             {
               "condition": "$response.body#/quarter_confirmation_id == \"credit-quarter-and-year-quarter-confirmed\""
@@ -578,7 +578,7 @@
               "$[\"annual_confirmation_id\"]": "credit-quarter-and-year-annual-confirmed",
               "$[\"confirmed_at\"]": "2026-03-25T09:00:00Z",
               "$[\"id\"]": "credit-quarter-and-year-achieved",
-              "$[\"outcome_id\"]": "warehouse-handover",
+              "$[\"outcome_id\"]": "key-account-opportunity-001",
               "$[\"quarter_confirmation_id\"]": "credit-quarter-and-year-quarter-confirmed",
               "$[\"request_ids\"]": [
                 "credit-quarter-and-year-quarter",
@@ -1597,7 +1597,7 @@
           "requestBody": {
             "contentType": "application/json",
             "payload": {
-              "outcome_id": "warehouse-handover",
+              "outcome_id": "key-account-opportunity-001",
               "request_ids": [
                 "credit-quarter-and-year-quarter",
                 "credit-quarter-and-year-annual"
@@ -1615,7 +1615,7 @@
               "condition": "$response.body#/confirmed_at == \"2026-03-25T09:00:00Z\""
             },
             {
-              "condition": "$response.body#/outcome_id == \"warehouse-handover\""
+              "condition": "$response.body#/outcome_id == \"key-account-opportunity-001\""
             },
             {
               "condition": "$response.body#/quarter_confirmation_id == \"credit-quarter-and-year-quarter-confirmed\""
@@ -1632,7 +1632,7 @@
               "$[\"annual_confirmation_id\"]": "credit-quarter-and-year-annual-confirmed",
               "$[\"confirmed_at\"]": "2026-03-25T09:00:00Z",
               "$[\"id\"]": "credit-quarter-and-year-achieved",
-              "$[\"outcome_id\"]": "warehouse-handover",
+              "$[\"outcome_id\"]": "key-account-opportunity-001",
               "$[\"quarter_confirmation_id\"]": "credit-quarter-and-year-quarter-confirmed",
               "$[\"request_ids\"]": [
                 "credit-quarter-and-year-quarter",
@@ -8636,7 +8636,7 @@
           "requestBody": {
             "contentType": "application/json",
             "payload": {
-              "outcome_id": "warehouse-handover",
+              "outcome_id": "key-account-opportunity-001",
               "request_ids": [
                 "credit-quarter-and-year-quarter",
                 "credit-quarter-and-year-annual"
@@ -9196,7 +9196,7 @@
           "requestBody": {
             "contentType": "application/json",
             "payload": {
-              "outcome_id": "warehouse-handover",
+              "outcome_id": "key-account-opportunity-001",
               "request_ids": [
                 "credit-quarter-and-year-quarter",
                 "credit-quarter-and-year-annual"
@@ -10865,7 +10865,7 @@
             "contentType": "application/json",
             "payload": {
               "annual_confirmation_id": "forged-value",
-              "outcome_id": "warehouse-handover",
+              "outcome_id": "key-account-opportunity-001",
               "request_ids": [
                 "credit-quarter-and-year-quarter",
                 "credit-quarter-and-year-annual"
@@ -11989,7 +11989,7 @@
           "requestBody": {
             "contentType": "application/json",
             "payload": {
-              "outcome_id": "warehouse-handover",
+              "outcome_id": "key-account-opportunity-001",
               "request_ids": [
                 "credit-quarter-and-year-quarter",
                 "credit-quarter-and-year-annual"
@@ -12007,7 +12007,7 @@
               "condition": "$response.body#/confirmed_at == \"2026-03-25T09:00:00Z\""
             },
             {
-              "condition": "$response.body#/outcome_id == \"warehouse-handover\""
+              "condition": "$response.body#/outcome_id == \"key-account-opportunity-001\""
             },
             {
               "condition": "$response.body#/quarter_confirmation_id == \"credit-quarter-and-year-quarter-confirmed\""
@@ -12024,7 +12024,7 @@
               "$[\"annual_confirmation_id\"]": "credit-quarter-and-year-annual-confirmed",
               "$[\"confirmed_at\"]": "2026-03-25T09:00:00Z",
               "$[\"id\"]": "credit-quarter-and-year-achieved",
-              "$[\"outcome_id\"]": "warehouse-handover",
+              "$[\"outcome_id\"]": "key-account-opportunity-001",
               "$[\"quarter_confirmation_id\"]": "credit-quarter-and-year-quarter-confirmed",
               "$[\"request_ids\"]": [
                 "credit-quarter-and-year-quarter",
@@ -12617,7 +12617,7 @@
           "requestBody": {
             "contentType": "application/json",
             "payload": {
-              "outcome_id": "warehouse-handover",
+              "outcome_id": "key-account-opportunity-001",
               "request_ids": [
                 "credit-quarter-and-year-quarter",
                 "credit-quarter-and-year-annual"
@@ -12635,7 +12635,7 @@
               "condition": "$response.body#/confirmed_at == \"2026-03-25T09:00:00Z\""
             },
             {
-              "condition": "$response.body#/outcome_id == \"warehouse-handover\""
+              "condition": "$response.body#/outcome_id == \"key-account-opportunity-001\""
             },
             {
               "condition": "$response.body#/quarter_confirmation_id == \"credit-quarter-and-year-quarter-confirmed\""
@@ -12652,7 +12652,7 @@
               "$[\"annual_confirmation_id\"]": "credit-quarter-and-year-annual-confirmed",
               "$[\"confirmed_at\"]": "2026-03-25T09:00:00Z",
               "$[\"id\"]": "credit-quarter-and-year-achieved",
-              "$[\"outcome_id\"]": "warehouse-handover",
+              "$[\"outcome_id\"]": "key-account-opportunity-001",
               "$[\"quarter_confirmation_id\"]": "credit-quarter-and-year-quarter-confirmed",
               "$[\"request_ids\"]": [
                 "credit-quarter-and-year-quarter",
@@ -13326,7 +13326,7 @@
           "requestBody": {
             "contentType": "application/json",
             "payload": {
-              "outcome_id": "warehouse-handover",
+              "outcome_id": "key-account-opportunity-001",
               "request_ids": [
                 "credit-quarter-and-year-quarter",
                 "credit-quarter-and-year-annual"
@@ -13344,7 +13344,7 @@
               "condition": "$response.body#/confirmed_at == \"2026-03-25T09:00:00Z\""
             },
             {
-              "condition": "$response.body#/outcome_id == \"warehouse-handover\""
+              "condition": "$response.body#/outcome_id == \"key-account-opportunity-001\""
             },
             {
               "condition": "$response.body#/quarter_confirmation_id == \"credit-quarter-and-year-quarter-confirmed\""
@@ -13361,7 +13361,7 @@
               "$[\"annual_confirmation_id\"]": "credit-quarter-and-year-annual-confirmed",
               "$[\"confirmed_at\"]": "2026-03-25T09:00:00Z",
               "$[\"id\"]": "credit-quarter-and-year-achieved",
-              "$[\"outcome_id\"]": "warehouse-handover",
+              "$[\"outcome_id\"]": "key-account-opportunity-001",
               "$[\"quarter_confirmation_id\"]": "credit-quarter-and-year-quarter-confirmed",
               "$[\"request_ids\"]": [
                 "credit-quarter-and-year-quarter",
@@ -14031,7 +14031,7 @@
           "requestBody": {
             "contentType": "application/json",
             "payload": {
-              "outcome_id": "warehouse-handover",
+              "outcome_id": "key-account-opportunity-001",
               "request_ids": [
                 "credit-quarter-and-year-quarter",
                 "credit-quarter-and-year-annual"
@@ -14049,7 +14049,7 @@
               "condition": "$response.body#/confirmed_at == \"2026-03-25T09:00:00Z\""
             },
             {
-              "condition": "$response.body#/outcome_id == \"warehouse-handover\""
+              "condition": "$response.body#/outcome_id == \"key-account-opportunity-001\""
             },
             {
               "condition": "$response.body#/quarter_confirmation_id == \"credit-quarter-and-year-quarter-confirmed\""
@@ -14066,7 +14066,7 @@
               "$[\"annual_confirmation_id\"]": "credit-quarter-and-year-annual-confirmed",
               "$[\"confirmed_at\"]": "2026-03-25T09:00:00Z",
               "$[\"id\"]": "credit-quarter-and-year-achieved",
-              "$[\"outcome_id\"]": "warehouse-handover",
+              "$[\"outcome_id\"]": "key-account-opportunity-001",
               "$[\"quarter_confirmation_id\"]": "credit-quarter-and-year-quarter-confirmed",
               "$[\"request_ids\"]": [
                 "credit-quarter-and-year-quarter",
@@ -14739,7 +14739,7 @@
           "requestBody": {
             "contentType": "application/json",
             "payload": {
-              "outcome_id": "warehouse-handover",
+              "outcome_id": "key-account-opportunity-001",
               "request_ids": [
                 "credit-quarter-and-year-quarter",
                 "credit-quarter-and-year-annual"
@@ -14757,7 +14757,7 @@
               "condition": "$response.body#/confirmed_at == \"2026-03-25T09:00:00Z\""
             },
             {
-              "condition": "$response.body#/outcome_id == \"warehouse-handover\""
+              "condition": "$response.body#/outcome_id == \"key-account-opportunity-001\""
             },
             {
               "condition": "$response.body#/quarter_confirmation_id == \"credit-quarter-and-year-quarter-confirmed\""
@@ -14774,7 +14774,7 @@
               "$[\"annual_confirmation_id\"]": "credit-quarter-and-year-annual-confirmed",
               "$[\"confirmed_at\"]": "2026-03-25T09:00:00Z",
               "$[\"id\"]": "credit-quarter-and-year-achieved",
-              "$[\"outcome_id\"]": "warehouse-handover",
+              "$[\"outcome_id\"]": "key-account-opportunity-001",
               "$[\"quarter_confirmation_id\"]": "credit-quarter-and-year-quarter-confirmed",
               "$[\"request_ids\"]": [
                 "credit-quarter-and-year-quarter",
@@ -15449,7 +15449,7 @@
           "requestBody": {
             "contentType": "application/json",
             "payload": {
-              "outcome_id": "warehouse-handover",
+              "outcome_id": "key-account-opportunity-001",
               "request_ids": [
                 "credit-quarter-and-year-quarter",
                 "credit-quarter-and-year-annual"
@@ -15467,7 +15467,7 @@
               "condition": "$response.body#/confirmed_at == \"2026-03-25T09:00:00Z\""
             },
             {
-              "condition": "$response.body#/outcome_id == \"warehouse-handover\""
+              "condition": "$response.body#/outcome_id == \"key-account-opportunity-001\""
             },
             {
               "condition": "$response.body#/quarter_confirmation_id == \"credit-quarter-and-year-quarter-confirmed\""
@@ -15484,7 +15484,7 @@
               "$[\"annual_confirmation_id\"]": "credit-quarter-and-year-annual-confirmed",
               "$[\"confirmed_at\"]": "2026-03-25T09:00:00Z",
               "$[\"id\"]": "credit-quarter-and-year-achieved",
-              "$[\"outcome_id\"]": "warehouse-handover",
+              "$[\"outcome_id\"]": "key-account-opportunity-001",
               "$[\"quarter_confirmation_id\"]": "credit-quarter-and-year-quarter-confirmed",
               "$[\"request_ids\"]": [
                 "credit-quarter-and-year-quarter",
@@ -16223,7 +16223,7 @@
           "requestBody": {
             "contentType": "application/json",
             "payload": {
-              "outcome_id": "warehouse-handover",
+              "outcome_id": "key-account-opportunity-001",
               "request_ids": [
                 "credit-quarter-and-year-quarter",
                 "credit-quarter-and-year-annual"
@@ -16241,7 +16241,7 @@
               "condition": "$response.body#/confirmed_at == \"2026-03-25T09:00:00Z\""
             },
             {
-              "condition": "$response.body#/outcome_id == \"warehouse-handover\""
+              "condition": "$response.body#/outcome_id == \"key-account-opportunity-001\""
             },
             {
               "condition": "$response.body#/quarter_confirmation_id == \"credit-quarter-and-year-quarter-confirmed\""
@@ -16258,7 +16258,7 @@
               "$[\"annual_confirmation_id\"]": "credit-quarter-and-year-annual-confirmed",
               "$[\"confirmed_at\"]": "2026-03-25T09:00:00Z",
               "$[\"id\"]": "credit-quarter-and-year-achieved",
-              "$[\"outcome_id\"]": "warehouse-handover",
+              "$[\"outcome_id\"]": "key-account-opportunity-001",
               "$[\"quarter_confirmation_id\"]": "credit-quarter-and-year-quarter-confirmed",
               "$[\"request_ids\"]": [
                 "credit-quarter-and-year-quarter",
@@ -17067,7 +17067,7 @@
           "requestBody": {
             "contentType": "application/json",
             "payload": {
-              "outcome_id": "warehouse-handover",
+              "outcome_id": "key-account-opportunity-001",
               "request_ids": [
                 "credit-quarter-and-year-quarter",
                 "credit-quarter-and-year-annual"
@@ -17085,7 +17085,7 @@
               "condition": "$response.body#/confirmed_at == \"2026-03-25T09:00:00Z\""
             },
             {
-              "condition": "$response.body#/outcome_id == \"warehouse-handover\""
+              "condition": "$response.body#/outcome_id == \"key-account-opportunity-001\""
             },
             {
               "condition": "$response.body#/quarter_confirmation_id == \"credit-quarter-and-year-quarter-confirmed\""
@@ -17102,7 +17102,7 @@
               "$[\"annual_confirmation_id\"]": "credit-quarter-and-year-annual-confirmed",
               "$[\"confirmed_at\"]": "2026-03-25T09:00:00Z",
               "$[\"id\"]": "credit-quarter-and-year-achieved",
-              "$[\"outcome_id\"]": "warehouse-handover",
+              "$[\"outcome_id\"]": "key-account-opportunity-001",
               "$[\"quarter_confirmation_id\"]": "credit-quarter-and-year-quarter-confirmed",
               "$[\"request_ids\"]": [
                 "credit-quarter-and-year-quarter",
@@ -17907,7 +17907,7 @@
           "requestBody": {
             "contentType": "application/json",
             "payload": {
-              "outcome_id": "warehouse-handover",
+              "outcome_id": "key-account-opportunity-001",
               "request_ids": [
                 "credit-quarter-and-year-quarter",
                 "credit-quarter-and-year-annual"
@@ -17925,7 +17925,7 @@
               "condition": "$response.body#/confirmed_at == \"2026-03-25T09:00:00Z\""
             },
             {
-              "condition": "$response.body#/outcome_id == \"warehouse-handover\""
+              "condition": "$response.body#/outcome_id == \"key-account-opportunity-001\""
             },
             {
               "condition": "$response.body#/quarter_confirmation_id == \"credit-quarter-and-year-quarter-confirmed\""
@@ -17942,7 +17942,7 @@
               "$[\"annual_confirmation_id\"]": "credit-quarter-and-year-annual-confirmed",
               "$[\"confirmed_at\"]": "2026-03-25T09:00:00Z",
               "$[\"id\"]": "credit-quarter-and-year-achieved",
-              "$[\"outcome_id\"]": "warehouse-handover",
+              "$[\"outcome_id\"]": "key-account-opportunity-001",
               "$[\"quarter_confirmation_id\"]": "credit-quarter-and-year-quarter-confirmed",
               "$[\"request_ids\"]": [
                 "credit-quarter-and-year-quarter",
@@ -18753,7 +18753,7 @@
           "requestBody": {
             "contentType": "application/json",
             "payload": {
-              "outcome_id": "warehouse-handover",
+              "outcome_id": "key-account-opportunity-001",
               "request_ids": [
                 "credit-quarter-and-year-quarter",
                 "credit-quarter-and-year-annual"
@@ -18771,7 +18771,7 @@
               "condition": "$response.body#/confirmed_at == \"2026-03-25T09:00:00Z\""
             },
             {
-              "condition": "$response.body#/outcome_id == \"warehouse-handover\""
+              "condition": "$response.body#/outcome_id == \"key-account-opportunity-001\""
             },
             {
               "condition": "$response.body#/quarter_confirmation_id == \"credit-quarter-and-year-quarter-confirmed\""
@@ -18788,7 +18788,7 @@
               "$[\"annual_confirmation_id\"]": "credit-quarter-and-year-annual-confirmed",
               "$[\"confirmed_at\"]": "2026-03-25T09:00:00Z",
               "$[\"id\"]": "credit-quarter-and-year-achieved",
-              "$[\"outcome_id\"]": "warehouse-handover",
+              "$[\"outcome_id\"]": "key-account-opportunity-001",
               "$[\"quarter_confirmation_id\"]": "credit-quarter-and-year-quarter-confirmed",
               "$[\"request_ids\"]": [
                 "credit-quarter-and-year-quarter",
@@ -19652,7 +19652,7 @@
           "requestBody": {
             "contentType": "application/json",
             "payload": {
-              "outcome_id": "warehouse-handover",
+              "outcome_id": "key-account-opportunity-001",
               "request_ids": [
                 "credit-quarter-and-year-quarter",
                 "credit-quarter-and-year-annual"
@@ -19670,7 +19670,7 @@
               "condition": "$response.body#/confirmed_at == \"2026-03-25T09:00:00Z\""
             },
             {
-              "condition": "$response.body#/outcome_id == \"warehouse-handover\""
+              "condition": "$response.body#/outcome_id == \"key-account-opportunity-001\""
             },
             {
               "condition": "$response.body#/quarter_confirmation_id == \"credit-quarter-and-year-quarter-confirmed\""
@@ -19687,7 +19687,7 @@
               "$[\"annual_confirmation_id\"]": "credit-quarter-and-year-annual-confirmed",
               "$[\"confirmed_at\"]": "2026-03-25T09:00:00Z",
               "$[\"id\"]": "credit-quarter-and-year-achieved",
-              "$[\"outcome_id\"]": "warehouse-handover",
+              "$[\"outcome_id\"]": "key-account-opportunity-001",
               "$[\"quarter_confirmation_id\"]": "credit-quarter-and-year-quarter-confirmed",
               "$[\"request_ids\"]": [
                 "credit-quarter-and-year-quarter",
@@ -20566,7 +20566,7 @@
           "requestBody": {
             "contentType": "application/json",
             "payload": {
-              "outcome_id": "warehouse-handover",
+              "outcome_id": "key-account-opportunity-001",
               "request_ids": [
                 "credit-quarter-and-year-quarter",
                 "credit-quarter-and-year-annual"
@@ -20584,7 +20584,7 @@
               "condition": "$response.body#/confirmed_at == \"2026-03-25T09:00:00Z\""
             },
             {
-              "condition": "$response.body#/outcome_id == \"warehouse-handover\""
+              "condition": "$response.body#/outcome_id == \"key-account-opportunity-001\""
             },
             {
               "condition": "$response.body#/quarter_confirmation_id == \"credit-quarter-and-year-quarter-confirmed\""
@@ -20601,7 +20601,7 @@
               "$[\"annual_confirmation_id\"]": "credit-quarter-and-year-annual-confirmed",
               "$[\"confirmed_at\"]": "2026-03-25T09:00:00Z",
               "$[\"id\"]": "credit-quarter-and-year-achieved",
-              "$[\"outcome_id\"]": "warehouse-handover",
+              "$[\"outcome_id\"]": "key-account-opportunity-001",
               "$[\"quarter_confirmation_id\"]": "credit-quarter-and-year-quarter-confirmed",
               "$[\"request_ids\"]": [
                 "credit-quarter-and-year-quarter",
@@ -21543,7 +21543,7 @@
           "requestBody": {
             "contentType": "application/json",
             "payload": {
-              "outcome_id": "warehouse-handover",
+              "outcome_id": "key-account-opportunity-001",
               "request_ids": [
                 "credit-quarter-and-year-quarter",
                 "credit-quarter-and-year-annual"
@@ -21561,7 +21561,7 @@
               "condition": "$response.body#/confirmed_at == \"2026-03-25T09:00:00Z\""
             },
             {
-              "condition": "$response.body#/outcome_id == \"warehouse-handover\""
+              "condition": "$response.body#/outcome_id == \"key-account-opportunity-001\""
             },
             {
               "condition": "$response.body#/quarter_confirmation_id == \"credit-quarter-and-year-quarter-confirmed\""
@@ -21578,7 +21578,7 @@
               "$[\"annual_confirmation_id\"]": "credit-quarter-and-year-annual-confirmed",
               "$[\"confirmed_at\"]": "2026-03-25T09:00:00Z",
               "$[\"id\"]": "credit-quarter-and-year-achieved",
-              "$[\"outcome_id\"]": "warehouse-handover",
+              "$[\"outcome_id\"]": "key-account-opportunity-001",
               "$[\"quarter_confirmation_id\"]": "credit-quarter-and-year-quarter-confirmed",
               "$[\"request_ids\"]": [
                 "credit-quarter-and-year-quarter",
@@ -22513,7 +22513,7 @@
           "requestBody": {
             "contentType": "application/json",
             "payload": {
-              "outcome_id": "warehouse-handover",
+              "outcome_id": "key-account-opportunity-001",
               "request_ids": [
                 "credit-quarter-and-year-quarter",
                 "credit-quarter-and-year-annual"
@@ -22531,7 +22531,7 @@
               "condition": "$response.body#/confirmed_at == \"2026-03-25T09:00:00Z\""
             },
             {
-              "condition": "$response.body#/outcome_id == \"warehouse-handover\""
+              "condition": "$response.body#/outcome_id == \"key-account-opportunity-001\""
             },
             {
               "condition": "$response.body#/quarter_confirmation_id == \"credit-quarter-and-year-quarter-confirmed\""
@@ -22548,7 +22548,7 @@
               "$[\"annual_confirmation_id\"]": "credit-quarter-and-year-annual-confirmed",
               "$[\"confirmed_at\"]": "2026-03-25T09:00:00Z",
               "$[\"id\"]": "credit-quarter-and-year-achieved",
-              "$[\"outcome_id\"]": "warehouse-handover",
+              "$[\"outcome_id\"]": "key-account-opportunity-001",
               "$[\"quarter_confirmation_id\"]": "credit-quarter-and-year-quarter-confirmed",
               "$[\"request_ids\"]": [
                 "credit-quarter-and-year-quarter",
@@ -23492,7 +23492,7 @@
           "requestBody": {
             "contentType": "application/json",
             "payload": {
-              "outcome_id": "warehouse-handover",
+              "outcome_id": "key-account-opportunity-001",
               "request_ids": [
                 "credit-quarter-and-year-quarter",
                 "credit-quarter-and-year-annual"
@@ -23510,7 +23510,7 @@
               "condition": "$response.body#/confirmed_at == \"2026-03-25T09:00:00Z\""
             },
             {
-              "condition": "$response.body#/outcome_id == \"warehouse-handover\""
+              "condition": "$response.body#/outcome_id == \"key-account-opportunity-001\""
             },
             {
               "condition": "$response.body#/quarter_confirmation_id == \"credit-quarter-and-year-quarter-confirmed\""
@@ -23527,7 +23527,7 @@
               "$[\"annual_confirmation_id\"]": "credit-quarter-and-year-annual-confirmed",
               "$[\"confirmed_at\"]": "2026-03-25T09:00:00Z",
               "$[\"id\"]": "credit-quarter-and-year-achieved",
-              "$[\"outcome_id\"]": "warehouse-handover",
+              "$[\"outcome_id\"]": "key-account-opportunity-001",
               "$[\"quarter_confirmation_id\"]": "credit-quarter-and-year-quarter-confirmed",
               "$[\"request_ids\"]": [
                 "credit-quarter-and-year-quarter",
@@ -24519,7 +24519,7 @@
           "requestBody": {
             "contentType": "application/json",
             "payload": {
-              "outcome_id": "warehouse-handover",
+              "outcome_id": "key-account-opportunity-001",
               "request_ids": [
                 "credit-quarter-and-year-quarter",
                 "credit-quarter-and-year-annual"
@@ -24537,7 +24537,7 @@
               "condition": "$response.body#/confirmed_at == \"2026-03-25T09:00:00Z\""
             },
             {
-              "condition": "$response.body#/outcome_id == \"warehouse-handover\""
+              "condition": "$response.body#/outcome_id == \"key-account-opportunity-001\""
             },
             {
               "condition": "$response.body#/quarter_confirmation_id == \"credit-quarter-and-year-quarter-confirmed\""
@@ -24554,7 +24554,7 @@
               "$[\"annual_confirmation_id\"]": "credit-quarter-and-year-annual-confirmed",
               "$[\"confirmed_at\"]": "2026-03-25T09:00:00Z",
               "$[\"id\"]": "credit-quarter-and-year-achieved",
-              "$[\"outcome_id\"]": "warehouse-handover",
+              "$[\"outcome_id\"]": "key-account-opportunity-001",
               "$[\"quarter_confirmation_id\"]": "credit-quarter-and-year-quarter-confirmed",
               "$[\"request_ids\"]": [
                 "credit-quarter-and-year-quarter",

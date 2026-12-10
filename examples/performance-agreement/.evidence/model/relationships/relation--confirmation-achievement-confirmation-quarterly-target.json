@@ -4,7 +4,7 @@
   "kind": "references",
   "sourceRef": "9c9ffc88-9178-535c-8a57-455e218ad34b",
   "targetRef": "60166131-ac92-54a2-a968-47d514c7fdd8",
-  "label": "每份验收成果可计入已确认的季度指标",
+  "label": "签约凭证可计入已确认的季度销售指标",
   "sourceCardinality": {
     "min": 0,
     "max": "many"

@@ -2,10 +2,16 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
+import {
+  discoverExamples,
+  entityDirectory,
+  ingestionPlayground,
+  modelManifest,
+} from './example-workspaces.mjs';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const examples = join(root, 'examples');
-const entityPath = '.evidence/model/entities';
+// Use full paths relative to examples/, including for nested workflow revisions.
 const counts = new Map([
   ['column-subscription', 62],
   ['commodity-rfp', 27],
@@ -43,34 +49,39 @@ const validName = (name) =>
 
 function check(workspace) {
   const selected = workspace === undefined ? undefined : resolve(workspace);
-  const names = [...counts.keys()].filter(
-    (name) => selected === undefined || selected === join(examples, name),
-  );
-  if (!names.length) {
-    block(
-      `--workspace must point to an active examples workspace; got ${JSON.stringify(workspace)}`,
-    );
-    return;
-  }
+  const { workspaces, workflowTopics } = discoverExamples(examples);
+  const matches = (name) =>
+    selected === undefined || selected === join(examples, name);
+  const names = workspaces.filter(matches);
 
-  if (selected === undefined) {
-    for (const entry of readdirSync(examples, { withFileTypes: true })) {
-      if (
-        entry.isDirectory() &&
-        !counts.has(entry.name) &&
-        existsSync(join(examples, entry.name, entityPath))
-      ) {
-        block(
-          `examples/${entry.name}: active workspace has no expected entity count`,
-        );
-      }
+  for (const name of counts.keys()) {
+    if (matches(name) && !workspaces.includes(name))
+      block(`examples/${name}: missing ${modelManifest}`);
+  }
+  if (selected !== undefined && !names.length) {
+    if (
+      matches(ingestionPlayground) &&
+      workflowTopics.includes(ingestionPlayground) &&
+      !existsSync(join(examples, ingestionPlayground, entityDirectory))
+    ) {
+      console.log(
+        `PASS: examples/${ingestionPlayground} has no model entities`,
+      );
+    } else if (!process.exitCode) {
+      block(
+        `--workspace must point to an active examples workspace; got ${JSON.stringify(workspace)}`,
+      );
     }
+    return;
   }
 
   let total = 0;
   const warnings = [];
   for (const name of names) {
-    const dir = join(examples, name, entityPath);
+    const expectedCount = counts.get(name);
+    if (expectedCount === undefined)
+      block(`examples/${name}: active workspace has no expected entity count`);
+    const dir = join(examples, name, entityDirectory);
     let files;
     try {
       files = readdirSync(dir, { withFileTypes: true })
@@ -82,9 +93,9 @@ function check(workspace) {
       continue;
     }
     total += files.length;
-    if (files.length !== counts.get(name)) {
+    if (expectedCount !== undefined && files.length !== expectedCount) {
       block(
-        `${relative(root, dir)}: expected ${counts.get(name)} entity files, found ${files.length}`,
+        `${relative(root, dir)}: expected ${expectedCount} entity files, found ${files.length}`,
       );
     }
 

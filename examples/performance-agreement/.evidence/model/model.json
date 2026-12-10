@@ -2,8 +2,8 @@
   "type": "fm_model",
   "schemaVersion": "12.0",
   "id": "performance-agreement",
-  "name": "组织内部绩效协议",
-  "description": "季度和年度指标分别签认，同一成果按两份确认归集，季度凭独立复核回执锁账。",
+  "name": "销售绩效协议",
+  "description": "销售经理与一线销售分别确认季度和年度签约指标，同一份大客户签约凭证同时核销两期目标，季度须经经理复核后才可锁账。",
   "version": "1.0.0",
   "ruleLanguage": "CEL",
   "entryContextRefs": ["74f8c0ab-3650-5e30-9442-246de9b6f9d3"]

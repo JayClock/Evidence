@@ -3,8 +3,8 @@
   "id": "9c9ffc88-9178-535c-8a57-455e218ad34b",
   "category": "evidence",
   "kind": "fulfillment_confirmation",
-  "name": "Achievement Acceptance",
-  "label": "成果验收确认",
+  "name": "Key Account Signing Receipt",
+  "label": "大客户签约凭证",
   "contextRef": "74f8c0ab-3650-5e30-9442-246de9b6f9d3",
   "responsibleRoleRef": "f3d051e1-89c9-5d27-929c-aa59a7d6b877",
   "attributes": [
@@ -26,8 +26,8 @@
     },
     {
       "name": "outcome_id",
-      "label": "已验收的业务成果编号",
-      "meaning": "已验收的业务成果编号",
+      "label": "已签约的商机编号",
+      "meaning": "客户签约后在系统中归档的商机编号，同一考核期内不可重复核销同一商机",
       "valueType": "id",
       "required": true
     },

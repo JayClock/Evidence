@@ -14,9 +14,9 @@
   },
   "model": {
     "id": "performance-agreement",
-    "name": "组织内部绩效协议",
+    "name": "销售绩效协议",
     "version": "1.0.0",
-    "digest": "sha256:42016961ac85fa9cfe00a709b180bb9e300adc359faae1842600a5a6d340e76e",
+    "digest": "sha256:e5f5d89f999aff16ca8c324851ac48d458656b971836f19edef57e1bfbf47bc0",
     "mediaType": "application/hal+json"
   },
   "env": {
@@ -27,7 +27,7 @@
     {
       "id": "74f8c0ab-3650-5e30-9442-246de9b6f9d3",
       "kind": "fulfillment",
-      "name": "年度与季度绩效协议",
+      "name": "年度与季度销售绩效协议",
       "routeCount": 25
     }
   ],
@@ -166,7 +166,7 @@
         "confirmConfirmationQuarterlyTarget"
       ],
       "dependsOnDomainSeeds": false,
-      "digest": "sha256:499c0d82feccad20edd43429ad4dd203269056bdf1c2d87682413951f875d07f",
+      "digest": "sha256:bc268f355a7549805b66400dc669ad43c447811014e53b18c39165cfab2f2d90",
       "file": ".evidence/acceptance/index/slices/confirmConfirmationAchievement.json"
     },
     {
@@ -180,7 +180,7 @@
         "requestRequestAnnualTarget"
       ],
       "dependsOnDomainSeeds": false,
-      "digest": "sha256:d787d135083456b8a55abc5c7237fdf8ae0568aca666f84144ce31fddafb4de8",
+      "digest": "sha256:18b168915125811c7549008f5c2502419f321f13b38c626238682d697d850f03",
       "file": ".evidence/acceptance/index/slices/confirmConfirmationAnnualTarget.json"
     },
     {
@@ -195,7 +195,7 @@
         "requestRequestQuarterlyTarget"
       ],
       "dependsOnDomainSeeds": false,
-      "digest": "sha256:e94cfc049b71bd4a7ed8d72ad8611a6024ae1a8bf3d54d370f2f782f876a2b27",
+      "digest": "sha256:92f30f5d37f5d993494aaf7b43a77c3f43b027a57253ece08ea143530d1c159c",
       "file": ".evidence/acceptance/index/slices/confirmConfirmationQuarterLock.json"
     },
     {
@@ -209,7 +209,7 @@
         "requestRequestQuarterReview"
       ],
       "dependsOnDomainSeeds": false,
-      "digest": "sha256:cf850e948e80177504794ef917fd8921e127e6cb721f85e7f55c31bb569fa60b",
+      "digest": "sha256:942f39f69a1749c0e2526181120c2223f911df04164a13675719c261812a9bfb",
       "file": ".evidence/acceptance/index/slices/confirmConfirmationQuarterReview.json"
     },
     {
@@ -223,7 +223,7 @@
         "requestRequestQuarterlyTarget"
       ],
       "dependsOnDomainSeeds": false,
-      "digest": "sha256:64c6383fa8e2dfeda478f3a5090904af16d5a4541526830180c1f956396d2358",
+      "digest": "sha256:2c8bccdc32ca615ad3ec8149bedf120b78d473dee3e5a240d3bdb325010301cf",
       "file": ".evidence/acceptance/index/slices/confirmConfirmationQuarterlyTarget.json"
     },
     {
@@ -237,7 +237,7 @@
         "signContractPerformanceAgreement"
       ],
       "dependsOnDomainSeeds": false,
-      "digest": "sha256:1e9a49392044e88901b5618d709d689175f9af347f23b529f59eada007b313ca",
+      "digest": "sha256:850a79ead88a77569d26f18c5549e2c13bfa20433b4721a531d625ef20e05d5f",
       "file": ".evidence/acceptance/index/slices/requestRequestAnnualTarget.json"
     },
     {
@@ -252,7 +252,7 @@
         "requestRequestQuarterlyTarget"
       ],
       "dependsOnDomainSeeds": false,
-      "digest": "sha256:e45c44489ef90e7868f9824aae8111ea490ef055584aef6c08299e2fc5d5d496",
+      "digest": "sha256:bdd94dac7092bedd79b30db816bf0a07bc0b188454d7c215781afdbff15b8a07",
       "file": ".evidence/acceptance/index/slices/requestRequestQuarterReview.json"
     },
     {
@@ -266,7 +266,7 @@
         "signContractPerformanceAgreement"
       ],
       "dependsOnDomainSeeds": false,
-      "digest": "sha256:b95d20f629251339d4047fa27949f5cdcf357334b5f2b530d6d8cf4bab8330e0",
+      "digest": "sha256:53cb0aeaf1e09b8545bd2178048c78199f7daa41ace5d90d8ab097404a4144c3",
       "file": ".evidence/acceptance/index/slices/requestRequestQuarterlyTarget.json"
     },
     {
@@ -278,7 +278,7 @@
       "tier": "smoke",
       "dependsOn": [],
       "dependsOnDomainSeeds": false,
-      "digest": "sha256:73021e7a3a200f2687e51361d6c1db18c7f653628e99673c30de850887b40bad",
+      "digest": "sha256:43f72cd031d3d794aacf545e797aa9d135bd649867a53a3004fd1166aeff0bce",
       "file": ".evidence/acceptance/index/slices/signContractPerformanceAgreement.json"
     }
   ],
