@@ -624,7 +624,7 @@ const definitions = [
     name: 'record_breach_outcome',
     label: '记录违约处理',
     description:
-      '为已确认的触发条件记录补偿履约对或争议移交边界。原请求也可以是补偿请求。只提交有业务依据的规则。',
+      '记录已确认的违约处置。补偿确认凭证未知时省略 confirmation，只创建补偿请求及违约边；后续用 split_evidence_to_pair 复用该请求。也支持已确认的争议移交，原请求可以是补偿请求。只提交有业务依据的规则。',
     // MCP publishes an object schema. The mutator parses the refined contract.
     inputSchema: RecordBreachOutcomeInputSyntaxSchema,
     apply: recordBreachOutcomeMutator,
@@ -688,7 +688,7 @@ const definitions = [
     name: 'batch_add_evidence_stubs',
     label: '铺设凭证',
     description:
-      '按邀请投标、投标、合同、履约批量写入已识别的凭证。传 key，不传 id。每个实体的 name 填英文业务名，label 填纯中文业务名。可以先留空合同、角色或时标。',
+      '按邀请投标、投标、合同、履约批量写入已识别的凭证。传 key，不传 id；name 填英文业务名，label 填中文业务名。可用 contextRef 指定已知上下文、responsibleRoleRef 指定同一上下文的责任角色，填入已知的标准时标和关键数据。',
     inputSchema: BatchAddEvidenceInputSchema,
     apply: batchAddEvidenceMutator,
   }),

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ZodError } from 'zod';
+import { createDomainGraph } from '@evidence/model-core';
 import { createProcurementModel } from '@evidence/model-core/testing';
 import { applyModelPatches } from '../session/jsonPatches.js';
 import { executeOperator } from './execute.js';
@@ -418,6 +419,88 @@ it('creates a contract, its owning context and party roles in one transaction', 
       input,
     }),
   ).toThrow(expect.objectContaining({ code: 'key.duplicate' }));
+});
+
+it('records a request-only breach branch and later closes it without replacing the request', () => {
+  const model = createProcurementModel();
+  const ref = (key: string) =>
+    model.entities.find((item) => item.key === key)!.id;
+  const contextRef = ref('context.procurement');
+  const original = ref('request.payment');
+  const branch = executeOperator(model, {
+    operator: 'record_breach_outcome',
+    input: {
+      requestRef: original,
+      condition: '未按期支付',
+      outcome: {
+        kind: 'compensation_pair',
+        request: {
+          name: 'Refund Request',
+          label: '退款申请',
+          responsibleRoleRef: ref('role.buyer'),
+          deadlineMeaning: '次日此时前退款',
+        },
+      },
+    },
+  });
+  const requestId = branch.result.outcomeRef;
+  const edge = branch.document.relationships.find(
+    ({ flowKind, sourceRef }) =>
+      flowKind === 'breach_compensation' && sourceRef === requestId,
+  );
+  expect(edge).toMatchObject({ targetRef: original, notes: '未按期支付' });
+  expect(branch.result.createdIds).toEqual([requestId, edge?.id]);
+  expect(branch.createdEntities).toMatchObject([{ id: requestId }]);
+  expect(branch.document.relationships).toContainEqual(
+    expect.objectContaining({
+      kind: 'references',
+      sourceRef: requestId,
+      targetRef: ref('contract.procurement'),
+    }),
+  );
+  expect(branch.document.rules).toEqual(model.rules);
+  expect(branch.document.stories).toEqual(model.stories);
+  expectReplay(model, branch);
+
+  const receipt = executeOperator(branch.document, {
+    operator: 'batch_add_evidence_stubs',
+    input: {
+      evidences: [
+        {
+          key: 'evidence.refund-receipt',
+          name: 'Refund Receipt',
+          label: '退款回执',
+          stage: 'fulfillment',
+          contextRef,
+          responsibleRoleRef: ref('role.seller'),
+          times: [
+            {
+              name: 'created_at',
+              timeRole: 'occurrence',
+              label: '退清时间',
+              meaning: '回执记载的退清时间',
+            },
+          ],
+        },
+      ],
+    },
+  });
+  const [receiptId] = receipt.createdIds;
+  const closed = executeOperator(receipt.document, {
+    operator: 'split_evidence_to_pair',
+    input: {
+      evidenceRef: receiptId!,
+      request: { mode: 'reuse', ref: requestId },
+    },
+  });
+  expect(closed.createdEntities).toEqual([]);
+  expect(closed.document.relationships).toContainEqual(edge);
+  const pair = createDomainGraph(closed.document).fulfillmentPair(requestId);
+  expect(pair?.confirmations).toMatchObject([
+    { id: receiptId, contextRef, responsibleRoleRef: ref('role.seller') },
+  ]);
+  expect(closed.document.rules).toHaveLength(model.rules.length + 1);
+  expectReplay(receipt.document, closed);
 });
 
 it('updates and clears root-level metadata without changing manifest identity', () => {

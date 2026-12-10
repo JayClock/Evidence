@@ -37,6 +37,7 @@ import {
   pairFulfillmentMutator,
 } from './fulfillmentPairMutations.js';
 import {
+  assertEntityInsertable,
   requireAttribute,
   requireContractContext,
   requireEntity,
@@ -66,8 +67,8 @@ export const batchAddEvidenceMutator = (
     draft,
     evidences.map(({ key }) => key),
   );
-  for (const [index, item] of evidences.entries()) {
-    createEntityMutator(draft, {
+  const stubs = evidences.map((item, index) => {
+    const entity: EvidenceEntityAST = {
       type: 'entity',
       category: 'evidence',
       kind: item.stage === 'fulfillment' ? 'other_evidence' : item.stage,
@@ -75,12 +76,17 @@ export const batchAddEvidenceMutator = (
       name: item.name,
       label: item.label,
       stage: item.stage,
+      ...(item.contextRef === undefined ? {} : { contextRef: item.contextRef }),
       attributes: [
         ...(item.times ?? []).map(timestamp),
         ...(item.keyData ?? []).map((data) => ({ ...data, keyData: true })),
       ],
-    });
-  }
+    };
+    setRole(draft, entity, item.responsibleRoleRef);
+    assertEntityInsertable(draft, entity);
+    return entity;
+  });
+  draft.entities.push(...stubs);
   return { createdIds: identities.map(({ id }) => id) };
 };
 
@@ -444,19 +450,23 @@ export const recordBreachOutcomeMutator = (
       createdIds: [...ruleIds, evidence.id, edge.id, ...createBranch(evidence)],
     };
   }
+  const { confirmation: confirmedOutcome } = outcome;
   const taken = modelEntityKeys(draft);
-  if (outcome.confirmation.key !== undefined)
-    taken.add(outcome.confirmation.key);
+  if (confirmedOutcome?.key !== undefined) taken.add(confirmedOutcome.key);
   const requestKey =
     outcome.request.key ??
     uniqueEntityKey('request.compensation', original.key, taken);
   taken.add(requestKey);
-  const confirmationKey =
-    outcome.confirmation.key ??
-    uniqueEntityKey('confirmation.compensation', requestKey, taken);
+  const keys = [requestKey];
+  if (confirmedOutcome !== undefined) {
+    keys.push(
+      confirmedOutcome.key ??
+        uniqueEntityKey('confirmation.compensation', requestKey, taken),
+    );
+  }
   const [requestIdentity, confirmationIdentity] = allocateEntityIdentities(
     draft,
-    [requestKey, confirmationKey],
+    keys,
   );
   const request = addRequest(
     draft,
@@ -464,39 +474,43 @@ export const recordBreachOutcomeMutator = (
     requestIdentity!,
     contextRef,
   );
-  const confirmation: EvidenceEntityAST = {
-    type: 'entity',
-    category: 'evidence',
-    kind: 'fulfillment_confirmation',
-    stage: 'fulfillment',
-    ...confirmationIdentity!,
-    name: outcome.confirmation.name,
-    label: outcome.confirmation.label,
-    ...(contextRef === undefined ? {} : { contextRef }),
-    attributes: [
-      ...(outcome.confirmation.occurrence === undefined
-        ? []
-        : [
-            {
-              ...timestamp({
-                ...outcome.confirmation.occurrence,
-                name: EVIDENCE_TIME_ATTRIBUTES.fulfillment_confirmation
-                  .occurrence,
-                timeRole: 'occurrence',
-              }),
-              source: { kind: 'result-fact' as const },
-            },
-          ]),
-      ...(outcome.confirmation.keyData ?? []).map((field) => ({
-        ...field,
-        keyData: true,
-      })),
-    ],
-  };
-  setRole(draft, confirmation, outcome.confirmation.responsibleRoleRef);
-  createEntityMutator(draft, confirmation);
-  linkFulfillmentConfirmationMutator(draft, request, confirmation);
-  addCompletionIfKnown(draft, request);
+  const createdIds = [...ruleIds, request.id];
+  if (confirmedOutcome !== undefined) {
+    const confirmation: EvidenceEntityAST = {
+      type: 'entity',
+      category: 'evidence',
+      kind: 'fulfillment_confirmation',
+      stage: 'fulfillment',
+      ...confirmationIdentity!,
+      name: confirmedOutcome.name,
+      label: confirmedOutcome.label,
+      ...(contextRef === undefined ? {} : { contextRef }),
+      attributes: [
+        ...(confirmedOutcome.occurrence === undefined
+          ? []
+          : [
+              {
+                ...timestamp({
+                  ...confirmedOutcome.occurrence,
+                  name: EVIDENCE_TIME_ATTRIBUTES.fulfillment_confirmation
+                    .occurrence,
+                  timeRole: 'occurrence',
+                }),
+                source: { kind: 'result-fact' as const },
+              },
+            ]),
+        ...(confirmedOutcome.keyData ?? []).map((field) => ({
+          ...field,
+          keyData: true,
+        })),
+      ],
+    };
+    setRole(draft, confirmation, confirmedOutcome.responsibleRoleRef);
+    createEntityMutator(draft, confirmation);
+    linkFulfillmentConfirmationMutator(draft, request, confirmation);
+    addCompletionIfKnown(draft, request);
+    createdIds.push(confirmation.id);
+  }
   const edge = createRelationshipMutator(draft, {
     type: 'relationship',
     id: `relation.${request.key}-compensates-${original.key}`,
@@ -509,13 +523,7 @@ export const recordBreachOutcomeMutator = (
   });
   return {
     outcomeRef: request.id,
-    createdIds: [
-      ...ruleIds,
-      request.id,
-      confirmation.id,
-      edge.id,
-      ...createBranch(request),
-    ],
+    createdIds: [...createdIds, edge.id, ...createBranch(request)],
   };
 };
 

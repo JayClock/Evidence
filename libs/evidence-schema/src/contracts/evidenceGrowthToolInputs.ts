@@ -74,7 +74,15 @@ const rule = namedRule
   })
   .strict();
 
-const stub = NamedEntitySchema.extend({ keyData: z.array(keyData).optional() });
+const stub = NamedEntitySchema.extend({
+  contextRef: EntityIdSchema.optional().describe(
+    '已知归属的合同或前期上下文 UUID。',
+  ),
+  responsibleRoleRef: EntityIdSchema.optional().describe(
+    '同一上下文内负责该凭证的参与方角色 UUID。',
+  ),
+  keyData: z.array(keyData).optional(),
+});
 const evidenceStub = z
   .discriminatedUnion('stage', [
     stub.extend({
@@ -242,9 +250,16 @@ export const RecordBreachOutcomeInputSyntaxSchema = z
           request: request.extend({
             key: EntityKeySchema.optional().describe('省略时自动分配业务键。'),
           }),
-          confirmation: confirmation.extend({
-            key: EntityKeySchema.optional().describe('省略时自动分配业务键。'),
-          }),
+          confirmation: confirmation
+            .extend({
+              key: EntityKeySchema.optional().describe(
+                '省略时自动分配业务键。',
+              ),
+            })
+            .optional()
+            .describe(
+              '原文未明确补偿确认单据时可省略，仅建立补偿履约请求与违约边，待后续澄清时复用该请求配对确认。',
+            ),
         })
         .strict(),
       z

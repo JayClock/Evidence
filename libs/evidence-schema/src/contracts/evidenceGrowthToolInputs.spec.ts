@@ -41,6 +41,63 @@ describe('business modeling inputs', () => {
     ).toBe(false);
   });
 
+  it('keeps optional stub ownership and responsibility as UUIDs', () => {
+    const stub = {
+      key: 'evidence.quote',
+      name: 'Quotation',
+      label: '报价',
+      stage: 'proposal',
+      contextRef: 'e4da4781-12ac-5618-ac4f-252f75a69e78',
+      responsibleRoleRef: '6d883862-990a-5d25-a119-dd0e9f740605',
+    };
+    expect(BatchAddEvidenceInputSchema.parse({ evidences: [stub] })).toEqual({
+      evidences: [stub],
+    });
+    for (const field of ['contextRef', 'responsibleRoleRef']) {
+      expect(
+        BatchAddEvidenceInputSchema.safeParse({
+          evidences: [{ ...stub, [field]: 'not-a-uuid' }],
+        }).success,
+      ).toBe(false);
+    }
+  });
+
+  it('validates compensation fork deadlines even without a confirmation', () => {
+    const input = {
+      requestRef: '186b3e07-8be8-5cea-ad93-f899c416d066',
+      condition: '未按期支付',
+      outcome: {
+        kind: 'compensation_pair',
+        request: {
+          name: 'Refund Request',
+          label: '退款请求',
+          deadlineMeaning: '次日此时前退款',
+        },
+      },
+    };
+    expect(RecordBreachOutcomeInputSchema.parse(input)).toEqual(input);
+    const forkSource = {
+      storyId: 'payment',
+      stepId: 'request',
+      asOf: '2026-01-02T09:00:00Z',
+    };
+    const missing = RecordBreachOutcomeInputSchema.safeParse({
+      ...input,
+      forkSource,
+    });
+    expect(missing.error?.issues[0]?.path).toEqual([
+      'forkSource',
+      'values',
+      'expired_at',
+    ]);
+    expect(
+      RecordBreachOutcomeInputSchema.safeParse({
+        ...input,
+        forkSource: { ...forkSource, values: { expired_at: forkSource.asOf } },
+      }).success,
+    ).toBe(true);
+  });
+
   it('takes only the authored label and meaning for a compensation confirmation time', () => {
     const occurrence = { label: '确认退款', meaning: '款项到账时间' };
     const input = (time: object) => ({

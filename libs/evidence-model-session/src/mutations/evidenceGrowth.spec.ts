@@ -148,6 +148,67 @@ describe('evidence growth', () => {
     expect(model).toEqual(before);
   });
 
+  it('attaches stubs to existing contexts and rejects invalid ownership atomically', () => {
+    const model = createProcurementModel();
+    const contextRef = ref(model, 'context.procurement');
+    const responsibleRoleRef = ref(model, 'role.buyer');
+    const preContract = {
+      ...contractContext,
+      kind: 'pre_contract',
+    } as const;
+    model.entities.push(preContract);
+    const receipt = {
+      ...payment,
+      contextRef,
+      responsibleRoleRef,
+      times: [occurrence],
+      keyData: [field],
+    };
+    const quote = {
+      key: 'evidence.quote',
+      name: 'Quotation',
+      label: '报价',
+      stage: 'proposal',
+      contextRef: preContract.id,
+    } as const;
+    const before = structuredClone(model);
+    for (const [invalid, error] of [
+      [
+        { ...quote, contextRef: '366bd5b0-6d8c-56cf-a473-4fbd2da5ace2' },
+        'unknown contextRef',
+      ],
+      [
+        { ...quote, contextRef: responsibleRoleRef },
+        'must reference a Context',
+      ],
+      [{ ...quote, contextRef }, 'Pre-contract Context'],
+      [{ ...quote, responsibleRoleRef }, '必须属于凭证'],
+      [{ ...quote, contextRef: undefined, responsibleRoleRef }, '必须属于凭证'],
+      [{ ...quote, responsibleRoleRef: contextRef }, 'must be a Party Role'],
+    ] as const) {
+      expect(() =>
+        batchAddEvidenceMutator(model, { evidences: [receipt, invalid] }),
+      ).toThrow(error);
+      expect(model).toEqual(before);
+    }
+    const { createdIds } = batchAddEvidenceMutator(model, {
+      evidences: [receipt, quote],
+    });
+    expect(model.entities.slice(-2)).toMatchObject([
+      {
+        id: createdIds[0],
+        contextRef,
+        responsibleRoleRef,
+        attributes: [
+          { ...occurrence, valueType: 'timestamp', keyData: true },
+          { ...field, keyData: true },
+        ],
+      },
+      { id: createdIds[1], contextRef: preContract.id },
+    ]);
+    expect(DomainModelDocumentSchema.safeParse(model).success).toBe(true);
+  });
+
   it('keeps the confirmation ID and its time, links the actual request attribute, and undoes the batch together', () => {
     const model = seed();
     const session = createModelSession({ document: model });
@@ -638,11 +699,15 @@ it('evaluates the compensation branch with its confirmed clocks and undoes it in
   expect(session.getDocument()).toEqual(before);
 });
 
-it('uses the anchor clock for an untimed compensation fork', () => {
+it('uses the anchor clock when forking a compensation request without a confirmation', () => {
   const session = paymentSession();
   session.dispatch({
     operator: 'record_breach_outcome',
-    input: { ...refund, forkSource: paymentAnchor },
+    input: {
+      ...refund,
+      outcome: { kind: 'compensation_pair', request: refund.outcome.request },
+      forkSource: paymentAnchor,
+    },
   });
   const model = session.getDocument();
   const asOf = model.stories[0]!.steps[1]!.asOf;
