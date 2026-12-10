@@ -96,10 +96,11 @@
       "self",
       "curies",
       "ev:contract",
-      "ev:result",
       "ev:confirm-quarter-lock",
       "ev:confirm-quarterly-target",
-      "ev:request-quarter-review"
+      "ev:request-quarter-review",
+      "ev:confirmations",
+      "ev:result"
     ],
     "targetSlices": [
       "confirmConfirmationQuarterLock",

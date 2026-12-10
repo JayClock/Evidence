@@ -26,8 +26,10 @@ body:json {
 }
 
 vars:post-response {
-  capture_9_1_1: res.body?.id
-  identity_9_1: res.body?.id
+  capture_10_1_1: res.body?.id
+  address_10_1: req.getUrl()
+  address_10_1_1: res.getHeader("location")
+  identity_10_1: res.body?.id
 }
 
 assert {
@@ -57,6 +59,9 @@ tests {
   test("HAL link curies", function () {
     const value = res.body?._links?.["curies"];
     expect(Array.isArray(value) && value.some(link => link?.name === "ev" && link?.href === "https://evidence.local/rels/{rel}" && link.templated === true)).to.equal(true);
+  });
+  test("HAL link ev:propose-freight-quote is absent", function () {
+    expect(res.body?._links?.["ev:propose-freight-quote"]).to.equal(undefined);
   });
   test("$[\"destination\"]", function () {
     expect(res.body?.destination).to.equal("杭州");

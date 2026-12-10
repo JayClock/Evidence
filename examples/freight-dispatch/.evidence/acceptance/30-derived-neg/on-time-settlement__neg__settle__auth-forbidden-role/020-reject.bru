@@ -1,0 +1,39 @@
+meta {
+  name: on-time-settlement__neg__settle__auth-forbidden-role#reject
+  type: http
+  seq: 20
+}
+
+post {
+  url: {{host}}/freight-settlements
+  body: json
+  auth: none
+}
+
+headers {
+  Accept: application/hal+json, application/json
+  Content-Type: application/json
+  x-evidence-role: role.unauthorized
+  x-evidence-actor: primary
+  x-evidence-asof: {{asOf_12}}
+}
+
+body:json {
+  {
+    "signoff_id": "on-time-settlement-signed"
+  }
+}
+
+assert {
+  res.status: eq 403
+  res.body?.code: eq "role.forbidden"
+}
+
+script:pre-request {
+  req.setBody(Object.fromEntries([["signoff_id", bru.getVar("identity_64_19")]]));
+}
+
+settings {
+  followRedirects: false
+  timeout: 5000
+}

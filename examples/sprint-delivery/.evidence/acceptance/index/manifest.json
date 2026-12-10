@@ -28,7 +28,7 @@
       "id": "0e734d86-6623-589b-8f66-9e064000d5e0",
       "kind": "fulfillment",
       "name": "研发迭代交付",
-      "routeCount": 12
+      "routeCount": 17
     }
   ],
   "tierCounts": {
@@ -165,7 +165,7 @@
         "requestRequestBacklog"
       ],
       "dependsOnDomainSeeds": false,
-      "digest": "sha256:2da7ed2eb64725892762b9e63bee99c938dfb9c3d8c4dcf7b715d822818e4482",
+      "digest": "sha256:992a6fd6fd50a78c06820a2195f7ebbf0a970585edc8fc29a19bb159b39de0e6",
       "file": ".evidence/acceptance/index/slices/confirmConfirmationBacklog.json"
     },
     {
@@ -179,7 +179,7 @@
         "requestRequestSprintReview"
       ],
       "dependsOnDomainSeeds": false,
-      "digest": "sha256:2fa7aa0921313512f085c95d89f9680283eedc388d0a0826b017c396e972d518",
+      "digest": "sha256:feb09ca1cee42e5eae5f2b90a8e206d0d81fc2c4996e7a22fb388ce1f5febef8",
       "file": ".evidence/acceptance/index/slices/confirmConfirmationSprintReview.json"
     },
     {
@@ -193,7 +193,7 @@
         "confirmConfirmationBacklog"
       ],
       "dependsOnDomainSeeds": false,
-      "digest": "sha256:455aca32f840d07224c5a00d406678664166c790150bc31625b0c5656db86d8a",
+      "digest": "sha256:c7f529892d7fa0baa7532245b353e168f391ee8d4e4dc4a70248d2d2809e0800",
       "file": ".evidence/acceptance/index/slices/confirmConfirmationUserStory.json"
     },
     {
@@ -207,7 +207,7 @@
         "signContractSprintPlan"
       ],
       "dependsOnDomainSeeds": false,
-      "digest": "sha256:729c0655a286a402e364ef9af85e3771bc555dba76d02d84f79af7b3fee89157",
+      "digest": "sha256:5af15bce1f951c7e6393a7a36b39d867cceff19f9cbf6971524eda23c822fda5",
       "file": ".evidence/acceptance/index/slices/requestRequestBacklog.json"
     },
     {
@@ -221,7 +221,7 @@
         "confirmConfirmationUserStory"
       ],
       "dependsOnDomainSeeds": false,
-      "digest": "sha256:b51a7f2bf30c5d0e1a508378cbdb03f102fbfe6d45c3842eba1c83719b4d830e",
+      "digest": "sha256:9b85871d306e25a43f1664d44353550fd76b1c720456fc2ed03b9e204f315b83",
       "file": ".evidence/acceptance/index/slices/requestRequestSprintReview.json"
     },
     {
@@ -233,7 +233,7 @@
       "tier": "smoke",
       "dependsOn": [],
       "dependsOnDomainSeeds": false,
-      "digest": "sha256:bf3913ac479382d653c92d789ef706c9750a1f3efd3a93202a5e266ed8d2b727",
+      "digest": "sha256:ed292ad39e197817060f3c0f4d6de145490d0e46d69b5aa8629f707b5cc9b536",
       "file": ".evidence/acceptance/index/slices/signContractSprintPlan.json"
     }
   ],

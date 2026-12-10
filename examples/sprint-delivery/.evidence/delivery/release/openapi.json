@@ -25,6 +25,24 @@
       "route_confirm_confirmation_user-story_complete-sprint-stories_search_1_2eae3a497bd2": {
         "$ref": "./components/examples/route_confirm_confirmation_user-story_complete-sprint-stories_search_1_2eae3a497bd2.json"
       },
+      "route_list_confirmation_user-story_complete-sprint-stories_save_2_9f424d7b7a70": {
+        "$ref": "./components/examples/route_list_confirmation_user-story_complete-sprint-stories_save_2_9f424d7b7a70.json"
+      },
+      "route_list_confirmation_user-story_complete-sprint-stories_search_1_b3d29a0318eb": {
+        "$ref": "./components/examples/route_list_confirmation_user-story_complete-sprint-stories_search_1_b3d29a0318eb.json"
+      },
+      "route_read-from-contract_sprint-plan_request_backlog_complete-sprint-stories_backlog_1_3b05bea48b53": {
+        "$ref": "./components/examples/route_read-from-contract_sprint-plan_request_backlog_complete-sprint-stories_backlog_1_3b05bea48b53.json"
+      },
+      "route_read-from-contract_sprint-plan_request_sprint-review_complete-sprint-stories_review_1_de1f6bb798f0": {
+        "$ref": "./components/examples/route_read-from-contract_sprint-plan_request_sprint-review_complete-sprint-stories_review_1_de1f6bb798f0.json"
+      },
+      "route_read-from-request_backlog_confirmation_backlog_complete-sprint-stories_committed_1_e3ecdb3664c3": {
+        "$ref": "./components/examples/route_read-from-request_backlog_confirmation_backlog_complete-sprint-stories_committed_1_e3ecdb3664c3.json"
+      },
+      "route_read-from-request_sprint-review_confirmation_sprint-review_complete-sprint-stories_accepted_1_12f4686ce7ef": {
+        "$ref": "./components/examples/route_read-from-request_sprint-review_confirmation_sprint-review_complete-sprint-stories_accepted_1_12f4686ce7ef.json"
+      },
       "route_read_confirmation_backlog_complete-sprint-stories_committed_1": {
         "$ref": "./components/examples/route_read_confirmation_backlog_complete-sprint-stories_committed_1.json"
       },
@@ -104,6 +122,12 @@
       },
       "confirmation_user-story": {
         "$ref": "./components/schemas/confirmation_user-story.json"
+      },
+      "confirmation_user-storyCollection": {
+        "$ref": "./components/schemas/confirmation_user-storyCollection.json"
+      },
+      "confirmation_user-storySummary": {
+        "$ref": "./components/schemas/confirmation_user-storySummary.json"
       },
       "contract_sprint-plan": {
         "$ref": "./components/schemas/contract_sprint-plan.json"

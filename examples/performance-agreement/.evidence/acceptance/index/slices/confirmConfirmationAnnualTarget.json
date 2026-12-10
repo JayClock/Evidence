@@ -9,9 +9,9 @@
   "introducedIn": {
     "flowId": "credit-quarter-and-year",
     "flowFolder": "00-smoke/flow-001",
-    "stepSeq": 4,
+    "stepSeq": 5,
     "stepRef": "credit-quarter-and-year#annual-confirmed",
-    "bruFile": "00-smoke/flow-001/004-annual-confirmed.bru",
+    "bruFile": "00-smoke/flow-001/005-annual-confirmed.bru",
     "expectedStatus": 201,
     "asyncPoll": null
   },
@@ -101,9 +101,10 @@
     "outgoingLinks": [
       "self",
       "curies",
-      "ev:confirm-achievement",
+      "ev:contract",
       "ev:request",
-      "ev:contract"
+      "ev:confirm-achievement",
+      "ev:downstream"
     ],
     "targetSlices": [
       "confirmConfirmationAchievement"
@@ -116,9 +117,10 @@
       "00-smoke/flow-001/001-agree.bru",
       "00-smoke/flow-001/002-annual.bru",
       "00-smoke/flow-001/003-quarter.bru",
-      "00-smoke/flow-001/004-annual-confirmed.bru"
+      "00-smoke/flow-001/004-discover.bru",
+      "00-smoke/flow-001/005-annual-confirmed.bru"
     ],
-    "prefixCommand": "(cd .evidence/acceptance && npx @usebruno/cli run 00-smoke/flow-001/001-agree.bru 00-smoke/flow-001/002-annual.bru 00-smoke/flow-001/003-quarter.bru 00-smoke/flow-001/004-annual-confirmed.bru --env test --bail)",
+    "prefixCommand": "(cd .evidence/acceptance && npx @usebruno/cli run 00-smoke/flow-001/001-agree.bru 00-smoke/flow-001/002-annual.bru 00-smoke/flow-001/003-quarter.bru 00-smoke/flow-001/004-discover.bru 00-smoke/flow-001/005-annual-confirmed.bru --env test --bail)",
     "inPlaceDerived": [
       {
         "id": "credit-quarter-and-year__neg__annual-confirmed__auth-forbidden-role",
@@ -128,7 +130,7 @@
         "key": "f5cc0474-23e9-582d-92ba-5c00167d61ef",
         "sourceFlowId": "credit-quarter-and-year",
         "sourceStepRef": "credit-quarter-and-year#annual-confirmed",
-        "stepCount": 4,
+        "stepCount": 5,
         "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/credit-quarter-and-year__neg__annual-confirmed__auth-forbidden-role --env test --bail)"
       },
       {
@@ -139,7 +141,7 @@
         "key": "route.confirm.fed64d3b-b48c-5e9c-8b95-7383e0981360",
         "sourceFlowId": "credit-quarter-and-year",
         "sourceStepRef": "credit-quarter-and-year#annual-confirmed",
-        "stepCount": 4,
+        "stepCount": 5,
         "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/credit-quarter-and-year__http__annual-confirmed__route.confirm.fed64d3b-b48c-5e9c-8b95-7383e0981360__auth-unauthenticated --env test --bail)"
       },
       {
@@ -150,7 +152,7 @@
         "key": "request_id",
         "sourceFlowId": "credit-quarter-and-year",
         "sourceStepRef": "credit-quarter-and-year#annual-confirmed",
-        "stepCount": 4,
+        "stepCount": 5,
         "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/credit-quarter-and-year__neg__annual-confirmed__input-forbidden-field-request_id --env test --bail)"
       },
       {
@@ -161,7 +163,7 @@
         "key": "fed64d3b-b48c-5e9c-8b95-7383e0981360",
         "sourceFlowId": "credit-quarter-and-year",
         "sourceStepRef": "credit-quarter-and-year#annual-confirmed",
-        "stepCount": 5,
+        "stepCount": 6,
         "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/credit-quarter-and-year__neg__annual-confirmed__state-duplicate-singleton --env test --bail)"
       }
     ],

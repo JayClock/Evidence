@@ -10,6 +10,14 @@
           "templated": true
         }
       ],
+      "ev:child-backlog": {
+        "href": "/sprint-plans/{contractId}/backlog",
+        "templated": true
+      },
+      "ev:child-sprint-review": {
+        "href": "/sprint-plans/{contractId}/sprint-review",
+        "templated": true
+      },
       "ev:request-backlog": {
         "href": "/sprint-plans/{contractId}/backlog",
         "templated": true

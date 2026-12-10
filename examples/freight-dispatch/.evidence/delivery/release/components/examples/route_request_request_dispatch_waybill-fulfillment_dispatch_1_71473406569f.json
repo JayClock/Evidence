@@ -14,6 +14,22 @@
         "href": "/waybills/{contractId}/dispatch/confirmation",
         "templated": true
       },
+      "ev:confirmations": [
+        {
+          "href": "/waybills/{contractId}/dispatch/confirmation",
+          "name": "confirmation.dispatch",
+          "templated": true
+        }
+      ],
+      "ev:contract": {
+        "href": "/waybills/{contractId}",
+        "templated": true
+      },
+      "ev:result": {
+        "href": "/dispatch-confirmations/{dispatchConfirmationId}",
+        "name": "confirmation.dispatch",
+        "templated": true
+      },
       "self": {
         "href": "/dispatch-requests/{dispatchRequestId}",
         "templated": true

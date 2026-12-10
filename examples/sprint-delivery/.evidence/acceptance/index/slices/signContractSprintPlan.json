@@ -76,6 +76,8 @@
       "self",
       "curies",
       "ev:request-backlog",
+      "ev:child-backlog",
+      "ev:child-sprint-review",
       "ev:request-sprint-review"
     ],
     "targetSlices": [

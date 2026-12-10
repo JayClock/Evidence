@@ -18,6 +18,13 @@
         "href": "/sprint-plans/{contractId}",
         "templated": true
       },
+      "ev:downstream": [
+        {
+          "href": "/user-stories/{userStoryId}",
+          "name": "confirmation.user-story",
+          "templated": true
+        }
+      ],
       "ev:request": [
         {
           "href": "/backlog-requests/{backlogRequestId}",

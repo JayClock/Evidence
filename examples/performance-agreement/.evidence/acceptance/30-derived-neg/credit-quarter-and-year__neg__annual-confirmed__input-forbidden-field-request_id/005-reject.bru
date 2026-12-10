@@ -1,0 +1,35 @@
+meta {
+  name: credit-quarter-and-year__neg__annual-confirmed__input-forbidden-field-request_id#reject
+  type: http
+  seq: 5
+}
+
+post {
+  url: {{host}}/performance-agreements/{{capture_21_1_1}}/annual-target/confirmation
+  body: json
+  auth: none
+}
+
+headers {
+  Accept: application/hal+json, application/json
+  Content-Type: application/json
+  x-evidence-role: f3d051e1-89c9-5d27-929c-aa59a7d6b877
+  x-evidence-actor: primary
+  x-evidence-asof: {{asOf_3}}
+}
+
+body:json {
+  {
+    "request_id": "forged-value"
+  }
+}
+
+assert {
+  res.status: eq 422
+  res.body?.code: eq "input.forbiddenField"
+}
+
+settings {
+  followRedirects: false
+  timeout: 5000
+}

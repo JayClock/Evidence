@@ -1,0 +1,34 @@
+meta {
+  name: rule__rule.review-before-lock__unreviewed-lock#reject
+  type: http
+  seq: 14
+}
+
+post {
+  url: {{host}}/quarterly-target-requests/{{capture_2_3_1}}/confirmation/quarter-lock
+  body: json
+  auth: none
+}
+
+headers {
+  Accept: application/hal+json, application/json
+  Content-Type: application/json
+  x-evidence-role: f3d051e1-89c9-5d27-929c-aa59a7d6b877
+  x-evidence-actor: primary
+  x-evidence-asof: {{asOf_7}}
+}
+
+body:json {
+  {}
+}
+
+assert {
+  res.status: eq 409
+  res.body?.code: eq "guard.rejected"
+  res.body?.failedRuleRef: eq "rule.review-before-lock"
+}
+
+settings {
+  followRedirects: false
+  timeout: 5000
+}

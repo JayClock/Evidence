@@ -9,9 +9,9 @@
   "introducedIn": {
     "flowId": "complete-sprint-stories",
     "flowFolder": "00-smoke/flow-001",
-    "stepSeq": 4,
+    "stepSeq": 5,
     "stepRef": "complete-sprint-stories#search",
-    "bruFile": "00-smoke/flow-001/004-search.bru",
+    "bruFile": "00-smoke/flow-001/005-search.bru",
     "expectedStatus": 201,
     "asyncPoll": null
   },
@@ -99,9 +99,10 @@
     "outgoingLinks": [
       "self",
       "curies",
-      "ev:request-sprint-review",
+      "ev:contract",
       "ev:request",
-      "ev:contract"
+      "ev:upstream",
+      "ev:request-sprint-review"
     ],
     "targetSlices": [
       "requestRequestSprintReview"
@@ -113,10 +114,11 @@
     "prefixFiles": [
       "00-smoke/flow-001/001-plan.bru",
       "00-smoke/flow-001/002-backlog.bru",
-      "00-smoke/flow-001/003-committed.bru",
-      "00-smoke/flow-001/004-search.bru"
+      "00-smoke/flow-001/003-discover.bru",
+      "00-smoke/flow-001/004-committed.bru",
+      "00-smoke/flow-001/005-search.bru"
     ],
-    "prefixCommand": "(cd .evidence/acceptance && npx @usebruno/cli run 00-smoke/flow-001/001-plan.bru 00-smoke/flow-001/002-backlog.bru 00-smoke/flow-001/003-committed.bru 00-smoke/flow-001/004-search.bru --env test --bail)",
+    "prefixCommand": "(cd .evidence/acceptance && npx @usebruno/cli run 00-smoke/flow-001/001-plan.bru 00-smoke/flow-001/002-backlog.bru 00-smoke/flow-001/003-discover.bru 00-smoke/flow-001/004-committed.bru 00-smoke/flow-001/005-search.bru --env test --bail)",
     "inPlaceDerived": [
       {
         "id": "complete-sprint-stories__neg__search__auth-forbidden-role",
@@ -126,7 +128,7 @@
         "key": "72f5ec6e-678d-5ec2-b2a5-74d1260cf7db",
         "sourceFlowId": "complete-sprint-stories",
         "sourceStepRef": "complete-sprint-stories#search",
-        "stepCount": 4,
+        "stepCount": 5,
         "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/complete-sprint-stories__neg__search__auth-forbidden-role --env test --bail)"
       },
       {
@@ -137,7 +139,7 @@
         "key": "route.confirm.4bd11717-b411-5def-9ecf-edaeb99ebafe",
         "sourceFlowId": "complete-sprint-stories",
         "sourceStepRef": "complete-sprint-stories#search",
-        "stepCount": 4,
+        "stepCount": 5,
         "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/complete-sprint-stories__http__search__route.confirm.4bd11717-b411-5def-9ecf-edaeb99ebafe__auth-unauthenticated --env test --bail)"
       },
       {
@@ -148,7 +150,7 @@
         "key": "story_key",
         "sourceFlowId": "complete-sprint-stories",
         "sourceStepRef": "complete-sprint-stories#search",
-        "stepCount": 4,
+        "stepCount": 5,
         "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/complete-sprint-stories__neg__search__input-missing-required-story_key --env test --bail)"
       },
       {
@@ -159,7 +161,7 @@
         "key": "backlog_id",
         "sourceFlowId": "complete-sprint-stories",
         "sourceStepRef": "complete-sprint-stories#search",
-        "stepCount": 4,
+        "stepCount": 5,
         "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/complete-sprint-stories__neg__search__input-forbidden-field-backlog_id --env test --bail)"
       }
     ],

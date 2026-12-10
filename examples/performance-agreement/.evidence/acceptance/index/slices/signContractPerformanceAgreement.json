@@ -75,8 +75,11 @@
     "outgoingLinks": [
       "self",
       "curies",
+      "ev:child-quarter-reviews",
+      "ev:child-quarterly-targets",
       "ev:request-annual-target",
       "ev:request-quarterly-target",
+      "ev:child-annual-target",
       "ev:request-quarter-review"
     ],
     "targetSlices": [

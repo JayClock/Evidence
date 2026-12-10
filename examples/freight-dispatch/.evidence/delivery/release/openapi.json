@@ -73,6 +73,69 @@
       "route_propose_proposal_freight-quote_waybill-fulfillment_quote_1_dd969758c840": {
         "$ref": "./components/examples/route_propose_proposal_freight-quote_waybill-fulfillment_quote_1_dd969758c840.json"
       },
+      "route_read-from-contract_freight-settlement_request_freight-payment_late-settlement_bill_1_7149e8159bfd": {
+        "$ref": "./components/examples/route_read-from-contract_freight-settlement_request_freight-payment_late-settlement_bill_1_7149e8159bfd.json"
+      },
+      "route_read-from-contract_freight-settlement_request_freight-payment_on-time-settlement_bill_2_7fb3a14fba61": {
+        "$ref": "./components/examples/route_read-from-contract_freight-settlement_request_freight-payment_on-time-settlement_bill_2_7fb3a14fba61.json"
+      },
+      "route_read-from-contract_freight-settlement_request_invoice_late-settlement_invoice_1_bd60d3ddc1c5": {
+        "$ref": "./components/examples/route_read-from-contract_freight-settlement_request_invoice_late-settlement_invoice_1_bd60d3ddc1c5.json"
+      },
+      "route_read-from-contract_freight-settlement_request_invoice_on-time-settlement_invoice_2_ba16dc6be659": {
+        "$ref": "./components/examples/route_read-from-contract_freight-settlement_request_invoice_on-time-settlement_invoice_2_ba16dc6be659.json"
+      },
+      "route_read-from-contract_waybill_request_cargo-signoff_late-waybill-fulfillment_ask-signoff_1_2b6f9e863fc9": {
+        "$ref": "./components/examples/route_read-from-contract_waybill_request_cargo-signoff_late-waybill-fulfillment_ask-signoff_1_2b6f9e863fc9.json"
+      },
+      "route_read-from-contract_waybill_request_cargo-signoff_waybill-fulfillment_ask-signoff_2_ca0d3ad91686": {
+        "$ref": "./components/examples/route_read-from-contract_waybill_request_cargo-signoff_waybill-fulfillment_ask-signoff_2_ca0d3ad91686.json"
+      },
+      "route_read-from-contract_waybill_request_dispatch_waybill-fulfillment_dispatch_1_9c168c715d31": {
+        "$ref": "./components/examples/route_read-from-contract_waybill_request_dispatch_waybill-fulfillment_dispatch_1_9c168c715d31.json"
+      },
+      "route_read-from-contract_waybill_request_loading_waybill-fulfillment_load_1_20224115efe1": {
+        "$ref": "./components/examples/route_read-from-contract_waybill_request_loading_waybill-fulfillment_load_1_20224115efe1.json"
+      },
+      "route_read-from-contract_waybill_request_unloading_waybill-fulfillment_unload_1_0100423f2d33": {
+        "$ref": "./components/examples/route_read-from-contract_waybill_request_unloading_waybill-fulfillment_unload_1_0100423f2d33.json"
+      },
+      "route_read-from-proposal_freight-quote_contract_waybill_waybill-fulfillment_waybill_1_8884322047d5": {
+        "$ref": "./components/examples/route_read-from-proposal_freight-quote_contract_waybill_waybill-fulfillment_waybill_1_8884322047d5.json"
+      },
+      "route_read-from-request_cargo-signoff_confirmation_cargo-signoff_late-waybill-fulfillment_signed_1_cdfb184d5e74": {
+        "$ref": "./components/examples/route_read-from-request_cargo-signoff_confirmation_cargo-signoff_late-waybill-fulfillment_signed_1_cdfb184d5e74.json"
+      },
+      "route_read-from-request_cargo-signoff_confirmation_cargo-signoff_waybill-fulfillment_signed_2_e82124c386ab": {
+        "$ref": "./components/examples/route_read-from-request_cargo-signoff_confirmation_cargo-signoff_waybill-fulfillment_signed_2_e82124c386ab.json"
+      },
+      "route_read-from-request_dispatch_confirmation_dispatch_waybill-fulfillment_matched_1_7efa3e4e274a": {
+        "$ref": "./components/examples/route_read-from-request_dispatch_confirmation_dispatch_waybill-fulfillment_matched_1_7efa3e4e274a.json"
+      },
+      "route_read-from-request_freight-payment_confirmation_freight-payment_late-settlement_paid_1_224232aff6f8": {
+        "$ref": "./components/examples/route_read-from-request_freight-payment_confirmation_freight-payment_late-settlement_paid_1_224232aff6f8.json"
+      },
+      "route_read-from-request_freight-payment_confirmation_freight-payment_on-time-settlement_paid_2_5fb6fa73a641": {
+        "$ref": "./components/examples/route_read-from-request_freight-payment_confirmation_freight-payment_on-time-settlement_paid_2_5fb6fa73a641.json"
+      },
+      "route_read-from-request_invoice_confirmation_invoice_late-settlement_issued_1_ba03d4ecfebb": {
+        "$ref": "./components/examples/route_read-from-request_invoice_confirmation_invoice_late-settlement_issued_1_ba03d4ecfebb.json"
+      },
+      "route_read-from-request_invoice_confirmation_invoice_on-time-settlement_issued_2_a67874c9ae84": {
+        "$ref": "./components/examples/route_read-from-request_invoice_confirmation_invoice_on-time-settlement_issued_2_a67874c9ae84.json"
+      },
+      "route_read-from-request_loading_confirmation_loading_waybill-fulfillment_loaded_1_6b6d0423d380": {
+        "$ref": "./components/examples/route_read-from-request_loading_confirmation_loading_waybill-fulfillment_loaded_1_6b6d0423d380.json"
+      },
+      "route_read-from-request_unloading_confirmation_unloading_late-waybill-fulfillment_arrived_1_a600930e8fa2": {
+        "$ref": "./components/examples/route_read-from-request_unloading_confirmation_unloading_late-waybill-fulfillment_arrived_1_a600930e8fa2.json"
+      },
+      "route_read-from-request_unloading_confirmation_unloading_waybill-fulfillment_arrived_2_a5459f4956b5": {
+        "$ref": "./components/examples/route_read-from-request_unloading_confirmation_unloading_waybill-fulfillment_arrived_2_a5459f4956b5.json"
+      },
+      "route_read-from-rfp_load-offer_proposal_freight-quote_waybill-fulfillment_quote_1_08d122258cf5": {
+        "$ref": "./components/examples/route_read-from-rfp_load-offer_proposal_freight-quote_waybill-fulfillment_quote_1_08d122258cf5.json"
+      },
       "route_read_confirmation_cargo-signoff_late-waybill-fulfillment_signed_1": {
         "$ref": "./components/examples/route_read_confirmation_cargo-signoff_late-waybill-fulfillment_signed_1.json"
       },

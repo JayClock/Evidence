@@ -9,9 +9,9 @@
   "introducedIn": {
     "flowId": "on-time-settlement",
     "flowFolder": "10-happy-path/flow-002",
-    "stepSeq": 16,
+    "stepSeq": 27,
     "stepRef": "on-time-settlement#issued",
-    "bruFile": "10-happy-path/flow-002/016-issued.bru",
+    "bruFile": "10-happy-path/flow-002/027-issued.bru",
     "expectedStatus": 201,
     "asyncPoll": null
   },
@@ -101,8 +101,8 @@
     "outgoingLinks": [
       "self",
       "curies",
-      "ev:request",
-      "ev:contract"
+      "ev:contract",
+      "ev:request"
     ],
     "targetSlices": []
   },
@@ -111,23 +111,34 @@
     "flowFolder": "10-happy-path/flow-002",
     "prefixFiles": [
       "10-happy-path/flow-002/001-post-load.bru",
-      "10-happy-path/flow-002/002-quote.bru",
-      "10-happy-path/flow-002/003-waybill.bru",
-      "10-happy-path/flow-002/004-dispatch.bru",
-      "10-happy-path/flow-002/005-matched.bru",
-      "10-happy-path/flow-002/006-load.bru",
-      "10-happy-path/flow-002/007-loaded.bru",
-      "10-happy-path/flow-002/008-unload.bru",
-      "10-happy-path/flow-002/009-arrived.bru",
-      "10-happy-path/flow-002/010-ask-signoff.bru",
-      "10-happy-path/flow-002/011-signed.bru",
-      "10-happy-path/flow-002/012-settle.bru",
-      "10-happy-path/flow-002/013-bill.bru",
-      "10-happy-path/flow-002/014-paid.bru",
-      "10-happy-path/flow-002/015-invoice.bru",
-      "10-happy-path/flow-002/016-issued.bru"
+      "10-happy-path/flow-002/002-discover.bru",
+      "10-happy-path/flow-002/003-quote.bru",
+      "10-happy-path/flow-002/004-discover.bru",
+      "10-happy-path/flow-002/005-waybill.bru",
+      "10-happy-path/flow-002/006-discover.bru",
+      "10-happy-path/flow-002/007-dispatch.bru",
+      "10-happy-path/flow-002/008-matched.bru",
+      "10-happy-path/flow-002/009-discover.bru",
+      "10-happy-path/flow-002/010-load.bru",
+      "10-happy-path/flow-002/011-discover.bru",
+      "10-happy-path/flow-002/012-loaded.bru",
+      "10-happy-path/flow-002/013-discover.bru",
+      "10-happy-path/flow-002/014-unload.bru",
+      "10-happy-path/flow-002/015-discover.bru",
+      "10-happy-path/flow-002/016-arrived.bru",
+      "10-happy-path/flow-002/017-ask-signoff.bru",
+      "10-happy-path/flow-002/018-discover.bru",
+      "10-happy-path/flow-002/019-signed.bru",
+      "10-happy-path/flow-002/020-settle.bru",
+      "10-happy-path/flow-002/021-discover.bru",
+      "10-happy-path/flow-002/022-bill.bru",
+      "10-happy-path/flow-002/023-discover.bru",
+      "10-happy-path/flow-002/024-paid.bru",
+      "10-happy-path/flow-002/025-invoice.bru",
+      "10-happy-path/flow-002/026-discover.bru",
+      "10-happy-path/flow-002/027-issued.bru"
     ],
-    "prefixCommand": "(cd .evidence/acceptance && npx @usebruno/cli run 10-happy-path/flow-002/001-post-load.bru 10-happy-path/flow-002/002-quote.bru 10-happy-path/flow-002/003-waybill.bru 10-happy-path/flow-002/004-dispatch.bru 10-happy-path/flow-002/005-matched.bru 10-happy-path/flow-002/006-load.bru 10-happy-path/flow-002/007-loaded.bru 10-happy-path/flow-002/008-unload.bru 10-happy-path/flow-002/009-arrived.bru 10-happy-path/flow-002/010-ask-signoff.bru 10-happy-path/flow-002/011-signed.bru 10-happy-path/flow-002/012-settle.bru 10-happy-path/flow-002/013-bill.bru 10-happy-path/flow-002/014-paid.bru 10-happy-path/flow-002/015-invoice.bru 10-happy-path/flow-002/016-issued.bru --env test --bail)",
+    "prefixCommand": "(cd .evidence/acceptance && npx @usebruno/cli run 10-happy-path/flow-002/001-post-load.bru 10-happy-path/flow-002/002-discover.bru 10-happy-path/flow-002/003-quote.bru 10-happy-path/flow-002/004-discover.bru 10-happy-path/flow-002/005-waybill.bru 10-happy-path/flow-002/006-discover.bru 10-happy-path/flow-002/007-dispatch.bru 10-happy-path/flow-002/008-matched.bru 10-happy-path/flow-002/009-discover.bru 10-happy-path/flow-002/010-load.bru 10-happy-path/flow-002/011-discover.bru 10-happy-path/flow-002/012-loaded.bru 10-happy-path/flow-002/013-discover.bru 10-happy-path/flow-002/014-unload.bru 10-happy-path/flow-002/015-discover.bru 10-happy-path/flow-002/016-arrived.bru 10-happy-path/flow-002/017-ask-signoff.bru 10-happy-path/flow-002/018-discover.bru 10-happy-path/flow-002/019-signed.bru 10-happy-path/flow-002/020-settle.bru 10-happy-path/flow-002/021-discover.bru 10-happy-path/flow-002/022-bill.bru 10-happy-path/flow-002/023-discover.bru 10-happy-path/flow-002/024-paid.bru 10-happy-path/flow-002/025-invoice.bru 10-happy-path/flow-002/026-discover.bru 10-happy-path/flow-002/027-issued.bru --env test --bail)",
     "inPlaceDerived": [
       {
         "id": "on-time-settlement__neg__issued__auth-forbidden-role",
@@ -137,7 +148,7 @@
         "key": "871c5a2c-b0c9-5f61-9078-4da07a1ee1f8",
         "sourceFlowId": "on-time-settlement",
         "sourceStepRef": "on-time-settlement#issued",
-        "stepCount": 16,
+        "stepCount": 27,
         "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/on-time-settlement__neg__issued__auth-forbidden-role --env test --bail)"
       },
       {
@@ -148,7 +159,7 @@
         "key": "route.confirm.a8a02748-5b96-5a8c-a0c5-c486d7d9e858",
         "sourceFlowId": "on-time-settlement",
         "sourceStepRef": "on-time-settlement#issued",
-        "stepCount": 16,
+        "stepCount": 27,
         "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/on-time-settlement__http__issued__route.confirm.a8a02748-5b96-5a8c-a0c5-c486d7d9e858__auth-unauthenticated --env test --bail)"
       },
       {
@@ -159,7 +170,7 @@
         "key": "invoice_number",
         "sourceFlowId": "on-time-settlement",
         "sourceStepRef": "on-time-settlement#issued",
-        "stepCount": 16,
+        "stepCount": 27,
         "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/on-time-settlement__neg__issued__input-missing-required-invoice_number --env test --bail)"
       },
       {
@@ -170,7 +181,7 @@
         "key": "invoiced_minor",
         "sourceFlowId": "on-time-settlement",
         "sourceStepRef": "on-time-settlement#issued",
-        "stepCount": 16,
+        "stepCount": 27,
         "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/on-time-settlement__neg__issued__input-forbidden-field-invoiced_minor --env test --bail)"
       },
       {
@@ -181,7 +192,7 @@
         "key": "a8a02748-5b96-5a8c-a0c5-c486d7d9e858",
         "sourceFlowId": "on-time-settlement",
         "sourceStepRef": "on-time-settlement#issued",
-        "stepCount": 17,
+        "stepCount": 28,
         "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/on-time-settlement__neg__issued__state-duplicate-singleton --env test --bail)"
       }
     ],

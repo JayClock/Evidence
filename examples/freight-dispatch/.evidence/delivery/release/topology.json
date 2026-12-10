@@ -114,6 +114,8 @@
       "routes": [
         "route.open.bfc51985-7014-55f1-bc0c-b0c7a40126b1",
         "route.propose.f8ad0bcf-e6c0-52c7-9ad6-be40f2e40d2b",
+        "route.read-from-bfc51985-7014-55f1-bc0c-b0c7a40126b1.f8ad0bcf-e6c0-52c7-9ad6-be40f2e40d2b",
+        "route.read-from-f8ad0bcf-e6c0-52c7-9ad6-be40f2e40d2b.7d907933-1d49-5cf9-938b-3e695b1a4e7b",
         "route.read.bfc51985-7014-55f1-bc0c-b0c7a40126b1",
         "route.read.f8ad0bcf-e6c0-52c7-9ad6-be40f2e40d2b",
         "route.sign-from-f8ad0bcf-e6c0-52c7-9ad6-be40f2e40d2b.7d907933-1d49-5cf9-938b-3e695b1a4e7b"
@@ -146,6 +148,10 @@
       "routes": [
         "route.confirm.a8a02748-5b96-5a8c-a0c5-c486d7d9e858",
         "route.confirm.e3b3cdc3-ec40-5c50-83d4-d102866addd1",
+        "route.read-from-107e3743-f9cc-5238-808b-121c32be78f7.e3b3cdc3-ec40-5c50-83d4-d102866addd1",
+        "route.read-from-14c3f1c8-2e53-5d96-8aa5-0ee6d42529bf.a8a02748-5b96-5a8c-a0c5-c486d7d9e858",
+        "route.read-from-ea172db3-7015-55ca-b76d-eddaadc8c3f8.107e3743-f9cc-5238-808b-121c32be78f7",
+        "route.read-from-ea172db3-7015-55ca-b76d-eddaadc8c3f8.14c3f1c8-2e53-5d96-8aa5-0ee6d42529bf",
         "route.read.107e3743-f9cc-5238-808b-121c32be78f7",
         "route.read.14c3f1c8-2e53-5d96-8aa5-0ee6d42529bf",
         "route.read.a8a02748-5b96-5a8c-a0c5-c486d7d9e858",
@@ -193,6 +199,14 @@
         "route.confirm.95cd5e52-866e-57cf-8a99-44af5f80a176",
         "route.confirm.9e93b844-2d83-5013-92ab-08d5b1963d1b",
         "route.confirm.ad64a27d-3b6a-5a6a-97a3-d6b63a273792",
+        "route.read-from-00b1db17-3200-570d-b681-29c7953cbfb9.3197146f-effb-5209-9879-6e8e738f3236",
+        "route.read-from-7d907933-1d49-5cf9-938b-3e695b1a4e7b.00b1db17-3200-570d-b681-29c7953cbfb9",
+        "route.read-from-7d907933-1d49-5cf9-938b-3e695b1a4e7b.b825defb-c148-50ee-b88f-1ecc27c0f465",
+        "route.read-from-7d907933-1d49-5cf9-938b-3e695b1a4e7b.ebfd2d23-a7e1-5b3b-a521-24583c363d83",
+        "route.read-from-7d907933-1d49-5cf9-938b-3e695b1a4e7b.f312814a-0c0f-5f33-ba5c-c46243a90158",
+        "route.read-from-b825defb-c148-50ee-b88f-1ecc27c0f465.ad64a27d-3b6a-5a6a-97a3-d6b63a273792",
+        "route.read-from-ebfd2d23-a7e1-5b3b-a521-24583c363d83.95cd5e52-866e-57cf-8a99-44af5f80a176",
+        "route.read-from-f312814a-0c0f-5f33-ba5c-c46243a90158.9e93b844-2d83-5013-92ab-08d5b1963d1b",
         "route.read.00b1db17-3200-570d-b681-29c7953cbfb9",
         "route.read.3197146f-effb-5209-9879-6e8e738f3236",
         "route.read.7d907933-1d49-5cf9-938b-3e695b1a4e7b",
@@ -211,7 +225,7 @@
     }
   ],
   "limitations": [
-    "派生属性 rfp.load-offer.expired_at、proposal.freight-quote.expired_at、contract.waybill.freight_minor、confirmation.freight-payment.paid_minor、confirmation.invoice.invoiced_minor、contract.freight-settlement.penalty_minor、contract.freight-settlement.payable_minor、request.freight-payment.expired_at、request.invoice.expired_at、confirmation.unloading.late_days、request.cargo-signoff.expired_at、request.dispatch.expired_at、request.loading.expired_at、request.unloading.expired_at 需要服务端的规则运行时求值，本契约只声明其来源。"
+    "派生属性 rfp.load-offer.expired_at、proposal.freight-quote.expired_at、contract.waybill.freight_minor、confirmation.freight-payment.paid_minor、confirmation.invoice.invoiced_minor、request.freight-payment.expired_at、request.invoice.expired_at、contract.freight-settlement.penalty_minor、contract.freight-settlement.payable_minor、confirmation.unloading.late_days、request.cargo-signoff.expired_at、request.dispatch.expired_at、request.loading.expired_at、request.unloading.expired_at 需要服务端的规则运行时求值，本契约只声明其来源。"
   ],
   "links": [
     {

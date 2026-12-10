@@ -10,6 +10,17 @@
           "templated": true
         }
       ],
+      "ev:contract": {
+        "href": "/waybills/{contractId}",
+        "templated": true
+      },
+      "ev:downstream": [
+        {
+          "href": "/freight-settlements/{contractId}",
+          "name": "contract.freight-settlement",
+          "templated": true
+        }
+      ],
       "ev:request": [
         {
           "href": "/cargo-signoff-requests/{cargoSignoffRequestId}",

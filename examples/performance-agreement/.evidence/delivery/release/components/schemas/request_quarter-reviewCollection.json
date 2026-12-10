@@ -1,0 +1,33 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "_embedded": {
+      "additionalProperties": false,
+      "properties": {
+        "ev:quarter-reviews": {
+          "items": {
+            "$ref": "./request_quarter-reviewSummary.json"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "ev:quarter-reviews"
+      ],
+      "type": "object"
+    },
+    "_links": {
+      "$ref": "./HALLinks.json"
+    },
+    "total": {
+      "minimum": 0,
+      "type": "integer"
+    }
+  },
+  "required": [
+    "_links",
+    "_embedded",
+    "total"
+  ],
+  "type": "object"
+}

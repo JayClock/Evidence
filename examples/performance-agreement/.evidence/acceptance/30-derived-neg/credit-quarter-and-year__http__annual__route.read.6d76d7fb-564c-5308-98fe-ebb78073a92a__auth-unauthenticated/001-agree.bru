@@ -67,6 +67,14 @@ tests {
     const value = res.body?._links?.["curies"];
     expect(Array.isArray(value) && value.some(link => link?.name === "ev" && link?.href === "https://evidence.local/rels/{rel}" && link.templated === true)).to.equal(true);
   });
+  test("HAL link ev:child-quarter-reviews", function () {
+    const value = res.body?._links?.["ev:child-quarter-reviews"];
+    expect((Array.isArray(value) ? value : [value]).some(link => typeof link?.href === "string" && /\S/.test(link.href))).to.equal(true);
+  });
+  test("HAL link ev:child-quarterly-targets", function () {
+    const value = res.body?._links?.["ev:child-quarterly-targets"];
+    expect((Array.isArray(value) ? value : [value]).some(link => typeof link?.href === "string" && /\S/.test(link.href))).to.equal(true);
+  });
   test("HAL link ev:request-annual-target", function () {
     const value = res.body?._links?.["ev:request-annual-target"];
     expect((Array.isArray(value) ? value : [value]).some(link => typeof link?.href === "string" && /\S/.test(link.href))).to.equal(true);
@@ -74,6 +82,9 @@ tests {
   test("HAL link ev:request-quarterly-target", function () {
     const value = res.body?._links?.["ev:request-quarterly-target"];
     expect((Array.isArray(value) ? value : [value]).some(link => typeof link?.href === "string" && /\S/.test(link.href))).to.equal(true);
+  });
+  test("HAL link ev:request-quarter-review is absent", function () {
+    expect(res.body?._links?.["ev:request-quarter-review"]).to.equal(undefined);
   });
   test("$[\"quarter_deadlines\"]", function () {
     expect(res.body?.quarter_deadlines).to.deep.equal(JSON.parse("[\"2026-03-31T23:59:00Z\",\"2026-06-30T23:59:00Z\",\"2026-09-30T23:59:00Z\",\"2026-12-31T23:59:00Z\"]"));

@@ -18,6 +18,13 @@
         "href": "/performance-agreements/{contractId}",
         "templated": true
       },
+      "ev:downstream": [
+        {
+          "href": "/achievements/{achievementId}",
+          "name": "confirmation.achievement",
+          "templated": true
+        }
+      ],
       "ev:request": [
         {
           "href": "/quarterly-target-requests/{quarterlyTargetRequestId}",

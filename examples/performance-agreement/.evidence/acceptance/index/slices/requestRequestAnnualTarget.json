@@ -100,8 +100,9 @@
       "self",
       "curies",
       "ev:contract",
-      "ev:result",
-      "ev:confirm-annual-target"
+      "ev:confirm-annual-target",
+      "ev:confirmations",
+      "ev:result"
     ],
     "targetSlices": [
       "confirmConfirmationAnnualTarget"

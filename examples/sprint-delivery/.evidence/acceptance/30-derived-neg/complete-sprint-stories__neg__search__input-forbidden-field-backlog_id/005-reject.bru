@@ -1,0 +1,36 @@
+meta {
+  name: complete-sprint-stories__neg__search__input-forbidden-field-backlog_id#reject
+  type: http
+  seq: 5
+}
+
+post {
+  url: {{host}}/sprint-plans/{{capture_20_1_1}}/user-stories
+  body: json
+  auth: none
+}
+
+headers {
+  Accept: application/hal+json, application/json
+  Content-Type: application/json
+  x-evidence-role: 6d80047d-f18e-5648-8a0e-ed97af2a7ca5
+  x-evidence-actor: primary
+  x-evidence-asof: {{asOf_4}}
+}
+
+body:json {
+  {
+    "backlog_id": "forged-value",
+    "story_key": "SEARCH-12"
+  }
+}
+
+assert {
+  res.status: eq 422
+  res.body?.code: eq "input.forbiddenField"
+}
+
+settings {
+  followRedirects: false
+  timeout: 5000
+}

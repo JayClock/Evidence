@@ -28,19 +28,19 @@
       "id": "b2b61a5c-8988-595a-8ce7-9a393eb19e48",
       "kind": "channel",
       "name": "货源撮合询价",
-      "routeCount": 5
+      "routeCount": 7
     },
     {
       "id": "9f3d2feb-1bfc-565e-b476-fe3ab2c1ab0f",
       "kind": "fulfillment",
       "name": "运费结算与开票",
-      "routeCount": 10
+      "routeCount": 14
     },
     {
       "id": "ecd39f3c-6a46-51da-b5b3-598899394175",
       "kind": "fulfillment",
       "name": "货物托运合同",
-      "routeCount": 17
+      "routeCount": 25
     }
   ],
   "tierCounts": {
@@ -177,7 +177,7 @@
         "requestRequestCargoSignoff"
       ],
       "dependsOnDomainSeeds": false,
-      "digest": "sha256:f0f70f96b4e8baf4da7da006113ae0164cf4616d1274cb494cace6a359fcc574",
+      "digest": "sha256:f52c8743863640611adbf332ba91ed16145dc81f76d871d868233fd002f1c8fb",
       "file": ".evidence/acceptance/index/slices/confirmConfirmationCargoSignoff.json"
     },
     {
@@ -191,7 +191,7 @@
         "requestRequestDispatch"
       ],
       "dependsOnDomainSeeds": false,
-      "digest": "sha256:f5e096de547fce8eac7ff0ecca70a1f3ab5240742a124c90ac7b4504505b07a6",
+      "digest": "sha256:5b94df481e7006083395bd53129e7de47d94ff9e96aa31cd39079e05eda3e676",
       "file": ".evidence/acceptance/index/slices/confirmConfirmationDispatch.json"
     },
     {
@@ -205,7 +205,7 @@
         "requestRequestFreightPayment"
       ],
       "dependsOnDomainSeeds": false,
-      "digest": "sha256:1033bed6fcbce456ec4f8aac5e65eee57c92dbbb52993dbc606c2043866bf2dd",
+      "digest": "sha256:69e74c93be4ae70bf3bf531474222e8c062b93b23c003c5b964b512a2c410627",
       "file": ".evidence/acceptance/index/slices/confirmConfirmationFreightPayment.json"
     },
     {
@@ -219,7 +219,7 @@
         "requestRequestInvoice"
       ],
       "dependsOnDomainSeeds": false,
-      "digest": "sha256:86cbe50bd7ce3be0717ab30115c5728425e740674ee08b6e557773f6bdb094f2",
+      "digest": "sha256:12afda0455eaf783fde43bc6717b95835e018b6def16367c4edd53baa3b1a93d",
       "file": ".evidence/acceptance/index/slices/confirmConfirmationInvoice.json"
     },
     {
@@ -233,7 +233,7 @@
         "requestRequestLoading"
       ],
       "dependsOnDomainSeeds": false,
-      "digest": "sha256:1df43b6c7808f0f069216a6769a6d5130d32686dc7e53c3d6d5f1e3924cd8bf6",
+      "digest": "sha256:2ee821cabe685cf05b880a253ba8f48da5aee37a7efa6b6361f2d69a454fe500",
       "file": ".evidence/acceptance/index/slices/confirmConfirmationLoading.json"
     },
     {
@@ -247,7 +247,7 @@
         "requestRequestUnloading"
       ],
       "dependsOnDomainSeeds": false,
-      "digest": "sha256:1acf17b76b9643760cc44d776941282d5106f39c60c6693023d241c93eb9b42b",
+      "digest": "sha256:1edf63d38a4cccabeac973d576679b974799879f6956fb8a69be65914dd49b54",
       "file": ".evidence/acceptance/index/slices/confirmConfirmationUnloading.json"
     },
     {
@@ -259,7 +259,7 @@
       "tier": "smoke",
       "dependsOn": [],
       "dependsOnDomainSeeds": false,
-      "digest": "sha256:2c39d3e889f3884651aae407bbfdd39f3c94df32166aef33d1d2c8f91c368246",
+      "digest": "sha256:3ee98ba0bdc96c198f1640eea1ab100de7ae3b80d05cb40b32af8a024c823375",
       "file": ".evidence/acceptance/index/slices/openRfpLoadOffer.json"
     },
     {
@@ -273,7 +273,7 @@
         "openRfpLoadOffer"
       ],
       "dependsOnDomainSeeds": false,
-      "digest": "sha256:7632d1e958c23959696a48f67357aff192d31a0ff3b8cf3fe1387110b4974b9d",
+      "digest": "sha256:f27a656789892865ddeaa53d4187b60ed963fccd1f5f14d8238368b25cf9d42b",
       "file": ".evidence/acceptance/index/slices/proposeProposalFreightQuote.json"
     },
     {
@@ -287,7 +287,7 @@
         "confirmConfirmationUnloading"
       ],
       "dependsOnDomainSeeds": false,
-      "digest": "sha256:32435c58e838b2ca193249472ed57d5342fde5805e93b7647e174f3f1497151b",
+      "digest": "sha256:c8fe6e7e6fef04cfff218ce570827b06b481df3a09b88373540e5af812cf90f7",
       "file": ".evidence/acceptance/index/slices/requestRequestCargoSignoff.json"
     },
     {
@@ -301,7 +301,7 @@
         "sign-from-proposal.freight-quoteContractWaybill"
       ],
       "dependsOnDomainSeeds": false,
-      "digest": "sha256:4f4b926ce084a3e0889b3553d39c52a8c1325e0fa43a71b07aed52137efcdb33",
+      "digest": "sha256:b1edb54f1e56729c034e7ea5271390e4eda75b932ca7725faa865b15ec2dda1b",
       "file": ".evidence/acceptance/index/slices/requestRequestDispatch.json"
     },
     {
@@ -315,7 +315,7 @@
         "signContractFreightSettlement"
       ],
       "dependsOnDomainSeeds": false,
-      "digest": "sha256:bd4f61bb6244df99258a5666f907a1f98093c820ebbb89f4e096a7574b5f587a",
+      "digest": "sha256:b382a8d553b29f1d2186180bcb273ca5cb46846cc454a62fde1c22ef994190c8",
       "file": ".evidence/acceptance/index/slices/requestRequestFreightPayment.json"
     },
     {
@@ -329,7 +329,7 @@
         "confirmConfirmationFreightPayment"
       ],
       "dependsOnDomainSeeds": false,
-      "digest": "sha256:01654f7a04df3be7e08e120c9faa2d889e902e327c59c59af80eccdc0f9fa90e",
+      "digest": "sha256:84a86eda34618d07fbef3c4b61bd3866d3bd9fee918b59e1354e19ab075b7264",
       "file": ".evidence/acceptance/index/slices/requestRequestInvoice.json"
     },
     {
@@ -343,7 +343,7 @@
         "confirmConfirmationDispatch"
       ],
       "dependsOnDomainSeeds": false,
-      "digest": "sha256:40d5f585d24de347194a1f87cd8da8ded1d910465f7aadc4adddd29dbe5d74f1",
+      "digest": "sha256:1a3e245c577ce6a842328956a2d9cc8ac259d032fa320716cd50f6ee812b478f",
       "file": ".evidence/acceptance/index/slices/requestRequestLoading.json"
     },
     {
@@ -357,7 +357,7 @@
         "confirmConfirmationLoading"
       ],
       "dependsOnDomainSeeds": false,
-      "digest": "sha256:331b2a42e2bb6587a69553457e1d148186fb9080eac94e89c8224aa9adfdbb47",
+      "digest": "sha256:ffdb75fe9f3bb7a0eae0f3a884673f8e07e8d72178979120a09f7454ee90742a",
       "file": ".evidence/acceptance/index/slices/requestRequestUnloading.json"
     },
     {
@@ -371,7 +371,7 @@
         "proposeProposalFreightQuote"
       ],
       "dependsOnDomainSeeds": false,
-      "digest": "sha256:d368ab0d8be5be69f98b570faaac498c7988e8f263b55f176f6c4a3625890708",
+      "digest": "sha256:ff82d81eb5a2a26ff1114ea99739087192071b83fdb7e0de006eb3b669c2f6d8",
       "file": ".evidence/acceptance/index/slices/sign-from-proposal.freight-quoteContractWaybill.json"
     },
     {
@@ -386,7 +386,7 @@
         "confirmConfirmationUnloading"
       ],
       "dependsOnDomainSeeds": false,
-      "digest": "sha256:a9025cadea52dad1032dba8ace7c8f072537ad652f363d12d35cd19fd0708fa2",
+      "digest": "sha256:faf4f77377ce15afdd77d7337d3d61f9f780354ff37f739b7fbae55e065bfe01",
       "file": ".evidence/acceptance/index/slices/signContractFreightSettlement.json"
     }
   ],
@@ -399,6 +399,6 @@
   "flowIsolation": "Tier commands require per-flow ledger isolation. If isolation is manual, run one generated flow folder at a time with --env test and reset the ledger before the next folder. A null command means no flows in that gate.",
   "unexercisedPostRoutes": [],
   "limitations": [
-    "派生属性 rfp.load-offer.expired_at、proposal.freight-quote.expired_at、contract.waybill.freight_minor、confirmation.freight-payment.paid_minor、confirmation.invoice.invoiced_minor、contract.freight-settlement.penalty_minor、contract.freight-settlement.payable_minor、request.freight-payment.expired_at、request.invoice.expired_at、confirmation.unloading.late_days、request.cargo-signoff.expired_at、request.dispatch.expired_at、request.loading.expired_at、request.unloading.expired_at 需要服务端的规则运行时求值，本契约只声明其来源。"
+    "派生属性 rfp.load-offer.expired_at、proposal.freight-quote.expired_at、contract.waybill.freight_minor、confirmation.freight-payment.paid_minor、confirmation.invoice.invoiced_minor、request.freight-payment.expired_at、request.invoice.expired_at、contract.freight-settlement.penalty_minor、contract.freight-settlement.payable_minor、confirmation.unloading.late_days、request.cargo-signoff.expired_at、request.dispatch.expired_at、request.loading.expired_at、request.unloading.expired_at 需要服务端的规则运行时求值，本契约只声明其来源。"
   ]
 }

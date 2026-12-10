@@ -25,8 +25,9 @@ body:json {
 }
 
 vars:post-response {
+  capture_48_2_1: res.body?.id
   address_48_2: req.getUrl()
-  address_48_2_1: res.body?._links?.["ev:confirm-annual-target"]
+  address_48_2_1: res.getHeader("location")
   identity_48_2: res.body?.id
 }
 
@@ -85,6 +86,13 @@ tests {
   test("HAL link curies", function () {
     const value = res.body?._links?.["curies"];
     expect(Array.isArray(value) && value.some(link => link?.name === "ev" && link?.href === "https://evidence.local/rels/{rel}" && link.templated === true)).to.equal(true);
+  });
+  test("HAL link ev:contract", function () {
+    const value = res.body?._links?.["ev:contract"];
+    expect((Array.isArray(value) ? value : [value]).some(link => typeof link?.href === "string" && /\S/.test(link.href))).to.equal(true);
+  });
+  test("HAL link ev:confirm-annual-target is absent", function () {
+    expect(res.body?._links?.["ev:confirm-annual-target"]).to.equal(undefined);
   });
 }
 

@@ -87,7 +87,8 @@
     "outgoingLinks": [
       "self",
       "curies",
-      "ev:propose-freight-quote"
+      "ev:propose-freight-quote",
+      "ev:proposals"
     ],
     "targetSlices": [
       "proposeProposalFreightQuote"

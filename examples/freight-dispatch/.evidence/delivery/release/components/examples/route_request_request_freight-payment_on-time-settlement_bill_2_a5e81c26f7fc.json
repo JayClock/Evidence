@@ -14,6 +14,22 @@
         "href": "/freight-settlements/{contractId}/freight-payment/confirmation",
         "templated": true
       },
+      "ev:confirmations": [
+        {
+          "href": "/freight-settlements/{contractId}/freight-payment/confirmation",
+          "name": "confirmation.freight-payment",
+          "templated": true
+        }
+      ],
+      "ev:contract": {
+        "href": "/freight-settlements/{contractId}",
+        "templated": true
+      },
+      "ev:result": {
+        "href": "/freight-payment-confirmations/{freightPaymentConfirmationId}",
+        "name": "confirmation.freight-payment",
+        "templated": true
+      },
       "self": {
         "href": "/freight-payment-requests/{freightPaymentRequestId}",
         "templated": true

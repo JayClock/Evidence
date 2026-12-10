@@ -10,6 +10,10 @@
           "templated": true
         }
       ],
+      "ev:contract": {
+        "href": "/waybills/{contractId}",
+        "templated": true
+      },
       "ev:request": [
         {
           "href": "/dispatch-requests/{dispatchRequestId}",

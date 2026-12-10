@@ -14,6 +14,18 @@
         "href": "/sprint-plans/{contractId}/backlog/confirmation",
         "templated": true
       },
+      "ev:confirmations": [
+        {
+          "href": "/sprint-plans/{contractId}/user-stories",
+          "name": "confirmation.user-story",
+          "templated": true
+        },
+        {
+          "href": "/sprint-plans/{contractId}/backlog/confirmation",
+          "name": "confirmation.backlog",
+          "templated": true
+        }
+      ],
       "ev:contract": {
         "href": "/sprint-plans/{contractId}",
         "templated": true

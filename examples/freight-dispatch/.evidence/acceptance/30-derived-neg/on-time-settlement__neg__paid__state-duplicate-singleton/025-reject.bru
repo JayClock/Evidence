@@ -1,0 +1,33 @@
+meta {
+  name: on-time-settlement__neg__paid__state-duplicate-singleton#reject
+  type: http
+  seq: 25
+}
+
+post {
+  url: {{host}}/freight-settlements/{{capture_81_20_1}}/freight-payment/confirmation
+  body: json
+  auth: none
+}
+
+headers {
+  Accept: application/hal+json, application/json
+  Content-Type: application/json
+  x-evidence-role: 871c5a2c-b0c9-5f61-9078-4da07a1ee1f8
+  x-evidence-actor: primary
+  x-evidence-asof: {{asOf_13}}
+}
+
+body:json {
+  {}
+}
+
+assert {
+  res.status: eq 409
+  res.body?.code: eq "state.conflict"
+}
+
+settings {
+  followRedirects: false
+  timeout: 5000
+}

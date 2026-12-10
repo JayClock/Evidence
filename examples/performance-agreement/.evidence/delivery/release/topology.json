@@ -82,6 +82,13 @@
         "route.confirm.b0d1975e-f7b6-5b37-8029-887fda4d2ea3",
         "route.confirm.b1d8609e-b088-5f32-b71c-17d8cdb739bf",
         "route.confirm.fed64d3b-b48c-5e9c-8b95-7383e0981360",
+        "route.ledger.1b3d9a74-e6a5-5817-bc97-ea16691e706b",
+        "route.ledger.29d20be9-ac57-5da7-a5e7-c76a4b1879fd",
+        "route.read-from-1b3d9a74-e6a5-5817-bc97-ea16691e706b.60166131-ac92-54a2-a968-47d514c7fdd8",
+        "route.read-from-1b3d9a74-e6a5-5817-bc97-ea16691e706b.b1d8609e-b088-5f32-b71c-17d8cdb739bf",
+        "route.read-from-29d20be9-ac57-5da7-a5e7-c76a4b1879fd.b0d1975e-f7b6-5b37-8029-887fda4d2ea3",
+        "route.read-from-67bea59c-949a-5a85-bdf3-ec99da750795.6d76d7fb-564c-5308-98fe-ebb78073a92a",
+        "route.read-from-6d76d7fb-564c-5308-98fe-ebb78073a92a.fed64d3b-b48c-5e9c-8b95-7383e0981360",
         "route.read.1b3d9a74-e6a5-5817-bc97-ea16691e706b",
         "route.read.29d20be9-ac57-5da7-a5e7-c76a4b1879fd",
         "route.read.60166131-ac92-54a2-a968-47d514c7fdd8",
@@ -100,7 +107,7 @@
     }
   ],
   "limitations": [
-    "派生属性 confirmation.achievement.annual_confirmation_id、confirmation.achievement.quarter_confirmation_id、confirmation.annual-target.request_id、confirmation.quarter-lock.review_id、confirmation.quarter-review.achievement_id、confirmation.quarterly-target.request_id、request.annual-target.expired_at、request.quarter-review.expired_at、request.quarterly-target.expired_at 需要服务端的规则运行时求值，本契约只声明其来源。"
+    "派生属性 confirmation.achievement.annual_confirmation_id、confirmation.achievement.quarter_confirmation_id、confirmation.annual-target.request_id、confirmation.quarter-lock.review_id、confirmation.quarter-review.achievement_id、confirmation.quarterly-target.request_id、request.quarter-review.expired_at、request.quarterly-target.expired_at、request.annual-target.expired_at 需要服务端的规则运行时求值，本契约只声明其来源。"
   ],
   "links": [],
   "modelId": "performance-agreement",

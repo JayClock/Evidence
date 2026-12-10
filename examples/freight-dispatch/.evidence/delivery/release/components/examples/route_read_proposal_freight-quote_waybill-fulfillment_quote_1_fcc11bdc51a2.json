@@ -10,6 +10,13 @@
           "templated": true
         }
       ],
+      "ev:contracts": [
+        {
+          "href": "/load-offers/{offerId}/freight-quote/waybills",
+          "name": "contract.waybill",
+          "templated": true
+        }
+      ],
       "ev:rfp": {
         "href": "/load-offers/{offerId}",
         "templated": true

@@ -1,0 +1,33 @@
+meta {
+  name: on-time-settlement__neg__issued__input-missing-required-invoice_number#reject
+  type: http
+  seq: 27
+}
+
+post {
+  url: {{host}}/freight-settlements/{{capture_86_20_1}}/invoice/confirmation
+  body: json
+  auth: none
+}
+
+headers {
+  Accept: application/hal+json, application/json
+  Content-Type: application/json
+  x-evidence-role: ef095a9a-2db3-590f-b86d-a379cc9b5b4a
+  x-evidence-actor: primary
+  x-evidence-asof: {{asOf_15}}
+}
+
+body:json {
+  {}
+}
+
+assert {
+  res.status: eq 422
+  res.body?.code: eq "input.invalid"
+}
+
+settings {
+  followRedirects: false
+  timeout: 5000
+}

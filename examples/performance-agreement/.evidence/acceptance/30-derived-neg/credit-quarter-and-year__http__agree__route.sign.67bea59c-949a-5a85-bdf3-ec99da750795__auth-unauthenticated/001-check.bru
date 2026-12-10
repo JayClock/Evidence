@@ -33,6 +33,12 @@ assert {
   res.status: eq 401
 }
 
+tests {
+  test("HAL link ev:request-quarter-review is absent", function () {
+    expect(res.body?._links?.["ev:request-quarter-review"]).to.equal(undefined);
+  });
+}
+
 settings {
   followRedirects: false
   timeout: 5000

@@ -14,6 +14,13 @@
         "href": "/freight-settlements/{contractId}/invoice/confirmation",
         "templated": true
       },
+      "ev:confirmations": [
+        {
+          "href": "/freight-settlements/{contractId}/invoice/confirmation",
+          "name": "confirmation.invoice",
+          "templated": true
+        }
+      ],
       "ev:contract": {
         "href": "/freight-settlements/{contractId}",
         "templated": true

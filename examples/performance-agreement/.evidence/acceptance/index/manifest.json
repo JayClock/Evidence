@@ -28,7 +28,7 @@
       "id": "74f8c0ab-3650-5e30-9442-246de9b6f9d3",
       "kind": "fulfillment",
       "name": "年度与季度绩效协议",
-      "routeCount": 18
+      "routeCount": 25
     }
   ],
   "tierCounts": {
@@ -166,7 +166,7 @@
         "confirmConfirmationQuarterlyTarget"
       ],
       "dependsOnDomainSeeds": false,
-      "digest": "sha256:f751c4e82350797b3db8e5a6506244f5617967c01f10b388dece001cf33d4ceb",
+      "digest": "sha256:499c0d82feccad20edd43429ad4dd203269056bdf1c2d87682413951f875d07f",
       "file": ".evidence/acceptance/index/slices/confirmConfirmationAchievement.json"
     },
     {
@@ -180,7 +180,7 @@
         "requestRequestAnnualTarget"
       ],
       "dependsOnDomainSeeds": false,
-      "digest": "sha256:4e57737412eb19c49477bfd6bf6081399e167e17772db6c67ba4bac11ec27110",
+      "digest": "sha256:d787d135083456b8a55abc5c7237fdf8ae0568aca666f84144ce31fddafb4de8",
       "file": ".evidence/acceptance/index/slices/confirmConfirmationAnnualTarget.json"
     },
     {
@@ -195,7 +195,7 @@
         "requestRequestQuarterlyTarget"
       ],
       "dependsOnDomainSeeds": false,
-      "digest": "sha256:9334c9b94e209158ad149bc0cf8cce4deac70d4b5f70763c3f3a192720c361e0",
+      "digest": "sha256:e94cfc049b71bd4a7ed8d72ad8611a6024ae1a8bf3d54d370f2f782f876a2b27",
       "file": ".evidence/acceptance/index/slices/confirmConfirmationQuarterLock.json"
     },
     {
@@ -209,7 +209,7 @@
         "requestRequestQuarterReview"
       ],
       "dependsOnDomainSeeds": false,
-      "digest": "sha256:d663da7ef7254cf0d4eaddb38d6f6e93618eb0847990e9c16cee80775ad8d3e4",
+      "digest": "sha256:cf850e948e80177504794ef917fd8921e127e6cb721f85e7f55c31bb569fa60b",
       "file": ".evidence/acceptance/index/slices/confirmConfirmationQuarterReview.json"
     },
     {
@@ -223,7 +223,7 @@
         "requestRequestQuarterlyTarget"
       ],
       "dependsOnDomainSeeds": false,
-      "digest": "sha256:808c749b09201aab4e9138959c7bdd7bc2b67b39788266cacb79309742136165",
+      "digest": "sha256:64c6383fa8e2dfeda478f3a5090904af16d5a4541526830180c1f956396d2358",
       "file": ".evidence/acceptance/index/slices/confirmConfirmationQuarterlyTarget.json"
     },
     {
@@ -237,7 +237,7 @@
         "signContractPerformanceAgreement"
       ],
       "dependsOnDomainSeeds": false,
-      "digest": "sha256:7839945b0c08cc3f49c1dc44351f584e907a7d1b1bd882c098d8dbc737e8ccdf",
+      "digest": "sha256:1e9a49392044e88901b5618d709d689175f9af347f23b529f59eada007b313ca",
       "file": ".evidence/acceptance/index/slices/requestRequestAnnualTarget.json"
     },
     {
@@ -252,7 +252,7 @@
         "requestRequestQuarterlyTarget"
       ],
       "dependsOnDomainSeeds": false,
-      "digest": "sha256:a020c3722e8a5c359af83d0a4104a988097b5f38dbab7b54d3fabe147de20955",
+      "digest": "sha256:e45c44489ef90e7868f9824aae8111ea490ef055584aef6c08299e2fc5d5d496",
       "file": ".evidence/acceptance/index/slices/requestRequestQuarterReview.json"
     },
     {
@@ -266,7 +266,7 @@
         "signContractPerformanceAgreement"
       ],
       "dependsOnDomainSeeds": false,
-      "digest": "sha256:85e06c4b3ce2999c50e8c74c7085c425b6348bf884f89de7bf495c3e3ae9372e",
+      "digest": "sha256:b95d20f629251339d4047fa27949f5cdcf357334b5f2b530d6d8cf4bab8330e0",
       "file": ".evidence/acceptance/index/slices/requestRequestQuarterlyTarget.json"
     },
     {
@@ -278,7 +278,7 @@
       "tier": "smoke",
       "dependsOn": [],
       "dependsOnDomainSeeds": false,
-      "digest": "sha256:f80b8e662346edc436a3b3338a48b9aefeabd5ea0745d6af5ccaacfa82b14dce",
+      "digest": "sha256:73021e7a3a200f2687e51361d6c1db18c7f653628e99673c30de850887b40bad",
       "file": ".evidence/acceptance/index/slices/signContractPerformanceAgreement.json"
     }
   ],
@@ -291,6 +291,6 @@
   "flowIsolation": "Tier commands require per-flow ledger isolation. If isolation is manual, run one generated flow folder at a time with --env test and reset the ledger before the next folder. A null command means no flows in that gate.",
   "unexercisedPostRoutes": [],
   "limitations": [
-    "派生属性 confirmation.achievement.annual_confirmation_id、confirmation.achievement.quarter_confirmation_id、confirmation.annual-target.request_id、confirmation.quarter-lock.review_id、confirmation.quarter-review.achievement_id、confirmation.quarterly-target.request_id、request.annual-target.expired_at、request.quarter-review.expired_at、request.quarterly-target.expired_at 需要服务端的规则运行时求值，本契约只声明其来源。"
+    "派生属性 confirmation.achievement.annual_confirmation_id、confirmation.achievement.quarter_confirmation_id、confirmation.annual-target.request_id、confirmation.quarter-lock.review_id、confirmation.quarter-review.achievement_id、confirmation.quarterly-target.request_id、request.quarter-review.expired_at、request.quarterly-target.expired_at、request.annual-target.expired_at 需要服务端的规则运行时求值，本契约只声明其来源。"
   ]
 }

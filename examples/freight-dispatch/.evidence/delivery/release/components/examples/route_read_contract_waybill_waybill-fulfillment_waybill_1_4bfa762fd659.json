@@ -10,6 +10,22 @@
           "templated": true
         }
       ],
+      "ev:child-cargo-signoff": {
+        "href": "/waybills/{contractId}/cargo-signoff",
+        "templated": true
+      },
+      "ev:child-dispatch": {
+        "href": "/waybills/{contractId}/dispatch",
+        "templated": true
+      },
+      "ev:child-loading": {
+        "href": "/waybills/{contractId}/loading",
+        "templated": true
+      },
+      "ev:child-unloading": {
+        "href": "/waybills/{contractId}/unloading",
+        "templated": true
+      },
       "ev:proposal": {
         "href": "/freight-quotes/{freightQuoteId}",
         "templated": true

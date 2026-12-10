@@ -9,9 +9,9 @@
   "introducedIn": {
     "flowId": "credit-quarter-and-year",
     "flowFolder": "00-smoke/flow-001",
-    "stepSeq": 8,
+    "stepSeq": 12,
     "stepRef": "credit-quarter-and-year#reviewed",
-    "bruFile": "00-smoke/flow-001/008-reviewed.bru",
+    "bruFile": "00-smoke/flow-001/012-reviewed.bru",
     "expectedStatus": 201,
     "asyncPoll": null
   },
@@ -101,8 +101,9 @@
     "outgoingLinks": [
       "self",
       "curies",
-      "ev:request",
       "ev:contract",
+      "ev:request",
+      "ev:downstream",
       "ev:confirm-quarter-lock"
     ],
     "targetSlices": [
@@ -116,13 +117,17 @@
       "00-smoke/flow-001/001-agree.bru",
       "00-smoke/flow-001/002-annual.bru",
       "00-smoke/flow-001/003-quarter.bru",
-      "00-smoke/flow-001/004-annual-confirmed.bru",
-      "00-smoke/flow-001/005-quarter-confirmed.bru",
-      "00-smoke/flow-001/006-achieved.bru",
-      "00-smoke/flow-001/007-review.bru",
-      "00-smoke/flow-001/008-reviewed.bru"
+      "00-smoke/flow-001/004-discover.bru",
+      "00-smoke/flow-001/005-annual-confirmed.bru",
+      "00-smoke/flow-001/006-discover.bru",
+      "00-smoke/flow-001/007-quarter-confirmed.bru",
+      "00-smoke/flow-001/008-achieved.bru",
+      "00-smoke/flow-001/009-annual.bru",
+      "00-smoke/flow-001/010-review.bru",
+      "00-smoke/flow-001/011-discover.bru",
+      "00-smoke/flow-001/012-reviewed.bru"
     ],
-    "prefixCommand": "(cd .evidence/acceptance && npx @usebruno/cli run 00-smoke/flow-001/001-agree.bru 00-smoke/flow-001/002-annual.bru 00-smoke/flow-001/003-quarter.bru 00-smoke/flow-001/004-annual-confirmed.bru 00-smoke/flow-001/005-quarter-confirmed.bru 00-smoke/flow-001/006-achieved.bru 00-smoke/flow-001/007-review.bru 00-smoke/flow-001/008-reviewed.bru --env test --bail)",
+    "prefixCommand": "(cd .evidence/acceptance && npx @usebruno/cli run 00-smoke/flow-001/001-agree.bru 00-smoke/flow-001/002-annual.bru 00-smoke/flow-001/003-quarter.bru 00-smoke/flow-001/004-discover.bru 00-smoke/flow-001/005-annual-confirmed.bru 00-smoke/flow-001/006-discover.bru 00-smoke/flow-001/007-quarter-confirmed.bru 00-smoke/flow-001/008-achieved.bru 00-smoke/flow-001/009-annual.bru 00-smoke/flow-001/010-review.bru 00-smoke/flow-001/011-discover.bru 00-smoke/flow-001/012-reviewed.bru --env test --bail)",
     "inPlaceDerived": [
       {
         "id": "credit-quarter-and-year__neg__reviewed__auth-forbidden-role",
@@ -132,7 +137,7 @@
         "key": "f3d051e1-89c9-5d27-929c-aa59a7d6b877",
         "sourceFlowId": "credit-quarter-and-year",
         "sourceStepRef": "credit-quarter-and-year#reviewed",
-        "stepCount": 8,
+        "stepCount": 12,
         "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/credit-quarter-and-year__neg__reviewed__auth-forbidden-role --env test --bail)"
       },
       {
@@ -143,7 +148,7 @@
         "key": "route.confirm.b0d1975e-f7b6-5b37-8029-887fda4d2ea3",
         "sourceFlowId": "credit-quarter-and-year",
         "sourceStepRef": "credit-quarter-and-year#reviewed",
-        "stepCount": 8,
+        "stepCount": 12,
         "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/credit-quarter-and-year__http__reviewed__route.confirm.b0d1975e-f7b6-5b37-8029-887fda4d2ea3__auth-unauthenticated --env test --bail)"
       },
       {
@@ -154,7 +159,7 @@
         "key": "achievement_id",
         "sourceFlowId": "credit-quarter-and-year",
         "sourceStepRef": "credit-quarter-and-year#reviewed",
-        "stepCount": 8,
+        "stepCount": 12,
         "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/credit-quarter-and-year__neg__reviewed__input-forbidden-field-achievement_id --env test --bail)"
       },
       {
@@ -165,7 +170,7 @@
         "key": "b0d1975e-f7b6-5b37-8029-887fda4d2ea3",
         "sourceFlowId": "credit-quarter-and-year",
         "sourceStepRef": "credit-quarter-and-year#reviewed",
-        "stepCount": 9,
+        "stepCount": 13,
         "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/credit-quarter-and-year__neg__reviewed__state-duplicate-singleton --env test --bail)"
       }
     ],

@@ -1,0 +1,36 @@
+meta {
+  name: waybill-fulfillment__http__matched__route.confirm.ad64a27d-3b6a-5a6a-97a3-d6b63a273792__auth-unauthenticated#check
+  type: http
+  seq: 8
+}
+
+post {
+  url: {{host}}/waybills/{{capture_25_5_1}}/dispatch/confirmation
+  body: json
+  auth: none
+}
+
+headers {
+  Accept: application/hal+json, application/json
+  Content-Type: application/json
+  x-evidence-asof: {{asOf_4}}
+}
+
+body:json {
+  {}
+}
+
+assert {
+  res.status: eq 401
+}
+
+tests {
+  test("HAL link ev:request-loading is absent", function () {
+    expect(res.body?._links?.["ev:request-loading"]).to.equal(undefined);
+  });
+}
+
+settings {
+  followRedirects: false
+  timeout: 5000
+}

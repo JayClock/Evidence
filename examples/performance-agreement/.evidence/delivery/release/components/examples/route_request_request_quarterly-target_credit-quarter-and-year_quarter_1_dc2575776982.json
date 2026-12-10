@@ -18,10 +18,43 @@
         "href": "/quarterly-target-requests/{quarterlyTargetRequestId}/confirmation/quarterly-target",
         "templated": true
       },
+      "ev:confirmations": [
+        {
+          "href": "/quarterly-target-requests/{quarterlyTargetRequestId}/confirmation/quarter-lock",
+          "name": "confirmation.quarter-lock",
+          "templated": true
+        },
+        {
+          "href": "/quarterly-target-requests/{quarterlyTargetRequestId}/confirmation/quarterly-target",
+          "name": "confirmation.quarterly-target",
+          "templated": true
+        }
+      ],
+      "ev:contract": {
+        "href": "/performance-agreements/{contractId}",
+        "templated": true
+      },
       "ev:request-quarter-review": {
         "href": "/performance-agreements/{contractId}/quarter-reviews",
         "templated": true
       },
+      "ev:result": [
+        {
+          "href": "/achievements/{achievementId}",
+          "name": "confirmation.achievement",
+          "templated": true
+        },
+        {
+          "href": "/quarter-locks/{quarterLockId}",
+          "name": "confirmation.quarter-lock",
+          "templated": true
+        },
+        {
+          "href": "/quarterly-target-confirmations/{quarterlyTargetConfirmationId}",
+          "name": "confirmation.quarterly-target",
+          "templated": true
+        }
+      ],
       "self": {
         "href": "/quarterly-target-requests/{quarterlyTargetRequestId}",
         "templated": true

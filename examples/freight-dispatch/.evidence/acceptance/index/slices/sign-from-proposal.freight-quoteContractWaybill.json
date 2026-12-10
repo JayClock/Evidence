@@ -9,9 +9,9 @@
   "introducedIn": {
     "flowId": "waybill-fulfillment",
     "flowFolder": "00-smoke/flow-001",
-    "stepSeq": 3,
+    "stepSeq": 5,
     "stepRef": "waybill-fulfillment#waybill",
-    "bruFile": "00-smoke/flow-001/003-waybill.bru",
+    "bruFile": "00-smoke/flow-001/005-waybill.bru",
     "expectedStatus": 201,
     "asyncPoll": null
   },
@@ -108,10 +108,14 @@
       "self",
       "curies",
       "ev:proposal",
-      "ev:request-cargo-signoff",
       "ev:request-dispatch",
       "ev:request-loading",
-      "ev:request-unloading"
+      "ev:request-unloading",
+      "ev:child-cargo-signoff",
+      "ev:child-dispatch",
+      "ev:child-loading",
+      "ev:child-unloading",
+      "ev:request-cargo-signoff"
     ],
     "targetSlices": [
       "requestRequestCargoSignoff",
@@ -125,10 +129,12 @@
     "flowFolder": "00-smoke/flow-001",
     "prefixFiles": [
       "00-smoke/flow-001/001-post-load.bru",
-      "00-smoke/flow-001/002-quote.bru",
-      "00-smoke/flow-001/003-waybill.bru"
+      "00-smoke/flow-001/002-discover.bru",
+      "00-smoke/flow-001/003-quote.bru",
+      "00-smoke/flow-001/004-discover.bru",
+      "00-smoke/flow-001/005-waybill.bru"
     ],
-    "prefixCommand": "(cd .evidence/acceptance && npx @usebruno/cli run 00-smoke/flow-001/001-post-load.bru 00-smoke/flow-001/002-quote.bru 00-smoke/flow-001/003-waybill.bru --env test --bail)",
+    "prefixCommand": "(cd .evidence/acceptance && npx @usebruno/cli run 00-smoke/flow-001/001-post-load.bru 00-smoke/flow-001/002-discover.bru 00-smoke/flow-001/003-quote.bru 00-smoke/flow-001/004-discover.bru 00-smoke/flow-001/005-waybill.bru --env test --bail)",
     "inPlaceDerived": [
       {
         "id": "waybill-fulfillment__neg__waybill__auth-forbidden-role",
@@ -138,7 +144,7 @@
         "key": "f73c533f-d10a-5c68-a6f0-5ff04dbe1276",
         "sourceFlowId": "waybill-fulfillment",
         "sourceStepRef": "waybill-fulfillment#waybill",
-        "stepCount": 3,
+        "stepCount": 5,
         "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/waybill-fulfillment__neg__waybill__auth-forbidden-role --env test --bail)"
       },
       {
@@ -149,7 +155,7 @@
         "key": "route.sign-from-f8ad0bcf-e6c0-52c7-9ad6-be40f2e40d2b.7d907933-1d49-5cf9-938b-3e695b1a4e7b",
         "sourceFlowId": "waybill-fulfillment",
         "sourceStepRef": "waybill-fulfillment#waybill",
-        "stepCount": 3,
+        "stepCount": 5,
         "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/waybill-fulfillment__http__waybill__route.sign-from-f8ad0bcf-e6c0-52c7-9ad6-be40f2e40d2b.7d907933-1d49-5cf9-938b-3e695b1a4e7b__auth-unauthenticated --env test --bail)"
       },
       {
@@ -160,7 +166,7 @@
         "key": "base_minor",
         "sourceFlowId": "waybill-fulfillment",
         "sourceStepRef": "waybill-fulfillment#waybill",
-        "stepCount": 3,
+        "stepCount": 5,
         "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/waybill-fulfillment__neg__waybill__input-missing-required-base_minor --env test --bail)"
       },
       {
@@ -171,7 +177,7 @@
         "key": "freight_minor",
         "sourceFlowId": "waybill-fulfillment",
         "sourceStepRef": "waybill-fulfillment#waybill",
-        "stepCount": 3,
+        "stepCount": 5,
         "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/waybill-fulfillment__neg__waybill__input-forbidden-field-freight_minor --env test --bail)"
       }
     ],

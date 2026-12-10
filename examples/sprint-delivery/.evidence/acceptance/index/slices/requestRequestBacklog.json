@@ -99,9 +99,10 @@
     "outgoingLinks": [
       "self",
       "curies",
+      "ev:confirmations",
       "ev:contract",
-      "ev:result",
-      "ev:confirm-backlog"
+      "ev:confirm-backlog",
+      "ev:result"
     ],
     "targetSlices": [
       "confirmConfirmationBacklog"

@@ -31,6 +31,27 @@
       "route_confirm_confirmation_quarterly-target_credit-quarter-and-year_quarter-confirmed_1_91528ef4523d": {
         "$ref": "./components/examples/route_confirm_confirmation_quarterly-target_credit-quarter-and-year_quarter-confirmed_1_91528ef4523d.json"
       },
+      "route_ledger_request_quarter-review_credit-quarter-and-year_review_1_73c3a6e9765c": {
+        "$ref": "./components/examples/route_ledger_request_quarter-review_credit-quarter-and-year_review_1_73c3a6e9765c.json"
+      },
+      "route_ledger_request_quarterly-target_credit-quarter-and-year_quarter_1_11f654ce039e": {
+        "$ref": "./components/examples/route_ledger_request_quarterly-target_credit-quarter-and-year_quarter_1_11f654ce039e.json"
+      },
+      "route_read-from-contract_performance-agreement_request_annual-target_credit-quarter-and-year_annual_1_9677bf7cf233": {
+        "$ref": "./components/examples/route_read-from-contract_performance-agreement_request_annual-target_credit-quarter-and-year_annual_1_9677bf7cf233.json"
+      },
+      "route_read-from-request_annual-target_confirmation_annual-target_credit-quarter-and-year_annual-confirmed_1_cd1fed562485": {
+        "$ref": "./components/examples/route_read-from-request_annual-target_confirmation_annual-target_credit-quarter-and-year_annual-confirmed_1_cd1fed562485.json"
+      },
+      "route_read-from-request_quarter-review_confirmation_quarter-review_credit-quarter-and-year_reviewed_1_dbc211afc695": {
+        "$ref": "./components/examples/route_read-from-request_quarter-review_confirmation_quarter-review_credit-quarter-and-year_reviewed_1_dbc211afc695.json"
+      },
+      "route_read-from-request_quarterly-target_confirmation_quarter-lock_credit-quarter-and-year_lock_1_4ff8d1c05143": {
+        "$ref": "./components/examples/route_read-from-request_quarterly-target_confirmation_quarter-lock_credit-quarter-and-year_lock_1_4ff8d1c05143.json"
+      },
+      "route_read-from-request_quarterly-target_confirmation_quarterly-target_credit-quarter-and-year_quarter-confirmed_1_5d83ba0b767f": {
+        "$ref": "./components/examples/route_read-from-request_quarterly-target_confirmation_quarterly-target_credit-quarter-and-year_quarter-confirmed_1_5d83ba0b767f.json"
+      },
       "route_read_confirmation_achievement_credit-quarter-and-year_achieved_1": {
         "$ref": "./components/examples/route_read_confirmation_achievement_credit-quarter-and-year_achieved_1.json"
       },
@@ -144,8 +165,20 @@
       "request_quarter-review": {
         "$ref": "./components/schemas/request_quarter-review.json"
       },
+      "request_quarter-reviewCollection": {
+        "$ref": "./components/schemas/request_quarter-reviewCollection.json"
+      },
+      "request_quarter-reviewSummary": {
+        "$ref": "./components/schemas/request_quarter-reviewSummary.json"
+      },
       "request_quarterly-target": {
         "$ref": "./components/schemas/request_quarterly-target.json"
+      },
+      "request_quarterly-targetCollection": {
+        "$ref": "./components/schemas/request_quarterly-targetCollection.json"
+      },
+      "request_quarterly-targetSummary": {
+        "$ref": "./components/schemas/request_quarterly-targetSummary.json"
       }
     },
     "securitySchemes": {

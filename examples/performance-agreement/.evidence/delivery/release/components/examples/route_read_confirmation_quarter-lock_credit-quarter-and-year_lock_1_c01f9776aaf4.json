@@ -21,6 +21,13 @@
           "templated": true
         }
       ],
+      "ev:upstream": [
+        {
+          "href": "/quarter-review-confirmations/{quarterReviewConfirmationId}",
+          "name": "confirmation.quarter-review",
+          "templated": true
+        }
+      ],
       "self": {
         "href": "/quarter-locks/{quarterLockId}",
         "templated": true

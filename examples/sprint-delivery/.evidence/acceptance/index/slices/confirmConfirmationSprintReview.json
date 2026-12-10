@@ -9,9 +9,9 @@
   "introducedIn": {
     "flowId": "complete-sprint-stories",
     "flowFolder": "00-smoke/flow-001",
-    "stepSeq": 7,
+    "stepSeq": 10,
     "stepRef": "complete-sprint-stories#accepted",
-    "bruFile": "00-smoke/flow-001/007-accepted.bru",
+    "bruFile": "00-smoke/flow-001/010-accepted.bru",
     "expectedStatus": 201,
     "asyncPoll": null
   },
@@ -92,8 +92,8 @@
     "outgoingLinks": [
       "self",
       "curies",
-      "ev:request",
-      "ev:contract"
+      "ev:contract",
+      "ev:request"
     ],
     "targetSlices": []
   },
@@ -103,13 +103,16 @@
     "prefixFiles": [
       "00-smoke/flow-001/001-plan.bru",
       "00-smoke/flow-001/002-backlog.bru",
-      "00-smoke/flow-001/003-committed.bru",
-      "00-smoke/flow-001/004-search.bru",
-      "00-smoke/flow-001/005-save.bru",
-      "00-smoke/flow-001/006-review.bru",
-      "00-smoke/flow-001/007-accepted.bru"
+      "00-smoke/flow-001/003-discover.bru",
+      "00-smoke/flow-001/004-committed.bru",
+      "00-smoke/flow-001/005-search.bru",
+      "00-smoke/flow-001/006-save.bru",
+      "00-smoke/flow-001/007-backlog.bru",
+      "00-smoke/flow-001/008-review.bru",
+      "00-smoke/flow-001/009-discover.bru",
+      "00-smoke/flow-001/010-accepted.bru"
     ],
-    "prefixCommand": "(cd .evidence/acceptance && npx @usebruno/cli run 00-smoke/flow-001/001-plan.bru 00-smoke/flow-001/002-backlog.bru 00-smoke/flow-001/003-committed.bru 00-smoke/flow-001/004-search.bru 00-smoke/flow-001/005-save.bru 00-smoke/flow-001/006-review.bru 00-smoke/flow-001/007-accepted.bru --env test --bail)",
+    "prefixCommand": "(cd .evidence/acceptance && npx @usebruno/cli run 00-smoke/flow-001/001-plan.bru 00-smoke/flow-001/002-backlog.bru 00-smoke/flow-001/003-discover.bru 00-smoke/flow-001/004-committed.bru 00-smoke/flow-001/005-search.bru 00-smoke/flow-001/006-save.bru 00-smoke/flow-001/007-backlog.bru 00-smoke/flow-001/008-review.bru 00-smoke/flow-001/009-discover.bru 00-smoke/flow-001/010-accepted.bru --env test --bail)",
     "inPlaceDerived": [
       {
         "id": "complete-sprint-stories__neg__accepted__auth-forbidden-role",
@@ -119,7 +122,7 @@
         "key": "6d80047d-f18e-5648-8a0e-ed97af2a7ca5",
         "sourceFlowId": "complete-sprint-stories",
         "sourceStepRef": "complete-sprint-stories#accepted",
-        "stepCount": 7,
+        "stepCount": 10,
         "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/complete-sprint-stories__neg__accepted__auth-forbidden-role --env test --bail)"
       },
       {
@@ -130,7 +133,7 @@
         "key": "route.confirm.5e4ad518-150f-5d1b-a9d7-4b40b596b95f",
         "sourceFlowId": "complete-sprint-stories",
         "sourceStepRef": "complete-sprint-stories#accepted",
-        "stepCount": 7,
+        "stepCount": 10,
         "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/complete-sprint-stories__http__accepted__route.confirm.5e4ad518-150f-5d1b-a9d7-4b40b596b95f__auth-unauthenticated --env test --bail)"
       },
       {
@@ -141,7 +144,7 @@
         "key": "accepted_count",
         "sourceFlowId": "complete-sprint-stories",
         "sourceStepRef": "complete-sprint-stories#accepted",
-        "stepCount": 7,
+        "stepCount": 10,
         "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/complete-sprint-stories__neg__accepted__input-missing-required-accepted_count --env test --bail)"
       },
       {
@@ -152,7 +155,7 @@
         "key": "confirmed_at",
         "sourceFlowId": "complete-sprint-stories",
         "sourceStepRef": "complete-sprint-stories#accepted",
-        "stepCount": 7,
+        "stepCount": 10,
         "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/complete-sprint-stories__neg__accepted__input-forbidden-field-confirmed_at --env test --bail)"
       },
       {
@@ -163,7 +166,7 @@
         "key": "5e4ad518-150f-5d1b-a9d7-4b40b596b95f",
         "sourceFlowId": "complete-sprint-stories",
         "sourceStepRef": "complete-sprint-stories#accepted",
-        "stepCount": 8,
+        "stepCount": 11,
         "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/complete-sprint-stories__neg__accepted__state-duplicate-singleton --env test --bail)"
       }
     ],

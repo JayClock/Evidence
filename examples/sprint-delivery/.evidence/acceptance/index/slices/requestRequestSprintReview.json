@@ -9,9 +9,9 @@
   "introducedIn": {
     "flowId": "complete-sprint-stories",
     "flowFolder": "00-smoke/flow-001",
-    "stepSeq": 6,
+    "stepSeq": 8,
     "stepRef": "complete-sprint-stories#review",
-    "bruFile": "00-smoke/flow-001/006-review.bru",
+    "bruFile": "00-smoke/flow-001/008-review.bru",
     "expectedStatus": 201,
     "asyncPoll": null
   },
@@ -102,8 +102,9 @@
       "self",
       "curies",
       "ev:contract",
-      "ev:result",
-      "ev:confirm-sprint-review"
+      "ev:confirm-sprint-review",
+      "ev:confirmations",
+      "ev:result"
     ],
     "targetSlices": [
       "confirmConfirmationSprintReview"
@@ -115,12 +116,14 @@
     "prefixFiles": [
       "00-smoke/flow-001/001-plan.bru",
       "00-smoke/flow-001/002-backlog.bru",
-      "00-smoke/flow-001/003-committed.bru",
-      "00-smoke/flow-001/004-search.bru",
-      "00-smoke/flow-001/005-save.bru",
-      "00-smoke/flow-001/006-review.bru"
+      "00-smoke/flow-001/003-discover.bru",
+      "00-smoke/flow-001/004-committed.bru",
+      "00-smoke/flow-001/005-search.bru",
+      "00-smoke/flow-001/006-save.bru",
+      "00-smoke/flow-001/007-backlog.bru",
+      "00-smoke/flow-001/008-review.bru"
     ],
-    "prefixCommand": "(cd .evidence/acceptance && npx @usebruno/cli run 00-smoke/flow-001/001-plan.bru 00-smoke/flow-001/002-backlog.bru 00-smoke/flow-001/003-committed.bru 00-smoke/flow-001/004-search.bru 00-smoke/flow-001/005-save.bru 00-smoke/flow-001/006-review.bru --env test --bail)",
+    "prefixCommand": "(cd .evidence/acceptance && npx @usebruno/cli run 00-smoke/flow-001/001-plan.bru 00-smoke/flow-001/002-backlog.bru 00-smoke/flow-001/003-discover.bru 00-smoke/flow-001/004-committed.bru 00-smoke/flow-001/005-search.bru 00-smoke/flow-001/006-save.bru 00-smoke/flow-001/007-backlog.bru 00-smoke/flow-001/008-review.bru --env test --bail)",
     "inPlaceDerived": [
       {
         "id": "complete-sprint-stories__neg__review__auth-forbidden-role",
@@ -130,7 +133,7 @@
         "key": "72f5ec6e-678d-5ec2-b2a5-74d1260cf7db",
         "sourceFlowId": "complete-sprint-stories",
         "sourceStepRef": "complete-sprint-stories#review",
-        "stepCount": 6,
+        "stepCount": 8,
         "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/complete-sprint-stories__neg__review__auth-forbidden-role --env test --bail)"
       },
       {
@@ -141,7 +144,7 @@
         "key": "route.request.b62ac868-edc7-5dd9-a788-711fdf29b5b6",
         "sourceFlowId": "complete-sprint-stories",
         "sourceStepRef": "complete-sprint-stories#review",
-        "stepCount": 6,
+        "stepCount": 8,
         "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/complete-sprint-stories__http__review__route.request.b62ac868-edc7-5dd9-a788-711fdf29b5b6__auth-unauthenticated --env test --bail)"
       },
       {
@@ -152,7 +155,7 @@
         "key": "expired_at",
         "sourceFlowId": "complete-sprint-stories",
         "sourceStepRef": "complete-sprint-stories#review",
-        "stepCount": 6,
+        "stepCount": 8,
         "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/complete-sprint-stories__neg__review__input-forbidden-field-expired_at --env test --bail)"
       },
       {
@@ -163,7 +166,7 @@
         "key": "b62ac868-edc7-5dd9-a788-711fdf29b5b6",
         "sourceFlowId": "complete-sprint-stories",
         "sourceStepRef": "complete-sprint-stories#review",
-        "stepCount": 7,
+        "stepCount": 9,
         "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/complete-sprint-stories__neg__review__state-duplicate-singleton --env test --bail)"
       }
     ],

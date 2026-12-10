@@ -9,9 +9,9 @@
   "introducedIn": {
     "flowId": "waybill-fulfillment",
     "flowFolder": "00-smoke/flow-001",
-    "stepSeq": 7,
+    "stepSeq": 12,
     "stepRef": "waybill-fulfillment#loaded",
-    "bruFile": "00-smoke/flow-001/007-loaded.bru",
+    "bruFile": "00-smoke/flow-001/012-loaded.bru",
     "expectedStatus": 201,
     "asyncPoll": null
   },
@@ -92,8 +92,8 @@
     "outgoingLinks": [
       "self",
       "curies",
-      "ev:request",
       "ev:contract",
+      "ev:request",
       "ev:request-unloading"
     ],
     "targetSlices": [
@@ -105,14 +105,19 @@
     "flowFolder": "00-smoke/flow-001",
     "prefixFiles": [
       "00-smoke/flow-001/001-post-load.bru",
-      "00-smoke/flow-001/002-quote.bru",
-      "00-smoke/flow-001/003-waybill.bru",
-      "00-smoke/flow-001/004-dispatch.bru",
-      "00-smoke/flow-001/005-matched.bru",
-      "00-smoke/flow-001/006-load.bru",
-      "00-smoke/flow-001/007-loaded.bru"
+      "00-smoke/flow-001/002-discover.bru",
+      "00-smoke/flow-001/003-quote.bru",
+      "00-smoke/flow-001/004-discover.bru",
+      "00-smoke/flow-001/005-waybill.bru",
+      "00-smoke/flow-001/006-discover.bru",
+      "00-smoke/flow-001/007-dispatch.bru",
+      "00-smoke/flow-001/008-matched.bru",
+      "00-smoke/flow-001/009-discover.bru",
+      "00-smoke/flow-001/010-load.bru",
+      "00-smoke/flow-001/011-discover.bru",
+      "00-smoke/flow-001/012-loaded.bru"
     ],
-    "prefixCommand": "(cd .evidence/acceptance && npx @usebruno/cli run 00-smoke/flow-001/001-post-load.bru 00-smoke/flow-001/002-quote.bru 00-smoke/flow-001/003-waybill.bru 00-smoke/flow-001/004-dispatch.bru 00-smoke/flow-001/005-matched.bru 00-smoke/flow-001/006-load.bru 00-smoke/flow-001/007-loaded.bru --env test --bail)",
+    "prefixCommand": "(cd .evidence/acceptance && npx @usebruno/cli run 00-smoke/flow-001/001-post-load.bru 00-smoke/flow-001/002-discover.bru 00-smoke/flow-001/003-quote.bru 00-smoke/flow-001/004-discover.bru 00-smoke/flow-001/005-waybill.bru 00-smoke/flow-001/006-discover.bru 00-smoke/flow-001/007-dispatch.bru 00-smoke/flow-001/008-matched.bru 00-smoke/flow-001/009-discover.bru 00-smoke/flow-001/010-load.bru 00-smoke/flow-001/011-discover.bru 00-smoke/flow-001/012-loaded.bru --env test --bail)",
     "inPlaceDerived": [
       {
         "id": "waybill-fulfillment__neg__loaded__auth-forbidden-role",
@@ -122,7 +127,7 @@
         "key": "1adcf302-bead-54f7-93cf-98115bcce8a3",
         "sourceFlowId": "waybill-fulfillment",
         "sourceStepRef": "waybill-fulfillment#loaded",
-        "stepCount": 7,
+        "stepCount": 12,
         "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/waybill-fulfillment__neg__loaded__auth-forbidden-role --env test --bail)"
       },
       {
@@ -133,7 +138,7 @@
         "key": "route.confirm.95cd5e52-866e-57cf-8a99-44af5f80a176",
         "sourceFlowId": "waybill-fulfillment",
         "sourceStepRef": "waybill-fulfillment#loaded",
-        "stepCount": 7,
+        "stepCount": 12,
         "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/waybill-fulfillment__http__loaded__route.confirm.95cd5e52-866e-57cf-8a99-44af5f80a176__auth-unauthenticated --env test --bail)"
       },
       {
@@ -144,7 +149,7 @@
         "key": "seal_id",
         "sourceFlowId": "waybill-fulfillment",
         "sourceStepRef": "waybill-fulfillment#loaded",
-        "stepCount": 7,
+        "stepCount": 12,
         "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/waybill-fulfillment__neg__loaded__input-missing-required-seal_id --env test --bail)"
       },
       {
@@ -155,7 +160,7 @@
         "key": "confirmed_at",
         "sourceFlowId": "waybill-fulfillment",
         "sourceStepRef": "waybill-fulfillment#loaded",
-        "stepCount": 7,
+        "stepCount": 12,
         "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/waybill-fulfillment__neg__loaded__input-forbidden-field-confirmed_at --env test --bail)"
       },
       {
@@ -166,7 +171,7 @@
         "key": "95cd5e52-866e-57cf-8a99-44af5f80a176",
         "sourceFlowId": "waybill-fulfillment",
         "sourceStepRef": "waybill-fulfillment#loaded",
-        "stepCount": 8,
+        "stepCount": 13,
         "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/waybill-fulfillment__neg__loaded__state-duplicate-singleton --env test --bail)"
       }
     ],

@@ -14,6 +14,29 @@
         "href": "/performance-agreements/{contractId}/annual-target/confirmation",
         "templated": true
       },
+      "ev:confirmations": [
+        {
+          "href": "/performance-agreements/{contractId}/annual-target/confirmation",
+          "name": "confirmation.annual-target",
+          "templated": true
+        }
+      ],
+      "ev:contract": {
+        "href": "/performance-agreements/{contractId}",
+        "templated": true
+      },
+      "ev:result": [
+        {
+          "href": "/achievements/{achievementId}",
+          "name": "confirmation.achievement",
+          "templated": true
+        },
+        {
+          "href": "/annual-target-confirmations/{annualTargetConfirmationId}",
+          "name": "confirmation.annual-target",
+          "templated": true
+        }
+      ],
       "self": {
         "href": "/annual-target-requests/{annualTargetRequestId}",
         "templated": true

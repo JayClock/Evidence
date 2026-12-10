@@ -1,0 +1,35 @@
+meta {
+  name: waybill-fulfillment__neg__signed__auth-forbidden-role#reject
+  type: http
+  seq: 19
+}
+
+post {
+  url: {{host}}/waybills/{{capture_58_5_1}}/cargo-signoff/confirmation
+  body: json
+  auth: none
+}
+
+headers {
+  Accept: application/hal+json, application/json
+  Content-Type: application/json
+  x-evidence-role: 27b2d78f-4da4-5893-b0d8-49f6d5aa7794
+  x-evidence-actor: primary
+  x-evidence-asof: {{asOf_9}}
+}
+
+body:json {
+  {
+    "seal_id": "seal-381"
+  }
+}
+
+assert {
+  res.status: eq 403
+  res.body?.code: eq "role.forbidden"
+}
+
+settings {
+  followRedirects: false
+  timeout: 5000
+}

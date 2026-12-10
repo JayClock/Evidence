@@ -9,9 +9,9 @@
   "introducedIn": {
     "flowId": "waybill-fulfillment",
     "flowFolder": "00-smoke/flow-001",
-    "stepSeq": 9,
+    "stepSeq": 16,
     "stepRef": "waybill-fulfillment#arrived",
-    "bruFile": "00-smoke/flow-001/009-arrived.bru",
+    "bruFile": "00-smoke/flow-001/016-arrived.bru",
     "expectedStatus": 201,
     "asyncPoll": null
   },
@@ -105,9 +105,10 @@
     "outgoingLinks": [
       "self",
       "curies",
-      "ev:request-cargo-signoff",
-      "ev:request",
       "ev:contract",
+      "ev:request",
+      "ev:request-cargo-signoff",
+      "ev:downstream",
       "ev:sign-freight-settlement"
     ],
     "targetSlices": [
@@ -120,16 +121,23 @@
     "flowFolder": "00-smoke/flow-001",
     "prefixFiles": [
       "00-smoke/flow-001/001-post-load.bru",
-      "00-smoke/flow-001/002-quote.bru",
-      "00-smoke/flow-001/003-waybill.bru",
-      "00-smoke/flow-001/004-dispatch.bru",
-      "00-smoke/flow-001/005-matched.bru",
-      "00-smoke/flow-001/006-load.bru",
-      "00-smoke/flow-001/007-loaded.bru",
-      "00-smoke/flow-001/008-unload.bru",
-      "00-smoke/flow-001/009-arrived.bru"
+      "00-smoke/flow-001/002-discover.bru",
+      "00-smoke/flow-001/003-quote.bru",
+      "00-smoke/flow-001/004-discover.bru",
+      "00-smoke/flow-001/005-waybill.bru",
+      "00-smoke/flow-001/006-discover.bru",
+      "00-smoke/flow-001/007-dispatch.bru",
+      "00-smoke/flow-001/008-matched.bru",
+      "00-smoke/flow-001/009-discover.bru",
+      "00-smoke/flow-001/010-load.bru",
+      "00-smoke/flow-001/011-discover.bru",
+      "00-smoke/flow-001/012-loaded.bru",
+      "00-smoke/flow-001/013-discover.bru",
+      "00-smoke/flow-001/014-unload.bru",
+      "00-smoke/flow-001/015-discover.bru",
+      "00-smoke/flow-001/016-arrived.bru"
     ],
-    "prefixCommand": "(cd .evidence/acceptance && npx @usebruno/cli run 00-smoke/flow-001/001-post-load.bru 00-smoke/flow-001/002-quote.bru 00-smoke/flow-001/003-waybill.bru 00-smoke/flow-001/004-dispatch.bru 00-smoke/flow-001/005-matched.bru 00-smoke/flow-001/006-load.bru 00-smoke/flow-001/007-loaded.bru 00-smoke/flow-001/008-unload.bru 00-smoke/flow-001/009-arrived.bru --env test --bail)",
+    "prefixCommand": "(cd .evidence/acceptance && npx @usebruno/cli run 00-smoke/flow-001/001-post-load.bru 00-smoke/flow-001/002-discover.bru 00-smoke/flow-001/003-quote.bru 00-smoke/flow-001/004-discover.bru 00-smoke/flow-001/005-waybill.bru 00-smoke/flow-001/006-discover.bru 00-smoke/flow-001/007-dispatch.bru 00-smoke/flow-001/008-matched.bru 00-smoke/flow-001/009-discover.bru 00-smoke/flow-001/010-load.bru 00-smoke/flow-001/011-discover.bru 00-smoke/flow-001/012-loaded.bru 00-smoke/flow-001/013-discover.bru 00-smoke/flow-001/014-unload.bru 00-smoke/flow-001/015-discover.bru 00-smoke/flow-001/016-arrived.bru --env test --bail)",
     "inPlaceDerived": [
       {
         "id": "waybill-fulfillment__neg__arrived__auth-forbidden-role",
@@ -139,7 +147,7 @@
         "key": "1adcf302-bead-54f7-93cf-98115bcce8a3",
         "sourceFlowId": "waybill-fulfillment",
         "sourceStepRef": "waybill-fulfillment#arrived",
-        "stepCount": 9,
+        "stepCount": 16,
         "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/waybill-fulfillment__neg__arrived__auth-forbidden-role --env test --bail)"
       },
       {
@@ -150,7 +158,7 @@
         "key": "route.confirm.3197146f-effb-5209-9879-6e8e738f3236",
         "sourceFlowId": "waybill-fulfillment",
         "sourceStepRef": "waybill-fulfillment#arrived",
-        "stepCount": 9,
+        "stepCount": 16,
         "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/waybill-fulfillment__http__arrived__route.confirm.3197146f-effb-5209-9879-6e8e738f3236__auth-unauthenticated --env test --bail)"
       },
       {
@@ -161,7 +169,7 @@
         "key": "seal_id",
         "sourceFlowId": "waybill-fulfillment",
         "sourceStepRef": "waybill-fulfillment#arrived",
-        "stepCount": 9,
+        "stepCount": 16,
         "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/waybill-fulfillment__neg__arrived__input-missing-required-seal_id --env test --bail)"
       },
       {
@@ -172,7 +180,7 @@
         "key": "late_days",
         "sourceFlowId": "waybill-fulfillment",
         "sourceStepRef": "waybill-fulfillment#arrived",
-        "stepCount": 9,
+        "stepCount": 16,
         "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/waybill-fulfillment__neg__arrived__input-forbidden-field-late_days --env test --bail)"
       },
       {
@@ -183,7 +191,7 @@
         "key": "3197146f-effb-5209-9879-6e8e738f3236",
         "sourceFlowId": "waybill-fulfillment",
         "sourceStepRef": "waybill-fulfillment#arrived",
-        "stepCount": 10,
+        "stepCount": 17,
         "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/waybill-fulfillment__neg__arrived__state-duplicate-singleton --env test --bail)"
       }
     ],
