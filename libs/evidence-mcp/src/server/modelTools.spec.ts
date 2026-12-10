@@ -519,7 +519,7 @@ describe('shared model tool registry', () => {
     const { tool, loadDocument, commitOperator } = setup();
     await expect(
       tool('batch_add_evidence_stubs').run({
-        evidences: [{ ...payment, sourceSnippet: '示例摘录' }],
+        evidences: [{ ...payment, sourceExcerpt: '示例摘录' }],
       }),
     ).rejects.toThrow();
     expect(loadDocument).not.toHaveBeenCalled();

@@ -309,13 +309,6 @@ const CASES = [
     body: "export * from '@evidence/desktop-ui-kit';\n",
     expects: 'A project tagged with "layer:service" can only depend on libs',
   },
-  {
-    name: 'model core reaching the ingestion adapter',
-    project: 'evidence-model-core',
-    file: 'libs/evidence-model-core/src/__boundary-drill.ts',
-    body: "export { parseBlueprint } from '@evidence/ingestion';\n",
-    expects: 'A project tagged with "scope:model" can not depend on libs',
-  },
   ...[
     ['model-core', 'fulfillment'],
     ['model-core', 'model-session'],

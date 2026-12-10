@@ -605,8 +605,6 @@ describe('createEvidenceTools', () => {
       TOOL_NAMES.runSensors,
       TOOL_NAMES.getApiDiff,
       TOOL_NAMES.getCanvasFocusContext,
-      TOOL_NAMES.annotateContractClauses,
-      TOOL_NAMES.parseServiceBlueprint,
       TOOL_NAMES.inspectContextMap,
       TOOL_NAMES.inspectFulfillmentRequest,
       TOOL_NAMES.scanModelHealth,

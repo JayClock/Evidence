@@ -5,11 +5,6 @@ import {
   EntityIdSchema,
   JsonPatchSchema,
 } from '@evidence/schema';
-import {
-  annotateContractClauses,
-  domainNounOf,
-  parseBlueprint,
-} from '@evidence/ingestion';
 import { canvasFocus } from './canvasFocus.js';
 import { createModelTools, MODEL_TOOL_NAMES } from './modelTools.js';
 
@@ -62,8 +57,6 @@ export const TOOL_NAMES = {
   runSensors: 'run_sensors',
   getApiDiff: 'get_api_diff',
   getCanvasFocusContext: 'get_canvas_focus_context',
-  annotateContractClauses: 'annotate_contract_clauses',
-  parseServiceBlueprint: 'parse_service_blueprint',
   ...MODEL_TOOL_NAMES,
   apiTopology: 'get_api_topology',
   apiNetworkNextHops: 'get_api_network_next_hops',
@@ -234,98 +227,6 @@ export const createEvidenceTools = (
           })
         ).value,
       ),
-  }),
-  defineTool({
-    name: TOOL_NAMES.annotateContractClauses,
-    title: '读一份协议的条款分类',
-    description:
-      '把协议原文分为业务逻辑、领域逻辑和纯法务条款，并标出可供后续编写派生规则的计算条款。',
-    inputSchema: z.object({ text: z.string().min(1) }).strict(),
-    annotations: READ_ONLY,
-    run: async (params) => {
-      const { clauses, issues } = annotateContractClauses(params.text);
-      const summary = {
-        counts: {
-          business: clauses.filter((clause) => clause.category === 'business')
-            .length,
-          domain: clauses.filter((clause) => clause.category === 'domain')
-            .length,
-          boilerplate: clauses.filter(
-            (clause) => clause.category === 'boilerplate',
-          ).length,
-        },
-        clauses: clauses.map((clause) => ({
-          index: clause.index,
-          category: clause.category,
-          computesValue: clause.computesValue,
-          reason: clause.reason,
-          text: clause.text,
-          computation: clause.computesValue
-            ? (domainNounOf(clause.text) ?? null)
-            : null,
-        })),
-        issues,
-      };
-
-      return json(summary);
-    },
-  }),
-
-  defineTool({
-    name: TOOL_NAMES.parseServiceBlueprint,
-    title: '读一张服务蓝图',
-    description:
-      '把「阶段 / 活动 / 凭证 / 当事人 / 标的物」的服务蓝图表格读成履约草稿，返回凭证、成对履约与缺口。没有合同可读时，用它把业务流程转成模型骨架。',
-    inputSchema: z
-      .object({ table: z.string().min(1), modelName: z.string().optional() })
-      .strict(),
-    annotations: READ_ONLY,
-    run: async (params) => {
-      const parsed = parseBlueprint(params.table, {
-        ...(params.modelName === undefined
-          ? {}
-          : { modelName: params.modelName }),
-        format: 'auto',
-      });
-
-      if (!parsed.success) {
-        const failure = {
-          contexts: [],
-          evidences: [],
-          pairs: [],
-          things: [],
-          issues: [
-            parsed.error,
-            ...parsed.issues.map((issue) => issue.message),
-          ],
-        };
-
-        return {
-          value: failure,
-          text: `蓝图读不出来：${parsed.error}`,
-          isError: true,
-        };
-      }
-
-      const summary = {
-        contexts: parsed.draft.contexts.map((context) => ({
-          id: context.id,
-          title: context.label,
-          kind: context.kind,
-        })),
-        evidences: parsed.draft.evidences.map((evidence) => ({
-          id: evidence.id,
-          title: evidence.label,
-          kind: evidence.kind,
-          contextRef: evidence.contextRef,
-        })),
-        pairs: parsed.draft.fulfillmentPairs.map((pair) => pair.label),
-        things: parsed.draft.things.map((thing) => thing.label),
-        issues: parsed.issues.map((issue) => issue.message),
-      };
-
-      return json(summary);
-    },
   }),
   ...createModelTools({
     loadDocument: async () =>

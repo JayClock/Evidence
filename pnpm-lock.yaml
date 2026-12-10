@@ -1344,31 +1344,6 @@ importers:
         specifier: ^2.3.0
         version: 2.9.1
 
-  libs/evidence-ingestion:
-    dependencies:
-      '@evidence/schema':
-        specifier: workspace:*
-        version: link:../evidence-schema
-      papaparse:
-        specifier: ^5.7.1
-        version: 5.7.1
-      remark-gfm:
-        specifier: 4.0.1
-        version: 4.0.1(supports-color@10.2.2)
-      remark-parse:
-        specifier: 11.0.0
-        version: 11.0.0(supports-color@10.2.2)
-      tslib:
-        specifier: ^2.3.0
-        version: 2.9.1
-      unified:
-        specifier: 11.0.5
-        version: 11.0.5
-    devDependencies:
-      '@types/papaparse':
-        specifier: ^5.5.2
-        version: 5.5.2
-
   libs/evidence-mcp:
     dependencies:
       '@evidence/api':
@@ -1377,9 +1352,6 @@ importers:
       '@evidence/fulfillment':
         specifier: workspace:*
         version: link:../evidence-fulfillment
-      '@evidence/ingestion':
-        specifier: workspace:*
-        version: link:../evidence-ingestion
       '@evidence/model-core':
         specifier: workspace:*
         version: link:../evidence-model-core

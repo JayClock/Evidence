@@ -70,9 +70,6 @@
       "path": "./libs/evidence-cel"
     },
     {
-      "path": "./libs/evidence-ingestion"
-    },
-    {
       "path": "./libs/evidence-sensors"
     },
     {

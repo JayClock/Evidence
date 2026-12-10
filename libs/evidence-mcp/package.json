@@ -50,7 +50,6 @@
   "dependencies": {
     "@evidence/api": "workspace:*",
     "@evidence/fulfillment": "workspace:*",
-    "@evidence/ingestion": "workspace:*",
     "@evidence/model-core": "workspace:*",
     "@evidence/model-session": "workspace:*",
     "@evidence/schema": "workspace:*",

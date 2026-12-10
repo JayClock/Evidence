@@ -46,10 +46,8 @@ When a workspace is open in the desktop workbench, built-in Pi, ACP CLIs, and ex
 
 ### 3. Document & Blueprint Ingestion (Read-Only)
 
-| Tool                        | Purpose                                                                                                          |
-| --------------------------- | ---------------------------------------------------------------------------------------------------------------- |
-| `annotate_contract_clauses` | Classifies source text clauses into `business`, `domain`, and `boilerplate`, flagging computational clauses.     |
-| `parse_service_blueprint`   | Parses a Stage / Activity / Evidence / Party / Subject Matter blueprint table into a draft fulfillment skeleton. |
+| Tool | Purpose |
+| ---- | ------- |
 
 ### 4. Guarded Model Mutation Operators (Write)
 
