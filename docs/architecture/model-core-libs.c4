@@ -262,7 +262,6 @@ model {
   evidence.cli -[inproc]-> evidence.libs.evidence-acceptance 'Runs HTTP acceptance and contract diffing'
   evidence.cli -[inproc]-> evidence.libs.evidence-acceptance-compiler 'Shares tier and rule names for filters and reports'
   evidence.cli -[inproc]-> evidence.libs.evidence-delivery-pipeline 'Scaffolds workspaces and publishes or verifies deliverables'
-  evidence.cli -[testdep]-> evidence.libs.evidence-api 'Prepares delivery route fixtures for CLI tests'
   evidence.cli -[testdep]-> evidence.libs.evidence-fulfillment 'Checks offline rehearsal in CLI story tests'
   evidence.cli -[inproc]-> evidence.libs.evidence-model-core 'Runs FM check v6, story projection, compile, and lineage'
   evidence.cli -[inproc]-> evidence.libs.evidence-model-io 'Discovers workspaces and writes derived files'

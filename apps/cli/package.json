@@ -78,7 +78,6 @@
     "@evidence/acceptance": "workspace:*"
   },
   "devDependencies": {
-    "@evidence/api": "workspace:*",
     "@evidence/fulfillment": "workspace:*",
     "vitest": "~4.1.0"
   }

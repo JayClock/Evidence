@@ -360,7 +360,7 @@
     "i18n.zh-CN.json": "4ca354cda61d9010997c78903d17f5b0cfcb13c4822be6c9c119de96b88f92e6",
     "likec4.config.json": "a86c4d03e9d89cc07a882a9a8e8f2bacb5807bf70a1e23fe52bb38a46b8a3efa",
     "model-context.c4": "c22d4f41ad71c60065c9f6eab06a61d5eddbbe166ec65cc78484244c1ca82e86",
-    "model-core-libs.c4": "e47788df1e4b561b6ccb9b2455792a1ca1f4e6298d6aef08082cb98637144edb",
+    "model-core-libs.c4": "2feedab3575bb6479ddc6fd736c050fcc6d6b3664e8b4a4b0b90f200f1f73891",
     "model-desktop-libs.c4": "ede4efc7272bdefef67291909c5cc9627faffc3bc2af4b238fa695521b224038",
     "specification.c4": "2b00b3c182092eea5c60aea6a2aa89ccca4e5308b97a70ad36df78fde7e8692e",
     "views.c4": "dfe6be6ed4ff453b958ca8247215fff7979de497e152db0b5e4a61dbebafe739",
@@ -452,7 +452,6 @@
     "Mounts problems panel",
     "Mounts story playback & What-If drawer",
     "Owns ModelSession undo/redo and dispatch",
-    "Prepares delivery route fixtures for CLI tests",
     "Projects DomainGraph and story traces into lanes",
     "Projects canonical routes, field origins, and runtime affordances",
     "Projects story snapshots",
@@ -555,8 +554,8 @@
     "agent-mcp-zh.svg": "4bb96f0623a1a695f83a93c816b4e6c92ae00f5ec5a2f1cb24fcaa0e75446b31",
     "containers-en.svg": "9ab0f7a94a3100d9285b3ee0f1e3e58f424ba5c79d21a8c58179c912e4795f7c",
     "containers-zh.svg": "92f0946af471709458e97724b4e41900c18607551a863b18422ec5719f102945",
-    "core-pipeline-en.svg": "7c03d9fd83c3587f088567c3f125371c480896a11f9907ac045614462e561d39",
-    "core-pipeline-zh.svg": "a75769ee1c3e8ceceb0c3ca3fae7154a8af96fa22474e513da697f26c45dbdce",
+    "core-pipeline-en.svg": "fbacf0f6fa664ad0108249f265ecc1e1974f0d26e00a215859ba145a72288224",
+    "core-pipeline-zh.svg": "a4d47cc81c6c5ea1ba95c3df507cc0f4f46187e25a0fe62673a96cb354edeec7",
     "desktop-workbench-en.svg": "2008c4b0ce69eed4f81def5e77ca8441c423f224da2d4d5c1b638f017d1148b6",
     "desktop-workbench-zh.svg": "8681d8a6361a975bd448ce98910011531bf6fa26d3e754101da0739ecf1f6b8c",
     "flow-desktop-mcp-write-en.svg": "bc4cb0dc2ac30863ed58507329be162bdc9d391c2bbfae5b2e0fabc178bac769",
@@ -1179,12 +1178,6 @@
       "target": "evidence.libs.evidence-acceptance",
       "kind": "inproc",
       "title": "Runs HTTP acceptance and contract diffing"
-    },
-    {
-      "source": "evidence.cli",
-      "target": "evidence.libs.evidence-api",
-      "kind": "testdep",
-      "title": "Prepares delivery route fixtures for CLI tests"
     },
     {
       "source": "evidence.cli",
