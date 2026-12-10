@@ -1,5 +1,12 @@
 import { isDeepStrictEqual } from 'node:util';
-import { EntityIdSchema, type DomainModelDocument } from '@evidence/schema';
+import { createDomainGraph } from '@evidence/model-core';
+import {
+  EntityIdSchema,
+  isContextEntity,
+  isEvidenceEntity,
+  isPartyRole,
+  type DomainModelDocument,
+} from '@evidence/schema';
 import type { EvidenceMetadata } from '../promptfoo/evidenceProvider.js';
 
 type ToolCall = Extract<
@@ -30,6 +37,13 @@ export interface CaseChecks {
   };
   beforeEmitGuard?: { key: string; id: string };
   unchangedStoriesAndRules?: boolean;
+  bilateralSkeleton?: {
+    contract: string;
+    subjectMatter: string;
+    pairs: { request?: string; confirmation: string }[];
+    stubs?: { label: string; untracedKeyData?: boolean }[];
+    compensation?: { request: string; originalConfirmation: string };
+  };
   entityNotes?: { key: string; notes: string };
   maxToolCalls?: number;
   maxTotalTokens?: number;
@@ -123,6 +137,104 @@ function renameComplete(
       )
     );
   });
+}
+
+function skeletonIssues(
+  document: DomainModelDocument,
+  expected: NonNullable<CaseChecks['bilateralSkeleton']>,
+): string[] {
+  const graph = createDomainGraph(document);
+  const contexts = document.entities.filter(
+    (entity) => isContextEntity(entity) && entity.kind === 'contract',
+  );
+  const [context] = contexts;
+  const contract = context && graph.rootContractOf(context.id);
+  if (
+    contexts.length !== 1 ||
+    !context ||
+    contract?.label !== expected.contract
+  )
+    return [`contract: ${expected.contract}`];
+
+  const issues: string[] = [];
+  const owned = graph.entitiesInContext(context.id);
+  const roles = owned.filter(isPartyRole);
+  if (
+    roles.length !== 2 ||
+    !roles.every(({ id }) => contract.roleRefs?.includes(id))
+  )
+    issues.push('party roles');
+  const evidence = owned.filter(isEvidenceEntity);
+  if (
+    !evidence.some(({ id }) =>
+      graph
+        .subjectMattersOf(id)
+        .some(({ label }) => label === expected.subjectMatter),
+    )
+  )
+    issues.push(`subject matter: ${expected.subjectMatter}`);
+
+  const allowedEvidence = new Set([contract.id]);
+  const requests = new Map<string, string>();
+  for (const { request, confirmation } of expected.pairs) {
+    const pair = graph
+      .fulfillmentPairs()
+      .find(
+        (candidate) =>
+          candidate.contract?.id === contract.id &&
+          (request === undefined || candidate.request.label === request) &&
+          candidate.confirmations.length === 1 &&
+          candidate.confirmations[0]?.label === confirmation,
+      );
+    if (!pair) {
+      issues.push(`pair: ${confirmation}`);
+      continue;
+    }
+    requests.set(confirmation, pair.request.id);
+    allowedEvidence.add(pair.request.id);
+    allowedEvidence.add(pair.confirmations[0]!.id);
+  }
+  for (const { label, untracedKeyData } of expected.stubs ?? []) {
+    const stub = evidence.find(
+      (entity) => entity.kind === 'other_evidence' && entity.label === label,
+    );
+    if (
+      !stub ||
+      !roles.some(({ id }) => id === stub.responsibleRoleRef) ||
+      (untracedKeyData &&
+        !stub.attributes?.some(
+          (a) => a.keyData && !a.timeRole && !a.source && !a.derivedByRuleRef,
+        ))
+    ) {
+      issues.push(`stub: ${label}`);
+      continue;
+    }
+    allowedEvidence.add(stub.id);
+  }
+  if (expected.compensation) {
+    const { request, originalConfirmation } = expected.compensation;
+    const originalRef = requests.get(originalConfirmation);
+    const outcome =
+      originalRef &&
+      graph
+        .breachOutcomesOf(originalRef)
+        .find(
+          (branch) =>
+            branch.kind === 'compensation_pair' &&
+            branch.compensation.request.label === request &&
+            branch.compensation.contract?.id === contract.id &&
+            branch.compensation.confirmations.length === 0 &&
+            branch.compensation.confirmationRoles.length === 0,
+        );
+    if (!outcome || outcome.kind !== 'compensation_pair')
+      issues.push(`open compensation: ${request}`);
+    else allowedEvidence.add(outcome.compensation.request.id);
+  }
+  for (const entity of document.entities.filter(isEvidenceEntity)) {
+    if (!allowedEvidence.has(entity.id))
+      issues.push(`unexpected evidence: ${entity.label}`);
+  }
+  return issues;
 }
 
 export function gradeSensors(
@@ -321,6 +433,12 @@ export function gradeSensors(
       !isDeepStrictEqual(beforeDocument.rules, finalDocument.rules))
   )
     failures.push('unchangedStoriesAndRules');
+  if (checks.bilateralSkeleton)
+    failures.push(
+      ...skeletonIssues(finalDocument, checks.bilateralSkeleton).map(
+        (issue) => `bilateralSkeleton: ${issue}`,
+      ),
+    );
   if (
     checks.entityNotes &&
     !finalDocument.entities.some(

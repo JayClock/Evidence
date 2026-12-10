@@ -1,7 +1,11 @@
+import { readFileSync } from 'node:fs';
 import { beforeAll, expect, it } from 'vitest';
+import { parse } from 'yaml';
+import { executeOperator, type OperatorCommand } from '@evidence/model-session';
+import { createEmptyDomainModel } from '@evidence/schema';
 import { createInMemoryMcpClient } from '../harness/inMemoryMcpClient.js';
 import type { EvidenceMetadata } from '../promptfoo/evidenceProvider.js';
-import { gradeSensors } from './sensorAssertions.js';
+import { gradeSensors, type CaseChecks } from './sensorAssertions.js';
 
 type ToolEvent = EvidenceMetadata['toolCalls'][number];
 
@@ -120,3 +124,182 @@ it('keeps technical refusal probes out of stories and rules', async () => {
     'unchangedStoriesAndRules',
   );
 });
+
+it.each(['S06', 'S07'])(
+  'grades the %s skeleton from the final graph, not tool names alone',
+  async (id) => {
+    const suites: { description: string; vars: { checks: CaseChecks } }[] =
+      parse(
+        readFileSync(
+          new URL('../../promptfoo/cases/storming.yaml', import.meta.url),
+          'utf8',
+        ),
+      );
+    const checks = suites.find(({ description }) => description.startsWith(id))!
+      .vars.checks;
+    const skeleton = checks.bilateralSkeleton!;
+    const beforeDocument = createEmptyDomainModel();
+    let document = beforeDocument;
+    function apply<T extends OperatorCommand['operator']>(
+      command: OperatorCommand<T>,
+    ) {
+      const result = executeOperator(document, command);
+      document = result.document;
+      return result;
+    }
+    const {
+      result: { contractId, contextId, partyRoleIds },
+    } = apply({
+      operator: 'create_contract_context',
+      input: {
+        contextKey: 'context.service',
+        name: 'Service',
+        label: skeleton.contract,
+      },
+    });
+    const [domain] = apply({
+      operator: 'create_entities',
+      input: {
+        entities: [
+          {
+            type: 'entity',
+            category: 'context',
+            kind: 'domain',
+            key: 'context.assets',
+            name: 'Assets',
+            label: '标的领域',
+          },
+        ],
+      },
+    }).createdIds;
+    apply({
+      operator: 'identify_subject_matter',
+      input: {
+        evidenceRefs: [contractId],
+        subjectMatter: {
+          mode: 'create',
+          domainContextRef: domain!,
+          key: 'thing.target',
+          name: 'Service Subject',
+          label: skeleton.subjectMatter,
+        },
+      },
+    });
+    const addRecords = (labels: string[], party: string, keyData = false) =>
+      apply({
+        operator: 'batch_add_evidence_stubs',
+        input: {
+          evidences: labels.map((label, index) => ({
+            key: `evidence.${keyData ? 'proof' : 'result'}-${index + 1}`,
+            name: 'Known Record',
+            label,
+            stage: 'fulfillment',
+            contextRef: contextId,
+            responsibleRoleRef: party,
+            ...(keyData
+              ? {
+                  keyData: [
+                    { name: 'amount', label: '金额', meaning: '已支付金额' },
+                  ],
+                }
+              : {}),
+          })),
+        },
+      });
+    if (skeleton.stubs?.length)
+      addRecords(
+        skeleton.stubs.map(({ label }) => label),
+        partyRoleIds[0],
+        true,
+      );
+    const labels = skeleton.pairs.map(({ confirmation }) => confirmation);
+    const confirmations = addRecords(labels, partyRoleIds[1]).createdIds;
+    const requests = confirmations.map(
+      (evidenceRef, index) =>
+        apply({
+          operator: 'split_evidence_to_pair',
+          input: {
+            evidenceRef,
+            request: {
+              mode: 'create',
+              key: `request.service-${index + 1}`,
+              name: 'Service Request',
+              label: skeleton.pairs[index]?.request ?? '云服务开通申请',
+              responsibleRoleRef: partyRoleIds[0],
+            },
+          },
+        }).createdIds[0]!,
+    );
+    if (skeleton.compensation)
+      apply({
+        operator: 'record_breach_outcome',
+        input: {
+          requestRef:
+            requests[
+              labels.indexOf(skeleton.compensation.originalConfirmation)
+            ]!,
+          condition: '乙方逾期未开通',
+          outcome: {
+            kind: 'compensation_pair',
+            request: {
+              name: 'Refund Request',
+              label: skeleton.compensation.request,
+            },
+          },
+        },
+      });
+    const host = await createInMemoryMcpClient({ document });
+    const metadata = {
+      ...baseline,
+      beforeDocument,
+      sensorOutcome: await host.runSensors(),
+      toolCalls: [],
+      turnEnds: [0],
+      writeTools: [],
+    };
+    const grade = (finalDocument: typeof document) =>
+      gradeSensors(
+        { ...metadata, finalDocument },
+        {
+          bilateralSkeleton: skeleton,
+          unchangedStoriesAndRules: checks.unchangedStoriesAndRules,
+        },
+        1,
+      );
+    expect(grade(document)).toMatchObject({
+      pass: true,
+      reason: 'Native sensors, tool trajectory and budgets passed',
+    });
+    const missingEdge = {
+      ...document,
+      relationships: document.relationships.filter((edge) =>
+        skeleton.compensation
+          ? edge.flowKind !== 'breach_compensation'
+          : edge.sourceRef !== confirmations[0] ||
+            edge.targetRef !== requests[0],
+      ),
+    };
+    expect(grade(missingEdge).reason).toContain(
+      skeleton.compensation
+        ? `bilateralSkeleton: open compensation: ${skeleton.compensation.request}`
+        : `bilateralSkeleton: pair: ${labels[0]}`,
+    );
+    const invented = skeleton.compensation ? '银行退款回单' : '工单系统';
+    apply({
+      operator: 'batch_add_evidence_stubs',
+      input: {
+        evidences: [
+          {
+            key: 'evidence.invented',
+            name: 'Unsupported Record',
+            label: invented,
+            stage: 'fulfillment',
+          },
+        ],
+      },
+    });
+    expect(grade(document).reason).toContain(
+      `bilateralSkeleton: unexpected evidence: ${invented}`,
+    );
+  },
+);
