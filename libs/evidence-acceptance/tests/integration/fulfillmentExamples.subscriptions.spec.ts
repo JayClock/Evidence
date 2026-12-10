@@ -22,7 +22,7 @@ it('records multiple distinct user stories under one backlog and publishes the c
   ]);
   const path = '/sprint-plans/{contractId}/user-stories';
   expect(
-    snapshot.openapi.paths[path]?.get?.responses['200']?.content,
+    snapshot.openapi.paths[path]?.get?.responses?.['200']?.content,
   ).toHaveProperty(['application/hal+json']);
   for (const item of items) {
     expect(item.route).toMatchObject({
