@@ -60,6 +60,42 @@ it('checks revision currency before writing any artifacts', async () => {
   expect(verifyWorkspaceDeliverables(workspace, plan)).toEqual([]);
 });
 
+it('publishes examples and Bruno only for the continuous prefix and clears obsolete suffix files', async () => {
+  const { document } = await readFixture();
+  const story = document.stories[0]!;
+  const initial = await planWorkspaceDeliverables(workspace, document, {
+    openapi: true,
+    tests: true,
+  });
+  await commitWorkspaceDeliverables(workspace, initial);
+  delete story.steps[1]!.asOf;
+  const partial = await planWorkspaceDeliverables(workspace, document, {
+    openapi: true,
+    tests: true,
+  });
+  const release = Object.values(partial.releaseFiles ?? {}).join('\n');
+  expect(release).toContain('payment#signed');
+  expect(release).not.toContain('payment#requested');
+  expect(release).not.toContain('payment#confirmed');
+  const acceptance = partial.acceptanceFiles!;
+  expect(Object.values(acceptance).join('\n')).not.toContain(
+    'payment#confirmed',
+  );
+  expect(Object.keys(acceptance).some((path) => path.endsWith('.bru'))).toBe(
+    true,
+  );
+  expect(partial.warnings).toContainEqual(
+    expect.objectContaining({ code: 'STORY_ACCEPTANCE_FRONTIER' }),
+  );
+  expect(
+    await commitWorkspaceDeliverables(workspace, partial, {
+      guardExternalEdits: true,
+    }),
+  ).toBe(true);
+  expect(verifyWorkspaceDeliverables(workspace, partial)).toEqual([]);
+  expect(verifyWorkspaceDeliverables(workspace, initial)).not.toEqual([]);
+});
+
 it('replaces a complete generated suite, but preserves edits and blocks the corresponding release', async () => {
   const { document } = await readFixture();
   const plan = () =>

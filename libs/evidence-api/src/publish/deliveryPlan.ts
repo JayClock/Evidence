@@ -37,6 +37,7 @@ export async function planDelivery(
   input: DomainModelDocument,
   selection?: ApiSelectionDocument,
   policy?: DeliveryProjectionPolicy,
+  includeExample?: Parameters<typeof buildDelivery>[3],
 ): Promise<DeliveryPlan> {
   const modelId = input.manifest.id;
   let modelDigest = digestOf(input);
@@ -63,7 +64,7 @@ export async function planDelivery(
   }
   const model = parsed.data;
   try {
-    const snapshot = buildDelivery(model, selection, policy);
+    const snapshot = buildDelivery(model, selection, policy, includeExample);
     modelDigest = snapshot.digests.model;
     diagnostics.push(...snapshot.diagnostics);
     for (const { entityRef, message } of completenessFindings(model))

@@ -9,6 +9,14 @@ import { parseSuite, suiteManifest, suiteVersion } from '../suite/schema.js';
 import { renderAcceptanceSuite } from './suiteRenderer.js';
 import { renderBruno } from './bruno/brunoRenderer.js';
 
+// Readiness is live projection metadata, not part of the persisted runner protocol.
+const suiteProjection = ({
+  storyReadiness: _readiness,
+  partialStories: _partial,
+  incompleteStories: _incomplete,
+  ...suite
+}: ReturnType<typeof projectAcceptanceTests>) => suite;
+
 it('serializes ordered flows with shared response schemas and rejects invalid manifests', () => {
   const model = createAcceptanceModel();
   const primary = model.stories[0]!;
@@ -35,7 +43,7 @@ it('serializes ordered flows with shared response schemas and rejects invalid ma
     parseSuite(
       JSON.stringify({
         version: suiteVersion,
-        projection: { ...projection, flows },
+        projection: { ...suiteProjection(projection), flows },
       }),
     );
   const [smoke, parent, child] = projection.flows;
@@ -70,7 +78,9 @@ it('serializes ordered flows with shared response schemas and rejects invalid ma
 });
 
 it('rejects retired protocol fields and navigation in version 18 manifests', () => {
-  const projection = projectAcceptanceTests(createAcceptanceModel());
+  const projection = suiteProjection(
+    projectAcceptanceTests(createAcceptanceModel()),
+  );
   const manifest = { version: suiteVersion, projection };
   expect(suiteVersion).toBe(18);
   expect(() => parseSuite(JSON.stringify(manifest))).not.toThrow();

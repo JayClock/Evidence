@@ -70,6 +70,28 @@ export async function compileWorkspaceAcceptanceBaseline(
   );
 }
 
+export function compileWorkspaceStoryReadiness(
+  workspace: ReturnType<typeof openWorkspace>,
+  model: DomainModelDocument,
+) {
+  const {
+    effectiveConfig: { delivery, acceptance },
+    selection,
+  } = readWorkspaceDeliverableInputs(workspace);
+  const snapshot = buildDelivery(model, selection, delivery, () => false);
+  return projectAcceptanceTests(
+    model,
+    snapshot.routes,
+    undefined,
+    snapshot.openapi,
+    {
+      delivery: snapshot,
+      execution: { auth: delivery.auth, acceptance },
+      readinessOnly: true,
+    },
+  ).storyReadiness;
+}
+
 /** Compile everything before the caller atomically publishes a single output tree. */
 export async function renderDeliverables(
   model: DomainModelDocument,

@@ -81,7 +81,7 @@ describe('full-spectrum model lifecycle acceptance', () => {
           continue;
         const result = evaluateRuleOnExample(model, rule, {
           bindings,
-          asOf: flow.steps.at(-1)!.asOf,
+          asOf: flow.steps.at(-1)!.asOf!,
         });
         if (rule.kind === 'derivation')
           expect(result).toEqual({ minorUnits: 100000, currency: 'CNY' });

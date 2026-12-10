@@ -52,6 +52,7 @@ describe('story command dispatch', () => {
       strict: true,
       allFlows: true,
       targetFlowId: undefined,
+      readiness: expect.any(Array),
     });
     expect(JSON.parse(output[0]!)).toMatchObject([{ flowId: 'payment' }]);
     expect(errors).toEqual([]);
@@ -70,6 +71,7 @@ describe('story command dispatch', () => {
       strict: true,
       allFlows: true,
       targetFlowId: 'non-existing',
+      readiness: expect.any(Array),
     });
     expect(errors.join('\n')).toContain('未找到');
     expect(output).toEqual([]);

@@ -1,5 +1,6 @@
 import path from 'node:path';
 import { writeWorkspaceFile } from '@evidence/model-io';
+import { compileWorkspaceStoryReadiness } from '@evidence/delivery-pipeline';
 import { projectModelStories } from '@evidence/model-core';
 import { compactCanonicalJson, prettyCanonicalJson } from '@evidence/schema';
 import {
@@ -22,7 +23,9 @@ export async function storyCommand(
   const exportStory = options.export === true;
   const compact = options.compact === true;
   const model = await loadModel(workspace.model);
+  const storyReadiness = compileWorkspaceStoryReadiness(workspace, model);
   const { projections } = projectModelStories(model, {
+    readiness: storyReadiness,
     targetFlowId: targetFlow,
     strict: true,
     allFlows: true,

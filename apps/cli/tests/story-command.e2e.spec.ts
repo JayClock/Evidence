@@ -371,7 +371,7 @@ describe('built evidence story binary', () => {
     expect(fullText.stdout).not.toContain('\u001b');
   });
 
-  it('returns an empty JSON array or a human explanation for models without flow declarations', async () => {
+  it('projects a read-only structural walkthrough when there are no authored stories', async () => {
     await editModel((document) => {
       document.stories = [];
     });
@@ -381,13 +381,21 @@ describe('built evidence story binary', () => {
       stories(
         readFileSync(path.join(root, '.evidence/stories/story.json'), 'utf8'),
       ),
-    ).toEqual([]);
+    ).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ source: 'structural' }),
+      ]),
+    );
     const human = await invoke([]);
     expect(human.code, human.stderr).toBe(0);
-    expect(human.stdout).toContain('尚无领域故事');
+    expect(human.stdout).toContain('结构走查');
     const stdoutJson = await invoke(['--format', 'json']);
     expect(stdoutJson.code, stdoutJson.stderr).toBe(0);
-    expect(stories(stdoutJson.stdout)).toEqual([]);
+    expect(stories(stdoutJson.stdout)).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ source: 'structural' }),
+      ]),
+    );
   });
 
   it('rejects invalid options or a missing workspace without creating exports', async () => {

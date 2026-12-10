@@ -1,4 +1,8 @@
-import { equalJsonData, type DomainModelDocument } from '@evidence/schema';
+import {
+  equalJsonData,
+  strictValidateDomainModel,
+  type DomainModelDocument,
+} from '@evidence/schema';
 import {
   modelDigestOf,
   readDeliverySelection,
@@ -8,6 +12,7 @@ import {
   type workspacePaths,
 } from '@evidence/model-io';
 import {
+  buildDelivery,
   planDelivery,
   syncWorkspaceDraft,
   writeDelivery,
@@ -19,6 +24,7 @@ import {
   planWorkspaceDeliverables,
 } from './syncDeliverables.js';
 import { readWorkspaceDeliverableInputs } from './workspaceConfig.js';
+import { projectAcceptanceTests } from '@evidence/acceptance-compiler';
 import type { renderDeliverables } from './renderDeliverables.js';
 
 type Workspace = ReturnType<typeof workspacePaths>;
@@ -107,13 +113,40 @@ export async function syncWorkspacePipeline({
 }) {
   if (!(await guard())) return;
   onStart?.();
-  const planned = Promise.resolve().then(() =>
-    (tools.plan ?? planDelivery)(
+  const { delivery, acceptance } = inputs.effectiveConfig;
+  const compiledRefs = new Set<string>();
+  let hasReadyPrefix = false;
+  const planned = Promise.resolve().then(() => {
+    if (strictValidateDomainModel(document).valid && document.stories.length) {
+      const snapshot = buildDelivery(
+        document,
+        selection,
+        delivery,
+        () => false,
+      );
+      const result = projectAcceptanceTests(
+        document,
+        snapshot.routes,
+        undefined,
+        snapshot.openapi,
+        {
+          delivery: snapshot,
+          execution: { auth: delivery.auth, acceptance },
+          readinessOnly: true,
+        },
+      );
+      hasReadyPrefix = result.flows.length > 0;
+      for (const flow of result.flows)
+        for (const { ref } of [...flow.steps, ...flow.domainSeeds])
+          compiledRefs.add(ref);
+    }
+    return (tools.plan ?? planDelivery)(
       document,
       selection,
-      inputs.effectiveConfig.delivery,
-    ),
-  );
+      delivery,
+      (example) => compiledRefs.has(`${example.storyId}#${example.stepId}`),
+    );
+  });
   async function draft() {
     try {
       const synced = await syncWorkspaceDraft(
@@ -140,7 +173,14 @@ export async function syncWorkspacePipeline({
     try {
       const projection = await planned;
       if (!(await guard())) return;
-      if (projection.status === 'blocked') {
+      const structuralGapsOnly = projection.issues.every(
+        ({ severity, code }) =>
+          severity !== 'error' || code === 'FM_INCOMPLETE',
+      );
+      if (
+        projection.status === 'blocked' &&
+        (!hasReadyPrefix || !structuralGapsOnly)
+      ) {
         const workflows = await planWorkspaceDeliverables(workspace, document, {
           inputs,
           openapi: false,

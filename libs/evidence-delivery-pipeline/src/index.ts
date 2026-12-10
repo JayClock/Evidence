@@ -8,6 +8,7 @@ export {
 } from './syncWorkspacePipeline.js';
 export {
   compileWorkspaceAcceptanceBaseline,
+  compileWorkspaceStoryReadiness,
   renderDeliverables,
 } from './renderDeliverables.js';
 export {

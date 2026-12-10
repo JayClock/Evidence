@@ -4,6 +4,9 @@ import { renderStoryMarkdown, renderStoryText } from './storyReporter.js';
 
 const stories: BusinessStoryProjection[] = [
   {
+    source: 'authored',
+    prefixProgress: { compiledCount: 2, totalCount: 2 },
+    gapSlots: [],
     flowId: 'payment',
     storyTitle: '采购结算',
     storySummary: '从合同到结算',
