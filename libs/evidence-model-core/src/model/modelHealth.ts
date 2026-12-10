@@ -70,6 +70,12 @@ const RULES = {
     '履约对未显式关联标的物',
     '这项履约的交付对象是什么？是否需要与已有领域对象关联？',
   ],
+  missing_channel_subject: [
+    'boundary',
+    'notice',
+    '渠道入口未关联标的物',
+    '引用这条渠道选取的领域标的物；若只协商服务，请明确声明。',
+  ],
   direct_foreign_confirmation: [
     'variation',
     'review',
@@ -183,6 +189,25 @@ export const inspectModelHealth = (graph: DomainGraph): ModelHealthReport => {
     for (const subject of graph.subjectMattersOf(entity.id)) {
       subjects.add(subject.id);
       evidenceWithSubject.add(entity.id);
+    }
+  }
+  for (const context of graph.entities()) {
+    if (context.category !== 'context' || context.kind !== 'pre_contract')
+      continue;
+    for (const { evidence, predecessors } of graph.negotiationRounds(
+      context.id,
+    )) {
+      if (
+        predecessors.length ||
+        (context.rootRefs && !context.rootRefs.includes(evidence.id))
+      )
+        continue;
+      check(
+        'missing_channel_subject',
+        evidence,
+        evidence.subjectMatter !== 'service' &&
+          !evidenceWithSubject.has(evidence.id),
+      );
     }
   }
   for (const edge of graph.relationships()) {

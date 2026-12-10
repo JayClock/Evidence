@@ -10,6 +10,11 @@ import {
   storyLineage,
 } from '../queries/storyLineage.js';
 import { signingContextsOf } from './validateRelationship.js';
+import {
+  channelSubjectInputs,
+  isChannelEvidence,
+  type ChannelSubjectInput,
+} from '../queries/channelNegotiation.js';
 import { TimestampSchema } from '../primitives/json.js';
 import type { ValidationCode } from './errors.js';
 
@@ -29,13 +34,21 @@ function validateValues(
   entity: EntityAST,
   values: StoryStepAST['values'],
   report: Report,
+  subjectInputs: readonly ChannelSubjectInput[] = [],
 ): void {
   for (const [name, value] of Object.entries(values)) {
     const attribute = entity.attributes?.find((item) => item.name === name);
+    const subject = subjectInputs.find((input) => input.name === name);
     if (
-      !attribute ||
-      !storyValueSchemas[attribute.valueType ?? 'dynamic'].safeParse(value)
-        .success
+      !(
+        subject &&
+        storyValueSchemas[
+          subject.cardinality.max === 1 ? 'id' : 'list'
+        ].safeParse(value).success
+      ) &&
+      (!attribute ||
+        !storyValueSchemas[attribute.valueType ?? 'dynamic'].safeParse(value)
+          .success)
     )
       report(
         'story.value',
@@ -212,7 +225,14 @@ export function validateStories(
             `expected evidence at '${step.workObjectRef}'`,
           );
         else {
-          validateValues(entity, step.values, issue);
+          validateValues(
+            entity,
+            step.values,
+            issue,
+            isChannelEvidence(entity)
+              ? channelSubjectInputs(entity, document.relationships, entities)
+              : [],
+          );
           if (
             story.kind === 'primary' &&
             !permittedContexts.has(entity.contextRef ?? '') &&

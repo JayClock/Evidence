@@ -161,8 +161,8 @@ it.each([
   ['rfp', '82aae343-c8ab-5187-a945-0ef6d01f597f'],
   ['proposal', '13dc0364-ba36-50cb-a3cc-8a207f944d61'],
 ] as const)(
-  'derives the domain dependency of a standalone %s anchor',
-  (kind, anchorRef) => {
+  'derives the domain dependency of a standalone %s subject reference',
+  (kind, subjectRef) => {
     const model = createEmptyDomainModel();
     const evidenceRef = `${kind}.subscription`;
     model.entities.push(
@@ -213,16 +213,23 @@ it.each([
         name: 'Subscription',
         label: '专栏订阅',
         contextRef: '05310dfc-5ec1-5b30-a90f-da60ce735658',
-        anchorRef,
       },
     );
+    model.relationships.push({
+      type: 'relationship',
+      kind: 'references',
+      id: 'relation.subject',
+      sourceRef: evidenceRef,
+      targetRef: subjectRef,
+      label: '标的物',
+    });
     const { clusters, edges } = deriveContextMapGraph(createDomainGraph(model));
     expect(edges).toMatchObject([
       {
         kind: 'domain',
         sourceRef: '05310dfc-5ec1-5b30-a90f-da60ce735658',
         targetRef: '206d7ba3-ade2-5296-a39e-b2230ef25095',
-        originRefs: [evidenceRef],
+        originRefs: ['relation.subject'],
       },
     ]);
     expect(

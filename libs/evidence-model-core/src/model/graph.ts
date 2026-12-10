@@ -13,6 +13,12 @@ import {
   type TerminalRemedyKind,
   evidenceStageOf,
   findAttribute,
+  channelEntryHost,
+  channelSubjectInputs,
+  type ChannelSubjectInput,
+  isChannelEvidence,
+  isNegotiationReference,
+  signingContextsOf,
   isContextEntity,
   isContractEntity,
   isEvidenceEntity,
@@ -38,6 +44,13 @@ export interface FulfillmentPair {
   readonly proofs: readonly EvidenceEntityAST[];
   readonly completionRules: readonly RuleAST[];
   readonly breachRules: readonly RuleAST[];
+}
+
+export interface NegotiationRound {
+  readonly evidence: EvidenceEntityAST;
+  readonly predecessors: readonly EvidenceEntityAST[];
+  readonly responses: readonly EvidenceEntityAST[];
+  readonly signingContracts: readonly EvidenceEntityAST[];
 }
 
 export interface PreContractPair {
@@ -118,6 +131,12 @@ export interface DomainGraph {
   fulfillmentPairs(): readonly FulfillmentPair[];
   fulfillmentPair(requestId: string): FulfillmentPair | undefined;
   fulfillmentConfirmations(): readonly ClassifiedConfirmation[];
+  /** Earlier rounds first, then responses; non-topological leftovers in cyclic drafts. */
+  negotiationRounds(contextId: string): readonly NegotiationRound[];
+  negotiationPredecessors(evidenceId: string): readonly EvidenceEntityAST[];
+  negotiationResponses(evidenceId: string): readonly EvidenceEntityAST[];
+  channelSubjectInputs(evidenceId: string): readonly ChannelSubjectInput[];
+  channelEntryHost(evidenceId: string): string | undefined;
   preContractPairs(): readonly PreContractPair[];
   subjectMattersOf(evidenceId: string): readonly ParticipantEntityAST[];
   partiesOfRole(roleId: string): readonly ParticipantEntityAST[];
@@ -249,7 +268,7 @@ export function createDomainGraph(document: DomainModelDocument): DomainGraph {
       target.kind === 'fulfillment_request'
     )
       return 'fulfillment';
-    if (source.kind === 'proposal' && target.kind === 'rfp')
+    if (isNegotiationReference(edge, (id) => entityById.get(id)))
       return 'channelResponse';
     return undefined;
   };
@@ -292,6 +311,68 @@ export function createDomainGraph(document: DomainModelDocument): DomainGraph {
   let pairsByRequest: Map<string, FulfillmentPair> | undefined;
   let confirmations: readonly ClassifiedConfirmation[] | undefined;
   let channelPairs: readonly PreContractPair[] | undefined;
+  const predecessors = new Map<string, Set<EvidenceEntityAST>>();
+  const responses = new Map<string, Set<EvidenceEntityAST>>();
+  const resolve = (id: string) => entityById.get(id);
+  function addRound(
+    index: typeof predecessors,
+    id: string,
+    round: EvidenceEntityAST,
+  ) {
+    const entries = index.get(id) ?? new Set();
+    entries.add(round);
+    index.set(id, entries);
+  }
+  for (const edge of document.relationships) {
+    if (!isNegotiationReference(edge, resolve)) continue;
+    addRound(
+      predecessors,
+      edge.sourceRef,
+      resolve(edge.targetRef) as EvidenceEntityAST,
+    );
+    addRound(
+      responses,
+      edge.targetRef,
+      resolve(edge.sourceRef) as EvidenceEntityAST,
+    );
+  }
+  const negotiationPredecessors = (id: string) => [
+    ...(predecessors.get(id) ?? []),
+  ];
+  const negotiationResponses = (id: string) => [...(responses.get(id) ?? [])];
+  const negotiationRounds = (contextId: string): NegotiationRound[] => {
+    const members = (inContext.get(contextId) ?? []).filter(isChannelEvidence);
+    const byKey = (a: EntityAST, b: EntityAST) => a.key.localeCompare(b.key);
+    const roots = members.filter(({ id }) => !predecessors.has(id)).sort(byKey);
+    const counts = new Map(
+      members.map(({ id }) => [id, predecessors.get(id)?.size ?? 0]),
+    );
+    const rounds = new Set(roots);
+    for (const { id } of rounds) {
+      for (const response of negotiationResponses(id).sort(byKey)) {
+        const remaining = (counts.get(response.id) ?? 1) - 1;
+        counts.set(response.id, remaining);
+        if (remaining === 0) rounds.add(response as (typeof members)[number]);
+      }
+    }
+    for (const member of members) rounds.add(member);
+    return [...rounds].map((evidence) => ({
+      evidence,
+      predecessors: negotiationPredecessors(evidence.id),
+      responses: negotiationResponses(evidence.id),
+      signingContracts: responses.has(evidence.id)
+        ? []
+        : referencesTo(evidence.id).filter(
+            (entity): entity is EvidenceEntityAST =>
+              isContractEntity(entity) &&
+              (incoming.get(evidence.id) ?? []).some(
+                (edge) =>
+                  edge.sourceRef === entity.id &&
+                  signingContextsOf(edge, resolve) !== undefined,
+              ),
+          ),
+    }));
+  };
 
   const rootContractOf = (contextId: string): EvidenceEntityAST | undefined => {
     const context = entityById.get(contextId);
@@ -531,15 +612,25 @@ export function createDomainGraph(document: DomainModelDocument): DomainGraph {
         .filter(isFulfillmentConfirmation)
         .map(classifyConfirmation)),
     fulfillmentPair,
+    negotiationRounds,
+    negotiationPredecessors,
+    negotiationResponses,
+    channelSubjectInputs: (id) => {
+      const entry = resolve(id);
+      return isChannelEvidence(entry)
+        ? channelSubjectInputs(entry, adjacency.outgoing(id), entityById)
+        : [];
+    },
+    channelEntryHost: (id) => {
+      const entry = resolve(id);
+      return isChannelEvidence(entry)
+        ? channelEntryHost(entry, adjacency.outgoing(id), entityById)
+        : undefined;
+    },
     preContractPairs: () =>
       (channelPairs ??= document.entities.flatMap((rfp) => {
-        if (!isEvidenceEntity(rfp) || rfp.kind !== 'rfp') return [];
-        const proposals = referencesTo(rfp.id).filter(
-          (entity): entity is EvidenceEntityAST =>
-            isEvidenceEntity(entity) &&
-            entity.kind === 'proposal' &&
-            entity.contextRef === rfp.contextRef,
-        );
+        if (!isChannelEvidence(rfp) || rfp.kind !== 'rfp') return [];
+        const proposals = negotiationResponses(rfp.id);
         return proposals.length > 0 ? [{ rfp, proposals }] : [];
       })),
     subjectMattersOf: (evidenceId) => {

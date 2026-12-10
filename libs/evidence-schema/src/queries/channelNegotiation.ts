@@ -1,5 +1,11 @@
 import type { EntityAST, EvidenceEntityAST } from '../model/entity.js';
-import type { RelationshipAST } from '../model/relationship.js';
+import type { CardinalityAST, RelationshipAST } from '../model/relationship.js';
+
+export interface ChannelSubjectInput {
+  name: string;
+  targetRef: string;
+  cardinality: CardinalityAST;
+}
 import { isDomainParticipant } from './domainParticipant.js';
 
 export function isChannelEvidence(
@@ -40,6 +46,45 @@ export function channelParticipantReferences(
       (edge.flowKind ?? 'primary') === 'primary' &&
       isDomainParticipant(entities.get(edge.targetRef), entities),
   );
+}
+
+/** Body fields for the participant references of a top-level entry. */
+export function channelSubjectInputs(
+  entry: EvidenceEntityAST,
+  outgoing: readonly RelationshipAST[],
+  entities: ReadonlyMap<string, EntityAST>,
+): ChannelSubjectInput[] {
+  if (
+    !isChannelEvidence(entry) ||
+    channelEntryHost(entry, outgoing, entities) ||
+    outgoing.some(
+      (edge) =>
+        edge.sourceRef === entry.id &&
+        isNegotiationReference(edge, (id) => entities.get(id)),
+    )
+  )
+    return [];
+  const key = (ref: string) => entities.get(ref)!.key;
+  const used = new Set((entry.attributes ?? []).map(({ name }) => name));
+  return channelParticipantReferences(entry, outgoing, entities)
+    .sort(
+      (a, b) =>
+        key(a.targetRef).localeCompare(key(b.targetRef)) ||
+        a.id.localeCompare(b.id),
+    )
+    .map(({ targetRef, targetCardinality }) => {
+      const cardinality = targetCardinality ?? { min: 0, max: 1 };
+      const noun = key(targetRef)
+        .split('.')
+        .at(-1)!
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/gu, '_');
+      const base = `${noun}_${cardinality.max === 1 ? 'id' : 'ids'}`;
+      let name = base;
+      for (let i = 2; used.has(name); i++) name = `${base}_${i}`;
+      used.add(name);
+      return { name, targetRef, cardinality };
+    });
 }
 
 export function channelEntryHost(

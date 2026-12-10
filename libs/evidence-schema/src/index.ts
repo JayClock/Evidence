@@ -159,6 +159,8 @@ export { isDomainParticipant } from './queries/domainParticipant.js';
 export {
   channelEntryHost,
   channelParticipantReferences,
+  channelSubjectInputs,
+  type ChannelSubjectInput,
   isChannelEvidence,
   isNegotiationReference,
 } from './queries/channelNegotiation.js';

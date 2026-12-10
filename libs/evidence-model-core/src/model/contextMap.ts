@@ -98,10 +98,6 @@ export function deriveContextMapGraph(graph: DomainGraph) {
     }
   }
   for (const entity of graph.entities()) {
-    if (entity.category === 'evidence' && entity.anchorRef !== undefined) {
-      const target = contextOf(entity.anchorRef);
-      add(classify(target), contextOf(entity.id)?.id, target?.id, [entity.id]);
-    }
     for (const field of entity.attributes ?? []) {
       if (!isAttributeSourceReference(field.source)) continue;
       const target = contextOf(field.source.entityRef);

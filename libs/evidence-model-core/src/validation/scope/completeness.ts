@@ -28,6 +28,34 @@ export const completenessFindings = (
 
   const graph = createDomainGraph(model);
 
+  for (const context of model.entities) {
+    if (context.category !== 'context' || context.kind !== 'pre_contract')
+      continue;
+    const rounds = graph.negotiationRounds(context.id);
+    const reachable = new Set<string>();
+    for (const { evidence, predecessors } of rounds) {
+      if (predecessors.length) {
+        if (predecessors.some(({ id }) => reachable.has(id)))
+          reachable.add(evidence.id);
+        else
+          add(
+            evidence.id,
+            ': negotiation round must be reachable from a channel entry',
+          );
+      } else if (!context.rootRefs || context.rootRefs.includes(evidence.id)) {
+        reachable.add(evidence.id);
+        if (
+          evidence.subjectMatter !== 'service' &&
+          !graph.subjectMattersOf(evidence.id).length
+        )
+          add(
+            evidence.id,
+            ': channel entry requires a subject Thing reference or subjectMatter: service',
+          );
+      }
+    }
+  }
+
   for (const entity of model.entities) {
     if (
       entity.category === 'context' &&
