@@ -1,6 +1,6 @@
 ---
 title: evidence-acceptance 黑盒验收与契约比对库
-description: v17 验收清单、Bruno 集合、Playwright HTTP 门禁、Prism 响应漂移检测与原生 oasdiff 契约比对。
+description: v18 验收清单、Bruno 集合、Playwright HTTP 门禁、Prism 响应漂移检测与原生 oasdiff 契约比对。
 docType: library
 nxProjects:
   - evidence-acceptance
@@ -20,7 +20,7 @@ covers:
 
 # `evidence-acceptance` 黑盒验收与契约比对库
 
-仅供 Node 使用的 `@evidence/acceptance` 负责序列化 v17 HTTP 验收清单、Bruno 集合及 Arazzo 1.1 工作流、用 Playwright API 执行黑盒门禁，以及调用原生 `oasdiff` 比对契约。包标签为 `layer:orchestration`、`platform:node`、`scope:acceptance`。
+仅供 Node 使用的 `@evidence/acceptance` 负责序列化 v18 HTTP 验收清单、Bruno 集合及 Arazzo 1.1 工作流、用 Playwright API 执行黑盒门禁，以及调用原生 `oasdiff` 比对契约。包标签为 `layer:orchestration`、`platform:node`、`scope:acceptance`。
 
 - 根入口提供套件读写与契约比对；`./runner` 提供 HTTP 执行与参数校验；`./commands` 提供 CLI 的 `runDiff`。
 - 纯内存编译与渲染进程预览使用 [`evidence-acceptance-compiler`](/libraries/evidence-acceptance-compiler)。联合导出 OpenAPI 和验收产物、初始化工作区或生成受管工作流使用 [`evidence-delivery-pipeline`](/libraries/evidence-delivery-pipeline)。
@@ -44,7 +44,7 @@ const report = await runAcceptanceSuite({
 console.log(suite.flows.length, report.passed);
 ```
 
-> **响应漂移默认阻断**：Prism 按发布的 OpenAPI 校验响应。没有发布契约时，v17 清单用 `responseSchemaRef` 查找 `responseSchemas`；`strictDrift: false` 仅将漂移降为提醒，不放宽业务断言。
+> **响应漂移默认阻断**：Prism 按发布的 OpenAPI 校验响应。没有发布契约时，v18 清单用 `responseSchemaRef` 查找 `responseSchemas`；`strictDrift: false` 仅将漂移降为提醒，不放宽业务断言。
 
 ## 2. 常见误用对比（Do / Don't）
 
@@ -60,7 +60,7 @@ console.log(suite.flows.length, report.passed);
 
 ### 3.1 套件渲染与读取（`.`）
 
-- **`renderAcceptanceSuite(projection, options?)`** 序列化 v17 清单，渲染 Bruno 文件、契约索引与 Arazzo 1.1 工作流；返回路径到文件内容的映射，不落盘。
+- **`renderAcceptanceSuite(projection, options?)`** 序列化 v18 清单，渲染 Bruno 文件、契约索引与 Arazzo 1.1 工作流；返回路径到文件内容的映射，不落盘。
 - **`parseSuite` / `readAcceptanceSuite` / `suiteManifest` / `suiteVersion`** 支持从文本或磁盘校验并加载套件，提供清单文件名和版本。
 
 ### 3.2 HTTP 执行器与漂移检测（`@evidence/acceptance/runner` & `.`）
@@ -77,7 +77,7 @@ console.log(suite.flows.length, report.passed);
 
 | 错误 / 报错信息                                                 | 典型触发原因                                                                                     | 修复方向                                                                       |
 | :-------------------------------------------------------------- | :----------------------------------------------------------------------------------------------- | :----------------------------------------------------------------------------- |
-| `Invalid generated acceptance suite`                            | 目录下缺少 `evidence-acceptance.json`，或清单结构不符合 v17 Schema / 步骤捕获顺序有误            | 重新执行 `pnpm evidence export --tests` 刷新交付物                             |
+| `Invalid generated acceptance suite`                            | 目录下缺少 `evidence-acceptance.json`，或清单结构不符合 v18 Schema / 步骤捕获顺序有误            | 重新执行 `pnpm evidence export --tests` 刷新交付物                             |
 | `validateAsOf` / `validateTargetUrl` 抛错                       | `--as-of` 非严格 UTC `Z` 时间戳（如无效日历日期或带偏移），或 `--target` 含 query/fragment       | 传入合法 UTC 时间（如 `2026-03-31T10:00:00Z`）与纯净基础 URL                   |
 | `OasdiffError`                                                  | 未运行 `pnpm api:setup`、本地 `oasdiff` 版本不是 `1.38.0`，或契约比较超时                        | 先执行 `pnpm api:setup` 或通过 `EVIDENCE_OASDIFF_BIN` 指定 `1.38.0` 可执行文件 |
 | `API_MODEL_MISMATCH` / `API_DIFF_INPUT_MISMATCH`                | `compareContracts` / `runDiff` 对比的两个工作区 `modelId` 不同，或混用了模型与 OpenAPI JSON 路径 | 确认基线与目标属于同一模型，且两边同为工作区目录或同为 OpenAPI JSON 入口       |

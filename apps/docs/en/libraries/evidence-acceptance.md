@@ -1,6 +1,6 @@
 ---
 title: evidence-acceptance Library
-description: Node-only v17 acceptance manifests, Bruno collections, Playwright HTTP gates, Prism drift checks, and native oasdiff comparison.
+description: Node-only v18 acceptance manifests, Bruno collections, Playwright HTTP gates, Prism drift checks, and native oasdiff comparison.
 docType: library
 nxProjects:
   - evidence-acceptance
@@ -20,7 +20,7 @@ covers:
 
 # `evidence-acceptance` Library
 
-The Node-only `@evidence/acceptance` library serializes v17 HTTP acceptance manifests, Bruno collections and Arazzo 1.1 workflows, runs Playwright API gates without a browser, and compares OpenAPI contracts with native `oasdiff`. It owns `layer:orchestration`, `platform:node`, and `scope:acceptance`.
+The Node-only `@evidence/acceptance` library serializes v18 HTTP acceptance manifests, Bruno collections and Arazzo 1.1 workflows, runs Playwright API gates without a browser, and compares OpenAPI contracts with native `oasdiff`. It owns `layer:orchestration`, `platform:node`, and `scope:acceptance`.
 
 - The root renders and reads suites and exposes contract comparison. `./runner` exposes HTTP execution and validation; `./commands` exposes the CLI's `runDiff`.
 - For in-memory compilation and renderer previews, use [`evidence-acceptance-compiler`](/en/libraries/evidence-acceptance-compiler). For joint OpenAPI and suite export, workspace setup, or managed workflows, use [`evidence-delivery-pipeline`](/en/libraries/evidence-delivery-pipeline).
@@ -44,7 +44,7 @@ const report = await runAcceptanceSuite({
 console.log(suite.flows.length, report.passed);
 ```
 
-> **Strict drift gate**: Prism validates the response against the released OpenAPI contract. When no release is available, the v17 manifest resolves `responseSchemaRef` in `responseSchemas`. `strictDrift: false` makes drift advisory; business assertions remain mandatory.
+> **Strict drift gate**: Prism validates the response against the released OpenAPI contract. When no release is available, the v18 manifest resolves `responseSchemaRef` in `responseSchemas`. `strictDrift: false` makes drift advisory; business assertions remain mandatory.
 
 ## 2. Common Pitfalls (Do / Don't)
 
@@ -60,7 +60,7 @@ console.log(suite.flows.length, report.passed);
 
 ### 3.1 Suite Rendering and I/O (`.`)
 
-- **`renderAcceptanceSuite(projection, options?)`** serializes v17 and renders Bruno files, an index and Arazzo 1.1 workflows. It returns a map of paths to file contents; it does not write them.
+- **`renderAcceptanceSuite(projection, options?)`** serializes v18 and renders Bruno files, an index and Arazzo 1.1 workflows. It returns a map of paths to file contents; it does not write them.
 - **`parseSuite` / `readAcceptanceSuite` / `suiteManifest` / `suiteVersion`** validate and load manifests from text or disk and expose the manifest name and version.
 
 ### 3.2 HTTP Runner & Drift Detection (`@evidence/acceptance/runner` & `.`)

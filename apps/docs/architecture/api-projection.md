@@ -64,6 +64,13 @@ covers:
 4. 编织超媒体链接：通过 `_links["ev:<actionKey>"]` 暴露后续动作，OpenAPI 描述请求方法与输入 Schema；启用 `asyncAcceptance` 的请求返回 `202 Accepted`、`Location` 与轮询链接 `ev:result`；
 5. 构建并校验超媒体状态迁移网络（`buildApiNetwork` / `validateApiNetwork`）及 OpenAPI 3.1 契约结构（`assertOpenApiContract`）。
 
+### 从上游资源发现已有单据
+
+- 合同与领域锚点通过 `ev:child-<segment>` 暴露下游读取入口；RFP 用 `ev:proposals`，提案用 `ev:contracts` 查看已签合同。提案下的合同索引只返回 ID 和规范 `self` 链接，完整合同仍由合同上下文鉴权。
+- 上下文 `GET` 与创建地址配对。集合按父实例过滤；单例未创建时返回 `404 resource.missing`。例如，跟随合同的 `ev:child-payments` 查看台账，从中选出 `requestState: "open"` 的请求，再以确认方身份读取其 `self` 并跟随 `ev:confirm-payment`。确认动作不挂到合同上。
+- 违约请求通过 `ev:remedy` 查找已有的补偿与移交记录，产物通过 `ev:breached-request` 指回原请求。相互引用的凭证通过 `ev:downstream` / `ev:upstream` 追溯实际实例。
+- 验收跨角色写入前，先由执行者读取前置资源。`follow-hal` 缺少链接就失败，不回退到拼接路径；v18 验收还会断言无权限或已过期的动作链接不出现。
+
 ---
 
 ## 5. 单点契约与切片引用

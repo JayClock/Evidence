@@ -196,16 +196,45 @@ an evidence role use an array, including when one result is visible. Other
 evidence references to a socket use `ev:capability-<socketSegment>`, always an
 array. Changing the provider changes `href` and `name` while preserving the rel.
 
-A modeled breach yields a compensation creation entrance beneath the original
-request and a separate canonical resource URI for later reads and confirmations.
-A typed escalation models a hand-off record for the named remedy.
-Each conditional affordance carries its `breachBranch` in the projection. Response examples omit those actions. Use
-`resolveRuntimeHypermedia` with separate availability and URI binding decisions
-for navigation and commands. An action appears when the owner confirms its
-availability and resolves its URI variables. Write handlers must recheck
-eligibility. A story step that executes an exception command identifies the
-breached request step through `basedOn` or a path parameter's `stepRef`. The
-compiler rejects ambiguous branches.
+### Downstream reads
+
+| From                             | Relation                                 | Read target                                                                                            |
+| -------------------------------- | ---------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| Contract                         | `ev:child-<requestSegment>`              | The contract's request ledger, or its singleton request once created                                   |
+| Domain anchor                    | `ev:child-<segment>`                     | The anchor's RFP or standalone proposal collection or singleton                                        |
+| RFP                              | `ev:proposals`                           | The proposal list or singleton scoped to the RFP; an array if several proposal types are modeled       |
+| Proposal                         | `ev:contracts` (array)                   | Read indexes for contracts actually signed from the proposal                                           |
+| Request                          | `ev:confirmations` (array)               | Confirmation lists or existing local singletons; `ev:result` links to the canonical confirmation items |
+| Breached request                 | `ev:remedy` (array)                      | Canonical compensation requests and hand-offs that were actually created                               |
+| Compensation request or hand-off | `ev:breached-request`                    | The original breached request                                                                          |
+| Chained evidence                 | `ev:downstream` / `ev:upstream` (arrays) | Concrete downstream evidence and its causal predecessors                                               |
+
+A contextual `GET` is published with its creation operation when the model
+exposes a local singleton or collection. Collections are filtered by the parent instance and
+can be empty; an uncreated singleton returns `404 resource.missing`, not
+`route.missing`. Created items still advertise their canonical `self` URI.
+Proposal-scoped contract indexes are readable by the channel's played parties
+and expose only the contract ID and canonical link. Full contract details
+still require a role in the Contract Context.
+
+For example, read a contract, follow `ev:child-payments`, and select an item
+with `requestState: "open"` in the ledger. Read that item's `self` as the
+confirming party and follow `ev:confirm-payment` to POST the confirmation.
+The contract never exposes the request's confirm action itself.
+
+A modeled breach exposes compensation and hand-off reads under the original
+request through `ev:child-compensations-<segment>` and `ev:child-handoffs-<segment>`.
+The conditional `ev:compensate-*` and `ev:escalate-*` actions appear only if the
+request is breached and the caller can execute that action. Static response
+examples omit those actions. POST handlers still recheck eligibility. Story
+steps identify the breached request through `basedOn` or a path parameter's
+`stepRef`; the compiler rejects ambiguous branches.
+
+Acceptance manifests (v18) assert both required and forbidden HAL relations.
+For a role change or newly available breach action, the compiler inserts a GET
+as the acting party before the POST. `follow-hal` fails if its link is missing;
+Bruno and the HTTP runner do not reconstruct a missing action URI. A delegated
+callback with no readable predecessor uses its explicitly modeled entry instead.
 
 ## Field ownership
 

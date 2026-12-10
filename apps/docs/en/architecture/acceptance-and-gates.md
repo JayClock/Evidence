@@ -28,7 +28,7 @@ import { withBase } from 'vitepress'
 Three packages take a validated model and its projected contract from in-memory stories to published artifacts and executable HTTP gates:
 
 - [`evidence-acceptance-compiler`](/en/libraries/evidence-acceptance-compiler) is a browser-safe projection. It compiles story flows, rule counterexamples, and technical rejection checks without I/O or subprocesses.
-- [`evidence-acceptance`](/en/libraries/evidence-acceptance) is Node-only. It renders and reads v17 suites and Bruno files, runs HTTP gates, and compares contracts.
+- [`evidence-acceptance`](/en/libraries/evidence-acceptance) is Node-only. It renders and reads v18 suites and Bruno files, runs HTTP gates, and compares contracts.
 - [`evidence-delivery-pipeline`](/en/libraries/evidence-delivery-pipeline) is Node-only. It composes OpenAPI and acceptance exports, guards workspace revisions, and manages CI and navigation files for the CLI and desktop services.
 
 ---
@@ -73,7 +73,7 @@ Three packages take a validated model and its projected contract from in-memory 
 
 1. **Black-box HTTP runner (`runner/playwright/`)**
    - Playwright API Testing runs isolated flows and tier dependencies without installing browsers. It follows `Location` and HAL links and polls `ev:result` with `expect.poll`.
-   - Prism validates status, media type, headers and body against the published OpenAPI document. Without it, v17 resolves the deduplicated `responseSchemas` table for payload checks.
+   - Prism validates status, media type, headers and body against the published OpenAPI document. Without it, v18 resolves the deduplicated `responseSchemas` table for payload checks.
    - Scoped dependencies use stateful OpenAPIBackend stubs unless addressed through `--stub-map`.
 2. **Regression & DoD gates (`suite/selection.ts`)**
    - **`regression`** runs the baseline flows. **`dod`** runs new or changed flows and flows tagged `dod`, using wire fingerprints that include resolved response schemas.
