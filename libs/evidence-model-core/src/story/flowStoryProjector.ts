@@ -165,7 +165,10 @@ export function projectModelStories(
   );
   const primary =
     flows.find(({ flowId }) => flowId === preferredFlowId) ??
-    flows.find(({ kind, forkedFrom }) => kind === 'primary' && !forkedFrom) ??
+    flows.find(
+      ({ kind, forkedFrom, journey }) =>
+        kind === 'primary' && !forkedFrom && !journey,
+    ) ??
     flows[0];
   const projected = (allFlows ? flows : primary ? [primary] : []).map(
     (flow) => ({ flow, projection: projectStoryFacts(flow, model) }),
@@ -345,14 +348,22 @@ export const projectStoryFacts = (
     }
   }
 
-  const local = ordered.filter(({ origin }) => origin === 'local');
+  const local = ordered.filter(
+    ({ origin }) => trace.journey || origin === 'local',
+  );
   const localIndexes = new Map(
     local.map((step, index) => [step.sequence, index + 1]),
   );
   const directlyUsed = new Set(local.flatMap(({ basedOn }) => basedOn));
   const summaries = new Map<
     string,
-    { storyId: string; title: string; alias?: string; receipts: string[] }
+    {
+      storyId: string;
+      title: string;
+      alias?: string;
+      receipts: string[];
+      steps: { stepId: string; label: string }[];
+    }
   >();
   function summarize(storyId: string, alias?: string, through?: string) {
     const candidates = ordered.filter(
@@ -375,6 +386,10 @@ export const projectStoryFacts = (
         storyId,
       ...(alias && { alias }),
       receipts: [...new Set(keys.map(({ entityLabel }) => entityLabel))],
+      steps: keys.map(({ stepId, entityLabel }) => ({
+        stepId,
+        label: entityLabel,
+      })),
     });
   }
   for (const prerequisite of trace.prerequisites ?? [])
@@ -596,7 +611,7 @@ export const projectStoryFacts = (
       priorScenes.set(scene.stepIndex, scene);
       return scene;
     })
-    .filter(({ origin }) => origin === 'local');
+    .filter(({ origin }) => trace.journey || origin === 'local');
   return {
     source,
     prefixProgress,

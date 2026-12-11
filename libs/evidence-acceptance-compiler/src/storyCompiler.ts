@@ -3,6 +3,7 @@ import {
   equalJsonData,
   type DomainModelDocument,
   type RuleAST,
+  type StoryCallFrame,
   type WorkspaceAcceptanceConfig,
 } from '@evidence/schema';
 import {
@@ -54,8 +55,12 @@ export class AcceptanceCompileError extends Error {
     readonly reason: string,
     readonly kind: StoryReadinessGapKind,
     readonly fieldName?: string,
+    readonly callStack?: readonly StoryCallFrame[],
   ) {
-    super(`ACCEPTANCE_INVALID: ${ref}: ${reason}`);
+    const calls = callStack
+      ?.map(({ parentStoryId, slotStepId }) => `${parentStoryId}#${slotStepId}`)
+      .join(' > ');
+    super(`ACCEPTANCE_INVALID: ${ref}${calls ? ` (${calls})` : ''}: ${reason}`);
   }
 }
 
@@ -87,7 +92,28 @@ const fieldPath = (name: string): string => `$[${JSON.stringify(name)}]`;
 const hasRepresentation = (status: number): boolean =>
   [200, 201, 202].includes(status);
 
-export function projectStory(
+export function projectStory(...args: Parameters<typeof projectStoryInternal>) {
+  try {
+    return projectStoryInternal(...args);
+  } catch (error) {
+    if (error instanceof AcceptanceCompileError) {
+      const calls = args[1].steps.find(
+        ({ ref }) => ref === error.ref,
+      )?.callStack;
+      if (calls)
+        throw new AcceptanceCompileError(
+          error.ref,
+          error.reason,
+          error.kind,
+          error.fieldName,
+          calls,
+        );
+    }
+    throw error;
+  }
+}
+
+function projectStoryInternal(
   model: DomainModelDocument,
   story: BoundStoryFlow,
   tags: readonly string[] | undefined,

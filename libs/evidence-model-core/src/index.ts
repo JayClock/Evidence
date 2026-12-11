@@ -55,6 +55,7 @@ export {
   resolveStorySteps,
   resolveStoryFixtures,
   resolveStory,
+  resolveJourney,
   computeStepHash,
   type ResolvedStoryStep,
   type ResolvedStoryFixture,
@@ -75,6 +76,7 @@ export {
 export type {
   FlowFixtureTrace,
   FlowScenarioTrace,
+  EntityStoryRef,
   FlowStepTrace,
 } from './trace/types.js';
 export {

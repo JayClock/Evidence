@@ -6,6 +6,7 @@ import {
   type DomainModelDocument,
   type DomainModelManifest,
   type DomainStoryAST,
+  type DomainJourneyAST,
   type EntityAST,
   type RelationshipAST,
   type RuleAST,
@@ -21,6 +22,7 @@ export const MODEL_SOURCE_TREES = [
   'relationships',
   'rules',
   'stories',
+  'journeys',
 ] as const;
 
 /** Sibling trees that are not model sources; the adapter never rewrites them. */
@@ -92,7 +94,12 @@ const slugOf = (id: string): string => {
   return fileNameSegment(tail);
 };
 
-type ModelItem = EntityAST | RelationshipAST | RuleAST | DomainStoryAST;
+type ModelItem =
+  | EntityAST
+  | RelationshipAST
+  | RuleAST
+  | DomainStoryAST
+  | DomainJourneyAST;
 
 const relativePathFor = (item: ModelItem): string => {
   if (item.type === 'entity') {
@@ -106,6 +113,7 @@ const relativePathFor = (item: ModelItem): string => {
   }
 
   if (item.type === 'story') return `stories/story--${slug}.json`;
+  if (item.type === 'journey') return `journeys/journey--${slug}.json`;
 
   return `${MODEL_SOURCE_TREES[2]}/rule--${slug}.json`;
 };
@@ -193,6 +201,7 @@ export function serializeDomainModel(
     ...document.relationships,
     ...document.rules,
     ...document.stories,
+    ...document.journeys,
   ]);
   const files: ModelSourceFile[] = [
     {
@@ -206,6 +215,7 @@ export function serializeDomainModel(
     document.relationships,
     document.rules,
     document.stories,
+    document.journeys,
   ]) {
     const treeFiles = items
       .map((item) => ({
@@ -310,6 +320,9 @@ export function parseModelSourceFiles(
       case 'story':
         document.stories.push(parsed as unknown as DomainStoryAST);
         break;
+      case 'journey':
+        document.journeys.push(parsed as unknown as DomainJourneyAST);
+        break;
       case 'rule':
         document.rules.push(parsed as unknown as RuleAST);
         break;
@@ -332,7 +345,7 @@ export function parseModelSourceFiles(
       issues.push({
         path: MODEL_MANIFEST_PATH,
         code: MODEL_VERSION_ISSUE_CODE,
-        message: `FM schemaVersion must be '${FM_SCHEMA_VERSION}', found ${JSON.stringify(manifest.schemaVersion)}. Migrate each story to primaryContextRef and move technical rejections to acceptance or rule counterexamples.`,
+        message: `FM schemaVersion must be '${FM_SCHEMA_VERSION}', found ${JSON.stringify(manifest.schemaVersion)}. Split stories by context and use prerequisites or journey role bindings to compose them.`,
       });
   }
 

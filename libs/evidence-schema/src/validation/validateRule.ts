@@ -16,6 +16,7 @@ export const validateRules = (
   ctx: RefinementCtx,
 ): void => {
   const stories = new Map(document.stories.map((story) => [story.id, story]));
+  const journeys = new Set(document.journeys.map(({ id }) => id));
   for (const [position, rule] of document.rules.entries()) {
     const path = ['rules', position] as Path;
     if (!isContextEntity(entityOf(index, rule.contextRef))) {
@@ -57,7 +58,11 @@ export const validateRules = (
     }
     for (const [index, example] of (rule.counterexamples ?? []).entries()) {
       const story = stories.get(example.storyId);
-      if (!story?.steps.some(({ id }) => id === example.atStepId))
+      // Journey targets are checked alongside their expansion.
+      if (
+        !journeys.has(example.storyId) &&
+        !story?.steps.some(({ id }) => id === example.atStepId)
+      )
         addIssue(
           ctx,
           'rule.counterexample.unresolved',

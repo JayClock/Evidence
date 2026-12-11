@@ -123,6 +123,7 @@ export interface StoryPrerequisiteFacts {
   readonly title: string;
   readonly alias?: string;
   readonly receipts: readonly string[];
+  readonly steps?: readonly { stepId: string; label: string }[];
 }
 
 export interface BusinessStoryProjection {

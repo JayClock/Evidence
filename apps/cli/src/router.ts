@@ -44,8 +44,8 @@ function createCli(context: CommandContext): CAC {
     .option('--json', 'Machine-readable report')
     .action((options: CommandOptions) => checkCommand(options, context));
   cli
-    .command('story', 'Project declared flow scenarios into business stories')
-    .option('--flow <id>', 'Filter by exact flow ID')
+    .command('story', 'Project single-context stories and composed journeys')
+    .option('--flow <id>', 'Filter by exact story or journey ID')
     .option('--format <type>', 'Output format: markdown | json | text', {
       default: 'markdown',
     })

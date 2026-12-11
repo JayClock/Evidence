@@ -4,6 +4,7 @@ import {
   compareText,
   equalJsonData,
   canonicalStepRef,
+  resolveJourneyLineage,
   isTimestampText,
   timeAttributeOf,
   type DomainModelDocument,
@@ -73,17 +74,42 @@ export function deriveNegativeFlows(
   const covered = new Set<string>();
   const graph = createDomainGraph(model);
   const flowIds = new Set(authored.map(({ id }) => id));
+  const journeyIds = new Set(model.journeys.map(({ id }) => id));
+  const lineage = new Map<string, ReturnType<typeof resolveJourneyLineage>>();
+  const keyOf = (flowId: string, ref: string) => `${flowId}:${ref}`;
   const counterexamples = new Map<
     string,
-    { ruleRef: string; example: RuleCounterexample }[]
+    {
+      ruleRef: string;
+      example: RuleCounterexample;
+      resolveRef: (ref: string) => string;
+    }[]
   >();
   for (const { id: ruleRef, counterexamples: examples } of model.rules) {
     for (const example of examples ?? []) {
       if (!flowIds.has(example.storyId)) continue;
-      const ref = canonicalStepRef(example.storyId, example.atStepId);
-      const group = counterexamples.get(ref) ?? [];
-      group.push({ ruleRef, example });
-      counterexamples.set(ref, group);
+      let target;
+      if (journeyIds.has(example.storyId)) {
+        if (!lineage.has(example.storyId))
+          lineage.set(
+            example.storyId,
+            resolveJourneyLineage(model, example.storyId),
+          );
+        target = lineage
+          .get(example.storyId)!
+          .steps.find(({ step }) => step.id === example.atStepId);
+        if (!target) continue;
+      }
+      const resolveRef =
+        target?.resolveRef ??
+        ((ref: string) => canonicalStepRef(example.storyId, ref));
+      const key = keyOf(
+        example.storyId,
+        target?.ref ?? resolveRef(example.atStepId),
+      );
+      const group = counterexamples.get(key) ?? [];
+      group.push({ ruleRef, example, resolveRef });
+      counterexamples.set(key, group);
     }
   }
   const derived: AcceptanceFlow[] = [];
@@ -300,12 +326,11 @@ export function deriveNegativeFlows(
           steps: [...prefix, negative],
         });
       }
-      const examples = counterexamples.get(source.ref);
-      for (const { ruleRef, example } of examples ?? []) {
+      const examples = counterexamples.get(keyOf(flow.id, source.ref));
+      for (const { ruleRef, example, resolveRef } of examples ?? []) {
         if (example.storyId !== flow.id) continue;
         const dependencies =
-          example.basedOn?.map((ref) => canonicalStepRef(flow.id, ref)) ??
-          source.dependencies;
+          example.basedOn?.map(resolveRef) ?? source.dependencies;
         const unknown = dependencies.find((ref) => !ids.has(ref));
         if (unknown)
           compilerFail(
@@ -335,7 +360,7 @@ export function deriveNegativeFlows(
         );
       }
       if (examples?.[0]?.example.storyId === flow.id)
-        counterexamples.delete(source.ref);
+        counterexamples.delete(keyOf(flow.id, source.ref));
       for (const capability of route.capabilities) {
         for (const error of capability.errors) {
           const key = `${capability.roleKey}.${capability.operation}`;

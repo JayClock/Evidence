@@ -3,7 +3,8 @@ import type {
   StoryFactOrigin,
   StoryPrerequisite,
   StoryKind,
-  EvidenceKind,
+  StoryWorkObjectKind,
+  StoryCallFrame,
 } from '@evidence/schema';
 
 import type {
@@ -14,7 +15,7 @@ import type {
 
 export interface StepFingerprintInput {
   readonly entityId: string;
-  readonly entityKind: EvidenceKind;
+  readonly entityKind: StoryWorkObjectKind;
   readonly actorRef: string;
   readonly activity: string;
   readonly targetActorRef?: string;
@@ -32,6 +33,7 @@ export interface FlowStepTrace extends StepFingerprintInput {
   readonly origin: StoryFactOrigin;
   readonly prerequisiteAlias?: string;
   readonly sequence: number;
+  readonly callStack?: readonly StoryCallFrame[];
   readonly stepHash: string;
   readonly entityLabel: string;
   readonly contextRef?: string;
@@ -53,11 +55,21 @@ export interface FlowFixtureTrace {
   readonly values: Readonly<Record<string, unknown>>;
 }
 
+export interface EntityStoryRef {
+  readonly flowId: string;
+  readonly title: string;
+  readonly sequence: number;
+  readonly stepNumber: number;
+  readonly stepId: string;
+  readonly journey?: true;
+}
+
 export interface FlowScenarioTrace {
   readonly flowId: string;
   readonly flowTitle: string;
   readonly kind: StoryKind;
   readonly source?: 'structural' | 'authored';
+  readonly journey?: true;
   readonly prefixProgress?: FlowPrefixProgress;
   readonly gapSlots?: readonly FlowGapSlot[];
   readonly primaryContextRef?: string;

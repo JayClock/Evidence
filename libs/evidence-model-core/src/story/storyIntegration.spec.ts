@@ -75,6 +75,10 @@ describe('M1 trace to M2 story integration', () => {
         const byStep = new Map(
           scenes.map(({ stepId, narrative }) => [stepId, narrative]),
         );
+        if (flowId === 'order-from-quotation-procurement-negotiation') {
+          expect(byStep.get('quote')?.prose).toContain('12.50元');
+          continue;
+        }
         for (const [stepId, terms] of [
           ['pay', ['快捷支付渠道', '《支付凭证》']],
           ['deliver', ['仓储履约服务', '《发货单》']],
@@ -84,8 +88,6 @@ describe('M1 trace to M2 story integration', () => {
           expect(narration?.status).toBe(status);
           for (const term of terms) expect(narration?.prose).toContain(term);
         }
-        if (flowId === 'order-from-quotation')
-          expect(byStep.get('quote')?.prose).toContain('12.50元');
         expect(
           scenes.map(({ narrative }) => narrative.prose).join('\n'),
         ).not.toMatch(

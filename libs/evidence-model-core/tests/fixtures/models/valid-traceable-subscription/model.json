@@ -1,6 +1,6 @@
 {
   "type": "fm_model",
-  "schemaVersion": "12.0",
+  "schemaVersion": "13.0",
   "id": "traceable-subscription",
   "name": "可追溯内容订阅履约模型",
   "version": "4.0.0",

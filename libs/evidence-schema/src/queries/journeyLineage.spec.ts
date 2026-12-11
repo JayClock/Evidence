@@ -9,7 +9,10 @@ import {
 
 const fixture = loadFixtureModel();
 function entity(key: string) {
-  return fixture.entities.find((item) => item.key === key)!;
+  const item = fixture.entities.find((candidate) => candidate.key === key);
+  if (!item || !('contextRef' in item))
+    throw new Error(`unknown contextual entity '${key}'`);
+  return item;
 }
 const pay = entity('request.payment');
 const role = entity('role.payment-proof');
@@ -111,7 +114,7 @@ describe('journey lineage', () => {
     expect(steps[4]!.resolveRef('first')).toBe(steps[2]!.ref);
   });
 
-  it.each([
+  it.each<Partial<DomainJourneyAST['roleBindings'][number]>>([
     { slotStepRef: 'pay' },
     { returnStepId: 'absent' },
     { inputBindings: {} },

@@ -1,6 +1,6 @@
 {
   "type": "fm_model",
-  "schemaVersion": "12.0",
+  "schemaVersion": "13.0",
   "id": "shared-evidence-performance",
   "name": "季度与年度共享收入凭证",
   "version": "1.0.0",

@@ -1,12 +1,18 @@
 import {
   buildStoryFlowGroups,
   resolveStory,
+  resolveJourney,
   storyStepRole,
   type FlowSegmentRole,
   type ResolvedStoryFixture,
   type ResolvedStoryStep,
 } from '@evidence/model-core';
 import { indexStoryRoutes, selectStepRoute } from '@evidence/fulfillment';
+import {
+  isStoryEvidenceSlot,
+  type DomainJourneyAST,
+  type StoryCallFrame,
+} from '@evidence/schema';
 import type {
   DomainModelDocument,
   DomainStoryAST,
@@ -31,6 +37,8 @@ export interface BoundStoryStep {
   workObjectLabel: string;
   origin: StoryFactOrigin;
   prerequisiteAlias?: string;
+  callStack?: readonly StoryCallFrame[];
+  slot?: true;
   role: FlowSegmentRole;
   expectedStatus: number;
   route: DeliveryRoute | null;
@@ -45,6 +53,9 @@ export interface BoundStoryFlow {
   kind: StoryKind;
   primaryContextRef: string;
   rootStoryId: string;
+  template?: true;
+  inputEntities?: ReadonlyMap<string, string>;
+  journey?: true;
   depth: number;
   crossContextFromParent: boolean;
   prerequisiteRefs: readonly StoryPrerequisite[];
@@ -108,6 +119,10 @@ export function bindStoryFlowsToRoutes(
 ): BoundStoryFlow[] {
   const labels = new Map(model.entities.map(({ id, label }) => [id, label]));
   const { commands } = indexStoryRoutes(model, routes);
+  const stories = new Map(model.stories.map((story) => [story.id, story]));
+  const slotIds = new Set(
+    model.entities.filter(isStoryEvidenceSlot).map(({ id }) => id),
+  );
   const flows: BoundStoryFlow[] = [];
   function bind(
     story: DomainStoryAST,
@@ -115,16 +130,17 @@ export function bindStoryFlowsToRoutes(
       BoundStoryFlow,
       'rootStoryId' | 'depth' | 'crossContextFromParent' | 'forkSequence'
     >,
+    journey?: DomainJourneyAST,
   ) {
     let resolved: ResolvedStoryStep[];
     let resolvedFixtures: ResolvedStoryFixture[];
     let lineageError: string | undefined;
     try {
-      ({ steps: resolved, fixtures: resolvedFixtures } = resolveStory(
-        model,
-        story.id,
-      ));
+      ({ steps: resolved, fixtures: resolvedFixtures } = journey
+        ? resolveJourney(model, journey.id)
+        : resolveStory(model, story.id));
     } catch (error) {
+      if (journey) return; // Invalid draft journeys are reported by model validation.
       // The prefix is unknown. Show local authored steps and the broken anchor on each gap.
       lineageError = error instanceof Error ? error.message : String(error);
       const local = {
@@ -141,6 +157,19 @@ export function bindStoryFlowsToRoutes(
     const preceding = new Map(
       resolvedFixtures.map(({ ref, workObjectRef }) => [ref, workObjectRef]),
     );
+    const inputEntities = new Map<string, string>();
+    let template = false;
+    if (!journey) {
+      for (const { storyId, ref, workObjectRef } of resolved) {
+        const ownerInputs = stories.get(storyId)?.inputs ?? [];
+        const prefix = ref.slice(0, ref.indexOf('#'));
+        for (const { id, entityRef } of ownerInputs) {
+          inputEntities.set(`${prefix}#${id}`, entityRef);
+          preceding.set(`${prefix}#${id}`, entityRef);
+        }
+        if (ownerInputs.length || slotIds.has(workObjectRef)) template = true;
+      }
+    }
     const steps = resolved.map((source): BoundStoryStep => {
       const {
         sequence,
@@ -153,9 +182,12 @@ export function bindStoryFlowsToRoutes(
         origin,
         prerequisiteAlias,
       } = source;
+      const slot = slotIds.has(workObjectRef);
       const binding = lineageError
         ? { route: null, bindingError: lineageError }
-        : bindStep(source, commands.get(workObjectRef) ?? [], preceding);
+        : slot
+          ? { route: null }
+          : bindStep(source, commands.get(workObjectRef) ?? [], preceding);
       preceding.set(ref, workObjectRef);
       return {
         sequence,
@@ -169,6 +201,8 @@ export function bindStoryFlowsToRoutes(
         workObjectLabel: labels.get(workObjectRef) ?? workObjectRef,
         origin,
         prerequisiteAlias,
+        ...(source.callStack && { callStack: source.callStack }),
+        ...(slot && { slot: true }),
         role: storyStepRole(story.kind, source),
         expectedStatus:
           binding.route?.responses.find(
@@ -179,8 +213,10 @@ export function bindStoryFlowsToRoutes(
       };
     });
     flows.push({
-      storyId: story.id,
-      title: story.title,
+      storyId: journey?.id ?? story.id,
+      title: journey?.title ?? story.title,
+      ...(journey && { journey: true }),
+      ...(template && { template: true, inputEntities }),
       kind: story.kind,
       primaryContextRef: story.primaryContextRef,
       prerequisiteRefs: story.prerequisites ?? [],
@@ -200,6 +236,15 @@ export function bindStoryFlowsToRoutes(
       crossContextFromParent: false,
     });
     for (const branch of branches) bind(branch.story, branch);
+  }
+  for (const journey of model.journeys) {
+    const root = stories.get(journey.rootStoryId);
+    if (root)
+      bind(
+        root,
+        { rootStoryId: root.id, depth: 0, crossContextFromParent: false },
+        journey,
+      );
   }
   return flows;
 }
@@ -241,7 +286,7 @@ export interface DeliveryStoryStepBinding
 }
 
 export interface DeliveryStoryFlow
-  extends Omit<BoundStoryFlow, 'steps' | 'fixtures'> {
+  extends Omit<BoundStoryFlow, 'steps' | 'fixtures' | 'inputEntities'> {
   readonly domainSeedEntityRefs?: readonly string[];
   readonly steps: readonly DeliveryStoryStepBinding[];
 }

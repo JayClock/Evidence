@@ -15,6 +15,7 @@ export interface CompiledModelDocument {
   relationships: DomainModelDocument['relationships'];
   rules: DomainModelDocument['rules'];
   stories: DomainModelDocument['stories'];
+  journeys: DomainModelDocument['journeys'];
 }
 
 const byId = <TItem extends { id: string }>(items: readonly TItem[]): TItem[] =>
@@ -32,4 +33,5 @@ export const compiledDocument = (
   relationships: byId(model.relationships),
   rules: byId(model.rules),
   stories: byId(model.stories),
+  journeys: byId(model.journeys),
 });

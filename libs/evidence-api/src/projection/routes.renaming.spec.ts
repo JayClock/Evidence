@@ -38,7 +38,7 @@ it('renames a domain party and keeps authored captures, inherited bindings and s
       type: 'story',
       id: 'main',
       kind: 'primary',
-      primaryContextRef: identities['contract-context']!,
+      primaryContextRef: identities['a-channel']!,
       title: '签约',
       fixtures: [
         {
@@ -59,7 +59,7 @@ it('renames a domain party and keeps authored captures, inherited bindings and s
       type: 'story',
       id: 'late',
       kind: 'breach_branch',
-      primaryContextRef: identities['contract-context']!,
+      primaryContextRef: identities['a-channel']!,
       title: '再次征询',
       forkedFrom: { storyId: 'main', stepId: brief.id },
       steps: [

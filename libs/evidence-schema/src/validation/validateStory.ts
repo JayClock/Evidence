@@ -117,14 +117,11 @@ export function validateStories(
     const inputs = new Set<string>();
     for (const [index, input] of (story.inputs ?? []).entries()) {
       const entity = entities.get(input.entityRef);
-      if (
-        !isStoryWorkObject(entity) ||
-        entity.contextRef === story.primaryContextRef
-      )
+      if (!isStoryWorkObject(entity))
         report(
           'story.reference',
           ['inputs', index, 'entityRef'],
-          'expected an evidence work object from another context',
+          'expected an evidence work object for this input',
         );
       inputs.add(`${story.id}#${input.id}`);
     }

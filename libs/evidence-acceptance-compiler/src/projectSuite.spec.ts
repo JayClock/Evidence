@@ -481,7 +481,18 @@ it('selects proposal signing from example causality and captures business-named 
       edge.sourceRef === '0d26abae-2c9c-5122-a989-fc0c6f98f345' &&
       edge.targetRef === '453022f2-8c60-5ac9-aec0-e31038c1d46d',
   )!.sourceCardinality = { min: 0, max: 'many' };
-  for (const step of model.stories[0]!.steps) step.sequence += 2;
+  const payment = model.stories[0]!;
+  const channel = model.entities.find(
+    (entity) => entity.category === 'context' && entity.kind === 'pre_contract',
+  )!;
+  const negotiation = {
+    ...payment,
+    id: 'negotiation',
+    primaryContextRef: channel.id,
+    steps: [] as typeof payment.steps,
+  };
+  payment.prerequisites = [{ storyId: negotiation.id }];
+  model.stories.push(negotiation);
   for (const [entityRef, label, role, parent] of [
     [
       '453022f2-8c60-5ac9-aec0-e31038c1d46d',
@@ -496,7 +507,7 @@ it('selects proposal signing from example causality and captures business-named 
       'opened',
     ],
   ] as const) {
-    model.stories[0]!.steps.push({
+    negotiation.steps.push({
       id: label,
       sequence: parent ? 2 : 1,
       workObjectRef: entityRef,
@@ -512,11 +523,11 @@ it('selects proposal signing from example causality and captures business-named 
     });
   }
   Object.assign(getStep(model, '99473381-f84a-57cd-a9e8-8d41c8866698'), {
-    basedOn: ['offered'],
+    basedOn: ['negotiation#offered'],
     actorRef: '2a8d52bd-3a76-5cfc-add2-03ddf66ada86',
   });
   const projection = projectAcceptanceTests(model);
-  const flow = projection.flows[0]!;
+  const flow = projection.flows.find(({ id }) => id === payment.id)!;
   const steps = flow.steps.filter(({ route }) => route.method === 'POST');
   expect(steps.map((step) => step.route.purpose)).toEqual([
     'open',

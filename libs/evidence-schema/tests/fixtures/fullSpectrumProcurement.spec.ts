@@ -20,6 +20,7 @@ const model: DomainModelDocument = {
   relationships: sources('relationships'),
   rules: sources('rules'),
   stories: sources('stories'),
+  journeys: [],
 };
 
 describe('full-spectrum procurement golden model', () => {

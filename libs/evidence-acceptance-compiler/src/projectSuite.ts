@@ -185,7 +185,12 @@ export function projectAcceptanceTests(
       : bound.filter((flow) => flow.storyId === storyId);
   if (storyId !== undefined && !selected.length)
     compilerFail(storyId, 'unknown story');
-  const tags = new Map(model.stories.map((story) => [story.id, story.tags]));
+  const tags = new Map(
+    [...model.stories, ...model.journeys].map((story) => [
+      story.id,
+      story.tags,
+    ]),
+  );
   const graph = createDomainGraph(model);
   const schemas = new Map<string, Record<string, unknown> | undefined>();
   const responseSchemaOf = (entityKey: string) => {
@@ -216,6 +221,29 @@ export function projectAcceptanceTests(
       ),
     );
   const flows = compiled.flatMap(({ flow }) => (flow ? [flow] : []));
+  const executable = new Set(flows.map(({ id }) => id));
+  const journeys = new Map(
+    model.journeys.map((journey) => [journey.id, journey]),
+  );
+  for (const flow of flows) {
+    const parent = flow.parentFlowId;
+    if (!parent || executable.has(parent)) continue;
+    const journey = journeys.get(flow.id);
+    if (!journey) continue;
+    const bindings = new Set(
+      journey.roleBindings.map((binding) => JSON.stringify(binding)),
+    );
+    const parentJourney = model.journeys.find(
+      (other) =>
+        other.rootStoryId === parent &&
+        executable.has(other.id) &&
+        other.roleBindings.every((binding) =>
+          bindings.has(JSON.stringify(binding)),
+        ),
+    );
+    if (parentJourney) flow.parentFlowId = parentJourney.id;
+    else delete flow.parentFlowId;
+  }
   const exampleValues = new Map<string, Record<string, unknown>>();
   for (const { flow, exampleValues: values } of compiled) {
     if (!flow || !values) continue;
@@ -228,7 +256,16 @@ export function projectAcceptanceTests(
   const storyReadiness = compiled.map(({ readiness }) => readiness);
   const storyGraph = buildStoryDependencyGraph(model.stories);
   const dependenciesOf: FlowDependencies = (flow) => {
-    if (flow.origin === 'authored') return storyGraph.inNeighbors(flow.id);
+    if (flow.origin === 'authored') {
+      if (storyGraph.hasNode(flow.id)) return storyGraph.inNeighbors(flow.id);
+      const journey = selected.find(({ storyId }) => storyId === flow.id);
+      return journey
+        ? [
+            journey.rootStoryId,
+            ...(flow.parentFlowId ? [flow.parentFlowId] : []),
+          ]
+        : [];
+    }
     return flow.parentFlowId === undefined ? [] : [flow.parentFlowId];
   };
   for (const flow of selectSmokeFlows(flows, dependenciesOf))
@@ -293,10 +330,11 @@ export function projectAcceptanceTests(
     exampleValues,
     storyReadiness,
     partialStories: storyReadiness.filter(
-      (story) => !story.fullyReady && story.compiledPrefixLength > 0,
+      (story) =>
+        !story.template && !story.fullyReady && story.compiledPrefixLength > 0,
     ),
     incompleteStories: storyReadiness.filter(
-      (story) => story.compiledPrefixLength === 0,
+      (story) => !story.template && story.compiledPrefixLength === 0,
     ),
     networkCoverage: networkCoverageOf(projection.network, flows),
   };

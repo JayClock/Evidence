@@ -23,7 +23,11 @@ export interface FlowGapSlot {
   readonly suggestedPrompt: string;
 }
 
-export type FlowStepStatus = 'compiled' | 'frontier' | 'waiting_upstream';
+export type FlowStepStatus =
+  | 'compiled'
+  | 'fragment'
+  | 'frontier'
+  | 'waiting_upstream';
 export interface FlowPrefixProgress {
   readonly compiledCount: number;
   readonly totalCount: number;

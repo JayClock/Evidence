@@ -195,6 +195,9 @@ export const selectScope = (
               members.has(step.workObjectRef) &&
               (!step.targetActorRef || members.has(step.targetActorRef)),
           ) &&
+          (story.inputs ?? []).every(({ entityRef }) =>
+            members.has(entityRef),
+          ) &&
           (!story.forkedFrom?.triggerRuleRef ||
             members.has(story.forkedFrom.triggerRuleRef)),
       )
@@ -205,11 +208,27 @@ export const selectScope = (
   do {
     count = eligible.size;
     for (const story of model.stories)
-      if (story.forkedFrom && !eligible.has(story.forkedFrom.storyId))
+      if (
+        (story.forkedFrom && !eligible.has(story.forkedFrom.storyId)) ||
+        story.prerequisites?.some(({ storyId }) => !eligible.has(storyId))
+      )
         eligible.delete(story.id);
   } while (count !== eligible.size);
   return {
     stories: model.stories.filter((story) => eligible.has(story.id)),
+    journeys: model.journeys.filter(
+      (journey) =>
+        eligible.has(journey.rootStoryId) &&
+        Object.values(journey.prerequisiteOverrides ?? {}).every((id) =>
+          eligible.has(id),
+        ) &&
+        (journey.roleBindings ?? []).every(
+          ({ slotStepRef, providerStoryId }) =>
+            eligible.has(providerStoryId) &&
+            (!slotStepRef.includes('#') ||
+              eligible.has(slotStepRef.split('#')[0]!)),
+        ),
+    ),
     manifest: { ...model.manifest, entryContextRefs: [...scopeRefs] },
     entities: model.entities.filter((entity) => members.has(entity.id)),
     relationships: relations,

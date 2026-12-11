@@ -1,7 +1,7 @@
 import {
   compareText,
   isContractContext,
-  listStoryWorkObjects,
+  isEvidenceEntity,
   signingContextsOf,
   type DomainModelDocument,
   type EvidenceEntityAST,
@@ -50,7 +50,7 @@ export function synthesizeStructuralFlows(
     ),
   );
   const claimed = new Set<string>();
-  const objects = listStoryWorkObjects(model.entities);
+  const objects = model.entities.filter(isEvidenceEntity);
   const groups: {
     context?: string;
     title: string;

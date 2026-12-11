@@ -21,6 +21,7 @@ import { evaluateScenario } from '@evidence/fulfillment';
 import {
   resolveStoryTraces,
   resolveStoryFixtures,
+  resolveJourney,
   type BusinessStoryProjection,
 } from '@evidence/model-core';
 import type { DomainModelDocument } from '@evidence/schema';
@@ -135,12 +136,12 @@ describe('built evidence story binary', () => {
     const [renewal] = stories(result.stdout);
     const scenes = renewal!.scenes;
     expect(renewal!.prerequisiteFacts).toMatchObject([
-      { storyId: 'purchase-and-activate' },
+      { storyId: 'activation-core' },
     ]);
-    expect(scenes.some(({ stepId }) => stepId === 'paid')).toBe(false);
+    expect(scenes.some(({ stepId }) => stepId === 'paid')).toBe(true);
     expect(
       scenes.find(({ stepId }) => stepId === 'next-charge')?.localStepIndex,
-    ).toBe(1);
+    ).toBeGreaterThan(1);
     for (const [payment, recharge, debit] of [
       ['next-paid', 'next-charge', 'next-debit'],
     ]) {
@@ -168,10 +169,10 @@ describe('built evidence story binary', () => {
     expect(markdown.stdout).toContain(
       '个人会员（订阅用户） → 会员服务商（视频服务商）',
     );
-    expect(markdown.stdout).not.toContain('自动续费开通申请');
+    expect(markdown.stdout).toContain('自动续费开通申请');
     expect(
       markdown.stdout.match(/#### 自动代扣确认（扮演：充值确认）/gu),
-    ).toHaveLength(1);
+    ).toHaveLength(2);
     expect(markdown.stdout).toContain('前置事实摘要');
   });
 
@@ -191,7 +192,7 @@ describe('built evidence story binary', () => {
   it.each([
     {
       workspace: 'home-renovation',
-      flowId: 'custom-design',
+      flowId: 'custom-design-custom-design-bidding',
       firstStep: 'brief',
       registrations: [
         ['register-house', 'e0458137-66bc-5901-adc7-e5ac3b0d7013', 'house-18'],
@@ -199,8 +200,8 @@ describe('built evidence story binary', () => {
     },
     {
       workspace: 'column-subscription',
-      flowId: 'subscribe-and-open',
-      firstStep: 'subscribe',
+      flowId: 'journey-subscribe-third-party',
+      firstStep: 'subscribe-1',
       registrations: [
         [
           'register-publisher',
@@ -210,12 +211,7 @@ describe('built evidence story binary', () => {
         [
           'register-column',
           '0e43e05e-5301-50e7-b5d0-71023d7ae18a',
-          'column-history',
-        ],
-        [
-          'register-chapter',
-          '1cf8db91-ce91-5b3e-9972-f491fb8b9e31',
-          'chapter-history-01',
+          'column-system-design',
         ],
       ],
     },
@@ -246,11 +242,13 @@ describe('built evidence story binary', () => {
         flow?.steps.map(({ stepId }) => stepId),
       );
       expect(preview.map(({ ref }) => ref)).toEqual(
-        flow?.steps.map(({ storyId, stepId }) => `${storyId}#${stepId}`),
+        flow?.steps.map(({ ref }) => ref),
       );
 
       expect(flow?.steps[0]).toMatchObject({ stepId: firstStep, sequence: 1 });
-      const fixtures = resolveStoryFixtures(document, flowId);
+      const fixtures = flow?.journey
+        ? resolveJourney(document, flowId).fixtures
+        : resolveStoryFixtures(document, flowId);
       expect(
         fixtures.map(({ id, workObjectRef, values }) => [
           id,
@@ -292,7 +290,7 @@ describe('built evidence story binary', () => {
       '#### 1. 询价方发出《智能装备全球采购招标建议书》',
     );
     expect(all.stdout).toContain(
-      '  - 逾期交货 \\(late\\-delivery\\) ← happy\\-path\\#step\\-7',
+      'late\\-delivery\\-ctx\\-main\\-procurement\\) ← happy\\-path\\#step\\-7',
     );
     expect(all.stdout).not.toMatch(
       /角色|当事人|上下文|标的物|Role|Party|Context|Thing/iu,

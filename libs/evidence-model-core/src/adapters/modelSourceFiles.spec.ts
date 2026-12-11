@@ -170,6 +170,19 @@ describe('parseModelSourceFiles', () => {
     expect(parseModelSourceFiles(files).document.stories).toEqual(
       model.stories,
     );
+    model.journeys.push({
+      type: 'journey',
+      id: 'checkout',
+      title: '支付旅程',
+      rootStoryId: 'payment',
+      roleBindings: [],
+    });
+    const composed = serializeDomainModel(model);
+    expect(composed.at(-1)?.path).toBe('journeys/journey--checkout.json');
+    expect(parseModelSourceFiles(composed, { validate: true })).toMatchObject({
+      issues: [],
+      document: { journeys: model.journeys },
+    });
     files[0]!.content = JSON.stringify({
       ...model.manifest,
       schemaVersion: '8.0',

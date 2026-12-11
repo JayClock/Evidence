@@ -24,6 +24,7 @@ export function sliceDocumentByContext(
           ...document,
           rules: includeRules ? document.rules : [],
           stories: includeStories ? document.stories : [],
+          journeys: includeStories ? document.journeys : [],
         };
   const entities = document.entities.filter(
     (entity) =>
@@ -33,6 +34,8 @@ export function sliceDocumentByContext(
   const ids = new Set(entities.map(({ id }) => id));
   return {
     ...document,
+    // A one-context slice does not contain a journey’s cross-context bindings.
+    journeys: [],
     entities,
     relationships: document.relationships.filter(
       ({ sourceRef, targetRef }) => ids.has(sourceRef) && ids.has(targetRef),

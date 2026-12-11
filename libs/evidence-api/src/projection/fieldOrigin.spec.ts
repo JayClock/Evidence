@@ -8,7 +8,7 @@ it('classifies fields without needing a projection or filesystem', () => {
   const graph = createDomainGraph({
     manifest: {
       type: 'fm_model',
-      schemaVersion: '12.0',
+      schemaVersion: '13.0',
       id: 'test',
       name: 'test',
       version: '1',
@@ -17,6 +17,7 @@ it('classifies fields without needing a projection or filesystem', () => {
     },
     entities: [],
     stories: [],
+    journeys: [],
     relationships: [],
     rules: [],
   } satisfies DomainModelDocument);

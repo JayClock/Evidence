@@ -3,8 +3,8 @@ import {
   createDomainGraph,
   type DomainGraph,
   storyStepInstanceId,
-  resolveStoryFixtures,
-  resolveStorySteps,
+  resolveStory,
+  resolveJourney,
 } from '@evidence/model-core';
 import {
   isDomainParticipant,
@@ -89,8 +89,11 @@ export function evaluateScenario(
   model: DomainModelDocument,
   flowId: string,
 ): readonly ScenarioEvaluation[] {
-  if (!model.stories.some((s) => s.id === flowId)) return [];
-  const resolved = resolveStorySteps(model, flowId);
+  const journey = model.journeys.some(({ id }) => id === flowId);
+  if (!journey && !model.stories.some((s) => s.id === flowId)) return [];
+  const { steps: resolved, fixtures } = journey
+    ? resolveJourney(model, flowId)
+    : resolveStory(model, flowId);
   const firstUndated = resolved.findIndex((step) => !step.asOf);
   const steps = firstUndated < 0 ? resolved : resolved.slice(0, firstUndated);
   if (!steps.length) return [];
@@ -107,7 +110,7 @@ export function evaluateScenario(
   const emitted = new Map<string, string>();
   const instanceOf = (ref: string) => emitted.get(ref) ?? ref;
   const fixtureGaps: string[] = [];
-  for (const fixture of resolveStoryFixtures(model, flowId)) {
+  for (const fixture of fixtures) {
     if (!isDomainParticipant(graph.getEntity(fixture.workObjectRef), entities))
       throw new Error(`Unknown fixture work object at '${fixture.ref}'`);
     try {

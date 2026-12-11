@@ -1,3 +1,4 @@
+import type { StoryCallFrame } from '@evidence/schema';
 import type { BoundStoryFlow } from '@evidence/api/delivery';
 import { matchesRuleBinding, type DomainGraph } from '@evidence/model-core';
 import {
@@ -8,7 +9,11 @@ import {
 import type { projectStory } from './storyCompiler.js';
 
 export type { StoryReadinessGapKind } from './storyCompiler.js';
-export type StepAcceptanceStatus = 'compiled' | 'frontier' | 'waiting_upstream';
+export type StepAcceptanceStatus =
+  | 'compiled'
+  | 'fragment'
+  | 'frontier'
+  | 'waiting_upstream';
 export type StoryGapCategory = 'modeling' | 'example';
 
 export function categoryOfReadinessGap(
@@ -30,6 +35,7 @@ export interface StoryReadinessGap {
   readonly stepSequence: number;
   readonly entityId: string;
   readonly fieldName?: string;
+  readonly callStack?: readonly StoryCallFrame[];
   readonly kind: StoryReadinessGapKind;
   readonly category: StoryGapCategory;
   readonly message: string;
@@ -39,12 +45,14 @@ export interface StoryStepReadiness {
   readonly stepId: string;
   readonly stepSequence: number;
   readonly status: StepAcceptanceStatus;
+  readonly callStack?: readonly StoryCallFrame[];
   readonly ownGaps: readonly StoryReadinessGap[];
 }
 
 export interface StoryReadinessReport {
   readonly storyId: string;
   readonly totalSteps: number;
+  readonly template?: true;
   readonly compiledPrefixLength: number;
   readonly fullyReady: boolean;
   readonly frontierStepId?: string;
@@ -74,7 +82,11 @@ function causalEntityRefsOf(story: BoundStoryFlow) {
     const entityRefs = [step.workObjectRef];
     for (const ref of visited) {
       const prior = refs.get(ref);
-      if (!prior) continue;
+      if (!prior) {
+        const input = story.inputEntities?.get(ref);
+        if (input && input !== step.workObjectRef) entityRefs.push(input);
+        continue;
+      }
       for (const parent of deps(prior)) visited.add(parent);
       // The compiler uses the current receipt instead of earlier instances of its type.
       if (prior.workObjectRef !== step.workObjectRef)
@@ -111,6 +123,7 @@ export function compileStoryPrefix(
       kind: StoryReadinessGapKind,
       message: string,
       fieldName?: string,
+      callStack = source.callStack,
     ) =>
       ownGaps.push({
         storyId: story.storyId,
@@ -121,8 +134,9 @@ export function compileStoryPrefix(
         category: categoryOfReadinessGap(kind),
         message,
         ...(fieldName !== undefined && { fieldName }),
+        ...(callStack && { callStack }),
       });
-    if (!route) {
+    if (!route && (!step.slot || step.bindingError)) {
       const message =
         step.bindingError ?? 'No delivery route for this receipt.';
       add(
@@ -131,7 +145,7 @@ export function compileStoryPrefix(
           : 'unbound_route',
         message,
       );
-    } else {
+    } else if (route) {
       if (!route.responses.some(({ status }) => status === step.expectedStatus))
         add(
           'unbound_route',
@@ -167,7 +181,7 @@ export function compileStoryPrefix(
         }
       }
     }
-    if (!source.asOf)
+    if (!source.asOf && !step.slot)
       add('missing_as_of', '尚未设定本步模拟演练时点（asOf）。');
     const invalidFields = new Set(
       invalidAttributes.get(`${step.storyId}#${stepId}`),
@@ -199,10 +213,11 @@ export function compileStoryPrefix(
           );
     if (index === compiledPrefixLength && ownGaps.length === 0) {
       try {
-        compiled = compile({
-          ...story,
-          steps: story.steps.slice(0, index + 1),
-        });
+        if (!story.template)
+          compiled = compile({
+            ...story,
+            steps: story.steps.slice(0, index + 1),
+          });
         compiledPrefixLength += 1;
       } catch (error) {
         if (!(error instanceof AcceptanceCompileError)) throw error;
@@ -212,15 +227,20 @@ export function compileStoryPrefix(
             ? error.reason
             : `${error.ref}: ${error.reason}`,
           error.fieldName,
+          error.callStack ??
+            story.steps.find(({ ref }) => ref === error.ref)?.callStack,
         );
       }
     }
     return {
       stepId,
       stepSequence,
+      ...(source.callStack && { callStack: source.callStack }),
       status:
         index < compiledPrefixLength
-          ? 'compiled'
+          ? story.template
+            ? 'fragment'
+            : 'compiled'
           : index === compiledPrefixLength
             ? 'frontier'
             : 'waiting_upstream',
@@ -237,7 +257,8 @@ export function compileStoryPrefix(
   const readiness: StoryReadinessReport = {
     storyId: story.storyId,
     totalSteps: steps.length,
-    compiledPrefixLength,
+    compiledPrefixLength: story.template ? 0 : compiledPrefixLength,
+    ...(story.template && { template: true }),
     modelingReadyPrefixLength:
       firstModelingGap === -1 ? steps.length : firstModelingGap,
     fullyReady: frontier === undefined,

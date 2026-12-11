@@ -595,11 +595,21 @@ it('narrates only direct business support when the authored prose is missing', a
     ),
   );
   expect(issues).toEqual([]);
-  const trace = resolveStoryTraces(document).find(
-    ({ flowId }) => flowId === 'order-from-quotation',
-  )!;
-  const steps = trace.steps.map((step) => ({ ...step, narration: undefined }));
-  const scenes = projectStoryFacts({ ...trace, steps }, document).scenes;
+  const scenes = resolveStoryTraces(document)
+    .filter(({ flowId }) => flowId.startsWith('order-from-quotation'))
+    .flatMap(
+      (trace) =>
+        projectStoryFacts(
+          {
+            ...trace,
+            steps: trace.steps.map((step) => ({
+              ...step,
+              narration: undefined,
+            })),
+          },
+          document,
+        ).scenes,
+    );
   const prose = (stepId: string) => {
     const { narrative } = scenes.find((scene) => scene.stepId === stepId)!;
     expect(narrative.status).toBe('baseline');

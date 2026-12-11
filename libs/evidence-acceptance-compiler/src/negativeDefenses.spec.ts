@@ -4,6 +4,7 @@ import { buildDelivery } from '@evidence/api';
 import { readModelDirectory } from '@evidence/model-io';
 import { fuzzReadinessOf } from '@evidence/api/delivery';
 import { negativeDefensesOf } from './negativeDefenses.js';
+import { projectAcceptanceTests } from './projectSuite.js';
 
 const example = () =>
   readModelDirectory(
@@ -14,6 +15,55 @@ const example = () =>
       ),
     ),
   );
+
+it('compiles two payment implementations at the same slot without exporting the templates', async () => {
+  const { document } = await example();
+  const projection = projectAcceptanceTests(
+    document,
+    undefined,
+    undefined,
+    undefined,
+    { readinessOnly: true },
+  );
+  expect(
+    projection.storyReadiness.find(
+      ({ storyId }) => storyId === 'subscribe-core',
+    ),
+  ).toMatchObject({ template: true, compiledPrefixLength: 0 });
+  expect(
+    projection.flows.some(
+      ({ id }) => id === 'subscribe-core' || id === 'prepaid-deduct',
+    ),
+  ).toBe(false);
+  for (const [id, returned] of [
+    ['journey-subscribe-prepaid', 'deducted-1'],
+    ['journey-subscribe-third-party', 'transfer'],
+  ] as const) {
+    const flow = projection.flows.find((flow) => flow.id === id)!;
+    const proof = flow.steps.find(({ ref }) => ref.endsWith(`#${returned}`))!;
+    const payment = flow.steps.find(
+      ({ ref }) => ref === 'subscribe-core#paid-1',
+    )!;
+    expect(payment.dependencies).toContain(proof.ref);
+    expect(
+      projection.storyReadiness.find(({ storyId }) => storyId === id),
+    ).toMatchObject({
+      fullyReady: true,
+      steps: expect.arrayContaining([
+        expect.objectContaining({
+          stepId: returned,
+          status: 'compiled',
+          callStack: [
+            expect.objectContaining({
+              parentStoryId: 'subscribe-core',
+              slotStepId: 'payment-proof-slot',
+            }),
+          ],
+        }),
+      ]),
+    });
+  }
+});
 
 it('groups compiled rejections by their effective HTTP route', async () => {
   const { document } = await example();
@@ -55,7 +105,7 @@ it('groups compiled rejections by their effective HTTP route', async () => {
 it('keeps draft contract readiness independent of story compilation and requires a 400 on every POST', async () => {
   const { document } = await example();
   const { routes, openapi } = buildDelivery(document);
-  const draft = { ...document, stories: [] };
+  const draft = { ...document, stories: [], journeys: [] };
   expect(negativeDefensesOf(draft, routes, openapi)).toEqual({});
   expect(fuzzReadinessOf(openapi).ready).toBe(true);
   const post = Object.values(openapi.paths).find(({ post }) => post)?.post;

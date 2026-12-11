@@ -1,0 +1,27 @@
+{
+  "type": "story",
+  "id": "standard-package-package-offering",
+  "title": "选用整屋基础装修套餐：装修套餐选购",
+  "kind": "primary",
+  "steps": [
+    {
+      "id": "offer",
+      "sequence": 1,
+      "actorRef": "f315701f-6c79-5701-aeaa-88e1ce972e56",
+      "activity": "提供",
+      "workObjectRef": "5fd76559-f3e6-5cb9-9d31-ed518c95296e",
+      "targetActorRef": "cf60c19d-5a45-51c6-a2e7-3138c97d09d8",
+      "asOf": "2026-04-01T09:00:00Z",
+      "basedOn": [],
+      "values": {
+        "id": "standard-package-offer",
+        "package_code": "standard-flat",
+        "work_scope": "整屋基础装修",
+        "started_at": "2026-04-01T09:00:00Z",
+        "expired_at": "2026-04-08T09:00:00Z"
+      },
+      "narration": "套餐提供方（装修工作室）向套餐意向方（委托家庭）提供《装修服务套餐》，内容为整屋基础装修。套餐有效至4月8日 09:00（UTC）。"
+    }
+  ],
+  "primaryContextRef": "40767036-68bf-5239-9f63-6e1e6300cd07"
+}

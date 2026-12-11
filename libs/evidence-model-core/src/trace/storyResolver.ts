@@ -3,10 +3,11 @@ import {
   equalJsonData,
   isStoryWorkObject,
   storyLineage,
+  resolveJourneyLineage,
+  type StoryCallFrame,
   buildStoryDependencyGraph,
   type StoryFactOrigin,
   type DomainModelDocument,
-  type DomainStoryAST,
   type StoryFixtureAST,
   type StoryStepAST,
 } from '@evidence/schema';
@@ -43,6 +44,7 @@ export const computeStepHash = ({
     derivedAssertions,
   });
 export interface ResolvedStoryStep extends StoryStepAST {
+  callStack?: readonly StoryCallFrame[];
   storyId: string;
   ref: string;
   origin: StoryFactOrigin;
@@ -50,6 +52,7 @@ export interface ResolvedStoryStep extends StoryStepAST {
 }
 
 export interface ResolvedStoryFixture extends StoryFixtureAST {
+  callStack?: readonly StoryCallFrame[];
   storyId: string;
   ref: string;
   origin: StoryFactOrigin;
@@ -89,12 +92,10 @@ function replaceReplayIds(
   return value;
 }
 
-function expand(
-  stories: ReadonlyMap<string, DomainStoryAST>,
-  id: string,
-  graph?: ReturnType<typeof buildStoryDependencyGraph>,
-): { steps: ResolvedStoryStep[]; fixtures: ResolvedStoryFixture[] } {
-  const lineage = storyLineage(stories, id, graph);
+function expand(lineage: ReturnType<typeof storyLineage>): {
+  steps: ResolvedStoryStep[];
+  fixtures: ResolvedStoryFixture[];
+} {
   const sharedSeeds = new Map<string, ResolvedStoryFixture>();
   const redirects = new Map<string, string>();
   const replayIdByRef = new Map<
@@ -204,7 +205,14 @@ function expand(
 }
 
 export const resolveStory = (model: DomainModelDocument, storyId: string) =>
-  expand(new Map(model.stories.map((story) => [story.id, story])), storyId);
+  expand(
+    storyLineage(
+      new Map(model.stories.map((story) => [story.id, story])),
+      storyId,
+    ),
+  );
+export const resolveJourney = (model: DomainModelDocument, journeyId: string) =>
+  expand(resolveJourneyLineage(model, journeyId));
 export const resolveStorySteps = (
   model: DomainModelDocument,
   storyId: string,
@@ -233,9 +241,29 @@ export function resolveStoryTraces(
     a.id < b.id ? -1 : a.id > b.id ? 1 : 0,
   );
   const graph = buildStoryDependencyGraph(ordered);
-  return ordered.map((story) => {
-    const flowId = story.id;
-    const resolved = expand(stories, flowId, graph);
+  const entries = ordered.map((story) => ({
+    story,
+    flowId: story.id,
+    title: story.title,
+    journey: false,
+    resolved: expand(storyLineage(stories, story.id, graph)),
+  }));
+  for (const journey of model.journeys) {
+    const story = stories.get(journey.rootStoryId);
+    if (!story) continue;
+    try {
+      entries.push({
+        story,
+        flowId: journey.id,
+        title: journey.title,
+        journey: true,
+        resolved: resolveJourney(model, journey.id),
+      });
+    } catch {
+      // Invalid drafts still expose their individual stories for editing.
+    }
+  }
+  return entries.map(({ story, flowId, title, journey, resolved }) => {
     const fixtures = resolved.fixtures.map((fixture): FlowFixtureTrace => {
       const entity = entities.get(fixture.workObjectRef);
       if (!isDomainParticipant(entity, entities))
@@ -293,13 +321,17 @@ export function resolveStoryTraces(
         sequence: step.sequence,
         storyId: step.storyId,
         stepId: step.id,
+        ...(step.callStack && { callStack: step.callStack }),
         ref: step.ref,
         origin: step.origin,
         prerequisiteAlias: step.prerequisiteAlias,
         stepHash: computeStepHash(input),
         entityLabel: entity.label,
         contextRef: entity.contextRef,
-        responsibleRoleRef: entity.responsibleRoleRef,
+        responsibleRoleRef:
+          entity.category === 'evidence'
+            ? entity.responsibleRoleRef
+            : undefined,
         narration: step.narration,
         gaps: unique(subjects.flatMap((key) => gapsBySubject.get(key) ?? [])),
       };
@@ -307,7 +339,8 @@ export function resolveStoryTraces(
     return {
       source: 'authored',
       flowId,
-      flowTitle: story.title,
+      flowTitle: title,
+      ...(journey && { journey: true }),
       kind: story.kind,
       primaryContextRef: story.primaryContextRef,
       prerequisites: story.prerequisites,
