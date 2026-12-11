@@ -136,7 +136,7 @@
                     "type": "string"
                   }
                 ],
-                "description": "需验收的项目数"
+                "description": "季度考核期内须完成并登记签约凭证的不同商机数"
               }
             },
             "required": [

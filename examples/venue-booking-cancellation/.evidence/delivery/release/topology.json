@@ -124,7 +124,5 @@
   "links": [],
   "modelId": "venue-booking-cancellation",
   "modelName": "场地预订与阶梯退改",
-  "modelVersion": "1.0.0",
-  "schemaVersion": "15.0",
   "variationPoints": []
 }

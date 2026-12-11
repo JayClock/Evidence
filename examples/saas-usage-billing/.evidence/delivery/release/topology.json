@@ -153,7 +153,5 @@
   "links": [],
   "modelId": "saas-usage-billing",
   "modelName": "SaaS 周期用量计费",
-  "modelVersion": "1.0.0",
-  "schemaVersion": "15.0",
   "variationPoints": []
 }

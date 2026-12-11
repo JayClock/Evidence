@@ -137,9 +137,10 @@ it('writes API and acceptance outputs from the same persisted revision, blocks b
   ).toBe('blocked');
 
   // An older generated suite must be explicitly re-exported, not overwritten by autosync.
-  const outdated = previous
-    .toString()
-    .replace('"version": 18', '"version": 17');
+  const outdated = JSON.stringify({
+    ...JSON.parse(previous.toString()),
+    version: 17,
+  });
   await writeFile(manifest, outdated);
   editor.enqueue({ persistenceId: 'editor', revision: 3, document });
   expect(await editor.flush()).toEqual({ success: true });

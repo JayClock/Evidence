@@ -221,14 +221,14 @@
   "bruno.json": "f030c198325736c0c4320c5ab8f21c8d78b73edb43d7828de749e4207c3c95cb",
   "collection.bru": "54fd929464cc4e4f6107a7c8f412c40791b6b6291ddb700cc71649249d92b9b2",
   "environments/test.bru": "5bc88e7f7b38ef357354fa979cf2171640ce18bc8691fd2a1a26e554f83ffbcc",
-  "evidence-acceptance.json": "64217d21de9b325777251a72e9332efc401a49cb6b19c25e633142413f1a3941",
+  "evidence-acceptance.json": "af888a85eb83fde566d7324c68cdd8f12a5249d0eefb54e0ed5ba48355d6d2b9",
   "evidence.arazzo.json": "9b99a10267330f9aa74551f5b89ff85910b30587a66453de099fd0aea6ca4a97",
-  "index/manifest.json": "1d6a37a64f8285adfc2269286daa29e604f8e392db00fd3c575dead7ecb311a1",
-  "index/slices/confirmConfirmationBacklog.json": "14e337b4d1a4f0d062e60b8e710caa0fc5e6e91767598e8705984c4a56f080b2",
-  "index/slices/confirmConfirmationSprintReview.json": "efaf43575c039e2af3c395175b0d8e34ea7dd990e903f8aee2ff78753c52c774",
-  "index/slices/confirmConfirmationUserStory.json": "575f751fdc4f78f539160e237f448c3a03fec8c6423c673453b9c68fa8a90421",
-  "index/slices/requestRequestBacklog.json": "07d6d7320e71c1b35be6a4f88d7ded58ca5bef7cb6f7a3be87cee313bfc2ca18",
-  "index/slices/requestRequestSprintReview.json": "1affcbe7c416740c764c2edf906c4a62a896e30c2c3065ae81ea1784c688cd21",
-  "index/slices/signContractSprintPlan.json": "eeac7fbeb7d1d2c93efd01d02c2971c0bd960fd2cc28c75dd1b55cd940fc31c3",
-  "index/triage.json": "1282947ca762e387b3ae9b3051eb4eae7d4a0e25334f2737d918725d247c2fdb"
+  "index/manifest.json": "f5d79aecb15332165899156b111a304be55dd5c67eff1100fc9f92653f8778ac",
+  "index/slices/confirmConfirmationBacklog.json": "cbd1391a39e0f306d62e787c95303150d741385529069155aba0da27dcb04a5c",
+  "index/slices/confirmConfirmationSprintReview.json": "d0f7407f0a8eb282cfad8b5c6b311e5412120d29151d1804dea7a76adbf9c7c9",
+  "index/slices/confirmConfirmationUserStory.json": "4986bbbcb8edea7c27240cf20683c483a045e766886d7e1f727c1df1ec2b887b",
+  "index/slices/requestRequestBacklog.json": "dc701919daa65efb4b876cdc21ff9953e867817933f89b0c2e92c93611e82d15",
+  "index/slices/requestRequestSprintReview.json": "f22cf648da8e8129ef0b25fb7aaefbfed0579a81cd1099ad6841635eb4ce5e12",
+  "index/slices/signContractSprintPlan.json": "cfb68558ef5cdeccdb94b1e2e6ddda0fa2eaa835018dba2500fce2e630b04290",
+  "index/triage.json": "c63d6e9437dd7e1396f2086f6201af58d0ca3efd00eb8aab0731a3f834a29bc1"
 }

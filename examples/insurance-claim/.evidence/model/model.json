@@ -1,10 +1,8 @@
 {
   "type": "fm_model",
-  "schemaVersion": "13.0",
   "id": "insurance-claim",
   "name": "保险理赔与复议",
   "description": "报案、定损与票据交叉核验；按免赔额、赔付比例和封顶计算，同一报案不得重复领款。",
-  "version": "1.0.0",
   "ruleLanguage": "CEL",
   "entryContextRefs": ["42ded521-cfd9-5647-ae99-fa77b06d7084"]
 }

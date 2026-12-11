@@ -82,21 +82,21 @@
       "bytes": 1393,
       "sha256": "2cb8588937b9c74e727fb03704f13c30d076893ded8898eadf11499d86ce181d"
     },
-    "components/examples/route_open_rfp_load-offer_waybill-fulfillment_post-load_1_67155ce27568.json": {
-      "bytes": 992,
-      "sha256": "4f6694eca043791089b070d4770fc1d2983d4b97f7a8bc21b7bc42bc99175410"
+    "components/examples/route_open_rfp_load-offer_waybill-fulfillment-freight-matching_post-load_1_2153348a6d63.json": {
+      "bytes": 1009,
+      "sha256": "523bc4aabced480255f42995a72446ea6bf30b27b3eabbbedb52cd5627d21f74"
     },
-    "components/examples/route_open_rfp_load-offer_waybill-fulfillment_post-load_1_ce76a3de0aa2.json": {
-      "bytes": 313,
-      "sha256": "37f73b7fb75a5758c9ab6ed55b3764bd145cf829cccaf1cae434024453b33d36"
+    "components/examples/route_open_rfp_load-offer_waybill-fulfillment-freight-matching_post-load_1_926b147ded3c.json": {
+      "bytes": 330,
+      "sha256": "76fb38ed49d3761cce1e10100a4856af002ca246696fcf2efb4c165e70fbef7e"
     },
-    "components/examples/route_propose_proposal_freight-quote_waybill-fulfillment_quote_1_328f0aacdfde.json": {
-      "bytes": 401,
-      "sha256": "8e05f5fd04c5b69e821dce222fbba22162b69358cfdb1778a5d734c9c13af4af"
+    "components/examples/route_propose_proposal_freight-quote_waybill-fulfillment-freight-matching_quote_1_051853d3778e.json": {
+      "bytes": 1227,
+      "sha256": "4d2040412a92a5e87d03d2be7f300a3567026ea177b1579b9580de56874b43c4"
     },
-    "components/examples/route_propose_proposal_freight-quote_waybill-fulfillment_quote_1_dd969758c840.json": {
-      "bytes": 1210,
-      "sha256": "701cca1d49f65a1d512a17c59388085bd854542cebc7368713aae7722c50dbdf"
+    "components/examples/route_propose_proposal_freight-quote_waybill-fulfillment-freight-matching_quote_1_0b654a77d666.json": {
+      "bytes": 418,
+      "sha256": "09e414d17990bbf27662745e489a3fdd8b17c37375a273ec3f9a141d3a0aef6e"
     },
     "components/examples/route_read-from-contract_freight-settlement_request_freight-payment_late-settlement_bill_1_7149e8159bfd.json": {
       "bytes": 1316,
@@ -178,9 +178,9 @@
       "bytes": 1393,
       "sha256": "2cb8588937b9c74e727fb03704f13c30d076893ded8898eadf11499d86ce181d"
     },
-    "components/examples/route_read-from-rfp_load-offer_proposal_freight-quote_waybill-fulfillment_quote_1_08d122258cf5.json": {
-      "bytes": 1210,
-      "sha256": "701cca1d49f65a1d512a17c59388085bd854542cebc7368713aae7722c50dbdf"
+    "components/examples/route_read-from-rfp_load-offer_proposal_freight-quote_waybill-fulfillment-freight-matching_quote_1_e79adeb7ebb3.json": {
+      "bytes": 1227,
+      "sha256": "4d2040412a92a5e87d03d2be7f300a3567026ea177b1579b9580de56874b43c4"
     },
     "components/examples/route_read_confirmation_cargo-signoff_late-waybill-fulfillment_signed_1.json": {
       "bytes": 646,
@@ -286,13 +286,13 @@
       "bytes": 1858,
       "sha256": "686ee21b28c1f67432d764553b0c1b9f9c1c49a498d6d16b7717a7c838322eb1"
     },
-    "components/examples/route_read_proposal_freight-quote_waybill-fulfillment_quote_1.json": {
-      "bytes": 802,
-      "sha256": "93db31bde212a987007a94f5c50975cb3462231a8cf8428a1bbffd41e5c60d66"
+    "components/examples/route_read_proposal_freight-quote_waybill-fulfillment-freight-matching_quote_1.json": {
+      "bytes": 819,
+      "sha256": "bc20ca8056d9e37854f7cdc48360f4987fc0d67fc5025741aa14e4ba03a21415"
     },
-    "components/examples/route_read_proposal_freight-quote_waybill-fulfillment_quote_1_fcc11bdc51a2.json": {
-      "bytes": 1210,
-      "sha256": "701cca1d49f65a1d512a17c59388085bd854542cebc7368713aae7722c50dbdf"
+    "components/examples/route_read_proposal_freight-quote_waybill-fulfillment-freight-matching_quote_1_6c5a2aeab4bf.json": {
+      "bytes": 1227,
+      "sha256": "4d2040412a92a5e87d03d2be7f300a3567026ea177b1579b9580de56874b43c4"
     },
     "components/examples/route_read_request_cargo-signoff_late-waybill-fulfillment_ask-signoff_1.json": {
       "bytes": 668,
@@ -366,13 +366,13 @@
       "bytes": 1230,
       "sha256": "81f53f6ab2b6bed3328f4556b8723ff2dd8e4d677dfd2aefefad4461261f0d8b"
     },
-    "components/examples/route_read_rfp_load-offer_waybill-fulfillment_post-load_1.json": {
-      "bytes": 708,
-      "sha256": "55f71ea69bf3da82007ba03de52b6e22a4fac037868ad1882394b1b3f18ade7f"
+    "components/examples/route_read_rfp_load-offer_waybill-fulfillment-freight-matching_post-load_1.json": {
+      "bytes": 725,
+      "sha256": "d9023aa0940a23058e1630efc93c01d621f8d99c74ba998afb5cc07fe6fa86ba"
     },
-    "components/examples/route_read_rfp_load-offer_waybill-fulfillment_post-load_1_480dde2071e1.json": {
-      "bytes": 992,
-      "sha256": "4f6694eca043791089b070d4770fc1d2983d4b97f7a8bc21b7bc42bc99175410"
+    "components/examples/route_read_rfp_load-offer_waybill-fulfillment-freight-matching_post-load_1_777853208f0f.json": {
+      "bytes": 1009,
+      "sha256": "523bc4aabced480255f42995a72446ea6bf30b27b3eabbbedb52cd5627d21f74"
     },
     "components/examples/route_request_request_cargo-signoff_late-waybill-fulfillment_ask-signoff_1_b7f5d43416ef.json": {
       "bytes": 1291,
@@ -547,8 +547,8 @@
       "sha256": "066970723321e59f14e0268892c5ba55b01ff9a5d924f1faa67199c0c255bc96"
     },
     "openapi.json": {
-      "bytes": 33906,
-      "sha256": "cdad453f8566fd3f9e0e1c486371df1f40f89c4ca7bdb28db77c9bf272a84fc2"
+      "bytes": 34212,
+      "sha256": "f32ee05732d2483c3054f5b2bfb947038918be39d0653157626b6fe525ad901f"
     },
     "paths/cargo-signoff-confirmations--cargoSignoffConfirmationId.json": {
       "bytes": 3837,
@@ -575,8 +575,8 @@
       "sha256": "686cc54bb2b2cb7561315a010c222128e909b008f43dd3e5042c8d69d0ff4c6a"
     },
     "paths/freight-quotes--freightQuoteId.json": {
-      "bytes": 2289,
-      "sha256": "0ccd9faabee4311c27578847a1582564af5ed49ca5489d383f8e8817644eae55"
+      "bytes": 2323,
+      "sha256": "d6e63c52bd7cf2db4f1941599e74fe77aabbc95c67937c994ea567cd72719959"
     },
     "paths/freight-settlements--contractId--freight-payment--confirmation.json": {
       "bytes": 7773,
@@ -615,16 +615,16 @@
       "sha256": "8f3f8e7a958cbd8e4827151bac866dbeade91937af064f4def5b19ebc5aa1202"
     },
     "paths/load-offers--offerId--freight-quote.json": {
-      "bytes": 6988,
-      "sha256": "1ec6850593a03c88f2d7047e0a6aa9b4591b454845c557e81bbac95bb41e77e1"
+      "bytes": 7090,
+      "sha256": "92b822b996a5b1ca5e53f1e12b6dbcf04e25f771fba65d3f6401a8b06da0ba5a"
     },
     "paths/load-offers--offerId.json": {
-      "bytes": 2258,
-      "sha256": "644911c8a34243dfd2e62c7dd5faab89c56298e669728cd1c4e7022e57d9347a"
+      "bytes": 2292,
+      "sha256": "06881cf2937778f813b43ed16d74123984c89a4d442f2692f4578a80adaecc35"
     },
     "paths/load-offers.json": {
-      "bytes": 3205,
-      "sha256": "c75817c9c0c57bf3a4f7bbf04d55285a27072435719c99d1baa7a2e2c72c045a"
+      "bytes": 3273,
+      "sha256": "d83cefcf0503fccd5bef0a19e79a5b99e1f00a1b47d252ba12bd855c5a186b90"
     },
     "paths/loading-confirmations--loadingConfirmationId.json": {
       "bytes": 3562,

@@ -1,5 +1,4 @@
 {
-  "schemaVersion": "3.0",
   "paths": {
     "workspaceIndexFile": ".evidence/INDEX.md",
     "acceptanceDir": ".evidence/acceptance",
@@ -15,8 +14,7 @@
   "model": {
     "id": "saas-usage-billing",
     "name": "SaaS 周期用量计费",
-    "version": "1.0.0",
-    "digest": "sha256:cacbd5023fd75b42485c0f9f30b6603eb0dab54a042e37badbe5b8e9a31e3966",
+    "digest": "sha256:2133982396c13eb7787a726fd17f1757f5a8676a4f76e53055045a170e000516",
     "mediaType": "application/hal+json"
   },
   "env": {
@@ -165,7 +163,7 @@
         "requestRequestUsagePayment"
       ],
       "dependsOnDomainSeeds": false,
-      "digest": "sha256:2ba1c00d612d7ac01c274ab0e107105da2a196f22f369a3bd838d14d09784e2d",
+      "digest": "sha256:51f8e7a9cb90097dfd69a5f04e965d3a1d2c3fb411c9deba90cf82d070d1aefa",
       "file": ".evidence/acceptance/index/slices/branch-relation.request.suspension-request.usage-paymentRequestSuspension.json"
     },
     {
@@ -179,7 +177,7 @@
         "requestRequestArrears"
       ],
       "dependsOnDomainSeeds": false,
-      "digest": "sha256:fab284c96037b15e2e4a22a746615c8f8401850e7aabe8a59a577fe7d4c70295",
+      "digest": "sha256:025593e32d2d68620f93fd5b188020ce272ec1654d912c642aca0945d2082a08",
       "file": ".evidence/acceptance/index/slices/confirmConfirmationArrears.json"
     },
     {
@@ -193,7 +191,7 @@
         "confirmConfirmationArrears"
       ],
       "dependsOnDomainSeeds": false,
-      "digest": "sha256:7b05039202c1c5ea876d092c2b83afa497e8d973d4b29f9b386dc0f69f6123dc",
+      "digest": "sha256:999219db63cbc02796d0e565e771153c45af9b469255b3c80395e653091d444b",
       "file": ".evidence/acceptance/index/slices/confirmConfirmationRestoration.json"
     },
     {
@@ -207,7 +205,7 @@
         "requestRequestBilling"
       ],
       "dependsOnDomainSeeds": false,
-      "digest": "sha256:a268c62fc4cefdf15ed3756f76eeb377996a7a70929eb401e45bcdcb7b82635d",
+      "digest": "sha256:97dae299997c2d5fb6d13cb21dd84e9b43119f8cdb4e88e9f9e28b5e5f48f8c8",
       "file": ".evidence/acceptance/index/slices/confirmConfirmationStatement.json"
     },
     {
@@ -221,7 +219,7 @@
         "branch-relation.request.suspension-request.usage-paymentRequestSuspension"
       ],
       "dependsOnDomainSeeds": false,
-      "digest": "sha256:35a06d1bb95e0e329f0be0f5cbeda915740d90dc21714cf4bd8a8299fb8a395d",
+      "digest": "sha256:38ac06fc26e346f039b3dc8ef0ca46a518e0bc93791e262a35cb61a83db7c037",
       "file": ".evidence/acceptance/index/slices/confirmConfirmationSuspension.json"
     },
     {
@@ -235,7 +233,7 @@
         "requestRequestUsageGrant"
       ],
       "dependsOnDomainSeeds": false,
-      "digest": "sha256:fd1fa6a1fc9cb70564320c29202ccff4439d88cee05683ead78825059879d2e7",
+      "digest": "sha256:ff0cfb58f8b046fec31d3c3364489a76500d9372326d55b4b9654b64e4c6bc2b",
       "file": ".evidence/acceptance/index/slices/confirmConfirmationUsage.json"
     },
     {
@@ -249,7 +247,7 @@
         "requestRequestUsagePayment"
       ],
       "dependsOnDomainSeeds": false,
-      "digest": "sha256:4e3f093137d90857b10fc1ee99fbc3622468fef68d13728988eb3fc1b0229985",
+      "digest": "sha256:3a83aa0a36844bc9bb914ebf5ffc1cba1a8ed99e76a47842ce84e6771ec56ed9",
       "file": ".evidence/acceptance/index/slices/confirmConfirmationUsagePayment.json"
     },
     {
@@ -264,7 +262,7 @@
         "signContractApiSubscription"
       ],
       "dependsOnDomainSeeds": false,
-      "digest": "sha256:35d4dcc7345f1502133da00e88fa4e101d3e21359c911df7b7c35086278a97d6",
+      "digest": "sha256:2c96628c475165481fba2ad45c6a0303d574201c7d6c4b40e1bf6ff3437fd3ac",
       "file": ".evidence/acceptance/index/slices/requestRequestArrears.json"
     },
     {
@@ -279,7 +277,7 @@
         "signContractApiSubscription"
       ],
       "dependsOnDomainSeeds": false,
-      "digest": "sha256:a10c0cd9cedea6cb185aa7930465f5c35ab6132f44da4ef4aa087c8c4a9148ec",
+      "digest": "sha256:4f53513230c19f7e46937efa117de00bcebbbe606653b0fcda8260c368c7368e",
       "file": ".evidence/acceptance/index/slices/requestRequestBilling.json"
     },
     {
@@ -293,7 +291,7 @@
         "signContractApiSubscription"
       ],
       "dependsOnDomainSeeds": false,
-      "digest": "sha256:692c83c2fb5e8a8f41a77e9b62b0cb78bd75145c9bc4bdeabea009c9cc2a7b2e",
+      "digest": "sha256:79c5979164b876cbcb1fa8ff3475a6359500745c4cbda93c5efb6b9aacc8cbf7",
       "file": ".evidence/acceptance/index/slices/requestRequestUsageGrant.json"
     },
     {
@@ -307,7 +305,7 @@
         "confirmConfirmationStatement"
       ],
       "dependsOnDomainSeeds": false,
-      "digest": "sha256:3ebfd3dd74fc1e64c8c972e516cb373beca4b9969d6705ecc8f8ed657101731a",
+      "digest": "sha256:42a209ff93551827c599b202c85564aa6a07a8c760e08cec663c1deac430f125",
       "file": ".evidence/acceptance/index/slices/requestRequestUsagePayment.json"
     },
     {
@@ -319,7 +317,7 @@
       "tier": "smoke",
       "dependsOn": [],
       "dependsOnDomainSeeds": false,
-      "digest": "sha256:e4dbe5bc9596acab52eaa7b40ccc5977fc1ab65a653a6ac7353271834d71ae79",
+      "digest": "sha256:62f4052aaf93630992f58fb27fdf81710e12a71e874f7b49ef1748114242d654",
       "file": ".evidence/acceptance/index/slices/signContractApiSubscription.json"
     }
   ],

@@ -1,5 +1,4 @@
 {
-  "schemaVersion": "3.0",
   "paths": {
     "workspaceIndexFile": ".evidence/INDEX.md",
     "acceptanceDir": ".evidence/acceptance",
@@ -15,8 +14,7 @@
   "model": {
     "id": "performance-agreement",
     "name": "销售绩效协议",
-    "version": "1.0.0",
-    "digest": "sha256:245d6a432b3f78c364bd828d2ad3d1ad923feb1152f7405458bfe2ba05748042",
+    "digest": "sha256:78458a56e225fdc1ceb6af59cb542374ff946a204c7e5e56de7dda293f6899bf",
     "mediaType": "application/hal+json"
   },
   "env": {
@@ -166,7 +164,7 @@
         "confirmConfirmationQuarterlyTarget"
       ],
       "dependsOnDomainSeeds": false,
-      "digest": "sha256:bc268f355a7549805b66400dc669ad43c447811014e53b18c39165cfab2f2d90",
+      "digest": "sha256:31b55e688c65a21a5502c20d2a643a93e47eb4a36c5790e8134796220e79a6a4",
       "file": ".evidence/acceptance/index/slices/confirmConfirmationAchievement.json"
     },
     {
@@ -180,7 +178,7 @@
         "requestRequestAnnualTarget"
       ],
       "dependsOnDomainSeeds": false,
-      "digest": "sha256:18b168915125811c7549008f5c2502419f321f13b38c626238682d697d850f03",
+      "digest": "sha256:8782607c6e0f22cbed3f69e1cd0b986db79bcdf0cb60ecb367a4a033347e756b",
       "file": ".evidence/acceptance/index/slices/confirmConfirmationAnnualTarget.json"
     },
     {
@@ -195,7 +193,7 @@
         "requestRequestQuarterlyTarget"
       ],
       "dependsOnDomainSeeds": false,
-      "digest": "sha256:92f30f5d37f5d993494aaf7b43a77c3f43b027a57253ece08ea143530d1c159c",
+      "digest": "sha256:159887f4a1d192afa281acd6ce21531743bb2170b77bc4d8326671b73fc05a66",
       "file": ".evidence/acceptance/index/slices/confirmConfirmationQuarterLock.json"
     },
     {
@@ -209,7 +207,7 @@
         "requestRequestQuarterReview"
       ],
       "dependsOnDomainSeeds": false,
-      "digest": "sha256:942f39f69a1749c0e2526181120c2223f911df04164a13675719c261812a9bfb",
+      "digest": "sha256:d1230f131dfd65a01c10352aa16938fbd539b81e860ac2740c06957d6704d0f4",
       "file": ".evidence/acceptance/index/slices/confirmConfirmationQuarterReview.json"
     },
     {
@@ -223,7 +221,7 @@
         "requestRequestQuarterlyTarget"
       ],
       "dependsOnDomainSeeds": false,
-      "digest": "sha256:2c8bccdc32ca615ad3ec8149bedf120b78d473dee3e5a240d3bdb325010301cf",
+      "digest": "sha256:2cd148d20fb0caf89b5e1517d6394d339aadb22fda5eb39d832e9602c20d6739",
       "file": ".evidence/acceptance/index/slices/confirmConfirmationQuarterlyTarget.json"
     },
     {
@@ -237,7 +235,7 @@
         "signContractPerformanceAgreement"
       ],
       "dependsOnDomainSeeds": false,
-      "digest": "sha256:850a79ead88a77569d26f18c5549e2c13bfa20433b4721a531d625ef20e05d5f",
+      "digest": "sha256:3b429e0293cb47fbddd329389b983f4cfa460a92de7b904c96db8dd35c27e199",
       "file": ".evidence/acceptance/index/slices/requestRequestAnnualTarget.json"
     },
     {
@@ -252,7 +250,7 @@
         "requestRequestQuarterlyTarget"
       ],
       "dependsOnDomainSeeds": false,
-      "digest": "sha256:bdd94dac7092bedd79b30db816bf0a07bc0b188454d7c215781afdbff15b8a07",
+      "digest": "sha256:ae024b4062477322b3d19b599634c483bdadc7f98d5630bae4a7652dbd3fa6c8",
       "file": ".evidence/acceptance/index/slices/requestRequestQuarterReview.json"
     },
     {
@@ -266,7 +264,7 @@
         "signContractPerformanceAgreement"
       ],
       "dependsOnDomainSeeds": false,
-      "digest": "sha256:53cb0aeaf1e09b8545bd2178048c78199f7daa41ace5d90d8ab097404a4144c3",
+      "digest": "sha256:614dabc09fd3a94afbbf0aecbb0cf5724dbe0aff3fc9320ee3ba3f7e6ff8bc94",
       "file": ".evidence/acceptance/index/slices/requestRequestQuarterlyTarget.json"
     },
     {
@@ -278,7 +276,7 @@
       "tier": "smoke",
       "dependsOn": [],
       "dependsOnDomainSeeds": false,
-      "digest": "sha256:43f72cd031d3d794aacf545e797aa9d135bd649867a53a3004fd1166aeff0bce",
+      "digest": "sha256:f01b4bbea1cf71ccaa74d45270ce656a5dcd49ab694f70542553ad63105c0005",
       "file": ".evidence/acceptance/index/slices/signContractPerformanceAgreement.json"
     }
   ],

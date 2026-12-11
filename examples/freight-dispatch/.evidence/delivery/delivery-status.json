@@ -107,10 +107,9 @@
     }
   ],
   "mode": "draft",
-  "modelDigest": "sha256:7cee3d0043ac065e90fa952c0aef8dde67e395619e0791121efbd60800c7515a",
+  "modelDigest": "sha256:888eccabd0c7b24d3bb9d0952a8caa838e2abb70c80ba9ba7c96a1a5701dfb42",
   "modelId": "freight-dispatch",
   "releaseAuthorized": false,
-  "schemaVersion": 2,
   "sourceKey": "../model",
   "status": "synced"
 }

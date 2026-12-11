@@ -1,5 +1,4 @@
 {
-  "schemaVersion": "3.0",
   "sliceKey": "confirmConfirmationAnnualTarget",
   "tier": "smoke",
   "dependsOn": [

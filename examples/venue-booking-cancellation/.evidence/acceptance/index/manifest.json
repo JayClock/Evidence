@@ -1,5 +1,4 @@
 {
-  "schemaVersion": "3.0",
   "paths": {
     "workspaceIndexFile": ".evidence/INDEX.md",
     "acceptanceDir": ".evidence/acceptance",
@@ -15,8 +14,7 @@
   "model": {
     "id": "venue-booking-cancellation",
     "name": "场地预订与阶梯退改",
-    "version": "1.0.0",
-    "digest": "sha256:dfb94e2a01b79b08b6bae222b6c65c23a0fb63bc29767d5dbcf728bdbba2a37d",
+    "digest": "sha256:30c38cda06e713d357f1135c3e8abf301ddbc903565d95b2594f4af367b2a509",
     "mediaType": "application/hal+json"
   },
   "env": {
@@ -165,7 +163,7 @@
         "requestRequestCheckIn"
       ],
       "dependsOnDomainSeeds": false,
-      "digest": "sha256:41619b9052c14fc07e70b8599dfc8e59bf681529d54f19b234e24ca2c1f86cbb",
+      "digest": "sha256:9d496f7580ca51bd137ffa0d9af59a3ab8adf89b2372f280f266ded04667f49a",
       "file": ".evidence/acceptance/index/slices/branch-relation.request.upgrade-request.check-inRequestUpgrade.json"
     },
     {
@@ -179,7 +177,7 @@
         "requestRequestCancellation"
       ],
       "dependsOnDomainSeeds": false,
-      "digest": "sha256:4eecbc9bc3f6b016d5786f468abe6951744a337e84ee4692190f85ee97be58df",
+      "digest": "sha256:55fa59766dd012a0fc65dd8d3dbd43841faf581bf36d4254b3c7392c7b67ad3d",
       "file": ".evidence/acceptance/index/slices/confirmConfirmationCancellation.json"
     },
     {
@@ -193,7 +191,7 @@
         "requestRequestCheckIn"
       ],
       "dependsOnDomainSeeds": false,
-      "digest": "sha256:a020f3994722171f28b404ea8f72f7442044b8e2bee827113cbca7987d2be174",
+      "digest": "sha256:b8416568fb5f37d803d283da8c2d6e0479a84354188751de5a967a5e170eb9f8",
       "file": ".evidence/acceptance/index/slices/confirmConfirmationCheckIn.json"
     },
     {
@@ -207,7 +205,7 @@
         "requestRequestDeposit"
       ],
       "dependsOnDomainSeeds": false,
-      "digest": "sha256:90f2b8d3ddb0ee6fe7689956ba50a42b58c63b155c90e5e895637b061784b504",
+      "digest": "sha256:b2d8d5e1022ff7d4eea975ecf4facf10aaf56c7cda76b65ddd312fb3c16e0594",
       "file": ".evidence/acceptance/index/slices/confirmConfirmationDeposit.json"
     },
     {
@@ -221,7 +219,7 @@
         "branch-relation.request.upgrade-request.check-inRequestUpgrade"
       ],
       "dependsOnDomainSeeds": false,
-      "digest": "sha256:5168ec3a11e28f4442f386e20524eb3be384825d9975f895e7a2b59d0edd41c2",
+      "digest": "sha256:8a44946b3287cef6a63f94e3f94d5dbbcd4ef1554ab83813870bdc99c6bb3052",
       "file": ".evidence/acceptance/index/slices/confirmConfirmationUpgrade.json"
     },
     {
@@ -235,7 +233,7 @@
         "confirmConfirmationDeposit"
       ],
       "dependsOnDomainSeeds": false,
-      "digest": "sha256:f72ccfbeda13783dc27276f59d8aa5839e83224786f42633b74895ed46d85017",
+      "digest": "sha256:fc038c3bbebc84f8f4b7b72ef0d0d15dcde0e30d4dd29db59a3233b0e4fa7f8e",
       "file": ".evidence/acceptance/index/slices/requestRequestCancellation.json"
     },
     {
@@ -249,7 +247,7 @@
         "confirmConfirmationDeposit"
       ],
       "dependsOnDomainSeeds": false,
-      "digest": "sha256:2f4f61e021d304f3535c5b3ae58ca8dec397dad4afea9db1fdcc5750a2d27d6c",
+      "digest": "sha256:12f484e1327674f7473581e82876c70e47bca3a1caef2394da282c34fffd9426",
       "file": ".evidence/acceptance/index/slices/requestRequestCheckIn.json"
     },
     {
@@ -263,7 +261,7 @@
         "signContractVenueBooking"
       ],
       "dependsOnDomainSeeds": false,
-      "digest": "sha256:a920aa53bfb15d18bfb84cb7b93ad3902e2dad1bbcc06c2fce9befb4157d785d",
+      "digest": "sha256:b488361e4a4f22931fbe22779a9ec6857077492cdff4cfa49c57cd2259f83254",
       "file": ".evidence/acceptance/index/slices/requestRequestDeposit.json"
     },
     {
@@ -275,7 +273,7 @@
       "tier": "smoke",
       "dependsOn": [],
       "dependsOnDomainSeeds": false,
-      "digest": "sha256:2405ac5dbdc845a4b75a3f54e4bbfefa9559540c2e384c3ffbbae515cdb86bb4",
+      "digest": "sha256:7a91919cbf486e542b5bb6dccf4a6df10cbee61cb4d2d3c395c5b6c5682792be",
       "file": ".evidence/acceptance/index/slices/signContractVenueBooking.json"
     }
   ],

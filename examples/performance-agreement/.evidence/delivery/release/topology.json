@@ -112,7 +112,5 @@
   "links": [],
   "modelId": "performance-agreement",
   "modelName": "销售绩效协议",
-  "modelVersion": "1.0.0",
-  "schemaVersion": "15.0",
   "variationPoints": []
 }

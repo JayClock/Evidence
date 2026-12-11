@@ -1,5 +1,4 @@
 {
-  "schemaVersion": "3.0",
   "paths": {
     "workspaceIndexFile": ".evidence/INDEX.md",
     "acceptanceDir": ".evidence/acceptance",
@@ -15,8 +14,7 @@
   "model": {
     "id": "sprint-delivery",
     "name": "研发敏捷迭代交付",
-    "version": "1.0.0",
-    "digest": "sha256:0f0dc8f46c1711d35958e9a130bc8881cd00878b4c02af5dad52bfb0cbd30157",
+    "digest": "sha256:15e1ef79ac9ec3e8d548c0ef7c4f4fccf45295d05a52427e5028d8e2ea8db17b",
     "mediaType": "application/hal+json"
   },
   "env": {
@@ -165,7 +163,7 @@
         "requestRequestBacklog"
       ],
       "dependsOnDomainSeeds": false,
-      "digest": "sha256:992a6fd6fd50a78c06820a2195f7ebbf0a970585edc8fc29a19bb159b39de0e6",
+      "digest": "sha256:f496b1ab88f4828eb68ed9faf8ec063f2f3038b237a32cfe31e4e97e3f9e1a63",
       "file": ".evidence/acceptance/index/slices/confirmConfirmationBacklog.json"
     },
     {
@@ -179,7 +177,7 @@
         "requestRequestSprintReview"
       ],
       "dependsOnDomainSeeds": false,
-      "digest": "sha256:feb09ca1cee42e5eae5f2b90a8e206d0d81fc2c4996e7a22fb388ce1f5febef8",
+      "digest": "sha256:c5e453625faa6388c0ea6df8f02b794cc05457656a67697fca22a518c81d1db7",
       "file": ".evidence/acceptance/index/slices/confirmConfirmationSprintReview.json"
     },
     {
@@ -193,7 +191,7 @@
         "confirmConfirmationBacklog"
       ],
       "dependsOnDomainSeeds": false,
-      "digest": "sha256:c7f529892d7fa0baa7532245b353e168f391ee8d4e4dc4a70248d2d2809e0800",
+      "digest": "sha256:47e0aadab551963c9efb61f757e0559790129a97979330f4a0cf7803e9f33c4a",
       "file": ".evidence/acceptance/index/slices/confirmConfirmationUserStory.json"
     },
     {
@@ -207,7 +205,7 @@
         "signContractSprintPlan"
       ],
       "dependsOnDomainSeeds": false,
-      "digest": "sha256:5af15bce1f951c7e6393a7a36b39d867cceff19f9cbf6971524eda23c822fda5",
+      "digest": "sha256:f03d8cbad1119c3cacbdb984ce4848ca70f3f2fe91d563ed512ec402bf85efde",
       "file": ".evidence/acceptance/index/slices/requestRequestBacklog.json"
     },
     {
@@ -221,7 +219,7 @@
         "confirmConfirmationUserStory"
       ],
       "dependsOnDomainSeeds": false,
-      "digest": "sha256:9b85871d306e25a43f1664d44353550fd76b1c720456fc2ed03b9e204f315b83",
+      "digest": "sha256:43a721095ce8ad1b20c97fcc1ac9e33af36e47bd74bd366d33a315f5524d77ee",
       "file": ".evidence/acceptance/index/slices/requestRequestSprintReview.json"
     },
     {
@@ -233,7 +231,7 @@
       "tier": "smoke",
       "dependsOn": [],
       "dependsOnDomainSeeds": false,
-      "digest": "sha256:ed292ad39e197817060f3c0f4d6de145490d0e46d69b5aa8629f707b5cc9b536",
+      "digest": "sha256:077a6dee2f96e284ec95894f151b860b86635b6e4f44cd925906d83d0d3df16f",
       "file": ".evidence/acceptance/index/slices/signContractSprintPlan.json"
     }
   ],

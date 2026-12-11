@@ -1,9 +1,0 @@
-{
-  "description": "承运报价方就《货源询价单》向托运需求方报价，基础运费800元，装卸附加费50元。承诺送达时间为8月3日 09:00（UTC），这份《司机运费报价》有效至8月1日 22:00（UTC）。",
-  "summary": "waybill-fulfillment#quote",
-  "value": {
-    "base_minor": 80000,
-    "deliver_by": "2026-08-03T09:00:00Z",
-    "surcharge_minor": 5000
-  }
-}

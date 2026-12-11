@@ -1,5 +1,4 @@
 {
-  "schemaVersion": "3.0",
   "sliceKey": "requestRequestBacklog",
   "tier": "smoke",
   "dependsOn": [

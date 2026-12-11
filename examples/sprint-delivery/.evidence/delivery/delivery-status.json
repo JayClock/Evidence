@@ -16,10 +16,9 @@
     }
   ],
   "mode": "draft",
-  "modelDigest": "sha256:c552c02fa4abb4f979dea5d5a0627d187efd6703bc15e0dda66476e6d5c12d91",
+  "modelDigest": "sha256:15e1ef79ac9ec3e8d548c0ef7c4f4fccf45295d05a52427e5028d8e2ea8db17b",
   "modelId": "sprint-delivery",
   "releaseAuthorized": false,
-  "schemaVersion": 2,
   "sourceKey": "../model",
   "status": "synced"
 }

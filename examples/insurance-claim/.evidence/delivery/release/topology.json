@@ -171,7 +171,5 @@
   "links": [],
   "modelId": "insurance-claim",
   "modelName": "保险理赔与复议",
-  "modelVersion": "1.0.0",
-  "schemaVersion": "15.0",
   "variationPoints": []
 }

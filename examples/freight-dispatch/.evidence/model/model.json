@@ -1,10 +1,8 @@
 {
   "type": "fm_model",
-  "schemaVersion": "13.0",
   "id": "freight-dispatch",
   "name": "三方货运调度与托运履约",
   "description": "货主与司机签发运单，平台确认撮合并按签收和到货时刻收取运费、开具发票。",
-  "version": "1.0.0",
   "ruleLanguage": "CEL",
   "entryContextRefs": [
     "ecd39f3c-6a46-51da-b5b3-598899394175",

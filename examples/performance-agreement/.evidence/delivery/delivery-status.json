@@ -3,37 +3,36 @@
     {
       "code": "API_ROLE_ISOLATED_STEP",
       "location": "route.request.1b3d9a74-e6a5-5817-bc97-ea16691e706b",
-      "message": "角色「业绩负责人」虽有权执行 /performance-agreements/{contractId}/quarterly-targets，但无法从执行结果推进任何下游动作。",
+      "message": "角色「销售经理」虽有权执行 /performance-agreements/{contractId}/quarterly-targets，但无法从执行结果推进任何下游动作。",
       "severity": "warning",
       "targetRef": "1b3d9a74-e6a5-5817-bc97-ea16691e706b"
     },
     {
       "code": "API_ROLE_ISOLATED_STEP",
       "location": "route.request.29d20be9-ac57-5da7-a5e7-c76a4b1879fd",
-      "message": "角色「运营核查方」虽有权执行 /performance-agreements/{contractId}/quarter-reviews，但无法从执行结果推进任何下游动作。",
+      "message": "角色「一线销售」虽有权执行 /performance-agreements/{contractId}/quarter-reviews，但无法从执行结果推进任何下游动作。",
       "severity": "warning",
       "targetRef": "29d20be9-ac57-5da7-a5e7-c76a4b1879fd"
     },
     {
       "code": "API_ROLE_ISOLATED_STEP",
       "location": "route.request.6d76d7fb-564c-5308-98fe-ebb78073a92a",
-      "message": "角色「业绩负责人」虽有权执行 /performance-agreements/{contractId}/annual-target，但无法从执行结果推进任何下游动作。",
+      "message": "角色「销售经理」虽有权执行 /performance-agreements/{contractId}/annual-target，但无法从执行结果推进任何下游动作。",
       "severity": "warning",
       "targetRef": "6d76d7fb-564c-5308-98fe-ebb78073a92a"
     },
     {
       "code": "API_ROLE_ISOLATED_STEP",
       "location": "route.confirm.b0d1975e-f7b6-5b37-8029-887fda4d2ea3",
-      "message": "角色「业绩负责人」虽有权执行 /quarter-review-requests/{quarterReviewRequestId}/confirmation，但无法从执行结果推进任何下游动作。",
+      "message": "角色「销售经理」虽有权执行 /quarter-review-requests/{quarterReviewRequestId}/confirmation，但无法从执行结果推进任何下游动作。",
       "severity": "warning",
       "targetRef": "b0d1975e-f7b6-5b37-8029-887fda4d2ea3"
     }
   ],
   "mode": "draft",
-  "modelDigest": "sha256:42016961ac85fa9cfe00a709b180bb9e300adc359faae1842600a5a6d340e76e",
+  "modelDigest": "sha256:78458a56e225fdc1ceb6af59cb542374ff946a204c7e5e56de7dda293f6899bf",
   "modelId": "performance-agreement",
   "releaseAuthorized": false,
-  "schemaVersion": 2,
   "sourceKey": "../model",
   "status": "synced"
 }

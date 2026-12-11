@@ -1,5 +1,4 @@
 {
-  "schemaVersion": "3.0",
   "paths": {
     "workspaceIndexFile": ".evidence/INDEX.md",
     "acceptanceDir": ".evidence/acceptance",
@@ -15,8 +14,7 @@
   "model": {
     "id": "insurance-claim",
     "name": "保险理赔与复议",
-    "version": "1.0.0",
-    "digest": "sha256:b9e9143971260a1fa9650e4c0701330262470145a1453876eeeef8bc75e27198",
+    "digest": "sha256:3204cd723a13aac6e62f7b89c68f5d564c2e4cb128ba6702a3e51b164d68ebef",
     "mediaType": "application/hal+json"
   },
   "env": {
@@ -165,7 +163,7 @@
         "requestRequestClaim"
       ],
       "dependsOnDomainSeeds": false,
-      "digest": "sha256:9a131d9111829eafced85587ab94bf90d43360807f26fde3038dfa7384bedb7c",
+      "digest": "sha256:594fc6e5916592aaf7c74228eacc8320cc9722b6b7028c57e7aa98528b2a3484",
       "file": ".evidence/acceptance/index/slices/confirmConfirmationClaimIntake.json"
     },
     {
@@ -179,7 +177,7 @@
         "requestRequestAssessment"
       ],
       "dependsOnDomainSeeds": false,
-      "digest": "sha256:c5ad495bc0b2267192e954d65ee2175e404fc2f29aa822f84557f5ea4463b7de",
+      "digest": "sha256:6b9b9673dd6eb30ea60edf6f852cd147a19d02164bfed361979d0d32c9ad1b18",
       "file": ".evidence/acceptance/index/slices/confirmConfirmationDecision.json"
     },
     {
@@ -193,7 +191,7 @@
         "requestRequestIncidentRegistration"
       ],
       "dependsOnDomainSeeds": false,
-      "digest": "sha256:6337fdece59776aa4d8ebe43e4210f6e777fe7f6965b50311f255e52600bbe9a",
+      "digest": "sha256:57f21adc336ab090b2bdd13c923406be12291d517d952453c4746ca0fe6e4f19",
       "file": ".evidence/acceptance/index/slices/confirmConfirmationIncidentRegistration.json"
     },
     {
@@ -207,7 +205,7 @@
         "requestRequestInvoiceVerification"
       ],
       "dependsOnDomainSeeds": false,
-      "digest": "sha256:9404dad1b2baad6ce3b195b967f5d324259745e2bb9ae807ff6d9d0eeb96f98b",
+      "digest": "sha256:549c60fb3a157d736e092e353beca0b62194cfa1364ca4e41659a63013e379c9",
       "file": ".evidence/acceptance/index/slices/confirmConfirmationInvoiceVerification.json"
     },
     {
@@ -221,7 +219,7 @@
         "requestRequestLossVerification"
       ],
       "dependsOnDomainSeeds": false,
-      "digest": "sha256:2346a41794cefecb6e69155d398f91be644b0e8b61fb29311f839a82279b205e",
+      "digest": "sha256:742b8592587890ee2d1673e027b32c04acfeecc7556e011a0f309b83371fdeac",
       "file": ".evidence/acceptance/index/slices/confirmConfirmationLossVerification.json"
     },
     {
@@ -235,7 +233,7 @@
         "requestRequestPayout"
       ],
       "dependsOnDomainSeeds": false,
-      "digest": "sha256:0f50430c7759376413d11c99122949fd8cbd988c2bd992f5b876a968e0bd7439",
+      "digest": "sha256:a5c1ad56d706d8b4deaf02c56f1a7a4e794ea4ccd3c055b538a70a163a32096a",
       "file": ".evidence/acceptance/index/slices/confirmConfirmationPayout.json"
     },
     {
@@ -251,7 +249,7 @@
         "confirmConfirmationLossVerification"
       ],
       "dependsOnDomainSeeds": false,
-      "digest": "sha256:3ee3080e1e8ca5dea93f96c82d6cac34996ea4bcf6c80381ddfb6a01daac5015",
+      "digest": "sha256:b9df1de09719e4abc8a288d2ac0f4f1d8132834b175170b55dd812c61dee2056",
       "file": ".evidence/acceptance/index/slices/requestRequestAssessment.json"
     },
     {
@@ -266,7 +264,7 @@
         "signContractCoverage"
       ],
       "dependsOnDomainSeeds": false,
-      "digest": "sha256:b0778bbf1dad4e83162a54c798742b81d849149abbe796011603a41db3e5d43c",
+      "digest": "sha256:9cffaa69a73573bbf85302fd7d74f4e8a9b0c1bae76919a65d96f7247f164bc0",
       "file": ".evidence/acceptance/index/slices/requestRequestClaim.json"
     },
     {
@@ -280,7 +278,7 @@
         "signContractCoverage"
       ],
       "dependsOnDomainSeeds": false,
-      "digest": "sha256:f59ddd1c5b37e4d79b035ad7a959c3abb3d3c22d33728b71550a8814c1eb3218",
+      "digest": "sha256:400c4c1ccfca6b44e5ec7c0a552d5f087fb6118e6d75f5ea5707a1f8bc3c0775",
       "file": ".evidence/acceptance/index/slices/requestRequestIncidentRegistration.json"
     },
     {
@@ -294,7 +292,7 @@
         "signContractCoverage"
       ],
       "dependsOnDomainSeeds": false,
-      "digest": "sha256:53a0bde86deb0de94b026a585fa128a32ba2e919261a8ff6ec3de0a21e4cf351",
+      "digest": "sha256:e958b8ff678d814e3dbff979235401315030a335fb03d7fc926c845ca713185d",
       "file": ".evidence/acceptance/index/slices/requestRequestInvoiceVerification.json"
     },
     {
@@ -308,7 +306,7 @@
         "signContractCoverage"
       ],
       "dependsOnDomainSeeds": false,
-      "digest": "sha256:8eabc09a134a03c51107797aa44eb119270e05a13bb349396e2748a1b5cb2046",
+      "digest": "sha256:301b6e949af47e88999300c0e821fc9d7db9568b61a9e77c42ad8e9977628926",
       "file": ".evidence/acceptance/index/slices/requestRequestLossVerification.json"
     },
     {
@@ -323,7 +321,7 @@
         "confirmConfirmationDecision"
       ],
       "dependsOnDomainSeeds": false,
-      "digest": "sha256:00c791f327f48724304b33e25058ebeab5a031283015d5dbe3e1f0228c9c8669",
+      "digest": "sha256:9b940214a0587b3398ed22d57a1f4a9fd0bfae76f0bad2ed286bd76d04df4745",
       "file": ".evidence/acceptance/index/slices/requestRequestPayout.json"
     },
     {
@@ -335,7 +333,7 @@
       "tier": "smoke",
       "dependsOn": [],
       "dependsOnDomainSeeds": false,
-      "digest": "sha256:239abf01ae06f16fd95c22faec737b63106c1d4fb72d221eea19791ae4b7d7fd",
+      "digest": "sha256:b001a5417298abbf28c31676c53bef7ac0ef9b9275db759f0580bdd78ffd7be6",
       "file": ".evidence/acceptance/index/slices/signContractCoverage.json"
     }
   ],

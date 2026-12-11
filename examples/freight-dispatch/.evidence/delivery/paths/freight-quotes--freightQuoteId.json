@@ -16,8 +16,8 @@
         "content": {
           "application/hal+json": {
             "examples": {
-              "route_read_proposal_freight-quote_waybill-fulfillment_quote_1": {
-                "$ref": "../components/examples/route_read_proposal_freight-quote_waybill-fulfillment_quote_1_fcc11bdc51a2.json"
+              "route_read_proposal_freight-quote_waybill-fulfillment-freight-matching_quote_1": {
+                "$ref": "../components/examples/route_read_proposal_freight-quote_waybill-fulfillment-freight-matching_quote_1_6c5a2aeab4bf.json"
               }
             },
             "schema": {

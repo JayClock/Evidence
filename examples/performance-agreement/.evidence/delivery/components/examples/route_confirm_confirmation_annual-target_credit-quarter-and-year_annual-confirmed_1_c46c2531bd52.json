@@ -1,5 +1,5 @@
 {
-  "description": "运营核查方核对《年度指标申请》，向业绩负责人签发《年度指标确认》。确认单对应本年度验收1个项目的目标。",
+  "description": "一线销售签发《年度指标确认》，向销售经理确认领下全年签约目标，同时记下对应的申请编号。",
   "summary": "credit-quarter-and-year#annual-confirmed",
   "value": {
     "_links": {

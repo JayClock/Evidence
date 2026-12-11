@@ -1,8 +1,0 @@
-{
-  "description": "托运需求方（托运货主）向承运报价方（承运司机）发布《货源询价单》，询问宁波到杭州的运价。询价有效至8月2日 09:00（UTC）。",
-  "summary": "waybill-fulfillment#post-load",
-  "value": {
-    "destination": "杭州",
-    "origin": "宁波"
-  }
-}
