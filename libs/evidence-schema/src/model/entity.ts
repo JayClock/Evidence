@@ -377,6 +377,12 @@ export function isContractContext(
   return entity?.category === 'context' && entity.kind === 'contract';
 }
 
+export function isPreContractContext(
+  entity: EntityAST | undefined,
+): entity is ContextEntityAST & { kind: 'pre_contract' } {
+  return entity?.category === 'context' && entity.kind === 'pre_contract';
+}
+
 /** Locates one attribute by name without normalising the source value. */
 export function findAttribute(
   entity: EntityAST | undefined,

@@ -1,0 +1,292 @@
+import type { DomainModelDocument } from '../model/document.js';
+import type { DomainJourneyAST, JourneyRoleBinding } from '../model/journey.js';
+import { isAllowedPlaysRoleEndpoints } from '../validation/validateRelationship.js';
+import {
+  canonicalStepRef,
+  storyLineage,
+  type OwnedStoryStep,
+  type OwnedStoryFixture,
+  type StoryCallFrame,
+} from './storyLineage.js';
+import { isStoryEvidenceSlot } from './storyWorkObject.js';
+
+export class JourneyLineageError extends Error {
+  constructor(
+    readonly path: (string | number)[],
+    message: string,
+  ) {
+    super(message);
+  }
+}
+
+const after = (source: OwnedStoryStep, target: OwnedStoryStep) =>
+  source.step.asOf !== undefined &&
+  target.step.asOf !== undefined &&
+  Date.parse(source.step.asOf) > Date.parse(target.step.asOf);
+
+/** Instantiate each call in its own namespace; only its declared return escapes. */
+export function resolveJourneyLineage(
+  document: DomainModelDocument,
+  journeyId: string,
+) {
+  const journey = document.journeys.find(({ id }) => id === journeyId);
+  if (!journey)
+    throw new JourneyLineageError([], `unknown journey '${journeyId}'`);
+  return expandJourney(document, journey);
+}
+
+export function expandJourney(
+  document: DomainModelDocument,
+  journey: DomainJourneyAST,
+) {
+  const stories = new Map(document.stories.map((story) => [story.id, story]));
+  const entities = new Map(
+    document.entities.map((entity) => [entity.id, entity]),
+  );
+  const root = stories.get(journey.rootStoryId);
+  if (!root)
+    throw new JourneyLineageError(
+      ['rootStoryId'],
+      `unknown story '${journey.rootStoryId}'`,
+    );
+
+  const overrides = new Map(
+    Object.entries(journey.prerequisiteOverrides ?? {}),
+  );
+  const prerequisites = (root.prerequisites ?? []).map((edge) => {
+    const key = edge.alias ?? edge.storyId;
+    const storyId = overrides.get(key);
+    overrides.delete(key);
+    return storyId === undefined || storyId === edge.storyId
+      ? edge
+      : { ...edge, storyId, alias: key };
+  });
+  for (const key of overrides.keys())
+    throw new JourneyLineageError(
+      ['prerequisiteOverrides', key],
+      `unknown root prerequisite '${key}'`,
+    );
+  stories.set(root.id, { ...root, prerequisites });
+
+  const bindings = new Map<
+    string,
+    { binding: JourneyRoleBinding; index: number }
+  >();
+  for (const [index, binding] of (journey.roleBindings ?? []).entries()) {
+    const ref = canonicalStepRef(root.id, binding.slotStepRef);
+    const [storyId, stepId] = ref.split('#');
+    const slot = stories.get(storyId!)?.steps.find(({ id }) => id === stepId);
+    const role = entities.get(slot?.workObjectRef ?? '');
+    const path = ['roleBindings', index];
+    if (!isStoryEvidenceSlot(role) || bindings.has(ref))
+      throw new JourneyLineageError(
+        [...path, 'slotStepRef'],
+        `expected a unique evidence role slot at '${ref}'`,
+      );
+    const provider = stories.get(binding.providerStoryId);
+    if (!provider)
+      throw new JourneyLineageError(
+        [...path, 'providerStoryId'],
+        `unknown story '${binding.providerStoryId}'`,
+      );
+    const returned = provider.steps.find(
+      ({ id }) => id === binding.returnStepId,
+    );
+    const evidence = entities.get(returned?.workObjectRef ?? '');
+    if (
+      !evidence ||
+      !isAllowedPlaysRoleEndpoints(evidence, role) ||
+      !document.relationships.some(
+        (edge) =>
+          edge.kind === 'plays_role' &&
+          edge.sourceRef === evidence.id &&
+          edge.targetRef === role.id,
+      )
+    )
+      throw new JourneyLineageError(
+        [...path, 'returnStepId'],
+        `return from '${provider.id}' must play evidence role '${role.id}'`,
+      );
+    const inputIds = new Set((provider.inputs ?? []).map(({ id }) => id));
+    for (const key of Object.keys(binding.inputBindings ?? {}))
+      if (!inputIds.has(key))
+        throw new JourneyLineageError(
+          [...path, 'inputBindings', key],
+          `unknown provider input '${key}'`,
+        );
+    bindings.set(ref, { binding, index });
+  }
+
+  const steps: OwnedStoryStep[] = [];
+  const fixtures: OwnedStoryFixture[] = [];
+  type ProvidedFact = { actual: OwnedStoryStep; entityRef: string };
+  const seen = new Map<string, ProvidedFact>();
+  const namespaces = new Set<string>();
+  const used = new Set<string>();
+  const active = new Set<string>();
+  const lineages = new Map<string, ReturnType<typeof storyLineage>>();
+
+  function expand(
+    storyId: string,
+    scope: string,
+    stack: readonly StoryCallFrame[],
+    inputs: ReadonlyMap<string, ProvidedFact>,
+    path: (string | number)[],
+  ) {
+    if (active.has(storyId))
+      throw new JourneyLineageError(
+        path,
+        `cyclic journey delegation at '${storyId}'`,
+      );
+    let lineage = lineages.get(storyId);
+    if (!lineage) {
+      try {
+        lineage = storyLineage(stories, storyId);
+      } catch (error) {
+        throw new JourneyLineageError(
+          path,
+          error instanceof Error ? error.message : String(error),
+        );
+      }
+      lineages.set(storyId, lineage);
+    }
+    const qualify = (ref: string) => `${scope}${ref}`;
+    const redirects = new Map(
+      [...inputs].map(([ref, fact]) => [qualify(ref), fact.actual.ref]),
+    );
+    const owner = <T extends OwnedStoryStep | OwnedStoryFixture>(fact: T) => ({
+      ...fact,
+      ref: qualify(fact.ref),
+      ...(stack.length && {
+        origin: 'delegated' as const,
+        callStack: stack,
+        prerequisiteAlias: scope,
+      }),
+      resolveRef: (ref: string) => {
+        const qualified = qualify(fact.resolveRef(ref));
+        return redirects.get(qualified) ?? qualified;
+      },
+    });
+    fixtures.push(...lineage.fixtures.map(owner));
+    const ancestors = new Set(active);
+    active.add(storyId);
+    for (const fact of lineage.steps) {
+      const owned = owner(fact);
+      if (ancestors.has(fact.storyId))
+        throw new JourneyLineageError(
+          path,
+          `cyclic journey delegation at '${fact.storyId}'`,
+        );
+      const template = stories.get(fact.storyId)!;
+      const canonical = canonicalStepRef(fact.storyId, fact.step.id);
+      const instance = fact.ref.slice(0, fact.ref.indexOf('#'));
+      for (const input of template.inputs ?? []) {
+        if (
+          fact.storyId !== storyId ||
+          fact.origin !== 'local' ||
+          !inputs.has(canonicalStepRef(storyId, input.id))
+        )
+          throw new JourneyLineageError(
+            path,
+            `unbound input '${fact.storyId}#${input.id}'`,
+          );
+        const provided = inputs.get(
+          canonicalStepRef(storyId, input.id),
+        )!.actual;
+        if (
+          after(provided, fact) &&
+          [
+            ...fact.step.basedOn,
+            ...Object.values(fact.step.pathParameters ?? {}).map(
+              ({ stepRef }) => stepRef,
+            ),
+          ].some(
+            (ref) =>
+              fact.resolveRef(ref) === canonicalStepRef(storyId, input.id),
+          )
+        )
+          throw new JourneyLineageError(
+            path,
+            `input '${input.id}' is later than '${canonical}'`,
+          );
+      }
+      const entityRef = fact.step.workObjectRef;
+      const entry = bindings.get(canonical);
+      if (!isStoryEvidenceSlot(entities.get(entityRef))) {
+        steps.push(owned);
+        seen.set(owned.ref, { actual: owned, entityRef });
+        continue;
+      }
+      if (!entry)
+        throw new JourneyLineageError(
+          path,
+          `unbound evidence role slot '${canonical}'`,
+        );
+      used.add(canonical);
+      const { binding, index } = entry;
+      const bindingPath = ['roleBindings', index];
+      const provider = stories.get(binding.providerStoryId)!;
+      const inputFacts = new Map<string, ProvidedFact>();
+      for (const input of provider.inputs ?? []) {
+        const from = binding.inputBindings?.[input.id];
+        const resolved = from && fact.resolveRef(from);
+        const source = resolved
+          ? (inputs.get(resolved) ?? seen.get(qualify(resolved)))
+          : undefined;
+        if (
+          !source ||
+          source.entityRef !== input.entityRef ||
+          after(source.actual, fact)
+        )
+          throw new JourneyLineageError(
+            [...bindingPath, 'inputBindings', input.id],
+            `input '${input.id}' needs a preceding '${input.entityRef}' at or before '${canonical}'`,
+          );
+        inputFacts.set(canonicalStepRef(provider.id, input.id), source);
+      }
+      const namespace = `${scope}${instance}/@${binding.alias ?? fact.step.id}/`;
+      if (namespaces.has(namespace))
+        throw new JourneyLineageError(
+          [...bindingPath, 'alias'],
+          `duplicate journey call namespace '${namespace}'`,
+        );
+      namespaces.add(namespace);
+      active.add(fact.storyId);
+      expand(
+        provider.id,
+        namespace,
+        [
+          ...stack,
+          {
+            parentStoryId: fact.storyId,
+            slotStepId: fact.step.id,
+            roleEntityRef: entityRef,
+          },
+        ],
+        inputFacts,
+        bindingPath,
+      );
+      if (fact.storyId !== storyId) active.delete(fact.storyId);
+      const returned = seen.get(
+        `${namespace}${canonicalStepRef(provider.id, binding.returnStepId)}`,
+      )?.actual;
+      if (!returned || after(returned, fact))
+        throw new JourneyLineageError(
+          [...bindingPath, 'returnStepId'],
+          `return must be available at or before '${canonical}'`,
+        );
+      redirects.set(owned.ref, returned.ref);
+      seen.set(owned.ref, { actual: returned, entityRef });
+    }
+    active.delete(storyId);
+  }
+
+  expand(root.id, '', [], new Map(), ['rootStoryId']);
+  for (const [ref, { index }] of bindings)
+    if (!used.has(ref))
+      throw new JourneyLineageError(
+        ['roleBindings', index, 'slotStepRef'],
+        `unreachable slot '${ref}'`,
+      );
+  return { steps, fixtures };
+}

@@ -16,6 +16,7 @@ import {
   RoleEntitySchema,
   TimeRoleSchema,
 } from './model/entity.js';
+import { DomainJourneyASTSchema } from './model/journey.js';
 import { RelationshipASTSchema } from './model/relationship.js';
 import { RuleASTSchema, RULE_TRIGGER_EVENTS_BY_KIND } from './model/rule.js';
 import {
@@ -218,6 +219,7 @@ const compiled = z.strictObject({
   relationships: model.relationships,
   rules: model.rules,
   stories: model.stories,
+  journeys: model.journeys,
 });
 
 // Lineage is a separate wire format, not an AST node. Reuse AST primitives.
@@ -279,6 +281,7 @@ export function generateSchemaArtifacts(): Record<string, string> {
     ['relationship', RelationshipASTSchema, '履约建模法关系'],
     ['rule', RuleASTSchema, '履约建模法规则'],
     ['story', DomainStoryASTSchema, 'Domain Story'],
+    ['journey', DomainJourneyASTSchema, 'Domain Journey'],
     ['compiled-model', compiled, '履约建模法编译文档'],
     ['traceability', traceability, '履约建模法字段追溯报告'],
   ] as const;

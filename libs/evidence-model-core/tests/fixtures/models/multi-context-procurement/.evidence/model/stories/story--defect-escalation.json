@@ -1,48 +1,23 @@
 {
   "type": "story",
   "id": "defect-escalation",
-  "kind": "breach_branch",
-  "primaryContextRef": "a61db0cc-296c-553a-8614-66972d4c340a",
+  "kind": "primary",
+  "primaryContextRef": "361a1a86-fd12-54ab-94b2-31aba914b6e7",
   "title": "质检争议",
   "steps": [
     {
-      "id": "step-8",
-      "sequence": 1,
-      "actorRef": "cc200709-d1f7-567e-b2c6-1f37e64be6fe",
-      "activity": "就「完成整机出厂与航运交付」出具",
-      "workObjectRef": "51f1ebfe-e665-56b2-8099-f86eaa23bf53",
-      "targetActorRef": "b56e5141-d902-5a05-a3f8-c809ad9b0c88",
-      "asOf": "2026-02-09T09:00:00Z",
-      "basedOn": ["happy-path#step-7"],
-      "values": {
-        "port_arrival_status": "待技术核验",
-        "confirmed_at": "2026-02-09T09:00:00Z"
-      }
-    },
-    {
-      "id": "step-9",
-      "sequence": 2,
-      "actorRef": "cc200709-d1f7-567e-b2c6-1f37e64be6fe",
-      "activity": "登记",
-      "workObjectRef": "58e3b3d7-1505-556a-b5f1-fd1b86e5d899",
-      "targetActorRef": "b56e5141-d902-5a05-a3f8-c809ad9b0c88",
-      "asOf": "2026-02-12T09:00:00Z",
-      "basedOn": ["step-8"],
-      "values": {
-        "passed_safety_checks": false,
-        "confirmed_at": "2026-02-12T09:00:00Z",
-        "iso_standard_code": "ISO-10218"
-      }
-    },
-    {
       "id": "step-10",
-      "sequence": 3,
+      "sequence": 1,
       "actorRef": "2acaf861-6307-539c-983a-3c7704345c3a",
       "activity": "就「冻结托管资金」发起",
       "workObjectRef": "32b3582c-a7d1-550b-9161-da2a03f4647a",
       "targetActorRef": "75c8786d-be26-5d21-9761-1475db2b21ad",
       "asOf": "2026-02-12T10:00:00Z",
-      "basedOn": ["step-9", "escrow-signing#step-4", "step-8"],
+      "basedOn": [
+        "defect-escalation-ctx-main-procurement#step-9",
+        "escrow-signing#step-4",
+        "defect-escalation-ctx-main-procurement#step-8"
+      ],
       "values": {
         "started_at": "2026-02-12T10:00:00Z",
         "expired_at": "2026-02-15T10:00:00Z"
@@ -50,7 +25,7 @@
     },
     {
       "id": "step-11",
-      "sequence": 4,
+      "sequence": 2,
       "actorRef": "75c8786d-be26-5d21-9761-1475db2b21ad",
       "activity": "就「冻结托管资金」出具",
       "workObjectRef": "c692afc5-959d-54f3-abb7-4fbbce248213",
@@ -63,10 +38,9 @@
       }
     }
   ],
-  "forkedFrom": {
-    "storyId": "happy-path",
-    "stepId": "step-7",
-    "reason": "质检争议",
-    "triggerRuleRef": "rule-defect-escalation"
-  }
+  "prerequisites": [
+    {
+      "storyId": "defect-escalation-ctx-main-procurement"
+    }
+  ]
 }

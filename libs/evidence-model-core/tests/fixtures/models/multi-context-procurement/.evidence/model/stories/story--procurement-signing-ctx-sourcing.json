@@ -1,0 +1,45 @@
+{
+  "type": "story",
+  "id": "procurement-signing-ctx-sourcing",
+  "title": "采购询价报价与签约：设备寻源比选",
+  "kind": "primary",
+  "primaryContextRef": "0af03ba9-e29b-5f67-b4b7-36f434f17a5c",
+  "steps": [
+    {
+      "id": "step-1",
+      "sequence": 1,
+      "actorRef": "75358671-1001-5c0d-bdf3-4e8adb59c601",
+      "activity": "发出",
+      "workObjectRef": "bc6efebc-98f8-52ad-a860-c006e1c9db5e",
+      "targetActorRef": "59726e06-c14e-5ed8-bbb3-e7b79749f5be",
+      "asOf": "2026-01-01T09:00:00Z",
+      "basedOn": [],
+      "values": {
+        "rfp_budget_ceiling": {
+          "minorUnits": 120000000,
+          "currency": "CNY"
+        },
+        "started_at": "2026-01-01T09:00:00Z",
+        "expired_at": "2026-01-02T18:00:00Z"
+      }
+    },
+    {
+      "id": "step-2",
+      "sequence": 2,
+      "actorRef": "59726e06-c14e-5ed8-bbb3-e7b79749f5be",
+      "activity": "提交",
+      "workObjectRef": "c751ec83-0d18-52e6-8341-cf40402fbde8",
+      "targetActorRef": "75358671-1001-5c0d-bdf3-4e8adb59c601",
+      "asOf": "2026-01-02T09:00:00Z",
+      "basedOn": ["step-1"],
+      "values": {
+        "quoted_total_price": {
+          "minorUnits": 100000000,
+          "currency": "CNY"
+        },
+        "started_at": "2026-01-02T09:00:00Z",
+        "expired_at": "2026-01-04T18:00:00Z"
+      }
+    }
+  ]
+}

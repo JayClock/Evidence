@@ -1,6 +1,10 @@
 import { z, type RefinementCtx } from 'zod';
 import type { DomainModelDocument } from '../model/document.js';
-import { isContractContext, type EntityAST } from '../model/entity.js';
+import {
+  isContractContext,
+  isPreContractContext,
+  type EntityAST,
+} from '../model/entity.js';
 import { HTTP_VALUE_SCHEMAS } from '../primitives/httpValueSchemas.js';
 import { isDomainParticipant } from '../queries/domainParticipant.js';
 import { isStoryWorkObject } from '../queries/storyWorkObject.js';
@@ -9,7 +13,6 @@ import {
   buildStoryDependencyGraph,
   storyLineage,
 } from '../queries/storyLineage.js';
-import { signingContextsOf } from './validateRelationship.js';
 import {
   channelSubjectInputs,
   isChannelEvidence,
@@ -104,33 +107,37 @@ export function validateStories(
         ['forkedFrom', 'triggerRuleRef'],
         `expected a breach or completion rule at '${trigger}'`,
       );
-    if (!isContractContext(entities.get(story.primaryContextRef)))
+    const context = entities.get(story.primaryContextRef);
+    if (!isContractContext(context) && !isPreContractContext(context))
       report(
         'story.reference',
         ['primaryContextRef'],
-        `expected a Contract Context at '${story.primaryContextRef}'`,
+        `expected a Contract or Pre-contract Context at '${story.primaryContextRef}'`,
       );
-    const permittedContexts = new Set([story.primaryContextRef]);
-    const supportingEvidence = new Set<string>();
-    if (story.kind === 'primary') {
-      for (const edge of document.relationships) {
-        const signing = signingContextsOf(edge, (id) => entities.get(id));
-        if (signing?.contractContextId === story.primaryContextRef)
-          permittedContexts.add(signing.channelId);
-        if (edge.kind !== 'plays_role') continue;
-        const target = entities.get(edge.targetRef);
-        const source = entities.get(edge.sourceRef);
-        if (
-          target?.category === 'role' &&
-          target.kind === 'evidence' &&
-          target.contextRef === story.primaryContextRef &&
-          source?.category === 'evidence' &&
-          source.contextRef &&
-          isContractContext(entities.get(source.contextRef))
-        )
-          supportingEvidence.add(source.id);
-      }
+    const inputs = new Set<string>();
+    for (const [index, input] of (story.inputs ?? []).entries()) {
+      const entity = entities.get(input.entityRef);
+      if (
+        !isStoryWorkObject(entity) ||
+        entity.contextRef === story.primaryContextRef
+      )
+        report(
+          'story.reference',
+          ['inputs', index, 'entityRef'],
+          'expected an evidence work object from another context',
+        );
+      inputs.add(`${story.id}#${input.id}`);
     }
+    if (
+      story.forkedFrom &&
+      stories.get(story.forkedFrom.storyId)?.primaryContextRef !==
+        story.primaryContextRef
+    )
+      report(
+        'story.fork',
+        ['forkedFrom', 'storyId'],
+        'a breach branch must fork within its own context',
+      );
     let lineage: ReturnType<typeof storyLineage>;
     try {
       lineage = storyLineage(stories, story.id, dependencyGraph);
@@ -141,44 +148,6 @@ export function validateStories(
         String(error),
       );
       continue;
-    }
-    // A plays_role relationship does not license replaying the supporting
-    // contract. Inline only the supplied credential and the steps it needs.
-    const local = lineage.steps.filter(({ origin }) => origin === 'local');
-    const byRef = new Map(local.map((fact) => [fact.ref, fact]));
-    const closure = (roots: string[]) => {
-      const reachable = new Set(roots);
-      for (const ref of reachable) {
-        const fact = byRef.get(ref);
-        if (!fact) continue;
-        const { step, resolveRef } = fact;
-        for (const dependency of step.basedOn)
-          reachable.add(resolveRef(dependency));
-        for (const capture of Object.values(step.pathParameters ?? {}))
-          reachable.add(resolveRef(capture.stepRef));
-      }
-      return reachable;
-    };
-    const contextOf = (id: string) => {
-      const entity = entities.get(id);
-      return isStoryWorkObject(entity) ? entity.contextRef : undefined;
-    };
-    const usedByPrimary = closure(
-      local.flatMap(({ ref, step }) =>
-        contextOf(step.workObjectRef) === story.primaryContextRef ? [ref] : [],
-      ),
-    );
-    const witnesses = local.filter(
-      ({ ref, step }) =>
-        usedByPrimary.has(ref) && supportingEvidence.has(step.workObjectRef),
-    );
-    const support = new Set<string>();
-    for (const witness of witnesses) {
-      const context = contextOf(witness.step.workObjectRef);
-      for (const ref of closure([witness.ref])) {
-        const workObject = byRef.get(ref)?.step.workObjectRef;
-        if (workObject && contextOf(workObject) === context) support.add(ref);
-      }
     }
     const stepRefs = new Set(lineage.steps.map(({ ref }) => ref));
     const preceding = new Map<string, StoryStepAST | StoryFixtureAST>();
@@ -230,7 +199,7 @@ export function validateStories(
           issue(
             'story.reference',
             ['workObjectRef'],
-            `expected evidence at '${step.workObjectRef}'`,
+            `expected evidence or an evidence role at '${step.workObjectRef}'`,
           );
         else {
           if (warn)
@@ -243,20 +212,16 @@ export function validateStories(
                 ? channelSubjectInputs(entity, document.relationships, entities)
                 : [],
             );
-          if (
-            entity.contextRef &&
-            story.kind === 'primary' &&
-            !permittedContexts.has(entity.contextRef ?? '') &&
-            !support.has(ref)
-          )
+          if (entity.contextRef !== story.primaryContextRef)
             issue(
               'story.reference',
               ['workObjectRef'],
-              `evidence '${entity.id}' is outside the primary contract and its signing or supporting contexts; reference an upstream story as a prerequisite`,
+              `work object '${entity.id}' is outside the story's primary context`,
             );
         }
         const check = (ref: string, location: (string | number)[]) => {
           const resolved = resolveRef(ref);
+          if (inputs.has(resolved)) return;
           const source = preceding.get(resolved);
           const message = `'${ref}' must reference a preceding fixture or step at or before this business clock`;
           if (!source && !stepRefs.has(resolved))
@@ -281,7 +246,7 @@ export function validateStories(
             'business clock is not specified',
             story.id,
           );
-        if (!Object.keys(step.values).length)
+        if (entity?.category !== 'role' && !Object.keys(step.values).length)
           warn?.(
             position,
             'story.value',

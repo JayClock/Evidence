@@ -1,0 +1,44 @@
+{
+  "type": "story",
+  "id": "defect-escalation-ctx-main-procurement",
+  "kind": "breach_branch",
+  "primaryContextRef": "a61db0cc-296c-553a-8614-66972d4c340a",
+  "title": "质检争议：智能装备采购",
+  "steps": [
+    {
+      "id": "step-8",
+      "sequence": 1,
+      "actorRef": "cc200709-d1f7-567e-b2c6-1f37e64be6fe",
+      "activity": "就「完成整机出厂与航运交付」出具",
+      "workObjectRef": "51f1ebfe-e665-56b2-8099-f86eaa23bf53",
+      "targetActorRef": "b56e5141-d902-5a05-a3f8-c809ad9b0c88",
+      "asOf": "2026-02-09T09:00:00Z",
+      "basedOn": ["happy-path#step-7"],
+      "values": {
+        "port_arrival_status": "待技术核验",
+        "confirmed_at": "2026-02-09T09:00:00Z"
+      }
+    },
+    {
+      "id": "step-9",
+      "sequence": 2,
+      "actorRef": "cc200709-d1f7-567e-b2c6-1f37e64be6fe",
+      "activity": "登记",
+      "workObjectRef": "58e3b3d7-1505-556a-b5f1-fd1b86e5d899",
+      "targetActorRef": "b56e5141-d902-5a05-a3f8-c809ad9b0c88",
+      "asOf": "2026-02-12T09:00:00Z",
+      "basedOn": ["step-8"],
+      "values": {
+        "passed_safety_checks": false,
+        "confirmed_at": "2026-02-12T09:00:00Z",
+        "iso_standard_code": "ISO-10218"
+      }
+    }
+  ],
+  "forkedFrom": {
+    "storyId": "happy-path",
+    "stepId": "step-7",
+    "reason": "质检争议",
+    "triggerRuleRef": "rule-defect-escalation"
+  }
+}

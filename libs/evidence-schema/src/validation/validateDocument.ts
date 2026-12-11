@@ -5,6 +5,7 @@ import { validateEntities } from './validateEntity.js';
 import { addIssue, entityOf, type ModelIndex } from './modelIndex.js';
 import { validateRelationships } from './validateRelationship.js';
 import { validateDerivedAttributes, validateRules } from './validateRule.js';
+import { validateJourneys } from './validateJourney.js';
 import { validateStories } from './validateStory.js';
 
 /** Graph-level FM checks run only after every input has a typed Zod AST. */
@@ -120,5 +121,17 @@ export function refineDomainModel(
       );
     ids.add(story.id);
   }
+  for (const [position, journey] of document.journeys.entries()) {
+    if (ids.has(journey.id))
+      addIssue(
+        ctx,
+        'id.duplicate',
+        ['journeys', position, 'id'],
+        `duplicate id '${journey.id}' across model sources.`,
+        journey.id,
+      );
+    ids.add(journey.id);
+  }
   validateStories(document, ctx);
+  validateJourneys(document, ctx);
 }

@@ -2,16 +2,23 @@ import type {
   EntityAST,
   EvidenceEntityAST,
   EvidenceKind,
+  RoleEntityAST,
 } from '../model/entity.js';
 
-export type StoryWorkObjectEntity = EvidenceEntityAST;
+export type StoryEvidenceSlot = RoleEntityAST & { kind: 'evidence' };
+export type StoryWorkObjectEntity = EvidenceEntityAST | StoryEvidenceSlot;
+export type StoryWorkObjectKind = EvidenceKind | StoryEvidenceSlot['kind'];
 
-export type StoryWorkObjectKind = EvidenceKind;
+export function isStoryEvidenceSlot(
+  entity: EntityAST | undefined,
+): entity is StoryEvidenceSlot {
+  return entity?.category === 'role' && entity.kind === 'evidence';
+}
 
 export function isStoryWorkObject(
   entity: EntityAST | undefined,
 ): entity is StoryWorkObjectEntity {
-  return entity?.category === 'evidence';
+  return entity?.category === 'evidence' || isStoryEvidenceSlot(entity);
 }
 
 export function listStoryWorkObjects(

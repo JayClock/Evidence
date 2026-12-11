@@ -65,6 +65,8 @@ export type ValidationCode =
   | 'relationship.references.crossContext'
   | 'relationship.negotiation.cycle'
   | 'relationship.signing.nonTerminal'
+  | 'journey.shape'
+  | 'journey.binding'
   | 'story.shape'
   | 'story.fork'
   | 'story.reference'

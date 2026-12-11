@@ -7,13 +7,24 @@ import type {
   StoryStepAST,
 } from '../model/story.js';
 
-export type StoryFactOrigin = 'prerequisite' | 'fork_prefix' | 'local';
+export type StoryFactOrigin =
+  | 'prerequisite'
+  | 'fork_prefix'
+  | 'delegated'
+  | 'local';
+
+export interface StoryCallFrame {
+  readonly parentStoryId: string;
+  readonly slotStepId: string;
+  readonly roleEntityRef: string;
+}
 
 interface StoryFactOwner {
   storyId: string;
   ref: string;
   origin: StoryFactOrigin;
   prerequisiteAlias?: string;
+  callStack?: readonly StoryCallFrame[];
   resolveRef: (ref: string) => string;
 }
 

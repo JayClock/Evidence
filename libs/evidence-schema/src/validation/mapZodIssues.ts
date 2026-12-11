@@ -76,6 +76,7 @@ const structuralCode = (
       ? 'entity.unknownField'
       : 'relationship.shape';
   }
+  if (collection === 'journeys') return 'journey.shape';
   if (collection === 'stories') return 'story.shape';
   if (collection === 'rules') {
     if (field === 'resultType') return 'rule.resultType';

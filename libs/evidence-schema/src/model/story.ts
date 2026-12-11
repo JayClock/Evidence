@@ -102,6 +102,12 @@ export const StoryStepASTSchema = z
   .strict();
 export type StoryStepAST = z.infer<typeof StoryStepASTSchema>;
 
+export const StoryInputSlotSchema = z.strictObject({
+  id: StoryStepIdSchema,
+  entityRef: EntityIdSchema,
+});
+export type StoryInputSlot = z.infer<typeof StoryInputSlotSchema>;
+
 export const DomainStoryASTSyntaxSchema = z
   .object({
     type: z.literal('story'),
@@ -110,6 +116,7 @@ export const DomainStoryASTSyntaxSchema = z
     kind: StoryKindSchema,
     primaryContextRef: EntityIdSchema,
     prerequisites: z.array(StoryPrerequisiteSchema).optional(),
+    inputs: z.array(StoryInputSlotSchema).optional(),
     tags: uniqueTexts.optional(),
     description: nonEmptyText.optional(),
     forkedFrom: StoryForkAnchorSchema.optional(),
@@ -145,6 +152,15 @@ export const DomainStoryASTSchema = DomainStoryASTSyntaxSchema.superRefine(
     }
     const sequences = new Set<number>();
     const seenIds = new Set<string>();
+    for (const [index, input] of (story.inputs ?? []).entries()) {
+      if (seenIds.has(input.id))
+        ctx.addIssue({
+          code: 'custom',
+          path: ['inputs', index, 'id'],
+          message: `duplicate input id '${input.id}' within story '${story.id}'`,
+        });
+      seenIds.add(input.id);
+    }
     for (const [index, fixture] of (story.fixtures ?? []).entries()) {
       if (seenIds.has(fixture.id))
         ctx.addIssue({

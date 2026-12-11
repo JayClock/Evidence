@@ -82,6 +82,7 @@ export {
   isAttributeSourceReference,
   isContextEntity,
   isContractContext,
+  isPreContractContext,
   isContractEntity,
   isEvidenceEntity,
   isEvidenceMoment,
@@ -134,6 +135,7 @@ export {
   type RuleBinding,
 } from './model/rule.js';
 export * from './model/story.js';
+export * from './model/journey.js';
 export * from './model/capability.js';
 
 // L2 Domain Queries
@@ -164,15 +166,22 @@ export {
   storyLineage,
   storyLineageFixtures,
   type StoryFactOrigin,
+  type StoryCallFrame,
   storyLineageSteps,
   canonicalStepRef,
 } from './queries/storyLineage.js';
 export {
+  isStoryEvidenceSlot,
   isStoryWorkObject,
   listStoryWorkObjects,
   type StoryWorkObjectEntity,
   type StoryWorkObjectKind,
 } from './queries/storyWorkObject.js';
+
+export {
+  resolveJourneyLineage,
+  JourneyLineageError,
+} from './queries/journeyLineage.js';
 
 // L3 Static Validation
 export {
