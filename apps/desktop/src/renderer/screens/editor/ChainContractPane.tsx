@@ -1,5 +1,5 @@
 import type { DeliveryReviewRoute } from '@evidence/desktop-contracts/delivery';
-import { Badge, httpMethodStyle } from '@evidence/desktop-ui-kit';
+import { Badge, Button, httpMethodStyle } from '@evidence/desktop-ui-kit';
 import type { EntityLabel } from './ChainRailContent';
 
 type Field = DeliveryReviewRoute['fields'][number];
@@ -87,18 +87,41 @@ function ContractFields({
 export function ChainContractPane({
   route,
   entityLabel,
+  selectedForExport,
+  onOpenDelivery,
 }: {
   route?: DeliveryReviewRoute;
   entityLabel: EntityLabel;
+  selectedForExport?: boolean;
+  onOpenDelivery?: () => void;
 }) {
   if (!route)
-    return <p className="text-muted-foreground">此步骤没有可用的接口契约。</p>;
+    return (
+      <div className="flex flex-col items-start gap-2 text-muted-foreground">
+        <p>当前对象没有可用的接口契约。</p>
+        {onOpenDelivery && (
+          <Button
+            type="button"
+            size="xs"
+            variant="outline"
+            onClick={onOpenDelivery}
+          >
+            打开交付中心查看全部接口
+          </Button>
+        )}
+      </div>
+    );
   return (
     <div className="flex min-w-0 flex-col gap-3 rounded-md border border-border bg-surface p-2">
       <div className="flex min-w-0 flex-wrap items-center gap-1.5">
         <Badge style={httpMethodStyle(route.method)}>{route.method}</Badge>
         <code className="min-w-0 wrap-anywhere">{route.path}</code>
         <Badge variant="outline">只读</Badge>
+        {selectedForExport !== undefined && (
+          <Badge variant={selectedForExport ? 'outline' : 'warning'}>
+            {selectedForExport ? '已导出契约' : '候选接口 · 未勾选导出'}
+          </Badge>
+        )}
       </div>
       <section className="flex flex-col gap-1.5">
         <h3 className="font-semibold">权限与暴露面</h3>
@@ -130,6 +153,19 @@ export function ChainContractPane({
             ]}
           />
         </>
+      )}
+      {onOpenDelivery && (
+        <Button
+          type="button"
+          size="xs"
+          variant="outline"
+          className="self-start"
+          onClick={onOpenDelivery}
+        >
+          {selectedForExport === false
+            ? '在交付中心审阅并勾选'
+            : '打开交付中心'}
+        </Button>
       )}
     </div>
   );

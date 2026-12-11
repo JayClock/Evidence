@@ -3,6 +3,8 @@ import { useMemo } from 'react';
 import { gapSlotPrompt, useLiveChain } from '@evidence/desktop-feature-canvas';
 import { ChainStepDrawer } from './ChainStepDrawer';
 import type { LiveDeliveryPreview } from '@evidence/desktop-contracts/delivery';
+import type { RehearsalScope } from '@evidence/desktop-contracts/agentIpc';
+import { resolveChainRoute } from './resolveChainRoute';
 import type { CanvasQuickMutatorActions } from '@evidence/desktop-contracts/canvas';
 import { InspectorShell } from '../../components/layout/InspectorShell';
 import { StoryDrawer } from '@evidence/desktop-feature-story';
@@ -24,6 +26,7 @@ import type { StoryPlaybackController } from '@evidence/desktop-feature-story';
 import {
   rehearsalPrefixPrompt,
   rehearsalRangeOf,
+  type FlowPrefixProgress,
   type SensorReport,
 } from '@evidence/model-core';
 
@@ -38,7 +41,9 @@ export const EditorDetailsRail = ({
   analysis,
   deliveryStale,
   debugFlowId,
+  activeReadiness,
   onChooseDebugFlow,
+  onGenerateScenario,
   selectionError,
   onPlayStory,
   quickMutate,
@@ -53,7 +58,9 @@ export const EditorDetailsRail = ({
   analysis: LiveDeliveryPreview | null;
   deliveryStale?: boolean;
   debugFlowId?: string;
+  activeReadiness?: NonNullable<LiveDeliveryPreview['storyReadiness']>[number];
   onChooseDebugFlow: (id: string) => void;
+  onGenerateScenario?: () => void;
   selectionError?: string | null;
   onPlayStory: (storyId?: string) => void;
   gateReport: SensorReport | null;
@@ -69,65 +76,53 @@ export const EditorDetailsRail = ({
   const { ai, modelActionsBlocked, patchReview, dispatchIntent, threadOpen } =
     modeling;
   const engineeringLens = canvasLens === 'engineering';
-  const storyFlows = analysis?.storyFlows;
+  const activeFlow = analysis?.storyFlows.find(
+    ({ storyId }) => storyId === debugFlowId,
+  );
   const playbackStep =
     story.activeFlowId === selectedFlowId ? story.step : undefined;
+  const activeBinding = activeFlow?.steps.find(
+    ({ storyId, stepId, sequence }) =>
+      playbackStep?.sequence === activeFlowStep
+        ? storyId === playbackStep.storyId && stepId === playbackStep.stepId
+        : sequence === activeFlowStep,
+  );
   const flowStepRoute = useMemo<FlowStepRouteContext | null>(() => {
-    if (!engineeringLens || selectedFlowId === null || activeFlowStep === null)
-      return null;
-    const flow = storyFlows?.find(({ storyId }) => storyId === selectedFlowId);
-    if (!flow) return null;
-    const activeStep =
-      playbackStep?.sequence === activeFlowStep ? playbackStep : undefined;
-    const step = activeStep
-      ? flow.steps.find(
-          ({ storyId, stepId }) =>
-            storyId === activeStep.storyId && stepId === activeStep.stepId,
-        )
-      : flow.steps[activeFlowStep - 1];
-    if (!step) return null;
+    if (!engineeringLens || !activeFlow || !activeBinding) return null;
     return {
-      storyId: step.storyId,
-      stepId: step.stepId,
-      causeRefs: activeStep?.basedOn ?? [],
-      precedingSteps: flow.steps.filter(
-        ({ sequence }) => sequence < step.sequence,
+      storyId: activeBinding.storyId,
+      stepId: activeBinding.stepId,
+      causeRefs:
+        playbackStep?.sequence === activeFlowStep ? playbackStep.basedOn : [],
+      precedingSteps: activeFlow.steps.filter(
+        ({ sequence }) => sequence < activeBinding.sequence,
       ),
-      entityRef: step.workObjectRef,
-      routeId: step.routeId,
-      expectedStatus: step.expectedStatus,
-      domainSeedEntityRefs: flow.domainSeedEntityRefs ?? [],
+      entityRef: activeBinding.workObjectRef,
+      routeId: activeBinding.routeId,
+      expectedStatus: activeBinding.expectedStatus,
+      domainSeedEntityRefs: activeFlow.domainSeedEntityRefs ?? [],
     };
   }, [
+    activeBinding,
+    activeFlow,
     activeFlowStep,
     engineeringLens,
     playbackStep,
-    selectedFlowId,
-    storyFlows,
   ]);
   const chain = useLiveChain();
   const entityId =
     state.selection.kind === 'entities' && state.selection.nodeIds.length === 1
       ? state.selection.primaryId
       : undefined;
-  const preferredRef = flowStepRoute
-    ? `${flowStepRoute.storyId}#${flowStepRoute.stepId}`
-    : undefined;
-  const step = entityId
-    ? chain.stepOf(entityId, preferredRef)
-    : state.selection.kind === 'none'
-      ? ((activeWorkObject
-          ? chain.stepOf(activeWorkObject, preferredRef)
-          : undefined) ?? chain.snapshot?.steps[0])
-      : undefined;
   const showChain =
     engineeringLens &&
     (state.selection.kind === 'none' ||
       (state.selection.kind === 'entities' &&
         state.selection.nodeIds.length === 1 &&
-        !state.selection.attributeName));
+        state.selection.attributeName === null));
   if (ledgerActive) return null;
-  const activeEntity = activeWorkObject ?? story.step?.entityId;
+  const activeEntity =
+    activeWorkObject ?? activeBinding?.workObjectRef ?? playbackStep?.entityId;
   const properties =
     selectedFlowId === null ||
     (state.selection.kind !== 'none' &&
@@ -136,104 +131,141 @@ export const EditorDetailsRail = ({
         entityId !== activeEntity ||
         (state.selection.kind === 'entities' &&
           state.selection.attributeName !== null)));
-  const chainPanel = showChain ? (
-    <ChainStepDrawer
-      analysis={analysis}
-      flowId={debugFlowId}
-      chooseFlow={onChooseDebugFlow}
-      step={step}
-      route={
-        step && analysis?.reviewRoutes.find(({ id }) => id === step.routeId)
+  const onRehearsalPrefix = modelActionsBlocked
+    ? undefined
+    : (scope: RehearsalScope) => {
+        story.pause();
+        void dispatchIntent({
+          focus: { kind: 'canvas' },
+          prompt: rehearsalPrefixPrompt(
+            scope.flowId,
+            scope.fromStep,
+            scope.toStep,
+          ),
+          rehearsal: scope,
+          sketch: false,
+        });
+      };
+  const progress: FlowPrefixProgress | undefined = activeReadiness
+    ? {
+        compiledCount: activeReadiness.compiledPrefixLength,
+        totalCount: activeReadiness.totalSteps,
+        frontierStepSequence: activeReadiness.frontierStepSequence,
+        frontierCategory: activeReadiness.frontierCategory,
+        modelingReadyPrefixLength: activeReadiness.modelingReadyPrefixLength,
       }
-      entityLabel={(id) => state.graph.getEntity(id)?.label ?? id}
-    />
-  ) : null;
+    : debugFlowId && !story.stale && story.projection?.flowId === debugFlowId
+      ? story.projection.prefixProgress
+      : undefined;
+  const targetEntityId = entityId ?? activeEntity;
+  const targetBinding =
+    activeBinding?.workObjectRef === targetEntityId
+      ? activeBinding
+      : activeFlow?.steps.find(
+          ({ workObjectRef }) => workObjectRef === targetEntityId,
+        );
+  const targetReadiness =
+    targetBinding &&
+    activeReadiness?.steps.find(
+      ({ stepId, stepSequence }) =>
+        stepId === targetBinding.stepId &&
+        stepSequence === targetBinding.sequence,
+    );
+  const atOrBeyondFrontier =
+    targetReadiness !== undefined && targetReadiness.status !== 'compiled';
+  // An earlier call to the same object must not stand in for a pinned suffix step.
+  const step =
+    showChain && !atOrBeyondFrontier
+      ? targetEntityId
+        ? chain.stepOf(targetEntityId, targetBinding?.ref)
+        : chain.snapshot?.steps[0]
+      : undefined;
+  const resolved = resolveChainRoute({
+    analysis,
+    step,
+    flowStepRoute: targetBinding,
+    targetEntityId,
+    flowId: debugFlowId,
+    readiness:
+      activeReadiness ??
+      (analysis?.storyReadiness && { compiledPrefixLength: 0 }),
+  });
+  const frontier = progress?.frontierStepSequence;
+  const jumpToStep = (sequence: number, exitLens = false) => {
+    if (exitLens) surfaces.applyCanvasLens('business');
+    if (exitLens && story.ready) story.jumpToStep(sequence);
+    else {
+      story.pause();
+      surfaces.selectFlowStep(sequence);
+    }
+  };
   const receipt = (
-    <div className="flex h-full min-h-0 flex-col">
-      <StoryDrawer
-        aiConfigured={ai?.aiConfigured}
-        onConfigureAi={ai?.openSettings}
-        flowTitle={
-          state.document.stories.find((story) => story.id === selectedFlowId)
-            ?.title
-        }
-        focusWhatIf={surfaces.focusWhatIf}
-        onWhatIfFocused={surfaces.clearWhatIfFocus}
-        collapsed={rightRailCollapsed}
-        onOpenBranchEntity={revealOnGraph}
-        onGapSlot={
-          modelActionsBlocked
-            ? undefined
-            : (slot) => {
-                if (
-                  !selectedFlowId ||
-                  story.projection?.flowId !== selectedFlowId
-                )
-                  return;
-                const range = rehearsalRangeOf(story.projection.prefixProgress);
-                const isExample = slot.category === 'example';
-                if (
-                  isExample &&
-                  (!range ||
-                    slot.stepSequence < range.fromStep ||
-                    slot.stepSequence > range.toStep)
-                )
-                  return;
-                story.pause();
-                void dispatchIntent({
-                  focus: { kind: 'entities', nodeIds: [slot.entityId] },
-                  prompt:
-                    isExample && range && range.fromStep < slot.stepSequence
-                      ? rehearsalPrefixPrompt(
-                          selectedFlowId,
-                          range.fromStep,
-                          slot.stepSequence,
-                        )
-                      : gapSlotPrompt(selectedFlowId, slot),
-                  readOnly: !isExample,
-                  rehearsal:
-                    isExample && range
-                      ? {
-                          flowId: selectedFlowId,
-                          fromStep: range.fromStep,
-                          toStep: slot.stepSequence,
-                        }
-                      : undefined,
-                  sketch: false,
-                });
-              }
-        }
-        onRehearsalPrefix={
-          modelActionsBlocked
-            ? undefined
-            : (scope) => {
-                story.pause();
-                void dispatchIntent({
-                  focus: { kind: 'canvas' },
-                  prompt: rehearsalPrefixPrompt(
-                    scope.flowId,
-                    scope.fromStep,
-                    scope.toStep,
-                  ),
-                  rehearsal: scope,
-                  sketch: false,
-                });
-              }
-        }
-        onDiscussWhatIf={
-          modelActionsBlocked
-            ? undefined
-            : (focus) => {
-                void dispatchIntent({ focus });
-              }
-        }
-        playback={story}
-        reviewPending={patchReview.review !== null}
-        pendingPersistence={state.persistence.kind !== 'persisted'}
-        externalConflict={state.persistence.kind === 'conflict'}
-      />
-      {chainPanel}
-    </div>
+    <StoryDrawer
+      aiConfigured={ai?.aiConfigured}
+      onConfigureAi={ai?.openSettings}
+      flowTitle={
+        state.document.stories.find((story) => story.id === selectedFlowId)
+          ?.title
+      }
+      focusWhatIf={surfaces.focusWhatIf}
+      onWhatIfFocused={surfaces.clearWhatIfFocus}
+      collapsed={rightRailCollapsed}
+      onOpenBranchEntity={revealOnGraph}
+      onGapSlot={
+        modelActionsBlocked
+          ? undefined
+          : (slot) => {
+              if (
+                !selectedFlowId ||
+                story.projection?.flowId !== selectedFlowId
+              )
+                return;
+              const range = rehearsalRangeOf(story.projection.prefixProgress);
+              const isExample = slot.category === 'example';
+              if (
+                isExample &&
+                (!range ||
+                  slot.stepSequence < range.fromStep ||
+                  slot.stepSequence > range.toStep)
+              )
+                return;
+              story.pause();
+              void dispatchIntent({
+                focus: { kind: 'entities', nodeIds: [slot.entityId] },
+                prompt:
+                  isExample && range && range.fromStep < slot.stepSequence
+                    ? rehearsalPrefixPrompt(
+                        selectedFlowId,
+                        range.fromStep,
+                        slot.stepSequence,
+                      )
+                    : gapSlotPrompt(selectedFlowId, slot),
+                readOnly: !isExample,
+                rehearsal:
+                  isExample && range
+                    ? {
+                        flowId: selectedFlowId,
+                        fromStep: range.fromStep,
+                        toStep: slot.stepSequence,
+                      }
+                    : undefined,
+                sketch: false,
+              });
+            }
+      }
+      onRehearsalPrefix={onRehearsalPrefix}
+      onDiscussWhatIf={
+        modelActionsBlocked
+          ? undefined
+          : (focus) => {
+              void dispatchIntent({ focus });
+            }
+      }
+      playback={story}
+      reviewPending={patchReview.review !== null}
+      pendingPersistence={state.persistence.kind !== 'persisted'}
+      externalConflict={state.persistence.kind === 'conflict'}
+    />
   );
   const header = resolveInspectorHeaderMeta(state.selection, state.graph);
   const inspector = (
@@ -262,8 +294,32 @@ export const EditorDetailsRail = ({
           {selectionError}
         </p>
       )}
-      {chainPanel}
-      {(!showChain || !step) && (
+      {showChain ? (
+        <ChainStepDrawer
+          analysis={analysis}
+          flowId={debugFlowId}
+          chooseFlow={onChooseDebugFlow}
+          step={step}
+          targetKey={targetBinding?.ref ?? targetEntityId}
+          resolved={resolved}
+          entityLabel={(id) => state.graph.getEntity(id)?.label ?? id}
+          guidance={{
+            progress,
+            atOrBeyondFrontier,
+            frontierGaps: activeReadiness?.steps
+              .find(({ stepSequence }) => stepSequence === frontier)
+              ?.ownGaps.filter(({ category }) => category === 'modeling')
+              .map(({ message }) => message),
+            previousReadyStep: activeReadiness?.steps.findLast(
+              ({ status }) => status === 'compiled',
+            )?.stepSequence,
+            onJumpToStep: jumpToStep,
+            onRehearsalPrefix,
+            onGenerateScenario,
+          }}
+          onOpenDelivery={surfaces.layout.openDelivery}
+        />
+      ) : (
         <RightInspector
           delivery={{
             engineeringLens,
@@ -297,7 +353,7 @@ export const EditorDetailsRail = ({
       )}
     </InspectorShell>
   );
-  if (!selectedFlowId) return inspector;
+  if (!selectedFlowId || engineeringLens) return inspector;
   return (
     <Tabs
       value={properties ? 'properties' : 'receipt'}

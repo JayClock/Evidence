@@ -9,14 +9,16 @@ import {
   TabsTrigger,
 } from '@evidence/desktop-ui-kit';
 import { useLiveChain } from '@evidence/desktop-feature-canvas';
-import type {
-  DeliveryReviewRoute,
-  LiveDeliveryPreview,
-} from '@evidence/desktop-contracts/delivery';
+import type { LiveDeliveryPreview } from '@evidence/desktop-contracts/delivery';
 import { NegativeCasesTable } from '@evidence/desktop-feature-inspector';
 import { ChainAddressBar } from './ChainAddressBar';
 import { ChainContextBar } from './ChainContextBar';
 import { ChainContractPane } from './ChainContractPane';
+import {
+  ChainReadinessNotice,
+  type ChainGuidance,
+} from './ChainReadinessNotice';
+import type { ResolvedEngineeringRoute } from './resolveChainRoute';
 import type { ChainStep, EntityLabel } from './ChainRailContent';
 import { ChainRequestPane, type RequestTab } from './ChainRequestPane';
 import { ChainResponseDock } from './ChainResponseDock';
@@ -102,20 +104,39 @@ function StepTabs({
   step,
   analysis,
   entityLabel,
-  route,
+  resolved,
+  guidance,
+  flowId,
+  onOpenDelivery,
 }: {
-  step: ChainStep;
+  step?: ChainStep;
   analysis: LiveDeliveryPreview;
   entityLabel: EntityLabel;
-  route?: DeliveryReviewRoute;
+  resolved: ResolvedEngineeringRoute;
+  guidance: ChainGuidance;
+  flowId?: string;
+  onOpenDelivery: () => void;
 }) {
   const chain = useLiveChain();
-  const [mode, setMode] = useState('positive');
-  const cases = Object.values(analysis.preview.negativeDefenses)
-    .flatMap((items) => items ?? [])
-    .filter(({ id }) => step.caseIds.includes(id));
+  const [mode, setMode] = useState(
+    resolved.readinessKind === 'executable' ? 'positive' : 'contract',
+  );
+  const cases = step
+    ? Object.values(analysis.preview.negativeDefenses)
+        .flatMap((items) => items ?? [])
+        .filter(({ id }) => step.caseIds.includes(id))
+    : [];
+  const notice = (
+    <ChainReadinessNotice
+      kind={resolved.readinessKind}
+      flowId={flowId}
+      hasStories={analysis.storyFlows.length > 0}
+      guidance={guidance}
+    />
+  );
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     if (
+      !step ||
       mode !== 'positive' ||
       chain.busy ||
       event.defaultPrevented ||
@@ -141,43 +162,66 @@ function StepTabs({
       onKeyDownCapture={onKeyDown}
       className="flex min-h-0 min-w-0 flex-1 flex-col gap-2"
     >
-      <TabsList variant="underline" aria-label="联调用例" className="w-full">
-        <TabsTrigger value="positive">正向联调</TabsTrigger>
-        <TabsTrigger value="negative">负向用例 ({cases.length})</TabsTrigger>
-        <TabsTrigger value="contract">契约</TabsTrigger>
+      <TabsList
+        variant="underline"
+        aria-label="联调用例"
+        className="w-full overflow-x-auto"
+      >
+        <TabsTrigger value="positive" className="shrink-0">
+          正向联调
+        </TabsTrigger>
+        <TabsTrigger value="negative" className="shrink-0">
+          {step ? `负向用例 (${cases.length})` : '负向用例'}
+        </TabsTrigger>
+        <TabsTrigger value="contract" className="shrink-0">
+          契约
+        </TabsTrigger>
       </TabsList>
       <TabsContent
         value="positive"
         className="flex min-h-0 min-w-0 flex-1 flex-col gap-2"
       >
-        <ForwardPane step={step} entityLabel={entityLabel} />
+        {step ? (
+          <ForwardPane step={step} entityLabel={entityLabel} />
+        ) : (
+          <div className="min-h-0 overflow-y-auto">{notice}</div>
+        )}
       </TabsContent>
       <TabsContent
         value="negative"
         className="flex min-h-0 min-w-0 flex-1 flex-col gap-2 overflow-y-auto"
       >
-        <NegativeCasesTable
-          cases={cases}
-          receipts={chain.snapshot?.caseReceipts}
-          busy={chain.busy}
-          onRun={(ids, onResult) =>
-            chain.invoke(
-              ids.map((caseId) => ({ stepRef: step.ref, caseId })),
-              ({ caseId }, receipt) => {
-                if (caseId) onResult(caseId, receipt);
-              },
-            )
-          }
-          renderReceipt={(receipt) => (
-            <ChainResponseDock receipt={receipt} fill={false} />
-          )}
-        />
+        {step ? (
+          <NegativeCasesTable
+            cases={cases}
+            receipts={chain.snapshot?.caseReceipts}
+            busy={chain.busy}
+            onRun={(ids, onResult) =>
+              chain.invoke(
+                ids.map((caseId) => ({ stepRef: step.ref, caseId })),
+                ({ caseId }, receipt) => {
+                  if (caseId) onResult(caseId, receipt);
+                },
+              )
+            }
+            renderReceipt={(receipt) => (
+              <ChainResponseDock receipt={receipt} fill={false} />
+            )}
+          />
+        ) : (
+          notice
+        )}
       </TabsContent>
       <TabsContent
         value="contract"
         className="min-h-0 min-w-0 flex-1 overflow-y-auto"
       >
-        <ChainContractPane route={route} entityLabel={entityLabel} />
+        <ChainContractPane
+          route={resolved.route}
+          entityLabel={entityLabel}
+          selectedForExport={resolved.selectedForExport}
+          onOpenDelivery={onOpenDelivery}
+        />
       </TabsContent>
     </Tabs>
   );
@@ -189,16 +233,34 @@ export function ChainStepDrawer({
   chooseFlow,
   step,
   entityLabel,
-  route,
+  targetKey,
+  resolved,
+  guidance,
+  onOpenDelivery,
 }: {
   analysis: LiveDeliveryPreview | null;
   flowId?: string;
   chooseFlow: (id: string) => void;
   step?: ChainStep;
   entityLabel: EntityLabel;
-  route?: DeliveryReviewRoute;
+  targetKey?: string;
+  resolved: ResolvedEngineeringRoute;
+  guidance: ChainGuidance;
+  onOpenDelivery: () => void;
 }) {
   const chain = useLiveChain();
+  const { readinessKind } = resolved;
+  const { progress, atOrBeyondFrontier } = guidance;
+  const prefixLabel =
+    progress && `已就绪 ${progress.compiledCount} / ${progress.totalCount} 步`;
+  const status =
+    readinessKind === 'structural_only'
+      ? '结构走查 · 尚无验收故事'
+      : readinessKind === 'uncompiled_story'
+        ? (prefixLabel ?? '尚无可执行验收前缀')
+        : readinessKind === 'beyond_frontier' && atOrBeyondFrontier
+          ? `${prefixLabel}，当前步骤位于验收前沿之后`
+          : undefined;
   return (
     <section
       aria-label="链式联调"
@@ -206,6 +268,8 @@ export function ChainStepDrawer({
     >
       <ChainContextBar
         flows={analysis?.storyFlows}
+        readiness={analysis?.storyReadiness}
+        executable={readinessKind === 'executable'}
         flowId={flowId}
         chooseFlow={chooseFlow}
       />
@@ -219,25 +283,34 @@ export function ChainStepDrawer({
           正在启动联调会话…
         </p>
       )}
-      {!chain.enabled ? (
-        <p className="text-muted-foreground">
-          等待最新交付预览，或结束模型复核后再联调。
-        </p>
-      ) : step && analysis ? (
-        <StepTabs
-          key={`${flowId}/${step.ref}`}
-          step={step}
-          analysis={analysis}
-          entityLabel={entityLabel}
-          route={route}
-        />
-      ) : !chain.busy && !chain.error ? (
-        <p className="text-muted-foreground">
-          {flowId
-            ? '请选择链路上的对象。'
-            : '请先创建并绑定业务故事，再运行链式联调。'}
-        </p>
-      ) : null}
+      {analysis ? (
+        <>
+          {status && (
+            <p
+              role="status"
+              className="shrink-0 rounded-md bg-surface px-2 py-1.5 text-muted-foreground"
+            >
+              {status}
+            </p>
+          )}
+          <StepTabs
+            key={JSON.stringify([
+              flowId,
+              step?.ref ?? targetKey,
+              readinessKind,
+            ])}
+            step={step}
+            analysis={analysis}
+            entityLabel={entityLabel}
+            resolved={resolved}
+            guidance={guidance}
+            flowId={flowId}
+            onOpenDelivery={onOpenDelivery}
+          />
+        </>
+      ) : (
+        <p className="text-muted-foreground">等待交付预览，以查看接口契约。</p>
+      )}
     </section>
   );
 }

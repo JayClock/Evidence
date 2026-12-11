@@ -403,7 +403,13 @@ const EditorWorkspace = ({
                   analysis={delivery.analysis}
                   deliveryStale={delivery.stale}
                   debugFlowId={flowId}
+                  activeReadiness={activeReadiness}
                   onChooseDebugFlow={playback.selectFlow}
+                  onGenerateScenario={
+                    modelActionsBlocked
+                      ? undefined
+                      : () => generateScenario(selectedFlowId)
+                  }
                   selectionError={delivery.error}
                   onPlayStory={(storyId) => {
                     if (storyId) playback.openStory(storyId);
