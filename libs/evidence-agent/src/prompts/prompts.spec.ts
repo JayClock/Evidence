@@ -240,7 +240,11 @@ describe('evidence modeling instructions', () => {
     expect(STORMING_PROMPT).toContain('不要在主故事内平铺外部合同');
     expect(EVIDENCE_SYSTEM_PROMPT).toContain('简短动词');
     expect(STORMING_PROMPT).toContain('primaryContextRef');
-    expect(STORMING_PROMPT).toContain('没有步数限制');
+    expect(STORMING_PROMPT).toContain('上一组履约已闭环');
+    expect(STORMING_PROMPT).toContain('同一未闭合履约对的履行窗口');
+    expect(STORMING_PROMPT).toContain('缺失合约逆推三问');
+    expect(CLARIFICATION_PROMPT).toContain('同一合同进入新账期');
+    expect(WHAT_IF_PROMPT).toContain('待展开异常短故事清单');
     expect(WORKFLOW_PROMPT).toContain('同一份修改');
   });
 

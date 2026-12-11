@@ -23,21 +23,17 @@ import { withBase } from 'vitepress'
 
 ## 编写领域故事的实践规范
 
-在手写或让 AI 增删 `stories/*.json` 时，遵循四条与验收一致的纪律（完整原理见 [领域故事与履约建模法融合实践](../concepts/domain-storytelling-and-fm)）：
-
-- 用 `fixtures` 声明故事开始前已存在的领域资源。步骤可通过 `pathParameters`（`stepRef` 和 `jsonpath`）读取种子中的资源 ID。
-- **步内元素与 `narration`**：`activity` 只填简短纯动词，`workObjectRef` 只填具体凭证（不为 `plays_role` 拆分虚拟步骤）；每个新增或修订步骤都应附带 2–3 句基于本步 `values` 与 `basedOn` 的纯业务中文 `narration`，不出现 UUID 或字段名。
-- 用 `primaryContextRef` 指定主合同，用 `prerequisites` 引用前置故事及可选的截断步骤。同一前置故事的多次实例用不同 `alias` 区分。业务违约要从 `forkedFrom` 触发点续写到处置闭环。
+- 用 `primaryContextRef` 锚定单个合同或签约前上下文。故事从该段的首份跨角色凭证起步。用 `fixtures` 声明既有领域资源，可通过 `pathParameters` 引用资源 ID。
+- `activity` 写简短动词，`workObjectRef` 引用具体凭证或本地 `role.evidence` 槽位。旁白以实际 `values` 和 `basedOn` 为依据，可复用步骤避免「首位」「首笔」等单次序数词。
+- 用 `prerequisites` 引用已完成的前置工作，重复实例使用不同 `alias`，例如 `sub1#paid-1`。本合同异常从 `forkedFrom` 接续，跨合同补救独立建故事并引用上游违约凭证。
+- 中途委托在调用方写本地 `role.evidence` 槽位步，支撑故事用 `inputs` 声明收到的凭证。在 `journeys/*.json` 设置 `rootStoryId`，在 `roleBindings` 为槽位绑定 `providerStoryId`、`returnStepId` 和 `inputBindings`。返回凭证通过 `plays_role` 扮演槽位。切换前置渠道时使用 `prerequisiteOverrides`。
 - HTTP 拒收由验收层自动派生。CEL 资格、数值门槛等反例在相应规则的 `counterexamples` 中声明。
 
-## 播放故事与核对跨合同 `plays_role`
+## 播放故事与旅程
 
-1. 打开任意工作区（如 `examples/freight-dispatch` 或 `examples/video-vip-membership`），按 `Cmd/Ctrl+3` 打开左侧 **「业务流」** 面板。
-2. 选择一条故事后，点击 **「播放模拟」**（支持调整倍速）或直接点击步骤序号定位。 列表按合同分组，回放默认只显示本故事自有步骤，之前达成的凭证可在「前置已达成事实」展开查看。
-3. **观察旁白与计算依据**：
-   - 右侧「剧情演进」会优先显示步骤中记录的 `narration` 旁白（缺省时由本地事实自动生成），并展开「系统自动核定 / 带出」逐项对照计算规则或来源凭证。
-   - 若模型包含 `plays_role`（如 `examples/video-vip-membership`），步内标题自动展示 `个人会员（订阅用户） → 会员服务商（视频服务商）` 等参与方归属；凭证据扮演跨合同插槽时，单据头直接标注 `自动代扣确认（扮演：充值确认）`，画布仅高亮对应因果期次的 `party_link` 与 `roleify_link`，不额外拆出虚拟步骤。
-4. **镜头接管**：播放期间拖动画布可自由观察细节，点击顶部横幅的 **「重新跟随」** 恢复追踪；点击步骤计数器可回到全览视图。
+1. 打开工作区（如 `examples/column-subscription`），按 `Cmd/Ctrl+3` 打开「业务流」面板。短故事按合同归类，旅程单独分组。
+2. 从画布顶部横幅的业务流菜单切换到「旅程 · …」。在故事抽屉的「分幕总览」点击任一幕可定位到该幕首步，别名区分重复实例。单条短故事可在「前置已达成事实」展开查看先前产出的凭证。
+3. 点击「播放模拟」或步骤序号，核对旁白、单据和自动核定或带出的字段。通过横幅面包屑定位跨合同委托，点击步骤计数器回到业务流全景。拖动画布后可点击「重新跟随」恢复追踪。
 
 ::: info 离线终端查看故事
 在命令行使用 `pnpm evidence story --workspace examples/freight-dispatch --flow late-settlement` 可输出完整 Markdown（或通过 `--format json|text` 导出）；增加 `--export` 可刷新 `.evidence/stories/story.*`。

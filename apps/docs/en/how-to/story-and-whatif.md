@@ -23,21 +23,17 @@ Domain stories turn a static model into a step-by-step timeline. Inside the desk
 
 ## Story Authoring Rules Under FM
 
-When authoring or refining `stories/*.json` (see [Domain Storytelling & Fulfillment Modeling in Practice](../concepts/domain-storytelling-and-fm)):
+- Set `primaryContextRef` to the story’s single contract or pre-contract context. Start with the first cross-role document and declare existing domain resources in `fixtures`. Use `pathParameters` to reference fixture IDs.
+- Give each step a concise verb in `activity`. Set `workObjectRef` to its document or local `role.evidence` slot. Base `narration` on `values` and `basedOn`, and use neutral wording for steps that can be replayed with different aliases.
+- Use `prerequisites` for completed work and give repeated instances distinct aliases, such as `sub1#paid-1`. In-contract exceptions start at `forkedFrom`; cross-contract recovery uses a separate story referencing the upstream evidence.
+- For in-flight delegation, put a local `role.evidence` slot in the caller. In the provider story, declare its `inputs`. In `journeys/*.json`, set `rootStoryId` and use `roleBindings` to bind each slot to `providerStoryId`, `returnStepId`, and `inputBindings`. The return document must `plays_role` the slot. Use `prerequisiteOverrides` to switch prerequisite entry paths.
+- Acceptance derives HTTP rejections. Declare CEL eligibility or numeric boundary cases in the relevant rule’s `counterexamples`.
 
-- Declare existing domain resources in `fixtures`. `pathParameters` can bind their IDs from the seed values. Steps begin with cross-role evidence such as an RFP, a standalone proposal or a contract.
-- **Keep steps crisp and grounded**: `activity` is a concise verb, `workObjectRef` points to concrete evidence (never split `plays_role` into virtual steps), and `narration` uses 2–3 sentences of pure business prose grounded in `values` and `basedOn` without leaking UUIDs or JSON keys.
-- Set `primaryContextRef` to the governing contract and use `prerequisites` to identify earlier stories and optional cutoffs. Give repeated instances distinct aliases. Start breach handling at `forkedFrom` and continue through closure.
-- Acceptance derives HTTP rejections. Declare CEL eligibility or numeric boundary cases in the relevant rule's `counterexamples`.
+## Replay a story or Journey
 
-## Replay Flows & Inspect `plays_role` Collaborations
-
-1. Open a workspace (such as `examples/freight-dispatch` or `examples/video-vip-membership`) and press `Cmd/Ctrl+3` to open **Business Flows**.
-2. Choose a flow and click **Play Simulation** (with adjustable playback speed), or click any numbered step to jump directly to it.
-3. **Review Narration & Provenance**:
-   - The right-hand story pane displays each step's recorded `narration` (falling back to facts assembled from the model) along with expandable server-computed and carried-over field provenance.
-   - For models using `plays_role` (such as `examples/video-vip-membership`), headers render both contextual roles and shared parties (`个人会员（订阅用户） → 会员服务商（视频服务商）`), confirmation badges annotate played evidence roles (`扮演：充值确认`), and the canvas highlights the exact causal `party_link` and `roleify_link` edges per cycle without fabricating extra virtual steps.
-4. **Camera Control**: Dragging the canvas hands camera control to you; click **Resume Follow** in the top banner to re-attach, or click the step counter to reset to the full flow view.
+1. Open a workspace like `examples/column-subscription` and press `Cmd/Ctrl+3` to open **Business Flows**. Stories appear by contract and Journeys have their own group.
+2. Select a Journey in the banner’s flow menu. In the story drawer, choose an act in **Act overview** to jump to its first step. An alias distinguishes repeated instances. For a short story, expand **Prerequisite facts** to review documents already produced.
+3. Click **Play Simulation** or jump to a numbered step. The step shows its narration, document, and computed or carried-over fields. Use the banner’s breadcrumbs to navigate a delegated call. Click the step counter to return to the full flow view. After dragging the canvas, click **Resume Follow** to track playback again.
 
 ::: info Offline CLI Inspection
 Run `pnpm evidence story --workspace examples/freight-dispatch --flow late-settlement` (supporting `--format markdown|json|text` and `--export` to refresh `.evidence/stories/story.*`).

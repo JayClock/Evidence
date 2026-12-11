@@ -56,7 +56,7 @@ To keep stories readable for domain experts while compiling cleanly into black-b
 
 - **Actors (`actorRef` / `targetActorRef`)**: Point to contextual roles; when participants play roles via `plays_role`, the projector renders `Role (Party)` automatically.
 - **Activity (`activity`)**: Keep to a concise verb (e.g., issue, sign, submit, confirm) without repeating actor or document names.
-- **Work Object (`workObjectRef`)**: Always reference a **concrete business evidence entity**—never fabricate virtual steps for status flips or `role.evidence` / `plays_role` bindings.
+- **Work Object (`workObjectRef`)**: Reference a concrete business document or a local `role.evidence` slot that receives a provider’s confirmation.
 - **Clock & Causality (`asOf` / `basedOn`)**: Drafts can omit `asOf` and `values`. Acceptance requires a timezone-aware business clock and resolvable causal prerequisites (`basedOn`, using `storyId#stepId` across branches). Never confuse temporal adjacency with causality.
 
 ### 3. Inline Projection for `plays_role`
@@ -66,19 +66,29 @@ Both `Party → role.party` and `Evidence → role.evidence` are **structural bi
 - A confirmation fulfilling a foreign slot (such as `自动代扣确认` in `examples/video-vip-membership`) carries an inline role badge (`扮演：充值确认`) on its document card;
 - Causal references in `basedOn` and step `values` close each cycle's request independently, lighting up the exact `party_link` and `roleify_link` edges on the canvas.
 
-### 4. Contract Stories, Breach Branches, and Technical Rejections
+### 4. Three kinds of short stories and Journey composition
 
-Anchor each primary story to one contract context with `primaryContextRef`. A story can include the signing steps that lead into that contract and the minimum supporting steps that supply an immediate receipt through `plays_role`. Declare completed work from other contracts in `prerequisites` and refer to its facts as `storyId#stepId` or `alias#stepId`. Aim for 6–12 local steps. A primary story with more than 14 local steps triggers a modeling warning.
+Each `stories/*.json` file anchors its local steps to one context with `primaryContextRef`.
 
-Use `breach_branch` with `forkedFrom` at the trigger, then carry the branch through a compensation receipt or escalation. The desktop and reports collapse earlier facts. Bruno replays those facts in dependency order and binds the IDs returned by the backend.
+| Short story      | Anchor                                                                    | Scope                                                                                                                                                              |
+| ---------------- | ------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Pre-contract     | `primary` in a `pre_contract` context                                     | Keep rounds of negotiation for the same proposed contract together. Record responses with `link_channel_response`.                                                 |
+| Normal flow      | `primary` in a `contract` context                                         | Cover one fulfillment sequence, an independently triggered phase, or a supporting agreement that consumes `inputs`.                                                |
+| Exceptional flow | `breach_branch` with `forkedFrom`, or `primary` under a separate contract | Continue from a fulfillment request's trigger through compensation or escalation. A separate recovery story uses `prerequisites` to reference the breach evidence. |
 
-Acceptance derives technical rejections. To verify a CEL eligibility, amount, or other decision boundary, add `counterexamples` to the rule and specify the positive story, target step, and input or causal dependency changes.
+Start with one core contract and its normal flow. Add a pre-contract story when a signing gate becomes explicit, and introduce a support contract when a separate provider and its evidence are known. After one fulfillment sequence closes, give the next phase its own story when it has new external prerequisites, a different cadence, or independent acceptance. Keep the fulfillment window of an open request and revisions or resubmissions toward the same objective together.
+
+Use `prerequisites` to reference completed work through `storyId#stepId` or `alias#stepId`. For an in-flight delegation, use a local `role.evidence` slot step and bind it to a provider story with `inputs` in `journeys/*.json`. A Journey declares `rootStoryId`, `roleBindings`, and optional `prerequisiteOverrides` for alternate entry paths.
+
+Build outward from the core contract. For business review, open with the Journey's act overview and follow its handoff receipts into each short story. Individual stories collapse earlier facts. Bruno executes the dependency order and binds evidence IDs returned by the backend.
+
+Acceptance derives HTTP rejections. To verify a CEL eligibility, amount, or other decision boundary, add `counterexamples` to the relevant rule.
 
 ### 5. Business-Language `narration` Discipline
 
 Every new or edited step should carry two or three sentences of `narration` in business language. Describe who did what, when, for whom, and which documents, amounts, quantities, or deadlines mattered. Use only the step's facts, its direct `basedOn` predecessors, and the business relationships directly attached to its document. Do not turn chronological order into causation or include UUIDs, field names, JSON, hashes, or rule IDs.
 
-Describe supporting documents, evidence roles and their providers, external context roles, and third-party services in the relevant step rather than creating separate steps for them. For example, say that the supplier relied on a dispatch note issued by the warehouse service. Leave internal domain roles (`role.domain`) out of the prose and report only their business results, such as the quoted unit price.
+Describe relevant supporting documents and services in the narration. For reusable prerequisite stories, use neutral language that applies to every instance. For example, say that the supplier relied on a dispatch note issued by the warehouse service. Leave internal domain roles (`role.domain`) out of the prose and report only their business results, such as the quoted unit price.
 
 During playback, the canvas highlights the supporting nodes, internal domain roles, and their existing links for the current step. These secondary highlights clear when playback moves on and do not add route numbers.
 
