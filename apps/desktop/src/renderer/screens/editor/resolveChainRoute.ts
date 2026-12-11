@@ -13,8 +13,8 @@ export interface ResolvedEngineeringRoute {
     | 'structural_only';
 }
 
-function routeForEntity(
-  routes: readonly DeliveryReviewRoute[] | undefined,
+function routeForEntity<Route extends DeliveryReviewRoute>(
+  routes: readonly Route[] | undefined,
   entityId: string | undefined,
 ) {
   if (!entityId) return undefined;
