@@ -1,4 +1,4 @@
-import { useId, useState } from 'react';
+import { useId } from 'react';
 import {
   storyRoleLabel,
   type DocumentCardField,
@@ -72,16 +72,19 @@ function ReceiptFields({
 export const StorySceneSheet = ({
   scene,
   canRehearse,
+  systemFieldsExpanded,
+  onSystemFieldsExpandedChange,
   onGapSlot,
 }: {
   scene: StoryScene;
   canRehearse: boolean;
+  systemFieldsExpanded: boolean;
+  onSystemFieldsExpandedChange: (open: boolean) => void;
   onGapSlot?: (slot: FlowGapSlot) => void;
 }) => {
   const { activity, documentCard, timing, narrative } = scene;
   const { isBreach, submittedFields, systemFields, submittedBy } = documentCard;
   const hasSystemFields = systemFields.length > 0;
-  const [expanded, setExpanded] = useState(true);
   const rehearsalHintId = useId();
   const slots = scene.gapSlots ?? [];
   const modelingSlots = slots.filter(({ category }) => category === 'modeling');
@@ -191,8 +194,8 @@ export const StorySceneSheet = ({
           )}
           {hasSystemFields && (
             <Collapsible
-              open={expanded}
-              onOpenChange={setExpanded}
+              open={systemFieldsExpanded}
+              onOpenChange={onSystemFieldsExpandedChange}
               className="border-t border-dashed border-border bg-surface px-3 py-2"
             >
               <div className="flex items-center justify-between gap-2">
@@ -201,7 +204,7 @@ export const StorySceneSheet = ({
                 </h5>
                 <CollapsibleTrigger asChild>
                   <Button size="xs" variant="ghost">
-                    {expanded ? '收起' : '展开核对'}
+                    {systemFieldsExpanded ? '收起' : '展开核对'}
                   </Button>
                 </CollapsibleTrigger>
               </div>

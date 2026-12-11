@@ -7,7 +7,10 @@ import type { RehearsalScope } from '@evidence/desktop-contracts/agentIpc';
 import { resolveChainRoute } from './resolveChainRoute';
 import type { CanvasQuickMutatorActions } from '@evidence/desktop-contracts/canvas';
 import { InspectorShell } from '../../components/layout/InspectorShell';
-import { StoryDrawer } from '@evidence/desktop-feature-story';
+import {
+  StoryDrawer,
+  useStoryDrawerViewState,
+} from '@evidence/desktop-feature-story';
 import {
   DropdownMenuItem,
   Tabs,
@@ -75,6 +78,7 @@ export const EditorDetailsRail = ({
   } = surfaces;
   const { ai, modelActionsBlocked, patchReview, dispatchIntent, threadOpen } =
     modeling;
+  const storyView = useStoryDrawerViewState();
   const engineeringLens = canvasLens === 'engineering';
   const activeFlow = analysis?.storyFlows.find(
     ({ storyId }) => storyId === debugFlowId,
@@ -212,6 +216,7 @@ export const EditorDetailsRail = ({
   };
   const receipt = (
     <StoryDrawer
+      viewState={storyView}
       aiConfigured={ai?.aiConfigured}
       onConfigureAi={ai?.openSettings}
       flowTitle={

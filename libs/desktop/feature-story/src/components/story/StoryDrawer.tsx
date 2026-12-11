@@ -3,13 +3,34 @@ import type {
   RehearsalScope,
   WhatIfFocus,
 } from '@evidence/desktop-contracts/agentIpc';
-import { useEffect, useRef } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Badge, Button } from '@evidence/desktop-ui-kit';
 import type { StoryPlaybackController } from '../../state/useStoryPlayback';
 import { StorySandboxPane } from './StorySandboxPane';
 import { StorySceneSheet } from './StorySceneSheet';
 
+/** Presentation state can outlive the drawer without keeping its DOM mounted. */
+export function useStoryDrawerViewState() {
+  const scrollTop = useRef(0);
+  const [prerequisites, setPrerequisites] = useState<{
+    flowId?: string;
+    open: boolean;
+  }>();
+  const [systemFields, setSystemFields] = useState<{
+    sceneKey: string;
+    open: boolean;
+  }>();
+  return {
+    scrollTop,
+    prerequisites,
+    setPrerequisites,
+    systemFields,
+    setSystemFields,
+  };
+}
+
 interface StoryDrawerProps {
+  viewState?: ReturnType<typeof useStoryDrawerViewState>;
   playback: StoryPlaybackController;
   focusWhatIf?: boolean;
   onWhatIfFocused?: () => void;
@@ -27,6 +48,7 @@ interface StoryDrawerProps {
 }
 
 export const StoryDrawer = ({
+  viewState,
   playback,
   focusWhatIf = false,
   onWhatIfFocused,
@@ -42,6 +64,20 @@ export const StoryDrawer = ({
   onGapSlot,
   onRehearsalPrefix,
 }: StoryDrawerProps) => {
+  const localView = useStoryDrawerViewState();
+  const {
+    scrollTop,
+    prerequisites,
+    setPrerequisites,
+    systemFields,
+    setSystemFields,
+  } = viewState ?? localView;
+  const restoreScroll = useCallback(
+    (element: HTMLDivElement | null) => {
+      if (element) element.scrollTop = scrollTop.current;
+    },
+    [scrollTop],
+  );
   const whatIfHeading = useRef<HTMLElement>(null);
   const revealWhatIf = () => {
     const heading = whatIfHeading.current;
@@ -59,7 +95,9 @@ export const StoryDrawer = ({
     revealWhatIf();
     onWhatIfFocused?.();
   }, [focusWhatIf, collapsed, playback.ready, onWhatIfFocused]);
-  const { step, scene } = playback;
+  const { step, scene, activeFlowId } = playback;
+  const sceneKey =
+    step && JSON.stringify([activeFlowId, step.storyId, step.stepId]);
   const title = flowTitle ?? playback.projection?.storyTitle;
   const progress = playback.projection?.prefixProgress;
   const frontier = progress?.frontierStepSequence;
@@ -92,7 +130,13 @@ export const StoryDrawer = ({
           </Badge>
         )}
       </header>
-      <div className="mx-auto flex min-h-0 w-full max-w-2xl flex-1 flex-col gap-3 overflow-y-auto overscroll-contain p-3.5">
+      <div
+        ref={restoreScroll}
+        onScroll={(event) => {
+          scrollTop.current = event.currentTarget.scrollTop;
+        }}
+        className="mx-auto flex min-h-0 w-full max-w-2xl flex-1 flex-col gap-3 overflow-y-auto overscroll-contain p-3.5"
+      >
         {pendingPersistence ? (
           <p className="text-muted-foreground">
             当前故事基于尚未保存的画布修改。
@@ -162,7 +206,16 @@ export const StoryDrawer = ({
           )}
         {playback.projection?.prerequisiteFacts?.length ? (
           <details
-            key={playback.activeFlowId}
+            key={activeFlowId}
+            open={
+              prerequisites !== undefined &&
+              prerequisites.flowId === activeFlowId &&
+              prerequisites.open
+            }
+            onToggle={(event) => {
+              const { open } = event.currentTarget;
+              setPrerequisites({ flowId: activeFlowId, open });
+            }}
             className="rounded-lg border border-border bg-surface px-2.5 py-1.5"
           >
             <summary className="cursor-pointer font-semibold">
@@ -180,10 +233,16 @@ export const StoryDrawer = ({
             </ul>
           </details>
         ) : null}
-        {step && scene ? (
+        {sceneKey && scene ? (
           <StorySceneSheet
-            key={`${playback.projection?.flowId}:${step.storyId}:${step.stepId}`}
+            key={sceneKey}
             scene={scene}
+            systemFieldsExpanded={
+              systemFields?.sceneKey === sceneKey ? systemFields.open : true
+            }
+            onSystemFieldsExpandedChange={(open) =>
+              setSystemFields({ sceneKey, open })
+            }
             canRehearse={canRehearseScene}
             onGapSlot={reviewPending ? undefined : onGapSlot}
           />

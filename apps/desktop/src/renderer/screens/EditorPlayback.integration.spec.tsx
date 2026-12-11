@@ -200,6 +200,15 @@ describe('Editor playback', () => {
       .getByText('前置已达成事实', { exact: false })
       .closest('details');
     expect(facts).not.toHaveAttribute('open');
+    fireEvent.click(drawer.getByText('前置已达成事实'));
+    await act(async () => fireEvent(facts!, new Event('toggle')));
+    expect(facts).toHaveAttribute('open');
+    fireEvent.keyDown(window, { key: 'D', shiftKey: true });
+    expect(screen.getByRole('region', { name: '链式联调' })).toBeVisible();
+    fireEvent.keyDown(window, { key: 'D', shiftKey: true });
+    expect(
+      screen.getByText('前置已达成事实').closest('details'),
+    ).toHaveAttribute('open');
     await waitFor(() =>
       expect(api.story.load).toHaveBeenCalledWith(
         expect.objectContaining({ preferredFlowId: 'late-delivery' }),
