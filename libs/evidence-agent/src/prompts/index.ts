@@ -2,6 +2,7 @@ import { MODELING_PROMPT } from './modeling.js';
 import { ROLE_PROMPT } from './role.js';
 import {
   CLARIFICATION_PROMPT,
+  REHEARSAL_INSTRUCTIONS,
   STORMING_PROMPT,
   WHAT_IF_PROMPT,
   WORKFLOW_PROMPT,
@@ -11,6 +12,7 @@ import {
 export const EVIDENCE_PROMPT_SECTIONS = {
   role: ROLE_PROMPT,
   modeling: MODELING_PROMPT,
+  rehearsal: REHEARSAL_INSTRUCTIONS,
   storming: STORMING_PROMPT,
   clarification: CLARIFICATION_PROMPT,
   whatIf: WHAT_IF_PROMPT,
@@ -33,6 +35,7 @@ export function composeEvidenceSystemPrompt({
 export {
   CLARIFICATION_PROMPT,
   MODELING_PROMPT,
+  REHEARSAL_INSTRUCTIONS,
   ROLE_PROMPT,
   STORMING_PROMPT,
   WHAT_IF_PROMPT,

@@ -4,6 +4,7 @@ import {
   composeEvidenceSystemPrompt,
   EVIDENCE_SYSTEM_PROMPT,
   MODELING_PROMPT,
+  REHEARSAL_INSTRUCTIONS,
   ROLE_PROMPT,
   STORMING_PROMPT,
   WHAT_IF_PROMPT,
@@ -15,6 +16,7 @@ describe('evidence modeling instructions', () => {
     const leading = [
       ROLE_PROMPT,
       MODELING_PROMPT,
+      REHEARSAL_INSTRUCTIONS,
       STORMING_PROMPT,
       CLARIFICATION_PROMPT,
     ];
@@ -24,8 +26,17 @@ describe('evidence modeling instructions', () => {
     expect(composeEvidenceSystemPrompt({ omit: ['whatIf'] })).toBe(
       [...leading, WORKFLOW_PROMPT].join('\n\n'),
     );
-    expect(composeEvidenceSystemPrompt({ omit: ['workflow', 'whatIf'] })).toBe(
-      leading.join('\n\n'),
+    expect(
+      composeEvidenceSystemPrompt({
+        omit: ['rehearsal', 'workflow', 'whatIf'],
+      }),
+    ).toBe(
+      [
+        ROLE_PROMPT,
+        MODELING_PROMPT,
+        STORMING_PROMPT,
+        CLARIFICATION_PROMPT,
+      ].join('\n\n'),
     );
   });
 
@@ -70,18 +81,48 @@ describe('evidence modeling instructions', () => {
     );
   });
 
-  it('permits scoped rehearsal samples, not guesses about model specifications', () => {
-    for (const prompt of [STORMING_PROMPT, WORKFLOW_PROMPT]) {
-      expect(prompt).toContain('有规范缺口时先澄清');
-      expect(prompt).toContain(
-        "gapSlotFocus.interactionMode === 'propose_rehearsal_example'",
+  it('injects scoped rehearsal instructions once, separate from modeling', () => {
+    expect(EVIDENCE_SYSTEM_PROMPT.split(REHEARSAL_INSTRUCTIONS)).toHaveLength(
+      2,
+    );
+    expect(REHEARSAL_INSTRUCTIONS).toContain('有规范缺口时先澄清');
+    expect(REHEARSAL_INSTRUCTIONS).toContain(
+      "gapSlotFocus.interactionMode === 'propose_rehearsal_example'",
+    );
+    expect(REHEARSAL_INSTRUCTIONS).toContain(
+      '只用 upsert_story_step 暂存已有步骤的 asOf、values 和必要旁白',
+    );
+    expect(REHEARSAL_INSTRUCTIONS).toContain(
+      '模拟演练样本，仅用于规则试算与验收测试',
+    );
+    expect(REHEARSAL_INSTRUCTIONS).toContain('不逐字段反问用户编日期或数值');
+  });
+
+  it('keeps a targeted gap separate from general node clarification', () => {
+    expect(CLARIFICATION_PROMPT).toMatch(
+      /get_canvas_focus_context[^\n]+若返回 gapSlotFocus，只围绕该单一缺口槽位澄清或拟样[^\n]+不顺带展开同一节点 flowReadiness 的其他清单项[^\n]+不转入下面的通用排查/,
+    );
+    expect(CLARIFICATION_PROMPT).toContain('没有 gapSlotFocus 时，才按所选');
+  });
+
+  it('treats signing as the root contract event, not a fulfillment pair', () => {
+    expect(CLARIFICATION_PROMPT).toMatch(
+      /根合同默认以自身签署时刻 signed_at 即告成立，本身就是起点产出凭证[^\n]+不把签约拆成“发起签署”与“确认成立”两步[^\n]+除非材料明示附生效条件[^\n]+禁止追问“哪一方发起签署”或“由谁依据什么记录确认协议已成立”/,
+    );
+    expect(CLARIFICATION_PROMPT).toContain(
+      '从明确协议直接起步时不追问签约前渠道如何生成合同',
+    );
+  });
+
+  it('asks about fulfillment and remedies before drilling into record details', () => {
+    for (const prompt of [STORMING_PROMPT, CLARIFICATION_PROMPT]) {
+      expect(prompt).toMatch(
+        /先[^\n]+主履约对与权责方向，再[^\n]+违约处置与跨合同协作，最后[^\n]+时标含义、字段来源与 CEL/,
       );
-      expect(prompt).toContain(
-        '只用 upsert_story_step 暂存已有步骤的 asOf、values 和必要旁白',
-      );
-      expect(prompt).toContain('模拟演练样本，仅用于规则试算与验收测试');
-      expect(prompt).toContain('不逐字段反问用户编日期或数值');
+      expect(prompt).toContain('主履约链未闭环前，不逐张凭证盘问时标和字段');
     }
+    expect(CLARIFICATION_PROMPT).toContain('用户主动点选字段或直接问数据时');
+    expect(STORMING_PROMPT).toContain('描述业务如何流转或导入业务材料');
   });
 
   it('stages precise edits and confirmed clarification facts without a second approval', () => {
@@ -127,7 +168,13 @@ describe('evidence modeling instructions', () => {
       expect(STORMING_PROMPT).toContain(boundary);
     }
     expect(STORMING_PROMPT).toMatch(
-      /书名号《》只锚定材料或画布上已知的凭证[^\n]+履约请求可按原文已写明的义务动作规范命名[^\n]+严禁替业务方提前命名原文未提及的客观结果或确认凭证[^\n]+以什么记录认定到账或退清/,
+      /书名号《》只锚定材料或画布上已知的凭证[^\n]+履约请求可按原文已写明的义务动作规范命名[^\n]+严禁替业务方提前命名原文未提及的客观结果或确认凭证/,
+    );
+    expect(STORMING_PROMPT).toMatch(
+      /原文已明确生效或完成动作时直接采用；只有完成凭据确实缺失且影响下游依赖或争议举证时[^\n]+以什么记录认定完成/,
+    );
+    expect(STORMING_PROMPT).toContain(
+      '签字即生效的根合同不追问“依据什么记录确认成立”',
     );
   });
 
@@ -150,10 +197,18 @@ describe('evidence modeling instructions', () => {
     expect(WHAT_IF_PROMPT).toContain(
       '条件或处置不明确时，回译方案并请业务方澄清',
     );
-    expect(WHAT_IF_PROMPT).toContain('这项补偿不履行会怎样');
-    expect(WHAT_IF_PROMPT).toContain('不猜测诉讼');
     expect(WORKFLOW_PROMPT).toContain('业务缺口不是保存的阻塞条件');
     expect(WORKFLOW_PROMPT).toContain('真实 HTTP 验收');
+  });
+
+  it('stops breach inquiry at automatic termination, legal remedies or no further compensation', () => {
+    expect(WHAT_IF_PROMPT).toMatch(
+      /超时自动作废，或自动关闭、终止且对方不承担额外责任时[^\n]+终局处置，不新建履约请求/,
+    );
+    expect(WHAT_IF_PROMPT).toMatch(
+      /进入法律救济或诉讼，或业务方确认不再约定后续补偿，立即停止向下追问[^\n]+不猜测诉讼/,
+    );
+    expect(WHAT_IF_PROMPT).not.toContain('这项补偿不履行会怎样');
   });
 
   it('asks the modeling agent to record business narration and keep stories anchored', () => {

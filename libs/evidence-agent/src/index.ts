@@ -6,6 +6,7 @@ export {
   composeEvidenceSystemPrompt,
   EVIDENCE_PROMPT_SECTIONS,
   type PromptSectionKey,
+  REHEARSAL_INSTRUCTIONS,
   STORMING_PROMPT,
   WHAT_IF_PROMPT,
   WORKFLOW_PROMPT,
