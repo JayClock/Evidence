@@ -147,3 +147,45 @@ it('renders cyclic branches once in both report indexes', () => {
     '  - b \\(b\\) ← a\\#request',
   ]);
 });
+
+it('places Journey acts in a separate group and opens only the root act', () => {
+  const story = stories[0]!;
+  const original = story.scenes[0]!;
+  const result = renderStoryMarkdown([
+    story,
+    {
+      ...story,
+      flowId: 'journey-payment',
+      storyTitle: '采购到结算',
+      journey: true,
+      scenes: [{ ...original, stepIndex: 1 }, original],
+      acts: [
+        {
+          actKey: 'sub2',
+          storyId: 'purchase',
+          storyTitle: '采购<合同>',
+          alias: 'sub2',
+          root: false,
+          stepIndexes: [1],
+          keyReceipts: [],
+          handoffTargets: ['payment'],
+        },
+        {
+          actKey: 'payment',
+          storyId: 'payment',
+          storyTitle: '结算',
+          root: true,
+          stepIndexes: [2],
+          keyReceipts: [],
+          handoffTargets: [],
+        },
+      ],
+    },
+  ]);
+  expect(result).toContain('**端到端旅程（Journeys）**');
+  expect(result).toContain(
+    '<details>\n<summary>第 1 幕 · 采购&lt;合同&gt;（sub2）</summary>',
+  );
+  expect(result).toContain('<details open>\n<summary>第 2 幕 · 结算</summary>');
+  expect(result).toContain('承接第 1 幕第 1 步');
+});

@@ -36,6 +36,7 @@ import type {
   DomainActivity,
   StoryFulfillmentRequest,
   NextStepExpectation,
+  StoryActSummary,
   StoryScene,
   StoryRoleRef,
 } from './types.js';
@@ -282,6 +283,55 @@ const nextExpectation = (
 
 const activitySentence = (activity: DomainActivity) =>
   `${activity.actor.roleLabel}${activity.actionPhrase}`;
+
+// Qualified refs distinguish nested aliases and calls even when they share a display alias.
+const actKeyOf = ({ ref }: FlowStepTrace) => ref.slice(0, ref.indexOf('#'));
+
+function projectJourneyActs(
+  ordered: readonly FlowStepTrace[],
+  scenes: ReadonlyMap<number, StoryScene>,
+  downstream: ReadonlyMap<FlowStepTrace, FlowStepTrace[]>,
+  graph: DomainGraph | undefined,
+): StoryActSummary[] {
+  const titles = new Map(
+    graph?.document.stories.map(({ id, title }) => [id, title]),
+  );
+  return [...Map.groupBy(ordered, actKeyOf)].map(([actKey, steps]) => {
+    const first = steps[0]!;
+    const handoffTargets = new Set<string>();
+    const receipts = steps.filter((step) => {
+      const targets = (downstream.get(step) ?? [])
+        .map(actKeyOf)
+        .filter((target) => target !== actKey);
+      for (const target of targets) handoffTargets.add(target);
+      return targets.length > 0 || step === steps.at(-1);
+    });
+    return {
+      actKey,
+      storyId: first.storyId,
+      storyTitle: titles.get(first.storyId) ?? first.storyId,
+      alias: first.prerequisiteAlias,
+      contextRef: first.contextRef,
+      contextLabel: scenes.get(first.sequence)?.contextLabel,
+      root: first.origin === 'local',
+      stepIndexes: steps.map(({ sequence }) => sequence),
+      keyReceipts: receipts.map(({ sequence, entityLabel }) => {
+        const { submittedFields, systemFields } =
+          scenes.get(sequence)!.documentCard;
+        return {
+          label: entityLabel,
+          highlights: [...submittedFields, ...systemFields]
+            .filter(
+              ({ emphasis, isReference }) =>
+                emphasis === 'highlight' && !isReference,
+            )
+            .map(({ label, value }) => `${label} ${value}`),
+        };
+      }),
+      handoffTargets: [...handoffTargets],
+    };
+  });
+}
 
 /** Project the declared scenario without a provider, clock oracle, or cache. */
 export const projectStoryFacts = (
@@ -568,6 +618,12 @@ export const projectStoryFacts = (
         storyId: step.storyId,
         stepId: step.stepId,
         origin: step.origin,
+        ...(step.prerequisiteAlias && {
+          prerequisiteAlias: step.prerequisiteAlias,
+        }),
+        ...(step.contextRef && {
+          contextLabel: graph?.getEntity(step.contextRef)?.label,
+        }),
         localStepIndex: localIndexes.get(step.sequence),
         stepHash: step.stepHash,
         timing,
@@ -612,7 +668,11 @@ export const projectStoryFacts = (
       return scene;
     })
     .filter(({ origin }) => trace.journey || origin === 'local');
+  const acts = trace.journey
+    ? projectJourneyActs(ordered, priorScenes, downstream, graph)
+    : undefined;
   return {
+    ...(trace.journey && { journey: trace.journey, acts }),
     source,
     prefixProgress,
     gapSlots,
@@ -629,7 +689,9 @@ export const projectStoryFacts = (
     storySummary:
       scenes.length === 0
         ? '该业务流尚无已声明的业务步骤。'
-        : `${scenes.length} 个业务环节：${scenes.map(({ narrative }) => narrative.headline).join(' → ')}`,
+        : acts
+          ? `${acts.length} 幕 · ${scenes.length} 个业务环节`
+          : `${scenes.length} 个业务环节：${scenes.map(({ narrative }) => narrative.headline).join(' → ')}`,
     businessGoal: `逐步核对${trace.flowTitle}中的单据流转、经办责任与履约依据。`,
     scenes,
   };

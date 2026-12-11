@@ -151,6 +151,11 @@ export function FlowActiveBanner({
   }, [shortcuts]);
   const kind = flow.storyKind;
   const kindLabel = FLOW_KIND_SHORT_LABELS[kind];
+  const title = navigation?.flows.some(
+    ({ flowId, journey }) => journey && flowId === flow.storyId,
+  )
+    ? `旅程 · ${flow.storyTitle}`
+    : flow.storyTitle;
   return (
     <div
       role="group"
@@ -231,9 +236,9 @@ export function FlowActiveBanner({
               <Button
                 size="xs"
                 variant="ghost"
-                aria-label={`切换业务流：${flow.storyTitle}`}
+                aria-label={`切换业务流：${title}`}
               >
-                {flow.storyTitle} ▾
+                {title} ▾
               </Button>
             </PopoverTrigger>
             <PopoverContent aria-label="切换业务流" data-canvas-control="">

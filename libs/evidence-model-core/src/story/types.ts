@@ -102,6 +102,8 @@ export interface StoryScene {
   readonly storyId: string;
   readonly stepId: string;
   readonly origin: StoryFactOrigin;
+  readonly prerequisiteAlias?: string;
+  readonly contextLabel?: string;
   readonly localStepIndex?: number;
   readonly stepHash: string;
   readonly timing: {
@@ -126,7 +128,26 @@ export interface StoryPrerequisiteFacts {
   readonly steps?: readonly { stepId: string; label: string }[];
 }
 
+export interface StoryActSummary {
+  readonly actKey: string;
+  readonly storyId: string;
+  readonly storyTitle: string;
+  readonly alias?: string;
+  readonly contextRef?: string;
+  readonly contextLabel?: string;
+  readonly root: boolean;
+  readonly stepIndexes: readonly number[];
+  readonly keyReceipts: readonly {
+    readonly label: string;
+    readonly highlights: readonly string[];
+  }[];
+  /** Act keys in this projection which consume one or more of these receipts. */
+  readonly handoffTargets: readonly string[];
+}
+
 export interface BusinessStoryProjection {
+  readonly journey?: true;
+  readonly acts?: readonly StoryActSummary[];
   readonly source: 'structural' | 'authored';
   readonly prefixProgress: FlowPrefixProgress;
   readonly gapSlots: readonly FlowGapSlot[];

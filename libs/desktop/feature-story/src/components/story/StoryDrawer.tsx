@@ -98,13 +98,15 @@ export const StoryDrawer = ({
     onWhatIfFocused?.();
   }, [focusWhatIf, collapsed, playback.ready, onWhatIfFocused]);
   const { step, scene, activeFlowId } = playback;
-  const sceneKey =
-    step && JSON.stringify([activeFlowId, step.storyId, step.stepId]);
+  const sceneKey = step && JSON.stringify([activeFlowId, step.ref]);
   const title = flowTitle ?? playback.projection?.storyTitle;
   const progress = playback.projection?.prefixProgress;
   const frontier = progress?.frontierStepSequence;
   const rehearsal = rehearsalRangeOf(progress);
   const flowId = playback.projection?.flowId;
+  const acts = playback.projection?.journey
+    ? playback.projection.acts
+    : undefined;
   const canRehearseScene = !!(
     scene &&
     rehearsal &&
@@ -139,6 +141,49 @@ export const StoryDrawer = ({
         }}
         className="mx-auto flex min-h-0 w-full max-w-2xl flex-1 flex-col gap-3 overflow-y-auto overscroll-contain p-3.5"
       >
+        {acts?.length ? (
+          <details
+            key={activeFlowId}
+            open
+            className="rounded-lg border border-border bg-surface px-2.5 py-1.5"
+          >
+            <summary className="cursor-pointer font-semibold">分幕总览</summary>
+            <ol className="mt-1 space-y-1">
+              {acts.map((act) => (
+                <li key={act.actKey}>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="h-auto min-h-8 w-full justify-start whitespace-normal text-start"
+                    aria-current={
+                      act.actKey === playback.activeAct?.actKey
+                        ? 'step'
+                        : undefined
+                    }
+                    onClick={() => playback.jumpToStep(act.stepIndexes[0]!)}
+                  >
+                    <span className="min-w-0 flex-1 wrap-anywhere">
+                      {act.storyTitle}
+                    </span>
+                    {act.alias && <Badge variant="outline">{act.alias}</Badge>}
+                    <span className="shrink-0 text-muted-foreground">
+                      {act.stepIndexes.length} 步
+                    </span>
+                  </Button>
+                  <p className="px-2 pb-1 wrap-anywhere text-muted-foreground">
+                    {act.keyReceipts
+                      .map(({ label, highlights }) =>
+                        highlights.length
+                          ? `${label}（${highlights.join('、')}）`
+                          : label,
+                      )
+                      .join('、')}
+                  </p>
+                </li>
+              ))}
+            </ol>
+          </details>
+        ) : null}
         {pendingPersistence ? (
           <p className="text-muted-foreground">
             当前故事基于尚未保存的画布修改。
@@ -206,7 +251,7 @@ export const StoryDrawer = ({
               </span>
             </div>
           )}
-        {playback.projection?.prerequisiteFacts?.length ? (
+        {!acts?.length && playback.projection?.prerequisiteFacts?.length ? (
           <details
             key={activeFlowId}
             open={

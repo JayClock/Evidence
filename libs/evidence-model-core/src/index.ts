@@ -112,6 +112,7 @@ export {
 export { describeStoryExpectation } from './story/storyExpectation.js';
 export type {
   BusinessStoryProjection,
+  StoryActSummary,
   CausalPrerequisite,
   DocumentCardField,
   DocumentCardFieldEmphasis,

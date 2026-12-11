@@ -109,6 +109,9 @@ export const StorySceneSheet = ({
             </>
           ) : null}
         </h3>
+        {scene.prerequisiteAlias && (
+          <Badge variant="outline">{scene.prerequisiteAlias}</Badge>
+        )}
         {timing.rawIso ? (
           <time
             dateTime={timing.rawIso}

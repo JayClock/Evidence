@@ -651,3 +651,30 @@ describe('StoryDrawer', () => {
     expect(screen.queryByRole('article', { name: '本幕叙事' })).toBeNull();
   });
 });
+
+it('jumps to the selected Journey act and shows its replay alias', async () => {
+  const flow = storyFlow();
+  await setup({
+    initialFlow: {
+      ...flow,
+      journey: true,
+      steps: flow.steps.map((step, index) =>
+        index === 1
+          ? {
+              ...step,
+              ref: `sub2#${step.stepId}`,
+              prerequisiteAlias: 'sub2',
+              origin: 'prerequisite',
+            }
+          : step,
+      ),
+    },
+  });
+  expect(screen.getByText('分幕总览')).toBeVisible();
+  const actButton = screen.getByRole('button', { name: /sub2.*1 步/u });
+  fireEvent.click(actButton);
+  expect(actButton).toHaveAttribute('aria-current', 'step');
+  expect(
+    screen.getAllByText('sub2').filter((element) => element.closest('header')),
+  ).toHaveLength(1);
+});

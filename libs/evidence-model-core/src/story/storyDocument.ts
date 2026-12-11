@@ -127,8 +127,13 @@ function fieldEmphasis(
   if (
     typeof value === 'number' ||
     ['int', 'uint', 'decimal', 'double'].includes(attribute?.valueType ?? '')
-  )
-    return attribute?.keyData ? 'highlight' : 'number';
+  ) {
+    const quantity =
+      attribute && formatBusinessQuantity(attribute, value, 'symbol');
+    return attribute?.keyData || (quantity && quantity !== String(value))
+      ? 'highlight'
+      : 'number';
+  }
   if (
     /(?:编号|单号)/u.test(attribute?.label ?? '') ||
     /(?:^|_)(?:no|number|code)$/u.test(name)

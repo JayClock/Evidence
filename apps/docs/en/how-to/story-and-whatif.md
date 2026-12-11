@@ -31,7 +31,7 @@ Domain stories turn a static model into a step-by-step timeline. Inside the desk
 
 ## Replay a story or Journey
 
-1. Open a workspace like `examples/column-subscription` and press `Cmd/Ctrl+3` to open **Business Flows**. Stories appear by contract and Journeys have their own group.
+1. Open a workspace like `examples/column-subscription` and press `Cmd/Ctrl+3` to open **Business Flows**. The canvas flow menu prefixes assembled flows with Journey.
 2. Select a Journey in the banner’s flow menu. In the story drawer, choose an act in **Act overview** to jump to its first step. An alias distinguishes repeated instances. For a short story, expand **Prerequisite facts** to review documents already produced.
 3. Click **Play Simulation** or jump to a numbered step. The step shows its narration, document, and computed or carried-over fields. Use the banner’s breadcrumbs to navigate a delegated call. Click the step counter to return to the full flow view. After dragging the canvas, click **Resume Follow** to track playback again.
 

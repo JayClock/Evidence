@@ -173,7 +173,7 @@ describe('built evidence story binary', () => {
     expect(
       markdown.stdout.match(/#### 自动代扣确认（扮演：充值确认）/gu),
     ).toHaveLength(2);
-    expect(markdown.stdout).toContain('前置事实摘要');
+    expect(markdown.stdout).toContain('端到端分幕总览');
   });
 
   it('defaults to Markdown', async () => {

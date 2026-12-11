@@ -111,6 +111,11 @@ export const useStoryPlayback = ({
   const scenes = projection?.scenes ?? EMPTY_SCENES;
   const scene =
     step && scenes.find(({ stepIndex }) => stepIndex === step.sequence);
+  const activeAct =
+    step &&
+    projection?.acts?.find(({ stepIndexes }) =>
+      stepIndexes.includes(step.sequence),
+    );
   const graph = loaded?.graph;
   const forksByStep = useMemo(
     () => (flow ? storyForks(flows, flow) : undefined),
@@ -439,6 +444,7 @@ export const useStoryPlayback = ({
     pause,
     step,
     scene,
+    activeAct,
     scenes,
     forksByStep,
     forkedFrom: flow?.forkedFrom,

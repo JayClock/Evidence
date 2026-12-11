@@ -729,3 +729,44 @@ it('closes each subscription period through its own payment and preserves both p
     deadlineNotice: expect.stringContaining('6月2日'),
   });
 });
+
+it('groups interleaved calls by Journey instance without reordering playback', async () => {
+  const { document: model, issues } = await readModelRoot(
+    fileURLToPath(
+      new URL(
+        '../../../../examples/column-subscription/.evidence/model',
+        import.meta.url,
+      ),
+    ),
+  );
+  expect(issues).toEqual([]);
+  const trace = resolveStoryTraces(model).find(
+    ({ flowId }) => flowId === 'journey-monthly-royalty',
+  )!;
+  const projection = projectStoryFacts(trace, model);
+  expect(projection.journey).toBe(true);
+  expect(projection.scenes.map(({ stepIndex }) => stepIndex)).toEqual(
+    trace.steps.map(({ sequence }) => sequence),
+  );
+  const acts = projection.acts!;
+  expect(
+    acts
+      .filter(({ storyId }) => storyId === 'subscribe-core')
+      .map(({ alias }) => alias),
+  ).toEqual(['sub1', 'sub2']);
+  expect(
+    acts.filter(({ storyId }) => storyId === 'prepaid-deduct'),
+  ).toHaveLength(2);
+  expect(acts.find(({ root }) => root)).toMatchObject({
+    storyId: 'monthly-author-royalty',
+  });
+  for (const act of acts) {
+    expect(act.stepIndexes).toEqual([...act.stepIndexes].sort((a, b) => a - b));
+    expect(act.keyReceipts.length).toBeGreaterThan(0);
+    for (const target of act.handoffTargets)
+      expect(acts.map(({ actKey }) => actKey)).toContain(target);
+  }
+  expect(
+    acts.flatMap(({ stepIndexes }) => stepIndexes).sort((a, b) => a - b),
+  ).toEqual(trace.steps.map(({ sequence }) => sequence));
+});
