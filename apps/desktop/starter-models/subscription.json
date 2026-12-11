@@ -1,10 +1,8 @@
 {
   "manifest": {
     "type": "fm_model",
-    "schemaVersion": "13.0",
     "id": "subscription",
     "name": "专栏订阅与断更补偿",
-    "version": "0.1.0",
     "ruleLanguage": "CEL",
     "entryContextRefs": [
       "39af66e4-d6b3-5a5c-a5e5-202023afeefc",

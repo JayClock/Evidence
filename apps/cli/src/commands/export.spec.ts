@@ -151,9 +151,6 @@ it('exports and verifies HAL contracts, acceptance and the generated workflow to
   expect(item.post.responses['201'].content).toHaveProperty([
     'application/hal+json',
   ]);
-  expect(suite).toMatchObject({
-    version: 18,
-  });
   expect(suite.projection.flows[0].steps[1].navigation).toEqual({
     kind: 'follow-location',
     fromStepRef: 'payment#signed',
@@ -319,7 +316,6 @@ it('respects configured agent opt-out and carries explicit overrides into the co
   );
   expect(await dispatch([...args, '--verify'], context())).toBe(0);
   await writeWorkspaceConfig(root, {
-    version: 2,
     delivery: { agentsMd: false },
   });
   expect(await dispatch(['export'], context())).toBe(0);
@@ -452,7 +448,6 @@ it('diffs each workspace selection independently and detects stale exported byte
     (await readModelDirectory(paths.model)).document,
   );
   const selection = {
-    schemaVersion: '1.0',
     selectedOptionalRouteIds: [
       'route.list.52edbfe4-97ec-5df6-ad1b-7e418d90d52b',
     ],
@@ -515,7 +510,6 @@ it('always regenerates acceptance artifacts even when workflows are disabled', a
   for (const file of [bruno, manifest, triage])
     writeFileSync(file, 'owner edit');
   await writeWorkspaceConfig(root, {
-    version: 2,
     delivery: {
       githubWorkflows: false,
     },
@@ -555,7 +549,6 @@ it('records the GitHub opt-out during initialization', async () => {
     await dispatch(['init', '--no-github'], { ...context(), cwd: child }),
   ).toBe(0);
   expect(readWorkspaceConfig(child)).toEqual({
-    version: 2,
     delivery: { githubWorkflows: false },
   });
   expect(() => statSync(workspacePaths(child).workflows)).toThrow();

@@ -47,7 +47,6 @@ export const LiveDeliveryInputSchema = z.strictObject({
   baseDocument: liveModelSchema,
   baseSelection: z
     .strictObject({
-      schemaVersion: z.literal('1.0'),
       selectedOptionalRouteIds: z.array(z.string().min(1)).readonly(),
     })
     .optional(),

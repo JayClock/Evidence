@@ -233,7 +233,6 @@ export function createInProcessMcpSession(options: SessionOptions) {
               rootPath,
               modelRoot,
               modelId: snapshot.document.manifest.id,
-              modelVersion: snapshot.document.manifest.version,
               documentRevision: snapshot.revision,
             }
           : null,

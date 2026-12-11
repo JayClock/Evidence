@@ -9,10 +9,9 @@ import type {
 export function toMcpOpenApiContract(
   bundle: DeliveryBundle,
 ): McpOpenApiContract {
-  const { modelId, modelVersion, openapi, limitations } = bundle;
+  const { modelId, openapi, limitations } = bundle;
   return {
     modelId,
-    modelVersion,
     document: openapi,
     pathCount: Object.keys(openapi.paths).length,
     limitations,

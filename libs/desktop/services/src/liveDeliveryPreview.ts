@@ -177,7 +177,6 @@ export async function updateLiveDeliverySelection(
   )
     throw new Error('其他操作已更新接口清单，请核对最新勾选结果。');
   const requested = parseDeliverySelection({
-    schemaVersion: '1.0',
     selectedOptionalRouteIds: input.selectedOptionalRouteIds,
   });
   const saved = await readModelDirectory(workspace.model);
@@ -199,7 +198,6 @@ export async function updateLiveDeliverySelection(
   )
     throw new Error('模型已变更，请刷新接口清单。');
   const selection = {
-    schemaVersion: '1.0' as const,
     selectedOptionalRouteIds: analysis.candidateRoutes
       .filter((route) => route.selected && !route.locked)
       .map((route) => route.id)

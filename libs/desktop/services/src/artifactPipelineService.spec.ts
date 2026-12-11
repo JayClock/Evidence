@@ -38,9 +38,7 @@ it('writes API and acceptance outputs from the same persisted revision, blocks b
   const document = await fixture(
     'libs/evidence-model-core/tests/fixtures/models/shared-evidence-performance',
   );
-  const workspace = await initializeWorkspace(root, document, {
-    version: 2,
-  });
+  const workspace = await initializeWorkspace(root, document, {});
   const release = buildDelivery(document);
   await mkdir(workspace.release, { recursive: true });
   await writeFile(
@@ -103,7 +101,6 @@ it('writes API and acceptance outputs from the same persisted revision, blocks b
     ),
   ).not.toBe('');
   expect(JSON.parse(previous.toString())).toMatchObject({
-    version: 18,
     projection: {
       responseSchemas: expect.any(Object),
     },
@@ -264,7 +261,6 @@ it('syncs the split release and workflow defaults using the same settings as CLI
   const bruno = path.join(workspace.acceptance, 'collection.bru');
   const previousBruno = await readFile(bruno, 'utf8');
   const config = {
-    version: 2,
     delivery: {
       githubWorkflows: true,
     },
@@ -284,7 +280,7 @@ it('syncs the split release and workflow defaults using the same settings as CLI
         'utf8',
       ),
     ),
-  ).toMatchObject({ version: 18 });
+  ).toMatchObject({ projection: { flows: expect.any(Array) } });
   expect(
     await readFile(
       path.join(workspace.release, 'components/schemas/HALLinks.json'),

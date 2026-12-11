@@ -6,7 +6,6 @@ import { createInProcessMcpSession } from './inProcessMcpSession.js';
 
 const bundle = (): DeliveryBundle =>
   ({
-    schemaVersion: '15.0',
     network: {
       nodes: [],
       edges: [],
@@ -24,7 +23,6 @@ const bundle = (): DeliveryBundle =>
     digests: { model: `sha256:${'0'.repeat(64)}` },
     modelId: 'procurement',
     modelName: '商品采购',
-    modelVersion: '1.1.0',
     routes: [
       {
         id: 'route.sign.bec92c11-2455-5e8f-a8c0-07e6e3759259',

@@ -70,7 +70,7 @@ it('verifies fresh exports and rejects stale models without mutating artifacts',
   );
   expect((await invoke([...args, '--verify'])).code).toBe(0);
   const changed = JSON.parse(readFileSync(model, 'utf8'));
-  changed.version = '9.0.0';
+  changed.name = 'Updated procurement';
   writeFileSync(model, JSON.stringify(changed));
   const stale = await invoke([...args, '--verify']);
   expect(stale.code).toBe(1);

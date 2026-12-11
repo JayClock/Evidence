@@ -532,9 +532,6 @@ export const SettingsModal = ({
           className="max-h-[30%] shrink-0 overflow-auto overscroll-contain border-t border-border bg-muted px-5 py-3"
         >
           <h3 className="mb-2 text-xs font-semibold">.evidence/config.json</h3>
-          <p className="mb-2 text-xs text-muted-foreground">
-            version 是配置格式版本（当前为 2），由应用管理。
-          </p>
           <pre className="text-xs">
             <code>{JSON.stringify(draftedConfig, null, 2)}</code>
           </pre>

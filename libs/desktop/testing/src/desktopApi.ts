@@ -87,7 +87,6 @@ export const projectSummary = (
   modelDirectory: '/models/procurement/.evidence/model',
   name: '商品采购（Product Procurement）',
   modelId: 'product-procurement',
-  modelVersion: '1.1.0',
   entityCount: 12,
   relationshipCount: 8,
   ruleCount: 3,

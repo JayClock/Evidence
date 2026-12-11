@@ -18,8 +18,6 @@ export interface StarterContext {
 }
 
 /** Manifest version every starter is written with. */
-export const STARTER_MODEL_VERSION = '0.1.0';
-
 const TEMPLATES: readonly Pick<
   ProjectTemplateMeta,
   'id' | 'name' | 'description'
@@ -73,7 +71,6 @@ export function createStarterModels(templateDirectory: string) {
     const document = structuredClone(templateDocument(id));
     document.manifest.id = context.modelId;
     document.manifest.name = context.name;
-    document.manifest.version = STARTER_MODEL_VERSION;
     return document;
   };
 

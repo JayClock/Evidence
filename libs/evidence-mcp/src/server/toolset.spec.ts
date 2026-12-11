@@ -46,7 +46,6 @@ const createClient = (
       rootPath: '/repo',
       modelRoot: '/repo/.evidence/model',
       modelId: 'product-procurement',
-      modelVersion: '1.0.0',
       documentRevision: 7,
     },
     selection: {
@@ -67,10 +66,8 @@ const createClient = (
     document: {
       manifest: {
         type: 'fm_model' as const,
-        schemaVersion: '13.0' as const,
         id: 'product-procurement',
         name: '商品采购（Product Procurement）',
-        version: '1.0.0',
         ruleLanguage: 'CEL' as const,
         entryContextRefs: [],
       },
@@ -109,7 +106,6 @@ const createClient = (
   getApiTopology: vi.fn(async () => ({
     modelId: 'product-procurement',
     modelName: '商品采购',
-    modelVersion: '1.0.0',
     contexts: [
       {
         id: 'e0d0675e-06b3-5915-af89-0107287723fe',
@@ -128,7 +124,6 @@ const createClient = (
   })),
   previewOpenApiContract: vi.fn(async () => ({
     modelId: 'product-procurement',
-    modelVersion: '1.0.0',
     pathCount: 0,
     document: {},
     limitations: [],
@@ -185,10 +180,8 @@ const momentTime = (name: string) => ({
 const procurementDocument = (): DomainModelDocument => ({
   manifest: {
     type: 'fm_model',
-    schemaVersion: '13.0',
     id: 'product-procurement',
     name: '商品采购（Product Procurement）',
-    version: '1.0.0',
     ruleLanguage: 'CEL',
     entryContextRefs: ['e0d0675e-06b3-5915-af89-0107287723fe'],
   },

@@ -12,7 +12,6 @@ const appState = {
     rootPath: '/workspace',
     modelRoot: '/workspace/.evidence/model',
     modelId: 'procurement',
-    modelVersion: '1.0.0',
     documentRevision: 2,
   },
   selection: null,

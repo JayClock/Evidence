@@ -19,7 +19,6 @@ const client = (): EvidenceMcpAppClient => ({
       rootPath: '/repo',
       modelRoot: '/repo/.evidence/model',
       modelId: 'product-procurement',
-      modelVersion: '1.0.0',
       documentRevision: 3,
     },
     selection: null,
@@ -30,10 +29,8 @@ const client = (): EvidenceMcpAppClient => ({
     document: {
       manifest: {
         type: 'fm_model' as const,
-        schemaVersion: '13.0' as const,
         id: 'product-procurement',
         name: '商品采购（Product Procurement）',
-        version: '1.0.0',
         ruleLanguage: 'CEL' as const,
         entryContextRefs: ['e0d0675e-06b3-5915-af89-0107287723fe'],
       },
@@ -72,14 +69,12 @@ const client = (): EvidenceMcpAppClient => ({
   getApiTopology: vi.fn(async () => ({
     modelId: 'product-procurement',
     modelName: '商品采购',
-    modelVersion: '1.0.0',
     contexts: [],
     links: [],
     limitations: [],
   })),
   previewOpenApiContract: vi.fn(async () => ({
     modelId: 'product-procurement',
-    modelVersion: '1.0.0',
     pathCount: 0,
     document: {},
     limitations: [],

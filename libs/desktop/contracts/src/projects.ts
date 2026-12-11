@@ -7,7 +7,6 @@ export interface EvidenceProjectSummary {
   modelDirectory: string;
   name: string;
   modelId: string;
-  modelVersion: string;
   entityCount: number;
   relationshipCount: number;
   ruleCount: number;

@@ -21,7 +21,6 @@ export async function modelCommand(
       path: workspace.root,
       modelId: model.manifest.id,
       modelName: model.manifest.name,
-      modelVersion: model.manifest.version,
       entities: model.entities.length,
       relationships: model.relationships.length,
       rules: model.rules.length,

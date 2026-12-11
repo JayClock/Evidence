@@ -154,7 +154,6 @@ it('applies the saved IPC result and ignores overlapping toggles until it arrive
       analysis: {
         ...liveDeliveryPreview(2),
         selection: {
-          schemaVersion: '1.0',
           selectedOptionalRouteIds: ['optional'],
         },
       },

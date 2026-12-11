@@ -1,10 +1,8 @@
 {
   "manifest": {
     "type": "fm_model",
-    "schemaVersion": "13.0",
     "id": "service-blueprint",
     "name": "服务蓝图起点",
-    "version": "0.1.0",
     "ruleLanguage": "CEL",
     "entryContextRefs": [
       "919cd326-3e42-577a-bfec-0b3692f992d7",

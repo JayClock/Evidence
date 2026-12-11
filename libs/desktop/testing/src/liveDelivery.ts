@@ -96,7 +96,6 @@ export const liveDeliveryPreview = (
     ...(preview ?? {
       modelId: 'test',
       modelName: '测试',
-      modelVersion: '1.0',
       contexts: [],
       links: [],
       limitations: [],
@@ -144,7 +143,7 @@ export const liveDeliveryPreview = (
   contractFlows: [],
   storyFlows: [],
   reviewRoutes: [],
-  selection: { schemaVersion: '1.0', selectedOptionalRouteIds: [] },
+  selection: { selectedOptionalRouteIds: [] },
   candidateRoutes: [],
 });
 

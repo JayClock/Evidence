@@ -49,7 +49,6 @@ export interface McpAppState {
     rootPath: string;
     modelRoot: string;
     modelId: string;
-    modelVersion: string;
     documentRevision: number;
   } | null;
   selection: ModelSelection | null;
@@ -111,7 +110,6 @@ export type McpContextTopology = DeliveryTopologySummary;
 /** The OpenAPI 3.1 document the model implies, plus where it came from. */
 export interface McpOpenApiContract {
   modelId: string;
-  modelVersion: string;
   pathCount: number;
   document: unknown;
   limitations: readonly string[];

@@ -542,7 +542,7 @@ it('persists optional IDs with the draft contracts and compares deselection with
     expect(minimum.analysis.diff?.hasBreakingChanges).toBe(true);
     expect(
       JSON.parse(await readFile(path.join(draft, 'selection.json'), 'utf8')),
-    ).toEqual({ schemaVersion: '1.0', selectedOptionalRouteIds: [] });
+    ).toEqual({ selectedOptionalRouteIds: [] });
     expect(
       JSON.parse(await readFile(path.join(draft, 'openapi.json'), 'utf8'))
         .paths['/skus'],
@@ -568,7 +568,6 @@ it('uses the configured auth policy for preview and selection saves before a rel
   try {
     const workspace = await initializeWorkspace(directory, preview.document);
     await writeWorkspaceConfig(workspace.root, {
-      version: 2,
       delivery: { auth: { scheme: 'bearer' } },
     });
     registerDeliveryIpc((_sender, root) => root === workspace.root);

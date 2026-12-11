@@ -176,7 +176,6 @@ it('prints green, red and parseable JSON, ignoring a 404 health probe', async ()
     ).toBe(0);
     expect(output.pop()).toContain('No acceptance flows in the selected tiers');
     await writeWorkspaceConfig(root, {
-      version: 2,
       acceptance: {
         allowDrift: true,
         allowPending: true,

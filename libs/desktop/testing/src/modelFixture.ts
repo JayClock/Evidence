@@ -14,7 +14,6 @@ export const createDesktopFixture = (): DomainModelDocument => ({
   ...createEmptyDomainModel({
     id: 'desktop-fixture',
     name: '桌面端夹具（Desktop Fixture）',
-    version: '1.0.0',
     entryContextRefs: ['e0d0675e-06b3-5915-af89-0107287723fe'],
   }),
   entities: [

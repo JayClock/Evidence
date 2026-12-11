@@ -129,7 +129,6 @@ it('watches saved model and settings changes, preserving the last valid release 
     writeAtomic(
       workspace.config,
       JSON.stringify({
-        version: 2,
         acceptance: { clockHeader: 'x-test-clock' },
       }),
     );
@@ -145,7 +144,6 @@ it('watches saved model and settings changes, preserving the last valid release 
     writeAtomic(
       workspace.config,
       JSON.stringify({
-        version: 2,
         acceptance: { clockHeader: 'x-next-clock' },
       }),
     );

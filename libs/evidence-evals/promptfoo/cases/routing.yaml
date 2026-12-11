@@ -94,10 +94,8 @@
     document:
       manifest:
         type: fm_model
-        schemaVersion: '12.0'
         id: payment-clarification
         name: 付款澄清
-        version: '0.1.0'
         ruleLanguage: CEL
         entryContextRefs: []
       entities:

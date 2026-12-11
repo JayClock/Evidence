@@ -1698,7 +1698,6 @@ describe('EditorScreen', () => {
         preview: {
           modelId: 'desktop-fixture',
           modelName: '桌面端夹具',
-          modelVersion: '1.0.0',
           contexts: [
             {
               id: 'e0d0675e-06b3-5915-af89-0107287723fe',

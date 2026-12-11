@@ -1,10 +1,8 @@
 {
   "manifest": {
     "type": "fm_model",
-    "schemaVersion": "13.0",
     "id": "procurement",
     "name": "公对公商品采购履约",
-    "version": "0.1.0",
     "ruleLanguage": "CEL",
     "entryContextRefs": [
       "2b1ad7b6-bbf1-5847-b057-27c542a3c74e",
