@@ -25,10 +25,10 @@ body:json {
 }
 
 vars:post-response {
-  capture_81_20_1: res.body?.id
-  address_81_20: req.getUrl()
-  address_81_20_1: res.getHeader("location")
-  identity_81_20: res.body?.id
+  capture_82_20_1: res.body?.id
+  address_82_20: req.getUrl()
+  address_82_20_1: res.getHeader("location")
+  identity_82_20: res.body?.id
 }
 
 assert {
@@ -39,7 +39,7 @@ assert {
 }
 
 script:pre-request {
-  req.setBody(Object.fromEntries([["signoff_id", bru.getVar("identity_81_19")]]));
+  req.setBody(Object.fromEntries([["signoff_id", bru.getVar("identity_82_19")]]));
 }
 
 tests {
@@ -76,7 +76,7 @@ tests {
     expect(res.body?._links?.["ev:request-freight-payment"]).to.equal(undefined);
   });
   test("$[\"signoff_id\"]", function () {
-    expect(res.body?.signoff_id).to.deep.equal(bru.getVar("identity_81_19"));
+    expect(res.body?.signoff_id).to.deep.equal(bru.getVar("identity_82_19"));
   });
 }
 

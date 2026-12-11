@@ -6317,6 +6317,1790 @@
     },
     {
       "workflowId": "flow-6",
+      "summary": "journey-late-delivery-settlement",
+      "x-evidence-origin": "authored",
+      "steps": [
+        {
+          "stepId": "step-1",
+          "description": "waybill-fulfillment-freight-matching#post-load",
+          "operationId": "openRfpLoadOffer",
+          "parameters": [
+            {
+              "name": "Accept",
+              "in": "header",
+              "value": "application/hal+json"
+            },
+            {
+              "name": "x-evidence-role",
+              "in": "header",
+              "value": "9bfdd829-3221-5ac9-9792-868e13a5c3c5"
+            },
+            {
+              "name": "x-evidence-asof",
+              "in": "header",
+              "value": "2026-08-01T09:00:00Z"
+            }
+          ],
+          "requestBody": {
+            "contentType": "application/json",
+            "payload": {
+              "destination": "杭州",
+              "origin": "宁波"
+            }
+          },
+          "successCriteria": [
+            {
+              "condition": "$statusCode == 201"
+            },
+            {
+              "condition": "$response.body#/destination == \"杭州\""
+            },
+            {
+              "condition": "$response.body#/expired_at == \"2026-08-02T09:00:00Z\""
+            },
+            {
+              "condition": "$response.body#/origin == \"宁波\""
+            },
+            {
+              "condition": "$response.body#/started_at == \"2026-08-01T09:00:00Z\""
+            }
+          ],
+          "outputs": {
+            "capture_1_0": "$response.body#/id"
+          },
+          "x-evidence-navigation": {
+            "kind": "entry",
+            "path": "/load-offers"
+          },
+          "x-evidence-checks": {
+            "assertions": {
+              "$[\"destination\"]": "杭州",
+              "$[\"expired_at\"]": "2026-08-02T09:00:00Z",
+              "$[\"id\"]": "on-time-settlement-post-load",
+              "$[\"origin\"]": "宁波",
+              "$[\"started_at\"]": "2026-08-01T09:00:00Z"
+            },
+            "requiredLinkRels": [
+              "self",
+              "curies"
+            ],
+            "forbiddenLinkRels": [
+              "ev:propose-freight-quote"
+            ],
+            "roleRef": "9bfdd829-3221-5ac9-9792-868e13a5c3c5",
+            "generatedId": "on-time-settlement-post-load"
+          }
+        },
+        {
+          "stepId": "step-2",
+          "description": "waybill-fulfillment-freight-matching#quote#discover",
+          "operationId": "readRfpLoadOffer",
+          "parameters": [
+            {
+              "name": "offerId",
+              "in": "path",
+              "value": "$steps.step-1.outputs.capture_1_0"
+            },
+            {
+              "name": "Accept",
+              "in": "header",
+              "value": "application/hal+json"
+            },
+            {
+              "name": "x-evidence-role",
+              "in": "header",
+              "value": "f73c533f-d10a-5c68-a6f0-5ff04dbe1276"
+            },
+            {
+              "name": "x-evidence-asof",
+              "in": "header",
+              "value": "2026-08-01T10:00:00Z"
+            }
+          ],
+          "dependsOn": [
+            "step-1"
+          ],
+          "successCriteria": [
+            {
+              "condition": "$statusCode == 200"
+            }
+          ],
+          "x-evidence-navigation": {
+            "kind": "follow-location",
+            "fromStepRef": "waybill-fulfillment-freight-matching#post-load",
+            "fromStepId": "step-1"
+          },
+          "x-evidence-checks": {
+            "assertions": {},
+            "requiredLinkRels": [
+              "self",
+              "curies",
+              "ev:propose-freight-quote"
+            ],
+            "roleRef": "f73c533f-d10a-5c68-a6f0-5ff04dbe1276"
+          }
+        },
+        {
+          "stepId": "step-3",
+          "description": "waybill-fulfillment-freight-matching#quote",
+          "operationId": "proposeProposalFreightQuote",
+          "parameters": [
+            {
+              "name": "offerId",
+              "in": "path",
+              "value": "$steps.step-1.outputs.capture_1_0"
+            },
+            {
+              "name": "Accept",
+              "in": "header",
+              "value": "application/hal+json"
+            },
+            {
+              "name": "x-evidence-role",
+              "in": "header",
+              "value": "f73c533f-d10a-5c68-a6f0-5ff04dbe1276"
+            },
+            {
+              "name": "x-evidence-asof",
+              "in": "header",
+              "value": "2026-08-01T10:00:00Z"
+            }
+          ],
+          "dependsOn": [
+            "step-1",
+            "step-2"
+          ],
+          "requestBody": {
+            "contentType": "application/json",
+            "payload": {
+              "base_minor": 80000,
+              "deliver_by": "2026-08-03T09:00:00Z",
+              "surcharge_minor": 5000
+            }
+          },
+          "successCriteria": [
+            {
+              "condition": "$statusCode == 201"
+            },
+            {
+              "condition": "$response.body#/base_minor == 80000"
+            },
+            {
+              "condition": "$response.body#/deliver_by == \"2026-08-03T09:00:00Z\""
+            },
+            {
+              "condition": "$response.body#/expired_at == \"2026-08-01T22:00:00Z\""
+            },
+            {
+              "condition": "$response.body#/started_at == \"2026-08-01T10:00:00Z\""
+            },
+            {
+              "condition": "$response.body#/surcharge_minor == 5000"
+            }
+          ],
+          "outputs": {
+            "capture_3_0": "$response.body#/id"
+          },
+          "x-evidence-navigation": {
+            "kind": "follow-hal",
+            "fromStepRef": "waybill-fulfillment-freight-matching#quote#discover",
+            "rel": "ev:propose-freight-quote",
+            "fromStepId": "step-2"
+          },
+          "x-evidence-checks": {
+            "assertions": {
+              "$[\"base_minor\"]": 80000,
+              "$[\"deliver_by\"]": "2026-08-03T09:00:00Z",
+              "$[\"expired_at\"]": "2026-08-01T22:00:00Z",
+              "$[\"id\"]": "on-time-settlement-quote",
+              "$[\"started_at\"]": "2026-08-01T10:00:00Z",
+              "$[\"surcharge_minor\"]": 5000
+            },
+            "requiredLinkRels": [
+              "self",
+              "curies",
+              "ev:rfp"
+            ],
+            "forbiddenLinkRels": [
+              "ev:sign-waybill"
+            ],
+            "roleRef": "f73c533f-d10a-5c68-a6f0-5ff04dbe1276",
+            "generatedId": "on-time-settlement-quote"
+          }
+        },
+        {
+          "stepId": "step-4",
+          "description": "waybill-fulfillment#waybill#discover",
+          "operationId": "readProposalFreightQuote",
+          "parameters": [
+            {
+              "name": "freightQuoteId",
+              "in": "path",
+              "value": "$steps.step-3.outputs.capture_3_0"
+            },
+            {
+              "name": "Accept",
+              "in": "header",
+              "value": "application/hal+json"
+            },
+            {
+              "name": "x-evidence-role",
+              "in": "header",
+              "value": "9bfdd829-3221-5ac9-9792-868e13a5c3c5"
+            },
+            {
+              "name": "x-evidence-asof",
+              "in": "header",
+              "value": "2026-08-01T11:00:00Z"
+            }
+          ],
+          "dependsOn": [
+            "step-3"
+          ],
+          "successCriteria": [
+            {
+              "condition": "$statusCode == 200"
+            }
+          ],
+          "x-evidence-navigation": {
+            "kind": "follow-location",
+            "fromStepRef": "waybill-fulfillment-freight-matching#quote",
+            "fromStepId": "step-3"
+          },
+          "x-evidence-checks": {
+            "assertions": {},
+            "requiredLinkRels": [
+              "self",
+              "curies",
+              "ev:rfp",
+              "ev:sign-waybill"
+            ],
+            "roleRef": "9bfdd829-3221-5ac9-9792-868e13a5c3c5"
+          }
+        },
+        {
+          "stepId": "step-5",
+          "description": "waybill-fulfillment#waybill",
+          "operationId": "sign-from-proposal.freight-quoteContractWaybill",
+          "parameters": [
+            {
+              "name": "offerId",
+              "in": "path",
+              "value": "$steps.step-1.outputs.capture_1_0"
+            },
+            {
+              "name": "Accept",
+              "in": "header",
+              "value": "application/hal+json"
+            },
+            {
+              "name": "x-evidence-role",
+              "in": "header",
+              "value": "9bfdd829-3221-5ac9-9792-868e13a5c3c5"
+            },
+            {
+              "name": "x-evidence-asof",
+              "in": "header",
+              "value": "2026-08-01T11:00:00Z"
+            }
+          ],
+          "dependsOn": [
+            "step-3",
+            "step-4"
+          ],
+          "requestBody": {
+            "contentType": "application/json",
+            "payload": {
+              "base_minor": 80000,
+              "daily_penalty_minor": 2500,
+              "deliver_by": "2026-08-03T09:00:00Z",
+              "surcharge_minor": 5000
+            }
+          },
+          "successCriteria": [
+            {
+              "condition": "$statusCode == 201"
+            },
+            {
+              "condition": "$response.body#/base_minor == 80000"
+            },
+            {
+              "condition": "$response.body#/daily_penalty_minor == 2500"
+            },
+            {
+              "condition": "$response.body#/deliver_by == \"2026-08-03T09:00:00Z\""
+            },
+            {
+              "condition": "$response.body#/freight_minor == 85000"
+            },
+            {
+              "condition": "$response.body#/signed_at == \"2026-08-01T11:00:00Z\""
+            },
+            {
+              "condition": "$response.body#/surcharge_minor == 5000"
+            }
+          ],
+          "outputs": {
+            "capture_5_0": "$response.body#/id"
+          },
+          "x-evidence-navigation": {
+            "kind": "follow-hal",
+            "fromStepRef": "waybill-fulfillment#waybill#discover",
+            "rel": "ev:sign-waybill",
+            "fromStepId": "step-4"
+          },
+          "x-evidence-checks": {
+            "assertions": {
+              "$[\"base_minor\"]": 80000,
+              "$[\"daily_penalty_minor\"]": 2500,
+              "$[\"deliver_by\"]": "2026-08-03T09:00:00Z",
+              "$[\"freight_minor\"]": 85000,
+              "$[\"id\"]": "on-time-settlement-waybill",
+              "$[\"signed_at\"]": "2026-08-01T11:00:00Z",
+              "$[\"surcharge_minor\"]": 5000
+            },
+            "requiredLinkRels": [
+              "self",
+              "curies",
+              "ev:proposal"
+            ],
+            "forbiddenLinkRels": [
+              "ev:request-cargo-signoff",
+              "ev:request-dispatch",
+              "ev:request-loading",
+              "ev:request-unloading"
+            ],
+            "roleRef": "9bfdd829-3221-5ac9-9792-868e13a5c3c5",
+            "generatedId": "on-time-settlement-waybill"
+          }
+        },
+        {
+          "stepId": "step-6",
+          "description": "waybill-fulfillment#dispatch#discover",
+          "operationId": "readContractWaybill",
+          "parameters": [
+            {
+              "name": "contractId",
+              "in": "path",
+              "value": "$steps.step-5.outputs.capture_5_0"
+            },
+            {
+              "name": "Accept",
+              "in": "header",
+              "value": "application/hal+json"
+            },
+            {
+              "name": "x-evidence-role",
+              "in": "header",
+              "value": "1adcf302-bead-54f7-93cf-98115bcce8a3"
+            },
+            {
+              "name": "x-evidence-asof",
+              "in": "header",
+              "value": "2026-08-01T12:00:00Z"
+            }
+          ],
+          "dependsOn": [
+            "step-5"
+          ],
+          "successCriteria": [
+            {
+              "condition": "$statusCode == 200"
+            }
+          ],
+          "x-evidence-navigation": {
+            "kind": "follow-location",
+            "fromStepRef": "waybill-fulfillment#waybill",
+            "fromStepId": "step-5"
+          },
+          "x-evidence-checks": {
+            "assertions": {},
+            "requiredLinkRels": [
+              "self",
+              "curies",
+              "ev:proposal",
+              "ev:request-dispatch",
+              "ev:request-loading",
+              "ev:request-unloading"
+            ],
+            "forbiddenLinkRels": [
+              "ev:request-cargo-signoff"
+            ],
+            "roleRef": "1adcf302-bead-54f7-93cf-98115bcce8a3"
+          }
+        },
+        {
+          "stepId": "step-7",
+          "description": "waybill-fulfillment#dispatch",
+          "operationId": "requestRequestDispatch",
+          "parameters": [
+            {
+              "name": "contractId",
+              "in": "path",
+              "value": "$steps.step-5.outputs.capture_5_0"
+            },
+            {
+              "name": "Accept",
+              "in": "header",
+              "value": "application/hal+json"
+            },
+            {
+              "name": "x-evidence-role",
+              "in": "header",
+              "value": "1adcf302-bead-54f7-93cf-98115bcce8a3"
+            },
+            {
+              "name": "x-evidence-asof",
+              "in": "header",
+              "value": "2026-08-01T12:00:00Z"
+            }
+          ],
+          "dependsOn": [
+            "step-5",
+            "step-6"
+          ],
+          "requestBody": {
+            "contentType": "application/json",
+            "payload": {}
+          },
+          "successCriteria": [
+            {
+              "condition": "$statusCode == 201"
+            },
+            {
+              "condition": "$response.body#/expired_at == \"2026-08-02T12:00:00Z\""
+            },
+            {
+              "condition": "$response.body#/started_at == \"2026-08-01T12:00:00Z\""
+            }
+          ],
+          "x-evidence-navigation": {
+            "kind": "follow-hal",
+            "fromStepRef": "waybill-fulfillment#dispatch#discover",
+            "rel": "ev:request-dispatch",
+            "fromStepId": "step-6"
+          },
+          "x-evidence-checks": {
+            "assertions": {
+              "$[\"expired_at\"]": "2026-08-02T12:00:00Z",
+              "$[\"id\"]": "on-time-settlement-dispatch",
+              "$[\"started_at\"]": "2026-08-01T12:00:00Z"
+            },
+            "requiredLinkRels": [
+              "self",
+              "curies",
+              "ev:contract"
+            ],
+            "forbiddenLinkRels": [
+              "ev:confirm-dispatch"
+            ],
+            "roleRef": "1adcf302-bead-54f7-93cf-98115bcce8a3",
+            "generatedId": "on-time-settlement-dispatch"
+          }
+        },
+        {
+          "stepId": "step-8",
+          "description": "waybill-fulfillment#matched",
+          "operationId": "confirmConfirmationDispatch",
+          "parameters": [
+            {
+              "name": "contractId",
+              "in": "path",
+              "value": "$steps.step-5.outputs.capture_5_0"
+            },
+            {
+              "name": "Accept",
+              "in": "header",
+              "value": "application/hal+json"
+            },
+            {
+              "name": "x-evidence-role",
+              "in": "header",
+              "value": "aef1158a-db1d-5eee-baea-614152695b54"
+            },
+            {
+              "name": "x-evidence-asof",
+              "in": "header",
+              "value": "2026-08-01T12:00:00Z"
+            }
+          ],
+          "dependsOn": [
+            "step-7"
+          ],
+          "requestBody": {
+            "contentType": "application/json",
+            "payload": {}
+          },
+          "successCriteria": [
+            {
+              "condition": "$statusCode == 201"
+            },
+            {
+              "condition": "$response.body#/confirmed_at == \"2026-08-01T12:00:00Z\""
+            },
+            {
+              "condition": "$response.body#/dispatch_id == \"dispatch-381\""
+            }
+          ],
+          "outputs": {
+            "capture_8_0": "$response.body#/id"
+          },
+          "x-evidence-navigation": {
+            "kind": "entry",
+            "path": "/waybills/{contractId}/dispatch/confirmation"
+          },
+          "x-evidence-checks": {
+            "assertions": {
+              "$[\"confirmed_at\"]": "2026-08-01T12:00:00Z",
+              "$[\"dispatch_id\"]": "dispatch-381",
+              "$[\"id\"]": "on-time-settlement-matched"
+            },
+            "requiredLinkRels": [
+              "self",
+              "curies",
+              "ev:contract",
+              "ev:request"
+            ],
+            "forbiddenLinkRels": [
+              "ev:request-loading"
+            ],
+            "roleRef": "aef1158a-db1d-5eee-baea-614152695b54",
+            "generatedId": "on-time-settlement-matched"
+          }
+        },
+        {
+          "stepId": "step-9",
+          "description": "waybill-fulfillment#load#discover",
+          "operationId": "readConfirmationDispatch",
+          "parameters": [
+            {
+              "name": "dispatchConfirmationId",
+              "in": "path",
+              "value": "$steps.step-8.outputs.capture_8_0"
+            },
+            {
+              "name": "Accept",
+              "in": "header",
+              "value": "application/hal+json"
+            },
+            {
+              "name": "x-evidence-role",
+              "in": "header",
+              "value": "1adcf302-bead-54f7-93cf-98115bcce8a3"
+            },
+            {
+              "name": "x-evidence-asof",
+              "in": "header",
+              "value": "2026-08-01T13:00:00Z"
+            }
+          ],
+          "dependsOn": [
+            "step-8"
+          ],
+          "successCriteria": [
+            {
+              "condition": "$statusCode == 200"
+            }
+          ],
+          "x-evidence-navigation": {
+            "kind": "follow-location",
+            "fromStepRef": "waybill-fulfillment#matched",
+            "fromStepId": "step-8"
+          },
+          "x-evidence-checks": {
+            "assertions": {},
+            "requiredLinkRels": [
+              "self",
+              "curies",
+              "ev:contract",
+              "ev:request",
+              "ev:request-loading"
+            ],
+            "roleRef": "1adcf302-bead-54f7-93cf-98115bcce8a3"
+          }
+        },
+        {
+          "stepId": "step-10",
+          "description": "waybill-fulfillment#load",
+          "operationId": "requestRequestLoading",
+          "parameters": [
+            {
+              "name": "contractId",
+              "in": "path",
+              "value": "$steps.step-5.outputs.capture_5_0"
+            },
+            {
+              "name": "Accept",
+              "in": "header",
+              "value": "application/hal+json"
+            },
+            {
+              "name": "x-evidence-role",
+              "in": "header",
+              "value": "1adcf302-bead-54f7-93cf-98115bcce8a3"
+            },
+            {
+              "name": "x-evidence-asof",
+              "in": "header",
+              "value": "2026-08-01T13:00:00Z"
+            }
+          ],
+          "dependsOn": [
+            "step-8",
+            "step-9"
+          ],
+          "requestBody": {
+            "contentType": "application/json",
+            "payload": {}
+          },
+          "successCriteria": [
+            {
+              "condition": "$statusCode == 201"
+            },
+            {
+              "condition": "$response.body#/expired_at == \"2026-08-02T13:00:00Z\""
+            },
+            {
+              "condition": "$response.body#/started_at == \"2026-08-01T13:00:00Z\""
+            }
+          ],
+          "outputs": {
+            "capture_10_0": "$response.body#/id"
+          },
+          "x-evidence-navigation": {
+            "kind": "follow-hal",
+            "fromStepRef": "waybill-fulfillment#load#discover",
+            "rel": "ev:request-loading",
+            "fromStepId": "step-9"
+          },
+          "x-evidence-checks": {
+            "assertions": {
+              "$[\"expired_at\"]": "2026-08-02T13:00:00Z",
+              "$[\"id\"]": "on-time-settlement-load",
+              "$[\"started_at\"]": "2026-08-01T13:00:00Z"
+            },
+            "requiredLinkRels": [
+              "self",
+              "curies",
+              "ev:contract"
+            ],
+            "forbiddenLinkRels": [
+              "ev:confirm-loading"
+            ],
+            "roleRef": "1adcf302-bead-54f7-93cf-98115bcce8a3",
+            "generatedId": "on-time-settlement-load"
+          }
+        },
+        {
+          "stepId": "step-11",
+          "description": "waybill-fulfillment#loaded#discover",
+          "operationId": "readRequestLoading",
+          "parameters": [
+            {
+              "name": "loadingRequestId",
+              "in": "path",
+              "value": "$steps.step-10.outputs.capture_10_0"
+            },
+            {
+              "name": "Accept",
+              "in": "header",
+              "value": "application/hal+json"
+            },
+            {
+              "name": "x-evidence-role",
+              "in": "header",
+              "value": "27b2d78f-4da4-5893-b0d8-49f6d5aa7794"
+            },
+            {
+              "name": "x-evidence-asof",
+              "in": "header",
+              "value": "2026-08-01T14:00:00Z"
+            }
+          ],
+          "dependsOn": [
+            "step-10"
+          ],
+          "successCriteria": [
+            {
+              "condition": "$statusCode == 200"
+            },
+            {
+              "condition": "$response.body#/requestState == \"open\""
+            }
+          ],
+          "x-evidence-navigation": {
+            "kind": "follow-location",
+            "fromStepRef": "waybill-fulfillment#load",
+            "fromStepId": "step-10"
+          },
+          "x-evidence-checks": {
+            "assertions": {
+              "$.requestState": "open"
+            },
+            "requiredLinkRels": [
+              "self",
+              "curies",
+              "ev:contract",
+              "ev:confirm-loading"
+            ],
+            "roleRef": "27b2d78f-4da4-5893-b0d8-49f6d5aa7794"
+          }
+        },
+        {
+          "stepId": "step-12",
+          "description": "waybill-fulfillment#loaded",
+          "operationId": "confirmConfirmationLoading",
+          "parameters": [
+            {
+              "name": "contractId",
+              "in": "path",
+              "value": "$steps.step-5.outputs.capture_5_0"
+            },
+            {
+              "name": "Accept",
+              "in": "header",
+              "value": "application/hal+json"
+            },
+            {
+              "name": "x-evidence-role",
+              "in": "header",
+              "value": "27b2d78f-4da4-5893-b0d8-49f6d5aa7794"
+            },
+            {
+              "name": "x-evidence-asof",
+              "in": "header",
+              "value": "2026-08-01T14:00:00Z"
+            }
+          ],
+          "dependsOn": [
+            "step-10",
+            "step-11"
+          ],
+          "requestBody": {
+            "contentType": "application/json",
+            "payload": {
+              "seal_id": "seal-381"
+            }
+          },
+          "successCriteria": [
+            {
+              "condition": "$statusCode == 201"
+            },
+            {
+              "condition": "$response.body#/confirmed_at == \"2026-08-01T14:00:00Z\""
+            },
+            {
+              "condition": "$response.body#/seal_id == \"seal-381\""
+            }
+          ],
+          "outputs": {
+            "capture_12_0": "$response.body#/id"
+          },
+          "x-evidence-navigation": {
+            "kind": "follow-hal",
+            "fromStepRef": "waybill-fulfillment#loaded#discover",
+            "rel": "ev:confirm-loading",
+            "fromStepId": "step-11"
+          },
+          "x-evidence-checks": {
+            "assertions": {
+              "$[\"confirmed_at\"]": "2026-08-01T14:00:00Z",
+              "$[\"id\"]": "on-time-settlement-loaded",
+              "$[\"seal_id\"]": "seal-381"
+            },
+            "requiredLinkRels": [
+              "self",
+              "curies",
+              "ev:contract",
+              "ev:request"
+            ],
+            "forbiddenLinkRels": [
+              "ev:request-unloading"
+            ],
+            "roleRef": "27b2d78f-4da4-5893-b0d8-49f6d5aa7794",
+            "generatedId": "on-time-settlement-loaded"
+          }
+        },
+        {
+          "stepId": "step-13",
+          "description": "waybill-fulfillment#unload#discover",
+          "operationId": "readConfirmationLoading",
+          "parameters": [
+            {
+              "name": "loadingConfirmationId",
+              "in": "path",
+              "value": "$steps.step-12.outputs.capture_12_0"
+            },
+            {
+              "name": "Accept",
+              "in": "header",
+              "value": "application/hal+json"
+            },
+            {
+              "name": "x-evidence-role",
+              "in": "header",
+              "value": "1adcf302-bead-54f7-93cf-98115bcce8a3"
+            },
+            {
+              "name": "x-evidence-asof",
+              "in": "header",
+              "value": "2026-08-01T15:00:00Z"
+            }
+          ],
+          "dependsOn": [
+            "step-12"
+          ],
+          "successCriteria": [
+            {
+              "condition": "$statusCode == 200"
+            }
+          ],
+          "x-evidence-navigation": {
+            "kind": "follow-location",
+            "fromStepRef": "waybill-fulfillment#loaded",
+            "fromStepId": "step-12"
+          },
+          "x-evidence-checks": {
+            "assertions": {},
+            "requiredLinkRels": [
+              "self",
+              "curies",
+              "ev:contract",
+              "ev:request",
+              "ev:request-unloading"
+            ],
+            "roleRef": "1adcf302-bead-54f7-93cf-98115bcce8a3"
+          }
+        },
+        {
+          "stepId": "step-14",
+          "description": "waybill-fulfillment#unload",
+          "operationId": "requestRequestUnloading",
+          "parameters": [
+            {
+              "name": "contractId",
+              "in": "path",
+              "value": "$steps.step-5.outputs.capture_5_0"
+            },
+            {
+              "name": "Accept",
+              "in": "header",
+              "value": "application/hal+json"
+            },
+            {
+              "name": "x-evidence-role",
+              "in": "header",
+              "value": "1adcf302-bead-54f7-93cf-98115bcce8a3"
+            },
+            {
+              "name": "x-evidence-asof",
+              "in": "header",
+              "value": "2026-08-01T15:00:00Z"
+            }
+          ],
+          "dependsOn": [
+            "step-12",
+            "step-13"
+          ],
+          "requestBody": {
+            "contentType": "application/json",
+            "payload": {}
+          },
+          "successCriteria": [
+            {
+              "condition": "$statusCode == 201"
+            },
+            {
+              "condition": "$response.body#/expired_at == \"2026-08-03T09:00:00Z\""
+            },
+            {
+              "condition": "$response.body#/started_at == \"2026-08-01T15:00:00Z\""
+            }
+          ],
+          "outputs": {
+            "capture_14_0": "$response.body#/id"
+          },
+          "x-evidence-navigation": {
+            "kind": "follow-hal",
+            "fromStepRef": "waybill-fulfillment#unload#discover",
+            "rel": "ev:request-unloading",
+            "fromStepId": "step-13"
+          },
+          "x-evidence-checks": {
+            "assertions": {
+              "$[\"expired_at\"]": "2026-08-03T09:00:00Z",
+              "$[\"id\"]": "on-time-settlement-unload",
+              "$[\"started_at\"]": "2026-08-01T15:00:00Z"
+            },
+            "requiredLinkRels": [
+              "self",
+              "curies",
+              "ev:contract"
+            ],
+            "forbiddenLinkRels": [
+              "ev:confirm-unloading"
+            ],
+            "roleRef": "1adcf302-bead-54f7-93cf-98115bcce8a3",
+            "generatedId": "on-time-settlement-unload"
+          }
+        },
+        {
+          "stepId": "step-15",
+          "description": "late-waybill-fulfillment#arrived#discover",
+          "operationId": "readRequestUnloading",
+          "parameters": [
+            {
+              "name": "unloadingRequestId",
+              "in": "path",
+              "value": "$steps.step-14.outputs.capture_14_0"
+            },
+            {
+              "name": "Accept",
+              "in": "header",
+              "value": "application/hal+json"
+            },
+            {
+              "name": "x-evidence-role",
+              "in": "header",
+              "value": "27b2d78f-4da4-5893-b0d8-49f6d5aa7794"
+            },
+            {
+              "name": "x-evidence-asof",
+              "in": "header",
+              "value": "2026-08-04T11:00:00Z"
+            }
+          ],
+          "dependsOn": [
+            "step-14"
+          ],
+          "successCriteria": [
+            {
+              "condition": "$statusCode == 200"
+            },
+            {
+              "condition": "$response.body#/requestState == \"open\""
+            }
+          ],
+          "x-evidence-navigation": {
+            "kind": "follow-location",
+            "fromStepRef": "waybill-fulfillment#unload",
+            "fromStepId": "step-14"
+          },
+          "x-evidence-checks": {
+            "assertions": {
+              "$.requestState": "open"
+            },
+            "requiredLinkRels": [
+              "self",
+              "curies",
+              "ev:contract",
+              "ev:confirm-unloading"
+            ],
+            "roleRef": "27b2d78f-4da4-5893-b0d8-49f6d5aa7794"
+          }
+        },
+        {
+          "stepId": "step-16",
+          "description": "late-waybill-fulfillment#arrived",
+          "operationId": "confirmConfirmationUnloading",
+          "parameters": [
+            {
+              "name": "contractId",
+              "in": "path",
+              "value": "$steps.step-5.outputs.capture_5_0"
+            },
+            {
+              "name": "Accept",
+              "in": "header",
+              "value": "application/hal+json"
+            },
+            {
+              "name": "x-evidence-role",
+              "in": "header",
+              "value": "27b2d78f-4da4-5893-b0d8-49f6d5aa7794"
+            },
+            {
+              "name": "x-evidence-asof",
+              "in": "header",
+              "value": "2026-08-04T11:00:00Z"
+            }
+          ],
+          "dependsOn": [
+            "step-14",
+            "step-15"
+          ],
+          "requestBody": {
+            "contentType": "application/json",
+            "payload": {
+              "seal_id": "seal-381"
+            }
+          },
+          "successCriteria": [
+            {
+              "condition": "$statusCode == 201"
+            },
+            {
+              "condition": "$response.body#/confirmed_at == \"2026-08-04T11:00:00Z\""
+            },
+            {
+              "condition": "$response.body#/late_days == 2"
+            },
+            {
+              "condition": "$response.body#/seal_id == \"seal-381\""
+            }
+          ],
+          "x-evidence-navigation": {
+            "kind": "follow-hal",
+            "fromStepRef": "late-waybill-fulfillment#arrived#discover",
+            "rel": "ev:confirm-unloading",
+            "fromStepId": "step-15"
+          },
+          "x-evidence-checks": {
+            "assertions": {
+              "$[\"confirmed_at\"]": "2026-08-04T11:00:00Z",
+              "$[\"id\"]": "late-settlement-arrived",
+              "$[\"late_days\"]": 2,
+              "$[\"seal_id\"]": "seal-381"
+            },
+            "requiredLinkRels": [
+              "self",
+              "curies",
+              "ev:contract",
+              "ev:request",
+              "ev:request-cargo-signoff"
+            ],
+            "forbiddenLinkRels": [
+              "ev:sign-freight-settlement"
+            ],
+            "roleRef": "27b2d78f-4da4-5893-b0d8-49f6d5aa7794",
+            "generatedId": "late-settlement-arrived"
+          }
+        },
+        {
+          "stepId": "step-17",
+          "description": "late-waybill-fulfillment#ask-signoff",
+          "operationId": "requestRequestCargoSignoff",
+          "parameters": [
+            {
+              "name": "contractId",
+              "in": "path",
+              "value": "$steps.step-5.outputs.capture_5_0"
+            },
+            {
+              "name": "Accept",
+              "in": "header",
+              "value": "application/hal+json"
+            },
+            {
+              "name": "x-evidence-role",
+              "in": "header",
+              "value": "27b2d78f-4da4-5893-b0d8-49f6d5aa7794"
+            },
+            {
+              "name": "x-evidence-asof",
+              "in": "header",
+              "value": "2026-08-04T11:00:00Z"
+            }
+          ],
+          "dependsOn": [
+            "step-16"
+          ],
+          "requestBody": {
+            "contentType": "application/json",
+            "payload": {}
+          },
+          "successCriteria": [
+            {
+              "condition": "$statusCode == 201"
+            },
+            {
+              "condition": "$response.body#/expired_at == \"2026-08-05T11:00:00Z\""
+            },
+            {
+              "condition": "$response.body#/started_at == \"2026-08-04T11:00:00Z\""
+            }
+          ],
+          "outputs": {
+            "capture_17_0": "$response.body#/id"
+          },
+          "x-evidence-navigation": {
+            "kind": "follow-hal",
+            "fromStepRef": "late-waybill-fulfillment#arrived",
+            "rel": "ev:request-cargo-signoff",
+            "fromStepId": "step-16"
+          },
+          "x-evidence-checks": {
+            "assertions": {
+              "$[\"expired_at\"]": "2026-08-05T11:00:00Z",
+              "$[\"id\"]": "late-settlement-ask-signoff",
+              "$[\"started_at\"]": "2026-08-04T11:00:00Z"
+            },
+            "requiredLinkRels": [
+              "self",
+              "curies",
+              "ev:contract"
+            ],
+            "forbiddenLinkRels": [
+              "ev:confirm-cargo-signoff"
+            ],
+            "roleRef": "27b2d78f-4da4-5893-b0d8-49f6d5aa7794",
+            "generatedId": "late-settlement-ask-signoff"
+          }
+        },
+        {
+          "stepId": "step-18",
+          "description": "late-waybill-fulfillment#signed#discover",
+          "operationId": "readRequestCargoSignoff",
+          "parameters": [
+            {
+              "name": "cargoSignoffRequestId",
+              "in": "path",
+              "value": "$steps.step-17.outputs.capture_17_0"
+            },
+            {
+              "name": "Accept",
+              "in": "header",
+              "value": "application/hal+json"
+            },
+            {
+              "name": "x-evidence-role",
+              "in": "header",
+              "value": "1adcf302-bead-54f7-93cf-98115bcce8a3"
+            },
+            {
+              "name": "x-evidence-asof",
+              "in": "header",
+              "value": "2026-08-04T12:00:00Z"
+            }
+          ],
+          "dependsOn": [
+            "step-17"
+          ],
+          "successCriteria": [
+            {
+              "condition": "$statusCode == 200"
+            },
+            {
+              "condition": "$response.body#/requestState == \"open\""
+            }
+          ],
+          "x-evidence-navigation": {
+            "kind": "follow-location",
+            "fromStepRef": "late-waybill-fulfillment#ask-signoff",
+            "fromStepId": "step-17"
+          },
+          "x-evidence-checks": {
+            "assertions": {
+              "$.requestState": "open"
+            },
+            "requiredLinkRels": [
+              "self",
+              "curies",
+              "ev:contract",
+              "ev:confirm-cargo-signoff"
+            ],
+            "roleRef": "1adcf302-bead-54f7-93cf-98115bcce8a3"
+          }
+        },
+        {
+          "stepId": "step-19",
+          "description": "late-waybill-fulfillment#signed",
+          "operationId": "confirmConfirmationCargoSignoff",
+          "parameters": [
+            {
+              "name": "contractId",
+              "in": "path",
+              "value": "$steps.step-5.outputs.capture_5_0"
+            },
+            {
+              "name": "Accept",
+              "in": "header",
+              "value": "application/hal+json"
+            },
+            {
+              "name": "x-evidence-role",
+              "in": "header",
+              "value": "1adcf302-bead-54f7-93cf-98115bcce8a3"
+            },
+            {
+              "name": "x-evidence-asof",
+              "in": "header",
+              "value": "2026-08-04T12:00:00Z"
+            }
+          ],
+          "dependsOn": [
+            "step-17",
+            "step-18"
+          ],
+          "requestBody": {
+            "contentType": "application/json",
+            "payload": {
+              "seal_id": "seal-381"
+            }
+          },
+          "successCriteria": [
+            {
+              "condition": "$statusCode == 201"
+            },
+            {
+              "condition": "$response.body#/confirmed_at == \"2026-08-04T12:00:00Z\""
+            },
+            {
+              "condition": "$response.body#/seal_id == \"seal-381\""
+            }
+          ],
+          "x-evidence-navigation": {
+            "kind": "follow-hal",
+            "fromStepRef": "late-waybill-fulfillment#signed#discover",
+            "rel": "ev:confirm-cargo-signoff",
+            "fromStepId": "step-18"
+          },
+          "x-evidence-checks": {
+            "assertions": {
+              "$[\"confirmed_at\"]": "2026-08-04T12:00:00Z",
+              "$[\"id\"]": "late-settlement-signed",
+              "$[\"seal_id\"]": "seal-381"
+            },
+            "requiredLinkRels": [
+              "self",
+              "curies",
+              "ev:contract",
+              "ev:request"
+            ],
+            "forbiddenLinkRels": [
+              "ev:sign-freight-settlement"
+            ],
+            "roleRef": "1adcf302-bead-54f7-93cf-98115bcce8a3",
+            "generatedId": "late-settlement-signed"
+          }
+        },
+        {
+          "stepId": "step-20",
+          "description": "late-settlement#settle",
+          "operationId": "signContractFreightSettlement",
+          "parameters": [
+            {
+              "name": "Accept",
+              "in": "header",
+              "value": "application/hal+json"
+            },
+            {
+              "name": "x-evidence-role",
+              "in": "header",
+              "value": "871c5a2c-b0c9-5f61-9078-4da07a1ee1f8"
+            },
+            {
+              "name": "x-evidence-asof",
+              "in": "header",
+              "value": "2026-08-04T13:00:00Z"
+            }
+          ],
+          "dependsOn": [
+            "step-19",
+            "step-16"
+          ],
+          "requestBody": {
+            "contentType": "application/json",
+            "payload": {
+              "signoff_id": "late-settlement-signed"
+            }
+          },
+          "successCriteria": [
+            {
+              "condition": "$statusCode == 201"
+            },
+            {
+              "condition": "$response.body#/payable_minor == 80000"
+            },
+            {
+              "condition": "$response.body#/penalty_minor == 5000"
+            },
+            {
+              "condition": "$response.body#/signed_at == \"2026-08-04T13:00:00Z\""
+            },
+            {
+              "condition": "$response.body#/signoff_id == \"late-settlement-signed\""
+            }
+          ],
+          "outputs": {
+            "capture_20_0": "$response.body#/id"
+          },
+          "x-evidence-navigation": {
+            "kind": "entry",
+            "path": "/freight-settlements"
+          },
+          "x-evidence-checks": {
+            "assertions": {
+              "$[\"id\"]": "late-settlement-settle",
+              "$[\"payable_minor\"]": 80000,
+              "$[\"penalty_minor\"]": 5000,
+              "$[\"signed_at\"]": "2026-08-04T13:00:00Z",
+              "$[\"signoff_id\"]": "late-settlement-signed"
+            },
+            "requiredLinkRels": [
+              "self",
+              "curies",
+              "ev:upstream",
+              "ev:request-invoice"
+            ],
+            "forbiddenLinkRels": [
+              "ev:request-freight-payment"
+            ],
+            "roleRef": "871c5a2c-b0c9-5f61-9078-4da07a1ee1f8",
+            "generatedId": "late-settlement-settle"
+          }
+        },
+        {
+          "stepId": "step-21",
+          "description": "late-settlement#bill#discover",
+          "operationId": "readContractFreightSettlement",
+          "parameters": [
+            {
+              "name": "contractId",
+              "in": "path",
+              "value": "$steps.step-20.outputs.capture_20_0"
+            },
+            {
+              "name": "Accept",
+              "in": "header",
+              "value": "application/hal+json"
+            },
+            {
+              "name": "x-evidence-role",
+              "in": "header",
+              "value": "ef095a9a-2db3-590f-b86d-a379cc9b5b4a"
+            },
+            {
+              "name": "x-evidence-asof",
+              "in": "header",
+              "value": "2026-08-04T13:00:00Z"
+            }
+          ],
+          "dependsOn": [
+            "step-20"
+          ],
+          "successCriteria": [
+            {
+              "condition": "$statusCode == 200"
+            }
+          ],
+          "x-evidence-navigation": {
+            "kind": "follow-location",
+            "fromStepRef": "late-settlement#settle",
+            "fromStepId": "step-20"
+          },
+          "x-evidence-checks": {
+            "assertions": {},
+            "requiredLinkRels": [
+              "self",
+              "curies",
+              "ev:upstream",
+              "ev:request-freight-payment"
+            ],
+            "forbiddenLinkRels": [
+              "ev:request-invoice"
+            ],
+            "roleRef": "ef095a9a-2db3-590f-b86d-a379cc9b5b4a"
+          }
+        },
+        {
+          "stepId": "step-22",
+          "description": "late-settlement#bill",
+          "operationId": "requestRequestFreightPayment",
+          "parameters": [
+            {
+              "name": "contractId",
+              "in": "path",
+              "value": "$steps.step-20.outputs.capture_20_0"
+            },
+            {
+              "name": "Accept",
+              "in": "header",
+              "value": "application/hal+json"
+            },
+            {
+              "name": "x-evidence-role",
+              "in": "header",
+              "value": "ef095a9a-2db3-590f-b86d-a379cc9b5b4a"
+            },
+            {
+              "name": "x-evidence-asof",
+              "in": "header",
+              "value": "2026-08-04T13:00:00Z"
+            }
+          ],
+          "dependsOn": [
+            "step-20",
+            "step-21"
+          ],
+          "requestBody": {
+            "contentType": "application/json",
+            "payload": {}
+          },
+          "successCriteria": [
+            {
+              "condition": "$statusCode == 201"
+            },
+            {
+              "condition": "$response.body#/expired_at == \"2026-08-05T13:00:00Z\""
+            },
+            {
+              "condition": "$response.body#/started_at == \"2026-08-04T13:00:00Z\""
+            }
+          ],
+          "outputs": {
+            "capture_22_0": "$response.body#/id"
+          },
+          "x-evidence-navigation": {
+            "kind": "follow-hal",
+            "fromStepRef": "late-settlement#bill#discover",
+            "rel": "ev:request-freight-payment",
+            "fromStepId": "step-21"
+          },
+          "x-evidence-checks": {
+            "assertions": {
+              "$[\"expired_at\"]": "2026-08-05T13:00:00Z",
+              "$[\"id\"]": "late-settlement-bill",
+              "$[\"started_at\"]": "2026-08-04T13:00:00Z"
+            },
+            "requiredLinkRels": [
+              "self",
+              "curies",
+              "ev:contract"
+            ],
+            "forbiddenLinkRels": [
+              "ev:confirm-freight-payment"
+            ],
+            "roleRef": "ef095a9a-2db3-590f-b86d-a379cc9b5b4a",
+            "generatedId": "late-settlement-bill"
+          }
+        },
+        {
+          "stepId": "step-23",
+          "description": "late-settlement#paid#discover",
+          "operationId": "readRequestFreightPayment",
+          "parameters": [
+            {
+              "name": "freightPaymentRequestId",
+              "in": "path",
+              "value": "$steps.step-22.outputs.capture_22_0"
+            },
+            {
+              "name": "Accept",
+              "in": "header",
+              "value": "application/hal+json"
+            },
+            {
+              "name": "x-evidence-role",
+              "in": "header",
+              "value": "871c5a2c-b0c9-5f61-9078-4da07a1ee1f8"
+            },
+            {
+              "name": "x-evidence-asof",
+              "in": "header",
+              "value": "2026-08-04T14:00:00Z"
+            }
+          ],
+          "dependsOn": [
+            "step-22"
+          ],
+          "successCriteria": [
+            {
+              "condition": "$statusCode == 200"
+            },
+            {
+              "condition": "$response.body#/requestState == \"open\""
+            }
+          ],
+          "x-evidence-navigation": {
+            "kind": "follow-location",
+            "fromStepRef": "late-settlement#bill",
+            "fromStepId": "step-22"
+          },
+          "x-evidence-checks": {
+            "assertions": {
+              "$.requestState": "open"
+            },
+            "requiredLinkRels": [
+              "self",
+              "curies",
+              "ev:contract",
+              "ev:confirm-freight-payment"
+            ],
+            "roleRef": "871c5a2c-b0c9-5f61-9078-4da07a1ee1f8"
+          }
+        },
+        {
+          "stepId": "step-24",
+          "description": "late-settlement#paid",
+          "operationId": "confirmConfirmationFreightPayment",
+          "parameters": [
+            {
+              "name": "contractId",
+              "in": "path",
+              "value": "$steps.step-20.outputs.capture_20_0"
+            },
+            {
+              "name": "Accept",
+              "in": "header",
+              "value": "application/hal+json"
+            },
+            {
+              "name": "x-evidence-role",
+              "in": "header",
+              "value": "871c5a2c-b0c9-5f61-9078-4da07a1ee1f8"
+            },
+            {
+              "name": "x-evidence-asof",
+              "in": "header",
+              "value": "2026-08-04T14:00:00Z"
+            }
+          ],
+          "dependsOn": [
+            "step-22",
+            "step-23"
+          ],
+          "requestBody": {
+            "contentType": "application/json",
+            "payload": {}
+          },
+          "successCriteria": [
+            {
+              "condition": "$statusCode == 201"
+            },
+            {
+              "condition": "$response.body#/confirmed_at == \"2026-08-04T14:00:00Z\""
+            },
+            {
+              "condition": "$response.body#/paid_minor == 80000"
+            }
+          ],
+          "x-evidence-navigation": {
+            "kind": "follow-hal",
+            "fromStepRef": "late-settlement#paid#discover",
+            "rel": "ev:confirm-freight-payment",
+            "fromStepId": "step-23"
+          },
+          "x-evidence-checks": {
+            "assertions": {
+              "$[\"confirmed_at\"]": "2026-08-04T14:00:00Z",
+              "$[\"id\"]": "late-settlement-paid",
+              "$[\"paid_minor\"]": 80000
+            },
+            "requiredLinkRels": [
+              "self",
+              "curies",
+              "ev:contract",
+              "ev:request",
+              "ev:request-invoice"
+            ],
+            "roleRef": "871c5a2c-b0c9-5f61-9078-4da07a1ee1f8",
+            "generatedId": "late-settlement-paid"
+          }
+        },
+        {
+          "stepId": "step-25",
+          "description": "late-settlement#invoice",
+          "operationId": "requestRequestInvoice",
+          "parameters": [
+            {
+              "name": "contractId",
+              "in": "path",
+              "value": "$steps.step-20.outputs.capture_20_0"
+            },
+            {
+              "name": "Accept",
+              "in": "header",
+              "value": "application/hal+json"
+            },
+            {
+              "name": "x-evidence-role",
+              "in": "header",
+              "value": "871c5a2c-b0c9-5f61-9078-4da07a1ee1f8"
+            },
+            {
+              "name": "x-evidence-asof",
+              "in": "header",
+              "value": "2026-08-04T15:00:00Z"
+            }
+          ],
+          "dependsOn": [
+            "step-24"
+          ],
+          "requestBody": {
+            "contentType": "application/json",
+            "payload": {}
+          },
+          "successCriteria": [
+            {
+              "condition": "$statusCode == 201"
+            },
+            {
+              "condition": "$response.body#/expired_at == \"2026-08-06T15:00:00Z\""
+            },
+            {
+              "condition": "$response.body#/started_at == \"2026-08-04T15:00:00Z\""
+            }
+          ],
+          "outputs": {
+            "capture_25_0": "$response.body#/id"
+          },
+          "x-evidence-navigation": {
+            "kind": "follow-hal",
+            "fromStepRef": "late-settlement#paid",
+            "rel": "ev:request-invoice",
+            "fromStepId": "step-24"
+          },
+          "x-evidence-checks": {
+            "assertions": {
+              "$[\"expired_at\"]": "2026-08-06T15:00:00Z",
+              "$[\"id\"]": "late-settlement-invoice",
+              "$[\"started_at\"]": "2026-08-04T15:00:00Z"
+            },
+            "requiredLinkRels": [
+              "self",
+              "curies",
+              "ev:contract"
+            ],
+            "forbiddenLinkRels": [
+              "ev:confirm-invoice"
+            ],
+            "roleRef": "871c5a2c-b0c9-5f61-9078-4da07a1ee1f8",
+            "generatedId": "late-settlement-invoice"
+          }
+        },
+        {
+          "stepId": "step-26",
+          "description": "late-settlement#issued#discover",
+          "operationId": "readRequestInvoice",
+          "parameters": [
+            {
+              "name": "invoiceRequestId",
+              "in": "path",
+              "value": "$steps.step-25.outputs.capture_25_0"
+            },
+            {
+              "name": "Accept",
+              "in": "header",
+              "value": "application/hal+json"
+            },
+            {
+              "name": "x-evidence-role",
+              "in": "header",
+              "value": "ef095a9a-2db3-590f-b86d-a379cc9b5b4a"
+            },
+            {
+              "name": "x-evidence-asof",
+              "in": "header",
+              "value": "2026-08-04T16:00:00Z"
+            }
+          ],
+          "dependsOn": [
+            "step-25"
+          ],
+          "successCriteria": [
+            {
+              "condition": "$statusCode == 200"
+            },
+            {
+              "condition": "$response.body#/requestState == \"open\""
+            }
+          ],
+          "x-evidence-navigation": {
+            "kind": "follow-location",
+            "fromStepRef": "late-settlement#invoice",
+            "fromStepId": "step-25"
+          },
+          "x-evidence-checks": {
+            "assertions": {
+              "$.requestState": "open"
+            },
+            "requiredLinkRels": [
+              "self",
+              "curies",
+              "ev:contract",
+              "ev:confirm-invoice"
+            ],
+            "roleRef": "ef095a9a-2db3-590f-b86d-a379cc9b5b4a"
+          }
+        },
+        {
+          "stepId": "step-27",
+          "description": "late-settlement#issued",
+          "operationId": "confirmConfirmationInvoice",
+          "parameters": [
+            {
+              "name": "contractId",
+              "in": "path",
+              "value": "$steps.step-20.outputs.capture_20_0"
+            },
+            {
+              "name": "Accept",
+              "in": "header",
+              "value": "application/hal+json"
+            },
+            {
+              "name": "x-evidence-role",
+              "in": "header",
+              "value": "ef095a9a-2db3-590f-b86d-a379cc9b5b4a"
+            },
+            {
+              "name": "x-evidence-asof",
+              "in": "header",
+              "value": "2026-08-04T16:00:00Z"
+            }
+          ],
+          "dependsOn": [
+            "step-25",
+            "step-26"
+          ],
+          "requestBody": {
+            "contentType": "application/json",
+            "payload": {
+              "invoice_number": "INV-882"
+            }
+          },
+          "successCriteria": [
+            {
+              "condition": "$statusCode == 201"
+            },
+            {
+              "condition": "$response.body#/confirmed_at == \"2026-08-04T16:00:00Z\""
+            },
+            {
+              "condition": "$response.body#/invoice_number == \"INV-882\""
+            },
+            {
+              "condition": "$response.body#/invoiced_minor == 80000"
+            }
+          ],
+          "x-evidence-navigation": {
+            "kind": "follow-hal",
+            "fromStepRef": "late-settlement#issued#discover",
+            "rel": "ev:confirm-invoice",
+            "fromStepId": "step-26"
+          },
+          "x-evidence-checks": {
+            "assertions": {
+              "$[\"confirmed_at\"]": "2026-08-04T16:00:00Z",
+              "$[\"id\"]": "late-settlement-issued",
+              "$[\"invoice_number\"]": "INV-882",
+              "$[\"invoiced_minor\"]": 80000
+            },
+            "requiredLinkRels": [
+              "self",
+              "curies",
+              "ev:contract",
+              "ev:request"
+            ],
+            "roleRef": "ef095a9a-2db3-590f-b86d-a379cc9b5b4a",
+            "generatedId": "late-settlement-issued"
+          }
+        }
+      ]
+    },
+    {
+      "workflowId": "flow-7",
       "summary": "waybill-fulfillment-freight-matching__neg__post-load__auth-forbidden-role",
       "x-evidence-origin": "derived",
       "x-evidence-derivation": {
@@ -6377,7 +8161,7 @@
       ]
     },
     {
-      "workflowId": "flow-7",
+      "workflowId": "flow-8",
       "summary": "waybill-fulfillment-freight-matching__http__post-load__route.open.bfc51985-7014-55f1-bc0c-b0c7a40126b1__auth-unauthenticated",
       "x-evidence-origin": "derived",
       "x-evidence-derivation": {
@@ -6432,7 +8216,7 @@
       ]
     },
     {
-      "workflowId": "flow-8",
+      "workflowId": "flow-9",
       "summary": "waybill-fulfillment-freight-matching__neg__post-load__input-missing-required-destination",
       "x-evidence-origin": "derived",
       "x-evidence-derivation": {
@@ -6492,7 +8276,7 @@
       ]
     },
     {
-      "workflowId": "flow-9",
+      "workflowId": "flow-10",
       "summary": "waybill-fulfillment-freight-matching__neg__post-load__input-forbidden-field-expired_at",
       "x-evidence-origin": "derived",
       "x-evidence-derivation": {
@@ -6554,7 +8338,7 @@
       ]
     },
     {
-      "workflowId": "flow-10",
+      "workflowId": "flow-11",
       "summary": "waybill-fulfillment-freight-matching__http__post-load__route.read.bfc51985-7014-55f1-bc0c-b0c7a40126b1__auth-unauthenticated",
       "x-evidence-origin": "derived",
       "x-evidence-derivation": {
@@ -6677,7 +8461,7 @@
       ]
     },
     {
-      "workflowId": "flow-11",
+      "workflowId": "flow-12",
       "summary": "waybill-fulfillment-freight-matching__neg__quote__auth-forbidden-role",
       "x-evidence-origin": "derived",
       "x-evidence-derivation": {
@@ -6868,7 +8652,7 @@
       ]
     },
     {
-      "workflowId": "flow-12",
+      "workflowId": "flow-13",
       "summary": "waybill-fulfillment-freight-matching__http__quote__route.propose.f8ad0bcf-e6c0-52c7-9ad6-be40f2e40d2b__auth-unauthenticated",
       "x-evidence-origin": "derived",
       "x-evidence-derivation": {
@@ -7055,7 +8839,7 @@
       ]
     },
     {
-      "workflowId": "flow-13",
+      "workflowId": "flow-14",
       "summary": "waybill-fulfillment-freight-matching__neg__quote__input-missing-required-base_minor",
       "x-evidence-origin": "derived",
       "x-evidence-derivation": {
@@ -7245,7 +9029,7 @@
       ]
     },
     {
-      "workflowId": "flow-14",
+      "workflowId": "flow-15",
       "summary": "waybill-fulfillment-freight-matching__neg__quote__input-forbidden-field-expired_at",
       "x-evidence-origin": "derived",
       "x-evidence-derivation": {
@@ -7437,7 +9221,7 @@
       ]
     },
     {
-      "workflowId": "flow-15",
+      "workflowId": "flow-16",
       "summary": "waybill-fulfillment-freight-matching__http__quote__route.read.f8ad0bcf-e6c0-52c7-9ad6-be40f2e40d2b__auth-unauthenticated",
       "x-evidence-origin": "derived",
       "x-evidence-derivation": {
@@ -7694,7 +9478,7 @@
       ]
     },
     {
-      "workflowId": "flow-16",
+      "workflowId": "flow-17",
       "summary": "waybill-fulfillment__neg__waybill__auth-forbidden-role",
       "x-evidence-origin": "derived",
       "x-evidence-derivation": {
@@ -8024,7 +9808,7 @@
       ]
     },
     {
-      "workflowId": "flow-17",
+      "workflowId": "flow-18",
       "summary": "waybill-fulfillment__http__waybill__route.sign-from-f8ad0bcf-e6c0-52c7-9ad6-be40f2e40d2b.7d907933-1d49-5cf9-938b-3e695b1a4e7b__auth-unauthenticated",
       "x-evidence-origin": "derived",
       "x-evidence-derivation": {
@@ -8353,7 +10137,7 @@
       ]
     },
     {
-      "workflowId": "flow-18",
+      "workflowId": "flow-19",
       "summary": "waybill-fulfillment__neg__waybill__input-missing-required-base_minor",
       "x-evidence-origin": "derived",
       "x-evidence-derivation": {
@@ -8682,7 +10466,7 @@
       ]
     },
     {
-      "workflowId": "flow-19",
+      "workflowId": "flow-20",
       "summary": "waybill-fulfillment__neg__waybill__input-forbidden-field-freight_minor",
       "x-evidence-origin": "derived",
       "x-evidence-derivation": {
@@ -9013,7 +10797,7 @@
       ]
     },
     {
-      "workflowId": "flow-20",
+      "workflowId": "flow-21",
       "summary": "waybill-fulfillment__http__waybill__route.read.7d907933-1d49-5cf9-938b-3e695b1a4e7b__auth-unauthenticated",
       "x-evidence-origin": "derived",
       "x-evidence-derivation": {
@@ -9422,7 +11206,7 @@
       ]
     },
     {
-      "workflowId": "flow-21",
+      "workflowId": "flow-22",
       "summary": "waybill-fulfillment__neg__dispatch__auth-forbidden-role",
       "x-evidence-origin": "derived",
       "x-evidence-derivation": {
@@ -9898,7 +11682,7 @@
       ]
     },
     {
-      "workflowId": "flow-22",
+      "workflowId": "flow-23",
       "summary": "waybill-fulfillment__http__dispatch__route.request.b825defb-c148-50ee-b88f-1ecc27c0f465__auth-unauthenticated",
       "x-evidence-origin": "derived",
       "x-evidence-derivation": {
@@ -10370,7 +12154,7 @@
       ]
     },
     {
-      "workflowId": "flow-23",
+      "workflowId": "flow-24",
       "summary": "waybill-fulfillment__neg__dispatch__input-forbidden-field-expired_at",
       "x-evidence-origin": "derived",
       "x-evidence-derivation": {
@@ -10848,7 +12632,7 @@
       ]
     },
     {
-      "workflowId": "flow-24",
+      "workflowId": "flow-25",
       "summary": "waybill-fulfillment__neg__matched__auth-forbidden-role",
       "x-evidence-origin": "derived",
       "x-evidence-derivation": {
@@ -11392,7 +13176,7 @@
       ]
     },
     {
-      "workflowId": "flow-25",
+      "workflowId": "flow-26",
       "summary": "waybill-fulfillment__http__dispatch__route.read.b825defb-c148-50ee-b88f-1ecc27c0f465__auth-unauthenticated",
       "x-evidence-origin": "derived",
       "x-evidence-derivation": {
@@ -11922,7 +13706,7 @@
       ]
     },
     {
-      "workflowId": "flow-26",
+      "workflowId": "flow-27",
       "summary": "waybill-fulfillment__http__matched__route.confirm.ad64a27d-3b6a-5a6a-97a3-d6b63a273792__auth-unauthenticated",
       "x-evidence-origin": "derived",
       "x-evidence-derivation": {
@@ -12460,7 +14244,7 @@
       ]
     },
     {
-      "workflowId": "flow-27",
+      "workflowId": "flow-28",
       "summary": "waybill-fulfillment__neg__matched__input-forbidden-field-confirmed_at",
       "x-evidence-origin": "derived",
       "x-evidence-derivation": {
@@ -13006,7 +14790,7 @@
       ]
     },
     {
-      "workflowId": "flow-28",
+      "workflowId": "flow-29",
       "summary": "waybill-fulfillment__neg__dispatch__state-duplicate-singleton",
       "x-evidence-origin": "derived",
       "x-evidence-derivation": {
@@ -13551,7 +15335,7 @@
       ]
     },
     {
-      "workflowId": "flow-29",
+      "workflowId": "flow-30",
       "summary": "waybill-fulfillment__neg__matched__capability-error-role.matching-service.match_capacity.NO_CAPACITY",
       "x-evidence-origin": "derived",
       "x-evidence-derivation": {
@@ -14111,7 +15895,7 @@
       ]
     },
     {
-      "workflowId": "flow-30",
+      "workflowId": "flow-31",
       "summary": "waybill-fulfillment__http__matched__route.read.ad64a27d-3b6a-5a6a-97a3-d6b63a273792__auth-unauthenticated",
       "x-evidence-origin": "derived",
       "x-evidence-derivation": {
@@ -14711,7 +16495,7 @@
       ]
     },
     {
-      "workflowId": "flow-31",
+      "workflowId": "flow-32",
       "summary": "waybill-fulfillment__neg__matched__state-duplicate-singleton",
       "x-evidence-origin": "derived",
       "x-evidence-derivation": {
@@ -15325,7 +17109,7 @@
       ]
     },
     {
-      "workflowId": "flow-32",
+      "workflowId": "flow-33",
       "summary": "waybill-fulfillment__neg__load__auth-forbidden-role",
       "x-evidence-origin": "derived",
       "x-evidence-derivation": {
@@ -15991,7 +17775,7 @@
       ]
     },
     {
-      "workflowId": "flow-33",
+      "workflowId": "flow-34",
       "summary": "waybill-fulfillment__http__load__route.request.ebfd2d23-a7e1-5b3b-a521-24583c363d83__auth-unauthenticated",
       "x-evidence-origin": "derived",
       "x-evidence-derivation": {
@@ -16653,7 +18437,7 @@
       ]
     },
     {
-      "workflowId": "flow-34",
+      "workflowId": "flow-35",
       "summary": "waybill-fulfillment__neg__load__input-forbidden-field-expired_at",
       "x-evidence-origin": "derived",
       "x-evidence-derivation": {
@@ -17321,7 +19105,7 @@
       ]
     },
     {
-      "workflowId": "flow-35",
+      "workflowId": "flow-36",
       "summary": "waybill-fulfillment__http__load__route.read.ebfd2d23-a7e1-5b3b-a521-24583c363d83__auth-unauthenticated",
       "x-evidence-origin": "derived",
       "x-evidence-derivation": {
@@ -18044,7 +19828,7 @@
       ]
     },
     {
-      "workflowId": "flow-36",
+      "workflowId": "flow-37",
       "summary": "waybill-fulfillment__neg__load__state-duplicate-singleton",
       "x-evidence-origin": "derived",
       "x-evidence-derivation": {
@@ -18782,7 +20566,7 @@
       ]
     },
     {
-      "workflowId": "flow-37",
+      "workflowId": "flow-38",
       "summary": "waybill-fulfillment__neg__loaded__auth-forbidden-role",
       "x-evidence-origin": "derived",
       "x-evidence-derivation": {
@@ -19577,7 +21361,7 @@
       ]
     },
     {
-      "workflowId": "flow-38",
+      "workflowId": "flow-39",
       "summary": "waybill-fulfillment__http__loaded__route.confirm.95cd5e52-866e-57cf-8a99-44af5f80a176__auth-unauthenticated",
       "x-evidence-origin": "derived",
       "x-evidence-derivation": {
@@ -20368,7 +22152,7 @@
       ]
     },
     {
-      "workflowId": "flow-39",
+      "workflowId": "flow-40",
       "summary": "waybill-fulfillment__neg__loaded__input-missing-required-seal_id",
       "x-evidence-origin": "derived",
       "x-evidence-derivation": {
@@ -21161,7 +22945,7 @@
       ]
     },
     {
-      "workflowId": "flow-40",
+      "workflowId": "flow-41",
       "summary": "waybill-fulfillment__neg__loaded__input-forbidden-field-confirmed_at",
       "x-evidence-origin": "derived",
       "x-evidence-derivation": {
@@ -21957,7 +23741,7 @@
       ]
     },
     {
-      "workflowId": "flow-41",
+      "workflowId": "flow-42",
       "summary": "waybill-fulfillment__http__loaded__route.read.95cd5e52-866e-57cf-8a99-44af5f80a176__auth-unauthenticated",
       "x-evidence-origin": "derived",
       "x-evidence-derivation": {
@@ -22810,7 +24594,7 @@
       ]
     },
     {
-      "workflowId": "flow-42",
+      "workflowId": "flow-43",
       "summary": "waybill-fulfillment__neg__loaded__state-duplicate-singleton",
       "x-evidence-origin": "derived",
       "x-evidence-derivation": {
@@ -23680,7 +25464,7 @@
       ]
     },
     {
-      "workflowId": "flow-43",
+      "workflowId": "flow-44",
       "summary": "waybill-fulfillment__neg__unload__auth-forbidden-role",
       "x-evidence-origin": "derived",
       "x-evidence-derivation": {
@@ -24599,7 +26383,7 @@
       ]
     },
     {
-      "workflowId": "flow-44",
+      "workflowId": "flow-45",
       "summary": "waybill-fulfillment__http__unload__route.request.00b1db17-3200-570d-b681-29c7953cbfb9__auth-unauthenticated",
       "x-evidence-origin": "derived",
       "x-evidence-derivation": {
@@ -25514,7 +27298,7 @@
       ]
     },
     {
-      "workflowId": "flow-45",
+      "workflowId": "flow-46",
       "summary": "waybill-fulfillment__neg__unload__input-forbidden-field-expired_at",
       "x-evidence-origin": "derived",
       "x-evidence-derivation": {
@@ -26435,7 +28219,7 @@
       ]
     },
     {
-      "workflowId": "flow-46",
+      "workflowId": "flow-47",
       "summary": "waybill-fulfillment__http__unload__route.read.00b1db17-3200-570d-b681-29c7953cbfb9__auth-unauthenticated",
       "x-evidence-origin": "derived",
       "x-evidence-derivation": {
@@ -27411,7 +29195,7 @@
       ]
     },
     {
-      "workflowId": "flow-47",
+      "workflowId": "flow-48",
       "summary": "waybill-fulfillment__neg__unload__state-duplicate-singleton",
       "x-evidence-origin": "derived",
       "x-evidence-derivation": {
@@ -28402,7 +30186,7 @@
       ]
     },
     {
-      "workflowId": "flow-48",
+      "workflowId": "flow-49",
       "summary": "waybill-fulfillment__neg__arrived__auth-forbidden-role",
       "x-evidence-origin": "derived",
       "x-evidence-derivation": {
@@ -29450,7 +31234,7 @@
       ]
     },
     {
-      "workflowId": "flow-49",
+      "workflowId": "flow-50",
       "summary": "waybill-fulfillment__http__arrived__route.confirm.3197146f-effb-5209-9879-6e8e738f3236__auth-unauthenticated",
       "x-evidence-origin": "derived",
       "x-evidence-derivation": {
@@ -30494,7 +32278,7 @@
       ]
     },
     {
-      "workflowId": "flow-50",
+      "workflowId": "flow-51",
       "summary": "waybill-fulfillment__neg__arrived__input-missing-required-seal_id",
       "x-evidence-origin": "derived",
       "x-evidence-derivation": {
@@ -31540,7 +33324,7 @@
       ]
     },
     {
-      "workflowId": "flow-51",
+      "workflowId": "flow-52",
       "summary": "waybill-fulfillment__neg__arrived__input-forbidden-field-late_days",
       "x-evidence-origin": "derived",
       "x-evidence-derivation": {
@@ -32589,7 +34373,7 @@
       ]
     },
     {
-      "workflowId": "flow-52",
+      "workflowId": "flow-53",
       "summary": "waybill-fulfillment__neg__ask-signoff__auth-forbidden-role",
       "x-evidence-origin": "derived",
       "x-evidence-derivation": {
@@ -33711,7 +35495,7 @@
       ]
     },
     {
-      "workflowId": "flow-53",
+      "workflowId": "flow-54",
       "summary": "waybill-fulfillment__http__arrived__route.read.3197146f-effb-5209-9879-6e8e738f3236__auth-unauthenticated",
       "x-evidence-origin": "derived",
       "x-evidence-derivation": {
@@ -34819,7 +36603,7 @@
       ]
     },
     {
-      "workflowId": "flow-54",
+      "workflowId": "flow-55",
       "summary": "waybill-fulfillment__http__ask-signoff__route.request.f312814a-0c0f-5f33-ba5c-c46243a90158__auth-unauthenticated",
       "x-evidence-origin": "derived",
       "x-evidence-derivation": {
@@ -35937,7 +37721,7 @@
       ]
     },
     {
-      "workflowId": "flow-55",
+      "workflowId": "flow-56",
       "summary": "waybill-fulfillment__neg__ask-signoff__input-forbidden-field-expired_at",
       "x-evidence-origin": "derived",
       "x-evidence-derivation": {
@@ -37061,7 +38845,7 @@
       ]
     },
     {
-      "workflowId": "flow-56",
+      "workflowId": "flow-57",
       "summary": "waybill-fulfillment__neg__arrived__state-duplicate-singleton",
       "x-evidence-origin": "derived",
       "x-evidence-derivation": {
@@ -38186,7 +39970,7 @@
       ]
     },
     {
-      "workflowId": "flow-57",
+      "workflowId": "flow-58",
       "summary": "waybill-fulfillment__http__ask-signoff__route.read.f312814a-0c0f-5f33-ba5c-c46243a90158__auth-unauthenticated",
       "x-evidence-origin": "derived",
       "x-evidence-derivation": {
@@ -39365,7 +41149,7 @@
       ]
     },
     {
-      "workflowId": "flow-58",
+      "workflowId": "flow-59",
       "summary": "waybill-fulfillment__neg__ask-signoff__state-duplicate-singleton",
       "x-evidence-origin": "derived",
       "x-evidence-derivation": {
@@ -40558,7 +42342,7 @@
       ]
     },
     {
-      "workflowId": "flow-59",
+      "workflowId": "flow-60",
       "summary": "waybill-fulfillment__neg__signed__auth-forbidden-role",
       "x-evidence-origin": "derived",
       "x-evidence-derivation": {
@@ -41809,7 +43593,7 @@
       ]
     },
     {
-      "workflowId": "flow-60",
+      "workflowId": "flow-61",
       "summary": "waybill-fulfillment__http__signed__route.confirm.9e93b844-2d83-5013-92ab-08d5b1963d1b__auth-unauthenticated",
       "x-evidence-origin": "derived",
       "x-evidence-derivation": {
@@ -43056,7 +44840,7 @@
       ]
     },
     {
-      "workflowId": "flow-61",
+      "workflowId": "flow-62",
       "summary": "waybill-fulfillment__neg__signed__input-missing-required-seal_id",
       "x-evidence-origin": "derived",
       "x-evidence-derivation": {
@@ -44305,7 +46089,7 @@
       ]
     },
     {
-      "workflowId": "flow-62",
+      "workflowId": "flow-63",
       "summary": "waybill-fulfillment__neg__signed__input-forbidden-field-confirmed_at",
       "x-evidence-origin": "derived",
       "x-evidence-derivation": {
@@ -45557,7 +47341,7 @@
       ]
     },
     {
-      "workflowId": "flow-63",
+      "workflowId": "flow-64",
       "summary": "waybill-fulfillment__http__signed__route.read.9e93b844-2d83-5013-92ab-08d5b1963d1b__auth-unauthenticated",
       "x-evidence-origin": "derived",
       "x-evidence-derivation": {
@@ -46863,7 +48647,7 @@
       ]
     },
     {
-      "workflowId": "flow-64",
+      "workflowId": "flow-65",
       "summary": "waybill-fulfillment__neg__signed__state-duplicate-singleton",
       "x-evidence-origin": "derived",
       "x-evidence-derivation": {
@@ -48186,7 +49970,7 @@
       ]
     },
     {
-      "workflowId": "flow-65",
+      "workflowId": "flow-66",
       "summary": "on-time-settlement__neg__settle__auth-forbidden-role",
       "x-evidence-origin": "derived",
       "x-evidence-derivation": {
@@ -49504,7 +51288,7 @@
       ]
     },
     {
-      "workflowId": "flow-66",
+      "workflowId": "flow-67",
       "summary": "on-time-settlement__http__settle__route.sign.ea172db3-7015-55ca-b76d-eddaadc8c3f8__auth-unauthenticated",
       "x-evidence-origin": "derived",
       "x-evidence-derivation": {
@@ -50816,7 +52600,7 @@
       ]
     },
     {
-      "workflowId": "flow-67",
+      "workflowId": "flow-68",
       "summary": "on-time-settlement__neg__settle__input-missing-required-signoff_id",
       "x-evidence-origin": "derived",
       "x-evidence-derivation": {
@@ -52132,7 +53916,7 @@
       ]
     },
     {
-      "workflowId": "flow-68",
+      "workflowId": "flow-69",
       "summary": "on-time-settlement__neg__settle__input-forbidden-field-penalty_minor",
       "x-evidence-origin": "derived",
       "x-evidence-derivation": {
@@ -53451,7 +55235,7 @@
       ]
     },
     {
-      "workflowId": "flow-69",
+      "workflowId": "flow-70",
       "summary": "on-time-settlement__http__settle__route.read.ea172db3-7015-55ca-b76d-eddaadc8c3f8__auth-unauthenticated",
       "x-evidence-origin": "derived",
       "x-evidence-derivation": {
@@ -54833,7 +56617,7 @@
       ]
     },
     {
-      "workflowId": "flow-70",
+      "workflowId": "flow-71",
       "summary": "on-time-settlement__neg__bill__auth-forbidden-role",
       "x-evidence-origin": "derived",
       "x-evidence-derivation": {
@@ -56283,7 +58067,7 @@
       ]
     },
     {
-      "workflowId": "flow-71",
+      "workflowId": "flow-72",
       "summary": "on-time-settlement__http__bill__route.request.107e3743-f9cc-5238-808b-121c32be78f7__auth-unauthenticated",
       "x-evidence-origin": "derived",
       "x-evidence-derivation": {
@@ -57729,7 +59513,7 @@
       ]
     },
     {
-      "workflowId": "flow-72",
+      "workflowId": "flow-73",
       "summary": "on-time-settlement__neg__bill__input-forbidden-field-expired_at",
       "x-evidence-origin": "derived",
       "x-evidence-derivation": {
@@ -59181,7 +60965,7 @@
       ]
     },
     {
-      "workflowId": "flow-73",
+      "workflowId": "flow-74",
       "summary": "on-time-settlement__http__bill__route.read.107e3743-f9cc-5238-808b-121c32be78f7__auth-unauthenticated",
       "x-evidence-origin": "derived",
       "x-evidence-derivation": {
@@ -60688,7 +62472,7 @@
       ]
     },
     {
-      "workflowId": "flow-74",
+      "workflowId": "flow-75",
       "summary": "on-time-settlement__neg__bill__state-duplicate-singleton",
       "x-evidence-origin": "derived",
       "x-evidence-derivation": {
@@ -62210,7 +63994,7 @@
       ]
     },
     {
-      "workflowId": "flow-75",
+      "workflowId": "flow-76",
       "summary": "on-time-settlement__neg__paid__auth-forbidden-role",
       "x-evidence-origin": "derived",
       "x-evidence-derivation": {
@@ -63787,7 +65571,7 @@
       ]
     },
     {
-      "workflowId": "flow-76",
+      "workflowId": "flow-77",
       "summary": "on-time-settlement__http__paid__route.confirm.e3b3cdc3-ec40-5c50-83d4-d102866addd1__auth-unauthenticated",
       "x-evidence-origin": "derived",
       "x-evidence-derivation": {
@@ -65357,7 +67141,7 @@
       ]
     },
     {
-      "workflowId": "flow-77",
+      "workflowId": "flow-78",
       "summary": "on-time-settlement__neg__paid__input-forbidden-field-paid_minor",
       "x-evidence-origin": "derived",
       "x-evidence-derivation": {
@@ -66936,7 +68720,7 @@
       ]
     },
     {
-      "workflowId": "flow-78",
+      "workflowId": "flow-79",
       "summary": "on-time-settlement__neg__invoice__auth-forbidden-role",
       "x-evidence-origin": "derived",
       "x-evidence-derivation": {
@@ -68580,7 +70364,7 @@
       ]
     },
     {
-      "workflowId": "flow-79",
+      "workflowId": "flow-80",
       "summary": "on-time-settlement__http__invoice__route.request.14c3f1c8-2e53-5d96-8aa5-0ee6d42529bf__auth-unauthenticated",
       "x-evidence-origin": "derived",
       "x-evidence-derivation": {
@@ -70220,7 +72004,7 @@
       ]
     },
     {
-      "workflowId": "flow-80",
+      "workflowId": "flow-81",
       "summary": "on-time-settlement__http__paid__route.read.e3b3cdc3-ec40-5c50-83d4-d102866addd1__auth-unauthenticated",
       "x-evidence-origin": "derived",
       "x-evidence-derivation": {
@@ -71847,7 +73631,7 @@
       ]
     },
     {
-      "workflowId": "flow-81",
+      "workflowId": "flow-82",
       "summary": "on-time-settlement__neg__invoice__input-forbidden-field-expired_at",
       "x-evidence-origin": "derived",
       "x-evidence-derivation": {
@@ -73493,7 +75277,7 @@
       ]
     },
     {
-      "workflowId": "flow-82",
+      "workflowId": "flow-83",
       "summary": "on-time-settlement__neg__paid__state-duplicate-singleton",
       "x-evidence-origin": "derived",
       "x-evidence-derivation": {
@@ -75138,7 +76922,7 @@
       ]
     },
     {
-      "workflowId": "flow-83",
+      "workflowId": "flow-84",
       "summary": "on-time-settlement__http__invoice__route.read.14c3f1c8-2e53-5d96-8aa5-0ee6d42529bf__auth-unauthenticated",
       "x-evidence-origin": "derived",
       "x-evidence-derivation": {
@@ -76839,7 +78623,7 @@
       ]
     },
     {
-      "workflowId": "flow-84",
+      "workflowId": "flow-85",
       "summary": "on-time-settlement__neg__invoice__state-duplicate-singleton",
       "x-evidence-origin": "derived",
       "x-evidence-derivation": {
@@ -78554,7 +80338,7 @@
       ]
     },
     {
-      "workflowId": "flow-85",
+      "workflowId": "flow-86",
       "summary": "on-time-settlement__neg__issued__auth-forbidden-role",
       "x-evidence-origin": "derived",
       "x-evidence-derivation": {
@@ -80327,7 +82111,7 @@
       ]
     },
     {
-      "workflowId": "flow-86",
+      "workflowId": "flow-87",
       "summary": "on-time-settlement__http__issued__route.confirm.a8a02748-5b96-5a8c-a0c5-c486d7d9e858__auth-unauthenticated",
       "x-evidence-origin": "derived",
       "x-evidence-derivation": {
@@ -82093,7 +83877,7 @@
       ]
     },
     {
-      "workflowId": "flow-87",
+      "workflowId": "flow-88",
       "summary": "on-time-settlement__neg__issued__input-missing-required-invoice_number",
       "x-evidence-origin": "derived",
       "x-evidence-derivation": {
@@ -83864,7 +85648,7 @@
       ]
     },
     {
-      "workflowId": "flow-88",
+      "workflowId": "flow-89",
       "summary": "on-time-settlement__neg__issued__input-forbidden-field-invoiced_minor",
       "x-evidence-origin": "derived",
       "x-evidence-derivation": {
@@ -85638,7 +87422,7 @@
       ]
     },
     {
-      "workflowId": "flow-89",
+      "workflowId": "flow-90",
       "summary": "on-time-settlement__http__issued__route.read.a8a02748-5b96-5a8c-a0c5-c486d7d9e858__auth-unauthenticated",
       "x-evidence-origin": "derived",
       "x-evidence-derivation": {
@@ -87464,7 +89248,7 @@
       ]
     },
     {
-      "workflowId": "flow-90",
+      "workflowId": "flow-91",
       "summary": "on-time-settlement__neg__issued__state-duplicate-singleton",
       "x-evidence-origin": "derived",
       "x-evidence-derivation": {

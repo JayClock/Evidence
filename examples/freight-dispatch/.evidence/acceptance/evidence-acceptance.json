@@ -4330,6 +4330,1220 @@
         "tier": "happy"
       },
       {
+        "domainSeeds": [],
+        "id": "journey-late-delivery-settlement",
+        "origin": "authored",
+        "primaryContextRef": "9f3d2feb-1bfc-565e-b476-fe3ab2c1ab0f",
+        "steps": [
+          {
+            "actingRoleRef": "9bfdd829-3221-5ac9-9792-868e13a5c3c5",
+            "asOf": "2026-08-01T09:00:00Z",
+            "assertions": {
+              "$[\"destination\"]": "杭州",
+              "$[\"expired_at\"]": "2026-08-02T09:00:00Z",
+              "$[\"id\"]": "on-time-settlement-post-load",
+              "$[\"origin\"]": "宁波",
+              "$[\"started_at\"]": "2026-08-01T09:00:00Z"
+            },
+            "captures": {
+              "capture_1_0": "$.id"
+            },
+            "contextRef": "b2b61a5c-8988-595a-8ce7-9a393eb19e48",
+            "dependencies": [],
+            "forbiddenLinkRels": [
+              "ev:propose-freight-quote"
+            ],
+            "generatedId": "on-time-settlement-post-load",
+            "inputs": {
+              "destination": "杭州",
+              "origin": "宁波"
+            },
+            "navigation": {
+              "kind": "entry",
+              "path": "/load-offers"
+            },
+            "parameters": {},
+            "ref": "waybill-fulfillment-freight-matching#post-load",
+            "requiredLinkRels": [
+              "self",
+              "curies"
+            ],
+            "requiresLocation": true,
+            "responseSchemaRef": "rfp.load-offer",
+            "route": {
+              "method": "POST",
+              "operationId": "openRfpLoadOffer",
+              "path": "/load-offers",
+              "requiresAuth": true
+            },
+            "status": 201
+          },
+          {
+            "actingRoleRef": "f73c533f-d10a-5c68-a6f0-5ff04dbe1276",
+            "asOf": "2026-08-01T10:00:00Z",
+            "assertions": {},
+            "captures": {},
+            "contextRef": "b2b61a5c-8988-595a-8ce7-9a393eb19e48",
+            "dependencies": [
+              "waybill-fulfillment-freight-matching#post-load"
+            ],
+            "inputs": {},
+            "navigation": {
+              "fromStepRef": "waybill-fulfillment-freight-matching#post-load",
+              "kind": "follow-location"
+            },
+            "parameters": {
+              "offerId": "capture_1_0"
+            },
+            "ref": "waybill-fulfillment-freight-matching#quote#discover",
+            "requiredLinkRels": [
+              "self",
+              "curies",
+              "ev:propose-freight-quote"
+            ],
+            "responseSchemaRef": "rfp.load-offer",
+            "route": {
+              "cacheContract": {
+                "cacheControl": "private, no-cache",
+                "supportsEtag": false,
+                "vary": [
+                  "Accept"
+                ]
+              },
+              "method": "GET",
+              "operationId": "readRfpLoadOffer",
+              "path": "/load-offers/{offerId}",
+              "requiresAuth": true
+            },
+            "status": 200
+          },
+          {
+            "actingRoleRef": "f73c533f-d10a-5c68-a6f0-5ff04dbe1276",
+            "asOf": "2026-08-01T10:00:00Z",
+            "assertions": {
+              "$[\"base_minor\"]": 80000,
+              "$[\"deliver_by\"]": "2026-08-03T09:00:00Z",
+              "$[\"expired_at\"]": "2026-08-01T22:00:00Z",
+              "$[\"id\"]": "on-time-settlement-quote",
+              "$[\"started_at\"]": "2026-08-01T10:00:00Z",
+              "$[\"surcharge_minor\"]": 5000
+            },
+            "captures": {
+              "capture_3_0": "$.id"
+            },
+            "contextRef": "b2b61a5c-8988-595a-8ce7-9a393eb19e48",
+            "dependencies": [
+              "waybill-fulfillment-freight-matching#post-load",
+              "waybill-fulfillment-freight-matching#quote#discover"
+            ],
+            "forbiddenLinkRels": [
+              "ev:sign-waybill"
+            ],
+            "generatedId": "on-time-settlement-quote",
+            "inputs": {
+              "base_minor": 80000,
+              "deliver_by": "2026-08-03T09:00:00Z",
+              "surcharge_minor": 5000
+            },
+            "navigation": {
+              "fromStepRef": "waybill-fulfillment-freight-matching#quote#discover",
+              "kind": "follow-hal",
+              "rel": "ev:propose-freight-quote"
+            },
+            "parameters": {
+              "offerId": "capture_1_0"
+            },
+            "ref": "waybill-fulfillment-freight-matching#quote",
+            "requiredLinkRels": [
+              "self",
+              "curies",
+              "ev:rfp"
+            ],
+            "requiresLocation": true,
+            "responseSchemaRef": "proposal.freight-quote",
+            "route": {
+              "method": "POST",
+              "operationId": "proposeProposalFreightQuote",
+              "path": "/load-offers/{offerId}/freight-quote",
+              "requiresAuth": true
+            },
+            "status": 201
+          },
+          {
+            "actingRoleRef": "9bfdd829-3221-5ac9-9792-868e13a5c3c5",
+            "asOf": "2026-08-01T11:00:00Z",
+            "assertions": {},
+            "captures": {},
+            "contextRef": "b2b61a5c-8988-595a-8ce7-9a393eb19e48",
+            "dependencies": [
+              "waybill-fulfillment-freight-matching#quote"
+            ],
+            "inputs": {},
+            "navigation": {
+              "fromStepRef": "waybill-fulfillment-freight-matching#quote",
+              "kind": "follow-location"
+            },
+            "parameters": {
+              "freightQuoteId": "capture_3_0"
+            },
+            "ref": "waybill-fulfillment#waybill#discover",
+            "requiredLinkRels": [
+              "self",
+              "curies",
+              "ev:rfp",
+              "ev:sign-waybill"
+            ],
+            "responseSchemaRef": "proposal.freight-quote",
+            "route": {
+              "cacheContract": {
+                "cacheControl": "private, no-cache",
+                "supportsEtag": false,
+                "vary": [
+                  "Accept"
+                ]
+              },
+              "method": "GET",
+              "operationId": "readProposalFreightQuote",
+              "path": "/freight-quotes/{freightQuoteId}",
+              "requiresAuth": true
+            },
+            "status": 200
+          },
+          {
+            "actingRoleRef": "9bfdd829-3221-5ac9-9792-868e13a5c3c5",
+            "asOf": "2026-08-01T11:00:00Z",
+            "assertions": {
+              "$[\"base_minor\"]": 80000,
+              "$[\"daily_penalty_minor\"]": 2500,
+              "$[\"deliver_by\"]": "2026-08-03T09:00:00Z",
+              "$[\"freight_minor\"]": 85000,
+              "$[\"id\"]": "on-time-settlement-waybill",
+              "$[\"signed_at\"]": "2026-08-01T11:00:00Z",
+              "$[\"surcharge_minor\"]": 5000
+            },
+            "captures": {
+              "capture_5_0": "$.id"
+            },
+            "contextRef": "b2b61a5c-8988-595a-8ce7-9a393eb19e48",
+            "dependencies": [
+              "waybill-fulfillment-freight-matching#quote",
+              "waybill-fulfillment#waybill#discover"
+            ],
+            "forbiddenLinkRels": [
+              "ev:request-cargo-signoff",
+              "ev:request-dispatch",
+              "ev:request-loading",
+              "ev:request-unloading"
+            ],
+            "generatedId": "on-time-settlement-waybill",
+            "inputs": {
+              "base_minor": 80000,
+              "daily_penalty_minor": 2500,
+              "deliver_by": "2026-08-03T09:00:00Z",
+              "surcharge_minor": 5000
+            },
+            "navigation": {
+              "fromStepRef": "waybill-fulfillment#waybill#discover",
+              "kind": "follow-hal",
+              "rel": "ev:sign-waybill"
+            },
+            "parameters": {
+              "offerId": "capture_1_0"
+            },
+            "ref": "waybill-fulfillment#waybill",
+            "requiredLinkRels": [
+              "self",
+              "curies",
+              "ev:proposal"
+            ],
+            "requiresLocation": true,
+            "responseSchemaRef": "contract.waybill",
+            "route": {
+              "method": "POST",
+              "operationId": "sign-from-proposal.freight-quoteContractWaybill",
+              "path": "/load-offers/{offerId}/freight-quote/waybills",
+              "requiresAuth": true
+            },
+            "status": 201
+          },
+          {
+            "actingRoleRef": "1adcf302-bead-54f7-93cf-98115bcce8a3",
+            "asOf": "2026-08-01T12:00:00Z",
+            "assertions": {},
+            "captures": {},
+            "contextRef": "ecd39f3c-6a46-51da-b5b3-598899394175",
+            "dependencies": [
+              "waybill-fulfillment#waybill"
+            ],
+            "forbiddenLinkRels": [
+              "ev:request-cargo-signoff"
+            ],
+            "inputs": {},
+            "navigation": {
+              "fromStepRef": "waybill-fulfillment#waybill",
+              "kind": "follow-location"
+            },
+            "parameters": {
+              "contractId": "capture_5_0"
+            },
+            "ref": "waybill-fulfillment#dispatch#discover",
+            "requiredLinkRels": [
+              "self",
+              "curies",
+              "ev:proposal",
+              "ev:request-dispatch",
+              "ev:request-loading",
+              "ev:request-unloading"
+            ],
+            "responseSchemaRef": "contract.waybill",
+            "route": {
+              "cacheContract": {
+                "cacheControl": "private, no-cache",
+                "supportsEtag": false,
+                "vary": [
+                  "Accept"
+                ]
+              },
+              "method": "GET",
+              "operationId": "readContractWaybill",
+              "path": "/waybills/{contractId}",
+              "requiresAuth": true
+            },
+            "status": 200
+          },
+          {
+            "actingRoleRef": "1adcf302-bead-54f7-93cf-98115bcce8a3",
+            "asOf": "2026-08-01T12:00:00Z",
+            "assertions": {
+              "$[\"expired_at\"]": "2026-08-02T12:00:00Z",
+              "$[\"id\"]": "on-time-settlement-dispatch",
+              "$[\"started_at\"]": "2026-08-01T12:00:00Z"
+            },
+            "captures": {},
+            "contextRef": "ecd39f3c-6a46-51da-b5b3-598899394175",
+            "dependencies": [
+              "waybill-fulfillment#waybill",
+              "waybill-fulfillment#dispatch#discover"
+            ],
+            "forbiddenLinkRels": [
+              "ev:confirm-dispatch"
+            ],
+            "generatedId": "on-time-settlement-dispatch",
+            "inputs": {},
+            "navigation": {
+              "fromStepRef": "waybill-fulfillment#dispatch#discover",
+              "kind": "follow-hal",
+              "rel": "ev:request-dispatch"
+            },
+            "parameters": {
+              "contractId": "capture_5_0"
+            },
+            "ref": "waybill-fulfillment#dispatch",
+            "requiredLinkRels": [
+              "self",
+              "curies",
+              "ev:contract"
+            ],
+            "requiresLocation": true,
+            "responseSchemaRef": "request.dispatch",
+            "route": {
+              "method": "POST",
+              "operationId": "requestRequestDispatch",
+              "path": "/waybills/{contractId}/dispatch",
+              "requiresAuth": true
+            },
+            "status": 201
+          },
+          {
+            "actingRoleRef": "aef1158a-db1d-5eee-baea-614152695b54",
+            "asOf": "2026-08-01T12:00:00Z",
+            "assertions": {
+              "$[\"confirmed_at\"]": "2026-08-01T12:00:00Z",
+              "$[\"dispatch_id\"]": "dispatch-381",
+              "$[\"id\"]": "on-time-settlement-matched"
+            },
+            "capabilityResults": {
+              "role.matching-service.match_capacity": {
+                "ok": true,
+                "outputs": {
+                  "dispatch_id": "dispatch-381"
+                }
+              }
+            },
+            "captures": {
+              "capture_8_0": "$.id"
+            },
+            "contextRef": "ecd39f3c-6a46-51da-b5b3-598899394175",
+            "dependencies": [
+              "waybill-fulfillment#dispatch"
+            ],
+            "forbiddenLinkRels": [
+              "ev:request-loading"
+            ],
+            "generatedId": "on-time-settlement-matched",
+            "inputs": {},
+            "navigation": {
+              "kind": "entry",
+              "path": "/waybills/{contractId}/dispatch/confirmation"
+            },
+            "parameters": {
+              "contractId": "capture_5_0"
+            },
+            "ref": "waybill-fulfillment#matched",
+            "requiredLinkRels": [
+              "self",
+              "curies",
+              "ev:contract",
+              "ev:request"
+            ],
+            "requiresLocation": true,
+            "responseSchemaRef": "confirmation.dispatch",
+            "route": {
+              "method": "POST",
+              "operationId": "confirmConfirmationDispatch",
+              "path": "/waybills/{contractId}/dispatch/confirmation",
+              "requiresAuth": true
+            },
+            "status": 201
+          },
+          {
+            "actingRoleRef": "1adcf302-bead-54f7-93cf-98115bcce8a3",
+            "asOf": "2026-08-01T13:00:00Z",
+            "assertions": {},
+            "captures": {},
+            "contextRef": "ecd39f3c-6a46-51da-b5b3-598899394175",
+            "dependencies": [
+              "waybill-fulfillment#matched"
+            ],
+            "inputs": {},
+            "navigation": {
+              "fromStepRef": "waybill-fulfillment#matched",
+              "kind": "follow-location"
+            },
+            "parameters": {
+              "dispatchConfirmationId": "capture_8_0"
+            },
+            "ref": "waybill-fulfillment#load#discover",
+            "requiredLinkRels": [
+              "self",
+              "curies",
+              "ev:contract",
+              "ev:request",
+              "ev:request-loading"
+            ],
+            "responseSchemaRef": "confirmation.dispatch",
+            "route": {
+              "cacheContract": {
+                "cacheControl": "private, no-cache",
+                "supportsEtag": true,
+                "vary": [
+                  "Accept"
+                ]
+              },
+              "method": "GET",
+              "operationId": "readConfirmationDispatch",
+              "path": "/dispatch-confirmations/{dispatchConfirmationId}",
+              "requiresAuth": true
+            },
+            "status": 200
+          },
+          {
+            "actingRoleRef": "1adcf302-bead-54f7-93cf-98115bcce8a3",
+            "asOf": "2026-08-01T13:00:00Z",
+            "assertions": {
+              "$[\"expired_at\"]": "2026-08-02T13:00:00Z",
+              "$[\"id\"]": "on-time-settlement-load",
+              "$[\"started_at\"]": "2026-08-01T13:00:00Z"
+            },
+            "captures": {
+              "capture_10_0": "$.id"
+            },
+            "contextRef": "ecd39f3c-6a46-51da-b5b3-598899394175",
+            "dependencies": [
+              "waybill-fulfillment#matched",
+              "waybill-fulfillment#load#discover"
+            ],
+            "forbiddenLinkRels": [
+              "ev:confirm-loading"
+            ],
+            "generatedId": "on-time-settlement-load",
+            "inputs": {},
+            "navigation": {
+              "fromStepRef": "waybill-fulfillment#load#discover",
+              "kind": "follow-hal",
+              "rel": "ev:request-loading"
+            },
+            "parameters": {
+              "contractId": "capture_5_0"
+            },
+            "ref": "waybill-fulfillment#load",
+            "requiredLinkRels": [
+              "self",
+              "curies",
+              "ev:contract"
+            ],
+            "requiresLocation": true,
+            "responseSchemaRef": "request.loading",
+            "route": {
+              "method": "POST",
+              "operationId": "requestRequestLoading",
+              "path": "/waybills/{contractId}/loading",
+              "requiresAuth": true
+            },
+            "status": 201
+          },
+          {
+            "actingRoleRef": "27b2d78f-4da4-5893-b0d8-49f6d5aa7794",
+            "asOf": "2026-08-01T14:00:00Z",
+            "assertions": {
+              "$.requestState": "open"
+            },
+            "captures": {},
+            "contextRef": "ecd39f3c-6a46-51da-b5b3-598899394175",
+            "dependencies": [
+              "waybill-fulfillment#load"
+            ],
+            "inputs": {},
+            "navigation": {
+              "fromStepRef": "waybill-fulfillment#load",
+              "kind": "follow-location"
+            },
+            "parameters": {
+              "loadingRequestId": "capture_10_0"
+            },
+            "ref": "waybill-fulfillment#loaded#discover",
+            "requiredLinkRels": [
+              "self",
+              "curies",
+              "ev:contract",
+              "ev:confirm-loading"
+            ],
+            "responseSchemaRef": "request.loading",
+            "route": {
+              "cacheContract": {
+                "cacheControl": "private, no-cache",
+                "supportsEtag": false,
+                "vary": [
+                  "Accept"
+                ]
+              },
+              "method": "GET",
+              "operationId": "readRequestLoading",
+              "path": "/loading-requests/{loadingRequestId}",
+              "requiresAuth": true
+            },
+            "status": 200
+          },
+          {
+            "actingRoleRef": "27b2d78f-4da4-5893-b0d8-49f6d5aa7794",
+            "asOf": "2026-08-01T14:00:00Z",
+            "assertions": {
+              "$[\"confirmed_at\"]": "2026-08-01T14:00:00Z",
+              "$[\"id\"]": "on-time-settlement-loaded",
+              "$[\"seal_id\"]": "seal-381"
+            },
+            "captures": {
+              "capture_12_0": "$.id"
+            },
+            "contextRef": "ecd39f3c-6a46-51da-b5b3-598899394175",
+            "dependencies": [
+              "waybill-fulfillment#load",
+              "waybill-fulfillment#loaded#discover"
+            ],
+            "forbiddenLinkRels": [
+              "ev:request-unloading"
+            ],
+            "generatedId": "on-time-settlement-loaded",
+            "inputs": {
+              "seal_id": "seal-381"
+            },
+            "navigation": {
+              "fromStepRef": "waybill-fulfillment#loaded#discover",
+              "kind": "follow-hal",
+              "rel": "ev:confirm-loading"
+            },
+            "parameters": {
+              "contractId": "capture_5_0"
+            },
+            "ref": "waybill-fulfillment#loaded",
+            "requiredLinkRels": [
+              "self",
+              "curies",
+              "ev:contract",
+              "ev:request"
+            ],
+            "requiresLocation": true,
+            "responseSchemaRef": "confirmation.loading",
+            "route": {
+              "method": "POST",
+              "operationId": "confirmConfirmationLoading",
+              "path": "/waybills/{contractId}/loading/confirmation",
+              "requiresAuth": true
+            },
+            "status": 201
+          },
+          {
+            "actingRoleRef": "1adcf302-bead-54f7-93cf-98115bcce8a3",
+            "asOf": "2026-08-01T15:00:00Z",
+            "assertions": {},
+            "captures": {},
+            "contextRef": "ecd39f3c-6a46-51da-b5b3-598899394175",
+            "dependencies": [
+              "waybill-fulfillment#loaded"
+            ],
+            "inputs": {},
+            "navigation": {
+              "fromStepRef": "waybill-fulfillment#loaded",
+              "kind": "follow-location"
+            },
+            "parameters": {
+              "loadingConfirmationId": "capture_12_0"
+            },
+            "ref": "waybill-fulfillment#unload#discover",
+            "requiredLinkRels": [
+              "self",
+              "curies",
+              "ev:contract",
+              "ev:request",
+              "ev:request-unloading"
+            ],
+            "responseSchemaRef": "confirmation.loading",
+            "route": {
+              "cacheContract": {
+                "cacheControl": "private, no-cache",
+                "supportsEtag": true,
+                "vary": [
+                  "Accept"
+                ]
+              },
+              "method": "GET",
+              "operationId": "readConfirmationLoading",
+              "path": "/loading-confirmations/{loadingConfirmationId}",
+              "requiresAuth": true
+            },
+            "status": 200
+          },
+          {
+            "actingRoleRef": "1adcf302-bead-54f7-93cf-98115bcce8a3",
+            "asOf": "2026-08-01T15:00:00Z",
+            "assertions": {
+              "$[\"expired_at\"]": "2026-08-03T09:00:00Z",
+              "$[\"id\"]": "on-time-settlement-unload",
+              "$[\"started_at\"]": "2026-08-01T15:00:00Z"
+            },
+            "captures": {
+              "capture_14_0": "$.id"
+            },
+            "contextRef": "ecd39f3c-6a46-51da-b5b3-598899394175",
+            "dependencies": [
+              "waybill-fulfillment#loaded",
+              "waybill-fulfillment#unload#discover"
+            ],
+            "forbiddenLinkRels": [
+              "ev:confirm-unloading"
+            ],
+            "generatedId": "on-time-settlement-unload",
+            "inputs": {},
+            "navigation": {
+              "fromStepRef": "waybill-fulfillment#unload#discover",
+              "kind": "follow-hal",
+              "rel": "ev:request-unloading"
+            },
+            "parameters": {
+              "contractId": "capture_5_0"
+            },
+            "ref": "waybill-fulfillment#unload",
+            "requiredLinkRels": [
+              "self",
+              "curies",
+              "ev:contract"
+            ],
+            "requiresLocation": true,
+            "responseSchemaRef": "request.unloading",
+            "route": {
+              "method": "POST",
+              "operationId": "requestRequestUnloading",
+              "path": "/waybills/{contractId}/unloading",
+              "requiresAuth": true
+            },
+            "status": 201
+          },
+          {
+            "actingRoleRef": "27b2d78f-4da4-5893-b0d8-49f6d5aa7794",
+            "asOf": "2026-08-04T11:00:00Z",
+            "assertions": {
+              "$.requestState": "open"
+            },
+            "captures": {},
+            "contextRef": "ecd39f3c-6a46-51da-b5b3-598899394175",
+            "dependencies": [
+              "waybill-fulfillment#unload"
+            ],
+            "inputs": {},
+            "navigation": {
+              "fromStepRef": "waybill-fulfillment#unload",
+              "kind": "follow-location"
+            },
+            "parameters": {
+              "unloadingRequestId": "capture_14_0"
+            },
+            "ref": "late-waybill-fulfillment#arrived#discover",
+            "requiredLinkRels": [
+              "self",
+              "curies",
+              "ev:contract",
+              "ev:confirm-unloading"
+            ],
+            "responseSchemaRef": "request.unloading",
+            "route": {
+              "cacheContract": {
+                "cacheControl": "private, no-cache",
+                "supportsEtag": false,
+                "vary": [
+                  "Accept"
+                ]
+              },
+              "method": "GET",
+              "operationId": "readRequestUnloading",
+              "path": "/unloading-requests/{unloadingRequestId}",
+              "requiresAuth": true
+            },
+            "status": 200
+          },
+          {
+            "actingRoleRef": "27b2d78f-4da4-5893-b0d8-49f6d5aa7794",
+            "asOf": "2026-08-04T11:00:00Z",
+            "assertions": {
+              "$[\"confirmed_at\"]": "2026-08-04T11:00:00Z",
+              "$[\"id\"]": "late-settlement-arrived",
+              "$[\"late_days\"]": 2,
+              "$[\"seal_id\"]": "seal-381"
+            },
+            "captures": {},
+            "contextRef": "ecd39f3c-6a46-51da-b5b3-598899394175",
+            "dependencies": [
+              "waybill-fulfillment#unload",
+              "late-waybill-fulfillment#arrived#discover"
+            ],
+            "forbiddenLinkRels": [
+              "ev:sign-freight-settlement"
+            ],
+            "generatedId": "late-settlement-arrived",
+            "inputs": {
+              "seal_id": "seal-381"
+            },
+            "navigation": {
+              "fromStepRef": "late-waybill-fulfillment#arrived#discover",
+              "kind": "follow-hal",
+              "rel": "ev:confirm-unloading"
+            },
+            "parameters": {
+              "contractId": "capture_5_0"
+            },
+            "ref": "late-waybill-fulfillment#arrived",
+            "requiredLinkRels": [
+              "self",
+              "curies",
+              "ev:contract",
+              "ev:request",
+              "ev:request-cargo-signoff"
+            ],
+            "requiresLocation": true,
+            "responseSchemaRef": "confirmation.unloading",
+            "route": {
+              "method": "POST",
+              "operationId": "confirmConfirmationUnloading",
+              "path": "/waybills/{contractId}/unloading/confirmation",
+              "requiresAuth": true
+            },
+            "status": 201
+          },
+          {
+            "actingRoleRef": "27b2d78f-4da4-5893-b0d8-49f6d5aa7794",
+            "asOf": "2026-08-04T11:00:00Z",
+            "assertions": {
+              "$[\"expired_at\"]": "2026-08-05T11:00:00Z",
+              "$[\"id\"]": "late-settlement-ask-signoff",
+              "$[\"started_at\"]": "2026-08-04T11:00:00Z"
+            },
+            "captures": {
+              "capture_17_0": "$.id"
+            },
+            "contextRef": "ecd39f3c-6a46-51da-b5b3-598899394175",
+            "dependencies": [
+              "late-waybill-fulfillment#arrived"
+            ],
+            "forbiddenLinkRels": [
+              "ev:confirm-cargo-signoff"
+            ],
+            "generatedId": "late-settlement-ask-signoff",
+            "inputs": {},
+            "navigation": {
+              "fromStepRef": "late-waybill-fulfillment#arrived",
+              "kind": "follow-hal",
+              "rel": "ev:request-cargo-signoff"
+            },
+            "parameters": {
+              "contractId": "capture_5_0"
+            },
+            "ref": "late-waybill-fulfillment#ask-signoff",
+            "requiredLinkRels": [
+              "self",
+              "curies",
+              "ev:contract"
+            ],
+            "requiresLocation": true,
+            "responseSchemaRef": "request.cargo-signoff",
+            "route": {
+              "method": "POST",
+              "operationId": "requestRequestCargoSignoff",
+              "path": "/waybills/{contractId}/cargo-signoff",
+              "requiresAuth": true
+            },
+            "status": 201
+          },
+          {
+            "actingRoleRef": "1adcf302-bead-54f7-93cf-98115bcce8a3",
+            "asOf": "2026-08-04T12:00:00Z",
+            "assertions": {
+              "$.requestState": "open"
+            },
+            "captures": {},
+            "contextRef": "ecd39f3c-6a46-51da-b5b3-598899394175",
+            "dependencies": [
+              "late-waybill-fulfillment#ask-signoff"
+            ],
+            "inputs": {},
+            "navigation": {
+              "fromStepRef": "late-waybill-fulfillment#ask-signoff",
+              "kind": "follow-location"
+            },
+            "parameters": {
+              "cargoSignoffRequestId": "capture_17_0"
+            },
+            "ref": "late-waybill-fulfillment#signed#discover",
+            "requiredLinkRels": [
+              "self",
+              "curies",
+              "ev:contract",
+              "ev:confirm-cargo-signoff"
+            ],
+            "responseSchemaRef": "request.cargo-signoff",
+            "route": {
+              "cacheContract": {
+                "cacheControl": "private, no-cache",
+                "supportsEtag": false,
+                "vary": [
+                  "Accept"
+                ]
+              },
+              "method": "GET",
+              "operationId": "readRequestCargoSignoff",
+              "path": "/cargo-signoff-requests/{cargoSignoffRequestId}",
+              "requiresAuth": true
+            },
+            "status": 200
+          },
+          {
+            "actingRoleRef": "1adcf302-bead-54f7-93cf-98115bcce8a3",
+            "asOf": "2026-08-04T12:00:00Z",
+            "assertions": {
+              "$[\"confirmed_at\"]": "2026-08-04T12:00:00Z",
+              "$[\"id\"]": "late-settlement-signed",
+              "$[\"seal_id\"]": "seal-381"
+            },
+            "captures": {},
+            "contextRef": "ecd39f3c-6a46-51da-b5b3-598899394175",
+            "dependencies": [
+              "late-waybill-fulfillment#ask-signoff",
+              "late-waybill-fulfillment#signed#discover"
+            ],
+            "forbiddenLinkRels": [
+              "ev:sign-freight-settlement"
+            ],
+            "generatedId": "late-settlement-signed",
+            "inputs": {
+              "seal_id": "seal-381"
+            },
+            "navigation": {
+              "fromStepRef": "late-waybill-fulfillment#signed#discover",
+              "kind": "follow-hal",
+              "rel": "ev:confirm-cargo-signoff"
+            },
+            "parameters": {
+              "contractId": "capture_5_0"
+            },
+            "ref": "late-waybill-fulfillment#signed",
+            "requiredLinkRels": [
+              "self",
+              "curies",
+              "ev:contract",
+              "ev:request"
+            ],
+            "requiresLocation": true,
+            "responseSchemaRef": "confirmation.cargo-signoff",
+            "route": {
+              "method": "POST",
+              "operationId": "confirmConfirmationCargoSignoff",
+              "path": "/waybills/{contractId}/cargo-signoff/confirmation",
+              "requiresAuth": true
+            },
+            "status": 201
+          },
+          {
+            "actingRoleRef": "871c5a2c-b0c9-5f61-9078-4da07a1ee1f8",
+            "asOf": "2026-08-04T13:00:00Z",
+            "assertions": {
+              "$[\"id\"]": "late-settlement-settle",
+              "$[\"payable_minor\"]": 80000,
+              "$[\"penalty_minor\"]": 5000,
+              "$[\"signed_at\"]": "2026-08-04T13:00:00Z",
+              "$[\"signoff_id\"]": "late-settlement-signed"
+            },
+            "captures": {
+              "capture_20_0": "$.id"
+            },
+            "contextRef": "9f3d2feb-1bfc-565e-b476-fe3ab2c1ab0f",
+            "dependencies": [
+              "late-waybill-fulfillment#signed",
+              "late-waybill-fulfillment#arrived"
+            ],
+            "forbiddenLinkRels": [
+              "ev:request-freight-payment"
+            ],
+            "generatedId": "late-settlement-settle",
+            "inputs": {
+              "signoff_id": "late-settlement-signed"
+            },
+            "navigation": {
+              "kind": "entry",
+              "path": "/freight-settlements"
+            },
+            "parameters": {},
+            "ref": "late-settlement#settle",
+            "requiredLinkRels": [
+              "self",
+              "curies",
+              "ev:upstream",
+              "ev:request-invoice"
+            ],
+            "requiresLocation": true,
+            "responseSchemaRef": "contract.freight-settlement",
+            "route": {
+              "method": "POST",
+              "operationId": "signContractFreightSettlement",
+              "path": "/freight-settlements",
+              "requiresAuth": true
+            },
+            "status": 201
+          },
+          {
+            "actingRoleRef": "ef095a9a-2db3-590f-b86d-a379cc9b5b4a",
+            "asOf": "2026-08-04T13:00:00Z",
+            "assertions": {},
+            "captures": {},
+            "contextRef": "9f3d2feb-1bfc-565e-b476-fe3ab2c1ab0f",
+            "dependencies": [
+              "late-settlement#settle"
+            ],
+            "forbiddenLinkRels": [
+              "ev:request-invoice"
+            ],
+            "inputs": {},
+            "navigation": {
+              "fromStepRef": "late-settlement#settle",
+              "kind": "follow-location"
+            },
+            "parameters": {
+              "contractId": "capture_20_0"
+            },
+            "ref": "late-settlement#bill#discover",
+            "requiredLinkRels": [
+              "self",
+              "curies",
+              "ev:upstream",
+              "ev:request-freight-payment"
+            ],
+            "responseSchemaRef": "contract.freight-settlement",
+            "route": {
+              "cacheContract": {
+                "cacheControl": "private, no-cache",
+                "supportsEtag": false,
+                "vary": [
+                  "Accept"
+                ]
+              },
+              "method": "GET",
+              "operationId": "readContractFreightSettlement",
+              "path": "/freight-settlements/{contractId}",
+              "requiresAuth": true
+            },
+            "status": 200
+          },
+          {
+            "actingRoleRef": "ef095a9a-2db3-590f-b86d-a379cc9b5b4a",
+            "asOf": "2026-08-04T13:00:00Z",
+            "assertions": {
+              "$[\"expired_at\"]": "2026-08-05T13:00:00Z",
+              "$[\"id\"]": "late-settlement-bill",
+              "$[\"started_at\"]": "2026-08-04T13:00:00Z"
+            },
+            "captures": {
+              "capture_22_0": "$.id"
+            },
+            "contextRef": "9f3d2feb-1bfc-565e-b476-fe3ab2c1ab0f",
+            "dependencies": [
+              "late-settlement#settle",
+              "late-settlement#bill#discover"
+            ],
+            "forbiddenLinkRels": [
+              "ev:confirm-freight-payment"
+            ],
+            "generatedId": "late-settlement-bill",
+            "inputs": {},
+            "navigation": {
+              "fromStepRef": "late-settlement#bill#discover",
+              "kind": "follow-hal",
+              "rel": "ev:request-freight-payment"
+            },
+            "parameters": {
+              "contractId": "capture_20_0"
+            },
+            "ref": "late-settlement#bill",
+            "requiredLinkRels": [
+              "self",
+              "curies",
+              "ev:contract"
+            ],
+            "requiresLocation": true,
+            "responseSchemaRef": "request.freight-payment",
+            "route": {
+              "method": "POST",
+              "operationId": "requestRequestFreightPayment",
+              "path": "/freight-settlements/{contractId}/freight-payment",
+              "requiresAuth": true
+            },
+            "status": 201
+          },
+          {
+            "actingRoleRef": "871c5a2c-b0c9-5f61-9078-4da07a1ee1f8",
+            "asOf": "2026-08-04T14:00:00Z",
+            "assertions": {
+              "$.requestState": "open"
+            },
+            "captures": {},
+            "contextRef": "9f3d2feb-1bfc-565e-b476-fe3ab2c1ab0f",
+            "dependencies": [
+              "late-settlement#bill"
+            ],
+            "inputs": {},
+            "navigation": {
+              "fromStepRef": "late-settlement#bill",
+              "kind": "follow-location"
+            },
+            "parameters": {
+              "freightPaymentRequestId": "capture_22_0"
+            },
+            "ref": "late-settlement#paid#discover",
+            "requiredLinkRels": [
+              "self",
+              "curies",
+              "ev:contract",
+              "ev:confirm-freight-payment"
+            ],
+            "responseSchemaRef": "request.freight-payment",
+            "route": {
+              "cacheContract": {
+                "cacheControl": "private, no-cache",
+                "supportsEtag": false,
+                "vary": [
+                  "Accept"
+                ]
+              },
+              "method": "GET",
+              "operationId": "readRequestFreightPayment",
+              "path": "/freight-payment-requests/{freightPaymentRequestId}",
+              "requiresAuth": true
+            },
+            "status": 200
+          },
+          {
+            "actingRoleRef": "871c5a2c-b0c9-5f61-9078-4da07a1ee1f8",
+            "asOf": "2026-08-04T14:00:00Z",
+            "assertions": {
+              "$[\"confirmed_at\"]": "2026-08-04T14:00:00Z",
+              "$[\"id\"]": "late-settlement-paid",
+              "$[\"paid_minor\"]": 80000
+            },
+            "captures": {},
+            "contextRef": "9f3d2feb-1bfc-565e-b476-fe3ab2c1ab0f",
+            "dependencies": [
+              "late-settlement#bill",
+              "late-settlement#paid#discover"
+            ],
+            "generatedId": "late-settlement-paid",
+            "inputs": {},
+            "navigation": {
+              "fromStepRef": "late-settlement#paid#discover",
+              "kind": "follow-hal",
+              "rel": "ev:confirm-freight-payment"
+            },
+            "parameters": {
+              "contractId": "capture_20_0"
+            },
+            "ref": "late-settlement#paid",
+            "requiredLinkRels": [
+              "self",
+              "curies",
+              "ev:contract",
+              "ev:request",
+              "ev:request-invoice"
+            ],
+            "requiresLocation": true,
+            "responseSchemaRef": "confirmation.freight-payment",
+            "route": {
+              "method": "POST",
+              "operationId": "confirmConfirmationFreightPayment",
+              "path": "/freight-settlements/{contractId}/freight-payment/confirmation",
+              "requiresAuth": true
+            },
+            "status": 201
+          },
+          {
+            "actingRoleRef": "871c5a2c-b0c9-5f61-9078-4da07a1ee1f8",
+            "asOf": "2026-08-04T15:00:00Z",
+            "assertions": {
+              "$[\"expired_at\"]": "2026-08-06T15:00:00Z",
+              "$[\"id\"]": "late-settlement-invoice",
+              "$[\"started_at\"]": "2026-08-04T15:00:00Z"
+            },
+            "captures": {
+              "capture_25_0": "$.id"
+            },
+            "contextRef": "9f3d2feb-1bfc-565e-b476-fe3ab2c1ab0f",
+            "dependencies": [
+              "late-settlement#paid"
+            ],
+            "forbiddenLinkRels": [
+              "ev:confirm-invoice"
+            ],
+            "generatedId": "late-settlement-invoice",
+            "inputs": {},
+            "navigation": {
+              "fromStepRef": "late-settlement#paid",
+              "kind": "follow-hal",
+              "rel": "ev:request-invoice"
+            },
+            "parameters": {
+              "contractId": "capture_20_0"
+            },
+            "ref": "late-settlement#invoice",
+            "requiredLinkRels": [
+              "self",
+              "curies",
+              "ev:contract"
+            ],
+            "requiresLocation": true,
+            "responseSchemaRef": "request.invoice",
+            "route": {
+              "method": "POST",
+              "operationId": "requestRequestInvoice",
+              "path": "/freight-settlements/{contractId}/invoice",
+              "requiresAuth": true
+            },
+            "status": 201
+          },
+          {
+            "actingRoleRef": "ef095a9a-2db3-590f-b86d-a379cc9b5b4a",
+            "asOf": "2026-08-04T16:00:00Z",
+            "assertions": {
+              "$.requestState": "open"
+            },
+            "captures": {},
+            "contextRef": "9f3d2feb-1bfc-565e-b476-fe3ab2c1ab0f",
+            "dependencies": [
+              "late-settlement#invoice"
+            ],
+            "inputs": {},
+            "navigation": {
+              "fromStepRef": "late-settlement#invoice",
+              "kind": "follow-location"
+            },
+            "parameters": {
+              "invoiceRequestId": "capture_25_0"
+            },
+            "ref": "late-settlement#issued#discover",
+            "requiredLinkRels": [
+              "self",
+              "curies",
+              "ev:contract",
+              "ev:confirm-invoice"
+            ],
+            "responseSchemaRef": "request.invoice",
+            "route": {
+              "cacheContract": {
+                "cacheControl": "private, no-cache",
+                "supportsEtag": false,
+                "vary": [
+                  "Accept"
+                ]
+              },
+              "method": "GET",
+              "operationId": "readRequestInvoice",
+              "path": "/invoice-requests/{invoiceRequestId}",
+              "requiresAuth": true
+            },
+            "status": 200
+          },
+          {
+            "actingRoleRef": "ef095a9a-2db3-590f-b86d-a379cc9b5b4a",
+            "asOf": "2026-08-04T16:00:00Z",
+            "assertions": {
+              "$[\"confirmed_at\"]": "2026-08-04T16:00:00Z",
+              "$[\"id\"]": "late-settlement-issued",
+              "$[\"invoice_number\"]": "INV-882",
+              "$[\"invoiced_minor\"]": 80000
+            },
+            "captures": {},
+            "contextRef": "9f3d2feb-1bfc-565e-b476-fe3ab2c1ab0f",
+            "dependencies": [
+              "late-settlement#invoice",
+              "late-settlement#issued#discover"
+            ],
+            "generatedId": "late-settlement-issued",
+            "inputs": {
+              "invoice_number": "INV-882"
+            },
+            "navigation": {
+              "fromStepRef": "late-settlement#issued#discover",
+              "kind": "follow-hal",
+              "rel": "ev:confirm-invoice"
+            },
+            "parameters": {
+              "contractId": "capture_20_0"
+            },
+            "ref": "late-settlement#issued",
+            "requiredLinkRels": [
+              "self",
+              "curies",
+              "ev:contract",
+              "ev:request"
+            ],
+            "requiresLocation": true,
+            "responseSchemaRef": "confirmation.invoice",
+            "route": {
+              "method": "POST",
+              "operationId": "confirmConfirmationInvoice",
+              "path": "/freight-settlements/{contractId}/invoice/confirmation",
+              "requiresAuth": true
+            },
+            "status": 201
+          }
+        ],
+        "storyKind": "primary",
+        "tier": "happy"
+      },
+      {
         "derivation": {
           "distinguishingKey": "f73c533f-d10a-5c68-a6f0-5ff04dbe1276",
           "rule": "auth.forbidden_role",

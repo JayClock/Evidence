@@ -1,0 +1,6 @@
+{
+  "type": "journey",
+  "id": "journey-late-delivery-settlement",
+  "title": "延迟送达与运费结算",
+  "rootStoryId": "late-settlement"
+}
