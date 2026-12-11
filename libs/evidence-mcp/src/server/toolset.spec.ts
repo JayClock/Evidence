@@ -920,6 +920,43 @@ describe('createEvidenceTools', () => {
     );
   });
 
+  it('starts a blank canvas from the business flow or materials, not a sample transaction', () => {
+    expect(SERVER_INSTRUCTIONS).toContain(
+      'On a blank canvas without material, invite the user to describe how the business flows or share business materials, and build the skeleton and story from confirmed facts.',
+    );
+    expect(SERVER_INSTRUCTIONS).not.toContain('one concrete transaction');
+  });
+
+  it('treats signing as the root contract event unless effectiveness is conditional', () => {
+    expect(SERVER_INSTRUCTIONS).toMatch(
+      /takes effect at its own signed_at by default[^\n]+starting evidence; do not split signing into a request and a confirmation[^\n]+makes effectiveness conditional[^\n]+do not ask which party initiates signing or what record proves the agreement took effect/,
+    );
+  });
+
+  it('keeps focused clarification and rehearsal on one gap', () => {
+    expect(SERVER_INSTRUCTIONS).toMatch(
+      /get_canvas_focus_context returns gapSlotFocus[^\n]+stay on that single gap for clarification or sample drafting[^\n]+do not explore other flowReadiness checks/,
+    );
+  });
+
+  it('prioritizes main fulfillment before remedies and record details', () => {
+    expect(SERVER_INSTRUCTIONS).toMatch(
+      /Close the main fulfillment pairs and clarify who can require what from whom first\. Address breach remedies and cross-contract collaboration next\. Only then ask[^\n]+timestamps, field sources or CEL/,
+    );
+    expect(SERVER_INSTRUCTIONS).toContain(
+      'ask what record proves completion only if the evidence is missing and matters to a downstream dependency or a dispute',
+    );
+  });
+
+  it('does not create or pursue further obligations at a terminal outcome', () => {
+    expect(SERVER_INSTRUCTIONS).toMatch(
+      /automatic expiry or automatic termination without additional liability as terminal[^\n]+without creating a new fulfillment request/,
+    );
+    expect(SERVER_INSTRUCTIONS).toContain(
+      'Stop following the breach chain at legal remedies or litigation, or once the business confirms there is no further compensation.',
+    );
+  });
+
   it('keeps the bilingual tool catalog and tool references aligned with the live registry', () => {
     const names = new Set(
       createEvidenceTools(createClient()).map(({ name }) => name),
@@ -942,6 +979,7 @@ describe('createEvidenceTools', () => {
       'plays_role',
       'pre_contract',
       'propose_rehearsal_example',
+      'signed_at',
       'third_party',
       'top_level',
     ]);
