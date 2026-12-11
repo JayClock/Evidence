@@ -9,7 +9,7 @@ import {
 import { expect, it } from 'vitest';
 import { readWorkspaceDeliverableInputs } from './workspaceConfig.js';
 
-it('uses only v2 config and explicit flags, ignoring published artifacts', async () => {
+it('uses only workspace config and explicit flags, ignoring published artifacts', async () => {
   const workspace = workspacePaths(
     await mkdtemp(path.join(tmpdir(), 'evidence-effective-')),
   );

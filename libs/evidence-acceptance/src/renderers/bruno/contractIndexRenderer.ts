@@ -30,7 +30,6 @@ import {
 } from './brunoRenderer.js';
 import {
   brunoCommand,
-  contractIndexVersion,
   indexPaths,
   protocolContract,
   triageCatalog,
@@ -40,7 +39,6 @@ export interface BrunoIndexContext {
   delivery?: Pick<
     DeliveryBundle,
     | 'modelName'
-    | 'modelVersion'
     | 'routes'
     | 'contexts'
     | 'hypermedia'
@@ -495,7 +493,6 @@ function buildContractIndex(
         );
       }
       const card = {
-        schemaVersion: contractIndexVersion,
         sliceKey,
         tier: flow.tier,
         ...dependencies,
@@ -642,12 +639,10 @@ function buildContractIndex(
   };
   return {
     'index/manifest.json': {
-      schemaVersion: contractIndexVersion,
       paths: indexPaths,
       model: {
         id: modelId,
         name: delivery?.modelName ?? modelId,
-        version: delivery?.modelVersion ?? null,
         digest: delivery?.digests?.model ?? null,
         mediaType: HAL_MEDIA_TYPE,
       },

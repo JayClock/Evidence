@@ -57,7 +57,6 @@ it('handles unscripted HTTP commands in causal order and rechecks guards, roles 
     const workspace = await initializeWorkspace(root, document);
     const routes = buildDeliveryRoutes(document);
     const selection = {
-      schemaVersion: '1.0' as const,
       selectedOptionalRouteIds: routes.map(({ id }) => id),
     };
     const delivery = buildDelivery(document, selection);

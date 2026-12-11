@@ -184,8 +184,6 @@ export interface AcceptanceProjection {
   networkCoverage: NetworkCoverage;
 }
 
-export type SuiteVersion = 18;
-
 /** The persisted runner manifest only needs the HTTP method and path. */
 export type SuiteStep = Omit<AcceptanceStep, 'route'> & {
   route: Pick<DeliveryRoute, 'method' | 'path' | 'cacheContract'> &

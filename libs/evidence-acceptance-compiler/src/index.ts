@@ -29,7 +29,6 @@ export type {
   SuiteFlow,
   SuiteStep,
   SuiteStage,
-  SuiteVersion,
   AsyncPollSpec,
   AsyncPollResult,
   HypermediaRequirements,

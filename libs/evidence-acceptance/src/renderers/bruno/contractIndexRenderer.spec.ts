@@ -90,11 +90,9 @@ it('emits only byte-stable contract cards, a manifest and separate triage with B
   ]);
   expect(indexOf(files)).not.toHaveProperty('queue');
   expect(indexOf(files)).toMatchObject({
-    schemaVersion: '3.0',
     model: {
       id: projection.modelId,
       name: context.delivery.modelName,
-      version: context.delivery.modelVersion,
       digest: context.delivery.digests.model,
     },
   });
@@ -118,7 +116,6 @@ it('emits only byte-stable contract cards, a manifest and separate triage with B
     for (const taskField of ['id', 'kind', 'title'])
       expect(slice).not.toHaveProperty(taskField);
     expect(slice).toMatchObject({
-      schemaVersion: '3.0',
       runtime: {
         capabilities: post.capabilities,
         lineageRefs: post.lineageRefs ?? [],
@@ -133,7 +130,6 @@ it('emits only byte-stable contract cards, a manifest and separate triage with B
   expect(indexOf(files)).not.toHaveProperty('triage');
   expect(indexOf(files).contract).not.toHaveProperty('triage');
   expect(JSON.parse(files['index/triage.json']!)).toMatchObject({
-    schemaVersion: '3.0',
     cases: expect.arrayContaining([
       expect.objectContaining({ id: 'auth-after-validation' }),
       expect.objectContaining({ id: 'unsafe-get-cache' }),
@@ -216,7 +212,7 @@ it('changes the slice digest for a referenced schema, rule or Bruno edit without
     ),
   );
   const rendered = renderAcceptanceSuite(projection, { indexContext: context });
-  expect(indexOf(rendered).schemaVersion).toBe('3.0');
+  expect(indexOf(rendered).model.id).toBe(projection.modelId);
 });
 
 const shellFixture = (

@@ -29,7 +29,6 @@ it('derives each structural rejection with a causal prefix, stable identity and 
   );
   expect(document).toEqual(before);
   const { delivery, acceptance } = workspaceConfigSchema.parse({
-    version: 2,
     acceptance: { clockHeader: null },
   });
   const realClock = projectAcceptanceTests(

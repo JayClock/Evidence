@@ -122,7 +122,6 @@ export function protocolContract(
 }
 
 export const triageCatalog = {
-  schemaVersion: contractIndexVersion,
   cases: [
     {
       id: 'pre-request-missing-target',

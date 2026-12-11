@@ -1,5 +1,5 @@
 import type { SuiteProjection } from '@evidence/acceptance-compiler';
-import { parseSuite, suiteManifest, suiteVersion } from '../suite/schema.js';
+import { parseSuite, suiteManifest } from '../suite/schema.js';
 import { compactCanonicalJson } from '@evidence/schema';
 import { renderArazzo } from './arazzo.js';
 import { renderBruno } from './bruno/brunoRenderer.js';
@@ -19,7 +19,6 @@ export function renderAcceptanceSuite(
   } = {},
 ): Record<string, string> {
   const snapshot = {
-    version: suiteVersion,
     projection: {
       modelId: projection.modelId,
       execution: projection.execution,

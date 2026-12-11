@@ -5,7 +5,7 @@ import { readModelDirectory } from '@evidence/model-io';
 import { fingerprintFlow, selectAcceptanceFlows } from '../suite/selection.js';
 import { createAcceptanceModel } from '@evidence/api/testing';
 import { projectAcceptanceTests } from '@evidence/acceptance-compiler';
-import { parseSuite, suiteManifest, suiteVersion } from '../suite/schema.js';
+import { parseSuite, suiteManifest } from '../suite/schema.js';
 import { renderAcceptanceSuite } from './suiteRenderer.js';
 import { renderBruno } from './bruno/brunoRenderer.js';
 
@@ -43,7 +43,6 @@ it('serializes ordered flows with shared response schemas and rejects invalid ma
   const parse = (flows: typeof projection.flows) =>
     parseSuite(
       JSON.stringify({
-        version: suiteVersion,
         projection: { ...suiteProjection(projection), flows },
       }),
     );
@@ -78,13 +77,15 @@ it('serializes ordered flows with shared response schemas and rejects invalid ma
   expect(() => parse([smoke!, smoke!])).toThrow('Duplicate acceptance flow ID');
 });
 
-it('rejects retired protocol fields and navigation in version 18 manifests', () => {
+it('rejects retired protocol fields and navigation in acceptance manifests', () => {
   const projection = suiteProjection(
     projectAcceptanceTests(createAcceptanceModel()),
   );
-  const manifest = { version: suiteVersion, projection };
-  expect(suiteVersion).toBe(18);
+  const manifest = { projection };
   expect(() => parseSuite(JSON.stringify(manifest))).not.toThrow();
+  expect(() =>
+    parseSuite(JSON.stringify({ ...manifest, version: 18 })),
+  ).toThrow();
   expect(() =>
     parseSuite(
       JSON.stringify({
@@ -166,9 +167,6 @@ it('round-trips derived rejections and selects them without running their parent
     );
   }
   expect(parsed.flows).toHaveLength(projection.flows.length);
-  expect(() =>
-    parseSuite(files[suiteManifest]!.replace('"version": 18', '"version": 17')),
-  ).toThrow();
   expect(files['30-derived-neg/folder.bru']).toBeDefined();
   expect(
     files[`30-derived-neg/${encodeURIComponent(flows[0]!.id)}/folder.bru`],

@@ -10,11 +10,9 @@ import {
   acceptanceTiers,
   negativeDerivationRules,
   type SuiteProjection,
-  type SuiteVersion,
 } from '@evidence/acceptance-compiler';
 
 export const suiteManifest = 'evidence-acceptance.json';
-export const suiteVersion: SuiteVersion = 18;
 
 const data = z.custom<Record<string, unknown>>(
   (value) =>
@@ -64,8 +62,7 @@ const networkLayerCoverage = z
       ratio === (total ? covered / total : 1),
     'Inconsistent network coverage counts',
   );
-const manifest = z.object({
-  version: z.literal(suiteVersion),
+const manifest = z.strictObject({
   projection: z.strictObject({
     modelId: z.string().min(1),
     execution: z.strictObject({
@@ -225,15 +222,6 @@ const manifest = z.object({
 
 export function parseSuite(text: string): SuiteProjection {
   const raw: unknown = JSON.parse(text);
-  if (
-    !raw ||
-    typeof raw !== 'object' ||
-    !('version' in raw) ||
-    raw.version !== suiteVersion
-  )
-    throw new Error(
-      `Acceptance suite version ${suiteVersion} required; run evidence export --tests.`,
-    );
   const { projection } = manifest.parse(raw);
   const seenFlows = new Set<string>();
   let previousTier = -1;

@@ -320,7 +320,6 @@ it('runs HAL exports against a monolith, a split gateway, and scoped HTTP depend
     expect.objectContaining({ kind: 'pre_contract_channel' }),
   );
   const manifest = JSON.parse(files['index/manifest.json']!);
-  expect(manifest.schemaVersion).toBe('3.0');
   for (const { file } of manifest.slices) {
     const { refs } = JSON.parse(
       readFileSync(path.join(workspaceRoot, file), 'utf8'),

@@ -28,11 +28,14 @@ describe('full-spectrum model lifecycle acceptance', () => {
     const flows = resolveStoryTraces(model);
     expect(flows.map((f) => f.flowId)).toEqual([
       'defect-escalation',
+      'defect-escalation-ctx-main-procurement',
       'escrow-release',
       'escrow-signing',
       'happy-path',
       'late-delivery',
+      'late-delivery-ctx-main-procurement',
       'procurement-signing',
+      'procurement-signing-ctx-sourcing',
     ]);
     for (const flow of flows) {
       const completed = new Set<string>();
@@ -53,7 +56,18 @@ describe('full-spectrum model lifecycle acceptance', () => {
 
   it('evaluates every CEL kind using actual scenario data and modeled capability parameters', () => {
     const model = fullSpectrumModel();
-    for (const flow of resolveStoryTraces(model)) {
+    const scenarioIds = new Set([
+      'defect-escalation',
+      'escrow-release',
+      'escrow-signing',
+      'happy-path',
+      'late-delivery',
+      'procurement-signing',
+    ]);
+    const scenarios = resolveStoryTraces(model).filter(({ flowId }) =>
+      scenarioIds.has(flowId),
+    );
+    for (const flow of scenarios) {
       const values = new Map(flow.steps.map((s) => [s.entityId, s.values]));
       expect(
         values.get('c3745721-6290-50f0-9f79-e429d096c364')?.penalty_daily_rate,

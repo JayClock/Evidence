@@ -64,7 +64,6 @@ describe('chain session', () => {
     const model = createAcceptanceModel();
     modelDailyDeadlines(model);
     const delivery = buildDelivery(model, {
-      schemaVersion: '1.0',
       selectedOptionalRouteIds: buildDeliveryRoutes(model).map(({ id }) => id),
     });
     const { routes, openapi } = delivery;
@@ -402,7 +401,6 @@ it('keeps a 202 receipt and discovers the delegated callback', async () => {
   callback.callbackRoleRefs = [roleRef];
   steps[2]!.actorRef = roleRef;
   const delivery = buildDelivery(model, {
-    schemaVersion: '1.0',
     selectedOptionalRouteIds: buildDeliveryRoutes(model).map(({ id }) => id),
   });
   const { routes, openapi } = delivery;
@@ -450,7 +448,6 @@ it('uses an explicitly mapped context backend but keeps an out-of-origin afforda
   const model = createAcceptanceModel();
   modelDailyDeadlines(model);
   const delivery = buildDelivery(model, {
-    schemaVersion: '1.0',
     selectedOptionalRouteIds: buildDeliveryRoutes(model).map(({ id }) => id),
   });
   const { routes, openapi } = delivery;
