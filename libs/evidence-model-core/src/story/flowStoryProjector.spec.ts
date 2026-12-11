@@ -74,11 +74,11 @@ it('projects modeling slots before rehearsal slots and caps the rehearsal range'
   });
   const scene = projection?.scenes[0];
   expect(scene?.documentCard.statusLabel).toBe('模型规范待澄清');
-  expect(scene?.gapSlots[0]).toMatchObject({
+  expect(scene?.gapSlots?.[0]).toMatchObject({
     kind: 'missing_time_attribute',
     category: 'modeling',
   });
-  expect(scene?.gapSlots.at(-1)).toMatchObject({
+  expect(scene?.gapSlots?.at(-1)).toMatchObject({
     kind: 'missing_as_of',
     category: 'example',
   });

@@ -72,7 +72,7 @@ it('reports a missing standard time attribute as a modeling gap, not a rehearsal
       label: '补齐标准时间属性',
     }),
   );
-  expect(scene?.gapSlots.some(({ category }) => category === 'example')).toBe(
+  expect(scene?.gapSlots?.some(({ category }) => category === 'example')).toBe(
     false,
   );
 });
