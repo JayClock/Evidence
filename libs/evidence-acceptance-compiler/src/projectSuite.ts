@@ -20,6 +20,7 @@ import {
   type DeliveryContract,
   type DeliveryRoute,
 } from '@evidence/api/delivery';
+import { createDomainGraph } from '@evidence/model-core';
 import { networkCoverageOf } from './networkCoverage.js';
 import { createHypermediaNavigation } from './hypermediaRequirements.js';
 import { deriveNegativeFlows } from './deriveNegativeFlows.js';
@@ -185,7 +186,7 @@ export function projectAcceptanceTests(
   if (storyId !== undefined && !selected.length)
     compilerFail(storyId, 'unknown story');
   const tags = new Map(model.stories.map((story) => [story.id, story.tags]));
-  const rules = new Map(model.rules.map((rule) => [rule.id, rule]));
+  const graph = createDomainGraph(model);
   const schemas = new Map<string, Record<string, unknown> | undefined>();
   const responseSchemaOf = (entityKey: string) => {
     if (!schemas.has(entityKey))
@@ -211,7 +212,7 @@ export function projectAcceptanceTests(
           ),
         invalidAttributes,
         (entityId) => readRoutes.has(entityId),
-        rules,
+        graph,
       ),
     );
   const flows = compiled.flatMap(({ flow }) => (flow ? [flow] : []));

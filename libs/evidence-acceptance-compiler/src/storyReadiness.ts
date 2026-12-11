@@ -1,5 +1,5 @@
 import type { BoundStoryFlow } from '@evidence/api/delivery';
-import type { RuleAST } from '@evidence/schema';
+import { matchesRuleBinding, type DomainGraph } from '@evidence/model-core';
 import {
   AcceptanceCompileError,
   resolveDerivationRule,
@@ -54,6 +54,36 @@ export interface StoryReadinessReport {
   readonly steps: readonly StoryStepReadiness[];
 }
 
+/** The shape of the causal facts is known before their example values are. */
+function causalEntityRefsOf(story: BoundStoryFlow) {
+  const refs = new Map(
+    [...story.fixtures, ...story.steps.map(({ source }) => source)].map(
+      (item) => [item.ref, item],
+    ),
+  );
+  const deps = (
+    item:
+      | (typeof story.fixtures)[number]
+      | (typeof story.steps)[number]['source'],
+  ) => [
+    ...('basedOn' in item ? item.basedOn : item.dependsOn),
+    ...Object.values(item.pathParameters ?? {}).map(({ stepRef }) => stepRef),
+  ];
+  return (step: (typeof story.steps)[number]['source']) => {
+    const visited = new Set(deps(step));
+    const entityRefs = [step.workObjectRef];
+    for (const ref of visited) {
+      const prior = refs.get(ref);
+      if (!prior) continue;
+      for (const parent of deps(prior)) visited.add(parent);
+      // The compiler uses the current receipt instead of earlier instances of its type.
+      if (prior.workObjectRef !== step.workObjectRef)
+        entityRefs.push(prior.workObjectRef);
+    }
+    return entityRefs;
+  };
+}
+
 /** A candidate can only be attempted after every preceding candidate succeeded.
  * Recompile the slice so captures, observations and async polling never reference its suffix.
  */
@@ -62,8 +92,10 @@ export function compileStoryPrefix(
   compile: (slice: BoundStoryFlow) => ReturnType<typeof projectStory>,
   invalidAttributes: ReadonlyMap<string, readonly string[]>,
   hasDetailRoute: (entityId: string) => boolean,
-  rules: ReadonlyMap<string, RuleAST>,
+  graph: DomainGraph,
 ) {
+  const rules = new Map(graph.rules().map((rule) => [rule.id, rule]));
+  const causalEntityRefs = causalEntityRefsOf(story);
   let compiled: ReturnType<typeof projectStory> | undefined;
   let compiledPrefixLength = 0;
   const steps = story.steps.map((step, index): StoryStepReadiness => {
@@ -108,13 +140,32 @@ export function compileStoryPrefix(
       if (step.expectedStatus === 202 && !hasDetailRoute(entityId))
         add('unbound_route', 'accepted request needs a detail route');
       // Check rule bindings without evaluating CEL against missing or invented samples.
-      for (const field of route.derived)
-        if (!resolveDerivationRule(rules, route, field))
-          add(
-            'unresolvable_derivation',
-            `missing derivation for '${field.name}'`,
-            field.name,
-          );
+      if (route.derived.length) {
+        const causalEntities = causalEntityRefs(source);
+        for (const field of route.derived) {
+          const rule = resolveDerivationRule(rules, route, field);
+          if (!rule) {
+            add(
+              'unresolvable_derivation',
+              `missing derivation for '${field.name}'`,
+              field.name,
+            );
+            continue;
+          }
+          for (const [alias, binding] of Object.entries(rule.bindings)) {
+            if (!('ref' in binding) || binding.cardinality === 'many') continue;
+            const count = causalEntities.filter((ref) =>
+              matchesRuleBinding(graph, ref, binding.ref),
+            ).length;
+            if (count !== 1)
+              add(
+                'unresolvable_derivation',
+                `${rule.id}: binding '${alias}' requires one '${binding.ref}' example, found ${count}.`,
+                field.name,
+              );
+          }
+        }
+      }
     }
     if (!source.asOf)
       add('missing_as_of', '尚未设定本步模拟演练时点（asOf）。');

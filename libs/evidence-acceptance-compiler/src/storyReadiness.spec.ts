@@ -108,6 +108,32 @@ it('derives a modeling-ready prefix across consecutive missing rehearsal samples
   });
 });
 
+it('finds ambiguous derivation bindings even without the suffix rehearsal clock', () => {
+  const model = createAcceptanceModel();
+  const story = model.stories[0]!;
+  const [, request, confirmation] = story.steps;
+  story.steps.splice(2, 0, { ...request!, id: 'second-request', sequence: 3 });
+  confirmation!.sequence = 4;
+  confirmation!.basedOn = ['requested', 'second-request'];
+  delete request!.asOf;
+  delete confirmation!.asOf;
+  const result = projectAcceptanceTests(model, undefined, story.id)
+    .storyReadiness[0]!;
+  expect(result).toMatchObject({
+    compiledPrefixLength: 1,
+    frontierCategory: 'example',
+    modelingReadyPrefixLength: 3,
+  });
+  expect(result.steps[3]?.ownGaps).toMatchObject([
+    {
+      kind: 'unresolvable_derivation',
+      category: 'modeling',
+      message: expect.stringContaining('found 2'),
+    },
+    { kind: 'missing_as_of', category: 'example' },
+  ]);
+});
+
 it('keeps zero-prefix and partial stories from blocking independent ready stories', () => {
   const model = createAcceptanceModel();
   const ready = model.stories[0]!;
