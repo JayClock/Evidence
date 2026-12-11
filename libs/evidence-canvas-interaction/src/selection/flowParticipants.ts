@@ -9,6 +9,7 @@ import {
   isContextEntity,
   ownerContextOf,
   isContractContext,
+  isPreContractContext,
   isFulfillmentConfirmation,
   isFulfillmentRequest,
   type EntityAST,
@@ -40,12 +41,34 @@ export function collectFlowParticipants(
   steps: readonly ResolvedStoryStep[],
   fixtures: readonly ResolvedStoryFixture[],
   projection?: CollapsedContextProjection,
+  primaryContextRef?: string,
 ) {
-  const visibleEdges = new Map(layout.edgeById);
+  const inView = (id: string) => {
+    if (!primaryContextRef) return true;
+    const entity = graph.getEntity(id);
+    const owner = graph.getEntity(ownerContextOf(entity) ?? '');
+    return (
+      (!isContractContext(owner) && !isPreContractContext(owner)) ||
+      owner.id === primaryContextRef
+    );
+  };
+  const visibleEdges = new Map(
+    [...layout.edgeById].filter(
+      ([, edge]) => inView(edge.sourceRef) && inView(edge.targetRef),
+    ),
+  );
   for (const [id, origins] of projection?.edgeOrigins ?? []) {
-    const edge = layout.edgeById.get(id);
+    const edge = visibleEdges.get(id);
     if (edge)
-      for (const ref of origins.relationshipIds) visibleEdges.set(ref, edge);
+      for (const ref of origins.relationshipIds) {
+        const relation = graph.getRelationship(ref);
+        if (
+          relation &&
+          inView(relation.sourceRef) &&
+          inView(relation.targetRef)
+        )
+          visibleEdges.set(ref, edge);
+      }
   }
   const incident = new Map<string, ReturnType<typeof canvasRelationships>>();
   for (const rel of canvasRelationships(graph)) {
@@ -68,6 +91,7 @@ export function collectFlowParticipants(
     return ref && isContractContext(graph.getEntity(ref)) ? ref : undefined;
   };
   const visibleNode = (id: string, consumer?: string) => {
+    if (!inView(id)) return undefined;
     if (layout.nodeById.has(id)) return id;
     const owner = projection?.hiddenOwners.get(id);
     const cards = owner && placeholders.get(owner);

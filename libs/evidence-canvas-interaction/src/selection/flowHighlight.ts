@@ -500,7 +500,14 @@ export function computeFlowHighlight({
     includeOwner(node.nodeId);
   }
   const { contextNodeIds, contextLinkEdgeIds, ...participants } =
-    collectFlowParticipants(graph, layout, visibleSteps, fixtures, projection);
+    collectFlowParticipants(
+      graph,
+      layout,
+      visibleSteps,
+      fixtures,
+      projection,
+      localOnly ? story.primaryContextRef : undefined,
+    );
   for (const id of contextNodeIds) {
     if (!nodes.has(id))
       nodes.set(id, {

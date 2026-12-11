@@ -170,34 +170,45 @@ export const useEditorPlayback = (
     future: NavigationEntry[];
     viaLabel?: string;
   }>({ past: [], future: [] });
-  const current = selectedFlowId
-    ? {
-        flowId: selectedFlowId,
-        stepSequence: activeFlowStep,
-        viaLabel: history.viaLabel,
-      }
-    : undefined;
-  const navigateStory = (
-    flowId: string,
-    stepSequence?: number | null,
-    viaLabel?: string,
-  ) => {
-    if (!localFlows.some((flow) => flow.flowId === flowId)) return;
-    if (
-      current &&
-      (current.flowId !== flowId ||
-        (stepSequence !== undefined && current.stepSequence !== stepSequence))
-    )
-      setHistory(({ past }) => ({
-        past: [...past, current],
-        future: [],
-        viaLabel,
-      }));
-    pause();
-    if (canvasLens !== 'business') applyCanvasLens('business');
-    selectFlow(flowId, stepSequence);
-    expandRightRail();
-  };
+  const current = useMemo<NavigationEntry | undefined>(
+    () =>
+      selectedFlowId
+        ? {
+            flowId: selectedFlowId,
+            stepSequence: activeFlowStep,
+            viaLabel: history.viaLabel,
+          }
+        : undefined,
+    [selectedFlowId, activeFlowStep, history.viaLabel],
+  );
+  const navigateStory = useCallback(
+    (flowId: string, stepSequence?: number | null, viaLabel?: string) => {
+      if (!localFlows.some((flow) => flow.flowId === flowId)) return;
+      if (
+        current &&
+        (current.flowId !== flowId ||
+          (stepSequence !== undefined && current.stepSequence !== stepSequence))
+      )
+        setHistory(({ past }) => ({
+          past: [...past, current],
+          future: [],
+          viaLabel,
+        }));
+      pause();
+      if (canvasLens !== 'business') applyCanvasLens('business');
+      selectFlow(flowId, stepSequence);
+      expandRightRail();
+    },
+    [
+      localFlows,
+      current,
+      pause,
+      canvasLens,
+      applyCanvasLens,
+      selectFlow,
+      expandRightRail,
+    ],
+  );
   const restore = (direction: 'past' | 'future', index: number) => {
     const target = history[direction][index];
     if (
@@ -282,6 +293,17 @@ export const useEditorPlayback = (
   const chooseStep = useCallback(
     (sequence: number | null) => {
       if (sequence !== null) expandRightRail();
+      const flow = localFlows.find(({ flowId }) => flowId === selectedFlowId);
+      const fact = flow?.steps.find((step) => step.sequence === sequence);
+      if (!flow?.journey && fact && fact.origin !== 'local') {
+        const owner = localFlows.find(({ flowId }) => flowId === fact.storyId);
+        const authored = owner?.steps.find(
+          ({ origin, stepId }) => origin === 'local' && stepId === fact.stepId,
+        );
+        if (owner && authored)
+          navigateStory(owner.flowId, authored.sequence, '前置事实');
+        return;
+      }
       if (sequence !== null && blockedScenes.has(sequence)) {
         if (canvasLens === 'business') selectFlowStep(activeFlowStep);
         return;
@@ -296,6 +318,9 @@ export const useEditorPlayback = (
       pause,
       selectFlowStep,
       expandRightRail,
+      localFlows,
+      navigateStory,
+      selectedFlowId,
     ],
   );
   const anchor = story.forkedFrom;

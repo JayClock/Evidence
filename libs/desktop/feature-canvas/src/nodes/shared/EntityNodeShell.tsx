@@ -153,6 +153,12 @@ export function EntityNodeShell({
   const onSelect = (id: string, additive: boolean) => {
     if (currentStep !== undefined && !additive) {
       onSelectFlowStep(currentStep);
+      if (
+        fallbackSteps.some(
+          ({ sequence, inherited }) => sequence === currentStep && inherited,
+        )
+      )
+        return;
       if (capabilities.selectable) onSelectNode(id, false);
       if (capabilities.inspectable) onInspect?.();
       return;
