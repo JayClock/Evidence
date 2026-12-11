@@ -142,7 +142,7 @@ it('round-trips derived rejections and selects them without running their parent
     'x-evidence-navigation': { fromStepId: 'step-1' },
     parameters: expect.arrayContaining([
       {
-        name: 'contractId',
+        name: 'proposalId',
         in: 'path',
         value: expect.stringMatching(/^\$steps\.step-1\.outputs\./),
       },

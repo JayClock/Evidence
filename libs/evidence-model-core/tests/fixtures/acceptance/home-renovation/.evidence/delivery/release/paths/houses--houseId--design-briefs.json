@@ -16,8 +16,8 @@
         "content": {
           "application/hal+json": {
             "examples": {
-              "route_list-from-thing_house_rfp_design-brief_custom-design_brief_1": {
-                "$ref": "../components/examples/route_list-from-thing_house_rfp_design-brief_custom-design_brief_1_905695ac513d.json"
+              "route_list-from-thing_house_rfp_design-brief_custom-design-custom-design-bidding_brief_1": {
+                "$ref": "../components/examples/route_list-from-thing_house_rfp_design-brief_custom-design-custom-design-bidding_brief_1_d48a7905805c.json"
               }
             },
             "schema": {
@@ -103,8 +103,8 @@
       "content": {
         "application/json": {
           "examples": {
-            "route_open_rfp_design-brief_custom-design_brief_1": {
-              "$ref": "../components/examples/route_open_rfp_design-brief_custom-design_brief_1_317064dc293f.json"
+            "route_open_rfp_design-brief_custom-design-custom-design-bidding_brief_1": {
+              "$ref": "../components/examples/route_open_rfp_design-brief_custom-design-custom-design-bidding_brief_1_91bfddc39d8f.json"
             }
           },
           "schema": {
@@ -129,8 +129,8 @@
         "content": {
           "application/hal+json": {
             "examples": {
-              "route_open_rfp_design-brief_custom-design_brief_1": {
-                "$ref": "../components/examples/route_open_rfp_design-brief_custom-design_brief_1_0755cdcfcefe.json"
+              "route_open_rfp_design-brief_custom-design-custom-design-bidding_brief_1": {
+                "$ref": "../components/examples/route_open_rfp_design-brief_custom-design-custom-design-bidding_brief_1_4513708977a1.json"
               }
             },
             "schema": {

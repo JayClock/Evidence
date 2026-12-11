@@ -46,41 +46,41 @@
       "route_list-from-proposal_design_contract_renovation_standard-package_sign_3_642c9232ad43": {
         "$ref": "./components/examples/route_list-from-proposal_design_contract_renovation_standard-package_sign_3_642c9232ad43.json"
       },
-      "route_list-from-thing_house_rfp_design-brief_custom-design_brief_1_905695ac513d": {
-        "$ref": "./components/examples/route_list-from-thing_house_rfp_design-brief_custom-design_brief_1_905695ac513d.json"
+      "route_list-from-thing_house_rfp_design-brief_custom-design-custom-design-bidding_brief_1_d48a7905805c": {
+        "$ref": "./components/examples/route_list-from-thing_house_rfp_design-brief_custom-design-custom-design-bidding_brief_1_d48a7905805c.json"
       },
-      "route_list_proposal_design_custom-design_first-design_1_25cc663fb6c7": {
-        "$ref": "./components/examples/route_list_proposal_design_custom-design_first-design_1_25cc663fb6c7.json"
+      "route_list_proposal_design_custom-design-custom-design-bidding_first-design_1_fa7724e6d1c3": {
+        "$ref": "./components/examples/route_list_proposal_design_custom-design-custom-design-bidding_first-design_1_fa7724e6d1c3.json"
       },
-      "route_list_proposal_design_custom-design_revised-design_2_9adf4e799965": {
-        "$ref": "./components/examples/route_list_proposal_design_custom-design_revised-design_2_9adf4e799965.json"
+      "route_list_proposal_design_custom-design-custom-design-bidding_revised-design_2_ffe2224def6f": {
+        "$ref": "./components/examples/route_list_proposal_design_custom-design-custom-design-bidding_revised-design_2_ffe2224def6f.json"
       },
-      "route_list_thing_house_custom-design_register-house_1_7b4a43437457": {
-        "$ref": "./components/examples/route_list_thing_house_custom-design_register-house_1_7b4a43437457.json"
+      "route_list_thing_house_custom-design-custom-design-bidding_register-house_1_19b2b403b966": {
+        "$ref": "./components/examples/route_list_thing_house_custom-design-custom-design-bidding_register-house_1_19b2b403b966.json"
       },
-      "route_open_rfp_design-brief_custom-design_brief_1_0755cdcfcefe": {
-        "$ref": "./components/examples/route_open_rfp_design-brief_custom-design_brief_1_0755cdcfcefe.json"
+      "route_open_rfp_design-brief_custom-design-custom-design-bidding_brief_1_4513708977a1": {
+        "$ref": "./components/examples/route_open_rfp_design-brief_custom-design-custom-design-bidding_brief_1_4513708977a1.json"
       },
-      "route_open_rfp_design-brief_custom-design_brief_1_317064dc293f": {
-        "$ref": "./components/examples/route_open_rfp_design-brief_custom-design_brief_1_317064dc293f.json"
+      "route_open_rfp_design-brief_custom-design-custom-design-bidding_brief_1_91bfddc39d8f": {
+        "$ref": "./components/examples/route_open_rfp_design-brief_custom-design-custom-design-bidding_brief_1_91bfddc39d8f.json"
       },
-      "route_propose_proposal_design_custom-design_first-design_1_8b28c36b4f51": {
-        "$ref": "./components/examples/route_propose_proposal_design_custom-design_first-design_1_8b28c36b4f51.json"
+      "route_propose_proposal_design_custom-design-custom-design-bidding_first-design_1_3da7062fca73": {
+        "$ref": "./components/examples/route_propose_proposal_design_custom-design-custom-design-bidding_first-design_1_3da7062fca73.json"
       },
-      "route_propose_proposal_design_custom-design_first-design_1_c34f7683c3b4": {
-        "$ref": "./components/examples/route_propose_proposal_design_custom-design_first-design_1_c34f7683c3b4.json"
+      "route_propose_proposal_design_custom-design-custom-design-bidding_first-design_1_650cc00c0134": {
+        "$ref": "./components/examples/route_propose_proposal_design_custom-design-custom-design-bidding_first-design_1_650cc00c0134.json"
       },
-      "route_propose_proposal_design_custom-design_revised-design_2_420897884dac": {
-        "$ref": "./components/examples/route_propose_proposal_design_custom-design_revised-design_2_420897884dac.json"
+      "route_propose_proposal_design_custom-design-custom-design-bidding_revised-design_2_521a68494891": {
+        "$ref": "./components/examples/route_propose_proposal_design_custom-design-custom-design-bidding_revised-design_2_521a68494891.json"
       },
-      "route_propose_proposal_design_custom-design_revised-design_2_ed0c6f507ee4": {
-        "$ref": "./components/examples/route_propose_proposal_design_custom-design_revised-design_2_ed0c6f507ee4.json"
+      "route_propose_proposal_design_custom-design-custom-design-bidding_revised-design_2_fc9e210aef07": {
+        "$ref": "./components/examples/route_propose_proposal_design_custom-design-custom-design-bidding_revised-design_2_fc9e210aef07.json"
       },
-      "route_propose_proposal_package_standard-package_offer_1_d561de4e2938": {
-        "$ref": "./components/examples/route_propose_proposal_package_standard-package_offer_1_d561de4e2938.json"
+      "route_propose_proposal_package_standard-package-package-offering_offer_1_74395ae9e3ca": {
+        "$ref": "./components/examples/route_propose_proposal_package_standard-package-package-offering_offer_1_74395ae9e3ca.json"
       },
-      "route_propose_proposal_package_standard-package_offer_1_ecf9ca127768": {
-        "$ref": "./components/examples/route_propose_proposal_package_standard-package_offer_1_ecf9ca127768.json"
+      "route_propose_proposal_package_standard-package-package-offering_offer_1_fe9dab517369": {
+        "$ref": "./components/examples/route_propose_proposal_package_standard-package-package-offering_offer_1_fe9dab517369.json"
       },
       "route_read-from-contract_renovation_request_handover_custom-design_handover_1_08b3dfe08aeb": {
         "$ref": "./components/examples/route_read-from-contract_renovation_request_handover_custom-design_handover_1_08b3dfe08aeb.json"
@@ -181,23 +181,23 @@
       "route_read_contract_renovation_standard-package_sign_3_46154608dee0": {
         "$ref": "./components/examples/route_read_contract_renovation_standard-package_sign_3_46154608dee0.json"
       },
-      "route_read_proposal_design_custom-design_first-design_1": {
-        "$ref": "./components/examples/route_read_proposal_design_custom-design_first-design_1.json"
+      "route_read_proposal_design_custom-design-custom-design-bidding_first-design_1": {
+        "$ref": "./components/examples/route_read_proposal_design_custom-design-custom-design-bidding_first-design_1.json"
       },
-      "route_read_proposal_design_custom-design_first-design_1_0b2b0dd0189b": {
-        "$ref": "./components/examples/route_read_proposal_design_custom-design_first-design_1_0b2b0dd0189b.json"
+      "route_read_proposal_design_custom-design-custom-design-bidding_first-design_1_ac048b63d046": {
+        "$ref": "./components/examples/route_read_proposal_design_custom-design-custom-design-bidding_first-design_1_ac048b63d046.json"
       },
-      "route_read_proposal_design_custom-design_revised-design_2": {
-        "$ref": "./components/examples/route_read_proposal_design_custom-design_revised-design_2.json"
+      "route_read_proposal_design_custom-design-custom-design-bidding_revised-design_2": {
+        "$ref": "./components/examples/route_read_proposal_design_custom-design-custom-design-bidding_revised-design_2.json"
       },
-      "route_read_proposal_design_custom-design_revised-design_2_1b52f2cd438f": {
-        "$ref": "./components/examples/route_read_proposal_design_custom-design_revised-design_2_1b52f2cd438f.json"
+      "route_read_proposal_design_custom-design-custom-design-bidding_revised-design_2_7d70ce0acc85": {
+        "$ref": "./components/examples/route_read_proposal_design_custom-design-custom-design-bidding_revised-design_2_7d70ce0acc85.json"
       },
-      "route_read_proposal_package_standard-package_offer_1": {
-        "$ref": "./components/examples/route_read_proposal_package_standard-package_offer_1.json"
+      "route_read_proposal_package_standard-package-package-offering_offer_1": {
+        "$ref": "./components/examples/route_read_proposal_package_standard-package-package-offering_offer_1.json"
       },
-      "route_read_proposal_package_standard-package_offer_1_f3c6fa834413": {
-        "$ref": "./components/examples/route_read_proposal_package_standard-package_offer_1_f3c6fa834413.json"
+      "route_read_proposal_package_standard-package-package-offering_offer_1_3aa4443d2d15": {
+        "$ref": "./components/examples/route_read_proposal_package_standard-package-package-offering_offer_1_3aa4443d2d15.json"
       },
       "route_read_request_handover_custom-design_handover_1": {
         "$ref": "./components/examples/route_read_request_handover_custom-design_handover_1.json"
@@ -235,17 +235,17 @@
       "route_read_request_start-work_standard-package_start_3_f646a2d0aef1": {
         "$ref": "./components/examples/route_read_request_start-work_standard-package_start_3_f646a2d0aef1.json"
       },
-      "route_read_rfp_design-brief_custom-design_brief_1": {
-        "$ref": "./components/examples/route_read_rfp_design-brief_custom-design_brief_1.json"
+      "route_read_rfp_design-brief_custom-design-custom-design-bidding_brief_1": {
+        "$ref": "./components/examples/route_read_rfp_design-brief_custom-design-custom-design-bidding_brief_1.json"
       },
-      "route_read_rfp_design-brief_custom-design_brief_1_88e75aaf1ae6": {
-        "$ref": "./components/examples/route_read_rfp_design-brief_custom-design_brief_1_88e75aaf1ae6.json"
+      "route_read_rfp_design-brief_custom-design-custom-design-bidding_brief_1_83751515936a": {
+        "$ref": "./components/examples/route_read_rfp_design-brief_custom-design-custom-design-bidding_brief_1_83751515936a.json"
       },
-      "route_read_thing_house_custom-design_register-house_1": {
-        "$ref": "./components/examples/route_read_thing_house_custom-design_register-house_1.json"
+      "route_read_thing_house_custom-design-custom-design-bidding_register-house_1": {
+        "$ref": "./components/examples/route_read_thing_house_custom-design-custom-design-bidding_register-house_1.json"
       },
-      "route_read_thing_house_custom-design_register-house_1_6b14f8531de8": {
-        "$ref": "./components/examples/route_read_thing_house_custom-design_register-house_1_6b14f8531de8.json"
+      "route_read_thing_house_custom-design-custom-design-bidding_register-house_1_220fe9ffecc2": {
+        "$ref": "./components/examples/route_read_thing_house_custom-design-custom-design-bidding_register-house_1_220fe9ffecc2.json"
       },
       "route_request_request_handover_custom-design_handover_1_531991a46d2a": {
         "$ref": "./components/examples/route_request_request_handover_custom-design_handover_1_531991a46d2a.json"

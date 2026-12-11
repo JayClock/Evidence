@@ -83,7 +83,7 @@ const journey: DomainJourneyAST = {
   })),
 };
 const model = (composition = journey) => ({
-  ...fixture,
+  ...structuredClone(fixture),
   stories: [channel, { ...channel, id: 'another-channel' }, customer, provider],
   journeys: [composition],
 });
@@ -132,6 +132,75 @@ describe('journey lineage', () => {
     );
     expect(result.issues).toContainEqual(
       expect.objectContaining({ code: 'journey.binding' }),
+    );
+  });
+
+  it('passes a caller input through a nested delegation', () => {
+    const document = model();
+    const nestedRole = {
+      ...role,
+      id: 'b4a2c1c8-820d-5fc6-9f21-75fd6a3cec82',
+      contextRef: provider.primaryContextRef,
+    };
+    const returned = entity('confirmation.payment');
+    document.entities.push(nestedRole);
+    document.relationships.push({
+      type: 'relationship',
+      id: 'relation.nested-payment',
+      label: '扮演到账依据',
+      kind: 'plays_role',
+      sourceRef: returned.id,
+      targetRef: nestedRole.id,
+    });
+    document.stories[3] = {
+      ...provider,
+      steps: [
+        step('nested', 1, nestedRole.id, ['request']),
+        step('receipt', 2, receipt.id, ['nested']),
+      ],
+    };
+    document.stories.push({
+      ...customer,
+      id: 'nested-provider',
+      prerequisites: [],
+      inputs: [{ id: 'request', entityRef: pay.id }],
+      steps: [step('returned', 1, returned.id, ['request'])],
+    });
+    document.journeys[0] = {
+      ...journey,
+      roleBindings: [
+        ...journey.roleBindings,
+        {
+          slotStepRef: 'provider#nested',
+          providerStoryId: 'nested-provider',
+          returnStepId: 'returned',
+          inputBindings: { request: 'request' },
+        },
+      ],
+    };
+    const { steps } = resolveJourneyLineage(document, journey.id);
+    const nested = steps.find(({ storyId }) => storyId === 'nested-provider')!;
+    expect(nested.callStack?.map(({ slotStepId }) => slotStepId)).toEqual([
+      'first',
+      'nested',
+    ]);
+    expect(nested.resolveRef('request')).toBe('customer#pay');
+    expect(
+      steps.find(({ storyId }) => storyId === 'provider')?.resolveRef('nested'),
+    ).toBe(nested.ref);
+  });
+
+  it('rejects a return dated after its slot', () => {
+    const document = model();
+    document.stories[3] = {
+      ...provider,
+      steps: [{ ...provider.steps[0]!, asOf: '2026-04-01T10:00:00Z' }],
+    };
+    expect(strictValidateDomainModel(document).issues).toContainEqual(
+      expect.objectContaining({
+        code: 'journey.binding',
+        path: 'journeys[0].roleBindings[0].returnStepId',
+      }),
     );
   });
 

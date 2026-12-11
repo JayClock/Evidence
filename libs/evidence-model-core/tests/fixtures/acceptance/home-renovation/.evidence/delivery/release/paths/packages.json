@@ -6,8 +6,8 @@
       "content": {
         "application/json": {
           "examples": {
-            "route_propose_proposal_package_standard-package_offer_1": {
-              "$ref": "../components/examples/route_propose_proposal_package_standard-package_offer_1_ecf9ca127768.json"
+            "route_propose_proposal_package_standard-package-package-offering_offer_1": {
+              "$ref": "../components/examples/route_propose_proposal_package_standard-package-package-offering_offer_1_fe9dab517369.json"
             }
           },
           "schema": {
@@ -37,8 +37,8 @@
         "content": {
           "application/hal+json": {
             "examples": {
-              "route_propose_proposal_package_standard-package_offer_1": {
-                "$ref": "../components/examples/route_propose_proposal_package_standard-package_offer_1_d561de4e2938.json"
+              "route_propose_proposal_package_standard-package-package-offering_offer_1": {
+                "$ref": "../components/examples/route_propose_proposal_package_standard-package-package-offering_offer_1_74395ae9e3ca.json"
               }
             },
             "schema": {

@@ -16,11 +16,11 @@
         "content": {
           "application/hal+json": {
             "examples": {
-              "route_read_proposal_design_custom-design_first-design_1": {
-                "$ref": "../components/examples/route_read_proposal_design_custom-design_first-design_1_0b2b0dd0189b.json"
+              "route_read_proposal_design_custom-design-custom-design-bidding_first-design_1": {
+                "$ref": "../components/examples/route_read_proposal_design_custom-design-custom-design-bidding_first-design_1_ac048b63d046.json"
               },
-              "route_read_proposal_design_custom-design_revised-design_2": {
-                "$ref": "../components/examples/route_read_proposal_design_custom-design_revised-design_2_1b52f2cd438f.json"
+              "route_read_proposal_design_custom-design-custom-design-bidding_revised-design_2": {
+                "$ref": "../components/examples/route_read_proposal_design_custom-design-custom-design-bidding_revised-design_2_7d70ce0acc85.json"
               }
             },
             "schema": {

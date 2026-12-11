@@ -7,6 +7,7 @@ import { loadStubContracts } from '../../src/runner/stubs/loadStubContracts.js';
 import { operationFor } from '@evidence/api/testing';
 import { startContractStubs } from '../../src/runner/stubs/stubServer.js';
 import { loadExample, step } from '../support/fulfillmentExamples.js';
+import { runScopedStubFixture } from '../support/scopedStubFixture.js';
 
 it('records multiple distinct user stories under one backlog and publishes the contextual collection', async () => {
   const { flow, snapshot, evaluate } = await loadExample('sprint-delivery');
@@ -83,12 +84,12 @@ it('seeds the publishing aggregate before crediting the originating transfer rec
       }),
     ]),
   );
-  const paid = flow('subscribe-and-open');
+  const paid = flow('journey-subscribe-third-party');
   const [publisher, column, chapter] = paid.domainSeeds;
   expect(paid.domainSeeds.map(({ path }) => path)).toEqual([
     '/publishers/publisher-main',
-    '/publishers/publisher-main/columns/column-history',
-    '/publishers/publisher-main/columns/column-history/chapters/chapter-history-01',
+    '/publishers/publisher-main/columns/column-system-design',
+    '/publishers/publisher-main/columns/column-system-design/chapters/chapter-sd-01',
   ]);
   expect(column!.dependsOn).toEqual([publisher!.ref]);
   expect(chapter!.dependsOn).toEqual([column!.ref]);
@@ -103,9 +104,12 @@ it('seeds the publishing aggregate before crediting the originating transfer rec
       ]),
     );
   }
-  expect(paid.steps[0]!.ref).toBe('subscribe-and-open#subscribe');
-  const transfer = step(paid, 'subscribe-and-open#transfer');
-  const posting = step(paid, 'subscribe-and-open#post');
+  expect(paid.steps[0]!.ref).toBe('subscribe-core#subscribe-1');
+  const transfer = step(
+    paid,
+    'subscribe-core/@payment-proof-slot/third-party-pay#transfer',
+  );
+  const posting = step(paid, 'subscribe-core#paid-1');
   expect(transfer.route.contextRef).toBe(
     '85fe38d7-592d-58c1-b742-015d970fd273',
   );
@@ -118,7 +122,7 @@ it('seeds the publishing aggregate before crediting the originating transfer rec
   expect(paid.steps.at(-1)?.route.entityRef).toBe(
     'afbb9745-6e02-5c5f-aeee-9dde7d8063e9',
   );
-  const royalty = flow('monthly-author-royalty');
+  const royalty = flow('journey-monthly-royalty');
   const receipts = ['sub1#paid-1', 'sub2#paid-1'].map((ref) =>
     step(royalty, ref),
   );
@@ -176,7 +180,7 @@ it('branches after membership activation and refunds only the original payment d
   const purchase = flow('purchase-and-activate');
   const renewal = flow('renew-membership');
   const fork = flow('cooling-off-refund');
-  const activation = step(purchase, `${purchase.id}#activated`);
+  const activation = step(purchase, 'activation-core#activated');
   const prefix = purchase.steps.slice(
     0,
     purchase.steps.indexOf(activation) + 1,
@@ -235,12 +239,18 @@ it('branches after membership activation and refunds only the original payment d
     membership_id: join.generatedId,
     plan_code: join.inputs.plan_code,
   });
-  const payment = step(fork, 'purchase-and-activate#paid');
-  const nextPayment = step(renewal, `${renewal.id}#next-paid`);
-  const firstBill = step(purchase, `${purchase.id}#charge`);
+  const payment = step(
+    fork,
+    'activation-core/@debit-proof/first-auto-debit#paid',
+  );
+  const nextPayment = step(
+    renewal,
+    'renewal-core/@debit-proof/next-auto-debit#next-paid',
+  );
+  const firstBill = step(purchase, 'activation-core#charge');
   for (const [bill, receipt] of [
     [firstBill, payment],
-    [step(renewal, `${renewal.id}#next-charge`), nextPayment],
+    [step(renewal, 'renewal-core#next-charge'), nextPayment],
   ] as const) {
     expect(bill.route.contextRef).toBe('4bedbc80-0c2a-5cdd-83ba-79a773c95fbb');
     expect(receipt.route.contextRef).toBe(
@@ -282,7 +292,7 @@ it('branches after membership activation and refunds only the original payment d
     '$["paid_minor"]': nextPayment.assertions['$["paid_minor"]'],
   });
   const authorization = step(purchase, 'auto-renewal-enrollment#enabled');
-  const closure = step(fork, `${fork.id}#stopped`);
+  const closure = step(fork, 'stop-auto-renewal#stopped');
   expect(closure.assertions['$["authorization_id"]']).toBe(
     authorization.generatedId,
   );
@@ -483,6 +493,34 @@ it('aggregates distinct outcomes per target and locks the quarter with its own r
   ).toBe(step(journey, 'credit-quarter-and-year#reviewed').generatedId);
 });
 
+it.each(['journey-subscribe-third-party', 'journey-subscribe-prepaid'])(
+  'runs %s with its delegated contract as an HTTP stub',
+  async (id) => {
+    const workspaceRoot = fileURLToPath(
+      new URL('../../../../examples/column-subscription', import.meta.url),
+    );
+    const suitePath = path.join(workspaceRoot, '.evidence/acceptance');
+    const suite = await readAcceptanceSuite(suitePath);
+    const flow = suite.flows.find((candidate) => candidate.id === id)!;
+    const contexts = [
+      ...new Set(flow.steps.map(({ contextRef }) => contextRef)),
+    ];
+    const result = await runScopedStubFixture(
+      { workspaceRoot, suitePath, concurrency: 1 },
+      suite,
+      flow,
+      contexts,
+    );
+    expect(
+      result.steps.filter(({ passed, skipped }) => !passed && !skipped),
+    ).toEqual([]);
+    expect(
+      result.steps.some(({ passed, method }) => passed && method === 'POST'),
+    ).toBe(true);
+  },
+  20_000,
+);
+
 it('preloads nested domain details into each local HTTP stub', async () => {
   const workspace = fileURLToPath(
     new URL('../../../../examples/column-subscription', import.meta.url),
@@ -491,7 +529,9 @@ it('preloads nested domain details into each local HTTP stub', async () => {
     readAcceptanceSuite(path.join(workspace, '.evidence/acceptance')),
     readModelDirectory(path.join(workspace, '.evidence/model')),
   ]);
-  const paid = suite.flows.find(({ id }) => id === 'subscribe-and-open')!;
+  const paid = suite.flows.find(
+    ({ id }) => id === 'journey-subscribe-third-party',
+  )!;
   const chapter = paid.domainSeeds.at(-1)!;
   const publishing = document.entities.find(
     ({ key }) => key === 'context.publishing',

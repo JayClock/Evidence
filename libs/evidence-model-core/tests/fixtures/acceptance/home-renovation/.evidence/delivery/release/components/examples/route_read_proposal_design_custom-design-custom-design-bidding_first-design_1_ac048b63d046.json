@@ -1,6 +1,6 @@
 {
-  "description": "设计投标方对照《装修方案征询》修订第一版提案，向委托设计方提交第二版《装修方案提案》。施工范围从厨房扩大到厨房与卫生间，提案有效至4月5日 16:00（UTC）。",
-  "summary": "custom-design#revised-design",
+  "description": "设计投标方响应《装修方案征询》，向委托设计方提交第一版《装修方案提案》。这一版只覆盖厨房翻新，有效至4月5日 08:00（UTC）。",
+  "summary": "custom-design-custom-design-bidding#first-design",
   "value": {
     "_links": {
       "curies": [
@@ -30,10 +30,10 @@
         "templated": true
       }
     },
-    "expired_at": "2026-04-05T16:00:00Z",
-    "id": "custom-design-revised-design",
-    "revision": 2,
-    "started_at": "2026-04-02T16:00:00Z",
-    "work_scope": "厨房与卫生间翻新"
+    "expired_at": "2026-04-05T08:00:00Z",
+    "id": "custom-design-first-design",
+    "revision": 1,
+    "started_at": "2026-04-02T08:00:00Z",
+    "work_scope": "厨房翻新"
   }
 }

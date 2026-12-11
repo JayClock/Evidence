@@ -1,9 +1,9 @@
 {
-  "description": "委托设计方（委托家庭）向设计投标方（装修工作室）发出《装修方案征询》，请为已登记房屋的厨房与卫生间提出翻新方案。征询截止时间为4月8日 09:00（UTC）。",
-  "summary": "custom-design#brief",
+  "description": "设计投标方响应《装修方案征询》，向委托设计方提交第一版《装修方案提案》。这一版只覆盖厨房翻新，有效至4月5日 08:00（UTC）。",
+  "summary": "custom-design-custom-design-bidding#first-design",
   "value": {
     "_embedded": {
-      "ev:design-briefs": [
+      "ev:designs": [
         {
           "_links": {
             "curies": [
@@ -14,14 +14,15 @@
               }
             ],
             "self": {
-              "href": "/design-briefs/{briefId}",
+              "href": "/designs/{designId}",
               "templated": true
             }
           },
-          "expired_at": "2026-04-08T09:00:00Z",
-          "id": "custom-design-brief",
-          "started_at": "2026-04-01T09:00:00Z",
-          "work_scope": "厨房与卫生间翻新"
+          "expired_at": "2026-04-05T08:00:00Z",
+          "id": "custom-design-first-design",
+          "revision": 1,
+          "started_at": "2026-04-02T08:00:00Z",
+          "work_scope": "厨房翻新"
         }
       ]
     },
@@ -34,7 +35,7 @@
         }
       ],
       "self": {
-        "href": "/houses/{houseId}/design-briefs",
+        "href": "/design-briefs/{briefId}/designs",
         "templated": true
       }
     },

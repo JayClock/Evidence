@@ -16,8 +16,8 @@
         "content": {
           "application/hal+json": {
             "examples": {
-              "route_list_thing_house_custom-design_register-house_1": {
-                "$ref": "../components/examples/route_list_thing_house_custom-design_register-house_1_7b4a43437457.json"
+              "route_list_thing_house_custom-design-custom-design-bidding_register-house_1": {
+                "$ref": "../components/examples/route_list_thing_house_custom-design-custom-design-bidding_register-house_1_19b2b403b966.json"
               }
             },
             "schema": {

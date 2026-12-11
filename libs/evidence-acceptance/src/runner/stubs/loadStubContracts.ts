@@ -9,6 +9,10 @@ import {
   type EvidenceApiSnapshot,
   type DeliveryContract,
 } from '@evidence/api';
+import {
+  projectAcceptanceTests,
+  projectCompiledExample,
+} from '@evidence/acceptance-compiler';
 import { assertLocalReferences } from '../localOpenApi.js';
 import type { DomainModelDocument } from '@evidence/schema';
 import {
@@ -37,18 +41,45 @@ export async function loadStubContracts(
     if (!document || !index || index.document.manifest.id !== modelId)
       throw new Error('Missing contract or mismatched model');
     const model = index.document;
-    const projection = buildDelivery(
-      model,
-      readDeliverySelection(workspaceRoot),
-      resolveWorkspaceConfig(readWorkspaceConfig(workspaceRoot)).delivery,
+    const selection = readDeliverySelection(workspaceRoot);
+    const { delivery, acceptance } = resolveWorkspaceConfig(
+      readWorkspaceConfig(workspaceRoot),
     );
-    const expected = bundleOpenApiContract(
-      splitOpenApiContract(projection.openapi).files,
-    );
-    if (canonicalJson(document) !== canonicalJson(expected))
-      throw new Error(
-        'Published contract does not match the selected operations',
+    const projection = buildDelivery(model, selection, delivery);
+    const encoded = canonicalJson(document);
+    const matches = (contract: DeliveryContract) =>
+      encoded ===
+      canonicalJson(
+        bundleOpenApiContract(splitOpenApiContract(contract).files),
       );
+    if (!matches(projection.openapi)) {
+      // Workspace exports publish compiled examples, not the incomplete samples of a fragment.
+      const candidate = buildDelivery(model, selection, delivery, () => false);
+      const compiled = projectAcceptanceTests(
+        model,
+        candidate.routes,
+        undefined,
+        candidate.openapi,
+        {
+          delivery: candidate,
+          execution: { auth: delivery.auth, acceptance },
+          readinessOnly: true,
+        },
+      );
+      if (
+        !matches(
+          buildDelivery(
+            model,
+            selection,
+            delivery,
+            projectCompiledExample(compiled),
+          ).openapi,
+        )
+      )
+        throw new Error(
+          'Published contract does not match the selected operations',
+        );
+    }
     assertLocalReferences(document);
     await assertOpenApiContract(document);
     const { routes, hypermedia, affordances } = projection;

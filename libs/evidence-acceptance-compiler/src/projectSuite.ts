@@ -4,6 +4,7 @@ import {
   DEFAULT_WORKSPACE_CONFIG,
   buildStoryDependencyGraph,
   compareText,
+  compactCanonicalJson,
   type DomainModelDocument,
   type DomainStoryAST,
 } from '@evidence/schema';
@@ -231,14 +232,19 @@ export function projectAcceptanceTests(
     const journey = journeys.get(flow.id);
     if (!journey) continue;
     const bindings = new Set(
-      journey.roleBindings.map((binding) => JSON.stringify(binding)),
+      (journey.roleBindings ?? []).map((binding) =>
+        compactCanonicalJson(binding),
+      ),
     );
     const parentJourney = model.journeys.find(
       (other) =>
         other.rootStoryId === parent &&
         executable.has(other.id) &&
-        other.roleBindings.every((binding) =>
-          bindings.has(JSON.stringify(binding)),
+        (other.roleBindings ?? []).every((binding) =>
+          bindings.has(compactCanonicalJson(binding)),
+        ) &&
+        Object.entries(other.prerequisiteOverrides ?? {}).every(
+          ([key, id]) => journey.prerequisiteOverrides?.[key] === id,
         ),
     );
     if (parentJourney) flow.parentFlowId = parentJourney.id;

@@ -16,8 +16,8 @@
         "content": {
           "application/hal+json": {
             "examples": {
-              "route_read_proposal_package_standard-package_offer_1": {
-                "$ref": "../components/examples/route_read_proposal_package_standard-package_offer_1_f3c6fa834413.json"
+              "route_read_proposal_package_standard-package-package-offering_offer_1": {
+                "$ref": "../components/examples/route_read_proposal_package_standard-package-package-offering_offer_1_3aa4443d2d15.json"
               }
             },
             "schema": {

@@ -241,12 +241,12 @@ it('discovers a revised proposal from the same RFP once the first proposal passe
     const [brief, discovery, first, rediscovery, revised] =
       session.snapshot().steps;
     expect(rediscovery).toMatchObject({
-      ref: 'custom-design#revised-design#discover',
+      ref: 'custom-design-custom-design-bidding#revised-design#discover',
       dependencies: expect.arrayContaining([brief!.ref, first!.ref]),
       navigation: { kind: 'follow-location', fromStepRef: brief!.ref },
     });
     expect(revised).toMatchObject({
-      ref: 'custom-design#revised-design',
+      ref: 'custom-design-custom-design-bidding#revised-design',
       navigation: {
         kind: 'follow-hal',
         fromStepRef: rediscovery!.ref,

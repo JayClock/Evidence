@@ -249,8 +249,18 @@ it('runs HAL exports against a monolith, a split gateway, and scoped HTTP depend
       sourceRef === '61cc152a-7cfe-57ec-8c7c-b8e09b22707e' &&
       targetRef === 'ed7c77a1-dbb8-5462-8851-451e6cb24b07',
   )!.sourceCardinality = { min: 0, max: 'many' };
-  for (const step of story!.steps) step.sequence += 2;
-  story!.steps[0]!.basedOn = ['offered'];
+  const channel = document.entities.find(
+    ({ category, kind }) => category === 'context' && kind === 'pre_contract',
+  )!;
+  const negotiation = {
+    ...story!,
+    id: 'negotiation',
+    primaryContextRef: channel.id,
+    steps: [] as NonNullable<typeof story>['steps'],
+  };
+  document.stories.push(negotiation);
+  story!.prerequisites = [{ storyId: negotiation.id }];
+  story!.steps[0]!.basedOn = ['negotiation#offered'];
   story!.steps[0]!.actorRef = '986bcdc0-f51d-533f-9459-786c2c857b0b';
   for (const [id, workObjectRef, actorRef, parent] of [
     [
@@ -266,7 +276,7 @@ it('runs HAL exports against a monolith, a split gateway, and scoped HTTP depend
       'opened',
     ],
   ] as const) {
-    story!.steps.push({
+    negotiation.steps.push({
       id,
       workObjectRef,
       actorRef,
@@ -420,9 +430,13 @@ it('runs HAL exports against a monolith, a split gateway, and scoped HTTP depend
       expect(sliced.passed, JSON.stringify(sliced)).toBe(true);
       expect(
         sliced.steps
-          .filter(({ method }) => method === 'POST')
+          .filter(({ method, flow }) => method === 'POST' && flow === 'payment')
           .map(({ name }) => name),
-      ).toEqual(['payment#opened', 'payment#offered', 'payment#signed']);
+      ).toEqual([
+        'negotiation#opened',
+        'negotiation#offered',
+        'payment#signed',
+      ]);
     },
     { split: true, asynchronous: true },
   );
@@ -473,7 +487,7 @@ it('runs HAL exports against a monolith, a split gateway, and scoped HTTP depend
   ).toEqual(baseline);
 });
 
-it('runs both commodity stories over HTTP with contextual and canonical reads', async () => {
+it('runs commodity stories over HTTP with contextual and canonical reads', async () => {
   const { readAcceptanceSuite } = await import('../../src/suite/io.js');
   const example = fileURLToPath(
     new URL(
@@ -522,6 +536,6 @@ it('runs both commodity stories over HTTP with contextual and canonical reads', 
         ),
     )
   ).flatMap((report) => report.steps);
-  expect(steps.filter(({ method }) => method === 'POST')).toHaveLength(16);
+  expect(steps.filter(({ method }) => method === 'POST')).toHaveLength(18);
   expect(steps.filter((step) => !step.passed)).toEqual([]);
 });

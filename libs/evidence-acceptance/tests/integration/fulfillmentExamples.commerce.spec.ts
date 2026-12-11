@@ -20,9 +20,9 @@ it('signs the same renovation contract from a revised design, a standalone packa
   const { document, snapshot, flow } = await loadExample('home-renovation');
   const custom = flow('custom-design');
   const [house] = custom.domainSeeds;
-  const brief = step(custom, 'custom-design#brief');
+  const brief = step(custom, 'custom-design-custom-design-bidding#brief');
   expect(house).toMatchObject({
-    ref: 'custom-design#register-house',
+    ref: 'custom-design-custom-design-bidding#register-house',
     path: '/houses/house-18',
     values: { id: 'house-18' },
   });
@@ -40,7 +40,9 @@ it('signs the same renovation contract from a revised design, a standalone packa
     allowedPartyRoleRefs: [],
   });
   expect(snapshot.openapi.paths['/houses']?.post).toBeUndefined();
-  const parent = document.stories.find(({ id }) => id === 'custom-design')!;
+  const parent = document.stories.find(
+    ({ id }) => id === 'custom-design-custom-design-bidding',
+  )!;
   const authoredBrief = parent.steps[0]!;
   const branch = projectAcceptanceTests(
     {
@@ -58,7 +60,7 @@ it('signs the same renovation contract from a revised design, a standalone packa
             {
               ...parent.steps[1]!,
               sequence: 1,
-              basedOn: ['custom-design#brief'],
+              basedOn: ['custom-design-custom-design-bidding#brief'],
             },
           ],
         },
@@ -87,7 +89,8 @@ it('signs the same renovation contract from a revised design, a standalone packa
     )?.[0],
   );
   expect(selected.inputs).toMatchObject({
-    design_brief_id: step(custom, 'custom-design#brief').generatedId,
+    design_brief_id: step(custom, 'custom-design-custom-design-bidding#brief')
+      .generatedId,
     selected_offer_id: proposals[1]!.generatedId,
   });
   expect(document.relationships).toContainEqual(
@@ -243,15 +246,16 @@ it('signs commodity orders directly and from a quotation while keeping the total
   }
   const quoted = flow('order-from-quotation');
   expect(
-    step(quoted, 'order-from-quotation#quote').assertions[
-      '$["quoted_total_minor"]'
-    ],
+    step(quoted, 'order-from-quotation-procurement-negotiation#quote')
+      .assertions['$["quoted_total_minor"]'],
   ).toBe(15000);
   expect(
-    step(quoted, 'order-from-quotation#inquire').assertions['$["expired_at"]'],
+    step(quoted, 'order-from-quotation-procurement-negotiation#inquire')
+      .assertions['$["expired_at"]'],
   ).toBe('2026-07-05T09:00:00Z');
   expect(
-    step(quoted, 'order-from-quotation#quote').assertions['$["expired_at"]'],
+    step(quoted, 'order-from-quotation-procurement-negotiation#quote')
+      .assertions['$["expired_at"]'],
   ).toBe('2026-07-04T11:00:00Z');
 });
 
@@ -379,9 +383,16 @@ it('runs all renovation stories against the published HTTP contracts', async () 
       ['started', 'rule.start-work-completed'],
       ['accepted', 'rule.handover-completed'],
     ]) {
-      expect(
-        scenario.find(({ ref }) => ref === `${flow.id}#${stepId}`)?.rules,
-      ).toContainEqual(expect.objectContaining({ ruleRef, value: true }));
+      const result = scenario.find(({ ref }) => ref === `${flow.id}#${stepId}`);
+      if (
+        !document.stories
+          .find(({ id }) => id === flow.id)
+          ?.steps.some(({ id }) => id === stepId)
+      )
+        continue;
+      expect(result?.rules).toContainEqual(
+        expect.objectContaining({ ruleRef, value: true }),
+      );
     }
     const { steps: results } = await runScopedStubFixture(
       { workspaceRoot: renovation, suitePath },

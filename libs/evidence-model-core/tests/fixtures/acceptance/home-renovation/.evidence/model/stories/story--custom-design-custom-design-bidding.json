@@ -22,7 +22,7 @@
       "workObjectRef": "cac2a808-316a-5b13-a943-8b414b06b0f9",
       "targetActorRef": "add85db1-ef8e-5043-95e0-8f73932cdf00",
       "asOf": "2026-04-01T09:00:00Z",
-      "basedOn": ["custom-design#register-house"],
+      "basedOn": ["register-house"],
       "values": {
         "id": "custom-design-brief",
         "work_scope": "厨房与卫生间翻新",
@@ -31,7 +31,7 @@
       },
       "pathParameters": {
         "houseId": {
-          "stepRef": "custom-design#register-house",
+          "stepRef": "register-house",
           "jsonpath": "$.id"
         }
       },

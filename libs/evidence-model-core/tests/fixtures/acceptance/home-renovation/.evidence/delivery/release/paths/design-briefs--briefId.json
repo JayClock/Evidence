@@ -16,8 +16,8 @@
         "content": {
           "application/hal+json": {
             "examples": {
-              "route_read_rfp_design-brief_custom-design_brief_1": {
-                "$ref": "../components/examples/route_read_rfp_design-brief_custom-design_brief_1_88e75aaf1ae6.json"
+              "route_read_rfp_design-brief_custom-design-custom-design-bidding_brief_1": {
+                "$ref": "../components/examples/route_read_rfp_design-brief_custom-design-custom-design-bidding_brief_1_83751515936a.json"
               }
             },
             "schema": {

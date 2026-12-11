@@ -16,11 +16,11 @@
         "content": {
           "application/hal+json": {
             "examples": {
-              "route_list_proposal_design_custom-design_first-design_1": {
-                "$ref": "../components/examples/route_list_proposal_design_custom-design_first-design_1_25cc663fb6c7.json"
+              "route_list_proposal_design_custom-design-custom-design-bidding_first-design_1": {
+                "$ref": "../components/examples/route_list_proposal_design_custom-design-custom-design-bidding_first-design_1_fa7724e6d1c3.json"
               },
-              "route_list_proposal_design_custom-design_revised-design_2": {
-                "$ref": "../components/examples/route_list_proposal_design_custom-design_revised-design_2_9adf4e799965.json"
+              "route_list_proposal_design_custom-design-custom-design-bidding_revised-design_2": {
+                "$ref": "../components/examples/route_list_proposal_design_custom-design-custom-design-bidding_revised-design_2_ffe2224def6f.json"
               }
             },
             "schema": {
@@ -106,11 +106,11 @@
       "content": {
         "application/json": {
           "examples": {
-            "route_propose_proposal_design_custom-design_first-design_1": {
-              "$ref": "../components/examples/route_propose_proposal_design_custom-design_first-design_1_8b28c36b4f51.json"
+            "route_propose_proposal_design_custom-design-custom-design-bidding_first-design_1": {
+              "$ref": "../components/examples/route_propose_proposal_design_custom-design-custom-design-bidding_first-design_1_650cc00c0134.json"
             },
-            "route_propose_proposal_design_custom-design_revised-design_2": {
-              "$ref": "../components/examples/route_propose_proposal_design_custom-design_revised-design_2_420897884dac.json"
+            "route_propose_proposal_design_custom-design-custom-design-bidding_revised-design_2": {
+              "$ref": "../components/examples/route_propose_proposal_design_custom-design-custom-design-bidding_revised-design_2_521a68494891.json"
             }
           },
           "schema": {
@@ -150,11 +150,11 @@
         "content": {
           "application/hal+json": {
             "examples": {
-              "route_propose_proposal_design_custom-design_first-design_1": {
-                "$ref": "../components/examples/route_propose_proposal_design_custom-design_first-design_1_c34f7683c3b4.json"
+              "route_propose_proposal_design_custom-design-custom-design-bidding_first-design_1": {
+                "$ref": "../components/examples/route_propose_proposal_design_custom-design-custom-design-bidding_first-design_1_3da7062fca73.json"
               },
-              "route_propose_proposal_design_custom-design_revised-design_2": {
-                "$ref": "../components/examples/route_propose_proposal_design_custom-design_revised-design_2_ed0c6f507ee4.json"
+              "route_propose_proposal_design_custom-design-custom-design-bidding_revised-design_2": {
+                "$ref": "../components/examples/route_propose_proposal_design_custom-design-custom-design-bidding_revised-design_2_fc9e210aef07.json"
               }
             },
             "schema": {
