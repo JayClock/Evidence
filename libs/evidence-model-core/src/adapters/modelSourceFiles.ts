@@ -1,5 +1,5 @@
 import {
-  FM_SCHEMA_VERSION,
+  DomainModelManifestSchema,
   EntityIdSchema,
   EntityKeySchema,
   createEmptyDomainModel,
@@ -14,7 +14,6 @@ import {
 } from '@evidence/schema';
 
 export const MODEL_MANIFEST_PATH = 'model.json';
-export const MODEL_VERSION_ISSUE_CODE = 'model.schema-version';
 
 /** Trees that hold model sources and are therefore rewritten by the adapter. */
 export const MODEL_SOURCE_TREES = [
@@ -341,12 +340,14 @@ export function parseModelSourceFiles(
     });
   } else {
     document.manifest = manifest;
-    if (manifest.schemaVersion !== FM_SCHEMA_VERSION)
-      issues.push({
-        path: MODEL_MANIFEST_PATH,
-        code: MODEL_VERSION_ISSUE_CODE,
-        message: `FM schemaVersion must be '${FM_SCHEMA_VERSION}', found ${JSON.stringify(manifest.schemaVersion)}. Split stories by context and use prerequisites or journey role bindings to compose them.`,
-      });
+    if (options.validate !== true) {
+      const result = DomainModelManifestSchema.safeParse(manifest);
+      if (!result.success) {
+        for (const issue of result.error.issues) {
+          issues.push({ path: MODEL_MANIFEST_PATH, message: issue.message });
+        }
+      }
+    }
   }
 
   if (options.validate === true) {

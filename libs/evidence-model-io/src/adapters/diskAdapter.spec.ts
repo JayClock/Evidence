@@ -223,9 +223,7 @@ describe('writeModelDirectory', () => {
       'id',
       'name',
       'ruleLanguage',
-      'schemaVersion',
       'type',
-      'version',
     ]);
   });
 

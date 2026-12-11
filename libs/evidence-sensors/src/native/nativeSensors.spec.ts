@@ -66,7 +66,6 @@ describe('runNativeFmCheck', () => {
     });
 
     expect(report).toMatchObject({
-      checkVersion: 6,
       valid: true,
       consistent: true,
       complete: true,
@@ -87,7 +86,6 @@ describe('runNativeKeyDataAudit', () => {
     const report = runNativeKeyDataAudit(sources.model, traceability);
 
     expect(report).toEqual({
-      checkVersion: 1,
       valid: true,
       modelId: 'traceable-subscription',
       keyDataCount: 14,
@@ -184,7 +182,7 @@ describe('checkNativeStageGate', () => {
 
     const unbounded = checkNativeStageGate({
       target: 'api',
-      fmCheck: { ...report, checkVersion: 4 },
+      fmCheck: report,
       scopes: [],
     });
 
@@ -192,7 +190,6 @@ describe('checkNativeStageGate', () => {
     expect(unbounded.errors).toEqual(
       expect.arrayContaining([
         'no scope supplied; downstream never consumes an unbounded model',
-        'FM check contract is not version 6: 4',
       ]),
     );
   });

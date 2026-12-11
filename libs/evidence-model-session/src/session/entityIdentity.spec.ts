@@ -52,12 +52,6 @@ describe('FM entity identities', () => {
   it('keeps UUID and business-key grammars separate and rejects duplicate ids or keys', () => {
     const document = model();
     expect(DomainModelDocumentSchema.safeParse(document).success).toBe(true);
-    expect(
-      DomainModelDocumentSchema.safeParse({
-        ...document,
-        manifest: { ...document.manifest, schemaVersion: '8.0' },
-      }).success,
-    ).toBe(false);
     expect(DomainIdSchema.safeParse(existing).success).toBe(false);
     for (const invalid of [
       `role.${existing}`,

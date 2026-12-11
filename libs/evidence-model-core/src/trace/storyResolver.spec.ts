@@ -73,7 +73,7 @@ it('binds identities and their echoes to the correct nested alias', () => {
   expect(steps.get('batch/second#request')!.agreement_id).toBe(second);
 });
 
-it('pins the fingerprints of v9 evidence steps', () => {
+it('pins the fingerprints of evidence steps', () => {
   const model = createProcurementModel();
   model.stories.push(createPaymentStory());
   const [flow] = resolveStoryTraces(model);

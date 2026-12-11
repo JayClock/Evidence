@@ -57,7 +57,6 @@ export const runNativeKeyDataAudit = (
     .sort((left, right) => left.path.localeCompare(right.path));
 
   return {
-    checkVersion: 1,
     valid: true,
     modelId: model.manifest.id,
     keyDataCount: ledger.entries.length,

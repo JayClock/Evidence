@@ -1,5 +1,4 @@
 import {
-  FM_SCHEMA_VERSION,
   isAttributeSourceReference,
   type AttributeAST,
   type DomainModelDocument,
@@ -64,7 +63,6 @@ export interface TraceabilityConstraint {
 }
 
 export interface TraceabilityDocument {
-  schemaVersion: typeof FM_SCHEMA_VERSION;
   modelId: unknown;
   nodes: readonly TraceabilityNode[];
   edges: readonly TraceabilityEdge[];
@@ -464,7 +462,6 @@ export const analyzeTraceability = (
   return {
     advisories: [...sourceWarnings.values()],
     document: {
-      schemaVersion: FM_SCHEMA_VERSION,
       modelId: model.manifest.id,
       nodes: [...nodes].sort((left, right) =>
         left.path.localeCompare(right.path),

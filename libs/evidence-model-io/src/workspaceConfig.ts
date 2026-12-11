@@ -27,7 +27,7 @@ export function resolveWorkspaceConfig(
     [issue.path.join('.') || 'config', issue.message].join(' '),
   );
   throw new Error(
-    `WORKSPACE_CONFIG_INVALID: .evidence/config.json requires version 2: ${issues.join('; ')}`,
+    `WORKSPACE_CONFIG_INVALID: .evidence/config.json: ${issues.join('; ')}`,
     { cause: parsed.error },
   );
 }
@@ -41,7 +41,7 @@ export function parseWorkspaceConfig(raw: unknown): WorkspaceConfig {
 export function readWorkspaceConfig(rootPath: string): WorkspaceConfig {
   const { root, config } = workspacePaths(rootPath);
   const bytes = readWorkspaceFile(root, config);
-  if (!bytes) return { version: 2 };
+  if (!bytes) return {};
   try {
     return parseWorkspaceConfig(JSON.parse(bytes.toString('utf8')));
   } catch (error) {

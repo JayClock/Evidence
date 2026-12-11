@@ -13,10 +13,8 @@ import {
 const document = (): DomainModelDocument => ({
   manifest: {
     type: 'fm_model',
-    schemaVersion: '13.0',
     id: 'cel-candidates',
     name: 'CEL 候选夹具（CEL Candidates Fixture）',
-    version: '1.0.0',
     ruleLanguage: 'CEL',
     entryContextRefs: ['e0d0675e-06b3-5915-af89-0107287723fe'],
   },

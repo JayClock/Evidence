@@ -143,7 +143,7 @@ describe('serializeDomainModel', () => {
 });
 
 describe('parseModelSourceFiles', () => {
-  it('round-trips a story and diagnoses earlier schema versions', () => {
+  it('round-trips a story and diagnoses unrecognized manifest fields', () => {
     const model = createProcurementModel();
     model.stories.push({
       type: 'story',
@@ -185,11 +185,11 @@ describe('parseModelSourceFiles', () => {
     });
     files[0]!.content = JSON.stringify({
       ...model.manifest,
-      schemaVersion: '8.0',
+      version: '1.0.0',
     });
-    expect(parseModelSourceFiles(files).issues[0]?.code).toBe(
-      'model.schema-version',
-    );
+    expect(parseModelSourceFiles(files).issues).toEqual([
+      { path: 'model.json', message: 'Unrecognized key: "version"' },
+    ]);
   });
 
   it('round-trips a serialized model', () => {
@@ -243,7 +243,7 @@ describe('parseModelSourceFiles', () => {
     );
   });
 
-  it('checks v9 entity identity even without full document validation', () => {
+  it('checks entity identity even without full document validation', () => {
     const files = serializeDomainModel(createProcurementModel());
     const entity = JSON.parse(files[1]!.content);
     const { issues } = parseModelSourceFiles([

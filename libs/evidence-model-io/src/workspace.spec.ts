@@ -15,6 +15,7 @@ import {
   findWorkspace,
   initializeWorkspace,
   openWorkspace,
+  parseDeliverySelection,
   readWorkspaceFile,
   workspacePaths,
 } from './workspace.js';
@@ -27,6 +28,15 @@ beforeEach(async () => {
 });
 afterEach(async () => {
   await rm(root, { recursive: true, force: true });
+});
+
+it('normalizes route selections and rejects fields outside the selection contract', () => {
+  expect(
+    parseDeliverySelection({ selectedOptionalRouteIds: ['b', 'a', 'b'] }),
+  ).toEqual({ selectedOptionalRouteIds: ['a', 'b'] });
+  expect(() =>
+    parseDeliverySelection({ selectedOptionalRouteIds: [], extra: true }),
+  ).toThrow('API_SELECTION_INVALID');
 });
 
 it('resolves workspace and model operands and rejects a redirected release', async () => {
@@ -71,7 +81,7 @@ it('initializes a non-empty directory without touching its contents and discover
   await writeFile(sentinel, 'code');
   const paths = await initializeWorkspace(root, createEmptyDomainModel());
   expect(findWorkspace(child)).toEqual(openWorkspace(root));
-  expect(await readFile(paths.config, 'utf8')).toBe('{"version":2}\n');
+  expect(await readFile(paths.config, 'utf8')).toBe('{}\n');
   expect(
     await readFile(path.join(paths.evidence, '.gitignore'), 'utf8'),
   ).toContain('/cache/');

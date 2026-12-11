@@ -5,17 +5,12 @@ import {
   readModelRoot,
   readModelRootBytes,
 } from '../../tests/support/modelRoot.js';
-import {
-  buildFmCheckReport,
-  evaluateFmCheckContract,
-  FM_CHECK_VERSION,
-} from './fmCheck.js';
+import { buildFmCheckReport, evaluateFmCheckContract } from './fmCheck.js';
 import { digestOf } from './modelDigest.js';
 import { analyzeTraceability } from './traceability.js';
 
 describe('evaluateFmCheckContract', () => {
   const ready = {
-    checkVersion: FM_CHECK_VERSION,
     consistent: true,
     complete: true,
     valid: true,
@@ -45,7 +40,6 @@ describe('evaluateFmCheckContract', () => {
 
   it.each([
     null,
-    { ...ready, checkVersion: 4 },
     { ...ready, consistent: false },
     { ...ready, complete: null },
     { ...ready, inputChanged: true },
@@ -99,7 +93,6 @@ describe('buildFmCheckReport', () => {
     const { report } = await check('valid-traceable-subscription');
 
     expect(report).toMatchObject({
-      checkVersion: FM_CHECK_VERSION,
       valid: true,
       consistent: true,
       complete: null,
@@ -186,7 +179,6 @@ describe('buildFmCheckReport', () => {
       scopeRefs: ['96f16a76-8ee3-583d-a94a-b482dd97066e'],
     });
     expect(report).toMatchObject({
-      checkVersion: 6,
       valid: true,
       consistent: true,
       complete: true,

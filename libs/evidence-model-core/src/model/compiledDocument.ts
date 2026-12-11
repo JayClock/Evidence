@@ -1,4 +1,3 @@
-import { FM_SCHEMA_VERSION } from '@evidence/schema';
 import type { DomainModelDocument } from '@evidence/schema';
 
 /**
@@ -9,7 +8,6 @@ import type { DomainModelDocument } from '@evidence/schema';
  * hand the next stage the same arrays and a diff only shows real changes.
  */
 export interface CompiledModelDocument {
-  schemaVersion: string;
   model: DomainModelDocument['manifest'];
   entities: DomainModelDocument['entities'];
   relationships: DomainModelDocument['relationships'];
@@ -27,7 +25,6 @@ const byId = <TItem extends { id: string }>(items: readonly TItem[]): TItem[] =>
 export const compiledDocument = (
   model: DomainModelDocument,
 ): CompiledModelDocument => ({
-  schemaVersion: FM_SCHEMA_VERSION,
   model: model.manifest,
   entities: byId(model.entities),
   relationships: byId(model.relationships),

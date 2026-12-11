@@ -8,7 +8,7 @@ import {
  *
  * The gate consumes a *saved* FM check report, not the live model: it is the
  * moment a scope stops being under discussion and becomes something a contract
- * can be derived from. It refuses any report that is not contract version 6.
+ * can be derived from using the checked scopes and digest.
  */
 
 const unique = <TItem>(values: readonly TItem[]): TItem[] => [

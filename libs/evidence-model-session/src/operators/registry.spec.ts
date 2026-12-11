@@ -511,7 +511,6 @@ it('updates and clears root-level metadata without changing manifest identity', 
     input: {
       entryContextRefs,
       name: 'Renamed',
-      version: '2.0.0',
       description: 'Summary',
       readme: '# Notes',
     },
@@ -520,7 +519,6 @@ it('updates and clears root-level metadata without changing manifest identity', 
     ...model.manifest,
     entryContextRefs,
     name: 'Renamed',
-    version: '2.0.0',
     description: 'Summary',
   });
   expect(edit.document.readme).toBe('# Notes');

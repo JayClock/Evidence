@@ -382,7 +382,6 @@ export function createProcurementModel(): DomainModelDocument {
     ...createEmptyDomainModel({
       id: 'procurement-core',
       name: '采购履约核心模型',
-      version: '1.0.0',
       entryContextRefs: [
         'e0d0675e-06b3-5915-af89-0107287723fe',
         '2da449be-a588-5bae-a003-e992e75c00de',

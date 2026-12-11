@@ -7,10 +7,8 @@ import { buildKeyDataLedger, keyDataEntryOf } from './keyDataLedger.js';
 const document = (): DomainModelDocument => ({
   manifest: {
     type: 'fm_model',
-    schemaVersion: '13.0',
     id: 'key-data-ledger',
     name: '关键数据夹具（Key Data Fixture）',
-    version: '1.0.0',
     ruleLanguage: 'CEL',
     entryContextRefs: ['e0d0675e-06b3-5915-af89-0107287723fe'],
   },

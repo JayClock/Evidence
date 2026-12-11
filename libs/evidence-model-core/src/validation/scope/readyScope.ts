@@ -3,7 +3,6 @@ import { selectScope } from './scopeSelection.js';
 
 /** Everything a successful FM check report has to prove before delivery. */
 export interface ReadyScopeReport {
-  checkVersion?: unknown;
   consistent?: unknown;
   complete?: unknown;
   valid?: unknown;
@@ -38,7 +37,6 @@ export const readyScope = (
   report: ReadyScopeReport,
 ): DomainModelDocument => {
   const ready =
-    report.checkVersion === 6 &&
     report.consistent === true &&
     report.complete === true &&
     report.valid === true &&

@@ -57,7 +57,6 @@ describe('createSensorsEngine', () => {
     writeFileSync(
       path.join(root, '.evidence/delivery/selection.json'),
       JSON.stringify({
-        schemaVersion: '1.0',
         selectedOptionalRouteIds: [route.id],
       }),
     );

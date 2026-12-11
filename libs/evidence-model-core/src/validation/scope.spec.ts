@@ -35,7 +35,7 @@ const load = async (name: string) => {
   return { document };
 };
 
-describe('model hand-off report v6', () => {
+describe('model hand-off report', () => {
   it('accepts static completeness without claiming to have executed backend tests', async () => {
     const { document } = await load('valid-traceable-subscription');
     const { report } = buildFmCheckReport({
@@ -43,10 +43,9 @@ describe('model hand-off report v6', () => {
       scopeRefs: ['96f16a76-8ee3-583d-a94a-b482dd97066e'],
     });
     expect(report.valid).toBe(true);
-    expect(report.checkVersion).toBe(6);
     expect(report).not.toHaveProperty('simulationPassed');
     expect(readyScope(document, report).entities.length).toBeGreaterThan(0);
-    expect(() => readyScope(document, { ...report, checkVersion: 5 })).toThrow(
+    expect(() => readyScope(document, { ...report, complete: null })).toThrow(
       'successful scope completeness',
     );
   });

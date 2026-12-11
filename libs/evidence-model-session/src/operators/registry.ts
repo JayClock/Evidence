@@ -17,7 +17,6 @@ import {
   EntityCreationSchema,
   EvidenceStageSchema,
   FulfillmentActionSchema,
-  ModelVersionSchema,
   NamedEntitySchema,
   RelationshipFlowKindSchema,
   RelationshipKindSchema,
@@ -168,18 +167,14 @@ const definitions = [
     name: 'update_model_manifest',
     label: '更新模型资料',
     description:
-      '更新模型名称、版本、简介、入口上下文或 README。description 和 readme 传 null 可清除。',
+      '更新模型名称、简介、入口上下文或 README。description 和 readme 传 null 可清除。',
     inputSchema: z.strictObject({
       name: nonEmptyText.optional(),
-      version: ModelVersionSchema.optional(),
       description: nonEmptyText.nullish(),
       entryContextRefs: z.array(EntityIdSchema).optional(),
       readme: z.string().nullish(),
     }),
-    apply: (
-      draft,
-      { name, version, description, entryContextRefs, readme },
-    ) => {
+    apply: (draft, { name, description, entryContextRefs, readme }) => {
       if (entryContextRefs !== undefined) {
         if (new Set(entryContextRefs).size !== entryContextRefs.length)
           fail('manifest.entryContextRefs.duplicate', '入口上下文不能重复。');
@@ -187,7 +182,6 @@ const definitions = [
         draft.manifest.entryContextRefs = entryContextRefs;
       }
       if (name !== undefined) draft.manifest.name = name;
-      if (version !== undefined) draft.manifest.version = version;
       if (description === null) delete draft.manifest.description;
       else if (description !== undefined)
         draft.manifest.description = description;

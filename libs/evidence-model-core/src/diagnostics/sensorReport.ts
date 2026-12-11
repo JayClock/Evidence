@@ -104,7 +104,6 @@ export type FmCheckIssuesInput = Partial<
   Pick<
     FmCheckReport,
     | 'modelDigest'
-    | 'checkVersion'
     | 'valid'
     | 'consistent'
     | 'complete'
@@ -118,7 +117,6 @@ export type FmCheckIssuesInput = Partial<
 
 /** The key data audit report. */
 export interface KeyDataAuditReport {
-  checkVersion?: number;
   valid?: boolean;
   modelId?: unknown;
   keyDataCount?: number;

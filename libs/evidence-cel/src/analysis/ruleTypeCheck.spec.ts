@@ -9,7 +9,6 @@ const CONTEXT_ID = '5dd237a9-522f-5abd-aa26-5faf5610fba9';
 const model = createEmptyDomainModel({
   id: 'type-check-demo',
   name: 'Type Check Demo',
-  version: '1.0.0',
   entryContextRefs: [],
 });
 

@@ -5,7 +5,6 @@ import { evaluateRuleOnExample } from './exampleEvaluator.js';
 const model = createEmptyDomainModel({
   id: 'example',
   name: 'Example',
-  version: '1.0.0',
   entryContextRefs: [],
 });
 model.entities.push({

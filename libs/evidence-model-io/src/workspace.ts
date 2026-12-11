@@ -5,7 +5,7 @@ import { mkdir, rename, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { MODEL_MANIFEST_PATH } from '@evidence/model-core';
 import type { DomainModelDocument } from '@evidence/schema';
-import type { ZodType } from 'zod';
+import { z, type ZodType } from 'zod';
 import { writeModelDirectory } from './adapters/diskAdapter.js';
 import {
   readWorkspaceConfig,
@@ -63,30 +63,19 @@ export function workspacePaths(rootPath: string) {
   };
 }
 
-export interface ApiSelectionDocument {
-  schemaVersion: '1.0';
-  selectedOptionalRouteIds: readonly string[];
-}
+const deliverySelectionSchema = z.strictObject({
+  selectedOptionalRouteIds: z.array(z.string().min(1)).readonly(),
+});
+
+export type ApiSelectionDocument = z.infer<typeof deliverySelectionSchema>;
 
 export function parseDeliverySelection(value: unknown): ApiSelectionDocument {
-  if (
-    !value ||
-    typeof value !== 'object' ||
-    !('schemaVersion' in value) ||
-    value.schemaVersion !== '1.0' ||
-    !('selectedOptionalRouteIds' in value) ||
-    !Array.isArray(value.selectedOptionalRouteIds) ||
-    !value.selectedOptionalRouteIds.every(
-      (id: unknown) => typeof id === 'string' && id.length > 0,
-    )
-  )
-    throw new Error(
-      'API_SELECTION_INVALID: expected schemaVersion 1.0 and selectedOptionalRouteIds',
-    );
+  const parsed = deliverySelectionSchema.safeParse(value);
+  if (!parsed.success)
+    throw new Error('API_SELECTION_INVALID: expected selectedOptionalRouteIds');
   return {
-    schemaVersion: '1.0',
     selectedOptionalRouteIds: [
-      ...new Set<string>(value.selectedOptionalRouteIds),
+      ...new Set(parsed.data.selectedOptionalRouteIds),
     ].sort(),
   };
 }
@@ -95,7 +84,7 @@ export function readDeliverySelection(root: string): ApiSelectionDocument {
   const { deliverySelection } = workspacePaths(root);
   const value = readWorkspaceJson(root, deliverySelection);
   return value === undefined
-    ? { schemaVersion: '1.0', selectedOptionalRouteIds: [] }
+    ? { selectedOptionalRouteIds: [] }
     : parseDeliverySelection(value);
 }
 
@@ -105,7 +94,7 @@ export function configForModelDirectory(modelDirectory: string) {
   return resolveWorkspaceConfig(
     paths.model === path.resolve(modelDirectory)
       ? readWorkspaceConfig(paths.root)
-      : { version: 2 },
+      : {},
   );
 }
 
@@ -290,7 +279,7 @@ export async function writeWorkspaceFile(
 export async function initializeWorkspace(
   rootPath: string,
   document: DomainModelDocument,
-  config: WorkspaceConfig = { version: 2 },
+  config: WorkspaceConfig = {},
 ) {
   const paths = resolveDirectory(rootPath);
   if (entryAt(paths.evidence))

@@ -43,6 +43,7 @@ export {
 // L1 Model AST
 export {
   DomainModelDocumentSyntaxSchema,
+  DomainModelManifestSchema,
   createEmptyDomainModel,
   isDomainModelDocumentShape,
   isDomainModelManifest,

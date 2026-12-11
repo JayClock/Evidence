@@ -13,10 +13,7 @@ import {
   type ModelAdvisory,
 } from './lintRules.js';
 
-/** Breaking report contract: static model checks never claim HTTP acceptance. */
-export const FM_CHECK_VERSION = 6;
 export interface FmCheckReport {
-  checkVersion: number;
   valid: boolean;
   consistent: boolean;
   complete: boolean | null;
@@ -48,7 +45,6 @@ const dedupe = (messages: readonly string[]): string[] => [
 ];
 
 const contractFields = [
-  'checkVersion',
   'consistent',
   'complete',
   'valid',
@@ -90,7 +86,6 @@ export function evaluateFmCheckContract(
     contractFields.map((field) => [field, report[field]]),
   );
   const {
-    checkVersion,
     consistent,
     complete,
     valid,
@@ -102,11 +97,6 @@ export function evaluateFmCheckContract(
     modelDigest,
   } = evidence;
   const errors: string[] = [];
-  if (checkVersion !== FM_CHECK_VERSION) {
-    errors.push(
-      `FM check contract is not version ${FM_CHECK_VERSION}: ${JSON.stringify(checkVersion)}`,
-    );
-  }
   if (consistent !== true)
     errors.push('FM check did not report consistent: true');
   if (complete !== true && (options.requireComplete || complete !== null)) {
@@ -188,7 +178,6 @@ export const buildFmCheckReport = (request: FmCheckRequest): FmCheckOutcome => {
     scopeRefs === undefined ? null : gaps.length === 0 && consistent;
   return {
     report: {
-      checkVersion: FM_CHECK_VERSION,
       valid: errors.length === 0 && complete !== false,
       consistent,
       complete,

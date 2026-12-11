@@ -14,10 +14,8 @@ import { ModelMutationError } from './errors.js';
 const baseDocument = (): DomainModelDocument => ({
   manifest: {
     type: 'fm_model',
-    schemaVersion: '13.0',
     id: 'attribute-commands',
     name: '属性命令夹具（Attribute Commands Fixture）',
-    version: '1.0.0',
     ruleLanguage: 'CEL',
     entryContextRefs: ['e0d0675e-06b3-5915-af89-0107287723fe'],
   },
