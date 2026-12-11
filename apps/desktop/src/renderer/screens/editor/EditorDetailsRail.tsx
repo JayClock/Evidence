@@ -146,17 +146,28 @@ export const EditorDetailsRail = ({
           sketch: false,
         });
       };
-  const progress: FlowPrefixProgress | undefined = activeReadiness
-    ? {
-        compiledCount: activeReadiness.compiledPrefixLength,
-        totalCount: activeReadiness.totalSteps,
-        frontierStepSequence: activeReadiness.frontierStepSequence,
-        frontierCategory: activeReadiness.frontierCategory,
-        modelingReadyPrefixLength: activeReadiness.modelingReadyPrefixLength,
-      }
-    : debugFlowId && !story.stale && story.projection?.flowId === debugFlowId
-      ? story.projection.prefixProgress
+  const currentProjection =
+    debugFlowId && !story.stale && story.projection?.flowId === debugFlowId
+      ? story.projection
       : undefined;
+  const projectedProgress = currentProjection?.prefixProgress;
+  // The story projection also knows about static modeling gaps that should
+  // take precedence over drafting example data at a zero-step frontier.
+  const progress: FlowPrefixProgress | undefined =
+    activeReadiness &&
+    !(
+      activeReadiness.compiledPrefixLength === 0 &&
+      projectedProgress?.compiledCount === 0 &&
+      projectedProgress.frontierCategory !== undefined
+    )
+      ? {
+          compiledCount: activeReadiness.compiledPrefixLength,
+          totalCount: activeReadiness.totalSteps,
+          frontierStepSequence: activeReadiness.frontierStepSequence,
+          frontierCategory: activeReadiness.frontierCategory,
+          modelingReadyPrefixLength: activeReadiness.modelingReadyPrefixLength,
+        }
+      : projectedProgress;
   const targetEntityId = entityId ?? activeEntity;
   const targetBinding =
     activeBinding?.workObjectRef === targetEntityId
@@ -306,10 +317,18 @@ export const EditorDetailsRail = ({
           guidance={{
             progress,
             atOrBeyondFrontier,
-            frontierGaps: activeReadiness?.steps
-              .find(({ stepSequence }) => stepSequence === frontier)
-              ?.ownGaps.filter(({ category }) => category === 'modeling')
-              .map(({ message }) => message),
+            frontierGaps: [
+              ...(currentProjection?.gapSlots
+                .filter(
+                  ({ stepSequence, category }) =>
+                    stepSequence === frontier && category === 'modeling',
+                )
+                .map(({ label }) => label) ?? []),
+              ...(activeReadiness?.steps
+                .find(({ stepSequence }) => stepSequence === frontier)
+                ?.ownGaps.filter(({ category }) => category === 'modeling')
+                .map(({ message }) => message) ?? []),
+            ],
             previousReadyStep: activeReadiness?.steps.findLast(
               ({ status }) => status === 'compiled',
             )?.stepSequence,

@@ -105,6 +105,10 @@ describe('EditorScreen with product-procurement', () => {
     );
     expect(container.querySelectorAll(cardinalities)).toHaveLength(2);
     expect(screen.getByRole('button', { name: '工程图例' })).toBeVisible();
+    expect(screen.getByRole('region', { name: '链式联调' })).toBeVisible();
+    expect(
+      container.querySelector('[aria-label="业务故事"]'),
+    ).not.toBeInTheDocument();
   });
 
   it('opens the inspector for a canvas node', async () => {

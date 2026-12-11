@@ -31,6 +31,7 @@ import {
 import { createDesktopFixture } from '@evidence/desktop-testing';
 import {
   commandPatch,
+  createReadyChainStoryFixture,
   readyCanvas,
   readyProject,
   selectCanvasFlow,
@@ -220,6 +221,11 @@ describe('Editor playback', () => {
     ).toHaveTextContent('1/1');
     fireEvent.keyDown(window, { key: 'D', shiftKey: true });
     fireEvent.keyDown(window, { key: 'Escape' });
+    expect(screen.getByRole('region', { name: '链式联调' })).toBeVisible();
+    expect(
+      screen.queryByRole('region', { name: '业务故事' }),
+    ).not.toBeInTheDocument();
+    fireEvent.keyDown(window, { key: 'D', shiftKey: true });
     expect(screen.getByRole('group', { name: '当前业务流' })).toBeVisible();
     expect(screen.getByRole('article', { name: '业务单据' })).toHaveTextContent(
       '交付请求',
@@ -326,7 +332,7 @@ describe('Editor playback', () => {
   });
 
   it('shares the engineering rail flow with the FlowDrawer and follows its pinned step', async () => {
-    const document = createDesktopStoryFixture();
+    const document = createReadyChainStoryFixture();
     const primary = document.stories[0]!;
     const branch = {
       ...primary,
@@ -376,8 +382,8 @@ describe('Editor playback', () => {
     const left = within(screen.getByRole('complementary', { name: '业务流' }));
     const right = within(screen.getByRole('region', { name: '链式联调' }));
     const select = await right.findByRole('combobox', { name: '联调业务流' });
-    expect(select).toHaveTextContent(primary.title);
-    chooseOption(select, branch.title);
+    expect(select).toHaveTextContent(`${primary.title}3/3 就绪`);
+    chooseOption(select, /逾期交付.*就绪/);
     expect(left.getByRole('treeitem', { name: /逾期交付/ })).toHaveAttribute(
       'aria-selected',
       'true',
@@ -480,8 +486,11 @@ describe('Editor playback', () => {
     fireEvent.click(screen.getByRole('button', { name: '重新加载' }));
     fireEvent.click(screen.getByRole('button', { name: '放弃修改并重新加载' }));
     expect(
-      await screen.findByRole('region', { name: '业务故事' }),
+      await screen.findByRole('region', { name: '链式联调' }),
     ).toBeVisible();
+    expect(
+      screen.queryByRole('region', { name: '业务故事' }),
+    ).not.toBeInTheDocument();
     expect(
       screen.getByRole('button', { name: '画布工程透视' }),
     ).toHaveAttribute('aria-pressed', 'true');

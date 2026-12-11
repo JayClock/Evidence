@@ -4,6 +4,7 @@ import {
   projectSummary,
 } from '@evidence/desktop-testing/desktopApi';
 import { createDesktopFixture } from '@evidence/desktop-testing';
+import { createDesktopStoryFixture } from '@evidence/desktop-testing/story';
 export { commandPatch } from '@evidence/desktop-testing/desktopApi';
 
 export const readyProject = (document = createDesktopFixture()) =>
@@ -15,6 +16,17 @@ export const readyProject = (document = createDesktopFixture()) =>
       issues: [],
     },
   });
+
+export const createReadyChainStoryFixture = () => {
+  const document = createDesktopStoryFixture();
+  const story = document.stories[0]!;
+  const [contract, request] = story.steps;
+  request!.values.expired_at = '2026-11-12T08:00:00Z';
+  request!.pathParameters = {
+    contractId: { stepRef: `${story.id}#${contract!.id}`, jsonpath: '$.id' },
+  };
+  return document;
+};
 
 export const readyCanvas = () =>
   screen.findByRole('group', { name: '画布工具' });

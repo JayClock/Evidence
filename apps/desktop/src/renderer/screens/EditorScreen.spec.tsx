@@ -24,6 +24,7 @@ import type {
 } from '@evidence/desktop-contracts/chainDebug';
 import { livePreviewOf } from '@evidence/desktop-services';
 import { EditorScreen } from './EditorScreen';
+import { AiConfigurationProvider } from '../state/AiConfiguration';
 import {
   healthyReport,
   installDesktopApi,
@@ -32,9 +33,33 @@ import {
 import { createDesktopFixture } from '@evidence/desktop-testing';
 import {
   commandPatch,
+  createReadyChainStoryFixture,
   readyCanvas,
   readyProject,
 } from '../../../tests/editorScreenFixture';
+
+function stubChainStep(
+  story: ReturnType<typeof createDesktopStoryFixture>['stories'][number],
+) {
+  const first = story.steps[0]!;
+  return {
+    ref: `${story.id}#${first.id}`,
+    routeId: `route.contract.${first.workObjectRef}`,
+    entityId: first.workObjectRef,
+    roleRef: first.actorRef,
+    allowedRoles: [],
+    method: 'POST',
+    path: '/contracts',
+    url: 'http://stub.evidence.invalid/contracts',
+    navigation: { kind: 'entry', path: '/contracts' },
+    dependencies: [],
+    callback: false,
+    inputs: {},
+    variables: {},
+    caseIds: [],
+    receipt: undefined,
+  } satisfies ChainSnapshot['steps'][number];
+}
 
 describe('EditorScreen', () => {
   const modelWithContextRole = () => {
@@ -516,11 +541,12 @@ describe('EditorScreen', () => {
     fireEvent.mouseDown(screen.getByRole('tab', { name: '对象属性' }), {
       button: 0,
     });
-    const surfaces = ['canvas-viewport', 'right-inspector'].map(
-      (region) => container.querySelector(`[data-region="${region}"]`)!,
-    );
+    const surfaces = () =>
+      ['canvas-viewport', 'right-inspector'].map(
+        (region) => container.querySelector(`[data-region="${region}"]`)!,
+      );
     const accent = '.bg-dev-accent[data-evidence-capture-hide]';
-    for (const surface of surfaces) {
+    for (const surface of surfaces()) {
       expect(surface).toHaveClass('bg-background');
       expect(surface.querySelector(accent)).not.toBeInTheDocument();
     }
@@ -529,11 +555,14 @@ describe('EditorScreen', () => {
     fireEvent.keyDown(window, { key: '2', metaKey: true });
     fireEvent.keyDown(window, { key: 'D', shiftKey: true });
     expect(lens()).toHaveAttribute('aria-pressed', 'true');
-    for (const surface of surfaces) {
+    for (const surface of surfaces()) {
       expect(surface).toHaveClass('bg-canvas-dev-bg');
       expect(surface.querySelector(accent)).toHaveClass('h-0.5');
     }
-    expect(screen.getByRole('region', { name: '字段清单' })).toBeVisible();
+    expect(screen.getByRole('region', { name: '链式联调' })).toBeVisible();
+    expect(
+      screen.queryByRole('region', { name: '字段清单' }),
+    ).not.toBeInTheDocument();
     expect(screen.getByLabelText('模型检查结果')).toBeVisible();
     await expect(api.settings.getAppPreferences()).resolves.toMatchObject({
       data: { preferences: { canvasLens: 'engineering' } },
@@ -568,10 +597,210 @@ describe('EditorScreen', () => {
     expect(api.calls.persistence).toHaveLength(0);
   });
 
-  it('switches and edits the chain target from the right drawer', async () => {
-    const document = createDesktopStoryFixture();
+  it('shows a candidate contract during structural walkthrough without starting a session', async () => {
+    const api = readyProject();
+    const route = reviewRoute('candidate-request', 'request', {
+      entityRef: '9f790b4d-f91f-59f1-afa0-5408679f49dd',
+      path: '/delivery-requests',
+    });
+    vi.spyOn(api.projects, 'deliveryLivePreview').mockImplementation(
+      async (input) => {
+        const analysis = await livePreviewOf(input);
+        return {
+          success: true,
+          analysis: {
+            ...analysis,
+            reviewRoutes: analysis.reviewRoutes.filter(
+              ({ entityRef }) => entityRef !== route.entityRef,
+            ),
+            candidateRoutes: [candidateRoute(route, false)],
+          },
+        };
+      },
+    );
+    const start = vi.spyOn(api.chainDebug, 'startSession');
+    const { container } = render(
+      <AiConfigurationProvider>
+        <EditorScreen rootPath="/models/procurement" />
+      </AiConfigurationProvider>,
+    );
+    await readyCanvas();
+    expect(
+      await screen.findByRole('region', { name: '业务故事' }),
+    ).toBeVisible();
+    fireEvent.keyDown(window, { key: 'D', shiftKey: true });
+    fireEvent.click(
+      screen.getByRole('button', { name: '交付请求（履约请求）' }),
+    );
+    const drawer = within(screen.getByRole('region', { name: '链式联调' }));
+    const contract = within(
+      await drawer.findByRole('tabpanel', { name: '契约' }),
+    );
+    expect(
+      container.querySelector('[aria-label="业务故事"]'),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('tablist', { name: '业务步骤详情' }),
+    ).not.toBeInTheDocument();
+    expect(contract.getByText(route.path)).toBeVisible();
+    expect(contract.getByText('候选接口 · 未勾选导出')).toBeVisible();
+    fireEvent.click(
+      contract.getByRole('button', { name: '在交付中心审阅并勾选' }),
+    );
+    fireEvent.keyDown(screen.getByRole('dialog', { name: '交付中枢' }), {
+      key: 'Escape',
+    });
+    fireEvent.keyDown(drawer.getByRole('tab', { name: '正向联调' }), {
+      key: 'Enter',
+    });
+    fireEvent.click(drawer.getByRole('button', { name: 'AI 生成验收场景' }));
+    await waitFor(() =>
+      expect(api.calls.prompt[0]?.text).toContain('create_story'),
+    );
+    expect(
+      drawer.queryByRole('button', { name: '重置会话' }),
+    ).not.toBeInTheDocument();
+    expect(drawer.queryByRole('alert')).not.toBeInTheDocument();
+    expect(start).not.toHaveBeenCalled();
+  });
+
+  it.each(['modeling', 'example'] as const)(
+    'guides a zero-prefix story through its %s gap without starting a session',
+    async (category) => {
+      const document = createReadyChainStoryFixture();
+      const story = document.stories[0]!;
+      const first = story.steps[0]!;
+      delete first.asOf;
+      if (category === 'modeling') {
+        const entity = document.entities.find(
+          ({ id }) => id === first.workObjectRef,
+        )!;
+        entity.attributes = entity.attributes?.filter(
+          ({ timeRole }) => !timeRole,
+        );
+      }
+      const api = readyProject(document);
+      vi.spyOn(api.projects, 'deliveryLivePreview').mockImplementation(
+        async (input) => ({
+          success: true,
+          analysis: await livePreviewOf(input),
+        }),
+      );
+      const start = vi.spyOn(api.chainDebug, 'startSession');
+      render(
+        <AiConfigurationProvider>
+          <EditorScreen rootPath="/models/procurement" />
+        </AiConfigurationProvider>,
+      );
+      await readyCanvas();
+      fireEvent.keyDown(window, { key: 'D', shiftKey: true });
+      const drawer = within(screen.getByRole('region', { name: '链式联调' }));
+      expect(
+        await drawer.findByRole('tabpanel', { name: '契约' }),
+      ).toBeVisible();
+      expect(
+        drawer.getByRole('combobox', { name: '联调业务流' }),
+      ).toHaveTextContent('0/3 待补齐');
+      expect(drawer.getByRole('status')).toHaveTextContent('已就绪 0 / 3 步');
+      expect(
+        drawer.queryByRole('button', { name: /配置联调环境/ }),
+      ).not.toBeInTheDocument();
+      expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+      fireEvent.keyDown(drawer.getByRole('tab', { name: '负向用例' }), {
+        key: 'Enter',
+      });
+      if (category === 'modeling') {
+        fireEvent.click(
+          await drawer.findByRole('button', {
+            name: '退出透视并聚焦第 1 步澄清',
+          }),
+        );
+        expect(
+          screen.getByRole('button', { name: '画布工程透视' }),
+        ).toHaveAttribute('aria-pressed', 'false');
+        expect(
+          await screen.findByRole('article', { name: '业务单据' }),
+        ).toHaveTextContent('采购协议');
+      } else {
+        fireEvent.click(
+          drawer.getByRole('button', { name: '拟定演练数据（推进至第 3 步）' }),
+        );
+        await waitFor(() =>
+          expect(api.calls.prompt[0]?.focus).toMatchObject({
+            kind: 'canvas',
+            rehearsal: { flowId: story.id, fromStep: 1, toStep: 3 },
+          }),
+        );
+      }
+      expect(start).not.toHaveBeenCalled();
+    },
+  );
+
+  it('inspects a step past the frontier and runs the previous compiled step on demand', async () => {
+    const document = createReadyChainStoryFixture();
+    const story = document.stories[0]!;
+    delete story.steps[1]!.asOf;
     const api = readyProject(document);
-    const flowId = document.stories[0]!.id;
+    vi.spyOn(api.projects, 'deliveryLivePreview').mockImplementation(
+      async (input) => ({
+        success: true,
+        analysis: await livePreviewOf(input),
+      }),
+    );
+    const step = stubChainStep(story);
+    const start = vi.spyOn(api.chainDebug, 'startSession').mockResolvedValue({
+      flowId: story.id,
+      steps: [step],
+      caseReceipts: {},
+    });
+    const invoke = vi.spyOn(api.chainDebug, 'invoke');
+    render(<EditorScreen rootPath="/models/procurement" />);
+    await readyCanvas();
+    fireEvent.keyDown(window, { key: 'D', shiftKey: true });
+    const drawer = within(screen.getByRole('region', { name: '链式联调' }));
+    expect(
+      await drawer.findByRole('tabpanel', { name: '正向联调' }),
+    ).toBeVisible();
+    fireEvent.click(
+      screen.getByRole('button', { name: '交付确认（履约确认）' }),
+    );
+    expect(drawer.getByRole('tabpanel', { name: '契约' })).toHaveTextContent(
+      '已导出契约',
+    );
+    expect(drawer.getByRole('status')).toHaveTextContent(
+      '已就绪 1 / 3 步，当前步骤位于验收前沿之后',
+    );
+    expect(
+      drawer.queryByRole('button', { name: /配置联调环境/ }),
+    ).not.toBeInTheDocument();
+    fireEvent.keyDown(drawer.getByRole('tab', { name: '正向联调' }), {
+      key: 'Enter',
+    });
+    fireEvent.click(drawer.getByRole('button', { name: '聚焦前沿第 2 步' }));
+    expect(drawer.getByRole('tabpanel', { name: '契约' })).toHaveTextContent(
+      '只读',
+    );
+    fireEvent.keyDown(drawer.getByRole('tab', { name: '负向用例' }), {
+      key: 'Enter',
+    });
+    fireEvent.click(drawer.getByRole('button', { name: '切到前沿前一步联调' }));
+    const forward = within(drawer.getByRole('tabpanel', { name: '正向联调' }));
+    fireEvent.keyDown(forward.getByRole('button', { name: '▶ 运行' }), {
+      key: 'Enter',
+      metaKey: true,
+    });
+    await waitFor(() =>
+      expect(invoke).toHaveBeenCalledExactlyOnceWith(
+        expect.objectContaining({ stepRef: step.ref }),
+      ),
+    );
+    expect(start).toHaveBeenCalledTimes(1);
+  });
+
+  it('switches and edits the chain target from the right drawer', async () => {
+    const document = createReadyChainStoryFixture();
+    const api = readyProject(document);
+    const story = document.stories[0]!;
     vi.spyOn(api.projects, 'deliveryLivePreview').mockImplementation(
       async (input) => ({
         success: true,
@@ -579,8 +808,8 @@ describe('EditorScreen', () => {
       }),
     );
     api.chainDebug.startSession = vi.fn(async () => ({
-      flowId,
-      steps: [],
+      flowId: story.id,
+      steps: [stubChainStep(story)],
       caseReceipts: {},
     }));
     api.chainDebug.stopSession = vi.fn(async () => undefined);
@@ -588,44 +817,44 @@ describe('EditorScreen', () => {
     await readyCanvas();
     fireEvent.keyDown(window, { key: 'D', shiftKey: true });
     const drawer = within(screen.getByRole('region', { name: '链式联调' }));
-    const environment = drawer.getByRole('button', { name: /配置联调环境/ });
-    expect(environment).toHaveTextContent('内置 Stub');
-    await waitFor(() =>
-      expect(api.chainDebug.startSession).toHaveBeenCalledTimes(1),
-    );
-
-    // jsdom does not implement the native dialog methods.
-    const dialog = drawer.getByRole<HTMLDialogElement>('dialog', {
-      hidden: true,
-    });
-    dialog.showModal = () => {
-      dialog.open = true;
+    const openConfig = async (target: string) => {
+      const environment = await drawer.findByRole('button', {
+        name: `配置联调环境：${target}`,
+      });
+      // jsdom does not implement the native dialog methods.
+      const dialog = drawer.getByRole<HTMLDialogElement>('dialog', {
+        hidden: true,
+      });
+      dialog.showModal = () => {
+        dialog.open = true;
+      };
+      dialog.close = () => {
+        dialog.open = false;
+      };
+      fireEvent.click(environment);
+      expect(
+        drawer.getByRole('dialog', { name: '联调环境配置' }),
+      ).toBeVisible();
+      return within(dialog);
     };
-    dialog.close = () => {
-      dialog.open = false;
-    };
-    fireEvent.click(environment);
-    expect(drawer.getByRole('dialog', { name: '联调环境配置' })).toBeVisible();
-    const config = within(dialog);
-    const stub = config.getByRole('radio', { name: '内置 Stub' });
-    const backend = config.getByRole('radio', { name: '真实后端' });
-    expect(stub).toBeChecked();
-    fireEvent.click(backend);
-    const baseUrl = config.getByLabelText('基础 URL');
-    const mapping = config.getByLabelText(/上下文映射/);
-    const save = config.getByRole('button', { name: '保存环境配置' });
-    fireEvent.change(baseUrl, {
+    let config = await openConfig('内置 Stub');
+    expect(config.getByRole('radio', { name: '内置 Stub' })).toBeChecked();
+    fireEvent.click(config.getByRole('radio', { name: '真实后端' }));
+    const baseUrl = () => config.getByLabelText('基础 URL');
+    const mapping = () => config.getByLabelText(/上下文映射/);
+    const save = () => config.getByRole('button', { name: '保存环境配置' });
+    fireEvent.change(baseUrl(), {
       target: { value: 'https://test.example/?secret=1' },
     });
-    fireEvent.click(save);
+    fireEvent.click(save());
     expect(config.getByRole('alert')).toHaveTextContent('请输入不带凭证');
     expect(api.chainDebug.startSession).toHaveBeenCalledTimes(1);
 
     const url = 'https://test.example/api';
     const stubMap = { [document.stories[0]!.primaryContextRef]: null };
-    fireEvent.change(baseUrl, { target: { value: url } });
-    fireEvent.change(mapping, { target: { value: JSON.stringify(stubMap) } });
-    fireEvent.click(save);
+    fireEvent.change(baseUrl(), { target: { value: url } });
+    fireEvent.change(mapping(), { target: { value: JSON.stringify(stubMap) } });
+    fireEvent.click(save());
     await waitFor(() =>
       expect(api.chainDebug.startSession).toHaveBeenLastCalledWith(
         expect.objectContaining({
@@ -633,24 +862,24 @@ describe('EditorScreen', () => {
         }),
       ),
     );
-    expect(environment).toHaveTextContent(url);
-    fireEvent.click(environment);
-    expect(backend).toBeChecked();
-    expect(baseUrl).toHaveValue(url);
-    expect(mapping).toHaveValue(JSON.stringify(stubMap, null, 2));
+    config = await openConfig(url);
+    expect(config.getByRole('radio', { name: '真实后端' })).toBeChecked();
+    expect(baseUrl()).toHaveValue(url);
+    expect(mapping()).toHaveValue(JSON.stringify(stubMap, null, 2));
     const updatedUrl = 'https://other-test.example';
-    fireEvent.change(baseUrl, { target: { value: updatedUrl } });
+    fireEvent.change(baseUrl(), { target: { value: updatedUrl } });
     fireEvent.click(config.getByRole('button', { name: '取消' }));
-    fireEvent.click(environment);
-    expect(baseUrl).toHaveValue(url);
-    fireEvent.change(baseUrl, { target: { value: updatedUrl } });
-    fireEvent.click(save);
-    await waitFor(() => expect(environment).toHaveTextContent(updatedUrl));
+    config = await openConfig(url);
+    expect(baseUrl()).toHaveValue(url);
+    fireEvent.change(baseUrl(), { target: { value: updatedUrl } });
+    fireEvent.click(save());
 
-    fireEvent.click(environment);
-    fireEvent.click(stub);
-    fireEvent.click(save);
-    expect(environment).toHaveTextContent('内置 Stub');
+    config = await openConfig(updatedUrl);
+    fireEvent.click(config.getByRole('radio', { name: '内置 Stub' }));
+    fireEvent.click(save());
+    expect(
+      await drawer.findByRole('button', { name: '配置联调环境：内置 Stub' }),
+    ).toBeVisible();
     await waitFor(() =>
       expect(api.chainDebug.startSession).toHaveBeenLastCalledWith(
         expect.objectContaining({ target: { mode: 'stub' } }),
@@ -659,7 +888,7 @@ describe('EditorScreen', () => {
   });
 
   it('runs a ready node and runs a negative case from its separate tab', async () => {
-    const document = createDesktopStoryFixture();
+    const document = createReadyChainStoryFixture();
     const api = readyProject(document);
     const story = document.stories[0]!;
     const request = story.steps[1]!;
@@ -875,7 +1104,7 @@ describe('EditorScreen', () => {
   ])(
     'runs a locked step from the $entry and handles $outcome',
     async ({ entry, outcome }) => {
-      const document = createDesktopStoryFixture();
+      const document = createReadyChainStoryFixture();
       const api = readyProject(document);
       vi.spyOn(api.projects, 'deliveryLivePreview').mockImplementation(
         async (input) => ({
@@ -1309,23 +1538,26 @@ describe('EditorScreen', () => {
     );
     await readyCanvas();
     fireEvent.keyDown(window, { key: 'i', metaKey: true });
-    const inspector = container.querySelector('[aria-label="业务故事"]')!;
-    expect(inspector).toHaveAttribute('inert');
+    expect(container.querySelector('[aria-label="业务故事"]')).toHaveAttribute(
+      'inert',
+    );
+    const inspector = () =>
+      container.querySelector('[data-region="right-inspector"]');
     const stage = container.querySelector('[data-panel-id="center-stage"]')!;
     const before = stage.getAttribute('style');
     fireEvent.click(screen.getByRole('button', { name: '画布工程透视' }));
-    expect(inspector).toHaveAttribute('inert');
+    expect(inspector()).toHaveAttribute('inert');
+    expect(
+      container.querySelector('[aria-label="业务故事"]'),
+    ).not.toBeInTheDocument();
     expect(stage.getAttribute('style')).toBe(before);
     const request = screen.getByRole('button', {
       name: '交付请求（履约请求）',
     });
     fireEvent.click(request);
     expect(request).toHaveAttribute('aria-pressed', 'true');
-    expect(inspector).not.toHaveAttribute('inert');
-    fireEvent.mouseDown(screen.getByRole('tab', { name: '对象属性' }), {
-      button: 0,
-    });
-    expect(screen.getByRole('region', { name: '字段清单' })).toBeVisible();
+    expect(inspector()).not.toHaveAttribute('inert');
+    expect(screen.getByRole('region', { name: '链式联调' })).toBeVisible();
   });
 
   it('returns keyboard focus to the selected node without clearing selection', async () => {
@@ -1652,6 +1884,8 @@ describe('EditorScreen sensors', () => {
 
     fireEvent.click(screen.getByTitle('展开检查结果'));
     expect(await screen.findByLabelText('模型检查结果')).toBeInTheDocument();
+    fireEvent.keyDown(window, { key: 'D', shiftKey: true });
+    expect(screen.getByRole('region', { name: '链式联调' })).toBeVisible();
     fireEvent.click(screen.getByRole('radio', { name: '总台账' }));
     expect(screen.getByLabelText('业务总台账')).toBeVisible();
 
@@ -1663,6 +1897,9 @@ describe('EditorScreen sensors', () => {
       await screen.findByRole('textbox', { name: '业务名称' }),
     ).toHaveValue('采购协议');
     expect(screen.queryByLabelText('业务总台账')).toBeNull();
+    expect(
+      screen.queryByRole('region', { name: '链式联调' }),
+    ).not.toBeInTheDocument();
     expect(
       within(screen.getByRole('region', { name: '字段清单' }))
         .getByRole('button', { name: 'signed_at 字段详情' })
