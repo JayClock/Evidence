@@ -1,49 +1,44 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://jayclock.dev/fm/v13/compiled-model.schema.json",
+  "$id": "https://jayclock.dev/fm/compiled-model.schema.json",
   "type": "object",
   "properties": {
-    "schemaVersion": {
-      "type": "string",
-      "const": "13.0"
-    },
     "model": {
-      "$ref": "https://jayclock.dev/fm/v13/model.schema.json"
+      "$ref": "https://jayclock.dev/fm/model.schema.json"
     },
     "entities": {
       "type": "array",
       "items": {
-        "$ref": "https://jayclock.dev/fm/v13/entity.schema.json"
+        "$ref": "https://jayclock.dev/fm/entity.schema.json"
       }
     },
     "relationships": {
       "type": "array",
       "items": {
-        "$ref": "https://jayclock.dev/fm/v13/relationship.schema.json"
+        "$ref": "https://jayclock.dev/fm/relationship.schema.json"
       }
     },
     "rules": {
       "type": "array",
       "items": {
-        "$ref": "https://jayclock.dev/fm/v13/rule.schema.json"
+        "$ref": "https://jayclock.dev/fm/rule.schema.json"
       }
     },
     "stories": {
       "type": "array",
       "items": {
-        "$ref": "https://jayclock.dev/fm/v13/story.schema.json"
+        "$ref": "https://jayclock.dev/fm/story.schema.json"
       }
     },
     "journeys": {
       "default": [],
       "type": "array",
       "items": {
-        "$ref": "https://jayclock.dev/fm/v13/journey.schema.json"
+        "$ref": "https://jayclock.dev/fm/journey.schema.json"
       }
     }
   },
   "required": [
-    "schemaVersion",
     "model",
     "entities",
     "relationships",

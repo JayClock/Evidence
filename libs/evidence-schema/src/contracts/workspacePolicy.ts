@@ -73,7 +73,6 @@ export const targetHostSchema = z
 
 export const workspaceConfigSchema = z
   .strictObject({
-    version: z.literal(2),
     delivery: z
       .strictObject({
         agentsMd: z.boolean().default(true),
@@ -154,9 +153,7 @@ export type DeliveryProjectionPolicy = Pick<
   'auth' | 'cache' | 'pagination' | 'idempotency'
 >;
 
-export const DEFAULT_WORKSPACE_CONFIG = workspaceConfigSchema.parse({
-  version: 2,
-});
+export const DEFAULT_WORKSPACE_CONFIG = workspaceConfigSchema.parse({});
 
 export function authHeadersOf(
   auth: DeliveryProjectionPolicy['auth'],

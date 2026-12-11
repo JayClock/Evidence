@@ -6,16 +6,13 @@ export {
   ATTRIBUTE_NAME_PATTERN,
   CEL_VARIABLE_PATTERN,
   DOMAIN_ID_PATTERN,
-  MODEL_VERSION_PATTERN,
   DomainIdSchema,
-  ModelVersionSchema,
   slugifyIdentifier,
   deriveModelId,
   uniqueId,
   isAttributeName,
   isCelVariableName,
   isDomainId,
-  isModelVersion,
 } from './primitives/identifiers.js';
 export {
   VALUE_TYPE_NAMES,
@@ -46,7 +43,6 @@ export {
 // L1 Model AST
 export {
   DomainModelDocumentSyntaxSchema,
-  FM_SCHEMA_VERSION,
   createEmptyDomainModel,
   isDomainModelDocumentShape,
   isDomainModelManifest,

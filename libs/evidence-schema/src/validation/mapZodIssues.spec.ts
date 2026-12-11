@@ -248,7 +248,6 @@ describe('Zod pipeline and diagnostic contract', () => {
       strictValidateDomainModel({
         ...doc,
         type: 'fm_bundle',
-        schemaVersion: '6.0',
       }).valid,
     ).toBe(false);
     expect(strictValidateDomainModel({ ...doc, readme: 42 }).valid).toBe(false);

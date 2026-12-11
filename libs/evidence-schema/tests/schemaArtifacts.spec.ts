@@ -7,7 +7,7 @@ import { loadFixtureModel } from './support/fixtures.js';
 const readSchema = (file: string) =>
   readFileSync(new URL(`../schemas/${file}`, import.meta.url), 'utf8');
 const schemaId = (name: string) =>
-  `https://jayclock.dev/fm/v13/${name}.schema.json`;
+  `https://jayclock.dev/fm/${name}.schema.json`;
 const artifacts = generateSchemaArtifacts();
 const ajv = new Ajv2020({ strict: false, validateFormats: false });
 for (const file of Object.keys(artifacts))
@@ -48,7 +48,6 @@ describe('published FM JSON Schemas', () => {
     const { manifest: model, ...collections } = document;
     expect(
       validate({
-        schemaVersion: '13.0',
         model,
         ...collections,
         stories: [story],
@@ -56,7 +55,6 @@ describe('published FM JSON Schemas', () => {
     ).toBe(true);
     expect(
       validate({
-        schemaVersion: '13.0',
         model,
         ...collections,
         rules: [
@@ -96,7 +94,6 @@ describe('published FM JSON Schemas', () => {
     };
     const edge = { source: path, target: path, ruleRef: 'rule.total' };
     const report = {
-      schemaVersion: '13.0',
       modelId: document.manifest.id,
       nodes: [{ ...node, derivedByRuleRef: 'rule.total' }],
       edges: [edge],

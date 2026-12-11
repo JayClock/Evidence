@@ -4,11 +4,9 @@ import {
   ATTRIBUTE_NAME_PATTERN,
   CEL_VARIABLE_PATTERN,
   DOMAIN_ID_PATTERN,
-  MODEL_VERSION_PATTERN,
   isAttributeName,
   isCelVariableName,
   isDomainId,
-  isModelVersion,
   uniqueId,
 } from '../index.js';
 
@@ -89,18 +87,6 @@ describe('id grammar', () => {
     'a.b',
   ])('rejects %s as an attribute name', (value) => {
     expect(isAttributeName(value)).toBe(false);
-  });
-
-  it('accepts semantic versions with prerelease metadata', () => {
-    expect(isModelVersion('1.0.0')).toBe(true);
-    expect(isModelVersion('1.1.0-rc.1')).toBe(true);
-    expect(isModelVersion('0.0.1+build.7')).toBe(true);
-  });
-
-  it('rejects malformed model versions', () => {
-    expect(MODEL_VERSION_PATTERN.test('1.0')).toBe(false);
-    expect(isModelVersion('v1.0.0')).toBe(false);
-    expect(isModelVersion(undefined)).toBe(false);
   });
 
   it.each(['request', 'confirmations', '_now', 'a1'])(

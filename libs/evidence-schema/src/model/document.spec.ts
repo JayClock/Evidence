@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
 import {
-  FM_SCHEMA_VERSION,
   createEmptyDomainModel,
   isDomainModelDocumentShape,
   isDomainModelManifest,
@@ -11,10 +10,8 @@ import { loadFixtureModel } from '../../tests/support/fixtures.js';
 describe('manifest guard', () => {
   const valid = {
     type: 'fm_model',
-    schemaVersion: FM_SCHEMA_VERSION,
     id: 'product-procurement',
     name: '商品采购协议完整履约模型',
-    version: '1.1.0',
     ruleLanguage: 'CEL',
     entryContextRefs: ['b42f9151-623d-5450-b4a0-8d9713d923bf'],
   };
@@ -27,10 +24,8 @@ describe('manifest guard', () => {
     expect(isDomainModelManifest(valid)).toBe(true);
   });
 
-  it('rejects a wrong schema version', () => {
-    expect(isDomainModelManifest({ ...valid, schemaVersion: '5.0' })).toBe(
-      false,
-    );
+  it('rejects the retired manifest version field', () => {
+    expect(isDomainModelManifest({ ...valid, version: '1.1.0' })).toBe(false);
   });
 
   it('rejects a malformed id', () => {

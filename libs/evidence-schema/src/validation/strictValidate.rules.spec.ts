@@ -96,15 +96,6 @@ describe('manifest checks', () => {
     expectIssue(document, 'manifest.field');
   });
 
-  it('rejects an unknown schema version', () => {
-    const document = baseDocument();
-
-    (document.manifest as unknown as Record<string, unknown>)['schemaVersion'] =
-      '4.9';
-
-    expectIssue(document, 'manifest.field');
-  });
-
   it('rejects entry contexts that are not Contexts', () => {
     const document = baseDocument();
 

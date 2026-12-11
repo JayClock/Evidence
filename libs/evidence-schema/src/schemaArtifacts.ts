@@ -2,7 +2,6 @@ import { z } from 'zod';
 import {
   DomainModelDocumentSyntaxSchema,
   DomainModelManifestSchema,
-  FM_SCHEMA_VERSION,
 } from './model/document.js';
 import {
   AttributeASTSchema,
@@ -33,7 +32,7 @@ import {
 } from './primitives/identifiers.js';
 import { JsonObjectSchema } from './primitives/json.js';
 
-const schemaBase = `https://jayclock.dev/fm/v${FM_SCHEMA_VERSION.split('.')[0]}/`;
+const schemaBase = 'https://jayclock.dev/fm/';
 const filenameOf = (name: string) => `${name}.schema.json`;
 
 type Schema = z.core.JSONSchema.JSONSchema;
@@ -213,7 +212,6 @@ const contractMetadata = () => {
 
 const model = DomainModelDocumentSyntaxSchema.shape;
 const compiled = z.strictObject({
-  schemaVersion: z.literal(FM_SCHEMA_VERSION),
   model: model.manifest,
   entities: model.entities,
   relationships: model.relationships,
@@ -240,7 +238,6 @@ const traceBase = {
 const edgeBase = { source: attributePath, target: attributePath };
 const attributeRefs = z.array(attributePath);
 const traceability = z.strictObject({
-  schemaVersion: z.literal(FM_SCHEMA_VERSION),
   modelId: DomainIdSchema,
   nodes: z.array(
     z.discriminatedUnion('origin', [

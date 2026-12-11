@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://jayclock.dev/fm/v13/entity.schema.json",
+  "$id": "https://jayclock.dev/fm/entity.schema.json",
   "oneOf": [
     {
       "type": "object",

@@ -1,15 +1,11 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://jayclock.dev/fm/v13/model.schema.json",
+  "$id": "https://jayclock.dev/fm/model.schema.json",
   "type": "object",
   "properties": {
     "type": {
       "type": "string",
       "const": "fm_model"
-    },
-    "schemaVersion": {
-      "type": "string",
-      "const": "13.0"
     },
     "id": {
       "type": "string",
@@ -18,10 +14,6 @@
     "name": {
       "type": "string",
       "minLength": 1
-    },
-    "version": {
-      "type": "string",
-      "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+(?:[-+][0-9A-Za-z.-]+)?$"
     },
     "ruleLanguage": {
       "type": "string",
@@ -44,10 +36,8 @@
   },
   "required": [
     "type",
-    "schemaVersion",
     "id",
     "name",
-    "version",
     "ruleLanguage",
     "entryContextRefs"
   ],

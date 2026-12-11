@@ -1,25 +1,18 @@
 import { z } from 'zod';
-import {
-  DomainIdSchema,
-  ModelVersionSchema,
-} from '../primitives/identifiers.js';
+import { DomainIdSchema } from '../primitives/identifiers.js';
 import { EntityIdSchema, EntityASTSchema } from './entity.js';
 import { RelationshipASTSchema } from './relationship.js';
 import { DomainStoryASTSchema } from './story.js';
 import { DomainJourneyASTSchema } from './journey.js';
 import { RuleASTSchema } from './rule.js';
 
-/** FM schema version emitted by this package. */
-export const FM_SCHEMA_VERSION = '13.0' as const;
 export const FM_RULE_LANGUAGE = 'CEL' as const;
 
 export const DomainModelManifestSchema = z
   .object({
     type: z.literal('fm_model'),
-    schemaVersion: z.literal(FM_SCHEMA_VERSION),
     id: DomainIdSchema,
     name: z.string().min(1),
-    version: ModelVersionSchema,
     ruleLanguage: z.literal(FM_RULE_LANGUAGE),
     entryContextRefs: z.array(EntityIdSchema),
     description: z.string().min(1).optional(),
@@ -45,10 +38,8 @@ export type DomainModelDocument = z.infer<
 
 export const EMPTY_MODEL_MANIFEST: DomainModelManifest = {
   type: 'fm_model',
-  schemaVersion: FM_SCHEMA_VERSION,
   id: 'untitled',
   name: 'Untitled model',
-  version: '0.1.0',
   ruleLanguage: FM_RULE_LANGUAGE,
   entryContextRefs: [],
 };
