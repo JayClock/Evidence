@@ -3,6 +3,7 @@ import {
   buildKeyDataLedger,
   createDomainGraph,
   projectModelStories,
+  rehearsalRangeOf,
   type FlowGapKind,
 } from '@evidence/model-core';
 import {
@@ -130,11 +131,12 @@ export function canvasFocus(
         );
 
   const progress = gapFlow?.prefixProgress;
+  const range = rehearsalRangeOf(progress);
   const canProposeExample =
     slot?.category === 'example' &&
-    progress?.frontierCategory === 'example' &&
-    slot.stepSequence >= (progress.frontierStepSequence ?? Infinity) &&
-    slot.stepSequence <= (progress.modelingReadyPrefixLength ?? 0);
+    range &&
+    slot.stepSequence >= range.fromStep &&
+    slot.stepSequence <= range.toStep;
   const context = {
     selection: gapSlotFocus ? effectiveSelection : selection,
     ...(gapSlotFocus &&

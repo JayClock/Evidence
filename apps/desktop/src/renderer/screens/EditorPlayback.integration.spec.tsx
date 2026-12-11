@@ -14,6 +14,7 @@ import {
 import {
   resolveStoryTraces,
   createDomainGraph,
+  projectModelStories,
   projectStoryFacts,
 } from '@evidence/model-core';
 import { executeOperator } from '@evidence/model-session';
@@ -37,6 +38,128 @@ import {
 } from '../../../tests/editorScreenFixture';
 
 describe('Editor playback', () => {
+  it.each(['drawer', 'canvas'] as const)(
+    'stages rehearsal samples for round review from the %s',
+    async (entry) => {
+      const model = createDesktopStoryFixture();
+      const story = model.stories[0]!;
+      const step = story.steps[0]!;
+      const asOf = step.asOf;
+      delete step.asOf;
+      const api = readyProject(model);
+      const load = async ({
+        document,
+        preferredFlowId,
+      }: Parameters<typeof api.story.load>[0]) => {
+        const live = document ?? model;
+        const readiness = (
+          await livePreviewOf({
+            rootPath: '/models/procurement',
+            document: live,
+            baseDocument: model,
+            revision: 1,
+          })
+        ).storyReadiness;
+        return {
+          snapshotId: crypto.randomUUID(),
+          ...projectModelStories(live, { preferredFlowId, readiness }),
+        };
+      };
+      api.story.load = load;
+      const prompt = api.agent.prompt;
+      api.agent.prompt = async (input) => {
+        const result = await prompt(input);
+        api.agentMock.commitPatch(
+          commandPatch(model, {
+            operator: 'upsert_story_step',
+            input: {
+              storyId: story.id,
+              step: {
+                ...step,
+                asOf,
+                values: { signed_at: asOf },
+                narration: '模拟演练样本，仅用于规则试算与验收测试',
+              },
+            },
+          }),
+          step.workObjectRef,
+        );
+        api.agentMock.emitEvent({
+          type: 'assistant-message',
+          parts: [{ type: 'text', text: '模拟演练样本已拟定' }],
+          done: true,
+        });
+        return result;
+      };
+      render(
+        <AiConfigurationProvider>
+          <EditorScreen rootPath="/models/procurement" />
+        </AiConfigurationProvider>,
+      );
+      await readyCanvas();
+      await selectCanvasFlow();
+      const drawer = within(screen.getByRole('region', { name: '业务故事' }));
+      const action = await drawer.findByRole('button', {
+        name: /拟定演练数据（推进至第 \d 步）/,
+      });
+      expect(drawer.getByText('待拟演练数据')).toBeVisible();
+      expect(
+        drawer.queryByText(/尚未记录具体交易实例|业务事实待补齐/),
+      ).toBeNull();
+      const suggestion = screen.getByRole('button', {
+        name: /为前 \d 步拟定模拟演练数据/,
+      });
+      expect(suggestion).toBeVisible();
+      fireEvent.click(entry === 'drawer' ? action : suggestion);
+      const review = await screen.findByRole('region', { name: 'AI 修改复核' });
+      expect(
+        within(review).getByRole('button', { name: '保留修改' }),
+      ).toBeEnabled();
+      expect(api.calls.prompt[0]?.focus).toMatchObject({
+        kind: 'canvas',
+        rehearsal: { flowId: story.id, fromStep: 1 },
+      });
+      expect(api.calls.prompt[0]?.text).toContain(
+        '模拟演练样本，仅用于规则试算与验收测试',
+      );
+    },
+  );
+
+  it('recommends a read-only modeling clarification before a rehearsal on the same receipt', async () => {
+    const model = createDesktopStoryFixture();
+    const step = model.stories[0]!.steps[0]!;
+    delete step.asOf;
+    const receipt = model.entities.find(({ id }) => id === step.workObjectRef)!;
+    receipt.attributes = receipt.attributes?.filter(
+      ({ timeRole }) => !timeRole,
+    );
+    const api = readyProject(model);
+    render(
+      <AiConfigurationProvider>
+        <EditorScreen rootPath="/models/procurement" />
+      </AiConfigurationProvider>,
+    );
+    await readyCanvas();
+    await selectCanvasFlow();
+    expect(
+      await screen.findByRole('button', { name: '聚焦澄清前沿（第 1 步）' }),
+    ).toBeVisible();
+    const suggestions = within(screen.getByRole('group', { name: 'AI 意图' }));
+    fireEvent.click(
+      suggestions.getByRole('button', { name: '澄清第 1 步规范缺口' }),
+    );
+    await waitFor(() =>
+      expect(api.calls.prompt[0]?.focus).toEqual({
+        kind: 'canvas',
+        readOnly: true,
+      }),
+    );
+    expect(api.calls.prompt[0]?.text).toContain('missing_time_attribute');
+    expect(
+      screen.queryByRole('button', { name: /拟定演练数据（推进至/ }),
+    ).toBeNull();
+  });
+
   it('opens the selected branch from the business overview and uses the same inspector for its document', async () => {
     const doc = createDesktopStoryFixture({ withFixture: true });
     const [primary] = doc.stories;

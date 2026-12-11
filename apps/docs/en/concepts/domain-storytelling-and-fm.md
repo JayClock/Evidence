@@ -37,6 +37,8 @@ Evidence fuses **Domain Storytelling** and **Fulfillment Modeling (FM)** into a 
 3. **Playback & What-If**: Review the timeline and `narration`. Hypothetical rehearsal is read-only. For a reconciliation, price adjustment, or settlement dispute, trace the existing evidence and timestamps to see what each side can substantiate and which earlier record or rule is missing. Once the applicable breach condition and response are confirmed, stage the branch (`fork_story` / `record_breach_outcome`) and verify what closes delivery, compensation, or escalation.
 4. **Story-Driven Delivery & Acceptance**: Compilation starts at step 1 and stops at the first gap. Later steps remain playable but do not appear in OpenAPI examples or Bruno cases until the gap is resolved. Review the generated artifacts in the Delivery Center (`Alt+D`), then run `evidence test` against your service.
 
+The acceptance frontier distinguishes model specification gaps from missing rehearsal data. Clarify roles, confirmations, standard time attributes, field sources, and causality with the business owner first. When only rehearsal data is missing, choose **Draft rehearsal data** to have AI propose timestamps and required example values for the consecutive steps whose specifications are ready. Keep or discard the draft in the round review. These samples are for exercising rules and acceptance tests; they do not change the specification or represent actual transactions.
+
 When a non-empty canvas has no story, it plays a read-only structural walkthrough. Toggle between the receipt and object properties or explore which downstream records a missing confirmation would block. Structural What-If does not evaluate clocks or CEL rules and does not write model data.
 
 ---

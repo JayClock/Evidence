@@ -1,11 +1,12 @@
 import type { CardinalityAST } from '@evidence/schema';
 import type { OperatorCommand, ModelSelection } from '@evidence/model-session';
-import type { AgentTurnFocus } from './agentIpc.js';
+import type { AgentTurnFocus, RehearsalScope } from './agentIpc.js';
 
 export interface CanvasAiIntent {
   focus: AgentTurnFocus;
   prompt?: string;
   readOnly?: boolean;
+  rehearsal?: RehearsalScope;
   /** Set false to skip framing newly created evidence on an empty canvas. */
   sketch?: boolean;
 }

@@ -1,5 +1,8 @@
-import type { FlowGapSlot } from '@evidence/model-core';
-import type { WhatIfFocus } from '@evidence/desktop-contracts/agentIpc';
+import { rehearsalRangeOf, type FlowGapSlot } from '@evidence/model-core';
+import type {
+  RehearsalScope,
+  WhatIfFocus,
+} from '@evidence/desktop-contracts/agentIpc';
 import { useEffect, useRef } from 'react';
 import { Badge, Button } from '@evidence/desktop-ui-kit';
 import type { StoryPlaybackController } from '../../state/useStoryPlayback';
@@ -20,6 +23,7 @@ interface StoryDrawerProps {
   onDiscussWhatIf?: (focus: WhatIfFocus) => void;
   reviewPending?: boolean;
   onGapSlot?: (slot: FlowGapSlot) => void;
+  onRehearsalPrefix?: (scope: RehearsalScope) => void;
 }
 
 export const StoryDrawer = ({
@@ -36,6 +40,7 @@ export const StoryDrawer = ({
   onDiscussWhatIf,
   reviewPending = false,
   onGapSlot,
+  onRehearsalPrefix,
 }: StoryDrawerProps) => {
   const whatIfHeading = useRef<HTMLElement>(null);
   const revealWhatIf = () => {
@@ -57,6 +62,15 @@ export const StoryDrawer = ({
   const { step, scene } = playback;
   const title = flowTitle ?? playback.projection?.storyTitle;
   const progress = playback.projection?.prefixProgress;
+  const frontier = progress?.frontierStepSequence;
+  const rehearsal = rehearsalRangeOf(progress);
+  const flowId = playback.projection?.flowId;
+  const canRehearseScene = !!(
+    scene &&
+    rehearsal &&
+    scene.stepIndex >= rehearsal.fromStep &&
+    scene.stepIndex <= rehearsal.toStep
+  );
   return (
     <section
       aria-label="业务故事"
@@ -99,16 +113,26 @@ export const StoryDrawer = ({
                 已生成 {progress.compiledCount} / {progress.totalCount}{' '}
                 步验收产物
               </span>
-              {progress.frontierStepSequence !== undefined && (
+              {progress.frontierCategory === 'modeling' &&
+                frontier !== undefined && (
+                  <Button
+                    type="button"
+                    size="xs"
+                    variant="outline"
+                    onClick={() => playback.jumpToStep(frontier)}
+                  >
+                    聚焦澄清前沿（第 {frontier} 步）
+                  </Button>
+                )}
+              {rehearsal && flowId && (
                 <Button
                   type="button"
                   size="xs"
                   variant="outline"
-                  onClick={() =>
-                    playback.jumpToStep(progress.frontierStepSequence!)
-                  }
+                  disabled={reviewPending || !onRehearsalPrefix}
+                  onClick={() => onRehearsalPrefix?.({ flowId, ...rehearsal })}
                 >
-                  聚焦推进前沿
+                  拟定演练数据（推进至第 {rehearsal.toStep} 步）
                 </Button>
               )}
             </div>
@@ -160,6 +184,7 @@ export const StoryDrawer = ({
           <StorySceneSheet
             key={`${playback.projection?.flowId}:${step.storyId}:${step.stepId}`}
             scene={scene}
+            canRehearse={canRehearseScene}
             onGapSlot={reviewPending ? undefined : onGapSlot}
           />
         ) : null}

@@ -118,6 +118,14 @@ export function acceptanceGapKind(kind: string): FlowGapKind {
   }
 }
 
+export function rehearsalRangeOf(progress: FlowPrefixProgress | undefined) {
+  if (progress?.frontierCategory !== 'example') return undefined;
+  const fromStep = progress.frontierStepSequence;
+  if (fromStep === undefined) return undefined;
+  const toStep = progress.modelingReadyPrefixLength ?? fromStep;
+  return fromStep <= toStep ? { fromStep, toStep } : undefined;
+}
+
 export function rehearsalPrefixPrompt(
   flowId: string,
   fromStep: number,

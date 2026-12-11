@@ -178,7 +178,13 @@ export const useEditorModeling = (
 
   const dispatchIntent = useCallback(
     async (
-      { focus, prompt, readOnly, sketch: allowSketch = true }: CanvasAiIntent,
+      {
+        focus,
+        prompt,
+        readOnly,
+        rehearsal,
+        sketch: allowSketch = true,
+      }: CanvasAiIntent,
       promptPrefix = '',
     ): Promise<boolean> => {
       if (running || !allowModelAction()) return false;
@@ -225,13 +231,16 @@ export const useEditorModeling = (
         focus.kind === 'canvas' &&
         graph.document.entities.length === 0;
       const turnFocus =
-        focus.kind === 'canvas' || focus.kind === 'what_if'
+        focus.kind === 'what_if'
           ? focus
           : {
               ...focus,
               ...(readOnly || focus.readOnly
                 ? { readOnly: true as const }
-                : { inquiry: 'trace' as const }),
+                : !rehearsal && focus.kind !== 'canvas'
+                  ? { inquiry: 'trace' as const }
+                  : {}),
+              ...(rehearsal && focus.kind !== 'relationship' && { rehearsal }),
             };
       const result = await submit(text, turnFocus, promptPrefix);
       const pending = sketch ? session.getPendingReview() : null;

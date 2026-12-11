@@ -5,6 +5,7 @@ import type {
   CanvasContext,
   McpWriteSettlement,
   PatchTransaction,
+  RehearsalScope,
 } from '@evidence/desktop-contracts/agentIpc';
 import type { LiveDeliveryInput } from '@evidence/desktop-contracts/delivery';
 import type { SensorsEngine } from '@evidence/sensors';
@@ -14,6 +15,8 @@ import {
 } from '@evidence/fulfillment';
 import {
   createDomainGraph,
+  projectModelStories,
+  rehearsalRangeOf,
   type DomainGraph,
   type SensorReport,
 } from '@evidence/model-core';
@@ -38,6 +41,12 @@ import {
   readModelDirectory,
   workspacePaths,
 } from '@evidence/model-io';
+import {
+  canonicalStepRef,
+  equalJsonData,
+  StoryStepASTSchema,
+  type StoryStepAST,
+} from '@evidence/schema';
 import { parseLiveDeliveryInput } from './liveDeliveryPreview.js';
 import { readDelivery } from './readDelivery.js';
 import { storyReadinessFor } from './storyService.js';
@@ -98,11 +107,58 @@ function turnSelection(
   };
 }
 
+function rehearsalStepsOf(
+  rootPath: string,
+  graph: DomainGraph,
+  scope: RehearsalScope,
+) {
+  const { flowId, fromStep, toStep } = scope;
+  const { selected } = projectModelStories(graph.document, {
+    targetFlowId: flowId,
+    readiness: storyReadinessFor(rootPath, graph.document),
+  });
+  const range = rehearsalRangeOf(selected?.projection.prefixProgress);
+  if (
+    !selected ||
+    !range ||
+    fromStep !== range.fromStep ||
+    toStep > range.toStep ||
+    toStep < fromStep
+  )
+    throw new Error('演练前沿已变化或尚有规范缺口，请重新选择。');
+  const sequences = new Set(
+    selected.projection.gapSlots
+      .filter(
+        (slot) =>
+          slot.category === 'example' &&
+          slot.stepSequence >= fromStep &&
+          slot.stepSequence <= toStep,
+      )
+      .map(({ stepSequence }) => stepSequence),
+  );
+  if (!sequences.size) throw new Error('所选范围已没有演练缺口。');
+  return new Set(
+    selected.flow.steps
+      .filter(({ sequence }) => sequences.has(sequence))
+      .map(({ storyId, stepId }) => canonicalStepRef(storyId, stepId)),
+  );
+}
+
+function stepSpecification({
+  asOf: _asOf,
+  values: _values,
+  narration: _narration,
+  ...spec
+}: StoryStepAST) {
+  return spec;
+}
+
 type ActiveTurn = {
   id: string;
   canvas: CanvasContext;
   focusNodeId: string | null;
   readOnly: boolean;
+  rehearsalSteps?: ReadonlySet<string>;
   whatIf?: WhatIfFocusContext;
   controller: AbortController;
   sessionToken?: string;
@@ -156,9 +212,28 @@ export function createDesktopMcpSession({
       return reject('ACP 访谈已结束或取消，未提交模型变更。');
     if (turn && sessionToken === undefined)
       return reject('AI 正在编辑模型，请等待本轮结束。');
-    if (turn?.readOnly) return reject('体检探问只读，未提交模型变更。');
+    if (turn?.readOnly) return reject('本轮探问只读，未提交模型变更。');
     try {
       const command = request.command;
+      if (turn?.rehearsalSteps) {
+        if (command.operator !== 'upsert_story_step')
+          return reject('拟样轮次只能修改已有步骤的演练数据。');
+        const { storyId, step: input } = command.input;
+        const step = StoryStepASTSchema.parse(input);
+        const original = session
+          .snapshot()
+          ?.document.stories.find(({ id }) => id === storyId)
+          ?.steps.find(({ id }) => id === step.id);
+        if (
+          !original ||
+          !turn.rehearsalSteps.has(canonicalStepRef(storyId, step.id))
+        )
+          return reject('步骤不在本轮选定的演练缺口范围内。');
+        if (
+          !equalJsonData(stepSpecification(original), stepSpecification(step))
+        )
+          return reject('拟样轮次只能修改 asOf、values 或必要旁白。');
+      }
       const whatIf = turn?.whatIf;
       if (
         command?.operator === 'record_breach_outcome' &&
@@ -243,6 +318,7 @@ export function createDesktopMcpSession({
       selection: ModelSelection;
       focusNodeId: string | null;
       whatIf?: WhatIfFocusContext;
+      rehearsalSteps?: ReadonlySet<string>;
       canvas: CanvasContext;
     } {
       const live = session.snapshot();
@@ -251,12 +327,22 @@ export function createDesktopMcpSession({
       const graph = live && createDomainGraph(live.document);
       if (focus?.kind === 'what_if' && !graph)
         throw new Error('当前画布尚未同步，请重新选择推演步骤。');
+      const rehearsal =
+        focus?.kind === 'canvas' || focus?.kind === 'entities'
+          ? focus.rehearsal
+          : undefined;
+      if (rehearsal && !graph)
+        throw new Error('当前画布尚未同步，请重新选择演练范围。');
       const selection = focus
         ? turnSelection(focus, publishedSelection)
         : publishedSelection;
       return {
         selection,
         focusNodeId: focus ? primaryNodeIdOf(selection) : null,
+        rehearsalSteps:
+          graph && rehearsal
+            ? rehearsalStepsOf(rootPath, graph, rehearsal)
+            : undefined,
         whatIf:
           focus?.kind === 'what_if' && graph
             ? buildWhatIfFocusContext(

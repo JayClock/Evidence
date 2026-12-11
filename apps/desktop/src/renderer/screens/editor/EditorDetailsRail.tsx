@@ -1,9 +1,6 @@
 import type { FlowStepRouteContext } from '@evidence/api/delivery';
 import { useMemo } from 'react';
-import {
-  gapClarificationPrompt,
-  useLiveChain,
-} from '@evidence/desktop-feature-canvas';
+import { gapSlotPrompt, useLiveChain } from '@evidence/desktop-feature-canvas';
 import { ChainStepDrawer } from './ChainStepDrawer';
 import type { LiveDeliveryPreview } from '@evidence/desktop-contracts/delivery';
 import type { CanvasQuickMutatorActions } from '@evidence/desktop-contracts/canvas';
@@ -24,7 +21,11 @@ import type { EditorSessionState } from '../../state/useEditorSession';
 import type { EditorSurfaces } from './useEditorSurfaces';
 import type { EditorModeling } from './useEditorModeling';
 import type { StoryPlaybackController } from '@evidence/desktop-feature-story';
-import type { SensorReport } from '@evidence/model-core';
+import {
+  rehearsalPrefixPrompt,
+  rehearsalRangeOf,
+  type SensorReport,
+} from '@evidence/model-core';
 
 export const EditorDetailsRail = ({
   state,
@@ -164,11 +165,57 @@ export const EditorDetailsRail = ({
           modelActionsBlocked
             ? undefined
             : (slot) => {
+                if (
+                  !selectedFlowId ||
+                  story.projection?.flowId !== selectedFlowId
+                )
+                  return;
+                const range = rehearsalRangeOf(story.projection.prefixProgress);
+                const isExample = slot.category === 'example';
+                if (
+                  isExample &&
+                  (!range ||
+                    slot.stepSequence < range.fromStep ||
+                    slot.stepSequence > range.toStep)
+                )
+                  return;
                 story.pause();
-                if (!selectedFlowId) return;
                 void dispatchIntent({
                   focus: { kind: 'entities', nodeIds: [slot.entityId] },
-                  prompt: gapClarificationPrompt(selectedFlowId, slot),
+                  prompt:
+                    isExample && range && range.fromStep < slot.stepSequence
+                      ? rehearsalPrefixPrompt(
+                          selectedFlowId,
+                          range.fromStep,
+                          slot.stepSequence,
+                        )
+                      : gapSlotPrompt(selectedFlowId, slot),
+                  readOnly: !isExample,
+                  rehearsal:
+                    isExample && range
+                      ? {
+                          flowId: selectedFlowId,
+                          fromStep: range.fromStep,
+                          toStep: slot.stepSequence,
+                        }
+                      : undefined,
+                  sketch: false,
+                });
+              }
+        }
+        onRehearsalPrefix={
+          modelActionsBlocked
+            ? undefined
+            : (scope) => {
+                story.pause();
+                void dispatchIntent({
+                  focus: { kind: 'canvas' },
+                  prompt: rehearsalPrefixPrompt(
+                    scope.flowId,
+                    scope.fromStep,
+                    scope.toStep,
+                  ),
+                  rehearsal: scope,
                   sketch: false,
                 });
               }

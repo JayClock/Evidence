@@ -92,6 +92,7 @@ const setup = async ({
   const onDiscussWhatIf = vi.fn();
   const onConfigureAi = vi.fn();
   const onGapSlot = vi.fn();
+  const onRehearsalPrefix = vi.fn();
   const Harness = () => {
     const playback = useStoryPlayback({
       api: window.evidenceAPI.story,
@@ -114,6 +115,7 @@ const setup = async ({
           onOpenBranchEntity={onOpenBranchEntity}
           onDiscussWhatIf={onDiscussWhatIf}
           onGapSlot={onGapSlot}
+          onRehearsalPrefix={onRehearsalPrefix}
           reviewPending={reviewPending}
           pendingPersistence
           externalConflict
@@ -130,6 +132,7 @@ const setup = async ({
     onDiscussWhatIf,
     onConfigureAi,
     onGapSlot,
+    onRehearsalPrefix,
   };
 };
 afterEach(() => {
@@ -140,34 +143,95 @@ describe('StoryDrawer', () => {
   it('focuses the blocking step and sends its specific gap as a spatial pointer', async () => {
     const flow = storyFlow();
     const slot = {
-      slotId: 'step-2-clock',
+      slotId: 'step-2-spec',
       stepSequence: 2,
       entityId: flow.steps[1]!.entityId,
-      kind: 'missing_as_of' as const,
-      label: '补齐业务时点',
-      suggestedPrompt: '请确认业务时点',
+      kind: 'missing_time_attribute' as const,
+      category: 'modeling' as const,
+      label: '补齐标准时间属性',
+      suggestedPrompt: '请澄清业务时间属性定义',
     };
     const { onGapSlot } = await setup({
+      initialFlow: {
+        ...flow,
+        steps: flow.steps.map((step) => ({
+          ...step,
+          acceptanceStatus:
+            step.sequence === 1
+              ? 'compiled'
+              : step.sequence === 2
+                ? 'frontier'
+                : 'waiting_upstream',
+        })),
+        prefixProgress: {
+          compiledCount: 1,
+          totalCount: 3,
+          frontierStepSequence: 2,
+          frontierCategory: 'modeling',
+          modelingReadyPrefixLength: 1,
+        },
+        gapSlots: [
+          slot,
+          {
+            ...slot,
+            slotId: 'clock',
+            kind: 'missing_as_of',
+            category: 'example',
+            label: '设定演练时点',
+          },
+        ],
+      },
+    });
+    expect(screen.getByText('已生成 1 / 3 步验收产物')).toBeVisible();
+    fireEvent.click(
+      screen.getByRole('button', { name: '聚焦澄清前沿（第 2 步）' }),
+    );
+    expect(screen.getByText('推进前沿', { exact: true })).toBeVisible();
+    const receipt = within(screen.getByRole('article', { name: '业务单据' }));
+    const clarify = receipt.getByRole('button', {
+      name: '补齐标准时间属性 · 澄清',
+    });
+    const rehearse = receipt.getByRole('button', {
+      name: '设定演练时点 · 拟定示例',
+    });
+    expect(
+      clarify.compareDocumentPosition(rehearse) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(rehearse).toBeDisabled();
+    expect(
+      receipt.getByRole('group', { name: '演练数据缺口' }),
+    ).toHaveAccessibleDescription('模型规范闭环后可一键生成模拟样本。');
+    fireEvent.click(clarify);
+    expect(onGapSlot).toHaveBeenCalledExactlyOnceWith(slot);
+    fireEvent.click(screen.getByRole('button', { name: '下一步' }));
+    expect(screen.getByText(/自身已齐备，待前序第 2 步/)).toBeVisible();
+  });
+  it('proposes the whole ready rehearsal range without jumping to a step', async () => {
+    const flow = storyFlow();
+    const { onRehearsalPrefix } = await setup({
       initialFlow: {
         ...flow,
         prefixProgress: {
           compiledCount: 1,
           totalCount: 3,
           frontierStepSequence: 2,
+          frontierCategory: 'example',
+          modelingReadyPrefixLength: 3,
         },
-        gapSlots: [slot],
       },
     });
-    expect(screen.getByText('已生成 1 / 3 步验收产物')).toBeVisible();
-    fireEvent.click(screen.getByRole('button', { name: '聚焦推进前沿' }));
-    expect(screen.getByText('推进前沿', { exact: true })).toBeVisible();
     fireEvent.click(
-      screen.getByRole('button', { name: '补齐业务时点 · 澄清' }),
+      screen.getByRole('button', { name: '拟定演练数据（推进至第 3 步）' }),
     );
-    expect(onGapSlot).toHaveBeenCalledExactlyOnceWith(slot);
-    fireEvent.click(screen.getByRole('button', { name: '下一步' }));
-    expect(screen.getByText(/自身已齐备，待前序第 2 步/)).toBeVisible();
+    expect(onRehearsalPrefix).toHaveBeenCalledExactlyOnceWith({
+      flowId: flow.flowId,
+      fromStep: 2,
+      toStep: 3,
+    });
+    expect(screen.getByText('第 1 / 3 步')).toBeVisible();
   });
+
   it('keeps the current narrative, document and canvas target in sync', async () => {
     const model = createDesktopStoryFixture();
     const confirmation = storyFlow().steps[2]!;

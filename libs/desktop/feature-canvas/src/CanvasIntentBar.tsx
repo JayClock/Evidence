@@ -13,6 +13,7 @@ import { ChevronDown, ChevronUp, Sparkles, X } from 'lucide-react';
 import {
   type AgentTurnFocus,
   type InquiryFocus,
+  type RehearsalScope,
   type WhatIfFocus,
 } from '@evidence/desktop-contracts/agentIpc';
 import { focusOfSelection } from './focusOfSelection';
@@ -23,6 +24,8 @@ import {
 } from '@evidence/desktop-contracts/canvas';
 import {
   relationshipCapabilities,
+  rehearsalPrefixPrompt,
+  rehearsalRangeOf,
   type BusinessStoryProjection,
   type StoryScene,
   type DomainGraph,
@@ -141,7 +144,12 @@ function CanvasSelectionActions({
   );
 }
 
-type IntentSuggestion = { title: string; prompt: string };
+type IntentSuggestion = {
+  title: string;
+  prompt: string;
+  readOnly?: true;
+  rehearsal?: RehearsalScope;
+};
 const multiSelectionIntents: Record<
   SelectionOperator['operator'],
   IntentSuggestion
@@ -316,6 +324,7 @@ export function canvasSuggestionsFor(
 ): readonly IntentSuggestion[] {
   if (focus.kind === 'what_if') return whatIfSuggestions;
   const progress = story?.prefixProgress;
+  const rehearsal = rehearsalRangeOf(progress);
   const onReceipt =
     focus.kind === 'entities' &&
     focus.nodeIds.length === 1 &&
@@ -323,15 +332,38 @@ export function canvasSuggestionsFor(
   if (focus.kind !== 'canvas') {
     const spatial = suggestionsFor(graph, focus, engineeringLens);
     const slot = onReceipt ? scene?.gapSlots?.[0] : undefined;
-    return story && slot
-      ? [
-          {
-            title: slot.label,
-            prompt: gapClarificationPrompt(story.flowId, slot),
+    if (!story || !slot) return spatial.slice(0, 2);
+    const suggestion = {
+      title: slot.label,
+      prompt: gapSlotPrompt(story.flowId, slot),
+    };
+    if (slot.category === 'modeling')
+      return [{ ...suggestion, readOnly: true }, ...spatial.slice(0, 1)];
+    if (
+      rehearsal &&
+      slot.stepSequence >= rehearsal.fromStep &&
+      slot.stepSequence <= rehearsal.toStep
+    )
+      return [
+        {
+          ...suggestion,
+          prompt:
+            slot.stepSequence === rehearsal.fromStep
+              ? suggestion.prompt
+              : rehearsalPrefixPrompt(
+                  story.flowId,
+                  rehearsal.fromStep,
+                  slot.stepSequence,
+                ),
+          rehearsal: {
+            flowId: story.flowId,
+            fromStep: rehearsal.fromStep,
+            toStep: slot.stepSequence,
           },
-          ...spatial.slice(0, 1),
-        ]
-      : spatial.slice(0, 2);
+        },
+        ...spatial.slice(0, 1),
+      ];
+    return spatial.slice(0, 2);
   }
   if (graph.document.entities.length > 0 && !graph.document.stories.length)
     return [
@@ -346,21 +378,38 @@ export function canvasSuggestionsFor(
           '请沿结构走查核对权责、确认凭证和数据来源，先澄清一个最影响业务闭环的缺口。',
       },
     ];
-  if (progress?.frontierStepSequence !== undefined)
+  if (story && rehearsal)
     return [
       {
-        title: `推进第 ${progress.frontierStepSequence} 步验收前沿`,
-        prompt: (() => {
-          const slot = story?.gapSlots.find(
-            ({ stepSequence }) =>
-              stepSequence === progress.frontierStepSequence,
-          );
-          return story && slot
-            ? gapClarificationPrompt(story.flowId, slot)
-            : `请检查当前业务流第 ${progress.frontierStepSequence} 步的验收缺口，并和我确认真实业务事实；不跳过前序，不补造数据。`;
-        })(),
+        title: `为前 ${rehearsal.toStep} 步拟定模拟演练数据`,
+        prompt: rehearsalPrefixPrompt(
+          story.flowId,
+          rehearsal.fromStep,
+          rehearsal.toStep,
+        ),
+        rehearsal: { flowId: story.flowId, ...rehearsal },
       },
     ];
+  const frontier = progress?.frontierStepSequence;
+  if (
+    story &&
+    progress?.frontierCategory === 'modeling' &&
+    frontier !== undefined
+  ) {
+    const slot = story.gapSlots.find(
+      ({ stepSequence, category }) =>
+        stepSequence === frontier && category === 'modeling',
+    );
+    return [
+      {
+        title: `澄清第 ${frontier} 步规范缺口`,
+        prompt: slot
+          ? gapSlotPrompt(story.flowId, slot)
+          : `请只读核对当前业务流第 ${frontier} 步的模型规范缺口，不猜测或擅自补写。`,
+        readOnly: true,
+      },
+    ];
+  }
   return graph.document.entities.length === 0
     ? [
         {
@@ -386,7 +435,7 @@ export function canvasSuggestionsFor(
       ];
 }
 
-export function gapClarificationPrompt(
+export function gapSlotPrompt(
   flowId: string,
   {
     stepSequence,
@@ -396,7 +445,7 @@ export function gapClarificationPrompt(
   }: BusinessStoryProjection['gapSlots'][number],
 ) {
   const focus = { flowId, stepSequence, entityId, kind };
-  return `请先调用 get_canvas_focus_context，传入 gapSlotFocus: ${JSON.stringify(focus)}。${suggestedPrompt}`;
+  return `请先调用 get_canvas_focus_context，传入 gapSlotFocus: ${JSON.stringify(focus)}，按返回的 interactionMode 处理。${suggestedPrompt}`;
 }
 
 export function canvasFocusLabel(graph: DomainGraph, focus: AgentTurnFocus) {

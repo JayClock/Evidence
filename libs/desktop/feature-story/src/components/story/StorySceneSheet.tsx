@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import {
   storyRoleLabel,
   type DocumentCardField,
@@ -71,15 +71,21 @@ function ReceiptFields({
 
 export const StorySceneSheet = ({
   scene,
+  canRehearse,
   onGapSlot,
 }: {
   scene: StoryScene;
+  canRehearse: boolean;
   onGapSlot?: (slot: FlowGapSlot) => void;
 }) => {
   const { activity, documentCard, timing, narrative } = scene;
   const { isBreach, submittedFields, systemFields, submittedBy } = documentCard;
   const hasSystemFields = systemFields.length > 0;
   const [expanded, setExpanded] = useState(true);
+  const rehearsalHintId = useId();
+  const slots = scene.gapSlots ?? [];
+  const modelingSlots = slots.filter(({ category }) => category === 'modeling');
+  const exampleSlots = slots.filter(({ category }) => category === 'example');
   return (
     <Card className="flex flex-col gap-3 p-3 shadow-inspector-card">
       <header className="flex flex-col gap-1">
@@ -161,7 +167,13 @@ export const StorySceneSheet = ({
               )}
             </h4>
             <Badge
-              variant={isBreach ? 'warning' : 'success'}
+              variant={
+                isBreach || modelingSlots.length
+                  ? 'warning'
+                  : exampleSlots.length
+                    ? 'outline'
+                    : 'success'
+              }
               className="ml-auto max-w-full whitespace-normal wrap-anywhere"
             >
               {documentCard.statusLabel}
@@ -206,20 +218,54 @@ export const StorySceneSheet = ({
                 : '尚无示例填报明细。'}
             </p>
           )}
-          {!!scene.gapSlots?.length && (
+          {slots.length > 0 && (
             <div className="flex flex-col gap-2 p-3">
-              {scene.gapSlots.map((slot) => (
-                <Button
-                  key={slot.slotId}
-                  type="button"
-                  variant="outline"
-                  className="h-auto justify-start border-dashed text-start whitespace-normal"
-                  disabled={!onGapSlot}
-                  onClick={() => onGapSlot?.(slot)}
+              {modelingSlots.length > 0 && (
+                <div
+                  role="group"
+                  aria-label="模型规范缺口"
+                  className="flex flex-col gap-2"
                 >
-                  {slot.label} · 澄清
-                </Button>
-              ))}
+                  {modelingSlots.map((slot) => (
+                    <Button
+                      key={slot.slotId}
+                      type="button"
+                      variant="outline"
+                      className="h-auto justify-start border-dashed text-start whitespace-normal"
+                      disabled={!onGapSlot}
+                      onClick={() => onGapSlot?.(slot)}
+                    >
+                      {slot.label} · 澄清
+                    </Button>
+                  ))}
+                </div>
+              )}
+              {exampleSlots.length > 0 && (
+                <div
+                  role="group"
+                  aria-label="演练数据缺口"
+                  aria-describedby={canRehearse ? undefined : rehearsalHintId}
+                  className="flex flex-col gap-2"
+                >
+                  {!canRehearse && (
+                    <p id={rehearsalHintId} className="text-muted-foreground">
+                      模型规范闭环后可一键生成模拟样本。
+                    </p>
+                  )}
+                  {exampleSlots.map((slot) => (
+                    <Button
+                      key={slot.slotId}
+                      type="button"
+                      variant="ghost"
+                      className="h-auto justify-start text-start whitespace-normal"
+                      disabled={!onGapSlot || !canRehearse}
+                      onClick={() => onGapSlot?.(slot)}
+                    >
+                      {slot.label} · 拟定示例
+                    </Button>
+                  ))}
+                </div>
+              )}
             </div>
           )}
         </article>

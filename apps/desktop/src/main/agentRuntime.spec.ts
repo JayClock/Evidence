@@ -527,6 +527,77 @@ describe('ACP editor runtime', () => {
     runtime.dispose();
   });
 
+  it('stages only rehearsal fields on existing steps in the requested prefix', async () => {
+    const { runtime, fake, sessions, token, patches } = setup({
+      resolveLaunchSpec: async () => externalLaunch,
+    });
+    const model = createDesktopStoryFixture();
+    const story = model.stories[0]!;
+    const [step, next] = story.steps;
+    const asOf = step!.asOf;
+    delete step!.asOf;
+    runtime.notifyModelChanged({
+      rootPath,
+      document: model,
+      baseDocument: model,
+      revision: 2,
+    });
+    const propose = (changes: Partial<typeof step>) =>
+      runtime.requestSessionPatch(
+        commandPatch(model, {
+          operator: 'upsert_story_step',
+          input: { storyId: story.id, step: { ...step!, ...changes } },
+        }),
+        token(),
+      );
+    fake.prompt.mockImplementationOnce(async () => {
+      expect(sessions[0].canUseTool?.('update_entity')).toBe(false);
+      expect(sessions[0].canUseTool?.('upsert_story_step')).toBe(true);
+      expect(
+        await runtime.requestSessionPatch(
+          commandPatch(model, {
+            operator: 'update_model_manifest',
+            input: { name: 'not a sample' },
+          }),
+          token(),
+        ),
+      ).toMatchObject({
+        success: false,
+        error: expect.stringContaining('已有步骤的演练数据'),
+      });
+      expect(await propose({ id: next!.id })).toMatchObject({
+        success: false,
+        error: expect.stringContaining('演练缺口范围'),
+      });
+      expect(await propose({ activity: '修改业务动作' })).toMatchObject({
+        success: false,
+        error: expect.stringContaining('只能修改 asOf'),
+      });
+      expect(await propose({ asOf })).toMatchObject({
+        success: true,
+        undoable: true,
+      });
+    });
+    try {
+      await runtime.prompt(
+        '拟样',
+        {
+          kind: 'canvas',
+          rehearsal: { flowId: story.id, fromStep: 1, toStep: 1 },
+        },
+        2,
+      );
+      expect(patches).toHaveLength(1);
+      const after = applyModelPatches(model, patches[0].patches);
+      expect(after.stories[0].steps[0].asOf).toBe(asOf);
+      expect(applyModelPatches(after, patches[0].inversePatches)).toEqual(
+        model,
+      );
+    } finally {
+      runtime.dispose();
+    }
+  });
+
   it('denies writes during a read-only inquiry and after cancellation', async () => {
     const { runtime, fake, sessions, token, patches } = setup({
       resolveLaunchSpec: async () => externalLaunch,

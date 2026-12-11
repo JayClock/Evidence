@@ -1,7 +1,7 @@
 export {
   canvasFocusLabel,
   canvasSuggestionsFor,
-  gapClarificationPrompt,
+  gapSlotPrompt,
 } from './CanvasIntentBar.js';
 export { focusOfSelection } from './focusOfSelection.js';
 export type { FlowPlaybackControls } from './FlowActiveBanner.js';

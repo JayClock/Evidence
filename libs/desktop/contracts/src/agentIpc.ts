@@ -57,10 +57,17 @@ export type SetAgentConfigOptionResult =
   | { success: true; state: AgentSessionState }
   | { success: false; error: string; state?: AgentSessionState };
 
+const readOnlyField = { readOnly: z.literal(true).optional() };
 const inquiryFields = {
+  ...readOnlyField,
   inquiry: z.literal('trace').optional(),
-  readOnly: z.literal(true).optional(),
 };
+const rehearsalScope = z.strictObject({
+  flowId: DomainIdSchema,
+  fromStep: z.number().int().positive(),
+  toStep: z.number().int().positive(),
+});
+export type RehearsalScope = z.infer<typeof rehearsalScope>;
 export const WhatIfFocusSchema = z
   .object({
     kind: z.literal('what_if'),
@@ -90,11 +97,18 @@ export const WhatIfFocusSchema = z
 export type WhatIfFocus = z.infer<typeof WhatIfFocusSchema>;
 
 export const AgentTurnFocusSchema = z.discriminatedUnion('kind', [
-  z.object({ kind: z.literal('canvas') }).strict(),
+  z
+    .object({
+      kind: z.literal('canvas'),
+      ...readOnlyField,
+      rehearsal: rehearsalScope.optional(),
+    })
+    .strict(),
   z
     .object({
       kind: z.literal('entities'),
       nodeIds: EntityIdSchema.array().min(1).readonly(),
+      rehearsal: rehearsalScope.optional(),
       ...inquiryFields,
     })
     .strict(),

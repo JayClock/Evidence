@@ -188,7 +188,16 @@ export const EditorCanvasStage = ({
           .map((part) => part.text)
           .join('\n')
           .trim();
-        if (prompt && !(await ask({ focus: activeFocus, prompt })))
+        const suggestion = suggestions.find((item) => item.prompt === prompt);
+        if (
+          prompt &&
+          !(await ask({
+            focus: activeFocus,
+            prompt,
+            readOnly: suggestion?.readOnly,
+            rehearsal: suggestion?.rehearsal,
+          }))
+        )
           throw new MessageNotSentError();
       },
       onCancel: agent.stop,

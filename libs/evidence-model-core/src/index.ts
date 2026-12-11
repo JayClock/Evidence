@@ -100,6 +100,7 @@ export { storyRoleLabel } from './story/storyRoleLabel.js';
 export { synthesizeStructuralFlows } from './trace/structuralWalkthrough.js';
 export {
   rehearsalPrefixPrompt,
+  rehearsalRangeOf,
   type FlowGapCategory,
   type FlowGapSlot,
   type FlowGapKind,
