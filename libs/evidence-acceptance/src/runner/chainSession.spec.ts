@@ -6,11 +6,60 @@ import { describe, expect, it, vi } from 'vitest';
 import { buildDelivery, buildDeliveryRoutes } from '@evidence/api';
 import { createAcceptanceModel } from '@evidence/api/testing';
 import { projectAcceptanceTests } from '@evidence/acceptance-compiler';
-import { startChainSession } from './chainSession.js';
+import { ChainStoryNotReadyError, startChainSession } from './chainSession.js';
 import * as stubServer from './stubs/stubServer.js';
 import { modelDailyDeadlines } from '../../tests/support/dailyDeadlines.js';
 
 describe('chain session', () => {
+  it.each([0, 1])(
+    'only starts the compiled prefix of %i steps',
+    async (count) => {
+      const model = createAcceptanceModel();
+      const story = model.stories[0]!;
+      delete story.steps[count]!.asOf;
+      const delivery = buildDelivery(model);
+      const { routes, openapi } = delivery;
+      const projection = projectAcceptanceTests(
+        model,
+        routes,
+        story.id,
+        openapi,
+        {
+          delivery,
+        },
+      );
+      expect(projection.storyReadiness[0]?.compiledPrefixLength).toBe(count);
+      const session = startChainSession(
+        projection,
+        {
+          ...delivery,
+          model,
+          document: openapi,
+          contextIds: [...new Set(routes.map(({ contextRef }) => contextRef))],
+        },
+        story.id,
+        { mode: 'stub' },
+        new AbortController().signal,
+      );
+      if (count === 0) {
+        await expect(session).rejects.toBeInstanceOf(ChainStoryNotReadyError);
+        await expect(session).rejects.toMatchObject({
+          code: 'CHAIN_STORY_NOT_READY',
+          flowId: story.id,
+        });
+        return;
+      }
+      const running = await session;
+      try {
+        expect(running.snapshot().steps.map(({ ref }) => ref)).toEqual([
+          `${story.id}#${story.steps[0]!.id}`,
+        ]);
+      } finally {
+        await running.close();
+      }
+    },
+  );
+
   it('walks real affordances, isolates a negative case and resets captures', async () => {
     const model = createAcceptanceModel();
     modelDailyDeadlines(model);

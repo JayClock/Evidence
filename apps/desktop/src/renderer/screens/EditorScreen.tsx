@@ -174,6 +174,15 @@ const EditorWorkspace = ({
   const flowId = storyFlows?.find(
     ({ storyId }) => storyId === selectedFlowId,
   )?.storyId;
+  const storyReadiness = delivery.analysis?.storyReadiness;
+  const activeReadiness = storyReadiness?.find(
+    ({ storyId }) => storyId === flowId,
+  );
+  // Legacy previews without readiness can still start a bound story. A real
+  // readiness report set (even an empty one) must confirm the prefix.
+  const hasExecutablePrefix =
+    storyReadiness === undefined ||
+    (activeReadiness?.compiledPrefixLength ?? 0) > 0;
   const chainEnabled =
     engineering &&
     !reviewPending &&
@@ -182,14 +191,14 @@ const EditorWorkspace = ({
     !isDeliveryOpen;
   const chainRequest = useMemo(
     () =>
-      delivery.analysis && flowId
+      flowId && hasExecutablePrefix
         ? {
             rootPath: project.rootPath,
             document: state.document,
             flowId,
           }
         : undefined,
-    [project.rootPath, state.document, flowId, delivery.analysis],
+    [project.rootPath, state.document, flowId, hasExecutablePrefix],
   );
   const deliverySync =
     !delivery.stale && delivery.analysis?.savedDelivery

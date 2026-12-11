@@ -53,6 +53,15 @@ function invalidatedSteps(flow: AcceptanceFlow, start: string) {
   return [...refs];
 }
 
+export class ChainStoryNotReadyError extends Error {
+  readonly code = 'CHAIN_STORY_NOT_READY';
+
+  constructor(readonly flowId: string) {
+    super(`业务流「${flowId}」尚无可执行的验收前缀。`);
+    this.name = 'ChainStoryNotReadyError';
+  }
+}
+
 export async function startChainSession(
   projection: AcceptanceProjection,
   source: StubContract,
@@ -63,7 +72,7 @@ export async function startChainSession(
   const flow = projection.flows.find(
     (item) => item.id === flowId && item.origin === 'authored',
   );
-  if (!flow) throw new Error('No executable story selected.');
+  if (!flow?.steps.length) throw new ChainStoryNotReadyError(flowId);
   const negatives = projection.flows.filter(
     (item) => (item.derivation ?? item.counterexample)?.sourceFlowId === flowId,
   );
