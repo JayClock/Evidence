@@ -144,7 +144,7 @@ export const livePreviewOf = async (
     contractFlows: projectContractFlows(graph),
     storyReadiness: compiled?.storyReadiness ?? [],
     storyFlows: bindStoryFlowsToRoutes(input.document, candidateRoutes).map(
-      ({ fixtures, steps, ...flow }) => ({
+      ({ fixtures, steps, inputEntities: _inputEntities, ...flow }) => ({
         ...flow,
         domainSeedEntityRefs: [
           ...new Set(fixtures.map(({ workObjectRef }) => workObjectRef)),

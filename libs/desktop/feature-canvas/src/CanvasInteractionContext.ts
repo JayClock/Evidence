@@ -9,13 +9,21 @@ import type {
   CanvasAiIntent,
   CanvasQuickMutatorActions,
 } from '@evidence/desktop-contracts/canvas';
-import type { DomainGraph } from '@evidence/model-core';
+import type { DomainGraph, EntityStoryRef } from '@evidence/model-core';
 
 export interface CanvasInteraction {
   viewMode: CanvasViewMode;
   flowActive: boolean;
   isPlaying?: boolean;
   onSelectFork?: (fork: FlowForkChip) => void;
+  activeFlowId?: string;
+  entityToStories?: ReadonlyMap<string, readonly EntityStoryRef[]>;
+  providersBySlot?: ReadonlyMap<string, readonly EntityStoryRef[]>;
+  onNavigateStory?: (
+    flowId: string,
+    sequence?: number,
+    viaLabel?: string,
+  ) => void;
   activeFlowStep: number | null;
   onSelectFlowStep: (sequence: number | null) => void;
   onPreviewFlowStep: (sequence: number | null) => void;

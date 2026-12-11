@@ -1,11 +1,19 @@
-import type { ReactNode } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
+import { canonicalStepRef } from '@evidence/schema';
 import {
   Button,
+  cn,
   ContextMenu,
   ContextMenuTrigger,
   ContextMenuContent,
   ContextMenuGroup,
   ContextMenuItem,
+  ContextMenuSub,
+  ContextMenuSubTrigger,
+  ContextMenuSubContent,
+  Popover,
+  PopoverAnchor,
+  PopoverContent,
 } from '@evidence/desktop-ui-kit';
 import { getNodeDescriptor } from '@evidence/canvas-interaction';
 import { useCanvasInteraction } from '../../CanvasInteractionContext';
@@ -54,7 +62,13 @@ export function EntityNodeShell({
     onSelectFlowStep,
     onSelectFork,
     onPreviewFlowStep,
+    activeFlowId,
+    entityToStories,
+    providersBySlot,
+    onNavigateStory,
   } = useCanvasInteraction();
+  const [jumpOpen, setJumpOpen] = useState(false);
+  const cardRef = useRef<HTMLDivElement>(null);
   const {
     node: { entity, box, nodeType },
     summary,
@@ -102,6 +116,31 @@ export function EntityNodeShell({
     activeFlowStep !== null && sequences.includes(activeFlowStep)
       ? activeFlowStep
       : sequences[0];
+  const storyRefs =
+    flowActive && !outOfScope && onNavigateStory
+      ? (entityToStories?.get(entity.id) ?? []).filter(
+          ({ flowId }) => flowId !== activeFlowId,
+        )
+      : [];
+  const storyCount = new Set(storyRefs.map(({ flowId }) => flowId)).size;
+  const providers =
+    entity.category === 'role' && entity.kind === 'evidence'
+      ? [
+          ...new Map(
+            (entityToStories?.get(entity.id) ?? [])
+              .filter(
+                ({ flowId, sequence }) =>
+                  flowId === activeFlowId && sequences.includes(sequence),
+              )
+              .flatMap(
+                ({ flowId, stepId }) =>
+                  providersBySlot?.get(canonicalStepRef(flowId, stepId)) ?? [],
+              )
+              .map((ref) => [ref.flowId, ref]),
+          ).values(),
+        ]
+      : [];
+  const canJump = !flowOverlay && storyCount > 0;
   const canPreview =
     capabilities.supportsFlowPreview && flowActive && !outOfScope;
   const previewStep = canPreview
@@ -118,6 +157,10 @@ export function EntityNodeShell({
       if (capabilities.inspectable) onInspect?.();
       return;
     }
+    if (canJump && !additive) {
+      setJumpOpen(true);
+      return;
+    }
     if (!capabilities.selectable) return;
     onSelectNode(id, additive);
     if (flowActive && capabilities.inspectable) onInspect?.();
@@ -130,7 +173,7 @@ export function EntityNodeShell({
           onInspect();
         }
       : undefined;
-  const interactiveRole = capabilities.selectable || !!flowOverlay;
+  const interactiveRole = capabilities.selectable || !!flowOverlay || canJump;
   const interactive = !outOfScope && interactiveRole;
   const flowColor = flowOverlay?.sequences.length
     ? FLOW_HIGHLIGHT_STYLES[flowOverlay.role]
@@ -172,10 +215,12 @@ export function EntityNodeShell({
 
   const card = (
     <div
+      ref={cardRef}
       role={interactiveRole ? 'button' : 'group'}
       tabIndex={interactive ? 0 : -1}
       aria-disabled={outOfScope || undefined}
-      aria-label={`${entity.label}（${entityKindLabel(entity)}）`}
+      aria-label={`${entity.label}（${entityKindLabel(entity)}）${canJump ? `，${storyCount} 个关联故事或旅程` : ''}`}
+      aria-expanded={canJump ? jumpOpen : undefined}
       aria-pressed={capabilities.selectable ? selected : undefined}
       title={standard && capabilities.inspectable ? entity.id : undefined}
       data-node-id={entity.id}
@@ -201,7 +246,9 @@ export function EntityNodeShell({
       style={{
         opacity:
           outOfScope || flowDimmed
-            ? FLOW_HIGHLIGHT_STYLES.dimOpacity
+            ? canJump && !outOfScope
+              ? 'var(--story-portal-opacity, 0.2)'
+              : FLOW_HIGHLIGHT_STYLES.dimOpacity
             : flowNodeOpacity(flowOverlay, stepMuted),
         boxShadow:
           flowColor && !frozen && progress !== 'upcoming'
@@ -328,7 +375,7 @@ export function EntityNodeShell({
   );
   const node = (
     <div
-      className="relative grid grid-cols-1 grid-rows-[minmax(0,1fr)_24px_1px]"
+      className="group/story-portal relative grid grid-cols-1 grid-rows-[minmax(0,1fr)_24px_1px] hover:[--story-portal-opacity:0.75] focus-within:[--story-portal-opacity:0.75]"
       data-straddles-boundary={data.node.straddlesBoundary || undefined}
       style={{ width: box.width, height: box.height }}
       onMouseEnter={previewStep}
@@ -344,7 +391,65 @@ export function EntityNodeShell({
           clearPreview?.();
       }}
     >
-      {card}
+      {canJump ? (
+        <Popover open={jumpOpen} onOpenChange={setJumpOpen}>
+          <PopoverAnchor asChild>{card}</PopoverAnchor>
+          <PopoverContent
+            aria-label="在业务故事中走查"
+            data-canvas-control=""
+            className="max-h-64 overflow-auto"
+            onCloseAutoFocus={(event) => {
+              event.preventDefault();
+              cardRef.current?.focus();
+            }}
+          >
+            <p className="mb-1 text-xs font-semibold">在业务故事中走查</p>
+            {storyRefs.map(
+              ({ flowId, sequence, stepNumber, title, journey }) => (
+                <Button
+                  key={`${flowId}:${sequence}`}
+                  size="xs"
+                  variant="ghost"
+                  className="w-full justify-start"
+                  onClick={() => {
+                    setJumpOpen(false);
+                    onNavigateStory?.(flowId, sequence, entity.label);
+                  }}
+                >
+                  {journey ? '旅程 · ' : ''}
+                  {title} · 第 {stepNumber} 步
+                </Button>
+              ),
+            )}
+            <Button
+              size="xs"
+              variant="ghost"
+              className="w-full justify-start"
+              onClick={() => {
+                setJumpOpen(false);
+                onSelectNode(entity.id, false);
+                onInspect?.();
+              }}
+            >
+              查看对象详情
+            </Button>
+          </PopoverContent>
+        </Popover>
+      ) : (
+        card
+      )}
+      {storyCount > 0 && (
+        <span
+          className={cn(
+            'pointer-events-none absolute right-1 bottom-1 rounded border border-border bg-surface px-1 text-[10px] text-muted-foreground',
+            canJump &&
+              !jumpOpen &&
+              'opacity-0 group-hover/story-portal:opacity-100 group-focus-within/story-portal:opacity-100',
+          )}
+        >
+          +{storyCount} 故事
+        </span>
+      )}
       {/* Shares the reserved bottom row without nesting its action inside the card button. */}
       {step && status && (
         <LiveChainBar chain={chain} step={step} status={status} />
@@ -416,6 +521,23 @@ export function EntityNodeShell({
           ))}
         </div>
       )}
+      {providers.length > 0 && !outOfScope && (
+        <div className="nodrag nopan absolute top-full left-0 z-2 flex flex-col items-start gap-1">
+          {providers.map(({ flowId, sequence, title }) => (
+            <Button
+              key={flowId}
+              size="xs"
+              variant="outline"
+              onClick={(event) => {
+                event.stopPropagation();
+                onNavigateStory?.(flowId, sequence, entity.label);
+              }}
+            >
+              扮演实现：{title} ↗
+            </Button>
+          ))}
+        </div>
+      )}
       <EdgeHandles />
     </div>
   );
@@ -437,6 +559,23 @@ export function EntityNodeShell({
             查看对象详情
           </ContextMenuItem>
         </ContextMenuGroup>
+        {storyRefs.length > 0 && (
+          <ContextMenuSub>
+            <ContextMenuSubTrigger>在业务故事中走查 ▸</ContextMenuSubTrigger>
+            <ContextMenuSubContent>
+              {storyRefs.map(({ flowId, sequence, stepNumber, title }) => (
+                <ContextMenuItem
+                  key={`${flowId}:${sequence}`}
+                  onSelect={() =>
+                    onNavigateStory?.(flowId, sequence, entity.label)
+                  }
+                >
+                  {title} · 第 {stepNumber} 步
+                </ContextMenuItem>
+              ))}
+            </ContextMenuSubContent>
+          </ContextMenuSub>
+        )}
       </ContextMenuContent>
     </ContextMenu>
   );

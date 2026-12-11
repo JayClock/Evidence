@@ -1,7 +1,7 @@
 {
   "manifest": {
     "type": "fm_model",
-    "schemaVersion": "12.0",
+    "schemaVersion": "13.0",
     "id": "subscription",
     "name": "专栏订阅与断更补偿",
     "version": "0.1.0",
@@ -795,5 +795,6 @@
       "expression": "confirmations.exists(c, c.confirmed_at >= request.started_at && c.confirmed_at <= request.expired_at)",
       "resultType": "bool"
     }
-  ]
+  ],
+  "journeys": []
 }

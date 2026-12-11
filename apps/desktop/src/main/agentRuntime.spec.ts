@@ -255,6 +255,7 @@ describe('ACP editor runtime', () => {
             expect.objectContaining({ id: focus.nodeIds[0] }),
           ]),
           stories: [],
+          journeys: [],
         },
       });
       emit({ type: 'agent-settled', aborted: false });

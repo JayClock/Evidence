@@ -1,7 +1,7 @@
 {
   "manifest": {
     "type": "fm_model",
-    "schemaVersion": "12.0",
+    "schemaVersion": "13.0",
     "id": "blank",
     "name": "空白模型",
     "version": "0.1.0",
@@ -12,5 +12,6 @@
   "entities": [],
   "relationships": [],
   "stories": [],
-  "rules": []
+  "rules": [],
+  "journeys": []
 }

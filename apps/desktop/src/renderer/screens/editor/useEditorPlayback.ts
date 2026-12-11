@@ -1,13 +1,20 @@
-import { useCallback, useEffect, useMemo, useRef } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type {
   FlowForkChip,
   FlowSimulationSnapshot,
 } from '@evidence/canvas-interaction';
 import type { FlowPlaybackControls } from '@evidence/desktop-feature-canvas';
-import { projectModelStories } from '@evidence/model-core';
+import { projectModelStories, type EntityStoryRef } from '@evidence/model-core';
+import { canonicalStepRef } from '@evidence/schema';
 import { useStoryPlayback } from '@evidence/desktop-feature-story';
 import type { EditorSessionState } from '../../state/useEditorSession';
 import type { EditorSurfaces } from './useEditorSurfaces';
+
+interface NavigationEntry {
+  flowId: string;
+  stepSequence: number | null;
+  viaLabel?: string;
+}
 
 export const useEditorPlayback = (
   state: EditorSessionState,
@@ -34,22 +41,27 @@ export const useEditorPlayback = (
   );
   const primary =
     localFlows.find(
-      ({ kind, source }) => kind === 'primary' && source === 'authored',
+      ({ kind, source, journey }) =>
+        kind === 'primary' && source === 'authored' && !journey,
     ) ?? localFlows[0];
   const selectFlow = useCallback(
-    (id: string | null, step: number | null = null) => {
+    (id: string | null, step?: number | null) => {
       const target = localFlows.find(({ flowId }) => flowId === id) ?? primary;
       if (
         target &&
         selectedScope &&
-        !target.involvedContextRefs.includes(selectedScope)
+        (target.journey
+          ? !target.involvedContextRefs.includes(selectedScope)
+          : target.primaryContextRef !== selectedScope)
       )
         setSelectedScope(null);
       setFlow(
         target?.flowId ?? null,
-        step ??
-          target?.steps.find(({ origin }) => origin === 'local')?.sequence ??
-          null,
+        step !== undefined
+          ? step
+          : (target?.steps.find(
+              ({ origin }) => target.journey || origin === 'local',
+            )?.sequence ?? null),
       );
     },
     [localFlows, primary, selectedScope, setFlow, setSelectedScope],
@@ -152,12 +164,120 @@ export const useEditorPlayback = (
     ],
   );
   const { pause } = story;
+  const { applyCanvasLens } = surfaces;
+  const [history, setHistory] = useState<{
+    past: NavigationEntry[];
+    future: NavigationEntry[];
+    viaLabel?: string;
+  }>({ past: [], future: [] });
+  const current = selectedFlowId
+    ? {
+        flowId: selectedFlowId,
+        stepSequence: activeFlowStep,
+        viaLabel: history.viaLabel,
+      }
+    : undefined;
+  const navigateStory = (
+    flowId: string,
+    stepSequence?: number | null,
+    viaLabel?: string,
+  ) => {
+    if (!localFlows.some((flow) => flow.flowId === flowId)) return;
+    if (
+      current &&
+      (current.flowId !== flowId ||
+        (stepSequence !== undefined && current.stepSequence !== stepSequence))
+    )
+      setHistory(({ past }) => ({
+        past: [...past, current],
+        future: [],
+        viaLabel,
+      }));
+    pause();
+    if (canvasLens !== 'business') applyCanvasLens('business');
+    selectFlow(flowId, stepSequence);
+    expandRightRail();
+  };
+  const restore = (direction: 'past' | 'future', index: number) => {
+    const target = history[direction][index];
+    if (
+      !current ||
+      !target ||
+      !localFlows.some(({ flowId }) => flowId === target.flowId)
+    )
+      return;
+    const from = history[direction];
+    setHistory(
+      direction === 'past'
+        ? {
+            past: from.slice(0, index),
+            future: [
+              ...history.future,
+              current,
+              ...from.slice(index + 1).reverse(),
+            ],
+            viaLabel: target.viaLabel,
+          }
+        : {
+            past: [...history.past, current],
+            future: from.slice(0, index),
+            viaLabel: target.viaLabel,
+          },
+    );
+    pause();
+    if (canvasLens !== 'business') applyCanvasLens('business');
+    selectFlow(target.flowId, target.stepSequence);
+    expandRightRail();
+  };
+  const entityToStories = useMemo(() => {
+    const index = new Map<string, EntityStoryRef[]>();
+    for (const flow of localFlows) {
+      if (flow.source !== 'authored') continue;
+      let stepNumber = 0;
+      for (const step of flow.steps) {
+        if (!flow.journey && step.origin !== 'local') continue;
+        const refs = index.get(step.entityId) ?? [];
+        refs.push({
+          flowId: flow.flowId,
+          title: flow.flowTitle,
+          sequence: step.sequence,
+          stepId: step.stepId,
+          stepNumber: ++stepNumber,
+          journey: flow.journey,
+        });
+        index.set(step.entityId, refs);
+      }
+    }
+    return index;
+  }, [localFlows]);
+  const providersBySlot = useMemo(() => {
+    const slots = new Map<string, EntityStoryRef[]>();
+    const flowsById = new Map(localFlows.map((flow) => [flow.flowId, flow]));
+    for (const journey of state.document.journeys) {
+      for (const binding of journey.roleBindings ?? []) {
+        const key = canonicalStepRef(journey.rootStoryId, binding.slotStepRef);
+        const provider = flowsById.get(binding.providerStoryId);
+        const first = provider?.steps.find(({ origin }) => origin === 'local');
+        if (!provider || !first) continue;
+        const refs = slots.get(key) ?? [];
+        if (!refs.some(({ flowId }) => flowId === provider.flowId))
+          refs.push({
+            flowId: provider.flowId,
+            title: provider.flowTitle,
+            sequence: first.sequence,
+            stepNumber: 1,
+            stepId: first.stepId,
+          });
+        slots.set(key, refs);
+      }
+    }
+    return slots;
+  }, [localFlows, state.document.journeys]);
   const selectFork = useCallback(
     (fork: FlowForkChip) => {
-      pause();
-      selectFlow(fork.flowId, fork.step);
+      navigateStory(fork.flowId, fork.step, fork.title);
     },
-    [pause, selectFlow],
+    [navigateStory],
   );
   const chooseStep = useCallback(
     (sequence: number | null) => {
@@ -206,6 +326,30 @@ export const useEditorPlayback = (
     onPacingBonus: story.setPacingBonusMs,
     onSelectFork: selectFork,
     onRetry: story.retry,
+    navigation: {
+      breadcrumbs: history.past.map((entry, index) => ({
+        title:
+          localFlows.find(({ flowId }) => flowId === entry.flowId)?.flowTitle ??
+          entry.flowId,
+        viaLabel: entry.viaLabel,
+        onSelect: () => restore('past', index),
+      })),
+      back: history.past.length
+        ? () => restore('past', history.past.length - 1)
+        : undefined,
+      forward: history.future.length
+        ? () => restore('future', history.future.length - 1)
+        : undefined,
+      flows: localFlows.map(({ flowId, flowTitle, journey }) => ({
+        flowId,
+        title: flowTitle,
+        journey,
+      })),
+      selectFlow: (id) => navigateStory(id),
+    },
+    entityToStories,
+    providersBySlot,
+    onNavigateStory: navigateStory,
   };
   return {
     story,
@@ -214,6 +358,8 @@ export const useEditorPlayback = (
     chooseStep,
     openFlow,
     openStory,
+    navigateStory,
+    entityToStories,
     playCoreStory: () => openFlow(true),
     selectFlow,
     canPlayStory,

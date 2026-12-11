@@ -27,6 +27,8 @@ type FlowDrawerProps = {
   coverage?: readonly DeliveryStoryFlow[];
   stories: readonly DomainStoryAST[];
   structuralFlows?: readonly FlowScenarioTrace[];
+  journeys?: readonly FlowScenarioTrace[];
+  contextLabels?: ReadonlyMap<string, string>;
   terminalWorkObjectRefs?: ReadonlySet<string>;
   flow: FlowHighlightResult | null;
   selectedStoryId: string | null;
@@ -136,7 +138,9 @@ function FlowSteps({
                           ? '已验收'
                           : step.acceptanceStatus === 'frontier'
                             ? '前沿'
-                            : '等待前序'}
+                            : step.acceptanceStatus === 'fragment'
+                              ? '可复用片段'
+                              : '等待前序'}
                       </small>
                     )}
                     {step.breached && (
@@ -429,6 +433,8 @@ export function FlowDrawer({
   coverage,
   terminalWorkObjectRefs,
   structuralFlows = [],
+  journeys = [],
+  contextLabels,
   ...controls
 }: FlowDrawerProps) {
   const [query, setQuery] = useState('');
@@ -443,6 +449,20 @@ export function FlowDrawer({
     () => filterGroups(groups, byStory, search, filter),
     [groups, byStory, search, filter],
   );
+  const byContext = new Map<string, StoryFlowGroup[]>();
+  for (const group of visible) {
+    const id = group.root.primaryContextRef;
+    const contextGroups = byContext.get(id) ?? [];
+    contextGroups.push(group);
+    byContext.set(id, contextGroups);
+  }
+  const visibleJourneys = journeys.filter(
+    ({ flowTitle, flowId, kind }) =>
+      `${flowTitle} ${flowId}`.toLowerCase().includes(search) &&
+      (filter === 'all' ||
+        (filter === 'primary' && kind === 'primary') ||
+        (filter === 'breach' && kind === 'breach_branch')),
+  );
   const projectedSteps = coverage?.flatMap((flow) =>
     flow.steps.filter(({ origin }) => origin === 'local'),
   );
@@ -455,7 +475,7 @@ export function FlowDrawer({
     >
       <header className="flex h-9 shrink-0 items-center justify-between gap-1 border-b border-border px-3">
         <h2 className="text-xs font-semibold text-foreground">
-          业务流 ({stories.length + structuralFlows.length})
+          业务流 ({stories.length + structuralFlows.length + journeys.length})
         </h2>
         {projectedSteps && (
           <Badge title="所有业务流中已绑定接口的验收步骤">
@@ -509,15 +529,52 @@ export function FlowDrawer({
                 )}
               </section>
             ))}
-        {visible.length ? (
-          <StoryTree
-            key={`${filter}:${search}`}
-            groups={visible}
-            byStory={byStory}
-            terminalWorkObjectRefs={terminalWorkObjectRefs}
-            {...controls}
-          />
-        ) : structuralFlows.length === 0 ? (
+        {visible.length > 0 && (
+          <h3 className="px-2 py-1 text-xs font-semibold">按上下文走查</h3>
+        )}
+        {[...byContext].map(([id, contextGroups]) => (
+          <section key={id} className="mb-2">
+            {contextLabels?.get(id) && (
+              <h4 className="px-2 text-xs text-muted-foreground">
+                {contextLabels.get(id)}
+              </h4>
+            )}
+            <StoryTree
+              key={`${filter}:${search}`}
+              groups={contextGroups}
+              byStory={byStory}
+              terminalWorkObjectRefs={terminalWorkObjectRefs}
+              {...controls}
+            />
+          </section>
+        ))}
+        {visibleJourneys.length > 0 && (
+          <section aria-label="组合旅程">
+            <h3 className="px-2 py-1 text-xs font-semibold">组合旅程</h3>
+            {visibleJourneys.map((trace) => (
+              <div key={trace.flowId}>
+                <button
+                  type="button"
+                  className={rowClass}
+                  aria-pressed={controls.selectedStoryId === trace.flowId}
+                  onClick={() => controls.onSelectFlow(trace.flowId)}
+                >
+                  {trace.flowTitle}
+                </button>
+                {controls.flow?.storyId === trace.flowId && (
+                  <FlowSteps
+                    {...controls}
+                    flow={controls.flow}
+                    title={trace.flowTitle}
+                  />
+                )}
+              </div>
+            ))}
+          </section>
+        )}
+        {!visible.length &&
+        !visibleJourneys.length &&
+        structuralFlows.length === 0 ? (
           <p
             role="status"
             className="px-1.5 py-1 text-xs text-muted-foreground"

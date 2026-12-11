@@ -3,7 +3,7 @@ import type {
   CanvasQuickMutatorActions,
 } from '@evidence/desktop-contracts/canvas';
 import type { LiveDeliveryPreview } from '@evidence/desktop-contracts/delivery';
-import type { DomainGraph } from '@evidence/model-core';
+import type { DomainGraph, EntityStoryRef } from '@evidence/model-core';
 import type { ModelSelection } from '@evidence/model-session';
 import { MultiSelectionSummary } from './inspector/MultiSelectionSummary';
 import { RelationshipInspector } from './inspector/RelationshipInspector';
@@ -35,6 +35,12 @@ export interface RightInspectorProps {
   quickMutate?: CanvasQuickMutatorActions;
   onDispatchIntent?: (intent: CanvasAiIntent) => Promise<boolean>;
   onSelectNode?: (id: string) => void;
+  entityToStories?: ReadonlyMap<string, readonly EntityStoryRef[]>;
+  onNavigateStory?: (
+    flowId: string,
+    sequence: number,
+    viaLabel?: string,
+  ) => void;
 }
 
 /** Selection details and model overview inside the workbench’s right pane. */
@@ -48,6 +54,8 @@ export const RightInspector = ({
   quickMutate,
   onDispatchIntent,
   onSelectNode,
+  entityToStories,
+  onNavigateStory,
 }: RightInspectorProps) => {
   if (selection.kind === 'relationship') {
     const edge = graph.getRelationship(selection.edgeId);
@@ -78,6 +86,8 @@ export const RightInspector = ({
           <EntityInspectorPane
             graph={graph}
             entity={entity}
+            storyRefs={entityToStories?.get(entity.id)}
+            onNavigateStory={onNavigateStory}
             quickMutate={quickMutate}
             onDispatchIntent={onDispatchIntent}
             selectedAttribute={selection.attributeName}

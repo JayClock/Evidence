@@ -174,7 +174,7 @@ describe('EditorScreen', () => {
     fireEvent.click(rail);
     expect(screen.queryByRole('complementary', { name: '业务流' })).toBeNull();
     const banner = within(canvas).getByRole('group', { name: '当前业务流' });
-    expect(banner).toHaveTextContent('逾期交付1/1');
+    expect(banner).toHaveTextContent(/逾期交付.*1\/1/);
     expect(
       within(banner).getByRole('button', { name: '上一步' }),
     ).toBeDisabled();

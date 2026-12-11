@@ -46,7 +46,9 @@ it('follows local rule verdicts and cross-contract evidence through the projecte
       await act(async () => hook.result.current.next());
     expect(hook.result.current.step?.entityId).toBe(id);
   };
-  act(() => hook.result.current.selectFlow('late-delivery'));
+  act(() =>
+    hook.result.current.selectFlow('late-delivery-ctx-main-procurement'),
+  );
   expect(hook.result.current.loading).toBe(true);
   await load();
   await advanceTo('51f1ebfe-e665-56b2-8099-f86eaa23bf53');

@@ -49,6 +49,9 @@ export const EditorDetailsRail = ({
   onGenerateScenario,
   selectionError,
   onPlayStory,
+  onNavigateStory,
+  onOpenPrerequisite,
+  entityToStories,
   quickMutate,
 }: {
   state: EditorSessionState;
@@ -66,6 +69,9 @@ export const EditorDetailsRail = ({
   onGenerateScenario?: () => void;
   selectionError?: string | null;
   onPlayStory: (storyId?: string) => void;
+  onNavigateStory?: import('@evidence/desktop-feature-inspector').RightInspectorProps['onNavigateStory'];
+  onOpenPrerequisite?: (storyId: string, stepId: string) => void;
+  entityToStories?: import('@evidence/desktop-feature-inspector').RightInspectorProps['entityToStories'];
   gateReport: SensorReport | null;
 }) => {
   const {
@@ -227,6 +233,7 @@ export const EditorDetailsRail = ({
       onWhatIfFocused={surfaces.clearWhatIfFocus}
       collapsed={rightRailCollapsed}
       onOpenBranchEntity={revealOnGraph}
+      onOpenPrerequisite={onOpenPrerequisite}
       onGapSlot={
         modelActionsBlocked
           ? undefined
@@ -353,6 +360,8 @@ export const EditorDetailsRail = ({
           }}
           onOpenDelivery={surfaces.layout.openDelivery}
           onPlayStory={onPlayStory}
+          onNavigateStory={onNavigateStory}
+          entityToStories={entityToStories}
           graph={state.graph}
           selection={state.selection}
           gateReport={

@@ -5,6 +5,28 @@ import { menuContentClass, menuItemClass } from '../menuStyles';
 export const ContextMenu = Primitive.Root;
 export const ContextMenuTrigger = Primitive.Trigger;
 export const ContextMenuGroup = Primitive.Group;
+export const ContextMenuSub = Primitive.Sub;
+export function ContextMenuSubTrigger({
+  className,
+  ...props
+}: ComponentProps<typeof Primitive.SubTrigger>) {
+  return (
+    <Primitive.SubTrigger className={cn(menuItemClass, className)} {...props} />
+  );
+}
+export function ContextMenuSubContent({
+  className,
+  ...props
+}: ComponentProps<typeof Primitive.SubContent>) {
+  return (
+    <Primitive.Portal>
+      <Primitive.SubContent
+        className={cn(menuContentClass, className)}
+        {...props}
+      />
+    </Primitive.Portal>
+  );
+}
 export function ContextMenuContent({
   className,
   ...props

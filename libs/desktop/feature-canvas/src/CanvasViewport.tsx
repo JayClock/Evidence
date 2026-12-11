@@ -690,7 +690,9 @@ const CanvasSurface = ({
 
   const stepTarget =
     activeFlowStep !== null &&
-    flowHighlight?.orderedSteps[activeFlowStep - 1]?.nodeId;
+    flowHighlight?.orderedSteps.find(
+      ({ sequence }) => sequence === activeFlowStep,
+    )?.nodeId;
   const stepBox = stepTarget
     ? layout.nodeById.get(stepTarget)?.worldBox
     : undefined;
@@ -926,6 +928,10 @@ const CanvasSurface = ({
       flowActive: !!flowHighlight,
       isPlaying,
       onSelectFork: playback?.onSelectFork,
+      activeFlowId: flowHighlight?.storyId,
+      entityToStories: playback?.entityToStories,
+      providersBySlot: playback?.providersBySlot,
+      onNavigateStory: playback?.onNavigateStory,
       activeFlowStep,
       onSelectFlowStep,
       onPreviewFlowStep,
@@ -945,6 +951,10 @@ const CanvasSurface = ({
       graph,
       isPlaying,
       playback?.onSelectFork,
+      flowHighlight?.storyId,
+      playback?.entityToStories,
+      playback?.providersBySlot,
+      playback?.onNavigateStory,
       onSelectNode,
       onSelectEdge,
       flowHighlight,

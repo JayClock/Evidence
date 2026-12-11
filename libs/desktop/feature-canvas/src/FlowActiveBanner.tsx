@@ -1,8 +1,12 @@
-import { useEffect, useEffectEvent } from 'react';
+import { useEffect, useEffectEvent, useState } from 'react';
 import {
   SelectField,
   SelectItem,
   Button,
+  Input,
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
   FLOW_KIND_SHORT_LABELS,
 } from '@evidence/desktop-ui-kit';
 import type {
@@ -15,6 +19,7 @@ import {
   type RelationshipFlowKind,
 } from '@evidence/schema';
 import { FLOW_HIGHLIGHT_STYLES, FLOW_KIND_TO_ROLE } from './colors';
+import type { EntityStoryRef } from '@evidence/model-core';
 
 /** Display values and intents only. Story traces and sandbox state stay outside the canvas. */
 export interface FlowPlaybackControls {
@@ -23,6 +28,24 @@ export interface FlowPlaybackControls {
   speed: number;
   cameraMode: CameraFollowMode;
   parent?: FlowForkChip;
+  entityToStories?: ReadonlyMap<string, readonly EntityStoryRef[]>;
+  providersBySlot?: ReadonlyMap<string, readonly EntityStoryRef[]>;
+  onNavigateStory?: (
+    flowId: string,
+    sequence?: number,
+    viaLabel?: string,
+  ) => void;
+  navigation?: {
+    breadcrumbs: readonly {
+      title: string;
+      viaLabel?: string;
+      onSelect: () => void;
+    }[];
+    back?: () => void;
+    forward?: () => void;
+    flows: readonly { flowId: string; title: string; journey?: true }[];
+    selectFlow: (id: string) => void;
+  };
   loading?: boolean;
   error?: string;
   journeyPreview?: {
@@ -60,6 +83,9 @@ export function FlowActiveBanner({
   const local = flow.orderedSteps.filter(({ inherited }) => !inherited);
   const count = local.length;
   const parent = playback?.parent;
+  const navigation = playback?.navigation;
+  const [switcherOpen, setSwitcherOpen] = useState(false);
+  const [query, setQuery] = useState('');
   const position =
     local.findIndex(
       ({ sequence }) => sequence === (activeStep ?? previewStep),
@@ -77,7 +103,6 @@ export function FlowActiveBanner({
     if (
       event.defaultPrevented ||
       event.isComposing ||
-      event.altKey ||
       event.ctrlKey ||
       event.metaKey ||
       event.shiftKey
@@ -90,6 +115,18 @@ export function FlowActiveBanner({
       )
     )
       return;
+    if (event.altKey) {
+      const move =
+        event.code === 'BracketLeft'
+          ? navigation?.back
+          : event.code === 'BracketRight'
+            ? navigation?.forward
+            : undefined;
+      if (!move || event.repeat) return;
+      event.preventDefault();
+      move();
+      return;
+    }
     switch (event.key) {
       case 'Escape':
         if (event.repeat) return;
@@ -122,7 +159,48 @@ export function FlowActiveBanner({
       className="pointer-events-none flex shrink-0 flex-col items-center gap-1 text-xs [&>*]:pointer-events-auto"
     >
       <div className="flex max-w-full flex-wrap items-center justify-center gap-1 rounded-xl border border-border bg-surface px-2 py-1 shadow-hud">
-        {parent && playback && (
+        {navigation && (
+          <nav
+            aria-label="走查历史"
+            className="flex min-w-0 items-center gap-1"
+          >
+            <Button
+              variant="ghost"
+              size="xs"
+              aria-label="后退 (Alt+[)"
+              disabled={!navigation.back}
+              onClick={navigation.back}
+            >
+              ←
+            </Button>
+            <Button
+              variant="ghost"
+              size="xs"
+              aria-label="前进 (Alt+])"
+              disabled={!navigation.forward}
+              onClick={navigation.forward}
+            >
+              →
+            </Button>
+            {navigation.breadcrumbs.map(
+              ({ title, viaLabel, onSelect }, index) => (
+                <span className="flex min-w-0 items-center" key={index}>
+                  <Button
+                    variant="ghost"
+                    size="xs"
+                    className="max-w-24 truncate"
+                    title={viaLabel ?? title}
+                    onClick={onSelect}
+                  >
+                    {title}
+                  </Button>
+                  <span aria-hidden="true">›</span>
+                </span>
+              ),
+            )}
+          </nav>
+        )}
+        {parent && playback && !navigation?.breadcrumbs.length && (
           <Button
             size="xs"
             variant="ghost"
@@ -141,9 +219,61 @@ export function FlowActiveBanner({
         >
           <span className="sr-only">{kindLabel}</span>
         </span>
-        <strong className="min-w-0 truncate" title={flow.storyTitle}>
-          {flow.storyTitle}
-        </strong>
+        {navigation ? (
+          <Popover
+            open={switcherOpen}
+            onOpenChange={(open) => {
+              setSwitcherOpen(open);
+              if (!open) setQuery('');
+            }}
+          >
+            <PopoverTrigger asChild>
+              <Button
+                size="xs"
+                variant="ghost"
+                aria-label={`切换业务流：${flow.storyTitle}`}
+              >
+                {flow.storyTitle} ▾
+              </Button>
+            </PopoverTrigger>
+            <PopoverContent aria-label="切换业务流" data-canvas-control="">
+              <Input
+                type="search"
+                aria-label="搜索业务流"
+                value={query}
+                onChange={(event) => setQuery(event.target.value)}
+              />
+              <div className="mt-1 flex max-h-64 flex-col overflow-auto">
+                {navigation.flows
+                  .filter(({ title, flowId }) =>
+                    `${title} ${flowId}`
+                      .toLowerCase()
+                      .includes(query.trim().toLowerCase()),
+                  )
+                  .map(({ flowId, title, journey }) => (
+                    <Button
+                      key={flowId}
+                      size="xs"
+                      variant="ghost"
+                      className="justify-start"
+                      aria-current={flow.storyId === flowId || undefined}
+                      onClick={() => {
+                        navigation.selectFlow(flowId);
+                        setQuery('');
+                        setSwitcherOpen(false);
+                      }}
+                    >
+                      {journey ? `旅程 · ${title}` : title}
+                    </Button>
+                  ))}
+              </div>
+            </PopoverContent>
+          </Popover>
+        ) : (
+          <strong className="min-w-0 truncate" title={flow.storyTitle}>
+            {flow.storyTitle}
+          </strong>
+        )}
         {position > 0 && activeStep !== null ? (
           <Button
             variant="ghost"

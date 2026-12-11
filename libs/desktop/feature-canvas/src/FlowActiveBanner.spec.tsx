@@ -84,6 +84,56 @@ describe('FlowActiveBanner', () => {
   });
 });
 
+it('offers history shortcuts, breadcrumbs and a searchable journey switcher', () => {
+  const back = vi.fn();
+  const forward = vi.fn();
+  const crumb = vi.fn();
+  const selectFlow = vi.fn();
+  render(
+    <FlowActiveBanner
+      flow={flow}
+      activeStep={2}
+      previewStep={null}
+      onSelectStep={vi.fn()}
+      onClear={vi.fn()}
+      playback={{
+        canPlay: false,
+        isPlaying: false,
+        speed: 1,
+        cameraMode: 'auto',
+        onTogglePlaying: vi.fn(),
+        onSpeedChange: vi.fn(),
+        onSelectFork: vi.fn(),
+        onCameraModeChange: vi.fn(),
+        onPacingBonus: vi.fn(),
+        navigation: {
+          back,
+          forward,
+          selectFlow,
+          breadcrumbs: [{ title: '询价', onSelect: crumb }],
+          flows: [
+            { flowId: 'payment', title: '付款' },
+            { flowId: 'checkout', title: '采购验收', journey: true },
+          ],
+        },
+      }}
+    />,
+  );
+  fireEvent.keyDown(window, { code: 'BracketLeft', altKey: true });
+  fireEvent.keyDown(window, { code: 'BracketRight', altKey: true });
+  fireEvent.click(screen.getByRole('button', { name: '询价' }));
+  expect(back).toHaveBeenCalledOnce();
+  expect(forward).toHaveBeenCalledOnce();
+  expect(crumb).toHaveBeenCalledOnce();
+  fireEvent.click(screen.getByRole('button', { name: /^切换业务流/ }));
+  fireEvent.change(screen.getByRole('searchbox', { name: '搜索业务流' }), {
+    target: { value: 'checkout' },
+  });
+  expect(screen.queryByRole('button', { name: '付款' })).toBeNull();
+  fireEvent.click(screen.getByRole('button', { name: '旅程 · 采购验收' }));
+  expect(selectFlow).toHaveBeenCalledWith('checkout');
+});
+
 it('coordinates simulation controls, local CEL results and parent return', () => {
   const parent = { flowId: 'main', title: '主流程', step: 2 };
   const playback = {

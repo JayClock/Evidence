@@ -37,6 +37,7 @@ export {
 } from './components/sheet/Sheet.js';
 export {
   Popover,
+  PopoverAnchor,
   PopoverContent,
   PopoverTrigger,
 } from './components/popover/Popover.js';

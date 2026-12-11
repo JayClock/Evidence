@@ -172,7 +172,7 @@ const fixtureKey = (id: string) => businessKeys.get(id)!;
 export const createFixtureDocument = (): DomainModelDocument => ({
   manifest: {
     type: 'fm_model',
-    schemaVersion: '12.0',
+    schemaVersion: '13.0',
     id: 'fixture-desktop-layout',
     name: '桌面画布布局夹具',
     version: '1.0.0',
@@ -309,6 +309,7 @@ export const createFixtureDocument = (): DomainModelDocument => ({
     },
   ],
   stories: [],
+  journeys: [],
   relationships: [
     relationship(
       'relation.buyer-plays-role',

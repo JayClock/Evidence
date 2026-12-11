@@ -329,6 +329,14 @@ const EditorWorkspace = ({
               terminalWorkObjectRefs={terminalWorkObjectRefs}
               coverage={delivery.analysis?.storyFlows}
               stories={state.document.stories}
+              journeys={playback.localFlows.filter(({ journey }) => journey)}
+              contextLabels={
+                new Map(
+                  state.document.entities
+                    .filter(({ category }) => category === 'context')
+                    .map(({ id, label }) => [id, label]),
+                )
+              }
               structuralFlows={playback.localFlows.filter(
                 ({ source }) => source === 'structural',
               )}
@@ -405,6 +413,22 @@ const EditorWorkspace = ({
                   debugFlowId={flowId}
                   activeReadiness={activeReadiness}
                   onChooseDebugFlow={playback.selectFlow}
+                  onNavigateStory={playback.navigateStory}
+                  onOpenPrerequisite={(storyId, stepId) => {
+                    const step = playback.localFlows
+                      .find(({ flowId }) => flowId === storyId)
+                      ?.steps.find(
+                        (step) =>
+                          step.origin === 'local' && step.stepId === stepId,
+                      );
+                    if (step)
+                      playback.navigateStory(
+                        storyId,
+                        step.sequence,
+                        '前置事实',
+                      );
+                  }}
+                  entityToStories={playback.entityToStories}
                   onGenerateScenario={
                     modelActionsBlocked
                       ? undefined

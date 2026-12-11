@@ -1,7 +1,7 @@
 {
   "manifest": {
     "type": "fm_model",
-    "schemaVersion": "12.0",
+    "schemaVersion": "13.0",
     "id": "procurement",
     "name": "公对公商品采购履约",
     "version": "0.1.0",
@@ -819,5 +819,6 @@
       "expression": "confirmations.exists(c, c.confirmed_at >= request.started_at && c.confirmed_at <= request.expired_at)",
       "resultType": "bool"
     }
-  ]
+  ],
+  "journeys": []
 }

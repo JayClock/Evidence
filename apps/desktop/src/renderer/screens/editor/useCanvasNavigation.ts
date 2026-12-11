@@ -14,6 +14,7 @@ import {
 } from '@evidence/model-session';
 import {
   resolveStorySteps,
+  resolveJourney,
   type FlowScenarioTrace,
   splitSensorIssueTarget,
   type SensorIssue,
@@ -129,7 +130,22 @@ export const useCanvasNavigation = (
         story,
         trace,
         resolvedSteps: resolveStorySteps(state.document, story.id),
+        localOnly: true,
       };
+    if (trace.journey) {
+      const journey = state.document.journeys.find(
+        ({ id }) => id === selectedFlowId,
+      );
+      const root = state.document.stories.find(
+        ({ id }) => id === journey?.rootStoryId,
+      );
+      if (journey && root)
+        return {
+          trace,
+          story: { ...root, id: journey.id, title: journey.title },
+          resolvedSteps: resolveJourney(state.document, journey.id).steps,
+        };
+    }
     if (trace.source !== 'structural') return null;
     const resolvedSteps = trace.steps.map((step) => ({
       ...step,
@@ -181,7 +197,7 @@ export const useCanvasNavigation = (
       setZoomCommand(null);
     }
   }, [selectedFlowId]);
-  const stepCount = flowHighlight?.orderedSteps.length ?? 0;
+  const stepCount = flowHighlight?.orderedSteps.at(-1)?.sequence ?? 0;
   useEffect(() => {
     if (activeFlowStep !== null && activeFlowStep > stepCount)
       selectFlowStep(

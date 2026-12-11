@@ -40,6 +40,7 @@ interface StoryDrawerProps {
   externalConflict?: boolean;
   aiConfigured?: boolean;
   onConfigureAi?: () => void;
+  onOpenPrerequisite?: (storyId: string, stepId: string) => void;
   onOpenBranchEntity?: (nodeId: string) => void;
   onDiscussWhatIf?: (focus: WhatIfFocus) => void;
   reviewPending?: boolean;
@@ -59,6 +60,7 @@ export const StoryDrawer = ({
   aiConfigured = true,
   onConfigureAi,
   onOpenBranchEntity,
+  onOpenPrerequisite,
   onDiscussWhatIf,
   reviewPending = false,
   onGapSlot,
@@ -223,10 +225,22 @@ export const StoryDrawer = ({
             </summary>
             <ul className="mt-1 list-disc space-y-1 ps-4">
               {playback.projection.prerequisiteFacts.map(
-                ({ storyId, title, alias, receipts }) => (
+                ({ storyId, title, alias, receipts, steps }) => (
                   <li key={alias ?? storyId} className="wrap-anywhere">
                     {title}
-                    {alias ? `（${alias}）` : ''} · {receipts.join('、')}
+                    {alias ? `（${alias}）` : ''} ·{' '}
+                    {steps?.length && onOpenPrerequisite
+                      ? steps.map(({ stepId, label }) => (
+                          <Button
+                            key={stepId}
+                            size="xs"
+                            variant="ghost"
+                            onClick={() => onOpenPrerequisite(storyId, stepId)}
+                          >
+                            {label} ↗
+                          </Button>
+                        ))
+                      : receipts.join('、')}
                   </li>
                 ),
               )}

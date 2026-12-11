@@ -413,6 +413,7 @@ describe('CanvasViewport', () => {
       relationships: [],
       rules: [],
       stories: [],
+      journeys: [],
     };
     const emptyGraph = createDomainGraph(emptyDocument);
     setup({

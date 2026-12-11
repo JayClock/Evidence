@@ -161,6 +161,9 @@ export const convertLayoutToReactFlow = ({
   const primaryId = primaryNodeIdOf(selection);
   const nodes: CanvasFlowNode[] = [];
   const dimUnrelated = flowHighlight !== null || dimmed;
+  const stepsBySequence = new Map(
+    flowHighlight?.orderedSteps.map((step) => [step.sequence, step]),
+  );
 
   // Parents first: React Flow adopts a child only once its parent is known.
   for (const group of layout.contextGroups) {
@@ -258,7 +261,7 @@ export const convertLayoutToReactFlow = ({
         fallbackSteps:
           flowHighlight && flowOverlay
             ? flowOverlay.fallbackSequences.map(
-                (sequence) => flowHighlight.orderedSteps[sequence - 1]!,
+                (sequence) => stepsBySequence.get(sequence)!,
               )
             : [],
         stepMuted:

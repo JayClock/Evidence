@@ -242,6 +242,7 @@ export function computeFlowHighlight({
   story,
   resolvedSteps,
   trace,
+  localOnly = false,
 }: {
   graph: DomainGraph;
   layout: DomainGraphLayout;
@@ -249,10 +250,15 @@ export function computeFlowHighlight({
   story: DomainStoryAST;
   resolvedSteps: readonly ResolvedStoryStep[];
   trace?: FlowScenarioTrace;
+  localOnly?: boolean;
 }): FlowHighlightResult | null {
   const visibleSteps = resolvedSteps.filter(({ workObjectRef }) => {
     const entity = graph.getEntity(workObjectRef);
-    return entity === undefined || isStoryWorkObject(entity);
+    if (entity === undefined) return true;
+    return (
+      isStoryWorkObject(entity) &&
+      (!localOnly || entity.contextRef === story.primaryContextRef)
+    );
   });
   // A caller can supply authored steps against a graph that predates the story.
   const fixtureModel = graph.document.stories.some(({ id }) => id === story.id)
@@ -264,7 +270,7 @@ export function computeFlowHighlight({
         ],
       };
   const fixtures =
-    trace?.source === 'structural'
+    trace?.journey || trace?.source === 'structural'
       ? []
       : resolveStoryFixtures(fixtureModel, story.id);
   const findRoute = routeFinder(graph, layout, projection);
@@ -280,7 +286,7 @@ export function computeFlowHighlight({
       owner: projection?.hiddenOwners.get(step.workObjectRef),
       nodes: new Set<string>(),
       badge: {
-        sequence: index + 1,
+        sequence: localOnly ? step.sequence : index + 1,
         label: String(index + 1),
         stepId: step.id,
         storyId: step.storyId,
@@ -288,7 +294,7 @@ export function computeFlowHighlight({
         actorLabel,
         summary: `${actorLabel} · ${step.activity}《${objectLabel}》`,
         asOf: step.asOf,
-        acceptanceStatus: trace?.steps[index]?.acceptanceStatus,
+        acceptanceStatus: trace?.steps[step.sequence - 1]?.acceptanceStatus,
         role:
           step.origin !== 'local'
             ? 'shared'
@@ -457,7 +463,7 @@ export function computeFlowHighlight({
         ...badge,
         workObjectRef: source.workObjectRef,
         workObjectLabel: objectLabel,
-        inherited: source.origin !== 'local',
+        inherited: !trace?.journey && source.origin !== 'local',
         nodeId: targets.values().next().value ?? null,
         collapsedContextId: owner,
       };
@@ -612,9 +618,12 @@ export function applySimulationToFlowHighlight(
     breached: breached(step.sequence),
   }));
   const nodes = new Map<string, FlowNodeOverlay>();
+  const bySequence = new Map(
+    base.orderedSteps.map((step) => [step.sequence, step]),
+  );
   for (const [id, node] of base.nodeOverlays) {
     const forks = node.sequences.flatMap((sequence) =>
-      base.orderedSteps[sequence - 1]?.nodeId === id
+      bySequence.get(sequence)?.nodeId === id
         ? (forksByStep.get(sequence) ?? [])
         : [],
     );

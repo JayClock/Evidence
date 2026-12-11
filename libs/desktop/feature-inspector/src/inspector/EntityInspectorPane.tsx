@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
-import { Badge, Card, CATEGORY_TOKENS } from '@evidence/desktop-ui-kit';
-import { whatIfRulesForStep } from '@evidence/model-core';
+import { Badge, Button, Card, CATEGORY_TOKENS } from '@evidence/desktop-ui-kit';
+import { whatIfRulesForStep, type EntityStoryRef } from '@evidence/model-core';
 import { entityKindLabel, type EntityAST } from '@evidence/schema';
 import type { RightInspectorProps } from '../RightInspector';
 import { AttributeDataGridCard } from './AttributeDataGrid';
@@ -16,9 +16,15 @@ export function EntityInspectorPane({
   quickMutate,
   onDispatchIntent,
   selectedAttribute,
-}: Pick<RightInspectorProps, 'graph' | 'quickMutate' | 'onDispatchIntent'> & {
+  storyRefs,
+  onNavigateStory,
+}: Pick<
+  RightInspectorProps,
+  'graph' | 'quickMutate' | 'onDispatchIntent' | 'onNavigateStory'
+> & {
   entity: EntityAST;
   selectedAttribute: string | null;
+  storyRefs?: readonly EntityStoryRef[];
 }) {
   const context =
     entity.category !== 'context' && entity.contextRef
@@ -69,6 +75,22 @@ export function EntityInspectorPane({
           )}
         </section>
       </Card>
+      {!!storyRefs?.length && onNavigateStory && (
+        <InspectorCard title="参与的业务故事与旅程">
+          {storyRefs.map(({ flowId, sequence, stepNumber, title, journey }) => (
+            <Button
+              key={`${flowId}:${sequence}`}
+              size="xs"
+              variant="ghost"
+              className="w-full justify-start"
+              onClick={() => onNavigateStory(flowId, sequence, entity.label)}
+            >
+              {journey ? '旅程 · ' : ''}
+              {title} · 第 {stepNumber} 步 ↗
+            </Button>
+          ))}
+        </InspectorCard>
+      )}
       <AttributeDataGridCard
         entity={entity}
         graph={graph}

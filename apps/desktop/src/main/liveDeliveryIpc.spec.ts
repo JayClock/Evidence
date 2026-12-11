@@ -343,7 +343,7 @@ describe('live delivery IPC', () => {
       analysis: {
         storyFlows: expect.arrayContaining([
           expect.objectContaining({
-            storyId: 'late-delivery',
+            storyId: 'late-delivery-ctx-main-procurement',
             kind: 'breach_branch',
             forkSequence: 3,
             steps: expect.arrayContaining([
@@ -354,12 +354,12 @@ describe('live delivery IPC', () => {
                 role: 'shared',
               }),
               expect.objectContaining({
-                ref: 'late-delivery#step-9',
+                ref: 'late-delivery-ctx-main-procurement#step-9',
                 role: 'breach',
                 routeId: id,
               }),
               expect.objectContaining({
-                ref: 'late-delivery#step-10',
+                ref: 'late-delivery-ctx-main-procurement#step-10',
                 routeId: 'route.confirm.58e3b3d7-1505-556a-b5f1-fd1b86e5d899',
               }),
             ]),
@@ -385,7 +385,7 @@ describe('live delivery IPC', () => {
             ]),
             examples: expect.arrayContaining([
               expect.objectContaining({
-                label: 'late-delivery#step-9',
+                label: 'late-delivery-ctx-main-procurement#step-9',
                 requestBody: { overdue_days: 2 },
                 responseBody: expect.objectContaining({
                   claimed_penalty_amount: {

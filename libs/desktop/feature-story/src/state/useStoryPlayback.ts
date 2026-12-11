@@ -28,7 +28,9 @@ export const STORY_STEP_DURATION = 4500;
 const EMPTY_FLOWS: readonly FlowScenarioTrace[] = [];
 const EMPTY_SCENES: readonly StoryScene[] = [];
 const localStepsOf = (flow: FlowScenarioTrace | undefined) =>
-  (flow?.steps ?? []).filter(({ origin }) => origin === 'local');
+  (flow?.steps ?? []).filter(
+    ({ origin }) => flow?.journey || origin === 'local',
+  );
 
 export interface StoryPlaybackOptions {
   api: EvidenceStoryApi;
@@ -360,7 +362,9 @@ export const useStoryPlayback = ({
     setIsPlaying(false);
     const targetFlow = flows.find((flow) => flow.flowId === flowId);
     const start =
-      atStep?.origin === 'local' ? atStep : localStepsOf(targetFlow)[0];
+      atStep && (targetFlow?.journey || atStep.origin === 'local')
+        ? atStep
+        : localStepsOf(targetFlow)[0];
     if (controlled) {
       onPositionChange?.(flowId, start?.sequence ?? 1);
       return;
