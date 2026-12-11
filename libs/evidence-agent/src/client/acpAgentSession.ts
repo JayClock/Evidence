@@ -51,6 +51,8 @@ export interface AcpAgentSessionOptions {
 export interface AcpAgentSession {
   start(): Promise<void>;
   getSessionId(): string | undefined;
+  /** Whether session setup successfully carried the configured instructions as a system prompt. */
+  hasSystemPrompt(): boolean;
   getConfigOptions(): readonly AcpConfigOption[];
   setConfigOption(
     configId: string,
@@ -205,6 +207,7 @@ export function createAcpAgentSession(
   let child: ReturnType<typeof openProcess> | undefined;
   let sessionId: string | undefined;
   let loadingSessionId: string | undefined;
+  let hasSystemPrompt = false;
   let starting: Promise<void> | undefined;
   let disposing: Promise<void> | undefined;
   let active: Promise<void> | undefined;
@@ -294,6 +297,7 @@ export function createAcpAgentSession(
             );
             if (disposed) throw new Error('ACP 会话已关闭。');
             sessionId = options.sessionId;
+            hasSystemPrompt = systemPrompt !== undefined;
             if (result?.configOptions != null)
               updateConfigOptions(result.configOptions);
             return;
@@ -318,6 +322,7 @@ export function createAcpAgentSession(
         );
         if (disposed) throw new Error('ACP 会话已关闭。');
         sessionId = result.sessionId;
+        hasSystemPrompt = systemPrompt !== undefined;
         updateConfigOptions(result.configOptions);
       } catch {
         await dispose();
@@ -338,6 +343,7 @@ export function createAcpAgentSession(
   return {
     start,
     getSessionId: () => sessionId,
+    hasSystemPrompt: () => hasSystemPrompt,
     getConfigOptions: () => configOptions,
     subscribeConfigOptions(listener) {
       configListeners.add(listener);

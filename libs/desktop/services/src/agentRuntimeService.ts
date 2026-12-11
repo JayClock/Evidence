@@ -21,9 +21,6 @@ import {
   type FeedbackKind,
   type TurnTrace,
   EVIDENCE_PROMPT_SECTIONS,
-  INTENT_ROUTING_INSTRUCTIONS,
-  STORY_ENTRY_INSTRUCTIONS,
-  STORY_NARRATION_INSTRUCTIONS,
   type AcpAgentSession,
   type AcpAgentSessionOptions,
   type AcpMcpServer,
@@ -100,6 +97,7 @@ type ActiveSession = {
   agentId: string;
   token: string;
   resumeKey: string;
+  sentModelingFallback: boolean;
   close: (cancel?: boolean) => Promise<void>;
 };
 type Opening = {
@@ -127,6 +125,11 @@ const disconnectedMessage = 'ACP 会话连接已断开。';
 const activeTurnMessage = '当前对话尚未结束，请结束后再切换模型或配置。';
 const configuringMessage = '正在切换 ACP 会话配置。';
 const cancelledMessage = '访谈已取消。';
+
+// MCP already supplies the modeling and rehearsal rules. Keep the fallback to
+// the desktop's round-review and story handoff.
+const modelingFallback =
+  '按本轮意图区分只读澄清和已确认事实的暂存；暂存交给用户按轮保留或撤回。主故事从首份跨角色凭证开始：有签约渠道就从询价或独立报价进入主合同，直签则从根合同开始。保存步骤时在同一份修改中写入 narration，说明本步参与方、凭证及直接协作，不为支撑要素增设步骤，也不把技术拒收编进业务故事。';
 
 /** One ACP conversation and one live model mirror per editor. */
 export const createAgentRuntime = ({
@@ -341,6 +344,7 @@ export const createAgentRuntime = ({
       agentId,
       token,
       resumeKey,
+      sentModelingFallback: false,
       close: (cancel) =>
         (release ??= (async () => {
           unsubscribeEvents();
@@ -560,21 +564,22 @@ export const createAgentRuntime = ({
                 : '';
         const instructions =
           '在 Evidence 画布中问询和建模。通过 evidence-mcp 读取当前选区和领域模型，所有模型修改均使用 evidence-mcp 工具。禁止直接写入 .evidence/model。';
-        // Some external ACP assistants do not accept a system prompt.
-        const modelingInstructions =
-          active.agentId !== BUILTIN_AGENT_ID && !turn.readOnly
-            ? `\n${INTENT_ROUTING_INSTRUCTIONS}\n${STORY_ENTRY_INSTRUCTIONS}\n${STORY_NARRATION_INSTRUCTIONS}`
-            : '';
+        const needsModelingFallback =
+          active.agentId !== BUILTIN_AGENT_ID &&
+          !active.client.hasSystemPrompt() &&
+          !active.sentModelingFallback &&
+          !turn.readOnly;
         turn.running = true;
         try {
           if (retryOfTurnId) feedback(retryOfTurnId, 'retry_turn');
-          const preamble = `${prefix}${inquiry ? `${inquiry}\n` : ''}${instructions}${modelingInstructions}\n\n`;
+          const preamble = `${prefix}${inquiry ? `${inquiry}\n` : ''}${instructions}${needsModelingFallback ? `\n${modelingFallback}` : ''}\n\n`;
           await active.client.prompt(
             preamble + text,
             active.agentId === BUILTIN_AGENT_ID
               ? { turnId, userTextOffset: preamble.length }
               : undefined,
           );
+          if (needsModelingFallback) active.sentModelingFallback = true;
         } finally {
           turn.running = false;
         }

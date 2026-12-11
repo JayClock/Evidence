@@ -6,6 +6,12 @@ if (process.argv.includes('--hang'))
 else {
   let model = 'fast';
   let reasoning = false;
+  const supportsSystemPrompt = process.argv.includes('--system-prompt');
+  const validSystemPrompt = (prompt) =>
+    supportsSystemPrompt
+      ? prompt?.mode === 'append' &&
+        prompt.content?.[0]?.text === 'negotiated instructions'
+      : prompt === undefined;
   const configOptions = () => [
     {
       id: 'model',
@@ -45,10 +51,18 @@ else {
   const app = agent()
     .onRequest('initialize', () => ({
       protocolVersion: 1,
-      agentCapabilities: { loadSession: true },
+      agentCapabilities: {
+        loadSession: true,
+        ...(supportsSystemPrompt && {
+          sessionCapabilities: { systemPrompt: {} },
+        }),
+      },
     }))
     .onRequest('session/new', ({ params }) => {
-      if (params.systemPrompt || params.mcpServers[0]?.name !== 'test-mcp')
+      if (
+        !validSystemPrompt(params.systemPrompt) ||
+        params.mcpServers[0]?.name !== 'test-mcp'
+      )
         throw new Error('Invalid setup');
       return { sessionId: 'fixture', configOptions: configOptions() };
     })
@@ -60,7 +74,7 @@ else {
       if (params.sessionId === 'requires-auth')
         throw RequestError.authRequired();
       if (
-        params.systemPrompt ||
+        !validSystemPrompt(params.systemPrompt) ||
         !['loaded', 'notified'].includes(params.sessionId)
       )
         throw new Error('Invalid resume');

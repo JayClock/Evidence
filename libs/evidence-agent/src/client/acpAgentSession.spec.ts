@@ -34,6 +34,7 @@ it.each([undefined, 'loaded'])(
     try {
       await session.prompt('hello');
       expect(session.getSessionId()).toBe(sessionId ?? 'fixture');
+      expect(session.hasSystemPrompt()).toBe(false);
       expect(events).toContainEqual({
         type: 'assistant-message',
         done: true,
@@ -47,6 +48,27 @@ it.each([undefined, 'loaded'])(
       });
       await expect(session.prompt('close')).rejects.toThrow('ACP 对话失败');
       expect(onClose).toHaveBeenCalledOnce();
+    } finally {
+      await session.dispose();
+    }
+  },
+);
+
+it.each([undefined, 'loaded', 'missing'])(
+  'reports system prompt delivery after successful session setup (%s)',
+  async (sessionId) => {
+    const session = createAcpAgentSession({
+      ...options,
+      launch: { ...launch, args: [...launch.args, '--system-prompt'] },
+      sessionId,
+    });
+    try {
+      expect(session.hasSystemPrompt()).toBe(false);
+      await session.start();
+      expect(session.getSessionId()).toBe(
+        sessionId === 'loaded' ? 'loaded' : 'fixture',
+      );
+      expect(session.hasSystemPrompt()).toBe(true);
     } finally {
       await session.dispose();
     }

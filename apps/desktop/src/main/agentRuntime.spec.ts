@@ -68,6 +68,7 @@ const setup = (options: Partial<AgentRuntimeOptions> = {}) => {
   const fake = {
     start: vi.fn<() => Promise<void>>(async () => undefined),
     getSessionId: () => 'session',
+    hasSystemPrompt: vi.fn(() => false),
     getConfigOptions: () => configOptions,
     setConfigOption: vi.fn(async (_id: string, value: string | boolean) => {
       emitOptions([modelOption(String(value))]);
@@ -79,7 +80,7 @@ const setup = (options: Partial<AgentRuntimeOptions> = {}) => {
         configListener = () => undefined;
       };
     },
-    prompt: vi.fn(async (_text: string): Promise<void> => undefined),
+    prompt: vi.fn<AcpAgentSession['prompt']>(async () => undefined),
     abort: vi.fn(async () => undefined),
     dispose: vi.fn(async () => undefined),
     subscribe: (listener: typeof update) => {
@@ -258,11 +259,16 @@ describe('ACP editor runtime', () => {
       });
       emit({ type: 'agent-settled', aborted: false });
     });
-    await runtime.prompt('第一轮', focus, 1);
+    const turnId = crypto.randomUUID();
+    await runtime.prompt('第一轮 🌱', focus, 1, [], turnId);
     await runtime.prompt('第二轮', focus, 1);
     expect(events).toHaveLength(2);
     expect(fake.start).toHaveBeenCalledOnce();
-    expect(fake.prompt.mock.calls[0][0]).toContain('【对象焦点：');
+    const [sent, correlation] = fake.prompt.mock.calls[0];
+    expect(sent).toContain('【对象焦点：');
+    expect(sent).not.toContain('按本轮意图区分只读澄清');
+    expect(correlation?.turnId).toBe(turnId);
+    expect(sent.slice(correlation?.userTextOffset)).toBe('第一轮 🌱');
     expect(sessions[0]).toMatchObject({
       cwd: rootPath,
       mcpServers: [
@@ -276,6 +282,52 @@ describe('ACP editor runtime', () => {
     expect(runtime.ownsToken(token())).toBe(true);
     runtime.dispose();
     expect(runtime.ownsToken(token())).toBe(false);
+  });
+
+  it('does not duplicate instructions in turns when an external session has a system prompt', async () => {
+    const { runtime, fake, sessions } = setup({
+      resolveLaunchSpec: async () => externalLaunch,
+    });
+    fake.hasSystemPrompt.mockReturnValue(true);
+    try {
+      await runtime.prompt('第一轮');
+      await runtime.prompt('第二轮');
+      expect(sessions[0].instructions.join('\n\n')).toBe(
+        composeEvidenceSystemPrompt(),
+      );
+      for (const [sent, correlation] of fake.prompt.mock.calls) {
+        expect(sent).not.toContain('按本轮意图区分只读澄清');
+        expect(correlation).toBeUndefined();
+      }
+    } finally {
+      runtime.dispose();
+    }
+  });
+
+  it('sends a compact fallback only on the first successful modeling turn without a system prompt', async () => {
+    const { runtime, fake } = setup({
+      resolveLaunchSpec: async () => externalLaunch,
+    });
+    try {
+      await runtime.prompt('先只看', { kind: 'canvas', readOnly: true });
+      fake.prompt.mockRejectedValueOnce(new Error('网络错误'));
+      await expect(runtime.prompt('起草故事')).rejects.toThrow('网络错误');
+      await runtime.prompt('重试起草');
+      await runtime.prompt('补充故事');
+      const [readOnly, attempted, first, next] = fake.prompt.mock.calls.map(
+        ([sent]) => sent,
+      );
+      expect(readOnly).toContain('本轮任务：只读探问');
+      expect(readOnly).not.toContain('按本轮意图区分只读澄清');
+      expect(attempted).toContain('按本轮意图区分只读澄清');
+      expect(first).toContain('按本轮意图区分只读澄清');
+      expect(first).toContain('保存步骤时在同一份修改中写入 narration');
+      expect(first).not.toContain('模型规范与演练样本分开处理');
+      expect(next).not.toContain('按本轮意图区分只读澄清');
+      expect(next).toContain('所有模型修改均使用 evidence-mcp 工具');
+    } finally {
+      runtime.dispose();
+    }
   });
 
   it('shares a single prewarm across retry, config and the first prompt', async () => {
@@ -486,14 +538,6 @@ describe('ACP editor runtime', () => {
       { kind: 'entities', nodeIds: [document.entities[0].id] },
       1,
       committed,
-    );
-    expect(fake.prompt.mock.calls[0][0]).toContain('`narration`');
-    expect(fake.prompt.mock.calls[0][0]).toContain(
-      '建好最小双边骨架后，同一轮用 create_story',
-    );
-    expect(fake.prompt.mock.calls[0][0]).toContain('询价或独立报价');
-    expect(fake.prompt.mock.calls[0][0]).toContain(
-      '禁止把 HTTP 4xx/5xx 的技术拒收写入领域故事',
     );
     expect(committed).toEqual(patches);
     expect(patches).toEqual([

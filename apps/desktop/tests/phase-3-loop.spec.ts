@@ -7,6 +7,7 @@ import { createSensorsEngine } from '@evidence/sensors';
 import {
   STORMING_PROMPT,
   CLARIFICATION_PROMPT,
+  REHEARSAL_INSTRUCTIONS,
   WHAT_IF_PROMPT,
   WORKFLOW_PROMPT,
   type AcpAgentSession,
@@ -30,6 +31,7 @@ const PROJECT_ROOT = '/models/procurement';
 const fakeSession = (): AcpAgentSession => ({
   start: async () => undefined,
   getSessionId: () => 'test',
+  hasSystemPrompt: () => true,
   getConfigOptions: () => [],
   setConfigOption: async () => [],
   subscribeConfigOptions: () => () => undefined,
@@ -75,6 +77,7 @@ it('keeps the packaged modeling instructions aligned with the MCP tool names', (
   for (const prompt of [
     STORMING_PROMPT,
     CLARIFICATION_PROMPT,
+    REHEARSAL_INSTRUCTIONS,
     WHAT_IF_PROMPT,
     WORKFLOW_PROMPT,
   ]) {
@@ -85,6 +88,7 @@ it('keeps the packaged modeling instructions aligned with the MCP tool names', (
       'clarify_model_spec',
       'pre_contract',
       'propose_rehearsal_example',
+      'signed_at',
     ]);
     for (const name of prompt.match(/(?<!\.)\b[a-z]+(?:_[a-z]+)+\b/g) ?? [])
       if (!modelKeywords.has(name)) expect(evidenceToolNames).toContain(name);
