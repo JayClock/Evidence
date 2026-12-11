@@ -792,7 +792,7 @@ describe('ACP editor runtime', () => {
       fake.prompt.mockImplementation(async (text) => {
         expect(text).toContain('假设推演和争议举证只读');
         expect(text).toContain(
-          '确认实际适用的触发条件及处置方式后，直接用 record_breach_outcome 暂存',
+          '仅在确认触发条件及真实的补偿义务或救济移交后，用 record_breach_outcome 暂存',
         );
         expect(
           await runtime.handleMcpRead(

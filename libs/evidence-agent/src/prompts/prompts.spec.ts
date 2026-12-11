@@ -112,6 +112,9 @@ describe('evidence modeling instructions', () => {
     expect(CLARIFICATION_PROMPT).toContain(
       '从明确协议直接起步时不追问签约前渠道如何生成合同',
     );
+    expect(CLARIFICATION_PROMPT).toContain(
+      '不要把故事或 API 的 actorRef 变成业务追问',
+    );
   });
 
   it('asks about fulfillment and remedies before drilling into record details', () => {
@@ -206,7 +209,7 @@ describe('evidence modeling instructions', () => {
       /超时自动作废，或自动关闭、终止且对方不承担额外责任时[^\n]+终局处置，不新建履约请求/,
     );
     expect(WHAT_IF_PROMPT).toMatch(
-      /进入法律救济或诉讼，或业务方确认不再约定后续补偿，立即停止向下追问[^\n]+不猜测诉讼/,
+      /进入法律救济或诉讼，或业务方确认不再约定后续补偿，立即停止向下追问[^\n]+不猜测诉讼[^\n]+\n\n未到终局时，从履约请求向下追问/,
     );
     expect(WHAT_IF_PROMPT).not.toContain('这项补偿不履行会怎样');
   });
