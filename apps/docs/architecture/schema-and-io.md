@@ -28,7 +28,7 @@ covers:
 | 维度       | 说明                                                                                                                                                                           |
 | :--------- | :----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **输入**   | 工作区 `.evidence/model/`（`model.json`、`entities/*.json`、`relationships/*.json`、`rules/*.json`、`stories/*.json`）及 `.evidence/config.json`、外部传入的 JSON Patch 请求。 |
-| **输出**   | 经过 Zod 语法与跨对象语义校验的 `DomainModelDocument`（`schemaVersion: "12.0"`、`ruleLanguage: "CEL"`）、路径级诊断列表、以及排序后 bytes 计算得到的 `SHA-256` 模型摘要。      |
+| **输出**   | 经过 Zod 语法与跨对象语义校验的 `DomainModelDocument`（`schemaVersion: "13.0"`、`ruleLanguage: "CEL"`）、路径级诊断列表、以及排序后 bytes 计算得到的 `SHA-256` 模型摘要。      |
 | **不变量** | 底层 Schema 层绝对不反向依赖域计算、API 投影或验收执行（`onlyDependOnLibsWithTags: []`）；所有受管路径禁止通过符号链接逃逸工作区根目录。                                       |
 
 ---
@@ -42,7 +42,7 @@ covers:
    - 值类型与 HTTP Schema 映射：`VALUE_TYPES` 与 `HTTP_VALUE_SCHEMAS`（确保 `int`/`uint`/`decimal`/`money`/`timestamp` 等在后续 OpenAPI 投影时口径一致）。
    - 规范化序列化：`prettyCanonicalJson` / `compactCanonicalJson` 与 `JsonPatchSchema`（RFC 6902）。
 2. **L1 模型 AST（`model/`）**
-   - `DomainModelManifestSchema`：声明 `schemaVersion: "12.0"`、`ruleLanguage: "CEL"` 与 `entryContextRefs`。
+   - `DomainModelManifestSchema`：声明 `schemaVersion: "13.0"`、`ruleLanguage: "CEL"` 与 `entryContextRefs`。
    - 四类核心 AST：`EntityASTSchema`（`context` / `participant` / `role` / `evidence`）、`RelationshipASTSchema`（`references` / `plays_role`）、`RuleASTSchema`（6 类规则）与 `DomainStoryASTSchema`（`primary` / `breach_branch`）。
 3. **L2 领域查询与两段校验（`queries/` & `validation/`）**
    - `DomainModelDocumentSyntaxSchema` 先完成结构合法性（`.strict()` 拒绝未知字段）；
@@ -78,4 +78,4 @@ pnpm nx build cli
 pnpm evidence inspect --workspace examples/commodity-rfp --json
 ```
 
-> 参考关联：[`evidence-schema` 契约库](/libraries/evidence-schema) · [DSL 与 JSON Schema 参考（FM v12）](/reference/dsl-schema) · [工作区目录与 Git 管理](/reference/workspace-layout)
+> 参考关联：[`evidence-schema` 契约库](/libraries/evidence-schema) · [DSL 与 JSON Schema 参考（FM v13）](/reference/dsl-schema) · [工作区目录与 Git 管理](/reference/workspace-layout)

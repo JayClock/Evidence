@@ -1,6 +1,6 @@
 ---
-title: DSL 与 JSON Schema 参考（FM v12）
-description: FM v12 工作区模型源格式（model.json、entities、relationships、rules、stories）与 7 份正式 JSON Schema 契约参考。
+title: DSL 与 JSON Schema 参考（FM v13）
+description: FM v13 工作区模型源格式（model.json、entities、relationships、rules、stories、journeys）与 8 份正式 JSON Schema 契约参考。
 docType: reference
 nxProjects:
   - evidence-schema
@@ -11,15 +11,16 @@ covers:
   - libs/evidence-schema/src/model/*.ts
 ---
 
-# DSL 与 JSON Schema 参考（FM v12）
+# DSL 与 JSON Schema 参考（FM v13）
 
-Evidence 使用语言无关的 JSON AST 描述履约模型，当前规范版本为 `schemaVersion: "12.0"`，规则语言固定为 `CEL`。完整的 7 份正式 Schema 定义随 `libs/evidence-schema/schemas/` 发布：
+Evidence 使用语言无关的 JSON AST 描述履约模型，当前规范版本为 `schemaVersion: "13.0"`，规则语言固定为 `CEL`。完整的 8 份正式 Schema 定义随 `libs/evidence-schema/schemas/` 发布：
 
 - [`model.schema.json`](https://github.com/JayClock/Evidence/blob/main/libs/evidence-schema/schemas/model.schema.json)
 - [`entity.schema.json`](https://github.com/JayClock/Evidence/blob/main/libs/evidence-schema/schemas/entity.schema.json)
 - [`relationship.schema.json`](https://github.com/JayClock/Evidence/blob/main/libs/evidence-schema/schemas/relationship.schema.json)
 - [`rule.schema.json`](https://github.com/JayClock/Evidence/blob/main/libs/evidence-schema/schemas/rule.schema.json)
 - [`story.schema.json`](https://github.com/JayClock/Evidence/blob/main/libs/evidence-schema/schemas/story.schema.json)
+- [`journey.schema.json`](https://github.com/JayClock/Evidence/blob/main/libs/evidence-schema/schemas/journey.schema.json)
 - [`compiled-model.schema.json`](https://github.com/JayClock/Evidence/blob/main/libs/evidence-schema/schemas/compiled-model.schema.json)（`evidence compile` 输出的编译文档快照）
 - [`traceability.schema.json`](https://github.com/JayClock/Evidence/blob/main/libs/evidence-schema/schemas/traceability.schema.json)（`evidence lineage` 输出的属性追溯图）
 
@@ -30,7 +31,7 @@ Evidence 使用语言无关的 JSON AST 描述履约模型，当前规范版本�
 ```json
 {
   "type": "fm_model",
-  "schemaVersion": "12.0",
+  "schemaVersion": "13.0",
   "id": "commodity-rfp",
   "name": "商品询价与订单签约",
   "version": "1.0.0",
@@ -90,11 +91,14 @@ Evidence 使用语言无关的 JSON AST 描述履约模型，当前规范版本�
 
 ## 5. 领域故事（`stories/*.json`）
 
-- **`kind`** 为 `primary` 或 `breach_branch`，两者都必填合同上下文的 UUID `primaryContextRef`。违约分支还需 `forkedFrom: { storyId, stepId }`，可附带 `asOf`、`triggerRuleRef`、`reason`。
-- **`prerequisites`** 包含 `{ storyId, stepId?, alias? }`。`stepId` 指定包含该步骤的执行前缀，省略时执行完整的前置故事。`alias` 用于区分独立重放实例。
-- **`fixtures`** 声明领域参与方和标的物的只读数据种子。`dependsOn` 表示种子依赖。步骤和后续种子可以通过 `pathParameters` 中的 `stepRef` 和 `jsonpath` 读取前置种子的值。跨分支引用使用 `storyId#id`。
-- **`steps`**：每步记录 `sequence`、`actorRef`、纯动词 `activity`、具体单据 `workObjectRef`（不为 `role.evidence` 或 `plays_role` 拆分步骤）、可选 `targetActorRef`、业务时钟 `asOf`、`basedOn`、`values` 与离线 `narration`。
-- **`expect`** 支持以 `$` 开头的 JSONPath 成功响应断言。
+- `primaryContextRef` 指向一个合同或前期上下文。本地步骤的 `workObjectRef` 必须归属该上下文。`breach_branch` 同样受此约束，并通过 `forkedFrom` 在本上下文内分叉。
+- `prerequisites` 填写 `{ storyId, stepId?, alias? }`。锚点限制前置重放的范围，别名隔离重复实例。用 `storyId#stepId` 或 `alias#stepId` 引用前置凭证。
+- 中途委托时，用本地 `role.evidence` 作为槽位。履行故事通过 `inputs: [{ id, entityRef }]` 声明入参，并在 `basedOn` 或 `pathParameters.stepRef` 引用入参 ID。
+- `fixtures` 为演练预置领域参与方。`values`、`asOf` 和 `expect` 描述业务样本与成功响应，不用来定义技术拒收。
+
+## 6. 组合旅程（`journeys/*.json`）
+
+旅程指定 `rootStoryId`。`roleBindings` 的每项声明 `slotStepRef`、`providerStoryId`、`returnStepId` 和 `inputBindings`，把履行故事的入参绑定到已有前序事实。返回凭证必须扮演槽位角色。可选 `alias` 隔离重复调用；`prerequisiteOverrides` 按根故事的前置别名或故事 ID 替换前置故事，并保留原有引用前缀。`evidence story --flow <id>` 可查看故事或旅程；未绑定的片段不会导出独立验收流。
 
 ## 延伸阅读
 

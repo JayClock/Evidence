@@ -1,6 +1,6 @@
 ---
-title: DSL & JSON Schemas (FM v12)
-description: Reference for FM v12 workspace AST files (model.json, entities, relationships, rules, stories) and the 7 published JSON Schema contracts.
+title: DSL & JSON Schemas (FM v13)
+description: Reference for FM v13 workspace AST files (model.json, entities, relationships, rules, stories, journeys) and the 8 published JSON Schema contracts.
 docType: reference
 nxProjects:
   - evidence-schema
@@ -11,15 +11,16 @@ covers:
   - libs/evidence-schema/src/model/*.ts
 ---
 
-# DSL & JSON Schemas (FM v12)
+# DSL & JSON Schemas (FM v13)
 
-Evidence captures business agreements in a language-independent JSON AST (`schemaVersion: "12.0"`, `ruleLanguage: "CEL"`). All 7 official JSON Schema Draft 2020-12 specifications live in `libs/evidence-schema/schemas/`:
+Evidence captures business agreements in a language-independent JSON AST (`schemaVersion: "13.0"`, `ruleLanguage: "CEL"`). All 8 official JSON Schema Draft 2020-12 specifications live in `libs/evidence-schema/schemas/`:
 
 - [`model.schema.json`](https://github.com/JayClock/Evidence/blob/main/libs/evidence-schema/schemas/model.schema.json)
 - [`entity.schema.json`](https://github.com/JayClock/Evidence/blob/main/libs/evidence-schema/schemas/entity.schema.json)
 - [`relationship.schema.json`](https://github.com/JayClock/Evidence/blob/main/libs/evidence-schema/schemas/relationship.schema.json)
 - [`rule.schema.json`](https://github.com/JayClock/Evidence/blob/main/libs/evidence-schema/schemas/rule.schema.json)
 - [`story.schema.json`](https://github.com/JayClock/Evidence/blob/main/libs/evidence-schema/schemas/story.schema.json)
+- [`journey.schema.json`](https://github.com/JayClock/Evidence/blob/main/libs/evidence-schema/schemas/journey.schema.json)
 - [`compiled-model.schema.json`](https://github.com/JayClock/Evidence/blob/main/libs/evidence-schema/schemas/compiled-model.schema.json) (compiled document snapshot emitted by `evidence compile`)
 - [`traceability.schema.json`](https://github.com/JayClock/Evidence/blob/main/libs/evidence-schema/schemas/traceability.schema.json) (attribute lineage graph emitted by `evidence lineage`)
 
@@ -30,7 +31,7 @@ Declares the model ID, name, version, rule language, and required verification e
 ```json
 {
   "type": "fm_model",
-  "schemaVersion": "12.0",
+  "schemaVersion": "13.0",
   "id": "commodity-rfp",
   "name": "商品询价与订单签约",
   "version": "1.0.0",
@@ -90,11 +91,14 @@ Rules can declare `counterexamples` with `id`, `title`, `storyId`, `atStepId`, a
 
 ## 5. Domain Stories (`stories/*.json`)
 
-- **`kind`** is `primary` or `breach_branch`. Both require a contract context UUID in `primaryContextRef`. Breach branches require `forkedFrom: { storyId, stepId }` and can also record `asOf`, `triggerRuleRef`, and `reason`.
-- **`prerequisites`** contains `{ storyId, stepId?, alias? }` entries. `stepId` includes the source story through that step. Omit it to reuse the entire story. Use `alias` for independent replay instances.
-- **`fixtures`** declare read-only seeds for domain-owned parties and things. Use `dependsOn` for seed dependencies and `pathParameters` (`stepRef` + `jsonpath`) to read values from earlier seeds. Use `storyId#id` for cross-branch references.
-- **`steps`**: Each step holds `sequence`, `actorRef`, verb `activity`, concrete document `workObjectRef` (never split into abstract `role.evidence` steps), optional `targetActorRef`, business clock `asOf`, `basedOn`, `values`, and offline `narration`.
-- **`expect`** supports `$`-prefixed JSONPath assertions on success responses.
+- `primaryContextRef` identifies a single contract or pre-contract context. Every local `workObjectRef` must belong to it. The same restriction applies to `breach_branch`; `forkedFrom` anchors a branch in its own context.
+- `prerequisites` contains `{ storyId, stepId?, alias? }`. A step anchor limits replay to a prefix; an alias isolates another instance. Use `storyId#stepId` or `alias#stepId` for preceding evidence.
+- Use a local `role.evidence` as a delegation slot. A provider declares `inputs: [{ id, entityRef }]` and references the input ID in `basedOn` or `pathParameters.stepRef`.
+- `fixtures` seed Domain participants before replay. `values`, `asOf`, and `expect` describe the business example and successful response; they do not define technical rejections.
+
+## 6. Journeys (`journeys/*.json`)
+
+A journey names a `rootStoryId`. Each `roleBindings` entry identifies `slotStepRef`, `providerStoryId`, `returnStepId`, and an `inputBindings` map from input IDs to preceding facts. The returned evidence must play the slot's role. An optional `alias` isolates the provider instance. `prerequisiteOverrides` replaces a root prerequisite by its alias or story ID; references keep their original prefix. Use `evidence story --flow <id>` to inspect either type. Unbound fragments do not export standalone acceptance flows.
 
 ## Related Reading
 

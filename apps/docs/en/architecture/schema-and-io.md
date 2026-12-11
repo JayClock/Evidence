@@ -28,7 +28,7 @@ This module forms the foundational `layer:schema` and `layer:io` boundary of Evi
 | Boundary       | Details                                                                                                                                                                                              |
 | :------------- | :--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Inputs**     | Workspace `.evidence/model/` (`model.json`, `entities/*.json`, `relationships/*.json`, `rules/*.json`, `stories/*.json`), `.evidence/config.json`, and external JSON Patch payloads.                 |
-| **Outputs**    | Syntax- and semantics-validated `DomainModelDocument` (`schemaVersion: "12.0"`, `ruleLanguage: "CEL"`), structured path-level FM diagnostics, and deterministic path-sorted `SHA-256` model digests. |
+| **Outputs**    | Syntax- and semantics-validated `DomainModelDocument` (`schemaVersion: "13.0"`, `ruleLanguage: "CEL"`), structured path-level FM diagnostics, and deterministic path-sorted `SHA-256` model digests. |
 | **Invariants** | `evidence-schema` cannot import any upper ring (`onlyDependOnLibsWithTags: []`); `evidence-model-io` blocks symlinks escaping the workspace root.                                                    |
 
 ---
@@ -42,7 +42,7 @@ This module forms the foundational `layer:schema` and `layer:io` boundary of Evi
    - Value types & HTTP schema map: `VALUE_TYPES` and `HTTP_VALUE_SCHEMAS`, ensuring consistent typing from model authoring through OpenAPI 3.1 emission.
    - Canonical serialization & patches: `prettyCanonicalJson`, `compactCanonicalJson`, and `JsonPatchSchema` (RFC 6902).
 2. **L1 Model AST (`model/`)**
-   - `DomainModelManifestSchema`: pins `schemaVersion: "12.0"`, `ruleLanguage: "CEL"`, and `entryContextRefs`.
+   - `DomainModelManifestSchema`: pins `schemaVersion: "13.0"`, `ruleLanguage: "CEL"`, and `entryContextRefs`.
    - Core collections: `EntityASTSchema` (`context`, `participant`, `role`, `evidence`), `RelationshipASTSchema` (`references`, `plays_role`), `RuleASTSchema`, and `DomainStoryASTSchema` (`primary`, `breach_branch`).
 3. **L2 Queries & Two-Stage Validation (`queries/` & `validation/`)**
    - `DomainModelDocumentSyntaxSchema` rejects unknown keys (`.strict()`);
@@ -73,4 +73,4 @@ pnpm nx build cli
 pnpm evidence inspect --workspace examples/commodity-rfp --json
 ```
 
-> Related: [`evidence-schema` Library](/en/libraries/evidence-schema) · [DSL & JSON Schemas (FM v12)](/en/reference/dsl-schema) · [Workspace Layout & Git](/en/reference/workspace-layout)
+> Related: [`evidence-schema` Library](/en/libraries/evidence-schema) · [DSL & JSON Schemas (FM v13)](/en/reference/dsl-schema) · [Workspace Layout & Git](/en/reference/workspace-layout)
