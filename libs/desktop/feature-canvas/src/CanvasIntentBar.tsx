@@ -413,9 +413,9 @@ export function canvasSuggestionsFor(
   return graph.document.entities.length === 0
     ? [
         {
-          title: '讲一笔具体交易起草',
+          title: '描述业务流程起草',
           prompt:
-            '请和我一起起草采购履约的领域故事，先核对经办人、单据与完成条件。',
+            '请引导我描述这项业务的流转过程，先核对参与角色、关键凭证与主要履约闭环。',
         },
         {
           title: '导入业务文档自动成图与故事',

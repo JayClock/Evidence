@@ -103,6 +103,28 @@ const cliButton = (suffix = '') => ({
 });
 
 describe('Editor modeling and patch review', () => {
+  it('starts a blank canvas from a business flow description or imported material', async () => {
+    const api = readyProject(createEmptyDomainModel());
+    render(<EditorScreen rootPath="/models/procurement" />);
+    const suggestions = within(
+      await screen.findByRole('group', { name: 'AI 意图' }),
+    );
+    const flow = suggestions.getByRole('button', { name: '描述业务流程起草' });
+    expect(suggestions.getAllByRole('button')[0]).toBe(flow);
+    expect(
+      suggestions.getByRole('button', { name: '导入业务文档自动成图与故事' }),
+    ).toBeVisible();
+    fireEvent.click(flow);
+    await waitFor(() =>
+      expect(api.calls.prompt).toEqual([
+        expect.objectContaining({
+          focus: { kind: 'canvas' },
+          text: '请引导我描述这项业务的流转过程，先核对参与角色、关键凭证与主要履约闭环。',
+        }),
+      ]),
+    );
+  });
+
   it('regenerates a suggestion with its original focus and keeps the current draft across ledger visits', async () => {
     const api = readyProject();
     const execute = api.agent.prompt;
