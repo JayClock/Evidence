@@ -1,5 +1,5 @@
 meta {
-  name: waybill-fulfillment#post-load
+  name: waybill-fulfillment-freight-matching#post-load
   type: http
   seq: 1
 }
@@ -26,10 +26,10 @@ body:json {
 }
 
 vars:post-response {
-  capture_17_1_1: res.body?.id
-  address_17_1: req.getUrl()
-  address_17_1_1: res.getHeader("location")
-  identity_17_1: res.body?.id
+  capture_18_1_1: res.body?.id
+  address_18_1: req.getUrl()
+  address_18_1_1: res.getHeader("location")
+  identity_18_1: res.body?.id
 }
 
 assert {

@@ -16,8 +16,8 @@
         "content": {
           "application/hal+json": {
             "examples": {
-              "route_read_rfp_load-offer_waybill-fulfillment_post-load_1": {
-                "$ref": "../components/examples/route_read_rfp_load-offer_waybill-fulfillment_post-load_1_480dde2071e1.json"
+              "route_read_rfp_load-offer_waybill-fulfillment-freight-matching_post-load_1": {
+                "$ref": "../components/examples/route_read_rfp_load-offer_waybill-fulfillment-freight-matching_post-load_1_777853208f0f.json"
               }
             },
             "schema": {

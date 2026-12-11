@@ -16,7 +16,7 @@
     "id": "insurance-claim",
     "name": "保险理赔与复议",
     "version": "1.0.0",
-    "digest": "sha256:8a2c99346951cf23bbd19ad4d5bb73e16214e3d96cfc5bb38aa5394637f018c7",
+    "digest": "sha256:b9e9143971260a1fa9650e4c0701330262470145a1453876eeeef8bc75e27198",
     "mediaType": "application/hal+json"
   },
   "env": {

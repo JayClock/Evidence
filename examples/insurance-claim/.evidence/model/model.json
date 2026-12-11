@@ -1,6 +1,6 @@
 {
   "type": "fm_model",
-  "schemaVersion": "12.0",
+  "schemaVersion": "13.0",
   "id": "insurance-claim",
   "name": "保险理赔与复议",
   "description": "报案、定损与票据交叉核验；按免赔额、赔付比例和封顶计算，同一报案不得重复领款。",

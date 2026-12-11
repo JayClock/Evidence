@@ -5,10 +5,10 @@
   "dependsOn": [],
   "dependsOnDomainSeeds": false,
   "introducedIn": {
-    "flowId": "waybill-fulfillment",
+    "flowId": "waybill-fulfillment-freight-matching",
     "flowFolder": "00-smoke/flow-001",
     "stepSeq": 1,
-    "stepRef": "waybill-fulfillment#post-load",
+    "stepRef": "waybill-fulfillment-freight-matching#post-load",
     "bruFile": "00-smoke/flow-001/001-post-load.bru",
     "expectedStatus": 201,
     "asyncPoll": null
@@ -103,48 +103,48 @@
     "prefixCommand": "(cd .evidence/acceptance && npx @usebruno/cli run 00-smoke/flow-001/001-post-load.bru --env test --bail)",
     "inPlaceDerived": [
       {
-        "id": "waybill-fulfillment__neg__post-load__auth-forbidden-role",
-        "folder": "30-derived-neg/waybill-fulfillment__neg__post-load__auth-forbidden-role",
+        "id": "waybill-fulfillment-freight-matching__neg__post-load__auth-forbidden-role",
+        "folder": "30-derived-neg/waybill-fulfillment-freight-matching__neg__post-load__auth-forbidden-role",
         "origin": "derived",
         "rule": "auth.forbidden_role",
         "key": "f73c533f-d10a-5c68-a6f0-5ff04dbe1276",
-        "sourceFlowId": "waybill-fulfillment",
-        "sourceStepRef": "waybill-fulfillment#post-load",
+        "sourceFlowId": "waybill-fulfillment-freight-matching",
+        "sourceStepRef": "waybill-fulfillment-freight-matching#post-load",
         "stepCount": 1,
-        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/waybill-fulfillment__neg__post-load__auth-forbidden-role --env test --bail)"
+        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/waybill-fulfillment-freight-matching__neg__post-load__auth-forbidden-role --env test --bail)"
       },
       {
-        "id": "waybill-fulfillment__http__post-load__route.open.bfc51985-7014-55f1-bc0c-b0c7a40126b1__auth-unauthenticated",
-        "folder": "30-derived-neg/waybill-fulfillment__http__post-load__route.open.bfc51985-7014-55f1-bc0c-b0c7a40126b1__auth-unauthenticated",
+        "id": "waybill-fulfillment-freight-matching__http__post-load__route.open.bfc51985-7014-55f1-bc0c-b0c7a40126b1__auth-unauthenticated",
+        "folder": "30-derived-neg/waybill-fulfillment-freight-matching__http__post-load__route.open.bfc51985-7014-55f1-bc0c-b0c7a40126b1__auth-unauthenticated",
         "origin": "derived",
         "rule": "auth.unauthenticated",
         "key": "route.open.bfc51985-7014-55f1-bc0c-b0c7a40126b1",
-        "sourceFlowId": "waybill-fulfillment",
-        "sourceStepRef": "waybill-fulfillment#post-load",
+        "sourceFlowId": "waybill-fulfillment-freight-matching",
+        "sourceStepRef": "waybill-fulfillment-freight-matching#post-load",
         "stepCount": 1,
-        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/waybill-fulfillment__http__post-load__route.open.bfc51985-7014-55f1-bc0c-b0c7a40126b1__auth-unauthenticated --env test --bail)"
+        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/waybill-fulfillment-freight-matching__http__post-load__route.open.bfc51985-7014-55f1-bc0c-b0c7a40126b1__auth-unauthenticated --env test --bail)"
       },
       {
-        "id": "waybill-fulfillment__neg__post-load__input-missing-required-destination",
-        "folder": "30-derived-neg/waybill-fulfillment__neg__post-load__input-missing-required-destination",
+        "id": "waybill-fulfillment-freight-matching__neg__post-load__input-missing-required-destination",
+        "folder": "30-derived-neg/waybill-fulfillment-freight-matching__neg__post-load__input-missing-required-destination",
         "origin": "derived",
         "rule": "input.missing_required",
         "key": "destination",
-        "sourceFlowId": "waybill-fulfillment",
-        "sourceStepRef": "waybill-fulfillment#post-load",
+        "sourceFlowId": "waybill-fulfillment-freight-matching",
+        "sourceStepRef": "waybill-fulfillment-freight-matching#post-load",
         "stepCount": 1,
-        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/waybill-fulfillment__neg__post-load__input-missing-required-destination --env test --bail)"
+        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/waybill-fulfillment-freight-matching__neg__post-load__input-missing-required-destination --env test --bail)"
       },
       {
-        "id": "waybill-fulfillment__neg__post-load__input-forbidden-field-expired_at",
-        "folder": "30-derived-neg/waybill-fulfillment__neg__post-load__input-forbidden-field-expired_at",
+        "id": "waybill-fulfillment-freight-matching__neg__post-load__input-forbidden-field-expired_at",
+        "folder": "30-derived-neg/waybill-fulfillment-freight-matching__neg__post-load__input-forbidden-field-expired_at",
         "origin": "derived",
         "rule": "input.forbidden_field",
         "key": "expired_at",
-        "sourceFlowId": "waybill-fulfillment",
-        "sourceStepRef": "waybill-fulfillment#post-load",
+        "sourceFlowId": "waybill-fulfillment-freight-matching",
+        "sourceStepRef": "waybill-fulfillment-freight-matching#post-load",
         "stepCount": 1,
-        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/waybill-fulfillment__neg__post-load__input-forbidden-field-expired_at --env test --bail)"
+        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/waybill-fulfillment-freight-matching__neg__post-load__input-forbidden-field-expired_at --env test --bail)"
       }
     ],
     "otherDerived": []

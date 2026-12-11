@@ -1,5 +1,5 @@
 meta {
-  name: late-waybill-fulfillment#signed
+  name: waybill-fulfillment#signed
   type: http
   seq: 19
 }
@@ -15,7 +15,7 @@ headers {
   Content-Type: application/json
   x-evidence-role: 1adcf302-bead-54f7-93cf-98115bcce8a3
   x-evidence-actor: primary
-  x-evidence-asof: {{asOf_11}}
+  x-evidence-asof: {{asOf_9}}
 }
 
 body:json {
@@ -30,7 +30,7 @@ vars:post-response {
 
 assert {
   res.status: eq 201
-  res.body?.confirmed_at: eq "2026-08-04T12:00:00Z"
+  res.body?.confirmed_at: eq "2026-08-03T02:00:00Z"
   res.body?.seal_id: eq "seal-381"
 }
 

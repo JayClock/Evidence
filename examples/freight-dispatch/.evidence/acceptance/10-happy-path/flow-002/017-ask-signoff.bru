@@ -1,5 +1,5 @@
 meta {
-  name: waybill-fulfillment#ask-signoff
+  name: late-waybill-fulfillment#ask-signoff
   type: http
   seq: 17
 }
@@ -15,7 +15,7 @@ headers {
   Content-Type: application/json
   x-evidence-role: 27b2d78f-4da4-5893-b0d8-49f6d5aa7794
   x-evidence-actor: primary
-  x-evidence-asof: {{asOf_8}}
+  x-evidence-asof: {{asOf_10}}
 }
 
 body:json {
@@ -31,8 +31,8 @@ vars:post-response {
 
 assert {
   res.status: eq 201
-  res.body?.expired_at: eq "2026-08-04T01:00:00Z"
-  res.body?.started_at: eq "2026-08-03T01:00:00Z"
+  res.body?.expired_at: eq "2026-08-05T11:00:00Z"
+  res.body?.started_at: eq "2026-08-04T11:00:00Z"
 }
 
 script:pre-request {

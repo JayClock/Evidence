@@ -1,0 +1,36 @@
+meta {
+  name: waybill-fulfillment-freight-matching__neg__quote__input-missing-required-base_minor#reject
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{host}}/load-offers/{{capture_13_1_1}}/freight-quote
+  body: json
+  auth: none
+}
+
+headers {
+  Accept: application/hal+json, application/json
+  Content-Type: application/json
+  x-evidence-role: f73c533f-d10a-5c68-a6f0-5ff04dbe1276
+  x-evidence-actor: primary
+  x-evidence-asof: {{asOf_2}}
+}
+
+body:json {
+  {
+    "deliver_by": "2026-08-03T09:00:00Z",
+    "surcharge_minor": 5000
+  }
+}
+
+assert {
+  res.status: eq 422
+  res.body?.code: eq "input.invalid"
+}
+
+settings {
+  followRedirects: false
+  timeout: 5000
+}

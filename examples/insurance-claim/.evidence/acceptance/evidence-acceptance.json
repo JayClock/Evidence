@@ -39719,42 +39719,6 @@
           }
         },
         "description": "读取资源详情",
-        "examples": [
-          {
-            "_links": {
-              "curies": [
-                {
-                  "href": "https://evidence.local/rels/{rel}",
-                  "name": "ev",
-                  "templated": true
-                }
-              ],
-              "self": {
-                "href": "/claim-intakes/{claimIntakeId}",
-                "templated": true
-              }
-            },
-            "confirmed_at": "2026-09-02T12:00:00Z",
-            "id": "approved-claim-payout-accepted"
-          },
-          {
-            "_links": {
-              "curies": [
-                {
-                  "href": "https://evidence.local/rels/{rel}",
-                  "name": "ev",
-                  "templated": true
-                }
-              ],
-              "self": {
-                "href": "/claim-intakes/{claimIntakeId}",
-                "templated": true
-              }
-            },
-            "confirmed_at": "2026-09-02T12:00:00Z",
-            "id": "rejected-and-reconsidered-claim-accepted"
-          }
-        ],
         "properties": {
           "_links": {
             "$ref": "#/components/schemas/HALLinks"
@@ -39883,68 +39847,6 @@
           }
         },
         "description": "读取资源详情",
-        "examples": [
-          {
-            "_links": {
-              "curies": [
-                {
-                  "href": "https://evidence.local/rels/{rel}",
-                  "name": "ev",
-                  "templated": true
-                }
-              ],
-              "self": {
-                "href": "/decisions/{decisionId}",
-                "templated": true
-              }
-            },
-            "amount_minor": 500000,
-            "approved": true,
-            "confirmed_at": "2026-09-05T09:00:00Z",
-            "id": "approved-claim-payout-approved",
-            "reason": "材料齐备，按保单限额赔付"
-          },
-          {
-            "_links": {
-              "curies": [
-                {
-                  "href": "https://evidence.local/rels/{rel}",
-                  "name": "ev",
-                  "templated": true
-                }
-              ],
-              "self": {
-                "href": "/decisions/{decisionId}",
-                "templated": true
-              }
-            },
-            "amount_minor": 0,
-            "approved": false,
-            "confirmed_at": "2026-09-03T11:00:00Z",
-            "id": "rejected-and-reconsidered-claim-denied",
-            "reason": "缺少费用票据"
-          },
-          {
-            "_links": {
-              "curies": [
-                {
-                  "href": "https://evidence.local/rels/{rel}",
-                  "name": "ev",
-                  "templated": true
-                }
-              ],
-              "self": {
-                "href": "/decisions/{decisionId}",
-                "templated": true
-              }
-            },
-            "amount_minor": 280000,
-            "approved": true,
-            "confirmed_at": "2026-09-05T09:00:00Z",
-            "id": "rejected-and-reconsidered-claim-approved",
-            "reason": "补件有效"
-          }
-        ],
         "properties": {
           "_links": {
             "$ref": "#/components/schemas/HALLinks"
@@ -40099,48 +40001,6 @@
           }
         },
         "description": "读取资源详情",
-        "examples": [
-          {
-            "_links": {
-              "curies": [
-                {
-                  "href": "https://evidence.local/rels/{rel}",
-                  "name": "ev",
-                  "templated": true
-                }
-              ],
-              "self": {
-                "href": "/incident-registration-confirmations/{incidentRegistrationConfirmationId}",
-                "templated": true
-              }
-            },
-            "accident_code": "incident-001",
-            "confirmed_at": "2026-09-02T10:00:00Z",
-            "id": "approved-claim-payout-report",
-            "proof_ref": "report-050",
-            "reporter": "现场管理员"
-          },
-          {
-            "_links": {
-              "curies": [
-                {
-                  "href": "https://evidence.local/rels/{rel}",
-                  "name": "ev",
-                  "templated": true
-                }
-              ],
-              "self": {
-                "href": "/incident-registration-confirmations/{incidentRegistrationConfirmationId}",
-                "templated": true
-              }
-            },
-            "accident_code": "incident-002",
-            "confirmed_at": "2026-09-02T10:00:00Z",
-            "id": "rejected-and-reconsidered-claim-report",
-            "proof_ref": "report-050",
-            "reporter": "现场管理员"
-          }
-        ],
         "properties": {
           "_links": {
             "$ref": "#/components/schemas/HALLinks"
@@ -40284,50 +40144,6 @@
           }
         },
         "description": "读取资源详情",
-        "examples": [
-          {
-            "_links": {
-              "curies": [
-                {
-                  "href": "https://evidence.local/rels/{rel}",
-                  "name": "ev",
-                  "templated": true
-                }
-              ],
-              "self": {
-                "href": "/invoice-verification-confirmations/{invoiceVerificationConfirmationId}",
-                "templated": true
-              }
-            },
-            "accident_code": "incident-001",
-            "confirmed_at": "2026-09-04T09:00:00Z",
-            "id": "approved-claim-payout-invoice",
-            "invoice_minor": 800000,
-            "issuer": "设备维修商",
-            "proof_ref": "invoice-392"
-          },
-          {
-            "_links": {
-              "curies": [
-                {
-                  "href": "https://evidence.local/rels/{rel}",
-                  "name": "ev",
-                  "templated": true
-                }
-              ],
-              "self": {
-                "href": "/invoice-verification-confirmations/{invoiceVerificationConfirmationId}",
-                "templated": true
-              }
-            },
-            "accident_code": "incident-002",
-            "confirmed_at": "2026-09-04T09:00:00Z",
-            "id": "rejected-and-reconsidered-claim-invoice",
-            "invoice_minor": 400000,
-            "issuer": "设备维修商",
-            "proof_ref": "invoice-392"
-          }
-        ],
         "properties": {
           "_links": {
             "$ref": "#/components/schemas/HALLinks"
@@ -40486,50 +40302,6 @@
           }
         },
         "description": "读取资源详情",
-        "examples": [
-          {
-            "_links": {
-              "curies": [
-                {
-                  "href": "https://evidence.local/rels/{rel}",
-                  "name": "ev",
-                  "templated": true
-                }
-              ],
-              "self": {
-                "href": "/loss-verification-confirmations/{lossVerificationConfirmationId}",
-                "templated": true
-              }
-            },
-            "accident_code": "incident-001",
-            "confirmed_at": "2026-09-03T09:00:00Z",
-            "id": "approved-claim-payout-estimate",
-            "issuer": "独立定损机构",
-            "loss_minor": 820000,
-            "proof_ref": "assessment-802"
-          },
-          {
-            "_links": {
-              "curies": [
-                {
-                  "href": "https://evidence.local/rels/{rel}",
-                  "name": "ev",
-                  "templated": true
-                }
-              ],
-              "self": {
-                "href": "/loss-verification-confirmations/{lossVerificationConfirmationId}",
-                "templated": true
-              }
-            },
-            "accident_code": "incident-002",
-            "confirmed_at": "2026-09-03T09:00:00Z",
-            "id": "rejected-and-reconsidered-claim-estimate",
-            "issuer": "独立定损机构",
-            "loss_minor": 820000,
-            "proof_ref": "assessment-802"
-          }
-        ],
         "properties": {
           "_links": {
             "$ref": "#/components/schemas/HALLinks"
@@ -40688,46 +40460,6 @@
           }
         },
         "description": "读取资源详情",
-        "examples": [
-          {
-            "_links": {
-              "curies": [
-                {
-                  "href": "https://evidence.local/rels/{rel}",
-                  "name": "ev",
-                  "templated": true
-                }
-              ],
-              "self": {
-                "href": "/payout-confirmations/{payoutConfirmationId}",
-                "templated": true
-              }
-            },
-            "confirmed_at": "2026-09-06T10:00:00Z",
-            "id": "approved-claim-payout-paid",
-            "paid_minor": 500000,
-            "transfer_ref": "transfer-150"
-          },
-          {
-            "_links": {
-              "curies": [
-                {
-                  "href": "https://evidence.local/rels/{rel}",
-                  "name": "ev",
-                  "templated": true
-                }
-              ],
-              "self": {
-                "href": "/payout-confirmations/{payoutConfirmationId}",
-                "templated": true
-              }
-            },
-            "confirmed_at": "2026-09-06T10:00:00Z",
-            "id": "rejected-and-reconsidered-claim-paid",
-            "paid_minor": 280000,
-            "transfer_ref": "transfer-150"
-          }
-        ],
         "properties": {
           "_links": {
             "$ref": "#/components/schemas/HALLinks"
@@ -40877,50 +40609,6 @@
           }
         },
         "description": "读取资源详情",
-        "examples": [
-          {
-            "_links": {
-              "curies": [
-                {
-                  "href": "https://evidence.local/rels/{rel}",
-                  "name": "ev",
-                  "templated": true
-                }
-              ],
-              "self": {
-                "href": "/coverages/{contractId}",
-                "templated": true
-              }
-            },
-            "coverage_percent": 80,
-            "deductible_minor": 50000,
-            "id": "approved-claim-payout-policy",
-            "limit_minor": 500000,
-            "product": "property-standard",
-            "signed_at": "2026-09-01T09:00:00Z"
-          },
-          {
-            "_links": {
-              "curies": [
-                {
-                  "href": "https://evidence.local/rels/{rel}",
-                  "name": "ev",
-                  "templated": true
-                }
-              ],
-              "self": {
-                "href": "/coverages/{contractId}",
-                "templated": true
-              }
-            },
-            "coverage_percent": 80,
-            "deductible_minor": 50000,
-            "id": "rejected-and-reconsidered-claim-policy",
-            "limit_minor": 500000,
-            "product": "property-standard",
-            "signed_at": "2026-09-01T09:00:00Z"
-          }
-        ],
         "properties": {
           "_links": {
             "$ref": "#/components/schemas/HALLinks"
@@ -41100,65 +40788,6 @@
           }
         },
         "description": "读取资源详情",
-        "examples": [
-          {
-            "_links": {
-              "curies": [
-                {
-                  "href": "https://evidence.local/rels/{rel}",
-                  "name": "ev",
-                  "templated": true
-                }
-              ],
-              "self": {
-                "href": "/assessments/{assessmentId}",
-                "templated": true
-              }
-            },
-            "expired_at": "2026-09-05T10:00:00Z",
-            "id": "approved-claim-payout-review",
-            "reconsideration": false,
-            "started_at": "2026-09-04T10:00:00Z"
-          },
-          {
-            "_links": {
-              "curies": [
-                {
-                  "href": "https://evidence.local/rels/{rel}",
-                  "name": "ev",
-                  "templated": true
-                }
-              ],
-              "self": {
-                "href": "/assessments/{assessmentId}",
-                "templated": true
-              }
-            },
-            "expired_at": "2026-09-04T10:00:00Z",
-            "id": "rejected-and-reconsidered-claim-first-review",
-            "reconsideration": false,
-            "started_at": "2026-09-03T10:00:00Z"
-          },
-          {
-            "_links": {
-              "curies": [
-                {
-                  "href": "https://evidence.local/rels/{rel}",
-                  "name": "ev",
-                  "templated": true
-                }
-              ],
-              "self": {
-                "href": "/assessments/{assessmentId}",
-                "templated": true
-              }
-            },
-            "expired_at": "2026-09-05T10:00:00Z",
-            "id": "rejected-and-reconsidered-claim-appeal",
-            "reconsideration": true,
-            "started_at": "2026-09-04T10:00:00Z"
-          }
-        ],
         "properties": {
           "_links": {
             "$ref": "#/components/schemas/HALLinks"
@@ -41308,46 +40937,6 @@
           }
         },
         "description": "读取资源详情",
-        "examples": [
-          {
-            "_links": {
-              "curies": [
-                {
-                  "href": "https://evidence.local/rels/{rel}",
-                  "name": "ev",
-                  "templated": true
-                }
-              ],
-              "self": {
-                "href": "/claims/{claimId}",
-                "templated": true
-              }
-            },
-            "accident_code": "incident-001",
-            "expired_at": "2026-09-03T11:00:00Z",
-            "id": "approved-claim-payout-claim",
-            "started_at": "2026-09-02T11:00:00Z"
-          },
-          {
-            "_links": {
-              "curies": [
-                {
-                  "href": "https://evidence.local/rels/{rel}",
-                  "name": "ev",
-                  "templated": true
-                }
-              ],
-              "self": {
-                "href": "/claims/{claimId}",
-                "templated": true
-              }
-            },
-            "accident_code": "incident-002",
-            "expired_at": "2026-09-03T11:00:00Z",
-            "id": "rejected-and-reconsidered-claim-claim",
-            "started_at": "2026-09-02T11:00:00Z"
-          }
-        ],
         "properties": {
           "_links": {
             "$ref": "#/components/schemas/HALLinks"
@@ -41497,44 +41086,6 @@
           }
         },
         "description": "读取资源详情",
-        "examples": [
-          {
-            "_links": {
-              "curies": [
-                {
-                  "href": "https://evidence.local/rels/{rel}",
-                  "name": "ev",
-                  "templated": true
-                }
-              ],
-              "self": {
-                "href": "/incident-registration-requests/{incidentRegistrationRequestId}",
-                "templated": true
-              }
-            },
-            "expired_at": "2026-09-03T09:00:00Z",
-            "id": "approved-claim-payout-report-request",
-            "started_at": "2026-09-02T09:00:00Z"
-          },
-          {
-            "_links": {
-              "curies": [
-                {
-                  "href": "https://evidence.local/rels/{rel}",
-                  "name": "ev",
-                  "templated": true
-                }
-              ],
-              "self": {
-                "href": "/incident-registration-requests/{incidentRegistrationRequestId}",
-                "templated": true
-              }
-            },
-            "expired_at": "2026-09-03T09:00:00Z",
-            "id": "rejected-and-reconsidered-claim-report-request",
-            "started_at": "2026-09-02T09:00:00Z"
-          }
-        ],
         "properties": {
           "_links": {
             "$ref": "#/components/schemas/HALLinks"
@@ -41679,44 +41230,6 @@
           }
         },
         "description": "读取资源详情",
-        "examples": [
-          {
-            "_links": {
-              "curies": [
-                {
-                  "href": "https://evidence.local/rels/{rel}",
-                  "name": "ev",
-                  "templated": true
-                }
-              ],
-              "self": {
-                "href": "/invoice-verification-requests/{invoiceVerificationRequestId}",
-                "templated": true
-              }
-            },
-            "expired_at": "2026-09-05T09:00:00Z",
-            "id": "approved-claim-payout-invoice-request",
-            "started_at": "2026-09-04T09:00:00Z"
-          },
-          {
-            "_links": {
-              "curies": [
-                {
-                  "href": "https://evidence.local/rels/{rel}",
-                  "name": "ev",
-                  "templated": true
-                }
-              ],
-              "self": {
-                "href": "/invoice-verification-requests/{invoiceVerificationRequestId}",
-                "templated": true
-              }
-            },
-            "expired_at": "2026-09-05T09:00:00Z",
-            "id": "rejected-and-reconsidered-claim-invoice-request",
-            "started_at": "2026-09-04T09:00:00Z"
-          }
-        ],
         "properties": {
           "_links": {
             "$ref": "#/components/schemas/HALLinks"
@@ -41861,44 +41374,6 @@
           }
         },
         "description": "读取资源详情",
-        "examples": [
-          {
-            "_links": {
-              "curies": [
-                {
-                  "href": "https://evidence.local/rels/{rel}",
-                  "name": "ev",
-                  "templated": true
-                }
-              ],
-              "self": {
-                "href": "/loss-verification-requests/{lossVerificationRequestId}",
-                "templated": true
-              }
-            },
-            "expired_at": "2026-09-04T09:00:00Z",
-            "id": "approved-claim-payout-estimate-request",
-            "started_at": "2026-09-03T09:00:00Z"
-          },
-          {
-            "_links": {
-              "curies": [
-                {
-                  "href": "https://evidence.local/rels/{rel}",
-                  "name": "ev",
-                  "templated": true
-                }
-              ],
-              "self": {
-                "href": "/loss-verification-requests/{lossVerificationRequestId}",
-                "templated": true
-              }
-            },
-            "expired_at": "2026-09-04T09:00:00Z",
-            "id": "rejected-and-reconsidered-claim-estimate-request",
-            "started_at": "2026-09-03T09:00:00Z"
-          }
-        ],
         "properties": {
           "_links": {
             "$ref": "#/components/schemas/HALLinks"
@@ -42043,44 +41518,6 @@
           }
         },
         "description": "读取资源详情",
-        "examples": [
-          {
-            "_links": {
-              "curies": [
-                {
-                  "href": "https://evidence.local/rels/{rel}",
-                  "name": "ev",
-                  "templated": true
-                }
-              ],
-              "self": {
-                "href": "/payout-requests/{payoutRequestId}",
-                "templated": true
-              }
-            },
-            "expired_at": "2026-09-07T09:00:00Z",
-            "id": "approved-claim-payout-payout",
-            "started_at": "2026-09-06T09:00:00Z"
-          },
-          {
-            "_links": {
-              "curies": [
-                {
-                  "href": "https://evidence.local/rels/{rel}",
-                  "name": "ev",
-                  "templated": true
-                }
-              ],
-              "self": {
-                "href": "/payout-requests/{payoutRequestId}",
-                "templated": true
-              }
-            },
-            "expired_at": "2026-09-07T09:00:00Z",
-            "id": "rejected-and-reconsidered-claim-payout",
-            "started_at": "2026-09-06T09:00:00Z"
-          }
-        ],
         "properties": {
           "_links": {
             "$ref": "#/components/schemas/HALLinks"

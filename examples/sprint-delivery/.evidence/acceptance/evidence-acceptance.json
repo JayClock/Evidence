@@ -8337,26 +8337,6 @@
           }
         },
         "description": "读取资源详情",
-        "examples": [
-          {
-            "_links": {
-              "curies": [
-                {
-                  "href": "https://evidence.local/rels/{rel}",
-                  "name": "ev",
-                  "templated": true
-                }
-              ],
-              "self": {
-                "href": "/backlog-confirmations/{backlogConfirmationId}",
-                "templated": true
-              }
-            },
-            "confirmed_at": "2026-05-04T11:00:00Z",
-            "id": "complete-sprint-stories-committed",
-            "request_id": "complete-sprint-stories-backlog"
-          }
-        ],
         "properties": {
           "_links": {
             "$ref": "#/components/schemas/HALLinks"
@@ -8491,26 +8471,6 @@
           }
         },
         "description": "读取资源详情",
-        "examples": [
-          {
-            "_links": {
-              "curies": [
-                {
-                  "href": "https://evidence.local/rels/{rel}",
-                  "name": "ev",
-                  "templated": true
-                }
-              ],
-              "self": {
-                "href": "/sprint-review-confirmations/{sprintReviewConfirmationId}",
-                "templated": true
-              }
-            },
-            "accepted_count": 2,
-            "confirmed_at": "2026-05-14T11:00:00Z",
-            "id": "complete-sprint-stories-accepted"
-          }
-        ],
         "properties": {
           "_links": {
             "$ref": "#/components/schemas/HALLinks"
@@ -8654,46 +8614,6 @@
           }
         },
         "description": "读取资源详情",
-        "examples": [
-          {
-            "_links": {
-              "curies": [
-                {
-                  "href": "https://evidence.local/rels/{rel}",
-                  "name": "ev",
-                  "templated": true
-                }
-              ],
-              "self": {
-                "href": "/user-stories/{userStoryId}",
-                "templated": true
-              }
-            },
-            "backlog_id": "complete-sprint-stories-committed",
-            "confirmed_at": "2026-05-09T12:00:00Z",
-            "id": "complete-sprint-stories-search",
-            "story_key": "SEARCH-12"
-          },
-          {
-            "_links": {
-              "curies": [
-                {
-                  "href": "https://evidence.local/rels/{rel}",
-                  "name": "ev",
-                  "templated": true
-                }
-              ],
-              "self": {
-                "href": "/user-stories/{userStoryId}",
-                "templated": true
-              }
-            },
-            "backlog_id": "complete-sprint-stories-committed",
-            "confirmed_at": "2026-05-13T12:00:00Z",
-            "id": "complete-sprint-stories-save",
-            "story_key": "SAVE-08"
-          }
-        ],
         "properties": {
           "_links": {
             "$ref": "#/components/schemas/HALLinks"
@@ -8833,26 +8753,6 @@
           }
         },
         "description": "读取资源详情",
-        "examples": [
-          {
-            "_links": {
-              "curies": [
-                {
-                  "href": "https://evidence.local/rels/{rel}",
-                  "name": "ev",
-                  "templated": true
-                }
-              ],
-              "self": {
-                "href": "/sprint-plans/{contractId}",
-                "templated": true
-              }
-            },
-            "id": "complete-sprint-stories-plan",
-            "signed_at": "2026-05-04T09:00:00Z",
-            "sprint_code": "SPR-12"
-          }
-        ],
         "properties": {
           "_links": {
             "$ref": "#/components/schemas/HALLinks"
@@ -8986,27 +8886,6 @@
           }
         },
         "description": "读取资源详情",
-        "examples": [
-          {
-            "_links": {
-              "curies": [
-                {
-                  "href": "https://evidence.local/rels/{rel}",
-                  "name": "ev",
-                  "templated": true
-                }
-              ],
-              "self": {
-                "href": "/backlog-requests/{backlogRequestId}",
-                "templated": true
-              }
-            },
-            "expired_at": "2026-05-18T10:00:00Z",
-            "id": "complete-sprint-stories-backlog",
-            "required_count": 2,
-            "started_at": "2026-05-04T10:00:00Z"
-          }
-        ],
         "properties": {
           "_links": {
             "$ref": "#/components/schemas/HALLinks"
@@ -9166,26 +9045,6 @@
           }
         },
         "description": "读取资源详情",
-        "examples": [
-          {
-            "_links": {
-              "curies": [
-                {
-                  "href": "https://evidence.local/rels/{rel}",
-                  "name": "ev",
-                  "templated": true
-                }
-              ],
-              "self": {
-                "href": "/sprint-review-requests/{sprintReviewRequestId}",
-                "templated": true
-              }
-            },
-            "expired_at": "2026-05-15T10:00:00Z",
-            "id": "complete-sprint-stories-review",
-            "started_at": "2026-05-14T10:00:00Z"
-          }
-        ],
         "properties": {
           "_links": {
             "$ref": "#/components/schemas/HALLinks"

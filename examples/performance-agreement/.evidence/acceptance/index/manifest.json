@@ -16,7 +16,7 @@
     "id": "performance-agreement",
     "name": "销售绩效协议",
     "version": "1.0.0",
-    "digest": "sha256:e5f5d89f999aff16ca8c324851ac48d458656b971836f19edef57e1bfbf47bc0",
+    "digest": "sha256:245d6a432b3f78c364bd828d2ad3d1ad923feb1152f7405458bfe2ba05748042",
     "mediaType": "application/hal+json"
   },
   "env": {

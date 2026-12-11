@@ -16,7 +16,7 @@
     "id": "saas-usage-billing",
     "name": "SaaS 周期用量计费",
     "version": "1.0.0",
-    "digest": "sha256:65788df4088bdc22052f0a0cd0a05934c7ffbb6e4793fe1d30c3ad6b86df02df",
+    "digest": "sha256:cacbd5023fd75b42485c0f9f30b6603eb0dab54a042e37badbe5b8e9a31e3966",
     "mediaType": "application/hal+json"
   },
   "env": {

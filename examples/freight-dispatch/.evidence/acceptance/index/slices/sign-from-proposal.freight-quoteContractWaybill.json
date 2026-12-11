@@ -1,17 +1,17 @@
 {
   "schemaVersion": "3.0",
   "sliceKey": "sign-from-proposal.freight-quoteContractWaybill",
-  "tier": "smoke",
+  "tier": "happy",
   "dependsOn": [
     "proposeProposalFreightQuote"
   ],
   "dependsOnDomainSeeds": false,
   "introducedIn": {
     "flowId": "waybill-fulfillment",
-    "flowFolder": "00-smoke/flow-001",
+    "flowFolder": "10-happy-path/flow-001",
     "stepSeq": 5,
     "stepRef": "waybill-fulfillment#waybill",
-    "bruFile": "00-smoke/flow-001/005-waybill.bru",
+    "bruFile": "10-happy-path/flow-001/005-waybill.bru",
     "expectedStatus": 201,
     "asyncPoll": null
   },
@@ -127,15 +127,15 @@
   },
   "bruno": {
     "cwd": ".evidence/acceptance",
-    "flowFolder": "00-smoke/flow-001",
+    "flowFolder": "10-happy-path/flow-001",
     "prefixFiles": [
-      "00-smoke/flow-001/001-post-load.bru",
-      "00-smoke/flow-001/002-discover.bru",
-      "00-smoke/flow-001/003-quote.bru",
-      "00-smoke/flow-001/004-discover.bru",
-      "00-smoke/flow-001/005-waybill.bru"
+      "10-happy-path/flow-001/001-post-load.bru",
+      "10-happy-path/flow-001/002-discover.bru",
+      "10-happy-path/flow-001/003-quote.bru",
+      "10-happy-path/flow-001/004-discover.bru",
+      "10-happy-path/flow-001/005-waybill.bru"
     ],
-    "prefixCommand": "(cd .evidence/acceptance && npx @usebruno/cli run 00-smoke/flow-001/001-post-load.bru 00-smoke/flow-001/002-discover.bru 00-smoke/flow-001/003-quote.bru 00-smoke/flow-001/004-discover.bru 00-smoke/flow-001/005-waybill.bru --env test --bail)",
+    "prefixCommand": "(cd .evidence/acceptance && npx @usebruno/cli run 10-happy-path/flow-001/001-post-load.bru 10-happy-path/flow-001/002-discover.bru 10-happy-path/flow-001/003-quote.bru 10-happy-path/flow-001/004-discover.bru 10-happy-path/flow-001/005-waybill.bru --env test --bail)",
     "inPlaceDerived": [
       {
         "id": "waybill-fulfillment__neg__waybill__auth-forbidden-role",

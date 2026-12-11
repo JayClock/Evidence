@@ -16,7 +16,7 @@
     "id": "venue-booking-cancellation",
     "name": "场地预订与阶梯退改",
     "version": "1.0.0",
-    "digest": "sha256:ba9881e5836dfd5b2462c2a3aedb71f3fec15fb62b2f3e09a610976a626a8fcf",
+    "digest": "sha256:dfb94e2a01b79b08b6bae222b6c65c23a0fb63bc29767d5dbcf728bdbba2a37d",
     "mediaType": "application/hal+json"
   },
   "env": {

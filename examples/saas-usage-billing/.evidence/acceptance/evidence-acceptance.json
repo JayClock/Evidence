@@ -39402,26 +39402,6 @@
           }
         },
         "description": "读取资源详情",
-        "examples": [
-          {
-            "_links": {
-              "curies": [
-                {
-                  "href": "https://evidence.local/rels/{rel}",
-                  "name": "ev",
-                  "templated": true
-                }
-              ],
-              "self": {
-                "href": "/arrears-confirmations/{arrearsConfirmationId}",
-                "templated": true
-              }
-            },
-            "confirmed_at": "2026-10-02T10:00:00Z",
-            "id": "delinquent-suspend-and-restore-collected",
-            "paid_minor": 400
-          }
-        ],
         "properties": {
           "_links": {
             "$ref": "#/components/schemas/HALLinks"
@@ -39566,25 +39546,6 @@
           }
         },
         "description": "读取资源详情",
-        "examples": [
-          {
-            "_links": {
-              "curies": [
-                {
-                  "href": "https://evidence.local/rels/{rel}",
-                  "name": "ev",
-                  "templated": true
-                }
-              ],
-              "self": {
-                "href": "/restorations/{restorationId}",
-                "templated": true
-              }
-            },
-            "confirmed_at": "2026-10-02T11:00:00Z",
-            "id": "delinquent-suspend-and-restore-restore"
-          }
-        ],
         "properties": {
           "_links": {
             "$ref": "#/components/schemas/HALLinks"
@@ -39713,28 +39674,6 @@
           }
         },
         "description": "读取资源详情",
-        "examples": [
-          {
-            "_links": {
-              "curies": [
-                {
-                  "href": "https://evidence.local/rels/{rel}",
-                  "name": "ev",
-                  "templated": true
-                }
-              ],
-              "self": {
-                "href": "/statements/{statementId}",
-                "templated": true
-              }
-            },
-            "amount_minor": 400,
-            "confirmed_at": "2026-09-30T10:00:00Z",
-            "id": "within-quota-and-overage-paid-statement",
-            "overage_units": 150,
-            "total_units": 250
-          }
-        ],
         "properties": {
           "_links": {
             "$ref": "#/components/schemas/HALLinks"
@@ -39911,25 +39850,6 @@
           }
         },
         "description": "读取资源详情",
-        "examples": [
-          {
-            "_links": {
-              "curies": [
-                {
-                  "href": "https://evidence.local/rels/{rel}",
-                  "name": "ev",
-                  "templated": true
-                }
-              ],
-              "self": {
-                "href": "/suspension-confirmations/{suspensionConfirmationId}",
-                "templated": true
-              }
-            },
-            "confirmed_at": "2026-10-01T13:00:00Z",
-            "id": "delinquent-suspend-and-restore-suspended"
-          }
-        ],
         "properties": {
           "_links": {
             "$ref": "#/components/schemas/HALLinks"
@@ -40058,46 +39978,6 @@
           }
         },
         "description": "读取资源详情",
-        "examples": [
-          {
-            "_links": {
-              "curies": [
-                {
-                  "href": "https://evidence.local/rels/{rel}",
-                  "name": "ev",
-                  "templated": true
-                }
-              ],
-              "self": {
-                "href": "/usages/{usageId}",
-                "templated": true
-              }
-            },
-            "confirmed_at": "2026-09-02T10:00:00Z",
-            "cycle": "2026-09",
-            "id": "within-quota-and-overage-paid-used-base",
-            "units": 80
-          },
-          {
-            "_links": {
-              "curies": [
-                {
-                  "href": "https://evidence.local/rels/{rel}",
-                  "name": "ev",
-                  "templated": true
-                }
-              ],
-              "self": {
-                "href": "/usages/{usageId}",
-                "templated": true
-              }
-            },
-            "confirmed_at": "2026-09-04T10:00:00Z",
-            "cycle": "2026-09",
-            "id": "within-quota-and-overage-paid-used-extra",
-            "units": 170
-          }
-        ],
         "properties": {
           "_links": {
             "$ref": "#/components/schemas/HALLinks"
@@ -40246,26 +40126,6 @@
           }
         },
         "description": "读取资源详情",
-        "examples": [
-          {
-            "_links": {
-              "curies": [
-                {
-                  "href": "https://evidence.local/rels/{rel}",
-                  "name": "ev",
-                  "templated": true
-                }
-              ],
-              "self": {
-                "href": "/usage-payment-confirmations/{usagePaymentConfirmationId}",
-                "templated": true
-              }
-            },
-            "confirmed_at": "2026-09-30T12:00:00Z",
-            "id": "within-quota-and-overage-paid-paid",
-            "paid_minor": 400
-          }
-        ],
         "properties": {
           "_links": {
             "$ref": "#/components/schemas/HALLinks"
@@ -40410,30 +40270,6 @@
           }
         },
         "description": "读取资源详情",
-        "examples": [
-          {
-            "_links": {
-              "curies": [
-                {
-                  "href": "https://evidence.local/rels/{rel}",
-                  "name": "ev",
-                  "templated": true
-                }
-              ],
-              "self": {
-                "href": "/api-subscriptions/{contractId}",
-                "templated": true
-              }
-            },
-            "id": "within-quota-and-overage-paid-subscribe",
-            "included": 100,
-            "limit": 500,
-            "plan": "api-standard",
-            "signed_at": "2026-09-01T09:00:00Z",
-            "tier_one_rate": 2,
-            "tier_two_rate": 4
-          }
-        ],
         "properties": {
           "_links": {
             "$ref": "#/components/schemas/HALLinks"
@@ -40629,26 +40465,6 @@
           }
         },
         "description": "读取资源详情",
-        "examples": [
-          {
-            "_links": {
-              "curies": [
-                {
-                  "href": "https://evidence.local/rels/{rel}",
-                  "name": "ev",
-                  "templated": true
-                }
-              ],
-              "self": {
-                "href": "/arrears-requests/{arrearsRequestId}",
-                "templated": true
-              }
-            },
-            "expired_at": "2026-10-03T09:00:00Z",
-            "id": "delinquent-suspend-and-restore-arrears",
-            "started_at": "2026-10-02T09:00:00Z"
-          }
-        ],
         "properties": {
           "_links": {
             "$ref": "#/components/schemas/HALLinks"
@@ -40793,27 +40609,6 @@
           }
         },
         "description": "读取资源详情",
-        "examples": [
-          {
-            "_links": {
-              "curies": [
-                {
-                  "href": "https://evidence.local/rels/{rel}",
-                  "name": "ev",
-                  "templated": true
-                }
-              ],
-              "self": {
-                "href": "/billings/{billingId}",
-                "templated": true
-              }
-            },
-            "cycle": "2026-09",
-            "expired_at": "2026-10-01T09:00:00Z",
-            "id": "within-quota-and-overage-paid-billing",
-            "started_at": "2026-09-30T09:00:00Z"
-          }
-        ],
         "properties": {
           "_links": {
             "$ref": "#/components/schemas/HALLinks"
@@ -40963,26 +40758,6 @@
           }
         },
         "description": "读取资源详情",
-        "examples": [
-          {
-            "_links": {
-              "curies": [
-                {
-                  "href": "https://evidence.local/rels/{rel}",
-                  "name": "ev",
-                  "templated": true
-                }
-              ],
-              "self": {
-                "href": "/suspension-requests/{suspensionRequestId}",
-                "templated": true
-              }
-            },
-            "expired_at": "2026-10-02T12:00:00Z",
-            "id": "delinquent-suspend-and-restore-freeze",
-            "started_at": "2026-10-01T12:00:00Z"
-          }
-        ],
         "properties": {
           "_links": {
             "$ref": "#/components/schemas/HALLinks"
@@ -41127,68 +40902,6 @@
           }
         },
         "description": "读取资源详情",
-        "examples": [
-          {
-            "_links": {
-              "curies": [
-                {
-                  "href": "https://evidence.local/rels/{rel}",
-                  "name": "ev",
-                  "templated": true
-                }
-              ],
-              "self": {
-                "href": "/usage-grants/{usageGrantId}",
-                "templated": true
-              }
-            },
-            "cycle": "2026-10",
-            "expired_at": "2026-10-04T09:00:00Z",
-            "id": "delinquent-suspend-and-restore-resume-use",
-            "started_at": "2026-10-03T09:00:00Z",
-            "units": 40
-          },
-          {
-            "_links": {
-              "curies": [
-                {
-                  "href": "https://evidence.local/rels/{rel}",
-                  "name": "ev",
-                  "templated": true
-                }
-              ],
-              "self": {
-                "href": "/usage-grants/{usageGrantId}",
-                "templated": true
-              }
-            },
-            "cycle": "2026-09",
-            "expired_at": "2026-09-03T09:00:00Z",
-            "id": "within-quota-and-overage-paid-grant-base",
-            "started_at": "2026-09-02T09:00:00Z",
-            "units": 80
-          },
-          {
-            "_links": {
-              "curies": [
-                {
-                  "href": "https://evidence.local/rels/{rel}",
-                  "name": "ev",
-                  "templated": true
-                }
-              ],
-              "self": {
-                "href": "/usage-grants/{usageGrantId}",
-                "templated": true
-              }
-            },
-            "cycle": "2026-09",
-            "expired_at": "2026-09-05T09:00:00Z",
-            "id": "within-quota-and-overage-paid-grant-extra",
-            "started_at": "2026-09-04T09:00:00Z",
-            "units": 170
-          }
-        ],
         "properties": {
           "_links": {
             "$ref": "#/components/schemas/HALLinks"
@@ -41353,26 +41066,6 @@
           }
         },
         "description": "读取资源详情",
-        "examples": [
-          {
-            "_links": {
-              "curies": [
-                {
-                  "href": "https://evidence.local/rels/{rel}",
-                  "name": "ev",
-                  "templated": true
-                }
-              ],
-              "self": {
-                "href": "/usage-payment-requests/{usagePaymentRequestId}",
-                "templated": true
-              }
-            },
-            "expired_at": "2026-10-01T11:00:00Z",
-            "id": "within-quota-and-overage-paid-charge",
-            "started_at": "2026-09-30T11:00:00Z"
-          }
-        ],
         "properties": {
           "_links": {
             "$ref": "#/components/schemas/HALLinks"

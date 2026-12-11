@@ -16,7 +16,7 @@
     "id": "freight-dispatch",
     "name": "三方货运调度与托运履约",
     "version": "1.0.0",
-    "digest": "sha256:7cee3d0043ac065e90fa952c0aef8dde67e395619e0791121efbd60800c7515a",
+    "digest": "sha256:2eba740a7735ab64267c68d06ec0f772b61498d076d02bf26f01b98d87bd6651",
     "mediaType": "application/hal+json"
   },
   "env": {
@@ -45,7 +45,7 @@
   ],
   "tierCounts": {
     "smoke": 1,
-    "happy": 3,
+    "happy": 4,
     "rule_counterexample": 0,
     "derived_negative": 85
   },
@@ -172,12 +172,12 @@
       "method": "POST",
       "path": "/waybills/{contractId}/cargo-signoff/confirmation",
       "contextRef": "ecd39f3c-6a46-51da-b5b3-598899394175",
-      "tier": "smoke",
+      "tier": "happy",
       "dependsOn": [
         "requestRequestCargoSignoff"
       ],
       "dependsOnDomainSeeds": false,
-      "digest": "sha256:f52c8743863640611adbf332ba91ed16145dc81f76d871d868233fd002f1c8fb",
+      "digest": "sha256:98bbfd210483a8f4389ade75b1ffb2f6df46985e0ea48d3457a1689e55c38626",
       "file": ".evidence/acceptance/index/slices/confirmConfirmationCargoSignoff.json"
     },
     {
@@ -186,12 +186,12 @@
       "method": "POST",
       "path": "/waybills/{contractId}/dispatch/confirmation",
       "contextRef": "ecd39f3c-6a46-51da-b5b3-598899394175",
-      "tier": "smoke",
+      "tier": "happy",
       "dependsOn": [
         "requestRequestDispatch"
       ],
       "dependsOnDomainSeeds": false,
-      "digest": "sha256:5b94df481e7006083395bd53129e7de47d94ff9e96aa31cd39079e05eda3e676",
+      "digest": "sha256:b2f9712765d29e8a4976d27ceeba4423db78a868e36f13bd55b7aa13d88a6a4d",
       "file": ".evidence/acceptance/index/slices/confirmConfirmationDispatch.json"
     },
     {
@@ -205,7 +205,7 @@
         "requestRequestFreightPayment"
       ],
       "dependsOnDomainSeeds": false,
-      "digest": "sha256:69e74c93be4ae70bf3bf531474222e8c062b93b23c003c5b964b512a2c410627",
+      "digest": "sha256:bcdf7a81790aa5f2e97fbefcf0c24badbe4f3d481fb4a164d9b07c53f21bd08e",
       "file": ".evidence/acceptance/index/slices/confirmConfirmationFreightPayment.json"
     },
     {
@@ -219,7 +219,7 @@
         "requestRequestInvoice"
       ],
       "dependsOnDomainSeeds": false,
-      "digest": "sha256:12afda0455eaf783fde43bc6717b95835e018b6def16367c4edd53baa3b1a93d",
+      "digest": "sha256:2432405d783a129221444cb73ce700d026dba310ebb4770eba3af5bf45bb77b2",
       "file": ".evidence/acceptance/index/slices/confirmConfirmationInvoice.json"
     },
     {
@@ -228,12 +228,12 @@
       "method": "POST",
       "path": "/waybills/{contractId}/loading/confirmation",
       "contextRef": "ecd39f3c-6a46-51da-b5b3-598899394175",
-      "tier": "smoke",
+      "tier": "happy",
       "dependsOn": [
         "requestRequestLoading"
       ],
       "dependsOnDomainSeeds": false,
-      "digest": "sha256:2ee821cabe685cf05b880a253ba8f48da5aee37a7efa6b6361f2d69a454fe500",
+      "digest": "sha256:e8686cca435d98fbe24235ea0cd8d522c4375712bb987d83f191a4c6dadcb45c",
       "file": ".evidence/acceptance/index/slices/confirmConfirmationLoading.json"
     },
     {
@@ -242,12 +242,12 @@
       "method": "POST",
       "path": "/waybills/{contractId}/unloading/confirmation",
       "contextRef": "ecd39f3c-6a46-51da-b5b3-598899394175",
-      "tier": "smoke",
+      "tier": "happy",
       "dependsOn": [
         "requestRequestUnloading"
       ],
       "dependsOnDomainSeeds": false,
-      "digest": "sha256:1edf63d38a4cccabeac973d576679b974799879f6956fb8a69be65914dd49b54",
+      "digest": "sha256:6d4c0f79253b44da5504404f6b337a59367c05f64e8871e2cdd73d9c6c42e1dc",
       "file": ".evidence/acceptance/index/slices/confirmConfirmationUnloading.json"
     },
     {
@@ -259,7 +259,7 @@
       "tier": "smoke",
       "dependsOn": [],
       "dependsOnDomainSeeds": false,
-      "digest": "sha256:6073acffccc4d70c6e4eb8175bbc88499e1be62c7c17ccbe5b6029c90e6bb82d",
+      "digest": "sha256:a54e2b9028553305402cf9e18faed236350ed35599d691e3d6fae15ffa777c89",
       "file": ".evidence/acceptance/index/slices/openRfpLoadOffer.json"
     },
     {
@@ -273,7 +273,7 @@
         "openRfpLoadOffer"
       ],
       "dependsOnDomainSeeds": false,
-      "digest": "sha256:944ac7648dab63c251f33fc07eff146cc1a81415d26efbeb144cc0b679a485f3",
+      "digest": "sha256:c67cc2512a4a040ef74611e57d56502befea4bb9bd98cd1a9c726475204b8b37",
       "file": ".evidence/acceptance/index/slices/proposeProposalFreightQuote.json"
     },
     {
@@ -282,12 +282,12 @@
       "method": "POST",
       "path": "/waybills/{contractId}/cargo-signoff",
       "contextRef": "ecd39f3c-6a46-51da-b5b3-598899394175",
-      "tier": "smoke",
+      "tier": "happy",
       "dependsOn": [
         "confirmConfirmationUnloading"
       ],
       "dependsOnDomainSeeds": false,
-      "digest": "sha256:c8fe6e7e6fef04cfff218ce570827b06b481df3a09b88373540e5af812cf90f7",
+      "digest": "sha256:fa001f0e6bfc71f27bea92472f5af258977830ef7a86007a35d399bafe9356c2",
       "file": ".evidence/acceptance/index/slices/requestRequestCargoSignoff.json"
     },
     {
@@ -296,12 +296,12 @@
       "method": "POST",
       "path": "/waybills/{contractId}/dispatch",
       "contextRef": "ecd39f3c-6a46-51da-b5b3-598899394175",
-      "tier": "smoke",
+      "tier": "happy",
       "dependsOn": [
         "sign-from-proposal.freight-quoteContractWaybill"
       ],
       "dependsOnDomainSeeds": false,
-      "digest": "sha256:b1edb54f1e56729c034e7ea5271390e4eda75b932ca7725faa865b15ec2dda1b",
+      "digest": "sha256:e19327ada6f99fb8bd02940165683e000e31c3a19ed65feab81e943d89ccee49",
       "file": ".evidence/acceptance/index/slices/requestRequestDispatch.json"
     },
     {
@@ -315,7 +315,7 @@
         "signContractFreightSettlement"
       ],
       "dependsOnDomainSeeds": false,
-      "digest": "sha256:b382a8d553b29f1d2186180bcb273ca5cb46846cc454a62fde1c22ef994190c8",
+      "digest": "sha256:c5b8442c02410c99ff956dcec6c51dfbf80d47b7f53da254b9885b9e1ba6be3f",
       "file": ".evidence/acceptance/index/slices/requestRequestFreightPayment.json"
     },
     {
@@ -329,7 +329,7 @@
         "confirmConfirmationFreightPayment"
       ],
       "dependsOnDomainSeeds": false,
-      "digest": "sha256:84a86eda34618d07fbef3c4b61bd3866d3bd9fee918b59e1354e19ab075b7264",
+      "digest": "sha256:e2a4729da4ef2e919258d963528c1bf8d62a345582a236f3e2591be57254e376",
       "file": ".evidence/acceptance/index/slices/requestRequestInvoice.json"
     },
     {
@@ -338,12 +338,12 @@
       "method": "POST",
       "path": "/waybills/{contractId}/loading",
       "contextRef": "ecd39f3c-6a46-51da-b5b3-598899394175",
-      "tier": "smoke",
+      "tier": "happy",
       "dependsOn": [
         "confirmConfirmationDispatch"
       ],
       "dependsOnDomainSeeds": false,
-      "digest": "sha256:1a3e245c577ce6a842328956a2d9cc8ac259d032fa320716cd50f6ee812b478f",
+      "digest": "sha256:3824addb1c3e434f470a25700b208a64a1bf123fe33140ffb4296089147df047",
       "file": ".evidence/acceptance/index/slices/requestRequestLoading.json"
     },
     {
@@ -352,12 +352,12 @@
       "method": "POST",
       "path": "/waybills/{contractId}/unloading",
       "contextRef": "ecd39f3c-6a46-51da-b5b3-598899394175",
-      "tier": "smoke",
+      "tier": "happy",
       "dependsOn": [
         "confirmConfirmationLoading"
       ],
       "dependsOnDomainSeeds": false,
-      "digest": "sha256:ffdb75fe9f3bb7a0eae0f3a884673f8e07e8d72178979120a09f7454ee90742a",
+      "digest": "sha256:7c87525a3370dca77357d29b4afad5c5726d57cf7c6b43d87a68b0a2bf7c0ccb",
       "file": ".evidence/acceptance/index/slices/requestRequestUnloading.json"
     },
     {
@@ -366,12 +366,12 @@
       "method": "POST",
       "path": "/load-offers/{offerId}/freight-quote/waybills",
       "contextRef": "b2b61a5c-8988-595a-8ce7-9a393eb19e48",
-      "tier": "smoke",
+      "tier": "happy",
       "dependsOn": [
         "proposeProposalFreightQuote"
       ],
       "dependsOnDomainSeeds": false,
-      "digest": "sha256:3c22b49863141fc5ec4fa7962c9ae668df8f8aa53df971a415d7b6af956837e2",
+      "digest": "sha256:d22424c60f9f86a0a9629536876a90c9200b3e8f3d2f2d49209c0949b00d87bc",
       "file": ".evidence/acceptance/index/slices/sign-from-proposal.freight-quoteContractWaybill.json"
     },
     {
@@ -386,7 +386,7 @@
         "confirmConfirmationUnloading"
       ],
       "dependsOnDomainSeeds": false,
-      "digest": "sha256:faf4f77377ce15afdd77d7337d3d61f9f780354ff37f739b7fbae55e065bfe01",
+      "digest": "sha256:946ba78a06ca0ac220a709ff0b46a2d64d0e63acf505665f21c16b003ba271ea",
       "file": ".evidence/acceptance/index/slices/signContractFreightSettlement.json"
     }
   ],

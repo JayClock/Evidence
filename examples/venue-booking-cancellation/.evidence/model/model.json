@@ -1,6 +1,6 @@
 {
   "type": "fm_model",
-  "schemaVersion": "12.0",
+  "schemaVersion": "13.0",
   "id": "venue-booking-cancellation",
   "name": "场地预订与阶梯退改",
   "description": "提前通知按 72 / 24 小时阶梯核算，超售后更换场地并支付差价。",

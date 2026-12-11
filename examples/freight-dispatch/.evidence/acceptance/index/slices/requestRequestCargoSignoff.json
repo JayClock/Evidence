@@ -1,17 +1,17 @@
 {
   "schemaVersion": "3.0",
   "sliceKey": "requestRequestCargoSignoff",
-  "tier": "smoke",
+  "tier": "happy",
   "dependsOn": [
     "confirmConfirmationUnloading"
   ],
   "dependsOnDomainSeeds": false,
   "introducedIn": {
     "flowId": "waybill-fulfillment",
-    "flowFolder": "00-smoke/flow-001",
+    "flowFolder": "10-happy-path/flow-001",
     "stepSeq": 17,
     "stepRef": "waybill-fulfillment#ask-signoff",
-    "bruFile": "00-smoke/flow-001/017-ask-signoff.bru",
+    "bruFile": "10-happy-path/flow-001/017-ask-signoff.bru",
     "expectedStatus": 201,
     "asyncPoll": null
   },
@@ -112,27 +112,27 @@
   },
   "bruno": {
     "cwd": ".evidence/acceptance",
-    "flowFolder": "00-smoke/flow-001",
+    "flowFolder": "10-happy-path/flow-001",
     "prefixFiles": [
-      "00-smoke/flow-001/001-post-load.bru",
-      "00-smoke/flow-001/002-discover.bru",
-      "00-smoke/flow-001/003-quote.bru",
-      "00-smoke/flow-001/004-discover.bru",
-      "00-smoke/flow-001/005-waybill.bru",
-      "00-smoke/flow-001/006-discover.bru",
-      "00-smoke/flow-001/007-dispatch.bru",
-      "00-smoke/flow-001/008-matched.bru",
-      "00-smoke/flow-001/009-discover.bru",
-      "00-smoke/flow-001/010-load.bru",
-      "00-smoke/flow-001/011-discover.bru",
-      "00-smoke/flow-001/012-loaded.bru",
-      "00-smoke/flow-001/013-discover.bru",
-      "00-smoke/flow-001/014-unload.bru",
-      "00-smoke/flow-001/015-discover.bru",
-      "00-smoke/flow-001/016-arrived.bru",
-      "00-smoke/flow-001/017-ask-signoff.bru"
+      "10-happy-path/flow-001/001-post-load.bru",
+      "10-happy-path/flow-001/002-discover.bru",
+      "10-happy-path/flow-001/003-quote.bru",
+      "10-happy-path/flow-001/004-discover.bru",
+      "10-happy-path/flow-001/005-waybill.bru",
+      "10-happy-path/flow-001/006-discover.bru",
+      "10-happy-path/flow-001/007-dispatch.bru",
+      "10-happy-path/flow-001/008-matched.bru",
+      "10-happy-path/flow-001/009-discover.bru",
+      "10-happy-path/flow-001/010-load.bru",
+      "10-happy-path/flow-001/011-discover.bru",
+      "10-happy-path/flow-001/012-loaded.bru",
+      "10-happy-path/flow-001/013-discover.bru",
+      "10-happy-path/flow-001/014-unload.bru",
+      "10-happy-path/flow-001/015-discover.bru",
+      "10-happy-path/flow-001/016-arrived.bru",
+      "10-happy-path/flow-001/017-ask-signoff.bru"
     ],
-    "prefixCommand": "(cd .evidence/acceptance && npx @usebruno/cli run 00-smoke/flow-001/001-post-load.bru 00-smoke/flow-001/002-discover.bru 00-smoke/flow-001/003-quote.bru 00-smoke/flow-001/004-discover.bru 00-smoke/flow-001/005-waybill.bru 00-smoke/flow-001/006-discover.bru 00-smoke/flow-001/007-dispatch.bru 00-smoke/flow-001/008-matched.bru 00-smoke/flow-001/009-discover.bru 00-smoke/flow-001/010-load.bru 00-smoke/flow-001/011-discover.bru 00-smoke/flow-001/012-loaded.bru 00-smoke/flow-001/013-discover.bru 00-smoke/flow-001/014-unload.bru 00-smoke/flow-001/015-discover.bru 00-smoke/flow-001/016-arrived.bru 00-smoke/flow-001/017-ask-signoff.bru --env test --bail)",
+    "prefixCommand": "(cd .evidence/acceptance && npx @usebruno/cli run 10-happy-path/flow-001/001-post-load.bru 10-happy-path/flow-001/002-discover.bru 10-happy-path/flow-001/003-quote.bru 10-happy-path/flow-001/004-discover.bru 10-happy-path/flow-001/005-waybill.bru 10-happy-path/flow-001/006-discover.bru 10-happy-path/flow-001/007-dispatch.bru 10-happy-path/flow-001/008-matched.bru 10-happy-path/flow-001/009-discover.bru 10-happy-path/flow-001/010-load.bru 10-happy-path/flow-001/011-discover.bru 10-happy-path/flow-001/012-loaded.bru 10-happy-path/flow-001/013-discover.bru 10-happy-path/flow-001/014-unload.bru 10-happy-path/flow-001/015-discover.bru 10-happy-path/flow-001/016-arrived.bru 10-happy-path/flow-001/017-ask-signoff.bru --env test --bail)",
     "inPlaceDerived": [
       {
         "id": "waybill-fulfillment__neg__ask-signoff__auth-forbidden-role",

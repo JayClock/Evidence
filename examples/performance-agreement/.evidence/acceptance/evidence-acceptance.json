@@ -17255,32 +17255,6 @@
           }
         },
         "description": "读取资源详情",
-        "examples": [
-          {
-            "_links": {
-              "curies": [
-                {
-                  "href": "https://evidence.local/rels/{rel}",
-                  "name": "ev",
-                  "templated": true
-                }
-              ],
-              "self": {
-                "href": "/achievements/{achievementId}",
-                "templated": true
-              }
-            },
-            "annual_confirmation_id": "credit-quarter-and-year-annual-confirmed",
-            "confirmed_at": "2026-03-25T09:00:00Z",
-            "id": "credit-quarter-and-year-achieved",
-            "outcome_id": "key-account-opportunity-001",
-            "quarter_confirmation_id": "credit-quarter-and-year-quarter-confirmed",
-            "request_ids": [
-              "credit-quarter-and-year-quarter",
-              "credit-quarter-and-year-annual"
-            ]
-          }
-        ],
         "properties": {
           "_links": {
             "$ref": "#/components/schemas/HALLinks"
@@ -17432,26 +17406,6 @@
           }
         },
         "description": "读取资源详情",
-        "examples": [
-          {
-            "_links": {
-              "curies": [
-                {
-                  "href": "https://evidence.local/rels/{rel}",
-                  "name": "ev",
-                  "templated": true
-                }
-              ],
-              "self": {
-                "href": "/annual-target-confirmations/{annualTargetConfirmationId}",
-                "templated": true
-              }
-            },
-            "confirmed_at": "2026-01-02T09:00:00Z",
-            "id": "credit-quarter-and-year-annual-confirmed",
-            "request_id": "credit-quarter-and-year-annual"
-          }
-        ],
         "properties": {
           "_links": {
             "$ref": "#/components/schemas/HALLinks"
@@ -17586,26 +17540,6 @@
           }
         },
         "description": "读取资源详情",
-        "examples": [
-          {
-            "_links": {
-              "curies": [
-                {
-                  "href": "https://evidence.local/rels/{rel}",
-                  "name": "ev",
-                  "templated": true
-                }
-              ],
-              "self": {
-                "href": "/quarter-locks/{quarterLockId}",
-                "templated": true
-              }
-            },
-            "confirmed_at": "2026-03-30T09:00:00Z",
-            "id": "credit-quarter-and-year-lock",
-            "review_id": "credit-quarter-and-year-reviewed"
-          }
-        ],
         "properties": {
           "_links": {
             "$ref": "#/components/schemas/HALLinks"
@@ -17740,26 +17674,6 @@
           }
         },
         "description": "读取资源详情",
-        "examples": [
-          {
-            "_links": {
-              "curies": [
-                {
-                  "href": "https://evidence.local/rels/{rel}",
-                  "name": "ev",
-                  "templated": true
-                }
-              ],
-              "self": {
-                "href": "/quarter-review-confirmations/{quarterReviewConfirmationId}",
-                "templated": true
-              }
-            },
-            "achievement_id": "credit-quarter-and-year-achieved",
-            "confirmed_at": "2026-03-29T09:00:00Z",
-            "id": "credit-quarter-and-year-reviewed"
-          }
-        ],
         "properties": {
           "_links": {
             "$ref": "#/components/schemas/HALLinks"
@@ -17894,26 +17808,6 @@
           }
         },
         "description": "读取资源详情",
-        "examples": [
-          {
-            "_links": {
-              "curies": [
-                {
-                  "href": "https://evidence.local/rels/{rel}",
-                  "name": "ev",
-                  "templated": true
-                }
-              ],
-              "self": {
-                "href": "/quarterly-target-confirmations/{quarterlyTargetConfirmationId}",
-                "templated": true
-              }
-            },
-            "confirmed_at": "2026-01-02T09:00:00Z",
-            "id": "credit-quarter-and-year-quarter-confirmed",
-            "request_id": "credit-quarter-and-year-quarter"
-          }
-        ],
         "properties": {
           "_links": {
             "$ref": "#/components/schemas/HALLinks"
@@ -18048,33 +17942,6 @@
           }
         },
         "description": "读取资源详情",
-        "examples": [
-          {
-            "_links": {
-              "curies": [
-                {
-                  "href": "https://evidence.local/rels/{rel}",
-                  "name": "ev",
-                  "templated": true
-                }
-              ],
-              "self": {
-                "href": "/performance-agreements/{contractId}",
-                "templated": true
-              }
-            },
-            "annual_deadline": "2026-12-31T23:59:00Z",
-            "fiscal_year": 2026,
-            "id": "credit-quarter-and-year-agree",
-            "quarter_deadlines": [
-              "2026-03-31T23:59:00Z",
-              "2026-06-30T23:59:00Z",
-              "2026-09-30T23:59:00Z",
-              "2026-12-31T23:59:00Z"
-            ],
-            "signed_at": "2026-01-01T09:00:00Z"
-          }
-        ],
         "properties": {
           "_links": {
             "$ref": "#/components/schemas/HALLinks"
@@ -18230,27 +18097,6 @@
           }
         },
         "description": "读取资源详情",
-        "examples": [
-          {
-            "_links": {
-              "curies": [
-                {
-                  "href": "https://evidence.local/rels/{rel}",
-                  "name": "ev",
-                  "templated": true
-                }
-              ],
-              "self": {
-                "href": "/annual-target-requests/{annualTargetRequestId}",
-                "templated": true
-              }
-            },
-            "expired_at": "2026-12-31T23:59:00Z",
-            "id": "credit-quarter-and-year-annual",
-            "required_count": 1,
-            "started_at": "2026-01-01T10:00:00Z"
-          }
-        ],
         "properties": {
           "_links": {
             "$ref": "#/components/schemas/HALLinks"
@@ -18410,28 +18256,6 @@
           }
         },
         "description": "读取资源详情",
-        "examples": [
-          {
-            "_links": {
-              "curies": [
-                {
-                  "href": "https://evidence.local/rels/{rel}",
-                  "name": "ev",
-                  "templated": true
-                }
-              ],
-              "self": {
-                "href": "/quarter-review-requests/{quarterReviewRequestId}",
-                "templated": true
-              }
-            },
-            "achievement_id": "credit-quarter-and-year-achieved",
-            "expired_at": "2026-03-31T23:59:00Z",
-            "id": "credit-quarter-and-year-review",
-            "quarter_id": "credit-quarter-and-year-quarter",
-            "started_at": "2026-03-28T09:00:00Z"
-          }
-        ],
         "properties": {
           "_links": {
             "$ref": "#/components/schemas/HALLinks"
@@ -18586,28 +18410,6 @@
           }
         },
         "description": "读取资源详情",
-        "examples": [
-          {
-            "_links": {
-              "curies": [
-                {
-                  "href": "https://evidence.local/rels/{rel}",
-                  "name": "ev",
-                  "templated": true
-                }
-              ],
-              "self": {
-                "href": "/quarterly-target-requests/{quarterlyTargetRequestId}",
-                "templated": true
-              }
-            },
-            "expired_at": "2026-03-31T23:59:00Z",
-            "id": "credit-quarter-and-year-quarter",
-            "quarter": 1,
-            "required_count": 1,
-            "started_at": "2026-01-01T10:00:00Z"
-          }
-        ],
         "properties": {
           "_links": {
             "$ref": "#/components/schemas/HALLinks"

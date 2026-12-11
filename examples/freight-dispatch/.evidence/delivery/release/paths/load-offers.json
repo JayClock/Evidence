@@ -6,8 +6,8 @@
       "content": {
         "application/json": {
           "examples": {
-            "route_open_rfp_load-offer_waybill-fulfillment_post-load_1": {
-              "$ref": "../components/examples/route_open_rfp_load-offer_waybill-fulfillment_post-load_1_ce76a3de0aa2.json"
+            "route_open_rfp_load-offer_waybill-fulfillment-freight-matching_post-load_1": {
+              "$ref": "../components/examples/route_open_rfp_load-offer_waybill-fulfillment-freight-matching_post-load_1_926b147ded3c.json"
             }
           },
           "schema": {
@@ -37,8 +37,8 @@
         "content": {
           "application/hal+json": {
             "examples": {
-              "route_open_rfp_load-offer_waybill-fulfillment_post-load_1": {
-                "$ref": "../components/examples/route_open_rfp_load-offer_waybill-fulfillment_post-load_1_67155ce27568.json"
+              "route_open_rfp_load-offer_waybill-fulfillment-freight-matching_post-load_1": {
+                "$ref": "../components/examples/route_open_rfp_load-offer_waybill-fulfillment-freight-matching_post-load_1_2153348a6d63.json"
               }
             },
             "schema": {

@@ -1,6 +1,6 @@
 {
   "type": "fm_model",
-  "schemaVersion": "12.0",
+  "schemaVersion": "13.0",
   "id": "performance-agreement",
   "name": "销售绩效协议",
   "description": "销售经理与一线销售分别确认季度和年度签约指标，同一份大客户签约凭证同时核销两期目标，季度须经经理复核后才可锁账。",
