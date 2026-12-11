@@ -1,16 +1,24 @@
 export type FlowGapKind =
   | 'missing_role'
   | 'missing_confirmation'
+  | 'missing_time_attribute'
   | 'missing_as_of'
   | 'missing_data_source'
   | 'missing_required_value'
-  | 'missing_breach';
+  | 'invalid_example_attribute'
+  | 'missing_breach'
+  | 'unbound_route'
+  | 'missing_causal_dependency'
+  | 'unresolvable_derivation';
+
+export type FlowGapCategory = 'modeling' | 'example';
 
 export interface FlowGapSlot {
   readonly slotId: string;
   readonly stepSequence: number;
   readonly entityId: string;
   readonly kind: FlowGapKind;
+  readonly category: FlowGapCategory;
   readonly label: string;
   readonly suggestedPrompt: string;
 }
@@ -20,6 +28,8 @@ export interface FlowPrefixProgress {
   readonly compiledCount: number;
   readonly totalCount: number;
   readonly frontierStepSequence?: number;
+  readonly frontierCategory?: FlowGapCategory;
+  readonly modelingReadyPrefixLength?: number;
 }
 
 /** Downstream compilers may supply their exact result without creating a reverse dependency. */
@@ -27,11 +37,14 @@ export interface FlowReadinessInput {
   readonly storyId: string;
   readonly compiledPrefixLength: number;
   readonly frontierStepSequence?: number;
+  readonly frontierCategory?: FlowGapCategory;
+  readonly modelingReadyPrefixLength: number;
   readonly steps: readonly {
     readonly stepSequence: number;
     readonly status: FlowStepStatus;
     readonly ownGaps: readonly {
       readonly kind: string;
+      readonly category: FlowGapCategory;
       readonly message: string;
       readonly fieldName?: string;
     }[];
@@ -41,11 +54,26 @@ export interface FlowReadinessInput {
 const labels: Record<FlowGapKind, string> = {
   missing_role: '补齐经办角色',
   missing_confirmation: '补齐确认凭证',
-  missing_as_of: '补齐业务时点',
+  missing_time_attribute: '补齐标准时间属性',
+  missing_as_of: '设定演练时点',
   missing_data_source: '澄清数据来源或前置依据',
-  missing_required_value: '补齐验收示例字段',
+  missing_required_value: '拟定演练示例值',
+  invalid_example_attribute: '修正演练示例值',
   missing_breach: '澄清违约处置',
+  unbound_route: '澄清交付路由',
+  missing_causal_dependency: '澄清前置凭证依据',
+  unresolvable_derivation: '澄清派生规则',
 };
+
+export function modelingGapKind(gap: string): FlowGapKind {
+  if (/responsibleRoleRef|two distinct Party Roles/u.test(gap))
+    return 'missing_role';
+  if (/associated with at least one Fulfillment Confirmation/u.test(gap))
+    return 'missing_confirmation';
+  if (/business time role/u.test(gap)) return 'missing_time_attribute';
+  if (/breach flow|compensation|escalation/u.test(gap)) return 'missing_breach';
+  return 'missing_data_source';
+}
 
 export function flowGapSlot(
   flowId: string,
@@ -55,24 +83,47 @@ export function flowGapSlot(
   fieldName?: string,
 ): FlowGapSlot {
   const subject = fieldName ? `${labels[kind]} · ${fieldName}` : labels[kind];
+  const category =
+    kind === 'missing_as_of' ||
+    kind === 'missing_required_value' ||
+    kind === 'invalid_example_attribute'
+      ? 'example'
+      : 'modeling';
   return {
     slotId: `${flowId}:${step.sequence}:${kind}:${fieldName ?? detail}`,
     stepSequence: step.sequence,
     entityId: step.entityId,
     kind,
+    category,
     label: subject,
-    suggestedPrompt: `请围绕第 ${step.sequence} 步《${step.entityLabel}》${subject}：${detail}。先确认缺失的业务事实，不要猜测或擅自补写。`,
+    suggestedPrompt:
+      category === 'example'
+        ? `请基于当前模型规范，为第 ${step.sequence} 步《${step.entityLabel}》拟定模拟演练数据（${subject}：${detail}），通过 upsert_story_step 暂存供我审阅。标注为模拟演练样本，不得修改模型规范或新增规则。`
+        : `请围绕第 ${step.sequence} 步《${step.entityLabel}》${subject}：${detail}。只读澄清缺失的模型规范，请业务方确认，不要猜测或擅自补写。`,
   };
 }
 
 export function acceptanceGapKind(kind: string): FlowGapKind {
   switch (kind) {
     case 'missing_as_of':
-      return 'missing_as_of';
-    case 'missing_required_input':
     case 'invalid_example_attribute':
+    case 'unbound_route':
+    case 'missing_causal_dependency':
+    case 'unresolvable_derivation':
+      return kind;
+    case 'missing_required_input':
       return 'missing_required_value';
     default:
       return 'missing_data_source';
   }
+}
+
+export function rehearsalPrefixPrompt(
+  flowId: string,
+  fromStep: number,
+  toStep: number,
+): string {
+  const range =
+    fromStep === toStep ? `${fromStep}` : `${fromStep} 至 ${toStep}`;
+  return `请读取业务流 ${JSON.stringify(flowId)}，为第 ${range} 步拟定一组自洽的模拟演练数据。先核对当前模型和前置凭证，按业务顺序补齐或修正 ISO 演练时点（asOf）和必填 values，保留已有有效数据。仅对该范围内有演练缺口的原始故事步骤使用 upsert_story_step 暂存，供我按轮审阅。标注为“模拟演练样本，仅用于规则试算与验收测试”。不得修改模型规范、规则、步骤顺序或因果关系；如发现规范缺口，停止并只读澄清。`;
 }

@@ -47,6 +47,36 @@ it('walks an uncovered contract in dependency order without making authored fact
   expect(model).toEqual(before);
 });
 
+it('reports a missing standard time attribute as a modeling gap, not a rehearsal date', () => {
+  const model = createProcurementModel();
+  model.stories = [];
+  const receipt = model.entities.find(
+    ({ category, kind }) => category === 'evidence' && kind === 'contract',
+  )!;
+  receipt.attributes = receipt.attributes?.filter(({ timeRole }) => !timeRole);
+  const { projections } = projectModelStories(model, { allFlows: true });
+  const scene = projections
+    .flatMap(({ scenes }) => scenes)
+    .find(({ activity }) => activity.workObject.entityId === receipt.id);
+  expect(scene).toMatchObject({
+    timing: { displayDate: '未设演练时点' },
+    documentCard: { statusLabel: '结构走查' },
+  });
+  expect(scene?.narrative.prose).toContain(
+    '当前仅核对模型结构，尚未固化为演练故事',
+  );
+  expect(scene?.gapSlots).toContainEqual(
+    expect.objectContaining({
+      kind: 'missing_time_attribute',
+      category: 'modeling',
+      label: '补齐标准时间属性',
+    }),
+  );
+  expect(scene?.gapSlots.some(({ category }) => category === 'example')).toBe(
+    false,
+  );
+});
+
 it('prefers a saved story while continuing to project other uncovered contexts', () => {
   const model = createProcurementModel();
   const story = createPaymentStory();

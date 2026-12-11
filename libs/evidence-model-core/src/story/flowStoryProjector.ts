@@ -16,8 +16,11 @@ import { synthesizeStructuralFlows } from '../trace/structuralWalkthrough.js';
 import {
   acceptanceGapKind,
   flowGapSlot,
+  modelingGapKind,
+  type FlowPrefixProgress,
   type FlowReadinessInput,
 } from './flowProgress.js';
+import { buildKeyDataLedger } from '../keyData/keyDataLedger.js';
 import type { FlowScenarioTrace, FlowStepTrace } from '../trace/types.js';
 import { buildFmCheckReport } from '../validation/fmCheck.js';
 import { buildBaselineNarration } from './storyBaselineNarration.js';
@@ -57,10 +60,93 @@ export function projectModelStories(
   const { report } = buildFmCheckReport({ model });
   if (strict && report.errors.length) throw new Error(report.errors.join('\n'));
   const byStory = new Map(readiness.map((item) => [item.storyId, item]));
+  const dataGaps = Map.groupBy(
+    buildKeyDataLedger(model).decisionOwed,
+    ({ entityRef }) => entityRef,
+  );
   const flows = [
     ...resolveStoryTraces(model, report).map((flow) => {
       const compiled = byStory.get(flow.flowId);
-      const firstUndated = flow.steps.find(({ asOf }) => !asOf);
+      const gapSlots = flow.steps
+        .flatMap((step) => {
+          const result = compiled?.steps[step.sequence - 1];
+          return [
+            ...step.gaps.map((gap) =>
+              flowGapSlot(
+                flow.flowId,
+                step,
+                modelingGapKind(gap),
+                gap.slice(gap.indexOf(':') + 1).trim(),
+              ),
+            ),
+            ...(dataGaps.get(step.entityId) ?? []).map(({ attribute }) =>
+              flowGapSlot(
+                flow.flowId,
+                step,
+                'missing_data_source',
+                '当前字段的数据来源尚待确认',
+                attribute,
+              ),
+            ),
+            ...(result
+              ? result.ownGaps.map(({ kind, message, fieldName }) =>
+                  flowGapSlot(
+                    flow.flowId,
+                    step,
+                    acceptanceGapKind(kind),
+                    message,
+                    fieldName,
+                  ),
+                )
+              : step.asOf
+                ? []
+                : [
+                    flowGapSlot(
+                      flow.flowId,
+                      step,
+                      'missing_as_of',
+                      '尚未设定模拟演练时点',
+                    ),
+                  ]),
+          ];
+        })
+        .toSorted(
+          (a, b) =>
+            a.stepSequence - b.stepSequence ||
+            Number(a.category === 'example') - Number(b.category === 'example'),
+        );
+      const firstModelingSlot = gapSlots.find(
+        ({ category }) => category === 'modeling',
+      );
+      const acceptanceFrontier = compiled
+        ? compiled.frontierStepSequence
+        : gapSlots.find(({ category }) => category === 'example')?.stepSequence;
+      // Static receipt gaps may block the rehearsal CTA without changing the
+      // acceptance compiler's result. Without compiler readiness, don't offer a sample batch.
+      const modelingFrontier =
+        firstModelingSlot &&
+        (!compiled || acceptanceFrontier !== undefined) &&
+        (acceptanceFrontier === undefined ||
+          firstModelingSlot.stepSequence <= acceptanceFrontier)
+          ? firstModelingSlot.stepSequence
+          : undefined;
+      const prefixProgress: FlowPrefixProgress = {
+        compiledCount: compiled?.compiledPrefixLength ?? 0,
+        totalCount: flow.steps.length,
+        frontierStepSequence: modelingFrontier ?? acceptanceFrontier,
+        frontierCategory:
+          modelingFrontier === undefined
+            ? compiled?.frontierCategory
+            : 'modeling',
+        ...(compiled && {
+          modelingReadyPrefixLength: Math.min(
+            compiled.modelingReadyPrefixLength,
+            firstModelingSlot
+              ? firstModelingSlot.stepSequence - 1
+              : flow.steps.length,
+          ),
+        }),
+      };
       return {
         ...flow,
         steps: compiled
@@ -69,36 +155,8 @@ export function projectModelStories(
               acceptanceStatus: compiled.steps[step.sequence - 1]?.status,
             }))
           : flow.steps,
-        prefixProgress: {
-          compiledCount: compiled?.compiledPrefixLength ?? 0,
-          totalCount: flow.steps.length,
-          frontierStepSequence: compiled
-            ? compiled.frontierStepSequence
-            : firstUndated?.sequence,
-        },
-        gapSlots: flow.steps.flatMap((step) => {
-          const result = compiled?.steps[step.sequence - 1];
-          if (result)
-            return result.ownGaps.map((gap) =>
-              flowGapSlot(
-                flow.flowId,
-                step,
-                acceptanceGapKind(gap.kind),
-                gap.message,
-                gap.fieldName,
-              ),
-            );
-          return step.asOf
-            ? []
-            : [
-                flowGapSlot(
-                  flow.flowId,
-                  step,
-                  'missing_as_of',
-                  '尚未填写业务时点',
-                ),
-              ];
-        }),
+        prefixProgress,
+        gapSlots,
       };
     }),
     ...synthesizeStructuralFlows(model, report),
@@ -459,7 +517,7 @@ export const projectStoryFacts = (
       });
       const timing = {
         rawIso: step.asOf,
-        displayDate: businessDate(step.asOf) ?? '业务时点待明确',
+        displayDate: businessDate(step.asOf) ?? '未设演练时点',
       };
       const headline = activitySentence(activity);
       const narration = step.narration?.trim();
@@ -476,7 +534,7 @@ export const projectStoryFacts = (
       }
       const prose =
         source === 'structural'
-          ? `沿当前结构走查：${headline}。${parents.length ? `依据 ${parents.map(({ entityLabel }) => `《${entityLabel}》`).join('、')} 的模型关联。` : ''}尚未记录具体交易实例。`
+          ? `沿当前模型结构走查：${headline}。${parents.length ? `依据 ${parents.map(({ entityLabel }) => `《${entityLabel}》`).join('、')} 的模型关联。` : ''}当前仅核对模型结构，尚未固化为演练故事。`
           : narration ||
             buildBaselineNarration(step, {
               preceding: parents,
@@ -487,6 +545,9 @@ export const projectStoryFacts = (
               playedRoleRequests,
               graph,
             });
+      const stepSlots = gapSlots.filter(
+        ({ stepSequence }) => stepSequence === step.sequence,
+      );
       const scene: StoryScene = {
         stepIndex: step.sequence,
         storyId: step.storyId,
@@ -497,20 +558,10 @@ export const projectStoryFacts = (
         timing,
         activity,
         prerequisites,
-        gapSlots: gapSlots.filter(
-          ({ stepSequence }) => stepSequence === step.sequence,
-        ),
-        ...(source === 'authored' &&
-          trace.prefixProgress &&
-          (trace.prefixProgress.frontierStepSequence !== undefined ||
-            trace.prefixProgress.compiledCount > 0) && {
-            acceptanceStatus:
-              step.sequence <= prefixProgress.compiledCount
-                ? 'compiled'
-                : step.sequence === prefixProgress.frontierStepSequence
-                  ? 'frontier'
-                  : 'waiting_upstream',
-          }),
+        gapSlots: stepSlots,
+        ...(step.acceptanceStatus !== undefined && {
+          acceptanceStatus: step.acceptanceStatus,
+        }),
         narrative: {
           headline,
           prose,
@@ -530,9 +581,11 @@ export const projectStoryFacts = (
           ),
           ...(source === 'structural'
             ? { statusLabel: '结构走查' }
-            : !step.asOf
-              ? { statusLabel: '业务事实待补齐' }
-              : {}),
+            : stepSlots.some(({ category }) => category === 'modeling')
+              ? { statusLabel: '模型规范待澄清' }
+              : stepSlots.length || !step.asOf
+                ? { statusLabel: '待拟演练数据' }
+                : {}),
         },
         ...(expectation ? { expectation } : {}),
       };

@@ -1,12 +1,28 @@
 import type { BoundStoryFlow } from '@evidence/api/delivery';
+import type { RuleAST } from '@evidence/schema';
 import {
   AcceptanceCompileError,
+  resolveDerivationRule,
   type StoryReadinessGapKind,
 } from './storyCompiler.js';
 import type { projectStory } from './storyCompiler.js';
 
 export type { StoryReadinessGapKind } from './storyCompiler.js';
 export type StepAcceptanceStatus = 'compiled' | 'frontier' | 'waiting_upstream';
+export type StoryGapCategory = 'modeling' | 'example';
+
+export function categoryOfReadinessGap(
+  kind: StoryReadinessGapKind,
+): StoryGapCategory {
+  switch (kind) {
+    case 'missing_as_of':
+    case 'missing_required_input':
+    case 'invalid_example_attribute':
+      return 'example';
+    default:
+      return 'modeling';
+  }
+}
 
 export interface StoryReadinessGap {
   readonly storyId: string;
@@ -15,6 +31,7 @@ export interface StoryReadinessGap {
   readonly entityId: string;
   readonly fieldName?: string;
   readonly kind: StoryReadinessGapKind;
+  readonly category: StoryGapCategory;
   readonly message: string;
 }
 
@@ -32,6 +49,8 @@ export interface StoryReadinessReport {
   readonly fullyReady: boolean;
   readonly frontierStepId?: string;
   readonly frontierStepSequence?: number;
+  readonly frontierCategory?: StoryGapCategory;
+  readonly modelingReadyPrefixLength: number;
   readonly steps: readonly StoryStepReadiness[];
 }
 
@@ -43,6 +62,7 @@ export function compileStoryPrefix(
   compile: (slice: BoundStoryFlow) => ReturnType<typeof projectStory>,
   invalidAttributes: ReadonlyMap<string, readonly string[]>,
   hasDetailRoute: (entityId: string) => boolean,
+  rules: ReadonlyMap<string, RuleAST>,
 ) {
   let compiled: ReturnType<typeof projectStory> | undefined;
   let compiledPrefixLength = 0;
@@ -66,10 +86,10 @@ export function compileStoryPrefix(
         stepSequence,
         entityId,
         kind,
+        category: categoryOfReadinessGap(kind),
         message,
         ...(fieldName !== undefined && { fieldName }),
       });
-    if (!source.asOf) add('missing_as_of', '请补充本步业务时点（asOf）。');
     if (!route) {
       const message =
         step.bindingError ?? 'No delivery route for this receipt.';
@@ -79,8 +99,25 @@ export function compileStoryPrefix(
           : 'unbound_route',
         message,
       );
-    } else if (step.expectedStatus === 202 && !hasDetailRoute(entityId))
-      add('unbound_route', 'accepted request needs a detail route');
+    } else {
+      if (!route.responses.some(({ status }) => status === step.expectedStatus))
+        add(
+          'unbound_route',
+          `status ${step.expectedStatus} is not declared by ${route.id}`,
+        );
+      if (step.expectedStatus === 202 && !hasDetailRoute(entityId))
+        add('unbound_route', 'accepted request needs a detail route');
+      // Check rule bindings without evaluating CEL against missing or invented samples.
+      for (const field of route.derived)
+        if (!resolveDerivationRule(rules, route, field))
+          add(
+            'unresolvable_derivation',
+            `missing derivation for '${field.name}'`,
+            field.name,
+          );
+    }
+    if (!source.asOf)
+      add('missing_as_of', '尚未设定本步模拟演练时点（asOf）。');
     const invalidFields = new Set(
       invalidAttributes.get(`${step.storyId}#${stepId}`),
     );
@@ -95,6 +132,20 @@ export function compileStoryPrefix(
         `unknown or invalid example attribute '${field}'`,
         field,
       );
+    // Missing POST inputs are sample gaps, not CEL evaluation errors. Detect
+    // them even when an earlier step prevents evaluating this step's rules.
+    if (route?.method === 'POST')
+      for (const field of route.fields)
+        if (
+          field.required &&
+          !Object.hasOwn(source.values, field.name) &&
+          !invalidFields.has(field.name)
+        )
+          add(
+            'missing_required_input',
+            `missing required input '${field.name}'`,
+            field.name,
+          );
     if (index === compiledPrefixLength && ownGaps.length === 0) {
       try {
         compiled = compile({
@@ -113,19 +164,6 @@ export function compileStoryPrefix(
         );
       }
     }
-    // Surface independent missing inputs even when this step is waiting on an earlier one.
-    if (compiledPrefixLength <= index && route?.method === 'POST')
-      for (const field of route.fields)
-        if (
-          field.required &&
-          !Object.hasOwn(source.values, field.name) &&
-          !ownGaps.some((gap) => gap.fieldName === field.name)
-        )
-          add(
-            'missing_required_input',
-            `missing required input '${field.name}'`,
-            field.name,
-          );
     return {
       stepId,
       stepSequence,
@@ -135,18 +173,31 @@ export function compileStoryPrefix(
           : index === compiledPrefixLength
             ? 'frontier'
             : 'waiting_upstream',
-      ownGaps,
+      ownGaps: ownGaps.toSorted(
+        (a, b) =>
+          Number(a.category === 'example') - Number(b.category === 'example'),
+      ),
     };
   });
   const frontier = steps[compiledPrefixLength];
+  const firstModelingGap = steps.findIndex(({ ownGaps }) =>
+    ownGaps.some(({ category }) => category === 'modeling'),
+  );
   const readiness: StoryReadinessReport = {
     storyId: story.storyId,
     totalSteps: steps.length,
     compiledPrefixLength,
+    modelingReadyPrefixLength:
+      firstModelingGap === -1 ? steps.length : firstModelingGap,
     fullyReady: frontier === undefined,
     ...(frontier && {
       frontierStepId: frontier.stepId,
       frontierStepSequence: frontier.stepSequence,
+      frontierCategory: frontier.ownGaps.some(
+        ({ category }) => category === 'modeling',
+      )
+        ? 'modeling'
+        : 'example',
     }),
     steps,
   };

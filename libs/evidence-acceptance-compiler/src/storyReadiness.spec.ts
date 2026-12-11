@@ -32,9 +32,14 @@ it('exports only the contiguous prefix, then advances past a waiting step when t
     ),
   ).toBe(false);
   frontier!.asOf = clock;
-  expect(
-    projectAcceptanceTests(model, undefined, story.id).storyReadiness[0],
-  ).toMatchObject({ fullyReady: true, compiledPrefixLength: 4 });
+  const complete = projectAcceptanceTests(model, undefined, story.id)
+    .storyReadiness[0];
+  expect(complete).toMatchObject({
+    fullyReady: true,
+    compiledPrefixLength: 4,
+    modelingReadyPrefixLength: 4,
+  });
+  expect(complete?.frontierCategory).toBeUndefined();
 });
 
 it('retains a waiting step’s own input gaps without attempting to publish it', () => {
@@ -52,6 +57,54 @@ it('retains a waiting step’s own input gaps without attempting to publish it',
         fieldName: 'quantity',
       }),
     ]),
+  });
+});
+
+it('prioritizes a causality gap over a missing rehearsal clock on the same step', () => {
+  const model = createAcceptanceModel();
+  const story = model.stories[0]!;
+  const step = story.steps[1]!;
+  step.basedOn = ['not-a-prior-step'];
+  delete step.asOf;
+  const result = projectAcceptanceTests(model, undefined, story.id)
+    .storyReadiness[0]!;
+  expect(result).toMatchObject({
+    compiledPrefixLength: 1,
+    modelingReadyPrefixLength: 1,
+    frontierStepSequence: 2,
+    frontierCategory: 'modeling',
+  });
+  expect(
+    result.steps[1]?.ownGaps.map(({ kind, category }) => [kind, category]),
+  ).toEqual([
+    ['missing_causal_dependency', 'modeling'],
+    ['missing_as_of', 'example'],
+  ]);
+});
+
+it('derives a modeling-ready prefix across consecutive missing rehearsal samples', () => {
+  const model = createAcceptanceModel();
+  const story = model.stories[0]!;
+  delete story.steps[1]!.values.quantity;
+  delete story.steps[2]!.asOf;
+  const result = projectAcceptanceTests(model, undefined, story.id)
+    .storyReadiness[0]!;
+  expect(result).toMatchObject({
+    compiledPrefixLength: 1,
+    modelingReadyPrefixLength: 3,
+    frontierStepSequence: 2,
+    frontierCategory: 'example',
+  });
+  expect(
+    result.steps.slice(1).map(({ ownGaps }) => ownGaps.map(({ kind }) => kind)),
+  ).toEqual([['missing_required_input'], ['missing_as_of']]);
+  story.steps[2]!.basedOn = ['not-a-prior-step'];
+  expect(
+    projectAcceptanceTests(model, undefined, story.id).storyReadiness[0],
+  ).toMatchObject({
+    compiledPrefixLength: 1,
+    modelingReadyPrefixLength: 2,
+    frontierCategory: 'example',
   });
 });
 

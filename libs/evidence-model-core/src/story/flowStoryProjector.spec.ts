@@ -10,7 +10,79 @@ import {
   stepFixture,
 } from '../../tests/support/storyProjectionFixtures.js';
 import { resolveStoryTraces } from '../trace/storyResolver.js';
-import { projectStoryFacts } from './flowStoryProjector.js';
+import {
+  createProcurementModel,
+  createPaymentStory,
+} from '../testing/modelFixture.js';
+import {
+  projectModelStories,
+  projectStoryFacts,
+} from './flowStoryProjector.js';
+import type { FlowReadinessInput } from './flowProgress.js';
+
+it('projects modeling slots before rehearsal slots and caps the rehearsal range', () => {
+  const model = createProcurementModel();
+  const story = createPaymentStory();
+  model.stories = [story];
+  const step = story.steps[0]!;
+  delete step.asOf;
+  const readiness: FlowReadinessInput[] = [
+    {
+      storyId: story.id,
+      compiledPrefixLength: 0,
+      frontierStepSequence: 1,
+      frontierCategory: 'example',
+      modelingReadyPrefixLength: story.steps.length,
+      steps: story.steps.map(({ sequence }) => ({
+        stepSequence: sequence,
+        status: sequence === 1 ? 'frontier' : 'waiting_upstream',
+        ownGaps:
+          sequence === 1
+            ? [
+                {
+                  kind: 'missing_as_of',
+                  category: 'example',
+                  message: '缺少演练时点',
+                },
+              ]
+            : [],
+      })),
+    },
+  ];
+  expect(
+    projectModelStories(model, { readiness }).selected?.projection,
+  ).toMatchObject({
+    prefixProgress: {
+      frontierCategory: 'example',
+      modelingReadyPrefixLength: 1, // The request in step 2 still has a key-data decision.
+    },
+    scenes: [
+      expect.objectContaining({
+        documentCard: expect.objectContaining({ statusLabel: '待拟演练数据' }),
+      }),
+      ...story.steps.slice(1).map(() => expect.anything()),
+    ],
+  });
+  const receipt = model.entities.find(({ id }) => id === step.workObjectRef)!;
+  receipt.attributes = receipt.attributes?.filter(({ timeRole }) => !timeRole);
+  const projection = projectModelStories(model, { readiness }).selected
+    ?.projection;
+  expect(projection?.prefixProgress).toMatchObject({
+    frontierStepSequence: 1,
+    frontierCategory: 'modeling',
+    modelingReadyPrefixLength: 0,
+  });
+  const scene = projection?.scenes[0];
+  expect(scene?.documentCard.statusLabel).toBe('模型规范待澄清');
+  expect(scene?.gapSlots[0]).toMatchObject({
+    kind: 'missing_time_attribute',
+    category: 'modeling',
+  });
+  expect(scene?.gapSlots.at(-1)).toMatchObject({
+    kind: 'missing_as_of',
+    category: 'example',
+  });
+});
 
 const contract = stepFixture({
   entityId: 'contract.purchase',

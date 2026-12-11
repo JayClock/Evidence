@@ -68,6 +68,20 @@ export const compilerFail = (
   throw new AcceptanceCompileError(ref, message, kind, fieldName);
 };
 
+export function resolveDerivationRule(
+  rules: ReadonlyMap<string, RuleAST>,
+  route: DeliveryRoute,
+  field: DeliveryRoute['derived'][number],
+): RuleAST | undefined {
+  const rule =
+    field.ruleRef === undefined ? undefined : rules.get(field.ruleRef);
+  return rule?.kind === 'derivation' &&
+    rule.target?.entityRef === route.entityRef &&
+    rule.target.attribute === field.name
+    ? rule
+    : undefined;
+}
+
 const fieldPath = (name: string): string => `$[${JSON.stringify(name)}]`;
 
 const hasRepresentation = (status: number): boolean =>
@@ -120,6 +134,7 @@ export function projectStory(
     });
   }
   const graph = createDomainGraph(model);
+  const rulesById = new Map(model.rules.map((rule) => [rule.id, rule]));
   const facts = new Map<string, Record<string, unknown>>();
   const steps = new Map<string, AcceptanceStep>();
   const seeds = new Map<string, DomainSeed>();
@@ -333,20 +348,15 @@ export function projectStory(
       if (value !== undefined) values[name] = value;
     }
     const rules: RuleAST[] = route.derived.map((field) => {
-      const rule = model.rules.find((rule) => rule.id === field.ruleRef);
-      if (
-        rule === undefined ||
-        rule.kind !== 'derivation' ||
-        rule.target?.entityRef !== route.entityRef ||
-        rule.target.attribute !== field.name
-      )
+      return (
+        resolveDerivationRule(rulesById, route, field) ??
         compilerFail(
           ref,
           `missing derivation for '${field.name}'`,
           'unresolvable_derivation',
           field.name,
-        );
-      return rule!;
+        )
+      );
     });
     // Clear asserted derived values first: the oracle may not read its own expected answer.
     for (const field of route.derived) delete values[field.name];

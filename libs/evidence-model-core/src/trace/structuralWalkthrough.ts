@@ -10,7 +10,7 @@ import { createDomainGraph } from '../model/graph.js';
 import { buildKeyDataLedger } from '../keyData/keyDataLedger.js';
 import { digestOf } from '../validation/modelDigest.js';
 import type { FmCheckReport } from '../validation/fmCheck.js';
-import { flowGapSlot, type FlowGapKind } from '../story/flowProgress.js';
+import { flowGapSlot, modelingGapKind } from '../story/flowProgress.js';
 import { computeStepHash } from './storyResolver.js';
 import type { FlowScenarioTrace, FlowStepTrace } from './types.js';
 
@@ -30,16 +30,6 @@ const verbs = {
   fulfillment_confirmation: '确认',
   other_evidence: '出具',
 };
-
-function kindOfGap(gap: string): FlowGapKind {
-  if (/responsibleRoleRef|two distinct Party Roles/u.test(gap))
-    return 'missing_role';
-  if (/associated with at least one Fulfillment Confirmation/u.test(gap))
-    return 'missing_confirmation';
-  if (/business time role/u.test(gap)) return 'missing_as_of';
-  if (/breach flow|compensation|escalation/u.test(gap)) return 'missing_breach';
-  return 'missing_data_source';
-}
 
 /** Read-only ordered walkthroughs for contract contexts not covered by an authored story. */
 export function synthesizeStructuralFlows(
@@ -190,7 +180,7 @@ export function synthesizeStructuralFlows(
           flowGapSlot(
             flowId,
             step,
-            kindOfGap(gap),
+            modelingGapKind(gap),
             gap.slice(gap.indexOf(':') + 1).trim(),
           ),
         ),
