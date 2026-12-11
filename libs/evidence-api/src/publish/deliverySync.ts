@@ -40,7 +40,6 @@ function deliveryFiles(
   files.set(
     'delivery-status.json',
     canonicalJson({
-      schemaVersion: 2,
       modelId: plan.modelId,
       modelDigest: plan.modelDigest,
       ...(sourceKey === undefined ? {} : { sourceKey }),

@@ -106,7 +106,6 @@ it('renames a domain party and keeps authored captures, inherited bindings and s
     '/users/{userId}/promotion',
   );
   const selected = resolveEffectiveRoutes(renamed, routes, {
-    schemaVersion: '1.0',
     selectedOptionalRouteIds: [list.id],
   });
   expect(selected.diagnostics).toEqual([]);

@@ -11,7 +11,6 @@ it.each(['cursor', 'offset'] as const)(
   async (style) => {
     const model = createProcurementModel();
     const { delivery } = workspaceConfigSchema.parse({
-      version: 2,
       delivery: {
         auth: {
           scheme: 'apiKey',

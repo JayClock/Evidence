@@ -71,9 +71,9 @@ describe('loadModel', () => {
 
   it('keeps an invalid report visible without treating it as a passing check', async () => {
     const { index, diagnostics } = await loadModel(modelDirectory, {
-      checkVersion: 5,
+      consistent: false,
     });
-    expect(index?.check).toEqual({ checkVersion: 5 });
+    expect(index?.check).toEqual({ consistent: false });
 
     expect(diagnostics).toEqual([
       expect.objectContaining({ code: 'FM_CHECK_INVALID', severity: 'gap' }),

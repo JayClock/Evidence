@@ -3,7 +3,6 @@ import type { Diagnostic } from './diagnostics.js';
 
 /** One model-driven contract for previews, exports and downstream consumers. */
 export interface EvidenceApiSnapshot extends ModelDelivery {
-  schemaVersion: '15.0';
   apiId: string;
   diagnostics: readonly Diagnostic[];
   digests: {

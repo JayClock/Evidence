@@ -12,10 +12,8 @@ export function releaseFilesOf(
   split: SplitOpenApiContract = splitOpenApiContract(bundle.openapi),
 ): DeliveryFile[] {
   const {
-    schemaVersion,
     modelId,
     modelName,
-    modelVersion,
     contexts,
     links,
     asyncSeams,
@@ -27,10 +25,8 @@ export function releaseFilesOf(
     {
       path: 'topology.json',
       content: canonicalJson({
-        schemaVersion,
         modelId,
         modelName,
-        modelVersion,
         contexts,
         links,
         asyncSeams,

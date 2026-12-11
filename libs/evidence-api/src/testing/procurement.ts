@@ -74,7 +74,6 @@ export const createProcurementBaseModel = (): DomainModelDocument => {
   const document = createEmptyDomainModel({
     id: 'procurement-evolution',
     name: 'Procurement evolution',
-    version: '1.0.0',
     entryContextRefs: [
       'cf6547c6-f88b-5758-ae52-96ef96eaccc6',
       'e0d0675e-06b3-5915-af89-0107287723fe',

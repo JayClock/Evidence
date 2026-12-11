@@ -15,7 +15,6 @@ export async function scaffoldWorkspace(
   const workflows = githubWorkflows ? renderGithubWorkflows() : undefined;
   if (workflows) checkManagedFiles(rootPath, workflows, { forWrite: true });
   const workspace = await initializeWorkspace(rootPath, document, {
-    version: 2,
     ...(!githubWorkflows && { delivery: { githubWorkflows: false } }),
   });
   if (workflows) await writeManagedFiles(workspace.root, workflows);

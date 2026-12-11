@@ -184,10 +184,8 @@ describe('buildDeliveryContract', () => {
 const openEndedModel = (): DomainModelDocument => ({
   manifest: {
     type: 'fm_model',
-    schemaVersion: '13.0',
     id: 'open-ended',
     name: '未闭合模型',
-    version: '1.0.0',
     ruleLanguage: 'CEL',
     entryContextRefs: ['e0d0675e-06b3-5915-af89-0107287723fe'],
   },
@@ -318,7 +316,6 @@ const openEndedModel = (): DomainModelDocument => ({
 describe('buildDelivery', () => {
   it('reports unanswered questions and lists each qualified derived field once', () => {
     const bundle = buildSelectedDelivery(openEndedModel());
-    expect(bundle.schemaVersion).toBe('15.0');
     expect(bundle.modelId).toBe('open-ended');
     expect(bundle.limitations).toEqual([
       'request.delivery 没有履约确认，未生成确认回调接口。',

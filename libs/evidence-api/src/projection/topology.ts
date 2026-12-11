@@ -111,7 +111,6 @@ export interface DeliveryTopology {
 export interface DeliveryTopologySummary {
   modelId: string;
   modelName: string;
-  modelVersion: string;
   contexts: readonly (Omit<ContextBoundary, 'rootRefs' | 'evidenceRefs'> & {
     routeCount: number;
   })[];
@@ -122,14 +121,12 @@ export interface DeliveryTopologySummary {
 export const projectDeliveryTopologySummary = ({
   modelId,
   modelName,
-  modelVersion,
   contexts,
   links,
   limitations,
 }: DeliveryBundle): DeliveryTopologySummary => ({
   modelId,
   modelName,
-  modelVersion,
   contexts: contexts.map(
     ({ rootRefs: _roots, evidenceRefs: _evidence, ...context }) => ({
       ...context,

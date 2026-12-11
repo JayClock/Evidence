@@ -93,7 +93,6 @@ export interface ModelDelivery extends DeliveryTopology {
   network: ApiNetwork;
   modelId: string;
   modelName: string;
-  modelVersion: string;
   routes: readonly DeliveryRoute[];
   hypermedia: readonly HypermediaLink[];
   affordances: readonly HypermediaAffordance[];
@@ -168,7 +167,6 @@ export const buildModelDelivery = (
     network,
     modelId: document.manifest.id,
     modelName: document.manifest.name,
-    modelVersion: document.manifest.version,
     routes: contract.routes,
     hypermedia: hypermedia.links,
     affordances: hypermedia.affordances,

@@ -190,9 +190,6 @@ it('keeps network and fixture routing headers out of HAL OpenAPI', () => {
   expect(validateProjection(snapshot)).toEqual([]);
   const { network: _network, ...withoutNetwork } = snapshot;
   expect(validateProjection(withoutNetwork)).not.toEqual([]);
-  expect(
-    validateProjection({ ...snapshot, schemaVersion: '12.0' }),
-  ).not.toEqual([]);
 });
 
 it('queries selected entrances, canonical reads and role-scoped action input', () => {

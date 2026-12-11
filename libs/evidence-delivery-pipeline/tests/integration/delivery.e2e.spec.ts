@@ -57,7 +57,6 @@ it('links the HAL release and acceptance index and runs an exported smoke flow',
     const readJson = async (file: string) =>
       JSON.parse(await readFile(path.join(root, file), 'utf8'));
     const manifest = await readJson(indexPaths.manifestFile);
-    expect(manifest.schemaVersion).toBe('3.0');
     expect(manifest.slices.length).toBeGreaterThan(0);
     for (const { file } of manifest.slices) {
       const { refs } = await readJson(file);

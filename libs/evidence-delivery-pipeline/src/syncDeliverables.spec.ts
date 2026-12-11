@@ -144,7 +144,6 @@ it('replaces a complete generated suite, but preserves edits and blocks the corr
 
 it('bootstraps only missing workflows, preserving a file created after planning', async () => {
   await writeWorkspaceConfig(workspace.root, {
-    version: 2,
     delivery: { githubWorkflows: true },
   });
   const plan = await planWorkspaceDeliverables(

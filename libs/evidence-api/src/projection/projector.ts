@@ -100,7 +100,6 @@ export const buildProjection = ({
   const sorted = normalizeDiagnostics(diagnostics);
   const projection: EvidenceApiSnapshot = {
     ...delivery,
-    schemaVersion: '15.0',
     apiId: 'default-api',
     mode: 'draft',
     diagnostics: sorted,

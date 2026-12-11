@@ -449,8 +449,7 @@ it('publishes distinct HAL collection schemas with linked summaries', () => {
   expect(summary.required).toEqual(['_links', 'id']);
   expect(summary.properties!.signed_at).toMatchObject({ readOnly: true });
   expect(summary.additionalProperties).toBe(false);
-  expect(snapshot.schemaVersion).toBe('15.0');
-  expect(snapshot.openapi.info.version).toBe(snapshot.modelVersion);
+  expect(snapshot.openapi.info.version).toBe('0.0.0');
 });
 
 it('publishes HAL response examples and schema from the same navigation and commands', async () => {

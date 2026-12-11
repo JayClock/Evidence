@@ -25,7 +25,6 @@ it('uses only v2 config and explicit flags, ignoring published artifacts', async
       DEFAULT_WORKSPACE_CONFIG,
     );
     await writeWorkspaceConfig(workspace.root, {
-      version: 2,
       delivery: { githubWorkflows: false, pagination: { style: 'cursor' } },
       acceptance: { asyncPoll: { maxAttempts: 12 } },
     });

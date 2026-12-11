@@ -219,15 +219,13 @@ const networkEdge = z.discriminatedUnion('layer', [
   edge.extend({ layer: z.enum(['navigation', 'reference', 'capability']) }),
 ]);
 
-/** The structural v15 wire contract; the compiler owns the richer delivery types. */
+/** The structural wire contract; the compiler owns the richer delivery types. */
 export const apiProjectionSchema = z
   .strictObject({
-    schemaVersion: z.literal('15.0'),
     apiId: nonempty,
     mode: z.literal('draft'),
     modelId: text,
     modelName: text,
-    modelVersion: text,
     routes: z.array(route),
     hypermedia: z.array(link),
     affordances: z.array(affordance),
@@ -309,5 +307,5 @@ export const apiProjectionSchema = z
     }),
   })
   .meta({
-    $id: 'https://evidence.local/api-snapshot/v15/api-projection.schema.json',
+    $id: 'https://evidence.local/api-snapshot/api-projection.schema.json',
   });

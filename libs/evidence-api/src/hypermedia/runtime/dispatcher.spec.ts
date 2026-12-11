@@ -71,7 +71,6 @@ it.each(['cursor', 'offset'] as const)(
       index: loadModelFromDocument(document).index!,
     }).projection;
     const { delivery } = workspaceConfigSchema.parse({
-      version: 2,
       delivery: { pagination: { style, defaultPageSize: 1, maxPageSize: 2 } },
     });
     const hypermedia = weaveHypermedia(document, candidates);
