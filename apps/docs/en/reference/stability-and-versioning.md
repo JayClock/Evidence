@@ -1,6 +1,6 @@
 ---
 title: Stability Policy & Schema Versioning
-description: Compatibility guarantees and evolution tiers for FM v13 (schemaVersion 13.0), API projections (15.0), extension-free OpenAPI 3.1, and CLI exit codes.
+description: Structural validation, deterministic exports, external protocols, and upgrade checks during rapid iteration.
 docType: reference
 nxProjects:
   - evidence-schema
@@ -15,28 +15,13 @@ covers:
 
 Evidence assigns explicit stability guarantees across model sources, projected deliverables, and interactive surfaces so downstream repositories, SDK integrators, and CI pipelines know which contracts can be pinned safely and which surfaces evolve actively.
 
-## 1. Version Identifiers & Evolution Policy
+## 1. Internal contracts
 
-Each layer pins its own explicit format version:
+Evidence is iterating rapidly. Model sources, workspace configuration, route selections, check reports, and generated artifacts carry no internal version fields. Runtime inputs are checked against the current Zod structures. The published JSON Schemas are generated from the runtime definitions. Fulfillment rules use `CEL`.
 
-| Layer                      | Constant / Field                             | Current Version         | Source Location                                                                                                                                               |
-| :------------------------- | :------------------------------------------- | :---------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **FM Source AST**          | `FM_SCHEMA_VERSION` / `ruleLanguage`         | `"13.0"` / `"CEL"`      | [`libs/evidence-schema/src/model/document.ts`](https://github.com/JayClock/Evidence/blob/main/libs/evidence-schema/src/model/document.ts)                     |
-| **Business Model Version** | `manifest.version` (`MODEL_VERSION_PATTERN`) | SemVer (e.g. `"1.0.0"`) | [`libs/evidence-schema/src/primitives/identifiers.ts`](https://github.com/JayClock/Evidence/blob/main/libs/evidence-schema/src/primitives/identifiers.ts)     |
-| **Static Check Report**    | `FM_CHECK_VERSION`                           | `6`                     | [`libs/evidence-model-core/src/validation/fmCheck.ts`](https://github.com/JayClock/Evidence/blob/main/libs/evidence-model-core/src/validation/fmCheck.ts)     |
-| **API Projection**         | `schemaVersion`                              | `"15.0"`                | [`libs/evidence-api/schemas/api-projection.schema.json`](https://github.com/JayClock/Evidence/blob/main/libs/evidence-api/schemas/api-projection.schema.json) |
-| Acceptance suite           | `version`                                    | 17                      | `evidence export --tests`                                                                                                                                     |
-| Workspace config           | `version`                                    | 2                       | `.evidence/config.json`                                                                                                                                       |
+After upgrading the toolchain, bring older workspace sources into line with the current schemas and run `evidence export` to regenerate the deliverables. Run `evidence export --verify` to compare committed artifacts byte for byte against the deterministic export of the current model, configuration, and route selection.
 
-### Backward-Compatible Additions vs. Breaking Upgrades
-
-- **Additive changes (stay within `schemaVersion: "13.0"`)**: introducing optional entity/attribute fields, adding new `ValidationCode` checks or non-blocking `ModelAdvisoryCode` hints, and adding new typed operators or read-only queries—existing valid `.evidence/model/` trees remain valid without migration.
-- **Breaking changes (bump the explicit version constant)**: removing or renaming required fields, tightening existing enum/endpoint semantics, changing the `FmCheckReport` shape (bumps `FM_CHECK_VERSION`), or altering projected snapshot structure (bumps projection `schemaVersion`).
-- **Locked rule language**: model rules always use native `CEL` (`FM_RULE_LANGUAGE = "CEL"`), preventing cross-runtime expression drift.
-
-To migrate from FM v11, replace each `anchorRef` with a primary `references` edge whose target cardinality is `1..1`, and keep signing references only to terminal RFPs or Proposals. Add or review `entryPlacement` if the entry must stay top-level. Update `schemaVersion` to `12.0`, review request schemas for inherited signing fields, then regenerate the story and acceptance artifacts.
-
-To migrate from FM v12, split stories by context. Use `prerequisites` for earlier facts and `role.evidence` slots with `journeys/` bindings for mid-story delegation. Update the version to `13.0` and regenerate exports.
+The CLI and Desktop installers use their release versions. The OpenAPI, Arazzo, and Bruno version fields follow their respective protocols. Evidence uses `info.version: "0.0.0"` in exported OpenAPI documents. Run `evidence diff` to compare API contracts for compatibility.
 
 ## 2. Stability Tiers
 
@@ -44,8 +29,8 @@ To migrate from FM v12, split stories by context. Use `prerequisites` for earlie
 
 These contracts face downstream code generation, third-party OpenAPI tooling, and CI gates:
 
-- **7 Published JSON Schemas**: shipped under `libs/evidence-schema/schemas/*.schema.json` and kept field-for-field aligned with `DomainModelDocumentSchema`.
-- **Extension-Free OpenAPI 3.1**: `.evidence/delivery/release/openapi.json` emits pure OpenAPI 3.1 (`info.version` carries `manifest.version`) with zero `x-evidence-*` vendor extensions, paired with standard HAL hypermedia.
+- **8 Published JSON Schemas**: shipped under `libs/evidence-schema/schemas/*.schema.json` and kept field-for-field aligned with `DomainModelDocumentSchema`.
+- **Extension-Free OpenAPI 3.1**: `.evidence/delivery/release/openapi.json` emits pure OpenAPI 3.1 (`info.version` is `0.0.0`) with zero `x-evidence-*` vendor extensions, paired with standard HAL hypermedia.
 - **CLI Exit Codes** ([`apps/cli/src/router.ts`](https://github.com/JayClock/Evidence/blob/main/apps/cli/src/router.ts)):
   - `0`: command succeeded (including `--help`, `--version`, and `evidence test --gate dod --allow-pending` when no execution errors or strict schema drift occurred).
   - `1`: invalid arguments/inputs, static check errors, byte mismatch on `evidence export --verify`, breaking API changes reported by `evidence diff`, or failed black-box HTTP acceptance.
@@ -86,6 +71,6 @@ pnpm examples:verify
 
 ## Related Reading
 
-- [`evidence-schema` Library](/en/libraries/evidence-schema) — `FM_SCHEMA_VERSION`, AST types, and static validation APIs.
-- [DSL & JSON Schemas (FM v13)](/en/reference/dsl-schema) — all 8 formal JSON Schema specifications.
+- [`evidence-schema` Library](/en/libraries/evidence-schema) — AST types and static validation APIs.
+- [DSL & JSON Schemas](/en/reference/dsl-schema) — all 8 formal JSON Schema specifications.
 - [CI Contract & Acceptance Gates](/en/how-to/ci-gates) — pinning framework versions and running `oasdiff` plus Regression/DoD gates in CI.

@@ -186,8 +186,8 @@ describe('fixture dependencies in What-If scenarios', () => {
   it.each([
     [
       'column-subscription',
-      'subscribe-and-open',
-      ['bill', 'authorize-debit', 'instruct', 'open'],
+      'journey-subscribe-third-party',
+      ['bill-1', 'authorize-debit', 'instruct', 'open'],
     ],
     ['home-renovation', 'custom-design', ['start', 'handover']],
     ['commodity-rfp', 'direct-order', ['ship']],
@@ -213,7 +213,7 @@ describe('fixture dependencies in What-If scenarios', () => {
         ).toEqual(
           expect.arrayContaining(['missing_confirmation', 'late_confirmation']),
         );
-        if (example === 'column-subscription' && stepId === 'bill') {
+        if (example === 'column-subscription' && stepId === 'bill-1') {
           expect(
             triggers.find(({ category }) => category === 'missing_proof'),
           ).toMatchObject({

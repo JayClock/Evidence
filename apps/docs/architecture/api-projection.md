@@ -69,13 +69,13 @@ covers:
 - 合同与领域锚点通过 `ev:child-<segment>` 暴露下游读取入口；RFP 用 `ev:proposals`，提案用 `ev:contracts` 查看已签合同。提案下的合同索引只返回 ID 和规范 `self` 链接，完整合同仍由合同上下文鉴权。
 - 上下文 `GET` 与创建地址配对。集合按父实例过滤；单例未创建时返回 `404 resource.missing`。例如，跟随合同的 `ev:child-payments` 查看台账，从中选出 `requestState: "open"` 的请求，再以确认方身份读取其 `self` 并跟随 `ev:confirm-payment`。确认动作不挂到合同上。
 - 违约请求通过 `ev:remedy` 查找已有的补偿与移交记录，产物通过 `ev:breached-request` 指回原请求。相互引用的凭证通过 `ev:downstream` / `ev:upstream` 追溯实际实例。
-- 验收跨角色写入前，先由执行者读取前置资源。`follow-hal` 缺少链接就失败，不回退到拼接路径；v18 验收还会断言无权限或已过期的动作链接不出现。
+- 验收跨角色写入前，先由执行者读取前置资源。`follow-hal` 缺少链接就失败，不回退到拼接路径；验收还会断言无权限或已过期的动作链接不出现。
 
 ---
 
 ## 5. 单点契约与切片引用
 
-唯一入口 `openapi.json` 通过标准相对 `$ref` 引用 Path Item、Schema 与 Example 文件。v2 契约索引直接指向契约单元、原始模型规则与业务拓扑 ID；切片摘要同时覆盖卡片和验证依赖。
+唯一入口 `openapi.json` 通过标准相对 `$ref` 引用 Path Item、Schema 与 Example 文件。契约索引直接指向契约单元、原始模型规则与业务拓扑 ID；切片摘要同时覆盖卡片和验证依赖。
 
 ## 6. 最小验证命令
 

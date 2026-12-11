@@ -7,7 +7,6 @@ import {
 } from '@evidence/schema';
 import { brunoEnvironment } from './brunoRenderer.js';
 
-export const contractIndexVersion = '3.0';
 const { evidenceDir, indexFile, acceptanceDir, releaseDir, rulesDir } =
   WORKSPACE_RELATIVE_PATHS;
 export const indexPaths = {

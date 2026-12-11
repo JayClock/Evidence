@@ -21,7 +21,7 @@ covers:
 
 `@evidence/delivery-pipeline` 是 CLI 与桌面服务使用的 Node 工作区编排层，组合 [OpenAPI 投影](/libraries/evidence-api)、[验收编译器](/libraries/evidence-acceptance-compiler) 和 [套件渲染器](/libraries/evidence-acceptance)。
 
-- `renderDeliverables(model, options)` 校验契约并返回发布文件、按选定范围生成的完整 v18/Bruno/Arazzo 产物与工作区导航内容，不直接落盘。
+- `renderDeliverables(model, options)` 校验契约并返回发布文件、按选定范围生成的完整 验收清单、Bruno 和 Arazzo 产物与工作区导航内容，不直接落盘。
 - `planWorkspaceDeliverables` 解析生效配置并准备交付计划；`verifyWorkspaceDeliverables` 比较计划与现有文件字节；`commitWorkspaceDeliverables` 通过模型 I/O 提交产物。
 - `syncWorkspacePipeline` 使用 `createWorkspaceRevisionGuard` 防止旧修订的草稿或产物覆盖新修订；`compileWorkspaceAcceptanceBaseline(workspace, model)` 对内存基线采用相同的契约校验。
 - `scaffoldWorkspace` 初始化工作区；`renderGithubWorkflows`、`renderWorkspaceIndex` 和 `renderAgentsEntryBlock` 生成受管 CI 与导航内容。

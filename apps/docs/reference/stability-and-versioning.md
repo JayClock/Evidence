@@ -1,6 +1,6 @@
 ---
 title: 稳定性策略与 Schema 演进
-description: 说明 FM v13（schemaVersion 13.0）、API 投影（15.0）、OpenAPI 3.1 零私有扩展契约、CLI 退出码的分级稳定性承诺与升级核验清单。
+description: Evidence 快速迭代期的结构校验、确定性导出、外部协议与升级核验。
 docType: reference
 nxProjects:
   - evidence-schema
@@ -15,28 +15,13 @@ covers:
 
 Evidence 将模型源格式、导出契约与交互工作面划分为不同的稳定性等级，帮助业务仓库、二次集成者与 CI 流水线明确哪些接口可以长期锁定、哪些能力仍在快速迭代。
 
-## 1. 版本标识与语义化演进策略
+## 1. 内部契约
 
-仓库内各层产物分别通过显式版本号锁定边界：
+Evidence 处于快速迭代期。模型源文件、工作区配置、路由选区、检查报告和导出产物均不设内部版本号。运行时按当前 Zod 结构校验输入，已发布的 JSON Schema 与运行时定义同步生成。履约规则统一使用 `CEL`。
 
-| 层次                     | 常量 / 字段                                   | 当前版本               | 定义位置                                                                                                                                                      |
-| :----------------------- | :-------------------------------------------- | :--------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **履约模型源（FM AST）** | `FM_SCHEMA_VERSION` / `ruleLanguage`          | `"13.0"` / `"CEL"`     | [`libs/evidence-schema/src/model/document.ts`](https://github.com/JayClock/Evidence/blob/main/libs/evidence-schema/src/model/document.ts)                     |
-| **用户业务模型版本**     | `manifest.version`（`MODEL_VERSION_PATTERN`） | SemVer（如 `"1.0.0"`） | [`libs/evidence-schema/src/primitives/identifiers.ts`](https://github.com/JayClock/Evidence/blob/main/libs/evidence-schema/src/primitives/identifiers.ts)     |
-| **静态检查报告**         | `FM_CHECK_VERSION`                            | `6`                    | [`libs/evidence-model-core/src/validation/fmCheck.ts`](https://github.com/JayClock/Evidence/blob/main/libs/evidence-model-core/src/validation/fmCheck.ts)     |
-| **API 投影**             | `schemaVersion`                               | `"15.0"`               | [`libs/evidence-api/schemas/api-projection.schema.json`](https://github.com/JayClock/Evidence/blob/main/libs/evidence-api/schemas/api-projection.schema.json) |
-| 验收套件                 | `version`                                     | 17                     | `evidence export --tests`                                                                                                                                     |
-| 工作区配置               | `version`                                     | 2                      | `.evidence/config.json`                                                                                                                                       |
+升级工具链后，按当前 Schema 修正旧工作区的源文件，再运行 `evidence export` 重新生成交付产物。运行 `evidence export --verify` 逐字节比较磁盘内容与当前模型、配置和路由选区的确定性导出结果。
 
-### 兼容演进与破坏性升级边界
-
-- **向后兼容增补（保持 `schemaVersion: "13.0"`）**：新增可选实体/属性字段、扩展 `ValidationCode` 静态诊断或 `ModelAdvisoryCode` 非阻断建议、补充新的受控算子或只读查询接口，不要求既有 `.evidence/model/` 源文件修改格式即可继续通过校验。
-- **破坏性变更（递增主版本常量）**：修改或移除必填字段、收紧现有枚举或路径语义、更改 `FmCheckReport` 结构（递增 `FM_CHECK_VERSION`）或更改投影快照输出格式（递增 API 投影 `schemaVersion`）。
-- **规则语言锁定**：模型层规则表达式统一使用原生 `CEL`（`FM_RULE_LANGUAGE = "CEL"`），避免跨运行时方言漂移。
-
-从 FM v11 升级时，将每个 `anchorRef` 改为目标基数 `1..1` 的主要 `references` 边，只保留对终局询价或报价的签约引用。若入口必须放在顶层，显式声明 `entryPlacement: "top_level"`。更新 `schemaVersion` 为 `12.0`，检查经渠道签约时自动带出的字段，再重新导出故事和验收产物。
-
-从 FM v12 升级时，按上下文拆分故事。前置事实使用 `prerequisites`，中途协作用 `role.evidence` 槽位与 `journeys/` 绑定。更新版本为 `13.0` 后重新导出。
+CLI 与桌面安装包继续使用工程发布版本。`openapi`、OpenAPI 的 `info.version`、Arazzo 和 Bruno 清单中的协议版本遵循外部规范。Evidence 导出的 OpenAPI 文档统一使用 `info.version: "0.0.0"`。用 `evidence diff` 比较实际 API 契约的兼容性。
 
 ## 2. 稳定契约与演进中能力分级
 
@@ -45,7 +30,7 @@ Evidence 将模型源格式、导出契约与交互工作面划分为不同的�
 以下边界直接面向下游前后端生成、第三方工具链与自动化 CI 门禁，变更遵循严格兼容与回归门禁：
 
 - **8 份正式 JSON Schema**：随 `libs/evidence-schema/schemas/*.schema.json` 发布，与 `DomainModelDocumentSchema` 保持字段级同步。
-- **零私有扩展 OpenAPI 3.1 投影**：`.evidence/delivery/release/openapi.json` 严格遵循标准 OpenAPI 3.1（`info.version` 映射业务模型 `manifest.version`），不包含任何 `x-evidence-*` 私有扩展字段，超媒体链接固定使用标准 HAL。
+- **零私有扩展 OpenAPI 3.1 投影**：`.evidence/delivery/release/openapi.json` 严格遵循标准 OpenAPI 3.1（`info.version` 固定为 `0.0.0`），不包含任何 `x-evidence-*` 私有扩展字段，超媒体链接固定使用标准 HAL。
 - **CLI 退出码契约**（[`apps/cli/src/router.ts`](https://github.com/JayClock/Evidence/blob/main/apps/cli/src/router.ts)）：
   - `0`：命令成功执行（含 `--help`、`--version`，以及 `evidence test --gate dod --allow-pending` 下无执行报错或严格漂移的待完成状态）。
   - `1`：参数/输入错误、静态检查失败、`evidence export --verify` 字节不一致、`evidence diff` 检出破坏性接口变更，或黑盒 HTTP 验收失败。
@@ -69,7 +54,7 @@ Evidence 将模型源格式、导出契约与交互工作面划分为不同的�
 pnpm nx build cli
 pnpm evidence check --workspace examples/commodity-rfp --scope c4ba2d7b-cf05-58b9-95e4-d24365c36c34
 
-# 2. 逐字节校验 OpenAPI 3.1 与 HTTP 验收产物是否与当前投影版本同步
+# 2. 逐字节校验 OpenAPI 3.1 与 HTTP 验收产物是否与当前导出结果一致
 pnpm evidence export --workspace examples/commodity-rfp --verify
 
 # 3. 如未同步，先重新导出并用原生 oasdiff 核对接口兼容性（需先执行 pnpm api:setup）
@@ -86,6 +71,6 @@ pnpm examples:verify
 
 ## 延伸阅读
 
-- [`evidence-schema` 契约库](/libraries/evidence-schema) — 查看 `FM_SCHEMA_VERSION` 与类型化 AST / 校验 API。
-- [DSL 与 JSON Schema 参考（FM v13）](/reference/dsl-schema) — 查阅全部 8 份正式 JSON Schema 契约。
+- [`evidence-schema` 契约库](/libraries/evidence-schema) — 查看类型化 AST 和校验 API。
+- [DSL 与 JSON Schema 参考](/reference/dsl-schema) — 查阅全部 8 份正式 JSON Schema 契约。
 - [接入 CI 契约与双门禁 HTTP 验收](/how-to/ci-gates) — 在业务仓库中固定工具链引用并运行 `oasdiff` 与 Regression/DoD 门禁。

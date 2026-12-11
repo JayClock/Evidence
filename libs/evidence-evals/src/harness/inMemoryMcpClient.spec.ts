@@ -32,8 +32,11 @@ it('commits typed MCP writes in isolation and preserves revision on rejected bat
   const after = host.getSnapshot();
   expect(after.revision).toBe(1);
   expect(after.history[0]?.operator).toBe('rename_entity');
+  const subscription = after.document.stories.find(
+    ({ id }) => id === 'subscribe-core',
+  );
   expect(
-    after.document.stories[0]?.fixtures?.find((f) => f.id === 'register-column')
+    subscription?.fixtures?.find((f) => f.id === 'register-column')
       ?.pathParameters,
   ).toEqual({ houseId: { stepRef: 'register-publisher', jsonpath: '$.id' } });
   const bad = await host.commitOperator({
@@ -92,8 +95,8 @@ it('rehearses late confirmation without authoring a negative story', async () =>
   expect((await run('get_canvas_focus_context', {})).value).toMatchObject({
     whatIf: {
       forkSource: {
-        storyId: 'subscribe-and-open',
-        stepId: 'bill',
+        storyId: 'subscribe-core',
+        stepId: 'bill-1',
         asOf: expect.any(String),
       },
       verdict: {
@@ -109,9 +112,9 @@ it.each([
     file: 'routing',
     id: 'R09',
     name: 'inspect_story',
-    input: { storyId: 'subscribe-and-open' },
+    input: { storyId: 'subscribe-core' },
     expected: {
-      story: { title: '正常订阅开通' },
+      story: { title: '订阅、确认到账与开通' },
       resolved: {
         fixtures: [
           { id: 'register-publisher' },

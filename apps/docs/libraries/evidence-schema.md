@@ -1,6 +1,6 @@
 ---
 title: evidence-schema 契约库
-description: FM v13 的通用 AST 类型、Zod 运行时校验、静态语义检查、只读领域查询与外部协作输入契约。
+description: FM 的通用 AST 类型、Zod 运行时校验、静态语义检查、只读领域查询与外部协作输入契约。
 docType: library
 nxProjects:
   - evidence-schema
@@ -16,7 +16,7 @@ covers:
 
 # `evidence-schema` 契约库
 
-`@evidence/schema` 是 Evidence 最底层的通用契约包（`layer:schema`、`platform:universal`、`scope:shared`），为桌面工作台、模型核心、OpenAPI 投影器与 MCP 工具提供**同一套履约建模法（FM v13）AST 类型、Zod 两段式校验与只读领域查询**。
+`@evidence/schema` 是 Evidence 最底层的通用契约包（`layer:schema`、`platform:universal`、`scope:shared`），为桌面工作台、模型核心、OpenAPI 投影器与 MCP 工具提供**同一套履约建模法AST 类型、Zod 两段式校验与只读领域查询**。
 
 - **运行环境**：零 Node / DOM 依赖，可在浏览器、Electron 渲染进程与 Node 服务端直接导入；包边界禁止依赖任何上层库（`onlyDependOnLibsWithTags: []`）。
 - **源码与契约**：[`libs/evidence-schema`](https://github.com/JayClock/Evidence/tree/main/libs/evidence-schema) · 随包发布 8 份正式 JSON Schema（`libs/evidence-schema/schemas/*.schema.json`）。
@@ -43,7 +43,6 @@ const contractEvidenceId = '7a1f3e20-9b44-4c68-8f12-1e3a9d5b6c01';
 const model = createEmptyDomainModel({
   id: 'commodity-order',
   name: 'Commodity Order',
-  version: '1.0.0',
   entryContextRefs: [contractContextId],
 });
 
@@ -102,7 +101,7 @@ try {
 
 ## 2. 常见误用对比（Do / Don't）
 
-FM v13 的静态校验直接编码了履约建模法的业务不变量。下面 6 组对比覆盖了集成与建模时最容易触发校验报错的场景：
+FM 的静态校验直接编码了履约建模法的业务不变量。下面 6 组对比覆盖了集成与建模时最容易触发校验报错的场景：
 
 | 主题                         | 推荐写法（Do）                                                                                                                                                                   | 避免写法（Don't）                                                                              | 对应约束 / 错误码                                                   |
 | :--------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :--------------------------------------------------------------------------------------------- | :------------------------------------------------------------------ |
@@ -119,7 +118,7 @@ FM v13 的静态校验直接编码了履约建模法的业务不变量。下面 
 
 ### 3.1 文档构造与两段式校验
 
-- **构造与形态守卫**：`FM_SCHEMA_VERSION`（`"13.0"`）、`createEmptyDomainModel`、`isDomainModelDocumentShape`、`isDomainModelManifest`。
+- **构造与形态守卫**：`DomainModelManifestSchema`、`createEmptyDomainModel`、`isDomainModelDocumentShape`、`isDomainModelManifest`。
 - **全量校验**：`DomainModelDocumentSyntaxSchema`（语法 `.strict()` 校验）、`DomainModelDocumentSchema`（语法 + 语义 `superRefine`）、`strictValidateDomainModel`、`assertValidDomainModel`、`DomainModelValidationError`。
 - **细粒度预检（供编辑器与算子复用）**：`entityPlacementIssues`、`isAllowedRoleContext`、`validateAttributeSource`、`isAllowedPlaysRoleEndpoints`、`isAllowedReferenceEndpoints`、`referenceConstraintIssues`、`signingContextsOf`、`ruleTriggerIssues`。
 
@@ -138,7 +137,7 @@ FM v13 的静态校验直接编码了履约建模法的业务不变量。下面 
 
 ### 3.4 原语、规范序列化与 JSON Patch
 
-- **标识与值类型**：`DomainIdSchema`、`EntityIdSchema`、`EntityKeySchema`、`AttributeNameSchema`、`CEL_VARIABLE_PATTERN`、`MODEL_VERSION_PATTERN`、`VALUE_TYPES`、`HTTP_VALUE_SCHEMAS`。
+- **标识与值类型**：`DomainIdSchema`、`EntityIdSchema`、`EntityKeySchema`、`AttributeNameSchema`、`CEL_VARIABLE_PATTERN`、`VALUE_TYPES`、`HTTP_VALUE_SCHEMAS`。
 - **确定性序列化与补丁**：`prettyCanonicalJson`、`compactCanonicalJson`（基于键排序稳定序列化，确保跨平台哈希与 Git diff 确定性）、`JsonPatchSchema`（RFC 6902，仅用于试算和重放）。
 
 ### 3.5 外部协作契约与正式 JSON Schema
@@ -180,5 +179,5 @@ pnpm nx lint evidence-schema
 ## 延伸阅读
 
 - [模块一：Schema 契约与工作区 IO](/architecture/schema-and-io) — 了解 `evidence-schema` 与 `evidence-model-io` 在整条流水线中的边界与协作。
-- [DSL 与 JSON Schema 参考（FM v13）](/reference/dsl-schema) — 查阅 `.evidence/model/` 磁盘文件结构与各字段语义。
+- [DSL 与 JSON Schema 参考](/reference/dsl-schema) — 查阅 `.evidence/model/` 磁盘文件结构与各字段语义。
 - [履约建模法与 `plays_role`](/concepts/fulfillment-101) — 理解时刻/时段划分、权责分离与跨合同协作的领域动机。

@@ -21,7 +21,7 @@ covers:
 
 `@evidence/delivery-pipeline` is the Node-only workspace orchestration layer used by the CLI and desktop services. It composes [OpenAPI projection](/en/libraries/evidence-api) with the [acceptance compiler](/en/libraries/evidence-acceptance-compiler) and the [suite renderer](/en/libraries/evidence-acceptance).
 
-- `renderDeliverables(model, options)` validates the contract and returns release files, complete v18/Bruno/Arazzo files when acceptance is selected, and workspace navigation content without writing them.
+- `renderDeliverables(model, options)` validates the contract and returns release files, complete acceptance manifest, Bruno, and Arazzo files when acceptance is selected, and workspace navigation content without writing them.
 - `planWorkspaceDeliverables` resolves effective configuration and prepares a plan; `verifyWorkspaceDeliverables` compares planned and existing bytes and `commitWorkspaceDeliverables` publishes through model I/O.
 - `syncWorkspacePipeline` uses `createWorkspaceRevisionGuard` to prevent stale drafts or outputs from replacing newer revisions. `compileWorkspaceAcceptanceBaseline(workspace, model)` applies the same contract validation to an in-memory baseline.
 - `scaffoldWorkspace` initializes a workspace. `renderGithubWorkflows`, `renderWorkspaceIndex`, and `renderAgentsEntryBlock` generate CI and navigation content.

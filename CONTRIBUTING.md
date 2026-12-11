@@ -40,7 +40,7 @@ pnpm docs:dev           # 本地预览中英双语文档站
 
 - **全景架构图与分模块原理**：[系统架构总览（C4 Model）](https://jayclock.github.io/Evidence/architecture/)（涵盖 Schema & IO → 模型构建与 CEL → OpenAPI 3.1 投影 → 黑盒验收全链路）。
 - **C4 源码模型**：[docs/architecture/](docs/architecture/likec4.config.json)（运行 `npx likec4 start docs/architecture` 可本地交互式浏览）。
-- **细粒度规范与源码索引**：[工作区布局与导入规则](docs/workspace-layout.md)、[API 投影规范](docs/api-projection-v6.md)、[桌面交互与数据流](apps/desktop/README.md)、[Agent 评测指南](libs/evidence-evals/README.md) 与 [源码 Wiki 导航](openwiki/quickstart.md)（代码与单测始终是行为的最终依据）。
+- **细粒度规范与源码索引**：[工作区布局与导入规则](docs/workspace-layout.md)、[API 投影规范](docs/api-projection.md)、[桌面交互与数据流](apps/desktop/README.md)、[Agent 评测指南](libs/evidence-evals/README.md) 与 [源码 Wiki 导航](openwiki/quickstart.md)（代码与单测始终是行为的最终依据）。
 
 ---
 

@@ -46,7 +46,7 @@ The editor shares one flow and step selection between the canvas and details rai
 
 `evidence-api` publishes one OpenAPI entry with relative references to Path Item,
 Schema and Example files. Its companion `topology.json` records context
-ownership, business async seams and variation points, independently of deployment. See the [API delivery guide](api-projection-v6.md) for the file
+ownership, business async seams and variation points, independently of deployment. See the [API delivery guide](api-projection.md) for the file
 layout and the [desktop navigation guide](../apps/desktop/README.md#editor-navigation)
 for the current controls.
 

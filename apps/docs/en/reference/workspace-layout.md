@@ -57,7 +57,6 @@ With a workspace open in the desktop app, press `Cmd/Ctrl+,` and choose **项目
 
 ```json
 {
-  "version": 2,
   "delivery": {
     "agentsMd": true,
     "githubWorkflows": true
@@ -75,7 +74,7 @@ With a workspace open in the desktop app, press `Cmd/Ctrl+,` and choose **项目
 
 Use the Delivery Hub to select optional API routes in `.evidence/delivery/selection.json`. The release contains one `openapi.json` entry with relative references to `paths/` and `components/`. `topology.json` identifies business context links, async seams and variation points.
 
-Explicit CLI flags override shared settings. Configuration must use v2; unknown fields fail validation. Omitted settings use built-in defaults, not values inferred from published artifacts. `evidence init --no-github` records the workflow opt-out.
+Explicit CLI flags override shared settings. Unknown configuration fields fail validation. Omitted settings use built-in defaults, not values inferred from published artifacts. `evidence init --no-github` records the workflow opt-out.
 
 Set `delivery.agentsMd` to `false` to disable synchronization and verification of the root agent sections in the CLI. The workspace index is still generated.
 

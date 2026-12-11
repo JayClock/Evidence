@@ -13,7 +13,7 @@
 
 本系列文章整合五组核心素材，提炼出统一的总命题：
 
-> **宏观确定性，微观灵活性**：人类掌控宏观（做什么 `What`、按什么顺序 `Order`、用什么方法论 `Methodology`）；Evidence 将业务共识固化为强类型 Schema（FM v11 + CEL），确定性投影出 OpenAPI 3.1 契约与不可篡改的黑盒 HTTP 验收套件（`Verification`），成为下游的 Agent First Workspace；微观实现（`How`）完全交由任意语言栈的研发或 AI Coding Agent 在约束内自由发挥。
+> **宏观确定性，微观灵活性**：人类掌控宏观（做什么 `What`、按什么顺序 `Order`、用什么方法论 `Methodology`）；Evidence 将业务共识固化为强类型 Schema（FM + CEL），确定性投影出 OpenAPI 3.1 契约与不可篡改的黑盒 HTTP 验收套件（`Verification`），成为下游的 Agent First Workspace；微观实现（`How`）完全交由任意语言栈的研发或 AI Coding Agent 在约束内自由发挥。
 
 ### 素材融合与职责映射
 
@@ -113,7 +113,7 @@
      - 人类：做什么（What）、按什么顺序（Order）、用什么方法论（Methodology）。
      - Evidence：强类型 Schema 约束、确定性契约投影与外部黑盒考卷（Verification）。
      - Coding Agent / 研发：微观代码实现（How），自由选择语言、ORM 与表结构。
-  3. **为什么不能只靠 Markdown 工件串联阶段**：剖析纯文本 Spec/Markdown 在跨阶段传递中的格式漂移、正则脆弱性与隐式约定痛点，对比 Evidence 的 FM v11 + CEL 强类型契约与确定性投影。
+  3. **为什么不能只靠 Markdown 工件串联阶段**：剖析纯文本 Spec/Markdown 在跨阶段传递中的格式漂移、正则脆弱性与隐式约定痛点，对比 Evidence 的 FM + CEL 强类型契约与确定性投影。
   4. **Human Gate 与反橡皮图章**：解释为什么“审批越多越失控”（橡皮图章效应），说明 Evidence 如何把人的介入前置到高价值、不可逆的业务契约层（画布选区、逐轮 `Keep/Revert`、What-If 异常裁决），落实最小干预原则。
   5. **全景阅读导航**：引导读者按角色进入 `concepts/model-to-api-binding.md`、`concepts/philosophy.md`、`how-to/ai-coding-workflow.md`、`architecture/agent-harness.md` 与 `guide/ai-coding-walkthrough.md`。
 - **验收标准**：与 `concepts/philosophy.md` 零大段重复；清晰阐明“只锁 What + Order + Verification，不锁 How”；中英双语齐全。
@@ -134,13 +134,13 @@
 - **章节大纲**：
   1. **为什么传统 DDD 里的统一语言、模型和 API 总在第一次迭代后分家**：从“白板结束即腐化”“数据库表反客为主（CRUD 化）”切入，对应“隐式约定”与“信息散落”两类根因。
   2. **三层强绑定的确定性映射链**：
-     - **统一语言 → 履约模型**：领域故事中的角色、凭证、时段请求与时刻确认直接落盘为 FM v11 实体与 `plays_role` 关系。
+     - **统一语言 → 履约模型**：领域故事中的角色、凭证、时段请求与时刻确认直接落盘为 FM 实体与 `plays_role` 关系。
      - **履约模型 → RESTful API**：不可变 CR 凭证投影为显式创建/查询资源，状态流转投影为 HAL 超媒体链接而非通用 `PATCH /status`，CEL 派生与能力输出自动剥离出请求体并生成只读出参与 `422/409` 负向用例。
   3. **关键工程分水岭：推断型与计算型分离**：
      - 上游澄清（自然语言 → 履约模型）：**推断型**，借助 AI 语义理解与人类审阅收敛歧义。
      - 下游投影与门禁（模型 → OpenAPI 3.1 + 黑盒考卷）：**100% 计算型**，确定性代码转换、零幻觉、由 `evidence export --verify` 与 `oasdiff` 守门。
   4. **仓库即规范（Repository as Spec）**：所有模型、故事、契约与验收同仓 Git 版本化，PR 评审直接审业务事实变更而非口头转述。
-- **仓内实证素材**：结合 `examples/performance-agreement`（KPI 约定 → 凭证 → 跨期引用核算 + HTTP 409 锁账拦截）与 `docs/api-projection-v6.md` / `architecture/api-projection.md` 的投影规则。
+- **仓内实证素材**：结合 `examples/performance-agreement`（KPI 约定 → 凭证 → 跨期引用核算 + HTTP 409 锁账拦截）与 `docs/api-projection.md` / `architecture/api-projection.md` 的投影规则。
 - **验收标准**：概念映射准确无误，与 `architecture/api-projection.md`（偏底层实现细节）形成“原理认知 vs 代码架构”清晰分层。
 
 ### 篇 4（P4）：《从踩坑坏味道到跑绿后端：用 Evidence + AI Coding 完整交付一个服务》

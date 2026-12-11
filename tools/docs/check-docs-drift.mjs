@@ -63,7 +63,7 @@ const ROOT_ALLOWED_MD = new Set([
 
 // Existing engineering specs in docs/ linked by AGENTS.md, CONTRIBUTING*.md, and READMEs.
 const LEGACY_DOCS_ALLOWED_MD = new Set([
-  'docs/api-projection-v6.md',
+  'docs/api-projection.md',
   'docs/observability-langfuse.md',
   'docs/workspace-layout.md',
 ]);

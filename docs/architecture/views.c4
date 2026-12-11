@@ -38,7 +38,7 @@ views {
   // L3A: Core Modeling, Projection & Acceptance Pipeline (16 elements)
   view core-pipeline {
     title 'L3 · Core Pipeline (Schema -> Model -> API -> Acceptance)'
-    description 'Layered core libraries implementing FM v12 schema, CEL derivation, OpenAPI 3.1 projection, and black-box HTTP acceptance'
+    description 'Layered core libraries implementing FM schema, CEL derivation, OpenAPI 3.1 projection, and black-box HTTP acceptance'
     include
       evidence.cli,
       evidence.libs.evidence-schema,
@@ -111,8 +111,8 @@ views {
     evidence.cli -> evidence.libs.evidence-model-io 'Discovers workspace & loads .evidence/model/'
     evidence.libs.evidence-model-io -> workspace-fs 'Reads manifest, entities, relationships, rules, stories'
     evidence.libs.evidence-model-io <- workspace-fs 'Returns files + SHA-256 model digest'
-    evidence.libs.evidence-model-io -> evidence.libs.evidence-schema 'Validates FM v12 syntax & strict semantics'
-    evidence.cli -> evidence.libs.evidence-model-core 'Builds DomainGraph & runs FM check v6 + CEL oracle'
+    evidence.libs.evidence-model-io -> evidence.libs.evidence-schema 'Validates FM syntax & strict semantics'
+    evidence.cli -> evidence.libs.evidence-model-core 'Builds DomainGraph & runs FM check + CEL oracle'
     evidence.libs.evidence-model-core -> evidence.libs.evidence-cel 'Compiles/evaluates CEL derivations & example bindings'
     evidence.cli -> evidence.libs.evidence-delivery-pipeline 'Calls renderDeliverables for workspace export'
     evidence.libs.evidence-delivery-pipeline -> evidence.libs.evidence-api 'Calls buildDelivery / buildProjection'

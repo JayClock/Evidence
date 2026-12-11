@@ -19,7 +19,7 @@
     },
     "core-pipeline": {
       "title": "L3 · 核心流水线（Schema → Model → API → Acceptance）",
-      "description": "承载 FM v12 契约、CEL 派生、OpenAPI 3.1 投影与 HTTP 黑盒验收的分层库"
+      "description": "承载 FM 契约、CEL 派生、OpenAPI 3.1 投影与 HTTP 黑盒验收的分层库"
     },
     "agent-mcp": {
       "title": "L3 · Agent、MCP 桥接、传感器与离线评测",
@@ -41,7 +41,7 @@
   "elements": {
     "modeler": {
       "title": "业务建模师与架构师",
-      "summary": "在桌面端或 .evidence/ 文件中编写 FM v12 模型、CEL 规则与领域故事"
+      "summary": "在桌面端或 .evidence/ 文件中编写 FM 模型、CEL 规则与领域故事"
     },
     "engineer": {
       "title": "后端与 QA 工程师",
@@ -117,7 +117,7 @@
     "evidence.libs.evidence-schema": {
       "title": "evidence-schema",
       "technology": "TypeScript / Zod / 规范化 JSON",
-      "summary": "FM v12 AST 定义、语法与严格语义校验器、原语类型及领域查询"
+      "summary": "FM AST 定义、语法与严格语义校验器、原语类型及领域查询"
     },
     "evidence.libs.evidence-cel": {
       "title": "evidence-cel",
@@ -127,7 +127,7 @@
     "evidence.libs.evidence-model-core": {
       "title": "evidence-model-core",
       "technology": "TypeScript / CEL",
-      "summary": "只读 DomainGraph 与渠道协商 DAG、FM 检查 v6、关键数据与静态故事投影"
+      "summary": "只读 DomainGraph 与渠道协商 DAG、FM 检查、关键数据与静态故事投影"
     },
     "evidence.libs.evidence-fulfillment": {
       "title": "evidence-fulfillment",
@@ -298,7 +298,7 @@
     "Applies/reverts ModelSession patch turns": "应用或撤回 ModelSession 轮次补丁",
     "Atomically writes release/, acceptance/, and workflows": "原子写出 release/、acceptance/ 与受管工作流",
     "Authors fulfillment models visually or via CLI": "通过桌面画布或 CLI 编写履约模型",
-    "Builds DomainGraph & runs FM check v6 + CEL oracle": "构建 DomainGraph 并运行 FM 检查 v6 与 CEL 样例求值",
+    "Builds DomainGraph & runs FM check + CEL oracle": "构建 DomainGraph 并运行 FM 检查 与 CEL 样例求值",
     "Builds DomainGraph and evaluates contract topology": "构建 DomainGraph 并评估合约服务拓扑",
     "Builds delivery topology and OpenAPI snapshots": "构建交付拓扑与 OpenAPI 快照",
     "Calls buildDelivery / buildProjection": "调用 buildDelivery / buildProjection 投影",
@@ -396,12 +396,12 @@
     "Returns HTTP status & JSON responses": "返回 HTTP 状态码与 JSON 响应体",
     "Returns OpenAPI 3.1 + HAL routes & topology": "返回 OpenAPI 3.1 与 HAL 路由及拓扑",
     "Returns files + SHA-256 model digest": "返回模型文件与 SHA-256 内容摘要",
-    "Runs FM check v6, story projection, compile, and lineage": "运行 FM 检查 v6、故事投影、快照编译与属性溯源",
+    "Runs FM check, story projection, compile, and lineage": "运行 FM 检查、故事投影、快照编译与属性溯源",
     "Runs Pi / ACP agent runtime": "运行 Pi 与 ACP Agent 运行时",
     "Runs Pi modeling provider against benchmarks": "在基准集上运行 Pi 建模评测提供者",
     "Runs Pi modeling turns and serves MCP tools": "执行 Pi 建模轮次并提供 MCP 工具",
     "Runs Playwright HTTP acceptance steps": "通过 Playwright 运行 HTTP 验收步骤",
-    "Runs FM check v6, key-data ledger, and composes SensorReport": "执行 FM 检查 v6 与关键数据台账审计，汇总 SensorReport",
+    "Runs FM check, key-data ledger, and composes SensorReport": "执行 FM 检查 与关键数据台账审计，汇总 SensorReport",
     "Runs bundled oasdiff for contract diffing": "调用内置 oasdiff 执行契约差异对比",
     "Runs check / story / export / test": "执行 check / story / export / test 命令",
     "Runs check, export --verify, and test gates": "执行 check、export --verify 与 test 门禁",
@@ -430,7 +430,7 @@
     "Validates ASTs, patches, and semantics": "校验 AST、JSON Patch 与语义不变量",
     "Validates CEL expressions inline": "在检查器内实时校验 CEL 表达式",
     "Validates FM documents and schemas": "校验 FM 文档与 JSON Schema",
-    "Validates FM v12 syntax & strict semantics": "校验 FM v12 语法与严格跨对象语义",
+    "Validates FM syntax & strict semantics": "校验 FM 语法与严格跨对象语义",
     "Serializes project models and reads story checks": "序列化项目模型并读取故事检查",
     "Validates documents and value schemas": "校验文档与 HTTP 值类型 Schema",
     "Validates editor ASTs": "校验编辑器内存 AST",

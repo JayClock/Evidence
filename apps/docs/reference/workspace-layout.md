@@ -57,7 +57,6 @@ my-business-project/
 
 ```json
 {
-  "version": 2,
   "delivery": {
     "agentsMd": true,
     "githubWorkflows": true
@@ -75,7 +74,7 @@ my-business-project/
 
 在「交付中心」勾选可选接口，选区记录于 `.evidence/delivery/selection.json`。发布使用单点 `openapi.json` 入口，相对引用 `paths/` 和 `components/` 文件；`topology.json` 记录业务上下文连接、异步缝隙与变化点。
 
-CLI 显式参数优先于共享设置。配置必须使用 v2，未知字段会导致校验失败；未指定的字段采用内置默认值，不从发布产物推断。`evidence init --no-github` 会写入工作流关闭设置。
+CLI 显式参数优先于共享设置。配置中的未知字段会导致校验失败；未指定的字段采用内置默认值，不从发布产物推断。`evidence init --no-github` 会写入工作流关闭设置。
 
 将 `delivery.agentsMd` 设为 `false` 可关闭 CLI 对根目录 Agent 文件中 Evidence 区块的同步和校验；仍会生成工作区索引。
 

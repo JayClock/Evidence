@@ -1,6 +1,6 @@
 ---
 title: evidence-schema Library
-description: Universal FM v13 AST types, Zod runtime validation, static semantic checks, read-only domain queries, and external collaboration contracts.
+description: Universal FM AST types, Zod runtime validation, static semantic checks, read-only domain queries, and external collaboration contracts.
 docType: library
 nxProjects:
   - evidence-schema
@@ -16,7 +16,7 @@ covers:
 
 # `evidence-schema` Library
 
-`@evidence/schema` is the foundational universal contract package of Evidence (`layer:schema`, `platform:universal`, `scope:shared`). It provides the single source of truth for **Fulfillment Modeling (FM v13) AST types, two-stage Zod validation, and pure read-only domain queries** shared by the desktop workbench, model core, OpenAPI projector, and MCP tools.
+`@evidence/schema` is the foundational universal contract package of Evidence (`layer:schema`, `platform:universal`, `scope:shared`). It provides the single source of truth for **Fulfillment Modeling AST types, two-stage Zod validation, and pure read-only domain queries** shared by the desktop workbench, model core, OpenAPI projector, and MCP tools.
 
 - **Runtime Boundary**: Zero Node.js or DOM dependencies—safe to import in browsers, Electron renderers, and Node services. Package boundaries forbid importing any upper layer (`onlyDependOnLibsWithTags: []`).
 - **Source & Schemas**: [`libs/evidence-schema`](https://github.com/JayClock/Evidence/tree/main/libs/evidence-schema) · ships 8 formal JSON Schema files under `libs/evidence-schema/schemas/*.schema.json`.
@@ -43,7 +43,6 @@ const contractEvidenceId = '7a1f3e20-9b44-4c68-8f12-1e3a9d5b6c01';
 const model = createEmptyDomainModel({
   id: 'commodity-order',
   name: 'Commodity Order',
-  version: '1.0.0',
   entryContextRefs: [contractContextId],
 });
 
@@ -102,7 +101,7 @@ try {
 
 ## 2. Common Pitfalls (Do / Don't)
 
-FM v13 static validation encodes core Fulfillment Modeling invariants. These six Do/Don't pairs prevent the most frequent integration and modeling failures:
+FM static validation encodes core Fulfillment Modeling invariants. These six Do/Don't pairs prevent the most frequent integration and modeling failures:
 
 | Topic                                   | Do                                                                                                                                                                                                                      | Don't                                                                                                                            | Enforced Code                                                       |
 | :-------------------------------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------ |
@@ -119,7 +118,7 @@ All symbols below are exported from the root entrypoint `@evidence/schema`:
 
 ### 3.1 Document Construction & Two-Stage Validation
 
-- **Construction & Shape Guards**: `FM_SCHEMA_VERSION` (`"13.0"`), `createEmptyDomainModel`, `isDomainModelDocumentShape`, `isDomainModelManifest`.
+- **Construction & Shape Guards**: `DomainModelManifestSchema`, `createEmptyDomainModel`, `isDomainModelDocumentShape`, `isDomainModelManifest`.
 - **Full Validation**: `DomainModelDocumentSyntaxSchema` (`.strict()` syntax pass), `DomainModelDocumentSchema` (syntax + semantic `superRefine`), `strictValidateDomainModel`, `assertValidDomainModel`, `DomainModelValidationError`.
 - **Targeted Pre-Checks (for editors and mutation operators)**: `entityPlacementIssues`, `isAllowedRoleContext`, `validateAttributeSource`, `isAllowedPlaysRoleEndpoints`, `isAllowedReferenceEndpoints`, `referenceConstraintIssues`, `signingContextsOf`, `ruleTriggerIssues`.
 
@@ -138,7 +137,7 @@ Every query is side-effect-free so the canvas, inspector, ledger, and gate senso
 
 ### 3.4 Primitives, Canonical JSON & JSON Patch
 
-- **Identifiers & Value Types**: `DomainIdSchema`, `EntityIdSchema`, `EntityKeySchema`, `AttributeNameSchema`, `CEL_VARIABLE_PATTERN`, `MODEL_VERSION_PATTERN`, `VALUE_TYPES`, `HTTP_VALUE_SCHEMAS`.
+- **Identifiers & Value Types**: `DomainIdSchema`, `EntityIdSchema`, `EntityKeySchema`, `AttributeNameSchema`, `CEL_VARIABLE_PATTERN`, `VALUE_TYPES`, `HTTP_VALUE_SCHEMAS`.
 - **Canonical Serialization & Patch**: `prettyCanonicalJson`, `compactCanonicalJson` (deterministic key-sorted serialization for stable hashes and clean Git diffs), and `JsonPatchSchema` (RFC 6902, for previews and replay).
 
 ### 3.5 External Collaboration Contracts & Published JSON Schemas
@@ -147,7 +146,7 @@ Every query is side-effect-free so the canvas, inspector, ledger, and gate senso
 
 If an older workspace stores source material or excerpts, back up the workspace, then remove `sourceDocument` from `.evidence/model/model.json` and `sourceSnippet` from entity JSON files. Strict validation rejects these retired fields. Business field sources and derivation rules are unchanged.
 
-- **7 Published JSON Schemas** (`libs/evidence-schema/schemas/`): `model.schema.json`, `entity.schema.json`, `relationship.schema.json`, `rule.schema.json`, `story.schema.json`, `journey.schema.json`, `compiled-model.schema.json`, and `traceability.schema.json`. These files are generated by Zod v4’s `z.toJSONSchema()`. After changing a contract, run `pnpm schemas:generate` and commit the generated files rather than editing them by hand. Graph semantics, such as reference resolution, remain in `strictValidateDomainModel()`.
+- **8 Published JSON Schemas** (`libs/evidence-schema/schemas/`): `model.schema.json`, `entity.schema.json`, `relationship.schema.json`, `rule.schema.json`, `story.schema.json`, `journey.schema.json`, `compiled-model.schema.json`, and `traceability.schema.json`. These files are generated by Zod v4’s `z.toJSONSchema()`. After changing a contract, run `pnpm schemas:generate` and commit the generated files rather than editing them by hand. Graph semantics, such as reference resolution, remain in `strictValidateDomainModel()`.
 
 ## 4. Frequent `ValidationCode` Reference
 
@@ -180,5 +179,5 @@ pnpm nx lint evidence-schema
 ## Related Reading
 
 - [Module 1: Schema Contracts & Workspace IO](/en/architecture/schema-and-io) — how `evidence-schema` and `evidence-model-io` collaborate at the pipeline boundary.
-- [DSL & JSON Schemas (FM v13)](/en/reference/dsl-schema) — on-disk `.evidence/model/` file structure and field semantics.
+- [DSL & JSON Schemas](/en/reference/dsl-schema) — on-disk `.evidence/model/` file structure and field semantics.
 - [Fulfillment Modeling & `plays_role`](/en/concepts/fulfillment-101) — domain rationale behind moments vs. intervals, responsibility separation, and cross-contract collaboration.

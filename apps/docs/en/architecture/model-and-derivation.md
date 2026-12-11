@@ -1,6 +1,6 @@
 ---
 title: 'Module 2: Model Building, CEL Derivation & Static Gates'
-description: 'Architecture of the layer:domain engines: DomainGraph, unified operators and ModelSession transactions, native CEL evaluation, and FmCheckReport v6 gates.'
+description: 'Architecture of the layer:domain engines: DomainGraph, unified operators and ModelSession transactions, native CEL evaluation, and FmCheckReport gates.'
 docType: architecture
 nxProjects:
   - evidence-model-core
@@ -42,7 +42,7 @@ The three model packages share `layer:domain` and `platform:universal`. Dependen
 | Boundary       | Details                                                                                                                                                                       |
 | :------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Inputs**     | `DomainModelDocument`, typed operator commands or RFC 6902 patches, explicit business clock `asOf`, and `scopeRefs`.                                                          |
-| **Outputs**    | Memoized `DomainGraph`, forward/reverse `ModelTransaction` patches, native CEL ASTs and `bigint`-preserving values, DOM-free swimlane geometry, and `FmCheckReport` (v6).     |
+| **Outputs**    | Memoized `DomainGraph`, forward/reverse `ModelTransaction` patches, native CEL ASTs and `bigint`-preserving values, DOM-free swimlane geometry, and `FmCheckReport`.          |
 | **Invariants** | All writes preserve a single undo/redo history across UI and MCP channels; evaluation is deterministic in memory with **zero HTTP calls and zero implicit wall-clock reads**. |
 
 ---
@@ -72,9 +72,9 @@ The three model packages share `layer:domain` and `platform:universal`. Dependen
 
 ---
 
-## 4. Static Gates (`FmCheckReport` v6) & Story Simulation
+## 4. Static Gates (`FmCheckReport`) & Story Simulation
 
-`buildFmCheckReport` (`FM_CHECK_VERSION = 6`) explicitly separates static consistency from scoped delivery completeness:
+`buildFmCheckReport` explicitly separates static consistency from scoped delivery completeness:
 
 - `consistent`: `true` when zero static syntax, reference, or traceability errors exist and `currentDigest()` did not change mid-check.
 - `complete`: `null` when no `--scope` is given (never claims completeness implicitly); `true` only when `selectScope` verifies every attribute source, `timeRole`, primary request, and confirmation pair within the selected context.

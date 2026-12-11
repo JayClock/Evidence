@@ -37,7 +37,7 @@ pnpm evidence export --workspace examples/commodity-rfp --openapi
 ```
 
 The API projection uses business aggregate roots rather than deployment Context
-prefixes. See [API delivery](docs/api-projection-v6.md) for URI rules, HAL and
+prefixes. See [API delivery](docs/api-projection.md) for URI rules, HAL and
 context ownership.
 
 ## Unified contracts and acceptance CLI
@@ -67,25 +67,22 @@ refuse to overwrite externally modified acceptance artifacts.
 refresh just the workflows or `--no-github` to skip them. The reusable acceptance workflow can be
 called after deployment with `target_url`, and optionally `scope`, `gate`, and `concurrency`.
 
-### Migrate a workspace to config v2
+### Configure workspace delivery and acceptance
 
-1. Change `.evidence/config.json` to `"version": 2` and explicitly set any desired
-   `agentsMd` or `githubWorkflows` values. Remove the retired `delivery.bruno` and
-   `delivery.hypermediaFormat` fields if present: Bruno is always generated and
-   successful representations use HAL only. Review local acceptance changes and
-   run `evidence export` once to regenerate the complete suite with its output
-   digests. Autosync refuses to replace older output trees without those digests.
-2. Set `delivery.auth`, `idempotency`, `cache` and `pagination` to match the service,
-   then run `evidence export` and `evidence export --verify`. The projection is now
-   v15 and the suite is v17; `evidence test` rejects v16 and older.
-3. `evidence test` uses `acceptance.targetHost` unless `--target` overrides it.
-   For Bearer/API Key use `EVIDENCE_ACCEPTANCE_AUTH_PROFILES` (also an optional
-   workflow secret), or `--auth-profiles /path/to/local.json`. Profiles are
-   `{"primary":{"<role-id>":{"token":"..."}},"foreign":{"<role-id>":{"token":"..."}}}`.
-   With trusted-header auth use `actor` instead of `token`. Strict ownership needs
-   distinct subjects for the same role. Do not commit credentials or pass secrets
-   as command-line literals. The default header scheme is for local fixtures or a
-   trusted gateway, not for direct production clients.
+Set `delivery.auth`, `idempotency`, `cache`, and `pagination` in
+`.evidence/config.json` to match the service. Omitted options use the workspace
+defaults. Run `evidence export` to regenerate the delivery tree and then run
+`evidence export --verify` to check the exported bytes.
+
+`evidence test` uses `acceptance.targetHost` unless `--target` overrides it.
+For Bearer or API Key authentication, set `EVIDENCE_ACCEPTANCE_AUTH_PROFILES`
+(also an optional workflow secret) or pass `--auth-profiles /path/to/local.json`.
+Profiles use the shape
+`{"primary":{"<role-id>":{"token":"..."}},"foreign":{"<role-id>":{"token":"..."}}}`.
+With trusted-header authentication, use `actor` in place of `token`. Strict
+ownership requires distinct subjects for the same role. Keep credentials out
+of Git and pass secret values through the environment or a local profile file.
+Use the default header scheme with local fixtures or a trusted gateway.
 
 Use `--rule` to select the generated checks. Multi-request assertions (304, replay,
 payload mismatch and singleton races) run in Playwright, not Bruno. `--json` emits

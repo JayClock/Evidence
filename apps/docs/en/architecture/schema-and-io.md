@@ -25,11 +25,11 @@ This module forms the foundational `layer:schema` and `layer:io` boundary of Evi
 
 ## 1. Input & Output Contract
 
-| Boundary       | Details                                                                                                                                                                                              |
-| :------------- | :--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Inputs**     | Workspace `.evidence/model/` (`model.json`, `entities/*.json`, `relationships/*.json`, `rules/*.json`, `stories/*.json`), `.evidence/config.json`, and external JSON Patch payloads.                 |
-| **Outputs**    | Syntax- and semantics-validated `DomainModelDocument` (`schemaVersion: "13.0"`, `ruleLanguage: "CEL"`), structured path-level FM diagnostics, and deterministic path-sorted `SHA-256` model digests. |
-| **Invariants** | `evidence-schema` cannot import any upper ring (`onlyDependOnLibsWithTags: []`); `evidence-model-io` blocks symlinks escaping the workspace root.                                                    |
+| Boundary       | Details                                                                                                                                                                              |
+| :------------- | :----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Inputs**     | Workspace `.evidence/model/` (`model.json`, `entities/*.json`, `relationships/*.json`, `rules/*.json`, `stories/*.json`), `.evidence/config.json`, and external JSON Patch payloads. |
+| **Outputs**    | Syntax- and semantics-validated `DomainModelDocument` (`ruleLanguage: "CEL"`), structured path-level FM diagnostics, and deterministic path-sorted `SHA-256` model digests.          |
+| **Invariants** | `evidence-schema` cannot import any upper ring (`onlyDependOnLibsWithTags: []`); `evidence-model-io` blocks symlinks escaping the workspace root.                                    |
 
 ---
 
@@ -38,11 +38,11 @@ This module forms the foundational `layer:schema` and `layer:io` boundary of Evi
 [`libs/evidence-schema/src/index.ts`](https://github.com/JayClock/Evidence/blob/main/libs/evidence-schema/src/index.ts) separates vocabulary primitives, AST syntax, and semantic validation:
 
 1. **L0 Primitives (`primitives/`)**
-   - Identifiers & patterns: `DomainIdSchema`, `AttributeNameSchema`, `CEL_VARIABLE_PATTERN`, `MODEL_VERSION_PATTERN`.
+   - Identifiers & patterns: `DomainIdSchema`, `AttributeNameSchema`, `CEL_VARIABLE_PATTERN`.
    - Value types & HTTP schema map: `VALUE_TYPES` and `HTTP_VALUE_SCHEMAS`, ensuring consistent typing from model authoring through OpenAPI 3.1 emission.
    - Canonical serialization & patches: `prettyCanonicalJson`, `compactCanonicalJson`, and `JsonPatchSchema` (RFC 6902).
 2. **L1 Model AST (`model/`)**
-   - `DomainModelManifestSchema`: pins `schemaVersion: "13.0"`, `ruleLanguage: "CEL"`, and `entryContextRefs`.
+   - `DomainModelManifestSchema`: checks the model ID, name, `ruleLanguage: "CEL"`, and `entryContextRefs`.
    - Core collections: `EntityASTSchema` (`context`, `participant`, `role`, `evidence`), `RelationshipASTSchema` (`references`, `plays_role`), `RuleASTSchema`, and `DomainStoryASTSchema` (`primary`, `breach_branch`).
 3. **L2 Queries & Two-Stage Validation (`queries/` & `validation/`)**
    - `DomainModelDocumentSyntaxSchema` rejects unknown keys (`.strict()`);
@@ -73,4 +73,4 @@ pnpm nx build cli
 pnpm evidence inspect --workspace examples/commodity-rfp --json
 ```
 
-> Related: [`evidence-schema` Library](/en/libraries/evidence-schema) · [DSL & JSON Schemas (FM v13)](/en/reference/dsl-schema) · [Workspace Layout & Git](/en/reference/workspace-layout)
+> Related: [`evidence-schema` Library](/en/libraries/evidence-schema) · [DSL & JSON Schemas](/en/reference/dsl-schema) · [Workspace Layout & Git](/en/reference/workspace-layout)

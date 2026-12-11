@@ -1,6 +1,6 @@
 ---
-title: DSL & JSON Schemas (FM v13)
-description: Reference for FM v13 workspace AST files (model.json, entities, relationships, rules, stories, journeys) and the 8 published JSON Schema contracts.
+title: DSL & JSON Schemas
+description: Reference for FM workspace AST files (model.json, entities, relationships, rules, stories, journeys) and the 8 published JSON Schema contracts.
 docType: reference
 nxProjects:
   - evidence-schema
@@ -11,9 +11,9 @@ covers:
   - libs/evidence-schema/src/model/*.ts
 ---
 
-# DSL & JSON Schemas (FM v13)
+# DSL & JSON Schemas
 
-Evidence captures business agreements in a language-independent JSON AST (`schemaVersion: "13.0"`, `ruleLanguage: "CEL"`). All 8 official JSON Schema Draft 2020-12 specifications live in `libs/evidence-schema/schemas/`:
+Evidence captures business agreements in a language-independent JSON AST (`ruleLanguage: "CEL"`). All 8 official JSON Schema Draft 2020-12 specifications live in `libs/evidence-schema/schemas/`:
 
 - [`model.schema.json`](https://github.com/JayClock/Evidence/blob/main/libs/evidence-schema/schemas/model.schema.json)
 - [`entity.schema.json`](https://github.com/JayClock/Evidence/blob/main/libs/evidence-schema/schemas/entity.schema.json)
@@ -26,15 +26,13 @@ Evidence captures business agreements in a language-independent JSON AST (`schem
 
 ## 1. Model Manifest (`model.json`)
 
-Declares the model ID, name, version, rule language, and required verification entry contexts (`entryContextRefs`):
+Declares the model ID, name, rule language, and required verification entry contexts (`entryContextRefs`):
 
 ```json
 {
   "type": "fm_model",
-  "schemaVersion": "13.0",
   "id": "commodity-rfp",
   "name": "商品询价与订单签约",
-  "version": "1.0.0",
   "ruleLanguage": "CEL",
   "entryContextRefs": ["c4ba2d7b-cf05-58b9-95e4-d24365c36c34"]
 }

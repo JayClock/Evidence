@@ -128,7 +128,6 @@ export async function createArchitectureArtifacts(rootDir, nxGraph) {
     );
 
   const snapshot = {
-    schemaVersion: 3,
     externalDependencies: collectExternalDependencies(rootDir, nxGraph),
     project: exported.project?.id || 'evidence',
     sourceDigests: computeSourceDigests(rootDir),

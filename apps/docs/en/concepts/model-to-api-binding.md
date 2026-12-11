@@ -25,7 +25,7 @@ As long as those two translations depend on manual sync, every requirement chang
 
 Keeping Ubiquitous Language, domain models, and RESTful APIs aligned requires structural correspondence rather than naming conventions.
 
-### Step 1: Ubiquitous Language → Fulfillment Model (FM v13)
+### Step 1: Ubiquitous Language → Fulfillment Model
 
 In `examples/performance-agreement`, the domain vocabulary comes from sales KPI tracking in a CRM:
 

@@ -69,13 +69,13 @@ Projection follows a fixed order.
 - Contracts and domain anchors expose `ev:child-<segment>` read links. RFPs expose `ev:proposals`, and proposals expose `ev:contracts` for contracts signed from them. Proposal-scoped indexes contain only the contract ID and canonical `self`; full details still require a contract role.
 - A contextual `GET` pairs with the creation URI. Collections are filtered by parent instance; an uncreated singleton returns `404 resource.missing`. To confirm a pending payment, follow `ev:child-payments` from the contract, choose an `open` request, and read its `self` as the confirming party. Follow `ev:confirm-payment` from that request, not the contract.
 - A breached request links to existing compensation requests and hand-offs through `ev:remedy`. Each links back through `ev:breached-request`. Chained evidence uses `ev:downstream` and `ev:upstream` for concrete instances.
-- Acceptance v18 reads the predecessor as the acting party before a cross-role write, then follows the advertised link. A missing link fails the test; the runner does not reconstruct its URI. The suite also checks that stale or unauthorized actions are absent.
+- The acceptance runner reads the predecessor as the acting party before a cross-role write, then follows the advertised link. A missing link fails the test; the runner does not reconstruct its URI. The suite also checks that stale or unauthorized actions are absent.
 
 ---
 
 ## 5. Single contract and slice references
 
-The only entry, `openapi.json`, references separate Path Item, Schema and Example files using standard relative `$ref`s. The v2 contract index points directly to those files, original model rules and business topology IDs. Slice digests include verification inputs as well as the card.
+The only entry, `openapi.json`, references separate Path Item, Schema and Example files using standard relative `$ref`s. The contract index points directly to those files, original model rules and business topology IDs. Slice digests include verification inputs as well as the card.
 
 ## 6. Minimal Verification
 

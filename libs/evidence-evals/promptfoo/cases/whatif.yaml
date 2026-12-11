@@ -77,9 +77,9 @@
       }
     whatIf:
       {
-        flowId: subscribe-and-open,
-        storyId: subscribe-and-open,
-        stepId: bill,
+        flowId: journey-subscribe-third-party,
+        storyId: subscribe-core,
+        stepId: bill-1,
         entityId: *bill,
         triggerKind: late_confirmation,
       }

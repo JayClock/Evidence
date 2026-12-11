@@ -1,5 +1,4 @@
 {
-  "schemaVersion": 3,
   "externalDependencies": {
     "cli": {
       "dependencies": {
@@ -339,15 +338,15 @@
   },
   "project": "evidence",
   "sourceDigests": {
-    "i18n.zh-CN.json": "600fdb21863d2e5fd59169833d70dd6fbc60e1c936e1457636de0704a987a4ec",
+    "i18n.zh-CN.json": "204a2fbf03ebcda3c36bf6f5d79904eece0fac8548fe89a99b1bbe79c0ad800d",
     "likec4.config.json": "a86c4d03e9d89cc07a882a9a8e8f2bacb5807bf70a1e23fe52bb38a46b8a3efa",
-    "model-context.c4": "a3021843ec588ff7c90bde429e25d6df6ba40b4d2bf9cb013be966f3d702cb67",
-    "model-core-libs.c4": "778d4861316e41323ab77cce6e7b9c97fc5f12f7c5e866b8fb5683a4e0711355",
+    "model-context.c4": "cd2ba4484652d370003bb6e7d158b79e40bcd6318d8a44112863842950573c7b",
+    "model-core-libs.c4": "5456e48ed9d2760613057d3b58083b94c8559953e1e2d25a2df8872e12dbce4a",
     "model-desktop-libs.c4": "5b1107336e9b52d0ffbd2407552c3a4e0d16172abff025a30f628335c2812b42",
     "specification.c4": "2b00b3c182092eea5c60aea6a2aa89ccca4e5308b97a70ad36df78fde7e8692e",
-    "views.c4": "05aa833e94ca11a19aec9a6da524df1ae33f5e27a019ab4bef63b87ef8957cc0",
+    "views.c4": "4645bb47e7d755690b05a930e4d166afea524fbcb733079722ca625908744936",
     "tools/architecture/render-c4-svg.mjs": "bc8e0bac6302b8e17523cf16a6c8cc05b319a7037f940825472f2b4156fd02b8",
-    "tools/architecture/sync-architecture.mjs": "a4943cac3388a865ee8b37c593c149aa0c43a6a8cb3481f97c5106513a875c09"
+    "tools/architecture/sync-architecture.mjs": "c6eaa1243bc28a15b86b596c6a40c1eb5f9afa54dedd92e69c93ffe49b6a6185"
   },
   "views": [
     "agent-mcp",
@@ -363,7 +362,7 @@
     "Atomically writes release/, acceptance/, and workflows",
     "Authorizes the patch on the current editor revision",
     "Authors fulfillment models visually or via CLI",
-    "Builds DomainGraph & runs FM check v6 + CEL oracle",
+    "Builds DomainGraph & runs FM check + CEL oracle",
     "Builds DomainGraph and evaluates contract topology",
     "Builds What-If context for agent focus",
     "Builds What-If context for the in-memory MCP client",
@@ -480,8 +479,8 @@
     "Returns authored stories and derived negative flows",
     "Returns files + SHA-256 model digest",
     "Runs ACP sessions and model-focused turns",
-    "Runs FM check v6, key-data ledger, and composes SensorReport",
-    "Runs FM check v6, story projection, compile, and lineage",
+    "Runs FM check, key-data ledger, and composes SensorReport",
+    "Runs FM check, story projection, compile, and lineage",
     "Runs HTTP acceptance and contract diffing",
     "Runs Pi modeling provider against benchmarks",
     "Runs Pi modeling turns and serves MCP tools",
@@ -514,7 +513,7 @@
     "Uses inspector IPC ports",
     "Validates ASTs, patches, and semantics",
     "Validates FM documents and schemas",
-    "Validates FM v12 syntax & strict semantics",
+    "Validates FM syntax & strict semantics",
     "Validates and prepares PatchTransaction",
     "Validates documents and value schemas",
     "Validates manifests and model files on load",
@@ -528,20 +527,20 @@
     "Writes changed .evidence/model/*.json atomically"
   ],
   "svgDigests": {
-    "agent-mcp-en.svg": "53182146332e52721a0eb6c23f8c57384e03fe545731905c8e47f82c1906be6e",
-    "agent-mcp-zh.svg": "90433676f3bc142e769c20e0bcaba5395a2a672a5cc62df8810a7667c268b395",
-    "containers-en.svg": "f9645877615516e1d28d4ada06cfc477c8b589f03989157a9f4f270fec5d336f",
-    "containers-zh.svg": "b06df222c2f2b371f7a62114f4cb5670f6eca1bb19f7f7d6a673e36c33fa4140",
-    "core-pipeline-en.svg": "a7f9f93a539ec752f21a18ffb29bf42372ccddef298900bc55450e48abe206af",
-    "core-pipeline-zh.svg": "5a7fc7cf218eaa84ba14f0483122314468e9487929c612f7ee4cfd7e051a8fff",
+    "agent-mcp-en.svg": "20da484a26af4d0362291c1dfa82a945f37708c9e5712dd58af5b3de405d9c3d",
+    "agent-mcp-zh.svg": "0b2c50676a3e37a0880e8b698fb23ad9f3f1c60e4c4630665f2d289dd0ede362",
+    "containers-en.svg": "59d74b0f4d7bffac494606793f72301e41b34fa93aa90cac110f6d2de304be5c",
+    "containers-zh.svg": "32984524dbc797dce78ce082bd5b26fb0d8007d88190cac92f7fd1c1a96f0bc2",
+    "core-pipeline-en.svg": "7ff2845e6bd2b0480a0c69ba0d90656cd02ca8bb3a61b1fc4dc296a3b6201d42",
+    "core-pipeline-zh.svg": "09eaa77d6098f41a378f23f08c82eae95152aa6cff74a56329240fab65f8e501",
     "desktop-workbench-en.svg": "fd287b665c71f60b6b9d2bd82fc59d6d6bf15c189fbbba6b466d5883f883670c",
     "desktop-workbench-zh.svg": "f6156e4bacfc20a7f464dc06366af9fdd86a4de8abc21bee7bba98b9fcc116bd",
     "flow-desktop-mcp-write-en.svg": "bc4cb0dc2ac30863ed58507329be162bdc9d391c2bbfae5b2e0fabc178bac769",
     "flow-desktop-mcp-write-zh.svg": "d521e3e129e46499fc7fdf41c51282790d420bce4a43fd7c37fd1ae658b6e801",
-    "flow-schema-to-acceptance-en.svg": "1c92a553e9fdf54ad92d8a4979cb85a51ee74b82e1bde5aa97f4cca417e3ea38",
-    "flow-schema-to-acceptance-zh.svg": "b9ef83311385ab19dc0cd279e753db11fdcef405b0cc369ef00bbe1fac55ead6",
-    "index-en.svg": "1b3338a7f4a0811db1c09861227bbaa35393cbbe948b3846d837131ad33e7558",
-    "index-zh.svg": "3ec2d72d581ed540a6bf5477e3934d0de615f726240733416b2938222053912f"
+    "flow-schema-to-acceptance-en.svg": "f2f1310082adab647f9341474305df47dc809e0674617f79c75bc3981b33c1a9",
+    "flow-schema-to-acceptance-zh.svg": "01041c72b742723bcb273e0467fe822666d7e87148e13301c4ade3c1b952b45c",
+    "index-en.svg": "a084270711160764fdeed3fb21208e069bd554c2e789cf2b3dd8fe222bc9359a",
+    "index-zh.svg": "9c3668252f9a92fb2fd14d492bfe5de236a3a14a24b68d3e51f672f9bf9245ec"
   },
   "elements": {
     "ci-maintainer": {
@@ -1145,7 +1144,7 @@
       "source": "evidence.cli",
       "target": "evidence.libs.evidence-model-core",
       "kind": "inproc",
-      "title": "Runs FM check v6, story projection, compile, and lineage"
+      "title": "Runs FM check, story projection, compile, and lineage"
     },
     {
       "source": "evidence.cli",
@@ -2213,7 +2212,7 @@
       "source": "evidence.libs.evidence-sensors",
       "target": "evidence.libs.evidence-model-core",
       "kind": "inproc",
-      "title": "Runs FM check v6, key-data ledger, and composes SensorReport"
+      "title": "Runs FM check, key-data ledger, and composes SensorReport"
     },
     {
       "source": "evidence.libs.evidence-sensors",

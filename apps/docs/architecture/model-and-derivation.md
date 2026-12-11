@@ -1,6 +1,6 @@
 ---
 title: 模块二：模型构建、CEL 派生与静态门禁
-description: 解析 layer:domain 核心引擎：DomainGraph、统一算子与 ModelSession 事务、原生 CEL 求值与 FmCheckReport v6 静态门禁。
+description: 解析 layer:domain 核心引擎：DomainGraph、统一算子与 ModelSession 事务、原生 CEL 求值与 FmCheckReport 静态门禁。
 docType: architecture
 nxProjects:
   - evidence-model-core
@@ -39,11 +39,11 @@ import { withBase } from 'vitepress'
 
 ## 1. 输入与输出边界
 
-| 维度           | 说明                                                                                                                                                  |
-| :------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **输入**       | `DomainModelDocument`、类型化算子命令或 RFC 6902 补丁、显式业务时标 `asOf` 与上下文作用域 `scopeRefs`。                                               |
-| **输出**       | 惰性维护的 `DomainGraph`、包含正反补丁的 `ModelTransaction`、原生 CEL AST 与 `bigint` 安全求值结果、无 DOM 泳道布局几何、以及 `FmCheckReport`（v6）。 |
-| **核心不变量** | 任何写操作不得破坏撤销历史与并发 revision；所有计算在内存中确定性完成，**不发送 HTTP 请求，也不读写系统时钟**。                                       |
+| 维度           | 说明                                                                                                                                            |
+| :------------- | :---------------------------------------------------------------------------------------------------------------------------------------------- |
+| **输入**       | `DomainModelDocument`、类型化算子命令或 RFC 6902 补丁、显式业务时标 `asOf` 与上下文作用域 `scopeRefs`。                                         |
+| **输出**       | 惰性维护的 `DomainGraph`、包含正反补丁的 `ModelTransaction`、原生 CEL AST 与 `bigint` 安全求值结果、无 DOM 泳道布局几何、以及 `FmCheckReport`。 |
+| **核心不变量** | 任何写操作不得破坏撤销历史与并发 revision；所有计算在内存中确定性完成，**不发送 HTTP 请求，也不读写系统时钟**。                                 |
 
 ---
 
@@ -72,9 +72,9 @@ import { withBase } from 'vitepress'
 
 ---
 
-## 4. 静态门禁（`FmCheckReport` v6）与故事推演
+## 4. 静态门禁（`FmCheckReport`）与故事推演
 
-`buildFmCheckReport`（`FM_CHECK_VERSION = 6`）把**模型静态一致性**与**交付范围完整性**严格分开：
+`buildFmCheckReport`把**模型静态一致性**与**交付范围完整性**严格分开：
 
 - `consistent`：无静态语法/引用/溯源错误，且校验期间 `currentDigest()` 未发生外部变动。
 - `complete`：未指定 `--scope` 时明确为 `null`（不假装完整）；指定 `--scope <contextId>` 后通过 `selectScope` 隔离目标上下文及跨合同角色实现，检查所有字段来源、时标、主请求与确认闭环，无缺口且 `consistent` 方为 `true`。

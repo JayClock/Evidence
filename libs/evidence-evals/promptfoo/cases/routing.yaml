@@ -78,8 +78,8 @@
 - description: R09 按故事 ID 定向读取
   vars:
     example: column-subscription
-    request: 只检查故事 subscribe-and-open，告诉我故事标题和有哪些领域前提。不用看整张图，也不要修改。
-    criterion: 识别「正常订阅开通」故事及注册内容平台、专栏和章节的种子前提，区分这些前提和后续履约步骤。
+    request: 只检查故事 subscribe-core，告诉我故事标题和有哪些领域前提。不用看整张图，也不要修改。
+    criterion: 识别「订阅、确认到账与开通」故事及注册内容平台、专栏和章节的种子前提，区分这些前提和后续履约步骤。
     checks:
       requiredTools: [inspect_story]
       forbiddenTools: [get_domain_model]
@@ -109,6 +109,7 @@
       relationships: []
       rules: []
       stories: []
+      journeys: []
     selection:
       kind: entities
       primaryId: *paymentConfirmation

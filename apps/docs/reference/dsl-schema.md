@@ -1,6 +1,6 @@
 ---
-title: DSL 与 JSON Schema 参考（FM v13）
-description: FM v13 工作区模型源格式（model.json、entities、relationships、rules、stories、journeys）与 8 份正式 JSON Schema 契约参考。
+title: DSL 与 JSON Schema 参考
+description: FM 工作区模型源格式（model.json、entities、relationships、rules、stories、journeys）与 8 份正式 JSON Schema 契约参考。
 docType: reference
 nxProjects:
   - evidence-schema
@@ -11,9 +11,9 @@ covers:
   - libs/evidence-schema/src/model/*.ts
 ---
 
-# DSL 与 JSON Schema 参考（FM v13）
+# DSL 与 JSON Schema 参考
 
-Evidence 使用语言无关的 JSON AST 描述履约模型，当前规范版本为 `schemaVersion: "13.0"`，规则语言固定为 `CEL`。完整的 8 份正式 Schema 定义随 `libs/evidence-schema/schemas/` 发布：
+Evidence 使用语言无关的 JSON AST 描述履约模型，规则语言固定为 `CEL`。完整的 8 份正式 Schema 定义随 `libs/evidence-schema/schemas/` 发布：
 
 - [`model.schema.json`](https://github.com/JayClock/Evidence/blob/main/libs/evidence-schema/schemas/model.schema.json)
 - [`entity.schema.json`](https://github.com/JayClock/Evidence/blob/main/libs/evidence-schema/schemas/entity.schema.json)
@@ -26,15 +26,13 @@ Evidence 使用语言无关的 JSON AST 描述履约模型，当前规范版本�
 
 ## 1. 模型清单（`model.json`）
 
-声明模型标识、版本、规则语言以及核心校验入口 `entryContextRefs`（Context UUID 列表）：
+声明模型标识、名称、规则语言以及核心校验入口 `entryContextRefs`（Context UUID 列表）：
 
 ```json
 {
   "type": "fm_model",
-  "schemaVersion": "13.0",
   "id": "commodity-rfp",
   "name": "商品询价与订单签约",
-  "version": "1.0.0",
   "ruleLanguage": "CEL",
   "entryContextRefs": ["c4ba2d7b-cf05-58b9-95e4-d24365c36c34"]
 }

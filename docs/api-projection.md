@@ -1,8 +1,7 @@
-# API delivery (FM v12, projection v15)
+# API delivery
 
-FM source documents use schema version 12.0. API snapshots use schema version
-15.0. Refresh an older release snapshot with `evidence export`. Generated HTTP
-acceptance suites use version 18. The manifest records the execution tier and
+Evidence generates delivery artifacts from the workspace sources and verifies
+them byte for byte with `evidence export --verify`. The acceptance manifest records the execution tier and
 parent for each flow. Select authored flows with
 `--tier smoke --tier happy` and derived flows with
 `--tier derived_negative`. The Bruno collection places derived requests under
@@ -43,8 +42,8 @@ Remove `delivery.bruno` from old configurations and discard the retired CLI flag
 Review any hand-edited artifacts and run `evidence export` once to regenerate
 the tree with `evidence-output-digests.json` before enabling autosync.
 
-The generated contract uses OpenAPI 3.1 with the business model's version in
-`info.version`. The aggregate and all slices contain zero `x-evidence-*` extensions.
+The generated OpenAPI 3.1 contract sets the required `info.version` field to
+`0.0.0`. The aggregate and all slices contain zero `x-evidence-*` extensions.
 
 ## Business resource addresses
 
@@ -243,7 +242,7 @@ examples omit those actions. POST handlers still recheck eligibility. Story
 steps identify the breached request through `basedOn` or a path parameter's
 `stepRef`; the compiler rejects ambiguous branches.
 
-Acceptance manifests (v18) assert both required and forbidden HAL relations.
+Acceptance manifests assert both required and forbidden HAL relations.
 For a role change or newly available breach action, the compiler inserts a GET
 as the acting party before the POST. `follow-hal` fails if its link is missing;
 Bruno and the HTTP runner do not reconstruct a missing action URI. A delegated
@@ -315,7 +314,7 @@ contract. The service checks the request–result instance association.
   (evidence roles supplied via `plays_role`) and signing channels. A business
   seam is not a deployment decision; `httpAsyncAcceptance` separately marks HTTP 202.
 
-Start at `.evidence/INDEX.md` to find a v2 contract index slice. Its `refs` lead to
+Start at `.evidence/INDEX.md` to find a contract index slice. Its `refs` lead to
 an OpenAPI operation via a JSON Pointer, referenced schema units, original model
 rules, and business seam/variation IDs. Runtime-only instructions and Bruno commands
 remain in the card. Its digest covers the card, referenced contract bytes, relevant
@@ -325,19 +324,6 @@ Run `evidence diff` on the entry file or its workspace; oasdiff resolves the rel
 references. For a scoped HTTP acceptance run, use `evidence test --scope <contextId>`
 with an optional `--stub-map` of dependency context IDs to HTTP URLs. Built-in
 stubs use the same contract, bundled in memory, and the current model.
-
-### Migrating FM v11 workspaces to FM v12
-
-Update the manifest to `12.0`. Replace each removed `anchorRef` with a primary
-`references` edge to that participant with target cardinality 1..1. Reuse an
-existing edge if present. An entry that should stay top-level can declare
-`entryPlacement: "top_level"`. Keep signing references only to terminal channel
-evidence; earlier rounds remain reachable through the negotiation chain. Review
-route selections, story captures and backend request DTOs for the new entrances
-and inherited fields.
-
-Regenerate with `evidence export`. Use `evidence diff` to compare old and new entry
-files and `evidence export --verify` to check the generated tree.
 
 ## Automatic delivery sync
 

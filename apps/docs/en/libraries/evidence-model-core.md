@@ -1,6 +1,6 @@
 ---
 title: evidence-model-core Library
-description: Read-only domain graph, FM check v6, key-data lineage, diagnostics, static story projection, and in-memory model files.
+description: Read-only domain graph, FM check, key-data lineage, diagnostics, static story projection, and in-memory model files.
 docType: library
 nxProjects:
   - evidence-model-core

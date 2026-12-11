@@ -101,7 +101,7 @@ All symbols below are exported from the root entrypoint `@evidence/model-io`:
 ### 3.3 Workspace Config & Route Selection
 
 - **Shared Settings (`.evidence/config.json`)**: `DEFAULT_WORKSPACE_CONFIG`, `WORKSPACE_ACCEPTANCE_LIMITS` (`timeoutMs`: `500..120000`, `concurrency`: `1..32`), `parseWorkspaceConfig`, `readWorkspaceConfig`, `resolveWorkspaceConfig`, `writeWorkspaceConfig`, and types `WorkspaceConfig`, `ResolvedWorkspaceConfig`, `WorkspaceDeliveryConfig`, `WorkspaceAcceptanceConfig`.
-- **Route Selection (`.evidence/delivery/selection.json`)**: `parseDeliverySelection`, `readDeliverySelection`, `selectionForModelDirectory`, `ApiSelectionDocument` (`schemaVersion: '1.0'`).
+- **Route Selection (`.evidence/delivery/selection.json`)**: `parseDeliverySelection`, `readDeliverySelection`, `selectionForModelDirectory`, `ApiSelectionDocument` (`selectedOptionalRouteIds`).
 
 ### 3.4 Managed GitHub Workflows
 
@@ -117,9 +117,9 @@ This package fails closed on path traversal, invalid workspace configs, and conc
 | `WORKSPACE_UNSAFE_PATH` / `MODEL_UNSAFE_PATH`          | Target path escapes `.evidence/` or managed workflows, or traverses a symlink / non-regular entry           | Derive targets with `workspacePaths` and remove symlinks inside managed trees      |
 | `WORKSPACE_NOT_FOUND` / `WORKSPACE_NOT_INITIALIZED`    | No `.evidence/` found before reaching `.git`, or `.evidence/` exists without `model/model.json`             | Run `initializeWorkspace` or `evidence init` at the project root                   |
 | `WORKSPACE_ALREADY_EXISTS` / `WORKSPACE_NOT_DIRECTORY` | Calling `initializeWorkspace` when `.evidence/` already exists, or passing a non-directory path             | Use `openWorkspace` for existing workspaces or pass a valid directory path         |
-| `WORKSPACE_CONFIG_INVALID`                             | `.evidence/config.json` has unknown keys, `version !== 1`, out-of-range limits, or malformed JSON           | Validate with `parseWorkspaceConfig` within `WORKSPACE_ACCEPTANCE_LIMITS`          |
+| `WORKSPACE_CONFIG_INVALID`                             | `.evidence/config.json` has unknown keys, out-of-range limits, or malformed JSON                            | Validate with `parseWorkspaceConfig` within `WORKSPACE_ACCEPTANCE_LIMITS`          |
 | `WORKFLOW_NOT_MANAGED`                                 | `writeManagedFiles` encountered a workflow missing `workflowMarker`, or a filename outside `evidence-*.yml` | Preserve the leading marker line or keep custom workflows under another filename   |
-| `API_SELECTION_INVALID`                                | `delivery/selection.json` has an unsupported `schemaVersion` or malformed `selectedOptionalRouteIds`        | Validate via `parseDeliverySelection` to normalize and deduplicate route IDs       |
+| `API_SELECTION_INVALID`                                | `delivery/selection.json` has unknown fields or malformed `selectedOptionalRouteIds`                        | Validate via `parseDeliverySelection` to normalize and deduplicate route IDs       |
 
 ## 5. Development & Verification Commands
 

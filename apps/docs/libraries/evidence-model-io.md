@@ -101,7 +101,7 @@ void updateModelName(process.cwd(), 'Commodity Order v2');
 ### 3.3 工作区配置与路由选区
 
 - **共享配置（`.evidence/config.json`）**：`DEFAULT_WORKSPACE_CONFIG`、`WORKSPACE_ACCEPTANCE_LIMITS`（`timeoutMs`: `500..120000`、`concurrency`: `1..32`）、`parseWorkspaceConfig`、`readWorkspaceConfig`、`resolveWorkspaceConfig`、`writeWorkspaceConfig`；类型含 `WorkspaceConfig`、`ResolvedWorkspaceConfig`、`WorkspaceDeliveryConfig`、`WorkspaceAcceptanceConfig`。
-- **发布路由选区（`.evidence/delivery/selection.json`）**：`parseDeliverySelection`、`readDeliverySelection`、`selectionForModelDirectory`、`ApiSelectionDocument`（`schemaVersion: '1.0'`）。
+- **发布路由选区（`.evidence/delivery/selection.json`）**：`parseDeliverySelection`、`readDeliverySelection`、`selectionForModelDirectory`、`ApiSelectionDocument`（`selectedOptionalRouteIds`）。
 
 ### 3.4 受管工作流同步
 
@@ -111,15 +111,15 @@ void updateModelName(process.cwd(), 'Commodity Order v2');
 
 本包对路径逃逸、配置越界与并发竞争均采用 fail-closed 报错策略：
 
-| 错误类型 / 错误码前缀                                  | 典型触发原因                                                                                      | 修复方向                                                                   |
-| :----------------------------------------------------- | :------------------------------------------------------------------------------------------------ | :------------------------------------------------------------------------- |
-| `ModelSourceChangedError`                              | `writeModelDirectory` 校验时发现磁盘文件与 `expectedFiles` 快照不一致                             | 重新调用 `readModelDirectory` 获取最新快照与文档后再合并或重放修改         |
-| `WORKSPACE_UNSAFE_PATH` / `MODEL_UNSAFE_PATH`          | 目标路径超出 `.evidence/` / 受管工作流范围，或路径中存在符号链接、非常规文件/目录                 | 使用 `workspacePaths` 派生目标路径，移除工作区受管树内的符号链接           |
-| `WORKSPACE_NOT_FOUND` / `WORKSPACE_NOT_INITIALIZED`    | 直到仓库 `.git` 边界仍未找到 `.evidence/`，或 `.evidence/` 存在但缺少 `model/model.json`          | 先在项目根目录调用 `initializeWorkspace` 或 `evidence init` 完成初始化     |
-| `WORKSPACE_ALREADY_EXISTS` / `WORKSPACE_NOT_DIRECTORY` | 对已存在 `.evidence/` 的目录调用 `initializeWorkspace`，或传入了非目录路径                        | 改用 `openWorkspace` 打开现有工作区，或先确认目标路径为目录                |
-| `WORKSPACE_CONFIG_INVALID`                             | `.evidence/config.json` 含未知键、`version !== 1`、`timeoutMs`/`concurrency` 超出范围或 JSON 损坏 | 用 `parseWorkspaceConfig` 校验，确保取值符合 `WORKSPACE_ACCEPTANCE_LIMITS` |
-| `WORKFLOW_NOT_MANAGED`                                 | `writeManagedFiles` 遇到首行缺少 `workflowMarker` 的工作流文件，或文件名不匹配 `evidence-*.yml`   | 保留文件首行注释标记，或改名保留用户自定义工作流                           |
-| `API_SELECTION_INVALID`                                | `delivery/selection.json` 的 `schemaVersion` 非 `'1.0'` 或路由 ID 列表格式无效                    | 用 `parseDeliverySelection` 校验并输出规范化的去重排序路由列表             |
+| 错误类型 / 错误码前缀                                  | 典型触发原因                                                                                    | 修复方向                                                                   |
+| :----------------------------------------------------- | :---------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------- |
+| `ModelSourceChangedError`                              | `writeModelDirectory` 校验时发现磁盘文件与 `expectedFiles` 快照不一致                           | 重新调用 `readModelDirectory` 获取最新快照与文档后再合并或重放修改         |
+| `WORKSPACE_UNSAFE_PATH` / `MODEL_UNSAFE_PATH`          | 目标路径超出 `.evidence/` / 受管工作流范围，或路径中存在符号链接、非常规文件/目录               | 使用 `workspacePaths` 派生目标路径，移除工作区受管树内的符号链接           |
+| `WORKSPACE_NOT_FOUND` / `WORKSPACE_NOT_INITIALIZED`    | 直到仓库 `.git` 边界仍未找到 `.evidence/`，或 `.evidence/` 存在但缺少 `model/model.json`        | 先在项目根目录调用 `initializeWorkspace` 或 `evidence init` 完成初始化     |
+| `WORKSPACE_ALREADY_EXISTS` / `WORKSPACE_NOT_DIRECTORY` | 对已存在 `.evidence/` 的目录调用 `initializeWorkspace`，或传入了非目录路径                      | 改用 `openWorkspace` 打开现有工作区，或先确认目标路径为目录                |
+| `WORKSPACE_CONFIG_INVALID`                             | `.evidence/config.json` 含未知键、`timeoutMs`/`concurrency` 超出范围或 JSON 损坏                | 用 `parseWorkspaceConfig` 校验，确保取值符合 `WORKSPACE_ACCEPTANCE_LIMITS` |
+| `WORKFLOW_NOT_MANAGED`                                 | `writeManagedFiles` 遇到首行缺少 `workflowMarker` 的工作流文件，或文件名不匹配 `evidence-*.yml` | 保留文件首行注释标记，或改名保留用户自定义工作流                           |
+| `API_SELECTION_INVALID`                                | `delivery/selection.json` 含有未知字段或 `selectedOptionalRouteIds` 格式无效                    | 用 `parseDeliverySelection` 校验并输出规范化的去重排序路由列表             |
 
 ## 5. 开发与验证命令
 

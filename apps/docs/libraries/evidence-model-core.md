@@ -1,6 +1,6 @@
 ---
 title: evidence-model-core 只读领域内核
-description: 只读领域图谱、FM 检查 v6、关键数据血缘、诊断、静态故事投影与模型文件内存编解码。
+description: 只读领域图谱、FM 检查、关键数据血缘、诊断、静态故事投影与模型文件内存编解码。
 docType: library
 nxProjects:
   - evidence-model-core

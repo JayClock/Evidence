@@ -40,7 +40,7 @@ Container boundaries, library rings, and dependency edges across all 32 Nx proje
 
 - **Architecture & Pipeline Guides**: [System Architecture Overview (C4 Model)](https://jayclock.github.io/Evidence/en/architecture/) (covering Schema & IO → Model & CEL → OpenAPI 3.1 Projection → Black-Box Acceptance).
 - **C4 Model Source**: [docs/architecture/](docs/architecture/likec4.config.json) (run `npx likec4 start docs/architecture` to explore interactively).
-- **Detailed Specs & Source Index**: [Workspace Layout & Import Rules](docs/workspace-layout.md), [API Projection Spec](docs/api-projection-v6.md), [Desktop Architecture](apps/desktop/README.md), [Evaluation Guide](libs/evidence-evals/README.md), and [Source Wiki](openwiki/quickstart.md). Source code and tests remain the authoritative specification.
+- **Detailed Specs & Source Index**: [Workspace Layout & Import Rules](docs/workspace-layout.md), [API Projection Spec](docs/api-projection.md), [Desktop Architecture](apps/desktop/README.md), [Evaluation Guide](libs/evidence-evals/README.md), and [Source Wiki](openwiki/quickstart.md). Source code and tests remain the authoritative specification.
 
 ---
 

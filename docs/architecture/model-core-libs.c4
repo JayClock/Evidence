@@ -4,7 +4,7 @@ model {
     evidence-schema = component 'evidence-schema' {
       #layer-schema
       technology 'TypeScript / Zod / canonical JSON'
-      summary 'FM v12 AST schemas, syntax & strict semantic validators, primitives, and domain queries'
+      summary 'FM AST schemas, syntax & strict semantic validators, primitives, and domain queries'
       metadata {
         nxProject 'evidence-schema'
         layer 'schema'
@@ -30,7 +30,7 @@ model {
     evidence-model-core = component 'evidence-model-core' {
       #layer-domain
       technology 'TypeScript / CEL'
-      summary 'Read-only DomainGraph with a channel negotiation DAG, FM check v6, key data, and static story projections'
+      summary 'Read-only DomainGraph with a channel negotiation DAG, FM check, key data, and static story projections'
       metadata {
         nxProject 'evidence-model-core'
         layer 'domain'
@@ -199,7 +199,7 @@ model {
       }
       -[inproc]-> evidence.libs.evidence-acceptance 'Checks contract compatibility and suite readiness'
       -[inproc]-> evidence.libs.evidence-api 'Inspects API projection diagnostics and network'
-      -[inproc]-> evidence.libs.evidence-model-core 'Runs FM check v6, key-data ledger, and composes SensorReport'
+      -[inproc]-> evidence.libs.evidence-model-core 'Runs FM check, key-data ledger, and composes SensorReport'
       -[testdep]-> evidence.libs.evidence-model-session 'Builds edited model snapshots for sensor tests'
       -[inproc]-> evidence.libs.evidence-model-io 'Reads saved workspace models on disk'
       -[inproc]-> evidence.libs.evidence-schema 'Maps FM diagnostics and schema locations'
@@ -249,7 +249,7 @@ model {
   evidence.cli -[inproc]-> evidence.libs.evidence-acceptance-compiler 'Shares tier and rule names for filters and reports'
   evidence.cli -[inproc]-> evidence.libs.evidence-delivery-pipeline 'Scaffolds workspaces and publishes or verifies deliverables'
   evidence.cli -[testdep]-> evidence.libs.evidence-fulfillment 'Checks offline rehearsal in CLI story tests'
-  evidence.cli -[inproc]-> evidence.libs.evidence-model-core 'Runs FM check v6, story projection, compile, and lineage'
+  evidence.cli -[inproc]-> evidence.libs.evidence-model-core 'Runs FM check, story projection, compile, and lineage'
   evidence.cli -[inproc]-> evidence.libs.evidence-model-io 'Discovers workspaces and writes derived files'
   evidence.cli -[inproc]-> evidence.libs.evidence-schema 'Validates FM documents and schemas'
 
