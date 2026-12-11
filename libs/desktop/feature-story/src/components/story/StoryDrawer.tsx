@@ -164,6 +164,11 @@ export const StoryDrawer = ({
                   >
                     <span className="min-w-0 flex-1 wrap-anywhere">
                       {act.storyTitle}
+                      {act.instanceLabel && (
+                        <span className="block text-muted-foreground">
+                          {act.instanceLabel}
+                        </span>
+                      )}
                     </span>
                     {act.alias && <Badge variant="outline">{act.alias}</Badge>}
                     <span className="shrink-0 text-muted-foreground">
@@ -270,10 +275,11 @@ export const StoryDrawer = ({
             </summary>
             <ul className="mt-1 list-disc space-y-1 ps-4">
               {playback.projection.prerequisiteFacts.map(
-                ({ storyId, title, alias, receipts, steps }) => (
+                ({ storyId, title, alias, instanceLabel, receipts, steps }) => (
                   <li key={alias ?? storyId} className="wrap-anywhere">
                     {title}
-                    {alias ? `（${alias}）` : ''} ·{' '}
+                    {alias ? `（${alias}）` : ''}
+                    {instanceLabel ? ` · ${instanceLabel}` : ''} ·{' '}
                     {steps?.length && onOpenPrerequisite
                       ? steps.map(({ stepId, label }) => (
                           <Button

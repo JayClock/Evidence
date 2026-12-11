@@ -165,6 +165,7 @@ export {
   type StoryFactOrigin,
   type StoryCallFrame,
   storyLineageSteps,
+  storyRehearsalValues,
   canonicalStepRef,
 } from './queries/storyLineage.js';
 export {

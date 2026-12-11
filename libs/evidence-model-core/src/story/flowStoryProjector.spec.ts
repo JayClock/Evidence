@@ -752,8 +752,22 @@ it('groups interleaved calls by Journey instance without reordering playback', a
   expect(
     acts
       .filter(({ storyId }) => storyId === 'subscribe-core')
-      .map(({ alias }) => alias),
-  ).toEqual(['sub1', 'sub2']);
+      .map(({ alias, instanceLabel }) => [alias, instanceLabel]),
+  ).toEqual([
+    ['sub1', '第一位订阅读者'],
+    ['sub2', '第二位订阅读者'],
+  ]);
+  const signings = trace.steps.filter(({ stepId }) => stepId === 'subscribe-1');
+  expect(signings.map(({ asOf, values }) => [asOf, values.signed_at])).toEqual([
+    ['2026-08-10T09:00:00Z', '2026-08-10T09:00:00Z'],
+    ['2026-08-12T09:00:00Z', '2026-08-12T09:00:00Z'],
+  ]);
+  expect(signings[0]?.values.id).not.toBe(signings[1]?.values.id);
+  expect(
+    trace.steps
+      .filter(({ stepId }) => stepId === 'deducted-1')
+      .map(({ asOf }) => asOf),
+  ).toEqual(['2026-08-10T09:30:00Z', '2026-08-12T09:30:00Z']);
   expect(
     acts.filter(({ storyId }) => storyId === 'prepaid-deduct'),
   ).toHaveLength(2);

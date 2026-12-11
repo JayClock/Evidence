@@ -37,6 +37,7 @@ export interface AsyncPollSpec extends Readonly<HypermediaRequirements> {
 }
 
 export interface AcceptanceStep extends HypermediaRequirements {
+  instanceLabel?: string;
   ref: string;
   contextRef: string;
 

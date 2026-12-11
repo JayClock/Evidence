@@ -2,9 +2,11 @@ import { describe, expect, it } from 'vitest';
 import { loadFixtureModel } from '../../tests/support/fixtures.js';
 import {
   resolveJourneyLineage,
+  storyRehearsalValues,
   strictValidateDomainModel,
   type DomainJourneyAST,
   type DomainStoryAST,
+  type StoryPrerequisite,
 } from '../index.js';
 
 const fixture = loadFixtureModel();
@@ -88,7 +90,87 @@ const model = (composition = journey) => ({
   journeys: [composition],
 });
 
+function withInstanceOverrides(
+  instanceOverrides: StoryPrerequisite['instanceOverrides'],
+) {
+  const document = model();
+  document.stories = document.stories.map((story) =>
+    story.id === customer.id
+      ? {
+          ...story,
+          prerequisites: [
+            { storyId: channel.id, alias: 'channel', instanceOverrides },
+          ],
+        }
+      : story,
+  );
+  return document;
+}
+
 describe('journey lineage', () => {
+  it('applies instance parameters to the substituted prerequisite and keeps authored facts unchanged', () => {
+    const document = withInstanceOverrides({
+      label: '提前报价',
+      timeShift: '-P1D',
+      steps: {
+        quote: {
+          asOf: '2026-03-30T14:00:00Z',
+          values: { unit_price_minor_units: 900 },
+        },
+      },
+    });
+    expect(strictValidateDomainModel(document).issues).toEqual([]);
+    const {
+      steps: [instance],
+    } = resolveJourneyLineage(document, journey.id);
+    expect(instance).toMatchObject({
+      ref: 'channel#quote',
+      instanceLabel: '提前报价',
+      step: { asOf: '2026-03-30T14:00:00Z' },
+    });
+    expect(storyRehearsalValues(instance!, quote, document.rules)).toEqual({
+      unit_price_minor_units: 900,
+    });
+    expect(document.stories[1]?.steps[0]?.values).toEqual({});
+  });
+
+  it('rejects an instance clock later than its downstream fact', () => {
+    const document = withInstanceOverrides({ timeShift: '+PT1H' });
+    expect(() => resolveJourneyLineage(document, journey.id)).toThrow(
+      /channel#quote.+customer#pay/u,
+    );
+    expect(
+      strictValidateDomainModel(document).issues.map(({ message }) => message),
+    ).toEqual(
+      expect.arrayContaining([
+        expect.stringContaining('after applying the rehearsal clock'),
+      ]),
+    );
+  });
+
+  it('rejects an override of a CEL-derived field and a step outside the replay', () => {
+    const document = withInstanceOverrides({
+      steps: { quote: { values: { unit_price_minor_units: 100 } } },
+    });
+    const attribute = document.entities
+      .find(({ id }) => id === quote.id)!
+      .attributes!.find(({ name }) => name === 'unit_price_minor_units')!;
+    attribute.derivedByRuleRef = document.rules[0]!.id;
+    expect(
+      strictValidateDomainModel(document).issues.map(({ message }) => message),
+    ).toEqual(
+      expect.arrayContaining([
+        expect.stringContaining("cannot override 'unit_price_minor_units'"),
+      ]),
+    );
+    const unknown = withInstanceOverrides({
+      steps: { missing: { asOf: now } },
+    });
+    expect(() => resolveJourneyLineage(unknown, journey.id)).toThrow(
+      /unknown story instance step 'channel#missing'/u,
+    );
+  });
+
   it('retains the prerequisite alias, isolates repeated calls, and redirects dependencies and captures', () => {
     expect(strictValidateDomainModel(model()).issues).toEqual([]);
     const { steps } = resolveJourneyLineage(model(), journey.id);

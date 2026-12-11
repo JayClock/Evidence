@@ -140,6 +140,7 @@ const manifest = z.strictObject({
             .array(
               z.strictObject({
                 ref: z.string().min(1),
+                instanceLabel: name.optional(),
                 contextRef: name,
 
                 navigation,

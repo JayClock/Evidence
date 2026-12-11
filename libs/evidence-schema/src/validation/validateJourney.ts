@@ -5,14 +5,31 @@ import {
   JourneyLineageError,
 } from '../queries/journeyLineage.js';
 import { addIssue } from './modelIndex.js';
+import { validateStoryInstanceValues } from './validateStory.js';
 
 export function validateJourneys(
   document: DomainModelDocument,
   ctx: RefinementCtx,
 ): void {
+  const entities = new Map(
+    document.entities.map((entity) => [entity.id, entity]),
+  );
   for (const [index, journey] of document.journeys.entries()) {
     try {
       const { steps } = expandJourney(document, journey);
+      validateStoryInstanceValues(
+        steps,
+        document,
+        entities,
+        (code, path, message) =>
+          addIssue(
+            ctx,
+            code,
+            ['journeys', index, 'rootStoryId', ...path],
+            message,
+            journey.id,
+          ),
+      );
       for (const [ruleIndex, rule] of document.rules.entries()) {
         for (const [exampleIndex, example] of (
           rule.counterexamples ?? []

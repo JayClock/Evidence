@@ -344,7 +344,13 @@ export function renderBruno(
         );
       files[brunoRequestPath(folder, stepIndex, step.ref)] = jsonToBruV2({
         meta: {
-          name: inline(step.ref, 'step name', step.ref),
+          name: inline(
+            step.instanceLabel
+              ? `${step.instanceLabel} · ${step.ref}`
+              : step.ref,
+            'step name',
+            step.ref,
+          ),
           type: 'http',
           seq: stepIndex + 1,
         },

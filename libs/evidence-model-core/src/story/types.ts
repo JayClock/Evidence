@@ -103,6 +103,7 @@ export interface StoryScene {
   readonly stepId: string;
   readonly origin: StoryFactOrigin;
   readonly prerequisiteAlias?: string;
+  readonly instanceLabel?: string;
   readonly contextLabel?: string;
   readonly localStepIndex?: number;
   readonly stepHash: string;
@@ -124,6 +125,7 @@ export interface StoryPrerequisiteFacts {
   readonly storyId: string;
   readonly title: string;
   readonly alias?: string;
+  readonly instanceLabel?: string;
   readonly receipts: readonly string[];
   readonly steps?: readonly { stepId: string; label: string }[];
 }
@@ -133,6 +135,7 @@ export interface StoryActSummary {
   readonly storyId: string;
   readonly storyTitle: string;
   readonly alias?: string;
+  readonly instanceLabel?: string;
   readonly contextRef?: string;
   readonly contextLabel?: string;
   readonly root: boolean;

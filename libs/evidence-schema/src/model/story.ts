@@ -74,11 +74,43 @@ export const StoryExpectationSchema = JsonObjectSchema.refine(
   'expect keys must be JSONPath expressions',
 );
 
-export const StoryPrerequisiteSchema = z.strictObject({
-  storyId: DomainIdSchema,
-  stepId: StoryStepIdSchema.optional(),
-  alias: StoryStepIdSchema.optional(),
+/** Fixed-duration shifts of the rehearsal clock, in days and time units. */
+export const StoryTimeShiftPattern =
+  /^([+-]?)P(?=\d+D|T\d)(?:(\d+)D)?(?:T(?=\d)(?:(\d+)H)?(?:(\d+)M)?(?:(\d+(?:\.\d{1,3})?)S)?)?$/u;
+
+const StoryInstanceOverridesSchema = z.strictObject({
+  label: z
+    .string()
+    .trim()
+    .regex(/^(?!''')[^\r\n\t\u2028\u2029]+$/u)
+    .optional(),
+  timeShift: z.string().regex(StoryTimeShiftPattern).optional(),
+  steps: z
+    .record(
+      StoryStepIdSchema,
+      z.strictObject({
+        asOf: TimestampSchema.optional(),
+        values: JsonObjectSchema.optional(),
+      }),
+    )
+    .optional(),
 });
+
+export const StoryPrerequisiteSchema = z
+  .strictObject({
+    storyId: DomainIdSchema,
+    stepId: StoryStepIdSchema.optional(),
+    alias: StoryStepIdSchema.optional(),
+    instanceOverrides: StoryInstanceOverridesSchema.optional(),
+  })
+  .superRefine(({ alias, instanceOverrides }, ctx) => {
+    if (instanceOverrides && !alias)
+      ctx.addIssue({
+        code: 'custom',
+        path: ['alias'],
+        message: 'instance overrides require an alias',
+      });
+  });
 export type StoryPrerequisite = z.infer<typeof StoryPrerequisiteSchema>;
 
 /** One Domain Storytelling sentence bound to formal evidence facts and HTTP assertions. */

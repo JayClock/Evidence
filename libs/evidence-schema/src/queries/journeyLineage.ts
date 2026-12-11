@@ -2,7 +2,9 @@ import type { DomainModelDocument } from '../model/document.js';
 import type { DomainJourneyAST, JourneyRoleBinding } from '../model/journey.js';
 import { isAllowedPlaysRoleEndpoints } from '../validation/validateRelationship.js';
 import {
+  applyStoryRehearsal,
   canonicalStepRef,
+  findRehearsalClockConflict,
   storyLineage,
   type OwnedStoryStep,
   type OwnedStoryFixture,
@@ -132,6 +134,9 @@ export function expandJourney(
     stack: readonly StoryCallFrame[],
     inputs: ReadonlyMap<string, ProvidedFact>,
     path: (string | number)[],
+    timeShiftMs = 0,
+    instanceLabel?: string,
+    replayInputsChanged = false,
   ) {
     if (active.has(storyId))
       throw new JourneyLineageError(
@@ -170,7 +175,24 @@ export function expandJourney(
     fixtures.push(...lineage.fixtures.map(owner));
     const ancestors = new Set(active);
     active.add(storyId);
-    for (const fact of lineage.steps) {
+    for (const original of lineage.steps) {
+      let fact = original;
+      if (fact.origin === 'local' && (replayInputsChanged || instanceLabel)) {
+        try {
+          fact = {
+            ...fact,
+            ...applyStoryRehearsal(
+              fact.step,
+              timeShiftMs,
+              undefined,
+              replayInputsChanged,
+            ),
+            instanceLabel,
+          };
+        } catch (error) {
+          throw new JourneyLineageError(path, String(error));
+        }
+      }
       const owned = owner(fact);
       if (ancestors.has(fact.storyId))
         throw new JourneyLineageError(
@@ -265,6 +287,9 @@ export function expandJourney(
         ],
         inputFacts,
         bindingPath,
+        fact.rehearsal?.timeShiftMs,
+        fact.instanceLabel,
+        fact.rehearsal !== undefined,
       );
       if (fact.storyId !== storyId) active.delete(fact.storyId);
       const returned = seen.get(
@@ -282,6 +307,9 @@ export function expandJourney(
   }
 
   expand(root.id, '', [], new Map(), ['rootStoryId']);
+  const clockConflict = findRehearsalClockConflict(steps);
+  if (clockConflict)
+    throw new JourneyLineageError(['rootStoryId'], clockConflict);
   for (const [ref, { index }] of bindings)
     if (!used.has(ref))
       throw new JourneyLineageError(

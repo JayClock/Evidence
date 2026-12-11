@@ -13,6 +13,51 @@ import { projectAcceptanceTests } from '@evidence/acceptance-compiler';
 import { renderBruno } from './brunoRenderer.js';
 import { renderAcceptanceSuite } from '../suiteRenderer.js';
 
+it('exports two complete subscription rehearsals with their own Bruno clocks and labels', async () => {
+  const { document, issues } = await readModelDirectory(
+    `${exampleRoot('column-subscription')}/.evidence/model`,
+  );
+  expect(issues).toEqual([]);
+  const projection = projectAcceptanceTests(
+    document,
+    undefined,
+    'journey-monthly-royalty',
+  );
+  const [flow] = projection.flows;
+  expect(flow?.steps.map(({ ref }) => ref)).toContain(
+    'monthly-author-royalty#settle-royalty',
+  );
+  expect(
+    flow?.steps
+      .filter(({ ref }) => ref.endsWith('#subscribe-1'))
+      .map(({ asOf, instanceLabel }) => [asOf, instanceLabel]),
+  ).toEqual([
+    ['2026-08-10T09:00:00Z', '第一位订阅读者'],
+    ['2026-08-12T09:00:00Z', '第二位订阅读者'],
+  ]);
+  const files = renderBruno(projection);
+  for (const [alias, label, day] of [
+    ['sub1', '第一位订阅读者', '10'],
+    ['sub2', '第二位订阅读者', '12'],
+  ]) {
+    const request = Object.values(files).find((body) =>
+      body.includes(`name: ${label} · ${alias}#subscribe-1`),
+    );
+    const clock = request?.match(
+      /^ {2}x-evidence-asof: \{\{(asOf_\d+)\}\}$/mu,
+    )?.[1];
+    expect(clock).toBeDefined();
+    expect(bruToEnvJsonV2(files['environments/test.bru']!)).toMatchObject({
+      variables: expect.arrayContaining([
+        expect.objectContaining({
+          name: clock,
+          value: `2026-08-${day}T09:00:00Z`,
+        }),
+      ]),
+    });
+  }
+});
+
 it('renders a deterministic native collection with ordered requests, tags and isolated captures', () => {
   const projection = projectAcceptanceTests(
     createAcceptanceModel(),

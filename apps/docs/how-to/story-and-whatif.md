@@ -26,6 +26,7 @@ import { withBase } from 'vitepress'
 - 用 `primaryContextRef` 锚定单个合同或签约前上下文。故事从该段的首份跨角色凭证起步。用 `fixtures` 声明既有领域资源，可通过 `pathParameters` 引用资源 ID。
 - `activity` 写简短动词，`workObjectRef` 引用具体凭证或本地 `role.evidence` 槽位。旁白以实际 `values` 和 `basedOn` 为依据，可复用步骤避免「首位」「首笔」等单次序数词。
 - 用 `prerequisites` 引用已完成的前置工作，重复实例使用不同 `alias`，例如 `sub1#paid-1`。本合同异常从 `forkedFrom` 接续，跨合同补救独立建故事并引用上游违约凭证。
+- 在带 `alias` 的前置引用上用 `instanceOverrides.label` 显示业务称呼。`timeShift`（如 `+P2D`）以固定的天、小时、分钟或秒平移该实例和委托实现的演练时钟。`steps` 以原故事的步骤 ID 为键，可为单步指定绝对 `asOf` 或自由输入 `values`。覆写后的时点须满足凭证依赖顺序。验收编译按新样本重新计算 CEL 派生字段，旁白用适用于各实例的措辞。
 - 中途委托在调用方写本地 `role.evidence` 槽位步，支撑故事用 `inputs` 声明收到的凭证。在 `journeys/*.json` 设置 `rootStoryId`，在 `roleBindings` 为槽位绑定 `providerStoryId`、`returnStepId` 和 `inputBindings`。返回凭证通过 `plays_role` 扮演槽位。切换前置渠道时使用 `prerequisiteOverrides`。
 - HTTP 拒收由验收层自动派生。CEL 资格、数值门槛等反例在相应规则的 `counterexamples` 中声明。
 

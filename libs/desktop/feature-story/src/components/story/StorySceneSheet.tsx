@@ -110,7 +110,14 @@ export const StorySceneSheet = ({
           ) : null}
         </h3>
         {scene.prerequisiteAlias && (
-          <Badge variant="outline">{scene.prerequisiteAlias}</Badge>
+          <div className="flex flex-wrap items-baseline gap-1.5">
+            <Badge variant="outline">{scene.prerequisiteAlias}</Badge>
+            {scene.instanceLabel && (
+              <span className="text-muted-foreground">
+                {scene.instanceLabel}
+              </span>
+            )}
+          </div>
         )}
         {timing.rawIso ? (
           <time

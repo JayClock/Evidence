@@ -114,8 +114,12 @@ function renderScene(
     );
 }
 
-const actTitle = ({ storyTitle, alias }: StoryActSummary) =>
-  alias ? `${storyTitle}（${alias}）` : storyTitle;
+const actTitle = ({ storyTitle, alias, instanceLabel }: StoryActSummary) => {
+  const qualifiers = [alias, instanceLabel].filter(Boolean);
+  return qualifiers.length
+    ? `${storyTitle}（${qualifiers.join(' · ')}）`
+    : storyTitle;
+};
 
 function renderJourneyActs(
   lines: string[],
@@ -218,8 +222,8 @@ export function renderStoryMarkdown(
           '<summary>前置事实摘要</summary>',
           '',
           ...story.prerequisiteFacts.map(
-            ({ title, alias, receipts }) =>
-              `- ${markdown(title)}${alias ? `（${markdown(alias)}）` : ''} · ${receipts.map(markdown).join('、')}`,
+            ({ title, alias, instanceLabel, receipts }) =>
+              `- ${markdown(title)}${alias ? `（${markdown(alias)}）` : ''}${instanceLabel ? ` · ${markdown(instanceLabel)}` : ''} · ${receipts.map(markdown).join('、')}`,
           ),
           '',
           '</details>',

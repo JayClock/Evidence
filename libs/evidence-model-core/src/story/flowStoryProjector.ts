@@ -311,6 +311,7 @@ function projectJourneyActs(
       storyId: first.storyId,
       storyTitle: titles.get(first.storyId) ?? first.storyId,
       alias: first.prerequisiteAlias,
+      ...(first.instanceLabel && { instanceLabel: first.instanceLabel }),
       contextRef: first.contextRef,
       contextLabel: scenes.get(first.sequence)?.contextLabel,
       root: first.origin === 'local',
@@ -411,6 +412,7 @@ export const projectStoryFacts = (
       storyId: string;
       title: string;
       alias?: string;
+      instanceLabel?: string;
       receipts: string[];
       steps: { stepId: string; label: string }[];
     }
@@ -435,6 +437,7 @@ export const projectStoryFacts = (
         graph?.document.stories.find(({ id }) => id === storyId)?.title ??
         storyId,
       ...(alias && { alias }),
+      ...(last?.instanceLabel && { instanceLabel: last.instanceLabel }),
       receipts: [...new Set(keys.map(({ entityLabel }) => entityLabel))],
       steps: keys.map(({ stepId, entityLabel }) => ({
         stepId,
@@ -621,6 +624,7 @@ export const projectStoryFacts = (
         ...(step.prerequisiteAlias && {
           prerequisiteAlias: step.prerequisiteAlias,
         }),
+        ...(step.instanceLabel && { instanceLabel: step.instanceLabel }),
         ...(step.contextRef && {
           contextLabel: graph?.getEntity(step.contextRef)?.label,
         }),

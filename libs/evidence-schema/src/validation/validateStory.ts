@@ -11,7 +11,11 @@ import { isStoryWorkObject } from '../queries/storyWorkObject.js';
 import { type StoryFixtureAST, type StoryStepAST } from '../model/story.js';
 import {
   buildStoryDependencyGraph,
+  findRehearsalClockConflict,
+  isStoryRehearsalInput,
   storyLineage,
+  storyRehearsalValues,
+  type OwnedStoryStep,
 } from '../queries/storyLineage.js';
 import {
   channelSubjectInputs,
@@ -70,6 +74,39 @@ function isEarlier(
     !target.asOf ||
     Date.parse(source.asOf) <= Date.parse(target.asOf)
   );
+}
+
+export function validateStoryInstanceValues(
+  steps: readonly OwnedStoryStep[],
+  document: DomainModelDocument,
+  entities: ReadonlyMap<string, EntityAST>,
+  report: Report,
+): void {
+  for (const fact of steps) {
+    const { ref, step, rehearsal } = fact;
+    const entity = entities.get(step.workObjectRef);
+    if (!rehearsal || !entity) continue;
+    const reportValue: Report = (code, path, message) =>
+      report(code, path, `story instance '${ref}': ${message}`);
+    try {
+      storyRehearsalValues(fact, entity, document.rules);
+    } catch (error) {
+      reportValue('story.value', ['asOf'], String(error));
+    }
+    const values = rehearsal.values;
+    if (!values) continue;
+    validateValues(entity, values, reportValue);
+    for (const name of Object.keys(values)) {
+      const attribute = entity.attributes?.find((item) => item.name === name);
+      if (!attribute) continue;
+      if (!isStoryRehearsalInput(entity, attribute, document.rules))
+        reportValue(
+          'story.value',
+          ['values', name],
+          `cannot override '${name}': expected a free input field`,
+        );
+    }
+  }
 }
 
 export function validateStories(
@@ -146,6 +183,16 @@ export function validateStories(
       );
       continue;
     }
+    const clockConflict = findRehearsalClockConflict(lineage.steps);
+    if (clockConflict)
+      report('story.dependency', ['prerequisites'], clockConflict);
+    validateStoryInstanceValues(
+      lineage.steps,
+      document,
+      entities,
+      (code, path, message) =>
+        report(code, ['prerequisites', ...path], message),
+    );
     const stepRefs = new Set(lineage.steps.map(({ ref }) => ref));
     const preceding = new Map<string, StoryStepAST | StoryFixtureAST>();
     for (const { origin, fixture, ref, resolveRef } of lineage.fixtures) {

@@ -3,6 +3,7 @@ import {
   equalJsonData,
   isStoryWorkObject,
   storyLineage,
+  storyRehearsalValues,
   resolveJourneyLineage,
   type StoryCallFrame,
   buildStoryDependencyGraph,
@@ -10,6 +11,8 @@ import {
   type DomainModelDocument,
   type StoryFixtureAST,
   type StoryStepAST,
+  type EntityAST,
+  type RuleAST,
 } from '@evidence/schema';
 import { storyStepInstanceId } from './storyStepInstanceId.js';
 import { digestOf } from '../validation/modelDigest.js';
@@ -49,6 +52,7 @@ export interface ResolvedStoryStep extends StoryStepAST {
   ref: string;
   origin: StoryFactOrigin;
   prerequisiteAlias?: string;
+  instanceLabel?: string;
 }
 
 export interface ResolvedStoryFixture extends StoryFixtureAST {
@@ -92,7 +96,11 @@ function replaceReplayIds(
   return value;
 }
 
-function expand(lineage: ReturnType<typeof storyLineage>): {
+function expand(
+  lineage: ReturnType<typeof storyLineage>,
+  entities: ReadonlyMap<string, EntityAST>,
+  rules: readonly RuleAST[],
+): {
   steps: ResolvedStoryStep[];
   fixtures: ResolvedStoryFixture[];
 } {
@@ -165,42 +173,48 @@ function expand(lineage: ReturnType<typeof storyLineage>): {
       ids.set(value, replayIdByRef.get(ref)?.[1] ?? value);
     return ids;
   };
-  const steps = lineage.steps.map(({ step, resolveRef, ...owner }, index) => {
-    const resolve = (ref: string) =>
-      redirects.get(resolveRef(ref)) ?? resolveRef(ref);
-    const dependencies = (step.basedOn ?? []).map(resolve);
-    const pathParameters =
-      step.pathParameters &&
-      canonicalPathParameters(resolve, step.pathParameters);
-    dependenciesByRef.set(owner.ref, [
-      ...dependencies,
-      ...Object.values(pathParameters ?? {}).map(({ stepRef }) => stepRef),
-    ]);
-    const values = step.values ?? {};
-    if (owner.prerequisiteAlias && typeof values.id === 'string')
-      replayIdByRef.set(owner.ref, [
-        values.id,
-        storyStepInstanceId(owner.ref, {}),
+  const steps = lineage.steps.map(
+    ({ step, resolveRef, rehearsal, ...owner }, index) => {
+      const resolve = (ref: string) =>
+        redirects.get(resolveRef(ref)) ?? resolveRef(ref);
+      const dependencies = (step.basedOn ?? []).map(resolve);
+      const pathParameters =
+        step.pathParameters &&
+        canonicalPathParameters(resolve, step.pathParameters);
+      dependenciesByRef.set(owner.ref, [
+        ...dependencies,
+        ...Object.values(pathParameters ?? {}).map(({ stepRef }) => stepRef),
       ]);
-    const ids = idsFor(owner.ref, values.id);
-    return {
-      ...structuredClone(step),
-      ...owner,
-      sequence: index + 1,
-      values: replaceReplayIds(
-        structuredClone(values),
-        ids,
-      ) as StoryStepAST['values'],
-      basedOn: dependencies,
-      ...(step.expect && {
-        expect: replaceReplayIds(
-          structuredClone(step.expect),
+      const values = storyRehearsalValues(
+        { step, rehearsal },
+        entities.get(step.workObjectRef),
+        rules,
+      );
+      if (owner.prerequisiteAlias && typeof values.id === 'string')
+        replayIdByRef.set(owner.ref, [
+          values.id,
+          storyStepInstanceId(owner.ref, {}),
+        ]);
+      const ids = idsFor(owner.ref, values.id);
+      return {
+        ...structuredClone(step),
+        ...owner,
+        sequence: index + 1,
+        values: replaceReplayIds(
+          structuredClone(values),
           ids,
-        ) as StoryStepAST['expect'],
-      }),
-      ...(pathParameters && { pathParameters }),
-    };
-  });
+        ) as StoryStepAST['values'],
+        basedOn: dependencies,
+        ...(step.expect && {
+          expect: replaceReplayIds(
+            structuredClone(step.expect),
+            ids,
+          ) as StoryStepAST['expect'],
+        }),
+        ...(pathParameters && { pathParameters }),
+      };
+    },
+  );
   return { steps, fixtures };
 }
 
@@ -210,9 +224,15 @@ export const resolveStory = (model: DomainModelDocument, storyId: string) =>
       new Map(model.stories.map((story) => [story.id, story])),
       storyId,
     ),
+    new Map(model.entities.map((entity) => [entity.id, entity])),
+    model.rules,
   );
 export const resolveJourney = (model: DomainModelDocument, journeyId: string) =>
-  expand(resolveJourneyLineage(model, journeyId));
+  expand(
+    resolveJourneyLineage(model, journeyId),
+    new Map(model.entities.map((entity) => [entity.id, entity])),
+    model.rules,
+  );
 export const resolveStorySteps = (
   model: DomainModelDocument,
   storyId: string,
@@ -246,7 +266,11 @@ export function resolveStoryTraces(
     flowId: story.id,
     title: story.title,
     journey: false,
-    resolved: expand(storyLineage(stories, story.id, graph)),
+    resolved: expand(
+      storyLineage(stories, story.id, graph),
+      entities,
+      model.rules,
+    ),
   }));
   for (const journey of model.journeys) {
     const story = stories.get(journey.rootStoryId);
@@ -257,7 +281,11 @@ export function resolveStoryTraces(
         flowId: journey.id,
         title: journey.title,
         journey: true,
-        resolved: resolveJourney(model, journey.id),
+        resolved: expand(
+          resolveJourneyLineage(model, journey.id),
+          entities,
+          model.rules,
+        ),
       });
     } catch {
       // Invalid drafts still expose their individual stories for editing.
@@ -325,6 +353,7 @@ export function resolveStoryTraces(
         ref: step.ref,
         origin: step.origin,
         prerequisiteAlias: step.prerequisiteAlias,
+        ...(step.instanceLabel && { instanceLabel: step.instanceLabel }),
         stepHash: computeStepHash(input),
         entityLabel: entity.label,
         contextRef: entity.contextRef,

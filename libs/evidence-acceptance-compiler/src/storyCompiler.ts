@@ -34,7 +34,7 @@ interface Case {
   ref: string;
   source: Pick<
     BoundStoryStep['source'],
-    'values' | 'pathParameters' | 'expect' | 'actorRef'
+    'values' | 'pathParameters' | 'expect' | 'actorRef' | 'instanceLabel'
   > & { asOf: string };
   status: number;
   route: DeliveryRoute;
@@ -565,6 +565,7 @@ function projectStoryInternal(
     const responseSchemaRef = responseSchemaOf(route.entityKey);
     const step: AcceptanceStep = {
       ref,
+      ...(test.instanceLabel && { instanceLabel: test.instanceLabel }),
       contextRef: route.contextRef,
 
       route,
