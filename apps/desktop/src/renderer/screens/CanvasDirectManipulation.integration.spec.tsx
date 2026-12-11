@@ -239,10 +239,18 @@ describe('direct manipulation in the desktop editor', () => {
     const api = readyProject(derivedModel);
     render(editor);
     await readyCanvas();
-    fireEvent.click(
-      screen.getByRole('button', { name: '交付请求（履约请求）' }),
-    );
-    fireEvent.click(screen.getByRole('button', { name: '画布工程透视' }));
+    const canvas = within(screen.getByLabelText('履约模型画布'));
+    const requestNode = () =>
+      canvas.getByRole('button', { name: '交付请求（履约请求）' });
+    fireEvent.click(requestNode());
+    const lens = screen.getByRole('button', { name: '画布工程透视' });
+    fireEvent.click(lens);
+    expect(screen.getByRole('region', { name: '链式联调' })).toBeVisible();
+    const badge = within(requestNode()).getByLabelText('责任角色：供应方');
+    expect(badge).toHaveTextContent('供应方');
+    expect(badge).not.toHaveAttribute('tabindex');
+    expect(canvas.queryByRole('button', { name: /切换责任角色/ })).toBeNull();
+    fireEvent.click(lens);
     fireEvent.mouseDown(screen.getByRole('tab', { name: '对象属性' }), {
       button: 0,
     });
@@ -264,14 +272,6 @@ describe('direct manipulation in the desktop editor', () => {
     expect(savedRequest().label).toBe('设备交付请求');
     expect(name).toHaveValue('设备交付请求');
     expect(details().queryByRole('combobox', { name: /经办角色/ })).toBeNull();
-    const canvas = within(screen.getByLabelText('履约模型画布'));
-    const node = canvas.getByRole('button', {
-      name: '设备交付请求（履约请求）',
-    });
-    const badge = within(node).getByLabelText('责任角色：供应方');
-    expect(badge).toHaveTextContent('供应方');
-    expect(badge).not.toHaveAttribute('tabindex');
-    expect(canvas.queryByRole('button', { name: /切换责任角色/ })).toBeNull();
     fireEvent.click(details().getByRole('button', { name: 'due_at 字段详情' }));
     const derived = saved();
     const id = savedRequest().attributes!.find(
@@ -348,6 +348,9 @@ describe('direct manipulation in the desktop editor', () => {
       expect(
         screen.getByRole('region', { name: '已选 2 个对象' }),
       ).toBeVisible();
+      expect(
+        screen.queryByRole('region', { name: '链式联调' }),
+      ).not.toBeInTheDocument();
       const summary = within(
         details().getByRole('region', { name: '多选摘要' }),
       );
