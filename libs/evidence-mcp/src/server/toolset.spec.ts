@@ -9,6 +9,7 @@ import {
   createPaymentStory,
   createProcurementModel,
 } from '@evidence/model-core/testing';
+import type { FlowReadinessInput } from '@evidence/model-core';
 import { describe, expect, expectTypeOf, it, vi } from 'vitest';
 
 import {
@@ -374,15 +375,59 @@ describe('createEvidenceTools', () => {
       entityId: story.steps[0]!.workObjectRef,
       kind: 'missing_as_of' as const,
     };
+    const readiness: FlowReadinessInput[] = [
+      {
+        storyId: story.id,
+        compiledPrefixLength: 0,
+        frontierStepSequence: 1,
+        frontierCategory: 'example',
+        modelingReadyPrefixLength: 1,
+        steps: [
+          {
+            stepSequence: 1,
+            status: 'frontier',
+            ownGaps: [
+              {
+                kind: 'missing_as_of',
+                category: 'example',
+                message: '未设演练时点',
+              },
+            ],
+          },
+        ],
+      },
+    ];
     expect(
-      canvasFocus(document, selection, { gapSlotFocus }).value,
+      canvasFocus(document, selection, { gapSlotFocus }, undefined, readiness)
+        .value,
     ).toMatchObject({
       entity: { id: gapSlotFocus.entityId },
       gapSlotFocus: {
+        category: 'example',
+        interactionMode: 'propose_rehearsal_example',
+        modelingReadyPrefixLength: 1,
         source: 'authored',
         frontierStepSequence: 1,
+        storyId: story.id,
         stepId: story.steps[0]!.id,
         suggestedOperators: ['upsert_story_step'],
+      },
+    });
+    const receipt = document.entities.find(
+      ({ id }) => id === gapSlotFocus.entityId,
+    )!;
+    receipt.attributes = receipt.attributes?.filter(
+      ({ timeRole }) => !timeRole,
+    );
+    expect(
+      canvasFocus(document, selection, { gapSlotFocus }, undefined, readiness)
+        .value,
+    ).toMatchObject({
+      gapSlotFocus: {
+        category: 'example',
+        interactionMode: 'clarify_model_spec',
+        modelingReadyPrefixLength: 0,
+        suggestedOperators: [],
       },
     });
     expect(
@@ -390,6 +435,39 @@ describe('createEvidenceTools', () => {
         gapSlotFocus: { ...gapSlotFocus, stepSequence: 99 },
       }),
     ).toMatchObject({ isError: true });
+  });
+
+  it('clarifies structural time attributes without proposing a story edit', () => {
+    const document = createProcurementModel();
+    document.stories = [];
+    const receipt = document.entities.find(
+      ({ category, kind }) => category === 'evidence' && kind === 'contract',
+    )!;
+    if (receipt.category !== 'evidence') throw new Error('Expected a contract');
+    receipt.attributes = receipt.attributes?.filter(
+      ({ timeRole }) => !timeRole,
+    );
+    expect(
+      canvasFocus(
+        document,
+        { kind: 'none' },
+        {
+          gapSlotFocus: {
+            flowId: `structural:${receipt.contextRef}`,
+            stepSequence: 1,
+            entityId: receipt.id,
+            kind: 'missing_time_attribute',
+          },
+        },
+      ).value,
+    ).toMatchObject({
+      gapSlotFocus: {
+        category: 'modeling',
+        interactionMode: 'clarify_model_spec',
+        source: 'structural',
+        suggestedOperators: ['add_attribute', 'update_attribute'],
+      },
+    });
   });
 
   it('keeps multiselect, edge and empty selection reads available', () => {
@@ -854,6 +932,7 @@ describe('createEvidenceTools', () => {
       'before_emit',
       'breach_branch',
       'claude_desktop_config',
+      'clarify_model_spec',
       'expired_at',
       'fulfillment_confirmation',
       'fulfillment_request',
@@ -862,6 +941,7 @@ describe('createEvidenceTools', () => {
       'other_evidence',
       'plays_role',
       'pre_contract',
+      'propose_rehearsal_example',
       'third_party',
       'top_level',
     ]);

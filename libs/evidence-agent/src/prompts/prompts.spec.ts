@@ -70,6 +70,20 @@ describe('evidence modeling instructions', () => {
     );
   });
 
+  it('permits scoped rehearsal samples, not guesses about model specifications', () => {
+    for (const prompt of [STORMING_PROMPT, WORKFLOW_PROMPT]) {
+      expect(prompt).toContain('有规范缺口时先澄清');
+      expect(prompt).toContain(
+        "gapSlotFocus.interactionMode === 'propose_rehearsal_example'",
+      );
+      expect(prompt).toContain(
+        '只用 upsert_story_step 暂存已有步骤的 asOf、values 和必要旁白',
+      );
+      expect(prompt).toContain('模拟演练样本，仅用于规则试算与验收测试');
+      expect(prompt).toContain('不逐字段反问用户编日期或数值');
+    }
+  });
+
   it('stages precise edits and confirmed clarification facts without a second approval', () => {
     expect(WORKFLOW_PROMPT).toMatch(
       /明确的修改指令[^\n]+给出或确认具体业务事实[^\n]+暂存增量[^\n]+不再问是否写入[^\n]+update_attribute[^\n]+update_rule[^\n]+run_sensors/,

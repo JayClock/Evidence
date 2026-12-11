@@ -3,6 +3,7 @@ import {
   buildKeyDataLedger,
   createDomainGraph,
   projectModelStories,
+  type FlowGapKind,
 } from '@evidence/model-core';
 import {
   describeSelectionContext,
@@ -20,11 +21,18 @@ import type { McpAppState } from '../types.js';
 const operatorsByGap = {
   missing_role: ['bind_party_role'],
   missing_confirmation: ['split_evidence_to_pair'],
+  missing_time_attribute: ['add_attribute', 'update_attribute'],
   missing_as_of: ['upsert_story_step'],
-  missing_data_source: ['bind_key_data_source', 'upsert_story_step'],
+  missing_data_source: ['bind_key_data_source'],
   missing_required_value: ['upsert_story_step'],
+  invalid_example_attribute: ['upsert_story_step'],
   missing_breach: ['record_breach_outcome'],
-} as const;
+  unbound_route: [],
+  missing_causal_dependency: ['upsert_story_step'],
+  unresolvable_derivation: ['bind_key_data_source', 'update_rule'],
+} as const satisfies Record<FlowGapKind, readonly string[]>;
+
+export const gapSlotKinds = Object.keys(operatorsByGap) as FlowGapKind[];
 
 export interface GapSlotFocus {
   flowId: string;
@@ -63,7 +71,15 @@ export function canvasFocus(
     gapFlow.steps.find(
       ({ sequence }) => sequence === gapSlotFocus?.stepSequence,
     );
-  if (gapSlotFocus && (!gapStep || gapStep.entityId !== gapSlotFocus.entityId))
+  const slot =
+    gapSlotFocus &&
+    gapFlow?.gapSlots?.find(
+      ({ stepSequence, entityId, kind }) =>
+        stepSequence === gapSlotFocus.stepSequence &&
+        entityId === gapSlotFocus.entityId &&
+        kind === gapSlotFocus.kind,
+    );
+  if (gapSlotFocus && (!gapStep || !slot))
     return {
       ...result({ gapSlotFocus, stale: true }),
       text: '业务流步骤已变化，请重新选择缺口。',
@@ -113,26 +129,36 @@ export function canvasFocus(
           (entry) => entry.entityRef === ref,
         );
 
+  const progress = gapFlow?.prefixProgress;
+  const canProposeExample =
+    slot?.category === 'example' &&
+    progress?.frontierCategory === 'example' &&
+    slot.stepSequence >= (progress.frontierStepSequence ?? Infinity) &&
+    slot.stepSequence <= (progress.modelingReadyPrefixLength ?? 0);
   const context = {
     selection: gapSlotFocus ? effectiveSelection : selection,
-    ...(gapSlotFocus && {
-      gapSlotFocus: {
-        ...gapSlotFocus,
-        frontierStepSequence: gapFlow?.prefixProgress?.frontierStepSequence,
-        stepId: gapStep?.stepId,
-        status: gapStep?.acceptanceStatus,
-        source: gapSlotFocus.flowId.startsWith('structural:')
-          ? 'structural'
-          : 'authored',
-        suggestedOperators: gapSlotFocus.flowId.startsWith('structural:')
-          ? gapSlotFocus.kind === 'missing_as_of'
-            ? ['add_attribute', 'update_attribute']
-            : operatorsByGap[gapSlotFocus.kind].filter(
-                (operator) => operator !== 'upsert_story_step',
-              )
-          : operatorsByGap[gapSlotFocus.kind],
-      },
-    }),
+    ...(gapSlotFocus &&
+      gapFlow &&
+      slot &&
+      gapStep && {
+        gapSlotFocus: {
+          ...gapSlotFocus,
+          category: slot.category,
+          interactionMode: canProposeExample
+            ? 'propose_rehearsal_example'
+            : 'clarify_model_spec',
+          frontierStepSequence: progress?.frontierStepSequence,
+          modelingReadyPrefixLength: progress?.modelingReadyPrefixLength,
+          storyId: gapStep.storyId,
+          stepId: gapStep.stepId,
+          status: gapStep.acceptanceStatus,
+          source: gapFlow.source,
+          suggestedOperators:
+            slot.category === 'modeling' || canProposeExample
+              ? operatorsByGap[slot.kind]
+              : [],
+        },
+      }),
     ...(details && {
       attributeName: details.attributeName,
       context: details.context,
