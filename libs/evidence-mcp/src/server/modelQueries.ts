@@ -4,6 +4,7 @@ import {
   executeRule,
   extractRuleAttributeAccesses,
   resolveStory,
+  resolveJourney,
 } from '@evidence/model-core';
 import {
   derivationDiagnostics,
@@ -80,8 +81,20 @@ export function inspectStory(
   }: z.infer<typeof storyInspectionParameters>,
 ) {
   const story = document.stories.find(({ id }) => id === storyId);
+  const journey = document.journeys.find(({ id }) => id === storyId);
+  if (journey) {
+    if (!includeResolvedSteps) return { journey };
+    try {
+      return { journey, resolved: resolveJourney(document, journey.id) };
+    } catch (error) {
+      return {
+        journey,
+        resolutionError: error instanceof Error ? error.message : String(error),
+      };
+    }
+  }
   if (storyId !== undefined && story === undefined)
-    throw new Error(`没有找到故事 ${storyId}。`);
+    throw new Error(`没有找到故事或旅程 ${storyId}。`);
 
   // With no historical snapshot at the document port, report present-day
   // story issues rather than claiming they were introduced by a recent edit.
@@ -146,7 +159,15 @@ export function inspectStory(
       })),
     }),
   );
-  return { stories, forkTree };
+  return {
+    stories,
+    forkTree,
+    journeys: document.journeys.map(({ id, title, rootStoryId }) => ({
+      id,
+      title,
+      rootStoryId,
+    })),
+  };
 }
 
 // All tool adapters expose one object schema. Refine it before touching the

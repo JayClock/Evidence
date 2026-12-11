@@ -5,7 +5,7 @@ import {
 import { expect, it } from 'vitest';
 import { runNativeStoryComplexity } from './nativeStoryComplexity.js';
 
-it('warns about long and repeated local sequences without counting inherited facts', () => {
+it('reports repeated segments without imposing a length limit', () => {
   const model = createProcurementModel();
   const story = createPaymentStory();
   story.steps = Array.from({ length: 15 }, (_, index) => ({
@@ -25,7 +25,6 @@ it('warns about long and repeated local sequences without counting inherited fac
   expect(
     runNativeStoryComplexity(model).map(({ code, issueId }) => [code, issueId]),
   ).toEqual([
-    ['STORY_TOO_LONG', `audit_story_complexity:STORY_TOO_LONG:${story.id}`],
     [
       'STORY_REPEATED_SEGMENT',
       `audit_story_complexity:STORY_REPEATED_SEGMENT:${story.id}`,

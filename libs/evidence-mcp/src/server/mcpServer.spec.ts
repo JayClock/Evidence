@@ -30,7 +30,7 @@ const client = (): EvidenceMcpAppClient => ({
     document: {
       manifest: {
         type: 'fm_model' as const,
-        schemaVersion: '12.0' as const,
+        schemaVersion: '13.0' as const,
         id: 'product-procurement',
         name: '商品采购（Product Procurement）',
         version: '1.0.0',
@@ -40,6 +40,7 @@ const client = (): EvidenceMcpAppClient => ({
       entities: [],
       relationships: [],
       stories: [],
+      journeys: [],
       rules: [],
     },
     summary: { contracts: 1, fulfillments: 1, entities: 0, rules: 0 },

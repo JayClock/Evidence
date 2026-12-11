@@ -67,7 +67,7 @@ const createClient = (
     document: {
       manifest: {
         type: 'fm_model' as const,
-        schemaVersion: '12.0' as const,
+        schemaVersion: '13.0' as const,
         id: 'product-procurement',
         name: '商品采购（Product Procurement）',
         version: '1.0.0',
@@ -77,6 +77,7 @@ const createClient = (
       entities: [],
       relationships: [],
       stories: [],
+      journeys: [],
       rules: [],
     },
     summary: { contracts: 1, fulfillments: 1, entities: 0, rules: 0 },
@@ -184,7 +185,7 @@ const momentTime = (name: string) => ({
 const procurementDocument = (): DomainModelDocument => ({
   manifest: {
     type: 'fm_model',
-    schemaVersion: '12.0',
+    schemaVersion: '13.0',
     id: 'product-procurement',
     name: '商品采购（Product Procurement）',
     version: '1.0.0',
@@ -240,6 +241,7 @@ const procurementDocument = (): DomainModelDocument => ({
   ],
   relationships: [],
   stories: [],
+  journeys: [],
   rules: [],
 });
 
@@ -297,6 +299,8 @@ const operatorDomain = {
   remove_story_step: 'story',
   replace_story: 'story',
   delete_story: 'story',
+  upsert_journey: 'story',
+  delete_journey: 'story',
 } as const satisfies Record<ModelOperatorName, keyof typeof readToolByDomain>;
 
 const toolOf = (name: string) => {

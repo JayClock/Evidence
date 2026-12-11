@@ -182,11 +182,9 @@ describe('evidence modeling instructions', () => {
   });
 
   it('declares domain seeds in fixtures for both forms of anchored entrance', () => {
-    expect(STORMING_PROMPT).toContain('steps 的工作对象必须是凭证');
-    expect(STORMING_PROMPT).toContain(
-      '签约前入口凭证（询价或独立报价）仍是第一步',
-    );
-    expect(STORMING_PROMPT).toContain('领域数据资源用 fixtures 建立');
+    expect(STORMING_PROMPT).toContain('上下文内的已确认凭证才写入 steps');
+    expect(STORMING_PROMPT).toContain('签约渠道单独写前期故事');
+    expect(STORMING_PROMPT).toContain('领域数据用 fixtures');
     expect(STORMING_PROMPT).toContain('用 prerequisites 引用');
   });
 
@@ -219,9 +217,11 @@ describe('evidence modeling instructions', () => {
     expect(EVIDENCE_SYSTEM_PROMPT).toContain(
       '只依据本步事实、上述直接关联和 `basedOn` 直接引用的前置单据',
     );
-    expect(EVIDENCE_SYSTEM_PROMPT).toContain('`workObjectRef` 只填具体凭证');
     expect(EVIDENCE_SYSTEM_PROMPT).toContain(
-      '不为 `plays_role` 映射、角色凭证或单纯提供佐证的凭证增设步骤',
+      '`workObjectRef` 填本上下文的具体凭证',
+    );
+    expect(EVIDENCE_SYSTEM_PROMPT).toContain(
+      '中途委托使用本地 `role.evidence` 槽位',
     );
     expect(EVIDENCE_SYSTEM_PROMPT).toContain(
       '支撑凭证（`other_evidence`）及其外部上下文角色（`role.context`）',
@@ -235,11 +235,12 @@ describe('evidence modeling instructions', () => {
     expect(EVIDENCE_SYSTEM_PROMPT).toContain('不要在旁白中提及 `role.domain`');
     expect(EVIDENCE_SYSTEM_PROMPT).toContain('作为哪份凭据、对应哪笔请求');
     expect(STORMING_PROMPT).toContain(
-      '保存旁白前，先核对本步凭证直接关联的支撑凭证',
+      '用 upsert_journey 组装 rootStoryId 与 roleBindings',
     );
+    expect(STORMING_PROMPT).toContain('不要在主故事内平铺外部合同');
     expect(EVIDENCE_SYSTEM_PROMPT).toContain('简短动词');
     expect(STORMING_PROMPT).toContain('primaryContextRef');
-    expect(STORMING_PROMPT).toContain('超过 14 步必须拆分');
+    expect(STORMING_PROMPT).toContain('没有步数限制');
     expect(WORKFLOW_PROMPT).toContain('同一份修改');
   });
 

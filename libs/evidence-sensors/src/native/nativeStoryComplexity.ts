@@ -35,13 +35,6 @@ export function runNativeStoryComplexity(
     const local = [...story.steps].sort((a, b) => a.sequence - b.sequence);
     const localPairs = pairs(local);
     if (story.kind === 'primary') {
-      if (local.length > 14)
-        add(
-          'STORY_TOO_LONG',
-          `「${story.title}」有 ${local.length} 个自有步骤`,
-          '主故事超过 14 个自有步骤。',
-          '沿合同或履约目标拆分，使用 prerequisites 引用上游凭证。',
-        );
       const firstOccurrence = new Map<string, number>();
       const repeated = localPairs.some((pair, i) => {
         const first = firstOccurrence.get(pair);
@@ -53,7 +46,7 @@ export function runNativeStoryComplexity(
           'STORY_REPEATED_SEGMENT',
           `「${story.title}」有重复步骤段`,
           '相同经办方连续出具同类凭证的步骤段出现多次。',
-          '复用前置故事，需要重复实例时给每次实例分配 alias。',
+          '确认是否是同一上下文内真实的多轮履约；只有确实重复建模时才提取可复用事实。',
         );
     } else {
       try {

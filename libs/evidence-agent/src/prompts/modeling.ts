@@ -2,7 +2,7 @@ import { EVIDENCE_TIME_ATTRIBUTES } from '@evidence/schema';
 
 export const BUSINESS_TIME_INSTRUCTIONS = `询价、报价和履约请求用 ${EVIDENCE_TIME_ATTRIBUTES.rfp.start}（timeRole 为 start）和 ${EVIDENCE_TIME_ATTRIBUTES.rfp.deadline}（deadline）记录时段。合同、履约确认和其他凭证的 timeRole 都是 occurrence，对应字段名依次是 ${EVIDENCE_TIME_ATTRIBUTES.contract.occurrence}、${EVIDENCE_TIME_ATTRIBUTES.fulfillment_confirmation.occurrence} 和 ${EVIDENCE_TIME_ATTRIBUTES.other_evidence.occurrence}。只声明已明确的时标，设为必填关键 timestamp，并在 label 和 meaning 中记录具体业务含义。`;
 
-export const STORY_NARRATION_INSTRUCTIONS = `创建或修改故事步骤时，为每个受影响的步骤写入或更新 \`narration\`，随步骤事实一起提交。\`activity\` 只写简短动词，如“发出”或“签署”；\`workObjectRef\` 只填具体凭证，不为 \`plays_role\` 映射、角色凭证或单纯提供佐证的凭证增设步骤。发起和接收都以角色为主，可按已绑定的参与方注明“角色（参与方）”。
+export const STORY_NARRATION_INSTRUCTIONS = `创建或修改故事步骤时，为每个受影响的步骤写入或更新 \`narration\`，随步骤事实一起提交。\`activity\` 只写简短动词，如“发出”或“签署”；\`workObjectRef\` 填本上下文的具体凭证；中途委托使用本地 \`role.evidence\` 槽位，不为映射或单纯提供佐证的凭证增设步骤。发起和接收都以角色为主，可按已绑定的参与方注明“角色（参与方）”。
 
 写旁白前逐项检查与本步凭证直接相连的业务要素，存在且适用于本步时自然写入：
 1. 支撑凭证（\`other_evidence\`）及其外部上下文角色（\`role.context\`）或第三方来源。

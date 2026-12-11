@@ -51,6 +51,14 @@ const assessment = {
   errors: [],
   idempotency: 'none' as const,
 };
+const journey = {
+  type: 'journey' as const,
+  id: 'payment-journey',
+  title: '支付旅程',
+  rootStoryId: 'signing',
+  roleBindings: [],
+};
+
 const model = () => {
   const document = createProcurementModel();
   document.entities.push(
@@ -159,6 +167,7 @@ const model = () => {
       label: '待归属履约对',
     },
   );
+  document.journeys.push(journey);
   document.stories.push(story, {
     ...story,
     id: 'signing',
@@ -538,6 +547,14 @@ const cases = {
       story: { ...story, id: 'new-signing', title: '再次签约', steps: [sign] },
     },
     invalid: { story },
+  },
+  upsert_journey: {
+    valid: { journey: { ...journey, title: '调整旅程' } },
+    invalid: { journey: { ...journey, rootStoryId: missing } },
+  },
+  delete_journey: {
+    valid: { journeyId: journey.id },
+    invalid: { journeyId: missing },
   },
   fork_story: {
     valid: breachFork,

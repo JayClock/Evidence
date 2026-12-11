@@ -24,6 +24,7 @@ import {
   TerminalRemedyKindSchema,
   DomainStoryASTSchema,
   DomainStoryASTSyntaxSchema,
+  DomainJourneyASTSchema,
   IdentifySubjectMatterInputSchema,
   LinkChannelResponseInputSchema,
   RecordBreachOutcomeInputSyntaxSchema,
@@ -95,6 +96,8 @@ import {
   reorderStorySteps,
   replaceStory,
   upsertStoryStep,
+  upsertJourney,
+  deleteJourney,
 } from '../mutations/storyMutations.js';
 
 export interface ModelOperatorDefinition<
@@ -696,11 +699,33 @@ const definitions = [
     name: 'create_story',
     label: '创建领域故事',
     description:
-      '从首份跨角色凭证开始写领域故事。steps 的工作对象必须是已入图的凭证；未知的 asOf 和 values 可以省略，不要补造。用 fixtures 声明验收依赖的外部领域资源，可用 pathParameters 引用种子 values 中的 ID。',
+      '在一个合同或前期上下文中创建故事，所有本地工作对象归属同一上下文。用 prerequisites 引用已完成事实，用 role.evidence 槽位委托跨合同协作；被调用故事通过 inputs 声明入参。未知的 asOf 和 values 可省略。',
     inputSchema: storyInput,
     apply: (draft, { story }) => {
       createStory(draft, story);
       return { createdIds: [story.id] };
+    },
+  }),
+  defineModelOperator({
+    name: 'upsert_journey',
+    label: '保存组合旅程',
+    description:
+      '用 rootStoryId、roleBindings 和可选 prerequisiteOverrides 组合既有短故事。为每个角色槽位指定履行故事、返回步骤与入参来源；返回凭证必须通过 plays_role 扮演该槽位。',
+    inputSchema: z.strictObject({ journey: DomainJourneyASTSchema }),
+    apply: (draft, { journey }) => {
+      const created = !draft.journeys.some(({ id }) => id === journey.id);
+      upsertJourney(draft, journey);
+      return { createdIds: created ? [journey.id] : [] };
+    },
+  }),
+  defineModelOperator({
+    name: 'delete_journey',
+    label: '删除组合旅程',
+    description: '移除组合旅程，不删除其引用的短故事。',
+    inputSchema: z.strictObject({ journeyId: DomainIdSchema }),
+    apply: (draft, { journeyId }) => {
+      deleteJourney(draft, journeyId);
+      return { createdIds: [] };
     },
   }),
   defineModelOperator({
