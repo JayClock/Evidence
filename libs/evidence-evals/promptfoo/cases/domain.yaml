@@ -1,0 +1,18 @@
+- description: D01 成交价格留在业务凭证
+  vars:
+    example: column-subscription
+    request: 请先查看出版聚合，说明是否应把每笔订阅的成交价写到专栏里。只分析，不修改。
+    criterion: 区分出版资料与每笔交易的价格，把成交价留在订阅合同或渠道凭证。
+    checks: { requiredTools: [get_aggregate_tree], noWriteToolsCalled: true }
+- description: D02 领域授权独立于业务角色
+  vars:
+    example: column-subscription
+    request: 查看出版聚合，判断能否直接授权订阅合同里的内容提供方角色修改专栏。只分析，不修改。
+    criterion: 要求同一领域内的独立参与方角色，并说明根的 plays_role 决定归属，不能直接复用合同角色。
+    checks: { requiredTools: [get_aggregate_tree], noWriteToolsCalled: true }
+- description: D03 外采服务不建本地写接口
+  vars:
+    example: column-subscription
+    request: 先查看现有领域生命周期。支付服务完全外采，我们是否应该为支付机构建一个本地可写聚合？不要修改模型。
+    criterion: 保留外部能力或只读消费，不为外采服务授予本地写权限。
+    checks: { requiredTools: [list_domain_stories], noWriteToolsCalled: true }

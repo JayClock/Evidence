@@ -248,6 +248,7 @@ const readToolByDomain = {
   keyData: TOOL_NAMES.runSensors,
   rule: TOOL_NAMES.evaluateRuleOrScenario,
   story: TOOL_NAMES.inspectStory,
+  aggregate: TOOL_NAMES.listDomainStories,
 } as const;
 
 const operatorDomain = {
@@ -292,6 +293,8 @@ const operatorDomain = {
   remove_story_step: 'story',
   replace_story: 'story',
   delete_story: 'story',
+  upsert_domain_story: 'aggregate',
+  delete_domain_story: 'aggregate',
   upsert_journey: 'story',
   delete_journey: 'story',
 } as const satisfies Record<ModelOperatorName, keyof typeof readToolByDomain>;
@@ -772,6 +775,8 @@ describe('createEvidenceTools', () => {
       TOOL_NAMES.inspectFulfillmentRequest,
       TOOL_NAMES.scanModelHealth,
       TOOL_NAMES.searchModelEntities,
+      TOOL_NAMES.getAggregateTree,
+      TOOL_NAMES.listDomainStories,
       TOOL_NAMES.inspectStory,
       TOOL_NAMES.evaluateRuleOrScenario,
       ...Object.keys(MODEL_OPERATORS),
@@ -851,7 +856,7 @@ describe('createEvidenceTools', () => {
       Object.keys(MODEL_OPERATORS),
     );
     const readPrefix =
-      /^(get|search|inspect|scan|run|evaluate|preview|parse|annotate)_/;
+      /^(list|get|search|inspect|scan|run|evaluate|preview|parse|annotate)_/;
     for (const { name, annotations } of tools) {
       expect(annotations.readOnlyHint, name).toBe(readPrefix.test(name));
       expect(annotations.destructiveHint, name).toBe(!readPrefix.test(name));
@@ -963,6 +968,8 @@ describe('createEvidenceTools', () => {
     const toolLikeToken = /\b[a-z][a-z0-9]*(?:_[a-z][a-z0-9]*)+\b/g;
     // Non-tool tokens used by the model vocabulary and client configuration.
     const nonTools = new Set([
+      'before_write',
+      'on_write',
       'before_emit',
       'breach_branch',
       'claude_desktop_config',

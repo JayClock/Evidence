@@ -270,6 +270,20 @@ export const entityReferences = (
       });
     }
   }
+  for (const story of document.domainStories ?? [])
+    if (
+      story.contextRef === entityId ||
+      story.rootEntityRef === entityId ||
+      story.steps.some(
+        (step) =>
+          step.entityRef === entityId || step.actingRoleRef === entityId,
+      )
+    )
+      references.push({
+        id: story.id,
+        description: `domain story '${story.id}'`,
+        removable: false,
+      });
   for (const rule of document.rules) {
     if (
       rule.contextRef === entityId ||

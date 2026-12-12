@@ -171,6 +171,12 @@ describe('createEntityMutator', () => {
           label: '经办人',
           contextRef,
         });
+      if (kind === 'party') {
+        expect(insert('2da449be-a588-5bae-a003-e992e75c00de')).toMatchObject({
+          kind,
+        });
+        return;
+      }
       expectCode(
         () => insert('2da449be-a588-5bae-a003-e992e75c00de'),
         'entity.roleContext.kind',

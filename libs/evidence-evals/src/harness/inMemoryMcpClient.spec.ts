@@ -165,3 +165,19 @@ it.each([
     expect(host.getSnapshot()).toEqual(before);
   },
 );
+
+it.each(['D01', 'D02', 'D03'])(
+  'runs the read-only tools for the domain boundary fixture %s',
+  async (id) => {
+    const fixture = await loadCase('domain', id);
+    const host = await createInMemoryMcpClient(fixture);
+    const before = host.getSnapshot();
+    const tools = createEvidenceTools(host);
+    for (const name of fixture.checks.requiredTools ?? []) {
+      const tool = tools.find((item) => item.name === name)!;
+      expect(tool.annotations.readOnlyHint).toBe(true);
+      expect((await tool.run({})).value).toBeInstanceOf(Array);
+    }
+    expect(host.getSnapshot()).toEqual(before);
+  },
+);

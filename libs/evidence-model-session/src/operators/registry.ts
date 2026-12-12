@@ -1,3 +1,7 @@
+import {
+  upsertDomainStory,
+  deleteDomainStory,
+} from '../mutations/domainStoryMutations.js';
 import { z } from 'zod';
 import { nonEmptyText, renameEntityInput } from './inputSchemas.js';
 import {
@@ -24,6 +28,7 @@ import {
   DomainStoryASTSchema,
   DomainStoryASTSyntaxSchema,
   DomainJourneyASTSchema,
+  AggregateStorySchema,
   IdentifySubjectMatterInputSchema,
   LinkChannelResponseInputSchema,
   RecordBreachOutcomeInputSyntaxSchema,
@@ -246,9 +251,20 @@ const definitions = [
     name: 'update_attribute',
     label: '修改字段',
     description: '按对象 ID 和字段名修改字段定义。',
-    inputSchema: attributeInput.extend({ patch: AttributeASTSchema.partial() }),
+    inputSchema: attributeInput.extend({
+      patch: AttributeASTSchema.partial().extend({
+        immutable: z.literal(true).nullish(),
+      }),
+    }),
     apply: (draft, { entityId, attributeName, patch }) => {
-      updateAttributeMutator(draft, entityId, attributeName, patch);
+      updateAttributeMutator(
+        draft,
+        entityId,
+        attributeName,
+        patch.immutable === null
+          ? { ...patch, immutable: undefined }
+          : (patch as Partial<import('@evidence/schema').AttributeAST>),
+      );
       return noCreatedIds;
     },
   }),
@@ -698,6 +714,24 @@ const definitions = [
     apply: (draft, { story }) => {
       createStory(draft, story);
       return { createdIds: [story.id] };
+    },
+  }),
+  defineModelOperator({
+    name: 'upsert_domain_story',
+    label: '保存领域生命周期',
+    description:
+      '为自研领域聚合保存独立生命周期。创建子实体用 parentStepRef，访问已有资源用 targetStepRef。只使用本领域的参与方角色。',
+    inputSchema: z.strictObject({ story: AggregateStorySchema }),
+    apply: (draft, { story }) => upsertDomainStory(draft, story),
+  }),
+  defineModelOperator({
+    name: 'delete_domain_story',
+    label: '删除领域生命周期',
+    description: '删除没有被旅程或规则引用的领域故事。',
+    inputSchema: storyIdInput,
+    apply: (draft, { storyId }) => {
+      deleteDomainStory(draft, storyId);
+      return noCreatedIds;
     },
   }),
   defineModelOperator({

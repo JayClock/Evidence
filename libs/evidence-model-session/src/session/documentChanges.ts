@@ -9,6 +9,8 @@ const objectsById = (document: DomainModelDocument) =>
       ...document.relationships,
       ...document.rules,
       ...document.stories,
+      ...(document.domainStories ?? []),
+      ...document.journeys,
     ].map((item) => [item.id, item]),
   );
 

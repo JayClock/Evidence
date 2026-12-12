@@ -16,6 +16,7 @@ import {
 import {
   createDomainGraph,
   deriveContextMapGraph,
+  aggregateTree,
   inspectModelHealth,
 } from '@evidence/model-core';
 import {
@@ -37,6 +38,8 @@ export const MODEL_TOOL_NAMES = {
   inspectFulfillmentRequest: 'inspect_fulfillment_request',
   scanModelHealth: 'scan_model_health',
   searchModelEntities: 'search_model_entities',
+  getAggregateTree: 'get_aggregate_tree',
+  listDomainStories: 'list_domain_stories',
   inspectStory: 'inspect_story',
   evaluateRuleOrScenario: 'evaluate_rule_or_scenario',
   ...(Object.fromEntries(
@@ -273,6 +276,31 @@ export const createModelTools = (
       readOnly: true,
       run: async (input) =>
         json(searchModelEntities(await ports.loadDocument(), input)),
+    }),
+    define({
+      name: MODEL_TOOL_NAMES.getAggregateTree,
+      label: '查看领域聚合树',
+      description:
+        '读取领域根、父子路径、归属角色、全局角色与写权限。可按 contextRef 筛选。',
+      parameters: z.strictObject({ contextRef: EntityIdSchema.optional() }),
+      readOnly: true,
+      run: async ({ contextRef }) =>
+        json([
+          ...aggregateTree(await ports.loadDocument(), contextRef).values(),
+        ]),
+    }),
+    define({
+      name: MODEL_TOOL_NAMES.listDomainStories,
+      label: '列出领域生命周期',
+      description: '查看领域故事及其操作步骤，可按领域上下文过滤。',
+      parameters: z.strictObject({ contextRef: EntityIdSchema.optional() }),
+      readOnly: true,
+      run: async ({ contextRef }) =>
+        json(
+          ((await ports.loadDocument()).domainStories ?? []).filter(
+            (story) => !contextRef || story.contextRef === contextRef,
+          ),
+        ),
     }),
     define({
       name: MODEL_TOOL_NAMES.inspectStory,

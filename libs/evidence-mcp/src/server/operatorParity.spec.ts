@@ -13,6 +13,7 @@ import {
 } from '@evidence/model-session';
 import {
   createPaymentStory,
+  createCatalogModel,
   createProcurementModel,
 } from '@evidence/model-core/testing';
 import { DomainModelValidationError } from '@evidence/schema';
@@ -549,6 +550,21 @@ const cases = {
     },
     invalid: { story },
   },
+  upsert_domain_story: {
+    valid: {
+      story: { ...createCatalogModel().domainStories![0]!, title: '新标题' },
+    },
+    invalid: {
+      story: {
+        ...createCatalogModel().domainStories![0]!,
+        contextRef: missingEntity,
+      },
+    },
+  },
+  delete_domain_story: {
+    valid: { storyId: 'publish' },
+    invalid: { storyId: 'unknown' },
+  },
   upsert_journey: {
     valid: { journey: { ...journey, title: '调整旅程' } },
     invalid: { journey: { ...journey, rootStoryId: missing } },
@@ -654,7 +670,9 @@ describe.each(['agent', 'mcp'] satisfies ExternalOperatorSource[])(
     it.each(Object.entries(cases))(
       '%s validates, commits and undoes the same document',
       async (operator, input) => {
-        const base = model();
+        const base = operator.endsWith('_domain_story')
+          ? createCatalogModel()
+          : model();
         const ui = createModelSession({ document: base });
         const external = createModelSession({
           document: structuredClone(base),

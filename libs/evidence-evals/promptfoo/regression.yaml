@@ -8,6 +8,7 @@ evaluateOptions:
   maxConcurrency: 2
 defaultTest: file://defaults.yaml
 tests:
+  - file://cases/domain.yaml
   - file://cases/routing.yaml
   - file://cases/storming.yaml
   - file://cases/clarification.yaml
