@@ -1,3 +1,4 @@
+import { AggregateStorySchema } from './model/domainStory.js';
 import { z } from 'zod';
 import { workspaceConfigSchema } from './contracts/workspacePolicy.js';
 import {
@@ -226,6 +227,7 @@ const compiled = z.strictObject({
   rules: model.rules,
   stories: model.stories,
   journeys: model.journeys,
+  domainStories: model.domainStories,
 });
 
 // Lineage is a separate wire format, not an AST node. Reuse AST primitives.
@@ -291,6 +293,7 @@ export function generateSchemaArtifacts(): Record<string, string> {
     ['relationship', RelationshipASTSchema, '履约建模法关系'],
     ['rule', RuleASTSchema, '履约建模法规则'],
     ['story', DomainStoryASTSchema, 'Domain Story'],
+    ['domain-story', AggregateStorySchema, 'Domain aggregate lifecycle'],
     ['journey', DomainJourneyASTSchema, 'Domain Journey'],
     ['compiled-model', compiled, '履约建模法编译文档'],
     ['traceability', traceability, '履约建模法字段追溯报告'],

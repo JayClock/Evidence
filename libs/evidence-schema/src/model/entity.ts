@@ -130,6 +130,7 @@ export const AttributeASTSchema = z
     valueType: ValueTypeSchema.optional(),
     timeRole: TimeRoleSchema.optional(),
     required: z.boolean().optional(),
+    immutable: z.literal(true).optional(),
     keyData: z.boolean().optional(),
     derivedByRuleRef: DomainIdSchema.optional(),
     source: AttributeSourceSchema.optional(),
@@ -192,6 +193,7 @@ export const EvidenceEntitySchema = EntityBaseSchema.extend({
 
 /** Every Participant (Party or Thing) belongs to a Domain Context. */
 export const ParticipantEntitySchema = EntityBaseSchema.extend({
+  roleRefs: z.array(EntityIdSchema).min(1).optional(),
   category: z.literal('participant'),
   kind: ParticipantKindSchema,
   contextRef: EntityIdSchema,

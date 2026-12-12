@@ -150,6 +150,8 @@
         "event": {
           "type": "string",
           "enum": [
+            "before_write",
+            "on_write",
             "before_emit",
             "on_emit",
             "on_deadline"
@@ -284,7 +286,8 @@
             "properties": {
               "event": {
                 "enum": [
-                  "before_emit"
+                  "before_emit",
+                  "before_write"
                 ]
               }
             }
@@ -328,7 +331,8 @@
             "properties": {
               "event": {
                 "enum": [
-                  "on_emit"
+                  "on_emit",
+                  "on_write"
                 ]
               }
             }

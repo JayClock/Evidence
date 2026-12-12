@@ -42,6 +42,14 @@ export {
 
 // L1 Model AST
 export {
+  AggregateStorySchema,
+  DomainStoryStepSchema,
+  DomainOperationSchema,
+  type AggregateStory,
+  type DomainStoryStep,
+  type DomainOperation,
+} from './model/domainStory.js';
+export {
   DomainModelDocumentSyntaxSchema,
   DomainModelManifestSchema,
   createEmptyDomainModel,

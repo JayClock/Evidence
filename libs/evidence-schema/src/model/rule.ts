@@ -27,6 +27,8 @@ const RuleCounterexampleSchema = z.strictObject({
 export type RuleCounterexample = z.infer<typeof RuleCounterexampleSchema>;
 
 export const RULE_TRIGGER_EVENT_DEFINITIONS = {
+  before_write: { label: '领域写入前（Before Write）' },
+  on_write: { label: '领域写入后（On Write）' },
   before_emit: { label: '凭证发出前（Before Emit）' },
   on_emit: { label: '凭证发出时（On Emit）' },
   on_deadline: { label: '履约超时触发（On Deadline）' },
@@ -72,9 +74,9 @@ export const RULE_TRIGGER_EVENTS_BY_KIND: Record<
   Exclude<RuleKind, 'derivation'>,
   RuleTriggerEvent[]
 > = {
-  precondition: ['before_emit'],
+  precondition: ['before_emit', 'before_write'],
   eligibility: ['before_emit'],
-  invariant: ['on_emit'],
+  invariant: ['on_emit', 'on_write'],
   completion: ['on_emit'],
   breach: ['on_emit', 'on_deadline'],
 };

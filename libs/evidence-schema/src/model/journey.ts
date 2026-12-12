@@ -40,6 +40,7 @@ export const DomainJourneyASTSchema = z.strictObject({
   id: DomainIdSchema,
   title: nonEmptyText,
   rootStoryId: DomainIdSchema,
+  prerequisites: z.array(DomainIdSchema).optional(),
   prerequisiteBindings: z.array(JourneyPrerequisiteBindingSchema).default([]),
   roleBindings: z.array(JourneyRoleBindingSchema).default([]),
   tags: z
