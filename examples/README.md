@@ -13,6 +13,12 @@ pnpm nx build cli
 
 桌面端点击「打开本地项目」（`Cmd/Ctrl+O`），选择对应案例的根目录（即包含 `.evidence/` 的目录）即可浏览画布、播放故事与推演 What-If 异常假设。
 
+## 前端接入
+
+从每个案例的 `.evidence/INDEX.md` 找到 OpenAPI 入口，生成请求和响应类型。服务启动后访问 `GET /`，按当前角色返回的 `_links` 显示操作按钮，用 `title` 作按钮文案。集合页从 `_embedded` 取数据，沿 `next` 翻页。遇到 `application/problem+json` 时，用 `errors[].pointer` 将错误定位到表单字段。
+
+工作区默认使用 Bearer 认证和偏移分页。商品询价、多渠道零售、货运和订单演进的本地参考服务在配置中显式启用了角色与主体请求头。商品询价和专栏订阅演示游标分页。详见[客户端迁移说明](../docs/api-projection.md#client-migration)。
+
 ## 业务领域案例
 
 | 学习梯度                            | 案例                                                          | 核心模式与核对重点                                                                                                                                                                                                | 产物快捷入口                                                                                                                                      |

@@ -41,12 +41,12 @@ pnpm evidence export --workspace examples/freight-dispatch --verify
 pnpm example:freight-dispatch:accept-scoped
 ```
 
-命令将结算上下文作为被测目标，使用临时端口启动上游 HTTP 测试替身。`--scope` 只选结算故事，并保留它们依赖的托运步骤；`--stub-map` 将上游挂单和托运上下文转到替身。结算服务根据签收编号向上游查询卸货事实，自行计算扣款、应付运费和开票金额。检查同时覆盖准时与逾期两条 `happy` 路径。
+命令分别为准时结算、逾期结算和延迟送达旅程启动独立的内存账本。`--scope` 选取结算步骤并保留依赖，`--stub-map` 将上游挂单和托运上下文转到替身。结算服务根据签收编号向上游查询卸货事实，自行计算扣款、应付运费和开票金额。两个服务各自提供 `GET /`，结算方可沿 `ev:freight-settlements` 分页核对账单。
 
 也可分别在两个终端启动 `node examples/freight-dispatch/reference-servers/waybill-service.mjs` 和 `node examples/freight-dispatch/reference-servers/settlement-service.mjs`，再用下方命令验证。两个服务仅监听本机，使用内存账本；重复演示前请重启服务。
 
 ```sh
-pnpm evidence test --workspace examples/freight-dispatch --target http://127.0.0.1:8092 --scope 9f3d2feb-1bfc-565e-b476-fe3ab2c1ab0f --stub-map examples/freight-dispatch/reference-servers/stubs.json --tier happy
+pnpm evidence test --workspace examples/freight-dispatch --target http://127.0.0.1:8092 --scope 9f3d2feb-1bfc-565e-b476-fe3ab2c1ab0f --stub-map examples/freight-dispatch/reference-servers/stubs.json --tier happy --filter late-settlement
 ```
 
 ## 在桌面端体验

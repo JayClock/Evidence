@@ -13,6 +13,12 @@ pnpm nx build cli
 
 In the desktop workbench, choose **Open Local Project** (`Cmd/Ctrl+O`) and open any example directory (the folder containing `.evidence/`) to inspect the canvas, play stories, and simulate What-If breach hypotheses.
 
+## Frontend integration
+
+Find the OpenAPI entry in each workspace's `.evidence/INDEX.md` and generate request and response types from it. Start at `GET /`. Show buttons for available action links using their `title`, read collection items from `_embedded`, and follow `next` for subsequent pages. Map `errors[].pointer` in `application/problem+json` responses to form fields.
+
+New workspaces default to Bearer authentication and offset pagination. The commodity, retail, freight and order evolution reference services explicitly enable role and actor headers for local testing. Commodity RFP and column subscription demonstrate cursor pagination. See [client migration](../docs/api-projection.md#client-migration).
+
 ## Business Examples
 
 | Level                                                      | Workspace                                                            | Modeling Patterns & Verification Focus                                                                                                                                                                                                                                                                                                               | Artifacts                                                                                                                                      |

@@ -42,8 +42,46 @@ Remove `delivery.bruno` from old configurations and discard the retired CLI flag
 Review any hand-edited artifacts and run `evidence export` once to regenerate
 the tree with `evidence-output-digests.json` before enabling autosync.
 
-The generated OpenAPI 3.1 contract sets the required `info.version` field to
-`0.0.0`. The aggregate and all slices contain zero `x-evidence-*` extensions.
+## Client migration
+
+Run `evidence export` and regenerate client types with `openapi-typescript` or
+Orval from `.evidence/delivery/release/openapi.json`. Keep its relative `$ref`
+targets beside it. The OpenAPI 3.1 contract sets `info.version` to `0.0.0` and
+uses standard `tags` with `name` and `description`. It has no `x-*` extensions.
+Remove dependencies on Redoc tag groups and affordance field metadata. Use the
+operation's request schema for form fields, validation and required inputs.
+
+Send `int` and `uint` as JSON integers. Both have a maximum of 9007199254740991.
+The minimum is −9007199254740991 for signed values and zero for unsigned values.
+Numeric strings fail validation. Money has exactly two fields, integer
+`minorUnits` and nonempty `currency`. Byte strings use JSON Schema 2020-12
+`contentEncoding: base64`.
+
+The default authentication scheme is `BearerAuth`. Supply the caller's bearer
+token through `Authorization` and configure the corresponding `token` values
+in local acceptance profiles. Gateways that supply trusted role and actor
+headers can opt into `delivery.auth.scheme: "header"`. Keep caller identity and
+authorization checks on the server. Idempotency on collection writes is opt-in.
+When enabled, reusing a key with a different body defaults to HTTP 422.
+
+To retain the former defaults during migration, use these settings in
+`.evidence/config.json`.
+
+```json
+{
+  "delivery": {
+    "auth": { "scheme": "header" },
+    "pagination": { "style": "none" },
+    "idempotency": { "payloadMismatchStatus": 409 },
+    "hypermedia": {
+      "exposeApiRoot": false,
+      "exposeTopLevelCollections": false
+    }
+  }
+}
+```
+
+These switches do not restore legacy error bodies or string integers.
 
 ## Business resource addresses
 
@@ -178,22 +216,45 @@ should be checked with `evidence diff`.
 
 ## HAL hypermedia
 
-OpenAPI declares `application/hal+json` for successful representations.
-Successful creation and acceptance responses identify the canonical GET through
-`Location` and `_links.self`. Collection GETs return linked summaries in
-`_embedded["ev:<collection>"]` and a nonnegative `total`.
-POST actions are discoverable through `_links["ev:<actionKey>"].href`, with
-`templated: true` for URI templates. The OpenAPI operation declares the
-method and input schema.
+Send `Accept: application/hal+json, application/problem+json`. A successful
+resource representation uses `application/hal+json`. Start at `GET /` to find
+the caller's available top-level collections and entry actions. Follow
+`service-desc` to `/openapi.json` (`application/json`). Set `serviceDocUrl`
+and `statusUrl` under `delivery.hypermedia` to advertise `service-doc` and
+`status`. The service root is independent of business contexts and write slices.
+
+For a button, read `_links["ev:<actionKey>"].title` and follow its `href`.
+Hide the button when that relation is absent. The server checks the role and
+current resource state again on POST. Expand links marked `templated: true`
+using RFC 6570. Creation responses supply `Location` and `_links.self`.
+Use `start` to return to the root and `collection` to reach a published list.
+Issued evidence is immutable. Its contract exposes no PATCH operation.
+
+`exposeApiRoot` and `exposeTopLevelCollections` both default to true. The latter
+selects a collection GET alongside a top-level POST on the same path. Explicit
+selection can still publish an optional collection when automatic selection is off.
+Collection responses always include `_embedded["ev:<collection>"]`, an empty
+array when the page has no items. Use `search` for the query template and follow
+the returned page links directly.
+
+| `delivery.pagination.style` | Response fields                      | Page links                                           |
+| --------------------------- | ------------------------------------ | ---------------------------------------------------- |
+| `offset` (default)          | `total`, `offset`, `limit`           | `first`, `last`, and `prev` or `next` when available |
+| `cursor`                    | `nextCursor`, null on the final page | `first` and `next` when available                    |
+| `none`                      | `total`                              | No page links                                        |
+
+The default page size is 20 and the maximum is 100. Invalid limits, offsets
+and cursors return HTTP 400. Treat cursors as opaque values.
 
 The action key combines the operation purpose and evidence segment, for example
 `confirm-payment`. When keys collide on a resource, the projector adds a
 deterministic suffix. The in-memory projection records route-keyed links and affordances.
 The HTTP stubs render these as HAL links.
-Error example bodies use `application/json`.
 
-HAL declares the `ev` CURIE in `_links.curies` using
-`https://evidence.local/rels/{rel}`. `self` is the standard single canonical link.
+HAL declares the `ev` CURIE in `_links.curies`. Set
+`delivery.hypermedia.curieHrefTemplate` to the relation documentation URL
+template. Its default is `https://evidence.local/rels/{rel}`.
+`self` is the standard single canonical link.
 The scalar `ev:contract` on fulfillment and hand-off details links to the owning
 contract. `ev:rfp` on a responding proposal links to its inquiry, and `ev:proposal`
 on a contract links to the proposal used for signing when present. The service
@@ -248,6 +309,42 @@ as the acting party before the POST. `follow-hal` fails if its link is missing;
 Bruno and the HTTP runner do not reconstruct a missing action URI. A delegated
 callback with no readable predecessor uses its explicitly modeled entry instead.
 
+### HTTP negotiation and lifecycle
+
+`OPTIONS` returns 204 with `Allow`. An unsupported method on a known path returns
+405 and the same method list. Unknown paths return 404. `HEAD` follows GET
+without sending the body. A client that excludes HAL receives 406. The default
+`Vary` includes `Accept`. For GETs with validators, `If-None-Match` can produce
+304 and a failed `If-Match` produces 412. A weak ETag cannot satisfy a strong
+`If-Match` comparison. Use HTTP `Link` for discovery on HEAD, 204 and 304.
+Use the HAL body's `_links` for navigation when a representation is present.
+
+`delivery.hypermedia.deprecation` and `sunset` accept ISO 8601 timestamps
+with time zones. Sunset cannot precede deprecation. The corresponding headers
+use an `@`-prefixed Unix timestamp for `Deprecation` and an HTTP date for
+`Sunset`. A HAL link's `deprecation` property holds a migration document URL.
+
+### Problem details
+
+Read all 4xx and 5xx bodies as RFC 9457 `application/problem+json`.
+`ProblemDetails` replaces `ErrorResponse`. Match `code` for program logic and
+show `detail` to the user. `failedRuleRef` identifies a failed business rule.
+`capabilityRef` identifies a dependency failure. Map `errors[].pointer` to
+the submitted JSON using RFC 6901, decoding `~1` as `/` and `~0` as `~`.
+An empty pointer refers to the whole input. A rejected override can look like this.
+
+```json
+{
+  "type": "https://evidence.local/problems/input.forbiddenField",
+  "title": "Unprocessable Content",
+  "status": 422,
+  "detail": "The service calculates the total.",
+  "instance": "/commodity-orders",
+  "code": "input.forbiddenField",
+  "errors": [{ "pointer": "/total_amount_minor", "code": "input.forbiddenField" }]
+}
+```
+
 ## Field ownership
 
 Only caller-owned attributes appear in POST input, with
@@ -295,7 +392,7 @@ authenticate the caller and enforce the role and instance policy on every reques
 ## Asynchronous fulfillment requests
 
 `asyncAcceptance: true` applies only to a `fulfillment_request`. Its POST returns
-`202 Accepted` with `Location` and HAL `self` indicating the request item to
+`202 Accepted` with `Location`, HAL `self` and `status` indicating the request item to
 poll. A later confirmation POST returns `201` and its own canonical URI. The
 request GET exposes `ev:result` once the associated result exists. The runner
 selects the result link by `name` and reads it with a role bound to the result's

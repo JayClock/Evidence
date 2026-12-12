@@ -7,6 +7,13 @@ Released desktop installers, SHA-256 checksums, and tag release notes are publis
 
 ## [Unreleased]
 
+### Breaking changes
+
+- Regenerate API clients and acceptance suites with `evidence export`. OpenAPI 3.1 now uses standard tags and JSON Schema keywords throughout. Integer inputs must be JSON numbers in the safe integer range. Byte strings declare `contentEncoding: base64`, and money objects accept only `minorUnits` and `currency`.
+- Bearer authentication is the default. Gateways that forward role and actor headers must set `delivery.auth.scheme` to `header`. When idempotency keys are enabled, a payload mismatch now defaults to HTTP 422.
+- `GET /` and collection reads alongside top-level creation routes are enabled by default. Clients can follow HAL links for role-specific actions, offset pagination and asynchronous status. Use OpenAPI for methods and form fields. The old affordance field metadata and Redoc extensions have been removed.
+- HTTP errors now use RFC 9457 `application/problem+json`. Replace `ErrorResponse` with `ProblemDetails`, display `detail` and map `errors[].pointer` to form fields. Unsupported methods on known resources return 405 with `Allow`. See the [migration guide](docs/api-projection.md#client-migration).
+
 ### Added
 
 - **Cross-contract role-playing (`plays_role`) in Story & Canvas**: Project both party roles (`Party -> role.party`) and evidence roles (`Evidence -> role.evidence`, `viaRole`) into `flowStoryProjector`, desktop story drawer, canvas callouts, and CLI `story` output, with causal-direction edge highlighting (`party_link`, `roleify_link`).
