@@ -226,16 +226,17 @@ export const registerSchemas = (
         .filter(([field]) => isSummaryField(field))
         .map(([field, schema]) => [
           field.name,
-          field.valueType === 'id' && field.required
+          field.name === 'id' || (field.valueType === 'id' && field.required)
             ? schema
             : schema.optional(),
         ]),
     );
     // A collection can identify an instance even without a modeled ID attribute.
-    summaryShape.id ??= z
-      .string()
-      .optional()
-      .openapi({ title: '实例编号', readOnly: true });
+    summaryShape.id ??= z.string().openapi({
+      title: '实例编号',
+      description: '集合中标识该资源实例的编号',
+      readOnly: true,
+    });
     const summary = registry.register(
       summaryName(route.entityKey),
       z

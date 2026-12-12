@@ -1,4 +1,5 @@
 import { summaryOf } from '../projection/summary.js';
+import { storyStepInstanceId } from '@evidence/model-core';
 import {
   OpenAPIRegistry,
   OpenApiGeneratorV31,
@@ -161,7 +162,7 @@ const requestBody = (route: DeliveryRoute): ZodRequestBody => ({
 
 const responseValue = (
   route: DeliveryRoute,
-  value: ExampleValue,
+  { value, label }: DeliveryExample,
   hypermedia: ReturnType<typeof renderHypermedia>,
 ): ExampleValue => {
   const fields = isProposalContractRead(route) ? { id: value.id } : value;
@@ -172,6 +173,7 @@ const responseValue = (
           [collectionRelOf(route)]: [
             {
               ...summaryOf(route, fields),
+              id: value.id ?? storyStepInstanceId(label, value),
               _links: halSelf(route.itemPath, route.hypermedia),
             },
           ],
@@ -208,7 +210,7 @@ export const reviewExamplesOf = (
     responseBody:
       example.expectedStatus >= 400
         ? rejectionBodyOf(example.expect, example.expectedStatus, route.path)
-        : responseValue(route, example.value, hal),
+        : responseValue(route, example, hal),
   }));
 };
 
@@ -276,7 +278,7 @@ function responseContent(
   });
   const entries = exampleEntries(
     route,
-    ({ value }) => responseValue(route, value, hal),
+    (example) => responseValue(route, example, hal),
     matches,
   );
   return {

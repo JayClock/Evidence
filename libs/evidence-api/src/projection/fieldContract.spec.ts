@@ -180,5 +180,17 @@ it('uses model labels, numeric constraints and a strict preview for collections'
     _links: { self: { href: '/order' } },
   };
   expect(validate(row)).toBe(true);
+  expect(validate({ _links: row._links })).toBe(false);
   expect(validate({ ...row, remarks: 'extra' })).toBe(false);
+  const noModeledId = buildDeliveryContract(
+    document,
+    routes.map((route) => ({
+      ...route,
+      outputFields: route.outputFields.filter((field) => field.name !== 'id'),
+    })),
+  );
+  expect(noModeledId.components.schemas[`${name}Summary`]).toMatchObject({
+    required: expect.arrayContaining(['id']),
+    properties: { id: { title: '实例编号', readOnly: true } },
+  });
 });

@@ -27,24 +27,31 @@ export function operationRelsOf(bundle: EvidenceApiSnapshot) {
 
 function rolesOf(bundle: EvidenceApiSnapshot) {
   const entries = entriesOf(bundle);
+  const rootRequiresAuth = !!bundle.openapi.paths['/']?.get?.security?.length;
   const rels = operationRelsOf(bundle);
   const roles = new Set(bundle.routes.flatMap(allowedCallerRoleRefs));
-  if (bundle.routes.some((route) => !route.requiresAuth))
-    roles.add('anonymous');
-  if (!roles.size && bundle.routes.length) roles.add('authenticated');
+  // Disabling transport authentication does not bypass a business role check.
+  const isPublic = (route: DeliveryRoute) =>
+    route.requiresAuth === false && !allowedCallerRoleRefs(route).length;
+  if (!roles.size && bundle.routes.some((route) => route.requiresAuth))
+    roles.add('authenticated');
+  if (bundle.routes.some(isPublic)) roles.add('anonymous');
   return [...roles].sort().map((roleRef) => {
     const visible = bundle.routes.filter((route) => {
-      if (roleRef === 'anonymous') return !route.requiresAuth;
+      if (roleRef === 'anonymous') return isPublic(route);
       const allowed = allowedCallerRoleRefs(route);
       return !allowed.length || allowed.includes(roleRef);
     });
     return {
       roleRef,
       label: bundle.network.roleLabels[roleRef] ?? roleRef,
-      entryRels: entries
-        .filter(({ route }) => visible.includes(route))
-        .map(({ rel }) => rel)
-        .sort(),
+      entryRels:
+        roleRef === 'anonymous' && rootRequiresAuth
+          ? []
+          : entries
+              .filter(({ route }) => visible.includes(route))
+              .map(({ rel }) => rel)
+              .sort(),
       resources: [...new Set(visible.map((route) => route.entityKey))].sort(),
       operations: visible.map(
         ({ id, operationId, method, path, entityKey }) => {

@@ -25,7 +25,8 @@ it('publishes only selected operations, with distinct root relations, public rea
   );
   for (const role of map.roles) {
     const links = rootLinks(bundle.routes, delivery.hypermedia, role.roleRef);
-    if (role.roleRef !== 'anonymous')
+    if (role.roleRef === 'anonymous') expect(role.entryRels).toEqual([]);
+    else
       expect(role.entryRels).toEqual(
         Object.keys(links)
           .filter((rel) => rel.startsWith('ev:'))
@@ -47,5 +48,28 @@ it('publishes only selected operations, with distinct root relations, public rea
   expect(selected.roles.flatMap((role) => role.entryRels)).toEqual([]);
   expect(new Set(selected.resources.map((r) => r.entityRef))).toEqual(
     new Set(hidden.routes.map((route) => route.entityRef)),
+  );
+});
+
+it('keeps role-gated commands out of anonymous discovery when transport auth is disabled', () => {
+  const model = createProcurementModel();
+  const { delivery } = workspaceConfigSchema.parse({
+    delivery: { auth: { scheme: 'none' } },
+  });
+  const bundle = buildDelivery(model, selectAllRoutes(model), delivery);
+  const anonymous = interactionProjection(bundle).roles.find(
+    (role) => role.roleRef === 'anonymous',
+  )!;
+  const links = rootLinks(bundle.routes, delivery.hypermedia);
+  expect(anonymous.entryRels).toEqual(
+    Object.keys(links)
+      .filter((rel) => rel.startsWith('ev:'))
+      .sort(),
+  );
+  expect(anonymous.entryRels.length).toBeGreaterThan(0);
+  const sign = bundle.routes.find((route) => route.purpose === 'sign')!;
+  expect(sign.allowedPartyRoleRefs.length).toBeGreaterThan(0);
+  expect(anonymous.operations.map((op) => op.operationId)).not.toContain(
+    sign.operationId,
   );
 });
