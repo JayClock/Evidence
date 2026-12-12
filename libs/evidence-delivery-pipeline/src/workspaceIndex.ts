@@ -14,6 +14,8 @@ export function renderWorkspaceIndex() {
 | Need | Read First (paths from the project root) | Avoid Preloading |
 | --- | --- | --- |
 | OpenAPI entry or business async seams and variation points | \`${indexPaths.openapiEntryFile}\` or \`${indexPaths.topologyFile}\` | Unrelated Path Items and schemas |
+| Role entry points, state-dependent HAL actions and problem categories | \`${indexPaths.releaseDir}/interaction-map.json\` | Inferring permissions from examples |
+| End-to-end journeys, handoffs and operation IDs | \`${storiesDir}/journeys.md\` → \`${storiesDir}/story.md\` | Unrelated stories and acceptance flows |
 | Endpoint contract, rules and Bruno commands | \`${indexPaths.manifestFile}\` → one \`index/slices/<sliceKey>.json\` → its \`refs\` | All slice cards at once |
 | Scope incremental API changes (C ∪ D) | Compare \`slices[].digest\` and follow reverse \`dependsOn\` edges; use \`evidence diff\` for API compatibility | Full Bruno on every edit |
 | Diagnose a failing Bruno check | \`${indexPaths.triageFile}\` | Guessing protocol error codes |
@@ -24,7 +26,10 @@ Partial exports may omit the OpenAPI release or the complete acceptance tree.
 
 ## Frontend Clients
 
+Frontend developers and AI coding agents should use \`${indexPaths.openapiEntryFile}\` for schemas, \`${indexPaths.releaseDir}/interaction-map.json\` for roles, transitions and problem categories, and \`${storiesDir}/journeys.md\` for worked sequences.
+
 - Generate types with \`openapi-typescript ${indexPaths.openapiEntryFile} -o api.d.ts\` or point Orval at the same entry file. Keep its relative schema and path files together.
+- Use each field's \`title\` as its short name and \`description\` for its meaning. Collection summaries omit detail fields. Follow \`_links.self\` for the full resource.
 - When published, start at \`GET /\` with \`Accept: application/hal+json, application/problem+json\`. Follow collection links, read \`_embedded\` arrays and use the advertised pagination links.
 - Show an action only while its \`ev:\` relation is present in the current representation's \`_links\`. Use its \`title\` and \`href\`, and get the method and input constraints from OpenAPI.
 - For \`application/problem+json\`, map each \`errors[].pointer\` to the corresponding form field. Use its detail or code, and show the overall \`detail\` for errors without a field.

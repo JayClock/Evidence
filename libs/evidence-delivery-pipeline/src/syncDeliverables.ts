@@ -61,6 +61,7 @@ interface PlanOptions extends ResolveEffectiveConfigOptions {
 
 export interface WorkspaceDeliverablesPlan {
   releaseFiles?: Files;
+  storyFiles?: Files;
   acceptanceFiles?: Files;
   workflows?: Files;
   workflowsMissingOnly?: boolean;
@@ -137,6 +138,7 @@ export async function planWorkspaceDeliverables(
         })
       : undefined;
   const plan: WorkspaceDeliverablesPlan = {
+    storyFiles: rendered?.storyFiles,
     releaseFiles: openapi ? rendered?.releaseFiles : undefined,
     acceptanceFiles:
       tests && rendered
@@ -177,6 +179,14 @@ function outputsOf(workspace: Workspace, plan: WorkspaceDeliverablesPlan) {
   return outputs;
 }
 
+/** Only these reports are generated. Preserve separate text, JSON and user reports. */
+function reportsOf(workspace: Workspace, plan: WorkspaceDeliverablesPlan) {
+  return Object.entries(plan.storyFiles ?? {}).map(([name, content]) => ({
+    file: path.join(workspace.stories, name),
+    content,
+  }));
+}
+
 function checkOutputs(
   workspace: Workspace,
   plan: WorkspaceDeliverablesPlan,
@@ -185,6 +195,8 @@ function checkOutputs(
   const { root } = workspace;
   for (const { directory } of outputsOf(workspace, plan))
     checkWorkspacePath(root, directory, 'directory');
+  for (const { file } of reportsOf(workspace, plan))
+    checkWorkspacePath(root, file, 'file');
   if (plan.workspaceIndex)
     checkWorkspacePath(root, path.join(root, plan.workspaceIndex.path), 'file');
   return (
@@ -264,6 +276,11 @@ export function verifyWorkspaceDeliverables(
       diff.extraFiles.map((file) => path.join(directory, file)),
     );
   }
+  for (const { file, content } of reportsOf(workspace, plan)) {
+    const bytes = readWorkspaceFile(workspace.root, file);
+    if (!bytes) add('missing', [file]);
+    else if (!bytes.equals(Buffer.from(content))) add('modified', [file]);
+  }
   if (managed) {
     add('missing', managed.missing);
     add('modified', managed.stale);
@@ -307,6 +324,8 @@ export async function commitWorkspaceDeliverables(
   for (const { directory, files } of outputsOf(workspace, plan))
     if (!verifyDirectoryOutput(directory, files).synchronized)
       writeDirectoryAtomically(directory, files);
+  for (const { file, content } of reportsOf(workspace, plan))
+    await writeWorkspaceFile(root, file, content);
   if (plan.workspaceIndex)
     await writeWorkspaceFile(
       root,

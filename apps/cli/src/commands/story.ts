@@ -1,6 +1,10 @@
 import path from 'node:path';
 import { writeWorkspaceFile } from '@evidence/model-io';
-import { compileWorkspaceStoryReadiness } from '@evidence/delivery-pipeline';
+import {
+  compileWorkspaceStoryContext,
+  renderStoryReports,
+  renderStoryText,
+} from '@evidence/delivery-pipeline';
 import { projectModelStories } from '@evidence/model-core';
 import { compactCanonicalJson, prettyCanonicalJson } from '@evidence/schema';
 import {
@@ -9,7 +13,6 @@ import {
   type CommandOptions,
 } from '../context.js';
 import { getWorkspace, loadModel } from '../model.js';
-import { renderStoryMarkdown, renderStoryText } from '../ui/storyReporter.js';
 
 export async function storyCommand(
   options: CommandOptions,
@@ -23,9 +26,12 @@ export async function storyCommand(
   const exportStory = options.export === true;
   const compact = options.compact === true;
   const model = await loadModel(workspace.model);
-  const storyReadiness = compileWorkspaceStoryReadiness(workspace, model);
+  const { readiness, delivery } = compileWorkspaceStoryContext(
+    workspace,
+    model,
+  );
   const { projections } = projectModelStories(model, {
-    readiness: storyReadiness,
+    readiness,
     targetFlowId: targetFlow,
     strict: true,
     allFlows: true,
@@ -35,6 +41,10 @@ export async function storyCommand(
     return 1;
   }
 
+  const reports =
+    format === 'markdown'
+      ? renderStoryReports(model, delivery, projections, { compact })
+      : undefined;
   const content =
     format === 'json'
       ? compact
@@ -45,7 +55,7 @@ export async function storyCommand(
             compact,
             color: context.color && !exportStory,
           })
-        : renderStoryMarkdown(projections, { compact });
+        : reports!['story.md'];
   if (exportStory) {
     const extension =
       format === 'markdown' ? 'md' : format === 'text' ? 'txt' : 'json';
@@ -55,6 +65,12 @@ export async function storyCommand(
       fullExportPath,
       `${content.trimEnd()}\n`,
     );
+    if (reports && !targetFlow)
+      await writeWorkspaceFile(
+        workspace.root,
+        path.join(workspace.stories, 'journeys.md'),
+        reports['journeys.md'],
+      );
     context.stdout(`业务故事已成功导出至: ${fullExportPath}`);
   } else {
     context.stdout(content.trimEnd());

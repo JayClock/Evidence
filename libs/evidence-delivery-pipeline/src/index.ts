@@ -8,7 +8,7 @@ export {
 } from './syncWorkspacePipeline.js';
 export {
   compileWorkspaceAcceptanceBaseline,
-  compileWorkspaceStoryReadiness,
+  compileWorkspaceStoryContext,
   renderDeliverables,
 } from './renderDeliverables.js';
 export {
@@ -28,3 +28,5 @@ export {
   renderWorkspaceIndex,
   renderAgentsEntryBlock,
 } from './workspaceIndex.js';
+export { renderStoryText } from './storyReporter.js';
+export { renderStoryReports } from './storyReferences.js';

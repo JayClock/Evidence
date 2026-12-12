@@ -9,6 +9,11 @@ import {
 } from '@evidence/model-core';
 import { canonicalStepRef } from '@evidence/schema';
 
+export interface StoryReferences {
+  steps: Map<number, string>;
+  journeys: Set<string>;
+}
+
 const emptyMessage = '当前模型中尚无领域故事。';
 const inline = (value: string): string =>
   value
@@ -79,6 +84,7 @@ function renderScene(
   ordinal: number,
   compact?: boolean,
   actSteps?: ReadonlyMap<number, string>,
+  references?: StoryReferences,
 ) {
   lines.push(
     `#### ${ordinal}. ${markdown(scene.narrative.headline)}`,
@@ -86,6 +92,8 @@ function renderScene(
     markdown(handoff(scene)),
     '',
   );
+  const operation = references?.steps.get(scene.stepIndex);
+  if (operation) lines.push(operation, '');
   for (const {
     businessSummary,
     previousLocalIndex,
@@ -126,6 +134,7 @@ function renderJourneyActs(
   acts: readonly StoryActSummary[],
   scenes: readonly StoryScene[],
   compact?: boolean,
+  references?: StoryReferences,
 ) {
   const scenesByIndex = new Map(
     scenes.map((scene) => [scene.stepIndex, scene]),
@@ -174,6 +183,7 @@ function renderJourneyActs(
         ordinal + 1,
         compact,
         actSteps,
+        references,
       );
     lines.push('</details>', '');
   }
@@ -181,7 +191,10 @@ function renderJourneyActs(
 
 export function renderStoryMarkdown(
   stories: readonly BusinessStoryProjection[],
-  options: { readonly compact?: boolean } = {},
+  options: {
+    readonly compact?: boolean;
+    readonly references?: ReadonlyMap<string, StoryReferences>;
+  } = {},
 ): string {
   if (stories.length === 0) return emptyMessage;
   const lines = ['# 业务故事', '', '> 业务示例 · 非真实凭证', ''];
@@ -215,27 +228,34 @@ export function renderStoryMarkdown(
     if (label) lines.push(`## ${markdown(label)}`, '');
     for (const story of group) {
       const heading = label ? '###' : '##';
+      const references = options.references?.get(story.flowId);
+      if (references) lines.push(`<a id="story-${story.flowId}"></a>`, '');
       lines.push(`${heading} ${markdown(story.storyTitle)}`, '');
-      if (!story.journey && story.prerequisiteFacts?.length)
+      if (references?.journeys.size)
         lines.push(
-          '<details>',
-          '<summary>前置事实摘要</summary>',
-          '',
-          ...story.prerequisiteFacts.map(
-            ({ title, alias, instanceLabel, receipts }) =>
-              `- ${markdown(title)}${alias ? `（${markdown(alias)}）` : ''}${instanceLabel ? ` · ${markdown(instanceLabel)}` : ''} · ${receipts.map(markdown).join('、')}`,
-          ),
-          '',
-          '</details>',
+          `**端到端旅程** ${[...references.journeys].join(' · ')}`,
           '',
         );
       if (!options.compact)
         lines.push(`**业务目标**：${markdown(story.businessGoal)}`, '');
       if (story.acts?.length) {
-        renderJourneyActs(lines, story.acts, story.scenes, options.compact);
+        renderJourneyActs(
+          lines,
+          story.acts,
+          story.scenes,
+          options.compact,
+          references,
+        );
       } else {
         for (const [index, scene] of story.scenes.entries())
-          renderScene(lines, scene, index + 1, options.compact);
+          renderScene(
+            lines,
+            scene,
+            index + 1,
+            options.compact,
+            undefined,
+            references,
+          );
       }
     }
   }

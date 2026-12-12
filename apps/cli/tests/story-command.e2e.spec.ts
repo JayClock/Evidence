@@ -280,7 +280,7 @@ describe('built evidence story binary', () => {
     const args = ['--workspace', workspace, '--format', 'markdown'];
     const happyPath = await invoke([...args, '--flow', 'happy-path']);
     expect(happyPath.code, happyPath.stderr).toBe(0);
-    expect(happyPath.stdout).toContain('<summary>前置事实摘要</summary>');
+    expect(happyPath.stdout).toContain('journeys.md#journey-happy-path');
 
     expect(happyPath.stdout).toContain(
       '卖方就「支付首期生产预付款」发起《首期生产预付款支付请求',

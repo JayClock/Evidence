@@ -1229,6 +1229,9 @@ importers:
       '@evidence/api':
         specifier: workspace:*
         version: link:../evidence-api
+      '@evidence/model-core':
+        specifier: workspace:*
+        version: link:../evidence-model-core
       '@evidence/model-io':
         specifier: workspace:*
         version: link:../evidence-model-io
@@ -1248,9 +1251,6 @@ importers:
       '@evidence/cel':
         specifier: workspace:*
         version: link:../evidence-cel
-      '@evidence/model-core':
-        specifier: workspace:*
-        version: link:../evidence-model-core
       '@evidence/model-session':
         specifier: workspace:*
         version: link:../evidence-model-session

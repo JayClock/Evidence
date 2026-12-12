@@ -11,6 +11,8 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, expect, it } from 'vitest';
 import {
+  initializeWorkspace,
+  writeWorkspaceFile,
   readModelRoot,
   workspacePaths,
   writeWorkspaceConfig,
@@ -166,3 +168,58 @@ it('bootstraps only missing workflows, preserving a file created after planning'
     ),
   ).toBe(plan.workflows?.['evidence-acceptance.yml']);
 });
+
+it('publishes expanded journey and story links, verifies both reports and preserves source files', async () => {
+  const example = workspacePaths(
+    path.resolve(import.meta.dirname, '../../../examples/column-subscription'),
+  );
+  const { document } = await readModelRoot(example.model);
+  await initializeWorkspace(workspace.root, document);
+  await writeWorkspaceFile(
+    workspace.root,
+    workspace.deliverySelection,
+    await readFile(example.deliverySelection),
+  );
+  const ids = await readdir(workspace.journeys);
+  expect(ids).toHaveLength(document.journeys.length);
+  const source = path.join(workspace.journeys, ids[0]!);
+  const original = await readFile(source, 'utf8');
+  const plan = await planWorkspaceDeliverables(workspace, document, {
+    openapi: true,
+    tests: false,
+  });
+  await commitWorkspaceDeliverables(workspace, plan);
+  expect(await readFile(source, 'utf8')).toBe(original);
+  const story = path.join(workspace.stories, 'story.md');
+  const journeys = path.join(workspace.stories, 'journeys.md');
+  const markdown = await readFile(story, 'utf8');
+  const report = await readFile(journeys, 'utf8');
+  expect(markdown).not.toContain('前置事实摘要');
+  expect(markdown).toContain(
+    'journeys.md#journey-journey-subscribe-third-party-step-3',
+  );
+  expect(markdown).toContain('旅程提供方');
+  expect(report).toContain('```mermaid');
+  expect(report).toContain(
+    'subscribe-core/@payment-proof-slot/third-party-pay#transfer',
+  );
+  expect(report).toContain('`signContractSubscription`');
+  expect(report).toContain('`ev:sign-subscription`');
+  expect(report).toContain('sub2#subscribe-1');
+  for (const [, anchor] of markdown.matchAll(/journeys\.md#([^)]+)/g))
+    expect(report).toContain(`id="${anchor}"`);
+  await writeFile(path.join(workspace.stories, 'story.json'), 'separate');
+  await writeFile(story, 'stale');
+  await rm(journeys);
+  expect(verifyWorkspaceDeliverables(workspace, plan)).toEqual(
+    expect.arrayContaining([
+      { kind: 'modified', path: '.evidence/stories/story.md' },
+      { kind: 'missing', path: '.evidence/stories/journeys.md' },
+    ]),
+  );
+  await commitWorkspaceDeliverables(workspace, plan);
+  expect(verifyWorkspaceDeliverables(workspace, plan)).toEqual([]);
+  expect(
+    await readFile(path.join(workspace.stories, 'story.json'), 'utf8'),
+  ).toBe('separate');
+}, 15000);

@@ -25,6 +25,7 @@ pnpm-lock.yaml
 **/.evidence/acceptance/index/
 **/.evidence/INDEX.md
 **/.evidence/stories/story.md
+**/.evidence/stories/journeys.md
 **/.evidence/cache/
 **/.github/workflows/evidence-contract-gate.yml
 /libs/evidence-api/tests/fixtures/full-lifecycle/openapi.json

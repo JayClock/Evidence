@@ -188,7 +188,7 @@ export const stringifyModelJson = (
 /**
  * Projects a document onto the `.evidence/model/` file layout.
  *
- * Files are ordered manifest first, then entities, relationships, rules and stories so
+ * Files are ordered manifest first, then entities, relationships, rules, stories and journeys so
  * callers can write them in a stable order.
  */
 export function serializeDomainModel(

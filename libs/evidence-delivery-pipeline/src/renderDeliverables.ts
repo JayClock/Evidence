@@ -2,6 +2,8 @@ import {
   type openWorkspace,
   type ResolvedWorkspaceConfig,
 } from '@evidence/model-io';
+import { projectModelStories } from '@evidence/model-core';
+import { renderStoryReports } from './storyReferences.js';
 import { readWorkspaceDeliverableInputs } from './workspaceConfig.js';
 import type {
   DeliveryProjectionPolicy,
@@ -71,7 +73,7 @@ export async function compileWorkspaceAcceptanceBaseline(
   );
 }
 
-export function compileWorkspaceStoryReadiness(
+export function compileWorkspaceStoryContext(
   workspace: ReturnType<typeof openWorkspace>,
   model: DomainModelDocument,
 ) {
@@ -80,7 +82,7 @@ export function compileWorkspaceStoryReadiness(
     selection,
   } = readWorkspaceDeliverableInputs(workspace);
   const snapshot = buildDelivery(model, selection, delivery, () => false);
-  return projectAcceptanceTests(
+  const readiness = projectAcceptanceTests(
     model,
     snapshot.routes,
     undefined,
@@ -91,6 +93,7 @@ export function compileWorkspaceStoryReadiness(
       readinessOnly: true,
     },
   ).storyReadiness;
+  return { readiness, delivery: snapshot };
 }
 
 /** Compile everything before the caller atomically publishes a single output tree. */
@@ -166,6 +169,17 @@ export async function renderDeliverables(
   return {
     files,
     releaseFiles,
+    storyFiles: options.openapi
+      ? renderStoryReports(
+          model,
+          delivery,
+          projectModelStories(model, {
+            allFlows: true,
+            readiness: projection.storyReadiness,
+          }).projections,
+          { split },
+        )
+      : undefined,
     workspaceIndex: {
       path: indexPaths.workspaceIndexFile,
       content: renderWorkspaceIndex(),
