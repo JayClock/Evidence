@@ -368,12 +368,11 @@ describe('breach branch constraints', () => {
       path: 'stories[2].prerequisites[0]',
     });
     for (const basedOn of [[], ['late#pay'], ['debt#finish'], ['payment#pay']])
-      expect(check({ basedOn }).warnings).toContainEqual(issue);
+      expect(check({ basedOn }).issues).toContainEqual(issue);
     for (const patch of [
       { basedOn: ['debt#pay'] },
       { pathParameters: { debt: { stepRef: 'debt#pay', jsonpath: '$.id' } } },
     ]) {
-      expect(check(patch).warnings).not.toContainEqual(issue);
       expect(check(patch).issues).toEqual([]);
     }
   });

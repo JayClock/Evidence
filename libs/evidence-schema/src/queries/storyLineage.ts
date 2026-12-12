@@ -9,7 +9,11 @@ import {
   type StoryStepAST,
 } from '../model/story.js';
 import { equalJsonData, isTimestampText } from '../primitives/json.js';
-import type { AttributeAST, EntityAST } from '../model/entity.js';
+import {
+  isEvidenceEntity,
+  type AttributeAST,
+  type EntityAST,
+} from '../model/entity.js';
 import {
   isDerivationRule,
   ruleTargetsAttribute,
@@ -163,6 +167,41 @@ export function storyRehearsalValues(
       values[attribute.name] = shiftStoryTimestamp(value, delta);
   }
   return values;
+}
+
+/** A cross-contract remedy must consume an actual, reachable branch receipt. */
+export function missingRemedyEvidence(
+  owner: DomainStoryAST,
+  edge: StoryPrerequisite,
+  provider: DomainStoryAST,
+  entities: ReadonlyMap<string, EntityAST>,
+  through = edge.stepId,
+): string | undefined {
+  if (
+    owner.kind !== 'primary' ||
+    provider.kind !== 'breach_branch' ||
+    owner.primaryContextRef === provider.primaryContextRef
+  )
+    return;
+  const key = edge.alias ?? edge.storyId;
+  const cutoff = provider.steps.find((step) => step.id === through)?.sequence;
+  const evidence = new Set<string>();
+  for (const step of provider.steps) {
+    if (cutoff !== undefined && step.sequence > cutoff) continue;
+    if (!isEvidenceEntity(entities.get(step.workObjectRef))) continue;
+    evidence.add(`${key}#${step.id}`);
+    if (provider.id !== edge.storyId && edge.stepId && step.id === through)
+      evidence.add(`${key}#${edge.stepId}`);
+  }
+  for (const step of owner.steps)
+    if (
+      step.basedOn.some((ref) => evidence.has(ref)) ||
+      Object.values(step.pathParameters ?? {}).some(({ stepRef }) =>
+        evidence.has(stepRef),
+      )
+    )
+      return;
+  return `cross-context remedy must cite evidence from breach branch '${key}' in basedOn or pathParameters`;
 }
 
 export function forkClockConflict(

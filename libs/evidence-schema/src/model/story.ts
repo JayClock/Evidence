@@ -100,22 +100,11 @@ export type StoryInstanceOverrides = z.infer<
   typeof StoryInstanceOverridesSchema
 >;
 
-export const StoryPrerequisiteSchema = z
-  .strictObject({
-    storyId: DomainIdSchema,
-    stepId: StoryStepIdSchema.optional(),
-    alias: StoryStepIdSchema.optional(),
-    /** @deprecated Move rehearsal parameters to journey prerequisiteBindings. */
-    instanceOverrides: StoryInstanceOverridesSchema.optional(),
-  })
-  .superRefine(({ alias, instanceOverrides }, ctx) => {
-    if (instanceOverrides && !alias)
-      ctx.addIssue({
-        code: 'custom',
-        path: ['alias'],
-        message: 'instance overrides require an alias',
-      });
-  });
+export const StoryPrerequisiteSchema = z.strictObject({
+  storyId: DomainIdSchema,
+  stepId: StoryStepIdSchema.optional(),
+  alias: StoryStepIdSchema.optional(),
+});
 export type StoryPrerequisite = z.infer<typeof StoryPrerequisiteSchema>;
 
 /** One Domain Storytelling sentence bound to formal evidence facts and HTTP assertions. */

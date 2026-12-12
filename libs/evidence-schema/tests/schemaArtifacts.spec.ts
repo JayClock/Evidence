@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { Ajv2020 } from 'ajv/dist/2020.js';
 import { describe, expect, it } from 'vitest';
+import { DomainJourneyASTSchema, DomainStoryASTSchema } from '../src/index.js';
 import { generateSchemaArtifacts } from '../src/schemaArtifacts.js';
 import { loadFixtureModel } from './support/fixtures.js';
 
@@ -80,6 +81,47 @@ describe('published FM JSON Schemas', () => {
     expect(validate(withStep({ inputs: {}, expectedStatus: 422 }))).toBe(false);
     expect(validate(withStep({ asOf: '2026-01-15T09:30Z' }))).toBe(false);
     expect(validate({ ...story, kind: 'breach_branch' })).toBe(false);
+  });
+
+  it('keeps rehearsal options exclusive to journey bindings in both schema formats', () => {
+    const validateJourney = validatorFor('journey');
+    const validateStory = validatorFor('story');
+    const journey = {
+      type: 'journey',
+      id: 'checkout',
+      title: 'Checkout',
+      rootStoryId: story.id,
+    };
+    const instanceOverrides = {
+      label: 'Buyer',
+      timeShift: '+P2D',
+      steps: { step: { asOf: step.asOf } },
+    };
+    const prerequisite = { storyId: 'payment', alias: 'bill' };
+    for (const valid of [true, false]) {
+      const source = {
+        ...story,
+        prerequisites: [
+          valid ? prerequisite : { ...prerequisite, instanceOverrides },
+        ],
+      };
+      expect(validateStory(source)).toBe(valid);
+      expect(DomainStoryASTSchema.safeParse(source).success).toBe(valid);
+    }
+    expect(DomainJourneyASTSchema.parse(journey).prerequisiteBindings).toEqual(
+      [],
+    );
+    for (const [binding, valid] of [
+      [{ targetRef: 'bill' }, false],
+      [{ targetRef: 'bill', stepId: 'step' }, true],
+      [{ targetRef: 'nested#bill', instanceOverrides }, true],
+      [{ targetRef: 'nested#bill', providerStoryId: 'alternate' }, true],
+      [{ targetRef: 'nested#bill#step', instanceOverrides }, false],
+    ] as const) {
+      const source = { ...journey, prerequisiteBindings: [binding] };
+      expect(validateJourney(source)).toBe(valid);
+      expect(DomainJourneyASTSchema.safeParse(source).success).toBe(valid);
+    }
   });
 
   it('preserves lineage node and edge alternatives', () => {

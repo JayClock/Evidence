@@ -13,7 +13,7 @@ import { isStoryWorkObject } from '../queries/storyWorkObject.js';
 import { type StoryFixtureAST, type StoryStepAST } from '../model/story.js';
 import {
   buildStoryDependencyGraph,
-  findRehearsalClockConflict,
+  missingRemedyEvidence,
   forkClockConflict,
   isStoryRehearsalInput,
   storyLineage,
@@ -146,15 +146,6 @@ export function validateStories(
         message,
         params: { validationCode: code, objectId: story.id },
       });
-    for (const [index, edge] of (story.prerequisites ?? []).entries())
-      if (edge.instanceOverrides)
-        warn?.(
-          position,
-          'story.shape',
-          ['prerequisites', index, 'instanceOverrides'],
-          'Story instanceOverrides is deprecated. Use journey prerequisiteBindings.',
-          story.id,
-        );
     const trigger = story.forkedFrom?.triggerRuleRef;
     if (
       trigger &&
@@ -233,52 +224,16 @@ export function validateStories(
       );
       continue;
     }
-    const clockConflict = findRehearsalClockConflict(lineage.steps);
-    if (clockConflict)
-      report('story.dependency', ['prerequisites'], clockConflict);
-    validateStoryInstanceValues(
-      lineage.steps,
-      document,
-      entities,
-      (code, path, message) =>
-        report(code, ['prerequisites', ...path], message),
-    );
-    const stepRefs = new Set(lineage.steps.map(({ ref }) => ref));
-    if (story.kind === 'primary') {
-      for (const [index, edge] of (story.prerequisites ?? []).entries()) {
-        const upstream = stories.get(edge.storyId);
-        if (
-          upstream?.kind !== 'breach_branch' ||
-          upstream.primaryContextRef === story.primaryContextRef
-        )
-          continue;
-        const prefix = edge.alias ?? edge.storyId;
-        const evidence = new Set(
-          upstream.steps
-            .filter((step) =>
-              isEvidenceEntity(entities.get(step.workObjectRef)),
-            )
-            .map((step) => `${prefix}#${step.id}`)
-            .filter((ref) => stepRefs.has(ref)),
-        );
-        if (
-          !story.steps.some(
-            (step) =>
-              step.basedOn.some((ref) => evidence.has(ref)) ||
-              Object.values(step.pathParameters ?? {}).some(({ stepRef }) =>
-                evidence.has(stepRef),
-              ),
-          )
-        )
-          warn?.(
-            position,
-            'story.dependency',
-            ['prerequisites', index],
-            `cross-context remedy must cite evidence from breach branch '${prefix}' in basedOn or pathParameters`,
-            story.id,
-          );
-      }
+    for (const [index, edge] of (story.prerequisites ?? []).entries()) {
+      const error = missingRemedyEvidence(
+        story,
+        edge,
+        stories.get(edge.storyId)!,
+        entities,
+      );
+      if (error) report('story.dependency', ['prerequisites', index], error);
     }
+    const stepRefs = new Set(lineage.steps.map(({ ref }) => ref));
     const preceding = new Map<string, StoryStepAST | StoryFixtureAST>();
     for (const { origin, fixture, ref, resolveRef } of lineage.fixtures) {
       let valid = true;

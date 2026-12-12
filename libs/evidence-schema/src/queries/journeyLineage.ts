@@ -11,6 +11,7 @@ import {
   canonicalStepRef,
   findRehearsalClockConflict,
   forkClockConflict,
+  missingRemedyEvidence,
   storyLineage,
   type OwnedStoryStep,
   type OwnedStoryFixture,
@@ -63,10 +64,10 @@ export function expandJourney(
     { binding: JourneyPrerequisiteBinding; path: (string | number)[] }
   >();
   const usedPrerequisites = new Set<string>();
-  function register(
-    binding: JourneyPrerequisiteBinding,
-    path: (string | number)[],
-  ) {
+  for (const [index, binding] of (
+    journey.prerequisiteBindings ?? []
+  ).entries()) {
+    const path = ['prerequisiteBindings', index];
     const ref = canonicalStepRef(journey.rootStoryId, binding.targetRef);
     const [ownerId, key] = ref.split('#');
     const owner = stories.get(ownerId!);
@@ -91,15 +92,6 @@ export function expandJourney(
       );
     prerequisites.set(ref, { binding, path });
   }
-  for (const [targetRef, providerStoryId] of Object.entries(
-    journey.prerequisiteOverrides ?? {},
-  ))
-    register({ targetRef, providerStoryId }, [
-      'prerequisiteOverrides',
-      targetRef,
-    ]);
-  for (const [index, binding] of (journey.prerequisiteBindings ?? []).entries())
-    register(binding, ['prerequisiteBindings', index]);
   function resolvePrerequisite(ownerId: string, edge: StoryPrerequisite) {
     const key = edge.alias ?? edge.storyId;
     const ref = canonicalStepRef(ownerId, key);
@@ -109,8 +101,22 @@ export function expandJourney(
     const {
       providerStoryId = edge.storyId,
       stepId = edge.stepId,
-      instanceOverrides = edge.instanceOverrides,
+      instanceOverrides,
     } = entry.binding;
+    const provider = stories.get(providerStoryId)!;
+    if (stepId && !provider.steps.some((step) => step.id === stepId))
+      throw new JourneyLineageError(
+        [...entry.path, 'stepId'],
+        `unknown story anchor '${providerStoryId}#${stepId}'`,
+      );
+    const error = missingRemedyEvidence(
+      stories.get(ownerId)!,
+      edge,
+      provider,
+      entities,
+      stepId,
+    );
+    if (error) throw new JourneyLineageError(entry.path, error);
     return {
       storyId: providerStoryId,
       stepId,
@@ -203,6 +209,7 @@ export function expandJourney(
           resolvePrerequisite,
         );
       } catch (error) {
+        if (error instanceof JourneyLineageError) throw error;
         throw new JourneyLineageError(
           path,
           error instanceof Error ? error.message : String(error),

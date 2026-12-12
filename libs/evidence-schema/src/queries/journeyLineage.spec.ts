@@ -491,6 +491,46 @@ describe('journeys through a breach', () => {
     );
   });
 
+  it('rejects a replacement that introduces an uncited cross-contract breach', () => {
+    const document = breachModel();
+    document.stories.push({
+      ...provider,
+      id: 'recovery',
+      inputs: [],
+      prerequisites: [{ storyId: channel.id }],
+      steps: [step('recovery', 1, receipt.id)],
+    });
+    document.journeys[0]!.rootStoryId = 'recovery';
+    document.journeys[0]!.prerequisiteBindings = [
+      { targetRef: channel.id, providerStoryId: 'late' },
+    ];
+    expect(strictValidateDomainModel(document).issues).toContainEqual(
+      expect.objectContaining({
+        code: 'journey.binding',
+        path: 'journeys[0].prerequisiteBindings[0]',
+        message: expect.stringContaining('cross-context remedy'),
+      }),
+    );
+  });
+
+  it('requires slots on parallel prerequisites even when the fork path has no later slots', () => {
+    const document = breachModel();
+    document.stories.push({
+      ...customer,
+      id: 'parallel',
+      steps: customer.steps.slice(0, 2),
+    });
+    document.stories[4]!.prerequisites = [{ storyId: 'parallel' }];
+    expect(() => resolveJourneyLineage(document, journey.id)).toThrow(
+      /unbound evidence role slot 'parallel#first'/u,
+    );
+    document.journeys[0]!.roleBindings.push({
+      ...journey.roleBindings[0]!,
+      slotStepRef: 'parallel#first',
+    });
+    expect(strictValidateDomainModel(document).issues).toEqual([]);
+  });
+
   it('prevents a journey cutoff override from reintroducing normal completion', () => {
     const document = breachModel();
     document.stories.push({
