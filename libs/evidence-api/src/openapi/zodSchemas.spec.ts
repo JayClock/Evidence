@@ -6,7 +6,7 @@ import { VALUE_TYPE_NAMES } from '@evidence/schema';
 import { compileSchema } from '../schemas/jsonSchema.js';
 import { valueSchemaFor, z } from './zodSchemas.js';
 
-it('derives payload constraints from the FM vocabulary without tightening the HTTP boundary', () => {
+it('projects unambiguous JSON scalar and object constraints', () => {
   const registry = new OpenAPIRegistry();
   for (const type of VALUE_TYPE_NAMES)
     registry.register(type, valueSchemaFor(type));
@@ -25,19 +25,23 @@ it('derives payload constraints from the FM vocabulary without tightening the HT
   };
   check(
     'int',
-    [Number.MIN_SAFE_INTEGER, '-9223372036854775808'],
-    [Number.MIN_SAFE_INTEGER - 1, '-0', '1.5'],
+    [Number.MIN_SAFE_INTEGER, Number.MAX_SAFE_INTEGER],
+    [Number.MIN_SAFE_INTEGER - 1, '-1', 1.5],
   );
   check(
     'uint',
-    [Number.MAX_SAFE_INTEGER, '18446744073709551615'],
-    [Number.MAX_SAFE_INTEGER + 1, -1, '-1'],
+    [Number.MAX_SAFE_INTEGER, 0],
+    [Number.MAX_SAFE_INTEGER + 1, -1, '1'],
   );
+  expect(schemas!.bytes).toEqual({ type: 'string', contentEncoding: 'base64' });
   check('decimal', [1.5], ['1.5']);
   check(
     'money',
-    [{ minorUnits: 1, currency: 'CNY', note: 'extra' }],
-    [{ minorUnits: 1, currency: '' }],
+    [{ minorUnits: 1, currency: 'CNY' }],
+    [
+      { minorUnits: 1, currency: '' },
+      { minorUnits: 1, currency: 'CNY', note: 'extra' },
+    ],
   );
   check('timestamp', ['2026-11-27T12:00:00+08:00'], ['2026-11-27']);
   check('list', [[null, 'a', { nested: true }]], [1]);

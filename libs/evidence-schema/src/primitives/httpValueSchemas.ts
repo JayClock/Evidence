@@ -1,22 +1,17 @@
 import { z } from 'zod';
 import type { ValueType } from './valueTypes.js';
 
-/** JSON payload shapes for FM value types at the HTTP boundary, not AST nodes.
- * CEL evaluation can impose additional constraints (such as int64 range on text).
- */
 export const HTTP_VALUE_SCHEMAS = {
   bool: z.boolean(),
-  int: z.union([
-    z.number().int().min(Number.MIN_SAFE_INTEGER).max(Number.MAX_SAFE_INTEGER),
-    z.string().regex(/^(?:0|-?[1-9][0-9]*)$/),
-  ]),
-  uint: z.union([
-    z.number().int().min(0).max(Number.MAX_SAFE_INTEGER),
-    z.string().regex(/^(?:0|[1-9][0-9]*)$/),
-  ]),
+  int: z
+    .number()
+    .int()
+    .min(Number.MIN_SAFE_INTEGER)
+    .max(Number.MAX_SAFE_INTEGER),
+  uint: z.number().int().min(0).max(Number.MAX_SAFE_INTEGER),
   double: z.number(),
   decimal: z.number(),
-  money: z.looseObject({
+  money: z.strictObject({
     minorUnits: z.number().int(),
     currency: z.string().min(1),
   }),

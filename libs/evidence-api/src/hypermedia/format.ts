@@ -19,18 +19,25 @@ export const halSelf = (href: string) => ({
 export interface HypermediaLink {
   sourceRouteId: string;
   targetRouteId: string;
-  rel: 'self' | `ev:${string}`;
+  rel:
+    | 'self'
+    | 'first'
+    | 'prev'
+    | 'next'
+    | 'last'
+    | 'search'
+    | 'collection'
+    | 'up'
+    | 'start'
+    | 'status'
+    | 'service-desc'
+    | 'service-doc'
+    | 'service-meta'
+    | `ev:${string}`;
   href: string;
   templated: boolean;
   cardinality: 'single' | 'many';
   name?: string;
-}
-
-export interface AffordanceProperty {
-  name: string;
-  prompt: string;
-  required: boolean;
-  type?: 'number' | 'date';
 }
 
 export interface HypermediaAffordance {
@@ -40,8 +47,6 @@ export interface HypermediaAffordance {
   actionKey: string;
   title: string;
   target: string;
-  contentType: 'application/json';
-  properties: readonly AffordanceProperty[];
   /** A documented possibility; evaluated against a resource instance by its owner. */
   breachBranch?: DeliveryBreachBranch;
 }
@@ -86,6 +91,11 @@ export interface HalLinkObject {
   href: string;
   templated?: boolean;
   name?: string;
+  title?: string;
+  type?: string;
+  deprecation?: string;
+  profile?: string;
+  hreflang?: string;
 }
 
 interface RenderOptions {
@@ -135,6 +145,7 @@ export const halLinksFor = (
       continue;
     rendered.set(action.rel, {
       href: action.target,
+      title: action.title,
       ...(action.target.includes('{') && { templated: true }),
     });
   }

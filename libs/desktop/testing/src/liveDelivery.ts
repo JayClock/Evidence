@@ -33,8 +33,6 @@ export function reviewNetworkEdge(
           actionKey: rel.slice(3),
           title: rel,
           target: `/${targetId}`,
-          contentType: 'application/json',
-          properties: [],
           ...(branch && { breachBranch: branch }),
         },
       }),

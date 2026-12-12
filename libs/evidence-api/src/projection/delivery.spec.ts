@@ -87,7 +87,7 @@ describe('buildDeliveryContract', () => {
 
     expect(sign['operationId']).toBe('signContractProductProcurement');
     expect(sign['tags']).toEqual(['flow:signing']);
-    expect(JSON.stringify(contract)).not.toMatch(/"x-evidence-[^"]+":/);
+    expect(JSON.stringify(contract)).not.toMatch(/"x-[^"]+":/i);
     const used = new Set(
       Object.values(contract.paths).flatMap((entry) =>
         Object.values(entry).flatMap((operation) => {
@@ -97,12 +97,7 @@ describe('buildDeliveryContract', () => {
       ),
     );
     expect(new Set(contract.tags?.map((tag) => tag.name))).toEqual(used);
-    expect(
-      new Set(contract['x-tagGroups']?.flatMap((group) => group.tags)),
-    ).toEqual(used);
-    expect(
-      contract.tags?.every((tag) => tag['x-displayName'] && tag.description),
-    ).toBe(true);
+    expect(contract.tags?.every((tag) => tag.description)).toBe(true);
   });
 
   it('refuses a derived value and a business time in the request body', async () => {

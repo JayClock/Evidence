@@ -133,6 +133,7 @@ it('keeps navigation templates explicit and derives links from modeled relations
   ).toMatchObject({
     'ev:request-delivery': {
       href: delivery.path,
+      title: delivery.summary,
       templated: true,
     },
   });
@@ -140,7 +141,8 @@ it('keeps navigation templates explicit and derives links from modeled relations
   expect(
     empty.hypermedia.every(
       ({ rel }) =>
-        rel === 'self' || rel === 'ev:contract' || rel.startsWith('ev:child-'),
+        ['self', 'collection', 'status', 'ev:contract'].includes(rel) ||
+        rel.startsWith('ev:child-'),
     ),
   ).toBe(true);
   for (const route of result.routes) {

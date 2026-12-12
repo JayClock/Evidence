@@ -705,7 +705,7 @@
       }
     },
     "__schema20": {
-      "pattern": "^(self|ev:[a-z0-9-]+)$",
+      "pattern": "^(self|first|prev|next|last|search|collection|up|start|status|service-desc|service-doc|service-meta|ev:[a-z0-9-]+)$",
       "$ref": "#/$defs/__schema1"
     },
     "__schema21": {
@@ -737,40 +737,6 @@
         "target": {
           "$ref": "#/$defs/__schema6"
         },
-        "contentType": {
-          "type": "string",
-          "const": "application/json"
-        },
-        "properties": {
-          "type": "array",
-          "items": {
-            "type": "object",
-            "properties": {
-              "name": {
-                "$ref": "#/$defs/__schema1"
-              },
-              "prompt": {
-                "$ref": "#/$defs/__schema1"
-              },
-              "required": {
-                "type": "boolean"
-              },
-              "type": {
-                "type": "string",
-                "enum": [
-                  "number",
-                  "date"
-                ]
-              }
-            },
-            "required": [
-              "name",
-              "prompt",
-              "required"
-            ],
-            "additionalProperties": false
-          }
-        },
         "breachBranch": {
           "$ref": "#/$defs/__schema7"
         }
@@ -781,9 +747,7 @@
         "rel",
         "actionKey",
         "title",
-        "target",
-        "contentType",
-        "properties"
+        "target"
       ],
       "additionalProperties": false
     },

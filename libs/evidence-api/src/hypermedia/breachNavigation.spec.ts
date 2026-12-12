@@ -105,10 +105,9 @@ it('projects each confirmed branch once and records legal hand-off rather than f
   ).toMatchObject({
     tags: ['flow:queries'],
   });
-  expect(snapshot.openapi['x-tagGroups']).toContainEqual({
-    name: '异常处置流（Exception & Remedy Flow）',
-    tags: ['flow:breach_compensation', 'flow:escalation'],
-  });
+  expect(snapshot.openapi.tags?.map(({ name }) => name)).toEqual(
+    expect.arrayContaining(['flow:breach_compensation', 'flow:escalation']),
+  );
   expect(penalty.path.startsWith(refund.itemPath)).toBe(true);
   expect(escalation).toMatchObject({
     purpose: 'escalate',

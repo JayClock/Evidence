@@ -33,9 +33,7 @@ const action = (
   rel: `ev:${target.purpose}`,
   actionKey: target.purpose,
   target: target.path,
-  contentType: 'application/json',
   title: target.summary,
-  properties: [],
 });
 const graph: HypermediaGraph = {
   links: [request, item].map((route) => ({
@@ -192,19 +190,13 @@ it('keeps network and fixture routing headers out of HAL OpenAPI', () => {
   expect(validateProjection(withoutNetwork)).not.toEqual([]);
 });
 
-it('queries selected entrances, canonical reads and role-scoped action input', () => {
+it('queries selected entrances, canonical reads and role-scoped actions', () => {
   const allowed = item.allowedPartyRoleRefs[0]!;
   const actionRoute = { ...confirm, allowedPartyRoleRefs: [allowed] };
   const routes = [sign, request, item, actionRoute];
   const network = buildApiNetwork(model, routes, routes, {
     ...graph,
-    affordances: [
-      graph.affordances[0]!,
-      {
-        ...action(item, actionRoute),
-        properties: [{ name: 'receipt', prompt: '回执', required: true }],
-      },
-    ],
+    affordances: [graph.affordances[0]!, action(item, actionRoute)],
   });
   expect(queryApiNetwork(network, { roleRef: allowed })).toMatchObject({
     entrypoints: [{ routeId: sign.id, method: 'POST', path: sign.path }],
@@ -232,7 +224,7 @@ it('queries selected entrances, canonical reads and role-scoped action input', (
         rel: 'ev:confirm',
         actionKey: 'confirm',
         method: 'POST',
-        properties: [{ name: 'receipt', required: true }],
+        title: actionRoute.summary,
       },
     ],
   });

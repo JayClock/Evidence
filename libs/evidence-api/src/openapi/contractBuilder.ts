@@ -28,11 +28,7 @@ import type {
   DeliveryRouteMethod,
 } from '../projection/routes.js';
 import { componentName } from '../shared/primitives.js';
-import {
-  buildOpenApiTagMetadata,
-  type OpenApiTagGroup,
-  type OpenApiTagObject,
-} from './tagGroups.js';
+import { buildOpenApiTagMetadata, type OpenApiTagObject } from './tagGroups.js';
 import { weaveHypermedia } from '../hypermedia/weaver.js';
 import type { ReadCacheContract } from '../projection/cacheContract.js';
 import { applyRoutePolicies } from '../projection/routePolicies.js';
@@ -64,7 +60,6 @@ type ContractPaths = Record<
 export interface DeliveryContract extends OpenAPIObject {
   openapi: '3.1.0';
   tags?: OpenApiTagObject[];
-  'x-tagGroups'?: readonly OpenApiTagGroup[];
   info: { title: string; version: string; description: string };
   paths: ContractPaths;
   components: Required<Pick<ComponentsObject, 'schemas' | 'examples'>> &

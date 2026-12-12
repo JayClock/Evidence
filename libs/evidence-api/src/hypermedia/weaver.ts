@@ -24,21 +24,12 @@ import {
   type DeliveryRoute,
 } from '../projection/routes.js';
 import {
-  type AffordanceProperty,
   type HypermediaLink,
   type HypermediaAffordance,
   type HypermediaGraph,
 } from './format.js';
 
 export * from './format.js';
-
-const propertyTypes: Partial<Record<string, AffordanceProperty['type']>> = {
-  int: 'number',
-  uint: 'number',
-  double: 'number',
-  decimal: 'number',
-  date: 'date',
-};
 
 /** References describe possible navigation, never runtime readiness or permissions. */
 export const weaveHypermedia = (
@@ -95,6 +86,16 @@ export const weaveHypermedia = (
     const target =
       route.responseShape === 'collection' ? route : detailOf(route.entityRef);
     if (target) addLink(route, target, 'self', 'single');
+    if (target && route.responses.some(({ status }) => status === 202))
+      addLink(route, target, 'status', 'single');
+    if (route === target && route.responseShape === 'item') {
+      const collection = forEntity(route.entityRef).find(
+        (candidate) =>
+          candidate.responseShape === 'collection' &&
+          !candidate.path.includes('{'),
+      );
+      if (collection) addLink(route, collection, 'collection', 'single');
+    }
     if (
       route === target &&
       route.responseShape === 'item' &&
@@ -404,20 +405,6 @@ export const weaveHypermedia = (
         actionKey,
         title: target.summary,
         target: target.path,
-        contentType: 'application/json',
-        properties: target.fields.map(
-          ({ name, label, required, valueType }) => {
-            const type = Object.hasOwn(propertyTypes, valueType)
-              ? propertyTypes[valueType]
-              : undefined;
-            return {
-              name,
-              prompt: label,
-              required,
-              ...(type === undefined ? {} : { type }),
-            };
-          },
-        ),
         ...(target.breachBranch === undefined
           ? {}
           : { breachBranch: target.breachBranch }),

@@ -12,7 +12,7 @@ extendZodWithOpenApi(z);
 export { z };
 
 const transportKeywords: Partial<Record<ValueType, SchemaObject>> = {
-  bytes: { format: 'byte' },
+  bytes: { contentEncoding: 'base64' },
   timestamp: { format: 'date-time' },
   date: { format: 'date' },
   map: { additionalProperties: true },

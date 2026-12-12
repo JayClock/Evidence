@@ -3,7 +3,6 @@ import {
   type ApiNetwork,
   type ApiNetworkNode,
 } from './network.js';
-import type { HypermediaAffordance } from './format.js';
 import type { DeliveryBreachBranch } from '../projection/routes.js';
 
 export interface ApiNetworkQuery {
@@ -32,8 +31,6 @@ export type ApiNetworkQueryResult =
         readonly title: string;
         readonly method: 'POST';
         readonly target: string;
-        readonly contentType: HypermediaAffordance['contentType'];
-        readonly properties: HypermediaAffordance['properties'];
         readonly breachBranch?: DeliveryBreachBranch;
       }[];
     };
@@ -85,8 +82,7 @@ export function queryApiNetwork(
       links.push({ ...targetRoute, rel: edge.rel });
       continue;
     }
-    const { actionKey, title, target, contentType, properties, breachBranch } =
-      edge.affordance;
+    const { actionKey, title, target, breachBranch } = edge.affordance;
     affordances.push({
       routeId: edge.targetId,
       rel: edge.rel,
@@ -95,8 +91,6 @@ export function queryApiNetwork(
       title,
       method: 'POST',
       target,
-      contentType,
-      properties,
       ...(breachBranch && { breachBranch }),
     });
   }

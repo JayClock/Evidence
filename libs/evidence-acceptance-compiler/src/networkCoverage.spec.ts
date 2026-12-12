@@ -48,8 +48,6 @@ function edge(
       actionKey: key,
       title: key,
       target: `/${targetId}`,
-      contentType: 'application/json',
-      properties: [],
     },
   };
 }

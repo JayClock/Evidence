@@ -16,7 +16,9 @@ const purpose = z.enum([
   'escalate',
 ]);
 const exposure = z.enum(['external', 'internal']);
-const rel = text.regex(/^(self|ev:[a-z0-9-]+)$/);
+const rel = text.regex(
+  /^(self|first|prev|next|last|search|collection|up|start|status|service-desc|service-doc|service-meta|ev:[a-z0-9-]+)$/,
+);
 const object = z.looseObject({});
 const list = z.array(z.unknown());
 const strings = z.array(text);
@@ -172,15 +174,6 @@ const affordance = z.strictObject({
   actionKey: text.regex(/^[a-z0-9-]+$/),
   title: text,
   target: path,
-  contentType: z.literal('application/json'),
-  properties: z.array(
-    z.strictObject({
-      name: text,
-      prompt: text,
-      required: z.boolean(),
-      type: z.enum(['number', 'date']).optional(),
-    }),
-  ),
   breachBranch: breachBranch.optional(),
 });
 const node = z.strictObject({

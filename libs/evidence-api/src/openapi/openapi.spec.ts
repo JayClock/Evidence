@@ -487,6 +487,7 @@ it('publishes HAL response examples and schema from the same navigation and comm
   expect(value._links['ev:confirm-payment']).toEqual({
     href: '/payment-requests/{paymentRequestId}/confirmation',
     templated: true,
+    title: '登记货款支付确认',
   });
   expect(media).not.toHaveProperty('x-evidence-action-templates');
   const write = snapshot.routes.find(({ purpose }) => purpose === 'request')!;
