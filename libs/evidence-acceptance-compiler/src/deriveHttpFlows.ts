@@ -68,6 +68,12 @@ export function deriveHttpFlows(
         covered.add(key);
         const id = `${flow.id}__http__${encodeURIComponent(source.ref.split('#').at(-1)!)}__${encodeURIComponent(step.route.id)}__${rule.replace(/[._]/g, '-')}`;
         const prefix = structuredClone(flow.steps.slice(0, length));
+        const rejectionCode =
+          rule === 'auth.foreign_instance'
+            ? changes.status === 404
+              ? 'resource.missing'
+              : 'role.forbidden'
+            : rule;
         const refs = new Set(prefix.map(({ ref }) => ref));
         for (const step of prefix)
           if (step.asyncPoll)
@@ -102,7 +108,7 @@ export function deriveHttpFlows(
               requiresLocation: undefined,
               assertions:
                 changes.status && changes.status >= 400
-                  ? { '$.status': changes.status }
+                  ? { '$.status': changes.status, '$.code': rejectionCode }
                   : {},
               requiredLinkRels: [],
               responseSchemaRef: undefined,

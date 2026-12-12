@@ -447,6 +447,11 @@ it('diffs each workspace selection independently and detects stale exported byte
     other,
     (await readModelDirectory(paths.model)).document,
   );
+  // Keep the procurement list optional in both revisions for this selection test.
+  for (const workspace of [root, other])
+    await writeWorkspaceConfig(workspace, {
+      delivery: { hypermedia: { exposeTopLevelCollections: false } },
+    });
   const selection = {
     selectedOptionalRouteIds: [
       'route.list.52edbfe4-97ec-5df6-ad1b-7e418d90d52b',

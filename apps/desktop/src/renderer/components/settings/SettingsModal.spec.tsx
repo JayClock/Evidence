@@ -514,6 +514,14 @@ it('previews delivery policy, warns before saving and notifies the workspace aft
   fireEvent.change(template, {
     target: { value: 'https://docs.example/rels/{rel}' },
   });
+  const sunset = screen.getByRole('textbox', { name: '停止服务时间' });
+  fireEvent.change(screen.getByRole('textbox', { name: '弃用时间' }), {
+    target: { value: '2027-01-01T00:00:00Z' },
+  });
+  fireEvent.change(sunset, { target: { value: '2026-01-01T00:00:00Z' } });
+  fireEvent.click(save());
+  expect(sunset).toHaveAccessibleDescription(/不能早于/);
+  fireEvent.change(sunset, { target: { value: '2028-01-01T00:00:00Z' } });
   expect(screen.getByText(/Breaking Change/)).toBeVisible();
   expect(screen.getByText('evidence export --verify')).toBeVisible();
   fireEvent.click(screen.getByRole('button', { name: '预览 config.json' }));
@@ -530,6 +538,7 @@ it('previews delivery policy, warns before saving and notifies the workspace aft
           hypermedia: expect.objectContaining({
             exposeApiRoot: false,
             curieHrefTemplate: 'https://docs.example/rels/{rel}',
+            sunset: '2028-01-01T00:00:00Z',
           }),
         }),
       }),

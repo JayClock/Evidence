@@ -483,7 +483,13 @@ it('persists optional IDs with the draft contracts and compares deselection with
         (route) => route.id === id && route.locked,
       ),
     );
-    expect(lockedRoutes).toHaveLength(27);
+    expect(lockedRoutes).toHaveLength(29);
+    expect(lockedRoutes).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ method: 'GET', path: '/commodity-orders' }),
+        expect.objectContaining({ method: 'GET', path: '/inquiries' }),
+      ]),
+    );
     const internal = preview.analysis.candidateRoutes.find(
       (route) => route.path === '/skus' && !route.locked,
     )!;

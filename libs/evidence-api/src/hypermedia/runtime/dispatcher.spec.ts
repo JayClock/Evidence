@@ -62,7 +62,10 @@ it('discovers authorized entries, paged empty collections and supported methods'
         'service-desc': { href: '/openapi.json', type: 'application/json' },
         'service-doc': { href: 'https://docs.example/' },
         status: { href: 'https://status.example/' },
-        'ev:procurements': { href: sign.path },
+        'ev:procurements': {
+          href: sign.path,
+          title: expect.stringMatching(/.+列表$/),
+        },
         'ev:sign-procurement': { href: sign.path, title: sign.summary },
         curies: [{ href: 'https://docs.example/{rel}' }],
       },

@@ -89,11 +89,29 @@ it('verifies fresh exports and rejects stale models without mutating artifacts',
 
 it('selects baseline and incremental flows and records pending and unchanged DoD results', async () => {
   await exported();
+  const { document } = await readModelDirectory(
+    path.join(root, '.evidence/model'),
+  );
+  const profiles = JSON.stringify({
+    primary: Object.fromEntries(
+      document.entities
+        .filter(({ category }) => category === 'role')
+        .map(({ id }) => [id, { token: 'fixture' }]),
+    ),
+  });
   const server = createServer((_req, res) => res.writeHead(404).end());
   await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
   const target = 'http://127.0.0.1:' + (server.address() as AddressInfo).port;
   const run = (...args: string[]) =>
-    invoke(['test', '--target', target, '--json', ...args]);
+    invoke([
+      'test',
+      '--target',
+      target,
+      '--auth-profiles',
+      profiles,
+      '--json',
+      ...args,
+    ]);
   try {
     for (const [gate, flows] of [
       ['regression', ['payment']],

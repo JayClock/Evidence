@@ -203,8 +203,24 @@ export async function startContractStubs(
       throw new Error('OpenAPI stub routing is incomplete');
   }
   let server: ServerType | undefined;
-  if (backend) {
+  if (backend && source && runtime) {
     const contract = backend;
+    const scoped = new Map(
+      [...contexts].map((contextId) => [
+        contextId,
+        createHttpDispatcher({
+          document: source.model,
+          runtime,
+          routes: source.routes.filter(
+            (route) => route.contextRef === contextId,
+          ),
+          hypermedia: {
+            links: source.hypermedia,
+            affordances: source.affordances,
+          },
+        }),
+      ]),
+    );
     app.all('/:contextId/*', async (c) => {
       const contextId = c.req.param('contextId');
       const url = new URL(c.req.url);
@@ -212,6 +228,11 @@ export async function startContractStubs(
       if (!contexts.has(contextId) || !url.pathname.startsWith(prefix + '/'))
         return c.notFound();
       const pathname = url.pathname.slice(prefix.length);
+      if (
+        pathname === '/openapi.json' &&
+        ['GET', 'HEAD'].includes(c.req.method)
+      )
+        return c.json(source.document);
       if (
         pathname === '/' ||
         !['GET', 'POST'].includes(c.req.method) ||
@@ -221,8 +242,9 @@ export async function startContractStubs(
           headers: c.req.header(),
         })
       ) {
-        const response = dispatcher!.handle({
-          method: c.req.method,
+        // A POST that failed OpenAPI routing must only probe for 404 vs 405.
+        const response = scoped.get(contextId)!.handle({
+          method: c.req.method === 'POST' ? 'UNSUPPORTED' : c.req.method,
           path: pathname + url.search,
           headers: c.req.header(),
         });

@@ -411,6 +411,7 @@ describe('OpenAPI consumer contract', () => {
     expect(escapes).toEqual([]);
     const usage = `
       type Assert<T extends true> = T;
+      type Concrete<T> = unknown extends T ? false : [T] extends [never] ? false : true;
       type Confirm = operations["confirmConfirmationPayment"];
       type Input = Confirm["requestBody"]["content"]["application/json"];
       type Output = Confirm["responses"][201]["content"]["application/hal+json"];
@@ -430,6 +431,11 @@ describe('OpenAPI consumer contract', () => {
       type Failure = Confirm["responses"][422]["content"]["application/problem+json"];
       type Problem = Assert<Failure extends components["schemas"]["ProblemDetails"] ? true : false>;
       type Pointer = Assert<NonNullable<Failure["errors"]>[number]["pointer"] extends string ? true : false>;
+      type TypedDiscovery = Assert<Concrete<Root["_links"]["service-desc"]["href"]>>;
+      type TypedItem = Assert<Concrete<Item["_links"]["self"]["href"]>>;
+      type TypedTitle = Assert<Concrete<components["schemas"]["HALLink"]["title"]>>;
+      type TypedProblem = Assert<Concrete<Failure["code"]>>;
+      type TypedPointer = Assert<Concrete<NonNullable<Failure["errors"]>[number]["pointer"]>>;
     `;
     expect(diagnosticText(compileTypes(source + usage))).toEqual([]);
     // Negative control: compiler diagnostics really run, and cannot accept a forged caller amount.

@@ -376,6 +376,22 @@ export function DeliverySettings({
           error={errors['delivery.hypermedia.statusUrl']}
           onChange={(text) => updateLinks({ statusUrl: text || undefined })}
         />
+        <SettingsInput
+          name="delivery.hypermedia.deprecation"
+          label="弃用时间"
+          value={hypermedia.deprecation ?? ''}
+          description="可选。按 ISO 8601 填写，如 2027-01-01T00:00:00Z，服务将返回 Deprecation 响应头。"
+          error={errors['delivery.hypermedia.deprecation']}
+          onChange={(text) => updateLinks({ deprecation: text || undefined })}
+        />
+        <SettingsInput
+          name="delivery.hypermedia.sunset"
+          label="停止服务时间"
+          value={hypermedia.sunset ?? ''}
+          description="可选。服务将通过 Sunset 响应头告知客户端何时停止服务。"
+          error={errors['delivery.hypermedia.sunset']}
+          onChange={(text) => updateLinks({ sunset: text || undefined })}
+        />
       </SettingsGroup>
       <SettingsGroup title="交付辅助文件">
         <SettingsToggle

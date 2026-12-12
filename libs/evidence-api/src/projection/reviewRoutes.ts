@@ -28,10 +28,13 @@ export function projectCandidateReviewRoutes(
   {
     hypermedia,
     affordances,
-  }: Pick<ModelDelivery, 'hypermedia' | 'affordances'>,
+    routes,
+  }: Pick<ModelDelivery, 'hypermedia' | 'affordances' | 'routes'>,
   candidateRoutes: readonly CandidateRouteEntry[],
 ): DeliveryCandidateRoute[] {
-  return candidateRoutes.map(({ route, locked, selected }) => {
+  const published = new Map(routes.map((route) => [route.id, route]));
+  return candidateRoutes.map(({ route: candidate, locked, selected }) => {
+    const route = published.get(candidate.id) ?? candidate;
     const entity = graph.getEntity(route.entityRef);
     const anchorEntityRef = graph.channelEntryHost(route.entityRef);
     return {

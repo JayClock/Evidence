@@ -28,6 +28,14 @@ it('derives each structural rejection with a causal prefix, stable identity and 
     projection,
   );
   expect(document).toEqual(before);
+  expect(
+    projection.flows
+      .find(({ derivation }) => derivation?.rule === 'auth.unauthenticated')
+      ?.steps.at(-1)?.assertions,
+  ).toMatchObject({
+    '$.status': 401,
+    '$.code': 'auth.unauthenticated',
+  });
   const { delivery, acceptance } = workspaceConfigSchema.parse({
     acceptance: { clockHeader: null },
   });

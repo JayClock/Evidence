@@ -113,6 +113,16 @@ export function validateWorkspaceDraft(
       path === 'delivery.hypermedia.statusUrl'
     ) {
       message = '请输入 HTTP 或 HTTPS 地址，或留空。';
+    } else if (
+      path === 'delivery.hypermedia.sunset' &&
+      issue.code === 'custom'
+    ) {
+      message = '停止服务时间不能早于弃用时间。';
+    } else if (
+      path === 'delivery.hypermedia.deprecation' ||
+      path === 'delivery.hypermedia.sunset'
+    ) {
+      message = '请输入带时区的 ISO 8601 时间，或留空。';
     } else if (path === 'acceptance.targetHost') {
       message =
         '请输入 HTTP 或 HTTPS 服务地址，不含凭据、路径、查询参数或片段。';

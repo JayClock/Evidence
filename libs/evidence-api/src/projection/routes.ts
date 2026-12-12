@@ -274,6 +274,10 @@ export const buildDeliveryRoutes = (
           .map((rule) => rule.id);
       return {
         ...identity,
+        ...(responseShape === 'collection' &&
+          !route.path.includes('{') && {
+            summary: `${graph.getEntity(entityRef)!.label}列表`,
+          }),
         ...classified,
         capabilities,
         fields: reading ? [] : classified.fields,

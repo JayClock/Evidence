@@ -1,6 +1,6 @@
 {
   "projection": {
-    "execution": { "auth": {}, "acceptance": {} },
+    "execution": { "auth": { "scheme": "header" }, "acceptance": {} },
     "flows": [
       {
         "domainSeeds": [],

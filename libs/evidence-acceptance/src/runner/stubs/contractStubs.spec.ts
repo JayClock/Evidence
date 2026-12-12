@@ -98,6 +98,12 @@ it('handles unscripted HTTP commands in causal order and rechecks guards, roles 
       expect(await rootResponse.json()).toMatchObject({
         _links: { 'service-desc': { href: '/openapi.json' } },
       });
+      expect(
+        await (await call('/openapi.json', contract!.actorRef)).json(),
+      ).toMatchObject({
+        openapi: '3.1.0',
+        paths: { '/': { get: { operationId: 'getApiRoot' } } },
+      });
       const patch = await fetch(stubs.address(contextRef, create, ''), {
         method: 'PATCH',
       });
