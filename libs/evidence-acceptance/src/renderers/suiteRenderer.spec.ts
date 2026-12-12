@@ -168,6 +168,11 @@ it('checks embedded summaries at the collection URL resolved by the authored wri
   const read = Object.values(files).find((text) =>
     text.includes('HAL collection summaries'),
   );
+  expect(
+    Object.values(files).some((text) =>
+      text.includes('address_1_1_1: res.headers.location'),
+    ),
+  ).toBe(true);
   expect(read).toContain('url: {{collection_1_1}}');
   expect(read).toContain('ev:agreements');
   expect(read).toContain('additionalProperties');

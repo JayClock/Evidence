@@ -59,7 +59,7 @@ export function addressKey(navigation: LinkedNavigation): string {
 }
 
 export function addressExpression(navigation: LinkedNavigation): string {
-  if (navigation.kind === 'follow-location') return 'res.getHeader("location")';
+  if (navigation.kind === 'follow-location') return 'res.headers.location';
   return `res.body?._links?.[${JSON.stringify(navigation.rel)}]`;
 }
 

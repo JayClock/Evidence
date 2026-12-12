@@ -407,10 +407,6 @@ export function renderBruno(
           'const originOf = value => /^https?:\\/\\/[^/\\s?#]+/i.exec(value)?.[0].toLowerCase();',
           'if (originOf(req.getUrl()) !== originOf(bru.getEnvVar("host"))) throw new Error("Unconfigured HTTP origin in navigation");',
         );
-      if (step.route.idempotencyHeader)
-        script.push(
-          `req.setHeader(${JSON.stringify(step.route.idempotencyHeader.name)}, require("crypto").randomUUID());`,
-        );
       files[brunoRequestPath(folder, stepIndex, step.ref)] = jsonToBruV2({
         meta: {
           name: inline(
@@ -432,6 +428,9 @@ export function renderBruno(
         headers: [
           pair('Accept', `${mediaType}, ${PROBLEM_MEDIA_TYPE}`),
           pair('Content-Type', 'application/json'),
+          ...(step.route.idempotencyHeader
+            ? [pair(step.route.idempotencyHeader.name, '{{$randomUUID}}')]
+            : []),
           ...identityHeaders,
           ...(clockHeader && clock ? [pair(clockHeader, `{{${clock}}}`)] : []),
         ],
