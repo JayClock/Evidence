@@ -24,6 +24,11 @@ import {
   type DeliveryRoute,
 } from '@evidence/api/delivery';
 import { createDomainGraph } from '@evidence/model-core';
+import {
+  compileDomainStory,
+  prependDomainStories,
+} from './domainStoryCompiler.js';
+import { deriveDomainNegativeFlows } from './deriveDomainNegativeFlows.js';
 import { networkCoverageOf } from './networkCoverage.js';
 import { createHypermediaNavigation } from './hypermediaRequirements.js';
 import { deriveNegativeFlows } from './deriveNegativeFlows.js';
@@ -211,7 +216,15 @@ export function projectAcceptanceTests(
     storyId === undefined
       ? bound
       : bound.filter((flow) => flow.storyId === storyId);
-  if (storyId !== undefined && !selected.length)
+  const domainStories = model.domainStories ?? [];
+  const required = new Set(
+    model.journeys.find((journey) => journey.id === storyId)?.prerequisites,
+  );
+  if (
+    storyId !== undefined &&
+    !selected.length &&
+    !domainStories.some((story) => story.id === storyId)
+  )
     compilerFail(storyId, 'unknown story');
   const tags = new Map(
     [...model.stories, ...model.journeys].map((story) => [
@@ -249,6 +262,15 @@ export function projectAcceptanceTests(
       ),
     );
   const flows = compiled.flatMap(({ flow }) => (flow ? [flow] : []));
+  const domains = domainStories
+    .filter(
+      (story) => !storyId || story.id === storyId || required.has(story.id),
+    )
+    .map((story) => compileDomainStory(model, story, routes, responseSchemaOf));
+  const standalone = domains.filter(
+    ({ story }) => !storyId || story.id === storyId,
+  );
+  flows.push(...standalone.map((entry) => entry.flow));
   const executable = new Set(flows.map(({ id }) => id));
   const journeys = new Map(
     model.journeys.map((journey) => [journey.id, journey]),
@@ -277,6 +299,9 @@ export function projectAcceptanceTests(
       if (seed.ref.startsWith(`${flow.id}#`))
         exampleValues.set(seed.ref, seed.values);
   }
+  for (const { flow, trace } of domains)
+    for (const { step, result } of trace)
+      exampleValues.set(`${flow.id}#${step.id}`, result.values);
   const storyReadiness = compiled.map(({ readiness }) => readiness);
   const storyGraph = buildStoryDependencyGraph(model.stories);
   const dependenciesOf: FlowDependencies = (flow) => {
@@ -286,6 +311,7 @@ export function projectAcceptanceTests(
       return journey
         ? [
             journey.rootStoryId,
+            ...(journeys.get(flow.id)?.prerequisites ?? []),
             ...(flow.parentFlowId ? [flow.parentFlowId] : []),
           ]
         : [];
@@ -309,11 +335,14 @@ export function projectAcceptanceTests(
   };
   sortFlows();
   const skippedDerivations: SkippedDerivation[] = [];
+  const business = flows.filter(
+    (flow) => !standalone.some((entry) => entry.flow === flow),
+  );
   if (!readinessOnly)
     flows.push(
       ...deriveNegativeFlows(
         model,
-        flows,
+        business,
         routes,
         includeDerivedNegative,
         execution.acceptance,
@@ -327,13 +356,31 @@ export function projectAcceptanceTests(
       ),
       ...(includeDerivedNegative
         ? deriveHttpFlows(
-            flows,
+            business,
             routes,
             execution.acceptance,
             skippedDerivations,
           )
         : []),
     );
+  if (!readinessOnly && includeDerivedNegative)
+    flows.push(
+      ...deriveDomainNegativeFlows(
+        model,
+        standalone,
+        execution.auth.scheme !== 'none',
+      ),
+    );
+  for (const flow of business) {
+    const prerequisites = journeys.get(flow.id)?.prerequisites;
+    if (prerequisites?.length)
+      prependDomainStories(
+        flow,
+        prerequisites.map(
+          (id) => domains.find((entry) => entry.story.id === id)!,
+        ),
+      );
+  }
   sortFlows();
   const responseSchemas = Object.fromEntries(
     [...schemas].filter(
@@ -371,6 +418,7 @@ export function projectAcceptanceTests(
         (route) =>
           domainContexts.has(route.contextRef) && route.method === 'GET',
       ),
+      routes.filter((route) => route.domainWrite),
     ),
   };
 }

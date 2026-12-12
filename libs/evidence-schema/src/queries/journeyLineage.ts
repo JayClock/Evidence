@@ -401,7 +401,19 @@ export function expandJourney(
         ['roleBindings', index, 'slotStepRef'],
         `unreachable slot '${ref}'`,
       );
-  return exception
-    ? { steps, fixtures, exception: true as const }
-    : { steps, fixtures };
+  const domainPrerequisites = journey.prerequisites?.map((id, i) => {
+    const story = document.domainStories?.find((story) => story.id === id);
+    if (!story)
+      throw new JourneyLineageError(
+        ['prerequisites', i],
+        `unknown domain story '${id}'`,
+      );
+    return story;
+  });
+  return {
+    steps,
+    fixtures,
+    ...(domainPrerequisites?.length && { domainPrerequisites }),
+    ...(exception ? { exception: true as const } : {}),
+  };
 }

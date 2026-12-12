@@ -38,7 +38,10 @@ export interface AsyncPollSpec extends Readonly<HypermediaRequirements> {
 
 export interface AcceptanceStep extends HypermediaRequirements {
   expectedAllow?: string[];
-  stepKind?: 'domain_read';
+  stepKind?: 'domain_read' | 'domain_write' | 'aggregate_read';
+  ifMatchFrom?: string;
+  staleIfMatch?: true;
+  seedFallbackPath?: string;
   instanceLabel?: string;
   ref: string;
   contextRef: string;
@@ -83,6 +86,9 @@ export interface DomainSeed {
 }
 
 export const negativeDerivationRules = [
+  'domain.before_write',
+  'domain.on_write',
+  'request.preconditionFailed',
   'resource.missing',
   'method.notAllowed',
   'auth.forbidden_role',
@@ -159,6 +165,7 @@ interface NetworkLayerCoverage {
 }
 
 export interface NetworkCoverage {
+  readonly domainWrite?: NetworkLayerCoverage;
   readonly domainRead?: NetworkLayerCoverage;
   readonly transition: NetworkLayerCoverage;
   readonly breach: NetworkLayerCoverage;

@@ -17,6 +17,7 @@ export function networkCoverageOf(
   network: ApiNetwork,
   flows: readonly AcceptanceFlow[],
   domainReads: readonly DeliveryRoute[] = [],
+  domainWrites: readonly DeliveryRoute[] = [],
 ): NetworkCoverage {
   const { incoming, outgoing } = indexApiNetwork(network);
   const visitedRoutes = new Set<string>();
@@ -90,20 +91,27 @@ export function networkCoverageOf(
       uncovered,
     };
   };
-  const total = domainReads.length;
-  const uncovered = domainReads
-    .filter(({ id }) => !visitedRoutes.has(id))
-    .map(({ id, contextRef, entityRef, responseShape }) => ({
-      id,
-      sourceId: contextRef,
-      targetId: entityRef,
-      rel: responseShape,
-    }));
-  const count = total - uncovered.length;
+  function endpoints(domainReads: readonly DeliveryRoute[]) {
+    const total = domainReads.length;
+    const uncovered = domainReads
+      .filter(({ id }) => !visitedRoutes.has(id))
+      .map(({ id, contextRef, entityRef, responseShape }) => ({
+        id,
+        sourceId: contextRef,
+        targetId: entityRef,
+        rel: responseShape,
+      }));
+    const count = total - uncovered.length;
+    return {
+      total,
+      covered: count,
+      ratio: total ? count / total : 1,
+      uncovered,
+    };
+  }
   return {
-    ...(total && {
-      domainRead: { total, covered: count, ratio: count / total, uncovered },
-    }),
+    ...(domainReads.length && { domainRead: endpoints(domainReads) }),
+    ...(domainWrites.length && { domainWrite: endpoints(domainWrites) }),
     transition: summarize('transition'),
     breach: summarize('breach'),
   };

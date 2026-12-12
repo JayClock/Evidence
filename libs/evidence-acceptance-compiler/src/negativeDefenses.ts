@@ -49,7 +49,7 @@ export function routeNegativeCasesOf(
   route: Pick<DeliveryRoute, 'method'>,
   defenses: readonly RouteNegativeCase[],
 ): RouteNegativeCase[] {
-  return route.method === 'POST'
+  return route.method !== 'GET'
     ? [...defenses]
     : defenses.filter(
         (item) =>
@@ -68,6 +68,7 @@ const statusLabels: Partial<Record<number, string>> = {
   304: '条件缓存命中',
   401: '未认证',
   403: '权限拒绝',
+  412: '版本过期',
   405: '方法未开放',
   404: '资源不可见',
   422: '入参校验',
@@ -98,6 +99,9 @@ export function groupRouteNegativeCases(cases: readonly RouteNegativeCase[]) {
 }
 
 const defenseTitle = {
+  'domain.before_write': () => '当前状态不可编辑',
+  'domain.on_write': () => '违反聚合不变量',
+  'request.preconditionFailed': () => '聚合版本过期',
   'resource.missing': () => '领域资源不存在',
   'method.notAllowed': () => '写方法未开放',
   'auth.forbidden_role': () => '无权角色尝试调用',
