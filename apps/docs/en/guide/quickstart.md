@@ -71,18 +71,20 @@ pnpm evidence export --workspace examples/commodity-rfp --verify
    ```text
    Deliverables synchronized (exact byte comparison; no files written).
    ```
-   Recomputes the OpenAPI 3.1 contract, HTTP acceptance suite, and managed GitHub workflows in memory and compares every byte against the committed files.
+   Recomputes the OpenAPI 3.1 contract, interaction map, story and journey reports, HTTP acceptance suite, and managed GitHub workflows in memory and compares every byte against the committed files.
 
 ## Step 3: Inspect the Projected Deliverables
 
 Check the files generated inside `examples/commodity-rfp/`:
 
-| Artifact                                        | Purpose                                                                                                                                           |
-| ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `.evidence/INDEX.md`                            | Progressive entry point for coding agents (paired with the managed `AGENTS.md` block and `index/slices/*.json` endpoint cards).                   |
-| `.evidence/delivery/release/openapi.json`       | Single-entry OpenAPI 3.1 specification for backend implementers (derived attributes like `total_amount_minor` are excluded from request schemas). |
-| `.evidence/acceptance/evidence-acceptance.json` | Compiled black-box HTTP acceptance manifest containing request sequences, prerequisites, expected status codes, and value assertions.             |
-| `.evidence/stories/story.md`                    | Human-readable story report, refreshed via `evidence story --export`.                                                                             |
+| Artifact                                          | Purpose                                                                                                                                           |
+| ------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `.evidence/INDEX.md`                              | Progressive entry point for coding agents (paired with the managed `AGENTS.md` block and `index/slices/*.json` endpoint cards).                   |
+| `.evidence/delivery/release/openapi.json`         | Single-entry OpenAPI 3.1 specification for backend implementers (derived attributes like `total_amount_minor` are excluded from request schemas). |
+| `.evidence/acceptance/evidence-acceptance.json`   | Compiled black-box HTTP acceptance manifest containing request sequences, prerequisites, expected status codes, and value assertions.             |
+| `.evidence/delivery/release/interaction-map.json` | Check which roles can start an inquiry, the possible HAL links for each state and the categories of problem codes.                                |
+| `.evidence/stories/story.md`                      | Read each business step with its `operationId` and HAL relation.                                                                                  |
+| `.evidence/stories/journeys.md`                   | Follow the handoff from inquiry to quotation and order signing.                                                                                   |
 
 ## Step 4: Inspect the Same Order on the Desktop Canvas
 

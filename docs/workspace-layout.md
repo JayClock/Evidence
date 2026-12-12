@@ -26,11 +26,26 @@ the [CLI release runbook](../.github/cli-release.md).
 The delivery path has three separate libraries. `evidence-acceptance-compiler`
 compiles stories, route checks, and coverage in memory. It is browser-safe at
 the root, though tagged `platform:node` because it consumes `evidence-api/delivery`.
-`evidence-acceptance` is Node-only: it serializes v16 suites, renders Bruno,
+The Node library `evidence-acceptance` serializes native suites, renders Bruno,
 runs HTTP acceptance, and compares contracts. `evidence-delivery-pipeline`
-composes OpenAPI and acceptance output, coordinates workspace revision guards,
+composes OpenAPI, story reports and acceptance output, coordinates revision guards,
 and publishes artifacts and workflows via model I/O. CLI and desktop services
 call the pipeline; renderer features import the compiler instead.
+
+## Published workspace files
+
+The model adapter stores Story and Journey sources in `.evidence/model/stories/`
+and `.evidence/model/journeys/`. The delivery pipeline uses the resolved steps
+and the selected routes to publish `.evidence/stories/story.md` and
+`.evidence/stories/journeys.md` alongside the OpenAPI release. Both reports link
+to the same Path Items. `evidence export --verify` checks both files and leaves
+other files in the report directory alone.
+
+`.evidence/delivery/release/` contains `openapi.json`, its relative references,
+`topology.json` and `interaction-map.json`. The interaction map describes role
+entry points, lifecycle transitions, HAL relations and problem categories.
+`.evidence/acceptance/` holds the native HTTP manifest, Bruno collection,
+contract index and output digests. Start at `.evidence/INDEX.md`.
 
 ## Desktop canvas and playback
 

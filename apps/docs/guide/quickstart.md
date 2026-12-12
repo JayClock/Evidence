@@ -71,18 +71,20 @@ pnpm evidence export --workspace examples/commodity-rfp --verify
    ```text
    Deliverables synchronized (exact byte comparison; no files written).
    ```
-   它在内存中重新投影 OpenAPI 3.1 契约、HTTP 黑盒验收套件和受管 GitHub 工作流，并与仓库已提交的文件逐字节比对。
+   它在内存中重新投影 OpenAPI 3.1 契约、交互地图、故事与旅程报告、HTTP 黑盒验收套件和受管 GitHub 工作流，并与仓库已提交的文件逐字节比对。
 
 ## 第三步：查看生成的交付产物
 
 打开 `examples/commodity-rfp/` 下的导出目录，体会模型与实现如何解耦：
 
-| 文件                                            | 作用                                                                                              |
-| ----------------------------------------------- | ------------------------------------------------------------------------------------------------- |
-| `.evidence/INDEX.md`                            | 供编码助手按需导航的工作区入口（配合 `AGENTS.md` 受管区块与 `index/slices/*.json` 切片卡）。      |
-| `.evidence/delivery/release/openapi.json`       | 面向后端实现方的单点 OpenAPI 3.1 规格（派生字段如 `total_amount_minor` 不会出现在签约请求体中）。 |
-| `.evidence/acceptance/evidence-acceptance.json` | 编译后的 HTTP 黑盒验收清单，包含请求序列、前置步骤、状态码及金额断言。                            |
-| `.evidence/stories/story.md`                    | 可读性强的离线业务故事报告，可通过 `evidence story --export` 刷新。                               |
+| 文件                                              | 作用                                                                                              |
+| ------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| `.evidence/INDEX.md`                              | 供编码助手按需导航的工作区入口（配合 `AGENTS.md` 受管区块与 `index/slices/*.json` 切片卡）。      |
+| `.evidence/delivery/release/openapi.json`         | 面向后端实现方的单点 OpenAPI 3.1 规格（派生字段如 `total_amount_minor` 不会出现在签约请求体中）。 |
+| `.evidence/acceptance/evidence-acceptance.json`   | 编译后的 HTTP 黑盒验收清单，包含请求序列、前置步骤、状态码及金额断言。                            |
+| `.evidence/delivery/release/interaction-map.json` | 查看哪些角色能发起询价、各状态可出现的 HAL 链接和错误码分类。                                     |
+| `.evidence/stories/story.md`                      | 逐步核对业务故事及其对应的 `operationId` 和 HAL 关系。                                            |
+| `.evidence/stories/journeys.md`                   | 按旅程图跟踪询价、报价到订单签约的交接过程。                                                      |
 
 ## 第四步：在桌面端画布中直观核对
 

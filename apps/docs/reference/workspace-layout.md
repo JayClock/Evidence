@@ -29,18 +29,19 @@ my-business-project/
 │   │   ├── entities/*.json             # 上下文、参与方、角色与业务凭证
 │   │   ├── relationships/*.json        # references 与 plays_role 关系
 │   │   ├── rules/*.json                # CEL 派生、前置、完成与违约规则
-│   │   └── stories/*.json              # 主流程、违约分支与负向场景
+│   │   ├── stories/*.json              # 主流程、违约分支与负向场景
+│   │   └── journeys/*.json             # 旅程起点、前置替换与角色绑定
 │   ├── delivery/
 │   │   ├── selection.json              # [可选] 显式选择的发布路由
 │   │   ├── openapi.json、paths/、components/  # 单点草稿契约
 │   │   ├── manifest.json、delivery-status.json  # 草稿摘要与诊断
-│   │   └── release/                    # 生成的发布契约与拓扑（Git 必提交）
+│   │   └── release/                    # 发布契约、交互地图和拓扑（Git 必提交）
 │   ├── acceptance/
 │   │   ├── evidence-acceptance.json    # 编译后的 HTTP 黑盒验收清单（Git 必提交）
 │   │   ├── evidence-output-digests.json # 完整产物字节摘要，用于保护外部修改
 │   │   ├── bruno.json / *.bru          # Bruno 调试集合
 │   │   └── index/                      # Bruno 契约索引
-│   ├── stories/                        # evidence story --export 生成的故事报告
+│   ├── stories/                        # 生成的 story.md 与 journeys.md
 │   ├── derived/                        # compile / lineage 生成的快照与溯源图
 │   ├── reports/                        # test --write-reports 写出的测试报告
 │   └── cache/                          # 本地缓存与内置会话日志（应由 .gitignore 忽略）
@@ -71,7 +72,7 @@ my-business-project/
 
 `timeoutMs` 必须为 500–120000 的整数，`concurrency` 必须为 1–32 的整数。`allowPending` 仅作用于 `dod` 门禁。成功响应使用固定媒体类型 `application/hal+json`，操作方法和输入 Schema 由 OpenAPI 3.1 声明。
 
-在「交付中心」勾选可选接口，选区记录于 `.evidence/delivery/selection.json`。发布使用单点 `openapi.json` 入口，相对引用 `paths/` 和 `components/` 文件；`topology.json` 记录业务上下文连接、异步缝隙与变化点。
+在「交付中心」勾选可选接口，选区记录于 `.evidence/delivery/selection.json`。发布使用单点 `openapi.json` 入口，相对引用 `paths/` 和 `components/` 文件；`topology.json` 记录业务上下文连接、异步缝隙与变化点。`interaction-map.json` 列出角色、入口关系、状态迁移和错误分类。`stories/journeys.md` 将旅程步骤链接到对应的发布操作。
 
 CLI 显式参数优先于共享设置。配置中的未知字段会导致校验失败；未指定的字段采用内置默认值，不从发布产物推断。`evidence init --no-github` 会写入工作流关闭设置。
 
@@ -88,7 +89,7 @@ CLI 显式参数优先于共享设置。配置中的未知字段会导致校验�
 | `.evidence/delivery/selection.json`                    | 可选路由选区，随模型提交以保证导出可复现。                                                  |
 | `.evidence/delivery/release/`、`.evidence/acceptance/` | 供后端实现、CI 核对与 `oasdiff` 基线对比的正式交付物；提交前用 `export --verify` 核对一致。 |
 | `.github/workflows/evidence-*.yml`                     | `export` 托管的 CI 工作流，置于业务仓库根目录（跳过可传 `--no-github`）。                   |
-| `.evidence/stories/`                                   | 离线可读故事报告；若接入类似 `examples:verify` 的一致校验，须用 `story --export` 同步提交。 |
+| `.evidence/stories/`                                   | `export` 生成 `story.md` 与 `journeys.md`。随发布契约提交，使用 `export --verify` 校验。    |
 | `.evidence/delivery/` 根部草稿                         | 桌面端按已保存模型实时刷新以显示阻塞原因，无需替代 `release/` 提交。                        |
 | `.evidence/cache/`、`.evidence/reports/`               | 运行时本地会话与单次测试报告，建议保留在 `.gitignore` 中。                                  |
 

@@ -9,12 +9,18 @@ Released desktop installers, SHA-256 checksums, and tag release notes are publis
 
 ### Breaking changes
 
+- Collection reads now return strict `*Summary` records. Fetch `_links.self` for omitted details. Regenerate clients to pick up field titles, numeric bounds derived from CEL and literal numeric defaults. JavaScript safe-integer limits no longer appear as business constraints.
+- `evidence export` and `--openapi` now publish and verify `stories/story.md` and `stories/journeys.md`. Move hand-edited reports out of those paths before regenerating. Direct journey links replace folded prerequisite summaries.
+- Arazzo export has been removed. Run `evidence export` to replace old acceptance trees. Use the native suite for execution and Bruno for interactive HTTP checks, including embedded summary validation.
+
 - Regenerate API clients and acceptance suites with `evidence export`. OpenAPI 3.1 now uses standard tags and JSON Schema keywords throughout. Integer inputs must be JSON numbers in the safe integer range. Byte strings declare `contentEncoding: base64`, and money objects accept only `minorUnits` and `currency`.
 - Bearer authentication is the default. Gateways that forward role and actor headers must set `delivery.auth.scheme` to `header`. When idempotency keys are enabled, a payload mismatch now defaults to HTTP 422.
 - `GET /` and collection reads alongside top-level creation routes are enabled by default. Clients can follow HAL links for role-specific actions, offset pagination and asynchronous status. Use OpenAPI for methods and form fields. The old affordance field metadata and Redoc extensions have been removed.
 - HTTP errors now use RFC 9457 `application/problem+json`. Replace `ErrorResponse` with `ProblemDetails`, display `detail` and map `errors[].pointer` to form fields. Unsupported methods on known resources return 405 with `Allow`. See the [migration guide](docs/api-projection.md#client-migration).
 
 ### Added
+
+- `delivery/release/interaction-map.json` lists role capabilities, entry relations, state-specific HAL links, Mermaid diagrams and categories for all 19 problem codes. Story and journey reports link each bound step to its OpenAPI operation and show its business relations.
 
 - **Cross-contract role-playing (`plays_role`) in Story & Canvas**: Project both party roles (`Party -> role.party`) and evidence roles (`Evidence -> role.evidence`, `viaRole`) into `flowStoryProjector`, desktop story drawer, canvas callouts, and CLI `story` output, with causal-direction edge highlighting (`party_link`, `roleify_link`).
 - **Desktop AI Modeling Workbench**: Draft models from source text using built-in Pi (remote providers or keyless local OpenAI-compatible endpoints such as Ollama) or external ACP CLIs (`claude-agent-acp`, `codex-acp`, `opencode acp`), with turn-level Keep (`Cmd/Ctrl+Enter`) and Revert (`Cmd/Ctrl+Backspace`) review.

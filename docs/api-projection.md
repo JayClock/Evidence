@@ -49,9 +49,17 @@ uses standard `tags` with `name` and `description`. It has no `x-*` extensions.
 Remove dependencies on Redoc tag groups and affordance field metadata. Use the
 operation's request schema for form fields, validation and required inputs.
 
-Send `int` and `uint` as JSON integers. Both have a maximum of 9007199254740991.
-The minimum is −9007199254740991 for signed values and zero for unsigned values.
-Numeric strings fail validation. Money has exactly two fields, integer
+Use a property's `title` for the short business name and `description` for the
+full meaning. When both come from the same label, the export keeps both.
+Send `int` and `uint` as JSON integers within the runtime's safe integer range.
+Numeric strings fail validation. The schema omits JavaScript safety limits.
+`uint` starts at zero. Direct comparisons against numeric literals in a mandatory
+CEL precondition, eligibility check or invariant can tighten these bounds. For
+example, `item.quantity > 0 && item.quantity <= 10` yields `minimum: 1` and
+`maximum: 10` for integers. Disjunctions, cross-instance comparisons and
+completion conditions do not constrain every input. A literal numeric derivation
+supplies a read-only `default` annotation. It does not insert a missing input.
+Money has exactly two fields, integer
 `minorUnits` and nonempty `currency`. Byte strings use JSON Schema 2020-12
 `contentEncoding: base64`.
 
@@ -235,6 +243,16 @@ Collection responses always include `_embedded["ev:<collection>"]`, an empty
 array when the page has no items. Use `search` for the query template and follow
 the returned page links directly.
 
+Each embedded record follows a strict `*Summary` schema. Keep `_links`, `id`,
+required identifiers and the published preview fields. These include key scalar
+facts, business times, amounts, quantities and `requestState` where applicable.
+The rules use modeled types and time roles, plus conventional field names such
+as `product_code`, `quantity` and `payable_minor`. Details such as free text,
+optional references and arbitrary lists stay on the full representation. Use
+`_links.self.href` to retrieve it. A proposal's contract index only exposes
+identity and links. The generated Bruno flows read matching collections after
+successful writes and validate each embedded record against the summary schema.
+
 | `delivery.pagination.style` | Response fields                      | Page links                                           |
 | --------------------------- | ------------------------------------ | ---------------------------------------------------- |
 | `offset` (default)          | `total`, `offset`, `limit`           | `first`, `last`, and `prev` or `next` when available |
@@ -396,6 +414,40 @@ request GET exposes `ev:result` once the associated result exists. The runner
 selects the result link by `name` and reads it with a role bound to the result's
 contract. The service checks the request–result instance association.
 
+## Frontend navigation and journeys
+
+Start with `.evidence/INDEX.md`. For each task, combine the operations in
+`delivery/release/openapi.json`, the possibilities in
+`delivery/release/interaction-map.json` and the examples in `stories/journeys.md`.
+These paths are relative to `.evidence/`.
+
+- `roles` groups selected operations by `roleRef`, including delegated callbacks.
+  `entryRels` lists possible root entries. `anonymous` covers operations that
+  require neither authentication nor a business role. When the root itself
+  requires authentication, public reads remain accessible by their own URLs.
+  An operation may have several source relations or a null `halRel`
+  when the contract has no incoming business link.
+- `resources` lists states, outgoing links, rule-triggered transitions and a
+  Mermaid diagram for each resource. `recorded` describes a fact without a
+  `requestState` property. A request starts `open`. A completion rule can move
+  it to `completed`, and a breach rule can move it to `breached` on receipt or
+  at a deadline. A confirmation alone need not close a request. Always check
+  live `_links` for permissions, timing, prior receipts and available remedies.
+- `problems` associates every `ProblemDetails.code` with a category. Use
+  `field_validation` with `errors[].pointer`, `state_conflict` to re-read the
+  resource, `auth_required` for authentication, `permission_denied` for access
+  restrictions and `not_found` for missing resources. `business_rule` may include
+  `failedRuleRef`. For `transient_error`, inspect the status and any capability
+  `retryable` flag before retrying.
+
+`model/journeys/*.json` contains the authored composition. Its `rootStoryId`,
+`prerequisiteOverrides` and `roleBindings` determine the expanded call sequence.
+`stories/story.md` links to the relevant journey steps. `stories/journeys.md`
+shows each handoff, the resolved story instances and the actual operation IDs
+and HAL relations. A story with prerequisites can also be read as a sequence
+without authoring a separate Journey. Both reports are generated and checked
+with the OpenAPI release. Other reports in `stories/` are left alone.
+
 ## Published contract and business topology
 
 `evidence export --openapi` publishes one OpenAPI 3.1 contract at
@@ -404,6 +456,7 @@ contract. The service checks the request–result instance association.
 - The entry owns metadata, tags, and the indexes of Path Items, Schemas and Examples.
 - Standard relative `$ref` values lead to `paths/*.json`,
   `components/schemas/*.json` and `components/examples/*.json`.
+- `interaction-map.json` records role capabilities, resource states and the problem catalog.
 - `topology.json` records business contexts and links, `asyncSeams` for fulfillment
   and inquiry/proposal handoffs, and `variationPoints` for replaceable capabilities
   (evidence roles supplied via `plays_role`) and signing channels. A business
