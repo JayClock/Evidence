@@ -23,7 +23,7 @@ body:json {
 
 vars:post-response {
   address_42_12: req.getUrl()
-  address_42_12_1: res.getHeader("location")
+  address_42_12_1: res.headers.location
   identity_42_12: res.body?.id
 }
 

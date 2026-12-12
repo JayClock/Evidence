@@ -14,6 +14,8 @@
 
 ## 场地预订合同
 
+<a id="story-free-cancel-before-72h"></a>
+
 ### 提前 72 小时取消，退还全部押金
 
 **业务目标**：逐步核对提前 72 小时取消，退还全部押金中的单据流转、经办责任与履约依据。
@@ -21,6 +23,8 @@
 #### 1. 预订人签署《场地预订合同》
 
 2026年9月1日 09:00 UTC · 预订人（活动主办方） → 场地方（场地运营商）
+
+[`signContractVenueBooking`](../delivery/release/paths/venue-bookings.json#/post) · `ev:sign-venue-booking`
 
 预订人签署合同，库存分配器锁定场地档期，押金为 800 元。
 
@@ -38,6 +42,8 @@
 
 2026年9月1日 10:00 UTC · 场地方（场地运营商） → 预订人（活动主办方）
 
+[`requestRequestDeposit`](../delivery/release/paths/venue-bookings--contractId--deposit.json#/post) · `ev:request-deposit`
+
 - **承接第 1 步**：预订人签署《场地预订合同》
 
 场地方按合同发出押金支付申请。
@@ -53,6 +59,8 @@
 
 2026年9月1日 11:00 UTC · 预订人（活动主办方） → 场地方（场地运营商）
 
+[`confirmConfirmationDeposit`](../delivery/release/paths/venue-bookings--contractId--deposit--confirmation.json#/post) · `ev:confirm-deposit`
+
 - **承接第 2 步**：场地方发起《押金支付申请》
 
 预订人付款并登记 800 元到账回执。
@@ -67,6 +75,8 @@
 #### 4. 预订人发起《预订退改申请》
 
 2026年9月3日 09:00 UTC · 预订人（活动主办方） → 场地方（场地运营商）
+
+[`requestRequestCancellation`](../delivery/release/paths/venue-bookings--contractId--cancellation.json#/post) · `ev:request-cancellation`
 
 - **承接第 3 步**：预订人确认《押金到账回执》
 
@@ -84,6 +94,8 @@
 
 2026年9月3日 09:00 UTC · 场地方（场地运营商） → 预订人（活动主办方）
 
+[`confirmConfirmationCancellation`](../delivery/release/paths/venue-bookings--contractId--cancellation--confirmation.json#/post) · `ev:confirm-cancellation`
+
 - **承接第 4 步**：预订人发起《预订退改申请》
 
 场地方按取消时间对应的档位核算扣款和退款。
@@ -94,6 +106,8 @@
 - 退改扣款（分）：0（按「距预约至少 72 小时不扣款，至少 24 小时扣半，其余或未到场全扣」自动核算）
 - 退回押金（分）：80000（按「押金减去退改扣款后退回」自动核算）
 
+<a id="story-half-charge-at-24h"></a>
+
 ### 提前 24 小时取消，扣除一半押金
 
 **业务目标**：逐步核对提前 24 小时取消，扣除一半押金中的单据流转、经办责任与履约依据。
@@ -101,6 +115,8 @@
 #### 1. 预订人签署《场地预订合同》
 
 2026年9月1日 09:00 UTC · 预订人（活动主办方） → 场地方（场地运营商）
+
+[`signContractVenueBooking`](../delivery/release/paths/venue-bookings.json#/post) · `ev:sign-venue-booking`
 
 预订人签署合同，库存分配器锁定场地档期，押金为 800 元。
 
@@ -118,6 +134,8 @@
 
 2026年9月1日 10:00 UTC · 场地方（场地运营商） → 预订人（活动主办方）
 
+[`requestRequestDeposit`](../delivery/release/paths/venue-bookings--contractId--deposit.json#/post) · `ev:request-deposit`
+
 - **承接第 1 步**：预订人签署《场地预订合同》
 
 场地方按合同发出押金支付申请。
@@ -133,6 +151,8 @@
 
 2026年9月1日 11:00 UTC · 预订人（活动主办方） → 场地方（场地运营商）
 
+[`confirmConfirmationDeposit`](../delivery/release/paths/venue-bookings--contractId--deposit--confirmation.json#/post) · `ev:confirm-deposit`
+
 - **承接第 2 步**：场地方发起《押金支付申请》
 
 预订人付款并登记 800 元到账回执。
@@ -147,6 +167,8 @@
 #### 4. 预订人发起《预订退改申请》
 
 2026年9月5日 09:00 UTC · 预订人（活动主办方） → 场地方（场地运营商）
+
+[`requestRequestCancellation`](../delivery/release/paths/venue-bookings--contractId--cancellation.json#/post) · `ev:request-cancellation`
 
 - **承接第 3 步**：预订人确认《押金到账回执》
 
@@ -164,6 +186,8 @@
 
 2026年9月5日 09:00 UTC · 场地方（场地运营商） → 预订人（活动主办方）
 
+[`confirmConfirmationCancellation`](../delivery/release/paths/venue-bookings--contractId--cancellation--confirmation.json#/post) · `ev:confirm-cancellation`
+
 - **承接第 4 步**：预订人发起《预订退改申请》
 
 场地方按取消时间对应的档位核算扣款和退款。
@@ -174,6 +198,8 @@
 - 退改扣款（分）：40000（按「距预约至少 72 小时不扣款，至少 24 小时扣半，其余或未到场全扣」自动核算）
 - 退回押金（分）：40000（按「押金减去退改扣款后退回」自动核算）
 
+<a id="story-late-cancel-within-24h"></a>
+
 ### 比照已完成预订，临近预约取消另一笔预订
 
 **业务目标**：逐步核对比照已完成预订，临近预约取消另一笔预订中的单据流转、经办责任与履约依据。
@@ -181,6 +207,8 @@
 #### 1. 预订人签署《场地预订合同》
 
 2026年9月1日 09:00 UTC · 预订人（活动主办方） → 场地方（场地运营商）
+
+[`signContractVenueBooking`](../delivery/release/paths/venue-bookings.json#/post) · `ev:sign-venue-booking`
 
 预订人签署合同，库存分配器锁定场地档期，押金为 800 元。
 
@@ -198,6 +226,8 @@
 
 2026年9月1日 10:00 UTC · 场地方（场地运营商） → 预订人（活动主办方）
 
+[`requestRequestDeposit`](../delivery/release/paths/venue-bookings--contractId--deposit.json#/post) · `ev:request-deposit`
+
 - **承接第 1 步**：预订人签署《场地预订合同》
 
 场地方按合同发出押金支付申请。
@@ -212,6 +242,8 @@
 #### 3. 预订人确认《押金到账回执》
 
 2026年9月1日 11:00 UTC · 预订人（活动主办方） → 场地方（场地运营商）
+
+[`confirmConfirmationDeposit`](../delivery/release/paths/venue-bookings--contractId--deposit--confirmation.json#/post) · `ev:confirm-deposit`
 
 - **承接第 2 步**：场地方发起《押金支付申请》
 
@@ -228,6 +260,8 @@
 
 2026年9月2日 09:00 UTC · 预订人（活动主办方） → 场地方（场地运营商）
 
+[`requestRequestCheckIn`](../delivery/release/paths/venue-bookings--contractId--check-in.json#/post) · `ev:request-check-in`
+
 - **承接第 3 步**：预订人确认《押金到账回执》
 
 预订人按约定时间到场，申请核销。
@@ -243,6 +277,8 @@
 
 2026年9月2日 10:00 UTC · 场地方（场地运营商） → 预订人（活动主办方）
 
+[`confirmConfirmationCheckIn`](../delivery/release/paths/venue-bookings--contractId--check-in--confirmation.json#/post) · `ev:confirm-check-in`
+
 - **承接第 4 步**：预订人发起《场地核销申请》
 
 场地方交付场地并核销到场。
@@ -254,6 +290,8 @@
 #### 6. 预订人签署《场地预订合同》
 
 2026年9月3日 09:00 UTC · 预订人（活动主办方） → 场地方（场地运营商）
+
+[`signContractVenueBooking`](../delivery/release/paths/venue-bookings.json#/post) · `ev:sign-venue-booking`
 
 预订人签署合同，库存分配器锁定场地档期，押金为 800 元。
 
@@ -271,6 +309,8 @@
 
 2026年9月3日 10:00 UTC · 场地方（场地运营商） → 预订人（活动主办方）
 
+[`requestRequestDeposit`](../delivery/release/paths/venue-bookings--contractId--deposit.json#/post) · `ev:request-deposit`
+
 - **承接第 6 步**：预订人签署《场地预订合同》
 
 场地方按合同发出押金支付申请。
@@ -286,6 +326,8 @@
 
 2026年9月3日 11:00 UTC · 预订人（活动主办方） → 场地方（场地运营商）
 
+[`confirmConfirmationDeposit`](../delivery/release/paths/venue-bookings--contractId--deposit--confirmation.json#/post) · `ev:confirm-deposit`
+
 - **承接第 7 步**：场地方发起《押金支付申请》
 
 预订人付款并登记 800 元到账回执。
@@ -300,6 +342,8 @@
 #### 9. 预订人发起《预订退改申请》
 
 2026年9月5日 20:00 UTC · 预订人（活动主办方） → 场地方（场地运营商）
+
+[`requestRequestCancellation`](../delivery/release/paths/venue-bookings--contractId--cancellation.json#/post) · `ev:request-cancellation`
 
 - **承接第 8 步**：预订人确认《押金到账回执》
 
@@ -317,6 +361,8 @@
 
 2026年9月5日 20:00 UTC · 场地方（场地运营商） → 预订人（活动主办方）
 
+[`confirmConfirmationCancellation`](../delivery/release/paths/venue-bookings--contractId--cancellation--confirmation.json#/post) · `ev:confirm-cancellation`
+
 - **承接第 9 步**：预订人发起《预订退改申请》
 
 场地方按取消时间对应的档位核算扣款和退款。
@@ -327,6 +373,8 @@
 - 退改扣款（分）：80000（按「距预约至少 72 小时不扣款，至少 24 小时扣半，其余或未到场全扣」自动核算）
 - 退回押金（分）：0（按「押金减去退改扣款后退回」自动核算）
 
+<a id="story-no-show"></a>
+
 ### 预约时点后未到场，押金全扣
 
 **业务目标**：逐步核对预约时点后未到场，押金全扣中的单据流转、经办责任与履约依据。
@@ -334,6 +382,8 @@
 #### 1. 预订人签署《场地预订合同》
 
 2026年9月1日 09:00 UTC · 预订人（活动主办方） → 场地方（场地运营商）
+
+[`signContractVenueBooking`](../delivery/release/paths/venue-bookings.json#/post) · `ev:sign-venue-booking`
 
 预订人签署合同，库存分配器锁定场地档期，押金为 800 元。
 
@@ -351,6 +401,8 @@
 
 2026年9月1日 10:00 UTC · 场地方（场地运营商） → 预订人（活动主办方）
 
+[`requestRequestDeposit`](../delivery/release/paths/venue-bookings--contractId--deposit.json#/post) · `ev:request-deposit`
+
 - **承接第 1 步**：预订人签署《场地预订合同》
 
 场地方按合同发出押金支付申请。
@@ -366,6 +418,8 @@
 
 2026年9月1日 11:00 UTC · 预订人（活动主办方） → 场地方（场地运营商）
 
+[`confirmConfirmationDeposit`](../delivery/release/paths/venue-bookings--contractId--deposit--confirmation.json#/post) · `ev:confirm-deposit`
+
 - **承接第 2 步**：场地方发起《押金支付申请》
 
 预订人付款并登记 800 元到账回执。
@@ -380,6 +434,8 @@
 #### 4. 预订人发起《预订退改申请》
 
 2026年9月6日 12:00 UTC · 预订人（活动主办方） → 场地方（场地运营商）
+
+[`requestRequestCancellation`](../delivery/release/paths/venue-bookings--contractId--cancellation.json#/post) · `ev:request-cancellation`
 
 - **承接第 3 步**：预订人确认《押金到账回执》
 
@@ -397,6 +453,8 @@
 
 2026年9月6日 12:00 UTC · 场地方（场地运营商） → 预订人（活动主办方）
 
+[`confirmConfirmationCancellation`](../delivery/release/paths/venue-bookings--contractId--cancellation--confirmation.json#/post) · `ev:confirm-cancellation`
+
 - **承接第 4 步**：预订人发起《预订退改申请》
 
 场地方按取消时间对应的档位核算扣款和退款。
@@ -407,20 +465,17 @@
 - 退改扣款（分）：80000（按「距预约至少 72 小时不扣款，至少 24 小时扣半，其余或未到场全扣」自动核算）
 - 退回押金（分）：0（按「押金减去退改扣款后退回」自动核算）
 
+<a id="story-oversell-upgrade-compensation"></a>
+
 ### 超售未按时交付，免费升级并赔付差价
-
-<details>
-<summary>前置事实摘要</summary>
-
-- 按约定档期到场核销 · 场地核销申请
-
-</details>
 
 **业务目标**：逐步核对超售未按时交付，免费升级并赔付差价中的单据流转、经办责任与履约依据。
 
 #### 1. 预订人发起《超售升级补偿申请》
 
 2026年9月6日 12:00 UTC · 预订人（活动主办方） → 场地方（场地运营商）
+
+[`branch-relation.request.upgrade-request.check-inRequestUpgrade`](../delivery/release/paths/venue-bookings--contractId--check-in--compensations--upgrade.json#/post) · `ev:compensate-upgrade`
 
 
 核销窗口结束仍无可用档期。预订人要求升级：替换档期价为 1000 元。
@@ -437,6 +492,8 @@
 
 2026年9月6日 13:00 UTC · 场地方（场地运营商） → 预订人（活动主办方）
 
+[`confirmConfirmationUpgrade`](../delivery/release/paths/upgrade-requests--upgradeRequestId--confirmation.json#/post) · `ev:confirm-upgrade`
+
 - **承接第 1 步**：预订人发起《超售升级补偿申请》
 
 场地方提供备用档期并承担 200 元差价。
@@ -447,6 +504,8 @@
 - 确认时间：2026年9月6日 13:00 UTC
 - 差价赔付（分）：20000（按「升级价超出原押金的差额由场地方赔付」自动核算）
 
+<a id="story-standard-check-in"></a>
+
 ### 按约定档期到场核销
 
 **业务目标**：逐步核对按约定档期到场核销中的单据流转、经办责任与履约依据。
@@ -454,6 +513,8 @@
 #### 1. 预订人签署《场地预订合同》
 
 2026年9月1日 09:00 UTC · 预订人（活动主办方） → 场地方（场地运营商）
+
+[`signContractVenueBooking`](../delivery/release/paths/venue-bookings.json#/post) · `ev:sign-venue-booking`
 
 预订人签署合同，库存分配器锁定场地档期，押金为 800 元。
 
@@ -471,6 +532,8 @@
 
 2026年9月1日 10:00 UTC · 场地方（场地运营商） → 预订人（活动主办方）
 
+[`requestRequestDeposit`](../delivery/release/paths/venue-bookings--contractId--deposit.json#/post) · `ev:request-deposit`
+
 - **承接第 1 步**：预订人签署《场地预订合同》
 
 场地方按合同发出押金支付申请。
@@ -485,6 +548,8 @@
 #### 3. 预订人确认《押金到账回执》
 
 2026年9月1日 11:00 UTC · 预订人（活动主办方） → 场地方（场地运营商）
+
+[`confirmConfirmationDeposit`](../delivery/release/paths/venue-bookings--contractId--deposit--confirmation.json#/post) · `ev:confirm-deposit`
 
 - **承接第 2 步**：场地方发起《押金支付申请》
 
@@ -501,6 +566,8 @@
 
 2026年9月6日 09:00 UTC · 预订人（活动主办方） → 场地方（场地运营商）
 
+[`requestRequestCheckIn`](../delivery/release/paths/venue-bookings--contractId--check-in.json#/post) · `ev:request-check-in`
+
 - **承接第 3 步**：预订人确认《押金到账回执》
 
 预订人按约定时间到场，申请核销。
@@ -515,6 +582,8 @@
 #### 5. 场地方确认《到场核销回执》
 
 2026年9月6日 10:00 UTC · 场地方（场地运营商） → 预订人（活动主办方）
+
+[`confirmConfirmationCheckIn`](../delivery/release/paths/venue-bookings--contractId--check-in--confirmation.json#/post) · `ev:confirm-check-in`
 
 - **承接第 4 步**：预订人发起《场地核销申请》
 

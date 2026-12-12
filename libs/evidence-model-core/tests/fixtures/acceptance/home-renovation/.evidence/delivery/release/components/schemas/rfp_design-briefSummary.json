@@ -8,21 +8,20 @@
       "description": "截止时间",
       "format": "date-time",
       "readOnly": true,
+      "title": "截止时间",
       "type": "string"
     },
     "id": {
       "description": "凭证编号",
       "readOnly": true,
+      "title": "凭证编号",
       "type": "string"
     },
     "started_at": {
       "description": "发起时间",
       "format": "date-time",
       "readOnly": true,
-      "type": "string"
-    },
-    "work_scope": {
-      "description": "约定施工范围",
+      "title": "发起时间",
       "type": "string"
     }
   },

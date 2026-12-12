@@ -31,16 +31,19 @@
     "id": {
       "description": "凭证编号",
       "readOnly": true,
+      "title": "凭证编号",
       "type": "string"
     },
     "signed_at": {
       "description": "签订时间",
       "format": "date-time",
       "readOnly": true,
+      "title": "签订时间",
       "type": "string"
     },
     "sprint_code": {
       "description": "迭代编号",
+      "title": "迭代编号",
       "type": "string"
     }
   },

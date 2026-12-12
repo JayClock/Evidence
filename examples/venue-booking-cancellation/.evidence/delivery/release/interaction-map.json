@@ -1,0 +1,1205 @@
+{
+  "modelId": "venue-booking-cancellation",
+  "problems": [
+    {
+      "category": "not_found",
+      "code": "route.missing"
+    },
+    {
+      "category": "transient_error",
+      "code": "route.methodNotAllowed"
+    },
+    {
+      "category": "field_validation",
+      "code": "request.malformed"
+    },
+    {
+      "category": "transient_error",
+      "code": "request.notAcceptable"
+    },
+    {
+      "category": "state_conflict",
+      "code": "request.preconditionFailed"
+    },
+    {
+      "category": "auth_required",
+      "code": "auth.unauthenticated"
+    },
+    {
+      "category": "permission_denied",
+      "code": "role.forbidden"
+    },
+    {
+      "category": "not_found",
+      "code": "resource.missing"
+    },
+    {
+      "category": "field_validation",
+      "code": "input.invalid"
+    },
+    {
+      "category": "field_validation",
+      "code": "input.forbiddenField"
+    },
+    {
+      "category": "business_rule",
+      "code": "guard.rejected"
+    },
+    {
+      "category": "business_rule",
+      "code": "invariant.violated"
+    },
+    {
+      "category": "business_rule",
+      "code": "derivation.failed"
+    },
+    {
+      "category": "state_conflict",
+      "code": "state.conflict"
+    },
+    {
+      "category": "state_conflict",
+      "code": "idempotency.conflict"
+    },
+    {
+      "category": "transient_error",
+      "code": "capability.missingProvider"
+    },
+    {
+      "category": "transient_error",
+      "code": "capability.rejected"
+    },
+    {
+      "category": "transient_error",
+      "code": "capability.contractViolation"
+    },
+    {
+      "category": "transient_error",
+      "code": "internal.error"
+    }
+  ],
+  "resources": [
+    {
+      "entityKey": "request.upgrade",
+      "entityRef": "3bef52ba-7b96-5810-a845-02bb50a1fb70",
+      "initialState": "open",
+      "label": "超售升级补偿申请",
+      "mermaid": "stateDiagram-v2\n  [*] --> open\n  open : ev:confirm-upgrade / confirmConfirmationUpgrade\n  completed --> [*]\n  breached --> [*]",
+      "stateField": "requestState",
+      "states": [
+        {
+          "links": [
+            {
+              "halRel": "ev:confirm-upgrade",
+              "method": "POST",
+              "operationId": "confirmConfirmationUpgrade",
+              "path": "/upgrade-requests/{upgradeRequestId}/confirmation",
+              "targetResource": "confirmation.upgrade",
+              "targetState": "recorded",
+              "title": "登记升级与差价赔付回执"
+            },
+            {
+              "halRel": "ev:breached-request",
+              "method": "GET",
+              "operationId": "readRequestCheckIn",
+              "path": "/check-in-requests/{checkInRequestId}",
+              "targetResource": "request.check-in",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:confirmations",
+              "method": "GET",
+              "operationId": "read-from-request.upgradeConfirmationUpgrade",
+              "path": "/upgrade-requests/{upgradeRequestId}/confirmation",
+              "targetResource": "confirmation.upgrade",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:contract",
+              "method": "GET",
+              "operationId": "readContractVenueBooking",
+              "path": "/venue-bookings/{contractId}",
+              "targetResource": "contract.venue-booking",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:result",
+              "method": "GET",
+              "operationId": "readConfirmationUpgrade",
+              "path": "/upgrade-confirmations/{upgradeConfirmationId}",
+              "targetResource": "confirmation.upgrade",
+              "title": "读取资源详情"
+            }
+          ],
+          "state": "open",
+          "terminal": false
+        },
+        {
+          "links": [
+            {
+              "halRel": "ev:breached-request",
+              "method": "GET",
+              "operationId": "readRequestCheckIn",
+              "path": "/check-in-requests/{checkInRequestId}",
+              "targetResource": "request.check-in",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:confirmations",
+              "method": "GET",
+              "operationId": "read-from-request.upgradeConfirmationUpgrade",
+              "path": "/upgrade-requests/{upgradeRequestId}/confirmation",
+              "targetResource": "confirmation.upgrade",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:contract",
+              "method": "GET",
+              "operationId": "readContractVenueBooking",
+              "path": "/venue-bookings/{contractId}",
+              "targetResource": "contract.venue-booking",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:result",
+              "method": "GET",
+              "operationId": "readConfirmationUpgrade",
+              "path": "/upgrade-confirmations/{upgradeConfirmationId}",
+              "targetResource": "confirmation.upgrade",
+              "title": "读取资源详情"
+            }
+          ],
+          "state": "completed",
+          "terminal": true
+        },
+        {
+          "links": [
+            {
+              "halRel": "ev:breached-request",
+              "method": "GET",
+              "operationId": "readRequestCheckIn",
+              "path": "/check-in-requests/{checkInRequestId}",
+              "targetResource": "request.check-in",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:confirmations",
+              "method": "GET",
+              "operationId": "read-from-request.upgradeConfirmationUpgrade",
+              "path": "/upgrade-requests/{upgradeRequestId}/confirmation",
+              "targetResource": "confirmation.upgrade",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:contract",
+              "method": "GET",
+              "operationId": "readContractVenueBooking",
+              "path": "/venue-bookings/{contractId}",
+              "targetResource": "contract.venue-booking",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:result",
+              "method": "GET",
+              "operationId": "readConfirmationUpgrade",
+              "path": "/upgrade-confirmations/{upgradeConfirmationId}",
+              "targetResource": "confirmation.upgrade",
+              "title": "读取资源详情"
+            }
+          ],
+          "state": "breached",
+          "terminal": true
+        }
+      ],
+      "transitions": []
+    },
+    {
+      "entityKey": "confirmation.cancellation",
+      "entityRef": "a6ba7b1e-4ca9-592c-a257-af3ac3ffd784",
+      "initialState": "recorded",
+      "label": "退改结算凭证",
+      "mermaid": "stateDiagram-v2\n  [*] --> recorded",
+      "states": [
+        {
+          "links": [
+            {
+              "halRel": "ev:contract",
+              "method": "GET",
+              "operationId": "readContractVenueBooking",
+              "path": "/venue-bookings/{contractId}",
+              "targetResource": "contract.venue-booking",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:request",
+              "method": "GET",
+              "operationId": "readRequestCancellation",
+              "path": "/cancellation-requests/{cancellationRequestId}",
+              "targetResource": "request.cancellation",
+              "title": "读取资源详情"
+            }
+          ],
+          "state": "recorded",
+          "terminal": false
+        }
+      ],
+      "transitions": []
+    },
+    {
+      "entityKey": "confirmation.check-in",
+      "entityRef": "a5a471d1-9e7f-525e-a026-138a1e5e04ee",
+      "initialState": "recorded",
+      "label": "到场核销回执",
+      "mermaid": "stateDiagram-v2\n  [*] --> recorded",
+      "states": [
+        {
+          "links": [
+            {
+              "halRel": "ev:contract",
+              "method": "GET",
+              "operationId": "readContractVenueBooking",
+              "path": "/venue-bookings/{contractId}",
+              "targetResource": "contract.venue-booking",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:request",
+              "method": "GET",
+              "operationId": "readRequestCheckIn",
+              "path": "/check-in-requests/{checkInRequestId}",
+              "targetResource": "request.check-in",
+              "title": "读取资源详情"
+            }
+          ],
+          "state": "recorded",
+          "terminal": false
+        }
+      ],
+      "transitions": []
+    },
+    {
+      "entityKey": "confirmation.deposit",
+      "entityRef": "a8da6f79-008f-503c-a084-bcc73af0c4e0",
+      "initialState": "recorded",
+      "label": "押金到账回执",
+      "mermaid": "stateDiagram-v2\n  [*] --> recorded\n  recorded : ev:request-cancellation / requestRequestCancellation\n  recorded : ev:request-check-in / requestRequestCheckIn",
+      "states": [
+        {
+          "links": [
+            {
+              "halRel": "ev:request-cancellation",
+              "method": "POST",
+              "operationId": "requestRequestCancellation",
+              "path": "/venue-bookings/{contractId}/cancellation",
+              "targetResource": "request.cancellation",
+              "targetState": "open",
+              "title": "发起预订退改申请，开启一个有截止时间的履约窗口"
+            },
+            {
+              "halRel": "ev:request-check-in",
+              "method": "POST",
+              "operationId": "requestRequestCheckIn",
+              "path": "/venue-bookings/{contractId}/check-in",
+              "targetResource": "request.check-in",
+              "targetState": "open",
+              "title": "发起场地核销申请，开启一个有截止时间的履约窗口"
+            },
+            {
+              "halRel": "ev:contract",
+              "method": "GET",
+              "operationId": "readContractVenueBooking",
+              "path": "/venue-bookings/{contractId}",
+              "targetResource": "contract.venue-booking",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:request",
+              "method": "GET",
+              "operationId": "readRequestDeposit",
+              "path": "/deposit-requests/{depositRequestId}",
+              "targetResource": "request.deposit",
+              "title": "读取资源详情"
+            }
+          ],
+          "state": "recorded",
+          "terminal": false
+        }
+      ],
+      "transitions": []
+    },
+    {
+      "entityKey": "confirmation.upgrade",
+      "entityRef": "5d224393-6b0e-5799-a83e-593302b19cd7",
+      "initialState": "recorded",
+      "label": "升级与差价赔付回执",
+      "mermaid": "stateDiagram-v2\n  [*] --> recorded",
+      "states": [
+        {
+          "links": [
+            {
+              "halRel": "ev:contract",
+              "method": "GET",
+              "operationId": "readContractVenueBooking",
+              "path": "/venue-bookings/{contractId}",
+              "targetResource": "contract.venue-booking",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:request",
+              "method": "GET",
+              "operationId": "readRequestUpgrade",
+              "path": "/upgrade-requests/{upgradeRequestId}",
+              "targetResource": "request.upgrade",
+              "title": "读取资源详情"
+            }
+          ],
+          "state": "recorded",
+          "terminal": false
+        }
+      ],
+      "transitions": []
+    },
+    {
+      "entityKey": "contract.venue-booking",
+      "entityRef": "351bebaa-63ad-53cb-a866-66e24ea3bcd4",
+      "initialState": "recorded",
+      "label": "场地预订合同",
+      "mermaid": "stateDiagram-v2\n  [*] --> recorded\n  recorded : ev:request-cancellation / requestRequestCancellation\n  recorded : ev:request-check-in / requestRequestCheckIn\n  recorded : ev:request-deposit / requestRequestDeposit",
+      "states": [
+        {
+          "links": [
+            {
+              "halRel": "ev:request-cancellation",
+              "method": "POST",
+              "operationId": "requestRequestCancellation",
+              "path": "/venue-bookings/{contractId}/cancellation",
+              "targetResource": "request.cancellation",
+              "targetState": "open",
+              "title": "发起预订退改申请，开启一个有截止时间的履约窗口"
+            },
+            {
+              "halRel": "ev:request-check-in",
+              "method": "POST",
+              "operationId": "requestRequestCheckIn",
+              "path": "/venue-bookings/{contractId}/check-in",
+              "targetResource": "request.check-in",
+              "targetState": "open",
+              "title": "发起场地核销申请，开启一个有截止时间的履约窗口"
+            },
+            {
+              "halRel": "ev:request-deposit",
+              "method": "POST",
+              "operationId": "requestRequestDeposit",
+              "path": "/venue-bookings/{contractId}/deposit",
+              "targetResource": "request.deposit",
+              "targetState": "open",
+              "title": "发起押金支付申请，开启一个有截止时间的履约窗口"
+            },
+            {
+              "halRel": "ev:child-cancellation",
+              "method": "GET",
+              "operationId": "read-from-contract.venue-bookingRequestCancellation",
+              "path": "/venue-bookings/{contractId}/cancellation",
+              "targetResource": "request.cancellation",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:child-check-in",
+              "method": "GET",
+              "operationId": "read-from-contract.venue-bookingRequestCheckIn",
+              "path": "/venue-bookings/{contractId}/check-in",
+              "targetResource": "request.check-in",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:child-deposit",
+              "method": "GET",
+              "operationId": "read-from-contract.venue-bookingRequestDeposit",
+              "path": "/venue-bookings/{contractId}/deposit",
+              "targetResource": "request.deposit",
+              "title": "读取资源详情"
+            }
+          ],
+          "state": "recorded",
+          "terminal": false
+        }
+      ],
+      "transitions": []
+    },
+    {
+      "entityKey": "request.cancellation",
+      "entityRef": "57a65853-3b10-507d-ae3f-6bcfce95aaa1",
+      "initialState": "open",
+      "label": "预订退改申请",
+      "mermaid": "stateDiagram-v2\n  [*] --> open\n  open : ev:confirm-cancellation / confirmConfirmationCancellation\n  completed --> [*]\n  breached --> [*]",
+      "stateField": "requestState",
+      "states": [
+        {
+          "links": [
+            {
+              "halRel": "ev:confirm-cancellation",
+              "method": "POST",
+              "operationId": "confirmConfirmationCancellation",
+              "path": "/venue-bookings/{contractId}/cancellation/confirmation",
+              "targetResource": "confirmation.cancellation",
+              "targetState": "recorded",
+              "title": "登记退改结算凭证"
+            },
+            {
+              "halRel": "ev:confirmations",
+              "method": "GET",
+              "operationId": "read-from-request.cancellationConfirmationCancellation",
+              "path": "/venue-bookings/{contractId}/cancellation/confirmation",
+              "targetResource": "confirmation.cancellation",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:contract",
+              "method": "GET",
+              "operationId": "readContractVenueBooking",
+              "path": "/venue-bookings/{contractId}",
+              "targetResource": "contract.venue-booking",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:result",
+              "method": "GET",
+              "operationId": "readConfirmationCancellation",
+              "path": "/cancellation-confirmations/{cancellationConfirmationId}",
+              "targetResource": "confirmation.cancellation",
+              "title": "读取资源详情"
+            }
+          ],
+          "state": "open",
+          "terminal": false
+        },
+        {
+          "links": [
+            {
+              "halRel": "ev:confirmations",
+              "method": "GET",
+              "operationId": "read-from-request.cancellationConfirmationCancellation",
+              "path": "/venue-bookings/{contractId}/cancellation/confirmation",
+              "targetResource": "confirmation.cancellation",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:contract",
+              "method": "GET",
+              "operationId": "readContractVenueBooking",
+              "path": "/venue-bookings/{contractId}",
+              "targetResource": "contract.venue-booking",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:result",
+              "method": "GET",
+              "operationId": "readConfirmationCancellation",
+              "path": "/cancellation-confirmations/{cancellationConfirmationId}",
+              "targetResource": "confirmation.cancellation",
+              "title": "读取资源详情"
+            }
+          ],
+          "state": "completed",
+          "terminal": true
+        },
+        {
+          "links": [
+            {
+              "halRel": "ev:confirmations",
+              "method": "GET",
+              "operationId": "read-from-request.cancellationConfirmationCancellation",
+              "path": "/venue-bookings/{contractId}/cancellation/confirmation",
+              "targetResource": "confirmation.cancellation",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:contract",
+              "method": "GET",
+              "operationId": "readContractVenueBooking",
+              "path": "/venue-bookings/{contractId}",
+              "targetResource": "contract.venue-booking",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:result",
+              "method": "GET",
+              "operationId": "readConfirmationCancellation",
+              "path": "/cancellation-confirmations/{cancellationConfirmationId}",
+              "targetResource": "confirmation.cancellation",
+              "title": "读取资源详情"
+            }
+          ],
+          "state": "breached",
+          "terminal": true
+        }
+      ],
+      "transitions": []
+    },
+    {
+      "entityKey": "request.check-in",
+      "entityRef": "09524520-f28d-5838-a312-ff4045219d8b",
+      "initialState": "open",
+      "label": "场地核销申请",
+      "mermaid": "stateDiagram-v2\n  [*] --> open\n  open --> completed : confirmConfirmationCheckIn\n  open --> breached : on_deadline\n  breached : ev:compensate-upgrade / branch-relation.request.upgrade-request.check-inRequestUpgrade\n  completed --> [*]\n  breached --> [*]",
+      "stateField": "requestState",
+      "states": [
+        {
+          "links": [
+            {
+              "halRel": "ev:confirm-check-in",
+              "method": "POST",
+              "operationId": "confirmConfirmationCheckIn",
+              "path": "/venue-bookings/{contractId}/check-in/confirmation",
+              "targetResource": "confirmation.check-in",
+              "targetState": "recorded",
+              "title": "登记到场核销回执",
+              "transitions": [
+                {
+                  "ruleRef": "rule.checked-in",
+                  "to": "completed"
+                }
+              ]
+            },
+            {
+              "halRel": "ev:confirmations",
+              "method": "GET",
+              "operationId": "read-from-request.check-inConfirmationCheckIn",
+              "path": "/venue-bookings/{contractId}/check-in/confirmation",
+              "targetResource": "confirmation.check-in",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:contract",
+              "method": "GET",
+              "operationId": "readContractVenueBooking",
+              "path": "/venue-bookings/{contractId}",
+              "targetResource": "contract.venue-booking",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:result",
+              "method": "GET",
+              "operationId": "readConfirmationCheckIn",
+              "path": "/check-in-confirmations/{checkInConfirmationId}",
+              "targetResource": "confirmation.check-in",
+              "title": "读取资源详情"
+            }
+          ],
+          "state": "open",
+          "terminal": false
+        },
+        {
+          "links": [
+            {
+              "halRel": "ev:confirmations",
+              "method": "GET",
+              "operationId": "read-from-request.check-inConfirmationCheckIn",
+              "path": "/venue-bookings/{contractId}/check-in/confirmation",
+              "targetResource": "confirmation.check-in",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:contract",
+              "method": "GET",
+              "operationId": "readContractVenueBooking",
+              "path": "/venue-bookings/{contractId}",
+              "targetResource": "contract.venue-booking",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:result",
+              "method": "GET",
+              "operationId": "readConfirmationCheckIn",
+              "path": "/check-in-confirmations/{checkInConfirmationId}",
+              "targetResource": "confirmation.check-in",
+              "title": "读取资源详情"
+            }
+          ],
+          "state": "completed",
+          "terminal": true
+        },
+        {
+          "links": [
+            {
+              "halRel": "ev:compensate-upgrade",
+              "method": "POST",
+              "operationId": "branch-relation.request.upgrade-request.check-inRequestUpgrade",
+              "path": "/venue-bookings/{contractId}/check-in/compensations/upgrade",
+              "targetResource": "request.upgrade",
+              "targetState": "open",
+              "title": "发起超售升级补偿申请"
+            },
+            {
+              "halRel": "ev:child-compensations-upgrade",
+              "method": "GET",
+              "operationId": "read-from-request.check-in-relation.request.upgrade-request.check-inRequestUpgrade",
+              "path": "/venue-bookings/{contractId}/check-in/compensations/upgrade",
+              "targetResource": "request.upgrade",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:confirmations",
+              "method": "GET",
+              "operationId": "read-from-request.check-inConfirmationCheckIn",
+              "path": "/venue-bookings/{contractId}/check-in/confirmation",
+              "targetResource": "confirmation.check-in",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:contract",
+              "method": "GET",
+              "operationId": "readContractVenueBooking",
+              "path": "/venue-bookings/{contractId}",
+              "targetResource": "contract.venue-booking",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:remedy",
+              "method": "GET",
+              "operationId": "readRequestUpgrade",
+              "path": "/upgrade-requests/{upgradeRequestId}",
+              "targetResource": "request.upgrade",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:result",
+              "method": "GET",
+              "operationId": "readConfirmationCheckIn",
+              "path": "/check-in-confirmations/{checkInConfirmationId}",
+              "targetResource": "confirmation.check-in",
+              "title": "读取资源详情"
+            }
+          ],
+          "state": "breached",
+          "terminal": true
+        }
+      ],
+      "transitions": [
+        {
+          "event": "on_emit",
+          "from": "open",
+          "operationIds": [
+            "confirmConfirmationCheckIn"
+          ],
+          "requestRef": "09524520-f28d-5838-a312-ff4045219d8b",
+          "ruleRef": "rule.checked-in",
+          "to": "completed"
+        },
+        {
+          "event": "on_deadline",
+          "from": "open",
+          "operationIds": [],
+          "requestRef": "09524520-f28d-5838-a312-ff4045219d8b",
+          "ruleRef": "rule.oversold-slot",
+          "to": "breached"
+        }
+      ]
+    },
+    {
+      "entityKey": "request.deposit",
+      "entityRef": "4a753228-c420-5c82-af74-684f9833900c",
+      "initialState": "open",
+      "label": "押金支付申请",
+      "mermaid": "stateDiagram-v2\n  [*] --> open\n  open --> completed : confirmConfirmationDeposit\n  completed --> [*]\n  breached --> [*]",
+      "stateField": "requestState",
+      "states": [
+        {
+          "links": [
+            {
+              "halRel": "ev:confirm-deposit",
+              "method": "POST",
+              "operationId": "confirmConfirmationDeposit",
+              "path": "/venue-bookings/{contractId}/deposit/confirmation",
+              "targetResource": "confirmation.deposit",
+              "targetState": "recorded",
+              "title": "登记押金到账回执",
+              "transitions": [
+                {
+                  "ruleRef": "rule.deposit-completed",
+                  "to": "completed"
+                }
+              ]
+            },
+            {
+              "halRel": "ev:confirmations",
+              "method": "GET",
+              "operationId": "read-from-request.depositConfirmationDeposit",
+              "path": "/venue-bookings/{contractId}/deposit/confirmation",
+              "targetResource": "confirmation.deposit",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:contract",
+              "method": "GET",
+              "operationId": "readContractVenueBooking",
+              "path": "/venue-bookings/{contractId}",
+              "targetResource": "contract.venue-booking",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:result",
+              "method": "GET",
+              "operationId": "readConfirmationDeposit",
+              "path": "/deposit-confirmations/{depositConfirmationId}",
+              "targetResource": "confirmation.deposit",
+              "title": "读取资源详情"
+            }
+          ],
+          "state": "open",
+          "terminal": false
+        },
+        {
+          "links": [
+            {
+              "halRel": "ev:confirmations",
+              "method": "GET",
+              "operationId": "read-from-request.depositConfirmationDeposit",
+              "path": "/venue-bookings/{contractId}/deposit/confirmation",
+              "targetResource": "confirmation.deposit",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:contract",
+              "method": "GET",
+              "operationId": "readContractVenueBooking",
+              "path": "/venue-bookings/{contractId}",
+              "targetResource": "contract.venue-booking",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:result",
+              "method": "GET",
+              "operationId": "readConfirmationDeposit",
+              "path": "/deposit-confirmations/{depositConfirmationId}",
+              "targetResource": "confirmation.deposit",
+              "title": "读取资源详情"
+            }
+          ],
+          "state": "completed",
+          "terminal": true
+        },
+        {
+          "links": [
+            {
+              "halRel": "ev:confirmations",
+              "method": "GET",
+              "operationId": "read-from-request.depositConfirmationDeposit",
+              "path": "/venue-bookings/{contractId}/deposit/confirmation",
+              "targetResource": "confirmation.deposit",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:contract",
+              "method": "GET",
+              "operationId": "readContractVenueBooking",
+              "path": "/venue-bookings/{contractId}",
+              "targetResource": "contract.venue-booking",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:result",
+              "method": "GET",
+              "operationId": "readConfirmationDeposit",
+              "path": "/deposit-confirmations/{depositConfirmationId}",
+              "targetResource": "confirmation.deposit",
+              "title": "读取资源详情"
+            }
+          ],
+          "state": "breached",
+          "terminal": true
+        }
+      ],
+      "transitions": [
+        {
+          "event": "on_emit",
+          "from": "open",
+          "operationIds": [
+            "confirmConfirmationDeposit"
+          ],
+          "requestRef": "4a753228-c420-5c82-af74-684f9833900c",
+          "ruleRef": "rule.deposit-completed",
+          "to": "completed"
+        }
+      ]
+    }
+  ],
+  "roles": [
+    {
+      "entryRels": [
+        "ev:sign-venue-booking",
+        "ev:venue-bookings"
+      ],
+      "label": "预订人",
+      "operations": [
+        {
+          "halRel": "ev:compensate-upgrade",
+          "method": "POST",
+          "operationId": "branch-relation.request.upgrade-request.check-inRequestUpgrade",
+          "path": "/venue-bookings/{contractId}/check-in/compensations/upgrade",
+          "resource": "request.upgrade"
+        },
+        {
+          "halRel": "ev:confirm-deposit",
+          "method": "POST",
+          "operationId": "confirmConfirmationDeposit",
+          "path": "/venue-bookings/{contractId}/deposit/confirmation",
+          "resource": "confirmation.deposit"
+        },
+        {
+          "halRel": "ev:venue-bookings",
+          "method": "GET",
+          "operationId": "listContractVenueBooking",
+          "path": "/venue-bookings",
+          "resource": "contract.venue-booking"
+        },
+        {
+          "halRel": "ev:child-cancellation",
+          "method": "GET",
+          "operationId": "read-from-contract.venue-bookingRequestCancellation",
+          "path": "/venue-bookings/{contractId}/cancellation",
+          "resource": "request.cancellation"
+        },
+        {
+          "halRel": "ev:child-check-in",
+          "method": "GET",
+          "operationId": "read-from-contract.venue-bookingRequestCheckIn",
+          "path": "/venue-bookings/{contractId}/check-in",
+          "resource": "request.check-in"
+        },
+        {
+          "halRel": "ev:child-deposit",
+          "method": "GET",
+          "operationId": "read-from-contract.venue-bookingRequestDeposit",
+          "path": "/venue-bookings/{contractId}/deposit",
+          "resource": "request.deposit"
+        },
+        {
+          "halRel": "ev:confirmations",
+          "method": "GET",
+          "operationId": "read-from-request.cancellationConfirmationCancellation",
+          "path": "/venue-bookings/{contractId}/cancellation/confirmation",
+          "resource": "confirmation.cancellation"
+        },
+        {
+          "halRel": "ev:child-compensations-upgrade",
+          "method": "GET",
+          "operationId": "read-from-request.check-in-relation.request.upgrade-request.check-inRequestUpgrade",
+          "path": "/venue-bookings/{contractId}/check-in/compensations/upgrade",
+          "resource": "request.upgrade"
+        },
+        {
+          "halRel": "ev:confirmations",
+          "method": "GET",
+          "operationId": "read-from-request.check-inConfirmationCheckIn",
+          "path": "/venue-bookings/{contractId}/check-in/confirmation",
+          "resource": "confirmation.check-in"
+        },
+        {
+          "halRel": "ev:confirmations",
+          "method": "GET",
+          "operationId": "read-from-request.depositConfirmationDeposit",
+          "path": "/venue-bookings/{contractId}/deposit/confirmation",
+          "resource": "confirmation.deposit"
+        },
+        {
+          "halRel": "ev:confirmations",
+          "method": "GET",
+          "operationId": "read-from-request.upgradeConfirmationUpgrade",
+          "path": "/upgrade-requests/{upgradeRequestId}/confirmation",
+          "resource": "confirmation.upgrade"
+        },
+        {
+          "halRel": "ev:result",
+          "method": "GET",
+          "operationId": "readConfirmationCancellation",
+          "path": "/cancellation-confirmations/{cancellationConfirmationId}",
+          "resource": "confirmation.cancellation"
+        },
+        {
+          "halRel": "ev:result",
+          "method": "GET",
+          "operationId": "readConfirmationCheckIn",
+          "path": "/check-in-confirmations/{checkInConfirmationId}",
+          "resource": "confirmation.check-in"
+        },
+        {
+          "halRel": "ev:result",
+          "method": "GET",
+          "operationId": "readConfirmationDeposit",
+          "path": "/deposit-confirmations/{depositConfirmationId}",
+          "resource": "confirmation.deposit"
+        },
+        {
+          "halRel": "ev:result",
+          "method": "GET",
+          "operationId": "readConfirmationUpgrade",
+          "path": "/upgrade-confirmations/{upgradeConfirmationId}",
+          "resource": "confirmation.upgrade"
+        },
+        {
+          "halRel": "ev:contract",
+          "method": "GET",
+          "operationId": "readContractVenueBooking",
+          "path": "/venue-bookings/{contractId}",
+          "resource": "contract.venue-booking"
+        },
+        {
+          "halRel": "ev:request",
+          "method": "GET",
+          "operationId": "readRequestCancellation",
+          "path": "/cancellation-requests/{cancellationRequestId}",
+          "resource": "request.cancellation"
+        },
+        {
+          "halRel": "ev:breached-request",
+          "method": "GET",
+          "operationId": "readRequestCheckIn",
+          "otherRels": [
+            "ev:request"
+          ],
+          "path": "/check-in-requests/{checkInRequestId}",
+          "resource": "request.check-in"
+        },
+        {
+          "halRel": "ev:request",
+          "method": "GET",
+          "operationId": "readRequestDeposit",
+          "path": "/deposit-requests/{depositRequestId}",
+          "resource": "request.deposit"
+        },
+        {
+          "halRel": "ev:request",
+          "method": "GET",
+          "operationId": "readRequestUpgrade",
+          "otherRels": [
+            "ev:remedy"
+          ],
+          "path": "/upgrade-requests/{upgradeRequestId}",
+          "resource": "request.upgrade"
+        },
+        {
+          "halRel": "ev:request-cancellation",
+          "method": "POST",
+          "operationId": "requestRequestCancellation",
+          "path": "/venue-bookings/{contractId}/cancellation",
+          "resource": "request.cancellation"
+        },
+        {
+          "halRel": "ev:request-check-in",
+          "method": "POST",
+          "operationId": "requestRequestCheckIn",
+          "path": "/venue-bookings/{contractId}/check-in",
+          "resource": "request.check-in"
+        },
+        {
+          "halRel": "ev:sign-venue-booking",
+          "method": "POST",
+          "operationId": "signContractVenueBooking",
+          "path": "/venue-bookings",
+          "resource": "contract.venue-booking"
+        }
+      ],
+      "resources": [
+        "confirmation.cancellation",
+        "confirmation.check-in",
+        "confirmation.deposit",
+        "confirmation.upgrade",
+        "contract.venue-booking",
+        "request.cancellation",
+        "request.check-in",
+        "request.deposit",
+        "request.upgrade"
+      ],
+      "roleRef": "03c3b18c-5024-5299-a35a-e9b0d740ee33"
+    },
+    {
+      "entryRels": [
+        "ev:sign-venue-booking",
+        "ev:venue-bookings"
+      ],
+      "label": "场地方",
+      "operations": [
+        {
+          "halRel": "ev:confirm-cancellation",
+          "method": "POST",
+          "operationId": "confirmConfirmationCancellation",
+          "path": "/venue-bookings/{contractId}/cancellation/confirmation",
+          "resource": "confirmation.cancellation"
+        },
+        {
+          "halRel": "ev:confirm-check-in",
+          "method": "POST",
+          "operationId": "confirmConfirmationCheckIn",
+          "path": "/venue-bookings/{contractId}/check-in/confirmation",
+          "resource": "confirmation.check-in"
+        },
+        {
+          "halRel": "ev:confirm-upgrade",
+          "method": "POST",
+          "operationId": "confirmConfirmationUpgrade",
+          "path": "/upgrade-requests/{upgradeRequestId}/confirmation",
+          "resource": "confirmation.upgrade"
+        },
+        {
+          "halRel": "ev:venue-bookings",
+          "method": "GET",
+          "operationId": "listContractVenueBooking",
+          "path": "/venue-bookings",
+          "resource": "contract.venue-booking"
+        },
+        {
+          "halRel": "ev:child-cancellation",
+          "method": "GET",
+          "operationId": "read-from-contract.venue-bookingRequestCancellation",
+          "path": "/venue-bookings/{contractId}/cancellation",
+          "resource": "request.cancellation"
+        },
+        {
+          "halRel": "ev:child-check-in",
+          "method": "GET",
+          "operationId": "read-from-contract.venue-bookingRequestCheckIn",
+          "path": "/venue-bookings/{contractId}/check-in",
+          "resource": "request.check-in"
+        },
+        {
+          "halRel": "ev:child-deposit",
+          "method": "GET",
+          "operationId": "read-from-contract.venue-bookingRequestDeposit",
+          "path": "/venue-bookings/{contractId}/deposit",
+          "resource": "request.deposit"
+        },
+        {
+          "halRel": "ev:confirmations",
+          "method": "GET",
+          "operationId": "read-from-request.cancellationConfirmationCancellation",
+          "path": "/venue-bookings/{contractId}/cancellation/confirmation",
+          "resource": "confirmation.cancellation"
+        },
+        {
+          "halRel": "ev:child-compensations-upgrade",
+          "method": "GET",
+          "operationId": "read-from-request.check-in-relation.request.upgrade-request.check-inRequestUpgrade",
+          "path": "/venue-bookings/{contractId}/check-in/compensations/upgrade",
+          "resource": "request.upgrade"
+        },
+        {
+          "halRel": "ev:confirmations",
+          "method": "GET",
+          "operationId": "read-from-request.check-inConfirmationCheckIn",
+          "path": "/venue-bookings/{contractId}/check-in/confirmation",
+          "resource": "confirmation.check-in"
+        },
+        {
+          "halRel": "ev:confirmations",
+          "method": "GET",
+          "operationId": "read-from-request.depositConfirmationDeposit",
+          "path": "/venue-bookings/{contractId}/deposit/confirmation",
+          "resource": "confirmation.deposit"
+        },
+        {
+          "halRel": "ev:confirmations",
+          "method": "GET",
+          "operationId": "read-from-request.upgradeConfirmationUpgrade",
+          "path": "/upgrade-requests/{upgradeRequestId}/confirmation",
+          "resource": "confirmation.upgrade"
+        },
+        {
+          "halRel": "ev:result",
+          "method": "GET",
+          "operationId": "readConfirmationCancellation",
+          "path": "/cancellation-confirmations/{cancellationConfirmationId}",
+          "resource": "confirmation.cancellation"
+        },
+        {
+          "halRel": "ev:result",
+          "method": "GET",
+          "operationId": "readConfirmationCheckIn",
+          "path": "/check-in-confirmations/{checkInConfirmationId}",
+          "resource": "confirmation.check-in"
+        },
+        {
+          "halRel": "ev:result",
+          "method": "GET",
+          "operationId": "readConfirmationDeposit",
+          "path": "/deposit-confirmations/{depositConfirmationId}",
+          "resource": "confirmation.deposit"
+        },
+        {
+          "halRel": "ev:result",
+          "method": "GET",
+          "operationId": "readConfirmationUpgrade",
+          "path": "/upgrade-confirmations/{upgradeConfirmationId}",
+          "resource": "confirmation.upgrade"
+        },
+        {
+          "halRel": "ev:contract",
+          "method": "GET",
+          "operationId": "readContractVenueBooking",
+          "path": "/venue-bookings/{contractId}",
+          "resource": "contract.venue-booking"
+        },
+        {
+          "halRel": "ev:request",
+          "method": "GET",
+          "operationId": "readRequestCancellation",
+          "path": "/cancellation-requests/{cancellationRequestId}",
+          "resource": "request.cancellation"
+        },
+        {
+          "halRel": "ev:breached-request",
+          "method": "GET",
+          "operationId": "readRequestCheckIn",
+          "otherRels": [
+            "ev:request"
+          ],
+          "path": "/check-in-requests/{checkInRequestId}",
+          "resource": "request.check-in"
+        },
+        {
+          "halRel": "ev:request",
+          "method": "GET",
+          "operationId": "readRequestDeposit",
+          "path": "/deposit-requests/{depositRequestId}",
+          "resource": "request.deposit"
+        },
+        {
+          "halRel": "ev:request",
+          "method": "GET",
+          "operationId": "readRequestUpgrade",
+          "otherRels": [
+            "ev:remedy"
+          ],
+          "path": "/upgrade-requests/{upgradeRequestId}",
+          "resource": "request.upgrade"
+        },
+        {
+          "halRel": "ev:request-deposit",
+          "method": "POST",
+          "operationId": "requestRequestDeposit",
+          "path": "/venue-bookings/{contractId}/deposit",
+          "resource": "request.deposit"
+        },
+        {
+          "halRel": "ev:sign-venue-booking",
+          "method": "POST",
+          "operationId": "signContractVenueBooking",
+          "path": "/venue-bookings",
+          "resource": "contract.venue-booking"
+        }
+      ],
+      "resources": [
+        "confirmation.cancellation",
+        "confirmation.check-in",
+        "confirmation.deposit",
+        "confirmation.upgrade",
+        "contract.venue-booking",
+        "request.cancellation",
+        "request.check-in",
+        "request.deposit",
+        "request.upgrade"
+      ],
+      "roleRef": "a8359a02-949a-5476-a85d-ee02bf3d5750"
+    }
+  ]
+}

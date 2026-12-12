@@ -39935,18 +39935,19 @@
             "description": "确认时间",
             "format": "date-time",
             "readOnly": true,
+            "title": "确认时间",
             "type": "string"
           },
           "id": {
             "description": "凭证编号",
             "readOnly": true,
+            "title": "凭证编号",
             "type": "string"
           },
           "paid_minor": {
             "description": "补缴金额（分）",
-            "maximum": 9007199254740991,
-            "minimum": -9007199254740991,
             "readOnly": true,
+            "title": "补缴金额（分）",
             "type": "integer"
           }
         },
@@ -40080,11 +40081,13 @@
             "description": "确认时间",
             "format": "date-time",
             "readOnly": true,
+            "title": "确认时间",
             "type": "string"
           },
           "id": {
             "description": "凭证编号",
             "readOnly": true,
+            "title": "凭证编号",
             "type": "string"
           }
         },
@@ -40215,34 +40218,33 @@
           },
           "amount_minor": {
             "description": "超额费用（分）",
-            "maximum": 9007199254740991,
-            "minimum": -9007199254740991,
             "readOnly": true,
+            "title": "超额费用（分）",
             "type": "integer"
           },
           "confirmed_at": {
             "description": "确认时间",
             "format": "date-time",
             "readOnly": true,
+            "title": "确认时间",
             "type": "string"
           },
           "id": {
             "description": "凭证编号",
             "readOnly": true,
+            "title": "凭证编号",
             "type": "string"
           },
           "overage_units": {
             "description": "超出基础额度的用量",
-            "maximum": 9007199254740991,
-            "minimum": -9007199254740991,
             "readOnly": true,
+            "title": "超出基础额度的用量",
             "type": "integer"
           },
           "total_units": {
             "description": "已核销的实际用量",
-            "maximum": 9007199254740991,
-            "minimum": -9007199254740991,
             "readOnly": true,
+            "title": "已核销的实际用量",
             "type": "integer"
           }
         },
@@ -40378,11 +40380,13 @@
             "description": "确认时间",
             "format": "date-time",
             "readOnly": true,
+            "title": "确认时间",
             "type": "string"
           },
           "id": {
             "description": "凭证编号",
             "readOnly": true,
+            "title": "凭证编号",
             "type": "string"
           }
         },
@@ -40515,21 +40519,23 @@
             "description": "确认时间",
             "format": "date-time",
             "readOnly": true,
+            "title": "确认时间",
             "type": "string"
           },
           "cycle": {
             "description": "用量账期",
+            "title": "用量账期",
             "type": "string"
           },
           "id": {
             "description": "凭证编号",
             "readOnly": true,
+            "title": "凭证编号",
             "type": "string"
           },
           "units": {
             "description": "实际消耗单位",
-            "maximum": 9007199254740991,
-            "minimum": -9007199254740991,
+            "title": "实际消耗单位",
             "type": "integer"
           }
         },
@@ -40664,18 +40670,19 @@
             "description": "确认时间",
             "format": "date-time",
             "readOnly": true,
+            "title": "确认时间",
             "type": "string"
           },
           "id": {
             "description": "凭证编号",
             "readOnly": true,
+            "title": "凭证编号",
             "type": "string"
           },
           "paid_minor": {
             "description": "实缴超额费用（分）",
-            "maximum": 9007199254740991,
-            "minimum": -9007199254740991,
             "readOnly": true,
+            "title": "实缴超额费用（分）",
             "type": "integer"
           }
         },
@@ -40808,42 +40815,41 @@
           "id": {
             "description": "凭证编号",
             "readOnly": true,
+            "title": "凭证编号",
             "type": "string"
           },
           "included": {
             "description": "账期基础额度",
-            "maximum": 9007199254740991,
-            "minimum": -9007199254740991,
+            "title": "账期基础额度",
             "type": "integer"
           },
           "limit": {
             "description": "账期用量硬上限",
-            "maximum": 9007199254740991,
-            "minimum": -9007199254740991,
+            "title": "账期用量硬上限",
             "type": "integer"
           },
           "plan": {
             "description": "套餐编码",
+            "title": "套餐编码",
             "type": "string"
           },
           "signed_at": {
             "description": "签订时间",
             "format": "date-time",
             "readOnly": true,
+            "title": "签订时间",
             "type": "string"
           },
           "tier_one_rate": {
             "description": "超额首档单价（分）",
-            "maximum": 9007199254740991,
-            "minimum": -9007199254740991,
             "readOnly": true,
+            "title": "超额首档单价（分）",
             "type": "integer"
           },
           "tier_two_rate": {
             "description": "超额次档单价（分）",
-            "maximum": 9007199254740991,
-            "minimum": -9007199254740991,
             "readOnly": true,
+            "title": "超额次档单价（分）",
             "type": "integer"
           }
         },
@@ -40981,26 +40987,31 @@
             "description": "截止时间",
             "format": "date-time",
             "readOnly": true,
+            "title": "截止时间",
             "type": "string"
           },
           "id": {
             "description": "凭证编号",
             "readOnly": true,
+            "title": "凭证编号",
             "type": "string"
           },
           "requestState": {
+            "description": "履约请求当前所处的业务状态",
             "enum": [
               "open",
               "completed",
               "breached"
             ],
             "readOnly": true,
+            "title": "履约请求状态",
             "type": "string"
           },
           "started_at": {
             "description": "发起时间",
             "format": "date-time",
             "readOnly": true,
+            "title": "发起时间",
             "type": "string"
           }
         },
@@ -41132,32 +41143,38 @@
           },
           "cycle": {
             "description": "用量账期",
+            "title": "用量账期",
             "type": "string"
           },
           "expired_at": {
             "description": "截止时间",
             "format": "date-time",
             "readOnly": true,
+            "title": "截止时间",
             "type": "string"
           },
           "id": {
             "description": "凭证编号",
             "readOnly": true,
+            "title": "凭证编号",
             "type": "string"
           },
           "requestState": {
+            "description": "履约请求当前所处的业务状态",
             "enum": [
               "open",
               "completed",
               "breached"
             ],
             "readOnly": true,
+            "title": "履约请求状态",
             "type": "string"
           },
           "started_at": {
             "description": "发起时间",
             "format": "date-time",
             "readOnly": true,
+            "title": "发起时间",
             "type": "string"
           }
         },
@@ -41292,26 +41309,31 @@
             "description": "截止时间",
             "format": "date-time",
             "readOnly": true,
+            "title": "截止时间",
             "type": "string"
           },
           "id": {
             "description": "凭证编号",
             "readOnly": true,
+            "title": "凭证编号",
             "type": "string"
           },
           "requestState": {
+            "description": "履约请求当前所处的业务状态",
             "enum": [
               "open",
               "completed",
               "breached"
             ],
             "readOnly": true,
+            "title": "履约请求状态",
             "type": "string"
           },
           "started_at": {
             "description": "发起时间",
             "format": "date-time",
             "readOnly": true,
+            "title": "发起时间",
             "type": "string"
           }
         },
@@ -41443,38 +41465,44 @@
           },
           "cycle": {
             "description": "用量账期",
+            "title": "用量账期",
             "type": "string"
           },
           "expired_at": {
             "description": "截止时间",
             "format": "date-time",
             "readOnly": true,
+            "title": "截止时间",
             "type": "string"
           },
           "id": {
             "description": "凭证编号",
             "readOnly": true,
+            "title": "凭证编号",
             "type": "string"
           },
           "requestState": {
+            "description": "履约请求当前所处的业务状态",
             "enum": [
               "open",
               "completed",
               "breached"
             ],
             "readOnly": true,
+            "title": "履约请求状态",
             "type": "string"
           },
           "started_at": {
             "description": "发起时间",
             "format": "date-time",
             "readOnly": true,
+            "title": "发起时间",
             "type": "string"
           },
           "units": {
             "description": "申请用量",
-            "maximum": 9007199254740991,
-            "minimum": -9007199254740991,
+            "minimum": 1,
+            "title": "申请用量",
             "type": "integer"
           }
         },
@@ -41610,26 +41638,31 @@
             "description": "截止时间",
             "format": "date-time",
             "readOnly": true,
+            "title": "截止时间",
             "type": "string"
           },
           "id": {
             "description": "凭证编号",
             "readOnly": true,
+            "title": "凭证编号",
             "type": "string"
           },
           "requestState": {
+            "description": "履约请求当前所处的业务状态",
             "enum": [
               "open",
               "completed",
               "breached"
             ],
             "readOnly": true,
+            "title": "履约请求状态",
             "type": "string"
           },
           "started_at": {
             "description": "发起时间",
             "format": "date-time",
             "readOnly": true,
+            "title": "发起时间",
             "type": "string"
           }
         },

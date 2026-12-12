@@ -204,10 +204,12 @@
             "properties": {
               "package_code": {
                 "description": "套餐编号",
+                "title": "套餐编号",
                 "type": "string"
               },
               "work_scope": {
                 "description": "约定施工范围",
+                "title": "约定施工范围",
                 "type": "string"
               }
             },

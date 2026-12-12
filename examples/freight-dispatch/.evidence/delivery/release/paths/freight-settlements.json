@@ -211,6 +211,7 @@
             "properties": {
               "signoff_id": {
                 "description": "货主签收回执编号",
+                "title": "货主签收回执编号",
                 "type": "string"
               }
             },

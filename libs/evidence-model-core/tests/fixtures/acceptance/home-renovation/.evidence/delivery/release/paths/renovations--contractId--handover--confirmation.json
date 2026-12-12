@@ -278,6 +278,7 @@
             "properties": {
               "accepted_scope": {
                 "description": "验收通过的施工范围",
+                "title": "验收通过的施工范围",
                 "type": "string"
               }
             },

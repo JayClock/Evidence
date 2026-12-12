@@ -23,7 +23,6 @@
           },
           "expired_at": "2026-03-31T23:59:00Z",
           "id": "credit-quarter-and-year-quarter",
-          "quarter": 1,
           "required_count": 1,
           "started_at": "2026-01-01T10:00:00Z"
         }

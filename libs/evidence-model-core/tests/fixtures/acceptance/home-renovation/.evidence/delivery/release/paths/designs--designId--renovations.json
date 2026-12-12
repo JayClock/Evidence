@@ -227,14 +227,17 @@
             "properties": {
               "design_brief_id": {
                 "description": "定制征询编号",
+                "title": "定制征询编号",
                 "type": "string"
               },
               "selected_offer_id": {
                 "description": "选定方案或套餐编号",
+                "title": "选定方案或套餐编号",
                 "type": "string"
               },
               "work_scope": {
                 "description": "约定施工范围",
+                "title": "约定施工范围",
                 "type": "string"
               }
             },

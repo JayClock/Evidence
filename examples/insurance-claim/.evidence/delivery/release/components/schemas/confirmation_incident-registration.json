@@ -55,25 +55,30 @@
     },
     "accident_code": {
       "description": "事故编号",
+      "title": "事故编号",
       "type": "string"
     },
     "confirmed_at": {
       "description": "确认时间",
       "format": "date-time",
       "readOnly": true,
+      "title": "确认时间",
       "type": "string"
     },
     "id": {
       "description": "凭证编号",
       "readOnly": true,
+      "title": "凭证编号",
       "type": "string"
     },
     "proof_ref": {
       "description": "外部材料编号",
+      "title": "外部材料编号",
       "type": "string"
     },
     "reporter": {
       "description": "报案机关或当事人",
+      "title": "报案机关或当事人",
       "type": "string"
     }
   },

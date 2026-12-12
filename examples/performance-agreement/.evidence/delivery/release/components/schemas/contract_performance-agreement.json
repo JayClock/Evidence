@@ -38,28 +38,31 @@
     "annual_deadline": {
       "description": "年度截止时间",
       "format": "date-time",
+      "title": "年度截止时间",
       "type": "string"
     },
     "fiscal_year": {
       "description": "考核年度",
-      "maximum": 9007199254740991,
-      "minimum": -9007199254740991,
+      "title": "考核年度",
       "type": "integer"
     },
     "id": {
       "description": "凭证编号",
       "readOnly": true,
+      "title": "凭证编号",
       "type": "string"
     },
     "quarter_deadlines": {
       "description": "按第一至第四季度顺序列出 UTC 截止时间",
       "items": {},
+      "title": "四个季度的考核截止时间",
       "type": "array"
     },
     "signed_at": {
       "description": "签订时间",
       "format": "date-time",
       "readOnly": true,
+      "title": "签订时间",
       "type": "string"
     }
   },

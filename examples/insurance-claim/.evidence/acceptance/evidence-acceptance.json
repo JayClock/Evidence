@@ -40292,11 +40292,13 @@
             "description": "确认时间",
             "format": "date-time",
             "readOnly": true,
+            "title": "确认时间",
             "type": "string"
           },
           "id": {
             "description": "凭证编号",
             "readOnly": true,
+            "title": "凭证编号",
             "type": "string"
           }
         },
@@ -40427,28 +40429,31 @@
           },
           "amount_minor": {
             "description": "核准赔付（分）",
-            "maximum": 9007199254740991,
-            "minimum": -9007199254740991,
             "readOnly": true,
+            "title": "核准赔付（分）",
             "type": "integer"
           },
           "approved": {
             "description": "是否批准",
+            "title": "是否批准",
             "type": "boolean"
           },
           "confirmed_at": {
             "description": "确认时间",
             "format": "date-time",
             "readOnly": true,
+            "title": "确认时间",
             "type": "string"
           },
           "id": {
             "description": "凭证编号",
             "readOnly": true,
+            "title": "凭证编号",
             "type": "string"
           },
           "reason": {
             "description": "核赔结论依据",
+            "title": "核赔结论依据",
             "type": "string"
           }
         },
@@ -40582,25 +40587,30 @@
           },
           "accident_code": {
             "description": "事故编号",
+            "title": "事故编号",
             "type": "string"
           },
           "confirmed_at": {
             "description": "确认时间",
             "format": "date-time",
             "readOnly": true,
+            "title": "确认时间",
             "type": "string"
           },
           "id": {
             "description": "凭证编号",
             "readOnly": true,
+            "title": "凭证编号",
             "type": "string"
           },
           "proof_ref": {
             "description": "外部材料编号",
+            "title": "外部材料编号",
             "type": "string"
           },
           "reporter": {
             "description": "报案机关或当事人",
+            "title": "报案机关或当事人",
             "type": "string"
           }
         },
@@ -40734,31 +40744,35 @@
           },
           "accident_code": {
             "description": "事故编号",
+            "title": "事故编号",
             "type": "string"
           },
           "confirmed_at": {
             "description": "确认时间",
             "format": "date-time",
             "readOnly": true,
+            "title": "确认时间",
             "type": "string"
           },
           "id": {
             "description": "凭证编号",
             "readOnly": true,
+            "title": "凭证编号",
             "type": "string"
           },
           "invoice_minor": {
             "description": "票据核定金额（分）",
-            "maximum": 9007199254740991,
-            "minimum": -9007199254740991,
+            "title": "票据核定金额（分）",
             "type": "integer"
           },
           "issuer": {
             "description": "维修票据出具方",
+            "title": "维修票据出具方",
             "type": "string"
           },
           "proof_ref": {
             "description": "外部材料编号",
+            "title": "外部材料编号",
             "type": "string"
           }
         },
@@ -40893,31 +40907,35 @@
           },
           "accident_code": {
             "description": "事故编号",
+            "title": "事故编号",
             "type": "string"
           },
           "confirmed_at": {
             "description": "确认时间",
             "format": "date-time",
             "readOnly": true,
+            "title": "确认时间",
             "type": "string"
           },
           "id": {
             "description": "凭证编号",
             "readOnly": true,
+            "title": "凭证编号",
             "type": "string"
           },
           "issuer": {
             "description": "独立定损机构",
+            "title": "独立定损机构",
             "type": "string"
           },
           "loss_minor": {
             "description": "核定损失（分）",
-            "maximum": 9007199254740991,
-            "minimum": -9007199254740991,
+            "title": "核定损失（分）",
             "type": "integer"
           },
           "proof_ref": {
             "description": "外部材料编号",
+            "title": "外部材料编号",
             "type": "string"
           }
         },
@@ -41054,22 +41072,24 @@
             "description": "确认时间",
             "format": "date-time",
             "readOnly": true,
+            "title": "确认时间",
             "type": "string"
           },
           "id": {
             "description": "凭证编号",
             "readOnly": true,
+            "title": "凭证编号",
             "type": "string"
           },
           "paid_minor": {
             "description": "实际赔付（分）",
-            "maximum": 9007199254740991,
-            "minimum": -9007199254740991,
             "readOnly": true,
+            "title": "实际赔付（分）",
             "type": "integer"
           },
           "transfer_ref": {
             "description": "打款流水号",
+            "title": "打款流水号",
             "type": "string"
           }
         },
@@ -41202,36 +41222,36 @@
           },
           "coverage_percent": {
             "description": "赔付比例（百分数）",
-            "maximum": 9007199254740991,
-            "minimum": -9007199254740991,
             "readOnly": true,
+            "title": "赔付比例（百分数）",
             "type": "integer"
           },
           "deductible_minor": {
             "description": "免赔额（分）",
-            "maximum": 9007199254740991,
-            "minimum": -9007199254740991,
+            "title": "免赔额（分）",
             "type": "integer"
           },
           "id": {
             "description": "凭证编号",
             "readOnly": true,
+            "title": "凭证编号",
             "type": "string"
           },
           "limit_minor": {
             "description": "本次赔付上限（分）",
-            "maximum": 9007199254740991,
-            "minimum": -9007199254740991,
+            "title": "本次赔付上限（分）",
             "type": "integer"
           },
           "product": {
             "description": "险种代码",
+            "title": "险种代码",
             "type": "string"
           },
           "signed_at": {
             "description": "签订时间",
             "format": "date-time",
             "readOnly": true,
+            "title": "签订时间",
             "type": "string"
           }
         },
@@ -41368,30 +41388,36 @@
             "description": "截止时间",
             "format": "date-time",
             "readOnly": true,
+            "title": "截止时间",
             "type": "string"
           },
           "id": {
             "description": "凭证编号",
             "readOnly": true,
+            "title": "凭证编号",
             "type": "string"
           },
           "reconsideration": {
             "description": "是否为补件复议",
+            "title": "是否为补件复议",
             "type": "boolean"
           },
           "requestState": {
+            "description": "履约请求当前所处的业务状态",
             "enum": [
               "open",
               "completed",
               "breached"
             ],
             "readOnly": true,
+            "title": "履约请求状态",
             "type": "string"
           },
           "started_at": {
             "description": "发起时间",
             "format": "date-time",
             "readOnly": true,
+            "title": "发起时间",
             "type": "string"
           }
         },
@@ -41524,32 +41550,38 @@
           },
           "accident_code": {
             "description": "事故编号",
+            "title": "事故编号",
             "type": "string"
           },
           "expired_at": {
             "description": "截止时间",
             "format": "date-time",
             "readOnly": true,
+            "title": "截止时间",
             "type": "string"
           },
           "id": {
             "description": "凭证编号",
             "readOnly": true,
+            "title": "凭证编号",
             "type": "string"
           },
           "requestState": {
+            "description": "履约请求当前所处的业务状态",
             "enum": [
               "open",
               "completed",
               "breached"
             ],
             "readOnly": true,
+            "title": "履约请求状态",
             "type": "string"
           },
           "started_at": {
             "description": "发起时间",
             "format": "date-time",
             "readOnly": true,
+            "title": "发起时间",
             "type": "string"
           }
         },
@@ -41684,26 +41716,31 @@
             "description": "截止时间",
             "format": "date-time",
             "readOnly": true,
+            "title": "截止时间",
             "type": "string"
           },
           "id": {
             "description": "凭证编号",
             "readOnly": true,
+            "title": "凭证编号",
             "type": "string"
           },
           "requestState": {
+            "description": "履约请求当前所处的业务状态",
             "enum": [
               "open",
               "completed",
               "breached"
             ],
             "readOnly": true,
+            "title": "履约请求状态",
             "type": "string"
           },
           "started_at": {
             "description": "发起时间",
             "format": "date-time",
             "readOnly": true,
+            "title": "发起时间",
             "type": "string"
           }
         },
@@ -41837,26 +41874,31 @@
             "description": "截止时间",
             "format": "date-time",
             "readOnly": true,
+            "title": "截止时间",
             "type": "string"
           },
           "id": {
             "description": "凭证编号",
             "readOnly": true,
+            "title": "凭证编号",
             "type": "string"
           },
           "requestState": {
+            "description": "履约请求当前所处的业务状态",
             "enum": [
               "open",
               "completed",
               "breached"
             ],
             "readOnly": true,
+            "title": "履约请求状态",
             "type": "string"
           },
           "started_at": {
             "description": "发起时间",
             "format": "date-time",
             "readOnly": true,
+            "title": "发起时间",
             "type": "string"
           }
         },
@@ -41990,26 +42032,31 @@
             "description": "截止时间",
             "format": "date-time",
             "readOnly": true,
+            "title": "截止时间",
             "type": "string"
           },
           "id": {
             "description": "凭证编号",
             "readOnly": true,
+            "title": "凭证编号",
             "type": "string"
           },
           "requestState": {
+            "description": "履约请求当前所处的业务状态",
             "enum": [
               "open",
               "completed",
               "breached"
             ],
             "readOnly": true,
+            "title": "履约请求状态",
             "type": "string"
           },
           "started_at": {
             "description": "发起时间",
             "format": "date-time",
             "readOnly": true,
+            "title": "发起时间",
             "type": "string"
           }
         },
@@ -42143,26 +42190,31 @@
             "description": "截止时间",
             "format": "date-time",
             "readOnly": true,
+            "title": "截止时间",
             "type": "string"
           },
           "id": {
             "description": "凭证编号",
             "readOnly": true,
+            "title": "凭证编号",
             "type": "string"
           },
           "requestState": {
+            "description": "履约请求当前所处的业务状态",
             "enum": [
               "open",
               "completed",
               "breached"
             ],
             "readOnly": true,
+            "title": "履约请求状态",
             "type": "string"
           },
           "started_at": {
             "description": "发起时间",
             "format": "date-time",
             "readOnly": true,
+            "title": "发起时间",
             "type": "string"
           }
         },

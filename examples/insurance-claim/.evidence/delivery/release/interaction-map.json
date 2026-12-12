@@ -1,0 +1,1638 @@
+{
+  "modelId": "insurance-claim",
+  "problems": [
+    {
+      "category": "not_found",
+      "code": "route.missing"
+    },
+    {
+      "category": "transient_error",
+      "code": "route.methodNotAllowed"
+    },
+    {
+      "category": "field_validation",
+      "code": "request.malformed"
+    },
+    {
+      "category": "transient_error",
+      "code": "request.notAcceptable"
+    },
+    {
+      "category": "state_conflict",
+      "code": "request.preconditionFailed"
+    },
+    {
+      "category": "auth_required",
+      "code": "auth.unauthenticated"
+    },
+    {
+      "category": "permission_denied",
+      "code": "role.forbidden"
+    },
+    {
+      "category": "not_found",
+      "code": "resource.missing"
+    },
+    {
+      "category": "field_validation",
+      "code": "input.invalid"
+    },
+    {
+      "category": "field_validation",
+      "code": "input.forbiddenField"
+    },
+    {
+      "category": "business_rule",
+      "code": "guard.rejected"
+    },
+    {
+      "category": "business_rule",
+      "code": "invariant.violated"
+    },
+    {
+      "category": "business_rule",
+      "code": "derivation.failed"
+    },
+    {
+      "category": "state_conflict",
+      "code": "state.conflict"
+    },
+    {
+      "category": "state_conflict",
+      "code": "idempotency.conflict"
+    },
+    {
+      "category": "transient_error",
+      "code": "capability.missingProvider"
+    },
+    {
+      "category": "transient_error",
+      "code": "capability.rejected"
+    },
+    {
+      "category": "transient_error",
+      "code": "capability.contractViolation"
+    },
+    {
+      "category": "transient_error",
+      "code": "internal.error"
+    }
+  ],
+  "resources": [
+    {
+      "entityKey": "confirmation.claim-intake",
+      "entityRef": "1a1d172b-ed67-5126-a09f-d0d0063ba266",
+      "initialState": "recorded",
+      "label": "理赔受理回执",
+      "mermaid": "stateDiagram-v2\n  [*] --> recorded\n  recorded : ev:request-assessment / requestRequestAssessment\n  recorded : ev:request-payout / requestRequestPayout",
+      "states": [
+        {
+          "links": [
+            {
+              "halRel": "ev:request-assessment",
+              "method": "POST",
+              "operationId": "requestRequestAssessment",
+              "path": "/coverages/{contractId}/assessments",
+              "targetResource": "request.assessment",
+              "targetState": "open",
+              "title": "发起核赔审查申请，开启一个有截止时间的履约窗口"
+            },
+            {
+              "halRel": "ev:request-payout",
+              "method": "POST",
+              "operationId": "requestRequestPayout",
+              "path": "/coverages/{contractId}/payout",
+              "targetResource": "request.payout",
+              "targetState": "open",
+              "title": "发起理赔打款申请，开启一个有截止时间的履约窗口"
+            },
+            {
+              "halRel": "ev:contract",
+              "method": "GET",
+              "operationId": "readContractCoverage",
+              "path": "/coverages/{contractId}",
+              "targetResource": "contract.coverage",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:request",
+              "method": "GET",
+              "operationId": "readRequestClaim",
+              "path": "/claims/{claimId}",
+              "targetResource": "request.claim",
+              "title": "读取资源详情"
+            }
+          ],
+          "state": "recorded",
+          "terminal": false
+        }
+      ],
+      "transitions": []
+    },
+    {
+      "entityKey": "confirmation.decision",
+      "entityRef": "a43e33a6-f5d8-5bb6-a663-ed9501fb5f02",
+      "initialState": "recorded",
+      "label": "核赔决定书",
+      "mermaid": "stateDiagram-v2\n  [*] --> recorded\n  recorded : ev:request-payout / requestRequestPayout",
+      "states": [
+        {
+          "links": [
+            {
+              "halRel": "ev:request-payout",
+              "method": "POST",
+              "operationId": "requestRequestPayout",
+              "path": "/coverages/{contractId}/payout",
+              "targetResource": "request.payout",
+              "targetState": "open",
+              "title": "发起理赔打款申请，开启一个有截止时间的履约窗口"
+            },
+            {
+              "halRel": "ev:contract",
+              "method": "GET",
+              "operationId": "readContractCoverage",
+              "path": "/coverages/{contractId}",
+              "targetResource": "contract.coverage",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:request",
+              "method": "GET",
+              "operationId": "readRequestAssessment",
+              "path": "/assessments/{assessmentId}",
+              "targetResource": "request.assessment",
+              "title": "读取资源详情"
+            }
+          ],
+          "state": "recorded",
+          "terminal": false
+        }
+      ],
+      "transitions": []
+    },
+    {
+      "entityKey": "confirmation.incident-registration",
+      "entityRef": "e0463168-5919-5868-a701-a66432517da4",
+      "initialState": "recorded",
+      "label": "报案凭证回执",
+      "mermaid": "stateDiagram-v2\n  [*] --> recorded\n  recorded : ev:request-claim / requestRequestClaim",
+      "states": [
+        {
+          "links": [
+            {
+              "halRel": "ev:request-claim",
+              "method": "POST",
+              "operationId": "requestRequestClaim",
+              "path": "/coverages/{contractId}/claim",
+              "targetResource": "request.claim",
+              "targetState": "open",
+              "title": "发起理赔申请，开启一个有截止时间的履约窗口"
+            },
+            {
+              "halRel": "ev:contract",
+              "method": "GET",
+              "operationId": "readContractCoverage",
+              "path": "/coverages/{contractId}",
+              "targetResource": "contract.coverage",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:request",
+              "method": "GET",
+              "operationId": "readRequestIncidentRegistration",
+              "path": "/incident-registration-requests/{incidentRegistrationRequestId}",
+              "targetResource": "request.incident-registration",
+              "title": "读取资源详情"
+            }
+          ],
+          "state": "recorded",
+          "terminal": false
+        }
+      ],
+      "transitions": []
+    },
+    {
+      "entityKey": "confirmation.invoice-verification",
+      "entityRef": "533b66c0-7261-5e4c-a496-81f0e3a6fd0e",
+      "initialState": "recorded",
+      "label": "维修票据核验回执",
+      "mermaid": "stateDiagram-v2\n  [*] --> recorded\n  recorded : ev:request-assessment / requestRequestAssessment",
+      "states": [
+        {
+          "links": [
+            {
+              "halRel": "ev:request-assessment",
+              "method": "POST",
+              "operationId": "requestRequestAssessment",
+              "path": "/coverages/{contractId}/assessments",
+              "targetResource": "request.assessment",
+              "targetState": "open",
+              "title": "发起核赔审查申请，开启一个有截止时间的履约窗口"
+            },
+            {
+              "halRel": "ev:contract",
+              "method": "GET",
+              "operationId": "readContractCoverage",
+              "path": "/coverages/{contractId}",
+              "targetResource": "contract.coverage",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:request",
+              "method": "GET",
+              "operationId": "readRequestInvoiceVerification",
+              "path": "/invoice-verification-requests/{invoiceVerificationRequestId}",
+              "targetResource": "request.invoice-verification",
+              "title": "读取资源详情"
+            }
+          ],
+          "state": "recorded",
+          "terminal": false
+        }
+      ],
+      "transitions": []
+    },
+    {
+      "entityKey": "confirmation.loss-verification",
+      "entityRef": "1a1a757b-4229-564c-a018-42e8ca9347fd",
+      "initialState": "recorded",
+      "label": "独立定损核验回执",
+      "mermaid": "stateDiagram-v2\n  [*] --> recorded\n  recorded : ev:request-assessment / requestRequestAssessment",
+      "states": [
+        {
+          "links": [
+            {
+              "halRel": "ev:request-assessment",
+              "method": "POST",
+              "operationId": "requestRequestAssessment",
+              "path": "/coverages/{contractId}/assessments",
+              "targetResource": "request.assessment",
+              "targetState": "open",
+              "title": "发起核赔审查申请，开启一个有截止时间的履约窗口"
+            },
+            {
+              "halRel": "ev:contract",
+              "method": "GET",
+              "operationId": "readContractCoverage",
+              "path": "/coverages/{contractId}",
+              "targetResource": "contract.coverage",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:request",
+              "method": "GET",
+              "operationId": "readRequestLossVerification",
+              "path": "/loss-verification-requests/{lossVerificationRequestId}",
+              "targetResource": "request.loss-verification",
+              "title": "读取资源详情"
+            }
+          ],
+          "state": "recorded",
+          "terminal": false
+        }
+      ],
+      "transitions": []
+    },
+    {
+      "entityKey": "confirmation.payout",
+      "entityRef": "b1207570-c1f8-5a33-ad6b-e52a1e2e46e9",
+      "initialState": "recorded",
+      "label": "赔款到账回执",
+      "mermaid": "stateDiagram-v2\n  [*] --> recorded",
+      "states": [
+        {
+          "links": [
+            {
+              "halRel": "ev:contract",
+              "method": "GET",
+              "operationId": "readContractCoverage",
+              "path": "/coverages/{contractId}",
+              "targetResource": "contract.coverage",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:request",
+              "method": "GET",
+              "operationId": "readRequestPayout",
+              "path": "/payout-requests/{payoutRequestId}",
+              "targetResource": "request.payout",
+              "title": "读取资源详情"
+            }
+          ],
+          "state": "recorded",
+          "terminal": false
+        }
+      ],
+      "transitions": []
+    },
+    {
+      "entityKey": "request.assessment",
+      "entityRef": "74042a2d-123f-56fa-ae9d-69f7a1885297",
+      "initialState": "open",
+      "label": "核赔审查申请",
+      "mermaid": "stateDiagram-v2\n  [*] --> open\n  open : ev:confirm-decision / confirmConfirmationDecision\n  completed --> [*]\n  breached --> [*]",
+      "stateField": "requestState",
+      "states": [
+        {
+          "links": [
+            {
+              "halRel": "ev:confirm-decision",
+              "method": "POST",
+              "operationId": "confirmConfirmationDecision",
+              "path": "/assessments/{assessmentId}/confirmation",
+              "targetResource": "confirmation.decision",
+              "targetState": "recorded",
+              "title": "登记核赔决定书"
+            },
+            {
+              "halRel": "ev:confirmations",
+              "method": "GET",
+              "operationId": "read-from-request.assessmentConfirmationDecision",
+              "path": "/assessments/{assessmentId}/confirmation",
+              "targetResource": "confirmation.decision",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:contract",
+              "method": "GET",
+              "operationId": "readContractCoverage",
+              "path": "/coverages/{contractId}",
+              "targetResource": "contract.coverage",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:result",
+              "method": "GET",
+              "operationId": "readConfirmationDecision",
+              "path": "/decisions/{decisionId}",
+              "targetResource": "confirmation.decision",
+              "title": "读取资源详情"
+            }
+          ],
+          "state": "open",
+          "terminal": false
+        },
+        {
+          "links": [
+            {
+              "halRel": "ev:confirmations",
+              "method": "GET",
+              "operationId": "read-from-request.assessmentConfirmationDecision",
+              "path": "/assessments/{assessmentId}/confirmation",
+              "targetResource": "confirmation.decision",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:contract",
+              "method": "GET",
+              "operationId": "readContractCoverage",
+              "path": "/coverages/{contractId}",
+              "targetResource": "contract.coverage",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:result",
+              "method": "GET",
+              "operationId": "readConfirmationDecision",
+              "path": "/decisions/{decisionId}",
+              "targetResource": "confirmation.decision",
+              "title": "读取资源详情"
+            }
+          ],
+          "state": "completed",
+          "terminal": true
+        },
+        {
+          "links": [
+            {
+              "halRel": "ev:confirmations",
+              "method": "GET",
+              "operationId": "read-from-request.assessmentConfirmationDecision",
+              "path": "/assessments/{assessmentId}/confirmation",
+              "targetResource": "confirmation.decision",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:contract",
+              "method": "GET",
+              "operationId": "readContractCoverage",
+              "path": "/coverages/{contractId}",
+              "targetResource": "contract.coverage",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:result",
+              "method": "GET",
+              "operationId": "readConfirmationDecision",
+              "path": "/decisions/{decisionId}",
+              "targetResource": "confirmation.decision",
+              "title": "读取资源详情"
+            }
+          ],
+          "state": "breached",
+          "terminal": true
+        }
+      ],
+      "transitions": []
+    },
+    {
+      "entityKey": "contract.coverage",
+      "entityRef": "19c6f0d5-8e68-57e7-a2ea-b9cfb26e3c0d",
+      "initialState": "recorded",
+      "label": "单次事故财产保单",
+      "mermaid": "stateDiagram-v2\n  [*] --> recorded\n  recorded : ev:request-assessment / requestRequestAssessment\n  recorded : ev:request-claim / requestRequestClaim\n  recorded : ev:request-incident-registration / requestRequestIncidentRegistration\n  recorded : ev:request-invoice-verification / requestRequestInvoiceVerification\n  recorded : ev:request-loss-verification / requestRequestLossVerification\n  recorded : ev:request-payout / requestRequestPayout",
+      "states": [
+        {
+          "links": [
+            {
+              "halRel": "ev:request-assessment",
+              "method": "POST",
+              "operationId": "requestRequestAssessment",
+              "path": "/coverages/{contractId}/assessments",
+              "targetResource": "request.assessment",
+              "targetState": "open",
+              "title": "发起核赔审查申请，开启一个有截止时间的履约窗口"
+            },
+            {
+              "halRel": "ev:request-claim",
+              "method": "POST",
+              "operationId": "requestRequestClaim",
+              "path": "/coverages/{contractId}/claim",
+              "targetResource": "request.claim",
+              "targetState": "open",
+              "title": "发起理赔申请，开启一个有截止时间的履约窗口"
+            },
+            {
+              "halRel": "ev:request-incident-registration",
+              "method": "POST",
+              "operationId": "requestRequestIncidentRegistration",
+              "path": "/coverages/{contractId}/incident-registration",
+              "targetResource": "request.incident-registration",
+              "targetState": "open",
+              "title": "发起事故报案登记申请，开启一个有截止时间的履约窗口"
+            },
+            {
+              "halRel": "ev:request-invoice-verification",
+              "method": "POST",
+              "operationId": "requestRequestInvoiceVerification",
+              "path": "/coverages/{contractId}/invoice-verification",
+              "targetResource": "request.invoice-verification",
+              "targetState": "open",
+              "title": "发起维修票据核验申请，开启一个有截止时间的履约窗口"
+            },
+            {
+              "halRel": "ev:request-loss-verification",
+              "method": "POST",
+              "operationId": "requestRequestLossVerification",
+              "path": "/coverages/{contractId}/loss-verification",
+              "targetResource": "request.loss-verification",
+              "targetState": "open",
+              "title": "发起定损核验申请，开启一个有截止时间的履约窗口"
+            },
+            {
+              "halRel": "ev:request-payout",
+              "method": "POST",
+              "operationId": "requestRequestPayout",
+              "path": "/coverages/{contractId}/payout",
+              "targetResource": "request.payout",
+              "targetState": "open",
+              "title": "发起理赔打款申请，开启一个有截止时间的履约窗口"
+            },
+            {
+              "halRel": "ev:child-assessments",
+              "method": "GET",
+              "operationId": "ledgerRequestAssessment",
+              "path": "/coverages/{contractId}/assessments",
+              "targetResource": "request.assessment",
+              "title": "读取资源集合"
+            },
+            {
+              "halRel": "ev:child-claim",
+              "method": "GET",
+              "operationId": "read-from-contract.coverageRequestClaim",
+              "path": "/coverages/{contractId}/claim",
+              "targetResource": "request.claim",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:child-incident-registration",
+              "method": "GET",
+              "operationId": "read-from-contract.coverageRequestIncidentRegistration",
+              "path": "/coverages/{contractId}/incident-registration",
+              "targetResource": "request.incident-registration",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:child-invoice-verification",
+              "method": "GET",
+              "operationId": "read-from-contract.coverageRequestInvoiceVerification",
+              "path": "/coverages/{contractId}/invoice-verification",
+              "targetResource": "request.invoice-verification",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:child-loss-verification",
+              "method": "GET",
+              "operationId": "read-from-contract.coverageRequestLossVerification",
+              "path": "/coverages/{contractId}/loss-verification",
+              "targetResource": "request.loss-verification",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:child-payout",
+              "method": "GET",
+              "operationId": "read-from-contract.coverageRequestPayout",
+              "path": "/coverages/{contractId}/payout",
+              "targetResource": "request.payout",
+              "title": "读取资源详情"
+            }
+          ],
+          "state": "recorded",
+          "terminal": false
+        }
+      ],
+      "transitions": []
+    },
+    {
+      "entityKey": "request.claim",
+      "entityRef": "dc3625e2-fa8c-532d-aaa6-2210fe2ec88d",
+      "initialState": "open",
+      "label": "理赔申请",
+      "mermaid": "stateDiagram-v2\n  [*] --> open\n  open : ev:confirm-claim-intake / confirmConfirmationClaimIntake\n  completed --> [*]\n  breached --> [*]",
+      "stateField": "requestState",
+      "states": [
+        {
+          "links": [
+            {
+              "halRel": "ev:confirm-claim-intake",
+              "method": "POST",
+              "operationId": "confirmConfirmationClaimIntake",
+              "path": "/coverages/{contractId}/claim/confirmation",
+              "targetResource": "confirmation.claim-intake",
+              "targetState": "recorded",
+              "title": "登记理赔受理回执"
+            },
+            {
+              "halRel": "ev:confirmations",
+              "method": "GET",
+              "operationId": "read-from-request.claimConfirmationClaimIntake",
+              "path": "/coverages/{contractId}/claim/confirmation",
+              "targetResource": "confirmation.claim-intake",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:contract",
+              "method": "GET",
+              "operationId": "readContractCoverage",
+              "path": "/coverages/{contractId}",
+              "targetResource": "contract.coverage",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:result",
+              "method": "GET",
+              "operationId": "readConfirmationClaimIntake",
+              "path": "/claim-intakes/{claimIntakeId}",
+              "targetResource": "confirmation.claim-intake",
+              "title": "读取资源详情"
+            }
+          ],
+          "state": "open",
+          "terminal": false
+        },
+        {
+          "links": [
+            {
+              "halRel": "ev:confirmations",
+              "method": "GET",
+              "operationId": "read-from-request.claimConfirmationClaimIntake",
+              "path": "/coverages/{contractId}/claim/confirmation",
+              "targetResource": "confirmation.claim-intake",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:contract",
+              "method": "GET",
+              "operationId": "readContractCoverage",
+              "path": "/coverages/{contractId}",
+              "targetResource": "contract.coverage",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:result",
+              "method": "GET",
+              "operationId": "readConfirmationClaimIntake",
+              "path": "/claim-intakes/{claimIntakeId}",
+              "targetResource": "confirmation.claim-intake",
+              "title": "读取资源详情"
+            }
+          ],
+          "state": "completed",
+          "terminal": true
+        },
+        {
+          "links": [
+            {
+              "halRel": "ev:confirmations",
+              "method": "GET",
+              "operationId": "read-from-request.claimConfirmationClaimIntake",
+              "path": "/coverages/{contractId}/claim/confirmation",
+              "targetResource": "confirmation.claim-intake",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:contract",
+              "method": "GET",
+              "operationId": "readContractCoverage",
+              "path": "/coverages/{contractId}",
+              "targetResource": "contract.coverage",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:result",
+              "method": "GET",
+              "operationId": "readConfirmationClaimIntake",
+              "path": "/claim-intakes/{claimIntakeId}",
+              "targetResource": "confirmation.claim-intake",
+              "title": "读取资源详情"
+            }
+          ],
+          "state": "breached",
+          "terminal": true
+        }
+      ],
+      "transitions": []
+    },
+    {
+      "entityKey": "request.incident-registration",
+      "entityRef": "af1ad662-65e0-53c5-a16e-9ca7c0dd328d",
+      "initialState": "open",
+      "label": "事故报案登记申请",
+      "mermaid": "stateDiagram-v2\n  [*] --> open\n  open : ev:confirm-incident-registration / confirmConfirmationIncidentRegistration\n  completed --> [*]\n  breached --> [*]",
+      "stateField": "requestState",
+      "states": [
+        {
+          "links": [
+            {
+              "halRel": "ev:confirm-incident-registration",
+              "method": "POST",
+              "operationId": "confirmConfirmationIncidentRegistration",
+              "path": "/coverages/{contractId}/incident-registration/confirmation",
+              "targetResource": "confirmation.incident-registration",
+              "targetState": "recorded",
+              "title": "登记报案凭证回执"
+            },
+            {
+              "halRel": "ev:confirmations",
+              "method": "GET",
+              "operationId": "read-from-request.incident-registrationConfirmationIncidentRegistration",
+              "path": "/coverages/{contractId}/incident-registration/confirmation",
+              "targetResource": "confirmation.incident-registration",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:contract",
+              "method": "GET",
+              "operationId": "readContractCoverage",
+              "path": "/coverages/{contractId}",
+              "targetResource": "contract.coverage",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:result",
+              "method": "GET",
+              "operationId": "readConfirmationIncidentRegistration",
+              "path": "/incident-registration-confirmations/{incidentRegistrationConfirmationId}",
+              "targetResource": "confirmation.incident-registration",
+              "title": "读取资源详情"
+            }
+          ],
+          "state": "open",
+          "terminal": false
+        },
+        {
+          "links": [
+            {
+              "halRel": "ev:confirmations",
+              "method": "GET",
+              "operationId": "read-from-request.incident-registrationConfirmationIncidentRegistration",
+              "path": "/coverages/{contractId}/incident-registration/confirmation",
+              "targetResource": "confirmation.incident-registration",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:contract",
+              "method": "GET",
+              "operationId": "readContractCoverage",
+              "path": "/coverages/{contractId}",
+              "targetResource": "contract.coverage",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:result",
+              "method": "GET",
+              "operationId": "readConfirmationIncidentRegistration",
+              "path": "/incident-registration-confirmations/{incidentRegistrationConfirmationId}",
+              "targetResource": "confirmation.incident-registration",
+              "title": "读取资源详情"
+            }
+          ],
+          "state": "completed",
+          "terminal": true
+        },
+        {
+          "links": [
+            {
+              "halRel": "ev:confirmations",
+              "method": "GET",
+              "operationId": "read-from-request.incident-registrationConfirmationIncidentRegistration",
+              "path": "/coverages/{contractId}/incident-registration/confirmation",
+              "targetResource": "confirmation.incident-registration",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:contract",
+              "method": "GET",
+              "operationId": "readContractCoverage",
+              "path": "/coverages/{contractId}",
+              "targetResource": "contract.coverage",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:result",
+              "method": "GET",
+              "operationId": "readConfirmationIncidentRegistration",
+              "path": "/incident-registration-confirmations/{incidentRegistrationConfirmationId}",
+              "targetResource": "confirmation.incident-registration",
+              "title": "读取资源详情"
+            }
+          ],
+          "state": "breached",
+          "terminal": true
+        }
+      ],
+      "transitions": []
+    },
+    {
+      "entityKey": "request.invoice-verification",
+      "entityRef": "1f652a3e-8944-582b-af8d-29c699ff1ad6",
+      "initialState": "open",
+      "label": "维修票据核验申请",
+      "mermaid": "stateDiagram-v2\n  [*] --> open\n  open : ev:confirm-invoice-verification / confirmConfirmationInvoiceVerification\n  completed --> [*]\n  breached --> [*]",
+      "stateField": "requestState",
+      "states": [
+        {
+          "links": [
+            {
+              "halRel": "ev:confirm-invoice-verification",
+              "method": "POST",
+              "operationId": "confirmConfirmationInvoiceVerification",
+              "path": "/coverages/{contractId}/invoice-verification/confirmation",
+              "targetResource": "confirmation.invoice-verification",
+              "targetState": "recorded",
+              "title": "登记维修票据核验回执"
+            },
+            {
+              "halRel": "ev:confirmations",
+              "method": "GET",
+              "operationId": "read-from-request.invoice-verificationConfirmationInvoiceVerification",
+              "path": "/coverages/{contractId}/invoice-verification/confirmation",
+              "targetResource": "confirmation.invoice-verification",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:contract",
+              "method": "GET",
+              "operationId": "readContractCoverage",
+              "path": "/coverages/{contractId}",
+              "targetResource": "contract.coverage",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:result",
+              "method": "GET",
+              "operationId": "readConfirmationInvoiceVerification",
+              "path": "/invoice-verification-confirmations/{invoiceVerificationConfirmationId}",
+              "targetResource": "confirmation.invoice-verification",
+              "title": "读取资源详情"
+            }
+          ],
+          "state": "open",
+          "terminal": false
+        },
+        {
+          "links": [
+            {
+              "halRel": "ev:confirmations",
+              "method": "GET",
+              "operationId": "read-from-request.invoice-verificationConfirmationInvoiceVerification",
+              "path": "/coverages/{contractId}/invoice-verification/confirmation",
+              "targetResource": "confirmation.invoice-verification",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:contract",
+              "method": "GET",
+              "operationId": "readContractCoverage",
+              "path": "/coverages/{contractId}",
+              "targetResource": "contract.coverage",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:result",
+              "method": "GET",
+              "operationId": "readConfirmationInvoiceVerification",
+              "path": "/invoice-verification-confirmations/{invoiceVerificationConfirmationId}",
+              "targetResource": "confirmation.invoice-verification",
+              "title": "读取资源详情"
+            }
+          ],
+          "state": "completed",
+          "terminal": true
+        },
+        {
+          "links": [
+            {
+              "halRel": "ev:confirmations",
+              "method": "GET",
+              "operationId": "read-from-request.invoice-verificationConfirmationInvoiceVerification",
+              "path": "/coverages/{contractId}/invoice-verification/confirmation",
+              "targetResource": "confirmation.invoice-verification",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:contract",
+              "method": "GET",
+              "operationId": "readContractCoverage",
+              "path": "/coverages/{contractId}",
+              "targetResource": "contract.coverage",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:result",
+              "method": "GET",
+              "operationId": "readConfirmationInvoiceVerification",
+              "path": "/invoice-verification-confirmations/{invoiceVerificationConfirmationId}",
+              "targetResource": "confirmation.invoice-verification",
+              "title": "读取资源详情"
+            }
+          ],
+          "state": "breached",
+          "terminal": true
+        }
+      ],
+      "transitions": []
+    },
+    {
+      "entityKey": "request.loss-verification",
+      "entityRef": "a8f31185-3db5-5f36-af6c-9055f2ea8dac",
+      "initialState": "open",
+      "label": "定损核验申请",
+      "mermaid": "stateDiagram-v2\n  [*] --> open\n  open : ev:confirm-loss-verification / confirmConfirmationLossVerification\n  completed --> [*]\n  breached --> [*]",
+      "stateField": "requestState",
+      "states": [
+        {
+          "links": [
+            {
+              "halRel": "ev:confirm-loss-verification",
+              "method": "POST",
+              "operationId": "confirmConfirmationLossVerification",
+              "path": "/coverages/{contractId}/loss-verification/confirmation",
+              "targetResource": "confirmation.loss-verification",
+              "targetState": "recorded",
+              "title": "登记独立定损核验回执"
+            },
+            {
+              "halRel": "ev:confirmations",
+              "method": "GET",
+              "operationId": "read-from-request.loss-verificationConfirmationLossVerification",
+              "path": "/coverages/{contractId}/loss-verification/confirmation",
+              "targetResource": "confirmation.loss-verification",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:contract",
+              "method": "GET",
+              "operationId": "readContractCoverage",
+              "path": "/coverages/{contractId}",
+              "targetResource": "contract.coverage",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:result",
+              "method": "GET",
+              "operationId": "readConfirmationLossVerification",
+              "path": "/loss-verification-confirmations/{lossVerificationConfirmationId}",
+              "targetResource": "confirmation.loss-verification",
+              "title": "读取资源详情"
+            }
+          ],
+          "state": "open",
+          "terminal": false
+        },
+        {
+          "links": [
+            {
+              "halRel": "ev:confirmations",
+              "method": "GET",
+              "operationId": "read-from-request.loss-verificationConfirmationLossVerification",
+              "path": "/coverages/{contractId}/loss-verification/confirmation",
+              "targetResource": "confirmation.loss-verification",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:contract",
+              "method": "GET",
+              "operationId": "readContractCoverage",
+              "path": "/coverages/{contractId}",
+              "targetResource": "contract.coverage",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:result",
+              "method": "GET",
+              "operationId": "readConfirmationLossVerification",
+              "path": "/loss-verification-confirmations/{lossVerificationConfirmationId}",
+              "targetResource": "confirmation.loss-verification",
+              "title": "读取资源详情"
+            }
+          ],
+          "state": "completed",
+          "terminal": true
+        },
+        {
+          "links": [
+            {
+              "halRel": "ev:confirmations",
+              "method": "GET",
+              "operationId": "read-from-request.loss-verificationConfirmationLossVerification",
+              "path": "/coverages/{contractId}/loss-verification/confirmation",
+              "targetResource": "confirmation.loss-verification",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:contract",
+              "method": "GET",
+              "operationId": "readContractCoverage",
+              "path": "/coverages/{contractId}",
+              "targetResource": "contract.coverage",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:result",
+              "method": "GET",
+              "operationId": "readConfirmationLossVerification",
+              "path": "/loss-verification-confirmations/{lossVerificationConfirmationId}",
+              "targetResource": "confirmation.loss-verification",
+              "title": "读取资源详情"
+            }
+          ],
+          "state": "breached",
+          "terminal": true
+        }
+      ],
+      "transitions": []
+    },
+    {
+      "entityKey": "request.payout",
+      "entityRef": "ba822cb8-72ff-517e-a56e-9ec23ca9ab52",
+      "initialState": "open",
+      "label": "理赔打款申请",
+      "mermaid": "stateDiagram-v2\n  [*] --> open\n  open --> completed : confirmConfirmationPayout\n  completed --> [*]\n  breached --> [*]",
+      "stateField": "requestState",
+      "states": [
+        {
+          "links": [
+            {
+              "halRel": "ev:confirm-payout",
+              "method": "POST",
+              "operationId": "confirmConfirmationPayout",
+              "path": "/coverages/{contractId}/payout/confirmation",
+              "targetResource": "confirmation.payout",
+              "targetState": "recorded",
+              "title": "登记赔款到账回执",
+              "transitions": [
+                {
+                  "ruleRef": "rule.payout-in-window",
+                  "to": "completed"
+                }
+              ]
+            },
+            {
+              "halRel": "ev:confirmations",
+              "method": "GET",
+              "operationId": "read-from-request.payoutConfirmationPayout",
+              "path": "/coverages/{contractId}/payout/confirmation",
+              "targetResource": "confirmation.payout",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:contract",
+              "method": "GET",
+              "operationId": "readContractCoverage",
+              "path": "/coverages/{contractId}",
+              "targetResource": "contract.coverage",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:result",
+              "method": "GET",
+              "operationId": "readConfirmationPayout",
+              "path": "/payout-confirmations/{payoutConfirmationId}",
+              "targetResource": "confirmation.payout",
+              "title": "读取资源详情"
+            }
+          ],
+          "state": "open",
+          "terminal": false
+        },
+        {
+          "links": [
+            {
+              "halRel": "ev:confirmations",
+              "method": "GET",
+              "operationId": "read-from-request.payoutConfirmationPayout",
+              "path": "/coverages/{contractId}/payout/confirmation",
+              "targetResource": "confirmation.payout",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:contract",
+              "method": "GET",
+              "operationId": "readContractCoverage",
+              "path": "/coverages/{contractId}",
+              "targetResource": "contract.coverage",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:result",
+              "method": "GET",
+              "operationId": "readConfirmationPayout",
+              "path": "/payout-confirmations/{payoutConfirmationId}",
+              "targetResource": "confirmation.payout",
+              "title": "读取资源详情"
+            }
+          ],
+          "state": "completed",
+          "terminal": true
+        },
+        {
+          "links": [
+            {
+              "halRel": "ev:confirmations",
+              "method": "GET",
+              "operationId": "read-from-request.payoutConfirmationPayout",
+              "path": "/coverages/{contractId}/payout/confirmation",
+              "targetResource": "confirmation.payout",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:contract",
+              "method": "GET",
+              "operationId": "readContractCoverage",
+              "path": "/coverages/{contractId}",
+              "targetResource": "contract.coverage",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:result",
+              "method": "GET",
+              "operationId": "readConfirmationPayout",
+              "path": "/payout-confirmations/{payoutConfirmationId}",
+              "targetResource": "confirmation.payout",
+              "title": "读取资源详情"
+            }
+          ],
+          "state": "breached",
+          "terminal": true
+        }
+      ],
+      "transitions": [
+        {
+          "event": "on_emit",
+          "from": "open",
+          "operationIds": [
+            "confirmConfirmationPayout"
+          ],
+          "requestRef": "ba822cb8-72ff-517e-a56e-9ec23ca9ab52",
+          "ruleRef": "rule.payout-in-window",
+          "to": "completed"
+        }
+      ]
+    }
+  ],
+  "roles": [
+    {
+      "entryRels": [
+        "ev:coverages",
+        "ev:sign-coverage"
+      ],
+      "label": "申请理赔方",
+      "operations": [
+        {
+          "halRel": "ev:confirm-invoice-verification",
+          "method": "POST",
+          "operationId": "confirmConfirmationInvoiceVerification",
+          "path": "/coverages/{contractId}/invoice-verification/confirmation",
+          "resource": "confirmation.invoice-verification"
+        },
+        {
+          "halRel": "ev:child-assessments",
+          "method": "GET",
+          "operationId": "ledgerRequestAssessment",
+          "path": "/coverages/{contractId}/assessments",
+          "resource": "request.assessment"
+        },
+        {
+          "halRel": "ev:coverages",
+          "method": "GET",
+          "operationId": "listContractCoverage",
+          "path": "/coverages",
+          "resource": "contract.coverage"
+        },
+        {
+          "halRel": "ev:child-claim",
+          "method": "GET",
+          "operationId": "read-from-contract.coverageRequestClaim",
+          "path": "/coverages/{contractId}/claim",
+          "resource": "request.claim"
+        },
+        {
+          "halRel": "ev:child-incident-registration",
+          "method": "GET",
+          "operationId": "read-from-contract.coverageRequestIncidentRegistration",
+          "path": "/coverages/{contractId}/incident-registration",
+          "resource": "request.incident-registration"
+        },
+        {
+          "halRel": "ev:child-invoice-verification",
+          "method": "GET",
+          "operationId": "read-from-contract.coverageRequestInvoiceVerification",
+          "path": "/coverages/{contractId}/invoice-verification",
+          "resource": "request.invoice-verification"
+        },
+        {
+          "halRel": "ev:child-loss-verification",
+          "method": "GET",
+          "operationId": "read-from-contract.coverageRequestLossVerification",
+          "path": "/coverages/{contractId}/loss-verification",
+          "resource": "request.loss-verification"
+        },
+        {
+          "halRel": "ev:child-payout",
+          "method": "GET",
+          "operationId": "read-from-contract.coverageRequestPayout",
+          "path": "/coverages/{contractId}/payout",
+          "resource": "request.payout"
+        },
+        {
+          "halRel": "ev:confirmations",
+          "method": "GET",
+          "operationId": "read-from-request.assessmentConfirmationDecision",
+          "path": "/assessments/{assessmentId}/confirmation",
+          "resource": "confirmation.decision"
+        },
+        {
+          "halRel": "ev:confirmations",
+          "method": "GET",
+          "operationId": "read-from-request.claimConfirmationClaimIntake",
+          "path": "/coverages/{contractId}/claim/confirmation",
+          "resource": "confirmation.claim-intake"
+        },
+        {
+          "halRel": "ev:confirmations",
+          "method": "GET",
+          "operationId": "read-from-request.incident-registrationConfirmationIncidentRegistration",
+          "path": "/coverages/{contractId}/incident-registration/confirmation",
+          "resource": "confirmation.incident-registration"
+        },
+        {
+          "halRel": "ev:confirmations",
+          "method": "GET",
+          "operationId": "read-from-request.invoice-verificationConfirmationInvoiceVerification",
+          "path": "/coverages/{contractId}/invoice-verification/confirmation",
+          "resource": "confirmation.invoice-verification"
+        },
+        {
+          "halRel": "ev:confirmations",
+          "method": "GET",
+          "operationId": "read-from-request.loss-verificationConfirmationLossVerification",
+          "path": "/coverages/{contractId}/loss-verification/confirmation",
+          "resource": "confirmation.loss-verification"
+        },
+        {
+          "halRel": "ev:confirmations",
+          "method": "GET",
+          "operationId": "read-from-request.payoutConfirmationPayout",
+          "path": "/coverages/{contractId}/payout/confirmation",
+          "resource": "confirmation.payout"
+        },
+        {
+          "halRel": "ev:result",
+          "method": "GET",
+          "operationId": "readConfirmationClaimIntake",
+          "path": "/claim-intakes/{claimIntakeId}",
+          "resource": "confirmation.claim-intake"
+        },
+        {
+          "halRel": "ev:result",
+          "method": "GET",
+          "operationId": "readConfirmationDecision",
+          "path": "/decisions/{decisionId}",
+          "resource": "confirmation.decision"
+        },
+        {
+          "halRel": "ev:result",
+          "method": "GET",
+          "operationId": "readConfirmationIncidentRegistration",
+          "path": "/incident-registration-confirmations/{incidentRegistrationConfirmationId}",
+          "resource": "confirmation.incident-registration"
+        },
+        {
+          "halRel": "ev:result",
+          "method": "GET",
+          "operationId": "readConfirmationInvoiceVerification",
+          "path": "/invoice-verification-confirmations/{invoiceVerificationConfirmationId}",
+          "resource": "confirmation.invoice-verification"
+        },
+        {
+          "halRel": "ev:result",
+          "method": "GET",
+          "operationId": "readConfirmationLossVerification",
+          "path": "/loss-verification-confirmations/{lossVerificationConfirmationId}",
+          "resource": "confirmation.loss-verification"
+        },
+        {
+          "halRel": "ev:result",
+          "method": "GET",
+          "operationId": "readConfirmationPayout",
+          "path": "/payout-confirmations/{payoutConfirmationId}",
+          "resource": "confirmation.payout"
+        },
+        {
+          "halRel": "ev:contract",
+          "method": "GET",
+          "operationId": "readContractCoverage",
+          "path": "/coverages/{contractId}",
+          "resource": "contract.coverage"
+        },
+        {
+          "halRel": "ev:request",
+          "method": "GET",
+          "operationId": "readRequestAssessment",
+          "path": "/assessments/{assessmentId}",
+          "resource": "request.assessment"
+        },
+        {
+          "halRel": "ev:request",
+          "method": "GET",
+          "operationId": "readRequestClaim",
+          "path": "/claims/{claimId}",
+          "resource": "request.claim"
+        },
+        {
+          "halRel": "ev:request",
+          "method": "GET",
+          "operationId": "readRequestIncidentRegistration",
+          "path": "/incident-registration-requests/{incidentRegistrationRequestId}",
+          "resource": "request.incident-registration"
+        },
+        {
+          "halRel": "ev:request",
+          "method": "GET",
+          "operationId": "readRequestInvoiceVerification",
+          "path": "/invoice-verification-requests/{invoiceVerificationRequestId}",
+          "resource": "request.invoice-verification"
+        },
+        {
+          "halRel": "ev:request",
+          "method": "GET",
+          "operationId": "readRequestLossVerification",
+          "path": "/loss-verification-requests/{lossVerificationRequestId}",
+          "resource": "request.loss-verification"
+        },
+        {
+          "halRel": "ev:request",
+          "method": "GET",
+          "operationId": "readRequestPayout",
+          "path": "/payout-requests/{payoutRequestId}",
+          "resource": "request.payout"
+        },
+        {
+          "halRel": "ev:request-assessment",
+          "method": "POST",
+          "operationId": "requestRequestAssessment",
+          "path": "/coverages/{contractId}/assessments",
+          "resource": "request.assessment"
+        },
+        {
+          "halRel": "ev:request-claim",
+          "method": "POST",
+          "operationId": "requestRequestClaim",
+          "path": "/coverages/{contractId}/claim",
+          "resource": "request.claim"
+        },
+        {
+          "halRel": "ev:request-incident-registration",
+          "method": "POST",
+          "operationId": "requestRequestIncidentRegistration",
+          "path": "/coverages/{contractId}/incident-registration",
+          "resource": "request.incident-registration"
+        },
+        {
+          "halRel": "ev:request-loss-verification",
+          "method": "POST",
+          "operationId": "requestRequestLossVerification",
+          "path": "/coverages/{contractId}/loss-verification",
+          "resource": "request.loss-verification"
+        },
+        {
+          "halRel": "ev:request-payout",
+          "method": "POST",
+          "operationId": "requestRequestPayout",
+          "path": "/coverages/{contractId}/payout",
+          "resource": "request.payout"
+        },
+        {
+          "halRel": "ev:sign-coverage",
+          "method": "POST",
+          "operationId": "signContractCoverage",
+          "path": "/coverages",
+          "resource": "contract.coverage"
+        }
+      ],
+      "resources": [
+        "confirmation.claim-intake",
+        "confirmation.decision",
+        "confirmation.incident-registration",
+        "confirmation.invoice-verification",
+        "confirmation.loss-verification",
+        "confirmation.payout",
+        "contract.coverage",
+        "request.assessment",
+        "request.claim",
+        "request.incident-registration",
+        "request.invoice-verification",
+        "request.loss-verification",
+        "request.payout"
+      ],
+      "roleRef": "71601a4b-caad-51f5-adf5-8a307f178c27"
+    },
+    {
+      "entryRels": [
+        "ev:coverages",
+        "ev:sign-coverage"
+      ],
+      "label": "核赔员",
+      "operations": [
+        {
+          "halRel": "ev:confirm-claim-intake",
+          "method": "POST",
+          "operationId": "confirmConfirmationClaimIntake",
+          "path": "/coverages/{contractId}/claim/confirmation",
+          "resource": "confirmation.claim-intake"
+        },
+        {
+          "halRel": "ev:confirm-decision",
+          "method": "POST",
+          "operationId": "confirmConfirmationDecision",
+          "path": "/assessments/{assessmentId}/confirmation",
+          "resource": "confirmation.decision"
+        },
+        {
+          "halRel": "ev:confirm-incident-registration",
+          "method": "POST",
+          "operationId": "confirmConfirmationIncidentRegistration",
+          "path": "/coverages/{contractId}/incident-registration/confirmation",
+          "resource": "confirmation.incident-registration"
+        },
+        {
+          "halRel": "ev:confirm-loss-verification",
+          "method": "POST",
+          "operationId": "confirmConfirmationLossVerification",
+          "path": "/coverages/{contractId}/loss-verification/confirmation",
+          "resource": "confirmation.loss-verification"
+        },
+        {
+          "halRel": "ev:confirm-payout",
+          "method": "POST",
+          "operationId": "confirmConfirmationPayout",
+          "path": "/coverages/{contractId}/payout/confirmation",
+          "resource": "confirmation.payout"
+        },
+        {
+          "halRel": "ev:child-assessments",
+          "method": "GET",
+          "operationId": "ledgerRequestAssessment",
+          "path": "/coverages/{contractId}/assessments",
+          "resource": "request.assessment"
+        },
+        {
+          "halRel": "ev:coverages",
+          "method": "GET",
+          "operationId": "listContractCoverage",
+          "path": "/coverages",
+          "resource": "contract.coverage"
+        },
+        {
+          "halRel": "ev:child-claim",
+          "method": "GET",
+          "operationId": "read-from-contract.coverageRequestClaim",
+          "path": "/coverages/{contractId}/claim",
+          "resource": "request.claim"
+        },
+        {
+          "halRel": "ev:child-incident-registration",
+          "method": "GET",
+          "operationId": "read-from-contract.coverageRequestIncidentRegistration",
+          "path": "/coverages/{contractId}/incident-registration",
+          "resource": "request.incident-registration"
+        },
+        {
+          "halRel": "ev:child-invoice-verification",
+          "method": "GET",
+          "operationId": "read-from-contract.coverageRequestInvoiceVerification",
+          "path": "/coverages/{contractId}/invoice-verification",
+          "resource": "request.invoice-verification"
+        },
+        {
+          "halRel": "ev:child-loss-verification",
+          "method": "GET",
+          "operationId": "read-from-contract.coverageRequestLossVerification",
+          "path": "/coverages/{contractId}/loss-verification",
+          "resource": "request.loss-verification"
+        },
+        {
+          "halRel": "ev:child-payout",
+          "method": "GET",
+          "operationId": "read-from-contract.coverageRequestPayout",
+          "path": "/coverages/{contractId}/payout",
+          "resource": "request.payout"
+        },
+        {
+          "halRel": "ev:confirmations",
+          "method": "GET",
+          "operationId": "read-from-request.assessmentConfirmationDecision",
+          "path": "/assessments/{assessmentId}/confirmation",
+          "resource": "confirmation.decision"
+        },
+        {
+          "halRel": "ev:confirmations",
+          "method": "GET",
+          "operationId": "read-from-request.claimConfirmationClaimIntake",
+          "path": "/coverages/{contractId}/claim/confirmation",
+          "resource": "confirmation.claim-intake"
+        },
+        {
+          "halRel": "ev:confirmations",
+          "method": "GET",
+          "operationId": "read-from-request.incident-registrationConfirmationIncidentRegistration",
+          "path": "/coverages/{contractId}/incident-registration/confirmation",
+          "resource": "confirmation.incident-registration"
+        },
+        {
+          "halRel": "ev:confirmations",
+          "method": "GET",
+          "operationId": "read-from-request.invoice-verificationConfirmationInvoiceVerification",
+          "path": "/coverages/{contractId}/invoice-verification/confirmation",
+          "resource": "confirmation.invoice-verification"
+        },
+        {
+          "halRel": "ev:confirmations",
+          "method": "GET",
+          "operationId": "read-from-request.loss-verificationConfirmationLossVerification",
+          "path": "/coverages/{contractId}/loss-verification/confirmation",
+          "resource": "confirmation.loss-verification"
+        },
+        {
+          "halRel": "ev:confirmations",
+          "method": "GET",
+          "operationId": "read-from-request.payoutConfirmationPayout",
+          "path": "/coverages/{contractId}/payout/confirmation",
+          "resource": "confirmation.payout"
+        },
+        {
+          "halRel": "ev:result",
+          "method": "GET",
+          "operationId": "readConfirmationClaimIntake",
+          "path": "/claim-intakes/{claimIntakeId}",
+          "resource": "confirmation.claim-intake"
+        },
+        {
+          "halRel": "ev:result",
+          "method": "GET",
+          "operationId": "readConfirmationDecision",
+          "path": "/decisions/{decisionId}",
+          "resource": "confirmation.decision"
+        },
+        {
+          "halRel": "ev:result",
+          "method": "GET",
+          "operationId": "readConfirmationIncidentRegistration",
+          "path": "/incident-registration-confirmations/{incidentRegistrationConfirmationId}",
+          "resource": "confirmation.incident-registration"
+        },
+        {
+          "halRel": "ev:result",
+          "method": "GET",
+          "operationId": "readConfirmationInvoiceVerification",
+          "path": "/invoice-verification-confirmations/{invoiceVerificationConfirmationId}",
+          "resource": "confirmation.invoice-verification"
+        },
+        {
+          "halRel": "ev:result",
+          "method": "GET",
+          "operationId": "readConfirmationLossVerification",
+          "path": "/loss-verification-confirmations/{lossVerificationConfirmationId}",
+          "resource": "confirmation.loss-verification"
+        },
+        {
+          "halRel": "ev:result",
+          "method": "GET",
+          "operationId": "readConfirmationPayout",
+          "path": "/payout-confirmations/{payoutConfirmationId}",
+          "resource": "confirmation.payout"
+        },
+        {
+          "halRel": "ev:contract",
+          "method": "GET",
+          "operationId": "readContractCoverage",
+          "path": "/coverages/{contractId}",
+          "resource": "contract.coverage"
+        },
+        {
+          "halRel": "ev:request",
+          "method": "GET",
+          "operationId": "readRequestAssessment",
+          "path": "/assessments/{assessmentId}",
+          "resource": "request.assessment"
+        },
+        {
+          "halRel": "ev:request",
+          "method": "GET",
+          "operationId": "readRequestClaim",
+          "path": "/claims/{claimId}",
+          "resource": "request.claim"
+        },
+        {
+          "halRel": "ev:request",
+          "method": "GET",
+          "operationId": "readRequestIncidentRegistration",
+          "path": "/incident-registration-requests/{incidentRegistrationRequestId}",
+          "resource": "request.incident-registration"
+        },
+        {
+          "halRel": "ev:request",
+          "method": "GET",
+          "operationId": "readRequestInvoiceVerification",
+          "path": "/invoice-verification-requests/{invoiceVerificationRequestId}",
+          "resource": "request.invoice-verification"
+        },
+        {
+          "halRel": "ev:request",
+          "method": "GET",
+          "operationId": "readRequestLossVerification",
+          "path": "/loss-verification-requests/{lossVerificationRequestId}",
+          "resource": "request.loss-verification"
+        },
+        {
+          "halRel": "ev:request",
+          "method": "GET",
+          "operationId": "readRequestPayout",
+          "path": "/payout-requests/{payoutRequestId}",
+          "resource": "request.payout"
+        },
+        {
+          "halRel": "ev:request-invoice-verification",
+          "method": "POST",
+          "operationId": "requestRequestInvoiceVerification",
+          "path": "/coverages/{contractId}/invoice-verification",
+          "resource": "request.invoice-verification"
+        },
+        {
+          "halRel": "ev:sign-coverage",
+          "method": "POST",
+          "operationId": "signContractCoverage",
+          "path": "/coverages",
+          "resource": "contract.coverage"
+        }
+      ],
+      "resources": [
+        "confirmation.claim-intake",
+        "confirmation.decision",
+        "confirmation.incident-registration",
+        "confirmation.invoice-verification",
+        "confirmation.loss-verification",
+        "confirmation.payout",
+        "contract.coverage",
+        "request.assessment",
+        "request.claim",
+        "request.incident-registration",
+        "request.invoice-verification",
+        "request.loss-verification",
+        "request.payout"
+      ],
+      "roleRef": "717fc96c-694d-5cd7-ae7a-323dfbc9049a"
+    }
+  ]
+}

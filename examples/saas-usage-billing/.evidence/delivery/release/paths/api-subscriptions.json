@@ -204,18 +204,17 @@
             "properties": {
               "included": {
                 "description": "账期基础额度",
-                "maximum": 9007199254740991,
-                "minimum": -9007199254740991,
+                "title": "账期基础额度",
                 "type": "integer"
               },
               "limit": {
                 "description": "账期用量硬上限",
-                "maximum": 9007199254740991,
-                "minimum": -9007199254740991,
+                "title": "账期用量硬上限",
                 "type": "integer"
               },
               "plan": {
                 "description": "套餐编码",
+                "title": "套餐编码",
                 "type": "string"
               }
             },

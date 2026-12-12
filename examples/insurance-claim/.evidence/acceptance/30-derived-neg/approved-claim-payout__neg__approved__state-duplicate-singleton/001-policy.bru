@@ -31,7 +31,7 @@ vars:post-response {
   address_65_1_1: res.body?._links?.["ev:request-incident-registration"]
   address_65_1_2: res.body?._links?.["ev:request-claim"]
   address_65_1_3: res.body?._links?.["ev:request-loss-verification"]
-  address_65_1_4: res.getHeader("location")
+  address_65_1_4: res.headers.location
   identity_65_1: res.body?.id
 }
 

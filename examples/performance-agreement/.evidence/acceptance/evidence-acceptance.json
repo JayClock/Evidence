@@ -17532,31 +17532,37 @@
           "annual_confirmation_id": {
             "description": "年度指标确认编号",
             "readOnly": true,
+            "title": "年度指标确认编号",
             "type": "string"
           },
           "confirmed_at": {
             "description": "确认时间",
             "format": "date-time",
             "readOnly": true,
+            "title": "确认时间",
             "type": "string"
           },
           "id": {
             "description": "凭证编号",
             "readOnly": true,
+            "title": "凭证编号",
             "type": "string"
           },
           "outcome_id": {
             "description": "客户签约后在系统中归档的商机编号，同一考核期内不可重复核销同一商机",
+            "title": "已签约的商机编号",
             "type": "string"
           },
           "quarter_confirmation_id": {
             "description": "季度指标确认编号",
             "readOnly": true,
+            "title": "季度指标确认编号",
             "type": "string"
           },
           "request_ids": {
             "description": "共同核销的指标申请编号",
             "items": {},
+            "title": "共同核销的指标申请编号",
             "type": "array"
           }
         },
@@ -17693,16 +17699,19 @@
             "description": "确认时间",
             "format": "date-time",
             "readOnly": true,
+            "title": "确认时间",
             "type": "string"
           },
           "id": {
             "description": "凭证编号",
             "readOnly": true,
+            "title": "凭证编号",
             "type": "string"
           },
           "request_id": {
             "description": "年度指标申请编号",
             "readOnly": true,
+            "title": "年度指标申请编号",
             "type": "string"
           }
         },
@@ -17836,16 +17845,19 @@
             "description": "确认时间",
             "format": "date-time",
             "readOnly": true,
+            "title": "确认时间",
             "type": "string"
           },
           "id": {
             "description": "凭证编号",
             "readOnly": true,
+            "title": "凭证编号",
             "type": "string"
           },
           "review_id": {
             "description": "季度复核回执编号",
             "readOnly": true,
+            "title": "季度复核回执编号",
             "type": "string"
           }
         },
@@ -17978,17 +17990,20 @@
           "achievement_id": {
             "description": "销售经理已核验的大客户签约凭证编号",
             "readOnly": true,
+            "title": "已核验的签约凭证编号",
             "type": "string"
           },
           "confirmed_at": {
             "description": "确认时间",
             "format": "date-time",
             "readOnly": true,
+            "title": "确认时间",
             "type": "string"
           },
           "id": {
             "description": "凭证编号",
             "readOnly": true,
+            "title": "凭证编号",
             "type": "string"
           }
         },
@@ -18122,16 +18137,19 @@
             "description": "确认时间",
             "format": "date-time",
             "readOnly": true,
+            "title": "确认时间",
             "type": "string"
           },
           "id": {
             "description": "凭证编号",
             "readOnly": true,
+            "title": "凭证编号",
             "type": "string"
           },
           "request_id": {
             "description": "季度指标申请编号",
             "readOnly": true,
+            "title": "季度指标申请编号",
             "type": "string"
           }
         },
@@ -18264,28 +18282,31 @@
           "annual_deadline": {
             "description": "年度截止时间",
             "format": "date-time",
+            "title": "年度截止时间",
             "type": "string"
           },
           "fiscal_year": {
             "description": "考核年度",
-            "maximum": 9007199254740991,
-            "minimum": -9007199254740991,
+            "title": "考核年度",
             "type": "integer"
           },
           "id": {
             "description": "凭证编号",
             "readOnly": true,
+            "title": "凭证编号",
             "type": "string"
           },
           "quarter_deadlines": {
             "description": "按第一至第四季度顺序列出 UTC 截止时间",
             "items": {},
+            "title": "四个季度的考核截止时间",
             "type": "array"
           },
           "signed_at": {
             "description": "签订时间",
             "format": "date-time",
             "readOnly": true,
+            "title": "签订时间",
             "type": "string"
           }
         },
@@ -18421,32 +18442,36 @@
             "description": "截止时间",
             "format": "date-time",
             "readOnly": true,
+            "title": "截止时间",
             "type": "string"
           },
           "id": {
             "description": "凭证编号",
             "readOnly": true,
+            "title": "凭证编号",
             "type": "string"
           },
           "requestState": {
+            "description": "履约请求当前所处的业务状态",
             "enum": [
               "open",
               "completed",
               "breached"
             ],
             "readOnly": true,
+            "title": "履约请求状态",
             "type": "string"
           },
           "required_count": {
             "description": "年度考核期内须完成并登记签约凭证的不同商机数",
-            "maximum": 9007199254740991,
-            "minimum": -9007199254740991,
+            "title": "年度签约目标数",
             "type": "integer"
           },
           "started_at": {
             "description": "发起时间",
             "format": "date-time",
             "readOnly": true,
+            "title": "发起时间",
             "type": "string"
           }
         },
@@ -18579,36 +18604,43 @@
           },
           "achievement_id": {
             "description": "送审的大客户签约凭证编号",
+            "title": "送审的签约凭证编号",
             "type": "string"
           },
           "expired_at": {
             "description": "截止时间",
             "format": "date-time",
             "readOnly": true,
+            "title": "截止时间",
             "type": "string"
           },
           "id": {
             "description": "凭证编号",
             "readOnly": true,
+            "title": "凭证编号",
             "type": "string"
           },
           "quarter_id": {
             "description": "待核季度指标编号",
+            "title": "待核季度指标编号",
             "type": "string"
           },
           "requestState": {
+            "description": "履约请求当前所处的业务状态",
             "enum": [
               "open",
               "completed",
               "breached"
             ],
             "readOnly": true,
+            "title": "履约请求状态",
             "type": "string"
           },
           "started_at": {
             "description": "发起时间",
             "format": "date-time",
             "readOnly": true,
+            "title": "发起时间",
             "type": "string"
           }
         },
@@ -18744,38 +18776,43 @@
             "description": "截止时间",
             "format": "date-time",
             "readOnly": true,
+            "title": "截止时间",
             "type": "string"
           },
           "id": {
             "description": "凭证编号",
             "readOnly": true,
+            "title": "凭证编号",
             "type": "string"
           },
           "quarter": {
             "description": "考核年度中的季度序号，取值一至四",
-            "maximum": 9007199254740991,
-            "minimum": -9007199254740991,
+            "maximum": 4,
+            "minimum": 1,
+            "title": "季度序号",
             "type": "integer"
           },
           "requestState": {
+            "description": "履约请求当前所处的业务状态",
             "enum": [
               "open",
               "completed",
               "breached"
             ],
             "readOnly": true,
+            "title": "履约请求状态",
             "type": "string"
           },
           "required_count": {
             "description": "季度考核期内须完成并登记签约凭证的不同商机数",
-            "maximum": 9007199254740991,
-            "minimum": -9007199254740991,
+            "title": "季度签约目标数",
             "type": "integer"
           },
           "started_at": {
             "description": "发起时间",
             "format": "date-time",
             "readOnly": true,
+            "title": "发起时间",
             "type": "string"
           }
         },

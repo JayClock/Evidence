@@ -21,7 +21,6 @@
               "href": "/"
             }
           },
-          "coverage_percent": 80,
           "deductible_minor": 50000,
           "id": "rejected-and-reconsidered-claim-policy",
           "limit_minor": 500000,

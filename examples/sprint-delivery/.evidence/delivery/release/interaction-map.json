@@ -1,0 +1,809 @@
+{
+  "modelId": "sprint-delivery",
+  "problems": [
+    {
+      "category": "not_found",
+      "code": "route.missing"
+    },
+    {
+      "category": "transient_error",
+      "code": "route.methodNotAllowed"
+    },
+    {
+      "category": "field_validation",
+      "code": "request.malformed"
+    },
+    {
+      "category": "transient_error",
+      "code": "request.notAcceptable"
+    },
+    {
+      "category": "state_conflict",
+      "code": "request.preconditionFailed"
+    },
+    {
+      "category": "auth_required",
+      "code": "auth.unauthenticated"
+    },
+    {
+      "category": "permission_denied",
+      "code": "role.forbidden"
+    },
+    {
+      "category": "not_found",
+      "code": "resource.missing"
+    },
+    {
+      "category": "field_validation",
+      "code": "input.invalid"
+    },
+    {
+      "category": "field_validation",
+      "code": "input.forbiddenField"
+    },
+    {
+      "category": "business_rule",
+      "code": "guard.rejected"
+    },
+    {
+      "category": "business_rule",
+      "code": "invariant.violated"
+    },
+    {
+      "category": "business_rule",
+      "code": "derivation.failed"
+    },
+    {
+      "category": "state_conflict",
+      "code": "state.conflict"
+    },
+    {
+      "category": "state_conflict",
+      "code": "idempotency.conflict"
+    },
+    {
+      "category": "transient_error",
+      "code": "capability.missingProvider"
+    },
+    {
+      "category": "transient_error",
+      "code": "capability.rejected"
+    },
+    {
+      "category": "transient_error",
+      "code": "capability.contractViolation"
+    },
+    {
+      "category": "transient_error",
+      "code": "internal.error"
+    }
+  ],
+  "resources": [
+    {
+      "entityKey": "confirmation.backlog",
+      "entityRef": "6532d0a5-1f5c-5ff1-b883-99ae4fccd044",
+      "initialState": "recorded",
+      "label": "代办清单确认",
+      "mermaid": "stateDiagram-v2\n  [*] --> recorded\n  recorded : ev:confirm-user-story / confirmConfirmationUserStory",
+      "states": [
+        {
+          "links": [
+            {
+              "halRel": "ev:confirm-user-story",
+              "method": "POST",
+              "operationId": "confirmConfirmationUserStory",
+              "path": "/sprint-plans/{contractId}/user-stories",
+              "targetResource": "confirmation.user-story",
+              "targetState": "recorded",
+              "title": "登记用户故事确认"
+            },
+            {
+              "halRel": "ev:contract",
+              "method": "GET",
+              "operationId": "readContractSprintPlan",
+              "path": "/sprint-plans/{contractId}",
+              "targetResource": "contract.sprint-plan",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:downstream",
+              "method": "GET",
+              "operationId": "readConfirmationUserStory",
+              "path": "/user-stories/{userStoryId}",
+              "targetResource": "confirmation.user-story",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:request",
+              "method": "GET",
+              "operationId": "readRequestBacklog",
+              "path": "/backlog-requests/{backlogRequestId}",
+              "targetResource": "request.backlog",
+              "title": "读取资源详情"
+            }
+          ],
+          "state": "recorded",
+          "terminal": false
+        }
+      ],
+      "transitions": []
+    },
+    {
+      "entityKey": "confirmation.sprint-review",
+      "entityRef": "5e4ad518-150f-5d1b-a9d7-4b40b596b95f",
+      "initialState": "recorded",
+      "label": "验收评审确认",
+      "mermaid": "stateDiagram-v2\n  [*] --> recorded",
+      "states": [
+        {
+          "links": [
+            {
+              "halRel": "ev:contract",
+              "method": "GET",
+              "operationId": "readContractSprintPlan",
+              "path": "/sprint-plans/{contractId}",
+              "targetResource": "contract.sprint-plan",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:request",
+              "method": "GET",
+              "operationId": "readRequestSprintReview",
+              "path": "/sprint-review-requests/{sprintReviewRequestId}",
+              "targetResource": "request.sprint-review",
+              "title": "读取资源详情"
+            }
+          ],
+          "state": "recorded",
+          "terminal": false
+        }
+      ],
+      "transitions": []
+    },
+    {
+      "entityKey": "confirmation.user-story",
+      "entityRef": "4bd11717-b411-5def-9ecf-edaeb99ebafe",
+      "initialState": "recorded",
+      "label": "用户故事确认",
+      "mermaid": "stateDiagram-v2\n  [*] --> recorded\n  recorded : ev:request-sprint-review / requestRequestSprintReview",
+      "states": [
+        {
+          "links": [
+            {
+              "halRel": "ev:request-sprint-review",
+              "method": "POST",
+              "operationId": "requestRequestSprintReview",
+              "path": "/sprint-plans/{contractId}/sprint-review",
+              "targetResource": "request.sprint-review",
+              "targetState": "open",
+              "title": "发起验收评审申请，开启一个有截止时间的履约窗口"
+            },
+            {
+              "halRel": "ev:contract",
+              "method": "GET",
+              "operationId": "readContractSprintPlan",
+              "path": "/sprint-plans/{contractId}",
+              "targetResource": "contract.sprint-plan",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:request",
+              "method": "GET",
+              "operationId": "readRequestBacklog",
+              "path": "/backlog-requests/{backlogRequestId}",
+              "targetResource": "request.backlog",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:upstream",
+              "method": "GET",
+              "operationId": "readConfirmationBacklog",
+              "path": "/backlog-confirmations/{backlogConfirmationId}",
+              "targetResource": "confirmation.backlog",
+              "title": "读取资源详情"
+            }
+          ],
+          "state": "recorded",
+          "terminal": false
+        }
+      ],
+      "transitions": []
+    },
+    {
+      "entityKey": "contract.sprint-plan",
+      "entityRef": "add8c65a-297f-5e90-9c89-b9ee9a2df439",
+      "initialState": "recorded",
+      "label": "迭代计划",
+      "mermaid": "stateDiagram-v2\n  [*] --> recorded\n  recorded : ev:request-backlog / requestRequestBacklog\n  recorded : ev:request-sprint-review / requestRequestSprintReview",
+      "states": [
+        {
+          "links": [
+            {
+              "halRel": "ev:request-backlog",
+              "method": "POST",
+              "operationId": "requestRequestBacklog",
+              "path": "/sprint-plans/{contractId}/backlog",
+              "targetResource": "request.backlog",
+              "targetState": "open",
+              "title": "发起代办清单申请，开启一个有截止时间的履约窗口"
+            },
+            {
+              "halRel": "ev:request-sprint-review",
+              "method": "POST",
+              "operationId": "requestRequestSprintReview",
+              "path": "/sprint-plans/{contractId}/sprint-review",
+              "targetResource": "request.sprint-review",
+              "targetState": "open",
+              "title": "发起验收评审申请，开启一个有截止时间的履约窗口"
+            },
+            {
+              "halRel": "ev:child-backlog",
+              "method": "GET",
+              "operationId": "read-from-contract.sprint-planRequestBacklog",
+              "path": "/sprint-plans/{contractId}/backlog",
+              "targetResource": "request.backlog",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:child-sprint-review",
+              "method": "GET",
+              "operationId": "read-from-contract.sprint-planRequestSprintReview",
+              "path": "/sprint-plans/{contractId}/sprint-review",
+              "targetResource": "request.sprint-review",
+              "title": "读取资源详情"
+            }
+          ],
+          "state": "recorded",
+          "terminal": false
+        }
+      ],
+      "transitions": []
+    },
+    {
+      "entityKey": "request.backlog",
+      "entityRef": "87334273-f3cc-5d16-98ea-a9010014d457",
+      "initialState": "open",
+      "label": "代办清单申请",
+      "mermaid": "stateDiagram-v2\n  [*] --> open\n  open --> completed : confirmConfirmationUserStory\n  open : ev:confirm-backlog / confirmConfirmationBacklog\n  completed --> [*]\n  breached --> [*]",
+      "stateField": "requestState",
+      "states": [
+        {
+          "links": [
+            {
+              "halRel": "ev:confirm-backlog",
+              "method": "POST",
+              "operationId": "confirmConfirmationBacklog",
+              "path": "/sprint-plans/{contractId}/backlog/confirmation",
+              "targetResource": "confirmation.backlog",
+              "targetState": "recorded",
+              "title": "登记代办清单确认"
+            },
+            {
+              "halRel": "ev:confirmations",
+              "method": "GET",
+              "operationId": "listConfirmationUserStory",
+              "path": "/sprint-plans/{contractId}/user-stories",
+              "targetResource": "confirmation.user-story",
+              "title": "读取资源集合"
+            },
+            {
+              "halRel": "ev:confirmations",
+              "method": "GET",
+              "operationId": "read-from-request.backlogConfirmationBacklog",
+              "path": "/sprint-plans/{contractId}/backlog/confirmation",
+              "targetResource": "confirmation.backlog",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:contract",
+              "method": "GET",
+              "operationId": "readContractSprintPlan",
+              "path": "/sprint-plans/{contractId}",
+              "targetResource": "contract.sprint-plan",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:result",
+              "method": "GET",
+              "operationId": "readConfirmationBacklog",
+              "path": "/backlog-confirmations/{backlogConfirmationId}",
+              "targetResource": "confirmation.backlog",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:result",
+              "method": "GET",
+              "operationId": "readConfirmationUserStory",
+              "path": "/user-stories/{userStoryId}",
+              "targetResource": "confirmation.user-story",
+              "title": "读取资源详情"
+            }
+          ],
+          "state": "open",
+          "terminal": false
+        },
+        {
+          "links": [
+            {
+              "halRel": "ev:confirmations",
+              "method": "GET",
+              "operationId": "listConfirmationUserStory",
+              "path": "/sprint-plans/{contractId}/user-stories",
+              "targetResource": "confirmation.user-story",
+              "title": "读取资源集合"
+            },
+            {
+              "halRel": "ev:confirmations",
+              "method": "GET",
+              "operationId": "read-from-request.backlogConfirmationBacklog",
+              "path": "/sprint-plans/{contractId}/backlog/confirmation",
+              "targetResource": "confirmation.backlog",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:contract",
+              "method": "GET",
+              "operationId": "readContractSprintPlan",
+              "path": "/sprint-plans/{contractId}",
+              "targetResource": "contract.sprint-plan",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:result",
+              "method": "GET",
+              "operationId": "readConfirmationBacklog",
+              "path": "/backlog-confirmations/{backlogConfirmationId}",
+              "targetResource": "confirmation.backlog",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:result",
+              "method": "GET",
+              "operationId": "readConfirmationUserStory",
+              "path": "/user-stories/{userStoryId}",
+              "targetResource": "confirmation.user-story",
+              "title": "读取资源详情"
+            }
+          ],
+          "state": "completed",
+          "terminal": true
+        },
+        {
+          "links": [
+            {
+              "halRel": "ev:confirmations",
+              "method": "GET",
+              "operationId": "listConfirmationUserStory",
+              "path": "/sprint-plans/{contractId}/user-stories",
+              "targetResource": "confirmation.user-story",
+              "title": "读取资源集合"
+            },
+            {
+              "halRel": "ev:confirmations",
+              "method": "GET",
+              "operationId": "read-from-request.backlogConfirmationBacklog",
+              "path": "/sprint-plans/{contractId}/backlog/confirmation",
+              "targetResource": "confirmation.backlog",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:contract",
+              "method": "GET",
+              "operationId": "readContractSprintPlan",
+              "path": "/sprint-plans/{contractId}",
+              "targetResource": "contract.sprint-plan",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:result",
+              "method": "GET",
+              "operationId": "readConfirmationBacklog",
+              "path": "/backlog-confirmations/{backlogConfirmationId}",
+              "targetResource": "confirmation.backlog",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:result",
+              "method": "GET",
+              "operationId": "readConfirmationUserStory",
+              "path": "/user-stories/{userStoryId}",
+              "targetResource": "confirmation.user-story",
+              "title": "读取资源详情"
+            }
+          ],
+          "state": "breached",
+          "terminal": true
+        }
+      ],
+      "transitions": [
+        {
+          "event": "on_emit",
+          "from": "open",
+          "operationIds": [
+            "confirmConfirmationUserStory"
+          ],
+          "requestRef": "87334273-f3cc-5d16-98ea-a9010014d457",
+          "ruleRef": "rule.backlog-completed",
+          "to": "completed"
+        }
+      ]
+    },
+    {
+      "entityKey": "request.sprint-review",
+      "entityRef": "b62ac868-edc7-5dd9-a788-711fdf29b5b6",
+      "initialState": "open",
+      "label": "验收评审申请",
+      "mermaid": "stateDiagram-v2\n  [*] --> open\n  open : ev:confirm-sprint-review / confirmConfirmationSprintReview\n  completed --> [*]\n  breached --> [*]",
+      "stateField": "requestState",
+      "states": [
+        {
+          "links": [
+            {
+              "halRel": "ev:confirm-sprint-review",
+              "method": "POST",
+              "operationId": "confirmConfirmationSprintReview",
+              "path": "/sprint-plans/{contractId}/sprint-review/confirmation",
+              "targetResource": "confirmation.sprint-review",
+              "targetState": "recorded",
+              "title": "登记验收评审确认"
+            },
+            {
+              "halRel": "ev:confirmations",
+              "method": "GET",
+              "operationId": "read-from-request.sprint-reviewConfirmationSprintReview",
+              "path": "/sprint-plans/{contractId}/sprint-review/confirmation",
+              "targetResource": "confirmation.sprint-review",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:contract",
+              "method": "GET",
+              "operationId": "readContractSprintPlan",
+              "path": "/sprint-plans/{contractId}",
+              "targetResource": "contract.sprint-plan",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:result",
+              "method": "GET",
+              "operationId": "readConfirmationSprintReview",
+              "path": "/sprint-review-confirmations/{sprintReviewConfirmationId}",
+              "targetResource": "confirmation.sprint-review",
+              "title": "读取资源详情"
+            }
+          ],
+          "state": "open",
+          "terminal": false
+        },
+        {
+          "links": [
+            {
+              "halRel": "ev:confirmations",
+              "method": "GET",
+              "operationId": "read-from-request.sprint-reviewConfirmationSprintReview",
+              "path": "/sprint-plans/{contractId}/sprint-review/confirmation",
+              "targetResource": "confirmation.sprint-review",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:contract",
+              "method": "GET",
+              "operationId": "readContractSprintPlan",
+              "path": "/sprint-plans/{contractId}",
+              "targetResource": "contract.sprint-plan",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:result",
+              "method": "GET",
+              "operationId": "readConfirmationSprintReview",
+              "path": "/sprint-review-confirmations/{sprintReviewConfirmationId}",
+              "targetResource": "confirmation.sprint-review",
+              "title": "读取资源详情"
+            }
+          ],
+          "state": "completed",
+          "terminal": true
+        },
+        {
+          "links": [
+            {
+              "halRel": "ev:confirmations",
+              "method": "GET",
+              "operationId": "read-from-request.sprint-reviewConfirmationSprintReview",
+              "path": "/sprint-plans/{contractId}/sprint-review/confirmation",
+              "targetResource": "confirmation.sprint-review",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:contract",
+              "method": "GET",
+              "operationId": "readContractSprintPlan",
+              "path": "/sprint-plans/{contractId}",
+              "targetResource": "contract.sprint-plan",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:result",
+              "method": "GET",
+              "operationId": "readConfirmationSprintReview",
+              "path": "/sprint-review-confirmations/{sprintReviewConfirmationId}",
+              "targetResource": "confirmation.sprint-review",
+              "title": "读取资源详情"
+            }
+          ],
+          "state": "breached",
+          "terminal": true
+        }
+      ],
+      "transitions": []
+    }
+  ],
+  "roles": [
+    {
+      "entryRels": [
+        "ev:sign-sprint-plan",
+        "ev:sprint-plans"
+      ],
+      "label": "研发团队",
+      "operations": [
+        {
+          "halRel": "ev:confirm-backlog",
+          "method": "POST",
+          "operationId": "confirmConfirmationBacklog",
+          "path": "/sprint-plans/{contractId}/backlog/confirmation",
+          "resource": "confirmation.backlog"
+        },
+        {
+          "halRel": "ev:confirm-user-story",
+          "method": "POST",
+          "operationId": "confirmConfirmationUserStory",
+          "path": "/sprint-plans/{contractId}/user-stories",
+          "resource": "confirmation.user-story"
+        },
+        {
+          "halRel": "ev:confirmations",
+          "method": "GET",
+          "operationId": "listConfirmationUserStory",
+          "path": "/sprint-plans/{contractId}/user-stories",
+          "resource": "confirmation.user-story"
+        },
+        {
+          "halRel": "ev:sprint-plans",
+          "method": "GET",
+          "operationId": "listContractSprintPlan",
+          "path": "/sprint-plans",
+          "resource": "contract.sprint-plan"
+        },
+        {
+          "halRel": "ev:child-backlog",
+          "method": "GET",
+          "operationId": "read-from-contract.sprint-planRequestBacklog",
+          "path": "/sprint-plans/{contractId}/backlog",
+          "resource": "request.backlog"
+        },
+        {
+          "halRel": "ev:child-sprint-review",
+          "method": "GET",
+          "operationId": "read-from-contract.sprint-planRequestSprintReview",
+          "path": "/sprint-plans/{contractId}/sprint-review",
+          "resource": "request.sprint-review"
+        },
+        {
+          "halRel": "ev:confirmations",
+          "method": "GET",
+          "operationId": "read-from-request.backlogConfirmationBacklog",
+          "path": "/sprint-plans/{contractId}/backlog/confirmation",
+          "resource": "confirmation.backlog"
+        },
+        {
+          "halRel": "ev:confirmations",
+          "method": "GET",
+          "operationId": "read-from-request.sprint-reviewConfirmationSprintReview",
+          "path": "/sprint-plans/{contractId}/sprint-review/confirmation",
+          "resource": "confirmation.sprint-review"
+        },
+        {
+          "halRel": "ev:upstream",
+          "method": "GET",
+          "operationId": "readConfirmationBacklog",
+          "otherRels": [
+            "ev:result"
+          ],
+          "path": "/backlog-confirmations/{backlogConfirmationId}",
+          "resource": "confirmation.backlog"
+        },
+        {
+          "halRel": "ev:result",
+          "method": "GET",
+          "operationId": "readConfirmationSprintReview",
+          "path": "/sprint-review-confirmations/{sprintReviewConfirmationId}",
+          "resource": "confirmation.sprint-review"
+        },
+        {
+          "halRel": "ev:downstream",
+          "method": "GET",
+          "operationId": "readConfirmationUserStory",
+          "otherRels": [
+            "ev:result"
+          ],
+          "path": "/user-stories/{userStoryId}",
+          "resource": "confirmation.user-story"
+        },
+        {
+          "halRel": "ev:contract",
+          "method": "GET",
+          "operationId": "readContractSprintPlan",
+          "path": "/sprint-plans/{contractId}",
+          "resource": "contract.sprint-plan"
+        },
+        {
+          "halRel": "ev:request",
+          "method": "GET",
+          "operationId": "readRequestBacklog",
+          "path": "/backlog-requests/{backlogRequestId}",
+          "resource": "request.backlog"
+        },
+        {
+          "halRel": "ev:request",
+          "method": "GET",
+          "operationId": "readRequestSprintReview",
+          "path": "/sprint-review-requests/{sprintReviewRequestId}",
+          "resource": "request.sprint-review"
+        },
+        {
+          "halRel": "ev:request-sprint-review",
+          "method": "POST",
+          "operationId": "requestRequestSprintReview",
+          "path": "/sprint-plans/{contractId}/sprint-review",
+          "resource": "request.sprint-review"
+        },
+        {
+          "halRel": "ev:sign-sprint-plan",
+          "method": "POST",
+          "operationId": "signContractSprintPlan",
+          "path": "/sprint-plans",
+          "resource": "contract.sprint-plan"
+        }
+      ],
+      "resources": [
+        "confirmation.backlog",
+        "confirmation.sprint-review",
+        "confirmation.user-story",
+        "contract.sprint-plan",
+        "request.backlog",
+        "request.sprint-review"
+      ],
+      "roleRef": "6d80047d-f18e-5648-8a0e-ed97af2a7ca5"
+    },
+    {
+      "entryRels": [
+        "ev:sign-sprint-plan",
+        "ev:sprint-plans"
+      ],
+      "label": "产品负责人",
+      "operations": [
+        {
+          "halRel": "ev:confirm-sprint-review",
+          "method": "POST",
+          "operationId": "confirmConfirmationSprintReview",
+          "path": "/sprint-plans/{contractId}/sprint-review/confirmation",
+          "resource": "confirmation.sprint-review"
+        },
+        {
+          "halRel": "ev:confirmations",
+          "method": "GET",
+          "operationId": "listConfirmationUserStory",
+          "path": "/sprint-plans/{contractId}/user-stories",
+          "resource": "confirmation.user-story"
+        },
+        {
+          "halRel": "ev:sprint-plans",
+          "method": "GET",
+          "operationId": "listContractSprintPlan",
+          "path": "/sprint-plans",
+          "resource": "contract.sprint-plan"
+        },
+        {
+          "halRel": "ev:child-backlog",
+          "method": "GET",
+          "operationId": "read-from-contract.sprint-planRequestBacklog",
+          "path": "/sprint-plans/{contractId}/backlog",
+          "resource": "request.backlog"
+        },
+        {
+          "halRel": "ev:child-sprint-review",
+          "method": "GET",
+          "operationId": "read-from-contract.sprint-planRequestSprintReview",
+          "path": "/sprint-plans/{contractId}/sprint-review",
+          "resource": "request.sprint-review"
+        },
+        {
+          "halRel": "ev:confirmations",
+          "method": "GET",
+          "operationId": "read-from-request.backlogConfirmationBacklog",
+          "path": "/sprint-plans/{contractId}/backlog/confirmation",
+          "resource": "confirmation.backlog"
+        },
+        {
+          "halRel": "ev:confirmations",
+          "method": "GET",
+          "operationId": "read-from-request.sprint-reviewConfirmationSprintReview",
+          "path": "/sprint-plans/{contractId}/sprint-review/confirmation",
+          "resource": "confirmation.sprint-review"
+        },
+        {
+          "halRel": "ev:upstream",
+          "method": "GET",
+          "operationId": "readConfirmationBacklog",
+          "otherRels": [
+            "ev:result"
+          ],
+          "path": "/backlog-confirmations/{backlogConfirmationId}",
+          "resource": "confirmation.backlog"
+        },
+        {
+          "halRel": "ev:result",
+          "method": "GET",
+          "operationId": "readConfirmationSprintReview",
+          "path": "/sprint-review-confirmations/{sprintReviewConfirmationId}",
+          "resource": "confirmation.sprint-review"
+        },
+        {
+          "halRel": "ev:downstream",
+          "method": "GET",
+          "operationId": "readConfirmationUserStory",
+          "otherRels": [
+            "ev:result"
+          ],
+          "path": "/user-stories/{userStoryId}",
+          "resource": "confirmation.user-story"
+        },
+        {
+          "halRel": "ev:contract",
+          "method": "GET",
+          "operationId": "readContractSprintPlan",
+          "path": "/sprint-plans/{contractId}",
+          "resource": "contract.sprint-plan"
+        },
+        {
+          "halRel": "ev:request",
+          "method": "GET",
+          "operationId": "readRequestBacklog",
+          "path": "/backlog-requests/{backlogRequestId}",
+          "resource": "request.backlog"
+        },
+        {
+          "halRel": "ev:request",
+          "method": "GET",
+          "operationId": "readRequestSprintReview",
+          "path": "/sprint-review-requests/{sprintReviewRequestId}",
+          "resource": "request.sprint-review"
+        },
+        {
+          "halRel": "ev:request-backlog",
+          "method": "POST",
+          "operationId": "requestRequestBacklog",
+          "path": "/sprint-plans/{contractId}/backlog",
+          "resource": "request.backlog"
+        },
+        {
+          "halRel": "ev:sign-sprint-plan",
+          "method": "POST",
+          "operationId": "signContractSprintPlan",
+          "path": "/sprint-plans",
+          "resource": "contract.sprint-plan"
+        }
+      ],
+      "resources": [
+        "confirmation.backlog",
+        "confirmation.sprint-review",
+        "confirmation.user-story",
+        "contract.sprint-plan",
+        "request.backlog",
+        "request.sprint-review"
+      ],
+      "roleRef": "72f5ec6e-678d-5ec2-b2a5-74d1260cf7db"
+    }
+  ]
+}

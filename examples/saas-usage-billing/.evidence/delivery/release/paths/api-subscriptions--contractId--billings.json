@@ -221,6 +221,7 @@
             "properties": {
               "cycle": {
                 "description": "用量账期",
+                "title": "用量账期",
                 "type": "string"
               }
             },

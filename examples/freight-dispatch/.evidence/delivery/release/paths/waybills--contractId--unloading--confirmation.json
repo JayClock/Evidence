@@ -273,6 +273,7 @@
             "properties": {
               "seal_id": {
                 "description": "卸货核验的封签号",
+                "title": "卸货核验的封签号",
                 "type": "string"
               }
             },

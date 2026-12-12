@@ -31,8 +31,9 @@ vars:post-response {
   address_1_1_1: res.body?._links?.["ev:request-incident-registration"]
   address_1_1_2: res.body?._links?.["ev:request-claim"]
   address_1_1_3: res.body?._links?.["ev:request-loss-verification"]
-  address_1_1_4: res.getHeader("location")
+  address_1_1_4: res.headers.location
   identity_1_1: res.body?.id
+  collection_1_1: req.getUrl()
 }
 
 assert {

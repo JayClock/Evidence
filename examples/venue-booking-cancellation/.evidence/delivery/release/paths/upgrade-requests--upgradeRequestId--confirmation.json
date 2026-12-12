@@ -266,6 +266,7 @@
             "properties": {
               "replacement_slot": {
                 "description": "替换档期编号",
+                "title": "替换档期编号",
                 "type": "string"
               }
             },

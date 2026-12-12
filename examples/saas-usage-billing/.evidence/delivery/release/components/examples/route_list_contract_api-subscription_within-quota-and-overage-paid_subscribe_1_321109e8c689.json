@@ -22,12 +22,8 @@
             }
           },
           "id": "within-quota-and-overage-paid-subscribe",
-          "included": 100,
-          "limit": 500,
           "plan": "api-standard",
-          "signed_at": "2026-09-01T09:00:00Z",
-          "tier_one_rate": 2,
-          "tier_two_rate": 4
+          "signed_at": "2026-09-01T09:00:00Z"
         }
       ]
     },

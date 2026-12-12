@@ -278,6 +278,7 @@
             "properties": {
               "crew_code": {
                 "description": "进场班组编号",
+                "title": "进场班组编号",
                 "type": "string"
               }
             },

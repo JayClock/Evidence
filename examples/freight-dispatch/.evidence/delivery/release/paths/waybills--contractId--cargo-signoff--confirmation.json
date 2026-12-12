@@ -273,6 +273,7 @@
             "properties": {
               "seal_id": {
                 "description": "货主签收的封签号",
+                "title": "货主签收的封签号",
                 "type": "string"
               }
             },

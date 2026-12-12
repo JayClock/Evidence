@@ -21,10 +21,8 @@
               "href": "/"
             }
           },
-          "destination": "杭州",
           "expired_at": "2026-08-02T09:00:00Z",
           "id": "on-time-settlement-post-load",
-          "origin": "宁波",
           "started_at": "2026-08-01T09:00:00Z"
         }
       ]

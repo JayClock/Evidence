@@ -23,7 +23,6 @@
           },
           "expired_at": "2026-09-04T10:00:00Z",
           "id": "rejected-and-reconsidered-claim-first-review",
-          "reconsideration": false,
           "started_at": "2026-09-03T10:00:00Z"
         }
       ]

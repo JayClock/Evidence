@@ -273,6 +273,7 @@
             "properties": {
               "invoice_number": {
                 "description": "发票号码",
+                "title": "发票号码",
                 "type": "string"
               }
             },

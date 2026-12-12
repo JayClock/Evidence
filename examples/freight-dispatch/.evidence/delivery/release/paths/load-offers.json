@@ -205,10 +205,12 @@
             "properties": {
               "destination": {
                 "description": "卸货地",
+                "title": "卸货地",
                 "type": "string"
               },
               "origin": {
                 "description": "装货地",
+                "title": "装货地",
                 "type": "string"
               }
             },

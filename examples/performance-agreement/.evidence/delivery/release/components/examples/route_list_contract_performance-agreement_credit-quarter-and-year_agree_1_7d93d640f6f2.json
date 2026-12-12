@@ -21,15 +21,7 @@
               "href": "/"
             }
           },
-          "annual_deadline": "2026-12-31T23:59:00Z",
-          "fiscal_year": 2026,
           "id": "credit-quarter-and-year-agree",
-          "quarter_deadlines": [
-            "2026-03-31T23:59:00Z",
-            "2026-06-30T23:59:00Z",
-            "2026-09-30T23:59:00Z",
-            "2026-12-31T23:59:00Z"
-          ],
           "signed_at": "2026-01-01T09:00:00Z"
         }
       ]

@@ -227,6 +227,7 @@
             "properties": {
               "story_key": {
                 "description": "用户故事编号",
+                "title": "用户故事编号",
                 "type": "string"
               }
             },

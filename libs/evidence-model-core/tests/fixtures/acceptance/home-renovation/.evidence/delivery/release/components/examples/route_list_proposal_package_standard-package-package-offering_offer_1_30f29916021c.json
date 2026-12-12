@@ -24,8 +24,7 @@
           "expired_at": "2026-04-08T09:00:00Z",
           "id": "standard-package-offer",
           "package_code": "standard-flat",
-          "started_at": "2026-04-01T09:00:00Z",
-          "work_scope": "整屋基础装修"
+          "started_at": "2026-04-01T09:00:00Z"
         }
       ]
     },

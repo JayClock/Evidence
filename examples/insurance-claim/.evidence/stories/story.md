@@ -10,6 +10,8 @@
 
 ## 单次事故财产保单
 
+<a id="story-approved-claim-payout"></a>
+
 ### 核赔通过，按保额封顶打款
 
 **业务目标**：逐步核对核赔通过，按保额封顶打款中的单据流转、经办责任与履约依据。
@@ -17,6 +19,8 @@
 #### 1. 申请理赔方签署《单次事故财产保单》
 
 2026年9月1日 09:00 UTC · 申请理赔方（被保险企业） → 核赔员（保险公司）
+
+[`signContractCoverage`](../delivery/release/paths/coverages.json#/post) · `ev:sign-coverage`
 
 签发财产保险单：免赔 500 元，赔付比例 80%，单次赔付封顶 5000 元。
 
@@ -34,6 +38,8 @@
 
 2026年9月2日 09:00 UTC · 申请理赔方（被保险企业） → 核赔员（保险公司）
 
+[`requestRequestIncidentRegistration`](../delivery/release/paths/coverages--contractId--incident-registration.json#/post) · `ev:request-incident-registration`
+
 - **承接第 1 步**：申请理赔方签署《单次事故财产保单》
 
 申请人提交事故报案。
@@ -48,6 +54,8 @@
 #### 3. 核赔员确认《报案凭证回执》
 
 2026年9月2日 10:00 UTC · 核赔员（保险公司） → 申请理赔方（被保险企业）
+
+[`confirmConfirmationIncidentRegistration`](../delivery/release/paths/coverages--contractId--incident-registration--confirmation.json#/post) · `ev:confirm-incident-registration`
 
 - **承接第 2 步**：申请理赔方发起《事故报案登记申请》
 
@@ -66,6 +74,8 @@
 
 2026年9月2日 11:00 UTC · 申请理赔方（被保险企业） → 核赔员（保险公司）
 
+[`requestRequestClaim`](../delivery/release/paths/coverages--contractId--claim.json#/post) · `ev:request-claim`
+
 - **承接第 3 步**：核赔员确认《报案凭证回执》
 
 申请人为这次事故提交理赔申请。
@@ -82,6 +92,8 @@
 
 2026年9月2日 12:00 UTC · 核赔员（保险公司） → 申请理赔方（被保险企业）
 
+[`confirmConfirmationClaimIntake`](../delivery/release/paths/coverages--contractId--claim--confirmation.json#/post) · `ev:confirm-claim-intake`
+
 - **承接第 4 步**：申请理赔方发起《理赔申请》
 
 保险公司确认受理，同一保单只允许受理本次事故。
@@ -95,6 +107,8 @@
 #### 6. 申请理赔方发起《定损核验申请》
 
 2026年9月3日 09:00 UTC · 申请理赔方（被保险企业） → 核赔员（保险公司）
+
+[`requestRequestLossVerification`](../delivery/release/paths/coverages--contractId--loss-verification.json#/post) · `ev:request-loss-verification`
 
 - **承接第 1 步**：申请理赔方签署《单次事故财产保单》
 
@@ -110,6 +124,8 @@
 #### 7. 核赔员确认《独立定损核验回执》
 
 2026年9月3日 09:00 UTC · 核赔员（保险公司） → 申请理赔方（被保险企业）
+
+[`confirmConfirmationLossVerification`](../delivery/release/paths/coverages--contractId--loss-verification--confirmation.json#/post) · `ev:confirm-loss-verification`
 
 - **承接第 6 步**：申请理赔方发起《定损核验申请》
 
@@ -129,6 +145,8 @@
 
 2026年9月4日 09:00 UTC · 核赔员（保险公司） → 申请理赔方（被保险企业）
 
+[`requestRequestInvoiceVerification`](../delivery/release/paths/coverages--contractId--invoice-verification.json#/post) · `ev:request-invoice-verification`
+
 - **承接第 1 步**：申请理赔方签署《单次事故财产保单》
 
 核赔员要求提交维修票据。
@@ -143,6 +161,8 @@
 #### 9. 申请理赔方确认《维修票据核验回执》
 
 2026年9月4日 09:00 UTC · 申请理赔方（被保险企业） → 核赔员（保险公司）
+
+[`confirmConfirmationInvoiceVerification`](../delivery/release/paths/coverages--contractId--invoice-verification--confirmation.json#/post) · `ev:confirm-invoice-verification`
 
 - **承接第 8 步**：核赔员发起《维修票据核验申请》
 
@@ -162,6 +182,8 @@
 
 2026年9月4日 10:00 UTC · 申请理赔方（被保险企业） → 核赔员（保险公司）
 
+[`requestRequestAssessment`](../delivery/release/paths/coverages--contractId--assessments.json#/post) · `ev:request-assessment`
+
 - **承接第 5 步**：核赔员确认《理赔受理回执》
 - **承接第 7 步**：核赔员确认《独立定损核验回执》
 - **承接第 9 步**：申请理赔方确认《维修票据核验回执》
@@ -180,6 +202,8 @@
 
 2026年9月5日 09:00 UTC · 核赔员（保险公司） → 申请理赔方（被保险企业）
 
+[`confirmConfirmationDecision`](../delivery/release/paths/assessments--assessmentId--confirmation.json#/post) · `ev:confirm-decision`
+
 - **承接第 10 步**：申请理赔方发起《核赔审查申请》
 
 按较低的 8000 元核定，扣 500 元免赔后按 80% 计 6000 元，最终封顶 5000 元。
@@ -197,6 +221,8 @@
 
 2026年9月6日 09:00 UTC · 申请理赔方（被保险企业） → 核赔员（保险公司）
 
+[`requestRequestPayout`](../delivery/release/paths/coverages--contractId--payout.json#/post) · `ev:request-payout`
+
 - **承接第 5 步**：核赔员确认《理赔受理回执》
 - **承接第 11 步**：核赔员确认《核赔决定书》
 
@@ -213,6 +239,8 @@
 
 2026年9月6日 10:00 UTC · 核赔员（保险公司） → 申请理赔方（被保险企业）
 
+[`confirmConfirmationPayout`](../delivery/release/paths/coverages--contractId--payout--confirmation.json#/post) · `ev:confirm-payout`
+
 - **承接第 12 步**：申请理赔方发起《理赔打款申请》
 
 核赔员记录财务打款流水，到账金额与核准赔付相符。
@@ -223,6 +251,8 @@
 - 确认时间：2026年9月6日 10:00 UTC
 - 实际赔付（分）：500000（按「赔款不得超过核准赔付额」自动核算）
 
+<a id="story-rejected-and-reconsidered-claim"></a>
+
 ### 初核拒赔，补足票据后复议打款
 
 **业务目标**：逐步核对初核拒赔，补足票据后复议打款中的单据流转、经办责任与履约依据。
@@ -230,6 +260,8 @@
 #### 1. 申请理赔方签署《单次事故财产保单》
 
 2026年9月1日 09:00 UTC · 申请理赔方（被保险企业） → 核赔员（保险公司）
+
+[`signContractCoverage`](../delivery/release/paths/coverages.json#/post) · `ev:sign-coverage`
 
 签发财产保险单：免赔 500 元，赔付比例 80%，单次赔付封顶 5000 元。
 
@@ -247,6 +279,8 @@
 
 2026年9月2日 09:00 UTC · 申请理赔方（被保险企业） → 核赔员（保险公司）
 
+[`requestRequestIncidentRegistration`](../delivery/release/paths/coverages--contractId--incident-registration.json#/post) · `ev:request-incident-registration`
+
 - **承接第 1 步**：申请理赔方签署《单次事故财产保单》
 
 申请人提交事故报案。
@@ -261,6 +295,8 @@
 #### 3. 核赔员确认《报案凭证回执》
 
 2026年9月2日 10:00 UTC · 核赔员（保险公司） → 申请理赔方（被保险企业）
+
+[`confirmConfirmationIncidentRegistration`](../delivery/release/paths/coverages--contractId--incident-registration--confirmation.json#/post) · `ev:confirm-incident-registration`
 
 - **承接第 2 步**：申请理赔方发起《事故报案登记申请》
 
@@ -279,6 +315,8 @@
 
 2026年9月2日 11:00 UTC · 申请理赔方（被保险企业） → 核赔员（保险公司）
 
+[`requestRequestClaim`](../delivery/release/paths/coverages--contractId--claim.json#/post) · `ev:request-claim`
+
 - **承接第 3 步**：核赔员确认《报案凭证回执》
 
 申请人为这次事故提交理赔申请。
@@ -295,6 +333,8 @@
 
 2026年9月2日 12:00 UTC · 核赔员（保险公司） → 申请理赔方（被保险企业）
 
+[`confirmConfirmationClaimIntake`](../delivery/release/paths/coverages--contractId--claim--confirmation.json#/post) · `ev:confirm-claim-intake`
+
 - **承接第 4 步**：申请理赔方发起《理赔申请》
 
 保险公司确认受理，同一保单只允许受理本次事故。
@@ -308,6 +348,8 @@
 #### 6. 申请理赔方发起《定损核验申请》
 
 2026年9月3日 09:00 UTC · 申请理赔方（被保险企业） → 核赔员（保险公司）
+
+[`requestRequestLossVerification`](../delivery/release/paths/coverages--contractId--loss-verification.json#/post) · `ev:request-loss-verification`
 
 - **承接第 1 步**：申请理赔方签署《单次事故财产保单》
 
@@ -323,6 +365,8 @@
 #### 7. 核赔员确认《独立定损核验回执》
 
 2026年9月3日 09:00 UTC · 核赔员（保险公司） → 申请理赔方（被保险企业）
+
+[`confirmConfirmationLossVerification`](../delivery/release/paths/coverages--contractId--loss-verification--confirmation.json#/post) · `ev:confirm-loss-verification`
 
 - **承接第 6 步**：申请理赔方发起《定损核验申请》
 
@@ -342,6 +386,8 @@
 
 2026年9月3日 10:00 UTC · 申请理赔方（被保险企业） → 核赔员（保险公司）
 
+[`requestRequestAssessment`](../delivery/release/paths/coverages--contractId--assessments.json#/post) · `ev:request-assessment`
+
 - **承接第 5 步**：核赔员确认《理赔受理回执》
 - **承接第 7 步**：核赔员确认《独立定损核验回执》
 
@@ -358,6 +404,8 @@
 #### 9. 核赔员确认《核赔决定书》
 
 2026年9月3日 11:00 UTC · 核赔员（保险公司） → 申请理赔方（被保险企业）
+
+[`confirmConfirmationDecision`](../delivery/release/paths/assessments--assessmentId--confirmation.json#/post) · `ev:confirm-decision`
 
 - **承接第 8 步**：申请理赔方发起《核赔审查申请》
 
@@ -376,6 +424,8 @@
 
 2026年9月4日 09:00 UTC · 核赔员（保险公司） → 申请理赔方（被保险企业）
 
+[`requestRequestInvoiceVerification`](../delivery/release/paths/coverages--contractId--invoice-verification.json#/post) · `ev:request-invoice-verification`
+
 - **承接第 1 步**：申请理赔方签署《单次事故财产保单》
 
 核赔员要求提交维修票据。
@@ -390,6 +440,8 @@
 #### 11. 申请理赔方确认《维修票据核验回执》
 
 2026年9月4日 09:00 UTC · 申请理赔方（被保险企业） → 核赔员（保险公司）
+
+[`confirmConfirmationInvoiceVerification`](../delivery/release/paths/coverages--contractId--invoice-verification--confirmation.json#/post) · `ev:confirm-invoice-verification`
 
 - **承接第 10 步**：核赔员发起《维修票据核验申请》
 
@@ -408,6 +460,8 @@
 #### 12. 申请理赔方发起《核赔审查申请》
 
 2026年9月4日 10:00 UTC · 申请理赔方（被保险企业） → 核赔员（保险公司）
+
+[`requestRequestAssessment`](../delivery/release/paths/coverages--contractId--assessments.json#/post) · `ev:request-assessment`
 
 - **承接第 5 步**：核赔员确认《理赔受理回执》
 - **承接第 7 步**：核赔员确认《独立定损核验回执》
@@ -428,6 +482,8 @@
 
 2026年9月5日 09:00 UTC · 核赔员（保险公司） → 申请理赔方（被保险企业）
 
+[`confirmConfirmationDecision`](../delivery/release/paths/assessments--assessmentId--confirmation.json#/post) · `ev:confirm-decision`
+
 - **承接第 12 步**：申请理赔方发起《核赔审查申请》
 
 核赔员按 4000 元票据、500 元免赔和 80% 的比例核准赔付 2800 元。
@@ -445,6 +501,8 @@
 
 2026年9月6日 09:00 UTC · 申请理赔方（被保险企业） → 核赔员（保险公司）
 
+[`requestRequestPayout`](../delivery/release/paths/coverages--contractId--payout.json#/post) · `ev:request-payout`
+
 - **承接第 5 步**：核赔员确认《理赔受理回执》
 - **承接第 13 步**：核赔员确认《核赔决定书》
 
@@ -460,6 +518,8 @@
 #### 15. 核赔员确认《赔款到账回执》
 
 2026年9月6日 10:00 UTC · 核赔员（保险公司） → 申请理赔方（被保险企业）
+
+[`confirmConfirmationPayout`](../delivery/release/paths/coverages--contractId--payout--confirmation.json#/post) · `ev:confirm-payout`
 
 - **承接第 14 步**：申请理赔方发起《理赔打款申请》
 

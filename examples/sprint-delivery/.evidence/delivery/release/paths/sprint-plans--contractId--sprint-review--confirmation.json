@@ -266,8 +266,7 @@
             "properties": {
               "accepted_count": {
                 "description": "验收通过的故事数",
-                "maximum": 9007199254740991,
-                "minimum": -9007199254740991,
+                "title": "验收通过的故事数",
                 "type": "integer"
               }
             },

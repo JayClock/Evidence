@@ -97,27 +97,27 @@
     },
     "charge_minor": {
       "description": "退改扣款（分）",
-      "maximum": 9007199254740991,
-      "minimum": -9007199254740991,
       "readOnly": true,
+      "title": "退改扣款（分）",
       "type": "integer"
     },
     "confirmed_at": {
       "description": "确认时间",
       "format": "date-time",
       "readOnly": true,
+      "title": "确认时间",
       "type": "string"
     },
     "id": {
       "description": "凭证编号",
       "readOnly": true,
+      "title": "凭证编号",
       "type": "string"
     },
     "refund_minor": {
       "description": "退回押金（分）",
-      "maximum": 9007199254740991,
-      "minimum": -9007199254740991,
       "readOnly": true,
+      "title": "退回押金（分）",
       "type": "integer"
     }
   },

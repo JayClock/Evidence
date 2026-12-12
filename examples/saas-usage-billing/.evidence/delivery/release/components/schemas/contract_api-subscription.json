@@ -35,42 +35,41 @@
     "id": {
       "description": "凭证编号",
       "readOnly": true,
+      "title": "凭证编号",
       "type": "string"
     },
     "included": {
       "description": "账期基础额度",
-      "maximum": 9007199254740991,
-      "minimum": -9007199254740991,
+      "title": "账期基础额度",
       "type": "integer"
     },
     "limit": {
       "description": "账期用量硬上限",
-      "maximum": 9007199254740991,
-      "minimum": -9007199254740991,
+      "title": "账期用量硬上限",
       "type": "integer"
     },
     "plan": {
       "description": "套餐编码",
+      "title": "套餐编码",
       "type": "string"
     },
     "signed_at": {
       "description": "签订时间",
       "format": "date-time",
       "readOnly": true,
+      "title": "签订时间",
       "type": "string"
     },
     "tier_one_rate": {
       "description": "超额首档单价（分）",
-      "maximum": 9007199254740991,
-      "minimum": -9007199254740991,
       "readOnly": true,
+      "title": "超额首档单价（分）",
       "type": "integer"
     },
     "tier_two_rate": {
       "description": "超额次档单价（分）",
-      "maximum": 9007199254740991,
-      "minimum": -9007199254740991,
       "readOnly": true,
+      "title": "超额次档单价（分）",
       "type": "integer"
     }
   },

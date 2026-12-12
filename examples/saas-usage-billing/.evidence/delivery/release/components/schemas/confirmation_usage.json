@@ -55,21 +55,23 @@
       "description": "确认时间",
       "format": "date-time",
       "readOnly": true,
+      "title": "确认时间",
       "type": "string"
     },
     "cycle": {
       "description": "用量账期",
+      "title": "用量账期",
       "type": "string"
     },
     "id": {
       "description": "凭证编号",
       "readOnly": true,
+      "title": "凭证编号",
       "type": "string"
     },
     "units": {
       "description": "实际消耗单位",
-      "maximum": 9007199254740991,
-      "minimum": -9007199254740991,
+      "title": "实际消耗单位",
       "type": "integer"
     }
   },

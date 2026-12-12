@@ -32,6 +32,7 @@ vars:post-response {
   address_2_1_2: res.body?._links?.["ev:request-billing"]
   address_2_1_3: res.body?._links?.["ev:request-arrears"]
   identity_2_1: res.body?.id
+  collection_2_1: req.getUrl()
 }
 
 assert {

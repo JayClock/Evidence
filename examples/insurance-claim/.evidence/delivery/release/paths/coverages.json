@@ -210,18 +210,17 @@
             "properties": {
               "deductible_minor": {
                 "description": "免赔额（分）",
-                "maximum": 9007199254740991,
-                "minimum": -9007199254740991,
+                "title": "免赔额（分）",
                 "type": "integer"
               },
               "limit_minor": {
                 "description": "本次赔付上限（分）",
-                "maximum": 9007199254740991,
-                "minimum": -9007199254740991,
+                "title": "本次赔付上限（分）",
                 "type": "integer"
               },
               "product": {
                 "description": "险种代码",
+                "title": "险种代码",
                 "type": "string"
               }
             },

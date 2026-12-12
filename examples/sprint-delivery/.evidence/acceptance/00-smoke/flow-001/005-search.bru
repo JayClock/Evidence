@@ -27,6 +27,7 @@ vars:post-response {
   address_1_5: req.getUrl()
   address_1_5_1: res.body?._links?.["ev:request-sprint-review"]
   identity_1_5: res.body?.id
+  collection_1_5: req.getUrl()
 }
 
 assert {

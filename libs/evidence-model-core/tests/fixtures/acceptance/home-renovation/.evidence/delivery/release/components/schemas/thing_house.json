@@ -30,11 +30,13 @@
     "address": {
       "description": "房屋地址",
       "readOnly": true,
+      "title": "房屋地址",
       "type": "string"
     },
     "id": {
       "description": "房屋编号",
       "readOnly": true,
+      "title": "房屋编号",
       "type": "string"
     }
   },

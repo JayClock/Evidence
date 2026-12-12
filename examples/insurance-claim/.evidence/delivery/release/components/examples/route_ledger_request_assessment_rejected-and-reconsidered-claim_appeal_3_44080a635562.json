@@ -23,7 +23,6 @@
           },
           "expired_at": "2026-09-05T10:00:00Z",
           "id": "rejected-and-reconsidered-claim-appeal",
-          "reconsideration": true,
           "started_at": "2026-09-04T10:00:00Z"
         }
       ]

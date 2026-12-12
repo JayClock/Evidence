@@ -32,34 +32,33 @@
     },
     "amount_minor": {
       "description": "超额费用（分）",
-      "maximum": 9007199254740991,
-      "minimum": -9007199254740991,
       "readOnly": true,
+      "title": "超额费用（分）",
       "type": "integer"
     },
     "confirmed_at": {
       "description": "确认时间",
       "format": "date-time",
       "readOnly": true,
+      "title": "确认时间",
       "type": "string"
     },
     "id": {
       "description": "凭证编号",
       "readOnly": true,
+      "title": "凭证编号",
       "type": "string"
     },
     "overage_units": {
       "description": "超出基础额度的用量",
-      "maximum": 9007199254740991,
-      "minimum": -9007199254740991,
       "readOnly": true,
+      "title": "超出基础额度的用量",
       "type": "integer"
     },
     "total_units": {
       "description": "已核销的实际用量",
-      "maximum": 9007199254740991,
-      "minimum": -9007199254740991,
       "readOnly": true,
+      "title": "已核销的实际用量",
       "type": "integer"
     }
   },

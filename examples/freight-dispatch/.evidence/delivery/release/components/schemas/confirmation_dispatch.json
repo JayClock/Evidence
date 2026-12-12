@@ -32,16 +32,19 @@
       "description": "确认时间",
       "format": "date-time",
       "readOnly": true,
+      "title": "确认时间",
       "type": "string"
     },
     "dispatch_id": {
       "description": "平台派车流水号",
       "readOnly": true,
+      "title": "平台派车流水号",
       "type": "string"
     },
     "id": {
       "description": "凭证编号",
       "readOnly": true,
+      "title": "凭证编号",
       "type": "string"
     }
   },

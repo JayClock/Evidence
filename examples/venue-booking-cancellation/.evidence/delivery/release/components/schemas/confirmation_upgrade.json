@@ -31,24 +31,26 @@
     },
     "compensation_minor": {
       "description": "差价赔付（分）",
-      "maximum": 9007199254740991,
-      "minimum": -9007199254740991,
       "readOnly": true,
+      "title": "差价赔付（分）",
       "type": "integer"
     },
     "confirmed_at": {
       "description": "确认时间",
       "format": "date-time",
       "readOnly": true,
+      "title": "确认时间",
       "type": "string"
     },
     "id": {
       "description": "凭证编号",
       "readOnly": true,
+      "title": "凭证编号",
       "type": "string"
     },
     "replacement_slot": {
       "description": "替换档期编号",
+      "title": "替换档期编号",
       "type": "string"
     }
   },

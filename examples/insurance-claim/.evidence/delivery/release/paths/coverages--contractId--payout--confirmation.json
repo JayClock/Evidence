@@ -272,6 +272,7 @@
             "properties": {
               "transfer_ref": {
                 "description": "打款流水号",
+                "title": "打款流水号",
                 "type": "string"
               }
             },

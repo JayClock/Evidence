@@ -23,8 +23,7 @@
           },
           "backlog_id": "complete-sprint-stories-committed",
           "confirmed_at": "2026-05-13T12:00:00Z",
-          "id": "complete-sprint-stories-save",
-          "story_key": "SAVE-08"
+          "id": "complete-sprint-stories-save"
         }
       ]
     },

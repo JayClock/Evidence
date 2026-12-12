@@ -233,12 +233,13 @@
             "properties": {
               "cycle": {
                 "description": "用量账期",
+                "title": "用量账期",
                 "type": "string"
               },
               "units": {
                 "description": "申请用量",
-                "maximum": 9007199254740991,
-                "minimum": -9007199254740991,
+                "minimum": 1,
+                "title": "申请用量",
                 "type": "integer"
               }
             },

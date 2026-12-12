@@ -183,8 +183,7 @@
             "properties": {
               "required_count": {
                 "description": "年度考核期内须完成并登记签约凭证的不同商机数",
-                "maximum": 9007199254740991,
-                "minimum": -9007199254740991,
+                "title": "年度签约目标数",
                 "type": "integer"
               }
             },

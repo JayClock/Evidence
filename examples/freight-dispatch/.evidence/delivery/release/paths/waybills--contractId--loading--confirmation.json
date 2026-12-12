@@ -267,6 +267,7 @@
             "properties": {
               "seal_id": {
                 "description": "装货封签号",
+                "title": "装货封签号",
                 "type": "string"
               }
             },

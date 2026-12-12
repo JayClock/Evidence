@@ -272,14 +272,17 @@
             "properties": {
               "accident_code": {
                 "description": "事故编号",
+                "title": "事故编号",
                 "type": "string"
               },
               "proof_ref": {
                 "description": "外部材料编号",
+                "title": "外部材料编号",
                 "type": "string"
               },
               "reporter": {
                 "description": "报案机关或当事人",
+                "title": "报案机关或当事人",
                 "type": "string"
               }
             },

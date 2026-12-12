@@ -9,6 +9,8 @@
 
 ## 研发迭代交付
 
+<a id="story-complete-sprint-stories"></a>
+
 ### 一次认领清单，交付两个用户故事
 
 **业务目标**：逐步核对一次认领清单，交付两个用户故事中的单据流转、经办责任与履约依据。
@@ -16,6 +18,8 @@
 #### 1. 产品负责人签署《迭代计划》
 
 2026年5月4日 09:00 UTC · 产品负责人（产品经理） → 研发团队（工程小组）
+
+[`signContractSprintPlan`](../delivery/release/paths/sprint-plans.json#/post) · `ev:sign-sprint-plan`
 
 产品负责人（产品经理）与研发团队（工程小组）在5月4日 09:00（UTC）签署《迭代计划》。双方将这轮迭代登记为 SPR\-12。
 
@@ -29,6 +33,8 @@
 #### 2. 产品负责人提交《代办清单申请》
 
 2026年5月4日 10:00 UTC · 产品负责人（产品经理） → 研发团队（工程小组）
+
+[`requestRequestBacklog`](../delivery/release/paths/sprint-plans--contractId--backlog.json#/post) · `ev:request-backlog`
 
 - **承接第 1 步**：产品负责人签署《迭代计划》
 
@@ -46,6 +52,8 @@
 
 2026年5月4日 11:00 UTC · 研发团队（工程小组） → 产品负责人（产品经理）
 
+[`confirmConfirmationBacklog`](../delivery/release/paths/sprint-plans--contractId--backlog--confirmation.json#/post) · `ev:confirm-backlog`
+
 - **承接第 2 步**：产品负责人提交《代办清单申请》
 
 研发团队向产品负责人签发《代办清单确认》，认领《代办清单申请》中列出的工作。团队本轮承接两个用户故事。
@@ -60,6 +68,8 @@
 #### 4. 研发团队登记《用户故事确认》
 
 2026年5月9日 12:00 UTC · 研发团队（工程小组） → 产品负责人（产品经理）
+
+[`confirmConfirmationUserStory`](../delivery/release/paths/sprint-plans--contractId--user-stories.json#/post) · `ev:confirm-user-story`
 
 - **承接第 3 步**：研发团队签发《代办清单确认》
 
@@ -77,6 +87,8 @@
 
 2026年5月13日 12:00 UTC · 研发团队（工程小组） → 产品负责人（产品经理）
 
+[`confirmConfirmationUserStory`](../delivery/release/paths/sprint-plans--contractId--user-stories.json#/post) · `ev:confirm-user-story`
+
 - **承接第 3 步**：研发团队签发《代办清单确认》
 
 研发团队向产品负责人登记《用户故事确认》，确认 SAVE\-08 已完成。这条完成记录引用了团队认领的《代办清单确认》。
@@ -93,6 +105,8 @@
 
 2026年5月14日 10:00 UTC · 研发团队（工程小组） → 产品负责人（产品经理）
 
+[`requestRequestSprintReview`](../delivery/release/paths/sprint-plans--contractId--sprint-review.json#/post) · `ev:request-sprint-review`
+
 - **承接第 4 步**：研发团队登记《用户故事确认》
 - **承接第 5 步**：研发团队登记《用户故事确认》
 
@@ -108,6 +122,8 @@
 #### 7. 产品负责人出具《验收评审确认》
 
 2026年5月14日 11:00 UTC · 产品负责人（产品经理） → 研发团队（工程小组）
+
+[`confirmConfirmationSprintReview`](../delivery/release/paths/sprint-plans--contractId--sprint-review--confirmation.json#/post) · `ev:confirm-sprint-review`
 
 - **承接第 6 步**：研发团队提交《验收评审申请》
 

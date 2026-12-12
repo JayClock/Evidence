@@ -189,6 +189,7 @@
             "properties": {
               "accident_code": {
                 "description": "事故编号",
+                "title": "事故编号",
                 "type": "string"
               }
             },

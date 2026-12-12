@@ -10,20 +10,17 @@
 
 ## 企业用量订阅
 
+<a id="story-delinquent-suspend-and-restore"></a>
+
 ### 欠费冻结，原账单补缴后恢复
-
-<details>
-<summary>前置事实摘要</summary>
-
-- 聚合基础额度与两档超额费并完成缴费 · 账单付款申请
-
-</details>
 
 **业务目标**：逐步核对欠费冻结，原账单补缴后恢复中的单据流转、经办责任与履约依据。
 
 #### 1. 计费服务方发起《欠费冻结通知》
 
 2026年10月1日 12:00 UTC · 计费服务方（接口服务商） → 订阅客户（企业客户）
+
+[`branch-relation.request.suspension-request.usage-paymentRequestSuspension`](../delivery/release/paths/api-subscriptions--contractId--usage-payment--compensations--suspension.json#/post) · `ev:compensate-suspension`
 
 
 付款窗口已过且未到账，进入欠费冻结。
@@ -39,6 +36,8 @@
 
 2026年10月1日 13:00 UTC · 订阅客户（企业客户） → 计费服务方（接口服务商）
 
+[`confirmConfirmationSuspension`](../delivery/release/paths/suspension-requests--suspensionRequestId--confirmation.json#/post) · `ev:confirm-suspension`
+
 - **承接第 1 步**：计费服务方发起《欠费冻结通知》
 
 登记冻结回执，此时拒绝新额度申请。
@@ -50,6 +49,8 @@
 #### 3. 订阅客户发起《补缴申请》
 
 2026年10月2日 09:00 UTC · 订阅客户（企业客户） → 计费服务方（接口服务商）
+
+[`requestRequestArrears`](../delivery/release/paths/api-subscriptions--contractId--arrears.json#/post) · `ev:request-arrears`
 
 - **承接第 1 步**：计费服务方发起《欠费冻结通知》
 
@@ -66,6 +67,8 @@
 
 2026年10月2日 10:00 UTC · 计费服务方（接口服务商） → 订阅客户（企业客户）
 
+[`confirmConfirmationArrears`](../delivery/release/paths/api-subscriptions--contractId--arrears--confirmation--arrears.json#/post) · `ev:confirm-arrears`
+
 - **承接第 3 步**：订阅客户发起《补缴申请》
 
 计费服务确认补缴到账。
@@ -81,6 +84,8 @@
 
 2026年10月2日 11:00 UTC · 计费服务方（接口服务商） → 订阅客户（企业客户）
 
+[`confirmConfirmationRestoration`](../delivery/release/paths/api-subscriptions--contractId--arrears--confirmation--restoration.json#/post) · `ev:confirm-restoration`
+
 - **承接第 4 步**：计费服务方确认《补缴到账回执》
 
 计费服务签发恢复回执。
@@ -95,6 +100,8 @@
 
 2026年10月3日 09:00 UTC · 订阅客户（企业客户） → 计费服务方（接口服务商）
 
+[`requestRequestUsageGrant`](../delivery/release/paths/api-subscriptions--contractId--usage-grants.json#/post) · `ev:request-usage-grant`
+
 - **承接第 5 步**：计费服务方确认《订阅恢复回执》
 
 订阅恢复后，客户可以为下一个账期申请新额度。
@@ -108,6 +115,8 @@
 
 > **协同待办**：待计费服务方于2026年10月4日 09:00 UTC前接续用量凭证。
 
+<a id="story-within-quota-and-overage-paid"></a>
+
 ### 聚合基础额度与两档超额费并完成缴费
 
 **业务目标**：逐步核对聚合基础额度与两档超额费并完成缴费中的单据流转、经办责任与履约依据。
@@ -115,6 +124,8 @@
 #### 1. 订阅客户签署《企业用量订阅》
 
 2026年9月1日 09:00 UTC · 订阅客户（企业客户） → 计费服务方（接口服务商）
+
+[`signContractApiSubscription`](../delivery/release/paths/api-subscriptions.json#/post) · `ev:sign-api-subscription`
 
 企业客户签订 API 套餐：每期含 100 单位，可按阶梯购买超额用量，硬上限为 500。
 
@@ -133,6 +144,8 @@
 
 2026年9月2日 09:00 UTC · 订阅客户（企业客户） → 计费服务方（接口服务商）
 
+[`requestRequestUsageGrant`](../delivery/release/paths/api-subscriptions--contractId--usage-grants.json#/post) · `ev:request-usage-grant`
+
 - **承接第 1 步**：订阅客户签署《企业用量订阅》
 
 申请 80 单位，仍在基础额度内。
@@ -150,6 +163,8 @@
 
 2026年9月2日 10:00 UTC · 计费服务方（接口服务商） → 订阅客户（企业客户）
 
+[`confirmConfirmationUsage`](../delivery/release/paths/usage-grants--usageGrantId--confirmation.json#/post) · `ev:confirm-usage`
+
 - **承接第 2 步**：订阅客户发起《额度申请》
 
 登记第一笔 80 单位用量凭证。
@@ -165,6 +180,8 @@
 #### 4. 订阅客户发起《额度申请》
 
 2026年9月4日 09:00 UTC · 订阅客户（企业客户） → 计费服务方（接口服务商）
+
+[`requestRequestUsageGrant`](../delivery/release/paths/api-subscriptions--contractId--usage-grants.json#/post) · `ev:request-usage-grant`
 
 - **承接第 1 步**：订阅客户签署《企业用量订阅》
 - **承接第 3 步**：计费服务方确认《用量凭证》
@@ -184,6 +201,8 @@
 
 2026年9月4日 10:00 UTC · 计费服务方（接口服务商） → 订阅客户（企业客户）
 
+[`confirmConfirmationUsage`](../delivery/release/paths/usage-grants--usageGrantId--confirmation.json#/post) · `ev:confirm-usage`
+
 - **承接第 4 步**：订阅客户发起《额度申请》
 
 登记第二笔用量，累计 250。
@@ -199,6 +218,8 @@
 #### 6. 订阅客户发起《账期结算申请》
 
 2026年9月30日 09:00 UTC · 订阅客户（企业客户） → 计费服务方（接口服务商）
+
+[`requestRequestBilling`](../delivery/release/paths/api-subscriptions--contractId--billings.json#/post) · `ev:request-billing`
 
 - **承接第 1 步**：订阅客户签署《企业用量订阅》
 - **承接第 3 步**：计费服务方确认《用量凭证》
@@ -218,6 +239,8 @@
 
 2026年9月30日 10:00 UTC · 计费服务方（接口服务商） → 订阅客户（企业客户）
 
+[`confirmConfirmationStatement`](../delivery/release/paths/billings--billingId--confirmation.json#/post) · `ev:confirm-statement`
+
 - **承接第 6 步**：订阅客户发起《账期结算申请》
 
 基础抵扣 100，超额 150；前 100 单位每单位 2 分，其余 50 单位每单位 4 分。
@@ -235,6 +258,8 @@
 
 2026年9月30日 11:00 UTC · 计费服务方（接口服务商） → 订阅客户（企业客户）
 
+[`requestRequestUsagePayment`](../delivery/release/paths/api-subscriptions--contractId--usage-payment.json#/post) · `ev:request-usage-payment`
+
 - **承接第 7 步**：计费服务方确认《用量账单》
 
 计费服务方请求在一天内缴清 400 分。
@@ -249,6 +274,8 @@
 #### 9. 订阅客户确认《超额缴费回执》
 
 2026年9月30日 12:00 UTC · 订阅客户（企业客户） → 计费服务方（接口服务商）
+
+[`confirmConfirmationUsagePayment`](../delivery/release/paths/api-subscriptions--contractId--usage-payment--confirmation.json#/post) · `ev:confirm-usage-payment`
 
 - **承接第 8 步**：计费服务方发起《账单付款申请》
 

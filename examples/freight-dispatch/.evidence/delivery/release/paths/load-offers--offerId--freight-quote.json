@@ -184,19 +184,18 @@
             "properties": {
               "base_minor": {
                 "description": "基础运费，单位为人民币分",
-                "maximum": 9007199254740991,
-                "minimum": -9007199254740991,
+                "title": "基础运费",
                 "type": "integer"
               },
               "deliver_by": {
                 "description": "约定送达时间",
                 "format": "date-time",
+                "title": "约定送达时间",
                 "type": "string"
               },
               "surcharge_minor": {
                 "description": "装卸附加费，单位为人民币分",
-                "maximum": 9007199254740991,
-                "minimum": -9007199254740991,
+                "title": "装卸附加费",
                 "type": "integer"
               }
             },

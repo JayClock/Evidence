@@ -233,6 +233,7 @@
             "properties": {
               "reconsideration": {
                 "description": "是否为补件复议",
+                "title": "是否为补件复议",
                 "type": "boolean"
               }
             },

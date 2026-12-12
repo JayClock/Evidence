@@ -1,0 +1,1955 @@
+{
+  "modelId": "freight-dispatch",
+  "problems": [
+    {
+      "category": "not_found",
+      "code": "route.missing"
+    },
+    {
+      "category": "transient_error",
+      "code": "route.methodNotAllowed"
+    },
+    {
+      "category": "field_validation",
+      "code": "request.malformed"
+    },
+    {
+      "category": "transient_error",
+      "code": "request.notAcceptable"
+    },
+    {
+      "category": "state_conflict",
+      "code": "request.preconditionFailed"
+    },
+    {
+      "category": "auth_required",
+      "code": "auth.unauthenticated"
+    },
+    {
+      "category": "permission_denied",
+      "code": "role.forbidden"
+    },
+    {
+      "category": "not_found",
+      "code": "resource.missing"
+    },
+    {
+      "category": "field_validation",
+      "code": "input.invalid"
+    },
+    {
+      "category": "field_validation",
+      "code": "input.forbiddenField"
+    },
+    {
+      "category": "business_rule",
+      "code": "guard.rejected"
+    },
+    {
+      "category": "business_rule",
+      "code": "invariant.violated"
+    },
+    {
+      "category": "business_rule",
+      "code": "derivation.failed"
+    },
+    {
+      "category": "state_conflict",
+      "code": "state.conflict"
+    },
+    {
+      "category": "state_conflict",
+      "code": "idempotency.conflict"
+    },
+    {
+      "category": "transient_error",
+      "code": "capability.missingProvider"
+    },
+    {
+      "category": "transient_error",
+      "code": "capability.rejected"
+    },
+    {
+      "category": "transient_error",
+      "code": "capability.contractViolation"
+    },
+    {
+      "category": "transient_error",
+      "code": "internal.error"
+    }
+  ],
+  "resources": [
+    {
+      "entityKey": "rfp.load-offer",
+      "entityRef": "bfc51985-7014-55f1-bc0c-b0c7a40126b1",
+      "initialState": "recorded",
+      "label": "货源询价单",
+      "mermaid": "stateDiagram-v2\n  [*] --> recorded\n  recorded : ev:propose-freight-quote / proposeProposalFreightQuote",
+      "states": [
+        {
+          "links": [
+            {
+              "halRel": "ev:propose-freight-quote",
+              "method": "POST",
+              "operationId": "proposeProposalFreightQuote",
+              "path": "/load-offers/{offerId}/freight-quote",
+              "targetResource": "proposal.freight-quote",
+              "targetState": "recorded",
+              "title": "提交司机运费报价，回应货源询价单"
+            },
+            {
+              "halRel": "ev:proposals",
+              "method": "GET",
+              "operationId": "read-from-rfp.load-offerProposalFreightQuote",
+              "path": "/load-offers/{offerId}/freight-quote",
+              "targetResource": "proposal.freight-quote",
+              "title": "读取资源详情"
+            }
+          ],
+          "state": "recorded",
+          "terminal": false
+        }
+      ],
+      "transitions": []
+    },
+    {
+      "entityKey": "proposal.freight-quote",
+      "entityRef": "f8ad0bcf-e6c0-52c7-9ad6-be40f2e40d2b",
+      "initialState": "recorded",
+      "label": "司机运费报价",
+      "mermaid": "stateDiagram-v2\n  [*] --> recorded\n  recorded : ev:sign-waybill / sign-from-proposal.freight-quoteContractWaybill",
+      "states": [
+        {
+          "links": [
+            {
+              "halRel": "ev:sign-waybill",
+              "method": "POST",
+              "operationId": "sign-from-proposal.freight-quoteContractWaybill",
+              "path": "/load-offers/{offerId}/freight-quote/waybills",
+              "targetResource": "contract.waybill",
+              "targetState": "recorded",
+              "title": "接受司机运费报价并签署货物运单"
+            },
+            {
+              "halRel": "ev:contracts",
+              "method": "GET",
+              "operationId": "read-from-proposal.freight-quoteContractWaybill",
+              "path": "/load-offers/{offerId}/freight-quote/waybills",
+              "targetResource": "contract.waybill",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:rfp",
+              "method": "GET",
+              "operationId": "readRfpLoadOffer",
+              "path": "/load-offers/{offerId}",
+              "targetResource": "rfp.load-offer",
+              "title": "读取资源详情"
+            }
+          ],
+          "state": "recorded",
+          "terminal": false
+        }
+      ],
+      "transitions": []
+    },
+    {
+      "entityKey": "contract.waybill",
+      "entityRef": "7d907933-1d49-5cf9-938b-3e695b1a4e7b",
+      "initialState": "recorded",
+      "label": "货物运单",
+      "mermaid": "stateDiagram-v2\n  [*] --> recorded\n  recorded : ev:request-cargo-signoff / requestRequestCargoSignoff\n  recorded : ev:request-dispatch / requestRequestDispatch\n  recorded : ev:request-loading / requestRequestLoading\n  recorded : ev:request-unloading / requestRequestUnloading",
+      "states": [
+        {
+          "links": [
+            {
+              "halRel": "ev:request-cargo-signoff",
+              "method": "POST",
+              "operationId": "requestRequestCargoSignoff",
+              "path": "/waybills/{contractId}/cargo-signoff",
+              "targetResource": "request.cargo-signoff",
+              "targetState": "open",
+              "title": "发起货物签收申请，开启一个有截止时间的履约窗口"
+            },
+            {
+              "halRel": "ev:request-dispatch",
+              "method": "POST",
+              "operationId": "requestRequestDispatch",
+              "path": "/waybills/{contractId}/dispatch",
+              "targetResource": "request.dispatch",
+              "targetState": "open",
+              "title": "发起撮合确认申请，开启一个有截止时间的履约窗口"
+            },
+            {
+              "halRel": "ev:request-loading",
+              "method": "POST",
+              "operationId": "requestRequestLoading",
+              "path": "/waybills/{contractId}/loading",
+              "targetResource": "request.loading",
+              "targetState": "open",
+              "title": "发起装货申请，开启一个有截止时间的履约窗口"
+            },
+            {
+              "halRel": "ev:request-unloading",
+              "method": "POST",
+              "operationId": "requestRequestUnloading",
+              "path": "/waybills/{contractId}/unloading",
+              "targetResource": "request.unloading",
+              "targetState": "open",
+              "title": "发起卸货送达申请，开启一个有截止时间的履约窗口"
+            },
+            {
+              "halRel": "ev:child-cargo-signoff",
+              "method": "GET",
+              "operationId": "read-from-contract.waybillRequestCargoSignoff",
+              "path": "/waybills/{contractId}/cargo-signoff",
+              "targetResource": "request.cargo-signoff",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:child-dispatch",
+              "method": "GET",
+              "operationId": "read-from-contract.waybillRequestDispatch",
+              "path": "/waybills/{contractId}/dispatch",
+              "targetResource": "request.dispatch",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:child-loading",
+              "method": "GET",
+              "operationId": "read-from-contract.waybillRequestLoading",
+              "path": "/waybills/{contractId}/loading",
+              "targetResource": "request.loading",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:child-unloading",
+              "method": "GET",
+              "operationId": "read-from-contract.waybillRequestUnloading",
+              "path": "/waybills/{contractId}/unloading",
+              "targetResource": "request.unloading",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:proposal",
+              "method": "GET",
+              "operationId": "readProposalFreightQuote",
+              "path": "/freight-quotes/{freightQuoteId}",
+              "targetResource": "proposal.freight-quote",
+              "title": "读取资源详情"
+            }
+          ],
+          "state": "recorded",
+          "terminal": false
+        }
+      ],
+      "transitions": []
+    },
+    {
+      "entityKey": "confirmation.freight-payment",
+      "entityRef": "e3b3cdc3-ec40-5c50-83d4-d102866addd1",
+      "initialState": "recorded",
+      "label": "运费支付回执",
+      "mermaid": "stateDiagram-v2\n  [*] --> recorded\n  recorded : ev:request-invoice / requestRequestInvoice",
+      "states": [
+        {
+          "links": [
+            {
+              "halRel": "ev:request-invoice",
+              "method": "POST",
+              "operationId": "requestRequestInvoice",
+              "path": "/freight-settlements/{contractId}/invoice",
+              "targetResource": "request.invoice",
+              "targetState": "open",
+              "title": "发起运费开票申请，开启一个有截止时间的履约窗口"
+            },
+            {
+              "halRel": "ev:contract",
+              "method": "GET",
+              "operationId": "readContractFreightSettlement",
+              "path": "/freight-settlements/{contractId}",
+              "targetResource": "contract.freight-settlement",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:request",
+              "method": "GET",
+              "operationId": "readRequestFreightPayment",
+              "path": "/freight-payment-requests/{freightPaymentRequestId}",
+              "targetResource": "request.freight-payment",
+              "title": "读取资源详情"
+            }
+          ],
+          "state": "recorded",
+          "terminal": false
+        }
+      ],
+      "transitions": []
+    },
+    {
+      "entityKey": "confirmation.invoice",
+      "entityRef": "a8a02748-5b96-5a8c-a0c5-c486d7d9e858",
+      "initialState": "recorded",
+      "label": "运费发票",
+      "mermaid": "stateDiagram-v2\n  [*] --> recorded",
+      "states": [
+        {
+          "links": [
+            {
+              "halRel": "ev:contract",
+              "method": "GET",
+              "operationId": "readContractFreightSettlement",
+              "path": "/freight-settlements/{contractId}",
+              "targetResource": "contract.freight-settlement",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:request",
+              "method": "GET",
+              "operationId": "readRequestInvoice",
+              "path": "/invoice-requests/{invoiceRequestId}",
+              "targetResource": "request.invoice",
+              "title": "读取资源详情"
+            }
+          ],
+          "state": "recorded",
+          "terminal": false
+        }
+      ],
+      "transitions": []
+    },
+    {
+      "entityKey": "contract.freight-settlement",
+      "entityRef": "ea172db3-7015-55ca-b76d-eddaadc8c3f8",
+      "initialState": "recorded",
+      "label": "运费结算单",
+      "mermaid": "stateDiagram-v2\n  [*] --> recorded\n  recorded : ev:request-freight-payment / requestRequestFreightPayment\n  recorded : ev:request-invoice / requestRequestInvoice",
+      "states": [
+        {
+          "links": [
+            {
+              "halRel": "ev:request-freight-payment",
+              "method": "POST",
+              "operationId": "requestRequestFreightPayment",
+              "path": "/freight-settlements/{contractId}/freight-payment",
+              "targetResource": "request.freight-payment",
+              "targetState": "open",
+              "title": "发起运费支付申请，开启一个有截止时间的履约窗口"
+            },
+            {
+              "halRel": "ev:request-invoice",
+              "method": "POST",
+              "operationId": "requestRequestInvoice",
+              "path": "/freight-settlements/{contractId}/invoice",
+              "targetResource": "request.invoice",
+              "targetState": "open",
+              "title": "发起运费开票申请，开启一个有截止时间的履约窗口"
+            },
+            {
+              "halRel": "ev:child-freight-payment",
+              "method": "GET",
+              "operationId": "read-from-contract.freight-settlementRequestFreightPayment",
+              "path": "/freight-settlements/{contractId}/freight-payment",
+              "targetResource": "request.freight-payment",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:child-invoice",
+              "method": "GET",
+              "operationId": "read-from-contract.freight-settlementRequestInvoice",
+              "path": "/freight-settlements/{contractId}/invoice",
+              "targetResource": "request.invoice",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:upstream",
+              "method": "GET",
+              "operationId": "readConfirmationCargoSignoff",
+              "path": "/cargo-signoff-confirmations/{cargoSignoffConfirmationId}",
+              "targetResource": "confirmation.cargo-signoff",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:upstream",
+              "method": "GET",
+              "operationId": "readConfirmationUnloading",
+              "path": "/unloading-confirmations/{unloadingConfirmationId}",
+              "targetResource": "confirmation.unloading",
+              "title": "读取资源详情"
+            }
+          ],
+          "state": "recorded",
+          "terminal": false
+        }
+      ],
+      "transitions": []
+    },
+    {
+      "entityKey": "request.freight-payment",
+      "entityRef": "107e3743-f9cc-5238-808b-121c32be78f7",
+      "initialState": "open",
+      "label": "运费支付申请",
+      "mermaid": "stateDiagram-v2\n  [*] --> open\n  open : ev:confirm-freight-payment / confirmConfirmationFreightPayment\n  completed --> [*]\n  breached --> [*]",
+      "stateField": "requestState",
+      "states": [
+        {
+          "links": [
+            {
+              "halRel": "ev:confirm-freight-payment",
+              "method": "POST",
+              "operationId": "confirmConfirmationFreightPayment",
+              "path": "/freight-settlements/{contractId}/freight-payment/confirmation",
+              "targetResource": "confirmation.freight-payment",
+              "targetState": "recorded",
+              "title": "登记运费支付回执"
+            },
+            {
+              "halRel": "ev:confirmations",
+              "method": "GET",
+              "operationId": "read-from-request.freight-paymentConfirmationFreightPayment",
+              "path": "/freight-settlements/{contractId}/freight-payment/confirmation",
+              "targetResource": "confirmation.freight-payment",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:contract",
+              "method": "GET",
+              "operationId": "readContractFreightSettlement",
+              "path": "/freight-settlements/{contractId}",
+              "targetResource": "contract.freight-settlement",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:result",
+              "method": "GET",
+              "operationId": "readConfirmationFreightPayment",
+              "path": "/freight-payment-confirmations/{freightPaymentConfirmationId}",
+              "targetResource": "confirmation.freight-payment",
+              "title": "读取资源详情"
+            }
+          ],
+          "state": "open",
+          "terminal": false
+        },
+        {
+          "links": [
+            {
+              "halRel": "ev:confirmations",
+              "method": "GET",
+              "operationId": "read-from-request.freight-paymentConfirmationFreightPayment",
+              "path": "/freight-settlements/{contractId}/freight-payment/confirmation",
+              "targetResource": "confirmation.freight-payment",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:contract",
+              "method": "GET",
+              "operationId": "readContractFreightSettlement",
+              "path": "/freight-settlements/{contractId}",
+              "targetResource": "contract.freight-settlement",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:result",
+              "method": "GET",
+              "operationId": "readConfirmationFreightPayment",
+              "path": "/freight-payment-confirmations/{freightPaymentConfirmationId}",
+              "targetResource": "confirmation.freight-payment",
+              "title": "读取资源详情"
+            }
+          ],
+          "state": "completed",
+          "terminal": true
+        },
+        {
+          "links": [
+            {
+              "halRel": "ev:confirmations",
+              "method": "GET",
+              "operationId": "read-from-request.freight-paymentConfirmationFreightPayment",
+              "path": "/freight-settlements/{contractId}/freight-payment/confirmation",
+              "targetResource": "confirmation.freight-payment",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:contract",
+              "method": "GET",
+              "operationId": "readContractFreightSettlement",
+              "path": "/freight-settlements/{contractId}",
+              "targetResource": "contract.freight-settlement",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:result",
+              "method": "GET",
+              "operationId": "readConfirmationFreightPayment",
+              "path": "/freight-payment-confirmations/{freightPaymentConfirmationId}",
+              "targetResource": "confirmation.freight-payment",
+              "title": "读取资源详情"
+            }
+          ],
+          "state": "breached",
+          "terminal": true
+        }
+      ],
+      "transitions": []
+    },
+    {
+      "entityKey": "request.invoice",
+      "entityRef": "14c3f1c8-2e53-5d96-8aa5-0ee6d42529bf",
+      "initialState": "open",
+      "label": "运费开票申请",
+      "mermaid": "stateDiagram-v2\n  [*] --> open\n  open : ev:confirm-invoice / confirmConfirmationInvoice\n  completed --> [*]\n  breached --> [*]",
+      "stateField": "requestState",
+      "states": [
+        {
+          "links": [
+            {
+              "halRel": "ev:confirm-invoice",
+              "method": "POST",
+              "operationId": "confirmConfirmationInvoice",
+              "path": "/freight-settlements/{contractId}/invoice/confirmation",
+              "targetResource": "confirmation.invoice",
+              "targetState": "recorded",
+              "title": "登记运费发票"
+            },
+            {
+              "halRel": "ev:confirmations",
+              "method": "GET",
+              "operationId": "read-from-request.invoiceConfirmationInvoice",
+              "path": "/freight-settlements/{contractId}/invoice/confirmation",
+              "targetResource": "confirmation.invoice",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:contract",
+              "method": "GET",
+              "operationId": "readContractFreightSettlement",
+              "path": "/freight-settlements/{contractId}",
+              "targetResource": "contract.freight-settlement",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:result",
+              "method": "GET",
+              "operationId": "readConfirmationInvoice",
+              "path": "/invoice-confirmations/{invoiceConfirmationId}",
+              "targetResource": "confirmation.invoice",
+              "title": "读取资源详情"
+            }
+          ],
+          "state": "open",
+          "terminal": false
+        },
+        {
+          "links": [
+            {
+              "halRel": "ev:confirmations",
+              "method": "GET",
+              "operationId": "read-from-request.invoiceConfirmationInvoice",
+              "path": "/freight-settlements/{contractId}/invoice/confirmation",
+              "targetResource": "confirmation.invoice",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:contract",
+              "method": "GET",
+              "operationId": "readContractFreightSettlement",
+              "path": "/freight-settlements/{contractId}",
+              "targetResource": "contract.freight-settlement",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:result",
+              "method": "GET",
+              "operationId": "readConfirmationInvoice",
+              "path": "/invoice-confirmations/{invoiceConfirmationId}",
+              "targetResource": "confirmation.invoice",
+              "title": "读取资源详情"
+            }
+          ],
+          "state": "completed",
+          "terminal": true
+        },
+        {
+          "links": [
+            {
+              "halRel": "ev:confirmations",
+              "method": "GET",
+              "operationId": "read-from-request.invoiceConfirmationInvoice",
+              "path": "/freight-settlements/{contractId}/invoice/confirmation",
+              "targetResource": "confirmation.invoice",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:contract",
+              "method": "GET",
+              "operationId": "readContractFreightSettlement",
+              "path": "/freight-settlements/{contractId}",
+              "targetResource": "contract.freight-settlement",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:result",
+              "method": "GET",
+              "operationId": "readConfirmationInvoice",
+              "path": "/invoice-confirmations/{invoiceConfirmationId}",
+              "targetResource": "confirmation.invoice",
+              "title": "读取资源详情"
+            }
+          ],
+          "state": "breached",
+          "terminal": true
+        }
+      ],
+      "transitions": []
+    },
+    {
+      "entityKey": "confirmation.cargo-signoff",
+      "entityRef": "9e93b844-2d83-5013-92ab-08d5b1963d1b",
+      "initialState": "recorded",
+      "label": "货主签收回执",
+      "mermaid": "stateDiagram-v2\n  [*] --> recorded\n  recorded : ev:sign-freight-settlement / signContractFreightSettlement",
+      "states": [
+        {
+          "links": [
+            {
+              "halRel": "ev:sign-freight-settlement",
+              "method": "POST",
+              "operationId": "signContractFreightSettlement",
+              "path": "/freight-settlements",
+              "targetResource": "contract.freight-settlement",
+              "targetState": "recorded",
+              "title": "签署运费结算单，双方权责自此成立"
+            },
+            {
+              "halRel": "ev:contract",
+              "method": "GET",
+              "operationId": "readContractWaybill",
+              "path": "/waybills/{contractId}",
+              "targetResource": "contract.waybill",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:downstream",
+              "method": "GET",
+              "operationId": "readContractFreightSettlement",
+              "path": "/freight-settlements/{contractId}",
+              "targetResource": "contract.freight-settlement",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:request",
+              "method": "GET",
+              "operationId": "readRequestCargoSignoff",
+              "path": "/cargo-signoff-requests/{cargoSignoffRequestId}",
+              "targetResource": "request.cargo-signoff",
+              "title": "读取资源详情"
+            }
+          ],
+          "state": "recorded",
+          "terminal": false
+        }
+      ],
+      "transitions": []
+    },
+    {
+      "entityKey": "confirmation.dispatch",
+      "entityRef": "ad64a27d-3b6a-5a6a-97a3-d6b63a273792",
+      "initialState": "recorded",
+      "label": "平台撮合回执",
+      "mermaid": "stateDiagram-v2\n  [*] --> recorded\n  recorded : ev:request-loading / requestRequestLoading",
+      "states": [
+        {
+          "links": [
+            {
+              "halRel": "ev:request-loading",
+              "method": "POST",
+              "operationId": "requestRequestLoading",
+              "path": "/waybills/{contractId}/loading",
+              "targetResource": "request.loading",
+              "targetState": "open",
+              "title": "发起装货申请，开启一个有截止时间的履约窗口"
+            },
+            {
+              "halRel": "ev:contract",
+              "method": "GET",
+              "operationId": "readContractWaybill",
+              "path": "/waybills/{contractId}",
+              "targetResource": "contract.waybill",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:request",
+              "method": "GET",
+              "operationId": "readRequestDispatch",
+              "path": "/dispatch-requests/{dispatchRequestId}",
+              "targetResource": "request.dispatch",
+              "title": "读取资源详情"
+            }
+          ],
+          "state": "recorded",
+          "terminal": false
+        }
+      ],
+      "transitions": []
+    },
+    {
+      "entityKey": "confirmation.loading",
+      "entityRef": "95cd5e52-866e-57cf-8a99-44af5f80a176",
+      "initialState": "recorded",
+      "label": "装货打卡凭证",
+      "mermaid": "stateDiagram-v2\n  [*] --> recorded\n  recorded : ev:request-unloading / requestRequestUnloading",
+      "states": [
+        {
+          "links": [
+            {
+              "halRel": "ev:request-unloading",
+              "method": "POST",
+              "operationId": "requestRequestUnloading",
+              "path": "/waybills/{contractId}/unloading",
+              "targetResource": "request.unloading",
+              "targetState": "open",
+              "title": "发起卸货送达申请，开启一个有截止时间的履约窗口"
+            },
+            {
+              "halRel": "ev:contract",
+              "method": "GET",
+              "operationId": "readContractWaybill",
+              "path": "/waybills/{contractId}",
+              "targetResource": "contract.waybill",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:request",
+              "method": "GET",
+              "operationId": "readRequestLoading",
+              "path": "/loading-requests/{loadingRequestId}",
+              "targetResource": "request.loading",
+              "title": "读取资源详情"
+            }
+          ],
+          "state": "recorded",
+          "terminal": false
+        }
+      ],
+      "transitions": []
+    },
+    {
+      "entityKey": "confirmation.unloading",
+      "entityRef": "3197146f-effb-5209-9879-6e8e738f3236",
+      "initialState": "recorded",
+      "label": "卸货送达回执",
+      "mermaid": "stateDiagram-v2\n  [*] --> recorded\n  recorded : ev:request-cargo-signoff / requestRequestCargoSignoff\n  recorded : ev:sign-freight-settlement / signContractFreightSettlement",
+      "states": [
+        {
+          "links": [
+            {
+              "halRel": "ev:request-cargo-signoff",
+              "method": "POST",
+              "operationId": "requestRequestCargoSignoff",
+              "path": "/waybills/{contractId}/cargo-signoff",
+              "targetResource": "request.cargo-signoff",
+              "targetState": "open",
+              "title": "发起货物签收申请，开启一个有截止时间的履约窗口"
+            },
+            {
+              "halRel": "ev:sign-freight-settlement",
+              "method": "POST",
+              "operationId": "signContractFreightSettlement",
+              "path": "/freight-settlements",
+              "targetResource": "contract.freight-settlement",
+              "targetState": "recorded",
+              "title": "签署运费结算单，双方权责自此成立"
+            },
+            {
+              "halRel": "ev:contract",
+              "method": "GET",
+              "operationId": "readContractWaybill",
+              "path": "/waybills/{contractId}",
+              "targetResource": "contract.waybill",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:downstream",
+              "method": "GET",
+              "operationId": "readContractFreightSettlement",
+              "path": "/freight-settlements/{contractId}",
+              "targetResource": "contract.freight-settlement",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:request",
+              "method": "GET",
+              "operationId": "readRequestUnloading",
+              "path": "/unloading-requests/{unloadingRequestId}",
+              "targetResource": "request.unloading",
+              "title": "读取资源详情"
+            }
+          ],
+          "state": "recorded",
+          "terminal": false
+        }
+      ],
+      "transitions": []
+    },
+    {
+      "entityKey": "request.cargo-signoff",
+      "entityRef": "f312814a-0c0f-5f33-ba5c-c46243a90158",
+      "initialState": "open",
+      "label": "货物签收申请",
+      "mermaid": "stateDiagram-v2\n  [*] --> open\n  open : ev:confirm-cargo-signoff / confirmConfirmationCargoSignoff\n  completed --> [*]\n  breached --> [*]",
+      "stateField": "requestState",
+      "states": [
+        {
+          "links": [
+            {
+              "halRel": "ev:confirm-cargo-signoff",
+              "method": "POST",
+              "operationId": "confirmConfirmationCargoSignoff",
+              "path": "/waybills/{contractId}/cargo-signoff/confirmation",
+              "targetResource": "confirmation.cargo-signoff",
+              "targetState": "recorded",
+              "title": "登记货主签收回执"
+            },
+            {
+              "halRel": "ev:confirmations",
+              "method": "GET",
+              "operationId": "read-from-request.cargo-signoffConfirmationCargoSignoff",
+              "path": "/waybills/{contractId}/cargo-signoff/confirmation",
+              "targetResource": "confirmation.cargo-signoff",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:contract",
+              "method": "GET",
+              "operationId": "readContractWaybill",
+              "path": "/waybills/{contractId}",
+              "targetResource": "contract.waybill",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:result",
+              "method": "GET",
+              "operationId": "readConfirmationCargoSignoff",
+              "path": "/cargo-signoff-confirmations/{cargoSignoffConfirmationId}",
+              "targetResource": "confirmation.cargo-signoff",
+              "title": "读取资源详情"
+            }
+          ],
+          "state": "open",
+          "terminal": false
+        },
+        {
+          "links": [
+            {
+              "halRel": "ev:confirmations",
+              "method": "GET",
+              "operationId": "read-from-request.cargo-signoffConfirmationCargoSignoff",
+              "path": "/waybills/{contractId}/cargo-signoff/confirmation",
+              "targetResource": "confirmation.cargo-signoff",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:contract",
+              "method": "GET",
+              "operationId": "readContractWaybill",
+              "path": "/waybills/{contractId}",
+              "targetResource": "contract.waybill",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:result",
+              "method": "GET",
+              "operationId": "readConfirmationCargoSignoff",
+              "path": "/cargo-signoff-confirmations/{cargoSignoffConfirmationId}",
+              "targetResource": "confirmation.cargo-signoff",
+              "title": "读取资源详情"
+            }
+          ],
+          "state": "completed",
+          "terminal": true
+        },
+        {
+          "links": [
+            {
+              "halRel": "ev:confirmations",
+              "method": "GET",
+              "operationId": "read-from-request.cargo-signoffConfirmationCargoSignoff",
+              "path": "/waybills/{contractId}/cargo-signoff/confirmation",
+              "targetResource": "confirmation.cargo-signoff",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:contract",
+              "method": "GET",
+              "operationId": "readContractWaybill",
+              "path": "/waybills/{contractId}",
+              "targetResource": "contract.waybill",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:result",
+              "method": "GET",
+              "operationId": "readConfirmationCargoSignoff",
+              "path": "/cargo-signoff-confirmations/{cargoSignoffConfirmationId}",
+              "targetResource": "confirmation.cargo-signoff",
+              "title": "读取资源详情"
+            }
+          ],
+          "state": "breached",
+          "terminal": true
+        }
+      ],
+      "transitions": []
+    },
+    {
+      "entityKey": "request.dispatch",
+      "entityRef": "b825defb-c148-50ee-b88f-1ecc27c0f465",
+      "initialState": "open",
+      "label": "撮合确认申请",
+      "mermaid": "stateDiagram-v2\n  [*] --> open\n  open : ev:confirm-dispatch / confirmConfirmationDispatch\n  completed --> [*]\n  breached --> [*]",
+      "stateField": "requestState",
+      "states": [
+        {
+          "links": [
+            {
+              "halRel": "ev:confirm-dispatch",
+              "method": "POST",
+              "operationId": "confirmConfirmationDispatch",
+              "path": "/waybills/{contractId}/dispatch/confirmation",
+              "targetResource": "confirmation.dispatch",
+              "targetState": "recorded",
+              "title": "登记平台撮合回执"
+            },
+            {
+              "halRel": "ev:confirmations",
+              "method": "GET",
+              "operationId": "read-from-request.dispatchConfirmationDispatch",
+              "path": "/waybills/{contractId}/dispatch/confirmation",
+              "targetResource": "confirmation.dispatch",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:contract",
+              "method": "GET",
+              "operationId": "readContractWaybill",
+              "path": "/waybills/{contractId}",
+              "targetResource": "contract.waybill",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:result",
+              "method": "GET",
+              "operationId": "readConfirmationDispatch",
+              "path": "/dispatch-confirmations/{dispatchConfirmationId}",
+              "targetResource": "confirmation.dispatch",
+              "title": "读取资源详情"
+            }
+          ],
+          "state": "open",
+          "terminal": false
+        },
+        {
+          "links": [
+            {
+              "halRel": "ev:confirmations",
+              "method": "GET",
+              "operationId": "read-from-request.dispatchConfirmationDispatch",
+              "path": "/waybills/{contractId}/dispatch/confirmation",
+              "targetResource": "confirmation.dispatch",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:contract",
+              "method": "GET",
+              "operationId": "readContractWaybill",
+              "path": "/waybills/{contractId}",
+              "targetResource": "contract.waybill",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:result",
+              "method": "GET",
+              "operationId": "readConfirmationDispatch",
+              "path": "/dispatch-confirmations/{dispatchConfirmationId}",
+              "targetResource": "confirmation.dispatch",
+              "title": "读取资源详情"
+            }
+          ],
+          "state": "completed",
+          "terminal": true
+        },
+        {
+          "links": [
+            {
+              "halRel": "ev:confirmations",
+              "method": "GET",
+              "operationId": "read-from-request.dispatchConfirmationDispatch",
+              "path": "/waybills/{contractId}/dispatch/confirmation",
+              "targetResource": "confirmation.dispatch",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:contract",
+              "method": "GET",
+              "operationId": "readContractWaybill",
+              "path": "/waybills/{contractId}",
+              "targetResource": "contract.waybill",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:result",
+              "method": "GET",
+              "operationId": "readConfirmationDispatch",
+              "path": "/dispatch-confirmations/{dispatchConfirmationId}",
+              "targetResource": "confirmation.dispatch",
+              "title": "读取资源详情"
+            }
+          ],
+          "state": "breached",
+          "terminal": true
+        }
+      ],
+      "transitions": []
+    },
+    {
+      "entityKey": "request.loading",
+      "entityRef": "ebfd2d23-a7e1-5b3b-a521-24583c363d83",
+      "initialState": "open",
+      "label": "装货申请",
+      "mermaid": "stateDiagram-v2\n  [*] --> open\n  open : ev:confirm-loading / confirmConfirmationLoading\n  completed --> [*]\n  breached --> [*]",
+      "stateField": "requestState",
+      "states": [
+        {
+          "links": [
+            {
+              "halRel": "ev:confirm-loading",
+              "method": "POST",
+              "operationId": "confirmConfirmationLoading",
+              "path": "/waybills/{contractId}/loading/confirmation",
+              "targetResource": "confirmation.loading",
+              "targetState": "recorded",
+              "title": "登记装货打卡凭证"
+            },
+            {
+              "halRel": "ev:confirmations",
+              "method": "GET",
+              "operationId": "read-from-request.loadingConfirmationLoading",
+              "path": "/waybills/{contractId}/loading/confirmation",
+              "targetResource": "confirmation.loading",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:contract",
+              "method": "GET",
+              "operationId": "readContractWaybill",
+              "path": "/waybills/{contractId}",
+              "targetResource": "contract.waybill",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:result",
+              "method": "GET",
+              "operationId": "readConfirmationLoading",
+              "path": "/loading-confirmations/{loadingConfirmationId}",
+              "targetResource": "confirmation.loading",
+              "title": "读取资源详情"
+            }
+          ],
+          "state": "open",
+          "terminal": false
+        },
+        {
+          "links": [
+            {
+              "halRel": "ev:confirmations",
+              "method": "GET",
+              "operationId": "read-from-request.loadingConfirmationLoading",
+              "path": "/waybills/{contractId}/loading/confirmation",
+              "targetResource": "confirmation.loading",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:contract",
+              "method": "GET",
+              "operationId": "readContractWaybill",
+              "path": "/waybills/{contractId}",
+              "targetResource": "contract.waybill",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:result",
+              "method": "GET",
+              "operationId": "readConfirmationLoading",
+              "path": "/loading-confirmations/{loadingConfirmationId}",
+              "targetResource": "confirmation.loading",
+              "title": "读取资源详情"
+            }
+          ],
+          "state": "completed",
+          "terminal": true
+        },
+        {
+          "links": [
+            {
+              "halRel": "ev:confirmations",
+              "method": "GET",
+              "operationId": "read-from-request.loadingConfirmationLoading",
+              "path": "/waybills/{contractId}/loading/confirmation",
+              "targetResource": "confirmation.loading",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:contract",
+              "method": "GET",
+              "operationId": "readContractWaybill",
+              "path": "/waybills/{contractId}",
+              "targetResource": "contract.waybill",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:result",
+              "method": "GET",
+              "operationId": "readConfirmationLoading",
+              "path": "/loading-confirmations/{loadingConfirmationId}",
+              "targetResource": "confirmation.loading",
+              "title": "读取资源详情"
+            }
+          ],
+          "state": "breached",
+          "terminal": true
+        }
+      ],
+      "transitions": []
+    },
+    {
+      "entityKey": "request.unloading",
+      "entityRef": "00b1db17-3200-570d-b681-29c7953cbfb9",
+      "initialState": "open",
+      "label": "卸货送达申请",
+      "mermaid": "stateDiagram-v2\n  [*] --> open\n  open --> breached : confirmConfirmationUnloading\n  completed --> [*]\n  breached --> [*]",
+      "stateField": "requestState",
+      "states": [
+        {
+          "links": [
+            {
+              "halRel": "ev:confirm-unloading",
+              "method": "POST",
+              "operationId": "confirmConfirmationUnloading",
+              "path": "/waybills/{contractId}/unloading/confirmation",
+              "targetResource": "confirmation.unloading",
+              "targetState": "recorded",
+              "title": "登记卸货送达回执",
+              "transitions": [
+                {
+                  "ruleRef": "rule.late-arrival",
+                  "to": "breached"
+                }
+              ]
+            },
+            {
+              "halRel": "ev:confirmations",
+              "method": "GET",
+              "operationId": "read-from-request.unloadingConfirmationUnloading",
+              "path": "/waybills/{contractId}/unloading/confirmation",
+              "targetResource": "confirmation.unloading",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:contract",
+              "method": "GET",
+              "operationId": "readContractWaybill",
+              "path": "/waybills/{contractId}",
+              "targetResource": "contract.waybill",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:result",
+              "method": "GET",
+              "operationId": "readConfirmationUnloading",
+              "path": "/unloading-confirmations/{unloadingConfirmationId}",
+              "targetResource": "confirmation.unloading",
+              "title": "读取资源详情"
+            }
+          ],
+          "state": "open",
+          "terminal": false
+        },
+        {
+          "links": [
+            {
+              "halRel": "ev:confirmations",
+              "method": "GET",
+              "operationId": "read-from-request.unloadingConfirmationUnloading",
+              "path": "/waybills/{contractId}/unloading/confirmation",
+              "targetResource": "confirmation.unloading",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:contract",
+              "method": "GET",
+              "operationId": "readContractWaybill",
+              "path": "/waybills/{contractId}",
+              "targetResource": "contract.waybill",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:result",
+              "method": "GET",
+              "operationId": "readConfirmationUnloading",
+              "path": "/unloading-confirmations/{unloadingConfirmationId}",
+              "targetResource": "confirmation.unloading",
+              "title": "读取资源详情"
+            }
+          ],
+          "state": "completed",
+          "terminal": true
+        },
+        {
+          "links": [
+            {
+              "halRel": "ev:confirmations",
+              "method": "GET",
+              "operationId": "read-from-request.unloadingConfirmationUnloading",
+              "path": "/waybills/{contractId}/unloading/confirmation",
+              "targetResource": "confirmation.unloading",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:contract",
+              "method": "GET",
+              "operationId": "readContractWaybill",
+              "path": "/waybills/{contractId}",
+              "targetResource": "contract.waybill",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:result",
+              "method": "GET",
+              "operationId": "readConfirmationUnloading",
+              "path": "/unloading-confirmations/{unloadingConfirmationId}",
+              "targetResource": "confirmation.unloading",
+              "title": "读取资源详情"
+            }
+          ],
+          "state": "breached",
+          "terminal": true
+        }
+      ],
+      "transitions": [
+        {
+          "event": "on_emit",
+          "from": "open",
+          "operationIds": [
+            "confirmConfirmationUnloading"
+          ],
+          "requestRef": "00b1db17-3200-570d-b681-29c7953cbfb9",
+          "ruleRef": "rule.late-arrival",
+          "to": "breached"
+        }
+      ]
+    }
+  ],
+  "roles": [
+    {
+      "entryRels": [],
+      "label": "托运方",
+      "operations": [
+        {
+          "halRel": "ev:confirm-cargo-signoff",
+          "method": "POST",
+          "operationId": "confirmConfirmationCargoSignoff",
+          "path": "/waybills/{contractId}/cargo-signoff/confirmation",
+          "resource": "confirmation.cargo-signoff"
+        },
+        {
+          "halRel": "ev:child-cargo-signoff",
+          "method": "GET",
+          "operationId": "read-from-contract.waybillRequestCargoSignoff",
+          "path": "/waybills/{contractId}/cargo-signoff",
+          "resource": "request.cargo-signoff"
+        },
+        {
+          "halRel": "ev:child-dispatch",
+          "method": "GET",
+          "operationId": "read-from-contract.waybillRequestDispatch",
+          "path": "/waybills/{contractId}/dispatch",
+          "resource": "request.dispatch"
+        },
+        {
+          "halRel": "ev:child-loading",
+          "method": "GET",
+          "operationId": "read-from-contract.waybillRequestLoading",
+          "path": "/waybills/{contractId}/loading",
+          "resource": "request.loading"
+        },
+        {
+          "halRel": "ev:child-unloading",
+          "method": "GET",
+          "operationId": "read-from-contract.waybillRequestUnloading",
+          "path": "/waybills/{contractId}/unloading",
+          "resource": "request.unloading"
+        },
+        {
+          "halRel": "ev:confirmations",
+          "method": "GET",
+          "operationId": "read-from-request.cargo-signoffConfirmationCargoSignoff",
+          "path": "/waybills/{contractId}/cargo-signoff/confirmation",
+          "resource": "confirmation.cargo-signoff"
+        },
+        {
+          "halRel": "ev:confirmations",
+          "method": "GET",
+          "operationId": "read-from-request.dispatchConfirmationDispatch",
+          "path": "/waybills/{contractId}/dispatch/confirmation",
+          "resource": "confirmation.dispatch"
+        },
+        {
+          "halRel": "ev:confirmations",
+          "method": "GET",
+          "operationId": "read-from-request.loadingConfirmationLoading",
+          "path": "/waybills/{contractId}/loading/confirmation",
+          "resource": "confirmation.loading"
+        },
+        {
+          "halRel": "ev:confirmations",
+          "method": "GET",
+          "operationId": "read-from-request.unloadingConfirmationUnloading",
+          "path": "/waybills/{contractId}/unloading/confirmation",
+          "resource": "confirmation.unloading"
+        },
+        {
+          "halRel": "ev:result",
+          "method": "GET",
+          "operationId": "readConfirmationCargoSignoff",
+          "otherRels": [
+            "ev:upstream"
+          ],
+          "path": "/cargo-signoff-confirmations/{cargoSignoffConfirmationId}",
+          "resource": "confirmation.cargo-signoff"
+        },
+        {
+          "halRel": "ev:result",
+          "method": "GET",
+          "operationId": "readConfirmationDispatch",
+          "path": "/dispatch-confirmations/{dispatchConfirmationId}",
+          "resource": "confirmation.dispatch"
+        },
+        {
+          "halRel": "ev:result",
+          "method": "GET",
+          "operationId": "readConfirmationLoading",
+          "path": "/loading-confirmations/{loadingConfirmationId}",
+          "resource": "confirmation.loading"
+        },
+        {
+          "halRel": "ev:result",
+          "method": "GET",
+          "operationId": "readConfirmationUnloading",
+          "otherRels": [
+            "ev:upstream"
+          ],
+          "path": "/unloading-confirmations/{unloadingConfirmationId}",
+          "resource": "confirmation.unloading"
+        },
+        {
+          "halRel": "ev:contract",
+          "method": "GET",
+          "operationId": "readContractWaybill",
+          "path": "/waybills/{contractId}",
+          "resource": "contract.waybill"
+        },
+        {
+          "halRel": "ev:request",
+          "method": "GET",
+          "operationId": "readRequestCargoSignoff",
+          "path": "/cargo-signoff-requests/{cargoSignoffRequestId}",
+          "resource": "request.cargo-signoff"
+        },
+        {
+          "halRel": "ev:request",
+          "method": "GET",
+          "operationId": "readRequestDispatch",
+          "path": "/dispatch-requests/{dispatchRequestId}",
+          "resource": "request.dispatch"
+        },
+        {
+          "halRel": "ev:request",
+          "method": "GET",
+          "operationId": "readRequestLoading",
+          "path": "/loading-requests/{loadingRequestId}",
+          "resource": "request.loading"
+        },
+        {
+          "halRel": "ev:request",
+          "method": "GET",
+          "operationId": "readRequestUnloading",
+          "path": "/unloading-requests/{unloadingRequestId}",
+          "resource": "request.unloading"
+        },
+        {
+          "halRel": "ev:request-dispatch",
+          "method": "POST",
+          "operationId": "requestRequestDispatch",
+          "path": "/waybills/{contractId}/dispatch",
+          "resource": "request.dispatch"
+        },
+        {
+          "halRel": "ev:request-loading",
+          "method": "POST",
+          "operationId": "requestRequestLoading",
+          "path": "/waybills/{contractId}/loading",
+          "resource": "request.loading"
+        },
+        {
+          "halRel": "ev:request-unloading",
+          "method": "POST",
+          "operationId": "requestRequestUnloading",
+          "path": "/waybills/{contractId}/unloading",
+          "resource": "request.unloading"
+        }
+      ],
+      "resources": [
+        "confirmation.cargo-signoff",
+        "confirmation.dispatch",
+        "confirmation.loading",
+        "confirmation.unloading",
+        "contract.waybill",
+        "request.cargo-signoff",
+        "request.dispatch",
+        "request.loading",
+        "request.unloading"
+      ],
+      "roleRef": "1adcf302-bead-54f7-93cf-98115bcce8a3"
+    },
+    {
+      "entryRels": [],
+      "label": "承运方",
+      "operations": [
+        {
+          "halRel": "ev:confirm-dispatch",
+          "method": "POST",
+          "operationId": "confirmConfirmationDispatch",
+          "path": "/waybills/{contractId}/dispatch/confirmation",
+          "resource": "confirmation.dispatch"
+        },
+        {
+          "halRel": "ev:confirm-loading",
+          "method": "POST",
+          "operationId": "confirmConfirmationLoading",
+          "path": "/waybills/{contractId}/loading/confirmation",
+          "resource": "confirmation.loading"
+        },
+        {
+          "halRel": "ev:confirm-unloading",
+          "method": "POST",
+          "operationId": "confirmConfirmationUnloading",
+          "path": "/waybills/{contractId}/unloading/confirmation",
+          "resource": "confirmation.unloading"
+        },
+        {
+          "halRel": "ev:child-cargo-signoff",
+          "method": "GET",
+          "operationId": "read-from-contract.waybillRequestCargoSignoff",
+          "path": "/waybills/{contractId}/cargo-signoff",
+          "resource": "request.cargo-signoff"
+        },
+        {
+          "halRel": "ev:child-dispatch",
+          "method": "GET",
+          "operationId": "read-from-contract.waybillRequestDispatch",
+          "path": "/waybills/{contractId}/dispatch",
+          "resource": "request.dispatch"
+        },
+        {
+          "halRel": "ev:child-loading",
+          "method": "GET",
+          "operationId": "read-from-contract.waybillRequestLoading",
+          "path": "/waybills/{contractId}/loading",
+          "resource": "request.loading"
+        },
+        {
+          "halRel": "ev:child-unloading",
+          "method": "GET",
+          "operationId": "read-from-contract.waybillRequestUnloading",
+          "path": "/waybills/{contractId}/unloading",
+          "resource": "request.unloading"
+        },
+        {
+          "halRel": "ev:confirmations",
+          "method": "GET",
+          "operationId": "read-from-request.cargo-signoffConfirmationCargoSignoff",
+          "path": "/waybills/{contractId}/cargo-signoff/confirmation",
+          "resource": "confirmation.cargo-signoff"
+        },
+        {
+          "halRel": "ev:confirmations",
+          "method": "GET",
+          "operationId": "read-from-request.dispatchConfirmationDispatch",
+          "path": "/waybills/{contractId}/dispatch/confirmation",
+          "resource": "confirmation.dispatch"
+        },
+        {
+          "halRel": "ev:confirmations",
+          "method": "GET",
+          "operationId": "read-from-request.loadingConfirmationLoading",
+          "path": "/waybills/{contractId}/loading/confirmation",
+          "resource": "confirmation.loading"
+        },
+        {
+          "halRel": "ev:confirmations",
+          "method": "GET",
+          "operationId": "read-from-request.unloadingConfirmationUnloading",
+          "path": "/waybills/{contractId}/unloading/confirmation",
+          "resource": "confirmation.unloading"
+        },
+        {
+          "halRel": "ev:result",
+          "method": "GET",
+          "operationId": "readConfirmationCargoSignoff",
+          "otherRels": [
+            "ev:upstream"
+          ],
+          "path": "/cargo-signoff-confirmations/{cargoSignoffConfirmationId}",
+          "resource": "confirmation.cargo-signoff"
+        },
+        {
+          "halRel": "ev:result",
+          "method": "GET",
+          "operationId": "readConfirmationDispatch",
+          "path": "/dispatch-confirmations/{dispatchConfirmationId}",
+          "resource": "confirmation.dispatch"
+        },
+        {
+          "halRel": "ev:result",
+          "method": "GET",
+          "operationId": "readConfirmationLoading",
+          "path": "/loading-confirmations/{loadingConfirmationId}",
+          "resource": "confirmation.loading"
+        },
+        {
+          "halRel": "ev:result",
+          "method": "GET",
+          "operationId": "readConfirmationUnloading",
+          "otherRels": [
+            "ev:upstream"
+          ],
+          "path": "/unloading-confirmations/{unloadingConfirmationId}",
+          "resource": "confirmation.unloading"
+        },
+        {
+          "halRel": "ev:contract",
+          "method": "GET",
+          "operationId": "readContractWaybill",
+          "path": "/waybills/{contractId}",
+          "resource": "contract.waybill"
+        },
+        {
+          "halRel": "ev:request",
+          "method": "GET",
+          "operationId": "readRequestCargoSignoff",
+          "path": "/cargo-signoff-requests/{cargoSignoffRequestId}",
+          "resource": "request.cargo-signoff"
+        },
+        {
+          "halRel": "ev:request",
+          "method": "GET",
+          "operationId": "readRequestDispatch",
+          "path": "/dispatch-requests/{dispatchRequestId}",
+          "resource": "request.dispatch"
+        },
+        {
+          "halRel": "ev:request",
+          "method": "GET",
+          "operationId": "readRequestLoading",
+          "path": "/loading-requests/{loadingRequestId}",
+          "resource": "request.loading"
+        },
+        {
+          "halRel": "ev:request",
+          "method": "GET",
+          "operationId": "readRequestUnloading",
+          "path": "/unloading-requests/{unloadingRequestId}",
+          "resource": "request.unloading"
+        },
+        {
+          "halRel": "ev:request-cargo-signoff",
+          "method": "POST",
+          "operationId": "requestRequestCargoSignoff",
+          "path": "/waybills/{contractId}/cargo-signoff",
+          "resource": "request.cargo-signoff"
+        }
+      ],
+      "resources": [
+        "confirmation.cargo-signoff",
+        "confirmation.dispatch",
+        "confirmation.loading",
+        "confirmation.unloading",
+        "contract.waybill",
+        "request.cargo-signoff",
+        "request.dispatch",
+        "request.loading",
+        "request.unloading"
+      ],
+      "roleRef": "27b2d78f-4da4-5893-b0d8-49f6d5aa7794"
+    },
+    {
+      "entryRels": [
+        "ev:freight-settlements"
+      ],
+      "label": "运费支付方",
+      "operations": [
+        {
+          "halRel": "ev:confirm-freight-payment",
+          "method": "POST",
+          "operationId": "confirmConfirmationFreightPayment",
+          "path": "/freight-settlements/{contractId}/freight-payment/confirmation",
+          "resource": "confirmation.freight-payment"
+        },
+        {
+          "halRel": "ev:freight-settlements",
+          "method": "GET",
+          "operationId": "listContractFreightSettlement",
+          "path": "/freight-settlements",
+          "resource": "contract.freight-settlement"
+        },
+        {
+          "halRel": "ev:child-freight-payment",
+          "method": "GET",
+          "operationId": "read-from-contract.freight-settlementRequestFreightPayment",
+          "path": "/freight-settlements/{contractId}/freight-payment",
+          "resource": "request.freight-payment"
+        },
+        {
+          "halRel": "ev:child-invoice",
+          "method": "GET",
+          "operationId": "read-from-contract.freight-settlementRequestInvoice",
+          "path": "/freight-settlements/{contractId}/invoice",
+          "resource": "request.invoice"
+        },
+        {
+          "halRel": "ev:confirmations",
+          "method": "GET",
+          "operationId": "read-from-request.freight-paymentConfirmationFreightPayment",
+          "path": "/freight-settlements/{contractId}/freight-payment/confirmation",
+          "resource": "confirmation.freight-payment"
+        },
+        {
+          "halRel": "ev:confirmations",
+          "method": "GET",
+          "operationId": "read-from-request.invoiceConfirmationInvoice",
+          "path": "/freight-settlements/{contractId}/invoice/confirmation",
+          "resource": "confirmation.invoice"
+        },
+        {
+          "halRel": "ev:result",
+          "method": "GET",
+          "operationId": "readConfirmationFreightPayment",
+          "path": "/freight-payment-confirmations/{freightPaymentConfirmationId}",
+          "resource": "confirmation.freight-payment"
+        },
+        {
+          "halRel": "ev:result",
+          "method": "GET",
+          "operationId": "readConfirmationInvoice",
+          "path": "/invoice-confirmations/{invoiceConfirmationId}",
+          "resource": "confirmation.invoice"
+        },
+        {
+          "halRel": "ev:downstream",
+          "method": "GET",
+          "operationId": "readContractFreightSettlement",
+          "otherRels": [
+            "ev:contract"
+          ],
+          "path": "/freight-settlements/{contractId}",
+          "resource": "contract.freight-settlement"
+        },
+        {
+          "halRel": "ev:request",
+          "method": "GET",
+          "operationId": "readRequestFreightPayment",
+          "path": "/freight-payment-requests/{freightPaymentRequestId}",
+          "resource": "request.freight-payment"
+        },
+        {
+          "halRel": "ev:request",
+          "method": "GET",
+          "operationId": "readRequestInvoice",
+          "path": "/invoice-requests/{invoiceRequestId}",
+          "resource": "request.invoice"
+        },
+        {
+          "halRel": "ev:request-invoice",
+          "method": "POST",
+          "operationId": "requestRequestInvoice",
+          "path": "/freight-settlements/{contractId}/invoice",
+          "resource": "request.invoice"
+        },
+        {
+          "halRel": "ev:sign-freight-settlement",
+          "method": "POST",
+          "operationId": "signContractFreightSettlement",
+          "path": "/freight-settlements",
+          "resource": "contract.freight-settlement"
+        }
+      ],
+      "resources": [
+        "confirmation.freight-payment",
+        "confirmation.invoice",
+        "contract.freight-settlement",
+        "request.freight-payment",
+        "request.invoice"
+      ],
+      "roleRef": "871c5a2c-b0c9-5f61-9078-4da07a1ee1f8"
+    },
+    {
+      "entryRels": [
+        "ev:load-offers",
+        "ev:open-load-offer"
+      ],
+      "label": "托运需求方",
+      "operations": [
+        {
+          "halRel": "ev:load-offers",
+          "method": "GET",
+          "operationId": "listRfpLoadOffer",
+          "path": "/load-offers",
+          "resource": "rfp.load-offer"
+        },
+        {
+          "halRel": "ev:open-load-offer",
+          "method": "POST",
+          "operationId": "openRfpLoadOffer",
+          "path": "/load-offers",
+          "resource": "rfp.load-offer"
+        },
+        {
+          "halRel": "ev:contracts",
+          "method": "GET",
+          "operationId": "read-from-proposal.freight-quoteContractWaybill",
+          "path": "/load-offers/{offerId}/freight-quote/waybills",
+          "resource": "contract.waybill"
+        },
+        {
+          "halRel": "ev:proposals",
+          "method": "GET",
+          "operationId": "read-from-rfp.load-offerProposalFreightQuote",
+          "path": "/load-offers/{offerId}/freight-quote",
+          "resource": "proposal.freight-quote"
+        },
+        {
+          "halRel": "ev:proposal",
+          "method": "GET",
+          "operationId": "readProposalFreightQuote",
+          "path": "/freight-quotes/{freightQuoteId}",
+          "resource": "proposal.freight-quote"
+        },
+        {
+          "halRel": "ev:rfp",
+          "method": "GET",
+          "operationId": "readRfpLoadOffer",
+          "path": "/load-offers/{offerId}",
+          "resource": "rfp.load-offer"
+        },
+        {
+          "halRel": "ev:sign-waybill",
+          "method": "POST",
+          "operationId": "sign-from-proposal.freight-quoteContractWaybill",
+          "path": "/load-offers/{offerId}/freight-quote/waybills",
+          "resource": "contract.waybill"
+        }
+      ],
+      "resources": [
+        "contract.waybill",
+        "proposal.freight-quote",
+        "rfp.load-offer"
+      ],
+      "roleRef": "9bfdd829-3221-5ac9-9792-868e13a5c3c5"
+    },
+    {
+      "entryRels": [],
+      "label": "撮合服务商",
+      "operations": [
+        {
+          "halRel": "ev:confirm-dispatch",
+          "method": "POST",
+          "operationId": "confirmConfirmationDispatch",
+          "path": "/waybills/{contractId}/dispatch/confirmation",
+          "resource": "confirmation.dispatch"
+        }
+      ],
+      "resources": [
+        "confirmation.dispatch"
+      ],
+      "roleRef": "aef1158a-db1d-5eee-baea-614152695b54"
+    },
+    {
+      "entryRels": [
+        "ev:freight-settlements"
+      ],
+      "label": "结算开票方",
+      "operations": [
+        {
+          "halRel": "ev:confirm-invoice",
+          "method": "POST",
+          "operationId": "confirmConfirmationInvoice",
+          "path": "/freight-settlements/{contractId}/invoice/confirmation",
+          "resource": "confirmation.invoice"
+        },
+        {
+          "halRel": "ev:freight-settlements",
+          "method": "GET",
+          "operationId": "listContractFreightSettlement",
+          "path": "/freight-settlements",
+          "resource": "contract.freight-settlement"
+        },
+        {
+          "halRel": "ev:child-freight-payment",
+          "method": "GET",
+          "operationId": "read-from-contract.freight-settlementRequestFreightPayment",
+          "path": "/freight-settlements/{contractId}/freight-payment",
+          "resource": "request.freight-payment"
+        },
+        {
+          "halRel": "ev:child-invoice",
+          "method": "GET",
+          "operationId": "read-from-contract.freight-settlementRequestInvoice",
+          "path": "/freight-settlements/{contractId}/invoice",
+          "resource": "request.invoice"
+        },
+        {
+          "halRel": "ev:confirmations",
+          "method": "GET",
+          "operationId": "read-from-request.freight-paymentConfirmationFreightPayment",
+          "path": "/freight-settlements/{contractId}/freight-payment/confirmation",
+          "resource": "confirmation.freight-payment"
+        },
+        {
+          "halRel": "ev:confirmations",
+          "method": "GET",
+          "operationId": "read-from-request.invoiceConfirmationInvoice",
+          "path": "/freight-settlements/{contractId}/invoice/confirmation",
+          "resource": "confirmation.invoice"
+        },
+        {
+          "halRel": "ev:result",
+          "method": "GET",
+          "operationId": "readConfirmationFreightPayment",
+          "path": "/freight-payment-confirmations/{freightPaymentConfirmationId}",
+          "resource": "confirmation.freight-payment"
+        },
+        {
+          "halRel": "ev:result",
+          "method": "GET",
+          "operationId": "readConfirmationInvoice",
+          "path": "/invoice-confirmations/{invoiceConfirmationId}",
+          "resource": "confirmation.invoice"
+        },
+        {
+          "halRel": "ev:downstream",
+          "method": "GET",
+          "operationId": "readContractFreightSettlement",
+          "otherRels": [
+            "ev:contract"
+          ],
+          "path": "/freight-settlements/{contractId}",
+          "resource": "contract.freight-settlement"
+        },
+        {
+          "halRel": "ev:request",
+          "method": "GET",
+          "operationId": "readRequestFreightPayment",
+          "path": "/freight-payment-requests/{freightPaymentRequestId}",
+          "resource": "request.freight-payment"
+        },
+        {
+          "halRel": "ev:request",
+          "method": "GET",
+          "operationId": "readRequestInvoice",
+          "path": "/invoice-requests/{invoiceRequestId}",
+          "resource": "request.invoice"
+        },
+        {
+          "halRel": "ev:request-freight-payment",
+          "method": "POST",
+          "operationId": "requestRequestFreightPayment",
+          "path": "/freight-settlements/{contractId}/freight-payment",
+          "resource": "request.freight-payment"
+        },
+        {
+          "halRel": "ev:sign-freight-settlement",
+          "method": "POST",
+          "operationId": "signContractFreightSettlement",
+          "path": "/freight-settlements",
+          "resource": "contract.freight-settlement"
+        }
+      ],
+      "resources": [
+        "confirmation.freight-payment",
+        "confirmation.invoice",
+        "contract.freight-settlement",
+        "request.freight-payment",
+        "request.invoice"
+      ],
+      "roleRef": "ef095a9a-2db3-590f-b86d-a379cc9b5b4a"
+    },
+    {
+      "entryRels": [
+        "ev:load-offers"
+      ],
+      "label": "承运报价方",
+      "operations": [
+        {
+          "halRel": "ev:load-offers",
+          "method": "GET",
+          "operationId": "listRfpLoadOffer",
+          "path": "/load-offers",
+          "resource": "rfp.load-offer"
+        },
+        {
+          "halRel": "ev:propose-freight-quote",
+          "method": "POST",
+          "operationId": "proposeProposalFreightQuote",
+          "path": "/load-offers/{offerId}/freight-quote",
+          "resource": "proposal.freight-quote"
+        },
+        {
+          "halRel": "ev:contracts",
+          "method": "GET",
+          "operationId": "read-from-proposal.freight-quoteContractWaybill",
+          "path": "/load-offers/{offerId}/freight-quote/waybills",
+          "resource": "contract.waybill"
+        },
+        {
+          "halRel": "ev:proposals",
+          "method": "GET",
+          "operationId": "read-from-rfp.load-offerProposalFreightQuote",
+          "path": "/load-offers/{offerId}/freight-quote",
+          "resource": "proposal.freight-quote"
+        },
+        {
+          "halRel": "ev:proposal",
+          "method": "GET",
+          "operationId": "readProposalFreightQuote",
+          "path": "/freight-quotes/{freightQuoteId}",
+          "resource": "proposal.freight-quote"
+        },
+        {
+          "halRel": "ev:rfp",
+          "method": "GET",
+          "operationId": "readRfpLoadOffer",
+          "path": "/load-offers/{offerId}",
+          "resource": "rfp.load-offer"
+        }
+      ],
+      "resources": [
+        "contract.waybill",
+        "proposal.freight-quote",
+        "rfp.load-offer"
+      ],
+      "roleRef": "f73c533f-d10a-5c68-a6f0-5ff04dbe1276"
+    }
+  ]
+}

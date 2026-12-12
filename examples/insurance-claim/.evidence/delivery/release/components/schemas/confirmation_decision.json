@@ -78,28 +78,31 @@
     },
     "amount_minor": {
       "description": "核准赔付（分）",
-      "maximum": 9007199254740991,
-      "minimum": -9007199254740991,
       "readOnly": true,
+      "title": "核准赔付（分）",
       "type": "integer"
     },
     "approved": {
       "description": "是否批准",
+      "title": "是否批准",
       "type": "boolean"
     },
     "confirmed_at": {
       "description": "确认时间",
       "format": "date-time",
       "readOnly": true,
+      "title": "确认时间",
       "type": "string"
     },
     "id": {
       "description": "凭证编号",
       "readOnly": true,
+      "title": "凭证编号",
       "type": "string"
     },
     "reason": {
       "description": "核赔结论依据",
+      "title": "核赔结论依据",
       "type": "string"
     }
   },

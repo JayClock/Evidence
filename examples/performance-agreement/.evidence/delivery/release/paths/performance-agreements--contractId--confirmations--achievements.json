@@ -24,6 +24,7 @@
             "properties": {
               "outcome_id": {
                 "description": "客户签约后在系统中归档的商机编号，同一考核期内不可重复核销同一商机",
+                "title": "已签约的商机编号",
                 "type": "string"
               },
               "request_ids": {
@@ -33,6 +34,7 @@
                   "type": "string"
                 },
                 "minItems": 1,
+                "title": "关联履约请求",
                 "type": "array",
                 "uniqueItems": true
               }

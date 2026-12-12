@@ -1,0 +1,1298 @@
+{
+  "modelId": "performance-agreement",
+  "problems": [
+    {
+      "category": "not_found",
+      "code": "route.missing"
+    },
+    {
+      "category": "transient_error",
+      "code": "route.methodNotAllowed"
+    },
+    {
+      "category": "field_validation",
+      "code": "request.malformed"
+    },
+    {
+      "category": "transient_error",
+      "code": "request.notAcceptable"
+    },
+    {
+      "category": "state_conflict",
+      "code": "request.preconditionFailed"
+    },
+    {
+      "category": "auth_required",
+      "code": "auth.unauthenticated"
+    },
+    {
+      "category": "permission_denied",
+      "code": "role.forbidden"
+    },
+    {
+      "category": "not_found",
+      "code": "resource.missing"
+    },
+    {
+      "category": "field_validation",
+      "code": "input.invalid"
+    },
+    {
+      "category": "field_validation",
+      "code": "input.forbiddenField"
+    },
+    {
+      "category": "business_rule",
+      "code": "guard.rejected"
+    },
+    {
+      "category": "business_rule",
+      "code": "invariant.violated"
+    },
+    {
+      "category": "business_rule",
+      "code": "derivation.failed"
+    },
+    {
+      "category": "state_conflict",
+      "code": "state.conflict"
+    },
+    {
+      "category": "state_conflict",
+      "code": "idempotency.conflict"
+    },
+    {
+      "category": "transient_error",
+      "code": "capability.missingProvider"
+    },
+    {
+      "category": "transient_error",
+      "code": "capability.rejected"
+    },
+    {
+      "category": "transient_error",
+      "code": "capability.contractViolation"
+    },
+    {
+      "category": "transient_error",
+      "code": "internal.error"
+    }
+  ],
+  "resources": [
+    {
+      "entityKey": "confirmation.achievement",
+      "entityRef": "9c9ffc88-9178-535c-8a57-455e218ad34b",
+      "initialState": "recorded",
+      "label": "大客户签约凭证",
+      "mermaid": "stateDiagram-v2\n  [*] --> recorded\n  recorded : ev:request-quarter-review / requestRequestQuarterReview",
+      "states": [
+        {
+          "links": [
+            {
+              "halRel": "ev:request-quarter-review",
+              "method": "POST",
+              "operationId": "requestRequestQuarterReview",
+              "path": "/performance-agreements/{contractId}/quarter-reviews",
+              "targetResource": "request.quarter-review",
+              "targetState": "open",
+              "title": "发起季度复核申请，开启一个有截止时间的履约窗口"
+            },
+            {
+              "halRel": "ev:contract",
+              "method": "GET",
+              "operationId": "readContractPerformanceAgreement",
+              "path": "/performance-agreements/{contractId}",
+              "targetResource": "contract.performance-agreement",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:request",
+              "method": "GET",
+              "operationId": "readRequestAnnualTarget",
+              "path": "/annual-target-requests/{annualTargetRequestId}",
+              "targetResource": "request.annual-target",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:request",
+              "method": "GET",
+              "operationId": "readRequestQuarterlyTarget",
+              "path": "/quarterly-target-requests/{quarterlyTargetRequestId}",
+              "targetResource": "request.quarterly-target",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:upstream",
+              "method": "GET",
+              "operationId": "readConfirmationAnnualTarget",
+              "path": "/annual-target-confirmations/{annualTargetConfirmationId}",
+              "targetResource": "confirmation.annual-target",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:upstream",
+              "method": "GET",
+              "operationId": "readConfirmationQuarterlyTarget",
+              "path": "/quarterly-target-confirmations/{quarterlyTargetConfirmationId}",
+              "targetResource": "confirmation.quarterly-target",
+              "title": "读取资源详情"
+            }
+          ],
+          "state": "recorded",
+          "terminal": false
+        }
+      ],
+      "transitions": []
+    },
+    {
+      "entityKey": "confirmation.annual-target",
+      "entityRef": "fed64d3b-b48c-5e9c-8b95-7383e0981360",
+      "initialState": "recorded",
+      "label": "年度指标确认",
+      "mermaid": "stateDiagram-v2\n  [*] --> recorded\n  recorded : ev:confirm-achievement / confirmConfirmationAchievement",
+      "states": [
+        {
+          "links": [
+            {
+              "halRel": "ev:confirm-achievement",
+              "method": "POST",
+              "operationId": "confirmConfirmationAchievement",
+              "path": "/performance-agreements/{contractId}/confirmations/achievements",
+              "targetResource": "confirmation.achievement",
+              "targetState": "recorded",
+              "title": "登记大客户签约凭证"
+            },
+            {
+              "halRel": "ev:contract",
+              "method": "GET",
+              "operationId": "readContractPerformanceAgreement",
+              "path": "/performance-agreements/{contractId}",
+              "targetResource": "contract.performance-agreement",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:downstream",
+              "method": "GET",
+              "operationId": "readConfirmationAchievement",
+              "path": "/achievements/{achievementId}",
+              "targetResource": "confirmation.achievement",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:request",
+              "method": "GET",
+              "operationId": "readRequestAnnualTarget",
+              "path": "/annual-target-requests/{annualTargetRequestId}",
+              "targetResource": "request.annual-target",
+              "title": "读取资源详情"
+            }
+          ],
+          "state": "recorded",
+          "terminal": false
+        }
+      ],
+      "transitions": []
+    },
+    {
+      "entityKey": "confirmation.quarter-lock",
+      "entityRef": "b1d8609e-b088-5f32-b71c-17d8cdb739bf",
+      "initialState": "recorded",
+      "label": "季度锁账回执",
+      "mermaid": "stateDiagram-v2\n  [*] --> recorded",
+      "states": [
+        {
+          "links": [
+            {
+              "halRel": "ev:contract",
+              "method": "GET",
+              "operationId": "readContractPerformanceAgreement",
+              "path": "/performance-agreements/{contractId}",
+              "targetResource": "contract.performance-agreement",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:request",
+              "method": "GET",
+              "operationId": "readRequestQuarterlyTarget",
+              "path": "/quarterly-target-requests/{quarterlyTargetRequestId}",
+              "targetResource": "request.quarterly-target",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:upstream",
+              "method": "GET",
+              "operationId": "readConfirmationQuarterReview",
+              "path": "/quarter-review-confirmations/{quarterReviewConfirmationId}",
+              "targetResource": "confirmation.quarter-review",
+              "title": "读取资源详情"
+            }
+          ],
+          "state": "recorded",
+          "terminal": false
+        }
+      ],
+      "transitions": []
+    },
+    {
+      "entityKey": "confirmation.quarter-review",
+      "entityRef": "b0d1975e-f7b6-5b37-8029-887fda4d2ea3",
+      "initialState": "recorded",
+      "label": "季度复核回执",
+      "mermaid": "stateDiagram-v2\n  [*] --> recorded\n  recorded : ev:confirm-quarter-lock / confirmConfirmationQuarterLock",
+      "states": [
+        {
+          "links": [
+            {
+              "halRel": "ev:confirm-quarter-lock",
+              "method": "POST",
+              "operationId": "confirmConfirmationQuarterLock",
+              "path": "/quarterly-target-requests/{quarterlyTargetRequestId}/confirmation/quarter-lock",
+              "targetResource": "confirmation.quarter-lock",
+              "targetState": "recorded",
+              "title": "登记季度锁账回执"
+            },
+            {
+              "halRel": "ev:contract",
+              "method": "GET",
+              "operationId": "readContractPerformanceAgreement",
+              "path": "/performance-agreements/{contractId}",
+              "targetResource": "contract.performance-agreement",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:downstream",
+              "method": "GET",
+              "operationId": "readConfirmationQuarterLock",
+              "path": "/quarter-locks/{quarterLockId}",
+              "targetResource": "confirmation.quarter-lock",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:request",
+              "method": "GET",
+              "operationId": "readRequestQuarterReview",
+              "path": "/quarter-review-requests/{quarterReviewRequestId}",
+              "targetResource": "request.quarter-review",
+              "title": "读取资源详情"
+            }
+          ],
+          "state": "recorded",
+          "terminal": false
+        }
+      ],
+      "transitions": []
+    },
+    {
+      "entityKey": "confirmation.quarterly-target",
+      "entityRef": "60166131-ac92-54a2-a968-47d514c7fdd8",
+      "initialState": "recorded",
+      "label": "季度指标确认",
+      "mermaid": "stateDiagram-v2\n  [*] --> recorded\n  recorded : ev:confirm-achievement / confirmConfirmationAchievement",
+      "states": [
+        {
+          "links": [
+            {
+              "halRel": "ev:confirm-achievement",
+              "method": "POST",
+              "operationId": "confirmConfirmationAchievement",
+              "path": "/performance-agreements/{contractId}/confirmations/achievements",
+              "targetResource": "confirmation.achievement",
+              "targetState": "recorded",
+              "title": "登记大客户签约凭证"
+            },
+            {
+              "halRel": "ev:contract",
+              "method": "GET",
+              "operationId": "readContractPerformanceAgreement",
+              "path": "/performance-agreements/{contractId}",
+              "targetResource": "contract.performance-agreement",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:downstream",
+              "method": "GET",
+              "operationId": "readConfirmationAchievement",
+              "path": "/achievements/{achievementId}",
+              "targetResource": "confirmation.achievement",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:request",
+              "method": "GET",
+              "operationId": "readRequestQuarterlyTarget",
+              "path": "/quarterly-target-requests/{quarterlyTargetRequestId}",
+              "targetResource": "request.quarterly-target",
+              "title": "读取资源详情"
+            }
+          ],
+          "state": "recorded",
+          "terminal": false
+        }
+      ],
+      "transitions": []
+    },
+    {
+      "entityKey": "request.quarter-review",
+      "entityRef": "29d20be9-ac57-5da7-a5e7-c76a4b1879fd",
+      "initialState": "open",
+      "label": "季度复核申请",
+      "mermaid": "stateDiagram-v2\n  [*] --> open\n  open : ev:confirm-quarter-review / confirmConfirmationQuarterReview\n  completed --> [*]\n  breached --> [*]",
+      "stateField": "requestState",
+      "states": [
+        {
+          "links": [
+            {
+              "halRel": "ev:confirm-quarter-review",
+              "method": "POST",
+              "operationId": "confirmConfirmationQuarterReview",
+              "path": "/quarter-review-requests/{quarterReviewRequestId}/confirmation",
+              "targetResource": "confirmation.quarter-review",
+              "targetState": "recorded",
+              "title": "登记季度复核回执"
+            },
+            {
+              "halRel": "ev:confirmations",
+              "method": "GET",
+              "operationId": "read-from-request.quarter-reviewConfirmationQuarterReview",
+              "path": "/quarter-review-requests/{quarterReviewRequestId}/confirmation",
+              "targetResource": "confirmation.quarter-review",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:contract",
+              "method": "GET",
+              "operationId": "readContractPerformanceAgreement",
+              "path": "/performance-agreements/{contractId}",
+              "targetResource": "contract.performance-agreement",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:result",
+              "method": "GET",
+              "operationId": "readConfirmationQuarterLock",
+              "path": "/quarter-locks/{quarterLockId}",
+              "targetResource": "confirmation.quarter-lock",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:result",
+              "method": "GET",
+              "operationId": "readConfirmationQuarterReview",
+              "path": "/quarter-review-confirmations/{quarterReviewConfirmationId}",
+              "targetResource": "confirmation.quarter-review",
+              "title": "读取资源详情"
+            }
+          ],
+          "state": "open",
+          "terminal": false
+        },
+        {
+          "links": [
+            {
+              "halRel": "ev:confirmations",
+              "method": "GET",
+              "operationId": "read-from-request.quarter-reviewConfirmationQuarterReview",
+              "path": "/quarter-review-requests/{quarterReviewRequestId}/confirmation",
+              "targetResource": "confirmation.quarter-review",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:contract",
+              "method": "GET",
+              "operationId": "readContractPerformanceAgreement",
+              "path": "/performance-agreements/{contractId}",
+              "targetResource": "contract.performance-agreement",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:result",
+              "method": "GET",
+              "operationId": "readConfirmationQuarterLock",
+              "path": "/quarter-locks/{quarterLockId}",
+              "targetResource": "confirmation.quarter-lock",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:result",
+              "method": "GET",
+              "operationId": "readConfirmationQuarterReview",
+              "path": "/quarter-review-confirmations/{quarterReviewConfirmationId}",
+              "targetResource": "confirmation.quarter-review",
+              "title": "读取资源详情"
+            }
+          ],
+          "state": "completed",
+          "terminal": true
+        },
+        {
+          "links": [
+            {
+              "halRel": "ev:confirmations",
+              "method": "GET",
+              "operationId": "read-from-request.quarter-reviewConfirmationQuarterReview",
+              "path": "/quarter-review-requests/{quarterReviewRequestId}/confirmation",
+              "targetResource": "confirmation.quarter-review",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:contract",
+              "method": "GET",
+              "operationId": "readContractPerformanceAgreement",
+              "path": "/performance-agreements/{contractId}",
+              "targetResource": "contract.performance-agreement",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:result",
+              "method": "GET",
+              "operationId": "readConfirmationQuarterLock",
+              "path": "/quarter-locks/{quarterLockId}",
+              "targetResource": "confirmation.quarter-lock",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:result",
+              "method": "GET",
+              "operationId": "readConfirmationQuarterReview",
+              "path": "/quarter-review-confirmations/{quarterReviewConfirmationId}",
+              "targetResource": "confirmation.quarter-review",
+              "title": "读取资源详情"
+            }
+          ],
+          "state": "breached",
+          "terminal": true
+        }
+      ],
+      "transitions": []
+    },
+    {
+      "entityKey": "request.quarterly-target",
+      "entityRef": "1b3d9a74-e6a5-5817-bc97-ea16691e706b",
+      "initialState": "open",
+      "label": "季度指标申请",
+      "mermaid": "stateDiagram-v2\n  [*] --> open\n  open --> completed : confirmConfirmationQuarterLock\n  open : ev:confirm-quarterly-target / confirmConfirmationQuarterlyTarget\n  open : ev:request-quarter-review / requestRequestQuarterReview\n  completed : ev:request-quarter-review / requestRequestQuarterReview\n  breached : ev:request-quarter-review / requestRequestQuarterReview\n  completed --> [*]\n  breached --> [*]",
+      "stateField": "requestState",
+      "states": [
+        {
+          "links": [
+            {
+              "halRel": "ev:confirm-quarter-lock",
+              "method": "POST",
+              "operationId": "confirmConfirmationQuarterLock",
+              "path": "/quarterly-target-requests/{quarterlyTargetRequestId}/confirmation/quarter-lock",
+              "targetResource": "confirmation.quarter-lock",
+              "targetState": "recorded",
+              "title": "登记季度锁账回执",
+              "transitions": [
+                {
+                  "ruleRef": "rule.request.quarterly-target-completed",
+                  "to": "completed"
+                }
+              ]
+            },
+            {
+              "halRel": "ev:confirm-quarterly-target",
+              "method": "POST",
+              "operationId": "confirmConfirmationQuarterlyTarget",
+              "path": "/quarterly-target-requests/{quarterlyTargetRequestId}/confirmation/quarterly-target",
+              "targetResource": "confirmation.quarterly-target",
+              "targetState": "recorded",
+              "title": "登记季度指标确认"
+            },
+            {
+              "halRel": "ev:request-quarter-review",
+              "method": "POST",
+              "operationId": "requestRequestQuarterReview",
+              "path": "/performance-agreements/{contractId}/quarter-reviews",
+              "targetResource": "request.quarter-review",
+              "targetState": "open",
+              "title": "发起季度复核申请，开启一个有截止时间的履约窗口"
+            },
+            {
+              "halRel": "ev:confirmations",
+              "method": "GET",
+              "operationId": "read-from-request.quarterly-targetConfirmationQuarterLock",
+              "path": "/quarterly-target-requests/{quarterlyTargetRequestId}/confirmation/quarter-lock",
+              "targetResource": "confirmation.quarter-lock",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:confirmations",
+              "method": "GET",
+              "operationId": "read-from-request.quarterly-targetConfirmationQuarterlyTarget",
+              "path": "/quarterly-target-requests/{quarterlyTargetRequestId}/confirmation/quarterly-target",
+              "targetResource": "confirmation.quarterly-target",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:contract",
+              "method": "GET",
+              "operationId": "readContractPerformanceAgreement",
+              "path": "/performance-agreements/{contractId}",
+              "targetResource": "contract.performance-agreement",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:result",
+              "method": "GET",
+              "operationId": "readConfirmationAchievement",
+              "path": "/achievements/{achievementId}",
+              "targetResource": "confirmation.achievement",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:result",
+              "method": "GET",
+              "operationId": "readConfirmationQuarterLock",
+              "path": "/quarter-locks/{quarterLockId}",
+              "targetResource": "confirmation.quarter-lock",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:result",
+              "method": "GET",
+              "operationId": "readConfirmationQuarterlyTarget",
+              "path": "/quarterly-target-confirmations/{quarterlyTargetConfirmationId}",
+              "targetResource": "confirmation.quarterly-target",
+              "title": "读取资源详情"
+            }
+          ],
+          "state": "open",
+          "terminal": false
+        },
+        {
+          "links": [
+            {
+              "halRel": "ev:request-quarter-review",
+              "method": "POST",
+              "operationId": "requestRequestQuarterReview",
+              "path": "/performance-agreements/{contractId}/quarter-reviews",
+              "targetResource": "request.quarter-review",
+              "targetState": "open",
+              "title": "发起季度复核申请，开启一个有截止时间的履约窗口"
+            },
+            {
+              "halRel": "ev:confirmations",
+              "method": "GET",
+              "operationId": "read-from-request.quarterly-targetConfirmationQuarterLock",
+              "path": "/quarterly-target-requests/{quarterlyTargetRequestId}/confirmation/quarter-lock",
+              "targetResource": "confirmation.quarter-lock",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:confirmations",
+              "method": "GET",
+              "operationId": "read-from-request.quarterly-targetConfirmationQuarterlyTarget",
+              "path": "/quarterly-target-requests/{quarterlyTargetRequestId}/confirmation/quarterly-target",
+              "targetResource": "confirmation.quarterly-target",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:contract",
+              "method": "GET",
+              "operationId": "readContractPerformanceAgreement",
+              "path": "/performance-agreements/{contractId}",
+              "targetResource": "contract.performance-agreement",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:result",
+              "method": "GET",
+              "operationId": "readConfirmationAchievement",
+              "path": "/achievements/{achievementId}",
+              "targetResource": "confirmation.achievement",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:result",
+              "method": "GET",
+              "operationId": "readConfirmationQuarterLock",
+              "path": "/quarter-locks/{quarterLockId}",
+              "targetResource": "confirmation.quarter-lock",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:result",
+              "method": "GET",
+              "operationId": "readConfirmationQuarterlyTarget",
+              "path": "/quarterly-target-confirmations/{quarterlyTargetConfirmationId}",
+              "targetResource": "confirmation.quarterly-target",
+              "title": "读取资源详情"
+            }
+          ],
+          "state": "completed",
+          "terminal": true
+        },
+        {
+          "links": [
+            {
+              "halRel": "ev:request-quarter-review",
+              "method": "POST",
+              "operationId": "requestRequestQuarterReview",
+              "path": "/performance-agreements/{contractId}/quarter-reviews",
+              "targetResource": "request.quarter-review",
+              "targetState": "open",
+              "title": "发起季度复核申请，开启一个有截止时间的履约窗口"
+            },
+            {
+              "halRel": "ev:confirmations",
+              "method": "GET",
+              "operationId": "read-from-request.quarterly-targetConfirmationQuarterLock",
+              "path": "/quarterly-target-requests/{quarterlyTargetRequestId}/confirmation/quarter-lock",
+              "targetResource": "confirmation.quarter-lock",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:confirmations",
+              "method": "GET",
+              "operationId": "read-from-request.quarterly-targetConfirmationQuarterlyTarget",
+              "path": "/quarterly-target-requests/{quarterlyTargetRequestId}/confirmation/quarterly-target",
+              "targetResource": "confirmation.quarterly-target",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:contract",
+              "method": "GET",
+              "operationId": "readContractPerformanceAgreement",
+              "path": "/performance-agreements/{contractId}",
+              "targetResource": "contract.performance-agreement",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:result",
+              "method": "GET",
+              "operationId": "readConfirmationAchievement",
+              "path": "/achievements/{achievementId}",
+              "targetResource": "confirmation.achievement",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:result",
+              "method": "GET",
+              "operationId": "readConfirmationQuarterLock",
+              "path": "/quarter-locks/{quarterLockId}",
+              "targetResource": "confirmation.quarter-lock",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:result",
+              "method": "GET",
+              "operationId": "readConfirmationQuarterlyTarget",
+              "path": "/quarterly-target-confirmations/{quarterlyTargetConfirmationId}",
+              "targetResource": "confirmation.quarterly-target",
+              "title": "读取资源详情"
+            }
+          ],
+          "state": "breached",
+          "terminal": true
+        }
+      ],
+      "transitions": [
+        {
+          "event": "on_emit",
+          "from": "open",
+          "operationIds": [
+            "confirmConfirmationQuarterLock"
+          ],
+          "requestRef": "1b3d9a74-e6a5-5817-bc97-ea16691e706b",
+          "ruleRef": "rule.request.quarterly-target-completed",
+          "to": "completed"
+        }
+      ]
+    },
+    {
+      "entityKey": "contract.performance-agreement",
+      "entityRef": "67bea59c-949a-5a85-bdf3-ec99da750795",
+      "initialState": "recorded",
+      "label": "年度销售绩效承诺书",
+      "mermaid": "stateDiagram-v2\n  [*] --> recorded\n  recorded : ev:request-annual-target / requestRequestAnnualTarget\n  recorded : ev:request-quarter-review / requestRequestQuarterReview\n  recorded : ev:request-quarterly-target / requestRequestQuarterlyTarget",
+      "states": [
+        {
+          "links": [
+            {
+              "halRel": "ev:request-annual-target",
+              "method": "POST",
+              "operationId": "requestRequestAnnualTarget",
+              "path": "/performance-agreements/{contractId}/annual-target",
+              "targetResource": "request.annual-target",
+              "targetState": "open",
+              "title": "发起年度指标申请，开启一个有截止时间的履约窗口"
+            },
+            {
+              "halRel": "ev:request-quarter-review",
+              "method": "POST",
+              "operationId": "requestRequestQuarterReview",
+              "path": "/performance-agreements/{contractId}/quarter-reviews",
+              "targetResource": "request.quarter-review",
+              "targetState": "open",
+              "title": "发起季度复核申请，开启一个有截止时间的履约窗口"
+            },
+            {
+              "halRel": "ev:request-quarterly-target",
+              "method": "POST",
+              "operationId": "requestRequestQuarterlyTarget",
+              "path": "/performance-agreements/{contractId}/quarterly-targets",
+              "targetResource": "request.quarterly-target",
+              "targetState": "open",
+              "title": "发起季度指标申请，开启一个有截止时间的履约窗口"
+            },
+            {
+              "halRel": "ev:child-annual-target",
+              "method": "GET",
+              "operationId": "read-from-contract.performance-agreementRequestAnnualTarget",
+              "path": "/performance-agreements/{contractId}/annual-target",
+              "targetResource": "request.annual-target",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:child-quarter-reviews",
+              "method": "GET",
+              "operationId": "ledgerRequestQuarterReview",
+              "path": "/performance-agreements/{contractId}/quarter-reviews",
+              "targetResource": "request.quarter-review",
+              "title": "读取资源集合"
+            },
+            {
+              "halRel": "ev:child-quarterly-targets",
+              "method": "GET",
+              "operationId": "ledgerRequestQuarterlyTarget",
+              "path": "/performance-agreements/{contractId}/quarterly-targets",
+              "targetResource": "request.quarterly-target",
+              "title": "读取资源集合"
+            }
+          ],
+          "state": "recorded",
+          "terminal": false
+        }
+      ],
+      "transitions": []
+    },
+    {
+      "entityKey": "request.annual-target",
+      "entityRef": "6d76d7fb-564c-5308-98fe-ebb78073a92a",
+      "initialState": "open",
+      "label": "年度指标申请",
+      "mermaid": "stateDiagram-v2\n  [*] --> open\n  open --> completed : confirmConfirmationAchievement\n  open : ev:confirm-annual-target / confirmConfirmationAnnualTarget\n  completed --> [*]\n  breached --> [*]",
+      "stateField": "requestState",
+      "states": [
+        {
+          "links": [
+            {
+              "halRel": "ev:confirm-annual-target",
+              "method": "POST",
+              "operationId": "confirmConfirmationAnnualTarget",
+              "path": "/performance-agreements/{contractId}/annual-target/confirmation",
+              "targetResource": "confirmation.annual-target",
+              "targetState": "recorded",
+              "title": "登记年度指标确认"
+            },
+            {
+              "halRel": "ev:confirmations",
+              "method": "GET",
+              "operationId": "read-from-request.annual-targetConfirmationAnnualTarget",
+              "path": "/performance-agreements/{contractId}/annual-target/confirmation",
+              "targetResource": "confirmation.annual-target",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:contract",
+              "method": "GET",
+              "operationId": "readContractPerformanceAgreement",
+              "path": "/performance-agreements/{contractId}",
+              "targetResource": "contract.performance-agreement",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:result",
+              "method": "GET",
+              "operationId": "readConfirmationAchievement",
+              "path": "/achievements/{achievementId}",
+              "targetResource": "confirmation.achievement",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:result",
+              "method": "GET",
+              "operationId": "readConfirmationAnnualTarget",
+              "path": "/annual-target-confirmations/{annualTargetConfirmationId}",
+              "targetResource": "confirmation.annual-target",
+              "title": "读取资源详情"
+            }
+          ],
+          "state": "open",
+          "terminal": false
+        },
+        {
+          "links": [
+            {
+              "halRel": "ev:confirmations",
+              "method": "GET",
+              "operationId": "read-from-request.annual-targetConfirmationAnnualTarget",
+              "path": "/performance-agreements/{contractId}/annual-target/confirmation",
+              "targetResource": "confirmation.annual-target",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:contract",
+              "method": "GET",
+              "operationId": "readContractPerformanceAgreement",
+              "path": "/performance-agreements/{contractId}",
+              "targetResource": "contract.performance-agreement",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:result",
+              "method": "GET",
+              "operationId": "readConfirmationAchievement",
+              "path": "/achievements/{achievementId}",
+              "targetResource": "confirmation.achievement",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:result",
+              "method": "GET",
+              "operationId": "readConfirmationAnnualTarget",
+              "path": "/annual-target-confirmations/{annualTargetConfirmationId}",
+              "targetResource": "confirmation.annual-target",
+              "title": "读取资源详情"
+            }
+          ],
+          "state": "completed",
+          "terminal": true
+        },
+        {
+          "links": [
+            {
+              "halRel": "ev:confirmations",
+              "method": "GET",
+              "operationId": "read-from-request.annual-targetConfirmationAnnualTarget",
+              "path": "/performance-agreements/{contractId}/annual-target/confirmation",
+              "targetResource": "confirmation.annual-target",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:contract",
+              "method": "GET",
+              "operationId": "readContractPerformanceAgreement",
+              "path": "/performance-agreements/{contractId}",
+              "targetResource": "contract.performance-agreement",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:result",
+              "method": "GET",
+              "operationId": "readConfirmationAchievement",
+              "path": "/achievements/{achievementId}",
+              "targetResource": "confirmation.achievement",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:result",
+              "method": "GET",
+              "operationId": "readConfirmationAnnualTarget",
+              "path": "/annual-target-confirmations/{annualTargetConfirmationId}",
+              "targetResource": "confirmation.annual-target",
+              "title": "读取资源详情"
+            }
+          ],
+          "state": "breached",
+          "terminal": true
+        }
+      ],
+      "transitions": [
+        {
+          "event": "on_emit",
+          "from": "open",
+          "operationIds": [
+            "confirmConfirmationAchievement"
+          ],
+          "requestRef": "6d76d7fb-564c-5308-98fe-ebb78073a92a",
+          "ruleRef": "rule.request.annual-target-completed",
+          "to": "completed"
+        }
+      ]
+    }
+  ],
+  "roles": [
+    {
+      "entryRels": [
+        "ev:performance-agreements",
+        "ev:sign-performance-agreement"
+      ],
+      "label": "一线销售",
+      "operations": [
+        {
+          "halRel": "ev:confirm-achievement",
+          "method": "POST",
+          "operationId": "confirmConfirmationAchievement",
+          "path": "/performance-agreements/{contractId}/confirmations/achievements",
+          "resource": "confirmation.achievement"
+        },
+        {
+          "halRel": "ev:confirm-annual-target",
+          "method": "POST",
+          "operationId": "confirmConfirmationAnnualTarget",
+          "path": "/performance-agreements/{contractId}/annual-target/confirmation",
+          "resource": "confirmation.annual-target"
+        },
+        {
+          "halRel": "ev:confirm-quarter-lock",
+          "method": "POST",
+          "operationId": "confirmConfirmationQuarterLock",
+          "path": "/quarterly-target-requests/{quarterlyTargetRequestId}/confirmation/quarter-lock",
+          "resource": "confirmation.quarter-lock"
+        },
+        {
+          "halRel": "ev:confirm-quarterly-target",
+          "method": "POST",
+          "operationId": "confirmConfirmationQuarterlyTarget",
+          "path": "/quarterly-target-requests/{quarterlyTargetRequestId}/confirmation/quarterly-target",
+          "resource": "confirmation.quarterly-target"
+        },
+        {
+          "halRel": "ev:child-quarter-reviews",
+          "method": "GET",
+          "operationId": "ledgerRequestQuarterReview",
+          "path": "/performance-agreements/{contractId}/quarter-reviews",
+          "resource": "request.quarter-review"
+        },
+        {
+          "halRel": "ev:child-quarterly-targets",
+          "method": "GET",
+          "operationId": "ledgerRequestQuarterlyTarget",
+          "path": "/performance-agreements/{contractId}/quarterly-targets",
+          "resource": "request.quarterly-target"
+        },
+        {
+          "halRel": "ev:performance-agreements",
+          "method": "GET",
+          "operationId": "listContractPerformanceAgreement",
+          "path": "/performance-agreements",
+          "resource": "contract.performance-agreement"
+        },
+        {
+          "halRel": "ev:child-annual-target",
+          "method": "GET",
+          "operationId": "read-from-contract.performance-agreementRequestAnnualTarget",
+          "path": "/performance-agreements/{contractId}/annual-target",
+          "resource": "request.annual-target"
+        },
+        {
+          "halRel": "ev:confirmations",
+          "method": "GET",
+          "operationId": "read-from-request.annual-targetConfirmationAnnualTarget",
+          "path": "/performance-agreements/{contractId}/annual-target/confirmation",
+          "resource": "confirmation.annual-target"
+        },
+        {
+          "halRel": "ev:confirmations",
+          "method": "GET",
+          "operationId": "read-from-request.quarter-reviewConfirmationQuarterReview",
+          "path": "/quarter-review-requests/{quarterReviewRequestId}/confirmation",
+          "resource": "confirmation.quarter-review"
+        },
+        {
+          "halRel": "ev:confirmations",
+          "method": "GET",
+          "operationId": "read-from-request.quarterly-targetConfirmationQuarterLock",
+          "path": "/quarterly-target-requests/{quarterlyTargetRequestId}/confirmation/quarter-lock",
+          "resource": "confirmation.quarter-lock"
+        },
+        {
+          "halRel": "ev:confirmations",
+          "method": "GET",
+          "operationId": "read-from-request.quarterly-targetConfirmationQuarterlyTarget",
+          "path": "/quarterly-target-requests/{quarterlyTargetRequestId}/confirmation/quarterly-target",
+          "resource": "confirmation.quarterly-target"
+        },
+        {
+          "halRel": "ev:downstream",
+          "method": "GET",
+          "operationId": "readConfirmationAchievement",
+          "otherRels": [
+            "ev:result"
+          ],
+          "path": "/achievements/{achievementId}",
+          "resource": "confirmation.achievement"
+        },
+        {
+          "halRel": "ev:upstream",
+          "method": "GET",
+          "operationId": "readConfirmationAnnualTarget",
+          "otherRels": [
+            "ev:result"
+          ],
+          "path": "/annual-target-confirmations/{annualTargetConfirmationId}",
+          "resource": "confirmation.annual-target"
+        },
+        {
+          "halRel": "ev:downstream",
+          "method": "GET",
+          "operationId": "readConfirmationQuarterLock",
+          "otherRels": [
+            "ev:result"
+          ],
+          "path": "/quarter-locks/{quarterLockId}",
+          "resource": "confirmation.quarter-lock"
+        },
+        {
+          "halRel": "ev:upstream",
+          "method": "GET",
+          "operationId": "readConfirmationQuarterReview",
+          "otherRels": [
+            "ev:result"
+          ],
+          "path": "/quarter-review-confirmations/{quarterReviewConfirmationId}",
+          "resource": "confirmation.quarter-review"
+        },
+        {
+          "halRel": "ev:upstream",
+          "method": "GET",
+          "operationId": "readConfirmationQuarterlyTarget",
+          "otherRels": [
+            "ev:result"
+          ],
+          "path": "/quarterly-target-confirmations/{quarterlyTargetConfirmationId}",
+          "resource": "confirmation.quarterly-target"
+        },
+        {
+          "halRel": "ev:contract",
+          "method": "GET",
+          "operationId": "readContractPerformanceAgreement",
+          "path": "/performance-agreements/{contractId}",
+          "resource": "contract.performance-agreement"
+        },
+        {
+          "halRel": "ev:request",
+          "method": "GET",
+          "operationId": "readRequestAnnualTarget",
+          "path": "/annual-target-requests/{annualTargetRequestId}",
+          "resource": "request.annual-target"
+        },
+        {
+          "halRel": "ev:request",
+          "method": "GET",
+          "operationId": "readRequestQuarterReview",
+          "path": "/quarter-review-requests/{quarterReviewRequestId}",
+          "resource": "request.quarter-review"
+        },
+        {
+          "halRel": "ev:request",
+          "method": "GET",
+          "operationId": "readRequestQuarterlyTarget",
+          "path": "/quarterly-target-requests/{quarterlyTargetRequestId}",
+          "resource": "request.quarterly-target"
+        },
+        {
+          "halRel": "ev:request-quarter-review",
+          "method": "POST",
+          "operationId": "requestRequestQuarterReview",
+          "path": "/performance-agreements/{contractId}/quarter-reviews",
+          "resource": "request.quarter-review"
+        },
+        {
+          "halRel": "ev:sign-performance-agreement",
+          "method": "POST",
+          "operationId": "signContractPerformanceAgreement",
+          "path": "/performance-agreements",
+          "resource": "contract.performance-agreement"
+        }
+      ],
+      "resources": [
+        "confirmation.achievement",
+        "confirmation.annual-target",
+        "confirmation.quarter-lock",
+        "confirmation.quarter-review",
+        "confirmation.quarterly-target",
+        "contract.performance-agreement",
+        "request.annual-target",
+        "request.quarter-review",
+        "request.quarterly-target"
+      ],
+      "roleRef": "f3d051e1-89c9-5d27-929c-aa59a7d6b877"
+    },
+    {
+      "entryRels": [
+        "ev:performance-agreements",
+        "ev:sign-performance-agreement"
+      ],
+      "label": "销售经理",
+      "operations": [
+        {
+          "halRel": "ev:confirm-quarter-review",
+          "method": "POST",
+          "operationId": "confirmConfirmationQuarterReview",
+          "path": "/quarter-review-requests/{quarterReviewRequestId}/confirmation",
+          "resource": "confirmation.quarter-review"
+        },
+        {
+          "halRel": "ev:child-quarter-reviews",
+          "method": "GET",
+          "operationId": "ledgerRequestQuarterReview",
+          "path": "/performance-agreements/{contractId}/quarter-reviews",
+          "resource": "request.quarter-review"
+        },
+        {
+          "halRel": "ev:child-quarterly-targets",
+          "method": "GET",
+          "operationId": "ledgerRequestQuarterlyTarget",
+          "path": "/performance-agreements/{contractId}/quarterly-targets",
+          "resource": "request.quarterly-target"
+        },
+        {
+          "halRel": "ev:performance-agreements",
+          "method": "GET",
+          "operationId": "listContractPerformanceAgreement",
+          "path": "/performance-agreements",
+          "resource": "contract.performance-agreement"
+        },
+        {
+          "halRel": "ev:child-annual-target",
+          "method": "GET",
+          "operationId": "read-from-contract.performance-agreementRequestAnnualTarget",
+          "path": "/performance-agreements/{contractId}/annual-target",
+          "resource": "request.annual-target"
+        },
+        {
+          "halRel": "ev:confirmations",
+          "method": "GET",
+          "operationId": "read-from-request.annual-targetConfirmationAnnualTarget",
+          "path": "/performance-agreements/{contractId}/annual-target/confirmation",
+          "resource": "confirmation.annual-target"
+        },
+        {
+          "halRel": "ev:confirmations",
+          "method": "GET",
+          "operationId": "read-from-request.quarter-reviewConfirmationQuarterReview",
+          "path": "/quarter-review-requests/{quarterReviewRequestId}/confirmation",
+          "resource": "confirmation.quarter-review"
+        },
+        {
+          "halRel": "ev:confirmations",
+          "method": "GET",
+          "operationId": "read-from-request.quarterly-targetConfirmationQuarterLock",
+          "path": "/quarterly-target-requests/{quarterlyTargetRequestId}/confirmation/quarter-lock",
+          "resource": "confirmation.quarter-lock"
+        },
+        {
+          "halRel": "ev:confirmations",
+          "method": "GET",
+          "operationId": "read-from-request.quarterly-targetConfirmationQuarterlyTarget",
+          "path": "/quarterly-target-requests/{quarterlyTargetRequestId}/confirmation/quarterly-target",
+          "resource": "confirmation.quarterly-target"
+        },
+        {
+          "halRel": "ev:downstream",
+          "method": "GET",
+          "operationId": "readConfirmationAchievement",
+          "otherRels": [
+            "ev:result"
+          ],
+          "path": "/achievements/{achievementId}",
+          "resource": "confirmation.achievement"
+        },
+        {
+          "halRel": "ev:upstream",
+          "method": "GET",
+          "operationId": "readConfirmationAnnualTarget",
+          "otherRels": [
+            "ev:result"
+          ],
+          "path": "/annual-target-confirmations/{annualTargetConfirmationId}",
+          "resource": "confirmation.annual-target"
+        },
+        {
+          "halRel": "ev:downstream",
+          "method": "GET",
+          "operationId": "readConfirmationQuarterLock",
+          "otherRels": [
+            "ev:result"
+          ],
+          "path": "/quarter-locks/{quarterLockId}",
+          "resource": "confirmation.quarter-lock"
+        },
+        {
+          "halRel": "ev:upstream",
+          "method": "GET",
+          "operationId": "readConfirmationQuarterReview",
+          "otherRels": [
+            "ev:result"
+          ],
+          "path": "/quarter-review-confirmations/{quarterReviewConfirmationId}",
+          "resource": "confirmation.quarter-review"
+        },
+        {
+          "halRel": "ev:upstream",
+          "method": "GET",
+          "operationId": "readConfirmationQuarterlyTarget",
+          "otherRels": [
+            "ev:result"
+          ],
+          "path": "/quarterly-target-confirmations/{quarterlyTargetConfirmationId}",
+          "resource": "confirmation.quarterly-target"
+        },
+        {
+          "halRel": "ev:contract",
+          "method": "GET",
+          "operationId": "readContractPerformanceAgreement",
+          "path": "/performance-agreements/{contractId}",
+          "resource": "contract.performance-agreement"
+        },
+        {
+          "halRel": "ev:request",
+          "method": "GET",
+          "operationId": "readRequestAnnualTarget",
+          "path": "/annual-target-requests/{annualTargetRequestId}",
+          "resource": "request.annual-target"
+        },
+        {
+          "halRel": "ev:request",
+          "method": "GET",
+          "operationId": "readRequestQuarterReview",
+          "path": "/quarter-review-requests/{quarterReviewRequestId}",
+          "resource": "request.quarter-review"
+        },
+        {
+          "halRel": "ev:request",
+          "method": "GET",
+          "operationId": "readRequestQuarterlyTarget",
+          "path": "/quarterly-target-requests/{quarterlyTargetRequestId}",
+          "resource": "request.quarterly-target"
+        },
+        {
+          "halRel": "ev:request-annual-target",
+          "method": "POST",
+          "operationId": "requestRequestAnnualTarget",
+          "path": "/performance-agreements/{contractId}/annual-target",
+          "resource": "request.annual-target"
+        },
+        {
+          "halRel": "ev:request-quarterly-target",
+          "method": "POST",
+          "operationId": "requestRequestQuarterlyTarget",
+          "path": "/performance-agreements/{contractId}/quarterly-targets",
+          "resource": "request.quarterly-target"
+        },
+        {
+          "halRel": "ev:sign-performance-agreement",
+          "method": "POST",
+          "operationId": "signContractPerformanceAgreement",
+          "path": "/performance-agreements",
+          "resource": "contract.performance-agreement"
+        }
+      ],
+      "resources": [
+        "confirmation.achievement",
+        "confirmation.annual-target",
+        "confirmation.quarter-lock",
+        "confirmation.quarter-review",
+        "confirmation.quarterly-target",
+        "contract.performance-agreement",
+        "request.annual-target",
+        "request.quarter-review",
+        "request.quarterly-target"
+      ],
+      "roleRef": "f5cc0474-23e9-582d-92ba-5c00167d61ef"
+    }
+  ]
+}

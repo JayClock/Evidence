@@ -23,7 +23,6 @@
           },
           "expired_at": "2026-09-05T10:00:00Z",
           "id": "approved-claim-payout-review",
-          "reconsideration": false,
           "started_at": "2026-09-04T10:00:00Z"
         }
       ]

@@ -1,0 +1,1650 @@
+{
+  "modelId": "saas-usage-billing",
+  "problems": [
+    {
+      "category": "not_found",
+      "code": "route.missing"
+    },
+    {
+      "category": "transient_error",
+      "code": "route.methodNotAllowed"
+    },
+    {
+      "category": "field_validation",
+      "code": "request.malformed"
+    },
+    {
+      "category": "transient_error",
+      "code": "request.notAcceptable"
+    },
+    {
+      "category": "state_conflict",
+      "code": "request.preconditionFailed"
+    },
+    {
+      "category": "auth_required",
+      "code": "auth.unauthenticated"
+    },
+    {
+      "category": "permission_denied",
+      "code": "role.forbidden"
+    },
+    {
+      "category": "not_found",
+      "code": "resource.missing"
+    },
+    {
+      "category": "field_validation",
+      "code": "input.invalid"
+    },
+    {
+      "category": "field_validation",
+      "code": "input.forbiddenField"
+    },
+    {
+      "category": "business_rule",
+      "code": "guard.rejected"
+    },
+    {
+      "category": "business_rule",
+      "code": "invariant.violated"
+    },
+    {
+      "category": "business_rule",
+      "code": "derivation.failed"
+    },
+    {
+      "category": "state_conflict",
+      "code": "state.conflict"
+    },
+    {
+      "category": "state_conflict",
+      "code": "idempotency.conflict"
+    },
+    {
+      "category": "transient_error",
+      "code": "capability.missingProvider"
+    },
+    {
+      "category": "transient_error",
+      "code": "capability.rejected"
+    },
+    {
+      "category": "transient_error",
+      "code": "capability.contractViolation"
+    },
+    {
+      "category": "transient_error",
+      "code": "internal.error"
+    }
+  ],
+  "resources": [
+    {
+      "entityKey": "request.suspension",
+      "entityRef": "e8864ca3-4e1b-553e-ad4c-cffa96552eba",
+      "initialState": "open",
+      "label": "欠费冻结通知",
+      "mermaid": "stateDiagram-v2\n  [*] --> open\n  open : ev:confirm-suspension / confirmConfirmationSuspension\n  open : ev:request-arrears / requestRequestArrears\n  completed : ev:request-arrears / requestRequestArrears\n  breached : ev:request-arrears / requestRequestArrears\n  completed --> [*]\n  breached --> [*]",
+      "stateField": "requestState",
+      "states": [
+        {
+          "links": [
+            {
+              "halRel": "ev:confirm-suspension",
+              "method": "POST",
+              "operationId": "confirmConfirmationSuspension",
+              "path": "/suspension-requests/{suspensionRequestId}/confirmation",
+              "targetResource": "confirmation.suspension",
+              "targetState": "recorded",
+              "title": "登记订阅冻结回执"
+            },
+            {
+              "halRel": "ev:request-arrears",
+              "method": "POST",
+              "operationId": "requestRequestArrears",
+              "path": "/api-subscriptions/{contractId}/arrears",
+              "targetResource": "request.arrears",
+              "targetState": "open",
+              "title": "发起补缴申请，开启一个有截止时间的履约窗口"
+            },
+            {
+              "halRel": "ev:breached-request",
+              "method": "GET",
+              "operationId": "readRequestUsagePayment",
+              "path": "/usage-payment-requests/{usagePaymentRequestId}",
+              "targetResource": "request.usage-payment",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:confirmations",
+              "method": "GET",
+              "operationId": "read-from-request.suspensionConfirmationSuspension",
+              "path": "/suspension-requests/{suspensionRequestId}/confirmation",
+              "targetResource": "confirmation.suspension",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:contract",
+              "method": "GET",
+              "operationId": "readContractApiSubscription",
+              "path": "/api-subscriptions/{contractId}",
+              "targetResource": "contract.api-subscription",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:result",
+              "method": "GET",
+              "operationId": "readConfirmationSuspension",
+              "path": "/suspension-confirmations/{suspensionConfirmationId}",
+              "targetResource": "confirmation.suspension",
+              "title": "读取资源详情"
+            }
+          ],
+          "state": "open",
+          "terminal": false
+        },
+        {
+          "links": [
+            {
+              "halRel": "ev:request-arrears",
+              "method": "POST",
+              "operationId": "requestRequestArrears",
+              "path": "/api-subscriptions/{contractId}/arrears",
+              "targetResource": "request.arrears",
+              "targetState": "open",
+              "title": "发起补缴申请，开启一个有截止时间的履约窗口"
+            },
+            {
+              "halRel": "ev:breached-request",
+              "method": "GET",
+              "operationId": "readRequestUsagePayment",
+              "path": "/usage-payment-requests/{usagePaymentRequestId}",
+              "targetResource": "request.usage-payment",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:confirmations",
+              "method": "GET",
+              "operationId": "read-from-request.suspensionConfirmationSuspension",
+              "path": "/suspension-requests/{suspensionRequestId}/confirmation",
+              "targetResource": "confirmation.suspension",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:contract",
+              "method": "GET",
+              "operationId": "readContractApiSubscription",
+              "path": "/api-subscriptions/{contractId}",
+              "targetResource": "contract.api-subscription",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:result",
+              "method": "GET",
+              "operationId": "readConfirmationSuspension",
+              "path": "/suspension-confirmations/{suspensionConfirmationId}",
+              "targetResource": "confirmation.suspension",
+              "title": "读取资源详情"
+            }
+          ],
+          "state": "completed",
+          "terminal": true
+        },
+        {
+          "links": [
+            {
+              "halRel": "ev:request-arrears",
+              "method": "POST",
+              "operationId": "requestRequestArrears",
+              "path": "/api-subscriptions/{contractId}/arrears",
+              "targetResource": "request.arrears",
+              "targetState": "open",
+              "title": "发起补缴申请，开启一个有截止时间的履约窗口"
+            },
+            {
+              "halRel": "ev:breached-request",
+              "method": "GET",
+              "operationId": "readRequestUsagePayment",
+              "path": "/usage-payment-requests/{usagePaymentRequestId}",
+              "targetResource": "request.usage-payment",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:confirmations",
+              "method": "GET",
+              "operationId": "read-from-request.suspensionConfirmationSuspension",
+              "path": "/suspension-requests/{suspensionRequestId}/confirmation",
+              "targetResource": "confirmation.suspension",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:contract",
+              "method": "GET",
+              "operationId": "readContractApiSubscription",
+              "path": "/api-subscriptions/{contractId}",
+              "targetResource": "contract.api-subscription",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:result",
+              "method": "GET",
+              "operationId": "readConfirmationSuspension",
+              "path": "/suspension-confirmations/{suspensionConfirmationId}",
+              "targetResource": "confirmation.suspension",
+              "title": "读取资源详情"
+            }
+          ],
+          "state": "breached",
+          "terminal": true
+        }
+      ],
+      "transitions": []
+    },
+    {
+      "entityKey": "confirmation.arrears",
+      "entityRef": "dc99c48e-681c-5ffe-a0e1-d759217a63e5",
+      "initialState": "recorded",
+      "label": "补缴到账回执",
+      "mermaid": "stateDiagram-v2\n  [*] --> recorded\n  recorded : ev:confirm-restoration / confirmConfirmationRestoration",
+      "states": [
+        {
+          "links": [
+            {
+              "halRel": "ev:confirm-restoration",
+              "method": "POST",
+              "operationId": "confirmConfirmationRestoration",
+              "path": "/api-subscriptions/{contractId}/arrears/confirmation/restoration",
+              "targetResource": "confirmation.restoration",
+              "targetState": "recorded",
+              "title": "登记订阅恢复回执"
+            },
+            {
+              "halRel": "ev:contract",
+              "method": "GET",
+              "operationId": "readContractApiSubscription",
+              "path": "/api-subscriptions/{contractId}",
+              "targetResource": "contract.api-subscription",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:downstream",
+              "method": "GET",
+              "operationId": "readConfirmationRestoration",
+              "path": "/restorations/{restorationId}",
+              "targetResource": "confirmation.restoration",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:request",
+              "method": "GET",
+              "operationId": "readRequestArrears",
+              "path": "/arrears-requests/{arrearsRequestId}",
+              "targetResource": "request.arrears",
+              "title": "读取资源详情"
+            }
+          ],
+          "state": "recorded",
+          "terminal": false
+        }
+      ],
+      "transitions": []
+    },
+    {
+      "entityKey": "confirmation.restoration",
+      "entityRef": "1abff0cb-95e9-5e09-a185-8eec38361063",
+      "initialState": "recorded",
+      "label": "订阅恢复回执",
+      "mermaid": "stateDiagram-v2\n  [*] --> recorded",
+      "states": [
+        {
+          "links": [
+            {
+              "halRel": "ev:contract",
+              "method": "GET",
+              "operationId": "readContractApiSubscription",
+              "path": "/api-subscriptions/{contractId}",
+              "targetResource": "contract.api-subscription",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:request",
+              "method": "GET",
+              "operationId": "readRequestArrears",
+              "path": "/arrears-requests/{arrearsRequestId}",
+              "targetResource": "request.arrears",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:upstream",
+              "method": "GET",
+              "operationId": "readConfirmationArrears",
+              "path": "/arrears-confirmations/{arrearsConfirmationId}",
+              "targetResource": "confirmation.arrears",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:upstream",
+              "method": "GET",
+              "operationId": "readContractApiSubscription",
+              "path": "/api-subscriptions/{contractId}",
+              "targetResource": "contract.api-subscription",
+              "title": "读取资源详情"
+            }
+          ],
+          "state": "recorded",
+          "terminal": false
+        }
+      ],
+      "transitions": []
+    },
+    {
+      "entityKey": "confirmation.statement",
+      "entityRef": "e6239336-288f-59ed-a143-af258cb33303",
+      "initialState": "recorded",
+      "label": "用量账单",
+      "mermaid": "stateDiagram-v2\n  [*] --> recorded\n  recorded : ev:request-usage-payment / requestRequestUsagePayment",
+      "states": [
+        {
+          "links": [
+            {
+              "halRel": "ev:request-usage-payment",
+              "method": "POST",
+              "operationId": "requestRequestUsagePayment",
+              "path": "/api-subscriptions/{contractId}/usage-payment",
+              "targetResource": "request.usage-payment",
+              "targetState": "open",
+              "title": "发起账单付款申请，开启一个有截止时间的履约窗口"
+            },
+            {
+              "halRel": "ev:contract",
+              "method": "GET",
+              "operationId": "readContractApiSubscription",
+              "path": "/api-subscriptions/{contractId}",
+              "targetResource": "contract.api-subscription",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:request",
+              "method": "GET",
+              "operationId": "readRequestBilling",
+              "path": "/billings/{billingId}",
+              "targetResource": "request.billing",
+              "title": "读取资源详情"
+            }
+          ],
+          "state": "recorded",
+          "terminal": false
+        }
+      ],
+      "transitions": []
+    },
+    {
+      "entityKey": "confirmation.suspension",
+      "entityRef": "f312049b-acde-5e0a-a961-01993ab84857",
+      "initialState": "recorded",
+      "label": "订阅冻结回执",
+      "mermaid": "stateDiagram-v2\n  [*] --> recorded",
+      "states": [
+        {
+          "links": [
+            {
+              "halRel": "ev:contract",
+              "method": "GET",
+              "operationId": "readContractApiSubscription",
+              "path": "/api-subscriptions/{contractId}",
+              "targetResource": "contract.api-subscription",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:request",
+              "method": "GET",
+              "operationId": "readRequestSuspension",
+              "path": "/suspension-requests/{suspensionRequestId}",
+              "targetResource": "request.suspension",
+              "title": "读取资源详情"
+            }
+          ],
+          "state": "recorded",
+          "terminal": false
+        }
+      ],
+      "transitions": []
+    },
+    {
+      "entityKey": "confirmation.usage",
+      "entityRef": "02aef249-c4dc-5ec5-aba3-29bb08c6c800",
+      "initialState": "recorded",
+      "label": "用量凭证",
+      "mermaid": "stateDiagram-v2\n  [*] --> recorded\n  recorded : ev:request-billing / requestRequestBilling",
+      "states": [
+        {
+          "links": [
+            {
+              "halRel": "ev:request-billing",
+              "method": "POST",
+              "operationId": "requestRequestBilling",
+              "path": "/api-subscriptions/{contractId}/billings",
+              "targetResource": "request.billing",
+              "targetState": "open",
+              "title": "发起账期结算申请，开启一个有截止时间的履约窗口"
+            },
+            {
+              "halRel": "ev:contract",
+              "method": "GET",
+              "operationId": "readContractApiSubscription",
+              "path": "/api-subscriptions/{contractId}",
+              "targetResource": "contract.api-subscription",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:request",
+              "method": "GET",
+              "operationId": "readRequestUsageGrant",
+              "path": "/usage-grants/{usageGrantId}",
+              "targetResource": "request.usage-grant",
+              "title": "读取资源详情"
+            }
+          ],
+          "state": "recorded",
+          "terminal": false
+        }
+      ],
+      "transitions": []
+    },
+    {
+      "entityKey": "confirmation.usage-payment",
+      "entityRef": "e3a59f9d-6245-5fe8-a32d-b4fdc83b4b63",
+      "initialState": "recorded",
+      "label": "超额缴费回执",
+      "mermaid": "stateDiagram-v2\n  [*] --> recorded",
+      "states": [
+        {
+          "links": [
+            {
+              "halRel": "ev:contract",
+              "method": "GET",
+              "operationId": "readContractApiSubscription",
+              "path": "/api-subscriptions/{contractId}",
+              "targetResource": "contract.api-subscription",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:request",
+              "method": "GET",
+              "operationId": "readRequestUsagePayment",
+              "path": "/usage-payment-requests/{usagePaymentRequestId}",
+              "targetResource": "request.usage-payment",
+              "title": "读取资源详情"
+            }
+          ],
+          "state": "recorded",
+          "terminal": false
+        }
+      ],
+      "transitions": []
+    },
+    {
+      "entityKey": "request.billing",
+      "entityRef": "2d49a039-8655-52c2-ad87-200281de8db1",
+      "initialState": "open",
+      "label": "账期结算申请",
+      "mermaid": "stateDiagram-v2\n  [*] --> open\n  open : ev:confirm-statement / confirmConfirmationStatement\n  completed --> [*]\n  breached --> [*]",
+      "stateField": "requestState",
+      "states": [
+        {
+          "links": [
+            {
+              "halRel": "ev:confirm-statement",
+              "method": "POST",
+              "operationId": "confirmConfirmationStatement",
+              "path": "/billings/{billingId}/confirmation",
+              "targetResource": "confirmation.statement",
+              "targetState": "recorded",
+              "title": "登记用量账单"
+            },
+            {
+              "halRel": "ev:confirmations",
+              "method": "GET",
+              "operationId": "read-from-request.billingConfirmationStatement",
+              "path": "/billings/{billingId}/confirmation",
+              "targetResource": "confirmation.statement",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:contract",
+              "method": "GET",
+              "operationId": "readContractApiSubscription",
+              "path": "/api-subscriptions/{contractId}",
+              "targetResource": "contract.api-subscription",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:result",
+              "method": "GET",
+              "operationId": "readConfirmationStatement",
+              "path": "/statements/{statementId}",
+              "targetResource": "confirmation.statement",
+              "title": "读取资源详情"
+            }
+          ],
+          "state": "open",
+          "terminal": false
+        },
+        {
+          "links": [
+            {
+              "halRel": "ev:confirmations",
+              "method": "GET",
+              "operationId": "read-from-request.billingConfirmationStatement",
+              "path": "/billings/{billingId}/confirmation",
+              "targetResource": "confirmation.statement",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:contract",
+              "method": "GET",
+              "operationId": "readContractApiSubscription",
+              "path": "/api-subscriptions/{contractId}",
+              "targetResource": "contract.api-subscription",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:result",
+              "method": "GET",
+              "operationId": "readConfirmationStatement",
+              "path": "/statements/{statementId}",
+              "targetResource": "confirmation.statement",
+              "title": "读取资源详情"
+            }
+          ],
+          "state": "completed",
+          "terminal": true
+        },
+        {
+          "links": [
+            {
+              "halRel": "ev:confirmations",
+              "method": "GET",
+              "operationId": "read-from-request.billingConfirmationStatement",
+              "path": "/billings/{billingId}/confirmation",
+              "targetResource": "confirmation.statement",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:contract",
+              "method": "GET",
+              "operationId": "readContractApiSubscription",
+              "path": "/api-subscriptions/{contractId}",
+              "targetResource": "contract.api-subscription",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:result",
+              "method": "GET",
+              "operationId": "readConfirmationStatement",
+              "path": "/statements/{statementId}",
+              "targetResource": "confirmation.statement",
+              "title": "读取资源详情"
+            }
+          ],
+          "state": "breached",
+          "terminal": true
+        }
+      ],
+      "transitions": []
+    },
+    {
+      "entityKey": "request.usage-grant",
+      "entityRef": "be7764ca-6a00-5394-ae30-a34b0b7927f5",
+      "initialState": "open",
+      "label": "额度申请",
+      "mermaid": "stateDiagram-v2\n  [*] --> open\n  open --> completed : confirmConfirmationUsage\n  completed --> [*]\n  breached --> [*]",
+      "stateField": "requestState",
+      "states": [
+        {
+          "links": [
+            {
+              "halRel": "ev:confirm-usage",
+              "method": "POST",
+              "operationId": "confirmConfirmationUsage",
+              "path": "/usage-grants/{usageGrantId}/confirmation",
+              "targetResource": "confirmation.usage",
+              "targetState": "recorded",
+              "title": "登记用量凭证",
+              "transitions": [
+                {
+                  "ruleRef": "rule.usage-recorded",
+                  "to": "completed"
+                }
+              ]
+            },
+            {
+              "halRel": "ev:confirmations",
+              "method": "GET",
+              "operationId": "read-from-request.usage-grantConfirmationUsage",
+              "path": "/usage-grants/{usageGrantId}/confirmation",
+              "targetResource": "confirmation.usage",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:contract",
+              "method": "GET",
+              "operationId": "readContractApiSubscription",
+              "path": "/api-subscriptions/{contractId}",
+              "targetResource": "contract.api-subscription",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:result",
+              "method": "GET",
+              "operationId": "readConfirmationUsage",
+              "path": "/usages/{usageId}",
+              "targetResource": "confirmation.usage",
+              "title": "读取资源详情"
+            }
+          ],
+          "state": "open",
+          "terminal": false
+        },
+        {
+          "links": [
+            {
+              "halRel": "ev:confirmations",
+              "method": "GET",
+              "operationId": "read-from-request.usage-grantConfirmationUsage",
+              "path": "/usage-grants/{usageGrantId}/confirmation",
+              "targetResource": "confirmation.usage",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:contract",
+              "method": "GET",
+              "operationId": "readContractApiSubscription",
+              "path": "/api-subscriptions/{contractId}",
+              "targetResource": "contract.api-subscription",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:result",
+              "method": "GET",
+              "operationId": "readConfirmationUsage",
+              "path": "/usages/{usageId}",
+              "targetResource": "confirmation.usage",
+              "title": "读取资源详情"
+            }
+          ],
+          "state": "completed",
+          "terminal": true
+        },
+        {
+          "links": [
+            {
+              "halRel": "ev:confirmations",
+              "method": "GET",
+              "operationId": "read-from-request.usage-grantConfirmationUsage",
+              "path": "/usage-grants/{usageGrantId}/confirmation",
+              "targetResource": "confirmation.usage",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:contract",
+              "method": "GET",
+              "operationId": "readContractApiSubscription",
+              "path": "/api-subscriptions/{contractId}",
+              "targetResource": "contract.api-subscription",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:result",
+              "method": "GET",
+              "operationId": "readConfirmationUsage",
+              "path": "/usages/{usageId}",
+              "targetResource": "confirmation.usage",
+              "title": "读取资源详情"
+            }
+          ],
+          "state": "breached",
+          "terminal": true
+        }
+      ],
+      "transitions": [
+        {
+          "event": "on_emit",
+          "from": "open",
+          "operationIds": [
+            "confirmConfirmationUsage"
+          ],
+          "requestRef": "be7764ca-6a00-5394-ae30-a34b0b7927f5",
+          "ruleRef": "rule.usage-recorded",
+          "to": "completed"
+        }
+      ]
+    },
+    {
+      "entityKey": "contract.api-subscription",
+      "entityRef": "c7596d5f-63ca-5493-ae49-26788960654d",
+      "initialState": "recorded",
+      "label": "企业用量订阅",
+      "mermaid": "stateDiagram-v2\n  [*] --> recorded\n  recorded : ev:confirm-restoration / confirmConfirmationRestoration\n  recorded : ev:request-arrears / requestRequestArrears\n  recorded : ev:request-billing / requestRequestBilling\n  recorded : ev:request-usage-grant / requestRequestUsageGrant\n  recorded : ev:request-usage-payment / requestRequestUsagePayment",
+      "states": [
+        {
+          "links": [
+            {
+              "halRel": "ev:confirm-restoration",
+              "method": "POST",
+              "operationId": "confirmConfirmationRestoration",
+              "path": "/api-subscriptions/{contractId}/arrears/confirmation/restoration",
+              "targetResource": "confirmation.restoration",
+              "targetState": "recorded",
+              "title": "登记订阅恢复回执"
+            },
+            {
+              "halRel": "ev:request-arrears",
+              "method": "POST",
+              "operationId": "requestRequestArrears",
+              "path": "/api-subscriptions/{contractId}/arrears",
+              "targetResource": "request.arrears",
+              "targetState": "open",
+              "title": "发起补缴申请，开启一个有截止时间的履约窗口"
+            },
+            {
+              "halRel": "ev:request-billing",
+              "method": "POST",
+              "operationId": "requestRequestBilling",
+              "path": "/api-subscriptions/{contractId}/billings",
+              "targetResource": "request.billing",
+              "targetState": "open",
+              "title": "发起账期结算申请，开启一个有截止时间的履约窗口"
+            },
+            {
+              "halRel": "ev:request-usage-grant",
+              "method": "POST",
+              "operationId": "requestRequestUsageGrant",
+              "path": "/api-subscriptions/{contractId}/usage-grants",
+              "targetResource": "request.usage-grant",
+              "targetState": "open",
+              "title": "发起额度申请，开启一个有截止时间的履约窗口"
+            },
+            {
+              "halRel": "ev:request-usage-payment",
+              "method": "POST",
+              "operationId": "requestRequestUsagePayment",
+              "path": "/api-subscriptions/{contractId}/usage-payment",
+              "targetResource": "request.usage-payment",
+              "targetState": "open",
+              "title": "发起账单付款申请，开启一个有截止时间的履约窗口"
+            },
+            {
+              "halRel": "ev:child-arrears",
+              "method": "GET",
+              "operationId": "read-from-contract.api-subscriptionRequestArrears",
+              "path": "/api-subscriptions/{contractId}/arrears",
+              "targetResource": "request.arrears",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:child-billings",
+              "method": "GET",
+              "operationId": "ledgerRequestBilling",
+              "path": "/api-subscriptions/{contractId}/billings",
+              "targetResource": "request.billing",
+              "title": "读取资源集合"
+            },
+            {
+              "halRel": "ev:child-usage-grants",
+              "method": "GET",
+              "operationId": "ledgerRequestUsageGrant",
+              "path": "/api-subscriptions/{contractId}/usage-grants",
+              "targetResource": "request.usage-grant",
+              "title": "读取资源集合"
+            },
+            {
+              "halRel": "ev:child-usage-payment",
+              "method": "GET",
+              "operationId": "read-from-contract.api-subscriptionRequestUsagePayment",
+              "path": "/api-subscriptions/{contractId}/usage-payment",
+              "targetResource": "request.usage-payment",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:downstream",
+              "method": "GET",
+              "operationId": "readConfirmationRestoration",
+              "path": "/restorations/{restorationId}",
+              "targetResource": "confirmation.restoration",
+              "title": "读取资源详情"
+            }
+          ],
+          "state": "recorded",
+          "terminal": false
+        }
+      ],
+      "transitions": []
+    },
+    {
+      "entityKey": "request.arrears",
+      "entityRef": "ccd0af2c-cfdf-540c-a2f6-21411ac613f6",
+      "initialState": "open",
+      "label": "补缴申请",
+      "mermaid": "stateDiagram-v2\n  [*] --> open\n  open : ev:confirm-arrears / confirmConfirmationArrears\n  completed --> [*]\n  breached --> [*]",
+      "stateField": "requestState",
+      "states": [
+        {
+          "links": [
+            {
+              "halRel": "ev:confirm-arrears",
+              "method": "POST",
+              "operationId": "confirmConfirmationArrears",
+              "path": "/api-subscriptions/{contractId}/arrears/confirmation/arrears",
+              "targetResource": "confirmation.arrears",
+              "targetState": "recorded",
+              "title": "登记补缴到账回执"
+            },
+            {
+              "halRel": "ev:confirmations",
+              "method": "GET",
+              "operationId": "read-from-request.arrearsConfirmationArrears",
+              "path": "/api-subscriptions/{contractId}/arrears/confirmation/arrears",
+              "targetResource": "confirmation.arrears",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:confirmations",
+              "method": "GET",
+              "operationId": "read-from-request.arrearsConfirmationRestoration",
+              "path": "/api-subscriptions/{contractId}/arrears/confirmation/restoration",
+              "targetResource": "confirmation.restoration",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:contract",
+              "method": "GET",
+              "operationId": "readContractApiSubscription",
+              "path": "/api-subscriptions/{contractId}",
+              "targetResource": "contract.api-subscription",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:result",
+              "method": "GET",
+              "operationId": "readConfirmationArrears",
+              "path": "/arrears-confirmations/{arrearsConfirmationId}",
+              "targetResource": "confirmation.arrears",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:result",
+              "method": "GET",
+              "operationId": "readConfirmationRestoration",
+              "path": "/restorations/{restorationId}",
+              "targetResource": "confirmation.restoration",
+              "title": "读取资源详情"
+            }
+          ],
+          "state": "open",
+          "terminal": false
+        },
+        {
+          "links": [
+            {
+              "halRel": "ev:confirmations",
+              "method": "GET",
+              "operationId": "read-from-request.arrearsConfirmationArrears",
+              "path": "/api-subscriptions/{contractId}/arrears/confirmation/arrears",
+              "targetResource": "confirmation.arrears",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:confirmations",
+              "method": "GET",
+              "operationId": "read-from-request.arrearsConfirmationRestoration",
+              "path": "/api-subscriptions/{contractId}/arrears/confirmation/restoration",
+              "targetResource": "confirmation.restoration",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:contract",
+              "method": "GET",
+              "operationId": "readContractApiSubscription",
+              "path": "/api-subscriptions/{contractId}",
+              "targetResource": "contract.api-subscription",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:result",
+              "method": "GET",
+              "operationId": "readConfirmationArrears",
+              "path": "/arrears-confirmations/{arrearsConfirmationId}",
+              "targetResource": "confirmation.arrears",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:result",
+              "method": "GET",
+              "operationId": "readConfirmationRestoration",
+              "path": "/restorations/{restorationId}",
+              "targetResource": "confirmation.restoration",
+              "title": "读取资源详情"
+            }
+          ],
+          "state": "completed",
+          "terminal": true
+        },
+        {
+          "links": [
+            {
+              "halRel": "ev:confirmations",
+              "method": "GET",
+              "operationId": "read-from-request.arrearsConfirmationArrears",
+              "path": "/api-subscriptions/{contractId}/arrears/confirmation/arrears",
+              "targetResource": "confirmation.arrears",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:confirmations",
+              "method": "GET",
+              "operationId": "read-from-request.arrearsConfirmationRestoration",
+              "path": "/api-subscriptions/{contractId}/arrears/confirmation/restoration",
+              "targetResource": "confirmation.restoration",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:contract",
+              "method": "GET",
+              "operationId": "readContractApiSubscription",
+              "path": "/api-subscriptions/{contractId}",
+              "targetResource": "contract.api-subscription",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:result",
+              "method": "GET",
+              "operationId": "readConfirmationArrears",
+              "path": "/arrears-confirmations/{arrearsConfirmationId}",
+              "targetResource": "confirmation.arrears",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:result",
+              "method": "GET",
+              "operationId": "readConfirmationRestoration",
+              "path": "/restorations/{restorationId}",
+              "targetResource": "confirmation.restoration",
+              "title": "读取资源详情"
+            }
+          ],
+          "state": "breached",
+          "terminal": true
+        }
+      ],
+      "transitions": []
+    },
+    {
+      "entityKey": "request.usage-payment",
+      "entityRef": "c65d40c2-240c-5a81-a194-c8274d64631a",
+      "initialState": "open",
+      "label": "账单付款申请",
+      "mermaid": "stateDiagram-v2\n  [*] --> open\n  open --> completed : confirmConfirmationUsagePayment\n  open --> breached : on_deadline\n  breached : ev:compensate-suspension / branch-relation.request.suspension-request.usage-paymentRequestSuspension\n  completed --> [*]\n  breached --> [*]",
+      "stateField": "requestState",
+      "states": [
+        {
+          "links": [
+            {
+              "halRel": "ev:confirm-usage-payment",
+              "method": "POST",
+              "operationId": "confirmConfirmationUsagePayment",
+              "path": "/api-subscriptions/{contractId}/usage-payment/confirmation",
+              "targetResource": "confirmation.usage-payment",
+              "targetState": "recorded",
+              "title": "登记超额缴费回执",
+              "transitions": [
+                {
+                  "ruleRef": "rule.paid-in-window",
+                  "to": "completed"
+                }
+              ]
+            },
+            {
+              "halRel": "ev:confirmations",
+              "method": "GET",
+              "operationId": "read-from-request.usage-paymentConfirmationUsagePayment",
+              "path": "/api-subscriptions/{contractId}/usage-payment/confirmation",
+              "targetResource": "confirmation.usage-payment",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:contract",
+              "method": "GET",
+              "operationId": "readContractApiSubscription",
+              "path": "/api-subscriptions/{contractId}",
+              "targetResource": "contract.api-subscription",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:result",
+              "method": "GET",
+              "operationId": "readConfirmationUsagePayment",
+              "path": "/usage-payment-confirmations/{usagePaymentConfirmationId}",
+              "targetResource": "confirmation.usage-payment",
+              "title": "读取资源详情"
+            }
+          ],
+          "state": "open",
+          "terminal": false
+        },
+        {
+          "links": [
+            {
+              "halRel": "ev:confirmations",
+              "method": "GET",
+              "operationId": "read-from-request.usage-paymentConfirmationUsagePayment",
+              "path": "/api-subscriptions/{contractId}/usage-payment/confirmation",
+              "targetResource": "confirmation.usage-payment",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:contract",
+              "method": "GET",
+              "operationId": "readContractApiSubscription",
+              "path": "/api-subscriptions/{contractId}",
+              "targetResource": "contract.api-subscription",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:result",
+              "method": "GET",
+              "operationId": "readConfirmationUsagePayment",
+              "path": "/usage-payment-confirmations/{usagePaymentConfirmationId}",
+              "targetResource": "confirmation.usage-payment",
+              "title": "读取资源详情"
+            }
+          ],
+          "state": "completed",
+          "terminal": true
+        },
+        {
+          "links": [
+            {
+              "halRel": "ev:compensate-suspension",
+              "method": "POST",
+              "operationId": "branch-relation.request.suspension-request.usage-paymentRequestSuspension",
+              "path": "/api-subscriptions/{contractId}/usage-payment/compensations/suspension",
+              "targetResource": "request.suspension",
+              "targetState": "open",
+              "title": "发起欠费冻结通知"
+            },
+            {
+              "halRel": "ev:child-compensations-suspension",
+              "method": "GET",
+              "operationId": "read-from-request.usage-payment-relation.request.suspension-request.usage-paymentRequestSuspension",
+              "path": "/api-subscriptions/{contractId}/usage-payment/compensations/suspension",
+              "targetResource": "request.suspension",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:confirmations",
+              "method": "GET",
+              "operationId": "read-from-request.usage-paymentConfirmationUsagePayment",
+              "path": "/api-subscriptions/{contractId}/usage-payment/confirmation",
+              "targetResource": "confirmation.usage-payment",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:contract",
+              "method": "GET",
+              "operationId": "readContractApiSubscription",
+              "path": "/api-subscriptions/{contractId}",
+              "targetResource": "contract.api-subscription",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:remedy",
+              "method": "GET",
+              "operationId": "readRequestSuspension",
+              "path": "/suspension-requests/{suspensionRequestId}",
+              "targetResource": "request.suspension",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:result",
+              "method": "GET",
+              "operationId": "readConfirmationUsagePayment",
+              "path": "/usage-payment-confirmations/{usagePaymentConfirmationId}",
+              "targetResource": "confirmation.usage-payment",
+              "title": "读取资源详情"
+            }
+          ],
+          "state": "breached",
+          "terminal": true
+        }
+      ],
+      "transitions": [
+        {
+          "event": "on_emit",
+          "from": "open",
+          "operationIds": [
+            "confirmConfirmationUsagePayment"
+          ],
+          "requestRef": "c65d40c2-240c-5a81-a194-c8274d64631a",
+          "ruleRef": "rule.paid-in-window",
+          "to": "completed"
+        },
+        {
+          "event": "on_deadline",
+          "from": "open",
+          "operationIds": [],
+          "requestRef": "c65d40c2-240c-5a81-a194-c8274d64631a",
+          "ruleRef": "rule.overdue-invoice",
+          "to": "breached"
+        }
+      ]
+    }
+  ],
+  "roles": [
+    {
+      "entryRels": [
+        "ev:api-subscriptions",
+        "ev:sign-api-subscription"
+      ],
+      "label": "订阅客户",
+      "operations": [
+        {
+          "halRel": "ev:confirm-suspension",
+          "method": "POST",
+          "operationId": "confirmConfirmationSuspension",
+          "path": "/suspension-requests/{suspensionRequestId}/confirmation",
+          "resource": "confirmation.suspension"
+        },
+        {
+          "halRel": "ev:confirm-usage-payment",
+          "method": "POST",
+          "operationId": "confirmConfirmationUsagePayment",
+          "path": "/api-subscriptions/{contractId}/usage-payment/confirmation",
+          "resource": "confirmation.usage-payment"
+        },
+        {
+          "halRel": "ev:child-billings",
+          "method": "GET",
+          "operationId": "ledgerRequestBilling",
+          "path": "/api-subscriptions/{contractId}/billings",
+          "resource": "request.billing"
+        },
+        {
+          "halRel": "ev:child-usage-grants",
+          "method": "GET",
+          "operationId": "ledgerRequestUsageGrant",
+          "path": "/api-subscriptions/{contractId}/usage-grants",
+          "resource": "request.usage-grant"
+        },
+        {
+          "halRel": "ev:api-subscriptions",
+          "method": "GET",
+          "operationId": "listContractApiSubscription",
+          "path": "/api-subscriptions",
+          "resource": "contract.api-subscription"
+        },
+        {
+          "halRel": "ev:child-arrears",
+          "method": "GET",
+          "operationId": "read-from-contract.api-subscriptionRequestArrears",
+          "path": "/api-subscriptions/{contractId}/arrears",
+          "resource": "request.arrears"
+        },
+        {
+          "halRel": "ev:child-usage-payment",
+          "method": "GET",
+          "operationId": "read-from-contract.api-subscriptionRequestUsagePayment",
+          "path": "/api-subscriptions/{contractId}/usage-payment",
+          "resource": "request.usage-payment"
+        },
+        {
+          "halRel": "ev:confirmations",
+          "method": "GET",
+          "operationId": "read-from-request.arrearsConfirmationArrears",
+          "path": "/api-subscriptions/{contractId}/arrears/confirmation/arrears",
+          "resource": "confirmation.arrears"
+        },
+        {
+          "halRel": "ev:confirmations",
+          "method": "GET",
+          "operationId": "read-from-request.arrearsConfirmationRestoration",
+          "path": "/api-subscriptions/{contractId}/arrears/confirmation/restoration",
+          "resource": "confirmation.restoration"
+        },
+        {
+          "halRel": "ev:confirmations",
+          "method": "GET",
+          "operationId": "read-from-request.billingConfirmationStatement",
+          "path": "/billings/{billingId}/confirmation",
+          "resource": "confirmation.statement"
+        },
+        {
+          "halRel": "ev:confirmations",
+          "method": "GET",
+          "operationId": "read-from-request.suspensionConfirmationSuspension",
+          "path": "/suspension-requests/{suspensionRequestId}/confirmation",
+          "resource": "confirmation.suspension"
+        },
+        {
+          "halRel": "ev:confirmations",
+          "method": "GET",
+          "operationId": "read-from-request.usage-grantConfirmationUsage",
+          "path": "/usage-grants/{usageGrantId}/confirmation",
+          "resource": "confirmation.usage"
+        },
+        {
+          "halRel": "ev:child-compensations-suspension",
+          "method": "GET",
+          "operationId": "read-from-request.usage-payment-relation.request.suspension-request.usage-paymentRequestSuspension",
+          "path": "/api-subscriptions/{contractId}/usage-payment/compensations/suspension",
+          "resource": "request.suspension"
+        },
+        {
+          "halRel": "ev:confirmations",
+          "method": "GET",
+          "operationId": "read-from-request.usage-paymentConfirmationUsagePayment",
+          "path": "/api-subscriptions/{contractId}/usage-payment/confirmation",
+          "resource": "confirmation.usage-payment"
+        },
+        {
+          "halRel": "ev:upstream",
+          "method": "GET",
+          "operationId": "readConfirmationArrears",
+          "otherRels": [
+            "ev:result"
+          ],
+          "path": "/arrears-confirmations/{arrearsConfirmationId}",
+          "resource": "confirmation.arrears"
+        },
+        {
+          "halRel": "ev:downstream",
+          "method": "GET",
+          "operationId": "readConfirmationRestoration",
+          "otherRels": [
+            "ev:result"
+          ],
+          "path": "/restorations/{restorationId}",
+          "resource": "confirmation.restoration"
+        },
+        {
+          "halRel": "ev:result",
+          "method": "GET",
+          "operationId": "readConfirmationStatement",
+          "path": "/statements/{statementId}",
+          "resource": "confirmation.statement"
+        },
+        {
+          "halRel": "ev:result",
+          "method": "GET",
+          "operationId": "readConfirmationSuspension",
+          "path": "/suspension-confirmations/{suspensionConfirmationId}",
+          "resource": "confirmation.suspension"
+        },
+        {
+          "halRel": "ev:result",
+          "method": "GET",
+          "operationId": "readConfirmationUsage",
+          "path": "/usages/{usageId}",
+          "resource": "confirmation.usage"
+        },
+        {
+          "halRel": "ev:result",
+          "method": "GET",
+          "operationId": "readConfirmationUsagePayment",
+          "path": "/usage-payment-confirmations/{usagePaymentConfirmationId}",
+          "resource": "confirmation.usage-payment"
+        },
+        {
+          "halRel": "ev:contract",
+          "method": "GET",
+          "operationId": "readContractApiSubscription",
+          "otherRels": [
+            "ev:upstream"
+          ],
+          "path": "/api-subscriptions/{contractId}",
+          "resource": "contract.api-subscription"
+        },
+        {
+          "halRel": "ev:request",
+          "method": "GET",
+          "operationId": "readRequestArrears",
+          "path": "/arrears-requests/{arrearsRequestId}",
+          "resource": "request.arrears"
+        },
+        {
+          "halRel": "ev:request",
+          "method": "GET",
+          "operationId": "readRequestBilling",
+          "path": "/billings/{billingId}",
+          "resource": "request.billing"
+        },
+        {
+          "halRel": "ev:request",
+          "method": "GET",
+          "operationId": "readRequestSuspension",
+          "otherRels": [
+            "ev:remedy"
+          ],
+          "path": "/suspension-requests/{suspensionRequestId}",
+          "resource": "request.suspension"
+        },
+        {
+          "halRel": "ev:request",
+          "method": "GET",
+          "operationId": "readRequestUsageGrant",
+          "path": "/usage-grants/{usageGrantId}",
+          "resource": "request.usage-grant"
+        },
+        {
+          "halRel": "ev:breached-request",
+          "method": "GET",
+          "operationId": "readRequestUsagePayment",
+          "otherRels": [
+            "ev:request"
+          ],
+          "path": "/usage-payment-requests/{usagePaymentRequestId}",
+          "resource": "request.usage-payment"
+        },
+        {
+          "halRel": "ev:request-arrears",
+          "method": "POST",
+          "operationId": "requestRequestArrears",
+          "path": "/api-subscriptions/{contractId}/arrears",
+          "resource": "request.arrears"
+        },
+        {
+          "halRel": "ev:request-billing",
+          "method": "POST",
+          "operationId": "requestRequestBilling",
+          "path": "/api-subscriptions/{contractId}/billings",
+          "resource": "request.billing"
+        },
+        {
+          "halRel": "ev:request-usage-grant",
+          "method": "POST",
+          "operationId": "requestRequestUsageGrant",
+          "path": "/api-subscriptions/{contractId}/usage-grants",
+          "resource": "request.usage-grant"
+        },
+        {
+          "halRel": "ev:sign-api-subscription",
+          "method": "POST",
+          "operationId": "signContractApiSubscription",
+          "path": "/api-subscriptions",
+          "resource": "contract.api-subscription"
+        }
+      ],
+      "resources": [
+        "confirmation.arrears",
+        "confirmation.restoration",
+        "confirmation.statement",
+        "confirmation.suspension",
+        "confirmation.usage",
+        "confirmation.usage-payment",
+        "contract.api-subscription",
+        "request.arrears",
+        "request.billing",
+        "request.suspension",
+        "request.usage-grant",
+        "request.usage-payment"
+      ],
+      "roleRef": "05982cea-6ecd-5ab6-aef2-0f989b6b4db8"
+    },
+    {
+      "entryRels": [
+        "ev:api-subscriptions",
+        "ev:sign-api-subscription"
+      ],
+      "label": "计费服务方",
+      "operations": [
+        {
+          "halRel": "ev:compensate-suspension",
+          "method": "POST",
+          "operationId": "branch-relation.request.suspension-request.usage-paymentRequestSuspension",
+          "path": "/api-subscriptions/{contractId}/usage-payment/compensations/suspension",
+          "resource": "request.suspension"
+        },
+        {
+          "halRel": "ev:confirm-arrears",
+          "method": "POST",
+          "operationId": "confirmConfirmationArrears",
+          "path": "/api-subscriptions/{contractId}/arrears/confirmation/arrears",
+          "resource": "confirmation.arrears"
+        },
+        {
+          "halRel": "ev:confirm-restoration",
+          "method": "POST",
+          "operationId": "confirmConfirmationRestoration",
+          "path": "/api-subscriptions/{contractId}/arrears/confirmation/restoration",
+          "resource": "confirmation.restoration"
+        },
+        {
+          "halRel": "ev:confirm-statement",
+          "method": "POST",
+          "operationId": "confirmConfirmationStatement",
+          "path": "/billings/{billingId}/confirmation",
+          "resource": "confirmation.statement"
+        },
+        {
+          "halRel": "ev:confirm-usage",
+          "method": "POST",
+          "operationId": "confirmConfirmationUsage",
+          "path": "/usage-grants/{usageGrantId}/confirmation",
+          "resource": "confirmation.usage"
+        },
+        {
+          "halRel": "ev:child-billings",
+          "method": "GET",
+          "operationId": "ledgerRequestBilling",
+          "path": "/api-subscriptions/{contractId}/billings",
+          "resource": "request.billing"
+        },
+        {
+          "halRel": "ev:child-usage-grants",
+          "method": "GET",
+          "operationId": "ledgerRequestUsageGrant",
+          "path": "/api-subscriptions/{contractId}/usage-grants",
+          "resource": "request.usage-grant"
+        },
+        {
+          "halRel": "ev:api-subscriptions",
+          "method": "GET",
+          "operationId": "listContractApiSubscription",
+          "path": "/api-subscriptions",
+          "resource": "contract.api-subscription"
+        },
+        {
+          "halRel": "ev:child-arrears",
+          "method": "GET",
+          "operationId": "read-from-contract.api-subscriptionRequestArrears",
+          "path": "/api-subscriptions/{contractId}/arrears",
+          "resource": "request.arrears"
+        },
+        {
+          "halRel": "ev:child-usage-payment",
+          "method": "GET",
+          "operationId": "read-from-contract.api-subscriptionRequestUsagePayment",
+          "path": "/api-subscriptions/{contractId}/usage-payment",
+          "resource": "request.usage-payment"
+        },
+        {
+          "halRel": "ev:confirmations",
+          "method": "GET",
+          "operationId": "read-from-request.arrearsConfirmationArrears",
+          "path": "/api-subscriptions/{contractId}/arrears/confirmation/arrears",
+          "resource": "confirmation.arrears"
+        },
+        {
+          "halRel": "ev:confirmations",
+          "method": "GET",
+          "operationId": "read-from-request.arrearsConfirmationRestoration",
+          "path": "/api-subscriptions/{contractId}/arrears/confirmation/restoration",
+          "resource": "confirmation.restoration"
+        },
+        {
+          "halRel": "ev:confirmations",
+          "method": "GET",
+          "operationId": "read-from-request.billingConfirmationStatement",
+          "path": "/billings/{billingId}/confirmation",
+          "resource": "confirmation.statement"
+        },
+        {
+          "halRel": "ev:confirmations",
+          "method": "GET",
+          "operationId": "read-from-request.suspensionConfirmationSuspension",
+          "path": "/suspension-requests/{suspensionRequestId}/confirmation",
+          "resource": "confirmation.suspension"
+        },
+        {
+          "halRel": "ev:confirmations",
+          "method": "GET",
+          "operationId": "read-from-request.usage-grantConfirmationUsage",
+          "path": "/usage-grants/{usageGrantId}/confirmation",
+          "resource": "confirmation.usage"
+        },
+        {
+          "halRel": "ev:child-compensations-suspension",
+          "method": "GET",
+          "operationId": "read-from-request.usage-payment-relation.request.suspension-request.usage-paymentRequestSuspension",
+          "path": "/api-subscriptions/{contractId}/usage-payment/compensations/suspension",
+          "resource": "request.suspension"
+        },
+        {
+          "halRel": "ev:confirmations",
+          "method": "GET",
+          "operationId": "read-from-request.usage-paymentConfirmationUsagePayment",
+          "path": "/api-subscriptions/{contractId}/usage-payment/confirmation",
+          "resource": "confirmation.usage-payment"
+        },
+        {
+          "halRel": "ev:upstream",
+          "method": "GET",
+          "operationId": "readConfirmationArrears",
+          "otherRels": [
+            "ev:result"
+          ],
+          "path": "/arrears-confirmations/{arrearsConfirmationId}",
+          "resource": "confirmation.arrears"
+        },
+        {
+          "halRel": "ev:downstream",
+          "method": "GET",
+          "operationId": "readConfirmationRestoration",
+          "otherRels": [
+            "ev:result"
+          ],
+          "path": "/restorations/{restorationId}",
+          "resource": "confirmation.restoration"
+        },
+        {
+          "halRel": "ev:result",
+          "method": "GET",
+          "operationId": "readConfirmationStatement",
+          "path": "/statements/{statementId}",
+          "resource": "confirmation.statement"
+        },
+        {
+          "halRel": "ev:result",
+          "method": "GET",
+          "operationId": "readConfirmationSuspension",
+          "path": "/suspension-confirmations/{suspensionConfirmationId}",
+          "resource": "confirmation.suspension"
+        },
+        {
+          "halRel": "ev:result",
+          "method": "GET",
+          "operationId": "readConfirmationUsage",
+          "path": "/usages/{usageId}",
+          "resource": "confirmation.usage"
+        },
+        {
+          "halRel": "ev:result",
+          "method": "GET",
+          "operationId": "readConfirmationUsagePayment",
+          "path": "/usage-payment-confirmations/{usagePaymentConfirmationId}",
+          "resource": "confirmation.usage-payment"
+        },
+        {
+          "halRel": "ev:contract",
+          "method": "GET",
+          "operationId": "readContractApiSubscription",
+          "otherRels": [
+            "ev:upstream"
+          ],
+          "path": "/api-subscriptions/{contractId}",
+          "resource": "contract.api-subscription"
+        },
+        {
+          "halRel": "ev:request",
+          "method": "GET",
+          "operationId": "readRequestArrears",
+          "path": "/arrears-requests/{arrearsRequestId}",
+          "resource": "request.arrears"
+        },
+        {
+          "halRel": "ev:request",
+          "method": "GET",
+          "operationId": "readRequestBilling",
+          "path": "/billings/{billingId}",
+          "resource": "request.billing"
+        },
+        {
+          "halRel": "ev:request",
+          "method": "GET",
+          "operationId": "readRequestSuspension",
+          "otherRels": [
+            "ev:remedy"
+          ],
+          "path": "/suspension-requests/{suspensionRequestId}",
+          "resource": "request.suspension"
+        },
+        {
+          "halRel": "ev:request",
+          "method": "GET",
+          "operationId": "readRequestUsageGrant",
+          "path": "/usage-grants/{usageGrantId}",
+          "resource": "request.usage-grant"
+        },
+        {
+          "halRel": "ev:breached-request",
+          "method": "GET",
+          "operationId": "readRequestUsagePayment",
+          "otherRels": [
+            "ev:request"
+          ],
+          "path": "/usage-payment-requests/{usagePaymentRequestId}",
+          "resource": "request.usage-payment"
+        },
+        {
+          "halRel": "ev:request-usage-payment",
+          "method": "POST",
+          "operationId": "requestRequestUsagePayment",
+          "path": "/api-subscriptions/{contractId}/usage-payment",
+          "resource": "request.usage-payment"
+        },
+        {
+          "halRel": "ev:sign-api-subscription",
+          "method": "POST",
+          "operationId": "signContractApiSubscription",
+          "path": "/api-subscriptions",
+          "resource": "contract.api-subscription"
+        }
+      ],
+      "resources": [
+        "confirmation.arrears",
+        "confirmation.restoration",
+        "confirmation.statement",
+        "confirmation.suspension",
+        "confirmation.usage",
+        "confirmation.usage-payment",
+        "contract.api-subscription",
+        "request.arrears",
+        "request.billing",
+        "request.suspension",
+        "request.usage-grant",
+        "request.usage-payment"
+      ],
+      "roleRef": "5fecb0f7-e2f7-54b9-af44-e58885d4a402"
+    }
+  ]
+}

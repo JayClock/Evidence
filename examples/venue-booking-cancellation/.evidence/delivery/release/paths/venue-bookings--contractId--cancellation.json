@@ -201,6 +201,7 @@
             "properties": {
               "no_show": {
                 "description": "未到场",
+                "title": "未到场",
                 "type": "boolean"
               }
             },

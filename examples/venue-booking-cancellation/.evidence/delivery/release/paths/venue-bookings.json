@@ -235,16 +235,17 @@
               "check_in_at": {
                 "description": "预约使用时间",
                 "format": "date-time",
+                "title": "预约使用时间",
                 "type": "string"
               },
               "deposit_minor": {
                 "description": "押金（分）",
-                "maximum": 9007199254740991,
-                "minimum": -9007199254740991,
+                "title": "押金（分）",
                 "type": "integer"
               },
               "slot_id": {
                 "description": "场地档期编号",
+                "title": "场地档期编号",
                 "type": "string"
               }
             },

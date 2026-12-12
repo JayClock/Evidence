@@ -21842,27 +21842,27 @@
           },
           "charge_minor": {
             "description": "退改扣款（分）",
-            "maximum": 9007199254740991,
-            "minimum": -9007199254740991,
             "readOnly": true,
+            "title": "退改扣款（分）",
             "type": "integer"
           },
           "confirmed_at": {
             "description": "确认时间",
             "format": "date-time",
             "readOnly": true,
+            "title": "确认时间",
             "type": "string"
           },
           "id": {
             "description": "凭证编号",
             "readOnly": true,
+            "title": "凭证编号",
             "type": "string"
           },
           "refund_minor": {
             "description": "退回押金（分）",
-            "maximum": 9007199254740991,
-            "minimum": -9007199254740991,
             "readOnly": true,
+            "title": "退回押金（分）",
             "type": "integer"
           }
         },
@@ -21997,11 +21997,13 @@
             "description": "确认时间",
             "format": "date-time",
             "readOnly": true,
+            "title": "确认时间",
             "type": "string"
           },
           "id": {
             "description": "凭证编号",
             "readOnly": true,
+            "title": "凭证编号",
             "type": "string"
           }
         },
@@ -22134,18 +22136,19 @@
             "description": "确认时间",
             "format": "date-time",
             "readOnly": true,
+            "title": "确认时间",
             "type": "string"
           },
           "id": {
             "description": "凭证编号",
             "readOnly": true,
+            "title": "凭证编号",
             "type": "string"
           },
           "paid_minor": {
             "description": "实收押金（分）",
-            "maximum": 9007199254740991,
-            "minimum": -9007199254740991,
             "readOnly": true,
+            "title": "实收押金（分）",
             "type": "integer"
           }
         },
@@ -22277,24 +22280,26 @@
           },
           "compensation_minor": {
             "description": "差价赔付（分）",
-            "maximum": 9007199254740991,
-            "minimum": -9007199254740991,
             "readOnly": true,
+            "title": "差价赔付（分）",
             "type": "integer"
           },
           "confirmed_at": {
             "description": "确认时间",
             "format": "date-time",
             "readOnly": true,
+            "title": "确认时间",
             "type": "string"
           },
           "id": {
             "description": "凭证编号",
             "readOnly": true,
+            "title": "凭证编号",
             "type": "string"
           },
           "replacement_slot": {
             "description": "替换档期编号",
+            "title": "替换档期编号",
             "type": "string"
           }
         },
@@ -22428,32 +22433,36 @@
           "check_in_at": {
             "description": "预约使用时间",
             "format": "date-time",
+            "title": "预约使用时间",
             "type": "string"
           },
           "deposit_minor": {
             "description": "押金（分）",
-            "maximum": 9007199254740991,
-            "minimum": -9007199254740991,
+            "title": "押金（分）",
             "type": "integer"
           },
           "hold_id": {
             "description": "占位编号",
             "readOnly": true,
+            "title": "占位编号",
             "type": "string"
           },
           "id": {
             "description": "凭证编号",
             "readOnly": true,
+            "title": "凭证编号",
             "type": "string"
           },
           "signed_at": {
             "description": "签订时间",
             "format": "date-time",
             "readOnly": true,
+            "title": "签订时间",
             "type": "string"
           },
           "slot_id": {
             "description": "场地档期编号",
+            "title": "场地档期编号",
             "type": "string"
           }
         },
@@ -22590,30 +22599,36 @@
             "description": "截止时间",
             "format": "date-time",
             "readOnly": true,
+            "title": "截止时间",
             "type": "string"
           },
           "id": {
             "description": "凭证编号",
             "readOnly": true,
+            "title": "凭证编号",
             "type": "string"
           },
           "no_show": {
             "description": "未到场",
+            "title": "未到场",
             "type": "boolean"
           },
           "requestState": {
+            "description": "履约请求当前所处的业务状态",
             "enum": [
               "open",
               "completed",
               "breached"
             ],
             "readOnly": true,
+            "title": "履约请求状态",
             "type": "string"
           },
           "started_at": {
             "description": "发起时间",
             "format": "date-time",
             "readOnly": true,
+            "title": "发起时间",
             "type": "string"
           }
         },
@@ -22748,26 +22763,31 @@
             "description": "截止时间",
             "format": "date-time",
             "readOnly": true,
+            "title": "截止时间",
             "type": "string"
           },
           "id": {
             "description": "凭证编号",
             "readOnly": true,
+            "title": "凭证编号",
             "type": "string"
           },
           "requestState": {
+            "description": "履约请求当前所处的业务状态",
             "enum": [
               "open",
               "completed",
               "breached"
             ],
             "readOnly": true,
+            "title": "履约请求状态",
             "type": "string"
           },
           "started_at": {
             "description": "发起时间",
             "format": "date-time",
             "readOnly": true,
+            "title": "发起时间",
             "type": "string"
           }
         },
@@ -22901,26 +22921,31 @@
             "description": "截止时间",
             "format": "date-time",
             "readOnly": true,
+            "title": "截止时间",
             "type": "string"
           },
           "id": {
             "description": "凭证编号",
             "readOnly": true,
+            "title": "凭证编号",
             "type": "string"
           },
           "requestState": {
+            "description": "履约请求当前所处的业务状态",
             "enum": [
               "open",
               "completed",
               "breached"
             ],
             "readOnly": true,
+            "title": "履约请求状态",
             "type": "string"
           },
           "started_at": {
             "description": "发起时间",
             "format": "date-time",
             "readOnly": true,
+            "title": "发起时间",
             "type": "string"
           }
         },
@@ -23054,32 +23079,36 @@
             "description": "截止时间",
             "format": "date-time",
             "readOnly": true,
+            "title": "截止时间",
             "type": "string"
           },
           "id": {
             "description": "凭证编号",
             "readOnly": true,
+            "title": "凭证编号",
             "type": "string"
           },
           "requestState": {
+            "description": "履约请求当前所处的业务状态",
             "enum": [
               "open",
               "completed",
               "breached"
             ],
             "readOnly": true,
+            "title": "履约请求状态",
             "type": "string"
           },
           "started_at": {
             "description": "发起时间",
             "format": "date-time",
             "readOnly": true,
+            "title": "发起时间",
             "type": "string"
           },
           "upgrade_rate_minor": {
             "description": "升级场地价（分）",
-            "maximum": 9007199254740991,
-            "minimum": -9007199254740991,
+            "title": "升级场地价（分）",
             "type": "integer"
           }
         },

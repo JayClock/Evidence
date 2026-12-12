@@ -278,10 +278,12 @@
             "properties": {
               "approved": {
                 "description": "是否批准",
+                "title": "是否批准",
                 "type": "boolean"
               },
               "reason": {
                 "description": "核赔结论依据",
+                "title": "核赔结论依据",
                 "type": "string"
               }
             },

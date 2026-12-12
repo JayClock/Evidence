@@ -272,12 +272,12 @@
             "properties": {
               "cycle": {
                 "description": "用量账期",
+                "title": "用量账期",
                 "type": "string"
               },
               "units": {
                 "description": "实际消耗单位",
-                "maximum": 9007199254740991,
-                "minimum": -9007199254740991,
+                "title": "实际消耗单位",
                 "type": "integer"
               }
             },

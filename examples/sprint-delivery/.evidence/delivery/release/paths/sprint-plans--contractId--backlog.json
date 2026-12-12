@@ -183,8 +183,7 @@
             "properties": {
               "required_count": {
                 "description": "约定完成的故事数",
-                "maximum": 9007199254740991,
-                "minimum": -9007199254740991,
+                "title": "约定完成的故事数",
                 "type": "integer"
               }
             },

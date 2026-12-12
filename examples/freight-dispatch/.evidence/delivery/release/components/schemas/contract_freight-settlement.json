@@ -56,30 +56,31 @@
     "id": {
       "description": "凭证编号",
       "readOnly": true,
+      "title": "凭证编号",
       "type": "string"
     },
     "payable_minor": {
       "description": "结算应付运费，单位为人民币分",
-      "maximum": 9007199254740991,
-      "minimum": -9007199254740991,
       "readOnly": true,
+      "title": "结算应付运费",
       "type": "integer"
     },
     "penalty_minor": {
       "description": "实际逾期扣款，单位为人民币分",
-      "maximum": 9007199254740991,
-      "minimum": -9007199254740991,
       "readOnly": true,
+      "title": "实际逾期扣款",
       "type": "integer"
     },
     "signed_at": {
       "description": "签订时间",
       "format": "date-time",
       "readOnly": true,
+      "title": "签订时间",
       "type": "string"
     },
     "signoff_id": {
       "description": "货主签收回执编号",
+      "title": "货主签收回执编号",
       "type": "string"
     }
   },

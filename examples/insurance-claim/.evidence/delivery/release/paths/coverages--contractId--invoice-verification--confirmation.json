@@ -272,20 +272,22 @@
             "properties": {
               "accident_code": {
                 "description": "事故编号",
+                "title": "事故编号",
                 "type": "string"
               },
               "invoice_minor": {
                 "description": "票据核定金额（分）",
-                "maximum": 9007199254740991,
-                "minimum": -9007199254740991,
+                "title": "票据核定金额（分）",
                 "type": "integer"
               },
               "issuer": {
                 "description": "维修票据出具方",
+                "title": "维修票据出具方",
                 "type": "string"
               },
               "proof_ref": {
                 "description": "外部材料编号",
+                "title": "外部材料编号",
                 "type": "string"
               }
             },

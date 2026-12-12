@@ -32,36 +32,43 @@
     },
     "achievement_id": {
       "description": "送审的大客户签约凭证编号",
+      "title": "送审的签约凭证编号",
       "type": "string"
     },
     "expired_at": {
       "description": "截止时间",
       "format": "date-time",
       "readOnly": true,
+      "title": "截止时间",
       "type": "string"
     },
     "id": {
       "description": "凭证编号",
       "readOnly": true,
+      "title": "凭证编号",
       "type": "string"
     },
     "quarter_id": {
       "description": "待核季度指标编号",
+      "title": "待核季度指标编号",
       "type": "string"
     },
     "requestState": {
+      "description": "履约请求当前所处的业务状态",
       "enum": [
         "open",
         "completed",
         "breached"
       ],
       "readOnly": true,
+      "title": "履约请求状态",
       "type": "string"
     },
     "started_at": {
       "description": "发起时间",
       "format": "date-time",
       "readOnly": true,
+      "title": "发起时间",
       "type": "string"
     }
   },
