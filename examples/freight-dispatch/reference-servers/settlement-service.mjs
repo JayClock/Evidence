@@ -25,6 +25,10 @@ export function createSettlementService(waybill) {
   return fixture(workspace, {
     records,
     contexts: [settlementContext],
+    reset() {
+      records.clear();
+      singletons.clear();
+    },
     lookup,
     async post(operation, { args: [contractId], body, now, path }) {
       if (operation === 'signContractFreightSettlement') {

@@ -2,6 +2,8 @@ import { readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import {
   addHours,
+  conflict,
+  Rejected,
   fixture,
   hal,
   link,
@@ -24,7 +26,7 @@ const stepByKind = {
   'cargo-signoff': ['ask-signoff', 'signed'],
 };
 
-export function createWaybillService() {
+export function createWaybillService({ capacityAvailable = () => true } = {}) {
   const records = new Map();
   const facts = new Map();
   const singleton = new Map();
@@ -37,6 +39,11 @@ export function createWaybillService() {
   return fixture(workspace, {
     records,
     contexts: upstreamContexts,
+    reset() {
+      records.clear();
+      facts.clear();
+      singleton.clear();
+    },
     lookup: byPath,
     extra(req, res, path, send) {
       const key =
@@ -98,7 +105,18 @@ export function createWaybillService() {
       if (!waybill) throw missing();
       const kind = path.split('/')[3];
       if (!Object.hasOwn(stepByKind, kind)) throw missing();
+      if (singleton.has(path)) throw conflict();
       const submitted = path.endsWith('/confirmation');
+      if (submitted && kind === 'dispatch' && !capacityAvailable()) {
+        const error = new Rejected(409, 'capability.rejected');
+        error.capabilityRef = {
+          roleRef: 'aef1158a-db1d-5eee-baea-614152695b54',
+          operation: 'match_capacity',
+          errorCode: 'NO_CAPACITY',
+          retryable: false,
+        };
+        throw error;
+      }
       const lateDays = Math.max(
         0,
         Math.ceil((Date.parse(now) - Date.parse(waybill.deliver_by)) / day),

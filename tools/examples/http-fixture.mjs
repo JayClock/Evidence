@@ -187,6 +187,7 @@ export function fixture(
       if (error instanceof Rejected || error.code === 'request.malformed')
         return sendProblem(res, error.status, error.code, {
           detail: error.message,
+          capabilityRef: error.capabilityRef,
         });
       console.error(error);
       return sendProblem(res, 500, 'internal.error');
