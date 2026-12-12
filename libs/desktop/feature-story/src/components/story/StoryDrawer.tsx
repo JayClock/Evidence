@@ -4,7 +4,12 @@ import type {
   WhatIfFocus,
 } from '@evidence/desktop-contracts/agentIpc';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Badge, Button } from '@evidence/desktop-ui-kit';
+import {
+  ACCEPTANCE_STATUS_LABELS,
+  Badge,
+  Button,
+  FLOW_SECTION_LABELS,
+} from '@evidence/desktop-ui-kit';
 import type { StoryPlaybackController } from '../../state/useStoryPlayback';
 import { StorySandboxPane } from './StorySandboxPane';
 import { StorySceneSheet } from './StorySceneSheet';
@@ -107,6 +112,9 @@ export const StoryDrawer = ({
   const acts = playback.projection?.journey
     ? playback.projection.acts
     : undefined;
+  const activeAct = playback.activeAct;
+  const activeActIndex =
+    acts?.findIndex(({ actKey }) => actKey === activeAct?.actKey) ?? -1;
   const canRehearseScene = !!(
     scene &&
     rehearsal &&
@@ -141,51 +149,60 @@ export const StoryDrawer = ({
         }}
         className="mx-auto flex min-h-0 w-full max-w-2xl flex-1 flex-col gap-3 overflow-y-auto overscroll-contain p-3.5"
       >
+        {title && <h3 className="break-words font-semibold">{title}</h3>}
         {acts?.length ? (
           <details
             key={activeFlowId}
-            open
             className="rounded-lg border border-border bg-surface px-2.5 py-1.5"
           >
-            <summary className="cursor-pointer font-semibold">分幕总览</summary>
+            <summary className="cursor-pointer rounded font-semibold focus-visible:outline-2 focus-visible:outline-primary">
+              {activeAct && activeActIndex >= 0
+                ? `第 ${activeActIndex + 1}/${acts.length} 幕 · ${activeAct.storyTitle}${activeAct.alias ? ` [${activeAct.alias}]` : ''}`
+                : `查看分幕（${acts.length} 幕）`}
+            </summary>
             <ol className="mt-1 space-y-1">
-              {acts.map((act) => (
-                <li key={act.actKey}>
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    className="h-auto min-h-8 w-full justify-start whitespace-normal text-start"
-                    aria-current={
-                      act.actKey === playback.activeAct?.actKey
-                        ? 'step'
-                        : undefined
-                    }
-                    onClick={() => playback.jumpToStep(act.stepIndexes[0]!)}
-                  >
-                    <span className="min-w-0 flex-1 wrap-anywhere">
-                      {act.storyTitle}
-                      {act.instanceLabel && (
-                        <span className="block text-muted-foreground">
-                          {act.instanceLabel}
-                        </span>
+              {acts.map((act, index) => {
+                const firstStep = act.stepIndexes[0];
+                return (
+                  <li key={act.actKey}>
+                    <Button
+                      variant="ghost"
+                      size="xs"
+                      className="w-full justify-start text-start aria-[current=step]:bg-accent"
+                      aria-current={
+                        index === activeActIndex ? 'step' : undefined
+                      }
+                      title={[act.storyTitle, act.instanceLabel]
+                        .filter(Boolean)
+                        .join(' · ')}
+                      disabled={firstStep === undefined}
+                      onClick={() =>
+                        firstStep !== undefined &&
+                        playback.jumpToStep(firstStep)
+                      }
+                    >
+                      <span className="shrink-0 tabular-nums text-muted-foreground">
+                        {index + 1}
+                      </span>
+                      <span className="min-w-0 flex-1 truncate">
+                        {act.storyTitle}
+                      </span>
+                      {act.alias && (
+                        <Badge
+                          variant="outline"
+                          title={act.alias}
+                          className="max-w-[35%] overflow-hidden"
+                        >
+                          <span className="truncate">{act.alias}</span>
+                        </Badge>
                       )}
-                    </span>
-                    {act.alias && <Badge variant="outline">{act.alias}</Badge>}
-                    <span className="shrink-0 text-muted-foreground">
-                      {act.stepIndexes.length} 步
-                    </span>
-                  </Button>
-                  <p className="px-2 pb-1 wrap-anywhere text-muted-foreground">
-                    {act.keyReceipts
-                      .map(({ label, highlights }) =>
-                        highlights.length
-                          ? `${label}（${highlights.join('、')}）`
-                          : label,
-                      )
-                      .join('、')}
-                  </p>
-                </li>
-              ))}
+                      <span className="shrink-0 tabular-nums text-muted-foreground">
+                        {act.stepIndexes.length} 步
+                      </span>
+                    </Button>
+                  </li>
+                );
+              })}
             </ol>
           </details>
         ) : null}
@@ -199,15 +216,16 @@ export const StoryDrawer = ({
             文件已在外部更新，当前故事仍基于画布版本，可从状态栏重新加载。
           </p>
         ) : null}
-        {title && <h3 className="break-words font-semibold">{title}</h3>}
         {playback.projection?.source === 'structural' ? (
-          <Badge variant="outline">结构走查 · 只读投影</Badge>
+          <Badge variant="outline">
+            {FLOW_SECTION_LABELS.structural} · 只读投影
+          </Badge>
         ) : (
           progress && (
             <div className="flex flex-wrap items-center gap-2">
               <span role="status">
-                已生成 {progress.compiledCount} / {progress.totalCount}{' '}
-                步验收产物
+                {ACCEPTANCE_STATUS_LABELS.compiled.label}{' '}
+                {progress.compiledCount}/{progress.totalCount} 步
               </span>
               {progress.frontierCategory === 'modeling' &&
                 frontier !== undefined && (
@@ -217,7 +235,8 @@ export const StoryDrawer = ({
                     variant="outline"
                     onClick={() => playback.jumpToStep(frontier)}
                   >
-                    聚焦澄清前沿（第 {frontier} 步）
+                    聚焦{ACCEPTANCE_STATUS_LABELS.frontier.label}（第 {frontier}{' '}
+                    步）
                   </Button>
                 )}
               {rehearsal && flowId && (

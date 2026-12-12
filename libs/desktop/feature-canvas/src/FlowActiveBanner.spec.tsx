@@ -1,5 +1,5 @@
 import { chooseOption } from '@evidence/desktop-testing/select';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { createDesktopStoryFixture } from '@evidence/desktop-testing/story';
 import { createDomainGraph, resolveStorySteps } from '@evidence/model-core';
@@ -7,7 +7,6 @@ import {
   computeFlowHighlight,
   computeFulfillmentLayout,
 } from '@evidence/canvas-interaction';
-import { FLOW_KIND_SHORT_LABELS } from '@evidence/desktop-ui-kit';
 import { FlowActiveBanner } from './FlowActiveBanner';
 
 const document = createDesktopStoryFixture();
@@ -22,9 +21,9 @@ const flow = computeFlowHighlight({
 
 describe('FlowActiveBanner', () => {
   it.each([
-    ['primary', '#2563eb'],
-    ['breach_branch', '#c2410c'],
-  ] as const)('names and colors a %s flow', (kind, color) => {
+    ['primary', '主线', '#2563eb'],
+    ['breach_branch', '违约', '#c2410c'],
+  ] as const)('names and colors a %s flow', (kind, label, color) => {
     render(
       <FlowActiveBanner
         flow={{ ...flow, storyKind: kind }}
@@ -34,7 +33,7 @@ describe('FlowActiveBanner', () => {
         onClear={vi.fn()}
       />,
     );
-    expect(screen.getByTitle(FLOW_KIND_SHORT_LABELS[kind])).toHaveStyle({
+    expect(screen.getByTitle(label)).toHaveStyle({
       backgroundColor: color,
     });
     expect(screen.getByRole('group', { name: '当前业务流' })).toHaveTextContent(
@@ -91,7 +90,7 @@ it('offers history shortcuts, breadcrumbs and a searchable journey switcher', ()
   const selectFlow = vi.fn();
   render(
     <FlowActiveBanner
-      flow={flow}
+      flow={{ ...flow, storyId: 'checkout' }}
       activeStep={2}
       previewStep={null}
       onSelectStep={vi.fn()}
@@ -101,6 +100,7 @@ it('offers history shortcuts, breadcrumbs and a searchable journey switcher', ()
         isPlaying: false,
         speed: 1,
         cameraMode: 'auto',
+        activeActLabel: '幕 2 · sub2',
         onTogglePlaying: vi.fn(),
         onSpeedChange: vi.fn(),
         onSelectFork: vi.fn(),
@@ -112,8 +112,13 @@ it('offers history shortcuts, breadcrumbs and a searchable journey switcher', ()
           selectFlow,
           breadcrumbs: [{ title: '询价', onSelect: crumb }],
           flows: [
-            { flowId: 'payment', title: '付款' },
-            { flowId: 'checkout', title: '采购验收', journey: true },
+            { flowId: 'payment', title: '付款', badge: 'fragment' },
+            {
+              flowId: 'checkout',
+              title: '采购验收',
+              journey: true,
+              actCount: 2,
+            },
           ],
         },
       }}
@@ -125,12 +130,30 @@ it('offers history shortcuts, breadcrumbs and a searchable journey switcher', ()
   expect(back).toHaveBeenCalledOnce();
   expect(forward).toHaveBeenCalledOnce();
   expect(crumb).toHaveBeenCalledOnce();
+  expect(screen.getByText('幕 2 · sub2').nextElementSibling).toHaveTextContent(
+    '2/3',
+  );
   fireEvent.click(screen.getByRole('button', { name: /^切换业务流/ }));
+  const switcher = within(screen.getByRole('dialog', { name: '切换业务流' }));
+  expect(
+    switcher
+      .getAllByRole('region')
+      .map((group) => group.getAttribute('aria-label')),
+  ).toEqual(['端到端旅程', '原子短故事']);
+  expect(
+    switcher.getByRole('button', { name: /采购验收.*2 幕/ }),
+  ).toHaveAttribute('aria-current', 'true');
+  expect(switcher.getByRole('button', { name: /付款.*片段/ })).toBeVisible();
+  fireEvent.change(switcher.getByRole('searchbox'), {
+    target: { value: 'missing' },
+  });
+  expect(switcher.getByRole('status')).toHaveTextContent('未找到匹配的业务流');
   fireEvent.change(screen.getByRole('searchbox', { name: '搜索业务流' }), {
     target: { value: 'checkout' },
   });
   expect(screen.queryByRole('button', { name: '付款' })).toBeNull();
-  fireEvent.click(screen.getByRole('button', { name: '旅程 · 采购验收' }));
+  expect(switcher.queryByRole('region', { name: '原子短故事' })).toBeNull();
+  fireEvent.click(switcher.getByRole('button', { name: /采购验收.*2 幕/ }));
   expect(selectFlow).toHaveBeenCalledWith('checkout');
 });
 
@@ -177,9 +200,9 @@ it('coordinates simulation controls, local CEL results and parent return', () =>
   expect(playback.onSelectFork).toHaveBeenCalledWith(parent);
   expect(playback.onSpeedChange).toHaveBeenCalledWith(5);
   expect(playback.onCameraModeChange).toHaveBeenCalledWith('auto');
-  expect(
-    screen.getByTitle('根据本步样例事实自动推演业务规则'),
-  ).toHaveTextContent('规则推演');
+  expect(screen.getByRole('group', { name: '当前规则推演' })).toHaveTextContent(
+    '规则推演',
+  );
   expect(screen.getByText(/⚠ 交付逾期/)).toHaveAttribute('role', 'status');
   expect(screen.getByText('规则暂无法判定：交付数量')).toHaveAttribute(
     'role',

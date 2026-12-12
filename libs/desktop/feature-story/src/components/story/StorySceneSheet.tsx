@@ -6,6 +6,7 @@ import {
   type StoryScene,
 } from '@evidence/model-core';
 import {
+  ACCEPTANCE_STATUS_LABELS,
   Badge,
   Button,
   Card,
@@ -87,6 +88,9 @@ export const StorySceneSheet = ({
   const hasSystemFields = systemFields.length > 0;
   const rehearsalHintId = useId();
   const slots = scene.gapSlots ?? [];
+  const acceptance = scene.acceptanceStatus
+    ? ACCEPTANCE_STATUS_LABELS[scene.acceptanceStatus]
+    : undefined;
   const modelingSlots = slots.filter(({ category }) => category === 'modeling');
   const exampleSlots = slots.filter(({ category }) => category === 'example');
   return (
@@ -130,22 +134,8 @@ export const StorySceneSheet = ({
         ) : (
           <span className="text-muted-foreground">{timing.displayDate}</span>
         )}
-        {scene.acceptanceStatus && (
-          <Badge
-            variant={
-              scene.acceptanceStatus === 'compiled'
-                ? 'success'
-                : scene.acceptanceStatus === 'frontier'
-                  ? 'warning'
-                  : 'outline'
-            }
-          >
-            {scene.acceptanceStatus === 'compiled'
-              ? '已生成验收产物'
-              : scene.acceptanceStatus === 'frontier'
-                ? '推进前沿'
-                : '等待前序'}
-          </Badge>
+        {acceptance && (
+          <Badge variant={acceptance.variant}>{acceptance.label}</Badge>
         )}
       </header>
       <article aria-label="本幕叙事" className="flex flex-col gap-2">

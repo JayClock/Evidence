@@ -182,11 +182,11 @@ describe('StoryDrawer', () => {
         ],
       },
     });
-    expect(screen.getByText('已生成 1 / 3 步验收产物')).toBeVisible();
+    expect(screen.getByText('已验收 1/3 步')).toBeVisible();
     fireEvent.click(
       screen.getByRole('button', { name: '聚焦澄清前沿（第 2 步）' }),
     );
-    expect(screen.getByText('推进前沿', { exact: true })).toBeVisible();
+    expect(screen.getByText('澄清前沿', { exact: true })).toBeVisible();
     const receipt = within(screen.getByRole('article', { name: '业务单据' }));
     const clarify = receipt.getByRole('button', {
       name: '补齐标准时间属性 · 澄清',
@@ -652,29 +652,49 @@ describe('StoryDrawer', () => {
   });
 });
 
-it('jumps to the selected Journey act and shows its replay alias', async () => {
+it('keeps the receipt visible with the acts closed and jumps to another instance when opened', async () => {
   const flow = storyFlow();
   await setup({
     initialFlow: {
       ...flow,
       journey: true,
       steps: flow.steps.map((step, index) =>
-        index === 1
+        index < 2
           ? {
               ...step,
-              ref: `sub2#${step.stepId}`,
-              prerequisiteAlias: 'sub2',
+              ref: `sub${index + 1}#${step.stepId}`,
+              prerequisiteAlias: `sub${index + 1}`,
               origin: 'prerequisite',
             }
           : step,
       ),
     },
   });
-  expect(screen.getByText('分幕总览')).toBeVisible();
+  const summary = screen.getByText(/第 1\/3 幕 .*\[sub1\]/u);
+  expect(summary.closest('details')).not.toHaveAttribute('open');
+  expect(screen.getByRole('article', { name: '业务单据' })).toBeVisible();
+  fireEvent.click(summary);
+  expect(summary.closest('details')).toHaveAttribute('open');
   const actButton = screen.getByRole('button', { name: /sub2.*1 步/u });
   fireEvent.click(actButton);
   expect(actButton).toHaveAttribute('aria-current', 'step');
+  expect(summary).toHaveTextContent(/第 2\/3 幕 .*\[sub2\]/u);
   expect(
     screen.getAllByText('sub2').filter((element) => element.closest('header')),
   ).toHaveLength(1);
+});
+
+it('labels a reusable fragment on its receipt', async () => {
+  const flow = storyFlow();
+  await setup({
+    initialFlow: {
+      ...flow,
+      steps: flow.steps.map((step) => ({
+        ...step,
+        acceptanceStatus: 'fragment',
+      })),
+    },
+  });
+  expect(screen.getByText('可复用片段')).toBeVisible();
+  expect(screen.queryByText('等待前序')).toBeNull();
 });

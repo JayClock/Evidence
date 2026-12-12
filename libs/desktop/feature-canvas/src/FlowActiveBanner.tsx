@@ -2,12 +2,15 @@ import { useEffect, useEffectEvent, useState } from 'react';
 import {
   SelectField,
   SelectItem,
+  ACCEPTANCE_STATUS_LABELS,
+  Badge,
   Button,
   Input,
   Popover,
   PopoverContent,
   PopoverTrigger,
-  FLOW_KIND_SHORT_LABELS,
+  FLOW_SECTION_LABELS,
+  STORY_ROLE_BADGES,
 } from '@evidence/desktop-ui-kit';
 import type {
   CameraFollowMode,
@@ -21,12 +24,22 @@ import {
 import { FLOW_HIGHLIGHT_STYLES, FLOW_KIND_TO_ROLE } from './colors';
 import type { EntityStoryRef } from '@evidence/model-core';
 
+type SwitchableFlow = {
+  flowId: string;
+  title: string;
+  journey?: true;
+  source?: 'authored' | 'structural';
+  badge?: keyof typeof STORY_ROLE_BADGES;
+  actCount?: number;
+};
+
 /** Display values and intents only. Story traces and sandbox state stay outside the canvas. */
 export interface FlowPlaybackControls {
   isPlaying: boolean;
   canPlay: boolean;
   speed: number;
   cameraMode: CameraFollowMode;
+  activeActLabel?: string;
   parent?: FlowForkChip;
   entityToStories?: ReadonlyMap<string, readonly EntityStoryRef[]>;
   providersBySlot?: ReadonlyMap<string, readonly EntityStoryRef[]>;
@@ -43,7 +56,7 @@ export interface FlowPlaybackControls {
     }[];
     back?: () => void;
     forward?: () => void;
-    flows: readonly { flowId: string; title: string; journey?: true }[];
+    flows: readonly SwitchableFlow[];
     selectFlow: (id: string) => void;
   };
   loading?: boolean;
@@ -111,7 +124,7 @@ export function FlowActiveBanner({
     if (
       event.target instanceof Element &&
       event.target.closest(
-        'input,textarea,select,[contenteditable]:not([contenteditable="false"]),[role="dialog"],dialog,.cm-editor,[role="tablist"],[role="menu"],[role="listbox"],[role="combobox"],[role="alertdialog"],[role="radiogroup"]',
+        'input,textarea,select,[contenteditable]:not([contenteditable="false"]),[role="dialog"],dialog,.cm-editor,[role="tablist"],[role="menu"],[role="listbox"],[role="combobox"],[role="alertdialog"],[role="radiogroup"],[role="tree"]',
       )
     )
       return;
@@ -150,12 +163,34 @@ export function FlowActiveBanner({
     return () => window.removeEventListener('keydown', listener);
   }, [shortcuts]);
   const kind = flow.storyKind;
-  const kindLabel = FLOW_KIND_SHORT_LABELS[kind];
-  const title = navigation?.flows.some(
-    ({ flowId, journey }) => journey && flowId === flow.storyId,
-  )
-    ? `旅程 · ${flow.storyTitle}`
-    : flow.storyTitle;
+  const currentFlow = navigation?.flows.find(
+    ({ flowId }) => flowId === flow.storyId,
+  );
+  const kindLabel =
+    flow.source === 'structural'
+      ? FLOW_SECTION_LABELS.structural
+      : STORY_ROLE_BADGES[
+          currentFlow?.journey
+            ? 'journey'
+            : (currentFlow?.badge ?? FLOW_KIND_TO_ROLE[kind])
+        ].label;
+  const title = flow.storyTitle;
+  const search = query.trim().toLowerCase();
+  const groups = new Map<keyof typeof FLOW_SECTION_LABELS, SwitchableFlow[]>();
+  if (switcherOpen) {
+    for (const entry of navigation?.flows ?? []) {
+      if (!`${entry.title} ${entry.flowId}`.toLowerCase().includes(search))
+        continue;
+      const group = entry.journey
+        ? 'journeys'
+        : entry.source === 'structural'
+          ? 'structural'
+          : 'stories';
+      const flows = groups.get(group) ?? [];
+      flows.push(entry);
+      groups.set(group, flows);
+    }
+  }
   return (
     <div
       role="group"
@@ -245,32 +280,71 @@ export function FlowActiveBanner({
               <Input
                 type="search"
                 aria-label="搜索业务流"
+                placeholder="搜索业务流…"
+                className="h-7 text-xs"
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}
               />
-              <div className="mt-1 flex max-h-64 flex-col overflow-auto">
-                {navigation.flows
-                  .filter(({ title, flowId }) =>
-                    `${title} ${flowId}`
-                      .toLowerCase()
-                      .includes(query.trim().toLowerCase()),
-                  )
-                  .map(({ flowId, title, journey }) => (
-                    <Button
-                      key={flowId}
-                      size="xs"
-                      variant="ghost"
-                      className="justify-start"
-                      aria-current={flow.storyId === flowId || undefined}
-                      onClick={() => {
-                        navigation.selectFlow(flowId);
-                        setQuery('');
-                        setSwitcherOpen(false);
-                      }}
-                    >
-                      {journey ? `旅程 · ${title}` : title}
-                    </Button>
-                  ))}
+              <div className="mt-1 max-h-64 divide-y divide-border overflow-auto">
+                {(['journeys', 'stories', 'structural'] as const).map(
+                  (group) => {
+                    const flows = groups.get(group);
+                    return (
+                      flows && (
+                        <section
+                          key={group}
+                          aria-label={FLOW_SECTION_LABELS[group]}
+                          className="py-1"
+                        >
+                          <h3 className="px-2 py-1 text-xs font-semibold text-muted-foreground">
+                            {FLOW_SECTION_LABELS[group]}
+                          </h3>
+                          {flows.map(({ flowId, title, badge, actCount }) => (
+                            <Button
+                              key={flowId}
+                              size="xs"
+                              variant="ghost"
+                              className="w-full min-w-0 justify-start text-start aria-current:bg-accent"
+                              aria-current={
+                                flow.storyId === flowId || undefined
+                              }
+                              title={title}
+                              onClick={() => {
+                                navigation.selectFlow(flowId);
+                                setQuery('');
+                                setSwitcherOpen(false);
+                              }}
+                            >
+                              <span className="min-w-0 flex-1 truncate">
+                                {title}
+                              </span>
+                              {actCount !== undefined && (
+                                <span className="shrink-0 tabular-nums text-muted-foreground">
+                                  {actCount} 幕
+                                </span>
+                              )}
+                              {badge && (
+                                <Badge
+                                  variant={STORY_ROLE_BADGES[badge].variant}
+                                >
+                                  {STORY_ROLE_BADGES[badge].label}
+                                </Badge>
+                              )}
+                            </Button>
+                          ))}
+                        </section>
+                      )
+                    );
+                  },
+                )}
+                {groups.size === 0 && (
+                  <p
+                    role="status"
+                    className="px-2 py-1 text-xs text-muted-foreground"
+                  >
+                    未找到匹配的业务流
+                  </p>
+                )}
               </div>
             </PopoverContent>
           </Popover>
@@ -278,6 +352,14 @@ export function FlowActiveBanner({
           <strong className="min-w-0 truncate" title={flow.storyTitle}>
             {flow.storyTitle}
           </strong>
+        )}
+        {playback?.activeActLabel && activeStep !== null && (
+          <span
+            className="max-w-32 truncate text-muted-foreground"
+            title={playback.activeActLabel}
+          >
+            {playback.activeActLabel}
+          </span>
         )}
         {position > 0 && activeStep !== null ? (
           <Button
@@ -353,7 +435,8 @@ export function FlowActiveBanner({
             {playback.journeyPreview && (
               <>
                 <span
-                  aria-label="当前旅程分支"
+                  role="group"
+                  aria-label="当前规则推演"
                   data-journey-flow={playback.journeyPreview.flowKind}
                   title="根据本步样例事实自动推演业务规则"
                   className="rounded border px-1.5 py-0.5"
@@ -395,13 +478,14 @@ export function FlowActiveBanner({
           </>
         )}
         {flow.source === 'structural' ? (
-          <span>结构走查 · 只读</span>
+          <span>{FLOW_SECTION_LABELS.structural} · 只读</span>
         ) : (
           flow.prefixProgress && (
             <>
               <span>
-                已生成 {flow.prefixProgress.compiledCount} /{' '}
-                {flow.prefixProgress.totalCount} 步验收产物
+                {ACCEPTANCE_STATUS_LABELS.compiled.label}{' '}
+                {flow.prefixProgress.compiledCount}/
+                {flow.prefixProgress.totalCount} 步
               </span>
               {flow.prefixProgress.frontierStepSequence !== undefined && (
                 <Button
@@ -414,7 +498,7 @@ export function FlowActiveBanner({
                     )
                   }
                 >
-                  定位前沿
+                  定位{ACCEPTANCE_STATUS_LABELS.frontier.label}
                 </Button>
               )}
             </>

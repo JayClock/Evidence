@@ -329,11 +329,19 @@ export const useEditorPlayback = (
   const parentStep = parent?.steps.find(
     (step) => step.storyId === anchor?.storyId && step.stepId === anchor.stepId,
   );
+  const activeActIndex = story.activeAct
+    ? (story.projection?.acts?.indexOf(story.activeAct) ?? -1)
+    : -1;
+  const activeActAlias = story.activeAct?.alias;
   const controls: FlowPlaybackControls = {
     isPlaying: story.isPlaying,
     canPlay: story.canPlay,
     speed: story.speed,
     cameraMode: cameraFollowMode,
+    activeActLabel:
+      activeActIndex >= 0
+        ? `幕 ${activeActIndex + 1}${activeActAlias ? ` · ${activeActAlias}` : ''}`
+        : undefined,
     parent:
       parent && parentStep
         ? {
@@ -365,10 +373,11 @@ export const useEditorPlayback = (
       forward: history.future.length
         ? () => restore('future', history.future.length - 1)
         : undefined,
-      flows: localFlows.map(({ flowId, flowTitle, journey }) => ({
+      flows: localFlows.map(({ flowId, flowTitle, journey, source }) => ({
         flowId,
         title: flowTitle,
         journey,
+        source,
       })),
       selectFlow: (id) => navigateStory(id),
     },
