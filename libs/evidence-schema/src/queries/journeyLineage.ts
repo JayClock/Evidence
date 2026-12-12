@@ -10,6 +10,7 @@ import {
   applyStoryRehearsal,
   canonicalStepRef,
   findRehearsalClockConflict,
+  forkClockConflict,
   storyLineage,
   type OwnedStoryStep,
   type OwnedStoryFixture,
@@ -167,6 +168,7 @@ export function expandJourney(
     bindings.set(ref, { binding, index });
   }
 
+  let exception = false;
   const steps: OwnedStoryStep[] = [];
   const fixtures: OwnedStoryFixture[] = [];
   type ProvidedFact = { actual: OwnedStoryStep; entityRef: string };
@@ -227,6 +229,7 @@ export function expandJourney(
     });
     fixtures.push(...lineage.fixtures.map(owner));
     const ancestors = new Set(active);
+    const checkedForks = new Set<string>();
     active.add(storyId);
     for (const original of lineage.steps) {
       let fact = original;
@@ -255,6 +258,22 @@ export function expandJourney(
       const template = stories.get(fact.storyId)!;
       const canonical = canonicalStepRef(fact.storyId, fact.step.id);
       const instance = fact.ref.slice(0, fact.ref.indexOf('#'));
+      // Check before replacing slots, including a branch made entirely of calls.
+      if (template.kind === 'breach_branch') exception = true;
+      const fork = template.forkedFrom;
+      if (fork?.asOf && !checkedForks.has(instance)) {
+        checkedForks.add(instance);
+        const anchor = seen.get(
+          owned.resolveRef(canonicalStepRef(fork.storyId, fork.stepId)),
+        );
+        if (
+          forkClockConflict(fork.asOf, anchor?.actual.step.asOf, fact.step.asOf)
+        )
+          throw new JourneyLineageError(
+            path,
+            `forkedFrom.asOf of '${template.id}' must be between the parent anchor and the first branch step after applying the rehearsal clock`,
+          );
+      }
       for (const input of template.inputs ?? []) {
         if (
           fact.storyId !== storyId ||
@@ -375,5 +394,7 @@ export function expandJourney(
         ['roleBindings', index, 'slotStepRef'],
         `unreachable slot '${ref}'`,
       );
-  return { steps, fixtures };
+  return exception
+    ? { steps, fixtures, exception: true as const }
+    : { steps, fixtures };
 }

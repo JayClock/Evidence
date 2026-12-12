@@ -2,6 +2,8 @@ import { z, type RefinementCtx } from 'zod';
 import type { DomainModelDocument } from '../model/document.js';
 import {
   isContractContext,
+  isEvidenceEntity,
+  isFulfillmentRequest,
   isPreContractContext,
   type EntityAST,
 } from '../model/entity.js';
@@ -12,6 +14,7 @@ import { type StoryFixtureAST, type StoryStepAST } from '../model/story.js';
 import {
   buildStoryDependencyGraph,
   findRehearsalClockConflict,
+  forkClockConflict,
   isStoryRehearsalInput,
   storyLineage,
   storyRehearsalValues,
@@ -125,6 +128,15 @@ export function validateStories(
     document.entities.map((entity) => [entity.id, entity]),
   );
   const rules = new Map(document.rules.map((rule) => [rule.id, rule]));
+  const remedySources = new Set(
+    document.relationships
+      .filter(
+        (edge) =>
+          edge.flowKind === 'breach_compensation' ||
+          edge.flowKind === 'escalation',
+      )
+      .map((edge) => edge.sourceRef),
+  );
   const dependencyGraph = buildStoryDependencyGraph(document.stories);
   for (const [position, story] of document.stories.entries()) {
     const report: Report = (code, path, message) =>
@@ -171,16 +183,45 @@ export function validateStories(
         );
       inputs.add(`${story.id}#${input.id}`);
     }
-    if (
-      story.forkedFrom &&
-      stories.get(story.forkedFrom.storyId)?.primaryContextRef !==
-        story.primaryContextRef
-    )
+    if (story.kind === 'breach_branch' && !isContractContext(context))
       report(
         'story.fork',
-        ['forkedFrom', 'storyId'],
-        'a breach branch must fork within its own context',
+        ['primaryContextRef'],
+        'a breach branch requires a Contract Context',
       );
+    const fork = story.forkedFrom;
+    if (fork) {
+      const parent = stories.get(fork.storyId);
+      if (parent?.primaryContextRef !== story.primaryContextRef)
+        report(
+          'story.fork',
+          ['forkedFrom', 'storyId'],
+          'a breach branch must fork within its own context',
+        );
+      const anchor = parent?.steps.find((step) => step.id === fork.stepId);
+      const evidence = anchor && entities.get(anchor.workObjectRef);
+      if (
+        anchor &&
+        (!isEvidenceEntity(evidence) ||
+          (!isFulfillmentRequest(evidence) && !remedySources.has(evidence.id)))
+      )
+        report(
+          'story.fork',
+          ['forkedFrom', 'stepId'],
+          'expected a fulfillment request or evidence with an outgoing compensation or escalation reference',
+        );
+      if (fork.asOf && anchor) {
+        const first = story.steps.toSorted(
+          (a, b) => a.sequence - b.sequence,
+        )[0];
+        if (forkClockConflict(fork.asOf, anchor.asOf, first?.asOf))
+          report(
+            'story.fork',
+            ['forkedFrom', 'asOf'],
+            'forkedFrom.asOf must be between the parent anchor and the first branch step',
+          );
+      }
+    }
     let lineage: ReturnType<typeof storyLineage>;
     try {
       lineage = storyLineage(stories, story.id, dependencyGraph);
@@ -203,6 +244,41 @@ export function validateStories(
         report(code, ['prerequisites', ...path], message),
     );
     const stepRefs = new Set(lineage.steps.map(({ ref }) => ref));
+    if (story.kind === 'primary') {
+      for (const [index, edge] of (story.prerequisites ?? []).entries()) {
+        const upstream = stories.get(edge.storyId);
+        if (
+          upstream?.kind !== 'breach_branch' ||
+          upstream.primaryContextRef === story.primaryContextRef
+        )
+          continue;
+        const prefix = edge.alias ?? edge.storyId;
+        const evidence = new Set(
+          upstream.steps
+            .filter((step) =>
+              isEvidenceEntity(entities.get(step.workObjectRef)),
+            )
+            .map((step) => `${prefix}#${step.id}`)
+            .filter((ref) => stepRefs.has(ref)),
+        );
+        if (
+          !story.steps.some(
+            (step) =>
+              step.basedOn.some((ref) => evidence.has(ref)) ||
+              Object.values(step.pathParameters ?? {}).some(({ stepRef }) =>
+                evidence.has(stepRef),
+              ),
+          )
+        )
+          warn?.(
+            position,
+            'story.dependency',
+            ['prerequisites', index],
+            `cross-context remedy must cite evidence from breach branch '${prefix}' in basedOn or pathParameters`,
+            story.id,
+          );
+      }
+    }
     const preceding = new Map<string, StoryStepAST | StoryFixtureAST>();
     for (const { origin, fixture, ref, resolveRef } of lineage.fixtures) {
       let valid = true;

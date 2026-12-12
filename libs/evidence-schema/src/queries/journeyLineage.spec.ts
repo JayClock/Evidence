@@ -442,3 +442,102 @@ describe('journey lineage', () => {
     },
   );
 });
+
+describe('journeys through a breach', () => {
+  function breachModel() {
+    const document = model({
+      ...journey,
+      rootStoryId: 'late',
+      prerequisiteOverrides: undefined,
+      roleBindings: [
+        { ...journey.roleBindings[0]!, slotStepRef: 'customer#first' },
+      ],
+    });
+    document.stories[2] = {
+      ...customer,
+      steps: [
+        step('pay', 1, pay.id),
+        step('first', 2, role.id, ['pay']),
+        step('anchor', 3, pay.id, ['first']),
+        step('second', 4, role.id),
+      ],
+    };
+    document.stories.push({
+      ...customer,
+      id: 'late',
+      kind: 'breach_branch',
+      prerequisites: [],
+      forkedFrom: { storyId: customer.id, stepId: 'anchor', asOf: now },
+      steps: [step('claim', 1, pay.id)],
+    });
+    return document;
+  }
+
+  it('requires all reachable slots and rejects a slot after the fork', () => {
+    const document = breachModel();
+    expect(strictValidateDomainModel(document).issues).toEqual([]);
+    expect(resolveJourneyLineage(document, journey.id).exception).toBe(true);
+    document.journeys[0]!.roleBindings.push({
+      ...journey.roleBindings[1]!,
+      slotStepRef: 'customer#second',
+    });
+    expect(() => resolveJourneyLineage(document, journey.id)).toThrow(
+      /unreachable slot 'customer#second'/u,
+    );
+    document.journeys[0]!.roleBindings = [];
+    expect(() => resolveJourneyLineage(document, journey.id)).toThrow(
+      /unbound evidence role slot 'customer#first'/u,
+    );
+  });
+
+  it('never lets a prerequisite binding replace the fork parent', () => {
+    const document = breachModel();
+    document.journeys[0]!.prerequisiteBindings = [
+      { targetRef: customer.id, providerStoryId: channel.id },
+    ];
+    expect(strictValidateDomainModel(document).issues).toContainEqual(
+      expect.objectContaining({
+        code: 'journey.binding',
+        path: 'journeys[0].prerequisiteBindings[0].targetRef',
+      }),
+    );
+  });
+
+  it('rechecks a branch clock after applying a journey shift even without basedOn', () => {
+    const document = breachModel();
+    document.stories.push({
+      ...customer,
+      id: 'remedy',
+      prerequisites: [{ storyId: 'late', alias: 'debt' }],
+      steps: [step('resolve', 1, pay.id)],
+    });
+    document.journeys[0]!.rootStoryId = 'remedy';
+    document.journeys[0]!.prerequisiteBindings = [
+      { targetRef: 'debt', instanceOverrides: { timeShift: '-PT1H' } },
+    ];
+    expect(() => resolveJourneyLineage(document, journey.id)).toThrow(
+      /forkedFrom.asOf/u,
+    );
+  });
+
+  it('prevents a journey cutoff override from reintroducing normal completion', () => {
+    const document = breachModel();
+    document.stories.push({
+      ...customer,
+      id: 'remedy',
+      prerequisites: [
+        { storyId: 'late' },
+        { storyId: customer.id, stepId: 'anchor' },
+      ],
+      steps: [step('resolve', 1, pay.id)],
+    });
+    document.journeys[0]!.rootStoryId = 'remedy';
+    expect(resolveJourneyLineage(document, journey.id).exception).toBe(true);
+    document.journeys[0]!.prerequisiteBindings = [
+      { targetRef: customer.id, stepId: 'second' },
+    ];
+    expect(() => resolveJourneyLineage(document, journey.id)).toThrow(
+      /past its fork cutoff/u,
+    );
+  });
+});

@@ -271,3 +271,110 @@ describe('domain story validation', () => {
       );
   });
 });
+
+describe('breach branch constraints', () => {
+  it('requires a contract and rejects evidence slots and ordinary confirmations as anchors', () => {
+    const { entities } = loadFixtureModel();
+    const primaryContextRef = entities.find(
+      (e) => e.kind === 'pre_contract',
+    )!.id;
+    expect(
+      validate(
+        { ...parent, primaryContextRef },
+        { ...child, primaryContextRef },
+      ).issues,
+    ).toContainEqual(
+      expect.objectContaining({
+        code: 'story.fork',
+        path: 'stories[1].primaryContextRef',
+      }),
+    );
+    for (const key of ['role.payment-proof', 'confirmation.payment']) {
+      const workObjectRef = entities.find((e) => e.key === key)!.id;
+      expect(
+        validate({ ...parent, steps: [{ ...step, workObjectRef }] }, child)
+          .issues,
+      ).toContainEqual(
+        expect.objectContaining({
+          code: 'story.fork',
+          path: 'stories[1].forkedFrom.stepId',
+        }),
+      );
+    }
+  });
+
+  it.each(['escalation', 'breach_compensation'] as const)(
+    'allows an evidence anchor with an outgoing %s reference',
+    (flowKind) => {
+      const model = loadFixtureModel();
+      const confirmation = model.entities.find(
+        (e) => e.key === 'confirmation.payment',
+      )!;
+      const edge = model.relationships.find(
+        (e) =>
+          e.sourceRef === confirmation.id && e.targetRef === step.workObjectRef,
+      )!;
+      edge.flowKind = flowKind;
+      model.stories = [
+        { ...parent, steps: [{ ...step, workObjectRef: confirmation.id }] },
+        child,
+      ];
+      expect(strictValidateDomainModel(model).issues).toEqual([]);
+    },
+  );
+
+  it('checks the inclusive fork clock against the first step in sequence order', () => {
+    const check = (asOf: string) =>
+      validate(parent, {
+        ...child,
+        forkedFrom: { ...child.forkedFrom!, asOf },
+        steps: [
+          { ...step, id: 'later', sequence: 3, asOf: '2026-03-31T12:00:00Z' },
+          step,
+        ],
+      });
+    expect(check(step.asOf!).issues).toEqual([]);
+    for (const time of ['09:59:59', '10:00:01'])
+      expect(check(`2026-03-31T${time}Z`).issues).toContainEqual(
+        expect.objectContaining({
+          code: 'story.fork',
+          path: 'stories[1].forkedFrom.asOf',
+        }),
+      );
+  });
+
+  it('requires a reachable evidence reference for each cross-context breach prerequisite', () => {
+    const evidence = loadFixtureModel().entities.find(
+      (e) => e.key === 'confirmation.wechat-payment',
+    )!;
+    if (evidence.category !== 'evidence') throw new Error('expected evidence');
+    const remedy = {
+      ...parent,
+      id: 'remedy',
+      primaryContextRef: evidence.contextRef!,
+      prerequisites: [{ storyId: child.id, alias: 'debt', stepId: 'pay' }],
+    };
+    const check = (patch: Partial<StoryStepAST>) =>
+      validate(
+        parent,
+        { ...child, steps: [...child.steps, parent.steps[1]!] },
+        {
+          ...remedy,
+          steps: [{ ...step, workObjectRef: evidence.id, ...patch }],
+        },
+      );
+    const issue = expect.objectContaining({
+      code: 'story.dependency',
+      path: 'stories[2].prerequisites[0]',
+    });
+    for (const basedOn of [[], ['late#pay'], ['debt#finish'], ['payment#pay']])
+      expect(check({ basedOn }).warnings).toContainEqual(issue);
+    for (const patch of [
+      { basedOn: ['debt#pay'] },
+      { pathParameters: { debt: { stepRef: 'debt#pay', jsonpath: '$.id' } } },
+    ]) {
+      expect(check(patch).warnings).not.toContainEqual(issue);
+      expect(check(patch).issues).toEqual([]);
+    }
+  });
+});

@@ -2,6 +2,7 @@ import {
   isDomainParticipant,
   equalJsonData,
   isStoryWorkObject,
+  isStoryEvidenceSlot,
   storyLineage,
   storyRehearsalValues,
   resolveJourneyLineage,
@@ -97,12 +98,13 @@ function replaceReplayIds(
 }
 
 function expand(
-  lineage: ReturnType<typeof storyLineage>,
+  lineage: ReturnType<typeof storyLineage> & { exception?: true },
   entities: ReadonlyMap<string, EntityAST>,
   rules: readonly RuleAST[],
 ): {
   steps: ResolvedStoryStep[];
   fixtures: ResolvedStoryFixture[];
+  exception?: true;
 } {
   const sharedSeeds = new Map<string, ResolvedStoryFixture>();
   const redirects = new Map<string, string>();
@@ -215,7 +217,11 @@ function expand(
       };
     },
   );
-  return { steps, fixtures };
+  return {
+    steps,
+    fixtures,
+    ...(lineage.exception && { exception: lineage.exception }),
+  };
 }
 
 export const resolveStory = (model: DomainModelDocument, storyId: string) =>
@@ -370,6 +376,13 @@ export function resolveStoryTraces(
       flowId,
       flowTitle: title,
       ...(journey && { journey: true }),
+      ...(journey && resolved.exception && { exception: true }),
+      ...(!journey &&
+        steps.some(
+          (step) =>
+            stories.get(step.storyId)?.inputs?.length ||
+            isStoryEvidenceSlot(entities.get(step.entityId)),
+        ) && { fragment: true }),
       kind: story.kind,
       primaryContextRef: story.primaryContextRef,
       prerequisites: story.prerequisites,

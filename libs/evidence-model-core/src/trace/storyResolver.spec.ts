@@ -253,3 +253,57 @@ it('expands nested forks through their exact anchor, including local ID reuse', 
   ).toBe(step.stepHash);
   expect(parent.steps[1].basedOn).toEqual(['sign']);
 });
+
+it('marks only explicit journeys with a reachable breach as exceptions and incomplete stories as fragments', () => {
+  const model = createProcurementModel();
+  const primary = createPaymentStory();
+  const slot = '0085166c-6073-5b8f-9d86-fbe31383b602';
+  model.entities.push({
+    type: 'entity',
+    category: 'role',
+    kind: 'evidence',
+    key: 'role.receipt',
+    id: slot,
+    name: 'Receipt',
+    label: '收据',
+    contextRef: primary.primaryContextRef,
+  });
+  model.stories.push(
+    primary,
+    {
+      ...primary,
+      id: 'late',
+      kind: 'breach_branch',
+      forkedFrom: { storyId: primary.id, stepId: 'request' },
+      steps: [{ ...primary.steps[2]!, basedOn: ['payment#request'] }],
+    },
+    { ...primary, id: 'remedy', prerequisites: [{ storyId: 'late' }] },
+    {
+      ...primary,
+      id: 'provider',
+      inputs: [{ id: 'input', entityRef: primary.steps[0]!.workObjectRef }],
+    },
+    {
+      ...primary,
+      id: 'caller',
+      steps: [{ ...primary.steps[0]!, workObjectRef: slot }],
+    },
+    { ...primary, id: 'summary', prerequisites: [{ storyId: 'caller' }] },
+  );
+  for (const rootStoryId of ['payment', 'remedy'])
+    model.journeys.push({
+      type: 'journey',
+      id: `case-${rootStoryId}`,
+      title: rootStoryId,
+      rootStoryId,
+      prerequisiteBindings: [],
+      roleBindings: [],
+    });
+  const traces = resolveStoryTraces(model);
+  expect(
+    traces.filter((flow) => flow.exception).map((flow) => flow.flowId),
+  ).toEqual(['case-remedy']);
+  expect(
+    traces.filter((flow) => flow.fragment).map((flow) => flow.flowId),
+  ).toEqual(['caller', 'provider', 'summary']);
+});

@@ -165,6 +165,18 @@ export function storyRehearsalValues(
   return values;
 }
 
+export function forkClockConflict(
+  asOf: string,
+  anchor?: string,
+  first?: string,
+): boolean {
+  const instant = Date.parse(asOf);
+  return (
+    (anchor !== undefined && Date.parse(anchor) > instant) ||
+    (first !== undefined && instant > Date.parse(first))
+  );
+}
+
 export function findRehearsalClockConflict(
   steps: readonly OwnedStoryStep[],
 ): string | undefined {

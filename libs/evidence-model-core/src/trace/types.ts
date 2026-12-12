@@ -71,6 +71,10 @@ export interface FlowScenarioTrace {
   readonly kind: StoryKind;
   readonly source?: 'structural' | 'authored';
   readonly journey?: true;
+  /** An explicit journey includes a breach branch anywhere in its expansion. */
+  readonly exception?: true;
+  /** A story needs input facts or a provider for a reachable evidence slot. */
+  readonly fragment?: true;
   readonly prefixProgress?: FlowPrefixProgress;
   readonly gapSlots?: readonly FlowGapSlot[];
   readonly primaryContextRef?: string;
