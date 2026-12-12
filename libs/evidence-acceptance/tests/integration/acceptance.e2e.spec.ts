@@ -10,6 +10,7 @@ import { startChainSession } from '../../src/runner/chainSession.js';
 import { Ajv2020 } from 'ajv/dist/2020.js';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
+  checkWorkspacePath,
   initializeWorkspace,
   readModelDirectory,
   readModelRoot,
@@ -21,6 +22,7 @@ import {
 import { executeOperator } from '@evidence/model-session';
 import {
   buildDelivery,
+  readOpenApiContractFiles,
   readPublishedContract,
   assertOpenApiContract,
 } from '@evidence/api';
@@ -306,9 +308,10 @@ it('runs HAL exports against a monolith, a split gateway, and scoped HTTP depend
   mkdirSync(path.dirname(workspace.release), { recursive: true });
   writeDirectoryAtomically(workspace.release, releaseFiles);
   writeDirectoryAtomically(workspace.acceptance, files);
-  const split = Object.entries(releaseFiles)
-    .filter(([file]) => file !== 'topology.json')
-    .map(([path, content]) => ({ path, content }));
+  const split = readOpenApiContractFiles(
+    path.join(workspace.release, 'openapi.json'),
+    (file) => checkWorkspacePath(workspace.root, file, 'file'),
+  );
   await assertOpenApiContract(split);
   const topology = JSON.parse(releaseFiles['topology.json']!);
   expect(topology.asyncSeams).toEqual(
