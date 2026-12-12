@@ -13,6 +13,7 @@ export interface CompiledModelDocument {
   relationships: DomainModelDocument['relationships'];
   rules: DomainModelDocument['rules'];
   stories: DomainModelDocument['stories'];
+  domainStories?: DomainModelDocument['domainStories'];
   journeys: DomainModelDocument['journeys'];
 }
 
@@ -30,5 +31,8 @@ export const compiledDocument = (
   relationships: byId(model.relationships),
   rules: byId(model.rules),
   stories: byId(model.stories),
+  ...(model.domainStories?.length && {
+    domainStories: byId(model.domainStories),
+  }),
   journeys: byId(model.journeys),
 });

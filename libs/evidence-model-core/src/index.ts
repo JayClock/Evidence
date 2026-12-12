@@ -1,3 +1,4 @@
+export { aggregateTree, type AggregateNode } from './model/aggregateTree.js';
 export {
   sliceDocumentByContext,
   summarizeDomainModel,

@@ -15,7 +15,12 @@ export const validateRules = (
   index: ModelIndex,
   ctx: RefinementCtx,
 ): void => {
-  const stories = new Map(document.stories.map((story) => [story.id, story]));
+  const stories = new Map(
+    [...document.stories, ...(document.domainStories ?? [])].map((story) => [
+      story.id,
+      story,
+    ]),
+  );
   const journeys = new Set(document.journeys.map(({ id }) => id));
   for (const [position, rule] of document.rules.entries()) {
     const path = ['rules', position] as Path;

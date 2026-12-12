@@ -543,3 +543,5 @@ export function createCapabilityModel(): DomainModelDocument {
 }
 
 export { sharedSigningChannelModel } from './contractContexts.js';
+
+export { createCatalogModel, catalogIds } from './aggregateFixture.js';

@@ -6,6 +6,7 @@ import { addIssue, entityOf, type ModelIndex } from './modelIndex.js';
 import { validateRelationships } from './validateRelationship.js';
 import { validateDerivedAttributes, validateRules } from './validateRule.js';
 import { validateJourneys } from './validateJourney.js';
+import { validateDomainStories } from './validateDomainStory.js';
 import { validateStories } from './validateStory.js';
 
 /** Graph-level FM checks run only after every input has a typed Zod AST. */
@@ -132,6 +133,7 @@ export function refineDomainModel(
       );
     ids.add(journey.id);
   }
+  validateDomainStories(document, ctx, ids);
   validateStories(document, ctx);
   validateJourneys(document, ctx);
 }

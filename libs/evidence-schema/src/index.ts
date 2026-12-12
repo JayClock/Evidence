@@ -155,7 +155,7 @@ export {
   isKeyDataDecisionOwed,
   type KeyDataSourceKind,
 } from './queries/keyDataSource.js';
-export { domainHierarchy } from './queries/domainHierarchy.js';
+export { domainHierarchy, aggregatePaths } from './queries/domainHierarchy.js';
 export { isDomainParticipant } from './queries/domainParticipant.js';
 export {
   channelEntryHost,

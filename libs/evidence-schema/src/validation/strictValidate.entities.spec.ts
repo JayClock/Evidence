@@ -431,6 +431,7 @@ describe('context kinds', () => {
         contextRef,
       });
       const allowed =
+        kind === 'party' ||
         contextRef === 'b42f9151-623d-5450-b4a0-8d9713d923bf' ||
         contextRef === '35c9520e-e827-5d80-9f42-d2a4e1ad217f';
       const issues = validate(document).issues;

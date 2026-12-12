@@ -19,6 +19,8 @@ export type EntityPlacementCode =
 /** Machine-readable identifiers for every static FM finding. */
 export type ValidationCode =
   | EntityPlacementCode
+  | 'domainStory.invalid'
+  | 'entity.domainHierarchy.unrooted'
   | 'document.shape'
   | 'manifest.field'
   | 'manifest.entryContextRef'

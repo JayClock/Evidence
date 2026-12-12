@@ -36,3 +36,29 @@ export function domainHierarchy(
   );
   return { roots, parents };
 }
+
+/** Only paths reaching exactly one declared root can be used for writes. */
+export function aggregatePaths(
+  document: DomainModelDocument,
+  context: ContextEntityAST,
+) {
+  const { roots, parents } = domainHierarchy(document, context);
+  const paths = new Map<string, string[]>(roots.map(({ id }) => [id, [id]]));
+  const visiting = new Set<string>();
+  function pathOf(id: string): string[] | undefined {
+    if (paths.has(id)) return paths.get(id);
+    const candidates = parents.get(id);
+    if (candidates?.size !== 1 || visiting.has(id)) return;
+    visiting.add(id);
+    const parent = pathOf([...candidates][0]!);
+    visiting.delete(id);
+    if (parent) {
+      const path = [...parent, id];
+      paths.set(id, path);
+      return path;
+    }
+    return;
+  }
+  for (const key of parents.keys()) pathOf(key);
+  return paths;
+}

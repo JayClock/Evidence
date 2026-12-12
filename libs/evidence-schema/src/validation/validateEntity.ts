@@ -19,9 +19,12 @@ import { checkEvidencePlacement } from './validateEvidence.js';
 import { addIssue, entityOf, type ModelIndex } from './modelIndex.js';
 
 export const isAllowedRoleContext = (
-  _role: Pick<RoleEntityAST, 'kind'>,
+  role: Pick<RoleEntityAST, 'kind'>,
   context: Pick<ContextEntityAST, 'kind'>,
-): boolean => context.kind === 'contract' || context.kind === 'pre_contract';
+): boolean =>
+  context.kind === 'contract' ||
+  context.kind === 'pre_contract' ||
+  (context.kind === 'domain' && role.kind === 'party');
 
 export interface EntityPlacementIssue {
   readonly code: EntityPlacementCode;
@@ -120,6 +123,30 @@ function collectPlacementIssues(
       }
       break;
     case 'participant': {
+      const roles = entity.roleRefs ?? [];
+      if (new Set(roles).size !== roles.length)
+        report(
+          'entity.roleRefs.count',
+          ['roleRefs'],
+          'Domain write roles must be unique.',
+        );
+      for (const [position, ref] of roles.entries()) {
+        const role = entities.get(ref);
+        if (
+          role?.category !== 'role' ||
+          role.kind !== 'party' ||
+          role.contextRef !== entity.contextRef
+        )
+          report(
+            !role
+              ? 'entity.roleRefs.unresolved'
+              : ownerContextOf(role) !== entity.contextRef
+                ? 'entity.roleRefs.foreign'
+                : 'entity.roleRefs.notPartyRole',
+            ['roleRefs', position],
+            'A participant write role must be a party role in the same domain.',
+          );
+      }
       if (context !== undefined && context.kind !== 'domain') {
         if (entity.kind === 'party') {
           report(
@@ -254,6 +281,14 @@ export const validateEntities = (
       }
     }
     for (const [i, attr] of (entity.attributes ?? []).entries()) {
+      if (attr.immutable && entity.category !== 'participant')
+        addIssue(
+          ctx,
+          'attribute.shape',
+          ['entities', position, 'attributes', i, 'immutable'],
+          'Only participant attributes can be immutable.',
+          entity.id,
+        );
       if (attr.source?.kind !== 'capability-output') continue;
       const issue = validateAttributeSource(
         entity,
