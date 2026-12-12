@@ -1,4 +1,29 @@
 import type { StoryKind } from '@evidence/schema';
+import type { BadgeProps } from '../components/badge/Badge.js';
+
+type FlowBadge = { label: string; variant: NonNullable<BadgeProps['variant']> };
+
+export const FLOW_SECTION_LABELS = {
+  journeys: '端到端旅程',
+  stories: '原子短故事',
+  structural: '结构走查',
+} as const;
+
+export const STORY_ROLE_BADGES = {
+  journey: { label: '旅程', variant: 'info' },
+  pre_contract: { label: '签约前', variant: 'outline' },
+  primary: { label: '主线', variant: 'outline' },
+  fragment: { label: '片段', variant: 'outline' },
+  breach: { label: '违约', variant: 'warning' },
+  terminal: { label: '终局', variant: 'destructive' },
+} as const satisfies Record<string, FlowBadge>;
+
+export const ACCEPTANCE_STATUS_LABELS = {
+  compiled: { label: '已验收', variant: 'success' },
+  frontier: { label: '澄清前沿', variant: 'warning' },
+  fragment: { label: '可复用片段', variant: 'outline' },
+  waiting_upstream: { label: '等待前序', variant: 'outline' },
+} as const satisfies Record<string, FlowBadge>;
 
 const segmentColors = {
   primary: '#2563eb',
