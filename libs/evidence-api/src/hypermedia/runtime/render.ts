@@ -206,6 +206,7 @@ export function renderRuntimeHypermedia(
     options,
   );
   return renderHypermedia(bound, options.route.id, {
+    policy: options.route.hypermedia,
     selfHref: bound.selfHref,
     includeConditionalActions: true,
   });

@@ -84,7 +84,13 @@ export const buildProjection = ({
     occupied.set(key, route.id);
   }
 
-  const resolved = resolveEffectiveRoutes(model, routes, selection, graph);
+  const resolved = resolveEffectiveRoutes(
+    model,
+    routes,
+    selection,
+    graph,
+    policy?.hypermedia.exposeTopLevelCollections,
+  );
   diagnostics.push(...resolved.diagnostics);
   const delivery = buildModelDelivery(
     model,

@@ -9,6 +9,7 @@ import {
   type RouteAddress,
 } from '@evidence/fulfillment';
 import {
+  DEFAULT_WORKSPACE_CONFIG,
   isTimestampText,
   digestBytes,
   prettyCanonicalJson,
@@ -20,10 +21,17 @@ import {
   isProposalContractRead,
 } from '../../projection/routeHelpers.js';
 import {
+  apiRootRoute,
   SHARED_REQUEST_IDS,
   type DeliveryRoute,
 } from '../../projection/routes.js';
-import { HAL_MEDIA_TYPE, halSelf, type HypermediaGraph } from '../format.js';
+import {
+  HAL_MEDIA_TYPE,
+  halSelf,
+  type HypermediaGraph,
+  type HypermediaPolicy,
+} from '../format.js';
+import { collectionLinks, lifecycleHeaders, rootLinks } from '../discovery.js';
 import { boundPath, renderRuntimeHypermedia } from './render.js';
 
 export interface DispatchHttpRequest {
@@ -56,16 +64,35 @@ const addressSegments = (
         : segment,
     );
 
+function acceptsHal(accept?: string) {
+  if (!accept) return true;
+  const ranges = accept
+    .toLowerCase()
+    .split(',')
+    .map((range) => range.trim().split(/\s*;\s*/));
+  for (const media of [HAL_MEDIA_TYPE, 'application/*', '*/*']) {
+    const found = ranges.find(([type]) => type === media);
+    if (found)
+      return (
+        Number(found.find((part) => part.startsWith('q='))?.slice(2) ?? 1) > 0
+      );
+  }
+  return false;
+}
+
 export function createHttpDispatcher({
   document,
   routes,
   hypermedia,
   runtime,
+  policy = routes[0]?.hypermedia ??
+    DEFAULT_WORKSPACE_CONFIG.delivery.hypermedia,
 }: {
   document: DomainModelDocument;
   routes: readonly DeliveryRoute[];
   hypermedia: HypermediaGraph;
   runtime: FulfillmentRuntime;
+  policy?: HypermediaPolicy;
 }) {
   const domainContexts = new Set(
     document.entities
@@ -139,22 +166,26 @@ export function createHttpDispatcher({
       ...(failedRuleRef && { failedRuleRef }),
     },
   });
-  function handle(request: DispatchHttpRequest): DispatchHttpResponse {
-    if (!request.path.startsWith('/')) return fail(404, 'route.missing');
-    const [matches] = router.match(
-      request.method.toUpperCase(),
-      request.path.split('?')[0]!,
-    );
-    const match = matches[0];
-    if (!match) return fail(404, 'route.missing');
-    const [{ route, parameterNames }, parameters] = match;
-    const requestHeaders = Object.fromEntries(
-      Object.entries(request.headers ?? {}).map(([key, value]) => [
-        key.toLowerCase(),
-        value,
-      ]),
-    );
+  function dispatch(
+    request: DispatchHttpRequest,
+    requestHeaders: NonNullable<DispatchHttpRequest['headers']>,
+    match: ReturnType<typeof router.match>[0][number] | undefined,
+    root: boolean,
+  ): DispatchHttpResponse {
     const role = requestHeaders['x-evidence-role'];
+    if (!acceptsHal(requestHeaders.accept))
+      return fail(406, 'request.notAcceptable');
+    if (root)
+      return {
+        status: 200,
+        headers: {
+          'content-type': HAL_MEDIA_TYPE,
+          'cache-control': 'private, no-store',
+        },
+        body: { _links: rootLinks(routes, policy, role) },
+      };
+    if (!match) return fail(405, 'route.methodNotAllowed');
+    const [{ route, parameterNames }, parameters] = match;
     const allowed = allowedCallerRoleRefs(route);
     if (allowed.length && (!role || !allowed.includes(role)))
       return fail(403, 'role.forbidden');
@@ -241,6 +272,7 @@ export function createHttpDispatcher({
         id: fact.instanceId,
         _links: halSelf(
           boundPath(detail?.path ?? route.itemPath, detail ?? route, [fact])!,
+          policy,
         ),
       });
       const read = (body: Record<string, unknown>): DispatchHttpResponse => {
@@ -252,6 +284,11 @@ export function createHttpDispatcher({
             // Hash the selected representation after authorization and resource lookup.
             const digest = digestBytes(prettyCanonicalJson(body));
             headers.etag = `W/"${digest}"`;
+            if (
+              requestHeaders['if-match'] &&
+              requestHeaders['if-match'].trim() !== '*'
+            )
+              return fail(412, 'request.preconditionFailed');
             if (fresh(requestHeaders, { etag: headers.etag })) {
               delete headers['content-type'];
               return { status: 304, headers, body: {} };
@@ -292,10 +329,19 @@ export function createHttpDispatcher({
         );
         const embed = (
           facts: readonly FactInstance[],
-          page: Record<string, unknown>,
+          page: {
+            total?: number;
+            offset?: number;
+            limit?: number;
+            nextCursor?: string | null;
+          },
+          cursorLimit?: number,
         ) =>
           read({
-            _links: halSelf(request.path),
+            _links: collectionLinks(route, request.path, {
+              ...page,
+              ...(cursorLimit && { limit: cursorLimit }),
+            }),
             ...page,
             _embedded: {
               [route.collectionRel!]: facts.map((fact) =>
@@ -351,7 +397,7 @@ export function createHttpDispatcher({
           after + 1 + limit < sorted.length
             ? token(page.at(-1)!.instanceId)
             : null;
-        return embed(page, { nextCursor });
+        return embed(page, { nextCursor }, limit);
       }
       if (matches.length !== 1) return fail(404, 'resource.missing');
       const fact = matches[0]!;
@@ -458,6 +504,54 @@ export function createHttpDispatcher({
       headers,
       body: representation(instance, route),
     };
+  }
+  function handle(request: DispatchHttpRequest): DispatchHttpResponse {
+    const method = request.method.toUpperCase();
+    const path = request.path.split('?')[0]!;
+    const root = policy.exposeApiRoot && path === apiRootRoute.path;
+    const get = path.startsWith('/') && router.match('GET', path)[0][0];
+    const post = path.startsWith('/') && router.match('POST', path)[0][0];
+    const methods = [
+      ...(get || root ? ['GET', 'HEAD'] : []),
+      ...(post ? ['POST'] : []),
+      'OPTIONS',
+    ];
+    const headers = Object.fromEntries(
+      Object.entries(request.headers ?? {}).map(([name, value]) => [
+        name.toLowerCase(),
+        value,
+      ]),
+    );
+    const response: DispatchHttpResponse =
+      methods.length === 1
+        ? fail(404, 'route.missing')
+        : !methods.includes(method)
+          ? fail(405, 'route.methodNotAllowed')
+          : method === 'OPTIONS'
+            ? { status: 204, headers: {}, body: {} }
+            : dispatch(
+                request,
+                headers,
+                (method === 'POST' ? post : get) || undefined,
+                root,
+              );
+    if (methods.length > 1) {
+      response.headers.allow = methods.join(', ');
+      Object.assign(response.headers, lifecycleHeaders(policy));
+      if (response.status !== 204) response.headers.vary ??= 'Accept';
+    }
+    if (
+      response.status === 304 ||
+      response.status === 204 ||
+      method === 'HEAD'
+    ) {
+      response.body = {};
+      if (methods.length > 1)
+        response.headers.link =
+          '</openapi.json>; rel="service-desc"; type="application/json"' +
+          (policy.exposeApiRoot && !root ? ', </>; rel="start"' : '');
+    }
+    return response;
   }
   return { handle };
 }

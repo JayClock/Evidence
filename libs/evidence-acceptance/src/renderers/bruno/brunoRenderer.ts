@@ -374,6 +374,7 @@ export function renderBruno(
           mediaType,
           assertionIds,
           options.cacheByPath?.get(step.route.path),
+          projection.execution.curieHrefTemplate,
         ),
         settings: {
           followRedirects: false,

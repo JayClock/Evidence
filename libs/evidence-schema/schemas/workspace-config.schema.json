@@ -1,0 +1,294 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://jayclock.dev/fm/workspace-config.schema.json",
+  "type": "object",
+  "properties": {
+    "delivery": {
+      "default": {},
+      "type": "object",
+      "properties": {
+        "agentsMd": {
+          "default": true,
+          "type": "boolean"
+        },
+        "githubWorkflows": {
+          "default": true,
+          "type": "boolean"
+        },
+        "auth": {
+          "default": {},
+          "type": "object",
+          "properties": {
+            "scheme": {
+              "default": "bearer",
+              "type": "string",
+              "enum": [
+                "none",
+                "bearer",
+                "apiKey",
+                "header"
+              ]
+            },
+            "publicReadContexts": {
+              "default": [],
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "roleHeader": {
+              "default": "x-evidence-role",
+              "type": "string",
+              "pattern": "^[!#$%&'*+.^_`|~0-9A-Za-z-]+$"
+            },
+            "actorHeader": {
+              "default": "x-evidence-actor",
+              "type": "string",
+              "pattern": "^[!#$%&'*+.^_`|~0-9A-Za-z-]+$"
+            },
+            "apiKeyHeader": {
+              "default": "X-API-Key",
+              "type": "string",
+              "pattern": "^[!#$%&'*+.^_`|~0-9A-Za-z-]+$"
+            }
+          },
+          "additionalProperties": false
+        },
+        "idempotency": {
+          "default": {},
+          "type": "object",
+          "properties": {
+            "collectionWriteMode": {
+              "default": "disabled",
+              "type": "string",
+              "enum": [
+                "disabled",
+                "optional",
+                "required"
+              ]
+            },
+            "headerName": {
+              "default": "Idempotency-Key",
+              "type": "string",
+              "pattern": "^[!#$%&'*+.^_`|~0-9A-Za-z-]+$"
+            },
+            "payloadMismatchStatus": {
+              "default": 422,
+              "type": "number",
+              "enum": [
+                409,
+                422
+              ]
+            }
+          },
+          "additionalProperties": false
+        },
+        "cache": {
+          "default": {},
+          "type": "object",
+          "properties": {
+            "domainPolicy": {
+              "default": "private, no-cache",
+              "type": "string",
+              "minLength": 1,
+              "pattern": "^[\\x20-\\x7e]+$"
+            },
+            "evidencePolicy": {
+              "default": "private, no-cache",
+              "type": "string",
+              "minLength": 1,
+              "pattern": "^[\\x20-\\x7e]+$"
+            },
+            "etag": {
+              "default": "terminal-and-domain",
+              "type": "string",
+              "enum": [
+                "none",
+                "terminal-and-domain",
+                "all-get"
+              ]
+            },
+            "vary": {
+              "default": [
+                "Accept"
+              ],
+              "type": "array",
+              "items": {
+                "type": "string",
+                "pattern": "^[!#$%&'*+.^_`|~0-9A-Za-z-]+$"
+              }
+            }
+          },
+          "additionalProperties": false
+        },
+        "pagination": {
+          "default": {},
+          "type": "object",
+          "properties": {
+            "style": {
+              "default": "offset",
+              "type": "string",
+              "enum": [
+                "none",
+                "cursor",
+                "offset"
+              ]
+            },
+            "defaultPageSize": {
+              "default": 20,
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 10000
+            },
+            "maxPageSize": {
+              "default": 100,
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 10000
+            }
+          },
+          "additionalProperties": false
+        },
+        "hypermedia": {
+          "default": {},
+          "type": "object",
+          "properties": {
+            "curieHrefTemplate": {
+              "default": "https://evidence.local/rels/{rel}",
+              "type": "string",
+              "pattern": "^[^{}\\s]+\\{rel\\}[^{}\\s]*$"
+            },
+            "exposeTopLevelCollections": {
+              "default": true,
+              "type": "boolean"
+            },
+            "exposeApiRoot": {
+              "default": true,
+              "type": "boolean"
+            },
+            "serviceDocUrl": {
+              "type": "string",
+              "format": "uri"
+            },
+            "statusUrl": {
+              "type": "string",
+              "format": "uri"
+            },
+            "deprecation": {
+              "type": "string",
+              "format": "date-time",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+            },
+            "sunset": {
+              "type": "string",
+              "format": "date-time",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    },
+    "acceptance": {
+      "default": {},
+      "type": "object",
+      "properties": {
+        "targetHost": {
+          "default": "http://localhost:8080",
+          "type": "string",
+          "format": "uri"
+        },
+        "timeoutMs": {
+          "default": 5000,
+          "type": "integer",
+          "minimum": 500,
+          "maximum": 120000
+        },
+        "concurrency": {
+          "default": 4,
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 32
+        },
+        "allowDrift": {
+          "default": false,
+          "type": "boolean"
+        },
+        "allowPending": {
+          "default": false,
+          "type": "boolean"
+        },
+        "clockHeader": {
+          "default": "x-evidence-asof",
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[!#$%&'*+.^_`|~0-9A-Za-z-]+$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "asyncPoll": {
+          "default": {},
+          "type": "object",
+          "properties": {
+            "maxAttempts": {
+              "default": 20,
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 300
+            },
+            "intervalMs": {
+              "default": 250,
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 60000
+            }
+          },
+          "additionalProperties": false
+        },
+        "ownership": {
+          "default": {},
+          "type": "object",
+          "properties": {
+            "mode": {
+              "default": "off",
+              "type": "string",
+              "enum": [
+                "off",
+                "strict"
+              ]
+            },
+            "rejectionStatus": {
+              "default": 404,
+              "type": "number",
+              "enum": [
+                403,
+                404
+              ]
+            }
+          },
+          "additionalProperties": false
+        },
+        "verifyConditionalGet": {
+          "default": false,
+          "type": "boolean"
+        },
+        "singletonRaceConcurrency": {
+          "default": 1,
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 16
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  "additionalProperties": false,
+  "title": "Evidence workspace configuration",
+  "$comment": "Generated by pnpm schemas:generate. Do not edit by hand."
+}

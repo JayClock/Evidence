@@ -8,6 +8,7 @@ export function checks(
   mediaType: string,
   ids: ReadonlyMap<string, string>,
   cache: SuiteStep['route']['cacheContract'] = step.route.cacheContract,
+  curieHrefTemplate = EVIDENCE_CURIE.href,
 ) {
   const assertions = [
     { name: 'res.status', value: `eq ${step.status}`, enabled: true },
@@ -64,7 +65,7 @@ export function checks(
       `test(${JSON.stringify(`HAL link ${rel}`)}, function () {`,
       `  const value = res.body?._links?.[${JSON.stringify(rel)}];`,
       rel === 'curies'
-        ? `  expect(Array.isArray(value) && value.some(link => link?.name === ${JSON.stringify(EVIDENCE_CURIE.name)} && link?.href === ${JSON.stringify(EVIDENCE_CURIE.href)} && link.templated === true)).to.equal(true);`
+        ? `  expect(Array.isArray(value) && value.some(link => link?.name === ${JSON.stringify(EVIDENCE_CURIE.name)} && link?.href === ${JSON.stringify(curieHrefTemplate)} && link.templated === true)).to.equal(true);`
         : '  expect((Array.isArray(value) ? value : [value]).some(link => typeof link?.href === "string" && /\\S/.test(link.href))).to.equal(true);',
       '});',
     );

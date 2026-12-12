@@ -6,6 +6,27 @@ import { buildDelivery } from '../projection/projector.js';
 import { splitOpenApiContract } from './splitContract.js';
 import { assertOpenApiContract } from './validateContract.js';
 
+it('supports opt-out from discovery and validates lifecycle bounds', () => {
+  const { delivery } = workspaceConfigSchema.parse({
+    delivery: {
+      hypermedia: { exposeApiRoot: false, exposeTopLevelCollections: false },
+    },
+  });
+  expect(delivery.idempotency.payloadMismatchStatus).toBe(422);
+  const model = createProcurementModel();
+  const { openapi } = buildDelivery(model, undefined, delivery);
+  expect(openapi.paths).not.toHaveProperty('/');
+  expect(openapi.paths['/procurements']?.get).toBeUndefined();
+  expect(JSON.stringify(openapi)).not.toContain('"start":{"href"');
+  for (const hypermedia of [
+    { curieHrefTemplate: 'https://example.com/missing' },
+    { deprecation: '2026-02-01T00:00:00Z', sunset: '2026-01-01T00:00:00Z' },
+  ])
+    expect(
+      workspaceConfigSchema.safeParse({ delivery: { hypermedia } }).success,
+    ).toBe(false);
+});
+
 it.each(['cursor', 'offset'] as const)(
   'publishes configured auth, writes and %s reads',
   async (style) => {

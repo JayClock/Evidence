@@ -9,6 +9,7 @@ import { projectAcceptanceTests } from '@evidence/acceptance-compiler';
 import { ChainStoryNotReadyError, startChainSession } from './chainSession.js';
 import * as stubServer from './stubs/stubServer.js';
 import { modelDailyDeadlines } from '../../tests/support/dailyDeadlines.js';
+import { fixtureExecution } from '../../tests/support/renderRunnerFixture.js';
 
 describe('chain session', () => {
   it.each([0, 1])(
@@ -453,6 +454,7 @@ it('uses an explicitly mapped context backend but keeps an out-of-origin afforda
   const { routes, openapi } = delivery;
   const projection = projectAcceptanceTests(model, routes, undefined, openapi, {
     delivery,
+    execution: fixtureExecution,
   });
   const flow = projection.flows.find(({ origin }) => origin === 'authored')!;
   const context = flow.steps[0]!.contextRef;
@@ -483,6 +485,7 @@ it('uses an explicitly mapped context backend but keeps an out-of-origin afforda
             },
           ],
           self: { href: '/agreements/agr-remote' },
+          collection: { href: '/agreements' },
           'ev:child-payments': { href: '/agreements/agr-remote/payments' },
           ...(reading && {
             'ev:request-payment': {

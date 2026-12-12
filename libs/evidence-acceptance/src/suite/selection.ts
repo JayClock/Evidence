@@ -238,6 +238,8 @@ export function selectAcceptanceFlows(
       if (
         !prior ||
         !equalJsonData(source.execution.auth, baseline.execution.auth) ||
+        source.execution.curieHrefTemplate !==
+          baseline.execution.curieHrefTemplate ||
         source.execution.acceptance.clockHeader !==
           baseline.execution.acceptance.clockHeader ||
         fingerprintFlow(flow, source.responseSchemas) !==

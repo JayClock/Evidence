@@ -497,7 +497,23 @@ it('opens the three local tabs without a workspace and saves machine preferences
 it('previews delivery policy, warns before saving and notifies the workspace after IPC succeeds', async () => {
   const { update, saved } = setupWorkspace();
   expect(screen.getAllByRole('tab')).toHaveLength(5);
-  await selectSetting('认证方案', 'Bearer');
+  expect(
+    await screen.findByRole('combobox', { name: '认证方案' }),
+  ).toHaveTextContent('Bearer');
+  expect(screen.getByRole('combobox', { name: '集合分页' })).toHaveTextContent(
+    '偏移',
+  );
+  fireEvent.click(screen.getByRole('switch', { name: '发布 API 根入口' }));
+  const template = screen.getByRole('textbox', { name: '关系文档地址模板' });
+  fireEvent.change(template, {
+    target: { value: 'https://docs.example/rels/' },
+  });
+  fireEvent.click(save());
+  expect(template).toHaveAccessibleDescription(/占位符/);
+  expect(update).not.toHaveBeenCalled();
+  fireEvent.change(template, {
+    target: { value: 'https://docs.example/rels/{rel}' },
+  });
   expect(screen.getByText(/Breaking Change/)).toBeVisible();
   expect(screen.getByText('evidence export --verify')).toBeVisible();
   fireEvent.click(screen.getByRole('button', { name: '预览 config.json' }));
@@ -511,6 +527,10 @@ it('previews delivery policy, warns before saving and notifies the workspace aft
       config: expect.objectContaining({
         delivery: expect.objectContaining({
           auth: expect.objectContaining({ scheme: 'bearer' }),
+          hypermedia: expect.objectContaining({
+            exposeApiRoot: false,
+            curieHrefTemplate: 'https://docs.example/rels/{rel}',
+          }),
         }),
       }),
     }),

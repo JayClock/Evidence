@@ -42,6 +42,14 @@ export async function runScopedStubFixture(
       for (const [key, value] of Object.entries(req.headers))
         if (value !== undefined && key !== 'host' && key !== 'connection')
           headers.set(key, Array.isArray(value) ? value.join(', ') : value);
+      if (
+        suite.execution.auth.scheme === 'bearer' &&
+        headers.get('authorization')?.startsWith('Bearer fixture-')
+      )
+        headers.set(
+          'x-evidence-role',
+          headers.get('authorization')!.slice('Bearer fixture-'.length),
+        );
       if (req.method === 'POST') {
         const match = writes.findIndex(
           ({ step, segments: template }, index) =>
@@ -81,6 +89,18 @@ export async function runScopedStubFixture(
     const address = (context: string) =>
       `http://127.0.0.1:${(proxy.address() as AddressInfo).port}/${context}`;
     return await runAcceptanceSuite({
+      ...(suite.execution.auth.scheme === 'bearer' && {
+        authProfiles: {
+          primary: Object.fromEntries(
+            suite.flows.flatMap(({ steps }) =>
+              steps.map(({ actingRoleRef }) => [
+                actingRoleRef,
+                { token: `fixture-${actingRoleRef}` },
+              ]),
+            ),
+          ),
+        },
+      }),
       ...options,
       scope,
       targetUrl: address(scope),

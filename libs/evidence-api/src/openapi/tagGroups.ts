@@ -79,6 +79,7 @@ function tagsFor(
 export function buildOpenApiTagMetadata(
   document: DomainModelDocument,
   routes: readonly DeliveryRoute[],
+  includeRoot: boolean,
 ) {
   const compensation = new Set(
     document.relationships
@@ -91,5 +92,7 @@ export function buildOpenApiTagMetadata(
   const byRoute = new Map(
     routes.map((route) => [route.id, tagsFor(route, compensation)]),
   );
-  return { byRoute, ...metadataForTags(new Set([...byRoute.values()].flat())) };
+  const used = new Set([...byRoute.values()].flat());
+  if (includeRoot) used.add('flow:queries');
+  return { byRoute, ...metadataForTags(used) };
 }

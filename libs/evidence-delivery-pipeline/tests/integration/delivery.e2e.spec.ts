@@ -33,6 +33,8 @@ it('links the HAL release and acceptance index and runs an exported smoke flow',
           signed_at: EXAMPLE_AS_OF,
           _links: {
             self: { href },
+            collection: { href: '/agreements' },
+            start: { href: '/' },
             curies: [EVIDENCE_CURIE],
             'ev:child-payments': { href: `${href}/payments` },
           },
@@ -78,6 +80,9 @@ it('links the HAL release and acceptance index and runs an exported smoke flow',
       suitePath: workspace.acceptance,
       workspaceRoot: root,
       targetUrl: `http://127.0.0.1:${address.port}`,
+      authProfiles: {
+        primary: { [payment.steps[0]!.actorRef]: { token: 'test-buyer' } },
+      },
       tiers: ['smoke'],
       filter: 'sign-only',
     });

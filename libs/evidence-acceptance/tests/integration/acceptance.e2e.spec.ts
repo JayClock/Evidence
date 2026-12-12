@@ -16,6 +16,7 @@ import {
   selectionForModelDirectory,
   writeDirectoryAtomically,
   writeModelDirectory,
+  writeWorkspaceConfig,
 } from '@evidence/model-io';
 import { executeOperator } from '@evidence/model-session';
 import {
@@ -25,7 +26,11 @@ import {
 } from '@evidence/api';
 import { projectAcceptanceTests } from '@evidence/acceptance-compiler';
 import { renderAcceptanceSuite } from '../../src/renderers/suiteRenderer.js';
-import { renderRunnerFixture } from '../support/renderRunnerFixture.js';
+import {
+  fixtureConfig,
+  fixtureExecution,
+  renderRunnerFixture,
+} from '../support/renderRunnerFixture.js';
 
 const model = fileURLToPath(
   new URL(
@@ -39,13 +44,14 @@ async function writeSuite(modelDirectory: string, out: string) {
   const delivery = buildDelivery(
     document,
     selectionForModelDirectory(modelDirectory),
+    fixtureConfig.delivery,
   );
   const projection = projectAcceptanceTests(
     document,
     delivery.routes,
     undefined,
     delivery.openapi,
-    { delivery },
+    { delivery, execution: fixtureExecution },
   );
   writeDirectoryAtomically(out, renderAcceptanceSuite(projection));
 }
@@ -295,6 +301,7 @@ it('runs HAL exports against a monolith, a split gateway, and scoped HTTP depend
   const workspaceRoot = path.join(root, 'workspace');
   mkdirSync(workspaceRoot);
   const workspace = await initializeWorkspace(workspaceRoot, document);
+  await writeWorkspaceConfig(workspaceRoot, fixtureConfig);
   const { files, releaseFiles, delivery } = renderRunnerFixture(document);
   mkdirSync(path.dirname(workspace.release), { recursive: true });
   writeDirectoryAtomically(workspace.release, releaseFiles);
@@ -448,7 +455,7 @@ it('runs HAL exports against a monolith, a split gateway, and scoped HTTP depend
         routes,
         undefined,
         openapi,
-        { delivery },
+        { delivery, execution: fixtureExecution },
       );
       const flow = projection.flows.find(({ id }) => id === 'payment')!;
       const session = await startChainSession(
@@ -496,8 +503,9 @@ it('runs commodity stories over HTTP with contextual and canonical reads', async
   );
   const { document } = await readModelDirectory(example);
   const workspace = await initializeWorkspace(root, document);
+  await writeWorkspaceConfig(root, fixtureConfig);
   const { files, releaseFiles, delivery } = renderRunnerFixture(document);
-  expect(delivery.routes).toHaveLength(27);
+  expect(delivery.routes).toHaveLength(29);
   mkdirSync(workspace.delivery, { recursive: true });
   writeDirectoryAtomically(workspace.release, releaseFiles);
   const paths = Object.entries(
@@ -508,13 +516,18 @@ it('runs commodity stories over HTTP with contextual and canonical reads', async
   );
   expect(paths.filter(([, operations]) => operations.post)).toHaveLength(10);
   const reads = paths.filter(([, operations]) => operations.get);
-  expect(reads).toHaveLength(17);
+  expect(reads).toHaveLength(20);
   expect(
     paths.find(
       ([path]) => path === '/commodity-orders/{contractId}/payment',
     )?.[1],
   ).toMatchObject({ get: expect.any(Object), post: expect.any(Object) });
-  expect(reads.some(([path]) => !path.includes('{'))).toBe(false);
+  expect(
+    reads
+      .map(([path]) => path)
+      .filter((path) => !path.includes('{'))
+      .sort(),
+  ).toEqual(['/', '/commodity-orders', '/inquiries']);
   writeDirectoryAtomically(workspace.acceptance, files);
   const suite = await readAcceptanceSuite(workspace.acceptance);
   const steps = (

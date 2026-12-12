@@ -13,10 +13,10 @@ export interface CandidateRouteEntry {
   selected: boolean;
 }
 
-/** Contextual reads travel with published creation entrances; global lists remain optional. */
 function includeContextualReads(
   routes: readonly DeliveryRoute[],
   selected: Set<string>,
+  exposeTopLevelCollections: boolean,
 ) {
   const entrances = new Set(
     routes
@@ -26,7 +26,8 @@ function includeContextualReads(
   for (const route of routes)
     if (
       route.method === 'GET' &&
-      route.path.includes('{') &&
+      (route.path.includes('{') ||
+        (exposeTopLevelCollections && route.responseShape === 'collection')) &&
       entrances.has(route.path)
     )
       selected.add(route.id);
@@ -36,6 +37,7 @@ export function computeLockedRouteIds(
   model: DomainModelDocument,
   routes: readonly DeliveryRoute[],
   graph?: DomainGraph,
+  exposeTopLevelCollections = true,
 ): ReadonlySet<string> {
   const locked = new Set<string>();
   const detailByEntity = new Map(
@@ -64,7 +66,7 @@ export function computeLockedRouteIds(
       if (link.rel === 'ev:result' && polls.has(link.sourceRouteId))
         locked.add(link.targetRouteId);
   }
-  includeContextualReads(routes, locked);
+  includeContextualReads(routes, locked, exposeTopLevelCollections);
   return locked;
 }
 
@@ -73,12 +75,18 @@ export function resolveEffectiveRoutes(
   routes: readonly DeliveryRoute[],
   selection?: ApiSelectionDocument,
   graph?: DomainGraph,
+  exposeTopLevelCollections = true,
 ) {
-  const lockedIds = computeLockedRouteIds(model, routes, graph);
+  const lockedIds = computeLockedRouteIds(
+    model,
+    routes,
+    graph,
+    exposeTopLevelCollections,
+  );
   const optionalIds = new Set(selection?.selectedOptionalRouteIds);
   const knownIds = new Set(routes.map((route) => route.id));
   const selectedIds = new Set([...lockedIds, ...optionalIds]);
-  includeContextualReads(routes, selectedIds);
+  includeContextualReads(routes, selectedIds, exposeTopLevelCollections);
   const candidateRoutes = routes.map((route): CandidateRouteEntry => {
     const locked = lockedIds.has(route.id);
     const selected = selectedIds.has(route.id);

@@ -22,6 +22,12 @@ import type {
 } from 'openapi3-ts/oas31';
 
 import { rejectionBodyOf } from './rejectionExample.js';
+import { apiRootRoute } from '../projection/routes.js';
+import {
+  collectionLinks,
+  lifecycleHeaders,
+  rootLinks,
+} from '../hypermedia/discovery.js';
 import type {
   DeliveryExample,
   DeliveryRoute,
@@ -37,6 +43,7 @@ import {
   halSelf,
   HAL_MEDIA_TYPE,
   renderHypermedia,
+  type HypermediaPolicy,
   type HypermediaGraph,
 } from '../hypermedia/format.js';
 import {
@@ -119,7 +126,7 @@ const examplesForSchemas = (
             route,
             ({ value }) => ({
               ...value,
-              _links: halSelf(route.itemPath),
+              _links: halSelf(route.itemPath, route.hypermedia),
             }),
             (example) => example.expectedStatus < 400,
           )
@@ -159,12 +166,12 @@ const responseValue = (
   const fields = isProposalContractRead(route) ? { id: value.id } : value;
   return route.responseShape === 'collection'
     ? {
-        ...hypermedia,
+        _links: collectionLinks(route, route.path, { total: 1 }),
         _embedded: {
           [collectionRelOf(route)]: [
             {
               ...fields,
-              _links: halSelf(route.itemPath),
+              _links: halSelf(route.itemPath, route.hypermedia),
             },
           ],
         },
@@ -188,6 +195,7 @@ export const reviewExamplesOf = (
 ) => {
   if (route.examples.length === 0) return [];
   const hal = renderHypermedia(hypermedia, route.id, {
+    policy: route.hypermedia,
     selfHref:
       route.responseShape === 'collection' ? route.path : route.itemPath,
   });
@@ -266,6 +274,7 @@ function responseContent(
   if (status < 200 || status >= 300 || entityRef === undefined)
     return undefined;
   const hal = renderHypermedia(hypermedia, route.id, {
+    policy: route.hypermedia,
     selfHref:
       route.responseShape === 'collection' ? route.path : route.itemPath,
   });
@@ -355,6 +364,31 @@ function securitySchemesOf(
   }
 }
 
+function protocolHeaders(
+  policy: HypermediaPolicy,
+  status: number,
+): Record<string, HeaderObject> {
+  return {
+    Allow: {
+      description: '资源支持的 HTTP 方法',
+      required: status === 405,
+      schema: { type: 'string' },
+    },
+    ...(status === 304 && {
+      Link: {
+        description: '资源与服务发现链接（RFC 8288）',
+        schema: { type: 'string' },
+      },
+    }),
+    ...Object.fromEntries(
+      Object.entries(lifecycleHeaders(policy)).map(([key, value]) => [
+        key,
+        { schema: { type: 'string', const: value } },
+      ]),
+    ),
+  };
+}
+
 const operationOf = (
   route: DeliveryRoute,
   tags: string[],
@@ -381,6 +415,12 @@ const operationOf = (
             description: '如果当前表示的 ETag 匹配，则返回 304。',
             schema: { type: 'string' },
           } satisfies ParameterObject,
+          {
+            name: 'If-Match',
+            in: 'header',
+            description: '要求资源存在（*）或强验证器匹配，否则返回 412。',
+            schema: { type: 'string' },
+          } satisfies ParameterObject,
         ]
       : []),
   ],
@@ -398,11 +438,15 @@ const operationOf = (
         String(status),
         {
           description,
-          ...(status === 201 || status === 202
-            ? { headers: { Location: locationHeader(status === 202) } }
-            : (status === 200 || status === 304) && route.cacheContract
-              ? { headers: cacheHeaders(route.cacheContract) }
-              : {}),
+          headers: {
+            ...protocolHeaders(route.hypermedia!, status),
+            ...((status === 201 || status === 202) && {
+              Location: locationHeader(status === 202),
+            }),
+            ...((status === 200 || status === 304) &&
+              route.cacheContract &&
+              cacheHeaders(route.cacheContract)),
+          },
           ...(content && { content }),
         } satisfies ResponseConfig,
       ];
@@ -423,7 +467,51 @@ export const generateDeliveryContract = (
   );
   const registry = new OpenAPIRegistry();
   const responseSchema = registerSchemas(registry, routes);
-  const { byRoute, ...navigation } = buildOpenApiTagMetadata(document, routes);
+  const { byRoute, ...navigation } = buildOpenApiTagMetadata(
+    document,
+    routes,
+    policy.hypermedia.exposeApiRoot,
+  );
+  if (policy.hypermedia.exposeApiRoot) {
+    const _links = rootLinks(routes, policy.hypermedia, undefined, true);
+    registry.registerPath({
+      ...apiRootRoute,
+      method: 'get',
+      tags: ['flow:queries'],
+      ...(Object.keys(security).length && { security: [security] }),
+      responses: {
+        200: {
+          description: apiRootRoute.summary,
+          headers: protocolHeaders(policy.hypermedia, 200),
+          content: {
+            [HAL_MEDIA_TYPE]: {
+              schema: responseSchema.root(Object.keys(_links)),
+              example: { _links },
+            },
+          },
+        },
+        ...Object.fromEntries(
+          [...(Object.keys(security).length ? [401] : []), 405, 406].map(
+            (status) => [
+              status,
+              {
+                description:
+                  status === 401
+                    ? '缺少有效的认证凭据'
+                    : status === 405
+                      ? '该资源不支持此方法'
+                      : '不支持请求的响应媒体类型',
+                headers: protocolHeaders(policy.hypermedia, status),
+                content: {
+                  'application/json': { schema: responseSchema.error },
+                },
+              },
+            ],
+          ),
+        ),
+      },
+    });
+  }
   for (const route of routes)
     registry.registerPath(
       operationOf(

@@ -189,7 +189,10 @@ export async function startContractStubs(
       },
     });
     await backend.init();
-    if (backend.getOperations().length !== source.routes.length)
+    if (
+      backend.getOperations().length !==
+      source.routes.length + Number(Boolean(source.document.paths['/']?.get))
+    )
       throw new Error('OpenAPI stub routing is incomplete');
   }
   let server: ServerType | undefined;
@@ -202,6 +205,21 @@ export async function startContractStubs(
       if (!contexts.has(contextId) || !url.pathname.startsWith(prefix + '/'))
         return c.notFound();
       const pathname = url.pathname.slice(prefix.length);
+      if (pathname === '/' || !['GET', 'POST'].includes(c.req.method)) {
+        const response = dispatcher!.handle({
+          method: c.req.method,
+          path: pathname + url.search,
+          headers: c.req.header(),
+        });
+        return new Response(
+          response.status === 204 ||
+          response.status === 304 ||
+          c.req.method === 'HEAD'
+            ? null
+            : JSON.stringify(response.body),
+          response,
+        );
+      }
       return contract.handleRequest(
         {
           path: pathname + url.search,
@@ -211,7 +229,7 @@ export async function startContractStubs(
         },
         c,
         contextId,
-        pathname,
+        pathname + url.search,
       );
     });
     server = await new Promise<ServerType>((resolve, reject) => {

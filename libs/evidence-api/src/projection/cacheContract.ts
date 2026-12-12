@@ -56,6 +56,7 @@ export function withReadCacheContracts(
         ? [
             ...route.responses,
             { status: 304, description: '表示未修改；不返回响应体' },
+            { status: 412, description: 'If-Match 前置条件不满足' },
           ]
         : route.responses,
     };

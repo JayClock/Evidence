@@ -106,6 +106,13 @@ export function validateWorkspaceDraft(
       message = '默认分页大小不能超过最大分页大小。';
     } else if (range) {
       message = `请输入 ${range.min}–${range.max} 的整数。`;
+    } else if (path === 'delivery.hypermedia.curieHrefTemplate') {
+      message = '请输入包含一个 {rel} 占位符的 HTTP 或 HTTPS 地址。';
+    } else if (
+      path === 'delivery.hypermedia.serviceDocUrl' ||
+      path === 'delivery.hypermedia.statusUrl'
+    ) {
+      message = '请输入 HTTP 或 HTTPS 地址，或留空。';
     } else if (path === 'acceptance.targetHost') {
       message =
         '请输入 HTTP 或 HTTPS 服务地址，不含凭据、路径、查询参数或片段。';

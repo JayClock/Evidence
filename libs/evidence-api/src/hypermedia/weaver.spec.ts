@@ -28,6 +28,7 @@ it('keeps branch links and HAL responses consistent across cycles', () => {
     'ev:request-delivery',
     'ev:request-invoicing',
     'self',
+    'start',
   ]);
   expect(links.curies).toEqual([EVIDENCE_CURIE]);
   const operation = operationFor(snapshot, paymentId);

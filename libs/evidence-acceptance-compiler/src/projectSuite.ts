@@ -326,7 +326,11 @@ export function projectAcceptanceTests(
   return {
     ...(Object.keys(responseSchemas).length && { responseSchemas }),
     modelId: model.manifest.id,
-    execution,
+    execution: {
+      ...execution,
+      curieHrefTemplate:
+        routes[0]?.hypermedia?.curieHrefTemplate ?? execution.curieHrefTemplate,
+    },
     ...(skippedDerivations.length && { skippedDerivations }),
     stages: acceptanceTiers.map((tier) => ({
       tier,

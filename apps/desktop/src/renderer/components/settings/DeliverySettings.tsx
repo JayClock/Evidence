@@ -35,7 +35,9 @@ export function DeliverySettings({
   onChange: (next: Delivery) => void;
   onNumberChange: (field: NumberField, value: string) => void;
 }) {
-  const { auth, cache, idempotency, pagination } = value;
+  const { auth, cache, idempotency, pagination, hypermedia } = value;
+  const updateLinks = (patch: Partial<Delivery['hypermedia']>) =>
+    onChange({ ...value, hypermedia: { ...hypermedia, ...patch } });
   const defaultSize = 'delivery.pagination.defaultPageSize';
   const maxSize = 'delivery.pagination.maxPageSize';
   const breaking = !equalJsonData(
@@ -44,6 +46,7 @@ export function DeliverySettings({
       cache,
       idempotency,
       pagination,
+      hypermedia,
       numbers[defaultSize],
       numbers[maxSize],
     ],
@@ -52,6 +55,7 @@ export function DeliverySettings({
       saved.cache,
       saved.idempotency,
       saved.pagination,
+      saved.hypermedia,
       String(saved.pagination.defaultPageSize),
       String(saved.pagination.maxPageSize),
     ],
@@ -69,7 +73,7 @@ export function DeliverySettings({
           <TriangleAlert aria-hidden="true" />
           <AlertTitle>破坏性契约变更（Breaking Change）</AlertTitle>
           <AlertDescription>
-            认证、缓存、分页、幂等或媒体类型变更可能影响已有客户端。保存后会重新同步发布契约与验收套件。
+            认证、缓存、分页、幂等或资源链接变更可能影响已有客户端。保存后会重新同步发布契约与验收套件。
           </AlertDescription>
         </Alert>
       )}
@@ -330,6 +334,48 @@ export function DeliverySettings({
             />
           </SettingsFieldPair>
         )}
+      </SettingsGroup>
+      <SettingsGroup title="HAL 资源导航">
+        <SettingsToggle
+          name="delivery.hypermedia.exposeApiRoot"
+          label="发布 API 根入口"
+          checked={hypermedia.exposeApiRoot}
+          description="客户端可从 GET / 发现可访问的集合、操作和服务文档。"
+          onChange={(exposeApiRoot) => updateLinks({ exposeApiRoot })}
+        />
+        <SettingsToggle
+          name="delivery.hypermedia.exposeTopLevelCollections"
+          label="自动发布顶层集合"
+          checked={hypermedia.exposeTopLevelCollections}
+          description="发布创建操作时，同时发布同路径的集合查询。关闭后仍可单独选择集合。"
+          onChange={(exposeTopLevelCollections) =>
+            updateLinks({ exposeTopLevelCollections })
+          }
+        />
+        <SettingsInput
+          name="delivery.hypermedia.curieHrefTemplate"
+          label="关系文档地址模板"
+          value={hypermedia.curieHrefTemplate}
+          description="使用包含 {rel} 的 HTTP(S) 地址。客户端将占位符替换为 ev: 后的关系名称。"
+          error={errors['delivery.hypermedia.curieHrefTemplate']}
+          onChange={(curieHrefTemplate) => updateLinks({ curieHrefTemplate })}
+        />
+        <SettingsInput
+          name="delivery.hypermedia.serviceDocUrl"
+          label="服务文档地址"
+          value={hypermedia.serviceDocUrl ?? ''}
+          description="可选。填写后，根入口通过 service-doc 链接提供使用说明。"
+          error={errors['delivery.hypermedia.serviceDocUrl']}
+          onChange={(text) => updateLinks({ serviceDocUrl: text || undefined })}
+        />
+        <SettingsInput
+          name="delivery.hypermedia.statusUrl"
+          label="服务状态地址"
+          value={hypermedia.statusUrl ?? ''}
+          description="可选。填写后，根入口通过 status 链接提供服务运行状态。"
+          error={errors['delivery.hypermedia.statusUrl']}
+          onChange={(text) => updateLinks({ statusUrl: text || undefined })}
+        />
       </SettingsGroup>
       <SettingsGroup title="交付辅助文件">
         <SettingsToggle

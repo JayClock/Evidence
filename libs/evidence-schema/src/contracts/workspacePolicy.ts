@@ -23,7 +23,7 @@ const cacheControl = z
   .regex(/^[\x20-\x7e]+$/);
 
 export const deliveryAuthSchema = z.strictObject({
-  scheme: z.enum(['none', 'bearer', 'apiKey', 'header']).default('header'),
+  scheme: z.enum(['none', 'bearer', 'apiKey', 'header']).default('bearer'),
   publicReadContexts: z.array(z.string().min(1)).default([]),
   roleHeader: header.default('x-evidence-role'),
   actorHeader: header.default('x-evidence-actor'),
@@ -35,7 +35,7 @@ export const deliveryIdempotencySchema = z.strictObject({
     .enum(['disabled', 'optional', 'required'])
     .default('disabled'),
   headerName: header.default('Idempotency-Key'),
-  payloadMismatchStatus: z.literal([409, 422]).default(409),
+  payloadMismatchStatus: z.literal([409, 422]).default(422),
 });
 
 export const deliveryCacheSchema = z.strictObject({
@@ -49,7 +49,7 @@ export const deliveryCacheSchema = z.strictObject({
 
 export const deliveryPaginationSchema = z
   .strictObject({
-    style: z.enum(['none', 'cursor', 'offset']).default('none'),
+    style: z.enum(['none', 'cursor', 'offset']).default('offset'),
     defaultPageSize: bounded(limits.pagination).default(20),
     maxPageSize: bounded(limits.pagination).default(100),
   })
@@ -57,6 +57,33 @@ export const deliveryPaginationSchema = z
     path: ['defaultPageSize'],
     message: 'must be at most maxPageSize',
   });
+
+const serviceUrl = z.url({ protocol: /^https?$/ });
+export const deliveryHypermediaSchema = z
+  .strictObject({
+    curieHrefTemplate: z
+      .string()
+      .regex(/^[^{}\s]+\{rel\}[^{}\s]*$/)
+      .refine(
+        (template) =>
+          serviceUrl.safeParse(template.replace('{rel}', 'self')).success,
+      )
+      .default('https://evidence.local/rels/{rel}'),
+    exposeTopLevelCollections: z.boolean().default(true),
+    exposeApiRoot: z.boolean().default(true),
+    serviceDocUrl: serviceUrl.optional(),
+    statusUrl: serviceUrl.optional(),
+    deprecation: z.iso.datetime({ offset: true }).optional(),
+    sunset: z.iso.datetime({ offset: true }).optional(),
+  })
+  .refine(
+    ({ deprecation, sunset }) =>
+      !sunset || !deprecation || Date.parse(sunset) >= Date.parse(deprecation),
+    {
+      path: ['sunset'],
+      message: 'Sunset must not precede Deprecation',
+    },
+  );
 
 export const targetHostSchema = z
   .url({ protocol: /^https?$/ })
@@ -81,6 +108,7 @@ export const workspaceConfigSchema = z
         idempotency: deliveryIdempotencySchema.prefault({}),
         cache: deliveryCacheSchema.prefault({}),
         pagination: deliveryPaginationSchema.prefault({}),
+        hypermedia: deliveryHypermediaSchema.prefault({}),
       })
       .prefault({}),
     acceptance: z
@@ -150,7 +178,7 @@ export type WorkspaceDeliveryConfig = ResolvedWorkspaceConfig['delivery'];
 export type WorkspaceAcceptanceConfig = ResolvedWorkspaceConfig['acceptance'];
 export type DeliveryProjectionPolicy = Pick<
   WorkspaceDeliveryConfig,
-  'auth' | 'cache' | 'pagination' | 'idempotency'
+  'auth' | 'cache' | 'pagination' | 'idempotency' | 'hypermedia'
 >;
 
 export const DEFAULT_WORKSPACE_CONFIG = workspaceConfigSchema.parse({});

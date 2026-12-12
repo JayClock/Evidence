@@ -115,7 +115,7 @@ describe('OpenAPI consumer contract', () => {
         if (methods.post) expect(methods.post.responses?.['400']).toBeDefined();
         for (const operation of Object.values(methods)) {
           // Vary names the role header; it is not a required production API parameter.
-          expect(JSON.stringify(operation.parameters)).not.toMatch(
+          expect(JSON.stringify(operation.parameters ?? [])).not.toMatch(
             /x-evidence-(role|asof)/i,
           );
           for (const [status, response] of Object.entries(
@@ -352,7 +352,7 @@ describe('OpenAPI consumer contract', () => {
       const post = operations.find(([method]) => method === 'post')![1];
       const get = operations.find(
         ([method, operation]) =>
-          method === 'get' && operation.parameters.length > 0,
+          method === 'get' && operation.parameters?.[0]?.in === 'path',
       )![1];
       if (kind === 'reference')
         contract.components.schemas['Broken'] = {
@@ -429,7 +429,13 @@ it('publishes distinct HAL collection schemas with linked summaries', () => {
   );
   const media = operation.responses['200']!.content!['application/hal+json']!;
   const { schema } = media;
-  expect(schema.required).toEqual(['_links', '_embedded', 'total']);
+  expect(schema.required).toEqual([
+    '_links',
+    '_embedded',
+    'total',
+    'limit',
+    'offset',
+  ]);
   expect(schema.properties!._embedded!.properties).toHaveProperty(
     'ev:agreements',
   );

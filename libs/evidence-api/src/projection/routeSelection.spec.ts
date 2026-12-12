@@ -12,7 +12,7 @@ const model = createAcceptanceModel();
 const routes = buildDeliveryRoutes(model);
 
 describe('route selection', () => {
-  it('locks story commands and their contextual and canonical reads, but not global lists', () => {
+  it('locks story commands with their collection and detail reads', () => {
     const minimum = resolveEffectiveRoutes(model, routes);
     const commands = minimum.effectiveRoutes.filter(
       ({ method }) => method === 'POST',
@@ -42,12 +42,10 @@ describe('route selection', () => {
     for (const entry of minimum.candidateRoutes) {
       if (entry.route.responseShape === 'collection')
         expect(entry.locked).toBe(
-          commands.some(
-            ({ path }) => path.includes('{') && path === entry.route.path,
-          ),
+          commands.some(({ path }) => path === entry.route.path),
         );
     }
-    for (const command of commands.filter(({ path }) => path.includes('{')))
+    for (const command of commands)
       expect(minimum.candidateRoutes).toContainEqual({
         route: expect.objectContaining({ method: 'GET', path: command.path }),
         locked: true,
@@ -153,7 +151,7 @@ describe('route selection', () => {
       }),
     );
   });
-  it('syncs a valid empty contract when no routes are selected', async () => {
+  it('publishes discovery alone when no business routes are selected', async () => {
     const plan = await planDelivery({ ...model, stories: [] });
     expect(plan.status).toBe('synced');
     if (plan.status !== 'synced') throw new Error(JSON.stringify(plan.issues));
@@ -161,6 +159,6 @@ describe('route selection', () => {
       JSON.parse(
         plan.files.find(({ path }) => path === 'openapi.json')!.content,
       ).paths,
-    ).toEqual({});
+    ).toEqual({ '/': { $ref: expect.stringMatching(/^\.\/paths\/root/) } });
   });
 });

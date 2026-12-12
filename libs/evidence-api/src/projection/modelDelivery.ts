@@ -145,6 +145,7 @@ export const buildModelDelivery = (
     candidates,
     undefined,
     graph,
+    policy?.hypermedia.exposeTopLevelCollections,
   ).effectiveRoutes;
   const topology = buildDeliveryTopology(document, routes, graph);
   const byId = new Map(candidates.map((route) => [route.id, route]));

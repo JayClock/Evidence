@@ -58,6 +58,13 @@ export interface DeliveryExample {
 
 export const SHARED_REQUEST_IDS = 'request_ids';
 
+export const apiRootRoute = {
+  method: 'GET',
+  path: '/',
+  operationId: 'getApiRoot',
+  summary: '发现服务与可用操作',
+} as const;
+
 export interface DeliveryRoute extends Omit<RouteAddress, 'accepted'> {
   /** Present on the final GET projection, after hypermedia selection. */
   cacheContract?: ReadCacheContract;
@@ -68,6 +75,7 @@ export interface DeliveryRoute extends Omit<RouteAddress, 'accepted'> {
     payloadMismatchStatus: 409 | 422;
   };
   pagination?: DeliveryProjectionPolicy['pagination'];
+  hypermedia?: DeliveryProjectionPolicy['hypermedia'];
   /** Attributes the caller sends; everything else is the service's job. */
   fields: readonly DeliveryField[];
   derived: readonly DeliveryField[];

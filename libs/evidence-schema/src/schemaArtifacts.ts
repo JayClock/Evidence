@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { workspaceConfigSchema } from './contracts/workspacePolicy.js';
 import {
   DomainModelDocumentSyntaxSchema,
   DomainModelManifestSchema,
@@ -273,6 +274,11 @@ const traceability = z.strictObject({
 
 export function generateSchemaArtifacts(): Record<string, string> {
   const entries = [
+    [
+      'workspace-config',
+      workspaceConfigSchema,
+      'Evidence workspace configuration',
+    ],
     ['model', DomainModelManifestSchema, '履约建模法模型清单'],
     ['entity', EntityASTSchema, 'Business model entity'],
     ['relationship', RelationshipASTSchema, '履约建模法关系'],

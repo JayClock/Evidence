@@ -324,7 +324,8 @@ export function createFlowExecutor(
           `${prefix}_links.${rel}.href`,
           true,
           rel === 'curies'
-            ? link?.href === EVIDENCE_CURIE.href &&
+            ? link?.href ===
+                (options.execution.curieHrefTemplate ?? EVIDENCE_CURIE.href) &&
                 link.templated &&
                 Array.isArray(field(field(response.body, '_links'), rel))
             : Boolean(link),

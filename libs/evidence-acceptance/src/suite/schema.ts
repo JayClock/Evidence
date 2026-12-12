@@ -66,6 +66,7 @@ const manifest = z.strictObject({
   projection: z.strictObject({
     modelId: z.string().min(1),
     execution: z.strictObject({
+      curieHrefTemplate: z.string().optional(),
       auth: deliveryAuthSchema,
       acceptance: workspaceConfigSchema.shape.acceptance,
     }),

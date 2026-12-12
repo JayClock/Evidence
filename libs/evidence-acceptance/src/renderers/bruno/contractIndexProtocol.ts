@@ -25,6 +25,7 @@ export const indexPaths = {
 export function protocolContract(
   auth: DeliveryProjectionPolicy['auth'],
   acceptance: WorkspaceAcceptanceConfig,
+  curieHrefTemplate = EVIDENCE_CURIE.href,
 ) {
   return {
     readOnlyPaths: [`${evidenceDir}/`],
@@ -90,7 +91,7 @@ export function protocolContract(
     hypermedia: {
       mediaType: HAL_MEDIA_TYPE,
       actionContainer: '_links',
-      curie: EVIDENCE_CURIE,
+      curie: { ...EVIDENCE_CURIE, href: curieHrefTemplate },
       invariants: [
         'Use the declared media type for successful representations; always emit _links.self and _links.curies.',
         'On 201/202, publish the concrete itemPath in Location; the decoded leaf of Location and _links.self.href must equal the generated body.id.',

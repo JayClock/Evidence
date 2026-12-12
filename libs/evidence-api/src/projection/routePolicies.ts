@@ -41,7 +41,11 @@ export function applyRoutePolicies(
       route.method === 'GET' && route.responseShape === 'collection'
         ? policy.pagination
         : undefined;
-    const responses = [...route.responses];
+    const responses = [
+      ...route.responses,
+      { status: 405, description: '该资源不支持此方法' },
+      { status: 406, description: '不支持请求的响应媒体类型' },
+    ];
     if (pagination && pagination.style !== 'none')
       responses.push({ status: 400, description: '分页参数无效' });
     if (requiresAuth)
@@ -61,6 +65,7 @@ export function applyRoutePolicies(
     }
     return {
       ...route,
+      hypermedia: policy.hypermedia,
       requiresAuth,
       responses,
       ...(idempotencyHeader && { idempotencyHeader }),

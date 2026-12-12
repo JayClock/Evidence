@@ -19,6 +19,100 @@ import { buildSelectedProjection } from '../../testing/selectedRoutes.js';
 import { weaveHypermedia } from '../weaver.js';
 import { createHttpDispatcher } from './dispatcher.js';
 
+it('discovers authorized entries, paged empty collections and supported methods', () => {
+  const document = createProcurementModel();
+  const { delivery } = workspaceConfigSchema.parse({
+    delivery: {
+      hypermedia: {
+        curieHrefTemplate: 'https://docs.example/{rel}',
+        serviceDocUrl: 'https://docs.example/',
+        statusUrl: 'https://status.example/',
+        deprecation: '2026-01-01T00:00:00Z',
+        sunset: '2027-01-01T00:00:00Z',
+      },
+    },
+  });
+  const candidates = buildDeliveryRoutes(document);
+  const hypermedia = weaveHypermedia(document, candidates);
+  const { routes, openapi } = generateDeliveryContract(
+    document,
+    candidates,
+    hypermedia,
+    delivery,
+  );
+  const runtime = createFulfillmentRuntime(document, {
+    clock: () => '2026-02-01T00:00:00Z',
+    idGenerator: () => 'id',
+  });
+  const { handle } = createHttpDispatcher({
+    document,
+    routes,
+    runtime,
+    hypermedia,
+  });
+  const sign = routes.find((route) => route.purpose === 'sign')!;
+  const headers = { 'x-evidence-role': sign.allowedPartyRoleRefs[0] };
+  const call = (method: string, path: string) =>
+    handle({ method, path, headers });
+  expect(openapi.paths['/']?.get?.security).toEqual([{ BearerAuth: [] }]);
+  expect(call('GET', '/')).toMatchObject({
+    status: 200,
+    body: {
+      _links: {
+        'service-desc': { href: '/openapi.json', type: 'application/json' },
+        'service-doc': { href: 'https://docs.example/' },
+        status: { href: 'https://status.example/' },
+        'ev:procurements': { href: sign.path },
+        'ev:sign-procurement': { href: sign.path, title: sign.summary },
+        curies: [{ href: 'https://docs.example/{rel}' }],
+      },
+    },
+  });
+  expect(handle({ method: 'GET', path: '/' }).body._links).not.toHaveProperty(
+    'ev:sign-procurement',
+  );
+  expect(call('GET', sign.path)).toMatchObject({
+    status: 200,
+    headers: {
+      Deprecation: '@1767225600',
+      Sunset: 'Fri, 01 Jan 2027 00:00:00 GMT',
+    },
+    body: {
+      total: 0,
+      limit: 20,
+      offset: 0,
+      _embedded: { 'ev:procurements': [] },
+      _links: {
+        start: { href: '/' },
+        first: { href: `${sign.path}?offset=0&limit=20` },
+        last: { href: `${sign.path}?offset=0&limit=20` },
+        search: { href: `${sign.path}{?offset,limit}`, templated: true },
+      },
+    },
+  });
+  expect(call('PATCH', sign.path)).toMatchObject({
+    status: 405,
+    headers: { allow: 'GET, HEAD, POST, OPTIONS' },
+  });
+  expect(call('OPTIONS', sign.path)).toMatchObject({
+    status: 204,
+    headers: {
+      allow: 'GET, HEAD, POST, OPTIONS',
+      link: expect.stringContaining('service-desc'),
+    },
+    body: {},
+  });
+  expect(call('HEAD', sign.path)).toMatchObject({ status: 200, body: {} });
+  expect(call('PATCH', '/missing').status).toBe(404);
+  expect(
+    handle({
+      method: 'GET',
+      path: '/',
+      headers: { Accept: 'application/hal+json;q=0, */*' },
+    }).status,
+  ).toBe(406);
+});
+
 it('rejects caller identity and returns the generated ID through body, Location and detail', () => {
   const document = createProcurementModel();
   const contract = document.entities.find(
@@ -109,6 +203,16 @@ it.each(['cursor', 'offset'] as const)(
         headers: { 'x-evidence-role': collection.allowedPartyRoleRefs[0] },
       });
     const page = get();
+    expect(page.body._links).toMatchObject({
+      next: { href: expect.stringContaining(`?${style}=`) },
+      search: { templated: true },
+    });
+    if (style === 'offset') {
+      expect(get('?offset=1&limit=1').body._links).toMatchObject({
+        prev: { href: `${collection.path}?offset=0&limit=1` },
+      });
+      expect(get('?offset=1&limit=1').body._links).not.toHaveProperty('next');
+    }
     const embedded = (code: string) => ({
       [collection.collectionRel!]: [
         expect.objectContaining({ product_code: code }),
@@ -154,7 +258,7 @@ it('projects and serves private conditional reads without validating dynamic hyp
       route.method === 'GET' &&
       route.responseShape === 'item',
   )!;
-  const vary = ['Accept'];
+  const vary = ['Accept', 'Authorization'];
   const cacheControl = 'private, no-cache';
   const headers = {
     'Cache-Control': { schema: { const: cacheControl } },
@@ -215,6 +319,8 @@ it('projects and serves private conditional reads without validating dynamic hyp
   expect(get(`"other,tag", ${response.headers.etag!.slice(2)}`)).toEqual({
     status: 304,
     headers: {
+      allow: 'GET, HEAD, OPTIONS',
+      link: expect.stringContaining('rel="service-desc"'),
       'cache-control': cacheControl,
       vary: vary.join(', '),
       etag: response.headers.etag,
@@ -361,6 +467,10 @@ it.each([false, true])(
         _links: { self: { href: '/payment-requests/req' } },
       },
     });
+    if (asynchronous)
+      expect(requested.body._links).toMatchObject({
+        status: { href: requested.headers.Location },
+      });
     expect(
       post(
         path(byPurpose('request').path),
@@ -537,7 +647,11 @@ it('resolves the implicit ad, promotion and proposal chain from creation routes'
   expect(get(signPath, promoter)).toMatchObject({ status: 200 });
   expect(get(signPath, promoter).body).toEqual({
     id: 'order',
-    _links: { self: { href: '/orders/order' }, curies: expect.any(Array) },
+    _links: {
+      self: { href: '/orders/order' },
+      curies: expect.any(Array),
+      start: { href: '/' },
+    },
   });
   expect(get('/ads/other-ad/promotion/proposal/order', promoter)).toMatchObject(
     { status: 404, body: { code: 'resource.missing' } },

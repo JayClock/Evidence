@@ -15,6 +15,7 @@ import {
 import {
   writeDirectoryAtomically,
   initializeWorkspace,
+  writeWorkspaceConfig,
 } from '@evidence/model-io';
 import {
   acceptanceTiers,
@@ -31,7 +32,10 @@ import { runScopedStubFixture } from '../../tests/support/scopedStubFixture.js';
 vi.setConfig({ testTimeout: 60_000 });
 
 const execution = {
-  auth: DEFAULT_WORKSPACE_CONFIG.delivery.auth,
+  auth: {
+    ...DEFAULT_WORKSPACE_CONFIG.delivery.auth,
+    scheme: 'header' as const,
+  },
   acceptance: DEFAULT_WORKSPACE_CONFIG.acceptance,
 };
 const stages = acceptanceTiers.map((tier) => ({
@@ -917,6 +921,9 @@ it('follows a named HAL result across contract-backed dependency stubs', async (
   );
   try {
     const workspace = await initializeWorkspace(workspaceRoot, model);
+    await writeWorkspaceConfig(workspaceRoot, {
+      delivery: { auth: { scheme: 'header' } },
+    });
     const { files: suite, releaseFiles } = renderRunnerFixture(model);
     await mkdir(workspace.delivery, { recursive: true });
     writeDirectoryAtomically(workspace.release, releaseFiles);

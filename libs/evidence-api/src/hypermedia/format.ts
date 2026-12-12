@@ -1,18 +1,29 @@
+import {
+  DEFAULT_WORKSPACE_CONFIG,
+  type DeliveryProjectionPolicy,
+} from '@evidence/schema';
 import type {
   DeliveryBreachBranch,
   DeliveryRoute,
 } from '../projection/routes.js';
 
 export const HAL_MEDIA_TYPE = 'application/hal+json';
+export type HypermediaPolicy = DeliveryProjectionPolicy['hypermedia'];
+const defaults = DEFAULT_WORKSPACE_CONFIG.delivery.hypermedia;
 
 export const EVIDENCE_CURIE = {
   name: 'ev',
-  href: 'https://evidence.local/rels/{rel}',
+  href: defaults.curieHrefTemplate,
   templated: true,
 } as const;
 
-export const halSelf = (href: string) => ({
-  curies: [{ ...EVIDENCE_CURIE }],
+const curies = (policy: HypermediaPolicy) => [
+  { ...EVIDENCE_CURIE, href: policy.curieHrefTemplate },
+];
+
+export const halSelf = (href: string, policy = defaults) => ({
+  curies: curies(policy),
+  ...(policy.exposeApiRoot && href !== '/' && { start: { href: '/' } }),
   self: { href, ...(href.includes('{') && { templated: true }) },
 });
 
@@ -99,6 +110,7 @@ export interface HalLinkObject {
 }
 
 interface RenderOptions {
+  policy?: HypermediaPolicy;
   selfHref?: string;
   includeConditionalActions?: boolean;
 }
@@ -108,11 +120,12 @@ export const halLinksFor = (
   links: readonly HypermediaLink[],
   affordances: readonly HypermediaAffordance[],
   routeId: string,
-  { includeConditionalActions = false }: RenderOptions = {},
+  { includeConditionalActions = false, policy = defaults }: RenderOptions = {},
 ): Record<string, HalLinkObject | HalLinkObject[]> => {
   const rendered = new Map<string, HalLinkObject | HalLinkObject[]>([
-    ['curies', [{ ...EVIDENCE_CURIE }]],
+    ['curies', curies(policy)],
   ]);
+  if (policy.exposeApiRoot) rendered.set('start', { href: '/' });
   const outgoing = links.filter((link) => link.sourceRouteId === routeId);
   for (const edge of outgoing) {
     const { rel, href, cardinality, templated, name } = edge;

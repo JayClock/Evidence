@@ -662,6 +662,7 @@ function buildContractIndex(
       contract: protocolContract(
         projection.execution.auth,
         projection.execution.acceptance,
+        projection.execution.curieHrefTemplate,
       ),
       domainResources,
       slices: slices.sort((a, b) =>

@@ -116,19 +116,33 @@ export const registerSchemas = (
   const collectionSchemas = new Map<string, z.ZodType<unknown>>();
   const error = registry.register(errorResponseName, errorResponse);
   const link = registry.register('HALLink', halLink);
-  const links = registry.register(
-    'HALLinks',
-    z
-      .object({
-        self: link,
-        curies: z
-          .array(
-            halLink.extend({ name: z.string(), templated: z.literal(true) }),
-          )
-          .optional(),
-      })
-      .catchall(z.union([link, z.array(link)])),
-  );
+  const navigation = z
+    .object({
+      self: link,
+      start: link.optional(),
+      collection: link.optional(),
+      status: link.optional(),
+      curies: z
+        .array(halLink.extend({ name: z.string(), templated: z.literal(true) }))
+        .optional(),
+    })
+    .catchall(z.union([link, z.array(link)]));
+  const links = registry.register('HALLinks', navigation);
+  const root = (rels: string[]) =>
+    registry.register(
+      'ApiRoot',
+      z.strictObject({
+        _links: navigation.extend({
+          'service-desc': link,
+          'service-doc': link.optional(),
+          ...Object.fromEntries(
+            rels
+              .filter((rel) => rel.startsWith('ev:'))
+              .map((rel) => [rel, link.optional()]),
+          ),
+        }),
+      }),
+    );
   const hypermediaShape = {
     _links: links,
   };
@@ -168,7 +182,7 @@ export const registerSchemas = (
           : {
               examples: examples.map(({ value }) => ({
                 ...value,
-                _links: halSelf(route.itemPath),
+                _links: halSelf(route.itemPath, route.hypermedia),
               })),
             }),
       });
@@ -203,9 +217,19 @@ export const registerSchemas = (
         })
         .strict(),
     );
+    const style = collectionRoute.pagination?.style;
+    const paged = style && style !== 'none';
     const collection = z
       .object({
-        ...hypermediaShape,
+        _links: paged
+          ? navigation.extend({
+              first: link,
+              prev: link.optional(),
+              next: link.optional(),
+              last: style === 'offset' ? link : link.optional(),
+              search: halLink.extend({ templated: z.literal(true) }),
+            })
+          : links,
         _embedded: z.object({ [rel]: z.array(summary) }).strict(),
         ...(collectionRoute.pagination?.style === 'cursor'
           ? { nextCursor: z.string().min(1).nullable() }
@@ -238,5 +262,5 @@ export const registerSchemas = (
       throw new Error(`Missing response schema: ${ref} (${shape})`);
     return resolved;
   };
-  return { error, resource, contractIndexEntry };
+  return { error, resource, contractIndexEntry, root };
 };

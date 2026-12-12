@@ -72,12 +72,14 @@ export async function withPaymentServer<T>(
     const url = req.url!;
     const role = req.headers['x-evidence-role'];
     const agreementLinks = (agreement: string) => ({
+      collection: { href: '/agreements' },
       'ev:child-payments': { href: `${agreement}/payments` },
       ...(signedFrom.has(agreement) && {
         'ev:proposal': { href: signedFrom.get(agreement) },
       }),
     });
     const inquiryLinks = (inquiry: string) => ({
+      collection: { href: '/inquiries' },
       'ev:proposals': { href: `${inquiry}/quotations` },
     });
     const reply = (status: number, body: object) =>
@@ -103,6 +105,7 @@ export async function withPaymentServer<T>(
         ...body,
         _links: {
           self: { href },
+          start: { href: '/' },
           curies: [EVIDENCE_CURIE],
           ...links,
           ...Object.fromEntries(
@@ -119,7 +122,13 @@ export async function withPaymentServer<T>(
       links = {},
     ) => {
       res.setHeader('location', href);
-      reply(status, representation(href, body, commands, links));
+      reply(
+        status,
+        representation(href, body, commands, {
+          ...links,
+          ...(status === 202 && { status: { href } }),
+        }),
+      );
     };
     if (req.method === 'GET') {
       const payment = payments.get(url);

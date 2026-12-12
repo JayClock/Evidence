@@ -1,4 +1,7 @@
-import { deliveryPaginationSchema } from '@evidence/schema';
+import {
+  deliveryHypermediaSchema,
+  deliveryPaginationSchema,
+} from '@evidence/schema';
 import { z } from 'zod';
 
 const text = z.string();
@@ -123,6 +126,7 @@ const route = z.looseObject({
     })
     .optional(),
   pagination: deliveryPaginationSchema.optional(),
+  hypermedia: deliveryHypermediaSchema.optional(),
   fields: list,
   derived: list,
   stamped: list,

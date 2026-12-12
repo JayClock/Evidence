@@ -160,6 +160,7 @@ export interface NetworkCoverage {
 }
 
 export interface AcceptanceExecutionPolicy {
+  curieHrefTemplate?: string;
   auth: DeliveryProjectionPolicy['auth'];
   acceptance: WorkspaceAcceptanceConfig;
 }
