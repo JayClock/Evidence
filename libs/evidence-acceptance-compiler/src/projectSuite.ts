@@ -5,6 +5,8 @@ import {
   buildStoryDependencyGraph,
   compareText,
   compactCanonicalJson,
+  canonicalStepRef,
+  type DomainJourneyAST,
   type DomainModelDocument,
   type DomainStoryAST,
 } from '@evidence/schema';
@@ -38,6 +40,24 @@ import {
 } from './types.js';
 
 type FlowDependencies = (flow: AcceptanceFlow) => readonly string[];
+
+// Bare keys belong to the root of each journey, which changes across a fork.
+function journeyBindingKeys(journey: DomainJourneyAST) {
+  return [
+    ...(journey.roleBindings ?? []).map((binding) =>
+      compactCanonicalJson({
+        ...binding,
+        slotStepRef: canonicalStepRef(journey.rootStoryId, binding.slotStepRef),
+      }),
+    ),
+    ...(journey.prerequisiteBindings ?? []).map((binding) =>
+      compactCanonicalJson({
+        ...binding,
+        targetRef: canonicalStepRef(journey.rootStoryId, binding.targetRef),
+      }),
+    ),
+  ];
+}
 
 function selectSmokeFlows(
   flows: readonly AcceptanceFlow[],
@@ -231,21 +251,12 @@ export function projectAcceptanceTests(
     if (!parent || executable.has(parent)) continue;
     const journey = journeys.get(flow.id);
     if (!journey) continue;
-    const bindings = new Set(
-      (journey.roleBindings ?? []).map((binding) =>
-        compactCanonicalJson(binding),
-      ),
-    );
+    const bindings = new Set(journeyBindingKeys(journey));
     const parentJourney = model.journeys.find(
       (other) =>
         other.rootStoryId === parent &&
         executable.has(other.id) &&
-        (other.roleBindings ?? []).every((binding) =>
-          bindings.has(compactCanonicalJson(binding)),
-        ) &&
-        Object.entries(other.prerequisiteOverrides ?? {}).every(
-          ([key, id]) => journey.prerequisiteOverrides?.[key] === id,
-        ),
+        journeyBindingKeys(other).every((binding) => bindings.has(binding)),
     );
     if (parentJourney) flow.parentFlowId = parentJourney.id;
     else delete flow.parentFlowId;

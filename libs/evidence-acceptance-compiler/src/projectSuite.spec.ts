@@ -98,7 +98,7 @@ describe('native story acceptance projection', () => {
         ...payment,
         id: 'a-fork',
         kind: 'breach_branch',
-        forkedFrom: { storyId: 'payment', stepId: 'signed' },
+        forkedFrom: { storyId: 'payment', stepId: 'requested' },
         prerequisites: [{ storyId: 'z-follow-up', stepId: 'signed' }],
         steps: [sign('agreement-004')],
       },

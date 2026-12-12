@@ -44,7 +44,7 @@ it('signs the same renovation contract from a revised design, a standalone packa
     ({ id }) => id === 'custom-design-custom-design-bidding',
   )!;
   const authoredBrief = parent.steps[0]!;
-  const branch = projectAcceptanceTests(
+  const alternative = projectAcceptanceTests(
     {
       ...document,
       stories: [
@@ -53,9 +53,9 @@ it('signs the same renovation contract from a revised design, a standalone packa
           type: 'story',
           id: 'alternative-design',
           title: '另一版设计',
-          kind: 'breach_branch',
+          kind: 'primary',
           primaryContextRef: parent.primaryContextRef,
-          forkedFrom: { storyId: parent.id, stepId: authoredBrief.id },
+          prerequisites: [{ storyId: parent.id, stepId: authoredBrief.id }],
           steps: [
             {
               ...parent.steps[1]!,
@@ -69,8 +69,8 @@ it('signs the same renovation contract from a revised design, a standalone packa
     undefined,
     'alternative-design',
   ).flows[0]!;
-  expect(branch.domainSeeds).toEqual(custom.domainSeeds);
-  expect(branch.steps[0]!.ref).toBe(brief.ref);
+  expect(alternative.domainSeeds).toEqual(custom.domainSeeds);
+  expect(alternative.steps[0]!.ref).toBe(brief.ref);
   const proposals = custom.steps.filter(
     ({ route }) =>
       route.purpose === 'propose' &&

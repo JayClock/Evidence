@@ -77,6 +77,40 @@ describe('referencesOf', () => {
 });
 
 describe('selectScope', () => {
+  it('keeps rehearsal-only bindings but excludes journeys with out-of-scope providers', async () => {
+    const { document } = await load(
+      'multi-context-procurement/.evidence/model',
+    );
+    const channel = document.stories.find(
+      (story) => story.id === 'procurement-signing-ctx-sourcing',
+    )!;
+    const root = {
+      ...channel,
+      id: 'retry',
+      prerequisites: [{ storyId: channel.id }],
+    };
+    document.stories.push(root);
+    const rehearsal = {
+      type: 'journey' as const,
+      id: 'rehearsal',
+      title: '重新询价',
+      rootStoryId: root.id,
+      prerequisiteBindings: [
+        { targetRef: channel.id, instanceOverrides: { label: '重试' } },
+      ],
+      roleBindings: [],
+    };
+    document.journeys.push(rehearsal, {
+      ...rehearsal,
+      id: 'outside',
+      prerequisiteBindings: [
+        { targetRef: channel.id, providerStoryId: 'happy-path' },
+      ],
+    });
+    expect(selectScope(document, [channel.primaryContextRef]).journeys).toEqual(
+      [rehearsal],
+    );
+  });
   it('keeps the selected Contract Context and what it really needs', async () => {
     const { document } = await load('valid-traceable-subscription');
     const scoped = selectScope(document, [

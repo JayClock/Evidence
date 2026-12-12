@@ -21,10 +21,10 @@ it('rolls back broken dependencies and fork anchors and records edits in session
       primaryContextRef: 'e0d0675e-06b3-5915-af89-0107287723fe',
       forkedFrom: {
         storyId: story.id,
-        stepId: 'confirm',
+        stepId: 'request',
         triggerRuleRef: 'rule.payment-completed',
       },
-      steps: [{ ...story.steps[2], basedOn: ['payment#confirm'] }],
+      steps: [{ ...story.steps[2], basedOn: ['payment#request'] }],
     },
   });
   const before = fork.document;
@@ -33,7 +33,7 @@ it('rolls back broken dependencies and fork anchors and records edits in session
     { operator: 'delete_story', input: { storyId: story.id } },
     {
       operator: 'remove_story_step',
-      input: { storyId: story.id, stepId: 'confirm' },
+      input: { storyId: story.id, stepId: 'request' },
     },
     {
       operator: 'delete_entities',

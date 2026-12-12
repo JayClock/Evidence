@@ -6,7 +6,7 @@ import {
   strictValidateDomainModel,
   type DomainJourneyAST,
   type DomainStoryAST,
-  type StoryPrerequisite,
+  type StoryInstanceOverrides,
 } from '../index.js';
 
 const fixture = loadFixtureModel();
@@ -76,8 +76,9 @@ const journey: DomainJourneyAST = {
   id: 'checkout',
   title: '采购并结清',
   rootStoryId: customer.id,
-  prerequisiteBindings: [],
-  prerequisiteOverrides: { channel: 'another-channel' },
+  prerequisiteBindings: [
+    { targetRef: 'channel', providerStoryId: 'another-channel' },
+  ],
   roleBindings: ['first', 'second'].map((slotStepRef) => ({
     slotStepRef,
     providerStoryId: provider.id,
@@ -91,28 +92,19 @@ const model = (composition = journey) => ({
   journeys: [composition],
 });
 
-function withInstanceOverrides(
-  instanceOverrides: StoryPrerequisite['instanceOverrides'],
-) {
-  const document = model();
-  document.stories = document.stories.map((story) =>
-    story.id === customer.id
-      ? {
-          ...story,
-          prerequisites: [
-            { storyId: channel.id, alias: 'channel', instanceOverrides },
-          ],
-        }
-      : story,
-  );
-  return document;
+function withInstanceOverrides(instanceOverrides: StoryInstanceOverrides) {
+  return model({
+    ...journey,
+    prerequisiteBindings: [
+      { ...journey.prerequisiteBindings[0]!, instanceOverrides },
+    ],
+  });
 }
 
 describe('journey lineage', () => {
   it('resolves a nested binding under a replacement, preserving the caller prefix and cutoff', () => {
     const document = model({
       ...journey,
-      prerequisiteOverrides: undefined,
       prerequisiteBindings: [
         { targetRef: 'channel', providerStoryId: 'another-channel' },
         {
@@ -150,7 +142,6 @@ describe('journey lineage', () => {
   it('applies bindings in every delegation namespace and refuses an unreachable owner', () => {
     const document = model({
       ...journey,
-      prerequisiteOverrides: undefined,
       prerequisiteBindings: [
         { targetRef: 'provider#channel', providerStoryId: 'another-channel' },
       ],
@@ -181,7 +172,6 @@ describe('journey lineage', () => {
   it('rejects a cycle introduced by replacing a prerequisite', () => {
     const document = model({
       ...journey,
-      prerequisiteOverrides: undefined,
       prerequisiteBindings: [
         { targetRef: 'channel', providerStoryId: customer.id },
       ],
@@ -200,7 +190,6 @@ describe('journey lineage', () => {
     ]) {
       const document = model({
         ...journey,
-        prerequisiteOverrides: undefined,
         prerequisiteBindings: [binding, { ...binding, targetRef }],
       });
       expect(strictValidateDomainModel(document).issues).toContainEqual(
@@ -210,24 +199,6 @@ describe('journey lineage', () => {
         }),
       );
     }
-  });
-
-  it('warns on both legacy fields during migration', () => {
-    expect(
-      strictValidateDomainModel(withInstanceOverrides({ label: '旧报价' }))
-        .warnings,
-    ).toEqual(
-      expect.arrayContaining([
-        expect.objectContaining({
-          path: 'stories[2].prerequisites[0].instanceOverrides',
-          message: expect.stringContaining('deprecated'),
-        }),
-        expect.objectContaining({
-          path: 'journeys[0].prerequisiteOverrides',
-          message: expect.stringContaining('deprecated'),
-        }),
-      ]),
-    );
   });
 
   it('applies instance parameters to the substituted prerequisite and keeps authored facts unchanged', () => {
@@ -448,7 +419,7 @@ describe('journeys through a breach', () => {
     const document = model({
       ...journey,
       rootStoryId: 'late',
-      prerequisiteOverrides: undefined,
+      prerequisiteBindings: [],
       roleBindings: [
         { ...journey.roleBindings[0]!, slotStepRef: 'customer#first' },
       ],

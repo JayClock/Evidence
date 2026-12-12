@@ -57,11 +57,11 @@ it('renames a domain party and keeps authored captures, inherited bindings and s
     },
     {
       type: 'story',
-      id: 'late',
-      kind: 'breach_branch',
+      id: 'retry',
+      kind: 'primary',
       primaryContextRef: identities['a-channel']!,
       title: '再次征询',
-      forkedFrom: { storyId: 'main', stepId: brief.id },
+      prerequisites: [{ storyId: 'main', stepId: brief.id }],
       steps: [
         {
           ...brief,
@@ -112,10 +112,10 @@ it('renames a domain party and keeps authored captures, inherited bindings and s
   expect(
     selected.effectiveRoutes.find(({ id }) => id === list.id)?.collectionRel,
   ).toBe('ev:users');
-  const [main, branch] = renamed.stories;
+  const [main, retry] = renamed.stories;
   expect(main!.fixtures![1]!.pathParameters).toEqual({ userId: capture });
   expect(main!.steps[0]!.pathParameters).toEqual({ userId: capture });
-  expect(branch!.steps[0]!.pathParameters).toEqual({
+  expect(retry!.steps[0]!.pathParameters).toEqual({
     userId: { ...capture, stepRef: 'main#register' },
   });
   const flows = bindStoryFlowsToRoutes(renamed, routes);

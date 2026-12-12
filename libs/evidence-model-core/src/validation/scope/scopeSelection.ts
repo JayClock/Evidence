@@ -219,8 +219,11 @@ export const selectScope = (
     journeys: model.journeys.filter(
       (journey) =>
         eligible.has(journey.rootStoryId) &&
-        Object.values(journey.prerequisiteOverrides ?? {}).every((id) =>
-          eligible.has(id),
+        (journey.prerequisiteBindings ?? []).every(
+          ({ targetRef, providerStoryId }) =>
+            (!providerStoryId || eligible.has(providerStoryId)) &&
+            (!targetRef.includes('#') ||
+              eligible.has(targetRef.split('#')[0]!)),
         ) &&
         (journey.roleBindings ?? []).every(
           ({ slotStepRef, providerStoryId }) =>

@@ -885,11 +885,11 @@ it('applies story tools through the host patch and history boundary', async () =
     {
       type: 'entity',
       category: 'evidence',
-      kind: 'other_evidence',
+      kind: 'fulfillment_request',
       id: '3a2ccaef-70d9-5956-a018-34b3cf78a9ff',
-      key: 'evidence.receipt',
-      name: 'Receipt',
-      label: '回执',
+      key: 'request.review',
+      name: 'Review Request',
+      label: '复核申请',
       contextRef: '5e286d70-dd98-5604-a5ba-485d0a9c3c71',
     },
   );
