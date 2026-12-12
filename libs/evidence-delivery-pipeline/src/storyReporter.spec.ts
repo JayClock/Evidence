@@ -1,6 +1,10 @@
 import { expect, it } from 'vitest';
 import type { BusinessStoryProjection } from '@evidence/model-core';
-import { renderStoryMarkdown, renderStoryText } from './storyReporter.js';
+import {
+  renderJourneyActs,
+  renderStoryMarkdown,
+  renderStoryText,
+} from './storyReporter.js';
 
 const stories: BusinessStoryProjection[] = [
   {
@@ -148,41 +152,43 @@ it('renders cyclic branches once in both report indexes', () => {
   ]);
 });
 
-it('places Journey acts in a separate group and opens only the root act', () => {
+it('keeps acts out of the story report and opens only the root act in the journey report', () => {
   const story = stories[0]!;
   const original = story.scenes[0]!;
-  const result = renderStoryMarkdown([
-    story,
-    {
-      ...story,
-      flowId: 'journey-payment',
-      storyTitle: '采购到结算',
-      journey: true,
-      scenes: [{ ...original, stepIndex: 1 }, original],
-      acts: [
-        {
-          actKey: 'sub2',
-          storyId: 'purchase',
-          storyTitle: '采购<合同>',
-          alias: 'sub2',
-          root: false,
-          stepIndexes: [1],
-          keyReceipts: [],
-          handoffTargets: ['payment'],
-        },
-        {
-          actKey: 'payment',
-          storyId: 'payment',
-          storyTitle: '结算',
-          root: true,
-          stepIndexes: [2],
-          keyReceipts: [],
-          handoffTargets: [],
-        },
-      ],
-    },
-  ]);
-  expect(result).toContain('**端到端旅程（Journeys）**');
+  const journey: BusinessStoryProjection = {
+    ...story,
+    flowId: 'journey-payment',
+    storyTitle: '采购到结算',
+    journey: true,
+    scenes: [{ ...original, stepIndex: 1 }, original],
+    acts: [
+      {
+        actKey: 'sub2',
+        storyId: 'purchase',
+        storyTitle: '采购<合同>',
+        alias: 'sub2',
+        root: false,
+        stepIndexes: [1],
+        keyReceipts: [],
+        handoffTargets: ['payment'],
+      },
+      {
+        actKey: 'payment',
+        storyId: 'payment',
+        storyTitle: '结算',
+        root: true,
+        stepIndexes: [2],
+        keyReceipts: [],
+        handoffTargets: [],
+      },
+    ],
+  };
+  expect(renderStoryMarkdown([story, journey])).toEqual(
+    renderStoryMarkdown([story]),
+  );
+  const lines: string[] = [];
+  renderJourneyActs(lines, journey.acts!, journey.scenes);
+  const result = lines.join('\n');
   expect(result).toContain(
     '<details>\n<summary>第 1 幕 · 采购&lt;合同&gt;（sub2）</summary>',
   );

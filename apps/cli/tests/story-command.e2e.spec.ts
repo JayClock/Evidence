@@ -174,6 +174,33 @@ describe('built evidence story binary', () => {
       markdown.stdout.match(/#### 自动代扣确认（扮演：充值确认）/gu),
     ).toHaveLength(2);
     expect(markdown.stdout).toContain('端到端分幕总览');
+    expect(markdown.stdout).toContain('## 正常端到端旅程');
+    expect(markdown.stdout).not.toContain('### 关闭续费并处理冷静期退款');
+  });
+
+  it('exports a selected journey without overwriting the atomic story report', async () => {
+    await editModel((document) => {
+      document.journeys.push({
+        type: 'journey',
+        id: 'checkout',
+        title: '采购结算旅程',
+        rootStoryId: 'payment',
+        prerequisiteBindings: [],
+        roleBindings: [],
+      });
+    });
+    const all = await invoke(['--export']);
+    expect(all.code, all.stderr).toBe(0);
+    const directory = path.join(root, '.evidence/stories');
+    const story = readFileSync(path.join(directory, 'story.md'), 'utf8');
+    expect(story).not.toContain('端到端分幕总览');
+    const selected = await invoke(['--flow', 'checkout', '--export']);
+    expect(selected.code, selected.stderr).toBe(0);
+    expect(selected.stdout).toContain(path.join(directory, 'journeys.md'));
+    expect(readFileSync(path.join(directory, 'journeys.md'), 'utf8')).toContain(
+      '### 采购结算旅程',
+    );
+    expect(readFileSync(path.join(directory, 'story.md'), 'utf8')).toBe(story);
   });
 
   it('defaults to Markdown', async () => {
@@ -280,7 +307,7 @@ describe('built evidence story binary', () => {
     const args = ['--workspace', workspace, '--format', 'markdown'];
     const happyPath = await invoke([...args, '--flow', 'happy-path']);
     expect(happyPath.code, happyPath.stderr).toBe(0);
-    expect(happyPath.stdout).toContain('journeys.md#journey-happy-path');
+    expect(happyPath.stdout).not.toContain('journeys.md#journey-happy-path');
 
     expect(happyPath.stdout).toContain(
       '卖方就「支付首期生产预付款」发起《首期生产预付款支付请求',

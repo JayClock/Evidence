@@ -129,7 +129,7 @@ const actTitle = ({ storyTitle, alias, instanceLabel }: StoryActSummary) => {
     : storyTitle;
 };
 
-function renderJourneyActs(
+export function renderJourneyActs(
   lines: string[],
   acts: readonly StoryActSummary[],
   scenes: readonly StoryScene[],
@@ -196,7 +196,6 @@ export function renderStoryMarkdown(
     readonly references?: ReadonlyMap<string, StoryReferences>;
   } = {},
 ): string {
-  if (stories.length === 0) return emptyMessage;
   const lines = ['# 业务故事', '', '> 业务示例 · 非真实凭证', ''];
   const groups = new Map<string, BusinessStoryProjection[]>();
   for (const story of stories) {
@@ -206,13 +205,11 @@ export function renderStoryMarkdown(
     group.push(story);
     groups.set(key, group);
   }
+  if (!groups.size) return emptyMessage;
   const sections = [...groups.values()].map((group) => ({
     label: group[0]?.primaryContextLabel ?? group[0]?.primaryContextRef,
     group,
   }));
-  const journeys = stories.filter(({ journey }) => journey);
-  if (journeys.length)
-    sections.push({ label: '端到端旅程（Journeys）', group: journeys });
   lines.push('## 故事列表与分支', '');
   for (const { group, label } of sections) {
     const forks = renderForkList(group, markdown);
@@ -238,25 +235,15 @@ export function renderStoryMarkdown(
         );
       if (!options.compact)
         lines.push(`**业务目标**：${markdown(story.businessGoal)}`, '');
-      if (story.acts?.length) {
-        renderJourneyActs(
+      for (const [index, scene] of story.scenes.entries())
+        renderScene(
           lines,
-          story.acts,
-          story.scenes,
+          scene,
+          index + 1,
           options.compact,
+          undefined,
           references,
         );
-      } else {
-        for (const [index, scene] of story.scenes.entries())
-          renderScene(
-            lines,
-            scene,
-            index + 1,
-            options.compact,
-            undefined,
-            references,
-          );
-      }
     }
   }
   return lines.join('\n').trimEnd();

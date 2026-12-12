@@ -169,6 +169,25 @@ it('bootstraps only missing workflows, preserving a file created after planning'
   ).toBe(plan.workflows?.['evidence-acceptance.yml']);
 });
 
+it('does not turn static prerequisites into implicit journeys', async () => {
+  const { document } = await readFixture();
+  const story = document.stories[0]!;
+  document.stories.push({
+    ...story,
+    id: 'follow-up',
+    prerequisites: [{ storyId: story.id }],
+    steps: [story.steps[0]!],
+  });
+  const { storyFiles } = await planWorkspaceDeliverables(workspace, document, {
+    openapi: true,
+    tests: false,
+  });
+  expect(storyFiles?.['journeys.md']).toContain('当前模型没有显式旅程');
+  expect(storyFiles?.['journeys.md']).not.toContain('```mermaid');
+  expect(storyFiles?.['story.md']).toContain('id="story-follow-up"');
+  expect(storyFiles?.['story.md']).not.toContain('journeys.md#');
+});
+
 it('publishes expanded journey and story links, verifies both reports and preserves source files', async () => {
   const example = workspacePaths(
     path.resolve(import.meta.dirname, '../../../examples/column-subscription'),
@@ -199,6 +218,17 @@ it('publishes expanded journey and story links, verifies both reports and preser
     'journeys.md#journey-journey-subscribe-third-party-step-3',
   );
   expect(markdown).toContain('旅程提供方');
+  expect(markdown).not.toContain('端到端分幕总览');
+  expect(markdown).not.toContain('id="story-journey-monthly-royalty"');
+  expect(report).toContain('端到端分幕总览');
+  expect(report).toContain(
+    '前置绑定 `sub2` · 第二位订阅读者 · 时钟偏移 `+P2D`',
+  );
+  const [normal, recovery] = report.split('## 异常与补救旅程');
+  expect(normal).toContain('## 正常端到端旅程');
+  expect(normal).toContain('### 订阅收入与月度稿酬结算');
+  expect(recovery).toContain('### 作者违约与读者退款');
+  expect(report.match(/^### /gmu)).toHaveLength(document.journeys.length);
   expect(report).toContain('```mermaid');
   expect(report).toContain(
     'subscribe-core/@payment-proof-slot/third-party-pay#transfer',

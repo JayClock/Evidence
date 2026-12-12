@@ -10,7 +10,11 @@ import type { BoundStoryStep } from '@evidence/api/delivery';
 import type { BusinessStoryProjection } from '@evidence/model-core';
 import { WORKSPACE_RELATIVE_PATHS } from '@evidence/model-io';
 import { canonicalStepRef, type DomainModelDocument } from '@evidence/schema';
-import { renderStoryMarkdown, type StoryReferences } from './storyReporter.js';
+import {
+  renderStoryMarkdown,
+  renderJourneyActs,
+  type StoryReferences,
+} from './storyReporter.js';
 
 const text = (value: string) =>
   value
@@ -33,12 +37,17 @@ export function renderStoryReports(
   stories: readonly BusinessStoryProjection[],
   {
     compact,
+    journeyId,
     split = splitOpenApiContract(delivery.openapi),
-  }: { compact?: boolean; split?: SplitOpenApiContract } = {},
+  }: {
+    compact?: boolean;
+    journeyId?: string;
+    split?: SplitOpenApiContract;
+  } = {},
 ) {
   const flows = bindStoryFlowsToRoutes(model, delivery.routes);
   const journeys = new Map(model.journeys.map((j) => [j.id, j]));
-  const roots = new Set(model.journeys.map((j) => j.rootStoryId));
+  const projections = new Map(stories.map((story) => [story.flowId, story]));
   const labels = new Map(model.entities.map((e) => [e.id, e.label]));
   const sources = new Map(model.stories.map((s) => [s.id, s]));
   const rels = operationRelsOf(delivery);
@@ -95,73 +104,102 @@ export function renderStoryReports(
     `[业务故事](story.md) · [交互地图](${release}/interaction-map.json) · [OpenAPI](${release}/openapi.json)`,
     '',
   ];
-  // Existing story prerequisites are also useful when a workspace has no named journey.
   const composed = flows.filter(
-    (flow) =>
-      flow.journey ||
-      (!roots.has(flow.storyId) && flow.prerequisiteRefs.length),
+    (flow) => flow.journey && (!journeyId || journeyId === flow.storyId),
   );
   if (!composed.length)
     lines.push(
-      '当前模型没有跨故事旅程。各步骤的操作与链接关系见[业务故事](story.md)。',
+      '当前模型没有显式旅程。各步骤的操作与链接关系见[业务故事](story.md)。',
     );
-  for (const flow of composed) {
-    const journey = journeys.get(flow.storyId);
-    const id = `journey-${flow.storyId}`;
-    const link = (anchor: string) =>
-      `[${text(flow.title)}](journeys.md#${anchor})`;
-    references.get(flow.storyId)!.journeys.add(link(id));
-    lines.push(
-      `<a id="${id}"></a>`,
-      '',
-      `## ${text(flow.title)}`,
-      '',
-      `起点故事 [\`${journey?.rootStoryId ?? flow.storyId}\`](story.md#story-${journey?.rootStoryId ?? flow.storyId})`,
-      '',
+  for (const exception of [false, true]) {
+    const group = composed.filter(
+      (flow) => Boolean(flow.exception) === exception,
     );
-    if (journey?.description) lines.push(text(journey.description), '');
-    for (const [alias, story] of Object.entries(
-      journey?.prerequisiteOverrides ?? {},
-    ))
-      lines.push(`- 前置替换 \`${alias}\` → \`${story}\``);
-    for (const binding of journey?.roleBindings ?? []) {
-      const inputs = Object.entries(binding.inputBindings ?? {}).map(
-        ([name, ref]) => `\`${name}\` ← \`${ref}\``,
-      );
+    if (!group.length) continue;
+    lines.push(exception ? '## 异常与补救旅程' : '## 正常端到端旅程', '');
+    for (const flow of group) {
+      const journey = journeys.get(flow.storyId)!;
+      const id = `journey-${flow.storyId}`;
+      const link = (anchor: string) =>
+        `[${text(flow.title)}](journeys.md#${anchor})`;
       lines.push(
-        `- 角色绑定 \`${binding.slotStepRef}\` → [\`${binding.providerStoryId}#${binding.returnStepId}\`](story.md#story-${binding.providerStoryId})${inputs.length ? ' · ' + inputs.join(' · ') : ''}`,
+        `<a id="${id}"></a>`,
+        '',
+        `### ${text(flow.title)}`,
+        '',
+        `起点故事 [\`${journey.rootStoryId}\`](story.md#story-${journey.rootStoryId})`,
+        '',
       );
-    }
-    if (lines.at(-1) !== '') lines.push('');
-    lines.push('```mermaid', 'flowchart TD');
-    const seen = new Set<string>();
-    const rows = [];
-    for (const step of flow.steps) {
-      const story = sources.get(step.storyId)!;
-      const context =
-        labels.get(story.primaryContextRef) ?? story.primaryContextRef;
-      const anchor = `${id}-step-${step.sequence}`;
-      if (!seen.has(step.storyId) && step.storyId !== flow.storyId)
-        references.get(step.storyId)?.journeys.add(link(anchor));
-      seen.add(step.storyId);
-      const display = `${step.actorLabel} · ${step.workObjectLabel}`;
+      if (journey.description) lines.push(text(journey.description), '');
+      for (const {
+        targetRef,
+        providerStoryId,
+        stepId,
+        instanceOverrides,
+      } of journey.prerequisiteBindings ?? []) {
+        const details = [
+          providerStoryId &&
+            `[\`${providerStoryId}\`](story.md#story-${providerStoryId})`,
+          stepId && `截至 \`${stepId}\``,
+          instanceOverrides?.label && text(instanceOverrides.label),
+          instanceOverrides?.timeShift &&
+            `时钟偏移 \`${instanceOverrides.timeShift}\``,
+          ...Object.keys(instanceOverrides?.steps ?? {}).map(
+            (step) => `演练步骤 \`${step}\``,
+          ),
+        ].filter(Boolean);
+        lines.push(
+          `- 前置绑定 \`${targetRef}\`${details.length ? ' · ' + details.join(' · ') : ''}`,
+        );
+      }
+      for (const binding of journey.roleBindings ?? []) {
+        const inputs = Object.entries(binding.inputBindings ?? {}).map(
+          ([name, ref]) => `\`${name}\` ← \`${ref}\``,
+        );
+        lines.push(
+          `- 角色绑定 \`${binding.slotStepRef}\` → [\`${binding.providerStoryId}#${binding.returnStepId}\`](story.md#story-${binding.providerStoryId})${inputs.length ? ' · ' + inputs.join(' · ') : ''}`,
+        );
+      }
+      if (lines.at(-1) !== '') lines.push('');
+      lines.push('```mermaid', 'flowchart TD');
+      const seen = new Set<string>();
+      const rows = [];
+      for (const step of flow.steps) {
+        const story = sources.get(step.storyId)!;
+        const context =
+          labels.get(story.primaryContextRef) ?? story.primaryContextRef;
+        const anchor = `${id}-step-${step.sequence}`;
+        if (!seen.has(step.storyId))
+          references.get(step.storyId)?.journeys.add(link(anchor));
+        seen.add(step.storyId);
+        const display = `${step.actorLabel} · ${step.workObjectLabel}`;
+        lines.push(
+          `  s${step.sequence}["${step.sequence}. ${diagramLabel(display)}"]`,
+        );
+        if (step.sequence > 1)
+          lines.push(`  s${step.sequence - 1} --> s${step.sequence}`);
+        rows.push(
+          `| <a id="${anchor}"></a>${step.sequence} | ${text(context)} · [${text(story.title)}](story.md#story-${story.id}) | \`${step.ref}\` | ${text(display)} | ${operation(step)} |`,
+        );
+      }
       lines.push(
-        `  s${step.sequence}["${step.sequence}. ${diagramLabel(display)}"]`,
+        '```',
+        '',
+        '| 步骤 | 上下文与故事 | 步骤引用 | 执行方与凭证 | operationId 与 HAL rel |',
+        '| --- | --- | --- | --- | --- |',
+        ...rows,
+        '',
       );
-      if (step.sequence > 1)
-        lines.push(`  s${step.sequence - 1} --> s${step.sequence}`);
-      rows.push(
-        `| <a id="${anchor}"></a>${step.sequence} | ${text(context)} · [${text(story.title)}](story.md#story-${story.id}) | \`${step.ref}\` | ${text(display)} | ${operation(step)} |`,
-      );
+      const projection = projections.get(flow.storyId);
+      if (projection?.acts?.length)
+        renderJourneyActs(
+          lines,
+          projection.acts,
+          projection.scenes,
+          compact,
+          references.get(flow.storyId),
+        );
     }
-    lines.push(
-      '```',
-      '',
-      '| 步骤 | 上下文与故事 | 步骤引用 | 执行方与凭证 | operationId 与 HAL rel |',
-      '| --- | --- | --- | --- | --- |',
-      ...rows,
-      '',
-    );
   }
   return {
     'story.md':

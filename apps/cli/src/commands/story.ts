@@ -41,9 +41,12 @@ export async function storyCommand(
     return 1;
   }
 
+  const journeyId =
+    targetFlow && projections[0]?.journey ? targetFlow : undefined;
+  const markdownFile = journeyId ? 'journeys.md' : 'story.md';
   const reports =
     format === 'markdown'
-      ? renderStoryReports(model, delivery, projections, { compact })
+      ? renderStoryReports(model, delivery, projections, { compact, journeyId })
       : undefined;
   const content =
     format === 'json'
@@ -55,11 +58,14 @@ export async function storyCommand(
             compact,
             color: context.color && !exportStory,
           })
-        : reports!['story.md'];
+        : reports![markdownFile];
   if (exportStory) {
     const extension =
       format === 'markdown' ? 'md' : format === 'text' ? 'txt' : 'json';
-    const fullExportPath = path.join(workspace.stories, `story.${extension}`);
+    const fullExportPath = path.join(
+      workspace.stories,
+      reports ? markdownFile : `story.${extension}`,
+    );
     await writeWorkspaceFile(
       workspace.root,
       fullExportPath,

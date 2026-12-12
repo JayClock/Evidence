@@ -23,8 +23,6 @@
 
 ### 质检争议
 
-**端到端旅程** [质检争议](journeys.md#journey-defect-escalation)
-
 **业务目标**：逐步核对质检争议中的单据流转、经办责任与履约依据。
 
 #### 1. 资金托管委托人就「冻结托管资金」发起《托管冻结请求》
@@ -65,8 +63,6 @@
 <a id="story-escrow-release"></a>
 
 ### 验收后解付尾款
-
-**端到端旅程** [验收后解付尾款](journeys.md#journey-escrow-release)
 
 **业务目标**：逐步核对验收后解付尾款中的单据流转、经办责任与履约依据。
 
@@ -110,8 +106,6 @@
 
 ### 签署资金托管协议
 
-**端到端旅程** [质检争议](journeys.md#journey-defect-escalation-step-4) · [验收后解付尾款](journeys.md#journey-escrow-release-step-4) · [签署资金托管协议](journeys.md#journey-escrow-signing) · [顺畅履约](journeys.md#journey-happy-path-step-4) · [逾期交货](journeys.md#journey-late-delivery-step-4)
-
 **业务目标**：逐步核对签署资金托管协议中的单据流转、经办责任与履约依据。
 
 #### 1. 资金托管委托人签署《买方与托管行资金托管协议》
@@ -133,8 +127,6 @@
 <a id="story-late-delivery"></a>
 
 ### 逾期交货
-
-**端到端旅程** [逾期交货](journeys.md#journey-late-delivery)
 
 **业务目标**：逐步核对逾期交货中的单据流转、经办责任与履约依据。
 
@@ -180,8 +172,6 @@
 
 ### 质检争议：智能装备采购
 
-**端到端旅程** [质检争议](journeys.md#journey-defect-escalation-step-8)
-
 **业务目标**：逐步核对质检争议：智能装备采购中的单据流转、经办责任与履约依据。
 
 #### 1. 卖方就「完成整机出厂与航运交付」出具《国际海运多式联运提单签收确认》
@@ -225,8 +215,6 @@
 <a id="story-happy-path"></a>
 
 ### 顺畅履约
-
-**端到端旅程** [质检争议](journeys.md#journey-defect-escalation-step-5) · [验收后解付尾款](journeys.md#journey-escrow-release-step-5) · [顺畅履约](journeys.md#journey-happy-path) · [逾期交货](journeys.md#journey-late-delivery-step-5)
 
 **业务目标**：逐步核对顺畅履约中的单据流转、经办责任与履约依据。
 
@@ -331,8 +319,6 @@
 
 ### 逾期交货：智能装备采购
 
-**端到端旅程** [逾期交货](journeys.md#journey-late-delivery-step-8)
-
 **业务目标**：逐步核对逾期交货：智能装备采购中的单据流转、经办责任与履约依据。
 
 #### 1. 卖方就「完成整机出厂与航运交付」出具《国际海运多式联运提单签收确认》
@@ -415,8 +401,6 @@
 
 ### 采购询价报价与签约
 
-**端到端旅程** [质检争议](journeys.md#journey-defect-escalation-step-3) · [验收后解付尾款](journeys.md#journey-escrow-release-step-3) · [签署资金托管协议](journeys.md#journey-escrow-signing-step-3) · [顺畅履约](journeys.md#journey-happy-path-step-3) · [逾期交货](journeys.md#journey-late-delivery-step-3) · [采购询价报价与签约](journeys.md#journey-procurement-signing)
-
 **业务目标**：逐步核对采购询价报价与签约中的单据流转、经办责任与履约依据。
 
 #### 1. 询价方签署《高端智能装备国际采购主买卖契约》
@@ -443,8 +427,6 @@
 <a id="story-procurement-signing-ctx-sourcing"></a>
 
 ### 采购询价报价与签约：设备寻源比选
-
-**端到端旅程** [质检争议](journeys.md#journey-defect-escalation-step-1) · [验收后解付尾款](journeys.md#journey-escrow-release-step-1) · [签署资金托管协议](journeys.md#journey-escrow-signing-step-1) · [顺畅履约](journeys.md#journey-happy-path-step-1) · [逾期交货](journeys.md#journey-late-delivery-step-1) · [采购询价报价与签约](journeys.md#journey-procurement-signing-step-1)
 
 **业务目标**：逐步核对采购询价报价与签约：设备寻源比选中的单据流转、经办责任与履约依据。
 

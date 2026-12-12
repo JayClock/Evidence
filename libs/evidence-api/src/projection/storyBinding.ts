@@ -56,6 +56,7 @@ export interface BoundStoryFlow {
   template?: true;
   inputEntities?: ReadonlyMap<string, string>;
   journey?: true;
+  exception?: true;
   depth: number;
   crossContextFromParent: boolean;
   prerequisiteRefs: readonly StoryPrerequisite[];
@@ -135,8 +136,13 @@ export function bindStoryFlowsToRoutes(
     let resolved: ResolvedStoryStep[];
     let resolvedFixtures: ResolvedStoryFixture[];
     let lineageError: string | undefined;
+    let exception: true | undefined;
     try {
-      ({ steps: resolved, fixtures: resolvedFixtures } = journey
+      ({
+        steps: resolved,
+        fixtures: resolvedFixtures,
+        exception,
+      } = journey
         ? resolveJourney(model, journey.id)
         : resolveStory(model, story.id));
     } catch (error) {
@@ -216,6 +222,7 @@ export function bindStoryFlowsToRoutes(
       storyId: journey?.id ?? story.id,
       title: journey?.title ?? story.title,
       ...(journey && { journey: true }),
+      ...(exception && { exception }),
       ...(template && { template: true, inputEntities }),
       kind: story.kind,
       primaryContextRef: story.primaryContextRef,
