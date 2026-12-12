@@ -1,6 +1,6 @@
 ---
 title: DSL & JSON Schemas
-description: Reference for FM workspace AST files (model.json, entities, relationships, rules, stories, journeys) and the 8 published JSON Schema contracts.
+description: Reference for FM workspace AST files (model.json, entities, relationships, rules, stories, domain-stories, journeys) and the 10 published JSON Schema contracts.
 docType: reference
 nxProjects:
   - evidence-schema
@@ -13,14 +13,16 @@ covers:
 
 # DSL & JSON Schemas
 
-Evidence captures business agreements in a language-independent JSON AST (`ruleLanguage: "CEL"`). All 8 official JSON Schema Draft 2020-12 specifications live in `libs/evidence-schema/schemas/`:
+Evidence captures business agreements in a language-independent JSON AST (`ruleLanguage: "CEL"`). All 10 official JSON Schema Draft 2020-12 specifications live in `libs/evidence-schema/schemas/`:
 
 - [`model.schema.json`](https://github.com/JayClock/Evidence/blob/main/libs/evidence-schema/schemas/model.schema.json)
 - [`entity.schema.json`](https://github.com/JayClock/Evidence/blob/main/libs/evidence-schema/schemas/entity.schema.json)
 - [`relationship.schema.json`](https://github.com/JayClock/Evidence/blob/main/libs/evidence-schema/schemas/relationship.schema.json)
 - [`rule.schema.json`](https://github.com/JayClock/Evidence/blob/main/libs/evidence-schema/schemas/rule.schema.json)
 - [`story.schema.json`](https://github.com/JayClock/Evidence/blob/main/libs/evidence-schema/schemas/story.schema.json)
+- [`domain-story.schema.json`](https://github.com/JayClock/Evidence/blob/main/libs/evidence-schema/schemas/domain-story.schema.json)
 - [`journey.schema.json`](https://github.com/JayClock/Evidence/blob/main/libs/evidence-schema/schemas/journey.schema.json)
+- [`workspace-config.schema.json`](https://github.com/JayClock/Evidence/blob/main/libs/evidence-schema/schemas/workspace-config.schema.json)
 - [`compiled-model.schema.json`](https://github.com/JayClock/Evidence/blob/main/libs/evidence-schema/schemas/compiled-model.schema.json) (compiled document snapshot emitted by `evidence compile`)
 - [`traceability.schema.json`](https://github.com/JayClock/Evidence/blob/main/libs/evidence-schema/schemas/traceability.schema.json) (attribute lineage graph emitted by `evidence lineage`)
 
@@ -87,7 +89,7 @@ Supported `kind` values: `derivation`, `precondition`, `invariant`, `eligibility
 
 Rules can declare `counterexamples` with `id`, `title`, `storyId`, `atStepId`, and `expectedStatus` (400–499). Optional `inputs`, `basedOn`, and `expect` define the input overrides, causal dependencies, and response assertions. Acceptance replays the positive prefix and verifies the target rule rejected the attempt.
 
-## 5. Domain Stories (`stories/*.json`)
+## 5. Business Stories (`stories/*.json`)
 
 - `primaryContextRef` identifies a single contract or pre-contract context. Every local `workObjectRef` must belong to it.
 - A `breach_branch` must fork within the same contract. Anchor `forkedFrom.stepId` to a fulfillment request or evidence with an outgoing `breach_compensation` or `escalation` reference. Role slots cannot be anchors. An optional `forkedFrom.asOf` must fall between the parent anchor and the first branch step, inclusively, including after clock shifts.
@@ -96,9 +98,20 @@ Rules can declare `counterexamples` with `id`, `title`, `storyId`, `atStepId`, a
 - Use a local `role.evidence` as a delegation slot. A provider declares `inputs: [{ id, entityRef }]` and references the input ID in `basedOn` or `pathParameters.stepRef`.
 - `fixtures` seed Domain participants before replay. `values`, `asOf`, and `expect` describe the business example and successful response; they do not define technical rejections.
 
-## 6. Journeys (`journeys/*.json`)
+## 6. Domain lifecycle stories (`domain-stories/domain-story--*.json`)
 
-A journey names a `rootStoryId` and supports two kinds of bindings.
+A file declares `type: "domain_story"`, a unique `id`, `title`, `contextRef`, `rootEntityRef` and ordered `steps`. The compiled document stores these files in `domainStories`. Only this story type can write domain participants. Keep transaction prices on business evidence and use capabilities for external services.
+
+- The root must appear in the domain's `rootRefs`. Each child has one path to that root through same-domain `references`. Declare a non-empty `roleRefs` array on each writable participant. Use `role.party` IDs from this domain. A root's `plays_role` grants owner access down its tree. A role without a player has global access wherever granted.
+- Every step has `id`, `actingRoleRef`, `entityRef` and `operation`. `actorSlot` defaults to `primary`. Use `foreign` to identify another subject. `asOf` is an optional UTC timestamp. `values` contains caller fields and defaults to `{}`. `expect` maps response JSONPaths to expected values.
+- Use `create` for a root. To create a child, set `parentStepRef` to an earlier step for its parent. `read`, `update`, `replace` and `delete` take a `targetStepRef` to an earlier live instance. Reads and deletes have no inputs. `immutable: true` on a participant attribute excludes it from all request bodies. Evidence attributes cannot use it.
+- A `precondition` with `trigger.event: "before_write"` compares `previous` and `next`. The former is null on create and the latter is null on delete. An `invariant` with `trigger.event: "on_write"` checks the candidate tree before commit. Both use the participant UUID as `trigger.subjectRef`. Bind `column` to the column UUID to require `column.status == 'published' ? size(column.chapters) >= 1 : true`.
+
+See the [complete publishing lifecycle](https://github.com/JayClock/Evidence/blob/main/examples/column-subscription/.evidence/model/domain-stories/domain-story--column-lifecycle.json). The compiler captures generated IDs and the latest strong aggregate ETag for subsequent writes.
+
+## 7. Journeys (`journeys/*.json`)
+
+A journey names a `rootStoryId` and supports two kinds of bindings. Optional `prerequisites` lists distinct domain story IDs in execution order, such as `["column-lifecycle"]`. A run scoped to the business context reads the original fixture URIs.
 
 - In `prerequisiteBindings`, set `targetRef` to the root prerequisite key (`alias` if present, otherwise `storyId`) or `storyId#key` for a nested story. Specify at least one of `providerStoryId` to switch providers, `stepId` to set the cutoff, and `instanceOverrides` to configure the rehearsal. Replacements preserve the reference prefix. Duplicate targets and changes to `forkedFrom` are invalid.
 - Each `roleBindings` entry identifies `slotStepRef`, `providerStoryId`, `returnStepId`, and an `inputBindings` map from input IDs to preceding facts. The returned evidence must play the slot's role via `plays_role`. An optional `alias` isolates the provider instance. Bind every reachable slot and omit slots beyond a fork cutoff.

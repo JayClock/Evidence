@@ -15,6 +15,8 @@ covers:
 
 In the tables below, `Cmd/Ctrl` refers to `Command (⌘)` on macOS and `Control (Ctrl)` on Windows and Linux. Canvas-local shortcuts require focus on the canvas pane.
 
+Double-click a domain title or select a domain participant and press `Cmd/Ctrl+K` to inspect its aggregate. `Cmd/Ctrl+3` opens domain stories on the right. `Shift+D` switches to HTTP debugging. Return with `Esc` or the canvas breadcrumb. Outside a domain selection, `Cmd/Ctrl+K` opens the command palette.
+
 ## Global & View Switching
 
 | Shortcut                    | Action                  | Notes                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |

@@ -30,6 +30,7 @@ my-business-project/
 │   │   ├── relationships/*.json        # `references` and `plays_role` links
 │   │   ├── rules/*.json                # CEL derivation, invariant, completion & breach rules
 │   │   ├── stories/*.json              # Primary flows, breach branches & negative steps
+│   │   ├── domain-stories/*.json       # Create, read, modify and delete domain participants
 │   │   └── journeys/*.json             # Journey roots, overrides and role bindings
 │   ├── delivery/
 │   │   ├── selection.json              # [Optional] Explicit delivery route selections

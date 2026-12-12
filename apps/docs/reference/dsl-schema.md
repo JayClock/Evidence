@@ -1,6 +1,6 @@
 ---
 title: DSL 与 JSON Schema 参考
-description: FM 工作区模型源格式（model.json、entities、relationships、rules、stories、journeys）与 8 份正式 JSON Schema 契约参考。
+description: FM 工作区模型源格式（model.json、entities、relationships、rules、stories、domain-stories、journeys）与 10 份正式 JSON Schema 契约参考。
 docType: reference
 nxProjects:
   - evidence-schema
@@ -13,14 +13,16 @@ covers:
 
 # DSL 与 JSON Schema 参考
 
-Evidence 使用语言无关的 JSON AST 描述履约模型，规则语言固定为 `CEL`。完整的 8 份正式 Schema 定义随 `libs/evidence-schema/schemas/` 发布：
+Evidence 使用语言无关的 JSON AST 描述履约模型，规则语言固定为 `CEL`。完整的 10 份正式 Schema 定义随 `libs/evidence-schema/schemas/` 发布：
 
 - [`model.schema.json`](https://github.com/JayClock/Evidence/blob/main/libs/evidence-schema/schemas/model.schema.json)
 - [`entity.schema.json`](https://github.com/JayClock/Evidence/blob/main/libs/evidence-schema/schemas/entity.schema.json)
 - [`relationship.schema.json`](https://github.com/JayClock/Evidence/blob/main/libs/evidence-schema/schemas/relationship.schema.json)
 - [`rule.schema.json`](https://github.com/JayClock/Evidence/blob/main/libs/evidence-schema/schemas/rule.schema.json)
 - [`story.schema.json`](https://github.com/JayClock/Evidence/blob/main/libs/evidence-schema/schemas/story.schema.json)
+- [`domain-story.schema.json`](https://github.com/JayClock/Evidence/blob/main/libs/evidence-schema/schemas/domain-story.schema.json)
 - [`journey.schema.json`](https://github.com/JayClock/Evidence/blob/main/libs/evidence-schema/schemas/journey.schema.json)
+- [`workspace-config.schema.json`](https://github.com/JayClock/Evidence/blob/main/libs/evidence-schema/schemas/workspace-config.schema.json)
 - [`compiled-model.schema.json`](https://github.com/JayClock/Evidence/blob/main/libs/evidence-schema/schemas/compiled-model.schema.json)（`evidence compile` 输出的编译文档快照）
 - [`traceability.schema.json`](https://github.com/JayClock/Evidence/blob/main/libs/evidence-schema/schemas/traceability.schema.json)（`evidence lineage` 输出的属性追溯图）
 
@@ -87,7 +89,7 @@ Evidence 使用语言无关的 JSON AST 描述履约模型，规则语言固定�
 
 规则可声明 `counterexamples`。每条反例填写 `id`、`title`、`storyId`、`atStepId`、`expectedStatus`（400–499），可选 `inputs`、`basedOn` 与 `expect`。验收重放目标步骤前的事实，再验证规则确实拒绝该次请求。
 
-## 5. 领域故事（`stories/*.json`）
+## 5. 业务故事（`stories/*.json`）
 
 - `primaryContextRef` 指向一个合同或前期上下文。本地步骤的 `workObjectRef` 必须归属该上下文。
 - `breach_branch` 只能在同一合同内分叉。`forkedFrom.stepId` 须指向履约请求，或有 `breach_compensation`、`escalation` 出边的凭证。角色槽位不能作为锚点。若填写 `forkedFrom.asOf`，它应在父故事锚点和分支第一步之间，允许相等。时钟平移后仍须满足该约束。
@@ -96,9 +98,20 @@ Evidence 使用语言无关的 JSON AST 描述履约模型，规则语言固定�
 - 中途委托时，用本地 `role.evidence` 作为槽位。履行故事通过 `inputs: [{ id, entityRef }]` 声明入参，并在 `basedOn` 或 `pathParameters.stepRef` 引用入参 ID。
 - `fixtures` 为演练预置领域参与方。`values`、`asOf` 和 `expect` 描述业务样本与成功响应，不用来定义技术拒收。
 
-## 6. 组合旅程（`journeys/*.json`）
+## 6. 领域生命周期故事（`domain-stories/domain-story--*.json`）
 
-旅程指定 `rootStoryId`，可声明两类绑定。
+每个文件声明 `type: "domain_story"`、唯一的 `id`、`title`、`contextRef`、`rootEntityRef` 和有序的 `steps`。编译文档将这些文件放在 `domainStories`。业务故事只消费领域数据。每笔交易的成交价保留在业务凭证中，外采服务通过能力契约调用。
+
+- 聚合根必须在领域上下文的 `rootRefs` 中。子实体沿同域 `references` 唯一回溯到根。在可写的参与方上声明非空 `roleRefs` 数组，引用本领域的 `role.party`。根通过 `plays_role` 扮演的角色只管理所属聚合及其子实体。没有扮演方的角色可管理获授权实体的所有实例。
+- 每步填写 `id`、`actingRoleRef`、`entityRef` 和 `operation`。`actorSlot` 默认 `primary`，`foreign` 表示另一主体。`asOf` 可指定 UTC 时间。`values` 只填调用方可写字段，默认 `{}`。`expect` 用 JSONPath 指定响应字段的期望值。
+- 创建根时用 `create`。创建子实体时，`parentStepRef` 指向先前的父实例步骤。`read`、`update`、`replace`、`delete` 用 `targetStepRef` 指向之前仍然存在的实例。读取和删除不传输入。参与方属性上的 `immutable: true` 禁止调用方在任何请求体中传入该字段。凭证属性不能使用此标记。
+- `precondition` 用 `trigger.event: "before_write"` 比较 `previous` 和 `next`，创建时前者为 `null`，删除时后者为 `null`。`invariant` 用 `trigger.event: "on_write"` 在提交前检查候选聚合树。两者的 `trigger.subjectRef` 都填写领域参与方 UUID。把 `column` 绑定到专栏，就能用 `column.status == 'published' ? size(column.chapters) >= 1 : true` 要求发布时至少有一章。
+
+可参考[完整出版故事](https://github.com/JayClock/Evidence/blob/main/examples/column-subscription/.evidence/model/domain-stories/domain-story--column-lifecycle.json)。验收编译器会捕获生成的 ID 和聚合最新的强 `ETag`，供后续写入使用。
+
+## 7. 组合旅程（`journeys/*.json`）
+
+旅程指定 `rootStoryId`，可声明两类绑定。可选的 `prerequisites` 按执行顺序列出不重复的领域故事 ID，如 `["column-lifecycle"]`。仅运行指定业务上下文时，执行器按原有预置数据的地址执行 GET。
 
 - `prerequisiteBindings` 的 `targetRef` 写根故事的前置键（优先 `alias`，否则用 `storyId`），或用 `storyId#前置键` 选择深层故事的前置。每项至少指定 `providerStoryId`、`stepId`、`instanceOverrides` 中的一项，分别用于切换提供方、调整截止步骤和配置演练。替换保留引用前缀。不能重复绑定同一个目标，也不能改写 `forkedFrom`。
 - `roleBindings` 的每项声明 `slotStepRef`、`providerStoryId`、`returnStepId` 和 `inputBindings`，把履行故事的入参绑定到已有前序事实。返回凭证必须通过 `plays_role` 扮演槽位角色。可选 `alias` 隔离重复调用。必须绑定所有可达槽位，不能绑定分叉点之后被截断的槽位。

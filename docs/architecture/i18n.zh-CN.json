@@ -19,7 +19,7 @@
     },
     "core-pipeline": {
       "title": "L3 · 核心流水线（Schema → Model → API → Acceptance）",
-      "description": "承载 FM 契约、CEL 派生、OpenAPI 3.1 投影与 HTTP 黑盒验收的分层库"
+      "description": "业务凭证与可变聚合共用模型校验、API 投影和 HTTP 验收"
     },
     "agent-mcp": {
       "title": "L3 · Agent、MCP 桥接、传感器与离线评测",
@@ -127,12 +127,12 @@
     "evidence.libs.evidence-model-core": {
       "title": "evidence-model-core",
       "technology": "TypeScript / CEL",
-      "summary": "只读 DomainGraph 与渠道协商 DAG、FM 检查、关键数据与静态故事投影"
+      "summary": "推导聚合树和归属角色，校验模型并投影业务故事"
     },
     "evidence.libs.evidence-fulfillment": {
       "title": "evidence-fulfillment",
       "technology": "TypeScript / 内存履约运行时",
-      "summary": "从标的物引用推导渠道地址、解析签约带出字段，并回放业务情景"
+      "summary": "回放不可变凭证，用 CEL 和强 ETag 校验可变聚合快照"
     },
     "evidence.libs.evidence-model-session": {
       "title": "evidence-model-session",
@@ -152,17 +152,17 @@
     "evidence.libs.evidence-api": {
       "title": "evidence-api",
       "technology": "Node.js + Browser-Safe / OpenAPI 3.1",
-      "summary": "投影 OpenAPI、超媒体、交付流树与实体接口审查"
+      "summary": "投影选中的领域写操作、读取契约、HAL 链接和 OpenAPI 示例"
     },
     "evidence.libs.evidence-acceptance-compiler": {
       "title": "evidence-acceptance-compiler",
       "technology": "TypeScript / 内存故事编译",
-      "summary": "纯内存编译故事、超媒体导航、网络覆盖率和负向防御检查"
+      "summary": "编译预置 GET、领域生命周期、跨上下文旅程与负向检查"
     },
     "evidence.libs.evidence-acceptance": {
       "title": "evidence-acceptance",
       "technology": "Node.js / Playwright + Hono + Prism + oasdiff",
-      "summary": "渲染 v16 清单与 Bruno 套件，执行 HTTP 门禁与 Prism 漂移检查，并比对契约"
+      "summary": "生成 Bruno 套件和切片依赖，在 Stub 或服务上执行 HTTP 验收并检查契约漂移"
     },
     "evidence.libs.evidence-delivery-pipeline": {
       "title": "evidence-delivery-pipeline",
@@ -370,7 +370,6 @@
     "Reads bilingual modeling guides and architecture docs": "阅读双语建模指南与 C4 架构文档",
     "Reads context scopes and story traces; indexes findings by API operation and model target": "读取上下文作用域与故事轨迹，按 API 操作和模型目标索引诊断",
     "Reads entity kinds, context boundaries, and flows": "读取实体类型、上下文边界与业务流",
-    "Reads manifest, entities, relationships, rules, stories": "读取清单、实体、关系、规则与故事文件",
     "Reads saved .evidence/model trees": "读取已保存的 .evidence/model 目录树",
     "Builds modeling turn focus": "构建建模会话焦点",
     "Reads saved OpenAPI & delivery topology": "读取已保存的 OpenAPI 契约与交付拓扑",
@@ -392,7 +391,6 @@
     "Renders timeline and What-If cards": "渲染时间线与 What-If 推演卡片",
     "Replays transaction into ModelSession undo/redo stack": "将事务重放入 ModelSession 统一撤销/重做栈",
     "Requests approval & prepares PatchTransaction": "请求批准并构造 PatchTransaction",
-    "Resolves field origins (derived/service-time/caller)": "判定字段来源（derived / service-time / caller）",
     "Returns HTTP status & JSON responses": "返回 HTTP 状态码与 JSON 响应体",
     "Returns OpenAPI 3.1 + HAL routes & topology": "返回 OpenAPI 3.1 与 HAL 路由及拓扑",
     "Returns files + SHA-256 model digest": "返回模型文件与 SHA-256 内容摘要",
@@ -414,7 +412,6 @@
     "Runs native sensors and stage gates on workspace models": "对工作区模型执行原生传感器与阶段门禁",
     "Runs non-interactive verification in CI workflows": "在 CI 工作流中执行非交互式验证",
     "Runs oasdiff 1.38.0 for compatibility": "用 oasdiff 1.38.0 检查兼容性",
-    "Sends HTTP requests, follows Location/HAL, checks drift": "发送 HTTP 请求、追踪 Location/HAL 链路并校验漂移",
     "Serializes and parses .evidence/model trees": "序列化并解析 .evidence/model 目录树",
     "Serves authenticated Streamable HTTP to IDE and Pi clients": "为 IDE 和 Pi 客户端提供鉴权 Streamable HTTP",
     "Stores userData preferences, credentials, and cache": "存储 userData 偏好设置、加密凭据与本地缓存",
@@ -473,7 +470,11 @@
     "Edits story fixtures for playback tests": "为播放测试编辑故事夹具",
     "Indexes sensor findings and reads story steps": "索引传感器诊断并读取故事步骤",
     "Owns ModelSession undo/redo and dispatch": "持有 ModelSession 撤销重做栈与 dispatch 入口",
-    "Replays candidate negative scenarios": "回放候选负向情景",
-    "Checks offline rehearsal in CLI story tests": "在 CLI 故事测试中验证离线回放"
+    "Checks offline rehearsal in CLI story tests": "在 CLI 故事测试中验证离线回放",
+    "Loads business stories and domain-stories with their model": "加载模型、业务故事和领域生命周期",
+    "Resolves writable fields and nested aggregate paths": "解析可写字段和聚合嵌套路径",
+    "Rehearses domain writes, CEL guards and rejected requests": "预演领域写入、CEL 守卫和拒绝请求",
+    "Checks fixture GETs, If-Match writes and HAL navigation": "验证预置读取、If-Match 写入和 HAL 导航",
+    "Derives aggregate paths and owner roles": "推导聚合路径和归属角色"
   }
 }

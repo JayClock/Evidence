@@ -20,6 +20,10 @@ Released desktop installers, SHA-256 checksums, and tag release notes are publis
 
 ### Added
 
+- Business fixtures now issue preflight GETs. The native runner and Bruno check missing resources, disabled methods, authentication and conditional reads. Ensure the target has the fixture data before running acceptance.
+- Model aggregate lifecycles in `domain-stories/`, select nested write routes and reference them from journeys. Each aggregate uses a shared strong ETag, owner roles and transactional CEL checks. The [publishing example](examples/column-subscription/README.md) exercises publication through subscription.
+- Open a domain from its canvas title to inspect the aggregate tree and debug writes. MCP supports `get_aggregate_tree`, `list_domain_stories`, `upsert_domain_story` and `delete_domain_story`.
+
 - `delivery/release/interaction-map.json` lists role capabilities, entry relations, state-specific HAL links, Mermaid diagrams and categories for all 19 problem codes. Story and journey reports link each bound step to its OpenAPI operation and show its business relations.
 
 - **Cross-contract role-playing (`plays_role`) in Story & Canvas**: Project both party roles (`Party -> role.party`) and evidence roles (`Evidence -> role.evidence`, `viaRole`) into `flowStoryProjector`, desktop story drawer, canvas callouts, and CLI `story` output, with causal-direction edge highlighting (`party_link`, `roleify_link`).

@@ -30,7 +30,7 @@ model {
     evidence-model-core = component 'evidence-model-core' {
       #layer-domain
       technology 'TypeScript / CEL'
-      summary 'Read-only DomainGraph with a channel negotiation DAG, FM check, key data, and static story projections'
+      summary 'Derives aggregate trees and owner roles, checks the model and projects business stories'
       metadata {
         nxProject 'evidence-model-core'
         layer 'domain'
@@ -44,7 +44,7 @@ model {
     evidence-fulfillment = component 'evidence-fulfillment' {
       #layer-domain
       technology 'TypeScript / In-memory fulfillment runtime'
-      summary 'Projects channel addresses from subject references, resolves inherited signing fields, and replays scenarios'
+      summary 'Replays immutable evidence and validates mutable aggregate snapshots with CEL and strong ETags'
       metadata {
         nxProject 'evidence-fulfillment'
         layer 'domain'
@@ -107,7 +107,7 @@ model {
       #layer-projection
       #browser-safe
       technology 'Node.js + Browser-Safe / OpenAPI 3.1'
-      summary 'Projects OpenAPI, hypermedia, delivery flow trees, and entity route reviews'
+      summary 'Projects selected domain writes, read contracts, HAL links and OpenAPI examples'
       metadata {
         nxProject 'evidence-api'
         layer 'projection'
@@ -127,7 +127,7 @@ model {
       #layer-projection
       #browser-safe
       technology 'TypeScript / In-memory story compilation'
-      summary 'Compiles stories, hypermedia navigation, network coverage, and negative defenses without I/O'
+      summary 'Compiles fixture GETs, domain lifecycles, cross-context journeys and negative checks'
       metadata {
         nxProject 'evidence-acceptance-compiler'
         layer 'projection'
@@ -147,7 +147,7 @@ model {
     evidence-acceptance = component 'evidence-acceptance' {
       #layer-orchestration
       technology 'Node.js / Playwright + Hono + Prism + oasdiff'
-      summary 'Renders v16 manifests and Bruno suites, runs HTTP gates and Prism drift checks, and compares contracts'
+      summary 'Renders Bruno suites and slice dependencies, runs HTTP checks against stubs or services and detects contract drift'
       metadata {
         nxProject 'evidence-acceptance'
         layer 'orchestration'

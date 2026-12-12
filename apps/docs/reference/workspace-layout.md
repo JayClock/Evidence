@@ -30,6 +30,7 @@ my-business-project/
 │   │   ├── relationships/*.json        # references 与 plays_role 关系
 │   │   ├── rules/*.json                # CEL 派生、前置、完成与违约规则
 │   │   ├── stories/*.json              # 主流程、违约分支与负向场景
+│   │   ├── domain-stories/*.json       # 领域聚合的建档、读写和删除步骤
 │   │   └── journeys/*.json             # 旅程起点、前置替换与角色绑定
 │   ├── delivery/
 │   │   ├── selection.json              # [可选] 显式选择的发布路由

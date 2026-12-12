@@ -126,8 +126,9 @@
     <text x="966.5" y="1602" text-anchor="middle" fill="#38bdf8" font-size="10.5" font-weight="700" letter-spacing="0.05em">COMPONENT</text>
     <text x="1064" y="1634" text-anchor="middle" fill="#f8fafc" font-size="20.5" font-weight="700">evidence-api</text>
     <text x="1064" y="1661" text-anchor="middle" fill="#38bdf8" font-size="13" font-weight="600">[Node.js + Browser-Safe / OpenAPI 3.1]</text>
-    <text x="1064" y="1684" text-anchor="middle" fill="#94a3b8" font-size="12.5">Projects OpenAPI, hypermedia, delivery</text>
-    <text x="1064" y="1701" text-anchor="middle" fill="#94a3b8" font-size="12.5">flow trees, and entity route reviews</text>
+    <text x="1064" y="1684" text-anchor="middle" fill="#94a3b8" font-size="12.5">Projects selected domain writes, read</text>
+    <text x="1064" y="1701" text-anchor="middle" fill="#94a3b8" font-size="12.5">contracts, HAL links and OpenAPI</text>
+    <text x="1064" y="1718" text-anchor="middle" fill="#94a3b8" font-size="12.5">examples</text>
   </g>
   <g class="c4-node" data-id="evidence.libs.evidence-model-session">
     <rect x="981" y="1909" width="320" height="180" rx="12" fill="#0f172a" stroke="#38bdf8" stroke-width="2"/>
@@ -145,9 +146,9 @@
     <text x="532.5" y="2264" text-anchor="middle" fill="#38bdf8" font-size="10.5" font-weight="700" letter-spacing="0.05em">COMPONENT</text>
     <text x="630" y="2296" text-anchor="middle" fill="#f8fafc" font-size="20.5" font-weight="700">evidence-fulfillment</text>
     <text x="630" y="2323" text-anchor="middle" fill="#38bdf8" font-size="13" font-weight="600">[TypeScript / In-memory fulfillment…</text>
-    <text x="630" y="2346" text-anchor="middle" fill="#94a3b8" font-size="12.5">Projects channel addresses from subject</text>
-    <text x="630" y="2363" text-anchor="middle" fill="#94a3b8" font-size="12.5">references, resolves inherited signing</text>
-    <text x="630" y="2380" text-anchor="middle" fill="#94a3b8" font-size="12.5">fields, and replays scenarios</text>
+    <text x="630" y="2346" text-anchor="middle" fill="#94a3b8" font-size="12.5">Replays immutable evidence and validates</text>
+    <text x="630" y="2363" text-anchor="middle" fill="#94a3b8" font-size="12.5">mutable aggregate snapshots with CEL and</text>
+    <text x="630" y="2380" text-anchor="middle" fill="#94a3b8" font-size="12.5">strong ETags</text>
   </g>
   <g class="c4-node" data-id="evidence.libs.evidence-model-core">
     <rect x="686" y="2571" width="320" height="180" rx="12" fill="#0f172a" stroke="#38bdf8" stroke-width="2"/>
@@ -155,9 +156,9 @@
     <text x="748.5" y="2595" text-anchor="middle" fill="#38bdf8" font-size="10.5" font-weight="700" letter-spacing="0.05em">COMPONENT</text>
     <text x="846" y="2627" text-anchor="middle" fill="#f8fafc" font-size="20.5" font-weight="700">evidence-model-core</text>
     <text x="846" y="2654" text-anchor="middle" fill="#38bdf8" font-size="13" font-weight="600">[TypeScript / CEL]</text>
-    <text x="846" y="2677" text-anchor="middle" fill="#94a3b8" font-size="12.5">Read-only DomainGraph with a channel</text>
-    <text x="846" y="2694" text-anchor="middle" fill="#94a3b8" font-size="12.5">negotiation DAG, FM check, key data, and</text>
-    <text x="846" y="2711" text-anchor="middle" fill="#94a3b8" font-size="12.5">static story projections</text>
+    <text x="846" y="2677" text-anchor="middle" fill="#94a3b8" font-size="12.5">Derives aggregate trees and owner roles,</text>
+    <text x="846" y="2694" text-anchor="middle" fill="#94a3b8" font-size="12.5">checks the model and projects business</text>
+    <text x="846" y="2711" text-anchor="middle" fill="#94a3b8" font-size="12.5">stories</text>
   </g>
   <g class="c4-edge" data-id="43k59z">
     <path d="M 1860 374 C 1859 390, 1858 407, 1858 422 C 1857 473, 1858 528, 1860 575" fill="none" stroke="#60a5fa" stroke-opacity="0.82" stroke-width="2.2" marker-end="url(#arrow-blue)"/>

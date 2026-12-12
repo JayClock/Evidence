@@ -35,7 +35,7 @@ for API compatibility. Run each affected slice's `bruno.prefixCommand` and
 selected generated artifacts, and compares only the managed sections of the
 agent files. Re-export to replace older collections and remove retired files
 reported as `EXTRA`. Bruno and the contract index are always generated alongside
-`evidence-acceptance.json`. Multi-request assertions run in the native suite.
+`evidence-acceptance.json`. Use the native suite for idempotency replay and concurrent requests.
 Remove `delivery.bruno` from old configurations and discard the retired CLI flags.
 Review any hand-edited artifacts and run `evidence export` once to regenerate
 the tree with `evidence-output-digests.json` before enabling autosync.
@@ -112,7 +112,7 @@ deployment choices preserve its public URI.
 | Shared payment confirmation     | `/product-procurements/{contractId}/confirmations/payments` | `/payment-confirmations/{paymentConfirmationId}` |
 | Escalation hand-off             | `…/{requestId}/handoffs/arbitration-notice`                 | `/arbitration-notices/{arbitrationNoticeId}`     |
 | Read-only domain root           | —                                                           | `/products/{productId}`                          |
-| Read-only domain child          | —                                                           | `/publishers/{publisherId}/columns/{columnId}`   |
+| Writable domain child           | `/publishers/{publisherId}/columns`                         | `/publishers/{publisherId}/columns/{columnId}`   |
 
 ### Persistent domain resources
 
@@ -127,21 +127,81 @@ through `ev:child-<segment>`.
 
 The child endpoint's `references` cardinality determines singleton versus
 collection, whichever direction the relationship points. Missing or contradictory
-cardinalities imply a collection. The projection exposes only internal `GET`
-contracts for domain resources. The domain service owns resource writes, state
-changes and authorization. A Domain Party can play roles in several business
-Contexts through `plays_role`. Business `role.party` grants apply in the context
-that declares the role. Domain reads are optional in a release. Story fixtures
-lock the reads they depend on, and `selection.json` enables additional reads. Draft issues in an independent domain contract can be
-reported separately while its consumers continue to publish.
+cardinalities imply a collection. A business story consumes these resources
+through reads. A participant can play several business roles without granting
+those roles permission to edit the participant.
 
-Story `fixtures` declare domain data already available when the business flow
-starts. The acceptance compiler stores them in `domainSeeds`. A local stub
-loads them before the HTTP requests begin. For the house `house-18`, for example,
-the first business request can go directly to `POST /houses/house-18/design-briefs`.
-Use `pathParameters` to bind the URI from a seed's `values` or from an earlier
-business response. A unique upstream seed or receipt with the modeled `id` can
-also supply the parameter.
+#### Fixture reads and protocol checks
+
+The compiler keeps business `fixtures` as `flow.domainSeeds` and issues a
+`domain_read` GET for each selected detail route in dependency order. The stub
+loads the seeds first. A backend must already have these records or supply them
+through a journey prerequisite. For example, `GET /houses/house-18` must return
+200 with the expected fields before `POST /houses/house-18/design-briefs` can
+run. `pathParameters` can use the captured `$.id`. Missing data fails the
+preflight at the fixture URI. A public read omits authentication.
+
+`index/manifest.json` lists the reads and Bruno checks under
+`domainResources.routes`. For each exercised detail GET the compiler checks
+missing IDs (404), disabled methods (405 with `Allow`), missing credentials
+(401 for protected routes) and conditional reads (304 where ETags are enabled).
+Bruno sends the initial GET and reuses its ETag in `If-None-Match`. The native
+runner checks both responses in one step. Read coverage counts selected detail
+and collection routes separately.
+
+#### Publishing aggregate writes
+
+Declare the aggregate in `context.domain.rootRefs` and connect children to
+parents with `references`. Grant writes using `participant.roleRefs` from that
+same domain. An explicit root and a unique parent chain are required. A role
+played by the root through `plays_role` is limited to its own aggregate,
+including descendants. A role without a player is global on the participants
+that grant it. Map each role to a trusted subject in the backend. The primary
+and foreign profiles for an owner role must identify different subjects.
+
+Delivery selects the operations in `model/domain-stories/` and locks their
+detail reads. Other candidate writes start disabled. Select them in the
+Delivery Hub to persist the choice in `selection.json`. Each selected write has
+a `scope: "domain"` slice with `refs.write`. A slice without an authored
+example has no Bruno prefix. The interaction map lists the allowed operations,
+root and owner roles. An unpublished method on an existing path returns
+`405 route.methodNotAllowed` with its available methods in `Allow`.
+
+| Operation             | Request                                            | Success            | Version required         |
+| --------------------- | -------------------------------------------------- | ------------------ | ------------------------ |
+| Create root           | `POST /publishers`                                 | 201 and `Location` | None                     |
+| Add child             | `POST /publishers/{publisherId}/columns`           | 201 and `Location` | Latest root version      |
+| Read                  | `GET /publishers/{publisherId}/columns/{columnId}` | 200                | Optional `If-None-Match` |
+| Partial update        | `PATCH` to the detail URI                          | 200                | Latest root version      |
+| Replace caller fields | `PUT` to the detail URI                            | 200                | Latest root version      |
+| Delete                | `DELETE` to the detail URI                         | 204, empty body    | Latest root version      |
+
+Use the latest strong `ETag` from **any item in this aggregate** in `If-Match`,
+including its quotes. Every successful write advances that version. A stale or
+missing version returns `412 request.preconditionFailed`. After a conflict,
+read the current item and reconsider the change. Cache tags on collection
+pages identify the page and cannot authorize writes.
+
+Create and replacement requests require all required caller fields. A patch
+can omit unchanged fields. The request schemas reject extra fields, `id`,
+server-owned values and `immutable` attributes (`422 input.forbiddenField`).
+A `before_write` precondition checks `previous` and `next` (`409 guard.rejected`).
+An `on_write` invariant sees the proposed tree, including child collections.
+Failure returns `422 invariant.violated` and preserves the entire previous tree
+and ETag. The compiler also probes disallowed roles and foreign owners (403).
+
+For a singleton child, POST, GET and selected item writes share a URI without a
+child ID segment. A successful POST returns that URI as `Location` and
+`_links.self.href`. Capture `$.id` from the response. Creating the same child
+again under that parent returns `409 state.conflict`.
+
+The [publishing example](../examples/column-subscription/README.md) uses
+`prerequisites: ["column-lifecycle"]` on the third-party subscription journey.
+Its new publisher, column and chapter IDs replace the fixture IDs in preflight
+URIs and downstream requests. The subscription slice depends on the publish
+slice. Running just the business context with `--scope` keeps the fixture GETs
+and skips aggregate creation. Business evidence and What-If histories remain
+independent of aggregate edits.
 
 ### Pre-contract entrances and fulfillment
 
@@ -373,8 +433,9 @@ request schema.
 
 Business references such as `column_id` remain caller-owned when the caller
 chooses the referenced resource. Derived references and service-owned values
-and timestamps remain `readOnly`. Domain participant attributes default to
-domain-owned read-only fields, and fixtures use IDs from their domain service.
+and timestamps remain `readOnly`. Read-only participants take their IDs and
+values from the domain service. For writable participants, ordinary fields
+without a source accept caller input unless marked `immutable`.
 
 Story `values.id` documents the identity used for offline replay and example
 responses. Omit it from `inputs` except in a test that explicitly probes the
@@ -394,8 +455,8 @@ its local `responsibleRoleRef` when declared and played, or the context's played
 Party Roles when omitted. To sign from a proposal, use a played channel Party
 Role other than the proposal's `responsibleRoleRef`. If there is no responsible
 role or no other played party, all played channel parties may sign. The same
-rules apply to entrances under domain resources. Domain-context authorization
-follows the actors in domain stories.
+rules apply to entrances under domain resources. Domain writes use same-context
+`roleRefs` and aggregate ownership.
 
 When migrating a channel that used contract roles, define channel roles and link
 their players with `plays_role`. Update its evidence `responsibleRoleRef` and

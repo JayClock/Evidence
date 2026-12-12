@@ -38,7 +38,7 @@ views {
   // L3A: Core Modeling, Projection & Acceptance Pipeline (16 elements)
   view core-pipeline {
     title 'L3 · Core Pipeline (Schema -> Model -> API -> Acceptance)'
-    description 'Layered core libraries implementing FM schema, CEL derivation, OpenAPI 3.1 projection, and black-box HTTP acceptance'
+    description 'Business evidence and mutable aggregates share model validation, API projection and HTTP acceptance'
     include
       evidence.cli,
       evidence.libs.evidence-schema,
@@ -109,23 +109,24 @@ views {
 
     engineer -> evidence.cli 'Runs check / story / export / test'
     evidence.cli -> evidence.libs.evidence-model-io 'Discovers workspace & loads .evidence/model/'
-    evidence.libs.evidence-model-io -> workspace-fs 'Reads manifest, entities, relationships, rules, stories'
+    evidence.libs.evidence-model-io -> workspace-fs 'Loads business stories and domain-stories with their model'
     evidence.libs.evidence-model-io <- workspace-fs 'Returns files + SHA-256 model digest'
     evidence.libs.evidence-model-io -> evidence.libs.evidence-schema 'Validates FM syntax & strict semantics'
     evidence.cli -> evidence.libs.evidence-model-core 'Builds DomainGraph & runs FM check + CEL oracle'
     evidence.libs.evidence-model-core -> evidence.libs.evidence-cel 'Compiles/evaluates CEL derivations & example bindings'
     evidence.cli -> evidence.libs.evidence-delivery-pipeline 'Calls renderDeliverables for workspace export'
     evidence.libs.evidence-delivery-pipeline -> evidence.libs.evidence-api 'Calls buildDelivery / buildProjection'
-    evidence.libs.evidence-api -> evidence.libs.evidence-fulfillment 'Resolves field origins (derived/service-time/caller)'
+    evidence.libs.evidence-api -> evidence.libs.evidence-model-core 'Derives aggregate paths and owner roles'
+    evidence.libs.evidence-api -> evidence.libs.evidence-fulfillment 'Resolves writable fields and nested aggregate paths'
     evidence.libs.evidence-delivery-pipeline <- evidence.libs.evidence-api 'Returns OpenAPI 3.1 + HAL routes & topology'
     evidence.libs.evidence-delivery-pipeline -> evidence.libs.evidence-acceptance-compiler 'Calls projectAcceptanceTests with projected routes'
-    evidence.libs.evidence-acceptance-compiler -> evidence.libs.evidence-fulfillment 'Replays candidate negative scenarios'
+    evidence.libs.evidence-acceptance-compiler -> evidence.libs.evidence-fulfillment 'Rehearses domain writes, CEL guards and rejected requests'
     evidence.libs.evidence-delivery-pipeline <- evidence.libs.evidence-acceptance-compiler 'Returns authored stories and derived negative flows'
     evidence.libs.evidence-delivery-pipeline -> evidence.libs.evidence-acceptance 'Renders the manifest and optional Bruno files'
     evidence.libs.evidence-delivery-pipeline -> evidence.libs.evidence-model-io 'Commits generated files through workspace I/O'
     evidence.libs.evidence-model-io -> workspace-fs 'Atomically writes release/, acceptance/, and workflows'
     evidence.cli -> evidence.libs.evidence-acceptance 'Executes evidence test --target <url> or diff'
-    evidence.libs.evidence-acceptance -> target-service 'Sends HTTP requests, follows Location/HAL, checks drift'
+    evidence.libs.evidence-acceptance -> target-service 'Checks fixture GETs, If-Match writes and HAL navigation'
     evidence.libs.evidence-acceptance <- target-service 'Returns HTTP status & JSON responses'
     evidence.libs.evidence-acceptance -> external-tooling 'Invokes oasdiff 1.38.0 for native diff'
   }

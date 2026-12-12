@@ -15,6 +15,8 @@ covers:
 
 下表中 `Cmd/Ctrl` 在 macOS 对应 `Command (⌘)`，在 Windows 与 Linux 对应 `Control (Ctrl)`。画布局部快捷键需确保键盘焦点位于画布区域。
 
+双击领域标题，或选中领域参与方后按 `Cmd/Ctrl+K` 查看聚合。聚焦后，`Cmd/Ctrl+3` 在右侧打开领域故事，`Shift+D` 切换到工程联调。按 `Esc` 或点击面包屑中的「全局画布」返回。没有选中领域对象时，`Cmd/Ctrl+K` 打开命令面板。
+
 ## 全局与视图切换快捷键
 
 | 快捷键                      | 操作              | 说明                                                                                                                                                                                                                                                                                                                                                   |
