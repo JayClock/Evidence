@@ -3,6 +3,7 @@ import type { DomainModelDocument } from '@evidence/schema';
 import type { DeliveryRoute } from '../projection/routes.js';
 
 const catalog = [
+  { name: 'flow:domain', description: '维护领域聚合及其子资源。' },
   {
     name: 'flow:pre_contract',
     description: '发起征询与提交方案。',
@@ -51,6 +52,11 @@ function tagsFor(
   compensation: ReadonlySet<string>,
 ): FlowTag[] {
   switch (route.purpose) {
+    case 'create':
+    case 'update':
+    case 'replace':
+    case 'delete':
+      return ['flow:domain'];
     case 'open':
     case 'propose':
       return ['flow:pre_contract'];

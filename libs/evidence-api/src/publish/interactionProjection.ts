@@ -54,13 +54,14 @@ function rolesOf(bundle: EvidenceApiSnapshot) {
               .sort(),
       resources: [...new Set(visible.map((route) => route.entityKey))].sort(),
       operations: visible.map(
-        ({ id, operationId, method, path, entityKey }) => {
+        ({ id, operationId, method, path, entityKey, domainWrite }) => {
           const [halRel = null, ...otherRels] = rels.get(id) ?? [];
           return {
             operationId,
             method,
             path,
             resource: entityKey,
+            ...(domainWrite && { domainWrite }),
             halRel,
             ...(otherRels.length && { otherRels }),
           };

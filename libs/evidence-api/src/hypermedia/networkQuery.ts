@@ -12,7 +12,7 @@ export interface ApiNetworkQuery {
 
 interface NetworkAddress {
   readonly routeId: string;
-  readonly method: 'GET' | 'POST';
+  readonly method: import('../projection/routes.js').DeliveryRouteMethod;
   readonly path: string;
   readonly pathParameters: readonly string[];
 }

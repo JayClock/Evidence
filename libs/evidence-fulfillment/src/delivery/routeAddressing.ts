@@ -17,10 +17,14 @@ import {
   rawSegmentOf,
 } from './segments.js';
 
-export type DeliveryRouteMethod = 'GET' | 'POST';
+export type DeliveryRouteMethod = 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE';
 
 /** The business operation a route carries. */
 export type DeliveryRoutePurpose =
+  | 'create'
+  | 'update'
+  | 'replace'
+  | 'delete'
   | 'sign'
   | 'read'
   | 'request'
@@ -496,7 +500,28 @@ export const buildRouteAddresses = (
       const parent = domainEntityAddresses.get(id)!;
       const participant = graph.getEntity(id);
       if (participant?.category !== 'participant') continue;
+      const first = routes.length;
       reads(id, context.id, parent);
+      if (participant.roleRefs?.length) {
+        const detail = routes[first]!;
+        for (const [purpose, method, verb] of [
+          ['create', 'POST', '创建'],
+          ['update', 'PATCH', '更新'],
+          ['replace', 'PUT', '替换'],
+          ['delete', 'DELETE', '删除'],
+        ] as const) {
+          routes.push({
+            ...detail,
+            id: `route.${purpose}.${id}`,
+            namingId: `route.${purpose}.${participant.key}`,
+            operationId: operationIdFor(purpose, participant.key),
+            method,
+            purpose,
+            path: purpose === 'create' ? parent.path : parent.itemPath,
+            summary: verb + participant.label,
+          });
+        }
+      }
       const anchored = (anchoredEntries.get(id) ?? []).map(({ id }) => id);
       const children = childRefs.get(id) ?? [];
       const shapes = new Map(
@@ -960,6 +985,8 @@ export const buildRouteAddresses = (
   }
   return routes.filter(
     (route) =>
-      route.method === 'GET' || !domainContextRefs.has(route.contextRef),
+      route.method === 'GET' ||
+      !domainContextRefs.has(route.contextRef) ||
+      graph.getEntity(route.entityRef)?.category === 'participant',
   );
 };

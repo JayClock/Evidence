@@ -45,6 +45,13 @@ export function computeLockedRouteIds(
       .filter(isCanonicalDetailRoute)
       .map(({ entityRef, id }) => [entityRef, id]),
   );
+  for (const story of model.domainStories ?? [])
+    for (const step of story.steps) {
+      const id = `route.${step.operation}.${step.entityRef}`;
+      if (routes.some((route) => route.id === id)) locked.add(id);
+      const detail = detailByEntity.get(step.entityRef);
+      if (detail) locked.add(detail);
+    }
   const polls = new Set<string>();
   for (const flow of bindStoryFlowsToRoutes(model, routes)) {
     for (const { workObjectRef } of flow.fixtures) {
@@ -86,6 +93,9 @@ export function resolveEffectiveRoutes(
   const optionalIds = new Set(selection?.selectedOptionalRouteIds);
   const knownIds = new Set(routes.map((route) => route.id));
   const selectedIds = new Set([...lockedIds, ...optionalIds]);
+  for (const route of routes)
+    if (route.domainWrite && selectedIds.has(route.id))
+      selectedIds.add(`route.read.${route.entityRef}`);
   includeContextualReads(routes, selectedIds, exposeTopLevelCollections);
   const candidateRoutes = routes.map((route): CandidateRouteEntry => {
     const locked = lockedIds.has(route.id);

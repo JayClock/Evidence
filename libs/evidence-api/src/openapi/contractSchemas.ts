@@ -90,7 +90,15 @@ export const requestSchema = (route: DeliveryRoute) => {
       return [field.name, field.required ? schema : schema.optional()];
     }),
   );
-  return z.object(shape).strict();
+  const schema = z.object(shape).strict();
+  if (!route.domainWrite) return schema;
+  const suffix =
+    route.method === 'POST'
+      ? 'Create'
+      : route.method === 'PATCH'
+        ? 'Patch'
+        : 'Replace';
+  return schema.openapi(`${componentName(route.entityKey)}${suffix}Request`);
 };
 
 /** Retain the same representative for each entity and collection as the public projection. */

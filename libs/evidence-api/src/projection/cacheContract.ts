@@ -27,9 +27,28 @@ export function withReadCacheContracts(
       terminalFacts.add(id);
   }
   return routes.map((route) => {
+    if (route.domainWrite)
+      return {
+        ...route,
+        cacheContract: {
+          cacheControl: 'no-store',
+          vary: [],
+          supportsEtag: true,
+        },
+        responses: [
+          ...route.responses,
+          ...(route.domainWrite.requiresIfMatch
+            ? [{ status: 412, description: '缺少或已过期的聚合版本' }]
+            : []),
+        ],
+      };
     if (route.method !== 'GET') return route;
     const domain = domainContexts.has(route.contextRef);
     const supportsEtag =
+      routes.some(
+        (candidate) =>
+          candidate.domainWrite && candidate.entityRef === route.entityRef,
+      ) ||
       cache.etag === 'all-get' ||
       (cache.etag === 'terminal-and-domain' &&
         (domain ||

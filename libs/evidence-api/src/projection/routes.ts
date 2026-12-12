@@ -1,6 +1,7 @@
 import { bindStoryFlowsToRoutes, type BoundStoryFlow } from './storyBinding.js';
 import {
   fieldFor,
+  rehearseAggregate,
   subjectField,
   type DeliveryField,
   buildRouteAddresses,
@@ -10,6 +11,7 @@ import {
 } from '@evidence/fulfillment';
 import {
   createDomainGraph,
+  aggregateTree,
   storyStepInstanceId,
   type DomainGraph,
 } from '@evidence/model-core';
@@ -68,6 +70,11 @@ export const apiRootRoute = {
 export interface DeliveryRoute extends Omit<RouteAddress, 'accepted'> {
   /** Present on the final GET projection, after hypermedia selection. */
   cacheContract?: ReadCacheContract;
+  domainWrite?: {
+    rootRef: string;
+    ownerRoleRefs: readonly string[];
+    requiresIfMatch: boolean;
+  };
   requiresAuth?: boolean;
   idempotencyHeader?: {
     name: string;
@@ -208,6 +215,31 @@ export const buildDeliveryRoutes = (
   contextRefs?: ReadonlySet<string>,
   graph = createDomainGraph(document),
 ): DeliveryRoute[] => {
+  const forest = aggregateTree(document);
+  const aggregateExamples = new Map<string, DeliveryExample[]>();
+  for (const story of document.domainStories ?? []) {
+    let examples: ReturnType<typeof rehearseAggregate>;
+    try {
+      examples = rehearseAggregate(document, story);
+    } catch {
+      continue;
+    } // Drafts still need candidate routes. Compilation reports the failing step.
+    for (const { step, result } of examples) {
+      if (step.operation === 'delete') continue;
+      const key = `route.${step.operation}.${step.entityRef}`;
+      const list = aggregateExamples.get(key) ?? [];
+      list.push({
+        storyId: story.id,
+        storyKind: 'primary',
+        stepId: step.id,
+        label: `${story.id}#${step.id}`,
+        expectedStatus: result.status,
+        inputs: step.values,
+        value: result.values,
+      });
+      aggregateExamples.set(key, list);
+    }
+  }
   const routes = buildRouteAddresses(document, graph).map(
     ({ accepted, ...route }): DeliveryRoute => {
       const { entityRef, purpose, summary } = route;
@@ -231,7 +263,10 @@ export const buildDeliveryRoutes = (
       const capabilities = reading
         ? []
         : capabilityRequirements(graph, classified.serviceValues);
-      const allowedPartyRoleRefs = callerRoles(graph, route);
+      const aggregate = !reading ? forest.get(entityRef) : undefined;
+      const allowedPartyRoleRefs = aggregate
+        ? [...(aggregate.entity.roleRefs ?? [])]
+        : callerRoles(graph, route);
       const allowedCallbackRoleRefs = callbackRoles(graph, route);
       const {
         shape,
@@ -274,21 +309,42 @@ export const buildDeliveryRoutes = (
           .map((rule) => rule.id);
       return {
         ...identity,
+        ...(aggregate && {
+          domainWrite: {
+            rootRef: aggregate.rootRef,
+            ownerRoleRefs: aggregate.ownerRoleRefs,
+            requiresIfMatch: route.method !== 'POST' || !!aggregate.parentRef,
+          },
+        }),
         ...(responseShape === 'collection' &&
           !route.path.includes('{') && {
             summary: `${graph.getEntity(entityRef)!.label}列表`,
           }),
         ...classified,
         capabilities,
-        fields: reading ? [] : classified.fields,
+        fields:
+          reading || route.method === 'DELETE'
+            ? []
+            : route.method === 'PATCH'
+              ? classified.fields.map((field) => ({
+                  ...field,
+                  required: false,
+                }))
+              : classified.fields,
         responses: [
-          accepted
-            ? {
-                status: 202,
-                description: '已受理处理；读取请求以跟踪结果',
-                entityRef,
-              }
-            : { status: reading ? 200 : 201, description: summary, entityRef },
+          route.method === 'DELETE'
+            ? { status: 204, description: summary }
+            : accepted
+              ? {
+                  status: 202,
+                  description: '已受理处理；读取请求以跟踪结果',
+                  entityRef,
+                }
+              : {
+                  status: route.method === 'POST' ? 201 : 200,
+                  description: summary,
+                  entityRef,
+                },
           ...(!reading
             ? [{ status: 400, description: '请求语法或媒体类型无效' }]
             : []),
@@ -364,5 +420,11 @@ export const buildDeliveryRoutes = (
           .key.localeCompare(graph.getEntity(b.contextRef)!.key) ||
         a.namingId.localeCompare(b.namingId),
     )
-    .map((route) => ({ ...route, examples: examplesFor(route) }));
+    .map((route) => ({
+      ...route,
+      examples: [
+        ...examplesFor(route),
+        ...(aggregateExamples.get(route.id) ?? []),
+      ],
+    }));
 };

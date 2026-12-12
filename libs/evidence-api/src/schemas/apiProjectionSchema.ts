@@ -7,8 +7,12 @@ import { z } from 'zod';
 const text = z.string();
 const nonempty = text.min(1);
 const path = text.regex(/^\//);
-const method = z.enum(['GET', 'POST']);
+const method = z.enum(['GET', 'POST', 'PATCH', 'PUT', 'DELETE']);
 const purpose = z.enum([
+  'create',
+  'update',
+  'replace',
+  'delete',
   'sign',
   'read',
   'request',

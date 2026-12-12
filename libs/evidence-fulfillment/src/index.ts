@@ -1,3 +1,4 @@
+export { rehearseAggregate } from './scenario/aggregateScenario.js';
 export {
   createAggregateRuntime,
   type AggregateCommand,

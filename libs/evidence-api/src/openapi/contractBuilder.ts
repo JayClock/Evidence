@@ -55,10 +55,13 @@ import {
   requestSchema,
 } from './contractSchemas.js';
 
-const methods = { GET: 'get', POST: 'post' } as const satisfies Record<
-  DeliveryRouteMethod,
-  RouteConfig['method']
->;
+const methods = {
+  GET: 'get',
+  POST: 'post',
+  PATCH: 'patch',
+  PUT: 'put',
+  DELETE: 'delete',
+} as const satisfies Record<DeliveryRouteMethod, RouteConfig['method']>;
 export const methodOf = (method: DeliveryRouteMethod) => methods[method];
 
 type ContractPaths = Record<
@@ -204,7 +207,7 @@ export const reviewExamplesOf = (
   });
   return route.examples.map((example) => ({
     ...example,
-    ...(route.method === 'POST'
+    ...(route.method !== 'GET' && route.method !== 'DELETE'
       ? { requestBody: requestValue(route, example) }
       : {}),
     responseBody:
@@ -405,7 +408,18 @@ const operationOf = (
   parameters: [
     ...pathParameters(route),
     ...policyParameters(route),
-    ...(route.cacheContract?.supportsEtag
+    ...(route.domainWrite?.requiresIfMatch
+      ? [
+          {
+            name: 'If-Match',
+            in: 'header',
+            required: true,
+            description: '最新的强聚合 ETag',
+            schema: { type: 'string', pattern: '^"[^" ]+"$' },
+          } satisfies ParameterObject,
+        ]
+      : []),
+    ...(!route.domainWrite && route.cacheContract?.supportsEtag
       ? [
           {
             name: 'If-None-Match',
@@ -422,7 +436,9 @@ const operationOf = (
         ]
       : []),
   ],
-  ...(route.method === 'POST' ? { request: { body: requestBody(route) } } : {}),
+  ...(route.method !== 'GET' && route.method !== 'DELETE'
+    ? { request: { body: requestBody(route) } }
+    : {}),
   responses: Object.fromEntries(
     route.responses.map((response) => {
       const { status, description } = response;
@@ -441,7 +457,16 @@ const operationOf = (
             ...((status === 201 || status === 202) && {
               Location: locationHeader(status === 202),
             }),
-            ...((status === 200 || status === 304) &&
+            ...(route.domainWrite &&
+              status < 300 && {
+                ETag: {
+                  required: true,
+                  description: '写入后的聚合版本',
+                  schema: { type: 'string', pattern: '^"[^" ]+"$' },
+                },
+              }),
+            ...(!route.domainWrite &&
+              (status === 200 || status === 304) &&
               route.cacheContract &&
               cacheHeaders(route.cacheContract)),
           },
@@ -525,7 +550,9 @@ export const generateDeliveryContract = (
     title: document.manifest.name,
     version: '0.0.0',
     description: [
-      '由履约模型直接投影的契约：业务上下文路径对应只可创建和读取的凭证，领域上下文为持久化主体与标的物聚合提供服务间只读支撑契约，其写生命周期由领域服务独立管理。',
+      routes.some((route) => route.domainWrite)
+        ? '业务上下文只创建和读取凭证。领域写入受聚合边界、角色与强 ETag 保护。'
+        : '由履约模型直接投影的契约：业务上下文路径对应只可创建和读取的凭证，领域上下文为持久化主体与标的物聚合提供服务间只读支撑契约，其写生命周期由领域服务独立管理。',
       '凭证主键由服务端生成，业务时间由服务端打点，派生值由服务端计算，调用方不能提交或回填。',
     ].join('\n'),
   };

@@ -506,6 +506,10 @@
     "__schema4": {
       "type": "string",
       "enum": [
+        "create",
+        "update",
+        "replace",
+        "delete",
         "sign",
         "read",
         "request",
@@ -520,7 +524,10 @@
       "type": "string",
       "enum": [
         "GET",
-        "POST"
+        "POST",
+        "PATCH",
+        "PUT",
+        "DELETE"
       ]
     },
     "__schema6": {

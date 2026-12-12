@@ -188,7 +188,7 @@ export function resolveEntityApiView({
   flowStepRoute: FlowStepRouteContext | null;
 }): EntityApiView {
   const entityRoutes = routes.filter((route) => route.entityRef === entityRef);
-  const writes = entityRoutes.filter((route) => route.method === 'POST');
+  const writes = entityRoutes.filter((route) => route.method !== 'GET');
   const reads = entityRoutes.filter((route) => route.method === 'GET');
   const primary = writes[0] ?? reads[0];
   if (!primary) return { kind: 'none' };

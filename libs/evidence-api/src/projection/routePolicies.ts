@@ -27,6 +27,7 @@ export function applyRoutePolicies(
       policy.auth.scheme !== 'none' &&
       !(route.method === 'GET' && anonymous.has(route.contextRef));
     const idempotencyHeader =
+      !route.domainWrite &&
       route.method === 'POST' &&
       route.shape === 'collection' &&
       !route.uniquenessScope &&
