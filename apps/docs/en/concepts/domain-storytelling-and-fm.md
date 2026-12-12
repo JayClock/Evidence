@@ -78,7 +78,9 @@ Each `stories/*.json` file anchors its local steps to one context with `primaryC
 
 Start with one core contract and its normal flow. Add a pre-contract story when a signing gate becomes explicit, and introduce a support contract when a separate provider and its evidence are known. After one fulfillment sequence closes, give the next phase its own story when it has new external prerequisites, a different cadence, or independent acceptance. Keep the fulfillment window of an open request and revisions or resubmissions toward the same objective together.
 
-Use `prerequisites` to reference completed work through `storyId#stepId` or `alias#stepId`. For an in-flight delegation, use a local `role.evidence` slot step and bind it to a provider story with `inputs` in `journeys/*.json`. A Journey declares `rootStoryId`, `roleBindings`, and optional `prerequisiteOverrides` for alternate entry paths.
+For a fixed earlier phase or a single signing channel, declare `prerequisites` on the story and cite completed evidence with `storyId#stepId` or `alias#stepId`. For in-flight delegation, place a local `role.evidence` slot in the caller and declare the required `inputs` on the provider. A fragment with unbound slots or inputs needs assembly before it can run in acceptance.
+
+Create an explicit journey in `journeys/*.json` to switch channels, delegate work, demonstrate a cross-contract sequence or rehearse multiple instances. Set `rootStoryId`, select channels and rehearsal parameters in `prerequisiteBindings`, and bind reachable slots in `roleBindings`. The `story.md` report groups short stories by context. Only explicit journeys appear in `journeys.md`. A journey containing a breach branch anywhere in its expansion appears under exceptions and remedies, even when it starts from a regular settlement story in a different contract.
 
 Build outward from the core contract. For business review, open with the Journey's act overview and follow its handoff receipts into each short story. Individual stories collapse earlier facts. Bruno executes the dependency order and binds evidence IDs returned by the backend.
 

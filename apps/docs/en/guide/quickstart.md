@@ -84,7 +84,7 @@ Check the files generated inside `examples/commodity-rfp/`:
 | `.evidence/acceptance/evidence-acceptance.json`   | Compiled black-box HTTP acceptance manifest containing request sequences, prerequisites, expected status codes, and value assertions.             |
 | `.evidence/delivery/release/interaction-map.json` | Check which roles can start an inquiry, the possible HAL links for each state and the categories of problem codes.                                |
 | `.evidence/stories/story.md`                      | Read each business step with its `operationId` and HAL relation.                                                                                  |
-| `.evidence/stories/journeys.md`                   | Follow the handoff from inquiry to quotation and order signing.                                                                                   |
+| `.evidence/stories/journeys.md`                   | This example uses a fixed inquiry and quotation prerequisite. See `column-subscription` for explicit journeys.                                    |
 
 ## Step 4: Inspect the Same Order on the Desktop Canvas
 

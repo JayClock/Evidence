@@ -441,11 +441,12 @@ These paths are relative to `.evidence/`.
   `retryable` flag before retrying.
 
 `model/journeys/*.json` contains the authored composition. Its `rootStoryId`,
-`prerequisiteOverrides` and `roleBindings` determine the expanded call sequence.
+`prerequisiteBindings` and `roleBindings` determine the expanded call sequence.
 `stories/story.md` links to the relevant journey steps. `stories/journeys.md`
 shows each handoff, the resolved story instances and the actual operation IDs
-and HAL relations. A story with prerequisites can also be read as a sequence
-without authoring a separate Journey. Both reports are generated and checked
+and HAL relations for explicit journeys only. Journeys containing a breach
+branch are grouped under exceptions and remedies. Fixed prerequisites remain
+part of short-story replay. Both reports are generated and checked
 with the OpenAPI release. Other reports in `stories/` are left alone.
 
 ## Published contract and business topology

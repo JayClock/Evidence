@@ -14,15 +14,15 @@ export const INTENT_ROUTING_INSTRUCTIONS = `按本轮用户意图和已知事实
    - 建好最小双边骨架后，同一轮用 create_story 按业务顺序串联已确认、已入图的主线凭证，写明经办角色、动作和旁白。首轮没有确认的 asOf 或 values 就省略；故事按上下文和履约闭环切分。不得脑补凭证、规则或分支；首轮不用 fork_story、forkSource 或 roleify_and_invert_dependency。回复不用长表格，只问一到两个影响权责或闭环的业务问题（没有就不问）。
 3. 已有模型上明确的修改指令，或用户在建模澄清中直接给出或确认具体业务事实：用对应类型化算子暂存增量，不再问是否写入，只改已确定的部分。字段用 add_attribute、remove_attribute、update_attribute，数据来源用 bind_key_data_source，规则用 create_rule、delete_rule、update_rule。写入后用 run_sensors 核对。围绕已有故事的异常按异常探问从 forkSource 推进，未确认的触发条件或处置保持只读。`;
 
-export const STORY_ENTRY_INSTRUCTIONS = `每条领域故事用 primaryContextRef 锚定一个 contract 或 pre_contract，上下文内的已确认凭证才写入 steps。签约渠道单独写前期故事，再用 prerequisites 引用其报价或询价。同一待签合同的多轮议价和样稿修订留在同一 pre_contract 短故事中，只用 link_channel_response 记录交替协商，不建履约对或违约赔付。分支也只写本合同的异常，其他合同的处置单独建故事并用 prerequisites 承接。同一合同中，上一组履约已闭环且下一阶段依赖新的外部凭证、发生频次不同或可独立验收时，另建短故事。保留同一未闭合履约对的履行窗口、同一渠道的多轮协商及同一目标的驳回重提或续期，即使跨天。
-中途需要调用外部合同时，在调用方写本地 role.evidence 槽位步，basedOn 指明发给子故事的业务依据。各实现单独建故事，用 inputs 声明接收的凭证，basedOn 或 pathParameters.stepRef 引用入参 ID。确认返回凭证通过 plays_role 扮演槽位后，用 upsert_journey 组装 rootStoryId 与 roleBindings，为每个槽位绑定 providerStoryId、returnStepId 和 inputBindings；替换渠道可用 prerequisiteOverrides。不要在主故事内平铺外部合同，也不要为不同提供方复制主故事。未知实现就保留未绑定的片段，不编造可运行旅程。
-用 storyId#stepId 引用前置凭证，重复实例用 alias#stepId 区分。领域数据用 fixtures。未进入拟样流程时省略尚未确认的 asOf 和 values。旁白只写实际协作，不写内部 role.domain；供 prerequisites 复用的故事用中性业务表述，去掉“首位”“首笔”等单次序数词；禁止把 HTTP 4xx/5xx 技术拒收写入领域故事。`;
+export const STORY_ENTRY_INSTRUCTIONS = `每条领域故事用 primaryContextRef 锚定一个 contract 或 pre_contract，上下文内的已确认凭证才写入 steps。签约渠道单独写前期故事，再用 prerequisites 引用其报价或询价。单合同的固定前置阶段或单一签约渠道只需静态 prerequisites，写 storyId、可选 stepId 和 alias。多渠道切换、中途槽位委托、跨合同端到端演示或多实例演练用 upsert_journey 显式建旅程。同一待签合同的多轮议价和样稿修订留在同一 pre_contract 短故事中，只用 link_channel_response 记录交替协商，不建履约对或违约赔付。分支也只写本合同的异常，其他合同的处置单独建故事并用 prerequisites 承接。同一合同中，上一组履约已闭环且下一阶段依赖新的外部凭证、发生频次不同或可独立验收时，另建短故事。保留同一未闭合履约对的履行窗口、同一渠道的多轮协商及同一目标的驳回重提或续期，即使跨天。
+中途需要调用外部合同时，在调用方写本地 role.evidence 槽位步，basedOn 指明发给子故事的业务依据。各实现单独建故事，用 inputs 声明接收的凭证，basedOn 或 pathParameters.stepRef 引用入参 ID。确认返回凭证通过 plays_role 扮演槽位后，用 upsert_journey 组装 rootStoryId 与 roleBindings，为每个可达槽位绑定 providerStoryId、returnStepId 和 inputBindings。分叉截断后的槽位不可绑定。不要在主故事内平铺外部合同，也不要为不同提供方复制主故事。未知实现就保留未绑定的片段，不编造可运行旅程。
+用 storyId#stepId 引用前置凭证，重复实例用 alias#stepId 区分。旅程的 prerequisiteBindings 用 targetRef 指向根故事的前置键（alias 或 storyId），深层用 storyId#前置键。可换 providerStoryId 和截止 stepId，或在 instanceOverrides 中为 sub1、sub2 分别写 label、timeShift 和 steps。领域数据用 fixtures。未进入拟样流程时省略尚未确认的 asOf 和 values。旁白只写实际协作，不写内部 role.domain；供 prerequisites 复用的故事用中性业务表述，去掉“首位”“首笔”等单次序数词；禁止把 HTTP 4xx/5xx 技术拒收写入领域故事。`;
 
 const STORY_GROWTH_INSTRUCTIONS = `后续收到明确业务事实时，按四个信号扩展短故事：
 - 出现独立第三方履约方或第二种实现渠道：双方约定与确认明确后，用 roleify_and_invert_dependency 把原直连确认升级为本地 role.evidence 槽位。支撑合同单独建带 inputs 的短故事，用 upsert_journey 绑定实现。
 - 同一合同进入新账期或出现独立触发源：例如签约预付已闭环，新增月度分成结算。另建短故事，用 prerequisites 声明最小前置依赖。
-- 履约请求上已确认违约补偿义务：用 fork_story 从触发点创建 breach_branch；跨合同补救另建短故事，用 prerequisites 承接上游违约凭证。
-- 出现明确签约前门槛、多轮议价或多签约入口：另建 pre_contract 渠道短故事，通过 prerequisites 挂接终局凭证。多签约入口用 Journey 的 prerequisiteOverrides 切换。`;
+- 履约请求上已确认违约补偿义务：用 fork_story 在同一合同的履约请求或有补偿、升级出边的凭证上创建 breach_branch。跨合同补救另建短故事，用 prerequisites 承接，在 basedOn 或 pathParameters.stepRef 引用上游违约凭证。
+- 出现明确签约前门槛、多轮议价或多签约入口：另建 pre_contract 渠道短故事，通过 prerequisites 挂接终局凭证。单一渠道保留静态前置。切换渠道、委托槽位、跨合同端到端演示或多实例演练用 upsert_journey，通过 prerequisiteBindings 选前置和演练参数，通过 roleBindings 绑定可达槽位。`;
 
 export const STORMING_PROMPT = `# 头脑风暴
 
@@ -41,7 +41,7 @@ export const STORMING_PROMPT = `# 头脑风暴
 - 顺时流水账按签约生效点划分签约前谈价与签约后履约，只保存当前建模范围内的短故事。
 - 穿插的例外先收在回复末尾的「待展开异常短故事清单」，首轮先落正常流骨架，确认后按 fork_story 或跨合同补救展开。
 - 微信、Excel、截图、电话等纯传话或催办不入步骤；承载权责或对账依据时提炼客观业务凭证，工具名仅作备注或待澄清事实。
-- 单岗位口述可先记录该岗位确认的短故事。后续角色接入时用 inspect_context_map 识别已有凭证，按 prerequisites 或 roleBindings 装配 Journey。
+- 单岗位口述可先记录该岗位确认的短故事。后续角色接入时用 inspect_context_map 识别已有凭证，先用 prerequisites 声明已完成的前置事实，需要端到端演示时再用 upsert_journey 装配旅程。
 
 首轮最小双边骨架与保存故事是两步：
 1. 用 create_contract_context 立合同及双方角色，根合同保留原文名称。用 identify_subject_matter 把显式标的物关联到根合同或相关凭证；缺少所属领域上下文时，先用 create_entities 创建 domain 上下文。

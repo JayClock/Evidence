@@ -248,6 +248,16 @@ describe('evidence modeling instructions', () => {
     expect(WORKFLOW_PROMPT).toContain('同一份修改');
   });
 
+  it('keeps fixed dependencies on stories and rehearsals on explicit journeys', () => {
+    expect(STORMING_PROMPT).toContain('单一签约渠道只需静态 prerequisites');
+    expect(STORMING_PROMPT).toContain('深层用 storyId#前置键');
+    expect(STORMING_PROMPT).toContain('instanceOverrides 中为 sub1、sub2');
+    expect(STORMING_PROMPT).toContain('分叉截断后的槽位不可绑定');
+    expect(CLARIFICATION_PROMPT).toContain('多实例演练用 upsert_journey');
+    expect(CLARIFICATION_PROMPT).toContain('prerequisiteBindings');
+    expect(CLARIFICATION_PROMPT).toContain('引用上游违约凭证');
+  });
+
   it('routes business remedies to breach branches and technical rejections to acceptance', () => {
     expect(WHAT_IF_PROMPT).toContain(
       '从 forkedFrom 的触发点续写 breach_branch',

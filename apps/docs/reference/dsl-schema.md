@@ -89,14 +89,21 @@ Evidence 使用语言无关的 JSON AST 描述履约模型，规则语言固定�
 
 ## 5. 领域故事（`stories/*.json`）
 
-- `primaryContextRef` 指向一个合同或前期上下文。本地步骤的 `workObjectRef` 必须归属该上下文。`breach_branch` 同样受此约束，并通过 `forkedFrom` 在本上下文内分叉。
+- `primaryContextRef` 指向一个合同或前期上下文。本地步骤的 `workObjectRef` 必须归属该上下文。
+- `breach_branch` 只能在同一合同内分叉。`forkedFrom.stepId` 须指向履约请求，或有 `breach_compensation`、`escalation` 出边的凭证。角色槽位不能作为锚点。若填写 `forkedFrom.asOf`，它应在父故事锚点和分支第一步之间，允许相等。时钟平移后仍须满足该约束。
+- 同一实例到分叉点为止。要同时演练正常完成与违约，请使用独立别名。跨合同补救用 `primary` 故事承接，在本地步骤的 `basedOn` 或 `pathParameters.stepRef` 中引用每个上游违约分支的可达凭证。
 - `prerequisites` 填写 `{ storyId, stepId?, alias? }`。锚点限制前置重放的范围，别名隔离重复实例。用 `storyId#stepId` 或 `alias#stepId` 引用前置凭证。
 - 中途委托时，用本地 `role.evidence` 作为槽位。履行故事通过 `inputs: [{ id, entityRef }]` 声明入参，并在 `basedOn` 或 `pathParameters.stepRef` 引用入参 ID。
 - `fixtures` 为演练预置领域参与方。`values`、`asOf` 和 `expect` 描述业务样本与成功响应，不用来定义技术拒收。
 
 ## 6. 组合旅程（`journeys/*.json`）
 
-旅程指定 `rootStoryId`。`roleBindings` 的每项声明 `slotStepRef`、`providerStoryId`、`returnStepId` 和 `inputBindings`，把履行故事的入参绑定到已有前序事实。返回凭证必须扮演槽位角色。可选 `alias` 隔离重复调用；`prerequisiteOverrides` 按根故事的前置别名或故事 ID 替换前置故事，并保留原有引用前缀。`evidence story --flow <id>` 可查看故事或旅程；未绑定的片段不会导出独立验收流。
+旅程指定 `rootStoryId`，可声明两类绑定。
+
+- `prerequisiteBindings` 的 `targetRef` 写根故事的前置键（优先 `alias`，否则用 `storyId`），或用 `storyId#前置键` 选择深层故事的前置。每项至少指定 `providerStoryId`、`stepId`、`instanceOverrides` 中的一项，分别用于切换提供方、调整截止步骤和配置演练。替换保留引用前缀。不能重复绑定同一个目标，也不能改写 `forkedFrom`。
+- `roleBindings` 的每项声明 `slotStepRef`、`providerStoryId`、`returnStepId` 和 `inputBindings`，把履行故事的入参绑定到已有前序事实。返回凭证必须通过 `plays_role` 扮演槽位角色。可选 `alias` 隔离重复调用。必须绑定所有可达槽位，不能绑定分叉点之后被截断的槽位。
+
+`evidence story --flow <id>` 可查看故事或旅程。未绑定的片段不会导出独立验收流。
 
 ## 延伸阅读
 

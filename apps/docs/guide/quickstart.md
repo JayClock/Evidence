@@ -84,7 +84,7 @@ pnpm evidence export --workspace examples/commodity-rfp --verify
 | `.evidence/acceptance/evidence-acceptance.json`   | 编译后的 HTTP 黑盒验收清单，包含请求序列、前置步骤、状态码及金额断言。                            |
 | `.evidence/delivery/release/interaction-map.json` | 查看哪些角色能发起询价、各状态可出现的 HAL 链接和错误码分类。                                     |
 | `.evidence/stories/story.md`                      | 逐步核对业务故事及其对应的 `operationId` 和 HAL 关系。                                            |
-| `.evidence/stories/journeys.md`                   | 按旅程图跟踪询价、报价到订单签约的交接过程。                                                      |
+| `.evidence/stories/journeys.md`                   | 本例使用固定的询价报价前置，未单独声明旅程。可在专栏订阅示例查看分幕旅程。                        |
 
 ## 第四步：在桌面端画布中直观核对
 

@@ -78,7 +78,9 @@ Evidence 把**领域故事法**与**履约建模法（Fulfillment Modeling，简
 
 从核心合同的一条正常流起步。出现明确的签约门槛后补签约前故事，出现独立履约方及其凭证后补支撑合同。上一组履约闭环后，下一阶段若有新的外部前置依赖、发生频次不同或可以独立验收，就另建故事。同一未闭合请求的履行窗口、同一目标的重提或续期保留在一起。
 
-用 `prerequisites` 引用已完成的前置工作，凭证使用 `storyId#stepId` 或 `alias#stepId`。中途委托使用本地 `role.evidence` 槽位步，由带 `inputs` 的支撑故事承接。在 `journeys/*.json` 用 `rootStoryId` 和 `roleBindings` 装配旅程，多个签约入口可用 `prerequisiteOverrides` 切换。
+固定的前置阶段或单一签约渠道只需在短故事中声明 `prerequisites`。用 `storyId#stepId` 或 `alias#stepId` 引用已完成的凭证。中途委托时，调用方留出本地 `role.evidence` 槽位，支撑故事用 `inputs` 声明所需的凭证。带有未绑定槽位或入参的片段需要装配后才能独立验收。
+
+切换渠道、绑定中途委托、跨合同演示或多实例演练时，在 `journeys/*.json` 中显式创建旅程。用 `rootStoryId` 指定起点，`prerequisiteBindings` 选择前置渠道和实例参数，`roleBindings` 绑定可达槽位。`story.md` 按上下文展示短故事，`journeys.md` 只收录显式旅程。展开后含有违约分支的旅程归入「异常与补救旅程」，即使起点是另一份合同的正常结算故事。
 
 建模从核心合同向外扩展。与业务方核对时，先读旅程的分幕总览，沿交接凭证进入各幕查看细节。单条故事折叠前置已达成事实。Bruno 按依赖顺序执行并绑定后端实际生成的凭证 ID。
 

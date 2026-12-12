@@ -89,14 +89,21 @@ Rules can declare `counterexamples` with `id`, `title`, `storyId`, `atStepId`, a
 
 ## 5. Domain Stories (`stories/*.json`)
 
-- `primaryContextRef` identifies a single contract or pre-contract context. Every local `workObjectRef` must belong to it. The same restriction applies to `breach_branch`; `forkedFrom` anchors a branch in its own context.
+- `primaryContextRef` identifies a single contract or pre-contract context. Every local `workObjectRef` must belong to it.
+- A `breach_branch` must fork within the same contract. Anchor `forkedFrom.stepId` to a fulfillment request or evidence with an outgoing `breach_compensation` or `escalation` reference. Role slots cannot be anchors. An optional `forkedFrom.asOf` must fall between the parent anchor and the first branch step, inclusively, including after clock shifts.
+- A fork cuts off that instance at the anchor. Use separate aliases to rehearse both normal completion and breach. For cross-contract recovery, use a `primary` story and cite reachable evidence from each upstream breach branch in a local `basedOn` or `pathParameters.stepRef`.
 - `prerequisites` contains `{ storyId, stepId?, alias? }`. A step anchor limits replay to a prefix; an alias isolates another instance. Use `storyId#stepId` or `alias#stepId` for preceding evidence.
 - Use a local `role.evidence` as a delegation slot. A provider declares `inputs: [{ id, entityRef }]` and references the input ID in `basedOn` or `pathParameters.stepRef`.
 - `fixtures` seed Domain participants before replay. `values`, `asOf`, and `expect` describe the business example and successful response; they do not define technical rejections.
 
 ## 6. Journeys (`journeys/*.json`)
 
-A journey names a `rootStoryId`. Each `roleBindings` entry identifies `slotStepRef`, `providerStoryId`, `returnStepId`, and an `inputBindings` map from input IDs to preceding facts. The returned evidence must play the slot's role. An optional `alias` isolates the provider instance. `prerequisiteOverrides` replaces a root prerequisite by its alias or story ID; references keep their original prefix. Use `evidence story --flow <id>` to inspect either type. Unbound fragments do not export standalone acceptance flows.
+A journey names a `rootStoryId` and supports two kinds of bindings.
+
+- In `prerequisiteBindings`, set `targetRef` to the root prerequisite key (`alias` if present, otherwise `storyId`) or `storyId#key` for a nested story. Specify at least one of `providerStoryId` to switch providers, `stepId` to set the cutoff, and `instanceOverrides` to configure the rehearsal. Replacements preserve the reference prefix. Duplicate targets and changes to `forkedFrom` are invalid.
+- Each `roleBindings` entry identifies `slotStepRef`, `providerStoryId`, `returnStepId`, and an `inputBindings` map from input IDs to preceding facts. The returned evidence must play the slot's role via `plays_role`. An optional `alias` isolates the provider instance. Bind every reachable slot and omit slots beyond a fork cutoff.
+
+Use `evidence story --flow <id>` to inspect a story or journey. Unbound fragments do not export standalone acceptance flows.
 
 ## Related Reading
 

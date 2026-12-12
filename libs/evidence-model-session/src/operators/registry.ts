@@ -704,7 +704,7 @@ const definitions = [
     name: 'upsert_journey',
     label: '保存组合旅程',
     description:
-      '用 rootStoryId、roleBindings 和可选 prerequisiteOverrides 组合既有短故事。为每个角色槽位指定履行故事、返回步骤与入参来源；返回凭证必须通过 plays_role 扮演该槽位。',
+      '用 rootStoryId 装配端到端旅程。prerequisiteBindings 的 targetRef 填根故事前置键或 storyId#前置键，可指定 providerStoryId、截止 stepId 和 instanceOverrides 演练参数。roleBindings 只绑定可达槽位，返回凭证必须通过 plays_role 扮演该槽位。',
     inputSchema: z.strictObject({ journey: DomainJourneyASTSchema }),
     apply: (draft, { journey }) => {
       const created = !draft.journeys.some(({ id }) => id === journey.id);
@@ -726,7 +726,7 @@ const definitions = [
     name: 'fork_story',
     label: '创建故事分支',
     description:
-      '从父故事分叉违约处置。继承截至锚点的业务事实，跨合同凭证用 prerequisites 声明，分支凭证写入 steps。',
+      '从同一合同的履约请求或有违约补偿、争议升级出边的凭证分叉。继承截至锚点的业务事实，分支凭证写入 steps。跨合同补救另建故事，引用上游违约凭证。',
     inputSchema: DomainStoryASTSyntaxSchema.omit({
       type: true,
       kind: true,
