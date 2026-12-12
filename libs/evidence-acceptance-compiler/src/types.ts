@@ -41,6 +41,7 @@ export interface AcceptanceStep extends HypermediaRequirements {
   stepKind?: 'domain_read' | 'domain_write' | 'aggregate_read';
   ifMatchFrom?: string;
   staleIfMatch?: true;
+  singletonLocation?: true;
   seedFallbackPath?: string;
   instanceLabel?: string;
   ref: string;

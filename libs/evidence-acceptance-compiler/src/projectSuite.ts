@@ -356,7 +356,7 @@ export function projectAcceptanceTests(
       ),
       ...(includeDerivedNegative
         ? deriveHttpFlows(
-            business,
+            [...business, ...standalone.map((entry) => entry.flow)],
             routes,
             execution.acceptance,
             skippedDerivations,

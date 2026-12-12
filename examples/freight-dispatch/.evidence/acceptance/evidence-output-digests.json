@@ -1489,7 +1489,7 @@
   "collection.bru": "54fd929464cc4e4f6107a7c8f412c40791b6b6291ddb700cc71649249d92b9b2",
   "environments/test.bru": "14171d9a51cf094646ad4c9d5d1ff06862f8bd3ba4ea82f492e62849b4be8ab8",
   "evidence-acceptance.json": "98bbb51f2b803fdd138c1cfcba7f1ef62b1180f851e2b7d8b5ba2fc476c819fc",
-  "index/manifest.json": "224657a18b82fd191bd3391b3101ce30deeabe244286f9814539d01242833910",
+  "index/manifest.json": "9dc1d5c473865ea46540c5b3ac7b029e6fb20d58e40831cdbee585e49d9a4116",
   "index/slices/confirmConfirmationCargoSignoff.json": "402a9f4a524cc9fe58941f89848a16a64cfbc9f3e2fed9fc000b2088cc1d72eb",
   "index/slices/confirmConfirmationDispatch.json": "37c86e323ead7c89736de581b0414713bc8f28454f7e92de3c8c7c3168699170",
   "index/slices/confirmConfirmationFreightPayment.json": "deace358f4e5a8783e80a0332cb6a7fa911657a9d3e77fc852f6b00d29195912",

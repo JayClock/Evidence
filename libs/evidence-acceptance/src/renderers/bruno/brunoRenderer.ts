@@ -302,8 +302,11 @@ export function renderBruno(
         variables.set(name, variable);
         return pair(variable, responseExpression(path, step.ref));
       });
+      // Bruno's declarative variable evaluator lacks res.getHeader. Read the
+      // wire value in the response script so If-Match retains the quotes.
+      const after: string[] = [];
       if (flow.steps[stepIndex + 1]?.conditionalGet)
-        captures.push(pair('conditional_etag', 'res.getHeader("etag")'));
+        after.push('bru.setVar("conditional_etag", res.getHeader("etag"));');
       if (
         (step.stepKind === 'domain_write' ||
           step.stepKind === 'aggregate_read') &&
@@ -311,7 +314,7 @@ export function renderBruno(
       ) {
         const version = `etag_${flowIndex + 1}_${stepIndex + 1}`;
         versions.set(step.ref, version);
-        captures.push(pair(version, 'res.getHeader("etag")'));
+        after.push(`bru.setVar("${version}", res.getHeader("etag"));`);
       }
       const match = step.staleIfMatch
         ? '"stale"'
@@ -457,7 +460,12 @@ export function renderBruno(
           ...(clockHeader && clock ? [pair(clockHeader, `{{${clock}}}`)] : []),
         ],
         ...(hasBody && { body: { json: literal(step.inputs, step.ref, 2) } }),
-        ...(script.length && { script: { req: script.join('\n') } }),
+        ...((script.length || after.length) && {
+          script: {
+            ...(script.length && { req: script.join('\n') }),
+            ...(after.length && { res: after.join('\n') }),
+          },
+        }),
         ...(captures.length && { vars: { res: captures } }),
         ...checks(
           step,

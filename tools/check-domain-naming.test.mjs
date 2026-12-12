@@ -41,7 +41,7 @@ function fixture(t) {
     for (let i = 1; i <= count; i++) write(name, i, buyer);
   };
   for (const [name, count] of [
-    ['column-subscription', 62],
+    ['column-subscription', 64],
     ['commodity-rfp', 27],
     ['venue-booking-cancellation', 18],
     ['saas-usage-billing', 19],
@@ -71,11 +71,11 @@ test('checks all teaching workspaces and supports selecting a single workspace',
   const { run } = fixture(t);
   const result = run();
   assert.equal(result.status, 0, result.stderr);
-  assert.equal(result.stdout, 'PASS: 308 entities verified\n');
+  assert.equal(result.stdout, 'PASS: 310 entities verified\n');
   assert.equal(result.stderr, '');
   const scoped = run('--workspace', 'examples/column-subscription');
   assert.equal(scoped.status, 0, scoped.stderr);
-  assert.equal(scoped.stdout, 'PASS: 62 entities verified\n');
+  assert.equal(scoped.stdout, 'PASS: 64 entities verified\n');
   const revision = run('--workspace', 'examples/workflows/order-evolution/v2');
   assert.equal(revision.status, 0, revision.stderr);
   assert.equal(revision.stdout, 'PASS: 11 entities verified\n');

@@ -32,6 +32,7 @@ interface Slice {
     expectedStatus: number;
   };
   refs: {
+    write?: { routeId: string; operation: string; schemas: string[] };
     post: { routeId: string; operation: string; schemas: string[] };
     get: { routeId: string; operation: string; schemas: string[] } | null;
     rules: { id: string; file: string }[];
@@ -430,17 +431,22 @@ it.each([
     const authored = projection.flows.filter(
       ({ origin }) => origin === 'authored',
     );
-    const expectedPostIds = new Set(
+    const expectedWriteIds = new Set(
       authored.flatMap(({ steps }) =>
         steps
-          .filter(({ route }) => route.method === 'POST')
+          .filter(({ route }) => route.method !== 'GET')
           .map(({ route }) => route.id),
       ),
     );
     const slices = slicesOf(files);
-    expect(slices.map(({ refs }) => refs.post.routeId).sort()).toEqual(
-      [...expectedPostIds].sort(),
-    );
+    expect(
+      slices.map(({ refs }) => (refs.write ?? refs.post).routeId).sort(),
+    ).toEqual([...expectedWriteIds].sort());
+    if (entries.some((entry) => entry.sliceKey === 'updateThingColumn'))
+      expect(
+        entries.find((entry) => entry.sliceKey === 'signContractSubscription')
+          ?.dependsOn,
+      ).toContain('updateThingColumn');
     let inPlaceCount = 0;
     for (const { bruno: slice, introducedIn, refs } of slices) {
       expect(slice.prefixFiles).toHaveLength(introducedIn.stepSeq);
@@ -456,7 +462,9 @@ it.each([
       ]) {
         expect(bruno[`${candidate.folder}/folder.bru`]).toBeDefined();
         const flow = projection.flows.find(({ id }) => id === candidate.id)!;
-        expect(flow.steps.at(-1)?.route.id).toBe(refs.post.routeId);
+        expect(flow.steps.at(-1)?.route.id).toBe(
+          (refs.write ?? refs.post).routeId,
+        );
       }
       for (const candidate of slice.inPlaceDerived) {
         expect(candidate.sourceFlowId).toBe(introducedIn.flowId);

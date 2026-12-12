@@ -40,7 +40,6 @@ export function protocolContract(
     nativeOnlyChecks: [
       'idempotency.replay',
       'idempotency.conflict',
-      'cache.conditional_get',
       'concurrency.singleton_race',
     ],
     credentials:
@@ -114,7 +113,7 @@ export function protocolContract(
       atomicity:
         'Commit evidence and the resulting parent requestState together, enforcing any singleton slot atomically. Failed checks and capability calls leave no partial writes.',
       contextBoundaries:
-        'Treat domain contexts as read-only. Signing does not write back to the channel. Use topology.json to identify business seams without changing public addresses.',
+        'Business flows only read domain resources. Domain stories use selected aggregate writes with the latest strong ETag in If-Match after root creation. Signing does not write back to the channel. Use topology.json to identify business seams without changing public addresses.',
       httpCaching:
         'Follow the GET operation’s OpenAPI headers. Never use public caching for role-scoped or state-dependent navigation; authorize before checking If-None-Match.',
       flowIsolation:

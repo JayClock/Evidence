@@ -90,7 +90,9 @@ export function renderAcceptanceSuite(
         indexContext?.delivery?.routes ??
         projection.flows.flatMap(({ steps }) => steps.map(({ route }) => route))
       )
-        .filter(({ cacheContract }) => cacheContract)
+        .filter(
+          ({ method, cacheContract }) => method === 'GET' && cacheContract,
+        )
         .map(({ path, cacheContract }) => [path, cacheContract]),
     ),
   });

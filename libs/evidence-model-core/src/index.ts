@@ -1,3 +1,8 @@
+export {
+  rawSegmentOf,
+  pluralSegmentOf,
+  aggregateCollectionName,
+} from './model/domainSegments.js';
 export { aggregateTree, type AggregateNode } from './model/aggregateTree.js';
 export {
   sliceDocumentByContext,

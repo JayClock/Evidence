@@ -30,6 +30,27 @@ export function validateDomainStories(
         'A writable participant needs a unique path to a declared domain root.',
         entity.id,
       );
+  for (const [i, entity] of document.entities.entries()) {
+    if (entity.category !== 'participant' || !entity.roleRefs) continue;
+    const root = paths.get(entity.id)?.[0];
+    for (const [j, role] of entity.roleRefs.entries()) {
+      const players = document.relationships.filter(
+        (edge) => edge.kind === 'plays_role' && edge.targetRef === role,
+      );
+      if (
+        root &&
+        players.length &&
+        !players.some((edge) => edge.sourceRef === root)
+      )
+        addIssue(
+          ctx,
+          'entity.roleRefs.foreign',
+          ['entities', i, 'roleRefs', j],
+          'An owner role must be played by this aggregate root.',
+          entity.id,
+        );
+    }
+  }
   const domainIds = new Set<string>();
   for (const [i, story] of (document.domainStories ?? []).entries()) {
     const path = ['domainStories', i];

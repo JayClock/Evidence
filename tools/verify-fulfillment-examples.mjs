@@ -76,7 +76,20 @@ async function verifyWorkspace(example) {
       `Stale story report: ${storyFile}. Refresh with evidence story --workspace ${root} --export`,
     );
   const sync = await run(...exportArgs);
-  return `${check.stdout}${check.stderr}${sync.stdout}${sync.stderr}`;
+  let output = `${check.stdout}${check.stderr}${sync.stdout}${sync.stderr}`;
+  if (['multi-channel-retail', 'column-subscription'].includes(example)) {
+    for (const args of [
+      ['tools/examples/check-domain-stubs.mjs', example],
+      [`${root}/reference-server/server.spec.mjs`],
+    ]) {
+      const result = await execute(process.execPath, args, {
+        cwd,
+        maxBuffer: 16 * 1024 * 1024,
+      });
+      output += result.stdout + result.stderr;
+    }
+  }
+  return output;
 }
 
 async function verifyIngestion() {

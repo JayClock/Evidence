@@ -1,5 +1,9 @@
 import { evaluateCelExpression } from '@evidence/cel';
-import { aggregateTree, createDomainGraph } from '@evidence/model-core';
+import {
+  aggregateCollectionName,
+  aggregateTree,
+  createDomainGraph,
+} from '@evidence/model-core';
 import {
   compactCanonicalJson,
   digestBytes,
@@ -8,8 +12,8 @@ import {
   type DomainOperation,
   type RuleAST,
 } from '@evidence/schema';
+import { childShape } from '../delivery/routeAddressing.js';
 import { fieldFor } from '../delivery/fieldOrigin.js';
-import { pluralSegmentOf } from '../delivery/segments.js';
 
 type Values = Record<string, unknown>;
 export interface AggregateCommand {
@@ -59,6 +63,13 @@ export function createAggregateRuntime(
 ) {
   const nodes = aggregateTree(model);
   const graph = createDomainGraph(model);
+  const singleton = new Set(
+    [...nodes.values()].flatMap(({ entity, parentRef }) =>
+      parentRef && childShape(graph, parentRef, entity.id) === 'singleton'
+        ? [entity.id]
+        : [],
+    ),
+  );
   const store = new Map<string, Aggregate>();
   let serial = 0;
   const keyOf = (ref: string, id: string) => JSON.stringify([ref, id]);
@@ -74,20 +85,24 @@ export function createAggregateRuntime(
     `"${digestBytes(compactCanonicalJson({ version, root }))}"`;
   function snapshot(root: Instance) {
     const all = new Map<Instance, Values>();
+    const parents = new Map<Instance, Instance>();
     function visit(instance: Instance) {
       const value: Values = { ...instance.values };
       all.set(instance, value);
       for (const child of nodes.values())
         if (child.parentRef === instance.entityRef) {
-          const name = pluralSegmentOf(child.entity.key).replaceAll('-', '_');
+          const name = aggregateCollectionName(child.entity.key);
           value[name] = instance.children
             .filter((item) => item.entityRef === child.entity.id)
-            .map(visit);
+            .map((child) => {
+              parents.set(child, instance);
+              return visit(child);
+            });
         }
       return value;
     }
     visit(root);
-    return all;
+    return { all, parents };
   }
   function execute(command: AggregateCommand): AggregateResult {
     const { operation, entityRef, address, actingRoleRef, actor, ifMatch } =
@@ -142,7 +157,9 @@ export function createAggregateRuntime(
       create &&
       (node.parentRef
         ? target?.children.some(
-            (item) => item.id === id && item.entityRef === entityRef,
+            (item) =>
+              item.entityRef === entityRef &&
+              (singleton.has(entityRef) || item.id === id),
           )
         : store.has(keyOf(entityRef, id)))
     )
@@ -184,7 +201,7 @@ export function createAggregateRuntime(
     const applies = (
       rule: RuleAST,
       subject: Instance,
-      all: Map<Instance, Values>,
+      { all, parents }: ReturnType<typeof snapshot>,
     ) => {
       const activation: Values = { previous, next, operation };
       for (const [alias, binding] of Object.entries(rule.bindings)) {
@@ -192,11 +209,15 @@ export function createAggregateRuntime(
         const matches = [...all]
           .filter(([record]) => record.entityRef === binding.ref)
           .map(([, v]) => v);
+        // Resolve an ancestor on this branch before considering sibling instances.
+        let ancestor: Instance | undefined = subject;
+        while (ancestor && ancestor.entityRef !== binding.ref)
+          ancestor = parents.get(ancestor);
         activation[alias] =
           binding.cardinality === 'many'
             ? matches
-            : binding.ref === subject.entityRef
-              ? all.get(subject)
+            : ancestor
+              ? all.get(ancestor)
               : (matches[0] ?? null);
       }
       try {
@@ -231,7 +252,7 @@ export function createAggregateRuntime(
     const removeRoot = operation === 'delete' && !parent;
     if (!removeRoot) {
       const all = snapshot(root);
-      for (const subject of all.keys())
+      for (const subject of all.all.keys())
         for (const rule of model.rules)
           if (
             rule.trigger?.event === 'on_write' &&
@@ -256,5 +277,44 @@ export function createAggregateRuntime(
       version,
     };
   }
-  return { execute };
+  function list(entityRef: string, address: readonly string[]) {
+    const node = nodes.get(entityRef);
+    if (!node || address.length !== node.path.length - 1) return undefined;
+    const copy = (item: Instance) => ({
+      instanceId: item.id,
+      values: structuredClone(item.values),
+    });
+    if (!address.length)
+      return [...store.values()].flatMap(({ root }) =>
+        root.entityRef === entityRef ? [copy(root)] : [],
+      );
+    let parent = store.get(keyOf(node.rootRef, address[0]!))?.root;
+    for (let i = 1; i < address.length; i++)
+      parent = parent?.children.find(
+        (child) => child.entityRef === node.path[i] && child.id === address[i],
+      );
+    return parent?.children
+      .filter((child) => child.entityRef === entityRef)
+      .map(copy);
+  }
+  // A singleton's URI names its slot. Commands still address the concrete
+  // instance, including implicit parents of deeper collection resources.
+  function resolveAddress(
+    entityRef: string,
+    ids: ReadonlyMap<string, string>,
+    parentOnly: boolean,
+  ) {
+    const path = nodes.get(entityRef)?.path;
+    if (!path) return [];
+    const address: string[] = [];
+    for (const ref of parentOnly ? path.slice(0, -1) : path) {
+      const id =
+        ids.get(ref) ??
+        (singleton.has(ref) ? list(ref, address)?.[0]?.instanceId : undefined);
+      if (!id) return [];
+      address.push(id);
+    }
+    return address;
+  }
+  return { execute, list, resolveAddress };
 }

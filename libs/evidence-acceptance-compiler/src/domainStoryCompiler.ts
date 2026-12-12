@@ -1,5 +1,9 @@
 import { rehearseAggregate } from '@evidence/fulfillment';
-import type { AggregateStory, DomainModelDocument } from '@evidence/schema';
+import {
+  equalJsonData,
+  type AggregateStory,
+  type DomainModelDocument,
+} from '@evidence/schema';
 import type { DeliveryRoute } from '@evidence/api/delivery';
 import { compilerFail } from './storyCompiler.js';
 import type { AcceptanceFlow, AcceptanceStep } from './types.js';
@@ -44,7 +48,7 @@ export function compileDomainStory(
       const refs = [
         step.parentStepRef,
         step.targetStepRef,
-        ifMatchStepId,
+        trace[index]!.previousStepId,
       ].flatMap((id) => (id ? [ref(id)] : []));
       return {
         ref: ref(step.id),
@@ -65,6 +69,8 @@ export function compileDomainStory(
         inputs: step.values ?? {},
         assertions: { ...assertions, ...step.expect },
         captures: create ? { [variable(step.id)]: '$.id' } : {},
+        ...(create &&
+          route.shape === 'singleton' && { singletonLocation: true }),
         ...(create && { requiresLocation: true, generatedId: result.id }),
         ...(ifMatchStepId && { ifMatchFrom: ref(ifMatchStepId) }),
         ...(represented && { responseSchemaRef: schemaOf(route.entityKey) }),
@@ -95,50 +101,86 @@ export function prependDomainStories(
   const prefix = prerequisites.flatMap(({ flow }) =>
     structuredClone(flow.steps),
   );
-  const matched = new Map<string, AcceptanceStep>();
+  // Match the final representation of each live instance, within its own
+  // parent, so two columns with different chapters cannot exchange IDs.
+  const created = prerequisites.flatMap(({ story, trace }) =>
+    trace.flatMap((event) => {
+      if (event.step.operation !== 'create') return [];
+      const ref = (id: string) => `${story.id}#${id}`;
+      const final = trace.findLast(
+        (item) =>
+          item === event ||
+          (item.step.operation !== 'create' &&
+            item.ancestors.at(-1) === event.step.id),
+      )!;
+      if (final.step.operation === 'delete') return [];
+      const latest = trace.findLast(
+        (item) => item.root === event.root && item.step.operation !== 'read',
+      )!;
+      return [
+        {
+          step: prefix.find((item) => item.ref === ref(event.step.id))!,
+          values: final.result.values,
+          latest: ref(latest.step.id),
+          ancestors: event.ancestors.map(ref),
+          storyId: story.id,
+        },
+      ];
+    }),
+  );
+  const matched = new Map<string, (typeof created)[number]>();
   for (const seed of flow.domainSeeds) {
-    const creates = prefix.filter(
-      (step) => step.route.entityRef === seed.entityRef && step.generatedId,
+    const parents = seed.dependsOn.flatMap(
+      (ref) => matched.get(ref)?.step.ref ?? [],
     );
-    if (!creates.length) continue;
-    const create =
-      creates.length === 1
-        ? creates[0]
-        : creates.find((step) =>
-            Object.entries(step.inputs).every(
-              ([key, value]) => value === seed.values[key],
+    const candidates = created.filter(
+      (item) =>
+        item.step.route.entityRef === seed.entityRef &&
+        parents.every((parent) => item.ancestors.includes(parent)),
+    );
+    if (!candidates.length) continue;
+    const options =
+      candidates.length === 1
+        ? candidates
+        : candidates.filter((item) =>
+            Object.entries(seed.values).every(
+              ([key, value]) =>
+                key === 'id' || equalJsonData(value, item.values[key]),
             ),
           );
-    if (!create)
+    if (options.length !== 1)
       return compilerFail(seed.ref, 'Ambiguous domain story fixture');
-    matched.set(seed.ref, create);
+    const selected = options[0]!;
+    matched.set(seed.ref, selected);
     if (typeof seed.values.id === 'string') {
-      const old = create.generatedId!;
+      const old = selected.step.generatedId!;
       for (const step of prefix)
-        if (step.assertions['$["id"]'] === old)
+        if (
+          step.ref.startsWith(`${selected.storyId}#`) &&
+          step.assertions['$["id"]'] === old
+        )
           step.assertions['$["id"]'] = seed.values.id;
-      create.generatedId = seed.values.id;
+      selected.step.generatedId = seed.values.id;
     }
   }
   for (const read of flow.steps) {
+    const source = matched.get(read.ref);
     if (
       read.stepKind !== 'domain_read' ||
       read.navigation.kind !== 'entry' ||
-      !matched.has(read.ref)
+      !source
     )
       continue;
     read.seedFallbackPath = read.navigation.path;
     read.navigation.path = read.route.path;
+    read.parameters = { ...source.step.parameters };
     for (const [, name] of read.route.path.matchAll(/\{([^{}]+)\}/g)) {
-      const create = [...matched.values()].find(
-        (item) =>
-          item.route.entityRef === read.route.parameterEntityRefs[name!],
-      );
-      if (!create)
+      if (read.route.parameterEntityRefs[name!] === source.step.route.entityRef)
+        read.parameters[name!] = Object.keys(source.step.captures)[0]!;
+      if (!read.parameters[name!])
         return compilerFail(read.ref, 'Incomplete domain story prerequisite');
-      read.parameters[name!] = Object.keys(create.captures)[0]!;
     }
-    read.dependencies = [...read.dependencies, prefix.at(-1)!.ref];
+    read.dependencies = [...new Set([...read.dependencies, source.latest])];
   }
   flow.steps.unshift(...prefix);
 }

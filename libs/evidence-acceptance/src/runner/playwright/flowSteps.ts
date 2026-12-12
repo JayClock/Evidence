@@ -693,7 +693,10 @@ export function createFlowExecutor(
             id !== '..';
           const matchesLocation =
             validId &&
-            id === decodeURIComponent(location.pathname.split('/').at(-1)!);
+            (step.singletonLocation
+              ? location.pathname === response.url.pathname
+              : id ===
+                decodeURIComponent(location.pathname.split('/').at(-1)!));
           const matchesSelf =
             self !== undefined &&
             !self.templated &&

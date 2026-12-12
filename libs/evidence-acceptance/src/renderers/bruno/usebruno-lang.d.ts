@@ -19,7 +19,7 @@ declare module '@usebruno/lang' {
     http: { method: string; url: string; body: 'none' | 'json'; auth: 'none' };
     headers: Pair[];
     body?: { json: string };
-    script?: { req: string };
+    script?: { req?: string; res?: string };
     vars?: { res: Pair[] };
     assertions: Pair[];
     tests?: string;

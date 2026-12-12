@@ -19,6 +19,8 @@ import {
   inspectAttributeSources,
   sourceProviderRefs,
 } from '../keyData/attributeSources.js';
+import { aggregateTree } from '../model/aggregateTree.js';
+import { aggregateCollectionName } from '../model/domainSegments.js';
 import type { ModelAdvisory } from './lintRules.js';
 
 /**
@@ -260,6 +262,7 @@ export const analyzeTraceability = (
     model.entities.map((entity) => [entity.id, entity] as const),
   );
   const rules = new Map(model.rules.map((rule) => [rule.id, rule] as const));
+  const aggregateNodes = [...aggregateTree(model).values()];
   const accessesByRule = new Map<string, readonly AttributeAccess[]>();
   const errors: string[] = [];
 
@@ -285,7 +288,15 @@ export const analyzeTraceability = (
     for (const access of accesses) {
       const declared = attributesOf(entities.get(access.entityRef));
 
-      if (!declared.has(access.attribute)) {
+      const collection =
+        (rule.trigger?.event === 'before_write' ||
+          rule.trigger?.event === 'on_write') &&
+        aggregateNodes.some(
+          ({ entity, parentRef }) =>
+            parentRef === access.entityRef &&
+            aggregateCollectionName(entity.key) === access.attribute,
+        );
+      if (!declared.has(access.attribute) && !collection) {
         errors.push(
           `${rule.id}: CEL binding '${access.binding}' reads unknown attribute '${attributePath(access.entityRef, access.attribute)}'`,
         );

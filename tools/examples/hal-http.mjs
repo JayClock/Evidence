@@ -62,17 +62,20 @@ export function httpSurface(workspace, contexts) {
   const local = new Set();
   for (const { file } of manifest.slices) {
     const { refs, runtime } = read(file);
-    const entrance = operationRoute(refs.post);
+    const write = refs.write ?? refs.post;
+    const entrance = operationRoute(write);
     const detail = refs.get && operationRoute(refs.get);
-    entrance.postRoles = runtime.allowedRoles;
+    entrance[`${write.operation.split('#/')[1]}Roles`] = runtime.allowedRoles;
     if (detail) detail.getRoles = runtime.readAllowedRoles;
     if (!contexts || contexts.includes(runtime.contextRef)) {
       local.add(entrance.path);
       if (detail) local.add(detail.path);
     }
   }
-  for (const { refs, allowedRoles } of manifest.domainResources.routes)
-    operationRoute(refs).getRoles = allowedRoles;
+  for (const { refs, allowedRoles } of manifest.domainResources.routes) {
+    const route = operationRoute(refs);
+    route.getRoles = allowedRoles;
+  }
   // Contextual reads and lists have the read policy of their address root.
   for (const route of routes) {
     const prefix = `/${route.path.split('/')[1]}/{`;
@@ -112,7 +115,9 @@ export function httpSurface(workspace, contexts) {
     }
     const methods = [
       ...(operations.get ? ['GET', 'HEAD'] : []),
-      ...(operations.post ? ['POST'] : []),
+      ...['POST', 'PATCH', 'PUT', 'DELETE'].filter(
+        (method) => operations[method.toLowerCase()],
+      ),
       'OPTIONS',
     ];
     res.setHeader('Allow', methods.join(', '));

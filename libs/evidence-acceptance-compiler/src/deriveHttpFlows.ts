@@ -134,7 +134,9 @@ export function deriveHttpFlows(
             });
         }
         if (
-          (options.verifyConditionalGet || step.stepKind === 'domain_read') &&
+          (options.verifyConditionalGet ||
+            step.stepKind === 'domain_read' ||
+            step.stepKind === 'aggregate_read') &&
           step.route.cacheContract?.supportsEtag
         )
           add('cache.conditional_get', step, prefixLength, {
@@ -147,16 +149,27 @@ export function deriveHttpFlows(
         Object.keys(route.parameterEntityRefs).length > 0 &&
         source.dependencies.some((ref) => !seeds.has(ref));
       if (route.method === 'GET') {
-        readChecks(source, index, owned);
+        readChecks(
+          source,
+          index,
+          owned && source.stepKind !== 'aggregate_read',
+        );
         if (
-          source.stepKind === 'domain_read' &&
+          (source.stepKind === 'domain_read' ||
+            source.stepKind === 'aggregate_read') &&
           source.navigation.kind === 'entry'
         ) {
           add('resource.missing', source, index, {
             status: 404,
             navigation: {
               kind: 'entry',
-              path: source.navigation.path.replace(/[^/]+$/, '__missing__'),
+              path:
+                source.stepKind === 'aggregate_read'
+                  ? source.navigation.path.replace(
+                      /\{[^{}]+\}(?=[^{}]*$)/,
+                      '__missing__',
+                    )
+                  : source.navigation.path.replace(/[^/]+$/, '__missing__'),
             },
           });
           const methods = routes
@@ -169,7 +182,7 @@ export function deriveHttpFlows(
           const disabled =
             methods.length === 1
               ? 'POST'
-              : (['PATCH', 'PUT', 'DELETE'] as const).find(
+              : (['PATCH', 'PUT', 'DELETE', 'POST'] as const).find(
                   (method) => !methods.includes(method),
                 );
           if (disabled && !methods.includes(disabled))
@@ -185,6 +198,7 @@ export function deriveHttpFlows(
         }
         continue;
       }
+      if (source.stepKind === 'domain_write') continue;
       if (route.requiresAuth === true) {
         add('auth.unauthenticated', source, index, {
           omitAuth: true,

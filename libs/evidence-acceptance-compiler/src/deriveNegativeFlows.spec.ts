@@ -58,7 +58,8 @@ it('derives each structural rejection with a causal prefix, stable identity and 
     }),
   );
   const flows = projection.flows.filter(
-    ({ tier, derivation }) =>
+    ({ tier, derivation, steps }) =>
+      steps.at(-1)?.stepKind !== 'domain_write' &&
       tier === 'derived_negative' &&
       ![
         'auth.unauthenticated',
@@ -92,7 +93,14 @@ it('derives each structural rejection with a causal prefix, stable identity and 
       parent.domainSeeds.map(({ ref }) => ref),
     );
     expect(flow.steps.slice(0, -1).map(({ ref }) => ref)).toEqual(
-      parent.steps.slice(0, flow.steps.length - 1).map(({ ref }) => ref),
+      parent.steps
+        .filter(
+          (step) =>
+            step.stepKind !== 'domain_write' &&
+            step.stepKind !== 'aggregate_read',
+        )
+        .slice(0, flow.steps.length - 1)
+        .map(({ ref }) => ref),
     );
     expect(final.navigation).toEqual({ kind: 'entry', path: final.route.path });
     expect(final.captures).toEqual({});

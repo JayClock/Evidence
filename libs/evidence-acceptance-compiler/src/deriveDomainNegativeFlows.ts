@@ -77,6 +77,7 @@ export function deriveDomainNegativeFlows(
               ifMatchFrom,
               generatedId: undefined,
               requiresLocation: undefined,
+              singletonLocation: undefined,
               responseSchemaRef: undefined,
               captures: {},
               requiredLinkRels: [],

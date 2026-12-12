@@ -73,9 +73,17 @@ export function checks(
       'test("Generated ID matches Location and self", function () {',
       '  const id = res.body?.id;',
       '  expect(id).to.be.a("string").and.not.empty;',
-      '  const resourceId = href => decodeURIComponent(href.split(/[?#]/)[0].split("/").pop());',
-      '  expect(resourceId(res.getHeader("location"))).to.equal(id);',
-      '  expect(resourceId(res.body._links.self.href)).to.equal(id);',
+      ...(step.singletonLocation
+        ? [
+            '  const path = href => href.replace(/^https?:[/][/][^/]+/i, "").split(/[?#]/)[0];',
+            '  expect(path(res.getHeader("location"))).to.equal(path(req.getUrl()));',
+            '  expect(path(res.body._links.self.href)).to.equal(path(req.getUrl()));',
+          ]
+        : [
+            '  const resourceId = href => decodeURIComponent(href.split(/[?#]/)[0].split("/").pop());',
+            '  expect(resourceId(res.getHeader("location"))).to.equal(id);',
+            '  expect(resourceId(res.body._links.self.href)).to.equal(id);',
+          ]),
       '});',
     );
   }

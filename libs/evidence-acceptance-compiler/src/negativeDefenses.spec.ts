@@ -75,7 +75,7 @@ it('groups compiled rejections by their effective HTTP route', async () => {
     new Set(
       entries.flatMap(([, cases]) => cases?.map(({ status }) => status) ?? []),
     ),
-  ).toEqual(new Set([304, 401, 403, 404, 405, 422, 409]));
+  ).toEqual(new Set([304, 401, 403, 404, 405, 412, 422, 409]));
   for (const [routeId, cases] of entries) {
     const method = routes.find(({ id }) => id === routeId)?.method;
     expect(method).toBeDefined();
@@ -110,7 +110,7 @@ it('groups compiled rejections by their effective HTTP route', async () => {
 it('keeps draft contract readiness independent of story compilation and requires a 400 on every POST', async () => {
   const { document } = await example();
   const { routes, openapi } = buildDelivery(document);
-  const draft = { ...document, stories: [], journeys: [] };
+  const draft = { ...document, stories: [], domainStories: [], journeys: [] };
   expect(negativeDefensesOf(draft, routes, openapi)).toEqual({});
   expect(fuzzReadinessOf(openapi).ready).toBe(true);
   const post = Object.values(openapi.paths).find(({ post }) => post)?.post;

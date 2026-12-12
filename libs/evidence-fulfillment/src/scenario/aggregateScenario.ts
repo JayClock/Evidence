@@ -47,6 +47,7 @@ export function rehearseAggregate(
       result,
       root,
       ancestors: from?.ids ?? [],
+      previousStepId: version?.stepId,
       ifMatchStepId: command.ifMatch ? version?.stepId : undefined,
     };
   });

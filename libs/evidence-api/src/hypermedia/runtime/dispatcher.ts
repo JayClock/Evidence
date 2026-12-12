@@ -190,6 +190,17 @@ export function createHttpDispatcher({
       };
     if (!match) return fail(405, 'route.methodNotAllowed');
     const [{ route, parameterNames }, parameters] = match;
+    const domainAddress = (parentOnly: boolean) =>
+      aggregates.resolveAddress(
+        route.entityRef,
+        new Map(
+          parameterNames.map((name) => [
+            route.parameterEntityRefs[name]!,
+            decodeURIComponent(String(parameters[name])),
+          ]),
+        ),
+        parentOnly,
+      );
     const allowed = allowedCallerRoleRefs(route);
     if (allowed.length && (!role || !allowed.includes(role)))
       return fail(403, 'role.forbidden');
@@ -211,9 +222,7 @@ export function createHttpDispatcher({
                 : 'delete';
       let address: string[];
       try {
-        address = parameterNames.map((name) =>
-          decodeURIComponent(String(parameters[name])),
-        );
+        address = domainAddress(operation === 'create');
       } catch {
         return fail(422, 'input.invalid');
       }
@@ -313,8 +322,20 @@ export function createHttpDispatcher({
     if (!isTimestampText(asOf))
       return fail(422, 'input.invalid', 'Invalid business clock');
     if (!domainContexts.has(route.contextRef)) runtime.advanceClock(asOf);
+    let live: ReturnType<typeof aggregates.list>;
+    if (
+      domainContexts.has(route.contextRef) &&
+      route.method === 'GET' &&
+      route.responseShape === 'collection'
+    ) {
+      try {
+        live = aggregates.list(route.entityRef, domainAddress(true));
+      } catch {
+        return fail(422, 'input.invalid');
+      }
+    }
     const parents: FactInstance[] = [];
-    for (const name of parameterNames) {
+    for (const name of live ? [] : parameterNames) {
       const capture = parameters[name];
       if (typeof capture !== 'string') return fail(422, 'input.invalid');
       let id: string;
@@ -344,7 +365,7 @@ export function createHttpDispatcher({
             .some((a) => a.instanceId === p.instanceId),
       );
     const address = segmentsById.get(route.id) ?? addressSegments(route);
-    for (const { parent, prefix } of singletons) {
+    for (const { parent, prefix } of live ? [] : singletons) {
       if (
         prefix.length >= address.length ||
         !prefix.every((segment, i) => segment === address[i])
@@ -409,25 +430,48 @@ export function createHttpDispatcher({
         : contractIndex
           ? route.id.replace(/^route\.(?:read|list)-from-/, 'route.sign-from-')
           : undefined;
-      const matches = runtime
-        .instances()
-        .filter(
-          (f) =>
-            f.entityRef === route.entityRef &&
-            within(f) &&
-            (!creationRouteId ||
-              !('creationRouteId' in f) ||
-              f.creationRouteId === creationRouteId) &&
-            (route.responseShape === 'collection' ||
-              !parents.some(
-                (p) =>
-                  p.entityRef === route.entityRef &&
-                  p.instanceId !== f.instanceId,
-              )),
-        );
+      const matches = (
+        live && parameterNames.length ? [] : runtime.instances()
+      ).filter(
+        (f) =>
+          f.entityRef === route.entityRef &&
+          within(f) &&
+          (!creationRouteId ||
+            !('creationRouteId' in f) ||
+            f.creationRouteId === creationRouteId) &&
+          (route.responseShape === 'collection' ||
+            !parents.some(
+              (p) =>
+                p.entityRef === route.entityRef &&
+                p.instanceId !== f.instanceId,
+            )),
+      );
       if (route.responseShape === 'collection') {
         const pagination = route.pagination;
-        const sorted = matches.toSorted((a, b) =>
+        const items = [
+          ...matches.map((fact) => ({
+            instanceId: fact.instanceId,
+            render: () =>
+              contractIndex
+                ? indexEntry(fact)
+                : summaryOf(route, {
+                    id: fact.instanceId,
+                    ...representation(fact, detail ?? route),
+                  }),
+          })),
+          ...(live ?? []).map(({ instanceId, values }) => ({
+            instanceId,
+            render: () =>
+              summaryOf(route, {
+                ...values,
+                _links: halSelf(
+                  `${request.path.split('?')[0]}/${encodeURIComponent(instanceId)}`,
+                  policy,
+                ),
+              }),
+          })),
+        ];
+        const sorted = items.toSorted((a, b) =>
           a.instanceId < b.instanceId
             ? -1
             : a.instanceId === b.instanceId
@@ -435,7 +479,7 @@ export function createHttpDispatcher({
               : 1,
         );
         const embed = (
-          facts: readonly FactInstance[],
+          facts: typeof items,
           page: {
             total?: number;
             offset?: number;
@@ -451,18 +495,11 @@ export function createHttpDispatcher({
             }),
             ...page,
             _embedded: {
-              [route.collectionRel!]: facts.map((fact) =>
-                contractIndex
-                  ? indexEntry(fact)
-                  : summaryOf(route, {
-                      id: fact.instanceId,
-                      ...representation(fact, detail ?? route),
-                    }),
-              ),
+              [route.collectionRel!]: facts.map((fact) => fact.render()),
             },
           });
         if (!pagination || pagination.style === 'none')
-          return embed(matches, { total: matches.length });
+          return embed(items, { total: items.length });
         const query = new URLSearchParams(request.path.split('?')[1]);
         const integer = (name: string, fallback: number) => {
           const raw = query.get(name);
@@ -484,7 +521,7 @@ export function createHttpDispatcher({
           if (!Number.isSafeInteger(offset))
             return fail(400, 'request.malformed');
           return embed(sorted.slice(offset, offset + limit), {
-            total: matches.length,
+            total: items.length,
             limit,
             offset,
           });

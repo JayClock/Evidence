@@ -127,7 +127,7 @@ export function negativeDefensesOf(
   execution?: AcceptanceExecutionPolicy,
 ): Readonly<Partial<Record<string, readonly RouteNegativeCase[]>>> {
   if (
-    !document.stories.length ||
+    (!document.stories.length && !document.domainStories?.length) ||
     !routes.some(({ method }) => method === 'POST')
   )
     return {};

@@ -413,7 +413,7 @@
   "collection.bru": "54fd929464cc4e4f6107a7c8f412c40791b6b6291ddb700cc71649249d92b9b2",
   "environments/test.bru": "8d5bdbc42b56e29bfe73b5033c735d5f505d8cb74255c26c171696296ef9c61d",
   "evidence-acceptance.json": "ce8f04fb93c74df4316fb95b0028f6798c37cf928dd6651a58ec06013e2b211c",
-  "index/manifest.json": "90603a99aef94b3ed5dcd489fd38fca7234251747e36814c6a157e4760a5c167",
+  "index/manifest.json": "f81add4512dba0010d7b4d619780dce8ecc56d353a341df060babc7bd912750e",
   "index/slices/confirmConfirmationAchievement.json": "75df258b15bd45528fb8dc63db574c983a03565c9d73889418e6a44d3e775760",
   "index/slices/confirmConfirmationAnnualTarget.json": "726b3b36e8707c03dcd59788ffd8e158d8cecd5d1a758fa05e63d44926aea029",
   "index/slices/confirmConfirmationQuarterLock.json": "edb63db730c53bd53234a4269bacea2f32fa49ef863b546320ad56ea82ff4041",

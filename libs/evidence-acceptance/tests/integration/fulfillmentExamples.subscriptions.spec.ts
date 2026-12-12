@@ -104,9 +104,19 @@ it('seeds the publishing aggregate before crediting the originating transfer rec
       ]),
     );
   }
-  expect(paid.steps.find((step) => step.route.method === 'POST')!.ref).toBe(
-    'subscribe-core#subscribe-1',
-  );
+  expect(paid.steps.slice(0, 5).map((step) => step.route.method)).toEqual([
+    'POST',
+    'POST',
+    'POST',
+    'PATCH',
+    'GET',
+  ]);
+  expect(paid.steps[4]!.dependencies).toContain('column-lifecycle#publish');
+  expect(paid.steps[5]!.seedFallbackPath).toBe(publisher!.path);
+  expect(
+    paid.steps.find((step) => !step.stepKind && step.route.method === 'POST')!
+      .ref,
+  ).toBe('subscribe-core#subscribe-1');
   const transfer = step(
     paid,
     'subscribe-core/@payment-proof-slot/third-party-pay#transfer',

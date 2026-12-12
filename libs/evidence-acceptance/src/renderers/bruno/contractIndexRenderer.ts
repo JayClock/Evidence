@@ -396,7 +396,9 @@ function buildContractIndex(
           .filter(({ flow }) => {
             const step = flow.steps.at(-1)!;
             return (
-              step.stepKind === 'domain_read' && step.route.path === route.path
+              (step.stepKind === 'domain_read' ||
+                step.stepKind === 'aggregate_read') &&
+              step.route.path === route.path
             );
           })
           .map(describeDerived),

@@ -28,7 +28,7 @@ export async function runScopedStubFixture(
   );
   const stubs = await startContractStubs(contracts, flow);
   const writes = sliceFlow(flow, (step) => step.contextRef === scope)
-    .steps.filter(({ route }) => route.method === 'POST')
+    .steps.filter(({ route }) => route.method !== 'GET')
     .map((step) => ({
       step,
       segments: step.route.path.split('/'),
@@ -45,15 +45,18 @@ export async function runScopedStubFixture(
       if (
         suite.execution.auth.scheme === 'bearer' &&
         headers.get('authorization')?.startsWith('Bearer fixture-')
-      )
+      ) {
+        headers.set('x-evidence-actor', 'fixture-primary');
         headers.set(
           'x-evidence-role',
           headers.get('authorization')!.slice('Bearer fixture-'.length),
         );
-      if (req.method === 'POST') {
+      }
+      if (req.method !== 'GET') {
         const match = writes.findIndex(
           ({ step, segments: template }, index) =>
             index >= cursor &&
+            step.route.method === req.method &&
             step.contextRef === context &&
             template.length === segments.length + 1 &&
             template
@@ -71,7 +74,9 @@ export async function runScopedStubFixture(
           method: req.method,
           headers,
           redirect: 'manual',
-          ...(req.method === 'POST' && { body: await text(req) }),
+          ...(['POST', 'PUT', 'PATCH'].includes(req.method!) && {
+            body: await text(req),
+          }),
         },
       );
       res

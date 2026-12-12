@@ -923,7 +923,7 @@
   "collection.bru": "54fd929464cc4e4f6107a7c8f412c40791b6b6291ddb700cc71649249d92b9b2",
   "environments/test.bru": "4347f3ee051e975f16761bf76941fd3ae5ab83983327bd7a3a994ac0784f3ec3",
   "evidence-acceptance.json": "2d9cff0e0e5738ab5074d0772b4da90cdfc588af9543cbaae2260a5879993081",
-  "index/manifest.json": "33bdb08eb00a8a9139f2b85b11fbeaa89ba7287ff0cb3c43222d8f2fef5adc04",
+  "index/manifest.json": "e6e3fbb85e68bb744c1f993cc99c36ed58305b0201041472df59d2a3a0c49d09",
   "index/slices/confirmConfirmationClaimIntake.json": "5eafef3bfa8f041d018a5f6efb4f427f6f433d0a653d8e02d6248ac7f98edfb3",
   "index/slices/confirmConfirmationDecision.json": "fdce3f56ad10612fe0223ba3a2530a4419ff2618136209c0c53a8ac8e3dec403",
   "index/slices/confirmConfirmationIncidentRegistration.json": "11ff5023fcfab6ad6bf7575f1a5b3908289e0778f01c1243e17c115da35e75e6",

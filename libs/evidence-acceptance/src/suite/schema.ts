@@ -148,6 +148,7 @@ const manifest = z.strictObject({
                   .optional(),
                 ifMatchFrom: name.optional(),
                 staleIfMatch: z.literal(true).optional(),
+                singletonLocation: z.literal(true).optional(),
                 seedFallbackPath: entryPath.optional(),
                 expectedAllow: z.array(name).optional(),
                 instanceLabel: name.optional(),

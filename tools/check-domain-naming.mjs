@@ -13,7 +13,7 @@ const root = fileURLToPath(new URL('..', import.meta.url));
 const examples = join(root, 'examples');
 // Use full paths relative to examples/, including for nested workflow revisions.
 const counts = new Map([
-  ['column-subscription', 62],
+  ['column-subscription', 64],
   ['commodity-rfp', 27],
   ['venue-booking-cancellation', 18],
   ['saas-usage-billing', 19],
