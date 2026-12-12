@@ -173,21 +173,23 @@ it('seeds the publishing aggregate before crediting the originating transfer rec
   ).toBe(true);
 });
 
-it('branches after membership activation and refunds only the original payment during the cooling period', async () => {
+it('closes renewal after membership activation and refunds only the original payment during the cooling period', async () => {
   const { document, snapshot, flow, flows, evaluate } = await loadExample(
     'video-vip-membership',
   );
   const purchase = flow('purchase-and-activate');
   const renewal = flow('renew-membership');
-  const fork = flow('cooling-off-refund');
+  const refundFlow = flow('cooling-off-refund');
+  expect(refundFlow.storyKind).toBe('primary');
+  expect(refundFlow.parentFlowId).toBeUndefined();
   const activation = step(purchase, 'activation-core#activated');
   const prefix = purchase.steps.slice(
     0,
     purchase.steps.indexOf(activation) + 1,
   );
-  expect(fork.steps.slice(0, prefix.length).map(({ ref }) => ref)).toEqual(
-    prefix.map(({ ref }) => ref),
-  );
+  expect(
+    refundFlow.steps.slice(0, prefix.length).map(({ ref }) => ref),
+  ).toEqual(prefix.map(({ ref }) => ref));
   expect(document.relationships).toEqual(
     expect.arrayContaining([
       expect.objectContaining({
@@ -240,7 +242,7 @@ it('branches after membership activation and refunds only the original payment d
     plan_code: join.inputs.plan_code,
   });
   const payment = step(
-    fork,
+    refundFlow,
     'activation-core/@debit-proof/first-auto-debit#paid',
   );
   const nextPayment = step(
@@ -292,7 +294,7 @@ it('branches after membership activation and refunds only the original payment d
     '$["paid_minor"]': nextPayment.assertions['$["paid_minor"]'],
   });
   const authorization = step(purchase, 'auto-renewal-enrollment#enabled');
-  const closure = step(fork, 'stop-auto-renewal#stopped');
+  const closure = step(refundFlow, 'stop-auto-renewal#stopped');
   expect(closure.assertions['$["authorization_id"]']).toBe(
     authorization.generatedId,
   );
@@ -341,7 +343,8 @@ it('branches after membership activation and refunds only the original payment d
     assertions: { '$.capabilityRef.errorCode': 'CHANNEL_TIMEOUT' },
   });
   expect(
-    fork.steps.findLast(({ route }) => route.method === 'POST')?.assertions,
+    refundFlow.steps.findLast(({ route }) => route.method === 'POST')
+      ?.assertions,
   ).toMatchObject({
     '$["original_transaction_id"]': payment.assertions['$["transaction_id"]'],
     '$["refunded_minor"]': 3000,
