@@ -52,6 +52,14 @@ export async function createSuiteDrift(
     expectedStatus: number,
     read: boolean,
   ): readonly DriftIssue[] | undefined => {
+    // A disabled method deliberately has no OpenAPI operation. The runner
+    // checks the problem body and Allow against the effective methods.
+    if (
+      step.expectedAllow &&
+      expectedStatus === 405 &&
+      response.statusCode === 405
+    )
+      return [];
     let operation = compiled.get(
       JSON.stringify([step.responseSchemaRef, expectedStatus]),
     );

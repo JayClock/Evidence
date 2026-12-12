@@ -57,16 +57,30 @@ export function renderAcceptanceSuite(
   // always agree, including the order of keys in rendered request bodies.
   const text = compactCanonicalJson(snapshot);
   const parsed = parseSuite(text);
-  // Multi-request assertions run only in the native runner; never export a misleading single request.
+  // Replay and races still need the native runner. Bruno uses two ordered GETs.
   const brunoProjection = {
     ...parsed,
-    flows: parsed.flows.filter(
-      ({ steps }) =>
-        !steps.some(
-          (step) =>
-            step.conditionalGet || step.idempotencyMode || step.raceCount,
+    flows: parsed.flows
+      .filter(
+        ({ steps }) =>
+          !steps.some((step) => step.idempotencyMode || step.raceCount),
+      )
+      .map((flow) => ({
+        ...flow,
+        steps: flow.steps.flatMap((step) =>
+          step.conditionalGet
+            ? [
+                {
+                  ...step,
+                  ref: `${step.ref}#initial`,
+                  conditionalGet: undefined,
+                  status: 200,
+                },
+                step,
+              ]
+            : [step],
         ),
-    ),
+      })),
   };
   const brunoFiles = renderBruno(brunoProjection, {
     delivery: indexContext?.delivery,

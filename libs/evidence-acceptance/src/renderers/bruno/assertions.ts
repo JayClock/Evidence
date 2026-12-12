@@ -15,6 +15,18 @@ export function checks(
   ];
   const asserted = new Set<string>();
   const tests: string[] = [];
+  if (step.expectedAllow)
+    tests.push(
+      'test("Allow lists available methods", function () {',
+      '  const methods = (res.getHeader("allow") || "").split(",").map(method => method.trim());',
+      `  expect(methods).to.include.members(${JSON.stringify(step.expectedAllow)});`,
+      `  expect(methods).not.to.include(${JSON.stringify(step.route.method)});`,
+      '});',
+    );
+  if (step.conditionalGet)
+    tests.push(
+      'test("304 has no representation", function () { expect([undefined, null, ""]).to.include(res.body); });',
+    );
   if (step.status >= 400 || [200, 201, 202].includes(step.status)) {
     tests.push(
       'test("Response media type", function () {',

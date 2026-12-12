@@ -130,7 +130,7 @@ export async function startContractStubs(
           : 'input.invalid'
         : undefined;
       const role = req.header('x-evidence-role') ?? '';
-      if (debug && route.requiresAuth && !role)
+      if (route.requiresAuth && !role)
         return problem(http, 401, 'auth.unauthenticated');
       const body = route.method === 'POST' ? context.request.requestBody : {};
       const candidates = flow.steps.filter(

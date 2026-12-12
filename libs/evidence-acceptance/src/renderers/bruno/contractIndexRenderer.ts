@@ -374,6 +374,31 @@ function buildContractIndex(
     routes: domain.routes.map((route) => ({
       routeId: route.id,
       refs: { operation: operationOf(route)?.refs.operation ?? null },
+      bruno: {
+        reads: authored.flatMap(({ flow, requestPaths }) =>
+          flow.steps.flatMap((step, i) =>
+            routeKey(step.route) === routeKey(route)
+              ? [
+                  {
+                    flowId: flow.id,
+                    file: requestPaths[i],
+                    command: brunoCommand(requestPaths.slice(0, i + 1), {
+                      bail: true,
+                    }),
+                  },
+                ]
+              : [],
+          ),
+        ),
+        checks: derived
+          .filter(({ flow }) => {
+            const step = flow.steps.at(-1)!;
+            return (
+              step.stepKind === 'domain_read' && step.route.path === route.path
+            );
+          })
+          .map(describeDerived),
+      },
       allowedRoles: allowedCallerRoleRefs(route),
       outgoingLinks: outgoingFor(
         new Set([routeKey(route)]),

@@ -44,7 +44,7 @@ it('exports two complete subscription rehearsals with their own Bruno clocks and
       body.includes(`name: ${label} · ${alias}#subscribe-1`),
     );
     const clock = request?.match(
-      /^ {2}x-evidence-asof: \{\{(asOf_\d+)\}\}$/mu,
+      /^ {2}x-evidence-asof: \{\{(asOf(?:_\d+)?)\}\}$/mu,
     )?.[1];
     expect(clock).toBeDefined();
     expect(bruToEnvJsonV2(files['environments/test.bru']!)).toMatchObject({

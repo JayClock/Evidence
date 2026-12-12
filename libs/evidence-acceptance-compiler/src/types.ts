@@ -37,6 +37,7 @@ export interface AsyncPollSpec extends Readonly<HypermediaRequirements> {
 }
 
 export interface AcceptanceStep extends HypermediaRequirements {
+  expectedAllow?: string[];
   stepKind?: 'domain_read';
   instanceLabel?: string;
   ref: string;
@@ -82,6 +83,8 @@ export interface DomainSeed {
 }
 
 export const negativeDerivationRules = [
+  'resource.missing',
+  'method.notAllowed',
   'auth.forbidden_role',
   'auth.unauthenticated',
   'auth.foreign_instance',

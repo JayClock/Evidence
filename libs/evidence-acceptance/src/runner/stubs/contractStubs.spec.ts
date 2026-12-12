@@ -124,7 +124,7 @@ it('handles unscripted HTTP commands in causal order and rechecks guards, roles 
             body: '{}',
           })
         ).status,
-      ).toBe(403);
+      ).toBe(401);
       for (const [type, body] of [
         ['application/json', '{'],
         ['text/plain', '{}'],

@@ -104,7 +104,9 @@ it('seeds the publishing aggregate before crediting the originating transfer rec
       ]),
     );
   }
-  expect(paid.steps[0]!.ref).toBe('subscribe-core#subscribe-1');
+  expect(paid.steps.find((step) => step.route.method === 'POST')!.ref).toBe(
+    'subscribe-core#subscribe-1',
+  );
   const transfer = step(
     paid,
     'subscribe-core/@payment-proof-slot/third-party-pay#transfer',
@@ -547,15 +549,23 @@ it('preloads nested domain details into each local HTTP stub', async () => {
   const stubs = await startContractStubs(contracts, paid);
   try {
     const address = (path: string) => stubs.address(publishing.id, path, '');
-    const response = await fetch(address(chapter.path!));
+    const headers = {
+      'x-evidence-role': paid.steps.find((step) => step.ref === chapter.ref)!
+        .actingRoleRef,
+    };
+    expect((await fetch(address(chapter.path!))).status).toBe(401);
+    const response = await fetch(address(chapter.path!), { headers });
     expect(response.status).toBe(200);
     expect(await response.json()).toMatchObject({
       id: chapter.values.id,
       _links: { self: { href: chapter.path } },
     });
     expect(
-      (await fetch(address(chapter.path!.replace('publisher-main', 'other'))))
-        .status,
+      (
+        await fetch(address(chapter.path!.replace('publisher-main', 'other')), {
+          headers,
+        })
+      ).status,
     ).toBe(404);
   } finally {
     await stubs.close();

@@ -134,7 +134,7 @@ export function deriveHttpFlows(
             });
         }
         if (
-          options.verifyConditionalGet &&
+          (options.verifyConditionalGet || step.stepKind === 'domain_read') &&
           step.route.cacheContract?.supportsEtag
         )
           add('cache.conditional_get', step, prefixLength, {
@@ -148,6 +148,35 @@ export function deriveHttpFlows(
         source.dependencies.some((ref) => !seeds.has(ref));
       if (route.method === 'GET') {
         readChecks(source, index, owned);
+        if (
+          source.stepKind === 'domain_read' &&
+          source.navigation.kind === 'entry'
+        ) {
+          add('resource.missing', source, index, {
+            status: 404,
+            navigation: {
+              kind: 'entry',
+              path: source.navigation.path.replace(/[^/]+$/, '__missing__'),
+            },
+          });
+          const methods = routes
+            .filter(
+              (candidate) =>
+                candidate.contextRef === route.contextRef &&
+                candidate.path === route.path,
+            )
+            .map((candidate) => candidate.method);
+          if (!methods.includes('POST'))
+            add('method.notAllowed', source, index, {
+              route: { ...route, method: 'POST' },
+              status: 405,
+              expectedAllow: methods,
+              assertions: {
+                '$.status': 405,
+                '$.code': 'route.methodNotAllowed',
+              },
+            });
+        }
         continue;
       }
       if (route.requiresAuth === true) {

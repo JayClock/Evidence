@@ -26,12 +26,16 @@ it('signs the same renovation contract from a revised design, a standalone packa
     path: '/houses/house-18',
     values: { id: 'house-18' },
   });
-  expect(custom.steps[0]).toBe(brief);
+  expect(custom.steps[0]).toMatchObject({
+    stepKind: 'domain_read',
+    ref: house!.ref,
+  });
+  expect(custom.steps[1]).toBe(brief);
   expect(brief.route).toMatchObject({
     path: '/houses/{houseId}/design-briefs',
     itemPath: '/design-briefs/{briefId}',
   });
-  expect(house!.captures[brief.parameters.houseId!]).toBe('$.id');
+  expect(custom.steps[0]!.captures[brief.parameters.houseId!]).toBe('$.id');
   expect(
     snapshot.routes.find(({ path }) => path === '/houses/{houseId}'),
   ).toMatchObject({
@@ -70,7 +74,7 @@ it('signs the same renovation contract from a revised design, a standalone packa
     'alternative-design',
   ).flows[0]!;
   expect(alternative.domainSeeds).toEqual(custom.domainSeeds);
-  expect(alternative.steps[0]!.ref).toBe(brief.ref);
+  expect(alternative.steps[1]!.ref).toBe(brief.ref);
   const proposals = custom.steps.filter(
     ({ route }) =>
       route.purpose === 'propose' &&
@@ -327,14 +331,14 @@ it('carries actual unloading time through signoff, settlement and invoicing in b
   ).toBe(85000);
 });
 
-it('executes the first anchored business request with a static seed capture', async () => {
+it('executes the first anchored business request with a preflight response capture', async () => {
   const { document, snapshot, flow } = await loadExample('home-renovation');
   const custom = flow('custom-design');
   const [house] = custom.domainSeeds;
   const domainRead = snapshot.routes.find(
     ({ id }) => id === `route.read.${house!.entityRef}`,
   )!;
-  const [brief] = custom.steps;
+  const [preflight, brief] = custom.steps;
   const contracts = await loadStubContracts(
     renovation,
     [...new Set([domainRead.contextRef, brief!.contextRef])],
@@ -344,6 +348,7 @@ it('executes the first anchored business request with a static seed capture', as
   try {
     const response = await fetch(
       stubs.address(domainRead.contextRef, house!.path!, ''),
+      { headers: { 'x-evidence-role': preflight!.actingRoleRef } },
     );
     expect(response.status).toBe(200);
     expect(await response.json()).toMatchObject({

@@ -82,6 +82,7 @@ const manifest = z.strictObject({
     responseSchemas: z.record(z.string(), data).optional(),
     networkCoverage: z
       .object({
+        domainRead: networkLayerCoverage.optional(),
         transition: networkLayerCoverage,
         breach: networkLayerCoverage,
       })
@@ -141,6 +142,8 @@ const manifest = z.strictObject({
             .array(
               z.strictObject({
                 ref: z.string().min(1),
+                stepKind: z.literal('domain_read').optional(),
+                expectedAllow: z.array(name).optional(),
                 instanceLabel: name.optional(),
                 contextRef: name,
 
@@ -259,6 +262,9 @@ export function parseSuite(text: string): SuiteProjection {
         captures.set(capture, -1);
       }
     }
+    // A preflight supersedes the local seed with the same reference.
+    for (const step of steps)
+      if (step.stepKind === 'domain_read') seen.delete(step.ref);
     const indexes = new Map(steps.map(({ ref }, index) => [ref, index]));
     for (const [index, step] of steps.entries()) {
       for (const capture of Object.keys(step.captures)) {
@@ -303,6 +309,7 @@ export function parseSuite(text: string): SuiteProjection {
       if (
         modes.length > 1 ||
         (step.omitAuth &&
+          step.route.requiresAuth !== false &&
           (step.actorSlot ||
             step.status !== 401 ||
             modes.length ||

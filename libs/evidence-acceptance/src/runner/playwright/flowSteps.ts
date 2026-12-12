@@ -161,7 +161,12 @@ export function createFlowExecutor(
       ) &&
       (read ||
         publicPathOf(url) ===
-          expandPath(step.route.path, variables(step.parameters)))
+          expandPath(
+            step.navigation.kind === 'entry'
+              ? step.navigation.path
+              : step.route.path,
+            variables(step.parameters),
+          ))
     );
   }
   function routeAddress(url: URL, owner: string) {
@@ -222,7 +227,7 @@ export function createFlowExecutor(
     const clockHeader = options.execution.acceptance.clockHeader;
     const identity = localStub
       ? {
-          ...((!options.interactive || !step.omitAuth) && {
+          ...(!step.omitAuth && {
             'x-evidence-role': step.actingRoleRef,
           }),
           'x-evidence-asof': options.asOf ?? clock,
@@ -510,7 +515,9 @@ export function createFlowExecutor(
   function dependenciesPassed(step: SuiteStep) {
     return step.dependencies.every(
       (ref) =>
-        succeeded.has(ref) || flow.domainSeeds.some((seed) => seed.ref === ref),
+        succeeded.has(ref) ||
+        (!flow.steps.some((step) => step.ref === ref) &&
+          flow.domainSeeds.some((seed) => seed.ref === ref)),
     );
   }
 
@@ -624,6 +631,26 @@ export function createFlowExecutor(
         observed = response;
         url = response.url.href;
         status = response.status;
+        if (
+          step.stepKind === 'domain_read' &&
+          status === 404 &&
+          step.status === 200
+        )
+          failureDetails = `Domain preflight failed: missing fixture ${step.ref} at ${address.pathname}`;
+        if (step.expectedAllow) {
+          const methods =
+            response.headers
+              .get('allow')
+              ?.split(',')
+              .map((value) => value.trim()) ?? [];
+          for (const method of step.expectedAllow)
+            check(`Allow.${method}`, true, methods.includes(method));
+          check(
+            `Allow.${step.route.method}`,
+            false,
+            methods.includes(step.route.method),
+          );
+        }
         validate(response, check, drift, { ...step, step });
         if (step.generatedId !== undefined && canContinue()) {
           const id = field(response.body, 'id');

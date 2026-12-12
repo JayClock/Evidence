@@ -75,12 +75,14 @@ it('groups compiled rejections by their effective HTTP route', async () => {
     new Set(
       entries.flatMap(([, cases]) => cases?.map(({ status }) => status) ?? []),
     ),
-  ).toEqual(new Set([401, 403, 422, 409]));
+  ).toEqual(new Set([304, 401, 403, 404, 405, 422, 409]));
   for (const [routeId, cases] of entries) {
     const method = routes.find(({ id }) => id === routeId)?.method;
     expect(method).toBeDefined();
     if (method === 'GET') {
-      expect(cases?.every(({ status }) => status === 401)).toBe(true);
+      expect(
+        cases?.every(({ status }) => [304, 401, 404, 405].includes(status)),
+      ).toBe(true);
       continue;
     }
     expect(cases).toEqual(

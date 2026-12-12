@@ -55,6 +55,8 @@ export function routeNegativeCasesOf(
         (item) =>
           item.origin === 'derived' &&
           [
+            'resource.missing',
+            'method.notAllowed',
             'auth.unauthenticated',
             'auth.foreign_instance',
             'cache.conditional_get',
@@ -66,13 +68,14 @@ const statusLabels: Partial<Record<number, string>> = {
   304: '条件缓存命中',
   401: '未认证',
   403: '权限拒绝',
+  405: '方法未开放',
   404: '资源不可见',
   422: '入参校验',
   409: '状态冲突',
   502: '外部能力错误',
   503: '外部能力不可用',
 };
-const statusOrder = [304, 401, 403, 404, 409, 422, 502, 503];
+const statusOrder = [304, 401, 403, 404, 405, 409, 422, 502, 503];
 const rank = (status: number) => {
   const index = statusOrder.indexOf(status);
   return index === -1 ? status : index;
@@ -95,6 +98,8 @@ export function groupRouteNegativeCases(cases: readonly RouteNegativeCase[]) {
 }
 
 const defenseTitle = {
+  'resource.missing': () => '领域资源不存在',
+  'method.notAllowed': () => '写方法未开放',
   'auth.forbidden_role': () => '无权角色尝试调用',
   'auth.unauthenticated': () => '未认证调用',
   'auth.foreign_instance': () => '同角色异主体访问',

@@ -238,8 +238,11 @@ it('discovers a revised proposal from the same RFP once the first proposal passe
     new AbortController().signal,
   );
   try {
-    const [brief, discovery, first, rediscovery, revised] =
+    const [preflight, brief, discovery, first, rediscovery, revised] =
       session.snapshot().steps;
+    expect(
+      (await session.invoke({ stepRef: preflight!.ref })).receipt.passed,
+    ).toBe(true);
     expect(rediscovery).toMatchObject({
       ref: 'custom-design-custom-design-bidding#revised-design#discover',
       dependencies: expect.arrayContaining([brief!.ref, first!.ref]),
@@ -261,8 +264,8 @@ it('discovers a revised proposal from the same RFP once the first proposal passe
     expect(briefReceipt.navigation).not.toContainEqual(
       expect.objectContaining({ rel: 'ev:propose-design' }),
     );
-    expect(afterBrief.steps[1]?.url).toBeDefined();
-    expect(afterBrief.steps[2]?.url).toBeUndefined();
+    expect(afterBrief.steps[2]?.url).toBeDefined();
+    expect(afterBrief.steps[3]?.url).toBeUndefined();
     expect(
       (await session.invoke({ stepRef: discovery!.ref })).receipt.passed,
     ).toBe(true);
@@ -272,7 +275,7 @@ it('discovers a revised proposal from the same RFP once the first proposal passe
     expect(firstReceipt, JSON.stringify(firstReceipt)).toMatchObject({
       passed: true,
     });
-    expect(afterFirst.steps[3]?.url).toBe(
+    expect(afterFirst.steps[4]?.url).toBe(
       briefReceipt.body &&
         new URL(
           (
@@ -292,10 +295,10 @@ it('discovers a revised proposal from the same RFP once the first proposal passe
       passed: true,
       status: 201,
     });
-    expect(snapshot.steps[5]?.url).toMatch(
+    expect(snapshot.steps[6]?.url).toMatch(
       /\/designs\/custom-design-revised-design$/,
     );
-    for (const { ref } of snapshot.steps.slice(5)) {
+    for (const { ref } of snapshot.steps.slice(6)) {
       const { receipt: result } = await session.invoke({ stepRef: ref });
       expect(result, JSON.stringify(result)).toMatchObject({ passed: true });
     }

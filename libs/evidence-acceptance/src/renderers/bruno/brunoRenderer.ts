@@ -301,6 +301,8 @@ export function renderBruno(
         variables.set(name, variable);
         return pair(variable, responseExpression(path, step.ref));
       });
+      if (flow.steps[stepIndex + 1]?.conditionalGet)
+        captures.push(pair('conditional_etag', 'res.getHeader("etag")'));
       const linkCaptures = outgoing.get(step.ref);
       if (linkCaptures) {
         captures.push(pair(addressOf.get(step.ref)!, 'req.getUrl()'));
@@ -428,6 +430,9 @@ export function renderBruno(
         headers: [
           pair('Accept', `${mediaType}, ${PROBLEM_MEDIA_TYPE}`),
           pair('Content-Type', 'application/json'),
+          ...(step.conditionalGet
+            ? [pair('If-None-Match', '{{conditional_etag}}')]
+            : []),
           ...(step.route.idempotencyHeader
             ? [pair(step.route.idempotencyHeader.name, '{{$randomUUID}}')]
             : []),

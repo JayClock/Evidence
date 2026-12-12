@@ -84,9 +84,7 @@
       {
         "domainSeeds": [
           {
-            "captures": {
-              "seed_custom-design-custom-design-bidding#register-house_0": "$.id"
-            },
+            "captures": {},
             "dependsOn": [],
             "entityRef": "e0458137-66bc-5901-adc7-e5ac3b0d7013",
             "path": "/houses/house-18",
@@ -105,13 +103,51 @@
             "actingRoleRef": "06a3e503-e8c7-55de-b8aa-fdeeda9eca56",
             "asOf": "2026-04-01T09:00:00Z",
             "assertions": {
+              "$[\"address\"]": "示例路 18 号",
+              "$[\"id\"]": "house-18"
+            },
+            "captures": {
+              "capture_1_0": "$.id"
+            },
+            "contextRef": "ae9b898f-3ce9-5244-824f-c7964bb23a20",
+            "dependencies": [],
+            "inputs": {},
+            "navigation": {
+              "kind": "entry",
+              "path": "/houses/house-18"
+            },
+            "parameters": {},
+            "ref": "custom-design-custom-design-bidding#register-house",
+            "requiredLinkRels": [],
+            "responseSchemaRef": "thing.house",
+            "route": {
+              "cacheContract": {
+                "cacheControl": "private, no-cache",
+                "supportsEtag": true,
+                "vary": [
+                  "Accept",
+                  "Authorization"
+                ]
+              },
+              "method": "GET",
+              "operationId": "readThingHouse",
+              "path": "/houses/{houseId}",
+              "requiresAuth": true
+            },
+            "status": 200,
+            "stepKind": "domain_read"
+          },
+          {
+            "actingRoleRef": "06a3e503-e8c7-55de-b8aa-fdeeda9eca56",
+            "asOf": "2026-04-01T09:00:00Z",
+            "assertions": {
               "$[\"expired_at\"]": "2026-04-08T09:00:00Z",
               "$[\"id\"]": "custom-design-brief",
               "$[\"started_at\"]": "2026-04-01T09:00:00Z",
               "$[\"work_scope\"]": "厨房与卫生间翻新"
             },
             "captures": {
-              "capture_1_0": "$.id"
+              "capture_2_0": "$.id"
             },
             "contextRef": "2a3e46fc-218f-5121-a7ee-1b61ccf06970",
             "dependencies": [
@@ -129,7 +165,7 @@
               "path": "/houses/{houseId}/design-briefs"
             },
             "parameters": {
-              "houseId": "seed_custom-design-custom-design-bidding#register-house_0"
+              "houseId": "capture_1_0"
             },
             "ref": "custom-design-custom-design-bidding#brief",
             "requiredLinkRels": [
@@ -163,7 +199,7 @@
               "kind": "follow-location"
             },
             "parameters": {
-              "briefId": "capture_1_0"
+              "briefId": "capture_2_0"
             },
             "ref": "custom-design-custom-design-bidding#first-design#discover",
             "requiredLinkRels": [
@@ -220,7 +256,7 @@
               "rel": "ev:propose-design"
             },
             "parameters": {
-              "briefId": "capture_1_0"
+              "briefId": "capture_2_0"
             },
             "ref": "custom-design-custom-design-bidding#first-design",
             "requiredLinkRels": [
@@ -254,7 +290,7 @@
               "kind": "follow-location"
             },
             "parameters": {
-              "briefId": "capture_1_0"
+              "briefId": "capture_2_0"
             },
             "ref": "custom-design-custom-design-bidding#revised-design#discover",
             "requiredLinkRels": [
@@ -312,7 +348,7 @@
               "rel": "ev:propose-design"
             },
             "parameters": {
-              "briefId": "capture_1_0"
+              "briefId": "capture_2_0"
             },
             "ref": "custom-design-custom-design-bidding#revised-design",
             "requiredLinkRels": [
@@ -1295,9 +1331,7 @@
       {
         "domainSeeds": [
           {
-            "captures": {
-              "seed_custom-design-custom-design-bidding#register-house_0": "$.id"
-            },
+            "captures": {},
             "dependsOn": [],
             "entityRef": "e0458137-66bc-5901-adc7-e5ac3b0d7013",
             "path": "/houses/house-18",
@@ -1316,13 +1350,51 @@
             "actingRoleRef": "06a3e503-e8c7-55de-b8aa-fdeeda9eca56",
             "asOf": "2026-04-01T09:00:00Z",
             "assertions": {
+              "$[\"address\"]": "示例路 18 号",
+              "$[\"id\"]": "house-18"
+            },
+            "captures": {
+              "capture_1_0": "$.id"
+            },
+            "contextRef": "ae9b898f-3ce9-5244-824f-c7964bb23a20",
+            "dependencies": [],
+            "inputs": {},
+            "navigation": {
+              "kind": "entry",
+              "path": "/houses/house-18"
+            },
+            "parameters": {},
+            "ref": "custom-design-custom-design-bidding#register-house",
+            "requiredLinkRels": [],
+            "responseSchemaRef": "thing.house",
+            "route": {
+              "cacheContract": {
+                "cacheControl": "private, no-cache",
+                "supportsEtag": true,
+                "vary": [
+                  "Accept",
+                  "Authorization"
+                ]
+              },
+              "method": "GET",
+              "operationId": "readThingHouse",
+              "path": "/houses/{houseId}",
+              "requiresAuth": true
+            },
+            "status": 200,
+            "stepKind": "domain_read"
+          },
+          {
+            "actingRoleRef": "06a3e503-e8c7-55de-b8aa-fdeeda9eca56",
+            "asOf": "2026-04-01T09:00:00Z",
+            "assertions": {
               "$[\"expired_at\"]": "2026-04-08T09:00:00Z",
               "$[\"id\"]": "custom-design-brief",
               "$[\"started_at\"]": "2026-04-01T09:00:00Z",
               "$[\"work_scope\"]": "厨房与卫生间翻新"
             },
             "captures": {
-              "capture_1_0": "$.id"
+              "capture_2_0": "$.id"
             },
             "contextRef": "2a3e46fc-218f-5121-a7ee-1b61ccf06970",
             "dependencies": [
@@ -1340,7 +1412,7 @@
               "path": "/houses/{houseId}/design-briefs"
             },
             "parameters": {
-              "houseId": "seed_custom-design-custom-design-bidding#register-house_0"
+              "houseId": "capture_1_0"
             },
             "ref": "custom-design-custom-design-bidding#brief",
             "requiredLinkRels": [
@@ -1374,7 +1446,7 @@
               "kind": "follow-location"
             },
             "parameters": {
-              "briefId": "capture_1_0"
+              "briefId": "capture_2_0"
             },
             "ref": "custom-design-custom-design-bidding#first-design#discover",
             "requiredLinkRels": [
@@ -1431,7 +1503,7 @@
               "rel": "ev:propose-design"
             },
             "parameters": {
-              "briefId": "capture_1_0"
+              "briefId": "capture_2_0"
             },
             "ref": "custom-design-custom-design-bidding#first-design",
             "requiredLinkRels": [
@@ -1465,7 +1537,7 @@
               "kind": "follow-location"
             },
             "parameters": {
-              "briefId": "capture_1_0"
+              "briefId": "capture_2_0"
             },
             "ref": "custom-design-custom-design-bidding#revised-design#discover",
             "requiredLinkRels": [
@@ -1503,7 +1575,7 @@
               "$[\"work_scope\"]": "厨房与卫生间翻新"
             },
             "captures": {
-              "capture_5_0": "$.id"
+              "capture_6_0": "$.id"
             },
             "contextRef": "2a3e46fc-218f-5121-a7ee-1b61ccf06970",
             "dependencies": [
@@ -1525,7 +1597,7 @@
               "rel": "ev:propose-design"
             },
             "parameters": {
-              "briefId": "capture_1_0"
+              "briefId": "capture_2_0"
             },
             "ref": "custom-design-custom-design-bidding#revised-design",
             "requiredLinkRels": [
@@ -1559,7 +1631,7 @@
               "kind": "follow-location"
             },
             "parameters": {
-              "designId": "capture_5_0"
+              "designId": "capture_6_0"
             },
             "ref": "custom-design#sign#discover",
             "requiredLinkRels": [
@@ -1596,7 +1668,7 @@
               "$[\"work_scope\"]": "厨房与卫生间翻新"
             },
             "captures": {
-              "capture_7_0": "$.id"
+              "capture_8_0": "$.id"
             },
             "contextRef": "2a3e46fc-218f-5121-a7ee-1b61ccf06970",
             "dependencies": [
@@ -1620,7 +1692,7 @@
               "rel": "ev:sign-renovation"
             },
             "parameters": {
-              "designId": "capture_5_0"
+              "designId": "capture_6_0"
             },
             "ref": "custom-design#sign",
             "requiredLinkRels": [
@@ -1657,7 +1729,7 @@
               "kind": "follow-location"
             },
             "parameters": {
-              "contractId": "capture_7_0"
+              "contractId": "capture_8_0"
             },
             "ref": "custom-design#start#discover",
             "requiredLinkRels": [
@@ -1693,7 +1765,7 @@
               "$[\"started_at\"]": "2026-04-04T08:00:00Z"
             },
             "captures": {
-              "capture_9_0": "$.id"
+              "capture_10_0": "$.id"
             },
             "contextRef": "fc2f0a19-d344-5226-a893-fb0f0bf1bb36",
             "dependencies": [
@@ -1711,7 +1783,7 @@
               "rel": "ev:request-start-work"
             },
             "parameters": {
-              "contractId": "capture_7_0"
+              "contractId": "capture_8_0"
             },
             "ref": "custom-design#start",
             "requiredLinkRels": [
@@ -1746,7 +1818,7 @@
               "kind": "follow-location"
             },
             "parameters": {
-              "startWorkRequestId": "capture_9_0"
+              "startWorkRequestId": "capture_10_0"
             },
             "ref": "custom-design#started#discover",
             "requiredLinkRels": [
@@ -1796,7 +1868,7 @@
               "rel": "ev:confirm-start-work"
             },
             "parameters": {
-              "contractId": "capture_7_0"
+              "contractId": "capture_8_0"
             },
             "ref": "custom-design#started",
             "requiredLinkRels": [
@@ -1837,7 +1909,7 @@
               "kind": "follow-location"
             },
             "parameters": {
-              "startWorkRequestId": "capture_9_0"
+              "startWorkRequestId": "capture_10_0"
             },
             "ref": "custom-design#started#completed-custom-design#start",
             "requiredLinkRels": [
@@ -1873,7 +1945,7 @@
               "$[\"started_at\"]": "2026-04-20T08:00:00Z"
             },
             "captures": {
-              "capture_13_0": "$.id"
+              "capture_14_0": "$.id"
             },
             "contextRef": "fc2f0a19-d344-5226-a893-fb0f0bf1bb36",
             "dependencies": [
@@ -1890,7 +1962,7 @@
               "rel": "ev:request-handover"
             },
             "parameters": {
-              "contractId": "capture_7_0"
+              "contractId": "capture_8_0"
             },
             "ref": "custom-design#handover",
             "requiredLinkRels": [
@@ -1925,7 +1997,7 @@
               "kind": "follow-location"
             },
             "parameters": {
-              "handoverRequestId": "capture_13_0"
+              "handoverRequestId": "capture_14_0"
             },
             "ref": "custom-design#accepted#discover",
             "requiredLinkRels": [
@@ -1975,7 +2047,7 @@
               "rel": "ev:confirm-handover"
             },
             "parameters": {
-              "contractId": "capture_7_0"
+              "contractId": "capture_8_0"
             },
             "ref": "custom-design#accepted",
             "requiredLinkRels": [
@@ -2015,7 +2087,7 @@
               "kind": "follow-location"
             },
             "parameters": {
-              "handoverRequestId": "capture_13_0"
+              "handoverRequestId": "capture_14_0"
             },
             "ref": "custom-design#accepted#completed-custom-design#handover",
             "requiredLinkRels": [
@@ -2048,16 +2120,14 @@
       },
       {
         "derivation": {
-          "distinguishingKey": "add85db1-ef8e-5043-95e0-8f73932cdf00",
-          "rule": "auth.forbidden_role",
+          "distinguishingKey": "route.read.e0458137-66bc-5901-adc7-e5ac3b0d7013",
+          "rule": "resource.missing",
           "sourceFlowId": "custom-design-custom-design-bidding",
-          "sourceStepRef": "custom-design-custom-design-bidding#brief"
+          "sourceStepRef": "custom-design-custom-design-bidding#register-house"
         },
         "domainSeeds": [
           {
-            "captures": {
-              "seed_custom-design-custom-design-bidding#register-house_0": "$.id"
-            },
+            "captures": {},
             "dependsOn": [],
             "entityRef": "e0458137-66bc-5901-adc7-e5ac3b0d7013",
             "path": "/houses/house-18",
@@ -2068,41 +2138,110 @@
             }
           }
         ],
-        "id": "custom-design-custom-design-bidding__neg__brief__auth-forbidden-role",
+        "id": "custom-design-custom-design-bidding__http__register-house__route.read.e0458137-66bc-5901-adc7-e5ac3b0d7013__resource-missing",
         "origin": "derived",
         "parentFlowId": "custom-design-custom-design-bidding",
         "steps": [
           {
-            "actingRoleRef": "add85db1-ef8e-5043-95e0-8f73932cdf00",
+            "actingRoleRef": "06a3e503-e8c7-55de-b8aa-fdeeda9eca56",
             "asOf": "2026-04-01T09:00:00Z",
             "assertions": {
-              "$.code": "role.forbidden",
-              "$.status": 403
+              "$.code": "resource.missing",
+              "$.status": 404
             },
             "captures": {},
-            "contextRef": "2a3e46fc-218f-5121-a7ee-1b61ccf06970",
-            "dependencies": [
-              "custom-design-custom-design-bidding#register-house"
-            ],
-            "inputs": {
-              "work_scope": "厨房与卫生间翻新"
-            },
+            "contextRef": "ae9b898f-3ce9-5244-824f-c7964bb23a20",
+            "dependencies": [],
+            "inputs": {},
             "navigation": {
               "kind": "entry",
-              "path": "/houses/{houseId}/design-briefs"
+              "path": "/houses/__missing__"
             },
-            "parameters": {
-              "houseId": "seed_custom-design-custom-design-bidding#register-house_0"
-            },
-            "ref": "custom-design-custom-design-bidding__neg__brief__auth-forbidden-role#reject",
+            "parameters": {},
+            "ref": "custom-design-custom-design-bidding__http__register-house__route.read.e0458137-66bc-5901-adc7-e5ac3b0d7013__resource-missing#check",
             "requiredLinkRels": [],
             "route": {
-              "method": "POST",
-              "operationId": "openRfpDesignBrief",
-              "path": "/houses/{houseId}/design-briefs",
+              "cacheContract": {
+                "cacheControl": "private, no-cache",
+                "supportsEtag": true,
+                "vary": [
+                  "Accept",
+                  "Authorization"
+                ]
+              },
+              "method": "GET",
+              "operationId": "readThingHouse",
+              "path": "/houses/{houseId}",
               "requiresAuth": true
             },
-            "status": 403
+            "status": 404,
+            "stepKind": "domain_read"
+          }
+        ],
+        "storyKind": "primary",
+        "tier": "derived_negative"
+      },
+      {
+        "derivation": {
+          "distinguishingKey": "route.read.e0458137-66bc-5901-adc7-e5ac3b0d7013",
+          "rule": "method.notAllowed",
+          "sourceFlowId": "custom-design-custom-design-bidding",
+          "sourceStepRef": "custom-design-custom-design-bidding#register-house"
+        },
+        "domainSeeds": [
+          {
+            "captures": {},
+            "dependsOn": [],
+            "entityRef": "e0458137-66bc-5901-adc7-e5ac3b0d7013",
+            "path": "/houses/house-18",
+            "ref": "custom-design-custom-design-bidding#register-house",
+            "values": {
+              "address": "示例路 18 号",
+              "id": "house-18"
+            }
+          }
+        ],
+        "id": "custom-design-custom-design-bidding__http__register-house__route.read.e0458137-66bc-5901-adc7-e5ac3b0d7013__method-notAllowed",
+        "origin": "derived",
+        "parentFlowId": "custom-design-custom-design-bidding",
+        "steps": [
+          {
+            "actingRoleRef": "06a3e503-e8c7-55de-b8aa-fdeeda9eca56",
+            "asOf": "2026-04-01T09:00:00Z",
+            "assertions": {
+              "$.code": "route.methodNotAllowed",
+              "$.status": 405
+            },
+            "captures": {},
+            "contextRef": "ae9b898f-3ce9-5244-824f-c7964bb23a20",
+            "dependencies": [],
+            "expectedAllow": [
+              "GET"
+            ],
+            "inputs": {},
+            "navigation": {
+              "kind": "entry",
+              "path": "/houses/house-18"
+            },
+            "parameters": {},
+            "ref": "custom-design-custom-design-bidding__http__register-house__route.read.e0458137-66bc-5901-adc7-e5ac3b0d7013__method-notAllowed#check",
+            "requiredLinkRels": [],
+            "route": {
+              "cacheContract": {
+                "cacheControl": "private, no-cache",
+                "supportsEtag": true,
+                "vary": [
+                  "Accept",
+                  "Authorization"
+                ]
+              },
+              "method": "POST",
+              "operationId": "readThingHouse",
+              "path": "/houses/{houseId}",
+              "requiresAuth": true
+            },
+            "status": 405,
+            "stepKind": "domain_read"
           }
         ],
         "storyKind": "primary",
@@ -2199,16 +2338,14 @@
       },
       {
         "derivation": {
-          "distinguishingKey": "route.open.cac2a808-316a-5b13-a943-8b414b06b0f9",
+          "distinguishingKey": "route.read.e0458137-66bc-5901-adc7-e5ac3b0d7013",
           "rule": "auth.unauthenticated",
           "sourceFlowId": "custom-design-custom-design-bidding",
-          "sourceStepRef": "custom-design-custom-design-bidding#brief"
+          "sourceStepRef": "custom-design-custom-design-bidding#register-house"
         },
         "domainSeeds": [
           {
-            "captures": {
-              "seed_custom-design-custom-design-bidding#register-house_0": "$.id"
-            },
+            "captures": {},
             "dependsOn": [],
             "entityRef": "e0458137-66bc-5901-adc7-e5ac3b0d7013",
             "path": "/houses/house-18",
@@ -2219,7 +2356,7 @@
             }
           }
         ],
-        "id": "custom-design-custom-design-bidding__http__brief__route.open.cac2a808-316a-5b13-a943-8b414b06b0f9__auth-unauthenticated",
+        "id": "custom-design-custom-design-bidding__http__register-house__route.read.e0458137-66bc-5901-adc7-e5ac3b0d7013__auth-unauthenticated",
         "origin": "derived",
         "parentFlowId": "custom-design-custom-design-bidding",
         "steps": [
@@ -2231,33 +2368,33 @@
               "$.status": 401
             },
             "captures": {},
-            "contextRef": "2a3e46fc-218f-5121-a7ee-1b61ccf06970",
-            "dependencies": [
-              "custom-design-custom-design-bidding#register-house"
-            ],
-            "forbiddenLinkRels": [
-              "ev:propose-design"
-            ],
-            "inputs": {
-              "work_scope": "厨房与卫生间翻新"
-            },
+            "contextRef": "ae9b898f-3ce9-5244-824f-c7964bb23a20",
+            "dependencies": [],
+            "inputs": {},
             "navigation": {
               "kind": "entry",
-              "path": "/houses/{houseId}/design-briefs"
+              "path": "/houses/house-18"
             },
             "omitAuth": true,
-            "parameters": {
-              "houseId": "seed_custom-design-custom-design-bidding#register-house_0"
-            },
-            "ref": "custom-design-custom-design-bidding__http__brief__route.open.cac2a808-316a-5b13-a943-8b414b06b0f9__auth-unauthenticated#check",
+            "parameters": {},
+            "ref": "custom-design-custom-design-bidding__http__register-house__route.read.e0458137-66bc-5901-adc7-e5ac3b0d7013__auth-unauthenticated#check",
             "requiredLinkRels": [],
             "route": {
-              "method": "POST",
-              "operationId": "openRfpDesignBrief",
-              "path": "/houses/{houseId}/design-briefs",
+              "cacheContract": {
+                "cacheControl": "private, no-cache",
+                "supportsEtag": true,
+                "vary": [
+                  "Accept",
+                  "Authorization"
+                ]
+              },
+              "method": "GET",
+              "operationId": "readThingHouse",
+              "path": "/houses/{houseId}",
               "requiresAuth": true
             },
-            "status": 401
+            "status": 401,
+            "stepKind": "domain_read"
           }
         ],
         "storyKind": "primary",
@@ -2362,16 +2499,14 @@
       },
       {
         "derivation": {
-          "distinguishingKey": "work_scope",
-          "rule": "input.missing_required",
+          "distinguishingKey": "route.read.e0458137-66bc-5901-adc7-e5ac3b0d7013",
+          "rule": "cache.conditional_get",
           "sourceFlowId": "custom-design-custom-design-bidding",
-          "sourceStepRef": "custom-design-custom-design-bidding#brief"
+          "sourceStepRef": "custom-design-custom-design-bidding#register-house"
         },
         "domainSeeds": [
           {
-            "captures": {
-              "seed_custom-design-custom-design-bidding#register-house_0": "$.id"
-            },
+            "captures": {},
             "dependsOn": [],
             "entityRef": "e0458137-66bc-5901-adc7-e5ac3b0d7013",
             "path": "/houses/house-18",
@@ -2382,41 +2517,42 @@
             }
           }
         ],
-        "id": "custom-design-custom-design-bidding__neg__brief__input-missing-required-work_scope",
+        "id": "custom-design-custom-design-bidding__http__register-house__route.read.e0458137-66bc-5901-adc7-e5ac3b0d7013__cache-conditional-get",
         "origin": "derived",
         "parentFlowId": "custom-design-custom-design-bidding",
         "steps": [
           {
             "actingRoleRef": "06a3e503-e8c7-55de-b8aa-fdeeda9eca56",
             "asOf": "2026-04-01T09:00:00Z",
-            "assertions": {
-              "$.code": "input.invalid",
-              "$.errors[0].code": "input.invalid",
-              "$.errors[0].pointer": "/work_scope",
-              "$.status": 422
-            },
+            "assertions": {},
             "captures": {},
-            "contextRef": "2a3e46fc-218f-5121-a7ee-1b61ccf06970",
-            "dependencies": [
-              "custom-design-custom-design-bidding#register-house"
-            ],
+            "conditionalGet": true,
+            "contextRef": "ae9b898f-3ce9-5244-824f-c7964bb23a20",
+            "dependencies": [],
             "inputs": {},
             "navigation": {
               "kind": "entry",
-              "path": "/houses/{houseId}/design-briefs"
+              "path": "/houses/house-18"
             },
-            "parameters": {
-              "houseId": "seed_custom-design-custom-design-bidding#register-house_0"
-            },
-            "ref": "custom-design-custom-design-bidding__neg__brief__input-missing-required-work_scope#reject",
+            "parameters": {},
+            "ref": "custom-design-custom-design-bidding__http__register-house__route.read.e0458137-66bc-5901-adc7-e5ac3b0d7013__cache-conditional-get#check",
             "requiredLinkRels": [],
             "route": {
-              "method": "POST",
-              "operationId": "openRfpDesignBrief",
-              "path": "/houses/{houseId}/design-briefs",
+              "cacheContract": {
+                "cacheControl": "private, no-cache",
+                "supportsEtag": true,
+                "vary": [
+                  "Accept",
+                  "Authorization"
+                ]
+              },
+              "method": "GET",
+              "operationId": "readThingHouse",
+              "path": "/houses/{houseId}",
               "requiresAuth": true
             },
-            "status": 422
+            "status": 304,
+            "stepKind": "domain_read"
           }
         ],
         "storyKind": "primary",
@@ -2504,71 +2640,6 @@
               "method": "POST",
               "operationId": "proposeProposalPackage",
               "path": "/packages",
-              "requiresAuth": true
-            },
-            "status": 422
-          }
-        ],
-        "storyKind": "primary",
-        "tier": "derived_negative"
-      },
-      {
-        "derivation": {
-          "distinguishingKey": "expired_at",
-          "rule": "input.forbidden_field",
-          "sourceFlowId": "custom-design-custom-design-bidding",
-          "sourceStepRef": "custom-design-custom-design-bidding#brief"
-        },
-        "domainSeeds": [
-          {
-            "captures": {
-              "seed_custom-design-custom-design-bidding#register-house_0": "$.id"
-            },
-            "dependsOn": [],
-            "entityRef": "e0458137-66bc-5901-adc7-e5ac3b0d7013",
-            "path": "/houses/house-18",
-            "ref": "custom-design-custom-design-bidding#register-house",
-            "values": {
-              "address": "示例路 18 号",
-              "id": "house-18"
-            }
-          }
-        ],
-        "id": "custom-design-custom-design-bidding__neg__brief__input-forbidden-field-expired_at",
-        "origin": "derived",
-        "parentFlowId": "custom-design-custom-design-bidding",
-        "steps": [
-          {
-            "actingRoleRef": "06a3e503-e8c7-55de-b8aa-fdeeda9eca56",
-            "asOf": "2026-04-01T09:00:00Z",
-            "assertions": {
-              "$.code": "input.forbiddenField",
-              "$.errors[0].code": "input.forbiddenField",
-              "$.errors[0].pointer": "/expired_at",
-              "$.status": 422
-            },
-            "captures": {},
-            "contextRef": "2a3e46fc-218f-5121-a7ee-1b61ccf06970",
-            "dependencies": [
-              "custom-design-custom-design-bidding#register-house"
-            ],
-            "inputs": {
-              "expired_at": "forged-value",
-              "work_scope": "厨房与卫生间翻新"
-            },
-            "navigation": {
-              "kind": "entry",
-              "path": "/houses/{houseId}/design-briefs"
-            },
-            "parameters": {
-              "houseId": "seed_custom-design-custom-design-bidding#register-house_0"
-            },
-            "ref": "custom-design-custom-design-bidding__neg__brief__input-forbidden-field-expired_at#reject",
-            "requiredLinkRels": [],
-            "route": {
-              "method": "POST",
-              "operationId": "openRfpDesignBrief",
-              "path": "/houses/{houseId}/design-briefs",
               "requiresAuth": true
             },
             "status": 422
@@ -2674,6 +2745,104 @@
       },
       {
         "derivation": {
+          "distinguishingKey": "add85db1-ef8e-5043-95e0-8f73932cdf00",
+          "rule": "auth.forbidden_role",
+          "sourceFlowId": "custom-design-custom-design-bidding",
+          "sourceStepRef": "custom-design-custom-design-bidding#brief"
+        },
+        "domainSeeds": [
+          {
+            "captures": {},
+            "dependsOn": [],
+            "entityRef": "e0458137-66bc-5901-adc7-e5ac3b0d7013",
+            "path": "/houses/house-18",
+            "ref": "custom-design-custom-design-bidding#register-house",
+            "values": {
+              "address": "示例路 18 号",
+              "id": "house-18"
+            }
+          }
+        ],
+        "id": "custom-design-custom-design-bidding__neg__brief__auth-forbidden-role",
+        "origin": "derived",
+        "parentFlowId": "custom-design-custom-design-bidding",
+        "steps": [
+          {
+            "actingRoleRef": "06a3e503-e8c7-55de-b8aa-fdeeda9eca56",
+            "asOf": "2026-04-01T09:00:00Z",
+            "assertions": {
+              "$[\"address\"]": "示例路 18 号",
+              "$[\"id\"]": "house-18"
+            },
+            "captures": {
+              "capture_1_0": "$.id"
+            },
+            "contextRef": "ae9b898f-3ce9-5244-824f-c7964bb23a20",
+            "dependencies": [],
+            "inputs": {},
+            "navigation": {
+              "kind": "entry",
+              "path": "/houses/house-18"
+            },
+            "parameters": {},
+            "ref": "custom-design-custom-design-bidding#register-house",
+            "requiredLinkRels": [],
+            "responseSchemaRef": "thing.house",
+            "route": {
+              "cacheContract": {
+                "cacheControl": "private, no-cache",
+                "supportsEtag": true,
+                "vary": [
+                  "Accept",
+                  "Authorization"
+                ]
+              },
+              "method": "GET",
+              "operationId": "readThingHouse",
+              "path": "/houses/{houseId}",
+              "requiresAuth": true
+            },
+            "status": 200,
+            "stepKind": "domain_read"
+          },
+          {
+            "actingRoleRef": "add85db1-ef8e-5043-95e0-8f73932cdf00",
+            "asOf": "2026-04-01T09:00:00Z",
+            "assertions": {
+              "$.code": "role.forbidden",
+              "$.status": 403
+            },
+            "captures": {},
+            "contextRef": "2a3e46fc-218f-5121-a7ee-1b61ccf06970",
+            "dependencies": [
+              "custom-design-custom-design-bidding#register-house"
+            ],
+            "inputs": {
+              "work_scope": "厨房与卫生间翻新"
+            },
+            "navigation": {
+              "kind": "entry",
+              "path": "/houses/{houseId}/design-briefs"
+            },
+            "parameters": {
+              "houseId": "capture_1_0"
+            },
+            "ref": "custom-design-custom-design-bidding__neg__brief__auth-forbidden-role#reject",
+            "requiredLinkRels": [],
+            "route": {
+              "method": "POST",
+              "operationId": "openRfpDesignBrief",
+              "path": "/houses/{houseId}/design-briefs",
+              "requiresAuth": true
+            },
+            "status": 403
+          }
+        ],
+        "storyKind": "primary",
+        "tier": "derived_negative"
+      },
+      {
+        "derivation": {
           "distinguishingKey": "f04e157f-d101-52df-a9c2-512a3af90b15",
           "rule": "auth.forbidden_role",
           "sourceFlowId": "direct-signing",
@@ -2762,16 +2931,14 @@
       },
       {
         "derivation": {
-          "distinguishingKey": "route.read.cac2a808-316a-5b13-a943-8b414b06b0f9",
+          "distinguishingKey": "route.open.cac2a808-316a-5b13-a943-8b414b06b0f9",
           "rule": "auth.unauthenticated",
           "sourceFlowId": "custom-design-custom-design-bidding",
           "sourceStepRef": "custom-design-custom-design-bidding#brief"
         },
         "domainSeeds": [
           {
-            "captures": {
-              "seed_custom-design-custom-design-bidding#register-house_0": "$.id"
-            },
+            "captures": {},
             "dependsOn": [],
             "entityRef": "e0458137-66bc-5901-adc7-e5ac3b0d7013",
             "path": "/houses/house-18",
@@ -2782,7 +2949,7 @@
             }
           }
         ],
-        "id": "custom-design-custom-design-bidding__http__brief__route.read.cac2a808-316a-5b13-a943-8b414b06b0f9__auth-unauthenticated",
+        "id": "custom-design-custom-design-bidding__http__brief__route.open.cac2a808-316a-5b13-a943-8b414b06b0f9__auth-unauthenticated",
         "origin": "derived",
         "parentFlowId": "custom-design-custom-design-bidding",
         "steps": [
@@ -2790,48 +2957,39 @@
             "actingRoleRef": "06a3e503-e8c7-55de-b8aa-fdeeda9eca56",
             "asOf": "2026-04-01T09:00:00Z",
             "assertions": {
-              "$[\"expired_at\"]": "2026-04-08T09:00:00Z",
-              "$[\"id\"]": "custom-design-brief",
-              "$[\"started_at\"]": "2026-04-01T09:00:00Z",
-              "$[\"work_scope\"]": "厨房与卫生间翻新"
+              "$[\"address\"]": "示例路 18 号",
+              "$[\"id\"]": "house-18"
             },
             "captures": {
               "capture_1_0": "$.id"
             },
-            "contextRef": "2a3e46fc-218f-5121-a7ee-1b61ccf06970",
-            "dependencies": [
-              "custom-design-custom-design-bidding#register-house"
-            ],
-            "forbiddenLinkRels": [
-              "ev:propose-design"
-            ],
-            "generatedId": "custom-design-brief",
-            "inputs": {
-              "work_scope": "厨房与卫生间翻新"
-            },
+            "contextRef": "ae9b898f-3ce9-5244-824f-c7964bb23a20",
+            "dependencies": [],
+            "inputs": {},
             "navigation": {
               "kind": "entry",
-              "path": "/houses/{houseId}/design-briefs"
+              "path": "/houses/house-18"
             },
-            "parameters": {
-              "houseId": "seed_custom-design-custom-design-bidding#register-house_0"
-            },
-            "ref": "custom-design-custom-design-bidding#brief",
-            "requiredLinkRels": [
-              "self",
-              "curies",
-              "ev:proposals",
-              "ev:subject"
-            ],
-            "requiresLocation": true,
-            "responseSchemaRef": "rfp.design-brief",
+            "parameters": {},
+            "ref": "custom-design-custom-design-bidding#register-house",
+            "requiredLinkRels": [],
+            "responseSchemaRef": "thing.house",
             "route": {
-              "method": "POST",
-              "operationId": "openRfpDesignBrief",
-              "path": "/houses/{houseId}/design-briefs",
+              "cacheContract": {
+                "cacheControl": "private, no-cache",
+                "supportsEtag": true,
+                "vary": [
+                  "Accept",
+                  "Authorization"
+                ]
+              },
+              "method": "GET",
+              "operationId": "readThingHouse",
+              "path": "/houses/{houseId}",
               "requiresAuth": true
             },
-            "status": 201
+            "status": 200,
+            "stepKind": "domain_read"
           },
           {
             "actingRoleRef": "06a3e503-e8c7-55de-b8aa-fdeeda9eca56",
@@ -2843,32 +3001,28 @@
             "captures": {},
             "contextRef": "2a3e46fc-218f-5121-a7ee-1b61ccf06970",
             "dependencies": [
-              "custom-design-custom-design-bidding#brief"
+              "custom-design-custom-design-bidding#register-house"
             ],
             "forbiddenLinkRels": [
               "ev:propose-design"
             ],
-            "inputs": {},
+            "inputs": {
+              "work_scope": "厨房与卫生间翻新"
+            },
             "navigation": {
-              "fromStepRef": "custom-design-custom-design-bidding#brief",
-              "kind": "follow-location"
+              "kind": "entry",
+              "path": "/houses/{houseId}/design-briefs"
             },
             "omitAuth": true,
-            "parameters": {},
-            "ref": "custom-design-custom-design-bidding__http__brief__route.read.cac2a808-316a-5b13-a943-8b414b06b0f9__auth-unauthenticated#check",
+            "parameters": {
+              "houseId": "capture_1_0"
+            },
+            "ref": "custom-design-custom-design-bidding__http__brief__route.open.cac2a808-316a-5b13-a943-8b414b06b0f9__auth-unauthenticated#check",
             "requiredLinkRels": [],
             "route": {
-              "cacheContract": {
-                "cacheControl": "private, no-cache",
-                "supportsEtag": false,
-                "vary": [
-                  "Accept",
-                  "Authorization"
-                ]
-              },
-              "method": "GET",
-              "operationId": "readRfpDesignBrief",
-              "path": "/design-briefs/{briefId}",
+              "method": "POST",
+              "operationId": "openRfpDesignBrief",
+              "path": "/houses/{houseId}/design-briefs",
               "requiresAuth": true
             },
             "status": 401
@@ -3168,6 +3322,205 @@
       },
       {
         "derivation": {
+          "distinguishingKey": "work_scope",
+          "rule": "input.missing_required",
+          "sourceFlowId": "custom-design-custom-design-bidding",
+          "sourceStepRef": "custom-design-custom-design-bidding#brief"
+        },
+        "domainSeeds": [
+          {
+            "captures": {},
+            "dependsOn": [],
+            "entityRef": "e0458137-66bc-5901-adc7-e5ac3b0d7013",
+            "path": "/houses/house-18",
+            "ref": "custom-design-custom-design-bidding#register-house",
+            "values": {
+              "address": "示例路 18 号",
+              "id": "house-18"
+            }
+          }
+        ],
+        "id": "custom-design-custom-design-bidding__neg__brief__input-missing-required-work_scope",
+        "origin": "derived",
+        "parentFlowId": "custom-design-custom-design-bidding",
+        "steps": [
+          {
+            "actingRoleRef": "06a3e503-e8c7-55de-b8aa-fdeeda9eca56",
+            "asOf": "2026-04-01T09:00:00Z",
+            "assertions": {
+              "$[\"address\"]": "示例路 18 号",
+              "$[\"id\"]": "house-18"
+            },
+            "captures": {
+              "capture_1_0": "$.id"
+            },
+            "contextRef": "ae9b898f-3ce9-5244-824f-c7964bb23a20",
+            "dependencies": [],
+            "inputs": {},
+            "navigation": {
+              "kind": "entry",
+              "path": "/houses/house-18"
+            },
+            "parameters": {},
+            "ref": "custom-design-custom-design-bidding#register-house",
+            "requiredLinkRels": [],
+            "responseSchemaRef": "thing.house",
+            "route": {
+              "cacheContract": {
+                "cacheControl": "private, no-cache",
+                "supportsEtag": true,
+                "vary": [
+                  "Accept",
+                  "Authorization"
+                ]
+              },
+              "method": "GET",
+              "operationId": "readThingHouse",
+              "path": "/houses/{houseId}",
+              "requiresAuth": true
+            },
+            "status": 200,
+            "stepKind": "domain_read"
+          },
+          {
+            "actingRoleRef": "06a3e503-e8c7-55de-b8aa-fdeeda9eca56",
+            "asOf": "2026-04-01T09:00:00Z",
+            "assertions": {
+              "$.code": "input.invalid",
+              "$.errors[0].code": "input.invalid",
+              "$.errors[0].pointer": "/work_scope",
+              "$.status": 422
+            },
+            "captures": {},
+            "contextRef": "2a3e46fc-218f-5121-a7ee-1b61ccf06970",
+            "dependencies": [
+              "custom-design-custom-design-bidding#register-house"
+            ],
+            "inputs": {},
+            "navigation": {
+              "kind": "entry",
+              "path": "/houses/{houseId}/design-briefs"
+            },
+            "parameters": {
+              "houseId": "capture_1_0"
+            },
+            "ref": "custom-design-custom-design-bidding__neg__brief__input-missing-required-work_scope#reject",
+            "requiredLinkRels": [],
+            "route": {
+              "method": "POST",
+              "operationId": "openRfpDesignBrief",
+              "path": "/houses/{houseId}/design-briefs",
+              "requiresAuth": true
+            },
+            "status": 422
+          }
+        ],
+        "storyKind": "primary",
+        "tier": "derived_negative"
+      },
+      {
+        "derivation": {
+          "distinguishingKey": "expired_at",
+          "rule": "input.forbidden_field",
+          "sourceFlowId": "custom-design-custom-design-bidding",
+          "sourceStepRef": "custom-design-custom-design-bidding#brief"
+        },
+        "domainSeeds": [
+          {
+            "captures": {},
+            "dependsOn": [],
+            "entityRef": "e0458137-66bc-5901-adc7-e5ac3b0d7013",
+            "path": "/houses/house-18",
+            "ref": "custom-design-custom-design-bidding#register-house",
+            "values": {
+              "address": "示例路 18 号",
+              "id": "house-18"
+            }
+          }
+        ],
+        "id": "custom-design-custom-design-bidding__neg__brief__input-forbidden-field-expired_at",
+        "origin": "derived",
+        "parentFlowId": "custom-design-custom-design-bidding",
+        "steps": [
+          {
+            "actingRoleRef": "06a3e503-e8c7-55de-b8aa-fdeeda9eca56",
+            "asOf": "2026-04-01T09:00:00Z",
+            "assertions": {
+              "$[\"address\"]": "示例路 18 号",
+              "$[\"id\"]": "house-18"
+            },
+            "captures": {
+              "capture_1_0": "$.id"
+            },
+            "contextRef": "ae9b898f-3ce9-5244-824f-c7964bb23a20",
+            "dependencies": [],
+            "inputs": {},
+            "navigation": {
+              "kind": "entry",
+              "path": "/houses/house-18"
+            },
+            "parameters": {},
+            "ref": "custom-design-custom-design-bidding#register-house",
+            "requiredLinkRels": [],
+            "responseSchemaRef": "thing.house",
+            "route": {
+              "cacheContract": {
+                "cacheControl": "private, no-cache",
+                "supportsEtag": true,
+                "vary": [
+                  "Accept",
+                  "Authorization"
+                ]
+              },
+              "method": "GET",
+              "operationId": "readThingHouse",
+              "path": "/houses/{houseId}",
+              "requiresAuth": true
+            },
+            "status": 200,
+            "stepKind": "domain_read"
+          },
+          {
+            "actingRoleRef": "06a3e503-e8c7-55de-b8aa-fdeeda9eca56",
+            "asOf": "2026-04-01T09:00:00Z",
+            "assertions": {
+              "$.code": "input.forbiddenField",
+              "$.errors[0].code": "input.forbiddenField",
+              "$.errors[0].pointer": "/expired_at",
+              "$.status": 422
+            },
+            "captures": {},
+            "contextRef": "2a3e46fc-218f-5121-a7ee-1b61ccf06970",
+            "dependencies": [
+              "custom-design-custom-design-bidding#register-house"
+            ],
+            "inputs": {
+              "expired_at": "forged-value",
+              "work_scope": "厨房与卫生间翻新"
+            },
+            "navigation": {
+              "kind": "entry",
+              "path": "/houses/{houseId}/design-briefs"
+            },
+            "parameters": {
+              "houseId": "capture_1_0"
+            },
+            "ref": "custom-design-custom-design-bidding__neg__brief__input-forbidden-field-expired_at#reject",
+            "requiredLinkRels": [],
+            "route": {
+              "method": "POST",
+              "operationId": "openRfpDesignBrief",
+              "path": "/houses/{houseId}/design-briefs",
+              "requiresAuth": true
+            },
+            "status": 422
+          }
+        ],
+        "storyKind": "primary",
+        "tier": "derived_negative"
+      },
+      {
+        "derivation": {
           "distinguishingKey": "expired_at",
           "rule": "input.forbidden_field",
           "sourceFlowId": "direct-signing",
@@ -3260,169 +3613,14 @@
       },
       {
         "derivation": {
-          "distinguishingKey": "06a3e503-e8c7-55de-b8aa-fdeeda9eca56",
-          "rule": "auth.forbidden_role",
-          "sourceFlowId": "custom-design-custom-design-bidding",
-          "sourceStepRef": "custom-design-custom-design-bidding#first-design"
-        },
-        "domainSeeds": [
-          {
-            "captures": {
-              "seed_custom-design-custom-design-bidding#register-house_0": "$.id"
-            },
-            "dependsOn": [],
-            "entityRef": "e0458137-66bc-5901-adc7-e5ac3b0d7013",
-            "path": "/houses/house-18",
-            "ref": "custom-design-custom-design-bidding#register-house",
-            "values": {
-              "address": "示例路 18 号",
-              "id": "house-18"
-            }
-          }
-        ],
-        "id": "custom-design-custom-design-bidding__neg__first-design__auth-forbidden-role",
-        "origin": "derived",
-        "parentFlowId": "custom-design-custom-design-bidding",
-        "steps": [
-          {
-            "actingRoleRef": "06a3e503-e8c7-55de-b8aa-fdeeda9eca56",
-            "asOf": "2026-04-01T09:00:00Z",
-            "assertions": {
-              "$[\"expired_at\"]": "2026-04-08T09:00:00Z",
-              "$[\"id\"]": "custom-design-brief",
-              "$[\"started_at\"]": "2026-04-01T09:00:00Z",
-              "$[\"work_scope\"]": "厨房与卫生间翻新"
-            },
-            "captures": {
-              "capture_1_0": "$.id"
-            },
-            "contextRef": "2a3e46fc-218f-5121-a7ee-1b61ccf06970",
-            "dependencies": [
-              "custom-design-custom-design-bidding#register-house"
-            ],
-            "forbiddenLinkRels": [
-              "ev:propose-design"
-            ],
-            "generatedId": "custom-design-brief",
-            "inputs": {
-              "work_scope": "厨房与卫生间翻新"
-            },
-            "navigation": {
-              "kind": "entry",
-              "path": "/houses/{houseId}/design-briefs"
-            },
-            "parameters": {
-              "houseId": "seed_custom-design-custom-design-bidding#register-house_0"
-            },
-            "ref": "custom-design-custom-design-bidding#brief",
-            "requiredLinkRels": [
-              "self",
-              "curies",
-              "ev:proposals",
-              "ev:subject"
-            ],
-            "requiresLocation": true,
-            "responseSchemaRef": "rfp.design-brief",
-            "route": {
-              "method": "POST",
-              "operationId": "openRfpDesignBrief",
-              "path": "/houses/{houseId}/design-briefs",
-              "requiresAuth": true
-            },
-            "status": 201
-          },
-          {
-            "actingRoleRef": "add85db1-ef8e-5043-95e0-8f73932cdf00",
-            "asOf": "2026-04-02T08:00:00Z",
-            "assertions": {},
-            "captures": {},
-            "contextRef": "2a3e46fc-218f-5121-a7ee-1b61ccf06970",
-            "dependencies": [
-              "custom-design-custom-design-bidding#brief"
-            ],
-            "inputs": {},
-            "navigation": {
-              "fromStepRef": "custom-design-custom-design-bidding#brief",
-              "kind": "follow-location"
-            },
-            "parameters": {
-              "briefId": "capture_1_0"
-            },
-            "ref": "custom-design-custom-design-bidding#first-design#discover",
-            "requiredLinkRels": [
-              "self",
-              "curies",
-              "ev:proposals",
-              "ev:subject",
-              "ev:propose-design"
-            ],
-            "responseSchemaRef": "rfp.design-brief",
-            "route": {
-              "cacheContract": {
-                "cacheControl": "private, no-cache",
-                "supportsEtag": false,
-                "vary": [
-                  "Accept",
-                  "Authorization"
-                ]
-              },
-              "method": "GET",
-              "operationId": "readRfpDesignBrief",
-              "path": "/design-briefs/{briefId}",
-              "requiresAuth": true
-            },
-            "status": 200
-          },
-          {
-            "actingRoleRef": "06a3e503-e8c7-55de-b8aa-fdeeda9eca56",
-            "asOf": "2026-04-02T08:00:00Z",
-            "assertions": {
-              "$.code": "role.forbidden",
-              "$.status": 403
-            },
-            "captures": {},
-            "contextRef": "2a3e46fc-218f-5121-a7ee-1b61ccf06970",
-            "dependencies": [
-              "custom-design-custom-design-bidding#brief",
-              "custom-design-custom-design-bidding#first-design#discover"
-            ],
-            "inputs": {
-              "revision": 1,
-              "work_scope": "厨房翻新"
-            },
-            "navigation": {
-              "kind": "entry",
-              "path": "/design-briefs/{briefId}/designs"
-            },
-            "parameters": {
-              "briefId": "capture_1_0"
-            },
-            "ref": "custom-design-custom-design-bidding__neg__first-design__auth-forbidden-role#reject",
-            "requiredLinkRels": [],
-            "route": {
-              "method": "POST",
-              "operationId": "proposeProposalDesign",
-              "path": "/design-briefs/{briefId}/designs",
-              "requiresAuth": true
-            },
-            "status": 403
-          }
-        ],
-        "storyKind": "primary",
-        "tier": "derived_negative"
-      },
-      {
-        "derivation": {
-          "distinguishingKey": "route.propose.60761307-7ffd-5309-b368-86b574eaf818",
+          "distinguishingKey": "route.read.cac2a808-316a-5b13-a943-8b414b06b0f9",
           "rule": "auth.unauthenticated",
           "sourceFlowId": "custom-design-custom-design-bidding",
-          "sourceStepRef": "custom-design-custom-design-bidding#first-design"
+          "sourceStepRef": "custom-design-custom-design-bidding#brief"
         },
         "domainSeeds": [
           {
-            "captures": {
-              "seed_custom-design-custom-design-bidding#register-house_0": "$.id"
-            },
+            "captures": {},
             "dependsOn": [],
             "entityRef": "e0458137-66bc-5901-adc7-e5ac3b0d7013",
             "path": "/houses/house-18",
@@ -3433,10 +3631,48 @@
             }
           }
         ],
-        "id": "custom-design-custom-design-bidding__http__first-design__route.propose.60761307-7ffd-5309-b368-86b574eaf818__auth-unauthenticated",
+        "id": "custom-design-custom-design-bidding__http__brief__route.read.cac2a808-316a-5b13-a943-8b414b06b0f9__auth-unauthenticated",
         "origin": "derived",
         "parentFlowId": "custom-design-custom-design-bidding",
         "steps": [
+          {
+            "actingRoleRef": "06a3e503-e8c7-55de-b8aa-fdeeda9eca56",
+            "asOf": "2026-04-01T09:00:00Z",
+            "assertions": {
+              "$[\"address\"]": "示例路 18 号",
+              "$[\"id\"]": "house-18"
+            },
+            "captures": {
+              "capture_1_0": "$.id"
+            },
+            "contextRef": "ae9b898f-3ce9-5244-824f-c7964bb23a20",
+            "dependencies": [],
+            "inputs": {},
+            "navigation": {
+              "kind": "entry",
+              "path": "/houses/house-18"
+            },
+            "parameters": {},
+            "ref": "custom-design-custom-design-bidding#register-house",
+            "requiredLinkRels": [],
+            "responseSchemaRef": "thing.house",
+            "route": {
+              "cacheContract": {
+                "cacheControl": "private, no-cache",
+                "supportsEtag": true,
+                "vary": [
+                  "Accept",
+                  "Authorization"
+                ]
+              },
+              "method": "GET",
+              "operationId": "readThingHouse",
+              "path": "/houses/{houseId}",
+              "requiresAuth": true
+            },
+            "status": 200,
+            "stepKind": "domain_read"
+          },
           {
             "actingRoleRef": "06a3e503-e8c7-55de-b8aa-fdeeda9eca56",
             "asOf": "2026-04-01T09:00:00Z",
@@ -3447,7 +3683,7 @@
               "$[\"work_scope\"]": "厨房与卫生间翻新"
             },
             "captures": {
-              "capture_1_0": "$.id"
+              "capture_2_0": "$.id"
             },
             "contextRef": "2a3e46fc-218f-5121-a7ee-1b61ccf06970",
             "dependencies": [
@@ -3465,7 +3701,7 @@
               "path": "/houses/{houseId}/design-briefs"
             },
             "parameters": {
-              "houseId": "seed_custom-design-custom-design-bidding#register-house_0"
+              "houseId": "capture_1_0"
             },
             "ref": "custom-design-custom-design-bidding#brief",
             "requiredLinkRels": [
@@ -3485,50 +3721,8 @@
             "status": 201
           },
           {
-            "actingRoleRef": "add85db1-ef8e-5043-95e0-8f73932cdf00",
-            "asOf": "2026-04-02T08:00:00Z",
-            "assertions": {},
-            "captures": {},
-            "contextRef": "2a3e46fc-218f-5121-a7ee-1b61ccf06970",
-            "dependencies": [
-              "custom-design-custom-design-bidding#brief"
-            ],
-            "inputs": {},
-            "navigation": {
-              "fromStepRef": "custom-design-custom-design-bidding#brief",
-              "kind": "follow-location"
-            },
-            "parameters": {
-              "briefId": "capture_1_0"
-            },
-            "ref": "custom-design-custom-design-bidding#first-design#discover",
-            "requiredLinkRels": [
-              "self",
-              "curies",
-              "ev:proposals",
-              "ev:subject",
-              "ev:propose-design"
-            ],
-            "responseSchemaRef": "rfp.design-brief",
-            "route": {
-              "cacheContract": {
-                "cacheControl": "private, no-cache",
-                "supportsEtag": false,
-                "vary": [
-                  "Accept",
-                  "Authorization"
-                ]
-              },
-              "method": "GET",
-              "operationId": "readRfpDesignBrief",
-              "path": "/design-briefs/{briefId}",
-              "requiresAuth": true
-            },
-            "status": 200
-          },
-          {
-            "actingRoleRef": "add85db1-ef8e-5043-95e0-8f73932cdf00",
-            "asOf": "2026-04-02T08:00:00Z",
+            "actingRoleRef": "06a3e503-e8c7-55de-b8aa-fdeeda9eca56",
+            "asOf": "2026-04-01T09:00:00Z",
             "assertions": {
               "$.code": "auth.unauthenticated",
               "$.status": 401
@@ -3536,31 +3730,32 @@
             "captures": {},
             "contextRef": "2a3e46fc-218f-5121-a7ee-1b61ccf06970",
             "dependencies": [
-              "custom-design-custom-design-bidding#brief",
-              "custom-design-custom-design-bidding#first-design#discover"
+              "custom-design-custom-design-bidding#brief"
             ],
             "forbiddenLinkRels": [
-              "ev:sign-renovation"
+              "ev:propose-design"
             ],
-            "inputs": {
-              "revision": 1,
-              "work_scope": "厨房翻新"
-            },
+            "inputs": {},
             "navigation": {
-              "fromStepRef": "custom-design-custom-design-bidding#first-design#discover",
-              "kind": "follow-hal",
-              "rel": "ev:propose-design"
+              "fromStepRef": "custom-design-custom-design-bidding#brief",
+              "kind": "follow-location"
             },
             "omitAuth": true,
-            "parameters": {
-              "briefId": "capture_1_0"
-            },
-            "ref": "custom-design-custom-design-bidding__http__first-design__route.propose.60761307-7ffd-5309-b368-86b574eaf818__auth-unauthenticated#check",
+            "parameters": {},
+            "ref": "custom-design-custom-design-bidding__http__brief__route.read.cac2a808-316a-5b13-a943-8b414b06b0f9__auth-unauthenticated#check",
             "requiredLinkRels": [],
             "route": {
-              "method": "POST",
-              "operationId": "proposeProposalDesign",
-              "path": "/design-briefs/{briefId}/designs",
+              "cacheContract": {
+                "cacheControl": "private, no-cache",
+                "supportsEtag": false,
+                "vary": [
+                  "Accept",
+                  "Authorization"
+                ]
+              },
+              "method": "GET",
+              "operationId": "readRfpDesignBrief",
+              "path": "/design-briefs/{briefId}",
               "requiresAuth": true
             },
             "status": 401
@@ -3713,316 +3908,6 @@
       },
       {
         "derivation": {
-          "distinguishingKey": "revision",
-          "rule": "input.missing_required",
-          "sourceFlowId": "custom-design-custom-design-bidding",
-          "sourceStepRef": "custom-design-custom-design-bidding#first-design"
-        },
-        "domainSeeds": [
-          {
-            "captures": {
-              "seed_custom-design-custom-design-bidding#register-house_0": "$.id"
-            },
-            "dependsOn": [],
-            "entityRef": "e0458137-66bc-5901-adc7-e5ac3b0d7013",
-            "path": "/houses/house-18",
-            "ref": "custom-design-custom-design-bidding#register-house",
-            "values": {
-              "address": "示例路 18 号",
-              "id": "house-18"
-            }
-          }
-        ],
-        "id": "custom-design-custom-design-bidding__neg__first-design__input-missing-required-revision",
-        "origin": "derived",
-        "parentFlowId": "custom-design-custom-design-bidding",
-        "steps": [
-          {
-            "actingRoleRef": "06a3e503-e8c7-55de-b8aa-fdeeda9eca56",
-            "asOf": "2026-04-01T09:00:00Z",
-            "assertions": {
-              "$[\"expired_at\"]": "2026-04-08T09:00:00Z",
-              "$[\"id\"]": "custom-design-brief",
-              "$[\"started_at\"]": "2026-04-01T09:00:00Z",
-              "$[\"work_scope\"]": "厨房与卫生间翻新"
-            },
-            "captures": {
-              "capture_1_0": "$.id"
-            },
-            "contextRef": "2a3e46fc-218f-5121-a7ee-1b61ccf06970",
-            "dependencies": [
-              "custom-design-custom-design-bidding#register-house"
-            ],
-            "forbiddenLinkRels": [
-              "ev:propose-design"
-            ],
-            "generatedId": "custom-design-brief",
-            "inputs": {
-              "work_scope": "厨房与卫生间翻新"
-            },
-            "navigation": {
-              "kind": "entry",
-              "path": "/houses/{houseId}/design-briefs"
-            },
-            "parameters": {
-              "houseId": "seed_custom-design-custom-design-bidding#register-house_0"
-            },
-            "ref": "custom-design-custom-design-bidding#brief",
-            "requiredLinkRels": [
-              "self",
-              "curies",
-              "ev:proposals",
-              "ev:subject"
-            ],
-            "requiresLocation": true,
-            "responseSchemaRef": "rfp.design-brief",
-            "route": {
-              "method": "POST",
-              "operationId": "openRfpDesignBrief",
-              "path": "/houses/{houseId}/design-briefs",
-              "requiresAuth": true
-            },
-            "status": 201
-          },
-          {
-            "actingRoleRef": "add85db1-ef8e-5043-95e0-8f73932cdf00",
-            "asOf": "2026-04-02T08:00:00Z",
-            "assertions": {},
-            "captures": {},
-            "contextRef": "2a3e46fc-218f-5121-a7ee-1b61ccf06970",
-            "dependencies": [
-              "custom-design-custom-design-bidding#brief"
-            ],
-            "inputs": {},
-            "navigation": {
-              "fromStepRef": "custom-design-custom-design-bidding#brief",
-              "kind": "follow-location"
-            },
-            "parameters": {
-              "briefId": "capture_1_0"
-            },
-            "ref": "custom-design-custom-design-bidding#first-design#discover",
-            "requiredLinkRels": [
-              "self",
-              "curies",
-              "ev:proposals",
-              "ev:subject",
-              "ev:propose-design"
-            ],
-            "responseSchemaRef": "rfp.design-brief",
-            "route": {
-              "cacheContract": {
-                "cacheControl": "private, no-cache",
-                "supportsEtag": false,
-                "vary": [
-                  "Accept",
-                  "Authorization"
-                ]
-              },
-              "method": "GET",
-              "operationId": "readRfpDesignBrief",
-              "path": "/design-briefs/{briefId}",
-              "requiresAuth": true
-            },
-            "status": 200
-          },
-          {
-            "actingRoleRef": "add85db1-ef8e-5043-95e0-8f73932cdf00",
-            "asOf": "2026-04-02T08:00:00Z",
-            "assertions": {
-              "$.code": "input.invalid",
-              "$.errors[0].code": "input.invalid",
-              "$.errors[0].pointer": "/revision",
-              "$.status": 422
-            },
-            "captures": {},
-            "contextRef": "2a3e46fc-218f-5121-a7ee-1b61ccf06970",
-            "dependencies": [
-              "custom-design-custom-design-bidding#brief",
-              "custom-design-custom-design-bidding#first-design#discover"
-            ],
-            "inputs": {
-              "work_scope": "厨房翻新"
-            },
-            "navigation": {
-              "kind": "entry",
-              "path": "/design-briefs/{briefId}/designs"
-            },
-            "parameters": {
-              "briefId": "capture_1_0"
-            },
-            "ref": "custom-design-custom-design-bidding__neg__first-design__input-missing-required-revision#reject",
-            "requiredLinkRels": [],
-            "route": {
-              "method": "POST",
-              "operationId": "proposeProposalDesign",
-              "path": "/design-briefs/{briefId}/designs",
-              "requiresAuth": true
-            },
-            "status": 422
-          }
-        ],
-        "storyKind": "primary",
-        "tier": "derived_negative"
-      },
-      {
-        "derivation": {
-          "distinguishingKey": "expired_at",
-          "rule": "input.forbidden_field",
-          "sourceFlowId": "custom-design-custom-design-bidding",
-          "sourceStepRef": "custom-design-custom-design-bidding#first-design"
-        },
-        "domainSeeds": [
-          {
-            "captures": {
-              "seed_custom-design-custom-design-bidding#register-house_0": "$.id"
-            },
-            "dependsOn": [],
-            "entityRef": "e0458137-66bc-5901-adc7-e5ac3b0d7013",
-            "path": "/houses/house-18",
-            "ref": "custom-design-custom-design-bidding#register-house",
-            "values": {
-              "address": "示例路 18 号",
-              "id": "house-18"
-            }
-          }
-        ],
-        "id": "custom-design-custom-design-bidding__neg__first-design__input-forbidden-field-expired_at",
-        "origin": "derived",
-        "parentFlowId": "custom-design-custom-design-bidding",
-        "steps": [
-          {
-            "actingRoleRef": "06a3e503-e8c7-55de-b8aa-fdeeda9eca56",
-            "asOf": "2026-04-01T09:00:00Z",
-            "assertions": {
-              "$[\"expired_at\"]": "2026-04-08T09:00:00Z",
-              "$[\"id\"]": "custom-design-brief",
-              "$[\"started_at\"]": "2026-04-01T09:00:00Z",
-              "$[\"work_scope\"]": "厨房与卫生间翻新"
-            },
-            "captures": {
-              "capture_1_0": "$.id"
-            },
-            "contextRef": "2a3e46fc-218f-5121-a7ee-1b61ccf06970",
-            "dependencies": [
-              "custom-design-custom-design-bidding#register-house"
-            ],
-            "forbiddenLinkRels": [
-              "ev:propose-design"
-            ],
-            "generatedId": "custom-design-brief",
-            "inputs": {
-              "work_scope": "厨房与卫生间翻新"
-            },
-            "navigation": {
-              "kind": "entry",
-              "path": "/houses/{houseId}/design-briefs"
-            },
-            "parameters": {
-              "houseId": "seed_custom-design-custom-design-bidding#register-house_0"
-            },
-            "ref": "custom-design-custom-design-bidding#brief",
-            "requiredLinkRels": [
-              "self",
-              "curies",
-              "ev:proposals",
-              "ev:subject"
-            ],
-            "requiresLocation": true,
-            "responseSchemaRef": "rfp.design-brief",
-            "route": {
-              "method": "POST",
-              "operationId": "openRfpDesignBrief",
-              "path": "/houses/{houseId}/design-briefs",
-              "requiresAuth": true
-            },
-            "status": 201
-          },
-          {
-            "actingRoleRef": "add85db1-ef8e-5043-95e0-8f73932cdf00",
-            "asOf": "2026-04-02T08:00:00Z",
-            "assertions": {},
-            "captures": {},
-            "contextRef": "2a3e46fc-218f-5121-a7ee-1b61ccf06970",
-            "dependencies": [
-              "custom-design-custom-design-bidding#brief"
-            ],
-            "inputs": {},
-            "navigation": {
-              "fromStepRef": "custom-design-custom-design-bidding#brief",
-              "kind": "follow-location"
-            },
-            "parameters": {
-              "briefId": "capture_1_0"
-            },
-            "ref": "custom-design-custom-design-bidding#first-design#discover",
-            "requiredLinkRels": [
-              "self",
-              "curies",
-              "ev:proposals",
-              "ev:subject",
-              "ev:propose-design"
-            ],
-            "responseSchemaRef": "rfp.design-brief",
-            "route": {
-              "cacheContract": {
-                "cacheControl": "private, no-cache",
-                "supportsEtag": false,
-                "vary": [
-                  "Accept",
-                  "Authorization"
-                ]
-              },
-              "method": "GET",
-              "operationId": "readRfpDesignBrief",
-              "path": "/design-briefs/{briefId}",
-              "requiresAuth": true
-            },
-            "status": 200
-          },
-          {
-            "actingRoleRef": "add85db1-ef8e-5043-95e0-8f73932cdf00",
-            "asOf": "2026-04-02T08:00:00Z",
-            "assertions": {
-              "$.code": "input.forbiddenField",
-              "$.errors[0].code": "input.forbiddenField",
-              "$.errors[0].pointer": "/expired_at",
-              "$.status": 422
-            },
-            "captures": {},
-            "contextRef": "2a3e46fc-218f-5121-a7ee-1b61ccf06970",
-            "dependencies": [
-              "custom-design-custom-design-bidding#brief",
-              "custom-design-custom-design-bidding#first-design#discover"
-            ],
-            "inputs": {
-              "expired_at": "forged-value",
-              "revision": 1,
-              "work_scope": "厨房翻新"
-            },
-            "navigation": {
-              "kind": "entry",
-              "path": "/design-briefs/{briefId}/designs"
-            },
-            "parameters": {
-              "briefId": "capture_1_0"
-            },
-            "ref": "custom-design-custom-design-bidding__neg__first-design__input-forbidden-field-expired_at#reject",
-            "requiredLinkRels": [],
-            "route": {
-              "method": "POST",
-              "operationId": "proposeProposalDesign",
-              "path": "/design-briefs/{briefId}/designs",
-              "requiresAuth": true
-            },
-            "status": 422
-          }
-        ],
-        "storyKind": "primary",
-        "tier": "derived_negative"
-      },
-      {
-        "derivation": {
           "distinguishingKey": "769a5c5a-d5a9-550f-9fd9-e7b2bf844ebb",
           "rule": "state.duplicate_singleton",
           "sourceFlowId": "direct-signing",
@@ -4148,6 +4033,195 @@
               "requiresAuth": true
             },
             "status": 409
+          }
+        ],
+        "storyKind": "primary",
+        "tier": "derived_negative"
+      },
+      {
+        "derivation": {
+          "distinguishingKey": "06a3e503-e8c7-55de-b8aa-fdeeda9eca56",
+          "rule": "auth.forbidden_role",
+          "sourceFlowId": "custom-design-custom-design-bidding",
+          "sourceStepRef": "custom-design-custom-design-bidding#first-design"
+        },
+        "domainSeeds": [
+          {
+            "captures": {},
+            "dependsOn": [],
+            "entityRef": "e0458137-66bc-5901-adc7-e5ac3b0d7013",
+            "path": "/houses/house-18",
+            "ref": "custom-design-custom-design-bidding#register-house",
+            "values": {
+              "address": "示例路 18 号",
+              "id": "house-18"
+            }
+          }
+        ],
+        "id": "custom-design-custom-design-bidding__neg__first-design__auth-forbidden-role",
+        "origin": "derived",
+        "parentFlowId": "custom-design-custom-design-bidding",
+        "steps": [
+          {
+            "actingRoleRef": "06a3e503-e8c7-55de-b8aa-fdeeda9eca56",
+            "asOf": "2026-04-01T09:00:00Z",
+            "assertions": {
+              "$[\"address\"]": "示例路 18 号",
+              "$[\"id\"]": "house-18"
+            },
+            "captures": {
+              "capture_1_0": "$.id"
+            },
+            "contextRef": "ae9b898f-3ce9-5244-824f-c7964bb23a20",
+            "dependencies": [],
+            "inputs": {},
+            "navigation": {
+              "kind": "entry",
+              "path": "/houses/house-18"
+            },
+            "parameters": {},
+            "ref": "custom-design-custom-design-bidding#register-house",
+            "requiredLinkRels": [],
+            "responseSchemaRef": "thing.house",
+            "route": {
+              "cacheContract": {
+                "cacheControl": "private, no-cache",
+                "supportsEtag": true,
+                "vary": [
+                  "Accept",
+                  "Authorization"
+                ]
+              },
+              "method": "GET",
+              "operationId": "readThingHouse",
+              "path": "/houses/{houseId}",
+              "requiresAuth": true
+            },
+            "status": 200,
+            "stepKind": "domain_read"
+          },
+          {
+            "actingRoleRef": "06a3e503-e8c7-55de-b8aa-fdeeda9eca56",
+            "asOf": "2026-04-01T09:00:00Z",
+            "assertions": {
+              "$[\"expired_at\"]": "2026-04-08T09:00:00Z",
+              "$[\"id\"]": "custom-design-brief",
+              "$[\"started_at\"]": "2026-04-01T09:00:00Z",
+              "$[\"work_scope\"]": "厨房与卫生间翻新"
+            },
+            "captures": {
+              "capture_2_0": "$.id"
+            },
+            "contextRef": "2a3e46fc-218f-5121-a7ee-1b61ccf06970",
+            "dependencies": [
+              "custom-design-custom-design-bidding#register-house"
+            ],
+            "forbiddenLinkRels": [
+              "ev:propose-design"
+            ],
+            "generatedId": "custom-design-brief",
+            "inputs": {
+              "work_scope": "厨房与卫生间翻新"
+            },
+            "navigation": {
+              "kind": "entry",
+              "path": "/houses/{houseId}/design-briefs"
+            },
+            "parameters": {
+              "houseId": "capture_1_0"
+            },
+            "ref": "custom-design-custom-design-bidding#brief",
+            "requiredLinkRels": [
+              "self",
+              "curies",
+              "ev:proposals",
+              "ev:subject"
+            ],
+            "requiresLocation": true,
+            "responseSchemaRef": "rfp.design-brief",
+            "route": {
+              "method": "POST",
+              "operationId": "openRfpDesignBrief",
+              "path": "/houses/{houseId}/design-briefs",
+              "requiresAuth": true
+            },
+            "status": 201
+          },
+          {
+            "actingRoleRef": "add85db1-ef8e-5043-95e0-8f73932cdf00",
+            "asOf": "2026-04-02T08:00:00Z",
+            "assertions": {},
+            "captures": {},
+            "contextRef": "2a3e46fc-218f-5121-a7ee-1b61ccf06970",
+            "dependencies": [
+              "custom-design-custom-design-bidding#brief"
+            ],
+            "inputs": {},
+            "navigation": {
+              "fromStepRef": "custom-design-custom-design-bidding#brief",
+              "kind": "follow-location"
+            },
+            "parameters": {
+              "briefId": "capture_2_0"
+            },
+            "ref": "custom-design-custom-design-bidding#first-design#discover",
+            "requiredLinkRels": [
+              "self",
+              "curies",
+              "ev:proposals",
+              "ev:subject",
+              "ev:propose-design"
+            ],
+            "responseSchemaRef": "rfp.design-brief",
+            "route": {
+              "cacheContract": {
+                "cacheControl": "private, no-cache",
+                "supportsEtag": false,
+                "vary": [
+                  "Accept",
+                  "Authorization"
+                ]
+              },
+              "method": "GET",
+              "operationId": "readRfpDesignBrief",
+              "path": "/design-briefs/{briefId}",
+              "requiresAuth": true
+            },
+            "status": 200
+          },
+          {
+            "actingRoleRef": "06a3e503-e8c7-55de-b8aa-fdeeda9eca56",
+            "asOf": "2026-04-02T08:00:00Z",
+            "assertions": {
+              "$.code": "role.forbidden",
+              "$.status": 403
+            },
+            "captures": {},
+            "contextRef": "2a3e46fc-218f-5121-a7ee-1b61ccf06970",
+            "dependencies": [
+              "custom-design-custom-design-bidding#brief",
+              "custom-design-custom-design-bidding#first-design#discover"
+            ],
+            "inputs": {
+              "revision": 1,
+              "work_scope": "厨房翻新"
+            },
+            "navigation": {
+              "kind": "entry",
+              "path": "/design-briefs/{briefId}/designs"
+            },
+            "parameters": {
+              "briefId": "capture_2_0"
+            },
+            "ref": "custom-design-custom-design-bidding__neg__first-design__auth-forbidden-role#reject",
+            "requiredLinkRels": [],
+            "route": {
+              "method": "POST",
+              "operationId": "proposeProposalDesign",
+              "path": "/design-briefs/{briefId}/designs",
+              "requiresAuth": true
+            },
+            "status": 403
           }
         ],
         "storyKind": "primary",
@@ -4333,16 +4407,14 @@
       },
       {
         "derivation": {
-          "distinguishingKey": "route.read.60761307-7ffd-5309-b368-86b574eaf818",
+          "distinguishingKey": "route.propose.60761307-7ffd-5309-b368-86b574eaf818",
           "rule": "auth.unauthenticated",
           "sourceFlowId": "custom-design-custom-design-bidding",
           "sourceStepRef": "custom-design-custom-design-bidding#first-design"
         },
         "domainSeeds": [
           {
-            "captures": {
-              "seed_custom-design-custom-design-bidding#register-house_0": "$.id"
-            },
+            "captures": {},
             "dependsOn": [],
             "entityRef": "e0458137-66bc-5901-adc7-e5ac3b0d7013",
             "path": "/houses/house-18",
@@ -4353,10 +4425,48 @@
             }
           }
         ],
-        "id": "custom-design-custom-design-bidding__http__first-design__route.read.60761307-7ffd-5309-b368-86b574eaf818__auth-unauthenticated",
+        "id": "custom-design-custom-design-bidding__http__first-design__route.propose.60761307-7ffd-5309-b368-86b574eaf818__auth-unauthenticated",
         "origin": "derived",
         "parentFlowId": "custom-design-custom-design-bidding",
         "steps": [
+          {
+            "actingRoleRef": "06a3e503-e8c7-55de-b8aa-fdeeda9eca56",
+            "asOf": "2026-04-01T09:00:00Z",
+            "assertions": {
+              "$[\"address\"]": "示例路 18 号",
+              "$[\"id\"]": "house-18"
+            },
+            "captures": {
+              "capture_1_0": "$.id"
+            },
+            "contextRef": "ae9b898f-3ce9-5244-824f-c7964bb23a20",
+            "dependencies": [],
+            "inputs": {},
+            "navigation": {
+              "kind": "entry",
+              "path": "/houses/house-18"
+            },
+            "parameters": {},
+            "ref": "custom-design-custom-design-bidding#register-house",
+            "requiredLinkRels": [],
+            "responseSchemaRef": "thing.house",
+            "route": {
+              "cacheContract": {
+                "cacheControl": "private, no-cache",
+                "supportsEtag": true,
+                "vary": [
+                  "Accept",
+                  "Authorization"
+                ]
+              },
+              "method": "GET",
+              "operationId": "readThingHouse",
+              "path": "/houses/{houseId}",
+              "requiresAuth": true
+            },
+            "status": 200,
+            "stepKind": "domain_read"
+          },
           {
             "actingRoleRef": "06a3e503-e8c7-55de-b8aa-fdeeda9eca56",
             "asOf": "2026-04-01T09:00:00Z",
@@ -4367,7 +4477,7 @@
               "$[\"work_scope\"]": "厨房与卫生间翻新"
             },
             "captures": {
-              "capture_1_0": "$.id"
+              "capture_2_0": "$.id"
             },
             "contextRef": "2a3e46fc-218f-5121-a7ee-1b61ccf06970",
             "dependencies": [
@@ -4385,7 +4495,7 @@
               "path": "/houses/{houseId}/design-briefs"
             },
             "parameters": {
-              "houseId": "seed_custom-design-custom-design-bidding#register-house_0"
+              "houseId": "capture_1_0"
             },
             "ref": "custom-design-custom-design-bidding#brief",
             "requiredLinkRels": [
@@ -4419,7 +4529,7 @@
               "kind": "follow-location"
             },
             "parameters": {
-              "briefId": "capture_1_0"
+              "briefId": "capture_2_0"
             },
             "ref": "custom-design-custom-design-bidding#first-design#discover",
             "requiredLinkRels": [
@@ -4450,11 +4560,8 @@
             "actingRoleRef": "add85db1-ef8e-5043-95e0-8f73932cdf00",
             "asOf": "2026-04-02T08:00:00Z",
             "assertions": {
-              "$[\"expired_at\"]": "2026-04-05T08:00:00Z",
-              "$[\"id\"]": "custom-design-first-design",
-              "$[\"revision\"]": 1,
-              "$[\"started_at\"]": "2026-04-02T08:00:00Z",
-              "$[\"work_scope\"]": "厨房翻新"
+              "$.code": "auth.unauthenticated",
+              "$.status": 401
             },
             "captures": {},
             "contextRef": "2a3e46fc-218f-5121-a7ee-1b61ccf06970",
@@ -4465,7 +4572,6 @@
             "forbiddenLinkRels": [
               "ev:sign-renovation"
             ],
-            "generatedId": "custom-design-first-design",
             "inputs": {
               "revision": 1,
               "work_scope": "厨房翻新"
@@ -4475,61 +4581,16 @@
               "kind": "follow-hal",
               "rel": "ev:propose-design"
             },
+            "omitAuth": true,
             "parameters": {
-              "briefId": "capture_1_0"
+              "briefId": "capture_2_0"
             },
-            "ref": "custom-design-custom-design-bidding#first-design",
-            "requiredLinkRels": [
-              "self",
-              "curies",
-              "ev:rfp"
-            ],
-            "requiresLocation": true,
-            "responseSchemaRef": "proposal.design",
+            "ref": "custom-design-custom-design-bidding__http__first-design__route.propose.60761307-7ffd-5309-b368-86b574eaf818__auth-unauthenticated#check",
+            "requiredLinkRels": [],
             "route": {
               "method": "POST",
               "operationId": "proposeProposalDesign",
               "path": "/design-briefs/{briefId}/designs",
-              "requiresAuth": true
-            },
-            "status": 201
-          },
-          {
-            "actingRoleRef": "add85db1-ef8e-5043-95e0-8f73932cdf00",
-            "asOf": "2026-04-02T08:00:00Z",
-            "assertions": {
-              "$.code": "auth.unauthenticated",
-              "$.status": 401
-            },
-            "captures": {},
-            "contextRef": "2a3e46fc-218f-5121-a7ee-1b61ccf06970",
-            "dependencies": [
-              "custom-design-custom-design-bidding#first-design"
-            ],
-            "forbiddenLinkRels": [
-              "ev:sign-renovation"
-            ],
-            "inputs": {},
-            "navigation": {
-              "fromStepRef": "custom-design-custom-design-bidding#first-design",
-              "kind": "follow-location"
-            },
-            "omitAuth": true,
-            "parameters": {},
-            "ref": "custom-design-custom-design-bidding__http__first-design__route.read.60761307-7ffd-5309-b368-86b574eaf818__auth-unauthenticated#check",
-            "requiredLinkRels": [],
-            "route": {
-              "cacheContract": {
-                "cacheControl": "private, no-cache",
-                "supportsEtag": false,
-                "vary": [
-                  "Accept",
-                  "Authorization"
-                ]
-              },
-              "method": "GET",
-              "operationId": "readProposalDesign",
-              "path": "/designs/{designId}",
               "requiresAuth": true
             },
             "status": 401
@@ -4720,6 +4781,196 @@
       },
       {
         "derivation": {
+          "distinguishingKey": "revision",
+          "rule": "input.missing_required",
+          "sourceFlowId": "custom-design-custom-design-bidding",
+          "sourceStepRef": "custom-design-custom-design-bidding#first-design"
+        },
+        "domainSeeds": [
+          {
+            "captures": {},
+            "dependsOn": [],
+            "entityRef": "e0458137-66bc-5901-adc7-e5ac3b0d7013",
+            "path": "/houses/house-18",
+            "ref": "custom-design-custom-design-bidding#register-house",
+            "values": {
+              "address": "示例路 18 号",
+              "id": "house-18"
+            }
+          }
+        ],
+        "id": "custom-design-custom-design-bidding__neg__first-design__input-missing-required-revision",
+        "origin": "derived",
+        "parentFlowId": "custom-design-custom-design-bidding",
+        "steps": [
+          {
+            "actingRoleRef": "06a3e503-e8c7-55de-b8aa-fdeeda9eca56",
+            "asOf": "2026-04-01T09:00:00Z",
+            "assertions": {
+              "$[\"address\"]": "示例路 18 号",
+              "$[\"id\"]": "house-18"
+            },
+            "captures": {
+              "capture_1_0": "$.id"
+            },
+            "contextRef": "ae9b898f-3ce9-5244-824f-c7964bb23a20",
+            "dependencies": [],
+            "inputs": {},
+            "navigation": {
+              "kind": "entry",
+              "path": "/houses/house-18"
+            },
+            "parameters": {},
+            "ref": "custom-design-custom-design-bidding#register-house",
+            "requiredLinkRels": [],
+            "responseSchemaRef": "thing.house",
+            "route": {
+              "cacheContract": {
+                "cacheControl": "private, no-cache",
+                "supportsEtag": true,
+                "vary": [
+                  "Accept",
+                  "Authorization"
+                ]
+              },
+              "method": "GET",
+              "operationId": "readThingHouse",
+              "path": "/houses/{houseId}",
+              "requiresAuth": true
+            },
+            "status": 200,
+            "stepKind": "domain_read"
+          },
+          {
+            "actingRoleRef": "06a3e503-e8c7-55de-b8aa-fdeeda9eca56",
+            "asOf": "2026-04-01T09:00:00Z",
+            "assertions": {
+              "$[\"expired_at\"]": "2026-04-08T09:00:00Z",
+              "$[\"id\"]": "custom-design-brief",
+              "$[\"started_at\"]": "2026-04-01T09:00:00Z",
+              "$[\"work_scope\"]": "厨房与卫生间翻新"
+            },
+            "captures": {
+              "capture_2_0": "$.id"
+            },
+            "contextRef": "2a3e46fc-218f-5121-a7ee-1b61ccf06970",
+            "dependencies": [
+              "custom-design-custom-design-bidding#register-house"
+            ],
+            "forbiddenLinkRels": [
+              "ev:propose-design"
+            ],
+            "generatedId": "custom-design-brief",
+            "inputs": {
+              "work_scope": "厨房与卫生间翻新"
+            },
+            "navigation": {
+              "kind": "entry",
+              "path": "/houses/{houseId}/design-briefs"
+            },
+            "parameters": {
+              "houseId": "capture_1_0"
+            },
+            "ref": "custom-design-custom-design-bidding#brief",
+            "requiredLinkRels": [
+              "self",
+              "curies",
+              "ev:proposals",
+              "ev:subject"
+            ],
+            "requiresLocation": true,
+            "responseSchemaRef": "rfp.design-brief",
+            "route": {
+              "method": "POST",
+              "operationId": "openRfpDesignBrief",
+              "path": "/houses/{houseId}/design-briefs",
+              "requiresAuth": true
+            },
+            "status": 201
+          },
+          {
+            "actingRoleRef": "add85db1-ef8e-5043-95e0-8f73932cdf00",
+            "asOf": "2026-04-02T08:00:00Z",
+            "assertions": {},
+            "captures": {},
+            "contextRef": "2a3e46fc-218f-5121-a7ee-1b61ccf06970",
+            "dependencies": [
+              "custom-design-custom-design-bidding#brief"
+            ],
+            "inputs": {},
+            "navigation": {
+              "fromStepRef": "custom-design-custom-design-bidding#brief",
+              "kind": "follow-location"
+            },
+            "parameters": {
+              "briefId": "capture_2_0"
+            },
+            "ref": "custom-design-custom-design-bidding#first-design#discover",
+            "requiredLinkRels": [
+              "self",
+              "curies",
+              "ev:proposals",
+              "ev:subject",
+              "ev:propose-design"
+            ],
+            "responseSchemaRef": "rfp.design-brief",
+            "route": {
+              "cacheContract": {
+                "cacheControl": "private, no-cache",
+                "supportsEtag": false,
+                "vary": [
+                  "Accept",
+                  "Authorization"
+                ]
+              },
+              "method": "GET",
+              "operationId": "readRfpDesignBrief",
+              "path": "/design-briefs/{briefId}",
+              "requiresAuth": true
+            },
+            "status": 200
+          },
+          {
+            "actingRoleRef": "add85db1-ef8e-5043-95e0-8f73932cdf00",
+            "asOf": "2026-04-02T08:00:00Z",
+            "assertions": {
+              "$.code": "input.invalid",
+              "$.errors[0].code": "input.invalid",
+              "$.errors[0].pointer": "/revision",
+              "$.status": 422
+            },
+            "captures": {},
+            "contextRef": "2a3e46fc-218f-5121-a7ee-1b61ccf06970",
+            "dependencies": [
+              "custom-design-custom-design-bidding#brief",
+              "custom-design-custom-design-bidding#first-design#discover"
+            ],
+            "inputs": {
+              "work_scope": "厨房翻新"
+            },
+            "navigation": {
+              "kind": "entry",
+              "path": "/design-briefs/{briefId}/designs"
+            },
+            "parameters": {
+              "briefId": "capture_2_0"
+            },
+            "ref": "custom-design-custom-design-bidding__neg__first-design__input-missing-required-revision#reject",
+            "requiredLinkRels": [],
+            "route": {
+              "method": "POST",
+              "operationId": "proposeProposalDesign",
+              "path": "/design-briefs/{briefId}/designs",
+              "requiresAuth": true
+            },
+            "status": 422
+          }
+        ],
+        "storyKind": "primary",
+        "tier": "derived_negative"
+      },
+      {
+        "derivation": {
           "distinguishingKey": "crew_code",
           "rule": "input.missing_required",
           "sourceFlowId": "direct-signing",
@@ -4888,6 +5139,198 @@
               "method": "POST",
               "operationId": "confirmConfirmationStartWork",
               "path": "/renovations/{contractId}/start-work/confirmation",
+              "requiresAuth": true
+            },
+            "status": 422
+          }
+        ],
+        "storyKind": "primary",
+        "tier": "derived_negative"
+      },
+      {
+        "derivation": {
+          "distinguishingKey": "expired_at",
+          "rule": "input.forbidden_field",
+          "sourceFlowId": "custom-design-custom-design-bidding",
+          "sourceStepRef": "custom-design-custom-design-bidding#first-design"
+        },
+        "domainSeeds": [
+          {
+            "captures": {},
+            "dependsOn": [],
+            "entityRef": "e0458137-66bc-5901-adc7-e5ac3b0d7013",
+            "path": "/houses/house-18",
+            "ref": "custom-design-custom-design-bidding#register-house",
+            "values": {
+              "address": "示例路 18 号",
+              "id": "house-18"
+            }
+          }
+        ],
+        "id": "custom-design-custom-design-bidding__neg__first-design__input-forbidden-field-expired_at",
+        "origin": "derived",
+        "parentFlowId": "custom-design-custom-design-bidding",
+        "steps": [
+          {
+            "actingRoleRef": "06a3e503-e8c7-55de-b8aa-fdeeda9eca56",
+            "asOf": "2026-04-01T09:00:00Z",
+            "assertions": {
+              "$[\"address\"]": "示例路 18 号",
+              "$[\"id\"]": "house-18"
+            },
+            "captures": {
+              "capture_1_0": "$.id"
+            },
+            "contextRef": "ae9b898f-3ce9-5244-824f-c7964bb23a20",
+            "dependencies": [],
+            "inputs": {},
+            "navigation": {
+              "kind": "entry",
+              "path": "/houses/house-18"
+            },
+            "parameters": {},
+            "ref": "custom-design-custom-design-bidding#register-house",
+            "requiredLinkRels": [],
+            "responseSchemaRef": "thing.house",
+            "route": {
+              "cacheContract": {
+                "cacheControl": "private, no-cache",
+                "supportsEtag": true,
+                "vary": [
+                  "Accept",
+                  "Authorization"
+                ]
+              },
+              "method": "GET",
+              "operationId": "readThingHouse",
+              "path": "/houses/{houseId}",
+              "requiresAuth": true
+            },
+            "status": 200,
+            "stepKind": "domain_read"
+          },
+          {
+            "actingRoleRef": "06a3e503-e8c7-55de-b8aa-fdeeda9eca56",
+            "asOf": "2026-04-01T09:00:00Z",
+            "assertions": {
+              "$[\"expired_at\"]": "2026-04-08T09:00:00Z",
+              "$[\"id\"]": "custom-design-brief",
+              "$[\"started_at\"]": "2026-04-01T09:00:00Z",
+              "$[\"work_scope\"]": "厨房与卫生间翻新"
+            },
+            "captures": {
+              "capture_2_0": "$.id"
+            },
+            "contextRef": "2a3e46fc-218f-5121-a7ee-1b61ccf06970",
+            "dependencies": [
+              "custom-design-custom-design-bidding#register-house"
+            ],
+            "forbiddenLinkRels": [
+              "ev:propose-design"
+            ],
+            "generatedId": "custom-design-brief",
+            "inputs": {
+              "work_scope": "厨房与卫生间翻新"
+            },
+            "navigation": {
+              "kind": "entry",
+              "path": "/houses/{houseId}/design-briefs"
+            },
+            "parameters": {
+              "houseId": "capture_1_0"
+            },
+            "ref": "custom-design-custom-design-bidding#brief",
+            "requiredLinkRels": [
+              "self",
+              "curies",
+              "ev:proposals",
+              "ev:subject"
+            ],
+            "requiresLocation": true,
+            "responseSchemaRef": "rfp.design-brief",
+            "route": {
+              "method": "POST",
+              "operationId": "openRfpDesignBrief",
+              "path": "/houses/{houseId}/design-briefs",
+              "requiresAuth": true
+            },
+            "status": 201
+          },
+          {
+            "actingRoleRef": "add85db1-ef8e-5043-95e0-8f73932cdf00",
+            "asOf": "2026-04-02T08:00:00Z",
+            "assertions": {},
+            "captures": {},
+            "contextRef": "2a3e46fc-218f-5121-a7ee-1b61ccf06970",
+            "dependencies": [
+              "custom-design-custom-design-bidding#brief"
+            ],
+            "inputs": {},
+            "navigation": {
+              "fromStepRef": "custom-design-custom-design-bidding#brief",
+              "kind": "follow-location"
+            },
+            "parameters": {
+              "briefId": "capture_2_0"
+            },
+            "ref": "custom-design-custom-design-bidding#first-design#discover",
+            "requiredLinkRels": [
+              "self",
+              "curies",
+              "ev:proposals",
+              "ev:subject",
+              "ev:propose-design"
+            ],
+            "responseSchemaRef": "rfp.design-brief",
+            "route": {
+              "cacheContract": {
+                "cacheControl": "private, no-cache",
+                "supportsEtag": false,
+                "vary": [
+                  "Accept",
+                  "Authorization"
+                ]
+              },
+              "method": "GET",
+              "operationId": "readRfpDesignBrief",
+              "path": "/design-briefs/{briefId}",
+              "requiresAuth": true
+            },
+            "status": 200
+          },
+          {
+            "actingRoleRef": "add85db1-ef8e-5043-95e0-8f73932cdf00",
+            "asOf": "2026-04-02T08:00:00Z",
+            "assertions": {
+              "$.code": "input.forbiddenField",
+              "$.errors[0].code": "input.forbiddenField",
+              "$.errors[0].pointer": "/expired_at",
+              "$.status": 422
+            },
+            "captures": {},
+            "contextRef": "2a3e46fc-218f-5121-a7ee-1b61ccf06970",
+            "dependencies": [
+              "custom-design-custom-design-bidding#brief",
+              "custom-design-custom-design-bidding#first-design#discover"
+            ],
+            "inputs": {
+              "expired_at": "forged-value",
+              "revision": 1,
+              "work_scope": "厨房翻新"
+            },
+            "navigation": {
+              "kind": "entry",
+              "path": "/design-briefs/{briefId}/designs"
+            },
+            "parameters": {
+              "briefId": "capture_2_0"
+            },
+            "ref": "custom-design-custom-design-bidding__neg__first-design__input-forbidden-field-expired_at#reject",
+            "requiredLinkRels": [],
+            "route": {
+              "method": "POST",
+              "operationId": "proposeProposalDesign",
+              "path": "/design-briefs/{briefId}/designs",
               "requiresAuth": true
             },
             "status": 422
@@ -5072,6 +5515,249 @@
               "requiresAuth": true
             },
             "status": 422
+          }
+        ],
+        "storyKind": "primary",
+        "tier": "derived_negative"
+      },
+      {
+        "derivation": {
+          "distinguishingKey": "route.read.60761307-7ffd-5309-b368-86b574eaf818",
+          "rule": "auth.unauthenticated",
+          "sourceFlowId": "custom-design-custom-design-bidding",
+          "sourceStepRef": "custom-design-custom-design-bidding#first-design"
+        },
+        "domainSeeds": [
+          {
+            "captures": {},
+            "dependsOn": [],
+            "entityRef": "e0458137-66bc-5901-adc7-e5ac3b0d7013",
+            "path": "/houses/house-18",
+            "ref": "custom-design-custom-design-bidding#register-house",
+            "values": {
+              "address": "示例路 18 号",
+              "id": "house-18"
+            }
+          }
+        ],
+        "id": "custom-design-custom-design-bidding__http__first-design__route.read.60761307-7ffd-5309-b368-86b574eaf818__auth-unauthenticated",
+        "origin": "derived",
+        "parentFlowId": "custom-design-custom-design-bidding",
+        "steps": [
+          {
+            "actingRoleRef": "06a3e503-e8c7-55de-b8aa-fdeeda9eca56",
+            "asOf": "2026-04-01T09:00:00Z",
+            "assertions": {
+              "$[\"address\"]": "示例路 18 号",
+              "$[\"id\"]": "house-18"
+            },
+            "captures": {
+              "capture_1_0": "$.id"
+            },
+            "contextRef": "ae9b898f-3ce9-5244-824f-c7964bb23a20",
+            "dependencies": [],
+            "inputs": {},
+            "navigation": {
+              "kind": "entry",
+              "path": "/houses/house-18"
+            },
+            "parameters": {},
+            "ref": "custom-design-custom-design-bidding#register-house",
+            "requiredLinkRels": [],
+            "responseSchemaRef": "thing.house",
+            "route": {
+              "cacheContract": {
+                "cacheControl": "private, no-cache",
+                "supportsEtag": true,
+                "vary": [
+                  "Accept",
+                  "Authorization"
+                ]
+              },
+              "method": "GET",
+              "operationId": "readThingHouse",
+              "path": "/houses/{houseId}",
+              "requiresAuth": true
+            },
+            "status": 200,
+            "stepKind": "domain_read"
+          },
+          {
+            "actingRoleRef": "06a3e503-e8c7-55de-b8aa-fdeeda9eca56",
+            "asOf": "2026-04-01T09:00:00Z",
+            "assertions": {
+              "$[\"expired_at\"]": "2026-04-08T09:00:00Z",
+              "$[\"id\"]": "custom-design-brief",
+              "$[\"started_at\"]": "2026-04-01T09:00:00Z",
+              "$[\"work_scope\"]": "厨房与卫生间翻新"
+            },
+            "captures": {
+              "capture_2_0": "$.id"
+            },
+            "contextRef": "2a3e46fc-218f-5121-a7ee-1b61ccf06970",
+            "dependencies": [
+              "custom-design-custom-design-bidding#register-house"
+            ],
+            "forbiddenLinkRels": [
+              "ev:propose-design"
+            ],
+            "generatedId": "custom-design-brief",
+            "inputs": {
+              "work_scope": "厨房与卫生间翻新"
+            },
+            "navigation": {
+              "kind": "entry",
+              "path": "/houses/{houseId}/design-briefs"
+            },
+            "parameters": {
+              "houseId": "capture_1_0"
+            },
+            "ref": "custom-design-custom-design-bidding#brief",
+            "requiredLinkRels": [
+              "self",
+              "curies",
+              "ev:proposals",
+              "ev:subject"
+            ],
+            "requiresLocation": true,
+            "responseSchemaRef": "rfp.design-brief",
+            "route": {
+              "method": "POST",
+              "operationId": "openRfpDesignBrief",
+              "path": "/houses/{houseId}/design-briefs",
+              "requiresAuth": true
+            },
+            "status": 201
+          },
+          {
+            "actingRoleRef": "add85db1-ef8e-5043-95e0-8f73932cdf00",
+            "asOf": "2026-04-02T08:00:00Z",
+            "assertions": {},
+            "captures": {},
+            "contextRef": "2a3e46fc-218f-5121-a7ee-1b61ccf06970",
+            "dependencies": [
+              "custom-design-custom-design-bidding#brief"
+            ],
+            "inputs": {},
+            "navigation": {
+              "fromStepRef": "custom-design-custom-design-bidding#brief",
+              "kind": "follow-location"
+            },
+            "parameters": {
+              "briefId": "capture_2_0"
+            },
+            "ref": "custom-design-custom-design-bidding#first-design#discover",
+            "requiredLinkRels": [
+              "self",
+              "curies",
+              "ev:proposals",
+              "ev:subject",
+              "ev:propose-design"
+            ],
+            "responseSchemaRef": "rfp.design-brief",
+            "route": {
+              "cacheContract": {
+                "cacheControl": "private, no-cache",
+                "supportsEtag": false,
+                "vary": [
+                  "Accept",
+                  "Authorization"
+                ]
+              },
+              "method": "GET",
+              "operationId": "readRfpDesignBrief",
+              "path": "/design-briefs/{briefId}",
+              "requiresAuth": true
+            },
+            "status": 200
+          },
+          {
+            "actingRoleRef": "add85db1-ef8e-5043-95e0-8f73932cdf00",
+            "asOf": "2026-04-02T08:00:00Z",
+            "assertions": {
+              "$[\"expired_at\"]": "2026-04-05T08:00:00Z",
+              "$[\"id\"]": "custom-design-first-design",
+              "$[\"revision\"]": 1,
+              "$[\"started_at\"]": "2026-04-02T08:00:00Z",
+              "$[\"work_scope\"]": "厨房翻新"
+            },
+            "captures": {},
+            "contextRef": "2a3e46fc-218f-5121-a7ee-1b61ccf06970",
+            "dependencies": [
+              "custom-design-custom-design-bidding#brief",
+              "custom-design-custom-design-bidding#first-design#discover"
+            ],
+            "forbiddenLinkRels": [
+              "ev:sign-renovation"
+            ],
+            "generatedId": "custom-design-first-design",
+            "inputs": {
+              "revision": 1,
+              "work_scope": "厨房翻新"
+            },
+            "navigation": {
+              "fromStepRef": "custom-design-custom-design-bidding#first-design#discover",
+              "kind": "follow-hal",
+              "rel": "ev:propose-design"
+            },
+            "parameters": {
+              "briefId": "capture_2_0"
+            },
+            "ref": "custom-design-custom-design-bidding#first-design",
+            "requiredLinkRels": [
+              "self",
+              "curies",
+              "ev:rfp"
+            ],
+            "requiresLocation": true,
+            "responseSchemaRef": "proposal.design",
+            "route": {
+              "method": "POST",
+              "operationId": "proposeProposalDesign",
+              "path": "/design-briefs/{briefId}/designs",
+              "requiresAuth": true
+            },
+            "status": 201
+          },
+          {
+            "actingRoleRef": "add85db1-ef8e-5043-95e0-8f73932cdf00",
+            "asOf": "2026-04-02T08:00:00Z",
+            "assertions": {
+              "$.code": "auth.unauthenticated",
+              "$.status": 401
+            },
+            "captures": {},
+            "contextRef": "2a3e46fc-218f-5121-a7ee-1b61ccf06970",
+            "dependencies": [
+              "custom-design-custom-design-bidding#first-design"
+            ],
+            "forbiddenLinkRels": [
+              "ev:sign-renovation"
+            ],
+            "inputs": {},
+            "navigation": {
+              "fromStepRef": "custom-design-custom-design-bidding#first-design",
+              "kind": "follow-location"
+            },
+            "omitAuth": true,
+            "parameters": {},
+            "ref": "custom-design-custom-design-bidding__http__first-design__route.read.60761307-7ffd-5309-b368-86b574eaf818__auth-unauthenticated#check",
+            "requiredLinkRels": [],
+            "route": {
+              "cacheContract": {
+                "cacheControl": "private, no-cache",
+                "supportsEtag": false,
+                "vary": [
+                  "Accept",
+                  "Authorization"
+                ]
+              },
+              "method": "GET",
+              "operationId": "readProposalDesign",
+              "path": "/designs/{designId}",
+              "requiresAuth": true
+            },
+            "status": 401
           }
         ],
         "storyKind": "primary",
@@ -9763,9 +10449,7 @@
         },
         "domainSeeds": [
           {
-            "captures": {
-              "seed_custom-design-custom-design-bidding#register-house_0": "$.id"
-            },
+            "captures": {},
             "dependsOn": [],
             "entityRef": "e0458137-66bc-5901-adc7-e5ac3b0d7013",
             "path": "/houses/house-18",
@@ -9784,13 +10468,51 @@
             "actingRoleRef": "06a3e503-e8c7-55de-b8aa-fdeeda9eca56",
             "asOf": "2026-04-01T09:00:00Z",
             "assertions": {
+              "$[\"address\"]": "示例路 18 号",
+              "$[\"id\"]": "house-18"
+            },
+            "captures": {
+              "capture_1_0": "$.id"
+            },
+            "contextRef": "ae9b898f-3ce9-5244-824f-c7964bb23a20",
+            "dependencies": [],
+            "inputs": {},
+            "navigation": {
+              "kind": "entry",
+              "path": "/houses/house-18"
+            },
+            "parameters": {},
+            "ref": "custom-design-custom-design-bidding#register-house",
+            "requiredLinkRels": [],
+            "responseSchemaRef": "thing.house",
+            "route": {
+              "cacheContract": {
+                "cacheControl": "private, no-cache",
+                "supportsEtag": true,
+                "vary": [
+                  "Accept",
+                  "Authorization"
+                ]
+              },
+              "method": "GET",
+              "operationId": "readThingHouse",
+              "path": "/houses/{houseId}",
+              "requiresAuth": true
+            },
+            "status": 200,
+            "stepKind": "domain_read"
+          },
+          {
+            "actingRoleRef": "06a3e503-e8c7-55de-b8aa-fdeeda9eca56",
+            "asOf": "2026-04-01T09:00:00Z",
+            "assertions": {
               "$[\"expired_at\"]": "2026-04-08T09:00:00Z",
               "$[\"id\"]": "custom-design-brief",
               "$[\"started_at\"]": "2026-04-01T09:00:00Z",
               "$[\"work_scope\"]": "厨房与卫生间翻新"
             },
             "captures": {
-              "capture_1_0": "$.id"
+              "capture_2_0": "$.id"
             },
             "contextRef": "2a3e46fc-218f-5121-a7ee-1b61ccf06970",
             "dependencies": [
@@ -9808,7 +10530,7 @@
               "path": "/houses/{houseId}/design-briefs"
             },
             "parameters": {
-              "houseId": "seed_custom-design-custom-design-bidding#register-house_0"
+              "houseId": "capture_1_0"
             },
             "ref": "custom-design-custom-design-bidding#brief",
             "requiredLinkRels": [
@@ -9842,7 +10564,7 @@
               "kind": "follow-location"
             },
             "parameters": {
-              "briefId": "capture_1_0"
+              "briefId": "capture_2_0"
             },
             "ref": "custom-design-custom-design-bidding#first-design#discover",
             "requiredLinkRels": [
@@ -9899,7 +10621,7 @@
               "rel": "ev:propose-design"
             },
             "parameters": {
-              "briefId": "capture_1_0"
+              "briefId": "capture_2_0"
             },
             "ref": "custom-design-custom-design-bidding#first-design",
             "requiredLinkRels": [
@@ -9933,7 +10655,7 @@
               "kind": "follow-location"
             },
             "parameters": {
-              "briefId": "capture_1_0"
+              "briefId": "capture_2_0"
             },
             "ref": "custom-design-custom-design-bidding#revised-design#discover",
             "requiredLinkRels": [
@@ -9971,7 +10693,7 @@
               "$[\"work_scope\"]": "厨房与卫生间翻新"
             },
             "captures": {
-              "capture_5_0": "$.id"
+              "capture_6_0": "$.id"
             },
             "contextRef": "2a3e46fc-218f-5121-a7ee-1b61ccf06970",
             "dependencies": [
@@ -9993,7 +10715,7 @@
               "rel": "ev:propose-design"
             },
             "parameters": {
-              "briefId": "capture_1_0"
+              "briefId": "capture_2_0"
             },
             "ref": "custom-design-custom-design-bidding#revised-design",
             "requiredLinkRels": [
@@ -10027,7 +10749,7 @@
               "kind": "follow-location"
             },
             "parameters": {
-              "designId": "capture_5_0"
+              "designId": "capture_6_0"
             },
             "ref": "custom-design#sign#discover",
             "requiredLinkRels": [
@@ -10077,7 +10799,7 @@
               "path": "/designs/{designId}/renovations"
             },
             "parameters": {
-              "designId": "capture_5_0"
+              "designId": "capture_6_0"
             },
             "ref": "custom-design__neg__sign__auth-forbidden-role#reject",
             "requiredLinkRels": [],
@@ -10102,9 +10824,7 @@
         },
         "domainSeeds": [
           {
-            "captures": {
-              "seed_custom-design-custom-design-bidding#register-house_0": "$.id"
-            },
+            "captures": {},
             "dependsOn": [],
             "entityRef": "e0458137-66bc-5901-adc7-e5ac3b0d7013",
             "path": "/houses/house-18",
@@ -10123,13 +10843,51 @@
             "actingRoleRef": "06a3e503-e8c7-55de-b8aa-fdeeda9eca56",
             "asOf": "2026-04-01T09:00:00Z",
             "assertions": {
+              "$[\"address\"]": "示例路 18 号",
+              "$[\"id\"]": "house-18"
+            },
+            "captures": {
+              "capture_1_0": "$.id"
+            },
+            "contextRef": "ae9b898f-3ce9-5244-824f-c7964bb23a20",
+            "dependencies": [],
+            "inputs": {},
+            "navigation": {
+              "kind": "entry",
+              "path": "/houses/house-18"
+            },
+            "parameters": {},
+            "ref": "custom-design-custom-design-bidding#register-house",
+            "requiredLinkRels": [],
+            "responseSchemaRef": "thing.house",
+            "route": {
+              "cacheContract": {
+                "cacheControl": "private, no-cache",
+                "supportsEtag": true,
+                "vary": [
+                  "Accept",
+                  "Authorization"
+                ]
+              },
+              "method": "GET",
+              "operationId": "readThingHouse",
+              "path": "/houses/{houseId}",
+              "requiresAuth": true
+            },
+            "status": 200,
+            "stepKind": "domain_read"
+          },
+          {
+            "actingRoleRef": "06a3e503-e8c7-55de-b8aa-fdeeda9eca56",
+            "asOf": "2026-04-01T09:00:00Z",
+            "assertions": {
               "$[\"expired_at\"]": "2026-04-08T09:00:00Z",
               "$[\"id\"]": "custom-design-brief",
               "$[\"started_at\"]": "2026-04-01T09:00:00Z",
               "$[\"work_scope\"]": "厨房与卫生间翻新"
             },
             "captures": {
-              "capture_1_0": "$.id"
+              "capture_2_0": "$.id"
             },
             "contextRef": "2a3e46fc-218f-5121-a7ee-1b61ccf06970",
             "dependencies": [
@@ -10147,7 +10905,7 @@
               "path": "/houses/{houseId}/design-briefs"
             },
             "parameters": {
-              "houseId": "seed_custom-design-custom-design-bidding#register-house_0"
+              "houseId": "capture_1_0"
             },
             "ref": "custom-design-custom-design-bidding#brief",
             "requiredLinkRels": [
@@ -10181,7 +10939,7 @@
               "kind": "follow-location"
             },
             "parameters": {
-              "briefId": "capture_1_0"
+              "briefId": "capture_2_0"
             },
             "ref": "custom-design-custom-design-bidding#first-design#discover",
             "requiredLinkRels": [
@@ -10238,7 +10996,7 @@
               "rel": "ev:propose-design"
             },
             "parameters": {
-              "briefId": "capture_1_0"
+              "briefId": "capture_2_0"
             },
             "ref": "custom-design-custom-design-bidding#first-design",
             "requiredLinkRels": [
@@ -10272,7 +11030,7 @@
               "kind": "follow-location"
             },
             "parameters": {
-              "briefId": "capture_1_0"
+              "briefId": "capture_2_0"
             },
             "ref": "custom-design-custom-design-bidding#revised-design#discover",
             "requiredLinkRels": [
@@ -10310,7 +11068,7 @@
               "$[\"work_scope\"]": "厨房与卫生间翻新"
             },
             "captures": {
-              "capture_5_0": "$.id"
+              "capture_6_0": "$.id"
             },
             "contextRef": "2a3e46fc-218f-5121-a7ee-1b61ccf06970",
             "dependencies": [
@@ -10332,7 +11090,7 @@
               "rel": "ev:propose-design"
             },
             "parameters": {
-              "briefId": "capture_1_0"
+              "briefId": "capture_2_0"
             },
             "ref": "custom-design-custom-design-bidding#revised-design",
             "requiredLinkRels": [
@@ -10366,7 +11124,7 @@
               "kind": "follow-location"
             },
             "parameters": {
-              "designId": "capture_5_0"
+              "designId": "capture_6_0"
             },
             "ref": "custom-design#sign#discover",
             "requiredLinkRels": [
@@ -10422,7 +11180,7 @@
             },
             "omitAuth": true,
             "parameters": {
-              "designId": "capture_5_0"
+              "designId": "capture_6_0"
             },
             "ref": "custom-design__http__sign__route.sign-from-60761307-7ffd-5309-b368-86b574eaf818.e6be410d-cc32-5ea6-9173-bde42eec7935__auth-unauthenticated#check",
             "requiredLinkRels": [],
@@ -10447,9 +11205,7 @@
         },
         "domainSeeds": [
           {
-            "captures": {
-              "seed_custom-design-custom-design-bidding#register-house_0": "$.id"
-            },
+            "captures": {},
             "dependsOn": [],
             "entityRef": "e0458137-66bc-5901-adc7-e5ac3b0d7013",
             "path": "/houses/house-18",
@@ -10468,13 +11224,51 @@
             "actingRoleRef": "06a3e503-e8c7-55de-b8aa-fdeeda9eca56",
             "asOf": "2026-04-01T09:00:00Z",
             "assertions": {
+              "$[\"address\"]": "示例路 18 号",
+              "$[\"id\"]": "house-18"
+            },
+            "captures": {
+              "capture_1_0": "$.id"
+            },
+            "contextRef": "ae9b898f-3ce9-5244-824f-c7964bb23a20",
+            "dependencies": [],
+            "inputs": {},
+            "navigation": {
+              "kind": "entry",
+              "path": "/houses/house-18"
+            },
+            "parameters": {},
+            "ref": "custom-design-custom-design-bidding#register-house",
+            "requiredLinkRels": [],
+            "responseSchemaRef": "thing.house",
+            "route": {
+              "cacheContract": {
+                "cacheControl": "private, no-cache",
+                "supportsEtag": true,
+                "vary": [
+                  "Accept",
+                  "Authorization"
+                ]
+              },
+              "method": "GET",
+              "operationId": "readThingHouse",
+              "path": "/houses/{houseId}",
+              "requiresAuth": true
+            },
+            "status": 200,
+            "stepKind": "domain_read"
+          },
+          {
+            "actingRoleRef": "06a3e503-e8c7-55de-b8aa-fdeeda9eca56",
+            "asOf": "2026-04-01T09:00:00Z",
+            "assertions": {
               "$[\"expired_at\"]": "2026-04-08T09:00:00Z",
               "$[\"id\"]": "custom-design-brief",
               "$[\"started_at\"]": "2026-04-01T09:00:00Z",
               "$[\"work_scope\"]": "厨房与卫生间翻新"
             },
             "captures": {
-              "capture_1_0": "$.id"
+              "capture_2_0": "$.id"
             },
             "contextRef": "2a3e46fc-218f-5121-a7ee-1b61ccf06970",
             "dependencies": [
@@ -10492,7 +11286,7 @@
               "path": "/houses/{houseId}/design-briefs"
             },
             "parameters": {
-              "houseId": "seed_custom-design-custom-design-bidding#register-house_0"
+              "houseId": "capture_1_0"
             },
             "ref": "custom-design-custom-design-bidding#brief",
             "requiredLinkRels": [
@@ -10526,7 +11320,7 @@
               "kind": "follow-location"
             },
             "parameters": {
-              "briefId": "capture_1_0"
+              "briefId": "capture_2_0"
             },
             "ref": "custom-design-custom-design-bidding#first-design#discover",
             "requiredLinkRels": [
@@ -10583,7 +11377,7 @@
               "rel": "ev:propose-design"
             },
             "parameters": {
-              "briefId": "capture_1_0"
+              "briefId": "capture_2_0"
             },
             "ref": "custom-design-custom-design-bidding#first-design",
             "requiredLinkRels": [
@@ -10617,7 +11411,7 @@
               "kind": "follow-location"
             },
             "parameters": {
-              "briefId": "capture_1_0"
+              "briefId": "capture_2_0"
             },
             "ref": "custom-design-custom-design-bidding#revised-design#discover",
             "requiredLinkRels": [
@@ -10655,7 +11449,7 @@
               "$[\"work_scope\"]": "厨房与卫生间翻新"
             },
             "captures": {
-              "capture_5_0": "$.id"
+              "capture_6_0": "$.id"
             },
             "contextRef": "2a3e46fc-218f-5121-a7ee-1b61ccf06970",
             "dependencies": [
@@ -10677,7 +11471,7 @@
               "rel": "ev:propose-design"
             },
             "parameters": {
-              "briefId": "capture_1_0"
+              "briefId": "capture_2_0"
             },
             "ref": "custom-design-custom-design-bidding#revised-design",
             "requiredLinkRels": [
@@ -10711,7 +11505,7 @@
               "kind": "follow-location"
             },
             "parameters": {
-              "designId": "capture_5_0"
+              "designId": "capture_6_0"
             },
             "ref": "custom-design#sign#discover",
             "requiredLinkRels": [
@@ -10762,7 +11556,7 @@
               "path": "/designs/{designId}/renovations"
             },
             "parameters": {
-              "designId": "capture_5_0"
+              "designId": "capture_6_0"
             },
             "ref": "custom-design__neg__sign__input-missing-required-work_scope#reject",
             "requiredLinkRels": [],
@@ -10787,9 +11581,7 @@
         },
         "domainSeeds": [
           {
-            "captures": {
-              "seed_custom-design-custom-design-bidding#register-house_0": "$.id"
-            },
+            "captures": {},
             "dependsOn": [],
             "entityRef": "e0458137-66bc-5901-adc7-e5ac3b0d7013",
             "path": "/houses/house-18",
@@ -10808,13 +11600,51 @@
             "actingRoleRef": "06a3e503-e8c7-55de-b8aa-fdeeda9eca56",
             "asOf": "2026-04-01T09:00:00Z",
             "assertions": {
+              "$[\"address\"]": "示例路 18 号",
+              "$[\"id\"]": "house-18"
+            },
+            "captures": {
+              "capture_1_0": "$.id"
+            },
+            "contextRef": "ae9b898f-3ce9-5244-824f-c7964bb23a20",
+            "dependencies": [],
+            "inputs": {},
+            "navigation": {
+              "kind": "entry",
+              "path": "/houses/house-18"
+            },
+            "parameters": {},
+            "ref": "custom-design-custom-design-bidding#register-house",
+            "requiredLinkRels": [],
+            "responseSchemaRef": "thing.house",
+            "route": {
+              "cacheContract": {
+                "cacheControl": "private, no-cache",
+                "supportsEtag": true,
+                "vary": [
+                  "Accept",
+                  "Authorization"
+                ]
+              },
+              "method": "GET",
+              "operationId": "readThingHouse",
+              "path": "/houses/{houseId}",
+              "requiresAuth": true
+            },
+            "status": 200,
+            "stepKind": "domain_read"
+          },
+          {
+            "actingRoleRef": "06a3e503-e8c7-55de-b8aa-fdeeda9eca56",
+            "asOf": "2026-04-01T09:00:00Z",
+            "assertions": {
               "$[\"expired_at\"]": "2026-04-08T09:00:00Z",
               "$[\"id\"]": "custom-design-brief",
               "$[\"started_at\"]": "2026-04-01T09:00:00Z",
               "$[\"work_scope\"]": "厨房与卫生间翻新"
             },
             "captures": {
-              "capture_1_0": "$.id"
+              "capture_2_0": "$.id"
             },
             "contextRef": "2a3e46fc-218f-5121-a7ee-1b61ccf06970",
             "dependencies": [
@@ -10832,7 +11662,7 @@
               "path": "/houses/{houseId}/design-briefs"
             },
             "parameters": {
-              "houseId": "seed_custom-design-custom-design-bidding#register-house_0"
+              "houseId": "capture_1_0"
             },
             "ref": "custom-design-custom-design-bidding#brief",
             "requiredLinkRels": [
@@ -10866,7 +11696,7 @@
               "kind": "follow-location"
             },
             "parameters": {
-              "briefId": "capture_1_0"
+              "briefId": "capture_2_0"
             },
             "ref": "custom-design-custom-design-bidding#first-design#discover",
             "requiredLinkRels": [
@@ -10923,7 +11753,7 @@
               "rel": "ev:propose-design"
             },
             "parameters": {
-              "briefId": "capture_1_0"
+              "briefId": "capture_2_0"
             },
             "ref": "custom-design-custom-design-bidding#first-design",
             "requiredLinkRels": [
@@ -10957,7 +11787,7 @@
               "kind": "follow-location"
             },
             "parameters": {
-              "briefId": "capture_1_0"
+              "briefId": "capture_2_0"
             },
             "ref": "custom-design-custom-design-bidding#revised-design#discover",
             "requiredLinkRels": [
@@ -10995,7 +11825,7 @@
               "$[\"work_scope\"]": "厨房与卫生间翻新"
             },
             "captures": {
-              "capture_5_0": "$.id"
+              "capture_6_0": "$.id"
             },
             "contextRef": "2a3e46fc-218f-5121-a7ee-1b61ccf06970",
             "dependencies": [
@@ -11017,7 +11847,7 @@
               "rel": "ev:propose-design"
             },
             "parameters": {
-              "briefId": "capture_1_0"
+              "briefId": "capture_2_0"
             },
             "ref": "custom-design-custom-design-bidding#revised-design",
             "requiredLinkRels": [
@@ -11051,7 +11881,7 @@
               "kind": "follow-location"
             },
             "parameters": {
-              "designId": "capture_5_0"
+              "designId": "capture_6_0"
             },
             "ref": "custom-design#sign#discover",
             "requiredLinkRels": [
@@ -11104,7 +11934,7 @@
               "path": "/designs/{designId}/renovations"
             },
             "parameters": {
-              "designId": "capture_5_0"
+              "designId": "capture_6_0"
             },
             "ref": "custom-design__neg__sign__input-forbidden-field-signed_at#reject",
             "requiredLinkRels": [],
@@ -11128,6 +11958,19 @@
         "ratio": 1,
         "total": 0,
         "uncovered": []
+      },
+      "domainRead": {
+        "covered": 1,
+        "ratio": 0.5,
+        "total": 2,
+        "uncovered": [
+          {
+            "id": "route.list.e0458137-66bc-5901-adc7-e5ac3b0d7013",
+            "rel": "collection",
+            "sourceId": "ae9b898f-3ce9-5244-824f-c7964bb23a20",
+            "targetId": "e0458137-66bc-5901-adc7-e5ac3b0d7013"
+          }
+        ]
       },
       "transition": {
         "covered": 8,
@@ -12474,6 +13317,144 @@
           "started_at",
           "expired_at",
           "work_scope",
+          "_links"
+        ],
+        "type": "object"
+      },
+      "thing.house": {
+        "additionalProperties": false,
+        "components": {
+          "schemas": {
+            "HALLink": {
+              "additionalProperties": false,
+              "properties": {
+                "deprecation": {
+                  "type": "string"
+                },
+                "href": {
+                  "type": "string"
+                },
+                "hreflang": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "profile": {
+                  "type": "string"
+                },
+                "templated": {
+                  "type": "boolean"
+                },
+                "title": {
+                  "type": "string"
+                },
+                "type": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "href"
+              ],
+              "type": "object"
+            },
+            "HALLinks": {
+              "additionalProperties": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/HALLink"
+                  },
+                  {
+                    "items": {
+                      "$ref": "#/components/schemas/HALLink"
+                    },
+                    "type": "array"
+                  }
+                ]
+              },
+              "properties": {
+                "collection": {
+                  "$ref": "#/components/schemas/HALLink"
+                },
+                "curies": {
+                  "items": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "deprecation": {
+                        "type": "string"
+                      },
+                      "href": {
+                        "type": "string"
+                      },
+                      "hreflang": {
+                        "type": "string"
+                      },
+                      "name": {
+                        "type": "string"
+                      },
+                      "profile": {
+                        "type": "string"
+                      },
+                      "templated": {
+                        "enum": [
+                          true
+                        ],
+                        "type": "boolean"
+                      },
+                      "title": {
+                        "type": "string"
+                      },
+                      "type": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "href",
+                      "templated",
+                      "name"
+                    ],
+                    "type": "object"
+                  },
+                  "type": "array"
+                },
+                "self": {
+                  "$ref": "#/components/schemas/HALLink"
+                },
+                "start": {
+                  "$ref": "#/components/schemas/HALLink"
+                },
+                "status": {
+                  "$ref": "#/components/schemas/HALLink"
+                }
+              },
+              "required": [
+                "self"
+              ],
+              "type": "object"
+            }
+          }
+        },
+        "description": "读取资源详情",
+        "properties": {
+          "_links": {
+            "$ref": "#/components/schemas/HALLinks"
+          },
+          "address": {
+            "description": "房屋地址",
+            "readOnly": true,
+            "title": "房屋地址",
+            "type": "string"
+          },
+          "id": {
+            "description": "房屋编号",
+            "readOnly": true,
+            "title": "房屋编号",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "address",
           "_links"
         ],
         "type": "object"
