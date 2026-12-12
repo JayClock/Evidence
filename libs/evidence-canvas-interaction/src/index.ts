@@ -1,4 +1,8 @@
 export {
+  businessCanvasGraph,
+  domainContextOf,
+} from './selection/domainFocus.js';
+export {
   collapseContextProjection,
   type CollapsedContextProjection,
 } from './engine/collapseContextProjection.js';

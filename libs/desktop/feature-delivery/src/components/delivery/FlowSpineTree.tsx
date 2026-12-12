@@ -447,7 +447,7 @@ function DomainResourceItem({
   resource: DomainResourceNode;
   nav: Navigation;
 }) {
-  const { primaryRoute, attachedReads, children } = resource;
+  const { primaryRoute, attachedReads, writes, children } = resource;
   if (!nav.result.visible.has(primaryRoute.route.id)) return null;
   const reads =
     nav.showAttachedReads || primaryRoute.route.method === 'GET'
@@ -456,9 +456,9 @@ function DomainResourceItem({
   return (
     <li className="min-w-0">
       <RouteCard node={primaryRoute} resource={resource} nav={nav} />
-      {reads.length || children.length ? (
+      {reads.length || writes.length || children.length ? (
         <ul className="ms-2 mt-1.5 flex flex-col gap-1.5 border-s-2 border-domain-participant-border ps-2 empty:hidden">
-          {reads.map((node) => (
+          {[...writes, ...reads].map((node) => (
             <SpineItem key={node.route.id} node={node} nav={nav} />
           ))}
           {children.map((child) => (

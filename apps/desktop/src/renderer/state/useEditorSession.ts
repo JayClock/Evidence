@@ -8,6 +8,7 @@ import {
 } from '@evidence/schema';
 import {
   collapseContextProjection,
+  businessCanvasGraph,
   type CollapsedContextProjection,
   type DomainGraphLayout,
 } from '@evidence/canvas-interaction';
@@ -210,7 +211,7 @@ export const useEditorSession = (
   const placement = useGraphLayout(snapshot.graph);
   const canvas = useMemo(() => {
     const projection = collapseContextProjection({
-      graph: snapshot.graph,
+      graph: businessCanvasGraph(snapshot.graph),
       collapsedContextIds,
     });
     const visible =

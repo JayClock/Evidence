@@ -79,6 +79,10 @@ export function filterFlowSpine(
   function visitDomain(node: DomainResourceNode) {
     const id = node.primaryRoute.route.id;
     match(node.primaryRoute);
+    for (const write of node.writes) {
+      match(write);
+      if (visible.has(write.route.id)) visible.add(id);
+    }
     for (const read of node.attachedReads) {
       match(read);
       if (visible.has(read.route.id)) visible.add(id);

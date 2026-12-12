@@ -198,7 +198,7 @@ export function ApiCandidateChecklist({
                   </td>
                   <td className="p-2">
                     <Badge
-                      variant={route.method === 'POST' ? 'info' : 'secondary'}
+                      variant={route.method !== 'GET' ? 'info' : 'secondary'}
                     >
                       {route.method}
                     </Badge>

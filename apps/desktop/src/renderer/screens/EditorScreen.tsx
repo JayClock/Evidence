@@ -1,4 +1,8 @@
-import { LiveChainProvider } from '@evidence/desktop-feature-canvas';
+import { DomainStoryDrawer } from './editor/DomainStoryDrawer';
+import {
+  DomainFocusCanvas,
+  LiveChainProvider,
+} from '@evidence/desktop-feature-canvas';
 import { useLayoutEffect, useMemo, useState } from 'react';
 import { Sparkles } from 'lucide-react';
 import { createModelSession, primaryNodeIdOf } from '@evidence/model-session';
@@ -192,9 +196,19 @@ const EditorWorkspace = ({
   );
   const engineering = surfaces.canvasLens === 'engineering';
   const storyFlows = delivery.analysis?.storyFlows;
-  const flowId = storyFlows?.find(
-    ({ storyId }) => storyId === selectedFlowId,
-  )?.storyId;
+  const domain = surfaces.domainFocus;
+  const domainStories = (state.document.domainStories ?? []).filter(
+    (item) => item.contextRef === domain?.contextRef,
+  );
+  const lifecycle =
+    domainStories.find((item) => item.id === domain?.storyId) ??
+    domainStories[0];
+  useLayoutEffect(() => {
+    if (domain) story.pause();
+  }, [domain, story.pause]);
+  const flowId = domain
+    ? lifecycle?.id
+    : storyFlows?.find(({ storyId }) => storyId === selectedFlowId)?.storyId;
   const storyReadiness = delivery.analysis?.storyReadiness;
   const frontierFlowIds = useMemo(
     () =>
@@ -220,6 +234,7 @@ const EditorWorkspace = ({
   // Legacy previews without readiness can still start a bound story. A real
   // readiness report set (even an empty one) must confirm the prefix.
   const hasExecutablePrefix =
+    !!lifecycle ||
     storyReadiness === undefined ||
     (activeReadiness?.compiledPrefixLength ?? 0) > 0;
   const chainEnabled =
@@ -309,6 +324,10 @@ const EditorWorkspace = ({
       network={delivery.analysis?.preview.network}
       activeFlowStep={surfaces.activeFlowStep}
       focusEntity={(id) => {
+        if (domain) {
+          state.session.select(id);
+          return;
+        }
         const step = playback.localFlows
           .find((trace) => trace.flowId === selectedFlowId)
           ?.steps.find(
@@ -383,7 +402,7 @@ const EditorWorkspace = ({
               autoSaveId="evidence-studio-horizontal-v3"
               style={ledgerActive ? { display: 'none' } : undefined}
             >
-              {layout.isFlowsDrawerOpen && (
+              {!domain && layout.isFlowsDrawerOpen && (
                 <>
                   <ResizablePanel
                     id="left-flows"
@@ -427,6 +446,24 @@ const EditorWorkspace = ({
                     running={modeling.agent.running}
                   >
                     <EditorCanvasStage
+                      domainFocus={
+                        domain && (
+                          <DomainFocusCanvas
+                            graph={state.graph}
+                            contextRef={domain.contextRef}
+                            selection={primaryNodeIdOf(state.selection)}
+                            routes={delivery.analysis?.candidateRoutes}
+                            onExit={surfaces.exitDomain}
+                            onSelect={(id) => {
+                              state.session.select(id);
+                              surfaces.expandRightRail();
+                            }}
+                            onDelivery={layout.openDelivery}
+                            engineering={engineering}
+                            onToggleLens={surfaces.toggleCanvasLens}
+                          />
+                        )
+                      }
                       initialPrompt={initialPrompt}
                       startAiDraft={startAiDraft}
                       state={state}
@@ -442,11 +479,41 @@ const EditorWorkspace = ({
                 </div>
               </ResizablePanel>
 
+              {domain && layout.isFlowsDrawerOpen && (
+                <>
+                  <ResizableHandle
+                    withHandle
+                    aria-label="调整领域流程面板宽度"
+                  />
+                  <ResizablePanel
+                    id="domain-flows"
+                    order={3}
+                    defaultSize={20}
+                    minSize={15}
+                    maxSize={32}
+                  >
+                    <DomainStoryDrawer
+                      stories={domainStories}
+                      activeId={lifecycle?.id}
+                      select={(storyId, entityId, stepRef) => {
+                        surfaces.setDomainFocus({
+                          ...domain,
+                          storyId,
+                          stepRef,
+                        });
+                        state.session.select(entityId);
+                        surfaces.expandRightRail();
+                      }}
+                      label={(id) => state.graph.getEntity(id)?.label ?? id}
+                    />
+                  </ResizablePanel>
+                </>
+              )}
               <ResizableHandle withHandle />
 
               <ResizablePanel
                 id="right-rail"
-                order={3}
+                order={4}
                 defaultSize={30}
                 minSize={18}
                 maxSize={selectedFlowId ? 45 : 40}

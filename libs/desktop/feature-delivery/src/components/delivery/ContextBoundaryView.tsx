@@ -18,6 +18,10 @@ const modes: Record<string, string> = {
 };
 const purposes: Record<DeliveryReviewRoute['purpose'], string> = {
   read: '查询',
+  create: '创建',
+  update: '更新',
+  replace: '替换',
+  delete: '删除',
   open: '征询',
   propose: '提案',
   sign: '签约',

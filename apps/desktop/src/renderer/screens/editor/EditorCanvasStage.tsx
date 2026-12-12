@@ -90,6 +90,7 @@ export const EditorCanvasStage = ({
   diagnostics,
   quickMutate,
   problemsPanel,
+  domainFocus,
 }: {
   state: EditorSessionState;
   initialPrompt?: string;
@@ -101,6 +102,7 @@ export const EditorCanvasStage = ({
   diagnostics: DiagnosticIndex;
   quickMutate?: CanvasQuickMutatorActions;
   problemsPanel: ReactNode;
+  domainFocus?: ReactNode;
 }) => {
   const {
     layout,
@@ -465,6 +467,8 @@ export const EditorCanvasStage = ({
               layout={state.canvas.layout}
               projection={state.canvas.projection}
               focusedContractId={focusedContractId}
+              domainFocus={domainFocus}
+              onOpenDomain={surfaces.openDomain}
               onFoldContext={foldContext}
               onQuickMutate={quickMutate}
               onDispatchIntent={modelActionsBlocked ? undefined : ask}
@@ -476,7 +480,7 @@ export const EditorCanvasStage = ({
               playback={playback.controls}
               activeWhatIfFocus={whatIfFocus}
               onDismissWhatIfFocus={dismissWhatIfFocus}
-              flowHighlight={navigation.flowHighlight}
+              flowHighlight={domainFocus ? null : navigation.flowHighlight}
               activeFlowStep={surfaces.activeFlowStep}
               previewFlowStep={surfaces.previewFlowStep}
               onSelectFlowStep={playback.chooseStep}

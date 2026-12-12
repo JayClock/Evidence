@@ -1,3 +1,4 @@
+import { domainContextOf } from '@evidence/canvas-interaction';
 import type { FlowStepRouteContext } from '@evidence/api/delivery';
 import { useMemo } from 'react';
 import { gapSlotPrompt, useLiveChain } from '@evidence/desktop-feature-canvas';
@@ -12,6 +13,7 @@ import {
   useStoryDrawerViewState,
 } from '@evidence/desktop-feature-story';
 import {
+  Button,
   DropdownMenuItem,
   Tabs,
   TabsList,
@@ -131,8 +133,12 @@ export const EditorDetailsRail = ({
         state.selection.nodeIds.length === 1 &&
         state.selection.attributeName === null));
   if (ledgerActive) return null;
-  const activeEntity =
-    activeWorkObject ?? activeBinding?.workObjectRef ?? playbackStep?.entityId;
+  const selectedDomain = domainContextOf(state.graph, entityId);
+  const activeEntity = surfaces.domainFocus
+    ? undefined
+    : (activeWorkObject ??
+      activeBinding?.workObjectRef ??
+      playbackStep?.entityId);
   const properties =
     selectedFlowId === null ||
     (state.selection.kind !== 'none' &&
@@ -198,7 +204,10 @@ export const EditorDetailsRail = ({
   const step =
     showChain && !atOrBeyondFrontier
       ? targetEntityId
-        ? chain.stepOf(targetEntityId, targetBinding?.ref)
+        ? chain.stepOf(
+            targetEntityId,
+            surfaces.domainFocus?.stepRef ?? targetBinding?.ref,
+          )
         : chain.snapshot?.steps[0]
       : undefined;
   const resolved = resolveChainRoute({
@@ -312,6 +321,16 @@ export const EditorDetailsRail = ({
         selectedFlowId === null && patchReview.review === null && !threadOpen
       }
     >
+      {selectedDomain && !surfaces.domainFocus && (
+        <Button
+          variant="outline"
+          size="xs"
+          className="m-2"
+          onClick={() => surfaces.openDomain(selectedDomain.id)}
+        >
+          查看所属聚合
+        </Button>
+      )}
       {selectionError && (
         <p role="alert" className="p-2 text-xs text-destructive">
           {selectionError}
@@ -319,7 +338,11 @@ export const EditorDetailsRail = ({
       )}
       {showChain ? (
         <ChainStepDrawer
-          analysis={analysis}
+          analysis={
+            surfaces.domainFocus && analysis
+              ? { ...analysis, storyFlows: [] }
+              : analysis
+          }
           flowId={debugFlowId}
           chooseFlow={onChooseDebugFlow}
           step={step}
@@ -386,7 +409,8 @@ export const EditorDetailsRail = ({
       )}
     </InspectorShell>
   );
-  if (!selectedFlowId || engineeringLens) return inspector;
+  if (surfaces.domainFocus || !selectedFlowId || engineeringLens)
+    return inspector;
   return (
     <Tabs
       value={properties ? 'properties' : 'receipt'}

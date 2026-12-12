@@ -1,3 +1,5 @@
+import { domainContextOf } from '@evidence/canvas-interaction';
+import { primaryNodeIdOf } from '@evidence/model-session';
 import { useMemo, useState } from 'react';
 import { CATEGORY_TOKENS } from '@evidence/desktop-ui-kit';
 import type { CommandTarget } from '../../components/command/CommandPalette';
@@ -145,12 +147,20 @@ export const useWorkspaceCommands = (
   );
 
   const { accept: acceptPatch, revert: revertPatch } = patchReview;
+  const selectedDomain = domainContextOf(
+    state.graph,
+    primaryNodeIdOf(state.selection),
+  );
+  const { domainFocus, openDomain, exitDomain } = surfaces;
   const shortcuts = useMemo(
     () => ({
       undo: commandHandlers.undo,
       redo: commandHandlers.redo,
       flush: commandHandlers.flush,
-      openCommandPalette: () => setPaletteOpen(true),
+      openCommandPalette: () =>
+        selectedDomain && !domainFocus && !surfaces.ledgerActive
+          ? openDomain(selectedDomain.id)
+          : setPaletteOpen(true),
       focusComposer,
       closeCanvasAi: threadOpen ? closeCanvasAi : undefined,
       rerunSensors: () => void refreshSensors(),
@@ -167,11 +177,19 @@ export const useWorkspaceCommands = (
       toggleRightRail,
       toggleProblems: layout.toggleProblemsPanel,
       toggleCanvasLens: surfaces.ledgerActive ? undefined : toggleCanvasLens,
-      ...(selectedFlowId && !surfaces.ledgerActive ? { escapeFlow } : {}),
+      ...(!surfaces.ledgerActive && domainFocus
+        ? { escapeFlow: exitDomain }
+        : selectedFlowId && !surfaces.ledgerActive
+          ? { escapeFlow }
+          : {}),
       ...(canKeepPatch ? { acceptPatch } : {}),
       ...(canRevertPatch ? { revertPatch } : {}),
     }),
     [
+      selectedDomain,
+      domainFocus,
+      openDomain,
+      exitDomain,
       acceptPatch,
       canKeepPatch,
       canRevertPatch,

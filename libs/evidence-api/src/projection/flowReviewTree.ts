@@ -66,6 +66,7 @@ export interface DomainResourceNode<Details extends object> {
   readonly entityKind: DeliveryDomainResourceMeta['entityKind'];
   readonly primaryRoute: FlowReviewNode<Details>;
   readonly attachedReads: readonly FlowReviewNode<Details>[];
+  readonly writes: readonly FlowReviewNode<Details>[];
   readonly children: readonly DomainResourceNode<Details>[];
   readonly relatedEntityRefs: readonly string[];
   readonly breadcrumb: readonly string[];
@@ -124,9 +125,14 @@ function buildDomainContext<Details extends object>(
     } = resource;
     const routes = routesByEntity.get(entityRef) ?? [];
     const main =
-      routes.find((route) => route.responseShape === 'item') ?? routes[0];
+      routes.find(
+        (route) => route.method === 'GET' && route.responseShape === 'item',
+      ) ??
+      routes.find((route) => route.method === 'GET') ??
+      routes[0];
     if (!main) return [];
-    const reads = routes.filter((route) => route.id !== main.id);
+    const attached = routes.filter((route) => route.id !== main.id);
+    const reads = attached.filter((route) => route.method === 'GET');
     const breadcrumb = [...parents, entityLabel];
     const node: DomainResourceNode<Details> = {
       entityRef,
@@ -134,6 +140,7 @@ function buildDomainContext<Details extends object>(
       entityKind,
       primaryRoute: { ...review(main), attachedReads: reads },
       attachedReads: reads.map(review),
+      writes: attached.filter((route) => route.method !== 'GET').map(review),
       children: (resourcesByParent.get(entityRef) ?? []).flatMap((child) =>
         build(child, breadcrumb),
       ),
@@ -422,7 +429,11 @@ export function buildFlowReviewTopology<Details extends object>(
       review,
       (resource) => {
         domainNodeByEntityRef.set(resource.entityRef, resource);
-        for (const node of [resource.primaryRoute, ...resource.attachedReads]) {
+        for (const node of [
+          resource.primaryRoute,
+          ...resource.attachedReads,
+          ...resource.writes,
+        ]) {
           byRouteId.set(node.route.id, node);
           domainNodeByRouteId.set(node.route.id, resource);
         }

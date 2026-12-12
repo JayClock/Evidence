@@ -64,6 +64,23 @@ export const useEditorSurfaces = (
     return true;
   }, [session]);
   const [canvasLens, setCanvasLens] = useState<CanvasLens>('business');
+  const [domainFocus, setDomainFocus] = useState<{
+    contextRef: string;
+    storyId?: string;
+    stepRef?: string;
+  } | null>(null);
+  const openDomain = useCallback(
+    (contextRef: string) => {
+      setDomainFocus({ contextRef });
+      session.select(contextRef);
+    },
+    [session],
+  );
+  const exitDomain = useCallback(() => {
+    setDomainFocus(null);
+    session.clearSelection();
+    canvasStageRef.current?.focus({ preventScroll: true });
+  }, [session]);
   const [selectedScope, setSelectedScope] = useState<string | null>(null);
   const [selectedFlowId, setSelectedFlowId] = useState<string | null>(null);
   const [activeFlowStep, setActiveFlowStep] = useState<number | null>(null);
@@ -199,6 +216,10 @@ export const useEditorSurfaces = (
   return {
     viewMode,
     canvasLens,
+    domainFocus,
+    setDomainFocus,
+    openDomain,
+    exitDomain,
     applyCanvasLens: setCanvasLens,
     toggleCanvasLens,
     selectedScope,

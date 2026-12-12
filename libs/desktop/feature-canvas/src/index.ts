@@ -1,3 +1,4 @@
+export { DomainFocusCanvas } from './DomainFocusCanvas.js';
 export {
   canvasFocusLabel,
   canvasSuggestionsFor,

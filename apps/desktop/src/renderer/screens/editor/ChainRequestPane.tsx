@@ -33,7 +33,8 @@ export function ChainRequestPane({
   const role = chain.roleOf(step);
   const roleLabel = step.allowedRoles.find(({ ref }) => ref === role)?.label;
   const variables = Object.entries(step.variables);
-  const body = step.method === 'POST' ? step.inputs : undefined;
+  const body =
+    step.method !== 'GET' && step.method !== 'DELETE' ? step.inputs : undefined;
   return (
     <Tabs
       value={tab}

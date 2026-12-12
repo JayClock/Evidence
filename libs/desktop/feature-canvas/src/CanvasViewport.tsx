@@ -109,6 +109,8 @@ interface CanvasViewportProps
   graph: DomainGraph;
   projection?: CollapsedContextProjection;
   focusedContractId?: string;
+  domainFocus?: ReactNode;
+  onOpenDomain?: (id: string) => void;
   onFoldContext?: (id: string, collapsed: boolean) => void;
   onInspect?: () => void;
   layout: DomainGraphLayout;
@@ -282,6 +284,8 @@ const CanvasSurface = ({
   projection,
   focusedContractId,
   onFoldContext,
+  onOpenDomain,
+  domainFocus,
   onQuickMutate,
   onDispatchIntent,
   onInspect,
@@ -940,6 +944,7 @@ const CanvasSurface = ({
       placeholders: projection?.placeholders,
       edgeOrigins: projection?.edgeOrigins,
       focusedContractId,
+      onOpenDomain,
       onFoldContext: onFoldContext && foldAtButton,
       onQuickMutate,
       onDispatchIntent,
@@ -964,6 +969,7 @@ const CanvasSurface = ({
       viewMode,
       projection,
       focusedContractId,
+      onOpenDomain,
       onFoldContext,
       foldAtButton,
       onQuickMutate,
@@ -1025,150 +1031,157 @@ const CanvasSurface = ({
           className="pointer-events-none absolute inset-x-0 top-0 z-30 h-0.5 bg-dev-accent"
         />
       )}
-      <CanvasInteractionProvider value={interaction}>
-        <ReactFlow<CanvasFlowNode, CanvasFlowEdge>
-          nodes={nodes}
-          edges={canvasEdges}
-          nodeTypes={NODE_TYPES}
-          edgeTypes={EDGE_TYPES}
-          minZoom={MIN_ZOOM}
-          maxZoom={MAX_ZOOM}
-          nodesDraggable={false}
-          nodesConnectable={false}
-          edgesFocusable={false}
-          deleteKeyCode={null}
-          zIndexMode="manual"
-          elementsSelectable={false}
-          selectionKeyCode={null}
-          multiSelectionKeyCode={null}
-          panOnDrag={PAN_MOUSE_BUTTONS}
-          panOnScroll
-          zoomOnScroll={false}
-          zoomOnPinch
-          zoomOnDoubleClick={false}
-          preventScrolling
-          onMoveStart={(event) => {
-            if (event !== null && isPlaying)
-              playback?.onCameraModeChange('manual');
-          }}
-          onPaneClick={onClearSelection}
-          onNodeMouseEnter={(_, node) =>
-            previewNode(xrayEnabled ? node.id : null)
-          }
-          onNodeMouseLeave={() => previewNode(null)}
-          onNodeClick={(_, node) => {
-            // Clicking empty context paper clears selection just like the pane.
-            if (getNodeStrategy(node.type)?.capabilities.isContainer)
-              onClearSelection();
-          }}
-          aria-label="履约模型画布"
-        >
-          {grid === 'none' ? null : (
-            <Background
-              id={`${paperId}-paper`}
-              variant={
-                grid === 'lines'
-                  ? BackgroundVariant.Lines
-                  : BackgroundVariant.Dots
-              }
-              gap={grid === 'lines' ? 96 : 18}
-              size={1}
-              color={
-                viewMode === 'standard'
-                  ? 'var(--color-canvas-dev-grid)'
-                  : 'color-mix(in srgb, var(--color-border-strong) 75%, transparent)'
-              }
-            />
-          )}
-          {viewMode === 'standard' && grid === 'lines' && (
-            <Background
-              id={`${paperId}-blueprint`}
-              variant={BackgroundVariant.Dots}
-              gap={18}
-              size={1}
-              color="color-mix(in srgb, var(--color-canvas-dev-grid) 55%, transparent)"
-            />
-          )}
+      <div
+        className="h-full w-full"
+        inert={!!domainFocus}
+        hidden={!!domainFocus}
+      >
+        <CanvasInteractionProvider value={interaction}>
+          <ReactFlow<CanvasFlowNode, CanvasFlowEdge>
+            nodes={nodes}
+            edges={canvasEdges}
+            nodeTypes={NODE_TYPES}
+            edgeTypes={EDGE_TYPES}
+            minZoom={MIN_ZOOM}
+            maxZoom={MAX_ZOOM}
+            nodesDraggable={false}
+            nodesConnectable={false}
+            edgesFocusable={false}
+            deleteKeyCode={null}
+            zIndexMode="manual"
+            elementsSelectable={false}
+            selectionKeyCode={null}
+            multiSelectionKeyCode={null}
+            panOnDrag={PAN_MOUSE_BUTTONS}
+            panOnScroll
+            zoomOnScroll={false}
+            zoomOnPinch
+            zoomOnDoubleClick={false}
+            preventScrolling
+            onMoveStart={(event) => {
+              if (event !== null && isPlaying)
+                playback?.onCameraModeChange('manual');
+            }}
+            onPaneClick={onClearSelection}
+            onNodeMouseEnter={(_, node) =>
+              previewNode(xrayEnabled ? node.id : null)
+            }
+            onNodeMouseLeave={() => previewNode(null)}
+            onNodeClick={(_, node) => {
+              // Clicking empty context paper clears selection just like the pane.
+              if (getNodeStrategy(node.type)?.capabilities.isContainer)
+                onClearSelection();
+            }}
+            aria-label="履约模型画布"
+          >
+            {grid === 'none' ? null : (
+              <Background
+                id={`${paperId}-paper`}
+                variant={
+                  grid === 'lines'
+                    ? BackgroundVariant.Lines
+                    : BackgroundVariant.Dots
+                }
+                gap={grid === 'lines' ? 96 : 18}
+                size={1}
+                color={
+                  viewMode === 'standard'
+                    ? 'var(--color-canvas-dev-grid)'
+                    : 'color-mix(in srgb, var(--color-border-strong) 75%, transparent)'
+                }
+              />
+            )}
+            {viewMode === 'standard' && grid === 'lines' && (
+              <Background
+                id={`${paperId}-blueprint`}
+                variant={BackgroundVariant.Dots}
+                gap={18}
+                size={1}
+                color="color-mix(in srgb, var(--color-canvas-dev-grid) 55%, transparent)"
+              />
+            )}
 
-          <ViewportPortal>
-            <div
-              data-region="canvas-stage"
-              className="pointer-events-none absolute"
-              style={{
-                left: layout.bounds.x,
-                top: layout.bounds.y,
-                width: Math.max(1, layout.bounds.width),
-                height: Math.max(1, layout.bounds.height),
-              }}
-            />
-          </ViewportPortal>
+            <ViewportPortal>
+              <div
+                data-region="canvas-stage"
+                className="pointer-events-none absolute"
+                style={{
+                  left: layout.bounds.x,
+                  top: layout.bounds.y,
+                  width: Math.max(1, layout.bounds.width),
+                  height: Math.max(1, layout.bounds.height),
+                }}
+              />
+            </ViewportPortal>
 
-          {xray && <NodeXRayPopover key={xray.entity.id} {...xray} />}
+            {xray && <NodeXRayPopover key={xray.entity.id} {...xray} />}
 
-          {/* Review guides and diagnostics share the canvas coordinate system. */}
-          <ViewportPortal>
-            <div
-              className="absolute"
-              style={{ zIndex: 6, left: 0, top: 0, pointerEvents: 'none' }}
-            >
-              {diagnostics !== undefined && onOpenIssues !== undefined ? (
-                <DiagnosticMarkers
-                  index={diagnostics}
-                  layout={layout}
-                  scope={scope}
-                  onOpen={onOpenIssues}
-                />
-              ) : null}
-              {patchEdgeGuides.size > 0 && (
-                <svg
-                  aria-hidden="true"
-                  className="absolute left-0 top-0 size-px overflow-visible"
-                >
-                  {[...patchEdgeGuides].map(([id, { change, path }]) => (
-                    <EdgeChangeHalo
-                      key={id}
-                      id={id}
-                      change={change}
-                      path={path}
-                      guide
-                    />
-                  ))}
-                </svg>
-              )}
-              {changeRings.map(({ nodeId, change, item }) => (
-                <ChangeRing
-                  key={`mark-${nodeId}`}
-                  id={nodeId}
-                  label={item.entity.label}
-                  box={item.worldBox}
-                  change={change}
-                />
-              ))}
-            </div>
-          </ViewportPortal>
+            {/* Review guides and diagnostics share the canvas coordinate system. */}
+            <ViewportPortal>
+              <div
+                className="absolute"
+                style={{ zIndex: 6, left: 0, top: 0, pointerEvents: 'none' }}
+              >
+                {diagnostics !== undefined && onOpenIssues !== undefined ? (
+                  <DiagnosticMarkers
+                    index={diagnostics}
+                    layout={layout}
+                    scope={scope}
+                    onOpen={onOpenIssues}
+                  />
+                ) : null}
+                {patchEdgeGuides.size > 0 && (
+                  <svg
+                    aria-hidden="true"
+                    className="absolute left-0 top-0 size-px overflow-visible"
+                  >
+                    {[...patchEdgeGuides].map(([id, { change, path }]) => (
+                      <EdgeChangeHalo
+                        key={id}
+                        id={id}
+                        change={change}
+                        path={path}
+                        guide
+                      />
+                    ))}
+                  </svg>
+                )}
+                {changeRings.map(({ nodeId, change, item }) => (
+                  <ChangeRing
+                    key={`mark-${nodeId}`}
+                    id={nodeId}
+                    label={item.entity.label}
+                    box={item.worldBox}
+                    change={change}
+                  />
+                ))}
+              </div>
+            </ViewportPortal>
 
-          {/*
+            {/*
             The radar: a reader who has zoomed into one Context still needs to
             know where that Context sits in the model. Colours match the cards,
             so the thumbnail is readable without a second legend.
           */}
-          {minimapOpen ? (
-            <MiniMap
-              pannable
-              zoomable
-              position="top-right"
-              ariaLabel="画布雷达"
-              style={{ width: 176, height: 120, marginTop: 48 }}
-              nodeColor={(node) =>
-                getNodeStrategy(node.type)?.presentation.minimapColor(node) ??
-                'var(--color-border-strong)'
-              }
-              nodeStrokeWidth={2}
-              maskColor="color-mix(in srgb, var(--color-background) 72%, transparent)"
-            />
-          ) : null}
-        </ReactFlow>
-      </CanvasInteractionProvider>
+            {minimapOpen ? (
+              <MiniMap
+                pannable
+                zoomable
+                position="top-right"
+                ariaLabel="画布雷达"
+                style={{ width: 176, height: 120, marginTop: 48 }}
+                nodeColor={(node) =>
+                  getNodeStrategy(node.type)?.presentation.minimapColor(node) ??
+                  'var(--color-border-strong)'
+                }
+                nodeStrokeWidth={2}
+                maskColor="color-mix(in srgb, var(--color-background) 72%, transparent)"
+              />
+            ) : null}
+          </ReactFlow>
+        </CanvasInteractionProvider>
+      </div>
+      {domainFocus}
 
       <div
         className={cn(
@@ -1256,34 +1269,36 @@ const CanvasSurface = ({
         </div>
       </div>
 
-      <div className="pointer-events-none absolute inset-x-4 top-4 z-30 flex items-start justify-between gap-2">
-        <CanvasScopeLegendPill
-          compact={viewportWidth < 680}
-          contextGroups={scopeGroups}
-          selectedScope={scope?.contextId ?? null}
-          onScopeChange={onScopeChange}
-          viewMode={viewMode}
-        />
-        {hud && (
-          <div
-            data-canvas-control=""
-            data-evidence-capture-hide=""
-            className="pointer-events-auto shrink-0"
-          >
-            {hud({
-              zoom,
-              zoomIn: () => void stepZoom('in', reducedMotion() ? 0 : 120),
-              zoomOut: () => void stepZoom('out', reducedMotion() ? 0 : 120),
-              resetZoom: () => resetZoom(reducedMotion() ? 0 : 120),
-              fitToContent,
-              grid,
-              onGridChange: setGrid,
-              minimapOpen,
-              onToggleMinimap: () => setMinimapOpen((current) => !current),
-            })}
-          </div>
-        )}
-      </div>
+      {!domainFocus && (
+        <div className="pointer-events-none absolute inset-x-4 top-4 z-30 flex items-start justify-between gap-2">
+          <CanvasScopeLegendPill
+            compact={viewportWidth < 680}
+            contextGroups={scopeGroups}
+            selectedScope={scope?.contextId ?? null}
+            onScopeChange={onScopeChange}
+            viewMode={viewMode}
+          />
+          {hud && (
+            <div
+              data-canvas-control=""
+              data-evidence-capture-hide=""
+              className="pointer-events-auto shrink-0"
+            >
+              {hud({
+                zoom,
+                zoomIn: () => void stepZoom('in', reducedMotion() ? 0 : 120),
+                zoomOut: () => void stepZoom('out', reducedMotion() ? 0 : 120),
+                resetZoom: () => resetZoom(reducedMotion() ? 0 : 120),
+                fitToContent,
+                grid,
+                onGridChange: setGrid,
+                minimapOpen,
+                onToggleMinimap: () => setMinimapOpen((current) => !current),
+              })}
+            </div>
+          )}
+        </div>
+      )}
     </div>
   );
 };

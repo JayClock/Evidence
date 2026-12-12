@@ -22,7 +22,9 @@ export function ContextGroupShell({
   headerExtra?: ReactNode;
   children?: ReactNode;
 }) {
-  const { flowActive } = useCanvasInteraction();
+  const { flowActive, graph, onOpenDomain } = useCanvasInteraction();
+  const domain =
+    graph.getEntity(data.contextId)?.kind === 'domain' && onOpenDomain;
   const { removals } = data;
   return (
     <div
@@ -45,12 +47,29 @@ export function ContextGroupShell({
     >
       <div className="absolute inset-x-4 top-2 flex flex-col gap-0.5 text-[11px] font-medium tracking-wide text-secondary-foreground">
         <div className="flex items-center gap-2">
-          <span
-            className="truncate rounded bg-surface/85 px-1.5 py-0.5 text-secondary-foreground"
-            title={data.label}
-          >
-            {data.label}
-          </span>
+          {domain ? (
+            <button
+              type="button"
+              title="双击查看领域聚合"
+              className="nodrag pointer-events-auto truncate rounded bg-surface/85 px-1.5 py-0.5 text-secondary-foreground hover:underline"
+              onDoubleClick={(event) => {
+                event.stopPropagation();
+                domain(data.contextId);
+              }}
+              onClick={(event) => {
+                if (event.detail === 0) domain(data.contextId);
+              }}
+            >
+              {data.label}
+            </button>
+          ) : (
+            <span
+              className="truncate rounded bg-surface/85 px-1.5 py-0.5 text-secondary-foreground"
+              title={data.label}
+            >
+              {data.label}
+            </span>
+          )}
           {headerExtra}
           {removals && (
             <Badge

@@ -135,7 +135,7 @@ function EdgeLinks({
       <ul className="flex flex-wrap gap-1.5">
         {edges.map((edge) => {
           const target = tree.byRouteId.get(edge.targetId)?.route;
-          const method = edge.affordance ? 'POST' : 'GET';
+          const method = target?.method ?? (edge.affordance ? 'POST' : 'GET');
           const href = target?.path ?? edge.affordance?.target ?? edge.targetId;
           return (
             <li key={edge.id}>
@@ -418,7 +418,7 @@ export function RouteContractInspector({
           onSelect={onSelect}
         />
       </section>
-      {route.method === 'POST' ? (
+      {route.method !== 'GET' || node.negativeCases.length ? (
         <section className="flex flex-col gap-2">
           <h3 className="text-sm font-semibold">接口异常校验</h3>
           <RouteNegativeChecks

@@ -182,7 +182,7 @@ export async function renderDeliverables(
       : undefined,
     workspaceIndex: {
       path: indexPaths.workspaceIndexFile,
-      content: renderWorkspaceIndex(),
+      content: renderWorkspaceIndex(!!model.domainStories?.length),
     },
     agentsEntryBlock: renderAgentsEntryBlock(),
     contexts: delivery.contexts,
