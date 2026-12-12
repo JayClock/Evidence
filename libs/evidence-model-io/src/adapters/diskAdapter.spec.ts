@@ -14,6 +14,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { serializeDomainModel } from '@evidence/model-core';
 import {
   createPaymentStory,
+  createCatalogModel,
   createProcurementModel,
 } from '@evidence/model-core/testing';
 
@@ -98,6 +99,24 @@ describe('writeModelDirectory', () => {
     );
   });
 
+  it('preserves untouched domain story bytes and detects external changes', async () => {
+    const model = createCatalogModel();
+    const file = 'domain-stories/domain-story--publish.json';
+    await writeModelDirectory(root, model);
+    const bytes = JSON.stringify(model.domainStories![0]);
+    await writeFile(join(root, file), bytes);
+    const loaded = await readModelDirectory(root);
+    expect(loaded.document.domainStories).toEqual(model.domainStories);
+    expect((await writeModelDirectory(root, model)).unchanged).toContain(file);
+    expect(await readFile(join(root, file), 'utf8')).toBe(bytes);
+    model.domainStories![0]!.title = '改版';
+    expect((await writeModelDirectory(root, model)).written).toEqual([file]);
+    await expect(
+      writeModelDirectory(root, model, { expectedFiles: loaded.files }),
+    ).rejects.toThrow(ModelSourceChangedError);
+    delete model.domainStories;
+    expect((await writeModelDirectory(root, model)).removed).toEqual([file]);
+  });
   it('writes, updates and removes an individual story file', async () => {
     const model = createProcurementModel();
     await writeModelDirectory(root, model);

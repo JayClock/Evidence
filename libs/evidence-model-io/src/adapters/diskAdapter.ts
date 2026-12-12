@@ -12,7 +12,7 @@ import {
   type ModelSourceFile,
   type ModelSourceParseResult,
 } from '@evidence/model-core';
-import type { DomainModelDocument } from '@evidence/schema';
+import { equalJsonData, type DomainModelDocument } from '@evidence/schema';
 
 export interface WriteModelResult {
   written: string[];
@@ -20,6 +20,18 @@ export interface WriteModelResult {
   removed: string[];
 }
 
+function sameDomainStory(
+  path: string,
+  current: string | undefined,
+  content: string,
+) {
+  if (!current || !path.startsWith('domain-stories/')) return false;
+  try {
+    return equalJsonData(JSON.parse(current), JSON.parse(content));
+  } catch {
+    return false;
+  }
+}
 const entryAt = (file: string) =>
   lstat(file).catch((error: NodeJS.ErrnoException) => {
     if (error.code === 'ENOENT') return undefined;
@@ -184,7 +196,10 @@ export async function writeModelDirectory(
     const current = await readIfPresent(absolute);
     assertExpected(file.path, current, expected);
 
-    if (current === file.content) {
+    if (
+      current === file.content ||
+      sameDomainStory(file.path, current, file.content)
+    ) {
       unchanged.push(file.path);
       continue;
     }

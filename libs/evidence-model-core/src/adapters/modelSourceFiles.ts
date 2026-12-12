@@ -7,6 +7,7 @@ import {
   type DomainModelManifest,
   type DomainStoryAST,
   type DomainJourneyAST,
+  type AggregateStory,
   type EntityAST,
   type RelationshipAST,
   type RuleAST,
@@ -22,6 +23,7 @@ export const MODEL_SOURCE_TREES = [
   'rules',
   'stories',
   'journeys',
+  'domain-stories',
 ] as const;
 
 /** Sibling trees that are not model sources; the adapter never rewrites them. */
@@ -98,7 +100,8 @@ type ModelItem =
   | RelationshipAST
   | RuleAST
   | DomainStoryAST
-  | DomainJourneyAST;
+  | DomainJourneyAST
+  | AggregateStory;
 
 const relativePathFor = (item: ModelItem): string => {
   if (item.type === 'entity') {
@@ -112,6 +115,8 @@ const relativePathFor = (item: ModelItem): string => {
   }
 
   if (item.type === 'story') return `stories/story--${slug}.json`;
+  if (item.type === 'domain_story')
+    return `domain-stories/domain-story--${slug}.json`;
   if (item.type === 'journey') return `journeys/journey--${slug}.json`;
 
   return `${MODEL_SOURCE_TREES[2]}/rule--${slug}.json`;
@@ -201,6 +206,7 @@ export function serializeDomainModel(
     ...document.rules,
     ...document.stories,
     ...document.journeys,
+    ...(document.domainStories ?? []),
   ]);
   const files: ModelSourceFile[] = [
     {
@@ -215,6 +221,7 @@ export function serializeDomainModel(
     document.rules,
     document.stories,
     document.journeys,
+    document.domainStories ?? [],
   ]) {
     const treeFiles = items
       .map((item) => ({
@@ -318,6 +325,11 @@ export function parseModelSourceFiles(
         break;
       case 'story':
         document.stories.push(parsed as unknown as DomainStoryAST);
+        break;
+      case 'domain_story':
+        (document.domainStories ??= []).push(
+          parsed as unknown as AggregateStory,
+        );
         break;
       case 'journey':
         document.journeys.push(parsed as unknown as DomainJourneyAST);
