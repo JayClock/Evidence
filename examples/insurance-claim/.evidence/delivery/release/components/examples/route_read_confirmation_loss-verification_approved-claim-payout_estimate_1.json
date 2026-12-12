@@ -13,6 +13,9 @@
       "self": {
         "href": "/loss-verification-confirmations/{lossVerificationConfirmationId}",
         "templated": true
+      },
+      "start": {
+        "href": "/"
       }
     },
     "accident_code": "incident-001",

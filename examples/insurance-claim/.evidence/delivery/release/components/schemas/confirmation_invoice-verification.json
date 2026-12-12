@@ -14,6 +14,9 @@
         "self": {
           "href": "/invoice-verification-confirmations/{invoiceVerificationConfirmationId}",
           "templated": true
+        },
+        "start": {
+          "href": "/"
         }
       },
       "accident_code": "incident-001",
@@ -35,6 +38,9 @@
         "self": {
           "href": "/invoice-verification-confirmations/{invoiceVerificationConfirmationId}",
           "templated": true
+        },
+        "start": {
+          "href": "/"
         }
       },
       "accident_code": "incident-002",
@@ -65,18 +71,10 @@
       "type": "string"
     },
     "invoice_minor": {
-      "anyOf": [
-        {
-          "maximum": 9007199254740991,
-          "minimum": -9007199254740991,
-          "type": "integer"
-        },
-        {
-          "pattern": "^(?:0|-?[1-9][0-9]*)$",
-          "type": "string"
-        }
-      ],
-      "description": "票据核定金额（分）"
+      "description": "票据核定金额（分）",
+      "maximum": 9007199254740991,
+      "minimum": -9007199254740991,
+      "type": "integer"
     },
     "issuer": {
       "description": "维修票据出具方",

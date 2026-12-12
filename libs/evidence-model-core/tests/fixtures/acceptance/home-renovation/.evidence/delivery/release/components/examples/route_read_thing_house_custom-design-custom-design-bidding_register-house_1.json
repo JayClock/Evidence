@@ -12,6 +12,9 @@
       "self": {
         "href": "/houses/{houseId}",
         "templated": true
+      },
+      "start": {
+        "href": "/"
       }
     },
     "address": "示例路 18 号",

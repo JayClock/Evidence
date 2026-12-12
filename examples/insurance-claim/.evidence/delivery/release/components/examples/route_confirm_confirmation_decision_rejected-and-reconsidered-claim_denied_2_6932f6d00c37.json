@@ -23,11 +23,15 @@
       ],
       "ev:request-payout": {
         "href": "/coverages/{contractId}/payout",
-        "templated": true
+        "templated": true,
+        "title": "发起理赔打款申请，开启一个有截止时间的履约窗口"
       },
       "self": {
         "href": "/decisions/{decisionId}",
         "templated": true
+      },
+      "start": {
+        "href": "/"
       }
     },
     "amount_minor": 0,

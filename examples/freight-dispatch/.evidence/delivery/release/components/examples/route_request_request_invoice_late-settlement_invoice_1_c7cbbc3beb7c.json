@@ -12,7 +12,8 @@
       ],
       "ev:confirm-invoice": {
         "href": "/freight-settlements/{contractId}/invoice/confirmation",
-        "templated": true
+        "templated": true,
+        "title": "登记运费发票"
       },
       "ev:confirmations": [
         {
@@ -33,6 +34,9 @@
       "self": {
         "href": "/invoice-requests/{invoiceRequestId}",
         "templated": true
+      },
+      "start": {
+        "href": "/"
       }
     },
     "expired_at": "2026-08-06T15:00:00Z",

@@ -23,11 +23,15 @@
       ],
       "ev:request-assessment": {
         "href": "/coverages/{contractId}/assessments",
-        "templated": true
+        "templated": true,
+        "title": "发起核赔审查申请，开启一个有截止时间的履约窗口"
       },
       "self": {
         "href": "/loss-verification-confirmations/{lossVerificationConfirmationId}",
         "templated": true
+      },
+      "start": {
+        "href": "/"
       }
     },
     "accident_code": "incident-001",

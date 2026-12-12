@@ -14,6 +14,9 @@
         "self": {
           "href": "/upgrade-requests/{upgradeRequestId}",
           "templated": true
+        },
+        "start": {
+          "href": "/"
         }
       },
       "expired_at": "2026-09-07T12:00:00Z",
@@ -53,18 +56,10 @@
       "type": "string"
     },
     "upgrade_rate_minor": {
-      "anyOf": [
-        {
-          "maximum": 9007199254740991,
-          "minimum": -9007199254740991,
-          "type": "integer"
-        },
-        {
-          "pattern": "^(?:0|-?[1-9][0-9]*)$",
-          "type": "string"
-        }
-      ],
-      "description": "升级场地价（分）"
+      "description": "升级场地价（分）",
+      "maximum": 9007199254740991,
+      "minimum": -9007199254740991,
+      "type": "integer"
     }
   },
   "required": [

@@ -16,6 +16,9 @@
             "self": {
               "href": "/designs/{designId}",
               "templated": true
+            },
+            "start": {
+              "href": "/"
             }
           },
           "expired_at": "2026-04-05T16:00:00Z",
@@ -34,11 +37,28 @@
           "templated": true
         }
       ],
+      "first": {
+        "href": "/design-briefs/{briefId}/designs?offset=0&limit=20",
+        "templated": true
+      },
+      "last": {
+        "href": "/design-briefs/{briefId}/designs?offset=0&limit=20",
+        "templated": true
+      },
+      "search": {
+        "href": "/design-briefs/{briefId}/designs{?offset,limit}",
+        "templated": true
+      },
       "self": {
         "href": "/design-briefs/{briefId}/designs",
         "templated": true
+      },
+      "start": {
+        "href": "/"
       }
     },
+    "limit": 20,
+    "offset": 0,
     "total": 1
   }
 }

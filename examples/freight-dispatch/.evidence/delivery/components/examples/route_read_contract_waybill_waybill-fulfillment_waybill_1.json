@@ -13,6 +13,9 @@
       "self": {
         "href": "/waybills/{contractId}",
         "templated": true
+      },
+      "start": {
+        "href": "/"
       }
     },
     "base_minor": 80000,

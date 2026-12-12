@@ -19,9 +19,9 @@
       "routeId": "route.branch-relation.request.upgrade-request.check-in.3bef52ba-7b96-5810-a845-02bb50a1fb70",
       "operation": ".evidence/delivery/release/paths/venue-bookings--contractId--check-in--compensations--upgrade.json#/post",
       "schemas": [
-        ".evidence/delivery/release/components/schemas/ErrorResponse.json",
         ".evidence/delivery/release/components/schemas/HALLink.json",
         ".evidence/delivery/release/components/schemas/HALLinks.json",
+        ".evidence/delivery/release/components/schemas/ProblemDetails.json",
         ".evidence/delivery/release/components/schemas/request_upgrade.json"
       ]
     },
@@ -29,9 +29,9 @@
       "routeId": "route.read.3bef52ba-7b96-5810-a845-02bb50a1fb70",
       "operation": ".evidence/delivery/release/paths/upgrade-requests--upgradeRequestId.json#/get",
       "schemas": [
-        ".evidence/delivery/release/components/schemas/ErrorResponse.json",
         ".evidence/delivery/release/components/schemas/HALLink.json",
         ".evidence/delivery/release/components/schemas/HALLinks.json",
+        ".evidence/delivery/release/components/schemas/ProblemDetails.json",
         ".evidence/delivery/release/components/schemas/request_upgrade.json"
       ]
     },

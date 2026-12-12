@@ -24,8 +24,9 @@
         "apiKeyHeader": "X-API-Key",
         "publicReadContexts": [],
         "roleHeader": "x-evidence-role",
-        "scheme": "header"
-      }
+        "scheme": "bearer"
+      },
+      "curieHrefTemplate": "https://evidence.local/rels/{rel}"
     },
     "flows": [
       {
@@ -76,6 +77,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:request-cancellation",
               "ev:request-check-in"
             ],
@@ -114,6 +116,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:request-deposit"
             ],
             "responseSchemaRef": "contract.venue-booking",
@@ -122,7 +125,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -209,7 +213,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -299,7 +304,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -388,7 +394,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -492,6 +499,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:request-cancellation",
               "ev:request-check-in"
             ],
@@ -530,6 +538,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:request-deposit"
             ],
             "responseSchemaRef": "contract.venue-booking",
@@ -538,7 +547,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -625,7 +635,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -715,7 +726,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -804,7 +816,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -908,6 +921,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:request-cancellation",
               "ev:request-check-in"
             ],
@@ -946,6 +960,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:request-deposit"
             ],
             "responseSchemaRef": "contract.venue-booking",
@@ -954,7 +969,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -1041,7 +1057,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -1131,7 +1148,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -1220,7 +1238,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -1324,6 +1343,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:request-cancellation",
               "ev:request-check-in"
             ],
@@ -1362,6 +1382,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:request-deposit"
             ],
             "responseSchemaRef": "contract.venue-booking",
@@ -1370,7 +1391,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -1457,7 +1479,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -1547,7 +1570,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -1637,7 +1661,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -1725,7 +1750,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -1787,6 +1813,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:request-cancellation",
               "ev:request-check-in"
             ],
@@ -1825,6 +1852,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:request-deposit"
             ],
             "responseSchemaRef": "contract.venue-booking",
@@ -1833,7 +1861,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -1920,7 +1949,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -2010,7 +2040,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -2100,7 +2131,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -2188,7 +2220,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -2240,6 +2273,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:request-cancellation",
               "ev:request-check-in"
             ],
@@ -2278,6 +2312,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:request-deposit"
             ],
             "responseSchemaRef": "contract.venue-booking",
@@ -2286,7 +2321,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -2373,7 +2409,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -2463,7 +2500,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -2552,7 +2590,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -2657,6 +2696,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:request-cancellation",
               "ev:request-check-in"
             ],
@@ -2695,6 +2735,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:request-deposit"
             ],
             "responseSchemaRef": "contract.venue-booking",
@@ -2703,7 +2744,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -2790,7 +2832,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -2880,7 +2923,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -2970,7 +3014,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -3067,7 +3112,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -3110,7 +3156,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -3223,6 +3270,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:request-cancellation",
               "ev:request-check-in"
             ],
@@ -3261,6 +3309,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:request-deposit"
             ],
             "responseSchemaRef": "contract.venue-booking",
@@ -3269,7 +3318,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -3356,7 +3406,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -3446,7 +3497,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -3536,7 +3588,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -3624,7 +3677,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -3676,6 +3730,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:request-cancellation",
               "ev:request-check-in"
             ],
@@ -3714,6 +3769,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:request-deposit"
             ],
             "responseSchemaRef": "contract.venue-booking",
@@ -3722,7 +3778,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -3809,7 +3866,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -3899,7 +3957,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -3914,7 +3973,8 @@
             "asOf": "2026-09-05T20:00:00Z",
             "assertions": {
               "$.code": "guard.rejected",
-              "$.failedRuleRef": "rule.cancel-before-checkin"
+              "$.failedRuleRef": "rule.cancel-before-checkin",
+              "$.status": 409
             },
             "captures": {},
             "contextRef": "64124c83-d61a-5260-a54f-b5196d34bb8d",
@@ -3962,7 +4022,8 @@
             "actingRoleRef": "role.unauthorized",
             "asOf": "2026-09-01T09:00:00Z",
             "assertions": {
-              "$.code": "role.forbidden"
+              "$.code": "role.forbidden",
+              "$.status": 403
             },
             "capabilityResults": {
               "role.availability-allocator.hold_slot": {
@@ -4014,7 +4075,10 @@
           {
             "actingRoleRef": "03c3b18c-5024-5299-a35a-e9b0d740ee33",
             "asOf": "2026-09-01T09:00:00Z",
-            "assertions": {},
+            "assertions": {
+              "$.code": "auth.unauthenticated",
+              "$.status": 401
+            },
             "capabilityResults": {
               "role.availability-allocator.hold_slot": {
                 "ok": true,
@@ -4070,7 +4134,10 @@
             "actingRoleRef": "03c3b18c-5024-5299-a35a-e9b0d740ee33",
             "asOf": "2026-09-01T09:00:00Z",
             "assertions": {
-              "$.code": "input.invalid"
+              "$.code": "input.invalid",
+              "$.errors[0].code": "input.invalid",
+              "$.errors[0].pointer": "/check_in_at",
+              "$.status": 422
             },
             "capabilityResults": {
               "role.availability-allocator.hold_slot": {
@@ -4122,7 +4189,10 @@
             "actingRoleRef": "03c3b18c-5024-5299-a35a-e9b0d740ee33",
             "asOf": "2026-09-01T09:00:00Z",
             "assertions": {
-              "$.code": "input.forbiddenField"
+              "$.code": "input.forbiddenField",
+              "$.errors[0].code": "input.forbiddenField",
+              "$.errors[0].pointer": "/signed_at",
+              "$.status": 422
             },
             "capabilityResults": {
               "role.availability-allocator.hold_slot": {
@@ -4180,7 +4250,8 @@
               "$.capabilityRef.operation": "hold_slot",
               "$.capabilityRef.retryable": false,
               "$.capabilityRef.roleRef": "8d00fd6a-8eaf-5b06-a82d-79d5b952163f",
-              "$.code": "capability.rejected"
+              "$.code": "capability.rejected",
+              "$.status": 409
             },
             "capabilityResults": {
               "role.availability-allocator.hold_slot": {
@@ -4269,6 +4340,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:request-cancellation",
               "ev:request-check-in"
             ],
@@ -4285,7 +4357,10 @@
           {
             "actingRoleRef": "03c3b18c-5024-5299-a35a-e9b0d740ee33",
             "asOf": "2026-09-01T09:00:00Z",
-            "assertions": {},
+            "assertions": {
+              "$.code": "auth.unauthenticated",
+              "$.status": 401
+            },
             "capabilityResults": {
               "role.availability-allocator.hold_slot": {
                 "ok": true,
@@ -4316,7 +4391,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -4384,6 +4460,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:request-cancellation",
               "ev:request-check-in"
             ],
@@ -4422,6 +4499,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:request-deposit"
             ],
             "responseSchemaRef": "contract.venue-booking",
@@ -4430,7 +4508,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -4444,7 +4523,8 @@
             "actingRoleRef": "03c3b18c-5024-5299-a35a-e9b0d740ee33",
             "asOf": "2026-09-01T10:00:00Z",
             "assertions": {
-              "$.code": "role.forbidden"
+              "$.code": "role.forbidden",
+              "$.status": 403
             },
             "captures": {},
             "contextRef": "64124c83-d61a-5260-a54f-b5196d34bb8d",
@@ -4528,6 +4608,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:request-cancellation",
               "ev:request-check-in"
             ],
@@ -4566,6 +4647,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:request-deposit"
             ],
             "responseSchemaRef": "contract.venue-booking",
@@ -4574,7 +4656,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -4587,7 +4670,10 @@
           {
             "actingRoleRef": "a8359a02-949a-5476-a85d-ee02bf3d5750",
             "asOf": "2026-09-01T10:00:00Z",
-            "assertions": {},
+            "assertions": {
+              "$.code": "auth.unauthenticated",
+              "$.status": 401
+            },
             "captures": {},
             "contextRef": "64124c83-d61a-5260-a54f-b5196d34bb8d",
             "dependencies": [
@@ -4675,6 +4761,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:request-cancellation",
               "ev:request-check-in"
             ],
@@ -4713,6 +4800,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:request-deposit"
             ],
             "responseSchemaRef": "contract.venue-booking",
@@ -4721,7 +4809,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -4735,7 +4824,10 @@
             "actingRoleRef": "a8359a02-949a-5476-a85d-ee02bf3d5750",
             "asOf": "2026-09-01T10:00:00Z",
             "assertions": {
-              "$.code": "input.forbiddenField"
+              "$.code": "input.forbiddenField",
+              "$.errors[0].code": "input.forbiddenField",
+              "$.errors[0].pointer": "/expired_at",
+              "$.status": 422
             },
             "captures": {},
             "contextRef": "64124c83-d61a-5260-a54f-b5196d34bb8d",
@@ -4821,6 +4913,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:request-cancellation",
               "ev:request-check-in"
             ],
@@ -4859,6 +4952,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:request-deposit"
             ],
             "responseSchemaRef": "contract.venue-booking",
@@ -4867,7 +4961,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -4925,7 +5020,10 @@
           {
             "actingRoleRef": "a8359a02-949a-5476-a85d-ee02bf3d5750",
             "asOf": "2026-09-01T10:00:00Z",
-            "assertions": {},
+            "assertions": {
+              "$.code": "auth.unauthenticated",
+              "$.status": 401
+            },
             "captures": {},
             "contextRef": "64124c83-d61a-5260-a54f-b5196d34bb8d",
             "dependencies": [
@@ -4948,7 +5046,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -5016,6 +5115,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:request-cancellation",
               "ev:request-check-in"
             ],
@@ -5054,6 +5154,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:request-deposit"
             ],
             "responseSchemaRef": "contract.venue-booking",
@@ -5062,7 +5163,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -5121,7 +5223,8 @@
             "actingRoleRef": "a8359a02-949a-5476-a85d-ee02bf3d5750",
             "asOf": "2026-09-01T10:00:00Z",
             "assertions": {
-              "$.code": "state.conflict"
+              "$.code": "state.conflict",
+              "$.status": 409
             },
             "captures": {},
             "contextRef": "64124c83-d61a-5260-a54f-b5196d34bb8d",
@@ -5205,6 +5308,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:request-cancellation",
               "ev:request-check-in"
             ],
@@ -5243,6 +5347,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:request-deposit"
             ],
             "responseSchemaRef": "contract.venue-booking",
@@ -5251,7 +5356,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -5338,7 +5444,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -5352,7 +5459,8 @@
             "actingRoleRef": "a8359a02-949a-5476-a85d-ee02bf3d5750",
             "asOf": "2026-09-01T11:00:00Z",
             "assertions": {
-              "$.code": "role.forbidden"
+              "$.code": "role.forbidden",
+              "$.status": 403
             },
             "captures": {},
             "contextRef": "64124c83-d61a-5260-a54f-b5196d34bb8d",
@@ -5436,6 +5544,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:request-cancellation",
               "ev:request-check-in"
             ],
@@ -5474,6 +5583,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:request-deposit"
             ],
             "responseSchemaRef": "contract.venue-booking",
@@ -5482,7 +5592,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -5569,7 +5680,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -5582,7 +5694,10 @@
           {
             "actingRoleRef": "03c3b18c-5024-5299-a35a-e9b0d740ee33",
             "asOf": "2026-09-01T11:00:00Z",
-            "assertions": {},
+            "assertions": {
+              "$.code": "auth.unauthenticated",
+              "$.status": 401
+            },
             "captures": {},
             "contextRef": "64124c83-d61a-5260-a54f-b5196d34bb8d",
             "dependencies": [
@@ -5667,6 +5782,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:request-cancellation",
               "ev:request-check-in"
             ],
@@ -5705,6 +5821,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:request-deposit"
             ],
             "responseSchemaRef": "contract.venue-booking",
@@ -5713,7 +5830,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -5800,7 +5918,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -5814,7 +5933,10 @@
             "actingRoleRef": "03c3b18c-5024-5299-a35a-e9b0d740ee33",
             "asOf": "2026-09-01T11:00:00Z",
             "assertions": {
-              "$.code": "input.forbiddenField"
+              "$.code": "input.forbiddenField",
+              "$.errors[0].code": "input.forbiddenField",
+              "$.errors[0].pointer": "/paid_minor",
+              "$.status": 422
             },
             "captures": {},
             "contextRef": "64124c83-d61a-5260-a54f-b5196d34bb8d",
@@ -5900,6 +6022,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:request-cancellation",
               "ev:request-check-in"
             ],
@@ -5938,6 +6061,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:request-deposit"
             ],
             "responseSchemaRef": "contract.venue-booking",
@@ -5946,7 +6070,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -6033,7 +6158,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -6089,7 +6215,10 @@
           {
             "actingRoleRef": "03c3b18c-5024-5299-a35a-e9b0d740ee33",
             "asOf": "2026-09-01T11:00:00Z",
-            "assertions": {},
+            "assertions": {
+              "$.code": "auth.unauthenticated",
+              "$.status": 401
+            },
             "captures": {},
             "contextRef": "64124c83-d61a-5260-a54f-b5196d34bb8d",
             "dependencies": [
@@ -6109,7 +6238,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": true,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -6177,6 +6307,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:request-cancellation",
               "ev:request-check-in"
             ],
@@ -6215,6 +6346,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:request-deposit"
             ],
             "responseSchemaRef": "contract.venue-booking",
@@ -6223,7 +6355,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -6310,7 +6443,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -6367,7 +6501,8 @@
             "actingRoleRef": "03c3b18c-5024-5299-a35a-e9b0d740ee33",
             "asOf": "2026-09-01T11:00:00Z",
             "assertions": {
-              "$.code": "state.conflict"
+              "$.code": "state.conflict",
+              "$.status": 409
             },
             "captures": {},
             "contextRef": "64124c83-d61a-5260-a54f-b5196d34bb8d",
@@ -6451,6 +6586,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:request-cancellation",
               "ev:request-check-in"
             ],
@@ -6489,6 +6625,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:request-deposit"
             ],
             "responseSchemaRef": "contract.venue-booking",
@@ -6497,7 +6634,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -6584,7 +6722,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -6674,7 +6813,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -6688,7 +6828,8 @@
             "actingRoleRef": "a8359a02-949a-5476-a85d-ee02bf3d5750",
             "asOf": "2026-09-03T09:00:00Z",
             "assertions": {
-              "$.code": "role.forbidden"
+              "$.code": "role.forbidden",
+              "$.status": 403
             },
             "captures": {},
             "contextRef": "64124c83-d61a-5260-a54f-b5196d34bb8d",
@@ -6773,6 +6914,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:request-cancellation",
               "ev:request-check-in"
             ],
@@ -6811,6 +6953,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:request-deposit"
             ],
             "responseSchemaRef": "contract.venue-booking",
@@ -6819,7 +6962,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -6906,7 +7050,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -6996,7 +7141,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -7010,7 +7156,8 @@
             "actingRoleRef": "a8359a02-949a-5476-a85d-ee02bf3d5750",
             "asOf": "2026-09-06T09:00:00Z",
             "assertions": {
-              "$.code": "role.forbidden"
+              "$.code": "role.forbidden",
+              "$.status": 403
             },
             "captures": {},
             "contextRef": "64124c83-d61a-5260-a54f-b5196d34bb8d",
@@ -7093,6 +7240,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:request-cancellation",
               "ev:request-check-in"
             ],
@@ -7131,6 +7279,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:request-deposit"
             ],
             "responseSchemaRef": "contract.venue-booking",
@@ -7139,7 +7288,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -7226,7 +7376,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -7316,7 +7467,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -7329,7 +7481,10 @@
           {
             "actingRoleRef": "03c3b18c-5024-5299-a35a-e9b0d740ee33",
             "asOf": "2026-09-03T09:00:00Z",
-            "assertions": {},
+            "assertions": {
+              "$.code": "auth.unauthenticated",
+              "$.status": 401
+            },
             "captures": {},
             "contextRef": "64124c83-d61a-5260-a54f-b5196d34bb8d",
             "dependencies": [
@@ -7418,6 +7573,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:request-cancellation",
               "ev:request-check-in"
             ],
@@ -7456,6 +7612,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:request-deposit"
             ],
             "responseSchemaRef": "contract.venue-booking",
@@ -7464,7 +7621,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -7551,7 +7709,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -7641,7 +7800,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -7654,7 +7814,10 @@
           {
             "actingRoleRef": "03c3b18c-5024-5299-a35a-e9b0d740ee33",
             "asOf": "2026-09-06T09:00:00Z",
-            "assertions": {},
+            "assertions": {
+              "$.code": "auth.unauthenticated",
+              "$.status": 401
+            },
             "captures": {},
             "contextRef": "64124c83-d61a-5260-a54f-b5196d34bb8d",
             "dependencies": [
@@ -7742,6 +7905,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:request-cancellation",
               "ev:request-check-in"
             ],
@@ -7780,6 +7944,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:request-deposit"
             ],
             "responseSchemaRef": "contract.venue-booking",
@@ -7788,7 +7953,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -7875,7 +8041,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -7965,7 +8132,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -7979,7 +8147,10 @@
             "actingRoleRef": "03c3b18c-5024-5299-a35a-e9b0d740ee33",
             "asOf": "2026-09-03T09:00:00Z",
             "assertions": {
-              "$.code": "input.invalid"
+              "$.code": "input.invalid",
+              "$.errors[0].code": "input.invalid",
+              "$.errors[0].pointer": "/no_show",
+              "$.status": 422
             },
             "captures": {},
             "contextRef": "64124c83-d61a-5260-a54f-b5196d34bb8d",
@@ -8062,6 +8233,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:request-cancellation",
               "ev:request-check-in"
             ],
@@ -8100,6 +8272,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:request-deposit"
             ],
             "responseSchemaRef": "contract.venue-booking",
@@ -8108,7 +8281,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -8195,7 +8369,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -8285,7 +8460,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -8299,7 +8475,10 @@
             "actingRoleRef": "03c3b18c-5024-5299-a35a-e9b0d740ee33",
             "asOf": "2026-09-03T09:00:00Z",
             "assertions": {
-              "$.code": "input.forbiddenField"
+              "$.code": "input.forbiddenField",
+              "$.errors[0].code": "input.forbiddenField",
+              "$.errors[0].pointer": "/expired_at",
+              "$.status": 422
             },
             "captures": {},
             "contextRef": "64124c83-d61a-5260-a54f-b5196d34bb8d",
@@ -8385,6 +8564,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:request-cancellation",
               "ev:request-check-in"
             ],
@@ -8423,6 +8603,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:request-deposit"
             ],
             "responseSchemaRef": "contract.venue-booking",
@@ -8431,7 +8612,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -8518,7 +8700,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -8608,7 +8791,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -8622,7 +8806,10 @@
             "actingRoleRef": "03c3b18c-5024-5299-a35a-e9b0d740ee33",
             "asOf": "2026-09-06T09:00:00Z",
             "assertions": {
-              "$.code": "input.forbiddenField"
+              "$.code": "input.forbiddenField",
+              "$.errors[0].code": "input.forbiddenField",
+              "$.errors[0].pointer": "/expired_at",
+              "$.status": 422
             },
             "captures": {},
             "contextRef": "64124c83-d61a-5260-a54f-b5196d34bb8d",
@@ -8707,6 +8894,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:request-cancellation",
               "ev:request-check-in"
             ],
@@ -8745,6 +8933,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:request-deposit"
             ],
             "responseSchemaRef": "contract.venue-booking",
@@ -8753,7 +8942,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -8840,7 +9030,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -8930,7 +9121,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -8990,7 +9182,10 @@
           {
             "actingRoleRef": "03c3b18c-5024-5299-a35a-e9b0d740ee33",
             "asOf": "2026-09-03T09:00:00Z",
-            "assertions": {},
+            "assertions": {
+              "$.code": "auth.unauthenticated",
+              "$.status": 401
+            },
             "captures": {},
             "contextRef": "64124c83-d61a-5260-a54f-b5196d34bb8d",
             "dependencies": [
@@ -9013,7 +9208,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -9081,6 +9277,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:request-cancellation",
               "ev:request-check-in"
             ],
@@ -9119,6 +9316,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:request-deposit"
             ],
             "responseSchemaRef": "contract.venue-booking",
@@ -9127,7 +9325,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -9214,7 +9413,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -9304,7 +9504,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -9362,7 +9563,10 @@
           {
             "actingRoleRef": "03c3b18c-5024-5299-a35a-e9b0d740ee33",
             "asOf": "2026-09-06T09:00:00Z",
-            "assertions": {},
+            "assertions": {
+              "$.code": "auth.unauthenticated",
+              "$.status": 401
+            },
             "captures": {},
             "contextRef": "64124c83-d61a-5260-a54f-b5196d34bb8d",
             "dependencies": [
@@ -9386,7 +9590,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -9454,6 +9659,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:request-cancellation",
               "ev:request-check-in"
             ],
@@ -9492,6 +9698,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:request-deposit"
             ],
             "responseSchemaRef": "contract.venue-booking",
@@ -9500,7 +9707,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -9587,7 +9795,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -9677,7 +9886,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -9738,7 +9948,8 @@
             "actingRoleRef": "03c3b18c-5024-5299-a35a-e9b0d740ee33",
             "asOf": "2026-09-03T09:00:00Z",
             "assertions": {
-              "$.code": "state.conflict"
+              "$.code": "state.conflict",
+              "$.status": 409
             },
             "captures": {},
             "contextRef": "64124c83-d61a-5260-a54f-b5196d34bb8d",
@@ -9823,6 +10034,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:request-cancellation",
               "ev:request-check-in"
             ],
@@ -9861,6 +10073,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:request-deposit"
             ],
             "responseSchemaRef": "contract.venue-booking",
@@ -9869,7 +10082,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -9956,7 +10170,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -10046,7 +10261,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -10105,7 +10321,8 @@
             "actingRoleRef": "03c3b18c-5024-5299-a35a-e9b0d740ee33",
             "asOf": "2026-09-06T09:00:00Z",
             "assertions": {
-              "$.code": "state.conflict"
+              "$.code": "state.conflict",
+              "$.status": 409
             },
             "captures": {},
             "contextRef": "64124c83-d61a-5260-a54f-b5196d34bb8d",
@@ -10188,6 +10405,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:request-cancellation",
               "ev:request-check-in"
             ],
@@ -10226,6 +10444,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:request-deposit"
             ],
             "responseSchemaRef": "contract.venue-booking",
@@ -10234,7 +10453,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -10321,7 +10541,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -10411,7 +10632,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -10470,7 +10692,8 @@
             "actingRoleRef": "03c3b18c-5024-5299-a35a-e9b0d740ee33",
             "asOf": "2026-09-06T09:00:00Z",
             "assertions": {
-              "$.code": "state.conflict"
+              "$.code": "state.conflict",
+              "$.status": 409
             },
             "captures": {},
             "contextRef": "64124c83-d61a-5260-a54f-b5196d34bb8d",
@@ -10555,6 +10778,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:request-cancellation",
               "ev:request-check-in"
             ],
@@ -10593,6 +10817,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:request-deposit"
             ],
             "responseSchemaRef": "contract.venue-booking",
@@ -10601,7 +10826,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -10688,7 +10914,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -10778,7 +11005,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -10867,7 +11095,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -10881,7 +11110,8 @@
             "actingRoleRef": "03c3b18c-5024-5299-a35a-e9b0d740ee33",
             "asOf": "2026-09-03T09:00:00Z",
             "assertions": {
-              "$.code": "role.forbidden"
+              "$.code": "role.forbidden",
+              "$.status": 403
             },
             "captures": {},
             "contextRef": "64124c83-d61a-5260-a54f-b5196d34bb8d",
@@ -10965,6 +11195,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:request-cancellation",
               "ev:request-check-in"
             ],
@@ -11003,6 +11234,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:request-deposit"
             ],
             "responseSchemaRef": "contract.venue-booking",
@@ -11011,7 +11243,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -11098,7 +11331,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -11188,7 +11422,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -11278,7 +11513,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -11292,7 +11528,8 @@
             "actingRoleRef": "03c3b18c-5024-5299-a35a-e9b0d740ee33",
             "asOf": "2026-09-06T10:00:00Z",
             "assertions": {
-              "$.code": "role.forbidden"
+              "$.code": "role.forbidden",
+              "$.status": 403
             },
             "captures": {},
             "contextRef": "64124c83-d61a-5260-a54f-b5196d34bb8d",
@@ -11376,6 +11613,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:request-cancellation",
               "ev:request-check-in"
             ],
@@ -11414,6 +11652,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:request-deposit"
             ],
             "responseSchemaRef": "contract.venue-booking",
@@ -11422,7 +11661,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -11509,7 +11749,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -11599,7 +11840,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -11688,7 +11930,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -11701,7 +11944,10 @@
           {
             "actingRoleRef": "a8359a02-949a-5476-a85d-ee02bf3d5750",
             "asOf": "2026-09-03T09:00:00Z",
-            "assertions": {},
+            "assertions": {
+              "$.code": "auth.unauthenticated",
+              "$.status": 401
+            },
             "captures": {},
             "contextRef": "64124c83-d61a-5260-a54f-b5196d34bb8d",
             "dependencies": [
@@ -11786,6 +12032,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:request-cancellation",
               "ev:request-check-in"
             ],
@@ -11824,6 +12071,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:request-deposit"
             ],
             "responseSchemaRef": "contract.venue-booking",
@@ -11832,7 +12080,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -11919,7 +12168,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -12009,7 +12259,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -12099,7 +12350,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -12112,7 +12364,10 @@
           {
             "actingRoleRef": "a8359a02-949a-5476-a85d-ee02bf3d5750",
             "asOf": "2026-09-06T10:00:00Z",
-            "assertions": {},
+            "assertions": {
+              "$.code": "auth.unauthenticated",
+              "$.status": 401
+            },
             "captures": {},
             "contextRef": "64124c83-d61a-5260-a54f-b5196d34bb8d",
             "dependencies": [
@@ -12197,6 +12452,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:request-cancellation",
               "ev:request-check-in"
             ],
@@ -12235,6 +12491,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:request-deposit"
             ],
             "responseSchemaRef": "contract.venue-booking",
@@ -12243,7 +12500,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -12330,7 +12588,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -12420,7 +12679,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -12509,7 +12769,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -12523,7 +12784,10 @@
             "actingRoleRef": "a8359a02-949a-5476-a85d-ee02bf3d5750",
             "asOf": "2026-09-03T09:00:00Z",
             "assertions": {
-              "$.code": "input.forbiddenField"
+              "$.code": "input.forbiddenField",
+              "$.errors[0].code": "input.forbiddenField",
+              "$.errors[0].pointer": "/charge_minor",
+              "$.status": 422
             },
             "captures": {},
             "contextRef": "64124c83-d61a-5260-a54f-b5196d34bb8d",
@@ -12609,6 +12873,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:request-cancellation",
               "ev:request-check-in"
             ],
@@ -12647,6 +12912,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:request-deposit"
             ],
             "responseSchemaRef": "contract.venue-booking",
@@ -12655,7 +12921,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -12742,7 +13009,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -12832,7 +13100,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -12922,7 +13191,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -12936,7 +13206,10 @@
             "actingRoleRef": "a8359a02-949a-5476-a85d-ee02bf3d5750",
             "asOf": "2026-09-06T10:00:00Z",
             "assertions": {
-              "$.code": "input.forbiddenField"
+              "$.code": "input.forbiddenField",
+              "$.errors[0].code": "input.forbiddenField",
+              "$.errors[0].pointer": "/confirmed_at",
+              "$.status": 422
             },
             "captures": {},
             "contextRef": "64124c83-d61a-5260-a54f-b5196d34bb8d",
@@ -13022,6 +13295,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:request-cancellation",
               "ev:request-check-in"
             ],
@@ -13060,6 +13334,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:request-deposit"
             ],
             "responseSchemaRef": "contract.venue-booking",
@@ -13068,7 +13343,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -13155,7 +13431,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -13245,7 +13522,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -13335,7 +13613,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -13349,7 +13628,8 @@
             "actingRoleRef": "a8359a02-949a-5476-a85d-ee02bf3d5750",
             "asOf": "2026-09-06T11:00:01.000Z",
             "assertions": {
-              "$.code": "state.conflict"
+              "$.code": "state.conflict",
+              "$.status": 409
             },
             "captures": {},
             "contextRef": "64124c83-d61a-5260-a54f-b5196d34bb8d",
@@ -13433,6 +13713,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:request-cancellation",
               "ev:request-check-in"
             ],
@@ -13471,6 +13752,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:request-deposit"
             ],
             "responseSchemaRef": "contract.venue-booking",
@@ -13479,7 +13761,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -13566,7 +13849,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -13656,7 +13940,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -13745,7 +14030,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -13800,7 +14086,10 @@
           {
             "actingRoleRef": "a8359a02-949a-5476-a85d-ee02bf3d5750",
             "asOf": "2026-09-03T09:00:00Z",
-            "assertions": {},
+            "assertions": {
+              "$.code": "auth.unauthenticated",
+              "$.status": 401
+            },
             "captures": {},
             "contextRef": "64124c83-d61a-5260-a54f-b5196d34bb8d",
             "dependencies": [
@@ -13820,7 +14109,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": true,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -13888,6 +14178,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:request-cancellation",
               "ev:request-check-in"
             ],
@@ -13926,6 +14217,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:request-deposit"
             ],
             "responseSchemaRef": "contract.venue-booking",
@@ -13934,7 +14226,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -14021,7 +14314,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -14111,7 +14405,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -14201,7 +14496,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -14254,7 +14550,10 @@
           {
             "actingRoleRef": "a8359a02-949a-5476-a85d-ee02bf3d5750",
             "asOf": "2026-09-06T10:00:00Z",
-            "assertions": {},
+            "assertions": {
+              "$.code": "auth.unauthenticated",
+              "$.status": 401
+            },
             "captures": {},
             "contextRef": "64124c83-d61a-5260-a54f-b5196d34bb8d",
             "dependencies": [
@@ -14274,7 +14573,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": true,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -14342,6 +14642,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:request-cancellation",
               "ev:request-check-in"
             ],
@@ -14380,6 +14681,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:request-deposit"
             ],
             "responseSchemaRef": "contract.venue-booking",
@@ -14388,7 +14690,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -14475,7 +14778,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -14565,7 +14869,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -14654,7 +14959,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -14710,7 +15016,8 @@
             "actingRoleRef": "a8359a02-949a-5476-a85d-ee02bf3d5750",
             "asOf": "2026-09-03T09:00:00Z",
             "assertions": {
-              "$.code": "state.conflict"
+              "$.code": "state.conflict",
+              "$.status": 409
             },
             "captures": {},
             "contextRef": "64124c83-d61a-5260-a54f-b5196d34bb8d",
@@ -14794,6 +15101,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:request-cancellation",
               "ev:request-check-in"
             ],
@@ -14832,6 +15140,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:request-deposit"
             ],
             "responseSchemaRef": "contract.venue-booking",
@@ -14840,7 +15149,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -14927,7 +15237,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -15017,7 +15328,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -15107,7 +15419,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -15161,7 +15474,8 @@
             "actingRoleRef": "a8359a02-949a-5476-a85d-ee02bf3d5750",
             "asOf": "2026-09-06T10:00:00Z",
             "assertions": {
-              "$.code": "state.conflict"
+              "$.code": "state.conflict",
+              "$.status": 409
             },
             "captures": {},
             "contextRef": "64124c83-d61a-5260-a54f-b5196d34bb8d",
@@ -15245,6 +15559,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:request-cancellation",
               "ev:request-check-in"
             ],
@@ -15283,6 +15598,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:request-deposit"
             ],
             "responseSchemaRef": "contract.venue-booking",
@@ -15291,7 +15607,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -15378,7 +15695,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -15468,7 +15786,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -15558,7 +15877,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -15572,7 +15892,8 @@
             "actingRoleRef": "a8359a02-949a-5476-a85d-ee02bf3d5750",
             "asOf": "2026-09-06T12:00:00Z",
             "assertions": {
-              "$.code": "role.forbidden"
+              "$.code": "role.forbidden",
+              "$.status": 403
             },
             "captures": {},
             "contextRef": "64124c83-d61a-5260-a54f-b5196d34bb8d",
@@ -15658,6 +15979,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:request-cancellation",
               "ev:request-check-in"
             ],
@@ -15696,6 +16018,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:request-deposit"
             ],
             "responseSchemaRef": "contract.venue-booking",
@@ -15704,7 +16027,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -15791,7 +16115,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -15881,7 +16206,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -15971,7 +16297,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -15984,7 +16311,10 @@
           {
             "actingRoleRef": "03c3b18c-5024-5299-a35a-e9b0d740ee33",
             "asOf": "2026-09-06T12:00:00Z",
-            "assertions": {},
+            "assertions": {
+              "$.code": "auth.unauthenticated",
+              "$.status": 401
+            },
             "captures": {},
             "contextRef": "64124c83-d61a-5260-a54f-b5196d34bb8d",
             "dependencies": [
@@ -16074,6 +16404,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:request-cancellation",
               "ev:request-check-in"
             ],
@@ -16112,6 +16443,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:request-deposit"
             ],
             "responseSchemaRef": "contract.venue-booking",
@@ -16120,7 +16452,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -16207,7 +16540,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -16297,7 +16631,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -16387,7 +16722,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -16401,7 +16737,10 @@
             "actingRoleRef": "03c3b18c-5024-5299-a35a-e9b0d740ee33",
             "asOf": "2026-09-06T12:00:00Z",
             "assertions": {
-              "$.code": "input.invalid"
+              "$.code": "input.invalid",
+              "$.errors[0].code": "input.invalid",
+              "$.errors[0].pointer": "/upgrade_rate_minor",
+              "$.status": 422
             },
             "captures": {},
             "contextRef": "64124c83-d61a-5260-a54f-b5196d34bb8d",
@@ -16485,6 +16824,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:request-cancellation",
               "ev:request-check-in"
             ],
@@ -16523,6 +16863,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:request-deposit"
             ],
             "responseSchemaRef": "contract.venue-booking",
@@ -16531,7 +16872,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -16618,7 +16960,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -16708,7 +17051,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -16798,7 +17142,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -16812,7 +17157,10 @@
             "actingRoleRef": "03c3b18c-5024-5299-a35a-e9b0d740ee33",
             "asOf": "2026-09-06T12:00:00Z",
             "assertions": {
-              "$.code": "input.forbiddenField"
+              "$.code": "input.forbiddenField",
+              "$.errors[0].code": "input.forbiddenField",
+              "$.errors[0].pointer": "/expired_at",
+              "$.status": 422
             },
             "captures": {},
             "contextRef": "64124c83-d61a-5260-a54f-b5196d34bb8d",
@@ -16899,6 +17247,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:request-cancellation",
               "ev:request-check-in"
             ],
@@ -16937,6 +17286,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:request-deposit"
             ],
             "responseSchemaRef": "contract.venue-booking",
@@ -16945,7 +17295,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -17032,7 +17383,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -17122,7 +17474,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -17212,7 +17565,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -17274,7 +17628,10 @@
           {
             "actingRoleRef": "03c3b18c-5024-5299-a35a-e9b0d740ee33",
             "asOf": "2026-09-06T12:00:00Z",
-            "assertions": {},
+            "assertions": {
+              "$.code": "auth.unauthenticated",
+              "$.status": 401
+            },
             "captures": {},
             "contextRef": "64124c83-d61a-5260-a54f-b5196d34bb8d",
             "dependencies": [
@@ -17297,7 +17654,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -17365,6 +17723,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:request-cancellation",
               "ev:request-check-in"
             ],
@@ -17403,6 +17762,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:request-deposit"
             ],
             "responseSchemaRef": "contract.venue-booking",
@@ -17411,7 +17771,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -17498,7 +17859,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -17588,7 +17950,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -17678,7 +18041,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -17741,7 +18105,8 @@
             "actingRoleRef": "03c3b18c-5024-5299-a35a-e9b0d740ee33",
             "asOf": "2026-09-06T12:00:00Z",
             "assertions": {
-              "$.code": "state.conflict"
+              "$.code": "state.conflict",
+              "$.status": 409
             },
             "captures": {},
             "contextRef": "64124c83-d61a-5260-a54f-b5196d34bb8d",
@@ -17827,6 +18192,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:request-cancellation",
               "ev:request-check-in"
             ],
@@ -17865,6 +18231,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:request-deposit"
             ],
             "responseSchemaRef": "contract.venue-booking",
@@ -17873,7 +18240,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -17960,7 +18328,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -18050,7 +18419,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -18140,7 +18510,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -18237,7 +18608,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -18280,7 +18652,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -18294,7 +18667,8 @@
             "actingRoleRef": "03c3b18c-5024-5299-a35a-e9b0d740ee33",
             "asOf": "2026-09-06T13:00:00Z",
             "assertions": {
-              "$.code": "role.forbidden"
+              "$.code": "role.forbidden",
+              "$.status": 403
             },
             "captures": {},
             "contextRef": "64124c83-d61a-5260-a54f-b5196d34bb8d",
@@ -18380,6 +18754,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:request-cancellation",
               "ev:request-check-in"
             ],
@@ -18418,6 +18793,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:request-deposit"
             ],
             "responseSchemaRef": "contract.venue-booking",
@@ -18426,7 +18802,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -18513,7 +18890,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -18603,7 +18981,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -18693,7 +19072,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -18790,7 +19170,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -18833,7 +19214,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -18846,7 +19228,10 @@
           {
             "actingRoleRef": "a8359a02-949a-5476-a85d-ee02bf3d5750",
             "asOf": "2026-09-06T13:00:00Z",
-            "assertions": {},
+            "assertions": {
+              "$.code": "auth.unauthenticated",
+              "$.status": 401
+            },
             "captures": {},
             "contextRef": "64124c83-d61a-5260-a54f-b5196d34bb8d",
             "dependencies": [
@@ -18933,6 +19318,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:request-cancellation",
               "ev:request-check-in"
             ],
@@ -18971,6 +19357,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:request-deposit"
             ],
             "responseSchemaRef": "contract.venue-booking",
@@ -18979,7 +19366,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -19066,7 +19454,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -19156,7 +19545,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -19246,7 +19636,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -19343,7 +19734,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -19386,7 +19778,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -19400,7 +19793,10 @@
             "actingRoleRef": "a8359a02-949a-5476-a85d-ee02bf3d5750",
             "asOf": "2026-09-06T13:00:00Z",
             "assertions": {
-              "$.code": "input.invalid"
+              "$.code": "input.invalid",
+              "$.errors[0].code": "input.invalid",
+              "$.errors[0].pointer": "/replacement_slot",
+              "$.status": 422
             },
             "captures": {},
             "contextRef": "64124c83-d61a-5260-a54f-b5196d34bb8d",
@@ -19484,6 +19880,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:request-cancellation",
               "ev:request-check-in"
             ],
@@ -19522,6 +19919,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:request-deposit"
             ],
             "responseSchemaRef": "contract.venue-booking",
@@ -19530,7 +19928,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -19617,7 +20016,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -19707,7 +20107,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -19797,7 +20198,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -19894,7 +20296,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -19937,7 +20340,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -19951,7 +20355,10 @@
             "actingRoleRef": "a8359a02-949a-5476-a85d-ee02bf3d5750",
             "asOf": "2026-09-06T13:00:00Z",
             "assertions": {
-              "$.code": "input.forbiddenField"
+              "$.code": "input.forbiddenField",
+              "$.errors[0].code": "input.forbiddenField",
+              "$.errors[0].pointer": "/compensation_minor",
+              "$.status": 422
             },
             "captures": {},
             "contextRef": "64124c83-d61a-5260-a54f-b5196d34bb8d",
@@ -20038,6 +20445,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:request-cancellation",
               "ev:request-check-in"
             ],
@@ -20076,6 +20484,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:request-deposit"
             ],
             "responseSchemaRef": "contract.venue-booking",
@@ -20084,7 +20493,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -20171,7 +20581,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -20261,7 +20672,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -20351,7 +20763,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -20448,7 +20861,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -20491,7 +20905,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -20548,7 +20963,10 @@
           {
             "actingRoleRef": "a8359a02-949a-5476-a85d-ee02bf3d5750",
             "asOf": "2026-09-06T13:00:00Z",
-            "assertions": {},
+            "assertions": {
+              "$.code": "auth.unauthenticated",
+              "$.status": 401
+            },
             "captures": {},
             "contextRef": "64124c83-d61a-5260-a54f-b5196d34bb8d",
             "dependencies": [
@@ -20568,7 +20986,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": true,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -20636,6 +21055,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:request-cancellation",
               "ev:request-check-in"
             ],
@@ -20674,6 +21094,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:request-deposit"
             ],
             "responseSchemaRef": "contract.venue-booking",
@@ -20682,7 +21103,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -20769,7 +21191,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -20859,7 +21282,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -20949,7 +21373,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -21046,7 +21471,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -21089,7 +21515,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -21147,7 +21574,8 @@
             "actingRoleRef": "a8359a02-949a-5476-a85d-ee02bf3d5750",
             "asOf": "2026-09-06T13:00:00Z",
             "assertions": {
-              "$.code": "state.conflict"
+              "$.code": "state.conflict",
+              "$.status": 409
             },
             "captures": {},
             "contextRef": "64124c83-d61a-5260-a54f-b5196d34bb8d",
@@ -21346,6 +21774,9 @@
                 ]
               },
               "properties": {
+                "collection": {
+                  "$ref": "#/components/schemas/HALLink"
+                },
                 "curies": {
                   "items": {
                     "additionalProperties": false,
@@ -21389,6 +21820,12 @@
                 },
                 "self": {
                   "$ref": "#/components/schemas/HALLink"
+                },
+                "start": {
+                  "$ref": "#/components/schemas/HALLink"
+                },
+                "status": {
+                  "$ref": "#/components/schemas/HALLink"
                 }
               },
               "required": [
@@ -21404,19 +21841,11 @@
             "$ref": "#/components/schemas/HALLinks"
           },
           "charge_minor": {
-            "anyOf": [
-              {
-                "maximum": 9007199254740991,
-                "minimum": -9007199254740991,
-                "type": "integer"
-              },
-              {
-                "pattern": "^(?:0|-?[1-9][0-9]*)$",
-                "type": "string"
-              }
-            ],
             "description": "退改扣款（分）",
-            "readOnly": true
+            "maximum": 9007199254740991,
+            "minimum": -9007199254740991,
+            "readOnly": true,
+            "type": "integer"
           },
           "confirmed_at": {
             "description": "确认时间",
@@ -21430,19 +21859,11 @@
             "type": "string"
           },
           "refund_minor": {
-            "anyOf": [
-              {
-                "maximum": 9007199254740991,
-                "minimum": -9007199254740991,
-                "type": "integer"
-              },
-              {
-                "pattern": "^(?:0|-?[1-9][0-9]*)$",
-                "type": "string"
-              }
-            ],
             "description": "退回押金（分）",
-            "readOnly": true
+            "maximum": 9007199254740991,
+            "minimum": -9007199254740991,
+            "readOnly": true,
+            "type": "integer"
           }
         },
         "required": [
@@ -21506,6 +21927,9 @@
                 ]
               },
               "properties": {
+                "collection": {
+                  "$ref": "#/components/schemas/HALLink"
+                },
                 "curies": {
                   "items": {
                     "additionalProperties": false,
@@ -21548,6 +21972,12 @@
                   "type": "array"
                 },
                 "self": {
+                  "$ref": "#/components/schemas/HALLink"
+                },
+                "start": {
+                  "$ref": "#/components/schemas/HALLink"
+                },
+                "status": {
                   "$ref": "#/components/schemas/HALLink"
                 }
               },
@@ -21634,6 +22064,9 @@
                 ]
               },
               "properties": {
+                "collection": {
+                  "$ref": "#/components/schemas/HALLink"
+                },
                 "curies": {
                   "items": {
                     "additionalProperties": false,
@@ -21677,6 +22110,12 @@
                 },
                 "self": {
                   "$ref": "#/components/schemas/HALLink"
+                },
+                "start": {
+                  "$ref": "#/components/schemas/HALLink"
+                },
+                "status": {
+                  "$ref": "#/components/schemas/HALLink"
                 }
               },
               "required": [
@@ -21703,19 +22142,11 @@
             "type": "string"
           },
           "paid_minor": {
-            "anyOf": [
-              {
-                "maximum": 9007199254740991,
-                "minimum": -9007199254740991,
-                "type": "integer"
-              },
-              {
-                "pattern": "^(?:0|-?[1-9][0-9]*)$",
-                "type": "string"
-              }
-            ],
             "description": "实收押金（分）",
-            "readOnly": true
+            "maximum": 9007199254740991,
+            "minimum": -9007199254740991,
+            "readOnly": true,
+            "type": "integer"
           }
         },
         "required": [
@@ -21778,6 +22209,9 @@
                 ]
               },
               "properties": {
+                "collection": {
+                  "$ref": "#/components/schemas/HALLink"
+                },
                 "curies": {
                   "items": {
                     "additionalProperties": false,
@@ -21821,6 +22255,12 @@
                 },
                 "self": {
                   "$ref": "#/components/schemas/HALLink"
+                },
+                "start": {
+                  "$ref": "#/components/schemas/HALLink"
+                },
+                "status": {
+                  "$ref": "#/components/schemas/HALLink"
                 }
               },
               "required": [
@@ -21836,19 +22276,11 @@
             "$ref": "#/components/schemas/HALLinks"
           },
           "compensation_minor": {
-            "anyOf": [
-              {
-                "maximum": 9007199254740991,
-                "minimum": -9007199254740991,
-                "type": "integer"
-              },
-              {
-                "pattern": "^(?:0|-?[1-9][0-9]*)$",
-                "type": "string"
-              }
-            ],
             "description": "差价赔付（分）",
-            "readOnly": true
+            "maximum": 9007199254740991,
+            "minimum": -9007199254740991,
+            "readOnly": true,
+            "type": "integer"
           },
           "confirmed_at": {
             "description": "确认时间",
@@ -21927,6 +22359,9 @@
                 ]
               },
               "properties": {
+                "collection": {
+                  "$ref": "#/components/schemas/HALLink"
+                },
                 "curies": {
                   "items": {
                     "additionalProperties": false,
@@ -21970,6 +22405,12 @@
                 },
                 "self": {
                   "$ref": "#/components/schemas/HALLink"
+                },
+                "start": {
+                  "$ref": "#/components/schemas/HALLink"
+                },
+                "status": {
+                  "$ref": "#/components/schemas/HALLink"
                 }
               },
               "required": [
@@ -21990,18 +22431,10 @@
             "type": "string"
           },
           "deposit_minor": {
-            "anyOf": [
-              {
-                "maximum": 9007199254740991,
-                "minimum": -9007199254740991,
-                "type": "integer"
-              },
-              {
-                "pattern": "^(?:0|-?[1-9][0-9]*)$",
-                "type": "string"
-              }
-            ],
-            "description": "押金（分）"
+            "description": "押金（分）",
+            "maximum": 9007199254740991,
+            "minimum": -9007199254740991,
+            "type": "integer"
           },
           "hold_id": {
             "description": "占位编号",
@@ -22087,6 +22520,9 @@
                 ]
               },
               "properties": {
+                "collection": {
+                  "$ref": "#/components/schemas/HALLink"
+                },
                 "curies": {
                   "items": {
                     "additionalProperties": false,
@@ -22129,6 +22565,12 @@
                   "type": "array"
                 },
                 "self": {
+                  "$ref": "#/components/schemas/HALLink"
+                },
+                "start": {
+                  "$ref": "#/components/schemas/HALLink"
+                },
+                "status": {
                   "$ref": "#/components/schemas/HALLink"
                 }
               },
@@ -22236,6 +22678,9 @@
                 ]
               },
               "properties": {
+                "collection": {
+                  "$ref": "#/components/schemas/HALLink"
+                },
                 "curies": {
                   "items": {
                     "additionalProperties": false,
@@ -22278,6 +22723,12 @@
                   "type": "array"
                 },
                 "self": {
+                  "$ref": "#/components/schemas/HALLink"
+                },
+                "start": {
+                  "$ref": "#/components/schemas/HALLink"
+                },
+                "status": {
                   "$ref": "#/components/schemas/HALLink"
                 }
               },
@@ -22380,6 +22831,9 @@
                 ]
               },
               "properties": {
+                "collection": {
+                  "$ref": "#/components/schemas/HALLink"
+                },
                 "curies": {
                   "items": {
                     "additionalProperties": false,
@@ -22422,6 +22876,12 @@
                   "type": "array"
                 },
                 "self": {
+                  "$ref": "#/components/schemas/HALLink"
+                },
+                "start": {
+                  "$ref": "#/components/schemas/HALLink"
+                },
+                "status": {
                   "$ref": "#/components/schemas/HALLink"
                 }
               },
@@ -22524,6 +22984,9 @@
                 ]
               },
               "properties": {
+                "collection": {
+                  "$ref": "#/components/schemas/HALLink"
+                },
                 "curies": {
                   "items": {
                     "additionalProperties": false,
@@ -22567,6 +23030,12 @@
                 },
                 "self": {
                   "$ref": "#/components/schemas/HALLink"
+                },
+                "start": {
+                  "$ref": "#/components/schemas/HALLink"
+                },
+                "status": {
+                  "$ref": "#/components/schemas/HALLink"
                 }
               },
               "required": [
@@ -22608,18 +23077,10 @@
             "type": "string"
           },
           "upgrade_rate_minor": {
-            "anyOf": [
-              {
-                "maximum": 9007199254740991,
-                "minimum": -9007199254740991,
-                "type": "integer"
-              },
-              {
-                "pattern": "^(?:0|-?[1-9][0-9]*)$",
-                "type": "string"
-              }
-            ],
-            "description": "升级场地价（分）"
+            "description": "升级场地价（分）",
+            "maximum": 9007199254740991,
+            "minimum": -9007199254740991,
+            "type": "integer"
           }
         },
         "required": [

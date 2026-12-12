@@ -16,6 +16,9 @@
             "self": {
               "href": "/usage-grants/{usageGrantId}",
               "templated": true
+            },
+            "start": {
+              "href": "/"
             }
           },
           "cycle": "2026-09",
@@ -34,11 +37,28 @@
           "templated": true
         }
       ],
+      "first": {
+        "href": "/api-subscriptions/{contractId}/usage-grants?offset=0&limit=20",
+        "templated": true
+      },
+      "last": {
+        "href": "/api-subscriptions/{contractId}/usage-grants?offset=0&limit=20",
+        "templated": true
+      },
+      "search": {
+        "href": "/api-subscriptions/{contractId}/usage-grants{?offset,limit}",
+        "templated": true
+      },
       "self": {
         "href": "/api-subscriptions/{contractId}/usage-grants",
         "templated": true
+      },
+      "start": {
+        "href": "/"
       }
     },
+    "limit": 20,
+    "offset": 0,
     "total": 1
   }
 }

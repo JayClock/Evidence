@@ -12,7 +12,8 @@
       ],
       "ev:confirm-freight-payment": {
         "href": "/freight-settlements/{contractId}/freight-payment/confirmation",
-        "templated": true
+        "templated": true,
+        "title": "登记运费支付回执"
       },
       "ev:confirmations": [
         {
@@ -33,6 +34,9 @@
       "self": {
         "href": "/freight-payment-requests/{freightPaymentRequestId}",
         "templated": true
+      },
+      "start": {
+        "href": "/"
       }
     },
     "expired_at": "2026-08-05T13:00:00Z",

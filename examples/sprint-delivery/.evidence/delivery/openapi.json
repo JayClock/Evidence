@@ -31,6 +31,9 @@
       "route_list_confirmation_user-story_complete-sprint-stories_search_1_b3d29a0318eb": {
         "$ref": "./components/examples/route_list_confirmation_user-story_complete-sprint-stories_search_1_b3d29a0318eb.json"
       },
+      "route_list_contract_sprint-plan_complete-sprint-stories_plan_1_e6f215889842": {
+        "$ref": "./components/examples/route_list_contract_sprint-plan_complete-sprint-stories_plan_1_e6f215889842.json"
+      },
       "route_read-from-contract_sprint-plan_request_backlog_complete-sprint-stories_backlog_1_3b05bea48b53": {
         "$ref": "./components/examples/route_read-from-contract_sprint-plan_request_backlog_complete-sprint-stories_backlog_1_3b05bea48b53.json"
       },
@@ -105,14 +108,17 @@
       }
     },
     "schemas": {
-      "ErrorResponse": {
-        "$ref": "./components/schemas/ErrorResponse.json"
+      "ApiRoot": {
+        "$ref": "./components/schemas/ApiRoot.json"
       },
       "HALLink": {
         "$ref": "./components/schemas/HALLink.json"
       },
       "HALLinks": {
         "$ref": "./components/schemas/HALLinks.json"
+      },
+      "ProblemDetails": {
+        "$ref": "./components/schemas/ProblemDetails.json"
       },
       "confirmation_backlog": {
         "$ref": "./components/schemas/confirmation_backlog.json"
@@ -132,6 +138,12 @@
       "contract_sprint-plan": {
         "$ref": "./components/schemas/contract_sprint-plan.json"
       },
+      "contract_sprint-planCollection": {
+        "$ref": "./components/schemas/contract_sprint-planCollection.json"
+      },
+      "contract_sprint-planSummary": {
+        "$ref": "./components/schemas/contract_sprint-planSummary.json"
+      },
       "request_backlog": {
         "$ref": "./components/schemas/request_backlog.json"
       },
@@ -140,17 +152,9 @@
       }
     },
     "securitySchemes": {
-      "ActorHeader": {
-        "description": "Subject asserted by a trusted gateway or test fixture.",
-        "in": "header",
-        "name": "x-evidence-actor",
-        "type": "apiKey"
-      },
-      "RoleHeader": {
-        "description": "Role asserted by a trusted gateway or test fixture.",
-        "in": "header",
-        "name": "x-evidence-role",
-        "type": "apiKey"
+      "BearerAuth": {
+        "scheme": "bearer",
+        "type": "http"
       }
     }
   },
@@ -161,6 +165,9 @@
   },
   "openapi": "3.1.0",
   "paths": {
+    "/": {
+      "$ref": "./paths/root-8a5edab28263.json"
+    },
     "/backlog-confirmations/{backlogConfirmationId}": {
       "$ref": "./paths/backlog-confirmations--backlogConfirmationId.json"
     },
@@ -201,33 +208,15 @@
   "tags": [
     {
       "description": "签署契约，确立双方权责。",
-      "name": "flow:signing",
-      "x-displayName": "契约签署"
+      "name": "flow:signing"
     },
     {
       "description": "发起履约请求与登记确认凭证。",
-      "name": "flow:fulfillment",
-      "x-displayName": "正常履约"
+      "name": "flow:fulfillment"
     },
     {
       "description": "读取凭证与领域资源详情、集合及关联台账。",
-      "name": "flow:queries",
-      "x-displayName": "台账与详情查询"
-    }
-  ],
-  "x-tagGroups": [
-    {
-      "name": "正常业务流（Primary Flow）",
-      "tags": [
-        "flow:signing",
-        "flow:fulfillment"
-      ]
-    },
-    {
-      "name": "查询与台账（Queries）",
-      "tags": [
-        "flow:queries"
-      ]
+      "name": "flow:queries"
     }
   ]
 }

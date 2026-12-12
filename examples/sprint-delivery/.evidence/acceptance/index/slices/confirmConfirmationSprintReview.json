@@ -19,9 +19,9 @@
       "routeId": "route.confirm.5e4ad518-150f-5d1b-a9d7-4b40b596b95f",
       "operation": ".evidence/delivery/release/paths/sprint-plans--contractId--sprint-review--confirmation.json#/post",
       "schemas": [
-        ".evidence/delivery/release/components/schemas/ErrorResponse.json",
         ".evidence/delivery/release/components/schemas/HALLink.json",
         ".evidence/delivery/release/components/schemas/HALLinks.json",
+        ".evidence/delivery/release/components/schemas/ProblemDetails.json",
         ".evidence/delivery/release/components/schemas/confirmation_sprint-review.json"
       ]
     },
@@ -29,9 +29,9 @@
       "routeId": "route.read.5e4ad518-150f-5d1b-a9d7-4b40b596b95f",
       "operation": ".evidence/delivery/release/paths/sprint-review-confirmations--sprintReviewConfirmationId.json#/get",
       "schemas": [
-        ".evidence/delivery/release/components/schemas/ErrorResponse.json",
         ".evidence/delivery/release/components/schemas/HALLink.json",
         ".evidence/delivery/release/components/schemas/HALLinks.json",
+        ".evidence/delivery/release/components/schemas/ProblemDetails.json",
         ".evidence/delivery/release/components/schemas/confirmation_sprint-review.json"
       ]
     },

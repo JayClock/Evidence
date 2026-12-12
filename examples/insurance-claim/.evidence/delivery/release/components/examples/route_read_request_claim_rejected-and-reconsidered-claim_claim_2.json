@@ -13,6 +13,9 @@
       "self": {
         "href": "/claims/{claimId}",
         "templated": true
+      },
+      "start": {
+        "href": "/"
       }
     },
     "accident_code": "incident-002",

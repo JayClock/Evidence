@@ -3,6 +3,9 @@
   "summary": "within-quota-and-overage-paid#subscribe",
   "value": {
     "_links": {
+      "collection": {
+        "href": "/api-subscriptions"
+      },
       "curies": [
         {
           "href": "https://evidence.local/rels/{rel}",
@@ -28,7 +31,8 @@
       },
       "ev:confirm-restoration": {
         "href": "/api-subscriptions/{contractId}/arrears/confirmation/restoration",
-        "templated": true
+        "templated": true,
+        "title": "登记订阅恢复回执"
       },
       "ev:downstream": [
         {
@@ -39,23 +43,30 @@
       ],
       "ev:request-arrears": {
         "href": "/api-subscriptions/{contractId}/arrears",
-        "templated": true
+        "templated": true,
+        "title": "发起补缴申请，开启一个有截止时间的履约窗口"
       },
       "ev:request-billing": {
         "href": "/api-subscriptions/{contractId}/billings",
-        "templated": true
+        "templated": true,
+        "title": "发起账期结算申请，开启一个有截止时间的履约窗口"
       },
       "ev:request-usage-grant": {
         "href": "/api-subscriptions/{contractId}/usage-grants",
-        "templated": true
+        "templated": true,
+        "title": "发起额度申请，开启一个有截止时间的履约窗口"
       },
       "ev:request-usage-payment": {
         "href": "/api-subscriptions/{contractId}/usage-payment",
-        "templated": true
+        "templated": true,
+        "title": "发起账单付款申请，开启一个有截止时间的履约窗口"
       },
       "self": {
         "href": "/api-subscriptions/{contractId}",
         "templated": true
+      },
+      "start": {
+        "href": "/"
       }
     },
     "id": "within-quota-and-overage-paid-subscribe",

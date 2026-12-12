@@ -13,6 +13,9 @@
       "self": {
         "href": "/backlog-requests/{backlogRequestId}",
         "templated": true
+      },
+      "start": {
+        "href": "/"
       }
     },
     "expired_at": "2026-05-18T10:00:00Z",

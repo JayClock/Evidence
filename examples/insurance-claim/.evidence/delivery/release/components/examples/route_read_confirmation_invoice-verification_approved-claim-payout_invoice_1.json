@@ -13,6 +13,9 @@
       "self": {
         "href": "/invoice-verification-confirmations/{invoiceVerificationConfirmationId}",
         "templated": true
+      },
+      "start": {
+        "href": "/"
       }
     },
     "accident_code": "incident-001",

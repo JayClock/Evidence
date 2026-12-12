@@ -23,11 +23,15 @@
       ],
       "ev:request-usage-payment": {
         "href": "/api-subscriptions/{contractId}/usage-payment",
-        "templated": true
+        "templated": true,
+        "title": "发起账单付款申请，开启一个有截止时间的履约窗口"
       },
       "self": {
         "href": "/statements/{statementId}",
         "templated": true
+      },
+      "start": {
+        "href": "/"
       }
     },
     "amount_minor": 400,

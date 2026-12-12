@@ -13,6 +13,9 @@
       "self": {
         "href": "/payout-confirmations/{payoutConfirmationId}",
         "templated": true
+      },
+      "start": {
+        "href": "/"
       }
     },
     "confirmed_at": "2026-09-06T10:00:00Z",

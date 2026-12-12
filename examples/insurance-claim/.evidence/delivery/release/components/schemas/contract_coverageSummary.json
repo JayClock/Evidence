@@ -1,0 +1,48 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "_links": {
+      "$ref": "./HALLinks.json"
+    },
+    "coverage_percent": {
+      "description": "赔付比例（百分数）",
+      "maximum": 9007199254740991,
+      "minimum": -9007199254740991,
+      "readOnly": true,
+      "type": "integer"
+    },
+    "deductible_minor": {
+      "description": "免赔额（分）",
+      "maximum": 9007199254740991,
+      "minimum": -9007199254740991,
+      "type": "integer"
+    },
+    "id": {
+      "description": "凭证编号",
+      "readOnly": true,
+      "type": "string"
+    },
+    "limit_minor": {
+      "description": "本次赔付上限（分）",
+      "maximum": 9007199254740991,
+      "minimum": -9007199254740991,
+      "type": "integer"
+    },
+    "product": {
+      "description": "险种代码",
+      "type": "string"
+    },
+    "signed_at": {
+      "description": "签订时间",
+      "format": "date-time",
+      "readOnly": true,
+      "type": "string"
+    }
+  },
+  "required": [
+    "_links",
+    "id",
+    "product"
+  ],
+  "type": "object"
+}

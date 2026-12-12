@@ -11,10 +11,9 @@ get {
 }
 
 headers {
-  Accept: application/hal+json, application/json
+  Accept: application/hal+json, application/problem+json
   Content-Type: application/json
-  x-evidence-role: f3d051e1-89c9-5d27-929c-aa59a7d6b877
-  x-evidence-actor: primary
+  Authorization: Bearer {{auth_primary_695973c4571ebbc1}}
   x-evidence-asof: {{asOf_3}}
 }
 
@@ -57,7 +56,7 @@ tests {
     const tokens = name => String(res.getHeader(name) ?? "").toLowerCase().split(",").map(value => value.trim());
     const cacheControl = tokens("cache-control");
     expect(cacheControl.filter(Boolean)).to.have.members(["private","no-cache"]);
-    expect(tokens("vary")).to.include.members(["accept"]);
+    expect(tokens("vary")).to.include.members(["accept","authorization"]);
   });
   test("HAL link self", function () {
     const value = res.body?._links?.["self"];

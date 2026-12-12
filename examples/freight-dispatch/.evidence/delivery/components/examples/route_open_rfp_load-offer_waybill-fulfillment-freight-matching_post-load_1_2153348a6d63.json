@@ -3,6 +3,9 @@
   "summary": "waybill-fulfillment-freight-matching#post-load",
   "value": {
     "_links": {
+      "collection": {
+        "href": "/load-offers"
+      },
       "curies": [
         {
           "href": "https://evidence.local/rels/{rel}",
@@ -17,11 +20,15 @@
       },
       "ev:propose-freight-quote": {
         "href": "/load-offers/{offerId}/freight-quote",
-        "templated": true
+        "templated": true,
+        "title": "提交司机运费报价，回应货源询价单"
       },
       "self": {
         "href": "/load-offers/{offerId}",
         "templated": true
+      },
+      "start": {
+        "href": "/"
       }
     },
     "destination": "杭州",

@@ -1,0 +1,55 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "_links": {
+      "$ref": "./HALLinks.json"
+    },
+    "id": {
+      "description": "凭证编号",
+      "readOnly": true,
+      "type": "string"
+    },
+    "included": {
+      "description": "账期基础额度",
+      "maximum": 9007199254740991,
+      "minimum": -9007199254740991,
+      "type": "integer"
+    },
+    "limit": {
+      "description": "账期用量硬上限",
+      "maximum": 9007199254740991,
+      "minimum": -9007199254740991,
+      "type": "integer"
+    },
+    "plan": {
+      "description": "套餐编码",
+      "type": "string"
+    },
+    "signed_at": {
+      "description": "签订时间",
+      "format": "date-time",
+      "readOnly": true,
+      "type": "string"
+    },
+    "tier_one_rate": {
+      "description": "超额首档单价（分）",
+      "maximum": 9007199254740991,
+      "minimum": -9007199254740991,
+      "readOnly": true,
+      "type": "integer"
+    },
+    "tier_two_rate": {
+      "description": "超额次档单价（分）",
+      "maximum": 9007199254740991,
+      "minimum": -9007199254740991,
+      "readOnly": true,
+      "type": "integer"
+    }
+  },
+  "required": [
+    "_links",
+    "id",
+    "plan"
+  ],
+  "type": "object"
+}

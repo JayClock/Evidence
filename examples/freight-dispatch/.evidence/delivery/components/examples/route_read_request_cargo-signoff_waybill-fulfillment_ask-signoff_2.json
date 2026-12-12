@@ -13,6 +13,9 @@
       "self": {
         "href": "/cargo-signoff-requests/{cargoSignoffRequestId}",
         "templated": true
+      },
+      "start": {
+        "href": "/"
       }
     },
     "expired_at": "2026-08-04T01:00:00Z",

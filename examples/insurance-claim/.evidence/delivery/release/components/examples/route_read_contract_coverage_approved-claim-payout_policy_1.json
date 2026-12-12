@@ -13,6 +13,9 @@
       "self": {
         "href": "/coverages/{contractId}",
         "templated": true
+      },
+      "start": {
+        "href": "/"
       }
     },
     "coverage_percent": 80,

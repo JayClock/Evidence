@@ -13,6 +13,9 @@
       "self": {
         "href": "/freight-quotes/{freightQuoteId}",
         "templated": true
+      },
+      "start": {
+        "href": "/"
       }
     },
     "base_minor": 80000,

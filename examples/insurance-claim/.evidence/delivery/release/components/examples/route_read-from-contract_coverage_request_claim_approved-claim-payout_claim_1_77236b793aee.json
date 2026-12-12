@@ -12,7 +12,8 @@
       ],
       "ev:confirm-claim-intake": {
         "href": "/coverages/{contractId}/claim/confirmation",
-        "templated": true
+        "templated": true,
+        "title": "登记理赔受理回执"
       },
       "ev:confirmations": [
         {
@@ -33,6 +34,9 @@
       "self": {
         "href": "/claims/{claimId}",
         "templated": true
+      },
+      "start": {
+        "href": "/"
       }
     },
     "accident_code": "incident-001",

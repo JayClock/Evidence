@@ -19,9 +19,9 @@
       "routeId": "route.request.af1ad662-65e0-53c5-a16e-9ca7c0dd328d",
       "operation": ".evidence/delivery/release/paths/coverages--contractId--incident-registration.json#/post",
       "schemas": [
-        ".evidence/delivery/release/components/schemas/ErrorResponse.json",
         ".evidence/delivery/release/components/schemas/HALLink.json",
         ".evidence/delivery/release/components/schemas/HALLinks.json",
+        ".evidence/delivery/release/components/schemas/ProblemDetails.json",
         ".evidence/delivery/release/components/schemas/request_incident-registration.json"
       ]
     },
@@ -29,9 +29,9 @@
       "routeId": "route.read.af1ad662-65e0-53c5-a16e-9ca7c0dd328d",
       "operation": ".evidence/delivery/release/paths/incident-registration-requests--incidentRegistrationRequestId.json#/get",
       "schemas": [
-        ".evidence/delivery/release/components/schemas/ErrorResponse.json",
         ".evidence/delivery/release/components/schemas/HALLink.json",
         ".evidence/delivery/release/components/schemas/HALLinks.json",
+        ".evidence/delivery/release/components/schemas/ProblemDetails.json",
         ".evidence/delivery/release/components/schemas/request_incident-registration.json"
       ]
     },

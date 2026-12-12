@@ -16,6 +16,9 @@
             "self": {
               "href": "/renovations/{contractId}",
               "templated": true
+            },
+            "start": {
+              "href": "/"
             }
           },
           "id": "custom-design-sign"
@@ -30,11 +33,28 @@
           "templated": true
         }
       ],
+      "first": {
+        "href": "/designs/{designId}/renovations?offset=0&limit=20",
+        "templated": true
+      },
+      "last": {
+        "href": "/designs/{designId}/renovations?offset=0&limit=20",
+        "templated": true
+      },
+      "search": {
+        "href": "/designs/{designId}/renovations{?offset,limit}",
+        "templated": true
+      },
       "self": {
         "href": "/designs/{designId}/renovations",
         "templated": true
+      },
+      "start": {
+        "href": "/"
       }
     },
+    "limit": 20,
+    "offset": 0,
     "total": 1
   }
 }

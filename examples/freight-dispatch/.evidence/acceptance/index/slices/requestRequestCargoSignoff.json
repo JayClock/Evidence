@@ -19,9 +19,9 @@
       "routeId": "route.request.f312814a-0c0f-5f33-ba5c-c46243a90158",
       "operation": ".evidence/delivery/release/paths/waybills--contractId--cargo-signoff.json#/post",
       "schemas": [
-        ".evidence/delivery/release/components/schemas/ErrorResponse.json",
         ".evidence/delivery/release/components/schemas/HALLink.json",
         ".evidence/delivery/release/components/schemas/HALLinks.json",
+        ".evidence/delivery/release/components/schemas/ProblemDetails.json",
         ".evidence/delivery/release/components/schemas/request_cargo-signoff.json"
       ]
     },
@@ -29,9 +29,9 @@
       "routeId": "route.read.f312814a-0c0f-5f33-ba5c-c46243a90158",
       "operation": ".evidence/delivery/release/paths/cargo-signoff-requests--cargoSignoffRequestId.json#/get",
       "schemas": [
-        ".evidence/delivery/release/components/schemas/ErrorResponse.json",
         ".evidence/delivery/release/components/schemas/HALLink.json",
         ".evidence/delivery/release/components/schemas/HALLinks.json",
+        ".evidence/delivery/release/components/schemas/ProblemDetails.json",
         ".evidence/delivery/release/components/schemas/request_cargo-signoff.json"
       ]
     },

@@ -13,6 +13,9 @@
       "self": {
         "href": "/backlog-confirmations/{backlogConfirmationId}",
         "templated": true
+      },
+      "start": {
+        "href": "/"
       }
     },
     "confirmed_at": "2026-05-04T11:00:00Z",

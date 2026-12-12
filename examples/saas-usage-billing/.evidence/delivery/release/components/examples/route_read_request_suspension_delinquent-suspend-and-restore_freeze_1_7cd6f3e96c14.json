@@ -16,7 +16,8 @@
       },
       "ev:confirm-suspension": {
         "href": "/suspension-requests/{suspensionRequestId}/confirmation",
-        "templated": true
+        "templated": true,
+        "title": "登记订阅冻结回执"
       },
       "ev:confirmations": [
         {
@@ -31,7 +32,8 @@
       },
       "ev:request-arrears": {
         "href": "/api-subscriptions/{contractId}/arrears",
-        "templated": true
+        "templated": true,
+        "title": "发起补缴申请，开启一个有截止时间的履约窗口"
       },
       "ev:result": {
         "href": "/suspension-confirmations/{suspensionConfirmationId}",
@@ -41,6 +43,9 @@
       "self": {
         "href": "/suspension-requests/{suspensionRequestId}",
         "templated": true
+      },
+      "start": {
+        "href": "/"
       }
     },
     "expired_at": "2026-10-02T12:00:00Z",

@@ -24,6 +24,9 @@
       "self": {
         "href": "/suspension-confirmations/{suspensionConfirmationId}",
         "templated": true
+      },
+      "start": {
+        "href": "/"
       }
     },
     "confirmed_at": "2026-10-01T13:00:00Z",

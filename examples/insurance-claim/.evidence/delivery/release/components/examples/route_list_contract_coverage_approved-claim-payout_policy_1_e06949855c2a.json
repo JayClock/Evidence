@@ -1,0 +1,62 @@
+{
+  "description": "签发财产保险单：免赔 500 元，赔付比例 80%，单次赔付封顶 5000 元。",
+  "summary": "approved-claim-payout#policy",
+  "value": {
+    "_embedded": {
+      "ev:coverages": [
+        {
+          "_links": {
+            "curies": [
+              {
+                "href": "https://evidence.local/rels/{rel}",
+                "name": "ev",
+                "templated": true
+              }
+            ],
+            "self": {
+              "href": "/coverages/{contractId}",
+              "templated": true
+            },
+            "start": {
+              "href": "/"
+            }
+          },
+          "coverage_percent": 80,
+          "deductible_minor": 50000,
+          "id": "approved-claim-payout-policy",
+          "limit_minor": 500000,
+          "product": "property-standard",
+          "signed_at": "2026-09-01T09:00:00Z"
+        }
+      ]
+    },
+    "_links": {
+      "curies": [
+        {
+          "href": "https://evidence.local/rels/{rel}",
+          "name": "ev",
+          "templated": true
+        }
+      ],
+      "first": {
+        "href": "/coverages?offset=0&limit=20"
+      },
+      "last": {
+        "href": "/coverages?offset=0&limit=20"
+      },
+      "search": {
+        "href": "/coverages{?offset,limit}",
+        "templated": true
+      },
+      "self": {
+        "href": "/coverages"
+      },
+      "start": {
+        "href": "/"
+      }
+    },
+    "limit": 20,
+    "offset": 0,
+    "total": 1
+  }
+}

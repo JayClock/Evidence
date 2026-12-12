@@ -1,0 +1,130 @@
+{
+  "get": {
+    "operationId": "getApiRoot",
+    "responses": {
+      "200": {
+        "content": {
+          "application/hal+json": {
+            "example": {
+              "_links": {
+                "curies": [
+                  {
+                    "href": "https://evidence.local/rels/{rel}",
+                    "name": "ev",
+                    "templated": true
+                  }
+                ],
+                "ev:houses": {
+                  "href": "/houses",
+                  "title": "房屋列表"
+                },
+                "ev:packages": {
+                  "href": "/packages",
+                  "title": "装修服务套餐列表"
+                },
+                "ev:propose-package": {
+                  "href": "/packages",
+                  "title": "发起装修服务套餐"
+                },
+                "ev:renovations": {
+                  "href": "/renovations",
+                  "title": "装修服务合同列表"
+                },
+                "ev:sign-renovation": {
+                  "href": "/renovations",
+                  "title": "签署装修服务合同，双方权责自此成立"
+                },
+                "self": {
+                  "href": "/"
+                },
+                "service-desc": {
+                  "href": "/openapi.json",
+                  "type": "application/json"
+                }
+              }
+            },
+            "schema": {
+              "$ref": "../components/schemas/ApiRoot.json"
+            }
+          }
+        },
+        "description": "发现服务与可用操作",
+        "headers": {
+          "Allow": {
+            "description": "资源支持的 HTTP 方法",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "401": {
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "$ref": "../components/schemas/ProblemDetails.json"
+            }
+          }
+        },
+        "description": "缺少有效的认证凭据",
+        "headers": {
+          "Allow": {
+            "description": "资源支持的 HTTP 方法",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "405": {
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "$ref": "../components/schemas/ProblemDetails.json"
+            }
+          }
+        },
+        "description": "该资源不支持此方法",
+        "headers": {
+          "Allow": {
+            "description": "资源支持的 HTTP 方法",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "406": {
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "$ref": "../components/schemas/ProblemDetails.json"
+            }
+          }
+        },
+        "description": "不支持请求的响应媒体类型",
+        "headers": {
+          "Allow": {
+            "description": "资源支持的 HTTP 方法",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    "security": [
+      {
+        "BearerAuth": []
+      }
+    ],
+    "summary": "发现服务与可用操作",
+    "tags": [
+      "flow:queries"
+    ]
+  }
+}

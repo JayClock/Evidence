@@ -3,6 +3,9 @@
   "summary": "credit-quarter-and-year#agree",
   "value": {
     "_links": {
+      "collection": {
+        "href": "/performance-agreements"
+      },
       "curies": [
         {
           "href": "https://evidence.local/rels/{rel}",
@@ -24,19 +27,25 @@
       },
       "ev:request-annual-target": {
         "href": "/performance-agreements/{contractId}/annual-target",
-        "templated": true
+        "templated": true,
+        "title": "发起年度指标申请，开启一个有截止时间的履约窗口"
       },
       "ev:request-quarter-review": {
         "href": "/performance-agreements/{contractId}/quarter-reviews",
-        "templated": true
+        "templated": true,
+        "title": "发起季度复核申请，开启一个有截止时间的履约窗口"
       },
       "ev:request-quarterly-target": {
         "href": "/performance-agreements/{contractId}/quarterly-targets",
-        "templated": true
+        "templated": true,
+        "title": "发起季度指标申请，开启一个有截止时间的履约窗口"
       },
       "self": {
         "href": "/performance-agreements/{contractId}",
         "templated": true
+      },
+      "start": {
+        "href": "/"
       }
     },
     "annual_deadline": "2026-12-31T23:59:00Z",

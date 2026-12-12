@@ -12,7 +12,8 @@
       ],
       "ev:confirm-deposit": {
         "href": "/venue-bookings/{contractId}/deposit/confirmation",
-        "templated": true
+        "templated": true,
+        "title": "登记押金到账回执"
       },
       "ev:confirmations": [
         {
@@ -33,6 +34,9 @@
       "self": {
         "href": "/deposit-requests/{depositRequestId}",
         "templated": true
+      },
+      "start": {
+        "href": "/"
       }
     },
     "expired_at": "2026-09-04T10:00:00Z",

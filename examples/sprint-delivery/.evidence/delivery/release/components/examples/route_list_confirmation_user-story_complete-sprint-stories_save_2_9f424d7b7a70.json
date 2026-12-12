@@ -16,6 +16,9 @@
             "self": {
               "href": "/user-stories/{userStoryId}",
               "templated": true
+            },
+            "start": {
+              "href": "/"
             }
           },
           "backlog_id": "complete-sprint-stories-committed",
@@ -33,11 +36,28 @@
           "templated": true
         }
       ],
+      "first": {
+        "href": "/sprint-plans/{contractId}/user-stories?offset=0&limit=20",
+        "templated": true
+      },
+      "last": {
+        "href": "/sprint-plans/{contractId}/user-stories?offset=0&limit=20",
+        "templated": true
+      },
+      "search": {
+        "href": "/sprint-plans/{contractId}/user-stories{?offset,limit}",
+        "templated": true
+      },
       "self": {
         "href": "/sprint-plans/{contractId}/user-stories",
         "templated": true
+      },
+      "start": {
+        "href": "/"
       }
     },
+    "limit": 20,
+    "offset": 0,
     "total": 1
   }
 }

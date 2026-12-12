@@ -12,7 +12,8 @@
       ],
       "ev:confirm-achievement": {
         "href": "/performance-agreements/{contractId}/confirmations/achievements",
-        "templated": true
+        "templated": true,
+        "title": "登记大客户签约凭证"
       },
       "ev:contract": {
         "href": "/performance-agreements/{contractId}",
@@ -35,6 +36,9 @@
       "self": {
         "href": "/quarterly-target-confirmations/{quarterlyTargetConfirmationId}",
         "templated": true
+      },
+      "start": {
+        "href": "/"
       }
     },
     "confirmed_at": "2026-01-02T09:00:00Z",

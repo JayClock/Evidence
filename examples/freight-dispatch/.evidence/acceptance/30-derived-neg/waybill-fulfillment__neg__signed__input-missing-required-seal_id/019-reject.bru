@@ -11,7 +11,7 @@ post {
 }
 
 headers {
-  Accept: application/hal+json, application/json
+  Accept: application/hal+json, application/problem+json
   Content-Type: application/json
   x-evidence-role: 1adcf302-bead-54f7-93cf-98115bcce8a3
   x-evidence-actor: primary
@@ -25,6 +25,15 @@ body:json {
 assert {
   res.status: eq 422
   res.body?.code: eq "input.invalid"
+  res.body?.errors?.[0]?.code: eq "input.invalid"
+  res.body?.errors?.[0]?.pointer: eq "/seal_id"
+  res.body?.status: eq 422
+}
+
+tests {
+  test("Response media type", function () {
+    expect(res.getHeader("content-type")?.split(";")[0]?.trim().toLowerCase()).to.equal("application/problem+json");
+  });
 }
 
 settings {

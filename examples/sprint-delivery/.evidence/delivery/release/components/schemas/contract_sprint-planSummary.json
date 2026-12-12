@@ -1,0 +1,28 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "_links": {
+      "$ref": "./HALLinks.json"
+    },
+    "id": {
+      "description": "凭证编号",
+      "readOnly": true,
+      "type": "string"
+    },
+    "signed_at": {
+      "description": "签订时间",
+      "format": "date-time",
+      "readOnly": true,
+      "type": "string"
+    },
+    "sprint_code": {
+      "description": "迭代编号",
+      "type": "string"
+    }
+  },
+  "required": [
+    "_links",
+    "id"
+  ],
+  "type": "object"
+}

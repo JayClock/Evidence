@@ -26,7 +26,7 @@
       "id": "64124c83-d61a-5260-a54f-b5196d34bb8d",
       "kind": "fulfillment",
       "name": "场地预订合同",
-      "routeCount": 26
+      "routeCount": 27
     }
   ],
   "tierCounts": {
@@ -43,10 +43,9 @@
       ".evidence/acceptance/evidence-acceptance.json"
     ],
     "requestContextHeaders": {
-      "scheme": "header",
+      "scheme": "bearer",
       "auth": [
-        "x-evidence-role",
-        "x-evidence-actor"
+        "Authorization"
       ],
       "asOf": "x-evidence-asof"
     },
@@ -57,6 +56,18 @@
       "concurrency.singleton_race"
     ],
     "credentials": "Set the auth_* secret variables locally in Bruno (never commit credentials). Use evidence test with EVIDENCE_ACCEPTANCE_AUTH_PROFILES for the full suite.",
+    "problemDetails": {
+      "mediaType": "application/problem+json",
+      "fields": [
+        "type",
+        "title",
+        "status",
+        "detail",
+        "instance",
+        "code"
+      ],
+      "fieldErrors": "errors[].pointer"
+    },
     "pipelineOrder": [
       {
         "step": 1,
@@ -71,22 +82,19 @@
           401,
           403
         ],
-        "code": "role.forbidden",
-        "error": "role.forbidden"
+        "code": "role.forbidden"
       },
       {
         "step": 3,
         "check": "forbidden_fields",
         "status": 422,
-        "code": "input.forbiddenField",
-        "error": "INVALID_INPUT"
+        "code": "input.forbiddenField"
       },
       {
         "step": 4,
         "check": "schema_validation",
         "status": 422,
-        "code": "input.invalid",
-        "error": "INVALID_INPUT"
+        "code": "input.invalid"
       },
       {
         "step": 5,
@@ -131,7 +139,7 @@
         "Use the declared media type for successful representations; always emit _links.self and _links.curies.",
         "On 201/202, publish the concrete itemPath in Location; the decoded leaf of Location and _links.self.href must equal the generated body.id.",
         "Emit modeled structural links and select available actions using resource state, caller role and asOf.",
-        "Emit POST actions as _links[rel] with href and templated: true when the URI requires bindings.",
+        "Emit available POST actions as _links[rel] with href and title. Set templated to true for URI templates.",
         "On 202, Location addresses the request item; its GET exposes ev:result when the result becomes available."
       ]
     },
@@ -163,7 +171,7 @@
         "requestRequestCheckIn"
       ],
       "dependsOnDomainSeeds": false,
-      "digest": "sha256:9d496f7580ca51bd137ffa0d9af59a3ab8adf89b2372f280f266ded04667f49a",
+      "digest": "sha256:07aaa06926ffabccf1fd3705c2c96a1f4ad4b4e175264f59b9c4bca8c4fc8d92",
       "file": ".evidence/acceptance/index/slices/branch-relation.request.upgrade-request.check-inRequestUpgrade.json"
     },
     {
@@ -177,7 +185,7 @@
         "requestRequestCancellation"
       ],
       "dependsOnDomainSeeds": false,
-      "digest": "sha256:55fa59766dd012a0fc65dd8d3dbd43841faf581bf36d4254b3c7392c7b67ad3d",
+      "digest": "sha256:0a5a12c196e1744d50b81414571bec6128f78f537019f15649295fc8b113e19e",
       "file": ".evidence/acceptance/index/slices/confirmConfirmationCancellation.json"
     },
     {
@@ -191,7 +199,7 @@
         "requestRequestCheckIn"
       ],
       "dependsOnDomainSeeds": false,
-      "digest": "sha256:b8416568fb5f37d803d283da8c2d6e0479a84354188751de5a967a5e170eb9f8",
+      "digest": "sha256:bd0348e82fe28e61f05806a36fa40a6e22a6378549dd7ac32a63f209b7d4ba2b",
       "file": ".evidence/acceptance/index/slices/confirmConfirmationCheckIn.json"
     },
     {
@@ -205,7 +213,7 @@
         "requestRequestDeposit"
       ],
       "dependsOnDomainSeeds": false,
-      "digest": "sha256:b2d8d5e1022ff7d4eea975ecf4facf10aaf56c7cda76b65ddd312fb3c16e0594",
+      "digest": "sha256:566f473c241034d26cb5e4d71edcbd9a61faf26ef4c203887c5386b769b12554",
       "file": ".evidence/acceptance/index/slices/confirmConfirmationDeposit.json"
     },
     {
@@ -219,7 +227,7 @@
         "branch-relation.request.upgrade-request.check-inRequestUpgrade"
       ],
       "dependsOnDomainSeeds": false,
-      "digest": "sha256:8a44946b3287cef6a63f94e3f94d5dbbcd4ef1554ab83813870bdc99c6bb3052",
+      "digest": "sha256:8d90376748279648606f838f046e80edb492641446f4789454107f9a7ef7d166",
       "file": ".evidence/acceptance/index/slices/confirmConfirmationUpgrade.json"
     },
     {
@@ -233,7 +241,7 @@
         "confirmConfirmationDeposit"
       ],
       "dependsOnDomainSeeds": false,
-      "digest": "sha256:fc038c3bbebc84f8f4b7b72ef0d0d15dcde0e30d4dd29db59a3233b0e4fa7f8e",
+      "digest": "sha256:586c710608816fd882210412b030e1396d2680c15a99ea134e8abb253ca529e1",
       "file": ".evidence/acceptance/index/slices/requestRequestCancellation.json"
     },
     {
@@ -247,7 +255,7 @@
         "confirmConfirmationDeposit"
       ],
       "dependsOnDomainSeeds": false,
-      "digest": "sha256:12f484e1327674f7473581e82876c70e47bca3a1caef2394da282c34fffd9426",
+      "digest": "sha256:f7cab00bd56051def6e8b035c0d4f55d8d6a7b90a6b4cf44abab9736c82c38f8",
       "file": ".evidence/acceptance/index/slices/requestRequestCheckIn.json"
     },
     {
@@ -261,7 +269,7 @@
         "signContractVenueBooking"
       ],
       "dependsOnDomainSeeds": false,
-      "digest": "sha256:b488361e4a4f22931fbe22779a9ec6857077492cdff4cfa49c57cd2259f83254",
+      "digest": "sha256:84aee9aea5bc521fdeb3035210a7effa10918e30572c0677805fc7f6019baf31",
       "file": ".evidence/acceptance/index/slices/requestRequestDeposit.json"
     },
     {
@@ -273,7 +281,7 @@
       "tier": "smoke",
       "dependsOn": [],
       "dependsOnDomainSeeds": false,
-      "digest": "sha256:7a91919cbf486e542b5bb6dccf4a6df10cbee61cb4d2d3c395c5b6c5682792be",
+      "digest": "sha256:8445326d51027763d701eda600d83e8fc50941a5e82226d0eb423236bf28a7ec",
       "file": ".evidence/acceptance/index/slices/signContractVenueBooking.json"
     }
   ],

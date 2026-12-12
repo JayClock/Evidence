@@ -1,0 +1,61 @@
+{
+  "description": "托运需求方（托运货主）向承运报价方（承运司机）发布《货源询价单》，询问宁波到杭州的运价。询价有效至8月2日 09:00（UTC）。",
+  "summary": "waybill-fulfillment-freight-matching#post-load",
+  "value": {
+    "_embedded": {
+      "ev:load-offers": [
+        {
+          "_links": {
+            "curies": [
+              {
+                "href": "https://evidence.local/rels/{rel}",
+                "name": "ev",
+                "templated": true
+              }
+            ],
+            "self": {
+              "href": "/load-offers/{offerId}",
+              "templated": true
+            },
+            "start": {
+              "href": "/"
+            }
+          },
+          "destination": "杭州",
+          "expired_at": "2026-08-02T09:00:00Z",
+          "id": "on-time-settlement-post-load",
+          "origin": "宁波",
+          "started_at": "2026-08-01T09:00:00Z"
+        }
+      ]
+    },
+    "_links": {
+      "curies": [
+        {
+          "href": "https://evidence.local/rels/{rel}",
+          "name": "ev",
+          "templated": true
+        }
+      ],
+      "first": {
+        "href": "/load-offers?offset=0&limit=20"
+      },
+      "last": {
+        "href": "/load-offers?offset=0&limit=20"
+      },
+      "search": {
+        "href": "/load-offers{?offset,limit}",
+        "templated": true
+      },
+      "self": {
+        "href": "/load-offers"
+      },
+      "start": {
+        "href": "/"
+      }
+    },
+    "limit": 20,
+    "offset": 0,
+    "total": 1
+  }
+}

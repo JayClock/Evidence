@@ -17,9 +17,9 @@
       "routeId": "route.sign.c7596d5f-63ca-5493-ae49-26788960654d",
       "operation": ".evidence/delivery/release/paths/api-subscriptions.json#/post",
       "schemas": [
-        ".evidence/delivery/release/components/schemas/ErrorResponse.json",
         ".evidence/delivery/release/components/schemas/HALLink.json",
         ".evidence/delivery/release/components/schemas/HALLinks.json",
+        ".evidence/delivery/release/components/schemas/ProblemDetails.json",
         ".evidence/delivery/release/components/schemas/contract_api-subscription.json"
       ]
     },
@@ -27,9 +27,9 @@
       "routeId": "route.read.c7596d5f-63ca-5493-ae49-26788960654d",
       "operation": ".evidence/delivery/release/paths/api-subscriptions--contractId.json#/get",
       "schemas": [
-        ".evidence/delivery/release/components/schemas/ErrorResponse.json",
         ".evidence/delivery/release/components/schemas/HALLink.json",
         ".evidence/delivery/release/components/schemas/HALLinks.json",
+        ".evidence/delivery/release/components/schemas/ProblemDetails.json",
         ".evidence/delivery/release/components/schemas/contract_api-subscription.json"
       ]
     },
@@ -137,6 +137,7 @@
     "outgoingLinks": [
       "self",
       "curies",
+      "collection",
       "ev:child-billings",
       "ev:child-usage-grants",
       "ev:request-arrears",

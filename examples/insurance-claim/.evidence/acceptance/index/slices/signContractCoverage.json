@@ -17,9 +17,9 @@
       "routeId": "route.sign.19c6f0d5-8e68-57e7-a2ea-b9cfb26e3c0d",
       "operation": ".evidence/delivery/release/paths/coverages.json#/post",
       "schemas": [
-        ".evidence/delivery/release/components/schemas/ErrorResponse.json",
         ".evidence/delivery/release/components/schemas/HALLink.json",
         ".evidence/delivery/release/components/schemas/HALLinks.json",
+        ".evidence/delivery/release/components/schemas/ProblemDetails.json",
         ".evidence/delivery/release/components/schemas/contract_coverage.json"
       ]
     },
@@ -27,9 +27,9 @@
       "routeId": "route.read.19c6f0d5-8e68-57e7-a2ea-b9cfb26e3c0d",
       "operation": ".evidence/delivery/release/paths/coverages--contractId.json#/get",
       "schemas": [
-        ".evidence/delivery/release/components/schemas/ErrorResponse.json",
         ".evidence/delivery/release/components/schemas/HALLink.json",
         ".evidence/delivery/release/components/schemas/HALLinks.json",
+        ".evidence/delivery/release/components/schemas/ProblemDetails.json",
         ".evidence/delivery/release/components/schemas/contract_coverage.json"
       ]
     },
@@ -121,6 +121,7 @@
     "outgoingLinks": [
       "self",
       "curies",
+      "collection",
       "ev:child-assessments",
       "ev:request-assessment",
       "ev:request-claim",

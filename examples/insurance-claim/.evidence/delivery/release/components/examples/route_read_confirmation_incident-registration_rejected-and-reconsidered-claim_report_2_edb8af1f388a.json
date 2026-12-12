@@ -23,11 +23,15 @@
       ],
       "ev:request-claim": {
         "href": "/coverages/{contractId}/claim",
-        "templated": true
+        "templated": true,
+        "title": "发起理赔申请，开启一个有截止时间的履约窗口"
       },
       "self": {
         "href": "/incident-registration-confirmations/{incidentRegistrationConfirmationId}",
         "templated": true
+      },
+      "start": {
+        "href": "/"
       }
     },
     "accident_code": "incident-002",

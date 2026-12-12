@@ -12,7 +12,8 @@
       ],
       "ev:confirm-sprint-review": {
         "href": "/sprint-plans/{contractId}/sprint-review/confirmation",
-        "templated": true
+        "templated": true,
+        "title": "登记验收评审确认"
       },
       "ev:confirmations": [
         {
@@ -33,6 +34,9 @@
       "self": {
         "href": "/sprint-review-requests/{sprintReviewRequestId}",
         "templated": true
+      },
+      "start": {
+        "href": "/"
       }
     },
     "expired_at": "2026-05-15T10:00:00Z",

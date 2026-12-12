@@ -14,6 +14,9 @@
         "self": {
           "href": "/api-subscriptions/{contractId}",
           "templated": true
+        },
+        "start": {
+          "href": "/"
         }
       },
       "id": "within-quota-and-overage-paid-subscribe",
@@ -35,32 +38,16 @@
       "type": "string"
     },
     "included": {
-      "anyOf": [
-        {
-          "maximum": 9007199254740991,
-          "minimum": -9007199254740991,
-          "type": "integer"
-        },
-        {
-          "pattern": "^(?:0|-?[1-9][0-9]*)$",
-          "type": "string"
-        }
-      ],
-      "description": "账期基础额度"
+      "description": "账期基础额度",
+      "maximum": 9007199254740991,
+      "minimum": -9007199254740991,
+      "type": "integer"
     },
     "limit": {
-      "anyOf": [
-        {
-          "maximum": 9007199254740991,
-          "minimum": -9007199254740991,
-          "type": "integer"
-        },
-        {
-          "pattern": "^(?:0|-?[1-9][0-9]*)$",
-          "type": "string"
-        }
-      ],
-      "description": "账期用量硬上限"
+      "description": "账期用量硬上限",
+      "maximum": 9007199254740991,
+      "minimum": -9007199254740991,
+      "type": "integer"
     },
     "plan": {
       "description": "套餐编码",
@@ -73,34 +60,18 @@
       "type": "string"
     },
     "tier_one_rate": {
-      "anyOf": [
-        {
-          "maximum": 9007199254740991,
-          "minimum": -9007199254740991,
-          "type": "integer"
-        },
-        {
-          "pattern": "^(?:0|-?[1-9][0-9]*)$",
-          "type": "string"
-        }
-      ],
       "description": "超额首档单价（分）",
-      "readOnly": true
+      "maximum": 9007199254740991,
+      "minimum": -9007199254740991,
+      "readOnly": true,
+      "type": "integer"
     },
     "tier_two_rate": {
-      "anyOf": [
-        {
-          "maximum": 9007199254740991,
-          "minimum": -9007199254740991,
-          "type": "integer"
-        },
-        {
-          "pattern": "^(?:0|-?[1-9][0-9]*)$",
-          "type": "string"
-        }
-      ],
       "description": "超额次档单价（分）",
-      "readOnly": true
+      "maximum": 9007199254740991,
+      "minimum": -9007199254740991,
+      "readOnly": true,
+      "type": "integer"
     }
   },
   "required": [

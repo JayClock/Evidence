@@ -1,0 +1,62 @@
+{
+  "description": "预订人签署合同，库存分配器锁定场地档期，押金为 800 元。",
+  "summary": "no-show#book",
+  "value": {
+    "_embedded": {
+      "ev:venue-bookings": [
+        {
+          "_links": {
+            "curies": [
+              {
+                "href": "https://evidence.local/rels/{rel}",
+                "name": "ev",
+                "templated": true
+              }
+            ],
+            "self": {
+              "href": "/venue-bookings/{contractId}",
+              "templated": true
+            },
+            "start": {
+              "href": "/"
+            }
+          },
+          "check_in_at": "2026-09-06T09:00:00Z",
+          "deposit_minor": 80000,
+          "hold_id": "hold-main-6",
+          "id": "no-show-book",
+          "signed_at": "2026-09-01T09:00:00Z",
+          "slot_id": "slot-main-6"
+        }
+      ]
+    },
+    "_links": {
+      "curies": [
+        {
+          "href": "https://evidence.local/rels/{rel}",
+          "name": "ev",
+          "templated": true
+        }
+      ],
+      "first": {
+        "href": "/venue-bookings?offset=0&limit=20"
+      },
+      "last": {
+        "href": "/venue-bookings?offset=0&limit=20"
+      },
+      "search": {
+        "href": "/venue-bookings{?offset,limit}",
+        "templated": true
+      },
+      "self": {
+        "href": "/venue-bookings"
+      },
+      "start": {
+        "href": "/"
+      }
+    },
+    "limit": 20,
+    "offset": 0,
+    "total": 1
+  }
+}

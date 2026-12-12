@@ -23,11 +23,15 @@
       ],
       "ev:request-loading": {
         "href": "/waybills/{contractId}/loading",
-        "templated": true
+        "templated": true,
+        "title": "发起装货申请，开启一个有截止时间的履约窗口"
       },
       "self": {
         "href": "/dispatch-confirmations/{dispatchConfirmationId}",
         "templated": true
+      },
+      "start": {
+        "href": "/"
       }
     },
     "confirmed_at": "2026-08-01T12:00:00Z",

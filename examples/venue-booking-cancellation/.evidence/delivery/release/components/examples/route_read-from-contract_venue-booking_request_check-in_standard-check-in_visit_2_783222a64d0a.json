@@ -16,7 +16,8 @@
       },
       "ev:confirm-check-in": {
         "href": "/venue-bookings/{contractId}/check-in/confirmation",
-        "templated": true
+        "templated": true,
+        "title": "登记到场核销回执"
       },
       "ev:confirmations": [
         {
@@ -44,6 +45,9 @@
       "self": {
         "href": "/check-in-requests/{checkInRequestId}",
         "templated": true
+      },
+      "start": {
+        "href": "/"
       }
     },
     "expired_at": "2026-09-06T11:00:00Z",

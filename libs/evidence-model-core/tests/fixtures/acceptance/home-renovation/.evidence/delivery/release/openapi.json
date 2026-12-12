@@ -49,11 +49,23 @@
       "route_list-from-thing_house_rfp_design-brief_custom-design-custom-design-bidding_brief_1_d48a7905805c": {
         "$ref": "./components/examples/route_list-from-thing_house_rfp_design-brief_custom-design-custom-design-bidding_brief_1_d48a7905805c.json"
       },
+      "route_list_contract_renovation_custom-design_sign_1_8e9434e55652": {
+        "$ref": "./components/examples/route_list_contract_renovation_custom-design_sign_1_8e9434e55652.json"
+      },
+      "route_list_contract_renovation_direct-signing_sign_2_41a958847032": {
+        "$ref": "./components/examples/route_list_contract_renovation_direct-signing_sign_2_41a958847032.json"
+      },
+      "route_list_contract_renovation_standard-package_sign_3_b8e58e39a535": {
+        "$ref": "./components/examples/route_list_contract_renovation_standard-package_sign_3_b8e58e39a535.json"
+      },
       "route_list_proposal_design_custom-design-custom-design-bidding_first-design_1_fa7724e6d1c3": {
         "$ref": "./components/examples/route_list_proposal_design_custom-design-custom-design-bidding_first-design_1_fa7724e6d1c3.json"
       },
       "route_list_proposal_design_custom-design-custom-design-bidding_revised-design_2_ffe2224def6f": {
         "$ref": "./components/examples/route_list_proposal_design_custom-design-custom-design-bidding_revised-design_2_ffe2224def6f.json"
+      },
+      "route_list_proposal_package_standard-package-package-offering_offer_1_30f29916021c": {
+        "$ref": "./components/examples/route_list_proposal_package_standard-package-package-offering_offer_1_30f29916021c.json"
       },
       "route_list_thing_house_custom-design-custom-design-bidding_register-house_1_19b2b403b966": {
         "$ref": "./components/examples/route_list_thing_house_custom-design-custom-design-bidding_register-house_1_19b2b403b966.json"
@@ -303,14 +315,17 @@
       }
     },
     "schemas": {
-      "ErrorResponse": {
-        "$ref": "./components/schemas/ErrorResponse.json"
+      "ApiRoot": {
+        "$ref": "./components/schemas/ApiRoot.json"
       },
       "HALLink": {
         "$ref": "./components/schemas/HALLink.json"
       },
       "HALLinks": {
         "$ref": "./components/schemas/HALLinks.json"
+      },
+      "ProblemDetails": {
+        "$ref": "./components/schemas/ProblemDetails.json"
       },
       "confirmation_handover": {
         "$ref": "./components/schemas/confirmation_handover.json"
@@ -339,6 +354,12 @@
       "proposal_package": {
         "$ref": "./components/schemas/proposal_package.json"
       },
+      "proposal_packageCollection": {
+        "$ref": "./components/schemas/proposal_packageCollection.json"
+      },
+      "proposal_packageSummary": {
+        "$ref": "./components/schemas/proposal_packageSummary.json"
+      },
       "request_handover": {
         "$ref": "./components/schemas/request_handover.json"
       },
@@ -365,17 +386,9 @@
       }
     },
     "securitySchemes": {
-      "ActorHeader": {
-        "description": "Subject asserted by a trusted gateway or test fixture.",
-        "in": "header",
-        "name": "x-evidence-actor",
-        "type": "apiKey"
-      },
-      "RoleHeader": {
-        "description": "Role asserted by a trusted gateway or test fixture.",
-        "in": "header",
-        "name": "x-evidence-role",
-        "type": "apiKey"
+      "BearerAuth": {
+        "scheme": "bearer",
+        "type": "http"
       }
     }
   },
@@ -386,6 +399,9 @@
   },
   "openapi": "3.1.0",
   "paths": {
+    "/": {
+      "$ref": "./paths/root-8a5edab28263.json"
+    },
     "/design-briefs/{briefId}": {
       "$ref": "./paths/design-briefs--briefId.json"
     },
@@ -450,39 +466,19 @@
   "tags": [
     {
       "description": "发起征询与提交方案。",
-      "name": "flow:pre_contract",
-      "x-displayName": "签约前征询与提案"
+      "name": "flow:pre_contract"
     },
     {
       "description": "签署契约，确立双方权责。",
-      "name": "flow:signing",
-      "x-displayName": "契约签署"
+      "name": "flow:signing"
     },
     {
       "description": "发起履约请求与登记确认凭证。",
-      "name": "flow:fulfillment",
-      "x-displayName": "正常履约"
+      "name": "flow:fulfillment"
     },
     {
       "description": "读取凭证与领域资源详情、集合及关联台账。",
-      "name": "flow:queries",
-      "x-displayName": "台账与详情查询"
-    }
-  ],
-  "x-tagGroups": [
-    {
-      "name": "正常业务流（Primary Flow）",
-      "tags": [
-        "flow:pre_contract",
-        "flow:signing",
-        "flow:fulfillment"
-      ]
-    },
-    {
-      "name": "查询与台账（Queries）",
-      "tags": [
-        "flow:queries"
-      ]
+      "name": "flow:queries"
     }
   ]
 }

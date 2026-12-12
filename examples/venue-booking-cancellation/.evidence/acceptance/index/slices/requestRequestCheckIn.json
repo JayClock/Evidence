@@ -19,9 +19,9 @@
       "routeId": "route.request.09524520-f28d-5838-a312-ff4045219d8b",
       "operation": ".evidence/delivery/release/paths/venue-bookings--contractId--check-in.json#/post",
       "schemas": [
-        ".evidence/delivery/release/components/schemas/ErrorResponse.json",
         ".evidence/delivery/release/components/schemas/HALLink.json",
         ".evidence/delivery/release/components/schemas/HALLinks.json",
+        ".evidence/delivery/release/components/schemas/ProblemDetails.json",
         ".evidence/delivery/release/components/schemas/request_check-in.json"
       ]
     },
@@ -29,9 +29,9 @@
       "routeId": "route.read.09524520-f28d-5838-a312-ff4045219d8b",
       "operation": ".evidence/delivery/release/paths/check-in-requests--checkInRequestId.json#/get",
       "schemas": [
-        ".evidence/delivery/release/components/schemas/ErrorResponse.json",
         ".evidence/delivery/release/components/schemas/HALLink.json",
         ".evidence/delivery/release/components/schemas/HALLinks.json",
+        ".evidence/delivery/release/components/schemas/ProblemDetails.json",
         ".evidence/delivery/release/components/schemas/request_check-in.json"
       ]
     },

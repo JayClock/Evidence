@@ -13,6 +13,9 @@
       "self": {
         "href": "/dispatch-confirmations/{dispatchConfirmationId}",
         "templated": true
+      },
+      "start": {
+        "href": "/"
       }
     },
     "confirmed_at": "2026-08-01T12:00:00Z",

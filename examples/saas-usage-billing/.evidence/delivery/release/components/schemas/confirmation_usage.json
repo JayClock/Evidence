@@ -14,6 +14,9 @@
         "self": {
           "href": "/usages/{usageId}",
           "templated": true
+        },
+        "start": {
+          "href": "/"
         }
       },
       "confirmed_at": "2026-09-02T10:00:00Z",
@@ -33,6 +36,9 @@
         "self": {
           "href": "/usages/{usageId}",
           "templated": true
+        },
+        "start": {
+          "href": "/"
         }
       },
       "confirmed_at": "2026-09-04T10:00:00Z",
@@ -61,18 +67,10 @@
       "type": "string"
     },
     "units": {
-      "anyOf": [
-        {
-          "maximum": 9007199254740991,
-          "minimum": -9007199254740991,
-          "type": "integer"
-        },
-        {
-          "pattern": "^(?:0|-?[1-9][0-9]*)$",
-          "type": "string"
-        }
-      ],
-      "description": "实际消耗单位"
+      "description": "实际消耗单位",
+      "maximum": 9007199254740991,
+      "minimum": -9007199254740991,
+      "type": "integer"
     }
   },
   "required": [

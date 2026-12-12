@@ -20,9 +20,9 @@
       "routeId": "route.request.29d20be9-ac57-5da7-a5e7-c76a4b1879fd",
       "operation": ".evidence/delivery/release/paths/performance-agreements--contractId--quarter-reviews.json#/post",
       "schemas": [
-        ".evidence/delivery/release/components/schemas/ErrorResponse.json",
         ".evidence/delivery/release/components/schemas/HALLink.json",
         ".evidence/delivery/release/components/schemas/HALLinks.json",
+        ".evidence/delivery/release/components/schemas/ProblemDetails.json",
         ".evidence/delivery/release/components/schemas/request_quarter-review.json"
       ]
     },
@@ -30,9 +30,9 @@
       "routeId": "route.read.29d20be9-ac57-5da7-a5e7-c76a4b1879fd",
       "operation": ".evidence/delivery/release/paths/quarter-review-requests--quarterReviewRequestId.json#/get",
       "schemas": [
-        ".evidence/delivery/release/components/schemas/ErrorResponse.json",
         ".evidence/delivery/release/components/schemas/HALLink.json",
         ".evidence/delivery/release/components/schemas/HALLinks.json",
+        ".evidence/delivery/release/components/schemas/ProblemDetails.json",
         ".evidence/delivery/release/components/schemas/request_quarter-review.json"
       ]
     },

@@ -19,9 +19,9 @@
       "routeId": "route.propose.f8ad0bcf-e6c0-52c7-9ad6-be40f2e40d2b",
       "operation": ".evidence/delivery/release/paths/load-offers--offerId--freight-quote.json#/post",
       "schemas": [
-        ".evidence/delivery/release/components/schemas/ErrorResponse.json",
         ".evidence/delivery/release/components/schemas/HALLink.json",
         ".evidence/delivery/release/components/schemas/HALLinks.json",
+        ".evidence/delivery/release/components/schemas/ProblemDetails.json",
         ".evidence/delivery/release/components/schemas/proposal_freight-quote.json"
       ]
     },
@@ -29,9 +29,9 @@
       "routeId": "route.read.f8ad0bcf-e6c0-52c7-9ad6-be40f2e40d2b",
       "operation": ".evidence/delivery/release/paths/freight-quotes--freightQuoteId.json#/get",
       "schemas": [
-        ".evidence/delivery/release/components/schemas/ErrorResponse.json",
         ".evidence/delivery/release/components/schemas/HALLink.json",
         ".evidence/delivery/release/components/schemas/HALLinks.json",
+        ".evidence/delivery/release/components/schemas/ProblemDetails.json",
         ".evidence/delivery/release/components/schemas/proposal_freight-quote.json"
       ]
     },

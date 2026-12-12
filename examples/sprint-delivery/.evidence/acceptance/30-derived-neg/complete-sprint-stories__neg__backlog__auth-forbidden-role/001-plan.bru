@@ -11,10 +11,9 @@ post {
 }
 
 headers {
-  Accept: application/hal+json, application/json
+  Accept: application/hal+json, application/problem+json
   Content-Type: application/json
-  x-evidence-role: 72f5ec6e-678d-5ec2-b2a5-74d1260cf7db
-  x-evidence-actor: primary
+  Authorization: Bearer {{auth_primary_ce8a0d28f2457f7a}}
   x-evidence-asof: {{asOf}}
 }
 
@@ -56,6 +55,10 @@ tests {
   test("HAL link curies", function () {
     const value = res.body?._links?.["curies"];
     expect(Array.isArray(value) && value.some(link => link?.name === "ev" && link?.href === "https://evidence.local/rels/{rel}" && link.templated === true)).to.equal(true);
+  });
+  test("HAL link collection", function () {
+    const value = res.body?._links?.["collection"];
+    expect((Array.isArray(value) ? value : [value]).some(link => typeof link?.href === "string" && /\S/.test(link.href))).to.equal(true);
   });
   test("HAL link ev:request-backlog", function () {
     const value = res.body?._links?.["ev:request-backlog"];

@@ -19,9 +19,9 @@
       "routeId": "route.request.c65d40c2-240c-5a81-a194-c8274d64631a",
       "operation": ".evidence/delivery/release/paths/api-subscriptions--contractId--usage-payment.json#/post",
       "schemas": [
-        ".evidence/delivery/release/components/schemas/ErrorResponse.json",
         ".evidence/delivery/release/components/schemas/HALLink.json",
         ".evidence/delivery/release/components/schemas/HALLinks.json",
+        ".evidence/delivery/release/components/schemas/ProblemDetails.json",
         ".evidence/delivery/release/components/schemas/request_usage-payment.json"
       ]
     },
@@ -29,9 +29,9 @@
       "routeId": "route.read.c65d40c2-240c-5a81-a194-c8274d64631a",
       "operation": ".evidence/delivery/release/paths/usage-payment-requests--usagePaymentRequestId.json#/get",
       "schemas": [
-        ".evidence/delivery/release/components/schemas/ErrorResponse.json",
         ".evidence/delivery/release/components/schemas/HALLink.json",
         ".evidence/delivery/release/components/schemas/HALLinks.json",
+        ".evidence/delivery/release/components/schemas/ProblemDetails.json",
         ".evidence/delivery/release/components/schemas/request_usage-payment.json"
       ]
     },

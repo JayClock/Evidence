@@ -12,7 +12,8 @@
       ],
       "ev:confirm-quarter-review": {
         "href": "/quarter-review-requests/{quarterReviewRequestId}/confirmation",
-        "templated": true
+        "templated": true,
+        "title": "登记季度复核回执"
       },
       "ev:confirmations": [
         {
@@ -40,6 +41,9 @@
       "self": {
         "href": "/quarter-review-requests/{quarterReviewRequestId}",
         "templated": true
+      },
+      "start": {
+        "href": "/"
       }
     },
     "achievement_id": "credit-quarter-and-year-achieved",

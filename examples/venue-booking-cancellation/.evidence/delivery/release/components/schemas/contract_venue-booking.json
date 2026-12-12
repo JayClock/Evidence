@@ -14,6 +14,9 @@
         "self": {
           "href": "/venue-bookings/{contractId}",
           "templated": true
+        },
+        "start": {
+          "href": "/"
         }
       },
       "check_in_at": "2026-09-06T09:00:00Z",
@@ -35,6 +38,9 @@
         "self": {
           "href": "/venue-bookings/{contractId}",
           "templated": true
+        },
+        "start": {
+          "href": "/"
         }
       },
       "check_in_at": "2026-09-06T09:00:00Z",
@@ -56,6 +62,9 @@
         "self": {
           "href": "/venue-bookings/{contractId}",
           "templated": true
+        },
+        "start": {
+          "href": "/"
         }
       },
       "check_in_at": "2026-09-02T09:00:00Z",
@@ -77,6 +86,9 @@
         "self": {
           "href": "/venue-bookings/{contractId}",
           "templated": true
+        },
+        "start": {
+          "href": "/"
         }
       },
       "check_in_at": "2026-09-06T09:00:00Z",
@@ -98,6 +110,9 @@
         "self": {
           "href": "/venue-bookings/{contractId}",
           "templated": true
+        },
+        "start": {
+          "href": "/"
         }
       },
       "check_in_at": "2026-09-06T09:00:00Z",
@@ -119,6 +134,9 @@
         "self": {
           "href": "/venue-bookings/{contractId}",
           "templated": true
+        },
+        "start": {
+          "href": "/"
         }
       },
       "check_in_at": "2026-09-06T09:00:00Z",
@@ -139,18 +157,10 @@
       "type": "string"
     },
     "deposit_minor": {
-      "anyOf": [
-        {
-          "maximum": 9007199254740991,
-          "minimum": -9007199254740991,
-          "type": "integer"
-        },
-        {
-          "pattern": "^(?:0|-?[1-9][0-9]*)$",
-          "type": "string"
-        }
-      ],
-      "description": "押金（分）"
+      "description": "押金（分）",
+      "maximum": 9007199254740991,
+      "minimum": -9007199254740991,
+      "type": "integer"
     },
     "hold_id": {
       "description": "占位编号",

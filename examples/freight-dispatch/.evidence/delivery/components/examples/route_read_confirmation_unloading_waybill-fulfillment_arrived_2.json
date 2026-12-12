@@ -13,6 +13,9 @@
       "self": {
         "href": "/unloading-confirmations/{unloadingConfirmationId}",
         "templated": true
+      },
+      "start": {
+        "href": "/"
       }
     },
     "confirmed_at": "2026-08-03T01:00:00Z",

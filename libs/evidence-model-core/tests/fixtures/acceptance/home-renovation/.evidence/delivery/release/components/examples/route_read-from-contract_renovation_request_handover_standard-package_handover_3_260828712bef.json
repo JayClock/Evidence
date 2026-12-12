@@ -12,7 +12,8 @@
       ],
       "ev:confirm-handover": {
         "href": "/renovations/{contractId}/handover/confirmation",
-        "templated": true
+        "templated": true,
+        "title": "登记竣工验收确认"
       },
       "ev:confirmations": [
         {
@@ -33,6 +34,9 @@
       "self": {
         "href": "/handover-requests/{handoverRequestId}",
         "templated": true
+      },
+      "start": {
+        "href": "/"
       }
     },
     "expired_at": "2026-04-21T08:00:00Z",

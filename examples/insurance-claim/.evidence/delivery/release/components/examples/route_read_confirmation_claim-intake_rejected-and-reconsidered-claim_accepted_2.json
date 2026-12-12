@@ -13,6 +13,9 @@
       "self": {
         "href": "/claim-intakes/{claimIntakeId}",
         "templated": true
+      },
+      "start": {
+        "href": "/"
       }
     },
     "confirmed_at": "2026-09-02T12:00:00Z",

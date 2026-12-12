@@ -14,6 +14,9 @@
         "self": {
           "href": "/renovations/{contractId}",
           "templated": true
+        },
+        "start": {
+          "href": "/"
         }
       },
       "design_brief_id": "custom-design-brief",
@@ -34,6 +37,9 @@
         "self": {
           "href": "/renovations/{contractId}",
           "templated": true
+        },
+        "start": {
+          "href": "/"
         }
       },
       "id": "direct-signing-sign",
@@ -52,6 +58,9 @@
         "self": {
           "href": "/renovations/{contractId}",
           "templated": true
+        },
+        "start": {
+          "href": "/"
         }
       },
       "id": "standard-package-sign",

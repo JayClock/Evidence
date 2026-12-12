@@ -19,9 +19,9 @@
       "routeId": "route.confirm.1a1a757b-4229-564c-a018-42e8ca9347fd",
       "operation": ".evidence/delivery/release/paths/coverages--contractId--loss-verification--confirmation.json#/post",
       "schemas": [
-        ".evidence/delivery/release/components/schemas/ErrorResponse.json",
         ".evidence/delivery/release/components/schemas/HALLink.json",
         ".evidence/delivery/release/components/schemas/HALLinks.json",
+        ".evidence/delivery/release/components/schemas/ProblemDetails.json",
         ".evidence/delivery/release/components/schemas/confirmation_loss-verification.json"
       ]
     },
@@ -29,9 +29,9 @@
       "routeId": "route.read.1a1a757b-4229-564c-a018-42e8ca9347fd",
       "operation": ".evidence/delivery/release/paths/loss-verification-confirmations--lossVerificationConfirmationId.json#/get",
       "schemas": [
-        ".evidence/delivery/release/components/schemas/ErrorResponse.json",
         ".evidence/delivery/release/components/schemas/HALLink.json",
         ".evidence/delivery/release/components/schemas/HALLinks.json",
+        ".evidence/delivery/release/components/schemas/ProblemDetails.json",
         ".evidence/delivery/release/components/schemas/confirmation_loss-verification.json"
       ]
     },

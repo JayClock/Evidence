@@ -61,6 +61,9 @@
       "route_ledger_request_usage-grant_within-quota-and-overage-paid_grant-extra_3_cc9bb5aaa383": {
         "$ref": "./components/examples/route_ledger_request_usage-grant_within-quota-and-overage-paid_grant-extra_3_cc9bb5aaa383.json"
       },
+      "route_list_contract_api-subscription_within-quota-and-overage-paid_subscribe_1_321109e8c689": {
+        "$ref": "./components/examples/route_list_contract_api-subscription_within-quota-and-overage-paid_subscribe_1_321109e8c689.json"
+      },
       "route_read-from-contract_api-subscription_request_arrears_delinquent-suspend-and-restore_arrears_1_269d0627f247": {
         "$ref": "./components/examples/route_read-from-contract_api-subscription_request_arrears_delinquent-suspend-and-restore_arrears_1_269d0627f247.json"
       },
@@ -225,14 +228,17 @@
       }
     },
     "schemas": {
-      "ErrorResponse": {
-        "$ref": "./components/schemas/ErrorResponse.json"
+      "ApiRoot": {
+        "$ref": "./components/schemas/ApiRoot.json"
       },
       "HALLink": {
         "$ref": "./components/schemas/HALLink.json"
       },
       "HALLinks": {
         "$ref": "./components/schemas/HALLinks.json"
+      },
+      "ProblemDetails": {
+        "$ref": "./components/schemas/ProblemDetails.json"
       },
       "confirmation_arrears": {
         "$ref": "./components/schemas/confirmation_arrears.json"
@@ -254,6 +260,12 @@
       },
       "contract_api-subscription": {
         "$ref": "./components/schemas/contract_api-subscription.json"
+      },
+      "contract_api-subscriptionCollection": {
+        "$ref": "./components/schemas/contract_api-subscriptionCollection.json"
+      },
+      "contract_api-subscriptionSummary": {
+        "$ref": "./components/schemas/contract_api-subscriptionSummary.json"
       },
       "request_arrears": {
         "$ref": "./components/schemas/request_arrears.json"
@@ -284,17 +296,9 @@
       }
     },
     "securitySchemes": {
-      "ActorHeader": {
-        "description": "Subject asserted by a trusted gateway or test fixture.",
-        "in": "header",
-        "name": "x-evidence-actor",
-        "type": "apiKey"
-      },
-      "RoleHeader": {
-        "description": "Role asserted by a trusted gateway or test fixture.",
-        "in": "header",
-        "name": "x-evidence-role",
-        "type": "apiKey"
+      "BearerAuth": {
+        "scheme": "bearer",
+        "type": "http"
       }
     }
   },
@@ -305,6 +309,9 @@
   },
   "openapi": "3.1.0",
   "paths": {
+    "/": {
+      "$ref": "./paths/root-8a5edab28263.json"
+    },
     "/api-subscriptions": {
       "$ref": "./paths/api-subscriptions.json"
     },
@@ -381,44 +388,19 @@
   "tags": [
     {
       "description": "签署契约，确立双方权责。",
-      "name": "flow:signing",
-      "x-displayName": "契约签署"
+      "name": "flow:signing"
     },
     {
       "description": "发起履约请求与登记确认凭证。",
-      "name": "flow:fulfillment",
-      "x-displayName": "正常履约"
+      "name": "flow:fulfillment"
     },
     {
       "description": "违约后发起补偿请求与登记补偿结果。",
-      "name": "flow:breach_compensation",
-      "x-displayName": "违约补偿"
+      "name": "flow:breach_compensation"
     },
     {
       "description": "读取凭证与领域资源详情、集合及关联台账。",
-      "name": "flow:queries",
-      "x-displayName": "台账与详情查询"
-    }
-  ],
-  "x-tagGroups": [
-    {
-      "name": "正常业务流（Primary Flow）",
-      "tags": [
-        "flow:signing",
-        "flow:fulfillment"
-      ]
-    },
-    {
-      "name": "异常处置流（Exception & Remedy Flow）",
-      "tags": [
-        "flow:breach_compensation"
-      ]
-    },
-    {
-      "name": "查询与台账（Queries）",
-      "tags": [
-        "flow:queries"
-      ]
+      "name": "flow:queries"
     }
   ]
 }

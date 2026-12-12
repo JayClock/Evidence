@@ -14,6 +14,9 @@
         "self": {
           "href": "/loss-verification-confirmations/{lossVerificationConfirmationId}",
           "templated": true
+        },
+        "start": {
+          "href": "/"
         }
       },
       "accident_code": "incident-001",
@@ -35,6 +38,9 @@
         "self": {
           "href": "/loss-verification-confirmations/{lossVerificationConfirmationId}",
           "templated": true
+        },
+        "start": {
+          "href": "/"
         }
       },
       "accident_code": "incident-002",
@@ -69,18 +75,10 @@
       "type": "string"
     },
     "loss_minor": {
-      "anyOf": [
-        {
-          "maximum": 9007199254740991,
-          "minimum": -9007199254740991,
-          "type": "integer"
-        },
-        {
-          "pattern": "^(?:0|-?[1-9][0-9]*)$",
-          "type": "string"
-        }
-      ],
-      "description": "核定损失（分）"
+      "description": "核定损失（分）",
+      "maximum": 9007199254740991,
+      "minimum": -9007199254740991,
+      "type": "integer"
     },
     "proof_ref": {
       "description": "外部材料编号",

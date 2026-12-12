@@ -14,6 +14,9 @@
         "self": {
           "href": "/coverages/{contractId}",
           "templated": true
+        },
+        "start": {
+          "href": "/"
         }
       },
       "coverage_percent": 80,
@@ -35,6 +38,9 @@
         "self": {
           "href": "/coverages/{contractId}",
           "templated": true
+        },
+        "start": {
+          "href": "/"
         }
       },
       "coverage_percent": 80,
@@ -50,33 +56,17 @@
       "$ref": "./HALLinks.json"
     },
     "coverage_percent": {
-      "anyOf": [
-        {
-          "maximum": 9007199254740991,
-          "minimum": -9007199254740991,
-          "type": "integer"
-        },
-        {
-          "pattern": "^(?:0|-?[1-9][0-9]*)$",
-          "type": "string"
-        }
-      ],
       "description": "赔付比例（百分数）",
-      "readOnly": true
+      "maximum": 9007199254740991,
+      "minimum": -9007199254740991,
+      "readOnly": true,
+      "type": "integer"
     },
     "deductible_minor": {
-      "anyOf": [
-        {
-          "maximum": 9007199254740991,
-          "minimum": -9007199254740991,
-          "type": "integer"
-        },
-        {
-          "pattern": "^(?:0|-?[1-9][0-9]*)$",
-          "type": "string"
-        }
-      ],
-      "description": "免赔额（分）"
+      "description": "免赔额（分）",
+      "maximum": 9007199254740991,
+      "minimum": -9007199254740991,
+      "type": "integer"
     },
     "id": {
       "description": "凭证编号",
@@ -84,18 +74,10 @@
       "type": "string"
     },
     "limit_minor": {
-      "anyOf": [
-        {
-          "maximum": 9007199254740991,
-          "minimum": -9007199254740991,
-          "type": "integer"
-        },
-        {
-          "pattern": "^(?:0|-?[1-9][0-9]*)$",
-          "type": "string"
-        }
-      ],
-      "description": "本次赔付上限（分）"
+      "description": "本次赔付上限（分）",
+      "maximum": 9007199254740991,
+      "minimum": -9007199254740991,
+      "type": "integer"
     },
     "product": {
       "description": "险种代码",

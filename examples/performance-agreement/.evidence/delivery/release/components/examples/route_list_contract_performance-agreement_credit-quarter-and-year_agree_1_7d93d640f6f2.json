@@ -1,0 +1,66 @@
+{
+  "description": "销售经理（销售管理组）与一线销售（大客户销售组）签署《年度销售绩效承诺书》，约定 2026 年的考核时间。季度考核分别截止于 3 月、6 月、9 月和 12 月的最后一天 23:59（UTC），年度考核截止于 12 月 31 日 23:59（UTC）。",
+  "summary": "credit-quarter-and-year#agree",
+  "value": {
+    "_embedded": {
+      "ev:performance-agreements": [
+        {
+          "_links": {
+            "curies": [
+              {
+                "href": "https://evidence.local/rels/{rel}",
+                "name": "ev",
+                "templated": true
+              }
+            ],
+            "self": {
+              "href": "/performance-agreements/{contractId}",
+              "templated": true
+            },
+            "start": {
+              "href": "/"
+            }
+          },
+          "annual_deadline": "2026-12-31T23:59:00Z",
+          "fiscal_year": 2026,
+          "id": "credit-quarter-and-year-agree",
+          "quarter_deadlines": [
+            "2026-03-31T23:59:00Z",
+            "2026-06-30T23:59:00Z",
+            "2026-09-30T23:59:00Z",
+            "2026-12-31T23:59:00Z"
+          ],
+          "signed_at": "2026-01-01T09:00:00Z"
+        }
+      ]
+    },
+    "_links": {
+      "curies": [
+        {
+          "href": "https://evidence.local/rels/{rel}",
+          "name": "ev",
+          "templated": true
+        }
+      ],
+      "first": {
+        "href": "/performance-agreements?offset=0&limit=20"
+      },
+      "last": {
+        "href": "/performance-agreements?offset=0&limit=20"
+      },
+      "search": {
+        "href": "/performance-agreements{?offset,limit}",
+        "templated": true
+      },
+      "self": {
+        "href": "/performance-agreements"
+      },
+      "start": {
+        "href": "/"
+      }
+    },
+    "limit": 20,
+    "offset": 0,
+    "total": 1
+  }
+}

@@ -14,6 +14,9 @@
         "self": {
           "href": "/freight-payment-confirmations/{freightPaymentConfirmationId}",
           "templated": true
+        },
+        "start": {
+          "href": "/"
         }
       },
       "confirmed_at": "2026-08-04T14:00:00Z",
@@ -32,6 +35,9 @@
         "self": {
           "href": "/freight-payment-confirmations/{freightPaymentConfirmationId}",
           "templated": true
+        },
+        "start": {
+          "href": "/"
         }
       },
       "confirmed_at": "2026-08-03T04:00:00Z",
@@ -55,19 +61,11 @@
       "type": "string"
     },
     "paid_minor": {
-      "anyOf": [
-        {
-          "maximum": 9007199254740991,
-          "minimum": -9007199254740991,
-          "type": "integer"
-        },
-        {
-          "pattern": "^(?:0|-?[1-9][0-9]*)$",
-          "type": "string"
-        }
-      ],
       "description": "结清运费，单位为人民币分",
-      "readOnly": true
+      "maximum": 9007199254740991,
+      "minimum": -9007199254740991,
+      "readOnly": true,
+      "type": "integer"
     }
   },
   "required": [

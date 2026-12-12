@@ -19,9 +19,9 @@
       "routeId": "route.request.107e3743-f9cc-5238-808b-121c32be78f7",
       "operation": ".evidence/delivery/release/paths/freight-settlements--contractId--freight-payment.json#/post",
       "schemas": [
-        ".evidence/delivery/release/components/schemas/ErrorResponse.json",
         ".evidence/delivery/release/components/schemas/HALLink.json",
         ".evidence/delivery/release/components/schemas/HALLinks.json",
+        ".evidence/delivery/release/components/schemas/ProblemDetails.json",
         ".evidence/delivery/release/components/schemas/request_freight-payment.json"
       ]
     },
@@ -29,9 +29,9 @@
       "routeId": "route.read.107e3743-f9cc-5238-808b-121c32be78f7",
       "operation": ".evidence/delivery/release/paths/freight-payment-requests--freightPaymentRequestId.json#/get",
       "schemas": [
-        ".evidence/delivery/release/components/schemas/ErrorResponse.json",
         ".evidence/delivery/release/components/schemas/HALLink.json",
         ".evidence/delivery/release/components/schemas/HALLinks.json",
+        ".evidence/delivery/release/components/schemas/ProblemDetails.json",
         ".evidence/delivery/release/components/schemas/request_freight-payment.json"
       ]
     },

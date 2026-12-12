@@ -23,11 +23,15 @@
       ],
       "ev:request-invoice": {
         "href": "/freight-settlements/{contractId}/invoice",
-        "templated": true
+        "templated": true,
+        "title": "发起运费开票申请，开启一个有截止时间的履约窗口"
       },
       "self": {
         "href": "/freight-payment-confirmations/{freightPaymentConfirmationId}",
         "templated": true
+      },
+      "start": {
+        "href": "/"
       }
     },
     "confirmed_at": "2026-08-03T04:00:00Z",

@@ -61,6 +61,15 @@
       "route_confirm_confirmation_unloading_waybill-fulfillment_arrived_2_ec57971fa224": {
         "$ref": "./components/examples/route_confirm_confirmation_unloading_waybill-fulfillment_arrived_2_ec57971fa224.json"
       },
+      "route_list_contract_freight-settlement_late-settlement_settle_1_2218b9370b60": {
+        "$ref": "./components/examples/route_list_contract_freight-settlement_late-settlement_settle_1_2218b9370b60.json"
+      },
+      "route_list_contract_freight-settlement_on-time-settlement_settle_2_e243cdec2bc0": {
+        "$ref": "./components/examples/route_list_contract_freight-settlement_on-time-settlement_settle_2_e243cdec2bc0.json"
+      },
+      "route_list_rfp_load-offer_waybill-fulfillment-freight-matching_post-load_1_0e6bd4932cd3": {
+        "$ref": "./components/examples/route_list_rfp_load-offer_waybill-fulfillment-freight-matching_post-load_1_0e6bd4932cd3.json"
+      },
       "route_open_rfp_load-offer_waybill-fulfillment-freight-matching_post-load_1_2153348a6d63": {
         "$ref": "./components/examples/route_open_rfp_load-offer_waybill-fulfillment-freight-matching_post-load_1_2153348a6d63.json"
       },
@@ -354,14 +363,17 @@
       }
     },
     "schemas": {
-      "ErrorResponse": {
-        "$ref": "./components/schemas/ErrorResponse.json"
+      "ApiRoot": {
+        "$ref": "./components/schemas/ApiRoot.json"
       },
       "HALLink": {
         "$ref": "./components/schemas/HALLink.json"
       },
       "HALLinks": {
         "$ref": "./components/schemas/HALLinks.json"
+      },
+      "ProblemDetails": {
+        "$ref": "./components/schemas/ProblemDetails.json"
       },
       "confirmation_cargo-signoff": {
         "$ref": "./components/schemas/confirmation_cargo-signoff.json"
@@ -383,6 +395,12 @@
       },
       "contract_freight-settlement": {
         "$ref": "./components/schemas/contract_freight-settlement.json"
+      },
+      "contract_freight-settlementCollection": {
+        "$ref": "./components/schemas/contract_freight-settlementCollection.json"
+      },
+      "contract_freight-settlementSummary": {
+        "$ref": "./components/schemas/contract_freight-settlementSummary.json"
       },
       "contract_waybill": {
         "$ref": "./components/schemas/contract_waybill.json"
@@ -410,6 +428,12 @@
       },
       "rfp_load-offer": {
         "$ref": "./components/schemas/rfp_load-offer.json"
+      },
+      "rfp_load-offerCollection": {
+        "$ref": "./components/schemas/rfp_load-offerCollection.json"
+      },
+      "rfp_load-offerSummary": {
+        "$ref": "./components/schemas/rfp_load-offerSummary.json"
       }
     },
     "securitySchemes": {
@@ -434,6 +458,9 @@
   },
   "openapi": "3.1.0",
   "paths": {
+    "/": {
+      "$ref": "./paths/root-8a5edab28263.json"
+    },
     "/cargo-signoff-confirmations/{cargoSignoffConfirmationId}": {
       "$ref": "./paths/cargo-signoff-confirmations--cargoSignoffConfirmationId.json"
     },
@@ -534,39 +561,19 @@
   "tags": [
     {
       "description": "发起征询与提交方案。",
-      "name": "flow:pre_contract",
-      "x-displayName": "签约前征询与提案"
+      "name": "flow:pre_contract"
     },
     {
       "description": "签署契约，确立双方权责。",
-      "name": "flow:signing",
-      "x-displayName": "契约签署"
+      "name": "flow:signing"
     },
     {
       "description": "发起履约请求与登记确认凭证。",
-      "name": "flow:fulfillment",
-      "x-displayName": "正常履约"
+      "name": "flow:fulfillment"
     },
     {
       "description": "读取凭证与领域资源详情、集合及关联台账。",
-      "name": "flow:queries",
-      "x-displayName": "台账与详情查询"
-    }
-  ],
-  "x-tagGroups": [
-    {
-      "name": "正常业务流（Primary Flow）",
-      "tags": [
-        "flow:pre_contract",
-        "flow:signing",
-        "flow:fulfillment"
-      ]
-    },
-    {
-      "name": "查询与台账（Queries）",
-      "tags": [
-        "flow:queries"
-      ]
+      "name": "flow:queries"
     }
   ]
 }

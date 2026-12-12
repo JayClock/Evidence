@@ -12,23 +12,30 @@
       ],
       "ev:request-cargo-signoff": {
         "href": "/waybills/{contractId}/cargo-signoff",
-        "templated": true
+        "templated": true,
+        "title": "发起货物签收申请，开启一个有截止时间的履约窗口"
       },
       "ev:request-dispatch": {
         "href": "/waybills/{contractId}/dispatch",
-        "templated": true
+        "templated": true,
+        "title": "发起撮合确认申请，开启一个有截止时间的履约窗口"
       },
       "ev:request-loading": {
         "href": "/waybills/{contractId}/loading",
-        "templated": true
+        "templated": true,
+        "title": "发起装货申请，开启一个有截止时间的履约窗口"
       },
       "ev:request-unloading": {
         "href": "/waybills/{contractId}/unloading",
-        "templated": true
+        "templated": true,
+        "title": "发起卸货送达申请，开启一个有截止时间的履约窗口"
       },
       "self": {
         "href": "/waybills/{contractId}",
         "templated": true
+      },
+      "start": {
+        "href": "/"
       }
     },
     "id": "on-time-settlement-waybill"

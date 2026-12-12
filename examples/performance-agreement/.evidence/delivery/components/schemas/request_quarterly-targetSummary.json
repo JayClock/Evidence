@@ -16,18 +16,10 @@
       "type": "string"
     },
     "quarter": {
-      "anyOf": [
-        {
-          "maximum": 9007199254740991,
-          "minimum": -9007199254740991,
-          "type": "integer"
-        },
-        {
-          "pattern": "^(?:0|-?[1-9][0-9]*)$",
-          "type": "string"
-        }
-      ],
-      "description": "考核年度中的季度序号，取值一至四"
+      "description": "考核年度中的季度序号，取值一至四",
+      "maximum": 9007199254740991,
+      "minimum": -9007199254740991,
+      "type": "integer"
     },
     "requestState": {
       "enum": [
@@ -39,18 +31,10 @@
       "type": "string"
     },
     "required_count": {
-      "anyOf": [
-        {
-          "maximum": 9007199254740991,
-          "minimum": -9007199254740991,
-          "type": "integer"
-        },
-        {
-          "pattern": "^(?:0|-?[1-9][0-9]*)$",
-          "type": "string"
-        }
-      ],
-      "description": "季度考核期内须完成并登记签约凭证的不同商机数"
+      "description": "季度考核期内须完成并登记签约凭证的不同商机数",
+      "maximum": 9007199254740991,
+      "minimum": -9007199254740991,
+      "type": "integer"
     },
     "started_at": {
       "description": "发起时间",

@@ -14,6 +14,9 @@
         "self": {
           "href": "/freight-quotes/{freightQuoteId}",
           "templated": true
+        },
+        "start": {
+          "href": "/"
         }
       },
       "base_minor": 80000,
@@ -29,18 +32,10 @@
       "$ref": "./HALLinks.json"
     },
     "base_minor": {
-      "anyOf": [
-        {
-          "maximum": 9007199254740991,
-          "minimum": -9007199254740991,
-          "type": "integer"
-        },
-        {
-          "pattern": "^(?:0|-?[1-9][0-9]*)$",
-          "type": "string"
-        }
-      ],
-      "description": "基础运费，单位为人民币分"
+      "description": "基础运费，单位为人民币分",
+      "maximum": 9007199254740991,
+      "minimum": -9007199254740991,
+      "type": "integer"
     },
     "deliver_by": {
       "description": "约定送达时间",
@@ -65,18 +60,10 @@
       "type": "string"
     },
     "surcharge_minor": {
-      "anyOf": [
-        {
-          "maximum": 9007199254740991,
-          "minimum": -9007199254740991,
-          "type": "integer"
-        },
-        {
-          "pattern": "^(?:0|-?[1-9][0-9]*)$",
-          "type": "string"
-        }
-      ],
-      "description": "装卸附加费，单位为人民币分"
+      "description": "装卸附加费，单位为人民币分",
+      "maximum": 9007199254740991,
+      "minimum": -9007199254740991,
+      "type": "integer"
     }
   },
   "required": [

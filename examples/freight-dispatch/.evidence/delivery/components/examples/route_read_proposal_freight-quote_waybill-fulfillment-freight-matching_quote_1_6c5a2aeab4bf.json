@@ -23,11 +23,15 @@
       },
       "ev:sign-waybill": {
         "href": "/load-offers/{offerId}/freight-quote/waybills",
-        "templated": true
+        "templated": true,
+        "title": "接受司机运费报价并签署货物运单"
       },
       "self": {
         "href": "/freight-quotes/{freightQuoteId}",
         "templated": true
+      },
+      "start": {
+        "href": "/"
       }
     },
     "base_minor": 80000,

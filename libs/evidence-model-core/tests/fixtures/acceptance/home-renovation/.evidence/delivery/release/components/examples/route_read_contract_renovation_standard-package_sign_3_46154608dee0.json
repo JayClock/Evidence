@@ -3,6 +3,9 @@
   "summary": "standard-package#sign",
   "value": {
     "_links": {
+      "collection": {
+        "href": "/renovations"
+      },
       "curies": [
         {
           "href": "https://evidence.local/rels/{rel}",
@@ -20,15 +23,20 @@
       },
       "ev:request-handover": {
         "href": "/renovations/{contractId}/handover",
-        "templated": true
+        "templated": true,
+        "title": "发起竣工交付申请，开启一个有截止时间的履约窗口"
       },
       "ev:request-start-work": {
         "href": "/renovations/{contractId}/start-work",
-        "templated": true
+        "templated": true,
+        "title": "发起开工申请，开启一个有截止时间的履约窗口"
       },
       "self": {
         "href": "/renovations/{contractId}",
         "templated": true
+      },
+      "start": {
+        "href": "/"
       }
     },
     "id": "standard-package-sign",

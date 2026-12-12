@@ -3,6 +3,9 @@
   "summary": "standard-package-package-offering#offer",
   "value": {
     "_links": {
+      "collection": {
+        "href": "/packages"
+      },
       "curies": [
         {
           "href": "https://evidence.local/rels/{rel}",
@@ -19,11 +22,15 @@
       ],
       "ev:sign-renovation": {
         "href": "/packages/{packageId}/renovations",
-        "templated": true
+        "templated": true,
+        "title": "接受装修服务套餐并签署装修服务合同"
       },
       "self": {
         "href": "/packages/{packageId}",
         "templated": true
+      },
+      "start": {
+        "href": "/"
       }
     },
     "expired_at": "2026-04-08T09:00:00Z",

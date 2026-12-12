@@ -13,6 +13,9 @@
       "self": {
         "href": "/handover-confirmations/{handoverConfirmationId}",
         "templated": true
+      },
+      "start": {
+        "href": "/"
       }
     },
     "accepted_scope": "厨房与卫生间翻新",

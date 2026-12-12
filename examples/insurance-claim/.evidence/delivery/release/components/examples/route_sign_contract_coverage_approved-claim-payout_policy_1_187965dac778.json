@@ -3,6 +3,9 @@
   "summary": "approved-claim-payout#policy",
   "value": {
     "_links": {
+      "collection": {
+        "href": "/coverages"
+      },
       "curies": [
         {
           "href": "https://evidence.local/rels/{rel}",
@@ -36,31 +39,40 @@
       },
       "ev:request-assessment": {
         "href": "/coverages/{contractId}/assessments",
-        "templated": true
+        "templated": true,
+        "title": "发起核赔审查申请，开启一个有截止时间的履约窗口"
       },
       "ev:request-claim": {
         "href": "/coverages/{contractId}/claim",
-        "templated": true
+        "templated": true,
+        "title": "发起理赔申请，开启一个有截止时间的履约窗口"
       },
       "ev:request-incident-registration": {
         "href": "/coverages/{contractId}/incident-registration",
-        "templated": true
+        "templated": true,
+        "title": "发起事故报案登记申请，开启一个有截止时间的履约窗口"
       },
       "ev:request-invoice-verification": {
         "href": "/coverages/{contractId}/invoice-verification",
-        "templated": true
+        "templated": true,
+        "title": "发起维修票据核验申请，开启一个有截止时间的履约窗口"
       },
       "ev:request-loss-verification": {
         "href": "/coverages/{contractId}/loss-verification",
-        "templated": true
+        "templated": true,
+        "title": "发起定损核验申请，开启一个有截止时间的履约窗口"
       },
       "ev:request-payout": {
         "href": "/coverages/{contractId}/payout",
-        "templated": true
+        "templated": true,
+        "title": "发起理赔打款申请，开启一个有截止时间的履约窗口"
       },
       "self": {
         "href": "/coverages/{contractId}",
         "templated": true
+      },
+      "start": {
+        "href": "/"
       }
     },
     "coverage_percent": 80,

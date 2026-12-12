@@ -26,7 +26,7 @@
       "id": "74f8c0ab-3650-5e30-9442-246de9b6f9d3",
       "kind": "fulfillment",
       "name": "年度与季度销售绩效协议",
-      "routeCount": 25
+      "routeCount": 26
     }
   ],
   "tierCounts": {
@@ -43,10 +43,9 @@
       ".evidence/acceptance/evidence-acceptance.json"
     ],
     "requestContextHeaders": {
-      "scheme": "header",
+      "scheme": "bearer",
       "auth": [
-        "x-evidence-role",
-        "x-evidence-actor"
+        "Authorization"
       ],
       "asOf": "x-evidence-asof"
     },
@@ -57,6 +56,18 @@
       "concurrency.singleton_race"
     ],
     "credentials": "Set the auth_* secret variables locally in Bruno (never commit credentials). Use evidence test with EVIDENCE_ACCEPTANCE_AUTH_PROFILES for the full suite.",
+    "problemDetails": {
+      "mediaType": "application/problem+json",
+      "fields": [
+        "type",
+        "title",
+        "status",
+        "detail",
+        "instance",
+        "code"
+      ],
+      "fieldErrors": "errors[].pointer"
+    },
     "pipelineOrder": [
       {
         "step": 1,
@@ -71,22 +82,19 @@
           401,
           403
         ],
-        "code": "role.forbidden",
-        "error": "role.forbidden"
+        "code": "role.forbidden"
       },
       {
         "step": 3,
         "check": "forbidden_fields",
         "status": 422,
-        "code": "input.forbiddenField",
-        "error": "INVALID_INPUT"
+        "code": "input.forbiddenField"
       },
       {
         "step": 4,
         "check": "schema_validation",
         "status": 422,
-        "code": "input.invalid",
-        "error": "INVALID_INPUT"
+        "code": "input.invalid"
       },
       {
         "step": 5,
@@ -131,7 +139,7 @@
         "Use the declared media type for successful representations; always emit _links.self and _links.curies.",
         "On 201/202, publish the concrete itemPath in Location; the decoded leaf of Location and _links.self.href must equal the generated body.id.",
         "Emit modeled structural links and select available actions using resource state, caller role and asOf.",
-        "Emit POST actions as _links[rel] with href and templated: true when the URI requires bindings.",
+        "Emit available POST actions as _links[rel] with href and title. Set templated to true for URI templates.",
         "On 202, Location addresses the request item; its GET exposes ev:result when the result becomes available."
       ]
     },
@@ -164,7 +172,7 @@
         "confirmConfirmationQuarterlyTarget"
       ],
       "dependsOnDomainSeeds": false,
-      "digest": "sha256:31b55e688c65a21a5502c20d2a643a93e47eb4a36c5790e8134796220e79a6a4",
+      "digest": "sha256:00a580bddd05b8155754407717372189fd6fcd48ca3d9edbac9272dbacdc7141",
       "file": ".evidence/acceptance/index/slices/confirmConfirmationAchievement.json"
     },
     {
@@ -178,7 +186,7 @@
         "requestRequestAnnualTarget"
       ],
       "dependsOnDomainSeeds": false,
-      "digest": "sha256:8782607c6e0f22cbed3f69e1cd0b986db79bcdf0cb60ecb367a4a033347e756b",
+      "digest": "sha256:4daf86a3bc799b17faa66ab934369b699c28b9b087e785b4ace481d70e1ed355",
       "file": ".evidence/acceptance/index/slices/confirmConfirmationAnnualTarget.json"
     },
     {
@@ -193,7 +201,7 @@
         "requestRequestQuarterlyTarget"
       ],
       "dependsOnDomainSeeds": false,
-      "digest": "sha256:159887f4a1d192afa281acd6ce21531743bb2170b77bc4d8326671b73fc05a66",
+      "digest": "sha256:25fc987c716d60aa4a1068d71862fcf0ecb6eec9b590519df680eceee358bf79",
       "file": ".evidence/acceptance/index/slices/confirmConfirmationQuarterLock.json"
     },
     {
@@ -207,7 +215,7 @@
         "requestRequestQuarterReview"
       ],
       "dependsOnDomainSeeds": false,
-      "digest": "sha256:d1230f131dfd65a01c10352aa16938fbd539b81e860ac2740c06957d6704d0f4",
+      "digest": "sha256:94da1b8b911f4473451f503a56c6b7e803d8eb16e6575db0989ea160a0308c4a",
       "file": ".evidence/acceptance/index/slices/confirmConfirmationQuarterReview.json"
     },
     {
@@ -221,7 +229,7 @@
         "requestRequestQuarterlyTarget"
       ],
       "dependsOnDomainSeeds": false,
-      "digest": "sha256:2cd148d20fb0caf89b5e1517d6394d339aadb22fda5eb39d832e9602c20d6739",
+      "digest": "sha256:93250b9db7e0c79973384fa3920dac8f495aeb848238189bca8c079684cfdc7e",
       "file": ".evidence/acceptance/index/slices/confirmConfirmationQuarterlyTarget.json"
     },
     {
@@ -235,7 +243,7 @@
         "signContractPerformanceAgreement"
       ],
       "dependsOnDomainSeeds": false,
-      "digest": "sha256:3b429e0293cb47fbddd329389b983f4cfa460a92de7b904c96db8dd35c27e199",
+      "digest": "sha256:3e7b141654442615653d74720ea74eec35d1a7ad19c85374039fcb652b32c3eb",
       "file": ".evidence/acceptance/index/slices/requestRequestAnnualTarget.json"
     },
     {
@@ -250,7 +258,7 @@
         "requestRequestQuarterlyTarget"
       ],
       "dependsOnDomainSeeds": false,
-      "digest": "sha256:ae024b4062477322b3d19b599634c483bdadc7f98d5630bae4a7652dbd3fa6c8",
+      "digest": "sha256:8b9048b8ff457bfaa543616b16413624b7a66642da2a47eb68c0afcd2f1a3d94",
       "file": ".evidence/acceptance/index/slices/requestRequestQuarterReview.json"
     },
     {
@@ -264,7 +272,7 @@
         "signContractPerformanceAgreement"
       ],
       "dependsOnDomainSeeds": false,
-      "digest": "sha256:614dabc09fd3a94afbbf0aecbb0cf5724dbe0aff3fc9320ee3ba3f7e6ff8bc94",
+      "digest": "sha256:dbb20bb2a932c4a0ab845ad21e6fba6cda4a7c800ca5ebb6332627ca2a1a3631",
       "file": ".evidence/acceptance/index/slices/requestRequestQuarterlyTarget.json"
     },
     {
@@ -276,7 +284,7 @@
       "tier": "smoke",
       "dependsOn": [],
       "dependsOnDomainSeeds": false,
-      "digest": "sha256:f01b4bbea1cf71ccaa74d45270ce656a5dcd49ab694f70542553ad63105c0005",
+      "digest": "sha256:217924bcceafdd11216a16b976cca8ceda4ccae578be873d899715d7ce490b63",
       "file": ".evidence/acceptance/index/slices/signContractPerformanceAgreement.json"
     }
   ],

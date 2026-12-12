@@ -20,9 +20,9 @@
       "routeId": "route.sign.ea172db3-7015-55ca-b76d-eddaadc8c3f8",
       "operation": ".evidence/delivery/release/paths/freight-settlements.json#/post",
       "schemas": [
-        ".evidence/delivery/release/components/schemas/ErrorResponse.json",
         ".evidence/delivery/release/components/schemas/HALLink.json",
         ".evidence/delivery/release/components/schemas/HALLinks.json",
+        ".evidence/delivery/release/components/schemas/ProblemDetails.json",
         ".evidence/delivery/release/components/schemas/contract_freight-settlement.json"
       ]
     },
@@ -30,9 +30,9 @@
       "routeId": "route.read.ea172db3-7015-55ca-b76d-eddaadc8c3f8",
       "operation": ".evidence/delivery/release/paths/freight-settlements--contractId.json#/get",
       "schemas": [
-        ".evidence/delivery/release/components/schemas/ErrorResponse.json",
         ".evidence/delivery/release/components/schemas/HALLink.json",
         ".evidence/delivery/release/components/schemas/HALLinks.json",
+        ".evidence/delivery/release/components/schemas/ProblemDetails.json",
         ".evidence/delivery/release/components/schemas/contract_freight-settlement.json"
       ]
     },
@@ -104,6 +104,7 @@
     "outgoingLinks": [
       "self",
       "curies",
+      "collection",
       "ev:upstream",
       "ev:request-invoice",
       "ev:request-freight-payment",

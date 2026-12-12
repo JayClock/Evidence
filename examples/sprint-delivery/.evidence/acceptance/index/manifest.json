@@ -26,7 +26,7 @@
       "id": "0e734d86-6623-589b-8f66-9e064000d5e0",
       "kind": "fulfillment",
       "name": "研发迭代交付",
-      "routeCount": 17
+      "routeCount": 18
     }
   ],
   "tierCounts": {
@@ -43,10 +43,9 @@
       ".evidence/acceptance/evidence-acceptance.json"
     ],
     "requestContextHeaders": {
-      "scheme": "header",
+      "scheme": "bearer",
       "auth": [
-        "x-evidence-role",
-        "x-evidence-actor"
+        "Authorization"
       ],
       "asOf": "x-evidence-asof"
     },
@@ -57,6 +56,18 @@
       "concurrency.singleton_race"
     ],
     "credentials": "Set the auth_* secret variables locally in Bruno (never commit credentials). Use evidence test with EVIDENCE_ACCEPTANCE_AUTH_PROFILES for the full suite.",
+    "problemDetails": {
+      "mediaType": "application/problem+json",
+      "fields": [
+        "type",
+        "title",
+        "status",
+        "detail",
+        "instance",
+        "code"
+      ],
+      "fieldErrors": "errors[].pointer"
+    },
     "pipelineOrder": [
       {
         "step": 1,
@@ -71,22 +82,19 @@
           401,
           403
         ],
-        "code": "role.forbidden",
-        "error": "role.forbidden"
+        "code": "role.forbidden"
       },
       {
         "step": 3,
         "check": "forbidden_fields",
         "status": 422,
-        "code": "input.forbiddenField",
-        "error": "INVALID_INPUT"
+        "code": "input.forbiddenField"
       },
       {
         "step": 4,
         "check": "schema_validation",
         "status": 422,
-        "code": "input.invalid",
-        "error": "INVALID_INPUT"
+        "code": "input.invalid"
       },
       {
         "step": 5,
@@ -131,7 +139,7 @@
         "Use the declared media type for successful representations; always emit _links.self and _links.curies.",
         "On 201/202, publish the concrete itemPath in Location; the decoded leaf of Location and _links.self.href must equal the generated body.id.",
         "Emit modeled structural links and select available actions using resource state, caller role and asOf.",
-        "Emit POST actions as _links[rel] with href and templated: true when the URI requires bindings.",
+        "Emit available POST actions as _links[rel] with href and title. Set templated to true for URI templates.",
         "On 202, Location addresses the request item; its GET exposes ev:result when the result becomes available."
       ]
     },
@@ -163,7 +171,7 @@
         "requestRequestBacklog"
       ],
       "dependsOnDomainSeeds": false,
-      "digest": "sha256:f496b1ab88f4828eb68ed9faf8ec063f2f3038b237a32cfe31e4e97e3f9e1a63",
+      "digest": "sha256:65e6f18799dd41cfb7194a65265a8a02e5c9461f0a379071131e67f6298cce27",
       "file": ".evidence/acceptance/index/slices/confirmConfirmationBacklog.json"
     },
     {
@@ -177,7 +185,7 @@
         "requestRequestSprintReview"
       ],
       "dependsOnDomainSeeds": false,
-      "digest": "sha256:c5e453625faa6388c0ea6df8f02b794cc05457656a67697fca22a518c81d1db7",
+      "digest": "sha256:7dcbd43e471c0d0b4e1e95ca4235bfb7a365f7d7c4ce07179d629a4bb8cfad74",
       "file": ".evidence/acceptance/index/slices/confirmConfirmationSprintReview.json"
     },
     {
@@ -191,7 +199,7 @@
         "confirmConfirmationBacklog"
       ],
       "dependsOnDomainSeeds": false,
-      "digest": "sha256:47e0aadab551963c9efb61f757e0559790129a97979330f4a0cf7803e9f33c4a",
+      "digest": "sha256:2d97066ef49003994129419421a52536a7a095a6d2013b50ec2f38c19bc341ef",
       "file": ".evidence/acceptance/index/slices/confirmConfirmationUserStory.json"
     },
     {
@@ -205,7 +213,7 @@
         "signContractSprintPlan"
       ],
       "dependsOnDomainSeeds": false,
-      "digest": "sha256:f03d8cbad1119c3cacbdb984ce4848ca70f3f2fe91d563ed512ec402bf85efde",
+      "digest": "sha256:868af6eea335b58f79ce502d0b5164204be4a5292a4fe524c13b5b00c66d9b45",
       "file": ".evidence/acceptance/index/slices/requestRequestBacklog.json"
     },
     {
@@ -219,7 +227,7 @@
         "confirmConfirmationUserStory"
       ],
       "dependsOnDomainSeeds": false,
-      "digest": "sha256:43a721095ce8ad1b20c97fcc1ac9e33af36e47bd74bd366d33a315f5524d77ee",
+      "digest": "sha256:bf30eff7af9add5837ef983f8f58332847823bb5926d254a3e10c413cda6b14a",
       "file": ".evidence/acceptance/index/slices/requestRequestSprintReview.json"
     },
     {
@@ -231,7 +239,7 @@
       "tier": "smoke",
       "dependsOn": [],
       "dependsOnDomainSeeds": false,
-      "digest": "sha256:077a6dee2f96e284ec95894f151b860b86635b6e4f44cd925906d83d0d3df16f",
+      "digest": "sha256:e16bd90a30ec512169866531debcdac4ca8e943397d3fe344bd216c138b4cd1e",
       "file": ".evidence/acceptance/index/slices/signContractSprintPlan.json"
     }
   ],

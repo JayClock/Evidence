@@ -1,0 +1,63 @@
+{
+  "description": "企业客户签订 API 套餐：每期含 100 单位，可按阶梯购买超额用量，硬上限为 500。",
+  "summary": "within-quota-and-overage-paid#subscribe",
+  "value": {
+    "_embedded": {
+      "ev:api-subscriptions": [
+        {
+          "_links": {
+            "curies": [
+              {
+                "href": "https://evidence.local/rels/{rel}",
+                "name": "ev",
+                "templated": true
+              }
+            ],
+            "self": {
+              "href": "/api-subscriptions/{contractId}",
+              "templated": true
+            },
+            "start": {
+              "href": "/"
+            }
+          },
+          "id": "within-quota-and-overage-paid-subscribe",
+          "included": 100,
+          "limit": 500,
+          "plan": "api-standard",
+          "signed_at": "2026-09-01T09:00:00Z",
+          "tier_one_rate": 2,
+          "tier_two_rate": 4
+        }
+      ]
+    },
+    "_links": {
+      "curies": [
+        {
+          "href": "https://evidence.local/rels/{rel}",
+          "name": "ev",
+          "templated": true
+        }
+      ],
+      "first": {
+        "href": "/api-subscriptions?offset=0&limit=20"
+      },
+      "last": {
+        "href": "/api-subscriptions?offset=0&limit=20"
+      },
+      "search": {
+        "href": "/api-subscriptions{?offset,limit}",
+        "templated": true
+      },
+      "self": {
+        "href": "/api-subscriptions"
+      },
+      "start": {
+        "href": "/"
+      }
+    },
+    "limit": 20,
+    "offset": 0,
+    "total": 1
+  }
+}

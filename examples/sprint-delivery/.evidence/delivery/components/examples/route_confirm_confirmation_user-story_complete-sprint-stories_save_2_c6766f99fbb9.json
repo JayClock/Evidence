@@ -23,7 +23,8 @@
       ],
       "ev:request-sprint-review": {
         "href": "/sprint-plans/{contractId}/sprint-review",
-        "templated": true
+        "templated": true,
+        "title": "发起验收评审申请，开启一个有截止时间的履约窗口"
       },
       "ev:upstream": [
         {
@@ -35,6 +36,9 @@
       "self": {
         "href": "/user-stories/{userStoryId}",
         "templated": true
+      },
+      "start": {
+        "href": "/"
       }
     },
     "backlog_id": "complete-sprint-stories-committed",

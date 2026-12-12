@@ -14,6 +14,9 @@
         "self": {
           "href": "/annual-target-requests/{annualTargetRequestId}",
           "templated": true
+        },
+        "start": {
+          "href": "/"
         }
       },
       "expired_at": "2026-12-31T23:59:00Z",
@@ -47,18 +50,10 @@
       "type": "string"
     },
     "required_count": {
-      "anyOf": [
-        {
-          "maximum": 9007199254740991,
-          "minimum": -9007199254740991,
-          "type": "integer"
-        },
-        {
-          "pattern": "^(?:0|-?[1-9][0-9]*)$",
-          "type": "string"
-        }
-      ],
-      "description": "年度考核期内须完成并登记签约凭证的不同商机数"
+      "description": "年度考核期内须完成并登记签约凭证的不同商机数",
+      "maximum": 9007199254740991,
+      "minimum": -9007199254740991,
+      "type": "integer"
     },
     "started_at": {
       "description": "发起时间",

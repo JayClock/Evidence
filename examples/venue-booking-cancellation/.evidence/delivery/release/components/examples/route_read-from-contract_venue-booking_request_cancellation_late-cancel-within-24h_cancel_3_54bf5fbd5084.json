@@ -12,7 +12,8 @@
       ],
       "ev:confirm-cancellation": {
         "href": "/venue-bookings/{contractId}/cancellation/confirmation",
-        "templated": true
+        "templated": true,
+        "title": "登记退改结算凭证"
       },
       "ev:confirmations": [
         {
@@ -33,6 +34,9 @@
       "self": {
         "href": "/cancellation-requests/{cancellationRequestId}",
         "templated": true
+      },
+      "start": {
+        "href": "/"
       }
     },
     "expired_at": "2026-09-06T20:00:00Z",

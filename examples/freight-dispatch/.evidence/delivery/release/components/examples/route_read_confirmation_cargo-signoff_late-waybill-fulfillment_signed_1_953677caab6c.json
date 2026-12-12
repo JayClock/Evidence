@@ -29,11 +29,15 @@
         }
       ],
       "ev:sign-freight-settlement": {
-        "href": "/freight-settlements"
+        "href": "/freight-settlements",
+        "title": "签署运费结算单，双方权责自此成立"
       },
       "self": {
         "href": "/cargo-signoff-confirmations/{cargoSignoffConfirmationId}",
         "templated": true
+      },
+      "start": {
+        "href": "/"
       }
     },
     "confirmed_at": "2026-08-04T12:00:00Z",

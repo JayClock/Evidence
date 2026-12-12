@@ -24,8 +24,9 @@
         "apiKeyHeader": "X-API-Key",
         "publicReadContexts": [],
         "roleHeader": "x-evidence-role",
-        "scheme": "header"
-      }
+        "scheme": "bearer"
+      },
+      "curieHrefTemplate": "https://evidence.local/rels/{rel}"
     },
     "flows": [
       {
@@ -77,6 +78,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:child-assessments",
               "ev:request-assessment",
               "ev:request-claim",
@@ -169,7 +171,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -309,7 +312,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -439,7 +443,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -529,6 +534,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:child-assessments",
               "ev:child-claim",
               "ev:child-incident-registration",
@@ -541,7 +547,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -628,7 +635,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -769,7 +777,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -862,7 +871,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": true,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -950,7 +960,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -1041,7 +1052,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -1104,6 +1116,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:child-assessments",
               "ev:request-assessment",
               "ev:request-claim",
@@ -1196,7 +1209,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -1336,7 +1350,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -1466,7 +1481,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -1609,7 +1625,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -1696,6 +1713,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:child-assessments",
               "ev:child-claim",
               "ev:child-incident-registration",
@@ -1708,7 +1726,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -1795,7 +1814,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -1937,7 +1957,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -2026,7 +2047,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": true,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -2114,7 +2136,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -2205,7 +2228,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -2275,6 +2299,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:child-assessments",
               "ev:request-assessment",
               "ev:request-claim",
@@ -2367,7 +2392,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -2432,7 +2458,8 @@
             "asOf": "2026-09-02T11:00:00Z",
             "assertions": {
               "$.code": "guard.rejected",
-              "$.failedRuleRef": "rule.report-matches-claim"
+              "$.failedRuleRef": "rule.report-matches-claim",
+              "$.status": 409
             },
             "captures": {},
             "contextRef": "42ded521-cfd9-5647-ae99-fa77b06d7084",
@@ -2520,6 +2547,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:child-assessments",
               "ev:request-assessment",
               "ev:request-claim",
@@ -2612,7 +2640,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -2752,7 +2781,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -2882,7 +2912,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -3025,7 +3056,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -3040,7 +3072,8 @@
             "asOf": "2026-09-03T11:00:00Z",
             "assertions": {
               "$.code": "guard.rejected",
-              "$.failedRuleRef": "rule.approve-only-with-evidence"
+              "$.failedRuleRef": "rule.approve-only-with-evidence",
+              "$.status": 409
             },
             "captures": {},
             "contextRef": "42ded521-cfd9-5647-ae99-fa77b06d7084",
@@ -3089,7 +3122,8 @@
             "actingRoleRef": "role.unauthorized",
             "asOf": "2026-09-01T09:00:00Z",
             "assertions": {
-              "$.code": "role.forbidden"
+              "$.code": "role.forbidden",
+              "$.status": 403
             },
             "capabilityResults": {
               "role.claim-calculator.policy_rate": {
@@ -3141,7 +3175,10 @@
           {
             "actingRoleRef": "71601a4b-caad-51f5-adf5-8a307f178c27",
             "asOf": "2026-09-01T09:00:00Z",
-            "assertions": {},
+            "assertions": {
+              "$.code": "auth.unauthenticated",
+              "$.status": 401
+            },
             "capabilityResults": {
               "role.claim-calculator.policy_rate": {
                 "ok": true,
@@ -3198,7 +3235,10 @@
             "actingRoleRef": "71601a4b-caad-51f5-adf5-8a307f178c27",
             "asOf": "2026-09-01T09:00:00Z",
             "assertions": {
-              "$.code": "input.invalid"
+              "$.code": "input.invalid",
+              "$.errors[0].code": "input.invalid",
+              "$.errors[0].pointer": "/deductible_minor",
+              "$.status": 422
             },
             "capabilityResults": {
               "role.claim-calculator.policy_rate": {
@@ -3250,7 +3290,10 @@
             "actingRoleRef": "71601a4b-caad-51f5-adf5-8a307f178c27",
             "asOf": "2026-09-01T09:00:00Z",
             "assertions": {
-              "$.code": "input.forbiddenField"
+              "$.code": "input.forbiddenField",
+              "$.errors[0].code": "input.forbiddenField",
+              "$.errors[0].pointer": "/signed_at",
+              "$.status": 422
             },
             "capabilityResults": {
               "role.claim-calculator.policy_rate": {
@@ -3308,7 +3351,8 @@
               "$.capabilityRef.operation": "policy_rate",
               "$.capabilityRef.retryable": false,
               "$.capabilityRef.roleRef": "23b9e4f0-d530-548e-a457-e7a96a53263f",
-              "$.code": "capability.rejected"
+              "$.code": "capability.rejected",
+              "$.status": 409
             },
             "capabilityResults": {
               "role.claim-calculator.policy_rate": {
@@ -3398,6 +3442,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:child-assessments",
               "ev:request-assessment",
               "ev:request-claim",
@@ -3418,7 +3463,8 @@
             "actingRoleRef": "717fc96c-694d-5cd7-ae7a-323dfbc9049a",
             "asOf": "2026-09-02T09:00:00Z",
             "assertions": {
-              "$.code": "role.forbidden"
+              "$.code": "role.forbidden",
+              "$.status": 403
             },
             "captures": {},
             "contextRef": "42ded521-cfd9-5647-ae99-fa77b06d7084",
@@ -3502,6 +3548,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:child-assessments",
               "ev:request-assessment",
               "ev:request-claim",
@@ -3521,7 +3568,10 @@
           {
             "actingRoleRef": "71601a4b-caad-51f5-adf5-8a307f178c27",
             "asOf": "2026-09-01T09:00:00Z",
-            "assertions": {},
+            "assertions": {
+              "$.code": "auth.unauthenticated",
+              "$.status": 401
+            },
             "capabilityResults": {
               "role.claim-calculator.policy_rate": {
                 "ok": true,
@@ -3553,7 +3603,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -3622,6 +3673,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:child-assessments",
               "ev:request-assessment",
               "ev:request-claim",
@@ -3641,7 +3693,10 @@
           {
             "actingRoleRef": "71601a4b-caad-51f5-adf5-8a307f178c27",
             "asOf": "2026-09-02T09:00:00Z",
-            "assertions": {},
+            "assertions": {
+              "$.code": "auth.unauthenticated",
+              "$.status": 401
+            },
             "captures": {},
             "contextRef": "42ded521-cfd9-5647-ae99-fa77b06d7084",
             "dependencies": [
@@ -3729,6 +3784,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:child-assessments",
               "ev:request-assessment",
               "ev:request-claim",
@@ -3749,7 +3805,10 @@
             "actingRoleRef": "71601a4b-caad-51f5-adf5-8a307f178c27",
             "asOf": "2026-09-02T09:00:00Z",
             "assertions": {
-              "$.code": "input.forbiddenField"
+              "$.code": "input.forbiddenField",
+              "$.errors[0].code": "input.forbiddenField",
+              "$.errors[0].pointer": "/expired_at",
+              "$.status": 422
             },
             "captures": {},
             "contextRef": "42ded521-cfd9-5647-ae99-fa77b06d7084",
@@ -3835,6 +3894,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:child-assessments",
               "ev:request-assessment",
               "ev:request-claim",
@@ -3898,7 +3958,10 @@
           {
             "actingRoleRef": "71601a4b-caad-51f5-adf5-8a307f178c27",
             "asOf": "2026-09-02T09:00:00Z",
-            "assertions": {},
+            "assertions": {
+              "$.code": "auth.unauthenticated",
+              "$.status": 401
+            },
             "captures": {},
             "contextRef": "42ded521-cfd9-5647-ae99-fa77b06d7084",
             "dependencies": [
@@ -3921,7 +3984,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -3990,6 +4054,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:child-assessments",
               "ev:request-assessment",
               "ev:request-claim",
@@ -4054,7 +4119,8 @@
             "actingRoleRef": "71601a4b-caad-51f5-adf5-8a307f178c27",
             "asOf": "2026-09-02T09:00:00Z",
             "assertions": {
-              "$.code": "state.conflict"
+              "$.code": "state.conflict",
+              "$.status": 409
             },
             "captures": {},
             "contextRef": "42ded521-cfd9-5647-ae99-fa77b06d7084",
@@ -4138,6 +4204,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:child-assessments",
               "ev:request-assessment",
               "ev:request-claim",
@@ -4230,7 +4297,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -4244,7 +4312,8 @@
             "actingRoleRef": "71601a4b-caad-51f5-adf5-8a307f178c27",
             "asOf": "2026-09-02T10:00:00Z",
             "assertions": {
-              "$.code": "role.forbidden"
+              "$.code": "role.forbidden",
+              "$.status": 403
             },
             "captures": {},
             "contextRef": "42ded521-cfd9-5647-ae99-fa77b06d7084",
@@ -4333,6 +4402,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:child-assessments",
               "ev:request-assessment",
               "ev:request-claim",
@@ -4425,7 +4495,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -4438,7 +4509,10 @@
           {
             "actingRoleRef": "717fc96c-694d-5cd7-ae7a-323dfbc9049a",
             "asOf": "2026-09-02T10:00:00Z",
-            "assertions": {},
+            "assertions": {
+              "$.code": "auth.unauthenticated",
+              "$.status": 401
+            },
             "captures": {},
             "contextRef": "42ded521-cfd9-5647-ae99-fa77b06d7084",
             "dependencies": [
@@ -4531,6 +4605,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:child-assessments",
               "ev:request-assessment",
               "ev:request-claim",
@@ -4623,7 +4698,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -4637,7 +4713,10 @@
             "actingRoleRef": "717fc96c-694d-5cd7-ae7a-323dfbc9049a",
             "asOf": "2026-09-02T10:00:00Z",
             "assertions": {
-              "$.code": "input.invalid"
+              "$.code": "input.invalid",
+              "$.errors[0].code": "input.invalid",
+              "$.errors[0].pointer": "/accident_code",
+              "$.status": 422
             },
             "captures": {},
             "contextRef": "42ded521-cfd9-5647-ae99-fa77b06d7084",
@@ -4725,6 +4804,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:child-assessments",
               "ev:request-assessment",
               "ev:request-claim",
@@ -4817,7 +4897,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -4831,7 +4912,10 @@
             "actingRoleRef": "717fc96c-694d-5cd7-ae7a-323dfbc9049a",
             "asOf": "2026-09-02T10:00:00Z",
             "assertions": {
-              "$.code": "input.forbiddenField"
+              "$.code": "input.forbiddenField",
+              "$.errors[0].code": "input.forbiddenField",
+              "$.errors[0].pointer": "/confirmed_at",
+              "$.status": 422
             },
             "captures": {},
             "contextRef": "42ded521-cfd9-5647-ae99-fa77b06d7084",
@@ -4921,6 +5005,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:child-assessments",
               "ev:request-assessment",
               "ev:request-claim",
@@ -5013,7 +5098,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -5077,7 +5163,8 @@
             "actingRoleRef": "717fc96c-694d-5cd7-ae7a-323dfbc9049a",
             "asOf": "2026-09-02T11:00:00Z",
             "assertions": {
-              "$.code": "role.forbidden"
+              "$.code": "role.forbidden",
+              "$.status": 403
             },
             "captures": {},
             "contextRef": "42ded521-cfd9-5647-ae99-fa77b06d7084",
@@ -5164,6 +5251,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:child-assessments",
               "ev:request-assessment",
               "ev:request-claim",
@@ -5256,7 +5344,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -5319,7 +5408,10 @@
           {
             "actingRoleRef": "71601a4b-caad-51f5-adf5-8a307f178c27",
             "asOf": "2026-09-02T11:00:00Z",
-            "assertions": {},
+            "assertions": {
+              "$.code": "auth.unauthenticated",
+              "$.status": 401
+            },
             "captures": {},
             "contextRef": "42ded521-cfd9-5647-ae99-fa77b06d7084",
             "dependencies": [
@@ -5410,6 +5502,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:child-assessments",
               "ev:request-assessment",
               "ev:request-claim",
@@ -5502,7 +5595,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -5565,7 +5659,10 @@
           {
             "actingRoleRef": "717fc96c-694d-5cd7-ae7a-323dfbc9049a",
             "asOf": "2026-09-02T10:00:00Z",
-            "assertions": {},
+            "assertions": {
+              "$.code": "auth.unauthenticated",
+              "$.status": 401
+            },
             "captures": {},
             "contextRef": "42ded521-cfd9-5647-ae99-fa77b06d7084",
             "dependencies": [
@@ -5588,7 +5685,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": true,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -5657,6 +5755,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:child-assessments",
               "ev:request-assessment",
               "ev:request-claim",
@@ -5749,7 +5848,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -5813,7 +5913,10 @@
             "actingRoleRef": "71601a4b-caad-51f5-adf5-8a307f178c27",
             "asOf": "2026-09-02T11:00:00Z",
             "assertions": {
-              "$.code": "input.invalid"
+              "$.code": "input.invalid",
+              "$.errors[0].code": "input.invalid",
+              "$.errors[0].pointer": "/accident_code",
+              "$.status": 422
             },
             "captures": {},
             "contextRef": "42ded521-cfd9-5647-ae99-fa77b06d7084",
@@ -5898,6 +6001,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:child-assessments",
               "ev:request-assessment",
               "ev:request-claim",
@@ -5990,7 +6094,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -6054,7 +6159,10 @@
             "actingRoleRef": "71601a4b-caad-51f5-adf5-8a307f178c27",
             "asOf": "2026-09-02T11:00:00Z",
             "assertions": {
-              "$.code": "input.forbiddenField"
+              "$.code": "input.forbiddenField",
+              "$.errors[0].code": "input.forbiddenField",
+              "$.errors[0].pointer": "/expired_at",
+              "$.status": 422
             },
             "captures": {},
             "contextRef": "42ded521-cfd9-5647-ae99-fa77b06d7084",
@@ -6142,6 +6250,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:child-assessments",
               "ev:request-assessment",
               "ev:request-claim",
@@ -6234,7 +6343,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -6298,7 +6408,8 @@
             "actingRoleRef": "717fc96c-694d-5cd7-ae7a-323dfbc9049a",
             "asOf": "2026-09-02T10:00:00Z",
             "assertions": {
-              "$.code": "state.conflict"
+              "$.code": "state.conflict",
+              "$.status": 409
             },
             "captures": {},
             "contextRef": "42ded521-cfd9-5647-ae99-fa77b06d7084",
@@ -6387,6 +6498,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:child-assessments",
               "ev:request-assessment",
               "ev:request-claim",
@@ -6479,7 +6591,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -6590,7 +6703,10 @@
           {
             "actingRoleRef": "71601a4b-caad-51f5-adf5-8a307f178c27",
             "asOf": "2026-09-02T11:00:00Z",
-            "assertions": {},
+            "assertions": {
+              "$.code": "auth.unauthenticated",
+              "$.status": 401
+            },
             "captures": {},
             "contextRef": "42ded521-cfd9-5647-ae99-fa77b06d7084",
             "dependencies": [
@@ -6613,7 +6729,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -6682,6 +6799,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:child-assessments",
               "ev:request-assessment",
               "ev:request-claim",
@@ -6774,7 +6892,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -6886,7 +7005,8 @@
             "actingRoleRef": "71601a4b-caad-51f5-adf5-8a307f178c27",
             "asOf": "2026-09-02T11:00:00Z",
             "assertions": {
-              "$.code": "state.conflict"
+              "$.code": "state.conflict",
+              "$.status": 409
             },
             "captures": {},
             "contextRef": "42ded521-cfd9-5647-ae99-fa77b06d7084",
@@ -6973,6 +7093,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:child-assessments",
               "ev:request-assessment",
               "ev:request-claim",
@@ -7065,7 +7186,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -7205,7 +7327,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -7219,7 +7342,8 @@
             "actingRoleRef": "71601a4b-caad-51f5-adf5-8a307f178c27",
             "asOf": "2026-09-02T12:00:00Z",
             "assertions": {
-              "$.code": "role.forbidden"
+              "$.code": "role.forbidden",
+              "$.status": 403
             },
             "captures": {},
             "contextRef": "42ded521-cfd9-5647-ae99-fa77b06d7084",
@@ -7304,6 +7428,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:child-assessments",
               "ev:request-assessment",
               "ev:request-claim",
@@ -7396,7 +7521,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -7536,7 +7662,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -7549,7 +7676,10 @@
           {
             "actingRoleRef": "717fc96c-694d-5cd7-ae7a-323dfbc9049a",
             "asOf": "2026-09-02T12:00:00Z",
-            "assertions": {},
+            "assertions": {
+              "$.code": "auth.unauthenticated",
+              "$.status": 401
+            },
             "captures": {},
             "contextRef": "42ded521-cfd9-5647-ae99-fa77b06d7084",
             "dependencies": [
@@ -7639,6 +7769,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:child-assessments",
               "ev:request-assessment",
               "ev:request-claim",
@@ -7731,7 +7862,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -7871,7 +8003,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -7885,7 +8018,10 @@
             "actingRoleRef": "717fc96c-694d-5cd7-ae7a-323dfbc9049a",
             "asOf": "2026-09-02T12:00:00Z",
             "assertions": {
-              "$.code": "input.forbiddenField"
+              "$.code": "input.forbiddenField",
+              "$.errors[0].code": "input.forbiddenField",
+              "$.errors[0].pointer": "/confirmed_at",
+              "$.status": 422
             },
             "captures": {},
             "contextRef": "42ded521-cfd9-5647-ae99-fa77b06d7084",
@@ -7972,6 +8108,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:child-assessments",
               "ev:request-assessment",
               "ev:request-claim",
@@ -8064,7 +8201,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -8204,7 +8342,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -8262,7 +8401,8 @@
             "actingRoleRef": "717fc96c-694d-5cd7-ae7a-323dfbc9049a",
             "asOf": "2026-09-03T09:00:00Z",
             "assertions": {
-              "$.code": "role.forbidden"
+              "$.code": "role.forbidden",
+              "$.status": 403
             },
             "captures": {},
             "contextRef": "42ded521-cfd9-5647-ae99-fa77b06d7084",
@@ -8346,6 +8486,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:child-assessments",
               "ev:request-assessment",
               "ev:request-claim",
@@ -8438,7 +8579,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -8578,7 +8720,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -8635,7 +8778,10 @@
           {
             "actingRoleRef": "717fc96c-694d-5cd7-ae7a-323dfbc9049a",
             "asOf": "2026-09-02T12:00:00Z",
-            "assertions": {},
+            "assertions": {
+              "$.code": "auth.unauthenticated",
+              "$.status": 401
+            },
             "captures": {},
             "contextRef": "42ded521-cfd9-5647-ae99-fa77b06d7084",
             "dependencies": [
@@ -8659,7 +8805,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": true,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -8728,6 +8875,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:child-assessments",
               "ev:request-assessment",
               "ev:request-claim",
@@ -8820,7 +8968,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -8960,7 +9109,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -9017,7 +9167,10 @@
           {
             "actingRoleRef": "71601a4b-caad-51f5-adf5-8a307f178c27",
             "asOf": "2026-09-03T09:00:00Z",
-            "assertions": {},
+            "assertions": {
+              "$.code": "auth.unauthenticated",
+              "$.status": 401
+            },
             "captures": {},
             "contextRef": "42ded521-cfd9-5647-ae99-fa77b06d7084",
             "dependencies": [
@@ -9105,6 +9258,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:child-assessments",
               "ev:request-assessment",
               "ev:request-claim",
@@ -9197,7 +9351,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -9337,7 +9492,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -9395,7 +9551,10 @@
             "actingRoleRef": "71601a4b-caad-51f5-adf5-8a307f178c27",
             "asOf": "2026-09-03T09:00:00Z",
             "assertions": {
-              "$.code": "input.forbiddenField"
+              "$.code": "input.forbiddenField",
+              "$.errors[0].code": "input.forbiddenField",
+              "$.errors[0].pointer": "/expired_at",
+              "$.status": 422
             },
             "captures": {},
             "contextRef": "42ded521-cfd9-5647-ae99-fa77b06d7084",
@@ -9481,6 +9640,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:child-assessments",
               "ev:request-assessment",
               "ev:request-claim",
@@ -9573,7 +9733,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -9713,7 +9874,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -9771,7 +9933,8 @@
             "actingRoleRef": "717fc96c-694d-5cd7-ae7a-323dfbc9049a",
             "asOf": "2026-09-02T12:00:00Z",
             "assertions": {
-              "$.code": "state.conflict"
+              "$.code": "state.conflict",
+              "$.status": 409
             },
             "captures": {},
             "contextRef": "42ded521-cfd9-5647-ae99-fa77b06d7084",
@@ -9856,6 +10019,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:child-assessments",
               "ev:request-assessment",
               "ev:request-claim",
@@ -9948,7 +10112,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -10088,7 +10253,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -10189,7 +10355,10 @@
           {
             "actingRoleRef": "71601a4b-caad-51f5-adf5-8a307f178c27",
             "asOf": "2026-09-03T09:00:00Z",
-            "assertions": {},
+            "assertions": {
+              "$.code": "auth.unauthenticated",
+              "$.status": 401
+            },
             "captures": {},
             "contextRef": "42ded521-cfd9-5647-ae99-fa77b06d7084",
             "dependencies": [
@@ -10212,7 +10381,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -10281,6 +10451,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:child-assessments",
               "ev:request-assessment",
               "ev:request-claim",
@@ -10373,7 +10544,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -10513,7 +10685,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -10615,7 +10788,8 @@
             "actingRoleRef": "71601a4b-caad-51f5-adf5-8a307f178c27",
             "asOf": "2026-09-03T09:00:00Z",
             "assertions": {
-              "$.code": "state.conflict"
+              "$.code": "state.conflict",
+              "$.status": 409
             },
             "captures": {},
             "contextRef": "42ded521-cfd9-5647-ae99-fa77b06d7084",
@@ -10699,6 +10873,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:child-assessments",
               "ev:request-assessment",
               "ev:request-claim",
@@ -10791,7 +10966,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -10931,7 +11107,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -11061,7 +11238,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -11075,7 +11253,8 @@
             "actingRoleRef": "71601a4b-caad-51f5-adf5-8a307f178c27",
             "asOf": "2026-09-03T09:00:00Z",
             "assertions": {
-              "$.code": "role.forbidden"
+              "$.code": "role.forbidden",
+              "$.status": 403
             },
             "captures": {},
             "contextRef": "42ded521-cfd9-5647-ae99-fa77b06d7084",
@@ -11165,6 +11344,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:child-assessments",
               "ev:request-assessment",
               "ev:request-claim",
@@ -11257,7 +11437,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -11397,7 +11578,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -11527,7 +11709,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -11540,7 +11723,10 @@
           {
             "actingRoleRef": "717fc96c-694d-5cd7-ae7a-323dfbc9049a",
             "asOf": "2026-09-03T09:00:00Z",
-            "assertions": {},
+            "assertions": {
+              "$.code": "auth.unauthenticated",
+              "$.status": 401
+            },
             "captures": {},
             "contextRef": "42ded521-cfd9-5647-ae99-fa77b06d7084",
             "dependencies": [
@@ -11634,6 +11820,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:child-assessments",
               "ev:request-assessment",
               "ev:request-claim",
@@ -11726,7 +11913,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -11866,7 +12054,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -11996,7 +12185,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -12010,7 +12200,10 @@
             "actingRoleRef": "717fc96c-694d-5cd7-ae7a-323dfbc9049a",
             "asOf": "2026-09-03T09:00:00Z",
             "assertions": {
-              "$.code": "input.invalid"
+              "$.code": "input.invalid",
+              "$.errors[0].code": "input.invalid",
+              "$.errors[0].pointer": "/accident_code",
+              "$.status": 422
             },
             "captures": {},
             "contextRef": "42ded521-cfd9-5647-ae99-fa77b06d7084",
@@ -12099,6 +12292,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:child-assessments",
               "ev:request-assessment",
               "ev:request-claim",
@@ -12191,7 +12385,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -12331,7 +12526,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -12461,7 +12657,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -12475,7 +12672,10 @@
             "actingRoleRef": "717fc96c-694d-5cd7-ae7a-323dfbc9049a",
             "asOf": "2026-09-03T09:00:00Z",
             "assertions": {
-              "$.code": "input.forbiddenField"
+              "$.code": "input.forbiddenField",
+              "$.errors[0].code": "input.forbiddenField",
+              "$.errors[0].pointer": "/confirmed_at",
+              "$.status": 422
             },
             "captures": {},
             "contextRef": "42ded521-cfd9-5647-ae99-fa77b06d7084",
@@ -12566,6 +12766,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:child-assessments",
               "ev:request-assessment",
               "ev:request-claim",
@@ -12658,7 +12859,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -12798,7 +13000,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -12928,7 +13131,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -12993,7 +13197,10 @@
           {
             "actingRoleRef": "717fc96c-694d-5cd7-ae7a-323dfbc9049a",
             "asOf": "2026-09-03T09:00:00Z",
-            "assertions": {},
+            "assertions": {
+              "$.code": "auth.unauthenticated",
+              "$.status": 401
+            },
             "captures": {},
             "contextRef": "42ded521-cfd9-5647-ae99-fa77b06d7084",
             "dependencies": [
@@ -13016,7 +13223,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": true,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -13085,6 +13293,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:child-assessments",
               "ev:request-assessment",
               "ev:request-claim",
@@ -13177,7 +13386,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -13317,7 +13527,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -13447,7 +13658,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -13513,7 +13725,8 @@
             "actingRoleRef": "717fc96c-694d-5cd7-ae7a-323dfbc9049a",
             "asOf": "2026-09-03T09:00:00Z",
             "assertions": {
-              "$.code": "state.conflict"
+              "$.code": "state.conflict",
+              "$.status": 409
             },
             "captures": {},
             "contextRef": "42ded521-cfd9-5647-ae99-fa77b06d7084",
@@ -13603,6 +13816,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:child-assessments",
               "ev:request-assessment",
               "ev:request-claim",
@@ -13695,7 +13909,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -13835,7 +14050,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -13965,7 +14181,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -14055,6 +14272,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:child-assessments",
               "ev:child-claim",
               "ev:child-incident-registration",
@@ -14067,7 +14285,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -14081,7 +14300,8 @@
             "actingRoleRef": "71601a4b-caad-51f5-adf5-8a307f178c27",
             "asOf": "2026-09-04T09:00:00Z",
             "assertions": {
-              "$.code": "role.forbidden"
+              "$.code": "role.forbidden",
+              "$.status": 403
             },
             "captures": {},
             "contextRef": "42ded521-cfd9-5647-ae99-fa77b06d7084",
@@ -14166,6 +14386,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:child-assessments",
               "ev:request-assessment",
               "ev:request-claim",
@@ -14258,7 +14479,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -14398,7 +14620,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -14528,7 +14751,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -14618,6 +14842,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:child-assessments",
               "ev:child-claim",
               "ev:child-incident-registration",
@@ -14630,7 +14855,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -14643,7 +14869,10 @@
           {
             "actingRoleRef": "717fc96c-694d-5cd7-ae7a-323dfbc9049a",
             "asOf": "2026-09-04T09:00:00Z",
-            "assertions": {},
+            "assertions": {
+              "$.code": "auth.unauthenticated",
+              "$.status": 401
+            },
             "captures": {},
             "contextRef": "42ded521-cfd9-5647-ae99-fa77b06d7084",
             "dependencies": [
@@ -14732,6 +14961,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:child-assessments",
               "ev:request-assessment",
               "ev:request-claim",
@@ -14824,7 +15054,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -14964,7 +15195,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -15094,7 +15326,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -15184,6 +15417,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:child-assessments",
               "ev:child-claim",
               "ev:child-incident-registration",
@@ -15196,7 +15430,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -15210,7 +15445,10 @@
             "actingRoleRef": "717fc96c-694d-5cd7-ae7a-323dfbc9049a",
             "asOf": "2026-09-04T09:00:00Z",
             "assertions": {
-              "$.code": "input.forbiddenField"
+              "$.code": "input.forbiddenField",
+              "$.errors[0].code": "input.forbiddenField",
+              "$.errors[0].pointer": "/expired_at",
+              "$.status": 422
             },
             "captures": {},
             "contextRef": "42ded521-cfd9-5647-ae99-fa77b06d7084",
@@ -15297,6 +15535,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:child-assessments",
               "ev:request-assessment",
               "ev:request-claim",
@@ -15389,7 +15628,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -15529,7 +15769,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -15659,7 +15900,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -15749,6 +15991,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:child-assessments",
               "ev:child-claim",
               "ev:child-incident-registration",
@@ -15761,7 +16004,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -15819,7 +16063,10 @@
           {
             "actingRoleRef": "717fc96c-694d-5cd7-ae7a-323dfbc9049a",
             "asOf": "2026-09-04T09:00:00Z",
-            "assertions": {},
+            "assertions": {
+              "$.code": "auth.unauthenticated",
+              "$.status": 401
+            },
             "captures": {},
             "contextRef": "42ded521-cfd9-5647-ae99-fa77b06d7084",
             "dependencies": [
@@ -15842,7 +16089,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -15911,6 +16159,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:child-assessments",
               "ev:request-assessment",
               "ev:request-claim",
@@ -16003,7 +16252,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -16143,7 +16393,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -16273,7 +16524,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -16363,6 +16615,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:child-assessments",
               "ev:child-claim",
               "ev:child-incident-registration",
@@ -16375,7 +16628,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -16434,7 +16688,8 @@
             "actingRoleRef": "717fc96c-694d-5cd7-ae7a-323dfbc9049a",
             "asOf": "2026-09-04T09:00:00Z",
             "assertions": {
-              "$.code": "state.conflict"
+              "$.code": "state.conflict",
+              "$.status": 409
             },
             "captures": {},
             "contextRef": "42ded521-cfd9-5647-ae99-fa77b06d7084",
@@ -16519,6 +16774,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:child-assessments",
               "ev:request-assessment",
               "ev:request-claim",
@@ -16611,7 +16867,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -16751,7 +17008,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -16881,7 +17139,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -16971,6 +17230,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:child-assessments",
               "ev:child-claim",
               "ev:child-incident-registration",
@@ -16983,7 +17243,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -17070,7 +17331,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -17084,7 +17346,8 @@
             "actingRoleRef": "717fc96c-694d-5cd7-ae7a-323dfbc9049a",
             "asOf": "2026-09-04T09:00:00Z",
             "assertions": {
-              "$.code": "role.forbidden"
+              "$.code": "role.forbidden",
+              "$.status": 403
             },
             "captures": {},
             "contextRef": "42ded521-cfd9-5647-ae99-fa77b06d7084",
@@ -17174,6 +17437,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:child-assessments",
               "ev:request-assessment",
               "ev:request-claim",
@@ -17266,7 +17530,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -17406,7 +17671,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -17536,7 +17802,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -17626,6 +17893,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:child-assessments",
               "ev:child-claim",
               "ev:child-incident-registration",
@@ -17638,7 +17906,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -17725,7 +17994,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -17738,7 +18008,10 @@
           {
             "actingRoleRef": "71601a4b-caad-51f5-adf5-8a307f178c27",
             "asOf": "2026-09-04T09:00:00Z",
-            "assertions": {},
+            "assertions": {
+              "$.code": "auth.unauthenticated",
+              "$.status": 401
+            },
             "captures": {},
             "contextRef": "42ded521-cfd9-5647-ae99-fa77b06d7084",
             "dependencies": [
@@ -17829,6 +18102,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:child-assessments",
               "ev:request-assessment",
               "ev:request-claim",
@@ -17921,7 +18195,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -18061,7 +18336,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -18191,7 +18467,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -18281,6 +18558,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:child-assessments",
               "ev:child-claim",
               "ev:child-incident-registration",
@@ -18293,7 +18571,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -18380,7 +18659,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -18394,7 +18674,10 @@
             "actingRoleRef": "71601a4b-caad-51f5-adf5-8a307f178c27",
             "asOf": "2026-09-04T09:00:00Z",
             "assertions": {
-              "$.code": "input.invalid"
+              "$.code": "input.invalid",
+              "$.errors[0].code": "input.invalid",
+              "$.errors[0].pointer": "/accident_code",
+              "$.status": 422
             },
             "captures": {},
             "contextRef": "42ded521-cfd9-5647-ae99-fa77b06d7084",
@@ -18483,6 +18766,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:child-assessments",
               "ev:request-assessment",
               "ev:request-claim",
@@ -18575,7 +18859,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -18715,7 +19000,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -18845,7 +19131,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -18935,6 +19222,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:child-assessments",
               "ev:child-claim",
               "ev:child-incident-registration",
@@ -18947,7 +19235,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -19034,7 +19323,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -19048,7 +19338,10 @@
             "actingRoleRef": "71601a4b-caad-51f5-adf5-8a307f178c27",
             "asOf": "2026-09-04T09:00:00Z",
             "assertions": {
-              "$.code": "input.forbiddenField"
+              "$.code": "input.forbiddenField",
+              "$.errors[0].code": "input.forbiddenField",
+              "$.errors[0].pointer": "/confirmed_at",
+              "$.status": 422
             },
             "captures": {},
             "contextRef": "42ded521-cfd9-5647-ae99-fa77b06d7084",
@@ -19139,6 +19432,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:child-assessments",
               "ev:request-assessment",
               "ev:request-claim",
@@ -19231,7 +19525,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -19371,7 +19666,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -19501,7 +19797,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -19591,6 +19888,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:child-assessments",
               "ev:child-claim",
               "ev:child-incident-registration",
@@ -19603,7 +19901,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -19690,7 +19989,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -19754,7 +20054,8 @@
             "actingRoleRef": "717fc96c-694d-5cd7-ae7a-323dfbc9049a",
             "asOf": "2026-09-04T10:00:00Z",
             "assertions": {
-              "$.code": "role.forbidden"
+              "$.code": "role.forbidden",
+              "$.status": 403
             },
             "captures": {},
             "contextRef": "42ded521-cfd9-5647-ae99-fa77b06d7084",
@@ -19842,6 +20143,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:child-assessments",
               "ev:request-assessment",
               "ev:request-claim",
@@ -19934,7 +20236,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -20074,7 +20377,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -20204,7 +20508,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -20294,6 +20599,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:child-assessments",
               "ev:child-claim",
               "ev:child-incident-registration",
@@ -20306,7 +20612,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -20393,7 +20700,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -20456,7 +20764,10 @@
           {
             "actingRoleRef": "71601a4b-caad-51f5-adf5-8a307f178c27",
             "asOf": "2026-09-04T09:00:00Z",
-            "assertions": {},
+            "assertions": {
+              "$.code": "auth.unauthenticated",
+              "$.status": 401
+            },
             "captures": {},
             "contextRef": "42ded521-cfd9-5647-ae99-fa77b06d7084",
             "dependencies": [
@@ -20476,7 +20787,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": true,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -20545,6 +20857,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:child-assessments",
               "ev:request-assessment",
               "ev:request-claim",
@@ -20637,7 +20950,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -20777,7 +21091,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -20907,7 +21222,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -20997,6 +21313,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:child-assessments",
               "ev:child-claim",
               "ev:child-incident-registration",
@@ -21009,7 +21326,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -21096,7 +21414,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -21159,7 +21478,10 @@
           {
             "actingRoleRef": "71601a4b-caad-51f5-adf5-8a307f178c27",
             "asOf": "2026-09-04T10:00:00Z",
-            "assertions": {},
+            "assertions": {
+              "$.code": "auth.unauthenticated",
+              "$.status": 401
+            },
             "captures": {},
             "contextRef": "42ded521-cfd9-5647-ae99-fa77b06d7084",
             "dependencies": [
@@ -21251,6 +21573,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:child-assessments",
               "ev:request-assessment",
               "ev:request-claim",
@@ -21343,7 +21666,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -21483,7 +21807,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -21613,7 +21938,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -21703,6 +22029,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:child-assessments",
               "ev:child-claim",
               "ev:child-incident-registration",
@@ -21715,7 +22042,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -21802,7 +22130,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -21866,7 +22195,10 @@
             "actingRoleRef": "71601a4b-caad-51f5-adf5-8a307f178c27",
             "asOf": "2026-09-04T10:00:00Z",
             "assertions": {
-              "$.code": "input.invalid"
+              "$.code": "input.invalid",
+              "$.errors[0].code": "input.invalid",
+              "$.errors[0].pointer": "/reconsideration",
+              "$.status": 422
             },
             "captures": {},
             "contextRef": "42ded521-cfd9-5647-ae99-fa77b06d7084",
@@ -21952,6 +22284,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:child-assessments",
               "ev:request-assessment",
               "ev:request-claim",
@@ -22044,7 +22377,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -22184,7 +22518,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -22314,7 +22649,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -22404,6 +22740,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:child-assessments",
               "ev:child-claim",
               "ev:child-incident-registration",
@@ -22416,7 +22753,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -22503,7 +22841,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -22567,7 +22906,10 @@
             "actingRoleRef": "71601a4b-caad-51f5-adf5-8a307f178c27",
             "asOf": "2026-09-04T10:00:00Z",
             "assertions": {
-              "$.code": "input.forbiddenField"
+              "$.code": "input.forbiddenField",
+              "$.errors[0].code": "input.forbiddenField",
+              "$.errors[0].pointer": "/expired_at",
+              "$.status": 422
             },
             "captures": {},
             "contextRef": "42ded521-cfd9-5647-ae99-fa77b06d7084",
@@ -22656,6 +22998,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:child-assessments",
               "ev:request-assessment",
               "ev:request-claim",
@@ -22748,7 +23091,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -22888,7 +23232,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -23018,7 +23363,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -23108,6 +23454,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:child-assessments",
               "ev:child-claim",
               "ev:child-incident-registration",
@@ -23120,7 +23467,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -23207,7 +23555,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -23271,7 +23620,8 @@
             "actingRoleRef": "71601a4b-caad-51f5-adf5-8a307f178c27",
             "asOf": "2026-09-04T09:00:00Z",
             "assertions": {
-              "$.code": "state.conflict"
+              "$.code": "state.conflict",
+              "$.status": 409
             },
             "captures": {},
             "contextRef": "42ded521-cfd9-5647-ae99-fa77b06d7084",
@@ -23361,6 +23711,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:child-assessments",
               "ev:request-assessment",
               "ev:request-claim",
@@ -23453,7 +23804,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -23593,7 +23945,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -23723,7 +24076,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -23813,6 +24167,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:child-assessments",
               "ev:child-claim",
               "ev:child-incident-registration",
@@ -23825,7 +24180,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -23912,7 +24268,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -24024,7 +24381,10 @@
           {
             "actingRoleRef": "71601a4b-caad-51f5-adf5-8a307f178c27",
             "asOf": "2026-09-04T10:00:00Z",
-            "assertions": {},
+            "assertions": {
+              "$.code": "auth.unauthenticated",
+              "$.status": 401
+            },
             "captures": {},
             "contextRef": "42ded521-cfd9-5647-ae99-fa77b06d7084",
             "dependencies": [
@@ -24047,7 +24407,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -24116,6 +24477,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:child-assessments",
               "ev:request-assessment",
               "ev:request-claim",
@@ -24208,7 +24570,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -24348,7 +24711,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -24478,7 +24842,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -24568,6 +24933,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:child-assessments",
               "ev:child-claim",
               "ev:child-incident-registration",
@@ -24580,7 +24946,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -24667,7 +25034,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -24808,7 +25176,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -24822,7 +25191,8 @@
             "actingRoleRef": "71601a4b-caad-51f5-adf5-8a307f178c27",
             "asOf": "2026-09-05T09:00:00Z",
             "assertions": {
-              "$.code": "role.forbidden"
+              "$.code": "role.forbidden",
+              "$.status": 403
             },
             "captures": {},
             "contextRef": "42ded521-cfd9-5647-ae99-fa77b06d7084",
@@ -24910,6 +25280,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:child-assessments",
               "ev:request-assessment",
               "ev:request-claim",
@@ -25002,7 +25373,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -25142,7 +25514,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -25272,7 +25645,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -25362,6 +25736,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:child-assessments",
               "ev:child-claim",
               "ev:child-incident-registration",
@@ -25374,7 +25749,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -25461,7 +25837,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -25602,7 +25979,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -25615,7 +25993,10 @@
           {
             "actingRoleRef": "717fc96c-694d-5cd7-ae7a-323dfbc9049a",
             "asOf": "2026-09-05T09:00:00Z",
-            "assertions": {},
+            "assertions": {
+              "$.code": "auth.unauthenticated",
+              "$.status": 401
+            },
             "captures": {},
             "contextRef": "42ded521-cfd9-5647-ae99-fa77b06d7084",
             "dependencies": [
@@ -25707,6 +26088,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:child-assessments",
               "ev:request-assessment",
               "ev:request-claim",
@@ -25799,7 +26181,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -25939,7 +26322,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -26069,7 +26453,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -26159,6 +26544,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:child-assessments",
               "ev:child-claim",
               "ev:child-incident-registration",
@@ -26171,7 +26557,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -26258,7 +26645,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -26399,7 +26787,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -26413,7 +26802,10 @@
             "actingRoleRef": "717fc96c-694d-5cd7-ae7a-323dfbc9049a",
             "asOf": "2026-09-05T09:00:00Z",
             "assertions": {
-              "$.code": "input.invalid"
+              "$.code": "input.invalid",
+              "$.errors[0].code": "input.invalid",
+              "$.errors[0].pointer": "/approved",
+              "$.status": 422
             },
             "captures": {},
             "contextRef": "42ded521-cfd9-5647-ae99-fa77b06d7084",
@@ -26500,6 +26892,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:child-assessments",
               "ev:request-assessment",
               "ev:request-claim",
@@ -26592,7 +26985,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -26732,7 +27126,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -26862,7 +27257,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -26952,6 +27348,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:child-assessments",
               "ev:child-claim",
               "ev:child-incident-registration",
@@ -26964,7 +27361,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -27051,7 +27449,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -27192,7 +27591,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -27206,7 +27606,10 @@
             "actingRoleRef": "717fc96c-694d-5cd7-ae7a-323dfbc9049a",
             "asOf": "2026-09-05T09:00:00Z",
             "assertions": {
-              "$.code": "input.forbiddenField"
+              "$.code": "input.forbiddenField",
+              "$.errors[0].code": "input.forbiddenField",
+              "$.errors[0].pointer": "/amount_minor",
+              "$.status": 422
             },
             "captures": {},
             "contextRef": "42ded521-cfd9-5647-ae99-fa77b06d7084",
@@ -27295,6 +27698,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:child-assessments",
               "ev:request-assessment",
               "ev:request-claim",
@@ -27387,7 +27791,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -27527,7 +27932,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -27657,7 +28063,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -27747,6 +28154,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:child-assessments",
               "ev:child-claim",
               "ev:child-incident-registration",
@@ -27759,7 +28167,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -27846,7 +28255,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -27987,7 +28397,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -28051,7 +28462,10 @@
           {
             "actingRoleRef": "717fc96c-694d-5cd7-ae7a-323dfbc9049a",
             "asOf": "2026-09-05T09:00:00Z",
-            "assertions": {},
+            "assertions": {
+              "$.code": "auth.unauthenticated",
+              "$.status": 401
+            },
             "captures": {},
             "contextRef": "42ded521-cfd9-5647-ae99-fa77b06d7084",
             "dependencies": [
@@ -28074,7 +28488,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": true,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -28143,6 +28558,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:child-assessments",
               "ev:request-assessment",
               "ev:request-claim",
@@ -28235,7 +28651,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -28375,7 +28792,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -28505,7 +28923,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -28595,6 +29014,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:child-assessments",
               "ev:child-claim",
               "ev:child-incident-registration",
@@ -28607,7 +29027,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -28694,7 +29115,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -28835,7 +29257,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -28900,7 +29323,8 @@
             "actingRoleRef": "717fc96c-694d-5cd7-ae7a-323dfbc9049a",
             "asOf": "2026-09-05T09:00:00Z",
             "assertions": {
-              "$.code": "state.conflict"
+              "$.code": "state.conflict",
+              "$.status": 409
             },
             "captures": {},
             "contextRef": "42ded521-cfd9-5647-ae99-fa77b06d7084",
@@ -28988,6 +29412,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:child-assessments",
               "ev:request-assessment",
               "ev:request-claim",
@@ -29080,7 +29505,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -29220,7 +29646,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -29350,7 +29777,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -29440,6 +29868,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:child-assessments",
               "ev:child-claim",
               "ev:child-incident-registration",
@@ -29452,7 +29881,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -29539,7 +29969,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -29680,7 +30111,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -29773,7 +30205,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": true,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -29787,7 +30220,8 @@
             "actingRoleRef": "717fc96c-694d-5cd7-ae7a-323dfbc9049a",
             "asOf": "2026-09-06T09:00:00Z",
             "assertions": {
-              "$.code": "role.forbidden"
+              "$.code": "role.forbidden",
+              "$.status": 403
             },
             "captures": {},
             "contextRef": "42ded521-cfd9-5647-ae99-fa77b06d7084",
@@ -29873,6 +30307,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:child-assessments",
               "ev:request-assessment",
               "ev:request-claim",
@@ -29965,7 +30400,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -30105,7 +30541,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -30235,7 +30672,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -30325,6 +30763,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:child-assessments",
               "ev:child-claim",
               "ev:child-incident-registration",
@@ -30337,7 +30776,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -30424,7 +30864,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -30565,7 +31006,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -30658,7 +31100,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": true,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -30671,7 +31114,10 @@
           {
             "actingRoleRef": "71601a4b-caad-51f5-adf5-8a307f178c27",
             "asOf": "2026-09-06T09:00:00Z",
-            "assertions": {},
+            "assertions": {
+              "$.code": "auth.unauthenticated",
+              "$.status": 401
+            },
             "captures": {},
             "contextRef": "42ded521-cfd9-5647-ae99-fa77b06d7084",
             "dependencies": [
@@ -30761,6 +31207,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:child-assessments",
               "ev:request-assessment",
               "ev:request-claim",
@@ -30853,7 +31300,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -30993,7 +31441,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -31123,7 +31572,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -31213,6 +31663,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:child-assessments",
               "ev:child-claim",
               "ev:child-incident-registration",
@@ -31225,7 +31676,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -31312,7 +31764,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -31453,7 +31906,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -31546,7 +32000,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": true,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -31560,7 +32015,10 @@
             "actingRoleRef": "71601a4b-caad-51f5-adf5-8a307f178c27",
             "asOf": "2026-09-06T09:00:00Z",
             "assertions": {
-              "$.code": "input.forbiddenField"
+              "$.code": "input.forbiddenField",
+              "$.errors[0].code": "input.forbiddenField",
+              "$.errors[0].pointer": "/expired_at",
+              "$.status": 422
             },
             "captures": {},
             "contextRef": "42ded521-cfd9-5647-ae99-fa77b06d7084",
@@ -31648,6 +32106,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:child-assessments",
               "ev:request-assessment",
               "ev:request-claim",
@@ -31740,7 +32199,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -31880,7 +32340,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -32010,7 +32471,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -32100,6 +32562,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:child-assessments",
               "ev:child-claim",
               "ev:child-incident-registration",
@@ -32112,7 +32575,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -32199,7 +32663,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -32340,7 +32805,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -32433,7 +32899,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": true,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -32492,7 +32959,10 @@
           {
             "actingRoleRef": "71601a4b-caad-51f5-adf5-8a307f178c27",
             "asOf": "2026-09-06T09:00:00Z",
-            "assertions": {},
+            "assertions": {
+              "$.code": "auth.unauthenticated",
+              "$.status": 401
+            },
             "captures": {},
             "contextRef": "42ded521-cfd9-5647-ae99-fa77b06d7084",
             "dependencies": [
@@ -32515,7 +32985,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -32584,6 +33055,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:child-assessments",
               "ev:request-assessment",
               "ev:request-claim",
@@ -32676,7 +33148,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -32816,7 +33289,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -32946,7 +33420,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -33036,6 +33511,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:child-assessments",
               "ev:child-claim",
               "ev:child-incident-registration",
@@ -33048,7 +33524,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -33135,7 +33612,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -33276,7 +33754,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -33369,7 +33848,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": true,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -33429,7 +33909,8 @@
             "actingRoleRef": "71601a4b-caad-51f5-adf5-8a307f178c27",
             "asOf": "2026-09-06T09:00:00Z",
             "assertions": {
-              "$.code": "state.conflict"
+              "$.code": "state.conflict",
+              "$.status": 409
             },
             "captures": {},
             "contextRef": "42ded521-cfd9-5647-ae99-fa77b06d7084",
@@ -33515,6 +33996,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:child-assessments",
               "ev:request-assessment",
               "ev:request-claim",
@@ -33607,7 +34089,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -33747,7 +34230,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -33877,7 +34361,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -33967,6 +34452,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:child-assessments",
               "ev:child-claim",
               "ev:child-incident-registration",
@@ -33979,7 +34465,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -34066,7 +34553,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -34207,7 +34695,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -34300,7 +34789,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": true,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -34388,7 +34878,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -34402,7 +34893,8 @@
             "actingRoleRef": "71601a4b-caad-51f5-adf5-8a307f178c27",
             "asOf": "2026-09-06T10:00:00Z",
             "assertions": {
-              "$.code": "role.forbidden"
+              "$.code": "role.forbidden",
+              "$.status": 403
             },
             "captures": {},
             "contextRef": "42ded521-cfd9-5647-ae99-fa77b06d7084",
@@ -34489,6 +34981,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:child-assessments",
               "ev:request-assessment",
               "ev:request-claim",
@@ -34581,7 +35074,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -34721,7 +35215,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -34851,7 +35346,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -34941,6 +35437,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:child-assessments",
               "ev:child-claim",
               "ev:child-incident-registration",
@@ -34953,7 +35450,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -35040,7 +35538,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -35181,7 +35680,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -35274,7 +35774,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": true,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -35362,7 +35863,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -35375,7 +35877,10 @@
           {
             "actingRoleRef": "717fc96c-694d-5cd7-ae7a-323dfbc9049a",
             "asOf": "2026-09-06T10:00:00Z",
-            "assertions": {},
+            "assertions": {
+              "$.code": "auth.unauthenticated",
+              "$.status": 401
+            },
             "captures": {},
             "contextRef": "42ded521-cfd9-5647-ae99-fa77b06d7084",
             "dependencies": [
@@ -35463,6 +35968,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:child-assessments",
               "ev:request-assessment",
               "ev:request-claim",
@@ -35555,7 +36061,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -35695,7 +36202,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -35825,7 +36333,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -35915,6 +36424,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:child-assessments",
               "ev:child-claim",
               "ev:child-incident-registration",
@@ -35927,7 +36437,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -36014,7 +36525,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -36155,7 +36667,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -36248,7 +36761,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": true,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -36336,7 +36850,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -36350,7 +36865,10 @@
             "actingRoleRef": "717fc96c-694d-5cd7-ae7a-323dfbc9049a",
             "asOf": "2026-09-06T10:00:00Z",
             "assertions": {
-              "$.code": "input.invalid"
+              "$.code": "input.invalid",
+              "$.errors[0].code": "input.invalid",
+              "$.errors[0].pointer": "/transfer_ref",
+              "$.status": 422
             },
             "captures": {},
             "contextRef": "42ded521-cfd9-5647-ae99-fa77b06d7084",
@@ -36435,6 +36953,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:child-assessments",
               "ev:request-assessment",
               "ev:request-claim",
@@ -36527,7 +37046,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -36667,7 +37187,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -36797,7 +37318,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -36887,6 +37409,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:child-assessments",
               "ev:child-claim",
               "ev:child-incident-registration",
@@ -36899,7 +37422,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -36986,7 +37510,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -37127,7 +37652,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -37220,7 +37746,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": true,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -37308,7 +37835,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -37322,7 +37850,10 @@
             "actingRoleRef": "717fc96c-694d-5cd7-ae7a-323dfbc9049a",
             "asOf": "2026-09-06T10:00:00Z",
             "assertions": {
-              "$.code": "input.forbiddenField"
+              "$.code": "input.forbiddenField",
+              "$.errors[0].code": "input.forbiddenField",
+              "$.errors[0].pointer": "/paid_minor",
+              "$.status": 422
             },
             "captures": {},
             "contextRef": "42ded521-cfd9-5647-ae99-fa77b06d7084",
@@ -37410,6 +37941,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:child-assessments",
               "ev:request-assessment",
               "ev:request-claim",
@@ -37502,7 +38034,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -37642,7 +38175,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -37772,7 +38306,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -37862,6 +38397,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:child-assessments",
               "ev:child-claim",
               "ev:child-incident-registration",
@@ -37874,7 +38410,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -37961,7 +38498,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -38102,7 +38640,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -38195,7 +38734,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": true,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -38283,7 +38823,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -38340,7 +38881,10 @@
           {
             "actingRoleRef": "717fc96c-694d-5cd7-ae7a-323dfbc9049a",
             "asOf": "2026-09-06T10:00:00Z",
-            "assertions": {},
+            "assertions": {
+              "$.code": "auth.unauthenticated",
+              "$.status": 401
+            },
             "captures": {},
             "contextRef": "42ded521-cfd9-5647-ae99-fa77b06d7084",
             "dependencies": [
@@ -38360,7 +38904,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": true,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -38429,6 +38974,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:child-assessments",
               "ev:request-assessment",
               "ev:request-claim",
@@ -38521,7 +39067,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -38661,7 +39208,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -38791,7 +39339,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -38881,6 +39430,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:child-assessments",
               "ev:child-claim",
               "ev:child-incident-registration",
@@ -38893,7 +39443,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -38980,7 +39531,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -39121,7 +39673,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -39214,7 +39767,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": true,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -39302,7 +39856,8 @@
                 "cacheControl": "private, no-cache",
                 "supportsEtag": false,
                 "vary": [
-                  "Accept"
+                  "Accept",
+                  "Authorization"
                 ]
               },
               "method": "GET",
@@ -39360,7 +39915,8 @@
             "actingRoleRef": "717fc96c-694d-5cd7-ae7a-323dfbc9049a",
             "asOf": "2026-09-06T10:00:00Z",
             "assertions": {
-              "$.code": "state.conflict"
+              "$.code": "state.conflict",
+              "$.status": 409
             },
             "captures": {},
             "contextRef": "42ded521-cfd9-5647-ae99-fa77b06d7084",
@@ -39666,6 +40222,9 @@
                 ]
               },
               "properties": {
+                "collection": {
+                  "$ref": "#/components/schemas/HALLink"
+                },
                 "curies": {
                   "items": {
                     "additionalProperties": false,
@@ -39708,6 +40267,12 @@
                   "type": "array"
                 },
                 "self": {
+                  "$ref": "#/components/schemas/HALLink"
+                },
+                "start": {
+                  "$ref": "#/components/schemas/HALLink"
+                },
+                "status": {
                   "$ref": "#/components/schemas/HALLink"
                 }
               },
@@ -39794,6 +40359,9 @@
                 ]
               },
               "properties": {
+                "collection": {
+                  "$ref": "#/components/schemas/HALLink"
+                },
                 "curies": {
                   "items": {
                     "additionalProperties": false,
@@ -39837,6 +40405,12 @@
                 },
                 "self": {
                   "$ref": "#/components/schemas/HALLink"
+                },
+                "start": {
+                  "$ref": "#/components/schemas/HALLink"
+                },
+                "status": {
+                  "$ref": "#/components/schemas/HALLink"
                 }
               },
               "required": [
@@ -39852,19 +40426,11 @@
             "$ref": "#/components/schemas/HALLinks"
           },
           "amount_minor": {
-            "anyOf": [
-              {
-                "maximum": 9007199254740991,
-                "minimum": -9007199254740991,
-                "type": "integer"
-              },
-              {
-                "pattern": "^(?:0|-?[1-9][0-9]*)$",
-                "type": "string"
-              }
-            ],
             "description": "核准赔付（分）",
-            "readOnly": true
+            "maximum": 9007199254740991,
+            "minimum": -9007199254740991,
+            "readOnly": true,
+            "type": "integer"
           },
           "approved": {
             "description": "是否批准",
@@ -39948,6 +40514,9 @@
                 ]
               },
               "properties": {
+                "collection": {
+                  "$ref": "#/components/schemas/HALLink"
+                },
                 "curies": {
                   "items": {
                     "additionalProperties": false,
@@ -39990,6 +40559,12 @@
                   "type": "array"
                 },
                 "self": {
+                  "$ref": "#/components/schemas/HALLink"
+                },
+                "start": {
+                  "$ref": "#/components/schemas/HALLink"
+                },
+                "status": {
                   "$ref": "#/components/schemas/HALLink"
                 }
               },
@@ -40091,6 +40666,9 @@
                 ]
               },
               "properties": {
+                "collection": {
+                  "$ref": "#/components/schemas/HALLink"
+                },
                 "curies": {
                   "items": {
                     "additionalProperties": false,
@@ -40134,6 +40712,12 @@
                 },
                 "self": {
                   "$ref": "#/components/schemas/HALLink"
+                },
+                "start": {
+                  "$ref": "#/components/schemas/HALLink"
+                },
+                "status": {
+                  "$ref": "#/components/schemas/HALLink"
                 }
               },
               "required": [
@@ -40164,18 +40748,10 @@
             "type": "string"
           },
           "invoice_minor": {
-            "anyOf": [
-              {
-                "maximum": 9007199254740991,
-                "minimum": -9007199254740991,
-                "type": "integer"
-              },
-              {
-                "pattern": "^(?:0|-?[1-9][0-9]*)$",
-                "type": "string"
-              }
-            ],
-            "description": "票据核定金额（分）"
+            "description": "票据核定金额（分）",
+            "maximum": 9007199254740991,
+            "minimum": -9007199254740991,
+            "type": "integer"
           },
           "issuer": {
             "description": "维修票据出具方",
@@ -40249,6 +40825,9 @@
                 ]
               },
               "properties": {
+                "collection": {
+                  "$ref": "#/components/schemas/HALLink"
+                },
                 "curies": {
                   "items": {
                     "additionalProperties": false,
@@ -40292,6 +40871,12 @@
                 },
                 "self": {
                   "$ref": "#/components/schemas/HALLink"
+                },
+                "start": {
+                  "$ref": "#/components/schemas/HALLink"
+                },
+                "status": {
+                  "$ref": "#/components/schemas/HALLink"
                 }
               },
               "required": [
@@ -40326,18 +40911,10 @@
             "type": "string"
           },
           "loss_minor": {
-            "anyOf": [
-              {
-                "maximum": 9007199254740991,
-                "minimum": -9007199254740991,
-                "type": "integer"
-              },
-              {
-                "pattern": "^(?:0|-?[1-9][0-9]*)$",
-                "type": "string"
-              }
-            ],
-            "description": "核定损失（分）"
+            "description": "核定损失（分）",
+            "maximum": 9007199254740991,
+            "minimum": -9007199254740991,
+            "type": "integer"
           },
           "proof_ref": {
             "description": "外部材料编号",
@@ -40407,6 +40984,9 @@
                 ]
               },
               "properties": {
+                "collection": {
+                  "$ref": "#/components/schemas/HALLink"
+                },
                 "curies": {
                   "items": {
                     "additionalProperties": false,
@@ -40450,6 +41030,12 @@
                 },
                 "self": {
                   "$ref": "#/components/schemas/HALLink"
+                },
+                "start": {
+                  "$ref": "#/components/schemas/HALLink"
+                },
+                "status": {
+                  "$ref": "#/components/schemas/HALLink"
                 }
               },
               "required": [
@@ -40476,19 +41062,11 @@
             "type": "string"
           },
           "paid_minor": {
-            "anyOf": [
-              {
-                "maximum": 9007199254740991,
-                "minimum": -9007199254740991,
-                "type": "integer"
-              },
-              {
-                "pattern": "^(?:0|-?[1-9][0-9]*)$",
-                "type": "string"
-              }
-            ],
             "description": "实际赔付（分）",
-            "readOnly": true
+            "maximum": 9007199254740991,
+            "minimum": -9007199254740991,
+            "readOnly": true,
+            "type": "integer"
           },
           "transfer_ref": {
             "description": "打款流水号",
@@ -40556,6 +41134,9 @@
                 ]
               },
               "properties": {
+                "collection": {
+                  "$ref": "#/components/schemas/HALLink"
+                },
                 "curies": {
                   "items": {
                     "additionalProperties": false,
@@ -40599,6 +41180,12 @@
                 },
                 "self": {
                   "$ref": "#/components/schemas/HALLink"
+                },
+                "start": {
+                  "$ref": "#/components/schemas/HALLink"
+                },
+                "status": {
+                  "$ref": "#/components/schemas/HALLink"
                 }
               },
               "required": [
@@ -40614,33 +41201,17 @@
             "$ref": "#/components/schemas/HALLinks"
           },
           "coverage_percent": {
-            "anyOf": [
-              {
-                "maximum": 9007199254740991,
-                "minimum": -9007199254740991,
-                "type": "integer"
-              },
-              {
-                "pattern": "^(?:0|-?[1-9][0-9]*)$",
-                "type": "string"
-              }
-            ],
             "description": "赔付比例（百分数）",
-            "readOnly": true
+            "maximum": 9007199254740991,
+            "minimum": -9007199254740991,
+            "readOnly": true,
+            "type": "integer"
           },
           "deductible_minor": {
-            "anyOf": [
-              {
-                "maximum": 9007199254740991,
-                "minimum": -9007199254740991,
-                "type": "integer"
-              },
-              {
-                "pattern": "^(?:0|-?[1-9][0-9]*)$",
-                "type": "string"
-              }
-            ],
-            "description": "免赔额（分）"
+            "description": "免赔额（分）",
+            "maximum": 9007199254740991,
+            "minimum": -9007199254740991,
+            "type": "integer"
           },
           "id": {
             "description": "凭证编号",
@@ -40648,18 +41219,10 @@
             "type": "string"
           },
           "limit_minor": {
-            "anyOf": [
-              {
-                "maximum": 9007199254740991,
-                "minimum": -9007199254740991,
-                "type": "integer"
-              },
-              {
-                "pattern": "^(?:0|-?[1-9][0-9]*)$",
-                "type": "string"
-              }
-            ],
-            "description": "本次赔付上限（分）"
+            "description": "本次赔付上限（分）",
+            "maximum": 9007199254740991,
+            "minimum": -9007199254740991,
+            "type": "integer"
           },
           "product": {
             "description": "险种代码",
@@ -40735,6 +41298,9 @@
                 ]
               },
               "properties": {
+                "collection": {
+                  "$ref": "#/components/schemas/HALLink"
+                },
                 "curies": {
                   "items": {
                     "additionalProperties": false,
@@ -40777,6 +41343,12 @@
                   "type": "array"
                 },
                 "self": {
+                  "$ref": "#/components/schemas/HALLink"
+                },
+                "start": {
+                  "$ref": "#/components/schemas/HALLink"
+                },
+                "status": {
                   "$ref": "#/components/schemas/HALLink"
                 }
               },
@@ -40884,6 +41456,9 @@
                 ]
               },
               "properties": {
+                "collection": {
+                  "$ref": "#/components/schemas/HALLink"
+                },
                 "curies": {
                   "items": {
                     "additionalProperties": false,
@@ -40926,6 +41501,12 @@
                   "type": "array"
                 },
                 "self": {
+                  "$ref": "#/components/schemas/HALLink"
+                },
+                "start": {
+                  "$ref": "#/components/schemas/HALLink"
+                },
+                "status": {
                   "$ref": "#/components/schemas/HALLink"
                 }
               },
@@ -41033,6 +41614,9 @@
                 ]
               },
               "properties": {
+                "collection": {
+                  "$ref": "#/components/schemas/HALLink"
+                },
                 "curies": {
                   "items": {
                     "additionalProperties": false,
@@ -41075,6 +41659,12 @@
                   "type": "array"
                 },
                 "self": {
+                  "$ref": "#/components/schemas/HALLink"
+                },
+                "start": {
+                  "$ref": "#/components/schemas/HALLink"
+                },
+                "status": {
                   "$ref": "#/components/schemas/HALLink"
                 }
               },
@@ -41177,6 +41767,9 @@
                 ]
               },
               "properties": {
+                "collection": {
+                  "$ref": "#/components/schemas/HALLink"
+                },
                 "curies": {
                   "items": {
                     "additionalProperties": false,
@@ -41219,6 +41812,12 @@
                   "type": "array"
                 },
                 "self": {
+                  "$ref": "#/components/schemas/HALLink"
+                },
+                "start": {
+                  "$ref": "#/components/schemas/HALLink"
+                },
+                "status": {
                   "$ref": "#/components/schemas/HALLink"
                 }
               },
@@ -41321,6 +41920,9 @@
                 ]
               },
               "properties": {
+                "collection": {
+                  "$ref": "#/components/schemas/HALLink"
+                },
                 "curies": {
                   "items": {
                     "additionalProperties": false,
@@ -41363,6 +41965,12 @@
                   "type": "array"
                 },
                 "self": {
+                  "$ref": "#/components/schemas/HALLink"
+                },
+                "start": {
+                  "$ref": "#/components/schemas/HALLink"
+                },
+                "status": {
                   "$ref": "#/components/schemas/HALLink"
                 }
               },
@@ -41465,6 +42073,9 @@
                 ]
               },
               "properties": {
+                "collection": {
+                  "$ref": "#/components/schemas/HALLink"
+                },
                 "curies": {
                   "items": {
                     "additionalProperties": false,
@@ -41507,6 +42118,12 @@
                   "type": "array"
                 },
                 "self": {
+                  "$ref": "#/components/schemas/HALLink"
+                },
+                "start": {
+                  "$ref": "#/components/schemas/HALLink"
+                },
+                "status": {
                   "$ref": "#/components/schemas/HALLink"
                 }
               },

@@ -16,6 +16,9 @@
             "self": {
               "href": "/assessments/{assessmentId}",
               "templated": true
+            },
+            "start": {
+              "href": "/"
             }
           },
           "expired_at": "2026-09-05T10:00:00Z",
@@ -33,11 +36,28 @@
           "templated": true
         }
       ],
+      "first": {
+        "href": "/coverages/{contractId}/assessments?offset=0&limit=20",
+        "templated": true
+      },
+      "last": {
+        "href": "/coverages/{contractId}/assessments?offset=0&limit=20",
+        "templated": true
+      },
+      "search": {
+        "href": "/coverages/{contractId}/assessments{?offset,limit}",
+        "templated": true
+      },
       "self": {
         "href": "/coverages/{contractId}/assessments",
         "templated": true
+      },
+      "start": {
+        "href": "/"
       }
     },
+    "limit": 20,
+    "offset": 0,
     "total": 1
   }
 }

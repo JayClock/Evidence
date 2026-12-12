@@ -80,7 +80,8 @@
             },
             "requiredLinkRels": [
               "self",
-              "curies"
+              "curies",
+              "collection"
             ],
             "forbiddenLinkRels": [
               "ev:propose-freight-quote"
@@ -133,6 +134,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:propose-freight-quote"
             ],
             "roleRef": "f73c533f-d10a-5c68-a6f0-5ff04dbe1276"
@@ -292,7 +294,8 @@
             },
             "requiredLinkRels": [
               "self",
-              "curies"
+              "curies",
+              "collection"
             ],
             "forbiddenLinkRels": [
               "ev:propose-freight-quote"
@@ -345,6 +348,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:propose-freight-quote"
             ],
             "roleRef": "f73c533f-d10a-5c68-a6f0-5ff04dbe1276"
@@ -1553,7 +1557,8 @@
             },
             "requiredLinkRels": [
               "self",
-              "curies"
+              "curies",
+              "collection"
             ],
             "forbiddenLinkRels": [
               "ev:propose-freight-quote"
@@ -1606,6 +1611,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:propose-freight-quote"
             ],
             "roleRef": "f73c533f-d10a-5c68-a6f0-5ff04dbe1276"
@@ -2814,7 +2820,8 @@
             },
             "requiredLinkRels": [
               "self",
-              "curies"
+              "curies",
+              "collection"
             ],
             "forbiddenLinkRels": [
               "ev:propose-freight-quote"
@@ -2867,6 +2874,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:propose-freight-quote"
             ],
             "roleRef": "f73c533f-d10a-5c68-a6f0-5ff04dbe1276"
@@ -4072,6 +4080,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:upstream",
               "ev:request-invoice"
             ],
@@ -4126,6 +4135,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:upstream",
               "ev:request-freight-payment"
             ],
@@ -4598,7 +4608,8 @@
             },
             "requiredLinkRels": [
               "self",
-              "curies"
+              "curies",
+              "collection"
             ],
             "forbiddenLinkRels": [
               "ev:propose-freight-quote"
@@ -4651,6 +4662,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:propose-freight-quote"
             ],
             "roleRef": "f73c533f-d10a-5c68-a6f0-5ff04dbe1276"
@@ -5856,6 +5868,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:upstream",
               "ev:request-invoice"
             ],
@@ -5910,6 +5923,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:upstream",
               "ev:request-freight-payment"
             ],
@@ -6382,7 +6396,8 @@
             },
             "requiredLinkRels": [
               "self",
-              "curies"
+              "curies",
+              "collection"
             ],
             "forbiddenLinkRels": [
               "ev:propose-freight-quote"
@@ -6435,6 +6450,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:propose-freight-quote"
             ],
             "roleRef": "f73c533f-d10a-5c68-a6f0-5ff04dbe1276"
@@ -7640,6 +7656,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:upstream",
               "ev:request-invoice"
             ],
@@ -7694,6 +7711,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:upstream",
               "ev:request-freight-payment"
             ],
@@ -8144,6 +8162,9 @@
             },
             {
               "condition": "$response.body#/code == \"role.forbidden\""
+            },
+            {
+              "condition": "$response.body#/status == 403"
             }
           ],
           "x-evidence-navigation": {
@@ -8152,7 +8173,8 @@
           },
           "x-evidence-checks": {
             "assertions": {
-              "$.code": "role.forbidden"
+              "$.code": "role.forbidden",
+              "$.status": 403
             },
             "requiredLinkRels": [],
             "roleRef": "f73c533f-d10a-5c68-a6f0-5ff04dbe1276"
@@ -8197,6 +8219,12 @@
           "successCriteria": [
             {
               "condition": "$statusCode == 401"
+            },
+            {
+              "condition": "$response.body#/code == \"auth.unauthenticated\""
+            },
+            {
+              "condition": "$response.body#/status == 401"
             }
           ],
           "x-evidence-navigation": {
@@ -8204,7 +8232,10 @@
             "path": "/load-offers"
           },
           "x-evidence-checks": {
-            "assertions": {},
+            "assertions": {
+              "$.code": "auth.unauthenticated",
+              "$.status": 401
+            },
             "requiredLinkRels": [],
             "forbiddenLinkRels": [
               "ev:propose-freight-quote"
@@ -8259,6 +8290,15 @@
             },
             {
               "condition": "$response.body#/code == \"input.invalid\""
+            },
+            {
+              "condition": "$response.body#/errors/0/code == \"input.invalid\""
+            },
+            {
+              "condition": "$response.body#/errors/0/pointer == \"/destination\""
+            },
+            {
+              "condition": "$response.body#/status == 422"
             }
           ],
           "x-evidence-navigation": {
@@ -8267,7 +8307,10 @@
           },
           "x-evidence-checks": {
             "assertions": {
-              "$.code": "input.invalid"
+              "$.code": "input.invalid",
+              "$.errors[0].code": "input.invalid",
+              "$.errors[0].pointer": "/destination",
+              "$.status": 422
             },
             "requiredLinkRels": [],
             "roleRef": "9bfdd829-3221-5ac9-9792-868e13a5c3c5"
@@ -8321,6 +8364,15 @@
             },
             {
               "condition": "$response.body#/code == \"input.forbiddenField\""
+            },
+            {
+              "condition": "$response.body#/errors/0/code == \"input.forbiddenField\""
+            },
+            {
+              "condition": "$response.body#/errors/0/pointer == \"/expired_at\""
+            },
+            {
+              "condition": "$response.body#/status == 422"
             }
           ],
           "x-evidence-navigation": {
@@ -8329,7 +8381,10 @@
           },
           "x-evidence-checks": {
             "assertions": {
-              "$.code": "input.forbiddenField"
+              "$.code": "input.forbiddenField",
+              "$.errors[0].code": "input.forbiddenField",
+              "$.errors[0].pointer": "/expired_at",
+              "$.status": 422
             },
             "requiredLinkRels": [],
             "roleRef": "9bfdd829-3221-5ac9-9792-868e13a5c3c5"
@@ -8410,7 +8465,8 @@
             },
             "requiredLinkRels": [
               "self",
-              "curies"
+              "curies",
+              "collection"
             ],
             "forbiddenLinkRels": [
               "ev:propose-freight-quote"
@@ -8441,6 +8497,12 @@
           "successCriteria": [
             {
               "condition": "$statusCode == 401"
+            },
+            {
+              "condition": "$response.body#/code == \"auth.unauthenticated\""
+            },
+            {
+              "condition": "$response.body#/status == 401"
             }
           ],
           "x-evidence-navigation": {
@@ -8449,7 +8511,10 @@
             "fromStepId": "step-1"
           },
           "x-evidence-checks": {
-            "assertions": {},
+            "assertions": {
+              "$.code": "auth.unauthenticated",
+              "$.status": 401
+            },
             "requiredLinkRels": [],
             "forbiddenLinkRels": [
               "ev:propose-freight-quote"
@@ -8533,7 +8598,8 @@
             },
             "requiredLinkRels": [
               "self",
-              "curies"
+              "curies",
+              "collection"
             ],
             "forbiddenLinkRels": [
               "ev:propose-freight-quote"
@@ -8586,6 +8652,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:propose-freight-quote"
             ],
             "roleRef": "f73c533f-d10a-5c68-a6f0-5ff04dbe1276"
@@ -8635,6 +8702,9 @@
             },
             {
               "condition": "$response.body#/code == \"role.forbidden\""
+            },
+            {
+              "condition": "$response.body#/status == 403"
             }
           ],
           "x-evidence-navigation": {
@@ -8643,7 +8713,8 @@
           },
           "x-evidence-checks": {
             "assertions": {
-              "$.code": "role.forbidden"
+              "$.code": "role.forbidden",
+              "$.status": 403
             },
             "requiredLinkRels": [],
             "roleRef": "9bfdd829-3221-5ac9-9792-868e13a5c3c5"
@@ -8724,7 +8795,8 @@
             },
             "requiredLinkRels": [
               "self",
-              "curies"
+              "curies",
+              "collection"
             ],
             "forbiddenLinkRels": [
               "ev:propose-freight-quote"
@@ -8777,6 +8849,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:propose-freight-quote"
             ],
             "roleRef": "f73c533f-d10a-5c68-a6f0-5ff04dbe1276"
@@ -8818,6 +8891,12 @@
           "successCriteria": [
             {
               "condition": "$statusCode == 401"
+            },
+            {
+              "condition": "$response.body#/code == \"auth.unauthenticated\""
+            },
+            {
+              "condition": "$response.body#/status == 401"
             }
           ],
           "x-evidence-navigation": {
@@ -8827,7 +8906,10 @@
             "fromStepId": "step-2"
           },
           "x-evidence-checks": {
-            "assertions": {},
+            "assertions": {
+              "$.code": "auth.unauthenticated",
+              "$.status": 401
+            },
             "requiredLinkRels": [],
             "forbiddenLinkRels": [
               "ev:sign-waybill"
@@ -8911,7 +8993,8 @@
             },
             "requiredLinkRels": [
               "self",
-              "curies"
+              "curies",
+              "collection"
             ],
             "forbiddenLinkRels": [
               "ev:propose-freight-quote"
@@ -8964,6 +9047,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:propose-freight-quote"
             ],
             "roleRef": "f73c533f-d10a-5c68-a6f0-5ff04dbe1276"
@@ -9012,6 +9096,15 @@
             },
             {
               "condition": "$response.body#/code == \"input.invalid\""
+            },
+            {
+              "condition": "$response.body#/errors/0/code == \"input.invalid\""
+            },
+            {
+              "condition": "$response.body#/errors/0/pointer == \"/base_minor\""
+            },
+            {
+              "condition": "$response.body#/status == 422"
             }
           ],
           "x-evidence-navigation": {
@@ -9020,7 +9113,10 @@
           },
           "x-evidence-checks": {
             "assertions": {
-              "$.code": "input.invalid"
+              "$.code": "input.invalid",
+              "$.errors[0].code": "input.invalid",
+              "$.errors[0].pointer": "/base_minor",
+              "$.status": 422
             },
             "requiredLinkRels": [],
             "roleRef": "f73c533f-d10a-5c68-a6f0-5ff04dbe1276"
@@ -9101,7 +9197,8 @@
             },
             "requiredLinkRels": [
               "self",
-              "curies"
+              "curies",
+              "collection"
             ],
             "forbiddenLinkRels": [
               "ev:propose-freight-quote"
@@ -9154,6 +9251,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:propose-freight-quote"
             ],
             "roleRef": "f73c533f-d10a-5c68-a6f0-5ff04dbe1276"
@@ -9204,6 +9302,15 @@
             },
             {
               "condition": "$response.body#/code == \"input.forbiddenField\""
+            },
+            {
+              "condition": "$response.body#/errors/0/code == \"input.forbiddenField\""
+            },
+            {
+              "condition": "$response.body#/errors/0/pointer == \"/expired_at\""
+            },
+            {
+              "condition": "$response.body#/status == 422"
             }
           ],
           "x-evidence-navigation": {
@@ -9212,7 +9319,10 @@
           },
           "x-evidence-checks": {
             "assertions": {
-              "$.code": "input.forbiddenField"
+              "$.code": "input.forbiddenField",
+              "$.errors[0].code": "input.forbiddenField",
+              "$.errors[0].pointer": "/expired_at",
+              "$.status": 422
             },
             "requiredLinkRels": [],
             "roleRef": "f73c533f-d10a-5c68-a6f0-5ff04dbe1276"
@@ -9293,7 +9403,8 @@
             },
             "requiredLinkRels": [
               "self",
-              "curies"
+              "curies",
+              "collection"
             ],
             "forbiddenLinkRels": [
               "ev:propose-freight-quote"
@@ -9346,6 +9457,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:propose-freight-quote"
             ],
             "roleRef": "f73c533f-d10a-5c68-a6f0-5ff04dbe1276"
@@ -9458,6 +9570,12 @@
           "successCriteria": [
             {
               "condition": "$statusCode == 401"
+            },
+            {
+              "condition": "$response.body#/code == \"auth.unauthenticated\""
+            },
+            {
+              "condition": "$response.body#/status == 401"
             }
           ],
           "x-evidence-navigation": {
@@ -9466,7 +9584,10 @@
             "fromStepId": "step-3"
           },
           "x-evidence-checks": {
-            "assertions": {},
+            "assertions": {
+              "$.code": "auth.unauthenticated",
+              "$.status": 401
+            },
             "requiredLinkRels": [],
             "forbiddenLinkRels": [
               "ev:sign-waybill"
@@ -9550,7 +9671,8 @@
             },
             "requiredLinkRels": [
               "self",
-              "curies"
+              "curies",
+              "collection"
             ],
             "forbiddenLinkRels": [
               "ev:propose-freight-quote"
@@ -9603,6 +9725,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:propose-freight-quote"
             ],
             "roleRef": "f73c533f-d10a-5c68-a6f0-5ff04dbe1276"
@@ -9791,6 +9914,9 @@
             },
             {
               "condition": "$response.body#/code == \"role.forbidden\""
+            },
+            {
+              "condition": "$response.body#/status == 403"
             }
           ],
           "x-evidence-navigation": {
@@ -9799,7 +9925,8 @@
           },
           "x-evidence-checks": {
             "assertions": {
-              "$.code": "role.forbidden"
+              "$.code": "role.forbidden",
+              "$.status": 403
             },
             "requiredLinkRels": [],
             "roleRef": "f73c533f-d10a-5c68-a6f0-5ff04dbe1276"
@@ -9880,7 +10007,8 @@
             },
             "requiredLinkRels": [
               "self",
-              "curies"
+              "curies",
+              "collection"
             ],
             "forbiddenLinkRels": [
               "ev:propose-freight-quote"
@@ -9933,6 +10061,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:propose-freight-quote"
             ],
             "roleRef": "f73c533f-d10a-5c68-a6f0-5ff04dbe1276"
@@ -10113,6 +10242,12 @@
           "successCriteria": [
             {
               "condition": "$statusCode == 401"
+            },
+            {
+              "condition": "$response.body#/code == \"auth.unauthenticated\""
+            },
+            {
+              "condition": "$response.body#/status == 401"
             }
           ],
           "x-evidence-navigation": {
@@ -10122,7 +10257,10 @@
             "fromStepId": "step-4"
           },
           "x-evidence-checks": {
-            "assertions": {},
+            "assertions": {
+              "$.code": "auth.unauthenticated",
+              "$.status": 401
+            },
             "requiredLinkRels": [],
             "forbiddenLinkRels": [
               "ev:request-cargo-signoff",
@@ -10209,7 +10347,8 @@
             },
             "requiredLinkRels": [
               "self",
-              "curies"
+              "curies",
+              "collection"
             ],
             "forbiddenLinkRels": [
               "ev:propose-freight-quote"
@@ -10262,6 +10401,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:propose-freight-quote"
             ],
             "roleRef": "f73c533f-d10a-5c68-a6f0-5ff04dbe1276"
@@ -10449,6 +10589,15 @@
             },
             {
               "condition": "$response.body#/code == \"input.invalid\""
+            },
+            {
+              "condition": "$response.body#/errors/0/code == \"input.invalid\""
+            },
+            {
+              "condition": "$response.body#/errors/0/pointer == \"/base_minor\""
+            },
+            {
+              "condition": "$response.body#/status == 422"
             }
           ],
           "x-evidence-navigation": {
@@ -10457,7 +10606,10 @@
           },
           "x-evidence-checks": {
             "assertions": {
-              "$.code": "input.invalid"
+              "$.code": "input.invalid",
+              "$.errors[0].code": "input.invalid",
+              "$.errors[0].pointer": "/base_minor",
+              "$.status": 422
             },
             "requiredLinkRels": [],
             "roleRef": "9bfdd829-3221-5ac9-9792-868e13a5c3c5"
@@ -10538,7 +10690,8 @@
             },
             "requiredLinkRels": [
               "self",
-              "curies"
+              "curies",
+              "collection"
             ],
             "forbiddenLinkRels": [
               "ev:propose-freight-quote"
@@ -10591,6 +10744,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:propose-freight-quote"
             ],
             "roleRef": "f73c533f-d10a-5c68-a6f0-5ff04dbe1276"
@@ -10780,6 +10934,15 @@
             },
             {
               "condition": "$response.body#/code == \"input.forbiddenField\""
+            },
+            {
+              "condition": "$response.body#/errors/0/code == \"input.forbiddenField\""
+            },
+            {
+              "condition": "$response.body#/errors/0/pointer == \"/freight_minor\""
+            },
+            {
+              "condition": "$response.body#/status == 422"
             }
           ],
           "x-evidence-navigation": {
@@ -10788,7 +10951,10 @@
           },
           "x-evidence-checks": {
             "assertions": {
-              "$.code": "input.forbiddenField"
+              "$.code": "input.forbiddenField",
+              "$.errors[0].code": "input.forbiddenField",
+              "$.errors[0].pointer": "/freight_minor",
+              "$.status": 422
             },
             "requiredLinkRels": [],
             "roleRef": "9bfdd829-3221-5ac9-9792-868e13a5c3c5"
@@ -10869,7 +11035,8 @@
             },
             "requiredLinkRels": [
               "self",
-              "curies"
+              "curies",
+              "collection"
             ],
             "forbiddenLinkRels": [
               "ev:propose-freight-quote"
@@ -10922,6 +11089,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:propose-freight-quote"
             ],
             "roleRef": "f73c533f-d10a-5c68-a6f0-5ff04dbe1276"
@@ -11183,6 +11351,12 @@
           "successCriteria": [
             {
               "condition": "$statusCode == 401"
+            },
+            {
+              "condition": "$response.body#/code == \"auth.unauthenticated\""
+            },
+            {
+              "condition": "$response.body#/status == 401"
             }
           ],
           "x-evidence-navigation": {
@@ -11191,7 +11365,10 @@
             "fromStepId": "step-5"
           },
           "x-evidence-checks": {
-            "assertions": {},
+            "assertions": {
+              "$.code": "auth.unauthenticated",
+              "$.status": 401
+            },
             "requiredLinkRels": [],
             "forbiddenLinkRels": [
               "ev:request-cargo-signoff",
@@ -11278,7 +11455,8 @@
             },
             "requiredLinkRels": [
               "self",
-              "curies"
+              "curies",
+              "collection"
             ],
             "forbiddenLinkRels": [
               "ev:propose-freight-quote"
@@ -11331,6 +11509,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:propose-freight-quote"
             ],
             "roleRef": "f73c533f-d10a-5c68-a6f0-5ff04dbe1276"
@@ -11665,6 +11844,9 @@
             },
             {
               "condition": "$response.body#/code == \"role.forbidden\""
+            },
+            {
+              "condition": "$response.body#/status == 403"
             }
           ],
           "x-evidence-navigation": {
@@ -11673,7 +11855,8 @@
           },
           "x-evidence-checks": {
             "assertions": {
-              "$.code": "role.forbidden"
+              "$.code": "role.forbidden",
+              "$.status": 403
             },
             "requiredLinkRels": [],
             "roleRef": "27b2d78f-4da4-5893-b0d8-49f6d5aa7794"
@@ -11754,7 +11937,8 @@
             },
             "requiredLinkRels": [
               "self",
-              "curies"
+              "curies",
+              "collection"
             ],
             "forbiddenLinkRels": [
               "ev:propose-freight-quote"
@@ -11807,6 +11991,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:propose-freight-quote"
             ],
             "roleRef": "f73c533f-d10a-5c68-a6f0-5ff04dbe1276"
@@ -12133,6 +12318,12 @@
           "successCriteria": [
             {
               "condition": "$statusCode == 401"
+            },
+            {
+              "condition": "$response.body#/code == \"auth.unauthenticated\""
+            },
+            {
+              "condition": "$response.body#/status == 401"
             }
           ],
           "x-evidence-navigation": {
@@ -12142,7 +12333,10 @@
             "fromStepId": "step-6"
           },
           "x-evidence-checks": {
-            "assertions": {},
+            "assertions": {
+              "$.code": "auth.unauthenticated",
+              "$.status": 401
+            },
             "requiredLinkRels": [],
             "forbiddenLinkRels": [
               "ev:confirm-dispatch"
@@ -12226,7 +12420,8 @@
             },
             "requiredLinkRels": [
               "self",
-              "curies"
+              "curies",
+              "collection"
             ],
             "forbiddenLinkRels": [
               "ev:propose-freight-quote"
@@ -12279,6 +12474,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:propose-freight-quote"
             ],
             "roleRef": "f73c533f-d10a-5c68-a6f0-5ff04dbe1276"
@@ -12615,6 +12811,15 @@
             },
             {
               "condition": "$response.body#/code == \"input.forbiddenField\""
+            },
+            {
+              "condition": "$response.body#/errors/0/code == \"input.forbiddenField\""
+            },
+            {
+              "condition": "$response.body#/errors/0/pointer == \"/expired_at\""
+            },
+            {
+              "condition": "$response.body#/status == 422"
             }
           ],
           "x-evidence-navigation": {
@@ -12623,7 +12828,10 @@
           },
           "x-evidence-checks": {
             "assertions": {
-              "$.code": "input.forbiddenField"
+              "$.code": "input.forbiddenField",
+              "$.errors[0].code": "input.forbiddenField",
+              "$.errors[0].pointer": "/expired_at",
+              "$.status": 422
             },
             "requiredLinkRels": [],
             "roleRef": "1adcf302-bead-54f7-93cf-98115bcce8a3"
@@ -12704,7 +12912,8 @@
             },
             "requiredLinkRels": [
               "self",
-              "curies"
+              "curies",
+              "collection"
             ],
             "forbiddenLinkRels": [
               "ev:propose-freight-quote"
@@ -12757,6 +12966,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:propose-freight-quote"
             ],
             "roleRef": "f73c533f-d10a-5c68-a6f0-5ff04dbe1276"
@@ -13159,6 +13369,9 @@
             },
             {
               "condition": "$response.body#/code == \"role.forbidden\""
+            },
+            {
+              "condition": "$response.body#/status == 403"
             }
           ],
           "x-evidence-navigation": {
@@ -13167,7 +13380,8 @@
           },
           "x-evidence-checks": {
             "assertions": {
-              "$.code": "role.forbidden"
+              "$.code": "role.forbidden",
+              "$.status": 403
             },
             "requiredLinkRels": [],
             "roleRef": "1adcf302-bead-54f7-93cf-98115bcce8a3"
@@ -13248,7 +13462,8 @@
             },
             "requiredLinkRels": [
               "self",
-              "curies"
+              "curies",
+              "collection"
             ],
             "forbiddenLinkRels": [
               "ev:propose-freight-quote"
@@ -13301,6 +13516,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:propose-freight-quote"
             ],
             "roleRef": "f73c533f-d10a-5c68-a6f0-5ff04dbe1276"
@@ -13686,6 +13902,12 @@
           "successCriteria": [
             {
               "condition": "$statusCode == 401"
+            },
+            {
+              "condition": "$response.body#/code == \"auth.unauthenticated\""
+            },
+            {
+              "condition": "$response.body#/status == 401"
             }
           ],
           "x-evidence-navigation": {
@@ -13694,7 +13916,10 @@
             "fromStepId": "step-7"
           },
           "x-evidence-checks": {
-            "assertions": {},
+            "assertions": {
+              "$.code": "auth.unauthenticated",
+              "$.status": 401
+            },
             "requiredLinkRels": [],
             "forbiddenLinkRels": [
               "ev:confirm-dispatch"
@@ -13778,7 +14003,8 @@
             },
             "requiredLinkRels": [
               "self",
-              "curies"
+              "curies",
+              "collection"
             ],
             "forbiddenLinkRels": [
               "ev:propose-freight-quote"
@@ -13831,6 +14057,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:propose-freight-quote"
             ],
             "roleRef": "f73c533f-d10a-5c68-a6f0-5ff04dbe1276"
@@ -14225,6 +14452,12 @@
           "successCriteria": [
             {
               "condition": "$statusCode == 401"
+            },
+            {
+              "condition": "$response.body#/code == \"auth.unauthenticated\""
+            },
+            {
+              "condition": "$response.body#/status == 401"
             }
           ],
           "x-evidence-navigation": {
@@ -14232,7 +14465,10 @@
             "path": "/waybills/{contractId}/dispatch/confirmation"
           },
           "x-evidence-checks": {
-            "assertions": {},
+            "assertions": {
+              "$.code": "auth.unauthenticated",
+              "$.status": 401
+            },
             "requiredLinkRels": [],
             "forbiddenLinkRels": [
               "ev:request-loading"
@@ -14316,7 +14552,8 @@
             },
             "requiredLinkRels": [
               "self",
-              "curies"
+              "curies",
+              "collection"
             ],
             "forbiddenLinkRels": [
               "ev:propose-freight-quote"
@@ -14369,6 +14606,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:propose-freight-quote"
             ],
             "roleRef": "f73c533f-d10a-5c68-a6f0-5ff04dbe1276"
@@ -14773,6 +15011,15 @@
             },
             {
               "condition": "$response.body#/code == \"input.forbiddenField\""
+            },
+            {
+              "condition": "$response.body#/errors/0/code == \"input.forbiddenField\""
+            },
+            {
+              "condition": "$response.body#/errors/0/pointer == \"/confirmed_at\""
+            },
+            {
+              "condition": "$response.body#/status == 422"
             }
           ],
           "x-evidence-navigation": {
@@ -14781,7 +15028,10 @@
           },
           "x-evidence-checks": {
             "assertions": {
-              "$.code": "input.forbiddenField"
+              "$.code": "input.forbiddenField",
+              "$.errors[0].code": "input.forbiddenField",
+              "$.errors[0].pointer": "/confirmed_at",
+              "$.status": 422
             },
             "requiredLinkRels": [],
             "roleRef": "aef1158a-db1d-5eee-baea-614152695b54"
@@ -14862,7 +15112,8 @@
             },
             "requiredLinkRels": [
               "self",
-              "curies"
+              "curies",
+              "collection"
             ],
             "forbiddenLinkRels": [
               "ev:propose-freight-quote"
@@ -14915,6 +15166,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:propose-freight-quote"
             ],
             "roleRef": "f73c533f-d10a-5c68-a6f0-5ff04dbe1276"
@@ -15318,6 +15570,9 @@
             },
             {
               "condition": "$response.body#/code == \"state.conflict\""
+            },
+            {
+              "condition": "$response.body#/status == 409"
             }
           ],
           "x-evidence-navigation": {
@@ -15326,7 +15581,8 @@
           },
           "x-evidence-checks": {
             "assertions": {
-              "$.code": "state.conflict"
+              "$.code": "state.conflict",
+              "$.status": 409
             },
             "requiredLinkRels": [],
             "roleRef": "1adcf302-bead-54f7-93cf-98115bcce8a3"
@@ -15407,7 +15663,8 @@
             },
             "requiredLinkRels": [
               "self",
-              "curies"
+              "curies",
+              "collection"
             ],
             "forbiddenLinkRels": [
               "ev:propose-freight-quote"
@@ -15460,6 +15717,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:propose-freight-quote"
             ],
             "roleRef": "f73c533f-d10a-5c68-a6f0-5ff04dbe1276"
@@ -15874,6 +16132,9 @@
             },
             {
               "condition": "$response.body#/code == \"capability.rejected\""
+            },
+            {
+              "condition": "$response.body#/status == 409"
             }
           ],
           "x-evidence-navigation": {
@@ -15886,7 +16147,8 @@
               "$.capabilityRef.operation": "match_capacity",
               "$.capabilityRef.retryable": false,
               "$.capabilityRef.roleRef": "aef1158a-db1d-5eee-baea-614152695b54",
-              "$.code": "capability.rejected"
+              "$.code": "capability.rejected",
+              "$.status": 409
             },
             "requiredLinkRels": [],
             "roleRef": "aef1158a-db1d-5eee-baea-614152695b54"
@@ -15967,7 +16229,8 @@
             },
             "requiredLinkRels": [
               "self",
-              "curies"
+              "curies",
+              "collection"
             ],
             "forbiddenLinkRels": [
               "ev:propose-freight-quote"
@@ -16020,6 +16283,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:propose-freight-quote"
             ],
             "roleRef": "f73c533f-d10a-5c68-a6f0-5ff04dbe1276"
@@ -16475,6 +16739,12 @@
           "successCriteria": [
             {
               "condition": "$statusCode == 401"
+            },
+            {
+              "condition": "$response.body#/code == \"auth.unauthenticated\""
+            },
+            {
+              "condition": "$response.body#/status == 401"
             }
           ],
           "x-evidence-navigation": {
@@ -16483,7 +16753,10 @@
             "fromStepId": "step-8"
           },
           "x-evidence-checks": {
-            "assertions": {},
+            "assertions": {
+              "$.code": "auth.unauthenticated",
+              "$.status": 401
+            },
             "requiredLinkRels": [],
             "forbiddenLinkRels": [
               "ev:request-loading"
@@ -16567,7 +16840,8 @@
             },
             "requiredLinkRels": [
               "self",
-              "curies"
+              "curies",
+              "collection"
             ],
             "forbiddenLinkRels": [
               "ev:propose-freight-quote"
@@ -16620,6 +16894,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:propose-freight-quote"
             ],
             "roleRef": "f73c533f-d10a-5c68-a6f0-5ff04dbe1276"
@@ -17092,6 +17367,9 @@
             },
             {
               "condition": "$response.body#/code == \"state.conflict\""
+            },
+            {
+              "condition": "$response.body#/status == 409"
             }
           ],
           "x-evidence-navigation": {
@@ -17100,7 +17378,8 @@
           },
           "x-evidence-checks": {
             "assertions": {
-              "$.code": "state.conflict"
+              "$.code": "state.conflict",
+              "$.status": 409
             },
             "requiredLinkRels": [],
             "roleRef": "aef1158a-db1d-5eee-baea-614152695b54"
@@ -17181,7 +17460,8 @@
             },
             "requiredLinkRels": [
               "self",
-              "curies"
+              "curies",
+              "collection"
             ],
             "forbiddenLinkRels": [
               "ev:propose-freight-quote"
@@ -17234,6 +17514,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:propose-freight-quote"
             ],
             "roleRef": "f73c533f-d10a-5c68-a6f0-5ff04dbe1276"
@@ -17758,6 +18039,9 @@
             },
             {
               "condition": "$response.body#/code == \"role.forbidden\""
+            },
+            {
+              "condition": "$response.body#/status == 403"
             }
           ],
           "x-evidence-navigation": {
@@ -17766,7 +18050,8 @@
           },
           "x-evidence-checks": {
             "assertions": {
-              "$.code": "role.forbidden"
+              "$.code": "role.forbidden",
+              "$.status": 403
             },
             "requiredLinkRels": [],
             "roleRef": "27b2d78f-4da4-5893-b0d8-49f6d5aa7794"
@@ -17847,7 +18132,8 @@
             },
             "requiredLinkRels": [
               "self",
-              "curies"
+              "curies",
+              "collection"
             ],
             "forbiddenLinkRels": [
               "ev:propose-freight-quote"
@@ -17900,6 +18186,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:propose-freight-quote"
             ],
             "roleRef": "f73c533f-d10a-5c68-a6f0-5ff04dbe1276"
@@ -18416,6 +18703,12 @@
           "successCriteria": [
             {
               "condition": "$statusCode == 401"
+            },
+            {
+              "condition": "$response.body#/code == \"auth.unauthenticated\""
+            },
+            {
+              "condition": "$response.body#/status == 401"
             }
           ],
           "x-evidence-navigation": {
@@ -18425,7 +18718,10 @@
             "fromStepId": "step-9"
           },
           "x-evidence-checks": {
-            "assertions": {},
+            "assertions": {
+              "$.code": "auth.unauthenticated",
+              "$.status": 401
+            },
             "requiredLinkRels": [],
             "forbiddenLinkRels": [
               "ev:confirm-loading"
@@ -18509,7 +18805,8 @@
             },
             "requiredLinkRels": [
               "self",
-              "curies"
+              "curies",
+              "collection"
             ],
             "forbiddenLinkRels": [
               "ev:propose-freight-quote"
@@ -18562,6 +18859,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:propose-freight-quote"
             ],
             "roleRef": "f73c533f-d10a-5c68-a6f0-5ff04dbe1276"
@@ -19088,6 +19386,15 @@
             },
             {
               "condition": "$response.body#/code == \"input.forbiddenField\""
+            },
+            {
+              "condition": "$response.body#/errors/0/code == \"input.forbiddenField\""
+            },
+            {
+              "condition": "$response.body#/errors/0/pointer == \"/expired_at\""
+            },
+            {
+              "condition": "$response.body#/status == 422"
             }
           ],
           "x-evidence-navigation": {
@@ -19096,7 +19403,10 @@
           },
           "x-evidence-checks": {
             "assertions": {
-              "$.code": "input.forbiddenField"
+              "$.code": "input.forbiddenField",
+              "$.errors[0].code": "input.forbiddenField",
+              "$.errors[0].pointer": "/expired_at",
+              "$.status": 422
             },
             "requiredLinkRels": [],
             "roleRef": "1adcf302-bead-54f7-93cf-98115bcce8a3"
@@ -19177,7 +19487,8 @@
             },
             "requiredLinkRels": [
               "self",
-              "curies"
+              "curies",
+              "collection"
             ],
             "forbiddenLinkRels": [
               "ev:propose-freight-quote"
@@ -19230,6 +19541,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:propose-freight-quote"
             ],
             "roleRef": "f73c533f-d10a-5c68-a6f0-5ff04dbe1276"
@@ -19808,6 +20120,12 @@
           "successCriteria": [
             {
               "condition": "$statusCode == 401"
+            },
+            {
+              "condition": "$response.body#/code == \"auth.unauthenticated\""
+            },
+            {
+              "condition": "$response.body#/status == 401"
             }
           ],
           "x-evidence-navigation": {
@@ -19816,7 +20134,10 @@
             "fromStepId": "step-10"
           },
           "x-evidence-checks": {
-            "assertions": {},
+            "assertions": {
+              "$.code": "auth.unauthenticated",
+              "$.status": 401
+            },
             "requiredLinkRels": [],
             "forbiddenLinkRels": [
               "ev:confirm-loading"
@@ -19900,7 +20221,8 @@
             },
             "requiredLinkRels": [
               "self",
-              "curies"
+              "curies",
+              "collection"
             ],
             "forbiddenLinkRels": [
               "ev:propose-freight-quote"
@@ -19953,6 +20275,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:propose-freight-quote"
             ],
             "roleRef": "f73c533f-d10a-5c68-a6f0-5ff04dbe1276"
@@ -20549,6 +20872,9 @@
             },
             {
               "condition": "$response.body#/code == \"state.conflict\""
+            },
+            {
+              "condition": "$response.body#/status == 409"
             }
           ],
           "x-evidence-navigation": {
@@ -20557,7 +20883,8 @@
           },
           "x-evidence-checks": {
             "assertions": {
-              "$.code": "state.conflict"
+              "$.code": "state.conflict",
+              "$.status": 409
             },
             "requiredLinkRels": [],
             "roleRef": "1adcf302-bead-54f7-93cf-98115bcce8a3"
@@ -20638,7 +20965,8 @@
             },
             "requiredLinkRels": [
               "self",
-              "curies"
+              "curies",
+              "collection"
             ],
             "forbiddenLinkRels": [
               "ev:propose-freight-quote"
@@ -20691,6 +21019,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:propose-freight-quote"
             ],
             "roleRef": "f73c533f-d10a-5c68-a6f0-5ff04dbe1276"
@@ -21344,6 +21673,9 @@
             },
             {
               "condition": "$response.body#/code == \"role.forbidden\""
+            },
+            {
+              "condition": "$response.body#/status == 403"
             }
           ],
           "x-evidence-navigation": {
@@ -21352,7 +21684,8 @@
           },
           "x-evidence-checks": {
             "assertions": {
-              "$.code": "role.forbidden"
+              "$.code": "role.forbidden",
+              "$.status": 403
             },
             "requiredLinkRels": [],
             "roleRef": "1adcf302-bead-54f7-93cf-98115bcce8a3"
@@ -21433,7 +21766,8 @@
             },
             "requiredLinkRels": [
               "self",
-              "curies"
+              "curies",
+              "collection"
             ],
             "forbiddenLinkRels": [
               "ev:propose-freight-quote"
@@ -21486,6 +21820,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:propose-freight-quote"
             ],
             "roleRef": "f73c533f-d10a-5c68-a6f0-5ff04dbe1276"
@@ -22131,6 +22466,12 @@
           "successCriteria": [
             {
               "condition": "$statusCode == 401"
+            },
+            {
+              "condition": "$response.body#/code == \"auth.unauthenticated\""
+            },
+            {
+              "condition": "$response.body#/status == 401"
             }
           ],
           "x-evidence-navigation": {
@@ -22140,7 +22481,10 @@
             "fromStepId": "step-11"
           },
           "x-evidence-checks": {
-            "assertions": {},
+            "assertions": {
+              "$.code": "auth.unauthenticated",
+              "$.status": 401
+            },
             "requiredLinkRels": [],
             "forbiddenLinkRels": [
               "ev:request-unloading"
@@ -22224,7 +22568,8 @@
             },
             "requiredLinkRels": [
               "self",
-              "curies"
+              "curies",
+              "collection"
             ],
             "forbiddenLinkRels": [
               "ev:propose-freight-quote"
@@ -22277,6 +22622,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:propose-freight-quote"
             ],
             "roleRef": "f73c533f-d10a-5c68-a6f0-5ff04dbe1276"
@@ -22928,6 +23274,15 @@
             },
             {
               "condition": "$response.body#/code == \"input.invalid\""
+            },
+            {
+              "condition": "$response.body#/errors/0/code == \"input.invalid\""
+            },
+            {
+              "condition": "$response.body#/errors/0/pointer == \"/seal_id\""
+            },
+            {
+              "condition": "$response.body#/status == 422"
             }
           ],
           "x-evidence-navigation": {
@@ -22936,7 +23291,10 @@
           },
           "x-evidence-checks": {
             "assertions": {
-              "$.code": "input.invalid"
+              "$.code": "input.invalid",
+              "$.errors[0].code": "input.invalid",
+              "$.errors[0].pointer": "/seal_id",
+              "$.status": 422
             },
             "requiredLinkRels": [],
             "roleRef": "27b2d78f-4da4-5893-b0d8-49f6d5aa7794"
@@ -23017,7 +23375,8 @@
             },
             "requiredLinkRels": [
               "self",
-              "curies"
+              "curies",
+              "collection"
             ],
             "forbiddenLinkRels": [
               "ev:propose-freight-quote"
@@ -23070,6 +23429,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:propose-freight-quote"
             ],
             "roleRef": "f73c533f-d10a-5c68-a6f0-5ff04dbe1276"
@@ -23724,6 +24084,15 @@
             },
             {
               "condition": "$response.body#/code == \"input.forbiddenField\""
+            },
+            {
+              "condition": "$response.body#/errors/0/code == \"input.forbiddenField\""
+            },
+            {
+              "condition": "$response.body#/errors/0/pointer == \"/confirmed_at\""
+            },
+            {
+              "condition": "$response.body#/status == 422"
             }
           ],
           "x-evidence-navigation": {
@@ -23732,7 +24101,10 @@
           },
           "x-evidence-checks": {
             "assertions": {
-              "$.code": "input.forbiddenField"
+              "$.code": "input.forbiddenField",
+              "$.errors[0].code": "input.forbiddenField",
+              "$.errors[0].pointer": "/confirmed_at",
+              "$.status": 422
             },
             "requiredLinkRels": [],
             "roleRef": "27b2d78f-4da4-5893-b0d8-49f6d5aa7794"
@@ -23813,7 +24185,8 @@
             },
             "requiredLinkRels": [
               "self",
-              "curies"
+              "curies",
+              "collection"
             ],
             "forbiddenLinkRels": [
               "ev:propose-freight-quote"
@@ -23866,6 +24239,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:propose-freight-quote"
             ],
             "roleRef": "f73c533f-d10a-5c68-a6f0-5ff04dbe1276"
@@ -24574,6 +24948,12 @@
           "successCriteria": [
             {
               "condition": "$statusCode == 401"
+            },
+            {
+              "condition": "$response.body#/code == \"auth.unauthenticated\""
+            },
+            {
+              "condition": "$response.body#/status == 401"
             }
           ],
           "x-evidence-navigation": {
@@ -24582,7 +24962,10 @@
             "fromStepId": "step-12"
           },
           "x-evidence-checks": {
-            "assertions": {},
+            "assertions": {
+              "$.code": "auth.unauthenticated",
+              "$.status": 401
+            },
             "requiredLinkRels": [],
             "forbiddenLinkRels": [
               "ev:request-unloading"
@@ -24666,7 +25049,8 @@
             },
             "requiredLinkRels": [
               "self",
-              "curies"
+              "curies",
+              "collection"
             ],
             "forbiddenLinkRels": [
               "ev:propose-freight-quote"
@@ -24719,6 +25103,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:propose-freight-quote"
             ],
             "roleRef": "f73c533f-d10a-5c68-a6f0-5ff04dbe1276"
@@ -25447,6 +25832,9 @@
             },
             {
               "condition": "$response.body#/code == \"state.conflict\""
+            },
+            {
+              "condition": "$response.body#/status == 409"
             }
           ],
           "x-evidence-navigation": {
@@ -25455,7 +25843,8 @@
           },
           "x-evidence-checks": {
             "assertions": {
-              "$.code": "state.conflict"
+              "$.code": "state.conflict",
+              "$.status": 409
             },
             "requiredLinkRels": [],
             "roleRef": "27b2d78f-4da4-5893-b0d8-49f6d5aa7794"
@@ -25536,7 +25925,8 @@
             },
             "requiredLinkRels": [
               "self",
-              "curies"
+              "curies",
+              "collection"
             ],
             "forbiddenLinkRels": [
               "ev:propose-freight-quote"
@@ -25589,6 +25979,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:propose-freight-quote"
             ],
             "roleRef": "f73c533f-d10a-5c68-a6f0-5ff04dbe1276"
@@ -26366,6 +26757,9 @@
             },
             {
               "condition": "$response.body#/code == \"role.forbidden\""
+            },
+            {
+              "condition": "$response.body#/status == 403"
             }
           ],
           "x-evidence-navigation": {
@@ -26374,7 +26768,8 @@
           },
           "x-evidence-checks": {
             "assertions": {
-              "$.code": "role.forbidden"
+              "$.code": "role.forbidden",
+              "$.status": 403
             },
             "requiredLinkRels": [],
             "roleRef": "27b2d78f-4da4-5893-b0d8-49f6d5aa7794"
@@ -26455,7 +26850,8 @@
             },
             "requiredLinkRels": [
               "self",
-              "curies"
+              "curies",
+              "collection"
             ],
             "forbiddenLinkRels": [
               "ev:propose-freight-quote"
@@ -26508,6 +26904,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:propose-freight-quote"
             ],
             "roleRef": "f73c533f-d10a-5c68-a6f0-5ff04dbe1276"
@@ -27277,6 +27674,12 @@
           "successCriteria": [
             {
               "condition": "$statusCode == 401"
+            },
+            {
+              "condition": "$response.body#/code == \"auth.unauthenticated\""
+            },
+            {
+              "condition": "$response.body#/status == 401"
             }
           ],
           "x-evidence-navigation": {
@@ -27286,7 +27689,10 @@
             "fromStepId": "step-13"
           },
           "x-evidence-checks": {
-            "assertions": {},
+            "assertions": {
+              "$.code": "auth.unauthenticated",
+              "$.status": 401
+            },
             "requiredLinkRels": [],
             "forbiddenLinkRels": [
               "ev:confirm-unloading"
@@ -27370,7 +27776,8 @@
             },
             "requiredLinkRels": [
               "self",
-              "curies"
+              "curies",
+              "collection"
             ],
             "forbiddenLinkRels": [
               "ev:propose-freight-quote"
@@ -27423,6 +27830,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:propose-freight-quote"
             ],
             "roleRef": "f73c533f-d10a-5c68-a6f0-5ff04dbe1276"
@@ -28202,6 +28610,15 @@
             },
             {
               "condition": "$response.body#/code == \"input.forbiddenField\""
+            },
+            {
+              "condition": "$response.body#/errors/0/code == \"input.forbiddenField\""
+            },
+            {
+              "condition": "$response.body#/errors/0/pointer == \"/expired_at\""
+            },
+            {
+              "condition": "$response.body#/status == 422"
             }
           ],
           "x-evidence-navigation": {
@@ -28210,7 +28627,10 @@
           },
           "x-evidence-checks": {
             "assertions": {
-              "$.code": "input.forbiddenField"
+              "$.code": "input.forbiddenField",
+              "$.errors[0].code": "input.forbiddenField",
+              "$.errors[0].pointer": "/expired_at",
+              "$.status": 422
             },
             "requiredLinkRels": [],
             "roleRef": "1adcf302-bead-54f7-93cf-98115bcce8a3"
@@ -28291,7 +28711,8 @@
             },
             "requiredLinkRels": [
               "self",
-              "curies"
+              "curies",
+              "collection"
             ],
             "forbiddenLinkRels": [
               "ev:propose-freight-quote"
@@ -28344,6 +28765,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:propose-freight-quote"
             ],
             "roleRef": "f73c533f-d10a-5c68-a6f0-5ff04dbe1276"
@@ -29175,6 +29597,12 @@
           "successCriteria": [
             {
               "condition": "$statusCode == 401"
+            },
+            {
+              "condition": "$response.body#/code == \"auth.unauthenticated\""
+            },
+            {
+              "condition": "$response.body#/status == 401"
             }
           ],
           "x-evidence-navigation": {
@@ -29183,7 +29611,10 @@
             "fromStepId": "step-14"
           },
           "x-evidence-checks": {
-            "assertions": {},
+            "assertions": {
+              "$.code": "auth.unauthenticated",
+              "$.status": 401
+            },
             "requiredLinkRels": [],
             "forbiddenLinkRels": [
               "ev:confirm-unloading"
@@ -29267,7 +29698,8 @@
             },
             "requiredLinkRels": [
               "self",
-              "curies"
+              "curies",
+              "collection"
             ],
             "forbiddenLinkRels": [
               "ev:propose-freight-quote"
@@ -29320,6 +29752,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:propose-freight-quote"
             ],
             "roleRef": "f73c533f-d10a-5c68-a6f0-5ff04dbe1276"
@@ -30169,6 +30602,9 @@
             },
             {
               "condition": "$response.body#/code == \"state.conflict\""
+            },
+            {
+              "condition": "$response.body#/status == 409"
             }
           ],
           "x-evidence-navigation": {
@@ -30177,7 +30613,8 @@
           },
           "x-evidence-checks": {
             "assertions": {
-              "$.code": "state.conflict"
+              "$.code": "state.conflict",
+              "$.status": 409
             },
             "requiredLinkRels": [],
             "roleRef": "1adcf302-bead-54f7-93cf-98115bcce8a3"
@@ -30258,7 +30695,8 @@
             },
             "requiredLinkRels": [
               "self",
-              "curies"
+              "curies",
+              "collection"
             ],
             "forbiddenLinkRels": [
               "ev:propose-freight-quote"
@@ -30311,6 +30749,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:propose-freight-quote"
             ],
             "roleRef": "f73c533f-d10a-5c68-a6f0-5ff04dbe1276"
@@ -31217,6 +31656,9 @@
             },
             {
               "condition": "$response.body#/code == \"role.forbidden\""
+            },
+            {
+              "condition": "$response.body#/status == 403"
             }
           ],
           "x-evidence-navigation": {
@@ -31225,7 +31667,8 @@
           },
           "x-evidence-checks": {
             "assertions": {
-              "$.code": "role.forbidden"
+              "$.code": "role.forbidden",
+              "$.status": 403
             },
             "requiredLinkRels": [],
             "roleRef": "1adcf302-bead-54f7-93cf-98115bcce8a3"
@@ -31306,7 +31749,8 @@
             },
             "requiredLinkRels": [
               "self",
-              "curies"
+              "curies",
+              "collection"
             ],
             "forbiddenLinkRels": [
               "ev:propose-freight-quote"
@@ -31359,6 +31803,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:propose-freight-quote"
             ],
             "roleRef": "f73c533f-d10a-5c68-a6f0-5ff04dbe1276"
@@ -32257,6 +32702,12 @@
           "successCriteria": [
             {
               "condition": "$statusCode == 401"
+            },
+            {
+              "condition": "$response.body#/code == \"auth.unauthenticated\""
+            },
+            {
+              "condition": "$response.body#/status == 401"
             }
           ],
           "x-evidence-navigation": {
@@ -32266,7 +32717,10 @@
             "fromStepId": "step-15"
           },
           "x-evidence-checks": {
-            "assertions": {},
+            "assertions": {
+              "$.code": "auth.unauthenticated",
+              "$.status": 401
+            },
             "requiredLinkRels": [],
             "forbiddenLinkRels": [
               "ev:sign-freight-settlement"
@@ -32350,7 +32804,8 @@
             },
             "requiredLinkRels": [
               "self",
-              "curies"
+              "curies",
+              "collection"
             ],
             "forbiddenLinkRels": [
               "ev:propose-freight-quote"
@@ -32403,6 +32858,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:propose-freight-quote"
             ],
             "roleRef": "f73c533f-d10a-5c68-a6f0-5ff04dbe1276"
@@ -33307,6 +33763,15 @@
             },
             {
               "condition": "$response.body#/code == \"input.invalid\""
+            },
+            {
+              "condition": "$response.body#/errors/0/code == \"input.invalid\""
+            },
+            {
+              "condition": "$response.body#/errors/0/pointer == \"/seal_id\""
+            },
+            {
+              "condition": "$response.body#/status == 422"
             }
           ],
           "x-evidence-navigation": {
@@ -33315,7 +33780,10 @@
           },
           "x-evidence-checks": {
             "assertions": {
-              "$.code": "input.invalid"
+              "$.code": "input.invalid",
+              "$.errors[0].code": "input.invalid",
+              "$.errors[0].pointer": "/seal_id",
+              "$.status": 422
             },
             "requiredLinkRels": [],
             "roleRef": "27b2d78f-4da4-5893-b0d8-49f6d5aa7794"
@@ -33396,7 +33864,8 @@
             },
             "requiredLinkRels": [
               "self",
-              "curies"
+              "curies",
+              "collection"
             ],
             "forbiddenLinkRels": [
               "ev:propose-freight-quote"
@@ -33449,6 +33918,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:propose-freight-quote"
             ],
             "roleRef": "f73c533f-d10a-5c68-a6f0-5ff04dbe1276"
@@ -34356,6 +34826,15 @@
             },
             {
               "condition": "$response.body#/code == \"input.forbiddenField\""
+            },
+            {
+              "condition": "$response.body#/errors/0/code == \"input.forbiddenField\""
+            },
+            {
+              "condition": "$response.body#/errors/0/pointer == \"/late_days\""
+            },
+            {
+              "condition": "$response.body#/status == 422"
             }
           ],
           "x-evidence-navigation": {
@@ -34364,7 +34843,10 @@
           },
           "x-evidence-checks": {
             "assertions": {
-              "$.code": "input.forbiddenField"
+              "$.code": "input.forbiddenField",
+              "$.errors[0].code": "input.forbiddenField",
+              "$.errors[0].pointer": "/late_days",
+              "$.status": 422
             },
             "requiredLinkRels": [],
             "roleRef": "27b2d78f-4da4-5893-b0d8-49f6d5aa7794"
@@ -34445,7 +34927,8 @@
             },
             "requiredLinkRels": [
               "self",
-              "curies"
+              "curies",
+              "collection"
             ],
             "forbiddenLinkRels": [
               "ev:propose-freight-quote"
@@ -34498,6 +34981,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:propose-freight-quote"
             ],
             "roleRef": "f73c533f-d10a-5c68-a6f0-5ff04dbe1276"
@@ -35478,6 +35962,9 @@
             },
             {
               "condition": "$response.body#/code == \"role.forbidden\""
+            },
+            {
+              "condition": "$response.body#/status == 403"
             }
           ],
           "x-evidence-navigation": {
@@ -35486,7 +35973,8 @@
           },
           "x-evidence-checks": {
             "assertions": {
-              "$.code": "role.forbidden"
+              "$.code": "role.forbidden",
+              "$.status": 403
             },
             "requiredLinkRels": [],
             "roleRef": "1adcf302-bead-54f7-93cf-98115bcce8a3"
@@ -35567,7 +36055,8 @@
             },
             "requiredLinkRels": [
               "self",
-              "curies"
+              "curies",
+              "collection"
             ],
             "forbiddenLinkRels": [
               "ev:propose-freight-quote"
@@ -35620,6 +36109,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:propose-freight-quote"
             ],
             "roleRef": "f73c533f-d10a-5c68-a6f0-5ff04dbe1276"
@@ -36583,6 +37073,12 @@
           "successCriteria": [
             {
               "condition": "$statusCode == 401"
+            },
+            {
+              "condition": "$response.body#/code == \"auth.unauthenticated\""
+            },
+            {
+              "condition": "$response.body#/status == 401"
             }
           ],
           "x-evidence-navigation": {
@@ -36591,7 +37087,10 @@
             "fromStepId": "step-16"
           },
           "x-evidence-checks": {
-            "assertions": {},
+            "assertions": {
+              "$.code": "auth.unauthenticated",
+              "$.status": 401
+            },
             "requiredLinkRels": [],
             "forbiddenLinkRels": [
               "ev:sign-freight-settlement"
@@ -36675,7 +37174,8 @@
             },
             "requiredLinkRels": [
               "self",
-              "curies"
+              "curies",
+              "collection"
             ],
             "forbiddenLinkRels": [
               "ev:propose-freight-quote"
@@ -36728,6 +37228,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:propose-freight-quote"
             ],
             "roleRef": "f73c533f-d10a-5c68-a6f0-5ff04dbe1276"
@@ -37700,6 +38201,12 @@
           "successCriteria": [
             {
               "condition": "$statusCode == 401"
+            },
+            {
+              "condition": "$response.body#/code == \"auth.unauthenticated\""
+            },
+            {
+              "condition": "$response.body#/status == 401"
             }
           ],
           "x-evidence-navigation": {
@@ -37709,7 +38216,10 @@
             "fromStepId": "step-16"
           },
           "x-evidence-checks": {
-            "assertions": {},
+            "assertions": {
+              "$.code": "auth.unauthenticated",
+              "$.status": 401
+            },
             "requiredLinkRels": [],
             "forbiddenLinkRels": [
               "ev:confirm-cargo-signoff"
@@ -37793,7 +38303,8 @@
             },
             "requiredLinkRels": [
               "self",
-              "curies"
+              "curies",
+              "collection"
             ],
             "forbiddenLinkRels": [
               "ev:propose-freight-quote"
@@ -37846,6 +38357,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:propose-freight-quote"
             ],
             "roleRef": "f73c533f-d10a-5c68-a6f0-5ff04dbe1276"
@@ -38828,6 +39340,15 @@
             },
             {
               "condition": "$response.body#/code == \"input.forbiddenField\""
+            },
+            {
+              "condition": "$response.body#/errors/0/code == \"input.forbiddenField\""
+            },
+            {
+              "condition": "$response.body#/errors/0/pointer == \"/expired_at\""
+            },
+            {
+              "condition": "$response.body#/status == 422"
             }
           ],
           "x-evidence-navigation": {
@@ -38836,7 +39357,10 @@
           },
           "x-evidence-checks": {
             "assertions": {
-              "$.code": "input.forbiddenField"
+              "$.code": "input.forbiddenField",
+              "$.errors[0].code": "input.forbiddenField",
+              "$.errors[0].pointer": "/expired_at",
+              "$.status": 422
             },
             "requiredLinkRels": [],
             "roleRef": "27b2d78f-4da4-5893-b0d8-49f6d5aa7794"
@@ -38917,7 +39441,8 @@
             },
             "requiredLinkRels": [
               "self",
-              "curies"
+              "curies",
+              "collection"
             ],
             "forbiddenLinkRels": [
               "ev:propose-freight-quote"
@@ -38970,6 +39495,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:propose-freight-quote"
             ],
             "roleRef": "f73c533f-d10a-5c68-a6f0-5ff04dbe1276"
@@ -39953,6 +40479,9 @@
             },
             {
               "condition": "$response.body#/code == \"state.conflict\""
+            },
+            {
+              "condition": "$response.body#/status == 409"
             }
           ],
           "x-evidence-navigation": {
@@ -39961,7 +40490,8 @@
           },
           "x-evidence-checks": {
             "assertions": {
-              "$.code": "state.conflict"
+              "$.code": "state.conflict",
+              "$.status": 409
             },
             "requiredLinkRels": [],
             "roleRef": "27b2d78f-4da4-5893-b0d8-49f6d5aa7794"
@@ -40042,7 +40572,8 @@
             },
             "requiredLinkRels": [
               "self",
-              "curies"
+              "curies",
+              "collection"
             ],
             "forbiddenLinkRels": [
               "ev:propose-freight-quote"
@@ -40095,6 +40626,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:propose-freight-quote"
             ],
             "roleRef": "f73c533f-d10a-5c68-a6f0-5ff04dbe1276"
@@ -41129,6 +41661,12 @@
           "successCriteria": [
             {
               "condition": "$statusCode == 401"
+            },
+            {
+              "condition": "$response.body#/code == \"auth.unauthenticated\""
+            },
+            {
+              "condition": "$response.body#/status == 401"
             }
           ],
           "x-evidence-navigation": {
@@ -41137,7 +41675,10 @@
             "fromStepId": "step-17"
           },
           "x-evidence-checks": {
-            "assertions": {},
+            "assertions": {
+              "$.code": "auth.unauthenticated",
+              "$.status": 401
+            },
             "requiredLinkRels": [],
             "forbiddenLinkRels": [
               "ev:confirm-cargo-signoff"
@@ -41221,7 +41762,8 @@
             },
             "requiredLinkRels": [
               "self",
-              "curies"
+              "curies",
+              "collection"
             ],
             "forbiddenLinkRels": [
               "ev:propose-freight-quote"
@@ -41274,6 +41816,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:propose-freight-quote"
             ],
             "roleRef": "f73c533f-d10a-5c68-a6f0-5ff04dbe1276"
@@ -42325,6 +42868,9 @@
             },
             {
               "condition": "$response.body#/code == \"state.conflict\""
+            },
+            {
+              "condition": "$response.body#/status == 409"
             }
           ],
           "x-evidence-navigation": {
@@ -42333,7 +42879,8 @@
           },
           "x-evidence-checks": {
             "assertions": {
-              "$.code": "state.conflict"
+              "$.code": "state.conflict",
+              "$.status": 409
             },
             "requiredLinkRels": [],
             "roleRef": "27b2d78f-4da4-5893-b0d8-49f6d5aa7794"
@@ -42414,7 +42961,8 @@
             },
             "requiredLinkRels": [
               "self",
-              "curies"
+              "curies",
+              "collection"
             ],
             "forbiddenLinkRels": [
               "ev:propose-freight-quote"
@@ -42467,6 +43015,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:propose-freight-quote"
             ],
             "roleRef": "f73c533f-d10a-5c68-a6f0-5ff04dbe1276"
@@ -43576,6 +44125,9 @@
             },
             {
               "condition": "$response.body#/code == \"role.forbidden\""
+            },
+            {
+              "condition": "$response.body#/status == 403"
             }
           ],
           "x-evidence-navigation": {
@@ -43584,7 +44136,8 @@
           },
           "x-evidence-checks": {
             "assertions": {
-              "$.code": "role.forbidden"
+              "$.code": "role.forbidden",
+              "$.status": 403
             },
             "requiredLinkRels": [],
             "roleRef": "27b2d78f-4da4-5893-b0d8-49f6d5aa7794"
@@ -43665,7 +44218,8 @@
             },
             "requiredLinkRels": [
               "self",
-              "curies"
+              "curies",
+              "collection"
             ],
             "forbiddenLinkRels": [
               "ev:propose-freight-quote"
@@ -43718,6 +44272,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:propose-freight-quote"
             ],
             "roleRef": "f73c533f-d10a-5c68-a6f0-5ff04dbe1276"
@@ -44819,6 +45374,12 @@
           "successCriteria": [
             {
               "condition": "$statusCode == 401"
+            },
+            {
+              "condition": "$response.body#/code == \"auth.unauthenticated\""
+            },
+            {
+              "condition": "$response.body#/status == 401"
             }
           ],
           "x-evidence-navigation": {
@@ -44828,7 +45389,10 @@
             "fromStepId": "step-18"
           },
           "x-evidence-checks": {
-            "assertions": {},
+            "assertions": {
+              "$.code": "auth.unauthenticated",
+              "$.status": 401
+            },
             "requiredLinkRels": [],
             "forbiddenLinkRels": [
               "ev:sign-freight-settlement"
@@ -44912,7 +45476,8 @@
             },
             "requiredLinkRels": [
               "self",
-              "curies"
+              "curies",
+              "collection"
             ],
             "forbiddenLinkRels": [
               "ev:propose-freight-quote"
@@ -44965,6 +45530,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:propose-freight-quote"
             ],
             "roleRef": "f73c533f-d10a-5c68-a6f0-5ff04dbe1276"
@@ -46072,6 +46638,15 @@
             },
             {
               "condition": "$response.body#/code == \"input.invalid\""
+            },
+            {
+              "condition": "$response.body#/errors/0/code == \"input.invalid\""
+            },
+            {
+              "condition": "$response.body#/errors/0/pointer == \"/seal_id\""
+            },
+            {
+              "condition": "$response.body#/status == 422"
             }
           ],
           "x-evidence-navigation": {
@@ -46080,7 +46655,10 @@
           },
           "x-evidence-checks": {
             "assertions": {
-              "$.code": "input.invalid"
+              "$.code": "input.invalid",
+              "$.errors[0].code": "input.invalid",
+              "$.errors[0].pointer": "/seal_id",
+              "$.status": 422
             },
             "requiredLinkRels": [],
             "roleRef": "1adcf302-bead-54f7-93cf-98115bcce8a3"
@@ -46161,7 +46739,8 @@
             },
             "requiredLinkRels": [
               "self",
-              "curies"
+              "curies",
+              "collection"
             ],
             "forbiddenLinkRels": [
               "ev:propose-freight-quote"
@@ -46214,6 +46793,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:propose-freight-quote"
             ],
             "roleRef": "f73c533f-d10a-5c68-a6f0-5ff04dbe1276"
@@ -47324,6 +47904,15 @@
             },
             {
               "condition": "$response.body#/code == \"input.forbiddenField\""
+            },
+            {
+              "condition": "$response.body#/errors/0/code == \"input.forbiddenField\""
+            },
+            {
+              "condition": "$response.body#/errors/0/pointer == \"/confirmed_at\""
+            },
+            {
+              "condition": "$response.body#/status == 422"
             }
           ],
           "x-evidence-navigation": {
@@ -47332,7 +47921,10 @@
           },
           "x-evidence-checks": {
             "assertions": {
-              "$.code": "input.forbiddenField"
+              "$.code": "input.forbiddenField",
+              "$.errors[0].code": "input.forbiddenField",
+              "$.errors[0].pointer": "/confirmed_at",
+              "$.status": 422
             },
             "requiredLinkRels": [],
             "roleRef": "1adcf302-bead-54f7-93cf-98115bcce8a3"
@@ -47413,7 +48005,8 @@
             },
             "requiredLinkRels": [
               "self",
-              "curies"
+              "curies",
+              "collection"
             ],
             "forbiddenLinkRels": [
               "ev:propose-freight-quote"
@@ -47466,6 +48059,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:propose-freight-quote"
             ],
             "roleRef": "f73c533f-d10a-5c68-a6f0-5ff04dbe1276"
@@ -48627,6 +49221,12 @@
           "successCriteria": [
             {
               "condition": "$statusCode == 401"
+            },
+            {
+              "condition": "$response.body#/code == \"auth.unauthenticated\""
+            },
+            {
+              "condition": "$response.body#/status == 401"
             }
           ],
           "x-evidence-navigation": {
@@ -48635,7 +49235,10 @@
             "fromStepId": "step-19"
           },
           "x-evidence-checks": {
-            "assertions": {},
+            "assertions": {
+              "$.code": "auth.unauthenticated",
+              "$.status": 401
+            },
             "requiredLinkRels": [],
             "forbiddenLinkRels": [
               "ev:sign-freight-settlement"
@@ -48719,7 +49322,8 @@
             },
             "requiredLinkRels": [
               "self",
-              "curies"
+              "curies",
+              "collection"
             ],
             "forbiddenLinkRels": [
               "ev:propose-freight-quote"
@@ -48772,6 +49376,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:propose-freight-quote"
             ],
             "roleRef": "f73c533f-d10a-5c68-a6f0-5ff04dbe1276"
@@ -49953,6 +50558,9 @@
             },
             {
               "condition": "$response.body#/code == \"state.conflict\""
+            },
+            {
+              "condition": "$response.body#/status == 409"
             }
           ],
           "x-evidence-navigation": {
@@ -49961,7 +50569,8 @@
           },
           "x-evidence-checks": {
             "assertions": {
-              "$.code": "state.conflict"
+              "$.code": "state.conflict",
+              "$.status": 409
             },
             "requiredLinkRels": [],
             "roleRef": "1adcf302-bead-54f7-93cf-98115bcce8a3"
@@ -50042,7 +50651,8 @@
             },
             "requiredLinkRels": [
               "self",
-              "curies"
+              "curies",
+              "collection"
             ],
             "forbiddenLinkRels": [
               "ev:propose-freight-quote"
@@ -50095,6 +50705,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:propose-freight-quote"
             ],
             "roleRef": "f73c533f-d10a-5c68-a6f0-5ff04dbe1276"
@@ -51271,6 +51882,9 @@
             },
             {
               "condition": "$response.body#/code == \"role.forbidden\""
+            },
+            {
+              "condition": "$response.body#/status == 403"
             }
           ],
           "x-evidence-navigation": {
@@ -51279,7 +51893,8 @@
           },
           "x-evidence-checks": {
             "assertions": {
-              "$.code": "role.forbidden"
+              "$.code": "role.forbidden",
+              "$.status": 403
             },
             "requiredLinkRels": [],
             "roleRef": "role.unauthorized"
@@ -51360,7 +51975,8 @@
             },
             "requiredLinkRels": [
               "self",
-              "curies"
+              "curies",
+              "collection"
             ],
             "forbiddenLinkRels": [
               "ev:propose-freight-quote"
@@ -51413,6 +52029,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:propose-freight-quote"
             ],
             "roleRef": "f73c533f-d10a-5c68-a6f0-5ff04dbe1276"
@@ -52581,6 +53198,12 @@
           "successCriteria": [
             {
               "condition": "$statusCode == 401"
+            },
+            {
+              "condition": "$response.body#/code == \"auth.unauthenticated\""
+            },
+            {
+              "condition": "$response.body#/status == 401"
             }
           ],
           "x-evidence-navigation": {
@@ -52588,7 +53211,10 @@
             "path": "/freight-settlements"
           },
           "x-evidence-checks": {
-            "assertions": {},
+            "assertions": {
+              "$.code": "auth.unauthenticated",
+              "$.status": 401
+            },
             "requiredLinkRels": [],
             "forbiddenLinkRels": [
               "ev:request-freight-payment"
@@ -52672,7 +53298,8 @@
             },
             "requiredLinkRels": [
               "self",
-              "curies"
+              "curies",
+              "collection"
             ],
             "forbiddenLinkRels": [
               "ev:propose-freight-quote"
@@ -52725,6 +53352,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:propose-freight-quote"
             ],
             "roleRef": "f73c533f-d10a-5c68-a6f0-5ff04dbe1276"
@@ -53899,6 +54527,15 @@
             },
             {
               "condition": "$response.body#/code == \"input.invalid\""
+            },
+            {
+              "condition": "$response.body#/errors/0/code == \"input.invalid\""
+            },
+            {
+              "condition": "$response.body#/errors/0/pointer == \"/signoff_id\""
+            },
+            {
+              "condition": "$response.body#/status == 422"
             }
           ],
           "x-evidence-navigation": {
@@ -53907,7 +54544,10 @@
           },
           "x-evidence-checks": {
             "assertions": {
-              "$.code": "input.invalid"
+              "$.code": "input.invalid",
+              "$.errors[0].code": "input.invalid",
+              "$.errors[0].pointer": "/signoff_id",
+              "$.status": 422
             },
             "requiredLinkRels": [],
             "roleRef": "871c5a2c-b0c9-5f61-9078-4da07a1ee1f8"
@@ -53988,7 +54628,8 @@
             },
             "requiredLinkRels": [
               "self",
-              "curies"
+              "curies",
+              "collection"
             ],
             "forbiddenLinkRels": [
               "ev:propose-freight-quote"
@@ -54041,6 +54682,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:propose-freight-quote"
             ],
             "roleRef": "f73c533f-d10a-5c68-a6f0-5ff04dbe1276"
@@ -55218,6 +55860,15 @@
             },
             {
               "condition": "$response.body#/code == \"input.forbiddenField\""
+            },
+            {
+              "condition": "$response.body#/errors/0/code == \"input.forbiddenField\""
+            },
+            {
+              "condition": "$response.body#/errors/0/pointer == \"/penalty_minor\""
+            },
+            {
+              "condition": "$response.body#/status == 422"
             }
           ],
           "x-evidence-navigation": {
@@ -55226,7 +55877,10 @@
           },
           "x-evidence-checks": {
             "assertions": {
-              "$.code": "input.forbiddenField"
+              "$.code": "input.forbiddenField",
+              "$.errors[0].code": "input.forbiddenField",
+              "$.errors[0].pointer": "/penalty_minor",
+              "$.status": 422
             },
             "requiredLinkRels": [],
             "roleRef": "871c5a2c-b0c9-5f61-9078-4da07a1ee1f8"
@@ -55307,7 +55961,8 @@
             },
             "requiredLinkRels": [
               "self",
-              "curies"
+              "curies",
+              "collection"
             ],
             "forbiddenLinkRels": [
               "ev:propose-freight-quote"
@@ -55360,6 +56015,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:propose-freight-quote"
             ],
             "roleRef": "f73c533f-d10a-5c68-a6f0-5ff04dbe1276"
@@ -56565,6 +57221,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:upstream",
               "ev:request-invoice"
             ],
@@ -56597,6 +57254,12 @@
           "successCriteria": [
             {
               "condition": "$statusCode == 401"
+            },
+            {
+              "condition": "$response.body#/code == \"auth.unauthenticated\""
+            },
+            {
+              "condition": "$response.body#/status == 401"
             }
           ],
           "x-evidence-navigation": {
@@ -56605,7 +57268,10 @@
             "fromStepId": "step-20"
           },
           "x-evidence-checks": {
-            "assertions": {},
+            "assertions": {
+              "$.code": "auth.unauthenticated",
+              "$.status": 401
+            },
             "requiredLinkRels": [],
             "forbiddenLinkRels": [
               "ev:request-freight-payment"
@@ -56689,7 +57355,8 @@
             },
             "requiredLinkRels": [
               "self",
-              "curies"
+              "curies",
+              "collection"
             ],
             "forbiddenLinkRels": [
               "ev:propose-freight-quote"
@@ -56742,6 +57409,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:propose-freight-quote"
             ],
             "roleRef": "f73c533f-d10a-5c68-a6f0-5ff04dbe1276"
@@ -57947,6 +58615,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:upstream",
               "ev:request-invoice"
             ],
@@ -58001,6 +58670,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:upstream",
               "ev:request-freight-payment"
             ],
@@ -58050,6 +58720,9 @@
             },
             {
               "condition": "$response.body#/code == \"role.forbidden\""
+            },
+            {
+              "condition": "$response.body#/status == 403"
             }
           ],
           "x-evidence-navigation": {
@@ -58058,7 +58731,8 @@
           },
           "x-evidence-checks": {
             "assertions": {
-              "$.code": "role.forbidden"
+              "$.code": "role.forbidden",
+              "$.status": 403
             },
             "requiredLinkRels": [],
             "roleRef": "871c5a2c-b0c9-5f61-9078-4da07a1ee1f8"
@@ -58139,7 +58813,8 @@
             },
             "requiredLinkRels": [
               "self",
-              "curies"
+              "curies",
+              "collection"
             ],
             "forbiddenLinkRels": [
               "ev:propose-freight-quote"
@@ -58192,6 +58867,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:propose-freight-quote"
             ],
             "roleRef": "f73c533f-d10a-5c68-a6f0-5ff04dbe1276"
@@ -59397,6 +60073,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:upstream",
               "ev:request-invoice"
             ],
@@ -59451,6 +60128,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:upstream",
               "ev:request-freight-payment"
             ],
@@ -59492,6 +60170,12 @@
           "successCriteria": [
             {
               "condition": "$statusCode == 401"
+            },
+            {
+              "condition": "$response.body#/code == \"auth.unauthenticated\""
+            },
+            {
+              "condition": "$response.body#/status == 401"
             }
           ],
           "x-evidence-navigation": {
@@ -59501,7 +60185,10 @@
             "fromStepId": "step-21"
           },
           "x-evidence-checks": {
-            "assertions": {},
+            "assertions": {
+              "$.code": "auth.unauthenticated",
+              "$.status": 401
+            },
             "requiredLinkRels": [],
             "forbiddenLinkRels": [
               "ev:confirm-freight-payment"
@@ -59585,7 +60272,8 @@
             },
             "requiredLinkRels": [
               "self",
-              "curies"
+              "curies",
+              "collection"
             ],
             "forbiddenLinkRels": [
               "ev:propose-freight-quote"
@@ -59638,6 +60326,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:propose-freight-quote"
             ],
             "roleRef": "f73c533f-d10a-5c68-a6f0-5ff04dbe1276"
@@ -60843,6 +61532,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:upstream",
               "ev:request-invoice"
             ],
@@ -60897,6 +61587,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:upstream",
               "ev:request-freight-payment"
             ],
@@ -60948,6 +61639,15 @@
             },
             {
               "condition": "$response.body#/code == \"input.forbiddenField\""
+            },
+            {
+              "condition": "$response.body#/errors/0/code == \"input.forbiddenField\""
+            },
+            {
+              "condition": "$response.body#/errors/0/pointer == \"/expired_at\""
+            },
+            {
+              "condition": "$response.body#/status == 422"
             }
           ],
           "x-evidence-navigation": {
@@ -60956,7 +61656,10 @@
           },
           "x-evidence-checks": {
             "assertions": {
-              "$.code": "input.forbiddenField"
+              "$.code": "input.forbiddenField",
+              "$.errors[0].code": "input.forbiddenField",
+              "$.errors[0].pointer": "/expired_at",
+              "$.status": 422
             },
             "requiredLinkRels": [],
             "roleRef": "ef095a9a-2db3-590f-b86d-a379cc9b5b4a"
@@ -61037,7 +61740,8 @@
             },
             "requiredLinkRels": [
               "self",
-              "curies"
+              "curies",
+              "collection"
             ],
             "forbiddenLinkRels": [
               "ev:propose-freight-quote"
@@ -61090,6 +61794,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:propose-freight-quote"
             ],
             "roleRef": "f73c533f-d10a-5c68-a6f0-5ff04dbe1276"
@@ -62295,6 +63000,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:upstream",
               "ev:request-invoice"
             ],
@@ -62349,6 +63055,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:upstream",
               "ev:request-freight-payment"
             ],
@@ -62452,6 +63159,12 @@
           "successCriteria": [
             {
               "condition": "$statusCode == 401"
+            },
+            {
+              "condition": "$response.body#/code == \"auth.unauthenticated\""
+            },
+            {
+              "condition": "$response.body#/status == 401"
             }
           ],
           "x-evidence-navigation": {
@@ -62460,7 +63173,10 @@
             "fromStepId": "step-22"
           },
           "x-evidence-checks": {
-            "assertions": {},
+            "assertions": {
+              "$.code": "auth.unauthenticated",
+              "$.status": 401
+            },
             "requiredLinkRels": [],
             "forbiddenLinkRels": [
               "ev:confirm-freight-payment"
@@ -62544,7 +63260,8 @@
             },
             "requiredLinkRels": [
               "self",
-              "curies"
+              "curies",
+              "collection"
             ],
             "forbiddenLinkRels": [
               "ev:propose-freight-quote"
@@ -62597,6 +63314,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:propose-freight-quote"
             ],
             "roleRef": "f73c533f-d10a-5c68-a6f0-5ff04dbe1276"
@@ -63802,6 +64520,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:upstream",
               "ev:request-invoice"
             ],
@@ -63856,6 +64575,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:upstream",
               "ev:request-freight-payment"
             ],
@@ -63977,6 +64697,9 @@
             },
             {
               "condition": "$response.body#/code == \"state.conflict\""
+            },
+            {
+              "condition": "$response.body#/status == 409"
             }
           ],
           "x-evidence-navigation": {
@@ -63985,7 +64708,8 @@
           },
           "x-evidence-checks": {
             "assertions": {
-              "$.code": "state.conflict"
+              "$.code": "state.conflict",
+              "$.status": 409
             },
             "requiredLinkRels": [],
             "roleRef": "ef095a9a-2db3-590f-b86d-a379cc9b5b4a"
@@ -64066,7 +64790,8 @@
             },
             "requiredLinkRels": [
               "self",
-              "curies"
+              "curies",
+              "collection"
             ],
             "forbiddenLinkRels": [
               "ev:propose-freight-quote"
@@ -64119,6 +64844,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:propose-freight-quote"
             ],
             "roleRef": "f73c533f-d10a-5c68-a6f0-5ff04dbe1276"
@@ -65324,6 +66050,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:upstream",
               "ev:request-invoice"
             ],
@@ -65378,6 +66105,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:upstream",
               "ev:request-freight-payment"
             ],
@@ -65554,6 +66282,9 @@
             },
             {
               "condition": "$response.body#/code == \"role.forbidden\""
+            },
+            {
+              "condition": "$response.body#/status == 403"
             }
           ],
           "x-evidence-navigation": {
@@ -65562,7 +66293,8 @@
           },
           "x-evidence-checks": {
             "assertions": {
-              "$.code": "role.forbidden"
+              "$.code": "role.forbidden",
+              "$.status": 403
             },
             "requiredLinkRels": [],
             "roleRef": "ef095a9a-2db3-590f-b86d-a379cc9b5b4a"
@@ -65643,7 +66375,8 @@
             },
             "requiredLinkRels": [
               "self",
-              "curies"
+              "curies",
+              "collection"
             ],
             "forbiddenLinkRels": [
               "ev:propose-freight-quote"
@@ -65696,6 +66429,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:propose-freight-quote"
             ],
             "roleRef": "f73c533f-d10a-5c68-a6f0-5ff04dbe1276"
@@ -66901,6 +67635,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:upstream",
               "ev:request-invoice"
             ],
@@ -66955,6 +67690,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:upstream",
               "ev:request-freight-payment"
             ],
@@ -67123,6 +67859,12 @@
           "successCriteria": [
             {
               "condition": "$statusCode == 401"
+            },
+            {
+              "condition": "$response.body#/code == \"auth.unauthenticated\""
+            },
+            {
+              "condition": "$response.body#/status == 401"
             }
           ],
           "x-evidence-navigation": {
@@ -67132,7 +67874,10 @@
             "fromStepId": "step-23"
           },
           "x-evidence-checks": {
-            "assertions": {},
+            "assertions": {
+              "$.code": "auth.unauthenticated",
+              "$.status": 401
+            },
             "requiredLinkRels": [],
             "roleRef": "871c5a2c-b0c9-5f61-9078-4da07a1ee1f8",
             "omitAuth": true
@@ -67213,7 +67958,8 @@
             },
             "requiredLinkRels": [
               "self",
-              "curies"
+              "curies",
+              "collection"
             ],
             "forbiddenLinkRels": [
               "ev:propose-freight-quote"
@@ -67266,6 +68012,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:propose-freight-quote"
             ],
             "roleRef": "f73c533f-d10a-5c68-a6f0-5ff04dbe1276"
@@ -68471,6 +69218,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:upstream",
               "ev:request-invoice"
             ],
@@ -68525,6 +69273,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:upstream",
               "ev:request-freight-payment"
             ],
@@ -68703,6 +69452,15 @@
             },
             {
               "condition": "$response.body#/code == \"input.forbiddenField\""
+            },
+            {
+              "condition": "$response.body#/errors/0/code == \"input.forbiddenField\""
+            },
+            {
+              "condition": "$response.body#/errors/0/pointer == \"/paid_minor\""
+            },
+            {
+              "condition": "$response.body#/status == 422"
             }
           ],
           "x-evidence-navigation": {
@@ -68711,7 +69469,10 @@
           },
           "x-evidence-checks": {
             "assertions": {
-              "$.code": "input.forbiddenField"
+              "$.code": "input.forbiddenField",
+              "$.errors[0].code": "input.forbiddenField",
+              "$.errors[0].pointer": "/paid_minor",
+              "$.status": 422
             },
             "requiredLinkRels": [],
             "roleRef": "871c5a2c-b0c9-5f61-9078-4da07a1ee1f8"
@@ -68792,7 +69553,8 @@
             },
             "requiredLinkRels": [
               "self",
-              "curies"
+              "curies",
+              "collection"
             ],
             "forbiddenLinkRels": [
               "ev:propose-freight-quote"
@@ -68845,6 +69607,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:propose-freight-quote"
             ],
             "roleRef": "f73c533f-d10a-5c68-a6f0-5ff04dbe1276"
@@ -70050,6 +70813,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:upstream",
               "ev:request-invoice"
             ],
@@ -70104,6 +70868,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:upstream",
               "ev:request-freight-payment"
             ],
@@ -70347,6 +71112,9 @@
             },
             {
               "condition": "$response.body#/code == \"role.forbidden\""
+            },
+            {
+              "condition": "$response.body#/status == 403"
             }
           ],
           "x-evidence-navigation": {
@@ -70355,7 +71123,8 @@
           },
           "x-evidence-checks": {
             "assertions": {
-              "$.code": "role.forbidden"
+              "$.code": "role.forbidden",
+              "$.status": 403
             },
             "requiredLinkRels": [],
             "roleRef": "ef095a9a-2db3-590f-b86d-a379cc9b5b4a"
@@ -70436,7 +71205,8 @@
             },
             "requiredLinkRels": [
               "self",
-              "curies"
+              "curies",
+              "collection"
             ],
             "forbiddenLinkRels": [
               "ev:propose-freight-quote"
@@ -70489,6 +71259,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:propose-freight-quote"
             ],
             "roleRef": "f73c533f-d10a-5c68-a6f0-5ff04dbe1276"
@@ -71694,6 +72465,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:upstream",
               "ev:request-invoice"
             ],
@@ -71748,6 +72520,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:upstream",
               "ev:request-freight-payment"
             ],
@@ -71983,6 +72756,12 @@
           "successCriteria": [
             {
               "condition": "$statusCode == 401"
+            },
+            {
+              "condition": "$response.body#/code == \"auth.unauthenticated\""
+            },
+            {
+              "condition": "$response.body#/status == 401"
             }
           ],
           "x-evidence-navigation": {
@@ -71992,7 +72771,10 @@
             "fromStepId": "step-24"
           },
           "x-evidence-checks": {
-            "assertions": {},
+            "assertions": {
+              "$.code": "auth.unauthenticated",
+              "$.status": 401
+            },
             "requiredLinkRels": [],
             "forbiddenLinkRels": [
               "ev:confirm-invoice"
@@ -72076,7 +72858,8 @@
             },
             "requiredLinkRels": [
               "self",
-              "curies"
+              "curies",
+              "collection"
             ],
             "forbiddenLinkRels": [
               "ev:propose-freight-quote"
@@ -72129,6 +72912,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:propose-freight-quote"
             ],
             "roleRef": "f73c533f-d10a-5c68-a6f0-5ff04dbe1276"
@@ -73334,6 +74118,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:upstream",
               "ev:request-invoice"
             ],
@@ -73388,6 +74173,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:upstream",
               "ev:request-freight-payment"
             ],
@@ -73614,6 +74400,12 @@
           "successCriteria": [
             {
               "condition": "$statusCode == 401"
+            },
+            {
+              "condition": "$response.body#/code == \"auth.unauthenticated\""
+            },
+            {
+              "condition": "$response.body#/status == 401"
             }
           ],
           "x-evidence-navigation": {
@@ -73622,7 +74414,10 @@
             "fromStepId": "step-24"
           },
           "x-evidence-checks": {
-            "assertions": {},
+            "assertions": {
+              "$.code": "auth.unauthenticated",
+              "$.status": 401
+            },
             "requiredLinkRels": [],
             "roleRef": "871c5a2c-b0c9-5f61-9078-4da07a1ee1f8",
             "omitAuth": true
@@ -73703,7 +74498,8 @@
             },
             "requiredLinkRels": [
               "self",
-              "curies"
+              "curies",
+              "collection"
             ],
             "forbiddenLinkRels": [
               "ev:propose-freight-quote"
@@ -73756,6 +74552,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:propose-freight-quote"
             ],
             "roleRef": "f73c533f-d10a-5c68-a6f0-5ff04dbe1276"
@@ -74961,6 +75758,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:upstream",
               "ev:request-invoice"
             ],
@@ -75015,6 +75813,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:upstream",
               "ev:request-freight-payment"
             ],
@@ -75260,6 +76059,15 @@
             },
             {
               "condition": "$response.body#/code == \"input.forbiddenField\""
+            },
+            {
+              "condition": "$response.body#/errors/0/code == \"input.forbiddenField\""
+            },
+            {
+              "condition": "$response.body#/errors/0/pointer == \"/expired_at\""
+            },
+            {
+              "condition": "$response.body#/status == 422"
             }
           ],
           "x-evidence-navigation": {
@@ -75268,7 +76076,10 @@
           },
           "x-evidence-checks": {
             "assertions": {
-              "$.code": "input.forbiddenField"
+              "$.code": "input.forbiddenField",
+              "$.errors[0].code": "input.forbiddenField",
+              "$.errors[0].pointer": "/expired_at",
+              "$.status": 422
             },
             "requiredLinkRels": [],
             "roleRef": "871c5a2c-b0c9-5f61-9078-4da07a1ee1f8"
@@ -75349,7 +76160,8 @@
             },
             "requiredLinkRels": [
               "self",
-              "curies"
+              "curies",
+              "collection"
             ],
             "forbiddenLinkRels": [
               "ev:propose-freight-quote"
@@ -75402,6 +76214,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:propose-freight-quote"
             ],
             "roleRef": "f73c533f-d10a-5c68-a6f0-5ff04dbe1276"
@@ -76607,6 +77420,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:upstream",
               "ev:request-invoice"
             ],
@@ -76661,6 +77475,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:upstream",
               "ev:request-freight-payment"
             ],
@@ -76905,6 +77720,9 @@
             },
             {
               "condition": "$response.body#/code == \"state.conflict\""
+            },
+            {
+              "condition": "$response.body#/status == 409"
             }
           ],
           "x-evidence-navigation": {
@@ -76913,7 +77731,8 @@
           },
           "x-evidence-checks": {
             "assertions": {
-              "$.code": "state.conflict"
+              "$.code": "state.conflict",
+              "$.status": 409
             },
             "requiredLinkRels": [],
             "roleRef": "871c5a2c-b0c9-5f61-9078-4da07a1ee1f8"
@@ -76994,7 +77813,8 @@
             },
             "requiredLinkRels": [
               "self",
-              "curies"
+              "curies",
+              "collection"
             ],
             "forbiddenLinkRels": [
               "ev:propose-freight-quote"
@@ -77047,6 +77867,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:propose-freight-quote"
             ],
             "roleRef": "f73c533f-d10a-5c68-a6f0-5ff04dbe1276"
@@ -78252,6 +79073,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:upstream",
               "ev:request-invoice"
             ],
@@ -78306,6 +79128,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:upstream",
               "ev:request-freight-payment"
             ],
@@ -78603,6 +79426,12 @@
           "successCriteria": [
             {
               "condition": "$statusCode == 401"
+            },
+            {
+              "condition": "$response.body#/code == \"auth.unauthenticated\""
+            },
+            {
+              "condition": "$response.body#/status == 401"
             }
           ],
           "x-evidence-navigation": {
@@ -78611,7 +79440,10 @@
             "fromStepId": "step-25"
           },
           "x-evidence-checks": {
-            "assertions": {},
+            "assertions": {
+              "$.code": "auth.unauthenticated",
+              "$.status": 401
+            },
             "requiredLinkRels": [],
             "forbiddenLinkRels": [
               "ev:confirm-invoice"
@@ -78695,7 +79527,8 @@
             },
             "requiredLinkRels": [
               "self",
-              "curies"
+              "curies",
+              "collection"
             ],
             "forbiddenLinkRels": [
               "ev:propose-freight-quote"
@@ -78748,6 +79581,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:propose-freight-quote"
             ],
             "roleRef": "f73c533f-d10a-5c68-a6f0-5ff04dbe1276"
@@ -79953,6 +80787,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:upstream",
               "ev:request-invoice"
             ],
@@ -80007,6 +80842,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:upstream",
               "ev:request-freight-payment"
             ],
@@ -80321,6 +81157,9 @@
             },
             {
               "condition": "$response.body#/code == \"state.conflict\""
+            },
+            {
+              "condition": "$response.body#/status == 409"
             }
           ],
           "x-evidence-navigation": {
@@ -80329,7 +81168,8 @@
           },
           "x-evidence-checks": {
             "assertions": {
-              "$.code": "state.conflict"
+              "$.code": "state.conflict",
+              "$.status": 409
             },
             "requiredLinkRels": [],
             "roleRef": "871c5a2c-b0c9-5f61-9078-4da07a1ee1f8"
@@ -80410,7 +81250,8 @@
             },
             "requiredLinkRels": [
               "self",
-              "curies"
+              "curies",
+              "collection"
             ],
             "forbiddenLinkRels": [
               "ev:propose-freight-quote"
@@ -80463,6 +81304,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:propose-freight-quote"
             ],
             "roleRef": "f73c533f-d10a-5c68-a6f0-5ff04dbe1276"
@@ -81668,6 +82510,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:upstream",
               "ev:request-invoice"
             ],
@@ -81722,6 +82565,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:upstream",
               "ev:request-freight-payment"
             ],
@@ -82094,6 +82938,9 @@
             },
             {
               "condition": "$response.body#/code == \"role.forbidden\""
+            },
+            {
+              "condition": "$response.body#/status == 403"
             }
           ],
           "x-evidence-navigation": {
@@ -82102,7 +82949,8 @@
           },
           "x-evidence-checks": {
             "assertions": {
-              "$.code": "role.forbidden"
+              "$.code": "role.forbidden",
+              "$.status": 403
             },
             "requiredLinkRels": [],
             "roleRef": "871c5a2c-b0c9-5f61-9078-4da07a1ee1f8"
@@ -82183,7 +83031,8 @@
             },
             "requiredLinkRels": [
               "self",
-              "curies"
+              "curies",
+              "collection"
             ],
             "forbiddenLinkRels": [
               "ev:propose-freight-quote"
@@ -82236,6 +83085,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:propose-freight-quote"
             ],
             "roleRef": "f73c533f-d10a-5c68-a6f0-5ff04dbe1276"
@@ -83441,6 +84291,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:upstream",
               "ev:request-invoice"
             ],
@@ -83495,6 +84346,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:upstream",
               "ev:request-freight-payment"
             ],
@@ -83859,6 +84711,12 @@
           "successCriteria": [
             {
               "condition": "$statusCode == 401"
+            },
+            {
+              "condition": "$response.body#/code == \"auth.unauthenticated\""
+            },
+            {
+              "condition": "$response.body#/status == 401"
             }
           ],
           "x-evidence-navigation": {
@@ -83868,7 +84726,10 @@
             "fromStepId": "step-26"
           },
           "x-evidence-checks": {
-            "assertions": {},
+            "assertions": {
+              "$.code": "auth.unauthenticated",
+              "$.status": 401
+            },
             "requiredLinkRels": [],
             "roleRef": "ef095a9a-2db3-590f-b86d-a379cc9b5b4a",
             "omitAuth": true
@@ -83949,7 +84810,8 @@
             },
             "requiredLinkRels": [
               "self",
-              "curies"
+              "curies",
+              "collection"
             ],
             "forbiddenLinkRels": [
               "ev:propose-freight-quote"
@@ -84002,6 +84864,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:propose-freight-quote"
             ],
             "roleRef": "f73c533f-d10a-5c68-a6f0-5ff04dbe1276"
@@ -85207,6 +86070,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:upstream",
               "ev:request-invoice"
             ],
@@ -85261,6 +86125,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:upstream",
               "ev:request-freight-payment"
             ],
@@ -85631,6 +86496,15 @@
             },
             {
               "condition": "$response.body#/code == \"input.invalid\""
+            },
+            {
+              "condition": "$response.body#/errors/0/code == \"input.invalid\""
+            },
+            {
+              "condition": "$response.body#/errors/0/pointer == \"/invoice_number\""
+            },
+            {
+              "condition": "$response.body#/status == 422"
             }
           ],
           "x-evidence-navigation": {
@@ -85639,7 +86513,10 @@
           },
           "x-evidence-checks": {
             "assertions": {
-              "$.code": "input.invalid"
+              "$.code": "input.invalid",
+              "$.errors[0].code": "input.invalid",
+              "$.errors[0].pointer": "/invoice_number",
+              "$.status": 422
             },
             "requiredLinkRels": [],
             "roleRef": "ef095a9a-2db3-590f-b86d-a379cc9b5b4a"
@@ -85720,7 +86597,8 @@
             },
             "requiredLinkRels": [
               "self",
-              "curies"
+              "curies",
+              "collection"
             ],
             "forbiddenLinkRels": [
               "ev:propose-freight-quote"
@@ -85773,6 +86651,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:propose-freight-quote"
             ],
             "roleRef": "f73c533f-d10a-5c68-a6f0-5ff04dbe1276"
@@ -86978,6 +87857,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:upstream",
               "ev:request-invoice"
             ],
@@ -87032,6 +87912,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:upstream",
               "ev:request-freight-payment"
             ],
@@ -87405,6 +88286,15 @@
             },
             {
               "condition": "$response.body#/code == \"input.forbiddenField\""
+            },
+            {
+              "condition": "$response.body#/errors/0/code == \"input.forbiddenField\""
+            },
+            {
+              "condition": "$response.body#/errors/0/pointer == \"/invoiced_minor\""
+            },
+            {
+              "condition": "$response.body#/status == 422"
             }
           ],
           "x-evidence-navigation": {
@@ -87413,7 +88303,10 @@
           },
           "x-evidence-checks": {
             "assertions": {
-              "$.code": "input.forbiddenField"
+              "$.code": "input.forbiddenField",
+              "$.errors[0].code": "input.forbiddenField",
+              "$.errors[0].pointer": "/invoiced_minor",
+              "$.status": 422
             },
             "requiredLinkRels": [],
             "roleRef": "ef095a9a-2db3-590f-b86d-a379cc9b5b4a"
@@ -87494,7 +88387,8 @@
             },
             "requiredLinkRels": [
               "self",
-              "curies"
+              "curies",
+              "collection"
             ],
             "forbiddenLinkRels": [
               "ev:propose-freight-quote"
@@ -87547,6 +88441,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:propose-freight-quote"
             ],
             "roleRef": "f73c533f-d10a-5c68-a6f0-5ff04dbe1276"
@@ -88752,6 +89647,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:upstream",
               "ev:request-invoice"
             ],
@@ -88806,6 +89702,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:upstream",
               "ev:request-freight-payment"
             ],
@@ -89231,6 +90128,12 @@
           "successCriteria": [
             {
               "condition": "$statusCode == 401"
+            },
+            {
+              "condition": "$response.body#/code == \"auth.unauthenticated\""
+            },
+            {
+              "condition": "$response.body#/status == 401"
             }
           ],
           "x-evidence-navigation": {
@@ -89239,7 +90142,10 @@
             "fromStepId": "step-27"
           },
           "x-evidence-checks": {
-            "assertions": {},
+            "assertions": {
+              "$.code": "auth.unauthenticated",
+              "$.status": 401
+            },
             "requiredLinkRels": [],
             "roleRef": "ef095a9a-2db3-590f-b86d-a379cc9b5b4a",
             "omitAuth": true
@@ -89320,7 +90226,8 @@
             },
             "requiredLinkRels": [
               "self",
-              "curies"
+              "curies",
+              "collection"
             ],
             "forbiddenLinkRels": [
               "ev:propose-freight-quote"
@@ -89373,6 +90280,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:propose-freight-quote"
             ],
             "roleRef": "f73c533f-d10a-5c68-a6f0-5ff04dbe1276"
@@ -90578,6 +91486,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:upstream",
               "ev:request-invoice"
             ],
@@ -90632,6 +91541,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:upstream",
               "ev:request-freight-payment"
             ],
@@ -91077,6 +91987,9 @@
             },
             {
               "condition": "$response.body#/code == \"state.conflict\""
+            },
+            {
+              "condition": "$response.body#/status == 409"
             }
           ],
           "x-evidence-navigation": {
@@ -91085,7 +91998,8 @@
           },
           "x-evidence-checks": {
             "assertions": {
-              "$.code": "state.conflict"
+              "$.code": "state.conflict",
+              "$.status": 409
             },
             "requiredLinkRels": [],
             "roleRef": "ef095a9a-2db3-590f-b86d-a379cc9b5b4a"

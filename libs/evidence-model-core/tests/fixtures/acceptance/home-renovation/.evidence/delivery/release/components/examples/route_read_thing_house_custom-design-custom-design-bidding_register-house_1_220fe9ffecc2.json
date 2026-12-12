@@ -2,6 +2,9 @@
   "summary": "custom-design-custom-design-bidding#register-house",
   "value": {
     "_links": {
+      "collection": {
+        "href": "/houses"
+      },
       "curies": [
         {
           "href": "https://evidence.local/rels/{rel}",
@@ -15,11 +18,15 @@
       },
       "ev:open-design-brief": {
         "href": "/houses/{houseId}/design-briefs",
-        "templated": true
+        "templated": true,
+        "title": "发起装修方案征询"
       },
       "self": {
         "href": "/houses/{houseId}",
         "templated": true
+      },
+      "start": {
+        "href": "/"
       }
     },
     "address": "示例路 18 号",

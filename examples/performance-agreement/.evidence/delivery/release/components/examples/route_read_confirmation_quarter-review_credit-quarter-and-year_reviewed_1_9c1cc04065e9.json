@@ -12,7 +12,8 @@
       ],
       "ev:confirm-quarter-lock": {
         "href": "/quarterly-target-requests/{quarterlyTargetRequestId}/confirmation/quarter-lock",
-        "templated": true
+        "templated": true,
+        "title": "登记季度锁账回执"
       },
       "ev:contract": {
         "href": "/performance-agreements/{contractId}",
@@ -35,6 +36,9 @@
       "self": {
         "href": "/quarter-review-confirmations/{quarterReviewConfirmationId}",
         "templated": true
+      },
+      "start": {
+        "href": "/"
       }
     },
     "achievement_id": "credit-quarter-and-year-achieved",

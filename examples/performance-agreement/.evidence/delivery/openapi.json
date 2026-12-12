@@ -37,6 +37,9 @@
       "route_ledger_request_quarterly-target_credit-quarter-and-year_quarter_1_11f654ce039e": {
         "$ref": "./components/examples/route_ledger_request_quarterly-target_credit-quarter-and-year_quarter_1_11f654ce039e.json"
       },
+      "route_list_contract_performance-agreement_credit-quarter-and-year_agree_1_7d93d640f6f2": {
+        "$ref": "./components/examples/route_list_contract_performance-agreement_credit-quarter-and-year_agree_1_7d93d640f6f2.json"
+      },
       "route_read-from-contract_performance-agreement_request_annual-target_credit-quarter-and-year_annual_1_9677bf7cf233": {
         "$ref": "./components/examples/route_read-from-contract_performance-agreement_request_annual-target_credit-quarter-and-year_annual_1_9677bf7cf233.json"
       },
@@ -132,14 +135,17 @@
       }
     },
     "schemas": {
-      "ErrorResponse": {
-        "$ref": "./components/schemas/ErrorResponse.json"
+      "ApiRoot": {
+        "$ref": "./components/schemas/ApiRoot.json"
       },
       "HALLink": {
         "$ref": "./components/schemas/HALLink.json"
       },
       "HALLinks": {
         "$ref": "./components/schemas/HALLinks.json"
+      },
+      "ProblemDetails": {
+        "$ref": "./components/schemas/ProblemDetails.json"
       },
       "confirmation_achievement": {
         "$ref": "./components/schemas/confirmation_achievement.json"
@@ -158,6 +164,12 @@
       },
       "contract_performance-agreement": {
         "$ref": "./components/schemas/contract_performance-agreement.json"
+      },
+      "contract_performance-agreementCollection": {
+        "$ref": "./components/schemas/contract_performance-agreementCollection.json"
+      },
+      "contract_performance-agreementSummary": {
+        "$ref": "./components/schemas/contract_performance-agreementSummary.json"
       },
       "request_annual-target": {
         "$ref": "./components/schemas/request_annual-target.json"
@@ -182,17 +194,9 @@
       }
     },
     "securitySchemes": {
-      "ActorHeader": {
-        "description": "Subject asserted by a trusted gateway or test fixture.",
-        "in": "header",
-        "name": "x-evidence-actor",
-        "type": "apiKey"
-      },
-      "RoleHeader": {
-        "description": "Role asserted by a trusted gateway or test fixture.",
-        "in": "header",
-        "name": "x-evidence-role",
-        "type": "apiKey"
+      "BearerAuth": {
+        "scheme": "bearer",
+        "type": "http"
       }
     }
   },
@@ -203,6 +207,9 @@
   },
   "openapi": "3.1.0",
   "paths": {
+    "/": {
+      "$ref": "./paths/root-8a5edab28263.json"
+    },
     "/achievements/{achievementId}": {
       "$ref": "./paths/achievements--achievementId.json"
     },
@@ -261,33 +268,15 @@
   "tags": [
     {
       "description": "签署契约，确立双方权责。",
-      "name": "flow:signing",
-      "x-displayName": "契约签署"
+      "name": "flow:signing"
     },
     {
       "description": "发起履约请求与登记确认凭证。",
-      "name": "flow:fulfillment",
-      "x-displayName": "正常履约"
+      "name": "flow:fulfillment"
     },
     {
       "description": "读取凭证与领域资源详情、集合及关联台账。",
-      "name": "flow:queries",
-      "x-displayName": "台账与详情查询"
-    }
-  ],
-  "x-tagGroups": [
-    {
-      "name": "正常业务流（Primary Flow）",
-      "tags": [
-        "flow:signing",
-        "flow:fulfillment"
-      ]
-    },
-    {
-      "name": "查询与台账（Queries）",
-      "tags": [
-        "flow:queries"
-      ]
+      "name": "flow:queries"
     }
   ]
 }

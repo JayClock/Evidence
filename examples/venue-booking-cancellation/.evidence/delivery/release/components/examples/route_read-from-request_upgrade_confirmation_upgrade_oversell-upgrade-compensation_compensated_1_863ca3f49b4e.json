@@ -24,6 +24,9 @@
       "self": {
         "href": "/upgrade-confirmations/{upgradeConfirmationId}",
         "templated": true
+      },
+      "start": {
+        "href": "/"
       }
     },
     "compensation_minor": 20000,

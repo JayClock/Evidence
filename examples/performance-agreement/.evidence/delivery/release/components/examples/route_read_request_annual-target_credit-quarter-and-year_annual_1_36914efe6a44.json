@@ -12,7 +12,8 @@
       ],
       "ev:confirm-annual-target": {
         "href": "/performance-agreements/{contractId}/annual-target/confirmation",
-        "templated": true
+        "templated": true,
+        "title": "登记年度指标确认"
       },
       "ev:confirmations": [
         {
@@ -40,6 +41,9 @@
       "self": {
         "href": "/annual-target-requests/{annualTargetRequestId}",
         "templated": true
+      },
+      "start": {
+        "href": "/"
       }
     },
     "expired_at": "2026-12-31T23:59:00Z",

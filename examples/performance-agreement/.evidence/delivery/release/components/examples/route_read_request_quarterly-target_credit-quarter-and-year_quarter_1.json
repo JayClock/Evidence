@@ -13,6 +13,9 @@
       "self": {
         "href": "/quarterly-target-requests/{quarterlyTargetRequestId}",
         "templated": true
+      },
+      "start": {
+        "href": "/"
       }
     },
     "expired_at": "2026-03-31T23:59:00Z",

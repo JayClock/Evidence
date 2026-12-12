@@ -16,6 +16,9 @@
             "self": {
               "href": "/billings/{billingId}",
               "templated": true
+            },
+            "start": {
+              "href": "/"
             }
           },
           "cycle": "2026-09",
@@ -33,11 +36,28 @@
           "templated": true
         }
       ],
+      "first": {
+        "href": "/api-subscriptions/{contractId}/billings?offset=0&limit=20",
+        "templated": true
+      },
+      "last": {
+        "href": "/api-subscriptions/{contractId}/billings?offset=0&limit=20",
+        "templated": true
+      },
+      "search": {
+        "href": "/api-subscriptions/{contractId}/billings{?offset,limit}",
+        "templated": true
+      },
       "self": {
         "href": "/api-subscriptions/{contractId}/billings",
         "templated": true
+      },
+      "start": {
+        "href": "/"
       }
     },
+    "limit": 20,
+    "offset": 0,
     "total": 1
   }
 }

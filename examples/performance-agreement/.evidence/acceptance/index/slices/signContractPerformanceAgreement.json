@@ -17,9 +17,9 @@
       "routeId": "route.sign.67bea59c-949a-5a85-bdf3-ec99da750795",
       "operation": ".evidence/delivery/release/paths/performance-agreements.json#/post",
       "schemas": [
-        ".evidence/delivery/release/components/schemas/ErrorResponse.json",
         ".evidence/delivery/release/components/schemas/HALLink.json",
         ".evidence/delivery/release/components/schemas/HALLinks.json",
+        ".evidence/delivery/release/components/schemas/ProblemDetails.json",
         ".evidence/delivery/release/components/schemas/contract_performance-agreement.json"
       ]
     },
@@ -27,9 +27,9 @@
       "routeId": "route.read.67bea59c-949a-5a85-bdf3-ec99da750795",
       "operation": ".evidence/delivery/release/paths/performance-agreements--contractId.json#/get",
       "schemas": [
-        ".evidence/delivery/release/components/schemas/ErrorResponse.json",
         ".evidence/delivery/release/components/schemas/HALLink.json",
         ".evidence/delivery/release/components/schemas/HALLinks.json",
+        ".evidence/delivery/release/components/schemas/ProblemDetails.json",
         ".evidence/delivery/release/components/schemas/contract_performance-agreement.json"
       ]
     },
@@ -74,6 +74,7 @@
     "outgoingLinks": [
       "self",
       "curies",
+      "collection",
       "ev:child-quarter-reviews",
       "ev:child-quarterly-targets",
       "ev:request-annual-target",

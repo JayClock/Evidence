@@ -88,6 +88,12 @@
       "route_ledger_request_assessment_rejected-and-reconsidered-claim_first-review_2_6d0b50109fd1": {
         "$ref": "./components/examples/route_ledger_request_assessment_rejected-and-reconsidered-claim_first-review_2_6d0b50109fd1.json"
       },
+      "route_list_contract_coverage_approved-claim-payout_policy_1_e06949855c2a": {
+        "$ref": "./components/examples/route_list_contract_coverage_approved-claim-payout_policy_1_e06949855c2a.json"
+      },
+      "route_list_contract_coverage_rejected-and-reconsidered-claim_policy_2_6d5037566b6b": {
+        "$ref": "./components/examples/route_list_contract_coverage_rejected-and-reconsidered-claim_policy_2_6d5037566b6b.json"
+      },
       "route_read-from-contract_coverage_request_claim_approved-claim-payout_claim_1_77236b793aee": {
         "$ref": "./components/examples/route_read-from-contract_coverage_request_claim_approved-claim-payout_claim_1_77236b793aee.json"
       },
@@ -417,14 +423,17 @@
       }
     },
     "schemas": {
-      "ErrorResponse": {
-        "$ref": "./components/schemas/ErrorResponse.json"
+      "ApiRoot": {
+        "$ref": "./components/schemas/ApiRoot.json"
       },
       "HALLink": {
         "$ref": "./components/schemas/HALLink.json"
       },
       "HALLinks": {
         "$ref": "./components/schemas/HALLinks.json"
+      },
+      "ProblemDetails": {
+        "$ref": "./components/schemas/ProblemDetails.json"
       },
       "confirmation_claim-intake": {
         "$ref": "./components/schemas/confirmation_claim-intake.json"
@@ -446,6 +455,12 @@
       },
       "contract_coverage": {
         "$ref": "./components/schemas/contract_coverage.json"
+      },
+      "contract_coverageCollection": {
+        "$ref": "./components/schemas/contract_coverageCollection.json"
+      },
+      "contract_coverageSummary": {
+        "$ref": "./components/schemas/contract_coverageSummary.json"
       },
       "request_assessment": {
         "$ref": "./components/schemas/request_assessment.json"
@@ -473,17 +488,9 @@
       }
     },
     "securitySchemes": {
-      "ActorHeader": {
-        "description": "Subject asserted by a trusted gateway or test fixture.",
-        "in": "header",
-        "name": "x-evidence-actor",
-        "type": "apiKey"
-      },
-      "RoleHeader": {
-        "description": "Role asserted by a trusted gateway or test fixture.",
-        "in": "header",
-        "name": "x-evidence-role",
-        "type": "apiKey"
+      "BearerAuth": {
+        "scheme": "bearer",
+        "type": "http"
       }
     }
   },
@@ -494,6 +501,9 @@
   },
   "openapi": "3.1.0",
   "paths": {
+    "/": {
+      "$ref": "./paths/root-8a5edab28263.json"
+    },
     "/assessments/{assessmentId}": {
       "$ref": "./paths/assessments--assessmentId.json"
     },
@@ -576,33 +586,15 @@
   "tags": [
     {
       "description": "签署契约，确立双方权责。",
-      "name": "flow:signing",
-      "x-displayName": "契约签署"
+      "name": "flow:signing"
     },
     {
       "description": "发起履约请求与登记确认凭证。",
-      "name": "flow:fulfillment",
-      "x-displayName": "正常履约"
+      "name": "flow:fulfillment"
     },
     {
       "description": "读取凭证与领域资源详情、集合及关联台账。",
-      "name": "flow:queries",
-      "x-displayName": "台账与详情查询"
-    }
-  ],
-  "x-tagGroups": [
-    {
-      "name": "正常业务流（Primary Flow）",
-      "tags": [
-        "flow:signing",
-        "flow:fulfillment"
-      ]
-    },
-    {
-      "name": "查询与台账（Queries）",
-      "tags": [
-        "flow:queries"
-      ]
+      "name": "flow:queries"
     }
   ]
 }

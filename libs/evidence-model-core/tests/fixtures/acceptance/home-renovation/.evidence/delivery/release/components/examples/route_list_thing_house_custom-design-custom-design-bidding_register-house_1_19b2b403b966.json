@@ -15,6 +15,9 @@
             "self": {
               "href": "/houses/{houseId}",
               "templated": true
+            },
+            "start": {
+              "href": "/"
             }
           },
           "address": "示例路 18 号",
@@ -30,10 +33,25 @@
           "templated": true
         }
       ],
+      "first": {
+        "href": "/houses?offset=0&limit=20"
+      },
+      "last": {
+        "href": "/houses?offset=0&limit=20"
+      },
+      "search": {
+        "href": "/houses{?offset,limit}",
+        "templated": true
+      },
       "self": {
         "href": "/houses"
+      },
+      "start": {
+        "href": "/"
       }
     },
+    "limit": 20,
+    "offset": 0,
     "total": 1
   }
 }

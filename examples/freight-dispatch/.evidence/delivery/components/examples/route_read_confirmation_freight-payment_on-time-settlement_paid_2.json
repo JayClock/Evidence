@@ -13,6 +13,9 @@
       "self": {
         "href": "/freight-payment-confirmations/{freightPaymentConfirmationId}",
         "templated": true
+      },
+      "start": {
+        "href": "/"
       }
     },
     "confirmed_at": "2026-08-03T04:00:00Z",

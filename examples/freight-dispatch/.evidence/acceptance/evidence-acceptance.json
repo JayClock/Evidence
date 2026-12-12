@@ -25,7 +25,8 @@
         "publicReadContexts": [],
         "roleHeader": "x-evidence-role",
         "scheme": "header"
-      }
+      },
+      "curieHrefTemplate": "https://evidence.local/rels/{rel}"
     },
     "flows": [
       {
@@ -65,7 +66,8 @@
             "ref": "waybill-fulfillment-freight-matching#post-load",
             "requiredLinkRels": [
               "self",
-              "curies"
+              "curies",
+              "collection"
             ],
             "requiresLocation": true,
             "responseSchemaRef": "rfp.load-offer",
@@ -98,6 +100,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:propose-freight-quote"
             ],
             "responseSchemaRef": "rfp.load-offer",
@@ -207,7 +210,8 @@
             "ref": "waybill-fulfillment-freight-matching#post-load",
             "requiredLinkRels": [
               "self",
-              "curies"
+              "curies",
+              "collection"
             ],
             "requiresLocation": true,
             "responseSchemaRef": "rfp.load-offer",
@@ -240,6 +244,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:propose-freight-quote"
             ],
             "responseSchemaRef": "rfp.load-offer",
@@ -1073,7 +1078,8 @@
             "ref": "waybill-fulfillment-freight-matching#post-load",
             "requiredLinkRels": [
               "self",
-              "curies"
+              "curies",
+              "collection"
             ],
             "requiresLocation": true,
             "responseSchemaRef": "rfp.load-offer",
@@ -1106,6 +1112,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:propose-freight-quote"
             ],
             "responseSchemaRef": "rfp.load-offer",
@@ -1938,7 +1945,8 @@
             "ref": "waybill-fulfillment-freight-matching#post-load",
             "requiredLinkRels": [
               "self",
-              "curies"
+              "curies",
+              "collection"
             ],
             "requiresLocation": true,
             "responseSchemaRef": "rfp.load-offer",
@@ -1971,6 +1979,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:propose-freight-quote"
             ],
             "responseSchemaRef": "rfp.load-offer",
@@ -2796,6 +2805,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:upstream",
               "ev:request-invoice"
             ],
@@ -2833,6 +2843,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:upstream",
               "ev:request-freight-payment"
             ],
@@ -3152,7 +3163,8 @@
             "ref": "waybill-fulfillment-freight-matching#post-load",
             "requiredLinkRels": [
               "self",
-              "curies"
+              "curies",
+              "collection"
             ],
             "requiresLocation": true,
             "responseSchemaRef": "rfp.load-offer",
@@ -3185,6 +3197,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:propose-freight-quote"
             ],
             "responseSchemaRef": "rfp.load-offer",
@@ -4010,6 +4023,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:upstream",
               "ev:request-invoice"
             ],
@@ -4047,6 +4061,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:upstream",
               "ev:request-freight-payment"
             ],
@@ -4366,7 +4381,8 @@
             "ref": "waybill-fulfillment-freight-matching#post-load",
             "requiredLinkRels": [
               "self",
-              "curies"
+              "curies",
+              "collection"
             ],
             "requiresLocation": true,
             "responseSchemaRef": "rfp.load-offer",
@@ -4399,6 +4415,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:propose-freight-quote"
             ],
             "responseSchemaRef": "rfp.load-offer",
@@ -5224,6 +5241,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:upstream",
               "ev:request-invoice"
             ],
@@ -5261,6 +5279,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:upstream",
               "ev:request-freight-payment"
             ],
@@ -5559,7 +5578,8 @@
             "actingRoleRef": "f73c533f-d10a-5c68-a6f0-5ff04dbe1276",
             "asOf": "2026-08-01T09:00:00Z",
             "assertions": {
-              "$.code": "role.forbidden"
+              "$.code": "role.forbidden",
+              "$.status": 403
             },
             "captures": {},
             "contextRef": "b2b61a5c-8988-595a-8ce7-9a393eb19e48",
@@ -5602,7 +5622,10 @@
           {
             "actingRoleRef": "9bfdd829-3221-5ac9-9792-868e13a5c3c5",
             "asOf": "2026-08-01T09:00:00Z",
-            "assertions": {},
+            "assertions": {
+              "$.code": "auth.unauthenticated",
+              "$.status": 401
+            },
             "captures": {},
             "contextRef": "b2b61a5c-8988-595a-8ce7-9a393eb19e48",
             "dependencies": [],
@@ -5649,7 +5672,10 @@
             "actingRoleRef": "9bfdd829-3221-5ac9-9792-868e13a5c3c5",
             "asOf": "2026-08-01T09:00:00Z",
             "assertions": {
-              "$.code": "input.invalid"
+              "$.code": "input.invalid",
+              "$.errors[0].code": "input.invalid",
+              "$.errors[0].pointer": "/destination",
+              "$.status": 422
             },
             "captures": {},
             "contextRef": "b2b61a5c-8988-595a-8ce7-9a393eb19e48",
@@ -5692,7 +5718,10 @@
             "actingRoleRef": "9bfdd829-3221-5ac9-9792-868e13a5c3c5",
             "asOf": "2026-08-01T09:00:00Z",
             "assertions": {
-              "$.code": "input.forbiddenField"
+              "$.code": "input.forbiddenField",
+              "$.errors[0].code": "input.forbiddenField",
+              "$.errors[0].pointer": "/expired_at",
+              "$.status": 422
             },
             "captures": {},
             "contextRef": "b2b61a5c-8988-595a-8ce7-9a393eb19e48",
@@ -5764,7 +5793,8 @@
             "ref": "waybill-fulfillment-freight-matching#post-load",
             "requiredLinkRels": [
               "self",
-              "curies"
+              "curies",
+              "collection"
             ],
             "requiresLocation": true,
             "responseSchemaRef": "rfp.load-offer",
@@ -5779,7 +5809,10 @@
           {
             "actingRoleRef": "9bfdd829-3221-5ac9-9792-868e13a5c3c5",
             "asOf": "2026-08-01T09:00:00Z",
-            "assertions": {},
+            "assertions": {
+              "$.code": "auth.unauthenticated",
+              "$.status": 401
+            },
             "captures": {},
             "contextRef": "b2b61a5c-8988-595a-8ce7-9a393eb19e48",
             "dependencies": [
@@ -5859,7 +5892,8 @@
             "ref": "waybill-fulfillment-freight-matching#post-load",
             "requiredLinkRels": [
               "self",
-              "curies"
+              "curies",
+              "collection"
             ],
             "requiresLocation": true,
             "responseSchemaRef": "rfp.load-offer",
@@ -5892,6 +5926,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:propose-freight-quote"
             ],
             "responseSchemaRef": "rfp.load-offer",
@@ -5914,7 +5949,8 @@
             "actingRoleRef": "9bfdd829-3221-5ac9-9792-868e13a5c3c5",
             "asOf": "2026-08-01T10:00:00Z",
             "assertions": {
-              "$.code": "role.forbidden"
+              "$.code": "role.forbidden",
+              "$.status": 403
             },
             "captures": {},
             "contextRef": "b2b61a5c-8988-595a-8ce7-9a393eb19e48",
@@ -5991,7 +6027,8 @@
             "ref": "waybill-fulfillment-freight-matching#post-load",
             "requiredLinkRels": [
               "self",
-              "curies"
+              "curies",
+              "collection"
             ],
             "requiresLocation": true,
             "responseSchemaRef": "rfp.load-offer",
@@ -6024,6 +6061,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:propose-freight-quote"
             ],
             "responseSchemaRef": "rfp.load-offer",
@@ -6045,7 +6083,10 @@
           {
             "actingRoleRef": "f73c533f-d10a-5c68-a6f0-5ff04dbe1276",
             "asOf": "2026-08-01T10:00:00Z",
-            "assertions": {},
+            "assertions": {
+              "$.code": "auth.unauthenticated",
+              "$.status": 401
+            },
             "captures": {},
             "contextRef": "b2b61a5c-8988-595a-8ce7-9a393eb19e48",
             "dependencies": [
@@ -6126,7 +6167,8 @@
             "ref": "waybill-fulfillment-freight-matching#post-load",
             "requiredLinkRels": [
               "self",
-              "curies"
+              "curies",
+              "collection"
             ],
             "requiresLocation": true,
             "responseSchemaRef": "rfp.load-offer",
@@ -6159,6 +6201,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:propose-freight-quote"
             ],
             "responseSchemaRef": "rfp.load-offer",
@@ -6181,7 +6224,10 @@
             "actingRoleRef": "f73c533f-d10a-5c68-a6f0-5ff04dbe1276",
             "asOf": "2026-08-01T10:00:00Z",
             "assertions": {
-              "$.code": "input.invalid"
+              "$.code": "input.invalid",
+              "$.errors[0].code": "input.invalid",
+              "$.errors[0].pointer": "/base_minor",
+              "$.status": 422
             },
             "captures": {},
             "contextRef": "b2b61a5c-8988-595a-8ce7-9a393eb19e48",
@@ -6257,7 +6303,8 @@
             "ref": "waybill-fulfillment-freight-matching#post-load",
             "requiredLinkRels": [
               "self",
-              "curies"
+              "curies",
+              "collection"
             ],
             "requiresLocation": true,
             "responseSchemaRef": "rfp.load-offer",
@@ -6290,6 +6337,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:propose-freight-quote"
             ],
             "responseSchemaRef": "rfp.load-offer",
@@ -6312,7 +6360,10 @@
             "actingRoleRef": "f73c533f-d10a-5c68-a6f0-5ff04dbe1276",
             "asOf": "2026-08-01T10:00:00Z",
             "assertions": {
-              "$.code": "input.forbiddenField"
+              "$.code": "input.forbiddenField",
+              "$.errors[0].code": "input.forbiddenField",
+              "$.errors[0].pointer": "/expired_at",
+              "$.status": 422
             },
             "captures": {},
             "contextRef": "b2b61a5c-8988-595a-8ce7-9a393eb19e48",
@@ -6390,7 +6441,8 @@
             "ref": "waybill-fulfillment-freight-matching#post-load",
             "requiredLinkRels": [
               "self",
-              "curies"
+              "curies",
+              "collection"
             ],
             "requiresLocation": true,
             "responseSchemaRef": "rfp.load-offer",
@@ -6423,6 +6475,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:propose-freight-quote"
             ],
             "responseSchemaRef": "rfp.load-offer",
@@ -6494,7 +6547,10 @@
           {
             "actingRoleRef": "f73c533f-d10a-5c68-a6f0-5ff04dbe1276",
             "asOf": "2026-08-01T10:00:00Z",
-            "assertions": {},
+            "assertions": {
+              "$.code": "auth.unauthenticated",
+              "$.status": 401
+            },
             "captures": {},
             "contextRef": "b2b61a5c-8988-595a-8ce7-9a393eb19e48",
             "dependencies": [
@@ -6574,7 +6630,8 @@
             "ref": "waybill-fulfillment-freight-matching#post-load",
             "requiredLinkRels": [
               "self",
-              "curies"
+              "curies",
+              "collection"
             ],
             "requiresLocation": true,
             "responseSchemaRef": "rfp.load-offer",
@@ -6607,6 +6664,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:propose-freight-quote"
             ],
             "responseSchemaRef": "rfp.load-offer",
@@ -6721,7 +6779,8 @@
             "actingRoleRef": "f73c533f-d10a-5c68-a6f0-5ff04dbe1276",
             "asOf": "2026-08-01T11:00:00Z",
             "assertions": {
-              "$.code": "role.forbidden"
+              "$.code": "role.forbidden",
+              "$.status": 403
             },
             "captures": {},
             "contextRef": "b2b61a5c-8988-595a-8ce7-9a393eb19e48",
@@ -6799,7 +6858,8 @@
             "ref": "waybill-fulfillment-freight-matching#post-load",
             "requiredLinkRels": [
               "self",
-              "curies"
+              "curies",
+              "collection"
             ],
             "requiresLocation": true,
             "responseSchemaRef": "rfp.load-offer",
@@ -6832,6 +6892,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:propose-freight-quote"
             ],
             "responseSchemaRef": "rfp.load-offer",
@@ -6945,7 +7006,10 @@
           {
             "actingRoleRef": "9bfdd829-3221-5ac9-9792-868e13a5c3c5",
             "asOf": "2026-08-01T11:00:00Z",
-            "assertions": {},
+            "assertions": {
+              "$.code": "auth.unauthenticated",
+              "$.status": 401
+            },
             "captures": {},
             "contextRef": "b2b61a5c-8988-595a-8ce7-9a393eb19e48",
             "dependencies": [
@@ -7030,7 +7094,8 @@
             "ref": "waybill-fulfillment-freight-matching#post-load",
             "requiredLinkRels": [
               "self",
-              "curies"
+              "curies",
+              "collection"
             ],
             "requiresLocation": true,
             "responseSchemaRef": "rfp.load-offer",
@@ -7063,6 +7128,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:propose-freight-quote"
             ],
             "responseSchemaRef": "rfp.load-offer",
@@ -7177,7 +7243,10 @@
             "actingRoleRef": "9bfdd829-3221-5ac9-9792-868e13a5c3c5",
             "asOf": "2026-08-01T11:00:00Z",
             "assertions": {
-              "$.code": "input.invalid"
+              "$.code": "input.invalid",
+              "$.errors[0].code": "input.invalid",
+              "$.errors[0].pointer": "/base_minor",
+              "$.status": 422
             },
             "captures": {},
             "contextRef": "b2b61a5c-8988-595a-8ce7-9a393eb19e48",
@@ -7254,7 +7323,8 @@
             "ref": "waybill-fulfillment-freight-matching#post-load",
             "requiredLinkRels": [
               "self",
-              "curies"
+              "curies",
+              "collection"
             ],
             "requiresLocation": true,
             "responseSchemaRef": "rfp.load-offer",
@@ -7287,6 +7357,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:propose-freight-quote"
             ],
             "responseSchemaRef": "rfp.load-offer",
@@ -7401,7 +7472,10 @@
             "actingRoleRef": "9bfdd829-3221-5ac9-9792-868e13a5c3c5",
             "asOf": "2026-08-01T11:00:00Z",
             "assertions": {
-              "$.code": "input.forbiddenField"
+              "$.code": "input.forbiddenField",
+              "$.errors[0].code": "input.forbiddenField",
+              "$.errors[0].pointer": "/freight_minor",
+              "$.status": 422
             },
             "captures": {},
             "contextRef": "b2b61a5c-8988-595a-8ce7-9a393eb19e48",
@@ -7480,7 +7554,8 @@
             "ref": "waybill-fulfillment-freight-matching#post-load",
             "requiredLinkRels": [
               "self",
-              "curies"
+              "curies",
+              "collection"
             ],
             "requiresLocation": true,
             "responseSchemaRef": "rfp.load-offer",
@@ -7513,6 +7588,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:propose-freight-quote"
             ],
             "responseSchemaRef": "rfp.load-offer",
@@ -7683,7 +7759,10 @@
           {
             "actingRoleRef": "27b2d78f-4da4-5893-b0d8-49f6d5aa7794",
             "asOf": "2026-08-01T11:00:00Z",
-            "assertions": {},
+            "assertions": {
+              "$.code": "auth.unauthenticated",
+              "$.status": 401
+            },
             "captures": {},
             "contextRef": "ecd39f3c-6a46-51da-b5b3-598899394175",
             "dependencies": [
@@ -7766,7 +7845,8 @@
             "ref": "waybill-fulfillment-freight-matching#post-load",
             "requiredLinkRels": [
               "self",
-              "curies"
+              "curies",
+              "collection"
             ],
             "requiresLocation": true,
             "responseSchemaRef": "rfp.load-offer",
@@ -7799,6 +7879,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:propose-freight-quote"
             ],
             "responseSchemaRef": "rfp.load-offer",
@@ -8015,7 +8096,8 @@
             "actingRoleRef": "27b2d78f-4da4-5893-b0d8-49f6d5aa7794",
             "asOf": "2026-08-01T12:00:00Z",
             "assertions": {
-              "$.code": "role.forbidden"
+              "$.code": "role.forbidden",
+              "$.status": 403
             },
             "captures": {},
             "contextRef": "ecd39f3c-6a46-51da-b5b3-598899394175",
@@ -8088,7 +8170,8 @@
             "ref": "waybill-fulfillment-freight-matching#post-load",
             "requiredLinkRels": [
               "self",
-              "curies"
+              "curies",
+              "collection"
             ],
             "requiresLocation": true,
             "responseSchemaRef": "rfp.load-offer",
@@ -8121,6 +8204,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:propose-freight-quote"
             ],
             "responseSchemaRef": "rfp.load-offer",
@@ -8336,7 +8420,10 @@
           {
             "actingRoleRef": "1adcf302-bead-54f7-93cf-98115bcce8a3",
             "asOf": "2026-08-01T12:00:00Z",
-            "assertions": {},
+            "assertions": {
+              "$.code": "auth.unauthenticated",
+              "$.status": 401
+            },
             "captures": {},
             "contextRef": "ecd39f3c-6a46-51da-b5b3-598899394175",
             "dependencies": [
@@ -8413,7 +8500,8 @@
             "ref": "waybill-fulfillment-freight-matching#post-load",
             "requiredLinkRels": [
               "self",
-              "curies"
+              "curies",
+              "collection"
             ],
             "requiresLocation": true,
             "responseSchemaRef": "rfp.load-offer",
@@ -8446,6 +8534,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:propose-freight-quote"
             ],
             "responseSchemaRef": "rfp.load-offer",
@@ -8662,7 +8751,10 @@
             "actingRoleRef": "1adcf302-bead-54f7-93cf-98115bcce8a3",
             "asOf": "2026-08-01T12:00:00Z",
             "assertions": {
-              "$.code": "input.forbiddenField"
+              "$.code": "input.forbiddenField",
+              "$.errors[0].code": "input.forbiddenField",
+              "$.errors[0].pointer": "/expired_at",
+              "$.status": 422
             },
             "captures": {},
             "contextRef": "ecd39f3c-6a46-51da-b5b3-598899394175",
@@ -8737,7 +8829,8 @@
             "ref": "waybill-fulfillment-freight-matching#post-load",
             "requiredLinkRels": [
               "self",
-              "curies"
+              "curies",
+              "collection"
             ],
             "requiresLocation": true,
             "responseSchemaRef": "rfp.load-offer",
@@ -8770,6 +8863,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:propose-freight-quote"
             ],
             "responseSchemaRef": "rfp.load-offer",
@@ -9029,7 +9123,8 @@
             "actingRoleRef": "1adcf302-bead-54f7-93cf-98115bcce8a3",
             "asOf": "2026-08-01T12:00:00Z",
             "assertions": {
-              "$.code": "role.forbidden"
+              "$.code": "role.forbidden",
+              "$.status": 403
             },
             "capabilityResults": {
               "role.matching-service.match_capacity": {
@@ -9109,7 +9204,8 @@
             "ref": "waybill-fulfillment-freight-matching#post-load",
             "requiredLinkRels": [
               "self",
-              "curies"
+              "curies",
+              "collection"
             ],
             "requiresLocation": true,
             "responseSchemaRef": "rfp.load-offer",
@@ -9142,6 +9238,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:propose-freight-quote"
             ],
             "responseSchemaRef": "rfp.load-offer",
@@ -9400,7 +9497,10 @@
           {
             "actingRoleRef": "1adcf302-bead-54f7-93cf-98115bcce8a3",
             "asOf": "2026-08-01T12:00:00Z",
-            "assertions": {},
+            "assertions": {
+              "$.code": "auth.unauthenticated",
+              "$.status": 401
+            },
             "captures": {},
             "contextRef": "ecd39f3c-6a46-51da-b5b3-598899394175",
             "dependencies": [
@@ -9480,7 +9580,8 @@
             "ref": "waybill-fulfillment-freight-matching#post-load",
             "requiredLinkRels": [
               "self",
-              "curies"
+              "curies",
+              "collection"
             ],
             "requiresLocation": true,
             "responseSchemaRef": "rfp.load-offer",
@@ -9513,6 +9614,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:propose-freight-quote"
             ],
             "responseSchemaRef": "rfp.load-offer",
@@ -9771,7 +9873,10 @@
           {
             "actingRoleRef": "aef1158a-db1d-5eee-baea-614152695b54",
             "asOf": "2026-08-01T12:00:00Z",
-            "assertions": {},
+            "assertions": {
+              "$.code": "auth.unauthenticated",
+              "$.status": 401
+            },
             "capabilityResults": {
               "role.matching-service.match_capacity": {
                 "ok": true,
@@ -9854,7 +9959,8 @@
             "ref": "waybill-fulfillment-freight-matching#post-load",
             "requiredLinkRels": [
               "self",
-              "curies"
+              "curies",
+              "collection"
             ],
             "requiresLocation": true,
             "responseSchemaRef": "rfp.load-offer",
@@ -9887,6 +9993,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:propose-freight-quote"
             ],
             "responseSchemaRef": "rfp.load-offer",
@@ -10146,7 +10253,10 @@
             "actingRoleRef": "aef1158a-db1d-5eee-baea-614152695b54",
             "asOf": "2026-08-01T12:00:00Z",
             "assertions": {
-              "$.code": "input.forbiddenField"
+              "$.code": "input.forbiddenField",
+              "$.errors[0].code": "input.forbiddenField",
+              "$.errors[0].pointer": "/confirmed_at",
+              "$.status": 422
             },
             "capabilityResults": {
               "role.matching-service.match_capacity": {
@@ -10228,7 +10338,8 @@
             "ref": "waybill-fulfillment-freight-matching#post-load",
             "requiredLinkRels": [
               "self",
-              "curies"
+              "curies",
+              "collection"
             ],
             "requiresLocation": true,
             "responseSchemaRef": "rfp.load-offer",
@@ -10261,6 +10372,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:propose-freight-quote"
             ],
             "responseSchemaRef": "rfp.load-offer",
@@ -10520,7 +10632,8 @@
             "actingRoleRef": "1adcf302-bead-54f7-93cf-98115bcce8a3",
             "asOf": "2026-08-01T12:00:00Z",
             "assertions": {
-              "$.code": "state.conflict"
+              "$.code": "state.conflict",
+              "$.status": 409
             },
             "captures": {},
             "contextRef": "ecd39f3c-6a46-51da-b5b3-598899394175",
@@ -10593,7 +10706,8 @@
             "ref": "waybill-fulfillment-freight-matching#post-load",
             "requiredLinkRels": [
               "self",
-              "curies"
+              "curies",
+              "collection"
             ],
             "requiresLocation": true,
             "responseSchemaRef": "rfp.load-offer",
@@ -10626,6 +10740,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:propose-freight-quote"
             ],
             "responseSchemaRef": "rfp.load-offer",
@@ -10889,7 +11004,8 @@
               "$.capabilityRef.operation": "match_capacity",
               "$.capabilityRef.retryable": false,
               "$.capabilityRef.roleRef": "aef1158a-db1d-5eee-baea-614152695b54",
-              "$.code": "capability.rejected"
+              "$.code": "capability.rejected",
+              "$.status": 409
             },
             "capabilityResults": {
               "role.matching-service.match_capacity": {
@@ -10967,7 +11083,8 @@
             "ref": "waybill-fulfillment-freight-matching#post-load",
             "requiredLinkRels": [
               "self",
-              "curies"
+              "curies",
+              "collection"
             ],
             "requiresLocation": true,
             "responseSchemaRef": "rfp.load-offer",
@@ -11000,6 +11117,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:propose-freight-quote"
             ],
             "responseSchemaRef": "rfp.load-offer",
@@ -11310,7 +11428,10 @@
           {
             "actingRoleRef": "27b2d78f-4da4-5893-b0d8-49f6d5aa7794",
             "asOf": "2026-08-01T12:00:00Z",
-            "assertions": {},
+            "assertions": {
+              "$.code": "auth.unauthenticated",
+              "$.status": 401
+            },
             "capabilityResults": {
               "role.matching-service.match_capacity": {
                 "ok": true,
@@ -11398,7 +11519,8 @@
             "ref": "waybill-fulfillment-freight-matching#post-load",
             "requiredLinkRels": [
               "self",
-              "curies"
+              "curies",
+              "collection"
             ],
             "requiresLocation": true,
             "responseSchemaRef": "rfp.load-offer",
@@ -11431,6 +11553,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:propose-freight-quote"
             ],
             "responseSchemaRef": "rfp.load-offer",
@@ -11742,7 +11865,8 @@
             "actingRoleRef": "aef1158a-db1d-5eee-baea-614152695b54",
             "asOf": "2026-08-01T12:00:00Z",
             "assertions": {
-              "$.code": "state.conflict"
+              "$.code": "state.conflict",
+              "$.status": 409
             },
             "capabilityResults": {
               "role.matching-service.match_capacity": {
@@ -11822,7 +11946,8 @@
             "ref": "waybill-fulfillment-freight-matching#post-load",
             "requiredLinkRels": [
               "self",
-              "curies"
+              "curies",
+              "collection"
             ],
             "requiresLocation": true,
             "responseSchemaRef": "rfp.load-offer",
@@ -11855,6 +11980,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:propose-freight-quote"
             ],
             "responseSchemaRef": "rfp.load-offer",
@@ -12207,7 +12333,8 @@
             "actingRoleRef": "27b2d78f-4da4-5893-b0d8-49f6d5aa7794",
             "asOf": "2026-08-01T13:00:00Z",
             "assertions": {
-              "$.code": "role.forbidden"
+              "$.code": "role.forbidden",
+              "$.status": 403
             },
             "captures": {},
             "contextRef": "ecd39f3c-6a46-51da-b5b3-598899394175",
@@ -12280,7 +12407,8 @@
             "ref": "waybill-fulfillment-freight-matching#post-load",
             "requiredLinkRels": [
               "self",
-              "curies"
+              "curies",
+              "collection"
             ],
             "requiresLocation": true,
             "responseSchemaRef": "rfp.load-offer",
@@ -12313,6 +12441,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:propose-freight-quote"
             ],
             "responseSchemaRef": "rfp.load-offer",
@@ -12664,7 +12793,10 @@
           {
             "actingRoleRef": "1adcf302-bead-54f7-93cf-98115bcce8a3",
             "asOf": "2026-08-01T13:00:00Z",
-            "assertions": {},
+            "assertions": {
+              "$.code": "auth.unauthenticated",
+              "$.status": 401
+            },
             "captures": {},
             "contextRef": "ecd39f3c-6a46-51da-b5b3-598899394175",
             "dependencies": [
@@ -12741,7 +12873,8 @@
             "ref": "waybill-fulfillment-freight-matching#post-load",
             "requiredLinkRels": [
               "self",
-              "curies"
+              "curies",
+              "collection"
             ],
             "requiresLocation": true,
             "responseSchemaRef": "rfp.load-offer",
@@ -12774,6 +12907,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:propose-freight-quote"
             ],
             "responseSchemaRef": "rfp.load-offer",
@@ -13126,7 +13260,10 @@
             "actingRoleRef": "1adcf302-bead-54f7-93cf-98115bcce8a3",
             "asOf": "2026-08-01T13:00:00Z",
             "assertions": {
-              "$.code": "input.forbiddenField"
+              "$.code": "input.forbiddenField",
+              "$.errors[0].code": "input.forbiddenField",
+              "$.errors[0].pointer": "/expired_at",
+              "$.status": 422
             },
             "captures": {},
             "contextRef": "ecd39f3c-6a46-51da-b5b3-598899394175",
@@ -13201,7 +13338,8 @@
             "ref": "waybill-fulfillment-freight-matching#post-load",
             "requiredLinkRels": [
               "self",
-              "curies"
+              "curies",
+              "collection"
             ],
             "requiresLocation": true,
             "responseSchemaRef": "rfp.load-offer",
@@ -13234,6 +13372,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:propose-freight-quote"
             ],
             "responseSchemaRef": "rfp.load-offer",
@@ -13630,7 +13769,10 @@
           {
             "actingRoleRef": "1adcf302-bead-54f7-93cf-98115bcce8a3",
             "asOf": "2026-08-01T13:00:00Z",
-            "assertions": {},
+            "assertions": {
+              "$.code": "auth.unauthenticated",
+              "$.status": 401
+            },
             "captures": {},
             "contextRef": "ecd39f3c-6a46-51da-b5b3-598899394175",
             "dependencies": [
@@ -13710,7 +13852,8 @@
             "ref": "waybill-fulfillment-freight-matching#post-load",
             "requiredLinkRels": [
               "self",
-              "curies"
+              "curies",
+              "collection"
             ],
             "requiresLocation": true,
             "responseSchemaRef": "rfp.load-offer",
@@ -13743,6 +13886,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:propose-freight-quote"
             ],
             "responseSchemaRef": "rfp.load-offer",
@@ -14140,7 +14284,8 @@
             "actingRoleRef": "1adcf302-bead-54f7-93cf-98115bcce8a3",
             "asOf": "2026-08-01T13:00:00Z",
             "assertions": {
-              "$.code": "state.conflict"
+              "$.code": "state.conflict",
+              "$.status": 409
             },
             "captures": {},
             "contextRef": "ecd39f3c-6a46-51da-b5b3-598899394175",
@@ -14213,7 +14358,8 @@
             "ref": "waybill-fulfillment-freight-matching#post-load",
             "requiredLinkRels": [
               "self",
-              "curies"
+              "curies",
+              "collection"
             ],
             "requiresLocation": true,
             "responseSchemaRef": "rfp.load-offer",
@@ -14246,6 +14392,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:propose-freight-quote"
             ],
             "responseSchemaRef": "rfp.load-offer",
@@ -14685,7 +14832,8 @@
             "actingRoleRef": "1adcf302-bead-54f7-93cf-98115bcce8a3",
             "asOf": "2026-08-01T14:00:00Z",
             "assertions": {
-              "$.code": "role.forbidden"
+              "$.code": "role.forbidden",
+              "$.status": 403
             },
             "captures": {},
             "contextRef": "ecd39f3c-6a46-51da-b5b3-598899394175",
@@ -14760,7 +14908,8 @@
             "ref": "waybill-fulfillment-freight-matching#post-load",
             "requiredLinkRels": [
               "self",
-              "curies"
+              "curies",
+              "collection"
             ],
             "requiresLocation": true,
             "responseSchemaRef": "rfp.load-offer",
@@ -14793,6 +14942,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:propose-freight-quote"
             ],
             "responseSchemaRef": "rfp.load-offer",
@@ -15231,7 +15381,10 @@
           {
             "actingRoleRef": "27b2d78f-4da4-5893-b0d8-49f6d5aa7794",
             "asOf": "2026-08-01T14:00:00Z",
-            "assertions": {},
+            "assertions": {
+              "$.code": "auth.unauthenticated",
+              "$.status": 401
+            },
             "captures": {},
             "contextRef": "ecd39f3c-6a46-51da-b5b3-598899394175",
             "dependencies": [
@@ -15310,7 +15463,8 @@
             "ref": "waybill-fulfillment-freight-matching#post-load",
             "requiredLinkRels": [
               "self",
-              "curies"
+              "curies",
+              "collection"
             ],
             "requiresLocation": true,
             "responseSchemaRef": "rfp.load-offer",
@@ -15343,6 +15497,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:propose-freight-quote"
             ],
             "responseSchemaRef": "rfp.load-offer",
@@ -15782,7 +15937,10 @@
             "actingRoleRef": "27b2d78f-4da4-5893-b0d8-49f6d5aa7794",
             "asOf": "2026-08-01T14:00:00Z",
             "assertions": {
-              "$.code": "input.invalid"
+              "$.code": "input.invalid",
+              "$.errors[0].code": "input.invalid",
+              "$.errors[0].pointer": "/seal_id",
+              "$.status": 422
             },
             "captures": {},
             "contextRef": "ecd39f3c-6a46-51da-b5b3-598899394175",
@@ -15855,7 +16013,8 @@
             "ref": "waybill-fulfillment-freight-matching#post-load",
             "requiredLinkRels": [
               "self",
-              "curies"
+              "curies",
+              "collection"
             ],
             "requiresLocation": true,
             "responseSchemaRef": "rfp.load-offer",
@@ -15888,6 +16047,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:propose-freight-quote"
             ],
             "responseSchemaRef": "rfp.load-offer",
@@ -16327,7 +16487,10 @@
             "actingRoleRef": "27b2d78f-4da4-5893-b0d8-49f6d5aa7794",
             "asOf": "2026-08-01T14:00:00Z",
             "assertions": {
-              "$.code": "input.forbiddenField"
+              "$.code": "input.forbiddenField",
+              "$.errors[0].code": "input.forbiddenField",
+              "$.errors[0].pointer": "/confirmed_at",
+              "$.status": 422
             },
             "captures": {},
             "contextRef": "ecd39f3c-6a46-51da-b5b3-598899394175",
@@ -16403,7 +16566,8 @@
             "ref": "waybill-fulfillment-freight-matching#post-load",
             "requiredLinkRels": [
               "self",
-              "curies"
+              "curies",
+              "collection"
             ],
             "requiresLocation": true,
             "responseSchemaRef": "rfp.load-offer",
@@ -16436,6 +16600,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:propose-freight-quote"
             ],
             "responseSchemaRef": "rfp.load-offer",
@@ -16922,7 +17087,10 @@
           {
             "actingRoleRef": "27b2d78f-4da4-5893-b0d8-49f6d5aa7794",
             "asOf": "2026-08-01T14:00:00Z",
-            "assertions": {},
+            "assertions": {
+              "$.code": "auth.unauthenticated",
+              "$.status": 401
+            },
             "captures": {},
             "contextRef": "ecd39f3c-6a46-51da-b5b3-598899394175",
             "dependencies": [
@@ -17002,7 +17170,8 @@
             "ref": "waybill-fulfillment-freight-matching#post-load",
             "requiredLinkRels": [
               "self",
-              "curies"
+              "curies",
+              "collection"
             ],
             "requiresLocation": true,
             "responseSchemaRef": "rfp.load-offer",
@@ -17035,6 +17204,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:propose-freight-quote"
             ],
             "responseSchemaRef": "rfp.load-offer",
@@ -17522,7 +17692,8 @@
             "actingRoleRef": "27b2d78f-4da4-5893-b0d8-49f6d5aa7794",
             "asOf": "2026-08-01T14:00:00Z",
             "assertions": {
-              "$.code": "state.conflict"
+              "$.code": "state.conflict",
+              "$.status": 409
             },
             "captures": {},
             "contextRef": "ecd39f3c-6a46-51da-b5b3-598899394175",
@@ -17597,7 +17768,8 @@
             "ref": "waybill-fulfillment-freight-matching#post-load",
             "requiredLinkRels": [
               "self",
-              "curies"
+              "curies",
+              "collection"
             ],
             "requiresLocation": true,
             "responseSchemaRef": "rfp.load-offer",
@@ -17630,6 +17802,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:propose-freight-quote"
             ],
             "responseSchemaRef": "rfp.load-offer",
@@ -18158,7 +18331,8 @@
             "actingRoleRef": "27b2d78f-4da4-5893-b0d8-49f6d5aa7794",
             "asOf": "2026-08-01T15:00:00Z",
             "assertions": {
-              "$.code": "role.forbidden"
+              "$.code": "role.forbidden",
+              "$.status": 403
             },
             "captures": {},
             "contextRef": "ecd39f3c-6a46-51da-b5b3-598899394175",
@@ -18231,7 +18405,8 @@
             "ref": "waybill-fulfillment-freight-matching#post-load",
             "requiredLinkRels": [
               "self",
-              "curies"
+              "curies",
+              "collection"
             ],
             "requiresLocation": true,
             "responseSchemaRef": "rfp.load-offer",
@@ -18264,6 +18439,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:propose-freight-quote"
             ],
             "responseSchemaRef": "rfp.load-offer",
@@ -18791,7 +18967,10 @@
           {
             "actingRoleRef": "1adcf302-bead-54f7-93cf-98115bcce8a3",
             "asOf": "2026-08-01T15:00:00Z",
-            "assertions": {},
+            "assertions": {
+              "$.code": "auth.unauthenticated",
+              "$.status": 401
+            },
             "captures": {},
             "contextRef": "ecd39f3c-6a46-51da-b5b3-598899394175",
             "dependencies": [
@@ -18868,7 +19047,8 @@
             "ref": "waybill-fulfillment-freight-matching#post-load",
             "requiredLinkRels": [
               "self",
-              "curies"
+              "curies",
+              "collection"
             ],
             "requiresLocation": true,
             "responseSchemaRef": "rfp.load-offer",
@@ -18901,6 +19081,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:propose-freight-quote"
             ],
             "responseSchemaRef": "rfp.load-offer",
@@ -19429,7 +19610,10 @@
             "actingRoleRef": "1adcf302-bead-54f7-93cf-98115bcce8a3",
             "asOf": "2026-08-01T15:00:00Z",
             "assertions": {
-              "$.code": "input.forbiddenField"
+              "$.code": "input.forbiddenField",
+              "$.errors[0].code": "input.forbiddenField",
+              "$.errors[0].pointer": "/expired_at",
+              "$.status": 422
             },
             "captures": {},
             "contextRef": "ecd39f3c-6a46-51da-b5b3-598899394175",
@@ -19504,7 +19688,8 @@
             "ref": "waybill-fulfillment-freight-matching#post-load",
             "requiredLinkRels": [
               "self",
-              "curies"
+              "curies",
+              "collection"
             ],
             "requiresLocation": true,
             "responseSchemaRef": "rfp.load-offer",
@@ -19537,6 +19722,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:propose-freight-quote"
             ],
             "responseSchemaRef": "rfp.load-offer",
@@ -20109,7 +20295,10 @@
           {
             "actingRoleRef": "1adcf302-bead-54f7-93cf-98115bcce8a3",
             "asOf": "2026-08-01T15:00:00Z",
-            "assertions": {},
+            "assertions": {
+              "$.code": "auth.unauthenticated",
+              "$.status": 401
+            },
             "captures": {},
             "contextRef": "ecd39f3c-6a46-51da-b5b3-598899394175",
             "dependencies": [
@@ -20189,7 +20378,8 @@
             "ref": "waybill-fulfillment-freight-matching#post-load",
             "requiredLinkRels": [
               "self",
-              "curies"
+              "curies",
+              "collection"
             ],
             "requiresLocation": true,
             "responseSchemaRef": "rfp.load-offer",
@@ -20222,6 +20412,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:propose-freight-quote"
             ],
             "responseSchemaRef": "rfp.load-offer",
@@ -20795,7 +20986,8 @@
             "actingRoleRef": "1adcf302-bead-54f7-93cf-98115bcce8a3",
             "asOf": "2026-08-01T15:00:00Z",
             "assertions": {
-              "$.code": "state.conflict"
+              "$.code": "state.conflict",
+              "$.status": 409
             },
             "captures": {},
             "contextRef": "ecd39f3c-6a46-51da-b5b3-598899394175",
@@ -20868,7 +21060,8 @@
             "ref": "waybill-fulfillment-freight-matching#post-load",
             "requiredLinkRels": [
               "self",
-              "curies"
+              "curies",
+              "collection"
             ],
             "requiresLocation": true,
             "responseSchemaRef": "rfp.load-offer",
@@ -20901,6 +21094,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:propose-freight-quote"
             ],
             "responseSchemaRef": "rfp.load-offer",
@@ -21516,7 +21710,8 @@
             "actingRoleRef": "1adcf302-bead-54f7-93cf-98115bcce8a3",
             "asOf": "2026-08-03T01:00:00Z",
             "assertions": {
-              "$.code": "role.forbidden"
+              "$.code": "role.forbidden",
+              "$.status": 403
             },
             "captures": {},
             "contextRef": "ecd39f3c-6a46-51da-b5b3-598899394175",
@@ -21591,7 +21786,8 @@
             "ref": "waybill-fulfillment-freight-matching#post-load",
             "requiredLinkRels": [
               "self",
-              "curies"
+              "curies",
+              "collection"
             ],
             "requiresLocation": true,
             "responseSchemaRef": "rfp.load-offer",
@@ -21624,6 +21820,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:propose-freight-quote"
             ],
             "responseSchemaRef": "rfp.load-offer",
@@ -22238,7 +22435,10 @@
           {
             "actingRoleRef": "27b2d78f-4da4-5893-b0d8-49f6d5aa7794",
             "asOf": "2026-08-03T01:00:00Z",
-            "assertions": {},
+            "assertions": {
+              "$.code": "auth.unauthenticated",
+              "$.status": 401
+            },
             "captures": {},
             "contextRef": "ecd39f3c-6a46-51da-b5b3-598899394175",
             "dependencies": [
@@ -22317,7 +22517,8 @@
             "ref": "waybill-fulfillment-freight-matching#post-load",
             "requiredLinkRels": [
               "self",
-              "curies"
+              "curies",
+              "collection"
             ],
             "requiresLocation": true,
             "responseSchemaRef": "rfp.load-offer",
@@ -22350,6 +22551,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:propose-freight-quote"
             ],
             "responseSchemaRef": "rfp.load-offer",
@@ -22965,7 +23167,10 @@
             "actingRoleRef": "27b2d78f-4da4-5893-b0d8-49f6d5aa7794",
             "asOf": "2026-08-03T01:00:00Z",
             "assertions": {
-              "$.code": "input.invalid"
+              "$.code": "input.invalid",
+              "$.errors[0].code": "input.invalid",
+              "$.errors[0].pointer": "/seal_id",
+              "$.status": 422
             },
             "captures": {},
             "contextRef": "ecd39f3c-6a46-51da-b5b3-598899394175",
@@ -23038,7 +23243,8 @@
             "ref": "waybill-fulfillment-freight-matching#post-load",
             "requiredLinkRels": [
               "self",
-              "curies"
+              "curies",
+              "collection"
             ],
             "requiresLocation": true,
             "responseSchemaRef": "rfp.load-offer",
@@ -23071,6 +23277,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:propose-freight-quote"
             ],
             "responseSchemaRef": "rfp.load-offer",
@@ -23686,7 +23893,10 @@
             "actingRoleRef": "27b2d78f-4da4-5893-b0d8-49f6d5aa7794",
             "asOf": "2026-08-03T01:00:00Z",
             "assertions": {
-              "$.code": "input.forbiddenField"
+              "$.code": "input.forbiddenField",
+              "$.errors[0].code": "input.forbiddenField",
+              "$.errors[0].pointer": "/late_days",
+              "$.status": 422
             },
             "captures": {},
             "contextRef": "ecd39f3c-6a46-51da-b5b3-598899394175",
@@ -23762,7 +23972,8 @@
             "ref": "waybill-fulfillment-freight-matching#post-load",
             "requiredLinkRels": [
               "self",
-              "curies"
+              "curies",
+              "collection"
             ],
             "requiresLocation": true,
             "responseSchemaRef": "rfp.load-offer",
@@ -23795,6 +24006,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:propose-freight-quote"
             ],
             "responseSchemaRef": "rfp.load-offer",
@@ -24458,7 +24670,8 @@
             "actingRoleRef": "1adcf302-bead-54f7-93cf-98115bcce8a3",
             "asOf": "2026-08-03T01:00:00Z",
             "assertions": {
-              "$.code": "role.forbidden"
+              "$.code": "role.forbidden",
+              "$.status": 403
             },
             "captures": {},
             "contextRef": "ecd39f3c-6a46-51da-b5b3-598899394175",
@@ -24530,7 +24743,8 @@
             "ref": "waybill-fulfillment-freight-matching#post-load",
             "requiredLinkRels": [
               "self",
-              "curies"
+              "curies",
+              "collection"
             ],
             "requiresLocation": true,
             "responseSchemaRef": "rfp.load-offer",
@@ -24563,6 +24777,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:propose-freight-quote"
             ],
             "responseSchemaRef": "rfp.load-offer",
@@ -25225,7 +25440,10 @@
           {
             "actingRoleRef": "27b2d78f-4da4-5893-b0d8-49f6d5aa7794",
             "asOf": "2026-08-03T01:00:00Z",
-            "assertions": {},
+            "assertions": {
+              "$.code": "auth.unauthenticated",
+              "$.status": 401
+            },
             "captures": {},
             "contextRef": "ecd39f3c-6a46-51da-b5b3-598899394175",
             "dependencies": [
@@ -25305,7 +25523,8 @@
             "ref": "waybill-fulfillment-freight-matching#post-load",
             "requiredLinkRels": [
               "self",
-              "curies"
+              "curies",
+              "collection"
             ],
             "requiresLocation": true,
             "responseSchemaRef": "rfp.load-offer",
@@ -25338,6 +25557,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:propose-freight-quote"
             ],
             "responseSchemaRef": "rfp.load-offer",
@@ -26000,7 +26220,10 @@
           {
             "actingRoleRef": "27b2d78f-4da4-5893-b0d8-49f6d5aa7794",
             "asOf": "2026-08-03T01:00:00Z",
-            "assertions": {},
+            "assertions": {
+              "$.code": "auth.unauthenticated",
+              "$.status": 401
+            },
             "captures": {},
             "contextRef": "ecd39f3c-6a46-51da-b5b3-598899394175",
             "dependencies": [
@@ -26076,7 +26299,8 @@
             "ref": "waybill-fulfillment-freight-matching#post-load",
             "requiredLinkRels": [
               "self",
-              "curies"
+              "curies",
+              "collection"
             ],
             "requiresLocation": true,
             "responseSchemaRef": "rfp.load-offer",
@@ -26109,6 +26333,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:propose-freight-quote"
             ],
             "responseSchemaRef": "rfp.load-offer",
@@ -26772,7 +26997,10 @@
             "actingRoleRef": "27b2d78f-4da4-5893-b0d8-49f6d5aa7794",
             "asOf": "2026-08-03T01:00:00Z",
             "assertions": {
-              "$.code": "input.forbiddenField"
+              "$.code": "input.forbiddenField",
+              "$.errors[0].code": "input.forbiddenField",
+              "$.errors[0].pointer": "/expired_at",
+              "$.status": 422
             },
             "captures": {},
             "contextRef": "ecd39f3c-6a46-51da-b5b3-598899394175",
@@ -26846,7 +27074,8 @@
             "ref": "waybill-fulfillment-freight-matching#post-load",
             "requiredLinkRels": [
               "self",
-              "curies"
+              "curies",
+              "collection"
             ],
             "requiresLocation": true,
             "responseSchemaRef": "rfp.load-offer",
@@ -26879,6 +27108,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:propose-freight-quote"
             ],
             "responseSchemaRef": "rfp.load-offer",
@@ -27542,7 +27772,8 @@
             "actingRoleRef": "27b2d78f-4da4-5893-b0d8-49f6d5aa7794",
             "asOf": "2026-08-03T01:00:00Z",
             "assertions": {
-              "$.code": "state.conflict"
+              "$.code": "state.conflict",
+              "$.status": 409
             },
             "captures": {},
             "contextRef": "ecd39f3c-6a46-51da-b5b3-598899394175",
@@ -27617,7 +27848,8 @@
             "ref": "waybill-fulfillment-freight-matching#post-load",
             "requiredLinkRels": [
               "self",
-              "curies"
+              "curies",
+              "collection"
             ],
             "requiresLocation": true,
             "responseSchemaRef": "rfp.load-offer",
@@ -27650,6 +27882,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:propose-freight-quote"
             ],
             "responseSchemaRef": "rfp.load-offer",
@@ -28356,7 +28589,10 @@
           {
             "actingRoleRef": "27b2d78f-4da4-5893-b0d8-49f6d5aa7794",
             "asOf": "2026-08-03T01:00:00Z",
-            "assertions": {},
+            "assertions": {
+              "$.code": "auth.unauthenticated",
+              "$.status": 401
+            },
             "captures": {},
             "contextRef": "ecd39f3c-6a46-51da-b5b3-598899394175",
             "dependencies": [
@@ -28436,7 +28672,8 @@
             "ref": "waybill-fulfillment-freight-matching#post-load",
             "requiredLinkRels": [
               "self",
-              "curies"
+              "curies",
+              "collection"
             ],
             "requiresLocation": true,
             "responseSchemaRef": "rfp.load-offer",
@@ -28469,6 +28706,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:propose-freight-quote"
             ],
             "responseSchemaRef": "rfp.load-offer",
@@ -29176,7 +29414,8 @@
             "actingRoleRef": "27b2d78f-4da4-5893-b0d8-49f6d5aa7794",
             "asOf": "2026-08-03T01:00:00Z",
             "assertions": {
-              "$.code": "state.conflict"
+              "$.code": "state.conflict",
+              "$.status": 409
             },
             "captures": {},
             "contextRef": "ecd39f3c-6a46-51da-b5b3-598899394175",
@@ -29248,7 +29487,8 @@
             "ref": "waybill-fulfillment-freight-matching#post-load",
             "requiredLinkRels": [
               "self",
-              "curies"
+              "curies",
+              "collection"
             ],
             "requiresLocation": true,
             "responseSchemaRef": "rfp.load-offer",
@@ -29281,6 +29521,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:propose-freight-quote"
             ],
             "responseSchemaRef": "rfp.load-offer",
@@ -30030,7 +30271,8 @@
             "actingRoleRef": "27b2d78f-4da4-5893-b0d8-49f6d5aa7794",
             "asOf": "2026-08-03T02:00:00Z",
             "assertions": {
-              "$.code": "role.forbidden"
+              "$.code": "role.forbidden",
+              "$.status": 403
             },
             "captures": {},
             "contextRef": "ecd39f3c-6a46-51da-b5b3-598899394175",
@@ -30105,7 +30347,8 @@
             "ref": "waybill-fulfillment-freight-matching#post-load",
             "requiredLinkRels": [
               "self",
-              "curies"
+              "curies",
+              "collection"
             ],
             "requiresLocation": true,
             "responseSchemaRef": "rfp.load-offer",
@@ -30138,6 +30381,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:propose-freight-quote"
             ],
             "responseSchemaRef": "rfp.load-offer",
@@ -30886,7 +31130,10 @@
           {
             "actingRoleRef": "1adcf302-bead-54f7-93cf-98115bcce8a3",
             "asOf": "2026-08-03T02:00:00Z",
-            "assertions": {},
+            "assertions": {
+              "$.code": "auth.unauthenticated",
+              "$.status": 401
+            },
             "captures": {},
             "contextRef": "ecd39f3c-6a46-51da-b5b3-598899394175",
             "dependencies": [
@@ -30965,7 +31212,8 @@
             "ref": "waybill-fulfillment-freight-matching#post-load",
             "requiredLinkRels": [
               "self",
-              "curies"
+              "curies",
+              "collection"
             ],
             "requiresLocation": true,
             "responseSchemaRef": "rfp.load-offer",
@@ -30998,6 +31246,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:propose-freight-quote"
             ],
             "responseSchemaRef": "rfp.load-offer",
@@ -31747,7 +31996,10 @@
             "actingRoleRef": "1adcf302-bead-54f7-93cf-98115bcce8a3",
             "asOf": "2026-08-03T02:00:00Z",
             "assertions": {
-              "$.code": "input.invalid"
+              "$.code": "input.invalid",
+              "$.errors[0].code": "input.invalid",
+              "$.errors[0].pointer": "/seal_id",
+              "$.status": 422
             },
             "captures": {},
             "contextRef": "ecd39f3c-6a46-51da-b5b3-598899394175",
@@ -31820,7 +32072,8 @@
             "ref": "waybill-fulfillment-freight-matching#post-load",
             "requiredLinkRels": [
               "self",
-              "curies"
+              "curies",
+              "collection"
             ],
             "requiresLocation": true,
             "responseSchemaRef": "rfp.load-offer",
@@ -31853,6 +32106,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:propose-freight-quote"
             ],
             "responseSchemaRef": "rfp.load-offer",
@@ -32602,7 +32856,10 @@
             "actingRoleRef": "1adcf302-bead-54f7-93cf-98115bcce8a3",
             "asOf": "2026-08-03T02:00:00Z",
             "assertions": {
-              "$.code": "input.forbiddenField"
+              "$.code": "input.forbiddenField",
+              "$.errors[0].code": "input.forbiddenField",
+              "$.errors[0].pointer": "/confirmed_at",
+              "$.status": 422
             },
             "captures": {},
             "contextRef": "ecd39f3c-6a46-51da-b5b3-598899394175",
@@ -32678,7 +32935,8 @@
             "ref": "waybill-fulfillment-freight-matching#post-load",
             "requiredLinkRels": [
               "self",
-              "curies"
+              "curies",
+              "collection"
             ],
             "requiresLocation": true,
             "responseSchemaRef": "rfp.load-offer",
@@ -32711,6 +32969,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:propose-freight-quote"
             ],
             "responseSchemaRef": "rfp.load-offer",
@@ -33505,7 +33764,10 @@
           {
             "actingRoleRef": "1adcf302-bead-54f7-93cf-98115bcce8a3",
             "asOf": "2026-08-03T02:00:00Z",
-            "assertions": {},
+            "assertions": {
+              "$.code": "auth.unauthenticated",
+              "$.status": 401
+            },
             "captures": {},
             "contextRef": "ecd39f3c-6a46-51da-b5b3-598899394175",
             "dependencies": [
@@ -33585,7 +33847,8 @@
             "ref": "waybill-fulfillment-freight-matching#post-load",
             "requiredLinkRels": [
               "self",
-              "curies"
+              "curies",
+              "collection"
             ],
             "requiresLocation": true,
             "responseSchemaRef": "rfp.load-offer",
@@ -33618,6 +33881,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:propose-freight-quote"
             ],
             "responseSchemaRef": "rfp.load-offer",
@@ -34413,7 +34677,8 @@
             "actingRoleRef": "1adcf302-bead-54f7-93cf-98115bcce8a3",
             "asOf": "2026-08-03T02:00:00Z",
             "assertions": {
-              "$.code": "state.conflict"
+              "$.code": "state.conflict",
+              "$.status": 409
             },
             "captures": {},
             "contextRef": "ecd39f3c-6a46-51da-b5b3-598899394175",
@@ -34488,7 +34753,8 @@
             "ref": "waybill-fulfillment-freight-matching#post-load",
             "requiredLinkRels": [
               "self",
-              "curies"
+              "curies",
+              "collection"
             ],
             "requiresLocation": true,
             "responseSchemaRef": "rfp.load-offer",
@@ -34521,6 +34787,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:propose-freight-quote"
             ],
             "responseSchemaRef": "rfp.load-offer",
@@ -35316,7 +35583,8 @@
             "actingRoleRef": "role.unauthorized",
             "asOf": "2026-08-03T03:00:00Z",
             "assertions": {
-              "$.code": "role.forbidden"
+              "$.code": "role.forbidden",
+              "$.status": 403
             },
             "captures": {},
             "contextRef": "9f3d2feb-1bfc-565e-b476-fe3ab2c1ab0f",
@@ -35389,7 +35657,8 @@
             "ref": "waybill-fulfillment-freight-matching#post-load",
             "requiredLinkRels": [
               "self",
-              "curies"
+              "curies",
+              "collection"
             ],
             "requiresLocation": true,
             "responseSchemaRef": "rfp.load-offer",
@@ -35422,6 +35691,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:propose-freight-quote"
             ],
             "responseSchemaRef": "rfp.load-offer",
@@ -36216,7 +36486,10 @@
           {
             "actingRoleRef": "871c5a2c-b0c9-5f61-9078-4da07a1ee1f8",
             "asOf": "2026-08-03T03:00:00Z",
-            "assertions": {},
+            "assertions": {
+              "$.code": "auth.unauthenticated",
+              "$.status": 401
+            },
             "captures": {},
             "contextRef": "9f3d2feb-1bfc-565e-b476-fe3ab2c1ab0f",
             "dependencies": [
@@ -36292,7 +36565,8 @@
             "ref": "waybill-fulfillment-freight-matching#post-load",
             "requiredLinkRels": [
               "self",
-              "curies"
+              "curies",
+              "collection"
             ],
             "requiresLocation": true,
             "responseSchemaRef": "rfp.load-offer",
@@ -36325,6 +36599,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:propose-freight-quote"
             ],
             "responseSchemaRef": "rfp.load-offer",
@@ -37120,7 +37395,10 @@
             "actingRoleRef": "871c5a2c-b0c9-5f61-9078-4da07a1ee1f8",
             "asOf": "2026-08-03T03:00:00Z",
             "assertions": {
-              "$.code": "input.invalid"
+              "$.code": "input.invalid",
+              "$.errors[0].code": "input.invalid",
+              "$.errors[0].pointer": "/signoff_id",
+              "$.status": 422
             },
             "captures": {},
             "contextRef": "9f3d2feb-1bfc-565e-b476-fe3ab2c1ab0f",
@@ -37191,7 +37469,8 @@
             "ref": "waybill-fulfillment-freight-matching#post-load",
             "requiredLinkRels": [
               "self",
-              "curies"
+              "curies",
+              "collection"
             ],
             "requiresLocation": true,
             "responseSchemaRef": "rfp.load-offer",
@@ -37224,6 +37503,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:propose-freight-quote"
             ],
             "responseSchemaRef": "rfp.load-offer",
@@ -38019,7 +38299,10 @@
             "actingRoleRef": "871c5a2c-b0c9-5f61-9078-4da07a1ee1f8",
             "asOf": "2026-08-03T03:00:00Z",
             "assertions": {
-              "$.code": "input.forbiddenField"
+              "$.code": "input.forbiddenField",
+              "$.errors[0].code": "input.forbiddenField",
+              "$.errors[0].pointer": "/penalty_minor",
+              "$.status": 422
             },
             "captures": {},
             "contextRef": "9f3d2feb-1bfc-565e-b476-fe3ab2c1ab0f",
@@ -38093,7 +38376,8 @@
             "ref": "waybill-fulfillment-freight-matching#post-load",
             "requiredLinkRels": [
               "self",
-              "curies"
+              "curies",
+              "collection"
             ],
             "requiresLocation": true,
             "responseSchemaRef": "rfp.load-offer",
@@ -38126,6 +38410,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:propose-freight-quote"
             ],
             "responseSchemaRef": "rfp.load-offer",
@@ -38951,6 +39236,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:upstream",
               "ev:request-invoice"
             ],
@@ -38967,7 +39253,10 @@
           {
             "actingRoleRef": "871c5a2c-b0c9-5f61-9078-4da07a1ee1f8",
             "asOf": "2026-08-03T03:00:00Z",
-            "assertions": {},
+            "assertions": {
+              "$.code": "auth.unauthenticated",
+              "$.status": 401
+            },
             "captures": {},
             "contextRef": "9f3d2feb-1bfc-565e-b476-fe3ab2c1ab0f",
             "dependencies": [
@@ -39047,7 +39336,8 @@
             "ref": "waybill-fulfillment-freight-matching#post-load",
             "requiredLinkRels": [
               "self",
-              "curies"
+              "curies",
+              "collection"
             ],
             "requiresLocation": true,
             "responseSchemaRef": "rfp.load-offer",
@@ -39080,6 +39370,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:propose-freight-quote"
             ],
             "responseSchemaRef": "rfp.load-offer",
@@ -39905,6 +40196,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:upstream",
               "ev:request-invoice"
             ],
@@ -39942,6 +40234,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:upstream",
               "ev:request-freight-payment"
             ],
@@ -39965,7 +40258,8 @@
             "actingRoleRef": "871c5a2c-b0c9-5f61-9078-4da07a1ee1f8",
             "asOf": "2026-08-03T03:00:00Z",
             "assertions": {
-              "$.code": "role.forbidden"
+              "$.code": "role.forbidden",
+              "$.status": 403
             },
             "captures": {},
             "contextRef": "9f3d2feb-1bfc-565e-b476-fe3ab2c1ab0f",
@@ -40038,7 +40332,8 @@
             "ref": "waybill-fulfillment-freight-matching#post-load",
             "requiredLinkRels": [
               "self",
-              "curies"
+              "curies",
+              "collection"
             ],
             "requiresLocation": true,
             "responseSchemaRef": "rfp.load-offer",
@@ -40071,6 +40366,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:propose-freight-quote"
             ],
             "responseSchemaRef": "rfp.load-offer",
@@ -40896,6 +41192,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:upstream",
               "ev:request-invoice"
             ],
@@ -40933,6 +41230,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:upstream",
               "ev:request-freight-payment"
             ],
@@ -40955,7 +41253,10 @@
           {
             "actingRoleRef": "ef095a9a-2db3-590f-b86d-a379cc9b5b4a",
             "asOf": "2026-08-03T03:00:00Z",
-            "assertions": {},
+            "assertions": {
+              "$.code": "auth.unauthenticated",
+              "$.status": 401
+            },
             "captures": {},
             "contextRef": "9f3d2feb-1bfc-565e-b476-fe3ab2c1ab0f",
             "dependencies": [
@@ -41032,7 +41333,8 @@
             "ref": "waybill-fulfillment-freight-matching#post-load",
             "requiredLinkRels": [
               "self",
-              "curies"
+              "curies",
+              "collection"
             ],
             "requiresLocation": true,
             "responseSchemaRef": "rfp.load-offer",
@@ -41065,6 +41367,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:propose-freight-quote"
             ],
             "responseSchemaRef": "rfp.load-offer",
@@ -41890,6 +42193,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:upstream",
               "ev:request-invoice"
             ],
@@ -41927,6 +42231,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:upstream",
               "ev:request-freight-payment"
             ],
@@ -41950,7 +42255,10 @@
             "actingRoleRef": "ef095a9a-2db3-590f-b86d-a379cc9b5b4a",
             "asOf": "2026-08-03T03:00:00Z",
             "assertions": {
-              "$.code": "input.forbiddenField"
+              "$.code": "input.forbiddenField",
+              "$.errors[0].code": "input.forbiddenField",
+              "$.errors[0].pointer": "/expired_at",
+              "$.status": 422
             },
             "captures": {},
             "contextRef": "9f3d2feb-1bfc-565e-b476-fe3ab2c1ab0f",
@@ -42025,7 +42333,8 @@
             "ref": "waybill-fulfillment-freight-matching#post-load",
             "requiredLinkRels": [
               "self",
-              "curies"
+              "curies",
+              "collection"
             ],
             "requiresLocation": true,
             "responseSchemaRef": "rfp.load-offer",
@@ -42058,6 +42367,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:propose-freight-quote"
             ],
             "responseSchemaRef": "rfp.load-offer",
@@ -42883,6 +43193,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:upstream",
               "ev:request-invoice"
             ],
@@ -42920,6 +43231,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:upstream",
               "ev:request-freight-payment"
             ],
@@ -42987,7 +43299,10 @@
           {
             "actingRoleRef": "ef095a9a-2db3-590f-b86d-a379cc9b5b4a",
             "asOf": "2026-08-03T03:00:00Z",
-            "assertions": {},
+            "assertions": {
+              "$.code": "auth.unauthenticated",
+              "$.status": 401
+            },
             "captures": {},
             "contextRef": "9f3d2feb-1bfc-565e-b476-fe3ab2c1ab0f",
             "dependencies": [
@@ -43067,7 +43382,8 @@
             "ref": "waybill-fulfillment-freight-matching#post-load",
             "requiredLinkRels": [
               "self",
-              "curies"
+              "curies",
+              "collection"
             ],
             "requiresLocation": true,
             "responseSchemaRef": "rfp.load-offer",
@@ -43100,6 +43416,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:propose-freight-quote"
             ],
             "responseSchemaRef": "rfp.load-offer",
@@ -43925,6 +44242,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:upstream",
               "ev:request-invoice"
             ],
@@ -43962,6 +44280,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:upstream",
               "ev:request-freight-payment"
             ],
@@ -44030,7 +44349,8 @@
             "actingRoleRef": "ef095a9a-2db3-590f-b86d-a379cc9b5b4a",
             "asOf": "2026-08-03T03:00:00Z",
             "assertions": {
-              "$.code": "state.conflict"
+              "$.code": "state.conflict",
+              "$.status": 409
             },
             "captures": {},
             "contextRef": "9f3d2feb-1bfc-565e-b476-fe3ab2c1ab0f",
@@ -44103,7 +44423,8 @@
             "ref": "waybill-fulfillment-freight-matching#post-load",
             "requiredLinkRels": [
               "self",
-              "curies"
+              "curies",
+              "collection"
             ],
             "requiresLocation": true,
             "responseSchemaRef": "rfp.load-offer",
@@ -44136,6 +44457,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:propose-freight-quote"
             ],
             "responseSchemaRef": "rfp.load-offer",
@@ -44961,6 +45283,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:upstream",
               "ev:request-invoice"
             ],
@@ -44998,6 +45321,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:upstream",
               "ev:request-freight-payment"
             ],
@@ -45108,7 +45432,8 @@
             "actingRoleRef": "ef095a9a-2db3-590f-b86d-a379cc9b5b4a",
             "asOf": "2026-08-03T04:00:00Z",
             "assertions": {
-              "$.code": "role.forbidden"
+              "$.code": "role.forbidden",
+              "$.status": 403
             },
             "captures": {},
             "contextRef": "9f3d2feb-1bfc-565e-b476-fe3ab2c1ab0f",
@@ -45181,7 +45506,8 @@
             "ref": "waybill-fulfillment-freight-matching#post-load",
             "requiredLinkRels": [
               "self",
-              "curies"
+              "curies",
+              "collection"
             ],
             "requiresLocation": true,
             "responseSchemaRef": "rfp.load-offer",
@@ -45214,6 +45540,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:propose-freight-quote"
             ],
             "responseSchemaRef": "rfp.load-offer",
@@ -46039,6 +46366,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:upstream",
               "ev:request-invoice"
             ],
@@ -46076,6 +46404,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:upstream",
               "ev:request-freight-payment"
             ],
@@ -46185,7 +46514,10 @@
           {
             "actingRoleRef": "871c5a2c-b0c9-5f61-9078-4da07a1ee1f8",
             "asOf": "2026-08-03T04:00:00Z",
-            "assertions": {},
+            "assertions": {
+              "$.code": "auth.unauthenticated",
+              "$.status": 401
+            },
             "captures": {},
             "contextRef": "9f3d2feb-1bfc-565e-b476-fe3ab2c1ab0f",
             "dependencies": [
@@ -46259,7 +46591,8 @@
             "ref": "waybill-fulfillment-freight-matching#post-load",
             "requiredLinkRels": [
               "self",
-              "curies"
+              "curies",
+              "collection"
             ],
             "requiresLocation": true,
             "responseSchemaRef": "rfp.load-offer",
@@ -46292,6 +46625,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:propose-freight-quote"
             ],
             "responseSchemaRef": "rfp.load-offer",
@@ -47117,6 +47451,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:upstream",
               "ev:request-invoice"
             ],
@@ -47154,6 +47489,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:upstream",
               "ev:request-freight-payment"
             ],
@@ -47264,7 +47600,10 @@
             "actingRoleRef": "871c5a2c-b0c9-5f61-9078-4da07a1ee1f8",
             "asOf": "2026-08-03T04:00:00Z",
             "assertions": {
-              "$.code": "input.forbiddenField"
+              "$.code": "input.forbiddenField",
+              "$.errors[0].code": "input.forbiddenField",
+              "$.errors[0].pointer": "/paid_minor",
+              "$.status": 422
             },
             "captures": {},
             "contextRef": "9f3d2feb-1bfc-565e-b476-fe3ab2c1ab0f",
@@ -47339,7 +47678,8 @@
             "ref": "waybill-fulfillment-freight-matching#post-load",
             "requiredLinkRels": [
               "self",
-              "curies"
+              "curies",
+              "collection"
             ],
             "requiresLocation": true,
             "responseSchemaRef": "rfp.load-offer",
@@ -47372,6 +47712,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:propose-freight-quote"
             ],
             "responseSchemaRef": "rfp.load-offer",
@@ -48197,6 +48538,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:upstream",
               "ev:request-invoice"
             ],
@@ -48234,6 +48576,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:upstream",
               "ev:request-freight-payment"
             ],
@@ -48386,7 +48729,8 @@
             "actingRoleRef": "ef095a9a-2db3-590f-b86d-a379cc9b5b4a",
             "asOf": "2026-08-03T05:00:00Z",
             "assertions": {
-              "$.code": "role.forbidden"
+              "$.code": "role.forbidden",
+              "$.status": 403
             },
             "captures": {},
             "contextRef": "9f3d2feb-1bfc-565e-b476-fe3ab2c1ab0f",
@@ -48458,7 +48802,8 @@
             "ref": "waybill-fulfillment-freight-matching#post-load",
             "requiredLinkRels": [
               "self",
-              "curies"
+              "curies",
+              "collection"
             ],
             "requiresLocation": true,
             "responseSchemaRef": "rfp.load-offer",
@@ -48491,6 +48836,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:propose-freight-quote"
             ],
             "responseSchemaRef": "rfp.load-offer",
@@ -49316,6 +49662,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:upstream",
               "ev:request-invoice"
             ],
@@ -49353,6 +49700,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:upstream",
               "ev:request-freight-payment"
             ],
@@ -49504,7 +49852,10 @@
           {
             "actingRoleRef": "871c5a2c-b0c9-5f61-9078-4da07a1ee1f8",
             "asOf": "2026-08-03T05:00:00Z",
-            "assertions": {},
+            "assertions": {
+              "$.code": "auth.unauthenticated",
+              "$.status": 401
+            },
             "captures": {},
             "contextRef": "9f3d2feb-1bfc-565e-b476-fe3ab2c1ab0f",
             "dependencies": [
@@ -49580,7 +49931,8 @@
             "ref": "waybill-fulfillment-freight-matching#post-load",
             "requiredLinkRels": [
               "self",
-              "curies"
+              "curies",
+              "collection"
             ],
             "requiresLocation": true,
             "responseSchemaRef": "rfp.load-offer",
@@ -49613,6 +49965,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:propose-freight-quote"
             ],
             "responseSchemaRef": "rfp.load-offer",
@@ -50438,6 +50791,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:upstream",
               "ev:request-invoice"
             ],
@@ -50475,6 +50829,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:upstream",
               "ev:request-freight-payment"
             ],
@@ -50626,7 +50981,10 @@
           {
             "actingRoleRef": "871c5a2c-b0c9-5f61-9078-4da07a1ee1f8",
             "asOf": "2026-08-03T04:00:00Z",
-            "assertions": {},
+            "assertions": {
+              "$.code": "auth.unauthenticated",
+              "$.status": 401
+            },
             "captures": {},
             "contextRef": "9f3d2feb-1bfc-565e-b476-fe3ab2c1ab0f",
             "dependencies": [
@@ -50703,7 +51061,8 @@
             "ref": "waybill-fulfillment-freight-matching#post-load",
             "requiredLinkRels": [
               "self",
-              "curies"
+              "curies",
+              "collection"
             ],
             "requiresLocation": true,
             "responseSchemaRef": "rfp.load-offer",
@@ -50736,6 +51095,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:propose-freight-quote"
             ],
             "responseSchemaRef": "rfp.load-offer",
@@ -51561,6 +51921,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:upstream",
               "ev:request-invoice"
             ],
@@ -51598,6 +51959,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:upstream",
               "ev:request-freight-payment"
             ],
@@ -51750,7 +52112,10 @@
             "actingRoleRef": "871c5a2c-b0c9-5f61-9078-4da07a1ee1f8",
             "asOf": "2026-08-03T05:00:00Z",
             "assertions": {
-              "$.code": "input.forbiddenField"
+              "$.code": "input.forbiddenField",
+              "$.errors[0].code": "input.forbiddenField",
+              "$.errors[0].pointer": "/expired_at",
+              "$.status": 422
             },
             "captures": {},
             "contextRef": "9f3d2feb-1bfc-565e-b476-fe3ab2c1ab0f",
@@ -51824,7 +52189,8 @@
             "ref": "waybill-fulfillment-freight-matching#post-load",
             "requiredLinkRels": [
               "self",
-              "curies"
+              "curies",
+              "collection"
             ],
             "requiresLocation": true,
             "responseSchemaRef": "rfp.load-offer",
@@ -51857,6 +52223,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:propose-freight-quote"
             ],
             "responseSchemaRef": "rfp.load-offer",
@@ -52682,6 +53049,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:upstream",
               "ev:request-invoice"
             ],
@@ -52719,6 +53087,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:upstream",
               "ev:request-freight-payment"
             ],
@@ -52871,7 +53240,8 @@
             "actingRoleRef": "871c5a2c-b0c9-5f61-9078-4da07a1ee1f8",
             "asOf": "2026-08-03T04:00:00Z",
             "assertions": {
-              "$.code": "state.conflict"
+              "$.code": "state.conflict",
+              "$.status": 409
             },
             "captures": {},
             "contextRef": "9f3d2feb-1bfc-565e-b476-fe3ab2c1ab0f",
@@ -52944,7 +53314,8 @@
             "ref": "waybill-fulfillment-freight-matching#post-load",
             "requiredLinkRels": [
               "self",
-              "curies"
+              "curies",
+              "collection"
             ],
             "requiresLocation": true,
             "responseSchemaRef": "rfp.load-offer",
@@ -52977,6 +53348,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:propose-freight-quote"
             ],
             "responseSchemaRef": "rfp.load-offer",
@@ -53802,6 +54174,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:upstream",
               "ev:request-invoice"
             ],
@@ -53839,6 +54212,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:upstream",
               "ev:request-freight-payment"
             ],
@@ -54034,7 +54408,10 @@
           {
             "actingRoleRef": "871c5a2c-b0c9-5f61-9078-4da07a1ee1f8",
             "asOf": "2026-08-03T05:00:00Z",
-            "assertions": {},
+            "assertions": {
+              "$.code": "auth.unauthenticated",
+              "$.status": 401
+            },
             "captures": {},
             "contextRef": "9f3d2feb-1bfc-565e-b476-fe3ab2c1ab0f",
             "dependencies": [
@@ -54114,7 +54491,8 @@
             "ref": "waybill-fulfillment-freight-matching#post-load",
             "requiredLinkRels": [
               "self",
-              "curies"
+              "curies",
+              "collection"
             ],
             "requiresLocation": true,
             "responseSchemaRef": "rfp.load-offer",
@@ -54147,6 +54525,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:propose-freight-quote"
             ],
             "responseSchemaRef": "rfp.load-offer",
@@ -54972,6 +55351,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:upstream",
               "ev:request-invoice"
             ],
@@ -55009,6 +55389,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:upstream",
               "ev:request-freight-payment"
             ],
@@ -55205,7 +55586,8 @@
             "actingRoleRef": "871c5a2c-b0c9-5f61-9078-4da07a1ee1f8",
             "asOf": "2026-08-03T05:00:00Z",
             "assertions": {
-              "$.code": "state.conflict"
+              "$.code": "state.conflict",
+              "$.status": 409
             },
             "captures": {},
             "contextRef": "9f3d2feb-1bfc-565e-b476-fe3ab2c1ab0f",
@@ -55277,7 +55659,8 @@
             "ref": "waybill-fulfillment-freight-matching#post-load",
             "requiredLinkRels": [
               "self",
-              "curies"
+              "curies",
+              "collection"
             ],
             "requiresLocation": true,
             "responseSchemaRef": "rfp.load-offer",
@@ -55310,6 +55693,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:propose-freight-quote"
             ],
             "responseSchemaRef": "rfp.load-offer",
@@ -56135,6 +56519,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:upstream",
               "ev:request-invoice"
             ],
@@ -56172,6 +56557,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:upstream",
               "ev:request-freight-payment"
             ],
@@ -56410,7 +56796,8 @@
             "actingRoleRef": "871c5a2c-b0c9-5f61-9078-4da07a1ee1f8",
             "asOf": "2026-08-03T06:00:00Z",
             "assertions": {
-              "$.code": "role.forbidden"
+              "$.code": "role.forbidden",
+              "$.status": 403
             },
             "captures": {},
             "contextRef": "9f3d2feb-1bfc-565e-b476-fe3ab2c1ab0f",
@@ -56485,7 +56872,8 @@
             "ref": "waybill-fulfillment-freight-matching#post-load",
             "requiredLinkRels": [
               "self",
-              "curies"
+              "curies",
+              "collection"
             ],
             "requiresLocation": true,
             "responseSchemaRef": "rfp.load-offer",
@@ -56518,6 +56906,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:propose-freight-quote"
             ],
             "responseSchemaRef": "rfp.load-offer",
@@ -57343,6 +57732,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:upstream",
               "ev:request-invoice"
             ],
@@ -57380,6 +57770,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:upstream",
               "ev:request-freight-payment"
             ],
@@ -57617,7 +58008,10 @@
           {
             "actingRoleRef": "ef095a9a-2db3-590f-b86d-a379cc9b5b4a",
             "asOf": "2026-08-03T06:00:00Z",
-            "assertions": {},
+            "assertions": {
+              "$.code": "auth.unauthenticated",
+              "$.status": 401
+            },
             "captures": {},
             "contextRef": "9f3d2feb-1bfc-565e-b476-fe3ab2c1ab0f",
             "dependencies": [
@@ -57693,7 +58087,8 @@
             "ref": "waybill-fulfillment-freight-matching#post-load",
             "requiredLinkRels": [
               "self",
-              "curies"
+              "curies",
+              "collection"
             ],
             "requiresLocation": true,
             "responseSchemaRef": "rfp.load-offer",
@@ -57726,6 +58121,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:propose-freight-quote"
             ],
             "responseSchemaRef": "rfp.load-offer",
@@ -58551,6 +58947,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:upstream",
               "ev:request-invoice"
             ],
@@ -58588,6 +58985,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:upstream",
               "ev:request-freight-payment"
             ],
@@ -58826,7 +59224,10 @@
             "actingRoleRef": "ef095a9a-2db3-590f-b86d-a379cc9b5b4a",
             "asOf": "2026-08-03T06:00:00Z",
             "assertions": {
-              "$.code": "input.invalid"
+              "$.code": "input.invalid",
+              "$.errors[0].code": "input.invalid",
+              "$.errors[0].pointer": "/invoice_number",
+              "$.status": 422
             },
             "captures": {},
             "contextRef": "9f3d2feb-1bfc-565e-b476-fe3ab2c1ab0f",
@@ -58899,7 +59300,8 @@
             "ref": "waybill-fulfillment-freight-matching#post-load",
             "requiredLinkRels": [
               "self",
-              "curies"
+              "curies",
+              "collection"
             ],
             "requiresLocation": true,
             "responseSchemaRef": "rfp.load-offer",
@@ -58932,6 +59334,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:propose-freight-quote"
             ],
             "responseSchemaRef": "rfp.load-offer",
@@ -59757,6 +60160,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:upstream",
               "ev:request-invoice"
             ],
@@ -59794,6 +60198,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:upstream",
               "ev:request-freight-payment"
             ],
@@ -60032,7 +60437,10 @@
             "actingRoleRef": "ef095a9a-2db3-590f-b86d-a379cc9b5b4a",
             "asOf": "2026-08-03T06:00:00Z",
             "assertions": {
-              "$.code": "input.forbiddenField"
+              "$.code": "input.forbiddenField",
+              "$.errors[0].code": "input.forbiddenField",
+              "$.errors[0].pointer": "/invoiced_minor",
+              "$.status": 422
             },
             "captures": {},
             "contextRef": "9f3d2feb-1bfc-565e-b476-fe3ab2c1ab0f",
@@ -60108,7 +60516,8 @@
             "ref": "waybill-fulfillment-freight-matching#post-load",
             "requiredLinkRels": [
               "self",
-              "curies"
+              "curies",
+              "collection"
             ],
             "requiresLocation": true,
             "responseSchemaRef": "rfp.load-offer",
@@ -60141,6 +60550,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:propose-freight-quote"
             ],
             "responseSchemaRef": "rfp.load-offer",
@@ -60966,6 +61376,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:upstream",
               "ev:request-invoice"
             ],
@@ -61003,6 +61414,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:upstream",
               "ev:request-freight-payment"
             ],
@@ -61284,7 +61696,10 @@
           {
             "actingRoleRef": "ef095a9a-2db3-590f-b86d-a379cc9b5b4a",
             "asOf": "2026-08-03T06:00:00Z",
-            "assertions": {},
+            "assertions": {
+              "$.code": "auth.unauthenticated",
+              "$.status": 401
+            },
             "captures": {},
             "contextRef": "9f3d2feb-1bfc-565e-b476-fe3ab2c1ab0f",
             "dependencies": [
@@ -61361,7 +61776,8 @@
             "ref": "waybill-fulfillment-freight-matching#post-load",
             "requiredLinkRels": [
               "self",
-              "curies"
+              "curies",
+              "collection"
             ],
             "requiresLocation": true,
             "responseSchemaRef": "rfp.load-offer",
@@ -61394,6 +61810,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:propose-freight-quote"
             ],
             "responseSchemaRef": "rfp.load-offer",
@@ -62219,6 +62636,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:upstream",
               "ev:request-invoice"
             ],
@@ -62256,6 +62674,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
+              "collection",
               "ev:upstream",
               "ev:request-freight-payment"
             ],
@@ -62538,7 +62957,8 @@
             "actingRoleRef": "ef095a9a-2db3-590f-b86d-a379cc9b5b4a",
             "asOf": "2026-08-03T06:00:00Z",
             "assertions": {
-              "$.code": "state.conflict"
+              "$.code": "state.conflict",
+              "$.status": 409
             },
             "captures": {},
             "contextRef": "9f3d2feb-1bfc-565e-b476-fe3ab2c1ab0f",
@@ -62886,6 +63306,9 @@
                 ]
               },
               "properties": {
+                "collection": {
+                  "$ref": "#/components/schemas/HALLink"
+                },
                 "curies": {
                   "items": {
                     "additionalProperties": false,
@@ -62928,6 +63351,12 @@
                   "type": "array"
                 },
                 "self": {
+                  "$ref": "#/components/schemas/HALLink"
+                },
+                "start": {
+                  "$ref": "#/components/schemas/HALLink"
+                },
+                "status": {
                   "$ref": "#/components/schemas/HALLink"
                 }
               },
@@ -63019,6 +63448,9 @@
                 ]
               },
               "properties": {
+                "collection": {
+                  "$ref": "#/components/schemas/HALLink"
+                },
                 "curies": {
                   "items": {
                     "additionalProperties": false,
@@ -63061,6 +63493,12 @@
                   "type": "array"
                 },
                 "self": {
+                  "$ref": "#/components/schemas/HALLink"
+                },
+                "start": {
+                  "$ref": "#/components/schemas/HALLink"
+                },
+                "status": {
                   "$ref": "#/components/schemas/HALLink"
                 }
               },
@@ -63153,6 +63591,9 @@
                 ]
               },
               "properties": {
+                "collection": {
+                  "$ref": "#/components/schemas/HALLink"
+                },
                 "curies": {
                   "items": {
                     "additionalProperties": false,
@@ -63196,6 +63637,12 @@
                 },
                 "self": {
                   "$ref": "#/components/schemas/HALLink"
+                },
+                "start": {
+                  "$ref": "#/components/schemas/HALLink"
+                },
+                "status": {
+                  "$ref": "#/components/schemas/HALLink"
                 }
               },
               "required": [
@@ -63222,19 +63669,11 @@
             "type": "string"
           },
           "paid_minor": {
-            "anyOf": [
-              {
-                "maximum": 9007199254740991,
-                "minimum": -9007199254740991,
-                "type": "integer"
-              },
-              {
-                "pattern": "^(?:0|-?[1-9][0-9]*)$",
-                "type": "string"
-              }
-            ],
             "description": "结清运费，单位为人民币分",
-            "readOnly": true
+            "maximum": 9007199254740991,
+            "minimum": -9007199254740991,
+            "readOnly": true,
+            "type": "integer"
           }
         },
         "required": [
@@ -63297,6 +63736,9 @@
                 ]
               },
               "properties": {
+                "collection": {
+                  "$ref": "#/components/schemas/HALLink"
+                },
                 "curies": {
                   "items": {
                     "additionalProperties": false,
@@ -63340,6 +63782,12 @@
                 },
                 "self": {
                   "$ref": "#/components/schemas/HALLink"
+                },
+                "start": {
+                  "$ref": "#/components/schemas/HALLink"
+                },
+                "status": {
+                  "$ref": "#/components/schemas/HALLink"
                 }
               },
               "required": [
@@ -63370,19 +63818,11 @@
             "type": "string"
           },
           "invoiced_minor": {
-            "anyOf": [
-              {
-                "maximum": 9007199254740991,
-                "minimum": -9007199254740991,
-                "type": "integer"
-              },
-              {
-                "pattern": "^(?:0|-?[1-9][0-9]*)$",
-                "type": "string"
-              }
-            ],
             "description": "票面运费，单位为人民币分",
-            "readOnly": true
+            "maximum": 9007199254740991,
+            "minimum": -9007199254740991,
+            "readOnly": true,
+            "type": "integer"
           }
         },
         "required": [
@@ -63446,6 +63886,9 @@
                 ]
               },
               "properties": {
+                "collection": {
+                  "$ref": "#/components/schemas/HALLink"
+                },
                 "curies": {
                   "items": {
                     "additionalProperties": false,
@@ -63488,6 +63931,12 @@
                   "type": "array"
                 },
                 "self": {
+                  "$ref": "#/components/schemas/HALLink"
+                },
+                "start": {
+                  "$ref": "#/components/schemas/HALLink"
+                },
+                "status": {
                   "$ref": "#/components/schemas/HALLink"
                 }
               },
@@ -63579,6 +64028,9 @@
                 ]
               },
               "properties": {
+                "collection": {
+                  "$ref": "#/components/schemas/HALLink"
+                },
                 "curies": {
                   "items": {
                     "additionalProperties": false,
@@ -63622,6 +64074,12 @@
                 },
                 "self": {
                   "$ref": "#/components/schemas/HALLink"
+                },
+                "start": {
+                  "$ref": "#/components/schemas/HALLink"
+                },
+                "status": {
+                  "$ref": "#/components/schemas/HALLink"
                 }
               },
               "required": [
@@ -63648,19 +64106,11 @@
             "type": "string"
           },
           "late_days": {
-            "anyOf": [
-              {
-                "maximum": 9007199254740991,
-                "minimum": -9007199254740991,
-                "type": "integer"
-              },
-              {
-                "pattern": "^(?:0|-?[1-9][0-9]*)$",
-                "type": "string"
-              }
-            ],
             "description": "逾期天数",
-            "readOnly": true
+            "maximum": 9007199254740991,
+            "minimum": -9007199254740991,
+            "readOnly": true,
+            "type": "integer"
           },
           "seal_id": {
             "description": "卸货核验的封签号",
@@ -63728,6 +64178,9 @@
                 ]
               },
               "properties": {
+                "collection": {
+                  "$ref": "#/components/schemas/HALLink"
+                },
                 "curies": {
                   "items": {
                     "additionalProperties": false,
@@ -63771,6 +64224,12 @@
                 },
                 "self": {
                   "$ref": "#/components/schemas/HALLink"
+                },
+                "start": {
+                  "$ref": "#/components/schemas/HALLink"
+                },
+                "status": {
+                  "$ref": "#/components/schemas/HALLink"
                 }
               },
               "required": [
@@ -63791,34 +64250,18 @@
             "type": "string"
           },
           "payable_minor": {
-            "anyOf": [
-              {
-                "maximum": 9007199254740991,
-                "minimum": -9007199254740991,
-                "type": "integer"
-              },
-              {
-                "pattern": "^(?:0|-?[1-9][0-9]*)$",
-                "type": "string"
-              }
-            ],
             "description": "结算应付运费，单位为人民币分",
-            "readOnly": true
+            "maximum": 9007199254740991,
+            "minimum": -9007199254740991,
+            "readOnly": true,
+            "type": "integer"
           },
           "penalty_minor": {
-            "anyOf": [
-              {
-                "maximum": 9007199254740991,
-                "minimum": -9007199254740991,
-                "type": "integer"
-              },
-              {
-                "pattern": "^(?:0|-?[1-9][0-9]*)$",
-                "type": "string"
-              }
-            ],
             "description": "实际逾期扣款，单位为人民币分",
-            "readOnly": true
+            "maximum": 9007199254740991,
+            "minimum": -9007199254740991,
+            "readOnly": true,
+            "type": "integer"
           },
           "signed_at": {
             "description": "签订时间",
@@ -63893,6 +64336,9 @@
                 ]
               },
               "properties": {
+                "collection": {
+                  "$ref": "#/components/schemas/HALLink"
+                },
                 "curies": {
                   "items": {
                     "additionalProperties": false,
@@ -63936,6 +64382,12 @@
                 },
                 "self": {
                   "$ref": "#/components/schemas/HALLink"
+                },
+                "start": {
+                  "$ref": "#/components/schemas/HALLink"
+                },
+                "status": {
+                  "$ref": "#/components/schemas/HALLink"
                 }
               },
               "required": [
@@ -63951,32 +64403,16 @@
             "$ref": "#/components/schemas/HALLinks"
           },
           "base_minor": {
-            "anyOf": [
-              {
-                "maximum": 9007199254740991,
-                "minimum": -9007199254740991,
-                "type": "integer"
-              },
-              {
-                "pattern": "^(?:0|-?[1-9][0-9]*)$",
-                "type": "string"
-              }
-            ],
-            "description": "基础运费，单位为人民币分"
+            "description": "基础运费，单位为人民币分",
+            "maximum": 9007199254740991,
+            "minimum": -9007199254740991,
+            "type": "integer"
           },
           "daily_penalty_minor": {
-            "anyOf": [
-              {
-                "maximum": 9007199254740991,
-                "minimum": -9007199254740991,
-                "type": "integer"
-              },
-              {
-                "pattern": "^(?:0|-?[1-9][0-9]*)$",
-                "type": "string"
-              }
-            ],
-            "description": "每逾期一天的扣款，单位为人民币分"
+            "description": "每逾期一天的扣款，单位为人民币分",
+            "maximum": 9007199254740991,
+            "minimum": -9007199254740991,
+            "type": "integer"
           },
           "deliver_by": {
             "description": "约定送达时间",
@@ -63984,19 +64420,11 @@
             "type": "string"
           },
           "freight_minor": {
-            "anyOf": [
-              {
-                "maximum": 9007199254740991,
-                "minimum": -9007199254740991,
-                "type": "integer"
-              },
-              {
-                "pattern": "^(?:0|-?[1-9][0-9]*)$",
-                "type": "string"
-              }
-            ],
             "description": "运单总运费，单位为人民币分",
-            "readOnly": true
+            "maximum": 9007199254740991,
+            "minimum": -9007199254740991,
+            "readOnly": true,
+            "type": "integer"
           },
           "id": {
             "description": "凭证编号",
@@ -64010,18 +64438,10 @@
             "type": "string"
           },
           "surcharge_minor": {
-            "anyOf": [
-              {
-                "maximum": 9007199254740991,
-                "minimum": -9007199254740991,
-                "type": "integer"
-              },
-              {
-                "pattern": "^(?:0|-?[1-9][0-9]*)$",
-                "type": "string"
-              }
-            ],
-            "description": "装卸附加费，单位为人民币分"
+            "description": "装卸附加费，单位为人民币分",
+            "maximum": 9007199254740991,
+            "minimum": -9007199254740991,
+            "type": "integer"
           }
         },
         "required": [
@@ -64088,6 +64508,9 @@
                 ]
               },
               "properties": {
+                "collection": {
+                  "$ref": "#/components/schemas/HALLink"
+                },
                 "curies": {
                   "items": {
                     "additionalProperties": false,
@@ -64131,6 +64554,12 @@
                 },
                 "self": {
                   "$ref": "#/components/schemas/HALLink"
+                },
+                "start": {
+                  "$ref": "#/components/schemas/HALLink"
+                },
+                "status": {
+                  "$ref": "#/components/schemas/HALLink"
                 }
               },
               "required": [
@@ -64146,18 +64575,10 @@
             "$ref": "#/components/schemas/HALLinks"
           },
           "base_minor": {
-            "anyOf": [
-              {
-                "maximum": 9007199254740991,
-                "minimum": -9007199254740991,
-                "type": "integer"
-              },
-              {
-                "pattern": "^(?:0|-?[1-9][0-9]*)$",
-                "type": "string"
-              }
-            ],
-            "description": "基础运费，单位为人民币分"
+            "description": "基础运费，单位为人民币分",
+            "maximum": 9007199254740991,
+            "minimum": -9007199254740991,
+            "type": "integer"
           },
           "deliver_by": {
             "description": "约定送达时间",
@@ -64182,18 +64603,10 @@
             "type": "string"
           },
           "surcharge_minor": {
-            "anyOf": [
-              {
-                "maximum": 9007199254740991,
-                "minimum": -9007199254740991,
-                "type": "integer"
-              },
-              {
-                "pattern": "^(?:0|-?[1-9][0-9]*)$",
-                "type": "string"
-              }
-            ],
-            "description": "装卸附加费，单位为人民币分"
+            "description": "装卸附加费，单位为人民币分",
+            "maximum": 9007199254740991,
+            "minimum": -9007199254740991,
+            "type": "integer"
           }
         },
         "required": [
@@ -64259,6 +64672,9 @@
                 ]
               },
               "properties": {
+                "collection": {
+                  "$ref": "#/components/schemas/HALLink"
+                },
                 "curies": {
                   "items": {
                     "additionalProperties": false,
@@ -64301,6 +64717,12 @@
                   "type": "array"
                 },
                 "self": {
+                  "$ref": "#/components/schemas/HALLink"
+                },
+                "start": {
+                  "$ref": "#/components/schemas/HALLink"
+                },
+                "status": {
                   "$ref": "#/components/schemas/HALLink"
                 }
               },
@@ -64403,6 +64825,9 @@
                 ]
               },
               "properties": {
+                "collection": {
+                  "$ref": "#/components/schemas/HALLink"
+                },
                 "curies": {
                   "items": {
                     "additionalProperties": false,
@@ -64445,6 +64870,12 @@
                   "type": "array"
                 },
                 "self": {
+                  "$ref": "#/components/schemas/HALLink"
+                },
+                "start": {
+                  "$ref": "#/components/schemas/HALLink"
+                },
+                "status": {
                   "$ref": "#/components/schemas/HALLink"
                 }
               },
@@ -64547,6 +64978,9 @@
                 ]
               },
               "properties": {
+                "collection": {
+                  "$ref": "#/components/schemas/HALLink"
+                },
                 "curies": {
                   "items": {
                     "additionalProperties": false,
@@ -64589,6 +65023,12 @@
                   "type": "array"
                 },
                 "self": {
+                  "$ref": "#/components/schemas/HALLink"
+                },
+                "start": {
+                  "$ref": "#/components/schemas/HALLink"
+                },
+                "status": {
                   "$ref": "#/components/schemas/HALLink"
                 }
               },
@@ -64691,6 +65131,9 @@
                 ]
               },
               "properties": {
+                "collection": {
+                  "$ref": "#/components/schemas/HALLink"
+                },
                 "curies": {
                   "items": {
                     "additionalProperties": false,
@@ -64733,6 +65176,12 @@
                   "type": "array"
                 },
                 "self": {
+                  "$ref": "#/components/schemas/HALLink"
+                },
+                "start": {
+                  "$ref": "#/components/schemas/HALLink"
+                },
+                "status": {
                   "$ref": "#/components/schemas/HALLink"
                 }
               },
@@ -64835,6 +65284,9 @@
                 ]
               },
               "properties": {
+                "collection": {
+                  "$ref": "#/components/schemas/HALLink"
+                },
                 "curies": {
                   "items": {
                     "additionalProperties": false,
@@ -64877,6 +65329,12 @@
                   "type": "array"
                 },
                 "self": {
+                  "$ref": "#/components/schemas/HALLink"
+                },
+                "start": {
+                  "$ref": "#/components/schemas/HALLink"
+                },
+                "status": {
                   "$ref": "#/components/schemas/HALLink"
                 }
               },
@@ -64979,6 +65437,9 @@
                 ]
               },
               "properties": {
+                "collection": {
+                  "$ref": "#/components/schemas/HALLink"
+                },
                 "curies": {
                   "items": {
                     "additionalProperties": false,
@@ -65021,6 +65482,12 @@
                   "type": "array"
                 },
                 "self": {
+                  "$ref": "#/components/schemas/HALLink"
+                },
+                "start": {
+                  "$ref": "#/components/schemas/HALLink"
+                },
+                "status": {
                   "$ref": "#/components/schemas/HALLink"
                 }
               },
@@ -65123,6 +65590,9 @@
                 ]
               },
               "properties": {
+                "collection": {
+                  "$ref": "#/components/schemas/HALLink"
+                },
                 "curies": {
                   "items": {
                     "additionalProperties": false,
@@ -65165,6 +65635,12 @@
                   "type": "array"
                 },
                 "self": {
+                  "$ref": "#/components/schemas/HALLink"
+                },
+                "start": {
+                  "$ref": "#/components/schemas/HALLink"
+                },
+                "status": {
                   "$ref": "#/components/schemas/HALLink"
                 }
               },

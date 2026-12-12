@@ -1,4 +1,196 @@
 {
+  "get": {
+    "operationId": "listContractCoverage",
+    "parameters": [
+      {
+        "in": "query",
+        "name": "offset",
+        "schema": {
+          "default": 0,
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      {
+        "in": "query",
+        "name": "limit",
+        "schema": {
+          "default": 20,
+          "maximum": 100,
+          "minimum": 1,
+          "type": "integer"
+        }
+      }
+    ],
+    "responses": {
+      "200": {
+        "content": {
+          "application/hal+json": {
+            "examples": {
+              "route_list_contract_coverage_approved-claim-payout_policy_1": {
+                "$ref": "../components/examples/route_list_contract_coverage_approved-claim-payout_policy_1_e06949855c2a.json"
+              },
+              "route_list_contract_coverage_rejected-and-reconsidered-claim_policy_2": {
+                "$ref": "../components/examples/route_list_contract_coverage_rejected-and-reconsidered-claim_policy_2_6d5037566b6b.json"
+              }
+            },
+            "schema": {
+              "$ref": "../components/schemas/contract_coverageCollection.json"
+            }
+          }
+        },
+        "description": "读取资源集合",
+        "headers": {
+          "Allow": {
+            "description": "资源支持的 HTTP 方法",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          "Cache-Control": {
+            "description": "当前业务表示的缓存策略。",
+            "required": true,
+            "schema": {
+              "const": "private, no-cache",
+              "type": "string"
+            }
+          },
+          "Vary": {
+            "description": "影响响应选择的请求头（字段名不区分大小写）。",
+            "required": true,
+            "schema": {
+              "example": "Accept, Authorization",
+              "type": "string"
+            }
+          }
+        }
+      },
+      "400": {
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "$ref": "../components/schemas/ProblemDetails.json"
+            }
+          }
+        },
+        "description": "分页参数无效",
+        "headers": {
+          "Allow": {
+            "description": "资源支持的 HTTP 方法",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "401": {
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "$ref": "../components/schemas/ProblemDetails.json"
+            }
+          }
+        },
+        "description": "缺少有效的认证凭据",
+        "headers": {
+          "Allow": {
+            "description": "资源支持的 HTTP 方法",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "403": {
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "$ref": "../components/schemas/ProblemDetails.json"
+            }
+          }
+        },
+        "description": "调用方业务角色无权执行此操作",
+        "headers": {
+          "Allow": {
+            "description": "资源支持的 HTTP 方法",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "404": {
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "$ref": "../components/schemas/ProblemDetails.json"
+            }
+          }
+        },
+        "description": "资源不存在",
+        "headers": {
+          "Allow": {
+            "description": "资源支持的 HTTP 方法",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "405": {
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "$ref": "../components/schemas/ProblemDetails.json"
+            }
+          }
+        },
+        "description": "该资源不支持此方法",
+        "headers": {
+          "Allow": {
+            "description": "资源支持的 HTTP 方法",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "406": {
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "$ref": "../components/schemas/ProblemDetails.json"
+            }
+          }
+        },
+        "description": "不支持请求的响应媒体类型",
+        "headers": {
+          "Allow": {
+            "description": "资源支持的 HTTP 方法",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    "security": [
+      {
+        "BearerAuth": []
+      }
+    ],
+    "summary": "单次事故财产保单列表",
+    "tags": [
+      "flow:queries"
+    ]
+  },
   "post": {
     "operationId": "signContractCoverage",
     "parameters": [],
@@ -17,32 +209,16 @@
             "additionalProperties": false,
             "properties": {
               "deductible_minor": {
-                "anyOf": [
-                  {
-                    "maximum": 9007199254740991,
-                    "minimum": -9007199254740991,
-                    "type": "integer"
-                  },
-                  {
-                    "pattern": "^(?:0|-?[1-9][0-9]*)$",
-                    "type": "string"
-                  }
-                ],
-                "description": "免赔额（分）"
+                "description": "免赔额（分）",
+                "maximum": 9007199254740991,
+                "minimum": -9007199254740991,
+                "type": "integer"
               },
               "limit_minor": {
-                "anyOf": [
-                  {
-                    "maximum": 9007199254740991,
-                    "minimum": -9007199254740991,
-                    "type": "integer"
-                  },
-                  {
-                    "pattern": "^(?:0|-?[1-9][0-9]*)$",
-                    "type": "string"
-                  }
-                ],
-                "description": "本次赔付上限（分）"
+                "description": "本次赔付上限（分）",
+                "maximum": 9007199254740991,
+                "minimum": -9007199254740991,
+                "type": "integer"
               },
               "product": {
                 "description": "险种代码",
@@ -79,6 +255,13 @@
         },
         "description": "签署单次事故财产保单，双方权责自此成立",
         "headers": {
+          "Allow": {
+            "description": "资源支持的 HTTP 方法",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
           "Location": {
             "description": "新凭证地址",
             "required": true,
@@ -91,89 +274,198 @@
       },
       "400": {
         "content": {
-          "application/json": {
+          "application/problem+json": {
             "schema": {
-              "$ref": "../components/schemas/ErrorResponse.json"
+              "$ref": "../components/schemas/ProblemDetails.json"
             }
           }
         },
-        "description": "请求语法或媒体类型无效"
+        "description": "请求语法或媒体类型无效",
+        "headers": {
+          "Allow": {
+            "description": "资源支持的 HTTP 方法",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        }
       },
       "401": {
         "content": {
-          "application/json": {
+          "application/problem+json": {
             "schema": {
-              "$ref": "../components/schemas/ErrorResponse.json"
+              "$ref": "../components/schemas/ProblemDetails.json"
             }
           }
         },
-        "description": "缺少有效的认证凭据"
+        "description": "缺少有效的认证凭据",
+        "headers": {
+          "Allow": {
+            "description": "资源支持的 HTTP 方法",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        }
       },
       "403": {
         "content": {
-          "application/json": {
+          "application/problem+json": {
             "schema": {
-              "$ref": "../components/schemas/ErrorResponse.json"
+              "$ref": "../components/schemas/ProblemDetails.json"
             }
           }
         },
-        "description": "调用方业务角色无权执行此操作"
+        "description": "调用方业务角色无权执行此操作",
+        "headers": {
+          "Allow": {
+            "description": "资源支持的 HTTP 方法",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        }
       },
       "404": {
         "content": {
-          "application/json": {
+          "application/problem+json": {
             "schema": {
-              "$ref": "../components/schemas/ErrorResponse.json"
+              "$ref": "../components/schemas/ProblemDetails.json"
             }
           }
         },
-        "description": "资源不存在"
+        "description": "资源不存在",
+        "headers": {
+          "Allow": {
+            "description": "资源支持的 HTTP 方法",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "405": {
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "$ref": "../components/schemas/ProblemDetails.json"
+            }
+          }
+        },
+        "description": "该资源不支持此方法",
+        "headers": {
+          "Allow": {
+            "description": "资源支持的 HTTP 方法",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "406": {
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "$ref": "../components/schemas/ProblemDetails.json"
+            }
+          }
+        },
+        "description": "不支持请求的响应媒体类型",
+        "headers": {
+          "Allow": {
+            "description": "资源支持的 HTTP 方法",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        }
       },
       "409": {
         "content": {
-          "application/json": {
+          "application/problem+json": {
             "schema": {
-              "$ref": "../components/schemas/ErrorResponse.json"
+              "$ref": "../components/schemas/ProblemDetails.json"
             }
           }
         },
-        "description": "业务窗口已关闭或资源状态冲突"
+        "description": "业务窗口已关闭或资源状态冲突",
+        "headers": {
+          "Allow": {
+            "description": "资源支持的 HTTP 方法",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        }
       },
       "422": {
         "content": {
-          "application/json": {
+          "application/problem+json": {
             "schema": {
-              "$ref": "../components/schemas/ErrorResponse.json"
+              "$ref": "../components/schemas/ProblemDetails.json"
             }
           }
         },
-        "description": "输入内容或业务角色不成立"
+        "description": "输入内容或业务角色不成立",
+        "headers": {
+          "Allow": {
+            "description": "资源支持的 HTTP 方法",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        }
       },
       "502": {
         "content": {
-          "application/json": {
+          "application/problem+json": {
             "schema": {
-              "$ref": "../components/schemas/ErrorResponse.json"
+              "$ref": "../components/schemas/ProblemDetails.json"
             }
           }
         },
-        "description": "能力提供方返回不符合契约的结果"
+        "description": "能力提供方返回不符合契约的结果",
+        "headers": {
+          "Allow": {
+            "description": "资源支持的 HTTP 方法",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        }
       },
       "503": {
         "content": {
-          "application/json": {
+          "application/problem+json": {
             "schema": {
-              "$ref": "../components/schemas/ErrorResponse.json"
+              "$ref": "../components/schemas/ProblemDetails.json"
             }
           }
         },
-        "description": "能力服务暂时不可用"
+        "description": "能力服务暂时不可用",
+        "headers": {
+          "Allow": {
+            "description": "资源支持的 HTTP 方法",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        }
       }
     },
     "security": [
       {
-        "ActorHeader": [],
-        "RoleHeader": []
+        "BearerAuth": []
       }
     ],
     "summary": "签署单次事故财产保单，双方权责自此成立",

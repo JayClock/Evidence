@@ -28,7 +28,8 @@
       ],
       "ev:request-quarter-review": {
         "href": "/performance-agreements/{contractId}/quarter-reviews",
-        "templated": true
+        "templated": true,
+        "title": "发起季度复核申请，开启一个有截止时间的履约窗口"
       },
       "ev:upstream": [
         {
@@ -45,6 +46,9 @@
       "self": {
         "href": "/achievements/{achievementId}",
         "templated": true
+      },
+      "start": {
+        "href": "/"
       }
     },
     "annual_confirmation_id": "credit-quarter-and-year-annual-confirmed",

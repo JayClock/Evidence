@@ -3,6 +3,9 @@
   "summary": "half-charge-at-24h#book",
   "value": {
     "_links": {
+      "collection": {
+        "href": "/venue-bookings"
+      },
       "curies": [
         {
           "href": "https://evidence.local/rels/{rel}",
@@ -24,19 +27,25 @@
       },
       "ev:request-cancellation": {
         "href": "/venue-bookings/{contractId}/cancellation",
-        "templated": true
+        "templated": true,
+        "title": "发起预订退改申请，开启一个有截止时间的履约窗口"
       },
       "ev:request-check-in": {
         "href": "/venue-bookings/{contractId}/check-in",
-        "templated": true
+        "templated": true,
+        "title": "发起场地核销申请，开启一个有截止时间的履约窗口"
       },
       "ev:request-deposit": {
         "href": "/venue-bookings/{contractId}/deposit",
-        "templated": true
+        "templated": true,
+        "title": "发起押金支付申请，开启一个有截止时间的履约窗口"
       },
       "self": {
         "href": "/venue-bookings/{contractId}",
         "templated": true
+      },
+      "start": {
+        "href": "/"
       }
     },
     "check_in_at": "2026-09-06T09:00:00Z",

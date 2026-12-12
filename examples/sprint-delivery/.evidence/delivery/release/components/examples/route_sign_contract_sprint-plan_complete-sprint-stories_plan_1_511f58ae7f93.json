@@ -3,6 +3,9 @@
   "summary": "complete-sprint-stories#plan",
   "value": {
     "_links": {
+      "collection": {
+        "href": "/sprint-plans"
+      },
       "curies": [
         {
           "href": "https://evidence.local/rels/{rel}",
@@ -20,15 +23,20 @@
       },
       "ev:request-backlog": {
         "href": "/sprint-plans/{contractId}/backlog",
-        "templated": true
+        "templated": true,
+        "title": "发起代办清单申请，开启一个有截止时间的履约窗口"
       },
       "ev:request-sprint-review": {
         "href": "/sprint-plans/{contractId}/sprint-review",
-        "templated": true
+        "templated": true,
+        "title": "发起验收评审申请，开启一个有截止时间的履约窗口"
       },
       "self": {
         "href": "/sprint-plans/{contractId}",
         "templated": true
+      },
+      "start": {
+        "href": "/"
       }
     },
     "id": "complete-sprint-stories-plan",

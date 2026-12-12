@@ -19,9 +19,9 @@
       "routeId": "route.confirm.a8da6f79-008f-503c-a084-bcc73af0c4e0",
       "operation": ".evidence/delivery/release/paths/venue-bookings--contractId--deposit--confirmation.json#/post",
       "schemas": [
-        ".evidence/delivery/release/components/schemas/ErrorResponse.json",
         ".evidence/delivery/release/components/schemas/HALLink.json",
         ".evidence/delivery/release/components/schemas/HALLinks.json",
+        ".evidence/delivery/release/components/schemas/ProblemDetails.json",
         ".evidence/delivery/release/components/schemas/confirmation_deposit.json"
       ]
     },
@@ -29,9 +29,9 @@
       "routeId": "route.read.a8da6f79-008f-503c-a084-bcc73af0c4e0",
       "operation": ".evidence/delivery/release/paths/deposit-confirmations--depositConfirmationId.json#/get",
       "schemas": [
-        ".evidence/delivery/release/components/schemas/ErrorResponse.json",
         ".evidence/delivery/release/components/schemas/HALLink.json",
         ".evidence/delivery/release/components/schemas/HALLinks.json",
+        ".evidence/delivery/release/components/schemas/ProblemDetails.json",
         ".evidence/delivery/release/components/schemas/confirmation_deposit.json"
       ]
     },

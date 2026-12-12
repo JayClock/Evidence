@@ -19,9 +19,9 @@
       "routeId": "route.request.57a65853-3b10-507d-ae3f-6bcfce95aaa1",
       "operation": ".evidence/delivery/release/paths/venue-bookings--contractId--cancellation.json#/post",
       "schemas": [
-        ".evidence/delivery/release/components/schemas/ErrorResponse.json",
         ".evidence/delivery/release/components/schemas/HALLink.json",
         ".evidence/delivery/release/components/schemas/HALLinks.json",
+        ".evidence/delivery/release/components/schemas/ProblemDetails.json",
         ".evidence/delivery/release/components/schemas/request_cancellation.json"
       ]
     },
@@ -29,9 +29,9 @@
       "routeId": "route.read.57a65853-3b10-507d-ae3f-6bcfce95aaa1",
       "operation": ".evidence/delivery/release/paths/cancellation-requests--cancellationRequestId.json#/get",
       "schemas": [
-        ".evidence/delivery/release/components/schemas/ErrorResponse.json",
         ".evidence/delivery/release/components/schemas/HALLink.json",
         ".evidence/delivery/release/components/schemas/HALLinks.json",
+        ".evidence/delivery/release/components/schemas/ProblemDetails.json",
         ".evidence/delivery/release/components/schemas/request_cancellation.json"
       ]
     },

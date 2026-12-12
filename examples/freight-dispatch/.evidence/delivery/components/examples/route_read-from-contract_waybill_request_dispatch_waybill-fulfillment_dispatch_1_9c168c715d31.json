@@ -12,7 +12,8 @@
       ],
       "ev:confirm-dispatch": {
         "href": "/waybills/{contractId}/dispatch/confirmation",
-        "templated": true
+        "templated": true,
+        "title": "登记平台撮合回执"
       },
       "ev:confirmations": [
         {
@@ -33,6 +34,9 @@
       "self": {
         "href": "/dispatch-requests/{dispatchRequestId}",
         "templated": true
+      },
+      "start": {
+        "href": "/"
       }
     },
     "expired_at": "2026-08-02T12:00:00Z",

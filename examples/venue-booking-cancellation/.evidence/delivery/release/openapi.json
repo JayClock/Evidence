@@ -85,6 +85,24 @@
       "route_confirm_confirmation_upgrade_oversell-upgrade-compensation_compensated_1_9cac8a519694": {
         "$ref": "./components/examples/route_confirm_confirmation_upgrade_oversell-upgrade-compensation_compensated_1_9cac8a519694.json"
       },
+      "route_list_contract_venue-booking_free-cancel-before-72h_book_1_e7db0ca6d1ba": {
+        "$ref": "./components/examples/route_list_contract_venue-booking_free-cancel-before-72h_book_1_e7db0ca6d1ba.json"
+      },
+      "route_list_contract_venue-booking_half-charge-at-24h_book_2_ee77f17669f7": {
+        "$ref": "./components/examples/route_list_contract_venue-booking_half-charge-at-24h_book_2_ee77f17669f7.json"
+      },
+      "route_list_contract_venue-booking_late-cancel-within-24h_book_4_bbb4a51f2f6a": {
+        "$ref": "./components/examples/route_list_contract_venue-booking_late-cancel-within-24h_book_4_bbb4a51f2f6a.json"
+      },
+      "route_list_contract_venue-booking_late-cancel-within-24h_prior-book_3_18ef3b56b595": {
+        "$ref": "./components/examples/route_list_contract_venue-booking_late-cancel-within-24h_prior-book_3_18ef3b56b595.json"
+      },
+      "route_list_contract_venue-booking_no-show_book_5_4e0db7c6658c": {
+        "$ref": "./components/examples/route_list_contract_venue-booking_no-show_book_5_4e0db7c6658c.json"
+      },
+      "route_list_contract_venue-booking_standard-check-in_book_6_554529f821bb": {
+        "$ref": "./components/examples/route_list_contract_venue-booking_standard-check-in_book_6_554529f821bb.json"
+      },
       "route_read-from-contract_venue-booking_request_cancellation_free-cancel-before-72h_cancel_1_d2e7328e4fce": {
         "$ref": "./components/examples/route_read-from-contract_venue-booking_request_cancellation_free-cancel-before-72h_cancel_1_d2e7328e4fce.json"
       },
@@ -465,14 +483,17 @@
       }
     },
     "schemas": {
-      "ErrorResponse": {
-        "$ref": "./components/schemas/ErrorResponse.json"
+      "ApiRoot": {
+        "$ref": "./components/schemas/ApiRoot.json"
       },
       "HALLink": {
         "$ref": "./components/schemas/HALLink.json"
       },
       "HALLinks": {
         "$ref": "./components/schemas/HALLinks.json"
+      },
+      "ProblemDetails": {
+        "$ref": "./components/schemas/ProblemDetails.json"
       },
       "confirmation_cancellation": {
         "$ref": "./components/schemas/confirmation_cancellation.json"
@@ -489,6 +510,12 @@
       "contract_venue-booking": {
         "$ref": "./components/schemas/contract_venue-booking.json"
       },
+      "contract_venue-bookingCollection": {
+        "$ref": "./components/schemas/contract_venue-bookingCollection.json"
+      },
+      "contract_venue-bookingSummary": {
+        "$ref": "./components/schemas/contract_venue-bookingSummary.json"
+      },
       "request_cancellation": {
         "$ref": "./components/schemas/request_cancellation.json"
       },
@@ -503,17 +530,9 @@
       }
     },
     "securitySchemes": {
-      "ActorHeader": {
-        "description": "Subject asserted by a trusted gateway or test fixture.",
-        "in": "header",
-        "name": "x-evidence-actor",
-        "type": "apiKey"
-      },
-      "RoleHeader": {
-        "description": "Role asserted by a trusted gateway or test fixture.",
-        "in": "header",
-        "name": "x-evidence-role",
-        "type": "apiKey"
+      "BearerAuth": {
+        "scheme": "bearer",
+        "type": "http"
       }
     }
   },
@@ -524,6 +543,9 @@
   },
   "openapi": "3.1.0",
   "paths": {
+    "/": {
+      "$ref": "./paths/root-8a5edab28263.json"
+    },
     "/cancellation-confirmations/{cancellationConfirmationId}": {
       "$ref": "./paths/cancellation-confirmations--cancellationConfirmationId.json"
     },
@@ -582,44 +604,19 @@
   "tags": [
     {
       "description": "签署契约，确立双方权责。",
-      "name": "flow:signing",
-      "x-displayName": "契约签署"
+      "name": "flow:signing"
     },
     {
       "description": "发起履约请求与登记确认凭证。",
-      "name": "flow:fulfillment",
-      "x-displayName": "正常履约"
+      "name": "flow:fulfillment"
     },
     {
       "description": "违约后发起补偿请求与登记补偿结果。",
-      "name": "flow:breach_compensation",
-      "x-displayName": "违约补偿"
+      "name": "flow:breach_compensation"
     },
     {
       "description": "读取凭证与领域资源详情、集合及关联台账。",
-      "name": "flow:queries",
-      "x-displayName": "台账与详情查询"
-    }
-  ],
-  "x-tagGroups": [
-    {
-      "name": "正常业务流（Primary Flow）",
-      "tags": [
-        "flow:signing",
-        "flow:fulfillment"
-      ]
-    },
-    {
-      "name": "异常处置流（Exception & Remedy Flow）",
-      "tags": [
-        "flow:breach_compensation"
-      ]
-    },
-    {
-      "name": "查询与台账（Queries）",
-      "tags": [
-        "flow:queries"
-      ]
+      "name": "flow:queries"
     }
   ]
 }

@@ -23,11 +23,15 @@
       ],
       "ev:request-unloading": {
         "href": "/waybills/{contractId}/unloading",
-        "templated": true
+        "templated": true,
+        "title": "发起卸货送达申请，开启一个有截止时间的履约窗口"
       },
       "self": {
         "href": "/loading-confirmations/{loadingConfirmationId}",
         "templated": true
+      },
+      "start": {
+        "href": "/"
       }
     },
     "confirmed_at": "2026-08-01T14:00:00Z",

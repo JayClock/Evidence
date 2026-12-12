@@ -20,9 +20,9 @@
       "routeId": "route.request.dc3625e2-fa8c-532d-aaa6-2210fe2ec88d",
       "operation": ".evidence/delivery/release/paths/coverages--contractId--claim.json#/post",
       "schemas": [
-        ".evidence/delivery/release/components/schemas/ErrorResponse.json",
         ".evidence/delivery/release/components/schemas/HALLink.json",
         ".evidence/delivery/release/components/schemas/HALLinks.json",
+        ".evidence/delivery/release/components/schemas/ProblemDetails.json",
         ".evidence/delivery/release/components/schemas/request_claim.json"
       ]
     },
@@ -30,9 +30,9 @@
       "routeId": "route.read.dc3625e2-fa8c-532d-aaa6-2210fe2ec88d",
       "operation": ".evidence/delivery/release/paths/claims--claimId.json#/get",
       "schemas": [
-        ".evidence/delivery/release/components/schemas/ErrorResponse.json",
         ".evidence/delivery/release/components/schemas/HALLink.json",
         ".evidence/delivery/release/components/schemas/HALLinks.json",
+        ".evidence/delivery/release/components/schemas/ProblemDetails.json",
         ".evidence/delivery/release/components/schemas/request_claim.json"
       ]
     },

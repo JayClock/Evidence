@@ -1,0 +1,46 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "_links": {
+      "$ref": "./HALLinks.json"
+    },
+    "check_in_at": {
+      "description": "预约使用时间",
+      "format": "date-time",
+      "type": "string"
+    },
+    "deposit_minor": {
+      "description": "押金（分）",
+      "maximum": 9007199254740991,
+      "minimum": -9007199254740991,
+      "type": "integer"
+    },
+    "hold_id": {
+      "description": "占位编号",
+      "readOnly": true,
+      "type": "string"
+    },
+    "id": {
+      "description": "凭证编号",
+      "readOnly": true,
+      "type": "string"
+    },
+    "signed_at": {
+      "description": "签订时间",
+      "format": "date-time",
+      "readOnly": true,
+      "type": "string"
+    },
+    "slot_id": {
+      "description": "场地档期编号",
+      "type": "string"
+    }
+  },
+  "required": [
+    "_links",
+    "id",
+    "slot_id",
+    "hold_id"
+  ],
+  "type": "object"
+}

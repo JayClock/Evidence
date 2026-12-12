@@ -101,6 +101,7 @@
         "/packages"
       ],
       "routes": [
+        "route.list.5fd76559-f3e6-5cb9-9d31-ed518c95296e",
         "route.propose.5fd76559-f3e6-5cb9-9d31-ed518c95296e",
         "route.read-from-5fd76559-f3e6-5cb9-9d31-ed518c95296e.e6be410d-cc32-5ea6-9173-bde42eec7935",
         "route.read.5fd76559-f3e6-5cb9-9d31-ed518c95296e",
@@ -153,6 +154,7 @@
       "routes": [
         "route.confirm.119b560e-d346-59c0-9518-bb18f8922132",
         "route.confirm.4828368e-aefb-5f80-b41b-510dcdc31e99",
+        "route.list.e6be410d-cc32-5ea6-9173-bde42eec7935",
         "route.read-from-6a56e701-e7a4-51a4-98f3-97fdf31b3a39.4828368e-aefb-5f80-b41b-510dcdc31e99",
         "route.read-from-769a5c5a-d5a9-550f-9fd9-e7b2bf844ebb.119b560e-d346-59c0-9518-bb18f8922132",
         "route.read-from-e6be410d-cc32-5ea6-9173-bde42eec7935.6a56e701-e7a4-51a4-98f3-97fdf31b3a39",

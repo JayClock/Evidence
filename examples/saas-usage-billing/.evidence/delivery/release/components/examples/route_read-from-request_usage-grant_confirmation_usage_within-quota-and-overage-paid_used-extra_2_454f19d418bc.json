@@ -23,11 +23,15 @@
       ],
       "ev:request-billing": {
         "href": "/api-subscriptions/{contractId}/billings",
-        "templated": true
+        "templated": true,
+        "title": "发起账期结算申请，开启一个有截止时间的履约窗口"
       },
       "self": {
         "href": "/usages/{usageId}",
         "templated": true
+      },
+      "start": {
+        "href": "/"
       }
     },
     "confirmed_at": "2026-09-04T10:00:00Z",

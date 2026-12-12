@@ -14,6 +14,9 @@
         "self": {
           "href": "/loading-confirmations/{loadingConfirmationId}",
           "templated": true
+        },
+        "start": {
+          "href": "/"
         }
       },
       "confirmed_at": "2026-08-01T14:00:00Z",

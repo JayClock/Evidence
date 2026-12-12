@@ -13,6 +13,9 @@
       "self": {
         "href": "/dispatch-requests/{dispatchRequestId}",
         "templated": true
+      },
+      "start": {
+        "href": "/"
       }
     },
     "expired_at": "2026-08-02T12:00:00Z",

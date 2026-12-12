@@ -20,9 +20,9 @@
       "routeId": "route.confirm.b1d8609e-b088-5f32-b71c-17d8cdb739bf",
       "operation": ".evidence/delivery/release/paths/quarterly-target-requests--quarterlyTargetRequestId--confirmation--quarter-lock.json#/post",
       "schemas": [
-        ".evidence/delivery/release/components/schemas/ErrorResponse.json",
         ".evidence/delivery/release/components/schemas/HALLink.json",
         ".evidence/delivery/release/components/schemas/HALLinks.json",
+        ".evidence/delivery/release/components/schemas/ProblemDetails.json",
         ".evidence/delivery/release/components/schemas/confirmation_quarter-lock.json"
       ]
     },
@@ -30,9 +30,9 @@
       "routeId": "route.read.b1d8609e-b088-5f32-b71c-17d8cdb739bf",
       "operation": ".evidence/delivery/release/paths/quarter-locks--quarterLockId.json#/get",
       "schemas": [
-        ".evidence/delivery/release/components/schemas/ErrorResponse.json",
         ".evidence/delivery/release/components/schemas/HALLink.json",
         ".evidence/delivery/release/components/schemas/HALLinks.json",
+        ".evidence/delivery/release/components/schemas/ProblemDetails.json",
         ".evidence/delivery/release/components/schemas/confirmation_quarter-lock.json"
       ]
     },

@@ -11,10 +11,9 @@ post {
 }
 
 headers {
-  Accept: application/hal+json, application/json
+  Accept: application/hal+json, application/problem+json
   Content-Type: application/json
-  x-evidence-role: f3d051e1-89c9-5d27-929c-aa59a7d6b877
-  x-evidence-actor: primary
+  Authorization: Bearer {{auth_primary_695973c4571ebbc1}}
   x-evidence-asof: {{asOf_7}}
 }
 
@@ -25,6 +24,13 @@ body:json {
 assert {
   res.status: eq 409
   res.body?.code: eq "state.conflict"
+  res.body?.status: eq 409
+}
+
+tests {
+  test("Response media type", function () {
+    expect(res.getHeader("content-type")?.split(";")[0]?.trim().toLowerCase()).to.equal("application/problem+json");
+  });
 }
 
 settings {

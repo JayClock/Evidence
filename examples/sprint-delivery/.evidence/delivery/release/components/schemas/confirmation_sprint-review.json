@@ -14,6 +14,9 @@
         "self": {
           "href": "/sprint-review-confirmations/{sprintReviewConfirmationId}",
           "templated": true
+        },
+        "start": {
+          "href": "/"
         }
       },
       "accepted_count": 2,
@@ -26,18 +29,10 @@
       "$ref": "./HALLinks.json"
     },
     "accepted_count": {
-      "anyOf": [
-        {
-          "maximum": 9007199254740991,
-          "minimum": -9007199254740991,
-          "type": "integer"
-        },
-        {
-          "pattern": "^(?:0|-?[1-9][0-9]*)$",
-          "type": "string"
-        }
-      ],
-      "description": "验收通过的故事数"
+      "description": "验收通过的故事数",
+      "maximum": 9007199254740991,
+      "minimum": -9007199254740991,
+      "type": "integer"
     },
     "confirmed_at": {
       "description": "确认时间",

@@ -12,7 +12,8 @@
       ],
       "ev:confirm-decision": {
         "href": "/assessments/{assessmentId}/confirmation",
-        "templated": true
+        "templated": true,
+        "title": "登记核赔决定书"
       },
       "ev:confirmations": [
         {
@@ -33,6 +34,9 @@
       "self": {
         "href": "/assessments/{assessmentId}",
         "templated": true
+      },
+      "start": {
+        "href": "/"
       }
     },
     "expired_at": "2026-09-05T10:00:00Z",

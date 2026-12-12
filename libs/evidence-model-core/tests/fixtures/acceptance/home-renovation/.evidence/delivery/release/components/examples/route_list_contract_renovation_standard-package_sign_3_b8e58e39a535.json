@@ -1,0 +1,60 @@
+{
+  "description": "套餐意向方接受套餐提供方的《装修服务套餐》，签署《装修服务合同》。双方约定的施工范围是整屋基础装修。",
+  "summary": "standard-package#sign",
+  "value": {
+    "_embedded": {
+      "ev:renovations": [
+        {
+          "_links": {
+            "curies": [
+              {
+                "href": "https://evidence.local/rels/{rel}",
+                "name": "ev",
+                "templated": true
+              }
+            ],
+            "self": {
+              "href": "/renovations/{contractId}",
+              "templated": true
+            },
+            "start": {
+              "href": "/"
+            }
+          },
+          "id": "standard-package-sign",
+          "selected_offer_id": "standard-package-offer",
+          "signed_at": "2026-04-03T09:00:00Z",
+          "work_scope": "整屋基础装修"
+        }
+      ]
+    },
+    "_links": {
+      "curies": [
+        {
+          "href": "https://evidence.local/rels/{rel}",
+          "name": "ev",
+          "templated": true
+        }
+      ],
+      "first": {
+        "href": "/renovations?offset=0&limit=20"
+      },
+      "last": {
+        "href": "/renovations?offset=0&limit=20"
+      },
+      "search": {
+        "href": "/renovations{?offset,limit}",
+        "templated": true
+      },
+      "self": {
+        "href": "/renovations"
+      },
+      "start": {
+        "href": "/"
+      }
+    },
+    "limit": 20,
+    "offset": 0,
+    "total": 1
+  }
+}

@@ -26,13 +26,13 @@
       "id": "b2b61a5c-8988-595a-8ce7-9a393eb19e48",
       "kind": "channel",
       "name": "货源撮合询价",
-      "routeCount": 7
+      "routeCount": 8
     },
     {
       "id": "9f3d2feb-1bfc-565e-b476-fe3ab2c1ab0f",
       "kind": "fulfillment",
       "name": "运费结算与开票",
-      "routeCount": 14
+      "routeCount": 15
     },
     {
       "id": "ecd39f3c-6a46-51da-b5b3-598899394175",
@@ -69,6 +69,18 @@
       "concurrency.singleton_race"
     ],
     "credentials": "Set the auth_* secret variables locally in Bruno (never commit credentials). Use evidence test with EVIDENCE_ACCEPTANCE_AUTH_PROFILES for the full suite.",
+    "problemDetails": {
+      "mediaType": "application/problem+json",
+      "fields": [
+        "type",
+        "title",
+        "status",
+        "detail",
+        "instance",
+        "code"
+      ],
+      "fieldErrors": "errors[].pointer"
+    },
     "pipelineOrder": [
       {
         "step": 1,
@@ -83,22 +95,19 @@
           401,
           403
         ],
-        "code": "role.forbidden",
-        "error": "role.forbidden"
+        "code": "role.forbidden"
       },
       {
         "step": 3,
         "check": "forbidden_fields",
         "status": 422,
-        "code": "input.forbiddenField",
-        "error": "INVALID_INPUT"
+        "code": "input.forbiddenField"
       },
       {
         "step": 4,
         "check": "schema_validation",
         "status": 422,
-        "code": "input.invalid",
-        "error": "INVALID_INPUT"
+        "code": "input.invalid"
       },
       {
         "step": 5,
@@ -143,7 +152,7 @@
         "Use the declared media type for successful representations; always emit _links.self and _links.curies.",
         "On 201/202, publish the concrete itemPath in Location; the decoded leaf of Location and _links.self.href must equal the generated body.id.",
         "Emit modeled structural links and select available actions using resource state, caller role and asOf.",
-        "Emit POST actions as _links[rel] with href and templated: true when the URI requires bindings.",
+        "Emit available POST actions as _links[rel] with href and title. Set templated to true for URI templates.",
         "On 202, Location addresses the request item; its GET exposes ev:result when the result becomes available."
       ]
     },
@@ -175,7 +184,7 @@
         "requestRequestCargoSignoff"
       ],
       "dependsOnDomainSeeds": false,
-      "digest": "sha256:5b220218aeb9da9d8b47b597e01296f84eae2f41b88e2c76075396e7b7deca74",
+      "digest": "sha256:fba40bf5587a088e8b5cab40ecf76918995f0d2d4b343de4e6a43be56b62e105",
       "file": ".evidence/acceptance/index/slices/confirmConfirmationCargoSignoff.json"
     },
     {
@@ -189,7 +198,7 @@
         "requestRequestDispatch"
       ],
       "dependsOnDomainSeeds": false,
-      "digest": "sha256:c08e9d6f10a2627f5773b93fc0935083b04bbbdded415fbf5b0b2fc3adb75ffb",
+      "digest": "sha256:9d11ef805b4416e9668a91cdd69e4f6577a73a165f975880cf99b94db997cbec",
       "file": ".evidence/acceptance/index/slices/confirmConfirmationDispatch.json"
     },
     {
@@ -203,7 +212,7 @@
         "requestRequestFreightPayment"
       ],
       "dependsOnDomainSeeds": false,
-      "digest": "sha256:bb027540e8775c57049af8e4a2575a1d72848d1bbff9ddd3b28d7e4ce3a90f71",
+      "digest": "sha256:ed6c1d6f60daaa303af4c701f8154914c4b8ed29abf3e78eff9b488a334e1802",
       "file": ".evidence/acceptance/index/slices/confirmConfirmationFreightPayment.json"
     },
     {
@@ -217,7 +226,7 @@
         "requestRequestInvoice"
       ],
       "dependsOnDomainSeeds": false,
-      "digest": "sha256:68e4fc03bf7c56335d83505c10987c379976effaa60dfa5ac449cb47c65da008",
+      "digest": "sha256:72e905f0969cc42f968ff78d3232d161d7b8358d69d6a479e9ebd77df63c6505",
       "file": ".evidence/acceptance/index/slices/confirmConfirmationInvoice.json"
     },
     {
@@ -231,7 +240,7 @@
         "requestRequestLoading"
       ],
       "dependsOnDomainSeeds": false,
-      "digest": "sha256:1533dd6e7d092270a6755731bf31138f4f80f9cb70134de6a9dd944153dd17eb",
+      "digest": "sha256:3b4bf36c6c4004d8ba27cfc5d6e0e5bb72f39363bbb51aedc664cc754b190acd",
       "file": ".evidence/acceptance/index/slices/confirmConfirmationLoading.json"
     },
     {
@@ -245,7 +254,7 @@
         "requestRequestUnloading"
       ],
       "dependsOnDomainSeeds": false,
-      "digest": "sha256:7092bbb69985ce6e9d53bbb366cb8e81f3e5130c95dfc9795aab97ba08c1c9cb",
+      "digest": "sha256:11dfb225d0eeac33350a6e3e919b4935d023a5e812a5d9923c9dbacf0a85a226",
       "file": ".evidence/acceptance/index/slices/confirmConfirmationUnloading.json"
     },
     {
@@ -257,7 +266,7 @@
       "tier": "smoke",
       "dependsOn": [],
       "dependsOnDomainSeeds": false,
-      "digest": "sha256:178506a6f44c829aa7a2398e0a4cba28c775c45e8d4f5f7a105e003d9ee65c97",
+      "digest": "sha256:13c071ff20ab5b41c7d53d681cfa9870a38e4ce50abf64156d788e24fe43afab",
       "file": ".evidence/acceptance/index/slices/openRfpLoadOffer.json"
     },
     {
@@ -271,7 +280,7 @@
         "openRfpLoadOffer"
       ],
       "dependsOnDomainSeeds": false,
-      "digest": "sha256:2a31957c9f66660b55563df179d979a569acdde35787c1e40a51a2fecde50b5b",
+      "digest": "sha256:c36e18132460afb8814ab00c6047bd3c1e3731178b12451e083c79ee9ce18f9f",
       "file": ".evidence/acceptance/index/slices/proposeProposalFreightQuote.json"
     },
     {
@@ -285,7 +294,7 @@
         "confirmConfirmationUnloading"
       ],
       "dependsOnDomainSeeds": false,
-      "digest": "sha256:81290f831a7828bebf96511e43df0422580bb059284c8d04aab5d589ca0e5d85",
+      "digest": "sha256:41acc26e2a5a9825b67357ebe136eaa7d283028149df11b915abe3ff09b39215",
       "file": ".evidence/acceptance/index/slices/requestRequestCargoSignoff.json"
     },
     {
@@ -299,7 +308,7 @@
         "sign-from-proposal.freight-quoteContractWaybill"
       ],
       "dependsOnDomainSeeds": false,
-      "digest": "sha256:9e4e8ccb74092e60b7115ea9b3f55424fb9c53652fbc67091d33d5d3aa3a214d",
+      "digest": "sha256:b0cb1735558d557d030795ec7064a3dc37e5b2810851e5c0a4363b3dfe739005",
       "file": ".evidence/acceptance/index/slices/requestRequestDispatch.json"
     },
     {
@@ -313,7 +322,7 @@
         "signContractFreightSettlement"
       ],
       "dependsOnDomainSeeds": false,
-      "digest": "sha256:a73963e6a02b36a871627801ca70cdfcc961b7862610c4943182ab9da5877691",
+      "digest": "sha256:91a265decc62946cbd90f0b7cacf1091a50f312685175d2e6e03211feafa457f",
       "file": ".evidence/acceptance/index/slices/requestRequestFreightPayment.json"
     },
     {
@@ -327,7 +336,7 @@
         "confirmConfirmationFreightPayment"
       ],
       "dependsOnDomainSeeds": false,
-      "digest": "sha256:23b6ed6291f1bd2ccc7ec8a6b5d2dfcdefef167e7e871e902810894f45594965",
+      "digest": "sha256:c10507faf4aebee34a0eee0a96a7d8c576350618d284e67ecb8d70098a177683",
       "file": ".evidence/acceptance/index/slices/requestRequestInvoice.json"
     },
     {
@@ -341,7 +350,7 @@
         "confirmConfirmationDispatch"
       ],
       "dependsOnDomainSeeds": false,
-      "digest": "sha256:4e8b34c8a4a90e769f5174ac44133aa215f44538ae4588ed93c6a4944bc792aa",
+      "digest": "sha256:203797011a3a16224398532caa18a67849df70db926701587cbb216505ed6b75",
       "file": ".evidence/acceptance/index/slices/requestRequestLoading.json"
     },
     {
@@ -355,7 +364,7 @@
         "confirmConfirmationLoading"
       ],
       "dependsOnDomainSeeds": false,
-      "digest": "sha256:91d82a97947aeac8bdce0ced1c9bc777979b20cd2c5e48507cbf662f4156d26f",
+      "digest": "sha256:59a10fdd21e0c2c94d1596660f33d58f0cfd0f7b63c220e8a59ebee79efab6ef",
       "file": ".evidence/acceptance/index/slices/requestRequestUnloading.json"
     },
     {
@@ -369,7 +378,7 @@
         "proposeProposalFreightQuote"
       ],
       "dependsOnDomainSeeds": false,
-      "digest": "sha256:e728a3358b3f15f8088aad2613df84abbbec7a3edc03e1cfc1da581f764ebea4",
+      "digest": "sha256:3c010d4dc337f14031aa53997eb60d23d618ace4d86097d5ea9421a2e76d39dd",
       "file": ".evidence/acceptance/index/slices/sign-from-proposal.freight-quoteContractWaybill.json"
     },
     {
@@ -384,7 +393,7 @@
         "confirmConfirmationUnloading"
       ],
       "dependsOnDomainSeeds": false,
-      "digest": "sha256:957071f7e3e345157889dc7398396b9bb50844c35e614fdcbf6dff02fbe04c85",
+      "digest": "sha256:d9fa2ae5afcef9b3a1b2ec367eddf20a1453c0c1a4c195cfc21e1553ecc44c75",
       "file": ".evidence/acceptance/index/slices/signContractFreightSettlement.json"
     }
   ],
@@ -397,6 +406,6 @@
   "flowIsolation": "Tier commands require per-flow ledger isolation. If isolation is manual, run one generated flow folder at a time with --env test and reset the ledger before the next folder. A null command means no flows in that gate.",
   "unexercisedPostRoutes": [],
   "limitations": [
-    "派生属性 rfp.load-offer.expired_at、proposal.freight-quote.expired_at、contract.waybill.freight_minor、confirmation.freight-payment.paid_minor、confirmation.invoice.invoiced_minor、request.freight-payment.expired_at、request.invoice.expired_at、contract.freight-settlement.penalty_minor、contract.freight-settlement.payable_minor、confirmation.unloading.late_days、request.cargo-signoff.expired_at、request.dispatch.expired_at、request.loading.expired_at、request.unloading.expired_at 需要服务端的规则运行时求值，本契约只声明其来源。"
+    "派生属性 rfp.load-offer.expired_at、proposal.freight-quote.expired_at、contract.waybill.freight_minor、confirmation.freight-payment.paid_minor、confirmation.invoice.invoiced_minor、contract.freight-settlement.penalty_minor、contract.freight-settlement.payable_minor、request.freight-payment.expired_at、request.invoice.expired_at、confirmation.unloading.late_days、request.cargo-signoff.expired_at、request.dispatch.expired_at、request.loading.expired_at、request.unloading.expired_at 需要服务端的规则运行时求值，本契约只声明其来源。"
   ]
 }

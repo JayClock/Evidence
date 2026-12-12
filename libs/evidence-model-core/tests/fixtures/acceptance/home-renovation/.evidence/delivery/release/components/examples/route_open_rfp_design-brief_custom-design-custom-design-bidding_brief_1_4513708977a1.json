@@ -17,7 +17,8 @@
       },
       "ev:propose-design": {
         "href": "/design-briefs/{briefId}/designs",
-        "templated": true
+        "templated": true,
+        "title": "提交装修方案提案，回应装修方案征询"
       },
       "ev:subject": [
         {
@@ -29,6 +30,9 @@
       "self": {
         "href": "/design-briefs/{briefId}",
         "templated": true
+      },
+      "start": {
+        "href": "/"
       }
     },
     "expired_at": "2026-04-08T09:00:00Z",

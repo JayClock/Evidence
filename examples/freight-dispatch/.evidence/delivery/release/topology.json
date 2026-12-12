@@ -112,6 +112,7 @@
         "/load-offers"
       ],
       "routes": [
+        "route.list.bfc51985-7014-55f1-bc0c-b0c7a40126b1",
         "route.open.bfc51985-7014-55f1-bc0c-b0c7a40126b1",
         "route.propose.f8ad0bcf-e6c0-52c7-9ad6-be40f2e40d2b",
         "route.read-from-bfc51985-7014-55f1-bc0c-b0c7a40126b1.f8ad0bcf-e6c0-52c7-9ad6-be40f2e40d2b",
@@ -148,6 +149,7 @@
       "routes": [
         "route.confirm.a8a02748-5b96-5a8c-a0c5-c486d7d9e858",
         "route.confirm.e3b3cdc3-ec40-5c50-83d4-d102866addd1",
+        "route.list.ea172db3-7015-55ca-b76d-eddaadc8c3f8",
         "route.read-from-107e3743-f9cc-5238-808b-121c32be78f7.e3b3cdc3-ec40-5c50-83d4-d102866addd1",
         "route.read-from-14c3f1c8-2e53-5d96-8aa5-0ee6d42529bf.a8a02748-5b96-5a8c-a0c5-c486d7d9e858",
         "route.read-from-ea172db3-7015-55ca-b76d-eddaadc8c3f8.107e3743-f9cc-5238-808b-121c32be78f7",
@@ -225,7 +227,7 @@
     }
   ],
   "limitations": [
-    "派生属性 rfp.load-offer.expired_at、proposal.freight-quote.expired_at、contract.waybill.freight_minor、confirmation.freight-payment.paid_minor、confirmation.invoice.invoiced_minor、request.freight-payment.expired_at、request.invoice.expired_at、contract.freight-settlement.penalty_minor、contract.freight-settlement.payable_minor、confirmation.unloading.late_days、request.cargo-signoff.expired_at、request.dispatch.expired_at、request.loading.expired_at、request.unloading.expired_at 需要服务端的规则运行时求值，本契约只声明其来源。"
+    "派生属性 rfp.load-offer.expired_at、proposal.freight-quote.expired_at、contract.waybill.freight_minor、confirmation.freight-payment.paid_minor、confirmation.invoice.invoiced_minor、contract.freight-settlement.penalty_minor、contract.freight-settlement.payable_minor、request.freight-payment.expired_at、request.invoice.expired_at、confirmation.unloading.late_days、request.cargo-signoff.expired_at、request.dispatch.expired_at、request.loading.expired_at、request.unloading.expired_at 需要服务端的规则运行时求值，本契约只声明其来源。"
   ],
   "links": [
     {

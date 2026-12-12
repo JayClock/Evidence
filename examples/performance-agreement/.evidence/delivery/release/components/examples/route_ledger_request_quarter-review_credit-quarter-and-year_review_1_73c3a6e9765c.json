@@ -16,6 +16,9 @@
             "self": {
               "href": "/quarter-review-requests/{quarterReviewRequestId}",
               "templated": true
+            },
+            "start": {
+              "href": "/"
             }
           },
           "achievement_id": "credit-quarter-and-year-achieved",
@@ -34,11 +37,28 @@
           "templated": true
         }
       ],
+      "first": {
+        "href": "/performance-agreements/{contractId}/quarter-reviews?offset=0&limit=20",
+        "templated": true
+      },
+      "last": {
+        "href": "/performance-agreements/{contractId}/quarter-reviews?offset=0&limit=20",
+        "templated": true
+      },
+      "search": {
+        "href": "/performance-agreements/{contractId}/quarter-reviews{?offset,limit}",
+        "templated": true
+      },
       "self": {
         "href": "/performance-agreements/{contractId}/quarter-reviews",
         "templated": true
+      },
+      "start": {
+        "href": "/"
       }
     },
+    "limit": 20,
+    "offset": 0,
     "total": 1
   }
 }

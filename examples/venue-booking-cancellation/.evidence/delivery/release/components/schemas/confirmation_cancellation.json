@@ -14,6 +14,9 @@
         "self": {
           "href": "/cancellation-confirmations/{cancellationConfirmationId}",
           "templated": true
+        },
+        "start": {
+          "href": "/"
         }
       },
       "charge_minor": 0,
@@ -33,6 +36,9 @@
         "self": {
           "href": "/cancellation-confirmations/{cancellationConfirmationId}",
           "templated": true
+        },
+        "start": {
+          "href": "/"
         }
       },
       "charge_minor": 40000,
@@ -52,6 +58,9 @@
         "self": {
           "href": "/cancellation-confirmations/{cancellationConfirmationId}",
           "templated": true
+        },
+        "start": {
+          "href": "/"
         }
       },
       "charge_minor": 80000,
@@ -71,6 +80,9 @@
         "self": {
           "href": "/cancellation-confirmations/{cancellationConfirmationId}",
           "templated": true
+        },
+        "start": {
+          "href": "/"
         }
       },
       "charge_minor": 80000,
@@ -84,19 +96,11 @@
       "$ref": "./HALLinks.json"
     },
     "charge_minor": {
-      "anyOf": [
-        {
-          "maximum": 9007199254740991,
-          "minimum": -9007199254740991,
-          "type": "integer"
-        },
-        {
-          "pattern": "^(?:0|-?[1-9][0-9]*)$",
-          "type": "string"
-        }
-      ],
       "description": "退改扣款（分）",
-      "readOnly": true
+      "maximum": 9007199254740991,
+      "minimum": -9007199254740991,
+      "readOnly": true,
+      "type": "integer"
     },
     "confirmed_at": {
       "description": "确认时间",
@@ -110,19 +114,11 @@
       "type": "string"
     },
     "refund_minor": {
-      "anyOf": [
-        {
-          "maximum": 9007199254740991,
-          "minimum": -9007199254740991,
-          "type": "integer"
-        },
-        {
-          "pattern": "^(?:0|-?[1-9][0-9]*)$",
-          "type": "string"
-        }
-      ],
       "description": "退回押金（分）",
-      "readOnly": true
+      "maximum": 9007199254740991,
+      "minimum": -9007199254740991,
+      "readOnly": true,
+      "type": "integer"
     }
   },
   "required": [
