@@ -92,6 +92,7 @@ export {
 export {
   projectModelStories,
   projectStoryFacts,
+  storyActKeyOf,
 } from './story/flowStoryProjector.js';
 export {
   collectStepSupportingContext,

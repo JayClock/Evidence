@@ -340,6 +340,113 @@ describe('Editor playback', () => {
     expect(viewport).toHaveAttribute('data-flow-id', 'procurement');
   });
 
+  it('opens a journey in the resizable drawer at the overview and synchronizes its selected act', async () => {
+    const document = createDesktopStoryFixture();
+    const source = document.stories[0]!;
+    const root = {
+      ...source,
+      id: 'settlement',
+      title: '结算',
+      prerequisites: [
+        { storyId: source.id, alias: 'sub1' },
+        { storyId: source.id, alias: 'sub2' },
+      ],
+      steps: [source.steps[0]!],
+    };
+    document.stories.push(root);
+    document.journeys.push({
+      type: 'journey',
+      id: 'checkout',
+      title: '采购结算旅程',
+      rootStoryId: root.id,
+      roleBindings: [],
+    });
+    readyProject(document);
+    render(<EditorScreen rootPath="/models/procurement" />);
+    await readyCanvas();
+    fireEvent.click(screen.getByRole('button', { name: '业务流' }));
+    const drawer = screen.getByRole('complementary', { name: '业务流' });
+    const panel = drawer.closest('[data-panel-id="left-flows"]');
+    const panelGroup = panel?.closest(
+      '[data-panel-group-direction="horizontal"]',
+    );
+    expect(panel).not.toBeNull();
+    expect(
+      panelGroup?.querySelector('[data-panel-id="center-stage"]'),
+    ).not.toBeNull();
+    expect(
+      panelGroup?.querySelector('[data-panel-id="right-rail"]'),
+    ).not.toBeNull();
+    const resize = screen.getByRole('separator', {
+      name: '调整业务流面板宽度',
+    });
+    expect(resize).toBeVisible();
+    expect(panel).toHaveAttribute('data-panel-size', '20.0');
+    fireEvent.keyDown(resize, { key: 'ArrowRight' });
+    expect(panel).toHaveAttribute('data-panel-size', '30.0');
+
+    const left = within(drawer);
+    expect(
+      left
+        .getAllByRole('region')
+        .map((group) => group.getAttribute('aria-label'))
+        .slice(0, 2),
+    ).toEqual(['端到端旅程', '原子短故事']);
+    const journey = left.getByRole('button', { name: /采购结算旅程.*3 幕/ });
+    fireEvent.click(journey);
+    const acts = within(await left.findByRole('list', { name: '旅程分幕' }));
+    const first = acts.getByRole('button', { name: /^1\..*sub1/ });
+    const second = acts.getByRole('button', { name: /^2\..*sub2/ });
+    const last = acts.getByRole('button', { name: /^3\..*结算/ });
+    expect(first).toHaveAttribute('aria-expanded', 'false');
+    expect(second).toHaveAttribute('aria-expanded', 'false');
+    expect(last).toHaveAttribute('aria-expanded', 'true');
+    expect(
+      acts
+        .getByRole('list', { name: '结算的步骤' })
+        .querySelector('[aria-current="step"]'),
+    ).toBeNull();
+    expect(
+      within(screen.getByRole('group', { name: '当前业务流' })).getByText(
+        '7 步',
+      ),
+    ).toBeVisible();
+
+    fireEvent.click(second);
+    expect(second).toHaveAttribute('aria-expanded', 'true');
+    expect(last).toHaveAttribute('aria-expanded', 'false');
+    const sub2Steps = acts.getByRole('list', { name: /\[sub2\]的步骤/ });
+    expect(within(sub2Steps).getAllByRole('button')[0]).toHaveAttribute(
+      'aria-current',
+      'step',
+    );
+    const banner = within(screen.getByRole('group', { name: '当前业务流' }));
+    expect(banner.getByText('幕 2 · sub2')).toBeVisible();
+    expect(banner.getByText('4/7')).toBeVisible();
+    const right = within(screen.getByRole('region', { name: '业务故事' }));
+    expect(
+      right.getByText(/第 2\/3 幕 .*\[sub2\]/).closest('details'),
+    ).not.toHaveAttribute('open');
+    expect(right.getByRole('article', { name: '业务单据' })).toBeVisible();
+
+    fireEvent.click(left.getByRole('button', { name: '折叠全部' }));
+    expect(second).toHaveAttribute('aria-expanded', 'true');
+    expect(left.queryByRole('treeitem')).toBeNull();
+    fireEvent.click(left.getByRole('radio', { name: '短故事' }));
+    expect(left.queryByRole('region', { name: '端到端旅程' })).toBeNull();
+    expect(left.getByRole('region', { name: '原子短故事' })).toBeVisible();
+    expect(banner.getByText('4/7')).toBeVisible();
+
+    fireEvent.click(screen.getByRole('button', { name: '业务流' }));
+    expect(screen.queryByRole('complementary', { name: '业务流' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: '业务流' }));
+    expect(
+      screen
+        .getByRole('complementary', { name: '业务流' })
+        .closest('[data-panel-id]'),
+    ).toHaveAttribute('data-panel-size', '30.0');
+  });
+
   it('shares the engineering rail flow with the FlowDrawer and follows its pinned step', async () => {
     const document = createReadyChainStoryFixture();
     const primary = document.stories[0]!;

@@ -4,7 +4,7 @@ import { Sparkles } from 'lucide-react';
 import { createModelSession, primaryNodeIdOf } from '@evidence/model-session';
 import type { SensorIssue } from '@evidence/model-core';
 import { useCanvasQuickMutations } from './editor/useCanvasQuickMutations';
-import { type DomainModelDocument } from '@evidence/schema';
+import { isContextEntity, type DomainModelDocument } from '@evidence/schema';
 import type { EvidenceProjectSummary } from '@evidence/desktop-contracts/projects';
 import { BottomStatusBar } from '../components/BottomStatusBar';
 import { ProblemsPanel } from '@evidence/desktop-feature-diagnostics';
@@ -127,8 +127,29 @@ const EditorWorkspace = ({
     ledgerActive,
     returnToGraph,
   ]);
-  const playback = useEditorPlayback(state, surfaces);
+  const { contextKinds, contextLabels } = useMemo(() => {
+    const contexts = state.document.entities.filter(isContextEntity);
+    return {
+      contextKinds: new Map(contexts.map(({ id, kind }) => [id, kind])),
+      contextLabels: new Map(contexts.map(({ id, label }) => [id, label])),
+    };
+  }, [state.document.entities]);
+  const playback = useEditorPlayback(
+    state,
+    surfaces,
+    contextKinds,
+    terminalWorkObjectRefs,
+  );
   const { story } = playback;
+  const { journeys, structuralFlows } = useMemo(
+    () => ({
+      journeys: playback.localFlows.filter(({ journey }) => journey),
+      structuralFlows: playback.localFlows.filter(
+        ({ source }) => source === 'structural',
+      ),
+    }),
+    [playback.localFlows],
+  );
 
   const navigation = useCanvasNavigation(
     state,
@@ -175,6 +196,24 @@ const EditorWorkspace = ({
     ({ storyId }) => storyId === selectedFlowId,
   )?.storyId;
   const storyReadiness = delivery.analysis?.storyReadiness;
+  const frontierFlowIds = useMemo(
+    () =>
+      new Set(
+        storyReadiness && !delivery.stale
+          ? storyReadiness
+              .filter(({ steps }) =>
+                steps.some(({ status }) => status === 'frontier'),
+              )
+              .map(({ storyId }) => storyId)
+          : playback.localFlows
+              .filter(
+                ({ prefixProgress }) =>
+                  prefixProgress?.frontierStepSequence !== undefined,
+              )
+              .map(({ flowId }) => flowId),
+      ),
+    [delivery.stale, playback.localFlows, storyReadiness],
+  );
   const activeReadiness = storyReadiness?.find(
     ({ storyId }) => storyId === flowId,
   );
@@ -324,33 +363,6 @@ const EditorWorkspace = ({
             }}
           />
 
-          {flowsVisible && (
-            <FlowDrawer
-              terminalWorkObjectRefs={terminalWorkObjectRefs}
-              coverage={delivery.analysis?.storyFlows}
-              stories={state.document.stories}
-              journeys={playback.localFlows.filter(({ journey }) => journey)}
-              contextLabels={
-                new Map(
-                  state.document.entities
-                    .filter(({ category }) => category === 'context')
-                    .map(({ id, label }) => [id, label]),
-                )
-              }
-              structuralFlows={playback.localFlows.filter(
-                ({ source }) => source === 'structural',
-              )}
-              flow={navigation.flowHighlight}
-              selectedStoryId={selectedFlowId}
-              activeStep={surfaces.activeFlowStep}
-              onSelectFlow={playback.selectFlow}
-              canPlay={playback.controls.canPlay && !story.isPlaying}
-              onPlay={story.togglePlaying}
-              onSelectStep={playback.chooseStep}
-              onPreviewStep={surfaces.setPreviewFlowStep}
-            />
-          )}
-
           <div
             data-region="workspace-stage"
             className="isolate flex min-h-0 min-w-0 flex-1"
@@ -368,10 +380,47 @@ const EditorWorkspace = ({
             {/* Keep the panel sizes and collapse state when the ledger takes over. */}
             <ResizablePanelGroup
               direction="horizontal"
-              autoSaveId="evidence-studio-horizontal-v2"
+              autoSaveId="evidence-studio-horizontal-v3"
               style={ledgerActive ? { display: 'none' } : undefined}
             >
-              <ResizablePanel id="center-stage" order={1} minSize={35}>
+              {layout.isFlowsDrawerOpen && (
+                <>
+                  <ResizablePanel
+                    id="left-flows"
+                    order={1}
+                    defaultSize={20}
+                    minSize={15}
+                    maxSize={32}
+                  >
+                    <FlowDrawer
+                      terminalWorkObjectRefs={terminalWorkObjectRefs}
+                      coverage={storyFlows}
+                      frontierFlowIds={frontierFlowIds}
+                      stories={state.document.stories}
+                      journeys={journeys}
+                      contextLabels={contextLabels}
+                      contextKinds={contextKinds}
+                      structuralFlows={structuralFlows}
+                      activeJourneyActs={
+                        story.projection?.journey
+                          ? story.projection.acts
+                          : undefined
+                      }
+                      activeActKey={story.activeAct?.actKey}
+                      flow={navigation.flowHighlight}
+                      selectedStoryId={selectedFlowId}
+                      activeStep={surfaces.activeFlowStep}
+                      onSelectFlow={playback.selectFlow}
+                      canPlay={playback.controls.canPlay && !story.isPlaying}
+                      onPlay={story.togglePlaying}
+                      onSelectStep={playback.chooseStep}
+                      onPreviewStep={surfaces.setPreviewFlowStep}
+                    />
+                  </ResizablePanel>
+                  <ResizableHandle withHandle aria-label="调整业务流面板宽度" />
+                </>
+              )}
+              <ResizablePanel id="center-stage" order={2} minSize={35}>
                 <div className="relative h-full min-h-0">
                   <AgentSessionProvider
                     rootPath={project.rootPath}
@@ -397,7 +446,7 @@ const EditorWorkspace = ({
 
               <ResizablePanel
                 id="right-rail"
-                order={2}
+                order={3}
                 defaultSize={30}
                 minSize={18}
                 maxSize={selectedFlowId ? 45 : 40}

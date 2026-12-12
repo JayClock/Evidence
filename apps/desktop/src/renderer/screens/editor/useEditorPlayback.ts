@@ -4,9 +4,14 @@ import type {
   FlowSimulationSnapshot,
 } from '@evidence/canvas-interaction';
 import type { FlowPlaybackControls } from '@evidence/desktop-feature-canvas';
-import { projectModelStories, type EntityStoryRef } from '@evidence/model-core';
-import { canonicalStepRef } from '@evidence/schema';
+import {
+  projectModelStories,
+  storyActKeyOf,
+  type EntityStoryRef,
+} from '@evidence/model-core';
+import { canonicalStepRef, type ContextKind } from '@evidence/schema';
 import { useStoryPlayback } from '@evidence/desktop-feature-story';
+import { storyRoleOf } from '@evidence/desktop-ui-kit';
 import type { EditorSessionState } from '../../state/useEditorSession';
 import type { EditorSurfaces } from './useEditorSurfaces';
 
@@ -19,6 +24,8 @@ interface NavigationEntry {
 export const useEditorPlayback = (
   state: EditorSessionState,
   surfaces: EditorSurfaces,
+  contextKinds: ReadonlyMap<string, ContextKind>,
+  terminalWorkObjectRefs: ReadonlySet<string>,
 ) => {
   const { project } = state;
   const {
@@ -59,9 +66,10 @@ export const useEditorPlayback = (
         target?.flowId ?? null,
         step !== undefined
           ? step
-          : (target?.steps.find(
-              ({ origin }) => target.journey || origin === 'local',
-            )?.sequence ?? null),
+          : target?.journey
+            ? null
+            : (target?.steps.find(({ origin }) => origin === 'local')
+                ?.sequence ?? null),
       );
     },
     [localFlows, primary, selectedScope, setFlow, setSelectedScope],
@@ -333,6 +341,33 @@ export const useEditorPlayback = (
     ? (story.projection?.acts?.indexOf(story.activeAct) ?? -1)
     : -1;
   const activeActAlias = story.activeAct?.alias;
+  const navigationFlows = useMemo(() => {
+    const byId = new Map(
+      state.document.stories.map((story) => [story.id, story]),
+    );
+    return localFlows.map(({ flowId, flowTitle, journey, source, steps }) => {
+      const authored = byId.get(flowId);
+      return {
+        flowId,
+        title: flowTitle,
+        journey,
+        source,
+        actCount: journey ? new Set(steps.map(storyActKeyOf)).size : undefined,
+        badge:
+          authored &&
+          storyRoleOf(
+            authored,
+            contextKinds.get(authored.primaryContextRef),
+            terminalWorkObjectRefs,
+          ),
+      };
+    });
+  }, [
+    localFlows,
+    state.document.stories,
+    contextKinds,
+    terminalWorkObjectRefs,
+  ]);
   const controls: FlowPlaybackControls = {
     isPlaying: story.isPlaying,
     canPlay: story.canPlay,
@@ -373,12 +408,7 @@ export const useEditorPlayback = (
       forward: history.future.length
         ? () => restore('future', history.future.length - 1)
         : undefined,
-      flows: localFlows.map(({ flowId, flowTitle, journey, source }) => ({
-        flowId,
-        title: flowTitle,
-        journey,
-        source,
-      })),
+      flows: navigationFlows,
       selectFlow: (id) => navigateStory(id),
     },
     entityToStories,

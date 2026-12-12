@@ -59,12 +59,16 @@ describe('FlowActiveBanner', () => {
       <>
         <FlowActiveBanner {...props} />
         <input aria-label="备注" />
+        <div role="tree" aria-label="短故事列表" />
+        <div role="separator" aria-label="调整业务流面板宽度" />
       </>,
     );
     expect(screen.getByText('2/3')).toBeVisible();
     expect(screen.queryByText(flow.orderedSteps[0]!.summary)).toBeNull();
     expect(screen.queryByText(flow.orderedSteps[1]!.summary)).toBeNull();
     fireEvent.keyDown(screen.getByRole('textbox'), { key: 'ArrowRight' });
+    fireEvent.keyDown(screen.getByRole('tree'), { key: 'ArrowRight' });
+    fireEvent.keyDown(screen.getByRole('separator'), { key: 'ArrowLeft' });
     fireEvent.keyDown(window, { key: 'ArrowRight', metaKey: true });
     expect(onSelectStep).not.toHaveBeenCalled();
     const next = screen.getByRole('button', { name: '下一步' });

@@ -285,7 +285,8 @@ const activitySentence = (activity: DomainActivity) =>
   `${activity.actor.roleLabel}${activity.actionPhrase}`;
 
 // Qualified refs distinguish nested aliases and calls even when they share a display alias.
-const actKeyOf = ({ ref }: FlowStepTrace) => ref.slice(0, ref.indexOf('#'));
+export const storyActKeyOf = ({ ref }: Pick<FlowStepTrace, 'ref'>) =>
+  ref.slice(0, ref.indexOf('#'));
 
 function projectJourneyActs(
   ordered: readonly FlowStepTrace[],
@@ -296,12 +297,12 @@ function projectJourneyActs(
   const titles = new Map(
     graph?.document.stories.map(({ id, title }) => [id, title]),
   );
-  return [...Map.groupBy(ordered, actKeyOf)].map(([actKey, steps]) => {
+  return [...Map.groupBy(ordered, storyActKeyOf)].map(([actKey, steps]) => {
     const first = steps[0]!;
     const handoffTargets = new Set<string>();
     const receipts = steps.filter((step) => {
       const targets = (downstream.get(step) ?? [])
-        .map(actKeyOf)
+        .map(storyActKeyOf)
         .filter((target) => target !== actKey);
       for (const target of targets) handoffTargets.add(target);
       return targets.length > 0 || step === steps.at(-1);

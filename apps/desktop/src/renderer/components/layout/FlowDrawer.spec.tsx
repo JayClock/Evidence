@@ -8,6 +8,7 @@ import {
 } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { createDesktopStoryFixture } from '@evidence/desktop-testing/story';
+import { flowReviewPreview } from '@evidence/desktop-testing/liveDelivery';
 import { FLOW_HIGHLIGHT_STYLES } from '@evidence/desktop-ui-kit';
 import {
   computeFlowHighlight,
@@ -58,9 +59,7 @@ describe('FlowDrawer', () => {
       '1',
       '2',
     ]);
-    expect(
-      within(root).getByRole('heading', { name: '业务流 (2)' }),
-    ).toBeVisible();
+    expect(within(root).getByRole('heading', { name: '业务流' })).toBeVisible();
     expect(root.querySelector('details, summary')).toBeNull();
     for (const [name, role] of [
       [main.title, 'primary'],
@@ -69,15 +68,18 @@ describe('FlowDrawer', () => {
       const button = within(tree).getByRole('treeitem', {
         name: new RegExp(name),
       });
-      const dot = button.querySelector(
-        '[aria-hidden="true"] [aria-hidden="true"]',
-      );
+      const dot = button.querySelector('span[aria-hidden="true"]');
       expect(dot).toHaveClass('size-1.5');
       expect(dot).toHaveStyle({ backgroundColor: FLOW_HIGHLIGHT_STYLES[role] });
     }
     const branchButton = within(tree).getByRole('treeitem', {
-      name: /逾期交货.*自第 2 步转入/,
+      name: /违约 · 逾期交货/,
     });
+    expect(branchButton).toHaveAttribute(
+      'title',
+      expect.stringContaining('自第 2 步转入'),
+    );
+    expect(branchButton).not.toHaveTextContent('自第 2 步转入');
     fireEvent.click(branchButton);
     expect(onSelectFlow).toHaveBeenCalledWith('late');
     rerender(
@@ -88,6 +90,7 @@ describe('FlowDrawer', () => {
         activeStep={3}
       />,
     );
+    expect(screen.getByText(/自第 2 步转入 · L1/)).toBeVisible();
     const rows = within(
       screen.getByRole('list', { name: '逾期交货的步骤' }),
     ).getAllByRole('button');
@@ -104,7 +107,7 @@ describe('FlowDrawer', () => {
     expect(onSelectFlow).toHaveBeenLastCalledWith('late');
   });
 
-  it('keeps deep and cross-contract branches at one level, and searches steps within the active filter', async () => {
+  it('keeps keyboard navigation and groups cross-contract branches under their own context', async () => {
     const [main] = createDesktopStoryFixture().stories;
     const branch = (
       id: string,
@@ -149,39 +152,52 @@ describe('FlowDrawer', () => {
       within(tree)
         .getAllByRole('treeitem')
         .map((row) => row.getAttribute('aria-level')),
-    ).toEqual(['1', '2', '2', '2', '2', '2', '1']);
+    ).toEqual(['1', '2', '2', '2', '2', '1']);
+    expect(screen.queryByRole('treeitem', { name: /仲裁/ })).toBeNull();
+    const other = screen.getByRole('button', { name: /other-contract/ });
+    fireEvent.click(other);
+    const terminal = screen.getByRole('treeitem', { name: /终局 · 仲裁/ });
+    expect(terminal).toHaveAttribute('aria-level', '1');
+    expect(terminal).toHaveAttribute(
+      'title',
+      expect.stringContaining('L3 · 跨合同'),
+    );
     expect(
-      within(tree).getByRole('treeitem', { name: /仲裁.*终局.*L3.*跨合同/ }),
-    ).toBeVisible();
-    expect(
-      within(tree).getByRole('treeitem', { name: /归档.*L4.*接续《仲裁》/ }),
-    ).toBeVisible();
-    expect(
-      within(tree).getByRole('treeitem', { name: /退款.*rule.refund/ }),
-    ).toBeVisible();
-    expect(
-      within(tree).getByRole('treeitem', { name: /重试.*rule.retry/ }),
-    ).toBeVisible();
-    const draftRow = within(tree).getByRole('treeitem', {
-      name: /待修草稿.*dangling_parent/,
-    });
-    expect(draftRow).toBeVisible();
-    expect(draftRow).toHaveAttribute('aria-selected', 'true');
-    expect(draftRow).not.toHaveAttribute('aria-controls');
+      within(tree).getByRole('treeitem', { name: /归档/ }),
+    ).toHaveAttribute('title', expect.stringContaining('接续《仲裁》'));
+    const draftRow = within(tree).getByRole('treeitem', { name: /待修草稿/ });
+    expect(draftRow).toHaveAttribute(
+      'title',
+      expect.stringContaining('dangling_parent'),
+    );
+    fireEvent.click(screen.getByRole('button', { name: '折叠全部' }));
+    expect(other).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.getByRole('treeitem', { name: /待修草稿/ })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
 
-    const root = within(tree).getAllByRole('treeitem')[0]!;
+    const currentTree = screen.getByRole('tree');
+    const root = within(currentTree).getByRole('treeitem', {
+      name: /采购履约流/,
+    });
     const press = (element: HTMLElement, key: string) => {
       fireEvent.keyDown(element, { key });
       fireEvent.keyUp(element, { key });
     };
     act(() => root.focus());
+    press(root, 'ArrowRight');
     press(root, 'ArrowLeft');
     expect(root).toHaveAttribute('aria-expanded', 'false');
-    expect(within(tree).queryByRole('treeitem', { name: /退款/ })).toBeNull();
+    expect(
+      within(currentTree).queryByRole('treeitem', { name: /退款/ }),
+    ).toBeNull();
     press(root, 'ArrowRight');
     expect(root).toHaveAttribute('aria-expanded', 'true');
     press(root, 'ArrowDown');
-    const firstBranch = within(tree).getByRole('treeitem', { name: /^逾期/ });
+    const firstBranch = within(currentTree).getByRole('treeitem', {
+      name: /违约 · 逾期/,
+    });
     await waitFor(() => expect(firstBranch).toHaveFocus());
     fireEvent.click(firstBranch);
     expect(onSelectFlow).toHaveBeenLastCalledWith(late.id);
@@ -189,14 +205,85 @@ describe('FlowDrawer', () => {
     fireEvent.change(screen.getByRole('searchbox'), {
       target: { value: '办理重试' },
     });
-    expect(screen.getAllByRole('treeitem')).toHaveLength(2);
+    expect(screen.getAllByRole('treeitem')).toHaveLength(1);
     expect(screen.getByRole('treeitem', { name: /重试/ })).toBeVisible();
-    fireEvent.click(screen.getByText('主流程', { selector: 'button' }));
+    fireEvent.click(screen.getByRole('radio', { name: '旅程' }));
     expect(screen.getByRole('status')).toHaveTextContent('没有匹配的业务流');
-    fireEvent.click(screen.getByText('违约处置', { selector: 'button' }));
+    fireEvent.click(screen.getByRole('radio', { name: '违约' }));
+    expect(screen.getAllByRole('treeitem')).toHaveLength(1);
+    expect(
+      screen.getByRole('treeitem', { name: /违约 · 重试/ }),
+    ).toHaveAttribute('title', expect.stringContaining('rule.retry'));
+  });
+
+  it('filters unready short stories by route coverage or frontier without leaking a ready parent', () => {
+    const main = createDesktopStoryFixture().stories[0]!;
+    const preContract = {
+      ...main,
+      id: 'pre',
+      title: '前期故事',
+      primaryContextRef: 'pre-context',
+    };
+    const fragment = {
+      ...main,
+      id: 'fragment',
+      title: '支撑故事',
+      inputs: [{ id: 'input', entityRef: main.steps[0]!.workObjectRef }],
+    };
+    const branch: DomainStoryAST = {
+      ...main,
+      id: 'late',
+      title: '违约故事',
+      kind: 'breach_branch',
+      forkedFrom: { storyId: main.id, stepId: main.steps[1]!.id },
+    };
+    const bound = flowReviewPreview().storyFlows[0]!;
+    const coverage = [main, preContract, fragment, branch].map((story) => ({
+      ...bound,
+      storyId: story.id,
+      steps: [
+        {
+          ...bound.steps[0]!,
+          origin: 'local' as const,
+          routeId: story === branch ? null : 'bound-route',
+        },
+      ],
+    }));
+    render(
+      <FlowDrawer
+        stories={[main, preContract, fragment, branch]}
+        coverage={coverage}
+        frontierFlowIds={new Set([fragment.id])}
+        contextKinds={new Map([['pre-context', 'pre_contract']])}
+        flow={null}
+        selectedStoryId={null}
+        activeStep={null}
+        onSelectFlow={vi.fn()}
+        onSelectStep={vi.fn()}
+        onPreviewStep={vi.fn()}
+      />,
+    );
+    fireEvent.click(screen.getByRole('button', { name: /pre-context/ }));
+    expect(
+      screen.getByRole('treeitem', { name: /签约前 · 前期故事/ }),
+    ).toBeVisible();
+    expect(
+      screen.getByRole('treeitem', { name: /主线 · 采购履约流/ }),
+    ).toBeVisible();
+    expect(
+      screen.getByRole('treeitem', { name: /片段 · 支撑故事/ }),
+    ).toBeVisible();
+    const unready = screen.getByRole('button', { name: '仅未齐备' });
+    fireEvent.click(unready);
+    expect(unready).toHaveAttribute('aria-pressed', 'true');
     expect(screen.getAllByRole('treeitem')).toHaveLength(2);
     expect(
-      screen.getByRole('treeitem', { name: /重试.*rule.retry/ }),
+      screen.getByRole('treeitem', { name: /支撑故事 · 验收覆盖 1\/1/ }),
+    ).toBeVisible();
+    fireEvent.click(screen.getByRole('radio', { name: '违约' }));
+    expect(screen.getAllByRole('treeitem')).toHaveLength(1);
+    expect(
+      screen.getByRole('treeitem', { name: /违约故事 · 验收覆盖 0\/1/ }),
     ).toBeVisible();
   });
 

@@ -124,7 +124,7 @@ export function FlowActiveBanner({
     if (
       event.target instanceof Element &&
       event.target.closest(
-        'input,textarea,select,[contenteditable]:not([contenteditable="false"]),[role="dialog"],dialog,.cm-editor,[role="tablist"],[role="menu"],[role="listbox"],[role="combobox"],[role="alertdialog"],[role="radiogroup"],[role="tree"]',
+        'input,textarea,select,[contenteditable]:not([contenteditable="false"]),[role="dialog"],dialog,.cm-editor,[role="tablist"],[role="menu"],[role="listbox"],[role="combobox"],[role="alertdialog"],[role="radiogroup"]',
       )
     )
       return;
@@ -140,6 +140,12 @@ export function FlowActiveBanner({
       move();
       return;
     }
+    if (
+      (event.key === 'ArrowLeft' || event.key === 'ArrowRight') &&
+      event.target instanceof Element &&
+      event.target.closest('[role="tree"], [role="separator"]')
+    )
+      return;
     switch (event.key) {
       case 'Escape':
         if (event.repeat) return;
