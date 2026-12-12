@@ -170,8 +170,8 @@ describe('Editor playback', () => {
       kind: 'breach_branch',
       title: '逾期交付',
       primaryContextRef: primary.primaryContextRef,
-      forkedFrom: { storyId: primary.id, stepId: primary.steps[0].id },
-      steps: [{ ...primary.steps[1]!, sequence: 1 }],
+      forkedFrom: { storyId: primary.id, stepId: primary.steps[1]!.id },
+      steps: [{ ...primary.steps[2]!, sequence: 1 }],
     });
     const api = readyProject(doc);
     api.story.load = vi.fn(async ({ preferredFlowId }) => {
@@ -223,7 +223,7 @@ describe('Editor playback', () => {
     });
     expect(
       container.querySelector('[data-region="right-inspector"]'),
-    ).toHaveTextContent('交付请求');
+    ).toHaveTextContent('交付确认');
     expect(screen.queryByRole('region', { name: '业务故事' })).toBeNull();
     expect(
       screen.getByRole('button', { name: '返回业务流全景' }),
@@ -237,7 +237,7 @@ describe('Editor playback', () => {
     fireEvent.keyDown(window, { key: 'D', shiftKey: true });
     expect(screen.getByRole('group', { name: '当前业务流' })).toBeVisible();
     expect(screen.getByRole('article', { name: '业务单据' })).toHaveTextContent(
-      '交付请求',
+      '交付确认',
     );
     expect(
       screen.getByRole('button', { name: '返回业务流全景' }),
@@ -456,8 +456,8 @@ describe('Editor playback', () => {
       id: 'late',
       title: '逾期交付',
       kind: 'breach_branch' as const,
-      forkedFrom: { storyId: primary.id, stepId: primary.steps[0]!.id },
-      steps: [{ ...primary.steps[1]!, sequence: 1 }],
+      forkedFrom: { storyId: primary.id, stepId: primary.steps[1]!.id },
+      steps: [{ ...primary.steps[2]!, sequence: 1 }],
     };
     document.stories.push(branch);
     const api = readyProject(document);
