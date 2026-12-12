@@ -1,4 +1,4 @@
-import { EVIDENCE_CURIE } from '@evidence/api/delivery';
+import { EVIDENCE_CURIE, PROBLEM_MEDIA_TYPE } from '@evidence/api/delivery';
 import type { SuiteStep } from '@evidence/acceptance-compiler';
 import { boundValueExpression, responseExpression } from './expressions.js';
 import { entries, literal } from './literals.js';
@@ -15,10 +15,10 @@ export function checks(
   ];
   const asserted = new Set<string>();
   const tests: string[] = [];
-  if ([200, 201, 202].includes(step.status)) {
+  if (step.status >= 400 || [200, 201, 202].includes(step.status)) {
     tests.push(
       'test("Response media type", function () {',
-      `  expect(res.getHeader("content-type")?.split(";")[0]?.trim().toLowerCase()).to.equal(${JSON.stringify(mediaType)});`,
+      `  expect(res.getHeader("content-type")?.split(";")[0]?.trim().toLowerCase()).to.equal(${JSON.stringify(step.status >= 400 ? PROBLEM_MEDIA_TYPE : mediaType)});`,
       '});',
     );
   }

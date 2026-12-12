@@ -10,6 +10,7 @@ import {
 } from '@evidence/fulfillment';
 import {
   DEFAULT_WORKSPACE_CONFIG,
+  escapeJsonPointerSegment,
   isTimestampText,
   digestBytes,
   prettyCanonicalJson,
@@ -33,6 +34,8 @@ import {
 } from '../format.js';
 import { collectionLinks, lifecycleHeaders, rootLinks } from '../discovery.js';
 import { boundPath, renderRuntimeHypermedia } from './render.js';
+import { problemBody, PROBLEM_MEDIA_TYPE } from '../problem.js';
+import { requestSchema } from '../../openapi/contractSchemas.js';
 
 export interface DispatchHttpRequest {
   method: string;
@@ -152,19 +155,16 @@ export function createHttpDispatcher({
     message?: string,
     failedRuleRef?: string,
     capabilityRef?: CapabilityRef,
+    errors?: { pointer: string; code: string; detail: string }[],
   ): DispatchHttpResponse => ({
     status,
-    headers: { 'content-type': 'application/json' },
-    body: {
-      code,
-      error:
-        status === 422 && code !== 'capability.rejected'
-          ? 'INVALID_INPUT'
-          : code,
-      ...(message && { message }),
-      ...(capabilityRef && { capabilityRef }),
-      ...(failedRuleRef && { failedRuleRef }),
-    },
+    headers: { 'content-type': PROBLEM_MEDIA_TYPE },
+    body: problemBody(status, code, '', {
+      detail: message,
+      capabilityRef,
+      failedRuleRef,
+      errors,
+    }),
   });
   function dispatch(
     request: DispatchHttpRequest,
@@ -189,19 +189,39 @@ export function createHttpDispatcher({
     const allowed = allowedCallerRoleRefs(route);
     if (allowed.length && (!role || !allowed.includes(role)))
       return fail(403, 'role.forbidden');
-    if (route.method === 'POST' && request.inputError)
-      return fail(422, request.inputError);
-    if (
-      route.method === 'POST' &&
-      request.body &&
-      typeof request.body === 'object' &&
-      Object.hasOwn(request.body, 'id')
-    )
-      return fail(
-        422,
-        'input.forbiddenField',
-        "Field 'id' is not a caller field.",
+    if (route.method === 'POST') {
+      const parsed = requestSchema(route).safeParse(
+        request.body === undefined ? {} : request.body,
       );
+      const errors = parsed.error?.issues.flatMap((issue) => {
+        const extra = issue.code === 'unrecognized_keys';
+        const paths = extra
+          ? issue.keys.map((name) => [...issue.path, name])
+          : [issue.path];
+        return paths.map((path) => ({
+          pointer: path
+            .map((part) => `/${escapeJsonPointerSegment(String(part))}`)
+            .join(''),
+          code: extra ? 'input.forbiddenField' : 'input.invalid',
+          detail: issue.message,
+        }));
+      });
+      if (errors || request.inputError) {
+        const code = errors?.some(
+          (item) => item.code === 'input.forbiddenField',
+        )
+          ? 'input.forbiddenField'
+          : (request.inputError ?? 'input.invalid');
+        return fail(
+          422,
+          code,
+          errors?.[0]?.detail,
+          undefined,
+          undefined,
+          errors,
+        );
+      }
+    }
     const asOf = request.asOf ?? runtime.clock();
     if (!isTimestampText(asOf))
       return fail(422, 'input.invalid', 'Invalid business clock');
@@ -535,6 +555,7 @@ export function createHttpDispatcher({
                 (method === 'POST' ? post : get) || undefined,
                 root,
               );
+    if (response.status >= 400) response.body.instance = path;
     if (methods.length > 1) {
       response.headers.allow = methods.join(', ');
       Object.assign(response.headers, lifecycleHeaders(policy));

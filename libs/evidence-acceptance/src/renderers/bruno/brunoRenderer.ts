@@ -3,7 +3,7 @@ import {
   jsonToBruV2,
   jsonToCollectionBru,
 } from '@usebruno/lang';
-import { HAL_MEDIA_TYPE } from '@evidence/api/delivery';
+import { HAL_MEDIA_TYPE, PROBLEM_MEDIA_TYPE } from '@evidence/api/delivery';
 import { readResponsePath } from '@evidence/fulfillment';
 import { digestBytes } from '@evidence/schema';
 import type {
@@ -361,7 +361,7 @@ export function renderBruno(
           auth: 'none',
         },
         headers: [
-          pair('Accept', `${mediaType}, application/json`),
+          pair('Accept', `${mediaType}, ${PROBLEM_MEDIA_TYPE}`),
           pair('Content-Type', 'application/json'),
           ...identityHeaders,
           ...(clockHeader && clock ? [pair(clockHeader, `{{${clock}}}`)] : []),

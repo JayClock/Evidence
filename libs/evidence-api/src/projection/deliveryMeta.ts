@@ -116,7 +116,7 @@ export function fuzzReadinessOf(
 ): DeliveryFuzzReadiness {
   const errorSchemaDeclared = Object.hasOwn(
     openapi.components.schemas,
-    'ErrorResponse',
+    'ProblemDetails',
   );
   const writes = Object.values(openapi.paths).flatMap(({ post }) => post ?? []);
   const badRequestDeclared =

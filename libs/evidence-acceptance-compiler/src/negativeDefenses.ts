@@ -9,6 +9,7 @@ import {
   type DomainModelDocument,
 } from '@evidence/schema';
 import { projectAcceptanceTests } from './projectSuite.js';
+import { fieldProblem, problemBody } from '@evidence/api/delivery';
 import type {
   AcceptanceExecutionPolicy,
   DerivedFlowMeta,
@@ -28,6 +29,7 @@ interface NegativeDefenseEvidence {
   }[];
   readonly requestBody: Readonly<Record<string, unknown>>;
   readonly responseBody: {
+    readonly status?: number;
     readonly code?: string;
     readonly failedRuleRef?: string;
   };
@@ -168,10 +170,22 @@ export function negativeDefensesOf(
             path,
           })),
         requestBody: inputs,
-        responseBody: {
-          ...(typeof code === 'string' && { code }),
-          ...(counterexample && { failedRuleRef: counterexample.ruleRef }),
-        },
+        responseBody:
+          typeof code === 'string'
+            ? problemBody(
+                status,
+                code,
+                route.path.replace(/\{([^}]+)\}/g, 'example-$1'),
+                {
+                  failedRuleRef: counterexample?.ruleRef,
+                  errors: derivation?.rule.startsWith('input.')
+                    ? [fieldProblem(derivation.distinguishingKey, code)]
+                    : undefined,
+                },
+              )
+            : status >= 400
+              ? { status }
+              : {},
         assertions,
       });
       byRoute.set(route.id, items);

@@ -65,7 +65,7 @@ export function NegativeCaseEvidence({
       ) : null}
       <ExampleBody label="请求体" body={item.requestBody} stale={stale} />
       <ExampleBody
-        label="预期 ErrorResponse"
+        label="预期 ProblemDetails"
         body={item.responseBody}
         stale={stale}
       />

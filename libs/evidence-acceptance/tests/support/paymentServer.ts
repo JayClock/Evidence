@@ -1,7 +1,13 @@
 import { randomUUID } from 'node:crypto';
 import { createServer, type RequestListener } from 'node:http';
 import type { AddressInfo } from 'node:net';
-import { EVIDENCE_CURIE, HAL_MEDIA_TYPE } from '@evidence/api/delivery';
+import {
+  EVIDENCE_CURIE,
+  HAL_MEDIA_TYPE,
+  fieldProblem,
+  problemBody,
+  PROBLEM_MEDIA_TYPE,
+} from '@evidence/api/delivery';
 
 async function listen(handler: RequestListener) {
   const server = createServer(handler);
@@ -85,7 +91,7 @@ export async function withPaymentServer<T>(
     const reply = (status: number, body: object) =>
       res
         .writeHead(status, {
-          'content-type': status < 400 ? mediaType : 'application/json',
+          'content-type': status < 400 ? mediaType : PROBLEM_MEDIA_TYPE,
           ...(req.method === 'GET' &&
             status === 200 && {
               'cache-control': 'private, no-cache',
@@ -93,7 +99,20 @@ export async function withPaymentServer<T>(
               etag: 'W/"payment-fixture"',
             }),
         })
-        .end(JSON.stringify(body));
+        .end(
+          JSON.stringify(
+            status === 404
+              ? problemBody(status, 'resource.missing', url)
+              : body,
+          ),
+        );
+    const forbidden = (name: string) =>
+      reply(
+        422,
+        problemBody(422, 'input.forbiddenField', url, {
+          errors: [fieldProblem(name, 'input.forbiddenField')],
+        }),
+      );
     const representation = (
       href: string,
       body: object,
@@ -208,7 +227,7 @@ export async function withPaymentServer<T>(
     }
     const body = await payload(req);
     if (Object.hasOwn(body, 'id')) {
-      reply(422, { code: 'input.forbiddenField', error: 'INVALID_INPUT' });
+      forbidden('id');
       return;
     }
     const id = `r${randomUUID()}`;
@@ -282,7 +301,7 @@ export async function withPaymentServer<T>(
       payments.has(`/payment-requests/${resource}`)
     ) {
       if ('total_amount' in body && fault !== 'accept-derived') {
-        reply(422, { code: 'input.forbiddenField', error: 'INVALID_INPUT' });
+        forbidden('total_amount');
         return;
       }
       const payment = payments.get(`/payment-requests/${resource}`)!;

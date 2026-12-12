@@ -6,6 +6,11 @@
  * exports out of browser bundles.
  */
 export { resolveEffectiveRoutes } from './projection/routeSelection.js';
+export {
+  problemBody,
+  fieldProblem,
+  PROBLEM_MEDIA_TYPE,
+} from './hypermedia/problem.js';
 export { buildDeliveryRoutes } from './projection/routes.js';
 export { fieldFor } from '@evidence/fulfillment';
 export type { DeliveryField } from './projection/routes.js';

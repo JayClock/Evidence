@@ -85,6 +85,12 @@ it('derives each structural rejection with a causal prefix, stable identity and 
     expect(final.captures).toEqual({});
     expect(final.status).toBeGreaterThanOrEqual(400);
     expect(final.assertions['$.code']).toBeDefined();
+    expect(final.assertions['$.status']).toBe(final.status);
+    if (meta.rule.startsWith('input.'))
+      expect(final.assertions).toMatchObject({
+        '$.errors[0].pointer': `/${meta.distinguishingKey}`,
+        '$.errors[0].code': final.assertions['$.code'],
+      });
     if (meta.rule === 'state.duplicate_singleton') {
       const prior = flow.steps.at(-2)!;
       expect(final.inputs).toEqual(prior.inputs);

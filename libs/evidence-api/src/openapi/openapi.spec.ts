@@ -97,14 +97,32 @@ describe('OpenAPI consumer contract', () => {
   it('publishes the error schema in the contract without fixture headers', () => {
     const snapshot = buildSelectedDelivery(createAcceptanceModel());
     const schemas = snapshot.openapi.components.schemas;
-    const error = compileSchema(schemas.ErrorResponse!);
-    expect(error.validate({ code: 'request.malformed', details: {} })).toBe(
-      true,
-    );
+    const error = compileSchema(schemas.ProblemDetails!);
+    const problem = {
+      type: 'https://example.org/bad-input',
+      title: 'Invalid input',
+      detail: 'Bad field',
+      instance: '/orders',
+      status: 422,
+      code: 'input.invalid',
+    };
+    expect(
+      error.validate({
+        ...problem,
+        errors: [{ pointer: '/field', code: 'input.invalid' }],
+      }),
+    ).toBe(true);
+    expect(
+      error.validate({
+        ...problem,
+        errors: [{ pointer: 'invalid', code: 'x' }],
+      }),
+    ).toBe(false);
     expect(error.validate({ message: 'missing code' })).toBe(false);
     expect(error.validate({ code: '' })).toBe(false);
     expect(
       error.validate({
+        ...problem,
         code: 'capability.rejected',
         capabilityRef: { roleRef: 'provider' },
       }),
@@ -122,13 +140,13 @@ describe('OpenAPI consumer contract', () => {
             operation.responses ?? {},
           )) {
             if (Number(status) < 400) continue;
-            expect(contract.components.schemas.ErrorResponse).toEqual(
-              schemas.ErrorResponse,
-            );
+            expect(Object.keys(response.content ?? {})).toEqual([
+              'application/problem+json',
+            ]);
             expect(response).toMatchObject({
               content: {
-                'application/json': {
-                  schema: { $ref: '#/components/schemas/ErrorResponse' },
+                'application/problem+json': {
+                  schema: { $ref: '#/components/schemas/ProblemDetails' },
                 },
               },
             });
@@ -153,10 +171,10 @@ describe('OpenAPI consumer contract', () => {
     ]);
     for (const status of [409, 422]) {
       expect(
-        operation.responses[status]!.content!['application/json'],
+        operation.responses[status]!.content!['application/problem+json'],
       ).toHaveProperty('schema');
       expect(
-        operation.responses[status]!.content!['application/json'],
+        operation.responses[status]!.content!['application/problem+json'],
       ).not.toHaveProperty('examples');
     }
     const read = snapshot.routes.find(
@@ -403,6 +421,15 @@ describe('OpenAPI consumer contract', () => {
       type CallerProof = Assert<Input["proof_id"] extends string ? true : false>;
       type PathParameters = Assert<Confirm["parameters"]["path"]["contractId"] extends string ? true : false>;
       type Navigation = Assert<Output["_links"]["self"]["href"] extends string ? true : false>;
+      type Root = paths["/"]["get"]["responses"][200]["content"]["application/hal+json"];
+      type Discovery = Assert<Root["_links"]["service-desc"]["href"] extends string ? true : false>;
+      type Page = paths["/agreements"]["get"]["responses"][200]["content"]["application/hal+json"];
+      type Item = Page["_embedded"]["ev:agreements"][number];
+      type Summary = Assert<Item["_links"]["self"]["href"] extends string ? true : false>;
+      type LinkTitle = Assert<NonNullable<components["schemas"]["HALLink"]["title"]> extends string ? true : false>;
+      type Failure = Confirm["responses"][422]["content"]["application/problem+json"];
+      type Problem = Assert<Failure extends components["schemas"]["ProblemDetails"] ? true : false>;
+      type Pointer = Assert<NonNullable<Failure["errors"]>[number]["pointer"] extends string ? true : false>;
     `;
     expect(diagnosticText(compileTypes(source + usage))).toEqual([]);
     // Negative control: compiler diagnostics really run, and cannot accept a forged caller amount.

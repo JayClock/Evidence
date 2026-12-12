@@ -179,7 +179,10 @@ export async function renderDeliverables(
     agentsEntryBlock: renderAgentsEntryBlock(),
     contexts: delivery.contexts,
     warnings,
-    endpointCount: delivery.routes.length,
+    endpointCount: Object.values(delivery.openapi.paths).reduce(
+      (count, methods) => count + Object.keys(methods).length,
+      0,
+    ),
     storyReadiness: projection.storyReadiness,
     flowCount: options.tests ? projection.flows.length : 0,
     authoredFlowCount: options.tests

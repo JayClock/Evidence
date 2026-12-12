@@ -278,7 +278,7 @@ export function DeliveryStatusBar({
             title={
               fuzz && !fuzz.ready
                 ? [
-                    !fuzz.errorSchemaDeclared && '缺少 ErrorResponse 声明',
+                    !fuzz.errorSchemaDeclared && '缺少 ProblemDetails 声明',
                     !fuzz.badRequestDeclared &&
                       '需要至少一个 POST 接口，且每个 POST 都须声明 400 响应',
                   ]

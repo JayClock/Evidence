@@ -6,6 +6,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
 import { HAL_MEDIA_TYPE } from '@evidence/api';
+import { problemBody, PROBLEM_MEDIA_TYPE } from '@evidence/api/delivery';
 import { DEFAULT_WORKSPACE_CONFIG } from '@evidence/schema';
 import {
   addExternalPayment,
@@ -191,8 +192,18 @@ it.each([403, 404] as const)(
               'Set-Cookie': 'session=user-a; Path=/',
             })
             .end(JSON.stringify({ _links: hal }));
-        else if (auth === 'Bearer user-b') res.writeHead(rejectionStatus).end();
-        else res.writeHead(401).end();
+        else {
+          const status = auth === 'Bearer user-b' ? rejectionStatus : 401;
+          const code =
+            status === 401
+              ? 'auth.unauthenticated'
+              : status === 403
+                ? 'role.forbidden'
+                : 'resource.missing';
+          res
+            .writeHead(status, { 'content-type': PROBLEM_MEDIA_TYPE })
+            .end(JSON.stringify(problemBody(status, code, route.path)));
+        }
       },
       async (options) => {
         const primary = { [role]: { token: 'user-a' } };
@@ -749,7 +760,7 @@ it('polls HAL and reads the named result after confirmation', async () => {
     (req, res) => {
       const url = req.url!;
       hits.push(`${req.method} ${url}`);
-      if (req.headers.accept !== `${mediaType}, application/json`) {
+      if (req.headers.accept !== `${mediaType}, application/problem+json`) {
         res.writeHead(406).end();
         return;
       }

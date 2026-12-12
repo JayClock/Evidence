@@ -8,6 +8,7 @@ import addFormats from 'ajv-formats';
 import { AsyncLocalStorage } from 'node:async_hooks';
 import type { AddressInfo } from 'node:net';
 import { createHttpDispatcher } from '@evidence/api';
+import { problemBody, PROBLEM_MEDIA_TYPE } from '@evidence/api/delivery';
 import {
   createFulfillmentRuntime,
   exampleCapabilityResults,
@@ -81,10 +82,15 @@ export async function startContractStubs(
   const parents = (step: SuiteStep) =>
     step.dependencies.flatMap((ref) => ids.get(ref) ?? []);
   const app = new Hono();
-  app.notFound((c) => c.json({ code: 'route.missing' }, 404));
-  app.onError((error, c) =>
-    c.json({ code: 'internal.error', message: error.message }, 500),
-  );
+  const problem = (http: HttpContext, status: number, code: string) =>
+    new Response(
+      JSON.stringify(
+        problemBody(status, code, http.req.path.replace(/^\/[^/]+\//, '/')),
+      ),
+      { status, headers: { 'content-type': PROBLEM_MEDIA_TYPE } },
+    );
+  app.notFound((http) => problem(http, 404, 'route.missing'));
+  app.onError((_error, http) => problem(http, 500, 'internal.error'));
   let backend: OpenAPIBackend | undefined;
   if (source && dispatcher && runtime) {
     function handle(
@@ -113,7 +119,7 @@ export async function startContractStubs(
         (route.method === 'POST' && !json()) ||
         errors.some(({ keyword }) => keyword === 'parse')
       )
-        return http.json({ code: 'request.malformed' }, 400);
+        return problem(http, 400, 'request.malformed');
       const inputError = errors.length
         ? errors.some(
             ({ keyword }) =>
@@ -125,7 +131,7 @@ export async function startContractStubs(
         : undefined;
       const role = req.header('x-evidence-role') ?? '';
       if (debug && route.requiresAuth && !role)
-        return http.json({ code: 'auth.unauthenticated' }, 401);
+        return problem(http, 401, 'auth.unauthenticated');
       const body = route.method === 'POST' ? context.request.requestBody : {};
       const candidates = flow.steps.filter(
         (step) =>
@@ -142,8 +148,7 @@ export async function startContractStubs(
       const expectedId = step?.assertions['$["id"]'];
       const asOf =
         req.header('x-evidence-asof') ?? step?.asOf ?? runtime?.clock();
-      if (typeof asOf !== 'string')
-        return http.json({ code: 'input.invalid' }, 422);
+      if (typeof asOf !== 'string') return problem(http, 422, 'input.invalid');
       const response = fixtures.run(
         bindEvidenceIds(step?.capabilityResults ?? {}, evidenceIds),
         () =>
@@ -153,6 +158,8 @@ export async function startContractStubs(
             asOf,
             headers: {
               'x-evidence-role': role,
+              accept: req.header('accept'),
+              'if-match': req.header('if-match'),
               'if-none-match': req.header('if-none-match'),
             },
             body,
@@ -205,7 +212,15 @@ export async function startContractStubs(
       if (!contexts.has(contextId) || !url.pathname.startsWith(prefix + '/'))
         return c.notFound();
       const pathname = url.pathname.slice(prefix.length);
-      if (pathname === '/' || !['GET', 'POST'].includes(c.req.method)) {
+      if (
+        pathname === '/' ||
+        !['GET', 'POST'].includes(c.req.method) ||
+        !contract.matchOperation({
+          method: c.req.method,
+          path: pathname,
+          headers: c.req.header(),
+        })
+      ) {
         const response = dispatcher!.handle({
           method: c.req.method,
           path: pathname + url.search,

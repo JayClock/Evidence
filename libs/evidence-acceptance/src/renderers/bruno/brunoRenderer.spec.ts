@@ -231,7 +231,7 @@ it('follows the advertised HAL action link in the generated Bruno command', () =
     headers: expect.arrayContaining([
       {
         name: 'Accept',
-        value: 'application/hal+json, application/json',
+        value: 'application/hal+json, application/problem+json',
         enabled: true,
       },
     ]),

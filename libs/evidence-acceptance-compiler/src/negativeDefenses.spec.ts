@@ -90,7 +90,10 @@ it('groups compiled rejections by their effective HTTP route', async () => {
           actingRoleLabel: expect.any(String),
           reusedSteps: expect.any(Array),
           requestBody: expect.any(Object),
-          responseBody: { code: expect.any(String) },
+          responseBody: expect.objectContaining({
+            status: expect.any(Number),
+            code: expect.any(String),
+          }),
         }),
       ]),
     );

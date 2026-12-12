@@ -100,7 +100,10 @@ export function deriveHttpFlows(
               generatedId: undefined,
               asyncPoll: undefined,
               requiresLocation: undefined,
-              assertions: {},
+              assertions:
+                changes.status && changes.status >= 400
+                  ? { '$.status': changes.status }
+                  : {},
               requiredLinkRels: [],
               responseSchemaRef: undefined,
               ...changes,

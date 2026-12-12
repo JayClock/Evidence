@@ -7,7 +7,11 @@ import {
   readResponseField as field,
   readResponsePath,
 } from '@evidence/fulfillment';
-import { EVIDENCE_CURIE, HAL_MEDIA_TYPE } from '@evidence/api/delivery';
+import {
+  EVIDENCE_CURIE,
+  HAL_MEDIA_TYPE,
+  PROBLEM_MEDIA_TYPE,
+} from '@evidence/api/delivery';
 import {
   expandPath,
   type AsyncPollResult,
@@ -229,7 +233,7 @@ export function createFlowExecutor(
     const { status, headers, text } = await transport(destination, {
       method,
       headers: {
-        accept: `${mediaType}, application/json`,
+        accept: `${mediaType}, ${PROBLEM_MEDIA_TYPE}`,
         ...identity,
         ...(localStub && !read && { 'x-evidence-step': step.ref }),
         ...(!localStub &&
@@ -305,16 +309,32 @@ export function createFlowExecutor(
       drift.push(...(contractIssues ?? []));
       return;
     }
-    if ([200, 201, 202].includes(spec.status)) {
+    if (spec.status >= 400 || [200, 201, 202].includes(spec.status)) {
       check(
         `${prefix}content-type`,
-        mediaType,
+        spec.status >= 400 ? PROBLEM_MEDIA_TYPE : mediaType,
         response.headers
           .get('content-type')
           ?.split(';')[0]
           ?.trim()
           .toLowerCase(),
       );
+    }
+    if (spec.status >= 400) {
+      check(
+        `${prefix}problem.status`,
+        spec.status,
+        field(response.body, 'status'),
+      );
+      for (const key of ['type', 'title', 'code', 'detail', 'instance'])
+        check(
+          `${prefix}problem.${key}`,
+          true,
+          typeof field(response.body, key) === 'string' &&
+            Boolean(field(response.body, key)),
+        );
+    }
+    if ([200, 201, 202].includes(spec.status)) {
       for (const rel of spec.requiredLinkRels) {
         const link = response.navigation.link(
           rel,
@@ -348,17 +368,16 @@ export function createFlowExecutor(
       }
       check(`${prefix}Location`, true, valid);
     }
-    const report =
-      spec.status >= 200 && spec.status < 300 && response.invalidJson
-        ? [
-            {
-              type: 'type_mismatch',
-              path: '',
-              keyword: 'parse',
-              message: 'Response is not valid JSON',
-            } satisfies DriftIssue,
-          ]
-        : contractIssues;
+    const report = response.invalidJson
+      ? [
+          {
+            type: 'type_mismatch',
+            path: '',
+            keyword: 'parse',
+            message: 'Response is not valid JSON',
+          } satisfies DriftIssue,
+        ]
+      : contractIssues;
     if (report) {
       drift.push(...report);
       if (options.strictDrift)

@@ -76,7 +76,7 @@ it('shows only authored stories in the story bar and previews derived checks by 
   });
   fireEvent.click(authored);
   expect(evidence.getByText('rule.refund-window')).toBeVisible();
-  expect(evidence.getByLabelText('预期 ErrorResponse')).toHaveTextContent(
+  expect(evidence.getByLabelText('预期 ProblemDetails')).toHaveTextContent(
     'REFUND_CLOSED',
   );
 
@@ -99,7 +99,7 @@ it('shows only authored stories in the story bar and previews derived checks by 
   fireEvent.click(details.getByText('查看前置步骤'));
   expect(details.getByText('POST /agreement')).toBeVisible();
   expect(details.getByLabelText('请求体')).toHaveTextContent('"days": 3');
-  expect(details.getByLabelText('预期 ErrorResponse')).toHaveTextContent(
+  expect(details.getByLabelText('预期 ProblemDetails')).toHaveTextContent(
     'role.forbidden',
   );
 });
@@ -139,6 +139,8 @@ it('reviews repeated journey calls by act and updates evidence without changing 
               stepId: ship!.stepId,
               storyKind: purchase!.kind,
               expectedStatus: ship!.expectedStatus,
+              value: {},
+              responseBody: {},
               label: `${alias}#${ship!.stepId}`,
               description: `${alias} 的发货示例`,
             })),

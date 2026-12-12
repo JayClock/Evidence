@@ -22,6 +22,7 @@ import type {
 } from 'openapi3-ts/oas31';
 
 import { rejectionBodyOf } from './rejectionExample.js';
+import { PROBLEM_MEDIA_TYPE } from '../hypermedia/problem.js';
 import { apiRootRoute } from '../projection/routes.js';
 import {
   collectionLinks,
@@ -48,7 +49,6 @@ import {
 } from '../hypermedia/format.js';
 import {
   collectionRelOf,
-  errorResponse,
   registerSchemas,
   requestSchema,
 } from './contractSchemas.js';
@@ -206,7 +206,7 @@ export const reviewExamplesOf = (
       : {}),
     responseBody:
       example.expectedStatus >= 400
-        ? rejectionBodyOf(example.expect)
+        ? rejectionBodyOf(example.expect, example.expectedStatus, route.path)
         : responseValue(route, example.value, hal),
   }));
 };
@@ -256,16 +256,11 @@ function responseContent(
   if (status >= 400) {
     const entries = exampleEntries(
       route,
-      (example) => {
-        const body = rejectionBodyOf(example.expect);
-        // A story can assert only a subset of the error body. Keep its named
-        // example but publish a concrete payload only if it satisfies the contract.
-        return errorResponse.safeParse(body).success ? body : undefined;
-      },
+      (example) => rejectionBodyOf(example.expect, status, route.path),
       matches,
     );
     return {
-      'application/json': {
+      [PROBLEM_MEDIA_TYPE]: {
         schema: responseSchema.error,
         ...(entries.length > 0 && { examples: Object.fromEntries(entries) }),
       },
@@ -503,7 +498,7 @@ export const generateDeliveryContract = (
                       : '不支持请求的响应媒体类型',
                 headers: protocolHeaders(policy.hypermedia, status),
                 content: {
-                  'application/json': { schema: responseSchema.error },
+                  [PROBLEM_MEDIA_TYPE]: { schema: responseSchema.error },
                 },
               },
             ],

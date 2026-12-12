@@ -4,28 +4,11 @@ import { SHARED_REQUEST_IDS } from '../projection/routes.js';
 import { isProposalContractRead } from '../projection/routeHelpers.js';
 import { componentName } from '../shared/primitives.js';
 import { halSelf } from '../hypermedia/format.js';
+import { problemCodes } from '../hypermedia/problem.js';
 import { valueSchemaFor, z } from './zodSchemas.js';
 
 // Uppercase names cannot collide with components derived from FM business keys.
 export const hypermediaSchemaNames = ['HALLink', 'HALLinks'] as const;
-const errorResponseName = 'ErrorResponse';
-
-// Check known fields without forbidding error extensions in the wire contract.
-export const errorResponse = z.object({
-  code: z.string().min(1),
-  message: z.string().optional(),
-  error: z.string().optional(),
-  failedRuleRef: z.string().optional(),
-  capabilityRef: z
-    .object({
-      roleRef: z.string(),
-      operation: z.string(),
-      errorCode: z.string().optional(),
-      retryable: z.boolean().optional(),
-    })
-    .strict()
-    .optional(),
-});
 
 type Shape = Record<string, z.ZodType<unknown>>;
 const fieldSchema = (field: DeliveryField) =>
@@ -46,6 +29,34 @@ const halLink = z
     hreflang: z.string().optional(),
   })
   .strict();
+
+export const problemDetails = z.object({
+  type: z.url().meta({ format: 'uri' }),
+  title: z.string().min(1),
+  status: z.number().int().min(400).max(599),
+  detail: z.string(),
+  instance: z.string().meta({ format: 'uri-reference' }),
+  code: z.enum(problemCodes),
+  failedRuleRef: z.string().optional(),
+  capabilityRef: z
+    .strictObject({
+      roleRef: z.string(),
+      operation: z.string(),
+      errorCode: z.string().optional(),
+      retryable: z.boolean().optional(),
+    })
+    .optional(),
+  errors: z
+    .array(
+      z.strictObject({
+        pointer: z.string().regex(/^(?:\/(?:[^~/]|~[01])*)*$/),
+        code: z.string().min(1),
+        detail: z.string().optional(),
+      }),
+    )
+    .optional(),
+  _links: z.record(z.string(), z.union([halLink, z.array(halLink)])).optional(),
+});
 
 export const requestSchema = (route: DeliveryRoute) => {
   const shape: Shape = Object.fromEntries(
@@ -114,7 +125,7 @@ export const registerSchemas = (
   );
   const itemSchemas = new Map<string, z.ZodType<unknown>>();
   const collectionSchemas = new Map<string, z.ZodType<unknown>>();
-  const error = registry.register(errorResponseName, errorResponse);
+  const error = registry.register('ProblemDetails', problemDetails);
   const link = registry.register('HALLink', halLink);
   const navigation = z
     .object({

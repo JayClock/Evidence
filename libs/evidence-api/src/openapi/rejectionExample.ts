@@ -1,4 +1,6 @@
 import { parseResponsePath } from '@evidence/fulfillment';
+import { problemBody } from '../hypermedia/problem.js';
+import { problemDetails } from './contractSchemas.js';
 
 interface AssertedField {
   path: (string | number)[];
@@ -6,7 +8,7 @@ interface AssertedField {
 }
 
 /** Only materialize values the story asserts. A sparse array or wildcard remains a JSONPath assertion. */
-export function rejectionBodyOf(
+function assertedBody(
   assertions: Record<string, unknown> | undefined,
 ): unknown {
   if (!assertions || !Object.keys(assertions).length) return undefined;
@@ -47,4 +49,30 @@ export function rejectionBodyOf(
   } catch {
     return undefined;
   }
+}
+
+export function rejectionBodyOf(
+  assertions: Record<string, unknown> | undefined,
+  status: number,
+  path: string,
+) {
+  const body = assertedBody(assertions);
+  if (
+    !body ||
+    typeof body !== 'object' ||
+    !('code' in body) ||
+    typeof body.code !== 'string'
+  )
+    return undefined;
+  const parsed = problemDetails.safeParse({
+    ...problemBody(
+      status,
+      body.code,
+      path.replace(/\{([^}]+)\}/g, 'example-$1'),
+    ),
+    ...body,
+  });
+  return parsed.success && parsed.data.status === status
+    ? parsed.data
+    : undefined;
 }

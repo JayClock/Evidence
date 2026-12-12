@@ -45,6 +45,11 @@ export function protocolContract(
     ],
     credentials:
       'Set the auth_* secret variables locally in Bruno (never commit credentials). Use evidence test with EVIDENCE_ACCEPTANCE_AUTH_PROFILES for the full suite.',
+    problemDetails: {
+      mediaType: 'application/problem+json',
+      fields: ['type', 'title', 'status', 'detail', 'instance', 'code'],
+      fieldErrors: 'errors[].pointer',
+    },
     pipelineOrder: [
       { step: 1, check: 'route_match', status: 404, code: 'route.missing' },
       {
@@ -52,21 +57,18 @@ export function protocolContract(
         check: 'role_auth',
         status: auth.scheme === 'none' ? [403] : [401, 403],
         code: 'role.forbidden',
-        error: 'role.forbidden',
       },
       {
         step: 3,
         check: 'forbidden_fields',
         status: 422,
         code: 'input.forbiddenField',
-        error: 'INVALID_INPUT',
       },
       {
         step: 4,
         check: 'schema_validation',
         status: 422,
         code: 'input.invalid',
-        error: 'INVALID_INPUT',
       },
       {
         step: 5,
@@ -96,7 +98,7 @@ export function protocolContract(
         'Use the declared media type for successful representations; always emit _links.self and _links.curies.',
         'On 201/202, publish the concrete itemPath in Location; the decoded leaf of Location and _links.self.href must equal the generated body.id.',
         'Emit modeled structural links and select available actions using resource state, caller role and asOf.',
-        'Emit POST actions as _links[rel] with href and templated: true when the URI requires bindings.',
+        'Emit available POST actions as _links[rel] with href and title. Set templated to true for URI templates.',
         'On 202, Location addresses the request item; its GET exposes ev:result when the result becomes available.',
       ],
     },
@@ -141,7 +143,7 @@ export const triageCatalog = {
       symptom: 'Expected 422 input.forbiddenField got 201',
       cause:
         'Server-owned fields were ignored or additionalProperties: false was not enforced.',
-      fix: 'Reject runtime.forbiddenFields with HTTP 422, code input.forbiddenField and error INVALID_INPUT.',
+      fix: 'Reject runtime.forbiddenFields with HTTP 422, code input.forbiddenField and a JSON Pointer in errors[0].pointer.',
     },
     {
       id: 'cross-flow-state-conflict',

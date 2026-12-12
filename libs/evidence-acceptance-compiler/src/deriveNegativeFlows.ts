@@ -17,7 +17,11 @@ import {
   type DispatchResult,
   readResponsePath,
 } from '@evidence/fulfillment';
-import type { DeliveryRoute } from '@evidence/api/delivery';
+import {
+  fieldProblem,
+  problemBody,
+  type DeliveryRoute,
+} from '@evidence/api/delivery';
 import { domainSeedResourceId } from './pathValues.js';
 import { compilerFail } from './storyCompiler.js';
 import type {
@@ -165,7 +169,19 @@ export function deriveNegativeFlows(
             ? expectations[rule]
             : [422, extraAssertions?.['$.code'] ?? 'guard.rejected'];
         const status = statusOverride ?? defaultStatus;
-        const assertions = { '$.code': code, ...extraAssertions };
+        const field =
+          rule === 'input.missing_required' || rule === 'input.forbidden_field'
+            ? fieldProblem(key, String(code))
+            : undefined;
+        const assertions = {
+          '$.status': status,
+          '$.code': code,
+          ...(field && {
+            '$.errors[0].pointer': field.pointer,
+            '$.errors[0].code': code,
+          }),
+          ...extraAssertions,
+        };
         const ruleKey = typeof rule === 'string' ? rule : 'rule_counterexample';
         const routeRule = signature(
           step.route,
@@ -209,16 +225,12 @@ export function deriveNegativeFlows(
               ? 'runtime accepted the counterexample'
               : `runtime returned ${call.status} ${call.code}${call.failedRuleRef ? ` (${call.failedRuleRef})` : ''}, expected ${status} ${String(code)} (${example?.ruleRef ?? ''})`,
           );
-        const response = {
-          code: call.code,
+        const response = problemBody(status, call.code, step.route.path, {
           failedRuleRef: call.failedRuleRef,
           capabilityRef: call.capabilityRef,
-          error:
-            call.status === 422 && call.code !== 'capability.rejected'
-              ? 'INVALID_INPUT'
-              : call.code,
-          message: call.message,
-        };
+          detail: call.message,
+          errors: field && [field],
+        });
         for (const [path, expected] of Object.entries(assertions)) {
           if (!equalJsonData(readResponsePath(response, path), expected))
             return failExample(

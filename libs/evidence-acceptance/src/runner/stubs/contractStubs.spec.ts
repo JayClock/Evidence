@@ -94,6 +94,22 @@ it('handles unscripted HTTP commands in causal order and rechecks guards, roles 
       const create = routes.find(
         (r) => r.purpose === 'sign' && !r.path.includes('{'),
       )!.path;
+      const rootResponse = await call('/', contract!.actorRef);
+      expect(await rootResponse.json()).toMatchObject({
+        _links: { 'service-desc': { href: '/openapi.json' } },
+      });
+      const patch = await fetch(stubs.address(contextRef, create, ''), {
+        method: 'PATCH',
+      });
+      expect(patch.status).toBe(405);
+      expect(patch.headers.get('allow')).toContain('POST');
+      expect(patch.headers.get('content-type')).toContain(
+        'application/problem+json',
+      );
+      expect(await patch.json()).toMatchObject({
+        status: 405,
+        code: 'route.methodNotAllowed',
+      });
       expect(
         (
           await fetch(stubs.address(contextRef, create, ''), {
@@ -130,7 +146,11 @@ it('handles unscripted HTTP commands in causal order and rechecks guards, roles 
       ).toBe(404);
       expect(
         await (await call(create, contract!.actorRef, { id: 'hack' })).json(),
-      ).toMatchObject({ code: 'input.forbiddenField' });
+      ).toMatchObject({
+        status: 422,
+        code: 'input.forbiddenField',
+        errors: [{ pointer: '/id' }],
+      });
       const signed = await call(create, contract!.actorRef, {});
       expect(signed.status).toBe(201);
       const id = field(await signed.json(), 'id');

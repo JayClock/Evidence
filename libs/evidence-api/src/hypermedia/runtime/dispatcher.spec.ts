@@ -142,8 +142,20 @@ it('rejects caller identity and returns the generated ID through body, Location 
     handle({ method: 'POST', path: sign.path, headers, body });
   expect(post({ quantity: 2, id: 'hack' })).toMatchObject({
     status: 422,
-    body: { code: 'input.forbiddenField' },
+    headers: { 'content-type': 'application/problem+json' },
+    body: {
+      status: 422,
+      instance: sign.path,
+      code: 'input.forbiddenField',
+      errors: [{ pointer: '/id', code: 'input.forbiddenField' }],
+    },
   });
+  expect(post({ quantity: '2' }).body.errors).toMatchObject([
+    { pointer: '/quantity', code: 'input.invalid' },
+  ]);
+  expect(post({ quantity: 2, 'a/b~c': 1 }).body.errors).toMatchObject([
+    { pointer: '/a~1b~0c' },
+  ]);
   expect(runtime.instances()).toEqual([]);
   const location = '/procurements/server-contract';
   expect(post({ quantity: 2 })).toMatchObject({
@@ -1030,7 +1042,7 @@ it('keeps capability metadata in memory and publishes upstream failures on the w
     status: 422,
     body: {
       code: 'capability.rejected',
-      error: 'capability.rejected',
+      status: 422,
       capabilityRef: { errorCode: 'UNSUPPORTED_QUANTITY', retryable: false },
     },
   });
