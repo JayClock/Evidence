@@ -4,6 +4,7 @@ import {
   cn,
   FlowDot,
   FLOW_HIGHLIGHT_STYLES,
+  FLOW_SECTION_LABELS,
   FLOW_SEGMENT_LABELS,
   flowStrokeDasharray,
 } from '@evidence/desktop-ui-kit';
@@ -51,19 +52,52 @@ function SegmentLine({ role }: { role: FlowSegmentRole }) {
 
 function StorySteps({ nav }: { nav: Navigation }) {
   const { story, steps } = nav.result;
+  const actNumbers = new Map<string, number>();
+  if (story?.journey) {
+    let act = 0;
+    let previous: DeliveryStoryStepBinding | undefined;
+    for (const step of story.steps) {
+      if (
+        !previous ||
+        step.storyId !== previous.storyId ||
+        step.prerequisiteAlias !== previous.prerequisiteAlias
+      )
+        act += 1;
+      actNumbers.set(step.ref, act);
+      previous = step;
+    }
+  }
   return (
     <ol
       aria-label={`${story!.title}的 API 步骤`}
       className="flex flex-col gap-2"
     >
-      {steps.map((step) => {
+      {steps.map((step, index) => {
         const route =
           step.routeId === null
             ? undefined
             : nav.tree.byRouteId.get(step.routeId)?.route;
         const active = nav.selectedStep?.ref === step.ref;
+        const act = actNumbers.get(step.ref);
+        const previous = steps[index - 1];
+        const startsAct =
+          act !== undefined &&
+          (!previous || act !== actNumbers.get(previous.ref));
+        const storyTitle =
+          nav.tree.byStoryId.get(step.storyId)?.title ?? step.storyId;
         return (
           <li key={step.ref}>
+            {startsAct && (
+              <h3 className="mb-1.5 flex items-baseline gap-2 border-t border-border px-1 pt-2 text-xs">
+                <span className="shrink-0 tabular-nums text-muted-foreground">
+                  第 {act} 幕
+                </span>
+                <span className="min-w-0 font-semibold wrap-anywhere">
+                  {storyTitle}
+                  {step.prerequisiteAlias && ` · ${step.prerequisiteAlias}`}
+                </span>
+              </h3>
+            )}
             <button
               type="button"
               aria-current={active ? 'step' : undefined}
@@ -533,7 +567,11 @@ export function FlowSpineTree({
     >
       <header className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-1">
         <h2 className="text-sm font-semibold">
-          {result.story ? '业务流骨架' : '接口骨架'}
+          {result.story?.journey
+            ? '旅程 API 步骤'
+            : result.story
+              ? '业务流骨架'
+              : `${FLOW_SECTION_LABELS.structural} · API 骨架`}
         </h2>
         <span className="text-[11px] text-muted-foreground">
           {result.story

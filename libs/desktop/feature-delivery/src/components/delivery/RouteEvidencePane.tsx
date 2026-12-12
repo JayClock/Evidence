@@ -4,15 +4,20 @@ import {
   TabsList,
   TabsTrigger,
   TabsContent,
+  ACCEPTANCE_STATUS_LABELS,
   SelectField,
   SelectItem,
   Badge,
   FlowDot,
-  FLOW_KIND_SHORT_LABELS,
+  FLOW_KIND_TO_ROLE,
+  STORY_ROLE_BADGES,
 } from '@evidence/desktop-ui-kit';
 import { storyStepRole } from '@evidence/model-core';
 import { canonicalStepRef } from '@evidence/schema';
-import type { DeliveryReviewRoute } from '@evidence/desktop-contracts/delivery';
+import type {
+  DeliveryReviewRoute,
+  DeliveryStoryStepBinding,
+} from '@evidence/desktop-contracts/delivery';
 import type { FlowReviewNode } from '../../model/buildFlowReviewTree';
 import type { RouteNegativeCase } from '@evidence/desktop-contracts/delivery';
 import { ExampleBody } from './ExampleBody';
@@ -37,16 +42,22 @@ function RouteExamples({
   stale,
   activeStoryId,
   activeStepId,
+  authoredStepRef,
 }: ExampleFocus & {
   route: DeliveryReviewRoute;
   stale: boolean;
+  authoredStepRef?: string;
 }) {
   const pickerId = useId();
   const [chosen, setChosen] = useState<string | null>(null);
   const example =
     route.examples.find((e) => e.label === chosen) ??
+    route.examples.find((e) => e.label === activeStepId) ??
     route.examples.find(
       (e) => canonicalStepRef(e.storyId, e.stepId) === activeStepId,
+    ) ??
+    route.examples.find(
+      (e) => canonicalStepRef(e.storyId, e.stepId) === authoredStepRef,
     ) ??
     route.examples.find((e) => e.storyId === activeStoryId) ??
     route.examples[0];
@@ -73,8 +84,11 @@ function RouteExamples({
                   <span className="inline-flex max-w-full items-center gap-1.5">
                     <FlowDot role={role} />
                     <span className="truncate">
-                      {FLOW_KIND_SHORT_LABELS[option.storyKind]}·{' '}
-                      {option.expectedStatus} · {option.label}
+                      {
+                        STORY_ROLE_BADGES[FLOW_KIND_TO_ROLE[option.storyKind]]
+                          .label
+                      }{' '}
+                      · {option.expectedStatus} · {option.label}
                     </span>
                   </span>
                 </SelectItem>
@@ -118,18 +132,44 @@ export function RouteEvidencePane({
   comparable,
   activeStoryId,
   activeStepId,
+  journeyStep,
+  acceptanceStatus,
   negativeCase,
 }: ExampleFocus & {
   negativeCase: RouteNegativeCase | undefined;
   node: FlowReviewNode;
   stale: boolean;
   comparable: boolean;
+  journeyStep?: DeliveryStoryStepBinding;
+  acceptanceStatus?: keyof typeof ACCEPTANCE_STATUS_LABELS;
 }) {
+  const badge = acceptanceStatus && ACCEPTANCE_STATUS_LABELS[acceptanceStatus];
   return (
     <aside
       aria-label="场景示例与变更"
       className="min-w-0 bg-surface p-3 text-xs [overflow-wrap:anywhere] lg:min-h-0 lg:overflow-y-auto lg:overscroll-contain xl:p-4"
     >
+      {journeyStep && (
+        <section
+          aria-label="业务依据"
+          className="mb-3 grid gap-1 border-b border-border pb-3"
+        >
+          <h3 className="font-semibold">业务依据</h3>
+          <p>
+            第 {journeyStep.sequence} 步 · {journeyStep.activity}《
+            {journeyStep.workObjectLabel}》
+          </p>
+          <div className="flex flex-wrap items-center gap-1.5">
+            {journeyStep.prerequisiteAlias && (
+              <Badge variant="outline">{journeyStep.prerequisiteAlias}</Badge>
+            )}
+            {badge && <Badge variant={badge.variant}>{badge.label}</Badge>}
+            <span className="text-muted-foreground">
+              {journeyStep.actorLabel} · HTTP {journeyStep.expectedStatus}
+            </span>
+          </div>
+        </section>
+      )}
       <Tabs
         key={`${activeStoryId}:${activeStepId}:${negativeCase?.id}`}
         defaultValue="examples"
@@ -159,6 +199,10 @@ export function RouteEvidencePane({
               stale={stale}
               activeStoryId={activeStoryId}
               activeStepId={activeStepId}
+              authoredStepRef={
+                journeyStep &&
+                canonicalStepRef(journeyStep.storyId, journeyStep.stepId)
+              }
             />
           )}
         </TabsContent>

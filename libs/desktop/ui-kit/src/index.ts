@@ -70,11 +70,11 @@ export {
   ACCEPTANCE_STATUS_LABELS,
   FLOW_HIGHLIGHT_STYLES,
   FLOW_KIND_TO_ROLE,
-  FLOW_KIND_SHORT_LABELS,
   FLOW_SEGMENT_LABELS,
   FLOW_SECTION_LABELS,
   STORY_ROLE_BADGES,
   flowStrokeDasharray,
+  storyRoleOf,
 } from './tokens/flowVisuals.js';
 export { FlowDot } from './tokens/FlowDot.js';
 export {

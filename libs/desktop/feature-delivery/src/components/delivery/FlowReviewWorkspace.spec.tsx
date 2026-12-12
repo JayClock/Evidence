@@ -104,6 +104,95 @@ it('shows only authored stories in the story bar and previews derived checks by 
   );
 });
 
+it('reviews repeated journey calls by act and updates evidence without changing the route', () => {
+  const analysis = flowReviewPreview();
+  const [purchase, refund] = analysis.storyFlows;
+  const [sign, ship] = purchase!.steps;
+  const aliasSteps = (alias: string, offset: number) =>
+    purchase!.steps.map((step) => ({
+      ...step,
+      ref: `${alias}#${step.stepId}`,
+      prerequisiteAlias: alias,
+      sequence: offset + step.sequence,
+      origin: 'prerequisite' as const,
+    }));
+  const journey = {
+    ...purchase!,
+    journey: true as const,
+    storyId: 'checkout',
+    title: '采购与退款旅程',
+    steps: [
+      ...aliasSteps('sub1', 0),
+      { ...refund!.steps.at(-1)!, sequence: 3 },
+      ...aliasSteps('sub2', 3),
+    ],
+  };
+  const { spine, inspector, evidence } = show(null, false, {
+    ...analysis,
+    storyFlows: [...analysis.storyFlows, journey],
+    reviewRoutes: analysis.reviewRoutes.map((route) =>
+      route.id === ship!.routeId
+        ? {
+            ...route,
+            examples: ['sub1', 'sub2'].map((alias) => ({
+              storyId: purchase!.storyId,
+              stepId: ship!.stepId,
+              storyKind: purchase!.kind,
+              expectedStatus: ship!.expectedStatus,
+              label: `${alias}#${ship!.stepId}`,
+              description: `${alias} 的发货示例`,
+            })),
+          }
+        : route,
+    ),
+  });
+  const switcher = within(screen.getByRole('group', { name: '审核业务流' }));
+  expect(
+    spine.getByRole('heading', { name: '结构走查 · API 骨架' }),
+  ).toBeVisible();
+  expect(spine.queryByRole('heading', { name: /^第 \d+ 幕/ })).toBeNull();
+  expect(
+    switcher
+      .getAllByRole('group')
+      .map((group) => group.getAttribute('aria-label')),
+  ).toEqual(['端到端旅程', '原子短故事']);
+  fireEvent.click(
+    within(switcher.getByRole('group', { name: '端到端旅程' })).getByRole(
+      'button',
+      { name: /旅程.*采购与退款旅程/ },
+    ),
+  );
+  const steps = within(
+    spine.getByRole('list', { name: '采购与退款旅程的 API 步骤' }),
+  );
+  expect(
+    steps.getAllByRole('heading').map((heading) => heading.textContent),
+  ).toEqual([
+    expect.stringMatching(/第 1 幕.*采购履约 · sub1/),
+    expect.stringMatching(/第 2 幕.*逾期退款/),
+    expect.stringMatching(/第 3 幕.*采购履约 · sub2/),
+  ]);
+  expect(steps.getAllByRole('button')).toHaveLength(5);
+  expect(steps.getByRole('button', { name: /^#1/ })).toHaveTextContent(
+    sign!.workObjectLabel,
+  );
+  const [first, second] = steps.getAllByRole('button', { name: /POST \/ship/ });
+  fireEvent.click(first!);
+  expect(first).toHaveAttribute('aria-current', 'step');
+  expect(evidence.getByRole('region', { name: '业务依据' })).toHaveTextContent(
+    /第 2 步.*sub1/,
+  );
+  expect(evidence.getByText('sub1 的发货示例')).toBeVisible();
+  fireEvent.click(second!);
+  expect(first).not.toHaveAttribute('aria-current');
+  expect(second).toHaveAttribute('aria-current', 'step');
+  expect(inspector().getByRole('heading', { name: '发起发货' })).toBeVisible();
+  expect(evidence.getByRole('region', { name: '业务依据' })).toHaveTextContent(
+    /第 5 步.*sub2/,
+  );
+  expect(evidence.getByText('sub2 的发货示例')).toBeVisible();
+});
+
 it('nests three domain levels, exposes read-only roots and shows their aggregate breadcrumbs', () => {
   const { spine, inspector } = show(
     null,

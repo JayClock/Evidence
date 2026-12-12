@@ -1,4 +1,4 @@
-import type { StoryKind } from '@evidence/schema';
+import type { ContextKind, DomainStoryAST, StoryKind } from '@evidence/schema';
 import type { BadgeProps } from '../components/badge/Badge.js';
 
 type FlowBadge = { label: string; variant: NonNullable<BadgeProps['variant']> };
@@ -17,6 +17,22 @@ export const STORY_ROLE_BADGES = {
   breach: { label: '违约', variant: 'warning' },
   terminal: { label: '终局', variant: 'destructive' },
 } as const satisfies Record<string, FlowBadge>;
+
+export function storyRoleOf(
+  story: DomainStoryAST,
+  contextKind?: ContextKind,
+  terminalWorkObjectRefs?: ReadonlySet<string>,
+): keyof typeof STORY_ROLE_BADGES {
+  if (story.kind === 'breach_branch') {
+    return story.steps.some(({ workObjectRef }) =>
+      terminalWorkObjectRefs?.has(workObjectRef),
+    )
+      ? 'terminal'
+      : 'breach';
+  }
+  if (story.inputs?.length) return 'fragment';
+  return contextKind === 'pre_contract' ? 'pre_contract' : 'primary';
+}
 
 export const ACCEPTANCE_STATUS_LABELS = {
   compiled: { label: '已验收', variant: 'success' },
@@ -61,13 +77,8 @@ export function flowStrokeDasharray(
   return undefined;
 }
 
-export const FLOW_KIND_SHORT_LABELS = {
-  primary: '主流程',
-  breach_branch: '违约处置',
-} as const satisfies Record<StoryKind, string>;
-
 export const FLOW_SEGMENT_LABELS = {
-  primary: FLOW_KIND_SHORT_LABELS.primary,
+  primary: '主流程',
   shared: '前置步骤',
-  breach: FLOW_KIND_SHORT_LABELS.breach_branch,
+  breach: '违约处置',
 } as const satisfies Record<keyof typeof segmentColors, string>;

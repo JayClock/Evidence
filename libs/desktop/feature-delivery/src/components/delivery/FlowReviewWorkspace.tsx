@@ -4,10 +4,13 @@ import type {
   LiveDeliveryPreview,
 } from '@evidence/desktop-contracts/delivery';
 import {
+  Badge,
   Button,
   FlowDot,
-  FLOW_KIND_SHORT_LABELS,
   FLOW_KIND_TO_ROLE,
+  FLOW_SECTION_LABELS,
+  Separator,
+  STORY_ROLE_BADGES,
   Tabs,
   TabsContent,
   TabsList,
@@ -197,6 +200,22 @@ export function FlowReviewWorkspace({
     onSelectRoute(id, undefined, focus);
   };
   const { limitations } = analysis.preview;
+  const byFlowType = {
+    journeys: tree.storyFlows.filter(({ journey }) => journey),
+    stories: tree.storyFlows.filter(({ journey }) => !journey),
+  };
+  const readinessByFlow = new Map(
+    analysis.storyReadiness?.map((item) => [item.storyId, item]),
+  );
+  const selectedJourney = result.story?.journey ? result.story : undefined;
+  const journeyStep = selectedJourney ? selectedStep : undefined;
+  const acceptanceStatus =
+    selectedJourney &&
+    journeyStep &&
+    readinessByFlow
+      .get(selectedJourney.storyId)
+      ?.steps.find(({ stepSequence }) => stepSequence === journeyStep.sequence)
+      ?.status;
   return (
     <Tabs
       value={mode}
@@ -212,39 +231,81 @@ export function FlowReviewWorkspace({
           <Button size="xs" variant="outline" onClick={onReturnToCandidates}>
             返回候选清单
           </Button>
-          {tree.storyFlows.map((flow) => {
-            const parent =
-              flow.forkedFrom && tree.byStoryId.get(flow.forkedFrom.storyId);
-            const active =
-              mode === 'routes' && flow.storyId === result.story?.storyId;
-            const progress = analysis.storyReadiness?.find(
-              ({ storyId }) => storyId === flow.storyId,
-            );
+          {(['journeys', 'stories'] as const).map((group) => {
+            const flows = byFlowType[group];
+            if (!flows.length) return null;
             return (
-              <Button
-                key={flow.storyId}
-                size="xs"
-                className="max-w-full rounded-full aria-pressed:border-primary aria-pressed:bg-accent aria-pressed:font-semibold"
-                variant="outline"
-                aria-pressed={active}
-                title={[
-                  FLOW_KIND_SHORT_LABELS[flow.kind],
-                  parent &&
-                    `自「${parent.title}」${flow.forkSequence === undefined ? '' : ` #${flow.forkSequence}`} 分叉`,
-                ]
-                  .filter(Boolean)
-                  .join(' · ')}
-                onClick={() => selectStory(flow.storyId)}
+              <div
+                key={group}
+                className="flex min-w-0 flex-wrap items-center gap-1.5"
               >
-                {parent && <span aria-hidden="true">↳</span>}
-                <FlowDot role={FLOW_KIND_TO_ROLE[flow.kind]} />
-                <span className="truncate">{flow.title}</span>
-                {progress && (
-                  <span className="shrink-0 text-muted-foreground">
-                    {progress.compiledPrefixLength}/{progress.totalSteps}
-                  </span>
+                {group === 'stories' && byFlowType.journeys.length > 0 && (
+                  <Separator
+                    orientation="vertical"
+                    className="data-[orientation=vertical]:h-4"
+                  />
                 )}
-              </Button>
+                <div
+                  role="group"
+                  aria-label={FLOW_SECTION_LABELS[group]}
+                  className="flex min-w-0 flex-wrap items-center gap-1.5"
+                >
+                  <span
+                    aria-hidden="true"
+                    className="text-xs text-muted-foreground"
+                  >
+                    {FLOW_SECTION_LABELS[group]}
+                  </span>
+                  {flows.map((flow) => {
+                    const parent =
+                      flow.forkedFrom &&
+                      tree.byStoryId.get(flow.forkedFrom.storyId);
+                    const active =
+                      mode === 'routes' &&
+                      flow.storyId === result.story?.storyId;
+                    const progress = readinessByFlow.get(flow.storyId);
+                    const role = flow.journey
+                      ? 'journey'
+                      : flow.template
+                        ? 'fragment'
+                        : FLOW_KIND_TO_ROLE[flow.kind];
+                    return (
+                      <Button
+                        key={flow.storyId}
+                        size="xs"
+                        className="max-w-full rounded-full aria-pressed:border-primary aria-pressed:bg-accent aria-pressed:font-semibold"
+                        variant="outline"
+                        aria-pressed={active}
+                        title={[
+                          flow.title,
+                          STORY_ROLE_BADGES[role].label,
+                          parent &&
+                            `自「${parent.title}」${flow.forkSequence === undefined ? '' : ` #${flow.forkSequence}`} 分叉`,
+                        ]
+                          .filter(Boolean)
+                          .join(' · ')}
+                        onClick={() => selectStory(flow.storyId)}
+                      >
+                        {parent && <span aria-hidden="true">↳</span>}
+                        {flow.journey ? (
+                          <Badge variant={STORY_ROLE_BADGES.journey.variant}>
+                            {STORY_ROLE_BADGES.journey.label}
+                          </Badge>
+                        ) : (
+                          <FlowDot role={FLOW_KIND_TO_ROLE[flow.kind]} />
+                        )}
+                        <span className="truncate">{flow.title}</span>
+                        {progress && (
+                          <span className="shrink-0 text-muted-foreground">
+                            {progress.compiledPrefixLength}/
+                            {progress.totalSteps}
+                          </span>
+                        )}
+                      </Button>
+                    );
+                  })}
+                </div>
+              </div>
             );
           })}
         </div>
@@ -360,6 +421,8 @@ export function FlowReviewWorkspace({
                 node={selected}
                 activeStoryId={result.story?.storyId ?? null}
                 activeStepId={selectedStep?.ref ?? null}
+                journeyStep={journeyStep}
+                acceptanceStatus={acceptanceStatus}
                 stale={stale}
                 comparable={analysis.diff !== null}
                 negativeCase={negativeCase}
