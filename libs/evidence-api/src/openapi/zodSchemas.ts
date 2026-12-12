@@ -24,7 +24,8 @@ export const valueSchemaFor = (
 ): z.ZodType<unknown> => {
   // Invalid draft models can still be projected for diagnostics.
   const type = isValueType(valueType) ? valueType : 'string';
-  return HTTP_VALUE_SCHEMAS[type].meta({
+  // The generator treats Zod meta.title as a description. Preserve both OpenAPI annotations.
+  return HTTP_VALUE_SCHEMAS[type].clone().openapi({
     ...transportKeywords[type],
     ...metadata,
   });

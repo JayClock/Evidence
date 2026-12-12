@@ -1,3 +1,4 @@
+import { summaryOf } from '../projection/summary.js';
 import {
   OpenAPIRegistry,
   OpenApiGeneratorV31,
@@ -170,7 +171,7 @@ const responseValue = (
         _embedded: {
           [collectionRelOf(route)]: [
             {
-              ...fields,
+              ...summaryOf(route, fields),
               _links: halSelf(route.itemPath, route.hypermedia),
             },
           ],

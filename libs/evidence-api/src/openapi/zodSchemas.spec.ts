@@ -23,16 +23,14 @@ it('projects unambiguous JSON scalar and object constraints', () => {
     for (const value of valid) expect(validate(value), key).toBe(true);
     for (const value of invalid) expect(validate(value), key).toBe(false);
   };
-  check(
-    'int',
-    [Number.MIN_SAFE_INTEGER, Number.MAX_SAFE_INTEGER],
-    [Number.MIN_SAFE_INTEGER - 1, '-1', 1.5],
-  );
-  check(
-    'uint',
-    [Number.MAX_SAFE_INTEGER, 0],
-    [Number.MAX_SAFE_INTEGER + 1, -1, '1'],
-  );
+  check('int', [Number.MIN_SAFE_INTEGER, Number.MAX_SAFE_INTEGER], ['-1', 1.5]);
+  check('uint', [Number.MAX_SAFE_INTEGER, 0], [-1, '1']);
+  expect(schemas!.int).toEqual({ type: 'integer' });
+  expect(schemas!.uint).toEqual({ type: 'integer', minimum: 0 });
+  for (const type of ['int', 'uint'])
+    expect(
+      valueSchemaFor(type).safeParse(Number.MAX_SAFE_INTEGER + 1).success,
+    ).toBe(false);
   expect(schemas!.bytes).toEqual({ type: 'string', contentEncoding: 'base64' });
   check('decimal', [1.5], ['1.5']);
   check(

@@ -152,3 +152,24 @@ it('round-trips derived rejections and selects them without running their parent
     files[`30-derived-neg/${encodeURIComponent(flows[0]!.id)}/folder.bru`],
   ).toBeDefined();
 }, 15_000);
+
+it('checks embedded summaries at the collection URL resolved by the authored write', () => {
+  const model = createAcceptanceModel();
+  const delivery = buildDelivery(model);
+  const projection = projectAcceptanceTests(
+    model,
+    delivery.routes,
+    undefined,
+    delivery.openapi,
+  );
+  const files = renderAcceptanceSuite(projection, {
+    indexContext: { delivery, model },
+  });
+  const read = Object.values(files).find((text) =>
+    text.includes('HAL collection summaries'),
+  );
+  expect(read).toContain('url: {{collection_1_1}}');
+  expect(read).toContain('ev:agreements');
+  expect(read).toContain('additionalProperties');
+  expect(read).toContain('jsonSchema');
+});

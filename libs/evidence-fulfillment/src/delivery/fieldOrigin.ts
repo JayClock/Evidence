@@ -22,6 +22,8 @@ export interface DeliveryField {
   required: boolean;
   reason: DeliveryFieldReason;
   meaning: string;
+  keyData?: boolean;
+  timeRole?: AttributeAST['timeRole'];
   /** Operation and output that supply a service-owned field. */
   capability?: Omit<
     Extract<AttributeSource, { kind: 'capability-output' }>,
@@ -73,6 +75,8 @@ export const fieldFor = (
     required: attribute.required === true,
     reason: 'caller',
     meaning: attribute.meaning,
+    ...(attribute.keyData && { keyData: true }),
+    ...(attribute.timeRole && { timeRole: attribute.timeRole }),
   };
   if (rule !== undefined || attribute.derivedByRuleRef !== undefined)
     return {

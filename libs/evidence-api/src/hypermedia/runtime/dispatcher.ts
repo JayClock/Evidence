@@ -1,3 +1,4 @@
+import { summaryOf } from '../../projection/summary.js';
 import fresh from 'fresh';
 import { TrieRouter } from 'hono/router/trie-router';
 import {
@@ -367,7 +368,10 @@ export function createHttpDispatcher({
               [route.collectionRel!]: facts.map((fact) =>
                 contractIndex
                   ? indexEntry(fact)
-                  : representation(fact, detail ?? route),
+                  : summaryOf(route, {
+                      id: fact.instanceId,
+                      ...representation(fact, detail ?? route),
+                    }),
               ),
             },
           });

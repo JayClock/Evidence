@@ -49,8 +49,11 @@ const hypermediaSchemasOf = ({ components: { schemas } }: DeliveryContract) =>
 export function itemResponseSchemaOf(
   contract: DeliveryContract,
   entityKey: string,
+  shape: 'item' | 'summary' = 'item',
 ): Record<string, unknown> {
-  const schema = contract.components.schemas[componentName(entityKey)];
+  const name =
+    componentName(entityKey) + (shape === 'summary' ? 'Summary' : '');
+  const schema = contract.components.schemas[name];
   if (!schema) throw new Error(`API item schema missing: ${entityKey}`);
   return { ...schema, components: { schemas: hypermediaSchemasOf(contract) } };
 }

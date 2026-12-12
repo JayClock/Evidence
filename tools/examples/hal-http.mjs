@@ -184,7 +184,17 @@ export function httpSurface(workspace, contexts) {
   }
   function page(req, items) {
     const { pathname, searchParams } = new URL(req.url, 'http://localhost');
-    const params = find(pathname).operations.get.parameters;
+    const operation = find(pathname).operations.get;
+    const params = operation.parameters;
+    const schemaOf = (ref) =>
+      documents.get(`/components/schemas/${ref.$ref.split('/').at(-1)}`);
+    const collection = schemaOf(
+      operation.responses[200].content[halType].schema,
+    );
+    const [[rel, array]] = Object.entries(
+      collection.properties._embedded.properties,
+    );
+    const fields = Object.keys(schemaOf(array.items).properties);
     const limits = params.find(({ name }) => name === 'limit').schema;
     const cursor = params.some(({ name }) => name === 'cursor');
     const integer = (name, fallback) => {
@@ -241,7 +251,15 @@ export function httpSurface(workspace, contexts) {
     }
     return {
       _links,
-      _embedded: { [`ev:${pathname.split('/').at(-1)}`]: selected },
+      _embedded: {
+        [rel]: selected.map((item) =>
+          Object.fromEntries(
+            fields
+              .filter((name) => Object.hasOwn(item, name))
+              .map((name) => [name, item[name]]),
+          ),
+        ),
+      },
       ...(cursor ? { nextCursor } : { offset, limit, total }),
     };
   }

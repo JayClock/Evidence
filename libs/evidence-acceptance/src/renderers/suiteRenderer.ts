@@ -69,6 +69,7 @@ export function renderAcceptanceSuite(
     ),
   };
   const brunoFiles = renderBruno(brunoProjection, {
+    delivery: indexContext?.delivery,
     // Project the final cache contract without repeating it in the execution manifest.
     cacheByPath: new Map(
       (

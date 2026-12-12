@@ -3,12 +3,9 @@ import type { ValueType } from './valueTypes.js';
 
 export const HTTP_VALUE_SCHEMAS = {
   bool: z.boolean(),
-  int: z
-    .number()
-    .int()
-    .min(Number.MIN_SAFE_INTEGER)
-    .max(Number.MAX_SAFE_INTEGER),
-  uint: z.number().int().min(0).max(Number.MAX_SAFE_INTEGER),
+  // Zod checks safe integer transport at runtime. Only business bounds belong in JSON Schema.
+  int: z.number().int(),
+  uint: z.number().int().min(0),
   double: z.number(),
   decimal: z.number(),
   money: z.strictObject({

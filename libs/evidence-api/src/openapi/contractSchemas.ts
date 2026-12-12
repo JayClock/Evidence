@@ -1,7 +1,8 @@
 import type { OpenAPIRegistry } from '@asteasolutions/zod-to-openapi';
 import type { DeliveryField, DeliveryRoute } from '../projection/routes.js';
 import { SHARED_REQUEST_IDS } from '../projection/routes.js';
-import { isProposalContractRead } from '../projection/routeHelpers.js';
+import { isSummaryField } from '../projection/summary.js';
+import { numericConstraints } from './numericConstraints.js';
 import { componentName } from '../shared/primitives.js';
 import { halSelf } from '../hypermedia/format.js';
 import { problemCodes } from '../hypermedia/problem.js';
@@ -11,11 +12,10 @@ import { valueSchemaFor, z } from './zodSchemas.js';
 export const hypermediaSchemaNames = ['HALLink', 'HALLinks'] as const;
 
 type Shape = Record<string, z.ZodType<unknown>>;
-const fieldSchema = (field: DeliveryField) =>
-  valueSchemaFor(field.valueType, {
-    description: field.meaning,
-    ...(field.reason !== 'caller' && { readOnly: true }),
-  });
+const fieldMetadata = (field: DeliveryField) => ({
+  title: field.label.trim() || field.name.replaceAll('_', ' '),
+  description: field.meaning,
+});
 
 const halLink = z
   .object({
@@ -59,6 +59,7 @@ export const problemDetails = z.object({
 });
 
 export const requestSchema = (route: DeliveryRoute) => {
+  const bounds = numericConstraints(route);
   const shape: Shape = Object.fromEntries(
     route.fields.map((field) => {
       const cardinality = route.subjectInputs?.find(
@@ -75,14 +76,17 @@ export const requestSchema = (route: DeliveryRoute) => {
       const schema = boundedRefs
         ? boundedRefs
             .refine((ids) => new Set(ids).size === ids.length)
-            .meta({ uniqueItems: true, description: field.meaning })
+            .openapi({ uniqueItems: true, ...fieldMetadata(field) })
         : route.requestRefs !== undefined && field.name === SHARED_REQUEST_IDS
           ? z
               .array(z.string().min(1))
               .min(1)
               .refine((ids) => new Set(ids).size === ids.length)
-              .meta({ uniqueItems: true, description: field.meaning })
-          : valueSchemaFor(field.valueType, { description: field.meaning });
+              .openapi({ uniqueItems: true, ...fieldMetadata(field) })
+          : valueSchemaFor(field.valueType, {
+              ...fieldMetadata(field),
+              ...bounds.get(field.name),
+            });
       return [field.name, field.required ? schema : schema.optional()];
     }),
   );
@@ -120,9 +124,6 @@ export const registerSchemas = (
   routes: readonly DeliveryRoute[],
 ) => {
   const { items, collections } = schemaRoutesOf(routes);
-  const indexedContracts = new Set(
-    routes.filter(isProposalContractRead).map(({ entityRef }) => entityRef),
-  );
   const itemSchemas = new Map<string, z.ZodType<unknown>>();
   const collectionSchemas = new Map<string, z.ZodType<unknown>>();
   const error = registry.register('ProblemDetails', problemDetails);
@@ -166,9 +167,20 @@ export const registerSchemas = (
       .map((route) => [route.entityRef, route.examples]),
   );
   for (const [ref, route] of items) {
+    const bounds = numericConstraints(route);
     const fields = route.outputFields
       .filter(({ name }) => name !== '_links')
-      .map((field) => [field, fieldSchema(field)] as const);
+      .map(
+        (field) =>
+          [
+            field,
+            valueSchemaFor(field.valueType, {
+              ...fieldMetadata(field),
+              ...bounds.get(field.name),
+              ...(field.reason !== 'caller' && { readOnly: true }),
+            }),
+          ] as const,
+      );
     const shape: Shape = Object.fromEntries(
       fields.map(([field, schema]) => [
         field.name,
@@ -179,7 +191,11 @@ export const registerSchemas = (
       shape.requestState = z
         .enum(['open', 'completed', 'breached'])
         .optional()
-        .meta({ readOnly: true });
+        .openapi({
+          title: '履约请求状态',
+          description: '履约请求当前所处的业务状态',
+          readOnly: true,
+        });
     const examples = (resourceExamples.get(ref) ?? route.examples).filter(
       (e) => e.expectedStatus < 400,
     );
@@ -205,19 +221,21 @@ export const registerSchemas = (
     const collectionRoute = collections.get(ref);
     if (!collectionRoute) continue;
     const rel = collectionRelOf(collectionRoute);
-    const requiredIds = new Set(
-      collectionRoute.outputFields
-        .filter((field) => field.valueType === 'id' && field.required)
-        .map((field) => field.name),
-    );
     const summaryShape: Shape = Object.fromEntries(
-      fields.map(([field, schema]) => [
-        field.name,
-        requiredIds.has(field.name) ? schema : schema.optional(),
-      ]),
+      fields
+        .filter(([field]) => isSummaryField(field))
+        .map(([field, schema]) => [
+          field.name,
+          field.valueType === 'id' && field.required
+            ? schema
+            : schema.optional(),
+        ]),
     );
-    // An index can identify a contract even if the model has no explicit ID attribute.
-    if (indexedContracts.has(ref)) summaryShape.id ??= z.string().optional();
+    // A collection can identify an instance even without a modeled ID attribute.
+    summaryShape.id ??= z
+      .string()
+      .optional()
+      .openapi({ title: '实例编号', readOnly: true });
     const summary = registry.register(
       summaryName(route.entityKey),
       z

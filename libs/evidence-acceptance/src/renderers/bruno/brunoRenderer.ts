@@ -3,7 +3,12 @@ import {
   jsonToBruV2,
   jsonToCollectionBru,
 } from '@usebruno/lang';
-import { HAL_MEDIA_TYPE, PROBLEM_MEDIA_TYPE } from '@evidence/api/delivery';
+import { allowedCallerRoleRefs, type DeliveryBundle } from '@evidence/api';
+import {
+  HAL_MEDIA_TYPE,
+  PROBLEM_MEDIA_TYPE,
+  itemResponseSchemaOf,
+} from '@evidence/api/delivery';
 import { readResponsePath } from '@evidence/fulfillment';
 import { digestBytes } from '@evidence/schema';
 import type {
@@ -120,6 +125,7 @@ export function brunoFlowFolders(flows: readonly SuiteFlow[]) {
 export function renderBruno(
   projection: SuiteProjection,
   options: {
+    readonly delivery?: Pick<DeliveryBundle, 'routes' | 'openapi'>;
     readonly asOf?: string;
     readonly timeoutMs?: number;
     readonly cacheByPath?: ReadonlyMap<
@@ -150,6 +156,11 @@ export function renderBruno(
       meta: { name, seq: index + 1 },
     });
   });
+  const collections = new Map(
+    options.delivery?.routes
+      .filter((route) => route.responseShape === 'collection')
+      .map((route) => [route.path, route]),
+  );
   const folders = brunoFlowFolders(projection.flows);
   projection.flows.forEach((flow, flowIndex) => {
     const { folder, seq } = folders[flowIndex]!;
@@ -191,6 +202,7 @@ export function renderBruno(
         });
       outgoing.set(fromStepRef, links);
     }
+    const checkedCollections = new Set<string>();
     flow.steps.forEach((step, stepIndex) => {
       assertLiteralData(
         [
@@ -332,6 +344,63 @@ export function renderBruno(
               ? pair('Authorization', `Bearer ${credential}`)
               : pair(auth.apiKeyHeader, credential),
           );
+      }
+      // Reuse the resolved POST address, including nested path parameters. Append
+      // reads after the authored steps so their slice prefixes stay unchanged.
+      const collection = collections.get(step.route.path);
+      if (
+        options.delivery &&
+        collection?.collectionRel &&
+        flow.origin === 'authored' &&
+        !isGet &&
+        step.status < 300 &&
+        !checkedCollections.has(collection.path) &&
+        (!allowedCallerRoleRefs(collection).length ||
+          allowedCallerRoleRefs(collection).includes(step.actingRoleRef))
+      ) {
+        const index = flow.steps.length + checkedCollections.size;
+        checkedCollections.add(collection.path);
+        const variable = `collection_${flowIndex + 1}_${stepIndex + 1}`;
+        captures.push(pair(variable, 'req.getUrl()'));
+        const schema = itemResponseSchemaOf(
+          options.delivery.openapi,
+          collection.entityKey,
+          'summary',
+        );
+        const encoded = JSON.stringify(JSON.stringify(schema)).replaceAll(
+          '{',
+          '\\u007b',
+        );
+        const name = collection.operationId;
+        files[brunoRequestPath(folder, index, name)] = jsonToBruV2({
+          meta: { name, type: 'http', seq: index + 1 },
+          http: {
+            method: 'get',
+            url: `{{${variable}}}`,
+            body: 'none',
+            auth: 'none',
+          },
+          headers: [
+            pair('Accept', mediaType),
+            ...identityHeaders,
+            ...(clockHeader && clock
+              ? [pair(clockHeader, `{{${clock}}}`)]
+              : []),
+          ],
+          assertions: [{ name: 'res.status', value: 'eq 200', enabled: true }],
+          tests: [
+            'test("HAL collection summaries match the published schema", function () {',
+            `  const items = res.body?._embedded?.[${JSON.stringify(collection.collectionRel)}];`,
+            '  expect(items).to.be.an("array").and.not.empty;',
+            `  const schema = JSON.parse(${encoded});`,
+            '  for (const item of items) expect(item).to.have.jsonSchema(schema, { strict: false });',
+            '});',
+          ].join('\n'),
+          settings: {
+            followRedirects: false,
+            timeout: options.timeoutMs ?? acceptance.timeoutMs,
+          },
+        });
       }
       if (navigation.kind !== 'entry')
         script.push(

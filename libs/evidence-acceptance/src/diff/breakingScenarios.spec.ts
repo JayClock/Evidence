@@ -125,8 +125,8 @@ it('detects forbidden caller values when a field becomes derived', async () => {
 it('does not claim that an unchanged OpenAPI proves unchanged CEL semantics', async () => {
   const base = procurementEvolution()[1]!;
   const target = structuredClone(base);
-  target.rules.find((rule) => rule.id === 'rule.total-amount')!.expression =
-    '99.0';
+  const total = target.rules.find((rule) => rule.id === 'rule.total-amount')!;
+  total.expression = `(${total.expression}) * 2.0`;
   const comparison = await compareContracts(
     buildSelectedDelivery(base),
     buildSelectedDelivery(target),

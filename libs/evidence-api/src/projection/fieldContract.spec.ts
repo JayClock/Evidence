@@ -99,3 +99,86 @@ it('keeps complete response schemas even when GET follows POST and marks server-
     ],
   ).toMatchObject({ properties: schema.properties });
 });
+
+it('uses model labels, numeric constraints and a strict preview for collections', async () => {
+  const { document } = await readModelRoot(`${API_FIXTURES}full-lifecycle/fm`);
+  const entity = document.entities.find(
+    ({ id }) => id === '25cc1ca8-aa76-5b05-9b4f-cc85b10747f4',
+  )!;
+  if (entity.category !== 'evidence') throw new Error('Expected contract');
+  const quantity = entity.attributes!.find(({ name }) => name === 'quantity')!;
+  Object.assign(quantity, {
+    label: '数量',
+    meaning: '按件计量的订购数量',
+    valueType: 'uint',
+  });
+  entity.attributes!.push(
+    { name: 'remarks', label: '备注', meaning: '仅详情', valueType: 'string' },
+    { name: 'tax', label: '税额', meaning: '固定税额', valueType: 'decimal' },
+  );
+  const base = {
+    type: 'rule',
+    label: '限制',
+    description: '订购限制',
+    contextRef: entity.contextRef!,
+    bindings: { order: { ref: entity.id } },
+  } as const;
+  document.rules.push(
+    {
+      ...base,
+      id: 'rule.limit',
+      kind: 'precondition',
+      expression:
+        'order.quantity > 0u && 10u >= order.quantity && (order.quantity < 5u || order.quantity > 8u)',
+      resultType: 'bool',
+      trigger: { subjectRef: entity.id, event: 'before_emit' },
+    },
+    {
+      ...base,
+      id: 'rule.tax',
+      kind: 'derivation',
+      expression: '1.5',
+      target: { entityRef: entity.id, attribute: 'tax' },
+      resultType: 'decimal',
+    },
+  );
+  const routes = buildDeliveryRoutes(document);
+  const api = buildDeliveryContract(document, routes);
+  const name = 'contract_product-procurement';
+  const expected = {
+    title: '数量',
+    description: quantity.meaning,
+    minimum: 1,
+    maximum: 10,
+  };
+  expect(api.components.schemas[name]).toMatchObject({
+    properties: {
+      quantity: expected,
+      remarks: { title: '备注' },
+      tax: { default: 1.5 },
+    },
+  });
+  const sign = routes.find(({ purpose }) => purpose === 'sign')!;
+  expect(api.paths[sign.path]?.post?.requestBody).toMatchObject({
+    content: {
+      'application/json': { schema: { properties: { quantity: expected } } },
+    },
+  });
+  const summary = api.components.schemas[`${name}Summary`];
+  expect(summary).toMatchObject({
+    additionalProperties: false,
+    properties: { quantity: expected },
+  });
+  expect(summary).not.toHaveProperty('properties.remarks');
+  const { validate } = compileSchema({
+    ...summary,
+    components: api.components,
+  });
+  const row = {
+    id: 'order',
+    quantity: 1,
+    _links: { self: { href: '/order' } },
+  };
+  expect(validate(row)).toBe(true);
+  expect(validate({ ...row, remarks: 'extra' })).toBe(false);
+});
