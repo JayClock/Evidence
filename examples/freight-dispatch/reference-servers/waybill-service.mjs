@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import {
   addHours,
@@ -9,6 +10,11 @@ import {
 } from '../../../tools/examples/http-fixture.mjs';
 
 export const workspace = 'examples/freight-dispatch';
+const stubs = JSON.parse(
+  readFileSync(new URL('stubs.json', import.meta.url), 'utf8'),
+);
+export const upstreamContexts = Object.keys(stubs);
+export const waybillRoot = new URL(stubs[upstreamContexts[0]]);
 export const day = 86_400_000;
 const rel = (key, href) => [`ev:${key}`, link(href)];
 const stepByKind = {
@@ -29,6 +35,8 @@ export function createWaybillService() {
   }
   const byPath = (path) => records.get(singleton.get(path) ?? path);
   return fixture(workspace, {
+    records,
+    contexts: upstreamContexts,
     lookup: byPath,
     extra(req, res, path, send) {
       const key =
@@ -168,5 +176,5 @@ export function createWaybillService() {
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href)
   console.log(
-    `waybill-service: ${await listen(createWaybillService(), Number(process.env.PORT ?? 8091))}`,
+    `waybill-service: ${await listen(createWaybillService(), Number(process.env.PORT ?? waybillRoot.port))}`,
   );

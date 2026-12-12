@@ -1,11 +1,11 @@
 import { execFile } from 'node:child_process';
 import { createHash, randomUUID } from 'node:crypto';
 import { once } from 'node:events';
-import { readFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
+import { httpSurface, sendProblem, serviceLink } from './hal-http.mjs';
 
 const root = fileURLToPath(new URL('../..', import.meta.url));
 const exec = promisify(execFile);
@@ -54,57 +54,36 @@ const send = (res, status, data, headers = {}, media = 'application/json') =>
 
 // Models supply route metadata, not responses. Callers implement state transitions
 // and computations independently of the acceptance suite.
-export function fixture(workspace, { post, lookup, extra, reset }) {
-  const read = (file) =>
-    JSON.parse(readFileSync(resolve(root, workspace, file), 'utf8'));
-  const release = (file) => read(`.evidence/delivery/release/${file}`);
-  const { slices } = read('.evidence/acceptance/index/manifest.json');
-  const allowed = new Map(
-    slices.flatMap(({ file }) => {
-      const { refs, runtime } = read(file);
-      return [
-        [refs.post.operation, runtime.allowedRoles],
-        ...(refs.get ? [[refs.get.operation, runtime.readAllowedRoles]] : []),
-      ];
-    }),
-  );
-  const entries = Object.entries(release('openapi.json').paths).map(
-    ([pattern, { $ref }]) => ({
-      unit: `.evidence/delivery/release/${$ref.slice(2)}`,
-      pattern,
-      match: new RegExp(`^${pattern.replace(/\{[^}]+\}/g, '([^/]+)')}$`),
-      operations: release($ref),
-    }),
-  );
+export function fixture(
+  workspace,
+  { post, lookup, extra, reset, records, contexts, children },
+) {
+  const surface = httpSurface(resolve(root, workspace), contexts);
   function forRole(data, role) {
     const links = Object.fromEntries(
       Object.entries(data._links).filter(([rel, value]) => {
         if (!/^ev:(request|confirm|propose|open|sign)-/.test(rel)) return true;
-        const route = entries.find(
-          ({ match, operations }) => operations.post && match.test(value.href),
-        );
-        return route && allowed.get(`${route.unit}#/post`)?.includes(role);
+        return surface.routeFor('POST', value.href)?.roles.includes(role);
       }),
     );
-    return { ...data, _links: links };
+    return { ...data, _links: surface.decorate(links) };
   }
   return createServer(async (req, res) => {
     try {
       const { pathname } = new URL(req.url, `http://${loopback}`);
-      if (pathname === '/' && req.method === 'HEAD')
-        return res.writeHead(204).end();
       if (pathname === '/__reset' && req.method === 'POST') {
         reset?.();
         return send(res, 200, { ok: true });
       }
       if (extra && (await extra(req, res, pathname, send))) return;
-      const method = req.method.toLowerCase();
-      const route = entries.find(
-        ({ match, operations }) => operations[method] && match.test(pathname),
-      );
-      if (!route) throw missing();
-      const operation = route.operations[method];
-      const args = pathname.match(route.match).slice(1).map(decodeURIComponent);
+      if (!surface.prepare(req, res)) return;
+      const method = req.method === 'HEAD' ? 'get' : req.method.toLowerCase();
+      const {
+        contract: operation,
+        roles,
+        match,
+      } = surface.routeFor(method, pathname);
+      const args = pathname.match(match).slice(1).map(decodeURIComponent);
       const now = addHours(
         req.headers['x-evidence-asof'] ?? new Date().toISOString(),
         0,
@@ -112,14 +91,25 @@ export function fixture(workspace, { post, lookup, extra, reset }) {
       const role = req.headers['x-evidence-role'];
       if (!role || !req.headers['x-evidence-actor'])
         throw new Rejected(401, 'auth.unauthenticated');
-      const roles = allowed.get(`${route.unit}#/${method}`);
+      if (pathname === '/') return surface.root(res, role);
+      const collection = method === 'get' && surface.collectionOf(pathname);
       if (roles?.length && !roles.includes(role))
         throw new Rejected(403, 'role.forbidden');
       if (method === 'get') {
-        const data = lookup(pathname, operation);
+        const data = collection
+          ? surface.page(
+              req,
+              (args.length
+                ? children(pathname, args)
+                : [...records]
+                    .filter(([href]) => href.startsWith(`${pathname}/`))
+                    .map(([, item]) => item)
+              ).map((item) => forRole(item, role)),
+            )
+          : lookup(pathname, operation);
         if (!data) throw missing();
         const headers = operation.responses[200].headers;
-        const representation = forRole(data, role);
+        const representation = collection ? data : forRole(data, role);
         const etag =
           headers.ETag &&
           `"${createHash('sha256').update(JSON.stringify(representation)).digest('hex')}"`;
@@ -128,10 +118,21 @@ export function fixture(workspace, { post, lookup, extra, reset }) {
           ...(headers.Vary && { Vary: headers.Vary.schema.example }),
           ...(etag && { ETag: etag }),
         };
-        if (etag && req.headers['if-none-match'] === etag)
-          return res.writeHead(304, cache).end();
+        if (
+          etag &&
+          req.headers['if-match'] &&
+          !['*', etag].includes(req.headers['if-match'])
+        )
+          return sendProblem(res, 412, 'request.preconditionFailed');
+        if (etag && ['*', etag].includes(req.headers['if-none-match']))
+          return res.writeHead(304, { ...cache, Link: serviceLink }).end();
         return send(res, 200, representation, cache, 'application/hal+json');
       }
+      if (
+        req.headers['content-type']?.split(';')[0].trim().toLowerCase() !==
+        'application/json'
+      )
+        throw new Rejected(400, 'request.malformed');
       const chunks = [];
       let bytes = 0;
       for await (const chunk of req) {
@@ -148,11 +149,26 @@ export function fixture(workspace, { post, lookup, extra, reset }) {
       if (!body || typeof body !== 'object' || Array.isArray(body))
         throw invalid();
       const schema = operation.requestBody.content['application/json'].schema;
-      if (
-        Object.keys(body).some((key) => !Object.hasOwn(schema.properties, key))
-      )
-        throw new Rejected(422, 'input.forbiddenField');
-      if (schema.required?.some((key) => body[key] == null)) throw invalid();
+      const forbidden = Object.keys(body).find(
+        (key) => !Object.hasOwn(schema.properties, key),
+      );
+      if (forbidden !== undefined)
+        return sendProblem(res, 422, 'input.forbiddenField', {
+          field: forbidden,
+        });
+      const absent = schema.required?.find((key) => body[key] == null);
+      if (absent)
+        return sendProblem(res, 422, 'input.invalid', { field: absent });
+      for (const [key, value] of Object.entries(body)) {
+        const property = schema.properties[key];
+        if (
+          property.type === 'integer' &&
+          (!Number.isSafeInteger(value) ||
+            value < property.minimum ||
+            value > property.maximum)
+        )
+          return sendProblem(res, 422, 'input.invalid', { field: key });
+      }
       const data = await post(operation.operationId, {
         args,
         path: pathname,
@@ -168,13 +184,12 @@ export function fixture(workspace, { post, lookup, extra, reset }) {
         'application/hal+json',
       );
     } catch (error) {
-      if (!(error instanceof Rejected)) console.error(error);
-      const code = error.code ?? 'internal.error';
-      return send(res, error.status ?? 500, {
-        error: code,
-        code,
-        message: error.message,
-      });
+      if (error instanceof Rejected || error.code === 'request.malformed')
+        return sendProblem(res, error.status, error.code, {
+          detail: error.message,
+        });
+      console.error(error);
+      return sendProblem(res, 500, 'internal.error');
     }
   });
 }

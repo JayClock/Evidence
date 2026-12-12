@@ -9,7 +9,9 @@ import {
   missing,
   requireWindow,
 } from '../../../tools/examples/http-fixture.mjs';
-import { workspace } from './waybill-service.mjs';
+import { workspace, waybillRoot } from './waybill-service.mjs';
+
+export const settlementContext = '9f3d2feb-1bfc-565e-b476-fe3ab2c1ab0f';
 
 export function createSettlementService(waybill) {
   const records = new Map();
@@ -21,12 +23,17 @@ export function createSettlementService(waybill) {
   }
   const lookup = (path) => records.get(singletons.get(path) ?? path);
   return fixture(workspace, {
+    records,
+    contexts: [settlementContext],
     lookup,
     async post(operation, { args: [contractId], body, now, path }) {
       if (operation === 'signContractFreightSettlement') {
         const { signoff_id } = body;
         const response = await fetch(
-          `${waybill}/cargo-signoff-confirmations/${encodeURIComponent(signoff_id)}/settlement-facts`,
+          new URL(
+            `/cargo-signoff-confirmations/${encodeURIComponent(signoff_id)}/settlement-facts`,
+            waybill,
+          ),
         );
         if (!response.ok) throw missing();
         const facts = await response.json();
@@ -119,5 +126,5 @@ export function createSettlementService(waybill) {
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href)
   console.log(
-    `settlement-service: ${await listen(createSettlementService(process.env.WAYBILL_URL ?? 'http://127.0.0.1:8091'), Number(process.env.PORT ?? 8092))}`,
+    `settlement-service: ${await listen(createSettlementService(process.env.WAYBILL_URL ?? waybillRoot), Number(process.env.PORT ?? 8092))}`,
   );
