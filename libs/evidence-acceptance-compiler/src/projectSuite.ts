@@ -158,6 +158,13 @@ export function projectAcceptanceTests(
     fields.push(match[3]!);
     invalidAttributes.set(ref, fields);
   }
+  const domainContexts = new Set(
+    model.entities
+      .filter(
+        (entity) => entity.category === 'context' && entity.kind === 'domain',
+      )
+      .map((entity) => entity.id),
+  );
   const candidates = buildDeliveryRoutes(model);
   const projection =
     delivery ??
@@ -357,7 +364,14 @@ export function projectAcceptanceTests(
     incompleteStories: storyReadiness.filter(
       (story) => !story.template && story.compiledPrefixLength === 0,
     ),
-    networkCoverage: networkCoverageOf(projection.network, flows),
+    networkCoverage: networkCoverageOf(
+      projection.network,
+      flows,
+      routes.filter(
+        (route) =>
+          domainContexts.has(route.contextRef) && route.method === 'GET',
+      ),
+    ),
   };
 }
 

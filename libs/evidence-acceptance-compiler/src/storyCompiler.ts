@@ -268,6 +268,44 @@ function projectStoryInternal(
     }
   }
   flow.domainSeeds = [...seeds.values()];
+  for (const seed of flow.domainSeeds) {
+    const route = seedRoutes.get(seed.entityRef);
+    if (!route || !seed.path) continue;
+    const consumer =
+      [...cases.values()].find(({ dependencies }) =>
+        ancestors(dependencies).includes(seed.ref),
+      ) ?? cases.values().next().value;
+    if (!consumer) continue;
+    const role = consumer.source.actorRef;
+    const step: AcceptanceStep = {
+      stepKind: 'domain_read',
+      ref: seed.ref,
+      route,
+      contextRef: route.contextRef,
+      navigation: { kind: 'entry', path: seed.path },
+      dependencies: seed.dependsOn,
+      asOf: consumer.source.asOf,
+      status: 200,
+      actingRoleRef: route.allowedPartyRoleRefs.includes(role)
+        ? role
+        : (route.allowedPartyRoleRefs[0] ?? role),
+      ...(route.requiresAuth === false && { omitAuth: true }),
+      requiredLinkRels: [],
+      responseSchemaRef: responseSchemaOf(route.entityKey),
+      inputs: {},
+      parameters: {},
+      captures: {},
+      assertions: Object.fromEntries(
+        Object.entries(seed.values).map(([key, value]) => [
+          fieldPath(key),
+          value,
+        ]),
+      ),
+    };
+    steps.set(seed.ref, step);
+    flow.steps.push(step);
+    if (seed.values.id !== undefined) capture(step, '$.id');
+  }
   const available = new Map<string, HypermediaGraph>();
   const pollRequirements = new Map<string, ReturnType<typeof requirementsOf>>();
   const bind = (
@@ -630,7 +668,7 @@ function projectStoryInternal(
           );
         }
       }
-      const producer = seed ?? steps.get(source.stepRef);
+      const producer = steps.get(source.stepRef) ?? seed;
       if (producer === undefined)
         compilerFail(
           ref,

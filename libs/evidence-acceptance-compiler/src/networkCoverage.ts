@@ -2,6 +2,7 @@ import {
   indexApiNetwork,
   type ApiNetwork,
   type ApiNetworkEdge,
+  type DeliveryRoute,
 } from '@evidence/api/delivery';
 import type {
   AcceptanceFlow,
@@ -15,8 +16,10 @@ const succeeded = ({ status }: AcceptanceStep) => status >= 200 && status < 300;
 export function networkCoverageOf(
   network: ApiNetwork,
   flows: readonly AcceptanceFlow[],
+  domainReads: readonly DeliveryRoute[] = [],
 ): NetworkCoverage {
   const { incoming, outgoing } = indexApiNetwork(network);
+  const visitedRoutes = new Set<string>();
   const covered = new Set<string>();
   const canonicalRoutes = (routeId: string) => [
     routeId,
@@ -29,6 +32,7 @@ export function networkCoverageOf(
     const byRef = new Map(flow.steps.map((step) => [step.ref, step]));
     for (const step of flow.steps) {
       if (!succeeded(step)) continue;
+      visitedRoutes.add(step.route.id);
       // A required link is checked on this exact response.
       for (const edge of outgoing.get(step.route.id) ?? []) {
         if (!edge.affordance) continue;
@@ -86,5 +90,21 @@ export function networkCoverageOf(
       uncovered,
     };
   };
-  return { transition: summarize('transition'), breach: summarize('breach') };
+  const total = domainReads.length;
+  const uncovered = domainReads
+    .filter(({ id }) => !visitedRoutes.has(id))
+    .map(({ id, contextRef, entityRef, responseShape }) => ({
+      id,
+      sourceId: contextRef,
+      targetId: entityRef,
+      rel: responseShape,
+    }));
+  const count = total - uncovered.length;
+  return {
+    ...(total && {
+      domainRead: { total, covered: count, ratio: count / total, uncovered },
+    }),
+    transition: summarize('transition'),
+    breach: summarize('breach'),
+  };
 }

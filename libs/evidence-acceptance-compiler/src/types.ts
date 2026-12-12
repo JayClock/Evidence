@@ -37,6 +37,7 @@ export interface AsyncPollSpec extends Readonly<HypermediaRequirements> {
 }
 
 export interface AcceptanceStep extends HypermediaRequirements {
+  stepKind?: 'domain_read';
   instanceLabel?: string;
   ref: string;
   contextRef: string;
@@ -155,6 +156,7 @@ interface NetworkLayerCoverage {
 }
 
 export interface NetworkCoverage {
+  readonly domainRead?: NetworkLayerCoverage;
   readonly transition: NetworkLayerCoverage;
   readonly breach: NetworkLayerCoverage;
 }
