@@ -264,7 +264,7 @@ function sliceDependencies(
     visited.add(ref);
     if (seedRefs.has(ref)) {
       dependsOnDomainSeeds = true;
-      return;
+      if (!seenSteps.get(ref)?.seedFallbackPath) return;
     }
     const prior = seenSteps.get(ref);
     if (!prior) return;
@@ -307,7 +307,7 @@ function sliceKeys(routes: ReadonlyMap<string, SuiteStep['route']>) {
   const counts = new Map<string, number>();
   const bases = new Map<string, string>();
   for (const [key, { method, path, operationId }] of routes) {
-    if (method !== 'POST') continue;
+    if (method === 'GET') continue;
     const slug = path
       .toLowerCase()
       .replace(/[^a-z0-9]+/g, '-')
@@ -318,7 +318,9 @@ function sliceKeys(routes: ReadonlyMap<string, SuiteStep['route']>) {
       /^[a-z0-9_][a-z0-9_.-]{0,99}$/i.test(operationId) &&
       !/[.]$/.test(operationId) &&
       !/^(?:con|prn|aux|nul|com[1-9]|lpt[1-9])(?:[.]|$)/i.test(operationId);
-    const base = safeId ? operationId : `post-${slug || 'root'}`;
+    const base = safeId
+      ? operationId
+      : `${method.toLowerCase()}-${slug || 'root'}`;
     bases.set(key, base);
     const folded = base.toLowerCase();
     counts.set(folded, (counts.get(folded) ?? 0) + 1);
@@ -443,7 +445,8 @@ function buildContractIndex(
       const { method, path } = step.route;
       const key = routeKey(step.route);
       seenSteps.set(step.ref, step);
-      if (method !== 'POST' || sliceByRoute.has(key)) continue;
+      if (method === 'GET' || step.expectedAllow || sliceByRoute.has(key))
+        continue;
 
       const sliceKey = keys.get(key)!;
       const prefixSteps = flow.steps.slice(0, index + 1);
@@ -517,7 +520,10 @@ function buildContractIndex(
           describeDerived(candidate),
         );
       }
+      const scope =
+        step.stepKind === 'domain_write' ? { scope: 'domain' as const } : {};
       const card = {
+        ...scope,
         sliceKey,
         tier: flow.tier,
         ...dependencies,
@@ -531,7 +537,10 @@ function buildContractIndex(
           asyncPoll: step.asyncPoll ?? null,
         },
         refs: {
-          post: post?.refs ?? null,
+          post: method === 'POST' ? (post?.refs ?? null) : null,
+          ...(step.stepKind === 'domain_write' && {
+            write: post?.refs ?? null,
+          }),
           get: get?.refs ?? null,
           rules,
           topology: delivery
@@ -565,6 +574,7 @@ function buildContractIndex(
       };
       const file = `index/slices/${sliceKey}.json`;
       const entry = {
+        ...scope,
         sliceKey,
         routeId: route?.id ?? null,
         method,
@@ -597,6 +607,78 @@ function buildContractIndex(
     }
   }
 
+  // Selected optional operations have a contract even without a rehearsal.
+  for (const route of routes) {
+    const key = routeKey(route);
+    if (!route.domainWrite || sliceByRoute.has(key)) continue;
+    const sliceKey = keys.get(key)!;
+    sliceByRoute.set(key, sliceKey);
+    const file = `index/slices/${sliceKey}.json`;
+    const write = operationOf(route);
+    const detail = canonicalGet(route);
+    const get = detail && operationOf(detail);
+    const common = {
+      scope: 'domain',
+      sliceKey,
+      dependsOn: [] as string[],
+      dependsOnDomainSeeds: false,
+      tier: null,
+    };
+    const card = {
+      ...common,
+      introducedIn: null,
+      refs: {
+        write: write?.refs ?? null,
+        post: route.method === 'POST' ? (write?.refs ?? null) : null,
+        get: get?.refs ?? null,
+      },
+      runtime: runtimeOf(route),
+      bruno: null,
+      navigation: { targetSlices: [], outgoingLinks: [] },
+    };
+    const entry = {
+      ...common,
+      routeId: route.id,
+      method: route.method,
+      path: route.path,
+      contextRef: route.contextRef,
+      digest: '',
+      file: `${indexPaths.acceptanceDir}/${file}`,
+    };
+    slices.push(entry);
+    pendingCards.push({
+      file,
+      card,
+      entry,
+      targets: [],
+      inputs: [write?.dependencies ?? [], get?.dependencies ?? []],
+    });
+  }
+  // A shorter business flow may have introduced a slice before a journey
+  // supplies its aggregate. Merge that dependency without changing the prefix.
+  for (const { flow } of authored) {
+    if (!flow.steps.some((step) => step.seedFallbackPath)) continue;
+    const byRef = new Map(flow.steps.map((step) => [step.ref, step]));
+    for (const step of flow.steps) {
+      if (step.stepKind) continue;
+      const slice = slices.find(
+        (entry) => entry.sliceKey === sliceByRoute.get(routeKey(step.route)),
+      );
+      if (!slice) continue;
+      for (const ref of step.dependencies) {
+        const read = byRef.get(ref);
+        if (!read?.seedFallbackPath) continue;
+        for (const id of read.dependencies) {
+          const upstream = byRef.get(id);
+          if (upstream?.stepKind !== 'domain_write') continue;
+          const target = sliceByRoute.get(routeKey(upstream.route));
+          if (target && !slice.dependsOn.includes(target))
+            slice.dependsOn.push(target);
+        }
+      }
+      slice.dependsOn.sort();
+    }
+  }
   const routesById = new Map(routes.map((route) => [route.id, route]));
   for (const { file, card, entry, targets, inputs } of pendingCards) {
     card.navigation.targetSlices = [
@@ -639,8 +721,7 @@ function buildContractIndex(
       'Tier commands require per-flow ledger isolation. If isolation is manual, run one generated flow folder at a time with --env test and reset the ledger before the next folder. A null command means no flows in that gate.',
     unexercisedPostRoutes: routes
       .filter(
-        (route) =>
-          route.method === 'POST' && !sliceByRoute.has(routeKey(route)),
+        (route) => route.method !== 'GET' && !sliceByRoute.has(routeKey(route)),
       )
       .map((route) => ({
         id: route.id,

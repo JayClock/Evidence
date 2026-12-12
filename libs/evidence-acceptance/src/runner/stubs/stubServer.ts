@@ -115,8 +115,9 @@ export async function startContractStubs(
         }
       };
       const errors = context.validation.errors ?? [];
+      const hasBody = route.method !== 'GET' && route.method !== 'DELETE';
       if (
-        (route.method === 'POST' && !json()) ||
+        (hasBody && !json()) ||
         errors.some(({ keyword }) => keyword === 'parse')
       )
         return problem(http, 400, 'request.malformed');
@@ -132,7 +133,7 @@ export async function startContractStubs(
       const role = req.header('x-evidence-role') ?? '';
       if (route.requiresAuth && !role)
         return problem(http, 401, 'auth.unauthenticated');
-      const body = route.method === 'POST' ? context.request.requestBody : {};
+      const body = hasBody ? context.request.requestBody : {};
       const candidates = flow.steps.filter(
         (step) =>
           step.contextRef === contextId &&
@@ -158,6 +159,7 @@ export async function startContractStubs(
             asOf,
             headers: {
               'x-evidence-role': role,
+              'x-evidence-actor': req.header('x-evidence-actor'),
               accept: req.header('accept'),
               'if-match': req.header('if-match'),
               'if-none-match': req.header('if-none-match'),
@@ -169,12 +171,20 @@ export async function startContractStubs(
               typeof expectedId === 'string' ? expectedId : undefined,
           }),
       );
-      if (step && response.status < 300 && response.headers.Location) {
+      if (
+        step &&
+        !route.domainWrite &&
+        response.status < 300 &&
+        response.headers.Location
+      ) {
         const created = runtime?.instances().at(-1);
         if (created) ids.set(step.ref, created.instanceId);
       }
-      return response.status === 304
-        ? http.body(null, 304, response.headers)
+      return response.status === 304 || response.status === 204
+        ? new Response(null, {
+            status: response.status,
+            headers: response.headers,
+          })
         : http.json(
             response.body,
             response.status as ContentfulStatusCode,
@@ -235,7 +245,7 @@ export async function startContractStubs(
         return c.json(source.document);
       if (
         pathname === '/' ||
-        !['GET', 'POST'].includes(c.req.method) ||
+        !['GET', 'POST', 'PATCH', 'PUT', 'DELETE'].includes(c.req.method) ||
         !contract.matchOperation({
           method: c.req.method,
           path: pathname,
@@ -244,7 +254,9 @@ export async function startContractStubs(
       ) {
         // A POST that failed OpenAPI routing must only probe for 404 vs 405.
         const response = scoped.get(contextId)!.handle({
-          method: c.req.method === 'POST' ? 'UNSUPPORTED' : c.req.method,
+          method: ['POST', 'PATCH', 'PUT', 'DELETE'].includes(c.req.method)
+            ? 'UNSUPPORTED'
+            : c.req.method,
           path: pathname + url.search,
           headers: c.req.header(),
         });
@@ -262,7 +274,9 @@ export async function startContractStubs(
           path: pathname + url.search,
           method: c.req.method,
           headers: c.req.header(),
-          ...(c.req.method === 'POST' && { body: await c.req.text() }),
+          ...(['POST', 'PUT', 'PATCH'].includes(c.req.method) && {
+            body: await c.req.text(),
+          }),
         },
         c,
         contextId,
@@ -296,7 +310,7 @@ export async function startContractStubs(
           r.path === step.route.path &&
           r.contextRef === step.contextRef,
       );
-      if (!route || route.method !== 'POST') return;
+      if (!route || route.domainWrite || route.method !== 'POST') return;
       const id =
         typeof field(value, 'id') === 'string'
           ? String(field(value, 'id'))

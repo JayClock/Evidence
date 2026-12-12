@@ -8,6 +8,34 @@ export function sliceFlow(
     typeof scope === 'string'
       ? (step: SuiteStep) => step.contextRef === scope
       : scope;
+  if (
+    flow.steps.some((step) => step.seedFallbackPath) &&
+    !flow.steps.some(
+      (step) => step.stepKind === 'domain_write' && includes(step),
+    )
+  ) {
+    const seeds = new Map(flow.domainSeeds.map((seed) => [seed.ref, seed]));
+    flow = {
+      ...flow,
+      steps: flow.steps
+        .filter(
+          (step) =>
+            step.stepKind !== 'domain_write' &&
+            step.stepKind !== 'aggregate_read',
+        )
+        .map((step) =>
+          step.seedFallbackPath
+            ? {
+                ...step,
+                navigation: { kind: 'entry', path: step.seedFallbackPath },
+                parameters: {},
+                dependencies: seeds.get(step.ref)!.dependsOn,
+                seedFallbackPath: undefined,
+              }
+            : step,
+        ),
+    };
+  }
   const steps = new Set<string>();
   const captures = new Map<string, string>();
   for (const step of flow.steps)

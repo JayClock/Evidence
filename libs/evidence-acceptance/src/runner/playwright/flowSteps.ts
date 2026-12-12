@@ -205,6 +205,14 @@ export function createFlowExecutor(
     } = {},
   ): Promise<HttpResponse> {
     const method = read ? 'GET' : step.route.method;
+    const hasBody = method !== 'GET' && method !== 'DELETE';
+    const match = step.staleIfMatch
+      ? '"stale"'
+      : step.ifMatchFrom
+        ? responses.get(step.ifMatchFrom)?.headers.get('etag')
+        : undefined;
+    if (step.ifMatchFrom && !match)
+      throw new Error(`Missing ETag from ${step.ifMatchFrom}`);
     if (options.interactive && !allowedAddress(url, step, read))
       throw new Error(
         'Navigation leaves the configured backend or does not match the modeled operation.',
@@ -229,6 +237,7 @@ export function createFlowExecutor(
       ? {
           ...(!step.omitAuth && {
             'x-evidence-role': step.actingRoleRef,
+            'x-evidence-actor': step.actorSlot ?? 'primary',
           }),
           'x-evidence-asof': options.asOf ?? clock,
         }
@@ -248,9 +257,10 @@ export function createFlowExecutor(
           step.route.idempotencyHeader && {
             [step.route.idempotencyHeader.name]: key ?? randomUUID(),
           }),
-        ...(method === 'POST' && { 'content-type': 'application/json' }),
+        ...(match && { 'If-Match': match }),
+        ...(hasBody && { 'content-type': 'application/json' }),
       },
-      ...(method === 'POST' && {
+      ...(hasBody && {
         body: JSON.stringify(bindEvidenceIds(inputs, evidenceIds)),
       }),
       isolated: step.omitAuth === true || step.actorSlot === 'foreign',
@@ -652,6 +662,26 @@ export function createFlowExecutor(
           );
         }
         validate(response, check, drift, { ...step, step });
+        if (
+          (step.stepKind === 'domain_write' ||
+            step.stepKind === 'aggregate_read') &&
+          step.status < 300
+        ) {
+          const etag = response.headers.get('etag');
+          check('strong aggregate ETag', true, /^"[^"\s]+"$/.test(etag ?? ''));
+          if (step.ifMatchFrom)
+            check(
+              'aggregate version advanced',
+              true,
+              etag !== responses.get(step.ifMatchFrom)?.headers.get('etag'),
+            );
+          if (step.status === 204)
+            check(
+              'empty delete response',
+              true,
+              response.body === undefined && !response.invalidJson,
+            );
+        }
         if (step.generatedId !== undefined && canContinue()) {
           const id = field(response.body, 'id');
           const location = locationOf(response);

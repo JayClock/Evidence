@@ -15,6 +15,13 @@ export function checks(
   ];
   const asserted = new Set<string>();
   const tests: string[] = [];
+  if (
+    (step.stepKind === 'domain_write' || step.stepKind === 'aggregate_read') &&
+    step.status < 300
+  )
+    tests.push(
+      'test("Strong aggregate version", function () { expect(res.getHeader("etag")).to.match(/^"[^" ]+"$/); });',
+    );
   if (step.expectedAllow)
     tests.push(
       'test("Allow lists available methods", function () {',

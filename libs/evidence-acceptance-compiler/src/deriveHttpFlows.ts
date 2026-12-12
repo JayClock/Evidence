@@ -166,9 +166,15 @@ export function deriveHttpFlows(
                 candidate.path === route.path,
             )
             .map((candidate) => candidate.method);
-          if (!methods.includes('POST'))
+          const disabled =
+            methods.length === 1
+              ? 'POST'
+              : (['PATCH', 'PUT', 'DELETE'] as const).find(
+                  (method) => !methods.includes(method),
+                );
+          if (disabled && !methods.includes(disabled))
             add('method.notAllowed', source, index, {
-              route: { ...route, method: 'POST' },
+              route: { ...route, method: disabled },
               status: 405,
               expectedAllow: methods,
               assertions: {

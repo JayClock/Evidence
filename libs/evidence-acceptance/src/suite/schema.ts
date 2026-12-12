@@ -83,6 +83,7 @@ const manifest = z.strictObject({
     networkCoverage: z
       .object({
         domainRead: networkLayerCoverage.optional(),
+        domainWrite: networkLayerCoverage.optional(),
         transition: networkLayerCoverage,
         breach: networkLayerCoverage,
       })
@@ -142,7 +143,12 @@ const manifest = z.strictObject({
             .array(
               z.strictObject({
                 ref: z.string().min(1),
-                stepKind: z.literal('domain_read').optional(),
+                stepKind: z
+                  .enum(['domain_read', 'aggregate_read', 'domain_write'])
+                  .optional(),
+                ifMatchFrom: name.optional(),
+                staleIfMatch: z.literal(true).optional(),
+                seedFallbackPath: entryPath.optional(),
                 expectedAllow: z.array(name).optional(),
                 instanceLabel: name.optional(),
                 contextRef: name,
@@ -150,7 +156,7 @@ const manifest = z.strictObject({
                 navigation,
                 dependencies: z.array(name),
                 route: z.object({
-                  method: z.enum(['GET', 'POST']),
+                  method: z.enum(['GET', 'POST', 'PATCH', 'PUT', 'DELETE']),
                   path: entryPath,
                   operationId: name.optional(),
                   requiresAuth: z.boolean().optional(),
@@ -315,7 +321,13 @@ export function parseSuite(text: string): SuiteProjection {
             modes.length ||
             step.route.requiresAuth !== true ||
             projection.execution.auth.scheme === 'none')) ||
+        (step.ifMatchFrom &&
+          (!step.dependencies.includes(step.ifMatchFrom) ||
+            step.stepKind !== 'domain_write')) ||
+        (step.staleIfMatch && (!step.ifMatchFrom || step.status !== 412)) ||
         (step.actorSlot === 'foreign' &&
+          step.stepKind !== 'domain_write' &&
+          step.stepKind !== 'aggregate_read' &&
           (step.route.requiresAuth !== true ||
             projection.execution.acceptance.ownership.mode !== 'strict' ||
             projection.execution.auth.scheme === 'none' ||

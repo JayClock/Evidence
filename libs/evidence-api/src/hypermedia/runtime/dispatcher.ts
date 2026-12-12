@@ -3,6 +3,7 @@ import fresh from 'fresh';
 import { TrieRouter } from 'hono/router/trie-router';
 import {
   buildRouteAddresses,
+  createAggregateRuntime,
   type FactInstance,
   type DispatchCommand,
   type CapabilityRef,
@@ -89,6 +90,7 @@ export function createHttpDispatcher({
   routes,
   hypermedia,
   runtime,
+  aggregates = createAggregateRuntime(document),
   policy = routes[0]?.hypermedia ??
     DEFAULT_WORKSPACE_CONFIG.delivery.hypermedia,
 }: {
@@ -96,6 +98,7 @@ export function createHttpDispatcher({
   routes: readonly DeliveryRoute[];
   hypermedia: HypermediaGraph;
   runtime: FulfillmentRuntime;
+  aggregates?: ReturnType<typeof createAggregateRuntime>;
   policy?: HypermediaPolicy;
 }) {
   const domainContexts = new Set(
@@ -190,6 +193,89 @@ export function createHttpDispatcher({
     const allowed = allowedCallerRoleRefs(route);
     if (allowed.length && (!role || !allowed.includes(role)))
       return fail(403, 'role.forbidden');
+    if (
+      route.domainWrite ||
+      (domainContexts.has(route.contextRef) &&
+        route.method === 'GET' &&
+        route.responseShape === 'item')
+    ) {
+      const operation =
+        route.method === 'GET'
+          ? 'read'
+          : route.method === 'POST'
+            ? 'create'
+            : route.method === 'PUT'
+              ? 'replace'
+              : route.method === 'PATCH'
+                ? 'update'
+                : 'delete';
+      let address: string[];
+      try {
+        address = parameterNames.map((name) =>
+          decodeURIComponent(String(parameters[name])),
+        );
+      } catch {
+        return fail(422, 'input.invalid');
+      }
+      if (request.inputError) return fail(422, request.inputError);
+      if (
+        route.domainWrite &&
+        route.method !== 'DELETE' &&
+        !requestSchema(route).safeParse(request.body).success
+      ) {
+        const extra = Object.keys(request.body ?? {}).find(
+          (key) => !route.fields.some((field) => field.name === key),
+        );
+        return fail(422, extra ? 'input.forbiddenField' : 'input.invalid');
+      }
+      const result = aggregates.execute({
+        operation,
+        entityRef: route.entityRef,
+        address,
+        actingRoleRef: role ?? '',
+        actor: requestHeaders['x-evidence-actor'] ?? '',
+        ifMatch: requestHeaders['if-match'],
+        values: (request.body ?? {}) as Record<string, unknown>,
+      });
+      if (result.ok) {
+        const path = request.path.split('?')[0]!;
+        const self =
+          result.status === 201 && route.shape === 'collection'
+            ? `${path}/${encodeURIComponent(result.id)}`
+            : path;
+        const headers: Record<string, string> = {
+          etag: result.etag,
+          'cache-control': route.cacheContract?.cacheControl ?? 'no-store',
+        };
+        if (route.cacheContract?.vary.length)
+          headers.vary = route.cacheContract.vary.join(', ');
+        if (operation === 'read') {
+          if (
+            requestHeaders['if-match'] &&
+            !['*', result.etag].includes(requestHeaders['if-match'])
+          )
+            return fail(412, 'request.preconditionFailed');
+          if (fresh(requestHeaders, { etag: result.etag }))
+            return { status: 304, headers, body: {} };
+        }
+        if (result.status === 204) return { status: 204, headers, body: {} };
+        headers['content-type'] = HAL_MEDIA_TYPE;
+        if (result.status === 201) headers.Location = self;
+        return {
+          status: result.status,
+          headers,
+          body: { ...result.values, _links: halSelf(self, policy) },
+        };
+      }
+      if (route.domainWrite || result.status !== 404)
+        return fail(
+          result.status,
+          result.code,
+          undefined,
+          result.failedRuleRef,
+        );
+      // A business-only run reads the immutable fixture store below.
+    }
     if (route.method === 'POST') {
       const parsed = requestSchema(route).safeParse(
         request.body === undefined ? {} : request.body,
@@ -534,10 +620,12 @@ export function createHttpDispatcher({
     const path = request.path.split('?')[0]!;
     const root = policy.exposeApiRoot && path === apiRootRoute.path;
     const get = path.startsWith('/') && router.match('GET', path)[0][0];
-    const post = path.startsWith('/') && router.match('POST', path)[0][0];
+    const writes = ['POST', 'PATCH', 'PUT', 'DELETE'].filter(
+      (verb) => path.startsWith('/') && router.match(verb, path)[0][0],
+    );
     const methods = [
       ...(get || root ? ['GET', 'HEAD'] : []),
-      ...(post ? ['POST'] : []),
+      ...writes,
       'OPTIONS',
     ];
     const headers = Object.fromEntries(
@@ -556,7 +644,9 @@ export function createHttpDispatcher({
             : dispatch(
                 request,
                 headers,
-                (method === 'POST' ? post : get) || undefined,
+                writes.includes(method)
+                  ? router.match(method, path)[0][0]
+                  : get || undefined,
                 root,
               );
     if (response.status >= 400) response.body.instance = path;

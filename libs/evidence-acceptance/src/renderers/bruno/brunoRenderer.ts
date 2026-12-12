@@ -171,6 +171,7 @@ export function renderBruno(
       ...(omitted.length && { docs: omitted.join('\n') }),
     });
     // Bru runtime variables are collection-wide; every flow owns a unique namespace.
+    const versions = new Map<string, string>();
     const variables = new Map<string, string>();
     const evidenceIds = new Map<string, string>();
     const seedValues = new Map<string, unknown>(
@@ -303,6 +304,20 @@ export function renderBruno(
       });
       if (flow.steps[stepIndex + 1]?.conditionalGet)
         captures.push(pair('conditional_etag', 'res.getHeader("etag")'));
+      if (
+        (step.stepKind === 'domain_write' ||
+          step.stepKind === 'aggregate_read') &&
+        step.status < 300
+      ) {
+        const version = `etag_${flowIndex + 1}_${stepIndex + 1}`;
+        versions.set(step.ref, version);
+        captures.push(pair(version, 'res.getHeader("etag")'));
+      }
+      const match = step.staleIfMatch
+        ? '"stale"'
+        : step.ifMatchFrom
+          ? `{{${versions.get(step.ifMatchFrom) ?? unsupported(step.ref, 'missing upstream ETag')}}}`
+          : undefined;
       const linkCaptures = outgoing.get(step.ref);
       if (linkCaptures) {
         captures.push(pair(addressOf.get(step.ref)!, 'req.getUrl()'));
@@ -320,6 +335,7 @@ export function renderBruno(
         assertionIds.set(step.generatedId, 'res.body?.id');
       }
       const isGet = step.route.method === 'GET';
+      const hasBody = !isGet && step.route.method !== 'DELETE';
       const identityHeaders = [];
       if (
         !step.omitAuth &&
@@ -354,7 +370,7 @@ export function renderBruno(
         options.delivery &&
         collection?.collectionRel &&
         flow.origin === 'authored' &&
-        !isGet &&
+        step.route.method === 'POST' &&
         step.status < 300 &&
         !checkedCollections.has(collection.path) &&
         (!allowedCallerRoleRefs(collection).length ||
@@ -424,12 +440,13 @@ export function renderBruno(
         http: {
           method: step.route.method.toLowerCase(),
           url: `{{host}}${route}`,
-          body: isGet ? 'none' : 'json',
+          body: hasBody ? 'json' : 'none',
           auth: 'none',
         },
         headers: [
           pair('Accept', `${mediaType}, ${PROBLEM_MEDIA_TYPE}`),
           pair('Content-Type', 'application/json'),
+          ...(match ? [pair('If-Match', match)] : []),
           ...(step.conditionalGet
             ? [pair('If-None-Match', '{{conditional_etag}}')]
             : []),
@@ -439,7 +456,7 @@ export function renderBruno(
           ...identityHeaders,
           ...(clockHeader && clock ? [pair(clockHeader, `{{${clock}}}`)] : []),
         ],
-        ...(!isGet && { body: { json: literal(step.inputs, step.ref, 2) } }),
+        ...(hasBody && { body: { json: literal(step.inputs, step.ref, 2) } }),
         ...(script.length && { script: { req: script.join('\n') } }),
         ...(captures.length && { vars: { res: captures } }),
         ...checks(
