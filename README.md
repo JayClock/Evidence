@@ -36,12 +36,12 @@
 
 前端 Design-to-Code 工具（如 Pencil）通过底层 UI DSL 打通设计稿与像素级代码还原；Evidence 将这套「核心契约驱动 + 可视化共创 + 闭环验收」的工程思路映射到业务逻辑与后端架构：
 
-| 闭环阶段                    | 前端 Design-to-Code（如 Pencil）               | Evidence（业务与后端架构）                                                                                                           |
-| --------------------------- | ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| **1. 底层核心协议**         | 底层 `.pen` UI DSL 契约规范                    | 底层 **Schema 核心协议**：严格定义记录哪些核心凭证、跨单据引用链与 CEL 计算规则                                                      |
-| **2. 可视化导览与 AI 共创** | 画布按 DSL 渲染；AI 修改 DSL 间接调整设计稿    | **React Flow** 确定性渲染业务全景导览，人类通过空间选区与对话开展 AI 建模与问答（不手改底层 JSON）                                   |
-| **3. 下游工程契约**         | 基于 DSL 生成前端 UI 代码                      | 投影为零私有扩展的标准 **OpenAPI 3.1**（可供前后端生态工具衍生类型定义与 Mock 数据；内建生成见 [路线图](ROADMAP.md)）                |
-| **4. 端到端验证闭环**       | 用视觉模型对比截图与设计稿，迭代修到像素级还原 | 编译为黑盒 **HTTP 验收流水线**（借鉴 Hurl 声明式验证思路，内置 `evidence test` 与自动生成的 Bruno 与 Arazzo 产物），驱动实现迭代校准 |
+| 闭环阶段                    | 前端 Design-to-Code（如 Pencil）               | Evidence（业务与后端架构）                                                                                                 |
+| --------------------------- | ---------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| **1. 底层核心协议**         | 底层 `.pen` UI DSL 契约规范                    | 底层 **Schema 核心协议**：严格定义记录哪些核心凭证、跨单据引用链与 CEL 计算规则                                            |
+| **2. 可视化导览与 AI 共创** | 画布按 DSL 渲染；AI 修改 DSL 间接调整设计稿    | **React Flow** 确定性渲染业务全景导览，人类通过空间选区与对话开展 AI 建模与问答（不手改底层 JSON）                         |
+| **3. 下游工程契约**         | 基于 DSL 生成前端 UI 代码                      | 投影为零私有扩展的标准 **OpenAPI 3.1**（可供前后端生态工具衍生类型定义与 Mock 数据；内建生成见 [路线图](ROADMAP.md)）      |
+| **4. 端到端验证闭环**       | 用视觉模型对比截图与设计稿，迭代修到像素级还原 | 编译为黑盒 **HTTP 验收流水线**（借鉴 Hurl 声明式验证思路，内置 `evidence test` 与自动生成的 Bruno 集合），驱动实现迭代校准 |
 
 ## 为什么选择 Evidence？
 
@@ -77,7 +77,7 @@ flowchart LR
 - **AI 原生工作台与受控算子**：支持内置 Pi（云端模型或无 Key 本地 Ollama 等 OpenAI 兼容端点）、本地 ACP CLI（`claude-agent-acp`、`codex-acp`、`opencode acp`），以及 Cursor / Claude Desktop 通过 `--mcp-stdio` 连接当前选区。所有写入均为原子补丁，支持逐轮审阅与撤销。[配置 AI 与 MCP](https://jayclock.github.io/Evidence/how-to/ai-and-mcp)
 - **故事回放与 What-If 异常推演**：离线重放带业务时钟和旁白（`narration`）的领域故事；在任意履约请求处推演 5 类本地异常假设（到期未交 / 超时确认 / 量额不足 / 结果不达标 / 缺少佐证），直观查看被冻结的下游步骤并与 AI 续写补救分支。[故事与异常推演](https://jayclock.github.io/Evidence/how-to/story-and-whatif)
 - **CEL 派生与能力输出纪律**：通过 Google CEL 或边界角色 `capability-output` 声明金额、期限、数量和状态规则；模型投影自动将派生与能力输出字段移出接口入参，自动派生 HTTP 422 / 409 与能力错误负向校验，并支持在规则上声明 `counterexamples` 反例。[锁定派生与能力输出](https://jayclock.github.io/Evidence/how-to/cel-derivation)
-- **OpenAPI 3.1 投影、切片索引与双门禁验收**：导出零私有扩展的 HAL-only OpenAPI 3.1 单点契约（`application/hal+json`，可直接对接 `openapi-typescript`、`orval`、Prism 等工具），同时自动生成 `.evidence/INDEX.md`、`AGENTS.md` 受管区块、端点切片卡（`index/slices/*.json`）、Bruno 集合与 Arazzo 1.1 工作流（支持 `evidence export --watch` 与桌面端自动同步）。通过 `evidence test`（配合 `EVIDENCE_ACCEPTANCE_AUTH_PROFILES` / `--auth-profiles`）运行 `regression` 与 `dod` 黑盒门禁及 `--stub-map` 分服务测试，并用固定版本 `oasdiff` 检查契约兼容性；在桌面端按 `Shift+D` 还可切入工程视角，直接对「正向联调 / 负向用例 / 契约」做原位链式联调。 [AI Coding 工作流](https://jayclock.github.io/Evidence/how-to/ai-coding-workflow) · [接入 CI 门禁](https://jayclock.github.io/Evidence/how-to/ci-gates)
+- **OpenAPI 3.1 投影、切片索引与双门禁验收**：导出零私有扩展的 HAL-only OpenAPI 3.1 单点契约（`application/hal+json`，可直接对接 `openapi-typescript`、`orval`、Prism 等工具），同时自动生成 `.evidence/INDEX.md`、`AGENTS.md` 受管区块、端点切片卡（`index/slices/*.json`）、Bruno 集合（支持 `evidence export --watch` 与桌面端自动同步）。通过 `evidence test`（配合 `EVIDENCE_ACCEPTANCE_AUTH_PROFILES` / `--auth-profiles`）运行 `regression` 与 `dod` 黑盒门禁及 `--stub-map` 分服务测试，并用固定版本 `oasdiff` 检查契约兼容性；在桌面端按 `Shift+D` 还可切入工程视角，直接对「正向联调 / 负向用例 / 契约」做原位链式联调。 [AI Coding 工作流](https://jayclock.github.io/Evidence/how-to/ai-coding-workflow) · [接入 CI 门禁](https://jayclock.github.io/Evidence/how-to/ci-gates)
 - **可选 OTLP / Langfuse 观测与 Promptfoo 评测**：默认关闭遥测，支持按 `gen_ai.conversation.id` 与 `evidence.turn.id` 追踪内置 Pi 用量和工具轨迹，将审阅撤回、撤销、覆盖等隐式反馈回流至 Promptfoo 评测套件。[可观测性说明](https://jayclock.github.io/Evidence/how-to/observability)
 
 ---

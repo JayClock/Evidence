@@ -1029,9 +1029,7 @@ describe('EditorScreen', () => {
     );
     fireEvent.click(canvas.getByRole('button', { name: '▶ 运行' }));
     expect(screen.getByRole('button', { name: '工程图例' })).toBeVisible();
-    expect(
-      screen.queryByRole('button', { name: /导出 (?:\.bru|Arazzo)/ }),
-    ).toBeNull();
+    expect(screen.queryByRole('button', { name: /导出 \.bru/ })).toBeNull();
     const drawer = within(screen.getByRole('region', { name: '链式联调' }));
     expect(await drawer.findByText('201 · 5 ms')).toBeVisible();
     expect(drawer.getByRole('tabpanel', { name: '响应体' })).toHaveTextContent(

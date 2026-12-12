@@ -83,7 +83,7 @@ pnpm evidence export --workspace examples/commodity-rfp --verify
 | `--github` / `--no-github` / `--github-only` | 启用或跳过受管工作流。`--github-only` 仅生成或校验工作流。                                                 |
 | `--watch`                                    | 持续自动同步草稿、发布契约与完整验收产物，使用工作区设置；不可与其他导出范围、配置覆盖或 `--verify` 组合。 |
 
-验收产物始终包含原生验收清单、Bruno 集合与契约索引、Arazzo 1.1 工作流。自动同步遇到无效模型或外部修改时保留上一版发布内容。从 `.evidence/INDEX.md` 按需查阅，通过 `.evidence/acceptance/index/manifest.json` 定位单个端点卡片，验收失败时再查看 `.evidence/acceptance/index/triage.json`。索引记录依赖和 Bruno 命令，不规定实现顺序。旧工作区请移除 `delivery.bruno` 配置并审查本地修改，再运行一次 `evidence export` 迁移全量产物；自动同步不覆盖缺少完整摘要的旧目录。
+验收产物始终包含原生验收清单、Bruno 集合与契约索引。自动同步遇到无效模型或外部修改时保留上一版发布内容。从 `.evidence/INDEX.md` 按需查阅，通过 `.evidence/acceptance/index/manifest.json` 定位单个端点卡片，验收失败时再查看 `.evidence/acceptance/index/triage.json`。索引记录依赖和 Bruno 命令，不规定实现顺序。旧工作区请移除 `delivery.bruno` 配置并审查本地修改，再运行一次 `evidence export` 迁移全量产物；自动同步不覆盖缺少完整摘要的旧目录。
 
 导出会在需要时创建 `AGENTS.md`，仅当 `CLAUDE.md` 已存在时同步其中的区块。`--verify` 只比较这两个文件中的受管区块；`--no-agents-md` 不影响对 `.evidence/INDEX.md` 的校验。
 

@@ -113,7 +113,6 @@ it('replaces a complete generated suite, but preserves edits and blocks the corr
   const hooks = { guardExternalEdits: true };
   for (const name of [
     'evidence-acceptance.json',
-    'evidence.arazzo.json',
     'collection.bru',
     'index/manifest.json',
   ]) {

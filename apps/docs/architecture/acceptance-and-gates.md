@@ -44,11 +44,11 @@ import { withBase } from 'vitepress'
 
 ## 2. 输入与输出边界
 
-| 维度           | 说明                                                                                                                                                                                                                          |
-| :------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **输入**       | 已校验的 `DomainModelDocument`、投影后的 `DeliveryRoute[]` 与 OpenAPI 3.1 规格、测试目标服务地址 `--target <url>`（以及可选基线工作区 `--baseline-workspace`、Stub 映射 `--stub-map`）。                                      |
-| **输出**       | `.evidence/acceptance/evidence-acceptance.json` 清单、Bruno `.bru` 调试集合与索引、Arazzo 1.1 工作流、受管 `.github/workflows/evidence-*.yml`、以及 Regression/DoD 验收报告（JSON / Markdown / JUnit）与 `oasdiff` 差异报告。 |
-| **核心不变量** | 交付流水线先校验 OpenAPI 3.1 并渲染全部输出，再原子替换输出目录。Playwright API 执行器不运行 Bruno 脚本，响应漂移默认阻断通过。                                                                                               |
+| 维度           | 说明                                                                                                                                                                                                       |
+| :------------- | :--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **输入**       | 已校验的 `DomainModelDocument`、投影后的 `DeliveryRoute[]` 与 OpenAPI 3.1 规格、测试目标服务地址 `--target <url>`（以及可选基线工作区 `--baseline-workspace`、Stub 映射 `--stub-map`）。                   |
+| **输出**       | `.evidence/acceptance/evidence-acceptance.json` 清单、Bruno `.bru` 调试集合与索引、受管 `.github/workflows/evidence-*.yml`、以及 Regression/DoD 验收报告（JSON / Markdown / JUnit）与 `oasdiff` 差异报告。 |
+| **核心不变量** | 交付流水线先校验 OpenAPI 3.1 并渲染全部输出，再原子替换输出目录。Playwright API 执行器不运行 Bruno 脚本，响应漂移默认阻断通过。                                                                            |
 
 ---
 

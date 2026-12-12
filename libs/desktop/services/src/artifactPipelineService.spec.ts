@@ -88,9 +88,6 @@ it('writes API and acceptance outputs from the same persisted revision, blocks b
     }),
   );
   const previous = await readFile(manifest);
-  const arazzo = path.join(workspace.acceptance, 'evidence.arazzo.json');
-  const previousArazzo = await readFile(arazzo, 'utf8');
-  expect(JSON.parse(previousArazzo).arazzo).toBe('1.1.0');
   expect(
     await readFile(path.join(workspace.acceptance, 'collection.bru'), 'utf8'),
   ).not.toBe('');
@@ -126,7 +123,6 @@ it('writes API and acceptance outputs from the same persisted revision, blocks b
     }),
   );
   expect(await readFile(manifest)).toEqual(previous);
-  expect(await readFile(arazzo, 'utf8')).toBe(previousArazzo);
   expect(
     JSON.parse(
       await readFile(

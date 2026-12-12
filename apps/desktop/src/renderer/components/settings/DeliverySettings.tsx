@@ -65,7 +65,7 @@ export function DeliverySettings({
     <>
       <SettingsSection
         title="交付产物与协议"
-        description="模型变更时自动同步 OpenAPI 契约、原生验收清单、Bruno 集合与契约索引，以及 Arazzo 工作流。"
+        description="模型变更时自动同步 OpenAPI 契约、原生验收清单、Bruno 集合与契约索引和输出摘要。"
         file=".evidence/config.json"
       />
       {breaking && (

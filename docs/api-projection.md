@@ -35,9 +35,7 @@ for API compatibility. Run each affected slice's `bruno.prefixCommand` and
 selected generated artifacts, and compares only the managed sections of the
 agent files. Re-export to replace older collections and remove retired files
 reported as `EXTRA`. Bruno and the contract index are always generated alongside
-`evidence-acceptance.json` and `evidence.arazzo.json`, whose source is
-`../delivery/release/openapi.json`. Arazzo captures every compiled flow; dynamic
-HAL navigation and native-only checks are described in Evidence extensions.
+`evidence-acceptance.json`. Multi-request assertions run in the native suite.
 Remove `delivery.bruno` from old configurations and discard the retired CLI flags.
 Review any hand-edited artifacts and run `evidence export` once to regenerate
 the tree with `evidence-output-digests.json` before enabling autosync.

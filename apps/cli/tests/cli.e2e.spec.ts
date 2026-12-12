@@ -63,7 +63,6 @@ it('watches saved model and settings changes, preserving the last valid release 
   const originalRule = readFileSync(rule, 'utf8');
   const release = path.join(workspace.release, 'openapi.json');
   const manifest = path.join(workspace.acceptance, 'evidence-acceptance.json');
-  const arazzo = path.join(workspace.acceptance, 'evidence.arazzo.json');
   const index = path.join(workspace.acceptance, 'index/manifest.json');
   const child = spawn(process.execPath, [cli, 'export', '--watch'], {
     cwd: root,
@@ -96,12 +95,11 @@ it('watches saved model and settings changes, preserving the last valid release 
         )!,
     );
     const snapshot = () =>
-      [release, manifest, arazzo, bruno, index].map((file) =>
+      [release, manifest, bruno, index].map((file) =>
         readFileSync(file, 'utf8'),
       );
     const previous = snapshot();
-    expect(previous[2]).toContain('"arazzo": "1.1.0"');
-    expect(previous[4]).toContain('"asOf": "x-evidence-asof"');
+    expect(previous[3]).toContain('"asOf": "x-evidence-asof"');
 
     output = '';
     writeAtomic(
@@ -135,11 +133,11 @@ it('watches saved model and settings changes, preserving the last valid release 
     await expect
       .poll(() => readFileSync(index, 'utf8'), { timeout })
       .toContain('x-test-clock');
-    for (const file of [manifest, arazzo, bruno])
+    for (const file of [manifest, bruno])
       expect(readFileSync(file, 'utf8')).toContain('x-test-clock');
 
     output = '';
-    writeFileSync(arazzo, 'local changes');
+    writeFileSync(bruno, 'local changes');
     const beforeConflict = snapshot();
     writeAtomic(
       workspace.config,

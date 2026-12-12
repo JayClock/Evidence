@@ -59,4 +59,4 @@ covers:
 - **传输安全**：桌面只监听 `127.0.0.1` 并要求每次启动生成的 Bearer 令牌。Streamable HTTP 客户端可直连；仅支持 stdio 的客户端使用 `headless.js --mcp-stdio` 转发。ACP 令牌仅能访问所属编辑窗口。
 - **只通过类型化算子写入**：不要直接编辑 `.evidence/model/*.json`，也不要提交 JSON Patch 写入。主进程核对模型快照后执行算子，生成可审阅、可撤销的补丁。`get_api_diff` 的 `proposedPatches` 仍可只读试算，不会修改模型。
 - **非幂等写入重试原则**：写算子带有 `destructiveHint: true` 与 `idempotentHint: false` 标记；如果调用超时，应先调用 `get_domain_model` 读取当前状态，确认是否已落入事务后再决定下一步操作。
-- **预览工具不写入交付物**：`get_api_diff` 与 `preview_openapi_contract` 仅用于预览与诊断；桌面保存与 `evidence export --watch` 自动同步发布契约及验收文件（原生清单、Bruno 集合与索引、Arazzo），也可运行 `pnpm evidence export`，再对运行中的后端执行 `pnpm evidence test`。
+- **预览工具不写入交付物**：`get_api_diff` 与 `preview_openapi_contract` 仅用于预览与诊断；桌面保存与 `evidence export --watch` 自动同步发布契约及验收文件（原生清单、Bruno 集合与索引），也可运行 `pnpm evidence export`，再对运行中的后端执行 `pnpm evidence test`。

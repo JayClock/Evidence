@@ -1,7 +1,6 @@
 import type { SuiteProjection } from '@evidence/acceptance-compiler';
 import { parseSuite, suiteManifest } from '../suite/schema.js';
 import { compactCanonicalJson } from '@evidence/schema';
-import { renderArazzo } from './arazzo.js';
 import { renderBruno } from './bruno/brunoRenderer.js';
 import {
   renderBrunoContractIndex,
@@ -11,10 +10,8 @@ import {
 export function renderAcceptanceSuite(
   projection: SuiteProjection,
   {
-    sourceUrl = '../delivery/release/openapi.json',
     indexContext,
   }: {
-    readonly sourceUrl?: string;
     readonly indexContext?: BrunoIndexContext;
   } = {},
 ): Record<string, string> {
@@ -86,6 +83,5 @@ export function renderAcceptanceSuite(
     ...brunoFiles,
     ...renderBrunoContractIndex(brunoProjection, indexContext, brunoFiles),
     [suiteManifest]: `${JSON.stringify(JSON.parse(text), null, 2)}\n`,
-    'evidence.arazzo.json': renderArazzo(parsed, sourceUrl),
   };
 }

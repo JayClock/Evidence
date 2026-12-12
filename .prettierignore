@@ -22,7 +22,6 @@ pnpm-lock.yaml
 **/.evidence/acceptance/30-derived-neg/
 **/.evidence/acceptance/evidence-acceptance.json
 **/.evidence/acceptance/evidence-output-digests.json
-**/.evidence/acceptance/evidence.arazzo.json
 **/.evidence/acceptance/index/
 **/.evidence/INDEX.md
 **/.evidence/stories/story.md

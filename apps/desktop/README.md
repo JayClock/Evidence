@@ -98,9 +98,8 @@ the local installer, version preview and GitHub release commands.
   Transport checks such as ownership, idempotency and caching should be verified
   against the real test backend.
 - Saved model changes automatically synchronize the OpenAPI release and the complete acceptance
-  suite under `.evidence/acceptance/`, including native, Bruno, contract index
-  and Arazzo 1.1 files. Arazzo references the released OpenAPI document;
-  Evidence-specific navigation and checks are described in `x-evidence-*` fields.
+  suite under `.evidence/acceptance/`, including the native manifest, Bruno collection,
+  contract index and output digests.
   Review local edits and run `evidence export` once to upgrade older generated
   trees before autosync can replace them.
 - In the business view of a flow, double-click or Alt+click a step node, press

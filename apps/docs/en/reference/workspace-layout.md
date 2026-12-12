@@ -37,7 +37,6 @@ my-business-project/
 │   │   └── release/                    # Released contracts & topology (commit to Git)
 │   ├── acceptance/
 │   │   ├── evidence-acceptance.json    # Compiled HTTP acceptance manifest (commit to Git)
-│   │   ├── evidence.arazzo.json        # Arazzo 1.1 workflow
 │   │   ├── evidence-output-digests.json # Complete output digests for safe autosync
 │   │   ├── bruno.json / *.bru          # Bruno collection
 │   │   └── index/                      # Bruno contract index

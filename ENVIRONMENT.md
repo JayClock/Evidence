@@ -57,8 +57,8 @@ pnpm evidence diff ./baseline-workspace ./target-workspace --format markdown
 ```
 
 `export` writes the OpenAPI contract under `.evidence/delivery/release/`,
-the native HTTP acceptance manifest, Bruno collection and contract index, and
-Arazzo 1.1 workflow under `.evidence/acceptance/`, and three managed workflows
+the native HTTP acceptance manifest, Bruno collection and contract index
+under `.evidence/acceptance/`, and three managed workflows
 under `.github/workflows/`. Commit these outputs with the model.
 Desktop saves and `export --watch` synchronize the draft, release and acceptance
 trees from valid saved inputs. They preserve previous releases when blocked and

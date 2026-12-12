@@ -44,11 +44,11 @@ Three packages take a validated model and its projected contract from in-memory 
 
 ## 2. Input & Output Contract
 
-| Boundary       | Details                                                                                                                                                                                                                         |
-| :------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **Inputs**     | Validated `DomainModelDocument`, projected `DeliveryRoute[]` and OpenAPI 3.1 spec, `--target <url>` test service base URL (plus optional `--baseline-workspace` and `--stub-map`).                                              |
-| **Outputs**    | `.evidence/acceptance/evidence-acceptance.json`, Bruno `.bru` debugging files and index, Arazzo 1.1 workflows, managed `.github/workflows/evidence-*.yml`, Regression/DoD reports (JSON/Markdown/JUnit), and `oasdiff` reports. |
-| **Invariants** | The delivery pipeline validates OpenAPI 3.1 and renders all output before atomically replacing output directories. The Playwright API runner does not execute Bruno scripts and fails on response drift by default.             |
+| Boundary       | Details                                                                                                                                                                                                             |
+| :------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Inputs**     | Validated `DomainModelDocument`, projected `DeliveryRoute[]` and OpenAPI 3.1 spec, `--target <url>` test service base URL (plus optional `--baseline-workspace` and `--stub-map`).                                  |
+| **Outputs**    | `.evidence/acceptance/evidence-acceptance.json`, Bruno `.bru` debugging files and index, managed `.github/workflows/evidence-*.yml`, Regression/DoD reports (JSON/Markdown/JUnit), and `oasdiff` reports.           |
+| **Invariants** | The delivery pipeline validates OpenAPI 3.1 and renders all output before atomically replacing output directories. The Playwright API runner does not execute Bruno scripts and fails on response drift by default. |
 
 ---
 

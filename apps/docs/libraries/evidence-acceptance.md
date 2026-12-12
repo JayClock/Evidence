@@ -20,7 +20,7 @@ covers:
 
 # `evidence-acceptance` 黑盒验收与契约比对库
 
-仅供 Node 使用的 `@evidence/acceptance` 负责序列化 HTTP 验收清单、Bruno 集合及 Arazzo 1.1 工作流、用 Playwright API 执行黑盒门禁，以及调用原生 `oasdiff` 比对契约。包标签为 `layer:orchestration`、`platform:node`、`scope:acceptance`。
+仅供 Node 使用的 `@evidence/acceptance` 负责序列化 HTTP 验收清单、Bruno 集合、用 Playwright API 执行黑盒门禁，以及调用原生 `oasdiff` 比对契约。包标签为 `layer:orchestration`、`platform:node`、`scope:acceptance`。
 
 - 根入口提供套件读写与契约比对；`./runner` 提供 HTTP 执行与参数校验；`./commands` 提供 CLI 的 `runDiff`。
 - 纯内存编译与渲染进程预览使用 [`evidence-acceptance-compiler`](/libraries/evidence-acceptance-compiler)。联合导出 OpenAPI 和验收产物、初始化工作区或生成受管工作流使用 [`evidence-delivery-pipeline`](/libraries/evidence-delivery-pipeline)。
@@ -60,7 +60,7 @@ console.log(suite.flows.length, report.passed);
 
 ### 3.1 套件渲染与读取（`.`）
 
-- **`renderAcceptanceSuite(projection, options?)`** 序列化验收清单，渲染 Bruno 文件、契约索引与 Arazzo 1.1 工作流；返回路径到文件内容的映射，不落盘。
+- **`renderAcceptanceSuite(projection, options?)`** 序列化验收清单，渲染 Bruno 文件、契约索引；返回路径到文件内容的映射，不落盘。
 - **`parseSuite` / `readAcceptanceSuite` / `suiteManifest`** 支持从文本或磁盘校验并加载套件，提供清单文件名。
 
 ### 3.2 HTTP 执行器与漂移检测（`@evidence/acceptance/runner` & `.`）

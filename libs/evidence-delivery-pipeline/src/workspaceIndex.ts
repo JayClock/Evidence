@@ -19,8 +19,7 @@ export function renderWorkspaceIndex() {
 | Diagnose a failing Bruno check | \`${indexPaths.triageFile}\` | Guessing protocol error codes |
 | Inspect model rules or domain stories | \`${modelDir}/\` and \`${storiesDir}/\` (published story reports) | \`${cacheDir}/\` |
 
-Acceptance exports include the native suite, Bruno collection and index,
-\`${indexPaths.acceptanceDir}/evidence.arazzo.json\` (Arazzo 1.1), and output digests.
+Acceptance exports include the native suite, Bruno collection, contract index and output digests.
 Partial exports may omit the OpenAPI release or the complete acceptance tree.
 
 ## Frontend Clients

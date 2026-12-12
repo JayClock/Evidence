@@ -67,7 +67,6 @@ it('exports validated contracts and native acceptance together, deterministicall
     'environments',
     'evidence-acceptance.json',
     'evidence-output-digests.json',
-    'evidence.arazzo.json',
     'index',
   ]);
   expect(readFileSync(path.join(paths.evidence, 'INDEX.md'), 'utf8')).toContain(
@@ -108,7 +107,6 @@ it('selects individual artifacts without stale mixed generations', async () => {
     'environments',
     'evidence-acceptance.json',
     'evidence-output-digests.json',
-    'evidence.arazzo.json',
     'index',
   ]);
 });
@@ -125,27 +123,6 @@ it('exports and verifies HAL contracts, acceptance and the generated workflow to
       'utf8',
     ),
   );
-  const arazzoFile = path.join(paths.acceptance, 'evidence.arazzo.json');
-  const arazzo = JSON.parse(readFileSync(arazzoFile, 'utf8'));
-  expect(arazzo.arazzo).toBe('1.1.0');
-  expect(
-    path.resolve(path.dirname(arazzoFile), arazzo.sourceDescriptions[0].url),
-  ).toBe(path.join(paths.release, 'openapi.json'));
-  const operationIds = new Set(
-    Object.values(contract.paths).flatMap((entry) => {
-      const { $ref } = entry as { $ref: string };
-      const item = JSON.parse(
-        readFileSync(path.join(paths.release, $ref), 'utf8'),
-      );
-      return Object.values(item).flatMap(
-        (operation) =>
-          (operation as { operationId?: string })?.operationId ?? [],
-      );
-    }),
-  );
-  for (const workflow of arazzo.workflows)
-    for (const { operationId } of workflow.steps)
-      expect(operationIds.has(operationId), operationId).toBe(true);
   const ref = contract.paths['/agreements'].$ref;
   const item = JSON.parse(readFileSync(path.join(paths.release, ref), 'utf8'));
   expect(item.post.responses['201'].content).toHaveProperty([

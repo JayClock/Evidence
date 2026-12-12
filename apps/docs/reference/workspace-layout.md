@@ -37,7 +37,6 @@ my-business-project/
 │   │   └── release/                    # 生成的发布契约与拓扑（Git 必提交）
 │   ├── acceptance/
 │   │   ├── evidence-acceptance.json    # 编译后的 HTTP 黑盒验收清单（Git 必提交）
-│   │   ├── evidence.arazzo.json        # Arazzo 1.1 工作流
 │   │   ├── evidence-output-digests.json # 完整产物字节摘要，用于保护外部修改
 │   │   ├── bruno.json / *.bru          # Bruno 调试集合
 │   │   └── index/                      # Bruno 契约索引

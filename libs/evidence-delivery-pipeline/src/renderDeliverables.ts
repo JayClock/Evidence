@@ -1,6 +1,4 @@
-import { posix } from 'node:path';
 import {
-  WORKSPACE_RELATIVE_PATHS,
   type openWorkspace,
   type ResolvedWorkspaceConfig,
 } from '@evidence/model-io';
@@ -149,10 +147,6 @@ export async function renderDeliverables(
     Object.assign(
       files,
       renderAcceptanceSuite(projection, {
-        sourceUrl: posix.relative(
-          WORKSPACE_RELATIVE_PATHS.acceptanceDir,
-          indexPaths.openapiEntryFile,
-        ),
         indexContext: { delivery, model, split, rulePaths: options.rulePaths },
       }),
     );
