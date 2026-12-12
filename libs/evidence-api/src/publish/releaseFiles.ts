@@ -1,3 +1,4 @@
+import { interactionProjection } from './interactionProjection.js';
 import type { EvidenceApiSnapshot } from '../types.js';
 import { prettyCanonicalJson as canonicalJson } from '@evidence/schema';
 import {
@@ -22,6 +23,10 @@ export function releaseFilesOf(
   } = bundle;
   return [
     ...split.files,
+    {
+      path: 'interaction-map.json',
+      content: canonicalJson(interactionProjection(bundle)),
+    },
     {
       path: 'topology.json',
       content: canonicalJson({

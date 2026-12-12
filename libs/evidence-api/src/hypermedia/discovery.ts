@@ -7,12 +7,7 @@ import {
   type HypermediaPolicy,
 } from './format.js';
 
-export function rootLinks(
-  routes: readonly DeliveryRoute[],
-  policy: HypermediaPolicy,
-  role?: string,
-  example = false,
-) {
+export function rootEntries(routes: readonly DeliveryRoute[]) {
   const entries = routes.filter(
     (route) =>
       !route.path.includes('{') &&
@@ -30,6 +25,18 @@ export function rootLinks(
       seed: route.namingId,
     })),
   );
+  return entries.map((route) => ({
+    route,
+    rel: `ev:${names.segmentOf(route.id)}` as const,
+  }));
+}
+
+export function rootLinks(
+  routes: readonly DeliveryRoute[],
+  policy: HypermediaPolicy,
+  role?: string,
+  example = false,
+) {
   const links: Record<string, HalLinkObject | HalLinkObject[]> = {
     ...halSelf('/', policy),
     'service-desc': { href: '/openapi.json', type: 'application/json' },
@@ -38,11 +45,11 @@ export function rootLinks(
     }),
     ...(policy.statusUrl && { status: { href: policy.statusUrl } }),
   };
-  for (const route of entries) {
+  for (const { route, rel } of rootEntries(routes)) {
     const allowed = allowedCallerRoleRefs(route);
     if (!example && allowed.length && (!role || !allowed.includes(role)))
       continue;
-    links[`ev:${names.segmentOf(route.id)}`] = {
+    links[rel] = {
       href: route.path,
       title: route.summary,
     };

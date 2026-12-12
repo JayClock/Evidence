@@ -328,6 +328,7 @@ describe('buildDelivery', () => {
     const paths = files.map((file) => file.path);
     expect(paths.filter((file) => !file.includes('/'))).toEqual([
       'openapi.json',
+      'interaction-map.json',
       'topology.json',
     ]);
     expect(paths).toContain('paths/product-procurements.json');

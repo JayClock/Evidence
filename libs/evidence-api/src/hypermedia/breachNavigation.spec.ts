@@ -1,3 +1,4 @@
+import { interactionProjection } from '../publish/interactionProjection.js';
 import { executeOperator } from '@evidence/model-session';
 import { validateProjection } from '../testing/validateProjection.js';
 import { buildSelectedDelivery } from '../testing/selectedRoutes.js';
@@ -183,4 +184,25 @@ it('omits conditional links from static examples unless explicitly requested', (
       includeConditionalActions: true,
     })[branch.rel],
   ).toMatchObject({ href: branch.target });
+});
+
+it('separates confirmation, terminal and remedy affordances in the interaction map', () => {
+  const bundle = modeledBranches();
+  const { resources } = interactionProjection(bundle);
+  const delivery = resources.find(
+    (resource) => resource.entityKey === 'request.delivery',
+  )!;
+  const actions = (state: string) =>
+    delivery.states
+      .find((row) => row.state === state)!
+      .links.filter((link) => link.method === 'POST')
+      .map((link) => link.halRel);
+  expect(actions('open')).toContain('ev:confirm-delivery');
+  expect(actions('open')).not.toContain('ev:compensate-refund');
+  expect(actions('completed')).not.toContain('ev:confirm-delivery');
+  expect(actions('breached')).toContain('ev:compensate-refund');
+  expect(delivery.mermaid).toContain('stateDiagram-v2');
+  expect(
+    delivery.states.filter((row) => row.terminal).map((row) => row.state),
+  ).toEqual(['completed', 'breached']);
 });

@@ -24,6 +24,37 @@ export const problemCodes = [
   'internal.error',
 ] as const;
 
+type ProblemCategory =
+  | 'field_validation'
+  | 'state_conflict'
+  | 'auth_required'
+  | 'permission_denied'
+  | 'not_found'
+  | 'business_rule'
+  | 'transient_error';
+
+export const problemCategories = {
+  'route.missing': 'not_found',
+  'route.methodNotAllowed': 'transient_error',
+  'request.malformed': 'field_validation',
+  'request.notAcceptable': 'transient_error',
+  'request.preconditionFailed': 'state_conflict',
+  'auth.unauthenticated': 'auth_required',
+  'role.forbidden': 'permission_denied',
+  'resource.missing': 'not_found',
+  'input.invalid': 'field_validation',
+  'input.forbiddenField': 'field_validation',
+  'guard.rejected': 'business_rule',
+  'invariant.violated': 'business_rule',
+  'derivation.failed': 'business_rule',
+  'state.conflict': 'state_conflict',
+  'idempotency.conflict': 'state_conflict',
+  'capability.missingProvider': 'transient_error',
+  'capability.rejected': 'transient_error',
+  'capability.contractViolation': 'transient_error',
+  'internal.error': 'transient_error',
+} as const satisfies Record<(typeof problemCodes)[number], ProblemCategory>;
+
 const titles: Record<number, string> = {
   400: 'Bad Request',
   401: 'Unauthorized',

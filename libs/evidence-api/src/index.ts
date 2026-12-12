@@ -39,6 +39,10 @@ export {
   type DeliveryRoute,
 } from './projection/routes.js';
 
+export {
+  interactionProjection,
+  operationRelsOf,
+} from './publish/interactionProjection.js';
 export { releaseFilesOf } from './publish/releaseFiles.js';
 
 export {

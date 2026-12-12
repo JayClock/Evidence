@@ -89,6 +89,7 @@ it('selects individual artifacts without stale mixed generations', async () => {
   expect(await dispatch(['export', '--openapi'], context())).toBe(0);
   expect(readdirSync(paths.release).sort()).toEqual([
     'components',
+    'interaction-map.json',
     'openapi.json',
     'paths',
     'topology.json',
