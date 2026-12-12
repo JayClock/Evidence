@@ -10,9 +10,23 @@ export function analyzeRule(
 ): string | undefined {
   // Entities and money are JSON records and can contain values of different types.
   const env = new Environment({ homogeneousAggregateLiterals: false });
+  const writing =
+    rule.trigger?.event === 'before_write' ||
+    rule.trigger?.event === 'on_write';
   const entityTypes = new Map<string, string>();
   try {
+    if (writing)
+      for (const key of ['previous', 'next', 'operation'])
+        if (!Object.hasOwn(rule.bindings, key))
+          env.registerVariable(key, key === 'operation' ? 'string' : 'dyn');
     for (const [alias, binding] of Object.entries(rule.bindings)) {
+      if (writing && 'ref' in binding) {
+        env.registerVariable(
+          alias,
+          binding.cardinality === 'many' ? 'list<dyn>' : 'dyn',
+        );
+        continue;
+      }
       if ('type' in binding) {
         env.registerVariable(alias, CEL_TYPE_NAMES[binding.type]);
         continue;

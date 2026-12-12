@@ -112,7 +112,12 @@ export function createWhatIfScenario(
   current: FlowStepTrace,
   rules = whatIfRulesForStep(graph, current.entityId),
 ) {
-  const ancestors = indexAncestors(trace);
+  const ancestors = indexAncestors({
+    ...trace,
+    steps: trace.steps.filter(
+      (step) => graph.getEntity(step.entityId)?.category !== 'participant',
+    ),
+  });
   const { steps: upstream, fixtures: upstreamFixtures } = ancestors(current);
   const currentClock = current.asOf;
   if (!currentClock || upstream.some(({ asOf }) => !asOf))

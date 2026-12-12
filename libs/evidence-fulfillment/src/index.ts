@@ -1,4 +1,9 @@
 export {
+  createAggregateRuntime,
+  type AggregateCommand,
+  type AggregateResult,
+} from './runtime/aggregateRuntime.js';
+export {
   buildRouteAddresses,
   type RouteAddress,
   type DeliveryBreachBranch,

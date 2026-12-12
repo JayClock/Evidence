@@ -92,6 +92,33 @@ export function createCatalogModel(): DomainModelDocument {
         label: '管理',
       },
     ],
+    rules: [
+      {
+        type: 'rule',
+        id: 'editable',
+        kind: 'precondition',
+        label: '允许编辑',
+        description: '已出版后锁定',
+        contextRef: context,
+        trigger: { event: 'before_write', subjectRef: publisher },
+        bindings: {},
+        expression: "previous == null || previous.status != 'published'",
+        resultType: 'bool',
+      },
+      {
+        type: 'rule',
+        id: 'has-content',
+        kind: 'invariant',
+        label: '至少一章',
+        description: '出版需要章节',
+        contextRef: context,
+        trigger: { event: 'on_write', subjectRef: publisher },
+        bindings: { publisher: { ref: publisher } },
+        expression:
+          "publisher.status != 'published' || size(publisher.chapters) > 0",
+        resultType: 'bool',
+      },
+    ],
     domainStories: [
       {
         type: 'domain_story',

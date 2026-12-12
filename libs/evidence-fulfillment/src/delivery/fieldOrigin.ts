@@ -124,10 +124,13 @@ export const fieldFor = (
     attribute.source === undefined
   )
     return { ...field, reason: 'service-id', required: true };
+  const owner = graph.getEntity(entityRef);
   if (
     attribute.source?.kind === 'domain-source' ||
-    (graph.getEntity(entityRef)?.category === 'participant' &&
-      attribute.source?.kind !== 'request-input')
+    (owner?.category === 'participant' &&
+      (attribute.immutable ||
+        (!owner.roleRefs?.length &&
+          attribute.source?.kind !== 'request-input')))
   )
     return { ...field, reason: 'service-value' };
   return attribute.timeRole !== undefined
