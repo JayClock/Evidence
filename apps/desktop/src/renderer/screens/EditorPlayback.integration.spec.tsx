@@ -359,6 +359,7 @@ describe('Editor playback', () => {
       id: 'checkout',
       title: '采购结算旅程',
       rootStoryId: root.id,
+      prerequisiteBindings: [],
       roleBindings: [],
     });
     readyProject(document);

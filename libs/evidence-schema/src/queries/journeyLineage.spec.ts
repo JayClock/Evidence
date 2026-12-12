@@ -76,6 +76,7 @@ const journey: DomainJourneyAST = {
   id: 'checkout',
   title: '采购并结清',
   rootStoryId: customer.id,
+  prerequisiteBindings: [],
   prerequisiteOverrides: { channel: 'another-channel' },
   roleBindings: ['first', 'second'].map((slotStepRef) => ({
     slotStepRef,
@@ -108,6 +109,127 @@ function withInstanceOverrides(
 }
 
 describe('journey lineage', () => {
+  it('resolves a nested binding under a replacement, preserving the caller prefix and cutoff', () => {
+    const document = model({
+      ...journey,
+      prerequisiteOverrides: undefined,
+      prerequisiteBindings: [
+        { targetRef: 'channel', providerStoryId: 'another-channel' },
+        {
+          targetRef: 'another-channel#source',
+          providerStoryId: 'alternative',
+          stepId: 'offer',
+          instanceOverrides: { label: '备选报价', timeShift: '-PT1H' },
+        },
+      ],
+    });
+    document.stories[1] = {
+      ...document.stories[1]!,
+      steps: [step('quote', 1, quote.id, ['source#quote'])],
+      prerequisites: [
+        { storyId: channel.id, alias: 'source', stepId: 'quote' },
+      ],
+    };
+    document.stories.push({
+      ...channel,
+      id: 'alternative',
+      steps: [step('offer', 1, quote.id), step('extra', 2, quote.id)],
+    });
+    expect(strictValidateDomainModel(document).issues).toEqual([]);
+    const { steps } = resolveJourneyLineage(document, journey.id);
+    expect(steps[0]).toMatchObject({
+      ref: 'channel/source#offer',
+      storyId: 'alternative',
+      instanceLabel: '备选报价',
+      step: { asOf: '2026-03-31T09:00:00Z' },
+    });
+    expect(steps[1]!.ref).toBe('channel#quote');
+    expect(steps[1]!.resolveRef('source#quote')).toBe('channel/source#offer');
+  });
+
+  it('applies bindings in every delegation namespace and refuses an unreachable owner', () => {
+    const document = model({
+      ...journey,
+      prerequisiteOverrides: undefined,
+      prerequisiteBindings: [
+        { targetRef: 'provider#channel', providerStoryId: 'another-channel' },
+      ],
+    });
+    document.stories[3] = {
+      ...provider,
+      prerequisites: [{ storyId: channel.id }],
+    };
+    const { steps } = resolveJourneyLineage(document, journey.id);
+    expect(
+      steps
+        .filter((fact) => fact.storyId === 'another-channel')
+        .map((fact) => fact.ref),
+    ).toEqual([
+      'customer/@first/channel#quote',
+      'customer/@second/channel#quote',
+    ]);
+    document.journeys[0] = {
+      ...document.journeys[0]!,
+      rootStoryId: channel.id,
+      roleBindings: [],
+    };
+    expect(() => resolveJourneyLineage(document, journey.id)).toThrow(
+      /unreachable prerequisite/u,
+    );
+  });
+
+  it('rejects a cycle introduced by replacing a prerequisite', () => {
+    const document = model({
+      ...journey,
+      prerequisiteOverrides: undefined,
+      prerequisiteBindings: [
+        { targetRef: 'channel', providerStoryId: customer.id },
+      ],
+    });
+    expect(() => resolveJourneyLineage(document, journey.id)).toThrow(
+      /cyclic story lineage/u,
+    );
+  });
+
+  it('reports invalid and duplicate binding targets at the offending journey field', () => {
+    const binding = { targetRef: 'channel', stepId: 'quote' };
+    for (const targetRef of [
+      'customer#channel',
+      'missing',
+      'unknown#channel',
+    ]) {
+      const document = model({
+        ...journey,
+        prerequisiteOverrides: undefined,
+        prerequisiteBindings: [binding, { ...binding, targetRef }],
+      });
+      expect(strictValidateDomainModel(document).issues).toContainEqual(
+        expect.objectContaining({
+          code: 'journey.binding',
+          path: 'journeys[0].prerequisiteBindings[1].targetRef',
+        }),
+      );
+    }
+  });
+
+  it('warns on both legacy fields during migration', () => {
+    expect(
+      strictValidateDomainModel(withInstanceOverrides({ label: '旧报价' }))
+        .warnings,
+    ).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          path: 'stories[2].prerequisites[0].instanceOverrides',
+          message: expect.stringContaining('deprecated'),
+        }),
+        expect.objectContaining({
+          path: 'journeys[0].prerequisiteOverrides',
+          message: expect.stringContaining('deprecated'),
+        }),
+      ]),
+    );
+  });
+
   it('applies instance parameters to the substituted prerequisite and keeps authored facts unchanged', () => {
     const document = withInstanceOverrides({
       label: '提前报价',

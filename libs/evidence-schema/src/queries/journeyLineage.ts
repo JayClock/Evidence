@@ -1,5 +1,10 @@
 import type { DomainModelDocument } from '../model/document.js';
-import type { DomainJourneyAST, JourneyRoleBinding } from '../model/journey.js';
+import type {
+  DomainJourneyAST,
+  JourneyPrerequisiteBinding,
+  JourneyRoleBinding,
+} from '../model/journey.js';
+import type { StoryPrerequisite } from '../model/story.js';
 import { isAllowedPlaysRoleEndpoints } from '../validation/validateRelationship.js';
 import {
   applyStoryRehearsal,
@@ -52,23 +57,66 @@ export function expandJourney(
       `unknown story '${journey.rootStoryId}'`,
     );
 
-  const overrides = new Map(
-    Object.entries(journey.prerequisiteOverrides ?? {}),
-  );
-  const prerequisites = (root.prerequisites ?? []).map((edge) => {
+  const prerequisites = new Map<
+    string,
+    { binding: JourneyPrerequisiteBinding; path: (string | number)[] }
+  >();
+  const usedPrerequisites = new Set<string>();
+  function register(
+    binding: JourneyPrerequisiteBinding,
+    path: (string | number)[],
+  ) {
+    const ref = canonicalStepRef(journey.rootStoryId, binding.targetRef);
+    const [ownerId, key] = ref.split('#');
+    const owner = stories.get(ownerId!);
+    if (
+      !owner?.prerequisites?.some(
+        (edge) => (edge.alias ?? edge.storyId) === key,
+      )
+    )
+      throw new JourneyLineageError(
+        [...path, 'targetRef'],
+        `unknown prerequisite '${ref}'. Only prerequisites can be bound, never forkedFrom`,
+      );
+    if (prerequisites.has(ref))
+      throw new JourneyLineageError(
+        [...path, 'targetRef'],
+        `duplicate prerequisite binding '${ref}'`,
+      );
+    if (binding.providerStoryId && !stories.has(binding.providerStoryId))
+      throw new JourneyLineageError(
+        [...path, 'providerStoryId'],
+        `unknown story '${binding.providerStoryId}'`,
+      );
+    prerequisites.set(ref, { binding, path });
+  }
+  for (const [targetRef, providerStoryId] of Object.entries(
+    journey.prerequisiteOverrides ?? {},
+  ))
+    register({ targetRef, providerStoryId }, [
+      'prerequisiteOverrides',
+      targetRef,
+    ]);
+  for (const [index, binding] of (journey.prerequisiteBindings ?? []).entries())
+    register(binding, ['prerequisiteBindings', index]);
+  function resolvePrerequisite(ownerId: string, edge: StoryPrerequisite) {
     const key = edge.alias ?? edge.storyId;
-    const storyId = overrides.get(key);
-    overrides.delete(key);
-    return storyId === undefined || storyId === edge.storyId
-      ? edge
-      : { ...edge, storyId, alias: key };
-  });
-  for (const key of overrides.keys())
-    throw new JourneyLineageError(
-      ['prerequisiteOverrides', key],
-      `unknown root prerequisite '${key}'`,
-    );
-  stories.set(root.id, { ...root, prerequisites });
+    const ref = canonicalStepRef(ownerId, key);
+    const entry = prerequisites.get(ref);
+    if (!entry) return edge;
+    usedPrerequisites.add(ref);
+    const {
+      providerStoryId = edge.storyId,
+      stepId = edge.stepId,
+      instanceOverrides = edge.instanceOverrides,
+    } = entry.binding;
+    return {
+      storyId: providerStoryId,
+      stepId,
+      alias: providerStoryId === edge.storyId ? edge.alias : key,
+      instanceOverrides,
+    };
+  }
 
   const bindings = new Map<
     string,
@@ -146,7 +194,12 @@ export function expandJourney(
     let lineage = lineages.get(storyId);
     if (!lineage) {
       try {
-        lineage = storyLineage(stories, storyId);
+        lineage = storyLineage(
+          stories,
+          storyId,
+          undefined,
+          resolvePrerequisite,
+        );
       } catch (error) {
         throw new JourneyLineageError(
           path,
@@ -307,6 +360,12 @@ export function expandJourney(
   }
 
   expand(root.id, '', [], new Map(), ['rootStoryId']);
+  for (const [ref, { path }] of prerequisites)
+    if (!usedPrerequisites.has(ref))
+      throw new JourneyLineageError(
+        [...path, 'targetRef'],
+        `unreachable prerequisite '${ref}'`,
+      );
   const clockConflict = findRehearsalClockConflict(steps);
   if (clockConflict)
     throw new JourneyLineageError(['rootStoryId'], clockConflict);

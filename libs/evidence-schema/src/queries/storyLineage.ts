@@ -4,6 +4,7 @@ import {
   StoryTimeShiftPattern,
   type DomainStoryAST,
   type StoryFixtureAST,
+  type StoryInstanceOverrides,
   type StoryPrerequisite,
   type StoryStepAST,
 } from '../model/story.js';
@@ -15,8 +16,14 @@ import {
   type RuleAST,
 } from '../model/rule.js';
 
-type InstanceOverrides = NonNullable<StoryPrerequisite['instanceOverrides']>;
-type StepOverride = NonNullable<InstanceOverrides['steps']>[string];
+type StepOverride = NonNullable<StoryInstanceOverrides['steps']>[string];
+type ResolvedPrerequisite = StoryPrerequisite & {
+  instanceOverrides?: StoryInstanceOverrides;
+};
+type OverrideResolver = (
+  storyId: string,
+  edge: StoryPrerequisite,
+) => ResolvedPrerequisite;
 
 export type StoryFactOrigin =
   | 'prerequisite'
@@ -212,23 +219,56 @@ interface StoryInstance {
   key: string;
   origin: StoryFactOrigin;
   prerequisiteAlias?: string;
-  through?: string;
-  overrides?: InstanceOverrides;
+  throughSequence: number;
+  forkCutoffSequence?: number;
+  overrides?: StoryInstanceOverrides;
 }
 
 /** An explicit alias creates an isolated replay of the entire dependency subtree. */
 export function storyLineage(
   stories: ReadonlyMap<string, DomainStoryAST>,
   storyId: string,
-  dependencyGraph = buildStoryDependencyGraph(stories.values()),
+  dependencyGraph?: ReturnType<typeof buildStoryDependencyGraph>,
+  overrideResolver?: OverrideResolver,
 ): { steps: OwnedStoryStep[]; fixtures: OwnedStoryFixture[] } {
-  if (!dependencyGraph.hasNode(storyId))
-    throw new Error(`unknown story '${storyId}'`);
+  // Discover the effective graph before expanding aliases. A replacement may
+  // introduce a cycle or make an entire default subtree unreachable.
+  const resolved = new Map<string, ResolvedPrerequisite[]>();
+  const redirects = new Map<string, Map<string, string>>();
   const reachable = new DirectedGraph();
   const pending = new Set([storyId]);
   for (const id of pending) {
     reachable.mergeNode(id);
-    for (const parent of dependencyGraph.inNeighbors(id)) {
+    const story = stories.get(id);
+    if (!story) throw new Error(`unknown story '${id}'`);
+    const edges = story.prerequisites ?? [];
+    const prerequisites = overrideResolver
+      ? edges.map((edge) => overrideResolver(id, edge))
+      : edges;
+    resolved.set(id, prerequisites);
+    // A replacement channel can publish the same terminal fact under a new ID.
+    for (const [index, edge] of prerequisites.entries()) {
+      const original = edges[index]!;
+      if (
+        original.storyId === edge.storyId ||
+        !original.stepId ||
+        !edge.stepId ||
+        original.stepId === edge.stepId
+      )
+        continue;
+      const key = original.alias ?? original.storyId;
+      const aliases = redirects.get(id) ?? new Map<string, string>();
+      aliases.set(`${key}#${original.stepId}`, `${key}#${edge.stepId}`);
+      redirects.set(id, aliases);
+    }
+    const parents =
+      dependencyGraph && !overrideResolver
+        ? dependencyGraph.inNeighbors(id)
+        : [
+            ...prerequisites,
+            ...(story.forkedFrom ? [story.forkedFrom] : []),
+          ].map((edge) => edge.storyId);
+    for (const parent of parents) {
       reachable.mergeEdge(parent, id);
       pending.add(parent);
     }
@@ -239,24 +279,23 @@ export function storyLineage(
   const graph = new DirectedGraph<StoryInstance>();
   const requiredOrder: [string, string][] = [];
   function add(
-    edge: StoryPrerequisite,
+    edge: ResolvedPrerequisite,
     scope: string,
     origin: StoryFactOrigin,
     inheritedAlias?: string,
+    fork = false,
   ): string {
     const story = stories.get(edge.storyId);
     if (!story) throw new Error(`unknown story '${edge.storyId}'`);
     const key = `${scope}${edge.alias ?? story.id}`;
     if (edge.alias) scope = `${key}/`;
     const through = edge.stepId;
-    const anchor = through && story.steps.find(({ id }) => id === through);
+    const anchor = story.steps.find(({ id }) => id === through);
     if (through && !anchor)
       throw new Error(`unknown story anchor '${story.id}#${through}'`);
+    const throughSequence =
+      anchor?.sequence ?? Math.max(...story.steps.map((step) => step.sequence));
     const overrides = edge.instanceOverrides;
-    if (overrides && !edge.alias)
-      throw new Error(
-        `story instance overrides require an alias for '${story.id}'`,
-      );
     for (const stepId of Object.keys(overrides?.steps ?? {}))
       if (
         !story.steps.some(
@@ -277,13 +316,22 @@ export function storyLineage(
         throw new Error(`ambiguous story dependency prefix '${key}'`);
       if (instance.origin === 'prerequisite' && origin === 'fork_prefix')
         instance.origin = origin;
+      if (fork)
+        instance.forkCutoffSequence = Math.min(
+          instance.forkCutoffSequence ?? throughSequence,
+          throughSequence,
+        );
+      instance.throughSequence = Math.max(
+        instance.throughSequence,
+        throughSequence,
+      );
       if (
-        instance.through &&
-        (!anchor ||
-          anchor.sequence >
-            story.steps.find(({ id }) => id === instance.through)!.sequence)
+        instance.forkCutoffSequence !== undefined &&
+        instance.throughSequence > instance.forkCutoffSequence
       )
-        instance.through = through;
+        throw new Error(
+          `story instance '${key}' continues past its fork cutoff. Use an independent alias for normal completion`,
+        );
       return key;
     }
     const prerequisiteAlias = inheritedAlias ?? edge.alias;
@@ -292,13 +340,16 @@ export function storyLineage(
       scope,
       key,
       origin,
-      through,
+      throughSequence,
+      forkCutoffSequence: fork ? throughSequence : undefined,
       prerequisiteAlias,
       overrides,
     });
-    const prerequisites = (story.prerequisites ?? []).map((dependency) =>
-      add(dependency, scope, 'prerequisite', prerequisiteAlias),
-    );
+    const prerequisites = resolved
+      .get(story.id)!
+      .map((dependency) =>
+        add(dependency, scope, 'prerequisite', prerequisiteAlias),
+      );
     for (const parent of prerequisites) graph.mergeEdge(parent, key);
     if (story.forkedFrom) {
       const parent = add(
@@ -306,6 +357,7 @@ export function storyLineage(
         scope,
         origin === 'prerequisite' ? origin : 'fork_prefix',
         prerequisiteAlias,
+        true,
       );
       graph.mergeEdge(parent, key);
       for (const prerequisite of prerequisites)
@@ -321,19 +373,22 @@ export function storyLineage(
   const steps: OwnedStoryStep[] = [];
   const fixtures: OwnedStoryFixture[] = [];
   for (const id of topologicalSort(graph)) {
-    const { story, through, scope, origin, prerequisiteAlias, overrides } =
-      graph.getNodeAttributes(id);
+    const {
+      story,
+      throughSequence,
+      scope,
+      origin,
+      prerequisiteAlias,
+      overrides,
+    } = graph.getNodeAttributes(id);
     const resolveRef = (ref: string) => {
-      const canonical = canonicalStepRef(story.id, ref);
+      const canonical =
+        redirects.get(story.id)?.get(ref) ?? canonicalStepRef(story.id, ref);
       const prefix = canonical.slice(0, canonical.indexOf('#'));
       return `${prefix === story.id ? id : `${scope}${prefix}`}${canonical.slice(prefix.length)}`;
     };
     const owner = { storyId: story.id, origin, prerequisiteAlias, resolveRef };
     const ordered = [...story.steps].sort((a, b) => a.sequence - b.sequence);
-    const end =
-      through === undefined
-        ? ordered.length
-        : ordered.findIndex((step) => step.id === through) + 1;
     const timeShiftMs = overrides?.timeShift
       ? timeShiftMilliseconds(overrides.timeShift)
       : 0;
@@ -342,17 +397,19 @@ export function storyLineage(
         asOf !== undefined || Object.keys(values ?? {}).length > 0,
     );
     steps.push(
-      ...ordered.slice(0, end).map((step) => ({
-        ...owner,
-        ref: resolveRef(step.id),
-        ...(overrides?.label && { instanceLabel: overrides.label }),
-        ...applyStoryRehearsal(
-          step,
-          timeShiftMs,
-          overrides?.steps?.[step.id],
-          replayInputsChanged,
-        ),
-      })),
+      ...ordered
+        .filter((step) => step.sequence <= throughSequence)
+        .map((step) => ({
+          ...owner,
+          ref: resolveRef(step.id),
+          ...(overrides?.label && { instanceLabel: overrides.label }),
+          ...applyStoryRehearsal(
+            step,
+            timeShiftMs,
+            overrides?.steps?.[step.id],
+            replayInputsChanged,
+          ),
+        })),
     );
     fixtures.push(
       ...(story.fixtures ?? []).map((fixture) => ({

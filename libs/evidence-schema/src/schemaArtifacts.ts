@@ -16,7 +16,10 @@ import {
   RoleEntitySchema,
   TimeRoleSchema,
 } from './model/entity.js';
-import { DomainJourneyASTSchema } from './model/journey.js';
+import {
+  DomainJourneyASTSchema,
+  JourneyPrerequisiteBindingSchema,
+} from './model/journey.js';
 import { RelationshipASTSchema } from './model/relationship.js';
 import { RuleASTSchema, RULE_TRIGGER_EVENTS_BY_KIND } from './model/rule.js';
 import {
@@ -197,6 +200,10 @@ const contractMetadata = () => {
       },
     ],
   });
+  metadata.add(JourneyPrerequisiteBindingSchema, {
+    anyOf: [has('providerStoryId'), has('stepId'), has('instanceOverrides')],
+  });
+  metadata.add(DomainJourneyASTSchema.shape.tags, { uniqueItems: true });
   metadata.add(DomainStoryASTSchema, {
     ...whenKind('breach_branch', has('forkedFrom')),
     else: forbids('forkedFrom'),

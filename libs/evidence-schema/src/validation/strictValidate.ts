@@ -46,6 +46,15 @@ function collectStoryWarnings(document: DomainModelDocument) {
       });
     },
   );
+  for (const [index, journey] of document.journeys.entries())
+    if (journey.prerequisiteOverrides)
+      warnings.push({
+        code: 'custom',
+        path: ['journeys', index, 'prerequisiteOverrides'],
+        message:
+          'prerequisiteOverrides is deprecated. Use prerequisiteBindings.',
+        params: { validationCode: 'journey.binding', objectId: journey.id },
+      });
   return warnings;
 }
 

@@ -56,6 +56,7 @@ const journey = {
   id: 'payment-journey',
   title: '支付旅程',
   rootStoryId: 'signing',
+  prerequisiteBindings: [],
   roleBindings: [],
 };
 

@@ -175,6 +175,7 @@ describe('parseModelSourceFiles', () => {
       id: 'checkout',
       title: '支付旅程',
       rootStoryId: 'payment',
+      prerequisiteBindings: [],
       roleBindings: [],
     });
     const composed = serializeDomainModel(model);

@@ -78,7 +78,7 @@ export const StoryExpectationSchema = JsonObjectSchema.refine(
 export const StoryTimeShiftPattern =
   /^([+-]?)P(?=\d+D|T\d)(?:(\d+)D)?(?:T(?=\d)(?:(\d+)H)?(?:(\d+)M)?(?:(\d+(?:\.\d{1,3})?)S)?)?$/u;
 
-const StoryInstanceOverridesSchema = z.strictObject({
+export const StoryInstanceOverridesSchema = z.strictObject({
   label: z
     .string()
     .trim()
@@ -96,11 +96,16 @@ const StoryInstanceOverridesSchema = z.strictObject({
     .optional(),
 });
 
+export type StoryInstanceOverrides = z.infer<
+  typeof StoryInstanceOverridesSchema
+>;
+
 export const StoryPrerequisiteSchema = z
   .strictObject({
     storyId: DomainIdSchema,
     stepId: StoryStepIdSchema.optional(),
     alias: StoryStepIdSchema.optional(),
+    /** @deprecated Move rehearsal parameters to journey prerequisiteBindings. */
     instanceOverrides: StoryInstanceOverridesSchema.optional(),
   })
   .superRefine(({ alias, instanceOverrides }, ctx) => {

@@ -134,6 +134,15 @@ export function validateStories(
         message,
         params: { validationCode: code, objectId: story.id },
       });
+    for (const [index, edge] of (story.prerequisites ?? []).entries())
+      if (edge.instanceOverrides)
+        warn?.(
+          position,
+          'story.shape',
+          ['prerequisites', index, 'instanceOverrides'],
+          'Story instanceOverrides is deprecated. Use journey prerequisiteBindings.',
+          story.id,
+        );
     const trigger = story.forkedFrom?.triggerRuleRef;
     if (
       trigger &&
