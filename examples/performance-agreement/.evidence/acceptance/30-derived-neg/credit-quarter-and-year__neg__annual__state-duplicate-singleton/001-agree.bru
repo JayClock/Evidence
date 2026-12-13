@@ -11,7 +11,6 @@ post {
 }
 
 headers {
-  Accept: application/hal+json, application/problem+json
   Content-Type: application/json
   Authorization: Bearer {{auth_primary_8e9bfce749de3068}}
   x-evidence-asof: {{asOf}}
@@ -45,53 +44,8 @@ assert {
 }
 
 tests {
-  test("Response media type", function () {
-    expect(res.getHeader("content-type")?.split(";")[0]?.trim().toLowerCase()).to.equal("application/hal+json");
-  });
-  test("201 requires a non-empty Location header", function () {
-    expect(res.getHeader("location")).to.be.a("string").and.match(/\S/);
-  });
-  test("Generated ID matches Location and self", function () {
-    const id = res.body?.id;
-    expect(id).to.be.a("string").and.not.empty;
-    const resourceId = href => decodeURIComponent(href.split(/[?#]/)[0].split("/").pop());
-    expect(resourceId(res.getHeader("location"))).to.equal(id);
-    expect(resourceId(res.body._links.self.href)).to.equal(id);
-  });
-  test("HAL link self", function () {
-    const value = res.body?._links?.["self"];
-    expect((Array.isArray(value) ? value : [value]).some(link => typeof link?.href === "string" && /\S/.test(link.href))).to.equal(true);
-  });
-  test("HAL link curies", function () {
-    const value = res.body?._links?.["curies"];
-    expect(Array.isArray(value) && value.some(link => link?.name === "ev" && link?.href === "https://evidence.local/rels/{rel}" && link.templated === true)).to.equal(true);
-  });
-  test("HAL link collection", function () {
-    const value = res.body?._links?.["collection"];
-    expect((Array.isArray(value) ? value : [value]).some(link => typeof link?.href === "string" && /\S/.test(link.href))).to.equal(true);
-  });
-  test("HAL link ev:child-quarter-reviews", function () {
-    const value = res.body?._links?.["ev:child-quarter-reviews"];
-    expect((Array.isArray(value) ? value : [value]).some(link => typeof link?.href === "string" && /\S/.test(link.href))).to.equal(true);
-  });
-  test("HAL link ev:child-quarterly-targets", function () {
-    const value = res.body?._links?.["ev:child-quarterly-targets"];
-    expect((Array.isArray(value) ? value : [value]).some(link => typeof link?.href === "string" && /\S/.test(link.href))).to.equal(true);
-  });
-  test("HAL link ev:request-annual-target", function () {
-    const value = res.body?._links?.["ev:request-annual-target"];
-    expect((Array.isArray(value) ? value : [value]).some(link => typeof link?.href === "string" && /\S/.test(link.href))).to.equal(true);
-  });
-  test("HAL link ev:request-quarterly-target", function () {
-    const value = res.body?._links?.["ev:request-quarterly-target"];
-    expect((Array.isArray(value) ? value : [value]).some(link => typeof link?.href === "string" && /\S/.test(link.href))).to.equal(true);
-  });
-  test("HAL link ev:request-quarter-review is absent", function () {
-    expect(res.body?._links?.["ev:request-quarter-review"]).to.equal(undefined);
-  });
-  test("$[\"quarter_deadlines\"]", function () {
-    expect(res.body?.quarter_deadlines).to.deep.equal(JSON.parse("[\"2026-03-31T23:59:00Z\",\"2026-06-30T23:59:00Z\",\"2026-09-30T23:59:00Z\",\"2026-12-31T23:59:00Z\"]"));
-  });
+  evidenceChecks.response(201, {"location":true,"singleton":false,"required":["self","curies","collection","ev:child-quarter-reviews","ev:child-quarterly-targets","ev:request-annual-target","ev:request-quarterly-target"],"forbidden":["ev:request-quarter-review"],"curieHref":"https://evidence.local/rels/{rel}"});
+  evidenceChecks.value("$[\"quarter_deadlines\"]", () => res.body?.quarter_deadlines, () => JSON.parse("[\"2026-03-31T23:59:00Z\",\"2026-06-30T23:59:00Z\",\"2026-09-30T23:59:00Z\",\"2026-12-31T23:59:00Z\"]"), true);
 }
 
 settings {

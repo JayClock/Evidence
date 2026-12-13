@@ -10,7 +10,7 @@ import {
 } from '@evidence/acceptance-compiler';
 import { DEFAULT_WORKSPACE_CONFIG } from '@evidence/schema';
 import { renderAcceptanceSuite } from '../suiteRenderer.js';
-import { renderBruno } from './brunoRenderer.js';
+import { layoutBrunoFlows, renderBruno } from './brunoRenderer.js';
 import { renderBrunoContractIndex as renderIndex } from './contractIndexRenderer.js';
 
 interface Entry {
@@ -303,40 +303,63 @@ it('maps dependencies through a read and direct navigation, not unrelated prior 
   ]);
 });
 
-it('assigns the upstream POST slice to its own story even when a dependent story is cheaper', () => {
-  const model = createAcceptanceModel();
-  const payment = model.stories[0]!;
-  const [signed, requested] = payment.steps;
-  const request = model.entities.find(
-    ({ id }) => id === requested!.workObjectRef,
-  );
-  if (request?.category !== 'evidence') throw new Error('Missing request');
-  request.asyncAcceptance = true;
-  model.stories.push({
-    ...payment,
-    id: 'follow-up',
-    prerequisites: [{ storyId: 'payment', stepId: 'signed', alias: 'prior' }],
-    steps: [{ ...signed!, values: { ...signed!.values, id: 'agreement-002' } }],
-  });
+// Regression for 8994249fa.
+it.each([false, true])(
+  'assigns upstream slices before cheaper dependent stories (reversed source order: %s)',
+  (reversed) => {
+    const model = createAcceptanceModel();
+    const payment = model.stories[0]!;
+    const [signed, requested] = payment.steps;
+    const request = model.entities.find(
+      ({ id }) => id === requested!.workObjectRef,
+    );
+    if (request?.category !== 'evidence') throw new Error('Missing request');
+    request.asyncAcceptance = true;
+    const followUp = {
+      ...payment,
+      id: 'follow-up',
+      prerequisites: [{ storyId: 'payment', stepId: 'signed', alias: 'prior' }],
+      steps: [
+        { ...signed!, values: { ...signed!.values, id: 'agreement-002' } },
+      ],
+    };
+    model.stories.push(followUp, {
+      ...followUp,
+      id: 'a-final',
+      prerequisites: [{ storyId: followUp.id }],
+      steps: [
+        { ...signed!, values: { ...signed!.values, id: 'agreement-003' } },
+      ],
+    });
+    if (reversed) model.stories.reverse();
 
-  const { projection, context } = project(model);
-  const files = renderIndex(projection, context);
-  const signRoute = context.delivery.routes.find(
-    ({ purpose }) => purpose === 'sign',
-  )!;
-  const slice = slicesOf(files).find(
-    ({ refs }) => refs.post.routeId === signRoute.id,
-  );
-  expect(slice).toMatchObject({
-    tier: 'smoke',
-    introducedIn: {
-      flowId: 'payment',
-      stepRef: 'payment#signed',
-      expectedStatus: 201,
-    },
-    bruno: { flowFolder: '00-smoke/flow-001' },
-  });
-});
+    const { projection, context } = project(model);
+    const files = renderAcceptanceSuite(projection, { indexContext: context });
+    expect(
+      projection.flows
+        .filter(({ origin }) => origin === 'authored')
+        .map(({ id }) => id),
+    ).toEqual([payment.id, followUp.id, 'a-final']);
+    const signRoute = context.delivery.routes.find(
+      ({ purpose }) => purpose === 'sign',
+    )!;
+    const slice = slicesOf(files).find(
+      ({ refs }) => refs.post.routeId === signRoute.id,
+    );
+    expect(slice).toMatchObject({
+      tier: 'smoke',
+      introducedIn: {
+        flowId: 'payment',
+        stepRef: 'payment#signed',
+        expectedStatus: 201,
+      },
+      bruno: { flowFolder: '00-smoke/flow-001' },
+    });
+    expect(files[slice!.introducedIn.bruFile]).toContain(
+      'name: payment#signed',
+    );
+  },
+);
 
 it('keeps slice keys stable across story reordering and disambiguates path slugs', () => {
   const first = syntheticProjection([
@@ -376,6 +399,114 @@ it('changes the digest of later slices that reuse a changed verification prefix'
   expect(after[0]?.sliceKey).toBe(before[0]?.sliceKey);
   expect(after[0]?.digest).not.toBe(before[0]?.digest);
   expect(after[1]?.digest).not.toBe(before[1]?.digest);
+});
+
+it('changes exactly the Bruno prefix digests that include an edited request', () => {
+  const projection = syntheticProjection(
+    ['/a', '/b', '/c', '/d'].map((path) => shellFixture(path)),
+  );
+  const files = renderBruno(projection);
+  const baseline = renderIndex(projection, {}, files);
+  const entries = entriesOf(baseline);
+  const slices = slicesOf(baseline);
+  const requests = slices.at(-1)!.bruno.prefixFiles;
+  for (const name of requests) {
+    const changed = renderIndex(
+      projection,
+      {},
+      { ...files, [name]: `${files[name]}\n` },
+    );
+    const updated = entriesOf(changed);
+    for (const [index, slice] of slices.entries()) {
+      const entry = entries[index]!;
+      expect(changed[cardKey(entry)]).toBe(baseline[cardKey(entry)]);
+      expect(updated[index]?.digest !== entry.digest).toBe(
+        slice.bruno.prefixFiles.includes(name),
+      );
+    }
+    expect(renderIndex(projection, {}, files)).toEqual(baseline);
+  }
+});
+
+it('tracks shared Bruno files and only the folder hierarchy used by each slice', () => {
+  const projection = syntheticProjection([shellFixture('/a')]);
+  const flow = projection.flows[0]!;
+  projection.stages = [
+    ...projection.stages,
+    { tier: 'derived_negative', bailOnFailure: false },
+  ];
+  projection.flows.push(
+    { ...flow, id: 'other', steps: [shellFixture('/b')] },
+    {
+      ...flow,
+      id: 'derived-a',
+      origin: 'derived',
+      tier: 'derived_negative',
+      derivation: {
+        rule: 'input.forbidden_field',
+        distinguishingKey: 'id',
+        sourceFlowId: flow.id,
+        sourceStepRef: 'a',
+      },
+      steps: [shellFixture('/a', 'reject', { status: 422 })],
+    },
+  );
+  const files = renderBruno(projection);
+  const baseline = renderIndex(projection, {}, files);
+  for (const [file, expected] of [
+    ['bruno.json', ['post-a', 'post-b']],
+    ['collection.bru', ['post-a', 'post-b']],
+    ['environments/test.bru', ['post-a', 'post-b']],
+    ['00-smoke/folder.bru', ['post-a', 'post-b']],
+    ['00-smoke/flow-001/folder.bru', ['post-a']],
+    ['00-smoke/flow-002/folder.bru', ['post-b']],
+    ['30-derived-neg/folder.bru', ['post-a']],
+    ['30-derived-neg/derived-a/folder.bru', ['post-a']],
+  ] as const) {
+    expect(files[file]).toBeDefined();
+    const updated = renderIndex(
+      projection,
+      {},
+      { ...files, [file]: files[file] + '\n' },
+    );
+    expect(slicesOf(updated)).toEqual(slicesOf(baseline));
+    expect(
+      entriesOf(updated).flatMap(({ sliceKey, digest }, index) =>
+        digest === entriesOf(baseline)[index]!.digest ? [] : [sliceKey],
+      ),
+    ).toEqual(expected);
+  }
+});
+
+it('traverses long read chains iteratively and stops at the nearest prior slice', () => {
+  const reads = Array.from({ length: 12_000 }, (_, index) =>
+    shellFixture('/a/id', `read-${index}`, {
+      route: { method: 'GET', path: '/a/id' },
+      dependencies: [index === 0 ? 'a' : `read-${index - 1}`],
+      status: 200,
+    }),
+  );
+  const projection = syntheticProjection([
+    shellFixture('/a'),
+    shellFixture('/b', 'b', { dependencies: ['a'] }),
+    ...reads,
+    shellFixture('/c', 'c', { dependencies: [reads.at(-1)!.ref, 'b'] }),
+  ]);
+  const requests = Object.fromEntries(
+    layoutBrunoFlows(projection.flows)[0]!.requestPaths.map((file) => [
+      file,
+      '',
+    ]),
+  );
+  expect(
+    entriesOf(renderIndex(projection, {}, requests)).map(
+      ({ sliceKey, dependsOn }) => [sliceKey, dependsOn],
+    ),
+  ).toEqual([
+    ['post-a', []],
+    ['post-b', ['post-a']],
+    ['post-c', ['post-a', 'post-b']],
+  ]);
 });
 
 it.each([

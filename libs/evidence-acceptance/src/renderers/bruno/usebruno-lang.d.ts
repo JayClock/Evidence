@@ -12,6 +12,9 @@ declare module '@usebruno/lang' {
   export function jsonToCollectionBru(input: {
     meta?: Metadata;
     docs?: string;
+    headers?: Pair[];
+    tests?: string;
+    script?: { req?: string };
   }): string;
   export function envJsonToBruV2(input: { variables: Pair[] }): string;
   export function jsonToBruV2(input: {
@@ -27,8 +30,17 @@ declare module '@usebruno/lang' {
   }): string;
   export function bruToJsonV2(source: string): {
     body: { json: string };
+    headers?: Pair[];
+    script?: { req?: string; res?: string };
+    vars?: { res?: Pair[] };
     tests?: string;
   };
-  export function bruToEnvJsonV2(source: string): unknown;
-  export function collectionBruToJson(source: string): unknown;
+  export function bruToEnvJsonV2(source: string): {
+    variables: (Pair & { secret: boolean })[];
+  };
+  export function collectionBruToJson(source: string): {
+    headers?: Pair[];
+    script?: { req?: string };
+    tests?: string;
+  };
 }

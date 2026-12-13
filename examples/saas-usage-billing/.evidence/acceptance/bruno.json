@@ -1,5 +1,8 @@
 {
   "version": "1",
   "name": "saas-usage-billing acceptance",
-  "type": "collection"
+  "type": "collection",
+  "scripts": {
+    "flow": "sequential"
+  }
 }

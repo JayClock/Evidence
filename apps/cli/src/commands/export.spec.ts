@@ -14,6 +14,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, beforeEach, expect, it } from 'vitest';
+import { readAcceptanceSuite } from '@evidence/acceptance';
 import {
   initializeWorkspace,
   readModelDirectory,
@@ -118,22 +119,17 @@ it('exports and verifies HAL contracts, acceptance and the generated workflow to
   const contract = JSON.parse(
     readFileSync(path.join(paths.release, 'openapi.json'), 'utf8'),
   );
-  const suite = JSON.parse(
-    readFileSync(
-      path.join(paths.acceptance, 'evidence-acceptance.json'),
-      'utf8',
-    ),
-  );
+  const suite = await readAcceptanceSuite(paths.acceptance);
   const ref = contract.paths['/agreements'].$ref;
   const item = JSON.parse(readFileSync(path.join(paths.release, ref), 'utf8'));
   expect(item.post.responses['201'].content).toHaveProperty([
     'application/hal+json',
   ]);
-  expect(suite.projection.flows[0].steps[1].navigation).toEqual({
+  expect(suite.flows[0]?.steps[1]?.navigation).toEqual({
     kind: 'follow-location',
     fromStepRef: 'payment#signed',
   });
-  expect(suite.projection.flows[0].steps[2].navigation).toEqual({
+  expect(suite.flows[0]?.steps[2]?.navigation).toEqual({
     kind: 'follow-hal',
     fromStepRef: 'payment#requested#discover',
     rel: 'ev:request-payment',

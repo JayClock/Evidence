@@ -108,6 +108,89 @@ it('rejects retired protocol fields and navigation in acceptance manifests', () 
   expect(() => parseSuite(JSON.stringify(manifest))).toThrow();
 });
 
+it.each([
+  [1, Number.MAX_SAFE_INTEGER],
+  [2, '9223372036854775807'],
+  [3, '-9223372036854775808'],
+  [5, '18446744073709551615'],
+] as const)(
+  'shares definitions across %i repeated flows and preserves the exact value %s',
+  (count, amount) => {
+    const projection = suiteProjection(
+      projectAcceptanceTests(
+        createAcceptanceModel(),
+        undefined,
+        undefined,
+        undefined,
+        { includeDerivedNegative: false },
+      ),
+    );
+    const first = projection.flows[0]!;
+    first.steps[0]!.inputs = {
+      amount,
+      hints: { exact: true, note: 'precision matters' },
+    };
+    first.steps[0]!.assertions = { '$.amount': amount };
+    for (let i = 0; i < count; i++)
+      projection.flows.push({
+        ...structuredClone(first),
+        id: `repetition-${i}`,
+        tier: 'happy',
+      });
+    if (count > 1)
+      projection.flows[1]!.steps[0]!.inputs = {
+        hints: { note: 'precision matters', exact: true },
+        amount,
+      };
+    // A different value for the same ref must produce its own table entry.
+    projection.flows.at(-1)!.steps[0]!.inputs.amount = String(amount) + '0';
+    const legacy = parseSuite(JSON.stringify({ projection }));
+    const text = renderAcceptanceSuite(projection)[suiteManifest]!;
+    const packed = JSON.parse(text);
+    expect(packed.stepDefinitions).toHaveLength(first.steps.length + 1);
+    expect(packed.projection.flows[0].steps[0]).not.toBe(
+      packed.projection.flows.at(-1).steps[0],
+    );
+    const parsed = parseSuite(text);
+    expect(parsed).toEqual(legacy);
+    expect(
+      selectAcceptanceFlows(parsed, { gate: 'dod', baseline: legacy }).flows,
+    ).toEqual([]);
+    Reflect.set(
+      parsed.flows[0]!.steps[0]!.inputs['hints'] as object,
+      'exact',
+      false,
+    );
+    expect(parsed.flows[1]!.steps[0]!.inputs['hints']).toEqual({
+      exact: true,
+      note: 'precision matters',
+    });
+  },
+);
+
+it('rejects invalid indexes and a valid step used outside its causal prefix', () => {
+  const projection = suiteProjection(
+    projectAcceptanceTests(createAcceptanceModel()),
+  );
+  const packed = JSON.parse(renderAcceptanceSuite(projection)[suiteManifest]!);
+  for (const index of [
+    -1,
+    1.5,
+    '0',
+    packed.stepDefinitions.length,
+    Number.MAX_SAFE_INTEGER + 1,
+  ]) {
+    const invalid = structuredClone(packed);
+    invalid.projection.flows[0].steps[0] = index;
+    expect(() => parseSuite(JSON.stringify(invalid))).toThrow();
+  }
+  const flow = packed.projection.flows[0];
+  flow.steps = flow.steps.slice(1);
+  expect(() => parseSuite(JSON.stringify(packed))).toThrow(
+    'Invalid navigation source',
+  );
+});
+
 it('refuses template injection in literal example data', () => {
   const projection = projectAcceptanceTests(createAcceptanceModel());
   projection.flows[0]!.steps[0]!.inputs['id'] = '${{env.host}}';
@@ -148,9 +231,20 @@ it('round-trips derived rejections and selects them without running their parent
   }
   expect(parsed.flows).toHaveLength(projection.flows.length);
   expect(files['30-derived-neg/folder.bru']).toBeDefined();
+  const negatives = flows.filter(
+    ({ steps }) =>
+      !steps.some((step) => step.idempotencyMode || step.raceCount),
+  );
   expect(
-    files[`30-derived-neg/${encodeURIComponent(flows[0]!.id)}/folder.bru`],
-  ).toBeDefined();
+    Object.keys(files).filter(
+      (path) =>
+        path.startsWith('30-') && /^30[^/]+\/[^/]+\/folder\.bru$/.test(path),
+    ),
+  ).toEqual(
+    negatives.map(
+      ({ id }) => `30-derived-neg/${encodeURIComponent(id)}/folder.bru`,
+    ),
+  );
 }, 15_000);
 
 it('checks embedded summaries at the collection URL resolved by the authored write', () => {
@@ -166,7 +260,7 @@ it('checks embedded summaries at the collection URL resolved by the authored wri
     indexContext: { delivery, model },
   });
   const read = Object.values(files).find((text) =>
-    text.includes('HAL collection summaries'),
+    text.includes('evidenceChecks.summary('),
   );
   expect(
     Object.values(files).some((text) =>
@@ -176,5 +270,5 @@ it('checks embedded summaries at the collection URL resolved by the authored wri
   expect(read).toContain('url: {{collection_1_1}}');
   expect(read).toContain('ev:agreements');
   expect(read).toContain('additionalProperties');
-  expect(read).toContain('jsonSchema');
+  expect(files['collection.bru']).toContain('to.have.jsonSchema(schema');
 });

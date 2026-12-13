@@ -17,12 +17,12 @@ import type {
   SuiteProjection,
   SuiteStep,
 } from '@evidence/acceptance-compiler';
-import { checks } from './assertions.js';
+import { checks, contractChecks } from './assertions.js';
 import {
   addressExpression,
   addressKey,
   boundValueExpression,
-  readAddress,
+  navigationScript,
   responseExpression,
   type LinkedNavigation,
 } from './expressions.js';
@@ -108,16 +108,23 @@ export function brunoRequestPath(
 }
 
 /** Folder numbering is local to each tier and follows the projection order. */
-export function brunoFlowFolders(flows: readonly SuiteFlow[]) {
+export function layoutBrunoFlows(flows: readonly SuiteFlow[]) {
   const counts = new Map<AcceptanceTier, number>();
-  return flows.map(({ tier, id }) => {
+  return flows.map((flow) => {
+    const { tier, id, steps } = flow;
     const index = counts.get(tier) ?? 0;
     counts.set(tier, index + 1);
     const name =
       tier === 'derived_negative'
         ? encodeURIComponent(id)
         : `flow-${ordinal(index)}`;
-    return { folder: `${brunoStages[tier].folder}/${name}`, seq: index + 1 };
+    const folder = `${brunoStages[tier].folder}/${name}`;
+    return {
+      flow,
+      folder,
+      seq: index + 1,
+      requestPaths: steps.map(({ ref }, i) => brunoRequestPath(folder, i, ref)),
+    };
   });
 }
 
@@ -133,9 +140,14 @@ export function renderBruno(
       SuiteStep['route']['cacheContract']
     >;
   } = {},
+  layout = layoutBrunoFlows(projection.flows),
 ): Record<string, string> {
   const { auth, acceptance } = projection.execution;
   const { clockHeader } = acceptance;
+  const settings = {
+    followRedirects: false,
+    timeout: options.timeoutMs ?? acceptance.timeoutMs,
+  };
   const host = new URL(acceptance.targetHost).origin;
   const credentials = new Set<string>();
   const mediaType = HAL_MEDIA_TYPE;
@@ -145,9 +157,16 @@ export function renderBruno(
       : inline(options.asOf, 'clock override', projection.modelId);
   const clocks = new Map<string, string>();
   const files: Record<string, string> = {
-    'bruno.json': `${JSON.stringify({ version: '1', name: `${projection.modelId} acceptance`, type: 'collection' }, null, 2)}\n`,
+    'bruno.json': `${JSON.stringify({ version: '1', name: `${projection.modelId} acceptance`, type: 'collection', scripts: { flow: 'sequential' } }, null, 2)}\n`,
     'collection.bru': jsonToCollectionBru({
       docs: 'Generated from domain stories. Do not edit. Test environment only.',
+      headers: [pair('Accept', `${mediaType}, ${PROBLEM_MEDIA_TYPE}`)],
+      tests: contractChecks,
+      ...(layout.some(({ flow }) =>
+        flow.steps.some(({ navigation }) => navigation.kind !== 'entry'),
+      ) && {
+        script: { req: navigationScript },
+      }),
     }),
   };
   projection.stages.forEach(({ tier }, index) => {
@@ -161,9 +180,7 @@ export function renderBruno(
       .filter((route) => route.responseShape === 'collection')
       .map((route) => [route.path, route]),
   );
-  const folders = brunoFlowFolders(projection.flows);
-  projection.flows.forEach((flow, flowIndex) => {
-    const { folder, seq } = folders[flowIndex]!;
+  layout.forEach(({ flow, folder, seq, requestPaths }, flowIndex) => {
     const { tags, omitted } = renderBrunoTags(flow);
     assertLiteralData(flow.id, '{{', flow.id);
     files[`${folder}/folder.bru`] = jsonToCollectionBru({
@@ -248,54 +265,36 @@ export function renderBruno(
       const body = boundValueExpression(step.inputs, evidenceIds, step.ref);
       if (body !== undefined) script.push(`req.setBody(${body});`);
       if (navigation.kind !== 'entry') {
-        const rel =
-          navigation.kind === 'follow-location' ? 'Location' : navigation.rel;
         const variable = outgoing
           .get(navigation.fromStepRef)
           ?.get(addressKey(navigation))?.variable;
         const base = addressOf.get(navigation.fromStepRef);
         if (!variable || !base)
           unsupported(step.ref, 'missing upstream link producer');
-        const parameters = Object.fromEntries(
-          entries(step.parameters).map(([name, capture]) => [
-            name,
-            variables.get(capture),
-          ]),
-        );
-        const seededParameters = Object.fromEntries(
-          entries(step.parameters)
-            .filter(([, capture]) => seedValues.has(capture))
-            .map(([name, capture]) => [name, seedValues.get(capture)]),
-        );
-        assertLiteralData(seededParameters, '{{', step.ref);
-        script.push(
-          ...readAddress(navigation, variable!),
-          `if (typeof href !== "string" || !href) throw new Error(${JSON.stringify(`Missing ${rel} target`)});`,
-          'if (templated) {',
-          `  const parameters = ${JSON.stringify(parameters)};`,
-          '  href = href.replace(/\\{([^{}]+)\\}/g, (_, name) => {',
-          ...(Object.keys(seededParameters).length
-            ? [
-                `  const seeds = ${literal(seededParameters, step.ref)};`,
-                '    const value = Object.hasOwn(seeds, name) ? seeds[name] : bru.getVar(Object.hasOwn(parameters, name) ? parameters[name] : name);',
-              ]
-            : [
-                '    const value = bru.getVar(Object.hasOwn(parameters, name) ? parameters[name] : name);',
-              ]),
-          '    if (value == null || value === "" || value === "." || value === "..") throw new Error(`Unbound URI variable ${name}`);',
-          '    return encodeURIComponent(value);',
-          '  });',
-          '}',
-          `const base = bru.getVar(${JSON.stringify(base)});`,
-          'const [, origin, basePath = "/"] = /^(https?:\\/\\/[^/\\s?#]+)([^?#]*)/i.exec(base) ?? [];',
-          'if (!origin) throw new Error("Missing upstream request URL");',
-          'if (/^https?:\\/\\//i.test(href)) req.setUrl(href);',
-          'else if (href.startsWith("//")) req.setUrl(origin.split(":")[0] + ":" + href);',
-          'else if (href.startsWith("/")) req.setUrl(origin + href);',
-          'else if (href.startsWith("?")) req.setUrl(origin + basePath + href);',
-          'else if (/^[a-z][a-z0-9+.-]*:/i.test(href)) throw new Error("Expected an HTTP(S) link");',
-          'else req.setUrl(origin + basePath.slice(0, basePath.lastIndexOf("/") + 1) + href);',
-        );
+        const args = [JSON.stringify(base), JSON.stringify(variable)];
+        if (navigation.kind === 'follow-location') args.push('null');
+        else {
+          args.push(
+            JSON.stringify(navigation.rel),
+            JSON.stringify(navigation.name ?? null),
+          );
+          const parameters = Object.fromEntries(
+            entries(step.parameters).map(([name, capture]) => [
+              name,
+              variables.get(capture),
+            ]),
+          );
+          const seededParameters = Object.fromEntries(
+            entries(step.parameters)
+              .filter(([, capture]) => seedValues.has(capture))
+              .map(([name, capture]) => [name, seedValues.get(capture)]),
+          );
+          assertLiteralData(seededParameters, '{{', step.ref);
+          args.push(JSON.stringify(parameters));
+          if (Object.keys(seededParameters).length)
+            args.push(literal(seededParameters, step.ref));
+        }
+        script.push(`globalThis.followEvidenceLink(${args.join(', ')});`);
       }
       const captures = entries(step.captures).map(([name, path], index) => {
         const variable = `capture_${flowIndex + 1}_${stepIndex + 1}_${index + 1}`;
@@ -327,15 +326,11 @@ export function renderBruno(
         for (const { navigation, variable } of linkCaptures.values())
           captures.push(pair(variable, addressExpression(navigation)));
       }
-      const assertionIds = new Map(evidenceIds);
-      if (step.generatedId !== undefined) {
+      const { generatedId } = step;
+      if (generatedId !== undefined) {
         const variable = `identity_${flowIndex + 1}_${stepIndex + 1}`;
         captures.push(pair(variable, 'res.body?.id'));
-        evidenceIds.set(
-          step.generatedId,
-          `bru.getVar(${JSON.stringify(variable)})`,
-        );
-        assertionIds.set(step.generatedId, 'res.body?.id');
+        evidenceIds.set(generatedId, `bru.getVar(${JSON.stringify(variable)})`);
       }
       const isGet = step.route.method === 'GET';
       const hasBody = !isGet && step.route.method !== 'DELETE';
@@ -409,26 +404,11 @@ export function renderBruno(
               : []),
           ],
           assertions: [{ name: 'res.status', value: 'eq 200', enabled: true }],
-          tests: [
-            'test("HAL collection summaries match the published schema", function () {',
-            `  const items = res.body?._embedded?.[${JSON.stringify(collection.collectionRel)}];`,
-            '  expect(items).to.be.an("array").and.not.empty;',
-            `  const schema = JSON.parse(${encoded});`,
-            '  for (const item of items) expect(item).to.have.jsonSchema(schema, { strict: false });',
-            '});',
-          ].join('\n'),
-          settings: {
-            followRedirects: false,
-            timeout: options.timeoutMs ?? acceptance.timeoutMs,
-          },
+          tests: `evidenceChecks.summary(${JSON.stringify(collection.collectionRel)}, ${encoded});`,
+          settings,
         });
       }
-      if (navigation.kind !== 'entry')
-        script.push(
-          'const originOf = value => /^https?:\\/\\/[^/\\s?#]+/i.exec(value)?.[0].toLowerCase();',
-          'if (originOf(req.getUrl()) !== originOf(bru.getEnvVar("host"))) throw new Error("Unconfigured HTTP origin in navigation");',
-        );
-      files[brunoRequestPath(folder, stepIndex, step.ref)] = jsonToBruV2({
+      files[requestPaths[stepIndex]!] = jsonToBruV2({
         meta: {
           name: inline(
             step.instanceLabel
@@ -447,7 +427,6 @@ export function renderBruno(
           auth: 'none',
         },
         headers: [
-          pair('Accept', `${mediaType}, ${PROBLEM_MEDIA_TYPE}`),
           pair('Content-Type', 'application/json'),
           ...(match ? [pair('If-Match', match)] : []),
           ...(step.conditionalGet
@@ -469,15 +448,14 @@ export function renderBruno(
         ...(captures.length && { vars: { res: captures } }),
         ...checks(
           step,
-          mediaType,
-          assertionIds,
+          {
+            get: (id) =>
+              id === generatedId ? 'res.body?.id' : evidenceIds.get(id),
+          },
           options.cacheByPath?.get(step.route.path),
           projection.execution.curieHrefTemplate,
         ),
-        settings: {
-          followRedirects: false,
-          timeout: options.timeoutMs ?? acceptance.timeoutMs,
-        },
+        settings,
       });
     });
   });

@@ -4,14 +4,39 @@ import {
   bruToEnvJsonV2,
   collectionBruToJson,
 } from '@usebruno/lang';
-import { runInNewContext } from 'node:vm';
+import { createContext, runInContext, runInNewContext } from 'node:vm';
 import { expect, it } from 'vitest';
 import { createAcceptanceModel } from '@evidence/api/testing';
 import { buildDelivery } from '@evidence/api';
 import { readModelDirectory } from '@evidence/model-io';
+import { workspaceConfigSchema } from '@evidence/schema';
 import { projectAcceptanceTests } from '@evidence/acceptance-compiler';
 import { renderBruno } from './brunoRenderer.js';
 import { renderAcceptanceSuite } from '../suiteRenderer.js';
+
+function runBrunoRequest(
+  files: Record<string, string>,
+  requestScript: string,
+  sandbox: Record<string, unknown>,
+) {
+  const context = createContext(sandbox);
+  const collection = collectionBruToJson(files['collection.bru']!);
+  for (const script of [collection.script?.req, requestScript])
+    if (script) runInContext(`(function () {\n${script}\n})();`, context);
+}
+
+function runBrunoTests(
+  files: Record<string, string>,
+  file: string,
+  sandbox: Record<string, unknown>,
+) {
+  const context = createContext(sandbox);
+  for (const script of [
+    collectionBruToJson(files['collection.bru']!).tests,
+    bruToJsonV2(file).tests,
+  ])
+    if (script) runInContext(`(function () {\n${script}\n})();`, context);
+}
 
 it('exports two complete subscription rehearsals with their own Bruno clocks and labels', async () => {
   const { document, issues } = await readModelDirectory(
@@ -79,6 +104,7 @@ it('renders a deterministic native collection with ordered requests, tags and is
     version: '1',
     name: `${projection.modelId} acceptance`,
     type: 'collection',
+    scripts: { flow: 'sequential' },
   });
   expect(collectionBruToJson(files['collection.bru']!)).toMatchObject({
     docs: expect.stringContaining('Test environment only'),
@@ -190,8 +216,8 @@ it('uses the projected GET cache contract in the generated Bruno tests', () => {
       requiredLinkRels: [],
     },
   ];
-  const file =
-    renderAcceptanceSuite(projection)['00-smoke/flow-001/001-read.bru']!;
+  const files = renderAcceptanceSuite(projection);
+  const file = files['00-smoke/flow-001/001-read.bru']!;
   const run = (
     cacheControl: string,
     vary = 'Accept, Authorization',
@@ -203,7 +229,7 @@ it('uses the projected GET cache contract in the generated Bruno tests', () => {
       vary,
       etag,
     };
-    runInNewContext(bruToJsonV2(file).tests!, {
+    runBrunoTests(files, file, {
       test: (_name: string, callback: () => void) => callback(),
       expect,
       res: { getHeader: (name: string) => headers[name] },
@@ -215,40 +241,201 @@ it('uses the projected GET cache contract in the generated Bruno tests', () => {
   expect(() => run('private, no-cache', undefined, '')).toThrow();
 });
 
-it('follows the advertised HAL action link in the generated Bruno command', () => {
-  const model = createAcceptanceModel();
-  const { routes, openapi } = buildDelivery(model);
-  const projection = projectAcceptanceTests(model, routes, undefined, openapi);
-  const files = renderBruno(projection);
-  const producer = files['00-smoke/flow-001/003-requested.bru']!;
-  const discovery = files['00-smoke/flow-001/004-discover.bru']!;
-  const consumer = files['00-smoke/flow-001/005-confirmed.bru']!;
-  expect(bruToJsonV2(producer).tests).toContain(
-    'HAL link ev:confirm-payment is absent',
-  );
-  expect(bruToJsonV2(discovery)).toMatchObject({
-    http: { method: 'get' },
-    headers: expect.arrayContaining([
-      {
-        name: 'Accept',
-        value: 'application/hal+json, application/problem+json',
-        enabled: true,
-      },
-    ]),
-    vars: {
-      res: expect.arrayContaining([
-        expect.objectContaining({
-          value: 'res.body?._links?.["ev:confirm-payment"]',
-        }),
+it.each([undefined, 'current'])(
+  'follows the advertised HAL action link with name %s',
+  (name) => {
+    const model = createAcceptanceModel();
+    const { routes, openapi } = buildDelivery(model);
+    const projection = projectAcceptanceTests(
+      model,
+      routes,
+      undefined,
+      openapi,
+    );
+    const confirm = projection.flows[0]!.steps.find(
+      ({ route }) => route.purpose === 'confirm',
+    )!;
+    if (confirm.navigation.kind !== 'follow-hal')
+      throw new Error('Expected a HAL action');
+    confirm.navigation.name = name;
+    const files = renderBruno(projection);
+    const producer = files['00-smoke/flow-001/003-requested.bru']!;
+    const discovery = files['00-smoke/flow-001/004-discover.bru']!;
+    const consumer = files['00-smoke/flow-001/005-confirmed.bru']!;
+    expect(bruToJsonV2(producer).tests).toContain(
+      '"forbidden":["ev:confirm-payment"]',
+    );
+    expect(collectionBruToJson(files['collection.bru']!)).toMatchObject({
+      headers: expect.arrayContaining([
+        {
+          name: 'Accept',
+          value: 'application/hal+json, application/problem+json',
+          enabled: true,
+        },
       ]),
-    },
-    tests: expect.stringContaining('test("HAL link ev:confirm-payment"'),
-  });
-  expect(consumer).toContain('link?.href');
-  expect(consumer).toContain('Missing ev:confirm-payment target');
-  expect(consumer).not.toContain('value == null) href');
-  expect(bruToJsonV2(consumer)).toMatchObject({ http: { method: 'post' } });
-});
+    });
+    expect(bruToJsonV2(discovery)).toMatchObject({
+      http: { method: 'get' },
+      vars: {
+        res: expect.arrayContaining([
+          expect.objectContaining({
+            value: 'res.body?._links?.["ev:confirm-payment"]',
+          }),
+        ]),
+      },
+      tests: expect.stringContaining('evidenceChecks.response('),
+    });
+    expect(bruToJsonV2(discovery).tests).toContain('"ev:confirm-payment"');
+    const request = bruToJsonV2(consumer);
+    expect(request).toMatchObject({ http: { method: 'post' } });
+    const host = 'http://localhost:8080';
+    const base = `${host}/payment-requests/first`;
+    let url = host;
+    const req = {
+      getUrl: () => url,
+      setUrl: (value: string) => {
+        url = value;
+      },
+    };
+    const variables = new Map<string, unknown>([['address_1_4', base]]);
+    const run = () =>
+      runBrunoRequest(files, request.script!.req!, {
+        req,
+        bru: {
+          getVar: (name: string) => variables.get(name),
+          getEnvVar: () => host,
+        },
+      });
+    expect(run).toThrow('Missing ev:confirm-payment target');
+    variables.set('address_1_4_1', {
+      name,
+      href: 'https://outside.test/confirmation',
+    });
+    expect(run).toThrow('Unconfigured HTTP origin in navigation');
+    variables.set('address_1_4_1', [
+      ...(name ? [{ name: 'previous', href: '/wrong' }] : [{}]),
+      {
+        name,
+        href: '/payment-requests/{requestId}/confirmation',
+        templated: true,
+      },
+    ]);
+    expect(run).toThrow('Unbound URI variable requestId');
+    variables.set('requestId', 'first');
+    run();
+    expect(url).toBe(`${base}/confirmation`);
+  },
+);
+
+it.each(['none', 'bearer', 'apiKey', 'header'] as const)(
+  'exports only local secret declarations for %s credentials',
+  (scheme) => {
+    const { delivery, acceptance } = workspaceConfigSchema.parse({
+      delivery: { auth: { scheme } },
+      acceptance: { targetHost: 'http://localhost:8080/' },
+    });
+    const projection = projectAcceptanceTests(createAcceptanceModel());
+    const original = projection.flows[0]!;
+    const sign = original.steps[0]!;
+    const flows = (['primary', 'foreign'] as const).map((actorSlot) => ({
+      ...original,
+      id: actorSlot,
+      steps: [
+        { ...sign, actorSlot, route: { ...sign.route, requiresAuth: true } },
+      ],
+    }));
+    const files = renderBruno({
+      ...projection,
+      flows,
+      execution: { auth: delivery.auth, acceptance },
+    });
+    const { variables: environment } = bruToEnvJsonV2(
+      files['environments/test.bru']!,
+    );
+    expect(environment).toContainEqual({
+      name: 'host',
+      value: 'http://localhost:8080',
+      enabled: true,
+      secret: false,
+    });
+    const declarations = environment.filter(({ name }) =>
+      name.startsWith('auth_'),
+    );
+    const names = declarations.map(({ name }) => name);
+    expect(names.map((name) => name.split('_')[1])).toEqual(
+      scheme === 'none' ? [] : ['foreign', 'primary'],
+    );
+    for (const name of names)
+      expect(declarations).toContainEqual({
+        name,
+        value: '',
+        enabled: true,
+        secret: true,
+      });
+    const requests = Object.entries(files).filter(([path]) =>
+      path.endsWith('-signed.bru'),
+    );
+    expect(requests).toHaveLength(2);
+    for (const [index, [, text]] of requests.entries()) {
+      const variables = text.match(/auth_\w+/g) ?? [];
+      expect(variables).toEqual(scheme === 'none' ? [] : [names[1 - index]]);
+    }
+  },
+);
+
+it.each([
+  ['created', 'Idempotency-Key', true],
+  ['../created?view=full', 'X-Request-Key', false],
+  ['/orders/tea%2Fcup', 'Request-Key', true],
+  ['http://localhost:8080/orders/created', 'X-Write-Key', false],
+  ['//localhost:8080/orders/created', 'X-Review-Key', true],
+  ['?view=receipt', 'X-Query-Key', false],
+  ['#receipt', 'X-Fragment-Key', true],
+  ['#', 'X-Empty-Fragment-Key', false],
+] as const)(
+  'follows Bruno Location %s with the native %s header (required: %s)',
+  (location, name, required) => {
+    const projection = projectAcceptanceTests(createAcceptanceModel());
+    const [signed] = projection.flows[0]!.steps;
+    signed!.route = {
+      ...signed!.route,
+      idempotencyHeader: { name, required, payloadMismatchStatus: 422 },
+    };
+    const files = renderBruno(projection);
+    const producer = bruToJsonV2(files['00-smoke/flow-001/001-signed.bru']!);
+    const discovery = bruToJsonV2(files['00-smoke/flow-001/002-discover.bru']!);
+    const host = 'http://localhost:8080';
+    const requestUrl = `${host}/orders/submit?view=full#previous`;
+    let url = requestUrl;
+    const req = {
+      getUrl: () => url,
+      setUrl: (target: string) => {
+        url = target;
+      },
+    };
+    expect(producer.headers).toContainEqual({
+      name,
+      value: '{{$randomUUID}}',
+      enabled: true,
+    });
+    runInNewContext(producer.script?.req ?? '', { req });
+    const res = { headers: { location }, body: { id: 'created' } };
+    const variables = new Map(
+      producer.vars!.res!.map(({ name, value }) => [
+        name,
+        runInNewContext(value, { req, res }),
+      ]),
+    );
+    runBrunoRequest(files, discovery.script!.req!, {
+      req,
+      bru: {
+        getVar: (key: string) => variables.get(key),
+        getEnvVar: () => host,
+      },
+    });
+    expect(new URL(url).href).toBe(new URL(location, requestUrl).href);
+  },
+);
 
 it('projects tier, story kind and rule tags, adapting business labels only in Bruno', () => {
   const projection = projectAcceptanceTests(createAcceptanceModel());
@@ -346,15 +533,35 @@ it('renders deep equality, literal strings, 202 Location and exact decimal value
       expect.objectContaining({ name: 'res.body?.nullable', value: 'eq null' }),
     ]),
   });
-  expect(request.tests).toContain(
-    'expect(res.body?.["foo:bar"]?.[0]).to.deep.equal(',
+  const custom = Object.entries(step.assertions).slice(3);
+  const verified: string[] = [];
+  const registered: string[] = [];
+  runBrunoTests(
+    files,
+    Object.values(files).find((file) => file.includes(`name: ${step.ref}\n`))!,
+    {
+      expect,
+      test(name: string, run: () => void) {
+        registered.push(name);
+        if (custom.some(([path]) => path === name)) {
+          run();
+          verified.push(name);
+        }
+      },
+      res: {
+        body: {
+          'foo:bar': [custom[0]![1]],
+          values: { "say'hi": custom[1]![1] },
+        },
+      },
+    },
   );
-  expect(request.tests).toContain(
-    'expect(res.body?.values?.["say\'hi"]).to.equal(',
-  );
-  expect(request.tests).toContain(
-    'expect(res.getHeader("location")).to.be.a("string").and.match(/\\S/)',
-  );
+  expect(verified.sort()).toEqual(custom.map(([name]) => name).sort());
+  expect(registered.slice(0, 3)).toEqual([
+    'Response media type',
+    '202 requires a non-empty Location header',
+    'Generated ID matches Location and self',
+  ]);
 });
 
 it.each([

@@ -1,3 +1,4 @@
+import { hash } from 'node:crypto';
 import {
   allowedCallerRoleRefs,
   type DeliveryBundle,
@@ -23,9 +24,8 @@ import {
 } from '@evidence/schema';
 import {
   brunoEnvironment,
-  brunoFlowFolders,
-  brunoRequestPath,
   brunoStages,
+  layoutBrunoFlows,
   renderBruno,
 } from './brunoRenderer.js';
 import {
@@ -60,21 +60,8 @@ function hasDeliveryRoute(route: SuiteStep['route']): route is DeliveryRoute {
   return 'id' in route && 'fields' in route;
 }
 
-function indexFlows({ flows }: SuiteProjection) {
-  const folders = brunoFlowFolders(flows);
-  return flows.map((flow, index) => {
-    const { folder } = folders[index]!;
-    return {
-      flow,
-      folder,
-      requestPaths: flow.steps.map(({ ref }, i) =>
-        brunoRequestPath(folder, i, ref),
-      ),
-    };
-  });
-}
-
-type IndexFlow = ReturnType<typeof indexFlows>[number];
+type FlowLayout = ReturnType<typeof layoutBrunoFlows>;
+type IndexFlow = FlowLayout[number];
 
 function collectDomainSeeds(
   flows: IndexFlow[],
@@ -126,6 +113,17 @@ function collectDomainSeeds(
 
 const releasePath = (file: string) => indexPaths.releaseDir + '/' + file;
 
+function fileHashes(read: (file: string) => string) {
+  const hashes = new Map<string, string>();
+  return (file: string) => {
+    const cached = hashes.get(file);
+    if (cached !== undefined) return cached;
+    const digest = hash('sha256', read(file));
+    hashes.set(file, digest);
+    return digest;
+  };
+}
+
 function runtimeOf(route: DeliveryRoute) {
   const forbidden = new Map(
     [
@@ -171,7 +169,17 @@ function contractNavigator(split?: SplitOpenApiContract) {
       JSON.parse(content) as Record<string, unknown>,
     ]),
   );
-  return ({ method, path, id }: DeliveryRoute) => {
+  const hashOf = fileHashes((file) => files.get(file)!);
+  const fileReferences = new Map<string, string[]>();
+  const referencesOf = (owner: string, object: unknown) => {
+    const targets: string[] = [];
+    mapUnitReferences(owner, object, (ref) => {
+      targets.push(contractReferenceTarget(owner, ref).file);
+      return ref;
+    });
+    return targets;
+  };
+  function locate({ method, path, id }: DeliveryRoute) {
     const file = split?.pathFileByPath.get(path);
     if (!file) {
       if (split) throw new Error('OpenAPI Path Item missing for ' + id);
@@ -181,19 +189,17 @@ function contractNavigator(split?: SplitOpenApiContract) {
     const operation = units.get(file)?.[verb];
     if (!operation) throw new Error('OpenAPI operation missing for ' + id);
     const seen = new Set([file]);
-    function visit(owner: string, object: unknown) {
-      mapUnitReferences(owner, object, (ref) => {
-        const target = contractReferenceTarget(owner, ref).file;
-        if (!seen.has(target)) {
-          const unit = units.get(target);
-          if (!unit) throw new Error('OpenAPI unit missing: ' + target);
-          seen.add(target);
-          visit(target, unit);
-        }
-        return ref;
-      });
+    const pending = referencesOf(file, operation);
+    for (const target of pending) {
+      if (seen.has(target)) continue;
+      const unit = units.get(target);
+      if (!unit) throw new Error('OpenAPI unit missing: ' + target);
+      seen.add(target);
+      let targets = fileReferences.get(target);
+      if (!targets)
+        fileReferences.set(target, (targets = referencesOf(target, unit)));
+      for (const next of targets) pending.push(next);
     }
-    visit(file, operation);
     return {
       refs: {
         routeId: id,
@@ -205,41 +211,54 @@ function contractNavigator(split?: SplitOpenApiContract) {
       },
       dependencies: [...seen]
         .sort()
-        .map((file) => [releasePath(file), digestBytes(files.get(file)!)]),
+        .map((file) => [releasePath(file), hashOf(file)]),
     };
+  }
+  const operations = new Map<string, ReturnType<typeof locate>>();
+  return (route: DeliveryRoute) => {
+    const key = JSON.stringify([route.id, route.method, route.path]);
+    if (!operations.has(key)) operations.set(key, locate(route));
+    return operations.get(key) ?? null;
   };
 }
 
-function outgoingFor(
-  routeKeys: ReadonlySet<string | undefined>,
-  routeIds: ReadonlySet<string | undefined>,
+function indexOutgoing(
   steps: readonly SuiteStep[],
   delivery?: BrunoIndexContext['delivery'],
 ) {
-  const declarations = steps.filter(({ route }) =>
-    routeKeys.has(routeKey(route)),
+  const declarations = new Map<string, Map<string, number>>();
+  for (const [index, step] of steps.entries()) {
+    if (!step.requiredLinkRels.length) continue;
+    const key = routeKey(step.route);
+    let relations = declarations.get(key);
+    if (!relations) declarations.set(key, (relations = new Map()));
+    for (const rel of step.requiredLinkRels)
+      if (!relations.has(rel)) relations.set(rel, index);
+  }
+  const links = Map.groupBy(
+    [...(delivery?.hypermedia ?? []), ...(delivery?.affordances ?? [])].map(
+      (link, index) => ({ ...link, index }),
+    ),
+    ({ sourceRouteId }) => sourceRouteId,
   );
-  const affordances = (delivery?.affordances ?? []).filter(
-    ({ sourceRouteId }) => routeIds.has(sourceRouteId),
-  );
-  return {
-    outgoingLinks: [
-      ...new Set([
-        ...declarations.flatMap(({ requiredLinkRels }) => requiredLinkRels),
-        ...(delivery?.hypermedia ?? [])
-          .filter(({ sourceRouteId }) => routeIds.has(sourceRouteId))
-          .map(({ rel }) => rel),
-        ...affordances.map(({ rel }) => rel),
-      ]),
-    ],
-    targetRouteIds: [
-      ...new Set([
-        ...(delivery?.hypermedia ?? [])
-          .filter(({ sourceRouteId }) => routeIds.has(sourceRouteId))
-          .map(({ targetRouteId }) => targetRouteId),
-        ...affordances.map(({ targetRouteId }) => targetRouteId),
-      ]),
-    ],
+  return (keys: readonly string[], ids: readonly string[]) => {
+    const required = keys
+      .flatMap((key) => [...(declarations.get(key) ?? [])])
+      .sort((a, b) => a[1] - b[1]);
+    const outgoing = ids
+      .flatMap((id) => links.get(id) ?? [])
+      .sort((a, b) => a.index - b.index);
+    return {
+      outgoingLinks: [
+        ...new Set([
+          ...required.map(([rel]) => rel),
+          ...outgoing.map(({ rel }) => rel),
+        ]),
+      ],
+      targetRouteIds: [
+        ...new Set(outgoing.map(({ targetRouteId }) => targetRouteId)),
+      ],
+    };
   };
 }
 
@@ -259,24 +278,25 @@ function sliceDependencies(
   const found = new Set<string>();
   const visited = new Set<string>();
   let dependsOnDomainSeeds = false;
-  function visit(ref: string) {
-    if (visited.has(ref)) return;
+  const pending = steps.flatMap(stepDependencies);
+  for (let ref = pending.pop(); ref !== undefined; ref = pending.pop()) {
+    if (visited.has(ref)) continue;
     visited.add(ref);
+    const prior = seenSteps.get(ref);
     if (seedRefs.has(ref)) {
       dependsOnDomainSeeds = true;
-      if (!seenSteps.get(ref)?.seedFallbackPath) return;
+      if (!prior?.seedFallbackPath) continue;
     }
-    const prior = seenSteps.get(ref);
-    if (!prior) return;
+    if (!prior) continue;
     const key = routeKey(prior.route);
     const sliceKey = sliceByRoute.get(key);
     if (sliceKey) found.add(sliceKey);
     else {
       if (domainReads.has(key)) dependsOnDomainSeeds = true;
-      stepDependencies(prior).forEach(visit);
+      for (const dependency of stepDependencies(prior))
+        pending.push(dependency);
     }
   }
-  steps.flatMap(stepDependencies).forEach(visit);
   return { dependsOn: [...found].sort(), dependsOnDomainSeeds };
 }
 
@@ -340,12 +360,13 @@ function buildContractIndex(
   projection: SuiteProjection,
   { delivery, model, split, rulePaths }: BrunoIndexContext,
   brunoFiles: Readonly<Record<string, string>>,
+  flows: FlowLayout,
 ) {
   const { modelId } = projection;
-  const flows = indexFlows(projection);
   const authored = flows.filter(({ flow }) => flow.origin === 'authored');
   const derived = flows.filter(({ flow }) => flow.origin !== 'authored');
   const allSteps = projection.flows.flatMap(({ steps }) => steps);
+  const outgoingFor = indexOutgoing(allSteps, delivery);
   const byOperation = new Map<string, DeliveryRoute>();
   for (const { route } of allSteps)
     if (hasDeliveryRoute(route)) byOperation.set(routeKey(route), route);
@@ -358,6 +379,29 @@ function buildContractIndex(
   const sourceRules = new Map(model?.rules.map((rule) => [rule.id, rule]));
   const sourcePaths = rulePaths ?? modelSourcePaths(model?.rules ?? []);
   const derivedById = new Map(derived.map((entry) => [entry.flow.id, entry]));
+  const derivedByRoute = Map.groupBy(derived, ({ flow }) => {
+    const last = flow.steps.at(-1);
+    return last && routeKey(last.route);
+  });
+  const derivedReads = Map.groupBy(
+    derived.filter(({ flow }) => {
+      const last = flow.steps.at(-1);
+      return (
+        last?.stepKind === 'domain_read' || last?.stepKind === 'aggregate_read'
+      );
+    }),
+    ({ flow }) => flow.steps.at(-1)!.route.path,
+  );
+  const authoredReads = Map.groupBy(
+    authored.flatMap((entry) =>
+      entry.flow.steps.flatMap((step, index) =>
+        step.route.method === 'GET'
+          ? [{ entry, index, path: step.route.path }]
+          : [],
+      ),
+    ),
+    ({ path }) => path,
+  );
   const canonicalReads = new Map(
     routes
       .filter(
@@ -377,39 +421,19 @@ function buildContractIndex(
       routeId: route.id,
       refs: { operation: operationOf(route)?.refs.operation ?? null },
       bruno: {
-        reads: authored.flatMap(({ flow, requestPaths }) =>
-          flow.steps.flatMap((step, i) =>
-            routeKey(step.route) === routeKey(route)
-              ? [
-                  {
-                    flowId: flow.id,
-                    file: requestPaths[i],
-                    command: brunoCommand(requestPaths.slice(0, i + 1), {
-                      bail: true,
-                    }),
-                  },
-                ]
-              : [],
-          ),
+        reads: (authoredReads.get(route.path) ?? []).map(
+          ({ entry: { flow, requestPaths }, index }) => ({
+            flowId: flow.id,
+            file: requestPaths[index],
+            command: brunoCommand(requestPaths.slice(0, index + 1), {
+              bail: true,
+            }),
+          }),
         ),
-        checks: derived
-          .filter(({ flow }) => {
-            const step = flow.steps.at(-1)!;
-            return (
-              (step.stepKind === 'domain_read' ||
-                step.stepKind === 'aggregate_read') &&
-              step.route.path === route.path
-            );
-          })
-          .map(describeDerived),
+        checks: (derivedReads.get(route.path) ?? []).map(describeDerived),
       },
       allowedRoles: allowedCallerRoleRefs(route),
-      outgoingLinks: outgoingFor(
-        new Set([routeKey(route)]),
-        new Set([route.id]),
-        allSteps,
-        delivery,
-      ).outgoingLinks,
+      outgoingLinks: outgoingFor([routeKey(route)], [route.id]).outgoingLinks,
     })),
   };
   const domainReads = new Set(domain.routes.map(routeKey));
@@ -432,14 +456,28 @@ function buildContractIndex(
     inputs: unknown[];
     entry: { digest: string };
   }[] = [];
-  const fileDigest = (file: string) => {
+  const hashBrunoFile = fileHashes((file) => {
     const content = brunoFiles[file];
     if (content === undefined)
       throw new Error('Bruno dependency missing: ' + file);
-    return [file, digestBytes(content)];
-  };
+    return content;
+  });
+  const fileDigest = (file: string) => [file, hashBrunoFile(file)];
+  const collectionDigests = [
+    'bruno.json',
+    'collection.bru',
+    `environments/${brunoEnvironment}.bru`,
+  ]
+    .filter((file) => Object.hasOwn(brunoFiles, file))
+    .map(fileDigest);
+  const foldersOf = ({ flow, folder }: IndexFlow) =>
+    [
+      `${brunoStages[flow.tier].folder}/folder.bru`,
+      `${folder}/folder.bru`,
+    ].filter((file) => Object.hasOwn(brunoFiles, file));
   let missingRouteMetadata = false;
-  for (const { flow, folder, requestPaths } of authored) {
+  for (const layout of authored) {
+    const { flow, folder, requestPaths } = layout;
     const seenSteps = new Map<string, SuiteStep>();
     const seedRefs = new Set(flow.domainSeeds.map(({ ref }) => ref));
     const indexes = new Map(flow.steps.map(({ ref }, i) => [ref, i]));
@@ -502,17 +540,13 @@ function buildContractIndex(
       const post = route ? operationOf(route) : null;
       const get = getRoute ? operationOf(getRoute) : null;
       const outgoing = outgoingFor(
-        new Set([key, getRoute && routeKey(getRoute)]),
-        new Set([route?.id, getRoute?.id]),
-        allSteps,
-        delivery,
+        getRoute ? [key, routeKey(getRoute)] : [key],
+        [...routeIds].filter((id): id is string => id !== undefined),
       );
       const prefixFiles = requestPaths.slice(0, index + 1);
       const inPlaceDerived: ReturnType<typeof describeDerived>[] = [];
       const otherDerived: ReturnType<typeof describeDerived>[] = [];
-      for (const candidate of derived) {
-        const reject = candidate.flow.steps.at(-1);
-        if (!reject || routeKey(reject.route) !== key) continue;
+      for (const candidate of derivedByRoute.get(key) ?? []) {
         const { sourceFlowId, sourceStepRef } = (candidate.flow.derivation ??
           candidate.flow.counterexample)!;
         const inPlace =
@@ -597,12 +631,15 @@ function buildContractIndex(
           [...(post?.dependencies ?? []), ...(get?.dependencies ?? [])],
           rules.map(({ id, file }) => [file, sourceRules.get(id)]),
           [relatedSeams, relatedVariations],
-          prefixFiles.map(fileDigest),
+          [
+            ...collectionDigests,
+            ...[...foldersOf(layout), ...prefixFiles].map(fileDigest),
+          ],
           inPlaceDerived
-            .flatMap(({ id, folder }) => [
-              `${folder}/folder.bru`,
-              ...derivedById.get(id)!.requestPaths,
-            ])
+            .flatMap(({ id }) => {
+              const derivedFlow = derivedById.get(id)!;
+              return [...foldersOf(derivedFlow), ...derivedFlow.requestPaths];
+            })
             .map(fileDigest),
         ],
       });
@@ -693,7 +730,7 @@ function buildContractIndex(
       ),
     ].sort();
     cards[file] = card;
-    entry.digest = `sha256:${digestBytes(compactCanonicalJson([card, ...inputs]))}`;
+    entry.digest = `sha256:${hash('sha256', compactCanonicalJson([card, ...inputs]))}`;
   }
 
   const tierCounts = {
@@ -786,11 +823,19 @@ function buildContractIndex(
 export function renderBrunoContractIndex(
   projection: SuiteProjection,
   context: BrunoIndexContext = {},
-  brunoFiles: Readonly<Record<string, string>> = renderBruno(projection),
+  brunoFiles?: Readonly<Record<string, string>>,
+  layout = layoutBrunoFlows(projection.flows),
 ): Record<string, string> {
+  const index = buildContractIndex(
+    projection,
+    context,
+    brunoFiles ?? renderBruno(projection, {}, layout),
+    layout,
+  );
   return Object.fromEntries(
-    Object.entries(buildContractIndex(projection, context, brunoFiles)).map(
-      ([file, value]) => [file, `${JSON.stringify(value, null, 2)}\n`],
-    ),
+    Object.entries(index).map(([file, value]) => [
+      file,
+      `${JSON.stringify(value, null, 2)}\n`,
+    ]),
   );
 }

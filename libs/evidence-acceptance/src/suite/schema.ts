@@ -62,179 +62,203 @@ const networkLayerCoverage = z
       ratio === (total ? covered / total : 1),
     'Inconsistent network coverage counts',
   );
-const manifest = z.strictObject({
-  projection: z.strictObject({
-    modelId: z.string().min(1),
-    execution: z.strictObject({
-      curieHrefTemplate: z.string().optional(),
-      auth: deliveryAuthSchema,
-      acceptance: workspaceConfigSchema.shape.acceptance,
-    }),
-    skippedDerivations: z
-      .array(
-        z.strictObject({
-          rule: z.enum(negativeDerivationRules),
-          sourceStepRef: name,
-          reason: name,
-        }),
-      )
-      .optional(),
-    responseSchemas: z.record(z.string(), data).optional(),
-    networkCoverage: z
-      .object({
-        domainRead: networkLayerCoverage.optional(),
-        domainWrite: networkLayerCoverage.optional(),
-        transition: networkLayerCoverage,
-        breach: networkLayerCoverage,
+const stepSchema = z.strictObject({
+  ref: z.string().min(1),
+  stepKind: z
+    .enum(['domain_read', 'aggregate_read', 'domain_write'])
+    .optional(),
+  ifMatchFrom: name.optional(),
+  staleIfMatch: z.literal(true).optional(),
+  singletonLocation: z.literal(true).optional(),
+  seedFallbackPath: entryPath.optional(),
+  expectedAllow: z.array(name).optional(),
+  instanceLabel: name.optional(),
+  contextRef: name,
+
+  navigation,
+  dependencies: z.array(name),
+  route: z.object({
+    method: z.enum(['GET', 'POST', 'PATCH', 'PUT', 'DELETE']),
+    path: entryPath,
+    operationId: name.optional(),
+    requiresAuth: z.boolean().optional(),
+    cacheContract: z
+      .strictObject({
+        cacheControl: name,
+        vary: z.array(name),
+        supportsEtag: z.boolean(),
       })
       .optional(),
-    stages: z
-      .array(
-        z.object({
-          tier: z.enum(acceptanceTiers),
-          bailOnFailure: z.boolean(),
-          maxConcurrency: z.number().int().positive().safe().optional(),
-        }),
-      )
-      .length(acceptanceTiers.length)
-      .refine(
-        (stages) =>
-          stages.every(({ tier }, index) => tier === acceptanceTiers[index]),
-        'Expected one stage policy per acceptance tier in canonical order',
-      ),
+    idempotencyHeader: z
+      .strictObject({
+        name: z.string().regex(/^[!#$%&'*+.^_`|~0-9A-Za-z-]+$/),
+        required: z.boolean(),
+        payloadMismatchStatus: z.literal([409, 422]),
+      })
+      .optional(),
+  }),
+  asOf: z.iso.datetime({ offset: true }),
+  actingRoleRef: z.string().min(1),
+  actorSlot: z.enum(['primary', 'foreign']).optional(),
+  omitAuth: z.literal(true).optional(),
+  idempotencyMode: z.enum(['replay', 'conflict']).optional(),
+  idempotencyInitialStatus: z.literal([201, 202]).optional(),
+  idempotencyConflictInputs: data.optional(),
+  conditionalGet: z.literal(true).optional(),
+  raceCount: z
+    .number()
+    .int()
+    .min(2)
+    .max(WORKSPACE_ACCEPTANCE_LIMITS.singletonRaceConcurrency.max)
+    .optional(),
+  status: z.number().int().min(100).max(599),
+  requiresLocation: z.literal(true).optional(),
+  generatedId: name.optional(),
+  ...hypermediaRequirements,
+  asyncPoll: z
+    .strictObject({
+      maxAttempts: z.number().int().positive().max(1000),
+      intervalMs: z.number().int().nonnegative().max(2147483647),
+      ...hypermediaRequirements,
+      results: z.array(pollResult),
+      omitAuth: z.literal(true).optional(),
+    })
+    .optional(),
+  inputs: data,
+  assertions: data,
+  capabilityResults: z
+    .record(
+      z.string(),
+      z.discriminatedUnion('ok', [
+        z.object({ ok: z.literal(true), outputs: data }).strict(),
+        z
+          .object({
+            ok: z.literal(false),
+            errorCode: name,
+            message: z.string().optional(),
+          })
+          .strict(),
+      ]),
+    )
+    .optional(),
+  responseSchemaRef: name.optional(),
+  parameters: bindings,
+  captures: bindings,
+});
+const flowSchema = z.object({
+  id: z.string().min(1),
+  origin: z.enum(['authored', 'derived', 'rule_counterexample']),
+  primaryContextRef: name.optional(),
+  storyKind: StoryKindSchema,
+  tier: z.enum(acceptanceTiers),
+  parentFlowId: name.optional(),
+  derivation: z
+    .object({
+      rule: z.enum(negativeDerivationRules),
+      sourceFlowId: name,
+      sourceStepRef: name,
+      distinguishingKey: name,
+    })
+    .optional(),
+  counterexample: z
+    .object({
+      ruleRef: name,
+      counterexampleId: name,
+      title: name,
+      sourceFlowId: name,
+      sourceStepRef: name,
+    })
+    .optional(),
+  tags: z.array(z.string()).optional(),
+  domainSeeds: z.array(
+    z.object({
+      ref: name,
+      entityRef: name,
+      path: entryPath.refine((path) => !/[{}]/.test(path)).nullable(),
+      dependsOn: z.array(name),
+      values: data,
+      captures: bindings,
+    }),
+  ),
+  steps: z.array(stepSchema).nonempty(),
+});
+const projectionSchema = z.strictObject({
+  modelId: z.string().min(1),
+  execution: z.strictObject({
+    curieHrefTemplate: z.string().optional(),
+    auth: deliveryAuthSchema,
+    acceptance: workspaceConfigSchema.shape.acceptance,
+  }),
+  skippedDerivations: z
+    .array(
+      z.strictObject({
+        rule: z.enum(negativeDerivationRules),
+        sourceStepRef: name,
+        reason: name,
+      }),
+    )
+    .optional(),
+  responseSchemas: z.record(z.string(), data).optional(),
+  networkCoverage: z
+    .object({
+      domainRead: networkLayerCoverage.optional(),
+      domainWrite: networkLayerCoverage.optional(),
+      transition: networkLayerCoverage,
+      breach: networkLayerCoverage,
+    })
+    .optional(),
+  stages: z
+    .array(
+      z.object({
+        tier: z.enum(acceptanceTiers),
+        bailOnFailure: z.boolean(),
+        maxConcurrency: z.number().int().positive().safe().optional(),
+      }),
+    )
+    .length(acceptanceTiers.length)
+    .refine(
+      (stages) =>
+        stages.every(({ tier }, index) => tier === acceptanceTiers[index]),
+      'Expected one stage policy per acceptance tier in canonical order',
+    ),
+  flows: z.array(flowSchema).nonempty(),
+});
+const manifest = z.strictObject({ projection: projectionSchema });
+const indexedManifest = z.strictObject({
+  stepDefinitions: z.array(stepSchema).nonempty(),
+  projection: projectionSchema.extend({
     flows: z
       .array(
-        z.object({
-          id: z.string().min(1),
-          origin: z.enum(['authored', 'derived', 'rule_counterexample']),
-          primaryContextRef: name.optional(),
-          storyKind: StoryKindSchema,
-          tier: z.enum(acceptanceTiers),
-          parentFlowId: name.optional(),
-          derivation: z
-            .object({
-              rule: z.enum(negativeDerivationRules),
-              sourceFlowId: name,
-              sourceStepRef: name,
-              distinguishingKey: name,
-            })
-            .optional(),
-          counterexample: z
-            .object({
-              ruleRef: name,
-              counterexampleId: name,
-              title: name,
-              sourceFlowId: name,
-              sourceStepRef: name,
-            })
-            .optional(),
-          tags: z.array(z.string()).optional(),
-          domainSeeds: z.array(
-            z.object({
-              ref: name,
-              entityRef: name,
-              path: entryPath.refine((path) => !/[{}]/.test(path)).nullable(),
-              dependsOn: z.array(name),
-              values: data,
-              captures: bindings,
-            }),
-          ),
-          steps: z
-            .array(
-              z.strictObject({
-                ref: z.string().min(1),
-                stepKind: z
-                  .enum(['domain_read', 'aggregate_read', 'domain_write'])
-                  .optional(),
-                ifMatchFrom: name.optional(),
-                staleIfMatch: z.literal(true).optional(),
-                singletonLocation: z.literal(true).optional(),
-                seedFallbackPath: entryPath.optional(),
-                expectedAllow: z.array(name).optional(),
-                instanceLabel: name.optional(),
-                contextRef: name,
-
-                navigation,
-                dependencies: z.array(name),
-                route: z.object({
-                  method: z.enum(['GET', 'POST', 'PATCH', 'PUT', 'DELETE']),
-                  path: entryPath,
-                  operationId: name.optional(),
-                  requiresAuth: z.boolean().optional(),
-                  cacheContract: z
-                    .strictObject({
-                      cacheControl: name,
-                      vary: z.array(name),
-                      supportsEtag: z.boolean(),
-                    })
-                    .optional(),
-                  idempotencyHeader: z
-                    .strictObject({
-                      name: z.string().regex(/^[!#$%&'*+.^_`|~0-9A-Za-z-]+$/),
-                      required: z.boolean(),
-                      payloadMismatchStatus: z.literal([409, 422]),
-                    })
-                    .optional(),
-                }),
-                asOf: z.iso.datetime({ offset: true }),
-                actingRoleRef: z.string().min(1),
-                actorSlot: z.enum(['primary', 'foreign']).optional(),
-                omitAuth: z.literal(true).optional(),
-                idempotencyMode: z.enum(['replay', 'conflict']).optional(),
-                idempotencyInitialStatus: z.literal([201, 202]).optional(),
-                idempotencyConflictInputs: data.optional(),
-                conditionalGet: z.literal(true).optional(),
-                raceCount: z
-                  .number()
-                  .int()
-                  .min(2)
-                  .max(WORKSPACE_ACCEPTANCE_LIMITS.singletonRaceConcurrency.max)
-                  .optional(),
-                status: z.number().int().min(100).max(599),
-                requiresLocation: z.literal(true).optional(),
-                generatedId: name.optional(),
-                ...hypermediaRequirements,
-                asyncPoll: z
-                  .strictObject({
-                    maxAttempts: z.number().int().positive().max(1000),
-                    intervalMs: z.number().int().nonnegative().max(2147483647),
-                    ...hypermediaRequirements,
-                    results: z.array(pollResult),
-                    omitAuth: z.literal(true).optional(),
-                  })
-                  .optional(),
-                inputs: data,
-                assertions: data,
-                capabilityResults: z
-                  .record(
-                    z.string(),
-                    z.discriminatedUnion('ok', [
-                      z.object({ ok: z.literal(true), outputs: data }).strict(),
-                      z
-                        .object({
-                          ok: z.literal(false),
-                          errorCode: name,
-                          message: z.string().optional(),
-                        })
-                        .strict(),
-                    ]),
-                  )
-                  .optional(),
-                responseSchemaRef: name.optional(),
-                parameters: bindings,
-                captures: bindings,
-              }),
-            )
-            .nonempty(),
-        }),
+        flowSchema.extend({ steps: z.array(z.int().nonnegative()).nonempty() }),
       )
       .nonempty(),
   }),
 });
 
+function readProjection(raw: unknown): SuiteProjection {
+  if (!raw || typeof raw !== 'object' || !Object.hasOwn(raw, 'stepDefinitions'))
+    return manifest.parse(raw).projection;
+  const { projection, stepDefinitions } = indexedManifest.parse(raw);
+  return {
+    ...projection,
+    flows: projection.flows.map((flow) => ({
+      ...flow,
+      steps: flow.steps.map((index) => {
+        const step = stepDefinitions[index];
+        if (!step)
+          throw new Error(`Missing acceptance step ${index} in ${flow.id}`);
+        return structuredClone(step);
+      }),
+    })),
+  };
+}
+
 export function parseSuite(text: string): SuiteProjection {
-  const raw: unknown = JSON.parse(text);
-  const { projection } = manifest.parse(raw);
+  return validateSuiteManifest(JSON.parse(text));
+}
+
+export function validateSuiteManifest(raw: unknown): SuiteProjection {
+  const projection = readProjection(raw);
   const seenFlows = new Set<string>();
   let previousTier = -1;
   for (const {

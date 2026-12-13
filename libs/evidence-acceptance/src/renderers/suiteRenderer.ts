@@ -1,7 +1,7 @@
-import type { SuiteProjection } from '@evidence/acceptance-compiler';
-import { parseSuite, suiteManifest } from '../suite/schema.js';
+import type { SuiteProjection, SuiteStep } from '@evidence/acceptance-compiler';
+import { suiteManifest, validateSuiteManifest } from '../suite/schema.js';
 import { compactCanonicalJson } from '@evidence/schema';
-import { renderBruno } from './bruno/brunoRenderer.js';
+import { layoutBrunoFlows, renderBruno } from './bruno/brunoRenderer.js';
 import {
   renderBrunoContractIndex,
   type BrunoIndexContext,
@@ -15,7 +15,39 @@ export function renderAcceptanceSuite(
     readonly indexContext?: BrunoIndexContext;
   } = {},
 ): Record<string, string> {
+  const stepDefinitions: SuiteStep[] = [];
+  const stepIndexes = new Map<string, number>();
+  function indexStep({ route, ...step }: SuiteStep) {
+    const {
+      method,
+      path,
+      operationId,
+      requiresAuth,
+      cacheContract,
+      idempotencyHeader,
+    } = route;
+    const definition = {
+      ...step,
+      route: {
+        method,
+        path,
+        operationId,
+        requiresAuth,
+        cacheContract,
+        idempotencyHeader,
+      },
+    };
+    const key = compactCanonicalJson(definition);
+    let index = stepIndexes.get(key);
+    if (index === undefined) {
+      index = stepDefinitions.length;
+      stepIndexes.set(key, index);
+      stepDefinitions.push(definition);
+    }
+    return index;
+  }
   const snapshot = {
+    stepDefinitions,
     projection: {
       modelId: projection.modelId,
       execution: projection.execution,
@@ -27,36 +59,14 @@ export function renderAcceptanceSuite(
       }),
       flows: projection.flows.map((flow) => ({
         ...flow,
-        steps: flow.steps.map(
-          ({
-            route: {
-              method,
-              path,
-              operationId,
-              requiresAuth,
-              cacheContract,
-              idempotencyHeader,
-            },
-            ...step
-          }) => ({
-            ...step,
-            route: {
-              method,
-              path,
-              operationId,
-              requiresAuth,
-              cacheContract,
-              idempotencyHeader,
-            },
-          }),
-        ),
+        steps: flow.steps.map(indexStep),
       })),
     },
   };
   // Round-trip the canonical representation so native bytes and the metadata
   // always agree, including the order of keys in rendered request bodies.
-  const text = compactCanonicalJson(snapshot);
-  const parsed = parseSuite(text);
+  const canonical: typeof snapshot = JSON.parse(compactCanonicalJson(snapshot));
+  const parsed = validateSuiteManifest(canonical);
   // Replay and races still need the native runner. Bruno uses two ordered GETs.
   const brunoProjection = {
     ...parsed,
@@ -82,23 +92,35 @@ export function renderAcceptanceSuite(
         ),
       })),
   };
-  const brunoFiles = renderBruno(brunoProjection, {
-    delivery: indexContext?.delivery,
-    // Project the final cache contract without repeating it in the execution manifest.
-    cacheByPath: new Map(
-      (
-        indexContext?.delivery?.routes ??
-        projection.flows.flatMap(({ steps }) => steps.map(({ route }) => route))
-      )
-        .filter(
-          ({ method, cacheContract }) => method === 'GET' && cacheContract,
+  const layout = layoutBrunoFlows(brunoProjection.flows);
+  const brunoFiles = renderBruno(
+    brunoProjection,
+    {
+      delivery: indexContext?.delivery,
+      // Project the final cache contract without repeating it in the execution manifest.
+      cacheByPath: new Map(
+        (
+          indexContext?.delivery?.routes ??
+          projection.flows.flatMap(({ steps }) =>
+            steps.map(({ route }) => route),
+          )
         )
-        .map(({ path, cacheContract }) => [path, cacheContract]),
-    ),
-  });
+          .filter(
+            ({ method, cacheContract }) => method === 'GET' && cacheContract,
+          )
+          .map(({ path, cacheContract }) => [path, cacheContract]),
+      ),
+    },
+    layout,
+  );
   return {
     ...brunoFiles,
-    ...renderBrunoContractIndex(brunoProjection, indexContext, brunoFiles),
-    [suiteManifest]: `${JSON.stringify(JSON.parse(text), null, 2)}\n`,
+    ...renderBrunoContractIndex(
+      brunoProjection,
+      indexContext,
+      brunoFiles,
+      layout,
+    ),
+    [suiteManifest]: `${JSON.stringify(canonical, null, 2)}\n`,
   };
 }
