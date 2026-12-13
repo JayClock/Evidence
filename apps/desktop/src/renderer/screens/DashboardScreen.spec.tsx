@@ -275,12 +275,35 @@ it('loads a selected text file and lets a preset replace it without creating a p
   });
   expect(await screen.findByText('已载入原文：terms.txt')).toBeVisible();
   expect(input).toHaveValue(source);
-  fireEvent.click(screen.getByRole('button', { name: '合同条款：云服务采购' }));
+
+  const softwarePurchase = screen.getByRole('button', { name: '软件采购开通' });
+  const designOutsourcing = screen.getByRole('button', {
+    name: '设计外包结款',
+  });
+  const coachingBooking = screen.getByRole('button', { name: '私教约课改期' });
+  expect(softwarePurchase).toBeVisible();
+  expect(designOutsourcing).toBeVisible();
+  expect(coachingBooking).toBeVisible();
+  expect(
+    screen.queryByRole('button', { name: /^合同条款：.*采购$/ }),
+  ).toBeNull();
+  expect(screen.queryByRole('button', { name: /^服务蓝图.*表格$/ })).toBeNull();
+
+  fireEvent.click(softwarePurchase);
   expect((input as HTMLTextAreaElement).value).toContain(
-    '企业级云服务采购协议',
+    '我们给企业客户卖年费软件',
   );
   expect(input).toHaveFocus();
   expect(screen.queryByText('已载入原文：terms.txt')).not.toBeInTheDocument();
+
+  fireEvent.click(designOutsourcing);
+  expect(input).toHaveValue(
+    '客户找我们做官网改版，先聊需求出报价和排期。谈拢后客户先付一半定金我们才开工，设计稿做完发给客户看，最多免费大改两轮，客户确认定稿后再结尾款，我们再交源文件。如果做到一半客户说不做了，定金不退；要是我们延期交稿，就按天扣尾款。',
+  );
+  fireEvent.click(coachingBooking);
+  expect(input).toHaveValue(
+    '会员在小程序上约私教课，选好教练和时间段就会先扣掉一次课次。上课前一天以上可以免费改期或取消，临时放鸽子的话课次就不退了。如果教练临时有事来不了，除了把课次退回，还要补送会员一张体验券。',
+  );
   expect(api.calls.create).toEqual([]);
 });
 
