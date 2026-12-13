@@ -343,6 +343,24 @@ export function EntityNodeShell({
             {flowOverlay.isEnd && <span>终</span>}
           </span>
         )}
+      {!standard &&
+        routeLabels &&
+        (routeLabels.has(entity.id) || summary.rules.length > 0) && (
+          <span
+            data-node-contract=""
+            title={[routeLabels.get(entity.id), ...summary.rules]
+              .filter(Boolean)
+              .join(' · ')}
+            className="pointer-events-none absolute -right-1 -bottom-1 z-1 rounded border border-border bg-surface px-1 font-mono text-[9px] text-secondary-foreground"
+          >
+            {[
+              routeLabels.get(entity.id)?.split(' ')[0],
+              summary.rules.length ? `CEL ${summary.rules.length}` : undefined,
+            ]
+              .filter(Boolean)
+              .join(' · ')}
+          </span>
+        )}
       {responsibility}
       <NodeHeader
         label={entity.label}

@@ -4,7 +4,7 @@ import {
   LiveChainProvider,
 } from '@evidence/desktop-feature-canvas';
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { Sparkles } from 'lucide-react';
+import { GitBranch, Sparkles } from 'lucide-react';
 import { createModelSession, primaryNodeIdOf } from '@evidence/model-session';
 import type { FlowPrefixProgress, SensorIssue } from '@evidence/model-core';
 import { useCanvasQuickMutations } from './editor/useCanvasQuickMutations';
@@ -45,7 +45,10 @@ import { EngineeringInspectorRail } from './editor/EngineeringInspectorRail';
 import { StoryReviewStage } from './editor/StoryReviewStage';
 import { WorkbenchTopBar } from './editor/WorkbenchTopBar';
 import { EngineeringHealthPanel } from './editor/EngineeringHealthPanel';
-import { RightContextPanel } from './editor/RightContextPanel';
+import { StoryFirstStage } from './editor/StoryFirstStage';
+import { CompanionGraphPane } from './editor/CompanionGraphPane';
+import { ChainDebugDrawer } from './editor/ChainDebugDrawer';
+import { WorkbenchSplitter } from './editor/WorkbenchSplitters';
 import { ProjectLoader } from './editor/ProjectLoader';
 import { useCanvasNavigation } from './editor/useCanvasNavigation';
 import { useEditorSurfaces } from './editor/useEditorSurfaces';
@@ -250,11 +253,12 @@ const EditorWorkspace = ({
         disputeId: dispute.id,
       });
   };
-  const inspectorWidth = {
-    collapsed: '0px',
-    default: 'min(420px, 42vw)',
-    wide: 'min(560px, 48vw)',
-  }[layout.inspectorSize];
+  const navigatorWidth = layout.sidebarOpen
+    ? `clamp(190px, ${layout.navigatorWidth}px, calc(100% - ${layout.companionGraphOpen ? 620 : 360}px))`
+    : '0px';
+  const companionWidth = layout.companionGraphOpen
+    ? `clamp(260px, ${layout.companionWidth}px, min(56%, calc(100% - 360px - ${navigatorWidth})))`
+    : '0px';
   const { journeys, structuralFlows } = useMemo(
     () => ({
       journeys: playback.localFlows.filter(({ journey }) => journey),
@@ -365,7 +369,11 @@ const EditorWorkspace = ({
     !!lifecycle ||
     storyReadiness === undefined ||
     (activeReadiness?.compiledPrefixLength ?? 0) > 0;
-  const chainEnabled = engineering && !delivery.stale;
+  const chainEnabled =
+    engineering &&
+    surfaces.chainDebugOpen &&
+    surfaces.engineeringTab === 'chain' &&
+    !delivery.stale;
   const chainRequest = useMemo(
     () =>
       flowId && hasExecutablePrefix
@@ -443,7 +451,7 @@ const EditorWorkspace = ({
     <LiveChainProvider
       api={window.evidenceAPI.chainDebug}
       graph={state.graph}
-      enabled={engineering}
+      enabled={chainEnabled}
       request={chainEnabled ? chainRequest : undefined}
       network={delivery.analysis?.preview.network}
       activeFlowStep={surfaces.activeFlowStep}
@@ -499,7 +507,7 @@ const EditorWorkspace = ({
           data-region="workspace-stage"
           className="relative isolate grid min-h-0 flex-1 grid-rows-[minmax(0,1fr)]"
           style={{
-            gridTemplateColumns: `${layout.sidebarOpen ? '220px' : '0px'} minmax(0, 1fr) ${inspectorWidth}`,
+            gridTemplateColumns: `${navigatorWidth} minmax(360px, 1fr) ${companionWidth}`,
           }}
         >
           <div
@@ -533,10 +541,7 @@ const EditorWorkspace = ({
               selectedStoryId={selectedFlowId}
               activeStep={surfaces.activeFlowStep}
               onSelectFlow={(id) => {
-                if (!engineering) {
-                  layout.openInspector();
-                  surfaces.setStoryViewMode('script');
-                }
+                surfaces.setStoryViewMode('script');
                 playback.selectFlow(id);
               }}
               canPlay={playback.controls.canPlay && !story.isPlaying}
@@ -547,10 +552,14 @@ const EditorWorkspace = ({
               onPreviewStep={surfaces.setPreviewFlowStep}
             />
           </div>
-          <main
-            id="workbench-canvas"
-            className="relative col-start-2 row-start-1 flex min-h-0 min-w-0 flex-col"
-          >
+          {layout.sidebarOpen && (
+            <WorkbenchSplitter
+              side="navigator"
+              width={layout.navigatorWidth}
+              onResize={layout.setNavigatorWidth}
+            />
+          )}
+          <CompanionGraphPane open={layout.companionGraphOpen}>
             {liveModel.error !== null && (
               <p
                 role="alert"
@@ -559,7 +568,7 @@ const EditorWorkspace = ({
                 实时诊断同步失败：{liveModel.error}
               </p>
             )}
-            <div className="min-h-0 flex-1">
+            <div className="h-full min-h-0">
               <EditorCanvasStage
                 domainFocus={
                   domain && (
@@ -605,85 +614,113 @@ const EditorWorkspace = ({
                 />
               </div>
             )}
-          </main>
-          <RightContextPanel layout={layout}>
-            <div className="h-full" hidden={engineering}>
-              <StoryReviewStage
-                state={state}
-                surfaces={surfaces}
-                modeling={modeling}
-                story={story}
-                reviewJump={reviewJump}
-                revealOnGraph={revealOnGraph}
-                onOpenPrerequisite={(storyId, stepId) => {
-                  const step = playback.localFlows
-                    .find(({ flowId }) => flowId === storyId)
-                    ?.steps.find(
-                      (candidate) =>
-                        candidate.origin === 'local' &&
-                        candidate.stepId === stepId,
-                    );
-                  if (step)
-                    playback.navigateStory(storyId, step.sequence, '前置事实');
-                }}
-              />
-            </div>
-            {engineering && (
-              <EngineeringInspectorRail
-                analysis={delivery.analysis}
-                deliveryStale={delivery.stale}
-                debugFlowId={flowId}
-                activeReadiness={activeReadiness}
-                onOpenDeliveryCandidates={() => {
-                  setDeliveryTab('openapi');
-                  showDelivery();
-                }}
-                onChooseDebugFlow={playback.selectFlow}
-                onNavigateStory={playback.navigateStory}
-                entityToStories={playback.entityToStories}
-                onGenerateScenario={
-                  modelActionsBlocked
-                    ? undefined
-                    : () => generateScenario(selectedFlowId)
-                }
-                selectionError={delivery.error}
-                onPlayStory={(storyId) => {
-                  if (storyId) playback.openStory(storyId);
-                  else playback.playCoreStory();
-                }}
-                state={state}
-                surfaces={surfaces}
-                modeling={modeling}
-                story={story}
-                activeWorkObject={
-                  playback.localFlows
-                    .find(({ flowId }) => flowId === selectedFlowId)
-                    ?.steps.find(
-                      ({ sequence }) => sequence === surfaces.activeFlowStep,
-                    )?.entityId
-                }
-                quickMutate={quickMutate}
-                revealOnGraph={revealOnGraph}
-                gateReport={diagnosticsStale ? null : sensors.report}
-                health={
-                  <EngineeringHealthPanel
-                    state={state}
-                    surfaces={surfaces}
-                    modeling={modeling}
-                    story={story}
-                    revealOnGraph={revealOnGraph}
-                    problems={problemsPanel}
-                    problemCount={
-                      !diagnosticsStale && sensors.report
-                        ? sensors.report.blockCount + sensors.report.warnCount
-                        : undefined
-                    }
-                  />
-                }
-              />
-            )}
-          </RightContextPanel>
+          </CompanionGraphPane>
+          {layout.companionGraphOpen && (
+            <WorkbenchSplitter
+              side="companion"
+              width={layout.companionWidth}
+              onResize={layout.setCompanionWidth}
+            />
+          )}
+          <StoryFirstStage>
+            <StoryReviewStage
+              state={state}
+              surfaces={surfaces}
+              modeling={modeling}
+              story={story}
+              analysis={!delivery.stale ? delivery.analysis : null}
+              stageActions={
+                engineering && (
+                  <Button
+                    size="xs"
+                    variant="outline"
+                    onClick={() => surfaces.inspectEngineering('chain')}
+                  >
+                    <GitBranch aria-hidden="true" className="size-3.5" />{' '}
+                    链式联调
+                  </Button>
+                )
+              }
+              reviewJump={reviewJump}
+              revealOnGraph={revealOnGraph}
+              onOpenPrerequisite={(storyId, stepId) => {
+                const step = playback.localFlows
+                  .find(({ flowId }) => flowId === storyId)
+                  ?.steps.find(
+                    (candidate) =>
+                      candidate.origin === 'local' &&
+                      candidate.stepId === stepId,
+                  );
+                if (step)
+                  playback.navigateStory(storyId, step.sequence, '前置事实');
+              }}
+            />
+          </StoryFirstStage>
         </div>
+        <ChainDebugDrawer
+          open={
+            engineering &&
+            surfaces.chainDebugOpen &&
+            !isDeliveryOpen &&
+            !ledgerOpen
+          }
+          onOpenChange={surfaces.setChainDebugOpen}
+          onCloseAutoFocus={restoreCanvasFocus}
+        >
+          <EngineeringInspectorRail
+            analysis={delivery.analysis}
+            deliveryStale={delivery.stale}
+            debugFlowId={flowId}
+            activeReadiness={activeReadiness}
+            onOpenDeliveryCandidates={() => {
+              surfaces.setChainDebugOpen(false);
+              setDeliveryTab('openapi');
+              showDelivery();
+            }}
+            onChooseDebugFlow={playback.selectFlow}
+            onNavigateStory={playback.navigateStory}
+            entityToStories={playback.entityToStories}
+            onGenerateScenario={
+              modelActionsBlocked
+                ? undefined
+                : () => generateScenario(selectedFlowId)
+            }
+            selectionError={delivery.error}
+            onPlayStory={(storyId) => {
+              if (storyId) playback.openStory(storyId);
+              else playback.playCoreStory();
+            }}
+            state={state}
+            surfaces={surfaces}
+            modeling={modeling}
+            story={story}
+            activeWorkObject={
+              playback.localFlows
+                .find(({ flowId }) => flowId === selectedFlowId)
+                ?.steps.find(
+                  ({ sequence }) => sequence === surfaces.activeFlowStep,
+                )?.entityId
+            }
+            quickMutate={quickMutate}
+            revealOnGraph={revealOnGraph}
+            gateReport={diagnosticsStale ? null : sensors.report}
+            health={
+              <EngineeringHealthPanel
+                state={state}
+                surfaces={surfaces}
+                modeling={modeling}
+                story={story}
+                revealOnGraph={revealOnGraph}
+                problems={problemsPanel}
+                problemCount={
+                  !diagnosticsStale && sensors.report
+                    ? sensors.report.blockCount + sensors.report.warnCount
+                    : undefined
+                }
+              />
+            }
+          />
+        </ChainDebugDrawer>
         <DeliverySheet
           open={isDeliveryOpen}
           onOpenChange={surfaces.setDeliveryOpen}

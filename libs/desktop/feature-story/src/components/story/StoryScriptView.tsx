@@ -16,6 +16,8 @@ import { Button } from '@evidence/desktop-ui-kit';
 import type { Assumption, AssumptionResolution } from '@evidence/schema';
 import { AssumptionCard } from './AssumptionCard';
 import { StorySceneSheet } from './StorySceneSheet';
+import { PictogramSentenceRow } from './PictogramSentenceRow';
+import { StepEngineeringXRay, type StepRouteXRay } from './StepEngineeringXRay';
 
 export function StoryScriptView({
   projection,
@@ -31,6 +33,7 @@ export function StoryScriptView({
   busy,
   renderHardening,
   engineering,
+  routeForScene,
 }: {
   projection: BusinessStoryProjection;
   activeStep?: number;
@@ -49,6 +52,7 @@ export function StoryScriptView({
   busy?: boolean;
   renderHardening?: (scenes: readonly StoryScene[]) => ReactNode;
   engineering?: boolean;
+  routeForScene?: (scene: StoryScene) => StepRouteXRay | undefined;
 }) {
   const contentId = useId();
   const activeSummary = useRef<HTMLButtonElement>(null);
@@ -132,43 +136,27 @@ export function StoryScriptView({
               aria-current={activeStep === scene.stepIndex ? 'step' : undefined}
               className="scroll-mt-3 rounded-[10px] border border-border bg-surface aria-[current=step]:border-primary/40"
             >
-              <button
-                ref={activeStep === scene.stepIndex ? activeSummary : undefined}
-                type="button"
-                aria-expanded={open}
-                aria-controls={id}
-                title={`${scene.narrative.headline} · ${scene.timing.displayDate}`}
-                className="group/step flex w-full items-center gap-2 rounded-[9px] px-2.5 py-2 text-start text-xs hover:bg-background focus-visible:outline-2 focus-visible:outline-primary aria-expanded:font-semibold"
-                onClick={() => {
+              <PictogramSentenceRow
+                scene={scene}
+                open={open}
+                contentId={id}
+                needsDecision={needsDecision}
+                buttonRef={
+                  activeStep === scene.stepIndex ? activeSummary : undefined
+                }
+                onToggle={() => {
                   setCollapsed(open ? scene.stepIndex : undefined);
                   if (currentStep !== scene.stepIndex)
                     onActiveStep?.(scene.stepIndex);
                 }}
-              >
-                <span className="flex size-[22px] shrink-0 items-center justify-center rounded-full bg-muted font-semibold text-muted-foreground tabular-nums group-aria-expanded/step:bg-primary group-aria-expanded/step:text-primary-foreground">
-                  {scene.stepIndex}
-                </span>
-                <span className="min-w-0 flex-1 truncate">
-                  {scene.narrative.headline}
-                </span>
-                {scene.timing.rawIso && (
-                  <time
-                    className="shrink-0 font-normal text-muted-foreground tabular-nums"
-                    dateTime={scene.timing.rawIso}
-                  >
-                    {scene.timing.displayDate}
-                  </time>
-                )}
-                {needsDecision && (
-                  <span className="shrink-0 rounded-full bg-warning-subtle px-2 py-0.5 text-[11px] font-medium text-warning">
-                    待拍板
-                  </span>
-                )}
-                <span
-                  aria-hidden="true"
-                  className={`mr-1 size-1.5 shrink-0 border-r border-b border-muted-foreground ${open ? 'rotate-45' : '-rotate-45'}`}
+              />
+              {engineering && (
+                <StepEngineeringXRay
+                  scene={scene}
+                  route={routeForScene?.(scene)}
+                  expanded={open}
                 />
-              </button>
+              )}
               <div id={id} hidden={!open} className="space-y-2 px-2.5 pb-2.5">
                 {open && (
                   <>

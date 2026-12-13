@@ -428,6 +428,8 @@ export const projectStoryFacts = (
   model?: DomainModelDocument,
 ): BusinessStoryProjection => {
   const graph = model && createDomainGraph(model);
+  const rulesByTrigger =
+    model && Map.groupBy(model.rules, (rule) => rule.trigger?.subjectRef);
   const source = trace.source ?? 'authored';
   const prefixProgress = trace.prefixProgress ?? {
     compiledCount: 0,
@@ -704,6 +706,13 @@ export const projectStoryFacts = (
       const stepSlots = gapSlots.filter(
         ({ stepSequence }) => stepSequence === step.sequence,
       );
+      const attributes = graph?.attributesOf(step.entityId) ?? [];
+      const rules = new Set(graph?.rulesAffecting(step.entityId));
+      for (const rule of rulesByTrigger?.get(step.entityId) ?? [])
+        rules.add(rule);
+      const isDerived = (attribute: (typeof attributes)[number]) =>
+        !!attribute.derivedByRuleRef ||
+        attribute.source?.kind === 'capability-output';
       const scene: StoryScene = {
         stepIndex: step.sequence,
         storyId: step.storyId,
@@ -721,6 +730,28 @@ export const projectStoryFacts = (
         stepHash: step.stepHash,
         timing,
         activity,
+        engineeringXRay: {
+          inputs: attributes
+            .filter(
+              (attribute) =>
+                !isDerived(attribute) &&
+                Object.hasOwn(step.values, attribute.name),
+            )
+            .map(({ name }) => name),
+          derived: attributes.filter(isDerived).map(({ name }) => name),
+          rules: Array.from(
+            rules,
+            ({ id, label, expression, counterexamples }) => ({
+              id,
+              label,
+              expression,
+              counterexamples: counterexamples?.filter(
+                ({ storyId, atStepId }) =>
+                  storyId === step.storyId && atStepId === step.stepId,
+              ),
+            }),
+          ),
+        },
         prerequisites,
         gapSlots: stepSlots,
         ...(step.acceptanceStatus !== undefined && {

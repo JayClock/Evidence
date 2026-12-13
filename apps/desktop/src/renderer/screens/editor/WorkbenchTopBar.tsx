@@ -60,7 +60,7 @@ export const WorkbenchTopBar = ({
     }
   };
   const { layout } = surfaces;
-  const inspectorOpen = layout.inspectorSize !== 'collapsed';
+  const { companionGraphOpen } = layout;
   return (
     <header
       data-workbench-chrome=""
@@ -174,10 +174,10 @@ export const WorkbenchTopBar = ({
           type="button"
           size="icon"
           variant="ghost"
-          aria-label={inspectorOpen ? '收起上下文面板' : '展开上下文面板'}
-          aria-controls="workbench-context"
-          aria-expanded={inspectorOpen}
-          onClick={layout.toggleInspector}
+          aria-label={companionGraphOpen ? '收起伴随图' : '展开伴随图'}
+          aria-controls="workbench-canvas"
+          aria-expanded={companionGraphOpen}
+          onClick={layout.toggleCompanionGraph}
         >
           <PanelRight aria-hidden="true" className="size-4" />
         </Button>

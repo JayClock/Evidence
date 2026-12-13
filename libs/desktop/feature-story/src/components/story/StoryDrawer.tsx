@@ -23,6 +23,7 @@ import type { StoryPlaybackController } from '../../state/useStoryPlayback';
 import { StorySandboxPane } from './StorySandboxPane';
 import { StorySceneSheet } from './StorySceneSheet';
 import { StoryScriptView } from './StoryScriptView';
+import { StepEngineeringXRay, type StepRouteXRay } from './StepEngineeringXRay';
 import type {
   AssumptionResolution,
   StoryReviewRequest,
@@ -82,6 +83,8 @@ interface StoryDrawerProps {
   onReview?: (focus: StoryReviewFocus) => Promise<boolean>;
   busy?: boolean;
   engineering?: boolean;
+  routeForScene?: (scene: StoryScene) => StepRouteXRay | undefined;
+  stageActions?: ReactNode;
   onGapSlot?: (slot: FlowGapSlot) => void;
   onRehearsalPrefix?: (scope: RehearsalScope) => void;
 }
@@ -123,6 +126,8 @@ export const StoryDrawer = ({
   onReview,
   busy = false,
   engineering = false,
+  routeForScene,
+  stageActions,
   onGapSlot,
   onRehearsalPrefix,
 }: StoryDrawerProps) => {
@@ -353,11 +358,15 @@ export const StoryDrawer = ({
       lang="zh-CN"
       className="flex h-full min-h-0 min-w-0 flex-col bg-surface text-sm text-foreground"
     >
-      {!engineering && title && (
-        <header className="flex min-h-10 shrink-0 items-center gap-2 border-b border-border bg-surface py-1 pl-3.5 pr-10">
-          <h3 className="min-w-0 flex-1 truncate font-semibold" title={title}>
+      {(title || stageActions) && (
+        <header className="flex min-h-11 shrink-0 items-center gap-2 border-b border-border bg-surface px-3.5 py-1.5">
+          <h1
+            className="min-w-0 flex-1 truncate text-base font-semibold"
+            title={title}
+          >
             {title}
-          </h3>
+          </h1>
+          {stageActions}
           {scriptMode && progress && (
             <span className="shrink-0 text-xs tabular-nums text-muted-foreground">
               {progress.compiledCount}/{progress.totalCount} 步已齐备
@@ -392,17 +401,7 @@ export const StoryDrawer = ({
         className="mx-auto flex min-h-0 w-full flex-1 flex-col overflow-y-auto overscroll-contain"
       >
         <div className="mx-auto flex w-full max-w-3xl flex-col gap-2 px-3.5 py-3">
-          {engineering && title && (
-            <div className="flex items-start justify-between gap-2">
-              <h3 className="min-w-0 break-words font-semibold">{title}</h3>
-              {step && !scriptMode && (
-                <Badge className="shrink-0">
-                  第 {playback.stepNumber} / {playback.stepCount} 步
-                </Badge>
-              )}
-            </div>
-          )}
-          {!engineering && scriptMode && firstDispute && (
+          {scriptMode && firstDispute && (
             <details
               key={`disputes:${activeFlowId}`}
               ref={disputesDisclosure}
@@ -648,6 +647,14 @@ export const StoryDrawer = ({
               busy={busy}
               renderHardening={renderHardening}
               engineering={engineering}
+              routeForScene={routeForScene}
+            />
+          )}
+          {!scriptMode && scene && engineering && (
+            <StepEngineeringXRay
+              scene={scene}
+              route={routeForScene?.(scene)}
+              expanded
             />
           )}
           {!scriptMode && sceneKey && scene ? (

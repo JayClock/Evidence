@@ -89,8 +89,7 @@ export const useWorkspaceCommands = (
     openProblemsPanel,
     closeProblemsPanel,
     toggleSidebar,
-    inspectorSize,
-    toggleInspector,
+    toggleCompanionGraph,
   } = layout;
   const openProblems = useCallback(() => {
     inspectEngineering('health');
@@ -100,7 +99,7 @@ export const useWorkspaceCommands = (
     if (
       canvasLens === 'engineering' &&
       surfaces.engineeringTab === 'health' &&
-      inspectorSize !== 'collapsed' &&
+      surfaces.chainDebugOpen &&
       isProblemsPanelOpen
     )
       closeProblemsPanel();
@@ -108,7 +107,7 @@ export const useWorkspaceCommands = (
   }, [
     canvasLens,
     surfaces.engineeringTab,
-    inspectorSize,
+    surfaces.chainDebugOpen,
     isProblemsPanelOpen,
     closeProblemsPanel,
     openProblems,
@@ -199,7 +198,7 @@ export const useWorkspaceCommands = (
     resetZoom: () => requestZoom('reset'),
     fitCanvas: () => requestZoom('fit'),
     zoomToSelection: () => requestZoom('selection'),
-    toggleInspector,
+    toggleInspector: toggleCompanionGraph,
     toggleProblems,
     toggleCanvasLens,
     toggleSidebar,

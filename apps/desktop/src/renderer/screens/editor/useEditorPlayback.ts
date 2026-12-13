@@ -103,7 +103,7 @@ export const useEditorPlayback = (
     stepSequence: activeFlowStep,
     onPositionChange,
   });
-  const { openSidebar, openInspector } = layout;
+  const { openSidebar } = layout;
   const requestedPlayback = useRef<string | null>(null);
   const openStory = useCallback(
     (id: string) => {
@@ -118,10 +118,9 @@ export const useEditorPlayback = (
       requestedPlayback.current = autoplay ? primary.flowId : null;
       setStoryViewMode('playback');
       openSidebar();
-      openInspector();
       openStory(primary.flowId);
     },
-    [primary, openSidebar, openInspector, openStory, setStoryViewMode],
+    [primary, openSidebar, openStory, setStoryViewMode],
   );
   const { ready, error, canPlay, isPlaying, togglePlaying } = story;
   useEffect(() => {
@@ -298,13 +297,11 @@ export const useEditorPlayback = (
     [navigateStory],
   );
   const togglePlayback = () => {
-    if (canvasLens === 'business') openInspector();
     setStoryViewMode('playback');
     story.togglePlaying();
   };
   const chooseStep = useCallback(
     (sequence: number | null) => {
-      if (sequence !== null && canvasLens === 'business') openInspector();
       const flow = localFlows.find(({ flowId }) => flowId === selectedFlowId);
       const fact = flow?.steps.find((step) => step.sequence === sequence);
       if (!flow?.journey && fact && fact.origin !== 'local') {
@@ -328,7 +325,6 @@ export const useEditorPlayback = (
       blockedScenes,
       canvasLens,
       pause,
-      openInspector,
       selectFlowStep,
       localFlows,
       navigateStory,

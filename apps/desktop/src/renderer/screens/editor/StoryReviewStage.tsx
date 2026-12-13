@@ -1,4 +1,5 @@
-import { useMemo } from 'react';
+import { useMemo, type ReactNode } from 'react';
+import type { LiveDeliveryPreview } from '@evidence/desktop-contracts/delivery';
 import { gapSlotPrompt } from '@evidence/desktop-feature-canvas';
 import { IncrementalHardeningBadge } from '@evidence/desktop-feature-agent';
 import {
@@ -30,6 +31,8 @@ export const StoryReviewStage = ({
   revealOnGraph,
   onOpenPrerequisite,
   reviewJump,
+  analysis,
+  stageActions,
 }: {
   state: EditorSessionState;
   surfaces: EditorSurfaces;
@@ -38,8 +41,41 @@ export const StoryReviewStage = ({
   revealOnGraph: (id: string) => void;
   onOpenPrerequisite: (storyId: string, stepId: string) => void;
   reviewJump?: StoryReviewJump;
+  analysis: LiveDeliveryPreview | null;
+  stageActions?: ReactNode;
 }) => {
   const { selectedFlowId, selectFlowStep } = surfaces;
+  const routesByStep = useMemo(() => {
+    const routes = new Map(
+      analysis?.reviewRoutes.map((route) => [route.id, route]),
+    );
+    const steps =
+      analysis?.storyFlows.find(({ storyId }) => storyId === selectedFlowId)
+        ?.steps ?? [];
+    return new Map(
+      steps.flatMap(({ sequence, routeId }) => {
+        const route = routeId && routes.get(routeId);
+        return route
+          ? [
+              [
+                sequence,
+                {
+                  method: route.method,
+                  path: route.path,
+                  inputs: route.fields.map(({ name }) => name),
+                  derived: [
+                    ...route.derived,
+                    ...route.stamped,
+                    ...route.serviceIds,
+                    ...route.serviceValues,
+                  ].map(({ name }) => name),
+                },
+              ] as const,
+            ]
+          : [];
+      }),
+    );
+  }, [analysis, selectedFlowId]);
   const { ai, modelActionsBlocked, dispatchIntent, checkpoints, hardening } =
     modeling;
   const projectedDisputes = story.projection?.disputes;
@@ -100,6 +136,9 @@ export const StoryReviewStage = ({
   };
   return (
     <StoryDrawer
+      engineering={surfaces.canvasLens === 'engineering'}
+      routeForScene={({ stepIndex }) => routesByStep.get(stepIndex)}
+      stageActions={stageActions}
       mode={surfaces.storyViewMode}
       onModeChange={surfaces.setStoryViewMode}
       activeReviewStep={surfaces.activeFlowStep ?? undefined}

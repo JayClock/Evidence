@@ -1,6 +1,7 @@
 import type {
   Assumption,
   DisputePlayback,
+  RuleAST,
   StoryForkAnchor,
   StoryKind,
   StoryFactOrigin,
@@ -103,6 +104,15 @@ export interface StoryNarrativeText {
   readonly status: 'recorded' | 'baseline';
 }
 
+export interface StepEngineeringProjection {
+  readonly inputs: readonly string[];
+  readonly derived: readonly string[];
+  readonly rules: readonly Pick<
+    RuleAST,
+    'id' | 'label' | 'expression' | 'counterexamples'
+  >[];
+}
+
 export interface StoryScene {
   /** The trace's one-based sequence, assigned by the projector. */
   readonly stepIndex: number;
@@ -125,6 +135,7 @@ export interface StoryScene {
   readonly prerequisites: readonly CausalPrerequisite[];
   readonly narrative: StoryNarrativeText;
   readonly documentCard: StoryDocumentCard;
+  readonly engineeringXRay?: StepEngineeringProjection;
   readonly expectation?: NextStepExpectation;
   readonly acceptanceStatus?: FlowStepStatus;
   readonly hardeningStatus?: StepHardeningStatus;

@@ -1,24 +1,20 @@
 import { useCallback, useState } from 'react';
 
-export type InspectorSize = 'collapsed' | 'default' | 'wide';
+export const DEFAULT_NAVIGATOR_WIDTH = 264;
+export const DEFAULT_COMPANION_WIDTH = 460;
 
 export const useWorkspaceLayoutState = () => {
-  const [inspectorSize, setInspectorSize] = useState<InspectorSize>('default');
+  const [companionGraphOpen, setCompanionGraphOpen] = useState(true);
+  const [navigatorWidth, setNavigatorWidth] = useState(DEFAULT_NAVIGATOR_WIDTH);
+  const [companionWidth, setCompanionWidth] = useState(DEFAULT_COMPANION_WIDTH);
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [isProblemsPanelOpen, setProblemsPanelOpen] = useState(false);
   const [activeIssueId, setActiveIssueId] = useState<string | null>(null);
 
-  const openInspector = useCallback(() => {
-    setInspectorSize((size) => (size === 'collapsed' ? 'default' : size));
+  const toggleCompanionGraph = useCallback(() => {
+    setCompanionGraphOpen((open) => !open);
   }, []);
-  const toggleInspector = useCallback(() => {
-    setInspectorSize((size) =>
-      size === 'collapsed' ? 'default' : 'collapsed',
-    );
-  }, []);
-  const toggleInspectorWidth = useCallback(() => {
-    setInspectorSize((size) => (size === 'wide' ? 'default' : 'wide'));
-  }, []);
+  const openCompanionGraph = useCallback(() => setCompanionGraphOpen(true), []);
 
   const toggleSidebar = useCallback(() => setSidebarOpen((open) => !open), []);
   const openSidebar = useCallback(() => setSidebarOpen(true), []);
@@ -37,10 +33,13 @@ export const useWorkspaceLayoutState = () => {
   }, []);
 
   return {
-    inspectorSize,
-    openInspector,
-    toggleInspector,
-    toggleInspectorWidth,
+    companionGraphOpen,
+    toggleCompanionGraph,
+    openCompanionGraph,
+    navigatorWidth,
+    setNavigatorWidth,
+    companionWidth,
+    setCompanionWidth,
     sidebarOpen,
     openSidebar,
     toggleSidebar,

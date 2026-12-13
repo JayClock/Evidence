@@ -2,10 +2,7 @@ import { useCallback, useLayoutEffect, useRef, useState } from 'react';
 import type { CameraFollowMode } from '@evidence/canvas-interaction';
 import type { ModelSession } from '@evidence/model-session';
 import { toast } from '@evidence/desktop-ui-kit';
-import {
-  type CanvasViewMode,
-  type CanvasViewportMemory,
-} from '@evidence/desktop-feature-canvas';
+import { type CanvasViewportMemory } from '@evidence/desktop-feature-canvas';
 import { useWorkspaceLayoutState } from '../../state/useWorkspaceLayoutState';
 import { useWorkbenchLens } from '../../state/useWorkbenchLens';
 
@@ -27,9 +24,9 @@ export const useEditorSurfaces = (
     return true;
   }, [session]);
   const lens = useWorkbenchLens(preferences);
-  const { canvasLens, showReview, showEngineering, closeDelivery } = lens;
+  const { showReview, showEngineering, closeDelivery } = lens;
   const layout = useWorkspaceLayoutState();
-  const { openInspector } = layout;
+  const [chainDebugOpen, setChainDebugOpen] = useState(false);
   const [engineeringTab, setEngineeringTab] = useState<
     'contract' | 'chain' | 'health'
   >('contract');
@@ -37,15 +34,16 @@ export const useEditorSurfaces = (
   const inspectEngineering = useCallback(
     (tab: typeof engineeringTab) => {
       showEngineering();
-      openInspector();
       setEngineeringTab(tab);
+      setChainDebugOpen(true);
     },
-    [showEngineering, openInspector],
+    [showEngineering],
   );
   const openLedger = useCallback(() => {
-    inspectEngineering('health');
+    showEngineering();
+    setChainDebugOpen(false);
     setLedgerOpen(true);
-  }, [inspectEngineering]);
+  }, [showEngineering]);
   const closeLedger = useCallback(() => setLedgerOpen(false), []);
   const [domainFocus, setDomainFocus] = useState<{
     contextRef: string;
@@ -80,8 +78,6 @@ export const useEditorSurfaces = (
       return next;
     });
   }, []);
-  const viewMode: CanvasViewMode =
-    canvasLens === 'engineering' ? 'standard' : 'simplified';
   const canvasMemory = useRef<CanvasViewportMemory['current']>(null);
   const [focusWhatIf, setFocusWhatIf] = useState(false);
   const clearWhatIfFocus = useCallback(() => setFocusWhatIf(false), []);
@@ -124,10 +120,9 @@ export const useEditorSurfaces = (
   }, []);
   const openWhatIf = useCallback(() => {
     showReview();
-    openInspector();
     restoreStepReceipt();
     setFocusWhatIf(true);
-  }, [showReview, openInspector, restoreStepReceipt]);
+  }, [showReview, restoreStepReceipt]);
   const [storyViewMode, setStoryViewMode] = useState<'script' | 'playback'>(
     'script',
   );
@@ -135,18 +130,18 @@ export const useEditorSurfaces = (
     (flowId: string, step: number | null = null) => {
       closeDelivery();
       showReview();
-      openInspector();
       setDomainFocus(null);
       setStoryViewMode('script');
       setSelectedScope(null);
       selectFlow(flowId, step);
     },
-    [closeDelivery, showReview, openInspector, selectFlow],
+    [closeDelivery, showReview, selectFlow],
   );
   useLayoutEffect(() => setPreviewFlowStep(null), [layout.sidebarOpen]);
   return {
     ...lens,
-    viewMode,
+    chainDebugOpen,
+    setChainDebugOpen,
     engineeringTab,
     setEngineeringTab,
     inspectEngineering,

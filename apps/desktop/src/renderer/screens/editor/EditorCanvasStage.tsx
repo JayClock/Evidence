@@ -35,8 +35,7 @@ export const EditorCanvasStage = ({
   initialPrompt?: string;
   startAiDraft?: boolean;
 }) => {
-  const { layout, canvasStageRef, canvasMemory, viewMode, canvasLens } =
-    surfaces;
+  const { layout, canvasStageRef, canvasMemory, canvasLens } = surfaces;
   const {
     changeScope,
     scope,
@@ -55,11 +54,6 @@ export const EditorCanvasStage = ({
     },
     [dispatchIntent, pause],
   );
-  const inspectSelection = () => {
-    if (canvasLens !== 'engineering') return;
-    if (surfaces.engineeringTab === 'chain') layout.openInspector();
-    else surfaces.inspectEngineering('contract');
-  };
   return (
     <div
       ref={canvasStageRef}
@@ -114,11 +108,8 @@ export const EditorCanvasStage = ({
           onFoldContext={foldContext}
           onQuickMutate={quickMutate}
           onDispatchIntent={modelActionsBlocked ? undefined : ask}
-          onInspect={
-            canvasLens === 'engineering' ? inspectSelection : undefined
-          }
           document={state.document}
-          viewMode={viewMode}
+          viewMode="simplified"
           suspendFlowShortcuts={
             modeling.threadOpen || surfaces.ledgerOpen || surfaces.deliveryOpen
           }
@@ -168,11 +159,9 @@ export const EditorCanvasStage = ({
           onSelectNode={(id, additive) => {
             if (additive) state.session.toggleSelectNode(id);
             else state.session.select(id);
-            if (!additive) inspectSelection();
           }}
           onSelectEdge={(id) => {
             state.session.selectEdge(id);
-            inspectSelection();
           }}
           onClearSelection={() => state.session.clearSelection()}
         />
