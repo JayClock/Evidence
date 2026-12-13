@@ -62,44 +62,48 @@ it('checks revision currency before writing any artifacts', async () => {
   expect(verifyWorkspaceDeliverables(workspace, plan)).toEqual([]);
 });
 
-it('publishes examples and Bruno only for the continuous prefix and clears obsolete suffix files', async () => {
-  const { document } = await readFixture();
-  const story = document.stories[0]!;
-  const initial = await planWorkspaceDeliverables(workspace, document, {
-    openapi: true,
-    tests: true,
-  });
-  await commitWorkspaceDeliverables(workspace, initial);
-  // The accepted contract can rely on the service stamping the signing time.
-  delete story.steps[0]!.values.signed_at;
-  delete story.steps[1]!.asOf;
-  const partial = await planWorkspaceDeliverables(workspace, document, {
-    openapi: true,
-    tests: true,
-  });
-  const release = Object.values(partial.releaseFiles ?? {}).join('\n');
-  expect(release).toContain('payment#signed');
-  expect(release).toContain(`"signed_at": "${story.steps[0]!.asOf}"`);
-  expect(release).not.toContain('payment#requested');
-  expect(release).not.toContain('payment#confirmed');
-  const acceptance = partial.acceptanceFiles!;
-  expect(Object.values(acceptance).join('\n')).not.toContain(
-    'payment#confirmed',
-  );
-  expect(Object.keys(acceptance).some((path) => path.endsWith('.bru'))).toBe(
-    true,
-  );
-  expect(partial.warnings).toContainEqual(
-    expect.objectContaining({ code: 'STORY_ACCEPTANCE_FRONTIER' }),
-  );
-  expect(
-    await commitWorkspaceDeliverables(workspace, partial, {
-      guardExternalEdits: true,
-    }),
-  ).toBe(true);
-  expect(verifyWorkspaceDeliverables(workspace, partial)).toEqual([]);
-  expect(verifyWorkspaceDeliverables(workspace, initial)).not.toEqual([]);
-});
+// Regression for f883cd2d2.
+it.each([1, 2])(
+  'publishes exactly the first %i ready steps in both OpenAPI and Bruno',
+  async (frontier) => {
+    const { document } = await readFixture();
+    const story = document.stories[0]!;
+    const initial = await planWorkspaceDeliverables(workspace, document, {
+      openapi: true,
+      tests: true,
+    });
+    await commitWorkspaceDeliverables(workspace, initial);
+    // The accepted contract can rely on the service stamping the signing time.
+    delete story.steps[0]!.values.signed_at;
+    delete story.steps[frontier]!.asOf;
+    const partial = await planWorkspaceDeliverables(workspace, document, {
+      openapi: true,
+      tests: true,
+    });
+    const release = Object.values(partial.releaseFiles ?? {}).join('\n');
+    expect(release).toContain(`"signed_at": "${story.steps[0]!.asOf}"`);
+    const acceptance = partial.acceptanceFiles!;
+    const requests = Object.entries(acceptance)
+      .filter(([path]) => path.startsWith('00-smoke/') && path.endsWith('.bru'))
+      .map(([, content]) => content)
+      .join('\n');
+    for (const [index, step] of story.steps.entries()) {
+      const ref = `${story.id}#${step.id}`;
+      expect(release.includes(ref), ref).toBe(index < frontier);
+      expect(requests.includes(`name: ${ref}\n`), ref).toBe(index < frontier);
+    }
+    expect(partial.warnings).toContainEqual(
+      expect.objectContaining({ code: 'STORY_ACCEPTANCE_FRONTIER' }),
+    );
+    expect(
+      await commitWorkspaceDeliverables(workspace, partial, {
+        guardExternalEdits: true,
+      }),
+    ).toBe(true);
+    expect(verifyWorkspaceDeliverables(workspace, partial)).toEqual([]);
+    expect(verifyWorkspaceDeliverables(workspace, initial)).not.toEqual([]);
+  },
+);
 
 it('replaces a complete generated suite, but preserves edits and blocks the corresponding release', async () => {
   const { document } = await readFixture();

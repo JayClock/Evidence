@@ -318,12 +318,18 @@ export async function commitWorkspaceDeliverables(
   const { root } = workspace;
   if (hooks.beforeCommit && !(await hooks.beforeCommit())) return false;
   checkOutputs(workspace, plan, true);
-  if (plan.acceptanceFiles && hooks.guardExternalEdits)
-    checkAcceptanceOutput(workspace, plan.acceptanceFiles);
+  const changed = outputsOf(workspace, plan).filter(
+    ({ directory, files }) =>
+      !verifyDirectoryOutput(directory, files).synchronized,
+  );
+  if (
+    hooks.guardExternalEdits &&
+    changed.some(({ directory }) => directory === workspace.acceptance)
+  )
+    checkAcceptanceOutput(workspace);
   const agentEntries = agentEntriesOf(workspace, plan, true);
-  for (const { directory, files } of outputsOf(workspace, plan))
-    if (!verifyDirectoryOutput(directory, files).synchronized)
-      writeDirectoryAtomically(directory, files);
+  for (const { directory, files } of changed)
+    writeDirectoryAtomically(directory, files);
   for (const { file, content } of reportsOf(workspace, plan))
     await writeWorkspaceFile(root, file, content);
   if (plan.workspaceIndex)
@@ -342,13 +348,9 @@ export async function commitWorkspaceDeliverables(
 }
 
 /** Compare the previous tree to the digests published in the same directory swap. */
-function checkAcceptanceOutput(workspace: Workspace, next: Files) {
+function checkAcceptanceOutput(workspace: Workspace) {
   const directory = workspace.acceptance;
-  if (
-    verifyDirectoryOutput(directory, next).synchronized ||
-    verifyDirectoryOutput(directory, {}).synchronized
-  )
-    return;
+  if (verifyDirectoryOutput(directory, {}).synchronized) return;
   const bytes = readWorkspaceFile(
     workspace.root,
     path.join(directory, acceptanceDigests),

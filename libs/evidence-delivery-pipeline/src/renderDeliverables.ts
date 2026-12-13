@@ -5,15 +5,14 @@ import {
 import { projectModelStories } from '@evidence/model-core';
 import { renderStoryReports } from './storyReferences.js';
 import { readWorkspaceDeliverableInputs } from './workspaceConfig.js';
-import type {
-  DeliveryProjectionPolicy,
-  DomainModelDocument,
-} from '@evidence/schema';
+import type { DomainModelDocument } from '@evidence/schema';
 import {
   buildDelivery,
+  buildDeliveryWithExamples,
   splitOpenApiContract,
   type ApiSelectionDocument,
   type Diagnostic,
+  type EvidenceApiSnapshot,
   hasErrors,
   assertOpenApiContract,
   releaseFilesOf,
@@ -28,13 +27,7 @@ import {
   renderWorkspaceIndex,
 } from './workspaceIndex.js';
 
-function validatedDelivery(
-  model: DomainModelDocument,
-  selection?: ApiSelectionDocument,
-  policy?: DeliveryProjectionPolicy,
-  includeExample?: Parameters<typeof buildDelivery>[3],
-) {
-  const delivery = buildDelivery(model, selection, policy, includeExample);
+function validatedDelivery(delivery: EvidenceApiSnapshot) {
   if (hasErrors(delivery.diagnostics))
     throw new Error(
       delivery.diagnostics
@@ -52,10 +45,7 @@ export async function compileWorkspaceAcceptanceBaseline(
   const { effectiveConfig, selection } =
     readWorkspaceDeliverableInputs(workspace);
   const delivery = validatedDelivery(
-    model,
-    selection,
-    effectiveConfig.delivery,
-    () => false,
+    buildDelivery(model, selection, effectiveConfig.delivery, () => false),
   );
   await assertOpenApiContract(delivery.openapi);
   return projectAcceptanceTests(
@@ -107,34 +97,34 @@ export async function renderDeliverables(
     rulePaths?: ReadonlyMap<string, string>;
   },
 ) {
-  const candidate = validatedDelivery(
+  const { value: projection, delivery } = buildDeliveryWithExamples(
     model,
-    options.selection,
-    options.effectiveConfig?.delivery,
-    () => false,
-  );
-  const projection = projectAcceptanceTests(
-    model,
-    candidate.routes,
-    undefined,
-    candidate.openapi,
     {
-      delivery: candidate,
-      readinessOnly: !options.tests,
-      ...(options.effectiveConfig && {
-        execution: {
-          auth: options.effectiveConfig.delivery.auth,
-          acceptance: options.effectiveConfig.acceptance,
+      selection: options.selection,
+      policy: options.effectiveConfig?.delivery,
+    },
+    (candidate) => {
+      validatedDelivery(candidate);
+      const value = projectAcceptanceTests(
+        model,
+        candidate.routes,
+        undefined,
+        candidate.openapi,
+        {
+          delivery: candidate,
+          readinessOnly: !options.tests,
+          ...(options.effectiveConfig && {
+            execution: {
+              auth: options.effectiveConfig.delivery.auth,
+              acceptance: options.effectiveConfig.acceptance,
+            },
+          }),
         },
-      }),
+      );
+      return { value, includeExample: projectCompiledExample(value) };
     },
   );
-  const delivery = validatedDelivery(
-    model,
-    options.selection,
-    options.effectiveConfig?.delivery,
-    projectCompiledExample(projection),
-  );
+  validatedDelivery(delivery);
   const files: Record<string, string> = {};
   const split = splitOpenApiContract(delivery.openapi);
   await assertOpenApiContract(split.files);

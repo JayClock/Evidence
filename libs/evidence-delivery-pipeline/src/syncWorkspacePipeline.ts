@@ -117,10 +117,12 @@ export async function syncWorkspacePipeline({
   if (!(await guard())) return;
   onStart?.();
   const { delivery, acceptance } = inputs.effectiveConfig;
+  const hasStories =
+    document.stories.length > 0 || Boolean(document.domainStories?.length);
   let hasReadyPrefix = false;
   const planned = Promise.resolve().then(() => {
     let includeExample: Parameters<typeof buildDelivery>[3] = () => false;
-    if (strictValidateDomainModel(document).valid && document.stories.length) {
+    if (hasStories && strictValidateDomainModel(document).valid) {
       const snapshot = buildDelivery(
         document,
         selection,
@@ -204,7 +206,7 @@ export async function syncWorkspacePipeline({
       deliverables = await planWorkspaceDeliverables(workspace, document, {
         inputs,
         openapi: true,
-        tests: document.stories.length > 0,
+        tests: hasStories,
         clearAcceptance: true,
         workspaceMetadata: false,
         rulePaths,
