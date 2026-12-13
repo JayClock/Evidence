@@ -23,7 +23,7 @@ export interface RightInspectorProps {
     flowStepRoute: FlowStepRouteContext | null;
   };
   onOpenDelivery?: () => void;
-  onPlayStory?: (storyId?: string) => void;
+  onOpenStory?: (storyId: string) => void;
   gateReport?: {
     blockCount: number;
     warnCount: number;
@@ -47,7 +47,7 @@ export interface RightInspectorProps {
 export const RightInspector = ({
   delivery,
   onOpenDelivery,
-  onPlayStory,
+  onOpenStory,
   gateReport = null,
   graph,
   selection,
@@ -100,7 +100,7 @@ export const RightInspector = ({
       graph={graph}
       delivery={delivery}
       gateReport={gateReport}
-      onPlayStory={onPlayStory}
+      onOpenStory={onOpenStory}
       onOpenDelivery={onOpenDelivery}
     />
   );

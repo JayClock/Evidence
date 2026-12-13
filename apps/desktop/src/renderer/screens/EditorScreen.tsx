@@ -32,6 +32,7 @@ import { FlowNavigatorRail } from '../components/layout/FlowNavigatorRail';
 import {
   DomainBoundaryZoomView,
   VariationComparisonView,
+  disputeStepIn,
   type StoryReviewJump,
 } from '@evidence/desktop-feature-story';
 import {
@@ -56,6 +57,8 @@ import { StoryReviewStage } from './editor/StoryReviewStage';
 import { WorkbenchTopBar } from './editor/WorkbenchTopBar';
 import { EngineeringHealthPanel } from './editor/EngineeringHealthPanel';
 import { StoryFirstStage } from './editor/StoryFirstStage';
+import { EditorAiComposer } from './editor/EditorAiComposer';
+import { AgentSessionProvider } from '../state/AgentSessionState';
 import { CompanionGraphPane } from './editor/CompanionGraphPane';
 import { ChainDebugDrawer } from './editor/ChainDebugDrawer';
 import { WorkbenchSplitter } from './editor/WorkbenchSplitters';
@@ -143,7 +146,6 @@ const EditorWorkspace = ({
     'openapi',
   );
   const deliveryHandoff = useRef(false);
-  const [dockHost, setDockHost] = useState<HTMLDivElement | null>(null);
   const { contextKinds, contextLabels } = useMemo(() => {
     const contexts = state.document.entities.filter(isContextEntity);
     return {
@@ -158,30 +160,25 @@ const EditorWorkspace = ({
     terminalWorkObjectRefs,
   );
   const { story } = playback;
-  const { pause } = story;
   const [reviewJump, setReviewJump] = useState<StoryReviewJump>();
   const openReview = (
     jump: Omit<StoryReviewJump, 'nonce'>,
     stepId?: string,
   ) => {
     const { flowId } = jump;
-    const sequence =
-      jump.sequence ??
-      (stepId === undefined
-        ? undefined
-        : playback.localFlows
-            .find((flow) => flow.flowId === flowId)
-            ?.steps.find(
-              (step) => step.storyId === flowId && step.stepId === stepId,
-            )?.sequence);
-    story.pause();
+    const flow = playback.localFlows.find((flow) => flow.flowId === flowId);
+    const step =
+      jump.sequence === undefined
+        ? flow?.steps.find(
+            (step) =>
+              (!stepId ||
+                (step.storyId === flowId && step.stepId === stepId)) &&
+              (flow.journey || step.origin === 'local'),
+          )
+        : flow?.steps.find(({ sequence }) => sequence === jump.sequence);
+    const sequence = jump.sequence ?? step?.sequence;
     surfaces.enterStoryReview(flowId, sequence);
-    if (sequence !== undefined) {
-      const step = playback.localFlows
-        .find((flow) => flow.flowId === flowId)
-        ?.steps.find((item) => item.sequence === sequence);
-      if (step) navigation.focusNode(step.entityId);
-    }
+    if (step) navigation.focusNode(step.entityId);
     setReviewJump((current) => ({
       ...jump,
       sequence,
@@ -242,31 +239,28 @@ const EditorWorkspace = ({
     const dispute =
       unresolvedDisputes[(previousDispute + 1) % unresolvedDisputes.length];
     if (!dispute) return;
-    const flows = playback.localFlows.filter(({ steps }) =>
-      steps.some((step) =>
-        dispute.evidenceChain.some(
-          ({ stepRef }) =>
-            step.storyId === stepRef.storyId && step.stepId === stepRef.stepId,
-        ),
-      ),
+    const candidates = playback.localFlows.flatMap(
+      ({ flowId, steps, journey }) => {
+        const step = disputeStepIn(
+          steps.filter(({ origin }) => journey || origin === 'local'),
+          dispute,
+        );
+        return step ? [{ flowId, step }] : [];
+      },
     );
-    const flow =
-      flows.find(({ flowId }) => flowId === selectedFlowId) ??
-      flows.find(
-        ({ flowId }) => flowId === dispute.evidenceChain[0]?.stepRef.storyId,
-      ) ??
-      flows[0];
+    const owner =
+      dispute.fieldTarget?.targetStepRef ?? dispute.evidenceChain[0]?.stepRef;
+    const target =
+      candidates.find(({ flowId }) => flowId === selectedFlowId) ??
+      candidates.find(({ flowId }) => flowId === owner?.storyId) ??
+      candidates[0];
     setLastReviewedDispute(dispute.id);
-    if (flow)
+    if (target)
       openReview({
         target: 'dispute',
-        flowId: flow.flowId,
+        flowId: target.flowId,
         disputeId: dispute.id,
-        sequence: flow.steps.find(
-          ({ storyId, stepId }) =>
-            storyId === dispute.fieldTarget?.targetStepRef.storyId &&
-            stepId === dispute.fieldTarget.targetStepRef.stepId,
-        )?.sequence,
+        sequence: target.step.sequence,
       });
   };
   const navigatorWidth = layout.sidebarOpen
@@ -406,9 +400,6 @@ const EditorWorkspace = ({
   const lifecycle =
     domainStories.find((item) => item.id === domain?.domainStoryId) ??
     domainStories[0];
-  useLayoutEffect(() => {
-    if (domain || isDeliveryOpen || ledgerOpen) pause();
-  }, [domain, isDeliveryOpen, ledgerOpen, pause]);
   const flowId = domain
     ? lifecycle?.id
     : storyFlows?.find(({ storyId }) => storyId === selectedFlowId)?.storyId;
@@ -480,7 +471,6 @@ const EditorWorkspace = ({
     const prompt = story
       ? `请以所选验收场景「${story.title}」（故事 ID ${story.id}）为依据，核对异常处置和负向边界。业务违约用 fork_story 续写完整补偿；纯技术拒收由验收层派生，CEL 门槛反例用 update_rule 写入 counterexamples 并引用故事步骤，不要写进领域故事。`
       : '请根据当前模型的核心合同与履约对，核对端到端主流程所需的当事人、请求、确认与因果步骤。为已确认的业务流程用 create_story 提交完整故事，填写唯一 id、title、type: "story"、kind: "primary"、合同 primaryContextRef 和 steps，使其可投影为 HTTP / Bruno 验收用例。';
-    playback.story.pause();
     closeDelivery();
     showReview();
     void modeling.dispatchIntent({
@@ -494,7 +484,6 @@ const EditorWorkspace = ({
     const target =
       issue.targetNodeId && state.graph.getEntity(issue.targetNodeId);
     if (!target) return;
-    story.pause();
     layout.closeProblemsPanel();
     showEngineering();
     const ruleRef = issue.negativeCoverage?.ruleRef;
@@ -597,8 +586,6 @@ const EditorWorkspace = ({
             hidden={!layout.sidebarOpen}
           >
             <FlowNavigatorRail
-              pendingCount={pendingCount}
-              onReviewPending={reviewPending}
               flowProgress={flowProgress}
               terminalWorkObjectRefs={terminalWorkObjectRefs}
               coverage={storyFlows}
@@ -625,15 +612,8 @@ const EditorWorkspace = ({
               flow={navigation.flowHighlight}
               selectedStoryId={selectedFlowId}
               activeStep={surfaces.activeFlowStep}
-              onSelectFlow={(id) => {
-                surfaces.setStoryViewMode('script');
-                playback.selectFlow(id);
-              }}
-              canPlay={playback.controls.canPlay && !story.isPlaying}
-              onPlay={playback.togglePlayback}
-              onSelectStep={(sequence) => {
-                playback.chooseStep(sequence);
-              }}
+              onSelectFlow={playback.selectFlow}
+              onSelectStep={playback.chooseStep}
               onPreviewStep={surfaces.setPreviewFlowStep}
             />
           </div>
@@ -644,7 +624,25 @@ const EditorWorkspace = ({
               onResize={layout.setNavigatorWidth}
             />
           )}
-          <StoryFirstStage>
+          <StoryFirstStage
+            composer={
+              <AgentSessionProvider
+                rootPath={state.rootPath}
+                running={modeling.agent.running}
+              >
+                <EditorAiComposer
+                  state={state}
+                  surfaces={surfaces}
+                  modeling={modeling}
+                  navigation={navigation}
+                  playback={playback}
+                  quickMutate={quickMutate}
+                  initialPrompt={initialPrompt}
+                  startAiDraft={startAiDraft}
+                />
+              </AgentSessionProvider>
+            }
+          >
             {domain && boundary && (
               <DomainBoundaryZoomView
                 title={
@@ -743,7 +741,6 @@ const EditorWorkspace = ({
                           size="xs"
                           variant="outline"
                           onClick={() => {
-                            pause();
                             surfaces.openVariationComparison(selectedFlowId);
                           }}
                         >
@@ -772,10 +769,6 @@ const EditorWorkspace = ({
                 }}
               />
             </div>
-            <div
-              className="pointer-events-none absolute inset-x-2 bottom-3 z-20 flex justify-center"
-              ref={setDockHost}
-            />
           </StoryFirstStage>
           {layout.companionGraphOpen && (
             <WorkbenchSplitter
@@ -818,9 +811,6 @@ const EditorWorkspace = ({
                 diagnostics={diagnostics}
                 quickMutate={quickMutate}
                 routeLabels={routeLabels}
-                dockHost={dockHost}
-                initialPrompt={initialPrompt}
-                startAiDraft={startAiDraft}
               />
             </div>
           </CompanionGraphPane>
@@ -857,10 +847,7 @@ const EditorWorkspace = ({
                 : () => generateScenario(selectedFlowId)
             }
             selectionError={delivery.error}
-            onPlayStory={(storyId) => {
-              if (storyId) playback.openStory(storyId);
-              else playback.playCoreStory();
-            }}
+            onOpenStory={playback.openStory}
             state={state}
             surfaces={surfaces}
             modeling={modeling}
@@ -943,7 +930,6 @@ const EditorWorkspace = ({
           }}
           onDebugFlow={(id, entityRef, sequence) => {
             closeDelivery();
-            story.pause();
             playback.selectFlow(id, sequence);
             surfaces.inspectEngineering('chain');
             focusNode(entityRef);

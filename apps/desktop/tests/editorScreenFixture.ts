@@ -70,5 +70,5 @@ export const selectCanvasFlow = async (name = /采购履约流/) => {
 };
 export const startCanvasSimulation = async () => {
   fireEvent.click(screen.getByRole('button', { name: '打开快速命令' }));
-  fireEvent.click(await screen.findByRole('option', { name: /播放业务流/ }));
+  fireEvent.click(await screen.findByRole('option', { name: /打开主流程/ }));
 };

@@ -29,6 +29,7 @@ import type {
 } from '@evidence/schema';
 import type { ReactNode } from 'react';
 import { DisputePlaybackPane } from './DisputePlaybackPane';
+import { disputeStepIn } from '../../state/disputeStepIn';
 import { useStoryReviewComments } from '../../state/useStoryReviewComments';
 
 /** Presentation state can outlive the drawer without keeping its DOM mounted. */
@@ -66,6 +67,7 @@ interface StoryDrawerProps {
   onOpenBranchEntity?: (nodeId: string) => void;
   onDiscussWhatIf?: (focus: WhatIfFocus) => void;
   activeReviewStep?: number;
+  stepFocusVersion?: number;
   onReviewStep?: (sequence: number) => void;
   diff?: StoryProjectionDiff;
   onResolveAssumption?: (resolution: AssumptionResolution) => void;
@@ -108,6 +110,7 @@ export const StoryDrawer = ({
   onOpenPrerequisite,
   onDiscussWhatIf,
   activeReviewStep,
+  stepFocusVersion,
   onReviewStep,
   diff,
   onResolveAssumption,
@@ -180,16 +183,7 @@ export const StoryDrawer = ({
   >();
   for (const dispute of disputes ?? []) {
     if (dispute.status === 'accepted') continue;
-    const refs = dispute.fieldTarget
-      ? [dispute.fieldTarget.targetStepRef]
-      : dispute.evidenceChain.map(({ stepRef }) => stepRef);
-    const target = refs
-      .map(({ storyId, stepId }) =>
-        scenes.find(
-          (scene) => scene.storyId === storyId && scene.stepId === stepId,
-        ),
-      )
-      .find((scene) => scene !== undefined);
+    const target = disputeStepIn(scenes, dispute);
     if (!target) continue;
     const items = disputesByStep.get(target.stepIndex) ?? [];
     items.push(dispute);
@@ -207,7 +201,10 @@ export const StoryDrawer = ({
     reviewJump?.nonce !== consumedReviewJump
       ? reviewJump
       : undefined;
-  const pendingStep = stepJump?.flowId === activeFlowId ? stepJump : undefined;
+  const pendingStep =
+    stepJump?.flowId === activeFlowId && stepJump?.sequence === activeStep
+      ? stepJump
+      : undefined;
   const jumpSequence =
     pendingStep?.sequence ?? (pendingReview ? reviewSequence : undefined);
   const jumpToScene = (sequence: number) => {
@@ -433,7 +430,7 @@ export const StoryDrawer = ({
         }}
         className="mx-auto flex min-h-0 w-full flex-1 flex-col overflow-y-auto overscroll-contain"
       >
-        <div className="mx-auto flex w-full max-w-3xl flex-col gap-2 px-3.5 pt-3 pb-16">
+        <div className="mx-auto flex w-full max-w-3xl flex-col gap-2 px-3.5 pt-3 pb-4">
           {disputesByStep.size > 0 && (
             <nav
               aria-label="争议待核对"
@@ -528,7 +525,7 @@ export const StoryDrawer = ({
                 此前已完成的步骤
               </summary>
               <ul className="mt-1 list-disc space-y-1 ps-4">
-                {playback.projection.prerequisiteFacts.map(
+                {projection.prerequisiteFacts.map(
                   ({
                     storyId,
                     title,
@@ -566,6 +563,7 @@ export const StoryDrawer = ({
               key={projection.flowId}
               projection={projection}
               activeStep={activeStep}
+              stepFocusVersion={stepFocusVersion}
               jumpStep={
                 jumpSequence ?? (focusWhatIf ? step?.sequence : undefined)
               }
@@ -604,7 +602,7 @@ export const StoryDrawer = ({
         </div>
       </div>
       {checkpointControl && (
-        <div className="shrink-0 border-t border-border bg-surface px-3 pt-2 pb-16">
+        <div className="shrink-0 border-t border-border bg-surface px-3 py-2">
           {checkpointControl}
         </div>
       )}

@@ -46,7 +46,7 @@ export const EngineeringInspectorRail = ({
   onOpenDeliveryCandidates,
   onGenerateScenario,
   selectionError,
-  onPlayStory,
+  onOpenStory,
   onNavigateStory,
   entityToStories,
   quickMutate,
@@ -68,7 +68,7 @@ export const EngineeringInspectorRail = ({
   onOpenDeliveryCandidates: () => void;
   onGenerateScenario?: () => void;
   selectionError?: string | null;
-  onPlayStory: (storyId?: string) => void;
+  onOpenStory: (storyId: string) => void;
   onNavigateStory?: import('@evidence/desktop-feature-inspector').RightInspectorProps['onNavigateStory'];
   entityToStories?: import('@evidence/desktop-feature-inspector').RightInspectorProps['entityToStories'];
   gateReport: SensorReport | null;
@@ -125,7 +125,6 @@ export const EngineeringInspectorRail = ({
   const onRehearsalPrefix = modelActionsBlocked
     ? undefined
     : (scope: RehearsalScope) => {
-        story.pause();
         void dispatchIntent({
           focus: { kind: 'canvas' },
           prompt: rehearsalPrefixPrompt(
@@ -197,10 +196,7 @@ export const EngineeringInspectorRail = ({
   const jumpToStep = (sequence: number, exitLens = false) => {
     if (exitLens) surfaces.showReview();
     if (exitLens && story.ready) story.jumpToStep(sequence);
-    else {
-      story.pause();
-      surfaces.selectFlowStep(sequence);
-    }
+    else surfaces.selectFlowStep(sequence);
   };
   const header = resolveInspectorHeaderMeta(selection, state.graph);
   return (
@@ -304,7 +300,7 @@ export const EngineeringInspectorRail = ({
               flowStepRoute,
             }}
             onOpenDelivery={onOpenDeliveryCandidates}
-            onPlayStory={onPlayStory}
+            onOpenStory={onOpenStory}
             onNavigateStory={onNavigateStory}
             entityToStories={entityToStories}
             graph={state.graph}
@@ -324,7 +320,6 @@ export const EngineeringInspectorRail = ({
               modelActionsBlocked
                 ? undefined
                 : (intent) => {
-                    story.pause();
                     return dispatchIntent(intent);
                   }
             }

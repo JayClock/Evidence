@@ -1423,9 +1423,7 @@ describe('EditorScreen', () => {
     expect(
       screen.getByRole('region', { name: '业务故事' }),
     ).toBeInTheDocument();
-    const intent = within(
-      screen.getByRole('region', { name: '画布指令与工具' }),
-    );
+    const intent = within(screen.getByRole('region', { name: 'AI 指令' }));
     expect(intent.getByRole('textbox', { name: '业务场景' })).toBeVisible();
     expect(screen.queryByRole('region', { name: '画布 AI 对话' })).toBeNull();
     expect(screen.getByRole('complementary', { name: '业务流' })).toBeVisible();

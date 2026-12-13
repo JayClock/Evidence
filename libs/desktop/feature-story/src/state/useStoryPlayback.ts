@@ -24,7 +24,6 @@ import type {
 } from '@evidence/desktop-contracts/story';
 
 export const STORY_REFRESH_DELAY = 180;
-export const STORY_STEP_DURATION = 4500;
 const EMPTY_FLOWS: readonly FlowScenarioTrace[] = [];
 const EMPTY_SCENES: readonly StoryScene[] = [];
 const localStepsOf = (flow: FlowScenarioTrace | undefined) =>
@@ -60,7 +59,6 @@ export const useStoryPlayback = ({
   const preferredFlowId =
     flowId === undefined ? localFlowId : (flowId ?? undefined);
   const controlled = stepSequence !== undefined;
-  const [pacingBonusMs, setPacingBonusMs] = useState(0);
   const [refresh, setRefresh] = useState(0);
   const requestKey = useMemo(
     () => ({}),
@@ -81,8 +79,6 @@ export const useStoryPlayback = ({
     ref?: string;
     index: number;
   }>({ index: 0 });
-  const [isPlaying, setIsPlaying] = useState(false);
-  const [speed, setSpeed] = useState(1);
   const flows = loaded?.result.flows ?? EMPTY_FLOWS;
   const activeFlowId = controlled
     ? (flowId ?? undefined)
@@ -133,7 +129,6 @@ export const useStoryPlayback = ({
   useEffect(() => {
     if (!enabled) return;
     let active = true;
-    setIsPlaying(false);
     setStatus({ key: requestKey, loading: true });
     const timer = setTimeout(() => {
       void (async () => {
@@ -218,7 +213,6 @@ export const useStoryPlayback = ({
                 (candidate) => candidate.entityId === entityId,
               );
         if (target >= 0) {
-          setIsPlaying(false);
           moveTo(target);
           return true;
         }
@@ -234,7 +228,6 @@ export const useStoryPlayback = ({
           candidate.origin === 'local' && candidate.entityId === entityId,
       );
       if (targetFlow && targetStep && controlled) {
-        setIsPlaying(false);
         onPositionChange?.(targetFlow.flowId, targetStep.sequence);
         return true;
       }
@@ -248,7 +241,6 @@ export const useStoryPlayback = ({
       const selected = story?.steps.find(matchesEntity);
       if (!story || !selected) return false;
       const flowId = story.id;
-      setIsPlaying(false);
       if (controlled) {
         try {
           const target = resolveStorySteps(document, flowId).find(
@@ -299,7 +291,6 @@ export const useStoryPlayback = ({
       resetSceneTrial();
       return;
     }
-    setIsPlaying(false);
     try {
       setTrial({
         key: sandboxKey,
@@ -341,7 +332,6 @@ export const useStoryPlayback = ({
   const activeWhatIfFocus =
     activeEvaluation || activeTrial?.discussing ? discussionFocus : null;
   const beginWhatIfDiscussion = () => {
-    setIsPlaying(false);
     if (discussionFocus && !activeEvaluation)
       setTrial({ key: sandboxKey, discussing: true });
     return discussionFocus;
@@ -364,7 +354,6 @@ export const useStoryPlayback = ({
     return blocked;
   }, [flow, breachedStep, scenes, activeEvaluation]);
   const selectFlow = (flowId: string, atStep?: FlowStepTrace) => {
-    setIsPlaying(false);
     const targetFlow = flows.find((flow) => flow.flowId === flowId);
     const start =
       atStep && (targetFlow?.journey || atStep.origin === 'local')
@@ -381,7 +370,6 @@ export const useStoryPlayback = ({
     if (!flowReady || blockedScenes.has(sequence)) return;
     const target = localSteps.findIndex((step) => step.sequence === sequence);
     if (target >= 0) {
-      setIsPlaying(false);
       moveTo(target);
       return;
     }
@@ -398,50 +386,15 @@ export const useStoryPlayback = ({
   const nextBlocked =
     nextStep !== undefined && blockedScenes.has(nextStep.sequence);
   const canNext = flowReady && nextStep !== undefined && !nextBlocked;
-  const stopAtBreach =
-    breachedStep !== undefined || !!journeyPreview?.triggeredRuleIds.length;
-  const canPlay =
-    flowReady &&
-    localSteps.length > 0 &&
-    !nextBlocked &&
-    !stopAtBreach &&
-    (!step || localSteps.length > 1);
-  useEffect(() => {
-    if (!isPlaying) return;
-    if (!ready || !canNext || stopAtBreach) {
-      setIsPlaying(false);
-      return;
-    }
-    const timer = setTimeout(
-      () => moveTo(nextIndex),
-      STORY_STEP_DURATION / speed + pacingBonusMs,
-    );
-    return () => clearTimeout(timer);
-  }, [
-    isPlaying,
-    ready,
-    canNext,
-    stopAtBreach,
-    nextIndex,
-    moveTo,
-    speed,
-    pacingBonusMs,
-  ]);
-
   const modeledOutcomes = useMemo(
     () =>
       ready && graph && step ? modeledStoryOutcomes(graph, flows, step) : [],
     [ready, graph, flows, step],
   );
-  const pause = useCallback(() => setIsPlaying(false), []);
   return {
     flows,
     activeFlowId,
     currentStepSequence: step?.sequence ?? 0,
-    speed,
-    setSpeed,
-    setPacingBonusMs,
-    pause,
     step,
     scene,
     activeAct,
@@ -454,39 +407,25 @@ export const useStoryPlayback = ({
     error,
     stale,
     ready,
-    isPlaying: ready && isPlaying,
     stepCount: localSteps.length,
     stepNumber: step ? index + 1 : 0,
     canPrevious: ready && previousIndex >= 0,
     canNext,
-    canPlay,
     selectFlow,
     openAtEntityExample,
     previous: () => {
       if (ready && previousIndex >= 0) {
-        setIsPlaying(false);
         moveTo(previousIndex);
       }
     },
     next: () => {
       if (canNext) {
-        setIsPlaying(false);
         moveTo(nextIndex);
       }
-    },
-    togglePlaying: () => {
-      if (isPlaying) {
-        setIsPlaying(false);
-        return;
-      }
-      if (!canPlay) return;
-      if (!step || !nextStep) moveTo(0);
-      setIsPlaying(localSteps.length > 1);
     },
     retry: () => setRefresh((value) => value + 1),
     whatIfCapability,
     jumpToStep,
-    firstStepSequence: localSteps[0]?.sequence,
     selectWhatIfTrigger,
     activeEvaluation,
     evaluationError: activeTrial?.error,

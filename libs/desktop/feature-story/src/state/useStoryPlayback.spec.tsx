@@ -16,7 +16,6 @@ import { executeOperator } from '@evidence/model-session';
 import { resolveStoryTraces } from '@evidence/model-core';
 import {
   STORY_REFRESH_DELAY,
-  STORY_STEP_DURATION,
   useStoryPlayback,
   type StoryPlaybackController,
 } from './useStoryPlayback';
@@ -82,7 +81,7 @@ describe('story playback', () => {
     });
     act(() => hook.result.current.next());
     expect(hook.result.current.currentStepSequence).toBe(3);
-    act(() => hook.result.current.togglePlaying());
+    act(() => hook.result.current.previous());
     expect(hook.result.current.currentStepSequence).toBe(2);
   });
   it('shows the recorded and baseline narration from the loaded snapshot', async () => {
@@ -129,17 +128,10 @@ describe('story playback', () => {
     hook.rerender({ ...props, stepSequence: 2 });
     expect(hook.result.current.step?.sequence).toBe(2);
     expect(load).toHaveBeenCalledOnce();
-    act(() => {
-      hook.result.current.setSpeed(2);
-      hook.result.current.setPacingBonusMs(400);
-      hook.result.current.togglePlaying();
-    });
-    await tick(STORY_STEP_DURATION / 2);
-    expect(props.onPositionChange).toHaveBeenCalledTimes(1);
-    await tick(400);
+    act(() => hook.result.current.next());
     expect(props.onPositionChange).toHaveBeenLastCalledWith(flow.flowId, 3);
     hook.rerender({ ...props, stepSequence: 3 });
-    expect(hook.result.current.isPlaying).toBe(false);
+    expect(hook.result.current.canNext).toBe(false);
     hook.rerender({ ...props, stepSequence: null });
     expect(hook.result.current.journeyPreview).toBeNull();
   });
@@ -183,7 +175,6 @@ describe('story playback', () => {
     ).toBe(false);
     expect(hook.result.current).toMatchObject({
       ready: false,
-      canPlay: false,
       scenes: [],
       activeWhatIfFocus: null,
     });
@@ -232,23 +223,6 @@ describe('story playback', () => {
       stepId: local.stepId,
       origin: 'local',
     });
-  });
-
-  it('automatically advances, stops at the end and cleans up timers on exit', async () => {
-    const { hook, tick } = setup();
-    await tick();
-    act(() => hook.result.current.togglePlaying());
-    await tick(STORY_STEP_DURATION);
-    expect(hook.result.current.currentStepSequence).toBe(2);
-    await tick(STORY_STEP_DURATION);
-    expect(hook.result.current.currentStepSequence).toBe(3);
-    expect(hook.result.current.isPlaying).toBe(false);
-    act(() => hook.result.current.togglePlaying());
-    expect(hook.result.current.currentStepSequence).toBe(1);
-    hook.rerender({ document: createDesktopFixture(), enabled: false });
-    await tick(STORY_STEP_DURATION * 3);
-    expect(hook.result.current.currentStepSequence).toBe(1);
-    expect(hook.result.current.isPlaying).toBe(false);
   });
 
   it('reloads model edits and preserves the current example by its identity', async () => {
@@ -377,8 +351,6 @@ describe('story playback', () => {
     );
     await tick();
     act(() => hook.result.current.next());
-    act(() => hook.result.current.togglePlaying());
-    expect(hook.result.current.isPlaying).toBe(true);
     const capability = hook.result.current.whatIfCapability;
     if (capability?.status !== 'eligible')
       throw new Error('Expected eligible request');
@@ -389,7 +361,6 @@ describe('story playback', () => {
         currentStepSequence: 2,
         hasSandboxBreach: true,
         breachedStep: 2,
-        isPlaying: false,
         canNext: false,
         activeWhatIfFocus: {
           kind: 'what_if',

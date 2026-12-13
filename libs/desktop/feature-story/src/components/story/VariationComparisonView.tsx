@@ -129,7 +129,7 @@ export function VariationComparisonView({
       aria-label="双例同屏对照"
       className="h-full overflow-auto bg-surface"
     >
-      <div className="mx-auto flex w-full max-w-3xl flex-col gap-3 px-4 pt-4 pb-16 text-sm">
+      <div className="mx-auto flex w-full max-w-3xl flex-col gap-3 px-4 pt-4 pb-4 text-sm">
         <Button
           size="xs"
           variant="ghost"

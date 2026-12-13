@@ -17,7 +17,7 @@ const capabilities = (
   surface: 'canvas',
   flowActive: false,
   simulating: false,
-  canPlayStory: true,
+  canOpenStory: true,
   hasSelection: false,
   ...overrides,
 });

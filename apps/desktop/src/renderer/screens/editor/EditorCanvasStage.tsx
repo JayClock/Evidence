@@ -1,8 +1,6 @@
-import { createPortal } from 'react-dom';
-import { useCallback, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import type { CanvasQuickMutatorActions } from '@evidence/desktop-contracts/canvas';
 import { FloatingCanvasDock } from './FloatingCanvasDock';
-import { AgentSessionProvider } from '../../state/AgentSessionState';
 import { CanvasViewport } from '@evidence/desktop-feature-canvas';
 import type { EditorSessionState } from '../../state/useEditorSession';
 import type { EditorSurfaces } from './useEditorSurfaces';
@@ -21,9 +19,6 @@ export const EditorCanvasStage = ({
   quickMutate,
   domainFocus,
   routeLabels,
-  dockHost,
-  initialPrompt,
-  startAiDraft,
 }: {
   state: EditorSessionState;
   surfaces: EditorSurfaces;
@@ -34,9 +29,6 @@ export const EditorCanvasStage = ({
   quickMutate?: CanvasQuickMutatorActions;
   domainFocus?: ReactNode;
   routeLabels?: ReadonlyMap<string, string>;
-  dockHost: HTMLDivElement | null;
-  initialPrompt?: string;
-  startAiDraft?: boolean;
 }) => {
   const { layout, canvasStageRef, canvasMemory, canvasLens } = surfaces;
   const {
@@ -49,14 +41,6 @@ export const EditorCanvasStage = ({
     focusedContractId,
   } = navigation;
   const { dock, clearFrame, dispatchIntent, modelActionsBlocked } = modeling;
-  const { pause } = playback.story;
-  const ask = useCallback(
-    (intent: Parameters<typeof dispatchIntent>[0]) => {
-      pause();
-      return dispatchIntent(intent);
-    },
-    [dispatchIntent, pause],
-  );
   const inspectSelection = (explicit?: true) => {
     if (
       explicit &&
@@ -121,7 +105,7 @@ export const EditorCanvasStage = ({
           onInspect={
             canvasLens === 'engineering' ? inspectSelection : undefined
           }
-          onDispatchIntent={modelActionsBlocked ? undefined : ask}
+          onDispatchIntent={modelActionsBlocked ? undefined : dispatchIntent}
           document={state.document}
           viewMode="simplified"
           suspendFlowShortcuts={
@@ -142,28 +126,16 @@ export const EditorCanvasStage = ({
           frameRequest={dock.frameAddedIds}
           onFrameComplete={clearFrame}
           routeLabels={canvasLens === 'engineering' ? routeLabels : undefined}
-          hud={(controls) =>
-            dockHost &&
-            createPortal(
-              <AgentSessionProvider
-                rootPath={state.rootPath}
-                running={modeling.agent.running}
-              >
-                <FloatingCanvasDock
-                  controls={controls}
-                  state={state}
-                  surfaces={surfaces}
-                  navigation={navigation}
-                  modeling={modeling}
-                  playback={playback}
-                  quickMutate={quickMutate}
-                  initialPrompt={initialPrompt}
-                  startAiDraft={startAiDraft}
-                />
-              </AgentSessionProvider>,
-              dockHost,
-            )
-          }
+          hud={(controls) => (
+            <FloatingCanvasDock
+              controls={controls}
+              onClearWhatIf={
+                playback.story.activeEvaluation
+                  ? playback.story.resetSceneTrial
+                  : undefined
+              }
+            />
+          )}
           diagnostics={canvasLens === 'engineering' ? diagnostics : undefined}
           onOpenIssues={(issues) => {
             if (issues[0] === undefined) return;

@@ -60,7 +60,7 @@ describe('AI model onboarding integration', () => {
     fireEvent.change(screen.getByLabelText('业务场景'), {
       target: { value: '澄清付款条件' },
     });
-    fireEvent.submit(screen.getByRole('form', { name: '画布意图' }));
+    fireEvent.submit(screen.getByRole('form', { name: 'AI 指令' }));
     expect(screen.getByLabelText('业务场景')).toHaveValue('澄清付款条件');
     fireEvent.click(screen.getByRole('button', { name: '配置内置 API Key' }));
     expect(await screen.findByText(/没有可用模型/)).toBeVisible();
@@ -84,7 +84,7 @@ describe('AI model onboarding integration', () => {
       screen.getByRole('button', { name: '配置大模型' }),
     ).toHaveTextContent('Flash Gateway');
     expect(screen.getByLabelText('业务场景')).toHaveValue('澄清付款条件');
-    fireEvent.submit(screen.getByRole('form', { name: '画布意图' }));
+    fireEvent.submit(screen.getByRole('form', { name: 'AI 指令' }));
     await waitFor(() => expect(api.calls.prompt).toHaveLength(1));
     expect(api.calls.open).toHaveLength(1);
     expect(api.calls.persistence).toEqual([]);
@@ -92,7 +92,7 @@ describe('AI model onboarding integration', () => {
   it('plays recorded narration and baseline prose with no AI configured', async () => {
     const { api } = await setup();
     await startCanvasSimulation();
-    await screen.findByText('第 1 / 3 步');
+    await screen.findByRole('article', { name: '业务单据' });
     expect(screen.getByRole('article', { name: '本幕叙事' })).toHaveTextContent(
       '双方签署采购协议。',
     );

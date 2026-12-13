@@ -97,16 +97,17 @@ describe('EditorScreen stage navigation', () => {
       'title',
       '1 条口径待拍板 · 1 条争议待核对',
     );
-    fireEvent.click(rail.getByRole('button', { name: '待拍板 2' }));
+    expect(rail.queryByRole('button', pending(2))).toBeNull();
+    fireEvent.click(top.getByRole('button', pending(2)));
 
     const review = within(screen.getByRole('region', { name: '业务故事' }));
     const assumption = (
       await review.findByRole('heading', { name: '签署即生效' })
     ).closest('article');
     await waitFor(() => expect(assumption).toHaveFocus());
-    expect(review.queryByText('1 项争议待举证核对')).toBeNull();
+    expect(review.queryByRole('navigation', { name: '争议待核对' })).toBeNull();
     fireEvent.click(review.getByRole('button', { name: /^确认当前口径/ }));
-    expect(await rail.findByRole('button', { name: '待拍板 1' })).toBeVisible();
+    expect(await top.findByRole('button', pending(1))).toBeVisible();
 
     fireEvent.click(top.getByRole('radio', { name: '工程视角' }));
     fireEvent.click(top.getByRole('button', pending(1)));
@@ -119,23 +120,30 @@ describe('EditorScreen stage navigation', () => {
     const card = await review.findByRole('article', {
       name: model.disputes[0]!.title,
     });
-    const disclosure = card.closest('details')!;
+    const step = card.closest('[data-story-step]')!;
+    const toggle = within(step as HTMLElement).getByRole('button', {
+      expanded: true,
+    });
     await waitFor(() => expect(card).toHaveFocus());
-    expect(disclosure).toHaveAttribute('open');
-
-    fireEvent.click(disclosure.querySelector('summary')!);
+    fireEvent.click(toggle);
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
     fireEvent.keyDown(window, { key: 'k', metaKey: true });
     fireEvent.click(
       await screen.findByRole('option', { name: /跳转下一项待确认/ }),
     );
-    await waitFor(() => expect(card).toHaveFocus());
-    expect(disclosure).toHaveAttribute('open');
+    const reopened = await review.findByRole('article', {
+      name: model.disputes[0]!.title,
+    });
+    await waitFor(() => expect(reopened).toHaveFocus());
+    expect(toggle).toHaveAttribute('aria-expanded', 'true');
 
-    fireEvent.click(within(card).getByRole('button', { name: '确认举证' }));
+    fireEvent.click(within(reopened).getByRole('button', { name: '确认举证' }));
     await waitFor(() => {
       expect(top.queryByRole('button', pending(1))).toBeNull();
       expect(rail.queryByRole('button', pending(1))).toBeNull();
-      expect(review.queryByText('1 项争议待举证核对')).toBeNull();
+      expect(
+        review.queryByRole('navigation', { name: '争议待核对' }),
+      ).toBeNull();
     });
   });
 

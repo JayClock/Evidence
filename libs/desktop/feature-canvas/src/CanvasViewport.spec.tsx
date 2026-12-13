@@ -729,7 +729,7 @@ describe('CanvasViewport', () => {
     ).toBeInTheDocument();
   });
 
-  it('keeps an in-bounds step still and yields the camera only to a user gesture during playback', async () => {
+  it('keeps an in-bounds step still and yields the camera only to a user gesture during step navigation', async () => {
     vi.stubGlobal('matchMedia', () => ({ matches: true }));
     vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(900);
     vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(600);
@@ -754,14 +754,8 @@ describe('CanvasViewport', () => {
     };
     const changeMode = vi.fn();
     const playback = {
-      isPlaying: true,
-      canPlay: true,
       cameraMode: 'auto' as const,
-      speed: 1,
-      onTogglePlaying: vi.fn(),
-      onSpeedChange: vi.fn(),
       onCameraModeChange: changeMode,
-      onPacingBonus: vi.fn(),
       onSelectFork: vi.fn(),
     };
     const Harness = () => {
@@ -1775,7 +1769,7 @@ describe('CanvasViewport', () => {
       ),
     });
     expect(screen.queryByTestId('rf__minimap')).toBeNull();
-    expect(screen.queryByRole('button', { name: '展开画布雷达' })).toBeNull();
+    expect(screen.queryByRole('button', { name: '显示缩略图' })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: '展开' }));
     expect(screen.getByTestId('rf__minimap')).toHaveStyle({
       marginTop: '48px',

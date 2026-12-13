@@ -45,14 +45,12 @@ import {
 const filters = {
   all: '全部',
   journeys: STORY_ROLE_BADGES.journey.label,
-  stories: '短故事',
+  stories: FLOW_SECTION_LABELS.stories,
   breach: STORY_ROLE_BADGES.breach.label,
 } as const;
 type Filter = keyof typeof filters;
 
 type FlowNavigatorRailProps = {
-  pendingCount?: number;
-  onReviewPending?: () => void;
   flowProgress?: ReadonlyMap<string, FlowPrefixProgress>;
   coverage?: readonly DeliveryStoryFlow[];
   frontierFlowIds?: ReadonlySet<string>;
@@ -73,8 +71,6 @@ type FlowNavigatorRailProps = {
   flow: FlowHighlightResult | null;
   selectedStoryId: string | null;
   activeStep: number | null;
-  canPlay?: boolean;
-  onPlay?: () => void;
   onSelectFlow: (storyId: string | null) => void;
   onSelectStep: (sequence: number) => void;
   onPreviewStep: (sequence: number | null) => void;
@@ -87,8 +83,6 @@ type FlowControls = Pick<
   | 'hardening'
   | 'selectedStoryId'
   | 'activeStep'
-  | 'canPlay'
-  | 'onPlay'
   | 'onSelectFlow'
   | 'onSelectStep'
   | 'onPreviewStep'
@@ -114,40 +108,20 @@ function NavigatorSteps({ children }: { children: ReactNode }) {
   );
 }
 
-function FlowPlaybackDetails({
-  flow,
-  canPlay,
-  onPlay,
-}: Pick<FlowControls, 'onPlay' | 'canPlay'> & {
-  flow: FlowHighlightResult;
-}) {
+function FlowPreconditions({ flow }: { flow: FlowHighlightResult }) {
+  if (!flow.preconditions.length) return null;
   return (
-    <>
-      {flow.preconditions.length > 0 && (
-        <section className="mx-2 my-2 border-l border-border pl-2 text-xs text-muted-foreground">
-          <h3 className="font-semibold">前置条件</h3>
-          <ul className="list-disc space-y-0.5 pl-4">
-            {flow.preconditions.map(({ ref, label, detail }) => (
-              <li key={ref} className="break-words">
-                已有{label}
-                {detail ? `《${detail}》` : ''}
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
-      {onPlay && (
-        <Button
-          variant="outline"
-          size="xs"
-          className="mt-1 ml-2"
-          onClick={onPlay}
-          disabled={!canPlay}
-        >
-          播放模拟
-        </Button>
-      )}
-    </>
+    <section className="mx-2 my-2 border-l border-border pl-2 text-xs text-muted-foreground">
+      <h3 className="font-semibold">前置条件</h3>
+      <ul className="list-disc space-y-0.5 pl-4">
+        {flow.preconditions.map(({ ref, label, detail }) => (
+          <li key={ref} className="break-words">
+            已有{label}
+            {detail ? `《${detail}》` : ''}
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
 
@@ -251,7 +225,7 @@ function ShortFlowSteps({
 }: FlowControls & { flow: FlowHighlightResult; title: string }) {
   return (
     <>
-      <FlowPlaybackDetails {...controls} flow={flow} />
+      <FlowPreconditions flow={flow} />
       <FlowSteps
         {...controls}
         flow={flow}
@@ -276,7 +250,7 @@ function JourneyActs({
   const openActKey = activeActKey ?? acts.at(-1)?.actKey;
   return (
     <>
-      <FlowPlaybackDetails {...controls} flow={flow} />
+      <FlowPreconditions flow={flow} />
       <ol aria-label="旅程分幕" className="mt-1 grid gap-0.5">
         {acts.map(
           (
@@ -525,7 +499,7 @@ function StoryTree({
     <div className="grid min-w-0 gap-0.5">
       {/* Put step controls on their own grid row outside the ARIA tree. */}
       <div
-        {...tree.getContainerProps('短故事列表')}
+        {...tree.getContainerProps(`${FLOW_SECTION_LABELS.stories}列表`)}
         className="col-start-1 row-start-1 grid min-w-0 grid-rows-subgrid"
         style={{ gridRowEnd: items.length + (stepsIndex < 0 ? 1 : 2) }}
       >
@@ -623,8 +597,6 @@ function StoryTree({
 export function FlowNavigatorRail({
   stories,
   coverage,
-  pendingCount = 0,
-  onReviewPending,
   flowProgress,
   frontierFlowIds,
   structuralFlows = [],
@@ -855,21 +827,6 @@ export function FlowNavigatorRail({
         </Popover>
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-2 pt-1 pb-2">
-        {pendingCount > 0 && (
-          <Button
-            type="button"
-            variant="ghost"
-            size="xs"
-            className="mb-2 w-full justify-start border-warning-border bg-warning-subtle px-2 text-warning hover:bg-warning-subtle hover:text-warning"
-            onClick={onReviewPending}
-          >
-            <span
-              aria-hidden="true"
-              className="size-1.5 rounded-full bg-current"
-            />{' '}
-            待拍板 <span className="ml-auto tabular-nums">{pendingCount}</span>
-          </Button>
-        )}
         {visibleJourneys.length > 0 && (
           <section
             aria-label={FLOW_SECTION_LABELS.journeys}
@@ -922,7 +879,7 @@ export function FlowNavigatorRail({
           </section>
         )}
         {byContext.size > 0 && (
-          <section aria-label={FLOW_SECTION_LABELS.stories}>
+          <section aria-label={`${FLOW_SECTION_LABELS.stories}导航`}>
             <h3 className={headingClass}>{FLOW_SECTION_LABELS.stories}</h3>
             {[...byContext].map(([id, rows], index) => {
               const label = contextLabels?.get(id) ?? id;

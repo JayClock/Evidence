@@ -646,16 +646,11 @@ const CanvasSurface = ({
   const stepBox = stepTarget
     ? layout.nodeById.get(stepTarget)?.worldBox
     : undefined;
-  const isPlaying = playback?.isPlaying ?? false;
   const cameraMode = playback?.cameraMode ?? 'auto';
   const flowId = flowHighlight?.storyId;
-  const wasPlaying = useRef(false);
-  // Read live geometry once per committed step/start/resume.
-  const followStep = useEffectEvent((isPlaybackStart: boolean) => {
-    if (!stepBox || !viewportInitialized || !viewportSized) {
-      playback?.onPacingBonus(0);
-      return;
-    }
+  // Read live geometry once per committed step.
+  const followStep = useEffectEvent(() => {
+    if (!stepBox || !viewportInitialized || !viewportSized) return;
     const actor =
       activeFlowStep !== null &&
       flowHighlight?.stepParticipants.get(activeFlowStep)?.actorNodeId;
@@ -668,11 +663,10 @@ const CanvasSurface = ({
         width: viewportWidth,
         height: viewportHeight,
       },
-      speed: playback?.speed ?? 1,
-      isPlaybackStart,
+      speed: 1,
+      isPlaybackStart: false,
       reducedMotion: reducedMotion(),
     });
-    playback?.onPacingBonus(decision.pacingBonusMs);
     if (decision.center && decision.zoom) {
       // The safe area begins at 140px and ends 72px above the bottom.
       // setCenter targets the whole pane, so offset by half that difference.
@@ -684,15 +678,11 @@ const CanvasSurface = ({
     }
   });
   useEffect(() => {
-    const starting = isPlaying && !wasPlaying.current;
-    const stopping = !isPlaying && wasPlaying.current;
-    wasPlaying.current = isPlaying;
-    if (!stopping) followStep(starting);
+    followStep();
   }, [
     flowId,
     activeFlowStep,
     stepBox,
-    isPlaying,
     cameraMode,
     viewportInitialized,
     viewportSized,
@@ -877,7 +867,6 @@ const CanvasSurface = ({
       viewMode,
       routeLabels,
       flowActive: !!flowHighlight,
-      isPlaying,
       onSelectFork: playback?.onSelectFork,
       activeFlowId: flowHighlight?.storyId,
       entityToStories: playback?.entityToStories,
@@ -901,7 +890,6 @@ const CanvasSurface = ({
     }),
     [
       graph,
-      isPlaying,
       playback?.onSelectFork,
       flowHighlight?.storyId,
       playback?.entityToStories,
@@ -1007,7 +995,7 @@ const CanvasSurface = ({
             zoomOnDoubleClick={false}
             preventScrolling
             onMoveStart={(event) => {
-              if (event !== null && isPlaying)
+              if (event !== null && activeFlowStep !== null)
                 playback?.onCameraModeChange('manual');
             }}
             onPaneClick={onClearSelection}
@@ -1116,7 +1104,7 @@ const CanvasSurface = ({
                 pannable
                 zoomable
                 position="top-right"
-                ariaLabel="画布雷达"
+                ariaLabel="画布缩略图"
                 style={{ width: 176, height: 120, marginTop: 48 }}
                 nodeColor={(node) =>
                   getNodeStrategy(node.type)?.presentation.minimapColor(node) ??
@@ -1142,7 +1130,6 @@ const CanvasSurface = ({
             onClear={onClearFlow}
             onEscape={onEscapeFlow}
             shortcuts={!overlay && !suspendFlowShortcuts}
-            showPlayToggle={!hud}
           />
         </div>
       )}

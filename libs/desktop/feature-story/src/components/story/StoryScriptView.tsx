@@ -2,6 +2,7 @@ import type { RenameSemanticTerm } from './SemanticTermChip';
 import {
   Fragment,
   useEffect,
+  useEffectEvent,
   useId,
   useRef,
   useState,
@@ -24,6 +25,7 @@ import { StepEngineeringXRay, type StepRouteXRay } from './StepEngineeringXRay';
 export function StoryScriptView({
   projection,
   activeStep,
+  stepFocusVersion,
   jumpStep,
   onActiveStep,
   onComment,
@@ -45,6 +47,7 @@ export function StoryScriptView({
 }: {
   projection: BusinessStoryProjection;
   activeStep?: number;
+  stepFocusVersion?: number;
   jumpStep?: number;
   onActiveStep?: (sequence: number) => void;
   onComment?: (
@@ -100,9 +103,8 @@ export function StoryScriptView({
     jumpStep === undefined && collapsed === currentStep
       ? undefined
       : currentStep;
-  useEffect(() => {
-    setCollapsed(undefined);
-    if (activeStep !== undefined && jumpStep === undefined)
+  const scrollToActiveStep = useEffectEvent(() => {
+    if (jumpStep === undefined)
       activeSummary.current?.scrollIntoView?.({
         block: 'nearest',
         behavior: window.matchMedia?.('(prefers-reduced-motion: reduce)')
@@ -110,7 +112,13 @@ export function StoryScriptView({
           ? 'instant'
           : 'smooth',
       });
-  }, [activeStep, jumpStep]);
+  });
+  useEffect(() => {
+    setCollapsed(undefined);
+  }, [currentStep, jumpStep, stepFocusVersion]);
+  useEffect(() => {
+    if (activeStep !== undefined) scrollToActiveStep();
+  }, [activeStep, stepFocusVersion]);
   const cards = (target?: StoryScene) =>
     assumptionsByScene
       .get(target)
@@ -177,11 +185,11 @@ export function StoryScriptView({
                     onActiveStep?.(scene.stepIndex);
                 }}
               />
-              {engineering && (
+              {engineering && open && (
                 <StepEngineeringXRay
                   scene={scene}
                   route={routeForScene?.(scene)}
-                  expanded={open}
+                  expanded
                 />
               )}
               <div id={id} hidden={!open} className="space-y-2 px-2.5 pb-2.5">

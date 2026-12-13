@@ -45,7 +45,7 @@ export const useWorkspaceCommands = (
   } = surfaces;
   const { ai, modelActionsBlocked, focusComposer, closeCanvasAi, threadOpen } =
     modeling;
-  const { openFlow, canPlayStory } = playback;
+  const { openFlow, canOpenStory } = playback;
   const [paletteOpen, setPaletteOpen] = useState(false);
   const commandTargets = useMemo<readonly CommandTarget[]>(
     () =>
@@ -69,7 +69,7 @@ export const useWorkspaceCommands = (
       surface: ledgerOpen ? 'ledger' : 'canvas',
       flowActive: selectedFlowId !== null,
       simulating: activeFlowStep !== null,
-      canPlayStory,
+      canOpenStory,
       hasSelection: state.selection.kind !== 'none',
     }),
     [
@@ -80,7 +80,7 @@ export const useWorkspaceCommands = (
       ledgerOpen,
       selectedFlowId,
       activeFlowStep,
-      canPlayStory,
+      canOpenStory,
     ],
   );
 

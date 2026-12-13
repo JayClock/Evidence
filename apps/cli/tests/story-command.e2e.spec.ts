@@ -418,7 +418,7 @@ describe('built evidence story binary', () => {
     );
     const human = await invoke([]);
     expect(human.code, human.stderr).toBe(0);
-    expect(human.stdout).toContain('结构走查');
+    expect(human.stdout).toContain('自动推导流程');
     const stdoutJson = await invoke(['--format', 'json']);
     expect(stdoutJson.code, stdoutJson.stderr).toBe(0);
     expect(stories(stdoutJson.stdout)).toEqual(

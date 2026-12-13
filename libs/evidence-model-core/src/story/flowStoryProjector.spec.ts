@@ -63,7 +63,7 @@ it('offers rehearsal data independently of the modeling frontier', () => {
     },
     scenes: [
       expect.objectContaining({
-        documentCard: expect.objectContaining({ statusLabel: '待拟演练数据' }),
+        documentCard: expect.objectContaining({ statusLabel: '待补示例单据' }),
       }),
       ...story.steps.slice(1).map(() => expect.anything()),
     ],

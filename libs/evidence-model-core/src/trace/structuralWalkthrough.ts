@@ -81,7 +81,7 @@ export function synthesizeStructuralFlows(
     )
       groups.push({
         context: context.id,
-        title: `${context.label} · 结构走查`,
+        title: `${context.label} · 自动推导流程`,
         objects: members,
       });
   }
@@ -92,7 +92,7 @@ export function synthesizeStructuralFlows(
     unscoped.length ||
     (!groups.length && !model.stories.length && model.entities.length)
   )
-    groups.push({ title: '未归属凭证 · 结构走查', objects: unscoped });
+    groups.push({ title: '未归属凭证 · 自动推导流程', objects: unscoped });
 
   return groups.map(({ context, title, objects }) => {
     const flowId = `structural:${context ?? 'unscoped'}`;

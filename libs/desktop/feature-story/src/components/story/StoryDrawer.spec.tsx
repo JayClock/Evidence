@@ -129,9 +129,6 @@ const setup = async ({
         <button disabled={!playback.canNext} onClick={playback.next}>
           下一步
         </button>
-        <button onClick={playback.togglePlaying}>
-          {playback.isPlaying ? '暂停播放' : '自动播放'}
-        </button>
         <StoryDrawer
           playback={drawerPlayback(playback)}
           aiConfigured={aiConfigured}
@@ -592,19 +589,16 @@ describe('StoryDrawer', () => {
     expect(screen.getByRole('button', { name: whatIfName })).toHaveFocus();
   });
 
-  it('starts discussion without a deterministic trigger and pauses playback', async () => {
+  it('starts discussion without a deterministic trigger', async () => {
     const { onDiscussWhatIf } = await setup({
       withDeadline: false,
     });
     fireEvent.click(screen.getByRole('button', { name: '下一步' }));
     showWhatIf();
     expect(screen.getByText(/可以直接描述一种业务意外/)).toBeVisible();
-    fireEvent.click(screen.getByRole('button', { name: '自动播放' }));
-    expect(screen.getByRole('button', { name: '暂停播放' })).toBeVisible();
     fireEvent.click(
       screen.getByRole('button', { name: '和 AI 一起续写异常分支' }),
     );
-    expect(screen.getByRole('button', { name: '自动播放' })).toBeVisible();
     expect(onDiscussWhatIf).toHaveBeenCalledExactlyOnceWith({
       kind: 'what_if',
       flowId: 'procurement',

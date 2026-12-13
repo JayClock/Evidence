@@ -352,7 +352,7 @@ describe('Editor modeling and patch review', () => {
       if (configured)
         expect(
           await within(
-            screen.getByRole('region', { name: '画布指令与工具' }),
+            screen.getByRole('region', { name: 'AI 指令' }),
           ).findByRole('alert'),
         ).toHaveTextContent('模型服务请求失败。');
       expect(screen.getByRole('textbox', { name: '业务场景' })).toHaveValue(
@@ -478,7 +478,7 @@ describe('Editor modeling and patch review', () => {
       }),
     );
     const inline = within(
-      await stage.findByRole('region', { name: '本步字段争议' }),
+      await stage.findByRole('region', { name: '本步争议' }),
     );
     expect(
       await inline.findByRole('article', { name: dispute.title }),
@@ -542,8 +542,8 @@ describe('Editor modeling and patch review', () => {
     );
     render(<EditorScreen rootPath="/models/procurement" />);
     await readyCanvas();
-    const rail = within(screen.getByRole('complementary', { name: '业务流' }));
-    fireEvent.click(rail.getByRole('button', { name: '待拍板 1' }));
+    const top = within(screen.getByRole('banner', { name: '工作台顶栏' }));
+    fireEvent.click(top.getByRole('button', { name: '待确认 1' }));
     const review = within(screen.getByRole('region', { name: '业务故事' }));
     const card = (
       await review.findByRole('heading', { name: '约定周五交付' })
@@ -656,7 +656,7 @@ describe('Editor modeling and patch review', () => {
     render(<EditorScreen rootPath="/models/procurement" />);
     await readyCanvas();
     const openDelivery = () =>
-      fireEvent.click(screen.getByRole('button', { name: /^交付(?:\s|$)/ }));
+      fireEvent.click(screen.getByRole('button', { name: /^交付(?:就绪|$)/ }));
     openDelivery();
     selectWorkbenchTab('Bruno 黑盒验收');
     fireEvent.click(screen.getByRole('button', { name: 'AI 生成验收场景' }));
@@ -902,7 +902,7 @@ describe('Editor modeling and patch review', () => {
     expect(within(panel).queryByRole('textbox')).toBeNull();
     expect(within(panel).getByRole('button', { name: '停止' })).toBeEnabled();
     expect(
-      within(screen.getByRole('form', { name: '画布意图' })).getByRole(
+      within(screen.getByRole('form', { name: 'AI 指令' })).getByRole(
         'button',
         {
           name: '停止',
@@ -1094,7 +1094,7 @@ describe('Editor modeling and patch review', () => {
     const input = screen.getByRole('textbox', { name: '业务场景' });
     fireEvent.change(input, { target: { value: '核对交付期限' } });
     fireEvent.keyDown(input, { key: 'Enter' });
-    await within(screen.getByRole('form', { name: '画布意图' })).findByRole(
+    await within(screen.getByRole('form', { name: 'AI 指令' })).findByRole(
       'button',
       { name: '停止' },
     );
@@ -1126,7 +1126,7 @@ describe('Editor modeling and patch review', () => {
     fireEvent.change(input, { target: { value: '核对付款期限' } });
     fireEvent.keyDown(input, { key: 'Enter' });
     fireEvent.click(await screen.findByRole('button', { name: '收起对话' }));
-    const form = within(screen.getByRole('form', { name: '画布意图' }));
+    const form = within(screen.getByRole('form', { name: 'AI 指令' }));
     fireEvent.click(form.getByRole('button', { name: '停止' }));
     expect(api.calls.abort).toEqual(['/models/procurement']);
     await act(async () => finish());
@@ -1167,9 +1167,9 @@ describe('Editor modeling and patch review', () => {
     fireEvent.click(screen.getByRole('button', { name: '发送' }));
     await waitFor(() =>
       expect(
-        within(
-          screen.getByRole('region', { name: '画布指令与工具' }),
-        ).getByRole('alert'),
+        within(screen.getByRole('region', { name: 'AI 指令' })).getByRole(
+          'alert',
+        ),
       ).toHaveTextContent('模型暂时不可用'),
     );
     fireEvent.keyDown(input, { key: 'Escape' });
@@ -1216,9 +1216,7 @@ describe('Editor modeling and patch review', () => {
     expect(request).toHaveAttribute('aria-pressed', 'true');
     fireEvent.keyDown(request, { key: 'Escape' });
     expect(request).toHaveAttribute('aria-pressed', 'false');
-    expect(
-      screen.getByRole('region', { name: '画布指令与工具' }),
-    ).toBeVisible();
+    expect(screen.getByRole('region', { name: 'AI 指令' })).toBeVisible();
   });
 
   it('preserves global and selected turns through focus changes and visits to other surfaces', async () => {
@@ -1356,7 +1354,10 @@ describe('Editor modeling and patch review', () => {
       await screen.findByRole('region', { name: '业务故事' }),
     );
     expect(
-      await story.findByRole('heading', { name: '如果这一步出现违约或超时？' }),
+      await story.findByRole('button', {
+        name: '如果这一步出现违约或超时？',
+        expanded: true,
+      }),
     ).toHaveFocus();
     expect(story.getByRole('article', { name: '业务单据' })).toHaveTextContent(
       '交付请求',
@@ -1797,7 +1798,7 @@ describe('Editor modeling and patch review', () => {
     fireEvent.keyDown(window, { key: '/' });
     expect(scenario).toHaveFocus();
     expect(
-      scenario.closest('[data-region="floating-canvas-dock"]'),
+      scenario.closest('[data-region="editor-ai-composer"]'),
     ).not.toBeNull();
     fireEvent.change(scenario, { target: { value: example } });
     fireEvent.keyDown(scenario, { key: 'Enter' });
@@ -1826,7 +1827,11 @@ describe('Editor modeling and patch review', () => {
       within(globalConversation).getByRole('button', { name: '收起' }),
     );
     expect(api.calls.persistence).toHaveLength(1);
-    expect(await screen.findByText('自动推导流程（仅预览）')).toBeVisible();
+    expect(
+      await within(screen.getByRole('region', { name: '业务故事' })).findByText(
+        '自动推导流程（仅预览）',
+      ),
+    ).toBeVisible();
     for (const key of [
       'evidence.enquiry',
       'evidence.quotation',
@@ -1854,7 +1859,7 @@ describe('Editor modeling and patch review', () => {
       }),
     ).toBeVisible();
     const answer = async (text: string) => {
-      const form = within(screen.getByRole('form', { name: '画布意图' }));
+      const form = within(screen.getByRole('form', { name: 'AI 指令' }));
       fireEvent.change(form.getByRole('textbox', { name: '业务场景' }), {
         target: { value: text },
       });
@@ -1878,9 +1883,7 @@ describe('Editor modeling and patch review', () => {
     expect(
       container.querySelector(`[data-edge-id="${pair?.id}"]`),
     ).toBeInTheDocument();
-    expect(
-      screen.getByRole('region', { name: '画布指令与工具' }),
-    ).toBeVisible();
+    expect(screen.getByRole('region', { name: 'AI 指令' })).toBeVisible();
     expect(sourcing).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: /^付款凭证（/ }));
     if (!screen.queryByRole('region', { name: '付款凭证' }))
@@ -1923,7 +1926,10 @@ describe('Editor modeling and patch review', () => {
     expect(within(card).getByText('2026年4月1日 12:00 UTC')).toBeVisible();
     expect(card.querySelector('details')).toBeNull();
     fireEvent.click(
-      story.getByRole('button', { name: '专家异常推演', expanded: false }),
+      story.getByRole('button', {
+        name: '如果这一步出现违约或超时？',
+        expanded: false,
+      }),
     );
     fireEvent.click(story.getByRole('button', { name: /^到期仍未/ }));
     expect(
@@ -2008,7 +2014,9 @@ describe('Editor modeling and patch review', () => {
     await waitFor(() =>
       expect(api.calls.persistence.at(-1)?.document).toEqual(beforeBreach),
     );
-    expect(await screen.findByText('第 2 / 2 步')).toBeVisible();
+    expect(
+      await story.findByRole('article', { name: '业务单据' }),
+    ).toHaveTextContent('付款申请');
     expect(
       story.queryByRole('button', { name: '查看分支「退款请求」' }),
     ).toBeNull();

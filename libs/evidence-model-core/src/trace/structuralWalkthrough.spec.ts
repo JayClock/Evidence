@@ -60,10 +60,10 @@ it('reports a missing standard time attribute as a modeling gap, not a rehearsal
     .find(({ activity }) => activity.workObject.entityId === receipt.id);
   expect(scene).toMatchObject({
     timing: { displayDate: '未设演练时点' },
-    documentCard: { statusLabel: '结构走查' },
+    documentCard: { statusLabel: '仅预览' },
   });
   expect(scene?.narrative.prose).toContain(
-    '当前仅核对模型结构，尚未固化为演练故事',
+    '此步骤由现有业务关系推导，等待补充故事示例',
   );
   expect(scene?.gapSlots).toContainEqual(
     expect.objectContaining({

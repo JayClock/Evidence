@@ -693,7 +693,7 @@ export const projectStoryFacts = (
       }
       const prose =
         source === 'structural'
-          ? `沿当前模型结构走查：${headline}。${parents.length ? `依据 ${parents.map(({ entityLabel }) => `《${entityLabel}》`).join('、')} 的模型关联。` : ''}当前仅核对模型结构，尚未固化为演练故事。`
+          ? `${headline}。${parents.length ? `依据 ${parents.map(({ entityLabel }) => `《${entityLabel}》`).join('、')} 与本步的关系。` : ''}此步骤由现有业务关系推导，等待补充故事示例。`
           : narration ||
             buildBaselineNarration(step, {
               preceding: parents,
@@ -779,11 +779,11 @@ export const projectStoryFacts = (
             { actorLabel: actor.roleLabel, verb: step.activity, isBreach },
           ),
           ...(source === 'structural'
-            ? { statusLabel: '结构走查' }
+            ? { statusLabel: '仅预览' }
             : stepSlots.some(({ category }) => category === 'modeling')
               ? { statusLabel: '模型规范待澄清' }
               : stepSlots.length || !step.asOf
-                ? { statusLabel: '待拟演练数据' }
+                ? { statusLabel: '待补示例单据' }
                 : {}),
         },
         ...(expectation ? { expectation } : {}),

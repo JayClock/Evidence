@@ -109,7 +109,6 @@ export const StoryReviewStage = ({
   const onRehearsalPrefix = modelActionsBlocked
     ? undefined
     : (scope: RehearsalScope) => {
-        story.pause();
         void dispatchIntent({
           focus: { kind: 'canvas' },
           prompt: rehearsalPrefixPrompt(
@@ -130,7 +129,6 @@ export const StoryReviewStage = ({
             ? '请从对方立场质询所选字段，引用原始样本或明确指出缺证。'
             : '请核对这条争议的缺失凭证，有可靠依据时补齐并更新举证链。'
           : '请按我选定的变化点补写第二个例子。';
-    story.pause();
     return dispatchIntent({
       focus: { kind: 'canvas', reviewRequest },
       prompt,
@@ -159,6 +157,7 @@ export const StoryReviewStage = ({
       stageActions={stageActions}
       onZoomDomain={surfaces.openDomain}
       activeReviewStep={surfaces.activeFlowStep ?? undefined}
+      stepFocusVersion={surfaces.stepFocusVersion}
       onReviewStep={selectFlowStep}
       diff={storyDiff}
       busy={modelActionsBlocked}
@@ -241,7 +240,6 @@ export const StoryReviewStage = ({
         ai?.aiConfigured === false
           ? undefined
           : (storyReviewFocus) => {
-              story.pause();
               return dispatchIntent({
                 focus: { kind: 'canvas', storyReviewFocus },
                 prompt: `请一次性修订故事审阅中的 ${storyReviewFocus.comments.length} 条修改意见。`,
@@ -277,7 +275,6 @@ export const StoryReviewStage = ({
                   slot.stepSequence > range.toStep)
               )
                 return;
-              story.pause();
               void dispatchIntent({
                 focus: { kind: 'entities', nodeIds: [slot.entityId] },
                 prompt:

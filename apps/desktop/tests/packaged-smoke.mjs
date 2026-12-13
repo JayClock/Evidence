@@ -219,31 +219,36 @@ async function run() {
   const review = editor.getByRole('region', { name: '业务故事' });
   const canvasTools = editor.getByRole('group', { name: '画布工具' });
   const canvas = editor.locator('[data-region="canvas-viewport"]');
-  const dock = editor.locator('[data-region="floating-canvas-dock"]');
+  const stage = editor.locator('[data-region="story-first-stage"]');
+  const composer = stage.locator('[data-region="editor-ai-composer"]');
   const world = canvas.locator('.react-flow__viewport');
   await review.waitFor();
   assert.equal(await review.getByLabel('业务检查器').count(), 0);
-  assert.equal(await review.getByText(/争议待举证核对/).count(), 0);
-  assert.equal(await topBar.getByRole('button', { name: /待拍板/ }).count(), 0);
+  assert.equal(
+    await review.getByRole('navigation', { name: '争议待核对' }).count(),
+    0,
+  );
+  assert.equal(
+    await topBar.getByRole('button', { name: /待确认|待拍板/ }).count(),
+    0,
+  );
   assert.equal(
     await editor
       .getByRole('complementary', { name: '业务流' })
-      .getByRole('button', { name: /待拍板/ })
+      .getByRole('button', { name: /待确认|待拍板/ })
       .count(),
     0,
   );
   const canvasBounds = await canvas.boundingBox();
-  const panelBounds = await editor
-    .getByRole('complementary', { name: '上下文面板' })
-    .boundingBox();
-  const dockBounds = await dock.boundingBox();
-  assert(canvasBounds && panelBounds && dockBounds);
-  assert.equal(panelBounds.x, canvasBounds.x + canvasBounds.width);
+  const stageBounds = await stage.boundingBox();
+  const composerBounds = await composer.boundingBox();
+  assert(canvasBounds && stageBounds && composerBounds);
+  assert.equal(stageBounds.x + stageBounds.width, canvasBounds.x - 1);
   assert.equal(canvasBounds.y, (await topBar.boundingBox()).height);
-  assert.equal(dockBounds.height, 44);
+  assert.equal(composerBounds.height, 44);
   assert.equal(
-    dockBounds.x + dockBounds.width / 2,
-    canvasBounds.x + canvasBounds.width / 2,
+    composerBounds.x + composerBounds.width / 2,
+    stageBounds.x + stageBounds.width / 2,
   );
   const contract = document.entities.find(
     ({ category, kind }) => category === 'evidence' && kind === 'contract',
@@ -266,7 +271,8 @@ async function run() {
     .getByRole('radio', { name: '工程视角', checked: true })
     .waitFor();
   await canvasTools.waitFor();
-  await review.waitFor({ state: 'hidden' });
+  await review.waitFor();
+  await editor.getByRole('button', { name: '工程检查' }).click();
   await editor.getByRole('tab', { name: '契约 & CEL' }).waitFor();
   assert.deepEqual(await canvas.boundingBox(), canvasBounds);
   assert.equal(

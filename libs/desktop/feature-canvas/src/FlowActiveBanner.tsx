@@ -1,7 +1,5 @@
 import { useEffect, useEffectEvent, useState } from 'react';
 import {
-  SelectField,
-  SelectItem,
   ACCEPTANCE_STATUS_LABELS,
   Badge,
   Button,
@@ -35,9 +33,6 @@ type SwitchableFlow = {
 
 /** Display values and intents only. Story traces and sandbox state stay outside the canvas. */
 export interface FlowPlaybackControls {
-  isPlaying: boolean;
-  canPlay: boolean;
-  speed: number;
   cameraMode: CameraFollowMode;
   activeActLabel?: string;
   parent?: FlowForkChip;
@@ -66,10 +61,7 @@ export interface FlowPlaybackControls {
     triggeredRuleIds: readonly string[];
     rules: readonly { id: string; label: string; error?: string }[];
   } | null;
-  onTogglePlaying: () => void;
-  onSpeedChange: (speed: number) => void;
   onCameraModeChange: (mode: CameraFollowMode) => void;
-  onPacingBonus: (ms: number) => void;
   onSelectFork: (fork: FlowForkChip) => void;
   onRetry?: () => void;
 }
@@ -82,7 +74,6 @@ export function FlowActiveBanner({
   onClear,
   onEscape = onClear,
   shortcuts = true,
-  showPlayToggle = true,
   playback,
 }: {
   flow: FlowHighlightResult;
@@ -92,7 +83,6 @@ export function FlowActiveBanner({
   onClear: () => void;
   onEscape?: () => void;
   shortcuts?: boolean;
-  showPlayToggle?: boolean;
   playback?: FlowPlaybackControls;
 }) {
   const local = flow.orderedSteps.filter(({ inherited }) => !inherited);
@@ -394,17 +384,6 @@ export function FlowActiveBanner({
         >
           <span aria-hidden="true">◀</span> 上一步
         </Button>
-        {playback && showPlayToggle && (
-          <Button
-            type="button"
-            size="xs"
-            variant="ghost"
-            disabled={!playback.isPlaying && !playback.canPlay}
-            onClick={playback.onTogglePlaying}
-          >
-            {playback.isPlaying ? '暂停播放' : '自动播放'}
-          </Button>
-        )}
         <Button
           type="button"
           variant="ghost"
@@ -417,20 +396,6 @@ export function FlowActiveBanner({
         </Button>
         {playback && (
           <>
-            <SelectField
-              aria-label="播放速度"
-              size="xs"
-              value={String(playback.speed)}
-              onValueChange={(nextValue) =>
-                playback.onSpeedChange(Number(nextValue))
-              }
-            >
-              {[1, 2, 5].map((speed) => (
-                <SelectItem key={speed} value={String(speed)}>
-                  {speed}×
-                </SelectItem>
-              ))}
-            </SelectField>
             {playback.cameraMode === 'manual' && (
               <Button
                 size="xs"
@@ -479,14 +444,14 @@ export function FlowActiveBanner({
               <>
                 <span role="alert">{playback.error}</span>
                 <Button size="xs" variant="outline" onClick={playback.onRetry}>
-                  重试模拟
+                  重新读取
                 </Button>
               </>
             )}
           </>
         )}
         {flow.source === 'structural' ? (
-          <span>{FLOW_SECTION_LABELS.structural} · 只读</span>
+          <span>{FLOW_SECTION_LABELS.structural}（仅预览）</span>
         ) : (
           flow.prefixProgress && (
             <>

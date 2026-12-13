@@ -21,12 +21,12 @@ function gateStatus(
 export function OverviewInspectorPane({
   graph,
   delivery,
-  onPlayStory,
+  onOpenStory,
   gateReport,
   onOpenDelivery,
 }: Pick<
   RightInspectorProps,
-  'graph' | 'delivery' | 'onPlayStory' | 'gateReport' | 'onOpenDelivery'
+  'graph' | 'delivery' | 'onOpenStory' | 'gateReport' | 'onOpenDelivery'
 >) {
   const routes = delivery?.preview?.candidateRoutes;
   const { issues } = useMemo(() => inspectModelHealth(graph), [graph]);
@@ -76,8 +76,8 @@ export function OverviewInspectorPane({
                   variant="ghost"
                   size="sm"
                   className="h-auto w-full justify-between py-1.5 text-left whitespace-normal hover:bg-muted/60"
-                  disabled={!onPlayStory}
-                  onClick={() => onPlayStory?.(story.id)}
+                  disabled={!onOpenStory}
+                  onClick={() => onOpenStory?.(story.id)}
                 >
                   <span>
                     <span aria-hidden="true">

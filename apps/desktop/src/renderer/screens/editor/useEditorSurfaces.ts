@@ -109,6 +109,7 @@ export const useEditorSurfaces = (
   }, [selectedFlowId]);
   const [selectedScope, setSelectedScope] = useState<string | null>(null);
   const [activeFlowStep, setActiveFlowStep] = useState<number | null>(null);
+  const [stepFocusVersion, setStepFocusVersion] = useState(0);
   const [previewFlowStep, setPreviewFlowStep] = useState<number | null>(null);
   const [collapsedContextIds, setCollapsedContextIds] = useState<
     ReadonlySet<string>
@@ -135,6 +136,7 @@ export const useEditorSurfaces = (
       setFocusWhatIf(false);
       setStageView({ kind: 'story', flowId: id });
       setActiveFlowStep(step);
+      setStepFocusVersion((version) => version + 1);
       setPreviewFlowStep(null);
       setCameraFollowMode('auto');
       if (id !== null) restoreStepReceipt();
@@ -144,6 +146,7 @@ export const useEditorSurfaces = (
   const selectFlowStep = useCallback(
     (step: number | null) => {
       setActiveFlowStep(step);
+      setStepFocusVersion((version) => version + 1);
       setPreviewFlowStep(null);
       restoreStepReceipt();
     },
@@ -167,14 +170,10 @@ export const useEditorSurfaces = (
     restoreStepReceipt();
     setFocusWhatIf(true);
   }, [showReview, restoreStepReceipt]);
-  const [storyViewMode, setStoryViewMode] = useState<'script' | 'playback'>(
-    'script',
-  );
   const enterStoryReview = useCallback(
     (flowId: string, step: number | null = null) => {
       closeDelivery();
       showReview();
-      setStoryViewMode('script');
       setSelectedScope(null);
       selectFlow(flowId, step);
     },
@@ -203,11 +202,10 @@ export const useEditorSurfaces = (
     selectedFlowId,
     selectFlow,
     enterStoryReview,
-    storyViewMode,
-    setStoryViewMode,
     restoreStepReceipt,
     escapeFlow,
     activeFlowStep,
+    stepFocusVersion,
     selectFlowStep,
     previewFlowStep,
     setPreviewFlowStep,

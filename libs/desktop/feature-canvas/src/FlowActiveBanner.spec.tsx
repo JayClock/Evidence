@@ -1,4 +1,3 @@
-import { chooseOption } from '@evidence/desktop-testing/select';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { createDesktopStoryFixture } from '@evidence/desktop-testing/story';
@@ -100,16 +99,10 @@ it('offers history shortcuts, breadcrumbs and a searchable journey switcher', ()
       onSelectStep={vi.fn()}
       onClear={vi.fn()}
       playback={{
-        canPlay: false,
-        isPlaying: false,
-        speed: 1,
         cameraMode: 'auto',
         activeActLabel: '幕 2 · sub2',
-        onTogglePlaying: vi.fn(),
-        onSpeedChange: vi.fn(),
         onSelectFork: vi.fn(),
         onCameraModeChange: vi.fn(),
-        onPacingBonus: vi.fn(),
         navigation: {
           back,
           forward,
@@ -164,10 +157,7 @@ it('offers history shortcuts, breadcrumbs and a searchable journey switcher', ()
 it('coordinates simulation controls, local CEL results and parent return', () => {
   const parent = { flowId: 'main', title: '主流程', step: 2 };
   const playback = {
-    isPlaying: false,
-    canPlay: true,
     cameraMode: 'manual' as const,
-    speed: 1,
     parent,
     journeyPreview: {
       flowKind: 'breach_compensation' as const,
@@ -177,11 +167,8 @@ it('coordinates simulation controls, local CEL results and parent return', () =>
         { id: 'quantity', label: '交付数量', error: 'missing input' },
       ],
     },
-    onTogglePlaying: vi.fn(),
-    onSpeedChange: vi.fn(),
     onSelectFork: vi.fn(),
     onCameraModeChange: vi.fn(),
-    onPacingBonus: vi.fn(),
   };
   const props = {
     flow,
@@ -191,18 +178,10 @@ it('coordinates simulation controls, local CEL results and parent return', () =>
     onClear: vi.fn(),
     playback,
   };
-  const { rerender } = render(<FlowActiveBanner {...props} />);
-  fireEvent.click(screen.getByRole('button', { name: '自动播放' }));
-  rerender(
-    <FlowActiveBanner {...props} playback={{ ...playback, isPlaying: true }} />,
-  );
-  fireEvent.click(screen.getByRole('button', { name: '暂停播放' }));
+  render(<FlowActiveBanner {...props} />);
   fireEvent.click(screen.getByRole('button', { name: '返回《主流程》' }));
-  chooseOption(screen.getByLabelText('播放速度'), '5×');
   fireEvent.click(screen.getByRole('button', { name: '重新跟随' }));
-  expect(playback.onTogglePlaying).toHaveBeenCalledTimes(2);
   expect(playback.onSelectFork).toHaveBeenCalledWith(parent);
-  expect(playback.onSpeedChange).toHaveBeenCalledWith(5);
   expect(playback.onCameraModeChange).toHaveBeenCalledWith('auto');
   expect(screen.getByRole('group', { name: '当前规则推演' })).toHaveTextContent(
     '规则推演',

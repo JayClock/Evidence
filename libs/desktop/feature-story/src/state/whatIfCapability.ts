@@ -1,6 +1,5 @@
 import {
   buildDeterministicWhatIfTriggers,
-  resolveWhatIfRequestTarget,
   type WhatIfTrigger,
   type WhatIfTriggerEvaluation,
   type WhatIfTraceInput,
@@ -12,12 +11,7 @@ export const hasWhatIfBreach = (evaluation?: WhatIfTriggerEvaluation) =>
   evaluation?.breached === true;
 
 export type WhatIfCapability =
-  | {
-      readonly status: 'not_applicable';
-      readonly target?: NonNullable<
-        ReturnType<typeof resolveWhatIfRequestTarget>
-      >;
-    }
+  | { readonly status: 'not_applicable' }
   | { readonly status: 'story_only' }
   | {
       readonly status: 'eligible';
@@ -30,12 +24,7 @@ export function evaluateWhatIfCapability(
   step: FlowStepTrace,
 ): WhatIfCapability {
   const entity = graph.getEntity(step.entityId);
-  if (!isFulfillmentRequest(entity)) {
-    const target = resolveWhatIfRequestTarget(graph, flow, step);
-    return target
-      ? { status: 'not_applicable', target }
-      : { status: 'not_applicable' };
-  }
+  if (!isFulfillmentRequest(entity)) return { status: 'not_applicable' };
   const triggers = buildDeterministicWhatIfTriggers(graph, flow, step);
   return triggers.length
     ? { status: 'eligible', triggers }

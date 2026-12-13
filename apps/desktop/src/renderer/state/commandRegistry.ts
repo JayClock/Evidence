@@ -77,7 +77,7 @@ export interface CommandCapabilities {
   surface: 'canvas' | 'ledger';
   flowActive: boolean;
   simulating: boolean;
-  canPlayStory: boolean;
+  canOpenStory: boolean;
   /** Whether anything is selected, so "zoom to selection" can be honest. */
   hasSelection: boolean;
 }
@@ -168,12 +168,12 @@ export const buildCommands = (
     },
     {
       id: 'story.start',
-      title: '播放业务流',
-      subtitle: '在结构画布上从主流程第 1 步开始',
+      title: '打开主流程',
+      subtitle: '在剧本中查看主流程的步骤',
       category: 'view',
       icon: Clapperboard,
-      keywords: ['story', 'playback', '场景'],
-      disabled: !capabilities.canPlayStory || capabilities.surface !== 'canvas',
+      keywords: ['story', '剧本', '场景'],
+      disabled: !capabilities.canOpenStory || capabilities.surface !== 'canvas',
       perform: handlers.openFlow,
     },
     {

@@ -315,7 +315,7 @@ export const StorySceneSheet = ({
               slots.some(({ category }) => category === 'modeling')
                 ? timing.rawIso
                   ? '模拟演练'
-                  : '待拟演练数据'
+                  : '待补示例单据'
                 : documentCard.statusLabel}
             </Badge>
           </header>

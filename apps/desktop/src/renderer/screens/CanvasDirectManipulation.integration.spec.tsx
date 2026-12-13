@@ -23,7 +23,7 @@ import { EditorScreen } from './EditorScreen';
 const editor = <EditorScreen rootPath="/models/procurement" />;
 const intentBar = () => {
   fireEvent.keyDown(window, { key: 'l', metaKey: true });
-  return within(screen.getByRole('region', { name: '画布指令与工具' }));
+  return within(screen.getByRole('region', { name: 'AI 指令' }));
 };
 const details = () => {
   const rail = document.querySelector<HTMLElement>(
@@ -424,7 +424,7 @@ describe('direct manipulation in the desktop editor', () => {
     expect(proposal).toHaveAttribute('aria-pressed', 'true');
     fireEvent.keyDown(proposal, { key: 'Escape' });
     expect(
-      screen.getByRole('region', { name: '画布指令与工具' }),
+      screen.getByRole('region', { name: 'AI 指令' }),
     ).not.toHaveTextContent('已选 2 个对象');
   });
 
@@ -445,7 +445,7 @@ describe('direct manipulation in the desktop editor', () => {
       kind: 'relationship',
       edgeId,
     });
-    const form = within(screen.getByRole('form', { name: '画布意图' }));
+    const form = within(screen.getByRole('form', { name: 'AI 指令' }));
     fireEvent.change(form.getByRole('textbox', { name: '业务场景' }), {
       target: { value: '再核对终点基数' },
     });
