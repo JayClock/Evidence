@@ -1,0 +1,8 @@
+{
+  "type": "relationship",
+  "id": "rel-penalty-uses-contract",
+  "kind": "references",
+  "sourceRef": "e0525193-1cd8-5e45-bb4b-2e1ccd5814c5",
+  "targetRef": "c3745721-6290-50f0-9f79-e429d096c364",
+  "label": "违约赔偿依据采购合同"
+}

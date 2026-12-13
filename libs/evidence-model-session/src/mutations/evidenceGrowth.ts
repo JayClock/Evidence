@@ -37,7 +37,6 @@ import {
   pairFulfillmentMutator,
 } from './fulfillmentPairMutations.js';
 import {
-  assertEntityInsertable,
   requireAttribute,
   requireContractContext,
   requireEntity,
@@ -67,7 +66,7 @@ export const batchAddEvidenceMutator = (
     draft,
     evidences.map(({ key }) => key),
   );
-  const stubs = evidences.map((item, index) => {
+  evidences.forEach((item, index) => {
     const entity: EvidenceEntityAST = {
       type: 'entity',
       category: 'evidence',
@@ -76,17 +75,44 @@ export const batchAddEvidenceMutator = (
       name: item.name,
       label: item.label,
       stage: item.stage,
-      ...(item.contextRef === undefined ? {} : { contextRef: item.contextRef }),
+      contextRef: item.contextRef,
+      ...('subjectMatter' in item &&
+        item.subjectMatter && { subjectMatter: item.subjectMatter }),
       attributes: [
         ...(item.times ?? []).map(timestamp),
         ...(item.keyData ?? []).map((data) => ({ ...data, keyData: true })),
       ],
     };
     setRole(draft, entity, item.responsibleRoleRef);
-    assertEntityInsertable(draft, entity);
-    return entity;
+    createEntityMutator(draft, entity);
+    if (item.stage === 'fulfillment') return;
+    if (item.subjectRef) {
+      const subject = requireEntity(draft, item.subjectRef);
+      if (subject.category !== 'participant' || subject.kind !== 'thing')
+        throw new Error('渠道标的必须是领域中的业务对象。');
+      createRelationshipMutator(draft, {
+        type: 'relationship',
+        id: `relation.${entity.key}-subject`,
+        kind: 'references',
+        sourceRef: entity.id,
+        targetRef: subject.id,
+        label: '渠道标的',
+        ...(item.subjectCardinality && {
+          targetCardinality: item.subjectCardinality,
+        }),
+      });
+    }
+    if (item.predecessorRef) {
+      createRelationshipMutator(draft, {
+        type: 'relationship',
+        id: `relation.${entity.key}-response`,
+        kind: 'references',
+        sourceRef: entity.id,
+        targetRef: item.predecessorRef,
+        label: '回应前序协商',
+      });
+    }
   });
-  draft.entities.push(...stubs);
   return { createdIds: identities.map(({ id }) => id) };
 };
 
@@ -121,7 +147,7 @@ const addRequest = (
     { kind: 'compensation_pair' }
   >['request'],
   identity: EntityIdentity,
-  contextRef?: string,
+  contextRef: string,
 ): EvidenceEntityAST => {
   const entity: EvidenceEntityAST = {
     type: 'entity',
@@ -134,7 +160,7 @@ const addRequest = (
     ...(input.fulfillmentAction === undefined
       ? {}
       : { fulfillmentAction: input.fulfillmentAction.trim() }),
-    ...(contextRef === undefined ? {} : { contextRef }),
+    contextRef,
     attributes: [
       {
         ...timestamp({
@@ -147,17 +173,18 @@ const addRequest = (
       },
     ],
   };
-  if (input.deadlineMeaning !== undefined) {
-    entity.attributes!.push(
-      timestamp({
-        name: EVIDENCE_TIME_ATTRIBUTES.fulfillment_request.deadline,
-        label: '履约截止时间',
-        meaning: input.deadlineMeaning,
-        timeRole: 'deadline',
-      }),
-    );
-  }
-  setRole(draft, entity, input.responsibleRoleRef);
+  entity.attributes!.push(
+    timestamp({
+      name: EVIDENCE_TIME_ATTRIBUTES.fulfillment_request.deadline,
+      label: '履约截止时间',
+      meaning: input.deadlineMeaning,
+      timeRole: 'deadline',
+    }),
+  );
+  const otherRole = createDomainGraph(draft)
+    .rootContractOf(contextRef)
+    ?.roleRefs?.find((ref) => ref !== input.responsibleRoleRef);
+  setRole(draft, entity, input.responsibleRoleRef ?? otherRole);
   createEntityMutator(draft, entity);
   attachRootContract(draft, entity);
   return entity;
@@ -238,7 +265,18 @@ export const splitEvidenceToPairMutator = (
     input.request.mode === 'create'
       ? addRequest(
           draft,
-          input.request,
+          {
+            ...input.request,
+            responsibleRoleRef:
+              input.request.responsibleRoleRef ??
+              graph
+                .rootContractOf(confirmation.contextRef)
+                ?.roleRefs?.find(
+                  (ref) =>
+                    ref !==
+                    (input.fulfillerRoleRef ?? confirmation.responsibleRoleRef),
+                ),
+          },
           allocateEntityIdentities(draft, [input.request.key])[0]!,
           confirmation.contextRef,
         )
@@ -297,9 +335,8 @@ export const splitEvidenceToPairMutator = (
         name: link.requestAttribute,
         label: result.label,
         meaning: `申请人填报：${result.meaning}`,
-        ...(result.valueType === undefined
-          ? {}
-          : { valueType: result.valueType }),
+        valueType: result.valueType,
+        required: result.required,
         keyData: true,
         source: { kind: 'fact' },
       });
@@ -432,15 +469,25 @@ export const recordBreachOutcomeMutator = (
       ...identity!,
       name: handoff.name,
       label: handoff.label,
-      ...(handoff.keyData && {
-        attributes: handoff.keyData.map((field) => ({
+      contextRef,
+      attributes: [
+        timestamp({
+          name: EVIDENCE_TIME_ATTRIBUTES.other_evidence.occurrence,
+          label: '移交时间',
+          meaning: '移交争议处理的业务时间。',
+          timeRole: 'occurrence',
+        }),
+        ...(handoff.keyData ?? []).map((field) => ({
           ...field,
           keyData: true,
         })),
-      }),
-      ...(contextRef === undefined ? {} : { contextRef }),
+      ],
     };
-    setRole(draft, evidence, handoff.responsibleRoleRef);
+    setRole(
+      draft,
+      evidence,
+      handoff.responsibleRoleRef ?? original.responsibleRoleRef,
+    );
     createEntityMutator(draft, evidence);
     const edge = createRelationshipMutator(draft, {
       type: 'relationship',
@@ -466,59 +513,65 @@ export const recordBreachOutcomeMutator = (
     uniqueEntityKey('request.compensation', original.key, taken);
   taken.add(requestKey);
   const keys = [requestKey];
-  if (confirmedOutcome !== undefined) {
-    keys.push(
-      confirmedOutcome.key ??
-        uniqueEntityKey('confirmation.compensation', requestKey, taken),
-    );
-  }
+  keys.push(
+    confirmedOutcome.key ??
+      uniqueEntityKey('confirmation.compensation', requestKey, taken),
+  );
   const [requestIdentity, confirmationIdentity] = allocateEntityIdentities(
     draft,
     keys,
   );
+  const confirmationRole =
+    confirmedOutcome.responsibleRoleRef ??
+    createDomainGraph(draft)
+      .rootContractOf(contextRef)
+      ?.roleRefs?.find(
+        (ref) =>
+          ref !==
+          (outcome.request.responsibleRoleRef ?? original.responsibleRoleRef),
+      );
   const request = addRequest(
     draft,
-    outcome.request,
+    {
+      ...outcome.request,
+      responsibleRoleRef:
+        outcome.request.responsibleRoleRef ?? original.responsibleRoleRef,
+    },
     requestIdentity!,
     contextRef,
   );
-  const createdIds = [...ruleIds, request.id];
-  if (confirmedOutcome !== undefined) {
-    const confirmation: EvidenceEntityAST = {
-      type: 'entity',
-      category: 'evidence',
-      kind: 'fulfillment_confirmation',
-      stage: 'fulfillment',
-      ...confirmationIdentity!,
-      name: confirmedOutcome.name,
-      label: confirmedOutcome.label,
-      ...(contextRef === undefined ? {} : { contextRef }),
-      attributes: [
-        ...(confirmedOutcome.occurrence === undefined
-          ? []
-          : [
-              {
-                ...timestamp({
-                  ...confirmedOutcome.occurrence,
-                  name: EVIDENCE_TIME_ATTRIBUTES.fulfillment_confirmation
-                    .occurrence,
-                  timeRole: 'occurrence',
-                }),
-                source: { kind: 'fact' as const },
-              },
-            ]),
-        ...(confirmedOutcome.keyData ?? []).map((field) => ({
-          ...field,
-          keyData: true,
-        })),
-      ],
-    };
-    setRole(draft, confirmation, confirmedOutcome.responsibleRoleRef);
-    createEntityMutator(draft, confirmation);
-    linkFulfillmentConfirmationMutator(draft, request, confirmation);
-    addCompletionIfKnown(draft, request);
-    createdIds.push(confirmation.id);
-  }
+  const confirmation: EvidenceEntityAST = {
+    type: 'entity',
+    category: 'evidence',
+    kind: 'fulfillment_confirmation',
+    stage: 'fulfillment',
+    ...confirmationIdentity!,
+    name: confirmedOutcome.name,
+    label: confirmedOutcome.label,
+    contextRef,
+    attributes: [
+      {
+        ...timestamp({
+          ...(confirmedOutcome.occurrence ?? {
+            label: '确认时间',
+            meaning: '补偿结果获得确认的业务时间。',
+          }),
+          name: EVIDENCE_TIME_ATTRIBUTES.fulfillment_confirmation.occurrence,
+          timeRole: 'occurrence',
+        }),
+        source: { kind: 'fact' },
+      },
+      ...(confirmedOutcome.keyData ?? []).map((field) => ({
+        ...field,
+        keyData: true,
+      })),
+    ],
+  };
+  setRole(draft, confirmation, confirmationRole);
+  createEntityMutator(draft, confirmation);
+  linkFulfillmentConfirmationMutator(draft, request, confirmation);
+  addCompletionIfKnown(draft, request);
+  const createdIds = [...ruleIds, request.id, confirmation.id];
   const edge = createRelationshipMutator(draft, {
     type: 'relationship',
     id: `relation.${request.key}-compensates-${original.key}`,

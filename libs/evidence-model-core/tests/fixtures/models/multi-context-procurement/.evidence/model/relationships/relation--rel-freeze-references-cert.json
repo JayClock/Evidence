@@ -2,7 +2,7 @@
   "type": "relationship",
   "id": "rel-freeze-references-cert",
   "kind": "references",
-  "flowKind": "escalation",
+  "flowKind": "primary",
   "sourceRef": "32b3582c-a7d1-550b-9161-da2a03f4647a",
   "targetRef": "58e3b3d7-1505-556a-b5f1-fd1b86e5d899",
   "label": "买方以不合格的检验证书备案申请冻结尾款",

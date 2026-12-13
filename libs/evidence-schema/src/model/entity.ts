@@ -127,11 +127,12 @@ export const AttributeASTSchema = z
     name: AttributeNameSchema,
     label: z.string().min(1),
     meaning: z.string().min(1),
-    valueType: ValueTypeSchema.optional(),
+    valueType: ValueTypeSchema,
     timeRole: TimeRoleSchema.optional(),
-    required: z.boolean().optional(),
+    required: z.boolean(),
     immutable: z.literal(true).optional(),
-    keyData: z.boolean().optional(),
+    // Source writers may omit the flag; the parser supplies the default.
+    keyData: z.boolean().default(false).optional(),
     derivedByRuleRef: DomainIdSchema.optional(),
     source: AttributeSourceSchema.optional(),
     notes: z.string().min(1).optional(),
@@ -170,11 +171,11 @@ const EntityBaseSchema = z.object({
 export const FulfillmentActionSchema = z.string().regex(/\S/u);
 
 /** Evidence objects carry a context and may own responsibility metadata. */
-export const EvidenceEntitySchema = EntityBaseSchema.extend({
+const EvidenceEntitySyntax = EntityBaseSchema.extend({
   category: z.literal('evidence'),
   kind: EvidenceKindSchema,
   stage: EvidenceStageSchema.optional(),
-  contextRef: EntityIdSchema.optional(),
+  contextRef: EntityIdSchema,
   responsibleRoleRef: EntityIdSchema.optional().describe(
     'Party Role in the same Context as this evidence.',
   ),
@@ -190,6 +191,47 @@ export const EvidenceEntitySchema = EntityBaseSchema.extend({
   /** This channel entry is for a service rather than a catalog Thing. */
   subjectMatter: z.literal('service').optional(),
 }).strict();
+
+const refineEvidence = (
+  entity: Omit<z.infer<typeof EvidenceEntitySyntax>, 'id'>,
+  ctx: z.RefinementCtx,
+) => {
+  if (entity.kind === 'contract') {
+    if (entity.roleRefs?.length !== 2 || new Set(entity.roleRefs).size !== 2)
+      ctx.addIssue({
+        code: 'custom',
+        path: ['roleRefs'],
+        message: '合同必须绑定两个不同的当事方角色。',
+      });
+  } else if (entity.responsibleRoleRef === undefined) {
+    ctx.addIssue({
+      code: 'custom',
+      path: ['responsibleRoleRef'],
+      message: '凭证必须明确责任角色。',
+    });
+  }
+  const times = EVIDENCE_TIME_ATTRIBUTES[entity.kind];
+  for (const [role, name] of Object.entries(times)) {
+    if (
+      !entity.attributes?.some(
+        (field) =>
+          field.name === name &&
+          field.timeRole === role &&
+          field.required &&
+          field.keyData &&
+          field.valueType === 'timestamp',
+      )
+    )
+      ctx.addIssue({
+        code: 'custom',
+        path: ['attributes'],
+        message: `凭证必须声明业务时标 ${name}，设为必填的关键时间字段。`,
+      });
+  }
+};
+
+export const EvidenceEntitySchema =
+  EvidenceEntitySyntax.superRefine(refineEvidence);
 
 /** Every Participant (Party or Thing) belongs to a Domain Context. */
 export const ParticipantEntitySchema = EntityBaseSchema.extend({
@@ -222,7 +264,7 @@ export const EntityASTSchema = z.discriminatedUnion('category', [
 
 /** Typed creation accepts the entity payload but never a caller-provided ID. */
 export const EntityCreationSchema = z.discriminatedUnion('category', [
-  EvidenceEntitySchema.omit({ id: true }),
+  EvidenceEntitySyntax.omit({ id: true }).superRefine(refineEvidence),
   ParticipantEntitySchema.omit({ id: true }),
   RoleEntitySchema.omit({ id: true, capabilities: true }),
   ContextEntitySchema.omit({ id: true }),

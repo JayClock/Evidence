@@ -94,13 +94,6 @@ const checkContractRoles = (
   const roleRefs = entity.roleRefs;
   if (roleRefs === undefined) return;
   const path = ['roleRefs'];
-  if (new Set(roleRefs).size !== roleRefs.length || roleRefs.length > 2) {
-    report(
-      'entity.roleRefs.count',
-      path,
-      'A Contract cannot declare duplicate Party Roles or more than two.',
-    );
-  }
   for (const ref of roleRefs) {
     const role = entities.get(ref);
     if (role === undefined) {

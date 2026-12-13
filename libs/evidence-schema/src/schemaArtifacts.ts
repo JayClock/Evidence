@@ -114,20 +114,51 @@ const contractMetadata = () => {
   });
   metadata.add(EvidenceEntitySchema, {
     allOf: [
+      {
+        ...whenKind('contract', {
+          ...has('roleRefs'),
+          ...fields({ roleRefs: { minItems: 2 } }),
+        }),
+        else: has('responsibleRoleRef'),
+      },
       ...Object.entries(EVIDENCE_TIME_ATTRIBUTES).map(([kind, names]) =>
-        whenKind(
-          kind,
-          attributeItems(
-            Object.entries(names).reduceRight<Schema>(
-              (otherwise, [role, name]) => ({
-                if: fields({ name: is(name) }),
-                then: timeRole(role),
-                else: otherwise,
-              }),
-              noTimeRole,
+        whenKind(kind, {
+          ...has('attributes'),
+          allOf: [
+            attributeItems(
+              Object.entries(names).reduceRight<Schema>(
+                (otherwise, [role, name]) => ({
+                  if: fields({ name: is(name) }),
+                  then: timeRole(role),
+                  else: otherwise,
+                }),
+                noTimeRole,
+              ),
             ),
-          ),
-        ),
+            ...Object.entries(names).map(([role, name]) =>
+              fields({
+                attributes: {
+                  contains: {
+                    ...has(
+                      'name',
+                      'timeRole',
+                      'required',
+                      'keyData',
+                      'valueType',
+                    ),
+                    ...fields({
+                      name: is(name),
+                      timeRole: is(role),
+                      required: is(true),
+                      keyData: is(true),
+                      valueType: is('timestamp'),
+                    }),
+                  },
+                },
+              }),
+            ),
+          ],
+        }),
       ),
       {
         if: { anyOf: [has('entryPlacement'), has('subjectMatter')] },
@@ -152,7 +183,19 @@ const contractMetadata = () => {
       attributeItems(noTimeRole),
     ],
   });
-  metadata.add(ContextEntitySchema, { allOf: [attributeItems(noTimeRole)] });
+  metadata.add(ContextEntitySchema, {
+    allOf: [
+      attributeItems(noTimeRole),
+      whenKind('contract', {
+        ...has('rootRefs'),
+        ...fields({ rootRefs: { minItems: 1, maxItems: 1 } }),
+      }),
+      whenKind('domain', {
+        ...has('rootRefs'),
+        ...fields({ rootRefs: { minItems: 1 } }),
+      }),
+    ],
+  });
   metadata.add(ParticipantEntitySchema, {
     allOf: [attributeItems(noTimeRole)],
   });

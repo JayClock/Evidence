@@ -139,6 +139,7 @@
                 "const": true
               },
               "keyData": {
+                "default": false,
                 "type": "boolean"
               },
               "derivedByRuleRef": {
@@ -225,7 +226,9 @@
             "required": [
               "name",
               "label",
-              "meaning"
+              "meaning",
+              "valueType",
+              "required"
             ],
             "additionalProperties": false,
             "not": {
@@ -350,10 +353,35 @@
         "name",
         "label",
         "category",
-        "kind"
+        "kind",
+        "contextRef"
       ],
       "additionalProperties": false,
       "allOf": [
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "contract"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "roleRefs"
+            ],
+            "properties": {
+              "roleRefs": {
+                "minItems": 2
+              }
+            }
+          },
+          "else": {
+            "required": [
+              "responsibleRoleRef"
+            ]
+          }
+        },
         {
           "if": {
             "properties": {
@@ -363,53 +391,124 @@
             }
           },
           "then": {
-            "properties": {
-              "attributes": {
-                "items": {
-                  "if": {
-                    "properties": {
-                      "name": {
-                        "const": "started_at"
+            "required": [
+              "attributes"
+            ],
+            "allOf": [
+              {
+                "properties": {
+                  "attributes": {
+                    "items": {
+                      "if": {
+                        "properties": {
+                          "name": {
+                            "const": "started_at"
+                          }
+                        }
+                      },
+                      "then": {
+                        "required": [
+                          "timeRole"
+                        ],
+                        "properties": {
+                          "timeRole": {
+                            "const": "start"
+                          }
+                        }
+                      },
+                      "else": {
+                        "if": {
+                          "properties": {
+                            "name": {
+                              "const": "expired_at"
+                            }
+                          }
+                        },
+                        "then": {
+                          "required": [
+                            "timeRole"
+                          ],
+                          "properties": {
+                            "timeRole": {
+                              "const": "deadline"
+                            }
+                          }
+                        },
+                        "else": {
+                          "properties": {
+                            "timeRole": false
+                          }
+                        }
                       }
                     }
-                  },
-                  "then": {
-                    "required": [
-                      "timeRole"
-                    ],
-                    "properties": {
-                      "timeRole": {
-                        "const": "start"
+                  }
+                }
+              },
+              {
+                "properties": {
+                  "attributes": {
+                    "contains": {
+                      "required": [
+                        "name",
+                        "timeRole",
+                        "required",
+                        "keyData",
+                        "valueType"
+                      ],
+                      "properties": {
+                        "name": {
+                          "const": "started_at"
+                        },
+                        "timeRole": {
+                          "const": "start"
+                        },
+                        "required": {
+                          "const": true
+                        },
+                        "keyData": {
+                          "const": true
+                        },
+                        "valueType": {
+                          "const": "timestamp"
+                        }
                       }
                     }
-                  },
-                  "else": {
-                    "if": {
+                  }
+                }
+              },
+              {
+                "properties": {
+                  "attributes": {
+                    "contains": {
+                      "required": [
+                        "name",
+                        "timeRole",
+                        "required",
+                        "keyData",
+                        "valueType"
+                      ],
                       "properties": {
                         "name": {
                           "const": "expired_at"
-                        }
-                      }
-                    },
-                    "then": {
-                      "required": [
-                        "timeRole"
-                      ],
-                      "properties": {
+                        },
                         "timeRole": {
                           "const": "deadline"
+                        },
+                        "required": {
+                          "const": true
+                        },
+                        "keyData": {
+                          "const": true
+                        },
+                        "valueType": {
+                          "const": "timestamp"
                         }
-                      }
-                    },
-                    "else": {
-                      "properties": {
-                        "timeRole": false
                       }
                     }
                   }
                 }
               }
-            }
+            ]
           }
         },
         {
@@ -421,53 +520,124 @@
             }
           },
           "then": {
-            "properties": {
-              "attributes": {
-                "items": {
-                  "if": {
-                    "properties": {
-                      "name": {
-                        "const": "started_at"
+            "required": [
+              "attributes"
+            ],
+            "allOf": [
+              {
+                "properties": {
+                  "attributes": {
+                    "items": {
+                      "if": {
+                        "properties": {
+                          "name": {
+                            "const": "started_at"
+                          }
+                        }
+                      },
+                      "then": {
+                        "required": [
+                          "timeRole"
+                        ],
+                        "properties": {
+                          "timeRole": {
+                            "const": "start"
+                          }
+                        }
+                      },
+                      "else": {
+                        "if": {
+                          "properties": {
+                            "name": {
+                              "const": "expired_at"
+                            }
+                          }
+                        },
+                        "then": {
+                          "required": [
+                            "timeRole"
+                          ],
+                          "properties": {
+                            "timeRole": {
+                              "const": "deadline"
+                            }
+                          }
+                        },
+                        "else": {
+                          "properties": {
+                            "timeRole": false
+                          }
+                        }
                       }
                     }
-                  },
-                  "then": {
-                    "required": [
-                      "timeRole"
-                    ],
-                    "properties": {
-                      "timeRole": {
-                        "const": "start"
+                  }
+                }
+              },
+              {
+                "properties": {
+                  "attributes": {
+                    "contains": {
+                      "required": [
+                        "name",
+                        "timeRole",
+                        "required",
+                        "keyData",
+                        "valueType"
+                      ],
+                      "properties": {
+                        "name": {
+                          "const": "started_at"
+                        },
+                        "timeRole": {
+                          "const": "start"
+                        },
+                        "required": {
+                          "const": true
+                        },
+                        "keyData": {
+                          "const": true
+                        },
+                        "valueType": {
+                          "const": "timestamp"
+                        }
                       }
                     }
-                  },
-                  "else": {
-                    "if": {
+                  }
+                }
+              },
+              {
+                "properties": {
+                  "attributes": {
+                    "contains": {
+                      "required": [
+                        "name",
+                        "timeRole",
+                        "required",
+                        "keyData",
+                        "valueType"
+                      ],
                       "properties": {
                         "name": {
                           "const": "expired_at"
-                        }
-                      }
-                    },
-                    "then": {
-                      "required": [
-                        "timeRole"
-                      ],
-                      "properties": {
+                        },
                         "timeRole": {
                           "const": "deadline"
+                        },
+                        "required": {
+                          "const": true
+                        },
+                        "keyData": {
+                          "const": true
+                        },
+                        "valueType": {
+                          "const": "timestamp"
                         }
-                      }
-                    },
-                    "else": {
-                      "properties": {
-                        "timeRole": false
                       }
                     }
                   }
                 }
               }
-            }
+            ]
           }
         },
         {
@@ -479,53 +649,124 @@
             }
           },
           "then": {
-            "properties": {
-              "attributes": {
-                "items": {
-                  "if": {
-                    "properties": {
-                      "name": {
-                        "const": "started_at"
+            "required": [
+              "attributes"
+            ],
+            "allOf": [
+              {
+                "properties": {
+                  "attributes": {
+                    "items": {
+                      "if": {
+                        "properties": {
+                          "name": {
+                            "const": "started_at"
+                          }
+                        }
+                      },
+                      "then": {
+                        "required": [
+                          "timeRole"
+                        ],
+                        "properties": {
+                          "timeRole": {
+                            "const": "start"
+                          }
+                        }
+                      },
+                      "else": {
+                        "if": {
+                          "properties": {
+                            "name": {
+                              "const": "expired_at"
+                            }
+                          }
+                        },
+                        "then": {
+                          "required": [
+                            "timeRole"
+                          ],
+                          "properties": {
+                            "timeRole": {
+                              "const": "deadline"
+                            }
+                          }
+                        },
+                        "else": {
+                          "properties": {
+                            "timeRole": false
+                          }
+                        }
                       }
                     }
-                  },
-                  "then": {
-                    "required": [
-                      "timeRole"
-                    ],
-                    "properties": {
-                      "timeRole": {
-                        "const": "start"
+                  }
+                }
+              },
+              {
+                "properties": {
+                  "attributes": {
+                    "contains": {
+                      "required": [
+                        "name",
+                        "timeRole",
+                        "required",
+                        "keyData",
+                        "valueType"
+                      ],
+                      "properties": {
+                        "name": {
+                          "const": "started_at"
+                        },
+                        "timeRole": {
+                          "const": "start"
+                        },
+                        "required": {
+                          "const": true
+                        },
+                        "keyData": {
+                          "const": true
+                        },
+                        "valueType": {
+                          "const": "timestamp"
+                        }
                       }
                     }
-                  },
-                  "else": {
-                    "if": {
+                  }
+                }
+              },
+              {
+                "properties": {
+                  "attributes": {
+                    "contains": {
+                      "required": [
+                        "name",
+                        "timeRole",
+                        "required",
+                        "keyData",
+                        "valueType"
+                      ],
                       "properties": {
                         "name": {
                           "const": "expired_at"
-                        }
-                      }
-                    },
-                    "then": {
-                      "required": [
-                        "timeRole"
-                      ],
-                      "properties": {
+                        },
                         "timeRole": {
                           "const": "deadline"
+                        },
+                        "required": {
+                          "const": true
+                        },
+                        "keyData": {
+                          "const": true
+                        },
+                        "valueType": {
+                          "const": "timestamp"
                         }
-                      }
-                    },
-                    "else": {
-                      "properties": {
-                        "timeRole": false
                       }
                     }
                   }
                 }
               }
-            }
+            ]
           }
         },
         {
@@ -537,34 +778,73 @@
             }
           },
           "then": {
-            "properties": {
-              "attributes": {
-                "items": {
-                  "if": {
-                    "properties": {
-                      "name": {
-                        "const": "signed_at"
+            "required": [
+              "attributes"
+            ],
+            "allOf": [
+              {
+                "properties": {
+                  "attributes": {
+                    "items": {
+                      "if": {
+                        "properties": {
+                          "name": {
+                            "const": "signed_at"
+                          }
+                        }
+                      },
+                      "then": {
+                        "required": [
+                          "timeRole"
+                        ],
+                        "properties": {
+                          "timeRole": {
+                            "const": "occurrence"
+                          }
+                        }
+                      },
+                      "else": {
+                        "properties": {
+                          "timeRole": false
+                        }
                       }
                     }
-                  },
-                  "then": {
-                    "required": [
-                      "timeRole"
-                    ],
-                    "properties": {
-                      "timeRole": {
-                        "const": "occurrence"
+                  }
+                }
+              },
+              {
+                "properties": {
+                  "attributes": {
+                    "contains": {
+                      "required": [
+                        "name",
+                        "timeRole",
+                        "required",
+                        "keyData",
+                        "valueType"
+                      ],
+                      "properties": {
+                        "name": {
+                          "const": "signed_at"
+                        },
+                        "timeRole": {
+                          "const": "occurrence"
+                        },
+                        "required": {
+                          "const": true
+                        },
+                        "keyData": {
+                          "const": true
+                        },
+                        "valueType": {
+                          "const": "timestamp"
+                        }
                       }
-                    }
-                  },
-                  "else": {
-                    "properties": {
-                      "timeRole": false
                     }
                   }
                 }
               }
-            }
+            ]
           }
         },
         {
@@ -576,34 +856,73 @@
             }
           },
           "then": {
-            "properties": {
-              "attributes": {
-                "items": {
-                  "if": {
-                    "properties": {
-                      "name": {
-                        "const": "confirmed_at"
+            "required": [
+              "attributes"
+            ],
+            "allOf": [
+              {
+                "properties": {
+                  "attributes": {
+                    "items": {
+                      "if": {
+                        "properties": {
+                          "name": {
+                            "const": "confirmed_at"
+                          }
+                        }
+                      },
+                      "then": {
+                        "required": [
+                          "timeRole"
+                        ],
+                        "properties": {
+                          "timeRole": {
+                            "const": "occurrence"
+                          }
+                        }
+                      },
+                      "else": {
+                        "properties": {
+                          "timeRole": false
+                        }
                       }
                     }
-                  },
-                  "then": {
-                    "required": [
-                      "timeRole"
-                    ],
-                    "properties": {
-                      "timeRole": {
-                        "const": "occurrence"
+                  }
+                }
+              },
+              {
+                "properties": {
+                  "attributes": {
+                    "contains": {
+                      "required": [
+                        "name",
+                        "timeRole",
+                        "required",
+                        "keyData",
+                        "valueType"
+                      ],
+                      "properties": {
+                        "name": {
+                          "const": "confirmed_at"
+                        },
+                        "timeRole": {
+                          "const": "occurrence"
+                        },
+                        "required": {
+                          "const": true
+                        },
+                        "keyData": {
+                          "const": true
+                        },
+                        "valueType": {
+                          "const": "timestamp"
+                        }
                       }
-                    }
-                  },
-                  "else": {
-                    "properties": {
-                      "timeRole": false
                     }
                   }
                 }
               }
-            }
+            ]
           }
         },
         {
@@ -615,34 +934,73 @@
             }
           },
           "then": {
-            "properties": {
-              "attributes": {
-                "items": {
-                  "if": {
-                    "properties": {
-                      "name": {
-                        "const": "created_at"
+            "required": [
+              "attributes"
+            ],
+            "allOf": [
+              {
+                "properties": {
+                  "attributes": {
+                    "items": {
+                      "if": {
+                        "properties": {
+                          "name": {
+                            "const": "created_at"
+                          }
+                        }
+                      },
+                      "then": {
+                        "required": [
+                          "timeRole"
+                        ],
+                        "properties": {
+                          "timeRole": {
+                            "const": "occurrence"
+                          }
+                        }
+                      },
+                      "else": {
+                        "properties": {
+                          "timeRole": false
+                        }
                       }
                     }
-                  },
-                  "then": {
-                    "required": [
-                      "timeRole"
-                    ],
-                    "properties": {
-                      "timeRole": {
-                        "const": "occurrence"
+                  }
+                }
+              },
+              {
+                "properties": {
+                  "attributes": {
+                    "contains": {
+                      "required": [
+                        "name",
+                        "timeRole",
+                        "required",
+                        "keyData",
+                        "valueType"
+                      ],
+                      "properties": {
+                        "name": {
+                          "const": "created_at"
+                        },
+                        "timeRole": {
+                          "const": "occurrence"
+                        },
+                        "required": {
+                          "const": true
+                        },
+                        "keyData": {
+                          "const": true
+                        },
+                        "valueType": {
+                          "const": "timestamp"
+                        }
                       }
-                    }
-                  },
-                  "else": {
-                    "properties": {
-                      "timeRole": false
                     }
                   }
                 }
               }
-            }
+            ]
           }
         },
         {
@@ -847,6 +1205,7 @@
                 "const": true
               },
               "keyData": {
+                "default": false,
                 "type": "boolean"
               },
               "derivedByRuleRef": {
@@ -933,7 +1292,9 @@
             "required": [
               "name",
               "label",
-              "meaning"
+              "meaning",
+              "valueType",
+              "required"
             ],
             "additionalProperties": false,
             "not": {
@@ -1161,6 +1522,7 @@
                 "const": true
               },
               "keyData": {
+                "default": false,
                 "type": "boolean"
               },
               "derivedByRuleRef": {
@@ -1247,7 +1609,9 @@
             "required": [
               "name",
               "label",
-              "meaning"
+              "meaning",
+              "valueType",
+              "required"
             ],
             "additionalProperties": false,
             "not": {
@@ -1675,6 +2039,7 @@
                 "const": true
               },
               "keyData": {
+                "default": false,
                 "type": "boolean"
               },
               "derivedByRuleRef": {
@@ -1761,7 +2126,9 @@
             "required": [
               "name",
               "label",
-              "meaning"
+              "meaning",
+              "valueType",
+              "required"
             ],
             "additionalProperties": false,
             "not": {
@@ -1840,6 +2207,45 @@
                 "properties": {
                   "timeRole": false
                 }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "contract"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "rootRefs"
+            ],
+            "properties": {
+              "rootRefs": {
+                "minItems": 1,
+                "maxItems": 1
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "domain"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "rootRefs"
+            ],
+            "properties": {
+              "rootRefs": {
+                "minItems": 1
               }
             }
           }

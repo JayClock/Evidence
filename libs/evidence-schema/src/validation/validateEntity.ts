@@ -1,5 +1,6 @@
 import type { EntityPlacementCode } from './errors.js';
 import type { DomainModelDocument } from '../model/document.js';
+import { z } from 'zod';
 import {
   ownerContextOf,
   EVIDENCE_KIND_DEFINITIONS,
@@ -43,10 +44,10 @@ export type ReportPlacementIssue = (
   message: string,
 ) => void;
 
-const FulfillmentMetadataSchema = EvidenceEntitySchema.pick({
-  fulfillmentAction: true,
-  asyncAcceptance: true,
-  callbackRoleRefs: true,
+const FulfillmentMetadataSchema = z.object({
+  fulfillmentAction: EvidenceEntitySchema.shape.fulfillmentAction,
+  asyncAcceptance: EvidenceEntitySchema.shape.asyncAcceptance,
+  callbackRoleRefs: EvidenceEntitySchema.shape.callbackRoleRefs,
 });
 
 /** Check entity placement without parsing the document or mutating it. */
@@ -87,22 +88,9 @@ function collectPlacementIssues(
     issues.push({ code, path, message });
   if (entity.category === 'context') return issues;
 
-  const owner =
-    entity.contextRef === undefined
-      ? undefined
-      : entities.get(entity.contextRef);
+  const owner = entities.get(entity.contextRef);
   const context = isContextEntity(owner) ? owner : undefined;
-  const needsContext =
-    entity.category === 'role' || entity.category === 'participant';
-  if (entity.contextRef === undefined) {
-    if (needsContext) {
-      report(
-        'entity.contextRef.missing',
-        ['contextRef'],
-        `${entity.category} requires contextRef.`,
-      );
-    }
-  } else if (owner === undefined) {
+  if (owner === undefined) {
     report(
       'entity.contextRef.unresolved',
       ['contextRef'],
@@ -182,8 +170,18 @@ const validateContextRoots = (
   ctx: IssueContext,
 ): void => {
   const roots = entity.rootRefs;
-  if (!roots?.length) return;
   const path = ['entities', position, 'rootRefs'];
+  if (!roots?.length) {
+    if (entity.kind !== 'pre_contract')
+      addIssue(
+        ctx,
+        'entity.contextRoots.required',
+        path,
+        '上下文必须声明根对象。',
+        entity.id,
+      );
+    return;
+  }
 
   if (entity.kind === 'contract') {
     const contractRoots = roots.filter((ref) =>

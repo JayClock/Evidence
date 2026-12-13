@@ -37,6 +37,7 @@ import {
   EntityIdSchema,
   EntityKeySchema,
   EntityCreationSchema,
+  isFulfillmentRequest,
   EvidenceStageSchema,
   FulfillmentActionSchema,
   NamedEntitySchema,
@@ -95,7 +96,6 @@ import {
 } from '../mutations/capabilityMutations.js';
 import { bindKeyDataSourceMutator } from '../mutations/fieldSource.js';
 import { fail, requireContext, requireEntity } from '../mutations/guards.js';
-import { promoteEvidenceToConfirmation } from '../mutations/promoteEvidenceToConfirmation.js';
 import {
   createContractContextOperator,
   expandContextRoleOperator,
@@ -271,6 +271,7 @@ const definitions = [
     description: '按对象 ID 和字段名修改字段定义。',
     inputSchema: attributeInput.extend({
       patch: AttributeASTSchema.partial().extend({
+        keyData: z.boolean().optional(),
         immutable: z.literal(true).nullish(),
       }),
     }),
@@ -300,18 +301,71 @@ const definitions = [
     name: 'create_entities',
     label: '创建业务对象',
     description:
-      '批量创建业务对象。提供唯一业务键 key，不提供 id。引用只使用已存在对象的 ID。创建参与方或标的物时，contextRef 必须是所属领域上下文的 ID，缺少所属领域时请先创建。',
+      '批量创建业务对象。提供唯一业务键 key，不提供 id。引用只使用已存在对象的 ID。创建领域时同时在 domainRoots 中声明根参与方或标的物；合同和履约对使用专项算子。',
     inputSchema: z
-      .object({ entities: z.array(EntityCreationSchema).min(1) })
+      .object({
+        entities: z.array(EntityCreationSchema).min(1),
+        domainRoots: z
+          .record(
+            EntityKeySchema,
+            z
+              .array(
+                NamedEntitySchema.extend({
+                  kind: z.enum(['party', 'thing']),
+                  attributes: z.array(AttributeASTSchema).optional(),
+                }),
+              )
+              .min(1),
+          )
+          .optional(),
+      })
       .strict(),
-    apply: (draft, { entities }) => {
+    apply: (draft, { entities, domainRoots = {} }) => {
+      for (const key of Object.keys(domainRoots)) {
+        if (
+          !entities.some(
+            (entity) =>
+              entity.key === key &&
+              entity.category === 'context' &&
+              entity.kind === 'domain',
+          )
+        )
+          fail('entity.shape', '请在同一批中创建根对象所属的领域上下文。');
+      }
+      const roots = Object.values(domainRoots).flat();
       const identities = allocateEntityIdentities(
         draft,
-        entities.map(({ key }) => key),
+        [...entities, ...roots].map(({ key }) => key),
       );
-      entities.forEach((entity, index) =>
-        createEntityMutator(draft, { ...entity, ...identities[index]! }),
+      const byKey = new Map(
+        identities.map((identity) => [identity.key, identity]),
       );
+      for (const entity of entities) {
+        const identity = byKey.get(entity.key)!;
+        if (
+          entity.category === 'evidence' &&
+          (entity.kind === 'fulfillment_request' ||
+            entity.kind === 'fulfillment_confirmation')
+        )
+          fail('entity.shape', '请使用履约配对算子同时提交请求、确认及引用。');
+        createEntityMutator(draft, { ...entity, ...identity });
+        const members = domainRoots[entity.key];
+        if (!members) continue;
+        for (const member of members) {
+          createEntityMutator(draft, {
+            ...member,
+            ...byKey.get(member.key)!,
+            type: 'entity',
+            category: 'participant',
+            contextRef: identity.id,
+          });
+        }
+        replaceContextRootsMutator(
+          draft,
+          identity.id,
+          members.map(({ key }) => byKey.get(key)!.id),
+        );
+      }
       return { createdIds: identities.map(({ id }) => id) };
     },
   }),
@@ -482,7 +536,7 @@ const definitions = [
     name: 'set_context_roots',
     label: '设置上下文根对象',
     description:
-      '登记同一上下文内的合同根凭证或领域聚合根。传空数组可清除；前期上下文不设根。',
+      '登记同一上下文内的合同根凭证或领域聚合根。前期上下文可使用默认渠道入口。',
     inputSchema: z.strictObject({
       contextRef: EntityIdSchema,
       rootRefs: z.array(EntityIdSchema),
@@ -532,9 +586,12 @@ const definitions = [
     name: 'promote_evidence_to_confirmation',
     label: '升格为履约确认',
     description:
-      '在尚不配对请求时，将履约阶段或未指定阶段的普通凭证升格为履约确认，保留凭证 ID 并迁移时标及其引用。',
-    inputSchema: z.strictObject({ evidenceRef: EntityIdSchema }),
-    apply: (draft, { evidenceRef }) => {
+      '在同一操作中，把普通凭证升格为现有履约请求的确认；保留凭证 ID 并迁移时标。',
+    inputSchema: z.strictObject({
+      evidenceRef: EntityIdSchema,
+      requestRef: EntityIdSchema,
+    }),
+    apply: (draft, { evidenceRef, requestRef }) => {
       const entity = requireEntity(draft, evidenceRef);
       if (
         entity.category !== 'evidence' ||
@@ -542,9 +599,12 @@ const definitions = [
         (entity.stage !== undefined && entity.stage !== 'fulfillment')
       )
         fail('entity.shape', '只能升格履约阶段或未指定阶段的普通凭证。');
-      promoteEvidenceToConfirmation(draft, entity);
-      entity.stage = 'fulfillment';
-      return noCreatedIds;
+      if (!isFulfillmentRequest(requireEntity(draft, requestRef)))
+        fail('entity.shape', '请选择已有的履约请求。');
+      return splitEvidenceToPairMutator(draft, {
+        evidenceRef,
+        request: { mode: 'reuse', ref: requestRef },
+      });
     },
   }),
   defineModelOperator({
@@ -826,7 +886,7 @@ const definitions = [
     name: 'batch_add_evidence_stubs',
     label: '铺设凭证',
     description:
-      '按邀请投标、投标、合同、履约批量写入已识别的凭证。传 key，不传 id；name 填英文业务名，label 填中文业务名。可用 contextRef 指定已知上下文、responsibleRoleRef 指定同一上下文的责任角色，填入已知的标准时标和关键数据。',
+      '批量写入带归属、责任角色及完整时标的询价、方案或履约事实凭证。渠道入口必须提供 subjectRef 标的物或声明 subjectMatter 为 service；后续轮次通过 predecessorRef 引用前一轮。合同使用 create_contract_context。',
     inputSchema: BatchAddEvidenceInputSchema,
     apply: batchAddEvidenceMutator,
   }),

@@ -13,6 +13,10 @@ import { validateDerivedAttributes, validateRules } from './validateRule.js';
 import { validateJourneys } from './validateJourney.js';
 import { validateDomainStories } from './validateDomainStory.js';
 import { validateStoryReview } from './validateStoryReview.js';
+import {
+  validateBreachFlow,
+  validateEvidenceGraph,
+} from './validateEvidenceGraph.js';
 import { validateStories } from './validateStory.js';
 
 /** Graph-level FM checks run only after every input has a typed Zod AST. */
@@ -127,6 +131,8 @@ export function refineDomainModel(
     (hierarchies ??= indexDomainHierarchies(document))(context);
   validateEntities(document, index, ctx);
   validateRelationships(document, index, ctx, hierarchyOf);
+  validateEvidenceGraph(document, index, ctx);
+  validateBreachFlow(document, index, ctx);
   validateRules(document, index, ctx);
   validateDerivedAttributes(index, ctx);
   for (const [position, story] of document.stories.entries()) {

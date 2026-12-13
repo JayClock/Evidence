@@ -102,10 +102,13 @@ describe('published FM JSON Schemas', () => {
       const input = {
         ...request,
         attributes: [
+          ...('attributes' in request ? (request.attributes ?? []) : []),
           {
             name: 'amount',
             label: 'Amount',
             meaning: 'Requested amount',
+            valueType: 'money',
+            required: false,
             source,
           },
         ],

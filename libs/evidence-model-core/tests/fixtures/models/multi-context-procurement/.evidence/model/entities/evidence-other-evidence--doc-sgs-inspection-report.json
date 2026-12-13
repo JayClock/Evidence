@@ -17,5 +17,6 @@
       "keyData": true
     }
   ],
-  "key": "doc-sgs-inspection-report"
+  "key": "doc-sgs-inspection-report",
+  "responsibleRoleRef": "cc200709-d1f7-567e-b2c6-1f37e64be6fe"
 }

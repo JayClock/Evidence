@@ -42,7 +42,7 @@ const intervalTime = z.discriminatedUnion('timeRole', [
   time(interval.deadline, 'deadline'),
 ]);
 const keyData = attribute
-  .extend({ valueType: ValueTypeSchema.optional() })
+  .extend({ valueType: ValueTypeSchema, required: z.boolean() })
   .strict();
 const condition = z.string().trim().min(1);
 const confirmation = NamedEntitySchema.extend({
@@ -61,7 +61,7 @@ const confirmation = NamedEntitySchema.extend({
 }).strict();
 const request = NamedEntitySchema.extend({
   responsibleRoleRef: EntityIdSchema.optional(),
-  deadlineMeaning: condition.optional(),
+  deadlineMeaning: condition,
   fulfillmentAction: FulfillmentActionSchema.optional().describe(
     '义务方应完成的业务动作，不是请求或确认单据名称。',
   ),
@@ -75,9 +75,7 @@ const rule = namedRule
   .strict();
 
 const stub = NamedEntitySchema.extend({
-  contextRef: EntityIdSchema.optional().describe(
-    '已知归属的合同或前期上下文 UUID。',
-  ),
+  contextRef: EntityIdSchema.describe('已知归属的合同或前期上下文 UUID。'),
   responsibleRoleRef: EntityIdSchema.optional().describe(
     '同一上下文内负责该凭证的参与方角色 UUID。',
   ),
@@ -87,17 +85,16 @@ const evidenceStub = z
   .discriminatedUnion('stage', [
     stub.extend({
       stage: z.enum(['rfp', 'proposal']),
-      times: z.array(intervalTime).max(2).optional(),
-    }),
-    stub.extend({
-      stage: z.literal('contract'),
-      times: z
-        .array(time(EVIDENCE_TIME_ATTRIBUTES.contract.occurrence, 'occurrence'))
-        .max(1)
-        .optional(),
+      times: z.array(intervalTime).length(2),
+      responsibleRoleRef: EntityIdSchema,
+      subjectMatter: z.literal('service').optional(),
+      subjectRef: EntityIdSchema.optional(),
+      subjectCardinality: CardinalityASTSchema.optional(),
+      predecessorRef: EntityIdSchema.optional(),
     }),
     stub.extend({
       stage: z.literal('fulfillment'),
+      responsibleRoleRef: EntityIdSchema,
       times: z
         .array(
           time(
@@ -105,8 +102,7 @@ const evidenceStub = z
             'occurrence',
           ),
         )
-        .max(1)
-        .optional(),
+        .length(1),
     }),
   ])
   .superRefine(({ stage, times, keyData }, ctx) => {
@@ -256,9 +252,8 @@ export const RecordBreachOutcomeInputSyntaxSchema = z
                 '省略时自动分配业务键。',
               ),
             })
-            .optional()
             .describe(
-              '原文未明确补偿确认单据时可省略，仅建立补偿履约请求与违约边，待后续澄清时复用该请求配对确认。',
+              '原文未明确确认方式时，提出待拍板的业务假设并说明其影响。',
             ),
         })
         .strict(),

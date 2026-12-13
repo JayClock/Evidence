@@ -1,0 +1,22 @@
+{
+  "type": "entity",
+  "category": "evidence",
+  "kind": "other_evidence",
+  "id": "f5059c1b-ed9f-4f7e-97d6-1c53e7c2d597",
+  "key": "doc-delivery-dispute-handoff",
+  "name": "Delivery Dispute Handoff",
+  "label": "交付争议移交记录",
+  "contextRef": "a61db0cc-296c-553a-8614-66972d4c340a",
+  "responsibleRoleRef": "b56e5141-d902-5a05-a3f8-c809ad9b0c88",
+  "attributes": [
+    {
+      "name": "created_at",
+      "label": "移交时间",
+      "meaning": "请求转交合同争议处理人员的时间。",
+      "valueType": "timestamp",
+      "timeRole": "occurrence",
+      "required": true,
+      "keyData": true
+    }
+  ]
+}
