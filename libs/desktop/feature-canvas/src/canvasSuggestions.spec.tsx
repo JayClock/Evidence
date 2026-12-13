@@ -1,7 +1,38 @@
 import { expect, it } from 'vitest';
-import { createDomainGraph } from '@evidence/model-core';
+import { createDomainGraph, projectStoryFacts } from '@evidence/model-core';
 import { createEmptyDomainModel, type EvidenceStage } from '@evidence/schema';
+import {
+  createDesktopStoryFixture,
+  storyFlow,
+} from '@evidence/desktop-testing/story';
 import { canvasSuggestionsFor } from './canvasSuggestions';
+
+it('adds one canvas-scoped variation suggestion to business stories with steps', () => {
+  const model = createDesktopStoryFixture();
+  const graph = createDomainGraph(model);
+  const story = projectStoryFacts(storyFlow(), model);
+  const focus = {
+    kind: 'entities',
+    nodeIds: [story.scenes[0]!.activity.workObject.entityId],
+  } as const;
+  const suggestions = canvasSuggestionsFor(graph, focus, false, story);
+  expect(suggestions).toEqual([
+    ...canvasSuggestionsFor(graph, focus, false),
+    expect.objectContaining({
+      title: '探索第二例子',
+      focus: { kind: 'canvas' },
+    }),
+  ]);
+  for (const [engineering, projection] of [
+    [true, story],
+    [false, { ...story, scenes: [] }],
+    [false, { ...story, source: 'structural' }],
+  ] as const) {
+    expect(
+      canvasSuggestionsFor(graph, focus, engineering, projection),
+    ).not.toContainEqual(expect.objectContaining({ title: '探索第二例子' }));
+  }
+});
 
 it.each([
   ['pre_contract', undefined, false],

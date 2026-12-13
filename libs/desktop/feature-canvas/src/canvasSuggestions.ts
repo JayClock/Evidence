@@ -29,6 +29,7 @@ import {
 type IntentSuggestion = {
   title: string;
   prompt: string;
+  focus?: AgentTurnFocus;
   readOnly?: true;
   rehearsal?: RehearsalScope;
 };
@@ -197,7 +198,7 @@ function suggestionsFor(
   return suggestions.length ? suggestions : [entitySuggestion];
 }
 
-export function canvasSuggestionsFor(
+function followupSuggestionsFor(
   graph: DomainGraph,
   focus: AgentTurnFocus,
   engineeringLens: boolean,
@@ -320,6 +321,32 @@ export function canvasSuggestionsFor(
           prompt: '请和我核对当前模型中未覆盖的违约与异常场景。',
         },
       ];
+}
+
+export function canvasSuggestionsFor(
+  graph: DomainGraph,
+  focus: AgentTurnFocus,
+  engineeringLens: boolean,
+  story?: BusinessStoryProjection,
+  scene?: StoryScene,
+): readonly IntentSuggestion[] {
+  const suggestions = followupSuggestionsFor(
+    graph,
+    focus,
+    engineeringLens,
+    story,
+    scene,
+  );
+  if (engineeringLens || story?.source !== 'authored' || !story.scenes.length)
+    return suggestions;
+  return [
+    ...suggestions,
+    {
+      title: '探索第二例子',
+      focus: { kind: 'canvas' },
+      prompt: `请为业务流「${story.storyTitle}」（ID：${story.flowId}）探索第二个业务例子。先和我核对适合加入签约前协商，还是换一种履约方式，确认变化点后另写一个例子。`,
+    },
+  ];
 }
 
 export function gapSlotPrompt(

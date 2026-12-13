@@ -105,6 +105,32 @@ const cliButton = (suffix = '') => ({
 });
 
 describe('Editor modeling and patch review', () => {
+  it('sends a second-example suggestion for the active business flow', async () => {
+    const model = createDesktopStoryFixture();
+    const api = readyProject(model);
+    api.story.load = vi.fn(async ({ document, preferredFlowId }) => ({
+      ...projectModelStories(document ?? model, { preferredFlowId }),
+      snapshotId: crypto.randomUUID(),
+    }));
+    render(<EditorScreen rootPath="/models/procurement" />);
+    await readyCanvas();
+    fireEvent.keyDown(window, { key: 'l', metaKey: true });
+    const suggestions = within(
+      await screen.findByRole('group', { name: 'AI 意图' }),
+    );
+    fireEvent.click(
+      await suggestions.findByRole('button', { name: '探索第二例子' }),
+    );
+    await waitFor(() =>
+      expect(api.calls.prompt).toEqual([
+        expect.objectContaining({
+          focus: { kind: 'canvas' },
+          text: expect.stringContaining(`ID：${model.stories[0]!.id}`),
+        }),
+      ]),
+    );
+  });
+
   it('starts a blank canvas from a business flow description or imported material', async () => {
     const api = readyProject(createEmptyDomainModel());
     render(<EditorScreen rootPath="/models/procurement" />);

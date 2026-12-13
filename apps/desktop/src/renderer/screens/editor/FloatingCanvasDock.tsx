@@ -199,7 +199,7 @@ export const FloatingCanvasDock = ({
         if (
           prompt &&
           !(await ask({
-            focus: activeFocus,
+            focus: suggestion?.focus ?? activeFocus,
             prompt,
             readOnly: suggestion?.readOnly,
             rehearsal: suggestion?.rehearsal,
