@@ -464,7 +464,6 @@
     "Compares structural model changes": "比较模型结构变更",
     "Detects dynamic story drift": "检测动态故事漂移",
     "Queries graph, rule, and key-data metadata": "查询图谱、规则与关键数据元信息",
-    "Reads values in response paths": "按响应路径读取值",
     "Resolves story traces, scene projections, and step previews": "解析故事轨迹、场景投影与步骤预览",
     "Builds and evaluates What-If triggers": "创建并求值 What-If 触发器",
     "Edits story fixtures for playback tests": "为播放测试编辑故事夹具",

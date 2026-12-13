@@ -338,11 +338,11 @@
   },
   "project": "evidence",
   "sourceDigests": {
-    "i18n.zh-CN.json": "9aa77bafc3bb93f03a4bf3887db05eee4cb9ccd1a753c3560626efe3292cfa42",
+    "i18n.zh-CN.json": "47ccdc1a2732871fa71aa0af28750795b52746cc3d7c632dae8240c611a7c4c7",
     "likec4.config.json": "a86c4d03e9d89cc07a882a9a8e8f2bacb5807bf70a1e23fe52bb38a46b8a3efa",
     "model-context.c4": "cd2ba4484652d370003bb6e7d158b79e40bcd6318d8a44112863842950573c7b",
     "model-core-libs.c4": "330f951871c3f467b9630edac9cc7e9651e7524e4a1613672e5bf90802603c50",
-    "model-desktop-libs.c4": "5b1107336e9b52d0ffbd2407552c3a4e0d16172abff025a30f628335c2812b42",
+    "model-desktop-libs.c4": "816b0ea06b9d413a60c6110fcdf186ae2138dd439ad93cc12b534393be49b9f3",
     "specification.c4": "2b00b3c182092eea5c60aea6a2aa89ccca4e5308b97a70ad36df78fde7e8692e",
     "views.c4": "e7f5b7a4810319a6b6219b9ccf506534658c350b22bcbfd496681c256b131840",
     "tools/architecture/render-c4-svg.mjs": "bc8e0bac6302b8e17523cf16a6c8cc05b319a7037f940825472f2b4156fd02b8",
@@ -1656,12 +1656,6 @@
       "target": "evidence.libs.evidence-cel",
       "kind": "inproc",
       "title": "Validates CEL expressions inline"
-    },
-    {
-      "source": "evidence.libs.desktop-feature-inspector",
-      "target": "evidence.libs.evidence-fulfillment",
-      "kind": "inproc",
-      "title": "Reads values in response paths"
     },
     {
       "source": "evidence.libs.desktop-feature-inspector",

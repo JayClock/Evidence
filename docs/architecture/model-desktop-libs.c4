@@ -183,7 +183,6 @@ model {
       -[inproc]-> evidence.libs.evidence-api 'Inspects field origins and projected routes'
       -[inproc]-> evidence.libs.evidence-cel 'Validates CEL expressions inline'
       -[inproc]-> evidence.libs.evidence-model-core 'Queries graph, rule, and key-data metadata'
-      -[inproc]-> evidence.libs.evidence-fulfillment 'Reads values in response paths'
       -[inproc]-> evidence.libs.evidence-model-session 'Shares model selection types'
       -[inproc]-> evidence.libs.evidence-schema 'Validates entity/attribute constraints'
       -[testdep]-> evidence.libs.desktop-testing 'Vitest fixtures'
