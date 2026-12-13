@@ -23,6 +23,7 @@ const counts = new Map([
   ['sprint-delivery', 12],
   ['video-vip-membership', 30],
   ['freight-dispatch', 32],
+  ['home-renovation', 19],
   ['performance-agreement', 15],
   ['workflows/order-evolution/v1', 9],
   ['workflows/order-evolution/v2', 11],

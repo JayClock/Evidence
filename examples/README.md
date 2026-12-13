@@ -33,6 +33,7 @@ pnpm nx build cli
 | **L3 · 共享标的与角色扮演**         | [在线视频会员订阅与自动续费](video-vip-membership/README.md)  | 两份协议共享套餐标的物；同一参与方扮演不同上下文角色（`Party → role.party`）；代扣确认扮演充值确认（`Evidence → role.evidence`）；权益计算器与支付通道使用 `capability-output`；含多期续费与冷静期 422 退款分支。 | [故事报告](video-vip-membership/.evidence/stories/story.md) · [OpenAPI](video-vip-membership/.evidence/delivery/release/openapi.json)             |
 | **L3 · 跨协议结算**                 | [三方货运调度与托运履约](freight-dispatch/README.md)          | 结算合同直接引用托运合同的卸货与签收回执；按按时/逾期 26 小时分叉验证扣款与票面金额。                                                                                                                             | [故事报告](freight-dispatch/.evidence/stories/story.md) · [OpenAPI](freight-dispatch/.evidence/delivery/release/openapi.json)                     |
 | **L3 · 多渠道协商**                 | [多渠道零售](multi-channel-retail/README.md)                  | 多商品组合定价、企业多轮反要约、按签约入口自动带出议定条款；逾期退款与 HTTP 422 覆盖拒绝。                                                                                                                        | [故事报告](multi-channel-retail/.evidence/stories/story.md) · [OpenAPI](multi-channel-retail/.evidence/delivery/release/openapi.json)             |
+| **L3 · 领域自治与跨上下文**         | [房屋装修招标与施工履约](home-renovation/README.md)           | 房产聚合公开读、归属写、单例户型图与整树 ETag。从房产 URI 发起设计招标，再按中选方案签约与验收。                                                                                                                  | [故事报告](home-renovation/.evidence/stories/story.md) · [OpenAPI](home-renovation/.evidence/delivery/release/openapi.json)                       |
 | **L3 · 异步检测**                   | [第三方合规检测委托](lab-testing-commission/README.md)        | 资质与采样交接门槛、第三方回调与结果轮询、引用原样品复检。                                                                                                                                                        | [故事报告](lab-testing-commission/.evidence/stories/story.md) · [OpenAPI](lab-testing-commission/.evidence/delivery/release/openapi.json)         |
 
 ## 工程工作流专题
@@ -44,7 +45,7 @@ pnpm nx build cli
 
 ## 一键校验与服务验收
 
-- **全量校验案例库**（检查命名规范、动作声明、作用域静态检查、故事报告一致性及产物逐字节同步）：
+- **全量校验案例库**（检查命名、履约动作、作用域、故事报告与导出同步，并自动运行领域 Stub 和已有的参考服务验收）：
 
 ```sh
 pnpm examples:verify
