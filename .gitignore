@@ -12,6 +12,13 @@ apps/desktop/out
 /examples/**/.evidence/cache/
 *.tsbuildinfo
 
+# Desktop-generated API drafts in example workspaces.
+/examples/**/.evidence/delivery/components/
+/examples/**/.evidence/delivery/paths/
+/examples/**/.evidence/delivery/openapi.json
+/examples/**/.evidence/delivery/manifest.json
+/examples/**/.evidence/delivery/delivery-status.json
+
 # dependencies
 node_modules
 

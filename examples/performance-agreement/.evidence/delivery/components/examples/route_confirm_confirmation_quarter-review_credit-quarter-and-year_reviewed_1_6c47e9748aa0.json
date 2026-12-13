@@ -1,5 +1,0 @@
-{
-  "description": "销售经理核验签约凭证的商机编号和季度归属，向一线销售签发《季度复核回执》。回执记载本次核验的签约凭证编号。",
-  "summary": "credit-quarter-and-year#reviewed",
-  "value": {}
-}

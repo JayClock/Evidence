@@ -1,7 +1,0 @@
-{
-  "description": "销售经理依据《年度销售绩效承诺书》向一线销售下达《年度指标申请》：年内至少完成并登记一笔大客户签约，截止时间为 12 月 31 日 23:59（UTC）。",
-  "summary": "credit-quarter-and-year#annual",
-  "value": {
-    "required_count": 1
-  }
-}

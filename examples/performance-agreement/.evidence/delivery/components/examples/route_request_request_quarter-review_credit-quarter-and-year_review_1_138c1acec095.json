@@ -1,8 +1,0 @@
-{
-  "description": "一线销售向销售经理提交《季度复核申请》，附上首季《季度指标申请》和《大客户签约凭证》，请经理核对这笔签约能否计入首季。复核截止时间为 3 月 31 日 23:59（UTC）。",
-  "summary": "credit-quarter-and-year#review",
-  "value": {
-    "achievement_id": "credit-quarter-and-year-achieved",
-    "quarter_id": "credit-quarter-and-year-quarter"
-  }
-}
