@@ -351,10 +351,10 @@ export const StoryDrawer = ({
       aria-busy={playback.loading}
       inert={collapsed}
       lang="zh-CN"
-      className="flex h-full min-h-0 min-w-0 flex-col bg-background text-sm text-foreground"
+      className="flex h-full min-h-0 min-w-0 flex-col bg-surface text-sm text-foreground"
     >
       {!engineering && title && (
-        <header className="flex min-h-9 shrink-0 items-center gap-2 border-b border-border bg-surface py-1 pl-3 pr-9">
+        <header className="flex min-h-10 shrink-0 items-center gap-2 border-b border-border bg-surface py-1 pl-3.5 pr-10">
           <h3 className="min-w-0 flex-1 truncate font-semibold" title={title}>
             {title}
           </h3>
@@ -391,7 +391,7 @@ export const StoryDrawer = ({
         }}
         className="mx-auto flex min-h-0 w-full flex-1 flex-col overflow-y-auto overscroll-contain"
       >
-        <div className="mx-auto flex w-full max-w-3xl flex-col gap-3 p-3">
+        <div className="mx-auto flex w-full max-w-3xl flex-col gap-2 px-3.5 py-3">
           {engineering && title && (
             <div className="flex items-start justify-between gap-2">
               <h3 className="min-w-0 break-words font-semibold">{title}</h3>

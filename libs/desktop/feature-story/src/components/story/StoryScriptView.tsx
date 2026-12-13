@@ -101,7 +101,7 @@ export function StoryScriptView({
         />
       ));
   return (
-    <div className="space-y-1.5">
+    <div className="space-y-2">
       {cards()}
       {scenes.map((scene, index) => {
         const key = storyProjectionStepKey(scene);
@@ -130,7 +130,7 @@ export function StoryScriptView({
               data-story-step={scene.stepIndex}
               tabIndex={-1}
               aria-current={activeStep === scene.stepIndex ? 'step' : undefined}
-              className="scroll-mt-3 rounded-md border border-border bg-surface aria-[current=step]:border-primary/40"
+              className="scroll-mt-3 rounded-[10px] border border-border bg-surface aria-[current=step]:border-primary/40"
             >
               <button
                 ref={activeStep === scene.stepIndex ? activeSummary : undefined}
@@ -138,14 +138,14 @@ export function StoryScriptView({
                 aria-expanded={open}
                 aria-controls={id}
                 title={`${scene.narrative.headline} · ${scene.timing.displayDate}`}
-                className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-start text-xs hover:bg-accent focus-visible:outline-2 focus-visible:outline-primary aria-expanded:bg-accent/60"
+                className="group/step flex w-full items-center gap-2 rounded-[9px] px-2.5 py-2 text-start text-xs hover:bg-background focus-visible:outline-2 focus-visible:outline-primary aria-expanded:font-semibold"
                 onClick={() => {
                   setCollapsed(open ? scene.stepIndex : undefined);
                   if (currentStep !== scene.stepIndex)
                     onActiveStep?.(scene.stepIndex);
                 }}
               >
-                <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-muted font-semibold tabular-nums">
+                <span className="flex size-[22px] shrink-0 items-center justify-center rounded-full bg-muted font-semibold text-muted-foreground tabular-nums group-aria-expanded/step:bg-primary group-aria-expanded/step:text-primary-foreground">
                   {scene.stepIndex}
                 </span>
                 <span className="min-w-0 flex-1 truncate">
@@ -153,24 +153,23 @@ export function StoryScriptView({
                 </span>
                 {scene.timing.rawIso && (
                   <time
-                    className="shrink-0 text-muted-foreground tabular-nums"
+                    className="shrink-0 font-normal text-muted-foreground tabular-nums"
                     dateTime={scene.timing.rawIso}
                   >
                     {scene.timing.displayDate}
                   </time>
                 )}
                 {needsDecision && (
-                  <span
-                    aria-label="待拍板"
-                    className="size-1.5 shrink-0 rounded-full bg-warning"
-                  />
+                  <span className="shrink-0 rounded-full bg-warning-subtle px-2 py-0.5 text-[11px] font-medium text-warning">
+                    待拍板
+                  </span>
                 )}
                 <span
                   aria-hidden="true"
                   className={`mr-1 size-1.5 shrink-0 border-r border-b border-muted-foreground ${open ? 'rotate-45' : '-rotate-45'}`}
                 />
               </button>
-              <div id={id} hidden={!open} className="space-y-2 p-2">
+              <div id={id} hidden={!open} className="space-y-2 px-2.5 pb-2.5">
                 {open && (
                   <>
                     <StorySceneSheet

@@ -22,7 +22,7 @@ export const RightContextPanel = ({
       variant="ghost"
       size="icon-xs"
       aria-label={layout.inspectorSize === 'wide' ? '还原面板宽度' : '加宽面板'}
-      className="absolute top-1.5 right-2 z-10"
+      className="absolute top-2 right-2.5 z-10"
       onClick={layout.toggleInspectorWidth}
     >
       {layout.inspectorSize === 'wide' ? (

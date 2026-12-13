@@ -25,7 +25,7 @@ export const WorkbenchSaveStatus = ({
   onRetryPersistence,
 }: WorkbenchSaveStatusProps) =>
   persistence.kind === 'persisted' && !reloadError ? null : (
-    <div className="flex min-w-0 items-center gap-1 rounded-full bg-muted px-2 text-xs">
+    <div className="flex shrink-0 items-center gap-1 rounded-full bg-muted px-2 py-0.5 text-[11px] text-muted-foreground">
       <span
         role="status"
         title={

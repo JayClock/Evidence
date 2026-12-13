@@ -32,7 +32,7 @@ export function ContextGroupShell({
       aria-label={data.label}
       data-context-id={data.contextId}
       className={[
-        'h-full w-full rounded-lg border border-dashed transition-opacity duration-150',
+        'h-full w-full rounded-[14px] border border-dashed transition-opacity duration-150',
         data.dimmed ? 'opacity-30' : 'opacity-100',
       ].join(' ')}
       style={{

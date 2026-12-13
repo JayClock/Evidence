@@ -741,7 +741,7 @@ describe('StoryDrawer', () => {
       '仲裁移交凭证',
     );
     const drawer = screen.getByRole('region', { name: '业务故事' });
-    expect(drawer).toHaveClass('bg-background');
+    expect(drawer).toHaveClass('bg-surface');
     const summary = screen.getByText('前置已达成事实');
     expect(summary.closest('details')).toHaveClass('bg-surface');
     expect(summary.closest('details')).not.toHaveAttribute('open');

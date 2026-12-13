@@ -185,6 +185,7 @@ export const StorySceneSheet = ({
     <Card
       className={cn(
         'flex flex-col gap-3 p-3 shadow-inspector-card',
+        compact && !added && !diff && 'border-0 p-0 shadow-none',
         added
           ? 'border-s-4 border-s-success'
           : diff && 'border-s-4 border-s-warning',
@@ -244,10 +245,13 @@ export const StorySceneSheet = ({
       </article>
       <Card
         asChild
-        className={cn('overflow-hidden', isBreach && 'border-warning-border')}
+        className={cn(
+          'overflow-hidden bg-background',
+          isBreach && 'border-warning-border',
+        )}
       >
         <article aria-label="业务单据">
-          <header className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-1 border-b border-border px-3 py-2">
+          <header className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-1 border-b border-border bg-surface px-3 py-2">
             <h4 className="min-w-0 flex-[1_1_9rem] wrap-anywhere font-semibold">
               《{documentCard.title}》
               {activity.workObject.playedRoles.length > 0 && (

@@ -387,7 +387,7 @@ export const FloatingCanvasDock = ({
         </div>
         <div
           className={cn(
-            'pointer-events-auto flex h-11 w-full min-w-0 items-center gap-1 rounded-full border border-border bg-surface px-2 shadow-hud focus-within:border-primary',
+            'pointer-events-auto flex h-11 w-full min-w-0 items-center gap-2 rounded-full border border-border bg-surface pr-2 pl-3 shadow-hud focus-within:border-primary @max-[440px]/canvas:gap-1 @max-[440px]/canvas:pl-2',
             canvasLens === 'engineering' && 'border-dev-border',
           )}
         >
@@ -396,10 +396,10 @@ export const FloatingCanvasDock = ({
             className="size-4 shrink-0 text-primary"
           />
           {activeFocus.kind !== 'canvas' && (
-            <div className="flex min-w-0 shrink-0 items-center rounded-full bg-accent text-xs text-primary">
+            <div className="flex min-h-6 min-w-0 shrink-0 items-center rounded-full bg-accent text-xs font-medium text-primary">
               <span
                 title={label}
-                className="max-w-[6rem] truncate px-1.5 @max-[440px]/canvas:max-w-14"
+                className="max-w-[6rem] truncate px-2 @max-[440px]/canvas:max-w-14"
               >
                 {label}
               </span>

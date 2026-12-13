@@ -92,9 +92,11 @@ type Steps = FlowHighlightResult['orderedSteps'];
 type Coverage = { bound: number; total: number };
 
 const rowClass =
-  'w-full rounded px-1.5 py-1 text-start text-xs hover:bg-background focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-primary';
-const selectionClass = 'border-primary bg-accent font-semibold';
-const headingClass = 'px-1.5 py-1 text-xs font-semibold';
+  'w-full rounded-md px-2 py-1.5 text-start text-xs hover:bg-muted focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-primary';
+const selectionClass =
+  'border-primary/20 bg-accent font-semibold text-primary hover:bg-accent';
+const headingClass =
+  'px-1.5 pt-2 pb-0.5 text-[11px] font-semibold text-muted-foreground';
 
 function NavigatorSteps({ children }: { children: ReactNode }) {
   return (
@@ -741,8 +743,8 @@ export function FlowNavigatorRail({
       aria-label="业务流"
       className="flex h-full w-full min-w-0 flex-col border-r border-border bg-surface"
     >
-      <div className="flex h-9 shrink-0 items-center justify-between gap-1 px-3">
-        <h2 className="min-w-0 truncate text-xs font-semibold text-foreground">
+      <div className="flex h-[38px] shrink-0 items-center justify-between gap-1 px-3">
+        <h2 className="min-w-0 truncate text-xs font-semibold text-muted-foreground">
           流程导航
         </h2>
         <Popover>
@@ -763,7 +765,7 @@ export function FlowNavigatorRail({
           </PopoverTrigger>
           <PopoverContent
             aria-label="流程筛选"
-            className="flex w-60 flex-col gap-2"
+            className="flex w-60 flex-col gap-2.5 rounded-[10px] p-3"
           >
             <Input
               type="search"
@@ -831,13 +833,13 @@ export function FlowNavigatorRail({
           </PopoverContent>
         </Popover>
       </div>
-      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-2">
+      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-2 pt-1 pb-2">
         {pendingCount > 0 && (
           <Button
             type="button"
             variant="ghost"
             size="xs"
-            className="mb-2 w-full justify-start bg-warning-subtle text-warning"
+            className="mb-2 w-full justify-start border-warning-border bg-warning-subtle px-2 text-warning hover:bg-warning-subtle hover:text-warning"
             onClick={onReviewPending}
           >
             <span
@@ -869,7 +871,7 @@ export function FlowNavigatorRail({
                     title={trace.flowTitle}
                     className={cn(
                       rowClass,
-                      'flex min-h-6 items-center gap-1 border border-border tabular-nums',
+                      'flex min-h-7 items-center gap-1.5 border border-transparent tabular-nums',
                       selected && selectionClass,
                     )}
                     aria-pressed={selected}

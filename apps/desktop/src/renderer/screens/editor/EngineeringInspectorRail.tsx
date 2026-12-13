@@ -214,8 +214,8 @@ export const EngineeringInspectorRail = ({
     >
       <TabsList
         aria-label="工程检查器"
-        variant="underline"
-        className="shrink-0 pr-10"
+        variant="pills"
+        className="h-10 border-b border-border px-3.5 pr-10"
       >
         <TabsTrigger value="contract">契约 &amp; CEL</TabsTrigger>
         <TabsTrigger value="chain">链式联调</TabsTrigger>

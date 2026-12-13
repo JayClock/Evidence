@@ -12,6 +12,9 @@ import type { EditorSessionState } from '../../state/useEditorSession';
 import { SettingsButton } from '../../components/settings/SettingsButton';
 import type { EditorSurfaces } from './useEditorSurfaces';
 
+const lensTabClass =
+  'rounded-md px-3 data-[state=on]:font-semibold data-[state=on]:text-foreground';
+
 export const WorkbenchTopBar = ({
   state,
   surfaces,
@@ -62,22 +65,23 @@ export const WorkbenchTopBar = ({
     <header
       data-workbench-chrome=""
       aria-label="工作台顶栏"
-      className="evidence-drag-region grid h-11 shrink-0 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 border-b border-border bg-surface pr-2 pl-[var(--evidence-traffic-light-space)]"
+      className="evidence-drag-region grid h-11 shrink-0 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 border-b border-border bg-surface pr-3.5 pl-[var(--evidence-traffic-light-space)]"
     >
-      <div className="evidence-no-drag flex min-w-0 items-center gap-1.5">
+      <div className="evidence-no-drag flex min-w-0 items-center gap-2">
         <Button
           type="button"
           variant="ghost"
-          size="icon-xs"
+          size="icon"
           aria-label={layout.sidebarOpen ? '收起流程导航' : '展开流程导航'}
           aria-controls="flow-navigator"
           aria-expanded={layout.sidebarOpen}
+          className="aria-expanded:bg-accent aria-expanded:text-primary"
           onClick={layout.toggleSidebar}
         >
           <PanelLeft aria-hidden="true" />
         </Button>
         <span
-          className="min-w-0 truncate text-xs font-semibold"
+          className="min-w-0 truncate text-[13px] font-semibold"
           title={state.project.name}
         >
           {state.project.name}
@@ -100,25 +104,36 @@ export const WorkbenchTopBar = ({
         aria-label="工作台视角"
         aria-keyshortcuts="Shift+D"
         value={surfaces.canvasLens}
-        className="evidence-no-drag"
+        className="evidence-no-drag rounded-lg px-[3px]"
         onValueChange={(value) => {
           if (value === 'business' || value === 'engineering')
             surfaces.setCanvasLens(value);
         }}
       >
-        <ToggleGroupItem value="business">业务视角</ToggleGroupItem>
-        <ToggleGroupItem value="engineering">工程视角</ToggleGroupItem>
+        <ToggleGroupItem value="business" className={lensTabClass}>
+          业务视角
+        </ToggleGroupItem>
+        <ToggleGroupItem value="engineering" className={lensTabClass}>
+          工程视角
+          <span className="hidden xl:inline" aria-hidden="true">
+            <KbdChord chord={CHORDS.canvasLens} />
+          </span>
+        </ToggleGroupItem>
       </ToggleGroup>
-      <div className="evidence-no-drag flex items-center justify-end gap-1">
+      <div className="evidence-no-drag flex items-center justify-end gap-1.5">
         {pendingCount > 0 && (
           <Button
             type="button"
-            size="xs"
+            size="sm"
             variant="outline"
-            className="border-warning-border bg-warning-subtle text-warning"
+            className="rounded-full border-warning-border bg-warning-subtle px-2.5 text-warning hover:border-warning hover:bg-warning-subtle"
             onClick={reviewPending}
           >
-            待拍板 {pendingCount}
+            <span
+              aria-hidden="true"
+              className="size-1.5 rounded-full bg-warning"
+            />
+            待拍板 <span className="tabular-nums">{pendingCount}</span>
           </Button>
         )}
         {onRetryCheck && (
@@ -133,7 +148,8 @@ export const WorkbenchTopBar = ({
         )}
         <Button
           type="button"
-          size="xs"
+          size="sm"
+          className="border-foreground bg-foreground px-2.5 text-primary-foreground hover:border-foreground hover:bg-secondary-foreground"
           aria-haspopup="dialog"
           aria-label={deliveryProgress ? `交付 · ${deliveryProgress}` : '交付'}
           aria-expanded={surfaces.deliveryOpen}
@@ -141,7 +157,9 @@ export const WorkbenchTopBar = ({
         >
           交付
           {deliveryProgress && (
-            <span className="tabular-nums">· {deliveryProgress}</span>
+            <span className="rounded bg-primary-foreground/15 px-1 tabular-nums">
+              {deliveryProgress}
+            </span>
           )}
           {checking && (
             <span
@@ -150,11 +168,11 @@ export const WorkbenchTopBar = ({
               aria-label="正在校验交付"
             />
           )}
-          <ArrowUpRight aria-hidden="true" />
+          <ArrowUpRight aria-hidden="true" className="size-3.5" />
         </Button>
         <Button
           type="button"
-          size="icon-xs"
+          size="icon"
           variant="ghost"
           aria-label={inspectorOpen ? '收起上下文面板' : '展开上下文面板'}
           aria-controls="workbench-context"
@@ -165,7 +183,7 @@ export const WorkbenchTopBar = ({
         </Button>
         <Button
           type="button"
-          size="xs"
+          size="sm"
           variant="ghost"
           onClick={openCommands}
           aria-label="打开快速命令"
