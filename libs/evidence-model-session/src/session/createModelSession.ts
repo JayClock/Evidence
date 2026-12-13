@@ -74,7 +74,7 @@ export interface ModelSession {
     transaction: CommittedOperatorTransaction,
     turn?: ModelTurn,
   ): void;
-  /** Publish a whole turn and its checkpoint as one session change. */
+  /** Replay a batch and extend the checkpoint for a continuing turn. */
   applyCommittedTurn(
     transactions: readonly CommittedOperatorTransaction[],
     turn: ModelTurn,
@@ -178,12 +178,18 @@ export function createModelSession(options: ModelSessionOptions): ModelSession {
     });
     emitHistory();
   };
-  const commit = (entry: HistoryEntry): void => {
-    undoStack.push(entry);
-    if (undoStack.length > historyLimit) undoStack.shift();
+  const commit = (entry: HistoryEntry, extendTurn = false): void => {
+    if (extendTurn) undoStack[undoStack.length - 1] = entry;
+    else {
+      undoStack.push(entry);
+      if (undoStack.length > historyLimit) undoStack.shift();
+    }
     redoStack = [];
     if (entry.checkpoint)
-      checkpoints = [...checkpoints, entry.checkpoint].slice(-historyLimit);
+      checkpoints = [
+        ...(extendTurn ? checkpoints.slice(0, -1) : checkpoints),
+        entry.checkpoint,
+      ].slice(-historyLimit);
     updateDocument(entry.after);
     emitChange('commit', entry);
   };
@@ -192,22 +198,37 @@ export function createModelSession(options: ModelSessionOptions): ModelSession {
     transactions: readonly ModelTransaction[],
     turn: ModelTurn,
     summary: string,
-    restoredTurnId?: string,
+    {
+      restoredTurnId,
+      previous,
+    }: {
+      restoredTurnId?: string;
+      previous?: TurnCheckpoint;
+    } = {},
   ) => {
+    const before = previous?.beforeDocument ?? document;
+    const focusNodeId = turn.focusNodeId ?? previous?.focusNodeId;
+    const edits = previous
+      ? [...previous.transactions, ...transactions]
+      : transactions;
     const checkpoint = freeze(
       {
         ...turn,
-        beforeDocument: document,
+        ...(focusNodeId !== undefined && { focusNodeId }),
+        beforeDocument: before,
         afterDocument: next,
-        transactions,
+        transactions: edits,
         summary,
-        changes: documentChanges(document, next),
-        createdAt: Date.now(),
+        changes: documentChanges(before, next),
+        createdAt: previous?.createdAt ?? Date.now(),
         ...(restoredTurnId && { restoredTurnId }),
       },
       true,
     );
-    commit({ before: document, after: next, transactions, checkpoint });
+    commit(
+      { before, after: next, transactions: edits, checkpoint },
+      !!previous,
+    );
   };
   const apply = (
     transactions: readonly CommittedOperatorTransaction[],
@@ -226,14 +247,21 @@ export function createModelSession(options: ModelSessionOptions): ModelSession {
       edits.push(freeze(structuredClone(transaction), true));
     }
     if (!edits.length) return;
-    if (turn)
+    if (turn) {
+      const latest = checkpoints.at(-1);
+      const previous =
+        latest?.turnId === turn.turnId &&
+        undoStack.at(-1)?.checkpoint === latest
+          ? latest
+          : undefined;
       writeCheckpoint(
         next,
         edits,
         turn,
         modelOperatorLabel(edits.at(-1)!.operator),
+        { previous },
       );
-    else commit({ before: document, after: next, transactions: edits });
+    } else commit({ before: document, after: next, transactions: edits });
   };
   const dispatch = <TName extends ModelOperatorName>(
     command: OperatorCommand<TName>,
@@ -336,7 +364,7 @@ export function createModelSession(options: ModelSessionOptions): ModelSession {
         position === 'before'
           ? `撤回 · ${target.summary}`
           : `恢复 · ${target.summary}`,
-        position === 'before' ? turnId : undefined,
+        { restoredTurnId: position === 'before' ? turnId : undefined },
       );
       return true;
     },

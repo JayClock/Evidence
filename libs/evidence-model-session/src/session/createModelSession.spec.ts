@@ -219,6 +219,63 @@ describe('undo and redo', () => {
 });
 
 describe('turn checkpoints', () => {
+  it('extends the same checkpoint and undo entry as each batch arrives', () => {
+    const subject = session();
+    const before = subject.getDocument();
+    const story = createPaymentStory();
+    const turnId = 'streaming-draft';
+    const listener = vi.fn();
+    subject.subscribe(listener);
+
+    for (const command of [
+      { operator: 'create_story', input: { story } },
+      {
+        operator: 'replace_story',
+        input: { story: { ...story, title: '付款流程' } },
+      },
+      { operator: 'update_model_manifest', input: { name: '采购业务' } },
+    ] as const) {
+      const baseline = subject.getDocument();
+      const { transaction, document } = prepareCommittedTransaction(
+        baseline,
+        {
+          operator: command.operator,
+          command,
+          baseline,
+          rationale: '逐步起草',
+        },
+        'agent',
+      );
+      if (!transaction) throw new Error('Expected a transaction');
+      subject.applyCommittedTurn([transaction], {
+        turnId,
+        ...(command.operator === 'create_story' && { focusNodeId: 'payment' }),
+      });
+      expect(subject.getDocument()).toEqual(document);
+    }
+
+    const after = subject.getDocument();
+    expect(subject.getCheckpoints()).toHaveLength(1);
+    const [checkpoint] = subject.getCheckpoints();
+    expect(checkpoint.beforeDocument).toBe(before);
+    expect(checkpoint.afterDocument).toBe(after);
+    expect(checkpoint.focusNodeId).toBe('payment');
+    expect(checkpoint.transactions).toHaveLength(3);
+    expect(checkpoint.changes.addedStoryIds).toEqual([story.id]);
+    expect(
+      listener.mock.calls.filter(
+        ([event]) => event.type === 'document-changed',
+      ),
+    ).toHaveLength(3);
+    expect(subject.undo()).toBe(true);
+    expect(subject.getDocument()).toBe(before);
+    expect(subject.canUndo()).toBe(false);
+    expect(subject.redo()).toBe(true);
+    expect(subject.getDocument()).toBe(after);
+    expect(subject.restoreCheckpoint(turnId, 'before')).toBe(true);
+    expect(subject.getDocument()).toBe(before);
+  });
+
   it('applies a whole turn once and records history restores as undoable changes', () => {
     const subject = session();
     const original = subject.getDocument();
