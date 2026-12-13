@@ -496,6 +496,61 @@ describe('Editor modeling and patch review', () => {
     ).toBeVisible();
   });
 
+  it('opens the new Journey ahead of its newly authored root Story', async () => {
+    const document = createProcurementModel();
+    const api = readyProject(document);
+    const root = createPaymentStory();
+    const submit = api.agent.prompt;
+    api.agent.prompt = async (input) => {
+      const result = await submit(input);
+      api.agentMock.commitPatch(
+        commandPatch(document, {
+          operator: 'create_story',
+          input: { story: root },
+        }),
+        undefined,
+        input.turnId,
+      );
+      api.agentMock.commitPatch(
+        commandPatch(api.agentMock.liveModel()!.document, {
+          operator: 'upsert_journey',
+          input: {
+            journey: {
+              type: 'journey',
+              id: 'procurement-journey',
+              title: '采购付款旅程',
+              rootStoryId: root.id,
+              prerequisiteBindings: [],
+              roleBindings: [],
+            },
+          },
+        }),
+        undefined,
+        input.turnId,
+      );
+      return result;
+    };
+    render(<EditorScreen rootPath="/models/procurement" />);
+    await readyCanvas();
+    const input = screen.getByRole('textbox', { name: '业务场景' });
+    fireEvent.change(input, { target: { value: '起草付款旅程' } });
+    fireEvent.keyDown(input, { key: 'Enter' });
+    const rail = within(
+      await screen.findByRole('region', { name: '业务故事' }),
+    );
+    expect(
+      await rail.findByRole('heading', { name: '采购付款旅程' }),
+    ).toBeVisible();
+    expect(rail.getByRole('button', { name: '全景剧本' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    expect(rail.getAllByRole('article', { name: '业务单据' })).toHaveLength(
+      root.steps.length,
+    );
+    expect(api.calls.persistence).toHaveLength(1);
+  });
+
   it('applies multiple writes as a single checkpoint after the turn settles', async () => {
     const api = readyProject();
     let finish!: () => void;

@@ -86,9 +86,7 @@ it('keeps the packaged modeling instructions aligned with the MCP tool names', (
       ...ROLE_KINDS,
       'plays_role',
       'breach_branch',
-      'clarify_model_spec',
       'pre_contract',
-      'propose_rehearsal_example',
       'signed_at',
     ]);
     for (const name of prompt.match(/(?<!\.)\b[a-z]+(?:_[a-z]+)+\b/g) ?? [])
