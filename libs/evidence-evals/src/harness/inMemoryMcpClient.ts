@@ -42,10 +42,7 @@ export async function createInMemoryMcpClient({
   whatIf,
 }: FixtureOptions = {}): Promise<
   EvidenceMcpAppClient & {
-    runSensors(
-      scope?: string,
-      discipline?: 'L1_FM_CORE' | 'L2_DELIVERY',
-    ): Promise<SensorOutcome>;
+    runSensors(scope?: string): Promise<SensorOutcome>;
     getSnapshot: ReturnType<typeof createInProcessMcpSession>['getSnapshot'];
   }
 > {
@@ -81,8 +78,8 @@ export async function createInMemoryMcpClient({
       storyReviewFocus,
       reviewRequest,
     }),
-    runSensors: (scope?: string, discipline?: 'L1_FM_CORE' | 'L2_DELIVERY') =>
-      session.runSensors(scope ? [scope] : undefined, undefined, discipline),
+    runSensors: (scope?: string) =>
+      session.runSensors(scope ? [scope] : undefined),
     getSnapshot: session.getSnapshot,
   });
 }

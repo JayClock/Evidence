@@ -104,7 +104,6 @@ export async function runStoryHardening(
         const { report, fmCheck } = await engine.runFullSensors({
           modelRoot: workspacePaths(rootPath).model,
           document: candidate,
-          discipline: 'L2_DELIVERY',
           scopeRefs: [scope.story.primaryContextRef],
           signal,
         });

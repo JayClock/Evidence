@@ -147,8 +147,6 @@ export {
   type CompiledModelDocument,
 } from './model/compiledDocument.js';
 
-export { completenessFindings } from './validation/scope.js';
-
 export {
   analyzeTraceability,
   extractRuleAttributeAccesses,

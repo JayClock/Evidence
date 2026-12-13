@@ -1,3 +1,4 @@
+import type { prefixValidation } from './prefixValidation.js';
 import type { StoryCallFrame } from '@evidence/schema';
 import type { BoundStoryFlow, BoundStoryStep } from '@evidence/api/delivery';
 import {
@@ -151,6 +152,7 @@ export function compileStoryPrefix(
   hasDetailRoute: (entityId: string) => boolean,
   graph: DomainGraph,
   review = indexStoryReview(graph.document, graph),
+  validatePrefixStep?: ReturnType<typeof prefixValidation>,
 ) {
   const causalEntityRefs = causalEntityRefsOf(story);
   const hardeningStatuses: (StepHardeningStatus | undefined)[] = [];
@@ -162,6 +164,14 @@ export function compileStoryPrefix(
       message: string,
       fieldName?: string,
     ) => ownGaps.push(gapOf(story.storyId, step, kind, message, fieldName));
+    if (validatePrefixStep) {
+      for (const issue of validatePrefixStep(
+        step,
+        causalEntityRefs(source),
+        story.storyId,
+      ))
+        add('invalid_model_dependency', issue.message);
+    }
     if (graph.document.assumptions?.length) {
       const scope = computeSubgraphDependencyClosure(
         review,

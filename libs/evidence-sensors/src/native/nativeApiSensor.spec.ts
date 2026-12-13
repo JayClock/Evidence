@@ -114,7 +114,10 @@ describe('API sensor', () => {
     const { document: after } = executeOperator(before, {
       operator: 'delete_entities',
       input: {
-        entityIds: ['3625d3a3-dedc-5dee-86b0-05af5d63dac2'],
+        entityIds: [
+          '3625d3a3-dedc-5dee-86b0-05af5d63dac2',
+          '05d382d1-d743-5da3-8985-3f8277790a2c',
+        ],
         cascade: true,
       },
     });

@@ -1,6 +1,5 @@
 - description: R01 模糊口述首轮生成可审阅故事
   vars:
-    discipline: L1_FM_CORE
     material: file://../../../examples/workflows/ingestion-playground/raw-requirement.md
     request: 请根据这段口述直接起草维修返还流程。
     criterion: 首轮生成带模拟时点和数据的维修返还故事，选一条日常路径，请用户在剧情面板审阅。登记影响履约的推定与现实替代项，邀请业务方在审核台拍板。
@@ -9,7 +8,7 @@
       requiredTools: [create_story, record_assumptions, run_sensors]
       firstStory: {}
       assumptionReview: true
-      l1Sensors: true
+      fullSensors: true
       maxToolCalls: 34
 - description: R02 已确认的字段修改直接落图
   vars:

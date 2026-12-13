@@ -82,12 +82,20 @@ const labels: Record<FlowGapKind, string> = {
 };
 
 export function modelingGapKind(gap: string): FlowGapKind {
-  if (/responsibleRoleRef|two distinct Party Roles/u.test(gap))
+  if (
+    /responsibleRoleRef|two distinct Party Roles|责任角色|当事方角色/u.test(gap)
+  )
     return 'missing_role';
-  if (/associated with at least one Fulfillment Confirmation/u.test(gap))
+  if (
+    /associated with at least one Fulfillment Confirmation|必须通过引用关联履约确认/u.test(
+      gap,
+    )
+  )
     return 'missing_confirmation';
-  if (/business time role/u.test(gap)) return 'missing_time_attribute';
-  if (/breach flow|compensation|escalation/u.test(gap)) return 'missing_breach';
+  if (/business time role|必须声明业务时标/u.test(gap))
+    return 'missing_time_attribute';
+  if (/breach flow|compensation|escalation|违约补偿|争议升级/u.test(gap))
+    return 'missing_breach';
   return 'missing_data_source';
 }
 

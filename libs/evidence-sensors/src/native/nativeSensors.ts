@@ -12,7 +12,6 @@ import { checkNativeApiSensor } from './nativeApiSensor.js';
 
 import {
   buildSensorReport,
-  buildFmCheckReport,
   finalizeSensorReport,
   type KeyDataAuditReport,
 } from '@evidence/model-core';
@@ -39,7 +38,6 @@ import { runNativeNegativeCoverage } from './nativeNegativeCoverage.js';
 export interface NativeSensorsInput {
   document?: DomainModelDocument;
   baseDocument?: DomainModelDocument;
-  discipline?: 'L1_FM_CORE' | 'L2_DELIVERY';
   apiMode?: 'draft' | 'release';
   /** Absolute path of `.evidence/model`. */
   modelRoot: string;
@@ -68,27 +66,6 @@ export const runNativeSensors = async (
     input.document === undefined
       ? await loadModelSources(input.modelRoot)
       : modelSourcesFromDocument(input.document);
-  if (input.discipline === 'L1_FM_CORE') {
-    const currentDigest =
-      input.detectInputChange === false
-        ? sources.digest
-        : await sources.rereadDigest();
-    input.signal?.throwIfAborted();
-    const { report: fmCheck } = buildFmCheckReport({
-      model: sources.model,
-      discipline: input.discipline,
-      sourceIssues: sources.sourceIssues,
-      modelDigest: sources.digest,
-      scopeRefs: input.scopeRefs,
-      ...(input.detectInputChange !== false && {
-        currentDigest: () => currentDigest,
-      }),
-    });
-    return {
-      fmCheck,
-      report: buildSensorReport({ fmCheck, now: input.now }),
-    };
-  }
   const { report: fmCheck, traceability } = await runNativeFmCheck(sources, {
     ...(input.scopeRefs === undefined ? {} : { scopeRefs: input.scopeRefs }),
     ...(input.detectInputChange === false ? { detectInputChange: false } : {}),
@@ -113,7 +90,7 @@ export const runNativeSensors = async (
     const { delivery, acceptance } = configForModelDirectory(input.modelRoot);
     const selection = selectionForModelDirectory(input.modelRoot);
     let includeExample: Parameters<typeof buildDelivery>[3] = () => false;
-    if (fmCheck.modelValidated && sources.model.stories.length) {
+    if (sources.model.stories.length || sources.model.domainStories?.length) {
       const snapshot = buildDelivery(
         sources.model,
         selection,
@@ -129,6 +106,7 @@ export const runNativeSensors = async (
           delivery: snapshot,
           execution: { auth: delivery.auth, acceptance },
           readinessOnly: true,
+          isolatePrefixes: true,
         },
       );
       includeExample = projectCompiledExample(projection);

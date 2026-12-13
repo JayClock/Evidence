@@ -1,3 +1,4 @@
+import { createProcurementModel } from '../testing/modelFixture.js';
 import { fileURLToPath } from 'node:url';
 
 import {
@@ -165,15 +166,13 @@ describe('buildFmCheckReport', () => {
     const { document: model } = await readModelRoot(
       fixture('valid-traceable-subscription'),
     );
-    model.entities.push({
-      type: 'entity',
-      category: 'context',
-      kind: 'contract',
-      id: '11dbb0c9-49b5-5d7f-a78b-1d32cdd0fbe5',
-      key: 'context.other',
-      name: 'Independent Agreement',
-      label: '独立合同',
-    });
+    const independent = createProcurementModel();
+    const { id: otherContext } = independent.entities.find(
+      ({ category, kind }) => category === 'context' && kind === 'contract',
+    )!;
+    model.entities.push(...independent.entities);
+    model.relationships.push(...independent.relationships);
+    model.rules.push(...independent.rules);
     const { report } = buildFmCheckReport({
       model,
       scopeRefs: ['96f16a76-8ee3-583d-a94a-b482dd97066e'],
@@ -191,7 +190,7 @@ describe('buildFmCheckReport', () => {
         }),
         expect.objectContaining({
           code: 'CONTRACT_CONTEXT_ISOLATED',
-          entityId: '11dbb0c9-49b5-5d7f-a78b-1d32cdd0fbe5',
+          entityId: otherContext,
         }),
       ]),
     });
@@ -222,16 +221,17 @@ describe('buildFmCheckReport', () => {
     expect(report.contextRefs).toEqual([]);
   });
 
-  it('keeps a Contract Context without its primary Fulfillment as a gap', async () => {
+  it('rejects an isolated fulfillment request during consistency checking', async () => {
     const { report } = await check('invalid-missing-confirmation', {
       models: false,
     });
-
-    expect(report.consistent).toBe(true);
-    expect(report.gaps).toEqual([
-      'e876e26e-25ef-5088-93cf-2723526560f9: must be associated with at least one Fulfillment Confirmation or Evidence Role',
-    ]);
-    expect(report.valid).toBe(true);
+    expect(report.consistent).toBe(false);
+    expect(report.errors).toEqual(
+      expect.arrayContaining([
+        expect.stringContaining('履约请求必须通过引用关联履约确认'),
+      ]),
+    );
+    expect(report.valid).toBe(false);
     expect(report).not.toHaveProperty('simulationPassed');
   });
 });

@@ -38,6 +38,7 @@ import { createHypermediaNavigation } from './hypermediaRequirements.js';
 import { deriveNegativeFlows } from './deriveNegativeFlows.js';
 import { deriveHttpFlows } from './deriveHttpFlows.js';
 import { compilerFail, projectStory } from './storyCompiler.js';
+import { prefixValidation } from './prefixValidation.js';
 import { compileStoryPrefix } from './storyReadiness.js';
 import {
   acceptanceTiers,
@@ -140,6 +141,7 @@ export function projectAcceptanceTests(
   {
     includeDerivedNegative = storyId === undefined,
     readinessOnly = false,
+    isolatePrefixes = false,
     delivery,
     execution = {
       auth: DEFAULT_WORKSPACE_CONFIG.delivery.auth,
@@ -148,12 +150,13 @@ export function projectAcceptanceTests(
   }: {
     includeDerivedNegative?: boolean;
     readinessOnly?: boolean;
+    isolatePrefixes?: boolean;
     execution?: AcceptanceExecutionPolicy;
     delivery?: { network: ApiNetwork; hypermedia: readonly HypermediaLink[] };
   } = {},
 ): AcceptanceProjection {
   const validation = strictValidateDomainModel(model);
-  if (!validation.valid)
+  if (!validation.valid && !isolatePrefixes)
     throw new DomainModelValidationError(validation.issues);
   const invalidAttributes = new Map<string, string[]>();
   for (const { code, path } of validation.warnings ?? []) {
@@ -238,6 +241,9 @@ export function projectAcceptanceTests(
   );
   const graph = createDomainGraph(model);
   const review = indexStoryReview(model, graph);
+  const validatePrefixStep = isolatePrefixes
+    ? prefixValidation(graph, validation.issues)
+    : undefined;
   let runtime: FulfillmentRuntime | undefined;
   const schemas = new Map<string, Record<string, unknown> | undefined>();
   const responseSchemaOf = (entityKey: string) => {
@@ -276,12 +282,24 @@ export function projectAcceptanceTests(
         (entityId) => readRoutes.has(entityId),
         graph,
         review,
+        validatePrefixStep,
       ),
     );
   const flows = compiled.flatMap(({ flow }) => (flow ? [flow] : []));
   const domains = domainStories
     .filter(
       (story) => !storyId || story.id === storyId || required.has(story.id),
+    )
+    .filter(
+      (story) =>
+        !isolatePrefixes ||
+        !validation.issues.some(
+          ({ objectId }) =>
+            objectId === undefined ||
+            objectId === story.id ||
+            objectId === story.contextRef ||
+            graph.getEntity(objectId)?.id === story.rootEntityRef,
+        ),
     )
     .map((story) => compileDomainStory(model, story, routes, responseSchemaOf));
   const standalone = domains.filter(
@@ -355,7 +373,7 @@ export function projectAcceptanceTests(
   const business = flows.filter(
     (flow) => !standalone.some((entry) => entry.flow === flow),
   );
-  if (!readinessOnly)
+  if (!readinessOnly && validation.valid)
     flows.push(
       ...deriveNegativeFlows(
         model,
@@ -381,7 +399,7 @@ export function projectAcceptanceTests(
           )
         : []),
     );
-  if (!readinessOnly && includeDerivedNegative)
+  if (!readinessOnly && validation.valid && includeDerivedNegative)
     flows.push(
       ...deriveDomainNegativeFlows(
         model,

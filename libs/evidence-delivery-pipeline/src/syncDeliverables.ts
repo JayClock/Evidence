@@ -57,6 +57,7 @@ interface PlanOptions extends ResolveEffectiveConfigOptions {
   inputs?: Inputs;
   rulePaths?: ReadonlyMap<string, string>;
   render?: typeof renderDeliverables;
+  isolatePrefixes?: boolean;
 }
 
 export interface WorkspaceDeliverablesPlan {
@@ -124,6 +125,7 @@ export async function planWorkspaceDeliverables(
     clearAcceptance = false,
     workspaceMetadata = true,
     render = renderDeliverables,
+    isolatePrefixes,
   } = options;
   const { effectiveConfig, selection } = inputs;
   const { agentsMd } = effectiveConfig.delivery;
@@ -132,6 +134,7 @@ export async function planWorkspaceDeliverables(
       ? await render(document, {
           openapi,
           tests,
+          isolatePrefixes,
           selection,
           effectiveConfig,
           rulePaths: options.rulePaths,

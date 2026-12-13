@@ -12,7 +12,7 @@ import {
   type DeliverySyncStatus,
 } from '@evidence/desktop-contracts/delivery';
 import path from 'node:path';
-import { equalJsonData, strictValidateDomainModel } from '@evidence/schema';
+import { equalJsonData } from '@evidence/schema';
 import {
   createWorkspaceRevisionGuard,
   readWorkspaceDeliverableInputs,
@@ -89,19 +89,18 @@ export const livePreviewOf = async (
     delivery,
     () => false,
   );
-  const compiled = strictValidateDomainModel(input.document).valid
-    ? projectAcceptanceTests(
-        input.document,
-        candidate.routes,
-        undefined,
-        candidate.openapi,
-        {
-          delivery: candidate,
-          execution: { auth: delivery.auth, acceptance },
-          readinessOnly: true,
-        },
-      )
-    : undefined;
+  const compiled = projectAcceptanceTests(
+    input.document,
+    candidate.routes,
+    undefined,
+    candidate.openapi,
+    {
+      delivery: candidate,
+      execution: { auth: delivery.auth, acceptance },
+      readinessOnly: true,
+      isolatePrefixes: true,
+    },
+  );
   const outcome = await checkNativeApiSensor({
     currentDocument: input.document,
     selection,

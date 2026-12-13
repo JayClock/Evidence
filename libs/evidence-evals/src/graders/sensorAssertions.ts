@@ -47,7 +47,7 @@ export interface CaseChecks {
   assumptionReview?: boolean;
   disputePlayback?: boolean;
   variationOf?: string;
-  l1Sensors?: boolean;
+  fullSensors?: boolean;
   revisedStorySteps?: {
     storyId: string;
     stepId: string;
@@ -493,16 +493,10 @@ export function gradeSensors(
       'variationOf: expected a new short story linked to the source',
     );
   if (
-    checks.l1Sensors &&
-    !calls.some(
-      (call) =>
-        call.name === 'run_sensors' &&
-        completed(call) &&
-        object(call.rawInput) &&
-        call.rawInput.discipline === 'L1_FM_CORE',
-    )
+    checks.fullSensors &&
+    !calls.some((call) => call.name === 'run_sensors' && completed(call))
   )
-    failures.push('l1Sensors: expected the business review gate');
+    failures.push('fullSensors: expected a completed full sensor run');
   if (checks.firstStory || checks.firstJourney) {
     const known = new Set(
       [...beforeDocument.stories, ...beforeDocument.journeys].map(

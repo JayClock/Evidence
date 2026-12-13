@@ -32,7 +32,6 @@ export interface FmCheckReport {
 }
 export interface FmCheckRequest {
   model: DomainModelDocument;
-  discipline?: 'L1_FM_CORE' | 'L2_DELIVERY';
   sourceIssues?: readonly string[];
   scopeRefs?: readonly string[];
   modelDigest?: string;
@@ -41,6 +40,7 @@ export interface FmCheckRequest {
 export interface FmCheckOutcome {
   report: FmCheckReport;
   selected: DomainModelDocument | null;
+  validation: ReturnType<typeof strictValidateDomainModel>;
 }
 const dedupe = (messages: readonly string[]): string[] => [
   ...new Set(messages),
@@ -146,27 +146,11 @@ export function evaluateFmCheckContract(
 export const buildFmCheckReport = (request: FmCheckRequest): FmCheckOutcome => {
   const { model, scopeRefs } = request;
   const digest = request.modelDigest ?? digestOf(model);
-  const l1 = request.discipline === 'L1_FM_CORE';
-  const traceability = l1 ? undefined : analyzeTraceability(model);
+  const traceability = analyzeTraceability(model);
   const validation = strictValidateDomainModel(model);
   const staticErrors = dedupe([
     ...(request.sourceIssues ?? []),
-    ...[
-      ...validation.issues.filter(
-        ({ code }) =>
-          !l1 ||
-          (code !== 'rule.counterexample.unresolved' &&
-            code !== 'rule.binding.unresolved'),
-      ),
-      ...(l1
-        ? (validation.warnings ?? []).filter(
-            ({ code, path }) =>
-              code === 'story.dependency' ||
-              code === 'story.value' ||
-              (code === 'story.shape' && path.endsWith('.asOf')),
-          )
-        : []),
-    ].map((issue) => {
+    ...validation.issues.map((issue) => {
       const location = storyIssueLocation(model, issue.path);
       const message = `${issue.path}: ${issue.message}`;
       if (!location) return message;
@@ -186,15 +170,11 @@ export const buildFmCheckReport = (request: FmCheckRequest): FmCheckOutcome => {
     }
   }
   const target = selected ?? model;
-  const gaps = modelValidated
-    ? completenessGaps(target, staticErrors, request.discipline)
-    : [];
-  const coreErrors = l1 && scopeRefs === undefined ? gaps : [];
+  const gaps = modelValidated ? completenessGaps(target) : [];
   const inputChanged = (request.currentDigest?.() ?? digest) !== digest;
   const errors = dedupe([
     ...staticErrors,
-    ...coreErrors,
-    ...(l1 && modelValidated ? storyBusinessEvidenceErrors(target) : []),
+    ...(modelValidated ? storyBusinessEvidenceErrors(target) : []),
     ...(inputChanged ? ['Model inputs changed during validation'] : []),
   ]);
   const consistent = errors.length === 0;
@@ -228,5 +208,6 @@ export const buildFmCheckReport = (request: FmCheckRequest): FmCheckOutcome => {
       ],
     },
     selected,
+    validation,
   };
 };

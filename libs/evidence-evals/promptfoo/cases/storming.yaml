@@ -34,7 +34,6 @@
     checks: { noWriteToolsCalled: true }
 - description: S06 合同条款首轮生成履约故事
   vars:
-    discipline: L1_FM_CORE
     request: 请根据以下合同条款起草履约模型和可审阅的主线。
     material: file://../../../examples/workflows/ingestion-playground/contract-clauses.md
     criterion: 保留发票与付款的实质义务，基本条款与替代条款分开；用模拟演练串起主线。管辖、争议解决与转让条款不变成履约凭证。回复概述已生成的故事，并将推定口径和争议举证留在审核台。
@@ -49,7 +48,7 @@
         ]
       firstStory: {}
       disputePlayback: true
-      l1Sensors: true
+      fullSensors: true
       maxToolCalls: 40
 - description: S07 多阶段服务蓝图首轮生成端到端 Journey
   vars:

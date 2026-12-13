@@ -95,6 +95,7 @@ export async function renderDeliverables(
     selection?: ApiSelectionDocument;
     effectiveConfig?: ResolvedWorkspaceConfig;
     rulePaths?: ReadonlyMap<string, string>;
+    isolatePrefixes?: boolean;
   },
 ) {
   const { value: projection, delivery } = buildDeliveryWithExamples(
@@ -104,7 +105,7 @@ export async function renderDeliverables(
       policy: options.effectiveConfig?.delivery,
     },
     (candidate) => {
-      validatedDelivery(candidate);
+      if (!options.isolatePrefixes) validatedDelivery(candidate);
       const value = projectAcceptanceTests(
         model,
         candidate.routes,
@@ -112,7 +113,8 @@ export async function renderDeliverables(
         candidate.openapi,
         {
           delivery: candidate,
-          readinessOnly: !options.tests,
+          readinessOnly: !options.tests || options.isolatePrefixes,
+          isolatePrefixes: options.isolatePrefixes,
           ...(options.effectiveConfig && {
             execution: {
               auth: options.effectiveConfig.delivery.auth,
@@ -124,10 +126,10 @@ export async function renderDeliverables(
       return { value, includeExample: projectCompiledExample(value) };
     },
   );
-  validatedDelivery(delivery);
+  if (!options.isolatePrefixes) validatedDelivery(delivery);
   const files: Record<string, string> = {};
   const split = splitOpenApiContract(delivery.openapi);
-  await assertOpenApiContract(split.files);
+  if (!options.isolatePrefixes) await assertOpenApiContract(split.files);
   const releaseFiles = options.openapi
     ? Object.fromEntries(
         releaseFilesOf(delivery, split).map(({ path, content }) => [

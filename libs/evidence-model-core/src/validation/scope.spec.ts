@@ -1,13 +1,10 @@
 import { buildFmCheckReport, evaluateFmCheckContract } from './fmCheck.js';
 import { fileURLToPath } from 'node:url';
 import {
-  EVIDENCE_KINDS,
-  createEmptyDomainModel,
-  evidenceTimeRolesOf,
+  strictValidateDomainModel,
   isContractEntity,
-  isFulfillmentRequest,
-  canonicalTimeAttributeName,
   type EvidenceEntityAST,
+  isFulfillmentRequest,
 } from '@evidence/schema';
 
 import { readModelRoot } from '../../tests/support/modelRoot.js';
@@ -16,9 +13,6 @@ import { createProcurementModel } from '../testing/modelFixture.js';
 import {
   ScopeSelectionError,
   completenessGaps,
-  completenessFindings,
-  completenessIssues,
-  fulfillmentResults,
   referencesOf,
   selectScope,
 } from './scope.js';
@@ -186,29 +180,29 @@ describe('selectScope', () => {
       label: '回应上一轮',
     });
     if (contract.category !== 'evidence') throw new Error('Missing contract');
-    const subject = document.entities.find(({ kind }) => kind === 'thing')!;
-    document.relationships.push({
-      type: 'relationship',
-      kind: 'references',
-      id: 'relation.channel-subject',
-      sourceRef: first.id,
-      targetRef: subject.id,
-      label: '询价标的物',
-    });
+    const subjectLink = document.relationships.find(
+      ({ id }) => id === 'rel-sourcing-targets-asset',
+    )!;
+    const subject = document.entities.find(
+      ({ id }) => id === subjectLink.targetRef,
+    )!;
     const scoped = selectScope(document, [contract.contextRef!]);
     expect(scoped.entities.map(({ id }) => id)).toEqual(
       expect.arrayContaining([first.id, proposal.id, counter.id, subject.id]),
     );
-    expect(
-      completenessIssues(scoped).some((issue) =>
-        /channel entry|negotiation round/u.test(issue),
-      ),
-    ).toBe(false);
+    const channelIssues = () =>
+      strictValidateDomainModel(scoped).issues.filter(({ code }) =>
+        code.startsWith('entity.channel'),
+      );
+    expect(channelIssues()).toEqual([]);
     scoped.relationships = scoped.relationships.filter(
-      ({ id }) => id !== 'relation.channel-subject',
+      ({ id }) => id !== subjectLink.id,
     );
-    expect(completenessIssues(scoped)).toContain(
-      `${first.id}: channel entry requires a subject Thing reference or subjectMatter: service`,
+    expect(channelIssues()).toContainEqual(
+      expect.objectContaining({
+        code: 'entity.channelEntry.subject',
+        objectId: first.id,
+      }),
     );
   });
 
@@ -241,168 +235,11 @@ describe('selectScope', () => {
 });
 
 describe('completenessGaps', () => {
-  it.each([
-    ['breach_compensation', false],
-    ['breach_compensation', true],
-    ['escalation', false],
-    ['escalation', true],
-  ] as const)(
-    'retains a direct %s receipt without traversing a secondary exception edge (reversed: %s)',
-    (flowKind, reverse) => {
-      const model = createProcurementModel();
-      model.rules = [];
-      const receipt = model.entities.find(
-        ({ id }) => id === '462c8452-5d3d-53b2-a9a6-e4450c3c83f1',
-      )!;
-      model.entities.push(
-        { ...receipt, id: 'ccc27bf1-719b-5649-a106-b4000f5f7cb9' },
-        { ...receipt, id: '66b7d037-dbde-5406-afdf-83a5815ae157' },
-      );
-      const requestId = '186b3e07-8be8-5cea-ad93-f899c416d066';
-      const directlyCited = { ...link(receipt.id, requestId), flowKind };
-      const secondary = [
-        link('ccc27bf1-719b-5649-a106-b4000f5f7cb9', receipt.id),
-        {
-          ...link('66b7d037-dbde-5406-afdf-83a5815ae157', receipt.id),
-          flowKind: 'escalation' as const,
-        },
-      ];
-      model.relationships = [directlyCited, ...secondary];
-      if (reverse) model.relationships.reverse();
-      expect(
-        fulfillmentResults(model, requestId).confirmations.map(({ id }) => id),
-      ).toEqual([receipt.id, 'ccc27bf1-719b-5649-a106-b4000f5f7cb9']);
-      model.relationships = secondary;
-      expect(fulfillmentResults(model, requestId).confirmations).toEqual([]);
-    },
-  );
-
-  it('follows primary confirmation chains from rule-bound results and accepts sockets only in the request direction', () => {
-    const model = contractModel('local', 'foreign');
-    const request: EvidenceEntityAST = {
-      type: 'entity',
-      category: 'evidence',
-      kind: 'fulfillment_request',
-      id: '9c203eeb-aa55-5e88-a93f-c7e2d7c19537',
-      key: 'bill',
-      name: 'Payment Collection',
-      label: '收款',
-      contextRef: 'local',
-    };
-    const result: EvidenceEntityAST = {
-      ...request,
-      kind: 'fulfillment_confirmation',
-      id: 'receipt',
-    };
-    model.entities.push(
-      request,
-      result,
-      { ...result, id: 'posting' },
-      { ...result, id: 'external', contextRef: 'foreign' },
-    );
-    model.relationships.push(
-      link('local.socket', request.id),
-      link(request.id, 'foreign.socket'),
-      { ...link(request.id, 'local.socket'), flowKind: 'escalation' },
-      link('posting', 'receipt'),
-      link('receipt', 'posting'),
-      link('external', 'posting'),
-    );
-    expect(fulfillmentResults(model, request.id)).toEqual({
-      confirmations: [],
-      roles: [],
-    });
-    model.relationships.push({
-      ...link(request.id, 'local.socket'),
-      flowKind: 'primary',
-    });
-    model.rules.push({
-      type: 'rule',
-      kind: 'completion',
-      trigger: {
-        event: 'on_emit',
-        subjectRef: 'receipt',
-        requestRef: request.id,
-      },
-      id: 'rule.post',
-      label: '到账',
-      description: '核对到账',
-      contextRef: 'local',
-      bindings: {
-        bill: { ref: '9c203eeb-aa55-5e88-a93f-c7e2d7c19537' },
-        receipt: { ref: 'receipt' },
-      },
-      expression: 'bill != null && receipt != null',
-      resultType: 'bool',
-    });
-    expect(fulfillmentResults(model, request.id)).toMatchObject({
-      confirmations: [{ id: 'posting' }, { id: 'receipt' }],
-      roles: [{ id: 'local.socket' }],
-    });
-    expect(
-      completenessFindings(model)
-        .filter(({ message }) => message.includes('must be associated'))
-        .map(({ entityRef }) => entityRef),
-    ).toEqual(['external']);
-    model.rules = [];
-    expect(
-      completenessFindings(model).some(
-        ({ entityRef, message }) =>
-          entityRef === request.id && message.includes('must be associated'),
-      ),
-    ).toBe(false);
-  });
-
-  it.each(EVIDENCE_KINDS)(
-    'requires each canonical time before handing off %s',
-    (kind) => {
-      const model = createEmptyDomainModel();
-      const entity: EvidenceEntityAST = {
-        type: 'entity',
-        category: 'evidence',
-        kind,
-        id: 'c9cfedf7-fbe5-5670-a2c7-5055f660708e',
-        key: 'evidence.test',
-        name: 'Test',
-        label: '测试',
-        attributes: [],
-      };
-      model.entities.push(entity);
-      const timeFindings = () =>
-        completenessFindings(model).filter(({ message }) =>
-          message.includes('business time role'),
-        );
-      for (const timeRole of evidenceTimeRolesOf(entity)) {
-        const name = canonicalTimeAttributeName(kind, timeRole)!;
-        expect(timeFindings()).toContainEqual({
-          entityRef: entity.id,
-          message: expect.stringContaining(name),
-        });
-        entity.attributes!.push({
-          name,
-          timeRole,
-          label: name,
-          meaning: name,
-          required: true,
-          keyData: true,
-          valueType: 'timestamp',
-        });
-      }
-      expect(timeFindings()).toEqual([]);
-      if (kind === 'fulfillment_request')
-        expect(completenessIssues(model)).toContainEqual(
-          expect.stringContaining(
-            'at least one Fulfillment Confirmation or Evidence Role',
-          ),
-        );
-    },
-  );
-
   it('reports nothing for the golden fixture', async () => {
     const { document } = await load('valid-traceable-subscription');
 
-    expect(completenessIssues(document)).toEqual([]);
-    expect(completenessGaps(document, [])).toEqual([]);
+    expect(strictValidateDomainModel(document).issues).toEqual([]);
+    expect(completenessGaps(document)).toEqual([]);
   });
 
   it('reports a Contract Context without its primary Fulfillment', async () => {
@@ -416,7 +253,7 @@ describe('completenessGaps', () => {
       ),
     };
 
-    expect(completenessGaps(withoutRequests, [])).toEqual(
+    expect(completenessGaps(withoutRequests)).toEqual(
       expect.arrayContaining([
         expect.stringContaining('requires its primary Fulfillment Request'),
       ]),
@@ -437,7 +274,7 @@ describe('completenessGaps', () => {
         }
       }
 
-      expect(completenessGaps(document, [])).toEqual([]);
+      expect(completenessGaps(document)).toEqual([]);
     },
   );
 });

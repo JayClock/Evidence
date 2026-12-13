@@ -147,7 +147,6 @@
 - description: C10 一轮落实两条单据字段批注并同步旁白
   vars:
     example: commodity-rfp
-    discipline: L1_FM_CORE
     request: 请用 get_canvas_focus_context 读取已提交的故事批注，本轮统一修订并核对旁白和模拟数据。
     storyReviewFocus:
       flowId: direct-order

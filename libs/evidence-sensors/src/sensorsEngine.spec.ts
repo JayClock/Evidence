@@ -39,16 +39,20 @@ describe('createSensorsEngine', () => {
     const { document } = await readModelRoot(goldenModel);
     const route = buildSelectedDelivery(document).routes.find(
       (route) =>
-        route.method === 'POST' && route.fields.some((field) => field.required),
+        route.method === 'POST' &&
+        route.fields.some(
+          (field) => field.required && field.valueType !== 'timestamp',
+        ),
     )!;
-    const field = route.fields.find((field) => field.required)!;
+    const field = route.fields.find(
+      (field) => field.required && field.valueType !== 'timestamp',
+    )!;
     const baseline = structuredClone(document);
     const entity = baseline.entities.find(
       (entity) => entity.id === route.entityRef,
     )!;
-    entity.attributes = entity.attributes!.filter(
-      (attribute) => attribute.name !== field.name,
-    );
+    entity.attributes!.find(({ name }) => name === field.name)!.required =
+      false;
     const root = mkdtempSync(path.join(tmpdir(), 'selected-api-gate-'));
     onTestFinished(() => rmSync(root, { recursive: true, force: true }));
     const modelRoot = path.join(root, '.evidence/model');

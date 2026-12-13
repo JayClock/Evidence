@@ -169,7 +169,6 @@ export type McpDiagnosticRequest =
       method: 'run_sensors';
       scope?: string;
       includeKeyDataDetails?: boolean;
-      discipline?: 'L1_FM_CORE' | 'L2_DELIVERY';
     }
   | {
       method: 'get_api_diff';

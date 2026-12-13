@@ -181,7 +181,7 @@ export const buildStoryDocument = (
     if (origin === 'referenced') return businessDate(value) ?? value;
     return businessTextValue(
       value,
-      attribute ?? { name },
+      attribute ?? { name, valueType: 'dynamic' },
       graph,
       referenceLabel,
     );

@@ -65,7 +65,15 @@ export function projectModelStories(
     readiness?: readonly FlowReadinessInput[];
   } = {},
 ) {
-  const { report } = buildFmCheckReport({ model });
+  const { report, validation } = buildFmCheckReport({ model });
+  const storyFindings = {
+    gaps: [
+      ...report.gaps,
+      ...validation.issues.flatMap(({ objectId, message }) =>
+        objectId ? [`${objectId}: ${message}`] : [],
+      ),
+    ],
+  };
   if (strict && report.errors.length) throw new Error(report.errors.join('\n'));
   const byStory = new Map(readiness.map((item) => [item.storyId, item]));
   const review =
@@ -77,7 +85,7 @@ export function projectModelStories(
     ({ entityRef }) => entityRef,
   );
   const flows = [
-    ...resolveStoryTraces(model, report).map((flow) => {
+    ...resolveStoryTraces(model, storyFindings).map((flow) => {
       const compiled = byStory.get(flow.flowId);
       const gapSlots = flow.steps
         .flatMap((step) => {
@@ -198,7 +206,7 @@ export function projectModelStories(
         gapSlots,
       };
     }),
-    ...synthesizeStructuralFlows(model, report),
+    ...synthesizeStructuralFlows(model, storyFindings),
   ].filter(
     ({ flowId }) => targetFlowId === undefined || flowId === targetFlowId,
   );

@@ -1,8 +1,4 @@
-import {
-  equalJsonData,
-  strictValidateDomainModel,
-  type DomainModelDocument,
-} from '@evidence/schema';
+import { equalJsonData, type DomainModelDocument } from '@evidence/schema';
 import {
   modelDigestOf,
   readDeliverySelection,
@@ -122,7 +118,7 @@ export async function syncWorkspacePipeline({
   let hasReadyPrefix = false;
   const planned = Promise.resolve().then(() => {
     let includeExample: Parameters<typeof buildDelivery>[3] = () => false;
-    if (hasStories && strictValidateDomainModel(document).valid) {
+    if (hasStories) {
       const snapshot = buildDelivery(
         document,
         selection,
@@ -138,6 +134,7 @@ export async function syncWorkspacePipeline({
           delivery: snapshot,
           execution: { auth: delivery.auth, acceptance },
           readinessOnly: true,
+          isolatePrefixes: true,
         },
       );
       hasReadyPrefix = result.flows.length > 0;
@@ -176,14 +173,8 @@ export async function syncWorkspacePipeline({
     try {
       const projection = await planned;
       if (!(await guard())) return;
-      const structuralGapsOnly = projection.issues.every(
-        ({ severity, code }) =>
-          severity !== 'error' || code === 'FM_INCOMPLETE',
-      );
-      if (
-        projection.status === 'blocked' &&
-        (!hasReadyPrefix || !structuralGapsOnly)
-      ) {
+      const partial = projection.status === 'blocked';
+      if (partial && !hasReadyPrefix) {
         const workflows = await planWorkspaceDeliverables(workspace, document, {
           inputs,
           openapi: false,
@@ -205,8 +196,9 @@ export async function syncWorkspacePipeline({
       }
       deliverables = await planWorkspaceDeliverables(workspace, document, {
         inputs,
-        openapi: true,
+        openapi: !partial,
         tests: hasStories,
+        isolatePrefixes: partial,
         clearAcceptance: true,
         workspaceMetadata: false,
         rulePaths,

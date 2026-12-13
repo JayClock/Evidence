@@ -14,7 +14,7 @@ import { runNativeSensors } from './native/nativeSensors.js';
  * The sensor engine.
  *
  * One implementation, in-process: every check reads the model tree once and
- * decides from that read using the requested review or delivery discipline.
+ * runs every check from that read.
  */
 
 export interface SensorsEngineOptions {
@@ -25,7 +25,6 @@ export interface SensorsEngineOptions {
 export interface RunSensorsInput {
   document?: DomainModelDocument;
   baseDocument?: DomainModelDocument;
-  discipline?: 'L1_FM_CORE' | 'L2_DELIVERY';
   apiMode?: 'draft' | 'release';
   /** Absolute path of `.evidence/model`. */
   modelRoot: string;

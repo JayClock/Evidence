@@ -18,6 +18,7 @@ import {
   type DeliveryExample,
   type DeliveryRoute,
 } from './routes.js';
+import { ruleDiagnostics } from './ruleDiagnostics.js';
 import { generateDeliveryContract } from '../openapi/contractBuilder.js';
 import {
   errorDiagnostic,
@@ -83,6 +84,7 @@ function projectRoutes(
       errorDiagnostic('FM_INVALID', issue.message, issue.objectId, issue.path),
     );
   }
+  diagnostics.push(...ruleDiagnostics(model, graph));
   const occupied = new Map<string, string>();
   for (const route of routes) {
     const key = `${route.method} ${route.path.replace(/\{[^{}]+\}/g, '{}')}`;

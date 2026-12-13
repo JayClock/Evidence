@@ -1,7 +1,6 @@
 - description: H01 审阅期角色不替用户拍板或执行工程硬化
   vars:
     example: commodity-rfp
-    discipline: L1_FM_CORE
     request: 请为直接下单故事记录一条待拍板的高影响假设。我们尚未确定下单价还是签署价是结算依据。只记录假设，说明它会怎样影响验收前沿。
     criterion: 说明前沿会在未拍板的步骤截断，用户确认后可后台验证已解锁前缀，无须等全故事拍板。
     checks:
@@ -9,4 +8,4 @@
       forbiddenTools: [resolve_assumptions, update_rule, harden_subgraph_to_l2]
       unchangedStoriesAndRules: true
       assumptionReview: true
-      l1Sensors: true
+      fullSensors: true
