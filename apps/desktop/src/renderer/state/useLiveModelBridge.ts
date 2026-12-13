@@ -34,6 +34,7 @@ export const useLiveModelBridge = (
     let current = 0;
     let active = true;
     let running = false;
+    let atomicReview = false;
     let fault: string | null = null;
     let sendError: string | null = null;
     let publication: Promise<void>;
@@ -66,39 +67,44 @@ export const useLiveModelBridge = (
           }
         });
     };
-    const receive = ({
-      rootPath: root,
-      editorId: id,
-      transaction: tx,
-    }: PatchCommittedPayload) => {
-      if (!active || root !== rootPath || id !== editorId || fault) return;
-      if (tx.revision <= current) return; // Already replayed, or from an obsolete revision.
-      pending.set(tx.revision, tx);
-      if (!running) settle();
+    const enqueue = (tx: PatchTransaction) => {
+      if (tx.revision > current) pending.set(tx.revision, tx);
     };
-    const settle = () => {
+    const failSequence = () => {
+      fault = '补丁事务序列不完整，请重新打开项目。';
+      setError(fault);
+    };
+    const drainReady = (atomic = false) => {
       if (!active || fault || !pending.size) return;
-      const transactions = [...pending.values()].sort(
-        (left, right) => left.revision - right.revision,
-      );
-      try {
-        let revision = current;
-        for (const next of transactions) {
-          if (
-            next.baseRevision !== revision ||
-            next.revision !== revision + 1 ||
-            next.turnId !== transactions[0].turnId
-          )
-            throw new Error('补丁事务序列不完整，请重新打开项目。');
-          revision = next.revision;
+      const first = pending.get(current + 1);
+      if (!first) return;
+      const transactions: PatchTransaction[] = [];
+      let revision = current;
+      for (
+        let next: PatchTransaction | undefined = first;
+        next;
+        next = pending.get(revision + 1)
+      ) {
+        if (
+          next.baseRevision !== revision ||
+          next.revision !== revision + 1 ||
+          next.turnId !== first.turnId
+        ) {
+          failSequence();
+          return;
         }
+        transactions.push(next);
+        revision = next.revision;
+      }
+      if (atomic && transactions.length !== pending.size) return;
+      try {
         replaying = true;
         session.applyCommittedTurn(transactions, {
-          turnId: transactions[0].turnId,
-          focusNodeId: transactions[0].focusNodeId,
+          turnId: first.turnId,
+          focusNodeId: first.focusNodeId,
         });
         current = revision;
-        pending.clear();
+        for (const tx of transactions) pending.delete(tx.revision);
         setRevision(current);
       } catch (cause) {
         fault =
@@ -107,6 +113,22 @@ export const useLiveModelBridge = (
       } finally {
         replaying = false;
       }
+    };
+    const settleRemaining = () => {
+      drainReady(atomicReview);
+      if (active && !fault && pending.size) failSequence();
+    };
+    const receive = ({
+      rootPath: root,
+      editorId: id,
+      transaction: tx,
+    }: PatchCommittedPayload) => {
+      if (!active || root !== rootPath || id !== editorId || fault) return;
+      // Review writes are only authoritative in the settled prompt response.
+      if (atomicReview) return;
+      enqueue(tx);
+      drainReady();
+      if (!running) settleRemaining();
     };
     const unsubscribe = session.subscribe((event) => {
       if (event.type !== 'document-changed') return;
@@ -117,6 +139,7 @@ export const useLiveModelBridge = (
     publish();
     const withWriteLock = async <T>(
       run: () => Promise<T>,
+      atomic = false,
     ): Promise<T | { success: false; error: string }> => {
       if (running || fault || session.isDocumentLocked())
         return {
@@ -124,22 +147,21 @@ export const useLiveModelBridge = (
           error: fault ?? '当前模型正在编辑或重新加载。',
         };
       running = true;
+      atomicReview = atomic;
       const unlock = session.lockDocument();
+      let result: T;
       try {
         await publication;
         if (!active) return { success: false, error: '项目已切换。' };
         if (sendError) return { success: false, error: sendError };
-        return await run();
+        result = await run();
       } finally {
-        settle();
+        settleRemaining();
+        atomicReview = false;
         unlock();
         running = false;
       }
-    };
-    const replay = (transactions: readonly PatchTransaction[]) => {
-      for (const transaction of transactions)
-        receive({ rootPath, editorId, transaction });
-      settle();
+      return fault ? { success: false, error: fault } : result;
     };
     connection.current = {
       getRevision: () => current,
@@ -151,20 +173,23 @@ export const useLiveModelBridge = (
             revision: current,
             ticket,
           });
-          replay(result.transaction ? [result.transaction] : []);
-          return fault ? { success: false, error: fault } : result;
+          if (result.transaction) enqueue(result.transaction);
+          return result;
         }),
-      prompt: (input, isCancelled) =>
-        withWriteLock(async (): Promise<AgentPromptResult> => {
+      prompt: (input, isCancelled) => {
+        const atomic =
+          input.focus?.kind === 'canvas' && !!input.focus.reviewRequest;
+        return withWriteLock(async (): Promise<AgentPromptResult> => {
           if (isCancelled?.()) return { success: false, error: '访谈已取消。' };
           const result = await api.prompt({
             ...input,
             editorId,
             revision: current,
           });
-          replay(result.transactions ?? []);
-          return fault ? { success: false, error: fault } : result;
-        }),
+          if (!atomic || result.success) result.transactions?.forEach(enqueue);
+          return result;
+        }, atomic);
+      },
     };
     return () => {
       active = false;

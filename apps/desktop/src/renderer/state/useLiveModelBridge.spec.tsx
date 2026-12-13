@@ -5,9 +5,40 @@ import { createModelSession } from '@evidence/model-session';
 import {
   commandPatch,
   installDesktopApi,
+  projectSummary,
 } from '@evidence/desktop-testing/desktopApi';
 import { createDesktopFixture } from '@evidence/desktop-testing';
+import { useEditorSession } from './useEditorSession';
 import { useLiveModelBridge } from './useLiveModelBridge';
+
+vi.mock('./useGraphLayout', () => ({
+  useGraphLayout: () => ({ layout: {}, layoutError: null }),
+}));
+
+function pendingPrompt() {
+  let resolve!: (result: AgentPromptResult) => void;
+  const promise = new Promise<AgentPromptResult>((finish) => {
+    resolve = finish;
+  });
+  return { promise, resolve };
+}
+
+function renameRemotely(
+  api: ReturnType<typeof installDesktopApi>,
+  label: string,
+  turnId: string,
+) {
+  const live = api.agentMock.liveModel();
+  if (!live) throw new Error('Expected a live model');
+  return api.agentMock.commitPatch(
+    commandPatch(live.document, {
+      operator: 'rename_entity',
+      input: { entityId: live.document.entities[0].id, label },
+    }),
+    undefined,
+    turnId,
+  );
+}
 
 it('publishes each document transition immediately, not selection changes, and keeps the baseline', async () => {
   const api = installDesktopApi();
@@ -136,6 +167,144 @@ it('replays missed commits once and keeps agent history as one auto-applied turn
   expect(session.getDocument().entities[0].label).toBe('agent 2');
   expect(api.agentMock.liveModel()?.document).toEqual(session.getDocument());
 });
+
+it('updates and queues the editor document mid-prompt in revision order, retaining one undo on cancellation', async () => {
+  const api = installDesktopApi();
+  const publish = api.agentMock.emitPatch;
+  const base = createDesktopFixture();
+  const session = createModelSession({ document: base });
+  const project = projectSummary();
+  const turnId = crypto.randomUUID();
+  const { promise, resolve } = pendingPrompt();
+  const prompt = vi.fn(() => promise);
+  api.agent.prompt = prompt;
+  const { result } = renderHook(() => ({
+    editor: useEditorSession(project, session, 'editor'),
+    bridge: useLiveModelBridge(project.rootPath, session, base),
+  }));
+  let completion!: Promise<AgentPromptResult>;
+  await act(async () => {
+    completion = result.current.bridge.prompt({
+      rootPath: project.rootPath,
+      text: '起草业务模型',
+      turnId,
+    });
+  });
+  expect(prompt).toHaveBeenCalledOnce();
+  const commit = (label: string) => renameRemotely(api, label, turnId);
+  api.agentMock.emitPatch = () => undefined;
+  const first = commit('第一版');
+  const second = commit('第二版');
+  api.agentMock.emitPatch = publish;
+
+  act(() => publish(second));
+  expect(result.current.bridge.error).toBeNull();
+  expect(result.current.editor.state.document).toBe(base);
+  expect(api.calls.persistence).toHaveLength(0);
+  await act(async () => publish(first));
+  expect(result.current.bridge.revision).toBe(3);
+  expect(result.current.editor.state.document.entities[0].label).toBe('第二版');
+  expect(api.calls.persistence[0]?.document).toBe(session.getDocument());
+  await act(async () => {
+    commit('第三版');
+  });
+  expect(result.current.editor.state.document.entities[0].label).toBe('第三版');
+  expect(api.calls.persistence.map(({ revision }) => revision)).toEqual([1, 2]);
+  expect(api.calls.modelChanged).toHaveLength(1);
+  expect(session.isDocumentLocked()).toBe(true);
+
+  await act(async () => {
+    resolve({ success: false, error: '访谈已取消。' });
+    expect(await completion).toMatchObject({ success: false });
+  });
+  expect(session.getDocument().entities[0].label).toBe('第三版');
+  expect(session.getCheckpoints()).toMatchObject([{ turnId }]);
+  expect(session.getCheckpoints()[0]?.transactions).toHaveLength(3);
+  await act(async () => {
+    expect(session.undo()).toBe(true);
+  });
+  expect(result.current.editor.state.document).toBe(base);
+  expect(api.calls.persistence.at(-1)?.document).toBe(base);
+});
+
+it('reports a revision gap only when the prompt settles without the missing patch', async () => {
+  const api = installDesktopApi();
+  const base = createDesktopFixture();
+  const session = createModelSession({ document: base });
+  const { promise, resolve } = pendingPrompt();
+  const { result } = renderHook(() =>
+    useLiveModelBridge('/model', session, base),
+  );
+  const turnId = crypto.randomUUID();
+  const publish = api.agentMock.emitPatch;
+  api.agent.prompt = () => {
+    api.agentMock.emitPatch = () => undefined;
+    renameRemotely(api, '未收到的修改', turnId);
+    api.agentMock.emitPatch = publish;
+    renameRemotely(api, '不连续的修改', turnId);
+    return promise;
+  };
+  let completion!: Promise<AgentPromptResult>;
+  await act(async () => {
+    completion = result.current.prompt({
+      rootPath: '/model',
+      text: '起草',
+      turnId,
+    });
+  });
+  expect(result.current.error).toBeNull();
+  expect(session.getDocument()).toBe(base);
+  await act(async () => {
+    resolve({ success: true });
+    expect(await completion).toEqual({
+      success: false,
+      error: '补丁事务序列不完整，请重新打开项目。',
+    });
+  });
+  expect(result.current.error).toContain('补丁事务序列不完整');
+  expect(session.getDocument()).toBe(base);
+});
+
+it.each([true, false])(
+  'only applies review writes after a successful settlement (%s)',
+  async (success) => {
+    const api = installDesktopApi();
+    const base = createDesktopFixture();
+    const session = createModelSession({ document: base });
+    const project = projectSummary();
+    const { promise, resolve } = pendingPrompt();
+    api.agent.prompt = () => promise;
+    const { result } = renderHook(() => ({
+      editor: useEditorSession(project, session, 'editor'),
+      bridge: useLiveModelBridge(project.rootPath, session, base),
+    }));
+    let completion!: Promise<AgentPromptResult>;
+    await act(async () => {
+      completion = result.current.bridge.prompt({
+        rootPath: project.rootPath,
+        text: '处理争议',
+        focus: { kind: 'canvas', reviewRequest: { kind: 'dispute' } },
+      });
+    });
+    const write = (label: string) =>
+      renameRemotely(api, label, 'review-turn').transaction;
+    const transactions = [write('暂存'), write('审阅结论')];
+    expect(result.current.editor.state.document).toBe(base);
+    expect(api.calls.persistence).toHaveLength(0);
+    await act(async () => {
+      resolve(
+        success ? { success, transactions } : { success, error: '已回滚' },
+      );
+      expect(await completion).toMatchObject({ success });
+    });
+    expect(result.current.editor.state.document.entities[0].label).toBe(
+      success ? '审阅结论' : base.entities[0].label,
+    );
+    expect(api.calls.persistence).toHaveLength(success ? 1 : 0);
+    expect(session.getCheckpoints()).toHaveLength(success ? 1 : 0);
+    expect(api.calls.modelChanged).toHaveLength(1);
+  },
+);
 
 it('reports checkpoint rollback and an immediate overwrite of an applied agent field', async () => {
   const api = installDesktopApi();

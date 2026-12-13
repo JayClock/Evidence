@@ -452,13 +452,13 @@ describe('Editor modeling and patch review', () => {
     const submit = api.agent.prompt;
     api.agent.prompt = async (input) => {
       const result = await submit(input);
-      api.agentMock.commitPatch(
+      const { transaction } = api.agentMock.commitPatch(
         commandPatch(model, {
           operator: 'upsert_dispute_playbacks',
           input: { disputes: [dispute] },
         }),
       );
-      return result;
+      return { ...result, transactions: [transaction] };
     };
     render(<EditorScreen rootPath="/models/procurement" />);
     const stage = within(
@@ -801,10 +801,10 @@ describe('Editor modeling and patch review', () => {
         .getAllByRole('button', { expanded: false })
         .filter((button) => button.hasAttribute('data-story-step-toggle')),
     ).toHaveLength(root.steps.length - 1);
-    expect(api.calls.persistence).toHaveLength(1);
+    expect(api.calls.persistence).toHaveLength(2);
   });
 
-  it('applies multiple writes as a single checkpoint after the turn settles', async () => {
+  it('persists writes during the turn and keeps one checkpoint for undo', async () => {
     const api = readyProject();
     let finish!: () => void;
     const turnSettled = new Promise<void>((resolve) => {
@@ -846,15 +846,22 @@ describe('Editor modeling and patch review', () => {
         '最终名称',
       ),
     );
-    expect(screen.queryByRole('region', { name: '本轮模型修改' })).toBeNull();
-    expect(api.calls.persistence).toHaveLength(0);
+    const checkpoint = screen.getByRole('region', { name: '本轮模型修改' });
+    expect(
+      within(checkpoint).getByRole('button', { name: '撤回本轮' }),
+    ).toBeDisabled();
+    expect(
+      api.calls.persistence.map(({ document }) => document.manifest.name),
+    ).toEqual(['第一次修改', '最终名称']);
     finish();
     expect(await screen.findByText('已修改模型名称。')).toBeVisible();
-    expect(
-      await screen.findByRole('button', { name: '撤回本轮' }),
-    ).toBeEnabled();
-    expect(api.calls.persistence).toHaveLength(1);
-    expect(api.calls.persistence[0].document.manifest.name).toBe('最终名称');
+    const undo = await screen.findByRole('button', { name: '撤回本轮' });
+    expect(undo).toBeEnabled();
+    expect(api.calls.persistence).toHaveLength(2);
+    fireEvent.click(undo);
+    expect(api.calls.persistence.at(-1)?.document.manifest.name).toBe(
+      createDesktopFixture().manifest.name,
+    );
   });
 
   it('submits directly from the populated canvas and streams a global reply above the same input', async () => {
@@ -1453,9 +1460,11 @@ describe('Editor modeling and patch review', () => {
       );
     };
     const thread = await send('修订两个对象');
-    await waitFor(() => expect(api.calls.persistence).toHaveLength(1));
+    expect(await thread.findByText('回复：修订两个对象')).toBeVisible();
+    expect(api.calls.persistence).toHaveLength(2);
     await send('修订连线');
-    await waitFor(() => expect(api.calls.persistence).toHaveLength(2));
+    expect(await thread.findByText('回复：修订连线')).toBeVisible();
+    expect(api.calls.persistence).toHaveLength(3);
     await send('核对无误');
 
     const message = async (text: string) => {

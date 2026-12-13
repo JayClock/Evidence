@@ -398,21 +398,19 @@ describe('direct manipulation in the desktop editor', () => {
       );
     });
     const updated = api.agentMock.liveModel()!.document;
-    expect(screen.queryByRole('region', { name: '本轮模型修改' })).toBeNull();
-    expect(api.calls.persistence).toHaveLength(0);
+    const summaryBar = screen.getByRole('region', { name: '本轮模型修改' });
+    const undo = within(summaryBar).getByRole('button', { name: '撤回本轮' });
+    expect(undo).toBeDisabled();
+    expect(api.calls.persistence).toHaveLength(3);
+    expect(api.calls.persistence.at(-1)?.document).toEqual(updated);
     expect(viewport?.querySelector('[data-chain-status]')).toBeNull();
     await act(async () => finish());
-    const summaryBar = await screen.findByRole('region', {
-      name: '本轮模型修改',
-    });
     expect(within(summaryBar).getByText('技术变更明细')).toBeVisible();
-    expect(api.calls.persistence).toHaveLength(1);
-    expect(api.calls.persistence[0]?.document).toEqual(updated);
-    fireEvent.click(
-      within(summaryBar).getByRole('button', { name: '撤回本轮' }),
-    );
+    expect(api.calls.persistence).toHaveLength(3);
+    expect(undo).toBeEnabled();
+    fireEvent.click(undo);
     expect(api.agentMock.liveModel()?.document).toEqual(document);
-    expect(api.calls.persistence).toHaveLength(2);
+    expect(api.calls.persistence).toHaveLength(4);
     fireEvent.click(proposal);
     fireEvent.click(focusChip);
     expect(api.agentMock.canvasContexts.at(-1)?.selection).toMatchObject({

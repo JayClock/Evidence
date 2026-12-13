@@ -572,6 +572,40 @@ describe('ACP editor runtime', () => {
     runtime.dispose();
   });
 
+  it('rolls back unfinished review writes without publishing live patches', async () => {
+    const { runtime, fake, token, patches } = setup({
+      resolveLaunchSpec: async () => externalLaunch,
+    });
+    const committed: PatchTransaction[] = [];
+    try {
+      fake.prompt.mockImplementation(async () => {
+        expect(await runtime.requestSessionPatch(patch, token())).toMatchObject(
+          {
+            success: true,
+            revision: 2,
+          },
+        );
+        expect(patches).toHaveLength(0);
+      });
+      await expect(
+        runtime.prompt(
+          '核对待审阅争议',
+          { kind: 'canvas', reviewRequest: { kind: 'dispute' } },
+          1,
+          committed,
+        ),
+      ).rejects.toThrow('本轮未完成所选的审阅修改');
+      expect(committed).toHaveLength(0);
+      expect(patches).toHaveLength(0);
+      expect(runtime.commitMcpPatch(patch, 1)).toMatchObject({
+        success: true,
+        transaction: { baseRevision: 1, revision: 2 },
+      });
+    } finally {
+      runtime.dispose();
+    }
+  });
+
   it('stages only rehearsal fields on existing steps in the requested prefix', async () => {
     const { runtime, fake, sessions, token, patches } = setup({
       resolveLaunchSpec: async () => externalLaunch,
