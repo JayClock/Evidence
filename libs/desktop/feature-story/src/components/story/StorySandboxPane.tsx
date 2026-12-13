@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, type RefObject } from 'react';
+import { useId, type RefObject } from 'react';
 import { Button, cn } from '@evidence/desktop-ui-kit';
 import type { WhatIfFocus } from '@evidence/desktop-contracts/agentIpc';
 import type { StoryPlaybackController } from '../../state/useStoryPlayback';
@@ -27,44 +27,15 @@ export const StorySandboxPane = ({
     activeEvaluation,
     modeledOutcomes,
   } = playback;
-  const sequence = step?.sequence;
   const headingId = useId();
-  const jumpTarget = useRef<number | undefined>(undefined);
-  useEffect(() => {
-    if (jumpTarget.current === undefined || jumpTarget.current !== sequence)
-      return;
-    jumpTarget.current = undefined;
-    headingRef.current?.focus();
-  }, [headingRef, sequence]);
   if (!capability || !step) return null;
   const availableForks = playback.forksByStep?.get(step.sequence) ?? [];
-  const target = capability.status === 'not_applicable' && capability.target;
-  const jumpOnly =
+  if (
     capability.status === 'not_applicable' &&
     !modeledOutcomes.length &&
-    !availableForks.length;
-  const setFocusTarget = (node: HTMLElement | null) => {
-    headingRef.current = node;
-  };
-  const jump = target && (
-    <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-surface px-3 py-2">
-      <span>想推演对应履约的异常？</span>
-      <Button
-        type="button"
-        size="xs"
-        variant="ghost"
-        className="h-auto max-w-full wrap-anywhere whitespace-normal"
-        ref={jumpOnly ? setFocusTarget : undefined}
-        onClick={() => {
-          jumpTarget.current = target.sequence;
-          playback.jumpToStep(target.sequence);
-        }}
-      >
-        前往《{target.entityLabel}》
-      </Button>
-    </div>
-  );
-  if (jumpOnly) return jump || null;
+    !availableForks.length
+  )
+    return null;
   return (
     <section
       aria-labelledby={headingId}
@@ -79,10 +50,10 @@ export const StorySandboxPane = ({
         <h3
           id={headingId}
           tabIndex={-1}
-          ref={setFocusTarget}
+          ref={headingRef}
           className="font-semibold"
         >
-          如果这一步没按约定发生？
+          如果这一步出现违约或超时？
         </h3>
         {activeEvaluation && (
           <Button
@@ -98,7 +69,6 @@ export const StorySandboxPane = ({
           </Button>
         )}
       </div>
-      {jump}
       <WhatIfSection
         playback={playback}
         capability={capability}

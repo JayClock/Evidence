@@ -255,7 +255,7 @@ export function ChainStepDrawer({
     progress && `已就绪 ${progress.compiledCount} / ${progress.totalCount} 步`;
   const status =
     readinessKind === 'structural_only'
-      ? '结构走查 · 尚无验收故事'
+      ? '自动推导流程 · 尚无验收故事'
       : readinessKind === 'uncompiled_story'
         ? (prefixLabel ?? '尚无可执行验收前缀')
         : readinessKind === 'beyond_frontier' && atOrBeyondFrontier

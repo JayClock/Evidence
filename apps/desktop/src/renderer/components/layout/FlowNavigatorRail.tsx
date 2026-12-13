@@ -125,7 +125,7 @@ function FlowPlaybackDetails({
     <>
       {flow.preconditions.length > 0 && (
         <section className="mx-2 my-2 border-l border-border pl-2 text-xs text-muted-foreground">
-          <h3 className="font-semibold">既定领域前提</h3>
+          <h3 className="font-semibold">前置条件</h3>
           <ul className="list-disc space-y-0.5 pl-4">
             {flow.preconditions.map(({ ref, label, detail }) => (
               <li key={ref} className="break-words">
@@ -217,7 +217,7 @@ function FlowSteps({
                 <span className="flex flex-wrap items-center gap-1 empty:hidden">
                   {flow.stepParticipants.get(step.sequence)?.roleifyEdgeIds
                     .length ? (
-                    <Badge variant="outline">跨合同变化点</Badge>
+                    <Badge variant="outline">跨流程衔接</Badge>
                   ) : null}
                   {stage ? (
                     <IncrementalHardeningBadge status={stage} />
@@ -827,8 +827,8 @@ export function FlowNavigatorRail({
                 variant="ghost"
                 size="xs"
                 className="size-6 p-0 aria-pressed:bg-accent aria-pressed:text-primary"
-                aria-label="仅未齐备"
-                title="仅未齐备"
+                aria-label="仅未就绪"
+                title="仅未就绪"
                 aria-pressed={onlyUnready}
                 onClick={() => {
                   setOnlyUnready((value) => !value);

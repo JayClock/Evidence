@@ -279,7 +279,7 @@ describe('FlowNavigatorRail', () => {
     ).toBeVisible();
     expect(screen.queryByRole('searchbox')).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: '筛选流程' }));
-    const unready = screen.getByRole('button', { name: '仅未齐备' });
+    const unready = screen.getByRole('button', { name: '仅未就绪' });
     fireEvent.click(unready);
     expect(unready).toHaveAttribute('aria-pressed', 'true');
     expect(screen.getAllByRole('treeitem')).toHaveLength(2);

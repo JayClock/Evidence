@@ -143,7 +143,7 @@ it('offers history shortcuts, breadcrumbs and a searchable journey switcher', ()
     switcher
       .getAllByRole('region')
       .map((group) => group.getAttribute('aria-label')),
-  ).toEqual(['端到端旅程', '原子短故事']);
+  ).toEqual(['端到端旅程', '业务故事']);
   expect(
     switcher.getByRole('button', { name: /采购验收.*2 幕/ }),
   ).toHaveAttribute('aria-current', 'true');
@@ -156,7 +156,7 @@ it('offers history shortcuts, breadcrumbs and a searchable journey switcher', ()
     target: { value: 'checkout' },
   });
   expect(screen.queryByRole('button', { name: '付款' })).toBeNull();
-  expect(switcher.queryByRole('region', { name: '原子短故事' })).toBeNull();
+  expect(switcher.queryByRole('region', { name: '业务故事' })).toBeNull();
   fireEvent.click(switcher.getByRole('button', { name: /采购验收.*2 幕/ }));
   expect(selectFlow).toHaveBeenCalledWith('checkout');
 });

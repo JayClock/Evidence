@@ -150,14 +150,14 @@ it('reviews repeated journey calls by act and updates evidence without changing 
   });
   const switcher = within(screen.getByRole('group', { name: '审核业务流' }));
   expect(
-    spine.getByRole('heading', { name: '结构走查 · API 骨架' }),
+    spine.getByRole('heading', { name: '自动推导流程 · API 骨架' }),
   ).toBeVisible();
   expect(spine.queryByRole('heading', { name: /^第 \d+ 幕/ })).toBeNull();
   expect(
     switcher
       .getAllByRole('group')
       .map((group) => group.getAttribute('aria-label')),
-  ).toEqual(['端到端旅程', '原子短故事']);
+  ).toEqual(['端到端旅程', '业务故事']);
   fireEvent.click(
     within(switcher.getByRole('group', { name: '端到端旅程' })).getByRole(
       'button',

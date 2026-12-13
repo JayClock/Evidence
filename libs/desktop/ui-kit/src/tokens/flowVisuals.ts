@@ -5,8 +5,8 @@ type FlowBadge = { label: string; variant: NonNullable<BadgeProps['variant']> };
 
 export const FLOW_SECTION_LABELS = {
   journeys: '端到端旅程',
-  stories: '原子短故事',
-  structural: '结构走查',
+  stories: '业务故事',
+  structural: '自动推导流程',
 } as const;
 
 export const STORY_ROLE_BADGES = {
@@ -35,8 +35,8 @@ export function storyRoleOf(
 }
 
 export const ACCEPTANCE_STATUS_LABELS = {
-  compiled: { label: '已验收', variant: 'success' },
-  frontier: { label: '澄清前沿', variant: 'warning' },
+  compiled: { label: '已就绪', variant: 'success' },
+  frontier: { label: '待补充', variant: 'warning' },
   fragment: { label: '可复用片段', variant: 'outline' },
   waiting_upstream: { label: '等待前序', variant: 'outline' },
 } as const satisfies Record<string, FlowBadge>;

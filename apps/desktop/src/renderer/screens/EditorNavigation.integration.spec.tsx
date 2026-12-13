@@ -92,9 +92,12 @@ describe('EditorScreen stage navigation', () => {
     await readyCanvas();
     const top = within(screen.getByRole('banner', { name: '工作台顶栏' }));
     const rail = within(screen.getByRole('complementary', { name: '业务流' }));
-    const pending = (count: number) => ({ name: `待拍板 ${count}` });
-    expect(top.getByRole('button', pending(2))).toBeVisible();
-    fireEvent.click(rail.getByRole('button', pending(2)));
+    const pending = (count: number) => ({ name: `待确认 ${count}` });
+    expect(top.getByRole('button', pending(2))).toHaveAttribute(
+      'title',
+      '1 条口径待拍板 · 1 条争议待核对',
+    );
+    fireEvent.click(rail.getByRole('button', { name: '待拍板 2' }));
 
     const review = within(screen.getByRole('region', { name: '业务故事' }));
     const assumption = (
@@ -103,7 +106,7 @@ describe('EditorScreen stage navigation', () => {
     await waitFor(() => expect(assumption).toHaveFocus());
     expect(review.queryByText('1 项争议待举证核对')).toBeNull();
     fireEvent.click(review.getByRole('button', { name: '确认当前口径' }));
-    expect(await rail.findByRole('button', pending(1))).toBeVisible();
+    expect(await rail.findByRole('button', { name: '待拍板 1' })).toBeVisible();
 
     fireEvent.click(top.getByRole('radio', { name: '工程视角' }));
     fireEvent.click(top.getByRole('button', pending(1)));
@@ -123,7 +126,7 @@ describe('EditorScreen stage navigation', () => {
     fireEvent.click(disclosure.querySelector('summary')!);
     fireEvent.keyDown(window, { key: 'k', metaKey: true });
     fireEvent.click(
-      await screen.findByRole('option', { name: /跳转下一项待拍板/ }),
+      await screen.findByRole('option', { name: /跳转下一项待确认/ }),
     );
     await waitFor(() => expect(card).toHaveFocus());
     expect(disclosure).toHaveAttribute('open');

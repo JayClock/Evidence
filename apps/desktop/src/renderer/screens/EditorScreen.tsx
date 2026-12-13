@@ -558,7 +558,8 @@ const EditorWorkspace = ({
         <WorkbenchTopBar
           state={state}
           surfaces={surfaces}
-          pendingCount={pendingCount}
+          pendingAssumptionCount={pendingAssumptions.length}
+          unresolvedDisputeCount={unresolvedDisputes.length}
           reviewPending={reviewPending}
           saveStatus={
             <WorkbenchSaveStatus

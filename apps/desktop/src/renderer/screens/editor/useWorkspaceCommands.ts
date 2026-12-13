@@ -164,7 +164,7 @@ export const useWorkspaceCommands = (
     if (reviewPending)
       commands.push({
         id: 'story.review-pending',
-        title: '跳转下一项待拍板（假设 / 争议）',
+        title: '跳转下一项待确认（假设 / 争议）',
         category: 'view',
         perform: reviewPending,
       });

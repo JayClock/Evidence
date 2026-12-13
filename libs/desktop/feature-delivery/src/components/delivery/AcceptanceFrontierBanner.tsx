@@ -10,7 +10,7 @@ export interface DeliveryFrontierTarget {
 
 const gapLabels = {
   assumption: '待拍板',
-  hardening: '待契约校验',
+  hardening: '待检查',
   modeling: '结构待补齐',
   example: '演练数据待补齐',
 } as const;

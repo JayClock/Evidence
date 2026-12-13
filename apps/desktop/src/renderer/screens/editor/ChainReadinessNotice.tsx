@@ -42,7 +42,7 @@ export function ChainReadinessNotice({
   if (kind === 'structural_only') {
     content = (
       <>
-        <p>当前处于结构走查阶段，尚无绑定验收的业务故事。</p>
+        <p>当前处于自动推导流程阶段，尚无绑定验收的业务故事。</p>
         {hasStories ? (
           <p>可在顶部「联调业务流」选择已有故事。</p>
         ) : (
@@ -96,7 +96,7 @@ export function ChainReadinessNotice({
               disabled={!onRehearsalPrefix}
               onClick={() => onRehearsalPrefix?.({ flowId, ...rehearsal })}
             >
-              拟定演练数据（至第 {rehearsal.toStep} 步）
+              补全前 {rehearsal.toStep} 步示例单据
             </Button>
           </>
         )}

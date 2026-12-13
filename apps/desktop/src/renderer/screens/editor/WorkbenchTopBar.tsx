@@ -18,7 +18,8 @@ const lensTabClass =
 export const WorkbenchTopBar = ({
   state,
   surfaces,
-  pendingCount,
+  pendingAssumptionCount,
+  unresolvedDisputeCount,
   reviewPending,
   saveStatus,
   deliveryProgress,
@@ -29,7 +30,8 @@ export const WorkbenchTopBar = ({
 }: {
   state: EditorSessionState;
   surfaces: EditorSurfaces;
-  pendingCount: number;
+  pendingAssumptionCount: number;
+  unresolvedDisputeCount: number;
   reviewPending: () => void;
   saveStatus: ReactNode;
   deliveryProgress?: string;
@@ -39,6 +41,7 @@ export const WorkbenchTopBar = ({
   openCommands: () => void;
 }) => {
   const [saving, setSaving] = useState(false);
+  const pendingCount = pendingAssumptionCount + unresolvedDisputeCount;
   const saveDraft = async () => {
     if (!state.persistenceId || saving || state.session.isDocumentLocked())
       return;
@@ -127,13 +130,14 @@ export const WorkbenchTopBar = ({
             size="sm"
             variant="outline"
             className="rounded-full border-warning-border bg-warning-subtle px-2.5 text-warning hover:border-warning hover:bg-warning-subtle"
+            title={`${pendingAssumptionCount} 条口径待拍板 · ${unresolvedDisputeCount} 条争议待核对`}
             onClick={reviewPending}
           >
             <span
               aria-hidden="true"
               className="size-1.5 rounded-full bg-warning"
             />
-            待拍板 <span className="tabular-nums">{pendingCount}</span>
+            待确认 <span className="tabular-nums">{pendingCount}</span>
           </Button>
         )}
         {onRetryCheck && (
@@ -143,7 +147,7 @@ export const WorkbenchTopBar = ({
             variant="ghost"
             onClick={onRetryCheck}
           >
-            重试契约校验
+            重新检查交付就绪度
           </Button>
         )}
         <Button
@@ -151,14 +155,19 @@ export const WorkbenchTopBar = ({
           size="sm"
           className="border-foreground bg-foreground px-2.5 text-primary-foreground hover:border-foreground hover:bg-secondary-foreground"
           aria-haspopup="dialog"
-          aria-label={deliveryProgress ? `交付 · ${deliveryProgress}` : '交付'}
+          aria-label={
+            deliveryProgress ? `交付就绪 ${deliveryProgress} 步` : '交付'
+          }
+          title={
+            deliveryProgress ? '当前流程已就绪的步骤数 / 总步骤数' : undefined
+          }
           aria-expanded={surfaces.deliveryOpen}
           onClick={surfaces.showDelivery}
         >
-          交付
+          {deliveryProgress ? '交付就绪' : '交付'}
           {deliveryProgress && (
             <span className="rounded bg-primary-foreground/15 px-1 tabular-nums">
-              {deliveryProgress}
+              {deliveryProgress} 步
             </span>
           )}
           {checking && (

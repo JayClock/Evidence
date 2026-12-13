@@ -69,7 +69,7 @@ describe('EditorScreen', () => {
     render(<EditorScreen rootPath="/models/procurement" />);
     await readyCanvas();
 
-    const pending = { name: /待拍板/ };
+    const pending = { name: /待确认/ };
     expect(
       within(screen.getByRole('banner', { name: '工作台顶栏' })).queryByRole(
         'button',
@@ -239,7 +239,7 @@ describe('EditorScreen', () => {
       );
     });
     expect(
-      await drawer.findByRole('button', { name: /商品采购 · 结构走查/ }),
+      await drawer.findByRole('button', { name: /商品采购 · 自动推导流程/ }),
     ).toBeVisible();
     expect(screen.getByRole('group', { name: '当前业务流' })).toBeVisible();
     fireEvent.keyDown(window, { key: 'l', metaKey: true });
@@ -531,7 +531,7 @@ describe('EditorScreen', () => {
     const api = readyProject();
     render(<EditorScreen rootPath="/models/procurement" />);
     await readyCanvas();
-    fireEvent.click(screen.getByRole('button', { name: /^交付(?:\s|$)/ }));
+    fireEvent.click(screen.getByRole('button', { name: /^交付(?:就绪|$)/ }));
     selectWorkbenchTab('Bruno 黑盒验收');
     const hub = within(screen.getByRole('dialog', { name: '交付' }));
     fireEvent.click(hub.getByRole('button', { name: 'AI 生成验收场景' }));
@@ -710,7 +710,7 @@ describe('EditorScreen', () => {
       } else {
         fireEvent.click(
           await drawer.findByRole('button', {
-            name: '拟定演练数据（至第 1 步）',
+            name: '补全前 1 步示例单据',
           }),
         );
         await waitFor(() =>
@@ -2009,7 +2009,7 @@ describe('EditorScreen sensors', () => {
     await stageFromMcp('台账期间修改');
     expect(screen.getByLabelText('业务总台账')).toBeVisible();
     closeWorkbenchDialog('实体总台账');
-    fireEvent.click(screen.getByRole('button', { name: /^交付(?:\s|$)/ }));
+    fireEvent.click(screen.getByRole('button', { name: /^交付(?:就绪|$)/ }));
     const delivery = await screen.findByRole('dialog', { name: '交付' });
     await stageFromMcp('交付期间修改');
     expect(delivery).toBeVisible();

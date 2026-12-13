@@ -396,7 +396,7 @@ describe('Editor modeling and patch review', () => {
     render(<EditorScreen rootPath="/models/procurement" />);
     await readyCanvas();
     const top = within(screen.getByRole('banner', { name: '工作台顶栏' }));
-    fireEvent.click(await top.findByRole('button', { name: '待拍板 1' }));
+    fireEvent.click(await top.findByRole('button', { name: '待确认 1' }));
     const drawer = within(
       await screen.findByRole('region', { name: '业务故事' }),
     );
@@ -685,7 +685,7 @@ describe('Editor modeling and patch review', () => {
       fireEvent.change(script.getByRole('textbox'), {
         target: { value: text },
       });
-      fireEvent.click(script.getByRole('button', { name: '保存批注' }));
+      fireEvent.click(script.getByRole('button', { name: '保存修改意见' }));
     };
     fireEvent.click(script.getAllByRole('button', { name: '添加修改意见' })[0]);
     submitComment('双方已核对签约内容。');
@@ -698,7 +698,9 @@ describe('Editor modeling and patch review', () => {
       name: /审阅字段.*确认金额/,
     });
     fireEvent.keyDown(receiptField, { key: 'Enter' });
-    fireEvent.click(await screen.findByRole('menuitem', { name: '添加批注' }));
+    fireEvent.click(
+      await screen.findByRole('menuitem', { name: '提修改意见' }),
+    );
     submitComment('实付 190 分。');
     fireEvent.click(
       script.getByRole('button', { name: '一次性提交给 AI 修订' }),
@@ -1354,7 +1356,7 @@ describe('Editor modeling and patch review', () => {
       await screen.findByRole('region', { name: '业务故事' }),
     );
     expect(
-      await story.findByRole('heading', { name: '如果这一步没按约定发生？' }),
+      await story.findByRole('heading', { name: '如果这一步出现违约或超时？' }),
     ).toHaveFocus();
     expect(story.getByRole('article', { name: '业务单据' })).toHaveTextContent(
       '交付请求',
@@ -1824,7 +1826,7 @@ describe('Editor modeling and patch review', () => {
       within(globalConversation).getByRole('button', { name: '收起' }),
     );
     expect(api.calls.persistence).toHaveLength(1);
-    expect(await screen.findByText('结构走查 · 只读投影')).toBeVisible();
+    expect(await screen.findByText('自动推导流程（仅预览）')).toBeVisible();
     for (const key of [
       'evidence.enquiry',
       'evidence.quotation',
@@ -1990,7 +1992,7 @@ describe('Editor modeling and patch review', () => {
       canvas.getByRole('button', { name: '分支 · 退款请求' }),
     ).toBeEnabled();
     fireEvent.click(
-      await story.findByRole('button', { name: '放映「退款请求」' }),
+      await story.findByRole('button', { name: '查看分支「退款请求」' }),
     );
     expect(
       await story.findByRole('heading', { name: '退款请求' }),
@@ -2008,7 +2010,7 @@ describe('Editor modeling and patch review', () => {
     );
     expect(await screen.findByText('第 2 / 2 步')).toBeVisible();
     expect(
-      story.queryByRole('button', { name: '放映「退款请求」' }),
+      story.queryByRole('button', { name: '查看分支「退款请求」' }),
     ).toBeNull();
     expect(dock).toHaveTextContent(exceptionStory);
   }, 15_000);

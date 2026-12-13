@@ -220,7 +220,7 @@ export function StoryScriptView({
                         variant="outline"
                         onClick={() => onZoomDomain(zoom.contextRef)}
                       >
-                        下钻「{zoom.label}」细粒度故事 ({zoom.stepCount} 步) →
+                        查看「{zoom.label}」内部流程 ({zoom.stepCount} 步) →
                       </Button>
                     )}
                     {cards(scene)}

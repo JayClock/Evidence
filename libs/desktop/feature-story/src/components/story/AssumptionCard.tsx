@@ -39,7 +39,7 @@ export function AssumptionCard({
               : '已拍板'}
         </Badge>
         {assumption.impact === 'high' && (
-          <span className="text-muted-foreground">影响契约验收</span>
+          <span className="text-muted-foreground">阻塞交付</span>
         )}
         {changed && !pending && <span className="text-success">本轮更新</span>}
       </div>

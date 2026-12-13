@@ -90,7 +90,7 @@ function AgreedOutcomes({
                     className="h-auto min-h-6 max-w-full whitespace-normal"
                     onClick={() => onPlayBranch(flow.flowId, step)}
                   >
-                    放映「{flow.flowTitle}」
+                    查看分支「{flow.flowTitle}」
                   </Button>
                 )
               : entity &&
@@ -159,7 +159,7 @@ export function WhatIfSection({
           <h4 className="font-semibold">后续故事中断</h4>
           {activeEvaluation.trigger.mode === 'structural' && (
             <p className="text-muted-foreground">
-              结构级推演：只展示受阻依赖，不代表业务时点或 CEL 规则已经验证。
+              仅标出受影响环节，尚未校验具体金额、时点或条件规则。
             </p>
           )}
           {activeEvaluation.missingRemedy && (

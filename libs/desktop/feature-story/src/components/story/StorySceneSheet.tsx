@@ -101,7 +101,7 @@ function ReceiptFields({
                       {onComment && (
                         <>
                           <DropdownMenuItem onSelect={() => onComment(name)}>
-                            添加批注
+                            提修改意见
                           </DropdownMenuItem>
                           <DropdownMenuItem
                             onSelect={() => onComment(name, true)}

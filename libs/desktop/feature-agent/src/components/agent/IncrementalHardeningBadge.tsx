@@ -2,10 +2,10 @@ import { cn } from '@evidence/desktop-ui-kit';
 
 const states = {
   awaiting_decision: { label: '待拍板', color: 'bg-warning' },
-  pending: { label: '待契约校验', color: 'bg-info' },
-  stale: { label: '待重新校验', color: 'bg-warning' },
-  working: { label: '后台硬化中', color: 'bg-info' },
-  ready: { label: '契约已就绪', color: 'bg-success' },
+  pending: { label: '待检查', color: 'bg-info' },
+  stale: { label: '待重新检查', color: 'bg-warning' },
+  working: { label: '检查中', color: 'bg-info' },
+  ready: { label: '已就绪', color: 'bg-success' },
 } as const;
 
 export function IncrementalHardeningBadge({

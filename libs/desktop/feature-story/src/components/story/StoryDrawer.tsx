@@ -456,7 +456,7 @@ export const StoryDrawer = ({
           {stageActions}
           {scriptMode && progress && (
             <span className="shrink-0 text-xs tabular-nums text-muted-foreground">
-              {progress.compiledCount}/{progress.totalCount} 步已齐备
+              已就绪 {progress.compiledCount}/{progress.totalCount} 步
             </span>
           )}
           {!scriptMode && (
@@ -597,7 +597,7 @@ export const StoryDrawer = ({
           ) : null}
           {playback.projection?.source === 'structural' ? (
             <Badge variant="outline">
-              {FLOW_SECTION_LABELS.structural} · 只读投影
+              {FLOW_SECTION_LABELS.structural}（仅预览）
             </Badge>
           ) : (
             (engineering || rehearsal) &&
@@ -632,7 +632,7 @@ export const StoryDrawer = ({
                       onRehearsalPrefix?.({ flowId, ...rehearsal })
                     }
                   >
-                    拟定演练数据（至第 {rehearsal.toStep} 步）
+                    补全前 {rehearsal.toStep} 步示例单据
                   </Button>
                 )}
               </div>
@@ -643,7 +643,7 @@ export const StoryDrawer = ({
             scene?.acceptanceStatus === 'waiting_upstream' &&
             !scene.gapSlots?.length && (
               <p className="text-muted-foreground">
-                自身已齐备，待前序第 {progress?.frontierStepSequence}{' '}
+                本步已就绪，待前序第 {progress?.frontierStepSequence}{' '}
                 步就绪后顺次纳入验收。
               </p>
             )}
@@ -677,7 +677,7 @@ export const StoryDrawer = ({
               className="rounded-lg border border-border bg-surface px-2.5 py-1.5"
             >
               <summary className="cursor-pointer font-semibold">
-                前置已达成事实
+                此前已完成的步骤
               </summary>
               <ul className="mt-1 list-disc space-y-1 ps-4">
                 {playback.projection.prerequisiteFacts.map(
@@ -865,7 +865,7 @@ export const StoryDrawer = ({
                     (currentDraft.immediate ? busy : queued.length >= 50)
                   }
                 >
-                  {currentDraft.immediate ? '交给 AI 修改' : '保存批注'}
+                  {currentDraft.immediate ? '交给 AI 修改' : '保存修改意见'}
                 </Button>
                 <Button
                   type="button"
