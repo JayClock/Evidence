@@ -246,7 +246,7 @@ describe('runNativeSensors', () => {
     expect(report.issues).toContainEqual(
       expect.objectContaining({
         code: 'STORY_ACCEPTANCE_FRONTIER',
-        severity: 'warn',
+        severity: 'block',
         issueId: expect.stringContaining('payment#sign'),
         message: expect.stringContaining('quantity'),
       }),

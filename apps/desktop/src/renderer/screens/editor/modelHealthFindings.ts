@@ -97,7 +97,10 @@ export function modelHealthFindings({
       (cutEdges.length && issue.code === 'API_OVERLAY_BROKEN_CHAIN') ||
       (validation.issues.length &&
         ['FM_INVALID', 'FM_INCONSISTENT'].includes(issue.code)) ||
-      issue.code === 'STORY_ACCEPTANCE_FRONTIER'
+      (analysis?.storyReadiness?.length &&
+        ['STORY_ACCEPTANCE_FRONTIER', 'STORY_HARDENING_REQUIRED'].includes(
+          issue.code,
+        ))
     )
       continue;
     const subject = issue.targetNodeId?.split('#')[0];

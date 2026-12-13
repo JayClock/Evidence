@@ -112,11 +112,15 @@ export const runNativeSensors = async (
       includeExample = projectCompiledExample(projection);
       for (const story of projection.storyReadiness) {
         const frontier = story.steps[story.compiledPrefixLength];
-        if (!frontier) continue;
+        if (story.template || !frontier?.ownGaps.length) continue;
         issues.push({
           issueId: `audit_story_complexity:STORY_ACCEPTANCE_FRONTIER:${story.storyId}#${frontier.stepId}`,
           source: 'audit_story_complexity',
-          severity: 'warn',
+          severity: frontier.ownGaps.some(
+            ({ category }) => category === 'modeling' || category === 'example',
+          )
+            ? 'block'
+            : 'warn',
           code: 'STORY_ACCEPTANCE_FRONTIER',
           title: `已生成 ${story.compiledPrefixLength}/${story.totalSteps} 步；推进第 ${frontier.stepSequence} 步`,
           message: frontier.ownGaps.map(({ message }) => message).join('；'),

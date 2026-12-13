@@ -24,7 +24,7 @@ Double-click a domain title to inspect the aggregate and its lifecycle. Press `E
 | `Cmd/Ctrl+O`                | Open local project                     | Select a local workspace folder containing `.evidence/` from the start screen.                                        |
 | `Cmd/Ctrl+1`                | Toggle the ledger                      | Open or close the ledger dialog. Filter entities, inspect technical columns or export a CSV.                          |
 | `Alt+1`                     | Return to the canvas                   | Close the ledger.                                                                                                     |
-| `Cmd/Ctrl+2` / `Alt+X`      | Toggle model diagnostics               | Expand or fold diagnostics in the engineering Health & Ledger tab.                                                    |
+| `Cmd/Ctrl+2` / `Alt+X`      | Toggle model diagnostics               | Open or close global model checks from either workbench view.                                                         |
 | `Cmd/Ctrl+B`                | Toggle flow navigation                 | Show or hide the flow tree on the left.                                                                               |
 | `Shift+D`                   | Toggle business and engineering lenses | Keep the canvas position, zoom and selection.                                                                         |
 | `Cmd/Ctrl+E`                | Toggle the delivery sheet              | Review OpenAPI and Bruno acceptance. Select a blocker to open its step or assumption.                                 |

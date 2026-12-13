@@ -251,10 +251,39 @@ export function projectAcceptanceTests(
       schemas.set(entityKey, itemResponseSchemaOf(contract, entityKey));
     return schemas.get(entityKey) === undefined ? undefined : entityKey;
   };
+  const domains = domainStories
+    .filter(
+      (story) => !storyId || story.id === storyId || required.has(story.id),
+    )
+    .filter((story) => {
+      if (!isolatePrefixes || validation.valid) return true;
+      const refs = new Set([
+        story.id,
+        story.contextRef,
+        story.rootEntityRef,
+        ...story.steps.flatMap(({ entityRef, actingRoleRef }) => [
+          entityRef,
+          actingRoleRef,
+        ]),
+      ]);
+      return !validation.issues.some(
+        ({ objectId }) => objectId === undefined || refs.has(objectId),
+      );
+    })
+    .map((story) => compileDomainStory(model, story, routes, responseSchemaOf));
+  const domainById = new Map(domains.map((entry) => [entry.story.id, entry]));
+  const journeys = new Map(
+    model.journeys.map((journey) => [journey.id, journey]),
+  );
   const compiled = selected
     .sort((a, b) => compareText(a.storyId, b.storyId))
-    .map((flow) =>
-      compileStoryPrefix(
+    .map((flow) => {
+      const missingDomain =
+        isolatePrefixes &&
+        journeys
+          .get(flow.storyId)
+          ?.prerequisites?.some((id) => !domainById.has(id));
+      return compileStoryPrefix(
         flow,
         (slice) => {
           runtime ??= createFulfillmentRuntime(model, {
@@ -282,34 +311,27 @@ export function projectAcceptanceTests(
         (entityId) => readRoutes.has(entityId),
         graph,
         review,
-        validatePrefixStep,
-      ),
-    );
+        missingDomain
+          ? (step) =>
+              step === flow.steps[0]
+                ? [
+                    {
+                      code: 'story.reference',
+                      path: '',
+                      message: '流程依赖的前置领域故事需要先通过模型校验。',
+                    },
+                  ]
+                : []
+          : validatePrefixStep,
+      );
+    });
   const flows = compiled.flatMap(({ flow }) => (flow ? [flow] : []));
-  const domains = domainStories
-    .filter(
-      (story) => !storyId || story.id === storyId || required.has(story.id),
-    )
-    .filter(
-      (story) =>
-        !isolatePrefixes ||
-        !validation.issues.some(
-          ({ objectId }) =>
-            objectId === undefined ||
-            objectId === story.id ||
-            objectId === story.contextRef ||
-            graph.getEntity(objectId)?.id === story.rootEntityRef,
-        ),
-    )
-    .map((story) => compileDomainStory(model, story, routes, responseSchemaOf));
   const standalone = domains.filter(
     ({ story }) => !storyId || story.id === storyId,
   );
   flows.push(...standalone.map((entry) => entry.flow));
   const executable = new Set(flows.map(({ id }) => id));
-  const journeys = new Map(
-    model.journeys.map((journey) => [journey.id, journey]),
-  );
+
   for (const flow of flows) {
     const parent = flow.parentFlowId;
     if (!parent || executable.has(parent)) continue;
@@ -412,9 +434,7 @@ export function projectAcceptanceTests(
     if (prerequisites?.length)
       prependDomainStories(
         flow,
-        prerequisites.map(
-          (id) => domains.find((entry) => entry.story.id === id)!,
-        ),
+        prerequisites.map((id) => domainById.get(id)!),
       );
   }
   sortFlows();

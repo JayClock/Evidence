@@ -63,7 +63,7 @@ export async function planDelivery(
   }
   const model = parsed.data;
   try {
-    const index = loadModelFromDocument(model).index!;
+    const index = loadModelFromDocument(model, { modelDigest }).index!;
     const { projection: snapshot } = buildProjection({
       index,
       selection,

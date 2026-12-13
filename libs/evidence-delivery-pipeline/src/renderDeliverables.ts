@@ -98,6 +98,7 @@ export async function renderDeliverables(
     isolatePrefixes?: boolean;
   },
 ) {
+  const previewsOnly = options.isolatePrefixes && !options.openapi;
   const { value: projection, delivery } = buildDeliveryWithExamples(
     model,
     {
@@ -105,7 +106,7 @@ export async function renderDeliverables(
       policy: options.effectiveConfig?.delivery,
     },
     (candidate) => {
-      if (!options.isolatePrefixes) validatedDelivery(candidate);
+      if (!previewsOnly) validatedDelivery(candidate);
       const value = projectAcceptanceTests(
         model,
         candidate.routes,
@@ -113,8 +114,8 @@ export async function renderDeliverables(
         candidate.openapi,
         {
           delivery: candidate,
-          readinessOnly: !options.tests || options.isolatePrefixes,
-          isolatePrefixes: options.isolatePrefixes,
+          readinessOnly: !options.tests || previewsOnly,
+          isolatePrefixes: previewsOnly,
           ...(options.effectiveConfig && {
             execution: {
               auth: options.effectiveConfig.delivery.auth,
@@ -126,10 +127,10 @@ export async function renderDeliverables(
       return { value, includeExample: projectCompiledExample(value) };
     },
   );
-  if (!options.isolatePrefixes) validatedDelivery(delivery);
+  if (!previewsOnly) validatedDelivery(delivery);
   const files: Record<string, string> = {};
   const split = splitOpenApiContract(delivery.openapi);
-  if (!options.isolatePrefixes) await assertOpenApiContract(split.files);
+  if (!previewsOnly) await assertOpenApiContract(split.files);
   const releaseFiles = options.openapi
     ? Object.fromEntries(
         releaseFilesOf(delivery, split).map(({ path, content }) => [
