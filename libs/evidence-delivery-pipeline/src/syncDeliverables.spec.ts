@@ -17,7 +17,11 @@ import {
   workspacePaths,
   writeWorkspaceConfig,
 } from '@evidence/model-io';
-import { createEmptyDomainModel } from '@evidence/schema';
+import { createEmptyDomainModel, type Assumption } from '@evidence/schema';
+import {
+  computeSubgraphDependencyClosure,
+  indexStoryReview,
+} from '@evidence/model-core';
 import {
   commitWorkspaceDeliverables,
   planWorkspaceDeliverables,
@@ -104,6 +108,89 @@ it.each([1, 2])(
     expect(verifyWorkspaceDeliverables(workspace, initial)).not.toEqual([]);
   },
 );
+
+it('publishes the approved prefix without serializing the review ledger into OpenAPI or Bruno', async () => {
+  const { document } = await readFixture();
+  const story = document.stories[0]!;
+  const [first, second] = story.steps;
+  const makeAssumption = (suffix: string, stepId: string): Assumption => ({
+    type: 'assumption',
+    id: `assumption.${suffix}`,
+    impact: 'high',
+    status: 'ai_assumed',
+    category: 'rights_direction',
+    summary: `private-review-summary-${suffix}`,
+    rationale: '待明确发出凭证的责任。',
+    currentChoice: '经办人发出',
+    alternatives: [
+      {
+        id: 'other-party',
+        label: '另一方发出',
+        businessEffect: '更换发出凭证的责任人。',
+      },
+    ],
+    targetRefs: [{ storyId: story.id, stepId }],
+  });
+  const firstDecision = makeAssumption('first', first!.id);
+  document.assumptions = [firstDecision, makeAssumption('second', second!.id)];
+  document.disputes = [
+    {
+      type: 'dispute_playback',
+      id: 'dispute.proof',
+      title: 'private-dispute-title',
+      challengerRole: '采购方',
+      claim: '10 点前已签单。',
+      evidenceChain: [
+        {
+          stepRef: { storyId: story.id, stepId: first!.id },
+          evidenceLabel: '订单',
+          proofField: 'asOf',
+          explanation: '核对签署时点。',
+        },
+      ],
+      verdict: '查阅签单记录。',
+      status: 'pending_review',
+    },
+  ];
+  const plan = () =>
+    planWorkspaceDeliverables(workspace, document, {
+      openapi: true,
+      tests: true,
+    });
+  expect((await plan()).warnings).toContainEqual(
+    expect.objectContaining({
+      code: 'STORY_ACCEPTANCE_FRONTIER',
+      message: expect.stringContaining('待拍板'),
+    }),
+  );
+  firstDecision.status = 'user_confirmed';
+  expect((await plan()).warnings).toContainEqual(
+    expect.objectContaining({
+      code: 'STORY_ACCEPTANCE_FRONTIER',
+      message: expect.stringContaining('待契约硬化'),
+    }),
+  );
+  story.deliveryRevisions = {
+    [first!.id]: computeSubgraphDependencyClosure(
+      indexStoryReview(document),
+      story.id,
+      first!.id,
+    )!.revision,
+  };
+  const partial = await plan();
+  const release = Object.values(partial.releaseFiles ?? {}).join('\n');
+  const requests = Object.entries(partial.acceptanceFiles ?? {})
+    .filter(([file]) => file.startsWith('00-smoke/') && file.endsWith('.bru'))
+    .map(([, content]) => content)
+    .join('\n');
+  for (const content of [release, requests]) {
+    expect(content).toContain(`${story.id}#${first!.id}`);
+    expect(content).not.toContain(`${story.id}#${second!.id}`);
+    expect(content).not.toMatch(
+      /private-review-summary|private-dispute-title|assumption\.first|deliveryRevisions/,
+    );
+  }
+});
 
 it('replaces a complete generated suite, but preserves edits and blocks the corresponding release', async () => {
   const { document } = await readFixture();

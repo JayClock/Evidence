@@ -2,7 +2,10 @@ import path from 'node:path';
 import { expect, it, vi } from 'vitest';
 import { readModelDirectory, openWorkspace } from '@evidence/model-io';
 import { pendingHardeningJobs } from '@evidence/model-session';
-import { runStoryHardening } from './storyHardeningService.js';
+import {
+  runStoryHardening,
+  type HardeningCompletion,
+} from './storyHardeningService.js';
 
 it('validates the approved first step of an existing workspace without invoking AI', async () => {
   const rootPath = path.resolve(
@@ -32,7 +35,9 @@ it('validates the approved first step of an existing workspace without invoking 
     },
   ];
   const job = pendingHardeningJobs(document)[0]!;
-  const complete = vi.fn(async () => undefined);
+  const complete: HardeningCompletion = vi.fn(async ({ gaps }) => {
+    throw new Error(gaps.join('\n'));
+  });
   expect(await runStoryHardening(rootPath, document, job, complete)).toEqual(
     {},
   );

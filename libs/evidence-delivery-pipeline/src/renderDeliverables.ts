@@ -136,7 +136,11 @@ export async function renderDeliverables(
         ]),
       )
     : {};
-  if (options.tests)
+  const heldForReview = projection.incompleteStories.some(
+    ({ frontierCategory }) =>
+      frontierCategory === 'assumption' || frontierCategory === 'hardening',
+  );
+  if (options.tests && (projection.flows.length || !heldForReview))
     Object.assign(
       files,
       renderAcceptanceSuite(projection, {

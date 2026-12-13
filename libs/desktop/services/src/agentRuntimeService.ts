@@ -598,7 +598,7 @@ export const createAgentRuntime = ({
               ? { turnId, userTextOffset: preamble.length }
               : undefined,
           );
-          turn.controller.signal.throwIfAborted();
+          if (turn.reviewRequest) turn.controller.signal.throwIfAborted();
           if (needsModelingFallback) active.sentModelingFallback = true;
           if (
             turn.reviewRequest &&

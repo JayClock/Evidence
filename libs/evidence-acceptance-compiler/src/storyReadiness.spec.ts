@@ -358,7 +358,7 @@ it('holds the affected prefix through approval and reopening until its revision 
     compiledPrefixLength: 3,
     fullyReady: true,
   });
-  assumption.currentChoice = '下单数量';
+  assumption.currentChoice = '发货数量';
   expect(readiness()).toMatchObject({
     compiledPrefixLength: 1,
     frontierCategory: 'hardening',

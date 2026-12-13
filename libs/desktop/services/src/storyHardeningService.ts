@@ -67,6 +67,28 @@ export async function runStoryHardening(
     ),
     assumptions: scope.assumptions,
   };
+  const causalEntities = new Set([
+    ...proposalScope.steps.map(({ workObjectRef }) => workObjectRef),
+    ...document.stories.flatMap(({ id, fixtures }) =>
+      (fixtures ?? [])
+        .filter((fixture) => scope.stepRefs.has(`${id}#${fixture.id}`))
+        .map(({ workObjectRef }) => workObjectRef),
+    ),
+  ]);
+  const needsCounterexample = new Set(
+    proposalScope.rules
+      .filter(
+        (rule) =>
+          // A collection bound to another scenario has no example in this prefix.
+          !Object.values(rule.bindings).some(
+            (binding) =>
+              'ref' in binding &&
+              binding.cardinality === 'many' &&
+              !causalEntities.has(binding.ref),
+          ),
+      )
+      .map(({ id }) => id),
+  );
   let engineering: EngineeringPatch = {};
   for (let round = 0; round <= 3; round++) {
     signal.throwIfAborted();
@@ -95,7 +117,7 @@ export async function runStoryHardening(
           if (
             issue.code === 'NEGATIVE_GUARD_UNCOVERED' &&
             issue.negativeCoverage?.ruleRef &&
-            scope.ruleIds.has(issue.negativeCoverage.ruleRef)
+            needsCounterexample.has(issue.negativeCoverage.ruleRef)
           )
             gaps.push(`${issue.negativeCoverage.ruleRef}: ${issue.message}`);
           if (
@@ -146,8 +168,6 @@ export async function runStoryHardening(
             ]),
           );
         }
-        for (const skip of acceptance.skippedDerivations ?? [])
-          if (scope.stepRefs.has(skip.sourceStepRef)) gaps.push(skip.reason);
       }
     } catch (error) {
       gaps = [error instanceof Error ? error.message : String(error)];
