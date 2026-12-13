@@ -10,6 +10,7 @@ import {
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { test } from 'node:test';
+import { httpSurface } from './examples/hal-http.mjs';
 
 const order = 'examples/workflows/order-evolution';
 const ingestion = 'examples/workflows/ingestion-playground';
@@ -20,6 +21,48 @@ const materials = [
   'SOURCES.md',
   'README.md',
 ];
+
+test('matches literal reference routes before templates and treats punctuation literally', (t) => {
+  const root = mkdtempSync(join(tmpdir(), 'reference-surface-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const index = join(root, '.evidence', 'acceptance', 'index');
+  const release = join(root, 'release');
+  mkdirSync(index, { recursive: true });
+  mkdirSync(join(release, 'paths'), { recursive: true });
+  writeFileSync(
+    join(index, 'manifest.json'),
+    JSON.stringify({
+      paths: {
+        releaseDir: 'release',
+        openapiEntryFile: 'release/openapi.json',
+      },
+      slices: [],
+      domainResources: { routes: [] },
+    }),
+  );
+  const patterns = ['/items/{id}', '/items/ready', '/items/{id}/proof.json'];
+  const spec = { paths: {}, components: {} };
+  for (const [i, route] of patterns.entries()) {
+    const unit = `paths/${i}.json`;
+    spec.paths[route] = { $ref: `./${unit}` };
+    writeFileSync(
+      join(release, unit),
+      JSON.stringify({ get: { operationId: route } }),
+    );
+  }
+  writeFileSync(join(release, 'openapi.json'), JSON.stringify(spec));
+  const surface = httpSurface(root);
+  for (const [address, expected] of [
+    ['/items/ready', '/items/ready'],
+    ['/items/ready~', '/items/{id}'],
+    ['/items/one/proof.json', '/items/{id}/proof.json'],
+    ['/items/one/proof-json', undefined],
+  ])
+    assert.equal(
+      surface.routeFor('GET', address)?.contract.operationId,
+      expected,
+    );
+});
 
 function fixture(t) {
   const root = mkdtempSync(join(tmpdir(), 'verify-examples-'));

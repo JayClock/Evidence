@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
 import { readAcceptanceSuite } from '../../libs/evidence-acceptance/dist/index.js';
-import { runPlaywrightSuite } from '../../libs/evidence-acceptance/dist/runner/playwright/configBuilder.js';
+import { runPlaywrightSuite } from '../../libs/evidence-acceptance/dist/runner/playwright/runSuite.js';
 import { loadStubContracts } from '../../libs/evidence-acceptance/dist/runner/stubs/loadStubContracts.js';
 
 // Use a fresh stub per flow, including the upstream contexts of cross-layer journeys.

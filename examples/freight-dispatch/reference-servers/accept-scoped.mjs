@@ -14,17 +14,17 @@ import {
   upstreamContexts,
 } from './waybill-service.mjs';
 
-// A journey can repeat the exact same settlement as its source story.
-for (const flow of [
-  'on-time-settlement',
-  'late-settlement',
-  'journey-late-delivery-settlement',
-]) {
-  const upstream = createWaybillService();
-  const upstreamUrl = await listen(upstream);
-  const settlement = createSettlementService(upstreamUrl);
-  try {
-    const target = await listen(settlement);
+const upstream = createWaybillService();
+const upstreamUrl = await listen(upstream);
+const settlement = createSettlementService(upstreamUrl);
+try {
+  const target = await listen(settlement);
+  // A journey can repeat the exact same settlement as its source story.
+  for (const flow of [
+    'on-time-settlement',
+    'late-settlement',
+    'journey-late-delivery-settlement',
+  ]) {
     const map = Object.fromEntries(
       upstreamContexts.map((id) => [id, upstreamUrl]),
     );
@@ -79,7 +79,16 @@ for (const flow of [
     console.log(
       `Scoped settlement: ${flows.join(', ')} (${suite.steps.length} steps; zero drift)`,
     );
-  } finally {
-    await Promise.all([close(settlement), close(upstream)]);
+    for (const service of [target, upstreamUrl]) {
+      const reset = await fetch(`${service}/__reset`, { method: 'POST' });
+      assert.equal(reset.status, 200);
+      assert.deepEqual(await reset.json(), { ok: true });
+    }
+    const empty = await (
+      await fetch(`${target}/freight-settlements`, { headers })
+    ).json();
+    assert.equal(empty.total, 0);
   }
+} finally {
+  await Promise.all([close(settlement), close(upstream)]);
 }

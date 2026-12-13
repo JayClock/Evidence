@@ -6,6 +6,12 @@ export const halType = 'application/hal+json';
 export const serviceLink =
   '</openapi.json>; rel="service-desc"; type="application/json"';
 
+export function sendJson(res, status, body, headers = {}) {
+  return res
+    .writeHead(status, { 'content-type': 'application/json', ...headers })
+    .end(JSON.stringify(body));
+}
+
 export function sendProblem(
   res,
   status,
@@ -31,9 +37,9 @@ export function sendProblem(
     ...(capabilityRef && { capabilityRef }),
     ...(failedRuleRef && { failedRuleRef }),
   };
-  res
-    .writeHead(status, { 'content-type': 'application/problem+json' })
-    .end(JSON.stringify(problem));
+  sendJson(res, status, problem, {
+    'content-type': 'application/problem+json',
+  });
 }
 
 export function httpSurface(workspace, contexts) {
@@ -54,9 +60,23 @@ export function httpSurface(workspace, contexts) {
     path,
     unit: `${releaseDir}/${$ref.slice(2)}`,
     operations: documents.get($ref.slice(1)),
-    match: new RegExp(`^${path.replace(/\{[^}]+\}/g, '([^/]+)')}$`),
+    match: new RegExp(
+      `^${path
+        .split(/(\{[^}]+\})/g)
+        .map((part, i) =>
+          i % 2 ? '([^/]+)' : part.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'),
+        )
+        .join('')}$`,
+    ),
   }));
-  const find = (path) => routes.find(({ match }) => match.test(path));
+  const literal = new Map();
+  const templates = [];
+  for (const route of routes) {
+    if (route.path.includes('{')) templates.push(route);
+    else literal.set(route.path, route);
+  }
+  const find = (path) =>
+    literal.get(path) ?? templates.find(({ match }) => match.test(path));
   const byUnit = new Map(routes.map((route) => [route.unit, route]));
   const operationRoute = ({ operation }) => byUnit.get(operation.split('#')[0]);
   const local = new Set();
@@ -132,9 +152,7 @@ export function httpSurface(workspace, contexts) {
       return false;
     }
     if (document) {
-      res
-        .writeHead(200, { 'content-type': 'application/json' })
-        .end(JSON.stringify(document));
+      sendJson(res, 200, document);
       return false;
     }
     res.setHeader('Vary', 'Accept');
@@ -164,12 +182,15 @@ export function httpSurface(workspace, contexts) {
         return !allowed?.length || allowed.includes(role);
       }),
     );
-    res
-      .writeHead(200, {
+    sendJson(
+      res,
+      200,
+      { _links },
+      {
         'content-type': halType,
         'cache-control': 'private, no-store',
-      })
-      .end(JSON.stringify({ _links }));
+      },
+    );
   }
   function decorate(links) {
     const parent = links.self.href.split('/').slice(0, -1).join('/');
