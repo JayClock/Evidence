@@ -33,7 +33,6 @@
     "@evidence/acceptance-compiler": "workspace:*",
     "@evidence/api": "workspace:*",
     "@evidence/cel": "workspace:*",
-    "@evidence/fulfillment": "workspace:*",
     "@evidence/model-core": "workspace:*",
     "@evidence/model-session": "workspace:*",
     "@evidence/schema": "workspace:*",

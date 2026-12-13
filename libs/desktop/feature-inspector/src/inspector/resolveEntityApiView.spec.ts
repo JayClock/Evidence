@@ -5,7 +5,6 @@ import {
   reviewNetworkEdge as edge,
   reviewRoute,
 } from '@evidence/desktop-testing/liveDelivery';
-import type { DeliveryField } from '@evidence/fulfillment';
 import { describe, expect, it } from 'vitest';
 import {
   resolveEntityApiView,
@@ -14,6 +13,7 @@ import {
 
 const entityRef = 'request.delivery';
 const agreementRef = 'contract.purchase';
+type DeliveryField = DeliveryReviewRoute['fields'][number];
 const field = (
   name: string,
   overrides: Partial<DeliveryField> = {},

@@ -705,9 +705,6 @@ importers:
       '@evidence/desktop-ui-kit':
         specifier: workspace:*
         version: link:../ui-kit
-      '@evidence/fulfillment':
-        specifier: workspace:*
-        version: link:../../evidence-fulfillment
       '@evidence/model-core':
         specifier: workspace:*
         version: link:../../evidence-model-core
