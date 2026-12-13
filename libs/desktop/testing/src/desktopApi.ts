@@ -524,6 +524,18 @@ export const installDesktopApi = ({
 
         return createResult;
       },
+      startDraft: async ({ initialPrompt }) => {
+        if (!createResult.success) return createResult;
+        const result = {
+          success: true,
+          project: projectSummary({ rootPath: '/drafts/fixture', draft: true }),
+          document: createResult.document,
+        } as const;
+        calls.openEditorWindow.push(result.project.rootPath);
+        calls.importedSource.push(initialPrompt);
+        return result;
+      },
+      saveDraft: async () => ({ success: false, canceled: true }),
       listTemplates: async () => ({ success: true, templates }),
       open: async (rootPath) => {
         calls.open.push(rootPath);

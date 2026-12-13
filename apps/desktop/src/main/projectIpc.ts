@@ -16,6 +16,9 @@ import type {
   CreateProjectInput,
   LivePersistenceInput,
   ProjectSourceHandoff,
+  StartDraftInput,
+  SaveDraftInput,
+  SaveDraftResult,
 } from '@evidence/desktop-contracts/projects';
 import {
   createProjectEditorService,
@@ -165,6 +168,99 @@ export const registerProjectIpc = ({
   ipcMain.handle(
     EVIDENCE_IPC_CHANNELS.create,
     async (_event, input: CreateProjectInput) => projectStore.create(input),
+  );
+
+  ipcMain.handle(
+    EVIDENCE_IPC_CHANNELS.startDraft,
+    async ({ sender }, input: StartDraftInput) => {
+      if (
+        !input ||
+        typeof input.name !== 'string' ||
+        !input.name.trim() ||
+        typeof input.initialPrompt !== 'string' ||
+        !input.initialPrompt.trim() ||
+        (input.startAiDraft !== undefined &&
+          typeof input.startAiDraft !== 'boolean')
+      )
+        return { success: false, error: '缺少有效的业务原文。' } as const;
+      const result = await projectStore.createDraft(input.name);
+      if (!result.success) return result;
+      try {
+        await openEditorWindow(
+          result.project.rootPath,
+          input.initialPrompt,
+          input.startAiDraft,
+        );
+        if (
+          (await preferences.get().catch(() => undefined))
+            ?.closeDashboardOnOpen !== false
+        )
+          closeDashboardFor?.(sender);
+        return result;
+      } catch (error) {
+        return {
+          success: false,
+          error:
+            error instanceof Error ? error.message : '无法打开草稿工作区。',
+        } as const;
+      }
+    },
+  );
+
+  const draftsSaving = new Set<string>();
+  ipcMain.handle(
+    EVIDENCE_IPC_CHANNELS.saveDraft,
+    async ({ sender }, input: SaveDraftInput): Promise<SaveDraftResult> => {
+      if (
+        !input ||
+        !isAbsolutePath(input.rootPath) ||
+        !projectStore.isDraft(input.rootPath) ||
+        !ownsProject(sender, input.rootPath)
+      )
+        return { success: false, error: '当前窗口没有可保存的草稿。' };
+      const { rootPath, persistenceId } = input;
+      if (draftsSaving.has(rootPath))
+        return { success: false, error: '草稿正在保存。' };
+      draftsSaving.add(rootPath);
+      const parent = BrowserWindow.fromWebContents(sender);
+      try {
+        const options: OpenDialogOptions = {
+          title: '保存草稿到本地项目',
+          buttonLabel: '保存到此目录',
+          properties: ['openDirectory', 'createDirectory'],
+        };
+        const destination = parent
+          ? await dialog.showOpenDialog(parent, options)
+          : await dialog.showOpenDialog(options);
+        const target = destination.filePaths[0];
+        if (destination.canceled || !target)
+          return { success: false, canceled: true };
+        const flushed = await projects.flush(sender, persistenceId);
+        if (!flushed.success) return flushed;
+        const saved = await projectStore.saveDraft(rootPath, target);
+        if (!saved.success) return saved;
+        try {
+          await openEditorWindow(saved.project.rootPath);
+          await projectStore.removeRecent(rootPath);
+          if (parent && !parent.isDestroyed()) parent.close();
+          return { success: true, rootPath: saved.project.rootPath };
+        } catch (error) {
+          return {
+            success: true,
+            rootPath: saved.project.rootPath,
+            openError:
+              error instanceof Error ? error.message : '无法打开本地项目。',
+          };
+        }
+      } catch (error) {
+        return {
+          success: false,
+          error: error instanceof Error ? error.message : '无法保存草稿。',
+        };
+      } finally {
+        draftsSaving.delete(rootPath);
+      }
+    },
   );
 
   ipcMain.handle(EVIDENCE_IPC_CHANNELS.templates, async () => {

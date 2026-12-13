@@ -68,15 +68,13 @@ const startApplication = async (): Promise<void> => {
       process.platform === 'win32' ? 'oasdiff.exe' : 'oasdiff',
     );
   }
+  const userData = app.getPath('userData');
   const projectStore = createProjectStore({
+    draftDirectory: path.join(userData, 'drafts'),
     starterModelsDirectory: path.join(app.getAppPath(), 'starter-models'),
-    recentProjectsFile: path.join(
-      app.getPath('userData'),
-      RECENT_PROJECTS_FILE,
-    ),
+    recentProjectsFile: path.join(userData, RECENT_PROJECTS_FILE),
   });
 
-  const userData = app.getPath('userData');
   const preferences = createAppPreferences(userData, app.getPath('documents'));
   let mcpEndpoint: string | undefined;
   const headlessEntry = path.join(__dirname, 'headless.js');

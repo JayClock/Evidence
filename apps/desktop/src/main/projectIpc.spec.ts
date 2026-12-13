@@ -34,6 +34,7 @@ const mocks = vi.hoisted(() => ({
   handlers: new Map<string, (...args: unknown[]) => unknown>(),
   changes: [] as (() => void)[],
   reveal: vi.fn(),
+  pickDirectory: vi.fn(),
   close: vi.fn(async () => undefined),
   loadURL: vi.fn(async (_url: string) => undefined),
 }));
@@ -59,7 +60,7 @@ vi.mock('electron', () => ({
       this.emit('closed');
     }
   },
-  dialog: {},
+  dialog: { showOpenDialog: mocks.pickDirectory },
   shell: { showItemInFolder: mocks.reveal },
 }));
 vi.mock('@evidence/model-io', async (importOriginal) => ({
@@ -359,4 +360,80 @@ describe('project persistence IPC', () => {
     }
     expect(mocks.close).toHaveBeenCalled();
   });
+});
+
+it('starts a draft with source text and saves persisted changes into an existing repository directory', async () => {
+  const root = await realpath(await mkdtemp(path.join(tmpdir(), 'draft-ipc-')));
+  try {
+    const draftDirectory = path.join(root, 'drafts');
+    const target = path.join(root, 'repository');
+    await mkdir(target);
+    await writeFile(path.join(target, 'README.md'), 'existing file');
+    const projectStore = createProjectStore({
+      draftDirectory,
+      starterModelsDirectory,
+      recentProjectsFile: path.join(root, 'recents.json'),
+    });
+    const open = vi.fn(async () => undefined);
+    const draftEditor = editor(19);
+    registerProjectIpc({
+      projectStore,
+      preferences: createAppPreferences(root, root),
+      openEditorWindow: open,
+      ownsProject: (sender) => sender.id === draftEditor.id,
+    });
+    const started = await invoke<
+      import('@evidence/desktop-contracts/projects').CreateProjectResult
+    >(channels.startDraft, editor(18), {
+      name: '维修业务',
+      initialPrompt: '修好后交付客户。',
+      startAiDraft: true,
+    });
+    if (!started.success) throw new Error(started.error);
+    const draftRoot = started.project.rootPath;
+    expect(started.project.draft).toBe(true);
+    expect(path.dirname(draftRoot)).toBe(draftDirectory);
+    expect(open).toHaveBeenCalledWith(draftRoot, '修好后交付客户。', true);
+    expect(mocks.pickDirectory).not.toHaveBeenCalled();
+    const loaded = await invoke<OpenProjectResult>(
+      channels.open,
+      draftEditor,
+      draftRoot,
+    );
+    if (!loaded.success) throw new Error(loaded.error);
+    const { persistenceId, document } = loaded;
+    const updated = {
+      ...document,
+      manifest: { ...document.manifest, name: '已审阅的维修业务' },
+    };
+    await invoke(channels.enqueuePersistence, draftEditor, {
+      persistenceId,
+      revision: 1,
+      document: updated,
+    });
+    mocks.pickDirectory.mockResolvedValueOnce({
+      canceled: false,
+      filePaths: [target],
+    });
+    expect(
+      await invoke(channels.saveDraft, draftEditor, {
+        rootPath: draftRoot,
+        persistenceId,
+      }),
+    ).toEqual({ success: true, rootPath: target });
+    expect(await projectStore.open(target)).toMatchObject({
+      success: true,
+      document: updated,
+    });
+    expect(await readFile(path.join(target, 'README.md'), 'utf8')).toBe(
+      'existing file',
+    );
+    expect(open).toHaveBeenLastCalledWith(target);
+    expect(
+      (await projectStore.listRecent()).map(({ rootPath }) => rootPath),
+    ).toEqual([target]);
+    draftEditor.emit('destroyed');
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
 });

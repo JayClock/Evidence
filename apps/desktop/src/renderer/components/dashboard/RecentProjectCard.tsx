@@ -66,6 +66,11 @@ export function RecentProjectCard({
           <span className="truncate text-[13px] font-semibold">
             {project.name}
           </span>
+          {project.draft && (
+            <Badge variant="outline" className="shrink-0">
+              本机草稿
+            </Badge>
+          )}
           {mostRecent && (
             <span className="shrink-0 text-[11px] text-primary">上次打开</span>
           )}

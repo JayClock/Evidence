@@ -21,6 +21,9 @@ import type {
   LivePersistenceInput,
   PersistenceResult,
   PersistenceStatus,
+  StartDraftInput,
+  SaveDraftInput,
+  SaveDraftResult,
 } from './projects.js';
 
 /** IPC channels shared by the main process and the preload bridge. */
@@ -33,6 +36,8 @@ export const EVIDENCE_IPC_CHANNELS = {
   showOpenDialog: 'evidence:project:show-open-dialog',
   open: 'evidence:project:open',
   create: 'evidence:project:create',
+  startDraft: 'evidence:project:start-draft',
+  saveDraft: 'evidence:project:save-draft',
   showCreateDialog: 'evidence:project:show-create-dialog',
   templates: 'evidence:project:templates',
   enqueuePersistence: 'evidence:project:enqueue-persistence',
@@ -86,6 +91,8 @@ export interface EvidenceDesktopApi {
     showCreateDialog: () => Promise<CreateProjectDialogResult>;
     /** Writes a starter model to `targetPath` and remembers the project. */
     create: (input: CreateProjectInput) => Promise<CreateProjectResult>;
+    startDraft: (input: StartDraftInput) => Promise<CreateProjectResult>;
+    saveDraft: (input: SaveDraftInput) => Promise<SaveDraftResult>;
     /** Starter templates the dashboard offers, with their real counts. */
     listTemplates: () => Promise<ProjectTemplatesResult>;
     open: (
@@ -153,4 +160,7 @@ export type {
   LivePersistenceInput,
   PersistenceResult,
   PersistenceStatus,
+  StartDraftInput,
+  SaveDraftInput,
+  SaveDraftResult,
 };

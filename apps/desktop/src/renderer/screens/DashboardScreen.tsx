@@ -324,9 +324,6 @@ export function DashboardScreen() {
                   canCollapse={returning}
                   disabled={openingPath !== undefined}
                   aiConfigured={ai?.aiConfigured === true}
-                  baseDirectory={defaultProjectsDir}
-                  latestProject={projects[0]?.rootPath}
-                  homeDirectory={local?.homeDirectory}
                   shortcut={shortcut}
                   onCreated={rememberProject}
                   onBusyChange={setComposerBusy}

@@ -1,3 +1,5 @@
+import path from 'node:path';
+import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
 import { createLocalConfig } from './localConfig.js';
 
@@ -31,6 +33,7 @@ export interface ProjectStoreOptions {
   /** Absolute path of the JSON file remembering recent projects. */
   recentProjectsFile: string;
   starterModelsDirectory: string;
+  draftDirectory?: string;
   now?: () => Date;
 }
 
@@ -41,6 +44,12 @@ export interface ProjectStore {
   open(rootPath: string): Promise<OpenProjectResult>;
   /** Writes a starter model to a new workspace. */
   create(input: CreateProjectInput): Promise<CreateProjectResult>;
+  createDraft(name: string): Promise<CreateProjectResult>;
+  saveDraft(
+    rootPath: string,
+    destination: string,
+  ): Promise<CreateProjectResult>;
+  isDraft(rootPath: string): boolean;
   write(
     rootPath: string,
     document: DomainModelDocument,
@@ -63,6 +72,7 @@ const recentProjectsSchema = z.array(
     relationshipCount: z.number().int().nonnegative(),
     ruleCount: z.number().int().nonnegative(),
     lastOpenedAt: z.string(),
+    draft: z.literal(true).optional(),
   }),
 );
 
@@ -91,6 +101,7 @@ const summarize = (
 export const createProjectStore = ({
   recentProjectsFile,
   starterModelsDirectory,
+  draftDirectory,
   now = () => new Date(),
 }: ProjectStoreOptions): ProjectStore => {
   const { createStarterDocument, listProjectTemplates } = createStarterModels(
@@ -120,12 +131,28 @@ export const createProjectStore = ({
     recentProjectsStore.save(next);
   };
 
+  const isDraft = (rootPath: string) =>
+    !!draftDirectory &&
+    path.dirname(path.resolve(rootPath)) === path.resolve(draftDirectory) &&
+    /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/u.test(
+      path.basename(rootPath),
+    );
+  const summaryOf = (
+    root: string,
+    document: DomainModelDocument,
+  ): EvidenceProjectSummary => ({
+    ...summarize(root, document, now().toISOString()),
+    ...(isDraft(root) && { draft: true }),
+  });
   const writeProject = async (
     target: string,
     document: DomainModelDocument,
+    githubWorkflows = true,
   ): Promise<CreateProjectResult> => {
-    const { root } = await scaffoldWorkspace(target, document);
-    const project = summarize(root, document, now().toISOString());
+    const { root } = await scaffoldWorkspace(target, document, {
+      githubWorkflows,
+    });
+    const project = summaryOf(root, document);
     remember(project);
 
     return { success: true, project, document };
@@ -142,6 +169,33 @@ export const createProjectStore = ({
 
   return {
     listTemplates: listProjectTemplates,
+    isDraft,
+    async createDraft(name) {
+      try {
+        if (!draftDirectory) throw new Error('草稿目录不可用。');
+        const document = createStarterDocument('blank', {
+          name,
+          modelId: deriveModelId(name),
+        });
+        const root = path.join(draftDirectory, randomUUID());
+        await createWorkspaceRoot(root);
+        return await writeProject(root, document, false);
+      } catch (error) {
+        return { success: false, error: toMessage(error) };
+      }
+    },
+    async saveDraft(rootPath, destination) {
+      try {
+        if (!isDraft(rootPath)) throw new Error('当前工作区不是本地草稿。');
+        const { model } = openWorkspace(rootPath);
+        const { document, issues } = await readModelDirectory(model);
+        if (issues.length)
+          throw new Error(issues.map(({ message }) => message).join('\n'));
+        return await writeProject(destination, document, false);
+      } catch (error) {
+        return { success: false, error: toMessage(error) };
+      }
+    },
     async listRecent() {
       return readRecent().map((project) => ({
         ...project,
@@ -184,7 +238,7 @@ export const createProjectStore = ({
           };
         }
 
-        const project = summarize(root, parsed.document, now().toISOString());
+        const project = summaryOf(root, parsed.document);
 
         remember(project);
 

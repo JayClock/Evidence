@@ -65,6 +65,8 @@ const api: EvidenceDesktopApi = {
     showOpenDialog: query(WORKSPACE.showOpenDialog),
     showCreateDialog: query(WORKSPACE.showCreateDialog),
     create: request(WORKSPACE.create),
+    startDraft: request(WORKSPACE.startDraft),
+    saveDraft: request(WORKSPACE.saveDraft),
     listTemplates: query(WORKSPACE.templates),
     open: (rootPath, reload) =>
       ipcRenderer.invoke(WORKSPACE.open, rootPath, reload),

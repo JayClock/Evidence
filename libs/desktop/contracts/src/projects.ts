@@ -13,6 +13,7 @@ export interface EvidenceProjectSummary {
   lastOpenedAt: string;
   /** Fresh availability check, populated when reading recent projects. */
   exists?: boolean;
+  draft?: true;
 }
 
 /** Parse or FM check finding surfaced next to the dashboard entry. */
@@ -130,3 +131,17 @@ export type CreateProjectDialogResult =
 export type ProjectTemplatesResult =
   | { success: true; templates: readonly ProjectTemplateMeta[] }
   | { success: false; error: string };
+
+export interface StartDraftInput extends ProjectSourceHandoff {
+  name: string;
+}
+
+export interface SaveDraftInput {
+  rootPath: string;
+  persistenceId: string;
+}
+
+export type SaveDraftResult =
+  | { success: true; rootPath: string; openError?: string }
+  | { success: false; canceled: true; error?: never }
+  | { success: false; canceled?: false; error: string };

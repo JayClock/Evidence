@@ -59,7 +59,7 @@ it('shows the expanded cold-start composer, version footer and all four template
     ),
   ).toBeVisible();
   expect(
-    await screen.findByText('~/Documents/EvidenceProjects/新履约模型'),
+    await screen.findByText('先在本机草稿中起草，审阅后可保存到本地项目。'),
   ).toBeVisible();
 });
 
@@ -169,7 +169,7 @@ it('expands on the AI shortcut, preserves the draft on collapse, and starts AI w
     projects: [projectSummary()],
     createResult: created(suggestedPath),
   });
-  const open = vi.spyOn(api.projects, 'openEditorWindow');
+  const open = vi.spyOn(api.projects, 'startDraft');
   renderWithAi();
   await screen.findByRole('button', { name: '展开' });
   fireEvent.keyDown(window, { key: 'i', metaKey: true });
@@ -185,22 +185,17 @@ it('expands on the AI shortcut, preserves the draft on collapse, and starts AI w
   const reopened = screen.getByRole('textbox', { name: '业务原文' });
   expect(reopened).toHaveValue(source);
   await waitFor(() =>
-    expect(
-      screen.getByRole('button', { name: '创建并 AI 起草' }),
-    ).toBeEnabled(),
+    expect(screen.getByRole('button', { name: '开始 AI 起草' })).toBeEnabled(),
   );
   fireEvent.keyDown(reopened, { key: 'Enter', metaKey: true });
   await waitFor(() =>
-    expect(open).toHaveBeenCalledWith(suggestedPath, source, true),
-  );
-  expect(api.calls.create).toEqual([
-    {
-      targetPath: suggestedPath,
-      createDirectory: true,
+    expect(open).toHaveBeenCalledWith({
       name: '新履约模型',
-      templateId: 'blank',
-    },
-  ]);
+      initialPrompt: source,
+      startAiDraft: true,
+    }),
+  );
+  expect(api.calls.create).toEqual([]);
   expect(api.calls.showCreateDialog).toBe(0);
 });
 
@@ -216,7 +211,7 @@ it('keeps the draft when configuring AI and hands the text off without auto-send
       thinkingLevel: 'off',
       availableModels: [],
     });
-  const open = vi.spyOn(api.projects, 'openEditorWindow');
+  const open = vi.spyOn(api.projects, 'startDraft');
   renderWithAi();
   const configure = await screen.findByRole('button', { name: '立即配置' });
   fireEvent.change(screen.getByRole('textbox', { name: '业务原文' }), {
@@ -230,9 +225,13 @@ it('keeps the draft when configuring AI and hands the text off without auto-send
   expect(screen.getByRole('textbox', { name: '业务原文' })).toHaveValue(source);
   fireEvent.click(screen.getByRole('button', { name: '忽略' }));
   expect(screen.queryByText('AI 尚未配置。')).not.toBeInTheDocument();
-  fireEvent.click(screen.getByRole('button', { name: '创建并进入画布' }));
+  fireEvent.click(screen.getByRole('button', { name: '打开草稿' }));
   await waitFor(() =>
-    expect(open).toHaveBeenCalledWith(suggestedPath, source, false),
+    expect(open).toHaveBeenCalledWith({
+      name: '新履约模型',
+      initialPrompt: source,
+      startAiDraft: false,
+    }),
   );
 });
 

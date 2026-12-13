@@ -10,11 +10,7 @@ import { Button, Card, Input, Kbd, Textarea } from '@evidence/desktop-ui-kit';
 import type { EvidenceProjectSummary } from '@evidence/desktop-contracts/projects';
 import { INGESTION_PRESETS } from './presets';
 import { ingestionFileAccept, readIngestionFile } from './readIngestionFile';
-import {
-  DEFAULT_PROJECT_NAME,
-  ProjectLocation,
-  useProjectLocation,
-} from './projectLocation';
+import { DEFAULT_PROJECT_NAME } from './projectLocation';
 
 export interface ComposerHandle {
   focus: () => void;
@@ -26,9 +22,6 @@ export function DashboardAiComposer({
   canCollapse,
   disabled,
   aiConfigured,
-  homeDirectory,
-  baseDirectory,
-  latestProject,
   shortcut,
   onCreated,
   onBusyChange,
@@ -37,9 +30,6 @@ export function DashboardAiComposer({
   canCollapse: boolean;
   disabled: boolean;
   aiConfigured: boolean;
-  homeDirectory?: string;
-  baseDirectory?: string;
-  latestProject?: string;
   shortcut: string;
   onCreated: (project: EvidenceProjectSummary) => void;
   onBusyChange: (busy: boolean) => void;
@@ -47,7 +37,6 @@ export function DashboardAiComposer({
   const [collapsed, setCollapsed] = useState(true);
   const [content, setContent] = useState('');
   const [fileName, setFileName] = useState<string>();
-  const [created, setCreated] = useState<EvidenceProjectSummary>();
   const [busy, setBusy] = useState<'reading' | 'creating'>();
   const [error, setError] = useState<string>();
   const pending = useRef(false);
@@ -55,15 +44,9 @@ export function DashboardAiComposer({
   const source = useRef<HTMLTextAreaElement>(null);
   const expandButton = useRef<HTMLButtonElement>(null);
   const picker = useRef<HTMLInputElement>(null);
-  const location = useProjectLocation(
-    DEFAULT_PROJECT_NAME,
-    baseDirectory,
-    latestProject,
-  );
   const expanded = !canCollapse || !collapsed;
-  const blocked = disabled || Boolean(busy) || location.choosing;
-  const canSubmit =
-    !blocked && Boolean(content.trim() && (created || location.destination));
+  const blocked = disabled || Boolean(busy);
+  const canSubmit = !blocked && Boolean(content.trim());
   const focus = () => {
     if (expanded) source.current?.focus();
     else {
@@ -114,26 +97,14 @@ export function DashboardAiComposer({
     setError(undefined);
     const api = window.evidenceAPI.projects;
     try {
-      let project = created;
-      if (!project && location.destination) {
-        const result = await api.create({
-          ...location.destination,
-          name: DEFAULT_PROJECT_NAME,
-          templateId: 'blank',
-        });
-        if (!result.success) {
-          location.refresh();
-          throw new Error(result.error);
-        }
-        project = result.project;
-        setCreated(project);
-        onCreated(project);
-      }
-      if (!project) return;
-      await api.openEditorWindow(project.rootPath, content, aiConfigured);
+      const result = await api.startDraft({
+        name: DEFAULT_PROJECT_NAME,
+        initialPrompt: content,
+        startAiDraft: aiConfigured,
+      });
+      if (!result.success) throw new Error(result.error);
+      onCreated(result.project);
       updateSource('');
-      location.reset();
-      setCreated(undefined);
       setCollapsed(true);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : '无法创建并打开模型。');
@@ -300,18 +271,14 @@ export function DashboardAiComposer({
                 role="alert"
                 className="text-xs whitespace-pre-wrap wrap-anywhere text-destructive"
               >
-                {created ? '空白项目已创建。' : ''}
                 {error}
               </p>
             )}
           </div>
           <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border px-3.5 py-2.5">
-            <ProjectLocation
-              location={location}
-              homeDirectory={homeDirectory}
-              disabled={blocked}
-              rootPath={created?.rootPath}
-            />
+            <p className="text-xs text-muted-foreground">
+              先在本机草稿中起草，审阅后可保存到本地项目。
+            </p>
             <Button
               type="submit"
               variant="default"
@@ -327,11 +294,7 @@ export function DashboardAiComposer({
                 className="size-4"
                 data-icon="inline-start"
               />
-              {created
-                ? '重试打开画布'
-                : aiConfigured
-                  ? '创建并 AI 起草'
-                  : '创建并进入画布'}
+              {aiConfigured ? '开始 AI 起草' : '打开草稿'}
               <span aria-hidden="true">{shortcut}↵</span>
             </Button>
             {!aiConfigured && (

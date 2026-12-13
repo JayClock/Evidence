@@ -4,7 +4,8 @@ import {
   useEntityLedger,
 } from '@evidence/desktop-feature-ledger';
 import { TopHeader } from '../../components/TopHeader';
-import { toast } from '@evidence/desktop-ui-kit';
+import { Button, toast } from '@evidence/desktop-ui-kit';
+import { useState } from 'react';
 import type { EditorSessionState } from '../../state/useEditorSession';
 import type { EditorSurfaces } from './useEditorSurfaces';
 import type { EditorModeling } from './useEditorModeling';
@@ -31,6 +32,27 @@ export const EditorHeader = ({
   const { ledgerActive, canvasStageRef, openWhatIf } = surfaces;
   const { modelActionsBlocked, dispatchIntent } = modeling;
   const { revealOnGraph } = navigation;
+  const [saving, setSaving] = useState(false);
+  const saveDraft = async () => {
+    if (!state.persistenceId || saving || state.session.isDocumentLocked())
+      return;
+    const unlock = state.session.lockDocument();
+    setSaving(true);
+    try {
+      const result = await window.evidenceAPI.projects.saveDraft({
+        rootPath: state.rootPath,
+        persistenceId: state.persistenceId,
+      });
+      if (!result.success && !result.canceled) toast.error(result.error);
+      if (result.success && result.openError)
+        toast.error(`已保存到 ${result.rootPath}。${result.openError}`);
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : '无法保存草稿。');
+    } finally {
+      unlock();
+      setSaving(false);
+    }
+  };
   return (
     <TopHeader
       projectName={state.project.name}
@@ -40,6 +62,19 @@ export const EditorHeader = ({
       graph={state.graph}
       selection={state.selection}
       onOpenCommandPalette={openCommands}
+      draftAction={
+        state.project.draft && (
+          <Button
+            type="button"
+            variant="default"
+            loading={saving}
+            disabled={modelActionsBlocked || !state.persistenceId}
+            onClick={() => void saveDraft()}
+          >
+            保存到本地项目…
+          </Button>
+        )
+      }
       healthControl={
         <ModelHealthRadar
           graph={state.graph}
