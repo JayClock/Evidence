@@ -16,10 +16,8 @@ export function DisputePlaybackPane({
   onJump?: (storyId: string, stepId: string) => void;
   disabled?: boolean;
 }) {
-  if (!disputes.length)
-    return <p className="text-muted-foreground">这条业务流尚无争议考题。</p>;
   return (
-    <div className="space-y-3">
+    <div className="space-y-2 px-2 pb-2 text-xs text-foreground">
       {disputes.map((dispute) => {
         const hasGap = dispute.proof.some(
           ({ status }) => status !== 'supported',
@@ -27,24 +25,20 @@ export function DisputePlaybackPane({
         return (
           <article
             key={dispute.id}
-            className="space-y-3 rounded-lg border border-border bg-surface p-3"
+            className="space-y-2 rounded-md border border-border bg-surface p-2"
           >
             <header className="space-y-1">
               <div className="flex flex-wrap items-center gap-2">
                 <h4 className="font-semibold">{dispute.title}</h4>
                 <Badge variant={hasGap ? 'warning' : 'outline'}>
-                  {hasGap
-                    ? '凭证待核对'
-                    : dispute.status === 'accepted'
-                      ? '举证已核对'
-                      : '待审阅'}
+                  {hasGap ? '凭证待核对' : '待审阅'}
                 </Badge>
               </div>
-              <blockquote className="rounded border-l-2 border-primary bg-background p-2">
+              <blockquote className="rounded border-l-2 border-primary bg-background px-2 py-1">
                 <strong>{dispute.challengerRole}</strong> · {dispute.claim}
               </blockquote>
             </header>
-            <ol className="space-y-2 border-l border-border pl-2.5">
+            <ol className="space-y-1 border-l border-border pl-2">
               {dispute.proof.map(
                 (
                   { stepRef, evidenceLabel, value, status, explanation },
@@ -90,18 +84,16 @@ export function DisputePlaybackPane({
                     onFix?.(dispute.id);
                   }}
                 >
-                  补齐缺失凭证
+                  让 AI 补齐凭证
                 </Button>
               ) : (
-                dispute.status !== 'accepted' && (
-                  <Button
-                    size="xs"
-                    disabled={disabled || !onReview}
-                    onClick={() => onReview?.(dispute.id, 'accepted')}
-                  >
-                    确认举证
-                  </Button>
-                )
+                <Button
+                  size="xs"
+                  disabled={disabled || !onReview}
+                  onClick={() => onReview?.(dispute.id, 'accepted')}
+                >
+                  确认举证
+                </Button>
               )}
             </div>
           </article>

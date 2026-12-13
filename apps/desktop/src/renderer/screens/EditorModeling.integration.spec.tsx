@@ -550,10 +550,6 @@ describe('Editor modeling and patch review', () => {
     expect(
       await script.findByRole('heading', { name: storyTitle }),
     ).toBeVisible();
-    expect(script.getByRole('button', { name: '剧本' })).toHaveAttribute(
-      'aria-pressed',
-      'true',
-    );
     expect(await script.findAllByText('本轮新增')).toHaveLength(1);
     expect(api.calls.prompt[0]).toMatchObject({
       focus: { kind: 'canvas' },
@@ -566,7 +562,7 @@ describe('Editor modeling and patch review', () => {
         steps,
       }),
     );
-    expect(script.getByRole('button', { name: '变体' })).toBeVisible();
+    expect(script.getByText('+ 探索第二例子 / 变化点')).toBeVisible();
     const submitComment = (text: string) => {
       fireEvent.change(script.getByRole('textbox'), {
         target: { value: text },
@@ -679,10 +675,6 @@ describe('Editor modeling and patch review', () => {
     expect(
       await rail.findByRole('heading', { name: '采购付款旅程' }),
     ).toBeVisible();
-    expect(rail.getByRole('button', { name: '剧本' })).toHaveAttribute(
-      'aria-pressed',
-      'true',
-    );
     expect(rail.getAllByRole('article', { name: '业务单据' })).toHaveLength(1);
     expect(
       rail

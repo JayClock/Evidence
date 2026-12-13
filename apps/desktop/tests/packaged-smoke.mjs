@@ -222,6 +222,16 @@ async function run() {
   const dock = editor.locator('[data-region="floating-canvas-dock"]');
   const world = canvas.locator('.react-flow__viewport');
   await review.waitFor();
+  assert.equal(await review.getByLabel('业务检查器').count(), 0);
+  assert.equal(await review.getByText(/争议待举证核对/).count(), 0);
+  assert.equal(await topBar.getByRole('button', { name: /待拍板/ }).count(), 0);
+  assert.equal(
+    await editor
+      .getByRole('complementary', { name: '业务流' })
+      .getByRole('button', { name: /待拍板/ })
+      .count(),
+    0,
+  );
   const canvasBounds = await canvas.boundingBox();
   const panelBounds = await editor
     .getByRole('complementary', { name: '上下文面板' })

@@ -32,8 +32,6 @@ import { DisputePlaybackPane } from './DisputePlaybackPane';
 import { VariationTriggerBar } from './VariationTriggerBar';
 import { useStoryReviewComments } from '../../state/useStoryReviewComments';
 
-type ReviewTab = 'script' | 'disputes' | 'variations';
-
 /** Presentation state can outlive the drawer without keeping its DOM mounted. */
 export function useStoryDrawerViewState() {
   const scrollPositions = useRef(new Map<string, number>());
@@ -134,7 +132,6 @@ export const StoryDrawer = ({
     systemFields,
     setSystemFields,
   } = viewState ?? localView;
-  const [reviewTab, setReviewTab] = useState<ReviewTab>('script');
   const [localMode, setLocalMode] = useState<'script' | 'playback'>('script');
   const activeMode = mode ?? localMode;
   const setMode = (next: 'script' | 'playback') => {
@@ -153,11 +150,7 @@ export const StoryDrawer = ({
   const [sending, setSending] = useState(false);
   const [commentError, setCommentError] = useState(false);
   const scrollRoot = useRef<HTMLDivElement | null>(null);
-  const scrollKey = JSON.stringify([
-    playback.activeFlowId,
-    activeMode,
-    reviewTab,
-  ]);
+  const scrollKey = JSON.stringify([playback.activeFlowId, activeMode]);
   const restoreScroll = useCallback(
     (element: HTMLDivElement | null) => {
       scrollRoot.current = element;
@@ -180,7 +173,6 @@ export const StoryDrawer = ({
   };
   const { step, scene, activeFlowId, projection } = playback;
   const consumedReviewJump = useRef<number>(undefined);
-  const tab = focusWhatIf || engineering ? 'script' : reviewTab;
   const scriptMode = activeMode === 'script' && !focusWhatIf;
   useEffect(() => {
     if (
@@ -191,8 +183,7 @@ export const StoryDrawer = ({
       reviewJump.nonce === consumedReviewJump.current
     )
       return;
-    if (reviewTab !== 'script' || !scriptMode) {
-      setReviewTab('script');
+    if (!scriptMode) {
       onModeChange?.('script');
       if (mode === undefined) setLocalMode('script');
       return;
@@ -237,7 +228,6 @@ export const StoryDrawer = ({
     mode,
     onModeChange,
     onReviewStep,
-    reviewTab,
     scriptMode,
     projection,
   ]);
@@ -250,7 +240,6 @@ export const StoryDrawer = ({
       return;
     revealWhatIf();
     if (focusWhatIf) {
-      setReviewTab('script');
       onModeChange?.('playback');
       if (mode === undefined) setLocalMode('playback');
       setExpertWhatIf(true);
@@ -269,8 +258,12 @@ export const StoryDrawer = ({
     whatIfStep,
   ]);
   const sceneKey = step && JSON.stringify([activeFlowId, step.ref]);
-  const title = flowTitle ?? playback.projection?.storyTitle;
-  const progress = playback.projection?.prefixProgress;
+  const title = flowTitle ?? projection?.storyTitle;
+  const progress = projection?.prefixProgress;
+  const unresolvedDisputes = (projection?.disputes ?? []).filter(
+    ({ status }) => status !== 'accepted',
+  );
+  const firstDispute = unresolvedDisputes[0];
   const frontier = progress?.frontierStepSequence;
   const rehearsal = rehearsalRangeOf(progress);
   const flowId = playback.projection?.flowId;
@@ -332,7 +325,6 @@ export const StoryDrawer = ({
     }
   };
   const playStep = (sequence: number, whatIf = false) => {
-    setReviewTab('script');
     setMode('playback');
     setExpertWhatIf(whatIf);
     if (whatIf) setWhatIfStep(sequence);
@@ -346,41 +338,36 @@ export const StoryDrawer = ({
       lang="zh-CN"
       className="flex h-full min-h-0 min-w-0 flex-col bg-background text-sm text-foreground"
     >
-      {!engineering && (
-        <div
-          role="group"
-          aria-label="业务检查器"
-          className="flex shrink-0 gap-1 border-b border-border bg-surface px-3 py-1 pr-10"
-        >
-          <Button
-            size="xs"
-            variant={tab === 'script' ? 'secondary' : 'ghost'}
-            aria-pressed={tab === 'script'}
-            onClick={() => {
-              setReviewTab('script');
-              playback.pause();
-              setMode('script');
-            }}
-          >
-            剧本
-          </Button>
-          <Button
-            size="xs"
-            variant={tab === 'disputes' ? 'secondary' : 'ghost'}
-            aria-pressed={tab === 'disputes'}
-            onClick={() => setReviewTab('disputes')}
-          >
-            争议
-          </Button>
-          <Button
-            size="xs"
-            variant={tab === 'variations' ? 'secondary' : 'ghost'}
-            aria-pressed={tab === 'variations'}
-            onClick={() => setReviewTab('variations')}
-          >
-            变体
-          </Button>
-        </div>
+      {!engineering && title && (
+        <header className="flex min-h-9 shrink-0 items-center gap-2 border-b border-border bg-surface py-1 pl-3 pr-9">
+          <h3 className="min-w-0 flex-1 truncate font-semibold" title={title}>
+            {title}
+          </h3>
+          {scriptMode && progress && (
+            <span className="shrink-0 text-xs tabular-nums text-muted-foreground">
+              {progress.compiledCount}/{progress.totalCount} 步已齐备
+            </span>
+          )}
+          {!scriptMode && (
+            <>
+              {step && (
+                <Badge className="shrink-0">
+                  第 {playback.stepNumber} / {playback.stepCount} 步
+                </Badge>
+              )}
+              <Button
+                size="xs"
+                variant="ghost"
+                onClick={() => {
+                  playback.pause();
+                  setMode('script');
+                }}
+              >
+                返回剧本
+              </Button>
+            </>
+          )}
+        </header>
       )}
       <div
         ref={restoreScroll}
@@ -390,7 +377,7 @@ export const StoryDrawer = ({
         className="mx-auto flex min-h-0 w-full flex-1 flex-col overflow-y-auto overscroll-contain"
       >
         <div className="mx-auto flex w-full max-w-3xl flex-col gap-3 p-3">
-          {title && (
+          {engineering && title && (
             <div className="flex items-start justify-between gap-2">
               <h3 className="min-w-0 break-words font-semibold">{title}</h3>
               {step && !scriptMode && (
@@ -400,323 +387,352 @@ export const StoryDrawer = ({
               )}
             </div>
           )}
-          {tab === 'disputes' && (
-            <DisputePlaybackPane
-              disputes={projection?.disputes ?? []}
-              disabled={busy}
-              onReview={onReviewDispute}
-              onFix={
-                onReviewRequest &&
-                ((disputeId) => onReviewRequest({ kind: 'dispute', disputeId }))
-              }
-              onJump={(storyId, stepId) => {
-                const target = projection?.scenes.find(
-                  (item) => item.storyId === storyId && item.stepId === stepId,
-                );
-                if (target) playStep(target.stepIndex);
-                else onOpenPrerequisite?.(storyId, stepId);
-              }}
-            />
-          )}
-          {tab === 'variations' && (
-            <VariationTriggerBar
-              disabled={busy}
-              variations={projection?.variations}
-              onOpen={(id) => {
-                setReviewTab('script');
-                onOpenVariation?.(id);
-              }}
-              onChoose={
-                onReviewRequest && projection?.source === 'authored'
-                  ? (variationKind) => {
-                      const storyId =
-                        activeAct?.storyId ??
-                        scene?.storyId ??
-                        projection.scenes[0]?.storyId;
-                      if (storyId)
-                        onReviewRequest({
-                          kind: 'variation',
-                          storyId,
-                          variationKind,
-                        });
-                    }
-                  : undefined
-              }
-            />
-          )}
-          {tab === 'script' && (
-            <>
-              {!scriptMode && acts?.length ? (
-                <details
-                  key={`acts:${activeFlowId}`}
-                  className="rounded-lg border border-border bg-surface px-2.5 py-1.5"
+          {!engineering && scriptMode && firstDispute && (
+            <details
+              key={`disputes:${activeFlowId}`}
+              className="group rounded-lg border border-warning-border bg-warning-subtle text-warning"
+            >
+              <summary className="flex cursor-pointer items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs focus-visible:outline-2 focus-visible:outline-primary">
+                <span className="shrink-0 font-medium">
+                  {unresolvedDisputes.length} 项争议待举证核对
+                </span>
+                <span
+                  className="min-w-0 flex-1 truncate"
+                  title={firstDispute.title}
                 >
-                  <summary className="cursor-pointer rounded font-semibold focus-visible:outline-2 focus-visible:outline-primary">
-                    {activeAct && activeActIndex >= 0
-                      ? `第 ${activeActIndex + 1}/${acts.length} 幕 · ${activeAct.storyTitle}${activeAct.alias ? ` [${activeAct.alias}]` : ''}`
-                      : `查看分幕（${acts.length} 幕）`}
-                  </summary>
-                  <ol className="mt-1 space-y-1">
-                    {acts.map((act, index) => {
-                      const firstStep = act.stepIndexes[0];
-                      return (
-                        <li key={act.actKey}>
-                          <Button
-                            variant="ghost"
-                            size="xs"
-                            className="w-full justify-start text-start aria-[current=step]:bg-accent"
-                            aria-current={
-                              index === activeActIndex ? 'step' : undefined
-                            }
-                            title={[act.storyTitle, act.instanceLabel]
-                              .filter(Boolean)
-                              .join(' · ')}
-                            disabled={firstStep === undefined}
-                            onClick={() =>
-                              firstStep !== undefined &&
-                              playback.jumpToStep(firstStep)
-                            }
-                          >
-                            <span className="shrink-0 tabular-nums text-muted-foreground">
-                              {index + 1}
-                            </span>
-                            <span className="min-w-0 flex-1 truncate">
-                              {act.storyTitle}
-                            </span>
-                            {act.alias && (
-                              <Badge
-                                variant="outline"
-                                title={act.alias}
-                                className="max-w-[35%] overflow-hidden"
-                              >
-                                <span className="truncate">{act.alias}</span>
-                              </Badge>
-                            )}
-                            {renderHardening?.(
-                              projection?.scenes.filter(({ stepIndex }) =>
-                                act.stepIndexes.includes(stepIndex),
-                              ) ?? [],
-                            )}
-                            <span className="shrink-0 tabular-nums text-muted-foreground">
-                              {act.stepIndexes.length} 步
-                            </span>
-                          </Button>
-                        </li>
-                      );
-                    })}
-                  </ol>
-                </details>
-              ) : null}
-              {playback.projection?.source === 'structural' ? (
-                <Badge variant="outline">
-                  {FLOW_SECTION_LABELS.structural} · 只读投影
-                </Badge>
-              ) : (
-                (engineering || rehearsal) &&
-                progress && (
-                  <div className="flex flex-wrap items-center gap-2">
-                    {engineering && (
-                      <span role="status">
-                        {ACCEPTANCE_STATUS_LABELS.compiled.label}{' '}
-                        {progress.compiledCount}/{progress.totalCount} 步
-                      </span>
-                    )}
-                    {engineering &&
-                      progress.frontierCategory === 'modeling' &&
-                      frontier !== undefined && (
-                        <Button
-                          type="button"
-                          size="xs"
-                          variant="outline"
-                          onClick={() => playback.jumpToStep(frontier)}
-                        >
-                          聚焦{ACCEPTANCE_STATUS_LABELS.frontier.label}（第{' '}
-                          {frontier} 步）
-                        </Button>
-                      )}
-                    {rehearsal && flowId && (
+                  · {firstDispute.title}
+                </span>
+                <span aria-hidden="true" className="shrink-0 group-open:hidden">
+                  展开 ▾
+                </span>
+                <span
+                  aria-hidden="true"
+                  className="hidden shrink-0 group-open:inline"
+                >
+                  收起 ▴
+                </span>
+              </summary>
+              <DisputePlaybackPane
+                disputes={unresolvedDisputes}
+                disabled={busy}
+                onReview={onReviewDispute}
+                onFix={
+                  onReviewRequest &&
+                  ((disputeId) =>
+                    onReviewRequest({ kind: 'dispute', disputeId }))
+                }
+                onJump={(storyId, stepId) => {
+                  const target = projection?.scenes.find(
+                    (item) =>
+                      item.storyId === storyId && item.stepId === stepId,
+                  );
+                  if (target) playStep(target.stepIndex);
+                  else onOpenPrerequisite?.(storyId, stepId);
+                }}
+              />
+            </details>
+          )}
+          {!scriptMode && acts?.length ? (
+            <details
+              key={`acts:${activeFlowId}`}
+              className="rounded-lg border border-border bg-surface px-2.5 py-1.5"
+            >
+              <summary className="cursor-pointer rounded font-semibold focus-visible:outline-2 focus-visible:outline-primary">
+                {activeAct && activeActIndex >= 0
+                  ? `第 ${activeActIndex + 1}/${acts.length} 幕 · ${activeAct.storyTitle}${activeAct.alias ? ` [${activeAct.alias}]` : ''}`
+                  : `查看分幕（${acts.length} 幕）`}
+              </summary>
+              <ol className="mt-1 space-y-1">
+                {acts.map((act, index) => {
+                  const firstStep = act.stepIndexes[0];
+                  return (
+                    <li key={act.actKey}>
                       <Button
-                        type="button"
+                        variant="ghost"
                         size="xs"
-                        variant="outline"
-                        disabled={!onRehearsalPrefix}
+                        className="w-full justify-start text-start aria-[current=step]:bg-accent"
+                        aria-current={
+                          index === activeActIndex ? 'step' : undefined
+                        }
+                        title={[act.storyTitle, act.instanceLabel]
+                          .filter(Boolean)
+                          .join(' · ')}
+                        disabled={firstStep === undefined}
                         onClick={() =>
-                          onRehearsalPrefix?.({ flowId, ...rehearsal })
+                          firstStep !== undefined &&
+                          playback.jumpToStep(firstStep)
                         }
                       >
-                        拟定演练数据（至第 {rehearsal.toStep} 步）
+                        <span className="shrink-0 tabular-nums text-muted-foreground">
+                          {index + 1}
+                        </span>
+                        <span className="min-w-0 flex-1 truncate">
+                          {act.storyTitle}
+                        </span>
+                        {act.alias && (
+                          <Badge
+                            variant="outline"
+                            title={act.alias}
+                            className="max-w-[35%] overflow-hidden"
+                          >
+                            <span className="truncate">{act.alias}</span>
+                          </Badge>
+                        )}
+                        {renderHardening?.(
+                          projection?.scenes.filter(({ stepIndex }) =>
+                            act.stepIndexes.includes(stepIndex),
+                          ) ?? [],
+                        )}
+                        <span className="shrink-0 tabular-nums text-muted-foreground">
+                          {act.stepIndexes.length} 步
+                        </span>
                       </Button>
-                    )}
-                  </div>
-                )
-              )}
-              {engineering &&
-                !scriptMode &&
-                scene?.acceptanceStatus === 'waiting_upstream' &&
-                !scene.gapSlots?.length && (
-                  <p className="text-muted-foreground">
-                    自身已齐备，待前序第 {progress?.frontierStepSequence}{' '}
-                    步就绪后顺次纳入验收。
-                  </p>
+                    </li>
+                  );
+                })}
+              </ol>
+            </details>
+          ) : null}
+          {playback.projection?.source === 'structural' ? (
+            <Badge variant="outline">
+              {FLOW_SECTION_LABELS.structural} · 只读投影
+            </Badge>
+          ) : (
+            (engineering || rehearsal) &&
+            progress && (
+              <div className="flex flex-wrap items-center gap-2">
+                {engineering && (
+                  <span role="status">
+                    {ACCEPTANCE_STATUS_LABELS.compiled.label}{' '}
+                    {progress.compiledCount}/{progress.totalCount} 步
+                  </span>
                 )}
-              {playback.projection?.kind === 'breach_branch' &&
-                playback.projection.branchContext && (
-                  <div
-                    role="note"
-                    aria-label="违约处置分支说明"
-                    className="flex items-baseline gap-1.5 rounded-lg border border-warning-border bg-warning-subtle px-2.5 py-1.5 text-[11.5px] text-warning"
-                  >
-                    <strong className="shrink-0 font-semibold">
-                      <span aria-hidden="true">⑂ </span>违约处置分支
-                    </strong>
-                    <span className="wrap-anywhere">
-                      {playback.projection.branchContext}
-                    </span>
-                  </div>
-                )}
-              {!acts?.length &&
-              playback.projection?.prerequisiteFacts?.length ? (
-                <details
-                  key={`prerequisites:${activeFlowId}`}
-                  open={
-                    prerequisites !== undefined &&
-                    prerequisites.flowId === activeFlowId &&
-                    prerequisites.open
-                  }
-                  onToggle={(event) => {
-                    const { open } = event.currentTarget;
-                    setPrerequisites({ flowId: activeFlowId, open });
-                  }}
-                  className="rounded-lg border border-border bg-surface px-2.5 py-1.5"
-                >
-                  <summary className="cursor-pointer font-semibold">
-                    前置已达成事实
-                  </summary>
-                  <ul className="mt-1 list-disc space-y-1 ps-4">
-                    {playback.projection.prerequisiteFacts.map(
-                      ({
-                        storyId,
-                        title,
-                        alias,
-                        instanceLabel,
-                        receipts,
-                        steps,
-                      }) => (
-                        <li key={alias ?? storyId} className="wrap-anywhere">
-                          {title}
-                          {alias ? `（${alias}）` : ''}
-                          {instanceLabel ? ` · ${instanceLabel}` : ''} ·{' '}
-                          {steps?.length && onOpenPrerequisite
-                            ? steps.map(({ stepId, label }) => (
-                                <Button
-                                  key={stepId}
-                                  size="xs"
-                                  variant="ghost"
-                                  onClick={() =>
-                                    onOpenPrerequisite(storyId, stepId)
-                                  }
-                                >
-                                  {label} ↗
-                                </Button>
-                              ))
-                            : receipts.join('、')}
-                        </li>
-                      ),
-                    )}
-                  </ul>
-                </details>
-              ) : null}
-              {scriptMode && projection && (
-                <StoryScriptView
-                  key={`script:${projection.flowId}`}
-                  projection={projection}
-                  activeStep={activeReviewStep ?? step?.sequence}
-                  jumpStep={
-                    reviewJump?.flowId === activeFlowId &&
-                    reviewJump?.nonce !== consumedReviewJump.current
-                      ? reviewJump?.sequence
-                      : undefined
-                  }
-                  onActiveStep={onReviewStep ?? playback.jumpToStep}
-                  onPlayStep={playStep}
-                  onWhatIf={(sequence) => playStep(sequence, true)}
-                  onComment={openComment}
-                  diff={diff}
-                  onResolveAssumption={onResolveAssumption}
-                  canRewrite={!!onReviewRequest}
-                  busy={busy}
-                  renderHardening={renderHardening}
-                  engineering={engineering}
-                />
-              )}
-              {!scriptMode && sceneKey && scene ? (
-                <StorySceneSheet
-                  key={sceneKey}
-                  scene={scene}
-                  systemFieldsExpanded={
-                    systemFields?.sceneKey === sceneKey
-                      ? systemFields.open
-                      : true
-                  }
-                  onSystemFieldsExpandedChange={(open) =>
-                    setSystemFields({ sceneKey, open })
-                  }
-                  engineering={engineering}
-                  added={diff?.addedStepKeys.has(storyProjectionStepKey(scene))}
-                  diff={diff?.modifiedSteps.get(storyProjectionStepKey(scene))}
-                  onComment={openComment}
-                  actions={
-                    openComment && (
-                      <Button
-                        size="xs"
-                        variant="ghost"
-                        className="self-start"
-                        onClick={() => openComment(scene)}
-                      >
-                        添加修改意见
-                      </Button>
-                    )
-                  }
-                  onGapSlot={onGapSlot}
-                />
-              ) : null}
-              {!scriptMode && step && playback.whatIfCapability && (
-                <div className="space-y-2">
-                  {!engineering && (
+                {engineering &&
+                  progress.frontierCategory === 'modeling' &&
+                  frontier !== undefined && (
                     <Button
+                      type="button"
                       size="xs"
                       variant="outline"
-                      aria-expanded={expertWhatIf || focusWhatIf}
-                      onClick={() => setExpertWhatIf((open) => !open)}
+                      onClick={() => playback.jumpToStep(frontier)}
                     >
-                      专家异常推演
+                      聚焦{ACCEPTANCE_STATUS_LABELS.frontier.label}（第{' '}
+                      {frontier} 步）
                     </Button>
                   )}
-                  {(engineering || focusWhatIf || expertWhatIf) && (
-                    <StorySandboxPane
-                      headingRef={whatIfHeading}
-                      playback={playback}
-                      aiConfigured={aiConfigured}
-                      onConfigureAi={onConfigureAi}
-                      onOpenBranchEntity={onOpenBranchEntity}
-                      onDiscussWhatIf={onDiscussWhatIf}
-                      onPlayBranch={playback.selectFlow}
-                    />
-                  )}
-                </div>
-              )}
-              {!scriptMode && !step && playback.scenes.length > 0 && (
+                {rehearsal && flowId && (
+                  <Button
+                    type="button"
+                    size="xs"
+                    variant="outline"
+                    disabled={!onRehearsalPrefix}
+                    onClick={() =>
+                      onRehearsalPrefix?.({ flowId, ...rehearsal })
+                    }
+                  >
+                    拟定演练数据（至第 {rehearsal.toStep} 步）
+                  </Button>
+                )}
+              </div>
+            )
+          )}
+          {engineering &&
+            !scriptMode &&
+            scene?.acceptanceStatus === 'waiting_upstream' &&
+            !scene.gapSlots?.length && (
+              <p className="text-muted-foreground">
+                自身已齐备，待前序第 {progress?.frontierStepSequence}{' '}
+                步就绪后顺次纳入验收。
+              </p>
+            )}
+          {playback.projection?.kind === 'breach_branch' &&
+            playback.projection.branchContext && (
+              <div
+                role="note"
+                aria-label="违约处置分支说明"
+                className="flex items-baseline gap-1.5 rounded-lg border border-warning-border bg-warning-subtle px-2.5 py-1.5 text-[11.5px] text-warning"
+              >
+                <strong className="shrink-0 font-semibold">
+                  <span aria-hidden="true">⑂ </span>违约处置分支
+                </strong>
+                <span className="wrap-anywhere">
+                  {playback.projection.branchContext}
+                </span>
+              </div>
+            )}
+          {!acts?.length && playback.projection?.prerequisiteFacts?.length ? (
+            <details
+              key={`prerequisites:${activeFlowId}`}
+              open={
+                prerequisites !== undefined &&
+                prerequisites.flowId === activeFlowId &&
+                prerequisites.open
+              }
+              onToggle={(event) => {
+                const { open } = event.currentTarget;
+                setPrerequisites({ flowId: activeFlowId, open });
+              }}
+              className="rounded-lg border border-border bg-surface px-2.5 py-1.5"
+            >
+              <summary className="cursor-pointer font-semibold">
+                前置已达成事实
+              </summary>
+              <ul className="mt-1 list-disc space-y-1 ps-4">
+                {playback.projection.prerequisiteFacts.map(
+                  ({
+                    storyId,
+                    title,
+                    alias,
+                    instanceLabel,
+                    receipts,
+                    steps,
+                  }) => (
+                    <li key={alias ?? storyId} className="wrap-anywhere">
+                      {title}
+                      {alias ? `（${alias}）` : ''}
+                      {instanceLabel ? ` · ${instanceLabel}` : ''} ·{' '}
+                      {steps?.length && onOpenPrerequisite
+                        ? steps.map(({ stepId, label }) => (
+                            <Button
+                              key={stepId}
+                              size="xs"
+                              variant="ghost"
+                              onClick={() =>
+                                onOpenPrerequisite(storyId, stepId)
+                              }
+                            >
+                              {label} ↗
+                            </Button>
+                          ))
+                        : receipts.join('、')}
+                    </li>
+                  ),
+                )}
+              </ul>
+            </details>
+          ) : null}
+          {scriptMode && projection && (
+            <StoryScriptView
+              key={`script:${projection.flowId}`}
+              projection={projection}
+              activeStep={activeReviewStep ?? step?.sequence}
+              jumpStep={
+                reviewJump?.flowId === activeFlowId &&
+                reviewJump?.nonce !== consumedReviewJump.current
+                  ? reviewJump?.sequence
+                  : undefined
+              }
+              onActiveStep={onReviewStep ?? playback.jumpToStep}
+              onPlayStep={playStep}
+              onWhatIf={(sequence) => playStep(sequence, true)}
+              onComment={openComment}
+              diff={diff}
+              onResolveAssumption={onResolveAssumption}
+              canRewrite={!!onReviewRequest}
+              busy={busy}
+              renderHardening={renderHardening}
+              engineering={engineering}
+            />
+          )}
+          {!scriptMode && sceneKey && scene ? (
+            <StorySceneSheet
+              key={sceneKey}
+              scene={scene}
+              systemFieldsExpanded={
+                systemFields?.sceneKey === sceneKey ? systemFields.open : true
+              }
+              onSystemFieldsExpandedChange={(open) =>
+                setSystemFields({ sceneKey, open })
+              }
+              engineering={engineering}
+              added={diff?.addedStepKeys.has(storyProjectionStepKey(scene))}
+              diff={diff?.modifiedSteps.get(storyProjectionStepKey(scene))}
+              onComment={openComment}
+              actions={
+                openComment && (
+                  <Button
+                    size="xs"
+                    variant="ghost"
+                    className="self-start"
+                    onClick={() => openComment(scene)}
+                  >
+                    添加修改意见
+                  </Button>
+                )
+              }
+              onGapSlot={onGapSlot}
+            />
+          ) : null}
+          {!scriptMode && step && playback.whatIfCapability && (
+            <div className="space-y-2">
+              {!engineering && (
                 <Button
-                  size="sm"
+                  size="xs"
                   variant="outline"
-                  onClick={() =>
-                    playback.jumpToStep(playback.firstStepSequence ?? 1)
-                  }
+                  aria-expanded={expertWhatIf || focusWhatIf}
+                  onClick={() => setExpertWhatIf((open) => !open)}
                 >
-                  从第 1 步开始
+                  专家异常推演
                 </Button>
               )}
-            </>
+              {(engineering || focusWhatIf || expertWhatIf) && (
+                <StorySandboxPane
+                  headingRef={whatIfHeading}
+                  playback={playback}
+                  aiConfigured={aiConfigured}
+                  onConfigureAi={onConfigureAi}
+                  onOpenBranchEntity={onOpenBranchEntity}
+                  onDiscussWhatIf={onDiscussWhatIf}
+                  onPlayBranch={playback.selectFlow}
+                />
+              )}
+            </div>
+          )}
+          {!scriptMode && !step && playback.scenes.length > 0 && (
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() =>
+                playback.jumpToStep(playback.firstStepSequence ?? 1)
+              }
+            >
+              从第 1 步开始
+            </Button>
+          )}
+          {!engineering && scriptMode && projection?.source === 'authored' && (
+            <details
+              key={`variations:${projection.flowId}`}
+              className="rounded-lg border border-border bg-surface px-2.5 py-1.5"
+            >
+              <summary className="cursor-pointer rounded text-xs font-medium focus-visible:outline-2 focus-visible:outline-primary">
+                + 探索第二例子 / 变化点
+                {!!projection.variations?.length && (
+                  <Badge variant="outline" className="ml-2 tabular-nums">
+                    {projection.variations.length}
+                  </Badge>
+                )}
+              </summary>
+              <VariationTriggerBar
+                disabled={busy}
+                variations={projection.variations}
+                onOpen={onOpenVariation}
+                onChoose={
+                  onReviewRequest &&
+                  ((variationKind) => {
+                    const storyId =
+                      activeAct?.storyId ??
+                      scene?.storyId ??
+                      projection.scenes[0]?.storyId;
+                    if (storyId)
+                      onReviewRequest({
+                        kind: 'variation',
+                        storyId,
+                        variationKind,
+                      });
+                  })
+                }
+              />
+            </details>
           )}
         </div>
       </div>

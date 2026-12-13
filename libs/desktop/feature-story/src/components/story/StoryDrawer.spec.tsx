@@ -1,9 +1,17 @@
 import type { StoryReviewFocus } from '@evidence/desktop-contracts/agentIpc';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { createEmptyDomainModel } from '@evidence/schema';
+import { useState } from 'react';
+import {
+  createEmptyDomainModel,
+  type StoryReviewRequest,
+} from '@evidence/schema';
 import { executeOperator } from '@evidence/model-session';
-import { projectStoryFacts, resolveStoryTraces } from '@evidence/model-core';
+import {
+  projectModelStories,
+  projectStoryFacts,
+  resolveStoryTraces,
+} from '@evidence/model-core';
 import { installDesktopApi } from '@evidence/desktop-testing/desktopApi';
 import { storyFlow } from '@evidence/desktop-testing/story';
 import {
@@ -24,6 +32,10 @@ const setup = async ({
   onReview = undefined as
     | ((focus: StoryReviewFocus) => Promise<boolean>)
     | undefined,
+  onReviewRequest = undefined as
+    | ((request: StoryReviewRequest) => void)
+    | undefined,
+  onOpenVariation = undefined as ((id: string) => void) | undefined,
   model = createDesktopStoryFixture(),
   initialFlow = storyFlow(),
   drawerPlayback = (playback: StoryPlaybackController) => playback,
@@ -56,13 +68,22 @@ const setup = async ({
     const flows = empty ? [] : [flow, ...branches];
     const selected =
       flows.find((s) => s.flowId === preferredFlowId) ?? flows[0];
+    const review =
+      script && document
+        ? projectModelStories(document, { targetFlowId: selected?.flowId })
+            .selected?.projection
+        : undefined;
     return {
       snapshotId: crypto.randomUUID(),
       flows,
       ...(selected && {
         selected: {
           flow: selected,
-          projection: projectStoryFacts(selected, document),
+          projection: {
+            ...projectStoryFacts(selected, document),
+            disputes: review?.disputes,
+            variations: review?.variations,
+          },
         },
       }),
     };
@@ -98,10 +119,11 @@ const setup = async ({
   const onGapSlot = vi.fn();
   const onRehearsalPrefix = vi.fn();
   const Harness = () => {
+    const [liveDocument, setLiveDocument] = useState(document);
     const playback = useStoryPlayback({
       api: window.evidenceAPI.story,
       rootPath: '/models/test',
-      document,
+      document: liveDocument,
       enabled: true,
     });
     return (
@@ -123,6 +145,17 @@ const setup = async ({
           mode={script ? 'script' : 'playback'}
           engineering={!script}
           onReview={onReview}
+          onReviewDispute={(id, status) =>
+            setLiveDocument(
+              (current) =>
+                executeOperator(current, {
+                  operator: 'review_dispute',
+                  input: { id, status },
+                }).document,
+            )
+          }
+          onReviewRequest={onReviewRequest}
+          onOpenVariation={onOpenVariation}
         />
       </>
     );
@@ -144,6 +177,94 @@ afterEach(() => {
 });
 
 describe('StoryDrawer', () => {
+  it('shows the flow title and progress without tabs or dispute chrome for a historical story', async () => {
+    await setup({ script: true });
+
+    expect(screen.getByRole('heading', { name: '采购履约流' })).toBeVisible();
+    expect(screen.getByText(/\d\/3 步已齐备/)).toBeVisible();
+    expect(screen.queryByLabelText('业务检查器')).toBeNull();
+    expect(
+      screen.queryByText(/争议待举证核对|这条业务流尚无争议考题/),
+    ).toBeNull();
+  });
+
+  it('discloses unresolved proof inline and removes the banner after accepting the last dispute', async () => {
+    const model = createDesktopStoryFixture();
+    const story = model.stories[0]!;
+    const step = story.steps[0]!;
+    model.disputes = [
+      {
+        type: 'dispute_playback',
+        id: 'dispute.signing',
+        title: '核对采购协议签署时点',
+        challengerRole: '财务',
+        claim: '签署时间与协议不一致。',
+        evidenceChain: [
+          {
+            stepRef: { storyId: story.id, stepId: step.id },
+            evidenceLabel: '采购协议签署时点',
+            proofField: 'asOf',
+            explanation: '以采购协议为准。',
+          },
+        ],
+        verdict: '依据原始单据核对。',
+        status: 'pending_review',
+      },
+    ];
+    await setup({ script: true, model });
+
+    const summary = screen.getByText('1 项争议待举证核对').closest('summary')!;
+    expect(summary.parentElement).not.toHaveAttribute('open');
+    expect(
+      screen.getByText('签署时间与协议不一致。', { exact: false }),
+    ).not.toBeVisible();
+    fireEvent.click(summary);
+    expect(summary.parentElement).toHaveAttribute('open');
+    expect(
+      screen.getByRole('button', { name: '采购协议签署时点' }),
+    ).toBeVisible();
+    fireEvent.click(screen.getByRole('button', { name: '确认举证' }));
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(STORY_REFRESH_DELAY);
+    });
+    expect(summary).not.toBeInTheDocument();
+    expect(screen.queryByText('这条业务流尚无争议考题。')).toBeNull();
+  });
+
+  it('discloses variation actions after the script and opens existing examples', async () => {
+    const onReviewRequest = vi.fn();
+    const onOpenVariation = vi.fn();
+    const model = createDesktopStoryFixture();
+    const story = model.stories[0]!;
+    model.stories.push({
+      ...story,
+      id: 'alternate-example',
+      title: '先询价后签约',
+      tags: [`variation:${story.id}`],
+    });
+    await setup({ script: true, model, onReviewRequest, onOpenVariation });
+
+    const summary = screen.getByText('+ 探索第二例子 / 变化点');
+    expect(within(summary).getByText('1')).toBeVisible();
+    expect(summary.parentElement).not.toHaveAttribute('open');
+    expect(screen.getByText('加入签约前的协商')).not.toBeVisible();
+    fireEvent.click(summary);
+    fireEvent.click(screen.getByRole('button', { name: '先询价后签约' }));
+    expect(onOpenVariation).toHaveBeenCalledWith('alternate-example');
+    fireEvent.click(screen.getByRole('button', { name: '加入签约前的协商' }));
+    fireEvent.click(screen.getByRole('button', { name: '换一种履约方式' }));
+    expect(onReviewRequest.mock.calls).toEqual([
+      [{ kind: 'variation', storyId: story.id, variationKind: 'pre_contract' }],
+      [
+        {
+          kind: 'variation',
+          storyId: story.id,
+          variationKind: 'roleify_and_invert_dependency',
+        },
+      ],
+    ]);
+  });
+
   it('focuses the blocking step and sends its specific gap as a spatial pointer', async () => {
     const flow = storyFlow();
     const slot = {
