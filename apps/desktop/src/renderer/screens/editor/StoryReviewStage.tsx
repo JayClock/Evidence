@@ -139,6 +139,7 @@ export const StoryReviewStage = ({
       engineering={surfaces.canvasLens === 'engineering'}
       routeForScene={({ stepIndex }) => routesByStep.get(stepIndex)}
       stageActions={stageActions}
+      onZoomDomain={surfaces.openDomain}
       mode={surfaces.storyViewMode}
       onModeChange={surfaces.setStoryViewMode}
       activeReviewStep={surfaces.activeFlowStep ?? undefined}

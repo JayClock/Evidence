@@ -85,6 +85,7 @@ interface StoryDrawerProps {
   engineering?: boolean;
   routeForScene?: (scene: StoryScene) => StepRouteXRay | undefined;
   stageActions?: ReactNode;
+  onZoomDomain?: (contextRef: string) => void;
   onGapSlot?: (slot: FlowGapSlot) => void;
   onRehearsalPrefix?: (scope: RehearsalScope) => void;
 }
@@ -128,6 +129,7 @@ export const StoryDrawer = ({
   engineering = false,
   routeForScene,
   stageActions,
+  onZoomDomain,
   onGapSlot,
   onRehearsalPrefix,
 }: StoryDrawerProps) => {
@@ -648,6 +650,7 @@ export const StoryDrawer = ({
               renderHardening={renderHardening}
               engineering={engineering}
               routeForScene={routeForScene}
+              onZoomDomain={onZoomDomain}
             />
           )}
           {!scriptMode && scene && engineering && (

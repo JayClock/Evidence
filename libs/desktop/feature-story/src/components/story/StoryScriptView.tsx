@@ -34,6 +34,7 @@ export function StoryScriptView({
   renderHardening,
   engineering,
   routeForScene,
+  onZoomDomain,
 }: {
   projection: BusinessStoryProjection;
   activeStep?: number;
@@ -52,6 +53,7 @@ export function StoryScriptView({
   busy?: boolean;
   renderHardening?: (scenes: readonly StoryScene[]) => ReactNode;
   engineering?: boolean;
+  onZoomDomain?: (contextRef: string) => void;
   routeForScene?: (scene: StoryScene) => StepRouteXRay | undefined;
 }) {
   const contentId = useId();
@@ -111,6 +113,7 @@ export function StoryScriptView({
         const key = storyProjectionStepKey(scene);
         const act = actByStep.get(scene.stepIndex);
         const previousAct = actByStep.get(scenes[index - 1]?.stepIndex);
+        const zoom = scene.zoomableContextRef;
         const open = expandedStep === scene.stepIndex;
         const id = `${contentId}-${scene.stepIndex}`;
         const needsDecision = assumptionsByScene
@@ -197,6 +200,16 @@ export function StoryScriptView({
                         </div>
                       }
                     />
+                    {zoom && onZoomDomain && (
+                      <Button
+                        type="button"
+                        size="xs"
+                        variant="outline"
+                        onClick={() => onZoomDomain(zoom.contextRef)}
+                      >
+                        下钻「{zoom.label}」细粒度故事 ({zoom.stepCount} 步) →
+                      </Button>
+                    )}
                     {cards(scene)}
                   </>
                 )}

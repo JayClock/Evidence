@@ -136,6 +136,11 @@ export interface StoryScene {
   readonly narrative: StoryNarrativeText;
   readonly documentCard: StoryDocumentCard;
   readonly engineeringXRay?: StepEngineeringProjection;
+  readonly zoomableContextRef?: {
+    readonly contextRef: string;
+    readonly label: string;
+    readonly stepCount: number;
+  };
   readonly expectation?: NextStepExpectation;
   readonly acceptanceStatus?: FlowStepStatus;
   readonly hardeningStatus?: StepHardeningStatus;

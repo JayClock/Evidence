@@ -206,3 +206,8 @@ export {
 export * from './story/storyReview.js';
 
 export { matchBusinessArchetype } from './archetypes/businessArchetypes.js';
+
+export {
+  projectBoundaryIndependence,
+  type BoundaryIndependence,
+} from './projection/boundaryIndependence.js';

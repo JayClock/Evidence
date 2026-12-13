@@ -11,6 +11,7 @@ import {
   type DomainGraph,
   type FulfillmentPair,
 } from '../model/graph.js';
+import { zoomableContextForStep } from '../projection/boundaryIndependence.js';
 import { resolveStoryTraces } from '../trace/storyResolver.js';
 import { synthesizeStructuralFlows } from '../trace/structuralWalkthrough.js';
 import {
@@ -730,6 +731,8 @@ export const projectStoryFacts = (
         stepHash: step.stepHash,
         timing,
         activity,
+        zoomableContextRef:
+          graph && zoomableContextForStep(graph, step.entityId),
         engineeringXRay: {
           inputs: attributes
             .filter(

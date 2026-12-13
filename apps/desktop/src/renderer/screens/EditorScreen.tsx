@@ -1,4 +1,3 @@
-import { DomainStoryDrawer } from './editor/DomainStoryDrawer';
 import {
   DomainFocusCanvas,
   LiveChainProvider,
@@ -6,7 +5,11 @@ import {
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { GitBranch, Sparkles } from 'lucide-react';
 import { createModelSession, primaryNodeIdOf } from '@evidence/model-session';
-import type { FlowPrefixProgress, SensorIssue } from '@evidence/model-core';
+import {
+  projectBoundaryIndependence,
+  type FlowPrefixProgress,
+  type SensorIssue,
+} from '@evidence/model-core';
 import { useCanvasQuickMutations } from './editor/useCanvasQuickMutations';
 import {
   isContextEntity,
@@ -23,7 +26,10 @@ import {
   useEntityLedger,
 } from '@evidence/desktop-feature-ledger';
 import { FlowNavigatorRail } from '../components/layout/FlowNavigatorRail';
-import type { StoryReviewJump } from '@evidence/desktop-feature-story';
+import {
+  DomainBoundaryZoomView,
+  type StoryReviewJump,
+} from '@evidence/desktop-feature-story';
 import {
   DeliverySheet,
   useDeliveryHub,
@@ -320,11 +326,24 @@ const EditorWorkspace = ({
   const engineering = surfaces.canvasLens === 'engineering';
   const storyFlows = delivery.analysis?.storyFlows;
   const domain = surfaces.domainFocus;
+  const boundary = useMemo(
+    () => domain && projectBoundaryIndependence(state.graph, domain.contextRef),
+    [state.graph, domain?.contextRef],
+  );
+  const chainAction = engineering && (
+    <Button
+      size="xs"
+      variant="outline"
+      onClick={() => surfaces.inspectEngineering('chain')}
+    >
+      <GitBranch aria-hidden="true" className="size-3.5" /> 链式联调
+    </Button>
+  );
   const domainStories = (state.document.domainStories ?? []).filter(
     (item) => item.contextRef === domain?.contextRef,
   );
   const lifecycle =
-    domainStories.find((item) => item.id === domain?.storyId) ??
+    domainStories.find((item) => item.id === domain?.domainStoryId) ??
     domainStories[0];
   useLayoutEffect(() => {
     if (domain || isDeliveryOpen || ledgerOpen) pause();
@@ -526,6 +545,10 @@ const EditorWorkspace = ({
               journeys={journeys}
               contextLabels={contextLabels}
               contextKinds={contextKinds}
+              domainStories={state.document.domainStories}
+              activeDomainRef={domain?.contextRef}
+              activeDomainStoryId={domain?.domainStoryId}
+              onOpenDomain={surfaces.openDomain}
               structuralFlows={structuralFlows}
               activeJourneyActs={
                 story.projection?.journey ? story.projection.acts : undefined
@@ -597,23 +620,6 @@ const EditorWorkspace = ({
                 startAiDraft={startAiDraft}
               />
             </div>
-            {domain && (
-              <div className="max-h-[35%] shrink-0 overflow-auto border-t border-border">
-                <DomainStoryDrawer
-                  stories={domainStories}
-                  activeId={lifecycle?.id}
-                  select={(storyId, entityId, stepRef) => {
-                    surfaces.setDomainFocus({
-                      ...domain,
-                      storyId,
-                      stepRef,
-                    });
-                    state.session.select(entityId);
-                  }}
-                  label={(id) => state.graph.getEntity(id)?.label ?? id}
-                />
-              </div>
-            )}
           </CompanionGraphPane>
           {layout.companionGraphOpen && (
             <WorkbenchSplitter
@@ -623,38 +629,72 @@ const EditorWorkspace = ({
             />
           )}
           <StoryFirstStage>
-            <StoryReviewStage
-              state={state}
-              surfaces={surfaces}
-              modeling={modeling}
-              story={story}
-              analysis={!delivery.stale ? delivery.analysis : null}
-              stageActions={
-                engineering && (
-                  <Button
-                    size="xs"
-                    variant="outline"
-                    onClick={() => surfaces.inspectEngineering('chain')}
-                  >
-                    <GitBranch aria-hidden="true" className="size-3.5" />{' '}
-                    链式联调
-                  </Button>
-                )
-              }
-              reviewJump={reviewJump}
-              revealOnGraph={revealOnGraph}
-              onOpenPrerequisite={(storyId, stepId) => {
-                const step = playback.localFlows
-                  .find(({ flowId }) => flowId === storyId)
-                  ?.steps.find(
-                    (candidate) =>
-                      candidate.origin === 'local' &&
-                      candidate.stepId === stepId,
-                  );
-                if (step)
-                  playback.navigateStory(storyId, step.sequence, '前置事实');
-              }}
-            />
+            {domain && boundary && (
+              <DomainBoundaryZoomView
+                title={
+                  contextLabels.get(domain.contextRef) ?? domain.contextRef
+                }
+                parentTitle={story.projection?.storyTitle}
+                boundary={boundary}
+                stories={domainStories}
+                activeRef={domain.stepRef}
+                label={(id) => state.graph.getEntity(id)?.label ?? id}
+                onBack={surfaces.exitDomain}
+                onSelectStep={(item, step) =>
+                  surfaces.selectDomainStep(
+                    item.id,
+                    step.entityRef,
+                    `${item.id}#${step.id}`,
+                  )
+                }
+                engineeringRoute={
+                  engineering
+                    ? (step) => {
+                        const method = {
+                          create: 'POST',
+                          read: 'GET',
+                          update: 'PATCH',
+                          replace: 'PUT',
+                          delete: 'DELETE',
+                        }[step.operation];
+                        const route = delivery.analysis?.candidateRoutes.find(
+                          (route) =>
+                            route.entityRef === step.entityRef &&
+                            route.selected &&
+                            route.method.toUpperCase() === method &&
+                            (step.operation !== 'read' ||
+                              route.responseShape === 'item'),
+                        );
+                        return route ? `${method} ${route.path}` : undefined;
+                      }
+                    : undefined
+                }
+                actions={chainAction}
+              />
+            )}
+            <div hidden={!!domain} className="h-full min-h-0">
+              <StoryReviewStage
+                state={state}
+                surfaces={surfaces}
+                modeling={modeling}
+                story={story}
+                analysis={!delivery.stale ? delivery.analysis : null}
+                stageActions={chainAction}
+                reviewJump={reviewJump}
+                revealOnGraph={revealOnGraph}
+                onOpenPrerequisite={(storyId, stepId) => {
+                  const step = playback.localFlows
+                    .find(({ flowId }) => flowId === storyId)
+                    ?.steps.find(
+                      (candidate) =>
+                        candidate.origin === 'local' &&
+                        candidate.stepId === stepId,
+                    );
+                  if (step)
+                    playback.navigateStory(storyId, step.sequence, '前置事实');
+                }}
+              />
+            </div>
           </StoryFirstStage>
         </div>
         <ChainDebugDrawer

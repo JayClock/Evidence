@@ -8,6 +8,16 @@ import { useWorkbenchLens } from '../../state/useWorkbenchLens';
 
 import type { EvidenceSettingsApi } from '@evidence/desktop-contracts/settings';
 
+export type StoryStageView =
+  | { kind: 'story'; flowId: string | null }
+  | {
+      kind: 'domain_zoom';
+      parentFlowId: string | null;
+      contextRef: string;
+      domainStoryId?: string;
+      stepRef?: string;
+    };
+
 export const useEditorSurfaces = (
   session: ModelSession,
   preferences: EvidenceSettingsApi,
@@ -45,25 +55,42 @@ export const useEditorSurfaces = (
     setLedgerOpen(true);
   }, [showEngineering]);
   const closeLedger = useCallback(() => setLedgerOpen(false), []);
-  const [domainFocus, setDomainFocus] = useState<{
-    contextRef: string;
-    storyId?: string;
-    stepRef?: string;
-  } | null>(null);
+  const [stageView, setStageView] = useState<StoryStageView>({
+    kind: 'story',
+    flowId: null,
+  });
+  const selectedFlowId =
+    stageView.kind === 'story' ? stageView.flowId : stageView.parentFlowId;
+  const domainFocus = stageView.kind === 'domain_zoom' ? stageView : null;
   const openDomain = useCallback(
-    (contextRef: string) => {
-      setDomainFocus({ contextRef });
+    (contextRef: string, domainStoryId?: string) => {
+      setStageView({
+        kind: 'domain_zoom',
+        contextRef,
+        parentFlowId: selectedFlowId,
+        domainStoryId,
+      });
       session.select(contextRef);
     },
-    [session],
+    [selectedFlowId, session],
   );
   const exitDomain = useCallback(() => {
-    setDomainFocus(null);
+    setStageView({ kind: 'story', flowId: selectedFlowId });
     session.clearSelection();
-    canvasStageRef.current?.focus({ preventScroll: true });
-  }, [session]);
+  }, [selectedFlowId, session]);
+  const selectDomainStep = (
+    domainStoryId: string,
+    entityRef: string,
+    stepRef: string,
+  ) => {
+    setStageView((current) =>
+      current.kind === 'domain_zoom'
+        ? { ...current, domainStoryId, stepRef }
+        : current,
+    );
+    session.select(entityRef);
+  };
   const [selectedScope, setSelectedScope] = useState<string | null>(null);
-  const [selectedFlowId, setSelectedFlowId] = useState<string | null>(null);
   const [activeFlowStep, setActiveFlowStep] = useState<number | null>(null);
   const [previewFlowStep, setPreviewFlowStep] = useState<number | null>(null);
   const [collapsedContextIds, setCollapsedContextIds] = useState<
@@ -89,7 +116,7 @@ export const useEditorSurfaces = (
   const selectFlow = useCallback(
     (id: string | null, step: number | null = null) => {
       setFocusWhatIf(false);
-      setSelectedFlowId(id);
+      setStageView({ kind: 'story', flowId: id });
       setActiveFlowStep(step);
       setPreviewFlowStep(null);
       setCameraFollowMode('auto');
@@ -130,7 +157,6 @@ export const useEditorSurfaces = (
     (flowId: string, step: number | null = null) => {
       closeDelivery();
       showReview();
-      setDomainFocus(null);
       setStoryViewMode('script');
       setSelectedScope(null);
       selectFlow(flowId, step);
@@ -148,8 +174,9 @@ export const useEditorSurfaces = (
     ledgerOpen,
     openLedger,
     closeLedger,
+    stageView,
     domainFocus,
-    setDomainFocus,
+    selectDomainStep,
     openDomain,
     exitDomain,
     selectedScope,

@@ -1,3 +1,4 @@
+import type { AggregateStory } from '@evidence/schema';
 import { IncrementalHardeningBadge } from '@evidence/desktop-feature-agent';
 import type { HardeningJob } from '@evidence/model-session';
 import type { DeliveryStoryFlow } from '@evidence/desktop-contracts/delivery';
@@ -64,6 +65,10 @@ type FlowNavigatorRailProps = {
   hardening?: HardeningJob;
   contextLabels?: ReadonlyMap<string, string>;
   contextKinds?: ReadonlyMap<string, ContextKind>;
+  domainStories?: readonly AggregateStory[];
+  activeDomainRef?: string;
+  activeDomainStoryId?: string;
+  onOpenDomain?: (contextRef: string, domainStoryId?: string) => void;
   terminalWorkObjectRefs?: ReadonlySet<string>;
   flow: FlowHighlightResult | null;
   selectedStoryId: string | null;
@@ -628,6 +633,10 @@ export function FlowNavigatorRail({
   activeActKey,
   contextLabels,
   contextKinds,
+  domainStories = [],
+  activeDomainRef,
+  activeDomainStoryId,
+  onOpenDomain,
   terminalWorkObjectRefs,
   ...controls
 }: FlowNavigatorRailProps) {
@@ -640,6 +649,18 @@ export function FlowNavigatorRail({
   );
   const contextId = useId();
   const search = query.trim().toLowerCase();
+  const supportingDomains = [...(contextKinds ?? [])].flatMap(([id, kind]) => {
+    if (kind !== 'domain' || filter !== 'all' || onlyUnready) return [];
+    const label = contextLabels?.get(id) ?? id;
+    const stories = domainStories.filter((story) => story.contextRef === id);
+    const matching =
+      !search || label.toLowerCase().includes(search)
+        ? stories
+        : stories.filter(({ title }) => title.toLowerCase().includes(search));
+    return matching.length || !search || label.toLowerCase().includes(search)
+      ? [{ id, label, stories: matching }]
+      : [];
+  });
   const groups = useMemo(() => buildStoryFlowGroups(stories), [stories]);
   const { stepsByFlow, countsByFlow } = useMemo(() => {
     const stepsByFlow = new Map<string, DeliveryStoryFlow['steps']>();
@@ -994,7 +1015,40 @@ export function FlowNavigatorRail({
             ))}
           </section>
         )}
+        {onOpenDomain && supportingDomains.length > 0 && (
+          <section aria-label="支撑域">
+            <h3 className={headingClass}>支撑域</h3>
+            {supportingDomains.map(({ id, label, stories }) => (
+              <div key={id}>
+                <button
+                  type="button"
+                  className={cn(rowClass, 'aria-pressed:bg-accent')}
+                  aria-pressed={activeDomainRef === id}
+                  onClick={() => onOpenDomain(id)}
+                >
+                  {label}
+                </button>
+                {stories.length > 0 && (activeDomainRef === id || search) && (
+                  <NavigatorSteps>
+                    {stories.map((story) => (
+                      <button
+                        key={story.id}
+                        type="button"
+                        className={cn(rowClass, 'aria-pressed:bg-accent')}
+                        aria-pressed={activeDomainStoryId === story.id}
+                        onClick={() => onOpenDomain(id, story.id)}
+                      >
+                        {story.title}
+                      </button>
+                    ))}
+                  </NavigatorSteps>
+                )}
+              </div>
+            ))}
+          </section>
+        )}
         {!byContext.size &&
+          !supportingDomains.length &&
           !visibleJourneys.length &&
           !visibleStructural.length && (
             <p
