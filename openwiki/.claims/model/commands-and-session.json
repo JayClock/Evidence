@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:b0af3349fdc0fe4bafedb47a05184460896cf32a4aa6058695f96078401d35a9",
+  "pageVersion": "sha256:a354953626283721a6129b27537922ee8fdd3744b7184c675c9af88f3dda6268",
   "claims": [
     {
       "id": "claim_d69b4a3b54db4f69a4cfa0a7b8a8e9d4",
@@ -22,7 +22,7 @@
       "evidence": [
         {
           "resource": "repo://libs/evidence-model-session/src/mutations/errors.ts",
-          "version": "repo-file-v1:sha256:47dc7fd4b2efb2f6073e06f99198247c1457e4f3e10d5b46873e7a6939d02762"
+          "version": "repo-file-v1:sha256:8924759120f91b8a3c1c222a1d3ad789b6854133554846e686b5e314f44cd746"
         }
       ]
     },
@@ -64,7 +64,7 @@
         },
         {
           "resource": "repo://libs/evidence-model-session/src/mutations/entityMutations.ts",
-          "version": "repo-file-v1:sha256:0c8e95d74addb6e831fa60fe0132cfe8148447f684b7842bdc9bcc4e08ca6ffa"
+          "version": "repo-file-v1:sha256:ac2a794bb57210c2a4dbad4b246e3e084ac3abd1f2fbfc58e975f996bb1a9e6c"
         },
         {
           "resource": "repo://libs/evidence-model-session/src/mutations/ruleMutations.ts",
@@ -82,7 +82,7 @@
         },
         {
           "resource": "repo://libs/evidence-model-session/src/mutations/entityMutations.ts",
-          "version": "repo-file-v1:sha256:0c8e95d74addb6e831fa60fe0132cfe8148447f684b7842bdc9bcc4e08ca6ffa"
+          "version": "repo-file-v1:sha256:ac2a794bb57210c2a4dbad4b246e3e084ac3abd1f2fbfc58e975f996bb1a9e6c"
         },
         {
           "resource": "repo://libs/evidence-model-session/src/mutations/fulfillmentPairMutations.ts",
@@ -110,11 +110,11 @@
       "evidence": [
         {
           "resource": "repo://libs/evidence-model-session/src/mutations/entityMutations.spec.ts",
-          "version": "repo-file-v1:sha256:e81f2b3ccefd863a622d5673c775ae1943e86237eab62adc92da829365fb29e5"
+          "version": "repo-file-v1:sha256:76440f4c4c15299d11880ca3485d39c973f162e7aec5aa6daa829f7a23a7f0bc"
         },
         {
           "resource": "repo://libs/evidence-model-session/src/mutations/entityMutations.ts",
-          "version": "repo-file-v1:sha256:0c8e95d74addb6e831fa60fe0132cfe8148447f684b7842bdc9bcc4e08ca6ffa"
+          "version": "repo-file-v1:sha256:ac2a794bb57210c2a4dbad4b246e3e084ac3abd1f2fbfc58e975f996bb1a9e6c"
         }
       ]
     },
@@ -124,7 +124,7 @@
       "evidence": [
         {
           "resource": "repo://libs/evidence-model-session/src/mutations/attributeMutations.spec.ts",
-          "version": "repo-file-v1:sha256:b6dbfeaa2e5951ac8079acb247d8e192c57bb7666c29611b1641b7fe28f12f23"
+          "version": "repo-file-v1:sha256:317f25e24b0e2d19b6ee7d885066ee3b6d29b8043ad26336647e6205caa3bdab"
         },
         {
           "resource": "repo://libs/evidence-model-session/src/mutations/attributeMutations.ts",
@@ -190,7 +190,7 @@
       "evidence": [
         {
           "resource": "repo://libs/evidence-model-core/src/model/graph.ts",
-          "version": "repo-file-v1:sha256:e0d46ad57618977a1f36c7b2c4f5385420a93974200c192660611426b7fe4a93"
+          "version": "repo-file-v1:sha256:895b8e6bc66ed950234294b2ca0de478c9df0f3f2d3fbd039cd76253d89145cb"
         }
       ]
     },
@@ -267,7 +267,7 @@
           "version": "repo-file-v1:sha256:206c88f76a8c745767b9590073170be9d180a0eaf6e1d35582f289aa724453fe"
         },
         {
-          "resource": "repo://libs/evidence-mcp/src/runtime/inProcessMcpSession.ts#L115-L164",
+          "resource": "repo://libs/evidence-mcp/src/runtime/inProcessMcpSession.ts#L118-L167",
           "version": "repo-lines-v1:sha256:7f91b7a6c2041c58d8648d75f0befc810b9ff837ddf1005313d17daa6e472d93:eyJzZWxlY3RlZExpbmVDb3VudCI6NTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBlY2I5YTg0NjNjMDM1NTdlZDFiMzRmZWJhMTAxMDhjNzU4OGRmMDBkZTE4OTRhNjk0MDA2NTc2YTkyNjFjN2MiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZlMzNkYzczMWU3ZDA3YjFmMGMwNWNmZWJkN2UxOTIyMDIzZTYwNzdiYzBhZTdiYTMwMTQ4ZjUwODMzYTI1YTkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjcxNDU5ZGZjMmI3Yjc0MmMwZTQ5ZjQ0NDI0NTczODU1M2RkMTVhNTc5ZDc0NzZkMzhhMjYwOGIwYWI2OTRmZWIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjNhZjUyMzc1ZGU0NDhiMWE5MGRjMmY0OWFjMzllMDI2OGI5NzMyZjJlZTZiOTliZjllMDNlMGI2NzBmZGM1OGYifQ"
         },
         {
@@ -295,7 +295,7 @@
           "version": "repo-file-v1:sha256:206c88f76a8c745767b9590073170be9d180a0eaf6e1d35582f289aa724453fe"
         },
         {
-          "resource": "repo://libs/evidence-mcp/src/runtime/inProcessMcpSession.ts#L369-L384",
+          "resource": "repo://libs/evidence-mcp/src/runtime/inProcessMcpSession.ts#L374-L389",
           "version": "repo-lines-v1:sha256:97d3e7ec41b9470fbf070c37d6d51f51bf7eb918b3e657b438c97d53cd5f5551:eyJzZWxlY3RlZExpbmVDb3VudCI6MTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImMwODI0ZGQ4MGM1ZTM4M2QyYzM5NGM1YTdlMDFiOTk1ZGFjY2M4OTEwOTMxNDU0YjQyZDRlZjI5ZTQwNmU3MDIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFmMGNkYjk3MmE3YmZiN2VkMjQ2ZjlmZjY3MjM4NWU1NWY0OTY4ZmMxMTA0M2RjNWI2ODRkNTFkZmEzMWRiY2IiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImNjMjc5Y2Q2NWFiMjI5ODc5ZmJmMTA0YTk5ZWQxNTEzNTgxZmY1Y2ExZTMxOGI5YjY2ZWI1MDc2OTg2NDM4OWQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoyLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImRiNDQ2MmQwNzIyZmRmYzA2YmE3YmZlNWMyMTA5ZThhM2RlZDY0N2U3MGNjYTY4MTU1NzBhOWU4MzE1ZDBkM2IifQ"
         }
       ]
@@ -310,7 +310,7 @@
         },
         {
           "resource": "repo://libs/evidence-model-core/src/diff/modelDiff.ts",
-          "version": "repo-file-v1:sha256:368a782a95880a0c742c5104314c6b7cfc021cb44170b6a527564d8ffc8db2d3"
+          "version": "repo-file-v1:sha256:d0b7b0aaba1ba26e7994f83a9f64b99282992c3d33ea3d550c755decab6d4a53"
         },
         {
           "resource": "repo://libs/evidence-model-session/src/session/createModelSession.ts#L286-L302",
@@ -320,15 +320,11 @@
     },
     {
       "id": "claim_79ae6ef7ba6a47b39f4ae5c1126be439",
-      "statement": "MCP adapts shared registered model operators to the host commit port; What-If rehearsal is read-only.",
+      "statement": "MCP adapts shared registered model operators to the host commit port. Scenario evaluation can read and rehearse without applying a model change.",
       "evidence": [
         {
-          "resource": "repo://libs/evidence-mcp/src/server/modelTools.ts#L268-L299",
-          "version": "repo-lines-v1:sha256:9b1b5af83753078f31868f83569c3e22bd4c9deab0446665bdf3fde2534ebaee:eyJzZWxlY3RlZExpbmVDb3VudCI6MzIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjgyMmNjN2ZmMDgxNTBlZjkxYWQ3OTQyYmUxNmQ5MTRlZDIwOTExMGEwMTgwMDYwYTQ0MTE2YmUxMmYyMzk4YzAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFhMWQxYTYzMzkwMjI5Yzc5ODM0N2U4M2EwNDA1NDQxYzk0MDAwMzUyODRhZDE2OGMxYmY2Y2RmMWQ3MGEzNzAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjkzYWRiNWJjYjdkNGVkOTdkYjk2YjQxYjI4OGYzNGNkNjVjZTRhZjhiYmNlMmNjNTI4Mzg5OTc3ZWVhZmM1Y2IiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
-        },
-        {
-          "resource": "repo://libs/evidence-mcp/src/server/modelTools.ts#L93-L152",
-          "version": "repo-lines-v1:sha256:12e49b10e1b6a9499c6d22537d1dbac3404b7bdad2d89f4159d4a28061b1b2e3:eyJzZWxlY3RlZExpbmVDb3VudCI6NjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQ0YzM2MDcwZWNmZDk4NjM2OTgzMjA1OGU4MDUzOWQ0ZGZkYWUzNmU5ZDZiODc2MmVjM2YxMDQwYzhjMWM4ZjIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImNhOGI3M2IyNzQ2MjEwZjgwYzQwMGY2NjFiYjlhYjBkNGVmYjA2YmJkOWQyOWZlYzVhODZmZDBmMTVmN2RmODciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImE0YzljNmQ1YzdhMzAzOTQ2MGU3M2MyNjlhMmRkZDU3NTg1OGE3ZTQ0YmVlMTEzNWMxZGJhMTViYWY4NWQzNzYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjY5YTdiZThlYmQ3NTcyOWFiZTBhMTkxZDJiMmQ0MzU0MWE5NmNlOGRiYTVjYzI5ZmVjNWFhZjIzOTQ5OGEzZjEifQ"
+          "resource": "repo://libs/evidence-mcp/src/server/modelTools.ts",
+          "version": "repo-file-v1:sha256:1b1df2181e001bf79173f896567d3056b58af49f111989e8cebe2036230d0897"
         },
         {
           "resource": "repo://libs/evidence-model-session/src/session/transactions.ts",
@@ -356,7 +352,7 @@
       "evidence": [
         {
           "resource": "repo://libs/evidence-model-session/src/mutations/evidenceGrowth.ts",
-          "version": "repo-file-v1:sha256:4b577d5616e8265140f05ef189cb5362e73eb0056fa6c3e8c41caf54e541289a"
+          "version": "repo-file-v1:sha256:35d187abe3cc44a8450364717423c0b36bc145de4ed33f0f6542104b3746c005"
         }
       ]
     },
@@ -375,7 +371,7 @@
       "statement": "UI dispatch and MCP use the same modeled operation registry; the executor selects parsing and application together.",
       "evidence": [
         {
-          "resource": "repo://libs/evidence-mcp/src/server/modelTools.ts#L93-L152",
+          "resource": "repo://libs/evidence-mcp/src/server/modelTools.ts#L96-L155",
           "version": "repo-lines-v1:sha256:12e49b10e1b6a9499c6d22537d1dbac3404b7bdad2d89f4159d4a28061b1b2e3:eyJzZWxlY3RlZExpbmVDb3VudCI6NjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQ0YzM2MDcwZWNmZDk4NjM2OTgzMjA1OGU4MDUzOWQ0ZGZkYWUzNmU5ZDZiODc2MmVjM2YxMDQwYzhjMWM4ZjIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImNhOGI3M2IyNzQ2MjEwZjgwYzQwMGY2NjFiYjlhYjBkNGVmYjA2YmJkOWQyOWZlYzVhODZmZDBmMTVmN2RmODciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImE0YzljNmQ1YzdhMzAzOTQ2MGU3M2MyNjlhMmRkZDU3NTg1OGE3ZTQ0YmVlMTEzNWMxZGJhMTViYWY4NWQzNzYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjY5YTdiZThlYmQ3NTcyOWFiZTBhMTkxZDJiMmQ0MzU0MWE5NmNlOGRiYTVjYzI5ZmVjNWFhZjIzOTQ5OGEzZjEifQ"
         },
         {
@@ -384,7 +380,7 @@
         },
         {
           "resource": "repo://libs/evidence-model-session/src/operators/registry.ts",
-          "version": "repo-file-v1:sha256:3f053aaa5a8f5e85200a5938d93af617d780f293825e99c8977e762ed2c0f64f"
+          "version": "repo-file-v1:sha256:c6e185084941831501b4a25a179e037c630ae630c21f8afac4263ae01932c6c4"
         },
         {
           "resource": "repo://libs/evidence-model-session/src/session/createModelSession.ts#L188-L217",
@@ -410,13 +406,35 @@
         },
         {
           "resource": "repo://libs/evidence-model-session/src/mutations/storyMutations.ts",
-          "version": "repo-file-v1:sha256:722e13472fdd4bfa292143459b3be77f023c8b35c35c3d43c343d098e405670a"
+          "version": "repo-file-v1:sha256:9face62e30a8076075a9b0339aaa109cf5a99e2a18b3bfd430877394b6c75534"
+        }
+      ]
+    },
+    {
+      "id": "claim_79a7ffde97c141ca8da7083f82ba28dd",
+      "statement": "bind_key_data_source uses AttributeSourceSchema for decision.source when decision.kind is direct, accepting fact, reference and capability-output.",
+      "evidence": [
+        {
+          "resource": "repo://libs/evidence-mcp/src/server/modelTools.spec.ts",
+          "version": "repo-file-v1:sha256:147082af84d939264fd2c0690a74ccff116b1170987381ae6eec7fb6698189f9"
+        },
+        {
+          "resource": "repo://libs/evidence-model-session/src/operators/registry.ts",
+          "version": "repo-file-v1:sha256:c6e185084941831501b4a25a179e037c630ae630c21f8afac4263ae01932c6c4"
+        },
+        {
+          "resource": "repo://libs/evidence-schema/src/contracts/evidenceGrowthToolInputs.ts",
+          "version": "repo-file-v1:sha256:ca43637163586e99c4e05f634a666938b3620fcfd8ff0123e40479a41513e0f6"
+        },
+        {
+          "resource": "repo://libs/evidence-schema/src/model/entity.ts",
+          "version": "repo-file-v1:sha256:688bc6d8271b202662ea3fd8d622f7cd172e75be3b3cef1d12546b71edddf965"
         }
       ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-08T11:13:44.479Z"
+    "at": "2026-12-13T02:06:15.365Z"
   }
 }

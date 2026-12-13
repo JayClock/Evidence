@@ -1,18 +1,18 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:e481613dfa95e4d713f730c92a405f884b4a8e8be8507c2d1f990efb99353664",
+  "pageVersion": "sha256:c1769a6ffc236de81c5dd06e0b422104a8c0eafdc233cea9cebbac640ced75a1",
   "claims": [
     {
       "id": "claim_16f83966cd85429c854a0516c9100549",
-      "statement": "FM v12 fixes the manifest schema version at 12.0 and saves manifest, entities, relationships, rules and stories in the managed model tree.",
+      "statement": "The managed model tree stores the manifest, entities, relationships, rules and stories. The strict manifest declares CEL and entry contexts without a model version.",
       "evidence": [
         {
           "resource": "repo://libs/evidence-model-io/src/adapters/diskAdapter.ts",
-          "version": "repo-file-v1:sha256:9fe4962a2bec97c145c52feed3b7bffc3feed51bbae5972612517af6e065ee92"
+          "version": "repo-file-v1:sha256:5fdb5c3235a4e70337b1918d5ff24a77e1a0704a4dd81aee396bab5e83e22ab8"
         },
         {
-          "resource": "repo://libs/evidence-schema/src/model/document.ts#L11-L39",
-          "version": "repo-lines-v1:sha256:3a7e5c4837cd439879ef4a0e65e28742297ad14918097d40fa1c075602541102:eyJzZWxlY3RlZExpbmVDb3VudCI6MjksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjcyMzcwZDA1ZjQ4MzBiYzg5MDBiZDNkNTg3OWUzYjU1YmUwMWVhNzI3ZmQ5YTQ0OWEzY2RhYWZhOGZmZTUwZTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjgwOGRmMDVmZGRiODcxOTczMGQ2ODA5ZWNmODk5YjAyYWVmNjg1NjJmNGZiYjk2YzdmOTY4NWEzMzA0MzYwNGUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjkwZjVjZWQ5NDE3NjQ5NzA1MjFiZjhjZDVjZDRkYjg3NzFmNjMyMzE2MGM3Yzk4ZWNlMGI2MDJjNmY4YTE2MGQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjViNDA3ZGY3YTQ1M2JmMjk4MzdiYzJiZTk4ZDc1NThjMTk5ZTM0NWFkNTIwNThhOGVkOWIyZTllZmU0N2QxODEifQ"
+          "resource": "repo://libs/evidence-schema/src/model/document.ts",
+          "version": "repo-file-v1:sha256:9d50075bb627f802d3c7c7fbe2d80ad9ec783468e6f9d48a0ac8c7efe23e5085"
         }
       ]
     },
@@ -22,11 +22,11 @@
       "evidence": [
         {
           "resource": "repo://libs/evidence-schema/src/primitives/identifiers.ts",
-          "version": "repo-file-v1:sha256:8714fb1f1b81d4f9195e91438005659e3216ac16afc8a75531a5f48f2aaa11b7"
+          "version": "repo-file-v1:sha256:65ad464bd6566c7b159beb189361edae80fd90550ce003410c138db09674a859"
         },
         {
           "resource": "repo://libs/evidence-schema/src/validation/validateDocument.ts",
-          "version": "repo-file-v1:sha256:3bd3a44c52219d7502939bca9f30e003ec52ac0ed0bf22a1068bb090e42a2582"
+          "version": "repo-file-v1:sha256:a0d380ca88b26c55ef58854edd5e086acdb1b7f00cb3852c9a2cbc7b4823598a"
         }
       ]
     },
@@ -46,11 +46,11 @@
       "evidence": [
         {
           "resource": "repo://libs/evidence-schema/src/model/entity.ts",
-          "version": "repo-file-v1:sha256:2701563e29da7758e5091fa5a185fd2b2b5d9b7dbd044e4431245e514b10bb99"
+          "version": "repo-file-v1:sha256:688bc6d8271b202662ea3fd8d622f7cd172e75be3b3cef1d12546b71edddf965"
         },
         {
           "resource": "repo://libs/evidence-schema/src/primitives/vocabulary.ts",
-          "version": "repo-file-v1:sha256:3683a39c0b7a9c6d7ab89bf7c180cccb356ed620ccf6d783934cdaa2705b2f1b"
+          "version": "repo-file-v1:sha256:9f6b6115b2a986d1375b243912296b8e11d5f95321eb780277a6e8e5b9875d2a"
         }
       ]
     },
@@ -60,15 +60,15 @@
       "evidence": [
         {
           "resource": "repo://libs/evidence-model-core/src/validation/scope.ts",
-          "version": "repo-file-v1:sha256:6b68254748c57eaef9120520c55ed290593aa3e66603bb69fcf09e10488d3697"
+          "version": "repo-file-v1:sha256:ffd11bc58662c9b3fbc140f5c596daf20b6d2f1a4ae85bc23dede18c50b5f1b7"
         },
         {
           "resource": "repo://libs/evidence-schema/src/model/entity.ts",
-          "version": "repo-file-v1:sha256:2701563e29da7758e5091fa5a185fd2b2b5d9b7dbd044e4431245e514b10bb99"
+          "version": "repo-file-v1:sha256:688bc6d8271b202662ea3fd8d622f7cd172e75be3b3cef1d12546b71edddf965"
         },
         {
           "resource": "repo://libs/evidence-schema/src/validation/validateAttribute.ts",
-          "version": "repo-file-v1:sha256:4c7a122b783c6bbb92ae486266ce0994cf7382e22d5ae3abe0413647d9c05610"
+          "version": "repo-file-v1:sha256:4561c13b99961c1ee03175b8448d79c36095061526779d9e4be88d836ba00e2a"
         }
       ]
     },
@@ -88,25 +88,25 @@
       "evidence": [
         {
           "resource": "repo://libs/evidence-schema/src/model/entity.ts",
-          "version": "repo-file-v1:sha256:2701563e29da7758e5091fa5a185fd2b2b5d9b7dbd044e4431245e514b10bb99"
+          "version": "repo-file-v1:sha256:688bc6d8271b202662ea3fd8d622f7cd172e75be3b3cef1d12546b71edddf965"
         },
         {
           "resource": "repo://libs/evidence-schema/src/validation/validateEntity.ts",
-          "version": "repo-file-v1:sha256:00c34afef4ec8ea76ad1d023255719d962433c689e524fc1dbc954165dff56a0"
+          "version": "repo-file-v1:sha256:f475e70ce1c33b066c2f0956668c9b15b6723a73cd493facf8cdaef20886fed3"
         }
       ]
     },
     {
       "id": "claim_10480cde162b46da90513c6e0a905df0",
-      "statement": "已有 Context roots 必须解析到自身成员，合同 Context 声明根时必须是唯一的合同根，Domain 聚合父链不可多父冲突或成环。",
+      "statement": "Context roots must resolve to members. A contract context with declared roots must have one contract root. A domain aggregate hierarchy rejects multiple parents and cycles.",
       "evidence": [
         {
-          "resource": "repo://libs/evidence-schema/src/validation/validateEntity.ts",
-          "version": "repo-file-v1:sha256:00c34afef4ec8ea76ad1d023255719d962433c689e524fc1dbc954165dff56a0"
+          "resource": "repo://libs/evidence-schema/src/queries/domainHierarchy.ts",
+          "version": "repo-file-v1:sha256:cd7c6a8f40d67ab167468561df3e8829b01b18351d7d24999b7344bc249a4f89"
         },
         {
-          "resource": "repo://libs/evidence-schema/src/validation/validateRelationship.ts",
-          "version": "repo-file-v1:sha256:3a80254f9ae456e87dd5b96d0b1477543bab47fb94811a3da0ce19b7f5671ec3"
+          "resource": "repo://libs/evidence-schema/src/validation/validateEntity.ts",
+          "version": "repo-file-v1:sha256:f475e70ce1c33b066c2f0956668c9b15b6723a73cd493facf8cdaef20886fed3"
         }
       ]
     },
@@ -119,7 +119,7 @@
           "version": "repo-lines-v1:sha256:d820f3d94353854dcd011d25b656914a2b2a1fee98fd65054a9e9b5a98615b3f:eyJzZWxlY3RlZExpbmVDb3VudCI6MjEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU0OTQ5YzE5MjhiNzAwNWY5ZWE4NTgyYzk5Y2Y5OGU2MWY3NDkzM2IxNzZkYjhjNGZjNTA0YjA1MGRkMmUzZWQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI3ZTU3ODhkNWQ5ZDczZDI0YTgxZGJjMGE1YTc0YmZhODJjOWMzYjNhZjk5ZTUyYWY3OTZlOTBiNDY4YThhM2QiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjIzYTJlOWE3ZjM2NDhjNzBkYjE4NTRkMTQ1ODE4OWQwMDE5NGU2MmYwOTAxNTdlNmUwYzQwNWYzNWYzYjNmN2EiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImU3ZjliMTJjMTM2ZWIzNzJmZmQyY2Y3ODE4ZTQ4MzdhN2Y4NmZjMDU5YTBkNmNjZDYzMWZjMTBlMWM1ZjJhMmIifQ"
         },
         {
-          "resource": "repo://libs/evidence-schema/src/validation/validateRelationship.ts#L317-L382",
+          "resource": "repo://libs/evidence-schema/src/validation/validateRelationship.ts#L330-L395",
           "version": "repo-lines-v1:sha256:389cf6908715767aa472b6307c6a8331add26ca56ba96e0d281ddeb2a387f9e0:eyJzZWxlY3RlZExpbmVDb3VudCI6NjYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijg3MTkzODM3NTY3OThjNDhkMTllMmE0OTBlMjk5ODcyMTlkNzk5ODllZTJmZGRjNDc4MDljNTEwYzU1YTBkN2QiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijg1ZjdlNmM2MTM3MTlhNzFkYzcwOTI2MTg1Y2QyOWY5OGZlYzAzMjY5Y2E5NzVhOGFjMWZmODlhNzU1YjdiNDIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImYzYmJhNjU4MzlkYTAzNjdjOWViODk3MzMwMGQxNmZhMjFkNzcyNjUyYmQ1NzcwNDMyZmY1MDMwMGMzYTMyMDEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImQ0MWRiY2U5ODA3NmNlNzFlMzNjNzc4NGRiMDQ3ZGNkOTFiZGFhZTVmOTBjNjE0ZDQwMGE1ZmY4YzhlM2NlNTkifQ"
         }
       ]
@@ -130,7 +130,7 @@
       "evidence": [
         {
           "resource": "repo://libs/evidence-schema/src/validation/validateRelationship.ts",
-          "version": "repo-file-v1:sha256:3a80254f9ae456e87dd5b96d0b1477543bab47fb94811a3da0ce19b7f5671ec3"
+          "version": "repo-file-v1:sha256:731d129688222f68164087b24344a8dfea378892f582961f13223ddaba00dbdc"
         }
       ]
     },
@@ -140,15 +140,15 @@
       "evidence": [
         {
           "resource": "repo://libs/evidence-schema/src/model/rule.ts",
-          "version": "repo-file-v1:sha256:bffb28e5c70633abf49d32e2f25c1e7b35636c2637e2df2b59070444f70177ee"
+          "version": "repo-file-v1:sha256:746d1bfddbdc228b589e1ee370b1e596c692a6b275543b96c96b9513c7b77028"
         },
         {
           "resource": "repo://libs/evidence-schema/src/validation/validateRule.ts",
-          "version": "repo-file-v1:sha256:839c18143936bd4c4440f6a8eae7e83a0107a6ecbff1876607e09c0e861c354e"
+          "version": "repo-file-v1:sha256:b25edfea6227dd437746bfc1be4c8bd884f9ff625f942f6ea354d35a62adf16c"
         },
         {
           "resource": "repo://libs/evidence-schema/src/validation/validateRuleTrigger.ts",
-          "version": "repo-file-v1:sha256:6cf4bcb7a2b2745eabed6c46bd4a23704b17bd794a2d4af0ff76a5f3b038df9d"
+          "version": "repo-file-v1:sha256:db6520b5adab73cf560b3038ce505a22e9cf89b91d2d41235f32018bcd68dc6b"
         }
       ]
     },
@@ -158,7 +158,7 @@
       "evidence": [
         {
           "resource": "repo://libs/evidence-schema/src/validation/validateRule.ts",
-          "version": "repo-file-v1:sha256:839c18143936bd4c4440f6a8eae7e83a0107a6ecbff1876607e09c0e861c354e"
+          "version": "repo-file-v1:sha256:b25edfea6227dd437746bfc1be4c8bd884f9ff625f942f6ea354d35a62adf16c"
         }
       ]
     },
@@ -168,15 +168,15 @@
       "evidence": [
         {
           "resource": "repo://libs/evidence-model-core/src/index.ts",
-          "version": "repo-file-v1:sha256:b4aec6ab21f0c15ff3ff2a3ada75f86f063d46b39896bb60a09312fdb236f530"
+          "version": "repo-file-v1:sha256:c7a4d0281e79a2f0d39bcc7b6de8c31c6bee657375e4d1c04d706a97f2c4df22"
         },
         {
           "resource": "repo://libs/evidence-schema/src/validation/strictValidate.ts",
-          "version": "repo-file-v1:sha256:a29ad04d1ee4afdbb45e163fdcd7fd079b40446ec8e90979af9abd76b009544d"
+          "version": "repo-file-v1:sha256:1c45f5c791800a8231b81d55b7b3926332e2e227dd81c80e1d763fa608dbc3c6"
         },
         {
           "resource": "repo://libs/evidence-schema/src/validation/validateDocument.ts",
-          "version": "repo-file-v1:sha256:3bd3a44c52219d7502939bca9f30e003ec52ac0ed0bf22a1068bb090e42a2582"
+          "version": "repo-file-v1:sha256:a0d380ca88b26c55ef58854edd5e086acdb1b7f00cb3852c9a2cbc7b4823598a"
         }
       ]
     },
@@ -186,11 +186,11 @@
       "evidence": [
         {
           "resource": "repo://libs/evidence-schema/src/model/entity.ts",
-          "version": "repo-file-v1:sha256:2701563e29da7758e5091fa5a185fd2b2b5d9b7dbd044e4431245e514b10bb99"
+          "version": "repo-file-v1:sha256:688bc6d8271b202662ea3fd8d622f7cd172e75be3b3cef1d12546b71edddf965"
         },
         {
           "resource": "repo://libs/evidence-schema/src/primitives/vocabulary.ts",
-          "version": "repo-file-v1:sha256:3683a39c0b7a9c6d7ab89bf7c180cccb356ed620ccf6d783934cdaa2705b2f1b"
+          "version": "repo-file-v1:sha256:9f6b6115b2a986d1375b243912296b8e11d5f95321eb780277a6e8e5b9875d2a"
         }
       ]
     },
@@ -204,11 +204,11 @@
         },
         {
           "resource": "repo://libs/evidence-schema/src/model/document.ts",
-          "version": "repo-file-v1:sha256:c10d64c91839bea938c14b30cea318bcf7758fdf460035de0953173138b3664a"
+          "version": "repo-file-v1:sha256:9d50075bb627f802d3c7c7fbe2d80ad9ec783468e6f9d48a0ac8c7efe23e5085"
         },
         {
           "resource": "repo://libs/evidence-schema/src/validation/strictValidate.ts",
-          "version": "repo-file-v1:sha256:a29ad04d1ee4afdbb45e163fdcd7fd079b40446ec8e90979af9abd76b009544d"
+          "version": "repo-file-v1:sha256:1c45f5c791800a8231b81d55b7b3926332e2e227dd81c80e1d763fa608dbc3c6"
         }
       ]
     },
@@ -218,11 +218,11 @@
       "evidence": [
         {
           "resource": "repo://libs/evidence-schema/src/model/entity.ts",
-          "version": "repo-file-v1:sha256:2701563e29da7758e5091fa5a185fd2b2b5d9b7dbd044e4431245e514b10bb99"
+          "version": "repo-file-v1:sha256:688bc6d8271b202662ea3fd8d622f7cd172e75be3b3cef1d12546b71edddf965"
         },
         {
           "resource": "repo://libs/evidence-schema/src/validation/mapZodIssues.ts",
-          "version": "repo-file-v1:sha256:a281167fc7c23df7b3c49a5c36157dc17e7e8e202ab0fc37f3e4e46637ca24a5"
+          "version": "repo-file-v1:sha256:70d0ddf71d7326abed62796ccb50447821fa41ee677903fefec4754a095eea3f"
         }
       ]
     },
@@ -232,7 +232,7 @@
       "evidence": [
         {
           "resource": "repo://apps/cli/src/commands/model.ts",
-          "version": "repo-file-v1:sha256:fcf2402ce1f2d2ccc89f68d41e2b0c316c5e97a2e460886185c48aaa37d5eca7"
+          "version": "repo-file-v1:sha256:71cd83b84588da998c6b55ff859e17ddf1afe9a9e0f5c40003dd809c92714398"
         },
         {
           "resource": "repo://libs/desktop/services/src/projectEditorService.ts#L158-L181",
@@ -240,11 +240,11 @@
         },
         {
           "resource": "repo://libs/evidence-api/src/projection/projector.ts",
-          "version": "repo-file-v1:sha256:906830c0cdef0f11e68828f0303416659e1527b7bb2bec8436e9ad74c4ddc2c0"
+          "version": "repo-file-v1:sha256:9e123ea0abc04d565b6486d996c564efbbe78c80da9d31efb6e19d30934e6d39"
         },
         {
           "resource": "repo://libs/evidence-model-core/src/validation/fmCheck.ts",
-          "version": "repo-file-v1:sha256:de50200a3a07562594b39fb2c9c84fa1485dd0a537ecace82aa1194cf1a4154f"
+          "version": "repo-file-v1:sha256:111ccc5ce53db6bb27a223741550cbeceda839ab6504cf71f1caef61360f4607"
         },
         {
           "resource": "repo://libs/evidence-model-session/src/session/createModelSession.ts",
@@ -252,7 +252,7 @@
         },
         {
           "resource": "repo://libs/evidence-schema/src/validation/strictValidate.ts",
-          "version": "repo-file-v1:sha256:a29ad04d1ee4afdbb45e163fdcd7fd079b40446ec8e90979af9abd76b009544d"
+          "version": "repo-file-v1:sha256:1c45f5c791800a8231b81d55b7b3926332e2e227dd81c80e1d763fa608dbc3c6"
         }
       ]
     },
@@ -262,11 +262,11 @@
       "evidence": [
         {
           "resource": "repo://libs/evidence-schema/src/validation/mapZodIssues.ts",
-          "version": "repo-file-v1:sha256:a281167fc7c23df7b3c49a5c36157dc17e7e8e202ab0fc37f3e4e46637ca24a5"
+          "version": "repo-file-v1:sha256:70d0ddf71d7326abed62796ccb50447821fa41ee677903fefec4754a095eea3f"
         },
         {
           "resource": "repo://libs/evidence-schema/src/validation/strictValidate.ts",
-          "version": "repo-file-v1:sha256:a29ad04d1ee4afdbb45e163fdcd7fd079b40446ec8e90979af9abd76b009544d"
+          "version": "repo-file-v1:sha256:1c45f5c791800a8231b81d55b7b3926332e2e227dd81c80e1d763fa608dbc3c6"
         }
       ]
     },
@@ -276,15 +276,15 @@
       "evidence": [
         {
           "resource": "repo://libs/evidence-schema/src/model/entity.ts",
-          "version": "repo-file-v1:sha256:2701563e29da7758e5091fa5a185fd2b2b5d9b7dbd044e4431245e514b10bb99"
+          "version": "repo-file-v1:sha256:688bc6d8271b202662ea3fd8d622f7cd172e75be3b3cef1d12546b71edddf965"
         },
         {
           "resource": "repo://libs/evidence-schema/src/primitives/identifiers.ts",
-          "version": "repo-file-v1:sha256:8714fb1f1b81d4f9195e91438005659e3216ac16afc8a75531a5f48f2aaa11b7"
+          "version": "repo-file-v1:sha256:65ad464bd6566c7b159beb189361edae80fd90550ce003410c138db09674a859"
         },
         {
           "resource": "repo://libs/evidence-schema/src/validation/validateAttribute.ts",
-          "version": "repo-file-v1:sha256:4c7a122b783c6bbb92ae486266ce0994cf7382e22d5ae3abe0413647d9c05610"
+          "version": "repo-file-v1:sha256:4561c13b99961c1ee03175b8448d79c36095061526779d9e4be88d836ba00e2a"
         }
       ]
     },
@@ -304,25 +304,25 @@
       "evidence": [
         {
           "resource": "repo://libs/evidence-schema/src/model/entity.ts",
-          "version": "repo-file-v1:sha256:2701563e29da7758e5091fa5a185fd2b2b5d9b7dbd044e4431245e514b10bb99"
+          "version": "repo-file-v1:sha256:688bc6d8271b202662ea3fd8d622f7cd172e75be3b3cef1d12546b71edddf965"
         },
         {
           "resource": "repo://libs/evidence-schema/src/validation/validateEntity.ts",
-          "version": "repo-file-v1:sha256:00c34afef4ec8ea76ad1d023255719d962433c689e524fc1dbc954165dff56a0"
+          "version": "repo-file-v1:sha256:f475e70ce1c33b066c2f0956668c9b15b6723a73cd493facf8cdaef20886fed3"
         }
       ]
     },
     {
       "id": "claim_d4e81fc4ed6e428085d653157242d51e",
-      "statement": "Story steps have role and evidence references, explicit timestamps, ordered dependencies, and JSONPath assertions.",
+      "statement": "Story steps reference a role and work object and may declare an execution clock, earlier dependencies and JSONPath expectations.",
       "evidence": [
         {
-          "resource": "repo://libs/evidence-schema/src/model/story.ts#L18-L102",
-          "version": "repo-lines-v1:sha256:21703de496c627924457ca3de6d50d7198d4e925acafddfe782725efa613262f:eyJzZWxlY3RlZExpbmVDb3VudCI6ODUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjkwOTY0YjZlN2YyNzhhZmUzMjg1NTg1ODc2NmU5ZDJiYzAxOTg2OTY0NjVlYWM2YzVjOWJkYjc4MDZiZDZiZDUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY3OTI1YzJiMTg0OWJhZTcwNjVjZDM2Y2Y5NzYwZWVjOGMyODY0N2NlMDc3MmU1NTU3NWY3OWU3NDdiY2I2NzIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImNiMzFkM2NkM2ZhNDM3NjljMDI5YmFlOTk1ZDM5NTA3MmYwNWU5NzZhMWY5MTk1YjIxMWFmMmYyZDdjOGFlZGQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUxYTcwZGQxMjc5ZTVhYTdiYzg4MmM4YTY1NGVlMTA1MGQxZjJhMDNiZjU5ZGM3OTIwNzE3OWIwMTU3MzY0N2YifQ"
+          "resource": "repo://libs/evidence-schema/src/model/story.ts",
+          "version": "repo-file-v1:sha256:3398519930a1bac2cc6cbc4804c49995b719582959f4e74e7ff4580250cbefd8"
         },
         {
           "resource": "repo://libs/evidence-schema/src/validation/validateStory.ts",
-          "version": "repo-file-v1:sha256:98ecb46a312186bb000f4347fb849bd85fc79da5c5a61ef516e3f7f88b782d11"
+          "version": "repo-file-v1:sha256:7fedced325321f5a7909900272d76d70065ce02fa293cf12bb70503229e25103"
         }
       ]
     },
@@ -336,15 +336,15 @@
         },
         {
           "resource": "repo://libs/evidence-schema/src/model/entity.ts",
-          "version": "repo-file-v1:sha256:2701563e29da7758e5091fa5a185fd2b2b5d9b7dbd044e4431245e514b10bb99"
+          "version": "repo-file-v1:sha256:688bc6d8271b202662ea3fd8d622f7cd172e75be3b3cef1d12546b71edddf965"
         },
         {
           "resource": "repo://libs/evidence-schema/src/validation/validateAttributeSource.ts",
-          "version": "repo-file-v1:sha256:e25c34a7b73c69a724910174c00c1ba61553a2abb74ff1d881bf704e11d14c76"
+          "version": "repo-file-v1:sha256:e5810f4ba7a0abd45a6569cd5c3af929af7c5b331ef0c916cd02484e7f281373"
         },
         {
           "resource": "repo://libs/evidence-schema/src/validation/validateEntity.ts",
-          "version": "repo-file-v1:sha256:00c34afef4ec8ea76ad1d023255719d962433c689e524fc1dbc954165dff56a0"
+          "version": "repo-file-v1:sha256:f475e70ce1c33b066c2f0956668c9b15b6723a73cd493facf8cdaef20886fed3"
         },
         {
           "resource": "repo://libs/evidence-schema/src/validation/validateEvidence.ts",
@@ -354,33 +354,33 @@
     },
     {
       "id": "claim_7021a6de1ce94e409332147753507282",
-      "statement": "FM v11 authors primary and breach_branch stories; only a breach branch has a fork anchor. Domain fixtures seed read-only resources and prerequisites link earlier story facts.",
+      "statement": "Business stories use primary or breach_branch. A breach branch requires a fork anchor. Domain fixtures seed read-only resources, and prerequisites link earlier story facts.",
       "evidence": [
         {
-          "resource": "repo://libs/evidence-schema/src/model/story.ts#L37-L145",
-          "version": "repo-lines-v1:sha256:9eaed57a461d925590168342c94395c20697af7d60d73058dff4a6cd872a116f:eyJzZWxlY3RlZExpbmVDb3VudCI6MTA5LCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiJjNTgwNjk5OTBlZDM5ZWVlMjU4NWI2M2Q4NmFiOGE2MmZhYzUxYzMxNjlhOWIxNmEwMjYxMjAwZDMxMTNhNTNhIiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiI0ODkzZjQwZTM3ODFlYjg5NmM4MmQwNDZhMDgwNjdhMTFlMzVjZGYyZjFkZmFmMjZmZWE5MGI4ZGI2Njc2NDEzIiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiIyNDRjN2RiZWU2ZTVlYWI1NTY4ZmY3ZDYxMWZmZmEzODQwOTQ0NzYyYzFiMmJhMzhjYmRiYjdkZDdlYTE2YTkyIiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MywiZm9sbG93aW5nQ29udGV4dEhhc2giOiJiODE0YzZhN2Y3OTgxNTg1ZjhmZGRlMDA2OWFjZDcyMGMzZDk0ZDE4OTViMzE4YTBjMmVmZGYwM2Q5OWI3Y2M5In0"
+          "resource": "repo://libs/evidence-schema/src/model/story.ts",
+          "version": "repo-file-v1:sha256:3398519930a1bac2cc6cbc4804c49995b719582959f4e74e7ff4580250cbefd8"
         },
         {
-          "resource": "repo://libs/evidence-schema/src/validation/validateStory.ts#L62-L204",
-          "version": "repo-lines-v1:sha256:4c538b3b1ed7db7138d52916dc360ddd056e1b761e1225bbbb24fd134294c54f:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQzLCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiIxNjNlNWJkODBhZTJjNGZmNDhiNmExYTA4YTQyOTAzMjVmY2YwMmFhYjY1ZThjNDRhMDEyNzIzMGM4MDFjMjM0IiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiJmZTMzZGM3MzFlN2QwN2IxZjBjMDVjZmViZDdlMTkyMjAyM2U2MDc3YmMwYWU3YmEzMDE0OGY1MDgzM2EyNWE5IiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiJkMDgzNzkyNDU2YzViYjY0ZDAzMGZiMzk3N2I1NGJiZTI2YzQ4MTI3ZDgyNjcxYjc0ODhiZDJiNzkxZDRlYTliIiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MywiZm9sbG93aW5nQ29udGV4dEhhc2giOiI5NmViMWM3NjExZjI5NTJmMTNiYTRiN2FmNjAyZGYyZTE1ZGZkMmRiYmQ0NGU5N2I0M2VkNDM0ZGQ0YWI4NmVmIn0"
+          "resource": "repo://libs/evidence-schema/src/validation/validateStory.ts",
+          "version": "repo-file-v1:sha256:7fedced325321f5a7909900272d76d70065ce02fa293cf12bb70503229e25103"
         }
       ]
     },
     {
       "id": "claim_fee21c1774604e5ba2baba52492fdb27",
-      "statement": "Rule counterexamples anchor to a story and step with optional input and dependency overrides and an expected 4xx status; negative is no longer an authored story kind.",
+      "statement": "Rule counterexamples anchor to a story and step with optional input and dependency overrides and an expected 4xx status. Authored business stories use primary and breach_branch.",
       "evidence": [
         {
-          "resource": "repo://libs/evidence-schema/src/model/rule.ts#L17-L26",
-          "version": "repo-lines-v1:sha256:76ff81ac69799b3585f7da42a281bafdc6f0675fef0e39ec6e1edc438f5fcc16:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM5MDg1NzJhZTJiZDM0OWJkYzFiNDc3MDE0ZDQwZmRkMTc1YWVjNzZlNWFkM2EzMzM4M2NhZjUxYzI2YmFkMDkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY2ZjViNDBiMTU4NDU3ZDE3ODY0ZjIxNzkwNzg2ZGQ1YTJlY2RiNjRiNjZhNjUxZjc4OGQ0ZTI1Y2QzMzAzZDIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjNmMWFhNjQ0ZGY4NTMzMTE2ZjY5YmFiY2YyNTVhNWNhYmY2NmZhMDFmOTY4MDM5MTExMzE2NGMzZmRkMGFiYjIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijk0NmJhMjk1ZDRiNTVhOTJhODU2NGI2Y2QzY2M1MzIwZTAwZDMyNDk4ODQwZmJjMTJiMzllMWUzOWQxODA0MjUifQ"
+          "resource": "repo://libs/evidence-schema/src/model/rule.ts",
+          "version": "repo-file-v1:sha256:746d1bfddbdc228b589e1ee370b1e596c692a6b275543b96c96b9513c7b77028"
         },
         {
-          "resource": "repo://libs/evidence-schema/src/model/story.ts#L37-L44",
-          "version": "repo-lines-v1:sha256:26cc9585d5e99f183820e33d4ebc506165a4d88dfb15182306d9ca6dab8d0eaf:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYzU4MDY5OTkwZWQzOWVlZTI1ODViNjNkODZhYjhhNjJmYWM1MWMzMTY5YTliMTZhMDI2MTIwMGQzMTEzYTUzYSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZGVjMzI5NWZiZmI1NjAzNjRiOTRlMzRlYTEwMTVjMWE4Mzk4ZTA0MWE1YWUwYjAyYTc0ZGNkY2IyZjY1ZjJmZiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMjQ0YzdkYmVlNmU1ZWFiNTU2OGZmN2Q2MTFmZmZhMzg0MDk0NDc2MmMxYjJiYTM4Y2JkYmI3ZGQ3ZWExNmE5MiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYjJmNDFiZDgxYWM3YWFkM2Y5MmFkNDIzOTc5NmI3YzY0NTBkOGI2NTZhNmMzYjg4Yzg3Mzk1MTE2ZDQzYjJmZiJ9"
+          "resource": "repo://libs/evidence-schema/src/model/story.ts",
+          "version": "repo-file-v1:sha256:3398519930a1bac2cc6cbc4804c49995b719582959f4e74e7ff4580250cbefd8"
         },
         {
-          "resource": "repo://libs/evidence-schema/src/validation/validateRule.ts#L48-L75",
-          "version": "repo-lines-v1:sha256:f0b26df9872568fc77e4cb9a71c0508ac14dcdbf5dde295b0a0fdcba994e0a29:eyJzZWxlY3RlZExpbmVDb3VudCI6MjgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjNlNTBjNWIyYmUzZjJkMWU3YjVkZmUwMWIzNDZiZGMxOWM2MzhiYjM0ZDdkOWU1ODA4Njg3ZjRiYmUwNmNlNTYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjlkOWM2ZTQ2M2IwZjdjNTQ2MTUwMTcyZDk1NzI3MTJlMmMwMGM1MTcwOWY5ZDAwNTI5MDc4YmI2YTI3M2UwYWEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjVhN2VlNDk5NzQ2ODdkZTQ2NTIwNTI5NjQzYmMyZmIwMDM1N2MyNDhlMjZiMmZiYmJmOWU0MDI3M2NjNGZkZWQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjU1ODNkZTBlOTc4NGFkNDVhZjAxYzI3MDI2YTU5ZmE3ZjEzMDZkYzM2MmNjNDI0YTgyZDQxMjFmYjg0M2ZkNjcifQ"
+          "resource": "repo://libs/evidence-schema/src/validation/validateRule.ts",
+          "version": "repo-file-v1:sha256:b25edfea6227dd437746bfc1be4c8bd884f9ff625f942f6ea354d35a62adf16c"
         }
       ]
     },
@@ -394,7 +394,7 @@
         },
         {
           "resource": "repo://libs/evidence-schema/src/validation/validateRelationship.ts",
-          "version": "repo-file-v1:sha256:3a80254f9ae456e87dd5b96d0b1477543bab47fb94811a3da0ce19b7f5671ec3"
+          "version": "repo-file-v1:sha256:731d129688222f68164087b24344a8dfea378892f582961f13223ddaba00dbdc"
         }
       ]
     },
@@ -403,18 +403,32 @@
       "statement": "The strict manifest and entity schemas reject unknown keys and do not carry raw source contracts or excerpts.",
       "evidence": [
         {
-          "resource": "repo://libs/evidence-schema/src/model/document.ts#L15-L26",
-          "version": "repo-lines-v1:sha256:548ac2ff8f3184c9525d803ac0ae713a5194225c65abf6c898abf09ef0c8dd9c:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImMwYzBkMTY2ODc0NjNkMmZhZTgwY2VmNTgyMDRmZjQyMmRhMjQ1MTk2NWUyMzJjM2E4M2MzMThiOTFhMTUxOTgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY3OTI1YzJiMTg0OWJhZTcwNjVjZDM2Y2Y5NzYwZWVjOGMyODY0N2NlMDc3MmU1NTU3NWY3OWU3NDdiY2I2NzIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjQzOGY0MzA4MDM5MDJjZTQwOTlhYjEzYzZlMmI0MDJjYzU0ZTcxNzQ4Nzc3ZmRlZGZhMDM0OTAzMmY0YWJkN2MiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjM1MWUzMTcwMjNlYmQ0M2MzODc3NjhhNjZmN2ZhYjc0Yzc2MjVkYjcyNjhmNDBhZGE0YzUyNzNhNjc2Yjg1MDEifQ"
+          "resource": "repo://libs/evidence-schema/src/model/document.ts",
+          "version": "repo-file-v1:sha256:9d50075bb627f802d3c7c7fbe2d80ad9ec783468e6f9d48a0ac8c7efe23e5085"
         },
         {
-          "resource": "repo://libs/evidence-schema/src/model/entity.ts#L161-L212",
-          "version": "repo-lines-v1:sha256:b6a04a5773cfc2505c372f5f520c48668c7e2cb63dea979b4c2d2a80678acfb2:eyJzZWxlY3RlZExpbmVDb3VudCI6NTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImJlMzA4NGRhZGQ5ZDMwNmVjM2NlNWJjNGQzYzBhNTkyYmRiOGViY2UxNWUxYjZmYjEzMjRmMzI3YWI1MjBlZWQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjkxMWUxMDIwOTcxY2JlZmQzYzU4NDUzNjQyYmEwMTU4OTBiN2YzNTM4ZmJmYzU0NjZlODViZTE3MWZhNzc0ZDEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImFmYTJiMDhiNGIwM2Y5ZTgzYjk5MzQxYTY3ZmEyY2MxZDViOTJjMzIzNzZmMWIyYTliNWJjYWYwYjk0NDM1ODkifQ"
+          "resource": "repo://libs/evidence-schema/src/model/entity.ts",
+          "version": "repo-file-v1:sha256:688bc6d8271b202662ea3fd8d622f7cd172e75be3b3cef1d12546b71edddf965"
+        }
+      ]
+    },
+    {
+      "id": "claim_44765d3cc3264fa088231f61c0d6df4f",
+      "statement": "An attribute source accepts fact on fulfillment requests, confirmations and other evidence, reference to a compatible modeled field, or capability-output from a connected boundary role. A channel reference resolves against every linked signing basis. A source and derivation are mutually exclusive.",
+      "evidence": [
+        {
+          "resource": "repo://libs/evidence-schema/src/model/entity.ts",
+          "version": "repo-file-v1:sha256:688bc6d8271b202662ea3fd8d622f7cd172e75be3b3cef1d12546b71edddf965"
+        },
+        {
+          "resource": "repo://libs/evidence-schema/src/validation/validateAttributeSource.ts",
+          "version": "repo-file-v1:sha256:e5810f4ba7a0abd45a6569cd5c3af929af7c5b331ef0c916cd02484e7f281373"
         }
       ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-10T08:33:29.738Z"
+    "at": "2026-12-13T02:06:15.365Z"
   }
 }

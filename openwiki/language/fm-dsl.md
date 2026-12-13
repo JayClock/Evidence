@@ -1,11 +1,11 @@
 ---
 type: reference
-title: FM v12 modeling language and static validation
+title: FM modeling language and static validation
 description: The strict model document, business entity and relationship vocabulary, rule triggers, story dependencies and shared Zod validation in Evidence.
-tags: [fm-dsl, fm-v12, schema, zod, validation, cel]
+tags: [fm-dsl, schema, zod, validation, cel]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-10T08:33:29.738Z
+    at: 2026-12-13T02:06:15.365Z
 sources:
   - id: openwiki-source-64a2b18876b184e07c424672
     resource: repo://apps/cli/src/commands/model.ts
@@ -43,6 +43,8 @@ sources:
     resource: repo://libs/evidence-schema/src/primitives/valueTypes.ts
   - id: openwiki-source-fc48544de6918a8830d01aa7
     resource: repo://libs/evidence-schema/src/primitives/vocabulary.ts
+  - id: openwiki-source-af355aa27f670ee9bf126cd4
+    resource: repo://libs/evidence-schema/src/queries/domainHierarchy.ts
   - id: openwiki-source-a7be6659247893a47c92f244
     resource: repo://libs/evidence-schema/src/validation/mapZodIssues.ts
   - id: openwiki-source-3a801269d4e9a920c1e0021d
@@ -65,18 +67,24 @@ sources:
     resource: repo://libs/evidence-schema/src/validation/validateRuleTrigger.ts
   - id: openwiki-source-17d5e5cadf9fd0ffe7c695ab
     resource: repo://libs/evidence-schema/src/validation/validateStory.ts
-generated: { by: "pi", at: "2026-12-10T08:33:29.738Z" }
+generated: { by: "codex", at: "2026-12-13T02:06:15.365Z" }
 ---
 
-# FM v12 modeling language and static validation
+# FM modeling language and static validation
 
-`@evidence/schema` defines the `12.0` FM document and CEL rule language. The manifest carries identity, version and entry contexts; entities, relationships, rules and stories are managed in the `.evidence/model` source tree. The closed vocabulary derives persisted kinds and labels from one definition. Value types cover CEL scalars and business types such as decimal, money, enum, ID, list and map. Object IDs must be globally unique, and entity keys must also be unique; a duplicate does not replace the first indexed item.
+`@evidence/schema` defines the FM document and CEL rule language. The manifest carries identity and entry contexts. Entities, relationships, rules and stories are managed in the `.evidence/model` source tree. The closed vocabulary derives persisted kinds and labels from one definition. Value types cover CEL scalars and business types such as decimal, money, enum, ID, list and map. Object IDs must be globally unique, and entity keys must also be unique; a duplicate does not replace the first indexed item.
 
 ## Entities and graph semantics
 
 The strict syntax branches distinguish evidence, participants, roles and contexts and reject unknown keys. Domain, pre-contract and contract contexts own members; declared roots must be members, the contract root is unique, and domain hierarchies cannot have multiple parents or cycles. Parties and Things have Domain ownership and no legacy lifecycle field. Business evidence kinds cover inquiry, proposal, contract, fulfillment request, confirmation and other evidence. A declared stage must agree with the evidence kind. Responsibility roles belong to the appropriate context; an anchored channel entry references a Domain resource. Negotiation responses alternate between inquiry and proposal in an acyclic chain; a signed contract can reference a terminal offer or inquiry as its signing basis.
 
-Attribute names are unique within an entity and must be lower snake case; labels and meanings are nonempty. Business time roles are unique per entity and use required timestamp key data with the corresponding standard names, such as `signed_at`, `confirmed_at` or `created_at`. Sources and rule derivations are mutually exclusive. Domain and third-party roles can declare operations with typed inputs and outputs, idempotency and explicit 409/422/502/503 capability errors. Requests may opt in to asynchronous acceptance; confirmations can delegate callbacks to distinct third-party roles in the same context. A capability-output binding must match a connected role's operation and output type.
+Attribute names are unique within an entity and must be lower snake case; labels and meanings are nonempty. Business time roles are unique per entity and use required timestamp key data with the corresponding standard names, such as `signed_at`, `confirmed_at` or `created_at`. Sources and rule derivations are mutually exclusive. Domain and third-party roles can declare operations with typed inputs and outputs, idempotency and explicit 409/422/502/503 capability errors. Requests may opt in to asynchronous acceptance; confirmations can delegate callbacks to distinct third-party roles in the same context.
+
+An explicit attribute source takes one of three forms:
+
+- `{ kind: 'fact' }` records a fact established by a fulfillment request, fulfillment confirmation or other evidence.
+- `{ kind: 'reference', entityRef, attribute }` points to a compatible field on a contract, domain participant or another evidence record. A contract may instead point to a pre-contract context when every linked signing basis in that channel supplies the same field with a compatible type.
+- `{ kind: 'capability-output', roleRef, operation, output }` binds an output of a connected boundary role, with a matching value type.
 
 Relationship validation rejects invalid endpoints and self-edges. `plays_role` is constrained by the role and player kinds, and does not carry cardinality. `references` links business facts and resources; compensation forks cannot turn an intra-contract pairing into a cross-contract one. Optional `flowKind` defaults in interpretation to primary without modifying stored input.
 

@@ -5,7 +5,7 @@ description: The model-session write boundary, guarded typed operators, host-gen
 tags: [model-session, operators, patches, history, mcp]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-08T11:13:44.479Z
+    at: 2026-12-13T02:06:15.365Z
 sources:
   - id: openwiki-source-87e5669496e1e215691f3e0c
     resource: repo://apps/desktop/src/renderer/state/useLiveModelBridge.ts
@@ -15,6 +15,8 @@ sources:
     resource: repo://libs/desktop/services/src/artifactPipelineService.ts
   - id: openwiki-source-9562cc245051b15bca4909e4
     resource: repo://libs/evidence-mcp/src/runtime/inProcessMcpSession.ts
+  - id: openwiki-source-6db87350ef40c875bad87b29
+    resource: repo://libs/evidence-mcp/src/server/modelTools.spec.ts
   - id: openwiki-source-163f356449e089049d99ef38
     resource: repo://libs/evidence-mcp/src/server/modelTools.ts
   - id: openwiki-source-bab9cd022cd0c06c4edacf32
@@ -63,9 +65,13 @@ sources:
     resource: repo://libs/evidence-model-session/src/session/jsonPatches.ts
   - id: openwiki-source-ac4831eb9fb95278b76bee99
     resource: repo://libs/evidence-model-session/src/session/transactions.ts
+  - id: openwiki-source-3fcd978645eeae020acad023
+    resource: repo://libs/evidence-schema/src/contracts/evidenceGrowthToolInputs.ts
+  - id: openwiki-source-8b53e11e448e84683dfc92bb
+    resource: repo://libs/evidence-schema/src/model/entity.ts
   - id: openwiki-source-8572b31fbe187e48bcd01b7a
     resource: repo://libs/evidence-schema/src/primitives/jsonPatch.ts
-generated: { by: "pi", at: "2026-12-08T11:13:44.479Z" }
+generated: { by: "codex", at: "2026-12-13T02:06:15.365Z" }
 ---
 
 # Typed model commands, sessions and history
@@ -77,6 +83,8 @@ generated: { by: "pi", at: "2026-12-08T11:13:44.479Z" }
 The registry pairs operator names with strict input schemas, mutators and optional summaries. UI and MCP use the same registered operators. The executor applies a command to an isolated Immer draft, checks the result, and emits standard RFC 6902 forward and inverse operations. Failure or no net change creates no history entry. `ModelMutationError` carries stable codes and details. The session default history limit is 100; undo and redo replay patches rather than calling operators again. Reload replaces the document and resets history. Subscribers run synchronously after the corresponding state change; a thrown listener cannot roll back the already committed document.
 
 Guarded mutations enforce placement and role rules, restrict identity updates, reject malformed relationship endpoints, and prevent a rule from targeting a deleted or blindly renamed attribute. Cascading deletion cleans only removable dependencies. Compound commands maintain associated roots, derivation links or fulfillment pairs in one transaction, including required key-data business timestamps for modeled pairs. Evidence can begin as stubs and later gain a request/confirmation pair, context, provider binding and compensation. Boundary roles use typed capability operators, while capability-backed attributes use the dedicated source-binding command. Story mutations validate the authored primary or breach-branch story before publishing it. What-If is read-only until a separate typed write is authorized.
+
+The `bind_key_data_source` operator uses the same source schema as entity attributes. In a `direct` decision, send `fact` for a fact established by an eligible evidence record, `reference` with `entityRef` and `attribute` for an upstream field, or `capability-output` with `roleRef`, `operation` and `output` for a boundary operation result.
 
 ## Host commit and renderer replay
 
