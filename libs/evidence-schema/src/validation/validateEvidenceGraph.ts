@@ -169,7 +169,12 @@ export function validateBreachFlow(
     { target: string; position: number }[]
   >();
   for (const [position, edge] of document.relationships.entries()) {
-    if (edge.flowKind === undefined || edge.flowKind === 'primary') continue;
+    if (
+      edge.kind !== 'references' ||
+      edge.flowKind === undefined ||
+      edge.flowKind === 'primary'
+    )
+      continue;
     const source = entityOf(index, edge.sourceRef);
     const target = entityOf(index, edge.targetRef);
     const report = (message: string) =>
@@ -180,7 +185,7 @@ export function validateBreachFlow(
         message,
         edge.id,
       );
-    if (edge.kind !== 'references' || !isFulfillmentRequest(target)) {
+    if (!isFulfillmentRequest(target)) {
       report('违约流必须引用被违约的履约请求。');
     } else if (edge.flowKind === 'breach_compensation') {
       if (!isFulfillmentRequest(source) || source.id === target.id) {

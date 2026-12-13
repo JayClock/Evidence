@@ -124,9 +124,28 @@ const evidenceStub = z
       }
     }
   });
+const fulfillmentPair = z.strictObject({
+  contextRef: EntityIdSchema,
+  request: request.required({ responsibleRoleRef: true }),
+  result: z.discriminatedUnion('kind', [
+    confirmation
+      .required({ responsibleRoleRef: true })
+      .extend({ kind: z.literal('confirmation') }),
+    z.strictObject({ kind: z.literal('proof_role'), roleRef: EntityIdSchema }),
+  ]),
+});
 export const BatchAddEvidenceInputSchema = z
-  .object({ evidences: z.array(evidenceStub).min(1) })
-  .strict();
+  .strictObject({
+    evidences: z.array(evidenceStub).min(1).optional(),
+    fulfillmentPairs: z.array(fulfillmentPair).min(1).optional(),
+  })
+  .refine(
+    ({ evidences, fulfillmentPairs }) =>
+      evidences !== undefined || fulfillmentPairs !== undefined,
+    {
+      message: '请提交凭证或完整的履约对。',
+    },
+  );
 
 export const SplitEvidenceToPairInputSchema = z
   .object({

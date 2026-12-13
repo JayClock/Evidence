@@ -886,7 +886,7 @@ const definitions = [
     name: 'batch_add_evidence_stubs',
     label: '铺设凭证',
     description:
-      '批量写入带归属、责任角色及完整时标的询价、方案或履约事实凭证。渠道入口必须提供 subjectRef 标的物或声明 subjectMatter 为 service；后续轮次通过 predecessorRef 引用前一轮。合同使用 create_contract_context。',
+      '批量写入带归属、责任角色及完整时标的询价、方案或履约事实凭证。渠道入口必须提供 subjectRef 标的物或声明 subjectMatter 为 service；后续轮次通过 predecessorRef 引用前一轮。可通过 fulfillmentPairs 同时提交请求与确认，或引用同一合同内已有的凭证角色。合同使用 create_contract_context。',
     inputSchema: BatchAddEvidenceInputSchema,
     apply: batchAddEvidenceMutator,
   }),
