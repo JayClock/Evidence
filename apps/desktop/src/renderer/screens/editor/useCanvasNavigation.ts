@@ -8,7 +8,6 @@ import {
   type FlowHighlightResult,
 } from '@evidence/canvas-interaction';
 import {
-  primaryNodeIdOf,
   selectedNodeIdsOf,
   type ModelSelection,
 } from '@evidence/model-session';
@@ -52,8 +51,6 @@ export const useCanvasNavigation = (
   currentFlows: readonly FlowScenarioTrace[],
 ) => {
   const {
-    openCompanionCanvas,
-    ledgerActive,
     selectedScope,
     setSelectedScope,
     selectedFlowId,
@@ -63,9 +60,8 @@ export const useCanvasNavigation = (
     previewFlowStep,
     setPreviewFlowStep,
     setContextCollapsed,
-    showEngineering: returnToGraph,
-    workbenchMode,
-    showReview,
+    closeDelivery,
+    closeLedger,
   } = surfaces;
   const focusedContractId = useMemo(() => {
     if (
@@ -268,43 +264,15 @@ export const useCanvasNavigation = (
   ]);
   const tokenRef = useRef(0);
 
-  // The table and the graph share one selection, so leaving the ledger lands on
-  // the object that was being read instead of the fit-to-content corner.
-  const wasLedgerActive = useRef(ledgerActive);
-  useEffect(() => {
-    const previous = wasLedgerActive.current;
-    wasLedgerActive.current = ledgerActive;
-
-    if (!previous || ledgerActive) return;
-
-    if (selectedFlowId) return;
-    const nodeId =
-      state.selection.kind === 'relationship'
-        ? state.selection.edgeId
-        : primaryNodeIdOf(state.selection);
-    if (nodeId === null) return;
-
-    tokenRef.current += 1;
-    setFocusRequest({ nodeId, token: tokenRef.current });
-  }, [ledgerActive, state.selection, selectedFlowId]);
-
   const focusNode = useCallback(
     (nodeId: string, aboveAiDock = false) => {
       revealOwners(nodeId);
       if (scope !== null && !scope.nodeIds.has(nodeId)) setSelectedScope(null);
       state.session.select(nodeId);
-      if (workbenchMode === 'review') openCompanionCanvas();
       tokenRef.current += 1;
       setFocusRequest({ nodeId, token: tokenRef.current, aboveAiDock });
     },
-    [
-      state.session,
-      scope,
-      workbenchMode,
-      openCompanionCanvas,
-      revealOwners,
-      setSelectedScope,
-    ],
+    [state.session, scope, revealOwners, setSelectedScope],
   );
 
   const focusEdge = useCallback(
@@ -313,19 +281,10 @@ export const useCanvasNavigation = (
       revealOwners(edgeId);
       if (scope !== null && !scope.edgeIds.has(edgeId)) setSelectedScope(null);
       state.session.selectEdge(edgeId);
-      if (workbenchMode === 'review') openCompanionCanvas();
       tokenRef.current += 1;
       setFocusRequest({ nodeId: edgeId, token: tokenRef.current, aboveAiDock });
     },
-    [
-      openCompanionCanvas,
-      revealOwners,
-      scope,
-      workbenchMode,
-      setSelectedScope,
-      state.graph,
-      state.session,
-    ],
+    [revealOwners, scope, setSelectedScope, state.graph, state.session],
   );
 
   const focusInquiry = useCallback(
@@ -342,7 +301,6 @@ export const useCanvasNavigation = (
       }
       const session = state.session;
       session.selectNodes(nodeIds);
-      if (workbenchMode === 'review') openCompanionCanvas();
       if (scope && outsideScope(session.getSelection(), scope))
         setSelectedScope(null);
       nodeIds.forEach(revealOwners);
@@ -352,8 +310,6 @@ export const useCanvasNavigation = (
     [
       focusEdge,
       focusNode,
-      openCompanionCanvas,
-      workbenchMode,
       state.graph,
       state.session,
       scope,
@@ -402,21 +358,17 @@ export const useCanvasNavigation = (
         setSelectedScope(null);
         if (state.graph.getRelationship(target.id))
           state.session.selectEdge(target.id);
-        else if (ledgerActive) state.session.clearSelection();
       }
       tokenRef.current += 1;
       setFocusRequest({ nodeId: target.id, token: tokenRef.current });
-      if (ledgerActive) returnToGraph();
     },
     [
-      ledgerActive,
       resolveIssueTarget,
       revealOwners,
       scope,
       state.graph,
       state.session,
       setSelectedScope,
-      returnToGraph,
     ],
   );
 
@@ -428,10 +380,10 @@ export const useCanvasNavigation = (
   const revealOnGraph = useCallback(
     (nodeId: string) => {
       focusNode(nodeId);
-      if (ledgerActive) returnToGraph();
-      else if (workbenchMode === 'delivery') showReview();
+      closeLedger();
+      closeDelivery();
     },
-    [focusNode, ledgerActive, returnToGraph, workbenchMode, showReview],
+    [focusNode, closeLedger, closeDelivery],
   );
 
   return {

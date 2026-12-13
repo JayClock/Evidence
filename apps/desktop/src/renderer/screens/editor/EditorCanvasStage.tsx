@@ -120,18 +120,16 @@ export const EditorCanvasStage = ({
           onFoldContext={foldContext}
           onQuickMutate={quickMutate}
           onDispatchIntent={modelActionsBlocked ? undefined : ask}
-          onViewLedger={() => surfaces.setEngineeringSubView('ledger')}
+          onViewLedger={surfaces.openLedger}
           onInspect={
-            canvasLens === 'engineering' ? surfaces.showEngineering : undefined
+            canvasLens === 'engineering'
+              ? () => surfaces.inspectEngineering('contract')
+              : undefined
           }
           document={state.document}
           viewMode={viewMode}
           suspendFlowShortcuts={
-            modeling.threadOpen ||
-            surfaces.ledgerActive ||
-            surfaces.workbenchMode === 'delivery' ||
-            (surfaces.workbenchMode === 'review' &&
-              !surfaces.companionCanvasOpen)
+            modeling.threadOpen || surfaces.ledgerOpen || surfaces.deliveryOpen
           }
           selection={state.selection}
           playback={playback.controls}

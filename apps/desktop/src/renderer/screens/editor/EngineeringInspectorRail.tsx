@@ -1,6 +1,6 @@
 import { domainContextOf } from '@evidence/canvas-interaction';
 import type { FlowStepRouteContext } from '@evidence/api/delivery';
-import { useMemo, useState } from 'react';
+import { useMemo, type ReactNode } from 'react';
 import { useLiveChain } from '@evidence/desktop-feature-canvas';
 import { ChainStepDrawer } from './ChainStepDrawer';
 import type { LiveDeliveryPreview } from '@evidence/desktop-contracts/delivery';
@@ -50,7 +50,9 @@ export const EngineeringInspectorRail = ({
   onNavigateStory,
   entityToStories,
   quickMutate,
+  health,
 }: {
+  health: ReactNode;
   state: EditorSessionState;
   quickMutate?: CanvasQuickMutatorActions;
   surfaces: EditorSurfaces;
@@ -100,7 +102,6 @@ export const EngineeringInspectorRail = ({
       domainSeedEntityRefs: activeFlow.domainSeedEntityRefs ?? [],
     };
   }, [activeBinding, activeFlow, activeFlowStep, playbackStep]);
-  const [inspectorTab, setInspectorTab] = useState<'contract' | 'chain'>();
   const selection =
     state.selection.kind === 'none' && activeWorkObject && !surfaces.domainFocus
       ? {
@@ -110,10 +111,6 @@ export const EngineeringInspectorRail = ({
           attributeName: null,
         }
       : state.selection;
-  const defaultsToContract =
-    selection.kind === 'relationship' ||
-    (selection.kind === 'entities' &&
-      (selection.attributeName !== null || selection.nodeIds.length > 1));
   const chain = useLiveChain();
   const entityId =
     state.selection.kind === 'entities' && state.selection.nodeIds.length === 1
@@ -207,96 +204,95 @@ export const EngineeringInspectorRail = ({
   };
   const header = resolveInspectorHeaderMeta(selection, state.graph);
   return (
-    <InspectorShell
-      header={header}
-      engineeringLens
-      moreActions={
-        quickMutate &&
-        header.deleteLabel && (
-          <DropdownMenuItem
-            className="text-destructive"
-            onSelect={() => quickMutate.deleteSelection(selection)}
-          >
-            {header.deleteLabel}
-          </DropdownMenuItem>
-        )
-      }
-      collapsed={false}
-      onReturnToCanvas={() => {
-        if (surfaces.ledgerActive) surfaces.showEngineering();
-        else surfaces.returnToCanvas();
+    <Tabs
+      value={surfaces.engineeringTab}
+      onValueChange={(value) => {
+        if (value === 'contract' || value === 'chain' || value === 'health')
+          surfaces.setEngineeringTab(value);
       }}
-      returnOnEscape={selectedFlowId === null && !threadOpen}
+      className="flex h-full min-h-0 flex-col"
     >
-      {selectedDomain && !surfaces.domainFocus && (
-        <Button
-          variant="outline"
-          size="xs"
-          className="m-2"
-          onClick={() => surfaces.openDomain(selectedDomain.id)}
-        >
-          查看所属聚合
-        </Button>
-      )}
-      {selectionError && (
-        <p role="alert" className="p-2 text-xs text-destructive">
-          {selectionError}
-        </p>
-      )}
-      <Tabs
-        value={inspectorTab ?? (defaultsToContract ? 'contract' : 'chain')}
-        onValueChange={(value) => {
-          if (value === 'contract' || value === 'chain') setInspectorTab(value);
-        }}
-        className="flex min-h-0 flex-1 flex-col"
+      <TabsList
+        aria-label="工程检查器"
+        variant="underline"
+        className="shrink-0 pr-10"
       >
-        <TabsList
-          aria-label="工程检查器"
-          variant="underline"
-          className="shrink-0"
+        <TabsTrigger value="contract">契约 &amp; CEL</TabsTrigger>
+        <TabsTrigger value="chain">链式联调</TabsTrigger>
+        <TabsTrigger value="health">健康 &amp; 台账</TabsTrigger>
+      </TabsList>
+      <TabsContent value="chain" className="flex min-h-0 flex-1 flex-col">
+        <ChainStepDrawer
+          analysis={
+            surfaces.domainFocus && analysis
+              ? { ...analysis, storyFlows: [] }
+              : analysis
+          }
+          flowId={debugFlowId}
+          chooseFlow={onChooseDebugFlow}
+          step={step}
+          targetKey={targetBinding?.ref ?? targetEntityId}
+          resolved={resolved}
+          entityLabel={(id) => state.graph.getEntity(id)?.label ?? id}
+          guidance={{
+            progress,
+            atOrBeyondFrontier,
+            frontierGaps: [
+              ...(currentProjection?.gapSlots
+                .filter(
+                  ({ stepSequence, category }) =>
+                    stepSequence === frontier && category === 'modeling',
+                )
+                .map(({ label }) => label) ?? []),
+              ...(activeReadiness?.steps
+                .find(({ stepSequence }) => stepSequence === frontier)
+                ?.ownGaps.filter(({ category }) => category === 'modeling')
+                .map(({ message }) => message) ?? []),
+            ],
+            previousReadyStep: activeReadiness?.steps.findLast(
+              ({ status }) => status === 'compiled',
+            )?.stepSequence,
+            onJumpToStep: jumpToStep,
+            onRehearsalPrefix,
+            onGenerateScenario,
+          }}
+          onOpenDelivery={onOpenDeliveryCandidates}
+        />
+      </TabsContent>
+      <TabsContent value="contract" className="flex min-h-0 flex-1 flex-col">
+        <InspectorShell
+          header={header}
+          engineeringLens
+          moreActions={
+            quickMutate &&
+            header.deleteLabel && (
+              <DropdownMenuItem
+                className="text-destructive"
+                onSelect={() => quickMutate.deleteSelection(selection)}
+              >
+                {header.deleteLabel}
+              </DropdownMenuItem>
+            )
+          }
+          collapsed={false}
+          onReturnToCanvas={surfaces.returnToCanvas}
+          returnOnEscape={selectedFlowId === null && !threadOpen}
         >
-          <TabsTrigger value="contract">节点契约与 CEL</TabsTrigger>
-          <TabsTrigger value="chain">链式 API 联调</TabsTrigger>
-        </TabsList>
-        <TabsContent value="chain" className="flex min-h-0 flex-1 flex-col">
-          <ChainStepDrawer
-            analysis={
-              surfaces.domainFocus && analysis
-                ? { ...analysis, storyFlows: [] }
-                : analysis
-            }
-            flowId={debugFlowId}
-            chooseFlow={onChooseDebugFlow}
-            step={step}
-            targetKey={targetBinding?.ref ?? targetEntityId}
-            resolved={resolved}
-            entityLabel={(id) => state.graph.getEntity(id)?.label ?? id}
-            guidance={{
-              progress,
-              atOrBeyondFrontier,
-              frontierGaps: [
-                ...(currentProjection?.gapSlots
-                  .filter(
-                    ({ stepSequence, category }) =>
-                      stepSequence === frontier && category === 'modeling',
-                  )
-                  .map(({ label }) => label) ?? []),
-                ...(activeReadiness?.steps
-                  .find(({ stepSequence }) => stepSequence === frontier)
-                  ?.ownGaps.filter(({ category }) => category === 'modeling')
-                  .map(({ message }) => message) ?? []),
-              ],
-              previousReadyStep: activeReadiness?.steps.findLast(
-                ({ status }) => status === 'compiled',
-              )?.stepSequence,
-              onJumpToStep: jumpToStep,
-              onRehearsalPrefix,
-              onGenerateScenario,
-            }}
-            onOpenDelivery={onOpenDeliveryCandidates}
-          />
-        </TabsContent>
-        <TabsContent value="contract" className="flex min-h-0 flex-1 flex-col">
+          {selectedDomain && !surfaces.domainFocus && (
+            <Button
+              variant="outline"
+              size="xs"
+              className="m-2"
+              onClick={() => surfaces.openDomain(selectedDomain.id)}
+            >
+              查看所属聚合
+            </Button>
+          )}
+          {selectionError && (
+            <p role="alert" className="p-2 text-xs text-destructive">
+              {selectionError}
+            </p>
+          )}
           <RightInspector
             delivery={{
               engineeringLens: true,
@@ -330,12 +326,15 @@ export const EngineeringInspectorRail = ({
                   }
             }
             onSelectNode={(id) => {
-              setInspectorTab('contract');
+              surfaces.setEngineeringTab('contract');
               revealOnGraph(id);
             }}
           />
-        </TabsContent>
-      </Tabs>
-    </InspectorShell>
+        </InspectorShell>
+      </TabsContent>
+      <TabsContent value="health" className="min-h-0 flex-1 overflow-auto">
+        {health}
+      </TabsContent>
+    </Tabs>
   );
 };

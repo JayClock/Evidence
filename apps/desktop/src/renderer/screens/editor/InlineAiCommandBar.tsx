@@ -351,7 +351,7 @@ export const InlineAiCommandBar = ({
           selection={state.selection}
           engineeringLens={canvasLens === 'engineering'}
           onQuickMutate={quickMutate}
-          onViewLedger={() => surfaces.setEngineeringSubView('ledger')}
+          onViewLedger={surfaces.openLedger}
           activeWhatIfFocus={whatIfFocus}
           onDismissWhatIfFocus={dismissWhatIfFocus}
         />

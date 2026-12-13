@@ -28,7 +28,7 @@ export const useEditorPlayback = (
   terminalWorkObjectRefs: ReadonlySet<string>,
 ) => {
   const { project } = state;
-  const { showReview, workbenchMode } = surfaces;
+  const { showReview } = surfaces;
   const {
     canvasLens,
     selectedFlowId,
@@ -98,10 +98,7 @@ export const useEditorPlayback = (
     api: window.evidenceAPI.story,
     rootPath: project.rootPath,
     document: state.document,
-    enabled:
-      selectedFlowId !== null &&
-      workbenchMode !== 'delivery' &&
-      state.persistence.kind !== 'conflict',
+    enabled: selectedFlowId !== null && state.persistence.kind !== 'conflict',
     flowId: selectedFlowId,
     stepSequence: activeFlowStep,
     onPositionChange,
@@ -300,7 +297,6 @@ export const useEditorPlayback = (
     [navigateStory],
   );
   const togglePlayback = () => {
-    if (workbenchMode === 'delivery') showReview();
     setStoryViewMode('playback');
     story.togglePlaying();
   };

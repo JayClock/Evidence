@@ -7,7 +7,7 @@ import {
   type CanvasViewportMemory,
 } from '@evidence/desktop-feature-canvas';
 import { useWorkspaceLayoutState } from '../../state/useWorkspaceLayoutState';
-import { useWorkbenchMode } from '../../state/useWorkbenchMode';
+import { useWorkbenchLens } from '../../state/useWorkbenchLens';
 
 import type { EvidenceSettingsApi } from '@evidence/desktop-contracts/settings';
 
@@ -26,16 +26,27 @@ export const useEditorSurfaces = (
     }
     return true;
   }, [session]);
-  const mode = useWorkbenchMode(preferences);
-  const { workbenchMode, showReview, showEngineering } = mode;
-  const canvasLens =
-    workbenchMode === 'engineering'
-      ? ('engineering' as const)
-      : ('business' as const);
-  const toggleCanvasLens = useCallback(() => {
-    if (workbenchMode === 'engineering') showReview();
-    else showEngineering();
-  }, [workbenchMode, showReview, showEngineering]);
+  const lens = useWorkbenchLens(preferences);
+  const { canvasLens, showReview, showEngineering, closeDelivery } = lens;
+  const layout = useWorkspaceLayoutState();
+  const { openInspector } = layout;
+  const [engineeringTab, setEngineeringTab] = useState<
+    'contract' | 'chain' | 'health'
+  >('contract');
+  const [ledgerOpen, setLedgerOpen] = useState(false);
+  const inspectEngineering = useCallback(
+    (tab: typeof engineeringTab) => {
+      showEngineering();
+      openInspector();
+      setEngineeringTab(tab);
+    },
+    [showEngineering, openInspector],
+  );
+  const openLedger = useCallback(() => {
+    inspectEngineering('health');
+    setLedgerOpen(true);
+  }, [inspectEngineering]);
+  const closeLedger = useCallback(() => setLedgerOpen(false), []);
   const [domainFocus, setDomainFocus] = useState<{
     contextRef: string;
     storyId?: string;
@@ -111,44 +122,41 @@ export const useEditorSurfaces = (
     );
     (selected ?? canvas).focus({ preventScroll: true });
   }, []);
-  const [companionCanvasOpen, setCompanionCanvasOpen] = useState(true);
-  const openCompanionCanvas = useCallback(
-    () => setCompanionCanvasOpen(true),
-    [],
-  );
-  const toggleCompanionCanvas = useCallback(
-    () => setCompanionCanvasOpen((open) => !open),
-    [],
-  );
   const openWhatIf = useCallback(() => {
     showReview();
+    openInspector();
     restoreStepReceipt();
     setFocusWhatIf(true);
-  }, [showReview, restoreStepReceipt]);
-  const layout = useWorkspaceLayoutState();
+  }, [showReview, openInspector, restoreStepReceipt]);
   const [storyViewMode, setStoryViewMode] = useState<'script' | 'playback'>(
     'script',
   );
   const enterStoryReview = useCallback(
     (flowId: string, step: number | null = null) => {
+      closeDelivery();
       showReview();
+      openInspector();
       setDomainFocus(null);
       setStoryViewMode('script');
       setSelectedScope(null);
       selectFlow(flowId, step);
     },
-    [showReview, selectFlow],
+    [closeDelivery, showReview, openInspector, selectFlow],
   );
   useLayoutEffect(() => setPreviewFlowStep(null), [layout.sidebarOpen]);
   return {
-    ...mode,
+    ...lens,
     viewMode,
-    canvasLens,
+    engineeringTab,
+    setEngineeringTab,
+    inspectEngineering,
+    ledgerOpen,
+    openLedger,
+    closeLedger,
     domainFocus,
     setDomainFocus,
     openDomain,
     exitDomain,
-    toggleCanvasLens,
     selectedScope,
     setSelectedScope,
     selectedFlowId,
@@ -175,9 +183,6 @@ export const useEditorSurfaces = (
     workspaceRef,
     returnToCanvas,
     allowModelAction,
-    companionCanvasOpen,
-    openCompanionCanvas,
-    toggleCompanionCanvas,
     layout,
   };
 };

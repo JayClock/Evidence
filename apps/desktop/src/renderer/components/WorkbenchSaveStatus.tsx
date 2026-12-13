@@ -10,25 +10,22 @@ import {
   AlertDialogAction,
   Button,
 } from '@evidence/desktop-ui-kit';
-import { McpStatusPill } from './McpStatusPill';
 
-interface BottomStatusBarProps {
-  hardeningActive: boolean;
+interface WorkbenchSaveStatusProps {
   persistence: import('@evidence/desktop-contracts/projects').PersistenceState;
   reloadError: string | null;
   onReload: () => void;
   onRetryPersistence: () => void;
 }
 
-export const BottomStatusBar = ({
-  hardeningActive,
+export const WorkbenchSaveStatus = ({
   persistence,
   reloadError,
   onReload,
   onRetryPersistence,
-}: BottomStatusBarProps) => (
-  <footer className="flex h-7 shrink-0 items-center gap-3 border-t border-border bg-surface px-3 text-xs text-muted-foreground">
-    <div className="flex shrink-0 items-center gap-1.5">
+}: WorkbenchSaveStatusProps) =>
+  persistence.kind === 'persisted' && !reloadError ? null : (
+    <div className="flex min-w-0 items-center gap-1 rounded-full bg-muted px-2 text-xs">
       <span
         role="status"
         title={
@@ -45,13 +42,11 @@ export const BottomStatusBar = ({
       >
         {reloadError
           ? '重新加载失败'
-          : persistence.kind === 'persisted'
-            ? '已保存'
-            : persistence.kind === 'failed'
-              ? '保存失败'
-              : persistence.kind === 'conflict'
-                ? '文件已在外部更新'
-                : '正在保存…'}
+          : persistence.kind === 'failed'
+            ? '保存失败'
+            : persistence.kind === 'conflict'
+              ? '文件已在外部更新'
+              : '正在保存…'}
       </span>
       {persistence.kind === 'failed' && (
         <Button size="xs" variant="ghost" onClick={onRetryPersistence}>
@@ -84,11 +79,4 @@ export const BottomStatusBar = ({
         </AlertDialog>
       )}
     </div>
-    <span aria-live="polite" className="min-w-0 truncate">
-      {hardeningActive ? '后台契约校验中…' : '后台契约校验待命'}
-    </span>
-    <div className="ml-auto shrink-0">
-      <McpStatusPill />
-    </div>
-  </footer>
-);
+  );

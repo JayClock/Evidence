@@ -6,11 +6,10 @@ interface ShortcutHandlers {
   /** Opens commands and business-object search (Mod+K). */
   openCommandPalette?: () => void;
   focusComposer?: () => void;
-  toggleConversation?: () => void;
   closeCanvasAi?: () => void;
   /** Re-runs the AST gate and the sensors. */
   rerunSensors?: () => void;
-  openDelivery?: () => void;
+  toggleDelivery?: () => void;
   clearSelection: () => void;
   focusCanvas?: () => void;
   zoomIn: () => void;
@@ -23,11 +22,11 @@ interface ShortcutHandlers {
   zoomToSelection?: () => void;
   /** Backs out of flow inspection or playback on Escape. */
   escapeFlow?: () => void;
-  /** Toggles the companion canvas (Mod+I / Mod+\). */
-  toggleCompanionCanvas?: () => void;
+  /** Toggles the context panel (Mod+I / Mod+\). */
+  toggleInspector?: () => void;
   /** Slides the problems panel in or out (Alt+X). */
   toggleProblems?: () => void;
-  showEngineering?: () => void;
+  toggleCanvasLens?: () => void;
   toggleSidebar?: () => void;
   toggleLedger?: () => void;
   returnToGraph?: () => void;
@@ -95,10 +94,22 @@ export const useEditorShortcuts = (handlers: ShortcutHandlers): void => {
         !event.shiftKey &&
         key === 'l' &&
         !dialog &&
-        handlers.toggleConversation
+        handlers.focusComposer
       ) {
         event.preventDefault();
-        if (!event.repeat) handlers.toggleConversation();
+        if (!event.repeat) handlers.focusComposer();
+        return;
+      }
+      if (
+        mod &&
+        !event.altKey &&
+        !event.shiftKey &&
+        key === 'e' &&
+        (!dialog || dialog.closest('[data-workbench-delivery]')) &&
+        handlers.toggleDelivery
+      ) {
+        event.preventDefault();
+        if (!event.repeat) handlers.toggleDelivery();
         return;
       }
       if (mod && !event.altKey && key === 'k' && dialog === null) {
@@ -119,7 +130,7 @@ export const useEditorShortcuts = (handlers: ShortcutHandlers): void => {
         !event.altKey &&
         !typing &&
         !dialog &&
-        handlers.showEngineering &&
+        handlers.toggleCanvasLens &&
         !(
           event.target instanceof Element &&
           event.target.closest('.cm-editor, [contenteditable]')
@@ -127,7 +138,7 @@ export const useEditorShortcuts = (handlers: ShortcutHandlers): void => {
       ) {
         if (event.repeat) return;
         event.preventDefault();
-        handlers.showEngineering();
+        handlers.toggleCanvasLens();
         return;
       }
 
@@ -148,7 +159,7 @@ export const useEditorShortcuts = (handlers: ShortcutHandlers): void => {
       if (event.altKey && !mod && !event.shiftKey && !typing && !dialog) {
         const altAction =
           event.code === 'KeyD'
-            ? handlers.openDelivery
+            ? handlers.toggleDelivery
             : event.code === 'KeyX'
               ? handlers.toggleProblems
               : event.code === 'Digit1'
@@ -170,7 +181,7 @@ export const useEditorShortcuts = (handlers: ShortcutHandlers): void => {
             ? handlers.toggleLedger
             : key === '2'
               ? handlers.toggleProblems
-              : key === '3'
+              : key === 'b' || key === '3'
                 ? handlers.toggleSidebar
                 : undefined;
         if (action) {
@@ -180,11 +191,11 @@ export const useEditorShortcuts = (handlers: ShortcutHandlers): void => {
         }
       }
 
-      if (mod && !typing) {
+      if (mod && !typing && !dialog) {
         // `Mod+\` is the chord the inspector's own fold prints.
         const toggle =
           key === 'i' || event.key === '\\'
-            ? handlers.toggleCompanionCanvas
+            ? handlers.toggleInspector
             : undefined;
 
         if (toggle !== undefined) {

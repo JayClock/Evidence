@@ -26,26 +26,23 @@ export const useWorkspaceCommands = (
   const { refresh: refreshSensors } = sensors;
   const {
     layout,
-    workbenchMode,
-    ledgerActive,
-    showEngineering,
+    canvasLens,
+    ledgerOpen,
+    openLedger,
+    closeLedger,
+    deliveryOpen,
+    inspectEngineering,
+    toggleCanvasLens,
+    toggleDelivery,
     showDelivery,
     selectedFlowId,
     activeFlowStep,
     escapeFlow,
-    toggleLedger,
     returnToCanvas,
-    toggleCompanionCanvas,
     allowModelAction,
   } = surfaces;
-  const {
-    ai,
-    modelActionsBlocked,
-    focusComposer,
-    expandConversation,
-    closeCanvasAi,
-    threadOpen,
-  } = modeling;
+  const { ai, modelActionsBlocked, focusComposer, closeCanvasAi, threadOpen } =
+    modeling;
   const { openFlow, canPlayStory } = playback;
   const [paletteOpen, setPaletteOpen] = useState(false);
   const commandTargets = useMemo<readonly CommandTarget[]>(
@@ -67,7 +64,7 @@ export const useWorkspaceCommands = (
     () => ({
       canUndo: !modelActionsBlocked && state.canUndo,
       canRedo: !modelActionsBlocked && state.canRedo,
-      surface: ledgerActive ? 'ledger' : 'canvas',
+      surface: ledgerOpen ? 'ledger' : 'canvas',
       flowActive: selectedFlowId !== null,
       simulating: activeFlowStep !== null,
       canPlayStory,
@@ -78,22 +75,42 @@ export const useWorkspaceCommands = (
       state.canUndo,
       state.canRedo,
       state.selection.kind,
-      ledgerActive,
+      ledgerOpen,
       selectedFlowId,
       activeFlowStep,
       canPlayStory,
     ],
   );
 
-  const { openProblemsPanel, toggleProblemsPanel, toggleSidebar } = layout;
+  const {
+    isProblemsPanelOpen,
+    openProblemsPanel,
+    closeProblemsPanel,
+    toggleSidebar,
+    inspectorSize,
+    toggleInspector,
+  } = layout;
   const openProblems = useCallback(() => {
-    if (workbenchMode !== 'engineering') showEngineering();
+    inspectEngineering('health');
     openProblemsPanel();
-  }, [workbenchMode, showEngineering, openProblemsPanel]);
+  }, [inspectEngineering, openProblemsPanel]);
   const toggleProblems = useCallback(() => {
-    if (workbenchMode !== 'engineering') openProblems();
-    else toggleProblemsPanel();
-  }, [workbenchMode, openProblems, toggleProblemsPanel]);
+    if (
+      canvasLens === 'engineering' &&
+      surfaces.engineeringTab === 'health' &&
+      inspectorSize !== 'collapsed' &&
+      isProblemsPanelOpen
+    )
+      closeProblemsPanel();
+    else openProblems();
+  }, [
+    canvasLens,
+    surfaces.engineeringTab,
+    inspectorSize,
+    isProblemsPanelOpen,
+    closeProblemsPanel,
+    openProblems,
+  ]);
   const commandHandlers = useMemo<CommandHandlers>(
     () => ({
       flush: () => {
@@ -105,10 +122,11 @@ export const useWorkspaceCommands = (
       redo: () => {
         if (allowModelAction()) state.session.redo();
       },
-      returnToGraph: showEngineering,
+      returnToGraph: closeLedger,
       openFlow,
       clearFlow: escapeFlow,
-      toggleCanvasLens: showEngineering,
+      toggleCanvasLens,
+      toggleSidebar,
       zoomToSelection: () => requestZoom('selection'),
       openDelivery: showDelivery,
       rerunSensors: () => void refreshSensors(),
@@ -128,7 +146,9 @@ export const useWorkspaceCommands = (
       refreshSensors,
       state.session,
       allowModelAction,
-      showEngineering,
+      closeLedger,
+      toggleCanvasLens,
+      toggleSidebar,
     ],
   );
 
@@ -155,71 +175,37 @@ export const useWorkspaceCommands = (
   );
 
   const { domainFocus, exitDomain } = surfaces;
-  const shortcuts = useMemo(
-    () => ({
-      undo: commandHandlers.undo,
-      redo: commandHandlers.redo,
-      flush: commandHandlers.flush,
-      openCommandPalette: () => setPaletteOpen(true),
-      focusComposer,
-      toggleConversation: threadOpen ? closeCanvasAi : expandConversation,
-      closeCanvasAi: threadOpen ? closeCanvasAi : undefined,
-      rerunSensors: () => void refreshSensors(),
-      openDelivery: showDelivery,
-      focusCanvas: returnToCanvas,
-      clearSelection: () => {
-        if (
-          !selectedFlowId &&
-          !surfaces.ledgerActive &&
-          workbenchMode !== 'delivery'
-        )
-          state.session.clearSelection();
-      },
-      zoomIn: () => requestZoom('in'),
-      zoomOut: () => requestZoom('out'),
-      resetZoom: () => requestZoom('reset'),
-      fitCanvas: () => requestZoom('fit'),
-      zoomToSelection: () => requestZoom('selection'),
-      toggleCompanionCanvas:
-        workbenchMode === 'review' ? toggleCompanionCanvas : undefined,
-      toggleProblems,
-      showEngineering,
-      toggleSidebar,
-      toggleLedger,
-      returnToGraph: ledgerActive ? showEngineering : undefined,
-      ...(!surfaces.ledgerActive && domainFocus
-        ? { escapeFlow: exitDomain }
-        : selectedFlowId && !surfaces.ledgerActive
-          ? { escapeFlow }
-          : {}),
-    }),
-    [
-      domainFocus,
-      exitDomain,
-      closeCanvasAi,
-      expandConversation,
-      threadOpen,
-      focusComposer,
-      requestZoom,
-      showDelivery,
-      workbenchMode,
-      toggleProblems,
-      toggleSidebar,
-      toggleLedger,
-      returnToCanvas,
-      ledgerActive,
-      commandHandlers.flush,
-      refreshSensors,
-      state.session,
-      commandHandlers.undo,
-      commandHandlers.redo,
-      toggleCompanionCanvas,
-      surfaces.ledgerActive,
-      selectedFlowId,
-      showEngineering,
-      escapeFlow,
-    ],
-  );
+  const shortcuts = {
+    undo: commandHandlers.undo,
+    redo: commandHandlers.redo,
+    flush: commandHandlers.flush,
+    openCommandPalette: () => setPaletteOpen(true),
+    focusComposer,
+    closeCanvasAi: threadOpen ? closeCanvasAi : undefined,
+    rerunSensors: () => void refreshSensors(),
+    toggleDelivery,
+    focusCanvas: returnToCanvas,
+    clearSelection: () => {
+      if (!selectedFlowId && !ledgerOpen && !deliveryOpen)
+        state.session.clearSelection();
+    },
+    zoomIn: () => requestZoom('in'),
+    zoomOut: () => requestZoom('out'),
+    resetZoom: () => requestZoom('reset'),
+    fitCanvas: () => requestZoom('fit'),
+    zoomToSelection: () => requestZoom('selection'),
+    toggleInspector,
+    toggleProblems,
+    toggleCanvasLens,
+    toggleSidebar,
+    toggleLedger: ledgerOpen ? closeLedger : openLedger,
+    returnToGraph: ledgerOpen ? closeLedger : undefined,
+    escapeFlow: domainFocus
+      ? exitDomain
+      : selectedFlowId
+        ? escapeFlow
+        : undefined,
+  };
 
   useEditorShortcuts(shortcuts);
 

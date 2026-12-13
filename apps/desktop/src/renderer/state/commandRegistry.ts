@@ -64,7 +64,9 @@ export const CHORDS = {
   journey: '⌥+1',
   canvasLens: '⇧+D',
   zoomSelection: '⇧+2',
-  delivery: '⌥+D',
+  delivery: '⌘+E',
+  sidebar: '⌘+B',
+  ai: '⌘+L',
   rerunSensors: '⌘+Shift+R',
   problems: '⌥+X',
 } as const;
@@ -86,6 +88,7 @@ export interface CommandHandlers {
   redo: () => void;
   returnToGraph: () => void;
   toggleCanvasLens: () => void;
+  toggleSidebar: () => void;
   openFlow: () => void;
   clearFlow: () => void;
   /** Frames the selected object. */
@@ -140,10 +143,17 @@ export const buildCommands = (
     },
     {
       id: 'view.canvas-lens',
-      title: '打开工程画布',
+      title: '切换业务 / 工程视角',
       category: 'view',
       shortcut: CHORDS.canvasLens,
       perform: handlers.toggleCanvasLens,
+    },
+    {
+      id: 'view.sidebar',
+      title: '展开或收起流程导航',
+      category: 'view',
+      shortcut: CHORDS.sidebar,
+      perform: handlers.toggleSidebar,
     },
     {
       id: 'view.journey',
@@ -198,7 +208,8 @@ export const buildCommands = (
     },
     {
       id: 'model.storming',
-      title: '画布 AI 命令',
+      title: '聚焦画布 AI 输入',
+      shortcut: CHORDS.ai,
       subtitle: '从业务场景铺设凭证或修改模型',
       category: 'model',
       icon: Sparkles,
@@ -207,7 +218,7 @@ export const buildCommands = (
     },
     {
       id: 'delivery.contract',
-      title: '打开交付中心',
+      title: '打开交付抽屉',
       subtitle: '审核接口契约与验收场景',
       category: 'delivery',
       shortcut: CHORDS.delivery,

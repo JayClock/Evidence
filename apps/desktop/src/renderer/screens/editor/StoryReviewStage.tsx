@@ -1,4 +1,4 @@
-import { useMemo, type ReactNode } from 'react';
+import { useMemo } from 'react';
 import { gapSlotPrompt } from '@evidence/desktop-feature-canvas';
 import { IncrementalHardeningBadge } from '@evidence/desktop-feature-agent';
 import {
@@ -30,7 +30,6 @@ export const StoryReviewStage = ({
   revealOnGraph,
   onOpenPrerequisite,
   reviewJump,
-  headerAction,
 }: {
   state: EditorSessionState;
   surfaces: EditorSurfaces;
@@ -39,7 +38,6 @@ export const StoryReviewStage = ({
   revealOnGraph: (id: string) => void;
   onOpenPrerequisite: (storyId: string, stepId: string) => void;
   reviewJump?: StoryReviewJump;
-  headerAction: ReactNode;
 }) => {
   const { selectedFlowId, selectFlowStep } = surfaces;
   const { ai, modelActionsBlocked, dispatchIntent, checkpoints, hardening } =
@@ -173,7 +171,6 @@ export const StoryReviewStage = ({
       }
       focusWhatIf={surfaces.focusWhatIf}
       onWhatIfFocused={surfaces.clearWhatIfFocus}
-      headerAction={headerAction}
       onOpenBranchEntity={revealOnGraph}
       onOpenPrerequisite={onOpenPrerequisite}
       onGapSlot={

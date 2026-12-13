@@ -17,7 +17,7 @@ const setup = (
     zoomOut: vi.fn(),
     resetZoom: vi.fn(),
     fitCanvas: vi.fn(),
-    toggleCompanionCanvas: vi.fn(),
+    toggleInspector: vi.fn(),
     toggleProblems: vi.fn(),
     ...overrides,
   };
@@ -79,20 +79,20 @@ describe('useEditorShortcuts', () => {
     fireEvent.keyDown(window, { key: '\\', metaKey: true });
     fireEvent.keyDown(window, { code: 'KeyX', altKey: true });
 
-    expect(handlers.toggleCompanionCanvas).toHaveBeenCalledTimes(2);
+    expect(handlers.toggleInspector).toHaveBeenCalledTimes(2);
     expect(handlers.toggleProblems).toHaveBeenCalledTimes(1);
   });
 
   it('opens the engineering canvas once on Shift+D', () => {
-    const showEngineering = vi.fn();
-    setup({ showEngineering });
+    const toggleCanvasLens = vi.fn();
+    setup({ toggleCanvasLens });
     fireEvent.keyDown(window, { key: 'D', shiftKey: true });
-    expect(showEngineering).toHaveBeenCalledOnce();
+    expect(toggleCanvasLens).toHaveBeenCalledOnce();
   });
 
   it('leaves layer chords alone in editors, dialogs and IME composition', () => {
-    const showEngineering = vi.fn();
-    setup({ showEngineering });
+    const toggleCanvasLens = vi.fn();
+    setup({ toggleCanvasLens });
     render(
       <>
         <input aria-label="业务名称" />
@@ -112,7 +112,7 @@ describe('useEditorShortcuts', () => {
     fireEvent.keyDown(window, { ...event, isComposing: true });
     fireEvent.keyDown(window, { ...event, ctrlKey: true });
     fireEvent.keyDown(window, { ...event, repeat: true });
-    expect(showEngineering).not.toHaveBeenCalled();
+    expect(toggleCanvasLens).not.toHaveBeenCalled();
   });
 
   it('binds the two chords the floating island prints', () => {
@@ -151,14 +151,14 @@ describe('useEditorShortcuts', () => {
   it('exposes the gate and navigation chords the palette prints', () => {
     const handlers = setup({
       rerunSensors: vi.fn(),
-      openDelivery: vi.fn(),
+      toggleDelivery: vi.fn(),
     });
 
     fireEvent.keyDown(window, { key: 'R', metaKey: true, shiftKey: true });
     fireEvent.keyDown(window, { code: 'KeyD', altKey: true });
 
     expect(handlers.rerunSensors).toHaveBeenCalledTimes(1);
-    expect(handlers.openDelivery).toHaveBeenCalledTimes(1);
+    expect(handlers.toggleDelivery).toHaveBeenCalledTimes(1);
     // Mod+Shift+Z must stay redo, not become another shifted action.
     fireEvent.keyDown(window, { key: 'Z', metaKey: true, shiftKey: true });
     expect(handlers.redo).toHaveBeenCalledTimes(1);
@@ -182,13 +182,13 @@ describe('useEditorShortcuts', () => {
   });
 
   it('leaves the alt chords to a text field that is being typed in', () => {
-    const handlers = setup({ openDelivery: vi.fn() });
+    const handlers = setup({ toggleDelivery: vi.fn() });
     const input = document.createElement('input');
 
     document.body.append(input);
     fireEvent.keyDown(input, { code: 'KeyD', altKey: true });
 
-    expect(handlers.openDelivery).not.toHaveBeenCalled();
+    expect(handlers.toggleDelivery).not.toHaveBeenCalled();
     input.remove();
   });
 });

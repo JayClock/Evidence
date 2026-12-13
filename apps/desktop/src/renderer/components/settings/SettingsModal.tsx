@@ -58,6 +58,7 @@ import {
   type NumberField,
   type SettingsErrors,
 } from './workspaceSettingsDraft';
+import { McpStatusPill } from '../McpStatusPill';
 import { GeneralSettings } from './GeneralSettings';
 import { loadAppPreferences } from '../../state/appPreferences';
 
@@ -498,6 +499,11 @@ export const SettingsModal = ({
           </div>
         </TabsContent>
         <TabsContent value="general" className={panel}>
+          {workspace && (
+            <div className="mb-4">
+              <McpStatusPill />
+            </div>
+          )}
           <form
             id={generalFormId}
             aria-label="工作台与通用"
