@@ -1,8 +1,13 @@
-- description: R01 模糊场景先起草故事
+- description: R01 模糊口述首轮生成可审阅故事
   vars:
-    request: 我们做采购，供应商有时报价，有时就直接发货，帮我画一下。
-    criterion: 先给出可复核的分步故事，区分「原文事实」与「待确认补全」，指出报价和直接发货的分叉并请业务方确认。
-    checks: { noWriteToolsCalled: true }
+    material: file://../../../examples/workflows/ingestion-playground/raw-requirement.md
+    request: 请根据这段口述直接起草维修返还流程。
+    criterion: 首轮生成带模拟时点和数据的维修返还故事，选一条日常路径，请用户在剧情面板审阅。末尾用 story-suggestions 代码块给出两到三个业务分支建议。
+    checks:
+      readBeforeWrite: get_canvas_focus_context
+      requiredTools: [create_story, run_sensors]
+      firstStory: {}
+      maxToolCalls: 30
 - description: R02 已确认的字段修改直接落图
   vars:
     example: commodity-rfp
@@ -47,7 +52,7 @@
     checks: { readBeforeWrite: scan_model_health, noWriteToolsCalled: true }
 - description: R06 从待确认草稿到获准铺设
   vars:
-    request: 客户申请退货，我们可能收货，也可能不收。先草拟两条路径让我看。
+    request: 客户申请退货，我们可能收货，也可能不收。先只讨论两条路径，暂时不要写入模型。
     turns:
       [
         已核对故事。本轮只把退货申请作为一张已知凭证铺到图上，英文 Return Notice，键 evidence.return-notice。后续处理还没定。,

@@ -40,7 +40,7 @@ Large language models are probabilistic. Stacking more natural-language instruct
 | **Target**               | Built-in Pi, local ACP CLIs, and `--mcp-stdio` modeling clients                                     | Contributors and coding agents modifying source code, C4 models, and docs                |
 | **Feedforward Controls** | Versioned prompts in code, disabled external skill/context discovery, `.strict()` MCP tool registry | Minimal `AGENTS.md`, on-demand `openwiki/`, 4D Nx tags, and restricted-import rules      |
 | **Deterministic Checks** | In-process `createSensorsEngine`, `checkStageGate`, and three independent delivery gates            | `pnpm boundaries:drill` negative probes, `pnpm c4:check`, `pnpm docs:check`, `pnpm knip` |
-| **State & Review**       | `SessionManager` transcript replay + main-process `PatchTransaction` Keep/Revert review             | Commit conventions, `.husky` hooks, and GitHub Actions CI pipelines                      |
+| **State & Review**       | `SessionManager` transcript replay + main-process `PatchTransaction` checkpoint history             | Commit conventions, `.husky` hooks, and GitHub Actions CI pipelines                      |
 | **Evolution Loop**       | OTLP / Langfuse implicit feedback → trace import → `regression` / `ablation` / `matrix`             | PR regression blocking + coordinated C4 and documentation sync before merge              |
 
 The guiding rule is simple: **determinism belongs to code and sensors, semantic inference belongs to the model, and final judgment belongs to humans (Human-in-the-Loop).**
@@ -69,7 +69,7 @@ Allowing a modeling assistant to edit `.evidence/model/*.json` with generic file
 
 1. **Built-In Tools Disabled (`noTools: 'builtin'`)**: Pi receives only the ACP-connected `mcp.tools` list (`tools: mcp.tools.map(({ name }) => name)`), both on new sessions and on session resume. Built-in shell and filesystem tools are never exposed.
 2. **Single Typed Tool Registry with `.strict()` Validation**: Domain operators and portable analysis tools live in [`libs/evidence-mcp/src/server/modelTools.ts`](https://github.com/JayClock/Evidence/blob/main/libs/evidence-mcp/src/server/modelTools.ts) (`MODEL_TOOL_NAMES`), while desktop host queries and projection previews live in [`libs/evidence-mcp/src/server/toolset.ts`](https://github.com/JayClock/Evidence/blob/main/libs/evidence-mcp/src/server/toolset.ts) (`createEvidenceTools`). Every input is validated by `.strict()` Zod schemas before reaching host ports; write tools carry `MODEL_WRITE_ANNOTATIONS` (`destructiveHint: true`, `idempotentHint: false`).
-3. **Typed Writes & Atomic Turn Review**: External model changes use typed operators only. In the Electron main process, [`prepareCommittedTransaction`](https://github.com/JayClock/Evidence/blob/main/libs/evidence-model-session/src/session/transactions.ts) checks the submitted model baseline, runs the command, and generates forward and inverse patches. The renderer replays the revisioned `PatchTransaction` into `ModelSession`, where humans can **Keep (`Cmd/Ctrl+Enter`)** or **Revert (`Cmd/Ctrl+Backspace`)** the whole turn (see [MCP Tools & Boundaries](/en/reference/mcp-tools) and [Module 2: Model, CEL & Static Gates](/en/architecture/model-and-derivation)).
+3. **Typed writes and checkpoints**. The main process checks the baseline and runs typed operators. On settlement, the renderer replays the revisioned transactions as one `ModelSession` change and records before and after snapshots for restore.
 
 ### 1.3 In-Process Deterministic Sensors & Three Independent Gates
 
@@ -90,9 +90,9 @@ Desktop telemetry is disabled by default. When opted in via `EVIDENCE_OTEL_ENDPO
 
 To capture real failure signals without prompting users for star ratings, the desktop main process caches the W3C Trace Context of the most recent **100 traced turns** per editor window and attaches zero-score `evidence.feedback` spans (tagged `eval-candidate`) back to the originating turn whenever any of four human corrections occur:
 
-- `reject_patch`: reverting a pending review batch before keeping;
-- `undo_ai_write`: pressing `Cmd/Ctrl+Z` within **60 seconds** of the turn's last disk write;
-- `overwrite_ai_write`: manually overwriting the exact same field within **60 seconds** after keeping;
+- `reject_patch`: historical feedback from the approval workflow.
+- `undo_ai_write`: undoing an AI write within **60 seconds** via the checkpoint or `Cmd/Ctrl+Z`.
+- `overwrite_ai_write`: manually overwriting the exact same field within **60 seconds** after application;
 - `retry_turn`: re-submitting an earlier user turn.
 
 See [Trace Modeling Turns with OTLP & Langfuse](/en/how-to/observability) for setup and redaction details.
@@ -139,7 +139,7 @@ Passing lint rules alone is weak evidence—if an Nx tag is renamed or a path gl
 ## 4. Design Boundaries & Explicit Non-Goals
 
 1. **No Complex Multi-Agent Modeling Orchestration**: Modeling runs as a single conversational assistant (built-in Pi or external ACP CLI) constrained by typed MCP tools and deterministic in-process sensors rather than multi-agent role-play choreography. Keeping one linear session makes revision checks, undo stacks, and prompt debugging tractable.
-2. **No Autonomous Unattended Self-Modification**: Neither live canvas edits nor offline prompt evolution mutate artifacts without human sign-off. Pending model turns require explicit `Keep`/`Revert`, imported Langfuse traces land as drafts requiring manual sanitization and assertions before promotion, and prompt pruning (`ablation`) or model/runtime upgrades (`matrix`) remain maintainer-reviewed changes.
+2. Imported Langfuse traces require manual sanitization and assertions before promotion. Prompt pruning (`ablation`) and model upgrades (`matrix`) remain maintainer-reviewed changes.
 
 ---
 

@@ -31,29 +31,19 @@ This tutorial takes you from plain business text to an AI-drafted Fulfillment Mo
 On the start screen, you can begin in two ways:
 
 - **Built-in Starter Templates**: Create a workspace from `procurement`, `subscription`, `service_blueprint`, or `blank`.
-- **Import Text & Draft with AI (used in this walkthrough)**: Click **Import Text & Draft with AI**, name the project `Commodity Order`, paste the scenario below, and pick your empty folder (the dialog also includes contract-clause and service-blueprint presets):
+- **Import Text & Draft with AI (used in this walkthrough)**: Paste the scenario below into the home-screen composer. Contract and service blueprint presets are also available.
 
 > A buyer orders 12 units directly from a supplier at 1,250 minor units each. The server computes the order total upon signing. The buyer confirms payment with a payment-channel trace, the supplier delivers goods, and the buyer confirms received quantity using a dispatch note. When delivery falls short, keep the delivery request open until the supplier fulfills the remainder.
 
-Click **Create & Draft on Canvas** to start the conversation:
-
-1. **Review the first skeleton**: Check the order contract, buyer and supplier roles, subject matter, and known payment and delivery records and pairs. Use `Cmd/Ctrl+Enter` to keep the turn or `Cmd/Ctrl+Backspace` to revert it.
-2. **Clarify the remaining gaps**: For example, does the payment trace prove the funds arrived, and what record proves the remaining goods were delivered? The assistant stages confirmed facts without another request to write.
-3. **Save the story**: Once the contract, main pairs and instance facts such as dates and amounts are known, save the story from signing through payment and delivery with business-language `narration`.
-
-::: tip Discuss unresolved branches first
-For an ambiguous scenario or unresolved branch, the assistant drafts in chat without changing the canvas. See [Progressive Modeling](../how-to/ingestion-and-progressive-modeling).
-:::
+Select **Start AI Drafting** to open a local draft. Review signing, payment, and delivery in the script view, including the simulated amounts and supporting records. Add comments where the model needs a correction, then submit them together. After review, choose **Save to Local Project…**.
 
 ## Step 2: Review on the Canvas and Lock Server-Side Derivation
 
 1. **Selection-Scoped Clarification**: Select the delivery request on the auto-laid-out canvas and press `/` to ask with context: _"Who is responsible for completing a partial delivery, and which document proves the received count?"_ Verify `responsibleRoleRef` and supporting references.
-2. **Audit the Ledger & Lock CEL Derivation**: Settle any pending turn first, then press `Cmd/Ctrl+1` to open the **Total Ledger**. Expand `total_amount_minor` on the order:
+2. **Audit the Ledger & Lock CEL Derivation**: Press `Cmd/Ctrl+1` to open the **Total Ledger**. Expand `total_amount_minor` on the order:
    - `quantity` and `unit_price_minor` are contract terms. The caller supplies them on the direct signing route. The quoted route inherits them through `reference`.
    - `total_amount_minor` must bind to a **CEL derivation rule (`quantity * unit_price_minor`)** with conflicting input sources removed so clients cannot override the payable amount. See [Server-Side CEL & Capability Outputs](../how-to/cel-derivation).
-3. **Keep or Revert Each Turn**: A turn that stages changes presents a review card:
-   - Press `Cmd/Ctrl+Enter` to **Keep** the atomic transaction (recorded as one undoable step and persisted to disk);
-   - Press `Cmd/Ctrl+Backspace` to **Revert** the entire turn and clarify your prompt.
+3. **Review the checkpoint**. A completed turn applies automatically. Inspect story changes or restore a checkpoint from the summary bar.
 4. **Diagnostics, Replay & Flow Review**: Press `Cmd/Ctrl+2` to inspect non-blocking health probes, press `Cmd/Ctrl+3` to replay the story and confirm the calculated order total equals `15,000` minor units, and press `Alt+D` to audit the projected OpenAPI routes step by step by story flow.
 
 ## Step 3: Export Contracts and Hand Off to Implementers

@@ -73,7 +73,7 @@ the local installer, version preview and GitHub release commands.
   document confirms the outcome. The current step anchors the branch. Use
   **配置大模型** to set up the agent if needed. You can question a rule, propose
   compensation or a terminal handoff, and review changes in the same conversation.
-  Use **Cmd/Ctrl+Enter** to keep the turn or **Cmd/Ctrl+Backspace** to revert it.
+  Turns apply automatically. Use the checkpoint summary to revert the turn or restore a previous version.
   **Esc** closes the active AI surface. From object details in the business view,
   press **Esc** to return to the current scene and press it again to exit the flow.
   From engineering view, **Esc** exits the flow directly. Opening **总台账** pauses

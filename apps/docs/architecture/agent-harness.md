@@ -40,7 +40,7 @@ import { withBase } from 'vitepress'
 | **作用对象**   | 建模对话中的内置 Pi、本地 ACP CLI 与 `--mcp-stdio` 客户端                                    | 修改框架源码、架构模型与文档的研发者及编码 Agent                                  |
 | **前馈约束**   | 代码化提示词、禁用工作区外部技能/上下文发现、禁用内置文件工具，仅开放 `.strict()` MCP 工具集 | 精简 `AGENTS.md`、按需检索 `openwiki/`、四维 Nx 标签与受限导入规则                |
 | **确定性校验** | 进程内传感器 `createSensorsEngine`、`checkStageGate` 与三道交付关卡                          | `pnpm boundaries:drill` 负向演练、`pnpm c4:check`、`pnpm docs:check`、`pnpm knip` |
-| **状态与审阅** | `SessionManager` 会话回放 + 主进程 `PatchTransaction` 逐轮保留/撤回                          | Git 提交契约、`husky` 本地门禁与 GitHub Actions CI 流水线                         |
+| **状态与审阅** | `SessionManager` 会话回放 + 主进程 `PatchTransaction` 轮次 Checkpoint                        | Git 提交契约、`husky` 本地门禁与 GitHub Actions CI 流水线                         |
 | **演化闭环**   | OTLP / Langfuse 隐式负反馈归因 → 轨迹回流 → `regression` / `ablation` / `matrix`             | PR 门禁阻断回归，代码重构与 C4 / 文档同步收口                                     |
 
 核心原则只有一条：**确定性归代码与传感器，语义推断归模型，关键裁决归人类（Human-in-the-Loop）。**
@@ -69,7 +69,7 @@ Evidence 不从零重写推理循环，而是通过 [`createPiAcpHarnessAgent`](
 
 1. **禁用通用工具，仅白名单暴露 MCP 工具**：Pi 会话配置 `noTools: 'builtin'`，仅注入经 ACP 连接的 `mcp.tools`（`tools: mcp.tools.map(({ name }) => name)`），在新建和恢复会话时均不回退到内置文件/Shell 工具。
 2. **单一注册通道与 `.strict()` 契约**：所有领域写算子与通用分析工具集中在 [`libs/evidence-mcp/src/server/modelTools.ts`](https://github.com/JayClock/Evidence/blob/main/libs/evidence-mcp/src/server/modelTools.ts)（`MODEL_TOOL_NAMES`），桌面宿主查询与投影预览由 [`libs/evidence-mcp/src/server/toolset.ts`](https://github.com/JayClock/Evidence/blob/main/libs/evidence-mcp/src/server/toolset.ts)（`createEvidenceTools`）补充。所有入参在触及宿主端口前均经过 Zod `.strict()` 校验；写算子统一标注 `MODEL_WRITE_ANNOTATIONS`（`destructiveHint: true`、`idempotentHint: false`）。
-3. **类型化写入与整轮原子审阅**：外部模型变更只通过类型化算子提交。桌面主进程调用 [`prepareCommittedTransaction`](https://github.com/JayClock/Evidence/blob/main/libs/evidence-model-session/src/session/transactions.ts)，核对模型基线后执行命令并生成正反补丁。渲染端按 revision 将 `PatchTransaction` 重放到 `ModelSession`，由人类按轮 **保留（`Cmd/Ctrl+Enter`）** 或 **撤回（`Cmd/Ctrl+Backspace`）**（详见 [MCP 工具清单与写入边界](/reference/mcp-tools) 与 [模块二：模型构建、CEL 与静态门禁](/architecture/model-and-derivation)）。
+3. **类型化写入与 Checkpoint**。主进程校验模型基线并执行类型化算子。轮次结束后，渲染端按版本号将事务作为单次 `ModelSession` 变更生效，并记录轮次前后快照供回退。
 
 ### 1.3 内建确定性传感器与三道独立关卡
 
@@ -90,9 +90,9 @@ Evidence 不从零重写推理循环，而是通过 [`createPiAcpHarnessAgent`](
 
 更重要的是，桌面主进程为每个编辑器窗口维护最近 **100 个已采集轮次** 的 W3C Trace Context，将四类无需额外弹窗打分的人类纠偏动作自动归因回产生修改的原始轮次（写入 `evidence.feedback` 子 Span，`score=0`，标签 `eval-candidate`）：
 
-- `reject_patch`：在审阅条中撤回当轮待保留的模型补丁；
-- `undo_ai_write`：保留 AI 修改后 **60 秒内** 在画布按下 `Cmd/Ctrl+Z` 撤销；
-- `overwrite_ai_write`：保留后 **60 秒内** 手动改写 AI 刚写入的同一字段；
+- `reject_patch`：旧审批流程产生的历史反馈。
+- `undo_ai_write`：AI 写入 **60 秒内**，从 Checkpoint 撤回或在画布按 `Cmd/Ctrl+Z`。
+- `overwrite_ai_write`：生效后 **60 秒内** 手动改写 AI 刚写入的同一字段；
 - `retry_turn`：重新提交某条历史提问。
 
 完整配置与隐私边界参见 [采集 OTLP / Langfuse 建模轨迹与评测回流](/how-to/observability)。
@@ -141,7 +141,7 @@ Evidence 不从零重写推理循环，而是通过 [`createPiAcpHarnessAgent`](
 在开源架构设计中，明确“不做什么”与“做什么”同样重要：
 
 1. **当前不引入复杂多 Agent 编排**：业务建模交互采用**单建模 Agent + 类型化 MCP 工具 + 进程内确定性传感器**闭环，而不是把需求分析拆成多个自治对话角色互相传递上下文。这样对话轨迹保持线性、模型修订号严格递增，也避免了多 Agent 间隐式状态分叉。
-2. **不做全自动无人值守的规则自修改**：无论是画布上的单轮修改，还是离线轨迹回流与提示词瘦身，系统都保留 **Human-in-the-Loop** 裁决节点——待审补丁须人类 `Keep`/`Revert`，`evals:import-traces` 生成的草稿须人工脱敏与补写断言后方能进入能力集与回归集，消融裁撤或模型升级须维护者复核后合入。
+2. `evals:import-traces` 生成的草稿需要人工脱敏与补写断言才能进入能力集和回归集。提示词消融与模型升级由维护者复核。
 
 ---
 

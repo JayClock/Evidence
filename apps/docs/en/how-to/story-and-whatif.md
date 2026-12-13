@@ -56,7 +56,7 @@ The **What if this step fails to happen as agreed?** panel displays only the hyp
 
 1. **Spot Frozen Downstream Steps**: Selecting **Late Confirmation** highlights which downstream steps lose their causal basis and freeze.
 2. **Replay Modeled Remedies**: Click **Play Branch** on a recorded remedy to jump straight into `late-settlement` — comparing 8 hours early (`85,000` invoice, `0` penalty) against 26 hours late (`5,000` deducted across two 24-hour intervals, `80,000` invoice).
-3. **Co-Author a New Branch with AI**: Select a hypothesis and click **Continue Breach Branch with AI** (or prompt directly from the request for unmodeled cancellations), specifying who takes over, which compensation document is issued, and what downstream steps stop. Keep with `Cmd/Ctrl+Enter` or revert with `Cmd/Ctrl+Backspace`.
+3. **Co-Author a New Branch with AI**: Select a hypothesis and click **Continue Breach Branch with AI** (or prompt directly from the request for unmodeled cancellations), specifying who takes over, which compensation document is issued, and what downstream steps stop. The authored branch applies when the turn settles and can be reverted from the checkpoint summary.
 4. **Return to Normal Flow**: Click the active hypothesis again or click **Resume Normal Flow**.
 
 ### Three Guardrails for What-If Breach Discovery

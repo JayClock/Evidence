@@ -26,6 +26,7 @@ export interface FixtureOptions {
   example?: string;
   document?: DomainModelDocument;
   selection?: ModelSelection;
+  storyReviewFocus?: McpAppState['storyReviewFocus'];
   whatIf?:
     | McpAppState['whatIf']
     | Parameters<typeof buildWhatIfFocusContext>[1];
@@ -35,6 +36,7 @@ export async function createInMemoryMcpClient({
   example,
   document,
   selection,
+  storyReviewFocus,
   whatIf,
 }: FixtureOptions = {}): Promise<
   EvidenceMcpAppClient & {
@@ -67,7 +69,9 @@ export async function createInMemoryMcpClient({
         ? buildWhatIfFocusContext(createDomainGraph(current), whatIf)
         : whatIf,
   });
+  const getAppState = session.client.getAppState;
   return Object.assign(session.client, {
+    getAppState: async () => ({ ...(await getAppState()), storyReviewFocus }),
     runSensors: (scope?: string) =>
       session.runSensors(scope ? [scope] : undefined),
     getSnapshot: session.getSnapshot,

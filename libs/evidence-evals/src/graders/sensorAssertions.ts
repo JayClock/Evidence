@@ -1,5 +1,5 @@
 import { isDeepStrictEqual } from 'node:util';
-import { createDomainGraph } from '@evidence/model-core';
+import { createDomainGraph, resolveStoryTraces } from '@evidence/model-core';
 import {
   EntityIdSchema,
   isContextEntity,
@@ -37,7 +37,15 @@ export interface CaseChecks {
   };
   beforeEmitGuard?: { key: string; id: string };
   unchangedStoriesAndRules?: boolean;
-  firstStory?: { orderedReceipts: string[]; excludedReceipts?: string[] };
+  firstStory?: { orderedReceipts?: string[]; excludedReceipts?: string[] };
+  firstJourney?: { minStories: number };
+  revisedStorySteps?: {
+    storyId: string;
+    stepId: string;
+    field?: string;
+    value?: string | number;
+    narrationIncludes: string;
+  }[];
   bilateralSkeleton?: {
     contract: string;
     subjectMatter: string;
@@ -434,41 +442,79 @@ export function gradeSensors(
       !isDeepStrictEqual(beforeDocument.rules, finalDocument.rules))
   )
     failures.push('unchangedStoriesAndRules');
-  if (checks.firstStory) {
-    const entities = new Map(
-      finalDocument.entities.map((entity) => [entity.id, entity]),
+  if (checks.firstStory || checks.firstJourney) {
+    const known = new Set(
+      [...beforeDocument.stories, ...beforeDocument.journeys].map(
+        ({ id }) => id,
+      ),
     );
-    const stories = finalDocument.stories.filter(
-      ({ id }) => !beforeDocument.stories.some((story) => story.id === id),
+    const traces = resolveStoryTraces(finalDocument).filter(
+      ({ flowId, fragment }) => !known.has(flowId) && !fragment,
     );
-    const story = stories[0];
-    const steps = [...(story?.steps ?? [])].sort(
-      (a, b) => a.sequence - b.sequence,
-    );
-    const labels = steps.map(
-      ({ workObjectRef }) => entities.get(workObjectRef)?.label,
-    );
-    const expected = checks.firstStory.orderedReceipts.map((label) =>
-      labels.indexOf(label),
-    );
+    const reviewable = ({ steps }: (typeof traces)[number]) => {
+      const byRef = new Map(
+        steps.map((step) => [step.ref, Date.parse(step.asOf ?? '')]),
+      );
+      return (
+        steps.length >= 2 &&
+        steps.length <= 14 &&
+        steps.some(({ values }) => Object.keys(values).length) &&
+        steps.every(({ ref, basedOn, narration }) => {
+          const date = byRef.get(ref) ?? NaN;
+          return (
+            Number.isFinite(date) &&
+            !!narration?.trim() &&
+            basedOn.every(
+              (parent) => !byRef.has(parent) || byRef.get(parent)! <= date,
+            )
+          );
+        })
+      );
+    };
+    const storyCheck = checks.firstStory;
     if (
-      stories.length !== 1 ||
-      story?.kind !== 'primary' ||
-      steps.length > 14 ||
-      expected.some(
-        (index, i) => index < 0 || (i > 0 && index <= expected[i - 1]!),
-      ) ||
-      checks.firstStory.excludedReceipts?.some((label) =>
-        labels.includes(label),
-      ) ||
-      steps.some(
-        ({ asOf, values }) => asOf !== undefined || Object.keys(values).length,
-      ) ||
-      !isDeepStrictEqual(beforeDocument.rules, finalDocument.rules)
+      storyCheck &&
+      !traces.some((trace) => {
+        if (trace.journey || trace.kind !== 'primary' || !reviewable(trace))
+          return false;
+        const labels = trace.steps.map(({ entityLabel }) => entityLabel);
+        const indexes = (storyCheck.orderedReceipts ?? []).map((label) =>
+          labels.indexOf(label),
+        );
+        return (
+          indexes.every(
+            (index, i) => index >= 0 && (i === 0 || index > indexes[i - 1]!),
+          ) &&
+          !storyCheck.excludedReceipts?.some((label) => labels.includes(label))
+        );
+      })
     )
       failures.push(
-        'firstStory: expected one faithful, undated mainline story and no invented rules',
+        'firstStory: expected an authored mainline with coherent rehearsal data and narration',
       );
+    if (
+      checks.firstJourney &&
+      !traces.some(
+        (trace) =>
+          trace.journey &&
+          reviewable(trace) &&
+          new Set(trace.steps.map(({ storyId }) => storyId)).size >=
+            checks.firstJourney!.minStories,
+      )
+    )
+      failures.push(
+        'firstJourney: expected a composed journey with coherent rehearsal data and narration',
+      );
+  }
+  for (const change of checks.revisedStorySteps ?? []) {
+    const step = finalDocument.stories
+      .find(({ id }) => id === change.storyId)
+      ?.steps.find(({ id }) => id === change.stepId);
+    if (
+      !step?.narration?.includes(change.narrationIncludes) ||
+      (change.field && step.values[change.field] !== change.value)
+    )
+      failures.push(`revisedStorySteps: ${change.storyId}#${change.stepId}`);
   }
   if (checks.bilateralSkeleton)
     failures.push(

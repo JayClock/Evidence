@@ -68,7 +68,7 @@ pnpm evidence story --workspace examples/<案例目录> --export
 
 ### 7. 画布提示「请先保留或撤回当前修改」，无法编辑或打开台账
 
-Evidence 采用单线程逐轮原子审阅机制。当底部出现待审阅的 AI 补丁条时，必须先按 `Cmd/Ctrl+Enter`（保留）或 `Cmd/Ctrl+Backspace`（撤回），本地手动编辑、撤回历史与交付中心才会重新解锁。
+AI 正在写入时，模型编辑暂时锁定。轮次结束后即可继续编辑，或通过 Checkpoint 恢复之前的版本。
 
 ### 8. 配置本地 Ollama 后建模失败或工具未触发
 

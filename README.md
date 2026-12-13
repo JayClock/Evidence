@@ -27,7 +27,7 @@
 <div align="center">
   <img src="apps/docs/public/media/draft-review.jpg" alt="Evidence 桌面工作台：从原文起草凭证并逐轮审阅" width="90%" />
   <br />
-  <sub>桌面端工作台：底层 Schema 约束数据与引用规则，上层通过 React Flow 呈现业务导览，AI 经受控算子协助建模并支持逐轮保留 / 撤回（<a href="https://jayclock.github.io/Evidence/guide/first-model">查看实录视频</a>）</sub>
+<sub>Evidence 桌面工作台提供 AI 起草、故事审阅与 Checkpoint 回退</sub>
 </div>
 
 ---
@@ -45,12 +45,12 @@
 
 ## 为什么选择 Evidence？
 
-| 维度                | 传统手工开发                            | 自然语言 Spec + 放手式 AI 编码                     | Evidence 履约建模驱动                                                                      |
-| ------------------- | --------------------------------------- | -------------------------------------------------- | ------------------------------------------------------------------------------------------ |
-| **需求与抽象**      | 实体耦合于特定 ORM / 框架，文档长期滞后 | 靠长篇自然语言 Spec 约定规则，易歧义且随上下文漂移 | **语言无关的履约原语**：上下文、角色、合同、请求、确认与凭证                               |
-| **安全与派生边界**  | 校验规则散落各处，易漏掉入参覆盖防护    | 靠提示词提醒别信任前端，仍易把金额/状态暴露为入参  | **API 入参物理隔离 + 422 用例**：派生字段只读出参，越权覆盖自动拦截                        |
-| **人机协作方式**    | 缺乏结构化共同语言                      | 手工维护巨型 Markdown Spec，人类逐行审查生成代码   | **React Flow 导览 + 空间指针**：按轮保留（`Cmd/Ctrl+Enter`）或撤回（`Cmd/Ctrl+Backspace`） |
-| **Coding 验收依据** | 实现与自写单测耦合，难独立证明          | 让同一 AI 读 Spec 写实现再写单测，测试容易迁就实现 | **以 API 设计作外部黑盒考卷**：OpenAPI 3.1 + HTTP 端到端验收 + `oasdiff` 与双门禁          |
+| 维度                | 传统手工开发                            | 自然语言 Spec + 放手式 AI 编码                     | Evidence 履约建模驱动                                                             |
+| ------------------- | --------------------------------------- | -------------------------------------------------- | --------------------------------------------------------------------------------- |
+| **需求与抽象**      | 实体耦合于特定 ORM / 框架，文档长期滞后 | 靠长篇自然语言 Spec 约定规则，易歧义且随上下文漂移 | **语言无关的履约原语**：上下文、角色、合同、请求、确认与凭证                      |
+| **安全与派生边界**  | 校验规则散落各处，易漏掉入参覆盖防护    | 靠提示词提醒别信任前端，仍易把金额/状态暴露为入参  | **API 入参物理隔离 + 422 用例**：派生字段只读出参，越权覆盖自动拦截               |
+| **人机协作方式**    | 缺乏结构化共同语言                      | 手工维护巨型 Markdown Spec，人类逐行审查生成代码   | **全景剧本与批量批注**，AI 修改自动生效，可按轮回退                               |
+| **Coding 验收依据** | 实现与自写单测耦合，难独立证明          | 让同一 AI 读 Spec 写实现再写单测，测试容易迁就实现 | **以 API 设计作外部黑盒考卷**：OpenAPI 3.1 + HTTP 端到端验收 + `oasdiff` 与双门禁 |
 
 ## 端到端工作流
 
@@ -58,8 +58,8 @@
 flowchart LR
   A[业务约定 / 需求] --> B[AI 建模 & Schema 约束]
   B --> C[React Flow 导览 & 对话审阅]
-  C -->|保留本轮| D[静态检查 & 故事推演]
-  C -->|撤回并澄清| B
+  C -->|自动生效并审阅故事| D[静态检查与业务演练]
+  C -->|批注或回退 Checkpoint| B
   D --> E[导出 OpenAPI 3.1 & HTTP 验收套件]
   E -->|衍生类型 / Mock| F[任意语言实现前后端]
   E -->|黑盒考卷| G[HTTP 端到端验收 & oasdiff]
@@ -73,7 +73,7 @@ flowchart LR
 
 ## 核心能力
 
-- **领域故事与履约建模法融合实践**：模糊场景先在对话起草带「原文事实 / 待确认补全」的领域故事并按条款三分类 / 服务蓝图表格渐进铺设，再收口为 `pre_contract`、`contract` 与 `domain` 边界、CR 不可变凭证、五阶段生命周期与违约补偿链；支持时刻凭证直连、共享参与元素、跨合同 `plays_role` 反转依赖与 `role.domain` / `third_party` 能力契约。[融合实践](https://jayclock.github.io/Evidence/concepts/domain-storytelling-and-fm) · [履约建模法](https://jayclock.github.io/Evidence/concepts/fulfillment-101)
+- **Story/Journey 优先建模**：从口述、合同或蓝图起草可审阅的主线，带模拟数据和中文旁白。审完业务剧情，再细化履约边界与工程契约。[建模指南](https://jayclock.github.io/Evidence/how-to/ingestion-and-progressive-modeling)
 - **AI 原生工作台与受控算子**：支持内置 Pi（云端模型或无 Key 本地 Ollama 等 OpenAI 兼容端点）、本地 ACP CLI（`claude-agent-acp`、`codex-acp`、`opencode acp`），以及 Cursor / Claude Desktop 通过 `--mcp-stdio` 连接当前选区。所有写入均为原子补丁，支持逐轮审阅与撤销。[配置 AI 与 MCP](https://jayclock.github.io/Evidence/how-to/ai-and-mcp)
 - **故事回放与 What-If 异常推演**：离线重放带业务时钟和旁白（`narration`）的领域故事；在任意履约请求处推演 5 类本地异常假设（到期未交 / 超时确认 / 量额不足 / 结果不达标 / 缺少佐证），直观查看被冻结的下游步骤并与 AI 续写补救分支。[故事与异常推演](https://jayclock.github.io/Evidence/how-to/story-and-whatif)
 - **CEL 派生与能力输出纪律**：用 `fact` 记录凭证自身形成的事实，用 `reference` 追溯上游字段。通过 Google CEL 或边界角色 `capability-output` 声明金额、期限、数量和状态规则。模型投影自动将派生与能力输出字段移出接口入参，自动派生 HTTP 422 / 409 与能力错误负向校验，并支持在规则上声明 `counterexamples` 反例。[锁定派生与能力输出](https://jayclock.github.io/Evidence/how-to/cel-derivation)
@@ -99,7 +99,7 @@ pnpm desktop
 1. 在首页点击「打开本地项目」（`Cmd/Ctrl+O`），选择 `examples/commodity-rfp`。
 2. 按 `Cmd/Ctrl+3` 打开「业务流」，选中「经询价报价签约」并点击「播放模拟」，沿询价、报价与订单核对货款和交付凭证。
 3. 在订单步骤展开「系统自动核定 / 带出」，验证服务端计算总价 `15,000` 分；按 `Alt+D` 打开交付中心预览投影出的接口与验收清单。
-4. 如需从自己的需求原文起草模型，按 `Cmd/Ctrl+,` 配置建模助手（内置 Pi、本地 Ollama 或本地 ACP CLI），完成后用 `Cmd/Ctrl+Enter` 保留修改或 `Cmd/Ctrl+Backspace` 撤回本轮补丁。
+4. 在首页粘贴业务原文并开始 AI 起草。在全景剧本审阅 Story/Journey、批量提交批注或回退 Checkpoint，满意后保存到本地项目。
 
 | 助手类型                    | 接入方式                                                                                     |
 | --------------------------- | -------------------------------------------------------------------------------------------- |
@@ -186,7 +186,7 @@ pnpm evidence test --workspace examples/commodity-rfp --target http://127.0.0.1:
 
 ## 工程工作流专题
 
-- [起草练习场](examples/workflows/ingestion-playground/README.md)：用公开合同、服务蓝图和口头需求演练渐进起草。
+- [起草练习场](examples/workflows/ingestion-playground/README.md)：用公开合同、服务蓝图和口头需求演练首轮起草、批注和回退。
 - [订单契约演进](examples/workflows/order-evolution/README.md)：用 `pnpm example:order-evolution:diff` 查看契约变更，用 `pnpm example:order-evolution:accept` 跑回归与增量双门禁。
 - [分服务验收](examples/freight-dispatch/README.md)：用 `pnpm example:freight-dispatch:accept-scoped` 把托运依赖映射到 HTTP 测试替身，只验收结算。
 - [跨语言验收](examples/commodity-rfp/README.md)：用 `pnpm example:commodity-rfp:accept-python` 对 Python 标准库后端运行同一套验收。
@@ -204,7 +204,7 @@ pnpm evidence test --workspace examples/commodity-rfp --target http://127.0.0.1:
 | 安装与环境准备         | [安装指南](https://jayclock.github.io/Evidence/guide/installation)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  | [Installation](https://jayclock.github.io/Evidence/en/guide/installation)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
 | 五分钟入门与第一个模型 | [五分钟体验](https://jayclock.github.io/Evidence/guide/quickstart) · [建立第一个模型](https://jayclock.github.io/Evidence/guide/first-model) · [AI Coding 端到端实录](https://jayclock.github.io/Evidence/guide/ai-coding-walkthrough)                                                                                                                                                                                                                                                                                                                                              | [Quickstart](https://jayclock.github.io/Evidence/en/guide/quickstart) · [First Model](https://jayclock.github.io/Evidence/en/guide/first-model) · [AI Coding Walkthrough](https://jayclock.github.io/Evidence/en/guide/ai-coding-walkthrough)                                                                                                                                                                                                                                                                                                                                                                  |
 | 核心概念               | [宏观确定性，微观灵活性](https://jayclock.github.io/Evidence/concepts/ai-coding-paradigm) · [领域故事与履约建模法融合](https://jayclock.github.io/Evidence/concepts/domain-storytelling-and-fm) · [履约建模法与 `plays_role`](https://jayclock.github.io/Evidence/concepts/fulfillment-101) · [统一语言、模型到 API 绑定](https://jayclock.github.io/Evidence/concepts/model-to-api-binding) · [画布哲学](https://jayclock.github.io/Evidence/concepts/philosophy) · [三道关卡](https://jayclock.github.io/Evidence/concepts/three-gates)                                           | [Macro Determinism](https://jayclock.github.io/Evidence/en/concepts/ai-coding-paradigm) · [Storytelling & FM](https://jayclock.github.io/Evidence/en/concepts/domain-storytelling-and-fm) · [Fulfillment Modeling](https://jayclock.github.io/Evidence/en/concepts/fulfillment-101) · [Language, Model to API](https://jayclock.github.io/Evidence/en/concepts/model-to-api-binding) · [Canvas Philosophy](https://jayclock.github.io/Evidence/en/concepts/philosophy) · [Three Gates](https://jayclock.github.io/Evidence/en/concepts/three-gates)                                                            |
-| 实践指南               | [AI 与 MCP](https://jayclock.github.io/Evidence/how-to/ai-and-mcp) · [渐进建模](https://jayclock.github.io/Evidence/how-to/ingestion-and-progressive-modeling) · [CEL 与能力输出](https://jayclock.github.io/Evidence/how-to/cel-derivation) · [故事与 What-If](https://jayclock.github.io/Evidence/how-to/story-and-whatif) · [用 Evidence 驱动 AI Coding](https://jayclock.github.io/Evidence/how-to/ai-coding-workflow) · [CI 门禁](https://jayclock.github.io/Evidence/how-to/ci-gates) · [排错 FAQ](https://jayclock.github.io/Evidence/how-to/troubleshooting)                | [AI & MCP](https://jayclock.github.io/Evidence/en/how-to/ai-and-mcp) · [Progressive Modeling](https://jayclock.github.io/Evidence/en/how-to/ingestion-and-progressive-modeling) · [CEL & Capabilities](https://jayclock.github.io/Evidence/en/how-to/cel-derivation) · [Story & What-If](https://jayclock.github.io/Evidence/en/how-to/story-and-whatif) · [AI Coding Workflow](https://jayclock.github.io/Evidence/en/how-to/ai-coding-workflow) · [CI Gates](https://jayclock.github.io/Evidence/en/how-to/ci-gates) · [Troubleshooting](https://jayclock.github.io/Evidence/en/how-to/troubleshooting)      |
+| 实践指南               | [AI 与 MCP](https://jayclock.github.io/Evidence/how-to/ai-and-mcp) · [故事优先建模](https://jayclock.github.io/Evidence/how-to/ingestion-and-progressive-modeling) · [CEL 与能力输出](https://jayclock.github.io/Evidence/how-to/cel-derivation) · [故事与 What-If](https://jayclock.github.io/Evidence/how-to/story-and-whatif) · [用 Evidence 驱动 AI Coding](https://jayclock.github.io/Evidence/how-to/ai-coding-workflow) · [CI 门禁](https://jayclock.github.io/Evidence/how-to/ci-gates) · [排错 FAQ](https://jayclock.github.io/Evidence/how-to/troubleshooting)            | [AI & MCP](https://jayclock.github.io/Evidence/en/how-to/ai-and-mcp) · [Story-First Modeling](https://jayclock.github.io/Evidence/en/how-to/ingestion-and-progressive-modeling) · [CEL & Capabilities](https://jayclock.github.io/Evidence/en/how-to/cel-derivation) · [Story & What-If](https://jayclock.github.io/Evidence/en/how-to/story-and-whatif) · [AI Coding Workflow](https://jayclock.github.io/Evidence/en/how-to/ai-coding-workflow) · [CI Gates](https://jayclock.github.io/Evidence/en/how-to/ci-gates) · [Troubleshooting](https://jayclock.github.io/Evidence/en/how-to/troubleshooting)      |
 | 参考手册               | [CLI](https://jayclock.github.io/Evidence/reference/cli) · [DSL & Schema](https://jayclock.github.io/Evidence/reference/dsl-schema) · [快捷键](https://jayclock.github.io/Evidence/reference/desktop-shortcuts) · [工作区结构](https://jayclock.github.io/Evidence/reference/workspace-layout) · [MCP 工具](https://jayclock.github.io/Evidence/reference/mcp-tools)                                                                                                                                                                                                                | [CLI](https://jayclock.github.io/Evidence/en/reference/cli) · [DSL & Schema](https://jayclock.github.io/Evidence/en/reference/dsl-schema) · [Shortcuts](https://jayclock.github.io/Evidence/en/reference/desktop-shortcuts) · [Workspace](https://jayclock.github.io/Evidence/en/reference/workspace-layout) · [MCP Tools](https://jayclock.github.io/Evidence/en/reference/mcp-tools)                                                                                                                                                                                                                         |
 | 架构与流水线（C4）     | [系统架构总览](https://jayclock.github.io/Evidence/architecture/) · [Schema 与 IO](https://jayclock.github.io/Evidence/architecture/schema-and-io) · [模型与 CEL](https://jayclock.github.io/Evidence/architecture/model-and-derivation) · [OpenAPI 投影](https://jayclock.github.io/Evidence/architecture/api-projection) · [验收与门禁](https://jayclock.github.io/Evidence/architecture/acceptance-and-gates) · [Living C4 治理](https://jayclock.github.io/Evidence/architecture/living-docs) · [Agent Harness](https://jayclock.github.io/Evidence/architecture/agent-harness) | [Architecture Overview](https://jayclock.github.io/Evidence/en/architecture/) · [Schema & IO](https://jayclock.github.io/Evidence/en/architecture/schema-and-io) · [Model & CEL](https://jayclock.github.io/Evidence/en/architecture/model-and-derivation) · [API Projection](https://jayclock.github.io/Evidence/en/architecture/api-projection) · [Acceptance](https://jayclock.github.io/Evidence/en/architecture/acceptance-and-gates) · [Living C4](https://jayclock.github.io/Evidence/en/architecture/living-docs) · [Agent Harness](https://jayclock.github.io/Evidence/en/architecture/agent-harness) |
 

@@ -62,10 +62,9 @@ Making AI-assisted modeling reliable requires both unambiguous context and rever
 - **Atomic Keep / Revert Gate**:
   - Each AI turn commits an atomic `PatchTransaction` in the Electron main process;
   - While a turn is pending review, manual edits pause so human and AI state never interleave;
-  - Pressing `Cmd/Ctrl+Enter` **keeps** the turn as a single undoable entry (`Cmd/Ctrl+Z`) and flushes it to disk;
-  - Pressing `Cmd/Ctrl+Backspace` **reverts** the entire turn cleanly to the pre-turn snapshot.
+  - Applied AI turns are recorded as single undoable entries. Restore a previous version from the checkpoint timeline.
 
-**Why a Deterministic Harness Instead of Prompt Rules Alone?** Prompt-only warnings such as "do not corrupt JSON" or "remember to validate after edits" still drift over long conversations or untrusted material. Evidence moves those guarantees into code: Pi sessions disable built-in shell/filesystem tools (`noTools: 'builtin'`) and workspace skill/context discovery (`noSkills` / `noContextFiles`), funnel every write through `.strict()` Zod-validated operators, verify changes with in-process native sensors, and feed human Keep/Revert and overwrite signals back into offline Promptfoo regression and ablation suites—see [Agent Harness & Self-Evolution Loop](/en/architecture/agent-harness).
+**Why a Deterministic Harness Instead of Prompt Rules Alone?** Prompt-only warnings such as "do not corrupt JSON" or "remember to validate after edits" still drift over long conversations or untrusted material. Evidence moves those guarantees into code: Pi sessions disable built-in shell/filesystem tools (`noTools: 'builtin'`) and workspace skill/context discovery (`noSkills` / `noContextFiles`), funnel every write through `.strict()` Zod-validated operators, verify changes with in-process native sensors, and feed checkpoint rollback and overwrite signals back into offline Promptfoo regression and ablation suites—see [Agent Harness & Self-Evolution Loop](/en/architecture/agent-harness).
 
 ## Why Executable API Contracts Instead of Natural-Language Specs?
 

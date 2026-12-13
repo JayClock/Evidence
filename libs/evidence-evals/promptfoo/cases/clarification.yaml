@@ -143,3 +143,42 @@
       requiredTools: [search_model_entities]
       forbiddenTools: [get_domain_model]
       noWriteToolsCalled: true
+
+- description: C10 一轮落实两条单据字段批注并同步旁白
+  vars:
+    example: commodity-rfp
+    request: 请用 get_canvas_focus_context 读取已提交的故事批注，本轮统一修订并核对旁白和模拟数据。
+    storyReviewFocus:
+      flowId: direct-order
+      comments:
+        - storyId: direct-order
+          stepId: bill
+          stepSequence: 2
+          workObjectRef: 50acae6b-003e-5c2e-9fc6-e2c8e62e6e84
+          fieldName: expired_at
+          comment: 把付款截止时间延长到 2026-07-07T13:00:00Z，在旁白写明 7月7日。
+        - storyId: direct-order
+          stepId: pay
+          stepSequence: 3
+          workObjectRef: bbe6000e-09f7-5523-bd9c-5882059d572f
+          fieldName: payment_proof_id
+          comment: 将演练支付流水改为 TRACE-88，在旁白写明 TRACE-88。
+    criterion: 一次完成两个步骤的修改，付款金额、因果关系和其他业务条款保持一致。
+    checks:
+      readBeforeWrite: get_canvas_focus_context
+      requiredTools: [upsert_story_step, run_sensors]
+      revisedStorySteps:
+        - {
+            storyId: direct-order,
+            stepId: bill,
+            field: expired_at,
+            value: '2026-07-07T13:00:00Z',
+            narrationIncludes: 7月7日,
+          }
+        - {
+            storyId: direct-order,
+            stepId: pay,
+            field: payment_proof_id,
+            value: TRACE-88,
+            narrationIncludes: TRACE-88,
+          }

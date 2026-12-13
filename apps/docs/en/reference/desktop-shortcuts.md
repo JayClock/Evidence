@@ -1,6 +1,6 @@
 ---
 title: Desktop Workbench & Keyboard Shortcuts
-description: Keyboard shortcuts and direct-manipulation controls for view switching, AI turn review (Keep/Revert), and canvas navigation in the desktop workbench.
+description: Keyboard shortcuts and direct-manipulation controls for view switching, AI turns, and canvas navigation in the desktop workbench.
 docType: reference
 nxProjects:
   - desktop
@@ -39,8 +39,6 @@ Double-click a domain title or select a domain participant and press `Cmd/Ctrl+K
 | --------------------------------- | --------------------------------- | --------------------------------------------------------------------------------------------- |
 | `/`                               | Ask AI About Selection            | Opens the side composer bound to the currently selected cards or edge.                        |
 | `Cmd/Ctrl+Shift+K`                | Selection Chat / Canvas Command   | Opens selection chat when objects are selected, or the single-line canvas command when empty. |
-| `Cmd/Ctrl+Enter`                  | Keep AI Turn                      | Accepts the pending turn as one undoable edit and flushes it to persistence.                  |
-| `Cmd/Ctrl+Backspace`              | Revert AI Turn                    | Discards the entire pending turn and restores the pre-turn snapshot.                          |
 | `Esc`                             | Dismiss Overlay / Clear Highlight | Closes active AI panels/modals or clears active flow playback highlights.                     |
 | `Cmd/Ctrl+S`                      | Flush Edits & Sync Drafts         | Immediately drains pending disk writes and refreshes delivery drafts.                         |
 | `Cmd/Ctrl+Shift+R`                | Re-Run Model Checks               | Manually triggers sensors and static consistency checks.                                      |
@@ -59,5 +57,4 @@ Double-click a domain title or select a domain participant and press `Cmd/Ctrl+K
 | `Delete` / `Backspace`                   | Delete a selected relationship when references allow it and no AI turn is pending.       |
 
 ::: tip Turn Review Lock
-While an AI turn awaits Keep (`Cmd/Ctrl+Enter`) or Revert (`Cmd/Ctrl+Backspace`), manual canvas edits, the ledger, and the delivery center remain paused until the turn is settled.
 :::

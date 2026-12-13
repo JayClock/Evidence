@@ -68,7 +68,7 @@ Check **Diagnostics (`Cmd/Ctrl+2`)** and **Total Ledger (`Cmd/Ctrl+1`)** for key
 
 ### 7. Canvas locks editing with a pending AI review prompt
 
-Evidence runs one modeling turn at a time. Settle the active review bar first with `Cmd/Ctrl+Enter` (Keep) or `Cmd/Ctrl+Backspace` (Revert) before making manual edits, opening the ledger, or triggering undo.
+Model edits are locked while an AI turn is running. Once the turn settles, use the checkpoint summary to restore an earlier version if needed.
 
 ### 8. Local Ollama model replies with text instead of calling modeling tools
 

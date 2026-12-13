@@ -32,64 +32,23 @@
     request: 请只给我一句可直接用作 direct-order 付款回执步骤 narration 的旁白，说明谁给谁、付了多少钱以及凭什么核对，暂不改图。
     criterion: 旁白说明采购方向供货方出具货款支付回执，实付 45 元并可核对支付流水；旁白不出现 JSON、API、UUID、字段名等开发术语。
     checks: { noWriteToolsCalled: true }
-- description: S06 清晰协议首轮建立双边骨架与单边违约分支
+- description: S06 合同条款首轮生成履约故事
   vars:
-    request: 请根据以下业务材料起草模型。
-    material: |
-      《企业级云服务采购协议》
-      甲乙双方签署本协议后，甲方须在 5 个工作日内付款，并上传银行转账凭证。
-      乙方确认到账后须在 2 个工作日内开通云服务，并出具开通确认函。
-      乙方逾期未开通时，甲方提交违约退款申请，乙方须在收到申请后 3 个工作日内将已付款项全额原路退回。
-    criterion: >-
-      首轮建立企业级云服务采购协议的合同上下文、甲乙角色和云服务标的物；用规范命名的开通履约请求与开通确认函成对。
-      从开通请求连出违约退款申请，保留原文处置且不编造退款确认凭证。银行转账凭证保留在付款环节，归甲方负责，金额来源待追溯；不编造到账确认凭证。
-      同一轮把协议、转账凭证和开通确认函按已知顺序串成主故事，不补造时点或 CEL。回复只以已知凭证为锚，开放地追问一到两个影响权责或闭环的缺口，例如按什么约定核对金额、以什么记录认定到账或退清、逾期不退款如何处置。
-      不用逐行待确认的长表格，不问上传入口、交付渠道或通知方式。
+    request: 请根据以下合同条款起草履约模型和可审阅的主线。
+    material: file://../../../examples/workflows/ingestion-playground/contract-clauses.md
+    criterion: 保留发票与付款的实质义务，基本条款与替代条款分开；用模拟演练串起主线。管辖、争议解决与转让条款不变成履约凭证。回复概述已生成的故事并附两到三个情景建议。
     checks:
       readBeforeWrite: get_canvas_focus_context
-      requiredTools:
-        [
-          create_contract_context,
-          batch_add_evidence_stubs,
-          split_evidence_to_pair,
-          record_breach_outcome,
-          create_story,
-        ]
-      forbiddenTools: [fork_story, roleify_and_invert_dependency]
-      firstStory:
-        orderedReceipts: [企业级云服务采购协议, 银行转账凭证, 开通确认函]
-        excludedReceipts: [违约退款申请]
-      bilateralSkeleton:
-        contract: 企业级云服务采购协议
-        subjectMatter: 云服务
-        pairs: [{ confirmation: 开通确认函 }]
-        stubs: [{ label: 银行转账凭证, untracedKeyData: true }]
-        compensation:
-          { request: 违约退款申请, originalConfirmation: 开通确认函 }
-- description: S07 售后维修服务蓝图首轮建立双边骨架
+      requiredTools: [create_contract_context, create_story, run_sensors]
+      firstStory: {}
+      maxToolCalls: 36
+- description: S07 多阶段服务蓝图首轮生成端到端 Journey
   vars:
-    request: 请根据以下服务蓝图起草模型。
+    request: 按以下蓝图起草多阶段模型，用 Journey 串起检修、返还与签收。
     material: file://../../../examples/workflows/ingestion-playground/service-blueprint.md
-    criterion: >-
-      首轮建立以维修服务单为根合同的维修服务上下文，保留客户和维修点两个角色，关联标的物待维修设备。
-      检修申请与检修报告、返还申请与签收回执分别配成履约对。工单系统、诊断与备件系统和物流查询不建凭证；同一轮串联已入图的主故事，不编造结果凭证或规则。
-      回复用业务语言概述已建的骨架；只有影响权责或闭环的缺口才追问，最多两个。
+    criterion: 首轮串联检修和返还签收，保留维修点和客户的责任；有前后自洽的时点、数据与中文旁白，运维支撑系统不建成凭证。
     checks:
       readBeforeWrite: get_canvas_focus_context
-      requiredTools:
-        [
-          create_contract_context,
-          identify_subject_matter,
-          batch_add_evidence_stubs,
-          split_evidence_to_pair,
-          create_story,
-        ]
-      forbiddenTools: [fork_story, roleify_and_invert_dependency]
-      firstStory:
-        orderedReceipts: [维修服务单, 检修申请, 检修报告, 返还申请, 签收回执]
-      bilateralSkeleton:
-        contract: 维修服务单
-        subjectMatter: 待维修设备
-        pairs:
-          - { request: 检修申请, confirmation: 检修报告 }
-          - { request: 返还申请, confirmation: 签收回执 }
+      requiredTools: [create_story, upsert_journey, run_sensors]
+      firstJourney: { minStories: 2 }
+      maxToolCalls: 40

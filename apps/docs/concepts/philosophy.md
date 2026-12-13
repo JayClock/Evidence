@@ -59,11 +59,10 @@ AI 原生交互的核心难点在于「指代消歧」与「变更可控」：
 
 - **所选即所聊（Spatial Pointer）**：在画布选中任意一张或多张卡片、或点击一条关系边，按 `/` 或点击「问 AI…」发起提问。后台会自动收集选区实体、所属上下文、邻接关系以及当前 What-If 推演情境（`get_canvas_focus_context`），把讨论锁定在同一组业务事实上。
 - **受控类型化算子**：AI 不直接覆盖 `.evidence/model/*.json` 文本文件，而是通过注册在主进程的类型化算子（如 `split_evidence_to_pair`、`bind_party_role`、`roleify_and_invert_dependency`） 提交事务。
-- **按轮保留与整轮撤回**：
+- **轮次 Checkpoint**：
   - 每次模型写入在主进程作为原子 `PatchTransaction` 提交；
   - 审阅期间，本地编辑、台账与交付中心暂停，避免待审修改与人工操作交织；
-  - 按 `Cmd/Ctrl+Enter` **保留修改** 后，整轮作为单一撤销单元进入 `Cmd/Ctrl+Z` 历史并持久化到磁盘；
-  - 按 `Cmd/Ctrl+Backspace` **撤销修改**，工作区立即无损回滚到本轮前的快照。
+  - AI 修改当轮生效并进入撤销历史，可从 Checkpoint 时间线恢复之前的版本。
 
 **为什么靠确定性 Harness 而非纯 Prompt 约束建模 Agent？** 只靠系统提示词反复叮嘱“别改 JSON”“修改后记得检查”，在复杂长对话或注入干扰下依然会漂移。Evidence 通过运行时驾驭架构把确定性职责收归代码：Pi 会话显式禁用内置文件/Shell 工具（`noTools: 'builtin'`）与外部工作区发现（`noSkills` / `noContextFiles`），所有模型写入必须经由 `.strict()` Zod 契约与类型化算子提交，再由进程内原生传感器校验模型一致性与交付门禁，并把人类 `Keep`/`Revert` 与手动覆盖反馈持续回流到离线回归与消融评测中——完整机制见 [Agent 驾驭架构与自进化闭环（Agent Harness）](/architecture/agent-harness)。
 

@@ -11,7 +11,7 @@ import {
   createInMemoryMcpClient,
   type FixtureOptions,
 } from '../harness/inMemoryMcpClient.js';
-import { gradeSensors } from '../graders/sensorAssertions.js';
+import { gradeSensors, type CaseChecks } from '../graders/sensorAssertions.js';
 import EvidenceProvider, { type EvidenceMetadata } from './evidenceProvider.js';
 
 it('rejects malformed ablation keys before running any model calls', () => {
@@ -248,3 +248,87 @@ it('plays two turns through ACP and the MCP registry and grades the committed re
     await rm(dir, { recursive: true, force: true });
   }
 }, 15000);
+
+it('reads the C10 field comments through MCP and checks both resulting revisions', async () => {
+  const cases = parse(
+    await readFile(
+      new URL('../../promptfoo/cases/clarification.yaml', import.meta.url),
+      'utf8',
+    ),
+  ) as { description: string; vars: FixtureOptions & { checks: CaseChecks } }[];
+  const fixture = cases.find(({ description }) =>
+    description.startsWith('C10 '),
+  )?.vars;
+  if (!fixture?.checks.revisedStorySteps || !fixture.storyReviewFocus)
+    throw new Error('Missing C10 review fixture');
+  const host = await createInMemoryMcpClient(fixture);
+  const tools = new Map(
+    createEvidenceTools(host).map((tool) => [tool.name, tool]),
+  );
+  const beforeDocument = host.getSnapshot().document;
+  const focus = await tools.get(TOOL_NAMES.getCanvasFocusContext)?.run({});
+  expect(focus?.value).toMatchObject({
+    storyReviewFocus: {
+      flowId: fixture.storyReviewFocus.flowId,
+      comments: fixture.storyReviewFocus.comments.map((comment) => ({
+        ...comment,
+        field: { name: comment.fieldName },
+        upstream: expect.any(Array),
+      })),
+    },
+  });
+  const toolCalls: EvidenceMetadata['toolCalls'] = [];
+  const record = (name: string, id: string) =>
+    toolCalls.push(
+      {
+        sessionUpdate: 'tool_call',
+        toolCallId: id,
+        name,
+        title: name,
+        status: 'in_progress',
+      },
+      {
+        sessionUpdate: 'tool_call_update',
+        toolCallId: id,
+        status: 'completed',
+      },
+    );
+  record(TOOL_NAMES.getCanvasFocusContext, 'review');
+  for (const revision of fixture.checks.revisedStorySteps) {
+    const { storyId, stepId, field, value, narrationIncludes } = revision;
+    const step = beforeDocument.stories
+      .find(({ id }) => id === storyId)
+      ?.steps.find(({ id }) => id === stepId);
+    if (!step || !field || value === undefined)
+      throw new Error('Missing review target');
+    const result = await tools.get('upsert_story_step')?.run({
+      storyId,
+      step: {
+        ...step,
+        values: { ...step.values, [field]: value },
+        narration: `${step.narration} 审阅补记：${narrationIncludes}。`,
+      },
+    });
+    expect(result?.isError, result?.text).not.toBe(true);
+    record('upsert_story_step', stepId);
+  }
+  const sensorOutcome = await host.runSensors();
+  record('run_sensors', 'sensors');
+  const metadata: EvidenceMetadata = {
+    beforeDocument,
+    finalDocument: host.getSnapshot().document,
+    toolCalls,
+    writeTools: ['upsert_story_step'],
+    turnEnds: [toolCalls.length],
+    sensorOutcome,
+  };
+  const result = gradeSensors(metadata, fixture.checks, 1000);
+  expect(result.pass, result.reason).toBe(true);
+  expect(
+    gradeSensors(
+      { ...metadata, finalDocument: beforeDocument },
+      fixture.checks,
+      1000,
+    ).reason,
+  ).toContain('revisedStorySteps: direct-order#pay');
+});

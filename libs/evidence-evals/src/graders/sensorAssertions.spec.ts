@@ -1,6 +1,4 @@
-import { readFileSync } from 'node:fs';
 import { beforeAll, expect, it } from 'vitest';
-import { parse } from 'yaml';
 import { executeOperator, type OperatorCommand } from '@evidence/model-session';
 import { createEmptyDomainModel } from '@evidence/schema';
 import { createInMemoryMcpClient } from '../harness/inMemoryMcpClient.js';
@@ -125,19 +123,29 @@ it('keeps technical refusal probes out of stories and rules', async () => {
   );
 });
 
-it.each(['S06', 'S07'])(
-  'grades the %s skeleton from the final graph, not tool names alone',
-  async (id) => {
-    const suites: { description: string; vars: { checks: CaseChecks } }[] =
-      parse(
-        readFileSync(
-          new URL('../../promptfoo/cases/storming.yaml', import.meta.url),
-          'utf8',
-        ),
-      );
-    const checks = suites.find(({ description }) => description.startsWith(id))!
-      .vars.checks;
-    const skeleton = checks.bilateralSkeleton!;
+const skeletonCases: NonNullable<CaseChecks['bilateralSkeleton']>[] = [
+  {
+    contract: '云服务协议',
+    subjectMatter: '云服务',
+    pairs: [{ confirmation: '开通确认函' }],
+    stubs: [{ label: '银行转账凭证', untracedKeyData: true }],
+    compensation: {
+      request: '违约退款申请',
+      originalConfirmation: '开通确认函',
+    },
+  },
+  {
+    contract: '维修服务单',
+    subjectMatter: '待维修设备',
+    pairs: [
+      { request: '检修申请', confirmation: '检修报告' },
+      { request: '返还申请', confirmation: '签收回执' },
+    ],
+  },
+];
+it.each(skeletonCases)(
+  'grades the $contract skeleton from the final graph',
+  async (skeleton) => {
     const beforeDocument = createEmptyDomainModel();
     let document = beforeDocument;
     function apply<T extends OperatorCommand['operator']>(
@@ -262,7 +270,6 @@ it.each(['S06', 'S07'])(
         { ...metadata, finalDocument },
         {
           bilateralSkeleton: skeleton,
-          unchangedStoriesAndRules: checks.unchangedStoriesAndRules,
         },
         1,
       );
