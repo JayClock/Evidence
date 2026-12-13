@@ -148,6 +148,9 @@ it.each([
     const text = renderAcceptanceSuite(projection)[suiteManifest]!;
     const packed = JSON.parse(text);
     expect(packed.stepDefinitions).toHaveLength(first.steps.length + 1);
+    expect(
+      text.split('\n').filter((line) => line.startsWith('    {"')),
+    ).toHaveLength(packed.stepDefinitions.length);
     expect(packed.projection.flows[0].steps[0]).not.toBe(
       packed.projection.flows.at(-1).steps[0],
     );

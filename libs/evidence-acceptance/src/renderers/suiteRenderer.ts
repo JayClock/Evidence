@@ -7,6 +7,29 @@ import {
   type BrunoIndexContext,
 } from './bruno/contractIndexRenderer.js';
 
+/** Keep one complete row per flow, step definition and response schema. */
+function manifestJson(value: object, indent = '', position = ''): string {
+  const childIndent = indent + '  ';
+  const fields = Object.entries(value).map(([name, field]) => {
+    const list =
+      position === ''
+        ? name === 'stepDefinitions'
+        : position === 'projection' && name === 'flows';
+    const map =
+      position === ''
+        ? name === 'projection'
+        : position === 'projection' && name === 'responseSchemas';
+    const json =
+      list && Array.isArray(field) && field.length
+        ? `[\n${field.map((record) => `${childIndent}  ${JSON.stringify(record)}`).join(',\n')}\n${childIndent}]`
+        : map && field && typeof field === 'object'
+          ? manifestJson(field, childIndent, name)
+          : JSON.stringify(field);
+    return `${childIndent}${JSON.stringify(name)}: ${json}`;
+  });
+  return fields.length ? `{\n${fields.join(',\n')}\n${indent}}` : '{}';
+}
+
 export function renderAcceptanceSuite(
   projection: SuiteProjection,
   {
@@ -121,6 +144,6 @@ export function renderAcceptanceSuite(
       brunoFiles,
       layout,
     ),
-    [suiteManifest]: `${JSON.stringify(canonical, null, 2)}\n`,
+    [suiteManifest]: `${manifestJson(canonical)}\n`,
   };
 }
