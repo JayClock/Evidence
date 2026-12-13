@@ -1,5 +1,6 @@
 import path from 'node:path';
 import { z } from 'zod';
+import { readPublishedContract } from '@evidence/api';
 import {
   acceptanceTiers,
   type AcceptanceTier,
@@ -11,11 +12,10 @@ import {
   type SuiteSelection,
 } from '../suite/selection.js';
 import type { DriftIssue } from './driftInspector.js';
-import { runPlaywrightSuite } from './playwright/configBuilder.js';
+import { runPlaywrightSuite } from './playwright/runSuite.js';
 import { sliceFlow } from './flowIsolation.js';
 import { loadStubContracts } from './stubs/loadStubContracts.js';
 import { webUrl } from './webUrl.js';
-import { readDriftContract } from './localOpenApi.js';
 import {
   authHeaders,
   authProfilesEnv,
@@ -265,7 +265,7 @@ export async function runAcceptanceSuite(
   );
   const openApi = stubContract
     ? undefined
-    : readDriftContract(regression ? baselineRoot : root);
+    : readPublishedContract(regression ? baselineRoot : root);
   await options.preflight?.();
   const started = performance.now();
   const steps = await runPlaywrightSuite(projection, {

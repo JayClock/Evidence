@@ -11,33 +11,31 @@ export interface PlaywrightRunOptions
   parents?: ReadonlyMap<string, string | undefined>;
 }
 
-export type FlowOutcome = { failedAncestor?: string };
-
 export function planRun(
   projection: SuiteProjection,
   options: PlaywrightRunOptions,
 ) {
-  const {
-    concurrency,
-    bail,
-    parents,
-    stubMap,
-    stubContract,
-    openApi,
-    authProfiles: _authProfiles,
-    ...http
-  } = options;
+  const { bail, parents } = options;
   const indexes = new Map(projection.flows.map(({ id }, index) => [id, index]));
+  const skippedAncestors = new Map<string, number | undefined>();
   function ancestorOf(id: string | undefined): number | undefined {
+    let skipped: Set<string> | undefined;
+    let ancestor: number | undefined;
     while (id !== undefined) {
-      const index = indexes.get(id);
-      if (index !== undefined) return index;
+      ancestor = indexes.get(id) ?? skippedAncestors.get(id);
+      if (ancestor !== undefined || skippedAncestors.has(id)) break;
+      if (skipped?.has(id))
+        throw new Error(`Cyclic acceptance flow ancestry at '${id}'`);
+      (skipped ??= new Set()).add(id);
       id = parents?.get(id);
     }
-    return undefined;
+    for (const skippedId of skipped ?? [])
+      skippedAncestors.set(skippedId, ancestor);
+    return ancestor;
   }
+  const selectedTiers = new Set(projection.flows.map(({ tier }) => tier));
   const stages = projection.stages.flatMap((stage) =>
-    projection.flows.some(({ tier }) => tier === stage.tier)
+    selectedTiers.has(stage.tier)
       ? [
           {
             tier: stage.tier,
@@ -47,19 +45,13 @@ export function planRun(
         ]
       : [],
   );
-  return {
-    projection,
-    stages,
-    concurrency,
-    http,
-    openApi,
-    stubMap: [...stubMap],
-    stubContract,
-    flows: projection.flows.map((flow) => ({
-      ancestor: ancestorOf(flow.parentFlowId),
-    })),
-  };
+  const ancestors = projection.flows.map((flow, index) => {
+    const ancestor = ancestorOf(flow.parentFlowId);
+    if (ancestor !== undefined && ancestor >= index)
+      throw new Error(
+        `Parent flow '${projection.flows[ancestor]!.id}' must precede '${flow.id}'`,
+      );
+    return ancestor;
+  });
+  return { stages, ancestors };
 }
-
-export type RunPlan = ReturnType<typeof planRun>;
-export const testTitle = (index: number) => `Evidence flow ${index + 1}`;

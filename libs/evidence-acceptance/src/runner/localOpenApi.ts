@@ -1,4 +1,4 @@
-import { assertOpenApiContract, readPublishedContract } from '@evidence/api';
+import { assertOpenApiContract } from '@evidence/api';
 
 const dialect = 'https://json-schema.org/draft/2020-12/schema';
 
@@ -26,7 +26,9 @@ export function assertLocalReferences(document: object): void {
 export async function prismOperations(document: object) {
   assertLocalReferences(document);
   await assertOpenApiContract(document);
-  const { getHttpOperationsFromSpec } = await import('@stoplight/prism-http');
+  const { getHttpOperationsFromSpec } = await import(
+    '@stoplight/prism-http/dist/utils/operations.js'
+  );
   const operations = await getHttpOperationsFromSpec({
     jsonSchemaDialect: dialect,
     ...structuredClone(document),
@@ -35,5 +37,3 @@ export async function prismOperations(document: object) {
     throw new Error('OpenAPI document has no HTTP operations');
   return operations;
 }
-
-export const readDriftContract = readPublishedContract;

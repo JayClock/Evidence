@@ -10,7 +10,7 @@ import {
   type HttpTransport,
 } from './playwright/flowSteps.js';
 import type { StubContract } from './stubs/loadStubContracts.js';
-import { startContractStubs } from './stubs/stubServer.js';
+import { prepareStubContract, startContractStubs } from './stubs/stubServer.js';
 import { createSuiteDrift } from './suiteDrift.js';
 import { webUrl } from './webUrl.js';
 
@@ -67,14 +67,20 @@ export async function startChainSession(
   source: StubContract,
   flowId: string,
   target: ChainTarget,
-  signal: AbortSignal,
+  callerSignal: AbortSignal,
 ) {
+  const lifetime = new AbortController();
+  const signal = AbortSignal.any([callerSignal, lifetime.signal]);
   const flow = projection.flows.find(
     (item) => item.id === flowId && item.origin === 'authored',
   );
   if (!flow?.steps.length) throw new ChainStoryNotReadyError(flowId);
-  const negatives = projection.flows.filter(
-    (item) => (item.derivation ?? item.counterexample)?.sourceFlowId === flowId,
+  const negatives = Map.groupBy(
+    projection.flows.filter(
+      (item) =>
+        (item.derivation ?? item.counterexample)?.sourceFlowId === flowId,
+    ),
+    (item) => (item.derivation ?? item.counterexample)?.sourceStepRef,
   );
   const contexts = new Set(source.contextIds);
   const stubMap = new Map<string, string>();
@@ -92,10 +98,10 @@ export async function startChainSession(
         stubMap.set(id, mapped === undefined ? targetUrl : baseUrl(mapped));
     }
   }
-  const local = {
-    ...source,
-    contextIds: [...contexts].filter((id) => !stubMap.has(id)),
-  };
+  const contextIds = [...contexts].filter((id) => !stubMap.has(id));
+  const local = prepareStubContract(
+    contextIds.length ? { ...source, contextIds } : undefined,
+  );
   const inspectDrift = await createSuiteDrift(projection, source.document);
   const authProfiles =
     target.mode === 'backend'
@@ -133,12 +139,9 @@ export async function startChainSession(
   async function open(subject: AcceptanceFlow, negative = false) {
     signal.throwIfAborted();
     const evidenceIds = new Map<string, string>();
-    const stubs = await startContractStubs(
-      local.contextIds.length ? local : undefined,
-      subject,
-      evidenceIds,
-      { roleOverrides: negative ? undefined : roleOverrides },
-    );
+    const stubs = await startContractStubs(local, subject, evidenceIds, {
+      roleOverrides: negative ? undefined : roleOverrides,
+    });
     if (signal.aborted) {
       await stubs.close();
       signal.throwIfAborted();
@@ -202,44 +205,40 @@ export async function startChainSession(
   function snapshot() {
     return {
       flowId,
-      steps: flow!.steps.map((step) => ({
-        ref: step.ref,
-        routeId: step.route.id,
-        entityId: step.route.entityRef,
-        method: step.route.method,
-        path: step.route.path,
-        url: active.executor.address(step),
-        navigation: step.navigation,
-        dependencies: step.dependencies,
-        roleRef: roleOverrides.get(step.ref) ?? step.actingRoleRef,
-        allowedRoles: rolesOf(step).map((ref) => ({
-          ref,
-          label: labelOf.get(ref) ?? ref,
-        })),
-        callback:
-          step.route.allowedCallbackRoleRefs?.includes(
-            roleOverrides.get(step.ref) ?? step.actingRoleRef,
-          ) ?? false,
-        inputs: step.inputs,
-        variables: Object.fromEntries(
-          Object.entries(step.parameters).map(([name, capture]) => [
-            name,
-            {
-              capture,
-              ...captureSources.get(capture),
-              value: active.executor.variables(step.parameters).get(name),
-            },
-          ]),
-        ),
-        receipt: receipts.get(step.ref),
-        caseIds: negatives
-          .filter(
-            (item) =>
-              (item.derivation ?? item.counterexample)?.sourceStepRef ===
-              step.ref,
-          )
-          .map(({ id }) => id),
-      })),
+      steps: flow!.steps.map((step) => {
+        const variables = active.executor.variables(step.parameters);
+        const roleRef = roleOverrides.get(step.ref) ?? step.actingRoleRef;
+        return {
+          ref: step.ref,
+          routeId: step.route.id,
+          entityId: step.route.entityRef,
+          method: step.route.method,
+          path: step.route.path,
+          url: active.executor.address(step),
+          navigation: step.navigation,
+          dependencies: step.dependencies,
+          roleRef,
+          allowedRoles: rolesOf(step).map((ref) => ({
+            ref,
+            label: labelOf.get(ref) ?? ref,
+          })),
+          callback:
+            step.route.allowedCallbackRoleRefs?.includes(roleRef) ?? false,
+          inputs: step.inputs,
+          variables: Object.fromEntries(
+            Object.entries(step.parameters).map(([name, capture]) => [
+              name,
+              {
+                capture,
+                ...captureSources.get(capture),
+                value: variables.get(name),
+              },
+            ]),
+          ),
+          receipt: receipts.get(step.ref),
+          caseIds: (negatives.get(step.ref) ?? []).map(({ id }) => id),
+        };
+      }),
       caseReceipts: Object.fromEntries(caseReceipts),
     };
   }
@@ -261,12 +260,9 @@ export async function startChainSession(
         const step = flow.steps[index];
         if (!step) throw new Error('Unknown chain step.');
         if (caseId !== undefined) {
-          const negative = negatives.find(
-            (item) =>
-              item.id === caseId &&
-              (item.derivation ?? item.counterexample)?.sourceStepRef ===
-                stepRef,
-          );
+          const negative = negatives
+            .get(stepRef)
+            ?.find(({ id }) => id === caseId);
           if (!negative || roleRef !== undefined)
             throw new Error('Negative case does not belong to this step.');
           const isolated = await open(negative, true);
@@ -326,6 +322,7 @@ export async function startChainSession(
       });
     },
     async close() {
+      lifetime.abort();
       await active.close();
     },
   };

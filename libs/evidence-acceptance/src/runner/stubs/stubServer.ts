@@ -2,17 +2,24 @@ import { serve, type ServerType } from '@hono/node-server';
 import { Hono, type Context as HttpContext } from 'hono';
 import type { ContentfulStatusCode } from 'hono/utils/http-status';
 import { MIMEType } from 'node:util';
-import { OpenAPIBackend, type Context, type Document } from 'openapi-backend';
+import {
+  OpenAPIBackend,
+  type Document,
+  type Operation,
+  type Request as ContractRequest,
+} from 'openapi-backend';
 import { Ajv2020 } from 'ajv/dist/2020.js';
 import addFormats from 'ajv-formats';
 import { AsyncLocalStorage } from 'node:async_hooks';
 import type { AddressInfo } from 'node:net';
-import { createHttpDispatcher } from '@evidence/api';
+import { prepareHttpDispatcher } from '@evidence/api';
 import { problemBody, PROBLEM_MEDIA_TYPE } from '@evidence/api/delivery';
 import {
-  createFulfillmentRuntime,
   exampleCapabilityResults,
+  prepareFulfillmentRuntime,
   readResponseField as field,
+  type FulfillmentRuntime,
+  type RuntimePorts,
 } from '@evidence/fulfillment';
 import { equalJsonData } from '@evidence/schema';
 import {
@@ -24,49 +31,158 @@ import {
 import type { StubContract } from './loadStubContracts.js';
 import { bindEvidenceIds } from '../../suite/evidenceIds.js';
 
+// A request supplies a fresh store even when its stub shares this context with other flows.
+const fixtures = new AsyncLocalStorage<
+  NonNullable<SuiteStep['capabilityResults']>
+>();
+
+/** Match the OpenAPI backend's exact-path, then longest-literal precedence. */
+function indexOperations(operations: readonly Operation[]) {
+  const exact = new Map(
+    operations.map((op) => [`${op.method} ${op.path}`, op]),
+  );
+  const templates = Map.groupBy(
+    operations
+      .filter(({ path }) => path.includes('{'))
+      .map((op) => ({
+        op,
+        specificity: op.path.replace(/\{.*?\}/g, '').length,
+        pattern: new RegExp(
+          `^${op.path
+            .split(/(\{[^}]+\})/g)
+            .map((part, index) =>
+              index % 2 ? '[^/]+' : part.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'),
+            )
+            .join('')}$`,
+        ),
+      }))
+      .sort((a, b) => b.specificity - a.specificity),
+    ({ op }) => op.method,
+  );
+  return (method: string, pathname: string) => {
+    const verb = method.toLowerCase();
+    return (
+      exact.get(`${verb} ${pathname}`) ??
+      templates.get(verb)?.find(({ pattern }) => pattern.test(pathname))?.op
+    );
+  };
+}
+
+export function prepareStubContract(source: StubContract | undefined) {
+  if (!source) return undefined;
+  let runtimeFactory: ReturnType<typeof prepareFulfillmentRuntime> | undefined;
+  const dispatchers = new Map<
+    string | undefined,
+    ReturnType<typeof prepareHttpDispatcher>
+  >();
+  const hypermedia = {
+    links: source.hypermedia,
+    affordances: source.affordances,
+  };
+  const initialize = async () => {
+    const definition = structuredClone(source.document) as Document;
+    let shareAjv = false;
+    try {
+      shareAjv = !/"\$(?:id|anchor|dynamicAnchor|recursiveAnchor)":/.test(
+        JSON.stringify(definition),
+      );
+    } catch {
+      // Leave unusual non-JSON documents with per-operation schema registries.
+    }
+    const validators = new Map<string, InstanceType<typeof Ajv2020>>();
+    const router = new OpenAPIBackend({
+      definition,
+      quick: true,
+      validate: true,
+      coerceTypes: false,
+      ignoreTrailingSlashes: false,
+      ajvOpts: { strict: false, allErrors: true },
+      customizeAjv: (_original, options) => {
+        if (!shareAjv) return addFormats.default(new Ajv2020(options));
+        // Body and parameter schemas use different coercion options. Add no
+        // request schemas to the shared registry, so references stay local.
+        const key = JSON.stringify(options);
+        let validator = validators.get(key);
+        if (!validator) {
+          validator = addFormats.default(
+            new Ajv2020({ ...options, addUsedSchema: false }),
+          );
+          validators.set(key, validator);
+        }
+        return validator;
+      },
+    });
+    await router.init();
+    const operations = router.getOperations();
+    if (
+      operations.length !==
+      source.routes.length + Number(Boolean(source.document.paths['/']?.get))
+    )
+      throw new Error('OpenAPI stub routing is incomplete');
+    return { backend: router, match: indexOperations(operations) };
+  };
+  let backend: ReturnType<typeof initialize> | undefined;
+  return {
+    source,
+    contexts: new Set(source.contextIds),
+    routesByOperation: new Map(
+      source.routes.map((route) => [route.operationId, route]),
+    ),
+    createRuntime: (ports: RuntimePorts) =>
+      (runtimeFactory ??= prepareFulfillmentRuntime(source.model))(ports),
+    createDispatcher(
+      runtime: FulfillmentRuntime,
+      context?: string,
+    ): ReturnType<ReturnType<typeof prepareHttpDispatcher>> {
+      let factory = dispatchers.get(context);
+      if (!factory) {
+        const routes =
+          context === undefined
+            ? source.routes
+            : source.routes.filter(({ contextRef }) => contextRef === context);
+        factory = prepareHttpDispatcher({
+          document: source.model,
+          routes,
+          hypermedia,
+        });
+        dispatchers.set(context, factory);
+      }
+      return factory(runtime);
+    },
+    getBackend: () =>
+      (backend ??= initialize().catch((error) => {
+        backend = undefined;
+        throw error;
+      })),
+  };
+}
+
 /** Each HTTP request replays its flow step's clock, capability results and causal captures. */
 export async function startContractStubs(
-  source: StubContract | undefined,
+  input: StubContract | ReturnType<typeof prepareStubContract>,
   flow: Pick<SuiteFlow, 'domainSeeds' | 'steps'>,
   evidenceIds: ReadonlyMap<string, string> = new Map(),
   debug?: { roleOverrides?: ReadonlyMap<string, string> },
 ) {
-  const contexts = new Set(source?.contextIds);
-  const routesByOperation = new Map(
-    source?.routes.map((route) => [route.operationId, route]),
-  );
-  const fixtures = new AsyncLocalStorage<
-    NonNullable<SuiteStep['capabilityResults']>
-  >();
-  const runtime =
-    source &&
-    createFulfillmentRuntime(source.model, {
-      clock: () => flow.steps[0]?.asOf ?? new Date().toISOString(),
-      idGenerator: (key, n) => `${key}-${n}`,
-      capabilities: {
-        invoke({ roleKey, operation }) {
-          const result = fixtures.getStore()?.[`${roleKey}.${operation}`];
-          if (!result)
-            throw new Error(
-              `Missing capability fixture for ${roleKey}.${operation}`,
-            );
-          return result;
-        },
+  const contract =
+    input && ('getBackend' in input ? input : prepareStubContract(input));
+  const source = contract?.source;
+  const runtime = contract?.createRuntime({
+    clock: () => flow.steps[0]?.asOf ?? new Date().toISOString(),
+    idGenerator: (key, n) => `${key}-${n}`,
+    capabilities: {
+      invoke({ roleKey, operation }) {
+        const result = fixtures.getStore()?.[`${roleKey}.${operation}`];
+        if (!result)
+          throw new Error(
+            `Missing capability fixture for ${roleKey}.${operation}`,
+          );
+        return result;
       },
-    });
-  const dispatcher =
-    source &&
-    runtime &&
-    createHttpDispatcher({
-      document: source.model,
-      runtime,
-      routes: source.routes,
-      hypermedia: {
-        links: source.hypermedia,
-        affordances: source.affordances,
-      },
-    });
+    },
+  });
   const ids = new Map<string, string>();
+  const seeds = new Map(flow.domainSeeds.map((seed) => [seed.ref, seed]));
   if (runtime) {
     for (const seed of flow.domainSeeds) {
       const instanceId = domainSeedResourceId(seed.ref, seed.values);
@@ -91,15 +207,70 @@ export async function startContractStubs(
     );
   app.notFound((http) => problem(http, 404, 'route.missing'));
   app.onError((_error, http) => problem(http, 500, 'internal.error'));
-  let backend: OpenAPIBackend | undefined;
-  if (source && dispatcher && runtime) {
-    function handle(
-      context: Context<unknown>,
+  let server: ServerType | undefined;
+  if (contract && runtime) {
+    const { source, contexts, routesByOperation } = contract;
+    const { backend, match } = await contract.getBackend();
+    const dispatcher = contract.createDispatcher(runtime);
+    const operationKey = (context: string, method: string, path: string) =>
+      `${context}\0${method}\0${path}`;
+    const stepsByOperation = Map.groupBy(flow.steps, (step) =>
+      operationKey(step.contextRef, step.route.method, step.route.path),
+    );
+    const stepsByRef = Map.groupBy(flow.steps, ({ ref }) => ref);
+    function stepFor(
+      key: string,
+      ref: string | undefined,
+      role: string,
+      body: unknown,
+    ) {
+      const matches = (step: SuiteStep) =>
+        (debug?.roleOverrides?.get(step.ref) ?? step.actingRoleRef) === role &&
+        equalJsonData(bindEvidenceIds(step.inputs, evidenceIds), body);
+      const tagged =
+        ref === undefined
+          ? undefined
+          : stepsByRef
+              .get(ref)
+              ?.find(
+                (step) =>
+                  operationKey(
+                    step.contextRef,
+                    step.route.method,
+                    step.route.path,
+                  ) === key && matches(step),
+              );
+      if (tagged) return tagged;
+      let only: SuiteStep | undefined;
+      for (const step of stepsByOperation.get(key) ?? []) {
+        if (!matches(step)) continue;
+        if (only) return undefined;
+        only = step;
+      }
+      return only;
+    }
+    const handle = (
+      operation: Operation,
       http: HttpContext,
       contextId: string,
-      pathname: string,
-    ) {
-      const route = routesByOperation.get(context.operation.operationId ?? '');
+      request: ContractRequest,
+    ) => {
+      let body: unknown = request.body;
+      if (typeof body === 'string' && body) {
+        try {
+          body = JSON.parse(body);
+        } catch {
+          // Retain the wire text for the schema validator's parse diagnostic.
+        }
+      }
+      // A parsed string can itself look like JSON. Keep its original quoting
+      // for the validator, which also parses string inputs.
+      const errors =
+        backend.validateRequest(
+          typeof body === 'object' ? { ...request, body } : request,
+          operation,
+        ).errors ?? [];
+      const route = routesByOperation.get(operation.operationId ?? '');
       const req = http.req;
       if (!route || route.contextRef !== contextId) return http.notFound();
       // The backend validates the JSON schema but does not reject unsupported
@@ -114,7 +285,6 @@ export async function startContractStubs(
           return false;
         }
       };
-      const errors = context.validation.errors ?? [];
       const hasBody = route.method !== 'GET' && route.method !== 'DELETE';
       if (
         (hasBody && !json()) ||
@@ -133,29 +303,23 @@ export async function startContractStubs(
       const role = req.header('x-evidence-role') ?? '';
       if (route.requiresAuth && !role)
         return problem(http, 401, 'auth.unauthenticated');
-      const body = hasBody ? context.request.requestBody : {};
-      const candidates = flow.steps.filter(
-        (step) =>
-          step.contextRef === contextId &&
-          step.route.method === req.method &&
-          step.route.path === route.path &&
-          (debug?.roleOverrides?.get(step.ref) ?? step.actingRoleRef) ===
-            role &&
-          equalJsonData(bindEvidenceIds(step.inputs, evidenceIds), body),
+      const inputs = hasBody ? body : {};
+      const step = stepFor(
+        operationKey(contextId, req.method, route.path),
+        req.header('x-evidence-step'),
+        role,
+        inputs,
       );
-      const step =
-        candidates.find((s) => s.ref === req.header('x-evidence-step')) ??
-        (candidates.length === 1 ? candidates[0] : undefined);
       const expectedId = step?.assertions['$["id"]'];
       const asOf =
-        req.header('x-evidence-asof') ?? step?.asOf ?? runtime?.clock();
+        req.header('x-evidence-asof') ?? step?.asOf ?? runtime.clock();
       if (typeof asOf !== 'string') return problem(http, 422, 'input.invalid');
       const response = fixtures.run(
         bindEvidenceIds(step?.capabilityResults ?? {}, evidenceIds),
         () =>
-          dispatcher!.handle({
+          dispatcher.handle({
             method: route.method,
-            path: pathname,
+            path: request.path,
             asOf,
             headers: {
               'x-evidence-role': role,
@@ -164,7 +328,7 @@ export async function startContractStubs(
               'if-match': req.header('if-match'),
               'if-none-match': req.header('if-none-match'),
             },
-            body,
+            body: inputs,
             inputError,
             parentInstanceIds: step ? parents(step) : [],
             injectedInstanceId:
@@ -177,8 +341,12 @@ export async function startContractStubs(
         response.status < 300 &&
         response.headers.Location
       ) {
-        const created = runtime?.instances().at(-1);
-        if (created) ids.set(step.ref, created.instanceId);
+        const id = field(response.body, 'id');
+        const instanceId =
+          typeof id === 'string'
+            ? id
+            : runtime.instances(route.entityRef).at(-1)?.instanceId;
+        if (instanceId) ids.set(step.ref, instanceId);
       }
       return response.status === 304 || response.status === 204
         ? new Response(null, {
@@ -190,47 +358,8 @@ export async function startContractStubs(
             response.status as ContentfulStatusCode,
             response.headers,
           );
-    }
-    backend = new OpenAPIBackend({
-      definition: source.document as Document,
-      quick: true,
-      validate: true,
-      ignoreTrailingSlashes: false,
-      ajvOpts: { strict: false, allErrors: true },
-      customizeAjv: (_original, options) =>
-        addFormats.default(new Ajv2020(options)),
-      handlers: {
-        notFound: (_context, http: HttpContext) => http.notFound(),
-        notImplemented: handle,
-        validationFail: handle,
-      },
-    });
-    await backend.init();
-    if (
-      backend.getOperations().length !==
-      source.routes.length + Number(Boolean(source.document.paths['/']?.get))
-    )
-      throw new Error('OpenAPI stub routing is incomplete');
-  }
-  let server: ServerType | undefined;
-  if (backend && source && runtime) {
-    const contract = backend;
-    const scoped = new Map(
-      [...contexts].map((contextId) => [
-        contextId,
-        createHttpDispatcher({
-          document: source.model,
-          runtime,
-          routes: source.routes.filter(
-            (route) => route.contextRef === contextId,
-          ),
-          hypermedia: {
-            links: source.hypermedia,
-            affordances: source.affordances,
-          },
-        }),
-      ]),
-    );
+    };
+    const scoped = new Map<string, typeof dispatcher>();
     app.all('/:contextId/*', async (c) => {
       const contextId = c.req.param('contextId');
       const url = new URL(c.req.url);
@@ -243,45 +372,44 @@ export async function startContractStubs(
         ['GET', 'HEAD'].includes(c.req.method)
       )
         return c.json(source.document);
-      if (
-        pathname === '/' ||
-        !['GET', 'POST', 'PATCH', 'PUT', 'DELETE'].includes(c.req.method) ||
-        !contract.matchOperation({
-          method: c.req.method,
-          path: pathname,
-          headers: c.req.header(),
-        })
-      ) {
+      const method = c.req.method;
+      const headers = c.req.header();
+      const path = pathname + url.search;
+      const operation =
+        pathname !== '/' &&
+        ['GET', 'POST', 'PATCH', 'PUT', 'DELETE'].includes(method) &&
+        match(method, backend.router.normalizePath(pathname));
+      if (!operation) {
+        let dispatcher = scoped.get(contextId);
+        if (!dispatcher) {
+          dispatcher = contract.createDispatcher(runtime, contextId);
+          scoped.set(contextId, dispatcher);
+        }
         // A POST that failed OpenAPI routing must only probe for 404 vs 405.
-        const response = scoped.get(contextId)!.handle({
-          method: ['POST', 'PATCH', 'PUT', 'DELETE'].includes(c.req.method)
+        const response = dispatcher.handle({
+          method: ['POST', 'PATCH', 'PUT', 'DELETE'].includes(method)
             ? 'UNSUPPORTED'
-            : c.req.method,
-          path: pathname + url.search,
-          headers: c.req.header(),
+            : method,
+          path,
+          headers,
         });
         return new Response(
           response.status === 204 ||
           response.status === 304 ||
-          c.req.method === 'HEAD'
+          method === 'HEAD'
             ? null
             : JSON.stringify(response.body),
           response,
         );
       }
-      return contract.handleRequest(
-        {
-          path: pathname + url.search,
-          method: c.req.method,
-          headers: c.req.header(),
-          ...(['POST', 'PUT', 'PATCH'].includes(c.req.method) && {
-            body: await c.req.text(),
-          }),
-        },
-        c,
-        contextId,
-        pathname + url.search,
-      );
+      return handle(operation, c, contextId, {
+        path,
+        method,
+        headers,
+        ...(['POST', 'PUT', 'PATCH'].includes(method) && {
+          body: await c.req.text(),
+        }),
+      });
     });
     server = await new Promise<ServerType>((resolve, reject) => {
       const listener = serve(
@@ -295,6 +423,36 @@ export async function startContractStubs(
     });
   }
   return {
+    recordDomainRead(step: SuiteStep, value: unknown) {
+      const seed = seeds.get(step.ref);
+      if (!runtime || !seed) return;
+      const values = bindEvidenceIds(seed.values, evidenceIds);
+      const instanceId = domainSeedResourceId(seed.ref, values);
+      if (instanceId === ids.get(step.ref) || field(value, 'id') !== instanceId)
+        return;
+
+      // A live aggregate can supply a different ID from the authored seed.
+      const parentRefs = seed.dependsOn.map((ref) => ids.get(ref)!);
+      const existing = runtime.get(instanceId);
+      if (!existing) {
+        runtime.seedDomainFact({
+          instanceId,
+          entityRef: seed.entityRef,
+          parentRefs,
+          values,
+        });
+      } else if (
+        existing.entityRef !== seed.entityRef ||
+        existing.emittedAt !== undefined ||
+        !equalJsonData(existing.values, values) ||
+        !equalJsonData(existing.parentRefs, parentRefs)
+      ) {
+        throw new Error(
+          `Domain preflight ${step.ref} conflicts with instance '${instanceId}'.`,
+        );
+      }
+      ids.set(step.ref, instanceId);
+    },
     recordResource(step: SuiteStep, pathname: string, value: unknown) {
       if (
         !source ||
@@ -333,7 +491,7 @@ export async function startContractStubs(
     },
     address(contextId: string, pathname: string, search: string) {
       const address = server?.address() as AddressInfo | undefined;
-      if (!address || !contexts.has(contextId))
+      if (!address || !contract?.contexts.has(contextId))
         throw new Error(`Missing HTTP stub for ${contextId}`);
       return new URL(
         `http://127.0.0.1:${address.port}/${contextId}${pathname}${search}`,

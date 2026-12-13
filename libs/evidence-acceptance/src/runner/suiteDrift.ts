@@ -4,9 +4,8 @@ import prismRouter from '@stoplight/prism-http/dist/router/index.js';
 import type { SuiteProjection, SuiteStep } from '@evidence/acceptance-compiler';
 import {
   inspectResponseDrift,
+  loadManifestResponses,
   loadResponseOperations,
-  responseSchemaDocument,
-  type ContractOperation,
   type DriftIssue,
 } from './driftInspector.js';
 
@@ -18,33 +17,35 @@ export async function createSuiteDrift(
   document?: object,
 ) {
   const operations = document && (await loadResponseOperations(document));
-  const mediaType = HAL_MEDIA_TYPE;
-  const fallbacks = new Map<string, Promise<ContractOperation[]>>();
-  for (const flow of projection.flows) {
-    for (const step of flow.steps) {
-      const ref = step.responseSchemaRef;
-      if (!ref || operations) continue;
-      const schema = projection.responseSchemas?.[ref];
-      if (!schema) throw new Error(`Unknown response schema '${ref}'`);
-      for (const status of new Set([step.status, 200])) {
-        const key = JSON.stringify([ref, status]);
-        if (!fallbacks.has(key))
-          fallbacks.set(
-            key,
-            loadResponseOperations(
-              responseSchemaDocument(schema, status, mediaType),
-            ),
-          );
+  const reads = Map.groupBy(
+    operations ? operations.filter(({ method }) => method === 'get') : [],
+    ({ path }) => path.split('/').length,
+  );
+  const routes = Map.groupBy(
+    operations || [],
+    ({ method, path }) => `${method} ${path}`,
+  );
+  const statusesBySchema = new Map<string, Set<number>>();
+  if (!operations) {
+    for (const flow of projection.flows) {
+      for (const { responseSchemaRef: ref, status } of flow.steps) {
+        if (!ref) continue;
+        let statuses = statusesBySchema.get(ref);
+        if (!statuses) statusesBySchema.set(ref, (statuses = new Set([200])));
+        statuses.add(status);
       }
     }
   }
-  const compiled = new Map(
-    await Promise.all(
-      [...fallbacks].map(
-        async ([key, operation]) => [key, (await operation)[0]!] as const,
-      ),
-    ),
-  );
+  const compiled = operations
+    ? undefined
+    : await loadManifestResponses(
+        [...statusesBySchema].map(([ref, statuses]) => {
+          const schema = projection.responseSchemas?.[ref];
+          if (!schema) throw new Error(`Unknown response schema '${ref}'`);
+          return { ref, schema, statuses };
+        }),
+        HAL_MEDIA_TYPE,
+      );
   return (
     step: SuiteStep,
     response: IHttpResponse,
@@ -60,20 +61,20 @@ export async function createSuiteDrift(
       response.statusCode === 405
     )
       return [];
-    let operation = compiled.get(
-      JSON.stringify([step.responseSchemaRef, expectedStatus]),
-    );
+    let operation = compiled
+      ?.get(step.responseSchemaRef ?? '')
+      ?.get(expectedStatus);
     if (operations) {
       if (!read)
-        operation = operations.find(
-          (op) =>
-            op.method === step.route.method.toLowerCase() &&
-            op.path === step.route.path &&
-            (!step.route.operationId || step.route.operationId === op.iid),
-        );
+        operation = routes
+          .get(`${step.route.method.toLowerCase()} ${step.route.path}`)
+          ?.find(
+            (op) =>
+              !step.route.operationId || step.route.operationId === op.iid,
+          );
       else {
         const matched = route({
-          resources: operations,
+          resources: reads.get(pathname.split('/').length) ?? [],
           input: { method: 'get', url: { path: pathname } },
         });
         if (matched._tag === 'Right') operation = matched.right;

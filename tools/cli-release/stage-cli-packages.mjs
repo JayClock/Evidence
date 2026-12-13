@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { isBuiltin } from 'node:module';
+import { createRequire, isBuiltin } from 'node:module';
 import {
   chmod,
   copyFile,
@@ -47,32 +47,36 @@ const manifest = (dir, fields) =>
     path.join(dir, 'package.json'),
     JSON.stringify({ ...metadata, ...fields }, null, 2) + '\n',
   );
-const acceptance = 'libs/evidence-acceptance';
 const dependencies = await runtimeDependencies();
+const prismManifest = '@stoplight/prism-http/package.json';
+const { dependencies: prismDependencies } = await readJson(
+  createRequire(import.meta.url).resolve(prismManifest),
+);
 await rm(stageDir, { recursive: true, force: true });
 await mkdir(tarballDir, { recursive: true });
 const { metafile } = await build({
   absWorkingDir: root,
-  entryPoints: {
-    cli: 'apps/cli/src/cli.ts',
-    specEntry: `${acceptance}/src/runner/playwright/specEntry.ts`,
-  },
+  entryPoints: ['apps/cli/src/cli.ts'],
   outdir: dist,
   bundle: true,
-  splitting: true,
-  // import.meta.url in Playwright's configBuilder and the router must resolve
-  // relative to dist/, not dist/chunks/, when either lands in a shared chunk.
-  chunkNames: '[name]-[hash]',
   format: 'esm',
   platform: 'node',
   target: 'node22',
   conditions: ['@evidence/source'],
+  banner: {
+    js: `import { createRequire as createRuntimeRequire } from 'node:module';
+const require = createRuntimeRequire(createRuntimeRequire(import.meta.url).resolve(${JSON.stringify(prismManifest)}));`,
+  },
   metafile: true,
   plugins: [
     {
       name: 'external-npm-packages',
       setup(builder) {
         builder.onResolve({ filter: /^[\w@]/ }, ({ path: specifier, kind }) => {
+          // npm receives upstream Prism. Embed the patched validator's own
+          // modules and load its dependencies from the installed Prism tree.
+          if (specifier === '@stoplight/prism-http/dist/validator/index.js')
+            return;
           if (kind !== 'entry-point' && !specifier.startsWith('@evidence/'))
             return { path: specifier, external: true };
         });
@@ -83,7 +87,14 @@ const { metafile } = await build({
 for (const output of Object.values(metafile.outputs)) {
   for (const reference of output.imports.filter(({ external }) => external)) {
     const name = packageName(reference.path);
-    if (!isBuiltin(reference.path) && !Object.hasOwn(dependencies, name))
+    if (
+      !isBuiltin(reference.path) &&
+      !Object.hasOwn(dependencies, name) &&
+      !(
+        reference.kind === 'require-call' &&
+        Object.hasOwn(prismDependencies, name)
+      )
+    )
       throw new Error(`Unexpected external import: ${reference.path}`);
   }
 }
@@ -198,8 +209,6 @@ async function runtimeDependencies() {
     }
   }
   visit(await readJson(path.join(root, 'apps/cli/package.json')));
-  // specEntry is a release entry point regardless of what the router imports.
-  visit(manifests.get('@evidence/acceptance'));
   return Object.fromEntries(
     [...external.keys()].sort().map((name) => [name, external.get(name).range]),
   );

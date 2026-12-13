@@ -12,12 +12,13 @@ import { modelDailyDeadlines } from '../../tests/support/dailyDeadlines.js';
 import { fixtureExecution } from '../../tests/support/renderRunnerFixture.js';
 
 describe('chain session', () => {
-  it.each([0, 1])(
+  it.each([0, 1, 2, 3])(
     'only starts the compiled prefix of %i steps',
     async (count) => {
       const model = createAcceptanceModel();
       const story = model.stories[0]!;
-      delete story.steps[count]!.asOf;
+      const gap = story.steps[count];
+      if (gap) delete gap.asOf;
       const delivery = buildDelivery(model);
       const { routes, openapi } = delivery;
       const projection = projectAcceptanceTests(
@@ -52,9 +53,16 @@ describe('chain session', () => {
       }
       const running = await session;
       try {
-        expect(running.snapshot().steps.map(({ ref }) => ref)).toEqual([
-          `${story.id}#${story.steps[0]!.id}`,
-        ]);
+        const refs = running.snapshot().steps.map(({ ref }) => ref);
+        const authored = story.steps.map(({ id }) => `${story.id}#${id}`);
+        expect(refs.filter((ref) => authored.includes(ref))).toEqual(
+          authored.slice(0, count),
+        );
+        expect(refs).toEqual(
+          projection.flows
+            .find(({ id, origin }) => id === story.id && origin === 'authored')!
+            .steps.map(({ ref }) => ref),
+        );
       } finally {
         await running.close();
       }
@@ -145,71 +153,83 @@ describe('chain session', () => {
   });
 });
 
-it('discovers signing as the inquirer and continues from the canonical order in a stub chain', async () => {
-  const { document: model } = await readModelDirectory(
-    fileURLToPath(
-      new URL(
-        '../../../../examples/commodity-rfp/.evidence/model',
-        import.meta.url,
+it.each([false, true])(
+  'discovers signing in the resource owner context with reversed routes: %s',
+  async (reverse) => {
+    const { document: model } = await readModelDirectory(
+      fileURLToPath(
+        new URL(
+          '../../../../examples/commodity-rfp/.evidence/model',
+          import.meta.url,
+        ),
       ),
-    ),
-  );
-  const delivery = buildDelivery(model);
-  const { routes, openapi } = delivery;
-  const projection = projectAcceptanceTests(model, routes, undefined, openapi, {
-    delivery,
-  });
-  const flow = projection.flows.find(
-    ({ id }) => id === 'order-from-quotation',
-  )!;
-  const writes = flow.steps.filter(({ route }) => route.method === 'POST');
-  expect(writes.map(({ ref }) => ref.split('#')[1])).toEqual([
-    'inquire',
-    'quote',
-    'sign',
-    'bill',
-    'pay',
-    'ship',
-    'deliver',
-    'invoice',
-    'issued',
-  ]);
-  const [, quote, sign, bill] = writes;
-  expect(sign!.navigation).toEqual({
-    kind: 'follow-hal',
-    fromStepRef: `${sign!.ref}#discover`,
-    rel: 'ev:sign-commodity-order',
-  });
-  expect(
-    flow.steps.find(({ ref }) => ref === `${sign!.ref}#discover`),
-  ).toMatchObject({
-    navigation: { kind: 'follow-location', fromStepRef: quote!.ref },
-    actingRoleRef: sign!.actingRoleRef,
-  });
-  expect(sign!.contextRef).toBe(quote!.contextRef);
-  expect(sign!.contextRef).not.toBe(bill!.contextRef);
-  const session = await startChainSession(
-    projection,
-    {
-      ...delivery,
+    );
+    const delivery = buildDelivery(model);
+    const { routes, openapi } = delivery;
+    const projection = projectAcceptanceTests(
       model,
-      document: openapi,
-      contextIds: [...new Set(routes.map(({ contextRef }) => contextRef))],
-    },
-    flow.id,
-    { mode: 'stub' },
-    new AbortController().signal,
-  );
-  try {
-    for (const [index, step] of flow.steps.entries()) {
-      expect(session.snapshot().steps[index]?.url, step.ref).toBeDefined();
-      const { receipt } = await session.invoke({ stepRef: step.ref });
-      expect(receipt, JSON.stringify(receipt)).toMatchObject({ passed: true });
+      routes,
+      undefined,
+      openapi,
+      {
+        delivery,
+      },
+    );
+    const flow = projection.flows.find(
+      ({ id }) => id === 'order-from-quotation',
+    )!;
+    const writes = flow.steps.filter(({ route }) => route.method === 'POST');
+    expect(writes.map(({ ref }) => ref.split('#')[1])).toEqual([
+      'inquire',
+      'quote',
+      'sign',
+      'bill',
+      'pay',
+      'ship',
+      'deliver',
+      'invoice',
+      'issued',
+    ]);
+    const [, quote, sign, bill] = writes;
+    expect(sign!.navigation).toEqual({
+      kind: 'follow-hal',
+      fromStepRef: `${sign!.ref}#discover`,
+      rel: 'ev:sign-commodity-order',
+    });
+    expect(
+      flow.steps.find(({ ref }) => ref === `${sign!.ref}#discover`),
+    ).toMatchObject({
+      navigation: { kind: 'follow-location', fromStepRef: quote!.ref },
+      actingRoleRef: sign!.actingRoleRef,
+    });
+    expect(sign!.contextRef).toBe(quote!.contextRef);
+    expect(sign!.contextRef).not.toBe(bill!.contextRef);
+    const session = await startChainSession(
+      projection,
+      {
+        ...delivery,
+        model,
+        document: openapi,
+        routes: reverse ? [...routes].reverse() : routes,
+        contextIds: [...new Set(routes.map(({ contextRef }) => contextRef))],
+      },
+      flow.id,
+      { mode: 'stub' },
+      new AbortController().signal,
+    );
+    try {
+      for (const [index, step] of flow.steps.entries()) {
+        expect(session.snapshot().steps[index]?.url, step.ref).toBeDefined();
+        const { receipt } = await session.invoke({ stepRef: step.ref });
+        expect(receipt, JSON.stringify(receipt)).toMatchObject({
+          passed: true,
+        });
+      }
+    } finally {
+      await session.close();
     }
-  } finally {
-    await session.close();
-  }
-});
+  },
+);
 
 it('discovers a revised proposal from the same RFP once the first proposal passes', async () => {
   const { document: model } = await readModelDirectory(
@@ -266,6 +286,11 @@ it('discovers a revised proposal from the same RFP once the first proposal passe
     );
     expect(afterBrief.steps[2]?.url).toBeDefined();
     expect(afterBrief.steps[3]?.url).toBeUndefined();
+    // Regression for c229e253f. Link discovery follows successful dependencies.
+    for (const step of [first, rediscovery, revised])
+      await expect(session.invoke({ stepRef: step!.ref })).rejects.toThrow(
+        'Step has no valid upstream navigation.',
+      );
     expect(
       (await session.invoke({ stepRef: discovery!.ref })).receipt.passed,
     ).toBe(true);
@@ -283,6 +308,9 @@ it('discovers a revised proposal from the same RFP once the first proposal passe
           )._links.self.href,
           briefReceipt.url,
         ).href,
+    );
+    await expect(session.invoke({ stepRef: revised!.ref })).rejects.toThrow(
+      'Step has no valid upstream navigation.',
     );
     expect(
       (await session.invoke({ stepRef: rediscovery!.ref })).receipt.passed,
@@ -307,72 +335,99 @@ it('discovers a revised proposal from the same RFP once the first proposal passe
   }
 });
 
-it('closes the replacement stub when a session is stopped during reset', async () => {
-  const model = createAcceptanceModel();
-  modelDailyDeadlines(model);
-  const delivery = buildDelivery(model);
-  const { routes, openapi } = delivery;
-  const projection = projectAcceptanceTests(model, routes, undefined, openapi, {
-    delivery,
-  });
-  const flow = projection.flows.find(({ origin }) => origin === 'authored')!;
-  const abort = new AbortController();
-  const { promise: retiring, resolve: notifyRetiring } =
-    Promise.withResolvers<void>();
-  const { promise: resume, resolve: finishRetiring } =
-    Promise.withResolvers<void>();
-  const start = stubServer.startContractStubs;
-  const closedReplacement = vi.fn();
-  const spy = vi
-    .spyOn(stubServer, 'startContractStubs')
-    .mockImplementationOnce(async (...args) => {
-      const stub = await start(...args);
-      return {
-        ...stub,
-        async close() {
-          notifyRetiring();
-          await resume;
-          await stub.close();
-        },
-      };
-    })
-    .mockImplementationOnce(async (...args) => {
-      const stub = await start(...args);
-      return {
-        ...stub,
-        async close() {
-          await stub.close();
-          closedReplacement();
-        },
-      };
-    });
-  try {
-    const session = await startChainSession(
-      projection,
+it.each([
+  ['opening replacement', true],
+  ['retiring old stub', true],
+  ['opening replacement', false],
+  ['retiring old stub', false],
+] as const)(
+  'closes both stubs when stopped while %s (external abort: %s)',
+  async (phase, abortExternally) => {
+    const model = createAcceptanceModel();
+    modelDailyDeadlines(model);
+    const delivery = buildDelivery(model);
+    const { routes, openapi } = delivery;
+    const projection = projectAcceptanceTests(
+      model,
+      routes,
+      undefined,
+      openapi,
       {
-        ...delivery,
-        model,
-        document: openapi,
-        contextIds: [...new Set(routes.map(({ contextRef }) => contextRef))],
+        delivery,
       },
-      flow.id,
-      { mode: 'stub' },
-      abort.signal,
     );
-    const reset = expect(session.reset()).rejects.toThrow(/abort/i);
+    const flow = projection.flows.find(({ origin }) => origin === 'authored')!;
+    const abort = new AbortController();
+    const { promise: paused, resolve: notifyPaused } =
+      Promise.withResolvers<void>();
+    const { promise: resume, resolve: finishPhase } =
+      Promise.withResolvers<void>();
+    const pause = async () => {
+      notifyPaused();
+      await resume;
+    };
+    const start = stubServer.startContractStubs;
+    const closedOriginal = vi.fn();
+    const closedReplacement = vi.fn();
+    let cleanupReplacement: (() => Promise<void>) | undefined;
+    const spy = vi
+      .spyOn(stubServer, 'startContractStubs')
+      .mockImplementationOnce(async (...args) => {
+        const stub = await start(...args);
+        return {
+          ...stub,
+          async close() {
+            if (phase === 'retiring old stub') await pause();
+            await stub.close();
+            closedOriginal();
+          },
+        };
+      })
+      .mockImplementationOnce(async (...args) => {
+        const stub = await start(...args);
+        cleanupReplacement = stub.close;
+        if (phase === 'opening replacement') await pause();
+        return {
+          ...stub,
+          async close() {
+            await stub.close();
+            closedReplacement();
+          },
+        };
+      });
     try {
-      await retiring;
-      abort.abort();
-      await session.close();
+      const session = await startChainSession(
+        projection,
+        {
+          ...delivery,
+          model,
+          document: openapi,
+          contextIds: [...new Set(routes.map(({ contextRef }) => contextRef))],
+        },
+        flow.id,
+        { mode: 'stub' },
+        abort.signal,
+      );
+      const reset = expect(session.reset()).rejects.toThrow(/abort/i);
+      try {
+        await paused;
+        if (abortExternally) abort.abort();
+        await session.close();
+        expect(closedReplacement).toHaveBeenCalledTimes(
+          phase === 'retiring old stub' ? 1 : 0,
+        );
+      } finally {
+        finishPhase();
+        await reset;
+      }
+      expect(closedOriginal).toHaveBeenCalledOnce();
       expect(closedReplacement).toHaveBeenCalledOnce();
     } finally {
-      finishRetiring();
-      await reset;
+      spy.mockRestore();
+      await cleanupReplacement?.();
     }
-  } finally {
-    spy.mockRestore();
-  }
-});
+  },
+);
 
 it('keeps a 202 receipt and discovers the delegated callback', async () => {
   const model = createAcceptanceModel();
@@ -448,100 +503,113 @@ it('keeps a 202 receipt and discovers the delegated callback', async () => {
   }
 });
 
-it('uses an explicitly mapped context backend but keeps an out-of-origin affordance locked', async () => {
-  const model = createAcceptanceModel();
-  modelDailyDeadlines(model);
-  const delivery = buildDelivery(model, {
-    selectedOptionalRouteIds: buildDeliveryRoutes(model).map(({ id }) => id),
-  });
-  const { routes, openapi } = delivery;
-  const projection = projectAcceptanceTests(model, routes, undefined, openapi, {
-    delivery,
-    execution: fixtureExecution,
-  });
-  const flow = projection.flows.find(({ origin }) => origin === 'authored')!;
-  const context = flow.steps[0]!.contextRef;
-  const calls: string[] = [];
-  const server = createServer((request, response) => {
-    calls.push(`${request.method} ${request.url}`);
-    const reading = request.method === 'GET';
-    response.writeHead(reading ? 200 : 201, {
-      'content-type': 'application/hal+json',
-      ...(reading
-        ? {
-            'cache-control': 'private, no-cache',
-            vary: 'authorization, accept, x-evidence-role',
-            etag: 'W/"contract"',
-          }
-        : { location: '/agreements/agr-remote' }),
+it.each(['', '/gateway', '/services/contracts'])(
+  'routes to a mapped backend at prefix %j and leaves an out-of-origin affordance locked',
+  async (prefix) => {
+    const model = createAcceptanceModel();
+    modelDailyDeadlines(model);
+    const delivery = buildDelivery(model, {
+      selectedOptionalRouteIds: buildDeliveryRoutes(model).map(({ id }) => id),
     });
-    response.end(
-      JSON.stringify({
-        id: 'agr-remote',
-        signed_at: flow.steps[0]!.asOf,
-        _links: {
-          curies: [
-            {
-              name: 'ev',
-              href: 'https://evidence.local/rels/{rel}',
-              templated: true,
-            },
-          ],
-          self: { href: '/agreements/agr-remote' },
-          collection: { href: '/agreements' },
-          'ev:child-payments': { href: '/agreements/agr-remote/payments' },
-          ...(reading && {
-            'ev:request-payment': {
-              href: 'http://127.0.0.1:1/agreements/agr-remote/payments',
-            },
-          }),
-        },
-      }),
-    );
-  });
-  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
-  const backend = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
-  const signal = new AbortController();
-  try {
-    const session = await startChainSession(
-      projection,
-      { ...delivery, model, document: openapi, contextIds: [context] },
-      flow.id,
+    const { routes, openapi } = delivery;
+    const projection = projectAcceptanceTests(
+      model,
+      routes,
+      undefined,
+      openapi,
       {
-        mode: 'backend',
-        baseUrl: 'http://unused.evidence.invalid',
-        stubMap: { [context]: backend },
+        delivery,
+        execution: fixtureExecution,
       },
-      signal.signal,
     );
-    try {
-      const [entry, discovery, next] = session.snapshot().steps;
-      expect(entry?.url).toBe(`${backend}/agreements`);
-      const { receipt, snapshot } = await session.invoke({
-        stepRef: entry!.ref,
+    const flow = projection.flows.find(({ origin }) => origin === 'authored')!;
+    const context = flow.steps[0]!.contextRef;
+    const calls: string[] = [];
+    const server = createServer((request, response) => {
+      calls.push(`${request.method} ${request.url}`);
+      const reading = request.method === 'GET';
+      response.writeHead(reading ? 200 : 201, {
+        'content-type': 'application/hal+json',
+        ...(reading
+          ? {
+              'cache-control': 'private, no-cache',
+              vary: 'authorization, accept, x-evidence-role',
+              etag: 'W/"contract"',
+            }
+          : { location: `${prefix}/agreements/agr-remote` }),
       });
-      expect(receipt, JSON.stringify(receipt)).toMatchObject({
-        status: 201,
-        passed: true,
-      });
-      expect(snapshot.steps[1]?.url).toBe(`${backend}/agreements/agr-remote`);
-      const observed = (await session.invoke({ stepRef: discovery!.ref }))
-        .receipt;
-      expect(observed.passed, JSON.stringify(observed)).toBe(true);
-      await expect(session.invoke({ stepRef: next!.ref })).rejects.toThrow(
-        'navigation',
+      response.end(
+        JSON.stringify({
+          id: 'agr-remote',
+          signed_at: flow.steps[0]!.asOf,
+          _links: {
+            curies: [
+              {
+                name: 'ev',
+                href: 'https://evidence.local/rels/{rel}',
+                templated: true,
+              },
+            ],
+            self: { href: `${prefix}/agreements/agr-remote` },
+            collection: { href: `${prefix}/agreements` },
+            'ev:child-payments': {
+              href: `${prefix}/agreements/agr-remote/payments`,
+            },
+            ...(reading && {
+              'ev:request-payment': {
+                href: 'http://127.0.0.1:1/agreements/agr-remote/payments',
+              },
+            }),
+          },
+        }),
       );
-      expect(calls[0]).toBe('POST /agreements');
-      expect([...new Set(calls.slice(1))]).toEqual([
-        'GET /agreements/agr-remote',
-      ]);
-    } finally {
-      await session.close();
-    }
-  } finally {
-    signal.abort();
-    await new Promise<void>((resolve, reject) =>
-      server.close((error) => (error ? reject(error) : resolve())),
+    });
+    await new Promise<void>((resolve) =>
+      server.listen(0, '127.0.0.1', resolve),
     );
-  }
-});
+    const backend = `http://127.0.0.1:${(server.address() as AddressInfo).port}${prefix}`;
+    const signal = new AbortController();
+    try {
+      const session = await startChainSession(
+        projection,
+        { ...delivery, model, document: openapi, contextIds: [context] },
+        flow.id,
+        {
+          mode: 'backend',
+          baseUrl: 'http://unused.evidence.invalid',
+          stubMap: { [context]: backend },
+        },
+        signal.signal,
+      );
+      try {
+        const [entry, discovery, next] = session.snapshot().steps;
+        expect(entry?.url).toBe(`${backend}/agreements`);
+        const { receipt, snapshot } = await session.invoke({
+          stepRef: entry!.ref,
+        });
+        expect(receipt, JSON.stringify(receipt)).toMatchObject({
+          status: 201,
+          passed: true,
+        });
+        expect(snapshot.steps[1]?.url).toBe(`${backend}/agreements/agr-remote`);
+        const observed = (await session.invoke({ stepRef: discovery!.ref }))
+          .receipt;
+        expect(observed.passed, JSON.stringify(observed)).toBe(true);
+        await expect(session.invoke({ stepRef: next!.ref })).rejects.toThrow(
+          'navigation',
+        );
+        expect(calls[0]).toBe(`POST ${prefix}/agreements`);
+        expect([...new Set(calls.slice(1))]).toEqual([
+          `GET ${prefix}/agreements/agr-remote`,
+        ]);
+      } finally {
+        await session.close();
+      }
+    } finally {
+      signal.abort();
+      await new Promise<void>((resolve, reject) =>
+        server.close((error) => (error ? reject(error) : resolve())),
+      );
+    }
+  },
+);

@@ -22,7 +22,8 @@ import {
 } from '@evidence/acceptance-compiler';
 import type { DriftIssue } from '../driftInspector.js';
 import type { SuiteDrift } from '../suiteDrift.js';
-import { followHal, parseNavigation, webUrl } from '../httpNavigation.js';
+import { followHal, parseNavigation } from '../httpNavigation.js';
+import { webUrl } from '../webUrl.js';
 import type { AssertionResult, StepExecutionResult } from '../index.js';
 import type { startContractStubs } from '../stubs/stubServer.js';
 import { bindEvidenceIds } from '../../suite/evidenceIds.js';
@@ -51,7 +52,7 @@ interface HttpResponse {
   headers: Headers;
   body: unknown;
   invalidJson: boolean;
-  navigation: Awaited<ReturnType<typeof parseNavigation>>;
+  navigation: ReturnType<typeof parseNavigation>;
 }
 
 function expectations(assertions: AssertionResult[]) {
@@ -96,18 +97,44 @@ export function createFlowExecutor(
       ),
     ),
   );
-  const capturedByStep = new Map<string, Record<string, unknown>>();
+  const capturedByStep = new Map<
+    string,
+    { order: number; values: Record<string, unknown> }
+  >();
+  let captureOrder = 0;
   const succeeded = new Set<string>();
-  const captures = () =>
-    new Map([
-      ...seeds,
-      ...[...capturedByStep.values()].flatMap(Object.entries),
-    ]);
+  let seedRefs: Set<string> | undefined;
+  let stepsByRef: Map<string, SuiteStep> | undefined;
+  const stepOf = (ref: string) => {
+    if (!stepsByRef) {
+      stepsByRef = new Map();
+      for (const step of flow.steps)
+        if (!stepsByRef.has(step.ref)) stepsByRef.set(step.ref, step);
+    }
+    return stepsByRef.get(ref);
+  };
+  const captureSources = new Map<string, Set<string>>();
+  const discoveryDependents = new Map<string, SuiteStep[]>();
   const results = new Map<
     string,
     { request: SuiteStep; result: AsyncPollResult }[]
   >();
   for (const step of flow.steps) {
+    for (const name of Object.keys(step.captures)) {
+      const refs = captureSources.get(name) ?? new Set<string>();
+      refs.add(step.ref);
+      captureSources.set(name, refs);
+    }
+    if (options.interactive && step.navigation.kind === 'follow-hal') {
+      for (const ref of new Set([
+        step.navigation.fromStepRef,
+        ...step.dependencies,
+      ])) {
+        const entries = discoveryDependents.get(ref) ?? [];
+        entries.push(step);
+        discoveryDependents.set(ref, entries);
+      }
+    }
     for (const result of step.asyncPoll?.results ?? []) {
       const entries = results.get(result.afterStepRef) ?? [];
       entries.push({ request: step, result });
@@ -115,13 +142,30 @@ export function createFlowExecutor(
     }
   }
   function variables(parameters: Record<string, string>) {
-    const values = captures();
-    return new Map([
-      ...values,
-      ...Object.entries(parameters).map(
-        ([key, capture]) => [key, values.get(capture)] as const,
-      ),
-    ]);
+    return {
+      get(name: string) {
+        const capture = Object.prototype.propertyIsEnumerable.call(
+          parameters,
+          name,
+        )
+          ? parameters[name]!
+          : name;
+        let value = seeds.get(capture);
+        let order = -1;
+        for (const ref of captureSources.get(capture) ?? []) {
+          const observed = capturedByStep.get(ref);
+          if (
+            observed &&
+            observed.order > order &&
+            Object.hasOwn(observed.values, capture)
+          ) {
+            order = observed.order;
+            value = observed.values[capture];
+          }
+        }
+        return value;
+      },
+    };
   }
   function navigate(step: SuiteStep): URL {
     const { navigation } = step;
@@ -285,7 +329,7 @@ export function createFlowExecutor(
       headers,
       body,
       invalidJson,
-      navigation: await parseNavigation(body, address),
+      navigation: parseNavigation(body),
     };
   }
 
@@ -526,8 +570,10 @@ export function createFlowExecutor(
     return step.dependencies.every(
       (ref) =>
         succeeded.has(ref) ||
-        (!flow.steps.some((step) => step.ref === ref) &&
-          flow.domainSeeds.some((seed) => seed.ref === ref)),
+        (!stepOf(ref) &&
+          (seedRefs ??= new Set(flow.domainSeeds.map(({ ref }) => ref))).has(
+            ref,
+          )),
     );
   }
 
@@ -719,6 +765,8 @@ export function createFlowExecutor(
           );
         if (canContinue()) {
           responses.set(step.ref, response);
+          if (step.stepKind === 'domain_read' && status === 200)
+            stubs.recordDomainRead(step, response.body);
           if (response.headers.has('location')) {
             stubs.recordResource(
               step,
@@ -726,15 +774,15 @@ export function createFlowExecutor(
               response.body,
             );
           }
-          capturedByStep.set(
-            step.ref,
-            Object.fromEntries(
+          capturedByStep.set(step.ref, {
+            order: capturedByStep.get(step.ref)?.order ?? captureOrder++,
+            values: Object.fromEntries(
               Object.entries(step.captures).map(([name, path]) => [
                 name,
                 readResponsePath(response.body, path),
               ]),
             ),
-          );
+          });
           if (step.asyncPoll)
             await poll(
               step,
@@ -765,51 +813,45 @@ export function createFlowExecutor(
     const passed = !skipped && !failureDetails && canContinue();
     if (passed) {
       succeeded.add(step.ref);
-      if (options.interactive) {
-        for (const next of flow.steps) {
-          const { navigation } = next;
-          if (
-            navigation.kind !== 'follow-hal' ||
-            (navigation.fromStepRef !== step.ref &&
-              !next.dependencies.includes(step.ref)) ||
-            !dependenciesPassed(next) ||
-            address(next)
-          )
-            continue;
-          // The last dependency to pass need not be the link source. Read
-          // the original source's Location when the dependent step is ready.
-          const upstream = responses.get(navigation.fromStepRef);
-          if (!upstream?.headers.has('location')) continue;
-          const source = flow.steps.find(
-            ({ ref }) => ref === navigation.fromStepRef,
-          );
-          if (!source) continue;
-          const reader = options.discoveryRead?.(source);
-          for (const role of new Set([
-            next.actingRoleRef,
-            ...(reader?.roles ?? []),
-          ])) {
-            if (options.signal?.aborted) break;
-            try {
-              const resource = await send(
-                {
-                  ...source,
-                  contextRef: reader?.contextRef ?? next.contextRef,
-                  actingRoleRef: role,
-                  omitAuth: undefined,
-                },
-                locationOf(upstream),
-                { read: true, clock: next.asOf },
-              );
-              if (resource.status === 200 && !resource.invalidJson) {
-                discovered.set(next.ref, resource);
-                if (allowedAddress(navigate(next), next)) break;
-              }
-            } catch {
-              // Missing or forbidden discovery leaves the downstream step locked.
+      for (const next of discoveryDependents.get(step.ref) ?? []) {
+        const { navigation } = next;
+        if (
+          navigation.kind !== 'follow-hal' ||
+          !dependenciesPassed(next) ||
+          address(next)
+        )
+          continue;
+        // The last dependency to pass need not be the link source. Read
+        // the original source's Location when the dependent step is ready.
+        const upstream = responses.get(navigation.fromStepRef);
+        if (!upstream?.headers.has('location')) continue;
+        const source = stepOf(navigation.fromStepRef);
+        if (!source) continue;
+        const reader = options.discoveryRead?.(source);
+        for (const role of new Set([
+          next.actingRoleRef,
+          ...(reader?.roles ?? []),
+        ])) {
+          if (options.signal?.aborted) break;
+          try {
+            const resource = await send(
+              {
+                ...source,
+                contextRef: reader?.contextRef ?? next.contextRef,
+                actingRoleRef: role,
+                omitAuth: undefined,
+              },
+              locationOf(upstream),
+              { read: true, clock: next.asOf },
+            );
+            if (resource.status === 200 && !resource.invalidJson) {
+              discovered.set(next.ref, resource);
+              if (allowedAddress(navigate(next), next)) break;
             }
-            discovered.delete(next.ref);
+          } catch {
+            // Missing or forbidden discovery leaves the downstream step locked.
           }
+          discovered.delete(next.ref);
         }
       }
     } else invalidate([step.ref]);
@@ -831,7 +873,7 @@ export function createFlowExecutor(
       ...(failureDetails && { failureDetails }),
       ...(drift.length && { driftIssues: drift }),
       body: observed?.body,
-      captures: capturedByStep.get(step.ref) ?? {},
+      captures: capturedByStep.get(step.ref)?.values ?? {},
       navigation: observed?.navigation.listNavigation() ?? [],
     };
   }
@@ -842,7 +884,7 @@ export function createFlowExecutor(
       responses.delete(ref);
       if (ref !== refs[0]) discovered.delete(ref);
       capturedByStep.delete(ref);
-      const identity = flow.steps.find((step) => step.ref === ref)?.generatedId;
+      const identity = stepOf(ref)?.generatedId;
       if (identity) evidenceIds.delete(identity);
     }
   }
@@ -857,9 +899,19 @@ export async function executeFlow(
   evidenceIds: Map<string, string>,
   createIsolatedRequest: () => Promise<APIRequestContext>,
 ): Promise<StepExecutionResult[]> {
+  const { signal } = options;
   const transport: HttpTransport = async (url, { isolated, body, ...init }) => {
+    signal?.throwIfAborted();
     const context = isolated ? await createIsolatedRequest() : request;
+    let cancelled: Promise<void> | undefined;
+    const abort = () => {
+      cancelled = context
+        .dispose({ reason: 'Acceptance run stopped' })
+        .catch(() => undefined);
+    };
+    signal?.addEventListener('abort', abort, { once: true });
     try {
+      signal?.throwIfAborted();
       const response = await context.fetch(url.href, {
         ...init,
         data: body,
@@ -878,7 +930,9 @@ export async function executeFlow(
         await response.dispose();
       }
     } finally {
-      if (isolated) await context.dispose();
+      signal?.removeEventListener('abort', abort);
+      if (cancelled) await cancelled;
+      else if (isolated) await context.dispose();
     }
   };
   const executor = createFlowExecutor(
@@ -891,6 +945,7 @@ export async function executeFlow(
   const steps: StepExecutionResult[] = [];
   let failedStep: string | undefined;
   for (const [index, step] of flow.steps.entries()) {
+    signal?.throwIfAborted();
     const {
       body: _body,
       captures: _captures,

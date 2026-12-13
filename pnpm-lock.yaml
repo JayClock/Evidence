@@ -166,6 +166,7 @@ overrides:
   libavoid-js: https://codeload.github.com/Aksem/libavoid-js/tar.gz/ffbcb73f25c3dedb9f0b4c2c2f26fd96d4c48b74
 
 patchedDependencies:
+  '@stoplight/prism-http@5.16.0': 972830bc866ef20eaf17032e9c82df807e3185b5266c5277aece16c12ca81894
   chokidar@4.0.3: edc49398e6fd1f6ca92d67dc922d491841c9e2227ad2e8fb13be1af59e87b4e8
   graphology@0.26.0: 7374b1daa31c83af7142f0050cd2261a09ebf691eed952e48d89acae5e442875
 
@@ -1018,7 +1019,7 @@ importers:
         version: 5.16.0
       '@stoplight/prism-http':
         specifier: 5.16.0
-        version: 5.16.0(encoding@0.1.14)(supports-color@10.2.2)
+        version: 5.16.0(patch_hash=972830bc866ef20eaf17032e9c82df807e3185b5266c5277aece16c12ca81894)(encoding@0.1.14)(supports-color@10.2.2)
       '@usebruno/lang':
         specifier: 0.41.0
         version: 0.41.0
@@ -17878,7 +17879,7 @@ snapshots:
       pino: 6.14.0
       tslib: 2.9.1
 
-  '@stoplight/prism-http@5.16.0(encoding@0.1.14)(supports-color@10.2.2)':
+  '@stoplight/prism-http@5.16.0(patch_hash=972830bc866ef20eaf17032e9c82df807e3185b5266c5277aece16c12ca81894)(encoding@0.1.14)(supports-color@10.2.2)':
     dependencies:
       '@faker-js/faker': 10.6.0
       '@scarf/scarf': 1.4.0

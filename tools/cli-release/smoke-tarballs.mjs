@@ -42,7 +42,7 @@ const native = platformPackage(target);
 assert.ok(packages.includes(native), `No test package for ${target}`);
 const scratch = await mkdtemp(path.join(tmpdir(), 'evidence-cli-smoke-'));
 const fixture = path.join(root, 'examples/commodity-rfp');
-const project = path.join(scratch, 'workspace');
+const project = path.join(scratch, 'examples/commodity-rfp');
 const prefix = path.join(scratch, 'global');
 const tools = path.join(scratch, 'tools');
 const config = path.join(scratch, 'verdaccio.yaml');
@@ -71,8 +71,8 @@ const publicRegistry = 'https://registry.npmjs.org';
 let registry;
 try {
   await Promise.all([
-    mkdir(project),
-    mkdir(tools),
+    mkdir(project, { recursive: true }),
+    mkdir(path.join(tools, 'examples'), { recursive: true }),
     writeFile(userConfig, ''),
     writeFile(globalConfig, ''),
   ]);
@@ -257,6 +257,10 @@ log: { type: stdout, format: pretty, level: warn }
     path.join(project, 'reference-server'),
     { recursive: true },
   );
+  await cp(
+    path.join(root, 'tools/examples/hal-http.mjs'),
+    path.join(tools, 'examples/hal-http.mjs'),
+  );
   await evidence('inspect');
   await evidence('check');
   await evidence('story');
@@ -275,24 +279,51 @@ log: { type: stdout, format: pretty, level: warn }
   try {
     const profiles = path.join(scratch, 'profiles.json');
     await writeFile(profiles, JSON.stringify(fixtureProfiles()));
-    const report = JSON.parse(
-      await evidence(
-        'test',
-        '--tier',
-        'smoke',
-        '--target',
-        `http://127.0.0.1:${server.address().port}`,
-        '--auth-profiles',
-        profiles,
-        '--json',
-      ),
-    );
+    const testArgs = [
+      'test',
+      '--tier',
+      'smoke',
+      '--target',
+      `http://127.0.0.1:${server.address().port}`,
+      '--auth-profiles',
+      profiles,
+      '--json',
+    ];
+    const report = JSON.parse(await evidence(...testArgs));
     assert.equal(report.passed, true);
     assert.ok(
       report.suites?.some(({ steps }) =>
         steps.some((step) => step.passed && !step.skipped),
       ),
       'Expected at least one passing HTTP check',
+    );
+
+    const published = path.join(project, contract);
+    const { paths } = await readJson(published);
+    const endpoints = ['/inquiries', '/commodity-orders'];
+    for (const endpoint of endpoints) {
+      const file = path.join(path.dirname(published), paths[endpoint].$ref);
+      const unit = await readJson(file);
+      unit.post.responses['201'].content['application/hal+json'].schema = {
+        $id: 'https://example.invalid/smoke-response',
+        not: endpoint === '/inquiries' ? {} : { type: 'object' },
+      };
+      await writeFile(file, JSON.stringify(unit));
+    }
+    const withDrift = JSON.parse(await evidence(...testArgs, '--allow-drift'));
+    const steps = withDrift.suites.flatMap((suite) => suite.steps);
+    for (const endpoint of endpoints) {
+      const step = steps.find(
+        (step) =>
+          step.method === 'POST' && new URL(step.url).pathname === endpoint,
+      );
+      assert.ok(
+        step?.driftIssues?.some(({ keyword }) => keyword === 'not'),
+        endpoint,
+      );
+    }
+    console.log(
+      'Installed response validator detects drift for both schemas with the same ID',
     );
   } finally {
     await new Promise((resolve) => server.close(resolve));

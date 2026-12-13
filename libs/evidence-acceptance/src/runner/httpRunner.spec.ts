@@ -28,6 +28,8 @@ import { readAcceptanceSuite } from '../suite/io.js';
 import { renderAcceptanceSuite } from '../renderers/suiteRenderer.js';
 import { renderRunnerFixture } from '../../tests/support/renderRunnerFixture.js';
 import { runAcceptanceSuite, validateAsOf } from './index.js';
+import { createFlowExecutor } from './playwright/flowSteps.js';
+import { startContractStubs } from './stubs/stubServer.js';
 import { runScopedStubFixture } from '../../tests/support/scopedStubFixture.js';
 
 vi.setConfig({ testTimeout: 60_000 });
@@ -65,6 +67,99 @@ function request(overrides: Partial<SuiteStep> = {}): SuiteStep {
     ...overrides,
   };
 }
+
+it.each([false, true])(
+  'resolves capture collisions by observation order with reversed calls: %s',
+  async (reverse) => {
+    const producer = (ref: string, path = '$.value') =>
+      request({
+        ref,
+        route: { method: 'GET', path: `/receipts/${ref}` },
+        captures: { shared: path },
+      });
+    const a = producer('a');
+    const b = producer('b');
+    const unset = producer('unset', '$.missing');
+    const next = request({
+      ref: 'next',
+      route: { method: 'GET', path: '/receipts/{value}' },
+      dependencies: ['a', 'seed'],
+      parameters: { value: 'shared' },
+    });
+    const flow: SuiteFlow = {
+      id: 'captures',
+      origin: 'authored',
+      tier: 'happy',
+      storyKind: 'primary',
+      steps: [a, b, unset, next],
+      domainSeeds: ['seed', 'a'].map((ref) => {
+        const captures: Record<string, string> = {};
+        if (ref === 'seed') {
+          captures.shared = '$.value';
+          captures.fallback = '$.value';
+        }
+        return {
+          ref,
+          entityRef: 'receipt',
+          path: `/receipts/${ref}`,
+          dependsOn: [],
+          values: { value: ref },
+          captures,
+        };
+      }),
+    };
+    const stubs = await startContractStubs(undefined, flow);
+    const targetUrl = 'http://localhost:1234';
+    const executor = createFlowExecutor(
+      flow,
+      {
+        targetUrl,
+        execution,
+        stubMap: new Map(),
+        timeoutMs: 1000,
+        strictDrift: true,
+      },
+      async (url) => ({
+        status: 200,
+        headers: new Headers({ 'content-type': HAL_MEDIA_TYPE }),
+        text: JSON.stringify({
+          _links: hal,
+          value: url.pathname.split('/').at(-1),
+        }),
+      }),
+      stubs,
+      new Map(),
+    );
+    const value = () =>
+      executor
+        .variables({ shared: 'fallback', selected: 'shared' })
+        .get('selected');
+    try {
+      const [first, last] = reverse ? [b, a] : [a, b];
+      expect(executor.address(next)).toBeUndefined();
+      expect(value()).toBe('seed');
+      for (const step of [first, last, first]) {
+        const receipt = await executor.run(step, flow.steps.indexOf(step));
+        expect(receipt.passed).toBe(true);
+      }
+      expect(value()).toBe(last.ref);
+      expect(executor.address(next)).toBe(`${targetUrl}/receipts/${last.ref}`);
+      expect((await executor.run(unset, 2)).passed).toBe(true);
+      expect(value()).toBeUndefined();
+      expect(executor.address(next)).toBeUndefined();
+      executor.invalidate([unset.ref, last.ref]);
+      expect(value()).toBe(first.ref);
+      expect(executor.address(next)).toBe(
+        reverse ? undefined : `${targetUrl}/receipts/a`,
+      );
+      executor.invalidate([first.ref]);
+      expect(value()).toBe('seed');
+      expect(executor.address(next)).toBeUndefined();
+    } finally {
+      await stubs.close();
+    }
+  },
+);
 
 async function fixture(
   steps: SuiteStep[] | SuiteProjection,
@@ -359,6 +454,72 @@ it('enforces stage barriers and prunes the full selected lineage after a failure
     },
   );
 });
+
+it.each([2, 3])(
+  'closes an in-flight sibling and releases its waiting children with %i stage slots',
+  async (slots) => {
+    const pending = Promise.withResolvers<void>();
+    const closed = Promise.withResolvers<void>();
+    const hits: string[] = [];
+    const flows = [
+      { id: 'trigger', tier: 'smoke' },
+      { id: 'slow', tier: 'smoke' },
+      { id: 'child', tier: 'smoke', parentFlowId: 'slow' },
+      { id: 'later', tier: 'happy' },
+    ].map(
+      ({ id, tier, parentFlowId }): SuiteFlow => ({
+        id,
+        tier: tier === 'happy' ? 'happy' : 'smoke',
+        ...(parentFlowId && { parentFlowId }),
+        origin: 'authored',
+        storyKind: parentFlowId ? 'breach_branch' : 'primary',
+        domainSeeds: [],
+        steps: [request({ route: { method: 'GET', path: `/${id}` } })],
+      }),
+    );
+    await fixture(
+      {
+        modelId: 'cancel',
+        execution,
+        flows,
+        stages: stages.map((stage) =>
+          stage.tier === 'smoke' ? { ...stage, maxConcurrency: slots } : stage,
+        ),
+      },
+      (req, res) => {
+        hits.push(req.url!);
+        res.setHeader('Content-Type', HAL_MEDIA_TYPE);
+        if (req.url === '/slow') {
+          res.once('close', () => closed.resolve());
+          pending.resolve();
+        } else if (req.url === '/trigger') {
+          void pending.promise.then(() => res.writeHead(500).end('{}'));
+        } else res.end(JSON.stringify({ _links: hal }));
+      },
+      async (options) => {
+        const report = await runAcceptanceSuite({
+          ...options,
+          concurrency: 4,
+          timeoutMs: 4000,
+        });
+        expect(report.steps[0]).toMatchObject({
+          flow: 'trigger',
+          passed: false,
+          status: 500,
+        });
+        expect(report.steps.slice(1)).toMatchObject(
+          flows.slice(1).map(({ id }) => ({
+            flow: id,
+            skipped: true,
+            skipReason: 'stage smoke failed: trigger',
+          })),
+        );
+        expect(hits.sort()).toEqual(['/slow', '/trigger']);
+        await closed.promise;
+      },
+    );
+  },
+);
 
 it('keeps default and strict schema validation blocking, with opt-in advisory drift', async () => {
   let payload = JSON.stringify({ amount: 500, secret: true, _links: hal });
