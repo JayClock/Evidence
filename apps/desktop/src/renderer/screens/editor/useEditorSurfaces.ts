@@ -16,7 +16,8 @@ export type StoryStageView =
       contextRef: string;
       domainStoryId?: string;
       stepRef?: string;
-    };
+    }
+  | { kind: 'variation_compare'; baseStoryId: string; variantStoryId?: string };
 
 export const useEditorSurfaces = (
   session: ModelSession,
@@ -60,7 +61,11 @@ export const useEditorSurfaces = (
     flowId: null,
   });
   const selectedFlowId =
-    stageView.kind === 'story' ? stageView.flowId : stageView.parentFlowId;
+    stageView.kind === 'story'
+      ? stageView.flowId
+      : stageView.kind === 'domain_zoom'
+        ? stageView.parentFlowId
+        : stageView.baseStoryId;
   const domainFocus = stageView.kind === 'domain_zoom' ? stageView : null;
   const openDomain = useCallback(
     (contextRef: string, domainStoryId?: string) => {
@@ -90,6 +95,15 @@ export const useEditorSurfaces = (
     );
     session.select(entityRef);
   };
+  const openVariationComparison = (
+    baseStoryId: string,
+    variantStoryId?: string,
+  ) => {
+    setStageView({ kind: 'variation_compare', baseStoryId, variantStoryId });
+  };
+  const exitStageView = useCallback(() => {
+    setStageView({ kind: 'story', flowId: selectedFlowId });
+  }, [selectedFlowId]);
   const [selectedScope, setSelectedScope] = useState<string | null>(null);
   const [activeFlowStep, setActiveFlowStep] = useState<number | null>(null);
   const [previewFlowStep, setPreviewFlowStep] = useState<number | null>(null);
@@ -175,6 +189,8 @@ export const useEditorSurfaces = (
     openLedger,
     closeLedger,
     stageView,
+    openVariationComparison,
+    exitStageView,
     domainFocus,
     selectDomainStep,
     openDomain,

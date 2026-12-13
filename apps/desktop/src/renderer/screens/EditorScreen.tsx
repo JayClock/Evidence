@@ -3,10 +3,13 @@ import {
   LiveChainProvider,
 } from '@evidence/desktop-feature-canvas';
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { GitBranch, Sparkles } from 'lucide-react';
+import { ArrowLeftRight, GitBranch, Sparkles } from 'lucide-react';
 import { createModelSession, primaryNodeIdOf } from '@evidence/model-session';
 import {
   projectBoundaryIndependence,
+  alignStoryVariations,
+  projectModelStories,
+  variationExamples,
   type FlowPrefixProgress,
   type SensorIssue,
 } from '@evidence/model-core';
@@ -28,6 +31,7 @@ import {
 import { FlowNavigatorRail } from '../components/layout/FlowNavigatorRail';
 import {
   DomainBoundaryZoomView,
+  VariationComparisonView,
   type StoryReviewJump,
 } from '@evidence/desktop-feature-story';
 import {
@@ -329,6 +333,48 @@ const EditorWorkspace = ({
   const boundary = useMemo(
     () => domain && projectBoundaryIndependence(state.graph, domain.contextRef),
     [state.graph, domain?.contextRef],
+  );
+  const comparison =
+    surfaces.stageView.kind === 'variation_compare'
+      ? surfaces.stageView
+      : undefined;
+  const comparisonBaseId = comparison?.baseStoryId ?? selectedFlowId;
+  const examples = useMemo(
+    () =>
+      comparisonBaseId
+        ? variationExamples(
+            state.document,
+            playback.localFlows,
+            comparisonBaseId,
+          )
+        : [],
+    [state.document, playback.localFlows, comparisonBaseId],
+  );
+  const variantId =
+    examples.find(({ id }) => id === comparison?.variantStoryId)?.id ??
+    examples[0]?.id;
+  const base = useMemo(
+    () =>
+      comparison &&
+      projectModelStories(state.document, {
+        targetFlowId: comparison.baseStoryId,
+      }).selected?.projection,
+    [comparison?.baseStoryId, state.document],
+  );
+  const variant = useMemo(
+    () =>
+      comparison &&
+      variantId &&
+      projectModelStories(state.document, { targetFlowId: variantId }).selected
+        ?.projection,
+    [comparison?.baseStoryId, variantId, state.document],
+  );
+  const comparisonRows = useMemo(
+    () =>
+      base && variant
+        ? alignStoryVariations(base, variant, state.document)
+        : [],
+    [base, variant, state.document],
   );
   const chainAction = engineering && (
     <Button
@@ -672,14 +718,74 @@ const EditorWorkspace = ({
                 actions={chainAction}
               />
             )}
-            <div hidden={!!domain} className="h-full min-h-0">
+            {comparison && base && (
+              <VariationComparisonView
+                baseTitle={base.storyTitle}
+                examples={examples}
+                variantId={variantId}
+                rows={comparisonRows}
+                busy={modelActionsBlocked}
+                onBack={surfaces.exitStageView}
+                onSelect={(id) =>
+                  surfaces.openVariationComparison(comparison.baseStoryId, id)
+                }
+                onDecide={
+                  ai?.aiConfigured === false
+                    ? undefined
+                    : (variationKind) => {
+                        const storyId =
+                          state.document.journeys.find(
+                            ({ id }) => id === comparison.baseStoryId,
+                          )?.rootStoryId ?? comparison.baseStoryId;
+                        void modeling.dispatchIntent({
+                          focus: {
+                            kind: 'canvas',
+                            reviewRequest: {
+                              kind: 'variation',
+                              storyId,
+                              variationKind,
+                              comparisonFlowId: variantId,
+                            },
+                          },
+                          prompt:
+                            variationKind === 'pre_contract'
+                              ? '请按已选例子抽离签约前渠道，保留共用签约和履约。'
+                              : '请按已选例子建立可替换履约方式，以确认凭据角色反转依赖。',
+                          sketch: false,
+                        });
+                      }
+                }
+              />
+            )}
+            <div hidden={!!domain || !!comparison} className="h-full min-h-0">
               <StoryReviewStage
                 state={state}
                 surfaces={surfaces}
                 modeling={modeling}
                 story={story}
                 analysis={!delivery.stale ? delivery.analysis : null}
-                stageActions={chainAction}
+                stageActions={
+                  <>
+                    {selectedFlowId &&
+                      story.projection?.source === 'authored' && (
+                        <Button
+                          size="xs"
+                          variant="outline"
+                          onClick={() => {
+                            pause();
+                            surfaces.openVariationComparison(selectedFlowId);
+                          }}
+                        >
+                          <ArrowLeftRight
+                            aria-hidden="true"
+                            className="size-3.5"
+                          />{' '}
+                          对比变化点
+                        </Button>
+                      )}
+                    {chainAction}
+                  </>
+                }
                 reviewJump={reviewJump}
                 revealOnGraph={revealOnGraph}
                 onOpenPrerequisite={(storyId, stepId) => {

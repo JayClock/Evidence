@@ -105,6 +105,11 @@ export function canvasFocus(
     return result({
       reviewRequest,
       story: review.stories.get(reviewRequest.storyId),
+      comparison:
+        reviewRequest.comparisonFlowId &&
+        projectModelStories(document, {
+          targetFlowId: reviewRequest.comparisonFlowId,
+        }).selected?.projection,
     });
   }
   if (storyReviewFocus) {

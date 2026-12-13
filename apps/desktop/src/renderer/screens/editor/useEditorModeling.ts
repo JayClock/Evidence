@@ -143,6 +143,10 @@ export const useEditorModeling = (
   const seenCheckpoint = useRef<string | undefined>(undefined);
   useEffect(() => {
     if (running || !latest || latest.turnId === seenCheckpoint.current) return;
+    if (surfaces.stageView.kind === 'variation_compare') {
+      seenCheckpoint.current = latest.turnId;
+      return;
+    }
     if (latest.transactions[0]?.source !== 'agent') return;
     const { addedStoryIds, addedJourneyIds } = latest.changes;
     const flowId =
@@ -156,7 +160,7 @@ export const useEditorModeling = (
       enterStoryReview(flowId);
     });
     return () => cancelAnimationFrame(frame);
-  }, [enterStoryReview, latest, running]);
+  }, [enterStoryReview, latest, running, surfaces.stageView.kind]);
   const closeCanvasAi = useCallback(() => {
     restoreFocusOnClose.current =
       commandBarRef.current?.contains(document.activeElement) ?? false;

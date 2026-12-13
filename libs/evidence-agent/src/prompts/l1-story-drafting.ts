@@ -8,4 +8,5 @@ export const L1_STORY_DRAFTING_PROMPT = `# L1 业务剧本审阅
 
 用 run_sensors({ discipline: "L1_FM_CORE" }) 核对合同权责、配对、核心证据和样本。首轮允许用白话表述工程规则，完整 CEL、反例、网关和非核心字段来源交由拍板后的后台硬化。仅在现有业务事实确有跨方依赖时建支撑协作。用中文短句概括主线并请用户去审核台确认关键口径。
 
-用户改选时，核对该假设影响的步骤和数据，只同步受影响的凭证、示例、规则和旁白，再用 resolve_assumptions 记录指定的决议。第二例子从用户选择的变化点出发。签约前例子通过渠道上下文建模，履约替代方式从真实的再次确认出发，用 roleify_and_invert_dependency 建槽位，用 spawn_variation_story 登记另一条短故事及连接它的 Journey。保留主故事已确认的业务内容。`;
+用户改选时，核对该假设影响的步骤和数据，只同步受影响的凭证、示例、规则和旁白，再用 resolve_assumptions 记录指定的决议。第二例子从用户选择的变化点出发。签约前例子通过渠道上下文建模，履约替代方式从真实的再次确认出发，用 roleify_and_invert_dependency 建槽位，用 spawn_variation_story 登记另一条短故事及连接它的 Journey。保留主故事已确认的业务内容。
+双例同屏拍板：先读取 reviewRequest.comparisonFlowId 对应的故事或旅程，沿两例的签约与履约顺序定位变化点，复用已建模的渠道及确认。有第二例时，pre_contract 选项只抽离签约前的协商与定价，用独立渠道上下文承接终局凭据并配置共享根故事的旅程。roleify_and_invert_dependency 选项先核对两例实际存在的确认，再用同名算子反转依赖，配置旅程的 roleBindings。用 upsert_journey 记录已确认的连接。只有缺少独立例子时才使用 spawn_variation_story，完成后用 run_sensors 核对。`;

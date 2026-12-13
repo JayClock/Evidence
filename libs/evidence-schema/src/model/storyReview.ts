@@ -128,6 +128,7 @@ export const StoryReviewRequestSchema = z.discriminatedUnion('kind', [
     kind: z.literal('variation'),
     storyId: DomainIdSchema,
     variationKind: VariationKindSchema,
+    comparisonFlowId: DomainIdSchema.optional(),
   }),
 ]);
 export type StoryReviewRequest = z.infer<typeof StoryReviewRequestSchema>;

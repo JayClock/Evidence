@@ -30,7 +30,6 @@ import type {
 } from '@evidence/schema';
 import type { ReactNode } from 'react';
 import { DisputePlaybackPane } from './DisputePlaybackPane';
-import { VariationTriggerBar } from './VariationTriggerBar';
 import { useStoryReviewComments } from '../../state/useStoryReviewComments';
 
 /** Presentation state can outlive the drawer without keeping its DOM mounted. */
@@ -76,7 +75,6 @@ interface StoryDrawerProps {
   disputes?: NonNullable<StoryPlaybackController['projection']>['disputes'];
   onReviewDispute?: (id: string, status: 'accepted' | 'gap_reported') => void;
   onReviewRequest?: (request: StoryReviewRequest) => void;
-  onOpenVariation?: (id: string) => void;
   renderHardening?: (scenes: readonly StoryScene[]) => ReactNode;
   checkpointControl?: ReactNode;
   reviewJump?: StoryReviewJump;
@@ -120,7 +118,6 @@ export const StoryDrawer = ({
   disputes = playback.projection?.disputes,
   onReviewDispute,
   onReviewRequest,
-  onOpenVariation,
   renderHardening,
   checkpointControl,
   reviewJump,
@@ -724,41 +721,6 @@ export const StoryDrawer = ({
             >
               从第 1 步开始
             </Button>
-          )}
-          {!engineering && scriptMode && projection?.source === 'authored' && (
-            <details
-              key={`variations:${projection.flowId}`}
-              className="rounded-lg border border-border bg-surface px-2.5 py-1.5"
-            >
-              <summary className="cursor-pointer rounded text-xs font-medium focus-visible:outline-2 focus-visible:outline-primary">
-                + 探索第二例子 / 变化点
-                {!!projection.variations?.length && (
-                  <Badge variant="outline" className="ml-2 tabular-nums">
-                    {projection.variations.length}
-                  </Badge>
-                )}
-              </summary>
-              <VariationTriggerBar
-                disabled={busy}
-                variations={projection.variations}
-                onOpen={onOpenVariation}
-                onChoose={
-                  onReviewRequest &&
-                  ((variationKind) => {
-                    const storyId =
-                      activeAct?.storyId ??
-                      scene?.storyId ??
-                      projection.scenes[0]?.storyId;
-                    if (storyId)
-                      onReviewRequest({
-                        kind: 'variation',
-                        storyId,
-                        variationKind,
-                      });
-                  })
-                }
-              />
-            </details>
           )}
         </div>
       </div>

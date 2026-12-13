@@ -206,9 +206,11 @@ export const useWorkspaceCommands = (
     returnToGraph: ledgerOpen ? closeLedger : undefined,
     escapeFlow: domainFocus
       ? exitDomain
-      : selectedFlowId
-        ? escapeFlow
-        : undefined,
+      : surfaces.stageView.kind === 'variation_compare'
+        ? surfaces.exitStageView
+        : selectedFlowId
+          ? escapeFlow
+          : undefined,
   };
 
   useEditorShortcuts(shortcuts);

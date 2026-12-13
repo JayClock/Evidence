@@ -184,7 +184,6 @@ export const StoryReviewStage = ({
           );
         }
       }}
-      onOpenVariation={surfaces.enterStoryReview}
       renderHardening={(scenes) => {
         const active =
           hardening.active &&

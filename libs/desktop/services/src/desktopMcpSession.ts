@@ -329,6 +329,43 @@ export function createDesktopMcpSession({
       )
         turn.reviewWriteApplied = true;
       if (
+        turn?.reviewRequest?.kind === 'variation' &&
+        command.operator === 'upsert_journey'
+      ) {
+        const decision = turn.reviewRequest;
+        const journey = command.input.journey;
+        const providers =
+          decision.variationKind === 'pre_contract'
+            ? [
+                ...(journey.prerequisites ?? []),
+                ...journey.prerequisiteBindings.map(
+                  ({ providerStoryId }) => providerStoryId,
+                ),
+              ]
+            : journey.roleBindings.map(
+                ({ providerStoryId }) => providerStoryId,
+              );
+        const document = session.snapshot()?.document;
+        const comparison = document?.journeys.find(
+          ({ id }) => id === decision.comparisonFlowId,
+        );
+        const comparedStories =
+          comparison && document
+            ? projectModelStories(document, {
+                targetFlowId: comparison.id,
+              }).flows[0]?.steps.map(({ storyId }) => storyId)
+            : [decision.comparisonFlowId];
+        if (
+          decision.comparisonFlowId &&
+          journey.rootStoryId === decision.storyId &&
+          providers.some(
+            (id) =>
+              id && comparedStories?.includes(id) && id !== decision.storyId,
+          )
+        )
+          turn.reviewWriteApplied = true;
+      }
+      if (
         turn?.reviewRequest?.kind === 'dispute' &&
         command.operator === 'upsert_dispute_playbacks'
       )

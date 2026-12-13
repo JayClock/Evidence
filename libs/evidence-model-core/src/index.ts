@@ -211,3 +211,8 @@ export {
   projectBoundaryIndependence,
   type BoundaryIndependence,
 } from './projection/boundaryIndependence.js';
+export {
+  alignStoryVariations,
+  variationExamples,
+  type VariationAlignmentRow,
+} from './projection/variationAlignment.js';
