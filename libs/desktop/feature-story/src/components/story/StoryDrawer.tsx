@@ -184,6 +184,16 @@ export const StoryDrawer = ({
   };
   const { step, scene, activeFlowId, projection } = playback;
   const consumedReviewJump = useRef<number>(undefined);
+  const jumpSequence = useRef<number>(undefined);
+  const followScriptStep = useCallback(
+    (sequence: number) => {
+      if (jumpSequence.current === undefined) onReviewStep?.(sequence);
+    },
+    [onReviewStep],
+  );
+  useEffect(() => {
+    jumpSequence.current = undefined;
+  }, [activeFlowId]);
   const tab = focusWhatIf || engineering ? 'script' : reviewTab;
   const scriptMode = activeMode === 'script' && !focusWhatIf;
   useEffect(() => {
@@ -227,6 +237,10 @@ export const StoryDrawer = ({
         reviewJump.target === 'assumption' ? (assumption ?? scene) : scene;
       if (target) {
         consumedReviewJump.current = reviewJump.nonce;
+        jumpSequence.current = reviewJump.sequence;
+        if (reviewJump.sequence !== undefined)
+          onReviewStep?.(reviewJump.sequence);
+        target.focus({ preventScroll: true });
         target.scrollIntoView?.({ block: 'nearest' });
       }
     });
@@ -238,6 +252,7 @@ export const StoryDrawer = ({
     activeFlowId,
     mode,
     onModeChange,
+    onReviewStep,
     reviewTab,
     scriptMode,
     projection,
@@ -409,6 +424,28 @@ export const StoryDrawer = ({
       )}
       <div
         ref={restoreScroll}
+        onWheel={() => {
+          jumpSequence.current = undefined;
+        }}
+        onTouchStart={() => {
+          jumpSequence.current = undefined;
+        }}
+        onKeyDown={(event) => {
+          if (
+            [
+              'PageUp',
+              'PageDown',
+              'Home',
+              'End',
+              'ArrowUp',
+              'ArrowDown',
+            ].includes(event.key)
+          )
+            jumpSequence.current = undefined;
+        }}
+        onPointerDown={() => {
+          jumpSequence.current = undefined;
+        }}
         onScroll={(event) => {
           scrollPositions.current.set(scrollKey, event.currentTarget.scrollTop);
         }}
@@ -658,7 +695,7 @@ export const StoryDrawer = ({
                   projection={projection}
                   scrollRoot={scrollRoot}
                   activeStep={step?.sequence}
-                  onActiveStep={onReviewStep}
+                  onActiveStep={followScriptStep}
                   onPlayStep={playStep}
                   onWhatIf={(sequence) => playStep(sequence, true)}
                   onComment={openComment}

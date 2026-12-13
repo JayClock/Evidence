@@ -136,6 +136,7 @@ export function StoryScriptView({
             )}
             <section
               data-story-step={scene.stepIndex}
+              tabIndex={-1}
               aria-current={activeStep === scene.stepIndex ? 'step' : undefined}
               className="scroll-mt-3 space-y-2"
             >

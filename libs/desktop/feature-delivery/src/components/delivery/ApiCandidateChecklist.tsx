@@ -131,7 +131,7 @@ export function ApiCandidateChecklist({
           已生成 {analysis.reviewRoutes.length} / {routes.length} 条
         </span>
       </div>
-      <div className="grid min-h-0 flex-1 overflow-auto lg:grid-cols-[minmax(0,1fr)_minmax(18rem,30%)]">
+      <div className="grid min-h-0 flex-1 overflow-auto @min-[56rem]/delivery-main:grid-cols-[minmax(0,1fr)_minmax(18rem,30%)]">
         <section
           tabIndex={0}
           aria-label="候选接口列表"

@@ -1,6 +1,6 @@
 import { domainContextOf } from '@evidence/canvas-interaction';
 import type { FlowStepRouteContext } from '@evidence/api/delivery';
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { useLiveChain } from '@evidence/desktop-feature-canvas';
 import { ChainStepDrawer } from './ChainStepDrawer';
 import type { LiveDeliveryPreview } from '@evidence/desktop-contracts/delivery';
@@ -43,6 +43,7 @@ export const EngineeringInspectorRail = ({
   debugFlowId,
   activeReadiness,
   onChooseDebugFlow,
+  onOpenDeliveryCandidates,
   onGenerateScenario,
   selectionError,
   onPlayStory,
@@ -62,6 +63,7 @@ export const EngineeringInspectorRail = ({
   debugFlowId?: string;
   activeReadiness?: NonNullable<LiveDeliveryPreview['storyReadiness']>[number];
   onChooseDebugFlow: (id: string) => void;
+  onOpenDeliveryCandidates: () => void;
   onGenerateScenario?: () => void;
   selectionError?: string | null;
   onPlayStory: (storyId?: string) => void;
@@ -98,6 +100,20 @@ export const EngineeringInspectorRail = ({
       domainSeedEntityRefs: activeFlow.domainSeedEntityRefs ?? [],
     };
   }, [activeBinding, activeFlow, activeFlowStep, playbackStep]);
+  const [inspectorTab, setInspectorTab] = useState<'contract' | 'chain'>();
+  const selection =
+    state.selection.kind === 'none' && activeWorkObject && !surfaces.domainFocus
+      ? {
+          kind: 'entities' as const,
+          primaryId: activeWorkObject,
+          nodeIds: [activeWorkObject],
+          attributeName: null,
+        }
+      : state.selection;
+  const defaultsToContract =
+    selection.kind === 'relationship' ||
+    (selection.kind === 'entities' &&
+      (selection.attributeName !== null || selection.nodeIds.length > 1));
   const chain = useLiveChain();
   const entityId =
     state.selection.kind === 'entities' && state.selection.nodeIds.length === 1
@@ -189,7 +205,7 @@ export const EngineeringInspectorRail = ({
       surfaces.selectFlowStep(sequence);
     }
   };
-  const header = resolveInspectorHeaderMeta(state.selection, state.graph);
+  const header = resolveInspectorHeaderMeta(selection, state.graph);
   return (
     <InspectorShell
       header={header}
@@ -199,7 +215,7 @@ export const EngineeringInspectorRail = ({
         header.deleteLabel && (
           <DropdownMenuItem
             className="text-destructive"
-            onSelect={() => quickMutate.deleteSelection(state.selection)}
+            onSelect={() => quickMutate.deleteSelection(selection)}
           >
             {header.deleteLabel}
           </DropdownMenuItem>
@@ -228,11 +244,10 @@ export const EngineeringInspectorRail = ({
         </p>
       )}
       <Tabs
-        defaultValue={
-          activeFlowStep !== null || state.selection.kind === 'none'
-            ? 'chain'
-            : 'contract'
-        }
+        value={inspectorTab ?? (defaultsToContract ? 'contract' : 'chain')}
+        onValueChange={(value) => {
+          if (value === 'contract' || value === 'chain') setInspectorTab(value);
+        }}
         className="flex min-h-0 flex-1 flex-col"
       >
         <TabsList
@@ -278,7 +293,7 @@ export const EngineeringInspectorRail = ({
               onRehearsalPrefix,
               onGenerateScenario,
             }}
-            onOpenDelivery={surfaces.showDelivery}
+            onOpenDelivery={onOpenDeliveryCandidates}
           />
         </TabsContent>
         <TabsContent value="contract" className="flex min-h-0 flex-1 flex-col">
@@ -289,12 +304,12 @@ export const EngineeringInspectorRail = ({
               stale: deliveryStale,
               flowStepRoute,
             }}
-            onOpenDelivery={surfaces.showDelivery}
+            onOpenDelivery={onOpenDeliveryCandidates}
             onPlayStory={onPlayStory}
             onNavigateStory={onNavigateStory}
             entityToStories={entityToStories}
             graph={state.graph}
-            selection={state.selection}
+            selection={selection}
             gateReport={
               gateReport
                 ? {
@@ -314,7 +329,10 @@ export const EngineeringInspectorRail = ({
                     return dispatchIntent(intent);
                   }
             }
-            onSelectNode={revealOnGraph}
+            onSelectNode={(id) => {
+              setInspectorTab('contract');
+              revealOnGraph(id);
+            }}
           />
         </TabsContent>
       </Tabs>

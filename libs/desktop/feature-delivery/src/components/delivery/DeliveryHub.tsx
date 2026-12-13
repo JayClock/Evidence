@@ -4,12 +4,7 @@ import {
   TabsList,
   TabsTrigger,
   TabsContent,
-  Button,
   cn,
-  Dialog,
-  DialogClose,
-  DialogContent,
-  DialogTitle,
 } from '@evidence/desktop-ui-kit';
 import type {
   AcceptanceSyncStatus,
@@ -21,9 +16,17 @@ import { DeliveryStatusBar } from './DeliveryStatusBar';
 import { ApiCandidateChecklist } from './ApiCandidateChecklist';
 import { FlowReviewWorkspace } from './FlowReviewWorkspace';
 import { ContextBoundaryView } from './ContextBoundaryView';
+import {
+  DeliveryFrontierPane,
+  type DeliveryFrontierTarget,
+} from './DeliveryFrontierPane';
+import { IncrementalDiffPanel } from './IncrementalDiffPanel';
+import { DeliveryAcceptancePreview } from './DeliveryAcceptancePreview';
 
 const views = {
-  'flow-review': 'API 候选清单',
+  openapi: 'OpenAPI 3.1 增量契约',
+  bruno: 'Bruno 黑盒验收流',
+  candidates: 'API 候选清单',
   contexts: '上下文边界',
 } as const;
 type DeliveryView = keyof typeof views;
@@ -31,35 +34,34 @@ type DeliveryView = keyof typeof views;
 export interface DeliveryHubProps {
   hub: DeliveryHubController;
   initialStoryId?: string | null;
-  projectName: string;
+  initialView?: DeliveryView;
   pendingPersistence: boolean;
   externalChange: boolean;
   sync?: DeliverySyncStatus | null;
   acceptance?: AcceptanceSyncStatus | null;
   renderScenarioAction?: (storyId: string | null) => ReactNode;
   onFocusEntity?: (entityRef: string, lens?: 'engineering') => void;
-  onDebugFlow?: (storyId: string, entityRef: string) => void;
-  onClose: () => void;
-  onRestoreFocus: () => void;
+  onDebugFlow?: (storyId: string, entityRef: string, sequence?: number) => void;
+  onJumpToAssumption?: (target: DeliveryFrontierTarget) => void;
 }
 
 export const DeliveryHub = ({
   hub,
   initialStoryId,
-  projectName,
+  initialView = 'openapi',
   pendingPersistence,
   externalChange,
   sync,
   acceptance,
   renderScenarioAction,
-  onClose,
   onFocusEntity,
   onDebugFlow,
-  onRestoreFocus,
+  onJumpToAssumption,
 }: DeliveryHubProps) => {
-  const [view, setView] = useState<DeliveryView>('flow-review');
-  const [activeStoryId, setActiveStoryId] = useState<string | null>(null);
-  const [reviewOpen, setReviewOpen] = useState(false);
+  const [view, setView] = useState<DeliveryView>(initialView);
+  const [activeStoryId, setActiveStoryId] = useState<string | null>(
+    initialStoryId ?? null,
+  );
   const [initialNegativeId, setInitialNegativeId] = useState<string>();
   const [selection, setSelection] = useState<{
     routeId: string | null;
@@ -68,6 +70,7 @@ export const DeliveryHub = ({
   }>({ routeId: null });
   const { analysis } = hub;
   const current = analysis !== null && !hub.loading && !hub.stale && !hub.error;
+  const [showContract, setShowContract] = useState(false);
   const status = hub.error
     ? analysis
       ? '保存失败'
@@ -80,23 +83,11 @@ export const DeliveryHub = ({
           ? '画布预览 · 模型尚未写入磁盘'
           : '当前模型预览';
   return (
-    <Dialog
-      open
-      onOpenChange={(open) => {
-        if (!open) onClose();
-      }}
+    <section
+      aria-label="交付中枢"
+      className="grid min-h-0 min-w-0 flex-1 grid-cols-[minmax(0,60fr)_minmax(0,40fr)]"
     >
-      <DialogContent
-        fullScreen
-        showClose={false}
-        aria-describedby={undefined}
-        className="flex min-h-0 flex-col bg-background"
-        onCloseAutoFocus={(event) => {
-          event.preventDefault();
-          onRestoreFocus();
-        }}
-        onKeyDown={(event) => event.stopPropagation()}
-      >
+      <div className="@container/delivery-main flex min-h-0 min-w-0 flex-col">
         <Tabs
           value={view}
           onValueChange={(key) => {
@@ -107,30 +98,15 @@ export const DeliveryHub = ({
           }}
           className="flex min-h-0 flex-1 flex-col"
         >
-          <header className="evidence-drag-region flex min-h-12 shrink-0 flex-wrap items-center justify-between gap-x-4 gap-y-1 border-b border-border bg-surface py-1 pe-4 ps-[var(--evidence-traffic-light-space)]">
-            <div className="evidence-no-drag flex min-w-0 items-center gap-2 text-xs">
-              <span
-                className="max-w-52 truncate font-semibold"
-                title={projectName}
-              >
-                {projectName}
-              </span>
-              <span aria-hidden="true" className="text-border-strong">
-                /
-              </span>
-              <DialogTitle className="shrink-0 text-xs">交付中枢</DialogTitle>
-            </div>
-            <TabsList
-              aria-label="交付视图"
-              className="evidence-no-drag flex flex-wrap gap-1 rounded-md bg-muted p-1"
-            >
+          <header className="flex min-h-12 shrink-0 flex-wrap items-center justify-between gap-2 border-b border-border bg-surface px-3 py-2">
+            <TabsList aria-label="交付视图" className="h-auto flex-wrap gap-1">
               {(Object.keys(views) as DeliveryView[]).map((key) => (
                 <TabsTrigger key={key} value={key}>
                   {views[key]}
                 </TabsTrigger>
               ))}
             </TabsList>
-            <div className="evidence-no-drag flex flex-wrap items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <span
                 role="status"
                 className={cn(
@@ -152,9 +128,6 @@ export const DeliveryHub = ({
                     : undefined
                 }
               />
-              <DialogClose asChild>
-                <Button>返回工作台</Button>
-              </DialogClose>
             </div>
           </header>
           <DeliveryStatusBar
@@ -163,6 +136,7 @@ export const DeliveryHub = ({
             sync={sync}
             acceptance={acceptance}
             onFocusEntity={onFocusEntity}
+            onShowDiff={() => setView('openapi')}
           />
           {hub.error ? (
             <p
@@ -182,6 +156,40 @@ export const DeliveryHub = ({
               正在生成接口预览…
             </p>
           )}
+          <TabsContent value="openapi" className="flex min-h-0 flex-1 flex-col">
+            {analysis && (
+              <>
+                <details
+                  className="mx-3 mt-2 max-h-[45%] shrink-0 overflow-auto rounded-md border border-border bg-surface p-2 text-xs"
+                  onToggle={(event) =>
+                    setShowContract(event.currentTarget.open)
+                  }
+                >
+                  <summary className="cursor-pointer font-medium">
+                    完整 OpenAPI 契约
+                  </summary>
+                  {showContract && (
+                    <pre tabIndex={0} className="mt-2 overflow-auto text-xs">
+                      <code>{JSON.stringify(analysis.openapi, null, 2)}</code>
+                    </pre>
+                  )}
+                </details>
+                <IncrementalDiffPanel
+                  analysis={analysis}
+                  stale={!current}
+                  onFocusEntity={onFocusEntity}
+                  heading={
+                    <div>
+                      <h2 className="font-semibold">会话增量变更</h2>
+                      <p className="text-muted-foreground">
+                        优先与已发布契约比较；首次发布前使用会话基线。
+                      </p>
+                    </div>
+                  }
+                />
+              </>
+            )}
+          </TabsContent>
           <TabsContent
             value="contexts"
             className="flex min-h-0 flex-1 flex-col"
@@ -191,18 +199,17 @@ export const DeliveryHub = ({
                 analysis={analysis}
                 onSelectRoute={(id) => {
                   setActiveStoryId(null);
-                  setReviewOpen(false);
                   setSelection({ routeId: id, focus: true });
-                  setView('flow-review');
+                  setView('candidates');
                 }}
               />
             )}
           </TabsContent>
           <TabsContent
-            value="flow-review"
+            value="candidates"
             className="flex min-h-0 flex-1 flex-col"
           >
-            {analysis && !reviewOpen && (
+            {analysis && (
               <ApiCandidateChecklist
                 analysis={analysis}
                 disabled={
@@ -223,41 +230,54 @@ export const DeliveryHub = ({
                 onSelectStory={(id) => {
                   setActiveStoryId(id);
                   setInitialNegativeId(undefined);
-                  setReviewOpen(true);
+                  setView('bruno');
                 }}
                 onOpenReview={(routeId, negativeId) => {
                   setSelection({ routeId: routeId ?? null, focus: true });
                   setActiveStoryId(null);
                   setInitialNegativeId(negativeId);
-                  setReviewOpen(true);
+                  setView('bruno');
                 }}
                 onFocusEntity={onFocusEntity}
-              />
-            )}
-            {analysis && reviewOpen && (
-              <FlowReviewWorkspace
-                analysis={analysis}
-                activeStoryId={activeStoryId}
-                onSelectStory={setActiveStoryId}
-                selectedRouteId={selection.routeId}
-                selectedStepRef={selection.stepRef}
-                initialNegativeId={initialNegativeId}
-                onReturnToCandidates={() => {
-                  setActiveStoryId(null);
-                  setReviewOpen(false);
-                }}
-                focusSelectedRoute={selection.focus}
-                onSelectRoute={(routeId, stepRef, focus) =>
-                  setSelection({ routeId, stepRef, focus })
-                }
-                stale={!current}
-                onFocusEntity={onFocusEntity}
-                onDebugFlow={onDebugFlow}
               />
             )}
           </TabsContent>
+          <TabsContent value="bruno" className="flex min-h-0 flex-1 flex-col">
+            {analysis && (
+              <>
+                <DeliveryAcceptancePreview
+                  analysis={analysis}
+                  storyId={activeStoryId}
+                />
+                <FlowReviewWorkspace
+                  analysis={analysis}
+                  activeStoryId={activeStoryId}
+                  onSelectStory={setActiveStoryId}
+                  selectedRouteId={selection.routeId}
+                  selectedStepRef={selection.stepRef}
+                  initialNegativeId={initialNegativeId}
+                  onReturnToCandidates={() => {
+                    setActiveStoryId(null);
+                    setView('candidates');
+                  }}
+                  focusSelectedRoute={selection.focus}
+                  onSelectRoute={(routeId, stepRef, focus) =>
+                    setSelection({ routeId, stepRef, focus })
+                  }
+                  stale={!current}
+                  onFocusEntity={onFocusEntity}
+                  onDebugFlow={onDebugFlow}
+                />
+              </>
+            )}
+          </TabsContent>
         </Tabs>
-      </DialogContent>
-    </Dialog>
+      </div>
+      <DeliveryFrontierPane
+        analysis={analysis}
+        current={current}
+        onJumpToAssumption={onJumpToAssumption}
+      />
+    </section>
   );
 };

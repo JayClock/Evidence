@@ -1,5 +1,6 @@
 import type { ContractComparison } from '@evidence/acceptance';
 import type {
+  AcceptanceStep,
   RouteNegativeCase,
   StoryReadinessReport,
 } from '@evidence/acceptance-compiler';
@@ -68,6 +69,17 @@ export type {
   DeliveryContractFlowMeta,
 } from '@evidence/api';
 
+export interface DeliveryAcceptanceFlow {
+  readonly id: string;
+  readonly steps: readonly (Pick<
+    AcceptanceStep,
+    'ref' | 'status' | 'navigation' | 'inputs' | 'assertions' | 'captures'
+  > & {
+    readonly method: AcceptanceStep['route']['method'];
+    readonly path: string;
+  })[];
+}
+
 export interface LiveDeliveryPreview {
   savedDelivery?: DeliverySyncStatus;
   revision: number;
@@ -91,6 +103,7 @@ export interface LiveDeliveryPreview {
   /** Only flows authored in the model's business stories. */
   storyFlows: readonly DeliveryStoryFlow[];
   storyReadiness?: readonly StoryReadinessReport[];
+  acceptanceFlows?: readonly DeliveryAcceptanceFlow[];
   selection: ApiSelectionDocument;
   candidateRoutes: readonly DeliveryCandidateRoute[];
   reviewRoutes: readonly DeliveryReviewRoute[];

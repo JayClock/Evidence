@@ -108,6 +108,9 @@ it('opens the route review from the candidate list and copies the ready contract
   fireEvent.click(status.getByRole('button', { name: '复制模糊测试命令' }));
   await waitFor(() => expect(writeText).toHaveBeenCalledWith(command));
 
+  fireEvent.mouseDown(screen.getByRole('tab', { name: 'API 候选清单' }), {
+    button: 0,
+  });
   fireEvent.click(screen.getByRole('button', { name: '审核接口' }));
   expect(
     screen.getByRole('tab', { name: '按接口浏览', selected: true }),
@@ -132,7 +135,7 @@ const show = (
   initialStoryId?: string,
   acceptance?: AcceptanceSyncStatus,
 ) => {
-  const onClose = vi.fn();
+  const onJumpToAssumption = vi.fn();
   const onFocusEntity = vi.fn();
   const view = render(
     <DeliveryHub
@@ -141,14 +144,12 @@ const show = (
       sync={sync}
       acceptance={acceptance}
       onFocusEntity={onFocusEntity}
-      projectName="商品采购"
       pendingPersistence={dirty}
       externalChange={externalChange}
-      onClose={onClose}
-      onRestoreFocus={() => undefined}
+      onJumpToAssumption={onJumpToAssumption}
     />,
   );
-  return { ...view, onClose, onFocusEntity };
+  return { ...view, onJumpToAssumption, onFocusEntity };
 };
 
 afterEach(() => vi.unstubAllGlobals());
@@ -188,6 +189,9 @@ describe('DeliveryHub', () => {
       null,
       'custom-design',
     );
+    fireEvent.mouseDown(screen.getByRole('tab', { name: 'API 候选清单' }), {
+      button: 0,
+    });
     expect(screen.getByRole('table', { name: 'API 候选清单' })).toBeVisible();
     fireEvent.mouseDown(screen.getByRole('tab', { name: '上下文边界' }), {
       button: 0,
@@ -213,7 +217,7 @@ describe('DeliveryHub', () => {
     expect(screen.getByRole('heading', { name: '读取房屋详情' })).toBeVisible();
   });
 
-  it('has two views and keeps full OpenAPI, session changes and acceptance in the toolbar', async () => {
+  it('keeps OpenAPI, session changes and acceptance available in place', async () => {
     const writeText = vi.fn(async () => undefined);
     vi.stubGlobal('navigator', { ...navigator, clipboard: { writeText } });
     const current = {
@@ -256,7 +260,7 @@ describe('DeliveryHub', () => {
         },
       ],
     } satisfies LiveDeliveryPreview;
-    const { onFocusEntity, onClose } = show(
+    const { onFocusEntity } = show(
       controller({ analysis: current }),
       false,
       false,
@@ -264,18 +268,20 @@ describe('DeliveryHub', () => {
       undefined,
       { kind: 'synced', flows: 2 },
     );
-    const hub = screen.getByRole('dialog', { name: '交付中枢' });
+    const hub = screen.getByRole('region', { name: '交付中枢' });
+    expect(screen.queryByRole('dialog')).toBeNull();
     const views = within(
       within(hub).getByRole('tablist', { name: '交付视图' }),
     );
     expect(views.getAllByRole('tab').map((tab) => tab.textContent)).toEqual([
+      'OpenAPI 3.1 增量契约',
+      'Bruno 黑盒验收流',
       'API 候选清单',
       '上下文边界',
     ]);
     expect(
-      views.getByRole('tab', { name: 'API 候选清单', selected: true }),
+      views.getByRole('tab', { name: 'OpenAPI 3.1 增量契约', selected: true }),
     ).toBeVisible();
-    expect(screen.getByRole('table', { name: 'API 候选清单' })).toBeVisible();
     expect(
       screen.queryByRole('tab', { name: '原始产物与变更日志' }),
     ).toBeNull();
@@ -291,12 +297,9 @@ describe('DeliveryHub', () => {
     );
     expect(await screen.findByText('已复制 OpenAPI')).toBeVisible();
 
-    const trigger = screen.getByRole('button', {
-      name: '会话破坏性变更 · 2 项',
-    });
-    fireEvent.click(trigger);
-    const drawer = screen.getByRole('dialog', { name: '会话增量变更' });
-    const changes = within(drawer);
+    const changes = within(
+      screen.getByRole('region', { name: 'API 增量变更' }),
+    );
     expect(changes.getByText('已删除 1')).toBeVisible();
     expect(changes.getByText('POST /old-registration')).toBeVisible();
     expect(changes.getByText('新增 1')).toBeVisible();
@@ -309,12 +312,6 @@ describe('DeliveryHub', () => {
     await waitFor(() =>
       expect(writeText).toHaveBeenLastCalledWith(current.changeLog),
     );
-    fireEvent.keyDown(drawer, { key: 'Escape' });
-    await waitFor(() => expect(drawer).not.toBeInTheDocument());
-    expect(onClose).not.toHaveBeenCalled();
-    await waitFor(() => expect(trigger).toHaveFocus());
-
-    fireEvent.click(trigger);
     fireEvent.click(screen.getByRole('button', { name: '定位模型：ship' }));
     expect(onFocusEntity).toHaveBeenCalledWith('ship');
     await waitFor(() =>
@@ -398,14 +395,11 @@ describe('DeliveryHub', () => {
     expect(screen.getByText(/检测到磁盘变更/)).toBeVisible();
   });
 
-  it('shows preview errors and allows returning without exporting', async () => {
-    const { onClose } = show(
-      controller({ stale: true, error: '预览失败', analysis: null }),
-    );
+  it('shows preview errors in the delivery workspace', () => {
+    show(controller({ stale: true, error: '预览失败', analysis: null }));
     expect(screen.getByRole('alert')).toHaveTextContent('预览失败');
     expect(screen.getByRole('button', { name: '复制 OpenAPI' })).toBeDisabled();
-    fireEvent.click(screen.getByRole('button', { name: '返回工作台' }));
-    await waitFor(() => expect(onClose).toHaveBeenCalledOnce());
+    expect(screen.queryByRole('dialog')).toBeNull();
   });
 });
 
@@ -422,9 +416,6 @@ it('saves optional selections from the five-column matrix and displays the resul
     reviewRoutes: [sign],
   };
   const props = {
-    projectName: '测试',
-    onClose: vi.fn(),
-    onRestoreFocus: vi.fn(),
     pendingPersistence: false,
     externalChange: false,
   };
@@ -434,6 +425,9 @@ it('saves optional selections from the five-column matrix and displays the resul
       hub={controller({ analysis: preview, updateSelection })}
     />,
   );
+  fireEvent.mouseDown(screen.getByRole('tab', { name: 'API 候选清单' }), {
+    button: 0,
+  });
   const table = within(screen.getByRole('table', { name: 'API 候选清单' }));
   expect(
     table.getAllByRole('columnheader').map((cell) => cell.textContent),

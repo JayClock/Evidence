@@ -4,8 +4,10 @@ import { useAiConfiguration } from '../../state/AiConfiguration';
 
 export const AiModelStatusPill = ({
   compact = false,
+  size,
 }: {
   compact?: boolean;
+  size?: 'xs';
 }) => {
   const ai = useAiConfiguration();
   if (!ai) return null;
@@ -47,6 +49,7 @@ export const AiModelStatusPill = ({
   return (
     <Button
       type="button"
+      size={size}
       onClick={ai.openBuiltinSettings}
       aria-label="配置大模型"
       title="打开 AI 模型服务设置"

@@ -472,6 +472,7 @@ const canvasFocus = { kind: 'canvas' } as const;
 export function CanvasIntentBar({
   composerSlot,
   inline = false,
+  accessory,
   empty = false,
   threadOpen = false,
   hasMessages = false,
@@ -483,6 +484,7 @@ export function CanvasIntentBar({
 }: SelectionActionsProps & {
   composerSlot: ReactNode;
   inline?: boolean;
+  accessory?: ReactNode;
   empty?: boolean;
   threadOpen?: boolean;
   hasMessages?: boolean;
@@ -562,6 +564,7 @@ export function CanvasIntentBar({
               <CanvasSelectionActions {...actions} />
             )}
           </div>
+          {accessory}
           {(inline || hasMessages || threadOpen || activeWhatIfFocus) &&
             onToggleThread && (
               <Button

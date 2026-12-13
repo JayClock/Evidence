@@ -51,6 +51,8 @@ export const useEditorModeling = (
   const { project, session, selection } = state;
   const {
     showReview,
+    showEngineering,
+    ledgerActive,
     workbenchMode,
     commandBarRef,
     workspaceRef,
@@ -117,7 +119,7 @@ export const useEditorModeling = (
     [history],
   );
   const modelActionsBlocked = running || session.isDocumentLocked();
-  const allowConversation = workbenchMode !== 'delivery';
+  const allowConversation = !ledgerActive && workbenchMode !== 'delivery';
   const threadOpen = allowConversation && dock.open;
 
   useEffect(() => {
@@ -142,10 +144,11 @@ export const useEditorModeling = (
     setDock((current) => (current.open ? current : { ...current, open: true }));
   }, []);
   const expandConversation = useCallback(() => {
-    prepareCanvas();
+    if (ledgerActive) showEngineering();
+    else prepareCanvas();
     focusNextDock.current = true;
     openCanvasAi();
-  }, [openCanvasAi, prepareCanvas]);
+  }, [ledgerActive, showEngineering, openCanvasAi, prepareCanvas]);
   const seenCheckpoint = useRef<string | undefined>(undefined);
   useEffect(() => {
     if (running || !latest || latest.turnId === seenCheckpoint.current) return;
@@ -179,9 +182,10 @@ export const useEditorModeling = (
   }, [commandBarRef, returnToCanvas, threadOpen]);
 
   const focusComposer = useCallback(() => {
-    prepareCanvas();
+    if (ledgerActive) showEngineering();
+    else prepareCanvas();
     setComposerFocusToken((token) => token + 1);
-  }, [prepareCanvas]);
+  }, [ledgerActive, showEngineering, prepareCanvas]);
 
   useEffect(() => {
     if (composerFocusToken)

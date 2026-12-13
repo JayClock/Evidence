@@ -120,6 +120,10 @@ const EditorWorkspace = ({
   const modeling = useEditorModeling(state, initialDocument, surfaces);
   const { liveModel, modelActionsBlocked } = modeling;
   const isDeliveryOpen = workbenchMode === 'delivery';
+  const [openDeliveryCandidates, setOpenDeliveryCandidates] = useState(false);
+  useLayoutEffect(() => {
+    if (!isDeliveryOpen) setOpenDeliveryCandidates(false);
+  }, [isDeliveryOpen]);
   const { contextKinds, contextLabels } = useMemo(() => {
     const contexts = state.document.entities.filter(isContextEntity);
     return {
@@ -140,16 +144,19 @@ const EditorWorkspace = ({
     flowId: string,
     stepId?: string,
     assumptionId?: string,
+    sequenceHint?: number,
   ) => {
     const sequence =
-      stepId === undefined
+      sequenceHint ??
+      (stepId === undefined
         ? undefined
         : playback.localFlows
             .find((flow) => flow.flowId === flowId)
             ?.steps.find(
               (step) => step.storyId === flowId && step.stepId === stepId,
-            )?.sequence;
+            )?.sequence);
     story.pause();
+    if (sequence !== undefined) surfaces.openCompanionCanvas();
     surfaces.enterStoryReview(flowId, sequence);
     setReviewJump((current) => ({
       target,
@@ -230,8 +237,8 @@ const EditorWorkspace = ({
     domainStories.find((item) => item.id === domain?.storyId) ??
     domainStories[0];
   useLayoutEffect(() => {
-    if (domain || isDeliveryOpen) story.pause();
-  }, [domain, isDeliveryOpen, story.pause]);
+    if (domain || isDeliveryOpen || ledgerActive) story.pause();
+  }, [domain, isDeliveryOpen, ledgerActive, story.pause]);
   const flowId = domain
     ? lifecycle?.id
     : storyFlows?.find(({ storyId }) => storyId === selectedFlowId)?.storyId;
@@ -385,9 +392,7 @@ const EditorWorkspace = ({
           <p role="alert">实时诊断同步失败：{liveModel.error}</p>
         )}
 
-        <div
-          className={isDeliveryOpen ? 'hidden' : 'relative flex min-h-0 flex-1'}
-        >
+        <div className="relative flex min-h-0 flex-1">
           <div className="w-[236px] shrink-0" hidden={!layout.sidebarOpen}>
             <ReviewSidebar
               inbox={
@@ -425,10 +430,16 @@ const EditorWorkspace = ({
               flow={navigation.flowHighlight}
               selectedStoryId={selectedFlowId}
               activeStep={surfaces.activeFlowStep}
-              onSelectFlow={playback.selectFlow}
+              onSelectFlow={(id) => {
+                if (isDeliveryOpen) showReview();
+                playback.selectFlow(id);
+              }}
               canPlay={playback.controls.canPlay && !story.isPlaying}
               onPlay={playback.togglePlayback}
-              onSelectStep={playback.chooseStep}
+              onSelectStep={(sequence) => {
+                if (isDeliveryOpen) showReview();
+                playback.chooseStep(sequence);
+              }}
               onPreviewStep={surfaces.setPreviewFlowStep}
             />
           </div>
@@ -445,9 +456,76 @@ const EditorWorkspace = ({
             </Button>
           )}
 
+          {isDeliveryOpen && (
+            <DeliveryHub
+              hub={delivery}
+              initialView={openDeliveryCandidates ? 'candidates' : 'openapi'}
+              initialStoryId={selectedFlowId}
+              sync={deliverySync}
+              acceptance={artifacts?.acceptance ?? null}
+              pendingPersistence={pendingPersistence}
+              externalChange={externalConflict}
+              onJumpToAssumption={({
+                storyId,
+                stepId,
+                sequence,
+                assumptionId,
+              }) => {
+                const assumption = pendingAssumptions.find(
+                  ({ id }) => id === assumptionId,
+                );
+                const refs = assumption?.targetRefs ?? [];
+                const binding = storyFlows
+                  ?.find((flow) => flow.storyId === storyId)
+                  ?.steps.find((step) => step.sequence === sequence);
+                const owningStoryId = binding?.storyId ?? storyId;
+                const exact = refs.some(
+                  (ref) =>
+                    ref.storyId === owningStoryId &&
+                    (ref.stepId === undefined || ref.stepId === stepId),
+                );
+                if (assumption && !exact) openAssumption(assumption);
+                else
+                  openReview(
+                    assumption ? 'assumption' : 'step',
+                    storyId,
+                    stepId,
+                    assumptionId,
+                    sequence,
+                  );
+              }}
+              onFocusEntity={(entityRef, lens) => {
+                if (lens === 'engineering') showEngineering();
+                else showReview();
+                focusNode(entityRef);
+              }}
+              onDebugFlow={(id, entityRef, sequence) => {
+                story.pause();
+                playback.selectFlow(id, sequence);
+                showEngineering();
+                focusNode(entityRef);
+              }}
+              renderScenarioAction={(storyId) => (
+                <Button
+                  type="button"
+                  variant="outline"
+                  disabled={modelActionsBlocked}
+                  onClick={() => generateScenario(storyId)}
+                >
+                  <Sparkles
+                    aria-hidden="true"
+                    className="size-3.5"
+                    data-icon="inline-start"
+                  />
+                  AI 生成验收场景
+                </Button>
+              )}
+            />
+          )}
           <div
             data-region="workspace-stage"
-            className="isolate flex min-h-0 min-w-0 flex-1 flex-col"
+            className="isolate min-h-0 min-w-0 flex-1 flex-col"
+            style={{ display: isDeliveryOpen ? 'none' : 'flex' }}
           >
             {engineering && (
               <EngineeringToolbar
@@ -582,6 +660,10 @@ const EditorWorkspace = ({
                     deliveryStale={delivery.stale}
                     debugFlowId={flowId}
                     activeReadiness={activeReadiness}
+                    onOpenDeliveryCandidates={() => {
+                      setOpenDeliveryCandidates(true);
+                      showDelivery();
+                    }}
                     onChooseDebugFlow={playback.selectFlow}
                     onNavigateStory={playback.navigateStory}
                     entityToStories={playback.entityToStories}
@@ -662,48 +744,6 @@ const EditorWorkspace = ({
           </div>
         </div>
 
-        {isDeliveryOpen ? (
-          <DeliveryHub
-            hub={delivery}
-            initialStoryId={selectedFlowId}
-            sync={deliverySync}
-            acceptance={artifacts?.acceptance ?? null}
-            projectName={state.project.name}
-            pendingPersistence={pendingPersistence}
-            externalChange={externalConflict}
-            onClose={showReview}
-            onRestoreFocus={() =>
-              workspaceRef.current?.focus({ preventScroll: true })
-            }
-            onFocusEntity={(entityRef, lens) => {
-              if (lens === 'engineering') showEngineering();
-              else showReview();
-              focusNode(entityRef);
-            }}
-            onDebugFlow={(id, entityRef) => {
-              playback.story.pause();
-              playback.selectFlow(id);
-              showEngineering();
-              focusNode(entityRef);
-            }}
-            renderScenarioAction={(storyId) => (
-              <Button
-                type="button"
-                variant="outline"
-                disabled={modelActionsBlocked}
-                onClick={() => generateScenario(storyId)}
-              >
-                <Sparkles
-                  aria-hidden="true"
-                  className="size-3.5"
-                  data-icon="inline-start"
-                />
-                AI 生成验收场景
-              </Button>
-            )}
-          />
-        ) : null}
-
         <BottomStatusBar
           hardeningActive={!!modeling.hardening.active}
           persistence={persistence}
@@ -717,7 +757,7 @@ const EditorWorkspace = ({
           onOpenChange={setPaletteOpen}
           commands={commands}
           targets={commandTargets}
-          onFocusTarget={focusNode}
+          onFocusTarget={revealOnGraph}
         />
         <Toaster />
       </div>

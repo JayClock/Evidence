@@ -10,11 +10,11 @@ import {
   SettingsToggle,
 } from './SettingsFields';
 
-const lenses = [
+const startupModes = [
   {
     value: 'business',
-    label: '业务视角（默认）',
-    description: '聚焦业务对象、权责履约和故事流。',
+    label: '业务审阅（默认）',
+    description: '打开全景剧本和伴随画布。',
   },
   {
     value: 'engineering',
@@ -36,12 +36,12 @@ export function GeneralSettings({
     <>
       <SettingsSection
         title="工作台与通用"
-        description="设置项目保存位置、首页行为、画布默认视角和桌面端更新。"
+        description="设置项目保存位置、首页行为、工作台启动模式和桌面端更新。"
         file="preferences.json"
       />
       <SettingsChoices
-        title="画布默认视角"
-        choices={lenses}
+        title="工作台启动模式"
+        choices={startupModes}
         value={value.canvasLens}
         onChange={(canvasLens) => onChange({ ...value, canvasLens })}
       />

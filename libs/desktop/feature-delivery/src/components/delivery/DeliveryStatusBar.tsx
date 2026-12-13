@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import { deliveryNegativeStats } from '../../model/routeNegativeCases';
 import { DeliveryCopyButton } from './DeliveryCopyButton';
 import type {
@@ -6,16 +5,7 @@ import type {
   DeliverySyncStatus,
   LiveDeliveryPreview,
 } from '@evidence/desktop-contracts/delivery';
-import {
-  Badge,
-  Button,
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogTitle,
-  DialogTrigger,
-} from '@evidence/desktop-ui-kit';
-import { IncrementalDiffPanel } from './IncrementalDiffPanel';
+import { Badge, Button } from '@evidence/desktop-ui-kit';
 
 function DraftSyncDetails({
   sync,
@@ -100,16 +90,17 @@ export function DeliveryStatusBar({
   sync,
   acceptance,
   onFocusEntity,
+  onShowDiff,
 }: {
   analysis: LiveDeliveryPreview | null;
   stale: boolean;
   sync: DeliverySyncStatus | null | undefined;
   acceptance: AcceptanceSyncStatus | null | undefined;
+  onShowDiff: () => void;
   onFocusEntity:
     | ((entityRef: string, lens?: 'engineering') => void)
     | undefined;
 }) {
-  const [diffOpen, setDiffOpen] = useState(false);
   const current = !stale && analysis !== null;
   const blocked = current
     ? analysis.issues.filter(({ severity }) => severity === 'block').length
@@ -149,16 +140,6 @@ export function DeliveryStatusBar({
     current && analysis.diff
       ? `${analysis.apiSummary.breakingChangeCount} 项`
       : '—';
-  const heading = (
-    <div className="flex flex-col gap-1">
-      <DialogTitle asChild>
-        <h1>会话增量变更</h1>
-      </DialogTitle>
-      <DialogDescription>
-        优先与已发布契约比较；首次发布前使用会话基线。
-      </DialogDescription>
-    </div>
-  );
   return (
     <div className="flex min-h-9 shrink-0 flex-wrap items-start gap-x-3 gap-y-1 border-b border-border bg-surface px-4 py-1.5 text-[11px]">
       <dl className="flex min-h-6 items-center gap-1.5">
@@ -217,48 +198,20 @@ export function DeliveryStatusBar({
           )}
         </div>
       ) : null}
-      <Dialog open={diffOpen} onOpenChange={setDiffOpen}>
-        <DialogTrigger asChild>
-          <Button
-            type="button"
-            size="xs"
-            variant={
-              current && analysis.diff?.hasBreakingChanges
-                ? 'destructive'
-                : 'outline'
-            }
-            disabled={!analysis}
-            className="rounded-full px-2.5"
-          >
-            会话破坏性变更 · {diffLabel}
-            <span aria-hidden="true">↗</span>
-          </Button>
-        </DialogTrigger>
-        <DialogContent className="inset-y-0 right-0 left-auto flex h-dvh max-w-120 translate-x-0 translate-y-0 flex-col rounded-none border-y-0 border-e-0 outline-none motion-safe:data-[state=open]:slide-in-from-right motion-safe:data-[state=open]:zoom-in-100 motion-safe:data-[state=closed]:slide-out-to-right motion-safe:data-[state=closed]:zoom-out-100">
-          {analysis ? (
-            <IncrementalDiffPanel
-              analysis={analysis}
-              stale={stale}
-              heading={heading}
-              {...(onFocusEntity
-                ? {
-                    onFocusEntity: (ref: string) => {
-                      setDiffOpen(false);
-                      onFocusEntity(ref);
-                    },
-                  }
-                : {})}
-            />
-          ) : (
-            <div className="flex flex-col gap-3 p-5">
-              {heading}
-              <p className="text-xs text-muted-foreground">
-                暂无增量变更数据。
-              </p>
-            </div>
-          )}
-        </DialogContent>
-      </Dialog>
+      <Button
+        type="button"
+        size="xs"
+        onClick={onShowDiff}
+        variant={
+          current && analysis.diff?.hasBreakingChanges
+            ? 'destructive'
+            : 'outline'
+        }
+        disabled={!analysis}
+        className="rounded-full px-2.5"
+      >
+        会话破坏性变更 · {diffLabel}
+      </Button>
       <DraftSyncDetails sync={sync} />
       <AcceptanceSyncDetails acceptance={acceptance} />
       {analysis ? (

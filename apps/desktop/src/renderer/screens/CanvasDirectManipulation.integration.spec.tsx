@@ -124,6 +124,7 @@ describe('direct manipulation in the desktop editor', () => {
     const hit = container.querySelector(`[data-edge-hit="${edge.id}"]`);
     if (!hit) throw new Error('Reference is missing from the canvas');
     fireEvent.click(hit);
+    fireEvent.keyDown(window, { key: 'D', shiftKey: true });
     const relation = screen.getByRole('region', { name: '关系详情' });
     expect(relation).toHaveTextContent(edge.notes);
     expect(relation).toHaveTextContent(edge.id);
@@ -247,7 +248,8 @@ describe('direct manipulation in the desktop editor', () => {
     expect(badge).not.toHaveAttribute('tabindex');
     expect(canvas.queryByRole('button', { name: /切换责任角色/ })).toBeNull();
     fireEvent.click(lens);
-    fireEvent.mouseDown(screen.getByRole('tab', { name: '对象属性' }), {
+    fireEvent.keyDown(window, { key: 'D', shiftKey: true });
+    fireEvent.mouseDown(screen.getByRole('tab', { name: '节点契约与 CEL' }), {
       button: 0,
     });
     const name = details().getByRole('textbox', { name: '业务名称' });

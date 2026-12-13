@@ -3,6 +3,7 @@ import {
   type AgentTurnFocus,
   type InquiryFocus,
 } from '@evidence/desktop-contracts/agentIpc';
+import { AiModelStatusPill } from '../../components/settings/AiModelStatusPill';
 import { AgentSwitch } from '../../components/settings/AgentSwitch';
 import { useCallback, useEffect, useId, useMemo, useRef } from 'react';
 import {
@@ -213,11 +214,12 @@ export const InlineAiCommandBar = ({
         : activeFocus.kind === 'entities' && activeFocus.nodeIds.length > 1
           ? `围绕${label}继续提问…`
           : `围绕「${label}」提问或描述修改…`;
+  const ComposerControls = ai ? AgentSwitch : undefined;
   const composerSlot = (
     <>
       <ThreadFollowupSuggestions aria-label="AI 意图" />
       <ThreadComposer
-        ComposerExtra={ai ? AgentSwitch : undefined}
+        ComposerExtra={ComposerControls}
         formLabel="画布意图"
         aria-label="业务场景"
         aria-keyshortcuts="/ Meta+L Control+L"
@@ -309,7 +311,7 @@ export const InlineAiCommandBar = ({
       <div
         data-region="inline-ai-command-bar"
         ref={surfaces.commandBarRef}
-        className="flex min-h-0 max-h-[45vh] w-full shrink-0 flex-col border-t border-border bg-surface"
+        className="relative flex min-h-0 max-h-[45vh] w-full shrink-0 flex-col border-t border-border bg-surface"
       >
         <CanvasConversationDock
           inline
@@ -337,6 +339,7 @@ export const InlineAiCommandBar = ({
         )}
         <CanvasIntentBar
           inline
+          accessory={ai && <AiModelStatusPill size="xs" />}
           composerSlot={composerSlot}
           panelId={panelId}
           threadOpen={threadOpen}

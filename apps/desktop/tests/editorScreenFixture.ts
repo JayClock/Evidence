@@ -33,7 +33,7 @@ export const readyCanvas = () =>
 
 export const selectCanvasFlow = async (name = /采购履约流/) => {
   if (!screen.queryByRole('complementary', { name: '业务流' }))
-    fireEvent.click(screen.getByRole('button', { name: '业务流' }));
+    fireEvent.click(screen.getByRole('button', { name: '展开审阅侧栏' }));
   const drawer = within(screen.getByRole('complementary', { name: '业务流' }));
   const row = await drawer.findByRole('treeitem', { name });
   if (row.getAttribute('aria-selected') !== 'true') fireEvent.click(row);

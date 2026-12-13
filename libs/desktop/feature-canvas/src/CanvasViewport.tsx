@@ -147,6 +147,7 @@ interface CanvasViewportProps
   scopeGroups?: DomainGraphLayout['contextGroups'];
   composerSlot?: ReactNode;
   agentBusy?: boolean;
+  suspendFlowShortcuts?: boolean;
   onStopAgent?: () => void;
   aiSession?: CanvasAiControls;
   onDispatchIntent?: (intent: CanvasAiIntent) => Promise<boolean>;
@@ -313,6 +314,7 @@ const CanvasSurface = ({
   onScopeChange,
   composerSlot,
   agentBusy = false,
+  suspendFlowShortcuts = false,
   onStopAgent,
   aiSession,
   onViewLedger,
@@ -1197,7 +1199,7 @@ const CanvasSurface = ({
             onSelectStep={onSelectFlowStep}
             onClear={onClearFlow}
             onEscape={onEscapeFlow}
-            shortcuts={!threadOpen && !overlay}
+            shortcuts={!threadOpen && !overlay && !suspendFlowShortcuts}
           />
         )}
         {composerSlot != null && (

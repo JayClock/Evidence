@@ -33,7 +33,7 @@ import { RouteEvidencePane } from './RouteEvidencePane';
 import { RouteNegativeChecks } from './RouteNegativeChecks';
 
 const reviewColumns =
-  'grid min-h-0 flex-1 content-start gap-px overflow-y-auto bg-border lg:grid-cols-[minmax(0,min(27%,20.75rem))_minmax(0,1fr)_minmax(0,min(28%,21.25rem))] lg:grid-rows-[minmax(0,1fr)] lg:content-stretch';
+  'grid min-h-0 flex-1 content-start gap-px overflow-y-auto bg-border @min-[56rem]/delivery-main:grid-cols-[minmax(0,min(27%,20.75rem))_minmax(0,1fr)_minmax(0,min(28%,21.25rem))] @min-[56rem]/delivery-main:grid-rows-[minmax(0,1fr)] @min-[56rem]/delivery-main:content-stretch';
 
 function DerivedDefenseReview({
   tree,
@@ -67,7 +67,7 @@ function DerivedDefenseReview({
     <div className={reviewColumns}>
       <nav
         aria-label="含自动派生校验的接口"
-        className="flex min-w-0 flex-col gap-1.5 bg-surface p-3 text-xs lg:overflow-y-auto"
+        className="flex min-w-0 flex-col gap-1.5 bg-surface p-3 text-xs @min-[56rem]/delivery-main:overflow-y-auto"
       >
         {routes.map(({ route, derivedDefenses }) => (
           <Button
@@ -92,7 +92,7 @@ function DerivedDefenseReview({
       </nav>
       <section
         aria-label="自动派生校验清单"
-        className="flex min-w-0 flex-col gap-3 bg-surface p-4 text-xs wrap-anywhere lg:overflow-y-auto"
+        className="flex min-w-0 flex-col gap-3 bg-surface p-4 text-xs wrap-anywhere @min-[56rem]/delivery-main:overflow-y-auto"
       >
         <h2 className="text-sm font-semibold">{node.route.summary}</h2>
         <RouteNegativeChecks
@@ -148,7 +148,9 @@ export function FlowReviewWorkspace({
   initialNegativeId?: string | undefined;
   stale: boolean;
   onFocusEntity?: ((ref: string) => void) | undefined;
-  onDebugFlow?: ((storyId: string, entityRef: string) => void) | undefined;
+  onDebugFlow?:
+    | ((storyId: string, entityRef: string, sequence?: number) => void)
+    | undefined;
 }) {
   const [filter, setFilter] = useState<FlowFilter>('all');
   const [mode, setMode] = useState('routes');
@@ -411,6 +413,7 @@ export function FlowReviewWorkspace({
                         onDebugFlow(
                           result.story!.storyId,
                           selected.route.entityRef,
+                          selectedStep?.sequence,
                         )
                     : undefined
                 }
@@ -429,7 +432,7 @@ export function FlowReviewWorkspace({
               />
             </>
           ) : (
-            <div className="bg-surface p-5 text-xs text-muted-foreground lg:col-span-2">
+            <div className="bg-surface p-5 text-xs text-muted-foreground @min-[56rem]/delivery-main:col-span-2">
               {selectedStep
                 ? (selectedStep.bindingError ?? '该步骤尚未绑定路由。')
                 : tree.byRouteId.size

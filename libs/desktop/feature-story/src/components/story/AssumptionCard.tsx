@@ -23,6 +23,7 @@ export function AssumptionCard({
   );
   return (
     <article
+      tabIndex={-1}
       data-assumption-card
       data-pending={pending}
       data-assumption-id={assumption.id}

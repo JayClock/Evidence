@@ -143,6 +143,30 @@ export const livePreviewOf = async (
     domainContexts: projectDomainContexts(graph),
     contractFlows: projectContractFlows(graph),
     storyReadiness: compiled?.storyReadiness ?? [],
+    acceptanceFlows:
+      compiled?.flows.map(({ id, steps }) => ({
+        id,
+        steps: steps.map(
+          ({
+            ref,
+            route,
+            status,
+            navigation,
+            inputs,
+            assertions,
+            captures,
+          }) => ({
+            ref,
+            method: route.method,
+            path: route.path,
+            status,
+            navigation,
+            inputs,
+            assertions,
+            captures,
+          }),
+        ),
+      })) ?? [],
     storyFlows: bindStoryFlowsToRoutes(input.document, candidateRoutes).map(
       ({ fixtures, steps, inputEntities: _inputEntities, ...flow }) => ({
         ...flow,

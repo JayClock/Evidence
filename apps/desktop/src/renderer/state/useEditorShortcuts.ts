@@ -12,6 +12,7 @@ interface ShortcutHandlers {
   rerunSensors?: () => void;
   openDelivery?: () => void;
   clearSelection: () => void;
+  focusCanvas?: () => void;
   zoomIn: () => void;
   zoomOut: () => void;
   /** Resets the canvas to 1:1 (Mod+0). */
@@ -206,9 +207,7 @@ export const useEditorShortcuts = (handlers: ShortcutHandlers): void => {
         event.preventDefault();
         if (handlers.escapeFlow) handlers.escapeFlow();
         else {
-          composer
-            ?.closest<HTMLElement>('[data-region="canvas-stage"]')
-            ?.focus({ preventScroll: true });
+          if (composer) handlers.focusCanvas?.();
           handlers.clearSelection();
         }
         return;

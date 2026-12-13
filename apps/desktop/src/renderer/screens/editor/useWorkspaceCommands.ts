@@ -34,6 +34,7 @@ export const useWorkspaceCommands = (
     activeFlowStep,
     escapeFlow,
     toggleLedger,
+    returnToCanvas,
     toggleCompanionCanvas,
     allowModelAction,
   } = surfaces;
@@ -165,6 +166,7 @@ export const useWorkspaceCommands = (
       closeCanvasAi: threadOpen ? closeCanvasAi : undefined,
       rerunSensors: () => void refreshSensors(),
       openDelivery: showDelivery,
+      focusCanvas: returnToCanvas,
       clearSelection: () => {
         if (
           !selectedFlowId &&
@@ -204,6 +206,7 @@ export const useWorkspaceCommands = (
       toggleProblems,
       toggleSidebar,
       toggleLedger,
+      returnToCanvas,
       ledgerActive,
       commandHandlers.flush,
       refreshSensors,

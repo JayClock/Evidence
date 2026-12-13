@@ -59,8 +59,7 @@ describe('EditorScreen with product-procurement', () => {
     expect(container.querySelectorAll('[data-node-id]')).toHaveLength(
       document.entities.length - contextCount(),
     );
-    expect(screen.getByText('基础检查通过')).toBeVisible();
-    expect(screen.getByText(/^权责履约 \d+$/)).toBeInTheDocument();
+    expect(screen.getByRole('contentinfo')).toHaveTextContent('已保存');
   });
 
   it('shows the request window and reference cardinality when switching to standard density', async () => {
@@ -106,9 +105,7 @@ describe('EditorScreen with product-procurement', () => {
     expect(container.querySelectorAll(cardinalities)).toHaveLength(2);
     expect(screen.getByRole('button', { name: '工程图例' })).toBeVisible();
     expect(screen.getByRole('region', { name: '链式联调' })).toBeVisible();
-    expect(
-      container.querySelector('[aria-label="业务故事"]'),
-    ).not.toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: '业务故事' })).toBeNull();
   });
 
   it('opens the inspector for a canvas node', async () => {
@@ -139,7 +136,8 @@ describe('EditorScreen with product-procurement', () => {
     ) as HTMLElement;
 
     fireEvent.click(contract);
-    fireEvent.mouseDown(screen.getByRole('tab', { name: '对象属性' }), {
+    fireEvent.keyDown(window, { key: 'D', shiftKey: true });
+    fireEvent.mouseDown(screen.getByRole('tab', { name: '节点契约与 CEL' }), {
       button: 0,
     });
     const inspector = within(
@@ -152,6 +150,8 @@ describe('EditorScreen with product-procurement', () => {
       '商品采购协议',
     );
     expect(inspector.getByRole('region', { name: '字段清单' })).toBeVisible();
-    expect(inspector.queryByRole('tablist')).toBeNull();
+    expect(
+      inspector.getByRole('tablist', { name: '工程检查器' }),
+    ).toBeVisible();
   });
 });

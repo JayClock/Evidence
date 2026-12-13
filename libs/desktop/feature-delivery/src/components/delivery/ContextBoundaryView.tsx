@@ -51,14 +51,14 @@ export function ContextBoundaryView({
     byContext.set(route.contextRef, group);
   }
   return (
-    <div className="min-h-0 flex-1 overflow-auto overscroll-contain p-4 text-xs [overflow-wrap:anywhere] xl:p-6">
+    <div className="min-h-0 flex-1 overflow-auto overscroll-contain p-4 text-xs [overflow-wrap:anywhere] @min-[60rem]/delivery-main:p-6">
       <div className="mx-auto flex max-w-screen-2xl flex-col gap-4">
         <section>
           <h2 className="mb-3 text-base font-semibold">
             上下文边界与接口归属（{contexts.length}）
           </h2>
           {contexts.length ? (
-            <ul className="grid items-start gap-4 lg:grid-cols-2">
+            <ul className="grid items-start gap-4 @min-[40rem]/delivery-main:grid-cols-2">
               {contexts.map((context) => (
                 <li
                   key={context.id}

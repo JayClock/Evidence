@@ -126,6 +126,13 @@ export const EditorCanvasStage = ({
           }
           document={state.document}
           viewMode={viewMode}
+          suspendFlowShortcuts={
+            modeling.threadOpen ||
+            surfaces.ledgerActive ||
+            surfaces.workbenchMode === 'delivery' ||
+            (surfaces.workbenchMode === 'review' &&
+              !surfaces.companionCanvasOpen)
+          }
           selection={state.selection}
           playback={playback.controls}
           activeWhatIfFocus={whatIfFocus}

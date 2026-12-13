@@ -28,32 +28,28 @@ the local installer, version preview and GitHub release commands.
 
 ## Editor navigation
 
-- **总台账** in the header (Cmd/Ctrl+1) opens the business dictionary. Use **全部对象**,
-  **业务凭证**, **待补齐来源** or **已绑定接口** to filter it. Each count covers
-  every object that fits that view. Search for an object or contract clause. Return with **在画布定位**,
-  the **画布** view switch, or **Alt+1**.
-- **显示技术列** reveals IDs, English names, projected routes, field counts and rules.
-  Search matches names, IDs, clauses, routes and rule expressions. **导出 CSV** downloads the matching rows.
-  **Cmd/Ctrl+2** opens model diagnostics from the canvas or ledger. The status bar
-  shows checks and delivery progress. **打开交付中心** or **Alt+D** opens delivery.
-- Use **Cmd/Ctrl+K** to search for commands or jump to business objects.
-- Open **业务流** (Cmd/Ctrl+3) and select a flow to see its full path on the canvas.
-  Choose a numbered step or **播放模拟** to follow its actor, action and document.
-  The banner shows **规则推演** and offers playback speed controls.
-  Each step shows its saved `narration`, or a description assembled from the
-  modeled facts when no narration is recorded. Playback runs locally.
-  The canvas plays the primary flow and breach remedies. Rejected requests and
-  their HTTP examples are available in **打开交付中心** under **接口审核**.
-  Drag during playback to take over the camera. **重新跟随** resumes tracking.
-  Click the step counter to return to the full flow.
-  Follow a branch at its source step and use the banner to return to the parent.
-  In the business view, single-click a step node to read its scene in **业务故事**.
-  Each scene shows who acts on which document, its recipient when recorded,
-  the business time, and the narration. The receipt shows the document number
-  when available, its status, and the values the actor submitted. Expand or
-  collapse **系统自动核定 / 带出** to check calculated values against their rules
-  and carried-over values against their sources. A breach branch names the step
-  that triggered it below the story title.
+- **业务审阅** opens the full-width reading stage for the story script,
+  decisions, disputes and second examples. The review sidebar lists pending
+  high-impact assumptions across stories. Select one to reveal its card and
+  highlight the associated step. Story rows show the compiled acceptance
+  prefix, and the bottom action opens **第二例子** for the current story.
+- Choose a flow or **播放模拟** from the sidebar to follow each actor, action
+  and document. The companion graph follows the selected step and can be folded
+  from the review header or with **Cmd/Ctrl+I**. Drag during playback to take
+  over the camera. **重新跟随** resumes tracking. **Cmd/Ctrl+3** toggles the sidebar.
+- **工程视角** or **Shift+D** opens the engineering graph at the current step.
+  Switch between the graph and **总台账** with **Cmd/Ctrl+1** or the engineering
+  toolbar. The ledger keeps the shared selection, supports filtering and CSV
+  export, and **在画布定位** opens the selected object in the graph. The
+  engineering inspector offers **节点契约与 CEL** and **链式 API 联调**.
+  Press **Alt+X** or **Cmd/Ctrl+2** to open the docked model diagnostics.
+- **交付视图** or **Alt+D** opens OpenAPI changes and the Bruno acceptance
+  preview in the workbench. Use **API 候选清单** to review optional routes and
+  **上下文边界** to find service routes. The acceptance frontier lists the
+  excluded suffix and links back to the matching assumption or story step.
+- **Cmd/Ctrl+K** searches commands and business objects. Use the inline
+  composer for instructions and **Cmd/Ctrl+L** to expand or fold the thread.
+  The checkpoint control restores the previous model turn or a saved checkpoint.
 - At a fulfillment request, **如果这一步没按约定发生？** offers the exceptions
   the model can establish locally. These include overdue non-delivery (**到期未交**),
   late confirmation (**超时确认**), a quantity or payment shortfall (**量额不足**),
@@ -74,20 +70,18 @@ the local installer, version preview and GitHub release commands.
   **配置大模型** to set up the agent if needed. You can question a rule, propose
   compensation or a terminal handoff, and review changes in the same conversation.
   Turns apply automatically. Use the checkpoint summary to revert the turn or restore a previous version.
-  **Esc** closes the active AI surface. From object details in the business view,
-  press **Esc** to return to the current scene and press it again to exit the flow.
-  From engineering view, **Esc** exits the flow directly. Opening **总台账** pauses
-  playback. Returning to the canvas restores the selected step.
-- Switch to **工程视角** from the canvas toolbar or press **Shift+D**. Select
-  a story in the right rail, or use **在工程视角原位联调** from a story step in the
-  delivery hub. Use **运行至此** on a downstream node or in its drawer to run
+  **Esc** closes the active AI thread or focuses the current canvas selection.
+  Opening **总台账** pauses playback and the selected step remains available
+  when you return to review.
+- In **链式 API 联调**, select a story or use **在工程视角原位联调** from a
+  story step in delivery. Use **运行至此** on a downstream node or in its drawer to run
   just the unpassed prerequisites and stop after that node. If a prerequisite
   fails, the drawer shows its receipt and no further steps run. Requests still
   need matching HAL links or Location headers; enable optional routes in the
   delivery hub when they are needed for navigation. **正向请求**
   shows the allowed roles, captures and OpenAPI checks. **负向用例** runs the
   compiled rule counterexamples and derived checks with a separate prerequisite
-  replay. The business lens and local story simulation have not changed.
+  replay. Business playback follows the same selected step.
 - At the top of the chain debug drawer, use **内置 Stub** for an isolated
   model-backed run or **真实后端** for a test environment. Enter its base URL
   (click the displayed URL to edit it) and optionally map individual context UUIDs
@@ -118,7 +112,7 @@ the local installer, version preview and GitHub release commands.
 
 Open **设置** from the gear in the header or press **Cmd/Ctrl+,**. With a project open, **项目与交付** edits the shared settings in `.evidence/config.json`. The footer previews the pending JSON before saving. Saving schedules a refresh of the release contracts, acceptance suite, and enabled workflows from the latest saved model. The Delivery Hub still owns optional API route selection. See the [workspace settings reference](../docs/en/reference/workspace-layout.md#shared-settings).
 
-**本机与应用** is also available on the dashboard. **工作台与通用** stores the default canvas lens and automatic-update preference in `userData/preferences.json`. Canvas lens changes take effect across open windows. Automatic-update changes apply after restart on supported packaged builds. `EVIDENCE_DISABLE_AUTO_UPDATE` takes precedence when present.
+**本机与应用** is also available on the dashboard. **工作台与通用** stores the startup workbench mode and automatic-update preference in `userData/preferences.json`. The startup mode applies when opening the editor. Automatic-update changes apply after restart on supported packaged builds. `EVIDENCE_DISABLE_AUTO_UPDATE` takes precedence when present.
 
 ### AI configuration
 
