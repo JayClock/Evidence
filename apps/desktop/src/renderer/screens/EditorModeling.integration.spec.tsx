@@ -402,7 +402,7 @@ describe('Editor modeling and patch review', () => {
     );
     expect(await drawer.findByText('签署即生效')).toBeVisible();
     expect(api.agent.hardenStory).not.toHaveBeenCalled();
-    fireEvent.click(drawer.getByRole('button', { name: '确认当前口径' }));
+    fireEvent.click(drawer.getByRole('button', { name: /^确认当前口径/ }));
     await waitFor(() =>
       expect(api.agent.hardenStory).toHaveBeenCalledWith(
         expect.objectContaining({

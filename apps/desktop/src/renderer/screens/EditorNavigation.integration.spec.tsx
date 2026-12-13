@@ -105,7 +105,7 @@ describe('EditorScreen stage navigation', () => {
     ).closest('article');
     await waitFor(() => expect(assumption).toHaveFocus());
     expect(review.queryByText('1 项争议待举证核对')).toBeNull();
-    fireEvent.click(review.getByRole('button', { name: '确认当前口径' }));
+    fireEvent.click(review.getByRole('button', { name: /^确认当前口径/ }));
     expect(await rail.findByRole('button', { name: '待拍板 1' })).toBeVisible();
 
     fireEvent.click(top.getByRole('radio', { name: '工程视角' }));
