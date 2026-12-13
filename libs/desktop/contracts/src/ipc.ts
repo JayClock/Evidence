@@ -69,6 +69,7 @@ export const EVIDENCE_AGENT_IPC_CHANNELS = {
   canvasContext: 'evidence:agent:canvas-context',
   triggerSensors: 'evidence:sensor:trigger',
   modelChanged: 'evidence:sensor:model-changed',
+  hardenStory: 'evidence:story:harden',
   latestReport: 'evidence:sensor:latest',
   report: 'evidence:sensor:report',
 } as const;

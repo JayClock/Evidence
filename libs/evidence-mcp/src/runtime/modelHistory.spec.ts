@@ -78,6 +78,23 @@ describe('model session history', () => {
     });
   });
 
+  it('restores the published revision and history when a staged review fails', async () => {
+    const { session, tool } = setup(true);
+    const before = session.getSnapshot();
+    const settle = session.beginBatch();
+    const update = tool(TOOL_NAMES.update_model_manifest);
+    expect(await update.run({ name: '未完成的审阅变更' })).toMatchObject({
+      value: { success: true },
+    });
+    expect(session.getSnapshot().revision).toBe(before.revision + 1);
+    settle(false);
+    expect(session.getSnapshot()).toEqual(before);
+    expect(await update.run({ name: '已完成的审阅变更' })).toMatchObject({
+      value: { success: true },
+    });
+    expect(session.getSnapshot().revision).toBe(before.revision + 1);
+  });
+
   it('returns a null diff instead of inventing a missing baseline', async () => {
     const { tool } = setup(false);
     expect(

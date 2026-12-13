@@ -1513,14 +1513,14 @@ describe('EditorScreen', () => {
 
     const pane = screen.getByRole('region', { name: '业务故事' });
     expect(
-      within(pane).getByRole('heading', { name: '故事剧情与步骤' }),
+      within(pane).getByRole('heading', { name: '假设驱动审核台' }),
     ).toBeVisible();
 
     fireEvent.keyDown(window, { key: 'i', metaKey: true });
     expect(pane).toHaveAttribute('inert');
     fireEvent.keyDown(window, { key: 'i', metaKey: true });
     expect(pane).not.toHaveAttribute('inert');
-    expect(pane).toHaveTextContent('故事剧情与步骤');
+    expect(pane).toHaveTextContent('假设驱动审核台');
   });
 
   it('keeps the inspector collapsed across a lens switch and opens it only on explicit inspection', async () => {

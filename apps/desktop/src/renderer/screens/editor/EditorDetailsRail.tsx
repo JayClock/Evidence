@@ -4,6 +4,11 @@ import { useCallback, useMemo } from 'react';
 import { gapSlotPrompt, useLiveChain } from '@evidence/desktop-feature-canvas';
 import { ChainStepDrawer } from './ChainStepDrawer';
 import type { LiveDeliveryPreview } from '@evidence/desktop-contracts/delivery';
+import type {
+  AssumptionResolution,
+  StoryReviewRequest,
+} from '@evidence/schema';
+import { IncrementalHardeningBadge } from '@evidence/desktop-feature-agent';
 import type { RehearsalScope } from '@evidence/desktop-contracts/agentIpc';
 import { resolveChainRoute } from './resolveChainRoute';
 import type { CanvasQuickMutatorActions } from '@evidence/desktop-contracts/canvas';
@@ -19,6 +24,7 @@ import {
   TabsList,
   TabsTrigger,
   TabsContent,
+  toast,
 } from '@evidence/desktop-ui-kit';
 import {
   RightInspector,
@@ -57,8 +63,14 @@ export const EditorDetailsRail = ({
   onOpenPrerequisite,
   entityToStories,
   quickMutate,
+  reviewJump,
 }: {
   state: EditorSessionState;
+  reviewJump?: {
+    target: 'assumption' | 'variation';
+    nonce: number;
+    flowId: string;
+  };
   quickMutate?: CanvasQuickMutatorActions;
   surfaces: EditorSurfaces;
   modeling: EditorModeling;
@@ -92,7 +104,7 @@ export const EditorDetailsRail = ({
     dispatchIntent,
     threadOpen,
     checkpoints,
-    storySuggestions,
+    hardening,
   } = modeling;
   const { selectFlowStep } = surfaces;
   const onReviewStep = useCallback(
@@ -104,7 +116,8 @@ export const EditorDetailsRail = ({
     if (
       !checkpoint ||
       !selectedFlowId ||
-      checkpoint.afterDocument !== state.document
+      (checkpoint.afterDocument !== state.document &&
+        checkpoint.changes.assumptionDelta.length === 0)
     )
       return;
     const options = { targetFlowId: selectedFlowId };
@@ -257,6 +270,20 @@ export const EditorDetailsRail = ({
       surfaces.selectFlowStep(sequence);
     }
   };
+  const onReviewRequest = (reviewRequest: StoryReviewRequest) => {
+    const prompt =
+      reviewRequest.kind === 'assumption'
+        ? '按我选定的业务口径修订关联单据与演练，完成后记录我的决议。'
+        : reviewRequest.kind === 'dispute'
+          ? '请核对这条争议的缺失凭证，有可靠依据时补齐并更新举证链。'
+          : '请按我选定的变化点补写第二个例子。';
+    story.pause();
+    void dispatchIntent({
+      focus: { kind: 'canvas', reviewRequest },
+      prompt,
+      sketch: false,
+    });
+  };
   const receipt = (
     <StoryDrawer
       viewState={storyView}
@@ -265,20 +292,88 @@ export const EditorDetailsRail = ({
       onReviewStep={onReviewStep}
       diff={storyDiff}
       busy={modelActionsBlocked}
-      suggestions={
-        story.projection?.source === 'authored' ? storySuggestions : undefined
-      }
-      onSuggestion={
+      reviewJump={reviewJump}
+      onResolveAssumption={(resolution: AssumptionResolution) => {
+        if (
+          resolution.action === 'select_alternative' ||
+          resolution.action === 'override'
+        ) {
+          onReviewRequest({ kind: 'assumption', resolution });
+          return;
+        }
+        try {
+          state.session.dispatch({
+            operator: 'resolve_assumptions',
+            input: { resolutions: [resolution] },
+          });
+        } catch (error) {
+          toast.error(
+            error instanceof Error ? error.message : '未能保存业务拍板。',
+          );
+        }
+      }}
+      onReviewRequest={
         modelActionsBlocked || ai?.aiConfigured === false
           ? undefined
-          : (suggestion) => {
-              story.pause();
-              void dispatchIntent({
-                focus: { kind: 'canvas' },
-                prompt: `基于当前审阅的业务流 ${selectedFlowId}，${suggestion}`,
-                sketch: false,
-              });
-            }
+          : onReviewRequest
+      }
+      onReviewDispute={(id, status) => {
+        try {
+          state.session.dispatch({
+            operator: 'review_dispute',
+            input: { id, status },
+          });
+        } catch (error) {
+          toast.error(
+            error instanceof Error ? error.message : '未能保存争议核对结果。',
+          );
+        }
+      }}
+      onOpenVariation={surfaces.enterStoryReview}
+      renderHardening={(scenes) => {
+        const active =
+          hardening.active &&
+          scenes.some(
+            ({ storyId, stepId }) =>
+              storyId === hardening.active?.storyId &&
+              stepId === hardening.active.stepId,
+          );
+        const statuses = scenes.map(({ hardeningStatus }) => hardeningStatus);
+        const status = active
+          ? 'working'
+          : (statuses.find((value) => value === 'awaiting_decision') ??
+            statuses.find(
+              (value) => value === 'stale' || value === 'pending',
+            ) ??
+            statuses.find((value) => value === 'ready'));
+        return status && <IncrementalHardeningBadge status={status} />;
+      }}
+      checkpointControl={
+        checkpoint &&
+        (checkpoint.changes.assumptionDelta.length > 0 ||
+          checkpoint.transactions.some(
+            ({ operator }) =>
+              operator === 'review_dispute' ||
+              operator === 'upsert_dispute_playbacks' ||
+              operator === 'spawn_variation_story',
+          )) && (
+          <div className="flex items-center justify-between gap-2 text-xs">
+            <span
+              className="min-w-0 truncate text-muted-foreground"
+              title={checkpoint.summary}
+            >
+              {checkpoint.summary}
+            </span>
+            <Button
+              size="xs"
+              variant="outline"
+              disabled={modelActionsBlocked || !checkpoints.canRevert}
+              onClick={() => state.session.restoreCheckpoint(checkpoint.turnId)}
+            >
+              撤回审阅修改
+            </Button>
+          </div>
+        )
       }
       onReview={
         ai?.aiConfigured === false
@@ -445,12 +540,14 @@ export const EditorDetailsRail = ({
           graph={state.graph}
           selection={state.selection}
           gateReport={
-            gateReport && {
-              ...gateReport,
-              breakingChangeCount:
-                analysis?.apiSummary.breakingChangeCount ??
-                gateReport.apiSummary?.breakingChangeCount,
-            }
+            engineeringLens && gateReport
+              ? {
+                  ...gateReport,
+                  breakingChangeCount:
+                    analysis?.apiSummary.breakingChangeCount ??
+                    gateReport.apiSummary?.breakingChangeCount,
+                }
+              : null
           }
           quickMutate={quickMutate}
           onDispatchIntent={
@@ -485,7 +582,7 @@ export const EditorDetailsRail = ({
         variant="underline"
         className="shrink-0"
       >
-        <TabsTrigger value="receipt">单据与推演</TabsTrigger>
+        <TabsTrigger value="receipt">业务审阅</TabsTrigger>
         <TabsTrigger
           value="properties"
           disabled={!activeEntity && state.selection.kind === 'none'}

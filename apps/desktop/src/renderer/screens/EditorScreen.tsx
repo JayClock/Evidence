@@ -131,6 +131,20 @@ const EditorWorkspace = ({
     terminalWorkObjectRefs,
   );
   const { story } = playback;
+  const [reviewJump, setReviewJump] = useState<{
+    target: 'assumption' | 'variation';
+    nonce: number;
+    flowId: string;
+  }>();
+  const openReview = (target: 'assumption' | 'variation', flowId: string) => {
+    surfaces.enterStoryReview(flowId);
+    surfaces.restoreStepReceipt();
+    setReviewJump((current) => ({
+      target,
+      flowId,
+      nonce: (current?.nonce ?? 0) + 1,
+    }));
+  };
   const { journeys, structuralFlows } = useMemo(
     () => ({
       journeys: playback.localFlows.filter(({ journey }) => journey),
@@ -332,6 +346,7 @@ const EditorWorkspace = ({
           story={story}
           entityLedger={entityLedger}
           openCommands={() => setPaletteOpen(true)}
+          onReviewAssumptions={(flowId) => openReview('assumption', flowId)}
         />
 
         {liveModel.error === null ? null : (
@@ -408,6 +423,18 @@ const EditorWorkspace = ({
                           : undefined
                       }
                       activeActKey={story.activeAct?.actKey}
+                      reviewScenes={
+                        story.projection?.flowId === selectedFlowId
+                          ? story.projection.scenes
+                          : undefined
+                      }
+                      hardening={modeling.hardening.active}
+                      onVariation={
+                        selectedFlowId &&
+                        story.projection?.source === 'authored'
+                          ? () => openReview('variation', selectedFlowId)
+                          : undefined
+                      }
                       flow={navigation.flowHighlight}
                       selectedStoryId={selectedFlowId}
                       activeStep={surfaces.activeFlowStep}
@@ -509,6 +536,7 @@ const EditorWorkspace = ({
                   analysis={delivery.analysis}
                   deliveryStale={delivery.stale}
                   debugFlowId={flowId}
+                  reviewJump={reviewJump}
                   activeReadiness={activeReadiness}
                   onChooseDebugFlow={playback.selectFlow}
                   onNavigateStory={playback.navigateStory}

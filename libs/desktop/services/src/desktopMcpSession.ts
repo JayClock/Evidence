@@ -47,6 +47,7 @@ import {
   equalJsonData,
   StoryStepASTSchema,
   type StoryStepAST,
+  type StoryReviewRequest,
 } from '@evidence/schema';
 import { parseLiveDeliveryInput } from './liveDeliveryPreview.js';
 import { readDelivery } from './readDelivery.js';
@@ -162,6 +163,8 @@ type ActiveTurn = {
   rehearsalSteps?: ReadonlySet<string>;
   whatIf?: WhatIfFocusContext;
   storyReviewFocus?: StoryReviewFocus;
+  reviewRequest?: StoryReviewRequest;
+  reviewWriteApplied?: boolean;
   controller: AbortController;
   sessionToken?: string;
   running: boolean;
@@ -217,6 +220,49 @@ export function createDesktopMcpSession({
     if (turn?.readOnly) return reject('本轮探问只读，未提交模型变更。');
     try {
       const command = request.command;
+      if (
+        command.operator === 'harden_subgraph_to_l2' ||
+        command.operator === 'review_dispute'
+      )
+        return reject('该操作由工作台执行。');
+      if (
+        turn?.reviewWriteApplied &&
+        ['resolve_assumptions', 'spawn_variation_story'].includes(
+          command.operator,
+        )
+      )
+        return reject('本轮已记录所选业务动作。');
+      if (command.operator === 'resolve_assumptions') {
+        const decision = turn?.reviewRequest;
+        if (
+          decision?.kind !== 'assumption' ||
+          !['select_alternative', 'override'].includes(
+            decision.resolution.action,
+          ) ||
+          !equalJsonData(command.input.resolutions, [decision.resolution])
+        )
+          return reject('请先在审核台选择需要改写的业务口径。');
+      }
+      if (command.operator === 'spawn_variation_story') {
+        const decision = turn?.reviewRequest;
+        if (
+          decision?.kind !== 'variation' ||
+          command.input.sourceStoryId !== decision.storyId ||
+          command.input.variationKind !== decision.variationKind
+        )
+          return reject('请先在审核台选择第二例子的变化点。');
+      }
+      if (
+        command.operator === 'upsert_dispute_playbacks' &&
+        turn?.reviewRequest?.kind === 'dispute'
+      ) {
+        const id = turn.reviewRequest.disputeId;
+        if (
+          command.input.disputes.length !== 1 ||
+          command.input.disputes[0]?.id !== id
+        )
+          return reject('本轮只核对所选争议。');
+      }
       if (turn?.rehearsalSteps) {
         if (command.operator !== 'upsert_story_step')
           return reject('拟样轮次只能修改已有步骤的演练数据。');
@@ -275,6 +321,18 @@ export function createDesktopMcpSession({
         turn ? 'agent' : 'mcp',
       );
       if (!transaction) return { result, transaction: undefined };
+      if (
+        turn &&
+        ['resolve_assumptions', 'spawn_variation_story'].includes(
+          command.operator,
+        )
+      )
+        turn.reviewWriteApplied = true;
+      if (
+        turn?.reviewRequest?.kind === 'dispute' &&
+        command.operator === 'upsert_dispute_playbacks'
+      )
+        turn.reviewWriteApplied = true;
       const committed: PatchTransaction = {
         ...transaction,
         id: randomUUID(),
@@ -298,6 +356,7 @@ export function createDesktopMcpSession({
   return {
     modelRoot: workspace.model,
     runSensors: session.runSensors,
+    beginReview: session.beginBatch,
     latestReport: session.latestReport,
     dispose: session.dispose,
     replace(input: LiveDeliveryInput) {
@@ -406,6 +465,7 @@ export function createDesktopMcpSession({
             selection: turn?.canvas.selection ?? publishedSelection,
             whatIf: turn?.whatIf,
             storyReviewFocus: turn?.storyReviewFocus,
+            reviewRequest: turn?.reviewRequest,
           });
         case 'get_domain_model':
           return session.client.getDomainModel(request);

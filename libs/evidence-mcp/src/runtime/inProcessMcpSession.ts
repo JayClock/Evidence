@@ -96,6 +96,7 @@ export function createInProcessMcpSession(options: SessionOptions) {
   let snapshot = options.initial && structuredClone(options.initial);
   let report: SensorReport | undefined;
   let runSequence = 0;
+  let batching = false;
   let closed = false;
   const history: CommittedOperatorTransaction[] = [];
   const requireSnapshot = () => {
@@ -212,7 +213,7 @@ export function createInProcessMcpSession(options: SessionOptions) {
       snapshot === captured
     ) {
       report = checked;
-      options.publishReport?.(checked);
+      if (!batching) options.publishReport?.(checked);
     }
     return { ...outcome, report: checked };
   }
@@ -377,6 +378,22 @@ export function createInProcessMcpSession(options: SessionOptions) {
     rejected,
     runSensors,
     snapshot: () => snapshot,
+    beginBatch() {
+      if (batching) throw new Error('已有正在写入的审阅轮次。');
+      const previous = requireSnapshot();
+      const previousReport = report;
+      const previousLength = history.length;
+      batching = true;
+      return (accepted: boolean) => {
+        batching = false;
+        if (!accepted && !closed) {
+          snapshot = previous;
+          history.length = previousLength;
+          report = previousReport;
+          runSequence++;
+        }
+      };
+    },
     latestReport: () => report ?? null,
     getSnapshot: () => structuredClone({ ...requireSnapshot(), history }),
     replace(next: McpSessionSnapshot) {

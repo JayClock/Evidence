@@ -12,6 +12,7 @@ import type {
 } from '@earendil-works/pi-coding-agent';
 import {
   AI_HARNESS_CONFIG_ENV,
+  L2_SUBGRAPH_HARDENING_PROMPT,
   createIsolatedPiModelRuntime,
   PI_AGENT_DIR_ENV,
   testAcpHandshake,
@@ -48,7 +49,10 @@ import { AiCredentialStore, type CredentialCipher } from './aiConfigFiles';
 import {
   AgentLaunchUnavailableError,
   createLocalConfig,
+  hardeningCompletionTool,
+  readHardeningCompletion,
   type AgentLaunchSelection,
+  type HardeningCompletion,
 } from '@evidence/desktop-services';
 
 type Model = Parameters<ModelRuntime['completeSimple']>[0];
@@ -675,6 +679,42 @@ export class AiConfigService {
     };
     return { agentId: BUILTIN_AGENT_ID, launch, supportsMcpPassthrough: true };
   }
+
+  completeHardening: HardeningCompletion = async ({
+    scope,
+    gaps,
+    previous,
+    signal,
+  }) => {
+    await this.queue;
+    const state = await this.load();
+    if (!state.model || !(await state.runtime.getAuth(state.model)))
+      return undefined;
+    const tool: Tool = hardeningCompletionTool;
+    const model = state.model;
+    const response = await abortable(signal, () =>
+      state.runtime.completeSimple(
+        model,
+        {
+          systemPrompt: L2_SUBGRAPH_HARDENING_PROMPT,
+          messages: [
+            {
+              role: 'user',
+              content: JSON.stringify({ scope, sensorGaps: gaps, previous }),
+              timestamp: Date.now(),
+            },
+          ],
+          tools: [tool],
+        },
+        { signal, maxTokens: 4096 },
+      ),
+    );
+    const call = response.content.find(
+      (part) => part.type === 'toolCall' && part.name === tool.name,
+    );
+    if (call?.type !== 'toolCall') return undefined;
+    return readHardeningCompletion(call.arguments);
+  };
 
   private async customEnv() {
     return readCustomEnv((await this.credentials.read())[ACP_ENV_CREDENTIAL]);

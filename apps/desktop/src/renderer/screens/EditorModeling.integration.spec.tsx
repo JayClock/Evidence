@@ -333,11 +333,65 @@ describe('Editor modeling and patch review', () => {
     },
   );
 
+  it('confirms a ledger card locally and sends the unlocked step to background validation', async () => {
+    const document = createDesktopStoryFixture();
+    const story = document.stories[0]!;
+    const step = story.steps[0]!;
+    document.assumptions = [
+      {
+        type: 'assumption',
+        id: 'assumption.signing',
+        category: 'pre_contract_boundary',
+        status: 'ai_assumed',
+        impact: 'high',
+        summary: '签署即生效',
+        rationale: '材料未明示生效条件。',
+        currentChoice: '双方签署时生效',
+        alternatives: [
+          {
+            id: 'deposit',
+            label: '付定金后生效',
+            businessEffect: '签署与生效分开。',
+          },
+        ],
+        targetRefs: [{ storyId: story.id, stepId: step.id }],
+      },
+    ];
+    const api = readyProject(document);
+    api.story.load = vi.fn(async ({ document: live, preferredFlowId }) => ({
+      ...projectModelStories(live ?? document, { preferredFlowId }),
+      snapshotId: crypto.randomUUID(),
+    }));
+    api.agent.hardenStory = vi.fn(async () => undefined);
+    render(<EditorScreen rootPath="/models/procurement" />);
+    await readyCanvas();
+    fireEvent.click(await screen.findByRole('button', { name: '待拍板 1 项' }));
+    const drawer = within(
+      await screen.findByRole('region', { name: '业务故事' }),
+    );
+    expect(drawer.getByText('签署即生效')).toBeVisible();
+    expect(api.agent.hardenStory).not.toHaveBeenCalled();
+    fireEvent.click(drawer.getByRole('button', { name: '确认当前口径' }));
+    await waitFor(() =>
+      expect(api.agent.hardenStory).toHaveBeenCalledWith(
+        expect.objectContaining({
+          job: expect.objectContaining({ storyId: story.id, stepId: step.id }),
+          document: expect.objectContaining({
+            assumptions: [
+              expect.objectContaining({ status: 'user_confirmed' }),
+            ],
+          }),
+        }),
+      ),
+    );
+    expect(api.calls.prompt).toHaveLength(0);
+    expect(drawer.getByRole('button', { name: '撤回审阅修改' })).toBeEnabled();
+  });
+
   it('opens a generated script, applies a batch of review comments, and exposes the story in delivery', async () => {
     const document = createProcurementModel();
     const api = readyProject(document);
     const storyId = 'end-to-end-payment';
-    const suggestion = '补一条逾期未付款分支';
     const storyTitle = '端到端付款验收';
     const steps = createPaymentStory().steps.map((step) => ({
       ...step,
@@ -402,7 +456,7 @@ describe('Editor modeling and patch review', () => {
           parts: [
             {
               type: 'text',
-              text: `付款故事已起草。\n\n\`\`\`story-suggestions\n${suggestion}\n扩展分期付款流程\n\`\`\``,
+              text: '付款故事已起草。',
             },
           ],
         });
@@ -440,7 +494,7 @@ describe('Editor modeling and patch review', () => {
       }),
     );
     expect(
-      await script.findByRole('button', { name: suggestion }),
+      await script.findByRole('button', { name: '第二例子' }),
     ).toBeVisible();
     const submitComment = (text: string) => {
       fireEvent.change(script.getByRole('textbox'), {
@@ -1661,6 +1715,9 @@ describe('Editor modeling and patch review', () => {
     expect(within(card).getByText('2026年4月1日 10:00 UTC')).toBeVisible();
     expect(within(card).getByText('2026年4月1日 12:00 UTC')).toBeVisible();
     expect(card.querySelector('details')).toBeNull();
+    fireEvent.click(
+      story.getByRole('button', { name: '专家异常推演', expanded: false }),
+    );
     fireEvent.click(story.getByRole('button', { name: /^到期仍未/ }));
     expect(
       story.getByRole('region', { name: '后续故事中断' }),

@@ -423,7 +423,11 @@ describe('StoryDrawer', () => {
     expect(
       card.getByRole('heading', { name: '系统自动核定 / 带出（1 项）' }),
     ).toBeVisible();
-    expect(card.getByText('引自《采购协议》')).toBeVisible();
+    fireEvent.click(
+      card.getByRole('button', { name: '查看合同金额的数值来源' }),
+    );
+    expect(screen.getByText('引自《采购协议》')).toBeVisible();
+    fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' });
     fireEvent.click(card.getByRole('button', { name: '收起', expanded: true }));
     expect(card.queryByText('合同金额')).toBeNull();
     expect(card.getByText('截止时间')).toBeVisible();
@@ -433,9 +437,12 @@ describe('StoryDrawer', () => {
     expect(card.getByText('合同金额')).toBeVisible();
     fireEvent.click(card.getByRole('button', { name: '收起' }));
     fireEvent.click(next);
-    expect(screen.getByRole('article', { name: '业务单据' })).toHaveTextContent(
-      '引自《采购协议》',
-    );
+    expect(
+      within(screen.getByRole('article', { name: '业务单据' })).getByRole(
+        'button',
+        { name: '查看合同金额的数值来源' },
+      ),
+    ).toBeVisible();
   });
 
   it('does not offer a question on the contract and jumps to a fulfillment step', async () => {

@@ -38,6 +38,7 @@ export const InlinePatchCard = ({
     addedJourneyIds,
     modifiedJourneyIds,
     affectedIds,
+    assumptionDelta,
   } = checkpoint.changes;
   const flowId = checkpointFlowId(checkpoint);
   const changedIds = new Set([
@@ -117,6 +118,18 @@ export const InlinePatchCard = ({
           </DropdownMenuContent>
         </DropdownMenu>
       </div>
+      {assumptionDelta.length > 0 && (
+        <ul
+          aria-label="本轮业务假设"
+          className="grid gap-1 text-muted-foreground"
+        >
+          {assumptionDelta.map(({ id, after, choice }) => (
+            <li key={id}>
+              {after === 'ai_assumed' ? '待拍板' : '口径更新'} · {choice}
+            </li>
+          ))}
+        </ul>
+      )}
       {checkpoint.transactions.length > 0 && (
         <details className="text-muted-foreground">
           <summary className="cursor-pointer">技术变更明细</summary>

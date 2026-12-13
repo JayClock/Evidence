@@ -1,3 +1,4 @@
+import { ValueProvenancePopover } from './ValueProvenancePopover';
 import { type ReactNode } from 'react';
 import {
   storyRoleLabel,
@@ -103,12 +104,20 @@ function ReceiptFields({
                     </DropdownMenuContent>
                   </DropdownMenu>
                 ) : (
-                  caption
+                  <ValueProvenancePopover
+                    label={label}
+                    origin={origin}
+                    explanation={explanation}
+                  >
+                    {caption}
+                  </ValueProvenancePopover>
                 )}
-                {explanation && (
-                  <small className="wrap-anywhere text-[10.5px] text-muted-foreground">
-                    {explanation}
-                  </small>
+                {explanation && onComment && (
+                  <ValueProvenancePopover
+                    label={label}
+                    origin={origin}
+                    explanation={explanation}
+                  />
                 )}
               </dd>
             </div>

@@ -1,4 +1,10 @@
-import { Fragment, useEffect, useRef, type RefObject } from 'react';
+import {
+  Fragment,
+  useEffect,
+  useRef,
+  type ReactNode,
+  type RefObject,
+} from 'react';
 import {
   storyProjectionStepKey,
   type BusinessStoryProjection,
@@ -6,6 +12,8 @@ import {
   type StoryScene,
 } from '@evidence/model-core';
 import { Button } from '@evidence/desktop-ui-kit';
+import type { Assumption, AssumptionResolution } from '@evidence/schema';
+import { AssumptionCard } from './AssumptionCard';
 import { StorySceneSheet } from './StorySceneSheet';
 
 export function StoryScriptView({
@@ -17,8 +25,11 @@ export function StoryScriptView({
   onWhatIf,
   onComment,
   diff,
-  suggestions,
-  onSuggestion,
+  onResolveAssumption,
+  canRewrite,
+  busy,
+  renderHardening,
+  engineering,
 }: {
   projection: BusinessStoryProjection;
   scrollRoot: RefObject<HTMLDivElement | null>;
@@ -32,8 +43,11 @@ export function StoryScriptView({
     immediate?: boolean,
   ) => void;
   diff?: StoryProjectionDiff;
-  suggestions: readonly string[];
-  onSuggestion?: (suggestion: string) => void;
+  onResolveAssumption?: (resolution: AssumptionResolution) => void;
+  canRewrite?: boolean;
+  busy?: boolean;
+  renderHardening?: (scenes: readonly StoryScene[]) => ReactNode;
+  engineering?: boolean;
 }) {
   const script = useRef<HTMLDivElement>(null);
   const lastStep = useRef<number | undefined>(undefined);
@@ -75,8 +89,34 @@ export function StoryScriptView({
   const actByStep = new Map(
     acts?.flatMap((act) => act.stepIndexes.map((step) => [step, act] as const)),
   );
+  const assumptionsByScene = new Map<StoryScene | undefined, Assumption[]>();
+  for (const item of projection.assumptions ?? []) {
+    const target = scenes.find((scene) =>
+      item.targetRefs.some(
+        ({ storyId, stepId }) =>
+          storyId === scene.storyId && (!stepId || stepId === scene.stepId),
+      ),
+    );
+    const items = assumptionsByScene.get(target) ?? [];
+    items.push(item);
+    assumptionsByScene.set(target, items);
+  }
+  const cards = (target?: StoryScene) =>
+    assumptionsByScene
+      .get(target)
+      ?.map((item) => (
+        <AssumptionCard
+          key={`${item.id}:${item.status}:${item.currentChoice}`}
+          assumption={item}
+          disabled={busy}
+          canRewrite={canRewrite}
+          changed={diff?.changedAssumptionIds.includes(item.id)}
+          onResolve={onResolveAssumption}
+        />
+      ));
   return (
     <div ref={script} className="space-y-3">
+      {cards()}
       {scenes.map((scene, index) => {
         const key = storyProjectionStepKey(scene);
         const act = actByStep.get(scene.stepIndex);
@@ -84,19 +124,25 @@ export function StoryScriptView({
         return (
           <Fragment key={key}>
             {act && act !== previousAct && (
-              <h3 className="pt-2 text-sm font-semibold">
+              <h3 className="flex flex-wrap items-center justify-between gap-1 pt-2 text-sm font-semibold">
                 {act.storyTitle}
                 {act.instanceLabel ? ` · ${act.instanceLabel}` : ''}
+                {renderHardening?.(
+                  scenes.filter(({ stepIndex }) =>
+                    act.stepIndexes.includes(stepIndex),
+                  ),
+                )}
               </h3>
             )}
             <section
               data-story-step={scene.stepIndex}
               aria-current={activeStep === scene.stepIndex ? 'step' : undefined}
-              className="scroll-mt-3"
+              className="scroll-mt-3 space-y-2"
             >
               <StorySceneSheet
                 scene={scene}
                 compact
+                engineering={engineering}
                 diff={diff?.modifiedSteps.get(key)}
                 added={diff?.addedStepKeys.has(key)}
                 onComment={onComment}
@@ -111,13 +157,15 @@ export function StoryScriptView({
                         添加修改意见
                       </Button>
                     )}
-                    <Button
-                      size="xs"
-                      variant="ghost"
-                      onClick={() => onWhatIf(scene.stepIndex)}
-                    >
-                      如果这里出异常？
-                    </Button>
+                    {engineering && (
+                      <Button
+                        size="xs"
+                        variant="ghost"
+                        onClick={() => onWhatIf(scene.stepIndex)}
+                      >
+                        如果这里出异常？
+                      </Button>
+                    )}
                     <Button
                       size="xs"
                       variant="ghost"
@@ -128,6 +176,7 @@ export function StoryScriptView({
                   </div>
                 }
               />
+              {cards(scene)}
             </section>
           </Fragment>
         );
@@ -144,24 +193,6 @@ export function StoryScriptView({
             </li>
           ))}
         </ul>
-      )}
-      {!!suggestions.length && onSuggestion && (
-        <section aria-label="下一步情景" className="space-y-2 pt-2">
-          <h3 className="font-semibold">下一步情景</h3>
-          <div className="flex flex-wrap gap-2">
-            {suggestions.map((suggestion) => (
-              <Button
-                key={suggestion}
-                size="xs"
-                variant="outline"
-                className="h-auto whitespace-normal rounded-full"
-                onClick={() => onSuggestion(suggestion)}
-              >
-                {suggestion}
-              </Button>
-            ))}
-          </div>
-        </section>
       )}
     </div>
   );

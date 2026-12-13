@@ -16,10 +16,9 @@ import {
 } from '@evidence/schema';
 import {
   useAgentConversation,
-  checkpointFlowId,
-  readStorySuggestions,
   useTurnCheckpoints,
 } from '@evidence/desktop-feature-agent';
+import { useBackgroundHardening } from './useBackgroundHardening';
 import { useLiveModelBridge } from '../../state/useLiveModelBridge';
 import { useAiConfiguration } from '../../state/AiConfiguration';
 import type { EditorSessionState } from '../../state/useEditorSession';
@@ -59,7 +58,6 @@ export const useEditorModeling = (
     allowModelAction,
     setSelectedScope,
     enterStoryReview,
-    selectedFlowId,
   } = surfaces;
   const ai = useAiConfiguration();
   const [dock, setDock] = useState(closedDock);
@@ -81,6 +79,12 @@ export const useEditorModeling = (
     liveModel.prompt,
   );
   const { running, submit, reload } = agent;
+  const hardening = useBackgroundHardening(
+    project.rootPath,
+    session,
+    state.persistence.kind === 'conflict',
+    ai?.settingsRevision ?? 0,
+  );
   const changedTargetsByMessageId = useMemo(
     () =>
       new Map<string, ChangedTargets>(
@@ -155,27 +159,6 @@ export const useEditorModeling = (
     });
     return () => cancelAnimationFrame(frame);
   }, [enterStoryReview, latest, running]);
-  const storySuggestions = useMemo(() => {
-    const turn = history.findLast(
-      (checkpoint) =>
-        checkpoint.transactions[0]?.source === 'agent' &&
-        checkpointFlowId(checkpoint) === selectedFlowId,
-    );
-    const message =
-      turn &&
-      agent.messages.find(
-        ({ id, role }) => id === turn.turnId && role === 'assistant',
-      );
-    if (!message) return [];
-    const text =
-      typeof message.content === 'string'
-        ? message.content
-        : message.content
-            .map((part) => (part.type === 'text' ? part.text : ''))
-            .join('\n');
-    return readStorySuggestions(text);
-  }, [agent.messages, history, selectedFlowId]);
-
   const closeCanvasAi = useCallback(() => {
     restoreFocusOnClose.current =
       document.activeElement?.closest('[data-canvas-ai="dock"]') != null;
@@ -354,7 +337,7 @@ export const useEditorModeling = (
     agent,
     liveModel,
     checkpoints,
-    storySuggestions,
+    hardening,
     changedTargetsByMessageId,
     modelActionsBlocked,
     dock,

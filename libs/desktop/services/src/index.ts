@@ -41,3 +41,10 @@ export {
   savedDeliveryStatus,
   updateLiveDeliverySelection,
 } from './liveDeliveryPreview.js';
+
+export {
+  runStoryHardening,
+  hardeningCompletionTool,
+  readHardeningCompletion,
+  type HardeningCompletion,
+} from './storyHardeningService.js';

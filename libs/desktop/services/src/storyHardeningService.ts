@@ -1,0 +1,167 @@
+import { z } from 'zod';
+import { buildDelivery, assertOpenApiContract } from '@evidence/api';
+import { projectAcceptanceTests } from '@evidence/acceptance-compiler';
+import {
+  readDeliverySelection,
+  readWorkspaceConfig,
+  resolveWorkspaceConfig,
+  workspacePaths,
+} from '@evidence/model-io';
+import { createSensorsEngine } from '@evidence/sensors';
+import {
+  DomainModelDocumentSchema,
+  strictValidateDomainModel,
+} from '@evidence/schema';
+import {
+  EngineeringPatchSchema,
+  HardeningJobSchema,
+  executeOperator,
+  hardeningScope,
+  type EngineeringPatch,
+} from '@evidence/model-session';
+
+export type HardeningCompletion = (input: {
+  scope: unknown;
+  gaps: readonly string[];
+  previous: EngineeringPatch;
+  signal: AbortSignal;
+}) => Promise<EngineeringPatch | undefined>;
+
+export const hardeningCompletionTool = {
+  name: 'harden_subgraph_to_l2',
+  description: 'Return a scoped engineering patch for the current revision.',
+  parameters: z.toJSONSchema(EngineeringPatchSchema),
+};
+
+export function readHardeningCompletion(
+  input: unknown,
+): EngineeringPatch | undefined {
+  const result = EngineeringPatchSchema.safeParse(input);
+  return result.success ? result.data : undefined;
+}
+
+export async function runStoryHardening(
+  rootPath: string,
+  rawDocument: unknown,
+  rawJob: unknown,
+  complete?: HardeningCompletion,
+  signal = AbortSignal.timeout(90_000),
+): Promise<EngineeringPatch | undefined> {
+  const document = DomainModelDocumentSchema.parse(rawDocument);
+  const job = HardeningJobSchema.parse(rawJob);
+  const scope = hardeningScope(document, job);
+  const config = resolveWorkspaceConfig(readWorkspaceConfig(rootPath));
+  const selection = readDeliverySelection(rootPath);
+  const engine = createSensorsEngine();
+  const proposalScope = {
+    ...job,
+    scopeEntityIds: [...scope.entityIds],
+    scopeRuleIds: [...scope.ruleIds],
+    scopeStepIds: [...scope.stepRefs],
+    entities: document.entities.filter(({ id }) => scope.entityIds.has(id)),
+    rules: document.rules.filter(({ id }) => scope.ruleIds.has(id)),
+    steps: document.stories.flatMap((story) =>
+      story.steps
+        .filter(({ id }) => scope.stepRefs.has(`${story.id}#${id}`))
+        .map((step) => ({ storyId: story.id, ...step })),
+    ),
+    assumptions: scope.assumptions,
+  };
+  let engineering: EngineeringPatch = {};
+  for (let round = 0; round <= 3; round++) {
+    signal.throwIfAborted();
+    let gaps: string[];
+    try {
+      const { document: candidate } = executeOperator(document, {
+        operator: 'harden_subgraph_to_l2',
+        input: { ...job, engineering },
+      });
+      const checked = strictValidateDomainModel(candidate);
+      gaps = checked.issues.map(({ message }) => message);
+      if (!gaps.length) {
+        const { report, fmCheck } = await engine.runFullSensors({
+          modelRoot: workspacePaths(rootPath).model,
+          document: candidate,
+          discipline: 'L2_DELIVERY',
+          scopeRefs: [scope.story.primaryContextRef],
+          signal,
+        });
+        const scopeIds = [...scope.entityIds, ...scope.ruleIds];
+        const belongsToScope = (text: string) =>
+          scopeIds.some((id) => text.includes(id));
+        gaps.push(...(fmCheck?.errors ?? []).filter(belongsToScope));
+        gaps.push(...(fmCheck?.gaps ?? []).filter(belongsToScope));
+        for (const issue of report.issues) {
+          if (
+            issue.code === 'NEGATIVE_GUARD_UNCOVERED' &&
+            issue.negativeCoverage?.ruleRef &&
+            scope.ruleIds.has(issue.negativeCoverage.ruleRef)
+          )
+            gaps.push(`${issue.negativeCoverage.ruleRef}: ${issue.message}`);
+          if (
+            issue.source === 'audit_api' &&
+            issue.severity === 'block' &&
+            (!issue.targetNodeId || belongsToScope(issue.targetNodeId))
+          )
+            gaps.push(issue.message);
+        }
+        gaps.push(
+          ...report.keyDataSummary.unresolvedItems
+            .filter(({ path }) => belongsToScope(path))
+            .map(({ path }) => `${path}: 缺少数据来源。`),
+        );
+        const delivery = buildDelivery(
+          candidate,
+          selection,
+          config.delivery,
+          () => false,
+        );
+        await assertOpenApiContract(delivery.openapi);
+        const acceptance = projectAcceptanceTests(
+          candidate,
+          delivery.routes,
+          job.storyId,
+          delivery.openapi,
+          {
+            delivery,
+            execution: {
+              auth: config.delivery.auth,
+              acceptance: config.acceptance,
+            },
+          },
+        );
+        const readiness = acceptance.storyReadiness.find(
+          ({ storyId }) => storyId === job.storyId,
+        );
+        const step = readiness?.steps.find(
+          ({ stepId }) => stepId === job.stepId,
+        );
+        if (step?.status !== 'compiled' && step?.status !== 'fragment') {
+          const frontier = readiness?.steps.find(
+            ({ status }) => status === 'frontier',
+          );
+          gaps.push(
+            ...(frontier?.ownGaps.map(({ message }) => message) ?? [
+              '该步骤尚未通过验收编译。',
+            ]),
+          );
+        }
+        for (const skip of acceptance.skippedDerivations ?? [])
+          if (scope.stepRefs.has(skip.sourceStepRef)) gaps.push(skip.reason);
+      }
+    } catch (error) {
+      gaps = [error instanceof Error ? error.message : String(error)];
+    }
+    if (!gaps.length) return engineering;
+    if (!complete || round === 3) break;
+    const next = await complete({
+      scope: proposalScope,
+      gaps: [...new Set(gaps)],
+      previous: engineering,
+      signal,
+    });
+    if (!next) break;
+    engineering = next;
+  }
+  return undefined;
+}

@@ -103,6 +103,7 @@ const api: EvidenceDesktopApi = {
     abort: request(AGENT.abort),
     triggerSensors: request(AGENT.triggerSensors),
     notifyModelChanged: request(AGENT.modelChanged),
+    hardenStory: request(AGENT.hardenStory),
     latestReport: request(AGENT.latestReport),
     publishCanvasContext: request(AGENT.canvasContext),
     onEvent: subscribe(AGENT.events),

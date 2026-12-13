@@ -11,7 +11,10 @@ import {
   DomainIdSchema,
   EntityIdSchema,
   StoryStepIdSchema,
+  StoryReviewRequestSchema,
 } from '@evidence/schema';
+import type { EngineeringPatch, HardeningJob } from '@evidence/model-session';
+import type { DomainModelDocument } from '@evidence/schema';
 import type { LiveDeliveryInput } from './delivery.js';
 import type {
   AcpConfigOption,
@@ -124,6 +127,7 @@ export const AgentTurnFocusSchema = z.discriminatedUnion('kind', [
     .object({
       kind: z.literal('canvas'),
       storyReviewFocus: storyReviewFocus.optional(),
+      reviewRequest: StoryReviewRequestSchema.optional(),
       ...readOnlyField,
       rehearsal: rehearsalScope.optional(),
     })
@@ -285,6 +289,11 @@ export interface EvidenceAgentApi {
   abort: (input: AgentProjectInput) => Promise<AgentActionResult>;
   triggerSensors: (input: SensorTriggerInput) => Promise<SensorReport>;
   /** Fires on every model edit; the main process debounces the sensor run. */
+  hardenStory: (input: {
+    rootPath: string;
+    document: DomainModelDocument;
+    job: HardeningJob;
+  }) => Promise<EngineeringPatch | undefined>;
   notifyModelChanged: (input: LiveModelInput) => Promise<void>;
   latestReport: (input: AgentProjectInput) => Promise<SensorReport | null>;
   /** Publishes the current selection so tools can read it. */

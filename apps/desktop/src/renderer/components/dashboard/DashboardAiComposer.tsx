@@ -277,7 +277,13 @@ export function DashboardAiComposer({
           </div>
           <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border px-3.5 py-2.5">
             <p className="text-xs text-muted-foreground">
-              先在本机草稿中起草，审阅后可保存到本地项目。
+              {busy === 'reading'
+                ? '正在读取业务材料…'
+                : busy === 'creating'
+                  ? '正在打开草稿，准备起草业务剧本…'
+                  : aiConfigured
+                    ? '从业务材料起草履约主线，标出待拍板事项与争议举证。'
+                    : '在本机草稿中整理业务材料。'}
             </p>
             <Button
               type="submit"

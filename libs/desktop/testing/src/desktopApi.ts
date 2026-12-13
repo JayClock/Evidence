@@ -604,6 +604,7 @@ export const installDesktopApi = ({
       },
     },
     agent: {
+      hardenStory: async () => undefined,
       getSessionState: async ({ rootPath }) => sessionStateFor(rootPath),
       warmSession: async ({ rootPath }) => {
         calls.warmSession.push(rootPath);

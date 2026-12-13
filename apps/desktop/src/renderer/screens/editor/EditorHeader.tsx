@@ -3,6 +3,7 @@ import {
   downloadLedgerCsv,
   useEntityLedger,
 } from '@evidence/desktop-feature-ledger';
+import { IncrementalHardeningBadge } from '@evidence/desktop-feature-agent';
 import { TopHeader } from '../../components/TopHeader';
 import { Button, toast } from '@evidence/desktop-ui-kit';
 import { useState } from 'react';
@@ -20,6 +21,7 @@ export const EditorHeader = ({
   story,
   entityLedger,
   openCommands,
+  onReviewAssumptions,
 }: {
   state: EditorSessionState;
   surfaces: EditorSurfaces;
@@ -28,6 +30,7 @@ export const EditorHeader = ({
   story: StoryPlaybackController;
   entityLedger: ReturnType<typeof useEntityLedger>;
   openCommands: () => void;
+  onReviewAssumptions: (flowId: string) => void;
 }) => {
   const { ledgerActive, canvasStageRef, openWhatIf } = surfaces;
   const { modelActionsBlocked, dispatchIntent } = modeling;
@@ -53,6 +56,16 @@ export const EditorHeader = ({
       setSaving(false);
     }
   };
+  const pending =
+    state.document.assumptions?.filter(
+      ({ status, impact }) => status === 'ai_assumed' && impact === 'high',
+    ) ?? [];
+  const first = pending[0]?.targetRefs[0]?.storyId;
+  const selectedPending = story.projection?.assumptions?.some(
+    ({ status, impact }) => status === 'ai_assumed' && impact === 'high',
+  );
+  const reviewFlow = selectedPending ? story.projection?.flowId : first;
+  const progress = story.projection?.prefixProgress;
   return (
     <TopHeader
       projectName={state.project.name}
@@ -62,6 +75,40 @@ export const EditorHeader = ({
       graph={state.graph}
       selection={state.selection}
       onOpenCommandPalette={openCommands}
+      storyFrontier={
+        !ledgerActive && (progress?.totalCount || pending.length) ? (
+          <div
+            className="flex items-center gap-1.5 text-xs"
+            aria-label="业务审阅与契约前沿"
+          >
+            {progress?.totalCount ? (
+              <span className="whitespace-nowrap text-muted-foreground">
+                {progress.compiledCount}/{progress.totalCount} 步已就绪
+              </span>
+            ) : null}
+            {pending.length && reviewFlow ? (
+              <Button
+                size="xs"
+                variant="outline"
+                onClick={() => onReviewAssumptions(reviewFlow)}
+              >
+                待拍板 {pending.length} 项
+              </Button>
+            ) : null}
+            {modeling.hardening.active ? (
+              <IncrementalHardeningBadge status="working" />
+            ) : progress?.frontierCategory === 'hardening' ? (
+              <Button
+                size="xs"
+                variant="ghost"
+                onClick={modeling.hardening.retry}
+              >
+                重试契约校验
+              </Button>
+            ) : null}
+          </div>
+        ) : undefined
+      }
       draftAction={
         state.project.draft && (
           <Button

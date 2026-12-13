@@ -29,6 +29,8 @@ import type {
 } from '@evidence/mcp';
 import {
   createAgentRuntime,
+  runStoryHardening,
+  type HardeningCompletion,
   type AgentRuntime,
   type AgentRuntimeOptions,
 } from '@evidence/desktop-services';
@@ -37,6 +39,7 @@ export interface AgentIpcOptions {
   createRuntime?: typeof createAgentRuntime;
   resolveLaunchSpec?: AgentRuntimeOptions['resolveLaunchSpec'];
   headlessEntry?: string;
+  completeHardening?: HardeningCompletion;
   mcpEndpoint?: AgentRuntimeOptions['mcpEndpoint'];
   version?: string;
   sessionDirectoryFor?: (root: string, sender: WebContents) => string;
@@ -61,6 +64,7 @@ export const registerAgentIpc = ({
   mcpEndpoint,
   version,
   sessionDirectoryFor,
+  completeHardening,
 }: AgentIpcOptions = {}) => {
   const owners = new Map<string, Owner>();
   const mcpWrites = new Map<
@@ -254,6 +258,31 @@ export const registerAgentIpc = ({
         event.sender,
         canonicalRoot(input.rootPath),
       )?.runtime.latestReport() ?? null,
+  );
+  ipcMain.handle(
+    channels.hardenStory,
+    async (
+      event,
+      input: { rootPath: string; document: unknown; job: unknown },
+    ) => {
+      const root = canonicalRoot(input.rootPath);
+      if (!existingOwner(event.sender, root)?.editorId)
+        throw new Error('当前工作区尚未连接。');
+      const controller = new AbortController();
+      const abort = () => controller.abort();
+      event.sender.once('destroyed', abort);
+      try {
+        return await runStoryHardening(
+          root,
+          input.document,
+          input.job,
+          completeHardening,
+          AbortSignal.any([controller.signal, AbortSignal.timeout(90_000)]),
+        );
+      } finally {
+        event.sender.removeListener('destroyed', abort);
+      }
+    },
   );
   ipcMain.handle(channels.modelChanged, (event, input: LiveModelInput) => {
     if (

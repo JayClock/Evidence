@@ -194,6 +194,7 @@ describe('Editor playback', () => {
         await screen.findByRole('region', { name: '业务故事' }),
       );
       expect(drawer.getByRole('heading', { name: '逾期交付' })).toBeVisible();
+      fireEvent.click(await drawer.findByRole('button', { name: '单步详情' }));
       expect(await drawer.findByText('第 1 / 1 步')).toBeVisible();
       const facts = drawer
         .getByText('前置已达成事实', { exact: false })
@@ -307,6 +308,9 @@ describe('Editor playback', () => {
         '[data-node-id="60db6e9d-fb72-5844-a565-ecfdfeabe61b"]',
       ),
     ).toHaveAttribute('data-participant-role', 'recipient');
+    fireEvent.click(
+      story.getByRole('button', { name: '专家异常推演', expanded: false }),
+    );
     expect(
       story.getByRole('heading', { name: '如果这一步没按约定发生？' }),
     ).toBeVisible();
@@ -652,6 +656,11 @@ describe('Editor playback', () => {
     fireEvent.click(screen.getByRole('button', { name: /^交付请求（/ }));
     const receipt = await screen.findByRole('article', { name: '业务单据' });
     expect(receipt).toHaveTextContent('交付请求');
+    const expert = screen.queryByRole('button', {
+      name: '专家异常推演',
+      expanded: false,
+    });
+    if (expert) fireEvent.click(expert);
     fireEvent.click(screen.getByRole('button', { name: /未收到履约确认/ }));
     expect(
       screen.getByRole('region', { name: '后续故事中断' }),
@@ -742,6 +751,11 @@ describe('Editor playback', () => {
     fireEvent.click(next);
     expect(screen.getByText('第 2 / 3 步')).toBeVisible();
     const sandbox = within(screen.getByRole('region', { name: '业务故事' }));
+    const expert = screen.queryByRole('button', {
+      name: '专家异常推演',
+      expanded: false,
+    });
+    if (expert) fireEvent.click(expert);
     fireEvent.click(sandbox.getByRole('button', { name: /^到期仍未/ }));
     expect(api.calls.prompt).toHaveLength(0);
     expect(
@@ -803,6 +817,11 @@ describe('Editor playback', () => {
     render(<EditorScreen rootPath="/models/procurement" />);
     await readyCanvas();
     await startCanvasSimulation();
+    const expert = screen.queryByRole('button', {
+      name: '专家异常推演',
+      expanded: false,
+    });
+    if (expert) fireEvent.click(expert);
     fireEvent.click(
       await screen.findByRole('button', { name: '前往《交付请求》' }),
     );
@@ -926,6 +945,9 @@ describe('Editor playback', () => {
     const next = screen.getByRole('button', { name: /下一步/ });
     fireEvent.click(next);
     const pane = within(screen.getByRole('region', { name: '业务故事' }));
+    fireEvent.click(
+      pane.getByRole('button', { name: '专家异常推演', expanded: false }),
+    );
     for (const name of [/^到期仍未/, /^超时后才/]) {
       const card = pane.getByRole('button', { name });
       expect(card).toHaveTextContent(`《${label}》`);
@@ -1068,6 +1090,9 @@ describe('Editor playback', () => {
     await screen.findByText('第 1 / 3 步');
     fireEvent.click(screen.getByRole('button', { name: '下一步' }));
     const pane = within(screen.getByRole('region', { name: '业务故事' }));
+    fireEvent.click(
+      pane.getByRole('button', { name: '专家异常推演', expanded: false }),
+    );
     fireEvent.click(await pane.findByRole('button', { name: /^超时后才/ }));
     expect(
       pane.getByRole('region', { name: '后续故事中断' }),
@@ -1124,6 +1149,11 @@ describe('Editor playback', () => {
     expect(
       await within(details).findByRole('article', { name: '本幕叙事' }),
     ).toBeVisible();
+    const expert = screen.queryByRole('button', {
+      name: '专家异常推演',
+      expanded: false,
+    });
+    if (expert) fireEvent.click(expert);
     const jump = within(details).getByRole('button', {
       name: '前往《交付请求》',
     });

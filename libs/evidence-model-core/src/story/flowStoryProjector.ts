@@ -211,7 +211,24 @@ export function projectModelStories(
   const projected = (allFlows ? flows : primary ? [primary] : []).map(
     (flow) => {
       const projection = projectStoryFacts(flow, model);
-      if (!review) return { flow, projection };
+      const storyIds = new Set(flow.steps.map(({ storyId }) => storyId));
+      const variations = model.stories
+        .filter((story) =>
+          story.tags?.some(
+            (tag) =>
+              tag.startsWith('variation:') &&
+              storyIds.has(tag.slice('variation:'.length)),
+          ),
+        )
+        .map(({ id, title }) => ({ id, title }));
+      if (!review)
+        return {
+          flow,
+          projection: {
+            ...projection,
+            ...(variations.length && { variations }),
+          },
+        };
       const assumptions = new Map(
         flow.steps.flatMap((step) =>
           review

@@ -1,3 +1,5 @@
+import { IncrementalHardeningBadge } from '@evidence/desktop-feature-agent';
+import type { HardeningJob } from '@evidence/model-session';
 import type { DeliveryStoryFlow } from '@evidence/desktop-contracts/delivery';
 import { useId, useLayoutEffect, useMemo, useState } from 'react';
 import type { ContextKind, DomainStoryAST } from '@evidence/schema';
@@ -8,6 +10,7 @@ import {
   type FlattenedBreachStory,
   type FlowScenarioTrace,
   type StoryActSummary,
+  type StoryScene,
   type StoryFlowGroup,
 } from '@evidence/model-core';
 import { hotkeysCoreFeature, syncDataLoaderFeature } from '@headless-tree/core';
@@ -45,6 +48,9 @@ type FlowDrawerProps = {
   journeys?: readonly FlowScenarioTrace[];
   activeJourneyActs?: readonly StoryActSummary[];
   activeActKey?: string;
+  reviewScenes?: readonly StoryScene[];
+  hardening?: HardeningJob;
+  onVariation?: () => void;
   contextLabels?: ReadonlyMap<string, string>;
   contextKinds?: ReadonlyMap<string, ContextKind>;
   terminalWorkObjectRefs?: ReadonlySet<string>;
@@ -61,6 +67,9 @@ type FlowDrawerProps = {
 type FlowControls = Pick<
   FlowDrawerProps,
   | 'flow'
+  | 'reviewScenes'
+  | 'hardening'
+  | 'onVariation'
   | 'selectedStoryId'
   | 'activeStep'
   | 'canPlay'
@@ -81,7 +90,10 @@ function FlowPlaybackDetails({
   flow,
   canPlay,
   onPlay,
-}: Pick<FlowControls, 'onPlay' | 'canPlay'> & { flow: FlowHighlightResult }) {
+  onVariation,
+}: Pick<FlowControls, 'onPlay' | 'canPlay' | 'onVariation'> & {
+  flow: FlowHighlightResult;
+}) {
   return (
     <>
       {flow.preconditions.length > 0 && (
@@ -96,6 +108,16 @@ function FlowPlaybackDetails({
             ))}
           </ul>
         </section>
+      )}
+      {onVariation && (
+        <Button
+          variant="ghost"
+          size="xs"
+          className="mt-1 ml-2"
+          onClick={onVariation}
+        >
+          第二例子
+        </Button>
       )}
       {onPlay && (
         <Button
@@ -229,6 +251,27 @@ function JourneyActs({
             const id = `${stepsId}-${index}`;
             const title = alias ? `${storyTitle} [${alias}]` : storyTitle;
             const firstStep = stepIndexes[0];
+            const scenes =
+              controls.reviewScenes?.filter(({ stepIndex }) =>
+                stepIndexes.includes(stepIndex),
+              ) ?? [];
+            const statuses = scenes.map(
+              ({ hardeningStatus }) => hardeningStatus,
+            );
+            const active =
+              controls.hardening &&
+              scenes.some(
+                ({ storyId, stepId }) =>
+                  storyId === controls.hardening?.storyId &&
+                  stepId === controls.hardening.stepId,
+              );
+            const status = active
+              ? 'working'
+              : (statuses.find((value) => value === 'awaiting_decision') ??
+                statuses.find(
+                  (value) => value === 'pending' || value === 'stale',
+                ) ??
+                statuses.find((value) => value === 'ready'));
             return (
               <li key={actKey} className="min-w-0">
                 <button
@@ -257,6 +300,7 @@ function JourneyActs({
                     {index + 1}.
                   </span>
                   <span className="min-w-0 flex-1 truncate">{storyTitle}</span>
+                  {status && <IncrementalHardeningBadge status={status} />}
                   {alias && (
                     <Badge
                       variant="outline"

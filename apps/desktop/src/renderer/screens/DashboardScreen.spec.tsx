@@ -59,7 +59,9 @@ it('shows the expanded cold-start composer, version footer and all four template
     ),
   ).toBeVisible();
   expect(
-    await screen.findByText('先在本机草稿中起草，审阅后可保存到本地项目。'),
+    await screen.findByText(
+      '从业务材料起草履约主线，标出待拍板事项与争议举证。',
+    ),
   ).toBeVisible();
 });
 

@@ -33,6 +33,7 @@ interface TopHeaderProps {
   ledgerExport?: { enabled: boolean; onExport: () => void } | undefined;
   healthControl?: ReactNode;
   draftAction?: ReactNode;
+  storyFrontier?: ReactNode;
 }
 
 export const TopHeader = ({
@@ -46,6 +47,7 @@ export const TopHeader = ({
   ledgerExport,
   healthControl,
   draftAction,
+  storyFrontier,
 }: TopHeaderProps) => {
   const ledgerActive = activeView === 'ledger';
   const breadcrumb = useMemo(() => {
@@ -147,6 +149,7 @@ export const TopHeader = ({
           </Tooltip>
         </TooltipProvider>
 
+        {storyFrontier}
         {draftAction}
         {healthControl}
         <AiModelStatusPill />

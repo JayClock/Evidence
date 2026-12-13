@@ -160,6 +160,7 @@ export interface StoryActSummary {
 
 export interface BusinessStoryProjection {
   readonly assumptions?: readonly Assumption[];
+  readonly variations?: readonly { id: string; title: string }[];
   readonly disputes?: readonly (DisputePlayback & {
     proof: ReturnType<typeof projectDisputeEvidenceChain>;
   })[];
