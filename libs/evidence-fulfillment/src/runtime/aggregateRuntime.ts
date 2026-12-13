@@ -233,7 +233,10 @@ function bindAggregateRuntime(
     const fields = new Map(
       (node.entity.attributes ?? []).map((attr) => [
         attr.name,
-        { attr, field: fieldFor(attr, graph, entityRef) },
+        {
+          attr,
+          field: fieldFor(attr, graph, entityRef, { purpose: operation }),
+        },
       ]),
     );
     for (const [name, value] of Object.entries(input)) {
@@ -242,7 +245,6 @@ function bindAggregateRuntime(
         operation === 'delete' ||
         name === 'id' ||
         !spec ||
-        spec.attr.immutable ||
         spec.field.reason !== 'caller'
       )
         return fail(422, 'input.forbiddenField', undefined, name);
@@ -254,8 +256,8 @@ function bindAggregateRuntime(
     }
     const values: Values = { ...previous, ...input, id };
     if (operation !== 'delete')
-      for (const [name, { attr, field }] of fields) {
-        if (field.reason !== 'caller' || attr.immutable) continue;
+      for (const [name, { field }] of fields) {
+        if (field.reason !== 'caller') continue;
         if (operation === 'replace' && !Object.hasOwn(input, name))
           delete values[name];
         if (field.required && !Object.hasOwn(values, name))

@@ -157,6 +157,7 @@ export {
 } from './queries/keyDataSource.js';
 export {
   domainHierarchy,
+  indexAggregateOwnerParties,
   indexDomainHierarchies,
   aggregatePaths,
   rootedAggregatePaths,

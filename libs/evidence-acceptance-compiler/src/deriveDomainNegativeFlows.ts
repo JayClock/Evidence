@@ -16,6 +16,7 @@ export function deriveDomainNegativeFlows(
 ) {
   const seen = new Set<string>();
   const cases: AcceptanceFlow[] = [];
+  const entities = new Map(model.entities.map((entity) => [entity.id, entity]));
   let createRuntime: ReturnType<typeof prepareAggregateRuntime> | undefined;
   for (const { flow, story, trace } of compiled) {
     function replay() {
@@ -52,8 +53,9 @@ export function deriveDomainNegativeFlows(
         length: number,
         change: Partial<AggregateCommand>,
         wire: Partial<AcceptanceStep> = {},
+        variant = '',
       ) {
-        const key = `${source.route.id}.${rule}`;
+        const key = `${source.route.id}.${rule}${variant}`;
         if (seen.has(key)) return;
         let replayed = original;
         if (length !== i) {
@@ -77,10 +79,11 @@ export function deriveDomainNegativeFlows(
           'auth.forbidden_role': 'role.forbidden',
           'auth.foreign_instance': 'role.forbidden',
           'input.forbidden_field': 'input.forbiddenField',
+          'state.duplicate_singleton': 'state.conflict',
         };
         if (rejection.code !== codes[rule]) return;
         seen.add(key);
-        const id = `${story.id}__domain__${step.id}__${rule.replace(/[._]/g, '-')}`;
+        const id = `${story.id}__domain__${step.id}__${rule.replace(/[._]/g, '-')}${variant}`;
         const ifMatchFrom =
           ifMatch && latest ? `${story.id}#${latest.step.id}` : undefined;
         const dependencies = source.dependencies.filter(
@@ -97,7 +100,10 @@ export function deriveDomainNegativeFlows(
             rule,
             sourceFlowId: story.id,
             sourceStepRef: source.ref,
-            distinguishingKey: rejection.failedRuleRef ?? source.route.id,
+            distinguishingKey:
+              rejection.failedRuleRef ??
+              (rejection.field !== 'id' ? rejection.field : undefined) ??
+              source.route.id,
           },
           steps: [
             ...structuredClone(flow.steps.slice(0, length)),
@@ -126,16 +132,37 @@ export function deriveDomainNegativeFlows(
         });
       }
       if (step.operation !== 'delete') {
-        const inputs = { ...source.inputs, id: 'forbidden' };
+        const immutable = entities
+          .get(command.entityRef)
+          ?.attributes?.find(
+            (attr) =>
+              attr.immutable &&
+              attr.name !== 'id' &&
+              !source.route.fields.some(({ name }) => name === attr.name),
+          );
+        const inputs = {
+          ...source.inputs,
+          [immutable?.name ?? 'id']: 'forbidden',
+        };
         probe('input.forbidden_field', i, { values: inputs }, { inputs });
       }
-      if (source.ifMatchFrom)
+      if (step.operation === 'create' && source.route.shape === 'singleton')
+        probe('state.duplicate_singleton', i + 1, {});
+      if (source.ifMatchFrom) {
         probe(
           'request.preconditionFailed',
           i,
           { ifMatch: '"stale"' },
           { staleIfMatch: true },
         );
+        probe(
+          'request.preconditionFailed',
+          i,
+          { ifMatch: undefined },
+          { ifMatchFrom: undefined },
+          '-missing',
+        );
+      }
       if (auth) {
         const other = model.entities.find(
           (entity) =>

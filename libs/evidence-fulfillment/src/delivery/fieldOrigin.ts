@@ -56,7 +56,8 @@ export const fieldFor = (
   attribute: AttributeAST,
   graph: DomainGraph,
   entityRef: string,
-  route?: Pick<RouteAddress, 'purpose' | 'channelBasisRef' | 'contextRef'>,
+  route?: Pick<RouteAddress, 'purpose' | 'channelBasisRef'> &
+    Partial<Pick<RouteAddress, 'contextRef'>>,
 ): DeliveryField => {
   const rule =
     graph.derivationRule(entityRef, attribute.name) ??
@@ -125,10 +126,16 @@ export const fieldFor = (
   )
     return { ...field, reason: 'service-id', required: true };
   const owner = graph.getEntity(entityRef);
+  const suppliedOnCreate =
+    owner?.category === 'participant' &&
+    route?.purpose === 'create' &&
+    attribute.name !== 'id' &&
+    source === undefined &&
+    !!owner?.roleRefs?.length;
   if (
     attribute.source?.kind === 'domain-source' ||
     (owner?.category === 'participant' &&
-      (attribute.immutable ||
+      ((attribute.immutable && !suppliedOnCreate) ||
         (!owner.roleRefs?.length &&
           attribute.source?.kind !== 'request-input')))
   )

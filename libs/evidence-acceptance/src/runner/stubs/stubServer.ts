@@ -255,6 +255,9 @@ export async function startContractStubs(
       contextId: string,
       request: ContractRequest,
     ) => {
+      const route = routesByOperation.get(operation.operationId ?? '');
+      const req = http.req;
+      if (!route || route.contextRef !== contextId) return http.notFound();
       let body: unknown = request.body;
       if (typeof body === 'string' && body) {
         try {
@@ -265,14 +268,23 @@ export async function startContractStubs(
       }
       // A parsed string can itself look like JSON. Keep its original quoting
       // for the validator, which also parses string inputs.
+      const validationRequest =
+        typeof body === 'object' ? { ...request, body } : request;
+      // The dispatcher evaluates the real If-Match against the aggregate. A
+      // missing or malformed version is a 412 precondition failure.
       const errors =
         backend.validateRequest(
-          typeof body === 'object' ? { ...request, body } : request,
+          route.domainWrite?.requiresIfMatch
+            ? {
+                ...validationRequest,
+                headers: {
+                  ...request.headers,
+                  'if-match': '"aggregate-version"',
+                },
+              }
+            : validationRequest,
           operation,
         ).errors ?? [];
-      const route = routesByOperation.get(operation.operationId ?? '');
-      const req = http.req;
-      if (!route || route.contextRef !== contextId) return http.notFound();
       // The backend validates the JSON schema but does not reject unsupported
       // media types. Keep that transport error separate from domain input errors.
       const json = () => {

@@ -1,5 +1,6 @@
 import type { DomainModelDocument } from '../model/document.js';
 import {
+  indexAggregateOwnerParties,
   rootedAggregateRefs,
   type indexDomainHierarchies,
   type RootedParticipant,
@@ -42,6 +43,7 @@ export function validateDomainStories(
     document.relationships.filter((edge) => edge.kind === 'plays_role'),
     (edge) => edge.targetRef,
   );
+  const ownerParties = indexAggregateOwnerParties(document);
   for (const [i, entity] of document.entities.entries()) {
     if (entity.category !== 'participant' || !entity.roleRefs) continue;
     const root = rooted.get(entity.id)?.rootRef;
@@ -50,13 +52,16 @@ export function validateDomainStories(
       if (
         root &&
         players?.length &&
-        !players.some((edge) => edge.sourceRef === root)
+        !players.some(
+          ({ sourceRef }) =>
+            sourceRef === root || sourceRef === ownerParties.get(root),
+        )
       )
         addIssue(
           ctx,
           'entity.roleRefs.foreign',
           ['entities', i, 'roleRefs', j],
-          'An owner role must be played by this aggregate root.',
+          'An owner role must be played by the aggregate root or its single required local Party.',
           entity.id,
         );
     }

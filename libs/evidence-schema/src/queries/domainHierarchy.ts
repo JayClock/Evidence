@@ -11,6 +11,42 @@ export interface DomainHierarchy {
   parents: ReadonlyMap<string, ReadonlySet<string>>;
 }
 
+/** A Thing root may identify its owner through one required local Party. */
+export function indexAggregateOwnerParties(document: DomainModelDocument) {
+  const entities = new Map(
+    document.entities.map((entity) => [entity.id, entity]),
+  );
+  const parties = new Map<string, Set<string>>();
+  for (const edge of document.relationships) {
+    if (
+      edge.kind !== 'references' ||
+      edge.targetCardinality?.min !== 1 ||
+      edge.targetCardinality.max !== 1
+    )
+      continue;
+    const source = entities.get(edge.sourceRef);
+    const target = entities.get(edge.targetRef);
+    if (
+      source?.category !== 'participant' ||
+      source.kind !== 'thing' ||
+      target?.category !== 'participant' ||
+      target.kind !== 'party' ||
+      source.contextRef !== target.contextRef
+    )
+      continue;
+    const candidates = parties.get(source.id) ?? new Set<string>();
+    candidates.add(target.id);
+    parties.set(source.id, candidates);
+  }
+  return new Map(
+    [...parties].flatMap(([ref, candidates]) =>
+      candidates.size === 1
+        ? [[ref, candidates.values().next().value!] as const]
+        : [],
+    ),
+  );
+}
+
 function hierarchyOf(
   members: readonly ParticipantEntityAST[],
   references: readonly RelationshipAST[],

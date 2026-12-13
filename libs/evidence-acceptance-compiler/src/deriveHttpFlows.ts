@@ -215,7 +215,10 @@ export function deriveHttpFlows(
         }
         continue;
       }
-      if (source.stepKind === 'domain_write') continue;
+      if (source.stepKind === 'domain_write') {
+        authChecks(source, index, false);
+        continue;
+      }
       authChecks(source, index, owned);
       if (route.idempotencyHeader?.required) {
         add('idempotency.replay', source, index, { idempotencyMode: 'replay' });

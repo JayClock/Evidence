@@ -6,7 +6,7 @@ import {
   compileDomainStory,
   prependDomainStories,
 } from './domainStoryCompiler.js';
-it('captures ancestor identities, uses the latest root version and proves all six domain defenses', () => {
+it('captures ancestor identities, uses the latest root version and covers domain defenses', () => {
   const model = createCatalogModel();
   const { routes, openapi } = buildDelivery(model);
   const suite = projectAcceptanceTests(model, routes, undefined, openapi);
@@ -23,6 +23,7 @@ it('captures ancestor identities, uses the latest root version and proves all si
     new Set([
       'auth.forbidden_role',
       'auth.foreign_instance',
+      'auth.unauthenticated',
       'domain.before_write',
       'domain.on_write',
       'request.preconditionFailed',
@@ -75,6 +76,46 @@ it.each([0, 1, 4])(
     });
   },
 );
+
+it('sets immutable caller fields on create and probes their rejection on replacement', () => {
+  const model = createCatalogModel();
+  const { chapter, admin } = catalogIds;
+  const entity = model.entities.find(({ id }) => id === chapter)!;
+  entity.attributes!.push({
+    name: 'chapter_code',
+    label: '章节代码',
+    meaning: '登记时确定的章节代码',
+    valueType: 'string',
+    required: true,
+    immutable: true,
+  });
+  const story = model.domainStories![0]!;
+  story.steps[1]!.values.chapter_code = 'intro';
+  story.steps.push({
+    id: 'replace',
+    operation: 'replace',
+    entityRef: chapter,
+    targetStepRef: 'add',
+    actingRoleRef: admin,
+    values: { title: 'Revised intro' },
+  });
+
+  const { routes, openapi } = buildDelivery(model);
+  const { flows } = projectAcceptanceTests(model, routes, undefined, openapi);
+  const replacement = flows[0]!.steps.at(-1)!;
+  expect(replacement.route.fields.map(({ name }) => name)).toEqual(['title']);
+  expect(replacement.assertions['$["chapter_code"]']).toBe('intro');
+  expect(
+    flows
+      .find(
+        ({ derivation }) => derivation?.distinguishingKey === 'chapter_code',
+      )
+      ?.steps.at(-1),
+  ).toMatchObject({
+    inputs: { title: 'Revised intro', chapter_code: 'forbidden' },
+    assertions: { '$.code': 'input.forbiddenField' },
+  });
+});
 
 it.each(['root', 'chapter', 'unrelated'] as const)(
   'only binds journey fixtures to live instances after deleting the %s',

@@ -104,15 +104,24 @@ it('seeds the publishing aggregate before crediting the originating transfer rec
       ]),
     );
   }
-  expect(paid.steps.slice(0, 5).map((step) => step.route.method)).toEqual([
+  const publisherRead = step(paid, publisher!.ref);
+  const prerequisite = paid.steps.slice(0, paid.steps.indexOf(publisherRead));
+  expect(prerequisite.map(({ route }) => route.method)).toEqual([
+    'POST',
     'POST',
     'POST',
     'POST',
     'PATCH',
+    'PUT',
+    'DELETE',
+    'PATCH',
+    'GET',
     'GET',
   ]);
-  expect(paid.steps[4]!.dependencies).toContain('column-lifecycle#publish');
-  expect(paid.steps[5]!.seedFallbackPath).toBe(publisher!.path);
+  expect(step(paid, 'column-lifecycle#verify').dependencies).toContain(
+    'column-lifecycle#publish',
+  );
+  expect(publisherRead.seedFallbackPath).toBe(publisher!.path);
   expect(
     paid.steps.find((step) => !step.stepKind && step.route.method === 'POST')!
       .ref,

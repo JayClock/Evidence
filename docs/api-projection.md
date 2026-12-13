@@ -156,8 +156,9 @@ and collection routes separately.
 Declare the aggregate in `context.domain.rootRefs` and connect children to
 parents with `references`. Grant writes using `participant.roleRefs` from that
 same domain. An explicit root and a unique parent chain are required. A role
-played by the root through `plays_role` is limited to its own aggregate,
-including descendants. A role without a player is global on the participants
+played by a Party root, or by the single local Party that a Thing root
+references with a required 1..1 edge, is limited to its own aggregate and
+descendants. A role without a player is global on the participants
 that grant it. Map each role to a trusted subject in the backend. The primary
 and foreign profiles for an owner role must identify different subjects.
 
@@ -185,8 +186,10 @@ read the current item and reconsider the change. Cache tags on collection
 pages identify the page and cannot authorize writes.
 
 Create and replacement requests require all required caller fields. A patch
-can omit unchanged fields. The request schemas reject extra fields, `id`,
-server-owned values and `immutable` attributes (`422 input.forbiddenField`).
+can omit unchanged fields. An `immutable` caller field is set on creation and
+preserved on every update. The request schemas reject extra fields, `id`,
+server-owned values and attempts to write an immutable field after creation
+(`422 input.forbiddenField`).
 A `before_write` precondition checks `previous` and `next` (`409 guard.rejected`).
 An `on_write` invariant sees the proposed tree, including child collections.
 Failure returns `422 invariant.violated` and preserves the entire previous tree
