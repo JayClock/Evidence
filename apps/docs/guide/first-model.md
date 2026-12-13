@@ -49,7 +49,7 @@ import { withBase } from 'vitepress'
 
 1. **空间指针追问**：在自动布局后的画布中点击「交货申请」，按 `/` 打开对话（会自动携带当前选区），追问「谁负责补齐少交的商品，哪份凭证用来核对实收件数？」，核对 `responsibleRoleRef` 与引用关系。
 2. **检查总台账与服务端派生**：先保留或撤回当前待审补丁，然后按 `Cmd/Ctrl+1` 打开「总台账」。找到订单的 `total_amount_minor`（总价）字段：
-   - 数量（`quantity`）和单价（`unit_price_minor`）属于**外部请求输入（`request-input`）**；
+   - 数量（`quantity`）和单价（`unit_price_minor`）是合同条款。直签时由调用方填报，经报价签约时通过 `reference` 从渠道继承。
    - 总价必须绑定为 **CEL 派生规则（`quantity * unit_price_minor`）**，并移除与之冲突的输入来源，确保调用方无法在签约接口传入伪造总价。[详细原理见锁定 CEL 派生与能力输出](../how-to/cel-derivation)
 3. **逐轮保留或撤回**：每轮模型工具写完后，画布底部会出现审阅条。检查节点变更与体检报告后：
    - 满意则按 `Cmd/Ctrl+Enter` **保留修改**（合并入撤回栈并自动落盘）；

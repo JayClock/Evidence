@@ -9,6 +9,7 @@ Released desktop installers, SHA-256 checksums, and tag release notes are publis
 
 ### Breaking changes
 
+- Attribute `source.kind` now accepts `fact`, `reference`, and `capability-output`. Migrate saved models before opening them with this version. For MCP `bind_key_data_source`, use the same values in `decision.source`. Traceability reports now use `sourceKind: "reference"` for direct references. See the [attribute source migration](#attribute-source-migration).
 - Collection reads now return strict `*Summary` records. Fetch `_links.self` for omitted details. Regenerate clients to pick up field titles, numeric bounds derived from CEL and literal numeric defaults. JavaScript safe-integer limits no longer appear as business constraints.
 - `evidence export` and `--openapi` now publish and verify `stories/story.md` and `stories/journeys.md`. Move hand-edited reports out of those paths before regenerating. Direct journey links replace folded prerequisite summaries.
 - Arazzo export has been removed. Run `evidence export` to replace old acceptance trees. Use the native suite for execution and Bruno for interactive HTTP checks, including embedded summary validation.
@@ -39,6 +40,38 @@ Released desktop installers, SHA-256 checksums, and tag release notes are publis
 - Standardized methodology terminology to **履约建模法** (Fulfillment Modeling) across schemas, diagnostics, templates, and the seven graded example workspaces.
 
 ---
+
+## Attribute source migration
+
+Run this from the workspace that holds your `.evidence/` model. The command updates only `attributes[].source.kind` in entity files and preserves references and capability bindings.
+
+```sh
+node --input-type=module - .evidence/model/entities/*.json <<'NODE'
+import { readFileSync, writeFileSync } from 'node:fs';
+
+const replacements = new Map([
+  ['request-input', 'fact'],
+  ['result-fact', 'fact'],
+  ['contract-term', 'reference'],
+  ['domain-source', 'reference'],
+  ['preceding-evidence', 'reference'],
+]);
+
+for (const file of process.argv.slice(2)) {
+  const entity = JSON.parse(readFileSync(file, 'utf8'));
+  let changed = false;
+  for (const { source } of entity.attributes ?? []) {
+    const kind = replacements.get(source?.kind);
+    if (kind === undefined) continue;
+    source.kind = kind;
+    changed = true;
+  }
+  if (changed) writeFileSync(file, JSON.stringify(entity, null, 2) + '\n');
+}
+NODE
+```
+
+`fact` is valid on fulfillment requests, fulfillment confirmations, and other evidence. If an old draft declared a fact source on a contract term, remove the source so the term is recorded by the contract itself. Run `evidence check` and `evidence export` after migration.
 
 ## Release Process
 

@@ -236,12 +236,14 @@ A Contract references terminal RFPs or Proposals as alternative signing bases;
 the channel must not reference the Contract back. The channel owns its signing
 POST. Direct signing, canonical contract reads, and fulfillment belong to the
 Contract Context. Both signing paths return the same canonical contract URI
-shape in `Location`. A `preceding-evidence` field supplied by the selected
-basis or a guaranteed earlier round is a `service-value` on that signing route.
+shape in `Location`. A field with `source.kind: "reference"` is a
+`service-value` on that signing route when the selected basis or a guaranteed
+earlier round supplies it.
 Use the channel Context as the source when each of its terminal signing bases
 provides the same typed attribute. Inherited fields are excluded from that
 POST body and tested with derived `input.forbidden_field` checks (HTTP 422,
 `input.forbiddenField`). At a direct entrance the same field is caller-owned.
+References to domain participants also project as `service-value` fields.
 
 Fulfillment requests are created under the contract item. Confirmation creation
 uses the modeled relationship topology.

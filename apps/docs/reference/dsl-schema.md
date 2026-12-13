@@ -55,13 +55,16 @@ Evidence 使用语言无关的 JSON AST 描述履约模型，规则语言固定�
 
 - **边界能力契约**：`role.domain` 与 `role.third_party` 可声明 `capabilities` 数组，每项包含操作名 `name`、`label`、`description`、`inputs`、`outputs`（至少一项），以及可选的 `errors`（`code`、`label`、`httpStatus: 409 | 422 | 502 | 503`、`retryable`）和 `idempotency`（`none` / `natural-key` / `idempotency-key`）。
 - **渠道入口**：唯一一条 `targetCardinality: { "min": 1, "max": 1 }` 的主要 `references` 边把入口挂到领域参与者详情下。`entryPlacement: "top_level"` 可保持顶层入口。多个或可重复的标的物使用顶层入口，实例 ID 放在请求体中。纯服务入口可声明 `subjectMatter: "service"`。
-- **渠道协商**：后续 `rfp` 或 `proposal` 在同一 `pre_contract` 内引用上一轮不同类型的凭证，禁止成环。合同只能引用终局 `rfp` 或 `proposal` 签约，不能反向引用。经渠道签约时，匹配所选协商链的 `preceding-evidence` 字段由服务端带出；直签仍接受这些字段。
+- **渠道协商**：后续 `rfp` 或 `proposal` 在同一 `pre_contract` 内引用上一轮不同类型的凭证，禁止成环。合同只能引用终局 `rfp` 或 `proposal` 签约，不能反向引用。经渠道签约时，匹配所选协商链的 `reference` 字段由服务端带出。直签仍接受调用方提交这些字段。指向整个渠道时，每个关联的签约依据必须提供同名且类型兼容的属性。
 - **异步受理与第三方回调**：仅 `fulfillment_request` 可设 `asyncAcceptance: true`（POST 返回 `202 Accepted`，后续由请求 GET 暴露 `ev:result` 供轮询）；`fulfillment_confirmation` 可通过 `callbackRoleRefs` 授权同一上下文内的 `role.third_party` 执行回调写入。
 
 ### 属性时间角色与来源约束
 
 - **`timeRole`**：`rfp` / `proposal` / `fulfillment_request` 使用 `started_at`（`start`）与 `expired_at`（`deadline`）；`contract` 使用 `signed_at`（`occurrence`）；`fulfillment_confirmation` 使用 `confirmed_at`（`occurrence`）；`other_evidence` 使用 `created_at`（`occurrence`）。带 `timeRole` 的属性必须是 `valueType: "timestamp"` 且 `required: true, keyData: true`。
-- **来源互斥与六类显式来源**：同一属性上 `source` 与 `derivedByRuleRef` 互斥。`source.kind` 支持 `request-input`（限 `fulfillment_request`）、`result-fact`（限 `fulfillment_confirmation` / `other_evidence`）、需同时指定 `entityRef` + `attribute` 的 `contract-term` / `domain-source` / `preceding-evidence`，以及指向边界角色操作输出的 `capability-output`（`{ kind: "capability-output", roleRef, operation, output }`，要求该凭证已通过 `references` 或 `callbackRoleRefs` 关联该角色且类型一致）。
+- **属性来源**：同一属性上 `source` 与 `derivedByRuleRef` 互斥。`source.kind` 支持以下三种值：
+  - `fact` 表示本凭证形成的事实，限 `fulfillment_request`、`fulfillment_confirmation` 和 `other_evidence`。
+  - `reference` 通过 `entityRef` 和 `attribute` 引用合同、领域参与方或另一张凭证的同类型属性。合同也可引用签约渠道，按渠道规则解析签约依据。
+  - `capability-output` 通过 `roleRef`、`operation` 和 `output` 引用边界角色操作的同类型输出。凭证必须通过 `references` 或 `callbackRoleRefs` 关联该角色。
 
 ## 3. 关系（`relationships/*.json`）
 

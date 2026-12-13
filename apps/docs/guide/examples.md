@@ -56,7 +56,7 @@ pnpm examples:verify
 
 ## 重点推荐学习路线
 
-1. **第 1 站：`commodity-rfp`** — 先看懂 `Context`、`Contract`、`Request` / `Confirmation` 成对结构、CEL 派生与 HTTP 422 负向验收。
+1. **第 1 站：`commodity-rfp`** — 先看懂 `Context`、`Contract` 和 `Request` / `Confirmation` 成对结构。对比直签与报价签约，核对 `reference` 如何带出条款，再查看总价的 CEL 派生与 HTTP 422 拒收。
 2. **第 2 站：`performance-agreement`** — 以 CRM 销售考核为例，跟踪一份签约凭证如何同时核销季度和年度 KPI、如何归档两份指标确认，以及为什么复核前不能锁账（`rule.review-before-lock` / HTTP 409）。
 3. **第 3 站：`video-vip-membership`** — 重点观察 `plays_role` 与能力输出（`capability-output`）的完整表现：
    ```sh

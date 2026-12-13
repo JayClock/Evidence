@@ -68,7 +68,7 @@ covers:
 1. **区分渠道磋商与正式履约**：确认报价回应哪张询价（`link_channel_response`），并在前期上下文内绑定询价方/报价方角色（`bind_party_role`）。不为询价与报价虚构违约补偿义务。
 2. **确认请求与交付配对**：针对真实存在的履约事实，先明确“谁有权要求谁交付什么、凭什么确认完成”，再用 `split_evidence_to_pair` 把既有单据保留原 UUID 升格为 `fulfillment_confirmation` 并配对 `fulfillment_request`。纯佐证材料（如随附回单）保持为 `other_evidence`。
 3. **补齐合同归属、双方角色与标的物**：使用 `assign_fulfillment_context` 把一组请求/确认与同合同补偿分支挂入合同上下文，使用 `bind_party_role` 关联参与方与双边角色，使用 `identify_subject_matter` 关联 `domain` 中的标的物。
-4. **随澄清锁定字段来源与能力边界**：`clarify_key_data_lineage` 提示核对尚未明确来源的关键数据。事实明确后可用 `bind_key_data_source` 绑定，在总台账（`Cmd/Ctrl+1`）核对；涉及复杂计算或外部网关时，先用 `define_role_capability` 声明 `role.domain` / `role.third_party` 能力，再用 `capability-output` 绑定结果字段（详见 [锁定 CEL 服务端派生值与能力输出](./cel-derivation)）。
+4. **随澄清锁定字段来源与能力边界**：`clarify_key_data_lineage` 提示核对尚未明确来源的关键数据。来源明确后用 `bind_key_data_source` 绑定，在总台账（`Cmd/Ctrl+1`）核对。凭证自身形成的事实用 `fact`，沿用上游字段用 `reference`。涉及复杂计算或外部网关时，先用 `define_role_capability` 声明 `role.domain` / `role.third_party` 能力，再用 `capability-output` 绑定结果字段（详见 [锁定 CEL 服务端派生值与能力输出](./cel-derivation)）。
 5. **在已有模型上做确定修改**：当目标已经明确（例如“把 `quantity` 的中文名改为询价件数”“新增校验数量大于零的前置规则”），直接下达指令即可——AI 会调用 `update_attribute`、`create_rule`、`rename_entity` 等类型化算子直接修改并用 `run_sensors` 复核，**无需重新起草整条领域故事**。
 
 ---

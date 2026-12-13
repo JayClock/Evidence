@@ -49,7 +49,7 @@ For an ambiguous scenario or unresolved branch, the assistant drafts in chat wit
 
 1. **Selection-Scoped Clarification**: Select the delivery request on the auto-laid-out canvas and press `/` to ask with context: _"Who is responsible for completing a partial delivery, and which document proves the received count?"_ Verify `responsibleRoleRef` and supporting references.
 2. **Audit the Ledger & Lock CEL Derivation**: Settle any pending turn first, then press `Cmd/Ctrl+1` to open the **Total Ledger**. Expand `total_amount_minor` on the order:
-   - `quantity` and `unit_price_minor` belong to **`request-input`**;
+   - `quantity` and `unit_price_minor` are contract terms. The caller supplies them on the direct signing route. The quoted route inherits them through `reference`.
    - `total_amount_minor` must bind to a **CEL derivation rule (`quantity * unit_price_minor`)** with conflicting input sources removed so clients cannot override the payable amount. See [Server-Side CEL & Capability Outputs](../how-to/cel-derivation).
 3. **Keep or Revert Each Turn**: A turn that stages changes presents a review card:
    - Press `Cmd/Ctrl+Enter` to **Keep** the atomic transaction (recorded as one undoable step and persisted to disk);

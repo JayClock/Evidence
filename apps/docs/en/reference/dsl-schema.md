@@ -55,13 +55,16 @@ Every entity carries a permanent UUID `id`, a globally unique business `key` (us
 
 - **Boundary Capabilities (`capabilities`)**: `role.domain` and `role.third_party` can declare operations with `name`, `label`, `description`, `inputs`, `outputs` (min 1), plus optional `errors` (`code`, `label`, `httpStatus: 409 | 422 | 502 | 503`, `retryable`) and `idempotency` (`none` / `natural-key` / `idempotency-key`).
 - **Channel entrances**: A unique primary `references` edge with `targetCardinality: { "min": 1, "max": 1 }` nests an entry under its Domain participant. `entryPlacement: "top_level"` overrides nesting. Multiple or repeatable subjects stay top-level and supply instance IDs in the body. A service-only entry may declare `subjectMatter: "service"`.
-- **Negotiation**: A later RFP or Proposal references its predecessor of the opposite kind within the same `pre_contract` Context. The references must be acyclic. A Contract can sign from a terminal RFP or Proposal, never the reverse. On that entrance, a matching `preceding-evidence` source inherits terms server-side; direct signing still accepts those fields.
+- **Negotiation**. A later RFP or Proposal references its predecessor of the opposite kind within the same `pre_contract` Context. The references must be acyclic. A Contract can sign from a terminal RFP or Proposal. On that route, the server supplies `reference` fields matched by the selected chain. Direct signing accepts those fields from the caller. If a field references the channel itself, every linked signing basis must supply a field of the same name and a compatible type.
 - **Async Acceptance & Callbacks**: Only `fulfillment_request` may declare `asyncAcceptance: true` (`202 Accepted` with `ev:result` polling on GET); `fulfillment_confirmation` may set `callbackRoleRefs` to authorize a local `role.third_party` callback caller.
 
 ### Attribute Time Roles & Provenance Rules
 
 - **`timeRole`**: `started_at` (`start`) and `expired_at` (`deadline`) on `rfp` / `proposal` / `fulfillment_request`; `signed_at` (`occurrence`) on `contract`; `confirmed_at` (`occurrence`) on `fulfillment_confirmation`; `created_at` (`occurrence`) on `other_evidence`. Any attribute with a `timeRole` must use `valueType: "timestamp"`, `required: true`, and `keyData: true`.
-- **Mutual exclusion & explicit sources**: An attribute cannot declare both `source` and `derivedByRuleRef`. `source.kind` accepts `request-input` (requests only), `result-fact` (confirmations / `other_evidence` only), `contract-term` / `domain-source` / `preceding-evidence` (`entityRef` + `attribute` required), and `capability-output` (`{ kind: "capability-output", roleRef, operation, output }` where the evidence references the capability role via `references` or `callbackRoleRefs` with matching `valueType`).
+- **Attribute sources**. An attribute cannot declare both `source` and `derivedByRuleRef`. `source.kind` accepts three values.
+  - `fact` records a fact established by the evidence itself. It is valid on `fulfillment_request`, `fulfillment_confirmation`, and `other_evidence`.
+  - `reference` uses `entityRef` and `attribute` to point to a type-compatible field on a contract, a domain participant, or another evidence record. A contract can also reference a signing channel, which resolves to its signing bases.
+  - `capability-output` uses `roleRef`, `operation`, and `output` to bind a type-compatible capability result. The evidence links to the role via `references` or `callbackRoleRefs`.
 
 ## 3. Relationships (`relationships/*.json`)
 

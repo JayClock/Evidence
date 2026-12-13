@@ -148,7 +148,7 @@ import { withBase } from 'vitepress'
 1. **识别合约与通道**：直接通读业务约定，排除纯法务与程序性条款，划分 `pre_contract` 通道与双边 `contract` 上下文。
 2. **提取权责与履约对**：列出合同双方的主要权利与义务，拆为 `fulfillment_request`（时段）与 `fulfillment_confirmation`（时刻）成对结构。
 3. **补全违约补偿链**：针对每个履约请求追问「到期未交、超时确认、量额不足、结果不达标或缺少佐证时怎么办」，按已确认的处置建立 `breach_compensation` 分支，确认凭证未知时只建补偿请求。继续追问，直到交付闭合或明确终极救济边界。
-4. **串联凭证与关键数据来源**：沿每个阶段追溯必须留存的凭证，并用 CEL `derivation` / `completion` 规则、字段来源与 `capability-output` 锁死计算与调用责任。
+4. **串联凭证与关键数据来源**：沿每个阶段追溯必须留存的凭证，并用 `fact` 记录凭证自身形成的事实，用 `reference` 追溯上游字段，用 `capability-output` 绑定边界能力结果，并用 CEL `derivation` / `completion` 规则声明计算和核销。
 5. **补充参与元素与领域边界**：提取 `Party`（当事人）与 `Thing`（标的物），剥离进 `domain` 上下文。
 6. **引入角色隔离变化点**：用五类 `Role` 抽象双方主体、领域能力与外部依赖；对存在多实现变化点的跨合约确认使用 `role.evidence` + `plays_role` 反转依赖。
 7. **用领域故事持续校验闭环**：编写覆盖 `fixtures`、正/负向试探与违约分支的 `stories/*.json`，依次通过 `check`、`story` 与黑盒 `test` 三道关卡。

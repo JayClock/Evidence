@@ -104,6 +104,7 @@ HTTP 拒收由验收层自动派生。要验证 CEL 资格或金额门槛，在�
 | ---------------------------------------------------------- | --------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
 | **明确、稳定的算术或时间窗口口径**                         | **内联 CEL `derivation` / `completion` / `breach` 规则**                                | `commodity-rfp` 订单总额 `quantity * unit_price_minor`；`freight-dispatch` 每 24 小时区间扣款。                    |
 | **复杂领域决策或外部网关调用**（需隔离算法细节或错误契约） | **`role.domain` / `role.third_party` + `define_role_capability` + `capability-output`** | `video-vip-membership` 中的「会员权益计算器」与「支付通道」；支持声明 `inputs`/`outputs`/`errors`（`502`/`503`）。 |
+| **直接沿用上游属性**                                       | **`reference`（`entityRef` 与 `attribute`）**                                           | `commodity-rfp` 按所选签约渠道继承报价条款。                                                                       |
 | **两份合同存在固定、无需替换的凭证追溯**                   | **跨合同直连（`link_cross_context_evidence`）**                                         | `freight-dispatch` 结算合同直接引用托运合同的卸货与签收回执。                                                      |
 | **核心合同需要反转依赖，接纳多种支撑合同的确认结果**       | **`role.evidence` + `plays_role`（`roleify_and_invert_dependency`）**                   | `column-subscription` 与 `video-vip-membership` 充值确认插槽；**仅当两端确认与业务约定都明确后再角色化**。         |
 

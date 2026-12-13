@@ -148,7 +148,7 @@ In day-to-day practice, Domain Storytelling and Fulfillment Modeling work as a s
 1. **Identify contracts and pre-contract channels**: Read the agreement directly and set aside legal and procedural boilerplate and partition `pre_contract` channels from bilateral `contract` contexts.
 2. **Extract primary fulfillment pairs**: Break contractual obligations into asynchronous `fulfillment_request` (duration) and `fulfillment_confirmation` (moment) pairs.
 3. **Chain breach remedies**: Ask what happens when each request is overdue, late, short, failed, or missing proof; model confirmed `breach_compensation` branches and leave the confirmation missing when it is not known. Clarify what closes each remedy or leads to terminal escalation.
-4. **Trace evidence & lock key-data provenance**: Connect supporting documents and lock amounts, quantities, and deadlines using CEL `derivation` / `completion` rules, `attributeSource`, and `capability-output`.
+4. **Trace evidence & lock key-data provenance**: Connect supporting documents. Use `fact` for facts established by the evidence itself, `reference` for upstream fields, and `capability-output` for boundary operations. Define calculations and completion criteria with CEL `derivation` and `completion` rules.
 5. **Extract participants & domain boundaries**: Move shared `Party` and `Thing` entities into `domain` contexts.
 6. **Introduce roles to isolate variation points**: Bind all five `Role` kinds, using `role.evidence` + `plays_role` to invert cross-contract dependencies where providers may vary.
 7. **Continuously verify with stories & HTTP gates**: Author `stories/*.json` covering `fixtures`, positive/negative probes, and breach branches, then run `check`, `story`, and black-box HTTP `test`.

@@ -56,7 +56,7 @@ pnpm examples:verify
 
 ## Recommended Study Path
 
-1. **Start with `commodity-rfp`** — learn Contexts, Request/Confirmation pairs, CEL derivations, and HTTP 422 override rejection.
+1. **Start with `commodity-rfp`** — learn Contexts and Request/Confirmation pairs. Compare direct and quoted signing to see how `reference` carries terms into the contract, then check the CEL total and HTTP 422 override rejection.
 2. **Inspect `performance-agreement`** — follow a deal in the CRM from signing to quarterly and annual KPI credit, see how the receipt references both goal confirmations, and check why locking requires a review (`rule.review-before-lock` / HTTP 409).
 3. **Explore `video-vip-membership`** — see unified `plays_role` projection and `capability-output` provenance in action:
    ```sh
