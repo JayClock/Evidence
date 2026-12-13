@@ -98,6 +98,7 @@ function DeliveryWorkspace({
     stepRef?: string;
     focus?: boolean;
   }>({ routeId: null });
+  const [candidateListVersion, setCandidateListVersion] = useState(0);
   const [details, setDetails] = useState<'contract' | 'diff' | 'contexts'>();
   const { analysis } = hub;
   const current = analysis !== null && !hub.loading && !hub.stale && !hub.error;
@@ -250,12 +251,14 @@ function DeliveryWorkspace({
                   onSelectRoute={(id) => {
                     setActiveStoryId(null);
                     setSelection({ routeId: id });
+                    setCandidateListVersion((version) => version + 1);
                     setDetails(undefined);
                   }}
                 />
               </div>
             )}
             <ApiCandidateChecklist
+              key={candidateListVersion}
               analysis={analysis}
               disabled={!current || externalChange || pendingPersistence}
               selectedId={

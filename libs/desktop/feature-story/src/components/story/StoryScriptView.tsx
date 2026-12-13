@@ -117,6 +117,7 @@ export function StoryScriptView({
             {act && act !== previousAct && (
               <h3 className="flex flex-wrap items-center justify-between gap-1 pt-2 text-sm font-semibold">
                 {act.storyTitle}
+                {act.alias ? ` [${act.alias}]` : ''}
                 {act.instanceLabel ? ` · ${act.instanceLabel}` : ''}
                 {renderHardening?.(
                   scenes.filter(({ stepIndex }) =>

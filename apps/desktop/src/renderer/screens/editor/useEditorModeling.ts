@@ -159,9 +159,9 @@ export const useEditorModeling = (
   }, [enterStoryReview, latest, running]);
   const closeCanvasAi = useCallback(() => {
     restoreFocusOnClose.current =
-      document.activeElement?.closest('[data-canvas-ai="dock"]') != null;
+      commandBarRef.current?.contains(document.activeElement) ?? false;
     setDock((current) => ({ ...current, open: false }));
-  }, []);
+  }, [commandBarRef]);
   useLayoutEffect(() => {
     if (threadOpen || !restoreFocusOnClose.current) return;
     restoreFocusOnClose.current = false;
@@ -174,8 +174,9 @@ export const useEditorModeling = (
 
   const focusComposer = useCallback(() => {
     prepareCanvas();
+    openCanvasAi();
     setComposerFocusToken((token) => token + 1);
-  }, [prepareCanvas]);
+  }, [openCanvasAi, prepareCanvas]);
 
   useEffect(() => {
     if (composerFocusToken)

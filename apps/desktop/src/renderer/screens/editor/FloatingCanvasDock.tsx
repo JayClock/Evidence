@@ -275,6 +275,16 @@ export const FloatingCanvasDock = ({
     },
     [focusInquiry],
   );
+  const latestResponse = agent.messages.findLast(
+    ({ role }) => role === 'assistant',
+  );
+  const status = latestResponse?.status;
+  const submissionError =
+    status?.type === 'incomplete' &&
+    status.reason === 'error' &&
+    status.error === dock.error
+      ? null
+      : dock.error;
   const aiSession: CanvasAiControls = {
     open: threadOpen,
     hasMessages: agent.messages.length > 0,
@@ -320,12 +330,7 @@ export const FloatingCanvasDock = ({
               ))
           )
             return;
-          if (
-            threadOpen &&
-            !agent.running &&
-            !surfaces.deliveryOpen &&
-            next !== null
-          )
+          if (threadOpen && !surfaces.deliveryOpen && next !== null)
             closeCanvasAi();
         }}
       >
@@ -373,9 +378,9 @@ export const FloatingCanvasDock = ({
                 onViewLedger={surfaces.openLedger}
               />
             </div>
-            {(dock.error || agent.stopError) && (
+            {submissionError && (
               <p role="alert" className="text-xs text-destructive">
-                {dock.error || agent.stopError}
+                {submissionError}
               </p>
             )}
           </div>
@@ -391,8 +396,11 @@ export const FloatingCanvasDock = ({
             className="size-4 shrink-0 text-primary"
           />
           {activeFocus.kind !== 'canvas' && (
-            <div className="flex min-w-0 shrink-0 items-center rounded-full bg-accent text-xs text-primary @max-[440px]/canvas:hidden">
-              <span title={label} className="max-w-[6rem] truncate px-1.5">
+            <div className="flex min-w-0 shrink-0 items-center rounded-full bg-accent text-xs text-primary">
+              <span
+                title={label}
+                className="max-w-[6rem] truncate px-1.5 @max-[440px]/canvas:max-w-14"
+              >
                 {label}
               </span>
               {whatIfFocus && (
