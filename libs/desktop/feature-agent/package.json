@@ -28,8 +28,6 @@
     "@evidence/desktop-contracts": "workspace:*",
     "@evidence/desktop-ui-chat": "workspace:*",
     "@evidence/desktop-ui-kit": "workspace:*",
-    "@evidence/fulfillment": "workspace:*",
-    "@evidence/model-core": "workspace:*",
     "@evidence/model-session": "workspace:*",
     "@evidence/schema": "workspace:*",
     "lucide-react": "^1.72.0",

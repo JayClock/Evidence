@@ -1,6 +1,6 @@
 import type { AgentTurnFocus } from '@evidence/desktop-contracts/agentIpc';
 import { ArrowUpRight, Crosshair } from 'lucide-react';
-import { useMemo, type ReactNode } from 'react';
+import { useMemo } from 'react';
 import { Badge, Button, badgeVariants, cn } from '@evidence/desktop-ui-kit';
 import { Thread, type ThreadComponents } from '@evidence/desktop-ui-chat';
 import type { AgentConversation } from '../../state/useAgentConversation';
@@ -38,8 +38,7 @@ export interface EvidenceAgentThreadProps {
     AgentConversation,
     'messages' | 'stopError' | 'focusByMessageId'
   >;
-  pendingPatch?: ReactNode;
-  pendingPatchMessageId?: string;
+
   canLocateMessage?: (messageId: string) => boolean;
   onLocateMessage?: (messageId: string) => void;
   resolveFocusLabel?: (focus: AgentTurnFocus) => string;
@@ -52,8 +51,7 @@ export interface EvidenceAgentThreadProps {
 /** The official Thread owns chat rendering; Evidence supplies scope and actions. */
 export const EvidenceAgentThread = ({
   conversation,
-  pendingPatch,
-  pendingPatchMessageId,
+
   canLocateMessage,
   onLocateMessage,
   resolveFocusLabel = defaultFocusLabel,
@@ -63,10 +61,6 @@ export const EvidenceAgentThread = ({
   onConfigureExternal,
 }: EvidenceAgentThreadProps) => {
   const { messages, stopError, focusByMessageId } = conversation;
-  const patchAnchorId = pendingPatch
-    ? (pendingPatchMessageId ??
-      messages.findLast(({ role }) => role === 'assistant')?.id)
-    : undefined;
   const components = useMemo<ThreadComponents>(
     () => ({
       Welcome: EvidenceThreadWelcome,
@@ -83,8 +77,6 @@ export const EvidenceAgentThread = ({
             定位变更
           </Button>
         ) : null,
-      renderAssistantMessageFooter: (messageId) =>
-        messageId === patchAnchorId ? pendingPatch : null,
       renderUserMessageHeader: (messageId) => {
         const focus = focusByMessageId.get(messageId);
         if (!focus) return null;
@@ -121,8 +113,7 @@ export const EvidenceAgentThread = ({
     [
       canLocateMessage,
       onLocateMessage,
-      patchAnchorId,
-      pendingPatch,
+
       focusByMessageId,
       resolveFocusLabel,
       onSelectFocus,

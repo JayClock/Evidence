@@ -115,22 +115,8 @@ const EditorWorkspace = ({
     [state.document.relationships],
   );
   const modeling = useEditorModeling(state, initialDocument, surfaces);
-  const { liveModel, modelActionsBlocked, patchReview } = modeling;
-  const reviewPending = patchReview.review !== null;
-  const { closeDelivery, isDeliveryOpen } = layout;
-  const { returnToGraph } = workspaceView;
-  useLayoutEffect(() => {
-    if (!reviewPending) return;
-    // An external write can stage a review while another surface is already open.
-    if (isDeliveryOpen) closeDelivery();
-    if (ledgerActive) returnToGraph();
-  }, [
-    reviewPending,
-    isDeliveryOpen,
-    closeDelivery,
-    ledgerActive,
-    returnToGraph,
-  ]);
+  const { liveModel, modelActionsBlocked } = modeling;
+  const { isDeliveryOpen } = layout;
   const { contextKinds, contextLabels } = useMemo(() => {
     const contexts = state.document.entities.filter(isContextEntity);
     return {
@@ -238,11 +224,7 @@ const EditorWorkspace = ({
     storyReadiness === undefined ||
     (activeReadiness?.compiledPrefixLength ?? 0) > 0;
   const chainEnabled =
-    engineering &&
-    !reviewPending &&
-    !delivery.stale &&
-    !ledgerActive &&
-    !isDeliveryOpen;
+    engineering && !delivery.stale && !ledgerActive && !isDeliveryOpen;
   const chainRequest = useMemo(
     () =>
       flowId && hasExecutablePrefix
@@ -431,7 +413,7 @@ const EditorWorkspace = ({
                       activeStep={surfaces.activeFlowStep}
                       onSelectFlow={playback.selectFlow}
                       canPlay={playback.controls.canPlay && !story.isPlaying}
-                      onPlay={story.togglePlaying}
+                      onPlay={playback.togglePlayback}
                       onSelectStep={playback.chooseStep}
                       onPreviewStep={surfaces.setPreviewFlowStep}
                     />
@@ -575,7 +557,7 @@ const EditorWorkspace = ({
           </div>
         </div>
 
-        {layout.isDeliveryOpen && !reviewPending ? (
+        {layout.isDeliveryOpen ? (
           <DeliveryHub
             hub={delivery}
             initialStoryId={selectedFlowId}

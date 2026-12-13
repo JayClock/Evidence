@@ -1,6 +1,6 @@
 import { domainContextOf } from '@evidence/canvas-interaction';
 import type { FlowStepRouteContext } from '@evidence/api/delivery';
-import { useMemo } from 'react';
+import { useCallback, useMemo } from 'react';
 import { gapSlotPrompt, useLiveChain } from '@evidence/desktop-feature-canvas';
 import { ChainStepDrawer } from './ChainStepDrawer';
 import type { LiveDeliveryPreview } from '@evidence/desktop-contracts/delivery';
@@ -29,6 +29,8 @@ import type { EditorSurfaces } from './useEditorSurfaces';
 import type { EditorModeling } from './useEditorModeling';
 import type { StoryPlaybackController } from '@evidence/desktop-feature-story';
 import {
+  computeStoryProjectionDiff,
+  projectModelStories,
   rehearsalPrefixPrompt,
   rehearsalRangeOf,
   type FlowPrefixProgress,
@@ -84,8 +86,35 @@ export const EditorDetailsRail = ({
     rightRailCollapsed,
     returnToCanvas,
   } = surfaces;
-  const { ai, modelActionsBlocked, patchReview, dispatchIntent, threadOpen } =
-    modeling;
+  const {
+    ai,
+    modelActionsBlocked,
+    dispatchIntent,
+    threadOpen,
+    checkpoints,
+    storySuggestions,
+  } = modeling;
+  const { selectFlowStep } = surfaces;
+  const onReviewStep = useCallback(
+    (sequence: number) => selectFlowStep(sequence),
+    [selectFlowStep],
+  );
+  const checkpoint = checkpoints.latest;
+  const storyDiff = useMemo(() => {
+    if (
+      !checkpoint ||
+      !selectedFlowId ||
+      checkpoint.afterDocument !== state.document
+    )
+      return;
+    const options = { targetFlowId: selectedFlowId };
+    const after = projectModelStories(checkpoint.afterDocument, options)
+      .selected?.projection;
+    if (!after || after.source === 'structural') return;
+    const before = projectModelStories(checkpoint.beforeDocument, options)
+      .selected?.projection;
+    return computeStoryProjectionDiff(before, after);
+  }, [checkpoint, selectedFlowId, state.document]);
   const storyView = useStoryDrawerViewState();
   const engineeringLens = canvasLens === 'engineering';
   const activeFlow = analysis?.storyFlows.find(
@@ -167,8 +196,6 @@ export const EditorDetailsRail = ({
       ? story.projection
       : undefined;
   const projectedProgress = currentProjection?.prefixProgress;
-  // The story projection also knows about static modeling gaps that should
-  // take precedence over drafting example data at a zero-step frontier.
   const progress: FlowPrefixProgress | undefined =
     activeReadiness &&
     !(
@@ -182,6 +209,7 @@ export const EditorDetailsRail = ({
           frontierStepSequence: activeReadiness.frontierStepSequence,
           frontierCategory: activeReadiness.frontierCategory,
           modelingReadyPrefixLength: activeReadiness.modelingReadyPrefixLength,
+          rehearsalRange: projectedProgress?.rehearsalRange,
         }
       : projectedProgress;
   const targetEntityId = entityId ?? activeEntity;
@@ -232,6 +260,38 @@ export const EditorDetailsRail = ({
   const receipt = (
     <StoryDrawer
       viewState={storyView}
+      mode={surfaces.storyViewMode}
+      onModeChange={surfaces.setStoryViewMode}
+      onReviewStep={onReviewStep}
+      diff={storyDiff}
+      busy={modelActionsBlocked}
+      suggestions={
+        story.projection?.source === 'authored' ? storySuggestions : undefined
+      }
+      onSuggestion={
+        modelActionsBlocked || ai?.aiConfigured === false
+          ? undefined
+          : (suggestion) => {
+              story.pause();
+              void dispatchIntent({
+                focus: { kind: 'canvas' },
+                prompt: `基于当前审阅的业务流 ${selectedFlowId}，${suggestion}`,
+                sketch: false,
+              });
+            }
+      }
+      onReview={
+        ai?.aiConfigured === false
+          ? undefined
+          : (storyReviewFocus) => {
+              story.pause();
+              return dispatchIntent({
+                focus: { kind: 'canvas', storyReviewFocus },
+                prompt: `请一次性修订故事审阅中的 ${storyReviewFocus.comments.length} 条修改意见。`,
+                sketch: false,
+              });
+            }
+      }
       aiConfigured={ai?.aiConfigured}
       onConfigureAi={ai?.openSettings}
       flowTitle={
@@ -294,7 +354,6 @@ export const EditorDetailsRail = ({
             }
       }
       playback={story}
-      reviewPending={patchReview.review !== null}
       pendingPersistence={state.persistence.kind !== 'persisted'}
       externalConflict={state.persistence.kind === 'conflict'}
     />
@@ -317,9 +376,7 @@ export const EditorDetailsRail = ({
       }
       collapsed={rightRailCollapsed}
       onReturnToCanvas={returnToCanvas}
-      returnOnEscape={
-        selectedFlowId === null && patchReview.review === null && !threadOpen
-      }
+      returnOnEscape={selectedFlowId === null && !threadOpen}
     >
       {selectedDomain && !surfaces.domainFocus && (
         <Button

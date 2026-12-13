@@ -267,7 +267,7 @@ describe('ACP editor runtime', () => {
     expect(fake.start).toHaveBeenCalledOnce();
     const [sent, correlation] = fake.prompt.mock.calls[0];
     expect(sent).toContain('【对象焦点：');
-    expect(sent).not.toContain('按本轮意图区分只读澄清');
+    expect(sent).not.toContain('用现有材料起草可审阅的主线故事');
     expect(correlation?.turnId).toBe(turnId);
     expect(sent.slice(correlation?.userTextOffset)).toBe('第一轮 🌱');
     expect(sessions[0]).toMatchObject({
@@ -297,7 +297,7 @@ describe('ACP editor runtime', () => {
         composeEvidenceSystemPrompt(),
       );
       for (const [sent, correlation] of fake.prompt.mock.calls) {
-        expect(sent).not.toContain('按本轮意图区分只读澄清');
+        expect(sent).not.toContain('用现有材料起草可审阅的主线故事');
         expect(correlation).toBeUndefined();
       }
     } finally {
@@ -319,12 +319,12 @@ describe('ACP editor runtime', () => {
         ([sent]) => sent,
       );
       expect(readOnly).toContain('本轮任务：只读探问');
-      expect(readOnly).not.toContain('按本轮意图区分只读澄清');
-      expect(attempted).toContain('按本轮意图区分只读澄清');
-      expect(first).toContain('按本轮意图区分只读澄清');
-      expect(first).toContain('保存步骤时在同一份修改中写入 narration');
+      expect(readOnly).not.toContain('用现有材料起草可审阅的主线故事');
+      expect(attempted).toContain('用现有材料起草可审阅的主线故事');
+      expect(first).toContain('用现有材料起草可审阅的主线故事');
+      expect(first).toContain('每步补齐模拟演练数据与中文旁白');
       expect(first).not.toContain('模型规范与演练样本分开处理');
-      expect(next).not.toContain('按本轮意图区分只读澄清');
+      expect(next).not.toContain('用现有材料起草可审阅的主线故事');
       expect(next).toContain('所有模型修改均使用 evidence-mcp 工具');
     } finally {
       runtime.dispose();

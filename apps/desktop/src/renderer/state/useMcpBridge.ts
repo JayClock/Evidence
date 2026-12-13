@@ -80,9 +80,7 @@ export const useMcpBridge = (context: McpBridgeContext): void => {
         const { transaction: _transaction, ...result } =
           await context.commitMcpPatch(request.payload);
         const revision = context.getRevision();
-        const undoable =
-          context.session.getPendingReview() !== null ||
-          context.session.canUndo();
+        const undoable = context.session.canUndo();
         const diagnostics = result.success
           ? context.session.validate().issues.map((issue) => ({
               severity: 'block',

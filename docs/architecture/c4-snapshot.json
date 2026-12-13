@@ -338,11 +338,11 @@
   },
   "project": "evidence",
   "sourceDigests": {
-    "i18n.zh-CN.json": "47ccdc1a2732871fa71aa0af28750795b52746cc3d7c632dae8240c611a7c4c7",
+    "i18n.zh-CN.json": "366edd6614d50c2dd62a8f3c4aaf8497cba6d0e31a7546eae2fe8945f5d7d96c",
     "likec4.config.json": "a86c4d03e9d89cc07a882a9a8e8f2bacb5807bf70a1e23fe52bb38a46b8a3efa",
     "model-context.c4": "cd2ba4484652d370003bb6e7d158b79e40bcd6318d8a44112863842950573c7b",
     "model-core-libs.c4": "330f951871c3f467b9630edac9cc7e9651e7524e4a1613672e5bf90802603c50",
-    "model-desktop-libs.c4": "816b0ea06b9d413a60c6110fcdf186ae2138dd439ad93cc12b534393be49b9f3",
+    "model-desktop-libs.c4": "6de1eb578d6a6f6fec6367f7771fd6ba34c70bc3fbb051241c018b503bfff2a8",
     "specification.c4": "2b00b3c182092eea5c60aea6a2aa89ccca4e5308b97a70ad36df78fde7e8692e",
     "views.c4": "e7f5b7a4810319a6b6219b9ccf506534658c350b22bcbfd496681c256b131840",
     "tools/architecture/render-c4-svg.mjs": "bc8e0bac6302b8e17523cf16a6c8cc05b319a7037f940825472f2b4156fd02b8",
@@ -427,13 +427,13 @@
     "Loads business stories and domain-stories with their model",
     "Loads model examples for compiler tests",
     "Loads workspace sources and syncs draft delivery through managed I/O",
-    "Mounts AI modeling & patch review dock",
     "Mounts API delivery hub",
     "Mounts React Flow canvas and live chain controls",
     "Mounts entity & rule inspector",
     "Mounts key-data ledger",
     "Mounts problems panel",
     "Mounts story playback & What-If drawer",
+    "Mounts the AI conversation and checkpoint summary",
     "Owns ModelSession undo/redo and dispatch",
     "Projects DomainGraph and story traces into lanes",
     "Projects canonical routes, field origins, and runtime affordances",
@@ -534,8 +534,8 @@
     "containers-zh.svg": "32984524dbc797dce78ce082bd5b26fb0d8007d88190cac92f7fd1c1a96f0bc2",
     "core-pipeline-en.svg": "6885af38880b14a238780cbad63712e3ea0aa593f81d25cf221b1cab11f423d3",
     "core-pipeline-zh.svg": "b9de445f34a3311f46cd13c57a0af43835a42b4ffdcac5d0c042fd2809f577c1",
-    "desktop-workbench-en.svg": "fd287b665c71f60b6b9d2bd82fc59d6d6bf15c189fbbba6b466d5883f883670c",
-    "desktop-workbench-zh.svg": "f6156e4bacfc20a7f464dc06366af9fdd86a4de8abc21bee7bba98b9fcc116bd",
+    "desktop-workbench-en.svg": "7a7a11d3d28e5e6b284ef2d226e0e5723854e88c2c42a22c14517b79e4dd1a8c",
+    "desktop-workbench-zh.svg": "a7b1dff7b18c1525b770b2a146aeef16dd2478a4a13c283eae9b3f6e88fa8fb5",
     "flow-desktop-mcp-write-en.svg": "bc4cb0dc2ac30863ed58507329be162bdc9d391c2bbfae5b2e0fabc178bac769",
     "flow-desktop-mcp-write-zh.svg": "d521e3e129e46499fc7fdf41c51282790d420bce4a43fd7c37fd1ae658b6e801",
     "flow-schema-to-acceptance-en.svg": "5ddc20e92d38e12dd9c7314e69543e722d80b69ca01695acd93d894c5dfc66f2",
@@ -1271,7 +1271,7 @@
       "source": "evidence.desktop-renderer",
       "target": "evidence.libs.desktop-feature-agent",
       "kind": "inproc",
-      "title": "Mounts AI modeling & patch review dock"
+      "title": "Mounts the AI conversation and checkpoint summary"
     },
     {
       "source": "evidence.desktop-renderer",
@@ -1491,21 +1491,9 @@
     },
     {
       "source": "evidence.libs.desktop-feature-agent",
-      "target": "evidence.libs.evidence-fulfillment",
-      "kind": "inproc",
-      "title": "Detects dynamic story drift"
-    },
-    {
-      "source": "evidence.libs.desktop-feature-agent",
-      "target": "evidence.libs.evidence-model-core",
-      "kind": "inproc",
-      "title": "Compares structural model changes"
-    },
-    {
-      "source": "evidence.libs.desktop-feature-agent",
       "target": "evidence.libs.evidence-model-session",
       "kind": "inproc",
-      "title": "Applies/reverts ModelSession patch turns"
+      "title": "Reads and restores ModelSession checkpoints"
     },
     {
       "source": "evidence.libs.desktop-feature-agent",

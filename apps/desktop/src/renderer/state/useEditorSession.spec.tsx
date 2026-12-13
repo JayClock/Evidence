@@ -1,7 +1,10 @@
 import { act, renderHook } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { createDesktopFixture } from '@evidence/desktop-testing';
-import { createModelSession } from '@evidence/model-session';
+import {
+  createModelSession,
+  prepareCommittedTransaction,
+} from '@evidence/model-session';
 import {
   installDesktopApi,
   projectSummary,
@@ -18,7 +21,7 @@ const setup = () => {
   const project = projectSummary();
   const session = createModelSession({ document });
   const hook = renderHook(() => useEditorSession(project, session, 'editor'));
-  const edit = (label: string, turnId?: string) =>
+  const edit = (label: string) =>
     act(() =>
       hook.result.current.state.session.dispatch(
         {
@@ -28,30 +31,38 @@ const setup = () => {
             label,
           },
         },
-        { rationale: 'update-entity', review: turnId ? { turnId } : undefined },
+        { rationale: 'update-entity' },
       ),
     );
   return { api, document, project, hook, edit };
 };
 
 describe('editor live persistence', () => {
-  it('queues only retained turns for persistence', async () => {
-    const { api, document, edit, hook } = setup();
+  it('queues a completed agent turn and checkpoint restore for persistence', () => {
+    const { api, document, hook } = setup();
     const { session } = hook.result.current.state;
-    edit('待审第一步', 'rejected');
-    edit('待审第二步', 'rejected');
-    await act(async () => hook.result.current.flush());
-    expect(api.calls.flushPersistence).toHaveLength(0);
-    expect(api.calls.persistence).toHaveLength(0);
-    act(() => session.revertReview());
-    expect(session.getDocument()).toBe(document);
-    expect(api.calls.persistence).toHaveLength(0);
-
-    edit('保留第一步', 'accepted');
-    edit('保留第二步', 'accepted');
-    act(() => session.acceptReview());
+    const { transaction } = prepareCommittedTransaction(
+      document,
+      {
+        baseline: document,
+        operator: 'rename_entity',
+        rationale: '修订名称',
+        command: {
+          operator: 'rename_entity',
+          input: { entityId: document.entities[0].id, label: '本轮新名称' },
+        },
+      },
+      'agent',
+    );
+    if (!transaction) throw new Error('Expected a transaction');
+    act(() =>
+      session.applyCommittedTurn([transaction], { turnId: 'draft-turn' }),
+    );
     expect(api.calls.persistence).toHaveLength(1);
     expect(api.calls.persistence[0]?.document).toBe(session.getDocument());
+    act(() => session.restoreCheckpoint('draft-turn'));
+    expect(api.calls.persistence).toHaveLength(2);
+    expect(api.calls.persistence[1]?.document).toBe(document);
   });
 
   it('submits edits and undo/redo without a save action, not selection changes', () => {

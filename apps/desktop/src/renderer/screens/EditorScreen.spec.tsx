@@ -223,9 +223,9 @@ describe('EditorScreen', () => {
       await drawer.findByRole('button', { name: /商品采购 · 结构走查/ }),
     ).toBeVisible();
     expect(screen.getByRole('group', { name: '当前业务流' })).toBeVisible();
-    const review = screen.getByLabelText('MCP 修改复核');
-    expect(review).toHaveTextContent('删除故事');
-    fireEvent.click(within(review).getByRole('button', { name: '保留修改' }));
+    expect(
+      screen.getByRole('region', { name: '本轮模型修改' }),
+    ).toHaveTextContent('删除故事');
     fireEvent.keyDown(window, { key: 'z', metaKey: true });
     expect(
       await drawer.findByRole('treeitem', { name: /采购履约流/ }),
@@ -710,25 +710,19 @@ describe('EditorScreen', () => {
         key: 'Enter',
       });
       if (category === 'modeling') {
-        fireEvent.click(
-          await drawer.findByRole('button', {
-            name: '退出透视并聚焦第 1 步澄清',
-          }),
-        );
         expect(
-          screen.getByRole('button', { name: '画布工程透视' }),
-        ).toHaveAttribute('aria-pressed', 'false');
-        expect(
-          await screen.findByRole('article', { name: '业务单据' }),
-        ).toHaveTextContent('采购协议');
+          await drawer.findByRole('button', { name: '聚焦第 1 步规范缺口' }),
+        ).toBeVisible();
       } else {
         fireEvent.click(
-          drawer.getByRole('button', { name: '拟定演练数据（推进至第 3 步）' }),
+          await drawer.findByRole('button', {
+            name: '拟定演练数据（至第 1 步）',
+          }),
         );
         await waitFor(() =>
           expect(api.calls.prompt[0]?.focus).toMatchObject({
             kind: 'canvas',
-            rehearsal: { flowId: story.id, fromStep: 1, toStep: 3 },
+            rehearsal: { flowId: story.id, fromStep: 1, toStep: 1 },
           }),
         );
       }
@@ -1904,7 +1898,7 @@ describe('EditorScreen sensors', () => {
     ).toHaveAttribute('aria-current', 'true');
   });
 
-  it('focuses the pending gate when leaving or saving, and reverts only on an explicit decision', async () => {
+  it('applies an MCP write without gating the ledger and restores it on demand', async () => {
     const api = readyProject();
 
     render(<EditorScreen rootPath="/models/procurement" />);
@@ -1936,46 +1930,19 @@ describe('EditorScreen sensors', () => {
       ),
     );
 
-    const review = await screen.findByRole('region', { name: 'MCP 修改复核' });
-    expect(review).toHaveTextContent('创建业务对象');
-    expect(review.closest('[data-region="patch-review-bar"]')).not.toBeNull();
-    expect(screen.getByText('新增 1')).toBeInTheDocument();
-    expect(
-      await screen.findByLabelText('本次补丁新增 审计员'),
-    ).toBeInTheDocument();
+    expect(api.calls.persistence).toHaveLength(1);
     const ledger = screen.getByRole('radio', { name: '总台账' });
-    const delivery = screen.getByRole('button', { name: '打开交付中心' });
     fireEvent.click(ledger);
-    expect(ledger).toHaveAttribute('aria-checked', 'false');
-    expect(review).toHaveFocus();
-    fireEvent.keyDown(window, { key: '1', metaKey: true });
-    expect(ledger).toHaveAttribute('aria-checked', 'false');
-    fireEvent.click(delivery);
-    expect(screen.queryByRole('dialog', { name: '交付中枢' })).toBeNull();
-    expect(review).toHaveFocus();
-    fireEvent.keyDown(window, { code: 'KeyD', altKey: true });
-    expect(screen.queryByRole('dialog', { name: '交付中枢' })).toBeNull();
-    fireEvent.keyDown(review, { key: 'z', metaKey: true });
-    fireEvent.keyDown(review, { key: 'Z', metaKey: true, shiftKey: true });
-    fireEvent.keyDown(review, { key: 's', metaKey: true });
-    expect(api.calls.flushPersistence).toHaveLength(0);
-    expect(api.calls.persistence).toHaveLength(0);
-
-    fireEvent.keyDown(window, { key: 'Escape' });
-    expect(review).toBeInTheDocument();
-    fireEvent.keyDown(review, { key: 'Backspace', metaKey: true });
-
-    await waitFor(() => {
-      expect(screen.queryByLabelText('MCP 修改复核')).toBeNull();
-    });
-    expect(screen.queryByLabelText('本次补丁新增 审计员')).toBeNull();
-    expect(api.calls.persistence).toHaveLength(0);
-    await waitFor(() =>
-      expect(screen.getByLabelText('业务边界')).toHaveTextContent(/商品采购/),
+    expect(ledger).toHaveAttribute('aria-checked', 'true');
+    fireEvent.click(screen.getByRole('radio', { name: '画布' }));
+    fireEvent.click(screen.getByRole('button', { name: '撤回本轮' }));
+    expect(api.calls.persistence).toHaveLength(2);
+    expect(api.calls.persistence.at(-1)?.document).toEqual(
+      createDesktopFixture(),
     );
   });
 
-  it('keeps an agent patch when the modeler accepts it', async () => {
+  it('applies and persists an agent patch automatically', async () => {
     const api = readyProject();
 
     render(<EditorScreen rootPath="/models/procurement" />);
@@ -2014,15 +1981,16 @@ describe('EditorScreen sensors', () => {
     fireEvent.change(input, { target: { value: '新增审计员参与方' } });
     fireEvent.keyDown(input, { key: 'Enter' });
 
-    fireEvent.click(await screen.findByRole('button', { name: '保留修改' }));
-
-    await waitFor(() => {
-      expect(screen.queryByLabelText('AI 修改复核')).toBeNull();
-    });
-    expect(screen.queryByLabelText('本次补丁新增 审计员')).toBeNull();
+    expect(
+      await screen.findByRole('region', { name: '本轮模型修改' }),
+    ).toBeVisible();
+    expect(api.calls.persistence.at(-1)?.document.entities).toContainEqual(
+      expect.objectContaining({ label: '审计员' }),
+    );
+    expect(input).not.toHaveAttribute('readonly');
   });
 
-  it('returns from an open ledger or delivery hub when MCP stages a change', async () => {
+  it('keeps the active ledger or delivery hub when MCP applies a change', async () => {
     const api = readyProject();
     render(<EditorScreen rootPath="/models/procurement" />);
     await readyCanvas();
@@ -2035,23 +2003,17 @@ describe('EditorScreen sensors', () => {
           }),
         ),
       );
-      return screen.findByRole('region', { name: 'MCP 修改复核' });
     };
     fireEvent.click(screen.getByRole('radio', { name: '总台账' }));
     expect(screen.getByLabelText('业务总台账')).toBeVisible();
-    let review = await stageFromMcp('台账期间修改');
-    expect(screen.queryByLabelText('业务总台账')).toBeNull();
-    fireEvent.click(within(review).getByRole('button', { name: '撤销修改' }));
-
+    await stageFromMcp('台账期间修改');
+    expect(screen.getByLabelText('业务总台账')).toBeVisible();
     fireEvent.click(screen.getByRole('button', { name: '打开交付中心' }));
-    const delivery = await screen.findByRole('dialog', {
-      name: '交付中枢',
-    });
-    review = await stageFromMcp('交付期间修改');
-    expect(delivery).not.toBeInTheDocument();
-    fireEvent.click(within(review).getByRole('button', { name: '保留修改' }));
-    expect(api.calls.persistence).toHaveLength(1);
-    expect(api.calls.persistence[0]?.document.manifest.name).toBe(
+    const delivery = await screen.findByRole('dialog', { name: '交付中枢' });
+    await stageFromMcp('交付期间修改');
+    expect(delivery).toBeVisible();
+    expect(api.calls.persistence).toHaveLength(2);
+    expect(api.calls.persistence.at(-1)?.document.manifest.name).toBe(
       '交付期间修改',
     );
   });

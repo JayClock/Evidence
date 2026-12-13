@@ -221,8 +221,8 @@
     },
     "evidence.libs.desktop-feature-agent": {
       "title": "desktop-feature-agent",
-      "technology": "React / AI 对话与轮次审阅",
-      "summary": "AI 对话侧栏、ACP 选区问询上下文与整轮保留/撤回补丁审阅"
+      "technology": "React / AI 对话与轮次 Checkpoint",
+      "summary": "AI 对话、已生效的轮次摘要与 Checkpoint 回退"
     },
     "evidence.libs.desktop-feature-diagnostics": {
       "title": "desktop-feature-diagnostics",
@@ -295,7 +295,7 @@
     "Validates and prepares PatchTransaction": "校验并准备补丁事务",
     "Commits the queued model revision with a digest guard": "校验摘要后提交队列中的模型修订",
     "Runs sensors and stage gates for MCP tools": "为 MCP 工具执行传感器与阶段门禁",
-    "Applies/reverts ModelSession patch turns": "应用或撤回 ModelSession 轮次补丁",
+    "Reads and restores ModelSession checkpoints": "读取与恢复 ModelSession Checkpoint",
     "Atomically writes release/, acceptance/, and workflows": "原子写出 release/、acceptance/ 与受管工作流",
     "Authors fulfillment models visually or via CLI": "通过桌面画布或 CLI 编写履约模型",
     "Builds DomainGraph & runs FM check + CEL oracle": "构建 DomainGraph 并运行 FM 检查 与 CEL 样例求值",
@@ -351,7 +351,7 @@
     "Loads example benchmark fixtures": "加载示例基准评测夹具",
     "Loads workspace sources and syncs draft delivery through managed I/O": "读取工作区源文件并通过受管 I/O 同步交付草稿",
     "Maps FM diagnostics and schema locations": "映射 FM 静态诊断与 Schema 路径",
-    "Mounts AI modeling & patch review dock": "挂载 AI 建模与补丁审阅侧栏",
+    "Mounts the AI conversation and checkpoint summary": "挂载 AI 对话与 Checkpoint 摘要",
     "Mounts API delivery hub": "挂载 API 交付中心面板",
     "Mounts React Flow canvas and live chain controls": "挂载 React Flow 画布与实时联调控件",
     "Mounts entity & rule inspector": "挂载实体与规则检查器",
@@ -461,8 +461,6 @@
     "Prepares fake committed transactions": "准备测试用的已提交事务",
     "Queries DomainGraph and reads diagnostic overlays": "查询 DomainGraph 并读取诊断覆盖层",
     "Uses the editor session for delivery interactions": "通过编辑会话联动交付界面",
-    "Compares structural model changes": "比较模型结构变更",
-    "Detects dynamic story drift": "检测动态故事漂移",
     "Queries graph, rule, and key-data metadata": "查询图谱、规则与关键数据元信息",
     "Resolves story traces, scene projections, and step previews": "解析故事轨迹、场景投影与步骤预览",
     "Builds and evaluates What-If triggers": "创建并求值 What-If 触发器",

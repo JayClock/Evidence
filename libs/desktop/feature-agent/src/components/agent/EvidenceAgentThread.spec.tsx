@@ -263,34 +263,6 @@ describe('EvidenceAgentThread', () => {
     ).toHaveAttribute('data-status', 'cancelled');
   });
 
-  it('places a patch after its own assistant message, defaulting to the latest assistant reply', () => {
-    const conversation: EvidenceAgentThreadProps['conversation'] = {
-      ...idleConversation,
-      messages: [
-        { id: 'first', role: 'assistant', content: '已更新名称' },
-        { id: 'latest', role: 'assistant', content: '需要补充条件' },
-        { id: 'question', role: 'user', content: '需要哪些条件？' },
-      ],
-    };
-    const thread = (pendingPatchMessageId?: string) => (
-      <EvidenceAgentThread
-        conversation={conversation}
-        pendingPatch={<span>待复核模型修改</span>}
-        pendingPatchMessageId={pendingPatchMessageId}
-      />
-    );
-    const { rerender } = render(thread('first'));
-    const patch = () => screen.getByText('待复核模型修改');
-    expect(patch().closest('[data-role="assistant"]')).toHaveTextContent(
-      '已更新名称',
-    );
-
-    rerender(thread());
-    expect(patch().closest('[data-role="assistant"]')).toHaveTextContent(
-      '需要补充条件',
-    );
-  });
-
   it('renders each turn’s original focus above the message and locates selected objects', () => {
     const canvas: AgentTurnFocus = { kind: 'canvas' };
     const health: AgentTurnFocus = {

@@ -2,7 +2,7 @@
 // travel with the component, not with the app that happens to host it.
 import '@xyflow/react/dist/style.css';
 
-import { Button, TooltipProvider, cn } from '@evidence/desktop-ui-kit';
+import { TooltipProvider, cn } from '@evidence/desktop-ui-kit';
 
 import {
   useCallback,
@@ -148,7 +148,6 @@ interface CanvasViewportProps
   composerSlot: ReactNode;
   agentBusy?: boolean;
   onStopAgent?: () => void;
-  hideComposer?: boolean;
   aiSession?: CanvasAiControls;
   onDispatchIntent?: (intent: CanvasAiIntent) => Promise<boolean>;
   /** Newly grown evidence to frame once the next layout is ready. */
@@ -170,7 +169,6 @@ export type CanvasFocusRequest = {
 export interface CanvasAiControls {
   open: boolean;
   hasMessages: boolean;
-  hasPendingPatch?: boolean;
   onOpen: () => void;
   onClose: () => void;
   onClear?: () => void;
@@ -316,7 +314,6 @@ const CanvasSurface = ({
   composerSlot,
   agentBusy = false,
   onStopAgent,
-  hideComposer = false,
   aiSession,
   onViewLedger,
   frameRequest,
@@ -342,12 +339,7 @@ const CanvasSurface = ({
   const paperId = useId();
   const empty = document.entities.length === 0;
   const threadOpen = aiSession?.open ?? false;
-  const hasPendingAgentPatch = aiSession?.hasPendingPatch ?? false;
-  const showThreadResume =
-    !threadOpen &&
-    (hasPendingAgentPatch || (hideComposer && aiSession?.hasMessages));
-  const centeredComposer =
-    empty && !hideComposer && !hasPendingAgentPatch && !threadOpen;
+  const centeredComposer = empty && !threadOpen;
   const focus = activeWhatIfFocus ?? focusOfSelection(selection);
   const stepZoom = useCallback(
     (direction: 'in' | 'out', duration: number) =>
@@ -1225,31 +1217,7 @@ const CanvasSurface = ({
               onStop={onStopAgent}
             />
           )}
-          {showThreadResume && (
-            <Button
-              type="button"
-              variant="outline"
-              size="xs"
-              className={cn(
-                'pointer-events-auto self-end shadow-hud',
-                hasPendingAgentPatch
-                  ? 'border-warning-border bg-warning-subtle text-warning'
-                  : 'bg-surface',
-              )}
-              aria-controls={aiPanelId}
-              aria-expanded={false}
-              data-canvas-control=""
-              data-evidence-capture-hide=""
-              data-canvas-thread-toggle=""
-              data-patch-review-resume={hasPendingAgentPatch ? '' : undefined}
-              onClick={toggleThread}
-            >
-              {hasPendingAgentPatch
-                ? '有待复核的 AI 修改 · 展开对话'
-                : '展开对话'}
-            </Button>
-          )}
-          <div hidden={hideComposer} className="shrink-0">
+          <div className="shrink-0">
             <CanvasIntentBar
               composerSlot={composerSlot}
               engineeringLens={viewMode !== 'simplified'}
@@ -1261,7 +1229,7 @@ const CanvasSurface = ({
               threadOpen={threadOpen}
               hasMessages={aiSession?.hasMessages}
               panelId={aiPanelId}
-              onToggleThread={showThreadResume ? undefined : toggleThread}
+              onToggleThread={toggleThread}
               activeWhatIfFocus={activeWhatIfFocus}
               onDismissWhatIfFocus={onDismissWhatIfFocus}
             />

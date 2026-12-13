@@ -91,7 +91,6 @@ describe('useMcpBridge', () => {
     ).toBe('申请开始时间');
 
     await act(async () => {
-      expect(session.acceptReview()).toBe(true);
       expect(session.undo()).toBe(true);
     });
     expect(session.getDocument()).toEqual(before);
@@ -118,7 +117,7 @@ describe('useMcpBridge', () => {
     expect(JSON.stringify(response)).toContain('unknown entity');
   });
 
-  it('blocks a new MCP write while a review is pending', async () => {
+  it('applies consecutive MCP writes as independent checkpoints', async () => {
     const api = installDesktopApi();
     const session = createModelSession({ document: createDesktopFixture() });
     render(<BridgeHarness session={session} />);
@@ -135,21 +134,17 @@ describe('useMcpBridge', () => {
     expect(await rename('first')).toMatchObject({
       result: { success: true, revision: 2 },
     });
-    expect(await rename('blocked')).toMatchObject({
-      result: { success: false, revision: 2, error: '请先完成当前修改复核。' },
-    });
-    const firstTurn = session.getPendingReview()?.turnId;
-    expect(firstTurn).toBeTruthy();
-    act(() => expect(session.acceptReview()).toBe(true));
+    const firstTurn = session.getCheckpoints()[0];
     expect(await rename('second')).toMatchObject({
-      result: { success: true, revision: 4 },
+      result: { success: true, revision: 3 },
     });
-    expect(session.getPendingReview()?.turnId).not.toBe(firstTurn);
-    act(() => expect(session.acceptReview()).toBe(true));
-    const tested = await rename('second');
-    expect(tested).toMatchObject({ result: { success: true, revision: 5 } });
-    const rejected = await rename('must not apply', before);
-    expect(rejected).toMatchObject({ result: { success: false, revision: 5 } });
+    expect(session.getCheckpoints()[1]?.turnId).not.toBe(firstTurn.turnId);
+    expect(await rename('second')).toMatchObject({
+      result: { success: true, revision: 3 },
+    });
+    expect(await rename('must not apply', before)).toMatchObject({
+      result: { success: false, revision: 3 },
+    });
     expect(session.getDocument().entities[0].label).toBe('second');
   });
 

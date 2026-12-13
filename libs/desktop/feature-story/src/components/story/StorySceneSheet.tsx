@@ -1,9 +1,10 @@
-import { useId } from 'react';
+import { type ReactNode } from 'react';
 import {
   storyRoleLabel,
   type DocumentCardField,
   type FlowGapSlot,
   type StoryScene,
+  type StoryStepDiff,
 } from '@evidence/model-core';
 import {
   ACCEPTANCE_STATUS_LABELS,
@@ -13,15 +14,23 @@ import {
   Collapsible,
   CollapsibleContent,
   CollapsibleTrigger,
+  DropdownMenu,
+  DropdownMenuTrigger,
+  DropdownMenuContent,
+  DropdownMenuItem,
   cn,
 } from '@evidence/desktop-ui-kit';
 
 function ReceiptFields({
   fields,
   isBreach,
+  diff,
+  onComment,
 }: {
   fields: readonly DocumentCardField[];
   isBreach: boolean;
+  diff?: StoryStepDiff;
+  onComment?: (fieldName: string, immediate?: boolean) => void;
 }) {
   return (
     <dl className="grid gap-1.5">
@@ -34,37 +43,77 @@ function ReceiptFields({
           explanation,
           isReference,
           origin,
-        }) => (
-          <div
-            key={name}
-            className="grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] items-baseline gap-x-2"
-          >
-            <dt className="wrap-anywhere text-muted-foreground">{label}</dt>
-            <dd className="flex min-w-0 flex-col items-end gap-0.5 text-right">
-              <span
-                className={cn(
-                  'max-w-full whitespace-pre-wrap wrap-anywhere',
-                  emphasis === 'number' && 'font-semibold tabular-nums',
-                  emphasis === 'highlight' &&
-                    'text-[13px] font-semibold tabular-nums',
-                  emphasis === 'highlight' &&
-                    origin === 'derived' &&
-                    isBreach &&
-                    'text-warning',
-                  isReference &&
-                    'rounded-md bg-accent px-1.5 py-0.5 text-primary',
-                )}
-              >
-                {value}
-              </span>
-              {explanation && (
-                <small className="wrap-anywhere text-[10.5px] text-muted-foreground">
-                  {explanation}
-                </small>
+        }) => {
+          const change =
+            diff && Object.hasOwn(diff.fieldDiffs, name)
+              ? diff.fieldDiffs[name]
+              : undefined;
+          const caption = (
+            <span
+              className={cn(
+                'max-w-full whitespace-pre-wrap wrap-anywhere',
+                emphasis === 'number' && 'font-semibold tabular-nums',
+                emphasis === 'highlight' &&
+                  'text-[13px] font-semibold tabular-nums',
+                emphasis === 'highlight' &&
+                  origin === 'derived' &&
+                  isBreach &&
+                  'text-warning',
+                isReference &&
+                  'rounded-md bg-accent px-1.5 py-0.5 text-primary',
+                change && 'bg-warning-subtle text-warning',
               )}
-            </dd>
-          </div>
-        ),
+            >
+              {change?.before && (
+                <>
+                  <del className="text-muted-foreground">{change.before}</del>{' '}
+                  →{' '}
+                </>
+              )}
+              {value}
+            </span>
+          );
+          return (
+            <div
+              key={name}
+              className="grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] items-baseline gap-x-2"
+            >
+              <dt className="wrap-anywhere text-muted-foreground">{label}</dt>
+              <dd className="flex min-w-0 flex-col items-end gap-0.5 text-right">
+                {onComment ? (
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <Button
+                        type="button"
+                        size="xs"
+                        variant="ghost"
+                        className="h-auto max-w-full whitespace-normal px-1"
+                        aria-label={`审阅字段 ${label}`}
+                      >
+                        {caption}
+                      </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent>
+                      <DropdownMenuItem onSelect={() => onComment(name)}>
+                        添加批注
+                      </DropdownMenuItem>
+                      <DropdownMenuItem onSelect={() => onComment(name, true)}>
+                        直接让 AI 修改此字段
+                      </DropdownMenuItem>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+                ) : (
+                  caption
+                )}
+                {explanation && (
+                  <small className="wrap-anywhere text-[10.5px] text-muted-foreground">
+                    {explanation}
+                  </small>
+                )}
+              </dd>
+            </div>
+          );
+        },
       )}
     </dl>
   );
@@ -72,29 +121,66 @@ function ReceiptFields({
 
 export const StorySceneSheet = ({
   scene,
-  canRehearse,
+  compact = false,
+  engineering = true,
+  added,
+  diff,
+  onComment,
+  actions,
   systemFieldsExpanded,
   onSystemFieldsExpandedChange,
   onGapSlot,
 }: {
   scene: StoryScene;
-  canRehearse: boolean;
-  systemFieldsExpanded: boolean;
-  onSystemFieldsExpandedChange: (open: boolean) => void;
+  compact?: boolean;
+  engineering?: boolean;
+  added?: boolean;
+  diff?: StoryStepDiff;
+  onComment?: (
+    scene: StoryScene,
+    fieldName?: string,
+    immediate?: boolean,
+  ) => void;
+  actions?: ReactNode;
+  systemFieldsExpanded?: boolean;
+  onSystemFieldsExpandedChange?: (open: boolean) => void;
   onGapSlot?: (slot: FlowGapSlot) => void;
 }) => {
   const { activity, documentCard, timing, narrative } = scene;
   const { isBreach, submittedFields, systemFields, submittedBy } = documentCard;
   const hasSystemFields = systemFields.length > 0;
-  const rehearsalHintId = useId();
   const slots = scene.gapSlots ?? [];
-  const acceptance = scene.acceptanceStatus
-    ? ACCEPTANCE_STATUS_LABELS[scene.acceptanceStatus]
-    : undefined;
-  const modelingSlots = slots.filter(({ category }) => category === 'modeling');
+  const acceptance =
+    engineering && !compact && scene.acceptanceStatus
+      ? ACCEPTANCE_STATUS_LABELS[scene.acceptanceStatus]
+      : undefined;
+  const modelingSlots =
+    engineering && !compact
+      ? slots.filter(({ category }) => category === 'modeling')
+      : [];
   const exampleSlots = slots.filter(({ category }) => category === 'example');
+  const reviewField =
+    onComment &&
+    ((field: string, immediate?: boolean) =>
+      onComment(scene, field, immediate));
+  const deletedFields =
+    diff &&
+    Object.entries(diff.fieldDiffs).filter(
+      ([name, { after }]) =>
+        after === '' &&
+        ![...submittedFields, ...systemFields].some(
+          (field) => field.name === name,
+        ),
+    );
   return (
-    <Card className="flex flex-col gap-3 p-3 shadow-inspector-card">
+    <Card
+      className={cn(
+        'flex flex-col gap-3 p-3 shadow-inspector-card',
+        added
+          ? 'border-s-4 border-s-success'
+          : diff && 'border-s-4 border-s-warning',
+      )}
+    >
       <header className="flex flex-col gap-1">
         <h3 className="break-words text-sm font-semibold leading-relaxed">
           {storyRoleLabel(activity.actor)}{' '}
@@ -134,6 +220,8 @@ export const StorySceneSheet = ({
         ) : (
           <span className="text-muted-foreground">{timing.displayDate}</span>
         )}
+        {added && <Badge variant="outline">本轮新增</Badge>}
+        {diff?.narrationChanged && <Badge variant="outline">旁白已修改</Badge>}
         {acceptance && (
           <Badge variant={acceptance.variant}>{acceptance.label}</Badge>
         )}
@@ -179,7 +267,12 @@ export const StorySceneSheet = ({
               }
               className="ml-auto max-w-full whitespace-normal wrap-anywhere"
             >
-              {documentCard.statusLabel}
+              {!engineering &&
+              slots.some(({ category }) => category === 'modeling')
+                ? timing.rawIso
+                  ? '模拟演练'
+                  : '待拟演练数据'
+                : documentCard.statusLabel}
             </Badge>
           </header>
           {submittedFields.length > 0 && (
@@ -189,12 +282,18 @@ export const StorySceneSheet = ({
                   本次提交内容{submittedBy && `（${submittedBy}）`}
                 </h5>
               )}
-              <ReceiptFields fields={submittedFields} isBreach={isBreach} />
+              <ReceiptFields
+                fields={submittedFields}
+                isBreach={isBreach}
+                diff={diff}
+                onComment={reviewField}
+              />
             </div>
           )}
           {hasSystemFields && (
             <Collapsible
               open={systemFieldsExpanded}
+              defaultOpen={!compact || !!diff}
               onOpenChange={onSystemFieldsExpandedChange}
               className="border-t border-dashed border-border bg-surface px-3 py-2"
             >
@@ -204,12 +303,21 @@ export const StorySceneSheet = ({
                 </h5>
                 <CollapsibleTrigger asChild>
                   <Button size="xs" variant="ghost">
-                    {systemFieldsExpanded ? '收起' : '展开核对'}
+                    {systemFieldsExpanded === undefined
+                      ? '核对'
+                      : systemFieldsExpanded
+                        ? '收起'
+                        : '展开核对'}
                   </Button>
                 </CollapsibleTrigger>
               </div>
               <CollapsibleContent className="pt-1.5">
-                <ReceiptFields fields={systemFields} isBreach={isBreach} />
+                <ReceiptFields
+                  fields={systemFields}
+                  isBreach={isBreach}
+                  diff={diff}
+                  onComment={reviewField}
+                />
               </CollapsibleContent>
             </Collapsible>
           )}
@@ -221,58 +329,68 @@ export const StorySceneSheet = ({
                 : '尚无示例填报明细。'}
             </p>
           )}
-          {slots.length > 0 && (
-            <div className="flex flex-col gap-2 p-3">
-              {modelingSlots.length > 0 && (
-                <div
-                  role="group"
-                  aria-label="模型规范缺口"
-                  className="flex flex-col gap-2"
-                >
-                  {modelingSlots.map((slot) => (
-                    <Button
-                      key={slot.slotId}
-                      type="button"
-                      variant="outline"
-                      className="h-auto justify-start border-dashed text-start whitespace-normal"
-                      disabled={!onGapSlot}
-                      onClick={() => onGapSlot?.(slot)}
-                    >
-                      {slot.label} · 澄清
-                    </Button>
-                  ))}
-                </div>
-              )}
-              {exampleSlots.length > 0 && (
-                <div
-                  role="group"
-                  aria-label="演练数据缺口"
-                  aria-describedby={canRehearse ? undefined : rehearsalHintId}
-                  className="flex flex-col gap-2"
-                >
-                  {!canRehearse && (
-                    <p id={rehearsalHintId} className="text-muted-foreground">
-                      模型规范闭环后可一键生成模拟样本。
-                    </p>
-                  )}
-                  {exampleSlots.map((slot) => (
-                    <Button
-                      key={slot.slotId}
-                      type="button"
-                      variant="ghost"
-                      className="h-auto justify-start text-start whitespace-normal"
-                      disabled={!onGapSlot || !canRehearse}
-                      onClick={() => onGapSlot?.(slot)}
-                    >
-                      {slot.label} · 拟定示例
-                    </Button>
-                  ))}
-                </div>
-              )}
-            </div>
+          {!!deletedFields?.length && (
+            <ul
+              aria-label="已删除的字段"
+              className="px-3 py-2 text-destructive"
+            >
+              {deletedFields.map(([name, change]) => (
+                <li key={name}>
+                  <del>
+                    {name} · {change.before}
+                  </del>
+                </li>
+              ))}
+            </ul>
           )}
+          {!compact &&
+            (modelingSlots.length > 0 || exampleSlots.length > 0) && (
+              <div className="flex flex-col gap-2 p-3">
+                {modelingSlots.length > 0 && (
+                  <div
+                    role="group"
+                    aria-label="模型规范缺口"
+                    className="flex flex-col gap-2"
+                  >
+                    {modelingSlots.map((slot) => (
+                      <Button
+                        key={slot.slotId}
+                        type="button"
+                        variant="outline"
+                        className="h-auto justify-start border-dashed text-start whitespace-normal"
+                        disabled={!onGapSlot}
+                        onClick={() => onGapSlot?.(slot)}
+                      >
+                        {slot.label} · 澄清
+                      </Button>
+                    ))}
+                  </div>
+                )}
+                {exampleSlots.length > 0 && (
+                  <div
+                    role="group"
+                    aria-label="演练数据缺口"
+                    className="flex flex-col gap-2"
+                  >
+                    {exampleSlots.map((slot) => (
+                      <Button
+                        key={slot.slotId}
+                        type="button"
+                        variant="ghost"
+                        className="h-auto justify-start text-start whitespace-normal"
+                        disabled={!onGapSlot}
+                        onClick={() => onGapSlot?.(slot)}
+                      >
+                        {slot.label} · 拟定示例
+                      </Button>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
         </article>
       </Card>
+      {actions}
     </Card>
   );
 };

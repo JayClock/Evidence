@@ -331,7 +331,11 @@ export function canvasSuggestionsFor(
     focus.nodeIds[0] === scene?.activity.workObject.entityId;
   if (focus.kind !== 'canvas') {
     const spatial = suggestionsFor(graph, focus, engineeringLens);
-    const slot = onReceipt ? scene?.gapSlots?.[0] : undefined;
+    const slot = onReceipt
+      ? scene?.gapSlots?.find(
+          ({ category }) => engineeringLens || category === 'example',
+        )
+      : undefined;
     if (!story || !slot) return spatial.slice(0, 2);
     const suggestion = {
       title: slot.label,
@@ -370,7 +374,7 @@ export function canvasSuggestionsFor(
       {
         title: '把当前骨架固化为首条业务流',
         prompt:
-          '请按现有主线凭证及已知角色顺序调用 create_story，未知业务时点与实例值留空。不要补造凭证。',
+          '请按现有主线凭证及已知角色顺序调用 create_story，为故事步骤补齐自洽的模拟时点、实例值和旁白。',
       },
       {
         title: '按结构走查逐项填平缺口',
@@ -393,6 +397,7 @@ export function canvasSuggestionsFor(
   const frontier = progress?.frontierStepSequence;
   if (
     story &&
+    engineeringLens &&
     progress?.frontierCategory === 'modeling' &&
     frontier !== undefined
   ) {
@@ -420,7 +425,7 @@ export function canvasSuggestionsFor(
         {
           title: '导入业务文档自动成图与故事',
           prompt:
-            '请引导我提供业务资料，根据原文事实起草领域故事并标出待确认的内容。',
+            '请引导我提供业务资料，根据原文起草可审阅的故事或旅程，配上模拟演练数据。',
         },
       ]
     : [
@@ -445,7 +450,7 @@ export function gapSlotPrompt(
   }: BusinessStoryProjection['gapSlots'][number],
 ) {
   const focus = { flowId, stepSequence, entityId, kind };
-  return `请先调用 get_canvas_focus_context，传入 gapSlotFocus: ${JSON.stringify(focus)}，按返回的 interactionMode 处理。${suggestedPrompt}`;
+  return `请先调用 get_canvas_focus_context，传入 gapSlotFocus: ${JSON.stringify(focus)}，读取目标步骤和当前缺口。${suggestedPrompt}`;
 }
 
 export function canvasFocusLabel(graph: DomainGraph, focus: AgentTurnFocus) {

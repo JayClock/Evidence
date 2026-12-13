@@ -9,10 +9,16 @@ import {
   useRef,
   useState,
 } from 'react';
-import { isEvidenceEntity, type DomainModelDocument } from '@evidence/schema';
+import {
+  equalJsonData,
+  isEvidenceEntity,
+  type DomainModelDocument,
+} from '@evidence/schema';
 import {
   useAgentConversation,
-  usePatchReview,
+  checkpointFlowId,
+  readStorySuggestions,
+  useTurnCheckpoints,
 } from '@evidence/desktop-feature-agent';
 import { useLiveModelBridge } from '../../state/useLiveModelBridge';
 import { useAiConfiguration } from '../../state/AiConfiguration';
@@ -52,6 +58,8 @@ export const useEditorModeling = (
     returnToCanvas,
     allowModelAction,
     setSelectedScope,
+    enterStoryReview,
+    selectedFlowId,
   } = surfaces;
   const ai = useAiConfiguration();
   const [dock, setDock] = useState(closedDock);
@@ -60,10 +68,8 @@ export const useEditorModeling = (
   const [composerFocusToken, setComposerFocusToken] = useState(0);
   const [dismissedWhatIfFocus, setDismissedWhatIfFocus] =
     useState<WhatIfFocus | null>(null);
-  const { review, accept, revert } = usePatchReview(session);
-  const [acceptedTargetsByMessageId, setAcceptedTargetsByMessageId] = useState(
-    () => new Map<string, ChangedTargets>(),
-  );
+  const checkpoints = useTurnCheckpoints(session);
+  const { history, latest } = checkpoints;
   const liveModel = useLiveModelBridge(
     project.rootPath,
     session,
@@ -74,48 +80,39 @@ export const useEditorModeling = (
     project.rootPath,
     liveModel.prompt,
   );
-  const { reset, running, submit, reload } = agent;
-  const reviewPending = review !== null;
-  // The agent's IPC turn ID is also its assistant message ID.
-  const pendingPatchMessageId =
-    review?.transactions[0].source === 'agent' ? review.turnId : undefined;
-  const pendingTargets = useMemo(() => {
-    if (!review || pendingPatchMessageId === undefined) return null;
-    return {
-      nodeIds: review.changedNodeIds,
-      edgeIds: [...review.addedEdgeIds, ...review.modifiedEdgeIds],
-    };
-  }, [review, pendingPatchMessageId]);
+  const { running, submit, reload } = agent;
   const changedTargetsByMessageId = useMemo(
     () =>
-      pendingPatchMessageId && pendingTargets
-        ? new Map(acceptedTargetsByMessageId).set(
-            pendingPatchMessageId,
-            pendingTargets,
-          )
-        : acceptedTargetsByMessageId,
-    [acceptedTargetsByMessageId, pendingPatchMessageId, pendingTargets],
+      new Map<string, ChangedTargets>(
+        history.flatMap((checkpoint) => {
+          if (checkpoint.transactions[0]?.source !== 'agent') return [];
+          const { afterDocument, beforeDocument, changes } = checkpoint;
+          const before = new Map(
+            beforeDocument.entities.map((entity) => [entity.id, entity]),
+          );
+          const affected = new Set(changes.affectedIds);
+          return [
+            [
+              checkpoint.turnId,
+              {
+                nodeIds: afterDocument.entities
+                  .filter(
+                    (entity) =>
+                      affected.has(entity.id) &&
+                      !equalJsonData(before.get(entity.id), entity),
+                  )
+                  .map(({ id }) => id),
+                edgeIds: afterDocument.relationships
+                  .filter(({ id }) => affected.has(id))
+                  .map(({ id }) => id),
+              },
+            ],
+          ] as const;
+        }),
+      ),
+    [history],
   );
-  const acceptPatch = useCallback(() => {
-    if (!accept()) return false;
-    if (pendingPatchMessageId && pendingTargets) {
-      setAcceptedTargetsByMessageId((current) =>
-        new Map(current).set(pendingPatchMessageId, pendingTargets),
-      );
-    }
-    return true;
-  }, [accept, pendingPatchMessageId, pendingTargets]);
-  const resetConversation = useCallback(() => {
-    if (
-      running ||
-      session.getPendingReview()?.transactions[0].source === 'agent'
-    )
-      return;
-    reset();
-    setAcceptedTargetsByMessageId(new Map());
-  }, [reset, running, session]);
-  const modelActionsBlocked =
-    running || session.isDocumentLocked() || reviewPending;
+  const modelActionsBlocked = running || session.isDocumentLocked();
   const allowConversation = !ledgerActive && !isDeliveryOpen;
   const threadOpen = allowConversation && dock.open;
 
@@ -141,9 +138,43 @@ export const useEditorModeling = (
   const openCanvasAi = useCallback(() => {
     setDock((current) => (current.open ? current : { ...current, open: true }));
   }, []);
+  const seenCheckpoint = useRef<string | undefined>(undefined);
   useEffect(() => {
-    if (pendingPatchMessageId && !running && allowConversation) openCanvasAi();
-  }, [allowConversation, openCanvasAi, pendingPatchMessageId, running]);
+    if (running || !latest || latest.turnId === seenCheckpoint.current) return;
+    if (latest.transactions[0]?.source !== 'agent') return;
+    const { addedStoryIds, addedJourneyIds } = latest.changes;
+    const flowId =
+      addedJourneyIds[0] ??
+      latest.afterDocument.stories.find(
+        ({ id, kind }) => addedStoryIds.includes(id) && kind === 'primary',
+      )?.id;
+    if (!flowId) return;
+    const frame = requestAnimationFrame(() => {
+      seenCheckpoint.current = latest.turnId;
+      enterStoryReview(flowId);
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [enterStoryReview, latest, running]);
+  const storySuggestions = useMemo(() => {
+    const turn = history.findLast(
+      (checkpoint) =>
+        checkpoint.transactions[0]?.source === 'agent' &&
+        checkpointFlowId(checkpoint) === selectedFlowId,
+    );
+    const message =
+      turn &&
+      agent.messages.find(
+        ({ id, role }) => id === turn.turnId && role === 'assistant',
+      );
+    if (!message) return [];
+    const text =
+      typeof message.content === 'string'
+        ? message.content
+        : message.content
+            .map((part) => (part.type === 'text' ? part.text : ''))
+            .join('\n');
+    return readStorySuggestions(text);
+  }, [agent.messages, history, selectedFlowId]);
 
   const closeCanvasAi = useCallback(() => {
     restoreFocusOnClose.current =
@@ -161,13 +192,9 @@ export const useEditorModeling = (
   }, [canvasStageRef, returnToCanvas, threadOpen]);
 
   const focusComposer = useCallback(() => {
-    if (session.getPendingReview()) {
-      allowModelAction();
-      return;
-    }
     prepareCanvas();
     setComposerFocusToken((token) => token + 1);
-  }, [allowModelAction, prepareCanvas, session]);
+  }, [prepareCanvas]);
 
   useEffect(() => {
     if (composerFocusToken)
@@ -242,11 +269,15 @@ export const useEditorModeling = (
                   : {}),
               ...(rehearsal && focus.kind !== 'relationship' && { rehearsal }),
             };
+      const previous = session.getCheckpoints().at(-1);
       const result = await submit(text, turnFocus, promptPrefix);
-      const pending = sketch ? session.getPendingReview() : null;
-      const beforeIds = new Set(pending?.before.entities.map(({ id }) => id));
+      const current = session.getCheckpoints().at(-1);
+      const pending = sketch && current !== previous ? current : undefined;
+      const beforeIds = new Set(
+        pending?.beforeDocument.entities.map(({ id }) => id),
+      );
       const added =
-        pending?.after.entities
+        pending?.afterDocument.entities
           .filter(
             (entity) => isEvidenceEntity(entity) && !beforeIds.has(entity.id),
           )
@@ -310,7 +341,6 @@ export const useEditorModeling = (
       ),
     [],
   );
-  const canKeepPatch = reviewPending && !running && !session.isDocumentLocked();
 
   useEffect(() => {
     void window.evidenceAPI.agent.publishCanvasContext({
@@ -321,10 +351,10 @@ export const useEditorModeling = (
 
   return {
     ai,
-    agent: { ...agent, reset: resetConversation },
+    agent,
     liveModel,
-    patchReview: { review, accept: acceptPatch, revert },
-    pendingPatchMessageId,
+    checkpoints,
+    storySuggestions,
     changedTargetsByMessageId,
     modelActionsBlocked,
     dock,
@@ -338,8 +368,6 @@ export const useEditorModeling = (
     openCanvasAi,
     closeCanvasAi,
     clearFrame,
-    canKeepPatch,
-    canRevertPatch: canKeepPatch && review?.revertable === true,
   };
 };
 

@@ -37,6 +37,9 @@ export const selectCanvasFlow = async (name = /采购履约流/) => {
   const drawer = within(screen.getByRole('complementary', { name: '业务流' }));
   const row = await drawer.findByRole('treeitem', { name });
   if (row.getAttribute('aria-selected') !== 'true') fireEvent.click(row);
+  const playback = screen.queryByRole('button', { name: '单步播放' });
+  if (playback?.getAttribute('aria-pressed') === 'false')
+    fireEvent.click(playback);
   return drawer;
 };
 export const startCanvasSimulation = async () => {

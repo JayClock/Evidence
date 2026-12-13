@@ -90,8 +90,7 @@ export const useDeliveryHub = (
             api.deliveryLivePreview({
               rootPath,
               revision,
-              document:
-                session.getPendingReview()?.before ?? session.getDocument(),
+              document: session.getDocument(),
               baseDocument,
               ...(baseline && { baseSelection: baseline }),
             }),
@@ -120,12 +119,7 @@ export const useDeliveryHub = (
       );
     };
     const unsubscribe = session.subscribe((event) => {
-      if (
-        event.type === 'document-changed' &&
-        event.action !== 'stage' &&
-        event.action !== 'revert-review'
-      )
-        refresh();
+      if (event.type === 'document-changed') refresh();
     });
     refreshPreview.current = refresh;
     refresh();

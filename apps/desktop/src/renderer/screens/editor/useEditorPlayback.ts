@@ -38,6 +38,7 @@ export const useEditorPlayback = (
     layout,
     cameraFollowMode,
     setCameraFollowMode,
+    setStoryViewMode,
     expandRightRail,
     selectedScope,
     setSelectedScope,
@@ -119,10 +120,11 @@ export const useEditorPlayback = (
     (autoplay = false) => {
       if (!primary || ledgerActive) return;
       requestedPlayback.current = autoplay ? primary.flowId : null;
+      setStoryViewMode('playback');
       openFlowsDrawer();
       openStory(primary.flowId);
     },
-    [primary, ledgerActive, openFlowsDrawer, openStory],
+    [primary, ledgerActive, openFlowsDrawer, openStory, setStoryViewMode],
   );
   const { ready, error, canPlay, isPlaying, togglePlaying } = story;
   useEffect(() => {
@@ -130,8 +132,19 @@ export const useEditorPlayback = (
       requestedPlayback.current = null;
     if (!requestedPlayback.current || !ready) return;
     requestedPlayback.current = null;
-    if (canPlay && !isPlaying) togglePlaying();
-  }, [selectedFlowId, ready, error, canPlay, isPlaying, togglePlaying]);
+    if (canPlay && !isPlaying) {
+      setStoryViewMode('playback');
+      togglePlaying();
+    }
+  }, [
+    selectedFlowId,
+    ready,
+    error,
+    canPlay,
+    isPlaying,
+    togglePlaying,
+    setStoryViewMode,
+  ]);
   const currentForks = story.stale ? undefined : story.forksByStep;
   const forksByStep = useMemo(
     () =>
@@ -298,9 +311,16 @@ export const useEditorPlayback = (
     },
     [navigateStory],
   );
+  const togglePlayback = () => {
+    setStoryViewMode('playback');
+    story.togglePlaying();
+  };
   const chooseStep = useCallback(
     (sequence: number | null) => {
-      if (sequence !== null) expandRightRail();
+      if (sequence !== null) {
+        expandRightRail();
+        setStoryViewMode('playback');
+      }
       const flow = localFlows.find(({ flowId }) => flowId === selectedFlowId);
       const fact = flow?.steps.find((step) => step.sequence === sequence);
       if (!flow?.journey && fact && fact.origin !== 'local') {
@@ -326,6 +346,7 @@ export const useEditorPlayback = (
       pause,
       selectFlowStep,
       expandRightRail,
+      setStoryViewMode,
       localFlows,
       navigateStory,
       selectedFlowId,
@@ -388,7 +409,7 @@ export const useEditorPlayback = (
     loading: story.loading,
     error: story.error,
     journeyPreview: story.journeyPreview,
-    onTogglePlaying: story.togglePlaying,
+    onTogglePlaying: togglePlayback,
     onSpeedChange: story.setSpeed,
     onCameraModeChange: setCameraFollowMode,
     onPacingBonus: story.setPacingBonusMs,
@@ -420,6 +441,7 @@ export const useEditorPlayback = (
     controls,
     simulation,
     chooseStep,
+    togglePlayback,
     openFlow,
     openStory,
     navigateStory,

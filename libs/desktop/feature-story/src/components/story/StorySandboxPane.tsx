@@ -8,7 +8,6 @@ export const StorySandboxPane = ({
   playback,
   headingRef,
   aiConfigured,
-  reviewPending,
   onOpenBranchEntity,
   onPlayBranch,
   onDiscussWhatIf,
@@ -17,7 +16,6 @@ export const StorySandboxPane = ({
   headingRef: RefObject<HTMLElement | null>;
   playback: StoryPlaybackController;
   aiConfigured: boolean;
-  reviewPending: boolean;
   onOpenBranchEntity?: (nodeId: string) => void;
   onPlayBranch: StoryPlaybackController['selectFlow'];
   onDiscussWhatIf?: (focus: WhatIfFocus) => void;
@@ -106,10 +104,10 @@ export const StorySandboxPane = ({
         capability={capability}
         availableForks={availableForks}
         aiConfigured={aiConfigured}
-        onDiscussWhatIf={reviewPending ? undefined : onDiscussWhatIf}
+        onDiscussWhatIf={onDiscussWhatIf}
         onConfigureAi={onConfigureAi}
-        onPlayBranch={reviewPending ? undefined : onPlayBranch}
-        onOpenEntity={reviewPending ? undefined : onOpenBranchEntity}
+        onPlayBranch={onPlayBranch}
+        onOpenEntity={onOpenBranchEntity}
       />
     </section>
   );

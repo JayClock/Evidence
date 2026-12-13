@@ -1,6 +1,14 @@
-import { rehearsalRangeOf, type FlowGapSlot } from '@evidence/model-core';
+import {
+  rehearsalRangeOf,
+  storyProjectionStepKey,
+  type FlowGapSlot,
+  type StoryProjectionDiff,
+  type StoryScene,
+} from '@evidence/model-core';
 import type {
   RehearsalScope,
+  StoryReviewComment,
+  StoryReviewFocus,
   WhatIfFocus,
 } from '@evidence/desktop-contracts/agentIpc';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -8,15 +16,20 @@ import {
   ACCEPTANCE_STATUS_LABELS,
   Badge,
   Button,
+  Textarea,
   FLOW_SECTION_LABELS,
 } from '@evidence/desktop-ui-kit';
 import type { StoryPlaybackController } from '../../state/useStoryPlayback';
 import { StorySandboxPane } from './StorySandboxPane';
 import { StorySceneSheet } from './StorySceneSheet';
+import { StoryScriptView } from './StoryScriptView';
+import { useStoryReviewComments } from '../../state/useStoryReviewComments';
+
+const noSuggestions: readonly string[] = [];
 
 /** Presentation state can outlive the drawer without keeping its DOM mounted. */
 export function useStoryDrawerViewState() {
-  const scrollTop = useRef(0);
+  const scrollPositions = useRef(new Map<string, number>());
   const [prerequisites, setPrerequisites] = useState<{
     flowId?: string;
     open: boolean;
@@ -25,8 +38,10 @@ export function useStoryDrawerViewState() {
     sceneKey: string;
     open: boolean;
   }>();
+  const comments = useStoryReviewComments();
   return {
-    scrollTop,
+    comments,
+    scrollPositions,
     prerequisites,
     setPrerequisites,
     systemFields,
@@ -48,7 +63,15 @@ interface StoryDrawerProps {
   onOpenPrerequisite?: (storyId: string, stepId: string) => void;
   onOpenBranchEntity?: (nodeId: string) => void;
   onDiscussWhatIf?: (focus: WhatIfFocus) => void;
-  reviewPending?: boolean;
+  mode?: 'script' | 'playback';
+  onModeChange?: (mode: 'script' | 'playback') => void;
+  onReviewStep?: (sequence: number) => void;
+  diff?: StoryProjectionDiff;
+  suggestions?: readonly string[];
+  onSuggestion?: (suggestion: string) => void;
+  onReview?: (focus: StoryReviewFocus) => Promise<boolean>;
+  busy?: boolean;
+  engineering?: boolean;
   onGapSlot?: (slot: FlowGapSlot) => void;
   onRehearsalPrefix?: (scope: RehearsalScope) => void;
 }
@@ -67,23 +90,52 @@ export const StoryDrawer = ({
   onOpenBranchEntity,
   onOpenPrerequisite,
   onDiscussWhatIf,
-  reviewPending = false,
+  mode,
+  onModeChange,
+  onReviewStep,
+  diff,
+  suggestions = noSuggestions,
+  onSuggestion,
+  onReview,
+  busy = false,
+  engineering = false,
   onGapSlot,
   onRehearsalPrefix,
 }: StoryDrawerProps) => {
   const localView = useStoryDrawerViewState();
   const {
-    scrollTop,
+    comments,
+    scrollPositions,
     prerequisites,
     setPrerequisites,
     systemFields,
     setSystemFields,
   } = viewState ?? localView;
+  const [localMode, setLocalMode] = useState<'script' | 'playback'>('script');
+  const activeMode = mode ?? localMode;
+  const setMode = (next: 'script' | 'playback') => {
+    if (mode === undefined) setLocalMode(next);
+    onModeChange?.(next);
+  };
+  const [whatIfStep, setWhatIfStep] = useState<number>();
+  const [draft, setDraft] = useState<{
+    flowId: string;
+    scene: StoryScene;
+    fieldName?: string;
+    immediate?: boolean;
+    text: string;
+  }>();
+  const [sending, setSending] = useState(false);
+  const [commentError, setCommentError] = useState(false);
+  const scrollRoot = useRef<HTMLDivElement | null>(null);
+  const scrollKey = JSON.stringify([playback.activeFlowId, activeMode]);
   const restoreScroll = useCallback(
     (element: HTMLDivElement | null) => {
-      if (element) element.scrollTop = scrollTop.current;
+      scrollRoot.current = element;
+      if (element)
+        element.scrollTop = scrollPositions.current.get(scrollKey) ?? 0;
     },
-    [scrollTop],
+    [scrollKey, scrollPositions],
   );
   const whatIfHeading = useRef<HTMLElement>(null);
   const revealWhatIf = () => {
@@ -97,12 +149,33 @@ export const StoryDrawer = ({
         : 'smooth',
     });
   };
+  const { step, scene, activeFlowId, projection } = playback;
+  const scriptMode = activeMode === 'script' && !focusWhatIf;
   useEffect(() => {
-    if (!focusWhatIf || collapsed || !playback.ready) return;
+    if (collapsed || !playback.ready || scriptMode) return;
+    if (
+      !focusWhatIf &&
+      (whatIfStep === undefined || step?.sequence !== whatIfStep)
+    )
+      return;
     revealWhatIf();
-    onWhatIfFocused?.();
-  }, [focusWhatIf, collapsed, playback.ready, onWhatIfFocused]);
-  const { step, scene, activeFlowId } = playback;
+    if (focusWhatIf) {
+      onModeChange?.('playback');
+      if (mode === undefined) setLocalMode('playback');
+      onWhatIfFocused?.();
+    }
+    setWhatIfStep(undefined);
+  }, [
+    focusWhatIf,
+    collapsed,
+    playback.ready,
+    onWhatIfFocused,
+    scriptMode,
+    mode,
+    onModeChange,
+    step?.sequence,
+    whatIfStep,
+  ]);
   const sceneKey = step && JSON.stringify([activeFlowId, step.ref]);
   const title = flowTitle ?? playback.projection?.storyTitle;
   const progress = playback.projection?.prefixProgress;
@@ -115,12 +188,62 @@ export const StoryDrawer = ({
   const activeAct = playback.activeAct;
   const activeActIndex =
     acts?.findIndex(({ actKey }) => actKey === activeAct?.actKey) ?? -1;
-  const canRehearseScene = !!(
-    scene &&
-    rehearsal &&
-    scene.stepIndex >= rehearsal.fromStep &&
-    scene.stepIndex <= rehearsal.toStep
-  );
+  const queued = comments.queue.filter((item) => item.flowId === flowId);
+  const currentDraft = draft?.flowId === flowId ? draft : undefined;
+  const canComment =
+    !!onReview && projection?.source === 'authored' && !!flowId;
+  const openComment = canComment
+    ? (scene: StoryScene, fieldName?: string, immediate?: boolean) => {
+        setCommentError(false);
+        setDraft({ flowId, scene, fieldName, immediate, text: '' });
+      }
+    : undefined;
+  const submitReview = async (send: () => Promise<boolean>) => {
+    if (sending || busy) return false;
+    setSending(true);
+    setCommentError(false);
+    try {
+      if (await send()) return true;
+      setCommentError(true);
+      return false;
+    } catch {
+      setCommentError(true);
+      return false;
+    } finally {
+      setSending(false);
+    }
+  };
+  const sendDraft = () => {
+    if (!currentDraft || !onReview || !flowId) return;
+    const { scene, fieldName, immediate, text } = currentDraft;
+    if (!text.trim()) return;
+    const comment: StoryReviewComment = {
+      storyId: scene.storyId,
+      stepId: scene.stepId,
+      stepSequence: scene.stepIndex,
+      workObjectRef: scene.activity.workObject.entityId,
+      fieldName,
+      comment: text.trim(),
+    };
+    if (immediate) {
+      void submitReview(() => onReview({ flowId, comments: [comment] })).then(
+        (success) => {
+          if (success)
+            setDraft((latest) =>
+              latest === currentDraft ? undefined : latest,
+            );
+        },
+      );
+    } else if (queued.length < 50) {
+      comments.add(flowId, comment);
+      setDraft(undefined);
+    }
+  };
+  const playStep = (sequence: number, whatIf = false) => {
+    setMode('playback');
+    if (whatIf) setWhatIfStep(sequence);
+    playback.jumpToStep(sequence);
+  };
   return (
     <section
       aria-label="业务故事"
@@ -136,7 +259,32 @@ export const StoryDrawer = ({
         <div className="flex min-w-0 items-center gap-2">
           <h2 className="truncate text-xs font-semibold">故事剧情与步骤</h2>
         </div>
-        {step && (
+        <div
+          className="flex shrink-0 items-center gap-1"
+          role="group"
+          aria-label="故事阅读方式"
+        >
+          <Button
+            size="xs"
+            variant={scriptMode ? 'secondary' : 'ghost'}
+            aria-pressed={scriptMode}
+            onClick={() => {
+              playback.pause();
+              setMode('script');
+            }}
+          >
+            全景剧本
+          </Button>
+          <Button
+            size="xs"
+            variant={!scriptMode ? 'secondary' : 'ghost'}
+            aria-pressed={!scriptMode}
+            onClick={() => setMode('playback')}
+          >
+            单步播放
+          </Button>
+        </div>
+        {step && !scriptMode && (
           <Badge>
             第 {playback.stepNumber} / {playback.stepCount} 步
           </Badge>
@@ -145,12 +293,12 @@ export const StoryDrawer = ({
       <div
         ref={restoreScroll}
         onScroll={(event) => {
-          scrollTop.current = event.currentTarget.scrollTop;
+          scrollPositions.current.set(scrollKey, event.currentTarget.scrollTop);
         }}
         className="mx-auto flex min-h-0 w-full max-w-2xl flex-1 flex-col gap-3 overflow-y-auto overscroll-contain p-3.5"
       >
         {title && <h3 className="break-words font-semibold">{title}</h3>}
-        {acts?.length ? (
+        {!scriptMode && acts?.length ? (
           <details
             key={activeFlowId}
             className="rounded-lg border border-border bg-surface px-2.5 py-1.5"
@@ -221,13 +369,17 @@ export const StoryDrawer = ({
             {FLOW_SECTION_LABELS.structural} · 只读投影
           </Badge>
         ) : (
+          (engineering || rehearsal) &&
           progress && (
             <div className="flex flex-wrap items-center gap-2">
-              <span role="status">
-                {ACCEPTANCE_STATUS_LABELS.compiled.label}{' '}
-                {progress.compiledCount}/{progress.totalCount} 步
-              </span>
-              {progress.frontierCategory === 'modeling' &&
+              {engineering && (
+                <span role="status">
+                  {ACCEPTANCE_STATUS_LABELS.compiled.label}{' '}
+                  {progress.compiledCount}/{progress.totalCount} 步
+                </span>
+              )}
+              {engineering &&
+                progress.frontierCategory === 'modeling' &&
                 frontier !== undefined && (
                   <Button
                     type="button"
@@ -244,16 +396,18 @@ export const StoryDrawer = ({
                   type="button"
                   size="xs"
                   variant="outline"
-                  disabled={reviewPending || !onRehearsalPrefix}
+                  disabled={!onRehearsalPrefix}
                   onClick={() => onRehearsalPrefix?.({ flowId, ...rehearsal })}
                 >
-                  拟定演练数据（推进至第 {rehearsal.toStep} 步）
+                  拟定演练数据（至第 {rehearsal.toStep} 步）
                 </Button>
               )}
             </div>
           )
         )}
-        {scene?.acceptanceStatus === 'waiting_upstream' &&
+        {engineering &&
+          !scriptMode &&
+          scene?.acceptanceStatus === 'waiting_upstream' &&
           !scene.gapSlots?.length && (
             <p className="text-muted-foreground">
               自身已齐备，待前序第 {progress?.frontierStepSequence}{' '}
@@ -317,7 +471,22 @@ export const StoryDrawer = ({
             </ul>
           </details>
         ) : null}
-        {sceneKey && scene ? (
+        {scriptMode && projection && (
+          <StoryScriptView
+            key={projection.flowId}
+            projection={projection}
+            scrollRoot={scrollRoot}
+            activeStep={step?.sequence}
+            onActiveStep={onReviewStep}
+            onPlayStep={playStep}
+            onWhatIf={(sequence) => playStep(sequence, true)}
+            onComment={openComment}
+            diff={diff}
+            suggestions={suggestions}
+            onSuggestion={onSuggestion}
+          />
+        )}
+        {!scriptMode && sceneKey && scene ? (
           <StorySceneSheet
             key={sceneKey}
             scene={scene}
@@ -327,23 +496,37 @@ export const StoryDrawer = ({
             onSystemFieldsExpandedChange={(open) =>
               setSystemFields({ sceneKey, open })
             }
-            canRehearse={canRehearseScene}
-            onGapSlot={reviewPending ? undefined : onGapSlot}
+            engineering={engineering}
+            added={diff?.addedStepKeys.has(storyProjectionStepKey(scene))}
+            diff={diff?.modifiedSteps.get(storyProjectionStepKey(scene))}
+            onComment={openComment}
+            actions={
+              openComment && (
+                <Button
+                  size="xs"
+                  variant="ghost"
+                  className="self-start"
+                  onClick={() => openComment(scene)}
+                >
+                  添加修改意见
+                </Button>
+              )
+            }
+            onGapSlot={onGapSlot}
           />
         ) : null}
-        {step && (
+        {!scriptMode && step && (
           <StorySandboxPane
             headingRef={whatIfHeading}
             playback={playback}
             aiConfigured={aiConfigured}
             onConfigureAi={onConfigureAi}
-            reviewPending={reviewPending}
             onOpenBranchEntity={onOpenBranchEntity}
             onDiscussWhatIf={onDiscussWhatIf}
             onPlayBranch={playback.selectFlow}
           />
         )}
-        {!step && playback.scenes.length > 0 && (
+        {!scriptMode && !step && playback.scenes.length > 0 && (
           <Button
             size="sm"
             variant="outline"
@@ -353,6 +536,106 @@ export const StoryDrawer = ({
           </Button>
         )}
       </div>
+      {(queued.length > 0 || currentDraft || commentError) && (
+        <footer className="shrink-0 space-y-2 border-t border-border bg-surface p-3">
+          {currentDraft && (
+            <form
+              className="space-y-2"
+              onSubmit={(event) => {
+                event.preventDefault();
+                sendDraft();
+              }}
+            >
+              <label className="block space-y-1 font-medium">
+                <span>
+                  第 {currentDraft.scene.stepIndex} 步《
+                  {currentDraft.scene.activity.workObject.entityLabel}》
+                  {currentDraft.fieldName ? ` · ${currentDraft.fieldName}` : ''}
+                </span>
+                <Textarea
+                  autoFocus
+                  value={currentDraft.text}
+                  maxLength={4000}
+                  placeholder="说明这一步应该怎么改"
+                  onChange={(event) =>
+                    setDraft({
+                      ...currentDraft,
+                      text: event.currentTarget.value,
+                    })
+                  }
+                />
+              </label>
+              <div className="flex flex-wrap gap-1.5">
+                <Button
+                  type="submit"
+                  size="xs"
+                  disabled={
+                    sending ||
+                    !currentDraft.text.trim() ||
+                    (currentDraft.immediate ? busy : queued.length >= 50)
+                  }
+                >
+                  {currentDraft.immediate ? '交给 AI 修改' : '保存批注'}
+                </Button>
+                <Button
+                  type="button"
+                  size="xs"
+                  variant="ghost"
+                  onClick={() => setDraft(undefined)}
+                >
+                  取消
+                </Button>
+              </div>
+            </form>
+          )}
+          {commentError && (
+            <p role="alert" className="text-destructive">
+              本轮修订未完成，可重试。已收集的意见仍保留。
+            </p>
+          )}
+          {queued.length > 0 && flowId && onReview && (
+            <>
+              <details>
+                <summary className="cursor-pointer">
+                  已收集 {queued.length} 条修改意见
+                </summary>
+                <ul className="mt-1 max-h-28 space-y-1 overflow-y-auto">
+                  {queued.map(({ id, comment }) => (
+                    <li
+                      key={id}
+                      className="flex items-start justify-between gap-2"
+                    >
+                      <span className="wrap-anywhere">
+                        第 {comment.stepSequence} 步
+                        {comment.fieldName ? ` · ${comment.fieldName}` : ''} ·{' '}
+                        {comment.comment}
+                      </span>
+                      <Button
+                        type="button"
+                        size="xs"
+                        variant="ghost"
+                        onClick={() => comments.remove(id)}
+                      >
+                        移除
+                      </Button>
+                    </li>
+                  ))}
+                </ul>
+              </details>
+              <Button
+                type="button"
+                size="xs"
+                disabled={sending || busy}
+                onClick={() =>
+                  void submitReview(() => comments.submit(flowId, onReview))
+                }
+              >
+                一次性提交给 AI 修订
+              </Button>
+            </>
+          )}
+        </footer>
+      )}
     </section>
   );
 };

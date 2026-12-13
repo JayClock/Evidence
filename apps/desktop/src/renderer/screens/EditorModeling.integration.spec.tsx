@@ -242,15 +242,10 @@ describe('Editor modeling and patch review', () => {
           '',
         ),
       );
-      const review = await dock.findByRole('region', { name: 'AI 修改复核' });
-      const keep = within(review).getByRole('button', { name: '保留修改' });
-      await waitFor(() => expect(keep).toBeEnabled());
-      expect(api.calls.persistence).toHaveLength(0);
-      fireEvent.keyDown(keep, {
-        key: decision === 'keep' ? 'Enter' : 'Backspace',
-        ctrlKey: true,
-      });
-      await waitFor(() => expect(review).not.toBeInTheDocument());
+      const revert = await screen.findByRole('button', { name: '撤回本轮' });
+      await waitFor(() => expect(revert).toBeEnabled());
+      expect(api.calls.persistence).toHaveLength(1);
+      if (decision === 'revert') fireEvent.click(revert);
       const saved = api.calls.persistence.at(-1)?.document;
       if (decision === 'keep') {
         expect(saved?.entities.map(({ label }) => label)).toEqual(
@@ -262,7 +257,7 @@ describe('Editor modeling and patch review', () => {
         );
         expect(saved?.stories).toEqual([]);
       } else {
-        expect(api.calls.persistence).toHaveLength(0);
+        expect(api.calls.persistence).toHaveLength(2);
         expect(
           screen.queryByRole('button', { name: /开通确认函/ }),
         ).not.toBeInTheDocument();
@@ -338,9 +333,11 @@ describe('Editor modeling and patch review', () => {
     },
   );
 
-  it('projects a generated acceptance story in delivery after the canvas review', async () => {
+  it('opens a generated script, applies a batch of review comments, and exposes the story in delivery', async () => {
     const document = createProcurementModel();
     const api = readyProject(document);
+    const storyId = 'end-to-end-payment';
+    const suggestion = '补一条逾期未付款分支';
     const storyTitle = '端到端付款验收';
     const steps = createPaymentStory().steps.map((step) => ({
       ...step,
@@ -352,7 +349,7 @@ describe('Editor modeling and patch review', () => {
         story: {
           type: 'story',
           kind: 'primary',
-          id: 'end-to-end-payment',
+          id: storyId,
           title: storyTitle,
           primaryContextRef: createPaymentStory().primaryContextRef,
           steps,
@@ -368,7 +365,48 @@ describe('Editor modeling and patch review', () => {
     const submit = api.agent.prompt;
     api.agent.prompt = async (input) => {
       const response = await submit(input);
-      api.agentMock.commitPatch(patch);
+      const review =
+        input.focus?.kind === 'canvas'
+          ? input.focus.storyReviewFocus
+          : undefined;
+      if (review) {
+        for (const comment of review.comments) {
+          const step = steps.find(({ id }) => id === comment.stepId);
+          if (!step) throw new Error('Unexpected review target');
+          api.agentMock.commitPatch(
+            commandPatch(api.agentMock.liveModel()!.document, {
+              operator: 'upsert_story_step',
+              input: {
+                storyId,
+                step: {
+                  ...step,
+                  narration: comment.comment,
+                  values: {
+                    ...step.values,
+                    ...(comment.fieldName === 'paid_minor_units' && {
+                      paid_minor_units: 190,
+                    }),
+                  },
+                },
+              },
+            }),
+            undefined,
+            input.turnId,
+          );
+        }
+      } else if (api.calls.prompt.length === 1) {
+        api.agentMock.commitPatch(patch, undefined, input.turnId);
+        api.agentMock.emitEvent({
+          type: 'assistant-message',
+          done: true,
+          parts: [
+            {
+              type: 'text',
+              text: `付款故事已起草。\n\n\`\`\`story-suggestions\n${suggestion}\n扩展分期付款流程\n\`\`\``,
+            },
+          ],
+        });
+      }
       return response;
     };
     render(<EditorScreen rootPath="/models/procurement" />);
@@ -378,18 +416,22 @@ describe('Editor modeling and patch review', () => {
     openDelivery();
     fireEvent.click(screen.getByRole('button', { name: 'AI 生成验收场景' }));
     expect(screen.queryByRole('dialog', { name: '交付中枢' })).toBeNull();
-    const canvas = within(
-      await screen.findByRole('region', { name: '画布 AI 对话' }),
+    await screen.findByRole('region', { name: '本轮模型修改' });
+    const script = within(
+      await screen.findByRole('region', { name: '业务故事' }),
     );
-    const review = await canvas.findByRole('region', { name: 'AI 修改复核' });
-    const keep = within(review).getByRole('button', { name: '保留修改' });
+    expect(
+      await script.findByRole('heading', { name: storyTitle }),
+    ).toBeVisible();
+    expect(script.getByRole('button', { name: '全景剧本' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    expect(await script.findAllByText('本轮新增')).toHaveLength(steps.length);
     expect(api.calls.prompt[0]).toMatchObject({
       focus: { kind: 'canvas' },
       text: expect.stringContaining('create_story'),
     });
-    expect(api.calls.persistence).toHaveLength(0);
-    await waitFor(() => expect(keep).toBeEnabled());
-    fireEvent.click(keep);
     expect(api.calls.persistence.at(-1)?.document.stories).toContainEqual(
       expect.objectContaining({
         id: 'end-to-end-payment',
@@ -397,13 +439,53 @@ describe('Editor modeling and patch review', () => {
         steps,
       }),
     );
+    expect(
+      await script.findByRole('button', { name: suggestion }),
+    ).toBeVisible();
+    const submitComment = (text: string) => {
+      fireEvent.change(script.getByRole('textbox'), {
+        target: { value: text },
+      });
+      fireEvent.click(script.getByRole('button', { name: '保存批注' }));
+    };
+    fireEvent.click(script.getAllByRole('button', { name: '添加修改意见' })[0]);
+    submitComment('双方已核对签约内容。');
+    const receiptField = script.getByRole('button', {
+      name: /审阅字段.*确认金额/,
+    });
+    fireEvent.keyDown(receiptField, { key: 'Enter' });
+    fireEvent.click(await screen.findByRole('menuitem', { name: '添加批注' }));
+    submitComment('实付 190 分。');
+    fireEvent.click(
+      script.getByRole('button', { name: '一次性提交给 AI 修订' }),
+    );
+    await waitFor(() =>
+      expect(api.calls.prompt[1]?.focus).toMatchObject({
+        kind: 'canvas',
+        storyReviewFocus: {
+          flowId: storyId,
+          comments: [
+            { stepId: steps[0].id, comment: '双方已核对签约内容。' },
+            {
+              stepId: steps[2].id,
+              fieldName: 'paid_minor_units',
+              comment: '实付 190 分。',
+            },
+          ],
+        },
+      }),
+    );
+    expect(await script.findByText('实付 190 分。')).toBeVisible();
+    expect(script.getAllByText('旁白已修改')).toHaveLength(2);
+    expect(script.queryByText('已收集 2 条修改意见')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: '撤回本轮' }));
+    expect(api.calls.persistence.at(-1)?.document.stories[0]?.steps).toEqual(
+      steps,
+    );
     openDelivery();
     const delivery = within(
       await screen.findByRole('dialog', { name: '交付中枢' }),
     );
-    const storyId = api.calls.persistence
-      .at(-1)!
-      .document.stories.find((story) => story.title === storyTitle)!.id;
     fireEvent.click(
       await delivery.findByRole('button', {
         name: `${storyId}#${steps[0]!.id}`,
@@ -414,89 +496,7 @@ describe('Editor modeling and patch review', () => {
     ).toBeVisible();
   });
 
-  it('keeps the accepted field when the separate story sync turn is reverted', async () => {
-    const model = createProcurementModel();
-    const story = createPaymentStory();
-    model.stories.push(story);
-    const sign = story.steps[0];
-    const index = model.entities.findIndex(
-      (entity) => entity.id === sign.workObjectRef,
-    );
-    const field = {
-      name: 'currency',
-      label: '币种',
-      meaning: '结算币种',
-      valueType: 'string' as const,
-      required: true,
-    };
-    const edit = '给采购合同新增必填字段 currency';
-    const api = readyProject(model);
-    const execute = api.agent.prompt;
-    api.agent.prompt = async (input) => {
-      const response = await execute(input);
-      if (input.text === edit) {
-        api.agentMock.commitPatch(
-          commandPatch(
-            model,
-            {
-              operator: 'add_attribute',
-              input: { entityId: sign.workObjectRef, attribute: field },
-            },
-            edit,
-          ),
-        );
-      } else {
-        const accepted = api.calls.persistence.at(-1)!.document;
-        expect(accepted.entities[index].attributes).toContainEqual(field);
-        expect(accepted.stories).toEqual([story]);
-        api.agentMock.commitPatch(
-          commandPatch(accepted, {
-            operator: 'upsert_story_step',
-            input: {
-              storyId: story.id,
-              step: {
-                ...sign,
-                values: { ...sign.values, currency: 'CNY' },
-                narration: '双方约定使用人民币结算。',
-              },
-            },
-          }),
-        );
-      }
-      return response;
-    };
-    render(<EditorScreen rootPath="/models/procurement" />);
-    await readyCanvas();
-    const input = screen.getByRole('textbox', { name: '业务场景' });
-    fireEvent.change(input, { target: { value: edit } });
-    fireEvent.keyDown(input, { key: 'Enter' });
-    fireEvent.click(
-      await screen.findByRole('button', { name: '保留并同步故事' }),
-    );
-    const secondReview = await screen.findByText('更新故事步骤', {
-      selector: 'p',
-    });
-    expect(api.calls.prompt).toHaveLength(2);
-    const [first, second] = api.calls.prompt;
-    expect(second.turnId).not.toBe(first.turnId);
-    expect(second.focus).toEqual({ kind: 'canvas' });
-    for (const token of [story.id, sign.id, 'currency', 'narration'])
-      expect(second.text).toContain(token);
-    const revert = within(secondReview.closest('section')!).getByRole(
-      'button',
-      { name: '撤销修改' },
-    );
-    await waitFor(() => expect(revert).toBeEnabled());
-    fireEvent.keyDown(revert, { key: 'Backspace', metaKey: true });
-    await waitFor(() =>
-      expect(screen.queryByRole('region', { name: 'AI 修改复核' })).toBeNull(),
-    );
-    const current = api.agentMock.liveModel()!.document;
-    expect(current.entities[index].attributes).toContainEqual(field);
-    expect(current.stories).toEqual([story]);
-  });
-
-  it('stages multiple writes for one review after the turn settles', async () => {
+  it('applies multiple writes as a single checkpoint after the turn settles', async () => {
     const api = readyProject();
     let finish!: () => void;
     const turnSettled = new Promise<void>((resolve) => {
@@ -533,21 +533,18 @@ describe('Editor modeling and patch review', () => {
     const input = screen.getByRole('textbox', { name: '业务场景' });
     fireEvent.change(input, { target: { value: '更新名称' } });
     fireEvent.keyDown(input, { key: 'Enter' });
-    const review = await screen.findByRole('region', { name: 'AI 修改复核' });
-    const keep = within(review).getByRole('button', { name: '保留修改' });
-    expect(keep).toBeDisabled();
-    expect(
-      within(review).getByRole('button', { name: '撤销修改' }),
-    ).toBeDisabled();
-    fireEvent.keyDown(keep, { key: 'Enter', ctrlKey: true });
+    await waitFor(() =>
+      expect(api.agentMock.liveModel()?.document.manifest.name).toBe(
+        '最终名称',
+      ),
+    );
+    expect(screen.queryByRole('region', { name: '本轮模型修改' })).toBeNull();
     expect(api.calls.persistence).toHaveLength(0);
-
     finish();
     expect(await screen.findByText('已修改模型名称。')).toBeVisible();
-    await waitFor(() => expect(keep).toBeEnabled());
-    expect(api.calls.persistence).toHaveLength(0);
-    fireEvent.keyDown(keep, { key: 'Enter', ctrlKey: true });
-    expect(screen.queryByRole('region', { name: 'AI 修改复核' })).toBeNull();
+    expect(
+      await screen.findByRole('button', { name: '撤回本轮' }),
+    ).toBeEnabled();
     expect(api.calls.persistence).toHaveLength(1);
     expect(api.calls.persistence[0].document.manifest.name).toBe('最终名称');
   });
@@ -1075,108 +1072,6 @@ describe('Editor modeling and patch review', () => {
     expect(api.calls.persistence).toHaveLength(0);
   });
 
-  it('reopens the dock for a completed patch and can resume and revert its in-thread review', async () => {
-    const api = readyProject();
-    const submit = api.agent.prompt;
-    let releaseTurn!: () => void;
-    const beforePatch = new Promise<void>((resolve) => {
-      releaseTurn = resolve;
-    });
-    api.agent.prompt = async (input) => {
-      const result = submit(input);
-      await beforePatch;
-      if (input.text === '请补记复核通知') {
-        api.agentMock.commitPatch(
-          commandPatch(
-            api.agentMock.liveModel()!.document,
-            {
-              operator: 'create_entities',
-              input: {
-                entities: [
-                  {
-                    type: 'entity',
-                    category: 'evidence',
-                    kind: 'other_evidence',
-                    key: 'evidence.notice',
-                    name: 'Review Notice',
-                    label: '复核通知',
-                  },
-                ],
-              },
-            },
-            '补记复核通知',
-          ),
-          input.focus?.kind === 'entities' ? input.focus.nodeIds[0] : undefined,
-          input.turnId,
-        );
-        api.agentMock.emitEvent({
-          type: 'assistant-message',
-          parts: [{ type: 'text', text: '已补记复核通知。' }],
-          done: true,
-        });
-      }
-      return result;
-    };
-    render(<EditorScreen rootPath="/models/procurement" />);
-    await readyCanvas();
-    fireEvent.click(
-      screen.getByRole('button', { name: '交付确认（履约确认）' }),
-    );
-    const prompt = screen.getByLabelText('业务场景');
-    fireEvent.change(prompt, { target: { value: '请补记复核通知' } });
-    fireEvent.keyDown(prompt, { key: 'Enter' });
-    const dock = await screen.findByRole('region', { name: '画布 AI 对话' });
-    const close = within(dock).getByRole('button', { name: '收起' });
-    fireEvent.click(close);
-    expect(dock).not.toBeVisible();
-    await act(async () => releaseTurn());
-
-    const review = await within(dock).findByRole('region', {
-      name: 'AI 修改复核',
-    });
-    expect(review.closest('[data-role="assistant"]')).toHaveTextContent(
-      '已补记复核通知。',
-    );
-    expect(
-      document.querySelector('[data-region="patch-review-bar"]'),
-    ).toBeNull();
-    expect(
-      within(dock).getByRole('button', { name: '清空会话' }),
-    ).toBeDisabled();
-    expect(prompt).toBeVisible();
-    expect(prompt).toHaveAttribute('readonly');
-    expect(screen.getByRole('button', { name: '发送' })).toBeDisabled();
-    expect(
-      screen.getByRole('button', { name: /^复核通知（/ }),
-    ).toBeInTheDocument();
-    review.focus();
-    fireEvent.keyDown(review, { key: 'Escape' });
-    expect(dock).not.toBeVisible();
-    const resume = screen.getByRole('button', {
-      name: '有待复核的 AI 修改 · 展开对话',
-    });
-    expect(resume).toHaveFocus();
-    expect(prompt).toBeVisible();
-    fireEvent.click(resume);
-    expect(
-      within(dock).getByRole('region', { name: 'AI 修改复核' }),
-    ).toBeVisible();
-    const reopenedChip = within(dock).getByRole('button', { name: '交付确认' });
-    reopenedChip.focus();
-    fireEvent.keyDown(reopenedChip, { key: 'Escape', isComposing: true });
-    expect(dock).toBeVisible();
-    await within(dock).findByRole('button', { name: '定位变更' });
-    fireEvent.keyDown(reopenedChip, { key: 'Backspace', metaKey: true });
-    expect(dock).toBeInTheDocument();
-    expect(screen.queryByLabelText('AI 修改复核')).toBeNull();
-    expect(within(dock).queryByRole('button', { name: '定位变更' })).toBeNull();
-    expect(prompt).not.toHaveAttribute('readonly');
-    await waitFor(() =>
-      expect(screen.queryByRole('button', { name: /^复核通知（/ })).toBeNull(),
-    );
-    expect(api.calls.persistence).toHaveLength(0);
-  });
-
   it('locates the changed objects and relation from their separate, accepted assistant replies', async () => {
     const model = createDesktopFixture();
     const nodeIds = [
@@ -1241,15 +1136,10 @@ describe('Editor modeling and patch review', () => {
         await screen.findByRole('region', { name: '画布 AI 对话' }),
       );
     };
-    const keep = async () => {
-      const button = await screen.findByRole('button', { name: '保留修改' });
-      await waitFor(() => expect(button).toBeEnabled());
-      fireEvent.click(button);
-    };
     const thread = await send('修订两个对象');
-    await keep();
+    await waitFor(() => expect(api.calls.persistence).toHaveLength(1));
     await send('修订连线');
-    await keep();
+    await waitFor(() => expect(api.calls.persistence).toHaveLength(2));
     await send('核对无误');
 
     const message = async (text: string) => {
@@ -1609,16 +1499,15 @@ describe('Editor modeling and patch review', () => {
     });
     expect(screen.queryByRole('button', { name: /推演异常/ })).toBeNull();
     expect(api.calls.prompt).toHaveLength(2);
-    expect(api.calls.persistence).toHaveLength(0);
+    expect(api.calls.persistence).toHaveLength(1);
     const globalConversation = await screen.findByRole('region', {
       name: '画布 AI 对话',
     });
-    expect(screen.getByRole('textbox', { name: '业务场景' })).toHaveAttribute(
-      'readonly',
-    );
+    expect(
+      screen.getByRole('textbox', { name: '业务场景' }),
+    ).not.toHaveAttribute('readonly');
     expect(globalConversation).toHaveTextContent(example);
     expect(within(globalConversation).queryByRole('textbox')).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: '保留修改' }));
     fireEvent.click(
       within(globalConversation).getByRole('button', { name: '收起' }),
     );
@@ -1693,28 +1582,15 @@ describe('Editor modeling and patch review', () => {
     expect(
       within(inspector).queryByRole('textbox', { name: '业务场景' }),
     ).toBeNull();
-    expect(screen.getByLabelText('AI 修改复核')).toHaveTextContent(
-      '关联履约请求与确认',
-    );
-    await waitFor(() =>
-      expect(screen.getByRole('button', { name: '保留修改' })).toBeEnabled(),
-    );
-    const reply = within(sourcing).getAllByRole('button', {
-      name: '付款凭证',
-    })[0];
-    reply.focus();
-    fireEvent.keyDown(reply, {
-      key: 'Enter',
-      metaKey: true,
-      isComposing: true,
-    });
-    expect(screen.getByLabelText('AI 修改复核')).toBeInTheDocument();
-    fireEvent.keyDown(reply, { key: 'Enter', metaKey: true });
-    expect(screen.queryByLabelText('AI 修改复核')).toBeNull();
+    expect(
+      screen.getByRole('region', { name: '本轮模型修改' }),
+    ).toHaveTextContent('从凭证形成履约对');
     await answer(scenarioFacts);
-    const keep = await screen.findByRole('button', { name: '保留修改' });
-    await waitFor(() => expect(keep).toBeEnabled());
-    fireEvent.click(keep);
+    await waitFor(() =>
+      expect(api.calls.persistence.at(-1)?.document.stories).not.toHaveLength(
+        0,
+      ),
+    );
     fireEvent.click(within(sourcing).getByRole('button', { name: '收起' }));
     await startCanvasSimulation();
     const story = within(
@@ -1744,11 +1620,9 @@ describe('Editor modeling and patch review', () => {
     expect(dock).toHaveTextContent(example);
     expect(dock).toHaveTextContent(confirmedPayment);
     await answer(exceptionStory);
-    const review = within(
-      await screen.findByRole('region', { name: 'AI 修改复核' }),
+    await waitFor(() =>
+      expect(api.calls.persistence).toHaveLength(persistedBefore + 1),
     );
-    expect(review.getByText('挂载违约补偿')).toBeVisible();
-    expect(api.calls.persistence).toHaveLength(persistedBefore);
     await canvas.findByRole('button', { name: '分支 · 退款请求' });
     const after = vi.mocked(api.story.load).mock.lastCall![0].document!;
     const refund = after.entities.find(({ label }) => label === '退款请求')!;
@@ -1795,26 +1669,12 @@ describe('Editor modeling and patch review', () => {
         ],
       }),
     ]);
-    expect(await screen.findByText('第 2 / 2 步')).toBeVisible();
     expect(
       canvas.getByRole('button', { name: '分支 · 退款请求' }),
     ).toBeEnabled();
-    expect(
-      container.querySelector('[data-region="canvas-viewport"]'),
-    ).toBeVisible();
-    expect(
-      story.queryByRole('button', { name: '放映「退款请求」' }),
-    ).toBeNull();
-    expect(screen.getByRole('region', { name: 'AI 修改复核' })).toBeVisible();
-    fireEvent.click(review.getByRole('button', { name: '保留修改' }));
-    expect(screen.queryByRole('region', { name: 'AI 修改复核' })).toBeNull();
-    expect(
-      await canvas.findByRole('button', { name: '分支 · 退款请求' }),
-    ).toHaveAttribute('title', '逾期未到账');
-    const branch = await story.findByRole('button', {
-      name: '放映「退款请求」',
-    });
-    fireEvent.click(branch);
+    fireEvent.click(
+      await story.findByRole('button', { name: '放映「退款请求」' }),
+    );
     expect(
       await story.findByRole('heading', { name: '退款请求' }),
     ).toBeVisible();

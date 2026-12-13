@@ -36,16 +36,8 @@ export const useWorkspaceCommands = (
     toggleRightRail,
     allowModelAction,
   } = surfaces;
-  const {
-    ai,
-    modelActionsBlocked,
-    focusComposer,
-    closeCanvasAi,
-    threadOpen,
-    patchReview,
-    canKeepPatch,
-    canRevertPatch,
-  } = modeling;
+  const { ai, modelActionsBlocked, focusComposer, closeCanvasAi, threadOpen } =
+    modeling;
   const { openFlow, canPlayStory } = playback;
   const [paletteOpen, setPaletteOpen] = useState(false);
   const commandTargets = useMemo<readonly CommandTarget[]>(
@@ -146,7 +138,6 @@ export const useWorkspaceCommands = (
     [registeredCommands, ai],
   );
 
-  const { accept: acceptPatch, revert: revertPatch } = patchReview;
   const selectedDomain = domainContextOf(
     state.graph,
     primaryNodeIdOf(state.selection),
@@ -182,22 +173,16 @@ export const useWorkspaceCommands = (
         : selectedFlowId && !surfaces.ledgerActive
           ? { escapeFlow }
           : {}),
-      ...(canKeepPatch ? { acceptPatch } : {}),
-      ...(canRevertPatch ? { revertPatch } : {}),
     }),
     [
       selectedDomain,
       domainFocus,
       openDomain,
       exitDomain,
-      acceptPatch,
-      canKeepPatch,
-      canRevertPatch,
       closeCanvasAi,
       threadOpen,
       focusComposer,
       requestZoom,
-      revertPatch,
       layout.openDelivery,
       layout.isDeliveryOpen,
       layout.toggleProblemsPanel,

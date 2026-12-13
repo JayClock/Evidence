@@ -1,3 +1,4 @@
+import type { StoryReviewFocus } from '@evidence/desktop-contracts/agentIpc';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createEmptyDomainModel } from '@evidence/schema';
@@ -19,7 +20,10 @@ const setup = async ({
   noRules = false,
   withDeadline = true,
   aiConfigured = true,
-  reviewPending = false,
+  script = false,
+  onReview = undefined as
+    | ((focus: StoryReviewFocus) => Promise<boolean>)
+    | undefined,
   model = createDesktopStoryFixture(),
   initialFlow = storyFlow(),
   drawerPlayback = (playback: StoryPlaybackController) => playback,
@@ -116,7 +120,9 @@ const setup = async ({
           onDiscussWhatIf={onDiscussWhatIf}
           onGapSlot={onGapSlot}
           onRehearsalPrefix={onRehearsalPrefix}
-          reviewPending={reviewPending}
+          mode={script ? 'script' : 'playback'}
+          engineering={!script}
+          onReview={onReview}
           pendingPersistence
           externalConflict
         />
@@ -198,10 +204,12 @@ describe('StoryDrawer', () => {
       clarify.compareDocumentPosition(rehearse) &
         Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
-    expect(rehearse).toBeDisabled();
-    expect(
-      receipt.getByRole('group', { name: '演练数据缺口' }),
-    ).toHaveAccessibleDescription('模型规范闭环后可一键生成模拟样本。');
+    expect(rehearse).toBeEnabled();
+    fireEvent.click(rehearse);
+    expect(onGapSlot).toHaveBeenCalledWith(
+      expect.objectContaining({ category: 'example' }),
+    );
+    onGapSlot.mockClear();
     fireEvent.click(clarify);
     expect(onGapSlot).toHaveBeenCalledExactlyOnceWith(slot);
     fireEvent.click(screen.getByRole('button', { name: '下一步' }));
@@ -218,11 +226,12 @@ describe('StoryDrawer', () => {
           frontierStepSequence: 2,
           frontierCategory: 'example',
           modelingReadyPrefixLength: 3,
+          rehearsalRange: { fromStep: 2, toStep: 3 },
         },
       },
     });
     fireEvent.click(
-      screen.getByRole('button', { name: '拟定演练数据（推进至第 3 步）' }),
+      screen.getByRole('button', { name: '拟定演练数据（至第 3 步）' }),
     );
     expect(onRehearsalPrefix).toHaveBeenCalledExactlyOnceWith({
       flowId: flow.flowId,
@@ -627,22 +636,31 @@ describe('StoryDrawer', () => {
     expect(screen.queryByRole('form', { name: '固化违约分支' })).toBeNull();
   });
 
-  it('blocks a new discussion while a pending patch needs review', async () => {
-    const { onDiscussWhatIf } = await setup({
-      noRules: true,
-      withDeadline: false,
-      reviewPending: true,
+  it('submits the visible script steps as one comment batch and clears it on success', async () => {
+    const onReview = vi.fn(async () => true);
+    const { flow } = await setup({ script: true, onReview });
+    const actions = screen.getAllByRole('button', { name: '添加修改意见' });
+    expect(actions).toHaveLength(flow.steps.length);
+    for (const [index, text] of ['核对签约时间', '延长交付期限'].entries()) {
+      fireEvent.click(actions[index]);
+      fireEvent.change(screen.getByRole('textbox'), {
+        target: { value: text },
+      });
+      fireEvent.click(screen.getByRole('button', { name: '保存批注' }));
+    }
+    await act(async () =>
+      fireEvent.click(
+        screen.getByRole('button', { name: '一次性提交给 AI 修订' }),
+      ),
+    );
+    expect(onReview).toHaveBeenCalledExactlyOnceWith({
+      flowId: flow.flowId,
+      comments: [
+        expect.objectContaining({ stepSequence: 1, comment: '核对签约时间' }),
+        expect.objectContaining({ stepSequence: 2, comment: '延长交付期限' }),
+      ],
     });
-    fireEvent.click(screen.getByRole('button', { name: '前往《交付请求》' }));
-    const discuss = screen.getByRole('button', {
-      name: '和 AI 一起续写异常分支',
-    });
-    expect(discuss).toBeDisabled();
-    fireEvent.click(discuss);
-    expect(onDiscussWhatIf).not.toHaveBeenCalled();
-    expect(
-      screen.queryByRole('button', { name: '手动登记违约处置约定' }),
-    ).toBeNull();
+    expect(screen.queryByText('已收集 2 条修改意见')).toBeNull();
   });
 
   it('only offers scene actions once a story has steps', async () => {

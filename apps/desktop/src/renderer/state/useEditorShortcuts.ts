@@ -27,8 +27,6 @@ interface ShortcutHandlers {
   toggleProblems?: () => void;
   toggleCanvasLens?: () => void;
   /** Explicit decisions for the pending review. */
-  acceptPatch?: () => void;
-  revertPatch?: () => void;
 }
 
 const isEditable = (target: EventTarget | null): boolean => {
@@ -237,34 +235,8 @@ export const useEditorShortcuts = (handlers: ShortcutHandlers): void => {
       }
     };
 
-    // Editors and chat composers consume Enter before a bubbling window listener.
-    const onReviewKey = (event: KeyboardEvent) => {
-      if (
-        event.defaultPrevented ||
-        event.isComposing ||
-        event.keyCode === 229 ||
-        event.shiftKey ||
-        event.altKey ||
-        !(event.metaKey || event.ctrlKey)
-      )
-        return;
-      const target = event.target instanceof Element ? event.target : null;
-      if (target?.closest(blockingSurface) || isEditable(target)) return;
-      const action =
-        event.key === 'Enter'
-          ? handlers.acceptPatch
-          : event.key === 'Backspace'
-            ? handlers.revertPatch
-            : undefined;
-      if (!action) return;
-      event.preventDefault();
-      event.stopPropagation();
-      if (!event.repeat) action();
-    };
-    window.addEventListener('keydown', onReviewKey, true);
     window.addEventListener('keydown', onKeyDown);
     return () => {
-      window.removeEventListener('keydown', onReviewKey, true);
       window.removeEventListener('keydown', onKeyDown);
     };
   }, [handlers]);

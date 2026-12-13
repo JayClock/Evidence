@@ -1,3 +1,4 @@
+import type { TurnCheckpoint } from './createModelSession.js';
 import type { ModelTransaction } from './transactions.js';
 
 export type ModelSelection =
@@ -19,17 +20,15 @@ export const selectedEdgeIdOf = (selection: ModelSelection) =>
   selection.kind === 'relationship' ? selection.edgeId : null;
 
 export type ModelSessionEvent =
-  | {
-      type: 'document-changed';
-      action: 'commit' | 'undo' | 'redo' | 'stage';
-      transaction: ModelTransaction;
-    }
-  | {
+  | ({
       type: 'document-changed';
       action: 'commit' | 'undo' | 'redo';
-      transactions: readonly ModelTransaction[];
-    }
-  | { type: 'document-changed'; action: 'reload' | 'revert-review' }
+      checkpoint?: TurnCheckpoint;
+    } & (
+      | { transaction: ModelTransaction }
+      | { transactions: readonly ModelTransaction[] }
+    ))
+  | { type: 'document-changed'; action: 'reload' }
   | { type: 'document-lock-changed'; locked: boolean }
   | { type: 'selection-changed'; selection: ModelSelection }
   | { type: 'history-changed'; canUndo: boolean; canRedo: boolean };

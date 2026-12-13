@@ -77,15 +77,18 @@ export function ChainReadinessNotice({
                 type="button"
                 size="xs"
                 variant="outline"
-                onClick={() => onJumpToStep(frontier, true)}
+                onClick={() => onJumpToStep(frontier)}
               >
-                退出透视并聚焦第 {frontier} 步澄清
+                聚焦第 {frontier} 步规范缺口
               </Button>
             </>
           )}
         {rehearsal && flowId && (
           <>
-            <p>前 {rehearsal.toStep} 步规范已闭环，仅缺模拟演练数据。</p>
+            <p>
+              可为第 {rehearsal.fromStep} 至 {rehearsal.toStep}{' '}
+              步补充模拟演练数据。
+            </p>
             <Button
               type="button"
               size="xs"
@@ -93,7 +96,7 @@ export function ChainReadinessNotice({
               disabled={!onRehearsalPrefix}
               onClick={() => onRehearsalPrefix?.({ flowId, ...rehearsal })}
             >
-              拟定演练数据（推进至第 {rehearsal.toStep} 步）
+              拟定演练数据（至第 {rehearsal.toStep} 步）
             </Button>
           </>
         )}

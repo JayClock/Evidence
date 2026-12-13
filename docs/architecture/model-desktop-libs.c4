@@ -134,8 +134,8 @@ model {
 
     desktop-feature-agent = component 'desktop-feature-agent' {
       #layer-feature
-      technology 'React / AI Turn & Patch Review'
-      summary 'Conversational AI dock, ACP inquiry context, and atomic Keep/Revert turn patch review'
+      technology 'React / AI Turns & Checkpoints'
+      summary 'AI conversation, applied-turn summaries, and checkpoint history'
       metadata {
         nxProject 'desktop-feature-agent'
         layer 'feature'
@@ -145,9 +145,7 @@ model {
       -[inproc]-> evidence.libs.desktop-contracts 'Uses agent IPC types'
       -[inproc]-> evidence.libs.desktop-ui-chat 'Renders assistant-ui thread'
       -[inproc]-> evidence.libs.desktop-ui-kit 'Renders review controls'
-      -[inproc]-> evidence.libs.evidence-model-core 'Compares structural model changes'
-      -[inproc]-> evidence.libs.evidence-fulfillment 'Detects dynamic story drift'
-      -[inproc]-> evidence.libs.evidence-model-session 'Applies/reverts ModelSession patch turns'
+      -[inproc]-> evidence.libs.evidence-model-session 'Reads and restores ModelSession checkpoints'
       -[inproc]-> evidence.libs.evidence-schema 'Displays entity metadata'
       -[testdep]-> evidence.libs.desktop-testing 'Vitest fixtures'
     }
@@ -236,7 +234,7 @@ model {
 
   // Desktop Renderer (Browser UI) composition edges
   evidence.desktop-renderer -[inproc]-> evidence.libs.desktop-contracts 'Consumes preload window.evidenceAPI types'
-  evidence.desktop-renderer -[inproc]-> evidence.libs.desktop-feature-agent 'Mounts AI modeling & patch review dock'
+  evidence.desktop-renderer -[inproc]-> evidence.libs.desktop-feature-agent 'Mounts the AI conversation and checkpoint summary'
   evidence.desktop-renderer -[inproc]-> evidence.libs.desktop-feature-canvas 'Mounts React Flow canvas and live chain controls'
   evidence.desktop-renderer -[inproc]-> evidence.libs.desktop-feature-delivery 'Mounts API delivery hub'
   evidence.desktop-renderer -[inproc]-> evidence.libs.desktop-feature-diagnostics 'Mounts problems panel'

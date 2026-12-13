@@ -218,6 +218,59 @@ describe('undo and redo', () => {
   });
 });
 
+describe('turn checkpoints', () => {
+  it('applies a whole turn once and records history restores as undoable changes', () => {
+    const subject = session();
+    const original = subject.getDocument();
+    const firstStory = createPaymentStory();
+    const create = prepareCommittedTransaction(
+      original,
+      {
+        operator: 'create_story',
+        rationale: '起草付款故事',
+        baseline: original,
+        command: { operator: 'create_story', input: { story: firstStory } },
+      },
+      'agent',
+    );
+    const story = { ...firstStory, title: '付款流程' };
+    const update = prepareCommittedTransaction(
+      create.document,
+      {
+        operator: 'replace_story',
+        rationale: '修订付款故事',
+        baseline: create.document,
+        command: { operator: 'replace_story', input: { story } },
+      },
+      'agent',
+    );
+    if (!create.transaction || !update.transaction)
+      throw new Error('Expected both operations');
+    const listener = vi.fn();
+    subject.subscribe(listener);
+    subject.applyCommittedTurn([create.transaction, update.transaction], {
+      turnId: 'draft',
+    });
+    expect(
+      listener.mock.calls.filter(
+        ([event]) => event.type === 'document-changed',
+      ),
+    ).toHaveLength(1);
+    expect(subject.getCheckpoints()).toMatchObject([
+      { turnId: 'draft', changes: { addedStoryIds: [story.id] } },
+    ]);
+    expect(subject.getDocument().stories).toContainEqual(story);
+    rename(subject, '本地修订');
+    const local = subject.getDocument();
+    expect(subject.restoreCheckpoint('draft')).toBe(true);
+    expect(subject.getDocument()).toBe(original);
+    expect(subject.undo()).toBe(true);
+    expect(subject.getDocument()).toBe(local);
+    expect(subject.restoreCheckpoint('draft', 'after')).toBe(true);
+    expect(subject.getDocument()).toEqual(update.document);
+  });
+});
+
 describe('selection and reload', () => {
   it('prunes the selected primary without restoring deleted focus on undo', () => {
     const subject = session();

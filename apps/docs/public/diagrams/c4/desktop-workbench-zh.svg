@@ -94,9 +94,8 @@
     <rect x="705" y="517" width="76" height="20" rx="6" fill="#0284c7" fill-opacity="0.22" stroke="#38bdf8" stroke-opacity="0.5"/>
     <text x="743" y="531" text-anchor="middle" fill="#38bdf8" font-size="10.5" font-weight="700" letter-spacing="0.05em">组件</text>
     <text x="851" y="563" text-anchor="middle" fill="#f8fafc" font-size="20.5" font-weight="700">desktop-feature-agent</text>
-    <text x="851" y="590" text-anchor="middle" fill="#38bdf8" font-size="13" font-weight="600">[React / AI 对话与轮次审阅]</text>
-    <text x="851" y="613" text-anchor="middle" fill="#94a3b8" font-size="12.5">AI 对话侧栏、ACP 选区问询上下文与整轮保留/</text>
-    <text x="851" y="630" text-anchor="middle" fill="#94a3b8" font-size="12.5">撤回补丁审阅</text>
+    <text x="851" y="590" text-anchor="middle" fill="#38bdf8" font-size="13" font-weight="600">[React / AI 对话与轮次 Checkpoint]</text>
+    <text x="851" y="613" text-anchor="middle" fill="#94a3b8" font-size="12.5">AI 对话、已生效的轮次摘要与 Checkpoint 回退</text>
   </g>
   <g class="c4-node" data-id="evidence.libs.desktop-feature-ledger">
     <rect x="691" y="735" width="320" height="180" rx="12" fill="#0f172a" stroke="#38bdf8" stroke-width="2"/>
@@ -247,8 +246,8 @@
   </g>
   <g class="c4-edge" data-id="f1bgul">
     <path d="M 260 1092 C 299 1031, 357 948, 419 885 C 509 793, 543 782, 651 711 C 661 705, 672 698, 682 691" fill="none" stroke="#94a3b8" stroke-opacity="0.82" stroke-width="2.2" marker-end="url(#arrow-gray)"/>
-    <rect x="425.5" y="681.5" width="206" height="30" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
-    <text x="528.5" y="699.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">挂载 AI 建模与补丁审阅侧栏</text>
+    <rect x="407.5" y="681.5" width="242" height="30" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
+    <text x="528.5" y="699.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">挂载 AI 对话与 Checkpoint 摘要</text>
   </g>
   <g class="c4-edge" data-id="14qfuwb">
     <path d="M 1011 629 C 1220 673, 1573 759, 1672 845 C 1971 1108, 2093 1595, 2134 1805" fill="none" stroke="#94a3b8" stroke-opacity="0.82" stroke-width="2.2" marker-end="url(#arrow-gray)"/>

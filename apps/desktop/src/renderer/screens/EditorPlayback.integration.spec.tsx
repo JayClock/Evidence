@@ -40,7 +40,7 @@ import {
 
 describe('Editor playback', () => {
   it.each(['drawer', 'canvas'] as const)(
-    'stages rehearsal samples for round review from the %s',
+    'applies rehearsal samples from the %s',
     async (entry) => {
       const model = createDesktopStoryFixture();
       const story = model.stories[0]!;
@@ -101,7 +101,7 @@ describe('Editor playback', () => {
       await selectCanvasFlow();
       const drawer = within(screen.getByRole('region', { name: '业务故事' }));
       const action = await drawer.findByRole('button', {
-        name: /拟定演练数据（推进至第 \d 步）/,
+        name: /拟定演练数据（至第 \d 步）/,
       });
       expect(drawer.getByText('待拟演练数据')).toBeVisible();
       expect(
@@ -112,21 +112,18 @@ describe('Editor playback', () => {
       });
       expect(suggestion).toBeVisible();
       fireEvent.click(entry === 'drawer' ? action : suggestion);
-      const review = await screen.findByRole('region', { name: 'AI 修改复核' });
       expect(
-        within(review).getByRole('button', { name: '保留修改' }),
+        await screen.findByRole('button', { name: '撤回本轮' }),
       ).toBeEnabled();
       expect(api.calls.prompt[0]?.focus).toMatchObject({
         kind: 'canvas',
         rehearsal: { flowId: story.id, fromStep: 1 },
       });
-      expect(api.calls.prompt[0]?.text).toContain(
-        '模拟演练样本，仅用于规则试算与验收测试',
-      );
+      expect(api.calls.prompt[0]?.text).toContain('补齐自洽的模拟演练数据');
     },
   );
 
-  it('recommends a read-only modeling clarification before a rehearsal on the same receipt', async () => {
+  it('allows business rehearsal while hiding the engineering gap', async () => {
     const model = createDesktopStoryFixture();
     const step = model.stories[0]!.steps[0]!;
     delete step.asOf;
@@ -143,22 +140,19 @@ describe('Editor playback', () => {
     await readyCanvas();
     await selectCanvasFlow();
     expect(
-      await screen.findByRole('button', { name: '聚焦澄清前沿（第 1 步）' }),
-    ).toBeVisible();
-    const suggestions = within(screen.getByRole('group', { name: 'AI 意图' }));
-    fireEvent.click(
-      suggestions.getByRole('button', { name: '澄清第 1 步规范缺口' }),
-    );
+      screen.queryByRole('button', { name: '澄清第 1 步规范缺口' }),
+    ).toBeNull();
+    const rehearsal = await screen.findByRole('button', {
+      name: /拟定演练数据（至第/,
+    });
+    expect(rehearsal).toBeEnabled();
+    fireEvent.click(rehearsal);
     await waitFor(() =>
-      expect(api.calls.prompt[0]?.focus).toEqual({
+      expect(api.calls.prompt[0]?.focus).toMatchObject({
         kind: 'canvas',
-        readOnly: true,
+        rehearsal: { flowId: model.stories[0].id, fromStep: 1 },
       }),
     );
-    expect(api.calls.prompt[0]?.text).toContain('missing_time_attribute');
-    expect(
-      screen.queryByRole('button', { name: /拟定演练数据（推进至/ }),
-    ).toBeNull();
   });
 
   it.each([1, 3, 7])(
@@ -776,16 +770,20 @@ describe('Editor playback', () => {
     const parent = await screen.findByRole('button', {
       name: '返回《采购履约流》',
     });
-    expect(
-      await sandbox.findByRole('article', { name: '业务单据' }),
-    ).toHaveTextContent('仲裁移交');
+    await waitFor(() =>
+      expect(
+        sandbox.getByRole('article', { name: '业务单据' }),
+      ).toHaveTextContent('仲裁移交'),
+    );
     expect(
       screen.getByRole('list', { name: '仲裁移交的步骤' }),
     ).toHaveTextContent('1供应方 · 提交《仲裁移交》');
     fireEvent.click(parent);
-    expect(
-      await sandbox.findByRole('article', { name: '业务单据' }),
-    ).toHaveTextContent('交付请求');
+    await waitFor(() =>
+      expect(
+        sandbox.getByRole('article', { name: '业务单据' }),
+      ).toHaveTextContent('交付请求'),
+    );
     expect(
       within(
         screen.getByRole('list', { name: '采购履约流的步骤' }),
@@ -963,25 +961,15 @@ describe('Editor playback', () => {
       'true',
     );
     send(confirmedStory);
-    const review = await within(dock).findByRole('region', {
-      name: 'AI 修改复核',
-    });
-    await waitFor(() =>
-      expect(review.closest('[data-role="assistant"]')).toHaveTextContent(
-        '已生成补验分支，请复核。',
-      ),
-    );
-    expect(review.closest('[data-region="patch-review-bar"]')).toBeNull();
+    await screen.findByRole('region', { name: '本轮模型修改' });
+    expect(dock).toHaveTextContent('已生成补验分支，请复核。');
     expect(dock).toHaveTextContent(exceptionStory);
     expect(dock).toHaveTextContent(confirmedStory);
     expect(dock).toHaveTextContent(followUp);
-    expect(review).toBeVisible();
     expect(api.calls.prompt).toHaveLength(2);
     expect(api.calls.prompt[1]?.focus).toEqual(api.calls.prompt[0]?.focus);
-    expect(api.calls.persistence).toHaveLength(0);
     expect(screen.getByRole('region', { name: '业务故事' })).toBeVisible();
     expect(screen.getByText('第 2 / 3 步')).toBeVisible();
-    fireEvent.click(within(review).getByRole('button', { name: '保留修改' }));
     await waitFor(() => expect(api.calls.persistence).toHaveLength(1));
     const saved = api.calls.persistence[0]!.document;
     expect(saved.rules).toEqual([]);
@@ -1092,16 +1080,8 @@ describe('Editor playback', () => {
     const send = screen.getByRole('button', { name: '发送' });
     await waitFor(() => expect(send).toBeEnabled());
     fireEvent.click(send);
-    const review = await screen.findByRole('region', { name: 'AI 修改复核' });
-    expect(api.calls.persistence).toHaveLength(0);
-    expect(screen.getByRole('region', { name: '业务故事' })).toBeVisible();
-    await waitFor(() =>
-      expect(
-        within(review).getByRole('button', { name: '保留修改' }),
-      ).toBeEnabled(),
-    );
-    fireEvent.click(within(review).getByRole('button', { name: '保留修改' }));
     await waitFor(() => expect(api.calls.persistence).toHaveLength(1));
+    expect(screen.getByRole('region', { name: '业务故事' })).toBeVisible();
     expect(api.calls.persistence[0]!.document.rules[0]!.expression).toBe(
       expression,
     );
@@ -1200,9 +1180,10 @@ describe('Editor playback', () => {
       '故事快照暂不可用',
     );
     fireEvent.click(banner.getByRole('button', { name: '重试模拟' }));
-    expect(
-      await screen.findByRole('article', { name: '业务单据' }),
-    ).toHaveTextContent('采购协议');
+    const receipts = await screen.findAllByRole('article', {
+      name: '业务单据',
+    });
+    expect(receipts[0]).toHaveTextContent('采购协议');
     expect(banner.queryByRole('alert')).toBeNull();
     expect(api.story.load).toHaveBeenCalledTimes(2);
   });

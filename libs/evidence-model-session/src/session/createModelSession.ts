@@ -3,6 +3,7 @@ import {
   type DomainModelDocument,
   type ValidationResult,
   strictValidateDomainModel,
+  equalJsonData,
 } from '@evidence/schema';
 import { createDomainGraph, type DomainGraph } from '@evidence/model-core';
 import { ModelMutationError } from '../mutations/errors.js';
@@ -12,10 +13,12 @@ import type {
   OperatorCommand,
   OperatorResultFor,
 } from '../operators/registry.js';
+import { documentChanges } from './documentChanges.js';
 import { applyModelPatches } from './jsonPatches.js';
-import type {
-  CommittedOperatorTransaction,
-  ModelTransaction,
+import {
+  modelOperatorLabel,
+  type CommittedOperatorTransaction,
+  type ModelTransaction,
 } from './transactions.js';
 import type { ModelSelection, ModelSessionEvent } from './types.js';
 
@@ -30,15 +33,26 @@ export interface OperatorDispatchResult<TName extends ModelOperatorName> {
   readonly transaction: ModelTransaction<'ui'> | null;
 }
 
-interface ModelReviewTurn {
+interface ModelTurn {
   readonly turnId: string;
   readonly focusNodeId?: string;
 }
 
-export interface PendingModelReview extends ModelReviewTurn {
+export interface TurnCheckpoint extends ModelTurn {
+  readonly beforeDocument: DomainModelDocument;
+  readonly afterDocument: DomainModelDocument;
+  readonly transactions: readonly ModelTransaction[];
+  readonly summary: string;
+  readonly changes: ReturnType<typeof documentChanges>;
+  readonly createdAt: number;
+  readonly restoredTurnId?: string;
+}
+
+interface HistoryEntry {
   readonly before: DomainModelDocument;
   readonly after: DomainModelDocument;
-  readonly transactions: readonly [ModelTransaction, ...ModelTransaction[]];
+  readonly transactions: readonly ModelTransaction[];
+  readonly checkpoint?: TurnCheckpoint;
 }
 
 export interface ModelSession {
@@ -50,19 +64,23 @@ export interface ModelSession {
   canRedo(): boolean;
   dispatch<TName extends ModelOperatorName>(
     command: OperatorCommand<TName>,
-    options?: { rationale?: string; review?: ModelReviewTurn },
+    options?: { rationale?: string },
   ): OperatorDispatchResult<TName>;
   /** Suspend local writes while an external writer owns the document. Selection remains local. */
   isDocumentLocked(): boolean;
   lockDocument(): () => void;
-  /** Replay an external transaction against the live revision, optionally staging it for review. */
+  /** Replay a committed external write against the live revision. */
   applyCommittedTransaction(
     transaction: CommittedOperatorTransaction,
-    review?: ModelReviewTurn,
+    turn?: ModelTurn,
   ): void;
-  getPendingReview(): PendingModelReview | null;
-  acceptReview(): boolean;
-  revertReview(): boolean;
+  /** Publish a whole turn and its checkpoint as one session change. */
+  applyCommittedTurn(
+    transactions: readonly CommittedOperatorTransaction[],
+    turn: ModelTurn,
+  ): void;
+  getCheckpoints(): readonly TurnCheckpoint[];
+  restoreCheckpoint(turnId: string, position?: 'before' | 'after'): boolean;
   undo(): boolean;
   redo(): boolean;
   select(nodeId: string | null): void;
@@ -85,18 +103,14 @@ export function createModelSession(options: ModelSessionOptions): ModelSession {
   let document = freeze(options.document, true);
   let graph: DomainGraph | undefined;
   let selection: ModelSelection = { kind: 'none' };
-  type HistoryEntry = PendingModelReview['transactions'];
   let undoStack: HistoryEntry[] = [];
   let redoStack: HistoryEntry[] = [];
-  let pendingReview: PendingModelReview | null = null;
+  let checkpoints: readonly TurnCheckpoint[] = [];
+  let restoreCount = 0;
   let writeLocks = 0;
   const assertWritable = () => {
     if (writeLocks !== 0)
       throw new Error('AI 正在编辑模型，请先结束本轮访谈。');
-  };
-  const assertReviewTurn = (turn?: ModelReviewTurn) => {
-    if (pendingReview && pendingReview.turnId !== turn?.turnId)
-      throw new Error('请先完成当前修改复核。');
   };
   const emit = (event: ModelSessionEvent): void => {
     for (const listener of listeners) listener(event);
@@ -151,46 +165,80 @@ export function createModelSession(options: ModelSessionOptions): ModelSession {
   };
   const emitChange = (
     action: 'commit' | 'undo' | 'redo',
-    entry: HistoryEntry,
+    { transactions, checkpoint }: HistoryEntry,
   ) => {
-    emit(
-      entry.length === 1
-        ? { type: 'document-changed', action, transaction: entry[0] }
-        : { type: 'document-changed', action, transactions: entry },
-    );
+    emit({
+      type: 'document-changed',
+      action,
+      ...(transactions.length === 1
+        ? { transaction: transactions[0] }
+        : { transactions }),
+      ...(checkpoint && { checkpoint }),
+    });
     emitHistory();
   };
-  const commit = (next: DomainModelDocument, entry: HistoryEntry): void => {
+  const commit = (entry: HistoryEntry): void => {
     undoStack.push(entry);
     if (undoStack.length > historyLimit) undoStack.shift();
     redoStack = [];
-    if (next !== document) updateDocument(next);
+    if (entry.checkpoint)
+      checkpoints = [...checkpoints, entry.checkpoint].slice(-historyLimit);
+    updateDocument(entry.after);
     emitChange('commit', entry);
   };
-  const record = (
+  const writeCheckpoint = (
     next: DomainModelDocument,
-    transaction: ModelTransaction,
-    turn?: ModelReviewTurn,
-  ): void => {
-    const entry = freeze(transaction, true);
-    if (!turn) return commit(next, [entry]);
-    const previous = pendingReview;
-    pendingReview = {
-      turnId: turn.turnId,
-      focusNodeId: previous?.focusNodeId ?? turn.focusNodeId,
-      before: previous?.before ?? document,
-      after: next,
-      transactions: previous ? [...previous.transactions, entry] : [entry],
-    };
-    updateDocument(next);
-    emit({ type: 'document-changed', action: 'stage', transaction: entry });
+    transactions: readonly ModelTransaction[],
+    turn: ModelTurn,
+    summary: string,
+    restoredTurnId?: string,
+  ) => {
+    const checkpoint = freeze(
+      {
+        ...turn,
+        beforeDocument: document,
+        afterDocument: next,
+        transactions,
+        summary,
+        changes: documentChanges(document, next),
+        createdAt: Date.now(),
+        ...(restoredTurnId && { restoredTurnId }),
+      },
+      true,
+    );
+    commit({ before: document, after: next, transactions, checkpoint });
+  };
+  const apply = (
+    transactions: readonly CommittedOperatorTransaction[],
+    turn?: ModelTurn,
+  ) => {
+    let next = document;
+    const edits = [];
+    for (const transaction of transactions) {
+      if (transaction.source !== 'agent' && transaction.source !== 'mcp')
+        throw new ModelMutationError(
+          'transaction.invalidSource',
+          '仅可回放已提交的外部事务。',
+        );
+      if (!transaction.patches.length) continue;
+      next = applyModelPatches(next, transaction.patches);
+      edits.push(freeze(structuredClone(transaction), true));
+    }
+    if (!edits.length) return;
+    if (turn)
+      writeCheckpoint(
+        next,
+        edits,
+        turn,
+        modelOperatorLabel(edits.at(-1)!.operator),
+      );
+    else commit({ before: document, after: next, transactions: edits });
   };
   const dispatch = <TName extends ModelOperatorName>(
     command: OperatorCommand<TName>,
-    options?: { rationale?: string; review?: ModelReviewTurn },
+    options?: { rationale?: string },
   ): OperatorDispatchResult<TName> => {
     assertWritable();
-    assertReviewTurn(options?.review);
     const {
       operator,
       rationale,
@@ -213,20 +261,17 @@ export function createModelSession(options: ModelSessionOptions): ModelSession {
       createdIds,
       createdEntities,
     };
-    record(next, transaction, options?.review);
+    commit({
+      before: document,
+      after: next,
+      transactions: [freeze(transaction, true)],
+    });
     return { result, document: next, transaction };
   };
   const travel = (undo: boolean): boolean => {
-    if (writeLocks !== 0 || pendingReview) return false;
+    if (writeLocks !== 0) return false;
     const entry = (undo ? undoStack : redoStack).at(-1);
     if (!entry) return false;
-    let next = document;
-    for (const transaction of undo ? [...entry].reverse() : entry) {
-      next = applyModelPatches(
-        next,
-        undo ? transaction.inversePatches : transaction.patches,
-      );
-    }
     if (undo) {
       undoStack.pop();
       redoStack.push(entry);
@@ -234,7 +279,7 @@ export function createModelSession(options: ModelSessionOptions): ModelSession {
       redoStack.pop();
       undoStack.push(entry);
     }
-    updateDocument(next);
+    updateDocument(undo ? entry.before : entry.after);
     emitChange(undo ? 'undo' : 'redo', entry);
     return true;
   };
@@ -260,41 +305,26 @@ export function createModelSession(options: ModelSessionOptions): ModelSession {
           emit({ type: 'document-lock-changed', locked: false });
       };
     },
-    applyCommittedTransaction: (transaction, review) => {
-      if (transaction.source !== 'agent' && transaction.source !== 'mcp')
-        throw new ModelMutationError(
-          'transaction.invalidSource',
-          '仅可回放已提交的外部事务。',
-        );
-      assertReviewTurn(review);
-      if (!transaction.patches.length) return;
-      const next = applyModelPatches(document, transaction.patches);
-      record(next, structuredClone(transaction), review);
-    },
-    getPendingReview: () => pendingReview,
-    acceptReview: () => {
-      if (
-        writeLocks !== 0 ||
-        !pendingReview ||
-        document !== pendingReview.after
-      )
-        return false;
-      const { transactions } = pendingReview;
-      pendingReview = null;
-      commit(document, transactions);
-      return true;
-    },
-    revertReview: () => {
-      if (
-        writeLocks !== 0 ||
-        !pendingReview ||
-        document !== pendingReview.after
-      )
-        return false;
-      const { before } = pendingReview;
-      pendingReview = null;
-      updateDocument(before);
-      emit({ type: 'document-changed', action: 'revert-review' });
+    applyCommittedTransaction: (transaction, turn) =>
+      apply([transaction], turn),
+    applyCommittedTurn: apply,
+    getCheckpoints: () => checkpoints,
+    restoreCheckpoint: (turnId, position = 'before') => {
+      if (writeLocks !== 0) return false;
+      const target = checkpoints.find((entry) => entry.turnId === turnId);
+      if (!target) return false;
+      const next =
+        position === 'before' ? target.beforeDocument : target.afterDocument;
+      if (equalJsonData(next, document)) return false;
+      writeCheckpoint(
+        next,
+        [],
+        { turnId: `restore:${++restoreCount}` },
+        position === 'before'
+          ? `撤回 · ${target.summary}`
+          : `恢复 · ${target.summary}`,
+        position === 'before' ? turnId : undefined,
+      );
       return true;
     },
     undo: () => travel(true),
@@ -319,7 +349,7 @@ export function createModelSession(options: ModelSessionOptions): ModelSession {
     clearSelection: () => setSelection({ kind: 'none' }),
     reloadDocument: (next) => {
       assertWritable();
-      assertReviewTurn();
+      checkpoints = [];
       undoStack = [];
       redoStack = [];
       updateDocument(freeze(next, true));

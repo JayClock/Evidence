@@ -150,7 +150,7 @@ export function CanvasConversationDock({
               variant="ghost"
               size="xs"
               title="清空会话"
-              disabled={busy || session.hasPendingPatch || !session.hasMessages}
+              disabled={busy || !session.hasMessages}
               onClick={() => {
                 ref.current?.focus();
                 session.onClear?.();

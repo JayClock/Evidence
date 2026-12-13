@@ -53,7 +53,7 @@ it('publishes each document transition immediately, not selection changes, and k
   expect(notify).toHaveBeenCalledTimes(3);
 });
 
-it('replays missed commits once and keeps agent history as one accepted turn', async () => {
+it('replays missed commits once and keeps agent history as one auto-applied turn', async () => {
   const api = installDesktopApi();
   const notify = vi.spyOn(api.agent, 'notifyModelChanged');
   const turnId = crypto.randomUUID();
@@ -111,14 +111,11 @@ it('replays missed commits once and keeps agent history as one accepted turn', a
     });
     expect(response.success).toBe(false);
   });
-  expect(session.getPendingReview()?.transactions).toHaveLength(2);
+  expect(session.getCheckpoints().at(-1)?.transactions).toHaveLength(2);
   expect(session.getDocument().entities[0].label).toBe('agent 2');
   expect(result.current.revision).toBe(4);
   expect(api.calls.modelChanged).toHaveLength(2);
-  expect(session.undo()).toBe(false);
-  await act(async () => {
-    expect(session.acceptReview()).toBe(true);
-  });
+  expect(session.canUndo()).toBe(true);
   act(() => {
     session.undo();
   });
@@ -140,7 +137,7 @@ it('replays missed commits once and keeps agent history as one accepted turn', a
   expect(api.agentMock.liveModel()?.document).toEqual(session.getDocument());
 });
 
-it('reports review rejection and an immediate overwrite of the accepted agent field', async () => {
+it('reports checkpoint rollback and an immediate overwrite of an applied agent field', async () => {
   const api = installDesktopApi();
   const notify = vi.spyOn(api.agent, 'notifyModelChanged');
   const base = createDesktopFixture();
@@ -160,17 +157,15 @@ it('reports review rejection and an immediate overwrite of the accepted agent fi
     accepted = crypto.randomUUID();
   await act(async () => {
     stage(rejected);
-    session.revertReview();
+    session.restoreCheckpoint(rejected);
   });
   expect(notify.mock.lastCall?.[0].feedback).toEqual({
-    kind: 'reject_patch',
+    kind: 'undo_ai_write',
     turnId: rejected,
   });
   await act(async () => {
     stage(accepted);
-    session.acceptReview();
   });
-  expect(notify.mock.lastCall?.[0].feedback).toBeUndefined();
   await act(async () => {
     session.dispatch({
       operator: 'rename_entity',

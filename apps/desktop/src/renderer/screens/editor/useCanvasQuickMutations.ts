@@ -26,7 +26,7 @@ export function useCanvasQuickMutations(
     >(
       command: OperatorCommand<Name>,
     ) => {
-      if (session.isDocumentLocked() || session.getPendingReview()) return;
+      if (session.isDocumentLocked()) return;
       try {
         return session.dispatch<Name>(command);
       } catch (error) {

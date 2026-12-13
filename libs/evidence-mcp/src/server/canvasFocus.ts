@@ -74,10 +74,13 @@ export function canvasFocus(
       };
     const { flow, projection } = selected;
     const byRef = new Map(flow.steps.map((step) => [step.ref, step]));
-    const ledger = Map.groupBy(
-      buildKeyDataLedger(document).entries,
-      ({ entityRef }) => entityRef,
-    );
+    const { entries } = buildKeyDataLedger(document);
+    const ledger = new Map<string, (typeof entries)[number][]>();
+    for (const entry of entries) {
+      const fields = ledger.get(entry.entityRef) ?? [];
+      fields.push(entry);
+      ledger.set(entry.entityRef, fields);
+    }
     const comments = storyReviewFocus.comments.map((comment) => {
       const matches = flow.steps.filter(
         ({ storyId, stepId, entityId }) =>

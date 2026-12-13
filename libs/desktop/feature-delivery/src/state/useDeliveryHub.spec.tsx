@@ -25,7 +25,7 @@ const setup = () => {
   const hook = renderHook(() =>
     useDeliveryHub(api.projects, '/models/test', session, base),
   );
-  const edit = (label: string, turnId?: string) =>
+  const edit = (label: string) =>
     session.dispatch(
       {
         operator: 'rename_entity',
@@ -34,7 +34,7 @@ const setup = () => {
           label,
         },
       },
-      { rationale: 'update-entity', review: turnId ? { turnId } : undefined },
+      { rationale: 'update-entity' },
     );
   return { api, base, session, request, hook, edit };
 };
@@ -46,17 +46,12 @@ const tick = async () => {
 afterEach(() => vi.useRealTimers());
 
 describe('live delivery subscription', () => {
-  it('projects the last accepted document even when a turn stages before the preview timer fires', async () => {
-    const { base, session, request, edit } = setup();
-    act(() => edit('待审名称', 'turn'));
+  it('projects the current applied document even when a change arrives before the preview timer', async () => {
+    const { session, request, edit } = setup();
+    act(() => edit('已生效的名称'));
     await tick();
     expect(request).toHaveBeenCalledOnce();
-    expect(request.mock.calls[0]![0].document).toBe(base);
-
-    act(() => session.acceptReview());
-    await tick();
-    expect(request).toHaveBeenCalledTimes(2);
-    expect(request.mock.calls[1]![0].document).toBe(session.getDocument());
+    expect(request.mock.calls[0]?.[0].document).toBe(session.getDocument());
   });
 
   it('uses the injected transport without a desktop global', async () => {

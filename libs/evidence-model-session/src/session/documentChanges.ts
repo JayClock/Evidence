@@ -40,5 +40,22 @@ export function documentChanges(
   const createdEntities: EntityIdentity[] = after.entities
     .filter(({ id }) => newIds.has(id))
     .map(({ id, key }) => ({ id, key }));
-  return { affectedIds: [...affectedIds], createdIds, createdEntities };
+  const changedFlows = (
+    items: DomainModelDocument['stories'] | DomainModelDocument['journeys'],
+  ) =>
+    items
+      .filter(({ id }) => affectedIds.has(id) && !newIds.has(id))
+      .map(({ id }) => id);
+  const addedFlows = (
+    items: DomainModelDocument['stories'] | DomainModelDocument['journeys'],
+  ) => items.filter(({ id }) => newIds.has(id)).map(({ id }) => id);
+  return {
+    affectedIds: [...affectedIds],
+    createdIds,
+    createdEntities,
+    addedStoryIds: addedFlows(after.stories),
+    modifiedStoryIds: changedFlows(after.stories),
+    addedJourneyIds: addedFlows(after.journeys),
+    modifiedJourneyIds: changedFlows(after.journeys),
+  };
 }

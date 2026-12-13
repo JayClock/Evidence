@@ -7,11 +7,7 @@ import type {
   PatchCommittedPayload,
   PatchTransaction,
 } from '@evidence/desktop-contracts/agentIpc';
-import type {
-  ModelSession,
-  ModelSessionEvent,
-  ModelTransaction,
-} from '@evidence/model-session';
+import type { ModelSession, ModelSessionEvent } from '@evidence/model-session';
 import type { DomainModelDocument } from '@evidence/schema';
 
 type LiveModelConnection = {
@@ -42,7 +38,8 @@ export const useLiveModelBridge = (
     let sendError: string | null = null;
     let publication: Promise<void>;
     const pending = new Map<number, PatchTransaction>();
-    const feedbackFor = trackPatchFeedback(session);
+    const feedbackFor = trackPatchFeedback();
+    let replaying = false;
     const publish = (feedback?: LiveModelInput['feedback']) => {
       if (fault) return;
       const sent = ++current;
@@ -77,43 +74,50 @@ export const useLiveModelBridge = (
       if (!active || root !== rootPath || id !== editorId || fault) return;
       if (tx.revision <= current) return; // Already replayed, or from an obsolete revision.
       pending.set(tx.revision, tx);
-      for (
-        let next = pending.get(current + 1);
-        next;
-        next = pending.get(current + 1)
-      ) {
-        try {
-          if (next.baseRevision !== current)
-            throw new Error('补丁基线与画布版本不一致。');
-          session.applyCommittedTransaction(next, {
-            turnId: next.turnId,
-            focusNodeId: next.focusNodeId,
-          });
-        } catch (cause) {
-          fault =
-            cause instanceof Error
-              ? cause.message
-              : '无法重放已提交的模型补丁。';
-          setError(fault);
-          return;
+      if (!running) settle();
+    };
+    const settle = () => {
+      if (!active || fault || !pending.size) return;
+      const transactions = [...pending.values()].sort(
+        (left, right) => left.revision - right.revision,
+      );
+      try {
+        let revision = current;
+        for (const next of transactions) {
+          if (
+            next.baseRevision !== revision ||
+            next.revision !== revision + 1 ||
+            next.turnId !== transactions[0].turnId
+          )
+            throw new Error('补丁事务序列不完整，请重新打开项目。');
+          revision = next.revision;
         }
-        current = next.revision;
-        pending.delete(current);
+        replaying = true;
+        session.applyCommittedTurn(transactions, {
+          turnId: transactions[0].turnId,
+          focusNodeId: transactions[0].focusNodeId,
+        });
+        current = revision;
+        pending.clear();
         setRevision(current);
+      } catch (cause) {
+        fault =
+          cause instanceof Error ? cause.message : '无法重放已提交的模型补丁。';
+        setError(fault);
+      } finally {
+        replaying = false;
       }
     };
     const unsubscribe = session.subscribe((event) => {
       if (event.type !== 'document-changed') return;
       const feedback = feedbackFor(event);
-      if (event.action !== 'stage') publish(feedback);
+      if (!replaying) publish(feedback);
     });
     const unsubscribePatch = api.onPatchCommitted(receive);
     publish();
     const withWriteLock = async <T>(
       run: () => Promise<T>,
     ): Promise<T | { success: false; error: string }> => {
-      if (session.getPendingReview())
-        return { success: false, error: '请先完成当前修改复核。' };
       if (running || fault || session.isDocumentLocked())
         return {
           success: false,
@@ -127,6 +131,7 @@ export const useLiveModelBridge = (
         if (sendError) return { success: false, error: sendError };
         return await run();
       } finally {
+        settle();
         unlock();
         running = false;
       }
@@ -134,10 +139,7 @@ export const useLiveModelBridge = (
     const replay = (transactions: readonly PatchTransaction[]) => {
       for (const transaction of transactions)
         receive({ rootPath, editorId, transaction });
-      if (!fault && pending.size) {
-        fault = '补丁事务序列不完整，请重新打开项目。';
-        setError(fault);
-      }
+      settle();
     };
     connection.current = {
       getRevision: () => current,
@@ -197,47 +199,42 @@ export const useLiveModelBridge = (
   return { revision, error, prompt, getRevision, commitMcpPatch };
 };
 
-/** Keep the history transaction identity through grouped undo and redo. */
-function trackPatchFeedback(session: ModelSession) {
-  const agentTurns = new WeakMap<ModelTransaction, string>();
-  let staged: string | undefined;
-  let accepted: { turnId: string; paths: Set<string> } | undefined;
+/** Attribute live feedback to the original committed AI turn. */
+function trackPatchFeedback() {
+  const agentTurns = new Set<string>();
+  let recent: { turnId: string; paths: Set<string> } | undefined;
   return (
     event: Extract<ModelSessionEvent, { type: 'document-changed' }>,
   ): LiveModelInput['feedback'] => {
-    if (event.action === 'stage') {
-      staged =
-        event.transaction.source === 'agent'
-          ? session.getPendingReview()?.turnId
-          : undefined;
-      if (staged) agentTurns.set(event.transaction, staged);
-      return;
-    }
-    const previous = accepted;
-    accepted = undefined;
-    const reviewed = staged;
-    staged = undefined;
-    if (event.action === 'revert-review' && reviewed)
-      return { kind: 'reject_patch', turnId: reviewed };
-    if (!('transaction' in event || 'transactions' in event)) return;
+    const previous = recent;
+    recent = undefined;
+    if (event.action === 'reload') return;
+    const { checkpoint } = event;
     const edits =
       'transaction' in event ? [event.transaction] : event.transactions;
-    const turnId = agentTurns.get(edits[0]);
+    const turnId =
+      checkpoint?.transactions[0]?.source === 'agent'
+        ? checkpoint.turnId
+        : undefined;
     if (event.action === 'undo' && turnId)
       return { kind: 'undo_ai_write', turnId };
     if (event.action !== 'commit') return;
-    // Only an immediate replacement of the exact field is an overwrite. Array
-    // indices can point at different entities after an intervening edit.
+    const restored = checkpoint?.restoredTurnId;
+    if (restored && agentTurns.has(restored))
+      return { kind: 'undo_ai_write', turnId: restored };
     const paths = edits.flatMap((tx) =>
       tx.patches.flatMap((p) => (p.op === 'replace' ? [p.path] : [])),
     );
-    if (turnId) accepted = { turnId, paths: new Set(paths) };
-    else if (
+    if (turnId) {
+      agentTurns.add(turnId);
+      recent = { turnId, paths: new Set(paths) };
+    } else if (
       previous &&
-      edits[0].source === 'ui' &&
+      edits[0]?.source === 'ui' &&
       paths.some((path) => previous.paths.has(path))
-    )
+    ) {
       return { kind: 'overwrite_ai_write', turnId: previous.turnId };
-    return;
+    }
+    return undefined;
   };
 }

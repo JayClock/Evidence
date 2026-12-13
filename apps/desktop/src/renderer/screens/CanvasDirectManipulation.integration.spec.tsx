@@ -46,7 +46,7 @@ describe('direct manipulation in the desktop editor', () => {
       details().getByRole('region', { name: '未隔离跨合同直连' }),
     );
     fireEvent.click(alert.getByRole('button', { name: 'AI 角色化并反转依赖' }));
-    const dock = await screen.findByRole('region', { name: '画布 AI 对话' });
+    await screen.findByRole('region', { name: '画布 AI 对话' });
     await waitFor(() =>
       expect(api.calls.prompt).toEqual([
         expect.objectContaining({
@@ -59,9 +59,7 @@ describe('direct manipulation in the desktop editor', () => {
         }),
       ]),
     );
-    expect(
-      within(dock).queryByRole('region', { name: 'AI 修改复核' }),
-    ).toBeNull();
+    expect(screen.queryByRole('region', { name: '本轮模型修改' })).toBeNull();
     act(() => {
       api.agentMock.commitPatch(
         commandPatch(document, {
@@ -79,16 +77,14 @@ describe('direct manipulation in the desktop editor', () => {
         }),
       );
     });
-    const review = await within(dock).findByRole('region', {
-      name: 'AI 修改复核',
-    });
-    expect(api.calls.persistence).toHaveLength(0);
-    const operator = within(review).getByText('roleify_and_invert_dependency');
-    expect(operator).not.toBeVisible();
-    fireEvent.click(within(review).getByText('查看算子变更（1 步）'));
-    expect(operator).toBeVisible();
-    expect(review).toHaveTextContent('承运回执 2');
-    fireEvent.keyDown(review, { key: 'Enter', metaKey: true });
+    const review = await screen.findByRole('region', { name: '本轮模型修改' });
+    expect(api.calls.persistence).toHaveLength(1);
+    expect(
+      within(review).getByText('技术变更明细').closest('details'),
+    ).not.toHaveAttribute('open');
+    expect(
+      within(review).getByRole('button', { name: '撤回本轮' }),
+    ).toBeEnabled();
     const saved = api.calls.persistence.at(-1)?.document;
     const socket = saved?.entities.find(
       (entity) => entity.category === 'role' && entity.kind === 'evidence',
@@ -297,172 +293,137 @@ describe('direct manipulation in the desktop editor', () => {
     expect(saved()).toEqual(derived);
   });
 
-  it.each(['保留修改', '撤销修改'])(
-    'pins a multi-selection and reviews all three operator steps before %s',
-    async (decision) => {
-      let document = createDesktopFixture();
-      const initial = executeOperator(document, {
-        operator: 'batch_add_evidence_stubs',
-        input: {
-          evidences: [
-            {
-              key: 'evidence.quotation',
-              name: 'Quotation',
-              label: '商品报价',
-              stage: 'proposal',
-            },
-            {
-              key: 'evidence.enquiry',
-              name: 'Inquiry',
-              label: '商品询价',
-              stage: 'rfp',
-            },
-          ],
-        },
-      });
-      document = initial.document;
-      const [proposalRef, rfpRef] = initial.createdEntities.map(({ id }) => id);
-      const api = readyProject(document);
-      const prompt = api.agent.prompt;
-      let finish!: () => void;
-      const pendingTurn = new Promise<void>((resolve) => {
-        finish = resolve;
-      });
-      api.agent.prompt = async (input) => {
-        const result = prompt(input);
-        await pendingTurn;
-        return result;
-      };
-      const { container } = render(editor);
-      await readyCanvas();
-      const viewport = container.querySelector(
-        '[data-region="canvas-viewport"]',
-      );
-      fireEvent.keyDown(window, { key: 'D', shiftKey: true });
-      expect(screen.getByRole('region', { name: '链式联调' })).toBeVisible();
-      const proposal = screen.getByRole('button', { name: /^商品报价（/ });
-      fireEvent.click(proposal);
-      fireEvent.click(screen.getByRole('button', { name: /^商品询价（/ }), {
-        ctrlKey: true,
-      });
-      expect(
-        screen.getByRole('region', { name: '已选 2 个对象' }),
-      ).toBeVisible();
-      expect(
-        screen.queryByRole('region', { name: '链式联调' }),
-      ).not.toBeInTheDocument();
-      const summary = within(
-        details().getByRole('region', { name: '多选摘要' }),
-      );
-      expect(
-        summary.getAllByRole('listitem').map((li) => li.textContent),
-      ).toEqual(['商品报价', '商品询价']);
-      expect(summary.queryByRole('button')).toBeNull();
-      fireEvent.click(
-        intentBar().getByRole('button', { name: '澄清本轮协商条款' }),
-      );
-      const dock = await screen.findByRole('region', { name: '画布 AI 对话' });
-      const focusChip = within(dock).getByRole('button', {
-        name: '已选 2 个对象',
-      });
-      await waitFor(() =>
-        expect(api.calls.prompt[0]?.focus).toEqual({
-          kind: 'entities',
-          nodeIds: [proposalRef, rfpRef],
-          inquiry: 'trace',
+  it('pins a multi-selection while three operators apply in one reversible turn', async () => {
+    let document = createDesktopFixture();
+    const initial = executeOperator(document, {
+      operator: 'batch_add_evidence_stubs',
+      input: {
+        evidences: [
+          {
+            key: 'evidence.quotation',
+            name: 'Quotation',
+            label: '商品报价',
+            stage: 'proposal',
+          },
+          {
+            key: 'evidence.enquiry',
+            name: 'Inquiry',
+            label: '商品询价',
+            stage: 'rfp',
+          },
+        ],
+      },
+    });
+    document = initial.document;
+    const [proposalRef, rfpRef] = initial.createdEntities.map(({ id }) => id);
+    const api = readyProject(document);
+    const prompt = api.agent.prompt;
+    let finish!: () => void;
+    const pendingTurn = new Promise<void>((resolve) => {
+      finish = resolve;
+    });
+    api.agent.prompt = async (input) => {
+      const result = prompt(input);
+      await pendingTurn;
+      return result;
+    };
+    const { container } = render(editor);
+    await readyCanvas();
+    const viewport = container.querySelector('[data-region="canvas-viewport"]');
+    fireEvent.keyDown(window, { key: 'D', shiftKey: true });
+    expect(screen.getByRole('region', { name: '链式联调' })).toBeVisible();
+    const proposal = screen.getByRole('button', { name: /^商品报价（/ });
+    fireEvent.click(proposal);
+    fireEvent.click(screen.getByRole('button', { name: /^商品询价（/ }), {
+      ctrlKey: true,
+    });
+    expect(screen.getByRole('region', { name: '已选 2 个对象' })).toBeVisible();
+    expect(
+      screen.queryByRole('region', { name: '链式联调' }),
+    ).not.toBeInTheDocument();
+    const summary = within(details().getByRole('region', { name: '多选摘要' }));
+    expect(
+      summary.getAllByRole('listitem').map((li) => li.textContent),
+    ).toEqual(['商品报价', '商品询价']);
+    expect(summary.queryByRole('button')).toBeNull();
+    fireEvent.click(
+      intentBar().getByRole('button', { name: '澄清本轮协商条款' }),
+    );
+    const dock = await screen.findByRole('region', { name: '画布 AI 对话' });
+    const focusChip = within(dock).getByRole('button', {
+      name: '已选 2 个对象',
+    });
+    await waitFor(() =>
+      expect(api.calls.prompt[0]?.focus).toEqual({
+        kind: 'entities',
+        nodeIds: [proposalRef, rfpRef],
+        inquiry: 'trace',
+      }),
+    );
+    expect(api.agentMock.canvasContexts.at(-1)?.selection).toMatchObject({
+      kind: 'entities',
+      primaryId: proposalRef,
+      nodeIds: [proposalRef, rfpRef],
+    });
+    expect(intentBar().queryByRole('button', { name: '批量删除' })).toBeNull();
+    expect(api.calls.persistence).toHaveLength(0);
+    const linkProposal = commandPatch(document, {
+      operator: 'link_channel_response',
+      input: { responseRef: proposalRef, predecessorRef: rfpRef },
+    });
+    act(() => {
+      api.agentMock.commitPatch(linkProposal);
+    });
+    const linked = api.agentMock.liveModel()!.document;
+    const edge = linked.relationships.find(
+      ({ sourceRef, targetRef }) =>
+        sourceRef === proposalRef && targetRef === rfpRef,
+    )!;
+    act(() => {
+      api.agentMock.commitPatch(
+        commandPatch(linked, {
+          operator: 'rename_relationship',
+          input: { relationshipId: edge.id, label: '报价承诺' },
         }),
       );
-      expect(api.agentMock.canvasContexts.at(-1)?.selection).toMatchObject({
-        kind: 'entities',
-        primaryId: proposalRef,
-        nodeIds: [proposalRef, rfpRef],
-      });
-      expect(
-        intentBar().queryByRole('button', { name: '批量删除' }),
-      ).toBeNull();
-      expect(api.calls.persistence).toHaveLength(0);
-      const linkProposal = commandPatch(document, {
-        operator: 'link_channel_response',
-        input: { responseRef: proposalRef, predecessorRef: rfpRef },
-      });
-      act(() => {
-        api.agentMock.commitPatch(linkProposal);
-      });
-      const linked = api.agentMock.liveModel()!.document;
-      const edge = linked.relationships.find(
-        ({ sourceRef, targetRef }) =>
-          sourceRef === proposalRef && targetRef === rfpRef,
-      )!;
-      act(() => {
-        api.agentMock.commitPatch(
-          commandPatch(linked, {
-            operator: 'rename_relationship',
-            input: { relationshipId: edge.id, label: '报价承诺' },
-          }),
-        );
-        api.agentMock.commitPatch(
-          commandPatch(api.agentMock.liveModel()!.document, {
-            operator: 'rename_entity',
-            input: {
-              entityId: proposalRef,
-              label: '已核对报价',
-            },
-          }),
-        );
-      });
-      const updated = api.agentMock.liveModel()!.document;
-      expect(screen.getByText('查看算子变更（3 步）')).toBeVisible();
-      expect(
-        container.querySelector(`[data-overlay-edge-id="${edge.id}"]`),
-      ).toHaveAttribute('data-overlay-change', 'added');
-      for (const id of [proposalRef, rfpRef])
-        expect(
-          container.querySelector(`[data-overlay-node-id="${id}"]`),
-        ).toHaveAttribute('data-overlay-change', 'modified');
-      expect(viewport).toHaveAttribute('data-live-chain', 'false');
-      expect(viewport?.querySelector('[data-chain-status]')).toBeNull();
-      const settle = screen.getByRole('button', { name: decision });
-      expect(settle).toBeDisabled();
-      await act(async () => {
-        finish();
-      });
-      await waitFor(() => expect(settle).toBeEnabled());
-      expect(
-        intentBar().getByRole('textbox', { name: '业务场景' }),
-      ).toHaveAttribute('readonly');
-      fireEvent.keyDown(window, { key: 'z', metaKey: true });
-      expect(api.calls.persistence).toHaveLength(0);
-      focusChip.focus();
-      fireEvent.keyDown(focusChip, {
-        key: decision === '保留修改' ? 'Enter' : 'Backspace',
-        metaKey: true,
-      });
-      for (const key of ['Delete', 'Backspace'])
-        fireEvent.keyDown(proposal, { key });
-      expect(container.querySelector('[data-overlay-node-id]')).toBeNull();
-      if (decision === '撤销修改') {
-        expect(api.agentMock.liveModel()?.document).toEqual(document);
-        expect(
-          screen.queryByRole('button', { name: /^已核对报价（/ }),
-        ).toBeNull();
-        expect(api.calls.persistence).toHaveLength(0);
-      } else {
-        expect(api.calls.persistence).toHaveLength(1);
-        expect(api.calls.persistence[0]?.document).toEqual(updated);
-      }
-      fireEvent.click(proposal);
-      fireEvent.click(focusChip);
-      expect(api.agentMock.canvasContexts.at(-1)?.selection).toMatchObject({
-        kind: 'entities',
-        nodeIds: [proposalRef, rfpRef],
-      });
-      fireEvent.keyDown(window, { key: 'Escape' });
-      expect(dock).not.toBeVisible();
-      expect(proposal).toHaveAttribute('aria-pressed', 'true');
-      fireEvent.keyDown(proposal, { key: 'Escape' });
-      expect(screen.queryByRole('region', { name: '选区意图' })).toBeNull();
-    },
-  );
+      api.agentMock.commitPatch(
+        commandPatch(api.agentMock.liveModel()!.document, {
+          operator: 'rename_entity',
+          input: {
+            entityId: proposalRef,
+            label: '已核对报价',
+          },
+        }),
+      );
+    });
+    const updated = api.agentMock.liveModel()!.document;
+    expect(screen.queryByRole('region', { name: '本轮模型修改' })).toBeNull();
+    expect(api.calls.persistence).toHaveLength(0);
+    expect(viewport?.querySelector('[data-chain-status]')).toBeNull();
+    await act(async () => finish());
+    const summaryBar = await screen.findByRole('region', {
+      name: '本轮模型修改',
+    });
+    expect(within(summaryBar).getByText('技术变更明细')).toBeVisible();
+    expect(api.calls.persistence).toHaveLength(1);
+    expect(api.calls.persistence[0]?.document).toEqual(updated);
+    fireEvent.click(
+      within(summaryBar).getByRole('button', { name: '撤回本轮' }),
+    );
+    expect(api.agentMock.liveModel()?.document).toEqual(document);
+    expect(api.calls.persistence).toHaveLength(2);
+    fireEvent.click(proposal);
+    fireEvent.click(focusChip);
+    expect(api.agentMock.canvasContexts.at(-1)?.selection).toMatchObject({
+      kind: 'entities',
+      nodeIds: [proposalRef, rfpRef],
+    });
+    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(dock).not.toBeVisible();
+    expect(proposal).toHaveAttribute('aria-pressed', 'true');
+    fireEvent.keyDown(proposal, { key: 'Escape' });
+    expect(screen.queryByRole('region', { name: '选区意图' })).toBeNull();
+  });
 
   it('publishes the selected edge and sends the same edge on subsequent inquiry turns', async () => {
     const api = readyProject();

@@ -30,31 +30,6 @@ export const useEditorSurfaces = (
 ) => {
   const canvasStageRef = useRef<HTMLDivElement>(null);
   const allowModelAction = useCallback(() => {
-    if (session.getPendingReview()) {
-      const focusReview = () => {
-        if (!session.getPendingReview()) return;
-        const card = canvasStageRef.current?.querySelector<HTMLElement>(
-          '[data-patch-review]',
-        );
-        if (!card) {
-          canvasStageRef.current
-            ?.querySelector<HTMLButtonElement>('[data-patch-review-resume]')
-            ?.focus({ preventScroll: true });
-          return;
-        }
-        card.focus({ preventScroll: true });
-        card.scrollIntoView?.({ block: 'nearest' });
-        if (!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)
-          card.animate?.(
-            [{ outlineOffset: '5px' }, { outlineOffset: '1px' }],
-            220,
-          );
-      };
-      focusReview();
-      if (!document.activeElement?.closest('[data-patch-review]'))
-        requestAnimationFrame(focusReview);
-      return false;
-    }
     if (session.isDocumentLocked()) {
       toast.info('当前模型正在更新，请等待本轮结束。', {
         id: 'editor-model-locked',
@@ -211,6 +186,27 @@ export const useEditorSurfaces = (
     ledgerActive ? workspaceView.returnToGraph : undefined,
     allowModelAction,
   );
+  const [storyViewMode, setStoryViewMode] = useState<'script' | 'playback'>(
+    'script',
+  );
+  const enterStoryReview = useCallback(
+    (flowId: string) => {
+      workspaceView.returnToGraph();
+      layout.closeDelivery();
+      setDomainFocus(null);
+      setStoryViewMode('script');
+      setCanvasLens('business');
+      setSelectedScope(null);
+      selectFlow(flowId);
+      expandRightRail();
+    },
+    [
+      workspaceView.returnToGraph,
+      layout.closeDelivery,
+      selectFlow,
+      expandRightRail,
+    ],
+  );
   const flowsVisible = !ledgerActive && layout.isFlowsDrawerOpen;
   useLayoutEffect(() => setPreviewFlowStep(null), [flowsVisible]);
   return {
@@ -226,6 +222,9 @@ export const useEditorSurfaces = (
     setSelectedScope,
     selectedFlowId,
     selectFlow,
+    enterStoryReview,
+    storyViewMode,
+    setStoryViewMode,
     showStepProperties,
     setShowStepProperties,
     restoreStepReceipt,

@@ -34,6 +34,7 @@ export type { ModelSelection, ModelSessionEvent } from './session/types.js';
 export {
   createModelSession,
   type ModelSession,
+  type TurnCheckpoint,
 } from './session/createModelSession.js';
 export {
   StoryReviewFocusSchema,
