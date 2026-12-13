@@ -107,7 +107,7 @@ export const useEditorPlayback = (
     stepSequence: activeFlowStep,
     onPositionChange,
   });
-  const { openFlowsDrawer } = layout;
+  const { openSidebar } = layout;
   const requestedPlayback = useRef<string | null>(null);
   const openStory = useCallback(
     (id: string) => {
@@ -121,10 +121,10 @@ export const useEditorPlayback = (
       if (!primary || ledgerActive) return;
       requestedPlayback.current = autoplay ? primary.flowId : null;
       setStoryViewMode('playback');
-      openFlowsDrawer();
+      openSidebar();
       openStory(primary.flowId);
     },
-    [primary, ledgerActive, openFlowsDrawer, openStory, setStoryViewMode],
+    [primary, ledgerActive, openSidebar, openStory, setStoryViewMode],
   );
   const { ready, error, canPlay, isPlaying, togglePlaying } = story;
   useEffect(() => {

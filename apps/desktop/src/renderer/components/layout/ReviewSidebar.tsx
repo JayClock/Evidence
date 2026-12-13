@@ -1,7 +1,13 @@
 import { IncrementalHardeningBadge } from '@evidence/desktop-feature-agent';
 import type { HardeningJob } from '@evidence/model-session';
 import type { DeliveryStoryFlow } from '@evidence/desktop-contracts/delivery';
-import { useId, useLayoutEffect, useMemo, useState } from 'react';
+import {
+  useId,
+  useLayoutEffect,
+  useMemo,
+  useState,
+  type ReactNode,
+} from 'react';
 import type { ContextKind, DomainStoryAST } from '@evidence/schema';
 import type { FlowHighlightResult } from '@evidence/canvas-interaction';
 import {
@@ -12,10 +18,17 @@ import {
   type StoryActSummary,
   type StoryScene,
   type StoryFlowGroup,
+  type FlowPrefixProgress,
 } from '@evidence/model-core';
 import { hotkeysCoreFeature, syncDataLoaderFeature } from '@headless-tree/core';
 import { useTree } from '@headless-tree/react';
-import { ChevronRight, ChevronsUp, ListFilter } from 'lucide-react';
+import {
+  ChevronRight,
+  ChevronsUp,
+  ListFilter,
+  PanelLeftClose,
+  Plus,
+} from 'lucide-react';
 import {
   ACCEPTANCE_STATUS_LABELS,
   Badge,
@@ -40,7 +53,10 @@ const filters = {
 } as const;
 type Filter = keyof typeof filters;
 
-type FlowDrawerProps = {
+type ReviewSidebarProps = {
+  inbox?: ReactNode;
+  flowProgress?: ReadonlyMap<string, FlowPrefixProgress>;
+  onCollapse?: () => void;
   coverage?: readonly DeliveryStoryFlow[];
   frontierFlowIds?: ReadonlySet<string>;
   stories: readonly DomainStoryAST[];
@@ -65,11 +81,10 @@ type FlowDrawerProps = {
 };
 
 type FlowControls = Pick<
-  FlowDrawerProps,
+  ReviewSidebarProps,
   | 'flow'
   | 'reviewScenes'
   | 'hardening'
-  | 'onVariation'
   | 'selectedStoryId'
   | 'activeStep'
   | 'canPlay'
@@ -90,8 +105,7 @@ function FlowPlaybackDetails({
   flow,
   canPlay,
   onPlay,
-  onVariation,
-}: Pick<FlowControls, 'onPlay' | 'canPlay' | 'onVariation'> & {
+}: Pick<FlowControls, 'onPlay' | 'canPlay'> & {
   flow: FlowHighlightResult;
 }) {
   return (
@@ -108,16 +122,6 @@ function FlowPlaybackDetails({
             ))}
           </ul>
         </section>
-      )}
-      {onVariation && (
-        <Button
-          variant="ghost"
-          size="xs"
-          className="mt-1 ml-2"
-          onClick={onVariation}
-        >
-          第二例子
-        </Button>
       )}
       {onPlay && (
         <Button
@@ -396,15 +400,48 @@ function branchSummary({ branch, draft, story }: TreeRow) {
     .join(' · ');
 }
 
+function FrontierProgress({ progress }: { progress?: FlowPrefixProgress }) {
+  if (!progress?.totalCount) return null;
+  const ready = progress.compiledCount >= progress.totalCount;
+  return (
+    <div
+      className="flex items-center gap-1 px-1 pt-1"
+      title={`${progress.compiledCount}/${progress.totalCount} 步已就绪`}
+    >
+      <span
+        aria-hidden="true"
+        className={cn(
+          'size-1.5 shrink-0 rounded-full',
+          ready ? 'bg-success' : 'bg-warning',
+        )}
+      />
+      <progress
+        className={cn(
+          'h-1 min-w-0 flex-1',
+          ready ? 'accent-success' : 'accent-warning',
+        )}
+        aria-label="验收前沿"
+        value={progress.compiledCount}
+        max={progress.totalCount}
+      />
+      <span className="text-[10px] tabular-nums text-muted-foreground">
+        {progress.compiledCount}/{progress.totalCount}
+      </span>
+    </div>
+  );
+}
+
 function StoryTree({
   rows,
   coverage,
+  flowProgress,
   contextKind,
   terminalWorkObjectRefs,
   collapseToSelection,
   ...controls
 }: FlowControls & {
   rows: readonly TreeRow[];
+  flowProgress?: ReadonlyMap<string, FlowPrefixProgress>;
   coverage: ReadonlyMap<string, Coverage>;
   contextKind?: ContextKind;
   terminalWorkObjectRefs?: ReadonlySet<string>;
@@ -505,7 +542,7 @@ function StoryTree({
               {...item.getProps()}
               key={id}
               type="button"
-              aria-label={`${badge.label} · ${story.title}${counts ? ` · 验收覆盖 ${counts.bound}/${counts.total}` : ''}`}
+              aria-label={`${badge.label} · ${story.title}${counts ? ` · 验收覆盖 ${counts.bound}/${counts.total}` : ''}${flowProgress?.get(id) ? ` · 已就绪 ${flowProgress.get(id)?.compiledCount}/${flowProgress.get(id)?.totalCount}` : ''}`}
               aria-selected={index === selectedIndex}
               aria-controls={index === stepsIndex ? stepsId : undefined}
               title={[story.title, summary].filter(Boolean).join(' · ')}
@@ -539,7 +576,10 @@ function StoryTree({
               >
                 {badge.label}
               </Badge>
-              <span className="min-w-0 flex-1 truncate">{story.title}</span>
+              <span className="min-w-0 flex-1">
+                <span className="block truncate">{story.title}</span>
+                <FrontierProgress progress={flowProgress?.get(id)} />
+              </span>
               {counts && (
                 <span className="shrink-0 tabular-nums text-muted-foreground">
                   {counts.bound}/{counts.total}
@@ -585,9 +625,13 @@ function StoryTree({
   );
 }
 
-export function FlowDrawer({
+export function ReviewSidebar({
   stories,
   coverage,
+  inbox,
+  flowProgress,
+  onCollapse,
+  onVariation,
   frontierFlowIds,
   structuralFlows = [],
   journeys = [],
@@ -597,7 +641,7 @@ export function FlowDrawer({
   contextKinds,
   terminalWorkObjectRefs,
   ...controls
-}: FlowDrawerProps) {
+}: ReviewSidebarProps) {
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<Filter>('all');
   const [onlyUnready, setOnlyUnready] = useState(false);
@@ -714,13 +758,24 @@ export function FlowDrawer({
     <aside
       aria-label="业务流"
       data-workbench-chrome=""
-      className="flex h-full w-full min-w-0 flex-col bg-surface"
+      className="flex h-full w-full min-w-0 flex-col border-r border-border bg-surface"
     >
       <header className="flex h-11 shrink-0 items-center justify-between gap-1 border-b border-border px-2">
         <h2 className="min-w-0 truncate text-xs font-semibold text-foreground">
           业务流
         </h2>
         <div className="flex shrink-0 items-center gap-1">
+          {onCollapse && (
+            <Button
+              type="button"
+              size="icon-xs"
+              variant="ghost"
+              aria-label="收起审阅侧栏"
+              onClick={onCollapse}
+            >
+              <PanelLeftClose aria-hidden="true" />
+            </Button>
+          )}
           {coverage && (
             <Badge
               title="原子短故事中已绑定接口的验收步骤"
@@ -799,6 +854,7 @@ export function FlowDrawer({
         </div>
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-2">
+        {inbox}
         {visibleJourneys.length > 0 && (
           <section
             aria-label={FLOW_SECTION_LABELS.journeys}
@@ -829,8 +885,11 @@ export function FlowDrawer({
                     onClick={() => controls.onSelectFlow(trace.flowId)}
                   >
                     <FlowDot role={FLOW_KIND_TO_ROLE[trace.kind]} />
-                    <span className="min-w-0 flex-1 truncate">
-                      {trace.flowTitle}
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate">{trace.flowTitle}</span>
+                      <FrontierProgress
+                        progress={flowProgress?.get(trace.flowId)}
+                      />
                     </span>
                     <span className="shrink-0 text-[10px] text-muted-foreground">
                       {actCount} 幕
@@ -907,6 +966,7 @@ export function FlowDrawer({
                         {...controls}
                         rows={rows}
                         coverage={countsByFlow}
+                        flowProgress={flowProgress}
                         contextKind={contextKinds?.get(id)}
                         terminalWorkObjectRefs={terminalWorkObjectRefs}
                         collapseToSelection={collapseCount > 0}
@@ -956,6 +1016,19 @@ export function FlowDrawer({
             </p>
           )}
       </div>
+      {onVariation && (
+        <div className="shrink-0 border-t border-border p-2">
+          <Button
+            type="button"
+            variant="outline"
+            size="xs"
+            className="w-full"
+            onClick={onVariation}
+          >
+            <Plus aria-hidden="true" /> 添加第二个业务例子
+          </Button>
+        </div>
+      )}
     </aside>
   );
 }

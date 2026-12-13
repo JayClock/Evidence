@@ -16,9 +16,9 @@ import {
 } from '@evidence/canvas-interaction';
 import { createDomainGraph, resolveStorySteps } from '@evidence/model-core';
 import type { DomainStoryAST } from '@evidence/schema';
-import { FlowDrawer } from './FlowDrawer';
+import { ReviewSidebar } from './ReviewSidebar';
 
-describe('FlowDrawer', () => {
+describe('ReviewSidebar', () => {
   it('shows branches at their resolved parent sequences and dispatches flow, preview and step selections', () => {
     const doc = createDesktopStoryFixture();
     const main = doc.stories[0]!;
@@ -50,7 +50,7 @@ describe('FlowDrawer', () => {
       onSelectStep,
       onPreviewStep,
     };
-    const { rerender } = render(<FlowDrawer {...props} />);
+    const { rerender } = render(<ReviewSidebar {...props} />);
     const root = screen.getByRole('complementary', { name: '业务流' });
     const tree = within(root).getByRole('tree');
     const items = within(tree).getAllByRole('treeitem');
@@ -83,7 +83,7 @@ describe('FlowDrawer', () => {
     fireEvent.click(branchButton);
     expect(onSelectFlow).toHaveBeenCalledWith('late');
     rerender(
-      <FlowDrawer
+      <ReviewSidebar
         {...props}
         flow={flow}
         selectedStoryId={branch.id}
@@ -136,7 +136,7 @@ describe('FlowDrawer', () => {
     const orphan = branch('待修草稿', { ...main!, id: 'missing' });
     const onSelectFlow = vi.fn();
     render(
-      <FlowDrawer
+      <ReviewSidebar
         stories={[last, retry, main!, late, refund, escalation, orphan]}
         terminalWorkObjectRefs={new Set(['仲裁'])}
         flow={null}
@@ -250,7 +250,7 @@ describe('FlowDrawer', () => {
       ],
     }));
     render(
-      <FlowDrawer
+      <ReviewSidebar
         stories={[main, preContract, fragment, branch]}
         coverage={coverage}
         frontierFlowIds={new Set([fragment.id])}
@@ -289,7 +289,7 @@ describe('FlowDrawer', () => {
 
   it('has an empty state without business stories', () => {
     render(
-      <FlowDrawer
+      <ReviewSidebar
         stories={[]}
         flow={null}
         selectedStoryId={null}

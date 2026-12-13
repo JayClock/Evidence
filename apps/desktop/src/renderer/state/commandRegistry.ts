@@ -12,9 +12,6 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 
-import { RAIL_TAB_CHORDS } from './useWorkspaceLayoutState';
-import type { WorkspaceSurface } from './useWorkspaceViewMode';
-
 /**
  * One keyboard-first action.
  *
@@ -75,7 +72,7 @@ export const CHORDS = {
 export interface CommandCapabilities {
   canUndo: boolean;
   canRedo: boolean;
-  surface: WorkspaceSurface;
+  surface: 'canvas' | 'ledger';
   flowActive: boolean;
   simulating: boolean;
   canPlayStory: boolean;
@@ -143,10 +140,9 @@ export const buildCommands = (
     },
     {
       id: 'view.canvas-lens',
-      title: '切换画布工程透视',
+      title: '打开工程画布',
       category: 'view',
       shortcut: CHORDS.canvasLens,
-      disabled: capabilities.surface !== 'canvas',
       perform: handlers.toggleCanvasLens,
     },
     {
@@ -195,7 +191,7 @@ export const buildCommands = (
       title: '打开模型合规检查面板',
       subtitle: '检查履约配对、时刻角色与规则一致性',
       category: 'diagnostics',
-      shortcut: RAIL_TAB_CHORDS.diagnostics,
+      shortcut: '⌘+2',
       icon: ShieldCheck,
       keywords: ['rail', 'diagnostics', 'lint', '门禁'],
       perform: handlers.openProblems,

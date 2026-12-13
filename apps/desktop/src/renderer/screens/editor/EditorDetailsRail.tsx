@@ -15,6 +15,7 @@ import type { CanvasQuickMutatorActions } from '@evidence/desktop-contracts/canv
 import { InspectorShell } from '../../components/layout/InspectorShell';
 import {
   StoryDrawer,
+  type StoryReviewJump,
   useStoryDrawerViewState,
 } from '@evidence/desktop-feature-story';
 import {
@@ -66,11 +67,7 @@ export const EditorDetailsRail = ({
   reviewJump,
 }: {
   state: EditorSessionState;
-  reviewJump?: {
-    target: 'assumption' | 'variation';
-    nonce: number;
-    flowId: string;
-  };
+  reviewJump?: StoryReviewJump;
   quickMutate?: CanvasQuickMutatorActions;
   surfaces: EditorSurfaces;
   modeling: EditorModeling;

@@ -1,6 +1,6 @@
 import { domainContextOf } from '@evidence/canvas-interaction';
 import { primaryNodeIdOf } from '@evidence/model-session';
-import { useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { CATEGORY_TOKENS } from '@evidence/desktop-ui-kit';
 import type { CommandTarget } from '../../components/command/CommandPalette';
 import type {
@@ -35,7 +35,7 @@ export const useWorkspaceCommands = (
     selectedFlowId,
     activeFlowStep,
     escapeFlow,
-    toggleCanvasLens,
+    toggleLedger,
     toggleRightRail,
     allowModelAction,
   } = surfaces;
@@ -80,6 +80,15 @@ export const useWorkspaceCommands = (
     ],
   );
 
+  const { openProblemsPanel, toggleProblemsPanel, toggleSidebar } = layout;
+  const openProblems = useCallback(() => {
+    if (workbenchMode !== 'engineering') showEngineering();
+    openProblemsPanel();
+  }, [workbenchMode, showEngineering, openProblemsPanel]);
+  const toggleProblems = useCallback(() => {
+    if (workbenchMode !== 'engineering') openProblems();
+    else toggleProblemsPanel();
+  }, [workbenchMode, openProblems, toggleProblemsPanel]);
   const commandHandlers = useMemo<CommandHandlers>(
     () => ({
       flush: () => {
@@ -94,22 +103,21 @@ export const useWorkspaceCommands = (
       returnToGraph: showEngineering,
       openFlow,
       clearFlow: escapeFlow,
-      toggleCanvasLens,
+      toggleCanvasLens: showEngineering,
       zoomToSelection: () => requestZoom('selection'),
       openDelivery: showDelivery,
       rerunSensors: () => void refreshSensors(),
       startStorming: focusComposer,
-      openProblems: layout.openProblemsPanel,
-      toggleProblems: layout.toggleProblemsPanel,
+      openProblems,
+      toggleProblems,
     }),
     [
       openFlow,
       escapeFlow,
-      toggleCanvasLens,
       focusComposer,
       showDelivery,
-      layout.openProblemsPanel,
-      layout.toggleProblemsPanel,
+      openProblems,
+      toggleProblems,
       requestZoom,
       flush,
       refreshSensors,
@@ -173,8 +181,11 @@ export const useWorkspaceCommands = (
       fitCanvas: () => requestZoom('fit'),
       zoomToSelection: () => requestZoom('selection'),
       toggleRightRail,
-      toggleProblems: layout.toggleProblemsPanel,
-      toggleCanvasLens: showEngineering,
+      toggleProblems,
+      showEngineering,
+      toggleSidebar,
+      toggleLedger,
+      returnToGraph: ledgerActive ? showEngineering : undefined,
       ...(!surfaces.ledgerActive && domainFocus
         ? { escapeFlow: exitDomain }
         : selectedFlowId && !surfaces.ledgerActive
@@ -192,7 +203,10 @@ export const useWorkspaceCommands = (
       requestZoom,
       showDelivery,
       workbenchMode,
-      layout.toggleProblemsPanel,
+      toggleProblems,
+      toggleSidebar,
+      toggleLedger,
+      ledgerActive,
       commandHandlers.flush,
       refreshSensors,
       state.session,
@@ -201,7 +215,7 @@ export const useWorkspaceCommands = (
       toggleRightRail,
       surfaces.ledgerActive,
       selectedFlowId,
-      toggleCanvasLens,
+      showEngineering,
       escapeFlow,
     ],
   );

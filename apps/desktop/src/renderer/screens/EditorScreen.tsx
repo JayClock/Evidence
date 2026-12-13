@@ -4,11 +4,15 @@ import {
   LiveChainProvider,
 } from '@evidence/desktop-feature-canvas';
 import { useLayoutEffect, useMemo, useState } from 'react';
-import { Sparkles } from 'lucide-react';
+import { PanelLeftOpen, Sparkles } from 'lucide-react';
 import { createModelSession, primaryNodeIdOf } from '@evidence/model-session';
-import type { SensorIssue } from '@evidence/model-core';
+import type { FlowPrefixProgress, SensorIssue } from '@evidence/model-core';
 import { useCanvasQuickMutations } from './editor/useCanvasQuickMutations';
-import { isContextEntity, type DomainModelDocument } from '@evidence/schema';
+import {
+  isContextEntity,
+  type Assumption,
+  type DomainModelDocument,
+} from '@evidence/schema';
 import type { EvidenceProjectSummary } from '@evidence/desktop-contracts/projects';
 import { BottomStatusBar } from '../components/BottomStatusBar';
 import { ProblemsPanel } from '@evidence/desktop-feature-diagnostics';
@@ -17,8 +21,9 @@ import {
   DomainLedgerTable,
   useEntityLedger,
 } from '@evidence/desktop-feature-ledger';
-import { ActivityRail } from '../components/layout/ActivityRail';
-import { FlowDrawer } from '../components/layout/FlowDrawer';
+import { ReviewSidebar } from '../components/layout/ReviewSidebar';
+import { ReviewInboxSection } from '../components/layout/ReviewInboxSection';
+import type { StoryReviewJump } from '@evidence/desktop-feature-story';
 import {
   DeliveryHub,
   useDeliveryHub,
@@ -95,7 +100,6 @@ const EditorWorkspace = ({
     setRightRailCollapsed,
     workspaceRef,
     layout,
-    flowsVisible,
   } = surfaces;
   const session = useEditorSession(
     project,
@@ -134,19 +138,42 @@ const EditorWorkspace = ({
     terminalWorkObjectRefs,
   );
   const { story } = playback;
-  const [reviewJump, setReviewJump] = useState<{
-    target: 'assumption' | 'variation';
-    nonce: number;
-    flowId: string;
-  }>();
-  const openReview = (target: 'assumption' | 'variation', flowId: string) => {
-    surfaces.enterStoryReview(flowId);
-    surfaces.restoreStepReceipt();
+  const [reviewJump, setReviewJump] = useState<StoryReviewJump>();
+  const openReview = (
+    target: StoryReviewJump['target'],
+    flowId: string,
+    stepId?: string,
+    assumptionId?: string,
+  ) => {
+    const sequence =
+      stepId === undefined
+        ? undefined
+        : playback.localFlows
+            .find((flow) => flow.flowId === flowId)
+            ?.steps.find(
+              (step) => step.storyId === flowId && step.stepId === stepId,
+            )?.sequence;
+    story.pause();
+    surfaces.enterStoryReview(flowId, sequence);
     setReviewJump((current) => ({
       target,
       flowId,
+      sequence,
+      assumptionId,
       nonce: (current?.nonce ?? 0) + 1,
     }));
+  };
+  const pendingAssumptions = useMemo(
+    () =>
+      (state.document.assumptions ?? []).filter(
+        ({ status, impact }) => status === 'ai_assumed' && impact === 'high',
+      ),
+    [state.document.assumptions],
+  );
+  const openAssumption = (assumption: Assumption) => {
+    const target = assumption.targetRefs[0];
+    if (target)
+      openReview('assumption', target.storyId, target.stepId, assumption.id);
   };
   const { journeys, structuralFlows } = useMemo(
     () => ({
@@ -213,23 +240,32 @@ const EditorWorkspace = ({
     ? lifecycle?.id
     : storyFlows?.find(({ storyId }) => storyId === selectedFlowId)?.storyId;
   const storyReadiness = delivery.analysis?.storyReadiness;
+  const flowProgress = useMemo(() => {
+    const progress = new Map<string, FlowPrefixProgress>();
+    for (const { flowId, prefixProgress } of playback.localFlows) {
+      if (prefixProgress) progress.set(flowId, prefixProgress);
+    }
+    if (!delivery.stale) {
+      for (const item of storyReadiness ?? []) {
+        progress.set(item.storyId, {
+          compiledCount: item.compiledPrefixLength,
+          totalCount: item.totalSteps,
+          frontierStepSequence: item.frontierStepSequence,
+          frontierCategory: item.frontierCategory,
+          modelingReadyPrefixLength: item.modelingReadyPrefixLength,
+        });
+      }
+    }
+    return progress;
+  }, [delivery.stale, playback.localFlows, storyReadiness]);
   const frontierFlowIds = useMemo(
     () =>
       new Set(
-        storyReadiness && !delivery.stale
-          ? storyReadiness
-              .filter(({ steps }) =>
-                steps.some(({ status }) => status === 'frontier'),
-              )
-              .map(({ storyId }) => storyId)
-          : playback.localFlows
-              .filter(
-                ({ prefixProgress }) =>
-                  prefixProgress?.frontierStepSequence !== undefined,
-              )
-              .map(({ flowId }) => flowId),
+        [...flowProgress]
+          .filter(([, progress]) => progress.frontierStepSequence !== undefined)
+          .map(([id]) => id),
       ),
-    [delivery.stale, playback.localFlows, storyReadiness],
+    [flowProgress],
   );
   const activeReadiness = storyReadiness?.find(
     ({ storyId }) => storyId === flowId,
@@ -292,26 +328,27 @@ const EditorWorkspace = ({
     });
   };
 
-  const problemsPanel = layout.isProblemsPanelOpen ? (
-    <ProblemsPanel
-      report={sensors.report}
-      reportStale={diagnosticsStale}
-      reportLoading={sensors.loading}
-      reportError={sensors.error}
-      activeIssueId={layout.activeIssueId}
-      docked={ledgerActive}
-      canFocusIssue={(issue) => resolveIssueTarget(issue) !== null}
-      onFocusIssue={(issue) => {
-        layout.openProblemsWithIssue(issue.issueId);
-        focusIssue(issue);
-      }}
-      onResolveNegativeCoverage={
-        modelActionsBlocked ? undefined : resolveNegativeCoverage
-      }
-      onRerun={() => void sensors.refresh()}
-      onClose={layout.closeProblemsPanel}
-    />
-  ) : null;
+  const problemsPanel =
+    engineering && layout.isProblemsPanelOpen ? (
+      <ProblemsPanel
+        report={sensors.report}
+        reportStale={diagnosticsStale}
+        reportLoading={sensors.loading}
+        reportError={sensors.error}
+        activeIssueId={layout.activeIssueId}
+        docked={ledgerActive}
+        canFocusIssue={(issue) => resolveIssueTarget(issue) !== null}
+        onFocusIssue={(issue) => {
+          layout.openProblemsWithIssue(issue.issueId);
+          focusIssue(issue);
+        }}
+        onResolveNegativeCoverage={
+          modelActionsBlocked ? undefined : resolveNegativeCoverage
+        }
+        onRerun={() => void sensors.refresh()}
+        onClose={layout.closeProblemsPanel}
+      />
+    ) : null;
 
   return (
     <LiveChainProvider
@@ -356,30 +393,62 @@ const EditorWorkspace = ({
         <div
           className={isDeliveryOpen ? 'hidden' : 'relative flex min-h-0 flex-1'}
         >
-          <ActivityRail
-            pressed={{
-              diagnostics: layout.isProblemsPanelOpen,
-              flows: flowsVisible,
-            }}
-            onSelect={layout.toggleRailTab}
-            badges={{
-              flows: { count: playback.flowCount },
-              ...(sensors.report === null || diagnosticsStale
-                ? {}
-                : {
-                    diagnostics: {
-                      count:
-                        sensors.report.blockCount + sensors.report.warnCount,
-                      tone:
-                        sensors.report.blockCount > 0
-                          ? ('error' as const)
-                          : sensors.report.warnCount > 0
-                            ? ('warning' as const)
-                            : ('default' as const),
-                    },
-                  }),
-            }}
-          />
+          <div className="w-[236px] shrink-0" hidden={!layout.sidebarOpen}>
+            <ReviewSidebar
+              inbox={
+                <ReviewInboxSection
+                  pending={pendingAssumptions}
+                  stories={state.document.stories}
+                  onOpen={openAssumption}
+                />
+              }
+              onCollapse={layout.toggleSidebar}
+              flowProgress={flowProgress}
+              terminalWorkObjectRefs={terminalWorkObjectRefs}
+              coverage={storyFlows}
+              frontierFlowIds={frontierFlowIds}
+              stories={state.document.stories}
+              journeys={journeys}
+              contextLabels={contextLabels}
+              contextKinds={contextKinds}
+              structuralFlows={structuralFlows}
+              activeJourneyActs={
+                story.projection?.journey ? story.projection.acts : undefined
+              }
+              activeActKey={story.activeAct?.actKey}
+              reviewScenes={
+                story.projection?.flowId === selectedFlowId
+                  ? story.projection.scenes
+                  : undefined
+              }
+              hardening={modeling.hardening.active}
+              onVariation={
+                selectedFlowId && story.projection?.source === 'authored'
+                  ? () => openReview('variation', selectedFlowId)
+                  : undefined
+              }
+              flow={navigation.flowHighlight}
+              selectedStoryId={selectedFlowId}
+              activeStep={surfaces.activeFlowStep}
+              onSelectFlow={playback.selectFlow}
+              canPlay={playback.controls.canPlay && !story.isPlaying}
+              onPlay={playback.togglePlayback}
+              onSelectStep={playback.chooseStep}
+              onPreviewStep={surfaces.setPreviewFlowStep}
+            />
+          </div>
+          {!layout.sidebarOpen && (
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon-xs"
+              className="m-1 shrink-0"
+              aria-label="展开审阅侧栏"
+              onClick={layout.toggleSidebar}
+            >
+              <PanelLeftOpen aria-hidden="true" />
+            </Button>
+          )}
 
           <div
             data-region="workspace-stage"
@@ -411,55 +480,6 @@ const EditorWorkspace = ({
               autoSaveId="evidence-studio-horizontal-v3"
               style={ledgerActive ? { display: 'none' } : undefined}
             >
-              {!domain && layout.isFlowsDrawerOpen && (
-                <>
-                  <ResizablePanel
-                    id="left-flows"
-                    order={1}
-                    defaultSize={20}
-                    minSize={15}
-                    maxSize={32}
-                  >
-                    <FlowDrawer
-                      terminalWorkObjectRefs={terminalWorkObjectRefs}
-                      coverage={storyFlows}
-                      frontierFlowIds={frontierFlowIds}
-                      stories={state.document.stories}
-                      journeys={journeys}
-                      contextLabels={contextLabels}
-                      contextKinds={contextKinds}
-                      structuralFlows={structuralFlows}
-                      activeJourneyActs={
-                        story.projection?.journey
-                          ? story.projection.acts
-                          : undefined
-                      }
-                      activeActKey={story.activeAct?.actKey}
-                      reviewScenes={
-                        story.projection?.flowId === selectedFlowId
-                          ? story.projection.scenes
-                          : undefined
-                      }
-                      hardening={modeling.hardening.active}
-                      onVariation={
-                        selectedFlowId &&
-                        story.projection?.source === 'authored'
-                          ? () => openReview('variation', selectedFlowId)
-                          : undefined
-                      }
-                      flow={navigation.flowHighlight}
-                      selectedStoryId={selectedFlowId}
-                      activeStep={surfaces.activeFlowStep}
-                      onSelectFlow={playback.selectFlow}
-                      canPlay={playback.controls.canPlay && !story.isPlaying}
-                      onPlay={playback.togglePlayback}
-                      onSelectStep={playback.chooseStep}
-                      onPreviewStep={surfaces.setPreviewFlowStep}
-                    />
-                  </ResizablePanel>
-                  <ResizableHandle withHandle aria-label="调整业务流面板宽度" />
-                </>
-              )}
               <ResizablePanel id="center-stage" order={2} minSize={35}>
                 <div className="relative h-full min-h-0">
                   <AgentSessionProvider
@@ -500,7 +520,7 @@ const EditorWorkspace = ({
                 </div>
               </ResizablePanel>
 
-              {domain && layout.isFlowsDrawerOpen && (
+              {domain && layout.sidebarOpen && (
                 <>
                   <ResizableHandle
                     withHandle

@@ -25,7 +25,10 @@ interface ShortcutHandlers {
   toggleRightRail?: () => void;
   /** Slides the problems panel in or out (Alt+X). */
   toggleProblems?: () => void;
-  toggleCanvasLens?: () => void;
+  showEngineering?: () => void;
+  toggleSidebar?: () => void;
+  toggleLedger?: () => void;
+  returnToGraph?: () => void;
   /** Explicit decisions for the pending review. */
 }
 
@@ -102,7 +105,7 @@ export const useEditorShortcuts = (handlers: ShortcutHandlers): void => {
         !event.altKey &&
         !typing &&
         !dialog &&
-        handlers.toggleCanvasLens &&
+        handlers.showEngineering &&
         !(
           event.target instanceof Element &&
           event.target.closest('.cm-editor, [contenteditable]')
@@ -110,7 +113,7 @@ export const useEditorShortcuts = (handlers: ShortcutHandlers): void => {
       ) {
         if (event.repeat) return;
         event.preventDefault();
-        handlers.toggleCanvasLens();
+        handlers.showEngineering();
         return;
       }
 
@@ -128,23 +131,41 @@ export const useEditorShortcuts = (handlers: ShortcutHandlers): void => {
 
       // Alt chords stay off a text field: a modeler typing a CEL expression
       // wants the character, not the panel behind it.
-      if (event.altKey && !typing) {
+      if (event.altKey && !mod && !event.shiftKey && !typing && !dialog) {
         const altAction =
           event.code === 'KeyD'
             ? handlers.openDelivery
             : event.code === 'KeyX'
               ? handlers.toggleProblems
-              : undefined;
+              : event.code === 'Digit1'
+                ? handlers.returnToGraph
+                : undefined;
 
         if (altAction !== undefined) {
           event.preventDefault();
-          altAction();
+          if (!event.repeat) altAction();
           return;
         }
       }
 
       // Layout keys belong to the workspace, but a text field may want them for
       // its own formatting, so they only fire outside an input.
+      if (mod && !event.shiftKey && !event.altKey && !typing && !dialog) {
+        const action =
+          key === '1'
+            ? handlers.toggleLedger
+            : key === '2'
+              ? handlers.toggleProblems
+              : key === '3'
+                ? handlers.toggleSidebar
+                : undefined;
+        if (action) {
+          event.preventDefault();
+          if (!event.repeat) action();
+          return;
+        }
+      }
+
       if (mod && !typing) {
         // `Mod+\` is the chord the inspector's own fold prints.
         const toggle =

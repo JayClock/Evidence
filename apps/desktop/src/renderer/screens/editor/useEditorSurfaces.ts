@@ -133,27 +133,22 @@ export const useEditorSurfaces = (
   useLayoutEffect(() => {
     if (!ledgerActive && selectedFlowId) expandRightRail();
   }, [selectedFlowId, ledgerActive, expandRightRail]);
-  const layout = useWorkspaceLayoutState(
-    mode.toggleLedger,
-    ledgerActive ? showEngineering : undefined,
-  );
+  const layout = useWorkspaceLayoutState();
   const [storyViewMode, setStoryViewMode] = useState<'script' | 'playback'>(
     'script',
   );
   const enterStoryReview = useCallback(
-    (flowId: string) => {
+    (flowId: string, step: number | null = null) => {
       showReview();
       setDomainFocus(null);
       setStoryViewMode('script');
       setSelectedScope(null);
-      selectFlow(flowId);
+      selectFlow(flowId, step);
       expandRightRail();
     },
     [showReview, selectFlow, expandRightRail],
   );
-  const flowsVisible =
-    workbenchMode !== 'delivery' && !ledgerActive && layout.isFlowsDrawerOpen;
-  useLayoutEffect(() => setPreviewFlowStep(null), [flowsVisible]);
+  useLayoutEffect(() => setPreviewFlowStep(null), [layout.sidebarOpen]);
   return {
     ...mode,
     viewMode,
@@ -196,7 +191,6 @@ export const useEditorSurfaces = (
     expandRightRail,
     toggleRightRail,
     layout,
-    flowsVisible,
   };
 };
 

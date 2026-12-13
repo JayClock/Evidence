@@ -1,99 +1,23 @@
 import { act, renderHook } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
-
+import { describe, expect, it } from 'vitest';
 import { useWorkspaceLayoutState } from './useWorkspaceLayoutState';
 
-const setup = (toggleLedger = vi.fn()) =>
-  renderHook(() => useWorkspaceLayoutState(toggleLedger));
-
-const press = (init: KeyboardEventInit) => {
-  act(() => {
-    window.dispatchEvent(
-      new KeyboardEvent('keydown', { ...init, bubbles: true }),
-    );
-  });
-};
-
 describe('useWorkspaceLayoutState', () => {
-  it('starts with no drawer or overlay open', () => {
-    const { result } = setup();
-
-    expect(result.current.isFlowsDrawerOpen).toBe(false);
+  it('keeps sidebar disclosure independent of engineering diagnostics', () => {
+    const { result } = renderHook(useWorkspaceLayoutState);
+    expect(result.current.sidebarOpen).toBe(true);
     expect(result.current.isProblemsPanelOpen).toBe(false);
-  });
 
-  it('toggles the ledger with Mod+1 without opening a drawer', () => {
-    const toggleLedger = vi.fn();
-    const { result } = setup(toggleLedger);
-
-    press({ key: '1', metaKey: true });
-    press({ key: '1', metaKey: true });
-
-    expect(toggleLedger).toHaveBeenCalledTimes(2);
-    expect(result.current.isFlowsDrawerOpen).toBe(false);
-    expect(result.current.isProblemsPanelOpen).toBe(false);
-  });
-
-  it('puts the diagnostics list under the canvas, not in a drawer', () => {
-    const { result } = setup();
-
-    press({ key: '2', metaKey: true });
-
-    expect(result.current.isProblemsPanelOpen).toBe(true);
-
-    press({ key: '2', metaKey: true });
-    expect(result.current.isProblemsPanelOpen).toBe(false);
-  });
-
-  it('toggles the flow drawer with Mod+3 and leaves it unchanged with Mod+4', () => {
-    const { result } = setup();
-
-    press({ key: '3', metaKey: true });
-    expect(result.current.isFlowsDrawerOpen).toBe(true);
-    press({ key: '4', metaKey: true });
-    expect(result.current.isFlowsDrawerOpen).toBe(true);
-
-    press({ key: '3', ctrlKey: true });
-    expect(result.current.isFlowsDrawerOpen).toBe(false);
-    press({ key: '4', ctrlKey: true });
-    expect(result.current.isFlowsDrawerOpen).toBe(false);
-
-    act(() => result.current.openFlowsDrawer());
-    expect(result.current.isFlowsDrawerOpen).toBe(true);
-  });
-
-  it('opens the problems panel on the finding it was asked for', () => {
-    const { result } = setup();
-
+    act(() => result.current.toggleSidebar());
     act(() => result.current.openProblemsWithIssue('check_fm:1'));
-
+    expect(result.current.sidebarOpen).toBe(false);
     expect(result.current.isProblemsPanelOpen).toBe(true);
     expect(result.current.activeIssueId).toBe('check_fm:1');
 
+    act(() => result.current.openSidebar());
     act(() => result.current.closeProblemsPanel());
-
+    expect(result.current.sidebarOpen).toBe(true);
     expect(result.current.isProblemsPanelOpen).toBe(false);
     expect(result.current.activeIssueId).toBeNull();
-  });
-
-  it('leaves the digits to a text field', () => {
-    const toggleLedger = vi.fn();
-    const { result } = setup(toggleLedger);
-    const input = document.createElement('input');
-    document.body.append(input);
-
-    act(() => {
-      input.dispatchEvent(
-        new KeyboardEvent('keydown', {
-          key: '1',
-          metaKey: true,
-          bubbles: true,
-        }),
-      );
-    });
-
-    expect(result.current.isFlowsDrawerOpen).toBe(false);
-    expect(toggleLedger).not.toHaveBeenCalled();
-    act(() => input.remove());
   });
 });

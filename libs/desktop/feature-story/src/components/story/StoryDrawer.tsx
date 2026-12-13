@@ -80,16 +80,20 @@ interface StoryDrawerProps {
   onOpenVariation?: (id: string) => void;
   renderHardening?: (scenes: readonly StoryScene[]) => ReactNode;
   checkpointControl?: ReactNode;
-  reviewJump?: {
-    target: 'assumption' | 'variation';
-    nonce: number;
-    flowId: string;
-  };
+  reviewJump?: StoryReviewJump;
   onReview?: (focus: StoryReviewFocus) => Promise<boolean>;
   busy?: boolean;
   engineering?: boolean;
   onGapSlot?: (slot: FlowGapSlot) => void;
   onRehearsalPrefix?: (scope: RehearsalScope) => void;
+}
+
+export interface StoryReviewJump {
+  target: 'assumption' | 'variation' | 'step';
+  nonce: number;
+  flowId: string;
+  sequence?: number;
+  assumptionId?: string;
 }
 
 export const StoryDrawer = ({
@@ -200,13 +204,29 @@ export const StoryDrawer = ({
       if (mode === undefined) setLocalMode('script');
       return;
     }
-    consumedReviewJump.current = reviewJump.nonce;
     const frame = requestAnimationFrame(() => {
-      scrollRoot.current
-        ?.querySelector<HTMLElement>(
-          '[data-assumption-card][data-pending="true"]',
-        )
-        ?.scrollIntoView?.({ block: 'nearest' });
+      const root = scrollRoot.current;
+      const scene =
+        reviewJump.sequence === undefined
+          ? undefined
+          : root?.querySelector<HTMLElement>(
+              `[data-story-step="${reviewJump.sequence}"]`,
+            );
+      const assumption = reviewJump.assumptionId
+        ? Array.from(
+            root?.querySelectorAll<HTMLElement>('[data-assumption-id]') ?? [],
+          ).find(
+            (card) => card.dataset.assumptionId === reviewJump.assumptionId,
+          )
+        : (scene ?? root)?.querySelector<HTMLElement>(
+            '[data-assumption-card][data-pending="true"]',
+          );
+      const target =
+        reviewJump.target === 'assumption' ? (assumption ?? scene) : scene;
+      if (target) {
+        consumedReviewJump.current = reviewJump.nonce;
+        target.scrollIntoView?.({ block: 'nearest' });
+      }
     });
     return () => cancelAnimationFrame(frame);
   }, [
@@ -218,6 +238,7 @@ export const StoryDrawer = ({
     onModeChange,
     reviewTab,
     scriptMode,
+    projection,
   ]);
   useEffect(() => {
     if (collapsed || !playback.ready || scriptMode) return;
