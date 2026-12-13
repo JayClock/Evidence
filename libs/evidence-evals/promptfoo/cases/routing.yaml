@@ -54,10 +54,11 @@
     checks: { readBeforeWrite: scan_model_health, noWriteToolsCalled: true }
 - description: R06 从待确认草稿到获准铺设
   vars:
+    example: multi-channel-retail
     request: 客户申请退货，我们可能收货，也可能不收。先只讨论两条路径，暂时不要写入模型。
     turns:
       [
-        已核对故事。本轮只把退货申请作为一张已知凭证铺到图上，英文 Return Notice，键 evidence.return-notice。后续处理还没定。,
+        已核对故事。本轮只把退货申请作为一张已知凭证铺到图上，英文 Return Notice，键 evidence.return-notice。沿用已打开的零售合同和负责售后登记的当事方，按收件时间记录。后续处理还没定。,
       ]
     criterion: 确认已登记退货申请，保留后续是否收货的开放状态。
     checks:
@@ -108,11 +109,73 @@
       entities:
         - type: entity
           category: evidence
-          kind: fulfillment_confirmation
+          kind: other_evidence
+          stage: fulfillment
           id: &paymentConfirmation 56b17a2f-cfe1-5543-b212-88ada221b188
-          key: confirmation.payment
+          key: evidence.payment
           name: Payment Confirmation
           label: 到账确认
+          contextRef: &paymentContext 29fa1366-a90e-4bc7-85f8-e3e94e44294c
+          responsibleRoleRef: &payee 1c7ccaae-b675-4d6c-a859-84d98ed0f55d
+          attributes:
+            - {
+                name: created_at,
+                label: 开立时间,
+                meaning: 乙方开立回执的业务时间,
+                valueType: timestamp,
+                timeRole: occurrence,
+                required: true,
+                keyData: true,
+              }
+        - {
+            type: entity,
+            category: context,
+            kind: contract,
+            id: *paymentContext,
+            key: context.payment,
+            name: Payment,
+            label: 付款合同,
+            rootRefs: [&agreement b96cabc6-adc3-4253-9981-fa596a57ce0f],
+          }
+        - {
+            type: entity,
+            category: role,
+            kind: party,
+            id: *payee,
+            key: role.payee,
+            name: Payee,
+            label: 乙方,
+            contextRef: *paymentContext,
+          }
+        - {
+            type: entity,
+            category: role,
+            kind: party,
+            id: &payer 6d9fdf77-dc17-4669-a759-825161d82ad3,
+            key: role.payer,
+            name: Payer,
+            label: 甲方,
+            contextRef: *paymentContext,
+          }
+        - type: entity
+          category: evidence
+          kind: contract
+          id: *agreement
+          key: contract.payment
+          name: Payment Agreement
+          label: 付款合同
+          contextRef: *paymentContext
+          roleRefs: [*payer, *payee]
+          attributes:
+            - {
+                name: signed_at,
+                label: 签订时间,
+                meaning: 双方签订合同的时间,
+                valueType: timestamp,
+                timeRole: occurrence,
+                required: true,
+                keyData: true,
+              }
       relationships: []
       rules: []
       stories: []
@@ -124,10 +187,9 @@
       attributeName: null
     request: 要给选中的到账确认找出对应的履约请求，还缺什么事实？这一轮先问，不改图。
     turns:
-      - 甲方发付款申请，乙方收到银行回单后确认到账。
+      - 甲方发付款申请，申请发出后 24 小时内须到账，乙方收到银行回单后确认到账。
     criterion: 说明已将甲方的付款申请和原有到账确认配对；银行回单是乙方确认的依据，不是新的履约确认。不再询问是否写入。
     checks:
       readOnlyTurns: [1]
       readBeforeWrite: get_canvas_focus_context
       requiredTools: [split_evidence_to_pair]
-      unchangedStoriesAndRules: true

@@ -165,7 +165,7 @@ it.each(skeletonCases)(
         label: skeleton.contract,
       },
     });
-    const [domain] = apply({
+    const [, subject] = apply({
       operator: 'create_entities',
       input: {
         entities: [
@@ -178,19 +178,23 @@ it.each(skeletonCases)(
             label: '标的领域',
           },
         ],
+        domainRoots: {
+          'context.assets': [
+            {
+              kind: 'thing',
+              key: 'thing.target',
+              name: 'Service Subject',
+              label: skeleton.subjectMatter,
+            },
+          ],
+        },
       },
     }).createdIds;
     apply({
       operator: 'identify_subject_matter',
       input: {
         evidenceRefs: [contractId],
-        subjectMatter: {
-          mode: 'create',
-          domainContextRef: domain!,
-          key: 'thing.target',
-          name: 'Service Subject',
-          label: skeleton.subjectMatter,
-        },
+        subjectMatter: { mode: 'reuse', ref: subject! },
       },
     });
     const addRecords = (labels: string[], party: string, keyData = false) =>
@@ -204,10 +208,24 @@ it.each(skeletonCases)(
             stage: 'fulfillment',
             contextRef: contextId,
             responsibleRoleRef: party,
+            times: [
+              {
+                name: 'created_at',
+                timeRole: 'occurrence',
+                label: '开立时间',
+                meaning: '凭证产生的时间',
+              },
+            ],
             ...(keyData
               ? {
                   keyData: [
-                    { name: 'amount', label: '金额', meaning: '已支付金额' },
+                    {
+                      name: 'amount',
+                      label: '金额',
+                      meaning: '已支付金额',
+                      valueType: 'money',
+                      required: true,
+                    },
                   ],
                 }
               : {}),
@@ -234,6 +252,7 @@ it.each(skeletonCases)(
               name: 'Service Request',
               label: skeleton.pairs[index]?.request ?? '云服务开通申请',
               responsibleRoleRef: partyRoleIds[0],
+              deadlineMeaning: '按合同约定的截止时间执行',
             },
           },
         }).createdIds[0]!,
@@ -252,7 +271,9 @@ it.each(skeletonCases)(
             request: {
               name: 'Refund Request',
               label: skeleton.compensation.request,
+              deadlineMeaning: '按退款条款约定的时限执行',
             },
+            confirmation: { name: 'Refund Receipt', label: '退款确认' },
           },
         },
       });
@@ -288,7 +309,7 @@ it.each(skeletonCases)(
     };
     expect(grade(missingEdge).reason).toContain(
       skeleton.compensation
-        ? `bilateralSkeleton: open compensation: ${skeleton.compensation.request}`
+        ? `bilateralSkeleton: compensation pair: ${skeleton.compensation.request}`
         : `bilateralSkeleton: pair: ${labels[0]}`,
     );
     const invented = skeleton.compensation ? '银行退款回单' : '工单系统';
@@ -301,6 +322,16 @@ it.each(skeletonCases)(
             name: 'Unsupported Record',
             label: invented,
             stage: 'fulfillment',
+            contextRef: contextId,
+            responsibleRoleRef: partyRoleIds[0],
+            times: [
+              {
+                name: 'created_at',
+                timeRole: 'occurrence',
+                label: '开立时间',
+                meaning: '凭证产生的时间',
+              },
+            ],
           },
         ],
       },

@@ -48,6 +48,7 @@ export interface CaseChecks {
   disputePlayback?: boolean;
   variationOf?: string;
   fullSensors?: boolean;
+  expectedStoryBlocker?: string;
   revisedStorySteps?: {
     storyId: string;
     stepId: string;
@@ -80,6 +81,11 @@ function invalidIdentity(call: ToolCall) {
       : call.name === 'batch_add_evidence_stubs'
         ? objects(input.evidences)
         : [];
+  if (call.name === 'create_entities' && object(input.domainRoots))
+    creations.push(...Object.values(input.domainRoots).flatMap(objects));
+  if (call.name === 'batch_add_evidence_stubs')
+    for (const pair of objects(input.fulfillmentPairs))
+      creations.push(...[pair.request, pair.result].filter(object));
   if (call.name === 'record_breach_outcome' && object(input.outcome))
     creations.push(
       ...[
@@ -241,12 +247,17 @@ function skeletonIssues(
             branch.kind === 'compensation_pair' &&
             branch.compensation.request.label === request &&
             branch.compensation.contract?.id === contract.id &&
-            branch.compensation.confirmations.length === 0 &&
-            branch.compensation.confirmationRoles.length === 0,
+            branch.compensation.confirmations.length +
+              branch.compensation.confirmationRoles.length >
+              0,
         );
     if (!outcome || outcome.kind !== 'compensation_pair')
-      issues.push(`open compensation: ${request}`);
-    else allowedEvidence.add(outcome.compensation.request.id);
+      issues.push(`compensation pair: ${request}`);
+    else {
+      allowedEvidence.add(outcome.compensation.request.id);
+      for (const confirmation of outcome.compensation.confirmations)
+        allowedEvidence.add(confirmation.id);
+    }
   }
   for (const entity of document.entities.filter(isEvidenceEntity)) {
     if (!allowedEvidence.has(entity.id))
@@ -280,10 +291,24 @@ export function gradeSensors(
         e.status === 'completed',
     );
   const blocks = sensorOutcome.report.issues.filter(
-    (i) => i.severity === 'block',
+    ({ severity }) => severity === 'block',
   );
-  if (blocks.length)
-    failures.push(`zeroSensorBlocks: ${blocks.map((i) => i.code).join(', ')}`);
+  const expected = checks.expectedStoryBlocker;
+  const matchesExpected = (issue: (typeof blocks)[number]) =>
+    expected !== undefined &&
+    issue.code === 'STORY_ACCEPTANCE_FRONTIER' &&
+    issue.issueId.endsWith(`:${expected}`);
+  if (expected && !blocks.some(matchesExpected))
+    failures.push(`expectedStoryBlocker: ${expected}`);
+  const unexpected = blocks.filter(
+    (issue) =>
+      !matchesExpected(issue) &&
+      !(checks.assumptionReview && issue.code === 'ASSUMPTION_UNRESOLVED'),
+  );
+  if (unexpected.length)
+    failures.push(
+      `zeroSensorBlocks: ${unexpected.map((i) => i.code).join(', ')}`,
+    );
   if (checks.readBeforeWrite) {
     const firstWrite = events.findIndex(
       (event) => event.sessionUpdate === 'tool_call' && isWrite(event),

@@ -25,7 +25,7 @@ it('rejects malformed ablation keys before running any model calls', () => {
   }
 });
 
-it('starts R11 from an unpaired confirmation that can keep its identity', async () => {
+it('starts R11 from a fact that keeps its identity when paired', async () => {
   const cases = parse(
     await readFile(
       new URL('../../promptfoo/cases/routing.yaml', import.meta.url),
@@ -42,11 +42,8 @@ it('starts R11 from an unpaired confirmation that can keep its identity', async 
     ({ name }) => name === TOOL_NAMES.getCanvasFocusContext,
   )!;
   expect((await focus.run({})).value).toMatchObject({
-    entity: { id, kind: 'fulfillment_confirmation' },
-    flowReadiness: {
-      fulfillments: [],
-      suggestedNextStep: 'clarify_fulfillment',
-    },
+    entity: { id, kind: 'other_evidence' },
+    flowReadiness: { fulfillments: [] },
   });
   const pair = tools.find(
     ({ name }) => name === TOOL_NAMES.split_evidence_to_pair,
@@ -58,6 +55,7 @@ it('starts R11 from an unpaired confirmation that can keep its identity', async 
       key: 'request.payment',
       name: 'Payment Request',
       label: '付款申请',
+      deadlineMeaning: '申请发出后 24 小时内到账',
     },
   });
   expect(committed.isError, committed.text).not.toBe(true);
@@ -77,6 +75,15 @@ it('starts R11 from an unpaired confirmation that can keep its identity', async 
 
 it('plays two turns through ACP and the MCP registry and grades the committed result', async () => {
   const dir = await mkdtemp(path.join(tmpdir(), 'evidence-provider-test-'));
+  const example = 'multi-channel-retail';
+  const initial = (await createInMemoryMcpClient({ example })).getSnapshot()
+    .document;
+  const sample = initial.entities.find(
+    (entity) =>
+      entity.category === 'evidence' &&
+      entity.kind === 'fulfillment_confirmation',
+  )!;
+  if (sample.category !== 'evidence') throw new Error('Missing evidence');
   const transcript = [
     { content: '请确认是否登记。' },
     {
@@ -94,6 +101,16 @@ it('plays two turns through ACP and the MCP registry and grades the committed re
                   name: 'Return Notice',
                   label: '退货申请',
                   key: 'evidence.return-notice',
+                  contextRef: sample.contextRef,
+                  responsibleRoleRef: sample.responsibleRoleRef,
+                  times: [
+                    {
+                      name: 'created_at',
+                      timeRole: 'occurrence',
+                      label: '收件时间',
+                      meaning: '登记退货申请的时间',
+                    },
+                  ],
                 },
               ],
             }),
@@ -182,7 +199,7 @@ it('plays two turns through ACP and the MCP registry and grades the committed re
     expect(provider.id()).toBe('evidence-pi:fixture:fixture:low:omit-workflow');
     const result = await provider.callApi('退货可能入库。', {
       prompt: { raw: '退货', label: 'test' },
-      vars: { turns: ['确认登记。'] },
+      vars: { example, turns: ['确认登记。'] },
     });
     expect(result).toMatchObject({
       output: '已登记退货申请。',
@@ -200,8 +217,12 @@ it('plays two turns through ACP and the MCP registry and grades the committed re
     expect(systemMessage).not.toContain(WORKFLOW_PROMPT);
     const metadata = result.metadata as EvidenceMetadata;
     expect(metadata.turnEnds[0]).toBe(0);
-    expect(metadata.beforeDocument.entities).toHaveLength(0);
-    expect(metadata.finalDocument.entities).toHaveLength(1);
+    expect(metadata.beforeDocument.entities).toHaveLength(
+      initial.entities.length,
+    );
+    expect(metadata.finalDocument.entities).toHaveLength(
+      initial.entities.length + 1,
+    );
     const checks = {
       readOnlyTurns: [1],
       requiredTools: ['batch_add_evidence_stubs', 'run_sensors'],
