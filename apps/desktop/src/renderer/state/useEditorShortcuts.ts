@@ -6,6 +6,7 @@ interface ShortcutHandlers {
   /** Opens commands and business-object search (Mod+K). */
   openCommandPalette?: () => void;
   focusComposer?: () => void;
+  toggleConversation?: () => void;
   closeCanvasAi?: () => void;
   /** Re-runs the AST gate and the sensors. */
   rerunSensors?: () => void;
@@ -21,8 +22,8 @@ interface ShortcutHandlers {
   zoomToSelection?: () => void;
   /** Backs out of flow inspection or playback on Escape. */
   escapeFlow?: () => void;
-  /** Collapses the inspector rail (Mod+I / Mod+\). */
-  toggleRightRail?: () => void;
+  /** Toggles the companion canvas (Mod+I / Mod+\). */
+  toggleCompanionCanvas?: () => void;
   /** Slides the problems panel in or out (Alt+X). */
   toggleProblems?: () => void;
   showEngineering?: () => void;
@@ -85,6 +86,18 @@ export const useEditorShortcuts = (handlers: ShortcutHandlers): void => {
       ) {
         event.preventDefault();
         if (!event.repeat) handlers.focusComposer();
+        return;
+      }
+      if (
+        mod &&
+        !event.altKey &&
+        !event.shiftKey &&
+        key === 'l' &&
+        !dialog &&
+        handlers.toggleConversation
+      ) {
+        event.preventDefault();
+        if (!event.repeat) handlers.toggleConversation();
         return;
       }
       if (mod && !event.altKey && key === 'k' && dialog === null) {
@@ -170,7 +183,7 @@ export const useEditorShortcuts = (handlers: ShortcutHandlers): void => {
         // `Mod+\` is the chord the inspector's own fold prints.
         const toggle =
           key === 'i' || event.key === '\\'
-            ? handlers.toggleRightRail
+            ? handlers.toggleCompanionCanvas
             : undefined;
 
         if (toggle !== undefined) {

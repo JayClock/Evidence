@@ -28,19 +28,15 @@ import {
   DeliveryHub,
   useDeliveryHub,
 } from '@evidence/desktop-feature-delivery';
-import {
-  Button,
-  ResizableHandle,
-  ResizablePanel,
-  ResizablePanelGroup,
-  Toaster,
-} from '@evidence/desktop-ui-kit';
+import { Button, Toaster } from '@evidence/desktop-ui-kit';
 import { useMcpBridge } from '../state/useMcpBridge';
 import { useAiConfiguration } from '../state/AiConfiguration';
 import { AgentSessionProvider } from '../state/AgentSessionState';
 import { useEditorSession } from '../state/useEditorSession';
 import { EditorCanvasStage } from './editor/EditorCanvasStage';
-import { EditorDetailsRail } from './editor/EditorDetailsRail';
+import { EngineeringInspectorRail } from './editor/EngineeringInspectorRail';
+import { StoryReviewStage } from './editor/StoryReviewStage';
+import { InlineAiCommandBar } from './editor/InlineAiCommandBar';
 import { EditorHeader, EngineeringToolbar } from './editor/EditorHeader';
 import { ProjectLoader } from './editor/ProjectLoader';
 import { useCanvasNavigation } from './editor/useCanvasNavigation';
@@ -96,8 +92,8 @@ const EditorWorkspace = ({
     showReview,
     showEngineering,
     showDelivery,
-    rightRail,
-    setRightRailCollapsed,
+    companionCanvasOpen,
+    toggleCompanionCanvas,
     workspaceRef,
     layout,
   } = surfaces;
@@ -234,8 +230,8 @@ const EditorWorkspace = ({
     domainStories.find((item) => item.id === domain?.storyId) ??
     domainStories[0];
   useLayoutEffect(() => {
-    if (domain) story.pause();
-  }, [domain, story.pause]);
+    if (domain || isDeliveryOpen) story.pause();
+  }, [domain, isDeliveryOpen, story.pause]);
   const flowId = domain
     ? lifecycle?.id
     : storyFlows?.find(({ storyId }) => storyId === selectedFlowId)?.storyId;
@@ -276,8 +272,7 @@ const EditorWorkspace = ({
     !!lifecycle ||
     storyReadiness === undefined ||
     (activeReadiness?.compiledPrefixLength ?? 0) > 0;
-  const chainEnabled =
-    engineering && !delivery.stale && !ledgerActive && !isDeliveryOpen;
+  const chainEnabled = engineering && !delivery.stale;
   const chainRequest = useMemo(
     () =>
       flowId && hasExecutablePrefix
@@ -336,7 +331,7 @@ const EditorWorkspace = ({
         reportLoading={sensors.loading}
         reportError={sensors.error}
         activeIssueId={layout.activeIssueId}
-        docked={ledgerActive}
+        docked
         canFocusIssue={(issue) => resolveIssueTarget(issue) !== null}
         onFocusIssue={(issue) => {
           layout.openProblemsWithIssue(issue.issueId);
@@ -369,7 +364,7 @@ const EditorWorkspace = ({
             ({ entityId, origin }) => entityId === id && origin === 'local',
           );
         if (step) playback.chooseStep(step.sequence);
-        focusNode(id, false, !step);
+        focusNode(id);
       }}
     >
       <div
@@ -464,28 +459,69 @@ const EditorWorkspace = ({
                 entityLedger={entityLedger}
               />
             )}
-            {ledgerActive ? (
-              <div className="relative h-full min-h-0 w-full min-w-0">
-                <DomainLedgerTable
-                  ledger={entityLedger}
-                  selectedNodeId={primaryNodeIdOf(state.selection)}
-                  onRevealOnGraph={revealOnGraph}
-                />
-                {problemsPanel}
-              </div>
-            ) : null}
-            {/* Keep the panel sizes and collapse state when the ledger takes over. */}
-            <ResizablePanelGroup
-              direction="horizontal"
-              autoSaveId="evidence-studio-horizontal-v3"
-              style={ledgerActive ? { display: 'none' } : undefined}
+            <div
+              className={
+                engineering
+                  ? 'grid min-h-0 flex-1 grid-cols-[minmax(0,62fr)_minmax(0,38fr)] grid-rows-[minmax(0,1fr)_auto]'
+                  : `grid min-h-0 flex-1 grid-rows-[minmax(0,1fr)_auto] ${companionCanvasOpen ? 'grid-cols-[minmax(0,56fr)_minmax(0,44fr)]' : 'grid-cols-1'}`
+              }
             >
-              <ResizablePanel id="center-stage" order={2} minSize={35}>
-                <div className="relative h-full min-h-0">
-                  <AgentSessionProvider
-                    rootPath={project.rootPath}
-                    running={modeling.agent.running}
-                  >
+              <div
+                className="col-start-1 row-start-1 min-h-0 min-w-0"
+                hidden={engineering}
+              >
+                <StoryReviewStage
+                  state={state}
+                  surfaces={surfaces}
+                  modeling={modeling}
+                  story={story}
+                  reviewJump={reviewJump}
+                  revealOnGraph={revealOnGraph}
+                  onOpenPrerequisite={(storyId, stepId) => {
+                    const step = playback.localFlows
+                      .find(({ flowId }) => flowId === storyId)
+                      ?.steps.find(
+                        (candidate) =>
+                          candidate.origin === 'local' &&
+                          candidate.stepId === stepId,
+                      );
+                    if (step)
+                      playback.navigateStory(
+                        storyId,
+                        step.sequence,
+                        '前置事实',
+                      );
+                  }}
+                  headerAction={
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="xs"
+                      onClick={toggleCompanionCanvas}
+                      aria-controls="workbench-canvas"
+                      aria-expanded={companionCanvasOpen}
+                    >
+                      {companionCanvasOpen ? '隐藏伴随画布' : '显示伴随画布'}
+                    </Button>
+                  }
+                />
+              </div>
+              <div
+                id="workbench-canvas"
+                className={
+                  engineering
+                    ? 'col-start-1 row-start-1 min-h-0 min-w-0'
+                    : 'col-start-2 row-span-2 row-start-1 min-h-0 min-w-0 border-l border-border'
+                }
+                hidden={ledgerActive || (!engineering && !companionCanvasOpen)}
+              >
+                <div className="flex h-full min-h-0 flex-col">
+                  {!engineering && (
+                    <div className="shrink-0 border-b border-border bg-surface px-3 py-2 text-xs font-medium">
+                      业务脊梁伴随图
+                    </div>
+                  )}
+                  <div className="min-h-0 flex-1">
                     <EditorCanvasStage
                       domainFocus={
                         domain && (
@@ -495,18 +531,13 @@ const EditorWorkspace = ({
                             selection={primaryNodeIdOf(state.selection)}
                             routes={delivery.analysis?.candidateRoutes}
                             onExit={surfaces.exitDomain}
-                            onSelect={(id) => {
-                              state.session.select(id);
-                              surfaces.expandRightRail();
-                            }}
+                            onSelect={state.session.select}
                             onDelivery={showDelivery}
                             engineering={engineering}
                             onToggleLens={surfaces.toggleCanvasLens}
                           />
                         )
                       }
-                      initialPrompt={initialPrompt}
-                      startAiDraft={startAiDraft}
                       state={state}
                       surfaces={surfaces}
                       navigation={navigation}
@@ -514,106 +545,120 @@ const EditorWorkspace = ({
                       playback={playback}
                       diagnostics={diagnostics}
                       quickMutate={quickMutate}
-                      problemsPanel={problemsPanel}
                     />
-                  </AgentSessionProvider>
+                  </div>
+                  {domain && (
+                    <div className="max-h-[35%] shrink-0 overflow-auto border-t border-border">
+                      <DomainStoryDrawer
+                        stories={domainStories}
+                        activeId={lifecycle?.id}
+                        select={(storyId, entityId, stepRef) => {
+                          surfaces.setDomainFocus({
+                            ...domain,
+                            storyId,
+                            stepRef,
+                          });
+                          state.session.select(entityId);
+                        }}
+                        label={(id) => state.graph.getEntity(id)?.label ?? id}
+                      />
+                    </div>
+                  )}
                 </div>
-              </ResizablePanel>
-
-              {domain && layout.sidebarOpen && (
-                <>
-                  <ResizableHandle
-                    withHandle
-                    aria-label="调整领域流程面板宽度"
+              </div>
+              {ledgerActive && (
+                <div className="col-start-1 row-start-1 min-h-0 min-w-0">
+                  <DomainLedgerTable
+                    ledger={entityLedger}
+                    selectedNodeId={primaryNodeIdOf(state.selection)}
+                    onRevealOnGraph={revealOnGraph}
                   />
-                  <ResizablePanel
-                    id="domain-flows"
-                    order={3}
-                    defaultSize={20}
-                    minSize={15}
-                    maxSize={32}
-                  >
-                    <DomainStoryDrawer
-                      stories={domainStories}
-                      activeId={lifecycle?.id}
-                      select={(storyId, entityId, stepRef) => {
-                        surfaces.setDomainFocus({
-                          ...domain,
-                          storyId,
-                          stepRef,
-                        });
-                        state.session.select(entityId);
-                        surfaces.expandRightRail();
-                      }}
-                      label={(id) => state.graph.getEntity(id)?.label ?? id}
-                    />
-                  </ResizablePanel>
-                </>
+                </div>
               )}
-              <ResizableHandle withHandle />
-
-              <ResizablePanel
-                id="right-rail"
-                order={4}
-                defaultSize={30}
-                minSize={18}
-                maxSize={selectedFlowId ? 45 : 40}
-                collapsible
-                collapsedSize={0}
-                onCollapse={() => setRightRailCollapsed(true)}
-                onExpand={() => setRightRailCollapsed(false)}
-                ref={rightRail}
-              >
-                <EditorDetailsRail
-                  analysis={delivery.analysis}
-                  deliveryStale={delivery.stale}
-                  debugFlowId={flowId}
-                  reviewJump={reviewJump}
-                  activeReadiness={activeReadiness}
-                  onChooseDebugFlow={playback.selectFlow}
-                  onNavigateStory={playback.navigateStory}
-                  onOpenPrerequisite={(storyId, stepId) => {
-                    const step = playback.localFlows
-                      .find(({ flowId }) => flowId === storyId)
-                      ?.steps.find(
-                        (step) =>
-                          step.origin === 'local' && step.stepId === stepId,
-                      );
-                    if (step)
-                      playback.navigateStory(
-                        storyId,
-                        step.sequence,
-                        '前置事实',
-                      );
-                  }}
-                  entityToStories={playback.entityToStories}
-                  onGenerateScenario={
-                    modelActionsBlocked
-                      ? undefined
-                      : () => generateScenario(selectedFlowId)
+              {engineering && (
+                <div className="col-start-2 row-span-2 row-start-1 min-h-0 min-w-0 border-l border-border">
+                  <EngineeringInspectorRail
+                    analysis={delivery.analysis}
+                    deliveryStale={delivery.stale}
+                    debugFlowId={flowId}
+                    activeReadiness={activeReadiness}
+                    onChooseDebugFlow={playback.selectFlow}
+                    onNavigateStory={playback.navigateStory}
+                    entityToStories={playback.entityToStories}
+                    onGenerateScenario={
+                      modelActionsBlocked
+                        ? undefined
+                        : () => generateScenario(selectedFlowId)
+                    }
+                    selectionError={delivery.error}
+                    onPlayStory={(storyId) => {
+                      if (storyId) playback.openStory(storyId);
+                      else playback.playCoreStory();
+                    }}
+                    state={state}
+                    surfaces={surfaces}
+                    modeling={modeling}
+                    story={story}
+                    activeWorkObject={
+                      playback.localFlows
+                        .find(({ flowId }) => flowId === selectedFlowId)
+                        ?.steps.find(
+                          ({ sequence }) =>
+                            sequence === surfaces.activeFlowStep,
+                        )?.entityId
+                    }
+                    quickMutate={quickMutate}
+                    revealOnGraph={revealOnGraph}
+                    gateReport={diagnosticsStale ? null : sensors.report}
+                  />
+                </div>
+              )}
+              <div className="col-start-1 row-start-2 min-w-0">
+                <AgentSessionProvider
+                  rootPath={project.rootPath}
+                  running={modeling.agent.running}
+                >
+                  <InlineAiCommandBar
+                    state={state}
+                    surfaces={surfaces}
+                    navigation={navigation}
+                    modeling={modeling}
+                    playback={playback}
+                    quickMutate={quickMutate}
+                    initialPrompt={initialPrompt}
+                    startAiDraft={startAiDraft}
+                  />
+                </AgentSessionProvider>
+              </div>
+            </div>
+            {engineering && (
+              <div className="flex shrink-0 items-center gap-2 border-t border-border bg-surface px-3 text-xs">
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="xs"
+                  aria-expanded={layout.isProblemsPanelOpen}
+                  onClick={layout.toggleProblemsPanel}
+                >
+                  模型合规检查
+                  {!diagnosticsStale && sensors.report
+                    ? ` · ${sensors.report.blockCount + sensors.report.warnCount} 项需关注`
+                    : ''}
+                </Button>
+                <span
+                  className={
+                    state.validation.valid
+                      ? 'text-muted-foreground'
+                      : 'text-destructive'
                   }
-                  selectionError={delivery.error}
-                  onPlayStory={(storyId) => {
-                    if (storyId) playback.openStory(storyId);
-                    else playback.playCoreStory();
-                  }}
-                  state={state}
-                  surfaces={surfaces}
-                  modeling={modeling}
-                  story={story}
-                  activeWorkObject={
-                    playback.localFlows
-                      .find(({ flowId }) => flowId === selectedFlowId)
-                      ?.steps.find(
-                        ({ sequence }) => sequence === surfaces.activeFlowStep,
-                      )?.entityId
-                  }
-                  quickMutate={quickMutate}
-                  revealOnGraph={revealOnGraph}
-                  gateReport={diagnosticsStale ? null : sensors.report}
-                />
-              </ResizablePanel>
-            </ResizablePanelGroup>
+                >
+                  {state.validation.valid
+                    ? '基础检查通过'
+                    : `基础检查发现 ${state.validation.issues.length} 项问题`}
+                </span>
+              </div>
+            )}
+            {problemsPanel}
           </div>
         </div>
 

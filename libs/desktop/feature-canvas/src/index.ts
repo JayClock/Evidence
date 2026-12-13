@@ -1,5 +1,6 @@
 export { DomainFocusCanvas } from './DomainFocusCanvas.js';
 export {
+  CanvasIntentBar,
   canvasFocusLabel,
   canvasSuggestionsFor,
   gapSlotPrompt,
@@ -21,3 +22,4 @@ export {
   useLiveChain,
   chainRunLabel,
 } from './LiveChainContext.js';
+export { CanvasConversationDock } from './CanvasConversationDock.js';

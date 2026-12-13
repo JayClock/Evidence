@@ -145,7 +145,7 @@ interface CanvasViewportProps
   onOpenIssues?: (issues: readonly SensorIssue[]) => void;
   scope?: ContextScope | null;
   scopeGroups?: DomainGraphLayout['contextGroups'];
-  composerSlot: ReactNode;
+  composerSlot?: ReactNode;
   agentBusy?: boolean;
   onStopAgent?: () => void;
   aiSession?: CanvasAiControls;
@@ -1200,41 +1200,43 @@ const CanvasSurface = ({
             shortcuts={!threadOpen && !overlay}
           />
         )}
-        <div
-          className={cn(
-            'mx-auto mt-auto flex min-h-0 w-full max-w-[680px] flex-col gap-2',
-            flowHighlight && 'px-2',
-          )}
-        >
-          {aiSession && (
-            <CanvasConversationDock
-              id={aiPanelId}
-              ref={dockRef}
-              session={aiSession}
-              focusLabel={focus ? canvasFocusLabel(graph, focus) : undefined}
-              whatIf={focus?.kind === 'what_if'}
-              busy={agentBusy}
-              onStop={onStopAgent}
-            />
-          )}
-          <div className="shrink-0">
-            <CanvasIntentBar
-              composerSlot={composerSlot}
-              engineeringLens={viewMode !== 'simplified'}
-              graph={graph}
-              selection={selection}
-              onQuickMutate={onQuickMutate}
-              onViewLedger={onViewLedger}
-              empty={empty}
-              threadOpen={threadOpen}
-              hasMessages={aiSession?.hasMessages}
-              panelId={aiPanelId}
-              onToggleThread={toggleThread}
-              activeWhatIfFocus={activeWhatIfFocus}
-              onDismissWhatIfFocus={onDismissWhatIfFocus}
-            />
+        {composerSlot != null && (
+          <div
+            className={cn(
+              'mx-auto mt-auto flex min-h-0 w-full max-w-[680px] flex-col gap-2',
+              flowHighlight && 'px-2',
+            )}
+          >
+            {aiSession && (
+              <CanvasConversationDock
+                id={aiPanelId}
+                ref={dockRef}
+                session={aiSession}
+                focusLabel={focus ? canvasFocusLabel(graph, focus) : undefined}
+                whatIf={focus?.kind === 'what_if'}
+                busy={agentBusy}
+                onStop={onStopAgent}
+              />
+            )}
+            <div className="shrink-0">
+              <CanvasIntentBar
+                composerSlot={composerSlot}
+                engineeringLens={viewMode !== 'simplified'}
+                graph={graph}
+                selection={selection}
+                onQuickMutate={onQuickMutate}
+                onViewLedger={onViewLedger}
+                empty={empty}
+                threadOpen={threadOpen}
+                hasMessages={aiSession?.hasMessages}
+                panelId={aiPanelId}
+                onToggleThread={toggleThread}
+                activeWhatIfFocus={activeWhatIfFocus}
+                onDismissWhatIfFocus={onDismissWhatIfFocus}
+              />
+            </div>
           </div>
-        </div>
+        )}
       </div>
 
       {!domainFocus && (

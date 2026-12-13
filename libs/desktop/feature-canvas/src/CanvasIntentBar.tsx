@@ -471,6 +471,7 @@ const canvasFocus = { kind: 'canvas' } as const;
 
 export function CanvasIntentBar({
   composerSlot,
+  inline = false,
   empty = false,
   threadOpen = false,
   hasMessages = false,
@@ -481,6 +482,7 @@ export function CanvasIntentBar({
   ...actions
 }: SelectionActionsProps & {
   composerSlot: ReactNode;
+  inline?: boolean;
   empty?: boolean;
   threadOpen?: boolean;
   hasMessages?: boolean;
@@ -505,7 +507,8 @@ export function CanvasIntentBar({
       data-canvas-control=""
       data-evidence-capture-hide=""
       className={cn(
-        'pointer-events-auto rounded-xl border border-border-strong bg-surface shadow-hud',
+        'pointer-events-auto bg-surface',
+        !inline && 'rounded-xl border border-border-strong shadow-hud',
         multiline ? 'p-4' : 'px-3 py-2',
       )}
     >
@@ -559,7 +562,7 @@ export function CanvasIntentBar({
               <CanvasSelectionActions {...actions} />
             )}
           </div>
-          {(hasMessages || threadOpen || activeWhatIfFocus) &&
+          {(inline || hasMessages || threadOpen || activeWhatIfFocus) &&
             onToggleThread && (
               <Button
                 type="button"

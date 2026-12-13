@@ -85,10 +85,10 @@ export const ProblemsPanel = ({
       data-evidence-capture-hide=""
       data-workbench-chrome=""
       className={cn(
-        'absolute z-30 flex h-[200px] max-h-[55%] min-w-0 flex-col overflow-hidden border-border bg-surface shadow-overlay',
+        'flex h-[200px] max-h-[40%] min-w-0 shrink-0 flex-col overflow-hidden border-border bg-surface',
         docked
-          ? 'inset-x-0 bottom-0 border-t'
-          : 'inset-x-5 bottom-4 rounded-lg border',
+          ? 'border-t'
+          : 'absolute inset-x-5 bottom-4 z-30 rounded-lg border shadow-overlay',
       )}
     >
       <header className="flex shrink-0 flex-wrap items-center justify-between gap-x-2 gap-y-1 border-b border-border bg-muted px-3 py-1.5">

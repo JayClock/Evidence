@@ -9,6 +9,7 @@ const standardHeight = `clamp(${minHeight}px, min(22rem, 42vh), ${maxHeight})`;
 
 export function CanvasConversationDock({
   id,
+  inline = false,
   ref,
   session,
   focusLabel,
@@ -17,6 +18,7 @@ export function CanvasConversationDock({
   onStop,
 }: {
   id: string;
+  inline?: boolean;
   ref: RefObject<HTMLElement | null>;
   session: CanvasAiControls;
   focusLabel?: string;
@@ -43,56 +45,65 @@ export function CanvasConversationDock({
       data-canvas-control=""
       data-evidence-capture-hide=""
       hidden={!session.open}
-      style={{
-        height: expanded ? maxHeight : (height ?? standardHeight),
-        maxHeight,
-      }}
+      style={
+        inline
+          ? undefined
+          : {
+              height: expanded ? maxHeight : (height ?? standardHeight),
+              maxHeight,
+            }
+      }
       className={cn(
-        '@container/dock pointer-events-auto min-h-0 flex-col overflow-hidden rounded-xl border border-border bg-surface shadow-hud',
+        '@container/dock pointer-events-auto min-h-0 flex-col overflow-hidden bg-surface',
+        inline
+          ? 'h-64 shrink border-b border-border'
+          : 'rounded-xl border border-border shadow-hud',
         session.open && 'flex',
       )}
     >
-      <button
-        type="button"
-        aria-label="调整对话高度，使用上下方向键"
-        aria-controls={id}
-        className="group flex h-3 w-full shrink-0 cursor-ns-resize touch-none items-center justify-center bg-background select-none focus-visible:outline-ring"
-        onPointerDown={(event) => {
-          if (event.button !== 0 || drag.current || !ref.current) return;
-          drag.current = {
-            id: event.pointerId,
-            top: event.clientY,
-            height: ref.current.getBoundingClientRect().height,
-          };
-          event.currentTarget.setPointerCapture(event.pointerId);
-        }}
-        onPointerMove={(event) => {
-          const start = drag.current;
-          if (start && start.id === event.pointerId)
-            resize(start.height + start.top - event.clientY);
-        }}
-        onLostPointerCapture={() => {
-          drag.current = null;
-        }}
-        onKeyDown={(event) => {
-          if (
-            !ref.current ||
-            (event.key !== 'ArrowUp' && event.key !== 'ArrowDown')
-          )
-            return;
-          event.preventDefault();
-          resize(
-            ref.current.getBoundingClientRect().height +
-              (event.key === 'ArrowUp' ? 24 : -24),
-          );
-        }}
-      >
-        <span
-          aria-hidden
-          className="h-1 w-10 rounded-full bg-border-strong group-hover:bg-primary"
-        />
-      </button>
-      <div className="flex shrink-0 items-center gap-2 border-b border-border bg-background px-3 pb-2">
+      {!inline && (
+        <button
+          type="button"
+          aria-label="调整对话高度，使用上下方向键"
+          aria-controls={id}
+          className="group flex h-3 w-full shrink-0 cursor-ns-resize touch-none items-center justify-center bg-background select-none focus-visible:outline-ring"
+          onPointerDown={(event) => {
+            if (event.button !== 0 || drag.current || !ref.current) return;
+            drag.current = {
+              id: event.pointerId,
+              top: event.clientY,
+              height: ref.current.getBoundingClientRect().height,
+            };
+            event.currentTarget.setPointerCapture(event.pointerId);
+          }}
+          onPointerMove={(event) => {
+            const start = drag.current;
+            if (start && start.id === event.pointerId)
+              resize(start.height + start.top - event.clientY);
+          }}
+          onLostPointerCapture={() => {
+            drag.current = null;
+          }}
+          onKeyDown={(event) => {
+            if (
+              !ref.current ||
+              (event.key !== 'ArrowUp' && event.key !== 'ArrowDown')
+            )
+              return;
+            event.preventDefault();
+            resize(
+              ref.current.getBoundingClientRect().height +
+                (event.key === 'ArrowUp' ? 24 : -24),
+            );
+          }}
+        >
+          <span
+            aria-hidden
+            className="h-1 w-10 rounded-full bg-border-strong group-hover:bg-primary"
+          />
+        </button>
+      )}
+      <div className="flex shrink-0 items-center gap-2 border-b border-border bg-background px-3 py-2">
         <div className="flex min-w-0 flex-1 items-center gap-2">
           <h2 className="flex shrink-0 items-center gap-1.5 text-xs font-semibold whitespace-nowrap">
             <Bot aria-hidden className="size-4 text-primary" />
@@ -131,19 +142,21 @@ export function CanvasConversationDock({
               停止
             </Button>
           )}
-          <Button
-            type="button"
-            variant="ghost"
-            size="xs"
-            title={expanded ? '标准高度' : '展开阅读'}
-            aria-pressed={expanded}
-            onClick={() => setExpanded((value) => !value)}
-          >
-            {expanded ? <Minimize2 aria-hidden /> : <Maximize2 aria-hidden />}
-            <span className="@max-lg/dock:sr-only">
-              {expanded ? '标准高度' : '展开阅读'}
-            </span>
-          </Button>
+          {!inline && (
+            <Button
+              type="button"
+              variant="ghost"
+              size="xs"
+              title={expanded ? '标准高度' : '展开阅读'}
+              aria-pressed={expanded}
+              onClick={() => setExpanded((value) => !value)}
+            >
+              {expanded ? <Minimize2 aria-hidden /> : <Maximize2 aria-hidden />}
+              <span className="@max-lg/dock:sr-only">
+                {expanded ? '标准高度' : '展开阅读'}
+              </span>
+            </Button>
+          )}
           {session.onClear && (
             <Button
               type="button"

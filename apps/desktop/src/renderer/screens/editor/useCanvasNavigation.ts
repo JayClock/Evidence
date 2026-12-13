@@ -52,19 +52,20 @@ export const useCanvasNavigation = (
   currentFlows: readonly FlowScenarioTrace[],
 ) => {
   const {
-    expandRightRail,
+    openCompanionCanvas,
     ledgerActive,
     selectedScope,
     setSelectedScope,
     selectedFlowId,
     selectFlow,
-    setShowStepProperties,
     activeFlowStep,
     selectFlowStep,
     previewFlowStep,
     setPreviewFlowStep,
     setContextCollapsed,
     showEngineering: returnToGraph,
+    workbenchMode,
+    showReview,
   } = surfaces;
   const focusedContractId = useMemo(() => {
     if (
@@ -288,23 +289,21 @@ export const useCanvasNavigation = (
   }, [ledgerActive, state.selection, selectedFlowId]);
 
   const focusNode = useCallback(
-    (nodeId: string, aboveAiDock = false, inspect = true) => {
+    (nodeId: string, aboveAiDock = false) => {
       revealOwners(nodeId);
       if (scope !== null && !scope.nodeIds.has(nodeId)) setSelectedScope(null);
       state.session.select(nodeId);
-      setShowStepProperties(inspect);
-      if (selectedFlowId !== null) expandRightRail();
+      if (workbenchMode === 'review') openCompanionCanvas();
       tokenRef.current += 1;
       setFocusRequest({ nodeId, token: tokenRef.current, aboveAiDock });
     },
     [
       state.session,
       scope,
-      selectedFlowId,
-      expandRightRail,
+      workbenchMode,
+      openCompanionCanvas,
       revealOwners,
       setSelectedScope,
-      setShowStepProperties,
     ],
   );
 
@@ -314,15 +313,15 @@ export const useCanvasNavigation = (
       revealOwners(edgeId);
       if (scope !== null && !scope.edgeIds.has(edgeId)) setSelectedScope(null);
       state.session.selectEdge(edgeId);
-      if (selectedFlowId !== null) expandRightRail();
+      if (workbenchMode === 'review') openCompanionCanvas();
       tokenRef.current += 1;
       setFocusRequest({ nodeId: edgeId, token: tokenRef.current, aboveAiDock });
     },
     [
-      expandRightRail,
+      openCompanionCanvas,
       revealOwners,
       scope,
-      selectedFlowId,
+      workbenchMode,
       setSelectedScope,
       state.graph,
       state.session,
@@ -343,7 +342,7 @@ export const useCanvasNavigation = (
       }
       const session = state.session;
       session.selectNodes(nodeIds);
-      if (selectedFlowId !== null) expandRightRail();
+      if (workbenchMode === 'review') openCompanionCanvas();
       if (scope && outsideScope(session.getSelection(), scope))
         setSelectedScope(null);
       nodeIds.forEach(revealOwners);
@@ -353,8 +352,8 @@ export const useCanvasNavigation = (
     [
       focusEdge,
       focusNode,
-      expandRightRail,
-      selectedFlowId,
+      openCompanionCanvas,
+      workbenchMode,
       state.graph,
       state.session,
       scope,
@@ -399,25 +398,17 @@ export const useCanvasNavigation = (
         if (scope !== null && !scope.nodeIds.has(target.id))
           setSelectedScope(null);
         state.session.selectAttribute(target.id, target.attributeName);
-        if (
-          !ledgerActive &&
-          (selectedFlowId !== null || target.attributeName !== null)
-        )
-          expandRightRail();
       } else {
         setSelectedScope(null);
-        if (state.graph.getRelationship(target.id)) {
+        if (state.graph.getRelationship(target.id))
           state.session.selectEdge(target.id);
-          if (selectedFlowId !== null && !ledgerActive) expandRightRail();
-        } else if (ledgerActive) state.session.clearSelection();
+        else if (ledgerActive) state.session.clearSelection();
       }
       tokenRef.current += 1;
       setFocusRequest({ nodeId: target.id, token: tokenRef.current });
       if (ledgerActive) returnToGraph();
     },
     [
-      selectedFlowId,
-      expandRightRail,
       ledgerActive,
       resolveIssueTarget,
       revealOwners,
@@ -437,9 +428,10 @@ export const useCanvasNavigation = (
   const revealOnGraph = useCallback(
     (nodeId: string) => {
       focusNode(nodeId);
-      returnToGraph();
+      if (ledgerActive) returnToGraph();
+      else if (workbenchMode === 'delivery') showReview();
     },
-    [focusNode, returnToGraph],
+    [focusNode, ledgerActive, returnToGraph, workbenchMode, showReview],
   );
 
   return {

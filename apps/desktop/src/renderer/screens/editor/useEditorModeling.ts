@@ -50,11 +50,10 @@ export const useEditorModeling = (
 ) => {
   const { project, session, selection } = state;
   const {
-    showEngineering,
     showReview,
     workbenchMode,
-    ledgerActive,
-    canvasStageRef,
+    commandBarRef,
+    workspaceRef,
     returnToCanvas,
     allowModelAction,
     setSelectedScope,
@@ -118,7 +117,7 @@ export const useEditorModeling = (
     [history],
   );
   const modelActionsBlocked = running || session.isDocumentLocked();
-  const allowConversation = !ledgerActive && workbenchMode !== 'delivery';
+  const allowConversation = workbenchMode !== 'delivery';
   const threadOpen = allowConversation && dock.open;
 
   useEffect(() => {
@@ -130,19 +129,23 @@ export const useEditorModeling = (
   useEffect(() => {
     if (!threadOpen || !focusNextDock.current) return;
     focusNextDock.current = false;
-    canvasStageRef.current
+    commandBarRef.current
       ?.querySelector<HTMLElement>('[data-canvas-ai="dock"]')
       ?.focus();
-  }, [canvasStageRef, threadOpen]);
+  }, [commandBarRef, threadOpen]);
 
   const prepareCanvas = useCallback(() => {
     if (workbenchMode === 'delivery') showReview();
-    else if (ledgerActive) showEngineering();
-  }, [workbenchMode, showReview, ledgerActive, showEngineering]);
+  }, [workbenchMode, showReview]);
 
   const openCanvasAi = useCallback(() => {
     setDock((current) => (current.open ? current : { ...current, open: true }));
   }, []);
+  const expandConversation = useCallback(() => {
+    prepareCanvas();
+    focusNextDock.current = true;
+    openCanvasAi();
+  }, [openCanvasAi, prepareCanvas]);
   const seenCheckpoint = useRef<string | undefined>(undefined);
   useEffect(() => {
     if (running || !latest || latest.turnId === seenCheckpoint.current) return;
@@ -168,12 +171,12 @@ export const useEditorModeling = (
   useLayoutEffect(() => {
     if (threadOpen || !restoreFocusOnClose.current) return;
     restoreFocusOnClose.current = false;
-    const toggle = canvasStageRef.current?.querySelector<HTMLButtonElement>(
+    const toggle = commandBarRef.current?.querySelector<HTMLButtonElement>(
       '[data-canvas-thread-toggle]:not([hidden] *)',
     );
     if (toggle) toggle.focus({ preventScroll: true });
     else returnToCanvas();
-  }, [canvasStageRef, returnToCanvas, threadOpen]);
+  }, [commandBarRef, returnToCanvas, threadOpen]);
 
   const focusComposer = useCallback(() => {
     prepareCanvas();
@@ -182,10 +185,10 @@ export const useEditorModeling = (
 
   useEffect(() => {
     if (composerFocusToken)
-      canvasStageRef.current
+      commandBarRef.current
         ?.querySelector<HTMLElement>('[data-canvas-composer]')
         ?.focus({ preventScroll: true });
-  }, [canvasStageRef, composerFocusToken]);
+  }, [commandBarRef, composerFocusToken]);
 
   const dispatchIntent = useCallback(
     async (
@@ -224,7 +227,7 @@ export const useEditorModeling = (
         focus.kind !== 'what_if' &&
         !threadOpen &&
         (!allowConversation ||
-          !(active?.isConnected && canvasStageRef.current?.contains(active)))
+          !(active?.isConnected && workspaceRef.current?.contains(active)))
       )
         focusNextDock.current = true;
       prepareCanvas();
@@ -281,7 +284,7 @@ export const useEditorModeling = (
       setSelectedScope,
       threadOpen,
       allowConversation,
-      canvasStageRef,
+      workspaceRef,
       prepareCanvas,
       ai?.aiConfigured,
       openCanvasAi,
@@ -350,6 +353,7 @@ export const useEditorModeling = (
     focusComposer,
     dispatchIntent,
     openCanvasAi,
+    expandConversation,
     closeCanvasAi,
     clearFrame,
   };

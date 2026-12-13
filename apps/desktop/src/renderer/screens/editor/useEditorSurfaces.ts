@@ -1,5 +1,4 @@
 import { useCallback, useLayoutEffect, useRef, useState } from 'react';
-import type { ImperativePanelHandle } from 'react-resizable-panels';
 import type { CameraFollowMode } from '@evidence/canvas-interaction';
 import type { ModelSession } from '@evidence/model-session';
 import { toast } from '@evidence/desktop-ui-kit';
@@ -17,6 +16,7 @@ export const useEditorSurfaces = (
   preferences: EvidenceSettingsApi,
 ) => {
   const canvasStageRef = useRef<HTMLDivElement>(null);
+  const commandBarRef = useRef<HTMLDivElement>(null);
   const allowModelAction = useCallback(() => {
     if (session.isDocumentLocked()) {
       toast.info('当前模型正在更新，请等待本轮结束。', {
@@ -27,7 +27,7 @@ export const useEditorSurfaces = (
     return true;
   }, [session]);
   const mode = useWorkbenchMode(preferences);
-  const { workbenchMode, ledgerActive, showReview, showEngineering } = mode;
+  const { workbenchMode, showReview, showEngineering } = mode;
   const canvasLens =
     workbenchMode === 'engineering'
       ? ('engineering' as const)
@@ -76,9 +76,7 @@ export const useEditorSurfaces = (
   const clearWhatIfFocus = useCallback(() => setFocusWhatIf(false), []);
   const [cameraFollowMode, setCameraFollowMode] =
     useState<CameraFollowMode>('auto');
-  const [showStepProperties, setShowStepProperties] = useState(false);
   const restoreStepReceipt = useCallback(() => {
-    setShowStepProperties(false);
     session.clearSelection();
   }, [session]);
   const selectFlow = useCallback(
@@ -104,7 +102,6 @@ export const useEditorSurfaces = (
     restoreStepReceipt();
     canvasStageRef.current?.focus({ preventScroll: true });
   }, [restoreStepReceipt]);
-  const rightRail = useRef<ImperativePanelHandle>(null);
   const workspaceRef = useRef<HTMLDivElement>(null);
   const returnToCanvas = useCallback(() => {
     const canvas = canvasStageRef.current;
@@ -114,25 +111,20 @@ export const useEditorSurfaces = (
     );
     (selected ?? canvas).focus({ preventScroll: true });
   }, []);
-  const [rightRailCollapsed, setRightRailCollapsed] = useState(false);
-  const expandRightRail = useCallback(() => {
-    const panel = rightRail.current;
-    if (!panel?.isCollapsed()) return false;
-    panel.expand();
-    return true;
-  }, []);
+  const [companionCanvasOpen, setCompanionCanvasOpen] = useState(true);
+  const openCompanionCanvas = useCallback(
+    () => setCompanionCanvasOpen(true),
+    [],
+  );
+  const toggleCompanionCanvas = useCallback(
+    () => setCompanionCanvasOpen((open) => !open),
+    [],
+  );
   const openWhatIf = useCallback(() => {
-    expandRightRail();
     showReview();
     restoreStepReceipt();
     setFocusWhatIf(true);
-  }, [showReview, expandRightRail, restoreStepReceipt]);
-  const toggleRightRail = useCallback(() => {
-    if (!expandRightRail()) rightRail.current?.collapse();
-  }, [expandRightRail]);
-  useLayoutEffect(() => {
-    if (!ledgerActive && selectedFlowId) expandRightRail();
-  }, [selectedFlowId, ledgerActive, expandRightRail]);
+  }, [showReview, restoreStepReceipt]);
   const layout = useWorkspaceLayoutState();
   const [storyViewMode, setStoryViewMode] = useState<'script' | 'playback'>(
     'script',
@@ -144,9 +136,8 @@ export const useEditorSurfaces = (
       setStoryViewMode('script');
       setSelectedScope(null);
       selectFlow(flowId, step);
-      expandRightRail();
     },
-    [showReview, selectFlow, expandRightRail],
+    [showReview, selectFlow],
   );
   useLayoutEffect(() => setPreviewFlowStep(null), [layout.sidebarOpen]);
   return {
@@ -165,8 +156,6 @@ export const useEditorSurfaces = (
     enterStoryReview,
     storyViewMode,
     setStoryViewMode,
-    showStepProperties,
-    setShowStepProperties,
     restoreStepReceipt,
     escapeFlow,
     activeFlowStep,
@@ -181,15 +170,14 @@ export const useEditorSurfaces = (
     clearWhatIfFocus,
     cameraFollowMode,
     setCameraFollowMode,
-    rightRail,
     canvasStageRef,
+    commandBarRef,
     workspaceRef,
     returnToCanvas,
     allowModelAction,
-    rightRailCollapsed,
-    setRightRailCollapsed,
-    expandRightRail,
-    toggleRightRail,
+    companionCanvasOpen,
+    openCompanionCanvas,
+    toggleCompanionCanvas,
     layout,
   };
 };

@@ -28,8 +28,8 @@ export const useEditorPlayback = (
   terminalWorkObjectRefs: ReadonlySet<string>,
 ) => {
   const { project } = state;
+  const { showReview, workbenchMode } = surfaces;
   const {
-    ledgerActive,
     canvasLens,
     selectedFlowId,
     activeFlowStep,
@@ -39,7 +39,6 @@ export const useEditorPlayback = (
     cameraFollowMode,
     setCameraFollowMode,
     setStoryViewMode,
-    expandRightRail,
     selectedScope,
     setSelectedScope,
   } = surfaces;
@@ -101,7 +100,7 @@ export const useEditorPlayback = (
     document: state.document,
     enabled:
       selectedFlowId !== null &&
-      !ledgerActive &&
+      workbenchMode !== 'delivery' &&
       state.persistence.kind !== 'conflict',
     flowId: selectedFlowId,
     stepSequence: activeFlowStep,
@@ -111,20 +110,20 @@ export const useEditorPlayback = (
   const requestedPlayback = useRef<string | null>(null);
   const openStory = useCallback(
     (id: string) => {
+      showReview();
       selectFlow(id);
-      expandRightRail();
     },
-    [selectFlow, expandRightRail],
+    [selectFlow, showReview],
   );
   const openFlow = useCallback(
     (autoplay = false) => {
-      if (!primary || ledgerActive) return;
+      if (!primary) return;
       requestedPlayback.current = autoplay ? primary.flowId : null;
       setStoryViewMode('playback');
       openSidebar();
       openStory(primary.flowId);
     },
-    [primary, ledgerActive, openSidebar, openStory, setStoryViewMode],
+    [primary, openSidebar, openStory, setStoryViewMode],
   );
   const { ready, error, canPlay, isPlaying, togglePlaying } = story;
   useEffect(() => {
@@ -185,7 +184,6 @@ export const useEditorPlayback = (
     ],
   );
   const { pause } = story;
-  const { showReview } = surfaces;
   const [history, setHistory] = useState<{
     past: NavigationEntry[];
     future: NavigationEntry[];
@@ -218,9 +216,8 @@ export const useEditorPlayback = (
       pause();
       showReview();
       selectFlow(flowId, stepSequence);
-      expandRightRail();
     },
-    [localFlows, current, pause, showReview, selectFlow, expandRightRail],
+    [localFlows, current, pause, showReview, selectFlow],
   );
   const restore = (direction: 'past' | 'future', index: number) => {
     const target = history[direction][index];
@@ -251,7 +248,6 @@ export const useEditorPlayback = (
     pause();
     showReview();
     selectFlow(target.flowId, target.stepSequence);
-    expandRightRail();
   };
   const entityToStories = useMemo(() => {
     const index = new Map<string, EntityStoryRef[]>();
@@ -304,13 +300,13 @@ export const useEditorPlayback = (
     [navigateStory],
   );
   const togglePlayback = () => {
+    if (workbenchMode === 'delivery') showReview();
     setStoryViewMode('playback');
     story.togglePlaying();
   };
   const chooseStep = useCallback(
     (sequence: number | null) => {
       if (sequence !== null) {
-        expandRightRail();
         setStoryViewMode('playback');
       }
       const flow = localFlows.find(({ flowId }) => flowId === selectedFlowId);
@@ -337,7 +333,6 @@ export const useEditorPlayback = (
       canvasLens,
       pause,
       selectFlowStep,
-      expandRightRail,
       setStoryViewMode,
       localFlows,
       navigateStory,

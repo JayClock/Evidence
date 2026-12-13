@@ -1,5 +1,3 @@
-import { domainContextOf } from '@evidence/canvas-interaction';
-import { primaryNodeIdOf } from '@evidence/model-session';
 import { useCallback, useMemo, useState } from 'react';
 import { CATEGORY_TOKENS } from '@evidence/desktop-ui-kit';
 import type { CommandTarget } from '../../components/command/CommandPalette';
@@ -36,11 +34,17 @@ export const useWorkspaceCommands = (
     activeFlowStep,
     escapeFlow,
     toggleLedger,
-    toggleRightRail,
+    toggleCompanionCanvas,
     allowModelAction,
   } = surfaces;
-  const { ai, modelActionsBlocked, focusComposer, closeCanvasAi, threadOpen } =
-    modeling;
+  const {
+    ai,
+    modelActionsBlocked,
+    focusComposer,
+    expandConversation,
+    closeCanvasAi,
+    threadOpen,
+  } = modeling;
   const { openFlow, canPlayStory } = playback;
   const [paletteOpen, setPaletteOpen] = useState(false);
   const commandTargets = useMemo<readonly CommandTarget[]>(
@@ -149,21 +153,15 @@ export const useWorkspaceCommands = (
     [registeredCommands, ai],
   );
 
-  const selectedDomain = domainContextOf(
-    state.graph,
-    primaryNodeIdOf(state.selection),
-  );
-  const { domainFocus, openDomain, exitDomain } = surfaces;
+  const { domainFocus, exitDomain } = surfaces;
   const shortcuts = useMemo(
     () => ({
       undo: commandHandlers.undo,
       redo: commandHandlers.redo,
       flush: commandHandlers.flush,
-      openCommandPalette: () =>
-        selectedDomain && !domainFocus && !surfaces.ledgerActive
-          ? openDomain(selectedDomain.id)
-          : setPaletteOpen(true),
+      openCommandPalette: () => setPaletteOpen(true),
       focusComposer,
+      toggleConversation: threadOpen ? closeCanvasAi : expandConversation,
       closeCanvasAi: threadOpen ? closeCanvasAi : undefined,
       rerunSensors: () => void refreshSensors(),
       openDelivery: showDelivery,
@@ -180,7 +178,8 @@ export const useWorkspaceCommands = (
       resetZoom: () => requestZoom('reset'),
       fitCanvas: () => requestZoom('fit'),
       zoomToSelection: () => requestZoom('selection'),
-      toggleRightRail,
+      toggleCompanionCanvas:
+        workbenchMode === 'review' ? toggleCompanionCanvas : undefined,
       toggleProblems,
       showEngineering,
       toggleSidebar,
@@ -193,11 +192,10 @@ export const useWorkspaceCommands = (
           : {}),
     }),
     [
-      selectedDomain,
       domainFocus,
-      openDomain,
       exitDomain,
       closeCanvasAi,
+      expandConversation,
       threadOpen,
       focusComposer,
       requestZoom,
@@ -212,7 +210,7 @@ export const useWorkspaceCommands = (
       state.session,
       commandHandlers.undo,
       commandHandlers.redo,
-      toggleRightRail,
+      toggleCompanionCanvas,
       surfaces.ledgerActive,
       selectedFlowId,
       showEngineering,
