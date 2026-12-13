@@ -75,7 +75,7 @@ export const CommandDialog = ({
           }
         }}
         className={cn(
-          'top-[15%] max-w-[560px] translate-y-0 overflow-hidden p-0',
+          'top-[15%] w-[calc(100%-2rem)] max-w-[500px] translate-y-0 overflow-hidden rounded-xl p-0',
           'border-border shadow-overlay',
           className,
         )}
@@ -95,13 +95,13 @@ export const CommandInput = ({
 }: ComponentProps<typeof CommandPrimitive.Input>) => (
   <div
     data-slot="command-input-wrapper"
-    className="flex h-9 shrink-0 items-center gap-2 border-b border-border px-3"
+    className="flex h-[42px] shrink-0 items-center gap-2 border-b border-border px-3.5"
   >
     <Search className="size-3.5 shrink-0 text-muted-foreground" />
     <CommandPrimitive.Input
       data-slot="command-input"
       className={cn(
-        'h-full w-full bg-transparent text-[12px] text-foreground outline-none',
+        'h-full w-full bg-transparent text-[13px] text-foreground outline-none',
         'placeholder:text-muted-foreground disabled:opacity-50',
         className,
       )}
@@ -117,7 +117,7 @@ export const CommandList = ({
   <CommandPrimitive.List
     data-slot="command-list"
     className={cn(
-      'max-h-[380px] min-h-0 flex-1 overflow-x-hidden overflow-y-auto p-1',
+      'max-h-[380px] min-h-0 flex-1 overflow-x-hidden overflow-y-auto p-2',
       className,
     )}
     {...props}
@@ -161,7 +161,7 @@ export const CommandItem = ({
   <CommandPrimitive.Item
     data-slot="command-item"
     className={cn(
-      'flex cursor-default items-center gap-2 rounded px-1.5 py-1 text-[11px] outline-none select-none',
+      'flex cursor-default items-center gap-2 rounded-md px-2.5 py-1.5 text-xs outline-none select-none',
       'data-[selected=true]:bg-accent data-[selected=true]:text-foreground',
       'data-[disabled=true]:pointer-events-none data-[disabled=true]:opacity-40',
       className,

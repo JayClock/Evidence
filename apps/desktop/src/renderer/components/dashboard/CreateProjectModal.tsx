@@ -89,7 +89,7 @@ export const CreateProjectModal = ({
       onClose={onClose}
     >
       <form
-        className="flex min-h-0 flex-col gap-4 overflow-auto"
+        className="flex min-h-0 flex-col gap-3 overflow-auto"
         onSubmit={(event) => {
           event.preventDefault();
           void submit();
@@ -116,22 +116,21 @@ export const CreateProjectModal = ({
           </legend>
           <ToggleGroup
             type="single"
-            orientation="vertical"
             aria-labelledby="create-template-label"
             disabled={blocked || Boolean(created)}
             value={templateId}
             onValueChange={(value) => {
               if (value) setTemplateId(value as ProjectTemplateId);
             }}
-            className="grid w-full gap-2 bg-transparent p-0"
+            className="grid w-full gap-2 bg-transparent p-0 sm:grid-cols-2"
           >
             {templates.map((template) => (
               <ToggleGroupItem
                 key={template.id}
                 value={template.id}
-                className="grid h-auto w-full justify-stretch gap-1 rounded-md border border-border px-3 py-2 text-left hover:bg-muted data-[state=on]:border-primary data-[state=on]:bg-accent"
+                className="grid h-auto w-full min-w-0 content-start justify-stretch gap-1 rounded-md border border-border px-2.5 py-2 text-left wrap-anywhere hover:bg-muted data-[state=on]:border-primary data-[state=on]:bg-accent"
               >
-                <span className="flex items-baseline justify-between gap-3">
+                <span className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5">
                   <span className="text-xs font-medium text-foreground">
                     {template.name}
                   </span>

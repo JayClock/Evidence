@@ -81,9 +81,9 @@ export function DashboardDropOverlay({
   return visible && !disabled ? (
     <div
       role="status"
-      className="pointer-events-none fixed inset-0 z-50 grid place-items-center bg-accent/90 p-5"
+      className="pointer-events-none fixed inset-0 z-50 grid place-items-center bg-foreground/35 p-5"
     >
-      <div className="grid size-full place-content-center justify-items-center gap-3 rounded-xl border-2 border-dashed border-primary text-center">
+      <div className="grid w-full max-w-lg justify-items-center gap-2 rounded-lg border-2 border-dashed border-primary/60 bg-surface px-8 py-7 text-center shadow-overlay">
         <Upload aria-hidden="true" className="size-8 text-primary" />
         <p className="text-lg font-semibold">放下业务文档或项目目录</p>
         <p className="text-sm text-muted-foreground">
