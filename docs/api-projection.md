@@ -25,9 +25,11 @@ only when a check fails.
 
 For incremental changes, compare the old and new `slices[].digest` values
 by `sliceKey` and follow reverse `dependsOn` edges to find affected downstream
-slices. Check both graphs for removed slices. The digest covers the canonical
-JSON card, including its Bruno references; use `evidence diff` separately
-for API compatibility. Run each affected slice's `bruno.prefixCommand` and
+slices. Check both graphs for removed slices. The digest includes the canonical
+JSON card, the referenced contract and model inputs, and the Bruno files used by
+the prefix and its in-place checks. The Bruno inputs include the collection,
+test environment, relevant folders, and request files. Use `evidence diff` for
+API compatibility. Run each affected slice's `bruno.prefixCommand` and
 `bruno.inPlaceDerived[].command`, then `gates.smoke` before committing and
 `gates.full` for release checks. Keep each flow isolated when running Bruno.
 

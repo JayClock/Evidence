@@ -72,7 +72,7 @@ Three packages take a validated model and its projected contract from in-memory 
 ## 4. Runtime HTTP Runner, Dual Gates & Compatibility Tools
 
 1. **Black-box HTTP runner (`runner/playwright/`)**
-   - Playwright API Testing runs isolated flows and tier dependencies without installing browsers. It follows `Location` and HAL links and polls `ev:result` with `expect.poll`.
+   - The acceptance runner schedules flows by tier and gives each flow its own Playwright HTTP request context. It follows `Location` and HAL links and polls `ev:result` at the configured interval.
    - Prism validates status, media type, headers and body against the published OpenAPI document. Without it, the acceptance runner reads the deduplicated `responseSchemas` table for payload checks.
    - Scoped dependencies use stateful OpenAPIBackend stubs unless addressed through `--stub-map`.
 2. **Regression & DoD gates (`suite/selection.ts`)**

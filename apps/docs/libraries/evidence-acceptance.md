@@ -63,6 +63,8 @@ console.log(suite.flows.length, report.passed);
 - **`renderAcceptanceSuite(projection, options?)`** 序列化验收清单，渲染 Bruno 文件、契约索引；返回路径到文件内容的映射，不落盘。
 - **`parseSuite` / `readAcceptanceSuite` / `suiteManifest`** 支持从文本或磁盘校验并加载套件，提供清单文件名。
 
+通过 `parseSuite` 或 `readAcceptanceSuite` 加载 `evidence-acceptance.json`。新版导出对重复的步骤定义只保存一份，流程按索引引用。两个入口也接受内嵌步骤的旧清单，返回相同的完整流程结构。
+
 ### 3.2 HTTP 执行器与漂移检测（`@evidence/acceptance/runner` & `.`）
 
 - **`runAcceptanceSuite(options)`**：按 Tier 顺序并发执行（默认并发 `4`、`--bail` 失败剪枝祖先/后续阶段），支持 `gate: 'regression' | 'dod'`、`scope` + `stubMap` 外部契约 Stub 路由、`asyncPoll` 异步结果轮询与超媒体跟踪。

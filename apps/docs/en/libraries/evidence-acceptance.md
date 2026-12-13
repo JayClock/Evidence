@@ -63,6 +63,8 @@ console.log(suite.flows.length, report.passed);
 - **`renderAcceptanceSuite(projection, options?)`** serializes the suite and renders Bruno files and an index. It returns a map of paths to file contents; it does not write them.
 - **`parseSuite` / `readAcceptanceSuite` / `suiteManifest`** validate and load manifests from text or disk and expose the manifest filename.
 
+Read `evidence-acceptance.json` through `parseSuite` or `readAcceptanceSuite`. New exports store repeated step definitions once and reference them by index. Both readers also accept earlier manifests with inline steps and return the same expanded flow structure.
+
 ### 3.2 HTTP Runner & Drift Detection (`@evidence/acceptance/runner` & `.`)
 
 - **`runAcceptanceSuite(options)`**: Tier-ordered concurrent runner (default concurrency `4`, `--bail` ancestor/stage pruning), supporting `gate: 'regression' | 'dod'`, `scope` + `stubMap` contract stubs, `asyncPoll` polling, and HAL navigation.
