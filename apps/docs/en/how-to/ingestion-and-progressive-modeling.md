@@ -24,14 +24,14 @@ A business description is enough to start. The assistant models the mainline wit
 Open the story review drawer. Journeys show their acts in order. Scrolling the script highlights the current record on the canvas.
 
 - **Full script** shows the choice used in the draft, the reason for it, and alternatives with their business effects. Confirm the current choice locally, or select an alternative and ask the assistant to update the affected records, values, and narration. Open a value's provenance from the receipt.
-- **Dispute playback** shows a party's claim alongside the rehearsal evidence. Inspect each receipt, confirm the chain, or request help filling a gap from available facts.
+- **Dispute evidence** shows a party’s claim alongside the rehearsal evidence in the associated step. Inspect each receipt, confirm the chain, or request help filling a gap from available facts.
 - **Second example** lets you add a negotiation before signing or rehearse another way to fulfill the same obligation. Open the resulting short story on its own for review.
 
 ## Advance delivery as you make decisions
 
 L1 business review checks bilateral responsibilities, request and confirmation pairs, core receipts, and causal order. An unresolved high-impact assumption stops acceptance at its first affected step. After you confirm a choice, the desktop checks the unlocked prefix in the background. A configured built-in model can complete the engineering details, and a successful L2 check makes that step ready for delivery. Editing an upstream decision puts the dependent steps back through validation.
 
-The header shows the ready step count for the current flow and gives you a direct link to pending decisions. Press `Shift+D` to inspect contract details and negative cases. Ready steps appear in the OpenAPI rehearsal examples and Bruno collection.
+The header shows the delivery-ready step count for the current flow. **Pending Review** combines assumptions awaiting a decision with disputes awaiting evidence review and takes you to the corresponding card. Press `Shift+D` to inspect contract details and negative cases. Ready steps appear in the OpenAPI rehearsal examples and Bruno collection.
 
 ## Revise, inspect changes, and restore a checkpoint
 

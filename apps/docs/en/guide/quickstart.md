@@ -86,12 +86,12 @@ Check the files generated inside `examples/commodity-rfp/`:
 | `.evidence/stories/story.md`                      | Read each business step with its `operationId` and HAL relation.                                                                                  |
 | `.evidence/stories/journeys.md`                   | This example uses a fixed inquiry and quotation prerequisite. See `column-subscription` for explicit journeys.                                    |
 
-## Step 4: Inspect the Same Order on the Desktop Canvas
+## Step 4: Inspect the Same Order in the Desktop Workbench
 
 1. Launch the desktop workbench (open the installed app, or run `pnpm desktop` from source).
 2. Choose **Open Local Project** (`Cmd/Ctrl+O`) and select `examples/commodity-rfp`.
-3. Press `Cmd/Ctrl+3` to open **Business Flows**, pick `order-from-quotation`, and click **Play Simulation**.
-4. Select the order step and expand the server-computed fields in the right pane to confirm the derived total (`15,000` minor units).
+3. Press `Cmd/Ctrl+3` to open **Business Flows**, and select `order-from-quotation`.
+4. Select the order step in the central story and expand its system-computed fields to confirm the derived total (`15,000` minor units).
 5. Press `Alt+D` to open the **Delivery Center** and review projected endpoints, acceptance coverage, and stage gate status.
 
 ## Run Black-Box HTTP Acceptance

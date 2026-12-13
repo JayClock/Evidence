@@ -1,6 +1,6 @@
 ---
 title: Domain Storytelling & Fulfillment Modeling in Practice
-description: How Evidence fuses Domain Storytelling for alignment and timeline replay with Fulfillment Modeling for formal boundaries and verifiable contracts.
+description: How Evidence fuses Domain Storytelling for alignment and step-by-step review with Fulfillment Modeling for formal boundaries and verifiable contracts.
 docType: concept
 ---
 
@@ -39,7 +39,7 @@ Evidence fuses **Domain Storytelling** and **Fulfillment Modeling (FM)** into a 
 
 The acceptance frontier distinguishes model specification gaps from missing rehearsal data. Clarify roles, confirmations, standard time attributes, field sources, and causality with the business owner first. When only rehearsal data is missing, choose **Draft rehearsal data** to have AI propose timestamps and required example values for the consecutive steps whose specifications are ready. Keep or discard the draft in the round review. These samples are for exercising rules and acceptance tests; they do not change the specification or represent actual transactions.
 
-When a non-empty canvas has no story, it plays a read-only structural walkthrough. Toggle between the receipt and object properties or explore which downstream records a missing confirmation would block. Structural What-If does not evaluate clocks or CEL rules and does not write model data.
+When a non-empty canvas has no authored story, the central story previews a flow inferred from the existing model. Expand **What if this step breaches the agreement or times out?** on eligible steps to see what would be affected. The preview leaves amounts, timing, and rule conditions unverified.
 
 ---
 
@@ -92,7 +92,7 @@ Every new or edited step should carry two or three sentences of `narration` in b
 
 Describe relevant supporting documents and services in the narration. For reusable prerequisite stories, use neutral language that applies to every instance. For example, say that the supplier relied on a dispatch note issued by the warehouse service. Leave internal domain roles (`role.domain`) out of the prose and report only their business results, such as the quoted unit price.
 
-During playback, the canvas highlights the supporting nodes, internal domain roles, and their existing links for the current step. These secondary highlights clear when playback moves on and do not add route numbers.
+When you focus a step, the companion diagram highlights the supporting nodes, internal domain roles, and their existing links for the current step. These secondary highlights clear when you move to another step and do not add route numbers.
 
 ---
 
@@ -118,4 +118,4 @@ If stakeholders mention "we might add another payment vendor later" or "within t
 
 - Walk through drafting from text, service blueprints, and iterative clarification: [Draft from Text, Blueprints & Progressive Modeling](../how-to/ingestion-and-progressive-modeling)
 - Review FM primitives and the 5-stage lifecycle: [Fulfillment Modeling & `plays_role`](./fulfillment-101)
-- Explore playback and What-If breach probing: [Stories & What-If Simulation](../how-to/story-and-whatif)
+- Review stories and explore What-If scenarios in [Stories & What-If Simulation](../how-to/story-and-whatif).

@@ -1,6 +1,6 @@
 ---
-title: Replay Stories & Run What-If Breach Simulations
-description: Author narrated domain stories with business clocks, inspect cross-contract plays_role playback on canvas, and evaluate What-If breach hypotheses.
+title: Review Stories & Run What-If Breach Simulations
+description: Author narrated domain stories with business clocks, inspect cross-contract plays_role collaboration on the canvas, and evaluate What-If breach hypotheses.
 docType: how-to
 nxProjects:
   - evidence-model-core
@@ -13,13 +13,13 @@ covers:
   - libs/evidence-fulfillment/src/whatIf/whatIfTriggers.ts
 ---
 
-# Replay Stories & Run What-If Breach Simulations
+# Review Stories & Run What-If Breach Simulations
 
 <script setup>
 import { withBase } from 'vitepress'
 </script>
 
-Domain stories turn a static model into a step-by-step timeline. Inside the desktop workbench, you can author FM-compliant stories, replay primary flows offline, inspect cross-contract `plays_role` collaborations, and trigger **What-If breach simulations** at any fulfillment request.
+Domain stories turn a static model into a step-by-step timeline. Inside the desktop workbench, you can author FM-compliant stories, review primary flows offline, inspect cross-contract `plays_role` collaborations, and trigger **What-If breach simulations** at any fulfillment request.
 
 ## Story Authoring Rules Under FM
 
@@ -30,11 +30,11 @@ Domain stories turn a static model into a step-by-step timeline. Inside the desk
 - For in-flight delegation, put a local `role.evidence` slot in the caller. In the provider story, declare its `inputs`. In `journeys/*.json`, set `rootStoryId` and use `roleBindings` to bind each slot to `providerStoryId`, `returnStepId`, and `inputBindings`. The return document must `plays_role` the slot. To switch channels, specify `targetRef` and `providerStoryId` in `prerequisiteBindings`.
 - Acceptance derives HTTP rejections. Declare CEL eligibility or numeric boundary cases in the relevant rule’s `counterexamples`.
 
-## Replay a story or Journey
+## Review a story or journey
 
 1. Open a workspace like `examples/column-subscription` and press `Cmd/Ctrl+3` to open **Business Flows**. The canvas flow menu prefixes assembled flows with Journey.
-2. Select a Journey in the banner’s flow menu. In the story drawer, choose an act in **Act overview** to jump to its first step. An alias distinguishes repeated instances. For a short story, expand **Prerequisite facts** to review documents already produced.
-3. Click **Play Simulation** or jump to a numbered step. The step shows its narration, document, and computed or carried-over fields. Use the banner’s breadcrumbs to navigate a delegated call. Click the step counter to return to the full flow view. After dragging the canvas, click **Resume Follow** to track playback again.
+2. Select a journey in the left navigation. The central story groups steps into acts and uses aliases to distinguish repeated instances. In a single story, expand **Previously completed steps** to review prerequisite documents.
+3. Select a step to expand its narration, document, and computed or carried-over fields in place. Use **Previous** and **Next** in the companion diagram to move between steps, and use its breadcrumbs to return to the origin of a delegated call. After dragging the diagram, click **Resume Follow**.
 
 ::: info Offline CLI Inspection
 Run `pnpm evidence story --workspace examples/freight-dispatch --flow late-settlement` (supporting `--format markdown|json|text` and `--export` to refresh `.evidence/stories/story.*`).
@@ -42,9 +42,9 @@ Run `pnpm evidence story --workspace examples/freight-dispatch --flow late-settl
 
 ## Run What-If Breach Simulations
 
-Open `examples/freight-dispatch`, play `on-time-settlement` to step 8 (**Unloading Request**), or click **Simulate This Step** in the playback banner.
+Open `examples/freight-dispatch` and select step 8 (**Unloading Request**) in `on-time-settlement`.
 
-Open **Expert exception simulation** in the step drawer. The **What if this step fails to happen as agreed?** panel displays only the hypotheses grounded in your model's rules:
+Expand **What if this step breaches the agreement or times out?** at the bottom of the step. The choices come from the fulfillment conditions in the current model.
 
 | Hypothesis                      | Modeled Condition                                                 |
 | ------------------------------- | ----------------------------------------------------------------- |
@@ -55,7 +55,7 @@ Open **Expert exception simulation** in the step drawer. The **What if this step
 | **Missing Supporting Evidence** | Required reference evidence was missing or unlinked.              |
 
 1. **Spot Frozen Downstream Steps**: Selecting **Late Confirmation** highlights which downstream steps lose their causal basis and freeze.
-2. **Replay Modeled Remedies**: Click **Play Branch** on a recorded remedy to jump straight into `late-settlement` — comparing 8 hours early (`85,000` invoice, `0` penalty) against 26 hours late (`5,000` deducted across two 24-hour intervals, `80,000` invoice).
+2. **View modeled remedies**: Click **View Branch** on a recorded remedy to jump straight into `late-settlement` — comparing 8 hours early (`85,000` invoice, `0` penalty) against 26 hours late (`5,000` deducted across two 24-hour intervals, `80,000` invoice).
 3. **Co-Author a New Branch with AI**: Select a hypothesis and click **Continue Breach Branch with AI** (or prompt directly from the request for unmodeled cancellations), specifying who takes over, which compensation document is issued, and what downstream steps stop. The authored branch applies when the turn settles and can be reverted from the checkpoint summary.
 4. **Return to Normal Flow**: Click the active hypothesis again or click **Resume Normal Flow**.
 
