@@ -70,7 +70,7 @@ it('projects explicit roots, nested collections and singletons, and internal rea
         workObjectRef: '677e6d80-e43f-5f90-a616-f7cd63ddb3cb',
         asOf: '2026-01-01T00:00:00Z',
         basedOn: [],
-        values: {},
+        values: { signed_at: '2026-01-01T00:00:00Z' },
       },
     ],
   });
@@ -199,7 +199,10 @@ it('anchors promotion but switches signing and all fulfillment operations to the
     ({ id }) => id === 'cd8f4493-dcc5-5824-a60d-3d2bce78b5c3',
   );
   if (domain?.category !== 'context') throw new Error('missing domain');
-  delete domain.rootRefs;
+  domain.rootRefs = [
+    ...(domain.rootRefs ?? []),
+    '7e327288-26b4-52a4-a2aa-ff308fa05e2c',
+  ];
   document.entities.push({
     ...named('thing.ad'),
     category: 'participant',

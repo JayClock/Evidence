@@ -3,134 +3,224 @@ import {
   createEmptyDomainModel,
   strictValidateDomainModel,
   type EntityAST,
+  type AttributeAST,
+  type DomainModelDocument,
+  canonicalTimeAttributeName,
+  evidenceTimeRolesOf,
 } from '@evidence/schema';
 import { createDomainGraph } from '@evidence/model-core';
 import { createModelSession } from '../session/createModelSession.js';
 
-const fixture = (): EntityAST[] => [
-  {
-    type: 'entity',
-    category: 'context',
-    kind: 'pre_contract',
-    id: '10532f4a-f1bf-519a-a378-462613b6b837',
-    key: 'context.channel',
-    name: 'Sales Channel',
-    label: '渠道',
-  },
-  {
-    type: 'entity',
-    category: 'context',
-    kind: 'pre_contract',
-    id: '11dbb0c9-49b5-5d7f-a78b-1d32cdd0fbe5',
-    key: 'context.other',
-    name: 'Alternative Channel',
-    label: '其他渠道',
-  },
-  {
-    type: 'entity',
-    category: 'context',
-    kind: 'domain',
-    id: 'c972e527-0f1b-5bbd-a650-05566aeecf0b',
-    key: 'context.catalog',
-    name: 'Product Catalog',
-    label: '商品目录',
-  },
-  {
-    type: 'entity',
-    category: 'context',
-    kind: 'contract',
-    id: 'ff25865e-e1a6-5c54-a4cc-c05b7753a3de',
-    key: 'context.sale',
-    name: 'Trade',
-    label: '买卖',
-    rootRefs: ['d97680ab-dfe6-511d-a7cf-d2b9d0b21625'],
-  },
-  {
-    type: 'entity',
-    category: 'evidence',
-    kind: 'contract',
-    id: 'd97680ab-dfe6-511d-a7cf-d2b9d0b21625',
-    key: 'contract.sale',
-    name: 'Sales Agreement',
-    label: '买卖合同',
-    contextRef: 'ff25865e-e1a6-5c54-a4cc-c05b7753a3de',
-  },
-  {
-    type: 'entity',
-    category: 'evidence',
-    kind: 'rfp',
-    id: '21028d3e-6700-5dec-a2eb-d50e7d7383d0',
-    key: 'rfp.sale',
-    name: 'Inquiry',
-    label: '询价',
-    contextRef: '10532f4a-f1bf-519a-a378-462613b6b837',
-  },
-  {
-    type: 'entity',
-    category: 'evidence',
-    kind: 'proposal',
-    id: 'f4e052b8-0f1c-5416-a2b8-73ae9ce5c8cc',
-    key: 'proposal.sale',
-    name: 'Quotation',
-    label: '报价',
-    contextRef: '10532f4a-f1bf-519a-a378-462613b6b837',
-  },
-  {
-    type: 'entity',
-    category: 'evidence',
-    kind: 'proposal',
-    id: '4f59e126-a219-52d9-a089-8cfa5c9fbb5c',
-    key: 'proposal.other',
-    name: 'Alternative Quotation',
-    label: '其他报价',
-    contextRef: '11dbb0c9-49b5-5d7f-a78b-1d32cdd0fbe5',
-  },
-  {
-    type: 'entity',
-    category: 'evidence',
-    kind: 'fulfillment_request',
-    id: '56f272c4-3923-57fe-a3a8-63d6189daea8',
-    key: 'request.delivery',
-    name: 'Delivery Request',
-    label: '请求交货',
-    contextRef: 'ff25865e-e1a6-5c54-a4cc-c05b7753a3de',
-  },
-  {
-    type: 'entity',
-    category: 'evidence',
-    kind: 'fulfillment_confirmation',
-    id: 'f47d193f-141d-5413-adf7-cf08099cc721',
-    key: 'confirmation.delivery',
-    name: 'Delivery Confirmation',
-    label: '交货确认',
-    contextRef: 'ff25865e-e1a6-5c54-a4cc-c05b7753a3de',
-  },
-  {
-    type: 'entity',
-    category: 'participant',
-    kind: 'party',
-    id: '6d883862-990a-5d25-a119-dd0e9f740605',
-    key: 'party.buyer',
-    contextRef: 'c972e527-0f1b-5bbd-a650-05566aeecf0b',
-    name: 'Purchaser',
-    label: '采购商',
-  },
-  {
-    type: 'entity',
-    category: 'participant',
-    kind: 'thing',
-    id: 'e4a0b7ea-fa3d-5340-a4f8-70167c8f9337',
-    key: 'thing.product',
-    name: 'Product',
-    label: '商品',
-    contextRef: 'c972e527-0f1b-5bbd-a650-05566aeecf0b',
-  },
-];
+const buyerRef = '68200043-0f73-48d1-9781-bb3b2901ba06';
+const sellerRef = 'e65cfe3e-f0d6-46c5-a981-8e3df84d1040';
+const defaultInquirer = 'fa859209-6b87-470a-a81e-657fe31dec50';
+const alternativeInquirer = '7f12a9c6-02b7-4ee7-86a0-caa1bd804439';
+const fixture = (): DomainModelDocument => {
+  const model = createEmptyDomainModel();
+  const entities: EntityAST[] = [
+    {
+      type: 'entity',
+      category: 'context',
+      kind: 'pre_contract',
+      id: '10532f4a-f1bf-519a-a378-462613b6b837',
+      key: 'context.channel',
+      name: 'Sales Channel',
+      label: '渠道',
+    },
+    {
+      type: 'entity',
+      category: 'context',
+      kind: 'pre_contract',
+      id: '11dbb0c9-49b5-5d7f-a78b-1d32cdd0fbe5',
+      key: 'context.other',
+      name: 'Alternative Channel',
+      label: '其他渠道',
+    },
+    {
+      type: 'entity',
+      category: 'context',
+      kind: 'domain',
+      id: 'c972e527-0f1b-5bbd-a650-05566aeecf0b',
+      key: 'context.catalog',
+      name: 'Product Catalog',
+      label: '商品目录',
+      rootRefs: ['e4a0b7ea-fa3d-5340-a4f8-70167c8f9337'],
+    },
+    {
+      type: 'entity',
+      category: 'context',
+      kind: 'contract',
+      id: 'ff25865e-e1a6-5c54-a4cc-c05b7753a3de',
+      key: 'context.sale',
+      name: 'Trade',
+      label: '买卖',
+      rootRefs: ['d97680ab-dfe6-511d-a7cf-d2b9d0b21625'],
+    },
+    {
+      type: 'entity',
+      category: 'evidence',
+      kind: 'contract',
+      id: 'd97680ab-dfe6-511d-a7cf-d2b9d0b21625',
+      key: 'contract.sale',
+      name: 'Sales Agreement',
+      label: '买卖合同',
+      contextRef: 'ff25865e-e1a6-5c54-a4cc-c05b7753a3de',
+    },
+    {
+      type: 'entity',
+      category: 'evidence',
+      kind: 'rfp',
+      id: '21028d3e-6700-5dec-a2eb-d50e7d7383d0',
+      key: 'rfp.sale',
+      name: 'Inquiry',
+      label: '询价',
+      contextRef: '10532f4a-f1bf-519a-a378-462613b6b837',
+    },
+    {
+      type: 'entity',
+      category: 'evidence',
+      kind: 'proposal',
+      id: 'f4e052b8-0f1c-5416-a2b8-73ae9ce5c8cc',
+      key: 'proposal.sale',
+      name: 'Quotation',
+      label: '报价',
+      contextRef: '10532f4a-f1bf-519a-a378-462613b6b837',
+    },
+    {
+      type: 'entity',
+      category: 'evidence',
+      kind: 'proposal',
+      id: '4f59e126-a219-52d9-a089-8cfa5c9fbb5c',
+      key: 'proposal.other',
+      name: 'Alternative Quotation',
+      label: '其他报价',
+      contextRef: '11dbb0c9-49b5-5d7f-a78b-1d32cdd0fbe5',
+    },
+    {
+      type: 'entity',
+      category: 'evidence',
+      kind: 'fulfillment_request',
+      id: '56f272c4-3923-57fe-a3a8-63d6189daea8',
+      key: 'request.delivery',
+      name: 'Delivery Request',
+      label: '请求交货',
+      contextRef: 'ff25865e-e1a6-5c54-a4cc-c05b7753a3de',
+    },
+    {
+      type: 'entity',
+      category: 'evidence',
+      kind: 'fulfillment_confirmation',
+      id: 'f47d193f-141d-5413-adf7-cf08099cc721',
+      key: 'confirmation.delivery',
+      name: 'Delivery Confirmation',
+      label: '交货确认',
+      contextRef: 'ff25865e-e1a6-5c54-a4cc-c05b7753a3de',
+    },
+    {
+      type: 'entity',
+      category: 'participant',
+      kind: 'party',
+      id: '6d883862-990a-5d25-a119-dd0e9f740605',
+      key: 'party.buyer',
+      contextRef: 'c972e527-0f1b-5bbd-a650-05566aeecf0b',
+      name: 'Purchaser',
+      label: '采购商',
+    },
+    {
+      type: 'entity',
+      category: 'participant',
+      kind: 'thing',
+      id: 'e4a0b7ea-fa3d-5340-a4f8-70167c8f9337',
+      key: 'thing.product',
+      name: 'Product',
+      label: '商品',
+      contextRef: 'c972e527-0f1b-5bbd-a650-05566aeecf0b',
+    },
+  ];
+  for (const [id, key, contextRef] of [
+    [buyerRef, 'role.buyer', 'ff25865e-e1a6-5c54-a4cc-c05b7753a3de'],
+    [sellerRef, 'role.seller', 'ff25865e-e1a6-5c54-a4cc-c05b7753a3de'],
+    [
+      defaultInquirer,
+      'role.existing-inquirer',
+      '10532f4a-f1bf-519a-a378-462613b6b837',
+    ],
+    [
+      alternativeInquirer,
+      'role.alternate-inquirer',
+      '11dbb0c9-49b5-5d7f-a78b-1d32cdd0fbe5',
+    ],
+  ] as const)
+    entities.push({
+      type: 'entity',
+      category: 'role',
+      kind: 'party',
+      id,
+      key,
+      contextRef,
+      name: 'Party',
+      label: '业务当事方',
+    });
+  for (const entity of entities) {
+    if (entity.category !== 'evidence') continue;
+    entity.attributes = evidenceTimeRolesOf(entity).map(
+      (timeRole): AttributeAST => {
+        const name = canonicalTimeAttributeName(entity.kind, timeRole)!;
+        return {
+          name,
+          label: name,
+          meaning: name,
+          timeRole,
+          valueType: 'timestamp',
+          required: true,
+          keyData: true,
+        };
+      },
+    );
+    switch (entity.kind) {
+      case 'contract':
+        entity.roleRefs = [buyerRef, sellerRef];
+        break;
+      case 'fulfillment_request':
+        entity.responsibleRoleRef = buyerRef;
+        break;
+      case 'fulfillment_confirmation':
+        entity.responsibleRoleRef = sellerRef;
+        break;
+      case 'rfp':
+      case 'proposal':
+        entity.responsibleRoleRef =
+          entity.key === 'proposal.other'
+            ? alternativeInquirer
+            : defaultInquirer;
+        entity.subjectMatter = 'service';
+    }
+  }
+  model.entities = entities;
+  for (const [id, sourceRef, targetRef] of [
+    [
+      'relation.request-basis',
+      '56f272c4-3923-57fe-a3a8-63d6189daea8',
+      'd97680ab-dfe6-511d-a7cf-d2b9d0b21625',
+    ],
+    [
+      'relation.request-result',
+      'f47d193f-141d-5413-adf7-cf08099cc721',
+      '56f272c4-3923-57fe-a3a8-63d6189daea8',
+    ],
+  ])
+    model.relationships.push({
+      type: 'relationship',
+      kind: 'references',
+      id: id!,
+      sourceRef: sourceRef!,
+      targetRef: targetRef!,
+      label: '履约关系',
+    });
+  return model;
+};
 
-const setup = () =>
-  createModelSession({
-    document: { ...createEmptyDomainModel(), entities: fixture() },
-  });
+const setup = () => createModelSession({ document: fixture() });
 
 const link = {
   responseRef: 'f4e052b8-0f1c-5416-a2b8-73ae9ce5c8cc',
@@ -146,7 +236,7 @@ describe('business bindings', () => {
       { rationale: 'link' },
     );
     const after = session.getDocument();
-    expect(after.relationships).toEqual([
+    expect(after.relationships.slice(before.relationships.length)).toEqual([
       expect.objectContaining({
         kind: 'references',
         sourceRef: link.responseRef,
@@ -176,7 +266,7 @@ describe('business bindings', () => {
   });
 
   it('links a counter-inquiry to a quote, but does not allow a cycle', () => {
-    const model = { ...createEmptyDomainModel(), entities: fixture() };
+    const model = fixture();
     const original = model.entities.find(
       ({ id }) => id === link.predecessorRef,
     )!;
@@ -305,107 +395,50 @@ describe('business bindings', () => {
     ]);
   });
 
-  it('appends contract parties and binds evidence without overwriting responsibility', () => {
+  it('binds a contract party to a participant without overwriting responsibility', () => {
     const session = setup();
     const contextRef = 'ff25865e-e1a6-5c54-a4cc-c05b7753a3de';
     const before = session.getDocument();
-    session.dispatch(
-      {
-        operator: 'bind_party_role',
-        input: {
-          contextRef,
-          partyRole: {
-            mode: 'create',
-            key: 'role.buyer',
-            name: 'Buyer',
-            label: '买方',
-          },
-          participantRef: '6d883862-990a-5d25-a119-dd0e9f740605',
-          responsibleEvidenceRefs: ['56f272c4-3923-57fe-a3a8-63d6189daea8'],
-        },
+    const bind = {
+      contextRef,
+      partyRole: { mode: 'reuse' as const, ref: buyerRef },
+      participantRef: '6d883862-990a-5d25-a119-dd0e9f740605',
+    };
+    session.dispatch({
+      operator: 'bind_party_role',
+      input: {
+        ...bind,
+        responsibleEvidenceRefs: ['56f272c4-3923-57fe-a3a8-63d6189daea8'],
       },
-      { rationale: 'bind buyer' },
-    );
-    const buyer = session.getDocument();
-    expect(() =>
-      session.dispatch(
-        {
-          operator: 'bind_party_role',
-          input: {
-            contextRef,
-            partyRole: {
-              mode: 'create',
-              key: 'role.seller',
-              name: 'Seller',
-              label: '卖方',
-            },
-            responsibleEvidenceRefs: [
-              'f47d193f-141d-5413-adf7-cf08099cc721',
-              '56f272c4-3923-57fe-a3a8-63d6189daea8',
-            ],
-          },
-        },
-        { rationale: 'conflicting responsibility' },
-      ),
-    ).toThrow('已有责任角色');
-    expect(session.getDocument()).toBe(buyer);
-    session.dispatch(
-      {
-        operator: 'bind_party_role',
-        input: {
-          contextRef,
-          partyRole: {
-            mode: 'create',
-            key: 'role.seller',
-            name: 'Seller',
-            label: '卖方',
-          },
-          responsibleEvidenceRefs: ['f47d193f-141d-5413-adf7-cf08099cc721'],
-        },
-      },
-      { rationale: 'bind seller' },
-    );
+    });
     const after = session.getDocument();
-    const [buyerRef, sellerRef] = ['role.buyer', 'role.seller'].map(
-      (name) => after.entities.find(({ key }) => key === name)!.id,
-    );
-    const graph = createDomainGraph(after);
-    expect(graph.rootContractOf(contextRef)?.roleRefs).toEqual([
-      buyerRef,
-      sellerRef,
-    ]);
-    expect(
-      graph.getEntity('56f272c4-3923-57fe-a3a8-63d6189daea8'),
-    ).toMatchObject({
-      responsibleRoleRef: buyerRef,
-    });
-    expect(
-      graph.getEntity('f47d193f-141d-5413-adf7-cf08099cc721'),
-    ).toMatchObject({
-      responsibleRoleRef: sellerRef,
-    });
-    expect(graph.outgoing('6d883862-990a-5d25-a119-dd0e9f740605')).toEqual([
+    expect(createDomainGraph(after).outgoing(bind.participantRef)).toEqual([
       expect.objectContaining({ kind: 'plays_role', targetRef: buyerRef }),
     ]);
     expect(() =>
-      session.dispatch(
-        {
-          operator: 'bind_party_role',
-          input: {
-            contextRef,
-            partyRole: {
-              mode: 'create',
-              key: 'role.third',
-              name: 'Intermediary',
-              label: '第三方',
-            },
+      session.dispatch({
+        operator: 'bind_party_role',
+        input: {
+          ...bind,
+          responsibleEvidenceRefs: ['f47d193f-141d-5413-adf7-cf08099cc721'],
+        },
+      }),
+    ).toThrow('已有责任角色');
+    expect(() =>
+      session.dispatch({
+        operator: 'bind_party_role',
+        input: {
+          contextRef,
+          partyRole: {
+            mode: 'create',
+            key: 'role.third',
+            name: 'Third Party',
+            label: '第三方',
           },
         },
-        { rationale: 'third party' },
-      ),
+      }),
     ).toThrow('已有双方');
-    session.undo();
-    expect(session.getDocument()).toEqual(buyer);
+    expect(session.getDocument()).toBe(after);
     session.undo();
     expect(session.getDocument()).toEqual(before);
   });
@@ -426,13 +459,17 @@ describe('business bindings', () => {
         label: '询价方',
       },
       participantRef: '6d883862-990a-5d25-a119-dd0e9f740605',
-      responsibleEvidenceRefs: [evidenceRef],
     };
     session.dispatch({ operator: 'bind_party_role', input });
-    const bound = session.getDocument();
-    const boundRoleId = bound.entities.find(
+    const withNewRole = session.getDocument();
+    const boundRoleId = withNewRole.entities.find(
       ({ key }) => key === input.partyRole.key,
     )!.id;
+    session.dispatch({
+      operator: 'rebind_responsible_role',
+      input: { evidenceRef, responsibleRoleRef: boundRoleId },
+    });
+    const bound = session.getDocument();
     const graph = createDomainGraph(bound);
     expect(graph.getEntity(evidenceRef)).toMatchObject({
       responsibleRoleRef: boundRoleId,
@@ -465,10 +502,12 @@ describe('business bindings', () => {
     ).toThrow('请选择凭证所属上下文');
     expect(session.getDocument()).toBe(bound);
 
-    session.dispatch({
-      operator: 'rebind_responsible_role',
-      input: { evidenceRef },
-    });
+    expect(() =>
+      session.dispatch({
+        operator: 'rebind_responsible_role',
+        input: { evidenceRef },
+      }),
+    ).toThrow('责任角色');
     session.dispatch({
       operator: 'rebind_responsible_role',
       input: { evidenceRef, responsibleRoleRef: boundRoleId },

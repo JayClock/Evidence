@@ -344,7 +344,7 @@ describe('breach branch constraints', () => {
   });
 
   it.each(['escalation', 'breach_compensation'] as const)(
-    'allows an evidence anchor with an outgoing %s reference',
+    'rejects marking a confirmation as a %s source',
     (flowKind) => {
       const model = loadFixtureModel();
       const confirmation = model.entities.find(
@@ -359,7 +359,12 @@ describe('breach branch constraints', () => {
         { ...parent, steps: [{ ...step, workObjectRef: confirmation.id }] },
         child,
       ];
-      expect(strictValidateDomainModel(model).issues).toEqual([]);
+      expect(strictValidateDomainModel(model).issues).toContainEqual(
+        expect.objectContaining({
+          code: 'relationship.breachFlow.invalid',
+          objectId: edge.id,
+        }),
+      );
     },
   );
 

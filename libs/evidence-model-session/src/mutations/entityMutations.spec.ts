@@ -244,7 +244,10 @@ describe('createEntityMutator', () => {
             name: 'Supplemental Agreement',
             label: '补充协议',
             contextRef: 'e0d0675e-06b3-5915-af89-0107287723fe',
-            roleRefs: ['8ead6d7f-c79a-5a54-ae0e-b14395796aeb'],
+            roleRefs: [
+              '8ead6d7f-c79a-5a54-ae0e-b14395796aeb',
+              '60db6e9d-fb72-5844-a565-ecfdfeabe61b',
+            ],
           }),
         ),
       'entity.roleRefs.notPartyRole',

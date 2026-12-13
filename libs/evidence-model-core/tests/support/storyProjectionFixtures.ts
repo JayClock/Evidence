@@ -106,6 +106,7 @@ export const modelFixture = (): DomainModelDocument => ({
           label: '金额',
           meaning: '应付金额',
           valueType: 'int',
+          required: false,
           keyData: true,
         },
       ],

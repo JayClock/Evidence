@@ -93,6 +93,7 @@ it('prefers a saved story while continuing to project other uncovered contexts',
     id: '8c18840e-68a5-492e-a4e3-8158431aba57',
     name: 'Orphan',
     key: 'evidence.orphan',
+    contextRef: undefined as never,
     label: '待归属凭证',
   });
   const { flows, selected } = projectModelStories(model);

@@ -136,18 +136,18 @@ export const createDesktopFixture = (): DomainModelDocument => ({
       label: '供应方企业扮演供应方',
     }),
     fixtureRelationship({
-      id: 'relation.delivery-references-contract',
-      kind: 'references',
-      sourceRef: '9f790b4d-f91f-59f1-afa0-5408679f49dd',
-      targetRef: '35f8cb1d-50ea-5a11-a3d0-20b967bfd12a',
-      label: '交付请求依据采购合同',
-    }),
-    fixtureRelationship({
       id: 'relation.confirmation-references-request',
       kind: 'references',
       sourceRef: '6f95bdde-3c9e-530c-a110-0eb3b699638a',
       targetRef: '9f790b4d-f91f-59f1-afa0-5408679f49dd',
       label: '交付确认回应交付请求',
+    }),
+    fixtureRelationship({
+      id: 'relation.delivery-references-contract',
+      kind: 'references',
+      sourceRef: '9f790b4d-f91f-59f1-afa0-5408679f49dd',
+      targetRef: '35f8cb1d-50ea-5a11-a3d0-20b967bfd12a',
+      label: '交付请求依据采购合同',
     }),
   ],
   rules: [
@@ -175,14 +175,72 @@ export const createDesktopFixture = (): DomainModelDocument => ({
 /** Two direct confirmations from one carrier contract for warning navigation. */
 export const createDesktopArchitectureFixture = (): DomainModelDocument => {
   const document = createDesktopFixture();
+  const context = '8f48cdbe-082f-5872-ac0e-24f9de7b0acc';
+  const contract = 'ec63d357-381a-43a7-aa9d-c8b0a0f9df0b';
+  const request = '0351bd0c-0799-4d10-8e71-12eae084fea0';
+  const carrier = '40a2c7af-69a0-43ef-ac4a-c2da365cf688';
+  const sender = 'e3210f4a-ff37-488d-8ec5-06058d835f79';
   document.entities.push(
     fixtureEntity({
       category: 'context',
       kind: 'contract',
-      id: '8f48cdbe-082f-5872-ac0e-24f9de7b0acc',
+      id: context,
       key: 'context.carrier',
       name: 'Carrier',
       label: '承运合同',
+      rootRefs: [contract],
+    }),
+    fixtureEntity({
+      category: 'role',
+      kind: 'party',
+      id: carrier,
+      contextRef: context,
+      key: 'role.carrier',
+      name: 'Carrier',
+      label: '承运方',
+    }),
+    fixtureEntity({
+      category: 'role',
+      kind: 'party',
+      id: sender,
+      contextRef: context,
+      key: 'role.sender',
+      name: 'Sender',
+      label: '托运方',
+    }),
+    fixtureEntity({
+      category: 'evidence',
+      kind: 'contract',
+      id: contract,
+      contextRef: context,
+      key: 'contract.carriage',
+      name: 'Carriage Contract',
+      label: '承运合同',
+      roleRefs: [carrier, sender],
+      attributes: [timestamp('occurrence', 'signed_at', '签约时间')],
+    }),
+    fixtureEntity({
+      category: 'evidence',
+      kind: 'fulfillment_request',
+      id: request,
+      contextRef: context,
+      key: 'request.carriage',
+      name: 'Carriage Request',
+      label: '承运申请',
+      responsibleRoleRef: sender,
+      attributes: [
+        timestamp('start', 'started_at', '发起时间'),
+        timestamp('deadline', 'expired_at', '截止时间'),
+      ],
+    }),
+  );
+  document.relationships.push(
+    fixtureRelationship({
+      kind: 'references',
+      id: 'relation.carrier-contract',
+      label: '承运依据合同',
+      sourceRef: request,
+      targetRef: contract,
     }),
   );
   for (const index of [1, 2]) {
@@ -198,11 +256,19 @@ export const createDesktopArchitectureFixture = (): DomainModelDocument => {
         key: `evidence.carrier-receipt-${index}`,
         name: `Carrier Receipt ${index}`,
         label: `承运回执 ${index}`,
-        contextRef: '8f48cdbe-082f-5872-ac0e-24f9de7b0acc',
+        contextRef: context,
+        responsibleRoleRef: carrier,
         attributes: [timestamp('occurrence', 'confirmed_at', '确认时间')],
       }),
     );
     document.relationships.push(
+      fixtureRelationship({
+        kind: 'references',
+        id: `relation.carriage-pair-${index}`,
+        label: '承运回执回应请求',
+        sourceRef: id,
+        targetRef: request,
+      }),
       fixtureRelationship({
         kind: 'references',
         id: `relation.carrier-${index}`,

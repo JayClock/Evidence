@@ -329,9 +329,10 @@ describe('references endpoints', () => {
       key: 'draft',
       name: 'Draft',
       label: '草稿',
+      contextRef: undefined as never,
     });
     reference.sourceRef = '0151f678-7d58-54de-aa51-4765f84d66f8';
-    expectIssue(document, 'relationship.references.crossContext');
+    expectIssue(document, 'entity.contextRef.missing');
   });
 
   it.each([
@@ -348,6 +349,14 @@ describe('references endpoints', () => {
       document.relationships = document.relationships.filter(
         ({ id }) => id !== 'relation.inquiry-precedes-quotation',
       );
+      requireEvidence(
+        document,
+        'd1a05da0-3a76-5036-bd46-4532ecee98e7',
+      ).subjectMatter = 'service';
+      requireContext(document, sourcing).rootRefs = [
+        target,
+        'd1a05da0-3a76-5036-bd46-4532ecee98e7',
+      ];
     }
     document.relationships.push(reference);
     expect(validate(document).issues).toEqual([]);
@@ -545,8 +554,8 @@ describe('references endpoints', () => {
       );
     }
     delete request.responsibleRoleRef;
-    expect(validate(document).issues).toEqual([]);
+    expectIssue(document, 'entity.responsibleRole.unresolved');
     delete confirmation.responsibleRoleRef;
-    expect(validate(document).issues).toEqual([]);
+    expectIssue(document, 'entity.responsibleRole.unresolved');
   });
 });

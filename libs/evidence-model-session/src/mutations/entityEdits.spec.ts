@@ -2,7 +2,11 @@ import { expect, it } from 'vitest';
 import { strictValidateDomainModel } from '@evidence/schema';
 import { createProcurementModel } from '@evidence/model-core/testing';
 import { bindPartyRoleMutator } from './businessBindings.js';
-import { createEntityMutator, updateEntityMutator } from './entityMutations.js';
+import {
+  createEntityMutator,
+  deleteEntitiesMutator,
+  updateEntityMutator,
+} from './entityMutations.js';
 import { createModelSession } from '../session/createModelSession.js';
 
 it('checks existing relationships before applying an entity edit', () => {
@@ -12,7 +16,7 @@ it('checks existing relationships before applying an entity edit', () => {
     updateEntityMutator(model, '462c8452-5d3d-53b2-a9a6-e4450c3c83f1', {
       responsibleRoleRef: '49cf3b57-b5d5-5982-a5a6-dda759fc3da4',
     }),
-  ).toThrowError(
+  ).toThrow(
     expect.objectContaining({
       code: 'relationship.fulfillment.sameResponsibleRole',
     }),
@@ -21,19 +25,27 @@ it('checks existing relationships before applying an entity edit', () => {
     updateEntityMutator(model, '8ead6d7f-c79a-5a54-ae0e-b14395796aeb', {
       contextRef: '2da449be-a588-5bae-a003-e992e75c00de',
     }),
-  ).toThrowError(expect.objectContaining({ code: 'entity.roleContext.kind' }));
-  expect(model).toEqual(before);
-  updateEntityMutator(model, '462c8452-5d3d-53b2-a9a6-e4450c3c83f1', {
-    responsibleRoleRef: undefined,
-  });
-  expect(strictValidateDomainModel(model).issues).toEqual([]);
+  ).toThrow(expect.objectContaining({ code: 'entity.roleContext.kind' }));
+  const session = createModelSession({ document: model });
+  expect(() =>
+    session.dispatch({
+      operator: 'rebind_responsible_role',
+      input: { evidenceRef: '462c8452-5d3d-53b2-a9a6-e4450c3c83f1' },
+    }),
+  ).toThrow('责任角色');
+  expect(session.getDocument()).toEqual(before);
 });
 
 it('keeps pre-contract responsibility independent when the contract root roles change', () => {
   const model = createProcurementModel();
-  updateEntityMutator(model, '186b3e07-8be8-5cea-ad93-f899c416d066', {
-    responsibleRoleRef: undefined,
-  });
+  deleteEntitiesMutator(
+    model,
+    [
+      '186b3e07-8be8-5cea-ad93-f899c416d066',
+      '462c8452-5d3d-53b2-a9a6-e4450c3c83f1',
+    ],
+    { cascade: true },
+  );
   createEntityMutator(model, {
     type: 'entity',
     category: 'role',
@@ -73,6 +85,27 @@ it('keeps pre-contract responsibility independent when the contract root roles c
     label: '询价',
     contextRef: 'a82dca0e-9c4f-5dff-a2b2-2ffd20cd1d54',
     responsibleRoleRef: '2a8d52bd-3a76-5cfc-add2-03ddf66ada86',
+    subjectMatter: 'service',
+    attributes: [
+      {
+        name: 'started_at',
+        timeRole: 'start',
+        label: '开始',
+        meaning: '询价发出',
+        valueType: 'timestamp',
+        required: true,
+        keyData: true,
+      },
+      {
+        name: 'expired_at',
+        timeRole: 'deadline',
+        label: '截止',
+        meaning: '询价失效',
+        valueType: 'timestamp',
+        required: true,
+        keyData: true,
+      },
+    ],
   });
   const before = structuredClone(model);
   expect(() =>

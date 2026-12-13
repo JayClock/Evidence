@@ -43,6 +43,7 @@ const eligible: StoryWorkObjectEntity[] = [
       ({
         ...namedEntity,
         id: `evidence.${kind}`,
+        contextRef: contextIds.contract,
         category: 'evidence',
         kind,
       }) as const,

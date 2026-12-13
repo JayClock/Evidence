@@ -204,28 +204,12 @@ describe('Editor modeling and patch review', () => {
       const source =
         '双方签署云服务采购协议。甲方提交银行转账凭证；乙方确认到账后开通服务并出具开通确认函。';
       const patch = commandPatch(document, {
-        operator: 'batch_add_evidence_stubs',
+        operator: 'create_contract_context',
         input: {
-          evidences: [
-            {
-              key: 'contract.cloud-service',
-              name: 'Cloud Service Agreement',
-              label: '云服务采购协议',
-              stage: 'contract',
-            },
-            {
-              key: 'evidence.bank-transfer',
-              name: 'Bank Transfer Voucher',
-              label: '银行转账凭证',
-              stage: 'fulfillment',
-            },
-            {
-              key: 'evidence.activation',
-              name: 'Activation Confirmation',
-              label: '开通确认函',
-              stage: 'fulfillment',
-            },
-          ],
+          contextKey: 'context.cloud-service',
+          name: 'Cloud Service Agreement',
+          label: '云服务采购协议',
+          contractLabel: '云服务合同凭证',
         },
       });
       const api = installDesktopApi({
@@ -237,7 +221,7 @@ describe('Editor modeling and patch review', () => {
           initialPrompt: source,
         },
       });
-      const draft = '已铺设三张凭证。以什么记录认定到账？';
+      const draft = '已建立云服务合同及双方角色。以什么记录认定到账？';
       const submit = api.agent.prompt;
       api.agent.prompt = async (input) => {
         const response = await submit(input);
@@ -281,15 +265,16 @@ describe('Editor modeling and patch review', () => {
         expect(saved?.entities.map(({ label }) => label)).toEqual(
           expect.arrayContaining([
             '云服务采购协议',
-            '银行转账凭证',
-            '开通确认函',
+            '甲方',
+            '乙方',
+            '云服务合同凭证',
           ]),
         );
         expect(saved?.stories).toEqual([]);
       } else {
         expect(api.calls.persistence).toHaveLength(2);
         expect(
-          screen.queryByRole('button', { name: /开通确认函/ }),
+          screen.queryByRole('button', { name: /云服务合同凭证/ }),
         ).not.toBeInTheDocument();
       }
       expect(api.calls.prompt).toHaveLength(1);
@@ -1490,11 +1475,73 @@ describe('Editor modeling and patch review', () => {
   });
 
   it('grows stormed evidence into a pair and records an agreed compensation from its playback step', async () => {
-    let document = createDesktopFixture();
-    document.manifest.entryContextRefs = [];
-    document.entities = [];
-    document.relationships = [];
-    document.rules = [];
+    const initial = createDesktopFixture();
+    const contextId = initial.manifest.entryContextRefs[0]!;
+    const seed = initial.entities.filter(
+      (entity) =>
+        entity.id === contextId ||
+        ('contextRef' in entity &&
+          entity.contextRef === contextId &&
+          (entity.category === 'role' || entity.kind === 'contract')),
+    );
+    seed.find(({ id }) => id === contextId)!.key = 'context.sale';
+    const agreement = seed.find(
+      (entity) => entity.category === 'evidence' && entity.kind === 'contract',
+    )!;
+    agreement.key = 'evidence.sale';
+    const seller = seed.find(
+      ({ id }) => id === 'd3b950a6-2c37-5e79-ab67-bf0d3bcf8f05',
+    )!;
+    seller.key = 'role.seller';
+    const channel = 'd4d7de37-b200-4793-a566-9ca78d7c8a76';
+    const channelRole = 'd82ca221-0923-4c1d-9160-dcfd533caf9c';
+    seed.push(
+      {
+        type: 'entity',
+        category: 'context',
+        kind: 'pre_contract',
+        id: channel,
+        key: 'context.market',
+        name: 'Market',
+        label: '交易渠道',
+      },
+      {
+        type: 'entity',
+        category: 'role',
+        kind: 'party',
+        id: channelRole,
+        contextRef: channel,
+        key: 'role.channel',
+        name: 'Channel Party',
+        label: '渠道当事方',
+      },
+    );
+    const baseline = {
+      ...initial,
+      entities: seed,
+      relationships: [],
+      rules: [],
+    };
+    let document: typeof initial = baseline;
+    const entry = {
+      contextRef: channel,
+      responsibleRoleRef: channelRole,
+      subjectMatter: 'service' as const,
+      times: [
+        {
+          name: 'started_at',
+          timeRole: 'start',
+          label: '开始',
+          meaning: '本轮发出',
+        },
+        {
+          name: 'expired_at',
+          timeRole: 'deadline',
+          label: '截止',
+          meaning: '本轮失效',
+        },
+      ] as const,
+    };
     const api = installDesktopApi({
       openResult: {
         success: true,
@@ -1597,28 +1644,28 @@ describe('Editor modeling and patch review', () => {
           input: {
             evidences: [
               {
+                ...entry,
+                times: [...entry.times],
                 key: 'evidence.enquiry',
                 name: 'Inquiry',
                 label: '询价',
                 stage: 'rfp',
               },
               {
+                ...entry,
+                times: [...entry.times],
                 key: 'evidence.quotation',
                 name: 'Quotation',
                 label: '报价',
                 stage: 'proposal',
               },
               {
-                key: 'evidence.sale',
-                name: 'Oral Agreement',
-                label: '口头合同',
-                stage: 'contract',
-              },
-              {
                 key: 'evidence.payment',
                 name: 'Payment Voucher',
                 label: '付款凭证',
                 stage: 'fulfillment',
+                contextRef: contextId,
+                responsibleRoleRef: '60db6e9d-fb72-5844-a565-ecfdfeabe61b',
                 times: [
                   {
                     name: 'created_at',
@@ -1633,6 +1680,7 @@ describe('Editor modeling and patch review', () => {
                     label: '实付金额',
                     meaning: '实际付款金额',
                     valueType: 'decimal',
+                    required: false,
                   },
                 ],
               },
@@ -1641,55 +1689,6 @@ describe('Editor modeling and patch review', () => {
         });
       } else if (input.text === scenarioFacts) {
         const saleRef = idOf('evidence.sale');
-        apply('建立买卖合约', {
-          operator: 'create_entities',
-          input: {
-            entities: [
-              {
-                type: 'entity',
-                category: 'context',
-                kind: 'contract',
-                key: 'context.sale',
-                name: 'Oral Sales Agreement',
-                label: '口头买卖合同',
-              },
-            ],
-          },
-        });
-        apply('建立卖方角色', {
-          operator: 'create_entities',
-          input: {
-            entities: [
-              {
-                type: 'entity',
-                category: 'role',
-                kind: 'party',
-                key: 'role.seller',
-                name: 'Seller',
-                label: '卖方',
-                contextRef: idOf('context.sale'),
-              },
-            ],
-          },
-        });
-        apply('登记入口上下文', {
-          operator: 'update_model_manifest',
-          input: { entryContextRefs: [idOf('context.sale')] },
-        });
-        apply('关联口头合同', {
-          operator: 'update_entity',
-          input: {
-            entityId: saleRef,
-            patch: { contextRef: idOf('context.sale') },
-          },
-        });
-        apply('关联付款合同', {
-          operator: 'assign_fulfillment_context',
-          input: {
-            requestRef: idOf('request.payment'),
-            contextRef: idOf('context.sale'),
-          },
-        });
         apply('记录付款违约条件', {
           operator: 'create_rule',
           input: {
@@ -1807,7 +1806,9 @@ describe('Editor modeling and patch review', () => {
       await screen.findByText('请复核询价、报价、签约、付款四步。'),
     ).toBeVisible();
     await waitFor(() => expect(scenario).toHaveValue(''));
-    expect(api.agentMock.liveModel()?.document.entities).toEqual([]);
+    expect(api.agentMock.liveModel()?.document.entities).toEqual(
+      baseline.entities,
+    );
     fireEvent.change(scenario, { target: { value: confirmation } });
     fireEvent.keyDown(scenario, { key: 'Enter' });
     const trace = await screen.findByRole('button', {
@@ -1977,7 +1978,9 @@ describe('Editor modeling and patch review', () => {
         notes: '逾期未到账',
       }),
     );
-    expect(after.rules).toEqual(beforeBreach.rules);
+    expect(after.rules.filter(({ kind }) => kind === 'breach')).toEqual(
+      beforeBreach.rules.filter(({ kind }) => kind === 'breach'),
+    );
     expect(after.stories).toEqual([
       ...beforeBreach.stories,
       expect.objectContaining({

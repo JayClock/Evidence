@@ -26,6 +26,7 @@ const withPublisher = (contextRef = 'e0d0675e-06b3-5915-af89-0107287723fe') => {
         label: '报价',
         meaning: '出版方的报价',
         valueType: 'int',
+        required: false,
         keyData: true,
       },
     ],

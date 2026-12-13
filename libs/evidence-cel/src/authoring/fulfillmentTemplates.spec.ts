@@ -10,6 +10,7 @@ const fullRequest: Pick<EvidenceEntityAST, 'attributes'> = {
       label: 'Requested At',
       meaning: 'Window start',
       valueType: 'timestamp',
+      required: true,
     },
     {
       name: 'due_at',
@@ -17,6 +18,7 @@ const fullRequest: Pick<EvidenceEntityAST, 'attributes'> = {
       label: 'Due At',
       meaning: 'Window deadline',
       valueType: 'timestamp',
+      required: true,
     },
   ],
 };
@@ -29,6 +31,7 @@ const fullConfirmation: Pick<EvidenceEntityAST, 'attributes'> = {
       label: 'Confirmed At',
       meaning: 'Confirmation instant',
       valueType: 'timestamp',
+      required: true,
     },
   ],
 };

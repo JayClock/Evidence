@@ -40,12 +40,19 @@ it.each([false, true])(
       type: 'entity',
       category: 'evidence',
       kind: 'other_evidence',
+      contextRef: '6b07ebba-75ee-4b13-9263-23bba8f09338',
       id: '186b3e07-8be8-5cea-ad93-f899c416d066',
       key: 'receipt',
       name: 'Receipt',
       label: '回执',
     };
-    const amount = { name: 'amount', label: '金额', meaning: '单位为分' };
+    const amount = {
+      name: 'amount',
+      label: '金额',
+      meaning: '单位为分',
+      valueType: 'int',
+      required: true,
+    } as const;
     const withAmount = { ...entity, attributes: [amount, amount] };
     model.entities = lastHasAttribute
       ? [entity, withAmount]
@@ -85,6 +92,7 @@ it.each([false, true])(
       type: 'entity',
       category: 'evidence',
       kind: 'other_evidence',
+      contextRef: '6b07ebba-75ee-4b13-9263-23bba8f09338',
       id: ref(index),
       key: `evidence.${index}`,
       name: `Receipt ${index}`,
@@ -95,6 +103,7 @@ it.each([false, true])(
           label: '金额',
           meaning: '单位为分',
           valueType: 'int',
+          required: false,
           keyData: true,
           ...(index + 1 < length && {
             source: {

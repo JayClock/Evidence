@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import {
   strictValidateDomainModel,
   CapabilityOperationSchema,
+  isContractEntity,
   type RelationshipAST,
 } from '@evidence/schema';
 
@@ -64,15 +65,42 @@ describe('createRelationshipMutator', () => {
 
   const withExternalContract = () => {
     const document = base();
+    const contextRef = '24beecf4-e24d-5406-ad02-f2ba6cfb70b4';
+    const root = 'c27dd4a1-0b6d-4ed7-9eae-3085486cbd45';
+    const roles = [
+      '1cff8d95-70e5-4dd7-8c36-8a606a4ffd94',
+      '8087b8e3-5cbd-4d16-9d0c-ecb9a6ba4946',
+    ];
+    const previous = document.entities.find(isContractEntity)!;
     document.entities.push({
       type: 'entity',
       category: 'context',
       kind: 'contract',
-      id: '24beecf4-e24d-5406-ad02-f2ba6cfb70b4',
+      id: contextRef,
       key: 'context.external',
       name: 'External',
       label: '外部业务',
+      rootRefs: [root],
     });
+    document.entities.push({
+      ...previous,
+      id: root,
+      key: 'contract.external',
+      contextRef,
+      roleRefs: roles,
+      attributes: previous.attributes?.filter(({ timeRole }) => timeRole),
+    });
+    for (const [index, id] of roles.entries())
+      document.entities.push({
+        type: 'entity',
+        category: 'role',
+        kind: 'party',
+        id,
+        contextRef,
+        key: `role.external-${index}`,
+        name: 'External Party',
+        label: '外部当事人',
+      });
     for (const [kind, id, name, label] of [
       [
         'context',
@@ -230,6 +258,18 @@ describe('createRelationshipMutator', () => {
         key: 'evidence.external',
         name: 'Proof',
         label: '证明',
+        responsibleRoleRef: '1cff8d95-70e5-4dd7-8c36-8a606a4ffd94',
+        attributes: [
+          {
+            name: 'created_at',
+            label: '开立时间',
+            meaning: '证明签发的时间',
+            timeRole: 'occurrence',
+            valueType: 'timestamp',
+            required: true,
+            keyData: true,
+          },
+        ],
         contextRef: '24beecf4-e24d-5406-ad02-f2ba6cfb70b4',
       });
       const local = relation({ kind: 'references', sourceRef, targetRef });
@@ -312,7 +352,7 @@ describe('createRelationshipMutator', () => {
         ),
       'relationship.fulfillment.sameResponsibleRole',
     );
-    delete request.responsibleRoleRef;
+    request.responsibleRoleRef = '49cf3b57-b5d5-5982-a5a6-dda759fc3da4';
     createRelationshipMutator(
       document,
       reference('462c8452-5d3d-53b2-a9a6-e4450c3c83f1', request.id),

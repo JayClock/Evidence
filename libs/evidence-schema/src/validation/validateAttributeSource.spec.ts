@@ -17,6 +17,7 @@ const amount = {
   label: '金额',
   meaning: '交易金额',
   valueType: 'int',
+  required: true,
 } as const;
 const evidence = (kind: EvidenceEntityAST['kind']): EvidenceEntityAST => ({
   ...named,
@@ -24,9 +25,10 @@ const evidence = (kind: EvidenceEntityAST['kind']): EvidenceEntityAST => ({
   key: `evidence.${kind.replaceAll('_', '-')}`,
   category: 'evidence',
   kind,
+  contextRef: 'context.trade',
   attributes: [
     amount,
-    { ...amount, name: 'untyped_amount', valueType: undefined },
+    { ...amount, name: 'untyped_amount', valueType: undefined as never },
   ],
 });
 const participant = (
@@ -151,7 +153,7 @@ it('requires matching value types only when both fields declare one', () => {
   expect(
     validateAttributeSource(
       confirmation,
-      { ...attribute, valueType: undefined },
+      { ...attribute, valueType: undefined as never },
       entities,
     ),
   ).toBeNull();
@@ -193,8 +195,12 @@ it('requires a compatible field on every linked signing basis for a channel refe
 });
 
 it('does not accept a direct source alongside a derivation rule', () => {
-  const attribute: Pick<AttributeAST, 'name' | 'derivedByRuleRef'> = {
+  const attribute: Pick<
+    AttributeAST,
+    'name' | 'valueType' | 'derivedByRuleRef'
+  > = {
     name: 'amount',
+    valueType: 'int',
     derivedByRuleRef: 'rule.amount',
   };
   expect(validateAttributeSource(request, attribute, entities)).toBeNull();

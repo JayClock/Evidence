@@ -42,6 +42,7 @@ const document = (): DomainModelDocument => ({
           label: '单价（Unit Price）',
           meaning: '双方议定单价。',
           valueType: 'money',
+          required: false,
           keyData: true,
         },
       ],
@@ -63,6 +64,7 @@ const document = (): DomainModelDocument => ({
           label: '送货地址（Delivery Address）',
           meaning: '请求方填写。',
           valueType: 'string',
+          required: false,
           keyData: true,
         },
         {
@@ -70,6 +72,7 @@ const document = (): DomainModelDocument => ({
           label: '违约金（Penalty）',
           meaning: '待补充提供方。',
           valueType: 'money',
+          required: false,
           keyData: true,
         },
         {
@@ -77,6 +80,7 @@ const document = (): DomainModelDocument => ({
           label: '数量（Quantity）',
           meaning: '按请求数量与合同单价派生。',
           valueType: 'int',
+          required: false,
           keyData: true,
           derivedByRuleRef: 'rule.request-total',
         },

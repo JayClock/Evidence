@@ -124,6 +124,7 @@ it('rejects caller identity and returns the generated ID through body, Location 
   contract.attributes!.push({
     name: 'id',
     valueType: 'id',
+    required: false,
     label: '主键',
     meaning: '凭证标识',
   });

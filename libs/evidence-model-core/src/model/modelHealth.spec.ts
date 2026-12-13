@@ -23,7 +23,7 @@ const evidence = (
     name: kind.replaceAll('_', ' '),
     label: EVIDENCE_KIND_LABELS[kind],
     kind,
-    ...(contextRef && { contextRef }),
+    contextRef: contextRef as string,
   }) as const;
 const context = (
   id: string,
@@ -155,6 +155,7 @@ describe('履约建模法 health advisories', () => {
       label: '实付',
       meaning: '实际付款',
       valueType: 'int',
+      required: false,
       keyData: true,
     } as const;
     const rate = {

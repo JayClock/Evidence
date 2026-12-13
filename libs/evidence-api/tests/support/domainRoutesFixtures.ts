@@ -1,7 +1,11 @@
 import {
   createEmptyDomainModel,
+  evidenceTimeRolesOf,
+  canonicalTimeAttributeName,
+  type EvidenceKind,
   type DomainModelDocument,
 } from '@evidence/schema';
+import { timestamp } from '@evidence/model-core/testing';
 
 export const identities: Record<string, string> = {
   'thing.novel': '01000003-0000-5000-8000-000000000000',
@@ -74,6 +78,12 @@ export function link(
   });
 }
 
+export const evidenceTimes = (kind: EvidenceKind) =>
+  evidenceTimeRolesOf({ kind }).map((role) => {
+    const name = canonicalTimeAttributeName(kind, role)!;
+    return timestamp(role, name, name);
+  });
+
 export function model(): DomainModelDocument {
   const document = createEmptyDomainModel();
   document.entities.push(
@@ -99,12 +109,14 @@ export function model(): DomainModelDocument {
           label: 'Name',
           meaning: 'Name',
           valueType: 'string',
+          required: false,
         },
         {
           name: 'account_number',
           label: 'Account number',
           meaning: 'Assigned by the service',
           valueType: 'id',
+          required: false,
           source: { kind: 'fact' },
         },
       ],
@@ -170,6 +182,9 @@ export function promotion(document: DomainModelDocument, anchorRef: string) {
       ...named('rfp.promotion'),
       category: 'evidence',
       kind: 'rfp',
+      attributes: evidenceTimes('rfp'),
+      ...(document.entities.find(({ id }) => id === anchorRef)?.kind ===
+        'party' && { subjectMatter: 'service' }),
       contextRef: 'b05b27ff-e9cb-514f-aa61-9c8cf3c542f7',
       responsibleRoleRef: 'c3f9e7d5-2cab-50ff-a21c-1a809933b49c',
     },
@@ -177,6 +192,7 @@ export function promotion(document: DomainModelDocument, anchorRef: string) {
       ...named('proposal.proposal'),
       category: 'evidence',
       kind: 'proposal',
+      attributes: evidenceTimes('proposal'),
       contextRef: 'b05b27ff-e9cb-514f-aa61-9c8cf3c542f7',
       responsibleRoleRef: 'ca870648-c502-5b1e-acb9-2b0ddc2eea0f',
     },
@@ -184,6 +200,7 @@ export function promotion(document: DomainModelDocument, anchorRef: string) {
       ...named('contract.order'),
       category: 'evidence',
       kind: 'contract',
+      attributes: evidenceTimes('contract'),
       contextRef: 'ac99d2a1-a0e9-5a55-a0e1-ee84206513e1',
       roleRefs: [
         'b87f1b7f-ae7f-5789-a4b3-86e318c4b72b',
@@ -194,6 +211,7 @@ export function promotion(document: DomainModelDocument, anchorRef: string) {
       ...named('request.payment'),
       category: 'evidence',
       kind: 'fulfillment_request',
+      attributes: evidenceTimes('fulfillment_request'),
       contextRef: 'ac99d2a1-a0e9-5a55-a0e1-ee84206513e1',
       responsibleRoleRef: 'b87f1b7f-ae7f-5789-a4b3-86e318c4b72b',
     },
@@ -201,6 +219,7 @@ export function promotion(document: DomainModelDocument, anchorRef: string) {
       ...named('confirmation.payment'),
       category: 'evidence',
       kind: 'fulfillment_confirmation',
+      attributes: evidenceTimes('fulfillment_confirmation'),
       contextRef: 'ac99d2a1-a0e9-5a55-a0e1-ee84206513e1',
       responsibleRoleRef: 'a1eb48fa-2bed-52e0-a783-8b8d7775a30b',
     },
@@ -319,6 +338,8 @@ export const proposalRef = 'ce87f324-19f5-5cc3-a9a7-ecb41e8abfbe';
 
 export function adaptation(anchorRef: string, max?: 1 | 'many') {
   const document = createEmptyDomainModel();
+  const signer = '7765c139-daa2-4097-be1d-da37d58ffdbc';
+  const fulfiller = '5dbce3ca-415c-4129-a511-ae2ae1978785';
   document.entities.push(
     {
       ...named('context.catalog'),
@@ -344,6 +365,10 @@ export function adaptation(anchorRef: string, max?: 1 | 'many') {
       ...named(byId.get(proposalRef)!),
       category: 'evidence',
       kind: 'proposal',
+      attributes: evidenceTimes('proposal'),
+      ...(anchorRef === identities['party.author'] && {
+        subjectMatter: 'service',
+      }),
       contextRef: '5b24463f-34c0-5091-ad93-85a003dff382',
       responsibleRoleRef: 'ba7b2212-79a0-59bb-a1a2-a92c2c2d880b',
     },
@@ -369,21 +394,38 @@ export function adaptation(anchorRef: string, max?: 1 | 'many') {
       ...named('contract.contract'),
       category: 'evidence',
       kind: 'contract',
+      attributes: evidenceTimes('contract'),
+      roleRefs: [signer, fulfiller],
       contextRef: '93604415-a0cd-5604-a482-ded24f02fd93',
     },
     {
       ...named('request.payment'),
       category: 'evidence',
       kind: 'fulfillment_request',
+      attributes: evidenceTimes('fulfillment_request'),
+      responsibleRoleRef: signer,
       contextRef: '93604415-a0cd-5604-a482-ded24f02fd93',
     },
     {
       ...named('confirmation.payment'),
       category: 'evidence',
       kind: 'fulfillment_confirmation',
+      attributes: evidenceTimes('fulfillment_confirmation'),
+      responsibleRoleRef: fulfiller,
       contextRef: '93604415-a0cd-5604-a482-ded24f02fd93',
     },
   );
+  for (const [i, id] of [signer, fulfiller].entries())
+    document.entities.push({
+      type: 'entity',
+      category: 'role',
+      kind: 'party',
+      id,
+      contextRef: identities['context.adaptation']!,
+      key: `role.adaptation-${i}`,
+      name: 'Adaptation Party',
+      label: '改编业务方',
+    });
   link(
     document,
     '7646390d-2331-5b17-a2b6-842d141a49ef',

@@ -52,7 +52,7 @@ function fixture() {
     operation: 'quote',
     output: 'price',
   };
-  evidence.attributes!.push({ ...field, source });
+  evidence.attributes!.push({ ...field, required: false, source });
   return { model, evidence, role, source };
 }
 it('accepts an attached, typed output in the model and published entity schemas', () => {

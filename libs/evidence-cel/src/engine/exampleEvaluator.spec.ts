@@ -22,12 +22,14 @@ model.entities.push({
       label: 'Quantity',
       meaning: 'Quantity',
       valueType: 'int',
+      required: false,
     },
     {
       name: 'unit_price',
       label: 'Price',
       meaning: 'Price',
       valueType: 'decimal',
+      required: false,
     },
     {
       name: 'expired_at',
@@ -35,6 +37,7 @@ model.entities.push({
       label: 'Deadline',
       meaning: 'Deadline',
       valueType: 'timestamp',
+      required: true,
     },
   ],
 });

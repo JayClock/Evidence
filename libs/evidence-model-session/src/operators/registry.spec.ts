@@ -338,7 +338,7 @@ it('changes relationship flow, remedy and notes together and clears them on retu
   ).toThrow(expect.objectContaining({ code: 'relationship.shape' }));
 });
 
-it('changes and clears roots only within their owning context', () => {
+it('requires domain roots and accepts only roots in their owning context', () => {
   const model = createProcurementModel();
   const root = model.entities.find(
     (entity) => entity.category === 'participant',
@@ -354,16 +354,13 @@ it('changes and clears roots only within their owning context', () => {
       operator: 'set_context_roots',
       input: { contextRef, rootRefs },
     });
-  const clear = setRoots(model, root.contextRef, []);
-  expect(
-    clear.document.entities.find(({ id }) => id === root.contextRef),
-  ).not.toHaveProperty('rootRefs');
-  const update = setRoots(clear.document, root.contextRef, [root.id]);
+  expect(() => setRoots(model, root.contextRef, [])).toThrow('根对象');
+  const roots = ['e4a0b7ea-fa3d-5340-a4f8-70167c8f9337', root.id];
+  const update = setRoots(model, root.contextRef, roots);
   expect(
     update.document.entities.find(({ id }) => id === root.contextRef),
-  ).toMatchObject({ rootRefs: [root.id] });
-  expectReplay(model, clear);
-  expectReplay(clear.document, update);
+  ).toMatchObject({ rootRefs: roots });
+  expectReplay(model, update);
   expect(() => setRoots(model, root.contextRef, [slipId])).toThrow(
     expect.objectContaining({ code: 'context.responsibility' }),
   );
@@ -421,7 +418,7 @@ it('creates a contract, its owning context and party roles in one transaction', 
   ).toThrow(expect.objectContaining({ code: 'key.duplicate' }));
 });
 
-it('records a request-only breach branch and later closes it without replacing the request', () => {
+it('records compensation with a confirmation and can attach additional proof', () => {
   const model = createProcurementModel();
   const ref = (key: string) =>
     model.entities.find((item) => item.key === key)!.id;
@@ -440,6 +437,11 @@ it('records a request-only breach branch and later closes it without replacing t
           responsibleRoleRef: ref('role.buyer'),
           deadlineMeaning: '次日此时前退款',
         },
+        confirmation: {
+          key: 'confirmation.refund',
+          name: 'Refund Confirmation',
+          label: '退款确认',
+        },
       },
     },
   });
@@ -449,8 +451,15 @@ it('records a request-only breach branch and later closes it without replacing t
       flowKind === 'breach_compensation' && sourceRef === requestId,
   );
   expect(edge).toMatchObject({ targetRef: original, notes: '未按期支付' });
-  expect(branch.result.createdIds).toEqual([requestId, edge?.id]);
-  expect(branch.createdEntities).toMatchObject([{ id: requestId }]);
+  expect(branch.result.createdIds).toEqual([
+    requestId,
+    expect.any(String),
+    edge?.id,
+  ]);
+  expect(branch.createdEntities).toMatchObject([
+    { id: requestId },
+    { key: 'confirmation.refund' },
+  ]);
   expect(branch.document.relationships).toContainEqual(
     expect.objectContaining({
       kind: 'references',
@@ -458,7 +467,7 @@ it('records a request-only breach branch and later closes it without replacing t
       targetRef: ref('contract.procurement'),
     }),
   );
-  expect(branch.document.rules).toEqual(model.rules);
+  expect(branch.document.rules).toHaveLength(model.rules.length + 1);
   expect(branch.document.stories).toEqual(model.stories);
   expectReplay(model, branch);
 
@@ -496,9 +505,15 @@ it('records a request-only breach branch and later closes it without replacing t
   expect(closed.createdEntities).toEqual([]);
   expect(closed.document.relationships).toContainEqual(edge);
   const pair = createDomainGraph(closed.document).fulfillmentPair(requestId);
-  expect(pair?.confirmations).toMatchObject([
-    { id: receiptId, contextRef, responsibleRoleRef: ref('role.seller') },
-  ]);
+  expect(pair?.confirmations).toEqual(
+    expect.arrayContaining([
+      expect.objectContaining({
+        id: receiptId,
+        contextRef,
+        responsibleRoleRef: ref('role.seller'),
+      }),
+    ]),
+  );
   expect(closed.document.rules).toHaveLength(model.rules.length + 1);
   expectReplay(receipt.document, closed);
 });
@@ -539,12 +554,15 @@ it('updates and clears root-level metadata without changing manifest identity', 
     ).toThrow();
 });
 
-it('can promote a fact without creating a request, but rejects other stages and kinds', () => {
+it('promotes a fact against an existing request and rejects other stages and kinds', () => {
   const model = createProcurementModel();
   const promote = (document: DomainModelDocument, evidenceRef: string) =>
     executeOperator(document, {
       operator: 'promote_evidence_to_confirmation',
-      input: { evidenceRef },
+      input: {
+        evidenceRef,
+        requestRef: '186b3e07-8be8-5cea-ad93-f899c416d066',
+      },
     });
   const result = promote(model, slipId);
   expect(

@@ -3,8 +3,6 @@ import {
   EntityASTSchema,
   ParticipantEntitySchema,
   EVIDENCE_KINDS,
-  canonicalTimeAttributeName,
-  evidenceTimeRolesOf,
   ROLE_KINDS,
 } from '../index.js';
 import {
@@ -18,6 +16,7 @@ import {
   checkEvidenceAttributes as check,
   publishedSchema,
   expectIssue,
+  standardTimes,
   validate,
 } from '../../tests/support/strictValidation.js';
 
@@ -182,16 +181,10 @@ describe('entity fields and ownership', () => {
   });
 
   it.each([
-    ['05d382d1-d743-5da3-8985-3f8277790a2c', { responsibleRoleRef: undefined }],
     [
       '05d382d1-d743-5da3-8985-3f8277790a2c',
       { fulfillmentAction: '支付采购款' },
     ],
-    [
-      '25cc1ca8-aa76-5b05-9b4f-cc85b10747f4',
-      { roleRefs: ['9e7cfa2e-e7ed-5fc0-8b6a-750c12ec6634'] },
-    ],
-    ['f1ce3090-1166-55d6-ab37-36bcecda11bd', { rootRefs: undefined }],
     [
       'c24c6de2-36a0-59cd-9dc1-a4871d5c3eec',
       { contextRef: 'f1ce3090-1166-55d6-ab37-36bcecda11bd' },
@@ -301,7 +294,7 @@ describe('attribute checks', () => {
     expectIssue(document, 'attribute.duplicate');
   });
 
-  it('accepts a confirmation before its timestamp has been identified', () => {
+  it('rejects a confirmation missing its canonical timestamp', () => {
     const document = baseDocument();
     const confirmation = requireEvidence(
       document,
@@ -312,58 +305,25 @@ describe('attribute checks', () => {
       (attribute) => attribute.name !== 'confirmed_at',
     );
 
-    expect(validate(document).valid).toBe(true);
+    expect(validate(document).valid).toBe(false);
   });
 });
 
 describe('business time in the document and published entity schemas', () => {
   it.each(EVIDENCE_KINDS)(
-    'enforces both directions for %s while allowing partial drafts',
+    'requires every canonical time on %s in both schemas',
     (kind) => {
-      const data = {
-        name: 'observed_at',
-        label: 'Observed',
-        meaning: 'Recorded by the operator',
-        valueType: 'timestamp' as const,
-      };
-      check(kind, [], true);
-      check(kind, [data], true);
-      for (const timeRole of evidenceTimeRolesOf({ kind })) {
-        const name = canonicalTimeAttributeName(kind, timeRole)!;
-        const field = {
-          ...data,
-          name,
-          timeRole,
-          required: true,
-          keyData: true,
-        };
-        check(kind, [field], true);
-        expect(
-          check(kind, [{ ...field, name: data.name }], false),
-        ).toContainEqual(
-          expect.objectContaining({
-            code: 'attribute.time.nonCanonicalName',
-            path: 'entities[0].attributes[0].name',
-            objectId: 'c9cfedf7-fbe5-5670-a2c7-5055f660708e',
-            message: expect.stringContaining(name),
-          }),
-        );
-        expect(check(kind, [{ ...data, name }], false)).toContainEqual(
-          expect.objectContaining({
-            code: 'attribute.shape',
-            path: 'entities[0].attributes[0].timeRole',
-            message: expect.stringContaining(timeRole),
-          }),
-        );
-        check(
-          kind,
-          [{ ...field, timeRole: timeRole === 'start' ? 'deadline' : 'start' }],
-          false,
-        );
-        check(kind, [{ ...field, valueType: 'date' }], false);
-        check(kind, [{ ...field, required: false }], false);
-        check(kind, [{ ...field, keyData: false }], false);
-        check(kind, [field, { ...field, label: 'Duplicate' }], false);
+      const times = standardTimes(kind);
+      check(kind, times, true);
+      for (const field of times) {
+        const rest = times.filter(({ name }) => name !== field.name);
+        check(kind, rest, false);
+        check(kind, [...rest, { ...field, name: 'observed_at' }], false);
+        check(kind, [...rest, { ...field, timeRole: undefined }], false);
+        check(kind, [...rest, { ...field, valueType: 'date' }], false);
+        check(kind, [...rest, { ...field, required: false }], false);
+        check(kind, [...rest, { ...field, keyData: false }], false);
+        check(kind, [...times, { ...field, label: 'Duplicate' }], false);
       }
     },
   );
@@ -377,8 +337,12 @@ describe('business time in the document and published entity schemas', () => {
       required: true,
       keyData: true,
     } as const;
-    check('proposal', [{ ...field, timeRole: 'occurrence' }], false);
-    check('proposal', [field], true);
+    check(
+      'proposal',
+      [...standardTimes('proposal'), { ...field, timeRole: 'occurrence' }],
+      false,
+    );
+    check('proposal', [...standardTimes('proposal'), field], true);
   });
 });
 

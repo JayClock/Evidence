@@ -9,7 +9,11 @@ const candidates: readonly CelCandidate[] = [
     ref: '9f790b4d-f91f-59f1-afa0-5408679f49dd',
     attributes: [
       { name: 'quantity', label: '数量（Quantity）', valueType: 'int' },
-      { name: 'expired_at', label: '失效时间（Expired At）' },
+      {
+        name: 'expired_at',
+        label: '失效时间（Expired At）',
+        valueType: 'timestamp',
+      },
     ],
   },
   {
@@ -17,7 +21,13 @@ const candidates: readonly CelCandidate[] = [
     label: '交付确认',
     ref: '6f95bdde-3c9e-530c-a110-0eb3b699638a',
     cardinality: 'many',
-    attributes: [{ name: 'confirmed_at', label: '确认时间（Confirmed At）' }],
+    attributes: [
+      {
+        name: 'confirmed_at',
+        label: '确认时间（Confirmed At）',
+        valueType: 'timestamp',
+      },
+    ],
   },
 ];
 

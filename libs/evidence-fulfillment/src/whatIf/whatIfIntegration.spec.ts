@@ -102,6 +102,7 @@ describe('What-If evaluation on declared stories', () => {
       label: '请求总额',
       meaning: '按数量与单价计算',
       valueType: 'decimal' as const,
+      required: false,
       derivedByRuleRef: 'rule.requested-total',
     };
     request.attributes!.push(total);

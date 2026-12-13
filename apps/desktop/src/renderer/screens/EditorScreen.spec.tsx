@@ -134,14 +134,6 @@ describe('EditorScreen', () => {
     preferReducedMotion();
     const doc = createDesktopStoryFixture();
     const main = doc.stories[0]!;
-    doc.relationships.push({
-      type: 'relationship',
-      kind: 'references',
-      id: 'request-contract',
-      label: '依据采购协议',
-      sourceRef: '9f790b4d-f91f-59f1-afa0-5408679f49dd',
-      targetRef: '35f8cb1d-50ea-5a11-a3d0-20b967bfd12a',
-    });
     const branch = {
       ...main,
       id: 'late',
@@ -177,7 +169,9 @@ describe('EditorScreen', () => {
     expect(scope).toHaveTextContent(/商品采购/);
     expect(line).toHaveAttribute('data-flow-role', 'breach');
     expect(
-      canvas.querySelector('[data-edge-id="request-contract"]'),
+      canvas.querySelector(
+        '[data-edge-id="relation.delivery-references-contract"]',
+      ),
     ).toHaveAttribute('data-flow-role', 'shared');
     expect(
       canvas.querySelector(
@@ -1571,7 +1565,8 @@ describe('EditorScreen', () => {
     fireEvent.keyDown(window, { key: '2', metaKey: true });
     expect(
       await screen.findByRole('dialog', { name: '模型检查' }),
-    ).toHaveTextContent('采购协议缺少确认端');
+    ).toBeVisible();
+    closeWorkbenchDialog('模型检查');
 
     fireEvent.keyDown(window, { key: '3', metaKey: true });
     expect(screen.queryByRole('complementary', { name: '业务流' })).toBeNull();

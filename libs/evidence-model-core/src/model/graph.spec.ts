@@ -147,7 +147,7 @@ describe('business topology', () => {
         id: 'foreign-quote',
         key: 'foreign-quote',
         kind: 'proposal',
-        contextRef: undefined,
+        contextRef: undefined as never,
       },
     );
     const stage = () => createDomainGraph(model).evidenceStageOf(attachment);
@@ -165,7 +165,7 @@ describe('business topology', () => {
       'fulfillment',
     );
     expect(
-      graph.evidenceStageOf({ ...attachment, contextRef: undefined }),
+      graph.evidenceStageOf({ ...attachment, contextRef: undefined as never }),
     ).toBeUndefined();
   });
 });

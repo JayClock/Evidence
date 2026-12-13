@@ -3,6 +3,7 @@ import type { DomainModelDocument } from '../model/document.js';
 import { z } from 'zod';
 import {
   ownerContextOf,
+  contractRoleCountMessage,
   EVIDENCE_KIND_DEFINITIONS,
   EvidenceEntitySchema,
   isContextEntity,
@@ -55,6 +56,19 @@ export function entityPlacementIssues(
   document: DomainModelDocument,
   entity: EntityAST,
 ): EntityPlacementIssue[] {
+  if (entity.category !== 'context' && entity.contextRef === undefined)
+    return [
+      {
+        code: 'entity.contextRef.missing',
+        path: ['contextRef'],
+        message: '业务对象必须声明所属上下文。',
+      },
+    ];
+  if (isContractEntity(entity)) {
+    const message = contractRoleCountMessage(entity.roleRefs);
+    if (message)
+      return [{ code: 'entity.roleRefs.count', path: ['roleRefs'], message }];
+  }
   // A mutation preview has not passed the AST parser like document validation has.
   if (entity.category === 'evidence') {
     const { fulfillmentAction, asyncAcceptance, callbackRoleRefs } = entity;

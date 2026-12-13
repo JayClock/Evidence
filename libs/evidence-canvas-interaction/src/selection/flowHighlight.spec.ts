@@ -561,6 +561,8 @@ describe('applySimulationToFlowHighlight', () => {
         name: 'invoice_number',
         label: '发票号码',
         meaning: '开票结果',
+        valueType: 'id',
+        required: false,
         source: {
           kind: 'capability-output',
           roleRef: 'tax',

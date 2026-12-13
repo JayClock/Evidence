@@ -3,7 +3,8 @@ import { Ajv2020 } from 'ajv/dist/2020.js';
 import { expect } from 'vitest';
 import {
   strictValidateDomainModel,
-  createEmptyDomainModel,
+  evidenceTimeRolesOf,
+  canonicalTimeAttributeName,
   type AttributeAST,
   type EvidenceEntityAST,
   type DomainModelDocument,
@@ -69,29 +70,44 @@ export const publishedSchema = (name: 'entity' | 'relationship') =>
   );
 
 const validateEntityJson = publishedSchema('entity');
+export const standardTimes = (
+  kind: EvidenceEntityAST['kind'],
+): AttributeAST[] =>
+  evidenceTimeRolesOf({ kind }).map((timeRole) => {
+    const name = canonicalTimeAttributeName(kind, timeRole)!;
+    return {
+      name,
+      timeRole,
+      label: name,
+      meaning: name,
+      valueType: 'timestamp',
+      required: true,
+      keyData: true,
+    };
+  });
+
 export const checkEvidenceAttributes = (
   kind: EvidenceEntityAST['kind'],
   attributes: AttributeAST[],
   valid: boolean,
 ) => {
-  const entity: EvidenceEntityAST = {
-    type: 'entity',
-    category: 'evidence',
-    kind,
-    id: 'c9cfedf7-fbe5-5670-a2c7-5055f660708e',
-    key: 'evidence.test',
-    name: 'Test',
-    label: '测试',
-    attributes,
-  };
-  const result = validate({
-    ...createEmptyDomainModel(),
-    entities: [entity],
-  });
-  expect(result.valid, JSON.stringify(result.issues)).toBe(valid);
+  const document = baseDocument();
+  const entity = document.entities.find(
+    (item): item is EvidenceEntityAST =>
+      item.category === 'evidence' && item.kind === kind,
+  )!;
+  entity.attributes = attributes;
+  // Check the entity independently of rules that normally read its fields.
+  document.rules = [];
+  for (const item of document.entities)
+    for (const field of item.attributes ?? []) delete field.derivedByRuleRef;
+  const issues = validate(document).issues.filter(
+    ({ objectId }) => objectId === entity.id,
+  );
+  expect(issues.length === 0, JSON.stringify(issues)).toBe(valid);
   expect(
     validateEntityJson(entity),
     JSON.stringify(validateEntityJson.errors),
   ).toBe(valid);
-  return result.issues;
+  return issues;
 };

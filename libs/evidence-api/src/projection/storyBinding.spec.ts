@@ -19,6 +19,7 @@ it('binds inherited calls, and a breached request capture to their commands', ()
             key: 'penalty',
             name: 'Penalty Request',
             label: '违约金请求',
+            deadlineMeaning: '按合同期限支付',
             responsibleRoleRef: requested!.actorRef,
           },
           confirmation: {

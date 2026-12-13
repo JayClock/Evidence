@@ -907,12 +907,14 @@ describe('Editor playback', () => {
               storyId: 'procurement',
               stepId: request.id,
               asOf: breachAsOf,
+              values: { expired_at: breachAsOf },
             },
             outcome: {
               kind: 'compensation_pair',
               request: {
                 name: 'Reinspection Request',
                 label: '补验申请',
+                deadlineMeaning: '按约定时限完成补验',
                 responsibleRoleRef: 'd3b950a6-2c37-5e79-ab67-bf0d3bcf8f05',
               },
               confirmation: {
@@ -999,7 +1001,7 @@ describe('Editor playback', () => {
     ).toHaveAttribute('aria-current', 'step');
     await waitFor(() => expect(api.calls.persistence).toHaveLength(1));
     const saved = api.calls.persistence[0]!.document;
-    expect(saved.rules).toEqual([]);
+    expect(saved.rules.some(({ kind }) => kind === 'breach')).toBe(false);
     expect(saved.stories[0]).toEqual(document.stories[0]);
     expect(saved.stories.at(-1)).toMatchObject({
       kind: 'breach_branch',
@@ -1009,7 +1011,12 @@ describe('Editor playback', () => {
         reason: condition,
         asOf: breachAsOf,
       },
-      steps: [{ asOf: breachAsOf, values: { started_at: breachAsOf } }],
+      steps: [
+        {
+          asOf: breachAsOf,
+          values: { started_at: breachAsOf, expired_at: breachAsOf },
+        },
+      ],
     });
     expect(
       createDomainGraph(saved).breachOutcomesOf(request.workObjectRef),

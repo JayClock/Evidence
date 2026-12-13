@@ -210,6 +210,7 @@ describe('What-If focus context', () => {
         label: '核验结果',
         meaning: '核验是否通过',
         valueType: 'bool',
+        required: false,
       });
       const rule = graph.rules()[0]!;
       rule.expression = 'confirmations.exists(r, r.accepted == true)';
@@ -264,6 +265,7 @@ describe('What-If focus context', () => {
         label: '采购数量',
         meaning: '合同约定数量',
         valueType: 'int',
+        required: false,
         source: {
           kind: 'reference',
           entityRef: 'bec92c11-2455-5e8f-a8c0-07e6e3759259',

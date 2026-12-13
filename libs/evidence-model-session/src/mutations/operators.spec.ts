@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 
-import { strictValidateDomainModel } from '@evidence/schema';
+import {
+  isContractEntity,
+  isFulfillmentRequest,
+  isFulfillmentConfirmation,
+  strictValidateDomainModel,
+} from '@evidence/schema';
 
 import {
   expandContextRoleOperator,
@@ -148,6 +153,9 @@ describe('expandContextRoleOperator', () => {
 describe('roleifyConfirmation', () => {
   const setup = () => {
     const model = createProcurementModel();
+    const contract = model.entities.find(isContractEntity)!;
+    const request = model.entities.find(isFulfillmentRequest)!;
+    const confirmation = model.entities.find(isFulfillmentConfirmation)!;
     for (const [name, contextRef, confirmationRef] of [
       [
         'wallet',
@@ -160,6 +168,9 @@ describe('roleifyConfirmation', () => {
         '580e4062-c2df-53c9-acaa-b0ff97d0ecf6',
       ],
     ]) {
+      const root = crypto.randomUUID();
+      const requested = crypto.randomUUID();
+      const parties = [crypto.randomUUID(), crypto.randomUUID()];
       model.entities.push(
         {
           type: 'entity',
@@ -169,18 +180,60 @@ describe('roleifyConfirmation', () => {
           key: `context.${name}`,
           name,
           label: name === 'wallet' ? '钱包支付' : '信用支付',
+          rootRefs: [root],
         },
         {
-          type: 'entity',
-          category: 'evidence',
-          kind: 'fulfillment_confirmation',
+          ...contract,
+          id: root,
+          key: `contract.${name}`,
+          contextRef,
+          roleRefs: parties,
+          attributes: contract.attributes?.filter(({ timeRole }) => timeRole),
+        },
+        {
+          ...request,
+          id: requested,
+          key: `request.${name}`,
+          contextRef,
+          responsibleRoleRef: parties[0],
+          attributes: request.attributes?.filter(({ timeRole }) => timeRole),
+        },
+        {
+          ...confirmation,
           id: confirmationRef,
           key: `confirmation.${name}`,
           name,
           label: name === 'wallet' ? '钱包支付' : '信用支付',
           contextRef,
+          responsibleRoleRef: parties[1],
+          attributes: confirmation.attributes?.filter(
+            ({ timeRole }) => timeRole,
+          ),
         },
       );
+      for (const [i, id] of parties.entries())
+        model.entities.push({
+          type: 'entity',
+          category: 'role',
+          kind: 'party',
+          id,
+          contextRef,
+          key: `role.${name}-${i}`,
+          name: 'Party',
+          label: '当事方',
+        });
+      for (const [suffix, sourceRef, targetRef] of [
+        ['basis', requested, root],
+        ['proof', confirmationRef, requested],
+      ] as const)
+        model.relationships.push({
+          type: 'relationship',
+          kind: 'references',
+          id: `relation.${name}-${suffix}`,
+          sourceRef,
+          targetRef,
+          label: '履约关联',
+        });
       model.relationships.push({
         type: 'relationship',
         kind: 'references',

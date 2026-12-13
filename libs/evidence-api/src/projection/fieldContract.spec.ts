@@ -122,8 +122,20 @@ it('uses model labels, numeric constraints and a strict preview for collections'
     valueType: 'uint',
   });
   entity.attributes!.push(
-    { name: 'remarks', label: '备注', meaning: '仅详情', valueType: 'string' },
-    { name: 'tax', label: '税额', meaning: '固定税额', valueType: 'decimal' },
+    {
+      name: 'remarks',
+      label: '备注',
+      meaning: '仅详情',
+      valueType: 'string',
+      required: false,
+    },
+    {
+      name: 'tax',
+      label: '税额',
+      meaning: '固定税额',
+      valueType: 'decimal',
+      required: false,
+    },
   );
   const base = {
     type: 'rule',

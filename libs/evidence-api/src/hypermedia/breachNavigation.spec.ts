@@ -31,6 +31,7 @@ const modeledBranches = () => {
               key: `request.${name}`,
               name,
               label: name === 'refund' ? '退款' : '违约金',
+              deadlineMeaning: '按补偿协议约定的截止时间支付',
               responsibleRoleRef: '60db6e9d-fb72-5844-a565-ecfdfeabe61b',
             },
             confirmation: {

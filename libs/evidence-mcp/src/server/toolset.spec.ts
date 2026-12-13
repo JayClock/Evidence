@@ -562,7 +562,7 @@ describe('createEvidenceTools', () => {
       ...attachment,
       id: 'b0a9c2ec-b8f9-57e9-aa31-ea00c5fc2e75',
       key: 'unassigned',
-      contextRef: undefined,
+      contextRef: undefined as never,
     };
     document.entities.push(channel, rfp, proposal, attachment, draft);
     const reference = {
@@ -628,6 +628,7 @@ describe('createEvidenceTools', () => {
         meaning: label,
         valueType,
         keyData: true,
+        required: false,
       } as const;
       confirmation.attributes = [attribute];
       vi.mocked(client.getDomainModel).mockResolvedValue({
@@ -1057,6 +1058,7 @@ describe('createEvidenceTools', () => {
         key: 'request.refund',
         name: 'Refund Request',
         label: '退款申请',
+        deadlineMeaning: '按合同期限退款',
       },
     });
     expect(client.getDomainModel).toHaveBeenCalledWith({ includeRules: true });
@@ -1184,6 +1186,14 @@ describe('createEvidenceTools', () => {
           stage: 'fulfillment',
           name: 'Refund Confirmation',
           label: '退款确认',
+          times: [
+            {
+              name: 'created_at',
+              timeRole: 'occurrence',
+              label: '回执时间',
+              meaning: '退款回执开立时间',
+            },
+          ],
           contextRef: 'e0d0675e-06b3-5915-af89-0107287723fe',
           responsibleRoleRef: '49cf3b57-b5d5-5982-a5a6-dda759fc3da4',
         },
@@ -1246,8 +1256,10 @@ describe('createEvidenceTools', () => {
           key: 'request.penalty',
           name: 'Penalty Request',
           label: '违约金申请',
+          deadlineMeaning: '按合同期限赔付',
           responsibleRoleRef: '49cf3b57-b5d5-5982-a5a6-dda759fc3da4',
         },
+        confirmation: { name: 'Penalty Receipt', label: '违约金回执' },
       },
     });
 

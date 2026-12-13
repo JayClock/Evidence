@@ -48,7 +48,9 @@ export const selectWorkbenchTab = (
   fireEvent.mouseDown(screen.getByRole('tab', { name }), { button: 0 });
 };
 
-export const closeWorkbenchDialog = (name: '交付' | '实体总台账') =>
+export const closeWorkbenchDialog = (
+  name: '交付' | '实体总台账' | '模型检查',
+) =>
   fireEvent.click(
     within(screen.getByRole('dialog', { name })).getByRole('button', {
       name: '关闭',

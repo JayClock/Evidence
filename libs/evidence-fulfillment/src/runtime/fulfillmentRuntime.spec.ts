@@ -85,6 +85,7 @@ it('generates receipt identity before guards and derivations and rejects caller 
     label: '主键',
     meaning: '合同实例标识',
     valueType: 'id',
+    required: false,
   });
   document.rules.push(rule('precondition', 'c.id == "server-contract"'));
   const derived = document.rules.find(
@@ -603,6 +604,7 @@ it('orders derivations even when a missing value would give a valid CEL fallback
     label: '两倍',
     meaning: '总额的两倍',
     valueType: 'int',
+    required: false,
     derivedByRuleRef: doubled.id,
   });
   document.rules.unshift(doubled);

@@ -185,7 +185,7 @@ describe('evidenceStageOf', () => {
     const attachment: EvidenceEntityAST = {
       ...paymentRequest,
       kind: 'other_evidence',
-      contextRef: undefined,
+      contextRef: undefined as never,
     };
     expect(evidenceStageOf(attachment)).toBeUndefined();
     expect(evidenceStageOf({ ...attachment, stage: 'proposal' })).toBe(

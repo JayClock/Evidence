@@ -876,6 +876,7 @@ describe('ACP editor runtime', () => {
                           label: '案号',
                           meaning: '仲裁移交登记编号',
                           valueType: 'string',
+                          required: true,
                         },
                       ],
                     },

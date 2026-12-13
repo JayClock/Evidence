@@ -149,6 +149,7 @@ describe('undo and redo', () => {
     const { transaction, document: after } = remove(
       subject,
       '186b3e07-8be8-5cea-ad93-f899c416d066',
+      '462c8452-5d3d-53b2-a9a6-e4450c3c83f1',
     );
     expect(transaction?.affectedIds).toContain(
       '186b3e07-8be8-5cea-ad93-f899c416d066',
@@ -348,7 +349,11 @@ describe('selection and reload', () => {
       ],
     });
     expect(subject.canUndo()).toBe(false);
-    remove(subject, '186b3e07-8be8-5cea-ad93-f899c416d066');
+    remove(
+      subject,
+      '186b3e07-8be8-5cea-ad93-f899c416d066',
+      '462c8452-5d3d-53b2-a9a6-e4450c3c83f1',
+    );
     expect(subject.getSelection()).toMatchObject({
       primaryId: 'e4a0b7ea-fa3d-5340-a4f8-70167c8f9337',
       nodeIds: ['e4a0b7ea-fa3d-5340-a4f8-70167c8f9337'],
@@ -362,7 +367,7 @@ describe('selection and reload', () => {
 
   it('clears a selected relationship when the operator removes it', () => {
     const subject = session();
-    const relationshipId = subject.getDocument().relationships[0].id;
+    const relationshipId = 'relation.slip-references-request';
     subject.selectEdge(relationshipId);
     expect(subject.getSelection()).toEqual({
       kind: 'relationship',

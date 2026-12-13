@@ -32,12 +32,15 @@ const field = {
   label: '金额',
   meaning: '申请中约定的付款金额',
   valueType: 'int',
+  required: true,
 } as const;
 const payment = {
   key: 'evidence.payment',
   name: 'Payment Confirmation',
   label: '付款确认',
   stage: 'fulfillment',
+  contextRef: 'e0d0675e-06b3-5915-af89-0107287723fe',
+  responsibleRoleRef: '60db6e9d-fb72-5844-a565-ecfdfeabe61b',
   times: [occurrence],
   keyData: [field],
 } as const;
@@ -47,6 +50,7 @@ const split = {
     key: 'request.payment',
     name: 'Payment Request',
     label: '付款申请',
+    deadlineMeaning: '按合同时限到账',
   },
   inputAttributes: [
     { confirmationAttribute: 'amount', requestAttribute: 'requested_amount' },
@@ -65,148 +69,113 @@ const storm = (draft: DomainModelDocument) =>
       { ...payment, times: [...payment.times], keyData: [...payment.keyData] },
     ],
   });
-const contractContext = {
+const contractContext = { id: payment.contextRef };
+const channel = {
   type: 'entity',
   category: 'context',
-  kind: 'contract',
+  kind: 'pre_contract',
   id: 'ff25865e-e1a6-5c54-a4cc-c05b7753a3de',
   key: 'context.sale',
-  name: 'Sales Agreement',
-  label: '买卖合同',
+  name: 'Sales Channel',
+  label: '销售渠道',
 } as const;
-
+const channelRole = {
+  type: 'entity',
+  category: 'role',
+  kind: 'party',
+  id: '10ad7f96-5451-4e81-823c-8847de119b4a',
+  contextRef: channel.id,
+  key: 'role.quoter',
+  name: 'Quoter',
+  label: '报价方',
+} as const;
+const quote = {
+  key: 'evidence.quote',
+  name: 'Quotation',
+  label: '报价',
+  stage: 'proposal',
+  contextRef: channel.id,
+  responsibleRoleRef: channelRole.id,
+  subjectMatter: 'service',
+  times: [
+    {
+      name: 'started_at',
+      timeRole: 'start',
+      label: '开始',
+      meaning: '报价生效',
+    },
+    {
+      name: 'expired_at',
+      timeRole: 'deadline',
+      label: '截止',
+      meaning: '报价失效',
+    },
+  ],
+} as const;
 const seed = () => {
   const model = createEmptyDomainModel();
-  model.entities.push(contractContext);
+  const fixture = createProcurementModel();
+  model.entities.push(
+    ...fixture.entities.filter(
+      (entity) =>
+        entity.id === payment.contextRef ||
+        ('contextRef' in entity &&
+          entity.contextRef === payment.contextRef &&
+          (entity.category === 'role' || entity.kind === 'contract')),
+    ),
+  );
+  const root = model.entities.find(
+    (entity) => entity.category === 'evidence' && entity.kind === 'contract',
+  )!;
+  root.attributes = root.attributes?.filter(({ timeRole }) => timeRole);
   storm(model);
   return model;
 };
 
 describe('evidence growth', () => {
-  it.each(['pre_contract', undefined] as const)(
-    'rejects an unstaged supporting fact with owner %s before creating a request',
-    (owner) => {
-      const model = seed();
-      const fact = model.entities.find(isEvidenceEntity)!;
-      delete fact.stage;
-      if (owner) {
-        model.entities[0] = { ...contractContext, kind: owner };
-        fact.contextRef = contractContext.id;
-      }
-      const before = structuredClone(model);
-      expect(() =>
-        splitEvidenceToPairMutator(model, pairIntent(model)),
-      ).toThrow('履约阶段');
-      expect(model).toEqual(before);
-    },
-  );
-
-  it('stores named, unanchored evidence without inventing missing time or roles', () => {
+  it('rejects pairing a quotation with a fulfillment request', () => {
     const model = seed();
+    model.entities.push(channel, channelRole);
     batchAddEvidenceMutator(model, {
-      evidences: [
-        {
-          key: 'evidence.rfp',
-          name: 'Inquiry',
-          label: '询价',
-          stage: 'rfp',
-          times: [{ ...occurrence, name: 'started_at', timeRole: 'start' }],
-        },
-        {
-          key: 'evidence.quote',
-          name: 'Quotation',
-          label: '报价',
-          stage: 'proposal',
-        },
-      ],
+      evidences: [{ ...quote, times: [...quote.times] }],
     });
-    expect(DomainModelDocumentSchema.parse(model).entities).toEqual(
-      model.entities,
-    );
-    expect(model.entities.at(-1)).toMatchObject({ attributes: [] });
-    const before = structuredClone(model);
+    const session = createModelSession({ document: model });
     expect(() =>
-      batchAddEvidenceMutator(model, {
-        evidences: [
-          {
-            key: 'contract.valid',
-            name: 'Agreement',
-            label: '合约',
-            stage: 'contract',
-          },
-          {
-            key: 'evidence.invalid',
-            name: 'Invalid Name',
-            label: '无效命名',
-            stage: 'contract',
-            // @ts-expect-error External tool callers can supply a noncanonical name.
-            times: [{ ...occurrence, name: 'agreed_at' }],
-          },
-        ],
+      session.dispatch({
+        operator: 'split_evidence_to_pair',
+        input: { ...pairIntent(model), evidenceRef: ref(model, quote.key) },
       }),
-    ).toThrow('signed_at');
-    expect(model).toEqual(before);
+    ).toThrow('履约阶段');
+    expect(session.getDocument()).toBe(model);
   });
 
-  it('attaches stubs to existing contexts and rejects invalid ownership atomically', () => {
-    const model = createProcurementModel();
-    const contextRef = ref(model, 'context.procurement');
-    const responsibleRoleRef = ref(model, 'role.buyer');
-    const preContract = {
-      ...contractContext,
-      kind: 'pre_contract',
-    } as const;
-    model.entities.push(preContract);
-    const receipt = {
-      ...payment,
-      contextRef,
-      responsibleRoleRef,
-      times: [occurrence],
-      keyData: [field],
-    };
-    const quote = {
-      key: 'evidence.quote',
-      name: 'Quotation',
-      label: '报价',
-      stage: 'proposal',
-      contextRef: preContract.id,
-    } as const;
-    const before = structuredClone(model);
-    for (const [invalid, error] of [
-      [
-        { ...quote, contextRef: '366bd5b0-6d8c-56cf-a473-4fbd2da5ace2' },
-        'unknown contextRef',
-      ],
-      [
-        { ...quote, contextRef: responsibleRoleRef },
-        'must reference a Context',
-      ],
-      [{ ...quote, contextRef }, 'Pre-contract Context'],
-      [{ ...quote, responsibleRoleRef }, '必须属于凭证'],
-      [{ ...quote, contextRef: undefined, responsibleRoleRef }, '必须属于凭证'],
-      [{ ...quote, responsibleRoleRef: contextRef }, 'must be a Party Role'],
-    ] as const) {
-      expect(() =>
-        batchAddEvidenceMutator(model, { evidences: [receipt, invalid] }),
-      ).toThrow(error);
-      expect(model).toEqual(before);
-    }
-    const { createdIds } = batchAddEvidenceMutator(model, {
-      evidences: [receipt, quote],
-    });
-    expect(model.entities.slice(-2)).toMatchObject([
+  it('validates the whole evidence batch before committing it', () => {
+    const model = seed();
+    model.entities.push(channel, channelRole);
+    const session = createModelSession({ document: model });
+    const good = { ...quote, times: [...quote.times] };
+    for (const bad of [
       {
-        id: createdIds[0],
-        contextRef,
-        responsibleRoleRef,
-        attributes: [
-          { ...occurrence, valueType: 'timestamp', keyData: true },
-          { ...field, keyData: true },
-        ],
+        ...good,
+        key: 'evidence.no-owner',
+        responsibleRoleRef: payment.responsibleRoleRef,
       },
-      { id: createdIds[1], contextRef: preContract.id },
-    ]);
-    expect(DomainModelDocumentSchema.safeParse(model).success).toBe(true);
+      { ...good, key: 'evidence.no-deadline', times: [good.times[0]!] },
+      { ...good, key: 'evidence.no-subject', subjectMatter: undefined },
+    ]) {
+      expect(() =>
+        session.dispatch({
+          operator: 'batch_add_evidence_stubs',
+          input: { evidences: [good, bad] },
+        }),
+      ).toThrow();
+      expect(session.getDocument()).toBe(model);
+    }
+    const { document } = session.dispatch({
+      operator: 'batch_add_evidence_stubs',
+      input: { evidences: [good] },
+    });
+    expect(DomainModelDocumentSchema.safeParse(document).success).toBe(true);
   });
 
   it('keeps the confirmation ID and its time, links the actual request attribute, and undoes the batch together', () => {
@@ -244,7 +213,11 @@ describe('evidence growth', () => {
     ).toEqual({ kind: 'fact' });
     expect(
       graph.attribute(ref(after, split.request.key), 'expired_at'),
-    ).toBeUndefined();
+    ).toMatchObject({
+      name: 'expired_at',
+      timeRole: 'deadline',
+      required: true,
+    });
     session.undo();
     expect(session.getDocument()).toEqual(before);
   });
@@ -306,7 +279,13 @@ describe('evidence growth', () => {
                 },
               },
             }
-          : { operator, input: { evidenceRef: id } },
+          : {
+              operator,
+              input: {
+                evidenceRef: id,
+                requestRef: '186b3e07-8be8-5cea-ad93-f899c416d066',
+              },
+            },
       );
       const promoted = session.getDocument();
       expect(promoted.stories[0]!.steps.at(-1)!.values).toEqual({
@@ -348,34 +327,44 @@ describe('evidence growth', () => {
     expect(session.canUndo()).toBe(false);
   });
 
-  it('rejects foreign and half-assigned pairs, but accepts provenance across contracts', () => {
+  it('rejects pairing across contracts without changing the draft', () => {
     const model = seed();
     splitEvidenceToPairMutator(model, pairIntent(model));
-    model.entities.push({
-      ...contractContext,
-      id: '11dbb0c9-49b5-5d7f-a78b-1d32cdd0fbe5',
-      key: 'context.other',
+    const session = createModelSession({ document: model });
+    const { result } = session.dispatch({
+      operator: 'create_contract_context',
+      input: {
+        contextKey: 'context.foreign',
+        name: 'Other',
+        label: '另一个合同',
+      },
     });
-    const request = model.entities.find(
-      ({ id }) => id === ref(model, split.request.key),
-    )!;
-    const confirmation = model.entities.find(
-      ({ id }) => id === ref(model, payment.key),
-    )!;
-    Object.assign(request, { contextRef: contractContext.id });
-    expect(() => DomainModelDocumentSchema.parse(model)).toThrow('must share');
-    Object.assign(confirmation, {
-      contextRef: '11dbb0c9-49b5-5d7f-a78b-1d32cdd0fbe5',
+    session.dispatch({
+      operator: 'batch_add_evidence_stubs',
+      input: {
+        evidences: [
+          {
+            ...payment,
+            key: 'evidence.foreign',
+            contextRef: result.contextId,
+            responsibleRoleRef: result.partyRoleIds[1],
+            times: [occurrence],
+            keyData: [field],
+          },
+        ],
+      },
     });
-    expect(() => DomainModelDocumentSchema.parse(model)).toThrow('must share');
-    model.relationships = [];
-    expect(DomainModelDocumentSchema.safeParse(model).success).toBe(true);
+    const before = session.getDocument();
     expect(() =>
-      splitEvidenceToPairMutator(model, {
-        evidenceRef: ref(model, payment.key),
-        request: { mode: 'reuse', ref: ref(model, split.request.key) },
+      session.dispatch({
+        operator: 'split_evidence_to_pair',
+        input: {
+          evidenceRef: ref(before, 'evidence.foreign'),
+          request: { mode: 'reuse', ref: ref(before, split.request.key) },
+        },
       }),
     ).toThrow('不能跨合同');
+    expect(session.getDocument()).toBe(before);
   });
 
   it('anchors the entire pair and its compensation together without inventing an executable breach rule', () => {
@@ -390,6 +379,7 @@ describe('evidence growth', () => {
           key: 'request.refund',
           name: 'Refund Request',
           label: '退款申请',
+          deadlineMeaning: '按退款约定期限支付',
         },
         confirmation: {
           key: 'evidence.refund',
@@ -399,7 +389,7 @@ describe('evidence growth', () => {
         },
       },
     });
-    expect(model.rules).toEqual([]);
+    expect(model.rules.some(({ kind }) => kind === 'breach')).toBe(false);
     expect(
       createDomainGraph(model).attribute(
         ref(model, 'evidence.refund'),
@@ -430,76 +420,8 @@ describe('evidence growth', () => {
       model.entities
         .filter(isEvidenceEntity)
         .map(({ contextRef }) => contextRef),
-    ).toEqual(Array(4).fill(contractContext.id));
+    ).toEqual(Array(5).fill(contractContext.id));
     expect(DomainModelDocumentSchema.safeParse(model).success).toBe(true);
-  });
-
-  it('promotes a fulfillment fact without supplying an unknown deadline or confirmation time', () => {
-    const model = seed();
-    batchAddEvidenceMutator(model, {
-      evidences: [
-        {
-          key: 'evidence.delivery',
-          name: 'Delivery Receipt',
-          label: '交货回执',
-          stage: 'fulfillment',
-        },
-        {
-          key: 'evidence.quote',
-          name: 'Quotation',
-          label: '报价',
-          stage: 'proposal',
-        },
-      ],
-    });
-    const session = createModelSession({
-      document: model,
-    });
-    const request = {
-      mode: 'create' as const,
-      key: 'request.delivery',
-      name: 'Delivery Request',
-      label: '请求交货',
-    };
-    const before = session.getDocument();
-    expect(() =>
-      session.dispatch(
-        {
-          operator: 'split_evidence_to_pair',
-          input: {
-            evidenceRef: ref(model, 'evidence.quote'),
-            request,
-          },
-        },
-        { rationale: 'invalid promotion' },
-      ),
-    ).toThrow('履约阶段');
-    expect(session.getDocument()).toBe(before);
-    session.dispatch(
-      {
-        operator: 'split_evidence_to_pair',
-        input: {
-          evidenceRef: ref(model, 'evidence.delivery'),
-          request,
-        },
-      },
-      { rationale: 'delivery pair' },
-    );
-    const graph = createDomainGraph(session.getDocument());
-    expect(
-      graph.fulfillmentPair(ref(session.getDocument(), request.key))
-        ?.confirmations,
-    ).toEqual([
-      expect.objectContaining({
-        id: ref(model, 'evidence.delivery'),
-        kind: 'fulfillment_confirmation',
-        attributes: [],
-      }),
-    ]);
-    expect(
-      graph.attribute(ref(session.getDocument(), request.key), 'expired_at'),
-    ).toBeUndefined();
-    expect(session.getDocument().rules).toEqual([]);
   });
 
   it('extends compensation one step at a time and closes a branch with a hand-off', () => {
@@ -520,6 +442,7 @@ describe('evidence growth', () => {
               key: 'request.refund',
               name: 'Refund Request',
               label: '请求退款',
+              deadlineMeaning: '按退款约定期限支付',
             },
             confirmation: {
               key: 'evidence.refund',
@@ -558,7 +481,9 @@ describe('evidence growth', () => {
         terminalRemedyKind: 'arbitration',
       }),
     );
-    expect(afterEscalation.rules).toEqual([]);
+    expect(afterEscalation.rules.some(({ kind }) => kind === 'breach')).toBe(
+      false,
+    );
     expect(() =>
       session.dispatch(
         {
@@ -599,8 +524,7 @@ describe('evidence growth', () => {
         .getDocument()
         .entities.filter(isEvidenceEntity)
         .map(({ contextRef }) => contextRef),
-    ).toEqual(Array(5).fill(contractContext.id));
-    session.undo();
+    ).toEqual(Array(6).fill(contractContext.id));
     session.undo();
     expect(session.getDocument()).toEqual(beforeEscalation);
   });
@@ -627,7 +551,12 @@ describe('evidence growth', () => {
         condition: '超时',
         outcome: {
           kind: 'compensation_pair',
-          request: { key: 'request.refund', name: 'Refund', label: '退款' },
+          request: {
+            key: 'request.refund',
+            name: 'Refund',
+            label: '退款',
+            deadlineMeaning: '按退款约定期限支付',
+          },
           confirmation: {
             key: 'evidence.refund',
             name: 'Refund Confirmation',
@@ -699,21 +628,23 @@ it('evaluates the compensation branch with its confirmed clocks and undoes it in
   expect(session.getDocument()).toEqual(before);
 });
 
-it('uses the anchor clock when forking a compensation request without a confirmation', () => {
+it('uses the anchor clock when forking a paired compensation request', () => {
   const session = paymentSession();
   session.dispatch({
     operator: 'record_breach_outcome',
     input: {
-      ...refund,
-      outcome: { kind: 'compensation_pair', request: refund.outcome.request },
-      forkSource: paymentAnchor,
+      ...timedRefund,
+      forkSource: { ...paymentAnchor, values: { expired_at: breachAsOf } },
     },
   });
   const model = session.getDocument();
   const asOf = model.stories[0]!.steps[1]!.asOf;
   const branch = model.stories[1]!;
   expect(branch.forkedFrom).not.toHaveProperty('asOf');
-  expect(branch.steps[0]).toMatchObject({ asOf, values: { started_at: asOf } });
+  expect(branch.steps[0]).toMatchObject({
+    asOf,
+    values: { started_at: asOf, expired_at: breachAsOf },
+  });
   expect(evaluateScenario(model, branch.id).at(-1)?.status).toBe(409);
 });
 
@@ -775,6 +706,7 @@ it('commits a terminal handoff and its playable branch together', () => {
               label: '案号',
               meaning: '仲裁移交登记编号',
               valueType: 'string',
+              required: true,
             },
           ],
         },

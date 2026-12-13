@@ -12,7 +12,53 @@ import { recordBreachOutcomeMutator } from './evidenceGrowth.js';
 describe('graph queries after editing', () => {
   it('keeps channel responses, subject matters and fulfillment pairs distinct', () => {
     const model = createProcurementModel();
+    const channel = '0634821f-8e32-4648-86dc-840af0367244';
+    const channelRole = 'ad64ea94-daa1-4ff2-bd6e-9421b150f247';
+    const channelFields = {
+      contextRef: channel,
+      responsibleRoleRef: channelRole,
+      subjectMatter: 'service',
+      attributes: [
+        {
+          name: 'started_at',
+          timeRole: 'start',
+          label: '开始',
+          meaning: '协商开始',
+          valueType: 'timestamp',
+          required: true,
+          keyData: true,
+        },
+        {
+          name: 'expired_at',
+          timeRole: 'deadline',
+          label: '截止',
+          meaning: '协商结束',
+          valueType: 'timestamp',
+          required: true,
+          keyData: true,
+        },
+      ],
+    } as const;
     model.entities.push(
+      {
+        type: 'entity',
+        category: 'context',
+        kind: 'pre_contract',
+        id: channel,
+        key: 'context.channel',
+        name: 'Channel',
+        label: '业务渠道',
+      },
+      {
+        type: 'entity',
+        category: 'role',
+        kind: 'party',
+        contextRef: channel,
+        id: channelRole,
+        key: 'role.channel',
+        name: 'Channel Party',
+        label: '渠道当事方',
+      },
       {
         type: 'entity',
         id: 'a5c727c8-3bcf-540a-ae11-385f72d6d3d6',
@@ -21,6 +67,8 @@ describe('graph queries after editing', () => {
         kind: 'rfp',
         name: 'Inquiry',
         label: '询价',
+        ...channelFields,
+        attributes: [...channelFields.attributes],
       },
       {
         type: 'entity',
@@ -30,6 +78,8 @@ describe('graph queries after editing', () => {
         kind: 'rfp',
         name: 'Open Inquiry',
         label: '待答复询价',
+        ...channelFields,
+        attributes: [...channelFields.attributes],
       },
       ...[
         ['proposal.first', '01000001-0000-5000-8000-000000000000'],
@@ -42,6 +92,8 @@ describe('graph queries after editing', () => {
         kind: 'proposal' as const,
         name: 'Quotation',
         label: '报价',
+        ...channelFields,
+        attributes: [...channelFields.attributes],
       })),
       {
         type: 'entity',
@@ -119,6 +171,7 @@ describe('graph queries after editing', () => {
           key: 'request.fee',
           name: 'Late Fee Payment',
           label: '支付滞纳金',
+          deadlineMeaning: '按违约条款约定支付',
         },
         confirmation: {
           key: 'confirmation.fee',

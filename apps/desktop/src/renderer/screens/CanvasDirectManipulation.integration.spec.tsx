@@ -155,11 +155,17 @@ describe('direct manipulation in the desktop editor', () => {
 
   it('routes edge labels, cardinality and deletion through the same undo stack and restores the route', async () => {
     const document = createDesktopFixture();
-    // Deleting the sole confirmation edge is legal only without a decision anchored to that pair.
+    // Use a supporting reference so deleting it leaves the fulfillment pair intact.
     document.rules = [];
-    const modelEdge = document.relationships.find(
-      (edge) => edge.kind === 'references',
-    )!;
+    const modelEdge = {
+      type: 'relationship',
+      kind: 'references',
+      id: 'relation.supporting-agreement',
+      sourceRef: '6f95bdde-3c9e-530c-a110-0eb3b699638a',
+      targetRef: '35f8cb1d-50ea-5a11-a3d0-20b967bfd12a',
+      label: '合同依据',
+    } as const;
+    document.relationships.push(modelEdge);
     const api = readyProject(document);
     const { container } = render(editor);
     await readyCanvas();
@@ -222,6 +228,7 @@ describe('direct manipulation in the desktop editor', () => {
       label: '应交时间',
       meaning: '本次要求交付的时间',
       valueType: 'timestamp',
+      required: false,
       keyData: true,
     });
     const derivedModel = executeOperator(fixture, {
@@ -296,17 +303,63 @@ describe('direct manipulation in the desktop editor', () => {
 
   it('pins a multi-selection while three operators apply in one reversible turn', async () => {
     let document = createDesktopFixture();
+    const channel = 'd5906f27-7f99-4680-85a8-e00fd8993c21';
+    const contact = '766eca70-8900-4b20-97e2-e8d290a7a982';
+    document.entities.push(
+      {
+        type: 'entity',
+        category: 'context',
+        kind: 'pre_contract',
+        id: channel,
+        key: 'context.market',
+        name: 'Market',
+        label: '询价渠道',
+      },
+      {
+        type: 'entity',
+        category: 'role',
+        kind: 'party',
+        id: contact,
+        contextRef: channel,
+        key: 'role.contact',
+        name: 'Contact',
+        label: '经办角色',
+      },
+    );
+    const entry = {
+      contextRef: channel,
+      responsibleRoleRef: contact,
+      subjectMatter: 'service' as const,
+      times: [
+        {
+          name: 'started_at',
+          timeRole: 'start',
+          label: '开始',
+          meaning: '协商开始',
+        },
+        {
+          name: 'expired_at',
+          timeRole: 'deadline',
+          label: '截止',
+          meaning: '协商结束',
+        },
+      ] as const,
+    };
     const initial = executeOperator(document, {
       operator: 'batch_add_evidence_stubs',
       input: {
         evidences: [
           {
+            ...entry,
+            times: [...entry.times],
             key: 'evidence.quotation',
             name: 'Quotation',
             label: '商品报价',
             stage: 'proposal',
           },
           {
+            ...entry,
+            times: [...entry.times],
             key: 'evidence.enquiry',
             name: 'Inquiry',
             label: '商品询价',

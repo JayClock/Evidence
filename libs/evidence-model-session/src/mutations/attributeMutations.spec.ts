@@ -58,6 +58,7 @@ const baseDocument = (): DomainModelDocument => ({
           label: '合同总额（Total Amount）',
           meaning: '按数量与单价派生。',
           valueType: 'money',
+          required: false,
           keyData: true,
         },
       ],
@@ -102,6 +103,7 @@ describe('addAttributeMutator', () => {
         label: '交付天数（Delivery Days）',
         meaning: '合同约定交付期限。',
         valueType: 'duration',
+        required: false,
         keyData: true,
       });
     const outcome = runMutation(baseDocument(), command);
@@ -125,6 +127,7 @@ describe('addAttributeMutator', () => {
             label: '币种（Currency）',
             meaning: '合同约定结算币种。',
             valueType: 'string',
+            required: false,
           },
           1,
         ),
@@ -144,6 +147,8 @@ describe('addAttributeMutator', () => {
           name: 'signed_at',
           label: '签署时间（Signed At）',
           meaning: '重复定义。',
+          valueType: 'timestamp',
+          required: true,
         }),
       ),
     ).toThrowError(ModelMutationError);
@@ -154,6 +159,8 @@ describe('addAttributeMutator', () => {
           name: 'empty_meaning',
           label: '空含义（Empty Meaning）',
           meaning: '   ',
+          valueType: 'string',
+          required: false,
         }),
       ),
     ).toThrowError(/must state who provides the value/);

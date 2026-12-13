@@ -6,5 +6,13 @@
   "targetRef": "71b1c7b5-ecf9-58b5-bad3-6e3593bb3f7d",
   "label": "交付争议移交",
   "flowKind": "escalation",
-  "notes": "交付争议转交合同争议专员处理。"
+  "notes": "交付争议转交合同争议专员处理。",
+  "sourceCardinality": {
+    "min": 0,
+    "max": "many"
+  },
+  "targetCardinality": {
+    "min": 1,
+    "max": 1
+  }
 }

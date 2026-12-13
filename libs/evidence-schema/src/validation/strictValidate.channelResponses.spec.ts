@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { createEmptyDomainModel } from '../model/document.js';
 import type { RelationshipFlowKind } from '../model/relationship.js';
+import { standardTimes } from '../../tests/support/strictValidation.js';
 import { DomainModelDocumentSchema } from './strictValidate.js';
 
 const channelModel = (
-  proposalContext?: string,
-  rfpContext?: string,
+  proposalContext = '3267f59a-addf-5fef-a647-8083660159dc',
+  rfpContext = '3267f59a-addf-5fef-a647-8083660159dc',
   flowKind?: RelationshipFlowKind,
 ) => {
   const model = createEmptyDomainModel();
@@ -33,6 +34,8 @@ const channelModel = (
       label,
     });
   }
+  const seller = 'de8fb5ab-ca85-489c-8178-65a06c5e53b3';
+  const buyer = 'b05ce842-ee10-4c41-a897-c52da166eee7';
   model.entities.push(
     {
       type: 'entity',
@@ -43,6 +46,9 @@ const channelModel = (
       name: 'Inquiry',
       label: '询价',
       contextRef: rfpContext,
+      responsibleRoleRef: buyer,
+      subjectMatter: 'service',
+      attributes: standardTimes('rfp'),
     },
     {
       type: 'entity',
@@ -53,6 +59,9 @@ const channelModel = (
       name: 'Quotation',
       label: '报价',
       contextRef: proposalContext,
+      responsibleRoleRef: seller,
+      subjectMatter: 'service',
+      attributes: standardTimes('proposal'),
     },
   );
   model.relationships.push({
@@ -64,6 +73,20 @@ const channelModel = (
     label: '回应询价',
     flowKind,
   });
+  for (const [id, contextRef, key] of [
+    [seller, proposalContext, 'seller'],
+    [buyer, rfpContext, 'buyer'],
+  ] as const)
+    model.entities.push({
+      type: 'entity',
+      category: 'role',
+      kind: 'party',
+      id,
+      contextRef,
+      key,
+      name: key,
+      label: key,
+    });
   return model;
 };
 
@@ -96,8 +119,27 @@ describe('channel responses', () => {
         name: 'Order',
         label: '订单',
         contextRef: contractContext,
+        attributes: standardTimes('contract'),
+        roleRefs: [
+          '663a4bd1-9c90-4e4a-b4e9-8d11a2be7f3f',
+          '68528c2f-3ecd-4b85-bd58-b37634db55dc',
+        ],
       },
     );
+    for (const [i, id] of [
+      '663a4bd1-9c90-4e4a-b4e9-8d11a2be7f3f',
+      '68528c2f-3ecd-4b85-bd58-b37634db55dc',
+    ].entries())
+      model.entities.push({
+        type: 'entity',
+        category: 'role',
+        kind: 'party',
+        id,
+        contextRef: contractContext,
+        key: `contract.party-${i}`,
+        name: 'Party',
+        label: '签约方',
+      });
     const signing = {
       ...reply,
       id: 'relation.sign',
@@ -137,13 +179,13 @@ describe('channel responses', () => {
     expect(DomainModelDocumentSchema.parse(model).rules).toEqual([]);
   });
 
-  it('allows both sides to remain unassigned during drafting', () => {
-    expect(DomainModelDocumentSchema.safeParse(channelModel()).success).toBe(
-      true,
-    );
+  it('rejects a round without a context', () => {
+    const model = channelModel();
+    Reflect.deleteProperty(model.entities[2]!, 'contextRef');
+    expect(DomainModelDocumentSchema.safeParse(model).success).toBe(false);
   });
 
-  it.each([undefined, 'abf6b963-3a5b-5fc4-aff0-048a4113a407'])(
+  it.each(['abf6b963-3a5b-5fc4-aff0-048a4113a407'])(
     'rejects a response with a different context (%s)',
     (context) => {
       expect(() =>

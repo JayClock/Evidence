@@ -192,16 +192,25 @@ const EvidenceEntitySyntax = EntityBaseSchema.extend({
   subjectMatter: z.literal('service').optional(),
 }).strict();
 
+export const contractRoleCountMessage = (
+  roleRefs: readonly string[] | undefined,
+) =>
+  roleRefs?.length === 2 && new Set(roleRefs).size === 2
+    ? undefined
+    : '合同必须绑定两个不同的当事方角色。';
+
 const refineEvidence = (
   entity: Omit<z.infer<typeof EvidenceEntitySyntax>, 'id'>,
   ctx: z.RefinementCtx,
 ) => {
   if (entity.kind === 'contract') {
-    if (entity.roleRefs?.length !== 2 || new Set(entity.roleRefs).size !== 2)
+    const message = contractRoleCountMessage(entity.roleRefs);
+    if (message)
       ctx.addIssue({
         code: 'custom',
         path: ['roleRefs'],
-        message: '合同必须绑定两个不同的当事方角色。',
+        message,
+        params: { validationCode: 'entity.roleRefs.count' },
       });
   } else if (entity.responsibleRoleRef === undefined) {
     ctx.addIssue({

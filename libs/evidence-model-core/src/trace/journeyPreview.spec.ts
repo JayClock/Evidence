@@ -160,7 +160,7 @@ describe('journey step preview', () => {
       'late-delivery',
       '51f1ebfe-e665-56b2-8099-f86eaa23bf53',
     );
-    expect(detection.flowKind).toBe('breach_compensation');
+    expect(detection.flowKind).toBe('escalation');
     expect(detection.triggeredRuleIds).toContain(
       'rule-breach-detection-overdue',
     );
@@ -181,13 +181,13 @@ describe('journey step preview', () => {
       'defect-escalation',
       '58e3b3d7-1505-556a-b5f1-fd1b86e5d899',
     );
-    expect(inspection.flowKind).toBe('escalation');
+    expect(inspection.flowKind).toBe('breach_compensation');
     expect(inspection.triggeredRuleIds).toContain('rule-defect-escalation');
     const freeze = preview(
       'defect-escalation',
       '32b3582c-a7d1-550b-9161-da2a03f4647a',
     );
-    expect(freeze.flowKind).toBe('escalation');
+    expect(freeze.flowKind).toBe('primary');
   });
 
   it('surfaces invalid CEL input instead of treating it as a passed check or a detected breach', () => {

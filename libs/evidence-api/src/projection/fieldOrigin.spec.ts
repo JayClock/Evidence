@@ -24,6 +24,7 @@ it('classifies fields without needing a projection or filesystem', () => {
     label: '金额',
     meaning: '金额',
     valueType: 'decimal' as const,
+    required: false,
   };
   expect(
     fieldFor(field, graph, 'c9cfedf7-fbe5-5670-a2c7-5055f660708e').reason,
@@ -70,6 +71,7 @@ it('distinguishes an entity identity from caller-owned and derived business refe
   const identity = {
     name: 'id',
     valueType: 'id',
+    required: false,
     label: '标识',
     meaning: '实体标识',
   } as const;

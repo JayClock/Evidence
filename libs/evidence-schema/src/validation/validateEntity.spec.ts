@@ -1,11 +1,9 @@
 import { expect, it } from 'vitest';
 import {
   loadFixtureModel,
-  requireContext,
   requireEvidence,
 } from '../../tests/support/fixtures.js';
 import {
-  createEmptyDomainModel,
   entityPlacementIssues,
   LIFECYCLE_STAGES,
   strictValidateDomainModel,
@@ -61,23 +59,48 @@ it.each([
 ] as const)(
   'validates explicit supporting evidence stages in a %s context',
   (kind, allowed) => {
-    const fixture = loadFixtureModel();
-    const document = createEmptyDomainModel();
-    const context = {
-      ...requireContext(fixture, 'b42f9151-623d-5450-b4a0-8d9713d923bf'),
-      kind,
-      rootRefs: undefined,
-    };
+    const document = loadFixtureModel();
+    const context = document.entities.find(
+      (item) => item.category === 'context' && item.kind === kind,
+    )!;
     const evidence = requireEvidence(
-      fixture,
+      document,
       '5f4b9e51-5c38-5657-ac39-e7af452ad0e4',
     );
-    delete evidence.responsibleRoleRef;
-    document.entities.push(context, evidence);
+    evidence.contextRef = context.id;
+    evidence.responsibleRoleRef = document.entities.find(
+      (item) =>
+        item.category === 'role' &&
+        item.kind === 'party' &&
+        item.contextRef === context.id,
+    )?.id;
+    if (!evidence.responsibleRoleRef) {
+      const id = '1331c386-b865-44b5-ae5e-a0c5c457e430';
+      document.entities.push({
+        type: 'entity',
+        category: 'role',
+        kind: 'party',
+        id,
+        contextRef: context.id,
+        key: 'role.support',
+        name: 'Support',
+        label: '经办角色',
+      });
+      evidence.responsibleRoleRef = id;
+    }
+    document.relationships = document.relationships.filter(
+      ({ sourceRef, targetRef }) =>
+        sourceRef !== evidence.id && targetRef !== evidence.id,
+    );
+    const stageIssues = () =>
+      strictValidateDomainModel(document).issues.filter(
+        ({ objectId, path }) =>
+          objectId === evidence.id && path.endsWith('.stage'),
+      );
     for (const stage of LIFECYCLE_STAGES) {
       evidence.stage = stage;
       const issues = entityPlacementIssues(document, evidence);
-      const validated = strictValidateDomainModel(document).issues;
+      const validated = stageIssues();
       if (allowed.some((candidate) => candidate === stage)) {
         expect(issues).toEqual([]);
         expect(validated).toEqual([]);
@@ -88,13 +111,13 @@ it.each([
         expect(validated).toEqual([
           expect.objectContaining({
             code: 'entity.shape',
-            path: 'entities[1].stage',
+            path: expect.stringMatching(/\.stage$/u),
           }),
         ]);
       }
     }
     delete evidence.stage;
-    expect(strictValidateDomainModel(document).issues).toEqual([]);
+    expect(stageIssues()).toEqual([]);
   },
 );
 
@@ -184,9 +207,9 @@ const cases: Case[] = [
   ],
   [
     '95232770-9aee-515f-aaef-2b64df229d8a',
-    { contextRef: undefined },
-    'entity.responsibleRole.foreign',
-    ['responsibleRoleRef'],
+    { contextRef: undefined } as Partial<EvidenceEntityAST>,
+    'entity.contextRef.missing',
+    ['contextRef'],
   ],
   [
     '25cc1ca8-aa76-5b05-9b4f-cc85b10747f4',
@@ -241,17 +264,17 @@ it.each(cases)(
       expect.objectContaining({ code, path }),
     ]);
 
-    const [issue] = entityPlacementIssues(document, candidate);
     document.entities[position] = candidate;
     const suffix = path
       .map((part) => (typeof part === 'number' ? `[${part}]` : `.${part}`))
       .join('');
-    expect(strictValidateDomainModel(document).issues).toContainEqual({
-      code,
-      path: `entities[${position}]${suffix}`,
-      objectId: id,
-      message: issue!.message,
-    });
+    expect(strictValidateDomainModel(document).issues).toContainEqual(
+      expect.objectContaining({
+        code,
+        path: `entities[${position}]${suffix}`,
+        objectId: id,
+      }),
+    );
   },
 );
 

@@ -60,6 +60,7 @@ describe('draft mutations', () => {
         label: '备注',
         meaning: '供应方填写',
         valueType: 'string',
+        required: false,
       });
     });
     expect(

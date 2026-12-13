@@ -769,6 +769,7 @@ describe('deterministic What-If triggers', () => {
         label: '实付金额',
         meaning: '单位为人民币分',
         valueType: 'int',
+        required: false,
       });
       const rule = model.rules[0]!;
       rule.kind = ruleKind;
@@ -829,6 +830,7 @@ describe('deterministic What-If triggers', () => {
         label: '核验结果',
         meaning: '核验结果',
         valueType,
+        required: false,
       });
       model.rules[0]!.expression = `confirmations.exists(r, ${condition})`;
       const card = buildDeterministicWhatIfTriggers(graph, trace, step).find(
@@ -950,6 +952,7 @@ describe('deterministic What-If triggers', () => {
         name: 'amount',
         label: '实际到账',
         valueType: 'money',
+        required: false,
         meaning: '入账金额',
       });
       const current = {

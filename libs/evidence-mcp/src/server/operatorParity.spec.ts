@@ -16,6 +16,11 @@ import {
 } from '@evidence/model-core/testing';
 import {
   DomainModelValidationError,
+  isContractEntity,
+  isFulfillmentRequest,
+  isFulfillmentConfirmation,
+  type AttributeAST,
+  type EntityAST,
   type Assumption,
   type DisputePlayback,
 } from '@evidence/schema';
@@ -67,8 +72,53 @@ const journey = {
   roleBindings: [],
 };
 
+const externalContext = '24beecf4-e24d-5406-ad02-f2ba6cfb70b4';
+const externalContract = '4c77139a-e46b-4077-8ced-44a39899ab3e';
+const externalA = '642206ac-676b-480c-aad1-047a74cae1e1';
+const externalB = '908efc00-3889-47b3-8c44-b15d2b9a6a01';
+const externalRequest = '55be199f-b3f2-5cb1-a3d2-8937cd0a379f';
+const externalConfirmation = '45437ec2-ab14-5fbe-ae72-9e9a3c284e7d';
+const pendingProof = '571f0949-717e-5d83-a24b-14ebd8328cee';
+const channelRole = 'b32ded1e-20b4-4bb0-9ec6-4e7cb0f205a2';
+const channelBuyer = 'a1c89f9d-f507-49a1-9d76-72f0d2a12250';
+const channelId = '87f56209-88c5-4f12-a844-0a07487ec84c';
+const channelTimes = [
+  {
+    name: 'started_at',
+    timeRole: 'start',
+    label: '开始',
+    meaning: '开始业务协商',
+  },
+  {
+    name: 'expired_at',
+    timeRole: 'deadline',
+    label: '截止',
+    meaning: '本轮协商失效',
+  },
+] as const;
 const model = () => {
   const document = createProcurementModel();
+  const contract = document.entities.find(isContractEntity)!;
+  const request = document.entities.find(isFulfillmentRequest)!;
+  const confirmation = document.entities.find(isFulfillmentConfirmation)!;
+  const party = (id: string, key: string, contextRef: string): EntityAST => ({
+    type: 'entity',
+    category: 'role',
+    kind: 'party',
+    id,
+    key,
+    contextRef,
+    name: 'Party',
+    label: '当事方',
+  });
+  const attributes = channelTimes.map(
+    (field): AttributeAST => ({
+      ...field,
+      valueType: 'timestamp',
+      required: true,
+      keyData: true,
+    }),
+  );
   document.entities.push(
     {
       type: 'entity',
@@ -78,17 +128,28 @@ const model = () => {
       kind: 'domain',
       name: 'Assessor',
       label: '核算角色',
-      contextRef: 'e0d0675e-06b3-5915-af89-0107287723fe',
+      contextRef: contract.contextRef,
       capabilities: [assessment],
     },
     {
       type: 'entity',
       category: 'context',
       kind: 'contract',
-      id: '24beecf4-e24d-5406-ad02-f2ba6cfb70b4',
+      id: externalContext,
       key: 'context.external',
       name: 'External Contract',
       label: '外部合同',
+      rootRefs: [externalContract],
+    },
+    party(externalA, 'role.external-a', externalContext),
+    party(externalB, 'role.external-b', externalContext),
+    {
+      ...contract,
+      id: externalContract,
+      key: 'agreement.external',
+      contextRef: externalContext,
+      roleRefs: [externalA, externalB],
+      attributes: contract.attributes?.filter(({ timeRole }) => timeRole),
     },
     {
       type: 'entity',
@@ -98,46 +159,58 @@ const model = () => {
       key: 'role.external',
       name: 'External Provider',
       label: '外部提供方',
-      contextRef: 'e0d0675e-06b3-5915-af89-0107287723fe',
+      contextRef: contract.contextRef,
     },
     {
-      type: 'entity',
-      category: 'evidence',
-      kind: 'fulfillment_confirmation',
-      id: '45437ec2-ab14-5fbe-ae72-9e9a3c284e7d',
-      key: 'confirmation.external',
-      name: 'External Confirmation',
-      label: '外部确认',
-      contextRef: '24beecf4-e24d-5406-ad02-f2ba6cfb70b4',
-    },
-    {
-      type: 'entity',
-      category: 'evidence',
-      kind: 'fulfillment_request',
-      id: '55be199f-b3f2-5cb1-a3d2-8937cd0a379f',
+      ...request,
+      id: externalRequest,
       key: 'request.free',
-      name: 'Free Request',
-      label: '待归属请求',
+      contextRef: externalContext,
+      responsibleRoleRef: externalA,
+      attributes: request.attributes?.filter(({ timeRole }) => timeRole),
     },
     {
-      type: 'entity',
-      category: 'evidence',
-      kind: 'fulfillment_confirmation',
-      id: 'bf570b50-6e77-5318-a563-72fe486848e3',
-      key: 'confirmation.free',
-      name: 'Free Confirmation',
-      label: '待归属确认',
+      ...confirmation,
+      id: externalConfirmation,
+      key: 'confirmation.external',
+      contextRef: externalContext,
+      responsibleRoleRef: externalB,
+      attributes: confirmation.attributes?.filter(({ timeRole }) => timeRole),
     },
     {
       type: 'entity',
       category: 'evidence',
       kind: 'other_evidence',
       stage: 'fulfillment',
-      id: '571f0949-717e-5d83-a24b-14ebd8328cee',
+      id: pendingProof,
       key: 'evidence.unpaired',
-      name: 'Unpaired Evidence',
-      label: '待配对凭证',
+      name: 'Collection Receipt',
+      label: '另附收款凭证',
+      contextRef: contract.contextRef,
+      responsibleRoleRef: confirmation.responsibleRoleRef,
+      attributes: [
+        {
+          name: 'created_at',
+          timeRole: 'occurrence',
+          label: '开立日期',
+          meaning: '签发收款凭证的时间',
+          valueType: 'timestamp',
+          required: true,
+          keyData: true,
+        },
+      ],
     },
+    {
+      type: 'entity',
+      category: 'context',
+      kind: 'pre_contract',
+      id: channelId,
+      key: 'context.channel',
+      name: 'Sales Channel',
+      label: '询价渠道',
+    },
+    party(channelRole, 'role.channel-seller', channelId),
+    party(channelBuyer, 'role.channel-buyer', channelId),
     {
       type: 'entity',
       category: 'evidence',
@@ -146,6 +219,10 @@ const model = () => {
       key: 'rfp.sale',
       name: 'Sales Request',
       label: '购货询价',
+      contextRef: channelId,
+      responsibleRoleRef: channelBuyer,
+      attributes,
+      subjectMatter: 'service',
     },
     {
       type: 'entity',
@@ -155,26 +232,25 @@ const model = () => {
       key: 'proposal.sale',
       name: 'Sales Proposal',
       label: '购货报价',
+      contextRef: channelId,
+      responsibleRoleRef: channelRole,
+      attributes,
+      subjectMatter: 'service',
     },
   );
-  document.relationships.push(
-    {
+  for (const [id, sourceRef, targetRef] of [
+    ['relation.external', confirmation.id, externalConfirmation],
+    ['relation.external-pair', externalConfirmation, externalRequest],
+    ['relation.external-basis', externalRequest, externalContract],
+  ] as const)
+    document.relationships.push({
       type: 'relationship',
       kind: 'references',
-      id: 'relation.external',
-      sourceRef: '462c8452-5d3d-53b2-a9a6-e4450c3c83f1',
-      targetRef: '45437ec2-ab14-5fbe-ae72-9e9a3c284e7d',
-      label: '跨合同引用',
-    },
-    {
-      type: 'relationship',
-      kind: 'references',
-      id: 'relation.unassigned',
-      sourceRef: 'bf570b50-6e77-5318-a563-72fe486848e3',
-      targetRef: '55be199f-b3f2-5cb1-a3d2-8937cd0a379f',
-      label: '待归属履约对',
-    },
-  );
+      id,
+      sourceRef,
+      targetRef,
+      label: '引用',
+    });
   document.journeys.push(journey);
   document.stories.push(story, {
     ...story,
@@ -227,7 +303,6 @@ const dispute: DisputePlayback = {
   verdict: '以签单时间为准',
   status: 'pending_review',
 };
-const channelId = '87f56209-88c5-4f12-a844-0a07487ec84c';
 const channelStory = {
   ...story,
   id: 'extra-channel',
@@ -236,6 +311,8 @@ const channelStory = {
   steps: [
     {
       ...sign,
+      actorRef: channelBuyer,
+      targetActorRef: channelRole,
       workObjectRef: '21028d3e-6700-5dec-a2eb-d50e7d7383d0',
       values: {},
     },
@@ -244,13 +321,25 @@ const channelStory = {
 
 const baseRule = createProcurementModel().rules[0]!;
 const freeEntity = '55be199f-b3f2-5cb1-a3d2-8937cd0a379f';
-const attribute = { name: 'amount', label: '金额', meaning: '由申请方填写。' };
+const attribute = {
+  name: 'amount',
+  label: '金额',
+  meaning: '由申请方填写。',
+  valueType: 'money',
+  required: false,
+} as const;
 const evidenceStub = {
   stage: 'rfp',
+  contextRef: channelId,
+  responsibleRoleRef: channelBuyer,
+  times: [...channelTimes],
+  subjectMatter: 'service',
   key: 'rfp.new',
   name: 'New Request for Proposal',
   label: '新询价',
-} as const;
+} satisfies NonNullable<
+  OperatorCommand<'batch_add_evidence_stubs'>['input']['evidences']
+>[number];
 const breachFork = {
   id: 'payment-fork',
   title: '付款分支',
@@ -296,7 +385,13 @@ const cases = {
     },
   },
   set_context_roots: {
-    valid: { contextRef: '2da449be-a588-5bae-a003-e992e75c00de', rootRefs: [] },
+    valid: {
+      contextRef: '2da449be-a588-5bae-a003-e992e75c00de',
+      rootRefs: [
+        'e4a0b7ea-fa3d-5340-a4f8-70167c8f9337',
+        'b6bc06b8-5048-5f7f-ab34-71835b442704',
+      ],
+    },
     invalid: {
       contextRef: '2da449be-a588-5bae-a003-e992e75c00de',
       rootRefs: [freeEntity],
@@ -310,8 +405,11 @@ const cases = {
     },
   },
   promote_evidence_to_confirmation: {
-    valid: { evidenceRef: '571f0949-717e-5d83-a24b-14ebd8328cee' },
-    invalid: { evidenceRef: freeEntity },
+    valid: {
+      evidenceRef: pendingProof,
+      requestRef: '186b3e07-8be8-5cea-ad93-f899c416d066',
+    },
+    invalid: { evidenceRef: freeEntity, requestRef: externalRequest },
   },
   create_rule: {
     valid: { rule: { ...baseRule, id: 'rule.second' } },
@@ -420,7 +518,10 @@ const cases = {
     },
   },
   rebind_responsible_role: {
-    valid: { evidenceRef: '462c8452-5d3d-53b2-a9a6-e4450c3c83f1' },
+    valid: {
+      evidenceRef: 'f4e052b8-0f1c-5416-a2b8-73ae9ce5c8cc',
+      responsibleRoleRef: channelBuyer,
+    },
     invalid: {
       evidenceRef: '462c8452-5d3d-53b2-a9a6-e4450c3c83f1',
       responsibleRoleRef: '9ce2f0cb-5932-53e8-a16c-2e86f467edc5',
@@ -438,6 +539,7 @@ const cases = {
         key: 'request.new',
         name: 'New Request',
         label: '新请求',
+        deadlineMeaning: '按合同期限完成',
       },
     },
     invalid: {
@@ -473,7 +575,7 @@ const cases = {
   },
   bind_party_role: {
     valid: {
-      contextRef: '24beecf4-e24d-5406-ad02-f2ba6cfb70b4',
+      contextRef: channelId,
       partyRole: {
         mode: 'create',
         key: 'role.outside',
@@ -482,7 +584,7 @@ const cases = {
       },
     },
     invalid: {
-      contextRef: '24beecf4-e24d-5406-ad02-f2ba6cfb70b4',
+      contextRef: channelId,
       partyRole: { mode: 'reuse', ref: '49cf3b57-b5d5-5982-a5a6-dda759fc3da4' },
     },
   },
@@ -772,20 +874,10 @@ describe.each(['agent', 'mcp'] satisfies ExternalOperatorSource[])(
           : model();
         if (operator === 'resolve_assumptions')
           base.assumptions = [recordedAssumption];
-        if (operator === 'spawn_variation_story') {
-          base.entities.push({
-            type: 'entity',
-            id: channelId,
-            key: 'context.channel',
-            name: 'Sales Channel',
-            label: '询价渠道',
-            category: 'context',
-            kind: 'pre_contract',
-          });
-          const rfp = base.entities.find(
-            ({ id }) => id === channelStory.steps[0]!.workObjectRef,
-          )!;
-          if (rfp.category === 'evidence') rfp.contextRef = channelId;
+        if (operator === 'assign_fulfillment_context') {
+          base.relationships = base.relationships.filter(
+            ({ id }) => id !== 'relation.external-basis',
+          );
         }
         const ui = createModelSession({ document: base });
         const external = createModelSession({
