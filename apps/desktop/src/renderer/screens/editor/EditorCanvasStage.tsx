@@ -382,7 +382,7 @@ export const EditorCanvasStage = ({
               onFoldContext={foldContext}
               onQuickMutate={quickMutate}
               onDispatchIntent={modelActionsBlocked ? undefined : ask}
-              onViewLedger={() => surfaces.workspaceView.setSurface('ledger')}
+              onViewLedger={() => surfaces.setEngineeringSubView('ledger')}
               onInspect={surfaces.expandRightRail}
               document={state.document}
               viewMode={viewMode}

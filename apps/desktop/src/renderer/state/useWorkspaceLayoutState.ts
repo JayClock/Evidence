@@ -7,7 +7,6 @@ export interface WorkspaceLayoutState {
   readonly isFlowsDrawerOpen: boolean;
   readonly isProblemsPanelOpen: boolean;
   readonly activeIssueId: string | null;
-  readonly isDeliveryOpen: boolean;
 }
 
 export interface WorkspaceLayoutActions {
@@ -17,8 +16,6 @@ export interface WorkspaceLayoutActions {
   openProblemsPanel: () => void;
   openProblemsWithIssue: (issueId: string) => void;
   closeProblemsPanel: () => void;
-  openDelivery: () => void;
-  closeDelivery: () => void;
 }
 
 export type WorkspaceLayoutController = WorkspaceLayoutState &
@@ -60,12 +57,10 @@ const isEditable = (target: EventTarget | null): boolean => {
 export const useWorkspaceLayoutState = (
   toggleLedger: () => void,
   returnToCanvas?: () => void,
-  canOpenDelivery?: () => boolean,
 ): WorkspaceLayoutController => {
   const [isFlowsDrawerOpen, setFlowsDrawerOpen] = useState(false);
   const [isProblemsPanelOpen, setProblemsPanelOpen] = useState(false);
   const [activeIssueId, setActiveIssueId] = useState<string | null>(null);
-  const [isDeliveryOpen, setDeliveryOpen] = useState(false);
 
   const openFlowsDrawer = useCallback(() => {
     returnToCanvas?.();
@@ -103,14 +98,6 @@ export const useWorkspaceLayoutState = (
   const closeProblemsPanel = useCallback(() => {
     setProblemsPanelOpen(false);
     setActiveIssueId(null);
-  }, []);
-
-  const openDelivery = useCallback(() => {
-    if (canOpenDelivery?.() !== false) setDeliveryOpen(true);
-  }, [canOpenDelivery]);
-
-  const closeDelivery = useCallback(() => {
-    setDeliveryOpen(false);
   }, []);
 
   // Sidebar shortcuts must not steal a digit a text field wants.
@@ -157,13 +144,10 @@ export const useWorkspaceLayoutState = (
     openFlowsDrawer,
     isProblemsPanelOpen,
     activeIssueId,
-    isDeliveryOpen,
     toggleRailTab,
     toggleProblemsPanel,
     openProblemsPanel,
     openProblemsWithIssue,
     closeProblemsPanel,
-    openDelivery,
-    closeDelivery,
   };
 };

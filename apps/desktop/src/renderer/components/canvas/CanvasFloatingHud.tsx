@@ -20,7 +20,7 @@ import {
   cn,
 } from '@evidence/desktop-ui-kit';
 
-import type { CanvasLens } from '../../screens/editor/useEditorSurfaces';
+import type { CanvasLens } from '@evidence/desktop-contracts/settings';
 import { CHORDS } from '../../state/commandRegistry';
 
 interface CanvasFloatingHudProps extends CanvasHudControls {

@@ -36,7 +36,7 @@ import { AgentSessionProvider } from '../state/AgentSessionState';
 import { useEditorSession } from '../state/useEditorSession';
 import { EditorCanvasStage } from './editor/EditorCanvasStage';
 import { EditorDetailsRail } from './editor/EditorDetailsRail';
-import { EditorHeader } from './editor/EditorHeader';
+import { EditorHeader, EngineeringToolbar } from './editor/EditorHeader';
 import { ProjectLoader } from './editor/ProjectLoader';
 import { useCanvasNavigation } from './editor/useCanvasNavigation';
 import { useEditorSurfaces } from './editor/useEditorSurfaces';
@@ -87,7 +87,10 @@ const EditorWorkspace = ({
   const {
     ledgerActive,
     selectedFlowId,
-    workspaceView,
+    workbenchMode,
+    showReview,
+    showEngineering,
+    showDelivery,
     rightRail,
     setRightRailCollapsed,
     workspaceRef,
@@ -116,7 +119,7 @@ const EditorWorkspace = ({
   );
   const modeling = useEditorModeling(state, initialDocument, surfaces);
   const { liveModel, modelActionsBlocked } = modeling;
-  const { isDeliveryOpen } = layout;
+  const isDeliveryOpen = workbenchMode === 'delivery';
   const { contextKinds, contextLabels } = useMemo(() => {
     const contexts = state.document.entities.filter(isContextEntity);
     return {
@@ -266,8 +269,7 @@ const EditorWorkspace = ({
       ? `请以所选验收场景「${story.title}」（故事 ID ${story.id}）为依据，核对异常处置和负向边界。业务违约用 fork_story 续写完整补偿；纯技术拒收由验收层派生，CEL 门槛反例用 update_rule 写入 counterexamples 并引用故事步骤，不要写进领域故事。`
       : '请根据当前模型的核心合同与履约对，核对端到端主流程所需的当事人、请求、确认与因果步骤。为已确认的业务流程用 create_story 提交完整故事，填写唯一 id、title、type: "story"、kind: "primary"、合同 primaryContextRef 和 steps，使其可投影为 HTTP / Bruno 验收用例。';
     playback.story.pause();
-    layout.closeDelivery();
-    workspaceView.returnToGraph();
+    showReview();
     void modeling.dispatchIntent({
       focus: { kind: 'canvas' },
       prompt,
@@ -281,7 +283,7 @@ const EditorWorkspace = ({
     if (!target) return;
     story.pause();
     layout.closeProblemsPanel();
-    workspaceView.returnToGraph();
+    showEngineering();
     const ruleRef = issue.negativeCoverage?.ruleRef;
     void modeling.dispatchIntent({
       focus: { kind: 'entities', nodeIds: [target.id] },
@@ -342,9 +344,7 @@ const EditorWorkspace = ({
           state={state}
           surfaces={surfaces}
           modeling={modeling}
-          navigation={navigation}
           story={story}
-          entityLedger={entityLedger}
           openCommands={() => setPaletteOpen(true)}
           onReviewAssumptions={(flowId) => openReview('assumption', flowId)}
         />
@@ -353,7 +353,9 @@ const EditorWorkspace = ({
           <p role="alert">实时诊断同步失败：{liveModel.error}</p>
         )}
 
-        <div className="relative flex min-h-0 flex-1">
+        <div
+          className={isDeliveryOpen ? 'hidden' : 'relative flex min-h-0 flex-1'}
+        >
           <ActivityRail
             pressed={{
               diagnostics: layout.isProblemsPanelOpen,
@@ -381,8 +383,18 @@ const EditorWorkspace = ({
 
           <div
             data-region="workspace-stage"
-            className="isolate flex min-h-0 min-w-0 flex-1"
+            className="isolate flex min-h-0 min-w-0 flex-1 flex-col"
           >
+            {engineering && (
+              <EngineeringToolbar
+                state={state}
+                surfaces={surfaces}
+                modeling={modeling}
+                navigation={navigation}
+                story={story}
+                entityLedger={entityLedger}
+              />
+            )}
             {ledgerActive ? (
               <div className="relative h-full min-h-0 w-full min-w-0">
                 <DomainLedgerTable
@@ -467,7 +479,7 @@ const EditorWorkspace = ({
                               state.session.select(id);
                               surfaces.expandRightRail();
                             }}
-                            onDelivery={layout.openDelivery}
+                            onDelivery={showDelivery}
                             engineering={engineering}
                             onToggleLens={surfaces.toggleCanvasLens}
                           />
@@ -585,7 +597,7 @@ const EditorWorkspace = ({
           </div>
         </div>
 
-        {layout.isDeliveryOpen ? (
+        {isDeliveryOpen ? (
           <DeliveryHub
             hub={delivery}
             initialStoryId={selectedFlowId}
@@ -594,22 +606,19 @@ const EditorWorkspace = ({
             projectName={state.project.name}
             pendingPersistence={pendingPersistence}
             externalChange={externalConflict}
-            onClose={layout.closeDelivery}
+            onClose={showReview}
             onRestoreFocus={() =>
               workspaceRef.current?.focus({ preventScroll: true })
             }
             onFocusEntity={(entityRef, lens) => {
-              if (lens) surfaces.applyCanvasLens(lens);
-              layout.closeDelivery();
-              workspaceView.returnToGraph();
+              if (lens === 'engineering') showEngineering();
+              else showReview();
               focusNode(entityRef);
             }}
             onDebugFlow={(id, entityRef) => {
               playback.story.pause();
               playback.selectFlow(id);
-              surfaces.applyCanvasLens('engineering');
-              layout.closeDelivery();
-              workspaceView.returnToGraph();
+              showEngineering();
               focusNode(entityRef);
             }}
             renderScenarioAction={(storyId) => (
@@ -631,18 +640,7 @@ const EditorWorkspace = ({
         ) : null}
 
         <BottomStatusBar
-          layout={state.layout}
-          validation={state.validation}
-          report={sensors.report}
-          reportStale={diagnosticsStale}
-          sensorLoading={sensors.loading}
-          sensorError={sensors.error}
-          diagnosticsOpen={layout.isProblemsPanelOpen}
-          onToggleDiagnostics={layout.toggleProblemsPanel}
-          onRerunSensors={() => void sensors.refresh()}
-          deliverySync={deliverySync}
-          acceptanceSync={artifacts?.acceptance ?? null}
-          onOpenDelivery={layout.openDelivery}
+          hardeningActive={!!modeling.hardening.active}
           persistence={persistence}
           reloadError={state.reloadError}
           onReload={() => void reloadFromDisk()}

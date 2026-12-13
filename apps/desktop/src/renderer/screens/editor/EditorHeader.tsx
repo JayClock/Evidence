@@ -5,7 +5,13 @@ import {
 } from '@evidence/desktop-feature-ledger';
 import { IncrementalHardeningBadge } from '@evidence/desktop-feature-agent';
 import { TopHeader } from '../../components/TopHeader';
-import { Button, toast } from '@evidence/desktop-ui-kit';
+import {
+  Button,
+  KbdChord,
+  ToggleGroup,
+  ToggleGroupItem,
+  toast,
+} from '@evidence/desktop-ui-kit';
 import { useState } from 'react';
 import type { EditorSessionState } from '../../state/useEditorSession';
 import type { EditorSurfaces } from './useEditorSurfaces';
@@ -17,24 +23,18 @@ export const EditorHeader = ({
   state,
   surfaces,
   modeling,
-  navigation,
   story,
-  entityLedger,
   openCommands,
   onReviewAssumptions,
 }: {
   state: EditorSessionState;
   surfaces: EditorSurfaces;
   modeling: EditorModeling;
-  navigation: CanvasNavigation;
   story: StoryPlaybackController;
-  entityLedger: ReturnType<typeof useEntityLedger>;
   openCommands: () => void;
   onReviewAssumptions: (flowId: string) => void;
 }) => {
-  const { ledgerActive, canvasStageRef, openWhatIf } = surfaces;
-  const { modelActionsBlocked, dispatchIntent } = modeling;
-  const { revealOnGraph } = navigation;
+  const { modelActionsBlocked } = modeling;
   const [saving, setSaving] = useState(false);
   const saveDraft = async () => {
     if (!state.persistenceId || saving || state.session.isDocumentLocked())
@@ -69,16 +69,13 @@ export const EditorHeader = ({
   return (
     <TopHeader
       projectName={state.project.name}
-      activeView={surfaces.workspaceView.surface}
-      onViewChange={surfaces.workspaceView.setSurface}
-      onOpenDelivery={surfaces.layout.openDelivery}
-      graph={state.graph}
-      selection={state.selection}
+      mode={surfaces.workbenchMode}
+      onModeChange={surfaces.setWorkbenchMode}
       onOpenCommandPalette={openCommands}
       storyFrontier={
-        !ledgerActive && (progress?.totalCount || pending.length) ? (
+        progress?.totalCount || pending.length || modeling.hardening.active ? (
           <div
-            className="flex items-center gap-1.5 text-xs"
+            className="flex items-center gap-1.5 rounded-full bg-muted px-2 text-xs"
             aria-label="业务审阅与契约前沿"
           >
             {progress?.totalCount ? (
@@ -122,7 +119,61 @@ export const EditorHeader = ({
           </Button>
         )
       }
-      healthControl={
+    />
+  );
+};
+
+export const EngineeringToolbar = ({
+  state,
+  surfaces,
+  modeling,
+  navigation,
+  story,
+  entityLedger,
+}: {
+  state: EditorSessionState;
+  surfaces: EditorSurfaces;
+  modeling: EditorModeling;
+  navigation: CanvasNavigation;
+  story: StoryPlaybackController;
+  entityLedger: ReturnType<typeof useEntityLedger>;
+}) => {
+  const { ledgerActive, canvasStageRef, openWhatIf } = surfaces;
+  const { modelActionsBlocked, dispatchIntent } = modeling;
+  const { revealOnGraph } = navigation;
+  return (
+    <div className="flex shrink-0 items-center gap-2 border-b border-border bg-surface px-3 py-1">
+      <ToggleGroup
+        type="single"
+        aria-label="工程视图"
+        value={surfaces.engineeringSubView}
+        onValueChange={(view) => {
+          if (view === 'graph' || view === 'ledger')
+            surfaces.setEngineeringSubView(view);
+        }}
+      >
+        <ToggleGroupItem value="graph">画布</ToggleGroupItem>
+        <ToggleGroupItem value="ledger" aria-label="总台账">
+          总台账 <KbdChord chord="⌘+1" />
+        </ToggleGroupItem>
+      </ToggleGroup>
+      {ledgerActive && (
+        <Button
+          size="xs"
+          variant="outline"
+          disabled={!entityLedger.rows.length}
+          onClick={() => {
+            try {
+              downloadLedgerCsv(state.project.name, entityLedger.rows);
+            } catch {
+              toast.error('无法导出总台账 CSV');
+            }
+          }}
+        >
+          导出 CSV
+        </Button>
+      )}
+      <div className="ml-auto">
         <ModelHealthRadar
           graph={state.graph}
           canLocate={(nodeId) => state.layout.nodeById.has(nodeId)}
@@ -147,21 +198,7 @@ export const EditorHeader = ({
             return true;
           }}
         />
-      }
-      ledgerExport={
-        ledgerActive
-          ? {
-              enabled: entityLedger.rows.length > 0,
-              onExport: () => {
-                try {
-                  downloadLedgerCsv(state.project.name, entityLedger.rows);
-                } catch {
-                  toast.error('无法导出总台账 CSV');
-                }
-              },
-            }
-          : undefined
-      }
-    />
+      </div>
+    </div>
   );
 };

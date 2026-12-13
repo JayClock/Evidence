@@ -263,7 +263,7 @@ export const EditorDetailsRail = ({
   });
   const frontier = progress?.frontierStepSequence;
   const jumpToStep = (sequence: number, exitLens = false) => {
-    if (exitLens) surfaces.applyCanvasLens('business');
+    if (exitLens) surfaces.showReview();
     if (exitLens && story.ready) story.jumpToStep(sequence);
     else {
       story.pause();
@@ -523,7 +523,7 @@ export const EditorDetailsRail = ({
             onRehearsalPrefix,
             onGenerateScenario,
           }}
-          onOpenDelivery={surfaces.layout.openDelivery}
+          onOpenDelivery={surfaces.showDelivery}
         />
       ) : (
         <RightInspector
@@ -533,7 +533,7 @@ export const EditorDetailsRail = ({
             stale: deliveryStale,
             flowStepRoute,
           }}
-          onOpenDelivery={surfaces.layout.openDelivery}
+          onOpenDelivery={surfaces.showDelivery}
           onPlayStory={onPlayStory}
           onNavigateStory={onNavigateStory}
           entityToStories={entityToStories}

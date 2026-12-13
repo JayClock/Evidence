@@ -1,10 +1,4 @@
-import {
-  useCallback,
-  useEffect,
-  useLayoutEffect,
-  useRef,
-  useState,
-} from 'react';
+import { useCallback, useLayoutEffect, useRef, useState } from 'react';
 import type { ImperativePanelHandle } from 'react-resizable-panels';
 import type { CameraFollowMode } from '@evidence/canvas-interaction';
 import type { ModelSession } from '@evidence/model-session';
@@ -14,15 +8,9 @@ import {
   type CanvasViewportMemory,
 } from '@evidence/desktop-feature-canvas';
 import { useWorkspaceLayoutState } from '../../state/useWorkspaceLayoutState';
-import { useWorkspaceViewMode } from '../../state/useWorkspaceViewMode';
+import { useWorkbenchMode } from '../../state/useWorkbenchMode';
 
-import type {
-  CanvasLens,
-  EvidenceSettingsApi,
-} from '@evidence/desktop-contracts/settings';
-import { loadAppPreferences } from '../../state/appPreferences';
-
-export type { CanvasLens } from '@evidence/desktop-contracts/settings';
+import type { EvidenceSettingsApi } from '@evidence/desktop-contracts/settings';
 
 export const useEditorSurfaces = (
   session: ModelSession,
@@ -38,7 +26,16 @@ export const useEditorSurfaces = (
     }
     return true;
   }, [session]);
-  const [canvasLens, setCanvasLens] = useState<CanvasLens>('business');
+  const mode = useWorkbenchMode(preferences);
+  const { workbenchMode, ledgerActive, showReview, showEngineering } = mode;
+  const canvasLens =
+    workbenchMode === 'engineering'
+      ? ('engineering' as const)
+      : ('business' as const);
+  const toggleCanvasLens = useCallback(() => {
+    if (workbenchMode === 'engineering') showReview();
+    else showEngineering();
+  }, [workbenchMode, showReview, showEngineering]);
   const [domainFocus, setDomainFocus] = useState<{
     contextRef: string;
     storyId?: string;
@@ -59,49 +56,6 @@ export const useEditorSurfaces = (
   const [selectedScope, setSelectedScope] = useState<string | null>(null);
   const [selectedFlowId, setSelectedFlowId] = useState<string | null>(null);
   const [activeFlowStep, setActiveFlowStep] = useState<number | null>(null);
-  const edit = useRef(0);
-  useEffect(() => {
-    let active = true;
-    let changed = false;
-    const initialEdit = edit.current;
-    const unsubscribe = preferences.onAppPreferencesChanged(
-      ({ preferences: next }) => {
-        changed = true;
-        setCanvasLens(next.canvasLens);
-      },
-    );
-    void loadAppPreferences(preferences)
-      .then((result) => {
-        if (
-          active &&
-          !changed &&
-          initialEdit === edit.current &&
-          result.success
-        )
-          setCanvasLens(result.data.preferences.canvasLens);
-      })
-      .catch(() => undefined);
-    return () => {
-      active = false;
-      unsubscribe();
-    };
-  }, [preferences]);
-  const setCanvasLensDirect = useCallback(
-    (next: CanvasLens) => {
-      setCanvasLens(next);
-      ++edit.current;
-      void preferences
-        .updateAppPreferences({ canvasLens: next })
-        .then((result) => {
-          if (!result.success) toast.error('未能保存默认画布视角。');
-        })
-        .catch(() => toast.error('未能保存默认画布视角。'));
-    },
-    [preferences],
-  );
-  const toggleCanvasLens = useCallback(() => {
-    setCanvasLensDirect(canvasLens === 'business' ? 'engineering' : 'business');
-  }, [canvasLens, setCanvasLensDirect]);
   const [previewFlowStep, setPreviewFlowStep] = useState<number | null>(null);
   const [collapsedContextIds, setCollapsedContextIds] = useState<
     ReadonlySet<string>
@@ -118,8 +72,6 @@ export const useEditorSurfaces = (
   const viewMode: CanvasViewMode =
     canvasLens === 'engineering' ? 'standard' : 'simplified';
   const canvasMemory = useRef<CanvasViewportMemory['current']>(null);
-  const workspaceView = useWorkspaceViewMode(allowModelAction);
-  const ledgerActive = workspaceView.surface === 'ledger';
   const [focusWhatIf, setFocusWhatIf] = useState(false);
   const clearWhatIfFocus = useCallback(() => setFocusWhatIf(false), []);
   const [cameraFollowMode, setCameraFollowMode] =
@@ -171,10 +123,10 @@ export const useEditorSurfaces = (
   }, []);
   const openWhatIf = useCallback(() => {
     expandRightRail();
-    if (canvasLens === 'engineering') setCanvasLensDirect('business');
+    showReview();
     restoreStepReceipt();
     setFocusWhatIf(true);
-  }, [canvasLens, expandRightRail, restoreStepReceipt, setCanvasLensDirect]);
+  }, [showReview, expandRightRail, restoreStepReceipt]);
   const toggleRightRail = useCallback(() => {
     if (!expandRightRail()) rightRail.current?.collapse();
   }, [expandRightRail]);
@@ -182,41 +134,34 @@ export const useEditorSurfaces = (
     if (!ledgerActive && selectedFlowId) expandRightRail();
   }, [selectedFlowId, ledgerActive, expandRightRail]);
   const layout = useWorkspaceLayoutState(
-    workspaceView.toggleLedger,
-    ledgerActive ? workspaceView.returnToGraph : undefined,
-    allowModelAction,
+    mode.toggleLedger,
+    ledgerActive ? showEngineering : undefined,
   );
   const [storyViewMode, setStoryViewMode] = useState<'script' | 'playback'>(
     'script',
   );
   const enterStoryReview = useCallback(
     (flowId: string) => {
-      workspaceView.returnToGraph();
-      layout.closeDelivery();
+      showReview();
       setDomainFocus(null);
       setStoryViewMode('script');
-      setCanvasLens('business');
       setSelectedScope(null);
       selectFlow(flowId);
       expandRightRail();
     },
-    [
-      workspaceView.returnToGraph,
-      layout.closeDelivery,
-      selectFlow,
-      expandRightRail,
-    ],
+    [showReview, selectFlow, expandRightRail],
   );
-  const flowsVisible = !ledgerActive && layout.isFlowsDrawerOpen;
+  const flowsVisible =
+    workbenchMode !== 'delivery' && !ledgerActive && layout.isFlowsDrawerOpen;
   useLayoutEffect(() => setPreviewFlowStep(null), [flowsVisible]);
   return {
+    ...mode,
     viewMode,
     canvasLens,
     domainFocus,
     setDomainFocus,
     openDomain,
     exitDomain,
-    applyCanvasLens: setCanvasLens,
     toggleCanvasLens,
     selectedScope,
     setSelectedScope,
@@ -236,8 +181,6 @@ export const useEditorSurfaces = (
     collapsedContextIds,
     setContextCollapsed,
     canvasMemory,
-    workspaceView,
-    ledgerActive,
     openWhatIf,
     focusWhatIf,
     clearWhatIfFocus,

@@ -10,229 +10,24 @@ import {
   AlertDialogAction,
   Button,
 } from '@evidence/desktop-ui-kit';
-import { isFulfillmentRequest, type ValidationResult } from '@evidence/schema';
-import type { DomainGraphLayout } from '@evidence/canvas-interaction';
-import type { SensorReport } from '@evidence/model-core';
-import type {
-  AcceptanceSyncStatus,
-  DeliverySyncStatus,
-} from '@evidence/desktop-contracts/delivery';
+import { McpStatusPill } from './McpStatusPill';
 
 interface BottomStatusBarProps {
-  layout: Pick<DomainGraphLayout, 'nodes' | 'contextGroups'>;
-  validation: ValidationResult;
-  /** Latest sensor verdict; null until the first run finishes. */
-  report: SensorReport | null;
-  reportStale?: boolean;
-  sensorLoading: boolean;
-  sensorError: string | null;
-  diagnosticsOpen: boolean;
-  onToggleDiagnostics: () => void;
-  onRerunSensors: () => void;
-  deliverySync: DeliverySyncStatus | null;
-  acceptanceSync: AcceptanceSyncStatus | null;
-  onOpenDelivery: () => void;
+  hardeningActive: boolean;
   persistence: import('@evidence/desktop-contracts/projects').PersistenceState;
   reloadError: string | null;
   onReload: () => void;
   onRetryPersistence: () => void;
 }
 
-const gateLabel = (report: SensorReport): string => {
-  if (report.unavailableSensors.length > 0) {
-    return '检查暂不可用';
-  }
-
-  if (!report.passed) {
-    return '待完善';
-  }
-
-  if (
-    report.apiSummary &&
-    (report.apiSummary.uncoveredEntities.length > 0 ||
-      report.apiSummary.breakingChangeCount > 0)
-  )
-    return '待审核接口';
-  return report.isStageGateReady ? '可交付' : '待确认要素';
-};
-
-const SensorSummary = ({
-  report,
-  stale,
-  loading,
-  error,
-  onToggle,
-  onRerun,
-}: {
-  report: SensorReport | null;
-  stale: boolean;
-  loading: boolean;
-  error: string | null;
-  onToggle: () => void;
-  onRerun: () => void;
-}) => {
-  if (loading && report === null) {
-    return <span>正在检查…</span>;
-  }
-
-  if (error !== null) {
-    return (
-      <span className="flex items-center gap-1.5 text-destructive">
-        检查暂不可用
-        <Button size="xs" variant="outline" type="button" onClick={onRerun}>
-          重试
-        </Button>
-      </span>
-    );
-  }
-
-  if (report === null) {
-    return <span>尚未检查</span>;
-  }
-
-  return (
-    <span className="flex min-w-0 items-center gap-2">
-      <Button
-        size="xs"
-        variant="outline"
-        type="button"
-        onClick={onToggle}
-        title="展开检查结果"
-      >
-        <span className="flex items-center gap-1">
-          <span
-            className={[
-              'inline-block h-1.5 w-1.5 rounded-full',
-              stale
-                ? 'bg-neutral-dot'
-                : report.blockCount > 0
-                  ? 'bg-destructive'
-                  : report.warnCount > 0
-                    ? 'bg-warning'
-                    : 'bg-success',
-            ].join(' ')}
-          />
-          需处理 {report.blockCount}
-        </span>
-        <span className={report.warnCount > 0 ? 'text-warning' : undefined}>
-          警告 {report.warnCount}
-        </span>
-        <span>提示 {report.infoCount}</span>
-        <span
-          className={
-            report.isStageGateReady && !stale ? 'text-success' : 'text-warning'
-          }
-        >
-          {stale ? '检查结果已过期' : gateLabel(report)}
-        </span>
-      </Button>
-      <Button size="xs" variant="outline" type="button" onClick={onRerun}>
-        重新检查
-      </Button>
-    </span>
-  );
-};
-
 export const BottomStatusBar = ({
-  layout,
-  validation,
-  report,
-  reportStale = false,
-  sensorLoading,
-  sensorError,
-  diagnosticsOpen,
-  onToggleDiagnostics,
-  onRerunSensors,
-  deliverySync,
-  acceptanceSync,
-  onOpenDelivery,
+  hardeningActive,
   persistence,
   reloadError,
   onReload,
   onRetryPersistence,
 }: BottomStatusBarProps) => (
-  <footer className="col-span-2 flex h-8 shrink-0 items-center justify-between gap-3 border-t border-border bg-surface/85 px-3 text-[10px] text-muted-foreground">
-    <div className="flex min-w-0 items-center gap-3 overflow-x-auto whitespace-nowrap">
-      <Button
-        size="xs"
-        variant="ghost"
-        type="button"
-        onClick={onToggleDiagnostics}
-        aria-expanded={diagnosticsOpen}
-        title={
-          validation.valid ? '模型合规检查通过' : '请在模型合规检查中查看问题'
-        }
-        data-diagnostics-open={diagnosticsOpen ? 'true' : 'false'}
-      >
-        <span
-          className={[
-            'mr-1 inline-block h-1.5 w-1.5 rounded-full',
-            validation.valid ? 'bg-success' : 'bg-destructive',
-          ].join(' ')}
-        />
-        {validation.valid
-          ? '基础检查通过'
-          : `基础检查发现 ${validation.issues.length} 项问题`}
-      </Button>
-      <SensorSummary
-        report={report}
-        stale={reportStale}
-        loading={sensorLoading}
-        error={sensorError}
-        onToggle={onToggleDiagnostics}
-        onRerun={onRerunSensors}
-      />
-      <Button
-        size="xs"
-        variant="outline"
-        type="button"
-        onClick={onOpenDelivery}
-        title="查看接口交付详情"
-      >
-        {deliverySync?.kind === 'synced'
-          ? '接口草稿：已同步'
-          : deliverySync?.kind === 'failed'
-            ? '接口草稿更新失败'
-            : deliverySync?.kind === 'blocked'
-              ? '接口草稿待完善'
-              : deliverySync?.kind === 'running'
-                ? '正在生成接口草稿…'
-                : '接口草稿待更新'}
-      </Button>
-      {acceptanceSync ? (
-        <span
-          className="shrink-0"
-          title={
-            acceptanceSync.kind === 'failed' ||
-            acceptanceSync.kind === 'blocked'
-              ? acceptanceSync.error
-              : undefined
-          }
-        >
-          {acceptanceSync.kind === 'synced'
-            ? `验收场景：${acceptanceSync.flows} 个`
-            : acceptanceSync.kind === 'empty'
-              ? '无验收场景'
-              : acceptanceSync.kind === 'failed'
-                ? '验收场景生成失败'
-                : acceptanceSync.kind === 'blocked'
-                  ? '验收场景待完善'
-                  : '验收场景生成中'}
-        </span>
-      ) : (
-        <span>验收场景待更新</span>
-      )}
-      <span>业务对象 {layout.nodes.length}</span>
-      <span>
-        权责履约{' '}
-        {
-          layout.nodes.filter(({ entity }) => isFulfillmentRequest(entity))
-            .length
-        }
-      </span>
-      <span>上下文 {layout.contextGroups.length}</span>
-    </div>
-
+  <footer className="flex h-7 shrink-0 items-center gap-3 border-t border-border bg-surface px-3 text-xs text-muted-foreground">
     <div className="flex shrink-0 items-center gap-1.5">
       <span
         role="status"
@@ -288,6 +83,12 @@ export const BottomStatusBar = ({
           </AlertDialogContent>
         </AlertDialog>
       )}
+    </div>
+    <span aria-live="polite" className="min-w-0 truncate">
+      {hardeningActive ? '后台契约校验中…' : '后台契约校验待命'}
+    </span>
+    <div className="ml-auto shrink-0">
+      <McpStatusPill />
     </div>
   </footer>
 );

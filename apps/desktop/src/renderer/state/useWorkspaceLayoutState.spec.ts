@@ -20,7 +20,6 @@ describe('useWorkspaceLayoutState', () => {
 
     expect(result.current.isFlowsDrawerOpen).toBe(false);
     expect(result.current.isProblemsPanelOpen).toBe(false);
-    expect(result.current.isDeliveryOpen).toBe(false);
   });
 
   it('toggles the ledger with Mod+1 without opening a drawer', () => {
@@ -96,15 +95,5 @@ describe('useWorkspaceLayoutState', () => {
     expect(result.current.isFlowsDrawerOpen).toBe(false);
     expect(toggleLedger).not.toHaveBeenCalled();
     act(() => input.remove());
-  });
-
-  it('opens and closes the delivery hub', () => {
-    const { result } = setup();
-
-    act(() => result.current.openDelivery());
-    expect(result.current.isDeliveryOpen).toBe(true);
-
-    act(() => result.current.closeDelivery());
-    expect(result.current.isDeliveryOpen).toBe(false);
   });
 });

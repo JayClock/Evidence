@@ -185,7 +185,7 @@ export const useEditorPlayback = (
     ],
   );
   const { pause } = story;
-  const { applyCanvasLens } = surfaces;
+  const { showReview } = surfaces;
   const [history, setHistory] = useState<{
     past: NavigationEntry[];
     future: NavigationEntry[];
@@ -216,19 +216,11 @@ export const useEditorPlayback = (
           viaLabel,
         }));
       pause();
-      if (canvasLens !== 'business') applyCanvasLens('business');
+      showReview();
       selectFlow(flowId, stepSequence);
       expandRightRail();
     },
-    [
-      localFlows,
-      current,
-      pause,
-      canvasLens,
-      applyCanvasLens,
-      selectFlow,
-      expandRightRail,
-    ],
+    [localFlows, current, pause, showReview, selectFlow, expandRightRail],
   );
   const restore = (direction: 'past' | 'future', index: number) => {
     const target = history[direction][index];
@@ -257,7 +249,7 @@ export const useEditorPlayback = (
           },
     );
     pause();
-    if (canvasLens !== 'business') applyCanvasLens('business');
+    showReview();
     selectFlow(target.flowId, target.stepSequence);
     expandRightRail();
   };

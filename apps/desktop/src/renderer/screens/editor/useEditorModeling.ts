@@ -50,10 +50,11 @@ export const useEditorModeling = (
 ) => {
   const { project, session, selection } = state;
   const {
-    workspaceView: { returnToGraph },
+    showEngineering,
+    showReview,
+    workbenchMode,
     ledgerActive,
     canvasStageRef,
-    layout: { isDeliveryOpen, closeDelivery },
     returnToCanvas,
     allowModelAction,
     setSelectedScope,
@@ -117,7 +118,7 @@ export const useEditorModeling = (
     [history],
   );
   const modelActionsBlocked = running || session.isDocumentLocked();
-  const allowConversation = !ledgerActive && !isDeliveryOpen;
+  const allowConversation = !ledgerActive && workbenchMode !== 'delivery';
   const threadOpen = allowConversation && dock.open;
 
   useEffect(() => {
@@ -135,9 +136,9 @@ export const useEditorModeling = (
   }, [canvasStageRef, threadOpen]);
 
   const prepareCanvas = useCallback(() => {
-    if (isDeliveryOpen) closeDelivery();
-    if (ledgerActive) returnToGraph();
-  }, [closeDelivery, isDeliveryOpen, ledgerActive, returnToGraph]);
+    if (workbenchMode === 'delivery') showReview();
+    else if (ledgerActive) showEngineering();
+  }, [workbenchMode, showReview, ledgerActive, showEngineering]);
 
   const openCanvasAi = useCallback(() => {
     setDock((current) => (current.open ? current : { ...current, open: true }));

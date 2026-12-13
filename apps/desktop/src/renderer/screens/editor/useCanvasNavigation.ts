@@ -64,7 +64,7 @@ export const useCanvasNavigation = (
     previewFlowStep,
     setPreviewFlowStep,
     setContextCollapsed,
-    workspaceView: { returnToGraph },
+    showEngineering: returnToGraph,
   } = surfaces;
   const focusedContractId = useMemo(() => {
     if (

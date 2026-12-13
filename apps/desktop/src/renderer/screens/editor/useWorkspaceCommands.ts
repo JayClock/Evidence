@@ -28,7 +28,10 @@ export const useWorkspaceCommands = (
   const { refresh: refreshSensors } = sensors;
   const {
     layout,
-    workspaceView,
+    workbenchMode,
+    ledgerActive,
+    showEngineering,
+    showDelivery,
     selectedFlowId,
     activeFlowStep,
     escapeFlow,
@@ -59,7 +62,7 @@ export const useWorkspaceCommands = (
     () => ({
       canUndo: !modelActionsBlocked && state.canUndo,
       canRedo: !modelActionsBlocked && state.canRedo,
-      surface: workspaceView.surface,
+      surface: ledgerActive ? 'ledger' : 'canvas',
       flowActive: selectedFlowId !== null,
       simulating: activeFlowStep !== null,
       canPlayStory,
@@ -70,7 +73,7 @@ export const useWorkspaceCommands = (
       state.canUndo,
       state.canRedo,
       state.selection.kind,
-      workspaceView.surface,
+      ledgerActive,
       selectedFlowId,
       activeFlowStep,
       canPlayStory,
@@ -88,12 +91,12 @@ export const useWorkspaceCommands = (
       redo: () => {
         if (allowModelAction()) state.session.redo();
       },
-      returnToGraph: workspaceView.returnToGraph,
+      returnToGraph: showEngineering,
       openFlow,
       clearFlow: escapeFlow,
       toggleCanvasLens,
       zoomToSelection: () => requestZoom('selection'),
-      openDelivery: layout.openDelivery,
+      openDelivery: showDelivery,
       rerunSensors: () => void refreshSensors(),
       startStorming: focusComposer,
       openProblems: layout.openProblemsPanel,
@@ -104,7 +107,7 @@ export const useWorkspaceCommands = (
       escapeFlow,
       toggleCanvasLens,
       focusComposer,
-      layout.openDelivery,
+      showDelivery,
       layout.openProblemsPanel,
       layout.toggleProblemsPanel,
       requestZoom,
@@ -112,7 +115,7 @@ export const useWorkspaceCommands = (
       refreshSensors,
       state.session,
       allowModelAction,
-      workspaceView.returnToGraph,
+      showEngineering,
     ],
   );
 
@@ -155,9 +158,13 @@ export const useWorkspaceCommands = (
       focusComposer,
       closeCanvasAi: threadOpen ? closeCanvasAi : undefined,
       rerunSensors: () => void refreshSensors(),
-      openDelivery: layout.openDelivery,
+      openDelivery: showDelivery,
       clearSelection: () => {
-        if (!selectedFlowId && !surfaces.ledgerActive && !layout.isDeliveryOpen)
+        if (
+          !selectedFlowId &&
+          !surfaces.ledgerActive &&
+          workbenchMode !== 'delivery'
+        )
           state.session.clearSelection();
       },
       zoomIn: () => requestZoom('in'),
@@ -167,7 +174,7 @@ export const useWorkspaceCommands = (
       zoomToSelection: () => requestZoom('selection'),
       toggleRightRail,
       toggleProblems: layout.toggleProblemsPanel,
-      toggleCanvasLens: surfaces.ledgerActive ? undefined : toggleCanvasLens,
+      toggleCanvasLens: showEngineering,
       ...(!surfaces.ledgerActive && domainFocus
         ? { escapeFlow: exitDomain }
         : selectedFlowId && !surfaces.ledgerActive
@@ -183,8 +190,8 @@ export const useWorkspaceCommands = (
       threadOpen,
       focusComposer,
       requestZoom,
-      layout.openDelivery,
-      layout.isDeliveryOpen,
+      showDelivery,
+      workbenchMode,
       layout.toggleProblemsPanel,
       commandHandlers.flush,
       refreshSensors,
