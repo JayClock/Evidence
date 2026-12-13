@@ -17,7 +17,6 @@ import {
   createContractMutator,
   renameEntityMutator,
   createEntityMutator,
-  deleteEntityMutator,
   deleteEntitiesMutator,
   replaceContextRootsMutator,
   updateEntityMutator,
@@ -565,7 +564,7 @@ describe('structural entity edits', () => {
   });
 });
 
-describe('deleteEntityMutator', () => {
+describe('deleteEntitiesMutator', () => {
   it('retains the shared channel and other signing reference when deleting one contract context and its members', () => {
     const model = sharedSigningChannelModel();
     const buyerRefs = model.entities
@@ -620,7 +619,7 @@ describe('deleteEntityMutator', () => {
     const outcome = runMutation(
       document,
       (draft: Parameters<MutationRecipe>[0]) =>
-        deleteEntityMutator(draft, '094c7bd8-de9c-515b-ada3-eb86de03238a'),
+        deleteEntitiesMutator(draft, ['094c7bd8-de9c-515b-ada3-eb86de03238a']),
     );
 
     expect(
@@ -636,7 +635,9 @@ describe('deleteEntityMutator', () => {
     const error = expectCode(
       () =>
         runMutation(document, (draft: Parameters<MutationRecipe>[0]) =>
-          deleteEntityMutator(draft, '186b3e07-8be8-5cea-ad93-f899c416d066'),
+          deleteEntitiesMutator(draft, [
+            '186b3e07-8be8-5cea-ad93-f899c416d066',
+          ]),
         ),
       'entity.referenced',
     );
@@ -654,7 +655,7 @@ describe('deleteEntityMutator', () => {
     const outcome = runMutation(
       document,
       (draft: Parameters<MutationRecipe>[0]) =>
-        deleteEntityMutator(draft, '186b3e07-8be8-5cea-ad93-f899c416d066', {
+        deleteEntitiesMutator(draft, ['186b3e07-8be8-5cea-ad93-f899c416d066'], {
           cascade: true,
         }),
     );
@@ -679,9 +680,13 @@ describe('deleteEntityMutator', () => {
     expectCode(
       () =>
         runMutation(document, (draft: Parameters<MutationRecipe>[0]) =>
-          deleteEntityMutator(draft, '49cf3b57-b5d5-5982-a5a6-dda759fc3da4', {
-            cascade: true,
-          }),
+          deleteEntitiesMutator(
+            draft,
+            ['49cf3b57-b5d5-5982-a5a6-dda759fc3da4'],
+            {
+              cascade: true,
+            },
+          ),
         ),
       'entity.referenced',
     );
@@ -691,7 +696,7 @@ describe('deleteEntityMutator', () => {
     expectCode(
       () =>
         runMutation(base(), (draft: Parameters<MutationRecipe>[0]) =>
-          deleteEntityMutator(draft, 'entity.ghost'),
+          deleteEntitiesMutator(draft, ['entity.ghost']),
         ),
       'entity.notFound',
     );

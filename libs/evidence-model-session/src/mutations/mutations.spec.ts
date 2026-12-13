@@ -5,7 +5,10 @@ import {
   addAttributeMutator,
   removeAttributeMutator,
 } from './attributeMutations.js';
-import { deleteEntityMutator, updateEntityMutator } from './entityMutations.js';
+import {
+  deleteEntitiesMutator,
+  updateEntityMutator,
+} from './entityMutations.js';
 
 enablePatches();
 
@@ -14,7 +17,7 @@ describe('draft mutations', () => {
     const document = createProcurementModel();
     const snapshot = structuredClone(document);
     const [next, patches, inverse] = produceWithPatches(document, (draft) => {
-      deleteEntityMutator(draft, '186b3e07-8be8-5cea-ad93-f899c416d066', {
+      deleteEntitiesMutator(draft, ['186b3e07-8be8-5cea-ad93-f899c416d066'], {
         cascade: true,
       });
     });
@@ -32,7 +35,7 @@ describe('draft mutations', () => {
     const document = createProcurementModel();
     expect(() =>
       produceWithPatches(document, (draft) => {
-        deleteEntityMutator(draft, '49cf3b57-b5d5-5982-a5a6-dda759fc3da4', {
+        deleteEntitiesMutator(draft, ['49cf3b57-b5d5-5982-a5a6-dda759fc3da4'], {
           cascade: true,
         });
       }),

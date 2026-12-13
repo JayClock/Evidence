@@ -377,12 +377,6 @@ export const deleteEntitiesMutator = (
   return true;
 };
 
-export const deleteEntityMutator = (
-  draft: DomainModelDocument,
-  entityId: string,
-  options?: DeleteEntityOptions,
-) => deleteEntitiesMutator(draft, [entityId], options);
-
 export const replaceContextRootsMutator = (
   draft: DomainModelDocument,
   contextId: string,
