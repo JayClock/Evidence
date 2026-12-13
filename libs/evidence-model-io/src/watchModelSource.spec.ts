@@ -33,26 +33,48 @@ describe('model source watching (real filesystem)', () => {
     await expect.poll(() => seen(), { timeout: 5000 }).toContain(file);
   };
 
-  it('ignores initial discovery and non-model files, but sees nested sources', async () => {
-    const fm = path.join(root, 'fm');
-    await mkdir(path.join(fm, 'entities'), { recursive: true });
-    await writeFile(path.join(fm, 'model.json'), '{}');
-    await start(fm);
-    await delay(400);
-    expect(batches).toEqual([]);
-    await writeFile(path.join(fm, 'README.md'), 'ignored');
-    await writeFile(path.join(fm, 'entities', 'notes.txt'), 'ignored');
-    await writeFile(path.join(root, 'unrelated.json'), '{}');
-    const nested = path.join(fm, 'entities', 'nested');
-    const entity = path.join(nested, 'one.json');
-    await mkdir(nested);
-    // Write immediately: directory creation and the first file can race discovery.
-    await writeFile(entity, '{}');
-    await received(entity);
-    expect(seen()).toEqual([entity]);
-    await rm(entity);
-    await expect.poll(() => batches.length, { timeout: 5000 }).toBe(2);
-  });
+  // Regression for 69a142d31.
+  it.each([false, true])(
+    'does not miss immediately created files across nested source trees (reversed: %s)',
+    async (reversed) => {
+      const fm = path.join(root, 'fm');
+      await mkdir(path.join(fm, 'entities'), { recursive: true });
+      await writeFile(path.join(fm, 'model.json'), '{}');
+      await start(fm);
+      await delay(400);
+      expect(batches).toEqual([]);
+      await writeFile(path.join(fm, 'README.md'), 'ignored');
+      await writeFile(path.join(fm, 'entities', 'notes.txt'), 'ignored');
+      await writeFile(path.join(root, 'unrelated.json'), '{}');
+      const files = [
+        'entities/a/one.json',
+        'rules/a/b/two.json',
+        'stories/a/b/c/three.json',
+      ];
+      const paths = [
+        ...files,
+        'entities/.hidden/one.json',
+        'rules/a/generated/two.json',
+        'stories/a/__pycache__/three.json',
+      ];
+      for (const relative of reversed ? paths.reverse() : paths) {
+        const file = path.join(fm, relative);
+        await mkdir(path.dirname(file), { recursive: true });
+        // Directory discovery can race the first write.
+        await writeFile(file, '{}');
+      }
+      const expected = files.map((file) => path.join(fm, file)).sort();
+      await expect
+        .poll(() => seen().toSorted(), { timeout: 5000 })
+        .toEqual(expected);
+      await delay(400);
+      expect(seen().toSorted()).toEqual(expected);
+      for (const file of expected) await rm(file);
+      await expect
+        .poll(() => seen().toSorted(), { timeout: 5000 })
+        .toEqual([...expected, ...expected].sort());
+    },
+  );
 
   it('discovers a missing root and survives deletion and recreation of the tree', async () => {
     const fm = path.join(root, 'absent', '.evidence', 'model');

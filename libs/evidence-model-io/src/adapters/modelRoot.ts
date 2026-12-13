@@ -1,3 +1,4 @@
+import { hash } from 'node:crypto';
 import type { Dirent } from 'node:fs';
 import { readdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
@@ -10,21 +11,16 @@ import {
   type ModelSourceIssue,
   type ModelSourceParseResult,
 } from '@evidence/model-core';
-import { digestBytes, type DomainModelDocument } from '@evidence/schema';
+import type { DomainModelDocument } from '@evidence/schema';
 
 /** Tree holding output the checks never read back. */
 export const MODEL_GENERATED_TREE = 'generated';
 
 /** Files the checks never read: generated output, caches and dot directories. */
-const isIgnored = (relativePath: string): boolean =>
-  relativePath
-    .split('/')
-    .some(
-      (part) =>
-        part === MODEL_GENERATED_TREE ||
-        part === '__pycache__' ||
-        part.startsWith('.'),
-    );
+export const isIgnoredModelPathSegment = (name: string): boolean =>
+  name === MODEL_GENERATED_TREE ||
+  name === '__pycache__' ||
+  name.startsWith('.');
 
 /** The model source files, decoded from the same set used for input digests. */
 export async function readModelRootFiles(
@@ -39,10 +35,11 @@ export interface ModelRootBytes {
   bytes: Buffer;
 }
 
-const readTreeBytes = async (
+const collectSourcePaths = async (
   root: string,
-  relativeDirectory = '',
-): Promise<ModelRootBytes[]> => {
+  relativeDirectory: string,
+  files: string[],
+): Promise<void> => {
   const absolute = path.join(root, relativeDirectory);
   let entries: Dirent[];
 
@@ -50,25 +47,20 @@ const readTreeBytes = async (
     entries = await readdir(absolute, { withFileTypes: true });
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code === 'ENOENT') {
-      return [];
+      return;
     }
 
     throw error;
   }
 
-  const files: ModelRootBytes[] = [];
-
   for (const entry of entries.sort((left, right) =>
     left.name.localeCompare(right.name),
   )) {
+    if (isIgnoredModelPathSegment(entry.name)) continue;
     const relative =
       relativeDirectory === ''
         ? entry.name
         : `${relativeDirectory}/${entry.name}`;
-
-    if (isIgnored(relative)) {
-      continue;
-    }
 
     const sourceTree =
       !relativeDirectory &&
@@ -90,18 +82,11 @@ const readTreeBytes = async (
       );
     if (entry.isDirectory()) {
       if (relativeDirectory || sourceTree)
-        files.push(...(await readTreeBytes(root, relative)));
+        await collectSourcePaths(root, relative, files);
       continue;
     }
-    if (!entry.isFile() || !sourceFile) continue;
-
-    files.push({
-      path: relative,
-      bytes: await readFile(path.join(root, relative)),
-    });
+    if (sourceFile) files.push(relative);
   }
-
-  return files;
 };
 
 /**
@@ -110,9 +95,21 @@ const readTreeBytes = async (
 export async function readModelRootBytes(
   root: string,
 ): Promise<ModelRootBytes[]> {
-  return (await readTreeBytes(root)).sort((left, right) =>
-    left.path.localeCompare(right.path),
-  );
+  const paths: string[] = [];
+  await collectSourcePaths(root, '', paths);
+  paths.sort((left, right) => left.localeCompare(right));
+  const files: ModelRootBytes[] = [];
+  const batchSize = 16;
+  for (let i = 0; i < paths.length; i += batchSize)
+    files.push(
+      ...(await Promise.all(
+        paths.slice(i, i + batchSize).map(async (relative) => ({
+          path: relative,
+          bytes: await readFile(path.join(root, relative)),
+        })),
+      )),
+    );
+  return files;
 }
 
 const decodeModelRootFiles = (
@@ -128,12 +125,12 @@ const fileDigestsOf = (
       .sort((left, right) =>
         left.path < right.path ? -1 : left.path > right.path ? 1 : 0,
       )
-      .map(({ path, content }) => [path, digestBytes(content)]),
+      .map(({ path, content }) => [path, hash('sha256', content)]),
   );
 
 const modelDigestFromFileDigests = (
   fileDigests: Readonly<Record<string, string>>,
-): string => `sha256:${digestBytes(JSON.stringify(fileDigests))}`;
+): string => `sha256:${hash('sha256', JSON.stringify(fileDigests))}`;
 
 /**
  * `sha256:...` over the sorted `path → sha256(bytes)` map.

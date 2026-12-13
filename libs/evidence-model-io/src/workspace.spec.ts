@@ -67,12 +67,20 @@ it('resolves workspace and model operands and rejects a redirected release', asy
   );
 });
 
-it('treats optional artifacts of a not-yet-created workspace as absent', () => {
-  const workspace = workspacePaths(path.join(root, 'preview-only'));
-  expect(
-    readWorkspaceFile(workspace.root, workspace.deliverySelection),
-  ).toBeUndefined();
-});
+it.each([0, 1, 2, 3])(
+  'treats optional artifacts as absent after creating %i ancestor directories',
+  async (count) => {
+    const workspace = workspacePaths(path.join(root, 'preview-only'));
+    for (const directory of [
+      workspace.root,
+      workspace.evidence,
+      workspace.delivery,
+    ].slice(0, count))
+      await mkdir(directory);
+    for (const file of [workspace.config, workspace.deliverySelection])
+      expect(readWorkspaceFile(workspace.root, file)).toBeUndefined();
+  },
+);
 
 it('initializes a non-empty directory without touching its contents and discovers it from a child', async () => {
   const child = path.join(root, 'code');

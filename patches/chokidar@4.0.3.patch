@@ -1,8 +1,26 @@
 diff --git a/esm/handler.js b/esm/handler.js
-index bbda010174650be45dd52668df88a19fc197e08b..ba39dd9a3596681d85add15fb4d1b9f5010985a7 100644
+index bbda010174650be45dd52668df88a19fc197e08b..14882e95f64e011990e79da4d1c03bc88ea86ece 100644
 --- a/esm/handler.js
 +++ b/esm/handler.js
-@@ -538,7 +538,7 @@ export class NodeFsHandler {
+@@ -300,7 +300,7 @@ export class NodeFsHandler {
+      * @param listener on fs change
+      * @returns closer for the watcher instance
+      */
+-    _watchWithNodeFs(path, listener) {
++    _watchWithNodeFs(path, listener, pollDirectory = false) {
+         const opts = this.fsw.options;
+         const directory = sysPath.dirname(path);
+         const basename = sysPath.basename(path);
+@@ -313,7 +313,7 @@ export class NodeFsHandler {
+         if (!listener)
+             listener = EMPTY_FN;
+         let closer;
+-        if (opts.usePolling) {
++        if (opts.usePolling || pollDirectory) {
+             const enableBin = opts.interval !== opts.binaryInterval;
+             options.interval = enableBin && isBinaryPath(basename) ? opts.binaryInterval : opts.interval;
+             closer = setFsWatchFileListener(path, absolutePath, options, {
+@@ -538,17 +538,28 @@ export class NodeFsHandler {
          let closer;
          const oDepth = this.fsw.options.depth;
          if ((oDepth == null || depth <= oDepth) && !this.fsw._symlinkPaths.has(realpath)) {
@@ -11,10 +29,16 @@ index bbda010174650be45dd52668df88a19fc197e08b..ba39dd9a3596681d85add15fb4d1b9f5
                  await this._handleRead(dir, initialAdd, wh, target, dir, depth, throttler);
                  if (this.fsw.closed)
                      return;
-@@ -549,6 +549,15 @@ export class NodeFsHandler {
+             }
++            // On macOS, native directory events can omit later creations in a burst.
++            // Poll directory metadata while keeping native watches on file contents.
+             closer = this._watchWithNodeFs(dir, (dirPath, stats) => {
+                 // if current directory is removed, do nothing
+                 if (stats && stats.mtimeMs === 0)
                      return;
                  this._handleRead(dirPath, false, wh, target, dir, depth, throttler);
-             });
+-            });
++            }, isMacos);
 +            if (!target && !initialAdd) {
 +                // Subscribe before scanning a new directory so writes between
 +                // the readdir snapshot and watcher setup cannot be lost.
@@ -28,10 +52,28 @@ index bbda010174650be45dd52668df88a19fc197e08b..ba39dd9a3596681d85add15fb4d1b9f5
          return closer;
      }
 diff --git a/handler.js b/handler.js
-index 9c2ef2877268c815fd4e5c9e71454cd8779f3087..9f269abff74610d756348d86351544c0576d7823 100644
+index 9c2ef2877268c815fd4e5c9e71454cd8779f3087..98b7c26a98b350c28ed14ab53e928bd016ed5aeb 100644
 --- a/handler.js
 +++ b/handler.js
-@@ -543,7 +543,7 @@ class NodeFsHandler {
+@@ -305,7 +305,7 @@ class NodeFsHandler {
+      * @param listener on fs change
+      * @returns closer for the watcher instance
+      */
+-    _watchWithNodeFs(path, listener) {
++    _watchWithNodeFs(path, listener, pollDirectory = false) {
+         const opts = this.fsw.options;
+         const directory = sysPath.dirname(path);
+         const basename = sysPath.basename(path);
+@@ -318,7 +318,7 @@ class NodeFsHandler {
+         if (!listener)
+             listener = exports.EMPTY_FN;
+         let closer;
+-        if (opts.usePolling) {
++        if (opts.usePolling || pollDirectory) {
+             const enableBin = opts.interval !== opts.binaryInterval;
+             options.interval = enableBin && isBinaryPath(basename) ? opts.binaryInterval : opts.interval;
+             closer = setFsWatchFileListener(path, absolutePath, options, {
+@@ -543,17 +543,28 @@ class NodeFsHandler {
          let closer;
          const oDepth = this.fsw.options.depth;
          if ((oDepth == null || depth <= oDepth) && !this.fsw._symlinkPaths.has(realpath)) {
@@ -40,10 +82,16 @@ index 9c2ef2877268c815fd4e5c9e71454cd8779f3087..9f269abff74610d756348d86351544c0
                  await this._handleRead(dir, initialAdd, wh, target, dir, depth, throttler);
                  if (this.fsw.closed)
                      return;
-@@ -554,6 +554,15 @@ class NodeFsHandler {
+             }
++            // On macOS, native directory events can omit later creations in a burst.
++            // Poll directory metadata while keeping native watches on file contents.
+             closer = this._watchWithNodeFs(dir, (dirPath, stats) => {
+                 // if current directory is removed, do nothing
+                 if (stats && stats.mtimeMs === 0)
                      return;
                  this._handleRead(dirPath, false, wh, target, dir, depth, throttler);
-             });
+-            });
++            }, exports.isMacos);
 +            if (!target && !initialAdd) {
 +                // Subscribe before scanning a new directory so writes between
 +                // the readdir snapshot and watcher setup cannot be lost.

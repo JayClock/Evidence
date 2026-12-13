@@ -166,7 +166,7 @@ overrides:
   libavoid-js: https://codeload.github.com/Aksem/libavoid-js/tar.gz/ffbcb73f25c3dedb9f0b4c2c2f26fd96d4c48b74
 
 patchedDependencies:
-  chokidar@4.0.3: f1f18ffe375c32c75a1856ff180bc63dbd4b73918fa90ead0a93f0c59733ebaf
+  chokidar@4.0.3: edc49398e6fd1f6ca92d67dc922d491841c9e2227ad2e8fb13be1af59e87b4e8
   graphology@0.26.0: 7374b1daa31c83af7142f0050cd2261a09ebf691eed952e48d89acae5e442875
 
 importers:
@@ -1374,7 +1374,7 @@ importers:
         version: link:../evidence-schema
       chokidar:
         specifier: ^4.0.3
-        version: 4.0.3(patch_hash=f1f18ffe375c32c75a1856ff180bc63dbd4b73918fa90ead0a93f0c59733ebaf)
+        version: 4.0.3(patch_hash=edc49398e6fd1f6ca92d67dc922d491841c9e2227ad2e8fb13be1af59e87b4e8)
       proper-lockfile:
         specifier: 4.1.2
         version: 4.1.2
@@ -19517,7 +19517,7 @@ snapshots:
 
   charset@1.0.1: {}
 
-  chokidar@4.0.3(patch_hash=f1f18ffe375c32c75a1856ff180bc63dbd4b73918fa90ead0a93f0c59733ebaf):
+  chokidar@4.0.3(patch_hash=edc49398e6fd1f6ca92d67dc922d491841c9e2227ad2e8fb13be1af59e87b4e8):
     dependencies:
       readdirp: 4.1.2
 
