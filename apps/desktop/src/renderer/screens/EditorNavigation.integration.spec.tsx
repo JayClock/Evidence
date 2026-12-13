@@ -1,13 +1,12 @@
-import {
-  fireEvent,
-  render,
-  screen,
-  waitFor,
-  within,
-} from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { EditorScreen } from './EditorScreen';
-import { readyCanvas, readyProject } from '../../../tests/editorScreenFixture';
+import {
+  closeWorkbenchDialog,
+  readyCanvas,
+  readyProject,
+  selectWorkbenchTab,
+} from '../../../tests/editorScreenFixture';
 
 describe('EditorScreen stage navigation', () => {
   // The ledger is virtualised; jsdom reports a zero-height viewport and would
@@ -28,25 +27,25 @@ describe('EditorScreen stage navigation', () => {
     Reflect.deleteProperty(HTMLElement.prototype, 'clientWidth');
   });
 
-  it('shows the total ledger within engineering and keeps the companion canvas out of view', async () => {
+  it('opens the engineering ledger above the same canvas', async () => {
     const api = readyProject();
-    render(<EditorScreen rootPath="/models/procurement" />);
+    const { container } = render(
+      <EditorScreen rootPath="/models/procurement" />,
+    );
     await readyCanvas();
-    const topBar = within(screen.getByRole('banner', { name: '工作台顶栏' }));
-    expect(topBar.queryByRole('radio', { name: '总台账' })).toBeNull();
-    expect(screen.queryByRole('navigation', { name: '活动导轨' })).toBeNull();
-    fireEvent.click(topBar.getByRole('radio', { name: '工程视角' }));
-    const ledger = screen.getByRole('radio', { name: '总台账' });
-    fireEvent.click(ledger);
-    expect(ledger).toHaveAttribute('aria-checked', 'true');
+    const viewport = container.querySelector('[data-region="canvas-viewport"]');
+    fireEvent.click(screen.getByRole('radio', { name: '工程视角' }));
+    selectWorkbenchTab('健康 & 台账');
+    fireEvent.click(screen.getByRole('button', { name: '打开总台账' }));
     expect(await screen.findByLabelText('业务总台账')).toBeVisible();
     expect(
       screen.getByRole('tab', { name: '全部对象 (8)', selected: true }),
     ).toBeVisible();
     expect(screen.getByRole('button', { name: '导出 CSV' })).toBeEnabled();
-    expect(screen.queryByRole('group', { name: '画布工具' })).toBeNull();
-    fireEvent.click(screen.getByRole('radio', { name: '画布' }));
-    expect(ledger).toHaveAttribute('aria-checked', 'false');
+    expect(container.querySelector('[data-region="canvas-viewport"]')).toBe(
+      viewport,
+    );
+    closeWorkbenchDialog('实体总台账');
     expect(screen.queryByLabelText('业务总台账')).toBeNull();
     expect(await readyCanvas()).toBeVisible();
     expect(api.calls.persistence).toHaveLength(0);
@@ -95,22 +94,18 @@ describe('EditorScreen stage navigation', () => {
     ).toHaveLength(1);
   });
 
-  it('keeps the ledger open while toggling diagnostics and the review sidebar', async () => {
+  it('opens diagnostics in the context panel and toggles flow navigation with Mod+B', async () => {
     readyProject();
     render(<EditorScreen rootPath="/models/procurement" />);
     await readyCanvas();
-    fireEvent.keyDown(window, { key: 'D', shiftKey: true });
-    const ledger = screen.getByRole('radio', { name: '总台账' });
-    fireEvent.click(ledger);
     fireEvent.keyDown(window, { key: '2', metaKey: true });
-    expect(await screen.findByLabelText('模型检查结果')).toBeVisible();
-    expect(ledger).toHaveAttribute('aria-checked', 'true');
-    expect(fireEvent.keyDown(window, { key: '4', metaKey: true })).toBe(true);
-    expect(ledger).toHaveAttribute('aria-checked', 'true');
-    fireEvent.keyDown(window, { key: '3', metaKey: true });
+    const context = screen.getByRole('complementary', { name: '上下文面板' });
+    expect(context).toContainElement(
+      await screen.findByLabelText('模型检查结果'),
+    );
+    fireEvent.keyDown(window, { key: 'b', metaKey: true });
     expect(screen.queryByRole('complementary', { name: '业务流' })).toBeNull();
-    expect(ledger).toHaveAttribute('aria-checked', 'true');
-    fireEvent.click(screen.getByRole('button', { name: '展开审阅侧栏' }));
+    fireEvent.click(screen.getByRole('button', { name: '展开流程导航' }));
     expect(screen.getByRole('complementary', { name: '业务流' })).toBeVisible();
   });
 
@@ -180,9 +175,7 @@ describe('EditorScreen stage navigation', () => {
         container.querySelector('[data-region="canvas-viewport"]'),
       ).not.toBeNull(),
     );
-    expect(
-      screen.getByRole('radio', { name: '画布', checked: true }),
-    ).toBeInTheDocument();
+    expect(screen.queryByRole('dialog', { name: '实体总台账' })).toBeNull();
     expect(screen.getByRole('button', { name: /^采购协议（/ })).toHaveAttribute(
       'aria-pressed',
       'true',

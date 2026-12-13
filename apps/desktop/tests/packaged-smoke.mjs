@@ -218,13 +218,38 @@ async function run() {
   const topBar = editor.getByRole('banner', { name: '工作台顶栏' });
   const review = editor.getByRole('region', { name: '业务故事' });
   const canvasTools = editor.getByRole('group', { name: '画布工具' });
+  const canvas = editor.locator('[data-region="canvas-viewport"]');
+  const dock = editor.locator('[data-region="floating-canvas-dock"]');
+  const world = canvas.locator('.react-flow__viewport');
   await review.waitFor();
-  const reviewBounds = await review.boundingBox();
-  const companionBounds = await canvasTools.boundingBox();
-  assert(reviewBounds && companionBounds && reviewBounds.x < companionBounds.x);
-  await editor.getByRole('button', { name: '隐藏伴随画布' }).click();
-  await canvasTools.waitFor({ state: 'hidden' });
-  await review.waitFor();
+  const canvasBounds = await canvas.boundingBox();
+  const panelBounds = await editor
+    .getByRole('complementary', { name: '上下文面板' })
+    .boundingBox();
+  const dockBounds = await dock.boundingBox();
+  assert(canvasBounds && panelBounds && dockBounds);
+  assert.equal(panelBounds.x, canvasBounds.x + canvasBounds.width);
+  assert.equal(canvasBounds.y, (await topBar.boundingBox()).height);
+  assert.equal(dockBounds.height, 44);
+  assert.equal(
+    dockBounds.x + dockBounds.width / 2,
+    canvasBounds.x + canvasBounds.width / 2,
+  );
+  const contract = document.entities.find(
+    ({ category, kind }) => category === 'evidence' && kind === 'contract',
+  );
+  assert(contract, 'The procurement template has no contract');
+  const selection = canvas.locator(`[data-node-id="${contract.id}"]`);
+  await selection.waitFor();
+  await selection.focus();
+  await editor.keyboard.press('Enter');
+  await editor.keyboard.press('ControlOrMeta+0');
+  await editor.waitForFunction(() =>
+    document
+      .querySelector('.react-flow__viewport')
+      ?.style.transform.includes('scale(1)'),
+  );
+  const camera = await world.evaluate((element) => element.style.transform);
 
   await editor.keyboard.press('Shift+D');
   await topBar
@@ -232,33 +257,56 @@ async function run() {
     .waitFor();
   await canvasTools.waitFor();
   await review.waitFor({ state: 'hidden' });
-  await editor.getByRole('tab', { name: '节点契约与 CEL' }).waitFor();
-  await editor.getByRole('radio', { name: '总台账' }).click();
+  await editor.getByRole('tab', { name: '契约 & CEL' }).waitFor();
+  assert.deepEqual(await canvas.boundingBox(), canvasBounds);
+  assert.equal(
+    await world.evaluate((element) => element.style.transform),
+    camera,
+  );
+  await editor.getByRole('tab', { name: '健康 & 台账' }).click();
+  await editor.getByRole('button', { name: '打开总台账' }).click();
   await editor.getByLabel('业务总台账').waitFor();
-  await canvasTools.waitFor({ state: 'hidden' });
+  assert.deepEqual(await canvas.boundingBox(), canvasBounds);
+  const ledger = editor.getByRole('dialog', { name: '实体总台账' });
+  await ledger.getByRole('button', { name: '关闭' }).click();
+  await ledger.waitFor({ state: 'hidden' });
 
-  await editor.keyboard.press('Alt+D');
-  const deliveryView = editor.getByRole('region', { name: '交付中枢' });
+  await editor.keyboard.press('ControlOrMeta+E');
+  const deliveryView = editor.getByRole('dialog', { name: '交付' });
   await deliveryView
-    .getByRole('tab', { name: 'OpenAPI 3.1 增量契约', selected: true })
+    .getByRole('tab', { name: 'OpenAPI 3.1 契约', selected: true })
     .waitFor();
-  await deliveryView
-    .getByRole('complementary', { name: '验收前沿截断清单' })
-    .waitFor();
-  await editor.getByLabel('业务总台账').waitFor({ state: 'hidden' });
-  assert.equal(await editor.getByRole('dialog').count(), 0);
-
-  await topBar.getByRole('radio', { name: '业务审阅' }).click();
-  await review.waitFor();
+  assert.deepEqual(await canvas.boundingBox(), canvasBounds);
+  assert.equal(
+    await world.evaluate((element) => element.style.transform),
+    camera,
+  );
+  await deliveryView.getByRole('tab', { name: 'Bruno 黑盒验收' }).click();
+  await editor.keyboard.press('ControlOrMeta+E');
   await deliveryView.waitFor({ state: 'hidden' });
-  await editor.getByRole('button', { name: '显示伴随画布' }).click();
-  await canvasTools.waitFor();
+  await topBar.getByRole('radio', { name: '业务视角' }).click();
+  await review.waitFor();
+  assert.deepEqual(await canvas.boundingBox(), canvasBounds);
+  assert.equal(
+    await world.evaluate((element) => element.style.transform),
+    camera,
+  );
+  assert.equal(await selection.getAttribute('aria-pressed'), 'true');
+
   const thread = editor.getByRole('region', { name: '画布 AI 对话' });
   await editor.keyboard.press('ControlOrMeta+L');
   await thread.waitFor();
-  await editor.keyboard.press('ControlOrMeta+L');
+  assert(
+    await editor
+      .getByRole('textbox', { name: '业务场景' })
+      .evaluate((element) => document.activeElement === element),
+  );
+  await editor.keyboard.press('Escape');
   await thread.waitFor({ state: 'hidden' });
-  console.log('Packaged workbench modes and shortcuts passed');
+  assert.deepEqual(await canvas.boundingBox(), canvasBounds);
+  console.log(
+    'Packaged workbench geometry, camera, selection and shortcuts passed',
+  );
 
   const preview = await editor.evaluate(
     (input) => window.evidenceAPI.projects.deliveryLivePreview(input),

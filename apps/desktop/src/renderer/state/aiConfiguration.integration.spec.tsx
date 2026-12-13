@@ -48,7 +48,7 @@ const setup = async () => {
       <EditorScreen rootPath="/models/procurement" />
     </AiConfigurationProvider>,
   );
-  await screen.findByRole('button', { name: '配置大模型' });
+  await screen.findByRole('textbox', { name: '业务场景' });
   return { api, publishStatus };
 };
 

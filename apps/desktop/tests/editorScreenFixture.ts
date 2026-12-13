@@ -31,15 +31,33 @@ export const createReadyChainStoryFixture = () => {
 export const readyCanvas = () =>
   screen.findByRole('group', { name: '画布工具' });
 
+export const selectWorkbenchTab = (
+  name:
+    | '契约 & CEL'
+    | '链式联调'
+    | '健康 & 台账'
+    | 'OpenAPI 3.1 契约'
+    | 'Bruno 黑盒验收',
+) => fireEvent.mouseDown(screen.getByRole('tab', { name }), { button: 0 });
+
+export const closeWorkbenchDialog = (name: '交付' | '实体总台账') =>
+  fireEvent.click(
+    within(screen.getByRole('dialog', { name })).getByRole('button', {
+      name: '关闭',
+    }),
+  );
+
 export const selectCanvasFlow = async (name = /采购履约流/) => {
   if (!screen.queryByRole('complementary', { name: '业务流' }))
-    fireEvent.click(screen.getByRole('button', { name: '展开审阅侧栏' }));
+    fireEvent.click(screen.getByRole('button', { name: '展开流程导航' }));
   const drawer = within(screen.getByRole('complementary', { name: '业务流' }));
   const row = await drawer.findByRole('treeitem', { name });
   if (row.getAttribute('aria-selected') !== 'true') fireEvent.click(row);
-  const playback = screen.queryByRole('button', { name: '单步播放' });
-  if (playback?.getAttribute('aria-pressed') === 'false')
-    fireEvent.click(playback);
+  const summary = drawer.queryByText('流程步骤');
+  if (summary && !summary.closest('details')?.open) {
+    const details = summary.closest('details');
+    if (details) details.open = true;
+  }
   return drawer;
 };
 export const startCanvasSimulation = async () => {

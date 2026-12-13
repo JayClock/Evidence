@@ -59,7 +59,7 @@ describe('EditorScreen with product-procurement', () => {
     expect(container.querySelectorAll('[data-node-id]')).toHaveLength(
       document.entities.length - contextCount(),
     );
-    expect(screen.getByRole('contentinfo')).toHaveTextContent('已保存');
+    expect(screen.queryByText('已保存')).not.toBeInTheDocument();
   });
 
   it('shows the request window and reference cardinality when switching to standard density', async () => {
@@ -97,14 +97,16 @@ describe('EditorScreen with product-procurement', () => {
     ).toHaveLength(document.entities.length);
     fireEvent.click(screen.getByRole('button', { name: '图例说明' }));
     expect(screen.getByText('跨上下文关联')).toBeVisible();
-    fireEvent.click(screen.getByRole('button', { name: '画布工程透视' }));
+    fireEvent.click(screen.getByRole('radio', { name: '工程视角' }));
     expect(container.querySelector(requestWindow)).toHaveAttribute(
       'data-start-attribute',
       'started_at',
     );
     expect(container.querySelectorAll(cardinalities)).toHaveLength(2);
     expect(screen.getByRole('button', { name: '工程图例' })).toBeVisible();
-    expect(screen.getByRole('region', { name: '链式联调' })).toBeVisible();
+    expect(
+      screen.getByRole('tab', { name: '契约 & CEL', selected: true }),
+    ).toBeVisible();
     expect(screen.queryByRole('region', { name: '业务故事' })).toBeNull();
   });
 
@@ -137,7 +139,7 @@ describe('EditorScreen with product-procurement', () => {
 
     fireEvent.click(contract);
     fireEvent.keyDown(window, { key: 'D', shiftKey: true });
-    fireEvent.mouseDown(screen.getByRole('tab', { name: '节点契约与 CEL' }), {
+    fireEvent.mouseDown(screen.getByRole('tab', { name: '契约 & CEL' }), {
       button: 0,
     });
     const inspector = within(
@@ -150,8 +152,6 @@ describe('EditorScreen with product-procurement', () => {
       '商品采购协议',
     );
     expect(inspector.getByRole('region', { name: '字段清单' })).toBeVisible();
-    expect(
-      inspector.getByRole('tablist', { name: '工程检查器' }),
-    ).toBeVisible();
+    expect(screen.getByRole('tablist', { name: '工程检查器' })).toBeVisible();
   });
 });

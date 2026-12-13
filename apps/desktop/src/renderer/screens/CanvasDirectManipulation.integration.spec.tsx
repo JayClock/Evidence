@@ -21,8 +21,10 @@ import {
 import { EditorScreen } from './EditorScreen';
 
 const editor = <EditorScreen rootPath="/models/procurement" />;
-const intentBar = () =>
-  within(screen.getByRole('region', { name: '选区意图' }));
+const intentBar = () => {
+  fireEvent.keyDown(window, { key: 'l', metaKey: true });
+  return within(screen.getByRole('region', { name: '画布指令与工具' }));
+};
 const details = () => {
   const rail = document.querySelector<HTMLElement>(
     '[data-region="right-inspector"]',
@@ -160,7 +162,7 @@ describe('direct manipulation in the desktop editor', () => {
     const api = readyProject(document);
     const { container } = render(editor);
     await readyCanvas();
-    fireEvent.click(screen.getByRole('button', { name: '画布工程透视' }));
+    fireEvent.click(screen.getByRole('radio', { name: '工程视角' }));
     const edge = () =>
       container.querySelector(`[data-edge-id="${modelEdge.id}"]`);
     const hit = () =>
@@ -240,16 +242,18 @@ describe('direct manipulation in the desktop editor', () => {
     const requestNode = () =>
       canvas.getByRole('button', { name: '交付请求（履约请求）' });
     fireEvent.click(requestNode());
-    const lens = screen.getByRole('button', { name: '画布工程透视' });
+    const lens = screen.getByRole('radio', { name: '工程视角' });
     fireEvent.click(lens);
-    expect(screen.getByRole('region', { name: '链式联调' })).toBeVisible();
+    expect(
+      screen.getByRole('tab', { name: '契约 & CEL', selected: true }),
+    ).toBeVisible();
     const badge = within(requestNode()).getByLabelText('责任角色：供应方');
     expect(badge).toHaveTextContent('供应方');
     expect(badge).not.toHaveAttribute('tabindex');
     expect(canvas.queryByRole('button', { name: /切换责任角色/ })).toBeNull();
-    fireEvent.click(lens);
     fireEvent.keyDown(window, { key: 'D', shiftKey: true });
-    fireEvent.mouseDown(screen.getByRole('tab', { name: '节点契约与 CEL' }), {
+    fireEvent.keyDown(window, { key: 'D', shiftKey: true });
+    fireEvent.mouseDown(screen.getByRole('tab', { name: '契约 & CEL' }), {
       button: 0,
     });
     const name = details().getByRole('textbox', { name: '业务名称' });
@@ -333,7 +337,9 @@ describe('direct manipulation in the desktop editor', () => {
     await readyCanvas();
     const viewport = container.querySelector('[data-region="canvas-viewport"]');
     fireEvent.keyDown(window, { key: 'D', shiftKey: true });
-    expect(screen.getByRole('region', { name: '链式联调' })).toBeVisible();
+    expect(
+      screen.getByRole('tab', { name: '契约 & CEL', selected: true }),
+    ).toBeVisible();
     const proposal = screen.getByRole('button', { name: /^商品报价（/ });
     fireEvent.click(proposal);
     fireEvent.click(screen.getByRole('button', { name: /^商品询价（/ }), {
@@ -424,7 +430,9 @@ describe('direct manipulation in the desktop editor', () => {
     expect(dock).not.toBeVisible();
     expect(proposal).toHaveAttribute('aria-pressed', 'true');
     fireEvent.keyDown(proposal, { key: 'Escape' });
-    expect(screen.queryByRole('region', { name: '选区意图' })).toBeNull();
+    expect(
+      screen.getByRole('region', { name: '画布指令与工具' }),
+    ).not.toHaveTextContent('已选 2 个对象');
   });
 
   it('publishes the selected edge and sends the same edge on subsequent inquiry turns', async () => {
