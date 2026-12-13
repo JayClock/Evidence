@@ -1,13 +1,7 @@
 import { IncrementalHardeningBadge } from '@evidence/desktop-feature-agent';
 import type { HardeningJob } from '@evidence/model-session';
 import type { DeliveryStoryFlow } from '@evidence/desktop-contracts/delivery';
-import {
-  useId,
-  useLayoutEffect,
-  useMemo,
-  useState,
-  type ReactNode,
-} from 'react';
+import { useId, useLayoutEffect, useMemo, useState } from 'react';
 import type { ContextKind, DomainStoryAST } from '@evidence/schema';
 import type { FlowHighlightResult } from '@evidence/canvas-interaction';
 import {
@@ -22,23 +16,19 @@ import {
 } from '@evidence/model-core';
 import { hotkeysCoreFeature, syncDataLoaderFeature } from '@headless-tree/core';
 import { useTree } from '@headless-tree/react';
-import {
-  ChevronRight,
-  ChevronsUp,
-  ListFilter,
-  PanelLeftClose,
-  Plus,
-} from 'lucide-react';
+import { ChevronRight, ChevronsUp, ListFilter } from 'lucide-react';
 import {
   ACCEPTANCE_STATUS_LABELS,
   Badge,
   Button,
   cn,
   FLOW_HIGHLIGHT_STYLES,
-  FLOW_KIND_TO_ROLE,
   FLOW_SECTION_LABELS,
   FlowDot,
   Input,
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
   STORY_ROLE_BADGES,
   storyRoleOf,
   ToggleGroup,
@@ -53,10 +43,10 @@ const filters = {
 } as const;
 type Filter = keyof typeof filters;
 
-type ReviewSidebarProps = {
-  inbox?: ReactNode;
+type FlowNavigatorRailProps = {
+  pendingCount?: number;
+  onReviewPending?: () => void;
   flowProgress?: ReadonlyMap<string, FlowPrefixProgress>;
-  onCollapse?: () => void;
   coverage?: readonly DeliveryStoryFlow[];
   frontierFlowIds?: ReadonlySet<string>;
   stories: readonly DomainStoryAST[];
@@ -66,7 +56,6 @@ type ReviewSidebarProps = {
   activeActKey?: string;
   reviewScenes?: readonly StoryScene[];
   hardening?: HardeningJob;
-  onVariation?: () => void;
   contextLabels?: ReadonlyMap<string, string>;
   contextKinds?: ReadonlyMap<string, ContextKind>;
   terminalWorkObjectRefs?: ReadonlySet<string>;
@@ -81,7 +70,7 @@ type ReviewSidebarProps = {
 };
 
 type FlowControls = Pick<
-  ReviewSidebarProps,
+  FlowNavigatorRailProps,
   | 'flow'
   | 'reviewScenes'
   | 'hardening'
@@ -100,6 +89,17 @@ const rowClass =
   'w-full rounded px-1.5 py-1 text-start text-xs hover:bg-background focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-primary';
 const selectionClass = 'border-primary bg-accent font-semibold';
 const headingClass = 'px-1.5 py-1 text-xs font-semibold';
+
+function NavigatorSteps({ children }: { children: ReactNode }) {
+  return (
+    <details className="my-1 text-xs">
+      <summary className="cursor-pointer rounded px-2 py-1 text-muted-foreground hover:bg-background focus-visible:outline-primary">
+        流程步骤
+      </summary>
+      {children}
+    </details>
+  );
+}
 
 function FlowPlaybackDetails({
   flow,
@@ -400,34 +400,23 @@ function branchSummary({ branch, draft, story }: TreeRow) {
     .join(' · ');
 }
 
-function FrontierProgress({ progress }: { progress?: FlowPrefixProgress }) {
-  if (!progress?.totalCount) return null;
-  const ready = progress.compiledCount >= progress.totalCount;
+function FlowStatusDot({ progress }: { progress?: FlowPrefixProgress }) {
+  const ready =
+    progress && progress.totalCount > 0
+      ? progress.compiledCount >= progress.totalCount
+      : undefined;
   return (
-    <div
-      className="flex items-center gap-1 px-1 pt-1"
-      title={`${progress.compiledCount}/${progress.totalCount} 步已就绪`}
-    >
-      <span
-        aria-hidden="true"
-        className={cn(
-          'size-1.5 shrink-0 rounded-full',
-          ready ? 'bg-success' : 'bg-warning',
-        )}
-      />
-      <progress
-        className={cn(
-          'h-1 min-w-0 flex-1',
-          ready ? 'accent-success' : 'accent-warning',
-        )}
-        aria-label="验收前沿"
-        value={progress.compiledCount}
-        max={progress.totalCount}
-      />
-      <span className="text-[10px] tabular-nums text-muted-foreground">
-        {progress.compiledCount}/{progress.totalCount}
-      </span>
-    </div>
+    <span
+      aria-hidden="true"
+      className={cn(
+        'size-1.5 shrink-0 rounded-full',
+        ready === undefined
+          ? 'bg-neutral-dot'
+          : ready
+            ? 'bg-success'
+            : 'bg-warning',
+      )}
+    />
   );
 }
 
@@ -569,21 +558,12 @@ function StoryTree({
                   index + (stepsIndex >= 0 && index > stepsIndex ? 2 : 1),
               }}
             >
-              <FlowDot role={FLOW_KIND_TO_ROLE[story.kind]} />
-              <Badge
-                variant={badge.variant}
-                className="w-9 justify-center px-0"
-              >
-                {badge.label}
-              </Badge>
-              <span className="min-w-0 flex-1">
-                <span className="block truncate">{story.title}</span>
-                <FrontierProgress progress={flowProgress?.get(id)} />
-              </span>
-              {counts && (
-                <span className="shrink-0 tabular-nums text-muted-foreground">
-                  {counts.bound}/{counts.total}
-                </span>
+              <FlowStatusDot progress={flowProgress?.get(id)} />
+              <span className="min-w-0 flex-1 truncate">{story.title}</span>
+              {!item.isFolder() && (
+                <Badge variant={badge.variant} className="shrink-0 px-1.5">
+                  {badge.label}
+                </Badge>
               )}
               {item.isFolder() && (
                 <span
@@ -606,32 +586,33 @@ function StoryTree({
           className="relative col-start-1 ms-1.5 min-w-0"
           style={{ gridRow: stepsIndex + 2 }}
         >
-          {selectedSummary && (
-            <p
-              title={selectedSummary}
-              className="truncate px-1.5 py-1 text-[10px] text-muted-foreground"
-            >
-              {selectedSummary}
-            </p>
-          )}
-          <ShortFlowSteps
-            {...controls}
-            flow={flow}
-            title={selectedItem.getItemName()}
-          />
+          <NavigatorSteps>
+            {selectedSummary && (
+              <p
+                title={selectedSummary}
+                className="truncate px-1.5 py-1 text-[10px] text-muted-foreground"
+              >
+                {selectedSummary}
+              </p>
+            )}
+            <ShortFlowSteps
+              {...controls}
+              flow={flow}
+              title={selectedItem.getItemName()}
+            />
+          </NavigatorSteps>
         </div>
       )}
     </div>
   );
 }
 
-export function ReviewSidebar({
+export function FlowNavigatorRail({
   stories,
   coverage,
-  inbox,
+  pendingCount = 0,
+  onReviewPending,
   flowProgress,
-  onCollapse,
-  onVariation,
   frontierFlowIds,
   structuralFlows = [],
   journeys = [],
@@ -641,7 +622,7 @@ export function ReviewSidebar({
   contextKinds,
   terminalWorkObjectRefs,
   ...controls
-}: ReviewSidebarProps) {
+}: FlowNavigatorRailProps) {
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<Filter>('all');
   const [onlyUnready, setOnlyUnready] = useState(false);
@@ -652,10 +633,9 @@ export function ReviewSidebar({
   const contextId = useId();
   const search = query.trim().toLowerCase();
   const groups = useMemo(() => buildStoryFlowGroups(stories), [stories]);
-  const { stepsByFlow, countsByFlow, coverageTotal } = useMemo(() => {
+  const { stepsByFlow, countsByFlow } = useMemo(() => {
     const stepsByFlow = new Map<string, DeliveryStoryFlow['steps']>();
     const countsByFlow = new Map<string, Coverage>();
-    const coverageTotal = { bound: 0, total: 0 };
     for (const { storyId, steps, journey } of coverage ?? []) {
       const local = journey
         ? steps
@@ -663,12 +643,8 @@ export function ReviewSidebar({
       const bound = local.filter(({ routeId }) => routeId !== null).length;
       stepsByFlow.set(storyId, local);
       countsByFlow.set(storyId, { bound, total: local.length });
-      if (!journey) {
-        coverageTotal.bound += bound;
-        coverageTotal.total += local.length;
-      }
     }
-    return { stepsByFlow, countsByFlow, coverageTotal };
+    return { stepsByFlow, countsByFlow };
   }, [coverage]);
   const { byContext, visibleJourneys, visibleStructural } = useMemo(() => {
     const isUnready = (id: string) => {
@@ -757,104 +733,115 @@ export function ReviewSidebar({
   return (
     <aside
       aria-label="业务流"
-      data-workbench-chrome=""
       className="flex h-full w-full min-w-0 flex-col border-r border-border bg-surface"
     >
-      <header className="flex h-11 shrink-0 items-center justify-between gap-1 border-b border-border px-2">
+      <div className="flex h-9 shrink-0 items-center justify-between gap-1 px-3">
         <h2 className="min-w-0 truncate text-xs font-semibold text-foreground">
-          业务流
+          流程导航
         </h2>
-        <div className="flex shrink-0 items-center gap-1">
-          {onCollapse && (
+        <Popover>
+          <PopoverTrigger asChild>
             <Button
               type="button"
-              size="icon-xs"
               variant="ghost"
-              aria-label="收起审阅侧栏"
-              onClick={onCollapse}
+              size="icon-xs"
+              aria-label="筛选流程"
+              title="筛选流程"
+              className={cn(
+                (search || filter !== 'all' || onlyUnready) &&
+                  'bg-accent text-primary',
+              )}
             >
-              <PanelLeftClose aria-hidden="true" />
+              <ListFilter aria-hidden="true" />
             </Button>
-          )}
-          {coverage && (
-            <Badge
-              title="原子短故事中已绑定接口的验收步骤"
-              className="tabular-nums"
-            >
-              验收覆盖 {coverageTotal.bound}/{coverageTotal.total}
-            </Badge>
-          )}
-          <Button
-            type="button"
-            variant="ghost"
-            size="xs"
-            className="size-6 p-0"
-            aria-label="折叠全部"
-            title="折叠全部"
-            onClick={() => {
-              setCollapseCount((count) => count + 1);
-              setContextOverrides(new Map());
-              controls.onPreviewStep(null);
-            }}
+          </PopoverTrigger>
+          <PopoverContent
+            aria-label="流程筛选"
+            className="flex w-60 flex-col gap-2"
           >
-            <ChevronsUp aria-hidden="true" className="size-3.5" />
-          </Button>
-        </div>
-      </header>
-      <div className="flex shrink-0 flex-col gap-1.5 border-b border-border p-2">
-        <Input
-          type="search"
-          aria-label="搜索流程或步骤"
-          placeholder="搜索流程或步骤…"
-          className="h-7 text-xs"
-          value={query}
-          onChange={(event) => {
-            setQuery(event.target.value);
-            resetDisclosure();
-          }}
-        />
-        <div className="flex items-center gap-1">
-          <ToggleGroup
-            type="single"
-            aria-label="流程类型"
-            value={filter}
-            onValueChange={(value: Filter | '') => {
-              if (value) {
-                setFilter(value);
+            <Input
+              type="search"
+              aria-label="搜索流程或步骤"
+              placeholder="搜索流程或步骤…"
+              className="h-7 text-xs"
+              value={query}
+              onChange={(event) => {
+                setQuery(event.target.value);
                 resetDisclosure();
-              }
-            }}
-            className="grid w-auto min-w-0 flex-1 grid-cols-4"
-          >
-            {(Object.keys(filters) as Filter[]).map((key) => (
-              <ToggleGroupItem
-                key={key}
-                value={key}
-                className="min-w-0 px-0 text-[11px] whitespace-nowrap"
+              }}
+            />
+            <div className="flex items-center gap-1">
+              <ToggleGroup
+                type="single"
+                aria-label="流程类型"
+                value={filter}
+                onValueChange={(value: Filter | '') => {
+                  if (value) {
+                    setFilter(value);
+                    resetDisclosure();
+                  }
+                }}
+                className="grid w-auto min-w-0 flex-1 grid-cols-4"
               >
-                {filters[key]}
-              </ToggleGroupItem>
-            ))}
-          </ToggleGroup>
-          <Button
-            type="button"
-            variant="ghost"
-            size="xs"
-            className="size-6 p-0 aria-pressed:bg-accent aria-pressed:text-primary"
-            aria-label="仅未齐备"
-            title="仅未齐备"
-            aria-pressed={onlyUnready}
-            onClick={() => {
-              setOnlyUnready((value) => !value);
-              resetDisclosure();
-            }}
-          >
-            <ListFilter aria-hidden="true" className="size-3.5" />
-          </Button>
-        </div>
+                {(Object.keys(filters) as Filter[]).map((key) => (
+                  <ToggleGroupItem
+                    key={key}
+                    value={key}
+                    className="min-w-0 px-0 text-[11px] whitespace-nowrap"
+                  >
+                    {filters[key]}
+                  </ToggleGroupItem>
+                ))}
+              </ToggleGroup>
+              <Button
+                type="button"
+                variant="ghost"
+                size="xs"
+                className="size-6 p-0 aria-pressed:bg-accent aria-pressed:text-primary"
+                aria-label="仅未齐备"
+                title="仅未齐备"
+                aria-pressed={onlyUnready}
+                onClick={() => {
+                  setOnlyUnready((value) => !value);
+                  resetDisclosure();
+                }}
+              >
+                <ListFilter aria-hidden="true" className="size-3.5" />
+              </Button>
+            </div>
+            <Button
+              type="button"
+              variant="ghost"
+              size="xs"
+              className="self-start"
+              onClick={() => {
+                setCollapseCount((count) => count + 1);
+                setContextOverrides(new Map());
+                controls.onPreviewStep(null);
+              }}
+            >
+              <ChevronsUp aria-hidden="true" /> 折叠全部
+            </Button>
+          </PopoverContent>
+        </Popover>
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-2">
-        {inbox}
+        {pendingCount > 0 && (
+          <Button
+            type="button"
+            variant="ghost"
+            size="xs"
+            className="mb-2 w-full justify-start bg-warning-subtle text-warning"
+            onClick={onReviewPending}
+          >
+            <span
+              aria-hidden="true"
+              className="size-1.5 rounded-full bg-current"
+            />{' '}
+            待拍板假设{' '}
+            <span className="ml-auto tabular-nums">{pendingCount}</span>
+          </Button>
+        )}
         {visibleJourneys.length > 0 && (
           <section
             aria-label={FLOW_SECTION_LABELS.journeys}
@@ -867,7 +854,6 @@ export function ReviewSidebar({
                 selected && controls.flow?.storyId === trace.flowId
                   ? controls.flow
                   : null;
-              const counts = countsByFlow.get(trace.flowId);
               const actCount =
                 (selected ? activeJourneyActs?.length : undefined) ??
                 new Set(trace.steps.map(storyActKeyOf)).size;
@@ -884,27 +870,23 @@ export function ReviewSidebar({
                     aria-pressed={selected}
                     onClick={() => controls.onSelectFlow(trace.flowId)}
                   >
-                    <FlowDot role={FLOW_KIND_TO_ROLE[trace.kind]} />
-                    <span className="min-w-0 flex-1">
-                      <span className="block truncate">{trace.flowTitle}</span>
-                      <FrontierProgress
-                        progress={flowProgress?.get(trace.flowId)}
-                      />
+                    <FlowStatusDot progress={flowProgress?.get(trace.flowId)} />
+                    <span className="min-w-0 flex-1 truncate">
+                      {trace.flowTitle}
                     </span>
                     <span className="shrink-0 text-[10px] text-muted-foreground">
                       {actCount} 幕
                     </span>
-                    <span className="shrink-0 text-[10px] text-muted-foreground">
-                      验收 {counts ? `${counts.bound}/${counts.total}` : '—'}
-                    </span>
                   </button>
                   {flow && activeJourneyActs?.length ? (
-                    <JourneyActs
-                      {...controls}
-                      flow={flow}
-                      acts={activeJourneyActs}
-                      activeActKey={activeActKey}
-                    />
+                    <NavigatorSteps>
+                      <JourneyActs
+                        {...controls}
+                        flow={flow}
+                        acts={activeJourneyActs}
+                        activeActKey={activeActKey}
+                      />
+                    </NavigatorSteps>
                   ) : null}
                 </div>
               );
@@ -993,11 +975,13 @@ export function ReviewSidebar({
                   {trace.flowTitle}
                 </button>
                 {controls.flow?.storyId === trace.flowId && (
-                  <ShortFlowSteps
-                    {...controls}
-                    flow={controls.flow}
-                    title={trace.flowTitle}
-                  />
+                  <NavigatorSteps>
+                    <ShortFlowSteps
+                      {...controls}
+                      flow={controls.flow}
+                      title={trace.flowTitle}
+                    />
+                  </NavigatorSteps>
                 )}
               </div>
             ))}
@@ -1016,19 +1000,6 @@ export function ReviewSidebar({
             </p>
           )}
       </div>
-      {onVariation && (
-        <div className="shrink-0 border-t border-border p-2">
-          <Button
-            type="button"
-            variant="outline"
-            size="xs"
-            className="w-full"
-            onClick={onVariation}
-          >
-            <Plus aria-hidden="true" /> 添加第二个业务例子
-          </Button>
-        </div>
-      )}
     </aside>
   );
 }

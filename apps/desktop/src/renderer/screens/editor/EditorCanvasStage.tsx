@@ -159,18 +159,24 @@ export const EditorCanvasStage = ({
           diagnostics={canvasLens === 'engineering' ? diagnostics : undefined}
           onOpenIssues={(issues) => {
             if (issues[0] === undefined) return;
+            surfaces.inspectEngineering('health');
             layout.openProblemsWithIssue(issues[0].issueId);
             focusIssue(issues[0]);
           }}
           scope={scope}
           scopeGroups={state.layout.contextGroups}
           onScopeChange={changeScope}
-          onSelectNode={(id, additive) =>
-            additive
-              ? state.session.toggleSelectNode(id)
-              : state.session.select(id)
-          }
-          onSelectEdge={state.session.selectEdge}
+          onSelectNode={(id, additive) => {
+            if (additive) state.session.toggleSelectNode(id);
+            else state.session.select(id);
+            if (canvasLens === 'engineering' && !additive)
+              surfaces.inspectEngineering('contract');
+          }}
+          onSelectEdge={(id) => {
+            state.session.selectEdge(id);
+            if (canvasLens === 'engineering')
+              surfaces.inspectEngineering('contract');
+          }}
           onClearSelection={() => state.session.clearSelection()}
         />
       </div>

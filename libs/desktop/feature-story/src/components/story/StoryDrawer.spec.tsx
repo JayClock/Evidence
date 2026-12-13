@@ -123,8 +123,6 @@ const setup = async ({
           mode={script ? 'script' : 'playback'}
           engineering={!script}
           onReview={onReview}
-          pendingPersistence
-          externalConflict
         />
       </>
     );
@@ -275,8 +273,6 @@ describe('StoryDrawer', () => {
     expect(screen.getByRole('article', { name: '本幕叙事' })).toHaveTextContent(
       '2026年11月11日 08:00 UTC，采购方向供应方签署《采购协议》。',
     );
-    expect(screen.getByText(/尚未保存的画布修改/)).toBeInTheDocument();
-    expect(screen.getByText(/可从状态栏重新加载/)).toBeInTheDocument();
     const next = screen.getByRole('button', { name: /下一步/ });
     fireEvent.click(next);
     expect(screen.getByText('第 2 / 3 步')).toBeVisible();
@@ -625,7 +621,6 @@ describe('StoryDrawer', () => {
     );
     const drawer = screen.getByRole('region', { name: '业务故事' });
     expect(drawer).toHaveClass('bg-background');
-    expect(drawer.querySelector('header')).toHaveClass('bg-surface');
     const summary = screen.getByText('前置已达成事实');
     expect(summary.closest('details')).toHaveClass('bg-surface');
     expect(summary.closest('details')).not.toHaveAttribute('open');
@@ -646,10 +641,19 @@ describe('StoryDrawer', () => {
   it('submits the visible script steps as one comment batch and clears it on success', async () => {
     const onReview = vi.fn(async () => true);
     const { flow } = await setup({ script: true, onReview });
-    const actions = screen.getAllByRole('button', { name: '添加修改意见' });
-    expect(actions).toHaveLength(flow.steps.length);
+    const summaries = screen
+      .getAllByRole('button', { expanded: false })
+      .filter((button) => button.parentElement?.matches('[data-story-step]'));
+    expect(summaries).toHaveLength(flow.steps.length - 1);
+    expect(screen.getAllByRole('article', { name: '业务单据' })).toHaveLength(
+      1,
+    );
     for (const [index, text] of ['核对签约时间', '延长交付期限'].entries()) {
-      fireEvent.click(actions[index]);
+      if (index > 0) fireEvent.click(summaries[index - 1]);
+      expect(screen.getAllByRole('article', { name: '业务单据' })).toHaveLength(
+        1,
+      );
+      fireEvent.click(screen.getByRole('button', { name: '添加修改意见' }));
       fireEvent.change(screen.getByRole('textbox'), {
         target: { value: text },
       });

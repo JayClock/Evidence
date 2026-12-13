@@ -22,8 +22,7 @@ import {
   downloadLedgerCsv,
   useEntityLedger,
 } from '@evidence/desktop-feature-ledger';
-import { ReviewSidebar } from '../components/layout/ReviewSidebar';
-import { ReviewInboxSection } from '../components/layout/ReviewInboxSection';
+import { FlowNavigatorRail } from '../components/layout/FlowNavigatorRail';
 import type { StoryReviewJump } from '@evidence/desktop-feature-story';
 import {
   DeliveryHub,
@@ -452,15 +451,9 @@ const EditorWorkspace = ({
             className="col-start-1 row-start-1 min-h-0 min-w-0"
             hidden={!layout.sidebarOpen}
           >
-            <ReviewSidebar
-              inbox={
-                <ReviewInboxSection
-                  pending={pendingAssumptions}
-                  stories={state.document.stories}
-                  onOpen={openAssumption}
-                />
-              }
-              onCollapse={layout.toggleSidebar}
+            <FlowNavigatorRail
+              pendingCount={pendingAssumptions.length}
+              onReviewPending={reviewNextAssumption}
               flowProgress={flowProgress}
               terminalWorkObjectRefs={terminalWorkObjectRefs}
               coverage={storyFlows}
@@ -480,15 +473,14 @@ const EditorWorkspace = ({
                   : undefined
               }
               hardening={modeling.hardening.active}
-              onVariation={
-                selectedFlowId && story.projection?.source === 'authored'
-                  ? () => openReview('variation', selectedFlowId)
-                  : undefined
-              }
               flow={navigation.flowHighlight}
               selectedStoryId={selectedFlowId}
               activeStep={surfaces.activeFlowStep}
               onSelectFlow={(id) => {
+                if (!engineering) {
+                  layout.openInspector();
+                  surfaces.setStoryViewMode('script');
+                }
                 playback.selectFlow(id);
               }}
               canPlay={playback.controls.canPlay && !story.isPlaying}

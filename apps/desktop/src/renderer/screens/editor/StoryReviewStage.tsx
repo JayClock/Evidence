@@ -92,6 +92,7 @@ export const StoryReviewStage = ({
     <StoryDrawer
       mode={surfaces.storyViewMode}
       onModeChange={surfaces.setStoryViewMode}
+      activeReviewStep={surfaces.activeFlowStep ?? undefined}
       onReviewStep={selectFlowStep}
       diff={storyDiff}
       busy={modelActionsBlocked}
@@ -224,8 +225,6 @@ export const StoryReviewStage = ({
             }
       }
       playback={story}
-      pendingPersistence={state.persistence.kind !== 'persisted'}
-      externalConflict={state.persistence.kind === 'conflict'}
     />
   );
 };

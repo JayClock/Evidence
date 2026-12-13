@@ -103,7 +103,7 @@ export const useEditorPlayback = (
     stepSequence: activeFlowStep,
     onPositionChange,
   });
-  const { openSidebar } = layout;
+  const { openSidebar, openInspector } = layout;
   const requestedPlayback = useRef<string | null>(null);
   const openStory = useCallback(
     (id: string) => {
@@ -302,8 +302,9 @@ export const useEditorPlayback = (
   };
   const chooseStep = useCallback(
     (sequence: number | null) => {
-      if (sequence !== null) {
-        setStoryViewMode('playback');
+      if (sequence !== null && canvasLens === 'business') {
+        openInspector();
+        setStoryViewMode('script');
       }
       const flow = localFlows.find(({ flowId }) => flowId === selectedFlowId);
       const fact = flow?.steps.find((step) => step.sequence === sequence);
@@ -328,6 +329,7 @@ export const useEditorPlayback = (
       blockedScenes,
       canvasLens,
       pause,
+      openInspector,
       selectFlowStep,
       setStoryViewMode,
       localFlows,

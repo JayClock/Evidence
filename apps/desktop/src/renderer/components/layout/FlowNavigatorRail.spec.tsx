@@ -16,9 +16,9 @@ import {
 } from '@evidence/canvas-interaction';
 import { createDomainGraph, resolveStorySteps } from '@evidence/model-core';
 import type { DomainStoryAST } from '@evidence/schema';
-import { ReviewSidebar } from './ReviewSidebar';
+import { FlowNavigatorRail } from './FlowNavigatorRail';
 
-describe('ReviewSidebar', () => {
+describe('FlowNavigatorRail', () => {
   it('shows branches at their resolved parent sequences and dispatches flow, preview and step selections', () => {
     const doc = createDesktopStoryFixture();
     const main = doc.stories[0]!;
@@ -50,7 +50,7 @@ describe('ReviewSidebar', () => {
       onSelectStep,
       onPreviewStep,
     };
-    const { rerender } = render(<ReviewSidebar {...props} />);
+    const { rerender } = render(<FlowNavigatorRail {...props} />);
     const root = screen.getByRole('complementary', { name: '业务流' });
     const tree = within(root).getByRole('tree');
     const items = within(tree).getAllByRole('treeitem');
@@ -59,18 +59,18 @@ describe('ReviewSidebar', () => {
       '1',
       '2',
     ]);
-    expect(within(root).getByRole('heading', { name: '业务流' })).toBeVisible();
+    expect(
+      within(root).getByRole('heading', { name: '流程导航' }),
+    ).toBeVisible();
     expect(root.querySelector('details, summary')).toBeNull();
-    for (const [name, role] of [
-      [main.title, 'primary'],
-      [branch.title, 'breach'],
-    ] as const) {
+    for (const name of [main.title, branch.title]) {
       const button = within(tree).getByRole('treeitem', {
         name: new RegExp(name),
       });
       const dot = button.querySelector('span[aria-hidden="true"]');
       expect(dot).toHaveClass('size-1.5');
-      expect(dot).toHaveStyle({ backgroundColor: FLOW_HIGHLIGHT_STYLES[role] });
+      expect(dot).toHaveClass('bg-neutral-dot');
+      expect(button.children.length).toBeLessThanOrEqual(3);
     }
     const branchButton = within(tree).getByRole('treeitem', {
       name: /违约 · 逾期交货/,
@@ -83,13 +83,14 @@ describe('ReviewSidebar', () => {
     fireEvent.click(branchButton);
     expect(onSelectFlow).toHaveBeenCalledWith('late');
     rerender(
-      <ReviewSidebar
+      <FlowNavigatorRail
         {...props}
         flow={flow}
         selectedStoryId={branch.id}
         activeStep={3}
       />,
     );
+    fireEvent.click(screen.getByText('流程步骤'));
     expect(screen.getByText(/自第 2 步转入 · L1/)).toBeVisible();
     const rows = within(
       screen.getByRole('list', { name: '逾期交货的步骤' }),
@@ -136,7 +137,7 @@ describe('ReviewSidebar', () => {
     const orphan = branch('待修草稿', { ...main!, id: 'missing' });
     const onSelectFlow = vi.fn();
     render(
-      <ReviewSidebar
+      <FlowNavigatorRail
         stories={[last, retry, main!, late, refund, escalation, orphan]}
         terminalWorkObjectRefs={new Set(['仲裁'])}
         flow={null}
@@ -170,7 +171,9 @@ describe('ReviewSidebar', () => {
       'title',
       expect.stringContaining('dangling_parent'),
     );
+    fireEvent.click(screen.getByRole('button', { name: '筛选流程' }));
     fireEvent.click(screen.getByRole('button', { name: '折叠全部' }));
+    fireEvent.click(screen.getByRole('button', { name: '筛选流程' }));
     expect(other).toHaveAttribute('aria-expanded', 'false');
     expect(screen.getByRole('treeitem', { name: /待修草稿/ })).toHaveAttribute(
       'aria-selected',
@@ -202,6 +205,7 @@ describe('ReviewSidebar', () => {
     fireEvent.click(firstBranch);
     expect(onSelectFlow).toHaveBeenLastCalledWith(late.id);
 
+    fireEvent.click(screen.getByRole('button', { name: '筛选流程' }));
     fireEvent.change(screen.getByRole('searchbox'), {
       target: { value: '办理重试' },
     });
@@ -250,7 +254,7 @@ describe('ReviewSidebar', () => {
       ],
     }));
     render(
-      <ReviewSidebar
+      <FlowNavigatorRail
         stories={[main, preContract, fragment, branch]}
         coverage={coverage}
         frontierFlowIds={new Set([fragment.id])}
@@ -273,6 +277,8 @@ describe('ReviewSidebar', () => {
     expect(
       screen.getByRole('treeitem', { name: /片段 · 支撑故事/ }),
     ).toBeVisible();
+    expect(screen.queryByRole('searchbox')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: '筛选流程' }));
     const unready = screen.getByRole('button', { name: '仅未齐备' });
     fireEvent.click(unready);
     expect(unready).toHaveAttribute('aria-pressed', 'true');
@@ -289,7 +295,7 @@ describe('ReviewSidebar', () => {
 
   it('has an empty state without business stories', () => {
     render(
-      <ReviewSidebar
+      <FlowNavigatorRail
         stories={[]}
         flow={null}
         selectedStoryId={null}

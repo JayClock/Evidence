@@ -1,9 +1,10 @@
 import {
   Fragment,
   useEffect,
+  useId,
   useRef,
+  useState,
   type ReactNode,
-  type RefObject,
 } from 'react';
 import {
   storyProjectionStepKey,
@@ -18,8 +19,8 @@ import { StorySceneSheet } from './StorySceneSheet';
 
 export function StoryScriptView({
   projection,
-  scrollRoot,
   activeStep,
+  jumpStep,
   onActiveStep,
   onPlayStep,
   onWhatIf,
@@ -32,8 +33,8 @@ export function StoryScriptView({
   engineering,
 }: {
   projection: BusinessStoryProjection;
-  scrollRoot: RefObject<HTMLDivElement | null>;
   activeStep?: number;
+  jumpStep?: number;
   onActiveStep?: (sequence: number) => void;
   onPlayStep: (sequence: number) => void;
   onWhatIf: (sequence: number) => void;
@@ -49,43 +50,10 @@ export function StoryScriptView({
   renderHardening?: (scenes: readonly StoryScene[]) => ReactNode;
   engineering?: boolean;
 }) {
-  const script = useRef<HTMLDivElement>(null);
-  const lastStep = useRef<number | undefined>(undefined);
+  const contentId = useId();
+  const activeSummary = useRef<HTMLButtonElement>(null);
+  const [collapsed, setCollapsed] = useState<number>();
   const { scenes, acts } = projection;
-  useEffect(() => {
-    const root = scrollRoot.current;
-    if (
-      !root ||
-      !script.current ||
-      !onActiveStep ||
-      typeof IntersectionObserver === 'undefined'
-    )
-      return;
-    const visible = new Set<Element>();
-    const observer = new IntersectionObserver(
-      (entries) => {
-        for (const entry of entries) {
-          if (entry.isIntersecting) visible.add(entry.target);
-          else visible.delete(entry.target);
-        }
-        const top = root.getBoundingClientRect().top;
-        const first = [...visible].sort(
-          (left, right) =>
-            Math.abs(left.getBoundingClientRect().top - top) -
-            Math.abs(right.getBoundingClientRect().top - top),
-        )[0];
-        if (!first) return;
-        const step = Number(first.getAttribute('data-story-step'));
-        if (step === lastStep.current) return;
-        lastStep.current = step;
-        onActiveStep(step);
-      },
-      { root, rootMargin: '0px 0px -65% 0px' },
-    );
-    for (const section of script.current.querySelectorAll('[data-story-step]'))
-      observer.observe(section);
-    return () => observer.disconnect();
-  }, [scenes, scrollRoot, onActiveStep]);
   const actByStep = new Map(
     acts?.flatMap((act) => act.stepIndexes.map((step) => [step, act] as const)),
   );
@@ -101,6 +69,24 @@ export function StoryScriptView({
     items.push(item);
     assumptionsByScene.set(target, items);
   }
+  const pendingStep = scenes.find((scene) =>
+    assumptionsByScene
+      .get(scene)
+      ?.some(
+        ({ status, impact }) => status === 'ai_assumed' && impact === 'high',
+      ),
+  )?.stepIndex;
+  const currentStep =
+    jumpStep ?? activeStep ?? pendingStep ?? scenes[0]?.stepIndex;
+  const expandedStep =
+    jumpStep === undefined && collapsed === currentStep
+      ? undefined
+      : currentStep;
+  useEffect(() => {
+    setCollapsed(undefined);
+    if (activeStep !== undefined)
+      activeSummary.current?.scrollIntoView?.({ block: 'nearest' });
+  }, [activeStep, jumpStep]);
   const cards = (target?: StoryScene) =>
     assumptionsByScene
       .get(target)
@@ -115,12 +101,17 @@ export function StoryScriptView({
         />
       ));
   return (
-    <div ref={script} className="space-y-3">
+    <div className="space-y-1.5">
       {cards()}
       {scenes.map((scene, index) => {
         const key = storyProjectionStepKey(scene);
         const act = actByStep.get(scene.stepIndex);
         const previousAct = actByStep.get(scenes[index - 1]?.stepIndex);
+        const open = expandedStep === scene.stepIndex;
+        const id = `${contentId}-${scene.stepIndex}`;
+        const needsDecision = assumptionsByScene
+          .get(scene)
+          ?.some(({ status }) => status === 'ai_assumed');
         return (
           <Fragment key={key}>
             {act && act !== previousAct && (
@@ -138,46 +129,90 @@ export function StoryScriptView({
               data-story-step={scene.stepIndex}
               tabIndex={-1}
               aria-current={activeStep === scene.stepIndex ? 'step' : undefined}
-              className="scroll-mt-3 space-y-2"
+              className="scroll-mt-3 rounded-md border border-border bg-surface aria-[current=step]:border-primary/40"
             >
-              <StorySceneSheet
-                scene={scene}
-                compact
-                engineering={engineering}
-                diff={diff?.modifiedSteps.get(key)}
-                added={diff?.addedStepKeys.has(key)}
-                onComment={onComment}
-                actions={
-                  <div className="flex flex-wrap gap-1">
-                    {onComment && (
-                      <Button
-                        size="xs"
-                        variant="ghost"
-                        onClick={() => onComment(scene)}
-                      >
-                        添加修改意见
-                      </Button>
-                    )}
-                    {engineering && (
-                      <Button
-                        size="xs"
-                        variant="ghost"
-                        onClick={() => onWhatIf(scene.stepIndex)}
-                      >
-                        如果这里出异常？
-                      </Button>
-                    )}
-                    <Button
-                      size="xs"
-                      variant="ghost"
-                      onClick={() => onPlayStep(scene.stepIndex)}
-                    >
-                      单步详情
-                    </Button>
-                  </div>
-                }
-              />
-              {cards(scene)}
+              <button
+                ref={activeStep === scene.stepIndex ? activeSummary : undefined}
+                type="button"
+                aria-expanded={open}
+                aria-controls={id}
+                title={`${scene.narrative.headline} · ${scene.timing.displayDate}`}
+                className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-start text-xs hover:bg-accent focus-visible:outline-2 focus-visible:outline-primary aria-expanded:bg-accent/60"
+                onClick={() => {
+                  setCollapsed(open ? scene.stepIndex : undefined);
+                  if (currentStep !== scene.stepIndex)
+                    onActiveStep?.(scene.stepIndex);
+                }}
+              >
+                <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-muted font-semibold tabular-nums">
+                  {scene.stepIndex}
+                </span>
+                <span className="min-w-0 flex-1 truncate">
+                  {scene.narrative.headline}
+                </span>
+                {scene.timing.rawIso && (
+                  <time
+                    className="shrink-0 text-muted-foreground tabular-nums"
+                    dateTime={scene.timing.rawIso}
+                  >
+                    {scene.timing.displayDate}
+                  </time>
+                )}
+                {needsDecision && (
+                  <span
+                    aria-label="待拍板"
+                    className="size-1.5 shrink-0 rounded-full bg-warning"
+                  />
+                )}
+                <span
+                  aria-hidden="true"
+                  className={`mr-1 size-1.5 shrink-0 border-r border-b border-muted-foreground ${open ? 'rotate-45' : '-rotate-45'}`}
+                />
+              </button>
+              <div id={id} hidden={!open} className="space-y-2 p-2">
+                {open && (
+                  <>
+                    <StorySceneSheet
+                      scene={scene}
+                      compact
+                      engineering={engineering}
+                      diff={diff?.modifiedSteps.get(key)}
+                      added={diff?.addedStepKeys.has(key)}
+                      onComment={onComment}
+                      actions={
+                        <div className="flex flex-wrap gap-1">
+                          {onComment && (
+                            <Button
+                              size="xs"
+                              variant="ghost"
+                              onClick={() => onComment(scene)}
+                            >
+                              添加修改意见
+                            </Button>
+                          )}
+                          {engineering && (
+                            <Button
+                              size="xs"
+                              variant="ghost"
+                              onClick={() => onWhatIf(scene.stepIndex)}
+                            >
+                              如果这里出异常？
+                            </Button>
+                          )}
+                          <Button
+                            size="xs"
+                            variant="ghost"
+                            onClick={() => onPlayStep(scene.stepIndex)}
+                          >
+                            单步详情
+                          </Button>
+                        </div>
+                      }
+                    />
+                    {cards(scene)}
+                  </>
+                )}
+              </div>
             </section>
           </Fragment>
         );

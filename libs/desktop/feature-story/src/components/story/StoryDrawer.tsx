@@ -63,8 +63,6 @@ interface StoryDrawerProps {
   onWhatIfFocused?: () => void;
   flowTitle?: string;
   collapsed?: boolean;
-  pendingPersistence?: boolean;
-  externalConflict?: boolean;
   aiConfigured?: boolean;
   onConfigureAi?: () => void;
   onOpenPrerequisite?: (storyId: string, stepId: string) => void;
@@ -72,6 +70,7 @@ interface StoryDrawerProps {
   onDiscussWhatIf?: (focus: WhatIfFocus) => void;
   mode?: 'script' | 'playback';
   onModeChange?: (mode: 'script' | 'playback') => void;
+  activeReviewStep?: number;
   onReviewStep?: (sequence: number) => void;
   diff?: StoryProjectionDiff;
   onResolveAssumption?: (resolution: AssumptionResolution) => void;
@@ -80,7 +79,6 @@ interface StoryDrawerProps {
   onOpenVariation?: (id: string) => void;
   renderHardening?: (scenes: readonly StoryScene[]) => ReactNode;
   checkpointControl?: ReactNode;
-  headerAction?: ReactNode;
   reviewJump?: StoryReviewJump;
   onReview?: (focus: StoryReviewFocus) => Promise<boolean>;
   busy?: boolean;
@@ -90,7 +88,7 @@ interface StoryDrawerProps {
 }
 
 export interface StoryReviewJump {
-  target: 'assumption' | 'variation' | 'step';
+  target: 'assumption' | 'step';
   nonce: number;
   flowId: string;
   sequence?: number;
@@ -104,8 +102,6 @@ export const StoryDrawer = ({
   onWhatIfFocused,
   flowTitle,
   collapsed = false,
-  pendingPersistence = false,
-  externalConflict = false,
   aiConfigured = true,
   onConfigureAi,
   onOpenBranchEntity,
@@ -113,6 +109,7 @@ export const StoryDrawer = ({
   onDiscussWhatIf,
   mode,
   onModeChange,
+  activeReviewStep,
   onReviewStep,
   diff,
   onResolveAssumption,
@@ -121,7 +118,6 @@ export const StoryDrawer = ({
   onOpenVariation,
   renderHardening,
   checkpointControl,
-  headerAction,
   reviewJump,
   onReview,
   busy = false,
@@ -184,16 +180,6 @@ export const StoryDrawer = ({
   };
   const { step, scene, activeFlowId, projection } = playback;
   const consumedReviewJump = useRef<number>(undefined);
-  const jumpSequence = useRef<number>(undefined);
-  const followScriptStep = useCallback(
-    (sequence: number) => {
-      if (jumpSequence.current === undefined) onReviewStep?.(sequence);
-    },
-    [onReviewStep],
-  );
-  useEffect(() => {
-    jumpSequence.current = undefined;
-  }, [activeFlowId]);
   const tab = focusWhatIf || engineering ? 'script' : reviewTab;
   const scriptMode = activeMode === 'script' && !focusWhatIf;
   useEffect(() => {
@@ -205,11 +191,6 @@ export const StoryDrawer = ({
       reviewJump.nonce === consumedReviewJump.current
     )
       return;
-    if (reviewJump.target === 'variation') {
-      consumedReviewJump.current = reviewJump.nonce;
-      setReviewTab('variations');
-      return;
-    }
     if (reviewTab !== 'script' || !scriptMode) {
       setReviewTab('script');
       onModeChange?.('script');
@@ -237,7 +218,6 @@ export const StoryDrawer = ({
         reviewJump.target === 'assumption' ? (assumption ?? scene) : scene;
       if (target) {
         consumedReviewJump.current = reviewJump.nonce;
-        jumpSequence.current = reviewJump.sequence;
         if (reviewJump.sequence !== undefined)
           onReviewStep?.(reviewJump.sequence);
         target.focus({ preventScroll: true });
@@ -362,27 +342,11 @@ export const StoryDrawer = ({
       lang="zh-CN"
       className="flex h-full min-h-0 min-w-0 flex-col bg-background text-sm text-foreground"
     >
-      <header
-        data-workbench-chrome=""
-        className="flex h-11 shrink-0 items-center justify-between gap-2 border-b border-border bg-surface px-3"
-      >
-        <div className="flex min-w-0 items-center gap-2">
-          <h2 className="truncate text-xs font-semibold">假设驱动审核台</h2>
-        </div>
-        <div className="flex shrink-0 items-center gap-2">
-          {step && !scriptMode && (
-            <Badge>
-              第 {playback.stepNumber} / {playback.stepCount} 步
-            </Badge>
-          )}
-          {headerAction}
-        </div>
-      </header>
       {!engineering && (
         <div
           role="group"
-          aria-label="审核台视图"
-          className="flex shrink-0 gap-1 border-b border-border bg-surface px-3 py-1"
+          aria-label="业务检查器"
+          className="flex shrink-0 gap-1 border-b border-border bg-surface px-3 py-1 pr-10"
         >
           <Button
             size="xs"
@@ -394,12 +358,7 @@ export const StoryDrawer = ({
               setMode('script');
             }}
           >
-            全景剧本
-            {projection?.assumptions?.some(
-              ({ status }) => status === 'ai_assumed',
-            )
-              ? ` · ${projection.assumptions.filter(({ status }) => status === 'ai_assumed').length} 待拍板`
-              : ''}
+            剧本
           </Button>
           <Button
             size="xs"
@@ -407,10 +366,7 @@ export const StoryDrawer = ({
             aria-pressed={tab === 'disputes'}
             onClick={() => setReviewTab('disputes')}
           >
-            争议举证
-            {projection?.disputes?.length
-              ? ` (${projection.disputes.length})`
-              : ''}
+            争议
           </Button>
           <Button
             size="xs"
@@ -418,41 +374,28 @@ export const StoryDrawer = ({
             aria-pressed={tab === 'variations'}
             onClick={() => setReviewTab('variations')}
           >
-            第二例子
+            变体
           </Button>
         </div>
       )}
       <div
         ref={restoreScroll}
-        onWheel={() => {
-          jumpSequence.current = undefined;
-        }}
-        onTouchStart={() => {
-          jumpSequence.current = undefined;
-        }}
-        onKeyDown={(event) => {
-          if (
-            [
-              'PageUp',
-              'PageDown',
-              'Home',
-              'End',
-              'ArrowUp',
-              'ArrowDown',
-            ].includes(event.key)
-          )
-            jumpSequence.current = undefined;
-        }}
-        onPointerDown={() => {
-          jumpSequence.current = undefined;
-        }}
         onScroll={(event) => {
           scrollPositions.current.set(scrollKey, event.currentTarget.scrollTop);
         }}
         className="mx-auto flex min-h-0 w-full flex-1 flex-col overflow-y-auto overscroll-contain"
       >
-        <div className="mx-auto flex w-full max-w-3xl flex-col gap-4 p-4 lg:p-6">
-          {title && <h3 className="break-words font-semibold">{title}</h3>}
+        <div className="mx-auto flex w-full max-w-3xl flex-col gap-3 p-3">
+          {title && (
+            <div className="flex items-start justify-between gap-2">
+              <h3 className="min-w-0 break-words font-semibold">{title}</h3>
+              {step && !scriptMode && (
+                <Badge className="shrink-0">
+                  第 {playback.stepNumber} / {playback.stepCount} 步
+                </Badge>
+              )}
+            </div>
+          )}
           {tab === 'disputes' && (
             <DisputePlaybackPane
               disputes={projection?.disputes ?? []}
@@ -559,16 +502,6 @@ export const StoryDrawer = ({
                     })}
                   </ol>
                 </details>
-              ) : null}
-              {pendingPersistence ? (
-                <p className="text-muted-foreground">
-                  当前故事基于尚未保存的画布修改。
-                </p>
-              ) : null}
-              {externalConflict ? (
-                <p role="alert" className="text-warning">
-                  文件已在外部更新，当前故事仍基于画布版本，可从状态栏重新加载。
-                </p>
               ) : null}
               {playback.projection?.source === 'structural' ? (
                 <Badge variant="outline">
@@ -693,9 +626,14 @@ export const StoryDrawer = ({
                 <StoryScriptView
                   key={`script:${projection.flowId}`}
                   projection={projection}
-                  scrollRoot={scrollRoot}
-                  activeStep={step?.sequence}
-                  onActiveStep={followScriptStep}
+                  activeStep={activeReviewStep ?? step?.sequence}
+                  jumpStep={
+                    reviewJump?.flowId === activeFlowId &&
+                    reviewJump?.nonce !== consumedReviewJump.current
+                      ? reviewJump?.sequence
+                      : undefined
+                  }
+                  onActiveStep={onReviewStep ?? playback.jumpToStep}
                   onPlayStep={playStep}
                   onWhatIf={(sequence) => playStep(sequence, true)}
                   onComment={openComment}
