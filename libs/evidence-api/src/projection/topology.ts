@@ -3,7 +3,6 @@ import {
   isContextEntity,
   isParticipantEntity,
   isRoleEntity,
-  domainHierarchy,
   isAttributeSourceReference,
   isContractContext,
   type DomainModelDocument,
@@ -419,9 +418,10 @@ export const buildDeliveryTopology = (
     }),
   );
 
-  const activeContexts = new Set(routes.map((route) => route.contextRef));
+  const routesByContext = Map.groupBy(routes, ({ contextRef }) => contextRef);
   for (const context of entities) {
-    if (!activeContexts.has(context.id)) continue;
+    const contextRoutes = routesByContext.get(context.id);
+    if (!contextRoutes) continue;
     const supplied = supplies.get(context.id) ?? [];
     const kind: ContextBoundaryKind =
       supplied.length > 0
@@ -448,17 +448,12 @@ export const buildDeliveryTopology = (
       kind,
       routePrefixes: [
         ...new Set(
-          routes
-            .filter((route) => route.contextRef === context.id)
-            .map((route) => '/' + route.path.split('/')[1]),
+          contextRoutes.map((route) => '/' + route.path.split('/')[1]),
         ),
       ].sort(),
-      routes: routes
-        .filter((route) => route.contextRef === context.id)
-        .map((route) => route.id)
-        .sort(),
+      routes: contextRoutes.map((route) => route.id).sort(),
       rootRefs: (context.kind === 'domain'
-        ? domainHierarchy(document, context).roots.map(({ id }) => id)
+        ? graph.domainHierarchyOf(context).roots.map(({ id }) => id)
         : [...(context.rootRefs ?? [])]
       ).sort(),
       evidenceRefs: members
@@ -546,7 +541,7 @@ export const buildDeliveryTopology = (
 
   const uniqueLinks = new Map(
     links
-      .filter((link) => activeContexts.has(link.to))
+      .filter((link) => routesByContext.has(link.to))
       .map((link) => [link.id, link]),
   );
 

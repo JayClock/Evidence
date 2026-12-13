@@ -10,9 +10,10 @@ import {
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { digestOf } from '@evidence/model-core';
+import { createCatalogModel } from '@evidence/model-core/testing';
 import { createAcceptanceModel } from '../testing/acceptance.js';
 import { digestBytes } from '@evidence/schema';
-import { planDelivery } from './deliveryPlan.js';
+import { planDelivery, type DeliveryPlan } from './deliveryPlan.js';
 import { writeDelivery } from './deliverySync.js';
 
 let out: string;
@@ -63,6 +64,31 @@ it('uses the canonical document digest even when syntax blocks delivery', async 
   });
 });
 
+it.each([
+  ['before_write', 'previous == null || next.status != "archived"', undefined],
+  [
+    'on_write',
+    'operation == "update" || size(publisher.chapters) >= 0',
+    undefined,
+  ],
+  ['on_write', 'size(publisher.unmodeled) >= 0', 'cel.unknownAttribute'],
+  ['before_write', 'undeclared != null', 'cel.undeclaredIdentifier'],
+] as const)(
+  'checks %s CEL against the aggregate write environment: %s',
+  async (event, expression, expected) => {
+    const model = createCatalogModel();
+    const rule = model.rules.find(({ trigger }) => trigger?.event === event)!;
+    rule.expression = expression;
+    const plan = await planDelivery(model);
+    expect(plan.status).toBe(expected ? 'blocked' : 'synced');
+    expect(
+      plan.issues
+        .filter(({ severity }) => severity === 'error')
+        .map(({ code }) => code),
+    ).toEqual(expected ? [expected] : []);
+  },
+);
+
 it('prunes managed obsolete units, preserves unrelated files and rejects a superseded commit', async () => {
   const model = createAcceptanceModel();
   const plan = await planDelivery(model);
@@ -97,3 +123,64 @@ it('prunes managed obsolete units, preserves unrelated files and rejects a super
     writeDelivery(out, { ...plan, modelId: 'other' }),
   ).rejects.toThrow('DELIVERY_MODEL_MISMATCH');
 });
+
+// Regression for 2cf78303c. While staged files are pending, a reader still sees the old draft.
+it.each([false, true])(
+  'holds the draft lock through staging and releases it after publication (abort: %s)',
+  async (abort) => {
+    const plan = (revision: number): DeliveryPlan => ({
+      status: 'synced',
+      modelId: 'draft-model',
+      modelDigest: `revision-${revision}`,
+      issues: [],
+      files: ['openapi.json', 'paths/order.json'].map((path) => ({
+        path,
+        content: `${revision}:${path}`,
+      })),
+    });
+    await writeDelivery(out, plan(1));
+    const read = async () =>
+      Promise.all(
+        [
+          'openapi.json',
+          'paths/order.json',
+          'manifest.json',
+          'delivery-status.json',
+        ].map((file) => readFile(path.join(out, file), 'utf8')),
+      );
+    const baseline = await read();
+    const ready = Promise.withResolvers<void>();
+    const proceed = Promise.withResolvers<void>();
+    const staged = writeDelivery(out, plan(2), undefined, {
+      async beforeCommit() {
+        ready.resolve();
+        await proceed.promise;
+        if (abort) throw new Error('SOURCE_CHANGED');
+      },
+    });
+    const settled = abort
+      ? expect(staged).rejects.toThrow('SOURCE_CHANGED')
+      : staged;
+    try {
+      await ready.promise;
+      await expect(writeDelivery(out, plan(3))).rejects.toThrow(
+        'DELIVERY_BUSY',
+      );
+      expect(await read()).toEqual(baseline);
+    } finally {
+      proceed.resolve();
+      await settled;
+    }
+    if (abort) expect(await read()).toEqual(baseline);
+    else
+      expect((await read()).slice(0, 2)).toEqual([
+        '2:openapi.json',
+        '2:paths/order.json',
+      ]);
+    await writeDelivery(out, plan(3));
+    expect((await read()).slice(0, 2)).toEqual([
+      '3:openapi.json',
+      '3:paths/order.json',
+    ]);
+  },
+);

@@ -4,7 +4,7 @@ import type {
 } from '@evidence/schema';
 import { createDomainGraph, type DomainGraph } from '@evidence/model-core';
 
-import { compileSchema } from '../schemas/jsonSchema.js';
+import { compileSchema, type CompiledSchema } from '../schemas/jsonSchema.js';
 import { errorDiagnostic, type Diagnostic } from '../diagnostics.js';
 import {
   buildApiNetwork,
@@ -58,21 +58,45 @@ export function itemResponseSchemaOf(
   return { ...schema, components: { schemas: hypermediaSchemasOf(contract) } };
 }
 
+const exampleValidators = new Map<string, CompiledSchema>();
+const maxExampleValidators = 128;
+
+function exampleValidatorOf(contract: DeliveryContract, entityKey: string) {
+  const { examples: _examples, ...schema } = itemResponseSchemaOf(
+    contract,
+    entityKey,
+  );
+  // Preserve schema key order because it affects the order of Ajv diagnostics.
+  const key = JSON.stringify(schema);
+  const cached = exampleValidators.get(key);
+  if (cached) {
+    exampleValidators.delete(key);
+    exampleValidators.set(key, cached);
+    return cached;
+  }
+  // Ajv can retain schema data. Give the cached validator its own snapshot.
+  const compiled = compileSchema(JSON.parse(key));
+  if (exampleValidators.size === maxExampleValidators)
+    exampleValidators.delete(exampleValidators.keys().next().value!);
+  exampleValidators.set(key, compiled);
+  return compiled;
+}
+
 /** Example facts must satisfy the same payload contract as a real response. */
 export const validateDeliveryExamples = (
   contract: DeliveryContract,
   routes: readonly DeliveryRoute[],
 ): Diagnostic[] => {
   const diagnostics: Diagnostic[] = [];
+  const validators = new Map<string, CompiledSchema>();
   for (const route of routes) {
-    const facts = route.examples.filter(
-      (example) => example.expectedStatus < 400,
-    );
-    if (!facts.length) continue;
-    const schema = compileSchema(
-      itemResponseSchemaOf(contract, route.entityKey),
-    );
-    for (const example of facts) {
+    for (const example of route.examples) {
+      if (!(example.expectedStatus < 400)) continue;
+      let schema = validators.get(route.entityKey);
+      if (!schema) {
+        schema = exampleValidatorOf(contract, route.entityKey);
+        validators.set(route.entityKey, schema);
+      }
       if (
         !schema.validate({
           ...example.value,
@@ -159,7 +183,13 @@ export const buildModelDelivery = (
     candidateGraph,
     new Set(routes.map(({ id }) => id)),
   );
-  const network = buildApiNetwork(document, routes, candidates, candidateGraph);
+  const network = buildApiNetwork(
+    document,
+    routes,
+    candidates,
+    candidateGraph,
+    graph.domainHierarchyOf,
+  );
   const contract = generateDeliveryContract(
     document,
     routes,

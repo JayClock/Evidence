@@ -6,9 +6,9 @@ import {
   type OrderedContractContext,
 } from '@evidence/model-core';
 import {
-  domainHierarchy,
   isContextEntity,
   isParticipantEntity,
+  rootedAggregateRefs,
 } from '@evidence/schema';
 
 export interface DeliveryDomainResourceMeta {
@@ -40,34 +40,20 @@ export function projectDomainContexts(
     .filter(({ kind }) => kind === 'domain')
     .sort((a, b) => a.id.localeCompare(b.id))
     .map((context) => {
-      const { roots, parents } = domainHierarchy(graph.document, context);
-      const parentByRef = new Map<string, string>();
-      const childrenByRef = new Map<string, string[]>();
-      for (const [child, candidates] of parents) {
-        const [parent] = candidates;
-        if (candidates.size !== 1 || parent === undefined) continue;
-        parentByRef.set(child, parent);
-        const children = childrenByRef.get(parent) ?? [];
-        children.push(child);
-        childrenByRef.set(parent, children);
-      }
-      const rootByRef = new Map(roots.map(({ id }) => [id, id]));
-      for (const [ref, root] of rootByRef) {
-        for (const child of childrenByRef.get(ref) ?? []) {
-          if (!rootByRef.has(child)) rootByRef.set(child, root);
-        }
-      }
+      const hierarchy = graph.domainHierarchyOf(context);
+      const rooted = rootedAggregateRefs(hierarchy);
       const resources = graph
         .entitiesInContext(context.id)
         .filter(isParticipantEntity)
         .sort((a, b) => a.id.localeCompare(b.id))
         .map(({ id, kind, label }) => {
-          const root = rootByRef.get(id);
+          const root = rooted.get(id)?.rootRef;
+          const parents = hierarchy.parents.get(id);
           const related = new Set<string>();
           if (root !== undefined) {
             for (const edge of graph.outgoing(id)) {
               if (edge.kind !== 'references') continue;
-              const targetRoot = rootByRef.get(edge.targetRef);
+              const targetRoot = rooted.get(edge.targetRef)?.rootRef;
               if (targetRoot !== undefined && targetRoot !== root)
                 related.add(edge.targetRef);
             }
@@ -76,7 +62,10 @@ export function projectDomainContexts(
             entityRef: id,
             label,
             entityKind: kind,
-            parentEntityRef: parentByRef.get(id) ?? null,
+            parentEntityRef:
+              parents?.size === 1
+                ? (parents.values().next().value ?? null)
+                : null,
             relatedEntityRefs: [...related].sort(),
           };
         });

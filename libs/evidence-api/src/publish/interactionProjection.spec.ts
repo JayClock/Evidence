@@ -3,6 +3,7 @@ import { workspaceConfigSchema } from '@evidence/schema';
 import { problemCodes } from '../hypermedia/problem.js';
 import { rootLinks } from '../hypermedia/discovery.js';
 import { buildDelivery } from '../projection/projector.js';
+import { allowedCallerRoleRefs } from '../projection/addressing.js';
 import { selectAllRoutes } from '../testing/selectedRoutes.js';
 import { interactionProjection } from './interactionProjection.js';
 import { releaseFilesOf } from './releaseFiles.js';
@@ -51,10 +52,15 @@ it('publishes only selected operations, with distinct root relations, public rea
   );
 });
 
-it('keeps role-gated commands out of anonymous discovery when transport auth is disabled', () => {
+// Regression for 3ab5ac2bb. Every anonymous operation must pass both gates.
+it.each([
+  { scheme: 'none' },
+  { scheme: 'bearer', publicReadContexts: ['domain'] },
+  { scheme: 'bearer', publicReadContexts: ['domain', 'contract'] },
+])('limits anonymous discovery under auth policy %j', (auth) => {
   const model = createProcurementModel();
   const { delivery } = workspaceConfigSchema.parse({
-    delivery: { auth: { scheme: 'none' } },
+    delivery: { auth },
   });
   const bundle = buildDelivery(model, selectAllRoutes(model), delivery);
   const anonymous = interactionProjection(bundle).roles.find(
@@ -62,14 +68,19 @@ it('keeps role-gated commands out of anonymous discovery when transport auth is 
   )!;
   const links = rootLinks(bundle.routes, delivery.hypermedia);
   expect(anonymous.entryRels).toEqual(
-    Object.keys(links)
-      .filter((rel) => rel.startsWith('ev:'))
-      .sort(),
+    bundle.openapi.paths['/']?.get?.security?.length
+      ? []
+      : Object.keys(links)
+          .filter((rel) => rel.startsWith('ev:'))
+          .sort(),
   );
-  expect(anonymous.entryRels.length).toBeGreaterThan(0);
-  const sign = bundle.routes.find((route) => route.purpose === 'sign')!;
-  expect(sign.allowedPartyRoleRefs.length).toBeGreaterThan(0);
-  expect(anonymous.operations.map((op) => op.operationId)).not.toContain(
-    sign.operationId,
+  expect(anonymous.operations.map((op) => op.operationId)).toEqual(
+    bundle.routes
+      .filter(
+        (route) =>
+          route.requiresAuth === false &&
+          allowedCallerRoleRefs(route).length === 0,
+      )
+      .map((route) => route.operationId),
   );
 });

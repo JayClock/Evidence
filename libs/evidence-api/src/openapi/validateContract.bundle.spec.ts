@@ -46,9 +46,31 @@ it('validates OpenAPI from a standalone CommonJS bundle', async () => {
         }),
       },
     ]);
-    await expect(
-      assertOpenApiContract({ ...contract, info: { version: '1' } }),
-    ).rejects.toThrow(/^OPENAPI_INVALID: .*title/);
+    for (const [patch, error] of [
+      [{ info: { version: '1' } }, /^OPENAPI_INVALID: .*title/],
+      [
+        { info: { title: 'Packaged API', version: 1 } },
+        /^OPENAPI_INVALID: .*version/,
+      ],
+      [{ openapi: '3.0.3' }, /^OPENAPI_INVALID: .*3\.1/],
+      [
+        {
+          components: {
+            schemas: { Broken: { $ref: '#/components/schemas/Missing' } },
+          },
+        },
+        /^OPENAPI_INVALID: .*Missing/,
+      ],
+    ] as const) {
+      const invalid = { ...contract, ...patch };
+      const original = structuredClone(invalid);
+      for (const input of [
+        invalid,
+        [{ path: 'openapi.json', content: JSON.stringify(invalid) }],
+      ])
+        await expect(assertOpenApiContract(input)).rejects.toThrow(error);
+      expect(invalid).toEqual(original);
+    }
   } finally {
     await rm(outDir, { recursive: true, force: true });
   }

@@ -37,68 +37,77 @@ it('projects money as the same minor-unit object accepted by FM and native CEL',
     expect(validator.validate(value)).toBe(false);
 });
 
-it('keeps complete response schemas even when GET follows POST and marks server-owned values read-only', async () => {
-  const { document } = await readModelRoot(`${API_FIXTURES}full-lifecycle/fm`);
-  const entity = document.entities.find(
-    (item) => item.id === '25cc1ca8-aa76-5b05-9b4f-cc85b10747f4',
-  )!;
-  entity.attributes!.push({
-    name: 'total',
-    label: '总额',
-    meaning: '计算总额',
-    valueType: 'decimal',
-    required: true,
-    derivedByRuleRef: 'rule.total',
-  });
-  document.rules.push({
-    type: 'rule',
-    id: 'rule.total',
-    kind: 'derivation',
-    contextRef: 'b42f9151-623d-5450-b4a0-8d9713d923bf',
-    label: '总额',
-    description: '数量计算',
-    bindings: { contract: { ref: entity.id } },
-    expression: 'contract.quantity * 10',
-    resultType: 'decimal',
-    target: { entityRef: entity.id, attribute: 'total' },
-  });
-  const routes = buildDeliveryRoutes(document);
-  const sign = routes.find((route) => route.purpose === 'sign')!;
-  const api = buildDeliveryContract(document, routes);
-  const schema = api.components.schemas['contract_product-procurement'] as {
-    properties: Record<string, unknown>;
-  };
-  expect(schema.properties['quantity']).toBeDefined();
-  expect(schema.properties['total']).toMatchObject({
-    readOnly: true,
-  });
-  expect(schema.properties['signed_at']).toMatchObject({ readOnly: true });
-  const operation = api.paths[sign.path]!['post'] as {
-    requestBody: {
-      content: {
-        'application/json': {
-          schema: {
-            properties: Record<string, unknown>;
-            additionalProperties: boolean;
+it.each(['declared', 'reversed', 'reads first'] as const)(
+  'keeps computed values out of the caller schema with routes ordered %s',
+  async (order) => {
+    const { document } = await readModelRoot(
+      `${API_FIXTURES}full-lifecycle/fm`,
+    );
+    const entity = document.entities.find(
+      (item) => item.id === '25cc1ca8-aa76-5b05-9b4f-cc85b10747f4',
+    )!;
+    entity.attributes!.push({
+      name: 'total',
+      label: '总额',
+      meaning: '计算总额',
+      valueType: 'decimal',
+      required: true,
+      derivedByRuleRef: 'rule.total',
+    });
+    document.rules.push({
+      type: 'rule',
+      id: 'rule.total',
+      kind: 'derivation',
+      contextRef: 'b42f9151-623d-5450-b4a0-8d9713d923bf',
+      label: '总额',
+      description: '数量计算',
+      bindings: { contract: { ref: entity.id } },
+      expression: 'contract.quantity * 10',
+      resultType: 'decimal',
+      target: { entityRef: entity.id, attribute: 'total' },
+    });
+    const routes = buildDeliveryRoutes(document);
+    const sign = routes.find((route) => route.purpose === 'sign')!;
+    const ordered =
+      order === 'reversed'
+        ? routes.toReversed()
+        : order === 'reads first'
+          ? routes.toSorted(
+              (a, b) => Number(b.method === 'GET') - Number(a.method === 'GET'),
+            )
+          : routes;
+    const api = buildDeliveryContract(document, ordered);
+    const schema = api.components.schemas['contract_product-procurement'] as {
+      properties: Record<string, unknown>;
+    };
+    expect(schema.properties['quantity']).toBeDefined();
+    expect(schema.properties['total']).toMatchObject({
+      readOnly: true,
+    });
+    expect(schema.properties['signed_at']).toMatchObject({ readOnly: true });
+    const operation = api.paths[sign.path]!['post'] as {
+      requestBody: {
+        content: {
+          'application/json': {
+            schema: {
+              properties: Record<string, unknown>;
+              additionalProperties: boolean;
+            };
           };
         };
       };
+      responses: Record<string, unknown>;
     };
-    responses: Record<string, unknown>;
-  };
-  const input = operation.requestBody.content['application/json'].schema;
-  expect(input.properties['total']).toBeUndefined();
-  expect(input.properties['signed_at']).toBeUndefined();
-  expect(input.additionalProperties).toBe(false);
-  expect(operation.responses['201']).toMatchObject({
-    headers: { Location: { schema: { format: 'uri-reference' } } },
-  });
-  expect(
-    buildDeliveryContract(document, [...routes].reverse()).components.schemas[
-      'contract_product-procurement'
-    ],
-  ).toMatchObject({ properties: schema.properties });
-});
+    const input = operation.requestBody.content['application/json'].schema;
+    expect(input.properties['total']).toBeUndefined();
+    expect(input.properties['signed_at']).toBeUndefined();
+    expect(input.additionalProperties).toBe(false);
+    expect(Object.hasOwn(input.properties, 'quantity')).toBe(true);
+    expect(operation.responses['201']).toMatchObject({
+      headers: { Location: { schema: { format: 'uri-reference' } } },
+    });
+  },
+);
 
 it('uses model labels, numeric constraints and a strict preview for collections', async () => {
   const { document } = await readModelRoot(`${API_FIXTURES}full-lifecycle/fm`);

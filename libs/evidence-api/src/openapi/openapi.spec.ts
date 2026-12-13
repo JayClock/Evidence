@@ -18,6 +18,8 @@ import { componentName } from '../shared/primitives.js';
 import { assertOpenApiContract } from './validateContract.js';
 import { createAcceptanceModel } from '../testing/acceptance.js';
 import { EVIDENCE_CURIE, HAL_MEDIA_TYPE } from '../hypermedia/format.js';
+import { problemCodes } from '../hypermedia/problem.js';
+import { rejectionBodyOf } from './rejectionExample.js';
 
 const addSample = (
   model: ReturnType<typeof procurementEvolution>[number],
@@ -94,6 +96,38 @@ const minimalContract = {
 };
 
 describe('OpenAPI consumer contract', () => {
+  // Regression for 6ad22cc25. Authored assertions can only publish valid problem bodies.
+  it('publishes valid rejection examples across problem codes and HTTP statuses', () => {
+    const { openapi } = buildSelectedDelivery(createAcceptanceModel());
+    const schema = compileSchema(openapi.components.schemas.ProblemDetails!);
+    for (const status of [400, 403, 409, 422, 503]) {
+      for (const code of problemCodes) {
+        const assertions = {
+          '$.code': code,
+          '$.failedRuleRef': 'rule.rejected',
+          '$.details.extra': 'unpublished',
+        };
+        const route = '/orders/{id}';
+        const body = rejectionBodyOf(assertions, status, route);
+        expect(body).toMatchObject({
+          code,
+          status,
+          failedRuleRef: 'rule.rejected',
+        });
+        expect(schema.validate(body)).toBe(true);
+        expect(body).not.toHaveProperty('details');
+        const mismatch = status === 409 ? 422 : 409;
+        expect(
+          rejectionBodyOf(
+            { ...assertions, '$.status': mismatch },
+            status,
+            route,
+          ),
+        ).toBeUndefined();
+      }
+    }
+  });
+
   it('publishes the error schema in the contract without fixture headers', () => {
     const snapshot = buildSelectedDelivery(createAcceptanceModel());
     const schemas = snapshot.openapi.components.schemas;

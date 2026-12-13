@@ -181,31 +181,34 @@ it('uses GET self links for every creation and signs proposals into the contract
   }
 });
 
-it.each([false, true])(
-  'links each shared request to its trace view through direct or chained confirmations (chained: %s)',
-  async (chained) => {
+// Regression for 37f291e0f.
+it.each([0, 1, 3])(
+  'links each request ledger to a shared receipt through %i intermediate confirmations',
+  async (depth) => {
     const document = await sharedConfirmationModel();
-    if (chained) {
-      const shared = document.entities.find(
-        ({ id }) => id === '3625d3a3-dedc-5dee-86b0-05af5d63dac2',
-      )!;
-      for (const edge of document.relationships.filter(
-        ({ sourceRef, targetRef }) =>
-          sourceRef === shared.id &&
-          document.entities.some(
-            ({ id, kind }) =>
-              id === targetRef && kind === 'fulfillment_request',
-          ),
-      )) {
+    const shared = document.entities.find(
+      ({ id }) => id === '3625d3a3-dedc-5dee-86b0-05af5d63dac2',
+    )!;
+    for (const edge of document.relationships.filter(
+      ({ sourceRef, targetRef }) =>
+        sourceRef === shared.id &&
+        document.entities.some(
+          ({ id, kind }) => id === targetRef && kind === 'fulfillment_request',
+        ),
+    )) {
+      const requestKey = document.entities.find(
+        ({ id }) => id === edge.targetRef,
+      )!.key;
+      for (let i = 0; i < depth; i++) {
         const parent = {
           ...shared,
           id: globalThis.crypto.randomUUID(),
-          key: `confirmation.target-${document.entities.find(({ id }) => id === edge.targetRef)!.key}`,
+          key: `confirmation.bridge-${i}-${requestKey}`,
         };
         document.entities.push(parent);
         document.relationships.push({
           ...edge,
-          id: `${edge.id}-parent`,
+          id: `${edge.id}-parent-${i}`,
           sourceRef: parent.id,
         });
         edge.targetRef = parent.id;

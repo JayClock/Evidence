@@ -10,8 +10,42 @@ import { planDelivery } from '../publish/deliveryPlan.js';
 
 const model = createAcceptanceModel();
 const routes = buildDeliveryRoutes(model);
+const optionalIds = resolveEffectiveRoutes(model, routes)
+  .candidateRoutes.filter(({ locked }) => !locked)
+  .map(({ route }) => route.id);
 
 describe('route selection', () => {
+  // Regression for d394dd3f9.
+  it.each([false, true])(
+    'retains the matching contextual reads for every selected command subset (top-level collections: %s)',
+    (expose) => {
+      const draft = { ...model, stories: [] };
+      const commands = routes.filter(({ method }) => method === 'POST');
+      for (let mask = 0; mask < 2 ** commands.length; mask++) {
+        const selected = commands.filter((_, i) => mask & (1 << i));
+        const readPaths = new Set(selected.map(({ path }) => path));
+        const result = resolveEffectiveRoutes(
+          draft,
+          routes,
+          { selectedOptionalRouteIds: selected.map(({ id }) => id) },
+          undefined,
+          expose,
+        );
+        expect(
+          result.effectiveRoutes.filter(({ method }) => method === 'GET'),
+        ).toEqual(
+          routes.filter(
+            (route) =>
+              route.method === 'GET' &&
+              readPaths.has(route.path) &&
+              (route.path.includes('{') ||
+                (expose && route.responseShape === 'collection')),
+          ),
+        );
+      }
+    },
+  );
+
   it('locks story commands with their collection and detail reads', () => {
     const minimum = resolveEffectiveRoutes(model, routes);
     const commands = minimum.effectiveRoutes.filter(
@@ -107,50 +141,60 @@ describe('route selection', () => {
       ),
     ).toBe(false);
   });
-  it('keeps canonical self in representations and removes unpublished navigation targets', () => {
-    const snapshot = buildDelivery(model);
-    const ids = new Set(snapshot.routes.map((route) => route.id));
-    for (const edge of [...snapshot.hypermedia, ...snapshot.affordances]) {
-      expect(ids.has(edge.sourceRouteId) && ids.has(edge.targetRouteId)).toBe(
-        true,
+  // Regression for 07f361204.
+  it.each([
+    ['none', []],
+    ['alternating', optionalIds.filter((_, index) => index % 2 === 0)],
+    ['all', optionalIds],
+  ] as const)(
+    'keeps canonical navigation with %s of the optional routes',
+    (_label, selected) => {
+      const snapshot = buildDelivery(model, {
+        selectedOptionalRouteIds: [...selected],
+      });
+      const ids = new Set(snapshot.routes.map((route) => route.id));
+      expect(optionalIds.filter((id) => ids.has(id))).toEqual(selected);
+      for (const edge of [...snapshot.hypermedia, ...snapshot.affordances]) {
+        expect(ids.has(edge.sourceRouteId) && ids.has(edge.targetRouteId)).toBe(
+          true,
+        );
+      }
+      const sign = snapshot.routes.find((route) => route.purpose === 'sign')!;
+      const signDetail = snapshot.routes.find(
+        ({ method, path }) => method === 'GET' && path === sign.itemPath,
+      )!;
+      expect(snapshot.hypermedia).toContainEqual(
+        expect.objectContaining({
+          sourceRouteId: sign.id,
+          targetRouteId: signDetail.id,
+          rel: 'self',
+        }),
       );
-    }
-    const sign = snapshot.routes.find((route) => route.purpose === 'sign')!;
-    const signDetail = snapshot.routes.find(
-      ({ method, path }) => method === 'GET' && path === sign.itemPath,
-    )!;
-    expect(snapshot.hypermedia).toContainEqual(
-      expect.objectContaining({
-        sourceRouteId: sign.id,
-        targetRouteId: signDetail.id,
-        rel: 'self',
-      }),
-    );
-    const request = snapshot.routes.find(
-      ({ purpose }) => purpose === 'request',
-    )!;
-    expect(snapshot.affordances).toContainEqual(
-      expect.objectContaining({
-        sourceRouteId: signDetail.id,
-        targetRouteId: request.id,
-      }),
-    );
-    expect(
-      Object.values(
-        snapshot.openapi.paths[sign.path]?.post?.responses?.['201']?.content?.[
-          'application/hal+json'
-        ]?.examples ?? {},
-      ),
-    ).toContainEqual(
-      expect.objectContaining({
-        value: expect.objectContaining({
-          _links: expect.objectContaining({
-            self: expect.objectContaining({ href: sign.itemPath }),
+      const request = snapshot.routes.find(
+        ({ purpose }) => purpose === 'request',
+      )!;
+      expect(snapshot.affordances).toContainEqual(
+        expect.objectContaining({
+          sourceRouteId: signDetail.id,
+          targetRouteId: request.id,
+        }),
+      );
+      expect(
+        Object.values(
+          snapshot.openapi.paths[sign.path]?.post?.responses?.['201']
+            ?.content?.['application/hal+json']?.examples ?? {},
+        ),
+      ).toContainEqual(
+        expect.objectContaining({
+          value: expect.objectContaining({
+            _links: expect.objectContaining({
+              self: expect.objectContaining({ href: sign.itemPath }),
+            }),
           }),
         }),
-      }),
-    );
-  });
+      );
+    },
+  );
   it('publishes discovery alone when no business routes are selected', async () => {
     const plan = await planDelivery({ ...model, stories: [] });
     expect(plan.status).toBe('synced');

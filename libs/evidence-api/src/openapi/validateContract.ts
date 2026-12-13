@@ -1,6 +1,6 @@
 import { validate, type Filesystem } from '@scalar/openapi-parser';
 import {
-  bundleOpenApiContract,
+  bundleContractDocuments,
   contractDocuments,
   contractReferenceTarget,
   mapUnitReferences,
@@ -11,29 +11,27 @@ import {
 /** Validates OpenAPI 3.1, its local references, and Evidence's read policy. */
 export async function assertOpenApiContract(contract: object): Promise<void> {
   if (Array.isArray(contract)) {
-    const files = contract as readonly DeliveryFile[];
-    const filesystem: Filesystem = [...contractDocuments(files)].map(
-      ([filename, unit]) => ({
-        filename,
-        isEntrypoint: filename === openApiEntry,
-        dir: '',
-        references: [],
-        specification: mapUnitReferences(filename, unit, (ref) => {
-          const target = contractReferenceTarget(filename, ref);
-          return (
-            `${target.file === filename ? '' : target.file}${target.fragment ? `#${target.fragment}` : ''}` ||
-            '#'
-          );
-        }),
+    const documents = contractDocuments(contract as readonly DeliveryFile[]);
+    const filesystem: Filesystem = [...documents].map(([filename, unit]) => ({
+      filename,
+      isEntrypoint: filename === openApiEntry,
+      dir: '',
+      references: [],
+      specification: mapUnitReferences(filename, unit, (ref) => {
+        const target = contractReferenceTarget(filename, ref);
+        return (
+          `${target.file === filename ? '' : target.file}${target.fragment ? `#${target.fragment}` : ''}` ||
+          '#'
+        );
       }),
-    );
+    }));
     await validateDocument(
       filesystem,
       filesystem.find((file) => file.isEntrypoint)?.specification ?? {},
     );
     // Scalar validates the entry structure before resolving refs. Validate the
     // reassembled structure too, so invalid external Path Items cannot hide behind a ref.
-    const bundled = bundleOpenApiContract(files);
+    const bundled = bundleContractDocuments(documents);
     await validateDocument(bundled, bundled);
     return;
   }

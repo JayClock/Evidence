@@ -346,6 +346,55 @@ describe('buildDeliveryRoutes', () => {
     expect(propose?.summary).toContain('回应商品询价');
   });
 
+  // Regression for 6a10fd50a.
+  it.each([false, true])(
+    'uses only the referenced enquiry as the quote entrance (reversed: %s)',
+    async (reverse) => {
+      const document = await model();
+      const reference = document.relationships.find(
+        ({ id }) => id === 'relation.inquiry-precedes-quotation',
+      )!;
+      const inquiry = document.entities.find(
+        ({ id }) => id === reference.targetRef,
+      )!;
+      if (inquiry.category !== 'evidence') throw new Error('Missing enquiry');
+      const alternatives = [
+        inquiry,
+        ...[1, 2].map((n) => ({
+          ...inquiry,
+          id: `a0000000-0000-4000-8000-${String(n).padStart(12, '0')}`,
+          key: `rfp.supplement-${n}`,
+          label: `补充询价 ${n}`,
+        })),
+      ];
+      document.entities.push(...alternatives.slice(1));
+      const channel = document.entities.find(
+        ({ id }) => id === inquiry.contextRef,
+      );
+      if (channel?.category !== 'context') throw new Error('Missing channel');
+      channel.rootRefs = alternatives.map(({ id }) => id);
+      if (reverse) document.entities.reverse();
+      for (const target of alternatives) {
+        reference.targetRef = target.id;
+        const routes = buildDeliveryRoutes(document);
+        const origin = routes.find(
+          (route) => route.purpose === 'open' && route.entityRef === target.id,
+        )!;
+        const proposals = routes.filter(
+          (route) =>
+            route.entityRef === reference.sourceRef &&
+            route.purpose === 'propose',
+        );
+        expect(proposals).toMatchObject([
+          {
+            channelBasisRef: target.id,
+            path: expect.stringContaining(origin.itemPath + '/'),
+          },
+        ]);
+      }
+    },
+  );
+
   it('leaves a quote at its business root when the model ties it to no enquiry', async () => {
     const document = await model();
     const orphaned = {

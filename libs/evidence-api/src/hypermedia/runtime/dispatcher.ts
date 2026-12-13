@@ -3,7 +3,7 @@ import fresh from 'fresh';
 import { TrieRouter } from 'hono/router/trie-router';
 import {
   buildRouteAddresses,
-  createAggregateRuntime,
+  prepareAggregateRuntime,
   type FactInstance,
   type DispatchCommand,
   type CapabilityRef,
@@ -31,11 +31,12 @@ import {
 import {
   HAL_MEDIA_TYPE,
   halSelf,
+  renderHypermedia,
   type HypermediaGraph,
   type HypermediaPolicy,
 } from '../format.js';
 import { collectionLinks, lifecycleHeaders, rootLinks } from '../discovery.js';
-import { boundPath, renderRuntimeHypermedia } from './render.js';
+import { bindRuntimeHypermedia, boundPath } from './render.js';
 import { problemBody, PROBLEM_MEDIA_TYPE } from '../problem.js';
 import { requestSchema } from '../../openapi/contractSchemas.js';
 
@@ -85,22 +86,34 @@ function acceptsHal(accept?: string) {
   return false;
 }
 
-export function createHttpDispatcher({
-  document,
-  routes,
-  hypermedia,
-  runtime,
-  aggregates = createAggregateRuntime(document),
-  policy = routes[0]?.hypermedia ??
-    DEFAULT_WORKSPACE_CONFIG.delivery.hypermedia,
-}: {
+type AggregateRuntime = ReturnType<ReturnType<typeof prepareAggregateRuntime>>;
+
+interface DispatcherDefinition {
   document: DomainModelDocument;
   routes: readonly DeliveryRoute[];
   hypermedia: HypermediaGraph;
-  runtime: FulfillmentRuntime;
-  aggregates?: ReturnType<typeof createAggregateRuntime>;
   policy?: HypermediaPolicy;
+}
+
+export function createHttpDispatcher({
+  runtime,
+  aggregates,
+  ...definition
+}: DispatcherDefinition & {
+  runtime: FulfillmentRuntime;
+  aggregates?: AggregateRuntime;
 }) {
+  return prepareHttpDispatcher(definition)(runtime, aggregates);
+}
+
+/** The route table is shared. Every bound dispatcher owns its aggregate runtime. */
+export function prepareHttpDispatcher({
+  document,
+  routes,
+  hypermedia,
+  policy = routes[0]?.hypermedia ??
+    DEFAULT_WORKSPACE_CONFIG.delivery.hypermedia,
+}: DispatcherDefinition) {
   const domainContexts = new Set(
     document.entities
       .filter(
@@ -153,6 +166,57 @@ export function createHttpDispatcher({
     });
   for (const { route, parameterNames, pattern } of patterns)
     router.add(route.method, pattern, { route, parameterNames });
+  const schemas = new Map<DeliveryRoute, ReturnType<typeof requestSchema>>();
+  let createAggregates: ReturnType<typeof prepareAggregateRuntime> | undefined;
+  return (
+    runtime: FulfillmentRuntime,
+    aggregates = (createAggregates ??= prepareAggregateRuntime(document))(),
+  ) =>
+    bindHttpDispatcher({
+      routes,
+      hypermedia,
+      policy,
+      runtime,
+      aggregates,
+      router,
+      domainContexts,
+      segmentsById,
+      singletons,
+      schemas,
+    });
+}
+
+function bindHttpDispatcher({
+  routes,
+  hypermedia,
+  policy,
+  runtime,
+  aggregates,
+  router,
+  domainContexts,
+  segmentsById,
+  singletons,
+  schemas,
+}: {
+  routes: readonly DeliveryRoute[];
+  hypermedia: HypermediaGraph;
+  policy: HypermediaPolicy;
+  runtime: FulfillmentRuntime;
+  aggregates: AggregateRuntime;
+  router: TrieRouter<{
+    route: DeliveryRoute;
+    parameterNames: readonly string[];
+  }>;
+  domainContexts: ReadonlySet<string>;
+  segmentsById: ReadonlyMap<string, string[]>;
+  singletons: readonly { parent: RouteAddress; prefix: string[] }[];
+  schemas: Map<DeliveryRoute, ReturnType<typeof requestSchema>>;
+}) {
+  const schema = (route: DeliveryRoute) => {
+    let validator = schemas.get(route);
+    if (!validator) schemas.set(route, (validator = requestSchema(route)));
+    return validator;
+  };
   const fail = (
     status: number,
     code: string,
@@ -230,7 +294,7 @@ export function createHttpDispatcher({
       if (
         route.domainWrite &&
         route.method !== 'DELETE' &&
-        !requestSchema(route).safeParse(request.body).success
+        !schema(route).safeParse(request.body).success
       ) {
         const extra = Object.keys(request.body ?? {}).find(
           (key) => !route.fields.some((field) => field.name === key),
@@ -286,7 +350,7 @@ export function createHttpDispatcher({
       // A business-only run reads the immutable fixture store below.
     }
     if (route.method === 'POST') {
-      const parsed = requestSchema(route).safeParse(
+      const parsed = schema(route).safeParse(
         request.body === undefined ? {} : request.body,
       );
       const errors = parsed.error?.issues.flatMap((issue) => {
@@ -335,6 +399,18 @@ export function createHttpDispatcher({
       }
     }
     const parents: FactInstance[] = [];
+    const ancestryById = new Map<string, Set<string>>();
+    const ancestorsOf = (id: string) => {
+      let ancestry = ancestryById.get(id);
+      if (!ancestry)
+        ancestryById.set(
+          id,
+          (ancestry = new Set(
+            runtime.ancestors(id).map((fact) => fact.instanceId),
+          )),
+        );
+      return ancestry;
+    };
     for (const name of live ? [] : parameterNames) {
       const capture = parameters[name];
       if (typeof capture !== 'string') return fail(422, 'input.invalid');
@@ -347,12 +423,7 @@ export function createHttpDispatcher({
       const f = runtime.get(id);
       if (!f || f.entityRef !== route.parameterEntityRefs[name])
         return fail(404, 'resource.missing');
-      if (
-        parents.some(
-          (p) =>
-            !runtime.ancestors(id).some((a) => a.instanceId === p.instanceId),
-        )
-      )
+      if (parents.some((p) => !ancestorsOf(id).has(p.instanceId)))
         return fail(404, 'resource.missing');
       parents.push(f);
     }
@@ -360,10 +431,18 @@ export function createHttpDispatcher({
       parents.every(
         (p) =>
           p.instanceId === f.instanceId ||
-          runtime
-            .ancestors(f.instanceId)
-            .some((a) => a.instanceId === p.instanceId),
+          ancestorsOf(f.instanceId).has(p.instanceId),
       );
+    const instancesNear = (entityRef: string) => {
+      const parent = parents.at(-1);
+      if (!parent || !runtime.descendants) return runtime.instances(entityRef);
+      const descendants = runtime.descendants(parent.instanceId, entityRef);
+      return parent.entityRef === entityRef
+        ? [parent, ...descendants]
+        : descendants;
+    };
+    const withinType = (entityRef: string) => (fact: FactInstance) =>
+      fact.entityRef === entityRef && within(fact);
     const address = segmentsById.get(route.id) ?? addressSegments(route);
     for (const { parent, prefix } of live ? [] : singletons) {
       if (
@@ -372,27 +451,34 @@ export function createHttpDispatcher({
       )
         continue;
       if (parents.some((f) => f.entityRef === parent.entityRef)) continue;
-      const matches = runtime
-        .instances()
-        .filter((f) => f.entityRef === parent.entityRef && within(f));
+      const matches = instancesNear(parent.entityRef).filter(
+        withinType(parent.entityRef),
+      );
       if (matches.length !== 1) return fail(404, 'resource.missing');
       parents.push(matches[0]!);
     }
     const headers: Record<string, string> = {
       'content-type': HAL_MEDIA_TYPE,
     };
-    const representation = (f: FactInstance, r: DeliveryRoute) => ({
-      ...f.values,
-      ...(f.requestState && { requestState: f.requestState }),
-      ...renderRuntimeHypermedia(
+    const representation = (f: FactInstance, r: DeliveryRoute) => {
+      const bound = bindRuntimeHypermedia(
         hypermedia,
         runtime,
         f.instanceId,
         role,
         asOf,
         { route: r, routes },
-      ),
-    });
+      );
+      return {
+        ...f.values,
+        ...(f.requestState && { requestState: f.requestState }),
+        ...renderHypermedia(bound, r.id, {
+          policy: r.hypermedia,
+          selfHref: bound.selfHref,
+          includeConditionalActions: true,
+        }),
+      };
+    };
     if (route.method === 'GET') {
       const contractIndex = isProposalContractRead(route);
       const detail = findCanonicalDetailRoute(routes, route.entityRef);
@@ -430,8 +516,15 @@ export function createHttpDispatcher({
         : contractIndex
           ? route.id.replace(/^route\.(?:read|list)-from-/, 'route.sign-from-')
           : undefined;
+      const identity =
+        route.responseShape === 'item' &&
+        parents.find((p) => p.entityRef === route.entityRef);
       const matches = (
-        live && parameterNames.length ? [] : runtime.instances()
+        live && parameterNames.length
+          ? []
+          : identity
+            ? [identity]
+            : instancesNear(route.entityRef)
       ).filter(
         (f) =>
           f.entityRef === route.entityRef &&
@@ -568,9 +661,7 @@ export function createHttpDispatcher({
       implicit &&
       ![...ids].some((id) => runtime.get(id)?.entityRef === implicit)
     ) {
-      const candidates = runtime
-        .instances()
-        .filter((f) => f.entityRef === implicit && within(f));
+      const candidates = instancesNear(implicit).filter(withinType(implicit));
       if (candidates.length !== 1) return fail(404, 'resource.missing');
       ids.add(candidates[0]!.instanceId);
     }
@@ -597,12 +688,7 @@ export function createHttpDispatcher({
         delete inputs[SHARED_REQUEST_IDS];
     }
     const slot = route.uniquenessScope;
-    if (
-      slot &&
-      runtime
-        .instances()
-        .some((f) => f.entityRef === slot.entityRef && within(f))
-    )
+    if (slot && instancesNear(slot.entityRef).some(withinType(slot.entityRef)))
       return fail(slot.conflictStatus, slot.conflictCode);
     const ancestry = new Map<string, FactInstance>();
     for (const id of ids) {
@@ -656,13 +742,18 @@ export function createHttpDispatcher({
     const method = request.method.toUpperCase();
     const path = request.path.split('?')[0]!;
     const root = policy.exposeApiRoot && path === apiRootRoute.path;
-    const get = path.startsWith('/') && router.match('GET', path)[0][0];
-    const writes = ['POST', 'PATCH', 'PUT', 'DELETE'].filter(
-      (verb) => path.startsWith('/') && router.match(verb, path)[0][0],
+    const match = (verb: string) =>
+      path.startsWith('/') ? router.match(verb, path)[0][0] : undefined;
+    const get = match('GET');
+    const writes = new Map(
+      ['POST', 'PATCH', 'PUT', 'DELETE'].flatMap((verb) => {
+        const found = match(verb);
+        return found ? [[verb, found] as const] : [];
+      }),
     );
     const methods = [
       ...(get || root ? ['GET', 'HEAD'] : []),
-      ...writes,
+      ...writes.keys(),
       'OPTIONS',
     ];
     const headers = Object.fromEntries(
@@ -678,14 +769,7 @@ export function createHttpDispatcher({
           ? fail(405, 'route.methodNotAllowed')
           : method === 'OPTIONS'
             ? { status: 204, headers: {}, body: {} }
-            : dispatch(
-                request,
-                headers,
-                writes.includes(method)
-                  ? router.match(method, path)[0][0]
-                  : get || undefined,
-                root,
-              );
+            : dispatch(request, headers, writes.get(method) ?? get, root);
     if (response.status >= 400) response.body.instance = path;
     if (methods.length > 1) {
       response.headers.allow = methods.join(', ');

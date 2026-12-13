@@ -13,7 +13,12 @@ import {
   buildModelDelivery,
   validateDeliveryExamples,
 } from './modelDelivery.js';
-import { buildDeliveryRoutes, type DeliveryExample } from './routes.js';
+import {
+  buildDeliveryRoutes,
+  type DeliveryExample,
+  type DeliveryRoute,
+} from './routes.js';
+import { generateDeliveryContract } from '../openapi/contractBuilder.js';
 import {
   errorDiagnostic,
   normalizeDiagnostics,
@@ -42,16 +47,11 @@ export interface BuildProjectionResult {
   diagnostics: readonly Diagnostic[];
 }
 
-/** Projects the model and selected routes into a draft API contract. */
-export const buildProjection = ({
-  index,
-  selection,
-  policy,
-  includeExample,
-}: BuildProjectionInput): BuildProjectionResult => {
-  const { document: model, graph } = index;
-  const candidates = buildDeliveryRoutes(model, undefined, graph);
-  const routes = includeExample
+const exampleRoutes = (
+  candidates: readonly DeliveryRoute[],
+  includeExample: BuildProjectionInput['includeExample'],
+) =>
+  includeExample
     ? candidates.map((route) => ({
         ...route,
         examples: route.examples.flatMap((example) => {
@@ -60,6 +60,22 @@ export const buildProjection = ({
         }),
       }))
     : candidates;
+
+/** Projects the model and selected routes into a draft API contract. */
+export const buildProjection = (
+  input: BuildProjectionInput,
+): BuildProjectionResult =>
+  projectRoutes(
+    input,
+    buildDeliveryRoutes(input.index.document, undefined, input.index.graph),
+  );
+
+function projectRoutes(
+  { index, selection, policy, includeExample }: BuildProjectionInput,
+  candidates: readonly DeliveryRoute[],
+): BuildProjectionResult {
+  const { document: model, graph } = index;
+  const routes = exampleRoutes(candidates, includeExample);
   const diagnostics: Diagnostic[] = [...index.diagnostics];
   const checked = strictValidateDomainModel(model);
   for (const issue of checked.issues) {
@@ -121,7 +137,48 @@ export const buildProjection = ({
     diagnostics: sorted,
     candidateRoutes: resolved.candidateRoutes,
   };
-};
+}
+
+/** Reuse the selected topology when examples depend on a rehearsal of the contract. */
+export function buildDeliveryWithExamples<T>(
+  document: DomainModelDocument,
+  options: Pick<BuildProjectionInput, 'selection' | 'policy'>,
+  rehearse: (preview: EvidenceApiSnapshot) => {
+    value: T;
+    includeExample: NonNullable<BuildProjectionInput['includeExample']>;
+  },
+): { value: T; delivery: EvidenceApiSnapshot } {
+  const { index } = loadModelFromDocument(document);
+  const candidates = buildDeliveryRoutes(
+    index!.document,
+    undefined,
+    index!.graph,
+  );
+  const { projection, candidateRoutes } = projectRoutes(
+    { index: index!, ...options, includeExample: () => false },
+    candidates,
+  );
+  const { value, includeExample } = rehearse(structuredClone(projection));
+  // Apply the filter to all declared examples in candidate order.
+  const examples = exampleRoutes(candidates, includeExample);
+  const contract = generateDeliveryContract(
+    index!.document,
+    examples.filter((_, i) => candidateRoutes[i]!.selected),
+    { links: projection.hypermedia, affordances: projection.affordances },
+    options.policy,
+  );
+  return {
+    value,
+    delivery: {
+      ...projection,
+      ...contract,
+      diagnostics: normalizeDiagnostics([
+        ...projection.diagnostics,
+        ...validateDeliveryExamples(contract.openapi, contract.routes),
+      ]),
+    },
+  };
+}
 
 /** Synchronous authoring entry point used by desktop and agent previews. */
 export const buildDelivery = (

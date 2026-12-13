@@ -215,7 +215,7 @@ export const buildDeliveryRoutes = (
   contextRefs?: ReadonlySet<string>,
   graph = createDomainGraph(document),
 ): DeliveryRoute[] => {
-  const forest = aggregateTree(document);
+  const forest = aggregateTree(document, undefined, graph.domainHierarchyOf);
   const aggregateExamples = new Map<string, DeliveryExample[]>();
   for (const story of document.domainStories ?? []) {
     let examples: ReturnType<typeof rehearseAggregate>;

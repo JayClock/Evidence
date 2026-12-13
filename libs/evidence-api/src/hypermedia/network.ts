@@ -1,7 +1,7 @@
 import {
   isContextEntity,
   isRoleEntity,
-  domainHierarchy,
+  indexDomainHierarchies,
   type DomainModelDocument,
 } from '@evidence/schema';
 import { allowedCallerRoleRefs } from '../projection/addressing.js';
@@ -140,6 +140,7 @@ export function buildApiNetwork(
   effectiveRoutes: readonly DeliveryRoute[],
   candidates: readonly DeliveryRoute[],
   hypermedia: HypermediaGraph,
+  hierarchyOf?: ReturnType<typeof indexDomainHierarchies>,
 ): ApiNetwork {
   const entities = new Map(
     document.entities.map((entity) => [entity.id, entity]),
@@ -151,8 +152,8 @@ export function buildApiNetwork(
   const roots = new Set<string>();
   for (const entity of document.entities) {
     if (isContextEntity(entity) && entity.kind === 'domain') {
-      for (const root of domainHierarchy(document, entity).roots)
-        roots.add(root.id);
+      hierarchyOf ??= indexDomainHierarchies(document);
+      for (const root of hierarchyOf(entity).roots) roots.add(root.id);
     }
   }
   const nodes = new Map<string, ApiNetworkNode>();

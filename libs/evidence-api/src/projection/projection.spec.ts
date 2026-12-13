@@ -3,6 +3,7 @@ import { fullLifecycle, fullLifecycleIndex } from '../testing/fixtures.js';
 import {
   buildSelectedDelivery,
   buildSelectedProjection,
+  selectAllRoutes,
 } from '../testing/selectedRoutes.js';
 import { splitOpenApiContract } from '../openapi/splitContract.js';
 import { releaseFilesOf } from '../publish/releaseFiles.js';
@@ -13,7 +14,62 @@ import {
   addFulfillmentBranches,
 } from '../testing/procurement.js';
 import { assertOpenApiContract } from '../openapi/validateContract.js';
+import { buildDelivery, buildDeliveryWithExamples } from './projector.js';
+import type { DeliveryExample } from './routes.js';
+import { createAcceptanceModel } from '../testing/acceptance.js';
+
+it.each(['manifest', 'entity', 'relationship'] as const)(
+  'publishes identical files from an indexed model after a caller edits a %s',
+  (part) => {
+    const model = procurementEvolution()[2]!;
+    const index = loadModelFromDocument(model).index!;
+    const expected = releaseFilesOf(
+      buildSelectedProjection({ index }).projection,
+    );
+    if (part === 'manifest') model.manifest.name += ' changed';
+    if (part === 'entity') model.entities[0]!.label += ' changed';
+    if (part === 'relationship') model.relationships[0]!.label += ' changed';
+    const next = loadModelFromDocument(model).index!;
+    expect(next.modelDigest).not.toBe(index.modelDigest);
+    expect(
+      releaseFilesOf(buildSelectedProjection({ index }).projection),
+    ).toEqual(expected);
+  },
+);
+
 describe('model-driven snapshots', () => {
+  it.each(['keep', 'omit', 'replace'] as const)(
+    'publishes the independently projected contract when a rehearsal chooses to %s examples',
+    (mode) => {
+      const model = createAcceptanceModel();
+      const selection = selectAllRoutes(model);
+      const includeExample = (example: DeliveryExample) =>
+        mode === 'replace'
+          ? { ...example, label: `${example.label} (compiled)` }
+          : mode === 'keep';
+      const expected = buildDelivery(
+        model,
+        selection,
+        undefined,
+        includeExample,
+      );
+      const { delivery } = buildDeliveryWithExamples(
+        model,
+        { selection },
+        (preview) => {
+          expect(
+            preview.routes.every(({ examples }) => examples.length === 0),
+          ).toBe(true);
+          preview.openapi.info.title = 'changed in rehearsal';
+          preview.routes[0]!.summary = 'changed in rehearsal';
+          return { value: null, includeExample };
+        },
+      );
+      expect(delivery).toEqual(expected);
+      expect(releaseFilesOf(delivery)).toEqual(releaseFilesOf(expected));
+    },
+  );
+
   it('projects new model branches while keeping existing generated routes', async () => {
     const before = procurementEvolution()[2]!;
     const after = addFulfillmentBranches(before);

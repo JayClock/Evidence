@@ -6,21 +6,27 @@ import {
   workspacePaths,
 } from '@evidence/model-io';
 import {
-  bundleOpenApiContract,
+  bundleContractDocuments,
   contractReferenceTarget,
   mapUnitReferences,
   openApiEntry,
   type DeliveryFile,
 } from '../openapi/splitContract.js';
 
-/** Read only reachable local units, with the caller's file ownership checks. */
-export function readOpenApiContractFiles(
+function visitContractFiles(
   entry: string,
   check: (file: string) => void,
-): DeliveryFile[] {
-  const files = new Map<string, DeliveryFile>();
+  accept: (file: DeliveryFile, document: Record<string, unknown>) => void,
+): void {
+  const seen = new Map<string, string>();
   function visit(relative: string) {
-    if (files.has(relative)) return;
+    const key = relative.toLowerCase();
+    const existing = seen.get(key);
+    if (existing === relative) return;
+    if (existing !== undefined)
+      throw new Error(
+        `OPENAPI_INVALID: invalid or duplicate contract file ${relative}`,
+      );
     const file =
       relative === openApiEntry
         ? entry
@@ -29,15 +35,26 @@ export function readOpenApiContractFiles(
     const bytes = readRegularFile(file);
     if (!bytes) throw new Error(`Missing OpenAPI file: ${file}`);
     const content = bytes.toString('utf8');
-    files.set(relative, { path: relative, content });
-    mapUnitReferences(relative, JSON.parse(content), (ref) => {
+    const document = JSON.parse(content) as Record<string, unknown>;
+    seen.set(key, relative);
+    accept({ path: relative, content }, document);
+    mapUnitReferences(relative, document, (ref) => {
       if (!ref.startsWith('#'))
         visit(contractReferenceTarget(relative, ref).file);
       return ref;
     });
   }
   visit(openApiEntry);
-  return [...files.values()];
+}
+
+/** Read only reachable local units, with the caller's file ownership checks. */
+export function readOpenApiContractFiles(
+  entry: string,
+  check: (file: string) => void,
+): DeliveryFile[] {
+  const files: DeliveryFile[] = [];
+  visitContractFiles(entry, check, (file) => files.push(file));
+  return files;
 }
 
 export function readPublishedContract(
@@ -46,10 +63,13 @@ export function readPublishedContract(
   const entry = path.join(workspacePaths(root).release, openApiEntry);
   checkWorkspacePath(root, entry, 'file');
   if (!entryAt(entry)) return undefined;
-  const files = readOpenApiContractFiles(entry, (file) =>
-    checkWorkspacePath(root, file, 'file'),
+  const documents = new Map<string, Record<string, unknown>>();
+  visitContractFiles(
+    entry,
+    (file) => checkWorkspacePath(root, file, 'file'),
+    ({ path }, document) => documents.set(path, document),
   );
-  const document = bundleOpenApiContract(files);
+  const document = bundleContractDocuments(documents);
   if (!('openapi' in document))
     throw new Error(`Expected an OpenAPI document in ${entry}`);
   return document;

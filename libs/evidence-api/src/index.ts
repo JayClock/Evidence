@@ -54,12 +54,16 @@ export {
 } from './projection/topology.js';
 
 export type { DeliveryContract } from './projection/modelDelivery.js';
-export { buildDelivery } from './projection/projector.js';
+export {
+  buildDelivery,
+  buildDeliveryWithExamples,
+} from './projection/projector.js';
 export type { EvidenceApiSnapshot as DeliveryBundle } from './types.js';
 
 export { assertOpenApiContract } from './openapi/validateContract.js';
 export {
   splitOpenApiContract,
+  hoistOpenApiExamples,
   bundleOpenApiContract,
   contractReferenceTarget,
   mapUnitReferences,
@@ -69,7 +73,10 @@ export {
 
 export { bindStoryFlowsToRoutes } from './projection/storyBinding.js';
 
-export { createHttpDispatcher } from './hypermedia/runtime/dispatcher.js';
+export {
+  createHttpDispatcher,
+  prepareHttpDispatcher,
+} from './hypermedia/runtime/dispatcher.js';
 export type { DeliveryProjectionPolicy } from '@evidence/schema';
 
 export type { ApiNetwork } from './hypermedia/network.js';

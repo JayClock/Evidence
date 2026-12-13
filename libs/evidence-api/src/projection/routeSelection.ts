@@ -40,6 +40,7 @@ export function computeLockedRouteIds(
   exposeTopLevelCollections = true,
 ): ReadonlySet<string> {
   const locked = new Set<string>();
+  const routeIds = new Set(routes.map(({ id }) => id));
   const detailByEntity = new Map(
     routes
       .filter(isCanonicalDetailRoute)
@@ -48,7 +49,7 @@ export function computeLockedRouteIds(
   for (const story of model.domainStories ?? [])
     for (const step of story.steps) {
       const id = `route.${step.operation}.${step.entityRef}`;
-      if (routes.some((route) => route.id === id)) locked.add(id);
+      if (routeIds.has(id)) locked.add(id);
       const detail = detailByEntity.get(step.entityRef);
       if (detail) locked.add(detail);
     }

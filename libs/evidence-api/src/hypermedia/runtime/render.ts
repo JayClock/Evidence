@@ -1,10 +1,6 @@
 import type { FactInstance, FulfillmentRuntime } from '@evidence/fulfillment';
 import type { DeliveryRoute } from '../../projection/routes.js';
-import {
-  isEvidenceOwnerLink,
-  renderHypermedia,
-  type HypermediaGraph,
-} from '../format.js';
+import { isEvidenceOwnerLink, type HypermediaGraph } from '../format.js';
 
 export function boundPath(
   template: string,
@@ -38,24 +34,28 @@ export function bindRuntimeHypermedia(
   { route, routes }: RuntimeHypermediaRoutes,
 ) {
   const fact = runtime.get(instanceId)!;
+  const ancestry = new Map<string, readonly FactInstance[]>();
+  const ancestorsOf = (id: string) => {
+    const cached = ancestry.get(id);
+    if (cached) return cached;
+    const ancestors = runtime.ancestors(id);
+    ancestry.set(id, ancestors);
+    return ancestors;
+  };
+  const instancesByEntity = new Map<string, readonly FactInstance[]>();
   const lineage = (f: FactInstance) => [
     f,
-    ...runtime
-      .ancestors(f.instanceId)
-      .filter((p) => p.entityRef !== f.entityRef),
+    ...ancestorsOf(f.instanceId).filter((p) => p.entityRef !== f.entityRef),
   ];
   const facts = lineage(fact);
-  const nearest = (candidates: readonly FactInstance[]) =>
-    candidates.filter(
-      (candidate) =>
-        !candidates.some(
-          (other) =>
-            other !== candidate &&
-            runtime
-              .ancestors(other.instanceId)
-              .some(({ instanceId }) => instanceId === candidate.instanceId),
-        ),
-    );
+  const nearest = (candidates: readonly FactInstance[]) => {
+    if (candidates.length < 2) return candidates;
+    const shadowed = new Set<string>();
+    for (const candidate of candidates)
+      for (const ancestor of ancestorsOf(candidate.instanceId))
+        shadowed.add(ancestor.instanceId);
+    return candidates.filter(({ instanceId }) => !shadowed.has(instanceId));
+  };
   const ready = new Set(
     runtime
       .affordancesOf(instanceId, actingRoleRef, asOf)
@@ -70,25 +70,28 @@ export function bindRuntimeHypermedia(
   const outgoing = graph.links.filter(
     (link) => link.sourceRouteId === route.id,
   );
+  const refsFor = (rel: string) =>
+    new Set(
+      outgoing
+        .filter((link) => link.rel === rel)
+        .map((link) => targets.get(link.targetRouteId)?.entityRef),
+    );
   const links = outgoing.flatMap((link) => {
     const target = targets.get(link.targetRouteId);
     if (!target) return [];
+    const bindOwner = (owner: FactInstance) => {
+      const href = boundPath(link.href, target, lineage(owner));
+      return href ? [{ ...link, href, templated: false }] : [];
+    };
     if (link.rel === 'ev:subject' || link.rel === 'ev:party') {
       return facts
         .filter(
           (parent) => parent !== fact && parent.entityRef === target.entityRef,
         )
-        .flatMap((parent) => {
-          const href = boundPath(link.href, target, lineage(parent));
-          return href ? [{ ...link, href, templated: false }] : [];
-        });
+        .flatMap(bindOwner);
     }
     if (isEvidenceOwnerLink(link)) {
-      const refs = new Set(
-        outgoing
-          .filter(({ rel }) => rel === link.rel)
-          .map(({ targetRouteId }) => targets.get(targetRouteId)?.entityRef),
-      );
+      const refs = refsFor(link.rel);
       const candidates = facts.filter(({ entityRef }) => refs.has(entityRef));
       // Earlier revisions and renewals can also be in the lineage. Link to the closest owner.
       const [owner, ambiguous] = nearest(candidates);
@@ -106,22 +109,13 @@ export function bindRuntimeHypermedia(
       const refs =
         link.rel === 'ev:upstream' || branch
           ? new Set([target.entityRef])
-          : new Set(
-              outgoing
-                .filter(({ rel }) => rel === link.rel)
-                .map(
-                  ({ targetRouteId }) => targets.get(targetRouteId)?.entityRef,
-                ),
-            );
+          : refsFor(link.rel);
       const owners = nearest(
         facts.filter((parent) => parent !== fact && refs.has(parent.entityRef)),
       );
       return owners
         .filter((parent) => parent.entityRef === target.entityRef)
-        .flatMap((parent) => {
-          const href = boundPath(link.href, target, lineage(parent));
-          return href ? [{ ...link, href, templated: false }] : [];
-        });
+        .flatMap(bindOwner);
     }
     if (
       ['ev:result', 'ev:remedy', 'ev:downstream', 'ev:contracts'].includes(
@@ -131,7 +125,15 @@ export function bindRuntimeHypermedia(
         (link.rel.startsWith('ev:child-') ||
           ['ev:proposals', 'ev:rfps', 'ev:confirmations'].includes(link.rel)))
     ) {
-      const descendants = runtime.instances().filter((child) => {
+      let instances = instancesByEntity.get(target.entityRef);
+      if (!instances)
+        instancesByEntity.set(
+          target.entityRef,
+          (instances =
+            runtime.descendants?.(instanceId, target.entityRef) ??
+            runtime.instances(target.entityRef)),
+        );
+      const descendants = instances.filter((child) => {
         if (child.entityRef !== target.entityRef) return false;
         const creation = creationOf(child);
         if (
@@ -151,9 +153,9 @@ export function bindRuntimeHypermedia(
         )
           return false;
         return nearest(
-          runtime
-            .ancestors(child.instanceId)
-            .filter((parent) => parent.entityRef === fact.entityRef),
+          ancestorsOf(child.instanceId).filter(
+            (parent) => parent.entityRef === fact.entityRef,
+          ),
         ).some((parent) => parent.instanceId === instanceId);
       });
       const paths = new Set(
@@ -187,27 +189,4 @@ export function bindRuntimeHypermedia(
     affordances,
     selfHref: boundPath(route.itemPath, route, facts),
   };
-}
-
-export function renderRuntimeHypermedia(
-  graph: HypermediaGraph,
-  runtime: FulfillmentRuntime,
-  instanceId: string,
-  actingRoleRef: string | undefined,
-  asOf: string,
-  options: RuntimeHypermediaRoutes,
-) {
-  const bound = bindRuntimeHypermedia(
-    graph,
-    runtime,
-    instanceId,
-    actingRoleRef,
-    asOf,
-    options,
-  );
-  return renderHypermedia(bound, options.route.id, {
-    policy: options.route.hypermedia,
-    selfHref: bound.selfHref,
-    includeConditionalActions: true,
-  });
 }

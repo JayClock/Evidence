@@ -3,11 +3,17 @@ import {
   type DeliveryProjectionPolicy,
   type DomainModelDocument,
 } from '@evidence/schema';
-import { analyzeCelExpression, collectCelCandidates } from '@evidence/cel';
 import {
+  analyzeCelExpression,
+  collectCelCandidates,
+  type CelCandidate,
+} from '@evidence/cel';
+import {
+  aggregateCollectionName,
+  aggregateTree,
   completenessFindings,
-  createDomainGraph,
   digestOf,
+  type AggregateNode,
 } from '@evidence/model-core';
 import type { ApiSelectionDocument } from '@evidence/model-io';
 import {
@@ -21,7 +27,11 @@ import {
   type DeliveryFile,
 } from '../openapi/splitContract.js';
 import { assertOpenApiContract } from '../openapi/validateContract.js';
-import { buildDelivery } from '../projection/projector.js';
+import { loadModelFromDocument } from '../model/modelIndex.js';
+import {
+  buildProjection,
+  type BuildProjectionInput,
+} from '../projection/projector.js';
 
 export type DeliveryPlan = {
   modelId: string;
@@ -32,12 +42,22 @@ export type DeliveryPlan = {
   | { status: 'blocked' }
 );
 
+const writeVariables: readonly CelCandidate[] = [
+  'previous',
+  'next',
+  'operation',
+].map((alias) => ({
+  alias,
+  label: alias,
+  attributes: [],
+}));
+
 /** A draft is one contract: any blocking diagnostic retains the last valid tree. */
 export async function planDelivery(
   input: DomainModelDocument,
   selection?: ApiSelectionDocument,
   policy?: DeliveryProjectionPolicy,
-  includeExample?: Parameters<typeof buildDelivery>[3],
+  includeExample?: BuildProjectionInput['includeExample'],
 ): Promise<DeliveryPlan> {
   const modelId = input.manifest.id;
   let modelDigest = digestOf(input);
@@ -64,20 +84,56 @@ export async function planDelivery(
   }
   const model = parsed.data;
   try {
-    const snapshot = buildDelivery(model, selection, policy, includeExample);
+    const index = loadModelFromDocument(model).index!;
+    const { graph } = index;
+    const { projection: snapshot } = buildProjection({
+      index,
+      selection,
+      policy,
+      includeExample,
+    });
     modelDigest = snapshot.digests.model;
     diagnostics.push(...snapshot.diagnostics);
     for (const { entityRef, message } of completenessFindings(model))
       diagnostics.push(errorDiagnostic('FM_INCOMPLETE', message, entityRef));
-    const graph = createDomainGraph(model);
+    let childrenByParent: Map<string | undefined, AggregateNode[]> | undefined;
     for (const rule of model.rules) {
+      let candidates = collectCelCandidates({
+        graph,
+        ruleId: rule.id,
+        entityRef: rule.target?.entityRef ?? rule.contextRef,
+      });
+      if (
+        rule.trigger?.event === 'before_write' ||
+        rule.trigger?.event === 'on_write'
+      ) {
+        const children = (childrenByParent ??= Map.groupBy(
+          aggregateTree(model).values(),
+          ({ parentRef }) => parentRef,
+        ));
+        candidates = [
+          ...candidates.map((candidate) => ({
+            ...candidate,
+            attributes:
+              candidate.ref === undefined
+                ? candidate.attributes
+                : [
+                    ...candidate.attributes,
+                    ...(children.get(candidate.ref) ?? []).map(
+                      ({ entity }) => ({
+                        name: aggregateCollectionName(entity.key),
+                        label: entity.label,
+                        valueType: 'list' as const,
+                      }),
+                    ),
+                  ],
+          })),
+          ...writeVariables,
+        ];
+      }
       for (const { code, message } of analyzeCelExpression({
         expression: rule.expression,
-        candidates: collectCelCandidates({
-          graph,
-          ruleId: rule.id,
-          entityRef: rule.target?.entityRef ?? rule.contextRef,
-        }),
+        candidates,
       }).diagnostics)
         diagnostics.push(errorDiagnostic(code, message, rule.id));
     }

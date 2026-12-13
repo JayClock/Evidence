@@ -9,7 +9,6 @@ import {
   isEvidenceEntity,
   isRoleEntity,
   isParticipantEntity,
-  domainHierarchy,
   type DomainModelDocument,
 } from '@evidence/schema';
 import { createDomainGraph } from '@evidence/model-core';
@@ -150,7 +149,7 @@ export const weaveHypermedia = (
   const domainRoots = new Set<string>();
   for (const context of document.entities) {
     if (!isContextEntity(context) || context.kind !== 'domain') continue;
-    const { roots, parents } = domainHierarchy(document, context);
+    const { roots, parents } = graph.domainHierarchyOf(context);
     for (const { id } of roots) domainRoots.add(id);
     const children = new Map<string, Map<string, DeliveryRoute>>();
     for (const [child, candidates] of parents) {

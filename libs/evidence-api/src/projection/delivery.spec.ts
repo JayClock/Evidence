@@ -33,54 +33,68 @@ async function fullContract() {
 }
 
 describe('buildDeliveryContract', () => {
-  it('keeps direct and proposal signing examples on the exact POST they exercise', () => {
-    const model = createAcceptanceModel();
-    const primary = model.stories[0]!;
-    const signed = primary.steps[0]!;
-    model.stories.push({
-      ...primary,
-      id: 'quote',
-      steps: [
-        {
-          ...signed,
-          id: 'offer',
-          workObjectRef: '0d26abae-2c9c-5122-a989-fc0c6f98f345',
-          actorRef: '7e73a427-cd5d-5a78-a3de-b2b6ca276977',
-        },
-        {
-          ...signed,
-          id: 'accept',
-          sequence: 3,
-          actorRef: '2a8d52bd-3a76-5cfc-add2-03ddf66ada86',
-          basedOn: ['offer'],
-          values: { ...signed.values, id: 'via-proposal' },
-        },
-      ],
-    });
-    const routes = buildDeliveryRoutes(model);
-    expect(
-      routes.find(
-        (r) => r.id === 'route.sign.99473381-f84a-57cd-a9e8-8d41c8866698',
-      )!.examples,
-    ).toMatchObject([
-      { storyId: 'payment', stepId: 'signed', expectedStatus: 201 },
-    ]);
-    expect(
-      routes.find(
-        (r) =>
-          r.id ===
-          'route.sign-from-0d26abae-2c9c-5122-a989-fc0c6f98f345.99473381-f84a-57cd-a9e8-8d41c8866698',
-      )!.examples,
-    ).toMatchObject([
-      { storyId: 'quote', stepId: 'accept', expectedStatus: 201 },
-    ]);
-    const schema = buildDeliveryContract(model, routes).components.schemas[
-      componentName('contract.agreement')
-    ];
-    expect(schema).toMatchObject({
-      examples: [{ id: signed.values.id }, { id: 'via-proposal' }],
-    });
-  });
+  it.each([1, 3, 5])(
+    'shares item examples from direct signing and %i proposal signings while keeping the POST examples scoped',
+    (count) => {
+      const model = createAcceptanceModel();
+      const primary = model.stories[0]!;
+      const signed = primary.steps[0]!;
+      model.stories.push(
+        ...Array.from({ length: count }, (_, i) => ({
+          ...primary,
+          id: `quote-${i}`,
+          steps: [
+            {
+              ...signed,
+              id: 'offer',
+              workObjectRef: '0d26abae-2c9c-5122-a989-fc0c6f98f345',
+              actorRef: '7e73a427-cd5d-5a78-a3de-b2b6ca276977',
+            },
+            {
+              ...signed,
+              id: 'accept',
+              sequence: 3,
+              actorRef: '2a8d52bd-3a76-5cfc-add2-03ddf66ada86',
+              basedOn: ['offer'],
+              values: { ...signed.values, id: `via-proposal-${i}` },
+            },
+          ],
+        })),
+      );
+      const routes = buildDeliveryRoutes(model);
+      expect(
+        routes.find(
+          (r) => r.id === 'route.sign.99473381-f84a-57cd-a9e8-8d41c8866698',
+        )!.examples,
+      ).toMatchObject([
+        { storyId: 'payment', stepId: 'signed', expectedStatus: 201 },
+      ]);
+      expect(
+        routes.find(
+          (r) =>
+            r.id ===
+            'route.sign-from-0d26abae-2c9c-5122-a989-fc0c6f98f345.99473381-f84a-57cd-a9e8-8d41c8866698',
+        )!.examples,
+      ).toMatchObject([
+        ...Array.from({ length: count }, (_, i) => ({
+          storyId: `quote-${i}`,
+          stepId: 'accept',
+          expectedStatus: 201,
+        })),
+      ]);
+      const schema = buildDeliveryContract(model, routes).components.schemas[
+        componentName('contract.agreement')
+      ];
+      expect(schema).toMatchObject({
+        examples: [
+          { id: signed.values.id },
+          ...Array.from({ length: count }, (_, i) => ({
+            id: `via-proposal-${i}`,
+          })),
+        ],
+      });
+    },
+  );
   it('groups each operation by flow and retains its context and operation id', async () => {
     const contract = await fullContract();
     const sign = operationAt(contract, '/product-procurements', 'post');

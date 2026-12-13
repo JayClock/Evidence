@@ -172,9 +172,14 @@ it('rejects caller identity and returns the generated ID through body, Location 
   });
 });
 
-it.each(['cursor', 'offset'] as const)(
-  'pages a domain collection using %s after authorization',
-  (style) => {
+it.each([
+  ['cursor', ['a', 'b']],
+  ['cursor', ['b', 'a']],
+  ['offset', ['a', 'b']],
+  ['offset', ['b', 'a']],
+] as const)(
+  'pages a domain collection using %s after authorization (inserted %j)',
+  (style, insertionOrder) => {
     const document = createProcurementModel();
     const { routes: candidates } = buildSelectedProjection({
       index: loadModelFromDocument(document).index!,
@@ -198,7 +203,7 @@ it.each(['cursor', 'offset'] as const)(
       clock: () => '2026-01-01T00:00:00Z',
       idGenerator: (key, n) => `${key}-${n}`,
     });
-    for (const id of ['b', 'a'])
+    for (const id of insertionOrder)
       runtime.seedDomainFact({
         entityRef: collection.entityRef,
         instanceId: id,
@@ -358,6 +363,49 @@ it('projects and serves private conditional reads without validating dynamic hyp
   expect(get('*', path.replace('/one', '/missing')).status).toBe(404);
   expect(get('*', dynamic.path.replace(/\{[^{}]+\}/, 'one')).status).toBe(403);
 });
+
+// Regression for 4b588c565.
+it.each([[[]], [['ev:result']], [['ev:child-proof', 'ev:result']]] as const)(
+  'keeps receipt conditional reads when its navigation changes to %j',
+  (relations) => {
+    const document = createProcurementModel();
+    const candidates = buildDeliveryRoutes(document);
+    const receipt = candidates.find(
+      ({ entityKey, method, responseShape }) =>
+        entityKey === 'confirmation.payment' &&
+        method === 'GET' &&
+        responseShape === 'item',
+    )!;
+    const target = candidates.find(
+      ({ entityKey, method, responseShape }) =>
+        entityKey === 'contract.procurement' &&
+        method === 'GET' &&
+        responseShape === 'item',
+    )!;
+    const base = weaveHypermedia(document, candidates);
+    const { routes, openapi } = generateDeliveryContract(document, candidates, {
+      ...base,
+      links: [
+        ...base.links,
+        ...relations.map((rel) => ({
+          sourceRouteId: receipt.id,
+          targetRouteId: target.id,
+          href: target.path,
+          rel,
+          templated: true,
+          cardinality: 'single' as const,
+        })),
+      ],
+    });
+    expect(
+      routes.find(({ id }) => id === receipt.id)?.cacheContract?.supportsEtag,
+    ).toBe(true);
+    expect(openapi.paths[receipt.path]?.get?.responses).toMatchObject({
+      200: { headers: { ETag: { required: true } } },
+      304: { headers: { ETag: { required: true } } },
+    });
+  },
+);
 
 it('matches literal routes before parameters and decodes captured IDs once', () => {
   const document = createProcurementModel();
@@ -563,211 +611,252 @@ it.each([false, true])(
   },
 );
 
-it('resolves the implicit ad, promotion and proposal chain from creation routes', () => {
-  const document = model();
-  const domain = document.entities.find(({ id }) => id === identities.domain);
-  if (domain?.kind !== 'domain' || domain.category !== 'context')
-    throw new Error('Missing domain');
-  const ad = named('thing.ad');
-  document.entities.push({
-    ...ad,
-    category: 'participant',
-    kind: 'thing',
-    contextRef: domain.id,
-  });
-  domain.rootRefs!.push(ad.id);
-  promotion(document, ad.id);
-  const routes = buildDeliveryRoutes(document);
-  const runtime = createFulfillmentRuntime(document, {
-    clock: () => '2026-01-01T00:00:00Z',
-    idGenerator: (key, n) => `${key}-${n}`,
-  });
-  runtime.seedDomainFact({
-    entityRef: ad.id,
-    instanceId: 'ad',
-    parentRefs: [],
-    values: {},
-  });
-  runtime.seedDomainFact({
-    entityRef: ad.id,
-    instanceId: 'other-ad',
-    parentRefs: [],
-    values: {},
-  });
-  const { handle } = createHttpDispatcher({
-    document,
-    routes,
-    hypermedia: weaveHypermedia(document, routes),
-    runtime,
-  });
-  const get = (path: string, role: string) =>
-    handle({ method: 'GET', path, headers: { 'x-evidence-role': role } });
-  const post = (path: string, role: string, id: string) =>
-    handle({
-      method: 'POST',
-      path,
-      headers: { 'x-evidence-role': role },
-      injectedInstanceId: id,
+it.each([false, true])(
+  'assigns signing to the channel counterparty (promoter authored proposal: %s)',
+  (promoterAuthored) => {
+    const document = model();
+    const domain = document.entities.find(({ id }) => id === identities.domain);
+    if (domain?.kind !== 'domain' || domain.category !== 'context')
+      throw new Error('Missing domain');
+    const ad = named('thing.ad');
+    document.entities.push({
+      ...ad,
+      category: 'participant',
+      kind: 'thing',
+      contextRef: domain.id,
     });
-  const promoter = identities['role.promoter']!;
-  const bidder = identities['role.campaign-bidder']!;
-  const advertiser = identities['role.advertiser']!;
-  const entrance = '/ads/ad/promotion';
-  expect(post(entrance, promoter, 'promotion').headers.Location).toBe(
-    '/promotions/promotion',
-  );
-  expect(post(entrance, promoter, 'duplicate')).toMatchObject({
-    status: 409,
-    body: { code: 'state.conflict' },
-  });
-  expect(
-    post('/ads/other-ad/promotion', promoter, 'other-promotion').status,
-  ).toBe(201);
-  expect(
-    post(entrance + '/proposal', bidder, 'proposal').headers.Location,
-  ).toBe('/proposals/proposal');
-  const signPath = entrance + '/proposal/order';
-  expect(get('/proposals/proposal', promoter)).toMatchObject({
-    status: 200,
-    body: { _links: { 'ev:sign-order': { href: signPath } } },
-  });
-  const proposalForBidder = get('/proposals/proposal', bidder);
-  expect(proposalForBidder).toMatchObject({
-    status: 200,
-    body: { _links: { 'ev:rfp': { href: '/promotions/promotion' } } },
-  });
-  expect(proposalForBidder.body._links).not.toHaveProperty('ev:sign-order');
-  for (const role of [advertiser, bidder])
-    expect(post(signPath, role, 'order')).toMatchObject({
+    domain.rootRefs!.push(ad.id);
+    promotion(document, ad.id);
+    const promoter = identities['role.promoter']!;
+    const bidder = identities['role.campaign-bidder']!;
+    const advertiser = identities['role.advertiser']!;
+    const [author, signer] = promoterAuthored
+      ? [promoter, bidder]
+      : [bidder, promoter];
+    const proposal = document.entities.find(
+      ({ id }) => id === identities['proposal.proposal'],
+    );
+    if (proposal?.kind !== 'proposal') throw new Error('Missing proposal');
+    proposal.responsibleRoleRef = author;
+    const routes = buildDeliveryRoutes(document);
+    const runtime = createFulfillmentRuntime(document, {
+      clock: () => '2026-01-01T00:00:00Z',
+      idGenerator: (key, n) => `${key}-${n}`,
+    });
+    runtime.seedDomainFact({
+      entityRef: ad.id,
+      instanceId: 'ad',
+      parentRefs: [],
+      values: {},
+    });
+    runtime.seedDomainFact({
+      entityRef: ad.id,
+      instanceId: 'other-ad',
+      parentRefs: [],
+      values: {},
+    });
+    const { handle } = createHttpDispatcher({
+      document,
+      routes,
+      hypermedia: weaveHypermedia(document, routes),
+      runtime,
+    });
+    const get = (path: string, role: string) =>
+      handle({ method: 'GET', path, headers: { 'x-evidence-role': role } });
+    const post = (path: string, role: string, id: string) =>
+      handle({
+        method: 'POST',
+        path,
+        headers: { 'x-evidence-role': role },
+        injectedInstanceId: id,
+      });
+    const entrance = '/ads/ad/promotion';
+    expect(post(entrance, promoter, 'promotion').headers.Location).toBe(
+      '/promotions/promotion',
+    );
+    expect(post(entrance, promoter, 'duplicate')).toMatchObject({
+      status: 409,
+      body: { code: 'state.conflict' },
+    });
+    expect(
+      post('/ads/other-ad/promotion', promoter, 'other-promotion').status,
+    ).toBe(201);
+    expect(
+      post(entrance + '/proposal', author, 'proposal').headers.Location,
+    ).toBe('/proposals/proposal');
+    const signPath = entrance + '/proposal/order';
+    expect(get('/proposals/proposal', signer)).toMatchObject({
+      status: 200,
+      body: { _links: { 'ev:sign-order': { href: signPath } } },
+    });
+    const proposalForAuthor = get('/proposals/proposal', author);
+    expect(proposalForAuthor).toMatchObject({
+      status: 200,
+      body: { _links: { 'ev:rfp': { href: '/promotions/promotion' } } },
+    });
+    expect(proposalForAuthor.body._links).not.toHaveProperty('ev:sign-order');
+    for (const role of [advertiser, author])
+      expect(post(signPath, role, 'order')).toMatchObject({
+        status: 403,
+        body: { code: 'role.forbidden' },
+      });
+    expect(post('/orders', signer, 'direct')).toMatchObject({
       status: 403,
       body: { code: 'role.forbidden' },
     });
-  expect(post('/orders', promoter, 'direct')).toMatchObject({
-    status: 403,
-    body: { code: 'role.forbidden' },
-  });
-  expect(post(signPath, promoter, 'order').headers.Location).toBe(
-    '/orders/order',
-  );
-  expect(get('/orders/order', promoter).status).toBe(403);
-  expect(get('/ads/ad', promoter).body._links).toMatchObject({
-    'ev:child-promotion': { href: entrance },
-  });
-  expect(get(entrance, promoter).body._links).toMatchObject({
-    'ev:proposals': { href: entrance + '/proposal' },
-  });
-  expect(get('/proposals/proposal', promoter).body._links).toMatchObject({
-    'ev:contracts': [{ href: signPath }],
-  });
-  expect(get(signPath, promoter)).toMatchObject({ status: 200 });
-  expect(get(signPath, promoter).body).toEqual({
-    id: 'order',
-    _links: {
-      self: { href: '/orders/order' },
-      curies: expect.any(Array),
-      start: { href: '/' },
-    },
-  });
-  expect(get('/ads/other-ad/promotion/proposal/order', promoter)).toMatchObject(
-    { status: 404, body: { code: 'resource.missing' } },
-  );
-  expect(get('/orders/order', advertiser)).toMatchObject({
-    status: 200,
-    body: { _links: { 'ev:proposal': { href: '/proposals/proposal' } } },
-  });
-});
-
-it('keeps the fulfillment ledger contextual and embeds canonical confirmation links', () => {
-  const document = createProcurementModel();
-  for (const edge of document.relationships) {
-    if (
-      edge.id === 'relation.request-references-contract' ||
-      edge.id === 'relation.confirmation-references-request'
-    )
-      edge.sourceCardinality = { min: 1, max: 'many' };
-  }
-  const [sign, request, confirm] = createPaymentStory().steps;
-  const routes = buildDeliveryRoutes(document);
-  const runtime = createFulfillmentRuntime(document, {
-    clock: () => sign!.asOf!,
-    idGenerator: (key, n) => `${key}-${n}`,
-  });
-  const { handle } = createHttpDispatcher({
-    document,
-    routes,
-    hypermedia: weaveHypermedia(document, routes),
-    runtime,
-  });
-  const post = (path: string, role: string, id: string, body: object) =>
-    handle({
-      method: 'POST',
-      path,
-      headers: { 'x-evidence-role': role },
-      body,
-      injectedInstanceId: id,
+    expect(post(signPath, signer, 'order').headers.Location).toBe(
+      '/orders/order',
+    );
+    expect(get('/orders/order', signer).status).toBe(403);
+    expect(get('/ads/ad', promoter).body._links).toMatchObject({
+      'ev:child-promotion': { href: entrance },
     });
-  expect(
-    post('/procurements', sign!.actorRef, 'contract', { quantity: 2 }),
-  ).toMatchObject({
-    status: 201,
-    body: {
+    expect(get(entrance, promoter).body._links).toMatchObject({
+      'ev:proposals': { href: entrance + '/proposal' },
+    });
+    expect(get('/proposals/proposal', signer).body._links).toMatchObject({
+      'ev:contracts': [{ href: signPath }],
+    });
+    expect(get(signPath, signer)).toMatchObject({ status: 200 });
+    expect(get(signPath, signer).body).toEqual({
+      id: 'order',
       _links: {
-        'ev:child-payments': { href: '/procurements/contract/payments' },
+        self: { href: '/orders/order' },
+        curies: expect.any(Array),
+        start: { href: '/' },
       },
-    },
-  });
-  const follow = (path: string) =>
-    handle({
-      method: 'GET',
-      path,
-      headers: { 'x-evidence-role': confirm!.actorRef },
     });
-  expect(follow('/procurements/contract/payments')).toMatchObject({
-    status: 200,
-    body: { total: 0 },
-  });
-  expect(
-    post('/procurements/contract/payments', request!.actorRef, 'request', {
-      requested_minor_units: 200,
-    }).headers.Location,
-  ).toBe('/payment-requests/request');
-  const requests = follow('/procurements/contract/payments').body
-    ._embedded as Record<
-    string,
-    { requestState: string; _links: { self: { href: string } } }[]
-  >;
-  const pending = Object.values(requests)[0]!.find(
-    ({ requestState }) => requestState === 'open',
-  )!;
-  const item = follow(pending._links.self.href);
-  const action = (item.body._links as Record<string, { href: string }>)[
-    'ev:confirm-payment'
-  ]!.href;
-  expect(
-    post(action, confirm!.actorRef, 'receipt', { paid_minor_units: 200 })
-      .headers.Location,
-  ).toBe('/payment-confirmations/receipt');
+    expect(get('/ads/other-ad/promotion/proposal/order', signer)).toMatchObject(
+      { status: 404, body: { code: 'resource.missing' } },
+    );
+    expect(get('/orders/order', advertiser)).toMatchObject({
+      status: 200,
+      body: { _links: { 'ev:proposal': { href: '/proposals/proposal' } } },
+    });
+  },
+);
 
-  const headers = { 'x-evidence-role': confirm!.actorRef };
-  const ledger = action;
-  expect(
-    handle({ method: 'GET', path: '/payment-requests/request', headers }),
-  ).toMatchObject({
-    status: 200,
-    body: { _links: { 'ev:confirmations': [{ href: ledger }] } },
-  });
-  expect(handle({ method: 'GET', path: ledger, headers })).toMatchObject({
-    status: 200,
-    body: {
-      total: 1,
-      _embedded: {
-        'ev:payments': [
-          { _links: { self: { href: '/payment-confirmations/receipt' } } },
-        ],
+it.each([0, 2, 6])(
+  'keeps the fulfillment ledger contextual across %i unrelated contracts',
+  (others) => {
+    const document = createProcurementModel();
+    for (const edge of document.relationships) {
+      if (
+        edge.id === 'relation.request-references-contract' ||
+        edge.id === 'relation.confirmation-references-request'
+      )
+        edge.sourceCardinality = { min: 1, max: 'many' };
+    }
+    const [sign, request, confirm] = createPaymentStory().steps;
+    const routes = buildDeliveryRoutes(document);
+    const runtime = createFulfillmentRuntime(document, {
+      clock: () => sign!.asOf!,
+      idGenerator: (key, n) => `${key}-${n}`,
+    });
+    const { handle } = createHttpDispatcher({
+      document,
+      routes,
+      hypermedia: weaveHypermedia(document, routes),
+      runtime,
+    });
+    const post = (path: string, role: string, id: string, body: object) =>
+      handle({
+        method: 'POST',
+        path,
+        headers: { 'x-evidence-role': role },
+        body,
+        injectedInstanceId: id,
+      });
+    expect(
+      post('/procurements', sign!.actorRef, 'contract', { quantity: 2 }),
+    ).toMatchObject({
+      status: 201,
+      body: {
+        _links: {
+          'ev:child-payments': { href: '/procurements/contract/payments' },
+        },
       },
-    },
-  });
-});
+    });
+    const follow = (path: string) =>
+      handle({
+        method: 'GET',
+        path,
+        headers: { 'x-evidence-role': confirm!.actorRef },
+      });
+    expect(follow('/procurements/contract/payments')).toMatchObject({
+      status: 200,
+      body: { total: 0 },
+    });
+    expect(
+      post('/procurements/contract/payments', request!.actorRef, 'request', {
+        requested_minor_units: 200,
+      }).headers.Location,
+    ).toBe('/payment-requests/request');
+    const requests = follow('/procurements/contract/payments').body
+      ._embedded as Record<
+      string,
+      { requestState: string; _links: { self: { href: string } } }[]
+    >;
+    const pending = Object.values(requests)[0]!.find(
+      ({ requestState }) => requestState === 'open',
+    )!;
+    const item = follow(pending._links.self.href);
+    const action = (item.body._links as Record<string, { href: string }>)[
+      'ev:confirm-payment'
+    ]!.href;
+    expect(
+      post(action, confirm!.actorRef, 'receipt', { paid_minor_units: 200 })
+        .headers.Location,
+    ).toBe('/payment-confirmations/receipt');
+
+    const headers = { 'x-evidence-role': confirm!.actorRef };
+    const ledger = action;
+    expect(
+      handle({ method: 'GET', path: '/payment-requests/request', headers }),
+    ).toMatchObject({
+      status: 200,
+      body: { _links: { 'ev:confirmations': [{ href: ledger }] } },
+    });
+    expect(handle({ method: 'GET', path: ledger, headers })).toMatchObject({
+      status: 200,
+      body: {
+        total: 1,
+        _embedded: {
+          'ev:payments': [
+            { _links: { self: { href: '/payment-confirmations/receipt' } } },
+          ],
+        },
+      },
+    });
+    const path = '/procurements/contract/payments';
+    const before = handle({ method: 'GET', path, headers });
+    for (let i = 0; i < others; i++) {
+      expect(
+        post('/procurements', sign!.actorRef, `other-${i}`, { quantity: 2 })
+          .status,
+      ).toBe(201);
+      expect(
+        post(
+          `/procurements/other-${i}/payments`,
+          request!.actorRef,
+          `other-request-${i}`,
+          { requested_minor_units: 200 },
+        ).status,
+      ).toBe(201);
+    }
+    expect(handle({ method: 'GET', path, headers })).toEqual(before);
+    const fallback = createHttpDispatcher({
+      document,
+      routes,
+      hypermedia: weaveHypermedia(document, routes),
+      runtime: { ...runtime, descendants: undefined },
+    });
+    for (const address of [path, ledger, '/payment-requests/request']) {
+      const call = { method: 'GET', path: address, headers };
+      expect(handle(call)).toEqual(fallback.handle(call));
+    }
+  },
+);
 
 it('discovers breached-request remedies in both directions and keeps branch ledgers scoped', () => {
   const document = createProcurementModel();

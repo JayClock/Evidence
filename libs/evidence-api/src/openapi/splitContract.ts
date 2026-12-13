@@ -1,11 +1,13 @@
 import { posix } from 'node:path';
 import {
+  compactCanonicalJson,
   prettyCanonicalJson as canonicalJson,
   compareText,
+  digestBytes,
   encodeUriJsonPointerSegment,
   decodeUriJsonPointerSegment,
+  isRecord,
 } from '@evidence/schema';
-import { digestBytes } from '@evidence/schema';
 import type { DeliveryContract } from './contractBuilder.js';
 
 export interface DeliveryFile {
@@ -112,13 +114,21 @@ export function mapContractReferences(
 ): unknown {
   if (Array.isArray(input))
     return input.map((item, i) =>
-      mapContractReferences(item, position, rewrite, hoist, `${location}/${i}`),
+      mapContractReferences(
+        item,
+        position,
+        rewrite,
+        hoist,
+        hoist ? `${location}/${i}` : '',
+      ),
     );
   if (!input || typeof input !== 'object') return input;
   const obj = input as JsonObject;
   return Object.fromEntries(
     Object.entries(obj).map(([key, value]) => {
-      const next = `${location}/${encodeUriJsonPointerSegment(key)}`;
+      const next = hoist
+        ? `${location}/${encodeUriJsonPointerSegment(key)}`
+        : '';
       const visit = (child: Position) =>
         mapContractReferences(value, child, rewrite, hoist, next);
       if (position === 'schemaMap') return [key, visit('schema')];
@@ -174,17 +184,8 @@ export interface SplitOpenApiContract {
   schemaFileByName: Map<string, string>;
 }
 
-export function splitOpenApiContract(
-  contract: DeliveryContract,
-): SplitOpenApiContract {
-  const pathFileByPath = allocate(Object.keys(contract.paths), 'paths', (key) =>
-    key.slice(1).replaceAll('/', '--').replace(/[{}]/g, ''),
-  );
-  const schemaFileByName = allocate(
-    Object.keys(contract.components.schemas),
-    'components/schemas',
-    (key) => key,
-  );
+/** Place named operation examples in components before allocating file names. */
+export function hoistOpenApiExamples(contract: DeliveryContract) {
   const examples: JsonObject = { ...contract.components.examples };
   const items = Object.fromEntries(
     Object.entries(contract.paths).map(([path, item]) => [
@@ -205,6 +206,29 @@ export function splitOpenApiContract(
         },
       ),
     ]),
+  );
+  return {
+    ...contract,
+    paths: items,
+    components: { ...contract.components, examples },
+  };
+}
+
+export function splitOpenApiContract(
+  contract: DeliveryContract,
+): SplitOpenApiContract {
+  const prepared = hoistOpenApiExamples(contract);
+  const {
+    paths,
+    components: { schemas, examples },
+  } = prepared;
+  const pathFileByPath = allocate(Object.keys(paths), 'paths', (key) =>
+    key.slice(1).replaceAll('/', '--').replace(/[{}]/g, ''),
+  );
+  const schemaFileByName = allocate(
+    Object.keys(schemas),
+    'components/schemas',
+    (key) => key,
   );
   const exampleFileByName = allocate(
     Object.keys(examples),
@@ -231,11 +255,11 @@ export function splitOpenApiContract(
     );
   }
   const root = {
-    ...contract,
-    paths: split(items, 'paths'),
+    ...prepared,
+    paths: split(paths, 'paths'),
     components: {
-      ...contract.components,
-      schemas: split(contract.components.schemas, 'schemas'),
+      ...prepared.components,
+      schemas: split(schemas, 'schemas'),
       examples: split(examples, 'examples'),
     },
   };
@@ -271,14 +295,19 @@ export function splitOpenApiContract(
       },
       ...units
         .sort(([a], [b]) => compareText(a, b))
-        .map(([file, value]) => ({
-          path: file,
-          content: canonicalJson(
-            mapContractReferences(value, family(file), (ref) =>
-              rewrite(file, ref),
-            ),
-          ),
-        })),
+        .map(([path, value]) => {
+          const position = family(path);
+          const unit = mapContractReferences(value, position, (ref) =>
+            rewrite(path, ref),
+          );
+          return {
+            path,
+            content:
+              position === 'example'
+                ? `${compactCanonicalJson(unit)}\n`
+                : canonicalJson(unit),
+          };
+        }),
     ],
   };
 }
@@ -326,7 +355,12 @@ export function mapUnitReferences(
 export function bundleOpenApiContract(
   files: readonly DeliveryFile[],
 ): Record<string, unknown> {
-  const documents = contractDocuments(files);
+  return bundleContractDocuments(contractDocuments(files));
+}
+
+export function bundleContractDocuments(
+  documents: ReadonlyMap<string, JsonObject>,
+) {
   const root = documents.get(openApiEntry);
   if (!root) throw new Error(`OPENAPI_INVALID: missing ${openApiEntry}`);
   const positions = new Map<string, string>([[openApiEntry, '#']]);
@@ -357,7 +391,31 @@ export function bundleOpenApiContract(
   place(components?.schemas, '#/components/schemas');
   place(components?.examples, '#/components/examples');
   for (const [container, key, file] of placed) {
-    container[key] = mapUnitReferences(file, documents.get(file), (ref) => {
+    let unit = documents.get(file)!;
+    if (
+      family(file) === 'example' &&
+      isRecord(unit) &&
+      typeof unit.$ref === 'string' &&
+      unit.$ref.startsWith('./') &&
+      // The explicit root fragment distinguishes a shared file body from a model reference.
+      unit.$ref.endsWith('#') &&
+      Object.keys(unit).length === 1
+    ) {
+      const { file: target, fragment } = contractReferenceTarget(
+        file,
+        unit.$ref,
+      );
+      const shared = documents.get(target);
+      if (
+        !fragment &&
+        family(target) === 'example' &&
+        positions.has(target) &&
+        isRecord(shared) &&
+        !Object.hasOwn(shared, '$ref')
+      )
+        unit = structuredClone(shared);
+    }
+    container[key] = mapUnitReferences(file, unit, (ref) => {
       const target = contractReferenceTarget(file, ref);
       const prefix = positions.get(target.file);
       if (!prefix) throw new Error(`OPENAPI_INVALID: missing unit for ${ref}`);
