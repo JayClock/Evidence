@@ -320,6 +320,37 @@ test('Rule 5: validates fenced code block nx commands and ignores builtins/prose
   );
 });
 
+test('frontmatter preserves scalar lists and reports ambiguous fields in either YAML style', () => {
+  for (const covers of [
+    `covers: ['first,#.ts', 'second.ts'] # trailing comment`,
+    `covers:\n  - 'first,#.ts' # item comment\n  - second.ts`,
+  ]) {
+    const block = [
+      '---',
+      'title: "A \\"quoted\\" title"',
+      'description: >-',
+      '  one line',
+      '  folded onto the next',
+      'targetsExempt: true',
+      covers,
+    ].join('\n');
+    assert.deepEqual(parseFrontmatter(`${block}\n---`), {
+      present: true,
+      data: {
+        title: 'A "quoted" title',
+        description: 'one line folded onto the next',
+        targetsExempt: true,
+        covers: ['first,#.ts', 'second.ts'],
+      },
+      error: null,
+    });
+    assert.match(
+      parseFrontmatter(`${block}\ncovers: []\n---`).error,
+      /keys must be unique/i,
+    );
+  }
+});
+
 test('Rule 6: catches missing bilingual mirrors, metadata mismatches, orphan docs, and sidebar errors', () => {
   const input = sampleInputs();
   input.docPages.set(
@@ -393,10 +424,18 @@ test('extractVitePressSidebarLinks ignores search.options.locales and parses roo
       }
     });
   `;
-  assert.deepEqual(extractVitePressSidebarLinks(configText), {
-    root: ['/guide/quickstart'],
-    en: ['/en/guide/quickstart'],
-  });
+  const misleading = "locales: {root: {sidebar: [{link: '/fake'}]}}";
+  for (const prefix of [
+    '',
+    `/* ${misleading} */`,
+    `// ${misleading}`,
+    `const text = ${JSON.stringify(misleading)};`,
+  ]) {
+    assert.deepEqual(extractVitePressSidebarLinks(`${prefix}\n${configText}`), {
+      root: ['/guide/quickstart'],
+      en: ['/en/guide/quickstart'],
+    });
+  }
 });
 
 test('runDocsDriftCheck verifies a temporary workspace fixture end-to-end', async (t) => {

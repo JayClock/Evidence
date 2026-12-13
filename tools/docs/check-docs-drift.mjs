@@ -20,6 +20,8 @@ import {
 } from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
+import ts from 'typescript';
+import { isMap, isScalar, isSeq, parseDocument } from 'yaml';
 import { loadNxGraph } from '../architecture/check-c4-drift.mjs';
 
 export const DOCS_DIR = path.join('apps', 'docs');
@@ -150,275 +152,92 @@ export function isAllowedMarkdownPath(relPath) {
   return false;
 }
 
-function stripInlineComment(value) {
-  let quote = null;
-  for (let i = 0; i < value.length; i += 1) {
-    const ch = value[i];
-    if (quote) {
-      if (ch === quote && value[i - 1] !== '\\') quote = null;
-      continue;
-    }
-    if (ch === '"' || ch === "'") {
-      quote = ch;
-      continue;
-    }
-    if (ch === '#' && (i === 0 || /\s/.test(value[i - 1]))) {
-      return value.slice(0, i);
-    }
-  }
-  return value;
-}
-
-function unquoteYamlScalar(raw) {
-  const trimmed = stripInlineComment(raw).trim();
-  if (
-    (trimmed.startsWith('"') && trimmed.endsWith('"')) ||
-    (trimmed.startsWith("'") && trimmed.endsWith("'"))
-  ) {
-    return trimmed.slice(1, -1);
-  }
-  if (trimmed === 'true') return true;
-  if (trimmed === 'false') return false;
-  return trimmed;
-}
-
-function parseInlineArray(raw) {
-  const inner = raw.slice(1, -1).trim();
-  if (!inner) return [];
-  const items = [];
-  let current = '';
-  let quote = null;
-  for (let i = 0; i < inner.length; i += 1) {
-    const ch = inner[i];
-    if (quote) {
-      if (ch === quote && inner[i - 1] !== '\\') quote = null;
-      current += ch;
-      continue;
-    }
-    if (ch === '"' || ch === "'") {
-      quote = ch;
-      current += ch;
-      continue;
-    }
-    if (ch === ',') {
-      items.push(String(unquoteYamlScalar(current)));
-      current = '';
-      continue;
-    }
-    current += ch;
-  }
-  if (current.trim()) {
-    items.push(String(unquoteYamlScalar(current)));
-  }
-  return items;
-}
-
-/**
- * Parse top-level YAML frontmatter keys, scalar values, and string lists.
- * Returns `{ present, data, error }`.
- */
+/** Read top-level scalars and lists without expanding YAML aliases. */
 export function parseFrontmatter(markdown) {
   const normalized = markdown.replaceAll('\r\n', '\n');
-  if (!normalized.startsWith('---\n')) {
-    return { present: false, data: {}, error: null };
+  const absent = { present: false, data: {}, error: null };
+  if (!normalized.startsWith('---\n')) return absent;
+  const fail = (error) => ({ present: true, data: {}, error });
+  const closing = /\n---(?:\n|$)/g;
+  closing.lastIndex = 3;
+  const end = closing.exec(normalized);
+  if (!end) return fail('Unterminated YAML frontmatter block.');
+
+  const document = parseDocument(normalized.slice(4, end.index), {
+    schema: 'failsafe',
+  });
+  if (document.errors.length) return fail(document.errors[0].message);
+  if (document.contents === null) return { ...absent, present: true };
+  if (!isMap(document.contents))
+    return fail('YAML frontmatter must be a mapping.');
+
+  const fields = [];
+  for (const { key, value } of document.contents.items) {
+    if (!isScalar(key)) return fail('YAML frontmatter keys must be scalars.');
+    const name = key.value;
+    const stringList = ['nxProjects', 'nxTargets', 'covers'].includes(name);
+    if (isSeq(value)) {
+      if (!stringList && !value.flow) continue;
+      if (!value.items.every(isScalar))
+        return fail(`YAML frontmatter list '${name}' must contain scalars.`);
+      fields.push([name, value.items.map((item) => item.value)]);
+    } else if (isScalar(value)) {
+      const text = value.value;
+      if (value.type === 'PLAIN' && text === '') {
+        if (stringList) fields.push([name, []]);
+      } else
+        fields.push([
+          name,
+          value.type === 'PLAIN' && (text === 'true' || text === 'false')
+            ? text === 'true'
+            : text,
+        ]);
+    } else if (stringList)
+      return fail(`YAML frontmatter list '${name}' must contain scalars.`);
   }
-  const endIndex = normalized.indexOf('\n---\n', 4);
-  const altEnd =
-    endIndex === -1 && normalized.endsWith('\n---')
-      ? normalized.length - 4
-      : endIndex;
-  if (altEnd === -1) {
-    return {
-      present: true,
-      data: {},
-      error: 'Unterminated YAML frontmatter block.',
-    };
-  }
-
-  const block = normalized.slice(4, altEnd);
-  const lines = block.split('\n');
-  const data = {};
-  let currentListKey = null;
-  let ignoreNestedIndent = null;
-
-  for (const rawLine of lines) {
-    const trimmed = rawLine.trim();
-    if (!trimmed || trimmed.startsWith('#')) continue;
-
-    const indent = rawLine.length - rawLine.trimStart().length;
-    if (ignoreNestedIndent !== null) {
-      if (indent > ignoreNestedIndent) continue;
-      ignoreNestedIndent = null;
-    }
-
-    if (currentListKey && indent > 0 && trimmed.startsWith('- ')) {
-      data[currentListKey].push(String(unquoteYamlScalar(trimmed.slice(2))));
-      continue;
-    }
-    currentListKey = null;
-
-    if (indent > 0) continue;
-
-    const colonIdx = rawLine.indexOf(':');
-    if (colonIdx <= 0) {
-      return {
-        present: true,
-        data: {},
-        error: `Malformed YAML frontmatter line: "${trimmed}".`,
-      };
-    }
-
-    const key = rawLine.slice(0, colonIdx).trim();
-    const rest = stripInlineComment(rawLine.slice(colonIdx + 1)).trim();
-
-    if (rest === '') {
-      if (key === 'nxProjects' || key === 'nxTargets' || key === 'covers') {
-        data[key] = [];
-        currentListKey = key;
-      } else {
-        ignoreNestedIndent = 0;
-      }
-      continue;
-    }
-
-    if (rest.startsWith('[') && rest.endsWith(']')) {
-      data[key] = parseInlineArray(rest);
-      continue;
-    }
-
-    data[key] = unquoteYamlScalar(rest);
-  }
-
-  return { present: true, data, error: null };
+  return { present: true, data: Object.fromEntries(fields), error: null };
 }
 
-function stripJsComments(source) {
-  let out = '';
-  let mode = 'code';
-  let quote = '';
-  for (let i = 0; i < source.length; i += 1) {
-    const ch = source[i];
-    const next = source[i + 1];
-    if (mode === 'line-comment') {
-      if (ch === '\n') {
-        mode = 'code';
-        out += ch;
-      }
-      continue;
-    }
-    if (mode === 'block-comment') {
-      if (ch === '*' && next === '/') {
-        mode = 'code';
-        i += 1;
-      }
-      continue;
-    }
-    if (mode === 'string') {
-      out += ch;
-      if (ch === '\\' && next !== undefined) {
-        out += next;
-        i += 1;
-      } else if (ch === quote) {
-        mode = 'code';
-      }
-      continue;
-    }
-    if (ch === '/' && next === '/') {
-      mode = 'line-comment';
-      i += 1;
-      continue;
-    }
-    if (ch === '/' && next === '*') {
-      mode = 'block-comment';
-      i += 1;
-      continue;
-    }
-    if (ch === "'" || ch === '"' || ch === '`') {
-      mode = 'string';
-      quote = ch;
-    }
-    out += ch;
-  }
-  return out;
-}
-
-function extractBalancedBlock(source, openIndex, openChar, closeChar) {
-  let depth = 0;
-  let quote = null;
-  for (let i = openIndex; i < source.length; i += 1) {
-    const ch = source[i];
-    if (quote) {
-      if (ch === '\\') {
-        i += 1;
-        continue;
-      }
-      if (ch === quote) quote = null;
-      continue;
-    }
-    if (ch === "'" || ch === '"' || ch === '`') {
-      quote = ch;
-      continue;
-    }
-    if (ch === openChar) depth += 1;
-    if (ch === closeChar) {
-      depth -= 1;
-      if (depth === 0) return source.slice(openIndex, i + 1);
-    }
-  }
-  return null;
-}
-
-/**
- * Extract `root` and `en` sidebar links from `apps/docs/.vitepress/config.mts`.
- * Returns `{ root: string[], en: string[] }`.
- */
+/** Extract static sidebar links without executing the VitePress configuration. */
 export function extractVitePressSidebarLinks(configSource) {
-  const clean = stripJsComments(configSource);
-
-  const extractLocaleSidebar = (localesBlock, localeKey) => {
-    const locRegex = new RegExp(`\\b${localeKey}\\s*:\\s*\\{`);
-    const locMatch = locRegex.exec(localesBlock);
-    if (!locMatch) return [];
-    const locBlock = extractBalancedBlock(
-      localesBlock,
-      locMatch.index + locMatch[0].length - 1,
-      '{',
-      '}',
-    );
-    if (!locBlock) return [];
-    const sidebarMatch = /\bsidebar\s*:\s*\[/.exec(locBlock);
-    if (!sidebarMatch) return [];
-    const sidebarBlock = extractBalancedBlock(
-      locBlock,
-      sidebarMatch.index + sidebarMatch[0].length - 1,
-      '[',
-      ']',
-    );
-    if (!sidebarBlock) return [];
+  const source = ts.createSourceFile(
+    'config.mts',
+    configSource,
+    ts.ScriptTarget.Latest,
+  );
+  const property = (node, name) =>
+    ts.isPropertyAssignment(node) && node.name.text === name
+      ? node.initializer
+      : undefined;
+  const find = (node, visit) =>
+    visit(node) ?? node.forEachChild((child) => find(child, visit));
+  const sidebarLinks = (locales, key) => {
+    const locale = locales.properties
+      .map((node) => property(node, key))
+      .find(Boolean);
+    if (!locale) return [];
+    const sidebar = find(locale, (node) => {
+      const value = property(node, 'sidebar');
+      return value && ts.isArrayLiteralExpression(value) ? value : undefined;
+    });
     const links = [];
-    const linkRegex = /\blink\s*:\s*(['"])([^'"]+)\1/g;
-    for (const match of sidebarBlock.matchAll(linkRegex)) {
-      links.push(match[2]);
-    }
+    if (sidebar)
+      find(sidebar, (node) => {
+        const value = property(node, 'link');
+        if (value && ts.isStringLiteral(value) && value.text)
+          links.push(value.text);
+      });
     return links;
   };
-
-  for (const localesMatch of clean.matchAll(/\blocales\s*:\s*\{/g)) {
-    const localesBlock = extractBalancedBlock(
-      clean,
-      localesMatch.index + localesMatch[0].length - 1,
-      '{',
-      '}',
-    );
-    if (!localesBlock) continue;
-    const root = extractLocaleSidebar(localesBlock, 'root');
-    const en = extractLocaleSidebar(localesBlock, 'en');
-    if (root.length > 0 || en.length > 0) {
-      return { root, en };
-    }
-  }
-
-  return { root: [], en: [] };
+  return (
+    find(source, (node) => {
+      const locales = property(node, 'locales');
+      if (!locales || !ts.isObjectLiteralExpression(locales)) return;
+      const root = sidebarLinks(locales, 'root');
+      const en = sidebarLinks(locales, 'en');
+      if (root.length || en.length) return { root, en };
+    }) ?? { root: [], en: [] }
+  );
 }
 
 /** Convert a VitePress route link such as `/architecture/` into a doc-relative `.md` path. */
