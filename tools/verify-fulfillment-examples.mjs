@@ -1,5 +1,5 @@
 import { execFile } from 'node:child_process';
-import { readFile } from 'node:fs/promises';
+import { readFile, stat } from 'node:fs/promises';
 import { join, posix } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs, promisify } from 'node:util';
@@ -25,6 +25,15 @@ const run = (...args) =>
     cwd,
     maxBuffer: 8 * 1024 * 1024,
   });
+
+async function statIfPresent(path) {
+  try {
+    return await stat(join(cwd, path));
+  } catch (error) {
+    if (error.code !== 'ENOENT') throw error;
+    return undefined;
+  }
+}
 
 async function readmeStoryArgs(root, workspaceArgs, checkArgs, exportArgs) {
   const readme = await readFile(join(cwd, root, 'README.md'), 'utf8');
@@ -77,17 +86,30 @@ async function verifyWorkspace(example) {
     );
   const sync = await run(...exportArgs);
   let output = `${check.stdout}${check.stderr}${sync.stdout}${sync.stderr}`;
-  if (['multi-channel-retail', 'column-subscription'].includes(example)) {
-    for (const args of [
-      ['tools/examples/check-domain-stubs.mjs', example],
-      [`${root}/reference-server/server.spec.mjs`],
-    ]) {
-      const result = await execute(process.execPath, args, {
-        cwd,
-        maxBuffer: 16 * 1024 * 1024,
-      });
-      output += result.stdout + result.stderr;
-    }
+  const acceptanceManifest = JSON.parse(
+    await readFile(
+      join(cwd, root, '.evidence/acceptance/index/manifest.json'),
+      'utf8',
+    ),
+  );
+  const checks = [];
+  if (
+    acceptanceManifest.domainResources?.routes?.length > 0 ||
+    (
+      await statIfPresent(`${root}/.evidence/model/domain-stories`)
+    )?.isDirectory()
+  ) {
+    checks.push(['tools/examples/check-domain-stubs.mjs', example]);
+  }
+  const referenceSpec = `${root}/reference-server/server.spec.mjs`;
+  if ((await statIfPresent(referenceSpec))?.isFile())
+    checks.push([referenceSpec]);
+  for (const args of checks) {
+    const result = await execute(process.execPath, args, {
+      cwd,
+      maxBuffer: 16 * 1024 * 1024,
+    });
+    output += result.stdout + result.stderr;
   }
   return output;
 }
