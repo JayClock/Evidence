@@ -113,19 +113,26 @@ export const createAcpEventProjector = (
           const tool = {
             ...previous,
             ...update,
-            name: update.name ?? previous?.name,
-            title: update.title ?? previous?.title,
+            // A title can identify the tool when the provider omits its name.
+            // Later titles often describe progress on the same call.
+            name:
+              previous?.name ?? (update.name?.trim() ? update.name : undefined),
+            title:
+              previous?.title ??
+              (update.title?.trim() ? update.title : undefined),
             status: update.status ?? previous?.status,
+            rawInput: update.rawInput ?? previous?.rawInput,
           };
           tools.set(toolCallId, tool);
           const toolName = tool.name ?? tool.title ?? '工具';
+          const part = {
+            type: 'tool-call',
+            toolCallId,
+            toolName,
+            input: tool.rawInput,
+          } as const;
           if (!previous) {
-            parts.push({
-              type: 'tool-call',
-              toolCallId,
-              toolName,
-              input: tool.rawInput,
-            });
+            parts.push(part);
             snapshot(false);
           }
           if (
@@ -133,6 +140,13 @@ export const createAcpEventProjector = (
             tool.rawInput !== previous.rawInput ||
             toolName !== (previous.name ?? previous.title)
           ) {
+            if (previous) {
+              const index = parts.findIndex(
+                (entry) =>
+                  entry.type === 'tool-call' && entry.toolCallId === toolCallId,
+              );
+              if (index !== -1) parts[index] = part;
+            }
             publish({
               type: 'tool-call-started',
               toolCallId,

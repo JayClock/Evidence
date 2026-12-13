@@ -1,0 +1,246 @@
+import {
+  MODEL_OPERATOR_NAMES,
+  modelOperatorLabel,
+  type ModelOperatorName,
+} from '@evidence/model-session';
+import { isRecord } from '@evidence/schema';
+
+export type ToolCategory = 'read' | 'write' | 'check' | 'delivery';
+type Args = Readonly<Record<string, unknown>>;
+type ToolNarrative = {
+  category: ToolCategory;
+  title: string;
+  running: string;
+  done: string;
+  summarize?: (args: Args, result: unknown) => string | undefined;
+};
+
+function field(value: unknown, key: string): unknown {
+  return isRecord(value) ? value[key] : undefined;
+}
+
+function text(value: unknown): string | undefined {
+  return typeof value === 'string' && value.trim() ? value.trim() : undefined;
+}
+
+function focusSummary(args: Args, result: unknown): string | undefined {
+  if (args.storyReviewFocus || field(result, 'storyReviewFocus'))
+    return '故事审阅批注';
+  if (args.gapSlotFocus || field(result, 'gapSlotFocus'))
+    return '单据缺口上下文';
+  const selection = field(result, 'selection');
+  if (args.edgeRef || field(selection, 'kind') === 'relationship')
+    return '选中关系';
+  const nodes = args.nodeRefs ?? field(selection, 'nodeIds');
+  return Array.isArray(nodes) && nodes.length
+    ? `选中的 ${nodes.length} 个业务对象`
+    : undefined;
+}
+
+function matchSummary(_args: Args, result: unknown): string | undefined {
+  const matches = field(result, 'matches');
+  if (!Array.isArray(matches)) return undefined;
+  return matches.length ? `命中 ${matches.length} 个范式` : '未命中标准范式';
+}
+
+function searchSummary(_args: Args, result: unknown): string | undefined {
+  const total = field(result, 'total');
+  const items = field(result, 'items');
+  if (typeof total === 'number') return `命中 ${total} 项`;
+  const matches = Array.isArray(result) ? result : items;
+  return Array.isArray(matches) ? `命中 ${matches.length} 项` : undefined;
+}
+
+function storyTitle(value: unknown) {
+  return (
+    text(field(field(value, 'story'), 'title')) ??
+    text(field(field(value, 'journey'), 'title'))
+  );
+}
+
+function storySummary(_args: Args, result: unknown): string | undefined {
+  const title = storyTitle(result);
+  return title ? `《${title}》` : undefined;
+}
+
+function stageGateSummary(_args: Args, result: unknown): string | undefined {
+  const passed = field(result, 'passed');
+  if (typeof passed !== 'boolean') return undefined;
+  return passed ? '通过' : '暂未通过';
+}
+
+const read = (
+  title: string,
+  running: string,
+  done = '已读取',
+  summarize?: ToolNarrative['summarize'],
+): ToolNarrative => ({ category: 'read', title, running, done, summarize });
+
+const delivery = (
+  title: string,
+  running: string,
+  done: string,
+  summarize?: ToolNarrative['summarize'],
+): ToolNarrative => ({ category: 'delivery', title, running, done, summarize });
+
+const narratives = {
+  get_app_state: read('核对工作区状态', '正在核对工作区状态…', '已就绪'),
+  get_canvas_focus_context: read(
+    '查阅画布上下文',
+    '正在了解当前选区与上下文…',
+    '已读取',
+    focusSummary,
+  ),
+  get_domain_model: read('通读业务模型', '正在通读当前业务模型…'),
+  get_model_history: read('回看建模变更记录', '正在回看本轮建模记录…'),
+  get_canvas_screenshot: read(
+    '查看画布布局',
+    '正在查看当前画布排版…',
+    '已截取视图',
+  ),
+  match_business_archetype: read(
+    '匹配业务范式',
+    '正在匹配相似业务范式…',
+    '已匹配',
+    matchSummary,
+  ),
+  inspect_context_map: read('梳理业务上下文关系', '正在梳理业务上下文地图…'),
+  inspect_fulfillment_request: read(
+    '核对履约与违约约定',
+    '正在核对履约请求与处置约定…',
+    '已读取',
+    (_args, result) => text(field(result, 'label')),
+  ),
+  search_model_entities: read(
+    '检索业务概念',
+    '正在检索相关业务概念…',
+    '已查询',
+    searchSummary,
+  ),
+  get_aggregate_tree: read('查看领域聚合结构', '正在查看领域聚合结构…'),
+  list_domain_stories: read(
+    '查阅领域生命周期',
+    '正在查阅领域生命周期…',
+    '已查阅',
+  ),
+  inspect_story: read(
+    '查阅领域故事',
+    '正在查阅领域故事…',
+    '已读取',
+    storySummary,
+  ),
+  evaluate_rule_or_scenario: {
+    category: 'check',
+    title: '推演业务场景',
+    running: '正在推演业务场景与规则…',
+    done: '推演完成',
+    summarize: (args) => (args.mode === 'rule' ? '规则试算' : undefined),
+  },
+  scan_model_health: {
+    category: 'check',
+    title: '业务口径体检',
+    running: '正在排查权责与口径缺口…',
+    done: '未发现缺口',
+  },
+  run_sensors: {
+    category: 'check',
+    title: '业务一致性检查',
+    running: '正在检查业务口径与一致性…',
+    done: '通过',
+  },
+  get_api_diff: delivery('比对接口契约增量', '正在比对接口契约变化…', '已比对'),
+  get_api_topology: delivery(
+    '梳理接口交付拓扑',
+    '正在梳理接口交付拓扑…',
+    '已读取',
+  ),
+  get_api_network_next_hops: delivery(
+    '查询角色业务入口',
+    '正在查询角色业务入口…',
+    '已查询',
+  ),
+  preview_openapi_contract: delivery(
+    '预览 OpenAPI 契约',
+    '正在生成 OpenAPI 契约预览…',
+    '已生成',
+  ),
+  run_stage_gate: delivery(
+    '核验接口交付门禁',
+    '正在核验接口交付条件…',
+    '已核验',
+    stageGateSummary,
+  ),
+} satisfies Record<string, ToolNarrative>;
+
+const mutationLabels: Partial<Record<ModelOperatorName, string>> = {
+  create_entities: '补充业务概念',
+  update_entity: '调整业务概念',
+  rename_entity: '统一业务术语',
+  delete_entities: '移除业务概念',
+  set_context_roots: '指定核心根单据',
+  update_relationship_cardinality: '调整单据数量关系',
+  batch_add_evidence_stubs: '铺设业务凭证',
+  harden_subgraph_to_l2: '同步工程契约',
+};
+
+const writeNarratives = MODEL_OPERATOR_NAMES.map(
+  (id): [string, ToolNarrative] => {
+    const title = mutationLabels[id] ?? modelOperatorLabel(id);
+    return [
+      id,
+      { category: 'write', title, running: `正在${title}…`, done: '已完成' },
+    ];
+  },
+);
+const toolNarratives = new Map<string, ToolNarrative>([
+  ...Object.entries(narratives),
+  ...writeNarratives,
+]);
+const knownToolTokens = [...toolNarratives.keys()]
+  .sort((left, right) => right.length - left.length)
+  .map(
+    (id) =>
+      [id, new RegExp(`(?:^|[^a-zA-Z0-9_])${id}(?:$|[^a-zA-Z0-9_])`)] as const,
+  );
+
+export function isEvidenceToolName(name: string) {
+  return toolNarratives.has(name);
+}
+
+export function normalizeEvidenceToolName(rawName: string): string {
+  const trimmed = rawName.trim();
+  if (isEvidenceToolName(trimmed)) return trimmed;
+  const name = trimmed
+    .replace(/^(?:(?:Tool\s*[:：]|Call\b\s*[:：]?)\s*)+/i, '')
+    .replace(/^(?:mcp__evidence[-_]mcp__|evidence[-_]mcp[/:：])\s*/i, '')
+    .trim();
+  if (isEvidenceToolName(name)) return name;
+  return knownToolTokens.find(([, token]) => token.test(name))?.[0] ?? name;
+}
+
+const externalNarrative = read('处理业务请求', '正在处理业务请求…', '已完成');
+
+export function evidenceToolNarrative(toolName: string): ToolNarrative {
+  return toolNarratives.get(toolName) ?? externalNarrative;
+}
+
+export function mutationTitle(
+  title: string,
+  args: Args,
+  result: unknown,
+  changes: readonly Args[],
+): string {
+  const story = storyTitle(args) ?? storyTitle(result);
+  if (story) return `${title}《${story}》`;
+  const target =
+    text(args.title) ??
+    text(args.contractLabel) ??
+    text(args.label) ??
+    text(field(result, 'title')) ??
+    text(field(result, 'contractLabel')) ??
+    text(field(result, 'label')) ??
+    (changes.length === 1 && changes[0].change === 'modified'
+      ? text(changes[0].label)
+      : undefined);
+  return target ? `${title}「${target}」` : title;
+}

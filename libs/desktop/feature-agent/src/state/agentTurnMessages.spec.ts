@@ -11,6 +11,69 @@ const tool = (toolCallId: string) =>
   }) as const;
 
 describe('AgentTurnMessages', () => {
+  it.each([
+    'mcp__evidence-mcp__inspect_story',
+    'mcp__evidence_mcp__inspect_story',
+    'evidence-mcp/inspect_story',
+    'evidence-mcp: inspect_story',
+    'Call evidence_mcp：inspect_story',
+    'Tool: evidence-mcp/inspect_story (args)',
+  ])('normalizes %s across assistant snapshots and tool events', (toolName) => {
+    const turn = new AgentTurnMessages();
+    const identity = {
+      toolName: 'inspect_story',
+      artifact: { rawToolName: toolName },
+    };
+    turn.receive({
+      type: 'assistant-message',
+      done: false,
+      parts: [{ ...tool('a'), toolName }],
+    });
+    expect(turn.content()).toEqual([expect.objectContaining(identity)]);
+    turn.receive({
+      type: 'tool-call-started',
+      toolCallId: 'a',
+      toolName,
+      input: { storyId: 'payment' },
+    });
+    expect(turn.content()).toEqual([
+      expect.objectContaining({
+        ...identity,
+        argsText: '{"storyId":"payment"}',
+      }),
+    ]);
+    turn.receive({
+      type: 'tool-call-completed',
+      toolCallId: 'a',
+      toolName: '已读取',
+      output: '完成',
+      isError: false,
+    });
+    expect(turn.content()).toEqual([
+      expect.objectContaining({ ...identity, result: '完成' }),
+    ]);
+  });
+
+  it('normalizes standalone completion events without matching substrings of other tool names', () => {
+    const turn = new AgentTurnMessages();
+    for (const toolName of [
+      'Tool: evidence-mcp/get_model_history (args)',
+      'Tool: evidence-mcp/get_model_history_extra',
+    ]) {
+      turn.receive({
+        type: 'tool-call-completed',
+        toolCallId: toolName,
+        toolName,
+        output: null,
+        isError: false,
+      });
+    }
+    expect(turn.content()).toMatchObject([
+      { toolName: 'get_model_history' },
+      { toolName: 'get_model_history_extra' },
+    ]);
+  });
+
   it('replaces provisional parts and joins parallel tool results by call ID', () => {
     const turn = new AgentTurnMessages();
     turn.receive({

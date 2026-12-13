@@ -256,3 +256,46 @@ it('projects sparse tool notifications without losing earlier call metadata', ()
     ]),
   );
 });
+
+it('keeps a title-only tool identity when ACP updates its progress title', () => {
+  const publish = vi.fn();
+  const projector = createAcpEventProjector(publish);
+  const title = 'Tool: evidence-mcp/get_canvas_focus_context (selection)';
+  projector.update({
+    sessionId: 'test',
+    update: {
+      sessionUpdate: 'tool_call',
+      toolCallId: 'focus',
+      title,
+      rawInput: {},
+    },
+  });
+  projector.update({
+    sessionId: 'test',
+    update: {
+      sessionUpdate: 'tool_call_update',
+      toolCallId: 'focus',
+      title: 'Finished reading the canvas',
+      name: '',
+      status: 'completed',
+      rawOutput: { selection: { kind: 'none' } },
+    },
+  });
+  projector.finish(false);
+  const events = publish.mock.calls.flat();
+  expect(events.filter(({ type }) => type === 'tool-call-started')).toEqual([
+    {
+      type: 'tool-call-started',
+      toolCallId: 'focus',
+      toolName: title,
+      input: {},
+    },
+  ]);
+  expect(events).toContainEqual({
+    type: 'tool-call-completed',
+    toolCallId: 'focus',
+    toolName: title,
+    output: { selection: { kind: 'none' } },
+    isError: false,
+  });
+});

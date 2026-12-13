@@ -1,11 +1,35 @@
 import type { ThreadMessageLike } from '@evidence/desktop-ui-chat';
 import type { AgentStreamEvent } from '@evidence/desktop-contracts/agentIpc';
+import {
+  isEvidenceToolName,
+  normalizeEvidenceToolName,
+} from '../components/agent/toolNarratives';
 
 type Part = Exclude<ThreadMessageLike['content'], string>[number];
 type ToolPart = Extract<Part, { type: 'tool-call' }> & { toolCallId: string };
 
-const evidenceToolName = (name: string) =>
-  name.replace(/^(?:mcp__evidence-mcp__|evidence-mcp\/)/, '');
+const toolIdentity = (rawToolName: string) => {
+  const toolName = normalizeEvidenceToolName(rawToolName);
+  return {
+    toolName,
+    artifact: rawToolName !== toolName ? { rawToolName } : undefined,
+  };
+};
+
+function mergeToolPart(
+  previous: ToolPart | undefined,
+  next: ToolPart,
+): ToolPart {
+  if (!previous) return next;
+  const preserveIdentity =
+    (isEvidenceToolName(previous.toolName) &&
+      !isEvidenceToolName(next.toolName)) ||
+    (previous.toolName === next.toolName &&
+      previous.artifact !== undefined &&
+      next.artifact === undefined);
+  const { toolName, artifact } = preserveIdentity ? previous : next;
+  return { ...previous, ...next, toolName, artifact };
+}
 
 /** Overlay execution results on the assembled assistant message. */
 export class AgentTurnMessages {
@@ -22,7 +46,7 @@ export class AgentTurnMessages {
           part.type === 'tool-call'
             ? {
                 type: 'tool-call',
-                toolName: evidenceToolName(part.toolName),
+                ...toolIdentity(part.toolName),
                 toolCallId: part.toolCallId,
                 argsText: JSON.stringify(part.input ?? {}),
               }
@@ -38,25 +62,28 @@ export class AgentTurnMessages {
         break;
       }
       case 'tool-call-started':
-        this.tools.set(event.toolCallId, {
-          type: 'tool-call',
-          toolCallId: event.toolCallId,
-          toolName: evidenceToolName(event.toolName),
-          argsText: JSON.stringify(event.input ?? {}),
-        });
+        this.tools.set(
+          event.toolCallId,
+          mergeToolPart(this.tools.get(event.toolCallId), {
+            type: 'tool-call',
+            toolCallId: event.toolCallId,
+            ...toolIdentity(event.toolName),
+            argsText: JSON.stringify(event.input ?? {}),
+          }),
+        );
         break;
-      case 'tool-call-completed': {
-        const tool = this.tools.get(event.toolCallId);
-        this.tools.set(event.toolCallId, {
-          ...tool,
-          type: 'tool-call',
-          toolCallId: event.toolCallId,
-          toolName: evidenceToolName(event.toolName),
-          result: event.output ?? null,
-          isError: event.isError,
-        });
+      case 'tool-call-completed':
+        this.tools.set(
+          event.toolCallId,
+          mergeToolPart(this.tools.get(event.toolCallId), {
+            type: 'tool-call',
+            toolCallId: event.toolCallId,
+            ...toolIdentity(event.toolName),
+            result: event.output ?? null,
+            isError: event.isError,
+          }),
+        );
         break;
-      }
       case 'agent-error':
         this.partial = [];
         this.failure = event.message;
@@ -72,7 +99,10 @@ export class AgentTurnMessages {
     const parts = [...this.finished, ...this.partial].map((part) => {
       if (part.type !== 'tool-call' || !part.toolCallId) return part;
       seen.add(part.toolCallId);
-      return { ...part, ...this.tools.get(part.toolCallId) };
+      const tool = this.tools.get(part.toolCallId);
+      return tool
+        ? mergeToolPart({ ...part, toolCallId: part.toolCallId }, tool)
+        : part;
     });
     // Extensions may report execution without a matching assistant tool part.
     for (const [id, tool] of this.tools) if (!seen.has(id)) parts.push(tool);
