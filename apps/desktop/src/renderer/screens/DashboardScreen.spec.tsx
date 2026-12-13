@@ -290,9 +290,15 @@ it('opens a dropped project directory and surfaces invalid workspaces without op
   api.system.getPathForFile = () => '/local/project';
   render(<DashboardScreen />);
   await screen.findByRole('textbox', { name: '业务原文' });
-  fireEvent.drop(window, {
-    dataTransfer: fileTransfer(new File([], 'project'), true),
-  });
+  const dropProject = async () => {
+    const dataTransfer = fileTransfer(new File([], 'project'), true);
+    await waitFor(() => {
+      fireEvent.dragOver(window, { dataTransfer });
+      expect(dataTransfer.dropEffect).toBe('copy');
+    });
+    fireEvent.drop(window, { dataTransfer });
+  };
+  await dropProject();
   expect(await screen.findByRole('alert')).toHaveTextContent(
     '找不到 .evidence/model/model.json',
   );
@@ -305,9 +311,7 @@ it('opens a dropped project directory and surfaces invalid workspaces without op
     document: createEmptyDomainModel(),
     issues: [],
   });
-  fireEvent.drop(window, {
-    dataTransfer: fileTransfer(new File([], 'project'), true),
-  });
+  await dropProject();
   await waitFor(() =>
     expect(api.calls.openEditorWindow).toEqual(['/local/project']),
   );

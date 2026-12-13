@@ -13,6 +13,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { initializeWorkspace, readModelDirectory } from '@evidence/model-io';
+import { readAcceptanceSuite, suiteManifest } from '@evidence/acceptance';
 import { afterEach, beforeEach, expect, it } from 'vitest';
 
 const repo = fileURLToPath(new URL('../../../', import.meta.url));
@@ -190,13 +191,27 @@ it('selects baseline and incremental flows and records pending and unchanged DoD
     delete story.tags;
     writeFileSync(storyPath, JSON.stringify(story));
     await exported();
-    const unchanged = await run('--baseline-workspace', root, '--gate', 'dod');
-    expect(unchanged.code, unchanged.stderr).toBe(0);
-    expect(JSON.parse(unchanged.stdout).suites[0]).toMatchObject({
-      selectedFlowCount: 0,
-      steps: [],
-      emptyReason: expect.stringContaining('No incremental flows'),
-    });
+    const directory = path.join(root, '.evidence/acceptance');
+    const manifest = path.join(directory, suiteManifest);
+    const legacy = { projection: await readAcceptanceSuite(directory) };
+    for (const contents of [
+      readFileSync(manifest, 'utf8'),
+      JSON.stringify(legacy),
+    ]) {
+      writeFileSync(manifest, contents);
+      const unchanged = await run(
+        '--baseline-workspace',
+        root,
+        '--gate',
+        'dod',
+      );
+      expect(unchanged.code, unchanged.stderr).toBe(0);
+      expect(JSON.parse(unchanged.stdout).suites[0]).toMatchObject({
+        selectedFlowCount: 0,
+        steps: [],
+        emptyReason: expect.stringContaining('No incremental flows'),
+      });
+    }
   } finally {
     server.closeAllConnections();
     await new Promise<void>((resolve) => server.close(() => resolve()));

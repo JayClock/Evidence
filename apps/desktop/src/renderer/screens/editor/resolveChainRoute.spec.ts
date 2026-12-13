@@ -63,15 +63,20 @@ describe('resolveChainRoute', () => {
     });
   });
 
-  it('uses the candidate’s export selection when the route falls back by entity', () => {
-    const selected = candidateRoute(candidate, false, true);
-    expect(
-      resolveChainRoute({
-        analysis: { reviewRoutes: [], candidateRoutes: [selected] },
-        targetEntityId,
-      }),
-    ).toMatchObject({ route: selected, selectedForExport: true });
-  });
+  it.each([false, true])(
+    'uses the entity candidate’s export selection (%s) for reads and writes',
+    (selectedForExport) => {
+      for (const fallback of [read, write]) {
+        const route = candidateRoute(fallback, false, selectedForExport);
+        expect(
+          resolveChainRoute({
+            analysis: { reviewRoutes: [], candidateRoutes: [route] },
+            targetEntityId,
+          }),
+        ).toMatchObject({ route, selectedForExport });
+      }
+    },
+  );
 
   it('prefers a reviewed write, then a reviewed read, then an entity candidate in structural walkthroughs', () => {
     for (const [reviewRoutes, route] of [

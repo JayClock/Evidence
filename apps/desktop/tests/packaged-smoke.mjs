@@ -233,6 +233,7 @@ async function run() {
   const readJson = async (file) => JSON.parse(await readFile(file, 'utf8'));
   const chainDocument = {
     manifest: await readJson(path.join(fixture, 'model.json')),
+    journeys: [],
   };
   for (const section of ['entities', 'relationships', 'rules', 'stories']) {
     const dir = path.join(fixture, section);
@@ -243,39 +244,51 @@ async function run() {
         .map((name) => readJson(path.join(dir, name))),
     );
   }
-  const receipt = await editor.evaluate(
-    async (input) => {
+  const chainResults = await editor.evaluate(
+    async ({ document, rootPath, instanceIds }) => {
       const chain = window.evidenceAPI.chainDebug;
       if ('exportSuite' in chain)
         throw new Error('Manual chain export is still exposed');
-      const id = crypto.randomUUID();
-      try {
-        const snapshot = await chain.startSession({
-          ...input,
-          id,
-          target: { mode: 'stub' },
-        });
-        const entry = snapshot.steps.find(({ url }) => url);
-        if (!entry) throw new Error('No runnable chain entry');
-        return (await chain.invoke({ id, stepRef: entry.ref })).receipt;
-      } finally {
-        await chain.stopSession(id);
+      const results = [];
+      for (const instanceId of instanceIds) {
+        const model = structuredClone(document);
+        const story = model.stories[0];
+        story.steps[0].values.id = instanceId;
+        const id = crypto.randomUUID();
+        try {
+          const snapshot = await chain.startSession({
+            document: model,
+            flowId: story.id,
+            id,
+            rootPath,
+            target: { mode: 'stub' },
+          });
+          const entry = snapshot.steps.find(({ url }) => url);
+          if (!entry) throw new Error('No runnable chain entry');
+          const { receipt } = await chain.invoke({ id, stepRef: entry.ref });
+          results.push({ instanceId, receipt });
+        } finally {
+          await chain.stopSession(id);
+        }
       }
+      return results;
     },
     {
       rootPath: workspace,
       document: chainDocument,
-      flowId: chainDocument.stories[0].id,
+      instanceIds: ['agreement-001', 'agreement-2', 'contract-003'],
     },
   );
-  assert.deepEqual(receipt.driftIssues ?? [], []);
-  assert(
-    receipt.passed &&
+  for (const { instanceId, receipt } of chainResults) {
+    assert.deepEqual(receipt.driftIssues ?? [], []);
+    assert(receipt.passed, JSON.stringify(receipt));
+    assert(
       receipt.assertions.some(
         ({ path, passed }) => path === 'schema' && passed,
       ),
-    JSON.stringify(receipt),
-  );
+    );
+    assert.equal(receipt.body.id, instanceId);
+  }
   console.log('Packaged HATEOAS response validation passed');
 
   const config = JSON.parse(

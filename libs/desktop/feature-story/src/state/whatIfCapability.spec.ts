@@ -34,87 +34,102 @@ describe('What-If capability', () => {
     });
   });
 
-  it('returns from a confirmation or its supporting proof to the causal request instance', () => {
-    const model = createDesktopFixture();
-    const [contract, request, confirmation] = steps;
-    const receipt = {
-      type: 'entity',
-      category: 'evidence',
-      kind: 'other_evidence',
-      id: '3a2ccaef-70d9-5956-a018-34b3cf78a9ff',
-      key: 'evidence.receipt',
-      name: 'Delivery Receipt',
-      label: '签收回执',
-    } as const;
-    model.entities.push(receipt);
-    model.relationships.push({
-      type: 'relationship',
-      kind: 'references',
-      id: 'relation.receipt',
-      label: '签收依据',
-      sourceRef: receipt.id,
-      targetRef: confirmation!.entityId,
-    });
-    const graph = createDomainGraph(model);
-    const later = {
-      ...request!,
-      sequence: 4,
-      stepId: 'again',
-      ref: 'procurement#again',
-    };
-    const proof = {
-      ...confirmation!,
-      entityId: receipt.id,
-      entityKind: receipt.kind,
-      entityLabel: receipt.label,
-      sequence: 5,
-      stepId: 'receipt',
-      ref: 'procurement#receipt',
-      basedOn: ['procurement#step-3'],
-    };
-    const flow = { ...baseFlow, steps: [...steps, later, proof] };
-    const target = { sequence: 2, entityLabel: '交付请求', hasTriggers: true };
-    for (const current of [confirmation!, proof])
-      expect(evaluateWhatIfCapability(graph, flow, current)).toEqual({
+  it.each([1, 4, 16])(
+    'returns to the causal request across %i later requests',
+    (count) => {
+      const model = createDesktopFixture();
+      const [contract, request, confirmation] = steps;
+      const receipt = {
+        type: 'entity',
+        category: 'evidence',
+        kind: 'other_evidence',
+        id: '3a2ccaef-70d9-5956-a018-34b3cf78a9ff',
+        key: 'evidence.receipt',
+        name: 'Delivery Receipt',
+        label: '签收回执',
+      } as const;
+      model.entities.push(receipt);
+      model.relationships.push({
+        type: 'relationship',
+        kind: 'references',
+        id: 'relation.receipt',
+        label: '签收依据',
+        sourceRef: receipt.id,
+        targetRef: confirmation!.entityId,
+      });
+      const graph = createDomainGraph(model);
+      const repeats = Array.from({ length: count }, (_, index) => ({
+        ...request!,
+        sequence: 4 + index,
+        stepId: `again-${index}`,
+        ref: `procurement#again-${index}`,
+      }));
+      const later = repeats.at(-1)!;
+      const proof = {
+        ...confirmation!,
+        entityId: receipt.id,
+        entityKind: receipt.kind,
+        entityLabel: receipt.label,
+        sequence: later.sequence + 1,
+        stepId: 'receipt',
+        ref: 'procurement#receipt',
+        basedOn: ['procurement#step-3'],
+      };
+      const flow = { ...baseFlow, steps: [...steps, ...repeats, proof] };
+      const target = {
+        sequence: 2,
+        entityLabel: '交付请求',
+        hasTriggers: true,
+      };
+      for (const current of [confirmation!, proof])
+        expect(evaluateWhatIfCapability(graph, flow, current)).toEqual({
+          status: 'not_applicable',
+          target,
+        });
+
+      // The local repeat shares the inherited request's step ID, but only the parent story is cited.
+      const inherited = {
+        ...request!,
+        storyId: 'parent',
+        origin: 'fork_prefix' as const,
+        ref: 'parent#step-2',
+      };
+      const local = {
+        ...later,
+        stepId: inherited.stepId,
+        ref: 'procurement#step-2',
+      };
+      const inheritedConfirmation = {
+        ...confirmation!,
+        basedOn: ['parent#step-2'],
+      };
+      const branch = {
+        ...baseFlow,
+        steps: [
+          contract!,
+          inherited,
+          inheritedConfirmation,
+          ...repeats.slice(0, -1),
+          local,
+          proof,
+        ],
+      };
+      expect(evaluateWhatIfCapability(graph, branch, proof)).toEqual({
         status: 'not_applicable',
         target,
       });
-
-    // The local repeat shares the inherited request's step ID, but only the parent story is cited.
-    const inherited = {
-      ...request!,
-      storyId: 'parent',
-      origin: 'fork_prefix' as const,
-      ref: 'parent#step-2',
-    };
-    const local = {
-      ...later,
-      stepId: inherited.stepId,
-      ref: 'procurement#step-2',
-    };
-    const inheritedConfirmation = {
-      ...confirmation!,
-      basedOn: ['parent#step-2'],
-    };
-    const branch = {
-      ...baseFlow,
-      steps: [contract!, inherited, inheritedConfirmation, local, proof],
-    };
-    expect(evaluateWhatIfCapability(graph, branch, proof)).toEqual({
-      status: 'not_applicable',
-      target,
-    });
-    const both = {
-      ...proof,
-      basedOn: [...proof.basedOn, 'procurement#step-2'],
-    };
-    expect(evaluateWhatIfCapability(graph, branch, both)).toMatchObject({
-      target: { sequence: 4 },
-    });
-    expect(
-      evaluateWhatIfCapability(graph, branch, { ...proof, basedOn: [] }),
-    ).toMatchObject({ target: { sequence: 4 } });
-  });
+      const both = {
+        ...proof,
+        basedOn: [...proof.basedOn, 'procurement#step-2'],
+      };
+      expect(evaluateWhatIfCapability(graph, branch, both)).toMatchObject({
+        target: { sequence: local.sequence },
+      });
+      expect(
+        evaluateWhatIfCapability(graph, branch, { ...proof, basedOn: [] }),
+      ).toMatchObject({ target: { sequence: local.sequence } });
+    },
+  );
 
   it('finds a playable request ahead of a contract or near an unpaired proof', () => {
     const model = createDesktopFixture();

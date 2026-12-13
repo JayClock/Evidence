@@ -60,6 +60,15 @@ const transaction: PatchTransaction = {
     { op: 'replace', path: '/manifest/name', value: document.manifest.name },
   ],
 };
+const manifestPatch = {
+  operator: 'update_model_manifest',
+  rationale: 'MCP 更新名称',
+  command: {
+    operator: 'update_model_manifest',
+    input: { name: 'new' },
+  },
+  baseline: document,
+} as const;
 
 describe('agent transaction IPC', () => {
   it('consumes a staged MCP write once and only from the owning editor', async () => {
@@ -70,15 +79,7 @@ describe('agent transaction IPC', () => {
       invoke(channels.modelChanged, owner, initial);
       const result = await binding.requestMcpPatch(
         owner as never,
-        {
-          operator: 'update_model_manifest',
-          rationale: 'MCP 更新名称',
-          command: {
-            operator: 'update_model_manifest',
-            input: { name: 'new' },
-          },
-          baseline: document,
-        },
+        manifestPatch,
         async (ticket) => {
           const input = {
             ticket,
@@ -86,15 +87,30 @@ describe('agent transaction IPC', () => {
             editorId: initial.editorId,
             revision: 1,
           };
-          expect(invoke(channels.commitMcpPatch, other, input)).toMatchObject({
-            success: false,
-          });
-          expect(
-            invoke(channels.commitMcpPatch, owner, {
-              ...input,
-              editorId: 'stale',
-            }),
-          ).toMatchObject({ success: false });
+          const unknownTicket = `${ticket.slice(0, -1)}${ticket.endsWith('0') ? '1' : '0'}`;
+          for (const sender of [owner, other]) {
+            for (const candidateRoot of [rootPath, `${rootPath}-other`]) {
+              for (const editorId of [initial.editorId, 'stale']) {
+                for (const candidateTicket of [ticket, unknownTicket]) {
+                  if (
+                    sender === owner &&
+                    candidateRoot === rootPath &&
+                    editorId === initial.editorId &&
+                    candidateTicket === ticket
+                  )
+                    continue;
+                  expect(
+                    invoke(channels.commitMcpPatch, sender, {
+                      ...input,
+                      rootPath: candidateRoot,
+                      editorId,
+                      ticket: candidateTicket,
+                    }),
+                  ).toMatchObject({ success: false });
+                }
+              }
+            }
+          }
           const committed = invoke(channels.commitMcpPatch, owner, input);
           expect(invoke(channels.commitMcpPatch, owner, input)).toMatchObject({
             success: false,
@@ -122,6 +138,46 @@ describe('agent transaction IPC', () => {
         ],
       ]);
       expect(other.send).not.toHaveBeenCalled();
+    } finally {
+      binding.dispose();
+    }
+  });
+
+  it('requires a new ticket after the owning editor attempts a stale revision', async () => {
+    const owner = renderer();
+    const binding = registerAgentIpc();
+    try {
+      invoke(channels.modelChanged, owner, initial);
+      const commit = (ticket: string, revision: number) =>
+        invoke(channels.commitMcpPatch, owner, {
+          ticket,
+          rootPath,
+          editorId: initial.editorId,
+          revision,
+        });
+      await binding.requestMcpPatch(
+        owner as never,
+        manifestPatch,
+        async (ticket) => {
+          expect(commit(ticket, initial.revision + 1)).toMatchObject({
+            success: false,
+          });
+          expect(commit(ticket, initial.revision)).toMatchObject({
+            success: false,
+          });
+        },
+      );
+      expect(owner.send.mock.calls.map(([channel]) => channel)).not.toContain(
+        channels.patchCommitted,
+      );
+      await expect(
+        binding.requestMcpPatch(owner as never, manifestPatch, async (ticket) =>
+          commit(ticket, initial.revision),
+        ),
+      ).resolves.toMatchObject({
+        success: true,
+        transaction: { baseRevision: 1, revision: 2 },
+      });
     } finally {
       binding.dispose();
     }

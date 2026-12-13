@@ -1079,30 +1079,26 @@ describe('createEvidenceTools', () => {
     ).rejects.toThrow();
   });
 
-  it('runs sensors across the whole model for an omitted or null scope', async () => {
-    const { client, tool } = toolOf(TOOL_NAMES.runSensors);
-    const wholeModelQuery = {
-      method: 'run_sensors',
-      includeKeyDataDetails: true,
-    };
-    await tool.run({ includeKeyDataDetails: true });
-    await tool.run({ scope: null, includeKeyDataDetails: true });
-    expect(client.readModelDiagnostics).toHaveBeenNthCalledWith(
-      1,
-      wholeModelQuery,
-    );
-    expect(client.readModelDiagnostics).toHaveBeenNthCalledWith(
-      2,
-      wholeModelQuery,
-    );
-
-    const scope = 'c4ba2d7b-cf05-58b9-95e4-d24365c36c34';
-    await tool.run({ scope });
-    expect(client.readModelDiagnostics).toHaveBeenNthCalledWith(3, {
-      method: 'run_sensors',
-      scope,
-    });
-  });
+  it.each([undefined, false, true])(
+    'preserves sensor details (%s) independently of the scope form',
+    async (includeKeyDataDetails) => {
+      const { client, tool } = toolOf(TOOL_NAMES.runSensors);
+      const scope = 'c4ba2d7b-cf05-58b9-95e4-d24365c36c34';
+      const detail =
+        includeKeyDataDetails === undefined ? {} : { includeKeyDataDetails };
+      await tool.run(detail);
+      await tool.run({ ...detail, scope: null });
+      await tool.run({ ...detail, scope });
+      const query = { method: 'run_sensors', ...detail };
+      expect(client.readModelDiagnostics).toHaveBeenCalledTimes(3);
+      expect(client.readModelDiagnostics).toHaveBeenNthCalledWith(1, query);
+      expect(client.readModelDiagnostics).toHaveBeenNthCalledWith(2, query);
+      expect(client.readModelDiagnostics).toHaveBeenNthCalledWith(3, {
+        ...query,
+        scope,
+      });
+    },
+  );
 
   it('returns the screenshot as text metadata plus a PNG image', async () => {
     const { tool } = toolOf(TOOL_NAMES.screenshot);
