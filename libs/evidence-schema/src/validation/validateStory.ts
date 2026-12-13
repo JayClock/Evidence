@@ -1,4 +1,4 @@
-import { z, type RefinementCtx } from 'zod';
+import { z } from 'zod';
 import type { DomainModelDocument } from '../model/document.js';
 import {
   isContractContext,
@@ -27,6 +27,7 @@ import {
 } from '../queries/channelNegotiation.js';
 import { TimestampSchema } from '../primitives/json.js';
 import type { ValidationCode } from './errors.js';
+import { addIssue, type IssueContext } from './modelIndex.js';
 
 const storyValueSchemas = {
   ...HTTP_VALUE_SCHEMAS,
@@ -114,14 +115,8 @@ export function validateStoryInstanceValues(
 
 export function validateStories(
   document: DomainModelDocument,
-  ctx: Pick<RefinementCtx, 'addIssue'>,
-  warn?: (
-    storyIndex: number,
-    code: ValidationCode,
-    path: (string | number)[],
-    message: string,
-    storyId: string,
-  ) => void,
+  ctx: IssueContext,
+  warnings?: IssueContext,
 ): void {
   const stories = new Map(document.stories.map((story) => [story.id, story]));
   const entities = new Map(
@@ -140,12 +135,17 @@ export function validateStories(
   const dependencyGraph = buildStoryDependencyGraph(document.stories);
   for (const [position, story] of document.stories.entries()) {
     const report: Report = (code, path, message) =>
-      ctx.addIssue({
-        code: 'custom',
-        path: ['stories', position, ...path],
-        message,
-        params: { validationCode: code, objectId: story.id },
-      });
+      addIssue(ctx, code, ['stories', position, ...path], message, story.id);
+    const warn: Report | undefined =
+      warnings &&
+      ((code, path, message) =>
+        addIssue(
+          warnings,
+          code,
+          ['stories', position, ...path],
+          message,
+          story.id,
+        ));
     const trigger = story.forkedFrom?.triggerRuleRef;
     if (
       trigger &&
@@ -291,7 +291,7 @@ export function validateStories(
               entity,
               step.values,
               (code, location, message) =>
-                warn(position, code, [...path, ...location], message, story.id),
+                warn(code, [...path, ...location], message),
               isChannelEvidence(entity)
                 ? channelSubjectInputs(entity, document.relationships, entities)
                 : [],
@@ -309,13 +309,7 @@ export function validateStories(
           const source = preceding.get(resolved);
           const message = `'${ref}' must reference a preceding fixture or step at or before this business clock`;
           if (!source && !stepRefs.has(resolved))
-            warn?.(
-              position,
-              'story.dependency',
-              [...path, ...location],
-              message,
-              story.id,
-            );
+            warn?.('story.dependency', [...path, ...location], message);
           else if (
             !source ||
             ('sequence' in source && !isEarlier(source, step))
@@ -324,19 +318,15 @@ export function validateStories(
         };
         if (!step.asOf)
           warn?.(
-            position,
             'story.shape',
             [...path, 'asOf'],
             'business clock is not specified',
-            story.id,
           );
         if (entity?.category !== 'role' && !Object.keys(step.values).length)
           warn?.(
-            position,
             'story.value',
             [...path, 'values'],
             'no example values specified',
-            story.id,
           );
         step.basedOn.forEach((ref, i) => check(ref, ['basedOn', i]));
         for (const [name, source] of Object.entries(step.pathParameters ?? {}))

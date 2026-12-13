@@ -4,7 +4,7 @@ import {
   DomainModelValidationError,
   type RuleAST,
 } from '../index.js';
-import { requireEvidence, requireRole } from '../../tests/support/fixtures.js';
+import { requireRole } from '../../tests/support/fixtures.js';
 import {
   baseDocument,
   expectIssue,
@@ -310,32 +310,51 @@ describe('decision event anchors', () => {
     rule.kind = 'precondition';
     expectIssue(document, 'rule.trigger.invalidEvent');
   });
-  it('accepts an external receipt only through the role referenced by this request', () => {
-    const { document, rule, subjectRef } = sample();
-    const external = document.entities.find(
-      (e) => e.key === 'confirmation.wechat-payment',
-    )!;
-    const role = document.entities.find((e) => e.key === 'role.payment-proof')!;
-    rule.trigger = { event: 'on_emit', subjectRef: external.id, requestRef };
-    document.relationships.push({
-      type: 'relationship',
-      kind: 'references',
-      id: 'relation.external-basis',
-      sourceRef: external.id,
-      targetRef: subjectRef,
-      label: '跨合同引用',
-    });
-    expectIssue(document, 'rule.trigger.invalidEvent');
-    document.relationships.push({
-      type: 'relationship',
-      kind: 'references',
-      id: 'relation.result-role',
-      sourceRef: requestRef,
-      targetRef: role.id,
-      label: '接受外部确认',
-    });
-    expect(validate(document).issues).toEqual([]);
-  });
+  it.each([
+    [false, false],
+    [false, true],
+    [true, false],
+    [true, true],
+  ])(
+    'checks external receipt role membership (%s) and request reference (%s)',
+    (playsRole, requestUsesRole) => {
+      const { document, rule, subjectRef } = sample();
+      const external = document.entities.find(
+        (e) => e.key === 'confirmation.wechat-payment',
+      )!;
+      const role = document.entities.find(
+        (e) => e.key === 'role.payment-proof',
+      )!;
+      rule.trigger = { event: 'on_emit', subjectRef: external.id, requestRef };
+      document.relationships.push({
+        type: 'relationship',
+        kind: 'references',
+        id: 'relation.external-basis',
+        sourceRef: external.id,
+        targetRef: subjectRef,
+        label: '跨合同引用',
+      });
+      if (!playsRole)
+        document.relationships = document.relationships.filter(
+          ({ kind, sourceRef, targetRef }) =>
+            kind !== 'plays_role' ||
+            sourceRef !== external.id ||
+            targetRef !== role.id,
+        );
+      if (requestUsesRole)
+        document.relationships.push({
+          type: 'relationship',
+          kind: 'references',
+          id: 'relation.result-role',
+          sourceRef: requestRef,
+          targetRef: role.id,
+          label: '接受外部确认',
+        });
+      if (playsRole && requestUsesRole)
+        expect(validate(document).issues).toEqual([]);
+      else expectIssue(document, 'rule.trigger.invalidEvent');
+    },
+  );
   it('checks entity kind, request membership and context', () => {
     const { document, rule, subjectRef } = sample();
     rule.trigger!.requestRef = '05d382d1-d743-5da3-8985-3f8277790a2c';

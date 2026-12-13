@@ -461,6 +461,9 @@ describe('context kinds', () => {
       });
       expect(validateJson(channel)).toBe(false);
       expectIssue(document, 'entity.unknownField');
+      Object.assign(channel, { kind: undefined });
+      expect(validateJson(channel)).toBe(false);
+      expect(validate(document).valid).toBe(false);
     },
   );
 });

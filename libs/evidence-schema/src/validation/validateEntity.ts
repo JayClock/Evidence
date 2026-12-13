@@ -1,4 +1,3 @@
-import type { RefinementCtx } from 'zod';
 import type { EntityPlacementCode } from './errors.js';
 import type { DomainModelDocument } from '../model/document.js';
 import {
@@ -16,7 +15,12 @@ import type { RelationshipAST } from '../model/relationship.js';
 import { validateAttributeSource } from './validateAttributeSource.js';
 import { validateAttributes } from './validateAttribute.js';
 import { checkEvidencePlacement } from './validateEvidence.js';
-import { addIssue, entityOf, type ModelIndex } from './modelIndex.js';
+import {
+  addIssue,
+  entityOf,
+  type IssueContext,
+  type ModelIndex,
+} from './modelIndex.js';
 
 export const isAllowedRoleContext = (
   role: Pick<RoleEntityAST, 'kind'>,
@@ -175,7 +179,7 @@ const validateContextRoots = (
   entity: ContextEntityAST,
   position: number,
   index: ModelIndex,
-  ctx: RefinementCtx,
+  ctx: IssueContext,
 ): void => {
   const roots = entity.rootRefs;
   if (!roots?.length) return;
@@ -221,7 +225,7 @@ const validateContextRoots = (
 export const validateEntities = (
   document: DomainModelDocument,
   index: ModelIndex,
-  ctx: RefinementCtx,
+  ctx: IssueContext,
 ): void => {
   const entities = new Map(
     [...index.entities].map(([id, { value }]) => [id, value]),

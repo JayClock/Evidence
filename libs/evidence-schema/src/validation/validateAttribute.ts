@@ -1,17 +1,21 @@
-import type { RefinementCtx } from 'zod';
 import {
   canonicalTimeAttributeName,
   canonicalTimeRoleForName,
   type EntityAST,
   type TimeRole,
 } from '../model/entity.js';
-import { addIssue, type ModelIndex, type Path } from './modelIndex.js';
+import {
+  addIssue,
+  type IssueContext,
+  type ModelIndex,
+  type Path,
+} from './modelIndex.js';
 
 export const validateAttributes = (
   entity: EntityAST,
   position: number,
   index: ModelIndex,
-  ctx: RefinementCtx,
+  ctx: IssueContext,
 ): void => {
   const seen = new Set<string>();
   const timeRoles = new Set<TimeRole>();

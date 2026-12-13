@@ -1,15 +1,14 @@
-import type { RefinementCtx } from 'zod';
 import type { DomainModelDocument } from '../model/document.js';
 import {
   expandJourney,
   JourneyLineageError,
 } from '../queries/journeyLineage.js';
-import { addIssue } from './modelIndex.js';
+import { addIssue, type IssueContext } from './modelIndex.js';
 import { validateStoryInstanceValues } from './validateStory.js';
 
 export function validateJourneys(
   document: DomainModelDocument,
-  ctx: RefinementCtx,
+  ctx: IssueContext,
 ): void {
   const entities = new Map(
     document.entities.map((entity) => [entity.id, entity]),

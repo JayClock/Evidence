@@ -1,9 +1,9 @@
-import type { RefinementCtx } from 'zod';
 import type { DomainModelDocument } from '../model/document.js';
 import { ownerContextOf, isContextEntity } from '../model/entity.js';
 import {
   addIssue,
   entityOf,
+  type IssueContext,
   type ModelIndex,
   type Path,
 } from './modelIndex.js';
@@ -13,7 +13,7 @@ import { ruleTriggerIssues } from './validateRuleTrigger.js';
 export const validateRules = (
   document: DomainModelDocument,
   index: ModelIndex,
-  ctx: RefinementCtx,
+  ctx: IssueContext,
 ): void => {
   const stories = new Map(
     [...document.stories, ...(document.domainStories ?? [])].map((story) => [
@@ -113,7 +113,7 @@ export const validateRules = (
 
 export const validateDerivedAttributes = (
   index: ModelIndex,
-  ctx: RefinementCtx,
+  ctx: IssueContext,
 ): void => {
   for (const [entityId, indexed] of index.entities) {
     for (const [position, attribute] of (

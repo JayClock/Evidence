@@ -1,27 +1,35 @@
-import type { RefinementCtx } from 'zod';
 import type { DomainModelDocument } from '../model/document.js';
-import { aggregatePaths } from '../queries/domainHierarchy.js';
-import { addIssue } from './modelIndex.js';
+import {
+  rootedAggregateRefs,
+  type indexDomainHierarchies,
+  type RootedParticipant,
+} from '../queries/domainHierarchy.js';
+import { addIssue, type IssueContext } from './modelIndex.js';
 
 export function validateDomainStories(
   document: DomainModelDocument,
-  ctx: RefinementCtx,
+  ctx: IssueContext,
   ids: Set<string>,
+  hierarchyOf: ReturnType<typeof indexDomainHierarchies>,
 ) {
   const entities = new Map(
     document.entities.map((entity) => [entity.id, entity]),
   );
-  const paths = new Map<string, string[]>();
+  const rooted = new Map<string, RootedParticipant>();
   for (const context of document.entities)
-    if (context.category === 'context' && context.kind === 'domain') {
-      for (const [id, path] of aggregatePaths(document, context))
-        if (context.rootRefs?.includes(path[0]!)) paths.set(id, path);
+    if (
+      context.category === 'context' &&
+      context.kind === 'domain' &&
+      context.rootRefs
+    ) {
+      for (const [id, refs] of rootedAggregateRefs(hierarchyOf(context)))
+        rooted.set(id, refs);
     }
   for (const [i, entity] of document.entities.entries())
     if (
       entity.category === 'participant' &&
       entity.roleRefs &&
-      !paths.has(entity.id)
+      !rooted.has(entity.id)
     )
       addIssue(
         ctx,
@@ -30,16 +38,18 @@ export function validateDomainStories(
         'A writable participant needs a unique path to a declared domain root.',
         entity.id,
       );
+  const playersByRole = Map.groupBy(
+    document.relationships.filter((edge) => edge.kind === 'plays_role'),
+    (edge) => edge.targetRef,
+  );
   for (const [i, entity] of document.entities.entries()) {
     if (entity.category !== 'participant' || !entity.roleRefs) continue;
-    const root = paths.get(entity.id)?.[0];
+    const root = rooted.get(entity.id)?.rootRef;
     for (const [j, role] of entity.roleRefs.entries()) {
-      const players = document.relationships.filter(
-        (edge) => edge.kind === 'plays_role' && edge.targetRef === role,
-      );
+      const players = playersByRole.get(role);
       if (
         root &&
-        players.length &&
+        players?.length &&
         !players.some((edge) => edge.sourceRef === root)
       )
         addIssue(
@@ -81,11 +91,11 @@ export function validateDomainStories(
       if (prior.has(step.id)) fail('id', 'Duplicate step ID.');
       const entity = entities.get(step.entityRef),
         role = entities.get(step.actingRoleRef),
-        lineage = paths.get(step.entityRef);
+        participant = rooted.get(step.entityRef);
       if (
         entity?.category !== 'participant' ||
         entity.contextRef !== story.contextRef ||
-        lineage?.[0] !== story.rootEntityRef
+        participant?.rootRef !== story.rootEntityRef
       ) {
         fail('entityRef', 'Expected a participant in this aggregate.');
         continue;
@@ -102,7 +112,7 @@ export function validateDomainStories(
         );
       const create = step.operation === 'create';
       const key = create ? 'parentStepRef' : 'targetStepRef';
-      const needed = create ? lineage.at(-2) : entity.id;
+      const needed = create ? participant.parentRef : entity.id;
       const ref = step[key];
       const source = ref ? prior.get(ref) : undefined;
       if (

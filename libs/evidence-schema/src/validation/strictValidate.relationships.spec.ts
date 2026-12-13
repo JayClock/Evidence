@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   CapabilityOperationSchema,
   RelationshipASTSchema,
+  TerminalRemedyKindSchema,
   type RelationshipAST,
 } from '../index.js';
 import {
@@ -526,21 +527,23 @@ describe('references endpoints', () => {
     expect(validate(document).issues).toEqual([]);
     confirmation.responsibleRoleRef = request.responsibleRoleRef;
     expectIssue(document, 'relationship.fulfillment.sameResponsibleRole');
-    const invalidRemedy = {
-      ...edge('references', confirmation.id, request.id),
-      flowKind: 'escalation',
-      terminalRemedyKind: 'lawsuit',
-    } as const;
-    expect(
-      validate({ ...document, relationships: [invalidRemedy] }).issues.map(
-        (issue) => issue.code,
-      ),
-    ).toEqual(
-      expect.arrayContaining([
-        'relationship.references.endpoints',
-        'relationship.fulfillment.sameResponsibleRole',
-      ]),
-    );
+    for (const terminalRemedyKind of TerminalRemedyKindSchema.options) {
+      const invalidRemedy = {
+        ...edge('references', confirmation.id, request.id),
+        flowKind: 'escalation',
+        terminalRemedyKind,
+      } as const;
+      expect(
+        validate({ ...document, relationships: [invalidRemedy] }).issues.map(
+          (issue) => issue.code,
+        ),
+      ).toEqual(
+        expect.arrayContaining([
+          'relationship.references.endpoints',
+          'relationship.fulfillment.sameResponsibleRole',
+        ]),
+      );
+    }
     delete request.responsibleRoleRef;
     expect(validate(document).issues).toEqual([]);
     delete confirmation.responsibleRoleRef;

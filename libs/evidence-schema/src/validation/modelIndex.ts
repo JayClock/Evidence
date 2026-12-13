@@ -1,4 +1,4 @@
-import type { RefinementCtx } from 'zod';
+import type { $ZodIssueCustom } from 'zod/v4/core';
 import type { EntityAST } from '../model/entity.js';
 import type { RuleAST } from '../model/rule.js';
 import type { ValidationCode } from './errors.js';
@@ -14,9 +14,12 @@ export interface ModelIndex {
 }
 
 export type Path = (string | number)[];
+export type IssueContext = {
+  addIssue(issue: $ZodIssueCustom & Record<string, unknown>): void;
+};
 
 export const addIssue = (
-  ctx: RefinementCtx,
+  ctx: IssueContext,
   code: ValidationCode,
   path: Path,
   message: string,

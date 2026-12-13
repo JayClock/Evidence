@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import {
   EVIDENCE_KIND_LABELS,
+  EVIDENCE_KINDS,
   type ContextEntityAST,
   type EntityAST,
   type EvidenceEntityAST,
@@ -17,7 +18,7 @@ import {
 
 const evidence = (
   kind: Extract<EntityAST, { category: 'evidence' }>['kind'],
-): EntityAST => ({
+): EvidenceEntityAST => ({
   type: 'entity',
   id: `evidence.${kind}`,
   key: `evidence.${kind}`.replaceAll('_', '-'),
@@ -107,11 +108,17 @@ describe('lifecycleStageOfContext', () => {
     ).toBe('contract');
   });
 
-  it('leaves a domain Context outside the business clock', () => {
-    expect(
-      lifecycleStageOfContext(context('domain'), [evidence('proposal')]),
-    ).toBeNull();
-  });
+  it.each(EVIDENCE_KINDS)(
+    'leaves a domain Context and its %s outside the business clock',
+    (kind) => {
+      const domain = context('domain');
+      for (const stage of [undefined, ...LIFECYCLE_STAGES]) {
+        const member = { ...evidence(kind), contextRef: domain.id, stage };
+        expect(lifecycleStageOfContext(domain, [member])).toBeNull();
+        expect(evidenceStageOf(member, domain)).toBeUndefined();
+      }
+    },
+  );
 
   it('takes the furthest stage among pre-contract members', () => {
     expect(lifecycleStageOfContext(context('pre_contract'))).toBe('rfp');

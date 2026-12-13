@@ -1,25 +1,25 @@
 import type { DomainModelDocument } from '../model/document.js';
-import type {
-  ContextEntityAST,
-  ParticipantEntityAST,
+import {
+  isParticipantEntity,
+  type ContextEntityAST,
+  type ParticipantEntityAST,
 } from '../model/entity.js';
+import type { RelationshipAST } from '../model/relationship.js';
 
-/** A reference out of a root never changes its URI. Other same-domain references point to parents. */
-export function domainHierarchy(
-  document: DomainModelDocument,
-  context: ContextEntityAST,
-): {
-  roots: ParticipantEntityAST[];
+export interface DomainHierarchy {
+  roots: readonly ParticipantEntityAST[];
   parents: ReadonlyMap<string, ReadonlySet<string>>;
-} {
-  const members = document.entities.filter(
-    (entity): entity is ParticipantEntityAST =>
-      entity.category === 'participant' && entity.contextRef === context.id,
-  );
+}
+
+function hierarchyOf(
+  members: readonly ParticipantEntityAST[],
+  references: readonly RelationshipAST[],
+  context: ContextEntityAST,
+): DomainHierarchy {
   const membersById = new Map(members.map((entity) => [entity.id, entity]));
   const explicitRoots = new Set(context.rootRefs);
   const parents = new Map<string, Set<string>>();
-  for (const edge of document.relationships) {
+  for (const edge of references) {
     if (
       edge.kind !== 'references' ||
       membersById.get(edge.sourceRef)?.kind !== 'thing' ||
@@ -37,28 +37,103 @@ export function domainHierarchy(
   return { roots, parents };
 }
 
-/** Only paths reaching exactly one declared root can be used for writes. */
-export function aggregatePaths(
+/** A reference out of a root never changes its URI. Other same-domain references point to parents. */
+export function domainHierarchy(
   document: DomainModelDocument,
   context: ContextEntityAST,
-) {
-  const { roots, parents } = domainHierarchy(document, context);
-  const paths = new Map<string, string[]>(roots.map(({ id }) => [id, [id]]));
-  const visiting = new Set<string>();
-  function pathOf(id: string): string[] | undefined {
-    if (paths.has(id)) return paths.get(id);
-    const candidates = parents.get(id);
-    if (candidates?.size !== 1 || visiting.has(id)) return;
-    visiting.add(id);
-    const parent = pathOf([...candidates][0]!);
-    visiting.delete(id);
-    if (parent) {
-      const path = [...parent, id];
-      paths.set(id, path);
-      return path;
-    }
-    return;
+): DomainHierarchy {
+  return hierarchyOf(
+    document.entities.filter(
+      (entity): entity is ParticipantEntityAST =>
+        isParticipantEntity(entity) && entity.contextRef === context.id,
+    ),
+    document.relationships,
+    context,
+  );
+}
+
+/** Partition once for repeated queries on an immutable model. */
+export function indexDomainHierarchies(document: DomainModelDocument) {
+  const members = document.entities.filter(isParticipantEntity);
+  const byContext = Map.groupBy(members, ({ contextRef }) => contextRef);
+  const contextsById = new Map<string, Set<string>>();
+  for (const { id, contextRef } of members) {
+    if (contextRef === undefined) continue;
+    const contexts = contextsById.get(id) ?? new Set<string>();
+    contexts.add(contextRef);
+    contextsById.set(id, contexts);
   }
-  for (const key of parents.keys()) pathOf(key);
+  const references = new Map<string, RelationshipAST[]>();
+  for (const edge of document.relationships) {
+    if (edge.kind !== 'references') continue;
+    const targets = contextsById.get(edge.targetRef);
+    if (!targets) continue;
+    for (const contextRef of contextsById.get(edge.sourceRef) ?? []) {
+      if (!targets.has(contextRef)) continue;
+      const edges = references.get(contextRef) ?? [];
+      edges.push(edge);
+      references.set(contextRef, edges);
+    }
+  }
+  const cache = new WeakMap<ContextEntityAST, DomainHierarchy>();
+  return (context: ContextEntityAST): DomainHierarchy => {
+    const cached = cache.get(context);
+    if (cached) return cached;
+    const hierarchy = hierarchyOf(
+      byContext.get(context.id) ?? [],
+      references.get(context.id) ?? [],
+      context,
+    );
+    cache.set(context, hierarchy);
+    return hierarchy;
+  };
+}
+
+export const aggregatePaths = (
+  document: DomainModelDocument,
+  context: ContextEntityAST,
+) => rootedAggregatePaths(domainHierarchy(document, context));
+
+export interface RootedParticipant {
+  rootRef: string;
+  parentRef?: string;
+}
+
+/** Keep one record per rooted participant, with each parent before its children. */
+export function rootedAggregateRefs({ roots, parents }: DomainHierarchy) {
+  const rooted = new Map<string, RootedParticipant>(
+    roots.map(({ id }) => [id, { rootRef: id }]),
+  );
+  const unrooted = new Set<string>();
+  for (const id of parents.keys()) {
+    const chain = new Set<string>();
+    let cursor = id;
+    while (!rooted.has(cursor) && !unrooted.has(cursor) && !chain.has(cursor)) {
+      chain.add(cursor);
+      const candidates = parents.get(cursor);
+      if (candidates?.size !== 1) break;
+      cursor = candidates.values().next().value!;
+    }
+    const rootRef = rooted.get(cursor)?.rootRef;
+    if (rootRef === undefined) {
+      for (const ref of chain) unrooted.add(ref);
+      continue;
+    }
+    for (const ref of [...chain].reverse()) {
+      rooted.set(ref, { rootRef, parentRef: cursor });
+      cursor = ref;
+    }
+  }
+  return rooted;
+}
+
+/** Materialize full paths only for callers that use every ancestor. */
+export function rootedAggregatePaths(hierarchy: DomainHierarchy) {
+  const paths = new Map<string, string[]>();
+  for (const [id, { parentRef }] of rootedAggregateRefs(hierarchy))
+    paths.set(
+      id,
+      parentRef === undefined ? [id] : [...paths.get(parentRef)!, id],
+    );
   return paths;
 }

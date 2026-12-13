@@ -7,6 +7,9 @@ import {
   type StoryStepAST,
   type DomainStoryAST,
 } from '../index.js';
+import { dedupeIssues } from './errors.js';
+import { mapZodIssues } from './mapZodIssues.js';
+import { DomainModelDocumentSchema } from './strictValidate.js';
 import {
   loadFixtureModel,
   requireParticipant,
@@ -47,6 +50,43 @@ const validate = (...stories: DomainStoryAST[]) =>
   strictValidateDomainModel({ ...loadFixtureModel(), stories });
 
 describe('domain story validation', () => {
+  it('reports the same graph errors as Zod and collects warnings only for valid syntax', () => {
+    const model = loadFixtureModel();
+    for (const invalidSyntax of [false, true])
+      for (const invalidActor of [false, true])
+        for (const missingClock of [false, true]) {
+          const input = {
+            ...model,
+            stories: [
+              {
+                ...parent,
+                title: invalidSyntax ? '' : parent.title,
+                steps: [
+                  {
+                    ...step,
+                    asOf: missingClock ? undefined : step.asOf,
+                    actorRef: invalidActor ? step.workObjectRef : step.actorRef,
+                  },
+                ],
+              },
+            ],
+          };
+          const parsed = DomainModelDocumentSchema.safeParse(input);
+          const checked = strictValidateDomainModel(input);
+          expect(checked.valid).toBe(!invalidSyntax && !invalidActor);
+          expect(checked.issues).toEqual(
+            parsed.success
+              ? []
+              : dedupeIssues(mapZodIssues(parsed.error.issues, input)),
+          );
+          expect(
+            checked.warnings?.some(
+              ({ path }) => path === 'stories[0].steps[0].asOf',
+            ) ?? false,
+          ).toBe(!invalidSyntax && missingClock);
+        }
+  });
+
   it('scopes equal step IDs to their owner and permits inherited inputs', () => {
     expect(validate(parent, child).issues).toEqual([]);
   });

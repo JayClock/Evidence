@@ -345,7 +345,11 @@ export function storyLineage(
     if (through && !anchor)
       throw new Error(`unknown story anchor '${story.id}#${through}'`);
     const throughSequence =
-      anchor?.sequence ?? Math.max(...story.steps.map((step) => step.sequence));
+      anchor?.sequence ??
+      story.steps.reduce(
+        (max, step) => Math.max(max, step.sequence),
+        -Infinity,
+      );
     const overrides = edge.instanceOverrides;
     for (const stepId of Object.keys(overrides?.steps ?? {}))
       if (
@@ -447,10 +451,9 @@ export function storyLineage(
       ({ asOf, values }) =>
         asOf !== undefined || Object.keys(values ?? {}).length > 0,
     );
-    steps.push(
-      ...ordered
-        .filter((step) => step.sequence <= throughSequence)
-        .map((step) => ({
+    for (const step of ordered) {
+      if (step.sequence <= throughSequence)
+        steps.push({
           ...owner,
           ref: resolveRef(step.id),
           ...(overrides?.label && { instanceLabel: overrides.label }),
@@ -460,15 +463,14 @@ export function storyLineage(
             overrides?.steps?.[step.id],
             replayInputsChanged,
           ),
-        })),
-    );
-    fixtures.push(
-      ...(story.fixtures ?? []).map((fixture) => ({
+        });
+    }
+    for (const fixture of story.fixtures ?? [])
+      fixtures.push({
         ...owner,
         ref: resolveRef(fixture.id),
         fixture,
-      })),
-    );
+      });
   }
   return { steps, fixtures };
 }

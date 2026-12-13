@@ -53,3 +53,20 @@ describe('shared fork prefixes', () => {
     ).toContain('normal#confirm');
   });
 });
+
+it('expands a story longer than the runtime argument limit in sequence order', () => {
+  const count = 150_000;
+  const long = {
+    ...parent,
+    steps: Array.from({ length: count }, (_, index) => ({
+      ...parent.steps[0]!,
+      id: `step-${count - index}`,
+      sequence: count - index,
+    })),
+  };
+  const { steps } = storyLineage(new Map([[long.id, long]]), long.id);
+  expect(steps).toHaveLength(count);
+  expect(steps.every(({ step }, index) => step.sequence === index + 1)).toBe(
+    true,
+  );
+});

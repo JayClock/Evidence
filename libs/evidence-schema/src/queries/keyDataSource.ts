@@ -1,9 +1,5 @@
 import type { AttributeAST, EntityAST } from '../model/entity.js';
-import {
-  isVocabularyId,
-  vocabularyIds,
-  vocabularyLabels,
-} from '../primitives/vocabulary.js';
+import { isVocabularyId } from '../primitives/vocabulary.js';
 
 /**
  * How the value of one key data item is established.
@@ -11,83 +7,30 @@ import {
  * This vocabulary is the authority behind the key data ledger: the inspector,
  * the ledger and the sensors classify an item with it, so a green inspector never
  * hides a decision owed downstream.
- *
- * Every entry carries the text a picker prints and whether the provider already
- * satisfies the red line, so the resolved set is a filter over this declaration
- * instead of a second list that can fall out of step with it.
  */
-export interface KeyDataSourceDefinition {
-  readonly label: string;
-  /** True when the provider satisfies the red line instead of owing a decision. */
-  readonly resolved: boolean;
-}
+const labels = {
+  derived: '派生规则（Derived）',
+  'capability-output': '能力操作输出',
+  'contract-term': '合同参数（Contract Term）',
+  'domain-source': '领域对象（Domain Source）',
+  'negotiation-source': '协商来源（Negotiation Source）',
+  'preceding-evidence': '前序凭证（Preceding Evidence）',
+  'result-fact': '结果事实（Result Fact）',
+  'request-input': '请求形成事实（Request Input）',
+  'needs-decision': '待决（Decision Owed）',
+  other: '未归类（Other）',
+} satisfies Record<string, string>;
 
-export const KEY_DATA_SOURCE_DEFINITIONS = {
-  derived: {
-    label: '派生规则（Derived）',
-    resolved: true,
-  },
-  'capability-output': { label: '能力操作输出', resolved: true },
-  'contract-term': {
-    label: '合同参数（Contract Term）',
-    resolved: true,
-  },
-  'domain-source': {
-    label: '领域对象（Domain Source）',
-    resolved: true,
-  },
-  'negotiation-source': {
-    label: '协商来源（Negotiation Source）',
-    resolved: true,
-  },
-  'preceding-evidence': {
-    label: '前序凭证（Preceding Evidence）',
-    resolved: true,
-  },
-  'result-fact': {
-    label: '结果事实（Result Fact）',
-    resolved: true,
-  },
-  'request-input': {
-    label: '请求形成事实（Request Input）',
-    resolved: true,
-  },
-  'needs-decision': {
-    label: '待决（Decision Owed）',
-    resolved: false,
-  },
-  other: {
-    label: '未归类（Other）',
-    resolved: false,
-  },
-} as const satisfies Record<string, KeyDataSourceDefinition>;
-
-export type KeyDataSourceKind = keyof typeof KEY_DATA_SOURCE_DEFINITIONS;
-
-export const KEY_DATA_SOURCE_KINDS = vocabularyIds(KEY_DATA_SOURCE_DEFINITIONS);
-
-export const KEY_DATA_SOURCE_LABELS = vocabularyLabels(
-  KEY_DATA_SOURCE_DEFINITIONS,
-);
-
-/** Providers that satisfy the red line; `needs-decision` still owes a decision. */
-export const RESOLVED_KEY_DATA_SOURCES: readonly KeyDataSourceKind[] =
-  KEY_DATA_SOURCE_KINDS.filter(
-    (kind) => KEY_DATA_SOURCE_DEFINITIONS[kind].resolved,
-  );
+export type KeyDataSourceKind = keyof typeof labels;
+export const KEY_DATA_SOURCE_LABELS = { ...labels };
 
 export const isKeyDataSourceKind = (
   value: unknown,
-): value is KeyDataSourceKind =>
-  isVocabularyId(KEY_DATA_SOURCE_DEFINITIONS, value);
+): value is KeyDataSourceKind => isVocabularyId(labels, value);
 
 /** True when the business decision is still owed for this item. */
 export const isKeyDataDecisionOwed = (kind: KeyDataSourceKind): boolean =>
   kind === 'needs-decision';
-
-/** True when the item already names a provider the checker accepts. */
-export const isKeyDataResolved = (kind: KeyDataSourceKind): boolean =>
-  RESOLVED_KEY_DATA_SOURCES.includes(kind);
 
 /**
  * Classifies one key data item from the modeled object alone.

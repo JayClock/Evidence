@@ -1,6 +1,5 @@
-import type { RefinementCtx } from 'zod';
 import type { DomainModelDocument } from '../model/document.js';
-import { domainHierarchy } from '../queries/domainHierarchy.js';
+import type { indexDomainHierarchies } from '../queries/domainHierarchy.js';
 import {
   isChannelEvidence,
   isNegotiationReference,
@@ -20,6 +19,7 @@ import {
   addIssue,
   entityOf,
   entityPath,
+  type IssueContext,
   type ModelIndex,
   type Path,
 } from './modelIndex.js';
@@ -263,24 +263,36 @@ export function* referenceConstraintIssues(
 function validateDomainHierarchies(
   document: DomainModelDocument,
   index: ModelIndex,
-  ctx: RefinementCtx,
+  ctx: IssueContext,
+  hierarchyOf: ReturnType<typeof indexDomainHierarchies>,
 ): void {
   for (const context of document.entities) {
     if (context.category !== 'context' || context.kind !== 'domain') continue;
-    const { parents } = domainHierarchy(document, context);
+    const { parents } = hierarchyOf(context);
     const active = new Set<string>();
     const visited = new Set<string>();
     const cyclic = new Set<string>();
-    function visit(ref: string): void {
-      if (active.has(ref)) {
-        cyclic.add(ref);
-        return;
+    function visit(start: string): void {
+      if (visited.has(start)) return;
+      const stack: { ref: string; candidates?: Iterator<string> }[] = [];
+      const enter = (ref: string) => {
+        active.add(ref);
+        stack.push({ ref, candidates: parents.get(ref)?.values() });
+      };
+      enter(start);
+      while (stack.length) {
+        const { ref, candidates } = stack[stack.length - 1]!;
+        const next = candidates?.next();
+        if (!next || next.done) {
+          active.delete(ref);
+          visited.add(ref);
+          stack.pop();
+        } else if (active.has(next.value)) {
+          cyclic.add(next.value);
+        } else if (!visited.has(next.value)) {
+          enter(next.value);
+        }
       }
-      if (visited.has(ref)) return;
-      active.add(ref);
-      for (const parent of parents.get(ref) ?? []) visit(parent);
-      active.delete(ref);
-      visited.add(ref);
     }
     for (const [ref, candidates] of parents) {
       if (candidates.size > 1)
@@ -307,7 +319,8 @@ function validateDomainHierarchies(
 export const validateRelationships = (
   document: DomainModelDocument,
   index: ModelIndex,
-  ctx: RefinementCtx,
+  ctx: IssueContext,
+  hierarchyOf: ReturnType<typeof indexDomainHierarchies>,
 ): void => {
   const seenPlaysRole = new Set<string>();
   const resolve = (id: string) => entityOf(index, id);
@@ -402,7 +415,7 @@ export const validateRelationships = (
       }
     }
   }
-  validateDomainHierarchies(document, index, ctx);
+  validateDomainHierarchies(document, index, ctx, hierarchyOf);
 
   const predecessors = new Map<
     string,

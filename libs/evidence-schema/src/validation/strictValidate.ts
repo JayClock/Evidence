@@ -9,44 +9,36 @@ import {
 } from './errors.js';
 import { mapZodIssues } from './mapZodIssues.js';
 import { refineDomainModel } from './validateDocument.js';
-import { validateStories } from './validateStory.js';
 
 export const DomainModelDocumentSchema =
   DomainModelDocumentSyntaxSchema.superRefine(refineDomainModel);
 
-/** Syntax comes from the AST schemas; graph semantics from their superRefine. */
+/** Share one traversal for graph errors and story warnings on a typed AST. */
 export function strictValidateDomainModel(input: unknown): ValidationResult {
-  const parsed = DomainModelDocumentSchema.safeParse(input);
-  const syntax = parsed.success
-    ? parsed
-    : DomainModelDocumentSyntaxSchema.safeParse(input);
-  const warnings = syntax.success
-    ? mapZodIssues(collectStoryWarnings(syntax.data), input)
-    : [];
+  const syntax = DomainModelDocumentSyntaxSchema.safeParse(input);
+  if (!syntax.success) {
+    // Keep graph errors that Zod can still report for continuable syntax issues.
+    const parsed = DomainModelDocumentSchema.safeParse(input);
+    return {
+      valid: false,
+      issues: dedupeIssues(
+        mapZodIssues((parsed.error ?? syntax.error).issues, input),
+      ),
+    };
+  }
+  const errors: Parameters<typeof mapZodIssues>[0][number][] = [];
+  const notices: typeof errors = [];
+  refineDomainModel(
+    syntax.data,
+    { addIssue: (issue) => errors.push(issue) },
+    { addIssue: (issue) => notices.push(issue) },
+  );
+  const warnings = mapZodIssues(notices, input);
   return {
-    valid: parsed.success,
-    issues: parsed.success
-      ? []
-      : dedupeIssues(mapZodIssues(parsed.error.issues, input)),
+    valid: errors.length === 0,
+    issues: dedupeIssues(mapZodIssues(errors, input)),
     ...(warnings.length && { warnings }),
   };
-}
-
-function collectStoryWarnings(document: DomainModelDocument) {
-  const warnings: Parameters<typeof mapZodIssues>[0][number][] = [];
-  validateStories(
-    document,
-    { addIssue: () => undefined },
-    (index, validationCode, path, message, objectId) => {
-      warnings.push({
-        code: 'custom',
-        path: ['stories', index, ...path],
-        message,
-        params: { validationCode, objectId },
-      });
-    },
-  );
-  return warnings;
 }
 
 /** Validates without normalizing/mutating the caller's source objects. */

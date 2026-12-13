@@ -1,8 +1,13 @@
-import type { RefinementCtx } from 'zod';
 import type { DomainModelDocument } from '../model/document.js';
 import { isContextEntity } from '../model/entity.js';
+import { indexDomainHierarchies } from '../queries/domainHierarchy.js';
 import { validateEntities } from './validateEntity.js';
-import { addIssue, entityOf, type ModelIndex } from './modelIndex.js';
+import {
+  addIssue,
+  entityOf,
+  type IssueContext,
+  type ModelIndex,
+} from './modelIndex.js';
 import { validateRelationships } from './validateRelationship.js';
 import { validateDerivedAttributes, validateRules } from './validateRule.js';
 import { validateJourneys } from './validateJourney.js';
@@ -12,7 +17,8 @@ import { validateStories } from './validateStory.js';
 /** Graph-level FM checks run only after every input has a typed Zod AST. */
 export function refineDomainModel(
   document: DomainModelDocument,
-  ctx: RefinementCtx,
+  ctx: IssueContext,
+  warnings?: IssueContext,
 ): void {
   const index: ModelIndex = {
     entities: new Map(),
@@ -107,8 +113,11 @@ export function refineDomainModel(
     }
   }
 
+  let hierarchies: ReturnType<typeof indexDomainHierarchies> | undefined;
+  const hierarchyOf: ReturnType<typeof indexDomainHierarchies> = (context) =>
+    (hierarchies ??= indexDomainHierarchies(document))(context);
   validateEntities(document, index, ctx);
-  validateRelationships(document, index, ctx);
+  validateRelationships(document, index, ctx, hierarchyOf);
   validateRules(document, index, ctx);
   validateDerivedAttributes(index, ctx);
   for (const [position, story] of document.stories.entries()) {
@@ -133,7 +142,7 @@ export function refineDomainModel(
       );
     ids.add(journey.id);
   }
-  validateDomainStories(document, ctx, ids);
-  validateStories(document, ctx);
+  validateDomainStories(document, ctx, ids, hierarchyOf);
+  validateStories(document, ctx, warnings);
   validateJourneys(document, ctx);
 }

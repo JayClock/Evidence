@@ -1,10 +1,9 @@
 import { describe, expect, it } from 'vitest';
 
 import {
-  KEY_DATA_SOURCE_KINDS,
+  KEY_DATA_SOURCE_LABELS,
   classifyKeyDataSource,
   isKeyDataDecisionOwed,
-  isKeyDataResolved,
 } from './keyDataSource.js';
 
 describe('classifyKeyDataSource', () => {
@@ -91,11 +90,10 @@ describe('classifyKeyDataSource', () => {
 });
 
 describe('key data source helpers', () => {
-  it('flags only the decision-owed bucket as unresolved', () => {
-    expect(isKeyDataDecisionOwed('needs-decision')).toBe(true);
-    expect(isKeyDataDecisionOwed('other')).toBe(false);
-    expect(isKeyDataResolved('other')).toBe(false);
-    expect(isKeyDataResolved('derived')).toBe(true);
-    expect(KEY_DATA_SOURCE_KINDS).toContain('request-input');
+  it('flags only the decision-owed bucket', () => {
+    for (const kind of Object.keys(
+      KEY_DATA_SOURCE_LABELS,
+    ) as (keyof typeof KEY_DATA_SOURCE_LABELS)[])
+      expect(isKeyDataDecisionOwed(kind)).toBe(kind === 'needs-decision');
   });
 });

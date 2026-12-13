@@ -37,18 +37,6 @@ export const vocabularyLabels = <Id extends string>(
     ),
   ) as Record<Id, string>;
 
-/** One field of every entry, keyed by id, for the tables callers import. */
-export const vocabularyField = <
-  Entries extends Record<string, Record<string, unknown>>,
-  Field extends keyof Entries[keyof Entries] & string,
->(
-  entries: Entries,
-  field: Field,
-): { [K in keyof Entries]: Entries[K][Field] } =>
-  Object.fromEntries(
-    Object.entries(entries).map(([id, entry]) => [id, entry[field]]),
-  ) as { [K in keyof Entries]: Entries[K][Field] };
-
 /**
  * Guard for a vocabulary id.
  *
@@ -58,7 +46,7 @@ export const vocabularyField = <
 export const isVocabularyId = <Id extends string>(
   entries: Record<Id, unknown>,
   value: unknown,
-): value is Id => typeof value === 'string' && value in entries;
+): value is Id => typeof value === 'string' && Object.hasOwn(entries, value);
 
 /** Code-unit order for stable identifiers and generated files, independent of locale. */
 export const compareText = (left: string, right: string): number =>
