@@ -95,10 +95,7 @@ it('distinguishes an entity identity from caller-owned and derived business refe
     ).reason,
   ).toBe('service-value');
   expect(
-    fieldFor(
-      { ...reference, source: { kind: 'request-input' } },
-      graph,
-      product.id,
-    ).reason,
+    fieldFor({ ...reference, source: { kind: 'fact' } }, graph, product.id)
+      .reason,
   ).toBe('caller');
 });

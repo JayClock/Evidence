@@ -33,7 +33,7 @@ const withPublisher = (contextRef = 'e0d0675e-06b3-5915-af89-0107287723fe') => {
   return document;
 };
 const publisherPrice = {
-  kind: 'domain-source',
+  kind: 'reference',
   entityRef: '13dc0364-ba36-50cb-a3cc-8a207f944d61',
   attribute: 'price',
 } as const;
@@ -102,28 +102,11 @@ describe('bind_key_data_source', () => {
   });
 
   it.each([
-    [{ kind: 'request-input' }, 'Fulfillment Request'],
-    [{ kind: 'result-fact' }, 'Fulfillment Confirmation'],
-    [publisherPrice, 'not a valid domain-source provider'],
+    [{ kind: 'fact' }, 'Fulfillment Request'],
+    [publisherPrice, 'not a valid reference provider'],
     [
       {
-        kind: 'contract-term',
-        entityRef: '462c8452-5d3d-53b2-a9a6-e4450c3c83f1',
-        attribute: 'paid_minor_units',
-      },
-      'not a valid contract-term provider',
-    ],
-    [
-      {
-        kind: 'preceding-evidence',
-        entityRef: 'bec92c11-2455-5e8f-a8c0-07e6e3759259',
-        attribute: 'quantity',
-      },
-      'not a valid preceding-evidence provider',
-    ],
-    [
-      {
-        kind: 'preceding-evidence',
+        kind: 'reference',
         entityRef: '462c8452-5d3d-53b2-a9a6-e4450c3c83f1',
         attribute: 'missing',
       },
@@ -131,7 +114,7 @@ describe('bind_key_data_source', () => {
     ],
     [
       {
-        kind: 'domain-source',
+        kind: 'reference',
         entityRef: 'e4a0b7ea-fa3d-5340-a4f8-70167c8f9337',
         attribute: 'product_code',
       },
@@ -195,7 +178,7 @@ describe('bind_key_data_source', () => {
     expect(analyzeTraceability(edited).document.edges).toContainEqual({
       source: '13dc0364-ba36-50cb-a3cc-8a207f944d61#price',
       target: 'bec92c11-2455-5e8f-a8c0-07e6e3759259#total_minor_units',
-      sourceKind: 'domain-source',
+      sourceKind: 'reference',
     });
     expect(session.undo()).toBe(true);
     expect(session.getDocument()).toEqual(document);

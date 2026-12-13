@@ -89,7 +89,7 @@ describe('evidence-first authoring', () => {
     };
     const paymentRequest = {
       ...evidence('fulfillment_request', 'Payment Claim', '收款主张'),
-      attributes: [{ ...amount, source: { kind: 'request-input' as const } }],
+      attributes: [{ ...amount, source: { kind: 'fact' as const } }],
     };
     const document = createEmptyDomainModel();
     document.entities.push(
@@ -125,7 +125,7 @@ describe('evidence-first authoring', () => {
       {
         source: `${paymentRequest.id}#${amount.name}`,
         target: `${receipt.id}#${amount.name}`,
-        sourceKind: 'preceding-evidence',
+        sourceKind: 'reference',
       },
     ]);
     expect(reload(after).issues).toEqual([]);
@@ -144,7 +144,7 @@ describe('evidence-first authoring', () => {
         decision: {
           kind: 'direct',
           source: {
-            kind: 'preceding-evidence',
+            kind: 'reference',
             entityRef: receipt.id,
             attribute: amount.name,
           },

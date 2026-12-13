@@ -646,9 +646,7 @@ describe('createEvidenceTools', () => {
           { attribute: name, source: 'needs-decision', decisionOwed: true },
         ],
       });
-      confirmation.attributes = [
-        { ...attribute, source: { kind: 'result-fact' } },
-      ];
+      confirmation.attributes = [{ ...attribute, source: { kind: 'fact' } }];
       expect(await focus()).toMatchObject({
         flowReadiness: { stage: 'fulfillment' },
         keyData: [

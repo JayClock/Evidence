@@ -135,11 +135,7 @@
               },
               "sourceKind": {
                 "type": "string",
-                "enum": [
-                  "contract-term",
-                  "domain-source",
-                  "preceding-evidence"
-                ]
+                "const": "reference"
               }
             },
             "required": [

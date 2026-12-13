@@ -45,7 +45,7 @@ describe('evidence-first authoring', () => {
           meaning: '实付金额',
           keyData: true,
           source: {
-            kind: 'contract-term',
+            kind: 'reference',
             entityRef: '466e6e8f-0007-5214-a897-687916a996d8',
             attribute: 'price',
           },

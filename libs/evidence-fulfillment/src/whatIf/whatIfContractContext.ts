@@ -90,10 +90,7 @@ export function whatIfContractContext(
     // Keep the authored value independent of any sandbox override on that request.
     const carried: Record<string, unknown> = {};
     for (const { name, source } of request.attributes ?? []) {
-      if (
-        source?.kind === 'contract-term' &&
-        source.entityRef === contract.id
-      ) {
+      if (source?.kind === 'reference' && source.entityRef === contract.id) {
         fields.add(source.attribute);
         if (Object.hasOwn(current.values, name))
           carried[source.attribute] = current.values[name];

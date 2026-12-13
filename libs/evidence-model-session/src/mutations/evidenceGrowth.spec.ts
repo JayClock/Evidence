@@ -234,14 +234,14 @@ describe('evidence growth', () => {
       graph.attribute(ref(model, payment.key), 'created_at'),
     ).toBeUndefined();
     expect(graph.attribute(ref(model, payment.key), 'amount')?.source).toEqual({
-      kind: 'preceding-evidence',
+      kind: 'reference',
       entityRef: ref(after, split.request.key),
       attribute: 'requested_amount',
     });
     expect(
       graph.attribute(ref(after, split.request.key), 'requested_amount')
         ?.source,
-    ).toEqual({ kind: 'request-input' });
+    ).toEqual({ kind: 'fact' });
     expect(
       graph.attribute(ref(after, split.request.key), 'expired_at'),
     ).toBeUndefined();
@@ -275,7 +275,7 @@ describe('evidence growth', () => {
           derivedByRuleRef: undefined,
           timeRole: undefined,
           source: {
-            kind: 'preceding-evidence',
+            kind: 'reference',
             entityRef: id,
             attribute: stamp.name,
           },
@@ -413,7 +413,7 @@ describe('evidence growth', () => {
       valueType: 'timestamp',
       required: true,
       keyData: true,
-      source: { kind: 'result-fact' },
+      source: { kind: 'fact' },
     });
     expect(model.relationships).toContainEqual(
       expect.objectContaining({
@@ -610,7 +610,7 @@ describe('evidence growth', () => {
     bindKeyDataSourceMutator(model, {
       evidenceRef: ref(model, payment.key),
       attribute: 'amount',
-      decision: { kind: 'direct', source: { kind: 'result-fact' } },
+      decision: { kind: 'direct', source: { kind: 'fact' } },
     });
     bindKeyDataSourceMutator(model, {
       evidenceRef: ref(model, payment.key),

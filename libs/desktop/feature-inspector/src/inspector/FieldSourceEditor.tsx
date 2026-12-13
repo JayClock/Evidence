@@ -33,7 +33,7 @@ export function FieldSourceEditor({
           type="button"
           variant="outline"
           size="xs"
-          disabled={!quick || attribute.source?.kind === 'request-input'}
+          disabled={!quick || attribute.source?.kind === 'fact'}
           onClick={() => quick?.lockRequestInput(entity.id, attribute.name)}
         >
           设为入参

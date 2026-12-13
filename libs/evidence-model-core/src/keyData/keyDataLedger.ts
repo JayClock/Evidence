@@ -92,6 +92,9 @@ export const buildKeyDataLedger = (
   document: DomainModelDocument,
 ): KeyDataLedger => {
   const ruleById = new Map(document.rules.map((rule) => [rule.id, rule]));
+  const entities = new Map(
+    document.entities.map((entity) => [entity.id, entity]),
+  );
   const { warnings } = inspectAttributeSources(document);
   const counts = emptyCounts();
   const entries: KeyDataEntry[] = [];
@@ -108,7 +111,7 @@ export const buildKeyDataLedger = (
       const unverified = warnings.has(`${entity.id}#${attribute.name}`);
       const source = unverified
         ? 'needs-decision'
-        : classifyKeyDataSource(entity, attribute);
+        : classifyKeyDataSource(entity, attribute, entities);
       const rule =
         unverified || attribute.derivedByRuleRef === undefined
           ? undefined

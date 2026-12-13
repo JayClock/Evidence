@@ -77,7 +77,7 @@ export function useCanvasQuickMutations(
           input: {
             evidenceRef,
             attribute,
-            decision: { kind: 'direct', source: { kind: 'request-input' } },
+            decision: { kind: 'direct', source: { kind: 'fact' } },
           },
         }),
     };

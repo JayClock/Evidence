@@ -133,7 +133,7 @@ export function isStoryRehearsalInput(
   const source = attribute.source?.kind;
   return (
     attribute.name !== 'id' &&
-    (!source || source === 'request-input' || source === 'result-fact') &&
+    (source === undefined || source === 'fact') &&
     !isDerivedStoryAttribute(entity, attribute, rules)
   );
 }

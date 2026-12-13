@@ -152,10 +152,7 @@
                     "properties": {
                       "kind": {
                         "type": "string",
-                        "enum": [
-                          "request-input",
-                          "result-fact"
-                        ]
+                        "const": "fact"
                       }
                     },
                     "required": [
@@ -168,11 +165,7 @@
                     "properties": {
                       "kind": {
                         "type": "string",
-                        "enum": [
-                          "contract-term",
-                          "domain-source",
-                          "preceding-evidence"
-                        ]
+                        "const": "reference"
                       },
                       "entityRef": {
                         "type": "string",
@@ -867,10 +860,7 @@
                     "properties": {
                       "kind": {
                         "type": "string",
-                        "enum": [
-                          "request-input",
-                          "result-fact"
-                        ]
+                        "const": "fact"
                       }
                     },
                     "required": [
@@ -883,11 +873,7 @@
                     "properties": {
                       "kind": {
                         "type": "string",
-                        "enum": [
-                          "contract-term",
-                          "domain-source",
-                          "preceding-evidence"
-                        ]
+                        "const": "reference"
                       },
                       "entityRef": {
                         "type": "string",
@@ -1188,10 +1174,7 @@
                     "properties": {
                       "kind": {
                         "type": "string",
-                        "enum": [
-                          "request-input",
-                          "result-fact"
-                        ]
+                        "const": "fact"
                       }
                     },
                     "required": [
@@ -1204,11 +1187,7 @@
                     "properties": {
                       "kind": {
                         "type": "string",
-                        "enum": [
-                          "contract-term",
-                          "domain-source",
-                          "preceding-evidence"
-                        ]
+                        "const": "reference"
                       },
                       "entityRef": {
                         "type": "string",
@@ -1709,10 +1688,7 @@
                     "properties": {
                       "kind": {
                         "type": "string",
-                        "enum": [
-                          "request-input",
-                          "result-fact"
-                        ]
+                        "const": "fact"
                       }
                     },
                     "required": [
@@ -1725,11 +1701,7 @@
                     "properties": {
                       "kind": {
                         "type": "string",
-                        "enum": [
-                          "contract-term",
-                          "domain-source",
-                          "preceding-evidence"
-                        ]
+                        "const": "reference"
                       },
                       "entityRef": {
                         "type": "string",

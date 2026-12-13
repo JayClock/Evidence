@@ -3,7 +3,6 @@ import {
   isCapabilityRole,
   isContractEntity,
   isEvidenceEntity,
-  isFulfillmentRequest,
   type AttributeAST,
   type EntityAST,
 } from '../model/entity.js';
@@ -81,28 +80,20 @@ export function validateAttributeSource(
   if (derivedByRuleRef !== undefined) {
     return { reason: 'A direct source conflicts with the derivation rule.' };
   }
-  if (!('entityRef' in source)) {
-    if (source.kind === 'request-input') {
-      return isFulfillmentRequest(entity)
-        ? null
-        : {
-            reason:
-              "'request-input' must be declared on a Fulfillment Request.",
-          };
-    }
+  if (source.kind === 'fact') {
     return entity.category === 'evidence' &&
-      (entity.kind === 'fulfillment_confirmation' ||
+      (entity.kind === 'fulfillment_request' ||
+        entity.kind === 'fulfillment_confirmation' ||
         entity.kind === 'other_evidence')
       ? null
       : {
           reason:
-            "'result-fact' must be declared on a Fulfillment Confirmation or Other Evidence.",
+            "'fact' must be declared on a Fulfillment Request, Fulfillment Confirmation, or Other Evidence.",
         };
   }
 
   const provider = entities.get(source.entityRef);
   if (
-    source.kind === 'preceding-evidence' &&
     isContractEntity(entity) &&
     provider?.category === 'context' &&
     provider.kind === 'pre_contract'
@@ -137,14 +128,12 @@ export function validateAttributeSource(
     return { reason: `Unknown source attribute '${providerPath}'.` };
 
   const validProvider =
-    source.kind === 'contract-term'
-      ? isContractEntity(provider)
-      : source.kind === 'domain-source'
-        ? isDomainParticipant(provider, entities)
-        : isEvidenceEntity(provider) && provider.id !== entity.id;
+    isDomainParticipant(provider, entities) ||
+    (isEvidenceEntity(provider) &&
+      (provider.kind === 'contract' || provider.id !== entity.id));
   if (!validProvider) {
     return {
-      reason: `'${providerPath}' is not a valid ${source.kind} provider.`,
+      reason: `'${providerPath}' is not a valid reference provider.`,
     };
   }
   if (

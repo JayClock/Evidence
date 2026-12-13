@@ -366,7 +366,7 @@ it('links a document number only to an unambiguous preceding business document',
     meaning: '签约凭据',
     valueType: 'id',
     source: {
-      kind: 'preceding-evidence',
+      kind: 'reference',
       entityRef: contract.entityId,
       attribute: 'id',
     },
@@ -440,7 +440,7 @@ it('keeps calculated and carried-over values with their modeled provenance', () 
       meaning: '沿用合同批号',
       valueType: 'string',
       source: {
-        kind: 'preceding-evidence',
+        kind: 'reference',
         entityRef: contract.entityId,
         attribute: 'lot',
       },
@@ -451,7 +451,7 @@ it('keeps calculated and carried-over values with their modeled provenance', () 
       meaning: '供应商区域',
       valueType: 'string',
       source: {
-        kind: 'domain-source',
+        kind: 'reference',
         entityRef: supplierId,
         attribute: 'region',
       },
@@ -462,7 +462,7 @@ it('keeps calculated and carried-over values with their modeled provenance', () 
       meaning: '选定的采购合同',
       valueType: 'list',
       source: {
-        kind: 'preceding-evidence',
+        kind: 'reference',
         entityRef: contract.entityId,
         attribute: 'id',
       },

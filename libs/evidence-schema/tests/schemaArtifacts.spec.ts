@@ -146,8 +146,14 @@ describe('published FM JSON Schemas', () => {
     expect(
       validate({
         ...report,
-        edges: [{ ...edge, sourceKind: 'domain-source' }],
+        edges: [{ ...edge, sourceKind: 'reference' }],
       }),
     ).toBe(false);
+    expect(
+      validate({
+        ...report,
+        edges: [{ source: path, target: path, sourceKind: 'reference' }],
+      }),
+    ).toBe(true);
   });
 });

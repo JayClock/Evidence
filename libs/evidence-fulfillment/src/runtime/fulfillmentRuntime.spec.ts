@@ -440,7 +440,7 @@ it('seeds domain facts outside the clock and reads their attributes in business 
     valueType: 'string',
     required: true,
     source: {
-      kind: 'domain-source',
+      kind: 'reference',
       entityRef: product.id,
       attribute: 'product_code',
     },

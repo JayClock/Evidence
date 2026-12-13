@@ -76,7 +76,7 @@ it.each([false, true])(
       {
         ...counter.attributes[0]!,
         source: {
-          kind: 'preceding-evidence',
+          kind: 'reference',
           entityRef: counter.id,
           attribute: 'unit_price',
         },

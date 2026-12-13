@@ -264,11 +264,7 @@ const traceability = z.strictObject({
       z.strictObject({ ...edgeBase, ruleRef: DomainIdSchema }),
       z.strictObject({
         ...edgeBase,
-        sourceKind: z.enum([
-          'contract-term',
-          'domain-source',
-          'preceding-evidence',
-        ]),
+        sourceKind: z.literal('reference'),
       }),
     ]),
   ),

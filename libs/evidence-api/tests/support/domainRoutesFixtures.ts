@@ -105,7 +105,7 @@ export function model(): DomainModelDocument {
           label: 'Account number',
           meaning: 'Assigned by the service',
           valueType: 'id',
-          source: { kind: 'result-fact' },
+          source: { kind: 'fact' },
         },
       ],
     },

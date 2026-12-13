@@ -79,7 +79,7 @@ describe('diffDomainModels', () => {
       if (field === 'callbackRoleRefs')
         request.callbackRoleRefs = [request.responsibleRoleRef!];
       if (field === 'timeRole') delete attr.timeRole;
-      if (field === 'source') attr.source = { kind: 'result-fact' };
+      if (field === 'source') attr.source = { kind: 'fact' };
       for (const [before, after] of [
         [base, target],
         [target, base],

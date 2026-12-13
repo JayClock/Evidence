@@ -90,20 +90,23 @@ const items: EntityAST[] = [
 ];
 const entities = new Map(items.map((entity) => [entity.id, entity]));
 const reference = (
-  kind: 'contract-term' | 'domain-source' | 'preceding-evidence',
   provider: EntityAST,
   attribute: string = amount.name,
-): AttributeSource => ({ kind, entityRef: provider.id, attribute });
+): AttributeSource => ({
+  kind: 'reference',
+  entityRef: provider.id,
+  attribute,
+});
 
 it.each([
-  [request, { kind: 'request-input' }],
-  [confirmation, { kind: 'result-fact' }],
-  [other, { kind: 'result-fact' }],
-  [request, reference('contract-term', contract)],
-  [request, reference('domain-source', publisher)],
-  [request, reference('domain-source', thing)],
-  [confirmation, reference('preceding-evidence', request)],
-  [confirmation, reference('preceding-evidence', request, 'untyped_amount')],
+  [request, { kind: 'fact' }],
+  [confirmation, { kind: 'fact' }],
+  [other, { kind: 'fact' }],
+  [request, reference(contract)],
+  [request, reference(publisher)],
+  [request, reference(thing)],
+  [confirmation, reference(request)],
+  [confirmation, reference(request, 'untyped_amount')],
 ] satisfies [EntityAST, AttributeSource][])(
   'accepts %j with %j',
   (entity, source) => {
@@ -114,42 +117,15 @@ it.each([
 );
 
 it.each([
-  [contract, { kind: 'request-input' }, 'Fulfillment Request'],
-  [contract, { kind: 'result-fact' }, 'Fulfillment Confirmation'],
-  [
-    confirmation,
-    reference('contract-term', request),
-    'not a valid contract-term provider',
-  ],
-  [
-    confirmation,
-    reference('domain-source', nonDomainParty),
-    'not a valid domain-source provider',
-  ],
-  [
-    confirmation,
-    reference('domain-source', nonDomainThing),
-    'not a valid domain-source provider',
-  ],
-  [
-    confirmation,
-    reference('preceding-evidence', publisher),
-    'not a valid preceding-evidence provider',
-  ],
-  [
-    confirmation,
-    reference('preceding-evidence', confirmation),
-    'not a valid preceding-evidence provider',
-  ],
-  [
-    confirmation,
-    reference('preceding-evidence', request, 'missing'),
-    'Unknown source attribute',
-  ],
+  [contract, { kind: 'fact' }, 'Fulfillment Request'],
+  [confirmation, reference(nonDomainParty), 'not a valid reference provider'],
+  [confirmation, reference(nonDomainThing), 'not a valid reference provider'],
+  [confirmation, reference(confirmation), 'not a valid reference provider'],
+  [confirmation, reference(request, 'missing'), 'Unknown source attribute'],
   [
     confirmation,
     {
-      kind: 'preceding-evidence',
+      kind: 'reference',
       entityRef: '326376e9-a4e1-581a-a905-cb31080d3f47',
       attribute: 'amount',
     },
@@ -165,7 +141,7 @@ it.each([
 );
 
 it('requires matching value types only when both fields declare one', () => {
-  const source = reference('contract-term', contract);
+  const source = reference(contract);
   const attribute = { ...amount, source, valueType: 'string' } as const;
   expect(
     validateAttributeSource(confirmation, attribute, entities)?.reason,
@@ -188,7 +164,7 @@ it('does not accept a direct source alongside a derivation rule', () => {
   expect(
     validateAttributeSource(
       request,
-      { ...attribute, source: { kind: 'request-input' } },
+      { ...attribute, source: { kind: 'fact' } },
       entities,
     )?.reason,
   ).toContain('conflicts with the derivation rule');

@@ -24,9 +24,7 @@ export const inspectAttributeSources = (model: DomainModelDocument) => {
     source: Extract<AttributeSource, { entityRef: string }>,
   ) => {
     const provider = entities.get(source.entityRef);
-    return source.kind === 'preceding-evidence' &&
-      provider?.category === 'context' &&
-      provider.kind === 'pre_contract'
+    return provider?.category === 'context' && provider.kind === 'pre_contract'
       ? channelSigningBases(
           consumerRef,
           provider.id,
@@ -55,8 +53,7 @@ export const inspectAttributeSources = (model: DomainModelDocument) => {
       if (source === null || typeof source !== 'object') continue;
       const path = pathOf(entity.id, attribute.name);
       const outgoing =
-        source.kind === 'capability-output' ||
-        source.kind === 'preceding-evidence'
+        source.kind === 'capability-output' || source.kind === 'reference'
           ? outgoingOf(entity.id)
           : undefined;
       const issue = validateAttributeSource(

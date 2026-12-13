@@ -32,7 +32,7 @@
       "valueType": "string",
       "required": true,
       "source": {
-        "kind": "result-fact"
+        "kind": "fact"
       }
     }
   ],

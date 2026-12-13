@@ -203,7 +203,7 @@ describe('履约建模法 health advisories', () => {
         {
           ...result,
           attributes: [
-            { ...amount, source: { kind: 'result-fact' } },
+            { ...amount, source: { kind: 'fact' } },
             { ...rate, derivedByRuleRef: 'rule.fee-rate' },
             { ...amount, name: 'other_amount', keyData: false },
           ],

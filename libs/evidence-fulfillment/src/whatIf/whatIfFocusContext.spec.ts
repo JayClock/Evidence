@@ -265,7 +265,7 @@ describe('What-If focus context', () => {
         meaning: '合同约定数量',
         valueType: 'int',
         source: {
-          kind: 'contract-term',
+          kind: 'reference',
           entityRef: 'bec92c11-2455-5e8f-a8c0-07e6e3759259',
           attribute: 'quantity',
         },

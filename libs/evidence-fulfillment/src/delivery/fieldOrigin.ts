@@ -88,7 +88,7 @@ export const fieldFor = (
     };
   const source = attribute.source;
   const basis = route && signingEvidenceRef(route);
-  if (basis && source?.kind === 'preceding-evidence') {
+  if (basis && source?.kind === 'reference') {
     // A join can be reached from different predecessors. Only inherit a round
     // guaranteed to be present on every path to this signing basis.
     const visited = new Map<string, boolean>();
@@ -133,11 +133,11 @@ export const fieldFor = (
     source === undefined &&
     !!owner?.roleRefs?.length;
   if (
-    attribute.source?.kind === 'domain-source' ||
+    (source?.kind === 'reference' &&
+      graph.getEntity(source.entityRef)?.category === 'participant') ||
     (owner?.category === 'participant' &&
       ((attribute.immutable && !suppliedOnCreate) ||
-        (!owner.roleRefs?.length &&
-          attribute.source?.kind !== 'request-input')))
+        (!owner.roleRefs?.length && source?.kind !== 'fact')))
   )
     return { ...field, reason: 'service-value' };
   return attribute.timeRole !== undefined

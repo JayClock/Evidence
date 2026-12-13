@@ -291,7 +291,7 @@ describe('direct manipulation in the desktop editor', () => {
     fireEvent.click(lock);
     expect(
       savedRequest().attributes!.find((a) => a.name === 'due_at'),
-    ).toMatchObject({ source: { kind: 'request-input' } });
+    ).toMatchObject({ source: { kind: 'fact' } });
     expect(saved().rules.some((r) => r.id === id)).toBe(false);
     fireEvent.keyDown(window, { key: 'z', ctrlKey: true });
     expect(saved()).toEqual(derived);

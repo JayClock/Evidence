@@ -1,6 +1,7 @@
 import {
   classifyKeyDataSource,
   compactCanonicalJson,
+  isAttributeSourceReference,
   type AttributeAST,
   type EntityAST,
 } from '@evidence/schema';
@@ -53,7 +54,7 @@ export function businessTextValue(
     field.name !== 'id' &&
     field.name !== 'ref' &&
     (isReferenceField(field.name, field.valueType) ||
-      field.source?.kind === 'preceding-evidence' ||
+      isAttributeSourceReference(field.source) ||
       value.includes('#'))
   ) {
     return (
@@ -77,7 +78,11 @@ function fieldProvenance(
   graph: DomainGraph | undefined,
 ): Pick<DocumentCardField, 'origin' | 'isReference' | 'explanation'> {
   if (!entity || !attribute) return { origin: 'submitted' };
-  const kind = classifyKeyDataSource(entity, attribute);
+  const kind = classifyKeyDataSource(
+    entity,
+    attribute,
+    graph && { get: graph.getEntity },
+  );
   if (attribute.source?.kind === 'capability-output') {
     const { roleRef, operation } = attribute.source;
     const role = graph?.getEntity(roleRef);
@@ -98,14 +103,12 @@ function fieldProvenance(
       explanation: rule ? `按「${rule.label}」自动核算` : '系统自动核算',
     };
   }
-  if (kind === 'preceding-evidence' || kind === 'domain-source') {
+  const source = attribute.source;
+  if (source?.kind === 'reference' || kind === 'domain-source') {
     if (isReferenceField(attribute.name, attribute.valueType))
       return { origin: 'submitted', isReference: true };
-    const source = attribute.source;
     const label =
-      source &&
-      'entityRef' in source &&
-      graph?.getEntity(source.entityRef)?.label;
+      source?.kind === 'reference' && graph?.getEntity(source.entityRef)?.label;
     return {
       origin: 'referenced',
       explanation: label

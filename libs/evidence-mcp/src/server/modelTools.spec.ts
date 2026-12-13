@@ -642,7 +642,7 @@ describe('shared model tool registry', () => {
     await run('bind_key_data_source', {
       evidenceRef: ref(payment.key),
       attribute: 'receipt_no',
-      decision: { kind: 'direct', source: { kind: 'result-fact' } },
+      decision: { kind: 'direct', source: { kind: 'fact' } },
     });
     expect(entry('receipt_no')).toMatchObject({
       source: 'result-fact',

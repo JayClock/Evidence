@@ -143,7 +143,7 @@ const addRequest = (
           meaning: '履约请求发起的业务时间。',
           timeRole: 'start',
         }),
-        source: { kind: 'request-input' },
+        source: { kind: 'fact' },
       },
     ],
   };
@@ -276,7 +276,7 @@ export const splitEvidenceToPairMutator = (
     }
     mapped.add(result.name);
     const source = {
-      kind: 'preceding-evidence',
+      kind: 'reference',
       entityRef: request.id,
       attribute: link.requestAttribute,
     } as const;
@@ -301,17 +301,16 @@ export const splitEvidenceToPairMutator = (
           ? {}
           : { valueType: result.valueType }),
         keyData: true,
-        source: { kind: 'request-input' },
+        source: { kind: 'fact' },
       });
     } else if (
       existing.timeRole !== undefined ||
       existing.derivedByRuleRef !== undefined ||
-      (existing.source !== undefined &&
-        existing.source.kind !== 'request-input')
+      (existing.source !== undefined && existing.source.kind !== 'fact')
     ) {
       throw new Error(`请求字段 ${existing.name} 不是申请人填报项。`);
     } else {
-      existing.source = { kind: 'request-input' };
+      existing.source = { kind: 'fact' };
       existing.keyData = true;
     }
     result.source = source;
@@ -505,7 +504,7 @@ export const recordBreachOutcomeMutator = (
                     .occurrence,
                   timeRole: 'occurrence',
                 }),
-                source: { kind: 'result-fact' as const },
+                source: { kind: 'fact' as const },
               },
             ]),
         ...(confirmedOutcome.keyData ?? []).map((field) => ({

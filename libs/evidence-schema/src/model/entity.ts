@@ -96,14 +96,14 @@ export const ContextKindSchema = z.enum(
 
 const AttributeSourceReferenceSchema = z
   .object({
-    kind: z.enum(['contract-term', 'domain-source', 'preceding-evidence']),
+    kind: z.literal('reference'),
     entityRef: EntityIdSchema,
     attribute: AttributeNameSchema,
   })
   .strict();
 
 export const AttributeSourceSchema = z.discriminatedUnion('kind', [
-  z.object({ kind: z.enum(['request-input', 'result-fact']) }).strict(),
+  z.object({ kind: z.literal('fact') }).strict(),
   AttributeSourceReferenceSchema,
   z
     .object({

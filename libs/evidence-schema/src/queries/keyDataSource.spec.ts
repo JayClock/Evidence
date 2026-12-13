@@ -59,7 +59,7 @@ describe('classifyKeyDataSource', () => {
     expect(
       classifyKeyDataSource(
         { category: 'evidence', kind: 'fulfillment_confirmation' },
-        { name: 'accepted_quantity', source: { kind: 'result-fact' } },
+        { name: 'accepted_quantity', source: { kind: 'fact' } },
       ),
     ).toBe('result-fact');
   });
@@ -68,7 +68,7 @@ describe('classifyKeyDataSource', () => {
     expect(
       classifyKeyDataSource(
         { category: 'evidence', kind: 'fulfillment_request' },
-        { name: 'receiving_address', source: { kind: 'request-input' } },
+        { name: 'receiving_address', source: { kind: 'fact' } },
       ),
     ).toBe('request-input');
     expect(

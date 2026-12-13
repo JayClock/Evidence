@@ -398,7 +398,7 @@ describe('StoryDrawer', () => {
           meaning: '本合同约定的金额',
           valueType: 'int',
           source: {
-            kind: 'preceding-evidence',
+            kind: 'reference',
             entityRef: contract.id,
             attribute: 'amount',
           },

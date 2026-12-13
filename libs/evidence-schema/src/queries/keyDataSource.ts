@@ -1,5 +1,10 @@
-import type { AttributeAST, EntityAST } from '../model/entity.js';
+import {
+  isContractEntity,
+  type AttributeAST,
+  type EntityAST,
+} from '../model/entity.js';
 import { isVocabularyId } from '../primitives/vocabulary.js';
+import { isDomainParticipant } from './domainParticipant.js';
 
 /**
  * How the value of one key data item is established.
@@ -44,12 +49,25 @@ export const classifyKeyDataSource = (
     AttributeAST,
     'name' | 'derivedByRuleRef' | 'source' | 'timeRole'
   >,
+  entities?: Pick<ReadonlyMap<string, EntityAST>, 'get'>,
 ): KeyDataSourceKind => {
   if (attribute.derivedByRuleRef !== undefined) {
     return 'derived';
   }
-  const explicit = attribute.source?.kind;
-  if (explicit !== undefined && isKeyDataSourceKind(explicit)) return explicit;
+  const source = attribute.source;
+  if (source?.kind === 'capability-output') return 'capability-output';
+  if (source?.kind === 'fact') {
+    return entity.kind === 'fulfillment_request'
+      ? 'request-input'
+      : 'result-fact';
+  }
+  if (source?.kind === 'reference') {
+    const provider = entities?.get(source.entityRef);
+    if (isContractEntity(provider)) return 'contract-term';
+    if (entities && isDomainParticipant(provider, entities))
+      return 'domain-source';
+    return 'preceding-evidence';
+  }
 
   if (entity.category === 'evidence' && entity.kind === 'contract') {
     return 'contract-term';

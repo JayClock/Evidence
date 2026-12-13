@@ -50,7 +50,7 @@ export type TraceabilityEdge = { source: string; target: string } & (
   | { ruleRef: string; sourceKind?: never }
   | {
       ruleRef?: never;
-      sourceKind: 'contract-term' | 'domain-source' | 'preceding-evidence';
+      sourceKind: 'reference';
     }
 );
 
@@ -371,7 +371,7 @@ export const analyzeTraceability = (
         const sourcePath = attributePath(ref, source.attribute);
         accessedPaths.add(sourcePath);
         accessedPaths.add(target);
-        edges.push({ source: sourcePath, target, sourceKind: source.kind });
+        edges.push({ source: sourcePath, target, sourceKind: 'reference' });
       }
     }
   }

@@ -98,7 +98,7 @@ it.each([false, true])(
           keyData: true,
           ...(index + 1 < length && {
             source: {
-              kind: 'preceding-evidence',
+              kind: 'reference',
               entityRef: ref(index + 1),
               attribute: 'amount',
             },
@@ -118,7 +118,7 @@ it.each([false, true])(
     ).toEqual({
       source: `${ref(1)}#amount`,
       target: `${ref(0)}#amount`,
-      sourceKind: 'preceding-evidence',
+      sourceKind: 'reference',
     });
   },
 );
