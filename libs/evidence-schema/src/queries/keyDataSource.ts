@@ -3,7 +3,6 @@ import {
   type AttributeAST,
   type EntityAST,
 } from '../model/entity.js';
-import { isVocabularyId } from '../primitives/vocabulary.js';
 import { isDomainParticipant } from './domainParticipant.js';
 
 /**
@@ -28,10 +27,6 @@ const labels = {
 
 export type KeyDataSourceKind = keyof typeof labels;
 export const KEY_DATA_SOURCE_LABELS = { ...labels };
-
-export const isKeyDataSourceKind = (
-  value: unknown,
-): value is KeyDataSourceKind => isVocabularyId(labels, value);
 
 /** True when the business decision is still owed for this item. */
 export const isKeyDataDecisionOwed = (kind: KeyDataSourceKind): boolean =>
