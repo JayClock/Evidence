@@ -161,88 +161,105 @@ describe('Editor playback', () => {
     ).toBeNull();
   });
 
-  it('opens the selected branch from the business overview and uses the same inspector for its document', async () => {
-    const doc = createDesktopStoryFixture({ withFixture: true });
-    const [primary] = doc.stories;
-    doc.stories.push({
-      type: 'story',
-      id: 'late-delivery',
-      kind: 'breach_branch',
-      title: '逾期交付',
-      primaryContextRef: primary.primaryContextRef,
-      forkedFrom: { storyId: primary.id, stepId: primary.steps[1]!.id },
-      steps: [{ ...primary.steps[2]!, sequence: 1 }],
-    });
-    const api = readyProject(doc);
-    api.story.load = vi.fn(async ({ preferredFlowId }) => {
-      const snapshot = storySnapshot(resolveStoryTraces(doc), preferredFlowId);
-      const { selected } = snapshot;
-      if (!selected) return snapshot;
-      return {
-        ...snapshot,
-        selected: {
-          ...selected,
-          projection: projectStoryFacts(selected.flow, doc),
-        },
-      };
-    });
-    const { container } = render(
-      <EditorScreen rootPath="/models/procurement" />,
-    );
-    await readyCanvas();
-    await selectCanvasFlow(/逾期交付/);
-    const drawer = within(
-      await screen.findByRole('region', { name: '业务故事' }),
-    );
-    expect(drawer.getByRole('heading', { name: '逾期交付' })).toBeVisible();
-    expect(await drawer.findByText('第 1 / 1 步')).toBeVisible();
-    const facts = drawer
-      .getByText('前置已达成事实', { exact: false })
-      .closest('details');
-    expect(facts).not.toHaveAttribute('open');
-    fireEvent.click(drawer.getByText('前置已达成事实'));
-    await act(async () => fireEvent(facts!, new Event('toggle')));
-    expect(facts).toHaveAttribute('open');
-    fireEvent.keyDown(window, { key: 'D', shiftKey: true });
-    expect(screen.getByRole('region', { name: '链式联调' })).toBeVisible();
-    fireEvent.keyDown(window, { key: 'D', shiftKey: true });
-    expect(
-      screen.getByText('前置已达成事实').closest('details'),
-    ).toHaveAttribute('open');
-    await waitFor(() =>
-      expect(api.story.load).toHaveBeenCalledWith(
-        expect.objectContaining({ preferredFlowId: 'late-delivery' }),
-      ),
-    );
-    expect(screen.getByRole('tablist', { name: '业务步骤详情' })).toBeVisible();
-    expect(
-      container.querySelector('[data-region="right-inspector"]'),
-    ).toBeNull();
-    fireEvent.mouseDown(screen.getByRole('tab', { name: '对象属性' }), {
-      button: 0,
-    });
-    expect(
-      container.querySelector('[data-region="right-inspector"]'),
-    ).toHaveTextContent('交付确认');
-    expect(screen.queryByRole('region', { name: '业务故事' })).toBeNull();
-    expect(
-      screen.getByRole('button', { name: '返回业务流全景' }),
-    ).toHaveTextContent('1/1');
-    fireEvent.keyDown(window, { key: 'D', shiftKey: true });
-    fireEvent.keyDown(window, { key: 'Escape' });
-    expect(screen.getByRole('region', { name: '链式联调' })).toBeVisible();
-    expect(
-      screen.queryByRole('region', { name: '业务故事' }),
-    ).not.toBeInTheDocument();
-    fireEvent.keyDown(window, { key: 'D', shiftKey: true });
-    expect(screen.getByRole('group', { name: '当前业务流' })).toBeVisible();
-    expect(screen.getByRole('article', { name: '业务单据' })).toHaveTextContent(
-      '交付确认',
-    );
-    expect(
-      screen.getByRole('button', { name: '返回业务流全景' }),
-    ).toHaveTextContent('1/1');
-  });
+  it.each([1, 3, 7])(
+    'preserves the selected branch and its open facts across %i lens round trips',
+    async (roundTrips) => {
+      const doc = createDesktopStoryFixture({ withFixture: true });
+      const [primary] = doc.stories;
+      doc.stories.push({
+        type: 'story',
+        id: 'late-delivery',
+        kind: 'breach_branch',
+        title: '逾期交付',
+        primaryContextRef: primary.primaryContextRef,
+        forkedFrom: { storyId: primary.id, stepId: primary.steps[1]!.id },
+        steps: [{ ...primary.steps[2]!, sequence: 1 }],
+      });
+      const api = readyProject(doc);
+      api.story.load = vi.fn(async ({ preferredFlowId }) => {
+        const snapshot = storySnapshot(
+          resolveStoryTraces(doc),
+          preferredFlowId,
+        );
+        const { selected } = snapshot;
+        if (!selected) return snapshot;
+        return {
+          ...snapshot,
+          selected: {
+            ...selected,
+            projection: projectStoryFacts(selected.flow, doc),
+          },
+        };
+      });
+      const { container } = render(
+        <EditorScreen rootPath="/models/procurement" />,
+      );
+      await readyCanvas();
+      await selectCanvasFlow(/逾期交付/);
+      const drawer = within(
+        await screen.findByRole('region', { name: '业务故事' }),
+      );
+      expect(drawer.getByRole('heading', { name: '逾期交付' })).toBeVisible();
+      expect(await drawer.findByText('第 1 / 1 步')).toBeVisible();
+      const facts = drawer
+        .getByText('前置已达成事实', { exact: false })
+        .closest('details');
+      expect(facts).not.toHaveAttribute('open');
+      fireEvent.click(drawer.getByText('前置已达成事实'));
+      await act(async () => fireEvent(facts!, new Event('toggle')));
+      expect(facts).toHaveAttribute('open');
+      for (let index = 0; index < roundTrips; index++) {
+        fireEvent.keyDown(window, { key: 'D', shiftKey: true });
+        expect(screen.getByRole('region', { name: '链式联调' })).toBeVisible();
+        fireEvent.keyDown(window, { key: 'D', shiftKey: true });
+        const restored = within(
+          screen.getByRole('region', { name: '业务故事' }),
+        );
+        expect(
+          restored.getByRole('heading', { name: '逾期交付' }),
+        ).toBeVisible();
+        expect(restored.getByText('第 1 / 1 步')).toBeVisible();
+        expect(
+          restored.getByText('前置已达成事实').closest('details'),
+        ).toHaveAttribute('open');
+      }
+      await waitFor(() =>
+        expect(api.story.load).toHaveBeenCalledWith(
+          expect.objectContaining({ preferredFlowId: 'late-delivery' }),
+        ),
+      );
+      expect(
+        screen.getByRole('tablist', { name: '业务步骤详情' }),
+      ).toBeVisible();
+      expect(
+        container.querySelector('[data-region="right-inspector"]'),
+      ).toBeNull();
+      fireEvent.mouseDown(screen.getByRole('tab', { name: '对象属性' }), {
+        button: 0,
+      });
+      expect(
+        container.querySelector('[data-region="right-inspector"]'),
+      ).toHaveTextContent('交付确认');
+      expect(screen.queryByRole('region', { name: '业务故事' })).toBeNull();
+      expect(
+        screen.getByRole('button', { name: '返回业务流全景' }),
+      ).toHaveTextContent('1/1');
+      fireEvent.keyDown(window, { key: 'D', shiftKey: true });
+      fireEvent.keyDown(window, { key: 'Escape' });
+      expect(screen.getByRole('region', { name: '链式联调' })).toBeVisible();
+      expect(
+        screen.queryByRole('region', { name: '业务故事' }),
+      ).not.toBeInTheDocument();
+      fireEvent.keyDown(window, { key: 'D', shiftKey: true });
+      expect(screen.getByRole('group', { name: '当前业务流' })).toBeVisible();
+      expect(
+        screen.getByRole('article', { name: '业务单据' }),
+      ).toHaveTextContent('交付确认');
+      expect(
+        screen.getByRole('button', { name: '返回业务流全景' }),
+      ).toHaveTextContent('1/1');
+    },
+  );
 
   it('shows scenes and What-If in the story rail without a canvas callout when stepping or clicking nodes', async () => {
     const doc = createDesktopStoryFixture({ withFixture: true });
