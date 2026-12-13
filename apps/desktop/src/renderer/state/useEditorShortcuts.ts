@@ -30,7 +30,6 @@ interface ShortcutHandlers {
   toggleSidebar?: () => void;
   toggleLedger?: () => void;
   returnToGraph?: () => void;
-  /** Explicit decisions for the pending review. */
 }
 
 const isEditable = (target: EventTarget | null): boolean => {
@@ -75,6 +74,8 @@ export const useEditorShortcuts = (handlers: ShortcutHandlers): void => {
       const key = event.key.toLowerCase();
       const target = event.target instanceof Element ? event.target : null;
       const dialog = target?.closest(blockingSurface) ?? null;
+      const inLedger = dialog?.matches('[data-workbench-ledger]') ?? false;
+      const inDelivery = dialog?.matches('[data-workbench-delivery]') ?? false;
       if (
         !mod &&
         !event.altKey &&
@@ -93,7 +94,7 @@ export const useEditorShortcuts = (handlers: ShortcutHandlers): void => {
         !event.altKey &&
         !event.shiftKey &&
         key === 'l' &&
-        !dialog &&
+        (!dialog || inLedger || inDelivery) &&
         handlers.focusComposer
       ) {
         event.preventDefault();
@@ -105,14 +106,19 @@ export const useEditorShortcuts = (handlers: ShortcutHandlers): void => {
         !event.altKey &&
         !event.shiftKey &&
         key === 'e' &&
-        (!dialog || dialog.closest('[data-workbench-delivery]')) &&
+        (!dialog || inDelivery) &&
         handlers.toggleDelivery
       ) {
         event.preventDefault();
         if (!event.repeat) handlers.toggleDelivery();
         return;
       }
-      if (mod && !event.altKey && key === 'k' && dialog === null) {
+      if (
+        mod &&
+        !event.altKey &&
+        key === 'k' &&
+        (!dialog || inLedger || (inDelivery && event.shiftKey))
+      ) {
         const action = event.shiftKey
           ? handlers.focusComposer
           : handlers.openCommandPalette;
@@ -156,7 +162,13 @@ export const useEditorShortcuts = (handlers: ShortcutHandlers): void => {
 
       // Alt chords stay off a text field: a modeler typing a CEL expression
       // wants the character, not the panel behind it.
-      if (event.altKey && !mod && !event.shiftKey && !typing && !dialog) {
+      if (
+        event.altKey &&
+        !mod &&
+        !event.shiftKey &&
+        !typing &&
+        (!dialog || (inLedger && event.code === 'Digit1'))
+      ) {
         const altAction =
           event.code === 'KeyD'
             ? handlers.toggleDelivery
@@ -175,7 +187,13 @@ export const useEditorShortcuts = (handlers: ShortcutHandlers): void => {
 
       // Layout keys belong to the workspace, but a text field may want them for
       // its own formatting, so they only fire outside an input.
-      if (mod && !event.shiftKey && !event.altKey && !typing && !dialog) {
+      if (
+        mod &&
+        !event.shiftKey &&
+        !event.altKey &&
+        !typing &&
+        (!dialog || (inLedger && key === '1'))
+      ) {
         const action =
           key === '1'
             ? handlers.toggleLedger
@@ -206,7 +224,6 @@ export const useEditorShortcuts = (handlers: ShortcutHandlers): void => {
       }
 
       if (event.key === 'Escape' && dialog === null) {
-        // A draft consumes Escape in the composer before it reaches this handler.
         if (event.repeat) return;
         if (handlers.closeCanvasAi) {
           event.preventDefault();

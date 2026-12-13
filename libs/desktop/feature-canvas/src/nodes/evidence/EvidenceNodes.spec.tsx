@@ -213,7 +213,7 @@ describe('evidence node strategies', () => {
     });
     expect(within(card).queryByLabelText('当事人：供应方企业')).toBeNull();
     expect(card.querySelector('[data-node-telemetry]')).toHaveClass('h-6');
-    expect(within(card).getByText('规则 1')).toHaveAttribute(
+    expect(within(card).getByText('CEL 1')).toHaveAttribute(
       'title',
       '交付完成（Delivery Completion）',
     );
@@ -230,7 +230,7 @@ describe('evidence node strategies', () => {
     expect(props.onSelect).toHaveBeenLastCalledWith(node.nodeId, true);
 
     rerender(<TestLeafNode {...props} viewMode="simplified" selected />);
-    expect(screen.queryByText('规则 1')).toBeNull();
+    expect(screen.queryByText('CEL 1')).toBeNull();
     expect(screen.getByLabelText('责任角色：供应方')).toBeInTheDocument();
     const businessStrip = card.querySelector<HTMLElement>(
       '[data-node-business-strip]',

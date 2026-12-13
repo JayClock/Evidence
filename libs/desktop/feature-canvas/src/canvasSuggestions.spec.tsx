@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 import { createDomainGraph } from '@evidence/model-core';
 import { createEmptyDomainModel, type EvidenceStage } from '@evidence/schema';
-import { canvasSuggestionsFor } from './CanvasIntentBar';
+import { canvasSuggestionsFor } from './canvasSuggestions';
 
 it.each([
   ['pre_contract', undefined, false],

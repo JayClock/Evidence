@@ -84,19 +84,17 @@ function AcceptanceSyncDetails({
   );
 }
 
-export function DeliveryStatusBar({
+export function DeliveryStatusDetails({
   analysis,
   stale,
   sync,
   acceptance,
   onFocusEntity,
-  onShowDiff,
 }: {
   analysis: LiveDeliveryPreview | null;
   stale: boolean;
   sync: DeliverySyncStatus | null | undefined;
   acceptance: AcceptanceSyncStatus | null | undefined;
-  onShowDiff: () => void;
   onFocusEntity:
     | ((entityRef: string, lens?: 'engineering') => void)
     | undefined;
@@ -141,7 +139,7 @@ export function DeliveryStatusBar({
       ? `${analysis.apiSummary.breakingChangeCount} 项`
       : '—';
   return (
-    <div className="flex min-h-9 shrink-0 flex-wrap items-start gap-x-3 gap-y-1 border-b border-border bg-surface px-4 py-1.5 text-[11px]">
+    <div className="flex max-h-[60vh] flex-col gap-2 overflow-auto text-[11px]">
       <dl className="flex min-h-6 items-center gap-1.5">
         <dt>API 草稿校验</dt>
         <dd>
@@ -198,20 +196,15 @@ export function DeliveryStatusBar({
           )}
         </div>
       ) : null}
-      <Button
-        type="button"
-        size="xs"
-        onClick={onShowDiff}
+      <Badge
         variant={
           current && analysis.diff?.hasBreakingChanges
             ? 'destructive'
             : 'outline'
         }
-        disabled={!analysis}
-        className="rounded-full px-2.5"
       >
         会话破坏性变更 · {diffLabel}
-      </Button>
+      </Badge>
       <DraftSyncDetails sync={sync} />
       <AcceptanceSyncDetails acceptance={acceptance} />
       {analysis ? (

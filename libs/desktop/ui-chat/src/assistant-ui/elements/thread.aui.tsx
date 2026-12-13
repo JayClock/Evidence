@@ -188,6 +188,7 @@ export type ThreadComposerProps = Pick<
 > & {
   ComposerExtra?: ComponentType;
   formLabel?: string;
+  compact?: boolean;
   multiline?: boolean;
   disabled?: boolean;
   error?: string | null;
@@ -379,6 +380,7 @@ const ThreadWelcome: FC = () => {
 export const ThreadComposer: FC<ThreadComposerProps> = ({
   ComposerExtra,
   formLabel,
+  compact = false,
   placeholder = '输入消息',
   multiline = false,
   disabled = false,
@@ -391,7 +393,7 @@ export const ThreadComposer: FC<ThreadComposerProps> = ({
   return (
     <ComposerPrimitive.Root
       aria-label={formLabel}
-      className="aui-composer-root relative flex w-full flex-col gap-1"
+      className="aui-composer-root relative flex w-full min-w-0 flex-col gap-1"
       onSubmit={(event) => {
         if (disabled) event.preventDefault();
       }}
@@ -399,13 +401,21 @@ export const ThreadComposer: FC<ThreadComposerProps> = ({
       <ComposerPrimitive.AttachmentDropzone asChild>
         <div
           data-slot="aui_composer-shell"
-          className="flex w-full cursor-text flex-col gap-1 rounded-xl border border-border bg-background p-2 transition-[border-color,background-color,box-shadow] focus-within:border-primary focus-within:bg-surface focus-within:ring-2 focus-within:ring-ring motion-reduce:transition-none forced-colors:focus-within:outline-2 data-[dragging=true]:border-dashed"
+          className={cn(
+            'flex w-full cursor-text',
+            compact
+              ? 'min-w-0 items-center gap-1'
+              : 'flex-col gap-1 rounded-xl border border-border bg-background p-2 transition-[border-color,background-color,box-shadow] focus-within:border-primary focus-within:bg-surface focus-within:ring-2 focus-within:ring-ring motion-reduce:transition-none forced-colors:focus-within:outline-2 data-[dragging=true]:border-dashed',
+          )}
         >
           <ComposerAttachments />
           <ComposerPrimitive.Input
             {...inputProps}
             placeholder={placeholder}
-            className="aui-composer-input caret-primary placeholder:text-muted-foreground max-h-28 w-full resize-none bg-transparent px-2 py-1 text-sm outline-none"
+            className={cn(
+              'aui-composer-input caret-primary placeholder:text-muted-foreground w-full min-w-0 resize-none bg-transparent py-1 outline-none',
+              compact ? 'max-h-7 px-1 text-xs' : 'max-h-28 px-2 text-sm',
+            )}
             minRows={multiline ? 3 : 1}
             rows={multiline ? 3 : 1}
             readOnly={disabled}
@@ -414,6 +424,7 @@ export const ThreadComposer: FC<ThreadComposerProps> = ({
             cancelOnEscape={false}
             onKeyDown={(event) => {
               if (
+                !compact &&
                 event.key === 'Escape' &&
                 event.currentTarget.value &&
                 !event.nativeEvent.isComposing &&

@@ -82,6 +82,7 @@ export function FlowActiveBanner({
   onClear,
   onEscape = onClear,
   shortcuts = true,
+  showPlayToggle = true,
   playback,
 }: {
   flow: FlowHighlightResult;
@@ -91,6 +92,7 @@ export function FlowActiveBanner({
   onClear: () => void;
   onEscape?: () => void;
   shortcuts?: boolean;
+  showPlayToggle?: boolean;
   playback?: FlowPlaybackControls;
 }) {
   const local = flow.orderedSteps.filter(({ inherited }) => !inherited);
@@ -392,7 +394,7 @@ export function FlowActiveBanner({
         >
           <span aria-hidden="true">◀</span> 上一步
         </Button>
-        {playback && (
+        {playback && showPlayToggle && (
           <Button
             type="button"
             size="xs"

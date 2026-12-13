@@ -3,7 +3,7 @@ import {
   DomainFocusCanvas,
   LiveChainProvider,
 } from '@evidence/desktop-feature-canvas';
-import { useLayoutEffect, useMemo, useState } from 'react';
+import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Sparkles } from 'lucide-react';
 import { createModelSession, primaryNodeIdOf } from '@evidence/model-session';
 import type { FlowPrefixProgress, SensorIssue } from '@evidence/model-core';
@@ -25,7 +25,7 @@ import {
 import { FlowNavigatorRail } from '../components/layout/FlowNavigatorRail';
 import type { StoryReviewJump } from '@evidence/desktop-feature-story';
 import {
-  DeliveryHub,
+  DeliverySheet,
   useDeliveryHub,
 } from '@evidence/desktop-feature-delivery';
 import {
@@ -34,21 +34,15 @@ import {
   DialogContent,
   DialogTitle,
   DialogDescription,
-  Sheet,
-  SheetContent,
-  SheetTitle,
-  SheetDescription,
   Toaster,
   toast,
 } from '@evidence/desktop-ui-kit';
 import { useMcpBridge } from '../state/useMcpBridge';
 import { useAiConfiguration } from '../state/AiConfiguration';
-import { AgentSessionProvider } from '../state/AgentSessionState';
 import { useEditorSession } from '../state/useEditorSession';
 import { EditorCanvasStage } from './editor/EditorCanvasStage';
 import { EngineeringInspectorRail } from './editor/EngineeringInspectorRail';
 import { StoryReviewStage } from './editor/StoryReviewStage';
-import { InlineAiCommandBar } from './editor/InlineAiCommandBar';
 import { WorkbenchTopBar } from './editor/WorkbenchTopBar';
 import { EngineeringHealthPanel } from './editor/EngineeringHealthPanel';
 import { RightContextPanel } from './editor/RightContextPanel';
@@ -132,10 +126,10 @@ const EditorWorkspace = ({
   );
   const modeling = useEditorModeling(state, initialDocument, surfaces);
   const { liveModel, modelActionsBlocked } = modeling;
-  const [openDeliveryCandidates, setOpenDeliveryCandidates] = useState(false);
-  useLayoutEffect(() => {
-    if (!isDeliveryOpen) setOpenDeliveryCandidates(false);
-  }, [isDeliveryOpen]);
+  const [deliveryTab, setDeliveryTab] = useState<'openapi' | 'bruno'>(
+    'openapi',
+  );
+  const deliveryHandoff = useRef(false);
   const { contextKinds, contextLabels } = useMemo(() => {
     const contexts = state.document.entities.filter(isContextEntity);
     return {
@@ -170,6 +164,12 @@ const EditorWorkspace = ({
             )?.sequence);
     story.pause();
     surfaces.enterStoryReview(flowId, sequence);
+    if (sequence !== undefined) {
+      const step = playback.localFlows
+        .find((flow) => flow.flowId === flowId)
+        ?.steps.find((item) => item.sequence === sequence);
+      if (step) navigation.focusNode(step.entityId);
+    }
     setReviewJump((current) => ({
       target,
       flowId,
@@ -177,6 +177,11 @@ const EditorWorkspace = ({
       assumptionId,
       nonce: (current?.nonce ?? 0) + 1,
     }));
+  };
+  const restoreCanvasFocus = (event: Event) => {
+    event.preventDefault();
+    if (!workspaceRef.current?.contains(document.activeElement))
+      surfaces.returnToCanvas();
   };
   const pendingAssumptions = useMemo(
     () =>
@@ -259,6 +264,14 @@ const EditorWorkspace = ({
     initialDocument,
     ai?.settingsRevision ?? 0,
   );
+  const routeLabels = useMemo(() => {
+    const labels = new Map<string, string>();
+    for (const { entityRef, method, path } of delivery.analysis?.reviewRoutes ??
+      [])
+      if (!labels.has(entityRef))
+        labels.set(entityRef, `${method.toUpperCase()} ${path}`);
+    return labels;
+  }, [delivery.analysis?.reviewRoutes]);
   const engineering = surfaces.canvasLens === 'engineering';
   const storyFlows = delivery.analysis?.storyFlows;
   const domain = surfaces.domainFocus;
@@ -375,6 +388,7 @@ const EditorWorkspace = ({
       onFocusIssue={(issue) => {
         layout.openProblemsWithIssue(issue.issueId);
         focusIssue(issue);
+        surfaces.inspectEngineering('contract');
       }}
       onResolveNegativeCoverage={
         modelActionsBlocked ? undefined : resolveNegativeCoverage
@@ -393,6 +407,7 @@ const EditorWorkspace = ({
       network={delivery.analysis?.preview.network}
       activeFlowStep={surfaces.activeFlowStep}
       focusEntity={(id) => {
+        surfaces.inspectEngineering('chain');
         if (domain) {
           state.session.select(id);
           return;
@@ -527,6 +542,9 @@ const EditorWorkspace = ({
                 playback={playback}
                 diagnostics={diagnostics}
                 quickMutate={quickMutate}
+                routeLabels={routeLabels}
+                initialPrompt={initialPrompt}
+                startAiDraft={startAiDraft}
               />
             </div>
             {domain && (
@@ -546,21 +564,6 @@ const EditorWorkspace = ({
                 />
               </div>
             )}
-            <AgentSessionProvider
-              rootPath={project.rootPath}
-              running={modeling.agent.running}
-            >
-              <InlineAiCommandBar
-                state={state}
-                surfaces={surfaces}
-                navigation={navigation}
-                modeling={modeling}
-                playback={playback}
-                quickMutate={quickMutate}
-                initialPrompt={initialPrompt}
-                startAiDraft={startAiDraft}
-              />
-            </AgentSessionProvider>
           </main>
           <RightContextPanel layout={layout}>
             <div className="h-full" hidden={engineering}>
@@ -591,7 +594,7 @@ const EditorWorkspace = ({
                 debugFlowId={flowId}
                 activeReadiness={activeReadiness}
                 onOpenDeliveryCandidates={() => {
-                  setOpenDeliveryCandidates(true);
+                  setDeliveryTab('openapi');
                   showDelivery();
                 }}
                 onChooseDebugFlow={playback.selectFlow}
@@ -640,88 +643,76 @@ const EditorWorkspace = ({
             )}
           </RightContextPanel>
         </div>
-        <Sheet open={isDeliveryOpen} onOpenChange={surfaces.setDeliveryOpen}>
-          <SheetContent
-            data-workbench-delivery=""
-            className="top-11 h-auto w-[min(84vw,1120px)] max-w-none"
-            onCloseAutoFocus={(event) => {
-              event.preventDefault();
-              surfaces.returnToCanvas();
-            }}
-          >
-            <SheetTitle className="sr-only">交付</SheetTitle>
-            <SheetDescription className="sr-only">
-              查看模型投影的接口契约和验收场景
-            </SheetDescription>
-            <DeliveryHub
-              hub={delivery}
-              initialView={openDeliveryCandidates ? 'candidates' : 'openapi'}
-              initialStoryId={selectedFlowId}
-              sync={deliverySync}
-              acceptance={artifacts?.acceptance ?? null}
-              pendingPersistence={pendingPersistence}
-              externalChange={externalConflict}
-              onJumpToAssumption={({
+        <DeliverySheet
+          open={isDeliveryOpen}
+          onOpenChange={surfaces.setDeliveryOpen}
+          onCloseAutoFocus={(event) => {
+            event.preventDefault();
+            if (!deliveryHandoff.current) restoreCanvasFocus(event);
+            deliveryHandoff.current = false;
+          }}
+          tab={deliveryTab}
+          onTabChange={setDeliveryTab}
+          hub={delivery}
+          initialStoryId={selectedFlowId}
+          sync={deliverySync}
+          acceptance={artifacts?.acceptance ?? null}
+          pendingPersistence={pendingPersistence}
+          externalChange={externalConflict}
+          onJumpToAssumption={({ storyId, stepId, sequence, assumptionId }) => {
+            deliveryHandoff.current = true;
+            const assumption = state.document.assumptions?.find(
+              ({ id }) => id === assumptionId,
+            );
+            const refs = assumption?.targetRefs ?? [];
+            const binding = storyFlows
+              ?.find((flow) => flow.storyId === storyId)
+              ?.steps.find((step) => step.sequence === sequence);
+            const owningStoryId = binding?.storyId ?? storyId;
+            const exact = refs.some(
+              (ref) =>
+                ref.storyId === owningStoryId &&
+                (ref.stepId === undefined || ref.stepId === stepId),
+            );
+            if (assumption && !exact) openAssumption(assumption);
+            else
+              openReview(
+                assumption ? 'assumption' : 'step',
                 storyId,
                 stepId,
-                sequence,
                 assumptionId,
-              }) => {
-                const assumption = pendingAssumptions.find(
-                  ({ id }) => id === assumptionId,
-                );
-                const refs = assumption?.targetRefs ?? [];
-                const binding = storyFlows
-                  ?.find((flow) => flow.storyId === storyId)
-                  ?.steps.find((step) => step.sequence === sequence);
-                const owningStoryId = binding?.storyId ?? storyId;
-                const exact = refs.some(
-                  (ref) =>
-                    ref.storyId === owningStoryId &&
-                    (ref.stepId === undefined || ref.stepId === stepId),
-                );
-                if (assumption && !exact) openAssumption(assumption);
-                else
-                  openReview(
-                    assumption ? 'assumption' : 'step',
-                    storyId,
-                    stepId,
-                    assumptionId,
-                    sequence,
-                  );
-              }}
-              onFocusEntity={(entityRef, lens) => {
-                closeDelivery();
-                if (lens === 'engineering')
-                  surfaces.inspectEngineering('contract');
-                else showReview();
-                focusNode(entityRef);
-              }}
-              onDebugFlow={(id, entityRef, sequence) => {
-                closeDelivery();
-                story.pause();
-                playback.selectFlow(id, sequence);
-                surfaces.inspectEngineering('chain');
-                focusNode(entityRef);
-              }}
-              renderScenarioAction={(storyId) => (
-                <Button
-                  type="button"
-                  variant="outline"
-                  disabled={modelActionsBlocked}
-                  onClick={() => generateScenario(storyId)}
-                >
-                  <Sparkles
-                    aria-hidden="true"
-                    className="size-3.5"
-                    data-icon="inline-start"
-                  />
-                  AI 生成验收场景
-                </Button>
-              )}
-            />{' '}
-          </SheetContent>
-        </Sheet>
+                sequence,
+              );
+          }}
+          onFocusEntity={(entityRef, lens) => {
+            closeDelivery();
+            if (lens === 'engineering') surfaces.inspectEngineering('contract');
+            else showReview();
+            focusNode(entityRef);
+          }}
+          onDebugFlow={(id, entityRef, sequence) => {
+            closeDelivery();
+            story.pause();
+            playback.selectFlow(id, sequence);
+            surfaces.inspectEngineering('chain');
+            focusNode(entityRef);
+          }}
+          renderScenarioAction={(storyId) => (
+            <Button
+              type="button"
+              variant="outline"
+              disabled={modelActionsBlocked}
+              onClick={() => generateScenario(storyId)}
+            >
+              <Sparkles
+                aria-hidden="true"
+                className="size-3.5"
+                data-icon="inline-start"
+              />
+              AI 生成验收场景
+            </Button>
+          )}
+        />{' '}
         <Dialog
           open={ledgerOpen}
           onOpenChange={(open) => {
@@ -729,11 +720,9 @@ const EditorWorkspace = ({
           }}
         >
           <DialogContent
+            data-workbench-ledger=""
             className="flex h-[min(80vh,720px)] max-w-[min(94vw,1120px)] flex-col"
-            onCloseAutoFocus={(event) => {
-              event.preventDefault();
-              surfaces.returnToCanvas();
-            }}
+            onCloseAutoFocus={restoreCanvasFocus}
           >
             <div className="border-b border-border px-4 pt-3.5 pb-2 pr-12">
               <div className="flex items-center justify-between gap-2">
@@ -766,7 +755,6 @@ const EditorWorkspace = ({
             </div>
           </DialogContent>
         </Dialog>
-
         <CommandPalette
           open={paletteOpen}
           onOpenChange={setPaletteOpen}

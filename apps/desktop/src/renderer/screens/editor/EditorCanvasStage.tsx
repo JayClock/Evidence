@@ -1,6 +1,7 @@
 import { useCallback, type ReactNode } from 'react';
 import type { CanvasQuickMutatorActions } from '@evidence/desktop-contracts/canvas';
-import { CanvasFloatingHud } from '../../components/canvas/CanvasFloatingHud';
+import { FloatingCanvasDock } from './FloatingCanvasDock';
+import { AgentSessionProvider } from '../../state/AgentSessionState';
 import { CanvasViewport } from '@evidence/desktop-feature-canvas';
 import type { EditorSessionState } from '../../state/useEditorSession';
 import type { EditorSurfaces } from './useEditorSurfaces';
@@ -18,6 +19,9 @@ export const EditorCanvasStage = ({
   diagnostics,
   quickMutate,
   domainFocus,
+  routeLabels,
+  initialPrompt,
+  startAiDraft,
 }: {
   state: EditorSessionState;
   surfaces: EditorSurfaces;
@@ -27,15 +31,12 @@ export const EditorCanvasStage = ({
   diagnostics: DiagnosticIndex;
   quickMutate?: CanvasQuickMutatorActions;
   domainFocus?: ReactNode;
+  routeLabels?: ReadonlyMap<string, string>;
+  initialPrompt?: string;
+  startAiDraft?: boolean;
 }) => {
-  const {
-    layout,
-    canvasStageRef,
-    canvasMemory,
-    viewMode,
-    canvasLens,
-    toggleCanvasLens,
-  } = surfaces;
+  const { layout, canvasStageRef, canvasMemory, viewMode, canvasLens } =
+    surfaces;
   const {
     changeScope,
     scope,
@@ -45,20 +46,8 @@ export const EditorCanvasStage = ({
     foldContext,
     focusedContractId,
   } = navigation;
-  const {
-    dock,
-    clearFrame,
-    dispatchIntent,
-    modelActionsBlocked,
-    dismissedWhatIfFocus,
-    dismissWhatIfFocus,
-  } = modeling;
-  const { pause, activeWhatIfFocus } = playback.story;
-  const whatIfFocus =
-    state.selection.kind === 'none' &&
-    activeWhatIfFocus !== dismissedWhatIfFocus
-      ? activeWhatIfFocus
-      : null;
+  const { dock, clearFrame, dispatchIntent, modelActionsBlocked } = modeling;
+  const { pause } = playback.story;
   const ask = useCallback(
     (intent: Parameters<typeof dispatchIntent>[0]) => {
       pause();
@@ -66,6 +55,11 @@ export const EditorCanvasStage = ({
     },
     [dispatchIntent, pause],
   );
+  const inspectSelection = () => {
+    if (canvasLens !== 'engineering') return;
+    if (surfaces.engineeringTab === 'chain') layout.openInspector();
+    else surfaces.inspectEngineering('contract');
+  };
   return (
     <div
       ref={canvasStageRef}
@@ -120,11 +114,8 @@ export const EditorCanvasStage = ({
           onFoldContext={foldContext}
           onQuickMutate={quickMutate}
           onDispatchIntent={modelActionsBlocked ? undefined : ask}
-          onViewLedger={surfaces.openLedger}
           onInspect={
-            canvasLens === 'engineering'
-              ? () => surfaces.inspectEngineering('contract')
-              : undefined
+            canvasLens === 'engineering' ? inspectSelection : undefined
           }
           document={state.document}
           viewMode={viewMode}
@@ -133,8 +124,6 @@ export const EditorCanvasStage = ({
           }
           selection={state.selection}
           playback={playback.controls}
-          activeWhatIfFocus={whatIfFocus}
-          onDismissWhatIfFocus={dismissWhatIfFocus}
           flowHighlight={domainFocus ? null : navigation.flowHighlight}
           activeFlowStep={surfaces.activeFlowStep}
           previewFlowStep={surfaces.previewFlowStep}
@@ -147,14 +136,24 @@ export const EditorCanvasStage = ({
           viewportMemory={canvasMemory}
           frameRequest={dock.frameAddedIds}
           onFrameComplete={clearFrame}
+          routeLabels={canvasLens === 'engineering' ? routeLabels : undefined}
           hud={(controls) => (
-            <CanvasFloatingHud
-              {...controls}
-              canvasLens={canvasLens}
-              onToggleCanvasLens={toggleCanvasLens}
-              hasSelection={state.selection.kind !== 'none'}
-              onClearSelection={() => state.session.clearSelection()}
-            />
+            <AgentSessionProvider
+              rootPath={state.rootPath}
+              running={modeling.agent.running}
+            >
+              <FloatingCanvasDock
+                controls={controls}
+                state={state}
+                surfaces={surfaces}
+                navigation={navigation}
+                modeling={modeling}
+                playback={playback}
+                quickMutate={quickMutate}
+                initialPrompt={initialPrompt}
+                startAiDraft={startAiDraft}
+              />
+            </AgentSessionProvider>
           )}
           diagnostics={canvasLens === 'engineering' ? diagnostics : undefined}
           onOpenIssues={(issues) => {
@@ -169,13 +168,11 @@ export const EditorCanvasStage = ({
           onSelectNode={(id, additive) => {
             if (additive) state.session.toggleSelectNode(id);
             else state.session.select(id);
-            if (canvasLens === 'engineering' && !additive)
-              surfaces.inspectEngineering('contract');
+            if (!additive) inspectSelection();
           }}
           onSelectEdge={(id) => {
             state.session.selectEdge(id);
-            if (canvasLens === 'engineering')
-              surfaces.inspectEngineering('contract');
+            inspectSelection();
           }}
           onClearSelection={() => state.session.clearSelection()}
         />

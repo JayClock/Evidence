@@ -135,6 +135,7 @@ export const WorkbenchTopBar = ({
           type="button"
           size="xs"
           aria-haspopup="dialog"
+          aria-label={deliveryProgress ? `交付 · ${deliveryProgress}` : '交付'}
           aria-expanded={surfaces.deliveryOpen}
           onClick={surfaces.showDelivery}
         >

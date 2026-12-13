@@ -1,15 +1,13 @@
 export { DomainFocusCanvas } from './DomainFocusCanvas.js';
 export {
-  CanvasIntentBar,
   canvasFocusLabel,
   canvasSuggestionsFor,
   gapSlotPrompt,
-} from './CanvasIntentBar.js';
+} from './canvasSuggestions.js';
 export { focusOfSelection } from './focusOfSelection.js';
 export type { FlowPlaybackControls } from './FlowActiveBanner.js';
 export {
   CanvasViewport,
-  type CanvasAiControls,
   type CanvasFocusRequest,
   type CanvasGridStyle,
   type CanvasHudControls,
@@ -22,4 +20,8 @@ export {
   useLiveChain,
   chainRunLabel,
 } from './LiveChainContext.js';
-export { CanvasConversationDock } from './CanvasConversationDock.js';
+export {
+  CanvasConversationDock,
+  type CanvasAiControls,
+} from './CanvasConversationDock.js';
+export { CanvasSelectionActions } from './CanvasSelectionActions.js';

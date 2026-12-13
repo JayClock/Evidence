@@ -1,7 +1,13 @@
 import { IncrementalHardeningBadge } from '@evidence/desktop-feature-agent';
 import type { HardeningJob } from '@evidence/model-session';
 import type { DeliveryStoryFlow } from '@evidence/desktop-contracts/delivery';
-import { useId, useLayoutEffect, useMemo, useState } from 'react';
+import {
+  useId,
+  useLayoutEffect,
+  useMemo,
+  useState,
+  type ReactNode,
+} from 'react';
 import type { ContextKind, DomainStoryAST } from '@evidence/schema';
 import type { FlowHighlightResult } from '@evidence/canvas-interaction';
 import {

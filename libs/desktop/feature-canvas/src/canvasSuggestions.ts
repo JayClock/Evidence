@@ -1,27 +1,10 @@
-import {
-  Button,
-  Badge,
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuGroup,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-  KbdChord,
-  cn,
-} from '@evidence/desktop-ui-kit';
-import { ChevronDown, ChevronUp, Sparkles, X } from 'lucide-react';
-import {
-  type AgentTurnFocus,
-  type InquiryFocus,
-  type RehearsalScope,
-  type WhatIfFocus,
+import type {
+  AgentTurnFocus,
+  InquiryFocus,
+  RehearsalScope,
+  WhatIfFocus,
 } from '@evidence/desktop-contracts/agentIpc';
-import { focusOfSelection } from './focusOfSelection';
-import {
-  nextCardinality,
-  roleificationIntent,
-  type CanvasQuickMutatorActions,
-} from '@evidence/desktop-contracts/canvas';
+import { roleificationIntent } from '@evidence/desktop-contracts/canvas';
 import {
   relationshipCapabilities,
   rehearsalPrefixPrompt,
@@ -32,11 +15,9 @@ import {
 } from '@evidence/model-core';
 import {
   selectionOperators,
-  type ModelSelection,
   type SelectionOperator,
 } from '@evidence/model-session';
 import {
-  isParticipantEntity,
   isRoleEntity,
   isContractContext,
   isEvidenceEntity,
@@ -44,105 +25,6 @@ import {
   isFulfillmentRequest,
   type EntityAST,
 } from '@evidence/schema';
-import type { ReactNode } from 'react';
-
-export interface SelectionActionsProps {
-  engineeringLens: boolean;
-  graph: DomainGraph;
-  selection: ModelSelection;
-  onQuickMutate?: CanvasQuickMutatorActions;
-  onViewLedger?: () => void;
-}
-
-function CanvasSelectionActions({
-  engineeringLens,
-  graph,
-  selection,
-  onQuickMutate: quick,
-  onViewLedger,
-}: SelectionActionsProps) {
-  if (selection.kind === 'relationship') {
-    const edge = graph.getRelationship(selection.edgeId);
-    if (!edge) return null;
-    const { canSetCardinality } = relationshipCapabilities(graph, edge);
-    return (
-      <div
-        role="group"
-        aria-label="直接编辑"
-        className="flex flex-wrap items-center gap-1"
-      >
-        {engineeringLens && canSetCardinality && (
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button
-                type="button"
-                variant="outline"
-                size="xs"
-                disabled={!quick}
-              >
-                切换基数
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent aria-label="切换基数">
-              <DropdownMenuGroup>
-                {(['source', 'target'] as const).map((end) => (
-                  <DropdownMenuItem
-                    key={end}
-                    onSelect={() =>
-                      quick?.updateCardinality({
-                        relationshipId: edge.id,
-                        end,
-                        cardinality: nextCardinality(
-                          edge[
-                            end === 'source'
-                              ? 'sourceCardinality'
-                              : 'targetCardinality'
-                          ],
-                        ),
-                      })
-                    }
-                  >
-                    {end === 'source' ? '切换起点基数' : '切换终点基数'}
-                  </DropdownMenuItem>
-                ))}
-              </DropdownMenuGroup>
-            </DropdownMenuContent>
-          </DropdownMenu>
-        )}
-        <Button
-          type="button"
-          variant="ghost"
-          size="xs"
-          disabled={!quick}
-          onClick={() => quick?.deleteSelection(selection)}
-        >
-          删除关系
-        </Button>
-      </div>
-    );
-  }
-  if (
-    selection.kind !== 'entities' ||
-    selection.nodeIds.length !== 1 ||
-    !engineeringLens ||
-    !onViewLedger
-  )
-    return null;
-  const entity = graph.getEntity(selection.primaryId);
-  if (
-    !entity ||
-    !(
-      entity.attributes?.some((attr) => attr.derivedByRuleRef) ||
-      (isParticipantEntity(entity) && entity.kind === 'thing')
-    )
-  )
-    return null;
-  return (
-    <Button type="button" variant="outline" size="xs" onClick={onViewLedger}>
-      查看台账
-    </Button>
-  );
-}
 
 type IntentSuggestion = {
   title: string;
@@ -465,132 +347,4 @@ export function canvasFocusLabel(graph: DomainGraph, focus: AgentTurnFocus) {
   return focus.nodeIds.length === 1
     ? (graph.getEntity(focus.nodeIds[0])?.label ?? focus.nodeIds[0])
     : `已选 ${focus.nodeIds.length} 个对象`;
-}
-
-const canvasFocus = { kind: 'canvas' } as const;
-
-export function CanvasIntentBar({
-  composerSlot,
-  inline = false,
-  accessory,
-  empty = false,
-  threadOpen = false,
-  hasMessages = false,
-  onToggleThread,
-  activeWhatIfFocus,
-  onDismissWhatIfFocus,
-  panelId,
-  ...actions
-}: SelectionActionsProps & {
-  composerSlot: ReactNode;
-  inline?: boolean;
-  accessory?: ReactNode;
-  empty?: boolean;
-  threadOpen?: boolean;
-  hasMessages?: boolean;
-  onToggleThread?: () => void;
-  activeWhatIfFocus?: WhatIfFocus | null;
-  onDismissWhatIfFocus?: (focus: WhatIfFocus) => void;
-  panelId: string;
-}) {
-  const { selection, graph } = actions;
-  const focus = activeWhatIfFocus ?? focusOfSelection(selection);
-  const label = canvasFocusLabel(graph, focus ?? canvasFocus);
-  const focusChipLabel =
-    focus &&
-    (focus.kind === 'relationship' ||
-      (focus.kind === 'entities' && focus.nodeIds.length === 1))
-      ? `已选 · ${label}`
-      : label;
-  const multiline = empty && !hasMessages;
-  return (
-    <section
-      aria-label={focus ? '选区意图' : '画布意图栏'}
-      data-canvas-control=""
-      data-evidence-capture-hide=""
-      className={cn(
-        'pointer-events-auto bg-surface',
-        !inline && 'rounded-xl border border-border-strong shadow-hud',
-        multiline ? 'p-4' : 'px-3 py-2',
-      )}
-    >
-      {multiline ? (
-        <div className="mb-2 flex items-center justify-between gap-2">
-          <h2 className="flex items-center gap-2 text-sm font-semibold">
-            <Sparkles
-              aria-hidden="true"
-              className="size-4 shrink-0 text-primary"
-            />
-            从业务场景起草领域故事
-          </h2>
-          <KbdChord chord="⌘+Shift+K" />
-        </div>
-      ) : (
-        <div className="mb-1.5 flex flex-wrap items-start gap-2">
-          <div className="flex min-w-0 flex-[1_1_15rem] flex-wrap items-center gap-1.5">
-            <Badge
-              variant={
-                focus?.kind === 'what_if'
-                  ? 'warning'
-                  : focus
-                    ? 'info'
-                    : 'secondary'
-              }
-              className="max-w-full"
-              title={activeWhatIfFocus?.triggerSummary ?? focusChipLabel}
-            >
-              <span className="min-w-0 wrap-anywhere whitespace-normal">
-                {focusChipLabel}
-              </span>
-              {activeWhatIfFocus && onDismissWhatIfFocus && (
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon-xs"
-                  aria-label="移除异常推演焦点"
-                  onClick={(event) => {
-                    event.currentTarget
-                      .closest('[data-canvas-control]')
-                      ?.querySelector<HTMLElement>('[data-canvas-composer]')
-                      ?.focus({ preventScroll: true });
-                    onDismissWhatIfFocus(activeWhatIfFocus);
-                  }}
-                >
-                  <X aria-hidden="true" className="size-3" />
-                </Button>
-              )}
-            </Badge>
-            {focus && focus.kind !== 'what_if' && (
-              <CanvasSelectionActions {...actions} />
-            )}
-          </div>
-          {accessory}
-          {(inline || hasMessages || threadOpen || activeWhatIfFocus) &&
-            onToggleThread && (
-              <Button
-                type="button"
-                size="xs"
-                variant="ghost"
-                className={cn(
-                  'ms-auto shrink-0',
-                  threadOpen ? 'bg-muted' : 'bg-accent text-primary',
-                )}
-                aria-controls={panelId}
-                aria-expanded={threadOpen}
-                data-canvas-thread-toggle=""
-                onClick={onToggleThread}
-              >
-                {threadOpen ? (
-                  <ChevronDown aria-hidden />
-                ) : (
-                  <ChevronUp aria-hidden />
-                )}
-                {threadOpen ? '收起对话' : '展开对话'}
-              </Button>
-            )}
-        </div>
-      )}
-      {composerSlot}
-    </section>
-  );
 }

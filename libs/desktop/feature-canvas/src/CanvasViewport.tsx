@@ -53,23 +53,15 @@ import type {
   SensorIssue,
 } from '@evidence/model-core';
 import type { DomainModelDocument } from '@evidence/schema';
-import { type WhatIfFocus } from '@evidence/desktop-contracts/agentIpc';
-import { focusOfSelection } from './focusOfSelection';
 import type { CanvasAiIntent } from '@evidence/desktop-contracts/canvas';
 
 import {
   CanvasInteractionProvider,
   type CanvasInteraction,
 } from './CanvasInteractionContext';
-import {
-  canvasFocusLabel,
-  CanvasIntentBar,
-  type SelectionActionsProps,
-} from './CanvasIntentBar';
 import { CanvasScopeLegendPill } from './CanvasScopeLegendPill';
 import { useLiveChain } from './LiveChainContext';
 import { longestSegmentMidpoint } from './edgeLabels';
-import { CanvasConversationDock } from './CanvasConversationDock';
 import { getNodeStrategy, NODE_TYPES } from './nodes';
 import { NodeXRayPopover } from './nodes/shared/NodeXRayPopover';
 import { FulfillmentEdge } from './FulfillmentEdge';
@@ -102,11 +94,12 @@ export interface CanvasViewportMemory {
   } | null;
 }
 
-interface CanvasViewportProps
-  extends Omit<SelectionActionsProps, 'engineeringLens'> {
+interface CanvasViewportProps {
   /** App-owned transient camera, retained when a table/split remounts the canvas. */
   viewportMemory?: CanvasViewportMemory;
   graph: DomainGraph;
+  onQuickMutate?: CanvasInteraction['onQuickMutate'];
+  routeLabels?: CanvasInteraction['routeLabels'];
   projection?: CollapsedContextProjection;
   focusedContractId?: string;
   domainFocus?: ReactNode;
@@ -119,8 +112,6 @@ interface CanvasViewportProps
   selection: ModelSelection;
   flowHighlight?: FlowHighlightResult | null;
   playback?: FlowPlaybackControls;
-  activeWhatIfFocus?: WhatIfFocus | null;
-  onDismissWhatIfFocus?: (focus: WhatIfFocus) => void;
   activeFlowStep?: number | null;
   previewFlowStep?: number | null;
   onSelectFlowStep?: (sequence: number | null) => void;
@@ -145,11 +136,7 @@ interface CanvasViewportProps
   onOpenIssues?: (issues: readonly SensorIssue[]) => void;
   scope?: ContextScope | null;
   scopeGroups?: DomainGraphLayout['contextGroups'];
-  composerSlot?: ReactNode;
-  agentBusy?: boolean;
   suspendFlowShortcuts?: boolean;
-  onStopAgent?: () => void;
-  aiSession?: CanvasAiControls;
   onDispatchIntent?: (intent: CanvasAiIntent) => Promise<boolean>;
   /** Newly grown evidence to frame once the next layout is ready. */
   frameRequest?: readonly string[] | null;
@@ -166,15 +153,6 @@ export type CanvasFocusRequest = {
   /** Centre within the unobscured canvas when the dock is open. */
   aboveAiDock?: boolean;
 } & ({ nodeId: string } | { nodeIds: readonly string[] });
-
-export interface CanvasAiControls {
-  open: boolean;
-  hasMessages: boolean;
-  onOpen: () => void;
-  onClose: () => void;
-  onClear?: () => void;
-  content: ReactNode;
-}
 
 export type ZoomDirection = 'in' | 'out' | 'fit' | 'reset' | 'selection';
 
@@ -286,6 +264,7 @@ const CanvasSurface = ({
   onOpenDomain,
   domainFocus,
   onQuickMutate,
+  routeLabels,
   onDispatchIntent,
   onInspect,
   layout,
@@ -294,8 +273,6 @@ const CanvasSurface = ({
   selection,
   flowHighlight = null,
   playback,
-  activeWhatIfFocus,
-  onDismissWhatIfFocus,
   activeFlowStep = null,
   previewFlowStep = null,
   onSelectFlowStep = noop,
@@ -312,12 +289,7 @@ const CanvasSurface = ({
   scope = null,
   scopeGroups = layout.contextGroups,
   onScopeChange,
-  composerSlot,
-  agentBusy = false,
   suspendFlowShortcuts = false,
-  onStopAgent,
-  aiSession,
-  onViewLedger,
   frameRequest,
   onFrameComplete,
   onSelectNode,
@@ -337,12 +309,7 @@ const CanvasSurface = ({
     viewportInitialized,
   } = useReactFlow<CanvasFlowNode, CanvasFlowEdge>();
   const zoom = useStore((state) => state.transform[2]);
-  const aiPanelId = useId();
   const paperId = useId();
-  const empty = document.entities.length === 0;
-  const threadOpen = aiSession?.open ?? false;
-  const centeredComposer = empty && !threadOpen;
-  const focus = activeWhatIfFocus ?? focusOfSelection(selection);
   const stepZoom = useCallback(
     (direction: 'in' | 'out', duration: number) =>
       direction === 'in' ? zoomIn({ duration }) : zoomOut({ duration }),
@@ -361,31 +328,16 @@ const CanvasSurface = ({
 
   const visibleGraph = projection?.graph ?? graph;
   const canvasRef = useRef<HTMLDivElement>(null);
-  const dockRef = useRef<HTMLElement>(null);
-  const focusDockOnOpen = useRef(false);
-  const toggleThread =
-    aiSession &&
-    (() => {
-      if (threadOpen) aiSession.onClose();
-      else {
-        focusDockOnOpen.current = true;
-        aiSession.onOpen();
-      }
-    });
-  useEffect(() => {
-    if (threadOpen && focusDockOnOpen.current) {
-      focusDockOnOpen.current = false;
-      dockRef.current?.focus();
-    }
-  }, [threadOpen]);
   const getVisibleHeight = useCallback(() => {
     const canvas = canvasRef.current;
-    const dock = dockRef.current;
-    if (!threadOpen || !canvas || !dock) return viewportHeight;
+    const dock = canvas?.querySelector<HTMLElement>(
+      '[data-canvas-ai="dock"]:not([hidden])',
+    );
+    if (!canvas || !dock) return viewportHeight;
     const dockTop =
       dock.getBoundingClientRect().top - canvas.getBoundingClientRect().top;
     return dockTop > 0 ? Math.min(dockTop, viewportHeight) : viewportHeight;
-  }, [threadOpen, viewportHeight]);
+  }, [viewportHeight]);
   const foldTrigger = useRef<string | null>(null);
   const collapsedContexts = useMemo(
     () =>
@@ -923,6 +875,7 @@ const CanvasSurface = ({
   const interaction = useMemo<CanvasInteraction>(
     () => ({
       viewMode,
+      routeLabels,
       flowActive: !!flowHighlight,
       isPlaying,
       onSelectFork: playback?.onSelectFork,
@@ -961,6 +914,7 @@ const CanvasSurface = ({
       onSelectFlowStep,
       onPreviewFlowStep,
       viewMode,
+      routeLabels,
       projection,
       focusedContractId,
       onOpenDomain,
@@ -1177,20 +1131,8 @@ const CanvasSurface = ({
       </div>
       {domainFocus}
 
-      <div
-        className={cn(
-          'pointer-events-none absolute z-30 flex flex-col gap-2 motion-safe:transition-[bottom,translate] motion-safe:duration-200',
-          flowHighlight
-            ? 'inset-x-2 top-24 bottom-4'
-            : cn(
-                'inset-x-4 max-h-[calc(100%-5rem)]',
-                centeredComposer
-                  ? 'bottom-1/2 translate-y-1/2'
-                  : 'bottom-4 translate-y-0',
-              ),
-        )}
-      >
-        {flowHighlight && (
+      {flowHighlight && (
+        <div className="pointer-events-none absolute inset-x-2 top-24 z-30">
           <FlowActiveBanner
             playback={playback}
             flow={flowHighlight}
@@ -1199,47 +1141,11 @@ const CanvasSurface = ({
             onSelectStep={onSelectFlowStep}
             onClear={onClearFlow}
             onEscape={onEscapeFlow}
-            shortcuts={!threadOpen && !overlay && !suspendFlowShortcuts}
+            shortcuts={!overlay && !suspendFlowShortcuts}
+            showPlayToggle={!hud}
           />
-        )}
-        {composerSlot != null && (
-          <div
-            className={cn(
-              'mx-auto mt-auto flex min-h-0 w-full max-w-[680px] flex-col gap-2',
-              flowHighlight && 'px-2',
-            )}
-          >
-            {aiSession && (
-              <CanvasConversationDock
-                id={aiPanelId}
-                ref={dockRef}
-                session={aiSession}
-                focusLabel={focus ? canvasFocusLabel(graph, focus) : undefined}
-                whatIf={focus?.kind === 'what_if'}
-                busy={agentBusy}
-                onStop={onStopAgent}
-              />
-            )}
-            <div className="shrink-0">
-              <CanvasIntentBar
-                composerSlot={composerSlot}
-                engineeringLens={viewMode !== 'simplified'}
-                graph={graph}
-                selection={selection}
-                onQuickMutate={onQuickMutate}
-                onViewLedger={onViewLedger}
-                empty={empty}
-                threadOpen={threadOpen}
-                hasMessages={aiSession?.hasMessages}
-                panelId={aiPanelId}
-                onToggleThread={toggleThread}
-                activeWhatIfFocus={activeWhatIfFocus}
-                onDismissWhatIfFocus={onDismissWhatIfFocus}
-              />
-            </div>
-          </div>
-        )}
-      </div>
+        </div>
+      )}
 
       {!domainFocus && (
         <div className="pointer-events-none absolute inset-x-4 top-4 z-30 flex items-start justify-between gap-2">
@@ -1250,25 +1156,25 @@ const CanvasSurface = ({
             onScopeChange={onScopeChange}
             viewMode={viewMode}
           />
-          {hud && (
-            <div
-              data-canvas-control=""
-              data-evidence-capture-hide=""
-              className="pointer-events-auto shrink-0"
-            >
-              {hud({
-                zoom,
-                zoomIn: () => void stepZoom('in', reducedMotion() ? 0 : 120),
-                zoomOut: () => void stepZoom('out', reducedMotion() ? 0 : 120),
-                resetZoom: () => resetZoom(reducedMotion() ? 0 : 120),
-                fitToContent,
-                grid,
-                onGridChange: setGrid,
-                minimapOpen,
-                onToggleMinimap: () => setMinimapOpen((current) => !current),
-              })}
-            </div>
-          )}
+        </div>
+      )}
+      {hud && (
+        <div
+          data-canvas-control=""
+          data-evidence-capture-hide=""
+          className="pointer-events-none absolute inset-x-2 bottom-3 z-40 flex justify-center"
+        >
+          {hud({
+            zoom,
+            zoomIn: () => void stepZoom('in', reducedMotion() ? 0 : 120),
+            zoomOut: () => void stepZoom('out', reducedMotion() ? 0 : 120),
+            resetZoom: () => resetZoom(reducedMotion() ? 0 : 120),
+            fitToContent,
+            grid,
+            onGridChange: setGrid,
+            minimapOpen,
+            onToggleMinimap: () => setMinimapOpen((current) => !current),
+          })}
         </div>
       )}
     </div>

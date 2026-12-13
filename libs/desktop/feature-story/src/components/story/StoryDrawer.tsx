@@ -218,7 +218,10 @@ export const StoryDrawer = ({
         reviewJump.target === 'assumption' ? (assumption ?? scene) : scene;
       if (target) {
         consumedReviewJump.current = reviewJump.nonce;
-        if (reviewJump.sequence !== undefined)
+        if (
+          reviewJump.sequence !== undefined &&
+          reviewJump.sequence !== activeReviewStep
+        )
           onReviewStep?.(reviewJump.sequence);
         target.focus({ preventScroll: true });
         target.scrollIntoView?.({ block: 'nearest' });
@@ -227,6 +230,7 @@ export const StoryDrawer = ({
     return () => cancelAnimationFrame(frame);
   }, [
     reviewJump,
+    activeReviewStep,
     collapsed,
     playback.ready,
     activeFlowId,

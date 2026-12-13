@@ -1,7 +1,13 @@
 import { Badge, Button, KbdChord, cn } from '@evidence/desktop-ui-kit';
 import { Bot, ChevronDown, Maximize2, Minimize2, Trash2 } from 'lucide-react';
-import { useRef, useState, type RefObject } from 'react';
-import type { CanvasAiControls } from './CanvasViewport';
+import { useRef, useState, type ReactNode, type RefObject } from 'react';
+export interface CanvasAiControls {
+  open: boolean;
+  hasMessages: boolean;
+  onClose: () => void;
+  onClear?: () => void;
+  content: ReactNode;
+}
 
 const minHeight = 220;
 const maxHeight = `max(${minHeight}px, calc(100dvh - ${minHeight}px))`;

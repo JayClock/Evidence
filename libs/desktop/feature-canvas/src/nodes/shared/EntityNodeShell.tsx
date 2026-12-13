@@ -53,6 +53,7 @@ export function EntityNodeShell({
 }) {
   const {
     viewMode,
+    routeLabels,
     onSelectNode,
     onInspect,
     placeholders,
@@ -368,7 +369,10 @@ export function EntityNodeShell({
         (step && status ? (
           <div className="h-6 shrink-0" />
         ) : standard && capabilities.inspectable ? (
-          <NodeTelemetryStrip summary={summary} />
+          <NodeTelemetryStrip
+            summary={summary}
+            routeLabel={routeLabels?.get(entity.id)}
+          />
         ) : (
           <div
             data-node-business-strip=""

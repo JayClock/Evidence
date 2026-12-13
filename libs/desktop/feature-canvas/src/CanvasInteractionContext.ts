@@ -13,6 +13,7 @@ import type { DomainGraph, EntityStoryRef } from '@evidence/model-core';
 
 export interface CanvasInteraction {
   viewMode: CanvasViewMode;
+  routeLabels?: ReadonlyMap<string, string>;
   flowActive: boolean;
   isPlaying?: boolean;
   onSelectFork?: (fork: FlowForkChip) => void;

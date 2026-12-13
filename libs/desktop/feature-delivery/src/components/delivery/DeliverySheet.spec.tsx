@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import {
   fireEvent,
   render,
@@ -21,7 +22,28 @@ import {
   candidateRoute,
   forbiddenRoleDefense,
 } from '@evidence/desktop-testing/liveDelivery';
-import { DeliveryHub } from './DeliveryHub';
+import { DeliverySheet, type DeliverySheetProps } from './DeliverySheet';
+
+const DeliveryHarness = (
+  props: Omit<
+    DeliverySheetProps,
+    'open' | 'onOpenChange' | 'tab' | 'onTabChange'
+  >,
+) => {
+  const [tab, setTab] = useState<DeliverySheetProps['tab']>('openapi');
+  return (
+    <DeliverySheet
+      {...props}
+      open
+      onOpenChange={() => undefined}
+      tab={tab}
+      onTabChange={setTab}
+    />
+  );
+};
+
+const openStatus = () =>
+  fireEvent.click(screen.getByRole('button', { name: /^交付状态，/ }));
 
 const base = liveDeliveryPreview();
 const contextRef = '5dd237a9-522f-5abd-aa26-5faf5610fba9';
@@ -100,6 +122,7 @@ it('opens the route review from the candidate list and copies the ready contract
       },
     }),
   );
+  openStatus();
   const status = within(
     screen.getByRole('group', { name: '接口异常校验状态' }),
   );
@@ -107,10 +130,6 @@ it('opens the route review from the candidate list and copies the ready contract
   expect(status.getByText('模糊测试就绪')).toBeVisible();
   fireEvent.click(status.getByRole('button', { name: '复制模糊测试命令' }));
   await waitFor(() => expect(writeText).toHaveBeenCalledWith(command));
-
-  fireEvent.mouseDown(screen.getByRole('tab', { name: 'API 候选清单' }), {
-    button: 0,
-  });
   fireEvent.click(screen.getByRole('button', { name: '审核接口' }));
   expect(
     screen.getByRole('tab', { name: '按接口浏览', selected: true }),
@@ -138,7 +157,7 @@ const show = (
   const onJumpToAssumption = vi.fn();
   const onFocusEntity = vi.fn();
   const view = render(
-    <DeliveryHub
+    <DeliveryHarness
       hub={hub}
       initialStoryId={initialStoryId}
       sync={sync}
@@ -154,7 +173,7 @@ const show = (
 
 afterEach(() => vi.unstubAllGlobals());
 
-describe('DeliveryHub', () => {
+describe('DeliverySheet', () => {
   it('jumps from a connectivity finding to the engineering canvas', () => {
     const network = reviewNetwork([sign, ship]);
     const { onFocusEntity } = show(
@@ -174,6 +193,7 @@ describe('DeliveryHub', () => {
         },
       }),
     );
+    openStatus();
     expect(screen.getByText('可达 1/2')).toBeVisible();
     fireEvent.click(
       screen.getByRole('button', { name: '不可达 1，在主画布定位' }),
@@ -189,13 +209,8 @@ describe('DeliveryHub', () => {
       null,
       'custom-design',
     );
-    fireEvent.mouseDown(screen.getByRole('tab', { name: 'API 候选清单' }), {
-      button: 0,
-    });
     expect(screen.getByRole('table', { name: 'API 候选清单' })).toBeVisible();
-    fireEvent.mouseDown(screen.getByRole('tab', { name: '上下文边界' }), {
-      button: 0,
-    });
+    fireEvent.click(screen.getByRole('button', { name: '上下文边界' }));
     expect(screen.getByText('领域资源')).toBeVisible();
     expect(screen.queryByText('领域计算')).toBeNull();
     fireEvent.click(screen.getByText('1 条接口'));
@@ -209,7 +224,7 @@ describe('DeliveryHub', () => {
     expect(route).toHaveTextContent('查询');
     fireEvent.click(route);
     expect(
-      screen.getByRole('tab', { name: 'API 候选清单', selected: true }),
+      screen.getByRole('tab', { name: 'OpenAPI 3.1 契约', selected: true }),
     ).toBeVisible();
     expect(
       screen.getByRole('checkbox', { name: 'GET /houses/{houseId}' }),
@@ -268,23 +283,21 @@ describe('DeliveryHub', () => {
       undefined,
       { kind: 'synced', flows: 2 },
     );
-    const hub = screen.getByRole('region', { name: '交付中枢' });
-    expect(screen.queryByRole('dialog')).toBeNull();
+    const hub = screen.getByRole('dialog', { name: '交付' });
     const views = within(
       within(hub).getByRole('tablist', { name: '交付视图' }),
     );
     expect(views.getAllByRole('tab').map((tab) => tab.textContent)).toEqual([
-      'OpenAPI 3.1 增量契约',
-      'Bruno 黑盒验收流',
-      'API 候选清单',
-      '上下文边界',
+      'OpenAPI 3.1 契约',
+      'Bruno 黑盒验收',
     ]);
     expect(
-      views.getByRole('tab', { name: 'OpenAPI 3.1 增量契约', selected: true }),
+      views.getByRole('tab', { name: 'OpenAPI 3.1 契约', selected: true }),
     ).toBeVisible();
     expect(
       screen.queryByRole('tab', { name: '原始产物与变更日志' }),
     ).toBeNull();
+    openStatus();
     const acceptance = screen.getByText('本地验收用例：2 已同步');
     expect(acceptance).toBeVisible();
     fireEvent.click(acceptance);
@@ -297,6 +310,8 @@ describe('DeliveryHub', () => {
     );
     expect(await screen.findByText('已复制 OpenAPI')).toBeVisible();
 
+    openStatus();
+    fireEvent.click(screen.getByRole('button', { name: '会话增量变更' }));
     const changes = within(
       screen.getByRole('region', { name: 'API 增量变更' }),
     );
@@ -321,29 +336,22 @@ describe('DeliveryHub', () => {
 
   it('navigates from service boundaries to a specific route and retains the full session diff', () => {
     show();
-    fireEvent.mouseDown(screen.getByRole('tab', { name: '上下文边界' }), {
-      button: 0,
-    });
-    expect(screen.getByText('采购服务')).toBeVisible();
+    fireEvent.click(screen.getByRole('button', { name: '上下文边界' }));
+    expect(screen.getByRole('heading', { name: '采购服务' })).toBeVisible();
     expect(screen.getByText(/采购服务 → 结算服务.*异步结果/)).toBeVisible();
     expect(screen.getByText('尚无确认。')).toBeVisible();
     fireEvent.click(screen.getByText('2 条接口'));
     fireEvent.click(screen.getByRole('button', { name: /POST \/ship/ }));
     expect(
-      screen.getByRole('tab', { name: 'API 候选清单', selected: true }),
+      screen.getByRole('tab', { name: 'OpenAPI 3.1 契约', selected: true }),
     ).toBeVisible();
     expect(
       within(screen.getByLabelText('契约边界审核')).getByRole('heading', {
         name: '发起发货',
       }),
     ).toBeVisible();
-    fireEvent.click(
-      screen.getByRole('button', { name: '会话破坏性变更 · 0 项' }),
-    );
+    fireEvent.click(screen.getByRole('button', { name: '会话增量变更' }));
     expect(screen.getByText('无契约兼容性变更')).toBeVisible();
-    expect(
-      screen.getByText('优先与已发布契约比较；首次发布前使用会话基线。'),
-    ).toBeVisible();
   });
 
   it('shows a blocked draft without a manual export action', () => {
@@ -351,7 +359,8 @@ describe('DeliveryHub', () => {
       kind: 'blocked',
       error: '规则未闭环',
     });
-    expect(screen.getByText('画布预览 · 模型尚未写入磁盘')).toBeVisible();
+    expect(screen.getByText('模型尚未写入磁盘')).toBeVisible();
+    openStatus();
     expect(screen.getByText('API 草稿自动同步受阻')).toBeVisible();
     expect(screen.queryByRole('button', { name: '导出当前草稿' })).toBeNull();
   });
@@ -360,7 +369,7 @@ describe('DeliveryHub', () => {
     show(controller({ stale: true, loading: true }));
     expect(screen.getByText(/上一次投影/)).toBeVisible();
     expect(screen.getByRole('button', { name: '复制 OpenAPI' })).toBeDisabled();
-    fireEvent.click(screen.getByRole('button', { name: '会话破坏性变更 · —' }));
+    fireEvent.click(screen.getByRole('button', { name: '会话增量变更' }));
     expect(
       screen.getByRole('button', { name: '复制 Markdown 变更日志' }),
     ).toBeDisabled();
@@ -388,10 +397,9 @@ describe('DeliveryHub', () => {
       },
     });
     show(hub, false, true);
+    openStatus();
     expect(screen.getByText('1 项阻断')).toBeVisible();
-    expect(
-      screen.getByRole('button', { name: '会话破坏性变更 · 2 项' }),
-    ).toBeVisible();
+    expect(screen.getByText('会话破坏性变更 · 2 项')).toBeVisible();
     expect(screen.getByText(/检测到磁盘变更/)).toBeVisible();
   });
 
@@ -399,7 +407,6 @@ describe('DeliveryHub', () => {
     show(controller({ stale: true, error: '预览失败', analysis: null }));
     expect(screen.getByRole('alert')).toHaveTextContent('预览失败');
     expect(screen.getByRole('button', { name: '复制 OpenAPI' })).toBeDisabled();
-    expect(screen.queryByRole('dialog')).toBeNull();
   });
 });
 
@@ -420,14 +427,11 @@ it('saves optional selections from the five-column matrix and displays the resul
     externalChange: false,
   };
   const view = render(
-    <DeliveryHub
+    <DeliveryHarness
       {...props}
       hub={controller({ analysis: preview, updateSelection })}
     />,
   );
-  fireEvent.mouseDown(screen.getByRole('tab', { name: 'API 候选清单' }), {
-    button: 0,
-  });
   const table = within(screen.getByRole('table', { name: 'API 候选清单' }));
   expect(
     table.getAllByRole('columnheader').map((cell) => cell.textContent),
@@ -450,7 +454,7 @@ it('saves optional selections from the five-column matrix and displays the resul
   expect(updateSelection).toHaveBeenCalledWith(['detail']);
   expect(screen.getByText('已生成 1 / 2 条')).toBeVisible();
   view.rerender(
-    <DeliveryHub
+    <DeliveryHarness
       {...props}
       hub={controller({
         analysis: {
