@@ -261,6 +261,7 @@ export const EditorAiComposer = ({
     content: (
       <EvidenceAgentThread
         conversation={agent}
+        engineeringLens={canvasLens === 'engineering'}
         canLocateMessage={canLocate}
         onLocateMessage={locate}
         resolveFocusLabel={resolveLabel}

@@ -31,16 +31,12 @@ const mount = (messages: ThreadMessageLike[]) =>
 describe('Thread', () => {
   it('discloses tool details independently of their semantic status', () => {
     render(
-      <ToolCardShell
-        title="传感器体检 · 1 项阻塞"
-        toolName="run_sensors"
-        status="error"
-      >
+      <ToolCardShell title="业务一致性检查 · 1 项阻塞" status="error">
         <p>缺少付款方</p>
       </ToolCardShell>,
     );
     const trigger = screen.getByRole('button', {
-      name: /传感器体检 · 1 项阻塞.*run_sensors/,
+      name: '业务一致性检查 · 1 项阻塞',
     });
     expect(trigger).toHaveAttribute('aria-expanded', 'false');
     fireEvent.click(trigger);
@@ -226,10 +222,13 @@ describe('Thread', () => {
     expect(reasoning).toHaveAttribute('aria-expanded', 'false');
     fireEvent.click(reasoning);
     expect(await screen.findByText('对照台账')).toBeVisible();
-    const toolGroup = view.container.querySelector<HTMLElement>(
-      '[data-slot="tool-group-trigger"]',
-    );
-    if (toolGroup) fireEvent.click(toolGroup);
-    expect(await screen.findByText('run_sensors')).toBeVisible();
+    const toolGroup = screen.getByRole('button', {
+      name: '处理业务请求 · 已完成',
+    });
+    fireEvent.click(toolGroup);
+    expect(
+      view.container.querySelector('[data-status="ok"]'),
+    ).toHaveTextContent('处理业务请求 · 已完成');
+    expect(screen.queryByText('run_sensors')).toBeNull();
   });
 });

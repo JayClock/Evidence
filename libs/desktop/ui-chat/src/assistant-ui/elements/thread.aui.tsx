@@ -16,7 +16,7 @@ import {
   ReasoningText,
   ReasoningTrigger,
 } from './reasoning.aui';
-import { ToolFallback } from './tool-fallback.aui';
+import { ToolCardShell, type ToolCardStatus } from './tool-card';
 import {
   ToolGroupContent,
   ToolGroupRoot,
@@ -36,6 +36,7 @@ import {
   ThreadPrimitive,
   type FileMessagePartComponent,
   type ImageMessagePartComponent,
+  type ToolCallMessagePart,
   type ToolCallMessagePartComponent,
   type ToolCallMessagePartProps,
   useAuiState,
@@ -71,31 +72,65 @@ import {
 } from 'react';
 
 export type ThreadGroupPart = MessagePrimitive.GroupedParts.GroupPart;
+export type ThreadToolPart = ToolCallMessagePart &
+  Pick<ToolCallMessagePartProps, 'status'>;
 
-/** Prefer a tool's registered renderer, falling back to the thread's disclosure. */
-export const InlineTool: FC<
-  ToolCallMessagePartProps & {
-    toolUI?: ReactNode;
-    Fallback?: ToolCallMessagePartComponent;
-  }
-> = ({ Fallback = ToolFallback, toolUI, ...part }) =>
-  toolUI ?? <Fallback {...part} />;
+function defaultToolStatus({
+  status,
+  isError,
+}: ThreadToolPart): ToolCardStatus {
+  if (status.type === 'incomplete' && status.reason === 'cancelled')
+    return 'cancelled';
+  if (isError || status.type === 'incomplete') return 'error';
+  if (status.type === 'running') return 'running';
+  if (status.type === 'requires-action') return 'warn';
+  return 'ok';
+}
+
+const defaultToolLabel: Record<ToolCardStatus, string> = {
+  running: '正在处理业务请求…',
+  ok: '处理业务请求 · 已完成',
+  warn: '处理业务请求 · 等待处理',
+  error: '处理业务请求 · 失败',
+  cancelled: '处理业务请求 · 已取消',
+};
+
+const DefaultToolCard: ToolCallMessagePartComponent = (part) => {
+  const status = defaultToolStatus(part);
+  return <ToolCardShell title={defaultToolLabel[status]} status={status} />;
+};
+
+const InlineTool: ToolCallMessagePartComponent = (part) => {
+  const { ToolCard = DefaultToolCard } = useContext(ThreadComponentsContext);
+  return <ToolCard {...part} />;
+};
+
+function defaultToolGroupLabel(
+  parts: readonly ThreadToolPart[],
+  active: boolean,
+) {
+  if (active) return defaultToolLabel.running;
+  if (parts.length === 1) return defaultToolLabel[defaultToolStatus(parts[0])];
+  return '业务处理进展';
+}
 
 const DefaultToolGroup: FC<PropsWithChildren<{ group: ThreadGroupPart }>> = ({
   group,
   children,
 }) => {
-  const { toolResultNeedsAttention } = useContext(ThreadComponentsContext);
-  const hasFinding = useAuiState((s) =>
-    group.indices.some((index) => {
-      const part = s.message.content[index];
-      return (
-        part?.type === 'tool-call' &&
-        (part.isError ||
-          (part.result !== undefined &&
-            toolResultNeedsAttention?.(part.toolName, part.result)))
-      );
-    }),
+  const {
+    toolResultNeedsAttention,
+    summarizeToolGroup = defaultToolGroupLabel,
+  } = useContext(ThreadComponentsContext);
+  const messageParts = useAuiState((s) => s.message.parts);
+  const parts = group.indices
+    .map((index) => messageParts[index])
+    .filter((part) => part?.type === 'tool-call');
+  const hasFinding = parts.some(
+    (part) =>
+      part.isError ||
+      (part.status.type === 'complete' &&
+        toolResultNeedsAttention?.(part.toolName, part.result)),
   );
   const active = group.status.type === 'running';
   const attention =
@@ -116,7 +151,10 @@ const DefaultToolGroup: FC<PropsWithChildren<{ group: ThreadGroupPart }>> = ({
       open={open || group.counts.requiresAction > 0}
       onOpenChange={setOpen}
     >
-      <ToolGroupTrigger count={group.indices.length} active={active} />
+      <ToolGroupTrigger
+        label={summarizeToolGroup(parts, active)}
+        active={active}
+      />
       <ToolGroupContent>{children}</ToolGroupContent>
     </ToolGroupRoot>
   );
@@ -133,18 +171,20 @@ const reasoningDuration = (timing: ThreadGroupPart['timing']) =>
 /**
  * Optional component overrides for the thread. `AssistantMessage` and
  * `Welcome` replace whole sections; the remaining slots override how the
- * assistant message renders tool invocations and part groups. Tool UIs registered
- * by name (toolkit `render`, `useAssistantDataUI`) take precedence over
- * `ToolFallback`. When `TaskGroup` is set, tools that carry a nested
- * conversation and have no registered UI render through it instead of the
- * tool group; without it they render like any other tool call.
+ * assistant message renders tool invocations and part groups. `ToolCard` and
+ * `summarizeToolGroup` customize the card and its group heading. When `TaskGroup`
+ * is set, tools with a nested conversation render through it.
  * `renderUserMessageHeader` adds context immediately above a user bubble.
  * `renderAssistantActionBarExtra` adds actions beside the copy button.
  */
 export type ThreadComponents = {
   AssistantMessage?: ComponentType | undefined;
   Welcome?: ComponentType | undefined;
-  ToolFallback?: ToolCallMessagePartComponent | undefined;
+  ToolCard?: ToolCallMessagePartComponent | undefined;
+  summarizeToolGroup?: (
+    parts: readonly ThreadToolPart[],
+    active: boolean,
+  ) => string;
   toolResultNeedsAttention?: (toolName: string, result: unknown) => boolean;
   TaskGroup?: ComponentType<{ group: ThreadGroupPart }> | undefined;
   renderUserMessageHeader?: (messageId: string) => ReactNode;
@@ -176,8 +216,7 @@ const taskAwareGroupBy = (
   const path = messageGroupBy(part, context);
   return part.type === 'tool-call' &&
     part.messages !== undefined &&
-    path.length > 0 &&
-    !context?.toolUIs?.[part.toolName]?.length
+    path.length > 0
     ? TASK_GROUP_PATH
     : path;
 };
@@ -558,11 +597,8 @@ const MessageError: FC = () => {
 };
 
 const AssistantMessage: FC = () => {
-  const {
-    ToolFallback: ToolFallbackComponent = ToolFallback,
-    TaskGroup: TaskGroupComponent,
-    renderAssistantMessageFooter,
-  } = useContext(ThreadComponentsContext);
+  const { TaskGroup: TaskGroupComponent, renderAssistantMessageFooter } =
+    useContext(ThreadComponentsContext);
   const messageId = useAuiState((s) => s.message.id);
   const groupBy = TaskGroupComponent ? taskAwareGroupBy : messageGroupBy;
 
@@ -608,9 +644,7 @@ const AssistantMessage: FC = () => {
               case 'reasoning':
                 return <Reasoning {...part} />;
               case 'tool-call':
-                return (
-                  <InlineTool {...part} Fallback={ToolFallbackComponent} />
-                );
+                return <InlineTool {...part} />;
               case 'data':
                 return part.dataRendererUI;
               case 'file':

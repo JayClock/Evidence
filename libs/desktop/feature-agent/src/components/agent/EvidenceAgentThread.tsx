@@ -5,7 +5,12 @@ import { Badge, Button, badgeVariants, cn } from '@evidence/desktop-ui-kit';
 import { Thread, type ThreadComponents } from '@evidence/desktop-ui-chat';
 import type { AgentConversation } from '../../state/useAgentConversation';
 
-import { EvidenceToolUis, toolResultNeedsAttention } from './toolUis';
+import {
+  EvidenceToolCard,
+  summarizeEvidenceToolGroup,
+  ToolEngineeringLens,
+  toolResultNeedsAttention,
+} from './toolUis';
 
 function EvidenceThreadWelcome() {
   return (
@@ -44,6 +49,7 @@ export interface EvidenceAgentThreadProps {
   resolveFocusLabel?: (focus: AgentTurnFocus) => string;
   onSelectFocus?: (focus: AgentTurnFocus) => void;
   aiConfigured?: boolean;
+  engineeringLens?: boolean;
   onConfigureAi?: () => void;
   onConfigureExternal?: () => void;
 }
@@ -57,6 +63,7 @@ export const EvidenceAgentThread = ({
   resolveFocusLabel = defaultFocusLabel,
   onSelectFocus,
   aiConfigured = true,
+  engineeringLens = false,
   onConfigureAi,
   onConfigureExternal,
 }: EvidenceAgentThreadProps) => {
@@ -64,6 +71,8 @@ export const EvidenceAgentThread = ({
   const components = useMemo<ThreadComponents>(
     () => ({
       Welcome: EvidenceThreadWelcome,
+      ToolCard: EvidenceToolCard,
+      summarizeToolGroup: summarizeEvidenceToolGroup,
       toolResultNeedsAttention,
       renderAssistantActionBarExtra: (messageId) =>
         onLocateMessage && canLocateMessage?.(messageId) ? (
@@ -121,8 +130,7 @@ export const EvidenceAgentThread = ({
   );
 
   return (
-    <>
-      <EvidenceToolUis />
+    <ToolEngineeringLens.Provider value={engineeringLens}>
       <div
         className="flex min-h-0 flex-1 flex-col text-sm [&_.aui-user-message-content]:bg-accent [&_.aui-user-message-content]:px-3"
         data-evidence-agent-thread=""
@@ -161,6 +169,6 @@ export const EvidenceAgentThread = ({
           <Thread components={components} />
         )}
       </div>
-    </>
+    </ToolEngineeringLens.Provider>
   );
 };

@@ -1,7 +1,11 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { assert, describe, expect, it, vi } from 'vitest';
 import type { AgentTurnFocus } from '@evidence/desktop-contracts/agentIpc';
-import { ExternalThreadProvider } from '@evidence/desktop-ui-chat';
+import {
+  ExternalThreadProvider,
+  type ThreadMessageLike,
+} from '@evidence/desktop-ui-chat';
+import { AgentTurnMessages } from '../../state/agentTurnMessages';
 import {
   EvidenceAgentThread as AgentThread,
   type EvidenceAgentThreadProps,
@@ -27,6 +31,15 @@ const idleConversation: EvidenceAgentThreadProps['conversation'] = {
   focusByMessageId: new Map(),
 };
 
+function toolConversation(
+  content: ThreadMessageLike['content'],
+): EvidenceAgentThreadProps['conversation'] {
+  return {
+    ...idleConversation,
+    messages: [{ id: 'reply', role: 'assistant', content }],
+  };
+}
+
 describe('EvidenceAgentThread', () => {
   it('shows severity-ordered sensor findings and names the changed objects and relationships', async () => {
     const parts = [
@@ -42,6 +55,7 @@ describe('EvidenceAgentThread', () => {
       },
       {
         toolName: 'update_entity',
+        args: { label: '采购单' },
         result: {
           content: [
             {
@@ -80,8 +94,8 @@ describe('EvidenceAgentThread', () => {
               id: 'reply',
               role: 'assistant',
               content: parts.map((part) => ({
-                ...part,
                 args: {},
+                ...part,
                 type: 'tool-call',
                 toolCallId: part.toolName,
               })),
@@ -91,7 +105,7 @@ describe('EvidenceAgentThread', () => {
       />,
     );
     const group = await screen.findByRole('button', {
-      name: '3 次工具调用',
+      name: '完成 2 项建模调整，完成业务检查 · 1 项需关注',
       expanded: true,
     });
     const panelId = group.getAttribute('aria-controls');
@@ -100,7 +114,7 @@ describe('EvidenceAgentThread', () => {
     assert(panel);
     const tools = within(panel);
     fireEvent.click(
-      tools.getByRole('button', { name: /传感器体检 · 1 项阻塞/ }),
+      tools.getByRole('button', { name: '业务一致性检查 · 1 项阻塞' }),
     );
     expect(
       screen.getAllByRole('listitem').map((item) => item.textContent),
@@ -110,14 +124,19 @@ describe('EvidenceAgentThread', () => {
       '提示关键字段齐全',
     ]);
     fireEvent.click(
-      tools.getByRole('button', { name: /更新业务对象 · 修改 1 · 删除 1/ }),
+      tools.getByRole('button', {
+        name: '调整业务概念「采购单」 · 修改 1 · 删除 1',
+      }),
     );
-    expect(screen.getByText('修改对象 · 采购单')).toBeVisible();
+    expect(screen.getByText('修改概念 · 采购单')).toBeVisible();
     expect(screen.getByText('删除关系 · 确认收货')).toBeVisible();
     fireEvent.click(
-      tools.getByRole('button', { name: /创建业务对象 · 新增 1/ }),
+      tools.getByRole('button', { name: '补充业务概念 · 新增 1' }),
     );
-    expect(screen.getByText('新增对象 · invoice')).toBeVisible();
+    expect(screen.getByText('新增概念 · invoice')).toBeVisible();
+    expect(panel).not.toHaveTextContent(
+      /run_sensors|update_entity|create_entities/,
+    );
     fireEvent.click(group);
     expect(group).toHaveAttribute('aria-expanded', 'false');
   });
@@ -156,13 +175,14 @@ describe('EvidenceAgentThread', () => {
         />,
       );
       const group = await screen.findByRole('button', {
-        name: '1 次工具调用',
+        name: `业务一致性检查 · ${label}`,
         expanded,
       });
       if (!expanded) fireEvent.click(group);
-      expect(
-        screen.getByText(`传感器体检 · ${label}`).closest('[data-status]'),
-      ).toHaveAttribute('data-status', status);
+      expect(document.querySelector('[data-status]')).toHaveAttribute(
+        'data-status',
+        status,
+      );
     },
   );
 
@@ -189,10 +209,12 @@ describe('EvidenceAgentThread', () => {
       />,
     );
     const group = await screen.findByRole('button', {
-      name: '1 次工具调用',
+      name: '正在调整业务概念…',
       expanded: true,
     });
-    expect(screen.getByText('更新业务对象 · 运行中…')).toBeVisible();
+    expect(document.querySelector('[data-status="running"]')).toHaveTextContent(
+      '正在调整业务概念…',
+    );
     fireEvent.click(group);
     rerender(
       <EvidenceAgentThread
@@ -211,7 +233,10 @@ describe('EvidenceAgentThread', () => {
       />,
     );
     fireEvent.click(
-      await screen.findByRole('button', { name: /更新业务对象 · 失败/ }),
+      await screen.findByRole('button', {
+        name: '调整业务概念 · 失败',
+        expanded: false,
+      }),
     );
     expect(screen.getByText('无效的引用')).toBeVisible();
     expect(screen.getByText('补全收货')).toBeVisible();
@@ -251,16 +276,198 @@ describe('EvidenceAgentThread', () => {
     );
     expect(
       await screen.findByRole('button', {
-        name: '2 次工具调用',
+        name: '完成业务检查 · 1 项需关注',
         expanded: true,
       }),
     ).toBeVisible();
     expect(
-      screen.getByText('传感器体检 · 通过').closest('[data-status]'),
+      screen.getByText('业务一致性检查 · 通过').closest('[data-status]'),
     ).toHaveAttribute('data-status', 'ok');
     expect(
-      screen.getByText('更新业务对象 · 已取消').closest('[data-status]'),
+      screen.getByText('调整业务概念 · 已取消').closest('[data-status]'),
     ).toHaveAttribute('data-status', 'cancelled');
+  });
+
+  it('describes the latest unfinished action and shows its step in a running group', () => {
+    render(
+      <EvidenceAgentThread
+        conversation={{
+          ...idleConversation,
+          messages: [
+            {
+              id: 'reply',
+              role: 'assistant',
+              status: { type: 'running' },
+              content: [
+                {
+                  type: 'tool-call',
+                  toolCallId: 'focus',
+                  toolName: 'get_canvas_focus_context',
+                  args: {},
+                  result: {},
+                },
+                {
+                  type: 'tool-call',
+                  toolCallId: 'archetype',
+                  toolName: 'match_business_archetype',
+                  args: {},
+                },
+                {
+                  type: 'tool-call',
+                  toolCallId: 'story',
+                  toolName: 'create_story',
+                  args: {},
+                },
+              ],
+            },
+          ],
+        }}
+      />,
+    );
+    expect(
+      screen.getByRole('button', {
+        name: '正在创建领域故事…（第 3 步）',
+        expanded: true,
+      }),
+    ).toBeVisible();
+  });
+
+  it('renders read, delivery, mutation and external tools in the same box with business summaries', () => {
+    const calls = [
+      {
+        toolName: 'Tool: evidence-mcp/get_canvas_focus_context (selection)',
+        input: {},
+        output: { storyReviewFocus: { comments: [] } },
+        title: '查阅画布上下文 · 故事审阅批注',
+      },
+      {
+        toolName: 'match_business_archetype',
+        input: {},
+        output: { matches: [{ title: '采购' }] },
+        title: '匹配业务范式 · 命中 1 个范式',
+      },
+      {
+        toolName: 'mcp__evidence_mcp__inspect_story',
+        input: {},
+        output: { story: { title: '采购分批收货' } },
+        title: '查阅领域故事 · 《采购分批收货》',
+      },
+      {
+        toolName: 'search_model_entities',
+        input: { query: '采购', limit: 1 },
+        output: { total: 3, items: [{ label: '采购单' }] },
+        title: '检索业务概念 · 命中 1 项',
+      },
+      {
+        toolName: 'evidence-mcp: create_story',
+        input: { story: { title: '采购分批收货' } },
+        output: {},
+        title: '创建领域故事《采购分批收货》 · 已完成',
+      },
+      {
+        toolName: 'get_api_network_next_hops',
+        input: {},
+        output: {},
+        title: '查询角色业务入口 · 已查询',
+      },
+      {
+        toolName: 'mcp__external__unknown_tool',
+        input: {},
+        output: {},
+        title: '处理业务请求 · 已完成',
+      },
+    ];
+    const turn = new AgentTurnMessages();
+    for (const [index, { toolName, input, output }] of calls.entries()) {
+      const toolCallId = String(index);
+      turn.receive({ type: 'tool-call-started', toolCallId, toolName, input });
+      turn.receive({
+        type: 'tool-call-completed',
+        toolCallId,
+        toolName,
+        output,
+        isError: false,
+      });
+    }
+    const { container } = render(
+      <EvidenceAgentThread conversation={toolConversation(turn.content())} />,
+    );
+    fireEvent.click(
+      screen.getByRole('button', {
+        name: '完成 1 项建模调整，查阅 5 项上下文，完成交付核验',
+      }),
+    );
+    expect(container.querySelectorAll('[data-status="ok"]')).toHaveLength(
+      calls.length,
+    );
+    for (const { title, toolName } of calls) {
+      expect(screen.getByText(title).closest('[data-status]')).toHaveAttribute(
+        'data-status',
+        'ok',
+      );
+      expect(container).not.toHaveTextContent(toolName);
+    }
+    expect(container).not.toHaveTextContent('get_canvas_focus_context');
+  });
+
+  it('exposes health findings in business view and folds raw tool data into the engineering disclosure', () => {
+    const toolName = 'Tool: evidence-mcp/scan_model_health (current model)';
+    const turn = new AgentTurnMessages();
+    turn.receive({
+      type: 'tool-call-started',
+      toolCallId: 'health',
+      toolName,
+      input: { limit: 20 },
+    });
+    turn.receive({
+      type: 'tool-call-completed',
+      toolCallId: 'health',
+      toolName,
+      output: {
+        matchedIssueCount: 1,
+        issues: [{ id: 'authority-gap', message: '需明确验收责任方' }],
+      },
+      isError: false,
+    });
+    const conversation = toolConversation(turn.content());
+    const { rerender } = render(
+      <EvidenceAgentThread conversation={conversation} />,
+    );
+    const title = '业务口径体检 · 发现 1 项待澄清';
+    expect(
+      screen.getByRole('button', { name: title, expanded: true }),
+    ).toBeVisible();
+    const card = screen.getByRole('button', { name: title, expanded: false });
+    expect(card.closest('[data-status]')).toHaveAttribute(
+      'data-status',
+      'warn',
+    );
+    fireEvent.click(card);
+    expect(screen.getByText('待澄清')).toBeVisible();
+    expect(screen.getByText('需明确验收责任方')).toBeVisible();
+    expect(screen.queryByText('调用明细')).toBeNull();
+
+    rerender(
+      <EvidenceAgentThread conversation={conversation} engineeringLens />,
+    );
+    const debug = screen.getByRole('button', {
+      name: '调用明细',
+      expanded: false,
+    });
+    expect(screen.queryByText(toolName)).toBeNull();
+    fireEvent.click(debug);
+    expect(screen.getByText(toolName)).toBeVisible();
+    expect(screen.getByText(/"limit": 20/)).toBeVisible();
+    expect(screen.getByText(/"matchedIssueCount": 1/)).toBeVisible();
+    rerender(
+      <EvidenceAgentThread
+        conversation={conversation}
+        engineeringLens={false}
+      />,
+    );
+    expect(screen.queryByText('调用明细')).toBeNull();
+    expect(screen.queryByText(toolName)).toBeNull();
+    expect(screen.getByText('需明确验收责任方')).toBeVisible();
   });
 
   it('renders each turn’s original focus above the message and locates selected objects', () => {

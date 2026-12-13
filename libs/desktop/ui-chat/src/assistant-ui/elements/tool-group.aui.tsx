@@ -87,16 +87,14 @@ function ToolGroupRoot({
 }
 
 function ToolGroupTrigger({
-  count,
+  label,
   active = false,
   className,
   ...props
 }: React.ComponentProps<typeof CollapsibleTrigger> & {
-  count: number;
+  label: string;
   active?: boolean;
 }) {
-  const label = `${count} 次工具调用`;
-
   return (
     <CollapsibleTrigger
       data-slot="tool-group-trigger"

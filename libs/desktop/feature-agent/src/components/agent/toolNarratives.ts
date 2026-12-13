@@ -44,11 +44,10 @@ function matchSummary(_args: Args, result: unknown): string | undefined {
 }
 
 function searchSummary(_args: Args, result: unknown): string | undefined {
+  const matches = Array.isArray(result) ? result : field(result, 'items');
+  if (Array.isArray(matches)) return `命中 ${matches.length} 项`;
   const total = field(result, 'total');
-  const items = field(result, 'items');
-  if (typeof total === 'number') return `命中 ${total} 项`;
-  const matches = Array.isArray(result) ? result : items;
-  return Array.isArray(matches) ? `命中 ${matches.length} 项` : undefined;
+  return typeof total === 'number' ? `命中 ${total} 项` : undefined;
 }
 
 function storyTitle(value: unknown) {

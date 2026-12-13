@@ -17,16 +17,66 @@ const statusDot = {
 };
 export type ToolCardStatus = keyof typeof statusDot;
 
+type EngineeringDetails = {
+  toolName: string;
+  args: unknown;
+  result: unknown;
+};
+
+function formatToolData(value: unknown) {
+  if (typeof value === 'string') {
+    try {
+      return JSON.stringify(JSON.parse(value), null, 2);
+    } catch {
+      return value;
+    }
+  }
+  return value === undefined ? '—' : JSON.stringify(value, null, 2);
+}
+
+function ToolEngineeringDetails({
+  toolName,
+  args,
+  result,
+}: EngineeringDetails) {
+  return (
+    <CollapsibleRoot className="border-t border-border pt-1.5 text-muted-foreground">
+      <CollapsibleTrigger className="group flex items-center gap-1 rounded-sm text-start hover:text-foreground focus-visible:outline-ring">
+        <ChevronDownIcon
+          aria-hidden
+          className="size-3 -rotate-90 group-aria-expanded:rotate-0"
+        />
+        调用明细
+      </CollapsibleTrigger>
+      <CollapsibleContent className="space-y-2 pt-2">
+        <code className="break-all">{toolName}</code>
+        <div>
+          <p>入参</p>
+          <pre className="max-h-48 overflow-auto whitespace-pre-wrap wrap-anywhere">
+            {formatToolData(args)}
+          </pre>
+        </div>
+        <div>
+          <p>出参</p>
+          <pre className="max-h-48 overflow-auto whitespace-pre-wrap wrap-anywhere">
+            {formatToolData(result)}
+          </pre>
+        </div>
+      </CollapsibleContent>
+    </CollapsibleRoot>
+  );
+}
+
 export function ToolCardShell({
   title,
-  toolName,
   status,
   children,
+  engineeringDetails,
 }: {
   title: string;
-  toolName: string;
   status: ToolCardStatus;
   children?: ReactNode;
+  engineeringDetails?: EngineeringDetails;
 }) {
   const root = useRef<HTMLDivElement>(null);
   const lockScroll = useScrollLock(root, 200);
@@ -37,12 +87,6 @@ export function ToolCardShell({
         className={cn('size-[7px] shrink-0 rounded-full', statusDot[status])}
       />
       <span className="min-w-0 flex-1 font-medium">{title}</span>
-      <code
-        className="max-w-2/5 truncate text-muted-foreground"
-        title={toolName}
-      >
-        {toolName}
-      </code>
     </>
   );
   const headerClass =
@@ -54,7 +98,7 @@ export function ToolCardShell({
       data-status={status}
       className="overflow-hidden rounded-lg border border-border bg-background"
     >
-      {children ? (
+      {children || engineeringDetails ? (
         <>
           <CollapsibleTrigger
             className={cn(
@@ -71,6 +115,9 @@ export function ToolCardShell({
           <CollapsibleContent className="overflow-hidden duration-200 ease-[cubic-bezier(0.32,0.72,0,1)] motion-safe:data-[state=closed]:animate-collapsible-up motion-safe:data-[state=open]:animate-collapsible-down">
             <div className="flex flex-col gap-1.5 border-t border-border bg-surface px-3 py-2 text-xs text-secondary-foreground">
               {children}
+              {engineeringDetails && (
+                <ToolEngineeringDetails {...engineeringDetails} />
+              )}
             </div>
           </CollapsibleContent>
         </>

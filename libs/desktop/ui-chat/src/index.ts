@@ -2,6 +2,7 @@ export {
   Thread,
   ThreadComposer,
   type ThreadComponents,
+  type ThreadToolPart,
 } from './assistant-ui/elements/thread.aui.js';
 export { ThreadFollowupSuggestions } from './assistant-ui/elements/follow-up-suggestions.aui.js';
 export {
@@ -9,10 +10,11 @@ export {
   type ExternalThreadAdapter,
 } from './ExternalThreadProvider.js';
 export {
-  makeAssistantToolUI,
   MessageNotSentError,
   useAui,
   type ThreadMessageLike,
+  type ToolCallMessagePart,
+  type ToolCallMessagePartComponent,
   type ToolCallMessagePartProps,
 } from '@assistant-ui/react';
 export {
