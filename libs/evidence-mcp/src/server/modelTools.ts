@@ -18,6 +18,7 @@ import {
   deriveContextMapGraph,
   aggregateTree,
   inspectModelHealth,
+  matchBusinessArchetype,
 } from '@evidence/model-core';
 import {
   entitySearchParameters,
@@ -32,8 +33,21 @@ export type {
   ModelPatchResult,
 } from '@evidence/model-session';
 
-const operatorDefinitions = Object.values(MODEL_OPERATORS);
+export type McpModelOperatorName = Exclude<
+  ModelOperatorName,
+  'harden_subgraph_to_l2' | 'review_dispute'
+>;
+export const MCP_MODEL_OPERATOR_NAMES = (
+  Object.keys(MODEL_OPERATORS) as ModelOperatorName[]
+).filter(
+  (name): name is McpModelOperatorName =>
+    name !== 'harden_subgraph_to_l2' && name !== 'review_dispute',
+);
+const operatorDefinitions = MCP_MODEL_OPERATOR_NAMES.map(
+  (name) => MODEL_OPERATORS[name],
+);
 export const MODEL_TOOL_NAMES = {
+  matchBusinessArchetype: 'match_business_archetype',
   inspectContextMap: 'inspect_context_map',
   inspectFulfillmentRequest: 'inspect_fulfillment_request',
   scanModelHealth: 'scan_model_health',
@@ -45,7 +59,10 @@ export const MODEL_TOOL_NAMES = {
   ...(Object.fromEntries(
     operatorDefinitions.map(({ name }) => [name, name]),
   ) as {
-    [Name in ModelOperatorName]: Name;
+    [Name in Exclude<
+      ModelOperatorName,
+      'harden_subgraph_to_l2' | 'review_dispute'
+    >]: Name;
   }),
 } as const;
 
@@ -156,6 +173,15 @@ export const createModelTools = (
   });
 
   return [
+    define({
+      name: MODEL_TOOL_NAMES.matchBusinessArchetype,
+      label: '匹配业务骨架',
+      description: '从标准案例中查找最接近的业务链和常见待确认口径。',
+      parameters: z.strictObject({ summary: z.string().trim().min(1) }),
+      readOnly: true,
+      run: async ({ summary }) =>
+        json({ matches: matchBusinessArchetype(summary) }),
+    }),
     define({
       name: MODEL_TOOL_NAMES.inspectContextMap,
       label: '读取业务上下文地图',

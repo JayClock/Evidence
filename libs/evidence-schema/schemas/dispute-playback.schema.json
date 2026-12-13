@@ -52,8 +52,16 @@
             "minLength": 1
           },
           "proofField": {
-            "type": "string",
-            "pattern": "^[a-z][a-z0-9]*(?:_[a-z0-9]+)*$"
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9]*(?:_[a-z0-9]+)*$"
+              },
+              {
+                "type": "string",
+                "const": "asOf"
+              }
+            ]
           },
           "proofValue": {},
           "explanation": {

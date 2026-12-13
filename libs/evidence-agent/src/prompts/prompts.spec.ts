@@ -58,8 +58,10 @@ describe('evidence modeling instructions', () => {
       /碎片式口述[^\n]+首轮落图[^\n]+create_story[^\n]+asOf、values、narration[^\n]+upsert_journey/,
     );
     expect(WORKFLOW_PROMPT).toContain('先不要写入建模时才保持只读');
-    expect(STORMING_PROMPT).toContain('role.evidence 槽位和 Journey 可在首轮');
-    expect(WORKFLOW_PROMPT).toMatch(/story-suggestions[^\n]+2～3 行/);
+    expect(STORMING_PROMPT).toContain('真实交接决定是否需要 Journey');
+    expect(WORKFLOW_PROMPT).toContain('record_assumptions');
+    expect(WORKFLOW_PROMPT).toContain('upsert_dispute_playbacks');
+    expect(WORKFLOW_PROMPT).not.toContain('story-suggestions');
   });
 
   it('asks for coherent samples and all review comments in one turn', () => {

@@ -11,6 +11,8 @@ const objectsById = (document: DomainModelDocument) =>
       ...document.stories,
       ...(document.domainStories ?? []),
       ...document.journeys,
+      ...(document.assumptions ?? []),
+      ...(document.disputes ?? []),
     ].map((item) => [item.id, item]),
   );
 
@@ -49,7 +51,24 @@ export function documentChanges(
   const addedFlows = (
     items: DomainModelDocument['stories'] | DomainModelDocument['journeys'],
   ) => items.filter(({ id }) => newIds.has(id)).map(({ id }) => id);
+  const assumptions = new Map(
+    (before.assumptions ?? []).map((item) => [item.id, item]),
+  );
+  const assumptionDelta = (after.assumptions ?? []).flatMap((item) => {
+    const prior = assumptions.get(item.id);
+    return equalJsonData(prior, item)
+      ? []
+      : [
+          {
+            id: item.id,
+            before: prior?.status,
+            after: item.status,
+            choice: item.currentChoice,
+          },
+        ];
+  });
   return {
+    assumptionDelta,
     affectedIds: [...affectedIds],
     createdIds,
     createdEntities,

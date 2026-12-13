@@ -41,3 +41,5 @@ export {
   type StoryReviewComment,
   type StoryReviewFocus,
 } from './selection/storyReviewFocus.js';
+
+export * from './session/backgroundHardeningQueue.js';

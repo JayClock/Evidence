@@ -106,6 +106,7 @@ export function createModelSession(options: ModelSessionOptions): ModelSession {
   let undoStack: HistoryEntry[] = [];
   let redoStack: HistoryEntry[] = [];
   let checkpoints: readonly TurnCheckpoint[] = [];
+  let localReviewCount = 0;
   let restoreCount = 0;
   let writeLocks = 0;
   const assertWritable = () => {
@@ -261,11 +262,19 @@ export function createModelSession(options: ModelSessionOptions): ModelSession {
       createdIds,
       createdEntities,
     };
-    commit({
-      before: document,
-      after: next,
-      transactions: [freeze(transaction, true)],
-    });
+    if (operator === 'resolve_assumptions' || operator === 'review_dispute')
+      writeCheckpoint(
+        next,
+        [freeze(transaction, true)],
+        { turnId: `review:${++localReviewCount}` },
+        rationale,
+      );
+    else
+      commit({
+        before: document,
+        after: next,
+        transactions: [freeze(transaction, true)],
+      });
     return { result, document: next, transaction };
   };
   const travel = (undo: boolean): boolean => {

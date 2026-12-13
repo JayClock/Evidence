@@ -1,3 +1,4 @@
+import type { StoryReviewRequest } from '@evidence/schema';
 import type {
   ApiNetworkQuery,
   ApiNetworkQueryResult,
@@ -60,6 +61,7 @@ export interface McpAppState {
     isStageGateReady: boolean;
   } | null;
   storyReviewFocus?: StoryReviewFocus;
+  reviewRequest?: StoryReviewRequest;
   storyReadiness?: readonly FlowReadinessInput[];
   whatIf?: {
     request: { id: string };
@@ -163,7 +165,12 @@ export type EvidenceMcpAppRequest =
   | { method: 'preview_openapi_contract' };
 
 export type McpDiagnosticRequest =
-  | { method: 'run_sensors'; scope?: string; includeKeyDataDetails?: boolean }
+  | {
+      method: 'run_sensors';
+      scope?: string;
+      includeKeyDataDetails?: boolean;
+      discipline?: 'L1_FM_CORE' | 'L2_DELIVERY';
+    }
   | {
       method: 'get_api_diff';
       proposedPatches?: JsonPatchOperation[];

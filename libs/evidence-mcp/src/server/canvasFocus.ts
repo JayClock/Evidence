@@ -3,6 +3,9 @@ import {
   buildKeyDataLedger,
   createDomainGraph,
   projectModelStories,
+  indexStoryReview,
+  computeSubgraphDependencyClosure,
+  projectDisputeEvidenceChain,
   type FlowGapKind,
 } from '@evidence/model-core';
 import {
@@ -20,6 +23,8 @@ import {
 import type { McpAppState } from '../types.js';
 
 const operatorsByGap = {
+  assumption: [],
+  delivery_hardening: [],
   missing_role: ['bind_party_role'],
   missing_confirmation: ['split_evidence_to_pair'],
   missing_time_attribute: ['add_attribute', 'update_attribute'],
@@ -52,16 +57,56 @@ export function canvasFocus(
     edgeRef,
     gapSlotFocus,
     storyReviewFocus,
+    reviewRequest,
   }: {
     nodeRefs?: string[];
     edgeRef?: string;
     gapSlotFocus?: GapSlotFocus;
     storyReviewFocus?: StoryReviewFocus;
+    reviewRequest?: McpAppState['reviewRequest'];
   },
   whatIf?: McpAppState['whatIf'],
   readiness?: McpAppState['storyReadiness'],
 ) {
   const graph = createDomainGraph(document);
+  if (reviewRequest) {
+    const review = indexStoryReview(document, graph);
+    if (reviewRequest.kind === 'assumption') {
+      const assumption = document.assumptions?.find(
+        ({ id }) => id === reviewRequest.resolution.id,
+      );
+      const impacted =
+        assumption &&
+        [...review.steps.values()]
+          .filter(({ story, step }) =>
+            computeSubgraphDependencyClosure(
+              review,
+              story.id,
+              step.id,
+            )?.assumptions.some(({ id }) => id === assumption.id),
+          )
+          .map(({ story, step }) => ({
+            storyId: story.id,
+            step,
+            rules: graph.rulesAffecting(step.workObjectRef),
+          }));
+      return result({ reviewRequest, assumption, impacted });
+    }
+    if (reviewRequest.kind === 'dispute') {
+      const dispute = document.disputes?.find(
+        ({ id }) => id === reviewRequest.disputeId,
+      );
+      return result({
+        reviewRequest,
+        dispute,
+        proof: dispute && projectDisputeEvidenceChain(review, dispute),
+      });
+    }
+    return result({
+      reviewRequest,
+      story: review.stories.get(reviewRequest.storyId),
+    });
+  }
   if (storyReviewFocus) {
     const { selected } = projectModelStories(document, {
       targetFlowId: storyReviewFocus.flowId,

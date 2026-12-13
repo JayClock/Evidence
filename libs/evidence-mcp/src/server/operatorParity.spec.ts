@@ -1,12 +1,10 @@
 import { describe, expect, it, vi } from 'vitest';
 import { ZodError } from 'zod';
 import {
-  MODEL_OPERATORS,
   ModelMutationError,
   createModelSession,
   prepareCommittedTransaction,
   type ExternalOperatorSource,
-  type ModelOperatorName,
   type ModelPatchRequest,
   type ModelPatchResult,
   type OperatorCommand,
@@ -16,8 +14,16 @@ import {
   createCatalogModel,
   createProcurementModel,
 } from '@evidence/model-core/testing';
-import { DomainModelValidationError } from '@evidence/schema';
-import { createModelTools } from './modelTools.js';
+import {
+  DomainModelValidationError,
+  type Assumption,
+  type DisputePlayback,
+} from '@evidence/schema';
+import {
+  createModelTools,
+  MCP_MODEL_OPERATOR_NAMES,
+  type McpModelOperatorName,
+} from './modelTools.js';
 
 const story = createPaymentStory();
 const [sign] = story.steps;
@@ -183,10 +189,57 @@ const model = () => {
 };
 
 type ParityCases = {
-  [Name in ModelOperatorName]: {
+  [Name in McpModelOperatorName]: {
     valid: OperatorCommand<Name>['input'];
     invalid: OperatorCommand<Name>['input'];
   };
+};
+
+const recordedAssumption: Assumption = {
+  type: 'assumption',
+  id: 'assumption.payment',
+  impact: 'high',
+  status: 'ai_assumed',
+  category: 'pricing_and_derivation',
+  summary: '按实付记账',
+  rationale: '结算依据尚待确认。',
+  currentChoice: '按实付',
+  alternatives: [
+    { id: 'ordered', label: '按应付', businessEffect: '保留差额待核销。' },
+  ],
+  targetRefs: [{ storyId: 'signing', stepId: 'sign' }],
+};
+const dispute: DisputePlayback = {
+  type: 'dispute_playback',
+  id: 'dispute.signing',
+  title: '签单时间争议',
+  challengerRole: '采购买方',
+  claim: '上午 10 点已经签署',
+  evidenceChain: [
+    {
+      stepRef: { storyId: 'signing', stepId: 'sign' },
+      evidenceLabel: '采购合同',
+      proofField: 'asOf',
+      proofValue: sign.asOf,
+      explanation: '签署时点',
+    },
+  ],
+  verdict: '以签单时间为准',
+  status: 'pending_review',
+};
+const channelId = '87f56209-88c5-4f12-a844-0a07487ec84c';
+const channelStory = {
+  ...story,
+  id: 'extra-channel',
+  primaryContextRef: channelId,
+  title: '先询价再签单',
+  steps: [
+    {
+      ...sign,
+      workObjectRef: '21028d3e-6700-5dec-a2eb-d50e7d7383d0',
+      values: {},
+    },
+  ],
 };
 
 const baseRule = createProcurementModel().rules[0]!;
@@ -520,6 +573,50 @@ const cases = {
       ...refund,
     },
   },
+  record_assumptions: {
+    valid: { assumptions: [recordedAssumption] },
+    invalid: {
+      assumptions: [
+        { ...recordedAssumption, targetRefs: [{ storyId: missing }] },
+      ],
+    },
+  },
+  resolve_assumptions: {
+    valid: { resolutions: [{ action: 'confirm', id: recordedAssumption.id }] },
+    invalid: { resolutions: [{ action: 'confirm', id: missing }] },
+  },
+  upsert_dispute_playbacks: {
+    valid: { disputes: [dispute] },
+    invalid: {
+      disputes: [
+        {
+          ...dispute,
+          evidenceChain: [
+            {
+              ...dispute.evidenceChain[0]!,
+              stepRef: { storyId: missing, stepId: 'sign' },
+            },
+          ],
+        },
+      ],
+    },
+  },
+  spawn_variation_story: {
+    valid: {
+      sourceStoryId: 'signing',
+      variationKind: 'pre_contract',
+      title: '签约前协商',
+      description: '签订合同前先询价。',
+      story: channelStory,
+    },
+    invalid: {
+      sourceStoryId: missing,
+      variationKind: 'pre_contract',
+      title: '签约前协商',
+      description: '签订合同前先询价。',
+      story: channelStory,
+    },
+  },
   upsert_story_step: {
     valid: { storyId: story.id, step: { ...sign, activity: '复核签署' } },
     invalid: { storyId: story.id, step: { ...sign, actorRef: missingEntity } },
@@ -591,7 +688,7 @@ const errorCodeOf = (error: unknown): string | undefined => {
 
 it('has valid and invalid cases for every model operator', () => {
   expect(Object.keys(cases).sort()).toEqual(
-    Object.keys(MODEL_OPERATORS).sort(),
+    MCP_MODEL_OPERATOR_NAMES.toSorted(),
   );
 });
 
@@ -673,6 +770,23 @@ describe.each(['agent', 'mcp'] satisfies ExternalOperatorSource[])(
         const base = operator.endsWith('_domain_story')
           ? createCatalogModel()
           : model();
+        if (operator === 'resolve_assumptions')
+          base.assumptions = [recordedAssumption];
+        if (operator === 'spawn_variation_story') {
+          base.entities.push({
+            type: 'entity',
+            id: channelId,
+            key: 'context.channel',
+            name: 'Sales Channel',
+            label: '询价渠道',
+            category: 'context',
+            kind: 'pre_contract',
+          });
+          const rfp = base.entities.find(
+            ({ id }) => id === channelStory.steps[0]!.workObjectRef,
+          )!;
+          if (rfp.category === 'evidence') rfp.contextRef = channelId;
+        }
         const ui = createModelSession({ document: base });
         const external = createModelSession({
           document: structuredClone(base),

@@ -4,6 +4,7 @@ import {
   type DomainModelDocument,
 } from '@evidence/schema';
 import { completenessGaps, selectScope, ScopeSelectionError } from './scope.js';
+import { storyBusinessEvidenceErrors } from './storyBusinessEvidence.js';
 import { storyIssueLocation } from './storyIssueLocation.js';
 import { digestOf } from './modelDigest.js';
 import { analyzeTraceability } from './traceability.js';
@@ -193,10 +194,10 @@ export const buildFmCheckReport = (request: FmCheckRequest): FmCheckOutcome => {
   const errors = dedupe([
     ...staticErrors,
     ...coreErrors,
+    ...(l1 && modelValidated ? storyBusinessEvidenceErrors(target) : []),
     ...(inputChanged ? ['Model inputs changed during validation'] : []),
   ]);
-  const consistent =
-    staticErrors.length === 0 && coreErrors.length === 0 && !inputChanged;
+  const consistent = errors.length === 0;
   const complete =
     scopeRefs === undefined ? null : gaps.length === 0 && consistent;
   return {

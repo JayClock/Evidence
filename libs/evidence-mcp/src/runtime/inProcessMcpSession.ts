@@ -190,6 +190,7 @@ export function createInProcessMcpSession(options: SessionOptions) {
   async function runSensors(
     scopeRefs?: readonly string[],
     signal?: AbortSignal,
+    discipline?: 'L1_FM_CORE' | 'L2_DELIVERY',
   ): Promise<SensorOutcome> {
     const sequence = ++runSequence;
     const captured = snapshot;
@@ -199,6 +200,7 @@ export function createInProcessMcpSession(options: SessionOptions) {
       baseDocument: captured?.baseDocument,
       scopeRefs,
       signal,
+      discipline,
     });
     const checked = captured
       ? { ...outcome.report, documentRevision: captured.revision }
@@ -226,6 +228,7 @@ export function createInProcessMcpSession(options: SessionOptions) {
       selection: ModelSelection;
       whatIf?: McpAppState['whatIf'];
       storyReviewFocus?: McpAppState['storyReviewFocus'];
+      reviewRequest?: McpAppState['reviewRequest'];
     }) {
       return {
         isRunning: !closed,
@@ -243,6 +246,7 @@ export function createInProcessMcpSession(options: SessionOptions) {
             storyReadiness: options.storyReadiness(snapshot.document),
           }),
         storyReviewFocus: view?.storyReviewFocus,
+        reviewRequest: view?.reviewRequest,
         whatIf: view
           ? view.whatIf
           : snapshot && options.whatIf?.(snapshot.document),
@@ -292,6 +296,7 @@ export function createInProcessMcpSession(options: SessionOptions) {
         const outcome = await runSensors(
           request.scope ? [request.scope] : undefined,
           signal,
+          request.discipline,
         );
         signal?.throwIfAborted();
         return {

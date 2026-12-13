@@ -69,12 +69,20 @@ export const runNativeSensors = async (
       ? await loadModelSources(input.modelRoot)
       : modelSourcesFromDocument(input.document);
   if (input.discipline === 'L1_FM_CORE') {
+    const currentDigest =
+      input.detectInputChange === false
+        ? sources.digest
+        : await sources.rereadDigest();
+    input.signal?.throwIfAborted();
     const { report: fmCheck } = buildFmCheckReport({
       model: sources.model,
       discipline: input.discipline,
       sourceIssues: sources.sourceIssues,
       modelDigest: sources.digest,
       scopeRefs: input.scopeRefs,
+      ...(input.detectInputChange !== false && {
+        currentDigest: () => currentDigest,
+      }),
     });
     return {
       fmCheck,

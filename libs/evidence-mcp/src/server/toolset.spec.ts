@@ -2,7 +2,6 @@ import { readFileSync, readdirSync } from 'node:fs';
 import {
   MODEL_OPERATORS,
   prepareCommittedTransaction,
-  type ModelOperatorName,
 } from '@evidence/model-session';
 import {
   createCapabilityModel,
@@ -24,7 +23,11 @@ import type {
   McpPatchResult,
 } from '../types.js';
 import { canvasFocus } from './canvasFocus.js';
-import { createModelTools } from './modelTools.js';
+import {
+  createModelTools,
+  MCP_MODEL_OPERATOR_NAMES,
+  type McpModelOperatorName,
+} from './modelTools.js';
 import {
   SERVER_INSTRUCTIONS,
   TOOL_NAMES,
@@ -297,7 +300,14 @@ const operatorDomain = {
   delete_domain_story: 'aggregate',
   upsert_journey: 'story',
   delete_journey: 'story',
-} as const satisfies Record<ModelOperatorName, keyof typeof readToolByDomain>;
+  record_assumptions: 'story',
+  resolve_assumptions: 'story',
+  upsert_dispute_playbacks: 'story',
+  spawn_variation_story: 'story',
+} as const satisfies Record<
+  McpModelOperatorName,
+  keyof typeof readToolByDomain
+>;
 
 const toolOf = (name: string) => {
   const client = createClient();
@@ -763,6 +773,7 @@ describe('createEvidenceTools', () => {
       TOOL_NAMES.runSensors,
       TOOL_NAMES.getApiDiff,
       TOOL_NAMES.getCanvasFocusContext,
+      TOOL_NAMES.matchBusinessArchetype,
       TOOL_NAMES.inspectContextMap,
       TOOL_NAMES.inspectFulfillmentRequest,
       TOOL_NAMES.scanModelHealth,
@@ -771,7 +782,7 @@ describe('createEvidenceTools', () => {
       TOOL_NAMES.listDomainStories,
       TOOL_NAMES.inspectStory,
       TOOL_NAMES.evaluateRuleOrScenario,
-      ...Object.keys(MODEL_OPERATORS),
+      ...MCP_MODEL_OPERATOR_NAMES,
       TOOL_NAMES.apiTopology,
       TOOL_NAMES.apiNetworkNextHops,
       TOOL_NAMES.previewOpenApiContract,
@@ -827,7 +838,7 @@ describe('createEvidenceTools', () => {
       createEvidenceTools(createClient()).map((tool) => [tool.name, tool]),
     );
     expect(Object.keys(operatorDomain).sort()).toEqual(
-      Object.keys(MODEL_OPERATORS).sort(),
+      MCP_MODEL_OPERATOR_NAMES.toSorted(),
     );
     for (const [operator, domain] of Object.entries(operatorDomain)) {
       const reader = readToolByDomain[domain];
@@ -844,11 +855,9 @@ describe('createEvidenceTools', () => {
       (tool) => tool.annotations.readOnlyHint === false,
     );
 
-    expect(writers.map((tool) => tool.name)).toEqual(
-      Object.keys(MODEL_OPERATORS),
-    );
+    expect(writers.map((tool) => tool.name)).toEqual(MCP_MODEL_OPERATOR_NAMES);
     const readPrefix =
-      /^(list|get|search|inspect|scan|run|evaluate|preview|parse|annotate)_/;
+      /^(list|get|search|inspect|scan|run|evaluate|preview|parse|annotate|match)_/;
     for (const { name, annotations } of tools) {
       expect(annotations.readOnlyHint, name).toBe(readPrefix.test(name));
       expect(annotations.destructiveHint, name).toBe(!readPrefix.test(name));
@@ -990,6 +999,7 @@ describe('createEvidenceTools', () => {
       'signed_at',
       'third_party',
       'top_level',
+      'harden_subgraph_to_l2', // Private background-provider tool.
     ]);
     const assertLinks = (text: string, source: string) => {
       expect(

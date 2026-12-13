@@ -13,6 +13,7 @@ import {
 import { createEmptyDomainModel } from '@evidence/schema';
 import {
   createModelTools,
+  MCP_MODEL_OPERATOR_NAMES,
   MODEL_TOOL_NAMES as names,
   type ModelPatchRequest,
   type ModelPatchResult,
@@ -74,6 +75,7 @@ describe('shared model tool registry', () => {
     const { tools, tool } = setup();
     expect(tools.map(({ name }) => name)).toEqual(Object.values(names));
     for (const name of [
+      names.matchBusinessArchetype,
       names.inspectFulfillmentRequest,
       names.scanModelHealth,
       names.inspectContextMap,
@@ -89,7 +91,7 @@ describe('shared model tool registry', () => {
       });
     expect(
       tools.filter(({ annotations }) => annotations.readOnlyHint),
-    ).toHaveLength(8);
+    ).toHaveLength(9);
   });
 
   it('queries a compact entity index by name, label or key and combines filters before limiting', async () => {
@@ -279,15 +281,14 @@ describe('shared model tool registry', () => {
     expect(commitOperator).not.toHaveBeenCalled();
   });
 
-  it('publishes every registry operator exactly once with its own schema', () => {
+  it('publishes every MCP operator exactly once with its own schema', () => {
     const { tools } = setup();
     const operators = tools.filter(
       ({ name, annotations }) => !annotations.readOnlyHint,
     );
-    expect(operators.map(({ name }) => name)).toEqual(
-      Object.keys(MODEL_OPERATORS),
-    );
-    for (const def of Object.values(MODEL_OPERATORS)) {
+    expect(operators.map(({ name }) => name)).toEqual(MCP_MODEL_OPERATOR_NAMES);
+    for (const name of MCP_MODEL_OPERATOR_NAMES) {
+      const def = MODEL_OPERATORS[name];
       expect(operators.find(({ name }) => name === def.name)?.parameters).toBe(
         def.inputSchema,
       );

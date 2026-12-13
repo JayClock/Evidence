@@ -1,10 +1,24 @@
 import {
+  applySubgraphHardening,
+  HardenSubgraphInputSchema,
+} from '../session/backgroundHardeningQueue.js';
+import {
+  recordAssumptions,
+  resolveAssumptions,
+  reviewDispute,
+  upsertDisputePlaybacks,
+} from '../mutations/storyReviewMutations.js';
+import {
   upsertDomainStory,
   deleteDomainStory,
 } from '../mutations/domainStoryMutations.js';
 import { z } from 'zod';
 import { nonEmptyText, renameEntityInput } from './inputSchemas.js';
 import {
+  AssumptionResolutionSchema,
+  AssumptionSchema,
+  DisputePlaybackSchema,
+  VariationKindSchema,
   AttributeASTSchema,
   AttributeNameSchema,
   RuleASTSchema,
@@ -643,6 +657,101 @@ const definitions = [
     apply: recordBreachOutcomeMutator,
     summarize: ({ outcome, condition }) =>
       `${outcome.kind === 'compensation_pair' ? '约定履约补救' : '启动终极救济'} · ${condition}`,
+  }),
+  defineModelOperator({
+    name: 'harden_subgraph_to_l2',
+    label: '局部契约硬化',
+    description: '由后台队列将通过交付校验的工程字段写入指定修订。',
+    inputSchema: HardenSubgraphInputSchema,
+    apply: applySubgraphHardening,
+  }),
+  defineModelOperator({
+    name: 'record_assumptions',
+    label: '登记业务假设',
+    description:
+      '登记材料未确定的业务口径；提供现实替代项及原始故事或步骤引用。此工具不能确认假设。',
+    inputSchema: z.strictObject({
+      assumptions: AssumptionSchema.array().min(1),
+    }),
+    apply: (draft, { assumptions }) => recordAssumptions(draft, assumptions),
+  }),
+  defineModelOperator({
+    name: 'resolve_assumptions',
+    label: '拍板业务假设',
+    description:
+      '只记录用户已明确做出的选择。改选时先同步相关故事、凭证与演练数值，再提交本轮授权的决议。',
+    inputSchema: z.strictObject({
+      resolutions: AssumptionResolutionSchema.array().min(1),
+    }),
+    apply: (draft, { resolutions }) => resolveAssumptions(draft, resolutions),
+  }),
+  defineModelOperator({
+    name: 'upsert_dispute_playbacks',
+    label: '登记争议举证',
+    description:
+      '用具体金额、数量或时间写当事人的主张，用故事步骤、字段和实际演练值记录证据链。缺值时省略 proofValue 并说明缺口。',
+    inputSchema: z.strictObject({
+      disputes: DisputePlaybackSchema.array().min(1),
+    }),
+    apply: (draft, { disputes }) => upsertDisputePlaybacks(draft, disputes),
+  }),
+  defineModelOperator({
+    name: 'review_dispute',
+    label: '核对争议举证',
+    description: '记录业务方确认的举证结果或凭证缺口。',
+    inputSchema: z.strictObject({
+      id: DomainIdSchema,
+      status: z.enum(['accepted', 'gap_reported']),
+    }),
+    apply: (draft, { id, status }) => reviewDispute(draft, id, status),
+  }),
+  defineModelOperator({
+    name: 'spawn_variation_story',
+    label: '新增第二例子',
+    description:
+      '按用户选定的变化点，创建一条独立短故事，并可登记连接它的旅程。提前建立真实的签约前渠道或可替换履约关系。',
+    inputSchema: z.strictObject({
+      sourceStoryId: DomainIdSchema,
+      variationKind: VariationKindSchema,
+      title: nonEmptyText,
+      description: nonEmptyText,
+      story: DomainStoryASTSchema,
+      journey: DomainJourneyASTSchema.optional(),
+    }),
+    apply: (
+      draft,
+      { sourceStoryId, variationKind, title, description, story, journey },
+    ) => {
+      const source = draft.stories.find(({ id }) => id === sourceStoryId);
+      const context = draft.entities.find(
+        ({ id }) => id === story.primaryContextRef,
+      );
+      if (
+        !source ||
+        source.primaryContextRef === story.primaryContextRef ||
+        context?.category !== 'context'
+      )
+        throw new Error('第二例子须有独立上下文和有效的主线。');
+      if (variationKind === 'pre_contract' && context.kind !== 'pre_contract')
+        throw new Error('签约前的第二例子需要一个协商渠道。');
+      if (
+        variationKind === 'roleify_and_invert_dependency' &&
+        !journey?.roleBindings?.some(
+          ({ providerStoryId }) => providerStoryId === story.id,
+        )
+      )
+        throw new Error('第二个履约方式须绑定到主线已有的接收环节。');
+      createStory(draft, {
+        ...story,
+        title,
+        description,
+        tags: [
+          ...new Set([...(story.tags ?? []), `variation:${sourceStoryId}`]),
+        ],
+      });
+      if (journey) upsertJourney(draft, journey);
+      return { createdIds: [story.id] };
+    },
   }),
   defineModelOperator({
     name: 'upsert_story_step',

@@ -1,0 +1,97 @@
+import { expect, it, vi } from 'vitest';
+import {
+  createPaymentStory,
+  createProcurementModel,
+} from '@evidence/model-core/testing';
+import type { Assumption } from '@evidence/schema';
+import {
+  createBackgroundHardeningQueue,
+  pendingHardeningJobs,
+  type EngineeringPatch,
+} from './backgroundHardeningQueue.js';
+import { createModelSession } from './createModelSession.js';
+
+function setup() {
+  const document = createProcurementModel();
+  const story = createPaymentStory();
+  document.stories = [story];
+  const assumption: Assumption = {
+    id: 'assumption.signing',
+    type: 'assumption',
+    category: 'pre_contract_boundary',
+    impact: 'high',
+    status: 'ai_assumed',
+    summary: '签署即时生效',
+    rationale: '材料未列生效条件',
+    currentChoice: '双方签署即生效',
+    alternatives: [
+      {
+        id: 'after-payment',
+        label: '付款后生效',
+        businessEffect: '签署和生效分时',
+      },
+    ],
+    targetRefs: [{ storyId: story.id, stepId: story.steps[0]!.id }],
+  };
+  document.assumptions = [assumption];
+  const session = createModelSession({ document });
+  const decide = (action: 'confirm' | 'reopen') =>
+    session.dispatch({
+      operator: 'resolve_assumptions',
+      input: { resolutions: [{ id: assumption.id, action }] },
+    });
+  return { session, story, decide };
+}
+
+it('queues only after local confirmation and discards a worker answer after reopening', async () => {
+  const { session, story, decide } = setup();
+  const completion = Promise.withResolvers<EngineeringPatch>();
+  const run = vi.fn(() => completion.promise);
+  const active = vi.fn();
+  const worker = createBackgroundHardeningQueue(session, run, active);
+  expect(run).not.toHaveBeenCalled();
+  decide('confirm');
+  await vi.waitFor(() => expect(run).toHaveBeenCalledTimes(1));
+  expect(session.getCheckpoints()[0]?.changes.assumptionDelta).toMatchObject([
+    { before: 'ai_assumed', after: 'user_confirmed' },
+  ]);
+  decide('reopen');
+  completion.resolve({});
+  await vi.waitFor(() => expect(active).toHaveBeenLastCalledWith());
+  expect(session.getDocument().stories[0]?.deliveryRevisions).toBeUndefined();
+  expect(pendingHardeningJobs(session.getDocument())).toEqual([]);
+  expect(session.getDocument().stories[0]?.steps).toEqual(story.steps);
+  worker.dispose();
+});
+
+it('accepts a validated scoped edit across an unrelated write and rejects scope expansion', () => {
+  const { session, story, decide } = setup();
+  decide('confirm');
+  const job = pendingHardeningJobs(session.getDocument())[0]!;
+  session.dispatch({
+    operator: 'update_model_manifest',
+    input: { name: '采购模型' },
+  });
+  const before = session.getDocument();
+  expect(() =>
+    session.dispatch({
+      operator: 'harden_subgraph_to_l2',
+      input: {
+        ...job,
+        engineering: {
+          rules: [{ id: 'rule.unapproved', patch: { expression: 'true' } }],
+        },
+      },
+    }),
+  ).toThrow('局部硬化修改超出');
+  expect(session.getDocument()).toBe(before);
+  session.dispatch({
+    operator: 'harden_subgraph_to_l2',
+    input: { ...job, engineering: {} },
+  });
+  expect(
+    session.getDocument().stories[0]?.deliveryRevisions?.[job.stepId],
+  ).toBe(job.baseRevision);
+  expect(session.getDocument().stories[0]?.steps).toEqual(story.steps);
+  expect(session.getDocument().manifest.name).toBe('采购模型');
+});

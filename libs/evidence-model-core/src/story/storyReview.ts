@@ -107,6 +107,8 @@ export function computeSubgraphDependencyClosure(
       const { story, step } = source;
       authoredFacts.push({ storyId: story.id, step });
       entityIds.add(step.workObjectRef);
+      entityIds.add(step.actorRef);
+      if (step.targetActorRef) entityIds.add(step.targetActorRef);
       for (const assumption of index.ownAssumptions(story.id, step.id))
         assumptions.set(assumption.id, assumption);
       for (const dependency of [
@@ -128,7 +130,12 @@ export function computeSubgraphDependencyClosure(
     } else if (seed) {
       entityIds.add(seed.fixture.workObjectRef);
       authoredFacts.push({ storyId: seed.story.id, fixture: seed.fixture });
-      for (const ref of seed.fixture.dependsOn ?? [])
+      for (const ref of [
+        ...(seed.fixture.dependsOn ?? []),
+        ...Object.values(seed.fixture.pathParameters ?? {}).map(
+          ({ stepRef }) => stepRef,
+        ),
+      ])
         factRefs.add(canonicalStepRef(seed.story.id, ref));
     }
   }
@@ -136,9 +143,11 @@ export function computeSubgraphDependencyClosure(
   for (const assumption of assumptions.values()) {
     for (const target of assumption.targetRefs) {
       if (
-        target.storyId !== storyId ||
-        (target.stepId &&
-          !factRefs.has(canonicalStepRef(storyId, target.stepId)))
+        ![...factRefs].some((ref) =>
+          target.stepId
+            ? ref === canonicalStepRef(target.storyId, target.stepId)
+            : ref.startsWith(`${target.storyId}#`),
+        )
       )
         continue;
       for (const id of target.entityIds ?? []) directEntities.add(id);
@@ -158,8 +167,28 @@ export function computeSubgraphDependencyClosure(
       if ('ref' in binding) entityIds.add(binding.ref);
   }
   for (const id of entityIds) {
+    const entity = graph.getEntity(id);
+    if (entity && 'contextRef' in entity && entity.contextRef)
+      entityIds.add(entity.contextRef);
+    if (entity?.category === 'context') {
+      for (const rootRef of entity.rootRefs ?? []) entityIds.add(rootRef);
+    }
+    if (entity?.category === 'evidence') {
+      if (entity.responsibleRoleRef) entityIds.add(entity.responsibleRoleRef);
+      for (const role of [
+        ...(entity.roleRefs ?? []),
+        ...(entity.callbackRoleRefs ?? []),
+      ])
+        entityIds.add(role);
+      for (const field of entity.attributes ?? []) {
+        if (field.source?.kind === 'capability-output')
+          entityIds.add(field.source.roleRef);
+        if (field.source?.kind === 'reference')
+          entityIds.add(field.source.entityRef);
+      }
+    }
     for (const edge of graph.outgoing(id)) {
-      if (edge.kind !== 'references') continue;
+      if (edge.kind !== 'references' && edge.kind !== 'plays_role') continue;
       relationshipIds.add(edge.id);
       entityIds.add(edge.targetRef);
     }
@@ -170,7 +199,12 @@ export function computeSubgraphDependencyClosure(
     [...entityIds].filter((id) => !directEntities.has(id)),
   );
   for (const { story, step } of steps.values()) {
-    if (story.id !== storyId || !supporting.has(step.workObjectRef)) continue;
+    if (!supporting.has(step.workObjectRef)) continue;
+    if (
+      story.id !== storyId &&
+      story.primaryContextRef === fact.story.primaryContextRef
+    )
+      continue;
     for (const assumption of index.ownAssumptions(story.id, step.id))
       assumptions.set(assumption.id, assumption);
   }
