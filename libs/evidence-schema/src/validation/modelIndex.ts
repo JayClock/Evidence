@@ -1,5 +1,6 @@
 import type { $ZodIssueCustom } from 'zod/v4/core';
 import type { EntityAST } from '../model/entity.js';
+import type { RelationshipAST } from '../model/relationship.js';
 import type { RuleAST } from '../model/rule.js';
 import type { ValidationCode } from './errors.js';
 
@@ -11,6 +12,8 @@ interface IndexedEntity {
 export interface ModelIndex {
   entities: Map<string, IndexedEntity>;
   rules: Map<string, RuleAST>;
+  outgoing: ReadonlyMap<string, readonly RelationshipAST[]>;
+  targetsOfEvidence: ReadonlySet<string>;
 }
 
 export type Path = (string | number)[];

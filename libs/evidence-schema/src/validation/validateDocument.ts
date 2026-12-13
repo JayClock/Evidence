@@ -20,9 +20,12 @@ export function refineDomainModel(
   ctx: IssueContext,
   warnings?: IssueContext,
 ): void {
+  const targetsOfEvidence = new Set<string>();
   const index: ModelIndex = {
     entities: new Map(),
     rules: new Map(),
+    outgoing: Map.groupBy(document.relationships, ({ sourceRef }) => sourceRef),
+    targetsOfEvidence,
   };
   const ids = new Set<string>();
   const keys = new Set<string>();
@@ -64,6 +67,11 @@ export function refineDomainModel(
     }
   }
   for (const [position, relationship] of document.relationships.entries()) {
+    if (
+      relationship.kind === 'references' &&
+      entityOf(index, relationship.sourceRef)?.category === 'evidence'
+    )
+      targetsOfEvidence.add(relationship.targetRef);
     if (ids.has(relationship.id)) {
       addIssue(
         ctx,
@@ -143,6 +151,6 @@ export function refineDomainModel(
     ids.add(journey.id);
   }
   validateDomainStories(document, ctx, ids, hierarchyOf);
-  validateStories(document, ctx, warnings);
+  validateStories(document, index.outgoing, ctx, warnings);
   validateJourneys(document, ctx);
 }

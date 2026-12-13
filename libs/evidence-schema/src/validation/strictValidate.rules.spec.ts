@@ -4,7 +4,7 @@ import {
   DomainModelValidationError,
   type RuleAST,
 } from '../index.js';
-import { requireRole } from '../../tests/support/fixtures.js';
+import { requireEvidence, requireRole } from '../../tests/support/fixtures.js';
 import {
   baseDocument,
   expectIssue,
@@ -368,4 +368,46 @@ describe('decision event anchors', () => {
     rule.contextRef = 'c5bedf93-d5a9-597b-83b4-dd0597ac2c92';
     expectIssue(document, 'rule.trigger.invalidEvent');
   });
+
+  it.each([1, 3, 17])(
+    'checks request reachability through %i cyclic confirmations',
+    (count) => {
+      const { document, rule, subjectRef } = sample();
+      const receipt = requireEvidence(document, subjectRef);
+      const nodes = Array.from({ length: count }, (_, i) => ({
+        ...receipt,
+        id: `42000000-0000-4000-8000-${String(i + 1).padStart(12, '0')}`,
+        key: `confirmation.relay-${i + 1}`,
+      }));
+      document.entities.push(...nodes);
+      rule.trigger = { event: 'on_emit', subjectRef: nodes[0]!.id, requestRef };
+      const reference = (
+        index: number,
+        sourceRef: string,
+        targetRef: string,
+      ) => ({
+        type: 'relationship' as const,
+        kind: 'references' as const,
+        id: `relation.relay-${index}`,
+        label: '确认接续',
+        sourceRef,
+        targetRef,
+      });
+      const chain = nodes.map(({ id }, index) =>
+        reference(index, id, nodes[(index + 1) % count]!.id),
+      );
+      document.relationships.push(...chain);
+      const triggerIssues = () =>
+        validate(document).issues.filter(
+          ({ code }) => code === 'rule.trigger.invalidEvent',
+        );
+      expect(triggerIssues()).toMatchObject([{ objectId: rule.id }]);
+      document.relationships.unshift(
+        reference(count, nodes.at(-1)!.id, receipt.id),
+      );
+      expect(triggerIssues()).toEqual([]);
+      document.relationships.reverse();
+      expect(triggerIssues()).toEqual([]);
+    },
+  );
 });

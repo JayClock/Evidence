@@ -27,7 +27,7 @@ import {
 } from '../queries/channelNegotiation.js';
 import { TimestampSchema } from '../primitives/json.js';
 import type { ValidationCode } from './errors.js';
-import { addIssue, type IssueContext } from './modelIndex.js';
+import { addIssue, type IssueContext, type ModelIndex } from './modelIndex.js';
 
 const storyValueSchemas = {
   ...HTTP_VALUE_SCHEMAS,
@@ -115,6 +115,7 @@ export function validateStoryInstanceValues(
 
 export function validateStories(
   document: DomainModelDocument,
+  outgoing: ModelIndex['outgoing'],
   ctx: IssueContext,
   warnings?: IssueContext,
 ): void {
@@ -293,7 +294,11 @@ export function validateStories(
               (code, location, message) =>
                 warn(code, [...path, ...location], message),
               isChannelEvidence(entity)
-                ? channelSubjectInputs(entity, document.relationships, entities)
+                ? channelSubjectInputs(
+                    entity,
+                    outgoing.get(entity.id) ?? [],
+                    entities,
+                  )
                 : [],
             );
           if (entity.contextRef !== story.primaryContextRef)

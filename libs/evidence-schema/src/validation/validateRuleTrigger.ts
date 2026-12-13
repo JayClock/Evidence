@@ -9,36 +9,36 @@ import type { RelationshipAST } from '../model/relationship.js';
 import type { RuleAST } from '../model/rule.js';
 
 type ResolveEntity = (id: string) => EntityAST | undefined;
+type Outgoing = (sourceRef: string) => readonly RelationshipAST[];
 
 /** A result can be a downstream receipt or the external player of a request's evidence role. */
 function confirmsRequest(
   subject: EntityAST,
   request: EvidenceEntityAST,
-  edges: readonly RelationshipAST[],
+  outgoing: Outgoing,
   resolve: ResolveEntity,
 ): boolean {
   const receipts = new Set([subject.id]);
   for (const id of receipts) {
-    for (const edge of edges) {
-      if (edge.sourceRef !== id) continue;
+    const local = ownerContextOf(resolve(id)) === request.contextRef;
+    for (const edge of outgoing(id)) {
       const target = resolve(edge.targetRef);
       if (
         edge.kind === 'plays_role' &&
         target?.category === 'role' &&
         target.kind === 'evidence' &&
         target.contextRef === request.contextRef &&
-        edges.some(
+        outgoing(request.id).some(
           (ref) =>
             ref.kind === 'references' &&
             (ref.flowKind ?? 'primary') === 'primary' &&
-            ref.sourceRef === request.id &&
             ref.targetRef === target.id,
         )
       )
         return true;
       if (
         edge.kind !== 'references' ||
-        ownerContextOf(resolve(id)) !== request.contextRef ||
+        !local ||
         !target ||
         ownerContextOf(target) !== request.contextRef
       )
@@ -60,9 +60,24 @@ interface TriggerIssue {
   message: string;
 }
 
-export function* ruleTriggerIssues(
+export function ruleTriggerIssues(
   rule: RuleAST,
   edges: readonly RelationshipAST[],
+  resolve: ResolveEntity,
+): Iterable<TriggerIssue> {
+  let bySource: Map<string, RelationshipAST[]> | undefined;
+  return ruleTriggerIssuesBySource(
+    rule,
+    (id) =>
+      (bySource ??= Map.groupBy(edges, ({ sourceRef }) => sourceRef)).get(id) ??
+      [],
+    resolve,
+  );
+}
+
+export function* ruleTriggerIssuesBySource(
+  rule: RuleAST,
+  outgoing: Outgoing,
   resolve: ResolveEntity,
 ): Iterable<TriggerIssue> {
   const trigger = rule.trigger;
@@ -103,10 +118,9 @@ export function* ruleTriggerIssues(
     };
   else if (
     subject.contextRef !== rule.contextRef &&
-    !edges.some(
+    !outgoing(subjectRef).some(
       (edge) =>
         edge.kind === 'plays_role' &&
-        edge.sourceRef === subjectRef &&
         ownerContextOf(resolve(edge.targetRef)) === rule.contextRef,
     )
   )
@@ -127,7 +141,7 @@ export function* ruleTriggerIssues(
   else if (
     !isFulfillmentRequest(request) ||
     request.contextRef !== rule.contextRef ||
-    (subject && !confirmsRequest(subject, request, edges, resolve))
+    (subject && !confirmsRequest(subject, request, outgoing, resolve))
   )
     yield {
       field: 'requestRef',

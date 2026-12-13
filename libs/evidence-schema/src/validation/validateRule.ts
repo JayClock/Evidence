@@ -8,7 +8,7 @@ import {
   type Path,
 } from './modelIndex.js';
 
-import { ruleTriggerIssues } from './validateRuleTrigger.js';
+import { ruleTriggerIssuesBySource } from './validateRuleTrigger.js';
 
 export const validateRules = (
   document: DomainModelDocument,
@@ -22,6 +22,8 @@ export const validateRules = (
     ]),
   );
   const journeys = new Set(document.journeys.map(({ id }) => id));
+  const resolve = (id: string) => entityOf(index, id);
+  const outgoing = (id: string) => index.outgoing.get(id) ?? [];
   for (const [position, rule] of document.rules.entries()) {
     const path = ['rules', position] as Path;
     if (!isContextEntity(entityOf(index, rule.contextRef))) {
@@ -50,9 +52,7 @@ export const validateRules = (
         );
       }
     }
-    for (const issue of ruleTriggerIssues(rule, document.relationships, (id) =>
-      entityOf(index, id),
-    )) {
+    for (const issue of ruleTriggerIssuesBySource(rule, outgoing, resolve)) {
       addIssue(
         ctx,
         issue.code,

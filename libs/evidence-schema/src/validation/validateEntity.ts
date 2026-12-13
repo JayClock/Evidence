@@ -231,6 +231,7 @@ export const validateEntities = (
     [...index.entities].map(([id, { value }]) => [id, value]),
   );
   for (const [position, entity] of document.entities.entries()) {
+    const outgoing = index.outgoing.get(entity.id) ?? [];
     const capabilityPath = ['entities', position, 'capabilities'];
     if (entity.category === 'role') {
       if (entity.capabilities && !isCapabilityRole(entity))
@@ -244,12 +245,7 @@ export const validateEntities = (
       if (
         isCapabilityRole(entity) &&
         !entity.capabilities?.length &&
-        document.relationships.some(
-          (edge) =>
-            edge.kind === 'references' &&
-            edge.targetRef === entity.id &&
-            entities.get(edge.sourceRef)?.category === 'evidence',
-        )
+        index.targetsOfEvidence.has(entity.id)
       )
         addIssue(
           ctx,
@@ -294,12 +290,7 @@ export const validateEntities = (
           entity.id,
         );
       if (attr.source?.kind !== 'capability-output') continue;
-      const issue = validateAttributeSource(
-        entity,
-        attr,
-        entities,
-        document.relationships,
-      );
+      const issue = validateAttributeSource(entity, attr, entities, outgoing);
       if (issue)
         addIssue(
           ctx,
@@ -328,7 +319,7 @@ export const validateEntities = (
     for (const { code, path, message } of collectPlacementIssues(
       entity,
       entities,
-      document.relationships,
+      outgoing,
     )) {
       addIssue(ctx, code, ['entities', position, ...path], message, entity.id);
     }
