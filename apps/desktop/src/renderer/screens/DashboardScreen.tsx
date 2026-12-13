@@ -286,8 +286,8 @@ export function DashboardScreen() {
                       从业务原文开始构建你的履约模型
                     </h1>
                     <p className="text-[13px] text-muted-foreground">
-                      粘贴需求、拖入合同文档让 AI
-                      起草，或从下方内置模板快速开始。
+                      用大白话描述业务、粘贴需求或拖入合同让 AI
+                      起草，也可以从下方内置模板快速开始。
                     </p>
                   </div>
                 ) : (

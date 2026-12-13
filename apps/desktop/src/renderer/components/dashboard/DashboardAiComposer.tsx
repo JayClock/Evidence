@@ -158,7 +158,7 @@ export function DashboardAiComposer({
             disabled={blocked}
             aria-label="快速输入业务原文"
             className="min-w-0 flex-1 cursor-text border-none bg-transparent px-0 shadow-none"
-            placeholder="粘贴合同条款、需求文档，或拖入本地文件直接起草模型…"
+            placeholder="用大白话描述业务流程，或拖入需求/合同文件直接起草模型…"
             onFocus={focus}
           />
           {importButton}
@@ -223,7 +223,7 @@ export function DashboardAiComposer({
               disabled={disabled}
               className="min-h-36 resize-y bg-surface"
               placeholder={
-                '直接粘贴合同条款、PRD 需求、服务蓝图或接口说明…\n也可以把业务文档拖到窗口任意位置。'
+                '像跟同事讲业务一样，直接写清谁做什么、什么时候付钱、出问题怎么处理…\n也可以粘贴需求文档、合同，或把文件拖到窗口任意位置。'
               }
               onChange={(event) =>
                 updateSource(event.currentTarget.value, fileName)
