@@ -1,6 +1,6 @@
 import { ArrowRight, ChevronRight } from 'lucide-react';
 import type { Ref } from 'react';
-import type { StoryScene } from '@evidence/model-core';
+import { storyRoleLabel, type StoryScene } from '@evidence/model-core';
 import { Badge, cn } from '@evidence/desktop-ui-kit';
 import { SemanticTermChip, type RenameSemanticTerm } from './SemanticTermChip';
 
@@ -12,6 +12,7 @@ export function PictogramSentenceRow({
   buttonRef,
   onToggle,
   onRename,
+  editActivity,
 }: {
   scene: StoryScene;
   open: boolean;
@@ -20,6 +21,7 @@ export function PictogramSentenceRow({
   buttonRef?: Ref<HTMLButtonElement>;
   onToggle: () => void;
   onRename?: RenameSemanticTerm;
+  editActivity?: boolean;
 }) {
   const { narrative, stepIndex, timing } = scene;
   return (
@@ -28,6 +30,7 @@ export function PictogramSentenceRow({
         ref={buttonRef}
         type="button"
         aria-label={narrative.headline}
+        data-story-step-toggle=""
         aria-expanded={open}
         aria-controls={contentId}
         onClick={onToggle}
@@ -42,7 +45,11 @@ export function PictogramSentenceRow({
       >
         {stepIndex}
       </span>
-      <PictogramTerms scene={scene} onRename={onRename} />
+      <PictogramTerms
+        scene={scene}
+        onRename={onRename}
+        editActivity={editActivity}
+      />
       {timing.rawIso && (
         <time
           className="text-muted-foreground tabular-nums"
@@ -79,8 +86,12 @@ export function PictogramSentenceRow({
 export function PictogramTerms({
   scene,
   onRename,
+  showParties = false,
+  editActivity = false,
 }: {
   scene: StoryScene;
+  showParties?: boolean;
+  editActivity?: boolean;
   onRename?: RenameSemanticTerm;
 }) {
   const { actor, recipient, verb, workObject } = scene.activity;
@@ -94,6 +105,7 @@ export function PictogramTerms({
     <span className="flex min-w-0 flex-1 flex-wrap items-center gap-1">
       <SemanticTermChip
         label={actor.roleLabel}
+        caption={showParties ? storyRoleLabel(actor) : undefined}
         tone="role"
         target={
           actor.roleId ? { kind: 'entity', entityId: actor.roleId } : undefined
@@ -104,7 +116,7 @@ export function PictogramTerms({
         label={verb}
         tone="context"
         target={
-          scene.storyId
+          editActivity && scene.storyId
             ? { kind: 'activity', storyId: scene.storyId, stepId: scene.stepId }
             : undefined
         }
@@ -121,8 +133,10 @@ export function PictogramTerms({
       {recipient && (
         <>
           {arrow}
+          {showParties && <span className="sr-only">接收方：</span>}
           <SemanticTermChip
             label={recipient.roleLabel}
+            caption={showParties ? storyRoleLabel(recipient) : undefined}
             tone="role"
             target={{ kind: 'entity', entityId: recipient.roleId }}
             onRename={onRename}

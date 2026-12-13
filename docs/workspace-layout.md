@@ -222,6 +222,21 @@ sync generators in `tools/nx-plugin/`. Use `nx sync:check` in CI to detect
 stale generated artifacts without writing them. `pnpm schemas:generate` can
 also regenerate just the schema packages through their build tasks.
 
+## Story-first desktop workbench
+
+`apps/desktop/src/renderer/screens/editor` coordinates the flow navigator,
+central story stage, and companion graph. The stage shows the selected story,
+a support domain's aggregate lifecycle, or two aligned examples. The navigator
+and companion graph have independent widths and collapse controls. `Shift+D`
+adds route, Schema and CEL details to the story and contract badges to the graph.
+Chain debugging opens on demand. `Alt+D` opens delivery.
+
+`libs/desktop/feature-story` renders sentence rows, receipts and inline disputes.
+`libs/evidence-model-core` derives the story projection, domain dependencies,
+and variation alignment from the model. Field challenges and architecture
+choices use the desktop review turn, and terminology edits use one
+`libs/evidence-model-session` checkpoint across the document.
+
 ## Adding a library
 
 ```bash

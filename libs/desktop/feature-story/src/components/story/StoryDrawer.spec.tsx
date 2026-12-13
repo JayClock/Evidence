@@ -35,7 +35,6 @@ const setup = async ({
   onReviewRequest = undefined as
     | ((request: StoryReviewRequest) => void)
     | undefined,
-  onOpenVariation = undefined as ((id: string) => void) | undefined,
   model = createDesktopStoryFixture(),
   initialFlow = storyFlow(),
   drawerPlayback = (playback: StoryPlaybackController) => playback,
@@ -155,7 +154,6 @@ const setup = async ({
             )
           }
           onReviewRequest={onReviewRequest}
-          onOpenVariation={onOpenVariation}
         />
       </>
     );
@@ -229,40 +227,6 @@ describe('StoryDrawer', () => {
     });
     expect(summary).not.toBeInTheDocument();
     expect(screen.queryByText('这条业务流尚无争议考题。')).toBeNull();
-  });
-
-  it('discloses variation actions after the script and opens existing examples', async () => {
-    const onReviewRequest = vi.fn();
-    const onOpenVariation = vi.fn();
-    const model = createDesktopStoryFixture();
-    const story = model.stories[0]!;
-    model.stories.push({
-      ...story,
-      id: 'alternate-example',
-      title: '先询价后签约',
-      tags: [`variation:${story.id}`],
-    });
-    await setup({ script: true, model, onReviewRequest, onOpenVariation });
-
-    const summary = screen.getByText('+ 探索第二例子 / 变化点');
-    expect(within(summary).getByText('1')).toBeVisible();
-    expect(summary.parentElement).not.toHaveAttribute('open');
-    expect(screen.getByText('加入签约前的协商')).not.toBeVisible();
-    fireEvent.click(summary);
-    fireEvent.click(screen.getByRole('button', { name: '先询价后签约' }));
-    expect(onOpenVariation).toHaveBeenCalledWith('alternate-example');
-    fireEvent.click(screen.getByRole('button', { name: '加入签约前的协商' }));
-    fireEvent.click(screen.getByRole('button', { name: '换一种履约方式' }));
-    expect(onReviewRequest.mock.calls).toEqual([
-      [{ kind: 'variation', storyId: story.id, variationKind: 'pre_contract' }],
-      [
-        {
-          kind: 'variation',
-          storyId: story.id,
-          variationKind: 'roleify_and_invert_dependency',
-        },
-      ],
-    ]);
   });
 
   it('focuses the blocking step and sends its specific gap as a spatial pointer', async () => {
@@ -403,7 +367,7 @@ describe('StoryDrawer', () => {
     );
     expect(
       screen.getByRole('heading', {
-        name: /^供应方（供应方企业） 发起 《交付请求》 接收方：\s*采购方（采购方企业）$/,
+        name: /^供应方（供应方企业）\s*发起\s*《交付请求》\s*接收方：\s*采购方（采购方企业）$/,
       }),
     ).toBeVisible();
     expect(
@@ -415,7 +379,7 @@ describe('StoryDrawer', () => {
     fireEvent.click(next);
     expect(
       screen.getByRole('heading', {
-        name: /^采购方（采购方企业） 确认 《交付确认》 接收方：\s*供应方（供应方企业）$/,
+        name: /^采购方（采购方企业）\s*确认\s*《交付确认》\s*接收方：\s*供应方（供应方企业）$/,
       }),
     ).toBeVisible();
     expect(
@@ -764,7 +728,7 @@ describe('StoryDrawer', () => {
     const { flow } = await setup({ script: true, onReview });
     const summaries = screen
       .getAllByRole('button', { expanded: false })
-      .filter((button) => button.parentElement?.matches('[data-story-step]'));
+      .filter((button) => button.hasAttribute('data-story-step-toggle'));
     expect(summaries).toHaveLength(flow.steps.length - 1);
     expect(screen.getAllByRole('article', { name: '业务单据' })).toHaveLength(
       1,

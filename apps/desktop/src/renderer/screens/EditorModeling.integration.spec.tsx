@@ -400,7 +400,7 @@ describe('Editor modeling and patch review', () => {
     const drawer = within(
       await screen.findByRole('region', { name: '业务故事' }),
     );
-    expect(drawer.getByText('签署即生效')).toBeVisible();
+    expect(await drawer.findByText('签署即生效')).toBeVisible();
     expect(api.agent.hardenStory).not.toHaveBeenCalled();
     fireEvent.click(drawer.getByRole('button', { name: '确认当前口径' }));
     await waitFor(() =>
@@ -418,6 +418,92 @@ describe('Editor modeling and patch review', () => {
     expect(api.calls.prompt).toHaveLength(0);
     fireEvent.keyDown(window, { key: 'l', metaKey: true });
     expect(screen.getByRole('button', { name: '撤回本轮' })).toBeEnabled();
+  });
+
+  it('anchors a new field dispute to its step and rewinds a synchronized terminology edit', async () => {
+    const model = createDesktopStoryFixture();
+    const story = model.stories[0]!;
+    const first = story.steps[0]!;
+    first.narration = '采购方签署《采购协议》。';
+    const api = readyProject(model);
+    api.story.load = vi.fn(async ({ document: live, preferredFlowId }) => ({
+      ...projectModelStories(live ?? model, { preferredFlowId }),
+      snapshotId: crypto.randomUUID(),
+    }));
+    const targetStepRef = { storyId: story.id, stepId: first.id };
+    const dispute = {
+      type: 'dispute_playback' as const,
+      id: 'dispute.signing-time',
+      title: '采购协议签署时点质询',
+      challengerRole: '供应方',
+      claim: '采购协议何时签署？',
+      fieldTarget: { targetStepRef, fieldName: 'asOf' },
+      evidenceChain: [
+        {
+          stepRef: targetStepRef,
+          evidenceLabel: '采购协议',
+          proofField: 'asOf',
+          explanation: '以签署记录举证。',
+        },
+      ],
+      verdict: '依签署记录核验。',
+      status: 'pending_review' as const,
+    };
+    const submit = api.agent.prompt;
+    api.agent.prompt = async (input) => {
+      const result = await submit(input);
+      api.agentMock.commitPatch(
+        commandPatch(model, {
+          operator: 'upsert_dispute_playbacks',
+          input: { disputes: [dispute] },
+        }),
+      );
+      return result;
+    };
+    render(<EditorScreen rootPath="/models/procurement" />);
+    const stage = within(
+      await screen.findByRole('region', { name: '业务故事' }),
+    );
+    fireEvent.keyDown(
+      await stage.findByRole('button', { name: '审阅字段 演练时点' }),
+      { key: 'ArrowDown' },
+    );
+    fireEvent.click(
+      await screen.findByRole('menuitem', { name: '发起争议质询' }),
+    );
+    await waitFor(() =>
+      expect(api.calls.prompt[0]?.focus).toMatchObject({
+        kind: 'canvas',
+        reviewRequest: { kind: 'dispute', targetStepRef, fieldName: 'asOf' },
+      }),
+    );
+    const inline = within(
+      await stage.findByRole('region', { name: '本步字段争议' }),
+    );
+    expect(
+      await inline.findByRole('article', { name: dispute.title }),
+    ).toBeVisible();
+    fireEvent.click(
+      await stage.findByRole('button', { name: '改名 采购协议' }),
+    );
+    const input = screen.getByRole('textbox', { name: '新术语' });
+    fireEvent.change(input, { target: { value: '采购订单' } });
+    fireEvent.submit(input.closest('form')!);
+    expect(
+      await stage.findByRole('button', { name: '改名 采购订单' }),
+    ).toBeVisible();
+    expect(stage.getByText('采购方签署《采购订单》。')).toBeVisible();
+    expect(
+      inline.getByRole('article', { name: '采购订单签署时点质询' }),
+    ).toBeVisible();
+    expect(
+      screen.getByRole('button', { name: '采购订单（合同）' }),
+    ).toBeVisible();
+    fireEvent.click(stage.getByRole('button', { name: '撤回术语改名' }));
+    expect(
+      await stage.findByRole('button', { name: '改名 采购协议' }),
+    ).toBeVisible();
+    expect(inline.getByRole('article', { name: dispute.title })).toBeVisible();
   });
 
   it('opens the exact decision from the project inbox and the delivery frontier', async () => {
@@ -485,7 +571,11 @@ describe('Editor modeling and patch review', () => {
       'step',
     );
     fireEvent.keyDown(window, { key: 'D', shiftKey: true });
-    expect(screen.getByRole('region', { name: '交付请求' })).toBeVisible();
+    expect(
+      await within(
+        card.closest('[data-story-step]') as HTMLElement,
+      ).findByLabelText('工程契约 X 光'),
+    ).toBeVisible();
   });
 
   it('opens a generated script, applies a batch of review comments, and exposes the story in delivery', async () => {
@@ -590,7 +680,7 @@ describe('Editor modeling and patch review', () => {
         steps,
       }),
     );
-    expect(script.getByText('+ 探索第二例子 / 变化点')).toBeVisible();
+    expect(script.getByRole('button', { name: '对比变化点' })).toBeVisible();
     const submitComment = (text: string) => {
       fireEvent.change(script.getByRole('textbox'), {
         target: { value: text },
@@ -601,7 +691,7 @@ describe('Editor modeling and patch review', () => {
     submitComment('双方已核对签约内容。');
     const receiptStep = screen
       .getByRole('region', { name: '业务故事' })
-      .querySelector('[data-story-step="3"] > button');
+      .querySelector('[data-story-step="3"] [data-story-step-toggle]');
     if (!receiptStep) throw new Error('Missing receipt step');
     fireEvent.click(receiptStep);
     const receiptField = script.getByRole('button', {
@@ -633,7 +723,7 @@ describe('Editor modeling and patch review', () => {
     expect(script.getAllByText('旁白已修改')).toHaveLength(1);
     const firstStep = screen
       .getByRole('region', { name: '业务故事' })
-      .querySelector('[data-story-step="1"] > button');
+      .querySelector('[data-story-step="1"] [data-story-step-toggle]');
     if (!firstStep) throw new Error('Missing first step');
     fireEvent.click(firstStep);
     expect(script.getByText('旁白已修改')).toBeVisible();
@@ -707,7 +797,7 @@ describe('Editor modeling and patch review', () => {
     expect(
       rail
         .getAllByRole('button', { expanded: false })
-        .filter((button) => button.parentElement?.matches('[data-story-step]')),
+        .filter((button) => button.hasAttribute('data-story-step-toggle')),
     ).toHaveLength(root.steps.length - 1);
     expect(api.calls.persistence).toHaveLength(1);
   });
@@ -1056,7 +1146,7 @@ describe('Editor modeling and patch review', () => {
     fireEvent.keyDown(input, { key: 'Escape' });
     expect(screen.getByRole('button', { name: '展开对话' })).toHaveFocus();
     expect(
-      container.querySelector('[data-region="canvas-stage"]'),
+      container.querySelector('[data-region="story-first-stage"]'),
     ).toContainElement(input);
     expect(input).toBeVisible();
   });
@@ -1793,9 +1883,7 @@ describe('Editor modeling and patch review', () => {
     fireEvent.click(screen.getByRole('button', { name: /^付款凭证（/ }));
     if (!screen.queryByRole('region', { name: '付款凭证' }))
       fireEvent.keyDown(window, { key: 'D', shiftKey: true });
-    fireEvent.mouseDown(screen.getByRole('tab', { name: '契约 & CEL' }), {
-      button: 0,
-    });
+    fireEvent.click(screen.getByRole('button', { name: '工程检查' }));
     const inspector = screen.getByRole('region', { name: '付款凭证' });
     expect(
       within(inspector).getByRole('region', { name: '对象摘要' }),

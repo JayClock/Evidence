@@ -23,6 +23,46 @@
       "type": "string",
       "minLength": 1
     },
+    "fieldTarget": {
+      "type": "object",
+      "properties": {
+        "targetStepRef": {
+          "type": "object",
+          "properties": {
+            "storyId": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9]*(?:[.-][a-z0-9]+)*$"
+            },
+            "stepId": {
+              "type": "string",
+              "pattern": "^[a-z0-9][a-z0-9._-]*$"
+            }
+          },
+          "required": [
+            "storyId",
+            "stepId"
+          ],
+          "additionalProperties": false
+        },
+        "fieldName": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9]*(?:_[a-z0-9]+)*$"
+            },
+            {
+              "type": "string",
+              "const": "asOf"
+            }
+          ]
+        }
+      },
+      "required": [
+        "targetStepRef",
+        "fieldName"
+      ],
+      "additionalProperties": false
+    },
     "evidenceChain": {
       "minItems": 1,
       "type": "array",

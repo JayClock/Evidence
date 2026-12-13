@@ -46,7 +46,7 @@ export function DomainBoundaryZoomView({
       aria-label="领域生命周期"
       className="h-full overflow-auto bg-surface"
     >
-      <div className="mx-auto flex w-full max-w-3xl flex-col gap-3 p-4 text-sm">
+      <div className="mx-auto flex w-full max-w-3xl flex-col gap-3 px-4 pt-4 pb-16 text-sm">
         <div className="flex flex-wrap items-center gap-2">
           <Button type="button" size="xs" variant="ghost" onClick={onBack}>
             <ArrowLeft aria-hidden="true" className="size-3.5" />{' '}

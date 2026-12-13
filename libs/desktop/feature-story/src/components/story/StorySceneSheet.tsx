@@ -155,6 +155,7 @@ export const StorySceneSheet = ({
   onGapSlot,
   onDispute,
   onRename,
+  editActivity,
 }: {
   scene: StoryScene;
   compact?: boolean;
@@ -169,6 +170,7 @@ export const StorySceneSheet = ({
   actions?: ReactNode;
   onDispute?: (fieldName: string) => void;
   onRename?: RenameSemanticTerm;
+  editActivity?: boolean;
   systemFieldsExpanded?: boolean;
   onSystemFieldsExpandedChange?: (open: boolean) => void;
   onGapSlot?: (slot: FlowGapSlot) => void;
@@ -212,7 +214,12 @@ export const StorySceneSheet = ({
       <header className="flex flex-col gap-1">
         {!compact && (
           <h3 className="text-sm font-semibold">
-            <PictogramTerms scene={scene} onRename={onRename} />
+            <PictogramTerms
+              scene={scene}
+              onRename={onRename}
+              editActivity={editActivity}
+              showParties
+            />
           </h3>
         )}
         {scene.prerequisiteAlias && (

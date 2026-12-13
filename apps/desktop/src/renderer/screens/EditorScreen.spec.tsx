@@ -350,8 +350,8 @@ describe('EditorScreen', () => {
     expect(fold()).toHaveTextContent('收起为合约角色');
     fireEvent.click(screen.getByRole('radio', { name: '工程视角' }));
     expect(
-      screen.getByRole('button', { name: '合约上下文角色化：托管合同' }),
-    ).toHaveTextContent('合约上下文角色化');
+      screen.getByRole('button', { name: '收起为合约角色：托管合同' }),
+    ).toHaveTextContent('收起为合约角色');
     fireEvent.click(screen.getByRole('radio', { name: '业务视角' }));
     const receipt = () =>
       container.querySelector(
@@ -559,12 +559,10 @@ describe('EditorScreen', () => {
     const mode = (name: string) =>
       screen.getByRole('radio', { name, checked: true });
     await waitFor(() => expect(mode('工程视角')).toBeVisible());
-    expect(
-      screen.getByRole('tab', { name: '契约 & CEL', selected: true }),
-    ).toBeVisible();
+    expect(screen.getByRole('button', { name: '链式联调' })).toBeVisible();
     expect(
       container.querySelector('[data-region="canvas-viewport"]'),
-    ).toHaveClass('bg-canvas-dev-bg');
+    ).toHaveClass('bg-background');
     fireEvent.click(screen.getByRole('radio', { name: '业务视角' }));
     expect(mode('业务视角')).toBeVisible();
     expect(screen.queryByRole('region', { name: '链式联调' })).toBeNull();
@@ -638,7 +636,7 @@ describe('EditorScreen', () => {
     const contract = within(
       await drawer.findByRole('tabpanel', { name: '契约' }),
     );
-    expect(screen.queryByRole('region', { name: '业务故事' })).toBeNull();
+    expect(screen.getByRole('region', { name: '业务故事' })).toBeVisible();
     expect(
       screen.queryByRole('tablist', { name: '业务步骤详情' }),
     ).not.toBeInTheDocument();
@@ -1011,6 +1009,7 @@ describe('EditorScreen', () => {
     );
     await readyCanvas();
     fireEvent.keyDown(window, { key: 'D', shiftKey: true });
+    selectWorkbenchTab('链式联调');
     await waitFor(() =>
       expect(
         container.querySelector('[data-chain-status="ready"]'),
@@ -1020,7 +1019,9 @@ describe('EditorScreen', () => {
       container.querySelector<HTMLElement>('[data-region="canvas-viewport"]')!,
     );
     fireEvent.click(canvas.getByRole('button', { name: '▶ 运行' }));
-    expect(screen.getByRole('button', { name: '工程图例' })).toBeVisible();
+    expect(
+      screen.getByRole('complementary', { name: '伴随四色图' }),
+    ).toBeVisible();
     expect(screen.queryByRole('button', { name: /导出 \.bru/ })).toBeNull();
     selectWorkbenchTab('链式联调');
     const drawer = within(screen.getByRole('region', { name: '链式联调' }));
@@ -1431,7 +1432,7 @@ describe('EditorScreen', () => {
     expect(screen.queryByText('已保存')).not.toBeInTheDocument();
   });
 
-  it('docks diagnostics below the engineering canvas with Alt+X', async () => {
+  it('opens diagnostics alongside the story with Alt+X', async () => {
     readyProject();
 
     render(<EditorScreen rootPath="/models/procurement" />);
@@ -1439,13 +1440,11 @@ describe('EditorScreen', () => {
 
     expect(screen.queryByLabelText('模型检查结果')).toBeNull();
     fireEvent.keyDown(window, { code: 'KeyX', altKey: true });
-    const stage = screen
-      .getByLabelText('业务边界')
-      .closest('[data-region="workspace-stage"]');
+    const stage = screen.getByRole('dialog', { name: '工程检查' });
     expect(stage).toContainElement(
       await screen.findByLabelText('模型检查结果'),
     );
-    expect(screen.queryByRole('region', { name: '业务故事' })).toBeNull();
+    expect(screen.getByRole('region', { name: '业务故事' })).toBeVisible();
     expect(screen.getByLabelText('模型检查结果')).toHaveClass('border-t');
     fireEvent.keyDown(window, { code: 'KeyX', altKey: true });
     expect(screen.queryByLabelText('模型检查结果')).toBeNull();
@@ -1500,32 +1499,48 @@ describe('EditorScreen', () => {
     expect(screen.queryByLabelText('模型检查结果')).toBeNull();
   });
 
-  it('collapses and reopens the context panel while keeping the canvas', async () => {
+  it('collapses and reopens the companion graph while keeping the story', async () => {
     readyProject();
     render(<EditorScreen rootPath="/models/procurement" />);
-    const canvas = await readyCanvas();
+    await readyCanvas();
+    const canvas = screen.getByRole('complementary', { name: '伴随四色图' });
     const story = screen.getByRole('region', { name: '业务故事' });
-    fireEvent.click(screen.getByRole('button', { name: '收起上下文面板' }));
-    expect(canvas).toBeVisible();
-    expect(story).not.toBeVisible();
+    fireEvent.click(screen.getByRole('button', { name: '收起伴随图' }));
+    expect(canvas).not.toBeVisible();
+    expect(story).toBeVisible();
     fireEvent.keyDown(window, { key: 'i', metaKey: true });
     expect(canvas).toBeVisible();
     expect(story).toBeVisible();
   });
 
-  it('preserves a collapsed context panel when switching both lenses', async () => {
+  it('resizes both workbench separators and restores their defaults', async () => {
     readyProject();
     render(<EditorScreen rootPath="/models/procurement" />);
-    const canvas = await readyCanvas();
+    await readyCanvas();
+    const left = screen.getByRole('separator', { name: '调整流程导航宽度' });
+    const right = screen.getByRole('separator', { name: '调整伴随图宽度' });
+    fireEvent.keyDown(left, { key: 'ArrowLeft' });
+    expect(left).toHaveAttribute('aria-valuenow', '252');
+    fireEvent.keyDown(right, { key: 'ArrowRight' });
+    expect(right).toHaveAttribute('aria-valuenow', '448');
+    fireEvent.doubleClick(left);
+    fireEvent.doubleClick(right);
+    expect(left).toHaveAttribute('aria-valuenow', '264');
+    expect(right).toHaveAttribute('aria-valuenow', '460');
+  });
+
+  it('preserves a collapsed companion graph when switching both lenses', async () => {
+    readyProject();
+    render(<EditorScreen rootPath="/models/procurement" />);
+    await readyCanvas();
+    const canvas = screen.getByRole('complementary', { name: '伴随四色图' });
     fireEvent.keyDown(window, { key: 'i', metaKey: true });
     fireEvent.keyDown(window, { key: 'D', shiftKey: true });
-    expect(canvas).toBeVisible();
+    expect(canvas).not.toBeVisible();
     expect(screen.queryByRole('tablist', { name: '工程检查器' })).toBeNull();
     fireEvent.keyDown(window, { key: 'D', shiftKey: true });
-    expect(screen.queryByRole('region', { name: '业务故事' })).toBeNull();
-    expect(
-      screen.getByRole('button', { name: '展开上下文面板' }),
-    ).toBeVisible();
+    expect(screen.getByRole('region', { name: '业务故事' })).toBeVisible();
+    expect(screen.getByRole('button', { name: '展开伴随图' })).toBeVisible();
   });
 
   it('returns keyboard focus to the selected node without clearing selection', async () => {
@@ -1539,9 +1554,7 @@ describe('EditorScreen', () => {
     )!;
     fireEvent.click(node);
     fireEvent.keyDown(window, { key: 'D', shiftKey: true });
-    fireEvent.mouseDown(screen.getByRole('tab', { name: '契约 & CEL' }), {
-      button: 0,
-    });
+    fireEvent.click(screen.getByRole('button', { name: '工程检查' }));
     const pane = screen.getByRole('region', { name: '采购协议' });
     const back = within(pane).getByRole('button', { name: '返回画布' });
     back.focus();
@@ -1631,9 +1644,7 @@ describe('EditorScreen', () => {
       ),
     ).not.toHaveAttribute('aria-disabled');
     fireEvent.keyDown(window, { key: 'D', shiftKey: true });
-    fireEvent.mouseDown(screen.getByRole('tab', { name: '契约 & CEL' }), {
-      button: 0,
-    });
+    fireEvent.click(screen.getByRole('button', { name: '工程检查' }));
     expect(screen.getByRole('textbox', { name: '业务名称' })).toHaveValue(
       '交付请求',
     );
@@ -2040,9 +2051,7 @@ describe('EditorScreen sensors', () => {
     });
     fireEvent.click(screen.getByRole('option', { name: /采购协议/ }));
     fireEvent.keyDown(window, { key: 'D', shiftKey: true });
-    fireEvent.mouseDown(screen.getByRole('tab', { name: '契约 & CEL' }), {
-      button: 0,
-    });
+    fireEvent.click(screen.getByRole('button', { name: '工程检查' }));
 
     // Selecting a target moves the shared selection, which the inspector reads.
     expect(

@@ -32,7 +32,7 @@ export interface CanvasInteraction {
   graph: DomainGraph;
   onQuickMutate?: CanvasQuickMutatorActions;
   onDispatchIntent?: (intent: CanvasAiIntent) => Promise<boolean>;
-  onInspect?: () => void;
+  onInspect?: (explicit?: true) => void;
   focusedContractId?: string;
   placeholders?: CollapsedContextProjection['placeholders'];
   edgeOrigins?: CollapsedContextProjection['edgeOrigins'];

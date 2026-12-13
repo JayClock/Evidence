@@ -487,7 +487,7 @@ export const StoryDrawer = ({
         }}
         className="mx-auto flex min-h-0 w-full flex-1 flex-col overflow-y-auto overscroll-contain"
       >
-        <div className="mx-auto flex w-full max-w-3xl flex-col gap-2 px-3.5 py-3">
+        <div className="mx-auto flex w-full max-w-3xl flex-col gap-2 px-3.5 pt-3 pb-16">
           {scriptMode && firstDispute && (
             <details
               key={`disputes:${activeFlowId}`}
@@ -776,6 +776,7 @@ export const StoryDrawer = ({
               }
               onGapSlot={onGapSlot}
               onRename={onRename}
+              editActivity={projection?.source === 'authored'}
               onDispute={
                 onDispute && ((fieldName) => onDispute(scene, fieldName))
               }
@@ -821,7 +822,7 @@ export const StoryDrawer = ({
         </div>
       </div>
       {checkpointControl && (
-        <div className="shrink-0 border-t border-border bg-surface px-3 py-2">
+        <div className="shrink-0 border-t border-border bg-surface px-3 pt-2 pb-16">
           {checkpointControl}
         </div>
       )}

@@ -33,15 +33,20 @@ export type {
   ModelPatchResult,
 } from '@evidence/model-session';
 
+const internalOperators = [
+  'harden_subgraph_to_l2',
+  'review_dispute',
+  'rename_ubiquitous_term',
+] as const;
 export type McpModelOperatorName = Exclude<
   ModelOperatorName,
-  'harden_subgraph_to_l2' | 'review_dispute'
+  (typeof internalOperators)[number]
 >;
 export const MCP_MODEL_OPERATOR_NAMES = (
   Object.keys(MODEL_OPERATORS) as ModelOperatorName[]
 ).filter(
   (name): name is McpModelOperatorName =>
-    name !== 'harden_subgraph_to_l2' && name !== 'review_dispute',
+    !(internalOperators as readonly string[]).includes(name),
 );
 const operatorDefinitions = MCP_MODEL_OPERATOR_NAMES.map(
   (name) => MODEL_OPERATORS[name],
@@ -59,10 +64,7 @@ export const MODEL_TOOL_NAMES = {
   ...(Object.fromEntries(
     operatorDefinitions.map(({ name }) => [name, name]),
   ) as {
-    [Name in Exclude<
-      ModelOperatorName,
-      'harden_subgraph_to_l2' | 'review_dispute'
-    >]: Name;
+    [Name in McpModelOperatorName]: Name;
   }),
 } as const;
 

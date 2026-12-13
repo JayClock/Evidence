@@ -275,7 +275,10 @@ export const EngineeringInspectorRail = ({
             )
           }
           collapsed={false}
-          onReturnToCanvas={surfaces.returnToCanvas}
+          onReturnToCanvas={() => {
+            surfaces.setChainDebugOpen(false);
+            surfaces.returnToCanvas();
+          }}
           returnOnEscape={selectedFlowId === null && !threadOpen}
         >
           {selectedDomain && !surfaces.domainFocus && (

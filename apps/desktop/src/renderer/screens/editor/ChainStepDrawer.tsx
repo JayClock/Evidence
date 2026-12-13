@@ -147,7 +147,7 @@ function StepTabs({
       !(event.target instanceof Element) ||
       !event.currentTarget.contains(event.target) ||
       event.target.closest(
-        'input, textarea, select, [contenteditable]:not([contenteditable="false"]), [role="combobox"], dialog, [role="dialog"]',
+        'input, textarea, select, [contenteditable]:not([contenteditable="false"]), [role="combobox"]',
       )
     )
       return;

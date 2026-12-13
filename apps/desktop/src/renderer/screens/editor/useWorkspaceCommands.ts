@@ -101,13 +101,15 @@ export const useWorkspaceCommands = (
       surfaces.engineeringTab === 'health' &&
       surfaces.chainDebugOpen &&
       isProblemsPanelOpen
-    )
+    ) {
       closeProblemsPanel();
-    else openProblems();
+      surfaces.setChainDebugOpen(false);
+    } else openProblems();
   }, [
     canvasLens,
     surfaces.engineeringTab,
     surfaces.chainDebugOpen,
+    surfaces.setChainDebugOpen,
     isProblemsPanelOpen,
     closeProblemsPanel,
     openProblems,

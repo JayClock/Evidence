@@ -62,7 +62,7 @@ describe('EditorScreen with product-procurement', () => {
     expect(screen.queryByText('已保存')).not.toBeInTheDocument();
   });
 
-  it('shows the request window and reference cardinality when switching to standard density', async () => {
+  it('shows the request window and reference cardinality while keeping the companion graph geometry', async () => {
     installDesktopApi({
       openResult: {
         success: true,
@@ -102,12 +102,9 @@ describe('EditorScreen with product-procurement', () => {
       'data-start-attribute',
       'started_at',
     );
-    expect(container.querySelectorAll(cardinalities)).toHaveLength(2);
-    expect(screen.getByRole('button', { name: '工程图例' })).toBeVisible();
-    expect(
-      screen.getByRole('tab', { name: '契约 & CEL', selected: true }),
-    ).toBeVisible();
-    expect(screen.queryByRole('region', { name: '业务故事' })).toBeNull();
+    expect(container.querySelectorAll(cardinalities)).toHaveLength(0);
+    expect(screen.getByRole('region', { name: '业务故事' })).toBeVisible();
+    expect(screen.getByRole('button', { name: '链式联调' })).toBeVisible();
   });
 
   it('opens the inspector for a canvas node', async () => {
@@ -139,9 +136,7 @@ describe('EditorScreen with product-procurement', () => {
 
     fireEvent.click(contract);
     fireEvent.keyDown(window, { key: 'D', shiftKey: true });
-    fireEvent.mouseDown(screen.getByRole('tab', { name: '契约 & CEL' }), {
-      button: 0,
-    });
+    fireEvent.click(screen.getByRole('button', { name: '工程检查' }));
     const inspector = within(
       screen.getByRole('region', { name: '商品采购协议' }),
     );

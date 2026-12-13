@@ -379,11 +379,12 @@ export const useCanvasNavigation = (
 
   const revealOnGraph = useCallback(
     (nodeId: string) => {
+      surfaces.layout.openCompanionGraph();
       focusNode(nodeId);
       closeLedger();
       closeDelivery();
     },
-    [focusNode, closeLedger, closeDelivery],
+    [focusNode, closeLedger, closeDelivery, surfaces.layout.openCompanionGraph],
   );
 
   return {

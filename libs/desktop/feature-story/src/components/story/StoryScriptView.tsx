@@ -152,6 +152,7 @@ export function StoryScriptView({
                 contentId={id}
                 needsDecision={needsDecision}
                 onRename={onRename}
+                editActivity={projection.source === 'authored'}
                 buttonRef={
                   activeStep === scene.stepIndex ? activeSummary : undefined
                 }

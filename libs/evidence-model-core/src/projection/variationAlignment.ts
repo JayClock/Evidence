@@ -22,7 +22,6 @@ export function alignStoryVariations(
   const match = (a: StoryScene, b: StoryScene) => {
     const first = a.activity.workObject;
     const second = b.activity.workObject;
-    if (first.entityKind !== second.entityKind) return 0;
     if (first.entityId === second.entityId) return 3;
     if (
       first.playedRoles.some(({ roleId }) =>
@@ -30,8 +29,26 @@ export function alignStoryVariations(
       )
     )
       return 2;
-    const key = entities.get(first.entityId)?.key;
-    return key && key === entities.get(second.entityId)?.key ? 1 : 0;
+    if (
+      first.entityKind === 'evidence' &&
+      second.playedRoles.some(({ roleId }) => roleId === first.entityId)
+    )
+      return 2;
+    if (
+      second.entityKind === 'evidence' &&
+      first.playedRoles.some(({ roleId }) => roleId === second.entityId)
+    )
+      return 2;
+    if (first.entityKind !== second.entityKind) return 0;
+    const firstEntity = entities.get(first.entityId);
+    const secondEntity = entities.get(second.entityId);
+    return firstEntity &&
+      secondEntity &&
+      (firstEntity.name === secondEntity.name ||
+        firstEntity.key.split('.').at(-1) ===
+          secondEntity.key.split('.').at(-1))
+      ? 1
+      : 0;
   };
   const scores = Array.from(
     { length: left.length + 1 },

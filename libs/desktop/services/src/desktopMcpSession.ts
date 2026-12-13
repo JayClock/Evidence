@@ -222,7 +222,8 @@ export function createDesktopMcpSession({
       const command = request.command;
       if (
         command.operator === 'harden_subgraph_to_l2' ||
-        command.operator === 'review_dispute'
+        command.operator === 'review_dispute' ||
+        command.operator === 'rename_ubiquitous_term'
       )
         return reject('该操作由工作台执行。');
       if (

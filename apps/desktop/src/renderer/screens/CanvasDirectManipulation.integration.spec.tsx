@@ -127,6 +127,7 @@ describe('direct manipulation in the desktop editor', () => {
     if (!hit) throw new Error('Reference is missing from the canvas');
     fireEvent.click(hit);
     fireEvent.keyDown(window, { key: 'D', shiftKey: true });
+    fireEvent.click(screen.getByRole('button', { name: '工程检查' }));
     const relation = screen.getByRole('region', { name: '关系详情' });
     expect(relation).toHaveTextContent(edge.notes);
     expect(relation).toHaveTextContent(edge.id);
@@ -181,19 +182,15 @@ describe('direct manipulation in the desktop editor', () => {
     fireEvent.change(label, { target: { value: '交付验收依据' } });
     fireEvent.keyDown(label, { key: 'Enter' });
     expect(saved()?.label).toBe('交付验收依据');
-    fireEvent.click(
-      screen.getByRole('button', { name: '切换起点基数：+ 基数' }),
-    );
-    fireEvent.click(screen.getByRole('button', { name: '切换起点基数：1..1' }));
+    chooseOption(inspector.getByLabelText('起点基数'), '1..1');
+    chooseOption(inspector.getByLabelText('起点基数'), '1..N');
     expect(inspector.getByLabelText('起点基数')).toHaveTextContent('1..N');
     chooseOption(inspector.getByLabelText('终点基数'), '0..1');
     expect(saved()).toMatchObject({
       sourceCardinality: { min: 1, max: 'many' },
       targetCardinality: { min: 0, max: 1 },
     });
-    expect(
-      screen.getByRole('button', { name: '切换终点基数：0..1' }),
-    ).toBeVisible();
+    expect(inspector.getByLabelText('终点基数')).toHaveTextContent('0..1');
     expect(api.calls.persistence).toHaveLength(4);
     fireEvent.keyDown(inspector.getByRole('button', { name: '更多操作' }), {
       key: 'ArrowDown',
@@ -244,18 +241,14 @@ describe('direct manipulation in the desktop editor', () => {
     fireEvent.click(requestNode());
     const lens = screen.getByRole('radio', { name: '工程视角' });
     fireEvent.click(lens);
-    expect(
-      screen.getByRole('tab', { name: '契约 & CEL', selected: true }),
-    ).toBeVisible();
+    expect(screen.getByRole('button', { name: '工程检查' })).toBeVisible();
     const badge = within(requestNode()).getByLabelText('责任角色：供应方');
     expect(badge).toHaveTextContent('供应方');
     expect(badge).not.toHaveAttribute('tabindex');
     expect(canvas.queryByRole('button', { name: /切换责任角色/ })).toBeNull();
     fireEvent.keyDown(window, { key: 'D', shiftKey: true });
     fireEvent.keyDown(window, { key: 'D', shiftKey: true });
-    fireEvent.mouseDown(screen.getByRole('tab', { name: '契约 & CEL' }), {
-      button: 0,
-    });
+    fireEvent.click(screen.getByRole('button', { name: '工程检查' }));
     const name = details().getByRole('textbox', { name: '业务名称' });
     fireEvent.change(name, { target: { value: '设备交付请求' } });
     fireEvent.blur(name);
@@ -288,6 +281,8 @@ describe('direct manipulation in the desktop editor', () => {
       }),
     );
     expect(api.calls.persistence).toHaveLength(writes);
+    fireEvent.click(screen.getByRole('button', { name: '工程检查' }));
+    fireEvent.click(details().getByRole('button', { name: 'due_at 字段详情' }));
     const lock = await details().findByRole('button', { name: '设为入参' });
     await waitFor(() => expect(lock).toBeEnabled());
     fireEvent.click(lock);
@@ -337,14 +332,12 @@ describe('direct manipulation in the desktop editor', () => {
     await readyCanvas();
     const viewport = container.querySelector('[data-region="canvas-viewport"]');
     fireEvent.keyDown(window, { key: 'D', shiftKey: true });
-    expect(
-      screen.getByRole('tab', { name: '契约 & CEL', selected: true }),
-    ).toBeVisible();
     const proposal = screen.getByRole('button', { name: /^商品报价（/ });
     fireEvent.click(proposal);
     fireEvent.click(screen.getByRole('button', { name: /^商品询价（/ }), {
       ctrlKey: true,
     });
+    fireEvent.click(screen.getByRole('button', { name: '工程检查' }));
     expect(screen.getByRole('region', { name: '已选 2 个对象' })).toBeVisible();
     expect(
       screen.queryByRole('region', { name: '链式联调' }),

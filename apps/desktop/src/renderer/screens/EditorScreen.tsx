@@ -143,6 +143,7 @@ const EditorWorkspace = ({
     'openapi',
   );
   const deliveryHandoff = useRef(false);
+  const [dockHost, setDockHost] = useState<HTMLDivElement | null>(null);
   const { contextKinds, contextLabels } = useMemo(() => {
     const contexts = state.document.entities.filter(isContextEntity);
     return {
@@ -382,13 +383,22 @@ const EditorWorkspace = ({
     [base, variant, state.document],
   );
   const chainAction = engineering && (
-    <Button
-      size="xs"
-      variant="outline"
-      onClick={() => surfaces.inspectEngineering('chain')}
-    >
-      <GitBranch aria-hidden="true" className="size-3.5" /> 链式联调
-    </Button>
+    <div className="flex shrink-0 flex-wrap gap-1">
+      <Button
+        size="xs"
+        variant="outline"
+        onClick={() => surfaces.inspectEngineering('chain')}
+      >
+        <GitBranch aria-hidden="true" className="size-3.5" /> 链式联调
+      </Button>
+      <Button
+        size="xs"
+        variant="ghost"
+        onClick={() => surfaces.inspectEngineering('contract')}
+      >
+        工程检查
+      </Button>
+    </div>
   );
   const domainStories = (state.document.domainStories ?? []).filter(
     (item) => item.contextRef === domain?.contextRef,
@@ -633,52 +643,6 @@ const EditorWorkspace = ({
               onResize={layout.setNavigatorWidth}
             />
           )}
-          <CompanionGraphPane open={layout.companionGraphOpen}>
-            {liveModel.error !== null && (
-              <p
-                role="alert"
-                className="absolute inset-x-3 top-2 z-20 rounded border border-border bg-surface p-2 text-xs text-destructive"
-              >
-                实时诊断同步失败：{liveModel.error}
-              </p>
-            )}
-            <div className="h-full min-h-0">
-              <EditorCanvasStage
-                domainFocus={
-                  domain && (
-                    <DomainFocusCanvas
-                      graph={state.graph}
-                      contextRef={domain.contextRef}
-                      selection={primaryNodeIdOf(state.selection)}
-                      routes={delivery.analysis?.candidateRoutes}
-                      onExit={surfaces.exitDomain}
-                      onSelect={state.session.select}
-                      onDelivery={showDelivery}
-                      engineering={engineering}
-                      onToggleLens={surfaces.toggleCanvasLens}
-                    />
-                  )
-                }
-                state={state}
-                surfaces={surfaces}
-                navigation={navigation}
-                modeling={modeling}
-                playback={playback}
-                diagnostics={diagnostics}
-                quickMutate={quickMutate}
-                routeLabels={routeLabels}
-                initialPrompt={initialPrompt}
-                startAiDraft={startAiDraft}
-              />
-            </div>
-          </CompanionGraphPane>
-          {layout.companionGraphOpen && (
-            <WorkbenchSplitter
-              side="companion"
-              width={layout.companionWidth}
-              onResize={layout.setCompanionWidth}
-            />
-          )}
           <StoryFirstStage>
             {domain && boundary && (
               <DomainBoundaryZoomView
@@ -725,6 +689,7 @@ const EditorWorkspace = ({
             )}
             {comparison && base && (
               <VariationComparisonView
+                key={`${comparison.baseStoryId}:${variantId ?? ''}`}
                 baseTitle={base.storyTitle}
                 examples={examples}
                 variantId={variantId}
@@ -742,7 +707,7 @@ const EditorWorkspace = ({
                           state.document.journeys.find(
                             ({ id }) => id === comparison.baseStoryId,
                           )?.rootStoryId ?? comparison.baseStoryId;
-                        void modeling.dispatchIntent({
+                        return modeling.dispatchIntent({
                           focus: {
                             kind: 'canvas',
                             reviewRequest: {
@@ -806,7 +771,58 @@ const EditorWorkspace = ({
                 }}
               />
             </div>
+            <div
+              className="pointer-events-none absolute inset-x-2 bottom-3 z-20 flex justify-center"
+              ref={setDockHost}
+            />
           </StoryFirstStage>
+          {layout.companionGraphOpen && (
+            <WorkbenchSplitter
+              side="companion"
+              width={layout.companionWidth}
+              onResize={layout.setCompanionWidth}
+            />
+          )}
+          <CompanionGraphPane open={layout.companionGraphOpen}>
+            {liveModel.error !== null && (
+              <p
+                role="alert"
+                className="absolute inset-x-3 top-2 z-20 rounded border border-border bg-surface p-2 text-xs text-destructive"
+              >
+                实时诊断同步失败：{liveModel.error}
+              </p>
+            )}
+            <div className="h-full min-h-0">
+              <EditorCanvasStage
+                domainFocus={
+                  domain && (
+                    <DomainFocusCanvas
+                      graph={state.graph}
+                      contextRef={domain.contextRef}
+                      selection={primaryNodeIdOf(state.selection)}
+                      routes={delivery.analysis?.candidateRoutes}
+                      onExit={surfaces.exitDomain}
+                      onSelect={state.session.select}
+                      onDelivery={showDelivery}
+                      engineering={engineering}
+                      onToggleLens={surfaces.toggleCanvasLens}
+                    />
+                  )
+                }
+                state={state}
+                surfaces={surfaces}
+                navigation={navigation}
+                modeling={modeling}
+                playback={playback}
+                diagnostics={diagnostics}
+                quickMutate={quickMutate}
+                routeLabels={routeLabels}
+                dockHost={dockHost}
+                initialPrompt={initialPrompt}
+                startAiDraft={startAiDraft}
+              />
+            </div>
+          </CompanionGraphPane>
         </div>
         <ChainDebugDrawer
           open={
@@ -817,6 +833,10 @@ const EditorWorkspace = ({
           }
           onOpenChange={surfaces.setChainDebugOpen}
           onCloseAutoFocus={restoreCanvasFocus}
+          onEscape={() => {
+            if (selectedFlowId && surfaces.engineeringTab === 'contract')
+              surfaces.restoreStepReceipt();
+          }}
         >
           <EngineeringInspectorRail
             analysis={delivery.analysis}
@@ -824,7 +844,6 @@ const EditorWorkspace = ({
             debugFlowId={flowId}
             activeReadiness={activeReadiness}
             onOpenDeliveryCandidates={() => {
-              surfaces.setChainDebugOpen(false);
               setDeliveryTab('openapi');
               showDelivery();
             }}

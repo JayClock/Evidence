@@ -38,6 +38,9 @@ export const useEditorSurfaces = (
   const { showReview, showEngineering, closeDelivery } = lens;
   const layout = useWorkspaceLayoutState();
   const [chainDebugOpen, setChainDebugOpen] = useState(false);
+  useLayoutEffect(() => {
+    if (lens.canvasLens === 'business') setChainDebugOpen(false);
+  }, [lens.canvasLens]);
   const [engineeringTab, setEngineeringTab] = useState<
     'contract' | 'chain' | 'health'
   >('contract');

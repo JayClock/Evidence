@@ -38,7 +38,15 @@ export const selectWorkbenchTab = (
     | '健康 & 台账'
     | 'OpenAPI 3.1 契约'
     | 'Bruno 黑盒验收',
-) => fireEvent.mouseDown(screen.getByRole('tab', { name }), { button: 0 });
+) => {
+  if (!screen.queryByRole('tab', { name })) {
+    if (name === '链式联调')
+      fireEvent.click(screen.getByRole('button', { name }));
+    else if (name === '健康 & 台账' || name === '契约 & CEL')
+      fireEvent.click(screen.getByRole('button', { name: '工程检查' }));
+  }
+  fireEvent.mouseDown(screen.getByRole('tab', { name }), { button: 0 });
+};
 
 export const closeWorkbenchDialog = (name: '交付' | '实体总台账') =>
   fireEvent.click(

@@ -1,3 +1,4 @@
+import { createPortal } from 'react-dom';
 import { useCallback, type ReactNode } from 'react';
 import type { CanvasQuickMutatorActions } from '@evidence/desktop-contracts/canvas';
 import { FloatingCanvasDock } from './FloatingCanvasDock';
@@ -20,6 +21,7 @@ export const EditorCanvasStage = ({
   quickMutate,
   domainFocus,
   routeLabels,
+  dockHost,
   initialPrompt,
   startAiDraft,
 }: {
@@ -32,6 +34,7 @@ export const EditorCanvasStage = ({
   quickMutate?: CanvasQuickMutatorActions;
   domainFocus?: ReactNode;
   routeLabels?: ReadonlyMap<string, string>;
+  dockHost: HTMLDivElement | null;
   initialPrompt?: string;
   startAiDraft?: boolean;
 }) => {
@@ -54,6 +57,14 @@ export const EditorCanvasStage = ({
     },
     [dispatchIntent, pause],
   );
+  const inspectSelection = (explicit?: true) => {
+    if (
+      explicit &&
+      canvasLens === 'engineering' &&
+      (!surfaces.chainDebugOpen || surfaces.engineeringTab !== 'chain')
+    )
+      surfaces.inspectEngineering('contract');
+  };
   return (
     <div
       ref={canvasStageRef}
@@ -107,6 +118,9 @@ export const EditorCanvasStage = ({
           onOpenDomain={surfaces.openDomain}
           onFoldContext={foldContext}
           onQuickMutate={quickMutate}
+          onInspect={
+            canvasLens === 'engineering' ? inspectSelection : undefined
+          }
           onDispatchIntent={modelActionsBlocked ? undefined : ask}
           document={state.document}
           viewMode="simplified"
@@ -128,24 +142,28 @@ export const EditorCanvasStage = ({
           frameRequest={dock.frameAddedIds}
           onFrameComplete={clearFrame}
           routeLabels={canvasLens === 'engineering' ? routeLabels : undefined}
-          hud={(controls) => (
-            <AgentSessionProvider
-              rootPath={state.rootPath}
-              running={modeling.agent.running}
-            >
-              <FloatingCanvasDock
-                controls={controls}
-                state={state}
-                surfaces={surfaces}
-                navigation={navigation}
-                modeling={modeling}
-                playback={playback}
-                quickMutate={quickMutate}
-                initialPrompt={initialPrompt}
-                startAiDraft={startAiDraft}
-              />
-            </AgentSessionProvider>
-          )}
+          hud={(controls) =>
+            dockHost &&
+            createPortal(
+              <AgentSessionProvider
+                rootPath={state.rootPath}
+                running={modeling.agent.running}
+              >
+                <FloatingCanvasDock
+                  controls={controls}
+                  state={state}
+                  surfaces={surfaces}
+                  navigation={navigation}
+                  modeling={modeling}
+                  playback={playback}
+                  quickMutate={quickMutate}
+                  initialPrompt={initialPrompt}
+                  startAiDraft={startAiDraft}
+                />
+              </AgentSessionProvider>,
+              dockHost,
+            )
+          }
           diagnostics={canvasLens === 'engineering' ? diagnostics : undefined}
           onOpenIssues={(issues) => {
             if (issues[0] === undefined) return;
@@ -162,6 +180,7 @@ export const EditorCanvasStage = ({
           }}
           onSelectEdge={(id) => {
             state.session.selectEdge(id);
+            inspectSelection(true);
           }}
           onClearSelection={() => state.session.clearSelection()}
         />

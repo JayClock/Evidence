@@ -208,7 +208,7 @@ describe('EditorScreen stage navigation', () => {
     render(<EditorScreen rootPath="/models/procurement" />);
     await readyCanvas();
     fireEvent.keyDown(window, { key: '2', metaKey: true });
-    const context = screen.getByRole('complementary', { name: '上下文面板' });
+    const context = screen.getByRole('dialog', { name: '工程检查' });
     expect(context).toContainElement(
       await screen.findByLabelText('模型检查结果'),
     );

@@ -53,6 +53,7 @@ export const useEditorModeling = (
     deliveryOpen,
     closeDelivery,
     closeLedger,
+    setChainDebugOpen,
     commandBarRef,
     workspaceRef,
     returnToCanvas,
@@ -130,7 +131,8 @@ export const useEditorModeling = (
   const prepareCanvas = useCallback(() => {
     closeDelivery();
     closeLedger();
-  }, [closeDelivery, closeLedger]);
+    setChainDebugOpen(false);
+  }, [closeDelivery, closeLedger, setChainDebugOpen]);
 
   const openCanvasAi = useCallback(() => {
     setDock((current) => (current.open ? current : { ...current, open: true }));

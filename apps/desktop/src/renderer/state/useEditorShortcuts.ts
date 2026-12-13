@@ -73,7 +73,10 @@ export const useEditorShortcuts = (handlers: ShortcutHandlers): void => {
 
       const key = event.key.toLowerCase();
       const target = event.target instanceof Element ? event.target : null;
-      const dialog = target?.closest(blockingSurface) ?? null;
+      const containingSurface = target?.closest(blockingSurface) ?? null;
+      const inEngineeringDrawer =
+        containingSurface?.matches('[data-workbench-chain-debug]') ?? false;
+      const dialog = inEngineeringDrawer ? null : containingSurface;
       const inLedger = dialog?.matches('[data-workbench-ledger]') ?? false;
       const inDelivery = dialog?.matches('[data-workbench-delivery]') ?? false;
       if (
@@ -223,7 +226,7 @@ export const useEditorShortcuts = (handlers: ShortcutHandlers): void => {
         }
       }
 
-      if (event.key === 'Escape' && dialog === null) {
+      if (event.key === 'Escape' && dialog === null && !inEngineeringDrawer) {
         if (event.repeat) return;
         if (handlers.closeCanvasAi) {
           event.preventDefault();

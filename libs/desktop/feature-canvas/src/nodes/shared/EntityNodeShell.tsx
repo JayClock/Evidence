@@ -174,10 +174,10 @@ export function EntityNodeShell({
   };
   // Outside a flow retain the ordinary engineering inspection shortcut.
   const onDoubleClick =
-    !flowActive && standard && capabilities.inspectable && onInspect
+    !flowActive && capabilities.inspectable && onInspect
       ? () => {
           onSelectNode(entity.id, false);
-          onInspect();
+          onInspect(true);
         }
       : undefined;
   const interactiveRole = capabilities.selectable || !!flowOverlay || canJump;
@@ -456,7 +456,7 @@ export function EntityNodeShell({
               onClick={() => {
                 setJumpOpen(false);
                 onSelectNode(entity.id, false);
-                onInspect?.();
+                onInspect?.(true);
               }}
             >
               查看对象详情
@@ -581,7 +581,7 @@ export function EntityNodeShell({
           <ContextMenuItem
             onSelect={() => {
               onSelectNode(entity.id, false);
-              onInspect?.();
+              onInspect?.(true);
             }}
           >
             查看对象详情

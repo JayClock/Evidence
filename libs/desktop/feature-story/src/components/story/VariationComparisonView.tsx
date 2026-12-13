@@ -12,7 +12,7 @@ import {
   cn,
 } from '@evidence/desktop-ui-kit';
 import { ArrowLeft, ArrowRight } from 'lucide-react';
-import { Fragment } from 'react';
+import { Fragment, useState } from 'react';
 
 type VariationKind = Extract<
   StoryReviewRequest,
@@ -50,8 +50,10 @@ export function VariationComparisonView({
   busy: boolean;
   onBack: () => void;
   onSelect: (id: string) => void;
-  onDecide?: (kind: VariationKind) => void;
+  onDecide?: (kind: VariationKind) => Promise<boolean>;
 }) {
+  const [declined, setDeclined] = useState(false);
+  const [saved, setSaved] = useState<VariationKind>();
   const lastFork = rows.findLastIndex(({ kind }) => kind === 'variation_fork');
   const firstSharedAfterFork = rows.findIndex(
     ({ kind }, index) =>
@@ -66,26 +68,60 @@ export function VariationComparisonView({
       <h2 className="font-semibold">
         {variantId ? '如何复用这两条故事？' : '为这条故事补一个可对照的例子'}
       </h2>
-      {choices.map(({ kind, title, detail }) => (
-        <div
-          key={kind}
-          className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-2"
-        >
-          <p className="flex-1 basis-44 text-xs text-muted-foreground">
-            {detail}
-          </p>
-          {onDecide && (
+      {declined ? (
+        <div className="flex items-center gap-2 text-xs text-muted-foreground">
+          <span>保留两条例子的独立流程。</span>
+          <Button size="xs" variant="ghost" onClick={() => setDeclined(false)}>
+            重新考虑
+          </Button>
+        </div>
+      ) : (
+        <>
+          {saved && (
+            <p role="status" className="text-xs text-success">
+              {saved === 'pre_contract'
+                ? '已更新签约渠道与共享履约的连接。'
+                : '已更新凭据角色与履约方式的连接。'}
+            </p>
+          )}
+          {choices.map(({ kind, title, detail }) => (
+            <div
+              key={kind}
+              className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-2"
+            >
+              <p className="flex-1 basis-44 text-xs text-muted-foreground">
+                {detail}
+              </p>
+              {onDecide && (
+                <Button
+                  size="xs"
+                  variant="outline"
+                  disabled={busy}
+                  onClick={async () => {
+                    if (await onDecide(kind)) setSaved(kind);
+                  }}
+                >
+                  {variantId ? title : `补写例子 · ${title}`}
+                </Button>
+              )}
+            </div>
+          ))}
+          {variantId && (
             <Button
               size="xs"
-              variant="outline"
+              variant="ghost"
+              className="self-start"
               disabled={busy}
-              onClick={() => onDecide(kind)}
+              onClick={() => {
+                setDeclined(true);
+                setSaved(undefined);
+              }}
             >
-              {variantId ? title : `补写例子 · ${title}`}
+              暂不抽象
             </Button>
           )}
-        </div>
-      ))}
+        </>
+      )}
     </Card>
   );
   return (
@@ -93,7 +129,7 @@ export function VariationComparisonView({
       aria-label="双例同屏对照"
       className="h-full overflow-auto bg-surface"
     >
-      <div className="mx-auto flex w-full max-w-3xl flex-col gap-3 p-4 text-sm">
+      <div className="mx-auto flex w-full max-w-3xl flex-col gap-3 px-4 pt-4 pb-16 text-sm">
         <Button
           size="xs"
           variant="ghost"
