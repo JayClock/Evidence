@@ -162,10 +162,10 @@ function RouteCard({
       aria-current={active ? 'true' : undefined}
       onClick={() => nav.onSelect(route.id)}
       className={cn(
-        'flex w-full min-w-0 flex-col items-start gap-1 rounded-md border px-2.5 py-2 text-left focus-visible:outline-2 focus-visible:outline-primary',
+        'flex w-full min-w-0 flex-col items-start gap-1 rounded-lg border px-2.5 py-2 text-left focus-visible:outline-2 focus-visible:outline-primary',
         active
-          ? 'border-primary bg-accent'
-          : 'border-border bg-background hover:bg-muted',
+          ? 'border-primary/40 bg-accent'
+          : 'border-border bg-surface hover:bg-muted',
       )}
     >
       <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
@@ -563,7 +563,7 @@ export function FlowSpineTree({
     <nav
       ref={navRef}
       aria-label={result.story ? '业务流骨架' : '接口骨架'}
-      className="flex min-w-0 flex-col gap-3 bg-surface p-3 text-xs [overflow-wrap:anywhere] @min-[56rem]/delivery-main:min-h-0 @min-[56rem]/delivery-main:overflow-y-auto @min-[56rem]/delivery-main:overscroll-contain"
+      className="flex min-w-0 flex-col gap-3 bg-background p-3.5 text-xs [overflow-wrap:anywhere] @min-[56rem]/delivery-main:min-h-0 @min-[56rem]/delivery-main:overflow-y-auto @min-[56rem]/delivery-main:overscroll-contain"
     >
       <header className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-1">
         <h2 className="text-sm font-semibold">

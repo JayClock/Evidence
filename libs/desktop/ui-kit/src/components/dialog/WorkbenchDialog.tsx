@@ -14,7 +14,7 @@ import { cn } from '../../utils.js';
 const widths = {
   md: 'max-w-[580px]',
   lg: 'max-w-[620px]',
-  settings: 'h-[680px] max-w-[960px] gap-0 overflow-hidden p-0',
+  settings: 'h-[680px] max-w-[960px] gap-0 overflow-hidden rounded-xl p-0',
 };
 
 /** Workbench.pen form dialogs share chrome without changing other overlays. */
@@ -85,7 +85,7 @@ export const WorkbenchDialog = ({
                 <Button
                   aria-label="关闭"
                   disabled={busy}
-                  size="icon-xs"
+                  size={size === 'settings' ? 'icon' : 'icon-xs'}
                   type="button"
                   variant="ghost"
                 >

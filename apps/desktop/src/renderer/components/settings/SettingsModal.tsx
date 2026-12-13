@@ -78,8 +78,8 @@ export type SettingsTab = (
 const isWorkspaceTab = (tab: SettingsTab) =>
   workspaceTabs.some(({ id }) => id === tab);
 const panel =
-  'min-h-0 min-w-0 overflow-y-auto overscroll-contain p-5 outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring';
-const form = 'flex flex-col gap-4';
+  'min-h-0 min-w-0 overflow-y-auto overscroll-contain p-6 outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring';
+const form = 'flex flex-col gap-5';
 const draftOf = (snapshot: WorkspaceSettingsSnapshot) => ({
   snapshot,
   config: snapshot.config,
@@ -337,7 +337,7 @@ export const SettingsModal = ({
       value={id}
       disabled={busy}
       data-dialog-autofocus={tab === id ? '' : undefined}
-      className="h-9 w-full justify-start gap-2.5 px-3 text-[13px] font-medium data-[state=active]:bg-surface"
+      className="h-8 w-full justify-start gap-2.5 rounded-md px-2.5 text-[13px] font-medium text-secondary-foreground hover:bg-muted data-[state=active]:bg-accent data-[state=active]:font-semibold"
     >
       <Icon aria-hidden="true" className="size-4 shrink-0" />
       {label}
@@ -393,7 +393,8 @@ export const SettingsModal = ({
       >
         <TabsList
           aria-label="设置分类"
-          className="w-full min-w-0 flex-col items-stretch gap-1 self-stretch overflow-auto rounded-none border-r border-border p-3"
+          variant="plain"
+          className="w-full min-w-0 flex-col items-stretch gap-4 self-stretch overflow-auto border-r border-border bg-background px-3 py-4"
         >
           {workspace && (
             <div
@@ -412,7 +413,7 @@ export const SettingsModal = ({
             aria-label="本机与应用（仅本机生效）"
             className="flex flex-col gap-1"
           >
-            <div className="px-3 pt-3 pb-1 text-xs font-semibold text-muted-foreground">
+            <div className="px-3 py-1 text-xs font-semibold text-muted-foreground">
               本机与应用 <span className="font-normal">· 仅本机生效</span>
             </div>
             {localTabs.map(nav)}
@@ -568,7 +569,7 @@ export const SettingsModal = ({
           {feedback && <SettingsFeedback {...feedback} />}
         </div>
       )}
-      <DialogFooter className="min-h-14 shrink-0 justify-between gap-3 bg-surface px-5">
+      <DialogFooter className="min-h-14 shrink-0 justify-between gap-3 bg-background px-5">
         <div className="flex min-w-0 flex-wrap items-center gap-2">
           {draft && (
             <Button

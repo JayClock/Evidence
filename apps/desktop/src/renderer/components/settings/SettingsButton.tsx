@@ -16,7 +16,7 @@ export function SettingsButton() {
       title={`打开设置（${isMac ? '⌘,' : 'Ctrl+,'}）`}
       onClick={ai.openUnifiedSettings}
     >
-      <Settings2 aria-hidden="true" />
+      <Settings2 aria-hidden="true" className="size-4" />
     </Button>
   );
 }

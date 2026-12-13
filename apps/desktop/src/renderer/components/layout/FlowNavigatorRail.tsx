@@ -760,7 +760,7 @@ export function FlowNavigatorRail({
                   'bg-accent text-primary',
               )}
             >
-              <ListFilter aria-hidden="true" />
+              <ListFilter aria-hidden="true" className="size-3.5" />
             </Button>
           </PopoverTrigger>
           <PopoverContent

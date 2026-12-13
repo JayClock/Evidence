@@ -103,11 +103,11 @@ export function RecentProjectCard({
     <li
       className={cn(
         'flex min-h-[62px] items-stretch rounded-lg border border-border bg-surface',
-        active && 'border-primary bg-accent',
+        active && 'border-primary/40 bg-accent',
       )}
     >
       {missing ? (
-        <div className="flex min-w-0 flex-1 items-center gap-3 px-3">
+        <div className="flex min-w-0 flex-1 items-center gap-3 px-3.5">
           {details}
         </div>
       ) : (
@@ -118,7 +118,7 @@ export function RecentProjectCard({
           disabled={disabled}
           onClick={onOpen}
           onFocus={onFocus}
-          className="group flex min-w-0 flex-1 items-center gap-3 rounded-l-lg px-3 text-left hover:bg-accent focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring disabled:cursor-wait"
+          className="group flex min-w-0 flex-1 items-center gap-3 rounded-l-lg px-3.5 text-left hover:bg-accent focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring disabled:cursor-wait"
         >
           {details}
           <span

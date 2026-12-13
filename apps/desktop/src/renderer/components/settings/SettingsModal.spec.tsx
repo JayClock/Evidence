@@ -121,7 +121,7 @@ describe('managed AI settings', () => {
     expect(dialog).toHaveTextContent('当前生效：OpenAI · OpenAI Fixture');
     expect(within(dialog).getByText('API 直连 · 已就绪')).toBeVisible();
     const tabs = within(dialog).getByRole('tablist');
-    expect(tabs).toHaveAttribute('data-variant', 'segmented');
+    expect(tabs).toHaveAttribute('aria-orientation', 'vertical');
     expect(
       within(tabs).getByRole('tab', { name: 'AI 模型服务' }),
     ).toHaveAttribute('aria-selected', 'true');

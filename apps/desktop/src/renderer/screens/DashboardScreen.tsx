@@ -252,8 +252,10 @@ export function DashboardScreen() {
         <main className="min-h-0 flex-1 overflow-y-auto">
           <div
             className={cn(
-              'mx-auto flex w-full flex-col gap-5 px-6 py-8',
-              returning ? 'max-w-[1168px]' : 'max-w-[1088px]',
+              'mx-auto flex w-full flex-col px-6 pb-5 md:px-9',
+              returning
+                ? 'max-w-[1192px] gap-5 pt-8'
+                : 'max-w-[1112px] gap-6 pt-[clamp(2rem,calc(25dvh-8rem),5.75rem)]',
             )}
           >
             {error && (
@@ -279,11 +281,11 @@ export function DashboardScreen() {
             ) : (
               <>
                 {!returning ? (
-                  <div className="space-y-2 pt-[clamp(1rem,7vh,4rem)] pb-2 text-center">
+                  <div className="space-y-1.5 pb-2 text-center">
                     <h1 className="text-2xl font-semibold">
                       从业务原文开始构建你的履约模型
                     </h1>
-                    <p className="text-xs text-muted-foreground">
+                    <p className="text-[13px] text-muted-foreground">
                       粘贴需求、拖入合同文档让 AI
                       起草，或从下方内置模板快速开始。
                     </p>

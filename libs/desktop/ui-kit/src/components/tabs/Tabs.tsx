@@ -9,7 +9,7 @@ export function TabsList({
   className,
   ...props
 }: ComponentProps<typeof Primitive.List> & {
-  variant?: 'segmented' | 'underline' | 'pills';
+  variant?: 'segmented' | 'underline' | 'pills' | 'plain';
 }) {
   return (
     <Primitive.List

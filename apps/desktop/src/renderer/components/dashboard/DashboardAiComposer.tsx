@@ -151,7 +151,7 @@ export function DashboardAiComposer({
         }}
       />
       {!expanded ? (
-        <div className="flex items-center gap-2.5 p-2.5">
+        <div className="flex min-h-[52px] items-center gap-3 px-3 py-2">
           {mark}
           <Input
             readOnly

@@ -78,7 +78,7 @@ export const WorkbenchTopBar = ({
           className="aria-expanded:bg-accent aria-expanded:text-primary"
           onClick={layout.toggleSidebar}
         >
-          <PanelLeft aria-hidden="true" />
+          <PanelLeft aria-hidden="true" className="size-4" />
         </Button>
         <span
           className="min-w-0 truncate text-[13px] font-semibold"
@@ -179,7 +179,7 @@ export const WorkbenchTopBar = ({
           aria-expanded={inspectorOpen}
           onClick={layout.toggleInspector}
         >
-          <PanelRight aria-hidden="true" />
+          <PanelRight aria-hidden="true" className="size-4" />
         </Button>
         <Button
           type="button"

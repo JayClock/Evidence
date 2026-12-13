@@ -66,7 +66,7 @@ export function TemplateStrip({
                 type="button"
                 disabled={disabled}
                 onClick={() => onSelect(template.id)}
-                className="flex h-full w-full flex-col gap-1.5 rounded-lg border border-border bg-surface p-3 text-start hover:border-primary hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:opacity-50"
+                className="flex h-full w-full flex-col gap-1.5 rounded-lg border border-border bg-surface p-3.5 text-start hover:border-primary/40 hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:opacity-50"
               >
                 <span className="flex items-center gap-2 text-[13px] font-semibold">
                   <Icon

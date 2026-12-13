@@ -52,18 +52,20 @@ const sheetVariants = cva(
 export interface SheetContentProps
   extends ComponentProps<typeof DialogPrimitive.Content>,
     VariantProps<typeof sheetVariants> {
+  overlayClassName?: string;
   showClose?: boolean;
 }
 
 export const SheetContent = ({
   className,
+  overlayClassName,
   children,
   side = 'right',
   showClose = true,
   ...props
 }: SheetContentProps) => (
   <SheetPortal>
-    <SheetOverlay />
+    <SheetOverlay className={overlayClassName} />
     <DialogPrimitive.Content
       data-slot="sheet-content"
       data-side={side}
@@ -74,7 +76,7 @@ export const SheetContent = ({
       {showClose ? (
         <DialogPrimitive.Close
           aria-label="关闭"
-          className="absolute top-2.5 right-2.5 rounded p-1 text-muted-foreground outline-none hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+          className="absolute top-3 right-3 grid size-7 place-items-center rounded-md text-muted-foreground outline-none hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
         >
           <X className="size-3.5" />
         </DialogPrimitive.Close>

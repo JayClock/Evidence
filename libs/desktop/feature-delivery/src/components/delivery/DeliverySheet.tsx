@@ -59,10 +59,10 @@ export function DeliverySheet({
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent
         data-workbench-delivery=""
-        className="top-11 h-auto w-[min(84vw,1120px)] max-w-none"
+        className="top-11 h-auto w-[min(94vw,1180px)] max-w-none xl:w-[min(84vw,1180px)]"
+        overlayClassName="top-11 bg-foreground/[.18]"
         onCloseAutoFocus={onCloseAutoFocus}
       >
-        <SheetTitle className="sr-only">交付</SheetTitle>
         <SheetDescription className="sr-only">
           查看模型投影的接口契约和验收场景
         </SheetDescription>
@@ -125,14 +125,17 @@ function DeliveryWorkspace({
         );
         onTabChange(key);
       }}
-      className="@container/delivery-main flex min-h-0 flex-1 flex-col"
+      className="@container/delivery-main flex min-h-0 flex-1 flex-col bg-background"
     >
-      <div className="flex min-h-12 shrink-0 flex-wrap items-center justify-between gap-1.5 border-b border-border px-3 py-1.5 pr-10">
-        <TabsList aria-label="交付视图" variant="underline">
-          <TabsTrigger value="openapi">OpenAPI 3.1 契约</TabsTrigger>
-          <TabsTrigger value="bruno">Bruno 黑盒验收</TabsTrigger>
-        </TabsList>
-        <div className="flex flex-wrap items-center gap-1.5">
+      <div className="flex min-h-[52px] shrink-0 flex-wrap items-center justify-between gap-x-3 gap-y-1.5 border-b border-border bg-surface py-1.5 pr-12 pl-[18px]">
+        <div className="flex flex-wrap items-center gap-3">
+          <SheetTitle className="text-sm font-semibold">交付</SheetTitle>
+          <TabsList aria-label="交付视图" variant="pills">
+            <TabsTrigger value="openapi">OpenAPI 3.1 契约</TabsTrigger>
+            <TabsTrigger value="bruno">Bruno 黑盒验收</TabsTrigger>
+          </TabsList>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
           {tab === 'bruno' ? (
             renderScenarioAction?.(activeStoryId)
           ) : (
@@ -153,6 +156,10 @@ function DeliveryWorkspace({
                 variant="outline"
                 aria-label={`交付状态，${status}`}
                 className={cn(
+                  'rounded-full px-2.5 tabular-nums',
+                  current &&
+                    sync?.kind === 'synced' &&
+                    'border-success-border bg-success-subtle text-success',
                   !current &&
                     'border-warning-border bg-warning-subtle text-warning',
                 )}
@@ -194,7 +201,7 @@ function DeliveryWorkspace({
       <TabsContent value="openapi" className="flex min-h-0 flex-1 flex-col">
         {analysis && (
           <>
-            <div className="flex shrink-0 flex-wrap gap-1.5 px-3 py-2">
+            <div className="flex shrink-0 flex-wrap gap-1.5 border-b border-border bg-surface px-[18px] py-2">
               <Button
                 type="button"
                 size="xs"

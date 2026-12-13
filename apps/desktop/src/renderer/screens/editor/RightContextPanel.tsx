@@ -26,9 +26,9 @@ export const RightContextPanel = ({
       onClick={layout.toggleInspectorWidth}
     >
       {layout.inspectorSize === 'wide' ? (
-        <PanelRightClose />
+        <PanelRightClose aria-hidden="true" className="size-4" />
       ) : (
-        <PanelRightOpen />
+        <PanelRightOpen aria-hidden="true" className="size-4" />
       )}
     </Button>
     {children}

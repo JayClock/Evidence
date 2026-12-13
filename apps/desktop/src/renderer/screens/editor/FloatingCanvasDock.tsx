@@ -446,12 +446,12 @@ export const FloatingCanvasDock = ({
             }}
             onClick={threadOpen ? closeCanvasAi : modeling.expandConversation}
           >
-            <MessageSquare aria-hidden="true" />
+            <MessageSquare aria-hidden="true" className="size-3.5" />
           </Button>
           <div
             role="group"
             aria-label="画布工具"
-            className="flex shrink-0 items-center gap-0.5 border-l border-border pl-1"
+            className="flex shrink-0 items-center gap-0.5 border-l border-border pl-1 [&_svg]:size-3.5"
           >
             <Button
               type="button"
