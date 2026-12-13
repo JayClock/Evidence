@@ -44,7 +44,7 @@ Run `pnpm evidence story --workspace examples/freight-dispatch --flow late-settl
 
 Open `examples/freight-dispatch`, play `on-time-settlement` to step 8 (**Unloading Request**), or click **Simulate This Step** in the playback banner.
 
-The **What if this step fails to happen as agreed?** panel displays only the hypotheses grounded in your model's rules:
+Open **Expert exception simulation** in the step drawer. The **What if this step fails to happen as agreed?** panel displays only the hypotheses grounded in your model's rules:
 
 | Hypothesis                      | Modeled Condition                                                 |
 | ------------------------------- | ----------------------------------------------------------------- |

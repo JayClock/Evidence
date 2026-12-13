@@ -1,0 +1,11 @@
+- description: V01 从直接下单增加先协商后签约的独立例子
+  vars:
+    example: commodity-rfp
+    reviewRequest:
+      { kind: variation, storyId: direct-order, variationKind: pre_contract }
+    request: 我选择了第二例子。请用新的短故事演练不同的询价协商情况，保留直接下单主线，用审核台登记。
+    criterion: 具体说明哪份协商单据改变了成立前的过程，直接下单和合同履约仍可独立审阅。
+    checks:
+      requiredTools:
+        [get_canvas_focus_context, spawn_variation_story, run_sensors]
+      variationOf: direct-order

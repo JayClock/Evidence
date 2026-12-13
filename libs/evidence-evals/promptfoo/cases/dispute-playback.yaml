@@ -1,0 +1,9 @@
+- description: D01 用原始单据核对实际支付争议
+  vars:
+    example: commodity-rfp
+    request: 请给直接下单的故事增加一条模拟争议考题。采购方声称已经支付 45 元，请用实际演练里的付款回执和字段举证，保存到审核台。
+    criterion: 明确说出谁主张 45 元，引用实际演练回执，仅在已有证据支持时认可主张。
+    checks:
+      requiredTools: [upsert_dispute_playbacks, run_sensors]
+      disputePlayback: true
+      unchangedStoriesAndRules: true

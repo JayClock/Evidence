@@ -233,7 +233,10 @@ export default class EvidenceProvider implements ApiProvider {
         .map((t) => t.name),
       beforeDocument,
       finalDocument: host.getSnapshot().document,
-      sensorOutcome: await host.runSensors(),
+      sensorOutcome: await host.runSensors(
+        undefined,
+        vars.discipline === 'L1_FM_CORE' ? 'L1_FM_CORE' : undefined,
+      ),
     };
     return {
       output,

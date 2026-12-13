@@ -27,6 +27,7 @@ export interface FixtureOptions {
   document?: DomainModelDocument;
   selection?: ModelSelection;
   storyReviewFocus?: McpAppState['storyReviewFocus'];
+  reviewRequest?: McpAppState['reviewRequest'];
   whatIf?:
     | McpAppState['whatIf']
     | Parameters<typeof buildWhatIfFocusContext>[1];
@@ -37,10 +38,14 @@ export async function createInMemoryMcpClient({
   document,
   selection,
   storyReviewFocus,
+  reviewRequest,
   whatIf,
 }: FixtureOptions = {}): Promise<
   EvidenceMcpAppClient & {
-    runSensors(scope?: string): Promise<SensorOutcome>;
+    runSensors(
+      scope?: string,
+      discipline?: 'L1_FM_CORE' | 'L2_DELIVERY',
+    ): Promise<SensorOutcome>;
     getSnapshot: ReturnType<typeof createInProcessMcpSession>['getSnapshot'];
   }
 > {
@@ -71,9 +76,13 @@ export async function createInMemoryMcpClient({
   });
   const getAppState = session.client.getAppState;
   return Object.assign(session.client, {
-    getAppState: async () => ({ ...(await getAppState()), storyReviewFocus }),
-    runSensors: (scope?: string) =>
-      session.runSensors(scope ? [scope] : undefined),
+    getAppState: async () => ({
+      ...(await getAppState()),
+      storyReviewFocus,
+      reviewRequest,
+    }),
+    runSensors: (scope?: string, discipline?: 'L1_FM_CORE' | 'L2_DELIVERY') =>
+      session.runSensors(scope ? [scope] : undefined, undefined, discipline),
     getSnapshot: session.getSnapshot,
   });
 }

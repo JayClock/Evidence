@@ -1,5 +1,10 @@
 import { isDeepStrictEqual } from 'node:util';
-import { createDomainGraph, resolveStoryTraces } from '@evidence/model-core';
+import {
+  createDomainGraph,
+  indexStoryReview,
+  projectDisputeEvidenceChain,
+  resolveStoryTraces,
+} from '@evidence/model-core';
 import {
   EntityIdSchema,
   isContextEntity,
@@ -39,6 +44,10 @@ export interface CaseChecks {
   unchangedStoriesAndRules?: boolean;
   firstStory?: { orderedReceipts?: string[]; excludedReceipts?: string[] };
   firstJourney?: { minStories: number };
+  assumptionReview?: boolean;
+  disputePlayback?: boolean;
+  variationOf?: string;
+  l1Sensors?: boolean;
   revisedStorySteps?: {
     storyId: string;
     stepId: string;
@@ -442,6 +451,58 @@ export function gradeSensors(
       !isDeepStrictEqual(beforeDocument.rules, finalDocument.rules))
   )
     failures.push('unchangedStoriesAndRules');
+  if (
+    checks.assumptionReview &&
+    !(finalDocument.assumptions ?? []).some(
+      (item) =>
+        item.impact === 'high' &&
+        item.status === 'ai_assumed' &&
+        item.alternatives.some(
+          ({ label, businessEffect }) =>
+            label !== item.currentChoice && businessEffect.trim().length > 0,
+        ),
+    )
+  )
+    failures.push(
+      'assumptionReview: expected an open high-impact assumption with a distinct alternative',
+    );
+  if (checks.disputePlayback) {
+    const review = indexStoryReview(finalDocument);
+    if (
+      !(finalDocument.disputes ?? []).some(
+        (item) =>
+          /\d/u.test(item.claim) &&
+          projectDisputeEvidenceChain(review, item).some(
+            ({ status }) => status === 'supported',
+          ),
+      )
+    )
+      failures.push(
+        'disputePlayback: expected a concrete claim and supporting receipt value',
+      );
+  }
+  if (
+    checks.variationOf &&
+    !finalDocument.stories.some(
+      ({ id, tags }) =>
+        !beforeDocument.stories.some((item) => item.id === id) &&
+        tags?.includes(`variation:${checks.variationOf}`),
+    )
+  )
+    failures.push(
+      'variationOf: expected a new short story linked to the source',
+    );
+  if (
+    checks.l1Sensors &&
+    !calls.some(
+      (call) =>
+        call.name === 'run_sensors' &&
+        completed(call) &&
+        object(call.rawInput) &&
+        call.rawInput.discipline === 'L1_FM_CORE',
+    )
+  )
+    failures.push('l1Sensors: expected the business review gate');
   if (checks.firstStory || checks.firstJourney) {
     const known = new Set(
       [...beforeDocument.stories, ...beforeDocument.journeys].map(
