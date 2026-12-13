@@ -261,6 +261,11 @@ const EditorWorkspace = ({
         target: 'dispute',
         flowId: flow.flowId,
         disputeId: dispute.id,
+        sequence: flow.steps.find(
+          ({ storyId, stepId }) =>
+            storyId === dispute.fieldTarget?.targetStepRef.storyId &&
+            stepId === dispute.fieldTarget.targetStepRef.stepId,
+        )?.sequence,
       });
   };
   const navigatorWidth = layout.sidebarOpen

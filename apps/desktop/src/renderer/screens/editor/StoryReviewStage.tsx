@@ -4,10 +4,11 @@ import { gapSlotPrompt } from '@evidence/desktop-feature-canvas';
 import { IncrementalHardeningBadge } from '@evidence/desktop-feature-agent';
 import {
   StoryDrawer,
+  type RenameSemanticTerm,
   type StoryPlaybackController,
   type StoryReviewJump,
 } from '@evidence/desktop-feature-story';
-import { toast } from '@evidence/desktop-ui-kit';
+import { Button, toast } from '@evidence/desktop-ui-kit';
 import type {
   AssumptionResolution,
   StoryReviewRequest,
@@ -125,14 +126,31 @@ export const StoryReviewStage = ({
       reviewRequest.kind === 'assumption'
         ? '按我选定的业务口径修订关联单据与演练，完成后记录我的决议。'
         : reviewRequest.kind === 'dispute'
-          ? '请核对这条争议的缺失凭证，有可靠依据时补齐并更新举证链。'
+          ? reviewRequest.targetStepRef
+            ? '请从对方立场质询所选字段，引用原始样本或明确指出缺证。'
+            : '请核对这条争议的缺失凭证，有可靠依据时补齐并更新举证链。'
           : '请按我选定的变化点补写第二个例子。';
     story.pause();
-    void dispatchIntent({
+    return dispatchIntent({
       focus: { kind: 'canvas', reviewRequest },
       prompt,
       sketch: false,
     });
+  };
+  const rename: RenameSemanticTerm = (target, previousLabel, label) => {
+    if (!surfaces.allowModelAction()) return false;
+    try {
+      state.session.dispatch({
+        operator: 'rename_ubiquitous_term',
+        input: { target, previousLabel, label },
+      });
+      return true;
+    } catch (error) {
+      toast.error(
+        error instanceof Error ? error.message : '未能同步故事术语。',
+      );
+      return false;
+    }
   };
   return (
     <StoryDrawer
@@ -146,6 +164,25 @@ export const StoryReviewStage = ({
       onReviewStep={selectFlowStep}
       diff={storyDiff}
       busy={modelActionsBlocked}
+      onRename={modelActionsBlocked ? undefined : rename}
+      checkpointControl={
+        checkpoint?.transactions[0]?.operator === 'rename_ubiquitous_term' &&
+        checkpoints.canRevert && (
+          <div className="mx-auto flex max-w-3xl items-center justify-between gap-2 text-xs">
+            <span className="text-muted-foreground">
+              已同步 {checkpoint.summary}
+            </span>
+            <Button
+              variant="outline"
+              size="xs"
+              disabled={modelActionsBlocked}
+              onClick={checkpoints.revert}
+            >
+              撤回术语改名
+            </Button>
+          </div>
+        )
+      }
       reviewJump={reviewJump}
       onResolveAssumption={(resolution: AssumptionResolution) => {
         if (

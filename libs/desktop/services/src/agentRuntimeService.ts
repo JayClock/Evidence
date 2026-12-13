@@ -604,6 +604,7 @@ export const createAgentRuntime = ({
             turn.reviewRequest &&
             !turn.reviewWriteApplied &&
             (turn.reviewRequest.kind !== 'dispute' ||
+              !!turn.reviewRequest.targetStepRef ||
               committed.length > firstWrite)
           )
             throw new Error('本轮未完成所选的审阅修改，已保留原业务版本。');

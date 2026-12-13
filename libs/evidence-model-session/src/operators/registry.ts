@@ -1,4 +1,8 @@
 import {
+  renameUbiquitousTerm,
+  RenameUbiquitousTermInputSchema,
+} from './renameUbiquitousTerm.js';
+import {
   applySubgraphHardening,
   HardenSubgraphInputSchema,
 } from '../session/backgroundHardeningQueue.js';
@@ -360,6 +364,18 @@ const definitions = [
       renameEntityMutator(draft, input);
       return noCreatedIds;
     },
+  }),
+  defineModelOperator({
+    name: 'rename_ubiquitous_term',
+    label: '同步故事术语',
+    description:
+      '在模型、故事、假设和争议中同步一个业务对象名称或故事动作，保留所有标识和引用。',
+    inputSchema: RenameUbiquitousTermInputSchema,
+    apply: (draft, input) => {
+      renameUbiquitousTerm(draft, input);
+      return noCreatedIds;
+    },
+    summarize: ({ previousLabel, label }) => `${previousLabel} → ${label}`,
   }),
   defineModelOperator({
     name: 'rename_relationship',

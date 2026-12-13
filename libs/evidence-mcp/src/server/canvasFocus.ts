@@ -14,6 +14,7 @@ import {
   type StoryReviewFocus,
 } from '@evidence/model-session';
 import {
+  canonicalStepRef,
   isContextEntity,
   isCapabilityRole,
   isEvidenceEntity,
@@ -93,6 +94,27 @@ export function canvasFocus(
       return result({ reviewRequest, assumption, impacted });
     }
     if (reviewRequest.kind === 'dispute') {
+      const { targetStepRef, fieldName } = reviewRequest;
+      if (targetStepRef && fieldName) {
+        const fact = review.steps.get(
+          canonicalStepRef(targetStepRef.storyId, targetStepRef.stepId),
+        );
+        const entity = fact && graph.getEntity(fact.step.workObjectRef);
+        return result({
+          reviewRequest,
+          step: fact?.step,
+          entity,
+          challenger: fact?.step.targetActorRef
+            ? graph.getEntity(fact.step.targetActorRef)
+            : undefined,
+          field: entity?.attributes?.find(({ name }) => name === fieldName),
+          value:
+            fieldName === 'asOf'
+              ? fact?.step.asOf
+              : fact?.step.values[fieldName],
+        });
+      }
+
       const dispute = document.disputes?.find(
         ({ id }) => id === reviewRequest.disputeId,
       );

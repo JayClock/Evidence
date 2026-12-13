@@ -69,18 +69,25 @@ export const AssumptionSchema = z
   );
 export type Assumption = z.infer<typeof AssumptionSchema>;
 
+const proofField = z.union([AttributeNameSchema, z.literal('asOf')]);
+const DisputeFieldTargetSchema = z.strictObject({
+  targetStepRef: StoryReviewTargetSchema.required(),
+  fieldName: proofField,
+});
+
 export const DisputePlaybackSchema = z.strictObject({
   type: z.literal('dispute_playback'),
   id: DomainIdSchema,
   title: text,
   challengerRole: text,
   claim: text,
+  fieldTarget: DisputeFieldTargetSchema.optional(),
   evidenceChain: z
     .array(
       z.strictObject({
         stepRef: StoryReviewTargetSchema.required(),
         evidenceLabel: text,
-        proofField: z.union([AttributeNameSchema, z.literal('asOf')]),
+        proofField,
         proofValue: z
           .unknown()
           .refine((value) => isJsonValue(value))
@@ -123,7 +130,20 @@ export const StoryReviewRequestSchema = z.discriminatedUnion('kind', [
     kind: z.literal('assumption'),
     resolution: AssumptionResolutionSchema,
   }),
-  z.strictObject({ kind: z.literal('dispute'), disputeId: DomainIdSchema }),
+  z
+    .strictObject({
+      kind: z.literal('dispute'),
+      disputeId: DomainIdSchema.optional(),
+      targetStepRef: StoryReviewTargetSchema.required().optional(),
+      fieldName: proofField.optional(),
+    })
+    .refine(
+      ({ disputeId, targetStepRef, fieldName }) =>
+        disputeId
+          ? !targetStepRef && !fieldName
+          : !!targetStepRef && !!fieldName,
+      'Choose an existing dispute or specify a step and field.',
+    ),
   z.strictObject({
     kind: z.literal('variation'),
     storyId: DomainIdSchema,

@@ -1,3 +1,4 @@
+import type { RenameSemanticTerm } from './SemanticTermChip';
 import {
   rehearsalRangeOf,
   storyProjectionStepKey,
@@ -74,7 +75,8 @@ interface StoryDrawerProps {
   onResolveAssumption?: (resolution: AssumptionResolution) => void;
   disputes?: NonNullable<StoryPlaybackController['projection']>['disputes'];
   onReviewDispute?: (id: string, status: 'accepted' | 'gap_reported') => void;
-  onReviewRequest?: (request: StoryReviewRequest) => void;
+  onReviewRequest?: (request: StoryReviewRequest) => void | Promise<boolean>;
+  onRename?: RenameSemanticTerm;
   renderHardening?: (scenes: readonly StoryScene[]) => ReactNode;
   checkpointControl?: ReactNode;
   reviewJump?: StoryReviewJump;
@@ -118,6 +120,7 @@ export const StoryDrawer = ({
   disputes = playback.projection?.disputes,
   onReviewDispute,
   onReviewRequest,
+  onRename,
   renderHardening,
   checkpointControl,
   reviewJump,
@@ -156,6 +159,12 @@ export const StoryDrawer = ({
   }>();
   const [sending, setSending] = useState(false);
   const [commentError, setCommentError] = useState(false);
+  const [challenge, setChallenge] = useState<{
+    flowId: string;
+    stepIndex: number;
+    fieldName: string;
+    failed: boolean;
+  }>();
   const scrollRoot = useRef<HTMLDivElement | null>(null);
   const scrollKey = JSON.stringify([playback.activeFlowId, activeMode]);
   const restoreScroll = useCallback(
@@ -221,9 +230,9 @@ export const StoryDrawer = ({
       } else if (reviewJump.target === 'dispute') {
         const disclosure = disputesDisclosure.current;
         target = Array.from(
-          disclosure?.querySelectorAll<HTMLElement>('[data-dispute-id]') ?? [],
+          root?.querySelectorAll<HTMLElement>('[data-dispute-id]') ?? [],
         ).find((card) => card.dataset.disputeId === reviewJump.disputeId);
-        if (target && disclosure) disclosure.open = true;
+        if (target && disclosure?.contains(target)) disclosure.open = true;
       }
       if (target) {
         consumedReviewJump.current = reviewJump.nonce;
@@ -280,7 +289,7 @@ export const StoryDrawer = ({
   const title = flowTitle ?? projection?.storyTitle;
   const progress = projection?.prefixProgress;
   const unresolvedDisputes = (disputes ?? []).filter(
-    ({ status }) => status !== 'accepted',
+    ({ status, fieldTarget }) => status !== 'accepted' && !fieldTarget,
   );
   const firstDispute = unresolvedDisputes[0];
   const frontier = progress?.frontierStepSequence;
@@ -302,6 +311,85 @@ export const StoryDrawer = ({
         setDraft({ flowId, scene, fieldName, immediate, text: '' });
       }
     : undefined;
+  const onDispute =
+    onReviewRequest && !busy && projection?.source === 'authored' && flowId
+      ? async (scene: StoryScene, fieldName: string) => {
+          const request = {
+            flowId,
+            stepIndex: scene.stepIndex,
+            fieldName,
+            failed: false,
+          };
+          setChallenge(request);
+          try {
+            const result = await onReviewRequest({
+              kind: 'dispute',
+              targetStepRef: { storyId: scene.storyId, stepId: scene.stepId },
+              fieldName,
+            });
+            if (result === false) setChallenge({ ...request, failed: true });
+          } catch {
+            setChallenge({ ...request, failed: true });
+          }
+        }
+      : undefined;
+  const renderInlineDisputes = (item: StoryScene) => {
+    const records =
+      disputes?.filter(
+        ({ fieldTarget }) =>
+          fieldTarget?.targetStepRef.storyId === item.storyId &&
+          fieldTarget.targetStepRef.stepId === item.stepId,
+      ) ?? [];
+    const pending =
+      challenge?.flowId === flowId &&
+      challenge?.stepIndex === item.stepIndex &&
+      !records.some(
+        ({ fieldTarget }) => fieldTarget?.fieldName === challenge.fieldName,
+      )
+        ? challenge
+        : undefined;
+    return (
+      (records.length > 0 || pending) && (
+        <section
+          aria-label="本步字段争议"
+          className="rounded-lg border border-warning-border bg-warning-subtle/50 pt-2"
+        >
+          <h4 className="px-2 pb-1 text-xs font-semibold text-warning">
+            字段争议质询
+          </h4>
+          {pending && (
+            <p
+              role={pending.failed ? 'alert' : 'status'}
+              className="px-2 pb-2 text-xs text-muted-foreground"
+            >
+              {pending.failed
+                ? '未能生成质询，可从字段菜单重试。'
+                : '正在核对所选字段的举证。'}
+            </p>
+          )}
+          <DisputePlaybackPane
+            disputes={records}
+            disabled={busy}
+            onReview={onReviewDispute}
+            onFix={
+              onReviewRequest &&
+              ((disputeId) => {
+                void onReviewRequest({ kind: 'dispute', disputeId });
+              })
+            }
+            onJump={(storyId, stepId) => {
+              const target = projection?.scenes.find(
+                (item) => item.storyId === storyId && item.stepId === stepId,
+              );
+              if (target)
+                (onReviewStep ?? playback.jumpToStep)(target.stepIndex);
+              else onOpenPrerequisite?.(storyId, stepId);
+            }}
+          />
+        </section>
+      )
+    );
+  };
   const submitReview = async (send: () => Promise<boolean>) => {
     if (sending || busy) return false;
     setSending(true);
@@ -648,6 +736,9 @@ export const StoryDrawer = ({
               engineering={engineering}
               routeForScene={routeForScene}
               onZoomDomain={onZoomDomain}
+              onRename={onRename}
+              onDispute={onDispute}
+              renderDisputes={renderInlineDisputes}
             />
           )}
           {!scriptMode && scene && engineering && (
@@ -684,8 +775,13 @@ export const StoryDrawer = ({
                 )
               }
               onGapSlot={onGapSlot}
+              onRename={onRename}
+              onDispute={
+                onDispute && ((fieldName) => onDispute(scene, fieldName))
+              }
             />
           ) : null}
+          {!scriptMode && scene && renderInlineDisputes(scene)}
           {!scriptMode && step && playback.whatIfCapability && (
             <div className="space-y-2">
               {!engineering && (

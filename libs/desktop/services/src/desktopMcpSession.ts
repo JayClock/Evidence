@@ -253,15 +253,49 @@ export function createDesktopMcpSession({
           return reject('请先在审核台选择第二例子的变化点。');
       }
       if (
+        turn?.reviewRequest?.kind === 'dispute' &&
+        turn.reviewRequest.targetStepRef &&
+        command.operator !== 'upsert_dispute_playbacks'
+      )
+        return reject('字段质询只记录举证链和凭证缺口。');
+      if (
         command.operator === 'upsert_dispute_playbacks' &&
         turn?.reviewRequest?.kind === 'dispute'
       ) {
-        const id = turn.reviewRequest.disputeId;
+        const { disputeId, targetStepRef, fieldName } = turn.reviewRequest;
+        const [item] = command.input.disputes;
         if (
+          turn.reviewWriteApplied ||
           command.input.disputes.length !== 1 ||
-          command.input.disputes[0]?.id !== id
+          !item
         )
           return reject('本轮只核对所选争议。');
+        if (disputeId) {
+          if (item.id !== disputeId) return reject('本轮只核对所选争议。');
+        } else if (targetStepRef && fieldName) {
+          const before = session.snapshot()?.document;
+          if (
+            before?.disputes?.some(({ id }) => id === item.id) ||
+            !item.evidenceChain.some(
+              ({ stepRef, proofField }) =>
+                stepRef.storyId === targetStepRef.storyId &&
+                stepRef.stepId === targetStepRef.stepId &&
+                proofField === fieldName,
+            )
+          )
+            return reject('新争议须使用独立 ID，并引用所选步骤和字段。');
+          request = {
+            ...request,
+            command: {
+              operator: 'upsert_dispute_playbacks',
+              input: {
+                disputes: [
+                  { ...item, fieldTarget: { targetStepRef, fieldName } },
+                ],
+              },
+            },
+          };
+        }
       }
       if (turn?.rehearsalSteps) {
         if (command.operator !== 'upsert_story_step')
@@ -338,11 +372,11 @@ export function createDesktopMcpSession({
           decision.variationKind === 'pre_contract'
             ? [
                 ...(journey.prerequisites ?? []),
-                ...journey.prerequisiteBindings.map(
+                ...(journey.prerequisiteBindings ?? []).map(
                   ({ providerStoryId }) => providerStoryId,
                 ),
               ]
-            : journey.roleBindings.map(
+            : (journey.roleBindings ?? []).map(
                 ({ providerStoryId }) => providerStoryId,
               );
         const document = session.snapshot()?.document;

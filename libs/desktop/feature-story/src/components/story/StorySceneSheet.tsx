@@ -1,7 +1,8 @@
+import { type RenameSemanticTerm } from './SemanticTermChip';
+import { PictogramTerms } from './PictogramSentenceRow';
 import { ValueProvenancePopover } from './ValueProvenancePopover';
 import { type ReactNode } from 'react';
 import {
-  storyRoleLabel,
   type DocumentCardField,
   type FlowGapSlot,
   type StoryScene,
@@ -27,11 +28,13 @@ function ReceiptFields({
   isBreach,
   diff,
   onComment,
+  onDispute,
 }: {
   fields: readonly DocumentCardField[];
   isBreach: boolean;
   diff?: StoryStepDiff;
   onComment?: (fieldName: string, immediate?: boolean) => void;
+  onDispute?: (fieldName: string) => void;
 }) {
   return (
     <dl className="grid gap-1.5">
@@ -81,7 +84,7 @@ function ReceiptFields({
             >
               <dt className="wrap-anywhere text-muted-foreground">{label}</dt>
               <dd className="flex min-w-0 flex-col items-end gap-0.5 text-right">
-                {onComment ? (
+                {onComment || onDispute ? (
                   <DropdownMenu>
                     <DropdownMenuTrigger asChild>
                       <Button
@@ -95,12 +98,23 @@ function ReceiptFields({
                       </Button>
                     </DropdownMenuTrigger>
                     <DropdownMenuContent>
-                      <DropdownMenuItem onSelect={() => onComment(name)}>
-                        添加批注
-                      </DropdownMenuItem>
-                      <DropdownMenuItem onSelect={() => onComment(name, true)}>
-                        直接让 AI 修改此字段
-                      </DropdownMenuItem>
+                      {onComment && (
+                        <>
+                          <DropdownMenuItem onSelect={() => onComment(name)}>
+                            添加批注
+                          </DropdownMenuItem>
+                          <DropdownMenuItem
+                            onSelect={() => onComment(name, true)}
+                          >
+                            直接让 AI 修改此字段
+                          </DropdownMenuItem>
+                        </>
+                      )}
+                      {onDispute && (
+                        <DropdownMenuItem onSelect={() => onDispute(name)}>
+                          发起争议质询
+                        </DropdownMenuItem>
+                      )}
                     </DropdownMenuContent>
                   </DropdownMenu>
                 ) : (
@@ -112,7 +126,7 @@ function ReceiptFields({
                     {caption}
                   </ValueProvenancePopover>
                 )}
-                {explanation && onComment && (
+                {explanation && (onComment || onDispute) && (
                   <ValueProvenancePopover
                     label={label}
                     origin={origin}
@@ -139,6 +153,8 @@ export const StorySceneSheet = ({
   systemFieldsExpanded,
   onSystemFieldsExpandedChange,
   onGapSlot,
+  onDispute,
+  onRename,
 }: {
   scene: StoryScene;
   compact?: boolean;
@@ -151,6 +167,8 @@ export const StorySceneSheet = ({
     immediate?: boolean,
   ) => void;
   actions?: ReactNode;
+  onDispute?: (fieldName: string) => void;
+  onRename?: RenameSemanticTerm;
   systemFieldsExpanded?: boolean;
   onSystemFieldsExpandedChange?: (open: boolean) => void;
   onGapSlot?: (slot: FlowGapSlot) => void;
@@ -192,23 +210,11 @@ export const StorySceneSheet = ({
       )}
     >
       <header className="flex flex-col gap-1">
-        <h3 className="break-words text-sm font-semibold leading-relaxed">
-          {storyRoleLabel(activity.actor)}{' '}
-          <span className="font-normal text-muted-foreground">
-            {activity.verb}
-          </span>{' '}
-          《{activity.workObject.entityLabel}》
-          {activity.recipient ? (
-            <>
-              {' '}
-              <span aria-hidden="true" className="text-muted-foreground">
-                →
-              </span>{' '}
-              <span className="sr-only">接收方：</span>
-              {storyRoleLabel(activity.recipient)}
-            </>
-          ) : null}
-        </h3>
+        {!compact && (
+          <h3 className="text-sm font-semibold">
+            <PictogramTerms scene={scene} onRename={onRename} />
+          </h3>
+        )}
         {scene.prerequisiteAlias && (
           <div className="flex flex-wrap items-baseline gap-1.5">
             <Badge variant="outline">{scene.prerequisiteAlias}</Badge>
@@ -219,7 +225,26 @@ export const StorySceneSheet = ({
             )}
           </div>
         )}
-        {timing.rawIso ? (
+        {onDispute ? (
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button
+                size="xs"
+                variant="ghost"
+                className="self-start text-muted-foreground"
+                aria-label="审阅字段 演练时点"
+              >
+                {timing.displayDate}
+                {timing.relativeTime && ` · ${timing.relativeTime}`}
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent>
+              <DropdownMenuItem onSelect={() => onDispute('asOf')}>
+                发起争议质询
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        ) : timing.rawIso ? (
           <time
             dateTime={timing.rawIso}
             className="text-[11px] text-muted-foreground"
@@ -300,6 +325,7 @@ export const StorySceneSheet = ({
                 isBreach={isBreach}
                 diff={diff}
                 onComment={reviewField}
+                onDispute={onDispute}
               />
             </div>
           )}
@@ -330,6 +356,7 @@ export const StorySceneSheet = ({
                   isBreach={isBreach}
                   diff={diff}
                   onComment={reviewField}
+                  onDispute={onDispute}
                 />
               </CollapsibleContent>
             </Collapsible>

@@ -86,6 +86,12 @@ export function validateStoryReview(
     }
   }
   for (const [i, dispute] of (document.disputes ?? []).entries()) {
+    if (dispute.fieldTarget)
+      checkTarget(
+        dispute.fieldTarget.targetStepRef,
+        ['disputes', i, 'fieldTarget', 'targetStepRef'],
+        dispute.id,
+      );
     for (const [j, item] of dispute.evidenceChain.entries())
       checkTarget(
         item.stepRef,

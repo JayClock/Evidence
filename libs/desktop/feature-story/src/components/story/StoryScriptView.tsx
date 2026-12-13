@@ -1,3 +1,4 @@
+import type { RenameSemanticTerm } from './SemanticTermChip';
 import {
   Fragment,
   useEffect,
@@ -35,6 +36,9 @@ export function StoryScriptView({
   engineering,
   routeForScene,
   onZoomDomain,
+  onRename,
+  onDispute,
+  renderDisputes,
 }: {
   projection: BusinessStoryProjection;
   activeStep?: number;
@@ -54,6 +58,9 @@ export function StoryScriptView({
   renderHardening?: (scenes: readonly StoryScene[]) => ReactNode;
   engineering?: boolean;
   onZoomDomain?: (contextRef: string) => void;
+  onRename?: RenameSemanticTerm;
+  onDispute?: (scene: StoryScene, fieldName: string) => void;
+  renderDisputes?: (scene: StoryScene) => ReactNode;
   routeForScene?: (scene: StoryScene) => StepRouteXRay | undefined;
 }) {
   const contentId = useId();
@@ -144,6 +151,7 @@ export function StoryScriptView({
                 open={open}
                 contentId={id}
                 needsDecision={needsDecision}
+                onRename={onRename}
                 buttonRef={
                   activeStep === scene.stepIndex ? activeSummary : undefined
                 }
@@ -170,6 +178,10 @@ export function StoryScriptView({
                       diff={diff?.modifiedSteps.get(key)}
                       added={diff?.addedStepKeys.has(key)}
                       onComment={onComment}
+                      onDispute={
+                        onDispute &&
+                        ((fieldName) => onDispute(scene, fieldName))
+                      }
                       actions={
                         <div className="flex flex-wrap gap-1">
                           {onComment && (
@@ -211,6 +223,7 @@ export function StoryScriptView({
                       </Button>
                     )}
                     {cards(scene)}
+                    {renderDisputes?.(scene)}
                   </>
                 )}
               </div>

@@ -94,8 +94,11 @@ export function upsertDisputePlaybacks(
     (draft.disputes ?? []).map((item) => [item.id, item]),
   );
   const createdIds: string[] = [];
-  for (const item of disputes) {
-    const previous = current.get(item.id);
+  for (const proposed of disputes) {
+    const previous = current.get(proposed.id);
+    const item = previous?.fieldTarget
+      ? { ...proposed, fieldTarget: previous.fieldTarget }
+      : proposed;
     if (!previous) createdIds.push(item.id);
     const unchanged =
       previous && equalJsonData({ ...previous, status: item.status }, item);

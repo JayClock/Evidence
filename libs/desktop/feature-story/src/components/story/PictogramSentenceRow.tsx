@@ -1,7 +1,8 @@
 import { ArrowRight, ChevronRight } from 'lucide-react';
 import type { Ref } from 'react';
 import type { StoryScene } from '@evidence/model-core';
-import { Badge, CATEGORY_TOKENS, cn } from '@evidence/desktop-ui-kit';
+import { Badge, cn } from '@evidence/desktop-ui-kit';
+import { SemanticTermChip, type RenameSemanticTerm } from './SemanticTermChip';
 
 export function PictogramSentenceRow({
   scene,
@@ -10,6 +11,7 @@ export function PictogramSentenceRow({
   needsDecision,
   buttonRef,
   onToggle,
+  onRename,
 }: {
   scene: StoryScene;
   open: boolean;
@@ -17,23 +19,9 @@ export function PictogramSentenceRow({
   needsDecision?: boolean;
   buttonRef?: Ref<HTMLButtonElement>;
   onToggle: () => void;
+  onRename?: RenameSemanticTerm;
 }) {
-  const { activity, narrative, stepIndex, timing } = scene;
-  const { actor, recipient, verb, workObject } = activity;
-  const objectColor =
-    workObject.entityKind === 'evidence' ? 'role' : 'evidence';
-  const terms = (label: string, color: 'role' | 'participant' | 'evidence') => (
-    <span
-      className="rounded border px-1.5 py-0.5 font-medium wrap-anywhere"
-      style={{
-        backgroundColor: CATEGORY_TOKENS[color].businessFill,
-        color: CATEGORY_TOKENS[color].text,
-        borderColor: CATEGORY_TOKENS[color].borderMuted,
-      }}
-    >
-      {label}
-    </span>
-  );
+  const { narrative, stepIndex, timing } = scene;
   return (
     <div className="relative flex flex-wrap items-center gap-1.5 rounded-[9px] px-2.5 py-2 text-xs hover:bg-muted/50">
       <button
@@ -54,23 +42,7 @@ export function PictogramSentenceRow({
       >
         {stepIndex}
       </span>
-      <div
-        className="flex min-w-0 flex-1 flex-wrap items-center gap-1"
-        aria-hidden="true"
-      >
-        {terms(actor.roleLabel, 'role')}
-        <span className="inline-flex items-center gap-1 text-muted-foreground">
-          <span>{verb}</span>
-          <ArrowRight className="size-3.5" />
-        </span>
-        {terms(`《${workObject.entityLabel}》`, objectColor)}
-        {recipient && (
-          <>
-            <ArrowRight className="size-3.5 text-muted-foreground" />
-            {terms(recipient.roleLabel, 'role')}
-          </>
-        )}
-      </div>
+      <PictogramTerms scene={scene} onRename={onRename} />
       {timing.rawIso && (
         <time
           className="text-muted-foreground tabular-nums"
@@ -101,5 +73,62 @@ export function PictogramSentenceRow({
         className={cn('size-3.5 text-muted-foreground', open && 'rotate-90')}
       />
     </div>
+  );
+}
+
+export function PictogramTerms({
+  scene,
+  onRename,
+}: {
+  scene: StoryScene;
+  onRename?: RenameSemanticTerm;
+}) {
+  const { actor, recipient, verb, workObject } = scene.activity;
+  const arrow = (
+    <ArrowRight
+      aria-hidden="true"
+      className="size-3.5 shrink-0 text-muted-foreground"
+    />
+  );
+  return (
+    <span className="flex min-w-0 flex-1 flex-wrap items-center gap-1">
+      <SemanticTermChip
+        label={actor.roleLabel}
+        tone="role"
+        target={
+          actor.roleId ? { kind: 'entity', entityId: actor.roleId } : undefined
+        }
+        onRename={onRename}
+      />
+      <SemanticTermChip
+        label={verb}
+        tone="context"
+        target={
+          scene.storyId
+            ? { kind: 'activity', storyId: scene.storyId, stepId: scene.stepId }
+            : undefined
+        }
+        onRename={onRename}
+      />
+      {arrow}
+      <SemanticTermChip
+        label={workObject.entityLabel}
+        caption={`《${workObject.entityLabel}》`}
+        tone={workObject.entityKind === 'evidence' ? 'role' : 'evidence'}
+        target={{ kind: 'entity', entityId: workObject.entityId }}
+        onRename={onRename}
+      />
+      {recipient && (
+        <>
+          {arrow}
+          <SemanticTermChip
+            label={recipient.roleLabel}
+            tone="role"
+            target={{ kind: 'entity', entityId: recipient.roleId }}
+            onRename={onRename}
+          />
+        </>
+      )}
+    </span>
   );
 }

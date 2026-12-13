@@ -262,7 +262,11 @@ export function createModelSession(options: ModelSessionOptions): ModelSession {
       createdIds,
       createdEntities,
     };
-    if (operator === 'resolve_assumptions' || operator === 'review_dispute')
+    if (
+      operator === 'resolve_assumptions' ||
+      operator === 'review_dispute' ||
+      operator === 'rename_ubiquitous_term'
+    )
       writeCheckpoint(
         next,
         [freeze(transaction, true)],
