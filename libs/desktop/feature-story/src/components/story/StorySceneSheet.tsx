@@ -180,13 +180,12 @@ export const StorySceneSheet = ({
   const hasSystemFields = systemFields.length > 0;
   const slots = scene.gapSlots ?? [];
   const acceptance =
-    engineering && !compact && scene.acceptanceStatus
+    engineering && scene.acceptanceStatus
       ? ACCEPTANCE_STATUS_LABELS[scene.acceptanceStatus]
       : undefined;
-  const modelingSlots =
-    engineering && !compact
-      ? slots.filter(({ category }) => category === 'modeling')
-      : [];
+  const modelingSlots = engineering
+    ? slots.filter(({ category }) => category === 'modeling')
+    : [];
   const exampleSlots = slots.filter(({ category }) => category === 'example');
   const reviewField =
     onComment &&
@@ -390,51 +389,50 @@ export const StorySceneSheet = ({
               ))}
             </ul>
           )}
-          {!compact &&
-            (modelingSlots.length > 0 || exampleSlots.length > 0) && (
-              <div className="flex flex-col gap-2 p-3">
-                {modelingSlots.length > 0 && (
-                  <div
-                    role="group"
-                    aria-label="模型规范缺口"
-                    className="flex flex-col gap-2"
-                  >
-                    {modelingSlots.map((slot) => (
-                      <Button
-                        key={slot.slotId}
-                        type="button"
-                        variant="outline"
-                        className="h-auto justify-start border-dashed text-start whitespace-normal"
-                        disabled={!onGapSlot}
-                        onClick={() => onGapSlot?.(slot)}
-                      >
-                        {slot.label} · 澄清
-                      </Button>
-                    ))}
-                  </div>
-                )}
-                {exampleSlots.length > 0 && (
-                  <div
-                    role="group"
-                    aria-label="演练数据缺口"
-                    className="flex flex-col gap-2"
-                  >
-                    {exampleSlots.map((slot) => (
-                      <Button
-                        key={slot.slotId}
-                        type="button"
-                        variant="ghost"
-                        className="h-auto justify-start text-start whitespace-normal"
-                        disabled={!onGapSlot}
-                        onClick={() => onGapSlot?.(slot)}
-                      >
-                        {slot.label} · 拟定示例
-                      </Button>
-                    ))}
-                  </div>
-                )}
-              </div>
-            )}
+          {(modelingSlots.length > 0 || exampleSlots.length > 0) && (
+            <div className="flex flex-col gap-2 p-3">
+              {modelingSlots.length > 0 && (
+                <div
+                  role="group"
+                  aria-label="模型规范缺口"
+                  className="flex flex-col gap-2"
+                >
+                  {modelingSlots.map((slot) => (
+                    <Button
+                      key={slot.slotId}
+                      type="button"
+                      variant="outline"
+                      className="h-auto justify-start border-dashed text-start whitespace-normal"
+                      disabled={!onGapSlot}
+                      onClick={() => onGapSlot?.(slot)}
+                    >
+                      {slot.label} · 澄清
+                    </Button>
+                  ))}
+                </div>
+              )}
+              {exampleSlots.length > 0 && (
+                <div
+                  role="group"
+                  aria-label="演练数据缺口"
+                  className="flex flex-col gap-2"
+                >
+                  {exampleSlots.map((slot) => (
+                    <Button
+                      key={slot.slotId}
+                      type="button"
+                      variant="ghost"
+                      className="h-auto justify-start text-start whitespace-normal"
+                      disabled={!onGapSlot}
+                      onClick={() => onGapSlot?.(slot)}
+                    >
+                      {slot.label} · 拟定示例
+                    </Button>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
         </article>
       </Card>
       {actions}

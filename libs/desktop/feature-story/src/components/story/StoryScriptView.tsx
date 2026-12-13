@@ -10,6 +10,7 @@ import {
 import {
   storyProjectionStepKey,
   type BusinessStoryProjection,
+  type FlowGapSlot,
   type StoryProjectionDiff,
   type StoryScene,
 } from '@evidence/model-core';
@@ -25,8 +26,6 @@ export function StoryScriptView({
   activeStep,
   jumpStep,
   onActiveStep,
-  onPlayStep,
-  onWhatIf,
   onComment,
   diff,
   onResolveAssumption,
@@ -39,13 +38,15 @@ export function StoryScriptView({
   onRename,
   onDispute,
   renderDisputes,
+  renderWhatIf,
+  onGapSlot,
+  systemFields,
+  onSystemFieldsChange,
 }: {
   projection: BusinessStoryProjection;
   activeStep?: number;
   jumpStep?: number;
   onActiveStep?: (sequence: number) => void;
-  onPlayStep: (sequence: number) => void;
-  onWhatIf: (sequence: number) => void;
   onComment?: (
     scene: StoryScene,
     fieldName?: string,
@@ -61,6 +62,10 @@ export function StoryScriptView({
   onRename?: RenameSemanticTerm;
   onDispute?: (scene: StoryScene, fieldName: string) => void;
   renderDisputes?: (scene: StoryScene) => ReactNode;
+  renderWhatIf?: (scene: StoryScene) => ReactNode;
+  onGapSlot?: (slot: FlowGapSlot) => void;
+  systemFields?: { sceneKey: string; open: boolean };
+  onSystemFieldsChange: (state: { sceneKey: string; open: boolean }) => void;
   routeForScene?: (scene: StoryScene) => StepRouteXRay | undefined;
 }) {
   const contentId = useId();
@@ -97,8 +102,14 @@ export function StoryScriptView({
       : currentStep;
   useEffect(() => {
     setCollapsed(undefined);
-    if (activeStep !== undefined)
-      activeSummary.current?.scrollIntoView?.({ block: 'nearest' });
+    if (activeStep !== undefined && jumpStep === undefined)
+      activeSummary.current?.scrollIntoView?.({
+        block: 'nearest',
+        behavior: window.matchMedia?.('(prefers-reduced-motion: reduce)')
+          .matches
+          ? 'instant'
+          : 'smooth',
+      });
   }, [activeStep, jumpStep]);
   const cards = (target?: StoryScene) =>
     assumptionsByScene
@@ -118,6 +129,8 @@ export function StoryScriptView({
       {cards()}
       {scenes.map((scene, index) => {
         const key = storyProjectionStepKey(scene);
+        const sceneKey = JSON.stringify([projection.flowId, key]);
+        const frontier = projection.prefixProgress.frontierStepSequence;
         const act = actByStep.get(scene.stepIndex);
         const previousAct = actByStep.get(scenes[index - 1]?.stepIndex);
         const zoom = scene.zoomableContextRef;
@@ -143,7 +156,9 @@ export function StoryScriptView({
             <section
               data-story-step={scene.stepIndex}
               tabIndex={-1}
-              aria-current={activeStep === scene.stepIndex ? 'step' : undefined}
+              aria-current={
+                currentStep === scene.stepIndex ? 'step' : undefined
+              }
               className="scroll-mt-3 rounded-[10px] border border-border bg-surface aria-[current=step]:border-primary/40"
             >
               <PictogramSentenceRow
@@ -158,7 +173,7 @@ export function StoryScriptView({
                 }
                 onToggle={() => {
                   setCollapsed(open ? scene.stepIndex : undefined);
-                  if (currentStep !== scene.stepIndex)
+                  if (!open && activeStep !== scene.stepIndex)
                     onActiveStep?.(scene.stepIndex);
                 }}
               />
@@ -172,6 +187,15 @@ export function StoryScriptView({
               <div id={id} hidden={!open} className="space-y-2 px-2.5 pb-2.5">
                 {open && (
                   <>
+                    {engineering &&
+                      frontier !== undefined &&
+                      scene.acceptanceStatus === 'waiting_upstream' &&
+                      !scene.gapSlots?.length && (
+                        <p className="text-muted-foreground">
+                          本步已就绪，等待前序第 {frontier}{' '}
+                          步补齐后即可一并交付。
+                        </p>
+                      )}
                     <StorySceneSheet
                       scene={scene}
                       compact
@@ -179,38 +203,30 @@ export function StoryScriptView({
                       diff={diff?.modifiedSteps.get(key)}
                       added={diff?.addedStepKeys.has(key)}
                       onComment={onComment}
+                      onGapSlot={onGapSlot}
+                      systemFieldsExpanded={
+                        systemFields?.sceneKey === sceneKey
+                          ? systemFields.open
+                          : engineering || !!diff?.modifiedSteps.get(key)
+                      }
+                      onSystemFieldsExpandedChange={(open) =>
+                        onSystemFieldsChange({ sceneKey, open })
+                      }
                       onDispute={
                         onDispute &&
                         ((fieldName) => onDispute(scene, fieldName))
                       }
                       actions={
-                        <div className="flex flex-wrap gap-1">
-                          {onComment && (
-                            <Button
-                              size="xs"
-                              variant="ghost"
-                              onClick={() => onComment(scene)}
-                            >
-                              添加修改意见
-                            </Button>
-                          )}
-                          {engineering && (
-                            <Button
-                              size="xs"
-                              variant="ghost"
-                              onClick={() => onWhatIf(scene.stepIndex)}
-                            >
-                              如果这里出异常？
-                            </Button>
-                          )}
+                        onComment && (
                           <Button
                             size="xs"
                             variant="ghost"
-                            onClick={() => onPlayStep(scene.stepIndex)}
+                            className="self-start"
+                            onClick={() => onComment(scene)}
                           >
-                            单步详情
+                            添加修改意见
                           </Button>
-                        </div>
+                        )
                       }
                     />
                     {zoom && onZoomDomain && (
@@ -225,6 +241,7 @@ export function StoryScriptView({
                     )}
                     {cards(scene)}
                     {renderDisputes?.(scene)}
+                    {renderWhatIf?.(scene)}
                   </>
                 )}
               </div>
