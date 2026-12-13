@@ -55,14 +55,41 @@ export type AggregateResult =
       field?: string;
     };
 
-// Each command works on a detached root. No write is visible until every
-// affected invariant has accepted the candidate tree.
 export function createAggregateRuntime(
   model: DomainModelDocument,
-  generateId = (key: string, n: number) => `${key}-${n}`,
+  generateId?: (key: string, n: number) => string,
 ) {
-  const nodes = aggregateTree(model);
+  return prepareAggregateRuntime(model)(generateId);
+}
+
+/** Share the model indexes between sessions with independent roots and IDs. */
+export function prepareAggregateRuntime(model: DomainModelDocument) {
+  const index = indexAggregateModel(model);
+  return (generateId = (key: string, n: number) => `${key}-${n}`) =>
+    bindAggregateRuntime(index, generateId);
+}
+
+function indexAggregateModel(model: DomainModelDocument) {
   const graph = createDomainGraph(model);
+  const nodes = aggregateTree(model, undefined, graph.domainHierarchyOf);
+  const childrenByParent = Map.groupBy(
+    nodes.values(),
+    ({ parentRef }) => parentRef,
+  );
+  const beforeWrite = new Map<string, RuleAST[]>();
+  const onWrite = new Map<string, RuleAST[]>();
+  const invariantRoots = new Set<string>();
+  for (const rule of model.rules) {
+    const trigger = rule.trigger;
+    if (trigger?.event !== 'before_write' && trigger?.event !== 'on_write')
+      continue;
+    const index = trigger.event === 'before_write' ? beforeWrite : onWrite;
+    const rules = index.get(trigger.subjectRef) ?? [];
+    rules.push(rule);
+    index.set(trigger.subjectRef, rules);
+    const root = nodes.get(trigger.subjectRef)?.rootRef;
+    if (root && trigger.event === 'on_write') invariantRoots.add(root);
+  }
   const singleton = new Set(
     [...nodes.values()].flatMap(({ entity, parentRef }) =>
       parentRef && childShape(graph, parentRef, entity.id) === 'singleton'
@@ -70,6 +97,46 @@ export function createAggregateRuntime(
         : [],
     ),
   );
+  return {
+    graph,
+    nodes,
+    childrenByParent,
+    beforeWrite,
+    onWrite,
+    invariantRoots,
+    singleton,
+  };
+}
+
+function findInstance(
+  instance: Instance | undefined,
+  path: readonly string[],
+  address: readonly string[],
+  positions?: number[],
+) {
+  for (let i = 1; instance && i < address.length; i++) {
+    const index = instance.children.findIndex(
+      (child) => child.id === address[i] && child.entityRef === path[i],
+    );
+    if (index < 0) return undefined;
+    positions?.push(index);
+    instance = instance.children[index];
+  }
+  return instance;
+}
+
+function bindAggregateRuntime(
+  {
+    graph,
+    nodes,
+    childrenByParent,
+    beforeWrite,
+    onWrite,
+    invariantRoots,
+    singleton,
+  }: ReturnType<typeof indexAggregateModel>,
+  generateId: (key: string, n: number) => string,
+) {
   const store = new Map<string, Aggregate>();
   let serial = 0;
   const keyOf = (ref: string, id: string) => JSON.stringify([ref, id]);
@@ -89,22 +156,26 @@ export function createAggregateRuntime(
     function visit(instance: Instance) {
       const value: Values = { ...instance.values };
       all.set(instance, value);
-      for (const child of nodes.values())
-        if (child.parentRef === instance.entityRef) {
-          const name = aggregateCollectionName(child.entity.key);
-          value[name] = instance.children
-            .filter((item) => item.entityRef === child.entity.id)
-            .map((child) => {
-              parents.set(child, instance);
-              return visit(child);
-            });
-        }
+      const definitions = childrenByParent.get(instance.entityRef);
+      if (definitions) {
+        const childrenByType = Map.groupBy(
+          instance.children,
+          ({ entityRef }) => entityRef,
+        );
+        for (const { entity } of definitions)
+          value[aggregateCollectionName(entity.key)] = (
+            childrenByType.get(entity.id) ?? []
+          ).map((child) => {
+            parents.set(child, instance);
+            return visit(child);
+          });
+      }
       return value;
     }
     visit(root);
     return { all, parents };
   }
-  function execute(command: AggregateCommand): AggregateResult {
+  function apply(command: AggregateCommand, commit: boolean): AggregateResult {
     const { operation, entityRef, address, actingRoleRef, actor, ifMatch } =
       command;
     const node = nodes.get(entityRef);
@@ -131,32 +202,25 @@ export function createAggregateRuntime(
       current.owner !== actor
     )
       return forbidden();
-    const tree = current && structuredClone(current.root);
-    let target = tree;
-    let parent: Instance | undefined;
-    for (let i = 1; i < address.length; i++) {
-      parent = target;
-      target = parent?.children.find(
-        (child) => child.id === address[i] && child.entityRef === node.path[i],
-      );
-      if (!target) return missing();
-    }
-    if (reading && target && current)
+    const positions: number[] = [];
+    const stored = findInstance(current?.root, node.path, address, positions);
+    if (address.length && !stored) return missing();
+    if (reading && stored && current)
       return {
         ok: true,
         status: 200,
-        id: target.id,
-        values: target.values,
+        id: stored.id,
+        values: structuredClone(stored.values),
         version: current.version,
         etag: current.etag,
       };
     if (current && ifMatch !== current.etag)
       return fail(412, 'request.preconditionFailed');
-    const id = create ? generateId(node.entity.key, serial + 1) : target!.id;
+    const id = create ? generateId(node.entity.key, serial + 1) : stored!.id;
     if (
       create &&
       (node.parentRef
-        ? target?.children.some(
+        ? stored?.children.some(
             (item) =>
               item.entityRef === entityRef &&
               (singleton.has(entityRef) || item.id === id),
@@ -164,7 +228,7 @@ export function createAggregateRuntime(
         : store.has(keyOf(entityRef, id)))
     )
       return fail(409, 'state.conflict');
-    const previous = create ? null : target!.values;
+    const previous = create ? null : stored!.values;
     const input = structuredClone(command.values ?? {});
     const fields = new Map(
       (node.entity.attributes ?? []).map((attr) => [
@@ -226,6 +290,16 @@ export function createAggregateRuntime(
         return false;
       }
     };
+    // Copy the path to the write. The store only sees a new root once all rules pass.
+    const tree = current && { ...current.root };
+    let target = tree;
+    let parent: Instance | undefined;
+    for (const position of positions) {
+      parent = target!;
+      parent.children = parent.children.slice();
+      target = { ...parent.children[position]! };
+      parent.children[position] = target;
+    }
     const candidate: Instance = {
       id,
       entityRef,
@@ -234,40 +308,37 @@ export function createAggregateRuntime(
     };
     if (create) {
       parent = target;
-      parent?.children.push(candidate);
+      if (parent) parent.children = [...parent.children, candidate];
     }
     const root = tree ?? candidate;
-    const before = snapshot(root);
-    for (const rule of model.rules)
-      if (
-        rule.trigger?.event === 'before_write' &&
-        rule.trigger.subjectRef === entityRef &&
-        !applies(rule, create ? candidate : target!, before)
-      )
-        return fail(409, 'guard.rejected', rule.id);
+    const guards = beforeWrite.get(entityRef);
+    if (guards) {
+      const before = snapshot(root);
+      for (const rule of guards)
+        if (!applies(rule, create ? candidate : target!, before))
+          return fail(409, 'guard.rejected', rule.id);
+    }
     if (operation === 'delete') {
       if (parent)
         parent.children = parent.children.filter((child) => child !== target);
     } else if (!create) target!.values = values;
     const removeRoot = operation === 'delete' && !parent;
-    if (!removeRoot) {
+    if (!removeRoot && invariantRoots.has(node.rootRef)) {
       const all = snapshot(root);
       for (const subject of all.all.keys())
-        for (const rule of model.rules)
-          if (
-            rule.trigger?.event === 'on_write' &&
-            rule.trigger.subjectRef === subject.entityRef &&
-            !applies(rule, subject, all)
-          )
+        for (const rule of onWrite.get(subject.entityRef) ?? [])
+          if (!applies(rule, subject, all))
             return fail(422, 'invariant.violated', rule.id);
     }
     const version = (current?.version ?? 0) + 1;
     const etag = tag(root, version);
-    const key = keyOf(node.rootRef, root.id);
-    if (removeRoot) store.delete(key);
-    else
-      store.set(key, { root, owner: current?.owner ?? actor, version, etag });
-    if (create) serial++;
+    if (commit) {
+      const key = keyOf(node.rootRef, root.id);
+      if (removeRoot) store.delete(key);
+      else
+        store.set(key, { root, owner: current?.owner ?? actor, version, etag });
+      if (create) serial++;
+    }
     return {
       ok: true,
       status: create ? 201 : removeRoot || operation === 'delete' ? 204 : 200,
@@ -288,11 +359,11 @@ export function createAggregateRuntime(
       return [...store.values()].flatMap(({ root }) =>
         root.entityRef === entityRef ? [copy(root)] : [],
       );
-    let parent = store.get(keyOf(node.rootRef, address[0]!))?.root;
-    for (let i = 1; i < address.length; i++)
-      parent = parent?.children.find(
-        (child) => child.entityRef === node.path[i] && child.id === address[i],
-      );
+    const parent = findInstance(
+      store.get(keyOf(node.rootRef, address[0]!))?.root,
+      node.path,
+      address,
+    );
     return parent?.children
       .filter((child) => child.entityRef === entityRef)
       .map(copy);
@@ -316,5 +387,15 @@ export function createAggregateRuntime(
     }
     return address;
   }
-  return { execute, list, resolveAddress };
+  return {
+    execute: (command: AggregateCommand) => apply(command, true),
+    preview: (command: AggregateCommand) => apply(command, false),
+    hasWriteRules(entityRef: string, event: 'before_write' | 'on_write') {
+      return event === 'before_write'
+        ? beforeWrite.has(entityRef)
+        : invariantRoots.has(nodes.get(entityRef)?.rootRef ?? '');
+    },
+    list,
+    resolveAddress,
+  };
 }

@@ -183,9 +183,13 @@ export function createWhatIfScenario(
           attr.name !== 'id' &&
           fieldFor(attr, graph, entityId).reason === 'caller',
       );
+  const model = graph.document;
+  const addresses = buildRouteAddresses(model, graph);
   const baseRuntime = createInteractiveScenarioSession(
-    graph.document,
+    model,
     currentClock,
+    graph,
+    addresses,
   );
   const emitted = new Map<string, string>();
   const instanceOf = (ref: string) => emitted.get(ref) ?? ref;
@@ -198,10 +202,7 @@ export function createWhatIfScenario(
     });
     emitted.set(fixture.ref, fact.instanceId);
   }
-  const { commands } = indexStoryRoutes(
-    graph.document,
-    buildRouteAddresses(graph.document, graph),
-  );
+  const { commands } = indexStoryRoutes(model, addresses);
   const preceding = new Map(
     trace.steps.map((step) => [stepRef(step), step.entityId]),
   );
@@ -233,6 +234,7 @@ export function createWhatIfScenario(
   }
   // Complete explicitly proposed field trials with declared caller inputs from a
   // matching story receipt. Never import future receipts into the causal snapshot.
+  const currentIndex = trace.steps.indexOf(current);
   const fieldTrial = (
     entityRef: string,
     name: string,
@@ -240,9 +242,9 @@ export function createWhatIfScenario(
   ): WhatIfHypothesis => {
     if (entityRef === current.entityId) return { values: { [name]: value } };
     const sample = trace.steps.find(
-      (step) =>
+      (step, index) =>
         step.entityId === entityRef &&
-        trace.steps.indexOf(step) > trace.steps.indexOf(current) &&
+        index > currentIndex &&
         ancestors(step).steps.some(
           (prior) => stepRef(prior) === stepRef(current),
         ),
@@ -419,8 +421,8 @@ export function createWhatIfScenario(
   return {
     pair,
     fieldTrial,
-    upstream: [...upstream],
-    upstreamFixtures,
+    upstream: structuredClone([...upstream]),
+    upstreamFixtures: structuredClone(upstreamFixtures),
     inputAttributes,
     downstreamInputs,
     expectedItems,

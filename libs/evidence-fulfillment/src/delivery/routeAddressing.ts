@@ -1,5 +1,4 @@
 import {
-  domainHierarchy,
   isChannelEvidence,
   type ChannelSubjectInput,
   type DomainModelDocument,
@@ -100,22 +99,23 @@ export const childShape = (
   parent: string,
   child: string,
 ): 'singleton' | 'collection' => {
-  const maxima = graph.relationships().flatMap((edge) => {
-    if (edge.kind !== 'references') return [];
-    if (edge.sourceRef === child && edge.targetRef === parent)
-      return edge.sourceCardinality === undefined
-        ? []
-        : [edge.sourceCardinality.max];
-    if (edge.targetRef === child && edge.sourceRef === parent)
-      return edge.targetCardinality === undefined
-        ? []
-        : [edge.targetCardinality.max];
-    return [];
-  });
-  // Unknown or contradictory quantities must never imply uniqueness.
-  return maxima.length > 0 && maxima.every((max) => max === 1)
-    ? 'singleton'
-    : 'collection';
+  let singleton = false;
+  for (const edge of [
+    ...graph.outgoing(child),
+    ...(parent === child ? [] : graph.incoming(child)),
+  ]) {
+    if (edge.kind !== 'references') continue;
+    const cardinality =
+      edge.sourceRef === child && edge.targetRef === parent
+        ? edge.sourceCardinality
+        : edge.sourceRef === parent && edge.targetRef === child
+          ? edge.targetCardinality
+          : undefined;
+    if (!cardinality) continue;
+    if (cardinality.max !== 1) return 'collection';
+    singleton = true;
+  }
+  return singleton ? 'singleton' : 'collection';
 };
 
 /** Business addresses are independent of the Context that deploys them. */
@@ -163,7 +163,7 @@ export const buildRouteAddresses = (
     .sort((a, b) => a.key.localeCompare(b.key));
   const hierarchies = contexts
     .filter(({ kind }) => kind === 'domain')
-    .map((context) => ({ context, ...domainHierarchy(document, context) }));
+    .map((context) => ({ context, ...graph.domainHierarchyOf(context) }));
   const domainContextRefs = new Set(
     hierarchies.map(({ context }) => context.id),
   );

@@ -1,6 +1,7 @@
 export { rehearseAggregate } from './scenario/aggregateScenario.js';
 export {
   createAggregateRuntime,
+  prepareAggregateRuntime,
   type AggregateCommand,
   type AggregateResult,
 } from './runtime/aggregateRuntime.js';
@@ -30,7 +31,10 @@ export {
   type DeliveryField,
 } from './delivery/fieldOrigin.js';
 export * from './delivery/capabilities.js';
-export { createFulfillmentRuntime } from './runtime/fulfillmentRuntime.js';
+export {
+  createFulfillmentRuntime,
+  prepareFulfillmentRuntime,
+} from './runtime/fulfillmentRuntime.js';
 export type * from './runtime/types.js';
 export {
   parseResponsePath,

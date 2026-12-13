@@ -1,5 +1,6 @@
 import {
   type RuleExecutionOutcome,
+  type FulfillmentPair,
   createDomainGraph,
   deriveValues,
   executeRule,
@@ -7,7 +8,6 @@ import {
 } from '@evidence/model-core';
 import { validateTypedValue } from '@evidence/cel';
 import {
-  domainHierarchy,
   isAttributeSourceReference,
   isChannelEvidence,
   isDomainParticipant,
@@ -45,14 +45,29 @@ export function createFulfillmentRuntime(
   document: DomainModelDocument,
   ports: RuntimePorts,
 ): FulfillmentRuntime {
-  const graph = createDomainGraph(document);
+  return prepareFulfillmentRuntime(document)(ports);
+}
+
+/** Builds model indexes once for sessions with independent ports and facts. */
+export function prepareFulfillmentRuntime(
+  document: DomainModelDocument,
+  graph = createDomainGraph(document),
+  addresses: readonly RouteAddress[] = buildRouteAddresses(document, graph),
+) {
   const entities = new Map(
     document.entities.map((entity) => [entity.id, entity]),
   );
-  const routes = buildRouteAddresses(document, graph).filter(
-    (route) => route.method === 'POST',
-  );
+  const routes = addresses.filter((route) => route.method === 'POST');
   const routesById = new Map(routes.map((route) => [route.id, route]));
+  const routesByEntity = Map.groupBy(routes, (route) => route.entityRef);
+  const rulesBySubject = Map.groupBy(
+    graph.rules().filter((rule) => rule.trigger),
+    (rule) => rule.trigger!.subjectRef,
+  );
+  const receiptsByEntity = Map.groupBy(
+    graph.fulfillmentConfirmations(),
+    ({ entity }) => entity.id,
+  );
   const channelSignings = new Map(
     routes.flatMap((route) => {
       const basisRef = signingEvidenceRef(route);
@@ -69,11 +84,68 @@ export function createFulfillmentRuntime(
           ];
     }),
   );
-  const pairs = graph.fulfillmentPairs();
+  const ownersByEntity = new Map<string, FulfillmentPair[]>();
+  for (const pair of graph.fulfillmentPairs()) {
+    const owners = new Set(pair.confirmations.map(({ id }) => id));
+    for (const role of pair.confirmationRoles)
+      for (const edge of graph.incoming(role.id))
+        if (edge.kind === 'plays_role') owners.add(edge.sourceRef);
+    for (const ref of owners) {
+      const pairs = ownersByEntity.get(ref) ?? [];
+      pairs.push(pair);
+      ownersByEntity.set(ref, pairs);
+    }
+  }
+  const deadlineRules = Map.groupBy(
+    graph
+      .rules()
+      .filter(
+        (rule) =>
+          rule.kind === 'breach' && rule.trigger?.event === 'on_deadline',
+      ),
+    (rule) => rule.trigger!.subjectRef,
+  );
+  const affordancesByOwner = new Map<
+    string,
+    { route: RouteAddress; entity: EvidenceEntityAST }[]
+  >();
+  for (const route of routes) {
+    const entity = graph.getEntity(route.entityRef);
+    if (entity?.category !== 'evidence') continue;
+    const owners = new Set(
+      route.breachBranch
+        ? [route.breachBranch.breachedRequestRef]
+        : route.channelBasisRef !== undefined
+          ? [route.channelBasisRef]
+          : [
+              ...graph
+                .outgoing(entity.id)
+                .filter(
+                  (edge) =>
+                    edge.kind === 'references' &&
+                    (edge.flowKind ?? 'primary') === 'primary',
+                )
+                .map(({ targetRef }) => targetRef),
+              ...(ownersByEntity.get(entity.id) ?? []).map(
+                ({ request }) => request.id,
+              ),
+            ],
+    );
+    for (const owner of owners) {
+      if (
+        route.purpose === 'sign' &&
+        channelSignings.get(route.id)?.basisRef !== owner
+      )
+        continue;
+      const matches = affordancesByOwner.get(owner) ?? [];
+      matches.push({ route, entity });
+      affordancesByOwner.set(owner, matches);
+    }
+  }
   const domainParents = new Map<string, ReadonlySet<string>>();
   for (const context of document.entities)
     if (context.category === 'context' && context.kind === 'domain')
-      for (const [child, parents] of domainHierarchy(document, context).parents)
+      for (const [child, parents] of graph.domainHierarchyOf(context).parents)
         domainParents.set(child, parents);
   const fields = (entityRef: string, route?: RouteAddress) => [
     ...graph
@@ -125,24 +197,37 @@ export function createFulfillmentRuntime(
     }
     return absent;
   }
-  const ownerPairs = (ref: string) =>
-    pairs.filter(
-      (pair) =>
-        pair.confirmations.some((entity) => entity.id === ref) ||
-        pair.confirmationRoles.some((role) =>
-          graph.playedEvidenceRolesOf(ref).some((e) => e.id === role.id),
-        ),
-    );
 
   function session(
+    ports: RuntimePorts,
     instances: Map<string, FactInstance>,
     history: DispatchRecord[],
     observed: Map<string, RuleExecutionOutcome>,
     advanced?: string,
   ): FulfillmentRuntime {
-    let emittedCount = [...instances.values()].filter(
-      (fact) => fact.emittedAt !== undefined,
-    ).length;
+    const positions = new Map<string, number>();
+    const byEntity = new Map<string, string[]>();
+    const children = new Map<string, string[]>();
+    const openRequests = new Set<string>();
+    let emittedCount = 0;
+    function index(fact: FactInstance) {
+      const id = fact.instanceId;
+      positions.set(id, positions.size);
+      const sameType = byEntity.get(fact.entityRef) ?? [];
+      sameType.push(id);
+      byEntity.set(fact.entityRef, sameType);
+      for (const parent of fact.parentRefs) {
+        const siblings = children.get(parent) ?? [];
+        siblings.push(id);
+        children.set(parent, siblings);
+      }
+      if (fact.requestState === 'open' && deadlineRules.has(fact.entityRef))
+        openRequests.add(id);
+      if (fact.emittedAt !== undefined) emittedCount++;
+    }
+    for (const fact of instances.values()) index(fact);
+    const inFactOrder = (ids: Iterable<string>) =>
+      [...ids].sort((a, b) => positions.get(a)! - positions.get(b)!);
     function lineage(
       ids: readonly string[],
       nearestFirst = false,
@@ -151,9 +236,10 @@ export function createFulfillmentRuntime(
       for (const id of seen)
         for (const parent of instances.get(id)?.parentRefs ?? [])
           seen.add(parent);
-      if (nearestFirst)
-        return [...seen].flatMap((id) => instances.get(id) ?? []);
-      return [...instances.values()].filter((f) => seen.has(f.instanceId));
+      const known = [...seen].filter((id) => instances.has(id));
+      return (nearestFirst ? known : inFactOrder(known)).map(
+        (id) => instances.get(id)!,
+      );
     }
     // Stop at the nearest owner of this type on each path, including across renewals.
     function nearestOfType(ids: readonly string[], entityRef: string) {
@@ -167,12 +253,19 @@ export function createFulfillmentRuntime(
       }
       return found;
     }
+    function* descendantIds(ownerId: string, shadowType?: string) {
+      // Another occurrence of the owner's type shadows this owner on that path.
+      const reached = new Set(children.get(ownerId));
+      for (const id of reached) {
+        yield id;
+        if (instances.get(id)!.entityRef !== shadowType)
+          for (const child of children.get(id) ?? []) reached.add(child);
+      }
+    }
     function alreadyEmitted(entityRef: string, owner: FactInstance) {
-      return [...instances.values()].some(
-        (fact) =>
-          fact.entityRef === entityRef &&
-          nearestOfType(fact.parentRefs, owner.entityRef).includes(owner),
-      );
+      for (const id of descendantIds(owner.instanceId, owner.entityRef))
+        if (instances.get(id)!.entityRef === entityRef) return true;
+      return false;
     }
     function requestInputs(
       request: FactInstance,
@@ -185,13 +278,10 @@ export function createFulfillmentRuntime(
           (f) => [f.instanceId, f],
         ),
       );
-      for (const f of instances.values())
-        if (
-          nearestOfType(f.parentRefs, request.entityRef).some(
-            (p) => p.instanceId === request.instanceId,
-          )
-        )
-          family.set(f.instanceId, f);
+      for (const id of inFactOrder(
+        descendantIds(request.instanceId, request.entityRef),
+      ))
+        family.set(id, instances.get(id)!);
       if (candidate) family.set(candidate.instanceId, candidate);
       const facts = [...family.values()].filter(
         (f) =>
@@ -210,15 +300,17 @@ export function createFulfillmentRuntime(
       request: FactInstance,
       rules: readonly RuleAST[],
       asOf: string,
-      outcomes: RuleExecutionOutcome[],
+      outcomes?: RuleExecutionOutcome[],
       candidate?: EvidenceFactInstance,
     ): RequestTransition[] {
       const hits = rules.filter((rule) => {
         const outcome = executeRule(graph, rule, () =>
           requestInputs(request, rule, asOf, candidate),
         );
-        outcomes.push(outcome);
-        observed.set(JSON.stringify([request.instanceId, rule.id]), outcome);
+        if (outcomes) {
+          outcomes.push(outcome);
+          observed.set(JSON.stringify([request.instanceId, rule.id]), outcome);
+        }
         return outcome.value === true;
       });
       const deciding = hits.find((rule) => rule.kind === 'breach') ?? hits[0];
@@ -232,10 +324,27 @@ export function createFulfillmentRuntime(
           ]
         : [];
     }
+    function deadlines(
+      request: FactInstance,
+      asOf: string,
+      outcomes?: RuleExecutionOutcome[],
+    ) {
+      const rules = deadlineRules.get(request.entityRef);
+      if (!rules) return [];
+      const field = timeAttributeOf(
+        graph.getEntity(request.entityRef)!,
+        'deadline',
+      );
+      const due = field && request.values[field.name];
+      if (!isTimestampText(due) || Date.parse(asOf) <= Date.parse(due))
+        return [];
+      return decisions(request, rules, asOf, outcomes);
+    }
     function transition(changes: RequestTransition[]) {
       for (const change of changes) {
         const request = instances.get(change.requestInstanceId);
         if (request?.emittedAt === undefined) continue;
+        openRequests.delete(change.requestInstanceId);
         instances.set(change.requestInstanceId, {
           ...request,
           requestState: change.nextState,
@@ -268,6 +377,7 @@ export function createFulfillmentRuntime(
           `Unknown writable entity '${entityRef}'.`,
         );
       let routeId = command.routeId;
+      const entityRoutes = routesByEntity.get(entityRef) ?? [];
       if (
         routeId !== undefined &&
         routesById.get(routeId)?.entityRef !== entityRef
@@ -294,15 +404,11 @@ export function createFulfillmentRuntime(
         routeId = entrances[0];
       }
       if (routeId === undefined && isChannelEvidence(entity)) {
-        const entrances = routes.filter(
-          (route) =>
-            route.entityRef === entityRef &&
-            (!route.channelBasisRef || parentTypes.has(route.channelBasisRef)),
+        const entrances = entityRoutes.filter(
+          ({ channelBasisRef }) =>
+            !channelBasisRef || parentTypes.has(channelBasisRef),
         );
-        if (
-          entrances.length !== 1 &&
-          routes.some((route) => route.entityRef === entityRef)
-        )
+        if (entrances.length !== 1 && entityRoutes.length)
           return fail(
             422,
             'input.invalid',
@@ -450,9 +556,7 @@ export function createFulfillmentRuntime(
         return fail(422, 'input.invalid', 'Missing upstream contract.');
       if (
         contract &&
-        routes.some(
-          (r) => r.entityRef === entityRef && r.uniquenessScope !== undefined,
-        ) &&
+        entityRoutes.some((r) => r.uniquenessScope !== undefined) &&
         nearestOfType(parentInstanceIds, contract.id).some((owner) =>
           alreadyEmitted(entityRef, owner),
         )
@@ -462,7 +566,7 @@ export function createFulfillmentRuntime(
           'state.conflict',
           'Request already exists for this contract.',
         );
-      const owns = ownerPairs(entityRef);
+      const owns = ownersByEntity.get(entityRef) ?? [];
       const owners = owns.flatMap((pair) =>
         nearestOfType(parentInstanceIds, pair.request.id),
       );
@@ -476,11 +580,9 @@ export function createFulfillmentRuntime(
         )
       )
         return fail(422, 'input.invalid', 'Missing upstream request.');
-      const receipt = graph
-        .fulfillmentConfirmations()
-        .find((c) => c.entity.id === entityRef);
       if (
-        receipt?.topologyKind === 'exclusive_singleton' &&
+        receiptsByEntity.get(entityRef)?.[0]?.topologyKind ===
+          'exclusive_singleton' &&
         owners.some((owner) => alreadyEmitted(entityRef, owner))
       )
         return fail(409, 'state.conflict', 'Confirmation already exists.');
@@ -489,9 +591,7 @@ export function createFulfillmentRuntime(
       const host = graph.channelEntryHost(entityRef);
       if (host && !ancestors.some((f) => f.entityRef === host))
         return fail(422, 'input.invalid', 'Missing domain participant.');
-      const branches = routes.filter(
-        (r) => r.entityRef === entityRef && r.breachBranch,
-      );
+      const branches = entityRoutes.filter((r) => r.breachBranch);
       if (
         branches.length &&
         !branches.some((r) =>
@@ -516,6 +616,9 @@ export function createFulfillmentRuntime(
         asOf,
       );
       if (capabilityFailure) return capabilityFailure;
+      // A synchronous capability may have dispatched another command in this session.
+      if (instances.has(id))
+        return fail(409, 'state.conflict', `Unavailable instance ID '${id}'.`);
       const candidate: EvidenceFactInstance = {
         instanceId: id,
         entityRef,
@@ -532,9 +635,7 @@ export function createFulfillmentRuntime(
         ...lineage(parents).filter((f) => f.entityRef !== entityRef),
         candidate,
       ];
-      const triggered = graph
-        .rules()
-        .filter((rule) => rule.trigger?.subjectRef === entityRef);
+      const triggered = rulesBySubject.get(entityRef) ?? [];
       const check = (rule: RuleAST) => {
         const outcome = executeRule(graph, rule, () =>
           resolveRuleBindings(graph, rule, facts, asOf),
@@ -580,7 +681,7 @@ export function createFulfillmentRuntime(
         ),
       );
       instances.set(id, candidate);
-      emittedCount++;
+      index(candidate);
       transition(transitionedRequests);
       return {
         ok: true,
@@ -594,9 +695,23 @@ export function createFulfillmentRuntime(
     const runtime: FulfillmentRuntime = {
       clock,
       get: (id) => structuredClone(instances.get(id)),
-      instances: () => structuredClone([...instances.values()]),
+      instances: (entityRef) =>
+        structuredClone(
+          entityRef === undefined
+            ? [...instances.values()]
+            : (byEntity.get(entityRef) ?? []).map((id) => instances.get(id)!),
+        ),
       ancestors: (id) =>
         structuredClone(lineage(instances.get(id)?.parentRefs ?? [])),
+      descendants(id, entityRef) {
+        if (!byEntity.has(entityRef)) return [];
+        const matches = [...descendantIds(id)].filter(
+          (child) => instances.get(child)!.entityRef === entityRef,
+        );
+        return structuredClone(
+          inFactOrder(matches).map((child) => instances.get(child)!),
+        );
+      },
       seedDomainFact(seed) {
         const { instanceId, entityRef, parentRefs, values } = seed;
         const entity = entities.get(entityRef);
@@ -646,6 +761,7 @@ export function createFulfillmentRuntime(
           parentRefs: [...new Set(parentRefs)],
         };
         instances.set(instanceId, fact);
+        index(fact);
         return structuredClone(fact);
       },
       dispatch(command) {
@@ -657,96 +773,46 @@ export function createFulfillmentRuntime(
       advanceClock(asOf) {
         if (!isTimestampText(asOf)) throw new Error('Invalid business clock.');
         advanced = asOf;
-        const changes: RequestTransition[] = [];
-        for (const request of instances.values()) {
-          if (request.requestState !== 'open') continue;
-          const field = timeAttributeOf(
-            graph.getEntity(request.entityRef)!,
-            'deadline',
-          );
-          const due = field && request.values[field.name];
-          if (!isTimestampText(due) || Date.parse(asOf) <= Date.parse(due))
-            continue;
-          changes.push(
-            ...decisions(
-              request,
-              graph
-                .rules()
-                .filter(
-                  (r) =>
-                    r.kind === 'breach' &&
-                    r.trigger?.event === 'on_deadline' &&
-                    r.trigger.subjectRef === request.entityRef,
-                ),
-              asOf,
-              [],
-            ),
-          );
-        }
+        const changes = [...openRequests].flatMap((id) =>
+          deadlines(instances.get(id)!, asOf, []),
+        );
         transition(changes);
         return changes;
       },
       affordancesOf(instanceId, role, asOf = clock()) {
         const fact = instances.get(instanceId);
         if (!fact) return [];
-        if (fact.requestState === 'open' && asOf !== advanced) {
-          const trial = runtime.fork();
-          trial.advanceClock(asOf);
-          return trial.affordancesOf(instanceId, role, asOf);
+        let state = fact.requestState;
+        if (state === 'open' && asOf !== advanced) {
+          if (!isTimestampText(asOf))
+            throw new Error('Invalid business clock.');
+          state = deadlines(fact, asOf)[0]?.nextState ?? state;
         }
+        const matched = affordancesByOwner.get(fact.entityRef);
+        if (!matched) return [];
         const ancestors = lineage([instanceId]);
-        return routes.flatMap((route) => {
-          const entity = graph.getEntity(route.entityRef);
-          if (entity?.category !== 'evidence') return [];
+        return matched.map(({ route, entity }) => {
           const branch = route.breachBranch;
-          const relevant = branch
-            ? branch.breachedRequestRef === fact.entityRef
-            : route.channelBasisRef !== undefined
-              ? route.channelBasisRef === fact.entityRef
-              : graph
-                  .outgoing(entity.id)
-                  .some(
-                    (e) =>
-                      e.kind === 'references' &&
-                      (e.flowKind ?? 'primary') === 'primary' &&
-                      e.targetRef === fact.entityRef,
-                  ) ||
-                ownerPairs(entity.id).some(
-                  (p) => p.request.id === fact.entityRef,
-                );
-          if (!relevant) return [];
-          const signing = channelSignings.get(route.id);
-          if (route.purpose === 'sign' && signing?.basisRef !== fact.entityRef)
-            return [];
           let reason: string | undefined;
           if (!allowed(entity, role, route.id)) reason = 'role.forbidden';
           else if (
-            (branch && fact.requestState !== 'breached') ||
-            (route.purpose === 'confirm' &&
-              fact.requestState &&
-              fact.requestState !== 'open')
+            (branch && state !== 'breached') ||
+            (route.purpose === 'confirm' && state && state !== 'open')
           )
             reason = 'state.conflict';
           else if (
             (route.shape === 'singleton' ||
-              graph
-                .fulfillmentConfirmations()
-                .some(
-                  (c) =>
-                    c.entity.id === entity.id &&
-                    c.topologyKind === 'exclusive_singleton',
+              receiptsByEntity
+                .get(entity.id)
+                ?.some(
+                  (receipt) => receipt.topologyKind === 'exclusive_singleton',
                 )) &&
             alreadyEmitted(entity.id, fact)
           )
             reason = 'state.conflict';
           else
-            for (const rule of graph
-              .rules()
-              .filter(
-                (r) =>
-                  r.trigger?.event === 'before_emit' &&
-                  r.trigger.subjectRef === entity.id,
-              )) {
+            for (const rule of rulesBySubject.get(entity.id) ?? []) {
+              if (rule.trigger!.event !== 'before_emit') continue;
               // Guards reading as-yet unknown command input are checked when it is submitted.
               const outcome = executeRule(graph, rule, () =>
                 resolveRuleBindings(graph, rule, ancestors, asOf),
@@ -756,15 +822,13 @@ export function createFulfillmentRuntime(
                 break;
               }
             }
-          return [
-            {
-              routeId: route.id,
-              entityRef: entity.id,
-              purpose: route.purpose,
-              status: reason ? ('blocked' as const) : ('ready' as const),
-              reason,
-            },
-          ];
+          return {
+            routeId: route.id,
+            entityRef: entity.id,
+            purpose: route.purpose,
+            status: reason ? ('blocked' as const) : ('ready' as const),
+            reason,
+          };
         });
       },
       ruleInputs(id, rule, asOf) {
@@ -776,6 +840,7 @@ export function createFulfillmentRuntime(
         structuredClone(observed.get(JSON.stringify([id, ruleRef]))),
       fork: () =>
         session(
+          ports,
           new Map(instances),
           history.slice(),
           new Map(observed),
@@ -793,5 +858,5 @@ export function createFulfillmentRuntime(
     };
     return runtime;
   }
-  return session(new Map(), [], new Map());
+  return (ports: RuntimePorts) => session(ports, new Map(), [], new Map());
 }

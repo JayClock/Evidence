@@ -1,6 +1,50 @@
 import { expect, it } from 'vitest';
+import { createDomainGraph } from '@evidence/model-core';
 import { createProcurementModel } from '@evidence/model-core/testing';
-import { buildRouteAddresses } from './routeAddressing.js';
+import { buildRouteAddresses, childShape } from './routeAddressing.js';
+
+it('uses only declared quantities at the child endpoint, independent of edge direction and order', () => {
+  const document = createProcurementModel();
+  const edge = document.relationships[0]!;
+  const { sourceRef: child, targetRef: parent } = edge;
+  const quantities = [undefined, 1, 2, 'many'] as const;
+  for (const first of quantities) {
+    for (const second of quantities) {
+      const childQuantity = (max: (typeof quantities)[number]) =>
+        max === undefined ? undefined : { min: 0, max };
+      const references = [
+        {
+          ...edge,
+          kind: 'references' as const,
+          sourceCardinality: childQuantity(first),
+          targetCardinality: { min: 1, max: 1 as const },
+        },
+        {
+          ...edge,
+          id: 'reversed',
+          kind: 'references' as const,
+          sourceRef: parent,
+          targetRef: child,
+          sourceCardinality: { min: 0, max: 'many' as const },
+          targetCardinality: childQuantity(second),
+        },
+      ];
+      const declared = [first, second].filter((max) => max !== undefined);
+      for (const relationships of [references, references.toReversed()])
+        expect(
+          childShape(
+            createDomainGraph({ ...document, relationships }),
+            parent,
+            child,
+          ),
+        ).toBe(
+          declared.length && declared.every((max) => max === 1)
+            ? 'singleton'
+            : 'collection',
+        );
+    }
+  }
+});
 
 it('allocates independent payment details and keeps the creation cardinality', () => {
   const document = createProcurementModel();

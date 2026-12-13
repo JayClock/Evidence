@@ -207,16 +207,16 @@ describe('detectStoryDrift', () => {
     expect(detectStoryDrift(before, after)).toEqual([]);
   });
 
-  it.each(['basedOn', 'pathParameters'] as const)(
+  it.each(['basedOn', 'pathParameters', 'both'] as const)(
     'locates a removed reference supporting an authored %s dependency',
     (dependency) => {
       const { before, after } = setup();
-      if (dependency === 'pathParameters') {
+      if (dependency !== 'basedOn') {
         for (const model of [before, after]) {
           const confirm = model.stories[0].steps[2];
-          confirm.basedOn = [];
+          if (dependency === 'pathParameters') confirm.basedOn = [];
           confirm.pathParameters = {
-            requestId: { stepRef: 'request', jsonpath: '$.id' },
+            requestId: { stepRef: 'payment#request', jsonpath: '$.id' },
           };
         }
       }
@@ -230,6 +230,12 @@ describe('detectStoryDrift', () => {
           summary: expect.stringContaining('request'),
         },
       ]);
+      after.relationships.push(
+        before.relationships.find(
+          ({ id }) => id === 'relation.confirmation-references-request',
+        )!,
+      );
+      expect(detectStoryDrift(before, after)).toEqual([]);
     },
   );
 });

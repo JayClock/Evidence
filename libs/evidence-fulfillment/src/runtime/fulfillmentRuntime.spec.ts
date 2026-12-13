@@ -112,6 +112,52 @@ it('generates receipt identity before guards and derivations and rejects caller 
   });
   expect(runtime.instances()).toHaveLength(1);
 });
+
+// Regression for a2f76b455.
+it.each([1, 2, 4])(
+  'allows one singleton request per contract across %i direct dispatch chains',
+  (count) => {
+    const runtime = createFulfillmentRuntime(model, ports);
+    const requestCommand = {
+      entityRef: request!.workObjectRef,
+      actingRoleRef: request!.actorRef,
+      callerInputs: { requested_minor_units: 200 },
+    };
+    expect(
+      runtime.dispatch({ ...requestCommand, parentInstanceIds: [] }),
+    ).toMatchObject({ status: 422 });
+    for (let i = 0; i < count; i++) {
+      const id = `contract-${i}`;
+      expect(runtime.dispatch({ ...command, injectedInstanceId: id }).ok).toBe(
+        true,
+      );
+      const next = { ...requestCommand, parentInstanceIds: [id] };
+      expect(runtime.dispatch(next)).toMatchObject({
+        ok: true,
+        instance: { parentRefs: [id] },
+      });
+      expect(runtime.dispatch(next)).toMatchObject({
+        status: 409,
+        code: 'state.conflict',
+      });
+    }
+    const all = runtime.instances();
+    expect(all).toHaveLength(count * 2);
+    const fork = runtime.fork();
+    for (const ref of [
+      command.entityRef,
+      requestCommand.entityRef,
+      'unknown',
+    ]) {
+      const expected = all.filter(({ entityRef }) => entityRef === ref);
+      const selected = runtime.instances(ref);
+      expect(selected).toEqual(expected);
+      if (selected[0]) Reflect.set(selected[0].values, 'temporary', true);
+      expect(runtime.instances(ref)).toEqual(expected);
+      expect(fork.instances(ref)).toEqual(expected);
+    }
+  },
+);
 it('isolates forks, processes deadline and receipt events, and exports replayable causal references', () => {
   const deadline: RuleAST = {
     ...model.rules[0]!,
@@ -138,6 +184,17 @@ it('isolates forks, processes deadline and receipt events, and exports replayabl
     { nextState: 'breached' },
   ]);
   expect(runtime.get('request')?.requestState).toBe('open');
+  const due = runtime.get('request')!.values.expired_at as string;
+  for (const offset of [-1, 0, 1]) {
+    const asOf = new Date(Date.parse(due) + offset).toISOString();
+    const trial = runtime.fork();
+    trial.advanceClock(asOf);
+    expect(runtime.affordancesOf('request', receipt!.actorRef, asOf)).toEqual(
+      trial.affordancesOf('request', receipt!.actorRef, asOf),
+    );
+    expect(runtime.get('request')?.requestState).toBe('open');
+    expect(runtime.lastDecision('request', deadline.id)).toBeUndefined();
+  }
   expect(runtime.affordancesOf('request', receipt!.actorRef)).toContainEqual(
     expect.objectContaining({ purpose: 'confirm', status: 'ready' }),
   );
@@ -177,6 +234,199 @@ it('isolates forks, processes deadline and receipt events, and exports replayabl
   expect(independent.exportStoryDraft('继续履约').kind).toBe('primary');
   assertValidDomainModel({ ...document, stories: [draft] });
 });
+
+it.each([1, 3, 7])(
+  'queries detached descendants of %i branching contracts in insertion order',
+  (count) => {
+    const runtime = createFulfillmentRuntime(model, ports);
+    for (let i = 0; i < count; i++) {
+      expect(
+        runtime.dispatch({
+          ...command,
+          parentInstanceIds: i ? [`contract-${i - 1}`] : [],
+          injectedInstanceId: `contract-${i}`,
+        }).ok,
+      ).toBe(true);
+      expect(
+        runtime.dispatch({
+          entityRef: request!.workObjectRef,
+          actingRoleRef: request!.actorRef,
+          callerInputs: { requested_minor_units: 200 },
+          parentInstanceIds: [`contract-${i}`],
+          injectedInstanceId: `request-${i}`,
+        }).ok,
+      ).toBe(true);
+    }
+    const fork = runtime.fork();
+    expect(
+      fork.dispatch({
+        ...command,
+        parentInstanceIds: ['contract-0'],
+        injectedInstanceId: 'fork-only',
+      }).ok,
+    ).toBe(true);
+    for (const session of [runtime, fork]) {
+      for (const id of [
+        'missing',
+        ...runtime.instances(command.entityRef).map((fact) => fact.instanceId),
+      ]) {
+        for (const entityRef of [command.entityRef, request!.workObjectRef]) {
+          const expected = session
+            .instances(entityRef)
+            .filter((fact) =>
+              session
+                .ancestors(fact.instanceId)
+                .some((parent) => parent.instanceId === id),
+            );
+          const found = session.descendants!(id, entityRef);
+          expect(found).toEqual(expected);
+          if (found[0]) Reflect.set(found[0].values, 'detached', true);
+          expect(session.descendants!(id, entityRef)).toEqual(expected);
+        }
+      }
+    }
+  },
+);
+
+it('finds exactly the reverse ancestry relation for every four-fact DAG in insertion order', () => {
+  const names = ['a', 'b', 'c', 'd'];
+  for (let edges = 0; edges < 64; edges++) {
+    const runtime = createFulfillmentRuntime(model, ports);
+    let bit = 1;
+    for (const [i, id] of names.entries()) {
+      const parentInstanceIds = names.slice(0, i).filter(() => {
+        const include = (edges & bit) !== 0;
+        bit <<= 1;
+        return include;
+      });
+      expect(
+        runtime.dispatch({
+          ...command,
+          injectedInstanceId: id,
+          parentInstanceIds,
+        }).ok,
+      ).toBe(true);
+    }
+    for (const id of names) {
+      const reachable = names.filter((target) =>
+        runtime.ancestors(target).some(({ instanceId }) => instanceId === id),
+      );
+      expect(
+        runtime.descendants!(id, command.entityRef).map(
+          ({ instanceId }) => instanceId,
+        ),
+      ).toEqual(reachable);
+    }
+  }
+});
+
+// Regression for dea73cc76. Receipt decisions are indexed by the causal request instance.
+it.each([2, 3, 5])(
+  'only completes the addressed request among %i parallel chains',
+  (size) => {
+    const original = createFulfillmentRuntime(model, ports);
+    const cases = Array.from({ length: size }, (_, i) => ({
+      contractId: `contract-${i}`,
+      requestId: `request-${i}`,
+    }));
+    for (const { contractId, requestId } of cases) {
+      expect(
+        original.dispatch({ ...command, injectedInstanceId: contractId }).ok,
+      ).toBe(true);
+      expect(
+        original.dispatch({
+          entityRef: request!.workObjectRef,
+          actingRoleRef: request!.actorRef,
+          callerInputs: { requested_minor_units: 200 },
+          parentInstanceIds: [contractId],
+          injectedInstanceId: requestId,
+        }).ok,
+      ).toBe(true);
+    }
+    for (const addressed of cases) {
+      const trial = original.fork();
+      expect(
+        trial.dispatch({
+          entityRef: receipt!.workObjectRef,
+          actingRoleRef: receipt!.actorRef,
+          callerInputs: { paid_minor_units: 200 },
+          parentInstanceIds: [addressed.requestId],
+          asOf: sign!.asOf,
+        }),
+      ).toMatchObject({
+        ok: true,
+        transitionedRequests: [
+          { requestInstanceId: addressed.requestId, nextState: 'completed' },
+        ],
+      });
+      for (const { requestId } of cases) {
+        expect(trial.get(requestId)?.requestState).toBe(
+          requestId === addressed.requestId ? 'completed' : 'open',
+        );
+        expect(original.get(requestId)?.requestState).toBe('open');
+      }
+    }
+  },
+);
+
+it.each([false, true])(
+  'resolves receipts across a shadowed contract with direct ancestry: %s',
+  (direct) => {
+    const runtime = createFulfillmentRuntime(model, ports);
+    expect(runtime.dispatch(command).ok).toBe(true);
+    expect(
+      runtime.dispatch({
+        ...command,
+        injectedInstanceId: 'renewed-contract',
+        parentInstanceIds: ['contract'],
+      }).ok,
+    ).toBe(true);
+    expect(
+      runtime.dispatch({
+        entityRef: request!.workObjectRef,
+        actingRoleRef: request!.actorRef,
+        callerInputs: { requested_minor_units: 200 },
+        parentInstanceIds: ['renewed-contract'],
+        injectedInstanceId: 'renewed-request',
+      }).ok,
+    ).toBe(true);
+    expect(
+      runtime.dispatch({
+        entityRef: receipt!.workObjectRef,
+        actingRoleRef: receipt!.actorRef,
+        callerInputs: { paid_minor_units: 200 },
+        parentInstanceIds: direct
+          ? ['renewed-request', 'contract']
+          : ['renewed-request'],
+        injectedInstanceId: 'receipt',
+      }).ok,
+    ).toBe(true);
+    const inspect = {
+      ...model.rules[0]!,
+      bindings: {
+        payments: { ref: request!.workObjectRef, cardinality: 'many' },
+        confirmations: { ref: receipt!.workObjectRef, cardinality: 'many' },
+      },
+    } satisfies RuleAST;
+    const received = runtime.get('receipt')!.values;
+    const payment = runtime.get('renewed-request')!.values;
+    expect(
+      runtime.ruleInputs('contract', inspect, sign!.asOf!).bindings,
+    ).toEqual({
+      payments: [],
+      confirmations: direct ? [received] : [],
+    });
+    expect(
+      runtime.ruleInputs('renewed-contract', inspect, sign!.asOf!).bindings,
+    ).toEqual({
+      payments: [payment],
+      confirmations: [received],
+    });
+    expect(
+      runtime.ancestors('receipt').map(({ instanceId }) => instanceId),
+    ).toEqual(['contract', 'renewed-contract', 'renewed-request']);
+  },
+);
 
 it('seeds domain facts outside the clock and reads their attributes in business dispatch', () => {
   const document = createProcurementModel();
@@ -424,41 +674,99 @@ it('groups bound fields, validates provider results before guards, and persists 
   );
 });
 
-it('validates required inputs before invoking, and retries a rejected operation with the same key', () => {
-  const document = createCapabilityModel();
-  const role = document.entities.find((e) => e.key === 'role.pricing');
-  if (role?.category !== 'role') throw new Error('Missing pricing contract');
-  const operation = role.capabilities![0]!;
-  operation.inputs.push({
-    ...operation.inputs[0]!,
-    name: 'price_date',
-    valueType: 'date',
-  });
-  const invoke = vi.fn<CapabilityProvider['invoke']>();
-  invoke
-    .mockReturnValueOnce({ ok: false, errorCode: 'UNAVAILABLE' })
-    .mockReturnValue({ ok: true, outputs: { units: 2, reference: 'price-a' } });
-  const adapters = { ...ports, capabilities: { invoke } };
+// Regression for b993d21ec.
+it.each(['route-a', 'route-b', 'route-c'])(
+  'preserves capability failures and retries for instance %s',
+  (id) => {
+    const document = createCapabilityModel();
+    const role = document.entities.find((e) => e.key === 'role.pricing');
+    if (role?.category !== 'role') throw new Error('Missing pricing contract');
+    const operation = role.capabilities![0]!;
+    operation.inputs.push({
+      ...operation.inputs[0]!,
+      name: 'price_date',
+      valueType: 'date',
+    });
+    const invoke = vi.fn<CapabilityProvider['invoke']>();
+    invoke
+      .mockReturnValueOnce({ ok: false, errorCode: 'UNAVAILABLE' })
+      .mockReturnValue({
+        ok: true,
+        outputs: { units: 2, reference: 'price-a' },
+      });
+    const adapters = { ...ports, capabilities: { invoke } };
+    const emit = { ...command, callerInputs: {}, injectedInstanceId: id };
+    expect(
+      createFulfillmentRuntime(document, adapters).dispatch(emit),
+    ).toMatchObject({
+      status: 422,
+      code: 'input.invalid',
+    });
+    expect(invoke).not.toHaveBeenCalled();
+    const runtime = createFulfillmentRuntime(createCapabilityModel(), adapters);
+    expect(runtime.dispatch(emit)).toMatchObject({
+      status: 503,
+      capabilityRef: { retryable: true },
+    });
+    expect(runtime.dispatch(emit)).toMatchObject({ ok: true });
+    expect(invoke.mock.calls[1]![0].idempotencyKey).toEqual(
+      invoke.mock.calls[0]![0].idempotencyKey,
+    );
+    expect(runtime.dispatch(emit)).toMatchObject({
+      status: 409,
+      code: 'state.conflict',
+    });
+    expect(invoke).toHaveBeenCalledTimes(2);
+  },
+);
+
+it.each(['', '.', '..'])(
+  'rejects reserved instance ID %j before invoking a capability',
+  (id) => {
+    const invoke = vi.fn<CapabilityProvider['invoke']>();
+    const runtime = createFulfillmentRuntime(createCapabilityModel(), {
+      ...ports,
+      capabilities: { invoke },
+    });
+    expect(
+      runtime.dispatch({
+        ...command,
+        callerInputs: {},
+        injectedInstanceId: id,
+      }),
+    ).toMatchObject({
+      status: 409,
+      code: 'state.conflict',
+    });
+    expect(invoke).not.toHaveBeenCalled();
+    expect(runtime.instances()).toEqual([]);
+  },
+);
+
+it('preserves the first receipt of an ID if a capability dispatches another command', () => {
+  const values = { units: 2, reference: 'inner' };
   const emit = { ...command, callerInputs: {} };
-  expect(
-    createFulfillmentRuntime(document, adapters).dispatch(emit),
-  ).toMatchObject({
-    status: 422,
-    code: 'input.invalid',
+  const runtime = createFulfillmentRuntime(createCapabilityModel(), {
+    ...ports,
+    capabilities: {
+      invoke() {
+        expect(
+          runtime.dispatch({
+            ...emit,
+            injectedCapabilityResults: {
+              'role.pricing.assess': { ok: true, outputs: values },
+            },
+          }),
+        ).toMatchObject({ ok: true });
+        return { ok: true, outputs: { ...values, reference: 'outer' } };
+      },
+    },
   });
-  expect(invoke).not.toHaveBeenCalled();
-  const runtime = createFulfillmentRuntime(createCapabilityModel(), adapters);
-  expect(runtime.dispatch(emit)).toMatchObject({
-    status: 503,
-    capabilityRef: { retryable: true },
-  });
-  expect(runtime.dispatch(emit)).toMatchObject({ ok: true });
-  expect(invoke.mock.calls[1]![0].idempotencyKey).toEqual(
-    invoke.mock.calls[0]![0].idempotencyKey,
-  );
   expect(runtime.dispatch(emit)).toMatchObject({
     status: 409,
     code: 'state.conflict',
   });
-  expect(invoke).toHaveBeenCalledTimes(2);
+  expect(runtime.instances()).toMatchObject([
+    { instanceId: command.injectedInstanceId, values: { assessment: 'inner' } },
+  ]);
 });

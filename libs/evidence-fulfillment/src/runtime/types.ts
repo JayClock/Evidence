@@ -118,8 +118,10 @@ export interface FulfillmentRuntime {
   advanceClock(asOf: string): RequestTransition[];
   clock(): string;
   get(instanceId: string): FactInstance | undefined;
-  instances(): readonly FactInstance[];
+  instances(entityRef?: string): readonly FactInstance[];
   ancestors(instanceId: string): readonly FactInstance[];
+  /** Transitive descendants of the given type, in fact insertion order. */
+  descendants?(instanceId: string, entityRef: string): readonly FactInstance[];
   affordancesOf(
     instanceId: string,
     actingRoleRef?: string,

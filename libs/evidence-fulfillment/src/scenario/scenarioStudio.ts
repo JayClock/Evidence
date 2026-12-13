@@ -26,7 +26,7 @@ import {
 } from '../delivery/storyRouteSelection.js';
 import { capabilityRequirements } from '../delivery/capabilities.js';
 import { exampleCapabilityResults } from './capabilityExamples.js';
-import { createFulfillmentRuntime } from '../runtime/fulfillmentRuntime.js';
+import { prepareFulfillmentRuntime } from '../runtime/fulfillmentRuntime.js';
 
 import type { DynamicAffordance } from '../runtime/types.js';
 
@@ -42,8 +42,14 @@ export interface ScenarioEvaluation {
 export const createInteractiveScenarioSession = (
   model: DomainModelDocument,
   initialClock: string,
+  graph = createDomainGraph(model),
+  addresses?: readonly RouteAddress[],
 ) =>
-  createFulfillmentRuntime(model, {
+  prepareFulfillmentRuntime(
+    model,
+    graph,
+    addresses,
+  )({
     clock: () => initialClock,
     idGenerator: (key, n) => `${key}-${n}`,
   });
@@ -99,11 +105,14 @@ export function evaluateScenario(
   if (!steps.length) return [];
   const graph = createDomainGraph(model),
     entities = new Map(model.entities.map((e) => [e.id, e]));
-  const runtime = createInteractiveScenarioSession(model, steps[0]!.asOf!);
-  const { commands } = indexStoryRoutes(
+  const addresses = buildRouteAddresses(model, graph);
+  const runtime = createInteractiveScenarioSession(
     model,
-    buildRouteAddresses(model, graph),
+    steps[0]!.asOf!,
+    graph,
+    addresses,
   );
+  const { commands } = indexStoryRoutes(model, addresses);
   const preceding = new Map(
     steps.map(({ ref, workObjectRef }) => [ref, workObjectRef]),
   );

@@ -63,6 +63,74 @@ const step: FlowStepTrace = {
 
 const trace = { steps: [step], fixtures: [] };
 
+it.each(['provider', 'role'] as const)(
+  'resolves external proof absence in What-If when the rule binds its %s',
+  (binding) => {
+    const model = createProcurementModel();
+    const confirmation = model.entities.find(
+      ({ key }) => key === 'confirmation.payment',
+    );
+    if (confirmation?.category !== 'evidence')
+      throw new Error('Missing payment confirmation');
+    const provider = {
+      ...confirmation,
+      id: 'external-proof',
+      key: 'confirmation.external',
+    };
+    const role = {
+      type: 'entity',
+      category: 'role',
+      kind: 'evidence',
+      id: 'external-role',
+      key: 'role.external',
+      name: 'External receipt',
+      label: '外部回执',
+      contextRef: confirmation.contextRef!,
+    } as const;
+    model.entities.push(provider, role);
+    model.relationships.push(
+      {
+        type: 'relationship',
+        id: 'references-external',
+        kind: 'references',
+        sourceRef: confirmation.id,
+        targetRef: role.id,
+        label: '引用',
+      },
+      {
+        type: 'relationship',
+        id: 'provides-external',
+        kind: 'plays_role',
+        sourceRef: provider.id,
+        targetRef: role.id,
+        label: '提供',
+      },
+    );
+    const rule = {
+      ...model.rules[0]!,
+      id: 'missing-external-proof',
+      kind: 'breach' as const,
+      trigger: { event: 'on_deadline' as const, subjectRef: step.entityId },
+      bindings: { proof: { ref: binding === 'role' ? role.id : provider.id } },
+      expression: 'proof == null',
+    };
+    model.rules.push(rule);
+    const scenario = createWhatIfScenario(
+      createDomainGraph(model),
+      trace,
+      step,
+    );
+    expect(scenario.expectedItems).toContainEqual({
+      id: provider.id,
+      kind: 'proof',
+      label: provider.label,
+    });
+    const trial = scenario.apply();
+    expect(trial.bindingsOf(rule)).toEqual({ proof: null });
+    expect(trial.decide(rule)).toEqual({ ruleId: rule.id, result: true });
+  },
+);
+
 describe('fixture dependencies in What-If scenarios', () => {
   const product: FlowFixtureTrace = {
     storyId: 'catalogue',
@@ -125,41 +193,53 @@ describe('fixture dependencies in What-If scenarios', () => {
     ).toThrow('found 2');
   });
 
-  it('materializes an upstream contract using only fixtures visible to that contract', () => {
-    const model = createProcurementModel();
-    const derivation = model.rules.find(
-      ({ id }) => id === 'rule.contract-total',
-    )!;
-    derivation.bindings = { product: { ref: product.entityId } };
-    derivation.expression = 'product.product_code == "SKU-1" ? 100 : 0';
-    const contract = {
-      ...step,
-      entityId: derivation.target!.entityRef,
-      entityKind: 'contract' as const,
-      stepId: 'sign',
-      ref: 'payment#sign',
-      basedOn: [product.ref],
-      values: {},
-    };
-    const request = {
-      ...step,
-      sequence: 2,
-      basedOn: ['payment#sign', variant.ref],
-    };
-    const scenario = createWhatIfScenario(
-      createDomainGraph(model),
-      { steps: [contract, request], fixtures: [product, variant] },
-      request,
-    );
-    const decision = {
-      ...model.rules[0]!,
-      bindings: { contract: { ref: contract.entityId } },
-      expression: 'contract.total_minor_units == 100',
-    };
-    // Consumers of the public step list cannot change the trial's causal snapshot.
-    scenario.upstream.length = 0;
-    expect(scenario.apply().decide(decision).result).toBe(true);
-  });
+  it.each(['step list', 'step clock', 'fixture value'] as const)(
+    'keeps a materialized upstream contract independent of edits to its published %s',
+    (part) => {
+      const model = createProcurementModel();
+      const derivation = model.rules.find(
+        ({ id }) => id === 'rule.contract-total',
+      )!;
+      derivation.bindings = { product: { ref: product.entityId } };
+      derivation.expression = 'product.product_code == "SKU-1" ? 100 : 0';
+      const contract = {
+        ...step,
+        entityId: derivation.target!.entityRef,
+        entityKind: 'contract' as const,
+        stepId: 'sign',
+        ref: 'payment#sign',
+        basedOn: [product.ref],
+        values: {},
+      };
+      const request = {
+        ...step,
+        sequence: 2,
+        basedOn: ['payment#sign', variant.ref],
+      };
+      const scenario = createWhatIfScenario(
+        createDomainGraph(model),
+        { steps: [contract, request], fixtures: [product, variant] },
+        request,
+      );
+      const decision = {
+        ...model.rules[0]!,
+        bindings: { contract: { ref: contract.entityId } },
+        expression: 'contract.total_minor_units == 100',
+      };
+      if (part === 'step list') scenario.upstream.length = 0;
+      if (part === 'step clock')
+        Reflect.set(scenario.upstream[0]!, 'asOf', '2099-01-01T00:00:00Z');
+      if (part === 'fixture value')
+        Reflect.set(
+          scenario.upstreamFixtures[0]!.values,
+          'product_code',
+          'changed',
+        );
+      expect(scenario.apply().decide(decision).result).toBe(true);
+      expect(contract.asOf).toBe(step.asOf);
+      expect(product.values['product_code']).toBe('SKU-1');
+    },
+  );
 
   it('rejects missing dependencies on steps and fixtures, and cycles between fixtures', () => {
     const create = (fixtures: FlowFixtureTrace[]) =>
@@ -520,68 +600,89 @@ describe('deterministic What-If triggers', () => {
     ).toEqual([]);
   });
 
-  it('layers CEL decisions on absent and late receipts without inventing payment amounts', () => {
-    const model = createProcurementModel();
-    const completion = model.rules[0]!;
-    model.rules.push(
-      {
-        ...completion,
-        id: 'rule.missing',
-        kind: 'breach',
-        trigger: { event: 'on_deadline', subjectRef: step.entityId },
-        expression: 'size(confirmations) == 0',
-      },
-      {
-        ...completion,
-        id: 'rule.late',
-        kind: 'breach',
-        expression:
-          'confirmations.exists(c, c.confirmed_at > request.expired_at)',
-      },
-      {
-        ...completion,
-        id: 'rule.paid',
-        expression: 'confirmations.exists(c, c.paid_minor_units > 0)',
-      },
-    );
-    const graph = createDomainGraph(model);
-    const later = {
-      ...step,
-      sequence: 2,
-      entityId: '462c8452-5d3d-53b2-a9a6-e4450c3c83f1',
-      entityKind: 'fulfillment_confirmation' as const,
-      stepId: 'paid',
-      values: { confirmed_at: step.asOf, paid_minor_units: 100 },
-    };
-    const flow = { steps: [step, later], fixtures: [] };
-    const [missing, late] = buildDeterministicWhatIfTriggers(graph, flow, step);
-    for (const [trigger, isLate] of [
-      [missing!, false],
-      [late!, true],
-    ] as const) {
-      const { ruleOutcomes, unevaluatedRules, structuralBreach } =
-        evaluateWhatIfTrigger(graph, flow, step, trigger);
-      expect(structuralBreach?.kind).toBe(trigger.category);
-      expect(
-        ruleOutcomes.map(({ ruleId, result }) => [ruleId, result]),
-      ).toEqual([
-        ['rule.late', false],
-        ['rule.missing', true],
-        ['rule.paid', false],
-        [completion.id, false],
-      ]);
-      expect(unevaluatedRules).toBeUndefined();
-      if (isLate)
+  it.each([0, 100, 10_000])(
+    'preserves native verdicts with a later payment amount of %i and an unavailable rule input',
+    (amount) => {
+      const model = createProcurementModel();
+      const completion = model.rules[0]!;
+      model.rules.push(
+        {
+          ...completion,
+          id: 'rule.missing',
+          kind: 'breach',
+          trigger: { event: 'on_deadline', subjectRef: step.entityId },
+          expression: 'size(confirmations) == 0',
+        },
+        {
+          ...completion,
+          id: 'rule.late',
+          kind: 'breach',
+          expression:
+            'confirmations.exists(c, c.confirmed_at > request.expired_at)',
+        },
+        {
+          ...completion,
+          id: 'rule.paid',
+          expression: 'confirmations.exists(c, c.paid_minor_units > 0)',
+        },
+        {
+          ...completion,
+          id: 'rule.unavailable-limit',
+          kind: 'breach',
+          trigger: { event: 'on_deadline', subjectRef: step.entityId },
+          bindings: { cutoff: { type: 'int' } },
+          expression: 'cutoff > 0',
+        },
+      );
+      const graph = createDomainGraph(model);
+      const later = {
+        ...step,
+        sequence: 2,
+        entityId: '462c8452-5d3d-53b2-a9a6-e4450c3c83f1',
+        entityKind: 'fulfillment_confirmation' as const,
+        stepId: 'paid',
+        values: { confirmed_at: step.asOf, paid_minor_units: amount },
+      };
+      const flow = { steps: [step, later], fixtures: [] };
+      const [missing, late] = buildDeterministicWhatIfTriggers(
+        graph,
+        flow,
+        step,
+      );
+      for (const [trigger, isLate] of [
+        [missing!, false],
+        [late!, true],
+      ] as const) {
+        const { ruleOutcomes, unevaluatedRules, structuralBreach, breached } =
+          evaluateWhatIfTrigger(graph, flow, step, trigger);
+        expect(structuralBreach?.kind).toBe(trigger.category);
+        expect(breached).toBe(true);
         expect(
-          createWhatIfScenario(graph, flow, step).apply(trigger.hypothesis)
-            .attempts,
-        ).toMatchObject([{ ok: false, status: 409 }]);
-    }
-    expect(later.values).toEqual({
-      confirmed_at: step.asOf,
-      paid_minor_units: 100,
-    });
-  });
+          ruleOutcomes.map(({ ruleId, result }) => [ruleId, result]),
+        ).toEqual([
+          ['rule.late', false],
+          ['rule.missing', true],
+          ['rule.paid', false],
+          [completion.id, false],
+        ]);
+        expect(unevaluatedRules).toMatchObject([
+          {
+            ruleId: 'rule.unavailable-limit',
+            reason: expect.stringContaining('cutoff'),
+          },
+        ]);
+        if (isLate)
+          expect(
+            createWhatIfScenario(graph, flow, step).apply(trigger.hypothesis)
+              .attempts,
+          ).toMatchObject([{ ok: false, status: 409 }]);
+      }
+      expect(later.values).toEqual({
+        confirmed_at: step.asOf,
+        paid_minor_units: amount,
+      });
+    },
+  );
 
   it('uses the first failed completion after expiry and gives explicit breaches precedence', () => {
     const model = createProcurementModel();
