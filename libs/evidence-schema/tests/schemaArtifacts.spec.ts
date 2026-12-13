@@ -1,7 +1,11 @@
 import { readFileSync } from 'node:fs';
 import { Ajv2020 } from 'ajv/dist/2020.js';
 import { describe, expect, it } from 'vitest';
-import { DomainJourneyASTSchema, DomainStoryASTSchema } from '../src/index.js';
+import {
+  DomainJourneyASTSchema,
+  DomainStoryASTSchema,
+  EntityASTSchema,
+} from '../src/index.js';
 import { generateSchemaArtifacts } from '../src/schemaArtifacts.js';
 import { loadFixtureModel } from './support/fixtures.js';
 
@@ -66,6 +70,49 @@ describe('published FM JSON Schemas', () => {
         ],
       }),
     ).toBe(false);
+  });
+
+  it('accepts only the simplified attribute source kinds in both schema formats', () => {
+    const validate = validatorFor('entity');
+    const request = document.entities.find(
+      ({ category, kind }) =>
+        category === 'evidence' && kind === 'fulfillment_request',
+    )!;
+    const upstreamField = { entityRef: entity.id, attribute: 'amount' };
+    for (const [source, valid] of [
+      [{ kind: 'fact' }, true],
+      [{ kind: 'reference', ...upstreamField }, true],
+      [
+        {
+          kind: 'capability-output',
+          roleRef: entity.id,
+          operation: 'price',
+          output: 'amount',
+        },
+        true,
+      ],
+      [{ kind: 'request-input' }, false],
+      [{ kind: 'result-fact' }, false],
+      [{ kind: 'contract-term', ...upstreamField }, false],
+      [{ kind: 'domain-source', ...upstreamField }, false],
+      [{ kind: 'preceding-evidence', ...upstreamField }, false],
+      [{ kind: 'fact', ...upstreamField }, false],
+      [{ kind: 'reference' }, false],
+    ] as const) {
+      const input = {
+        ...request,
+        attributes: [
+          {
+            name: 'amount',
+            label: 'Amount',
+            meaning: 'Requested amount',
+            source,
+          },
+        ],
+      };
+      expect(validate(input), source.kind).toBe(valid);
+      expect(EntityASTSchema.safeParse(input).success, source.kind).toBe(valid);
+    }
   });
 
   it('preserves story input defaults and story dependency and JSONPath constraints', () => {
@@ -155,5 +202,13 @@ describe('published FM JSON Schemas', () => {
         edges: [{ source: path, target: path, sourceKind: 'reference' }],
       }),
     ).toBe(true);
+    expect(
+      validate({
+        ...report,
+        edges: [
+          { source: path, target: path, sourceKind: 'preceding-evidence' },
+        ],
+      }),
+    ).toBe(false);
   });
 });

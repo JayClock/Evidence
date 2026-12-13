@@ -627,7 +627,7 @@ const definitions = [
     name: 'bind_key_data_source',
     label: '确定字段来源',
     description:
-      '登记关键数据及来源。绑定能力输出时使用 direct 决策及 capability-output 来源；新字段设置 decision.createFromOutput=true，自动继承输出的名称含义、类型及必填性。也支持申请输入、结果事实、合同参数、领域属性、前序凭证、CEL 规则及清除来源。',
+      '登记关键数据及来源。direct 来源支持 fact（凭证自身形成的事实）、reference（引用上游属性）和 capability-output（能力输出）。绑定能力输出时可设 decision.createFromOutput=true，创建继承输出含义、类型和必填性的字段。也支持绑定 CEL 规则和清除来源。',
     inputSchema: BindKeyDataSourceInputSchema,
     apply: bindKeyDataSourceMutator,
     summarize: ({ evidenceRef, attribute }) =>

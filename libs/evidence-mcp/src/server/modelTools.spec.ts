@@ -639,6 +639,15 @@ describe('shared model tool registry', () => {
       keyDataEntryOf(session.getDocument(), ref(payment.key), attribute);
     expect(entry('receipt_no')?.decisionOwed).toBe(true);
     expect(entry('amount')?.decisionOwed).toBe(true);
+    const beforeBinding = session.getDocument();
+    await expect(
+      tool('bind_key_data_source').run({
+        evidenceRef: ref(payment.key),
+        attribute: 'receipt_no',
+        decision: { kind: 'direct', source: { kind: 'result-fact' } },
+      }),
+    ).rejects.toThrow('Invalid discriminator value');
+    expect(session.getDocument()).toBe(beforeBinding);
     await run('bind_key_data_source', {
       evidenceRef: ref(payment.key),
       attribute: 'receipt_no',

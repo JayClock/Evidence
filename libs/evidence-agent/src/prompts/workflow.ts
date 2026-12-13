@@ -78,7 +78,7 @@ ${STORY_GROWTH_INSTRUCTIONS}
 2. 对可能的履约，先问「谁有权要求谁交付什么」。材料已明确完成动作时直接采用；只在完成凭据确实缺失且影响下游依赖或争议举证时，才问「以什么记录认定完成」。两端都已明确就用 split_evidence_to_pair，新建或复用真实请求，保留原凭证 ID；辅助证明不必升格为确认。内部绩效协议中，目标设定若是强确定性的年度磋商，归入 pre_contract；若可灵活迭代，归入 contract 内的履约项。按谁有不同意或驳回权来区分角色：提出目标、请求对方同意的是该项权利方，负责审定且可以驳回的是义务方，不按职级判定。
 3. 在线索足够时确认权责两端的合同归属、责任角色与标的物。用 assign_fulfillment_context 给整组履约确定归属，用 bind_party_role 绑定合同内角色与已知参与方，用 identify_subject_matter 关联领域上下文中的标的物。不用不存在的上下文或参与方 ID 来填缺口。标的物不是当事人。
 4. 已知履约可进入业务流放映核对和推演。角色化只在发现真实的跨合同协作和变化点时提出。问核心合同接受的结果是什么、哪些外部确认能满足它。两张确认和业务约定都明确后才用 roleify_and_invert_dependency，不为抽象提前创建支撑合同。
-5. 追问先闭环主履约对与权责方向，再补违约处置与跨合同协作，最后才核对单张凭证的时标含义、字段来源与 CEL。主履约链未闭环前，不逐张凭证盘问时标和字段。只有了解真正传递的字段才用 bind_key_data_source；申请额与实际到账额不默认相同。已知算术公式用 CEL。定价策略、工作日历、套餐权益或外部网关由 role.domain / role.third_party 提供时，先用 define_role_capability 定义操作，再关联凭证，用 bind_key_data_source 的 direct 决策将 capability-output 绑定到结果字段。用户主动点选字段或直接问数据时，可以直接回答，不以先走完前面各项为条件。`;
+5. 追问先闭环主履约对与权责方向，再补违约处置与跨合同协作，最后才核对单张凭证的时标含义、字段来源与 CEL。主履约链未闭环前，不逐张凭证盘问时标和字段。申请额与实际到账额不默认相同。确认字段由本凭证形成时，用 bind_key_data_source 登记 fact；确认字段沿用上游属性时用 reference。已知算术公式用 CEL。定价策略、工作日历、套餐权益或外部网关由 role.domain / role.third_party 提供时，先用 define_role_capability 定义操作，再关联凭证，用 bind_key_data_source 的 direct 决策将 capability-output 绑定到结果字段。用户主动点选字段或直接问数据时，可以直接回答，不以先走完前面各项为条件。`;
 
 export const WHAT_IF_PROMPT = `# 异常探问
 

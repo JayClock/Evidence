@@ -3,9 +3,11 @@ import {
   validateAttributeSource,
   type AttributeAST,
   type AttributeSource,
+  type ContextEntityAST,
   type EntityAST,
   type EvidenceEntityAST,
   type ParticipantEntityAST,
+  type RelationshipAST,
 } from '../index.js';
 
 const named = { type: 'entity', name: 'Resource', label: '资源' } as const;
@@ -153,6 +155,41 @@ it('requires matching value types only when both fields declare one', () => {
       entities,
     ),
   ).toBeNull();
+});
+
+it('requires a compatible field on every linked signing basis for a channel reference', () => {
+  const channel: ContextEntityAST = {
+    ...named,
+    id: 'context.negotiation',
+    key: 'context.negotiation',
+    category: 'context',
+    kind: 'pre_contract',
+  };
+  const first = { ...evidence('proposal'), contextRef: channel.id };
+  const second = { ...first, id: 'evidence.second-offer' };
+  const providers = new Map(entities);
+  for (const provider of [channel, first, second]) {
+    providers.set(provider.id, provider);
+  }
+  const links: RelationshipAST[] = [first, second].map((basis) => ({
+    type: 'relationship',
+    id: `sign-${basis.id}`,
+    kind: 'references',
+    sourceRef: contract.id,
+    targetRef: basis.id,
+    label: '签约依据',
+  }));
+  const attribute = { ...amount, source: reference(channel) };
+  expect(
+    validateAttributeSource(contract, attribute, providers, links),
+  ).toBeNull();
+  providers.set(second.id, {
+    ...second,
+    attributes: [{ ...amount, valueType: 'string' }],
+  });
+  expect(
+    validateAttributeSource(contract, attribute, providers, links)?.reason,
+  ).toContain('every linked signing basis');
 });
 
 it('does not accept a direct source alongside a derivation rule', () => {
