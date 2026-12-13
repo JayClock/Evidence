@@ -105,6 +105,12 @@ export {
   type StepSupportingContext,
 } from './story/storyNarrationContext.js';
 export { businessTextValue } from './story/storyDocument.js';
+export {
+  computeStoryProjectionDiff,
+  storyProjectionStepKey,
+  type StoryProjectionDiff,
+  type StoryStepDiff,
+} from './story/storyProjectionDiff.js';
 export { storyRoleLabel } from './story/storyRoleLabel.js';
 export { synthesizeStructuralFlows } from './trace/structuralWalkthrough.js';
 export {

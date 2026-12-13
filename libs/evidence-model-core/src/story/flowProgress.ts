@@ -34,6 +34,7 @@ export interface FlowPrefixProgress {
   readonly frontierStepSequence?: number;
   readonly frontierCategory?: FlowGapCategory;
   readonly modelingReadyPrefixLength?: number;
+  readonly rehearsalRange?: { fromStep: number; toStep: number };
 }
 
 /** Downstream compilers may supply their exact result without creating a reverse dependency. */
@@ -123,11 +124,7 @@ export function acceptanceGapKind(kind: string): FlowGapKind {
 }
 
 export function rehearsalRangeOf(progress: FlowPrefixProgress | undefined) {
-  if (progress?.frontierCategory !== 'example') return undefined;
-  const fromStep = progress.frontierStepSequence;
-  if (fromStep === undefined) return undefined;
-  const toStep = progress.modelingReadyPrefixLength ?? fromStep;
-  return fromStep <= toStep ? { fromStep, toStep } : undefined;
+  return progress?.rehearsalRange;
 }
 
 export function rehearsalPrefixPrompt(
@@ -137,5 +134,5 @@ export function rehearsalPrefixPrompt(
 ): string {
   const range =
     fromStep === toStep ? `${fromStep}` : `${fromStep} 至 ${toStep}`;
-  return `请读取业务流 ${JSON.stringify(flowId)}，为第 ${range} 步拟定一组自洽的模拟演练数据。先核对当前模型和前置凭证，按业务顺序补齐或修正 ISO 演练时点（asOf）和必填 values，保留已有有效数据。仅对该范围内有演练缺口的原始故事步骤使用 upsert_story_step 暂存，供我按轮审阅。标注为“模拟演练样本，仅用于规则试算与验收测试”。不得修改模型规范、规则、步骤顺序或因果关系；如发现规范缺口，停止并只读澄清。`;
+  return `请读取业务流 ${JSON.stringify(flowId)}，为第 ${range} 步补齐自洽的模拟演练数据。核对前置凭证与现有规则，按故事顺序补齐 ISO 演练时点（asOf）、必填 values 和相应旁白，保留已有有效数据。使用 upsert_story_step 更新原始故事步骤，标注为模拟演练样本。`;
 }

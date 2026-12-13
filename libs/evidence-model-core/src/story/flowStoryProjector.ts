@@ -89,26 +89,26 @@ export function projectModelStories(
                 attribute,
               ),
             ),
-            ...(result
-              ? result.ownGaps.map(({ kind, message, fieldName }) =>
+            ...(result?.ownGaps ?? []).map(({ kind, message, fieldName }) =>
+              flowGapSlot(
+                flow.flowId,
+                step,
+                acceptanceGapKind(kind),
+                message,
+                fieldName,
+              ),
+            ),
+            ...(step.asOf ||
+            result?.ownGaps.some(({ kind }) => kind === 'missing_as_of')
+              ? []
+              : [
                   flowGapSlot(
                     flow.flowId,
                     step,
-                    acceptanceGapKind(kind),
-                    message,
-                    fieldName,
+                    'missing_as_of',
+                    '尚未设定模拟演练时点',
                   ),
-                )
-              : step.asOf
-                ? []
-                : [
-                    flowGapSlot(
-                      flow.flowId,
-                      step,
-                      'missing_as_of',
-                      '尚未设定模拟演练时点',
-                    ),
-                  ]),
+                ]),
           ];
         })
         .toSorted(
@@ -122,8 +122,10 @@ export function projectModelStories(
       const acceptanceFrontier = compiled
         ? compiled.frontierStepSequence
         : gapSlots.find(({ category }) => category === 'example')?.stepSequence;
-      // Static receipt gaps may block the rehearsal CTA without changing the
-      // acceptance compiler's result. Without compiler readiness, don't offer a sample batch.
+      const exampleSlots = gapSlots.filter(
+        ({ category }) => category === 'example',
+      );
+      const firstExample = exampleSlots[0];
       const modelingFrontier =
         firstModelingSlot &&
         (!compiled || acceptanceFrontier !== undefined) &&
@@ -139,6 +141,12 @@ export function projectModelStories(
           modelingFrontier === undefined
             ? compiled?.frontierCategory
             : 'modeling',
+        ...(firstExample && {
+          rehearsalRange: {
+            fromStep: firstExample.stepSequence,
+            toStep: exampleSlots.at(-1)!.stepSequence,
+          },
+        }),
         ...(compiled && {
           modelingReadyPrefixLength: Math.min(
             compiled.modelingReadyPrefixLength,
@@ -621,6 +629,7 @@ export const projectStoryFacts = (
         stepIndex: step.sequence,
         storyId: step.storyId,
         stepId: step.stepId,
+        stepRef: step.ref,
         origin: step.origin,
         ...(step.prerequisiteAlias && {
           prerequisiteAlias: step.prerequisiteAlias,

@@ -19,8 +19,13 @@ import {
   projectStoryFacts,
 } from './flowStoryProjector.js';
 import type { FlowReadinessInput } from './flowProgress.js';
+import { rehearsalRangeOf } from './flowProgress.js';
+import {
+  computeStoryProjectionDiff,
+  storyProjectionStepKey,
+} from './storyProjectionDiff.js';
 
-it('projects modeling slots before rehearsal slots and caps the rehearsal range', () => {
+it('offers rehearsal data independently of the modeling frontier', () => {
   const model = createProcurementModel();
   const story = createPaymentStory();
   model.stories = [story];
@@ -72,6 +77,10 @@ it('projects modeling slots before rehearsal slots and caps the rehearsal range'
     frontierCategory: 'modeling',
     modelingReadyPrefixLength: 0,
   });
+  expect(rehearsalRangeOf(projection?.prefixProgress)).toEqual({
+    fromStep: 1,
+    toStep: 1,
+  });
   const scene = projection?.scenes[0];
   expect(scene?.documentCard.statusLabel).toBe('模型规范待澄清');
   expect(scene?.gapSlots?.[0]).toMatchObject({
@@ -81,6 +90,38 @@ it('projects modeling slots before rehearsal slots and caps the rehearsal range'
   expect(scene?.gapSlots?.at(-1)).toMatchObject({
     kind: 'missing_as_of',
     category: 'example',
+  });
+});
+
+it('diffs receipt values, narration and step membership by trace identity', () => {
+  const model = createProcurementModel();
+  model.stories = [createPaymentStory()];
+  const before = projectModelStories(model).selected!.projection;
+  const [first, second, third] = before.scenes;
+  const field = third.documentCard.submittedFields[0];
+  const updated = {
+    ...third,
+    narrative: { ...third.narrative, prose: '付款已到账。' },
+    documentCard: {
+      ...third.documentCard,
+      submittedFields: [{ ...field, value: '14000' }],
+    },
+  };
+  const after = {
+    ...before,
+    scenes: [
+      first,
+      updated,
+      { ...second, stepId: 'new', stepRef: 'payment#new' },
+    ],
+  };
+  const diff = computeStoryProjectionDiff(before, after);
+  expect(diff.addedStepIds).toEqual(['new']);
+  expect(diff.removedStepIds).toEqual([second.stepId]);
+  expect(diff.modifiedStepIds).toEqual([third.stepId]);
+  expect(diff.modifiedSteps.get(storyProjectionStepKey(third))).toMatchObject({
+    narrationChanged: true,
+    fieldDiffs: { [field.name]: { before: field.value, after: '14000' } },
   });
 });
 
