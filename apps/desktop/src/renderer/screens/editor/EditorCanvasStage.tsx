@@ -30,7 +30,7 @@ export const EditorCanvasStage = ({
   domainFocus?: ReactNode;
   routeLabels?: ReadonlyMap<string, string>;
 }) => {
-  const { layout, canvasStageRef, canvasMemory, canvasLens } = surfaces;
+  const { canvasStageRef, canvasMemory, canvasLens } = surfaces;
   const {
     changeScope,
     scope,
@@ -139,8 +139,7 @@ export const EditorCanvasStage = ({
           diagnostics={canvasLens === 'engineering' ? diagnostics : undefined}
           onOpenIssues={(issues) => {
             if (issues[0] === undefined) return;
-            surfaces.inspectEngineering('health');
-            layout.openProblemsWithIssue(issues[0].issueId);
+            surfaces.openHealth();
             focusIssue(issues[0]);
           }}
           scope={scope}

@@ -1,6 +1,6 @@
 import { domainContextOf } from '@evidence/canvas-interaction';
 import type { FlowStepRouteContext } from '@evidence/api/delivery';
-import { useMemo, type ReactNode } from 'react';
+import { useMemo } from 'react';
 import { useLiveChain } from '@evidence/desktop-feature-canvas';
 import { ChainStepDrawer } from './ChainStepDrawer';
 import type { LiveDeliveryPreview } from '@evidence/desktop-contracts/delivery';
@@ -50,9 +50,7 @@ export const EngineeringInspectorRail = ({
   onNavigateStory,
   entityToStories,
   quickMutate,
-  health,
 }: {
-  health: ReactNode;
   state: EditorSessionState;
   quickMutate?: CanvasQuickMutatorActions;
   surfaces: EditorSurfaces;
@@ -203,7 +201,7 @@ export const EngineeringInspectorRail = ({
     <Tabs
       value={surfaces.engineeringTab}
       onValueChange={(value) => {
-        if (value === 'contract' || value === 'chain' || value === 'health')
+        if (value === 'contract' || value === 'chain')
           surfaces.setEngineeringTab(value);
       }}
       className="flex h-full min-h-0 flex-col"
@@ -215,7 +213,6 @@ export const EngineeringInspectorRail = ({
       >
         <TabsTrigger value="contract">契约 &amp; CEL</TabsTrigger>
         <TabsTrigger value="chain">链式联调</TabsTrigger>
-        <TabsTrigger value="health">健康 &amp; 台账</TabsTrigger>
       </TabsList>
       <TabsContent value="chain" className="flex min-h-0 flex-1 flex-col">
         <ChainStepDrawer
@@ -329,9 +326,6 @@ export const EngineeringInspectorRail = ({
             }}
           />
         </InspectorShell>
-      </TabsContent>
-      <TabsContent value="health" className="min-h-0 flex-1 overflow-auto">
-        {health}
       </TabsContent>
     </Tabs>
   );

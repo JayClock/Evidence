@@ -8,9 +8,6 @@ export const useWorkspaceLayoutState = () => {
   const [navigatorWidth, setNavigatorWidth] = useState(DEFAULT_NAVIGATOR_WIDTH);
   const [companionWidth, setCompanionWidth] = useState(DEFAULT_COMPANION_WIDTH);
   const [sidebarOpen, setSidebarOpen] = useState(true);
-  const [isProblemsPanelOpen, setProblemsPanelOpen] = useState(false);
-  const [activeIssueId, setActiveIssueId] = useState<string | null>(null);
-
   const toggleCompanionGraph = useCallback(() => {
     setCompanionGraphOpen((open) => !open);
   }, []);
@@ -18,20 +15,6 @@ export const useWorkspaceLayoutState = () => {
 
   const toggleSidebar = useCallback(() => setSidebarOpen((open) => !open), []);
   const openSidebar = useCallback(() => setSidebarOpen(true), []);
-  const toggleProblemsPanel = useCallback(() => {
-    setActiveIssueId(null);
-    setProblemsPanelOpen((open) => !open);
-  }, []);
-  const openProblemsPanel = useCallback(() => setProblemsPanelOpen(true), []);
-  const openProblemsWithIssue = useCallback((issueId: string) => {
-    setProblemsPanelOpen(true);
-    setActiveIssueId(issueId);
-  }, []);
-  const closeProblemsPanel = useCallback(() => {
-    setProblemsPanelOpen(false);
-    setActiveIssueId(null);
-  }, []);
-
   return {
     companionGraphOpen,
     toggleCompanionGraph,
@@ -43,11 +26,5 @@ export const useWorkspaceLayoutState = () => {
     sidebarOpen,
     openSidebar,
     toggleSidebar,
-    isProblemsPanelOpen,
-    activeIssueId,
-    toggleProblemsPanel,
-    openProblemsPanel,
-    openProblemsWithIssue,
-    closeProblemsPanel,
   };
 };

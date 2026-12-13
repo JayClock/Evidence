@@ -196,6 +196,7 @@ export function createBackgroundHardeningQueue(
   session: ModelSession,
   run: HardeningRunner,
   onActive: (job?: HardeningJob) => void,
+  onFailure?: (job: HardeningJob) => void,
 ) {
   const attempts = new Map<string, string>();
   let active = false;
@@ -216,7 +217,8 @@ export function createBackgroundHardeningQueue(
     void Promise.resolve()
       .then(() => run(snapshot, job))
       .then((engineering) => {
-        if (!engineering || disposed) return;
+        if (disposed) return;
+        if (!engineering) throw new Error('契约校验未返回结果。');
         if (session.isDocumentLocked()) {
           attempts.delete(job.storyId);
           return;
@@ -228,7 +230,16 @@ export function createBackgroundHardeningQueue(
         });
       })
       .catch(() => {
-        // Failed and stale attempts leave the published frontier at its previous revision.
+        if (
+          !disposed &&
+          pendingHardeningJobs(session.getDocument()).some(
+            ({ storyId, stepId, baseRevision }) =>
+              storyId === job.storyId &&
+              stepId === job.stepId &&
+              baseRevision === job.baseRevision,
+          )
+        )
+          onFailure?.(job);
       })
       .finally(() => {
         active = false;

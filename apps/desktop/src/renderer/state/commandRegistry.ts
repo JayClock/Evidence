@@ -51,7 +51,7 @@ export const COMMAND_GROUPS: readonly {
   { id: 'model', label: '核心操作' },
   { id: 'view', label: '视图' },
   { id: 'delivery', label: '交付契约' },
-  { id: 'diagnostics', label: '模型合规检查' },
+  { id: 'diagnostics', label: '模型检查' },
   { id: 'agent', label: '智能协同' },
 ];
 
@@ -198,7 +198,7 @@ export const buildCommands = (
     },
     {
       id: 'view.rail-diagnostics',
-      title: '打开模型合规检查面板',
+      title: '打开模型检查面板',
       subtitle: '检查履约配对、时刻角色与规则一致性',
       category: 'diagnostics',
       shortcut: '⌘+2',

@@ -1,0 +1,217 @@
+import {
+  inspectModelHealth,
+  type DomainGraph,
+  type SensorIssue,
+} from '@evidence/model-core';
+import type { HardeningJob } from '@evidence/model-session';
+import type { ValidationResult } from '@evidence/schema';
+import type {
+  AcceptanceSyncStatus,
+  DeliverySyncStatus,
+  LiveDeliveryPreview,
+} from '@evidence/desktop-contracts/delivery';
+
+import type { HealthFinding } from '@evidence/desktop-feature-diagnostics';
+
+const uuid = /[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}/gi;
+const businessText = (message: string, graph: DomainGraph, fallback: string) =>
+  /[\u3400-\u9fff]/u.test(message)
+    ? message
+        .replace(uuid, (id) => graph.getEntity(id)?.label ?? '相关对象')
+        .replace(/\b[A-Z][A-Z\d]*(?:_[A-Z\d]+)+\b/g, '检查项')
+    : fallback;
+
+export function modelHealthFindings({
+  graph,
+  validation,
+  analysis,
+  sensorIssues,
+  sync,
+  acceptance,
+  active,
+  failures,
+}: {
+  graph: DomainGraph;
+  validation: ValidationResult;
+  analysis: LiveDeliveryPreview | null;
+  sensorIssues: readonly SensorIssue[];
+  sync: DeliverySyncStatus | null | undefined;
+  acceptance: AcceptanceSyncStatus | null | undefined;
+  active?: HardeningJob;
+  failures: ReadonlyMap<string, HardeningJob>;
+}): HealthFinding[] {
+  const findings = new Map<string, HealthFinding>();
+  const add = (issue: HealthFinding) => {
+    const key = `${issue.story?.flowId ?? issue.entityId ?? ''}/${issue.label}`;
+    const existing = findings.get(key);
+    if (!existing || (issue.blocking && !existing.blocking))
+      findings.set(key, issue);
+  };
+  for (const [position, issue] of validation.issues.entries()) {
+    const entity = issue.objectId && graph.getEntity(issue.objectId);
+    const edge = issue.objectId && graph.getRelationship(issue.objectId);
+    const item = entity || (edge && graph.getEntity(edge.sourceRef));
+    const label = businessText(
+      issue.message,
+      graph,
+      issue.path.includes('.attributes')
+        ? '请补齐字段定义、业务时标或数据来源。'
+        : '请核对业务对象的归属、角色和引用。',
+    );
+    add({
+      id: `validation-${position}`,
+      label: `${item ? `「${item.label}」` : '模型结构'} ${label}`,
+      blocking: true,
+      ...(item && { entityId: item.id }),
+    });
+  }
+
+  const network = analysis?.preview.network;
+  const routes = new Map(network?.nodes.map((node) => [node.id, node]));
+  const cutEdges =
+    network?.prunedEdges.filter(({ brokenByOverlay }) => brokenByOverlay) ?? [];
+  for (const edge of cutEdges) {
+    const source = routes.get(edge.sourceId);
+    const target = routes.get(edge.targetId);
+    const cut = source?.pruned ? source : target;
+    if (!cut?.path) continue;
+    const restore = new Set([cut.id]);
+    for (const id of restore) {
+      for (const upstream of network?.prunedEdges ?? []) {
+        if (upstream.targetId === id && routes.get(upstream.sourceId)?.pruned)
+          restore.add(upstream.sourceId);
+      }
+    }
+    add({
+      id: edge.id,
+      label: `路由「${cut.path}」被裁剪，导致下游流程「${edge.affordance?.title ?? target?.label ?? edge.rel}」断链。`,
+      entityId: (cut === source ? target : source)?.entityRef ?? cut.entityRef,
+      routeIds: [...restore],
+      blocking: true,
+    });
+  }
+
+  for (const issue of [...(analysis?.issues ?? []), ...sensorIssues]) {
+    if (
+      (issue.severity === 'info' && !issue.negativeCoverage) ||
+      (cutEdges.length && issue.code === 'API_OVERLAY_BROKEN_CHAIN') ||
+      (validation.issues.length &&
+        ['FM_INVALID', 'FM_INCONSISTENT'].includes(issue.code)) ||
+      issue.code === 'STORY_ACCEPTANCE_FRONTIER'
+    )
+      continue;
+    const subject = issue.targetNodeId?.split('#')[0];
+    const rule = subject ? graph.getRule(subject) : undefined;
+    const entityId = rule
+      ? (rule.target?.entityRef ?? rule.trigger?.subjectRef ?? rule.contextRef)
+      : subject;
+    const entity = entityId ? graph.getEntity(entityId) : undefined;
+    const cel = issue.code.startsWith('cel.');
+    const label = cel
+      ? `业务规则「${rule?.label ?? '待核对规则'}」表达式有误。${issue.code === 'cel.unknownAttribute' || issue.code === 'cel.undeclaredIdentifier' ? '请核对字段是否已改名或删除。' : '请核对规则公式。'}`
+      : businessText(
+          issue.title ?? issue.message,
+          graph,
+          `${entity ? `「${entity.label}」` : '模型'} ${issue.severity === 'block' ? '有一项交付检查需处理。' : '有一项建议待复核。'}`,
+        );
+    add({
+      id: issue.issueId,
+      sensor: issue,
+      label,
+      blocking: issue.severity === 'block',
+      entityId: entity?.id,
+      ...(cel && { ruleId: rule?.id, repair: 'rule' }),
+      ...(issue.negativeCoverage && {
+        repair: 'rule',
+        ruleId: issue.negativeCoverage.ruleRef,
+        prompt: `为「${entity?.label ?? '当前业务凭证'}」补规则反例，复用真实的正向故事步骤，并核对触发条件和拒收结果。`,
+      }),
+    });
+  }
+
+  const storyLabel = (id: string) =>
+    graph.document.stories.find((story) => story.id === id)?.title ??
+    graph.document.journeys.find((journey) => journey.id === id)?.title ??
+    '业务流程';
+  const gaps = {
+    missing_as_of: '缺少演练时间。',
+    missing_required_input: '示例单据缺少必填值。',
+    invalid_example_attribute: '示例单据包含无效的字段值。',
+    missing_causal_dependency: '缺少作为业务依据的前置单据。',
+    unbound_route: '找不到支持这一步的交付接口。',
+    invalid_model_dependency: '本步使用的业务对象或关系需要修正。',
+    unresolvable_derivation: '无法从前置单据算出本步的业务数据。',
+  } as const;
+  for (const flow of analysis?.storyReadiness ?? []) {
+    if (flow.template) continue;
+    const bound = analysis?.storyFlows.find(
+      ({ storyId }) => storyId === flow.storyId,
+    );
+    for (const { ownGaps } of flow.steps)
+      for (const gap of ownGaps) {
+        if (gap.kind === 'assumption') continue;
+        const ownerId =
+          bound?.steps.find(({ sequence }) => sequence === gap.stepSequence)
+            ?.storyId ?? flow.storyId;
+        const job = active?.storyId === ownerId && active.stepId === gap.stepId;
+        const failure = failures.get(ownerId)?.stepId === gap.stepId;
+        const hardening = gap.kind === 'delivery_hardening';
+        const field = graph
+          .getEntity(gap.entityId)
+          ?.attributes?.find(({ name }) => name === gap.fieldName);
+        const reason = hardening
+          ? `业务口径已确认，但交付校验尚未同步（${job ? '后台运行中' : failure ? '校验失败，需重试' : '等待后台校验'}）。`
+          : gaps[gap.kind];
+        add({
+          id: `${flow.storyId}-${gap.stepSequence}-${gap.kind}-${gap.fieldName ?? ''}`,
+          label: `「${storyLabel(flow.storyId)}」第 ${gap.stepSequence} 步${field ? `的「${field.label}」` : ''} ${reason}`,
+          story: {
+            flowId: flow.storyId,
+            sequence: gap.stepSequence,
+            stepId: gap.stepId,
+            ownerId,
+          },
+          entityId: gap.entityId,
+          blocking: true,
+          repair: hardening
+            ? job
+              ? undefined
+              : 'retry'
+            : [
+                  'missing_as_of',
+                  'missing_required_input',
+                  'invalid_example_attribute',
+                  'missing_causal_dependency',
+                  'unbound_route',
+                ].includes(gap.kind)
+              ? 'example'
+              : undefined,
+        });
+      }
+  }
+  const entries = [...findings.values()];
+  if (
+    !entries.some(({ blocking }) => blocking) &&
+    [sync?.kind, acceptance?.kind].some(
+      (kind) => kind === 'blocked' || kind === 'failed',
+    )
+  ) {
+    add({
+      id: 'sync',
+      label: '交付产物校验失败，请重新校验。',
+      blocking: true,
+      repair: 'retry',
+    });
+  }
+  for (const issue of inspectModelHealth(graph).issues) {
+    add({
+      id: issue.id,
+      label: businessText(issue.message, graph, issue.title),
+      entityId: issue.targetNodeId,
+      blocking: false,
+      repair: issue.inquiry?.kind === 'story' ? 'simulate' : 'inquiry',
+      prompt: `请用 scan_model_health 复核体检发现项 ${issue.id}。${issue.question}`,
+    });
+  }
+  return [...findings.values()];
+}

@@ -41,9 +41,21 @@ export const useEditorSurfaces = (
   useLayoutEffect(() => {
     if (lens.canvasLens === 'business') setChainDebugOpen(false);
   }, [lens.canvasLens]);
-  const [engineeringTab, setEngineeringTab] = useState<
-    'contract' | 'chain' | 'health'
-  >('contract');
+  const [engineeringTab, setEngineeringTab] = useState<'contract' | 'chain'>(
+    'contract',
+  );
+  const [healthDrawerOpen, setHealthDrawerOpen] = useState(false);
+  const openHealth = useCallback(() => {
+    closeDelivery();
+    setHealthDrawerOpen(true);
+  }, [closeDelivery]);
+  useLayoutEffect(() => {
+    if (lens.deliveryOpen) setHealthDrawerOpen(false);
+  }, [lens.deliveryOpen]);
+  const toggleHealth = useCallback(
+    () => setHealthDrawerOpen((open) => !open),
+    [],
+  );
   const [ledgerOpen, setLedgerOpen] = useState(false);
   const inspectEngineering = useCallback(
     (tab: typeof engineeringTab) => {
@@ -54,10 +66,9 @@ export const useEditorSurfaces = (
     [showEngineering],
   );
   const openLedger = useCallback(() => {
-    showEngineering();
-    setChainDebugOpen(false);
+    setHealthDrawerOpen(false);
     setLedgerOpen(true);
-  }, [showEngineering]);
+  }, []);
   const closeLedger = useCallback(() => setLedgerOpen(false), []);
   const [stageView, setStageView] = useState<StoryStageView>({
     kind: 'story',
@@ -187,6 +198,10 @@ export const useEditorSurfaces = (
     engineeringTab,
     setEngineeringTab,
     inspectEngineering,
+    healthDrawerOpen,
+    setHealthDrawerOpen,
+    openHealth,
+    toggleHealth,
     ledgerOpen,
     openLedger,
     closeLedger,

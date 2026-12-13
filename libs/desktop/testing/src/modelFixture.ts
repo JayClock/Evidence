@@ -136,6 +136,13 @@ export const createDesktopFixture = (): DomainModelDocument => ({
       label: '供应方企业扮演供应方',
     }),
     fixtureRelationship({
+      id: 'relation.delivery-references-contract',
+      kind: 'references',
+      sourceRef: '9f790b4d-f91f-59f1-afa0-5408679f49dd',
+      targetRef: '35f8cb1d-50ea-5a11-a3d0-20b967bfd12a',
+      label: '交付请求依据采购合同',
+    }),
+    fixtureRelationship({
       id: 'relation.confirmation-references-request',
       kind: 'references',
       sourceRef: '6f95bdde-3c9e-530c-a110-0eb3b699638a',

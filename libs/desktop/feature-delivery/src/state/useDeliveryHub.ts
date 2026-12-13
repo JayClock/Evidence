@@ -12,6 +12,7 @@ export interface DeliveryHubController {
   stale: boolean;
   error: string | null;
   analysis: LiveDeliveryPreview | null;
+  refresh?: () => void;
   updateSelection: (ids: readonly string[]) => void;
 }
 
@@ -142,6 +143,7 @@ export const useDeliveryHub = (
     stale,
     error,
     analysis,
+    refresh: () => refreshPreview.current?.(),
     updateSelection: (ids) => save.current?.(ids),
   };
 };

@@ -13,7 +13,6 @@ import {
   closeWorkbenchDialog,
   readyCanvas,
   readyProject,
-  selectWorkbenchTab,
 } from '../../../tests/editorScreenFixture';
 
 describe('EditorScreen stage navigation', () => {
@@ -147,15 +146,14 @@ describe('EditorScreen stage navigation', () => {
     });
   });
 
-  it('opens the engineering ledger above the same canvas', async () => {
+  it('opens the global ledger from business view above the same canvas', async () => {
     const api = readyProject();
     const { container } = render(
       <EditorScreen rootPath="/models/procurement" />,
     );
     await readyCanvas();
     const viewport = container.querySelector('[data-region="canvas-viewport"]');
-    fireEvent.click(screen.getByRole('radio', { name: '工程视角' }));
-    selectWorkbenchTab('健康 & 台账');
+    fireEvent.click(screen.getByRole('button', { name: /^模型检查/ }));
     fireEvent.click(screen.getByRole('button', { name: '打开总台账' }));
     expect(await screen.findByLabelText('业务总台账')).toBeVisible();
     expect(
@@ -214,15 +212,15 @@ describe('EditorScreen stage navigation', () => {
     ).toHaveLength(1);
   });
 
-  it('opens diagnostics in the context panel and toggles flow navigation with Mod+B', async () => {
+  it('opens global diagnostics and toggles flow navigation with Mod+B', async () => {
     readyProject();
     render(<EditorScreen rootPath="/models/procurement" />);
     await readyCanvas();
     fireEvent.keyDown(window, { key: '2', metaKey: true });
-    const context = screen.getByRole('dialog', { name: '工程检查' });
-    expect(context).toContainElement(
-      await screen.findByLabelText('模型检查结果'),
-    );
+    expect(
+      await screen.findByRole('dialog', { name: '模型检查' }),
+    ).toBeVisible();
+    closeWorkbenchDialog('模型检查');
     fireEvent.keyDown(window, { key: 'b', metaKey: true });
     expect(screen.queryByRole('complementary', { name: '业务流' })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: '展开流程导航' }));

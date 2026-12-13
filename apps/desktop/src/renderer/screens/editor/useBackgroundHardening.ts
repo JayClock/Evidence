@@ -12,6 +12,9 @@ export function useBackgroundHardening(
   settingsRevision: number,
 ) {
   const [active, setActive] = useState<HardeningJob>();
+  const [failures, setFailures] = useState<ReadonlyMap<string, HardeningJob>>(
+    () => new Map(),
+  );
   const queue = useRef<ReturnType<typeof createBackgroundHardeningQueue>>(null);
   useEffect(() => {
     if (paused) return;
@@ -19,7 +22,17 @@ export function useBackgroundHardening(
       session,
       (document, job) =>
         window.evidenceAPI.agent.hardenStory({ rootPath, document, job }),
-      setActive,
+      (job) => {
+        setActive(job);
+        if (job)
+          setFailures((current) => {
+            if (!current.has(job.storyId)) return current;
+            const next = new Map(current);
+            next.delete(job.storyId);
+            return next;
+          });
+      },
+      (job) => setFailures((current) => new Map(current).set(job.storyId, job)),
     );
     queue.current = worker;
     return () => {
@@ -32,6 +45,7 @@ export function useBackgroundHardening(
   }, [settingsRevision]);
   return {
     active: paused ? undefined : active,
+    failures,
     retry: () => queue.current?.retry(),
   };
 }

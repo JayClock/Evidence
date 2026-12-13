@@ -473,3 +473,30 @@ it('saves optional selections from the five-column matrix and displays the resul
   fireEvent.click(screen.getByRole('button', { name: '仅留最小必选' }));
   expect(updateSelection).toHaveBeenLastCalledWith([]);
 });
+
+it('shows the first three delivery blockers and actions without opening status details', () => {
+  const onOpenHealth = vi.fn();
+  const onRepairBlockers = vi.fn();
+  render(
+    <DeliveryHarness
+      hub={controller()}
+      pendingPersistence={false}
+      externalChange={false}
+      blockers={[
+        '路由被裁剪',
+        '规则表达式有误',
+        '交付校验尚未同步',
+        '步骤缺少演练时间',
+      ]}
+      onOpenHealth={onOpenHealth}
+      onRepairBlockers={onRepairBlockers}
+    />,
+  );
+  const banner = within(screen.getByRole('region', { name: '交付阻断' }));
+  expect(banner.getByText('4 项阻断交付')).toBeInTheDocument();
+  expect(banner.getAllByRole('listitem')).toHaveLength(3);
+  fireEvent.click(banner.getByRole('button', { name: '查看全部检查' }));
+  fireEvent.click(banner.getByRole('button', { name: '让 AI 修复阻断项' }));
+  expect(onOpenHealth).toHaveBeenCalledOnce();
+  expect(onRepairBlockers).toHaveBeenCalledOnce();
+});

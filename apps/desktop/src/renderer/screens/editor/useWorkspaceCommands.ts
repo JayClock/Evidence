@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { CATEGORY_TOKENS } from '@evidence/desktop-ui-kit';
 import type { CommandTarget } from '../../components/command/CommandPalette';
 import type {
@@ -28,12 +28,12 @@ export const useWorkspaceCommands = (
   const { refresh: refreshSensors } = sensors;
   const {
     layout,
-    canvasLens,
     ledgerOpen,
     openLedger,
     closeLedger,
     deliveryOpen,
-    inspectEngineering,
+    openHealth: openProblems,
+    toggleHealth: toggleProblems,
     toggleCanvasLens,
     toggleDelivery,
     showDelivery,
@@ -84,36 +84,7 @@ export const useWorkspaceCommands = (
     ],
   );
 
-  const {
-    isProblemsPanelOpen,
-    openProblemsPanel,
-    closeProblemsPanel,
-    toggleSidebar,
-    toggleCompanionGraph,
-  } = layout;
-  const openProblems = useCallback(() => {
-    inspectEngineering('health');
-    openProblemsPanel();
-  }, [inspectEngineering, openProblemsPanel]);
-  const toggleProblems = useCallback(() => {
-    if (
-      canvasLens === 'engineering' &&
-      surfaces.engineeringTab === 'health' &&
-      surfaces.chainDebugOpen &&
-      isProblemsPanelOpen
-    ) {
-      closeProblemsPanel();
-      surfaces.setChainDebugOpen(false);
-    } else openProblems();
-  }, [
-    canvasLens,
-    surfaces.engineeringTab,
-    surfaces.chainDebugOpen,
-    surfaces.setChainDebugOpen,
-    isProblemsPanelOpen,
-    closeProblemsPanel,
-    openProblems,
-  ]);
+  const { toggleSidebar, toggleCompanionGraph } = layout;
   const commandHandlers = useMemo<CommandHandlers>(
     () => ({
       flush: () => {
@@ -161,6 +132,12 @@ export const useWorkspaceCommands = (
   );
   const commands = useMemo(() => {
     const commands: CommandItem[] = [...registeredCommands];
+    commands.push({
+      id: 'model.ledger',
+      title: '打开总台账',
+      category: 'view',
+      perform: openLedger,
+    });
     if (reviewPending)
       commands.push({
         id: 'story.review-pending',
@@ -178,7 +155,7 @@ export const useWorkspaceCommands = (
         perform: ai.openSettings,
       });
     return commands;
-  }, [registeredCommands, ai, reviewPending]);
+  }, [registeredCommands, ai, reviewPending, openLedger]);
 
   const { domainFocus, exitDomain } = surfaces;
   const shortcuts = {

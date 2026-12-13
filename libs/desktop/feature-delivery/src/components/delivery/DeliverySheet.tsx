@@ -43,6 +43,9 @@ export interface DeliverySheetProps {
   externalChange: boolean;
   sync?: DeliverySyncStatus | null;
   acceptance?: AcceptanceSyncStatus | null;
+  blockers?: readonly string[];
+  onOpenHealth?: () => void;
+  onRepairBlockers?: () => void;
   renderScenarioAction?: (storyId: string | null) => ReactNode;
   onFocusEntity?: (entityRef: string, lens?: 'engineering') => void;
   onDebugFlow?: (storyId: string, entityRef: string, sequence?: number) => void;
@@ -84,6 +87,9 @@ function DeliveryWorkspace({
   externalChange,
   sync,
   acceptance,
+  blockers: suppliedBlockers,
+  onOpenHealth,
+  onRepairBlockers,
   renderScenarioAction,
   onFocusEntity,
   onDebugFlow,
@@ -113,6 +119,19 @@ function DeliveryWorkspace({
         : pendingPersistence
           ? '模型尚未写入磁盘'
           : `${analysis.reviewRoutes.length}/${analysis.candidateRoutes.length} 条接口`;
+  const blockers =
+    suppliedBlockers ??
+    (!hub.stale
+      ? analysis?.issues
+          .filter(({ severity }) => severity === 'block')
+          .map(() => '接口契约有一项检查待处理。')
+      : []) ??
+    [];
+  const blocked =
+    blockers.length > 0 ||
+    [sync?.kind, acceptance?.kind].some(
+      (kind) => kind === 'blocked' || kind === 'failed',
+    );
   const revealEntity = current ? onFocusEntity : undefined;
   return (
     <Tabs
@@ -182,6 +201,36 @@ function DeliveryWorkspace({
           </Popover>
         </div>
       </div>
+      {blocked && (
+        <section
+          aria-label="交付阻断"
+          className="shrink-0 space-y-2 border-b border-destructive/30 bg-destructive-subtle px-[18px] py-2.5 text-sm text-destructive"
+        >
+          <h3 className="font-semibold">
+            {Math.max(1, blockers.length)} 项阻断交付
+          </h3>
+          <ul className="list-disc space-y-0.5 pl-4 text-xs">
+            {(blockers.length
+              ? blockers.slice(0, 3)
+              : ['交付校验未完成，请重新检查。']
+            ).map((reason, index) => (
+              <li key={`${index}-${reason}`}>{reason}</li>
+            ))}
+          </ul>
+          <div className="flex flex-wrap gap-2">
+            {onOpenHealth && (
+              <Button size="xs" variant="outline" onClick={onOpenHealth}>
+                查看全部检查
+              </Button>
+            )}
+            {onRepairBlockers && (
+              <Button size="xs" variant="outline" onClick={onRepairBlockers}>
+                让 AI 修复阻断项
+              </Button>
+            )}
+          </div>
+        </section>
+      )}
       {hub.error && (
         <p
           role="alert"

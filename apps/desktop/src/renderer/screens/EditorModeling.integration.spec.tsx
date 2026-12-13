@@ -1341,22 +1341,11 @@ describe('Editor modeling and patch review', () => {
     render(<EditorScreen rootPath="/models/procurement" />);
     await readyCanvas();
     const radar = async () => {
-      if (
-        screen
-          .getByRole('radio', { name: '工程视角' })
-          .getAttribute('aria-checked') !== 'true'
-      )
-        fireEvent.keyDown(window, { key: 'D', shiftKey: true });
-      selectWorkbenchTab('健康 & 台账');
-      fireEvent.click(screen.getByRole('button', { name: /^体检 \d+ 分/ }));
-      return within(
-        await screen.findByRole('dialog', { name: '履约建模法体检' }),
-      );
+      fireEvent.click(screen.getByRole('button', { name: /^模型检查/ }));
+      return within(await screen.findByRole('dialog', { name: '模型检查' }));
     };
     let drawer = await radar();
-    fireEvent.click(
-      drawer.getByRole('button', { name: /在画布中推演.*交付请求.*异常处置/ }),
-    );
+    fireEvent.click(drawer.getByRole('button', { name: '在画布中推演' }));
     const story = within(
       await screen.findByRole('region', { name: '业务故事' }),
     );
@@ -1373,8 +1362,11 @@ describe('Editor modeling and patch review', () => {
     expect(api.calls.prompt).toEqual([]);
     fireEvent.click(screen.getByRole('button', { name: '返回单据' }));
     drawer = await radar();
+    const responsibility = drawer
+      .getByText(/交付请求.*责任角色未明确/)
+      .closest('li')!;
     fireEvent.click(
-      drawer.getByRole('button', { name: /引导澄清.*交付请求.*责任角色/ }),
+      within(responsibility).getByRole('button', { name: '让 AI 协助澄清' }),
     );
     const dock = await screen.findByRole('region', { name: '画布 AI 对话' });
     expect(

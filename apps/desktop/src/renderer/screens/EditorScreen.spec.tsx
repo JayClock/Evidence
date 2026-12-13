@@ -584,13 +584,13 @@ describe('EditorScreen', () => {
     });
     fireEvent.click(selected);
     fireEvent.keyDown(window, { key: '2', metaKey: true });
-    expect(screen.getByLabelText('模型检查结果')).toBeVisible();
+    expect(screen.getByRole('dialog', { name: '模型检查' })).toBeVisible();
     fireEvent.keyDown(window, { code: 'KeyD', altKey: true });
     const hub = screen.getByRole('dialog', { name: '交付' });
     fireEvent.keyDown(hub, { key: 'e', metaKey: true });
     expect(hub).not.toBeInTheDocument();
     expect(
-      screen.getByRole('radio', { name: '工程视角', checked: true }),
+      screen.getByRole('radio', { name: '业务视角', checked: true }),
     ).toBeVisible();
     expect(selected).toHaveAttribute('aria-pressed', 'true');
     expect(api.calls.persistence).toHaveLength(0);
@@ -1430,22 +1430,19 @@ describe('EditorScreen', () => {
     expect(screen.queryByText('已保存')).not.toBeInTheDocument();
   });
 
-  it('opens diagnostics alongside the story with Alt+X', async () => {
+  it('opens and closes global diagnostics from business view with Alt+X', async () => {
     readyProject();
-
     render(<EditorScreen rootPath="/models/procurement" />);
     await readyCanvas();
-
-    expect(screen.queryByLabelText('模型检查结果')).toBeNull();
     fireEvent.keyDown(window, { code: 'KeyX', altKey: true });
-    const stage = screen.getByRole('dialog', { name: '工程检查' });
-    expect(stage).toContainElement(
-      await screen.findByLabelText('模型检查结果'),
-    );
-    expect(screen.getByRole('region', { name: '业务故事' })).toBeVisible();
-    expect(screen.getByLabelText('模型检查结果')).toHaveClass('border-t');
+    expect(
+      await screen.findByRole('dialog', { name: '模型检查' }),
+    ).toBeVisible();
     fireEvent.keyDown(window, { code: 'KeyX', altKey: true });
-    expect(screen.queryByLabelText('模型检查结果')).toBeNull();
+    expect(screen.queryByRole('dialog', { name: '模型检查' })).toBeNull();
+    expect(
+      screen.getByRole('radio', { name: '业务视角', checked: true }),
+    ).toBeVisible();
   });
 
   it('opens a rule-counterexample authoring prompt from a coverage finding', async () => {
@@ -1486,7 +1483,7 @@ describe('EditorScreen', () => {
     );
     fireEvent.keyDown(window, { code: 'KeyX', altKey: true });
     fireEvent.click(
-      await screen.findByRole('button', { name: '补充规则反例' }),
+      await screen.findByRole('button', { name: '让 AI 修复规则' }),
     );
     await waitFor(() =>
       expect(api.calls.prompt[0]).toMatchObject({
@@ -1494,7 +1491,7 @@ describe('EditorScreen', () => {
         text: expect.stringContaining('rule.delivery-guard'),
       }),
     );
-    expect(screen.queryByLabelText('模型检查结果')).toBeNull();
+    expect(screen.queryByRole('dialog', { name: '模型检查' })).toBeNull();
   });
 
   it('collapses and reopens the companion graph while keeping the story', async () => {
@@ -1572,7 +1569,9 @@ describe('EditorScreen', () => {
     expect(screen.queryByLabelText('业务总台账')).toBeNull();
 
     fireEvent.keyDown(window, { key: '2', metaKey: true });
-    expect(await screen.findByLabelText('模型检查结果')).toBeInTheDocument();
+    expect(
+      await screen.findByRole('dialog', { name: '模型检查' }),
+    ).toHaveTextContent('采购协议缺少确认端');
 
     fireEvent.keyDown(window, { key: '3', metaKey: true });
     expect(screen.queryByRole('complementary', { name: '业务流' })).toBeNull();
@@ -1867,18 +1866,22 @@ describe('EditorScreen sensors', () => {
         sensors: { kind: 'checked', report },
       }),
     );
-    fireEvent.keyDown(window, { key: 'D', shiftKey: true });
-    selectWorkbenchTab('健康 & 台账');
+    expect(screen.getByRole('radio', { name: '业务视角' })).toBeChecked();
     const diagnostics = await screen.findByRole('button', {
-      name: '模型合规检查 · 1 项需关注',
+      name: '模型检查，1 项阻断交付',
     });
     expect(api.calls.triggerSensors).toEqual([]);
 
     fireEvent.click(diagnostics);
-    expect(await screen.findByLabelText('模型检查结果')).toBeInTheDocument();
+    expect(
+      await screen.findByRole('dialog', { name: '模型检查' }),
+    ).toHaveTextContent('采购协议缺少确认端');
 
     fireEvent.click(
-      screen.getByRole('button', { name: '定位到 采购协议缺少确认端' }),
+      within(screen.getByRole('region', { name: '阻断交付' })).getByRole(
+        'button',
+        { name: '在工程视角定位' },
+      ),
     );
 
     expect(

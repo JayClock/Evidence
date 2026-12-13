@@ -11,7 +11,6 @@ import {
   projectModelStories,
   variationExamples,
   type FlowPrefixProgress,
-  type SensorIssue,
 } from '@evidence/model-core';
 import { useCanvasQuickMutations } from './editor/useCanvasQuickMutations';
 import {
@@ -21,7 +20,6 @@ import {
 } from '@evidence/schema';
 import type { EvidenceProjectSummary } from '@evidence/desktop-contracts/projects';
 import { WorkbenchSaveStatus } from '../components/WorkbenchSaveStatus';
-import { ProblemsPanel } from '@evidence/desktop-feature-diagnostics';
 import { CommandPalette } from '../components/command/CommandPalette';
 import {
   DomainLedgerTable,
@@ -55,7 +53,12 @@ import { EditorCanvasStage } from './editor/EditorCanvasStage';
 import { EngineeringInspectorRail } from './editor/EngineeringInspectorRail';
 import { StoryReviewStage } from './editor/StoryReviewStage';
 import { WorkbenchTopBar } from './editor/WorkbenchTopBar';
-import { EngineeringHealthPanel } from './editor/EngineeringHealthPanel';
+import {
+  ModelHealthDrawer,
+  type HealthAction,
+  type HealthFinding,
+} from '@evidence/desktop-feature-diagnostics';
+import { modelHealthFindings } from './editor/modelHealthFindings';
 import { StoryFirstStage } from './editor/StoryFirstStage';
 import { EditorAiComposer } from './editor/EditorAiComposer';
 import { AgentSessionProvider } from '../state/AgentSessionState';
@@ -115,7 +118,6 @@ const EditorWorkspace = ({
     deliveryOpen: isDeliveryOpen,
     closeDelivery,
     showReview,
-    showEngineering,
     showDelivery,
     workspaceRef,
     layout,
@@ -480,41 +482,109 @@ const EditorWorkspace = ({
     });
   };
 
-  const resolveNegativeCoverage = (issue: SensorIssue) => {
-    const target =
-      issue.targetNodeId && state.graph.getEntity(issue.targetNodeId);
-    if (!target) return;
-    layout.closeProblemsPanel();
-    showEngineering();
-    const ruleRef = issue.negativeCoverage?.ruleRef;
+  const findings = useMemo(
+    () =>
+      modelHealthFindings({
+        graph: state.graph,
+        validation: state.validation,
+        analysis: delivery.stale ? null : delivery.analysis,
+        sensorIssues: diagnosticsStale ? [] : (sensors.report?.issues ?? []),
+        sync: deliverySync,
+        acceptance: artifacts?.acceptance,
+        active: modeling.hardening.active,
+        failures: modeling.hardening.failures,
+      }),
+    [
+      state.graph,
+      state.validation,
+      delivery.stale,
+      delivery.analysis,
+      diagnosticsStale,
+      sensors.report,
+      deliverySync,
+      artifacts?.acceptance,
+      modeling.hardening.active,
+      modeling.hardening.failures,
+    ],
+  );
+  const blockers = findings.filter(({ blocking }) => blocking);
+  const checkAgain = () => {
+    modeling.hardening.retry();
+    void sensors.refresh();
+    delivery.refresh?.();
+  };
+  const tellAi = (findings: readonly HealthFinding[]) => {
+    const first = findings[0];
+    if (modelActionsBlocked || !first) return;
+    const targets = findings.map((item) =>
+      [
+        item.label,
+        item.prompt,
+        item.ruleId && `规则 ID ${item.ruleId}`,
+        item.story &&
+          `定位 ${item.story.ownerId ?? item.story.flowId}#${item.story.stepId}`,
+      ]
+        .filter(Boolean)
+        .join('。'),
+    );
+    const prompt =
+      first.repair === 'example'
+        ? '核对所选步骤对应的业务凭证、路由和因果引用，补齐模拟演练单据，保留已确认口径。'
+        : first.repair === 'inquiry'
+          ? '先复核当前模型，再用业务问题请我澄清。'
+          : '请复核并修复以下交付阻断。业务事实不足时登记待确认口径，修复后运行 run_sensors。';
     void modeling.dispatchIntent({
-      focus: { kind: 'entities', nodeIds: [target.id] },
-      prompt: `请为「${target.label}」起草一条 CEL 规则反例。${ruleRef ? `相关规则 ${ruleRef}。` : ''}${issue.message} 请引用正向故事步骤，并核对触发条件和拒收结果。`,
-      sketch: false,
+      focus: first.entityId
+        ? { kind: 'entities', nodeIds: [first.entityId] }
+        : { kind: 'canvas' },
+      prompt: `${prompt}\n${targets.map((target) => `- ${target}`).join('\n')}`,
+      ...(first.repair === 'inquiry' ? { readOnly: true } : { sketch: false }),
     });
   };
-
-  const problemsPanel = layout.isProblemsPanelOpen ? (
-    <ProblemsPanel
-      report={sensors.report}
-      reportStale={diagnosticsStale}
-      reportLoading={sensors.loading}
-      reportError={sensors.error}
-      activeIssueId={layout.activeIssueId}
-      docked
-      canFocusIssue={(issue) => resolveIssueTarget(issue) !== null}
-      onFocusIssue={(issue) => {
-        layout.openProblemsWithIssue(issue.issueId);
-        focusIssue(issue);
+  const handleHealthAction = (action: HealthAction, item: HealthFinding) => {
+    if (action === 'restore') {
+      const analysis = delivery.stale ? null : delivery.analysis;
+      if (
+        !analysis ||
+        !item.routeIds?.length ||
+        delivery.loading ||
+        pendingPersistence ||
+        externalConflict
+      )
+        return;
+      delivery.updateSelection([
+        ...new Set([
+          ...analysis.selection.selectedOptionalRouteIds,
+          ...item.routeIds,
+        ]),
+      ]);
+    } else if (action === 'locate') {
+      surfaces.setHealthDrawerOpen(false);
+      if (item.story) {
+        openReview(
+          {
+            target: 'step',
+            flowId: item.story.flowId,
+            sequence: item.story.sequence,
+          },
+          item.story.stepId,
+        );
+      } else if (item.entityId || item.sensor) {
         surfaces.inspectEngineering('contract');
-      }}
-      onResolveNegativeCoverage={
-        modelActionsBlocked ? undefined : resolveNegativeCoverage
+        if (item.sensor && resolveIssueTarget(item.sensor))
+          focusIssue(item.sensor);
+        else if (item.entityId) revealOnGraph(item.entityId);
       }
-      onRerun={() => void sensors.refresh()}
-      onClose={layout.closeProblemsPanel}
-    />
-  ) : null;
+    } else if (item.repair === 'simulate' && item.entityId) {
+      surfaces.setHealthDrawerOpen(false);
+      if (story.openAtEntityExample(item.entityId)) surfaces.openWhatIf();
+    } else if (item.repair === 'retry') {
+      checkAgain();
+    } else {
+      surfaces.setHealthDrawerOpen(false);
+      tellAi([item]);
+    }
+  };
 
   return (
     <LiveChainProvider
@@ -548,6 +618,8 @@ const EditorWorkspace = ({
           state={state}
           surfaces={surfaces}
           pendingAssumptionCount={pendingAssumptions.length}
+          healthBlocks={blockers.length}
+          healthSuggestions={findings.length - blockers.length}
           unresolvedDisputeCount={unresolvedDisputes.length}
           reviewPending={reviewPending}
           saveStatus={
@@ -862,23 +934,30 @@ const EditorWorkspace = ({
             quickMutate={quickMutate}
             revealOnGraph={revealOnGraph}
             gateReport={diagnosticsStale ? null : sensors.report}
-            health={
-              <EngineeringHealthPanel
-                state={state}
-                surfaces={surfaces}
-                modeling={modeling}
-                story={story}
-                revealOnGraph={revealOnGraph}
-                problems={problemsPanel}
-                problemCount={
-                  !diagnosticsStale && sensors.report
-                    ? sensors.report.blockCount + sensors.report.warnCount
-                    : undefined
-                }
-              />
-            }
           />
         </ChainDebugDrawer>
+        <ModelHealthDrawer
+          open={surfaces.healthDrawerOpen}
+          onOpenChange={surfaces.setHealthDrawerOpen}
+          onCloseAutoFocus={restoreCanvasFocus}
+          findings={findings}
+          busy={modelActionsBlocked}
+          checking={sensors.loading}
+          onCheck={checkAgain}
+          onOpenLedger={surfaces.openLedger}
+          onAction={handleHealthAction}
+          canLocate={(finding) =>
+            !!finding.story ||
+            (!!finding.sensor && resolveIssueTarget(finding.sensor) !== null) ||
+            (!!finding.entityId && state.layout.nodeById.has(finding.entityId))
+          }
+          canRestore={
+            !delivery.loading &&
+            !delivery.stale &&
+            !pendingPersistence &&
+            !externalConflict
+          }
+        />
         <DeliverySheet
           open={isDeliveryOpen}
           onOpenChange={surfaces.setDeliveryOpen}
@@ -893,6 +972,21 @@ const EditorWorkspace = ({
           initialStoryId={selectedFlowId}
           sync={deliverySync}
           acceptance={artifacts?.acceptance ?? null}
+          blockers={blockers.map(({ label }) => label)}
+          onOpenHealth={() => {
+            deliveryHandoff.current = true;
+            closeDelivery();
+            surfaces.openHealth();
+          }}
+          onRepairBlockers={
+            modelActionsBlocked || !blockers.length
+              ? undefined
+              : () => {
+                  deliveryHandoff.current = true;
+                  closeDelivery();
+                  tellAi(blockers);
+                }
+          }
           pendingPersistence={pendingPersistence}
           externalChange={externalConflict}
           onJumpToAssumption={({ storyId, stepId, sequence, assumptionId }) => {
