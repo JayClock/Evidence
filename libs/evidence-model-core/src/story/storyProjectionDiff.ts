@@ -13,6 +13,7 @@ export interface StoryProjectionDiff {
   readonly removedStepIds: readonly string[];
   readonly modifiedStepIds: readonly string[];
   readonly addedStepKeys: ReadonlySet<string>;
+  readonly changedAssumptionIds: readonly string[];
   readonly removedScenes: readonly StoryScene[];
   readonly modifiedSteps: ReadonlyMap<string, StoryStepDiff>;
 }
@@ -76,6 +77,18 @@ export function computeStoryProjectionDiff(
       modifiedSteps.set(key, { fieldDiffs, narrationChanged });
     }
   }
+  const previousAssumptions = new Map(
+    before?.assumptions?.map((item) => [item.id, item]),
+  );
+  const nextAssumptions = new Map(
+    after?.assumptions?.map((item) => [item.id, item]),
+  );
+  const changedAssumptionIds = [
+    ...new Set([...previousAssumptions.keys(), ...nextAssumptions.keys()]),
+  ].filter(
+    (id) =>
+      !equalJsonData(previousAssumptions.get(id), nextAssumptions.get(id)),
+  );
   const removedScenes = [...previous.values()];
   return {
     addedStepIds: [...addedStepIds],
@@ -83,6 +96,7 @@ export function computeStoryProjectionDiff(
     modifiedStepIds: [...modifiedStepIds],
     addedStepKeys,
     removedScenes,
+    changedAssumptionIds,
     modifiedSteps,
   };
 }

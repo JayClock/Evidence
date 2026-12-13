@@ -14,8 +14,7 @@ import { runNativeSensors } from './native/nativeSensors.js';
  * The sensor engine.
  *
  * One implementation, in-process: every check reads the model tree once and
- * decides from that read. There is no mode to select, no interpreter to resolve
- * and no install directory to locate — the checks and the schemas are the code.
+ * decides from that read using the requested review or delivery discipline.
  */
 
 export interface SensorsEngineOptions {
@@ -26,6 +25,7 @@ export interface SensorsEngineOptions {
 export interface RunSensorsInput {
   document?: DomainModelDocument;
   baseDocument?: DomainModelDocument;
+  discipline?: 'L1_FM_CORE' | 'L2_DELIVERY';
   apiMode?: 'draft' | 'release';
   /** Absolute path of `.evidence/model`. */
   modelRoot: string;
@@ -96,7 +96,9 @@ export const createSensorsEngine = ({
     const apiErrors = fresh.report.issues
       .filter(
         (issue) =>
-          issue.source === 'audit_api' &&
+          (issue.source === 'audit_api' ||
+            issue.code === 'ASSUMPTION_UNRESOLVED' ||
+            issue.code === 'STORY_HARDENING_REQUIRED') &&
           (issue.severity === 'block' ||
             (issue.severity === 'warn' &&
               !API_NETWORK_DIAGNOSTIC_CODES.some(

@@ -140,6 +140,7 @@ export {
   type RuleBinding,
 } from './model/rule.js';
 export * from './model/story.js';
+export * from './model/storyReview.js';
 export * from './model/journey.js';
 export * from './model/capability.js';
 

@@ -149,13 +149,20 @@ export async function renderDeliverables(
   for (const story of [
     ...projection.partialStories,
     ...projection.incompleteStories,
-  ])
+  ]) {
+    const state =
+      story.frontierCategory === 'assumption'
+        ? '待拍板'
+        : story.frontierCategory === 'hardening'
+          ? '待契约硬化'
+          : '待补齐';
     warnings.push({
       severity: 'warning',
       code: 'STORY_ACCEPTANCE_FRONTIER',
       targetRef: story.storyId,
-      message: `${story.storyId}: 已生成 ${story.compiledPrefixLength}/${story.totalSteps} 步；第 ${story.frontierStepSequence} 步：${story.steps[story.compiledPrefixLength]?.ownGaps.map(({ message }) => message).join('；')}`,
+      message: `${story.storyId}: 已生成 ${story.compiledPrefixLength}/${story.totalSteps} 步；第 ${story.frontierStepSequence} 步${state}：${story.steps[story.compiledPrefixLength]?.ownGaps.map(({ message }) => message).join('；')}`,
     });
+  }
   return {
     files,
     releaseFiles,

@@ -4,7 +4,11 @@ import {
   buildDeliveryRoutes,
 } from '@evidence/api/delivery';
 import { createAcceptanceModel } from '@evidence/api/testing';
-import { createDomainGraph } from '@evidence/model-core';
+import {
+  computeSubgraphDependencyClosure,
+  createDomainGraph,
+  indexStoryReview,
+} from '@evidence/model-core';
 import { projectCompiledExample } from './compiledExamples.js';
 import { projectAcceptanceTests } from './projectSuite.js';
 import { AcceptanceCompileError } from './storyCompiler.js';
@@ -308,4 +312,60 @@ it('keeps zero-prefix and partial stories from blocking independent ready storie
       .map(({ id }) => id)
       .sort(),
   ).toEqual(['partial', ready.id].sort());
+});
+
+it('holds the affected prefix through approval and reopening until its revision is validated', () => {
+  const model = createAcceptanceModel();
+  const story = model.stories[0]!;
+  const target = story.steps[1]!;
+  const assumption: NonNullable<typeof model.assumptions>[number] = {
+    type: 'assumption',
+    id: 'assumption.quantity',
+    category: 'pricing_and_derivation',
+    status: 'ai_assumed',
+    impact: 'high',
+    summary: '按实收数量结算',
+    rationale: '委托单未写明结算依据。',
+    currentChoice: '实收数量',
+    alternatives: [
+      { id: 'ordered', label: '下单数量', businessEffect: '客户承担短收风险' },
+    ],
+    targetRefs: [{ storyId: story.id, stepId: target.id }],
+  };
+  model.assumptions = [assumption];
+  const readiness = () =>
+    projectAcceptanceTests(model, undefined, story.id).storyReadiness[0]!;
+  expect(readiness()).toMatchObject({
+    compiledPrefixLength: 1,
+    frontierCategory: 'assumption',
+  });
+  expect(readiness().steps[1]?.ownGaps).toContainEqual(
+    expect.objectContaining({ assumptionId: assumption.id }),
+  );
+  assumption.status = 'user_confirmed';
+  expect(readiness()).toMatchObject({
+    compiledPrefixLength: 1,
+    frontierCategory: 'hardening',
+  });
+  const index = indexStoryReview(model);
+  story.deliveryRevisions = Object.fromEntries(
+    story.steps.map((step) => [
+      step.id,
+      computeSubgraphDependencyClosure(index, story.id, step.id)!.revision,
+    ]),
+  );
+  expect(readiness()).toMatchObject({
+    compiledPrefixLength: 3,
+    fullyReady: true,
+  });
+  assumption.currentChoice = '下单数量';
+  expect(readiness()).toMatchObject({
+    compiledPrefixLength: 1,
+    frontierCategory: 'hardening',
+  });
+  expect(
+    readiness()
+      .steps.slice(1)
+      .map(({ hardeningStatus }) => hardeningStatus),
+  ).toEqual(['stale', 'stale']);
 });

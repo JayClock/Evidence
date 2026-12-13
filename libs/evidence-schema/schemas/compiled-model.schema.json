@@ -42,6 +42,18 @@
       "items": {
         "$ref": "https://jayclock.dev/fm/domain-story.schema.json"
       }
+    },
+    "assumptions": {
+      "type": "array",
+      "items": {
+        "$ref": "https://jayclock.dev/fm/assumption.schema.json"
+      }
+    },
+    "disputes": {
+      "type": "array",
+      "items": {
+        "$ref": "https://jayclock.dev/fm/dispute-playback.schema.json"
+      }
     }
   },
   "required": [

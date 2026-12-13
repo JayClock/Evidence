@@ -25,6 +25,7 @@ import { RelationshipASTSchema } from './model/relationship.js';
 import { RuleASTSchema, RULE_TRIGGER_EVENTS_BY_KIND } from './model/rule.js';
 import {
   DomainStoryASTSchema,
+  DomainStoryASTSyntaxSchema,
   StoryExpectationSchema,
   StoryFixtureASTSchema,
   StoryStepASTSchema,
@@ -35,6 +36,10 @@ import {
   DOMAIN_ID_PATTERN,
   DomainIdSchema,
 } from './primitives/identifiers.js';
+import {
+  AssumptionSchema,
+  DisputePlaybackSchema,
+} from './model/storyReview.js';
 import { JsonObjectSchema } from './primitives/json.js';
 
 const schemaBase = 'https://jayclock.dev/fm/';
@@ -210,6 +215,9 @@ const contractMetadata = () => {
     else: forbids('forkedFrom'),
   });
   metadata.add(DomainStoryASTSchema.shape.tags, { uniqueItems: true });
+  metadata.add(DomainStoryASTSyntaxSchema.shape.assumptionRefs, {
+    uniqueItems: true,
+  });
   metadata.add(StoryFixtureASTSchema.shape.dependsOn, { uniqueItems: true });
   metadata.add(StoryStepASTSchema.shape.basedOn, { uniqueItems: true });
   metadata.add(StoryExpectationSchema, {
@@ -228,6 +236,8 @@ const compiled = z.strictObject({
   stories: model.stories,
   journeys: model.journeys,
   domainStories: model.domainStories,
+  assumptions: model.assumptions,
+  disputes: model.disputes,
 });
 
 // Lineage is a separate wire format, not an AST node. Reuse AST primitives.
@@ -289,6 +299,8 @@ export function generateSchemaArtifacts(): Record<string, string> {
     ['relationship', RelationshipASTSchema, '履约建模法关系'],
     ['rule', RuleASTSchema, '履约建模法规则'],
     ['story', DomainStoryASTSchema, 'Domain Story'],
+    ['assumption', AssumptionSchema, 'Story assumption'],
+    ['dispute-playback', DisputePlaybackSchema, 'Dispute playback'],
     ['domain-story', AggregateStorySchema, 'Domain aggregate lifecycle'],
     ['journey', DomainJourneyASTSchema, 'Domain Journey'],
     ['compiled-model', compiled, '履约建模法编译文档'],

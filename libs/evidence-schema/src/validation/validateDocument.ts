@@ -12,6 +12,7 @@ import { validateRelationships } from './validateRelationship.js';
 import { validateDerivedAttributes, validateRules } from './validateRule.js';
 import { validateJourneys } from './validateJourney.js';
 import { validateDomainStories } from './validateDomainStory.js';
+import { validateStoryReview } from './validateStoryReview.js';
 import { validateStories } from './validateStory.js';
 
 /** Graph-level FM checks run only after every input has a typed Zod AST. */
@@ -153,4 +154,5 @@ export function refineDomainModel(
   validateDomainStories(document, ctx, ids, hierarchyOf);
   validateStories(document, index.outgoing, ctx, warnings);
   validateJourneys(document, ctx);
+  validateStoryReview(document, index, ctx, ids);
 }

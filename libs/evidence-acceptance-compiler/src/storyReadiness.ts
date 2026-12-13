@@ -1,6 +1,13 @@
 import type { StoryCallFrame } from '@evidence/schema';
 import type { BoundStoryFlow, BoundStoryStep } from '@evidence/api/delivery';
-import { matchesRuleBinding, type DomainGraph } from '@evidence/model-core';
+import {
+  computeSubgraphDependencyClosure,
+  indexStoryReview,
+  isBlockingAssumption,
+  matchesRuleBinding,
+  type DomainGraph,
+  type StepHardeningStatus,
+} from '@evidence/model-core';
 import {
   AcceptanceCompileError,
   acceptanceDependenciesOf,
@@ -15,12 +22,20 @@ export type StepAcceptanceStatus =
   | 'fragment'
   | 'frontier'
   | 'waiting_upstream';
-export type StoryGapCategory = 'modeling' | 'example';
+export type StoryGapCategory =
+  | 'modeling'
+  | 'example'
+  | 'assumption'
+  | 'hardening';
 
 export function categoryOfReadinessGap(
   kind: StoryReadinessGapKind,
 ): StoryGapCategory {
   switch (kind) {
+    case 'assumption':
+      return 'assumption';
+    case 'delivery_hardening':
+      return 'hardening';
     case 'missing_as_of':
     case 'missing_required_input':
     case 'invalid_example_attribute':
@@ -36,6 +51,7 @@ export interface StoryReadinessGap {
   readonly stepSequence: number;
   readonly entityId: string;
   readonly fieldName?: string;
+  readonly assumptionId?: string;
   readonly callStack?: readonly StoryCallFrame[];
   readonly kind: StoryReadinessGapKind;
   readonly category: StoryGapCategory;
@@ -46,6 +62,7 @@ export interface StoryStepReadiness {
   readonly stepId: string;
   readonly stepSequence: number;
   readonly status: StepAcceptanceStatus;
+  readonly hardeningStatus?: StepHardeningStatus;
   readonly callStack?: readonly StoryCallFrame[];
   readonly ownGaps: readonly StoryReadinessGap[];
 }
@@ -133,9 +150,11 @@ export function compileStoryPrefix(
   invalidAttributes: ReadonlyMap<string, readonly string[]>,
   hasDetailRoute: (entityId: string) => boolean,
   graph: DomainGraph,
+  review = indexStoryReview(graph.document, graph),
 ) {
   const causalEntityRefs = causalEntityRefsOf(story);
-  const gaps = story.steps.map((step) => {
+  const hardeningStatuses: (StepHardeningStatus | undefined)[] = [];
+  const gaps = story.steps.map((step, index) => {
     const { stepId, workObjectRef: entityId, route, source } = step;
     const ownGaps: StoryReadinessGap[] = [];
     const add = (
@@ -143,6 +162,30 @@ export function compileStoryPrefix(
       message: string,
       fieldName?: string,
     ) => ownGaps.push(gapOf(story.storyId, step, kind, message, fieldName));
+    if (graph.document.assumptions?.length) {
+      const scope = computeSubgraphDependencyClosure(
+        review,
+        step.storyId,
+        stepId,
+      );
+      const decisions = scope?.assumptions ?? [];
+      const pending = decisions.filter(isBlockingAssumption);
+      for (const assumption of pending)
+        ownGaps.push({
+          ...gapOf(story.storyId, step, 'assumption', assumption.summary),
+          assumptionId: assumption.id,
+        });
+      if (pending.length) hardeningStatuses[index] = 'awaiting_decision';
+      else if (decisions.length && scope) {
+        const saved = review.stories.get(step.storyId)?.deliveryRevisions?.[
+          stepId
+        ];
+        if (saved !== scope.revision) {
+          hardeningStatuses[index] = saved ? 'stale' : 'pending';
+          add('delivery_hardening', '业务口径已确定，等待契约校验。');
+        } else hardeningStatuses[index] = 'ready';
+      }
+    }
     if (!route && (!step.slot || step.bindingError)) {
       const message =
         step.bindingError ?? 'No delivery route for this receipt.';
@@ -267,6 +310,9 @@ export function compileStoryPrefix(
     (step, index): StoryStepReadiness => ({
       stepId: step.stepId,
       stepSequence: step.sequence,
+      ...(hardeningStatuses[index] && {
+        hardeningStatus: hardeningStatuses[index],
+      }),
       ...(step.source.callStack && { callStack: step.source.callStack }),
       status:
         index < compiledPrefixLength
@@ -297,11 +343,7 @@ export function compileStoryPrefix(
     ...(frontier && {
       frontierStepId: frontier.stepId,
       frontierStepSequence: frontier.stepSequence,
-      frontierCategory: frontier.ownGaps.some(
-        ({ category }) => category === 'modeling',
-      )
-        ? 'modeling'
-        : 'example',
+      frontierCategory: frontier.ownGaps[0]?.category,
     }),
     steps,
   };

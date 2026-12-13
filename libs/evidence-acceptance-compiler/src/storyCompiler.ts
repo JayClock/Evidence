@@ -41,6 +41,8 @@ interface Case {
 }
 
 export type StoryReadinessGapKind =
+  | 'assumption'
+  | 'delivery_hardening'
   | 'missing_as_of'
   | 'unbound_route'
   | 'missing_causal_dependency'

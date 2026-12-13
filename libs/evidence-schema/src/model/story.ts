@@ -149,6 +149,10 @@ export const DomainStoryASTSyntaxSchema = z
     fixtures: z.array(StoryFixtureASTSchema).optional(),
     steps: z.array(StoryStepASTSchema).min(1),
     notes: nonEmptyText.optional(),
+    assumptionRefs: z.array(DomainIdSchema).optional(),
+    deliveryRevisions: z
+      .record(StoryStepIdSchema, z.string().regex(/^sha256:[a-f0-9]{64}$/u))
+      .optional(),
   })
   .strict();
 

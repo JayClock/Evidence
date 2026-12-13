@@ -8,6 +8,8 @@ import {
   type DomainStoryAST,
   type DomainJourneyAST,
   type AggregateStory,
+  type Assumption,
+  type DisputePlayback,
   type EntityAST,
   type RelationshipAST,
   type RuleAST,
@@ -24,6 +26,8 @@ export const MODEL_SOURCE_TREES = [
   'stories',
   'journeys',
   'domain-stories',
+  'assumptions',
+  'disputes',
 ] as const;
 
 /** Sibling trees that are not model sources; the adapter never rewrites them. */
@@ -101,7 +105,9 @@ type ModelItem =
   | RuleAST
   | DomainStoryAST
   | DomainJourneyAST
-  | AggregateStory;
+  | AggregateStory
+  | Assumption
+  | DisputePlayback;
 
 const relativePathFor = (item: ModelItem): string => {
   if (item.type === 'entity') {
@@ -117,6 +123,8 @@ const relativePathFor = (item: ModelItem): string => {
   if (item.type === 'story') return `stories/story--${slug}.json`;
   if (item.type === 'domain_story')
     return `domain-stories/domain-story--${slug}.json`;
+  if (item.type === 'assumption') return `assumptions/assumption--${slug}.json`;
+  if (item.type === 'dispute_playback') return `disputes/dispute--${slug}.json`;
   if (item.type === 'journey') return `journeys/journey--${slug}.json`;
 
   return `${MODEL_SOURCE_TREES[2]}/rule--${slug}.json`;
@@ -207,6 +215,8 @@ export function serializeDomainModel(
     ...document.stories,
     ...document.journeys,
     ...(document.domainStories ?? []),
+    ...(document.assumptions ?? []),
+    ...(document.disputes ?? []),
   ]);
   const files: ModelSourceFile[] = [
     {
@@ -222,6 +232,8 @@ export function serializeDomainModel(
     document.stories,
     document.journeys,
     document.domainStories ?? [],
+    document.assumptions ?? [],
+    document.disputes ?? [],
   ]) {
     const treeFiles = items
       .map((item) => ({
@@ -333,6 +345,12 @@ export function parseModelSourceFiles(
         break;
       case 'journey':
         document.journeys.push(parsed as unknown as DomainJourneyAST);
+        break;
+      case 'assumption':
+        (document.assumptions ??= []).push(parsed as unknown as Assumption);
+        break;
+      case 'dispute_playback':
+        (document.disputes ??= []).push(parsed as unknown as DisputePlayback);
         break;
       case 'rule':
         document.rules.push(parsed as unknown as RuleAST);

@@ -12,6 +12,7 @@ import { checkNativeApiSensor } from './nativeApiSensor.js';
 
 import {
   buildSensorReport,
+  buildFmCheckReport,
   finalizeSensorReport,
   type KeyDataAuditReport,
 } from '@evidence/model-core';
@@ -24,6 +25,7 @@ import {
 } from './modelSources.js';
 import { runNativeKeyDataAudit } from './nativeKeyDataAudit.js';
 import { runNativeStoryComplexity } from './nativeStoryComplexity.js';
+import { runNativeAssumptionGate } from './nativeAssumptionGate.js';
 import { runNativeNegativeCoverage } from './nativeNegativeCoverage.js';
 
 /**
@@ -37,6 +39,7 @@ import { runNativeNegativeCoverage } from './nativeNegativeCoverage.js';
 export interface NativeSensorsInput {
   document?: DomainModelDocument;
   baseDocument?: DomainModelDocument;
+  discipline?: 'L1_FM_CORE' | 'L2_DELIVERY';
   apiMode?: 'draft' | 'release';
   /** Absolute path of `.evidence/model`. */
   modelRoot: string;
@@ -65,6 +68,19 @@ export const runNativeSensors = async (
     input.document === undefined
       ? await loadModelSources(input.modelRoot)
       : modelSourcesFromDocument(input.document);
+  if (input.discipline === 'L1_FM_CORE') {
+    const { report: fmCheck } = buildFmCheckReport({
+      model: sources.model,
+      discipline: input.discipline,
+      sourceIssues: sources.sourceIssues,
+      modelDigest: sources.digest,
+      scopeRefs: input.scopeRefs,
+    });
+    return {
+      fmCheck,
+      report: buildSensorReport({ fmCheck, now: input.now }),
+    };
+  }
   const { report: fmCheck, traceability } = await runNativeFmCheck(sources, {
     ...(input.scopeRefs === undefined ? {} : { scopeRefs: input.scopeRefs }),
     ...(input.detectInputChange === false ? { detectInputChange: false } : {}),
@@ -80,6 +96,7 @@ export const runNativeSensors = async (
     ...baseReport.issues,
     ...runNativeNegativeCoverage(sources.model),
     ...runNativeStoryComplexity(sources.model),
+    ...runNativeAssumptionGate(sources.model, input.scopeRefs),
   ];
 
   input.signal?.throwIfAborted();

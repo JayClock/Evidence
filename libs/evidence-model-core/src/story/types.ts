@@ -1,4 +1,6 @@
 import type {
+  Assumption,
+  DisputePlayback,
   StoryForkAnchor,
   StoryKind,
   StoryFactOrigin,
@@ -10,6 +12,11 @@ import type {
   FlowPrefixProgress,
   FlowStepStatus,
 } from './flowProgress.js';
+
+import type {
+  projectDisputeEvidenceChain,
+  StepHardeningStatus,
+} from './storyReview.js';
 
 export type DocumentCardFieldOrigin = 'submitted' | 'derived' | 'referenced';
 export type DocumentCardFieldEmphasis = 'normal' | 'number' | 'highlight';
@@ -120,6 +127,7 @@ export interface StoryScene {
   readonly documentCard: StoryDocumentCard;
   readonly expectation?: NextStepExpectation;
   readonly acceptanceStatus?: FlowStepStatus;
+  readonly hardeningStatus?: StepHardeningStatus;
   readonly gapSlots?: readonly FlowGapSlot[];
 }
 
@@ -151,6 +159,10 @@ export interface StoryActSummary {
 }
 
 export interface BusinessStoryProjection {
+  readonly assumptions?: readonly Assumption[];
+  readonly disputes?: readonly (DisputePlayback & {
+    proof: ReturnType<typeof projectDisputeEvidenceChain>;
+  })[];
   readonly journey?: true;
   readonly acts?: readonly StoryActSummary[];
   readonly source: 'structural' | 'authored';

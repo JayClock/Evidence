@@ -23,7 +23,7 @@ import {
   type DeliveryContract,
   type DeliveryRoute,
 } from '@evidence/api/delivery';
-import { createDomainGraph } from '@evidence/model-core';
+import { createDomainGraph, indexStoryReview } from '@evidence/model-core';
 import {
   createFulfillmentRuntime,
   type FulfillmentRuntime,
@@ -237,6 +237,7 @@ export function projectAcceptanceTests(
     ]),
   );
   const graph = createDomainGraph(model);
+  const review = indexStoryReview(model, graph);
   let runtime: FulfillmentRuntime | undefined;
   const schemas = new Map<string, Record<string, unknown> | undefined>();
   const responseSchemaOf = (entityKey: string) => {
@@ -274,6 +275,7 @@ export function projectAcceptanceTests(
         invalidAttributes,
         (entityId) => readRoutes.has(entityId),
         graph,
+        review,
       ),
     );
   const flows = compiled.flatMap(({ flow }) => (flow ? [flow] : []));

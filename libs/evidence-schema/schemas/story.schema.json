@@ -297,6 +297,25 @@
     "notes": {
       "type": "string",
       "pattern": "\\S"
+    },
+    "assumptionRefs": {
+      "uniqueItems": true,
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z][a-z0-9]*(?:[.-][a-z0-9]+)*$"
+      }
+    },
+    "deliveryRevisions": {
+      "type": "object",
+      "propertyNames": {
+        "type": "string",
+        "pattern": "^[a-z0-9][a-z0-9._-]*$"
+      },
+      "additionalProperties": {
+        "type": "string",
+        "pattern": "^sha256:[a-f0-9]{64}$"
+      }
     }
   },
   "required": [

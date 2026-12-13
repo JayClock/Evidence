@@ -29,6 +29,12 @@ import {
   businessDate,
   documentReferenceOf,
 } from './storyDocument.js';
+import {
+  computeSubgraphDependencyClosure,
+  indexStoryReview,
+  isBlockingAssumption,
+  projectDisputeEvidenceChain,
+} from './storyReview.js';
 import { describeConfirmationRole } from './storyExpectation.js';
 import { collectStepSupportingContext } from './storyNarrationContext.js';
 import type {
@@ -61,6 +67,10 @@ export function projectModelStories(
   const { report } = buildFmCheckReport({ model });
   if (strict && report.errors.length) throw new Error(report.errors.join('\n'));
   const byStory = new Map(readiness.map((item) => [item.storyId, item]));
+  const review =
+    model.assumptions?.length || model.disputes?.length
+      ? indexStoryReview(model)
+      : undefined;
   const dataGaps = Map.groupBy(
     buildKeyDataLedger(model).decisionOwed,
     ({ entityRef }) => entityRef,
@@ -158,12 +168,31 @@ export function projectModelStories(
       };
       return {
         ...flow,
-        steps: compiled
-          ? flow.steps.map((step) => ({
-              ...step,
-              acceptanceStatus: compiled.steps[step.sequence - 1]?.status,
-            }))
-          : flow.steps,
+        steps: flow.steps.map((step) => {
+          const result = compiled?.steps[step.sequence - 1];
+          const scope =
+            !result &&
+            review &&
+            computeSubgraphDependencyClosure(review, step.storyId, step.stepId);
+          const saved = review?.stories.get(step.storyId)?.deliveryRevisions?.[
+            step.stepId
+          ];
+          return {
+            ...step,
+            acceptanceStatus: result?.status,
+            hardeningStatus:
+              result?.hardeningStatus ??
+              (scope && scope.assumptions.length
+                ? scope.assumptions.some(isBlockingAssumption)
+                  ? 'awaiting_decision'
+                  : saved === scope.revision
+                    ? 'ready'
+                    : saved
+                      ? 'stale'
+                      : 'pending'
+                : undefined),
+          } satisfies FlowStepTrace;
+        }),
         prefixProgress,
         gapSlots,
       };
@@ -180,7 +209,40 @@ export function projectModelStories(
     ) ??
     flows[0];
   const projected = (allFlows ? flows : primary ? [primary] : []).map(
-    (flow) => ({ flow, projection: projectStoryFacts(flow, model) }),
+    (flow) => {
+      const projection = projectStoryFacts(flow, model);
+      if (!review) return { flow, projection };
+      const assumptions = new Map(
+        flow.steps.flatMap((step) =>
+          review
+            .ownAssumptions(step.storyId, step.stepId)
+            .map((item) => [item.id, item] as const),
+        ),
+      );
+      const stepRefs = new Set(
+        flow.steps.map(({ storyId, stepId }) =>
+          canonicalStepRef(storyId, stepId),
+        ),
+      );
+      const disputes = (model.disputes ?? [])
+        .filter((dispute) =>
+          dispute.evidenceChain.some(({ stepRef }) =>
+            stepRefs.has(canonicalStepRef(stepRef.storyId, stepRef.stepId)),
+          ),
+        )
+        .map((dispute) => ({
+          ...dispute,
+          proof: projectDisputeEvidenceChain(review, dispute),
+        }));
+      return {
+        flow,
+        projection: {
+          ...projection,
+          assumptions: [...assumptions.values()],
+          disputes,
+        },
+      };
+    },
   );
   const selected = projected.find(({ flow }) => flow === primary);
   return {
@@ -647,6 +709,7 @@ export const projectStoryFacts = (
         ...(step.acceptanceStatus !== undefined && {
           acceptanceStatus: step.acceptanceStatus,
         }),
+        ...(step.hardeningStatus && { hardeningStatus: step.hardeningStatus }),
         narrative: {
           headline,
           prose,

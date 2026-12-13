@@ -5,6 +5,7 @@ import { RelationshipASTSchema } from './relationship.js';
 import { DomainStoryASTSchema } from './story.js';
 import { AggregateStorySchema } from './domainStory.js';
 import { DomainJourneyASTSchema } from './journey.js';
+import { AssumptionSchema, DisputePlaybackSchema } from './storyReview.js';
 import { RuleASTSchema } from './rule.js';
 
 export const FM_RULE_LANGUAGE = 'CEL' as const;
@@ -29,6 +30,8 @@ export const DomainModelDocumentSyntaxSchema = z
     stories: z.array(DomainStoryASTSchema),
     domainStories: z.array(AggregateStorySchema).optional(),
     journeys: z.array(DomainJourneyASTSchema).default([]),
+    assumptions: z.array(AssumptionSchema).optional(),
+    disputes: z.array(DisputePlaybackSchema).optional(),
     readme: z.string().optional(),
   })
   .strict();

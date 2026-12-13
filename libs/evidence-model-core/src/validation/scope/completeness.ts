@@ -19,6 +19,7 @@ import {
 /** Checks that only fail when the model is asked to be complete. */
 export const completenessFindings = (
   model: DomainModelDocument,
+  discipline?: 'L1_FM_CORE' | 'L2_DELIVERY',
 ): readonly { entityRef: string; message: string }[] => {
   const issues: { entityRef: string; message: string }[] = [];
   const add = (entityRef: string, detail: string) => {
@@ -96,6 +97,7 @@ export const completenessFindings = (
       }
     }
 
+    if (discipline === 'L1_FM_CORE') continue;
     for (const attribute of entity.attributes ?? []) {
       if (attribute.valueType === undefined) {
         add(entity.id, `.${attribute.name}: missing valueType`);
@@ -224,11 +226,12 @@ const scopedFulfillmentResults = (graph: DomainGraph, requestId: string) => {
 export const completenessGaps = (
   model: DomainModelDocument,
   consistentErrors: readonly string[],
+  discipline?: 'L1_FM_CORE' | 'L2_DELIVERY',
 ): string[] => {
   const consistent = new Set(consistentErrors);
-  const gaps = completenessIssues(model).filter(
-    (issue) => !consistent.has(issue),
-  );
+  const gaps = completenessFindings(model, discipline)
+    .map(({ message }) => message)
+    .filter((issue) => !consistent.has(issue));
   const requestContexts = new Set(
     model.entities
       .filter(isFulfillmentRequest)
@@ -246,7 +249,7 @@ export const completenessGaps = (
     }
   }
 
-  gaps.push(...breachFlowGaps(model));
+  if (discipline !== 'L1_FM_CORE') gaps.push(...breachFlowGaps(model));
 
   return gaps;
 };

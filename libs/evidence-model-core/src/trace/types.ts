@@ -13,6 +13,8 @@ import type {
   FlowStepStatus,
 } from '../story/flowProgress.js';
 
+import type { StepHardeningStatus } from '../story/storyReview.js';
+
 export interface StepFingerprintInput {
   readonly entityId: string;
   readonly entityKind: StoryWorkObjectKind;
@@ -41,6 +43,7 @@ export interface FlowStepTrace extends StepFingerprintInput {
   readonly responsibleRoleRef?: string;
   readonly narration?: string;
   readonly acceptanceStatus?: FlowStepStatus;
+  readonly hardeningStatus?: StepHardeningStatus;
   readonly gaps: readonly string[];
 }
 
