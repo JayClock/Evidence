@@ -1,27 +1,3 @@
-import baseConfig from '../../eslint.config.mjs';
+import { standardProject } from '../../tools/eslint/standard-project.mjs';
 
-export default [
-  ...baseConfig,
-  {
-    files: ['**/*.json'],
-    rules: {
-      '@nx/dependency-checks': [
-        'error',
-        {
-          ignoredFiles: [
-            '{projectRoot}/eslint.config.{js,cjs,mjs,ts,cts,mts}',
-            '{projectRoot}/vitest.config.{js,ts,mjs,mts}',
-            '{projectRoot}/**/*.spec.ts',
-            '{projectRoot}/tests/**',
-          ],
-        },
-      ],
-    },
-    languageOptions: {
-      parser: await import('jsonc-eslint-parser'),
-    },
-  },
-  {
-    ignores: ['**/out-tsc'],
-  },
-];
+export default standardProject({ ignoreTests: true });

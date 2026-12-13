@@ -1,18 +1,5 @@
 {
-  "extends": "../../../tsconfig.base.json",
-  "compilerOptions": {
-    "outDir": "./out-tsc/vitest",
-    "types": [
-      "vitest/globals",
-      "vitest/importMeta",
-      "vite/client",
-      "node",
-      "vitest",
-      "@testing-library/jest-dom"
-    ],
-    "jsx": "react-jsx",
-    "lib": ["dom", "dom.iterable", "es2023"]
-  },
+  "extends": "../../../tsconfig.spec-react.json",
   "include": [
     "vitest.config.ts",
     "vitest.config.mts",

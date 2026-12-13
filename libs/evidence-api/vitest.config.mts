@@ -1,27 +1,3 @@
-import { defineConfig } from 'vitest/config';
+import { nodeProject } from '../../tools/vitest/project-config.mjs';
 
-export default defineConfig(() => ({
-  root: import.meta.dirname,
-  cacheDir: '../../node_modules/.vite/libs/evidence-api',
-  resolve: {
-    conditions: ['@evidence/source', 'node', 'import', 'default'],
-  },
-  ssr: {
-    resolve: {
-      conditions: ['@evidence/source', 'node', 'import', 'default'],
-    },
-  },
-  test: {
-    name: 'evidence-api',
-    server: { deps: { inline: [/@evidence\//] } },
-    watch: false,
-    globals: true,
-    environment: 'node',
-    include: ['{src,tests}/**/*.{test,spec}.{js,mjs,cjs,ts,mts,cts,jsx,tsx}'],
-    reporters: ['default'],
-    coverage: {
-      reportsDirectory: './test-output/vitest/coverage',
-      provider: 'v8' as const,
-    },
-  },
-}));
+export default nodeProject(import.meta.dirname);

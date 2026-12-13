@@ -81,7 +81,8 @@
       "outputs": ["{projectRoot}/schemas"]
     },
     "test": {
-      "dependsOn": ["^build"]
+      "dependsOn": ["^build"],
+      "inputs": ["...", "{workspaceRoot}/tools/vitest/**/*"]
     }
   },
   "sync": {

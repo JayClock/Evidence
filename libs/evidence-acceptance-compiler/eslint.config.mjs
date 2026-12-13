@@ -1,12 +1,13 @@
 import { builtinModules } from 'node:module';
-import baseConfig, {
+import {
   privateModelImports,
   retiredJsonImports,
   tests,
 } from '../../eslint.config.mjs';
+import standardConfig from '../../tools/eslint/standard-project.mjs';
 
 export default [
-  ...baseConfig,
+  ...standardConfig,
   {
     files: ['src/**/*.ts'],
     ignores: tests,
@@ -29,25 +30,5 @@ export default [
         },
       ],
     },
-  },
-  {
-    files: ['**/*.json'],
-    rules: {
-      '@nx/dependency-checks': [
-        'error',
-        {
-          ignoredFiles: [
-            '{projectRoot}/eslint.config.{js,cjs,mjs,ts,cts,mts}',
-            '{projectRoot}/vitest.config.{js,ts,mjs,mts}',
-          ],
-        },
-      ],
-    },
-    languageOptions: {
-      parser: await import('jsonc-eslint-parser'),
-    },
-  },
-  {
-    ignores: ['**/out-tsc'],
   },
 ];
