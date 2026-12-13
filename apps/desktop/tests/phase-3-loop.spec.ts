@@ -7,7 +7,7 @@ import { createSensorsEngine } from '@evidence/sensors';
 import {
   STORMING_PROMPT,
   CLARIFICATION_PROMPT,
-  REHEARSAL_INSTRUCTIONS,
+  STORY_SAMPLE_INSTRUCTIONS,
   WHAT_IF_PROMPT,
   WORKFLOW_PROMPT,
   type AcpAgentSession,
@@ -77,7 +77,7 @@ it('keeps the packaged modeling instructions aligned with the MCP tool names', (
   for (const prompt of [
     STORMING_PROMPT,
     CLARIFICATION_PROMPT,
-    REHEARSAL_INSTRUCTIONS,
+    STORY_SAMPLE_INSTRUCTIONS,
     WHAT_IF_PROMPT,
     WORKFLOW_PROMPT,
   ]) {

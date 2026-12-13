@@ -35,3 +35,8 @@ export {
   createModelSession,
   type ModelSession,
 } from './session/createModelSession.js';
+export {
+  StoryReviewFocusSchema,
+  type StoryReviewComment,
+  type StoryReviewFocus,
+} from './selection/storyReviewFocus.js';

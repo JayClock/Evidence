@@ -4,6 +4,7 @@ import type {
   ModelSelection,
   ModelPatchRequest,
   ModelPatchResult,
+  StoryReviewFocus,
 } from '@evidence/model-session';
 import type { SensorReport } from '@evidence/model-core';
 import {
@@ -16,6 +17,11 @@ import type {
   AcpConfigOption,
   AgentStreamEvent,
 } from '@evidence/agent/browser';
+
+export type {
+  StoryReviewComment,
+  StoryReviewFocus,
+} from '@evidence/model-session';
 
 export { EVIDENCE_AGENT_IPC_CHANNELS } from './ipc.js';
 
@@ -96,10 +102,28 @@ export const WhatIfFocusSchema = z
   .strict();
 export type WhatIfFocus = z.infer<typeof WhatIfFocusSchema>;
 
+const storyReviewFocus = z.strictObject({
+  flowId: DomainIdSchema,
+  comments: z
+    .strictObject({
+      storyId: DomainIdSchema,
+      stepId: StoryStepIdSchema,
+      stepSequence: z.number().int().positive(),
+      workObjectRef: EntityIdSchema,
+      fieldName: z.string().trim().min(1).max(256).optional(),
+      comment: z.string().trim().min(1).max(4000),
+    })
+    .array()
+    .min(1)
+    .max(50)
+    .readonly(),
+}) satisfies z.ZodType<StoryReviewFocus>;
+
 export const AgentTurnFocusSchema = z.discriminatedUnion('kind', [
   z
     .object({
       kind: z.literal('canvas'),
+      storyReviewFocus: storyReviewFocus.optional(),
       ...readOnlyField,
       rehearsal: rehearsalScope.optional(),
     })

@@ -3,12 +3,12 @@ import {
   buildKeyDataLedger,
   createDomainGraph,
   projectModelStories,
-  rehearsalRangeOf,
   type FlowGapKind,
 } from '@evidence/model-core';
 import {
   describeSelectionContext,
   type ModelSelection,
+  type StoryReviewFocus,
 } from '@evidence/model-session';
 import {
   isContextEntity,
@@ -51,11 +51,72 @@ export function canvasFocus(
     nodeRefs,
     edgeRef,
     gapSlotFocus,
-  }: { nodeRefs?: string[]; edgeRef?: string; gapSlotFocus?: GapSlotFocus },
+    storyReviewFocus,
+  }: {
+    nodeRefs?: string[];
+    edgeRef?: string;
+    gapSlotFocus?: GapSlotFocus;
+    storyReviewFocus?: StoryReviewFocus;
+  },
   whatIf?: McpAppState['whatIf'],
   readiness?: McpAppState['storyReadiness'],
 ) {
   const graph = createDomainGraph(document);
+  if (storyReviewFocus) {
+    const { selected } = projectModelStories(document, {
+      targetFlowId: storyReviewFocus.flowId,
+    });
+    if (!selected || selected.flow.source === 'structural')
+      return {
+        ...result({ storyReviewFocus, stale: true }),
+        text: '所审阅的故事或旅程已不存在，请重新打开。',
+        isError: true,
+      };
+    const { flow, projection } = selected;
+    const byRef = new Map(flow.steps.map((step) => [step.ref, step]));
+    const ledger = Map.groupBy(
+      buildKeyDataLedger(document).entries,
+      ({ entityRef }) => entityRef,
+    );
+    const comments = storyReviewFocus.comments.map((comment) => {
+      const matches = flow.steps.filter(
+        ({ storyId, stepId, entityId }) =>
+          storyId === comment.storyId &&
+          stepId === comment.stepId &&
+          entityId === comment.workObjectRef,
+      );
+      const step =
+        matches.find(({ sequence }) => sequence === comment.stepSequence) ??
+        (matches.length === 1 ? matches[0] : undefined);
+      if (!step) return { ...comment, stale: true };
+      const scene = projection.scenes.find(
+        ({ stepIndex }) => stepIndex === step.sequence,
+      );
+      const entity = graph.getEntity(step.entityId);
+      return {
+        ...comment,
+        step,
+        entity,
+        field: entity?.attributes?.find(
+          ({ name }) => name === comment.fieldName,
+        ),
+        narration: scene?.narrative,
+        keyData: ledger.get(step.entityId) ?? [],
+        rules: graph.rulesAffecting(step.entityId),
+        upstream: step.basedOn.map((ref) => byRef.get(ref) ?? ref),
+        downstream: flow.steps.filter(({ basedOn }) =>
+          basedOn.includes(step.ref),
+        ),
+      };
+    });
+    return result({
+      storyReviewFocus: {
+        ...storyReviewFocus,
+        title: projection.storyTitle,
+        comments,
+      },
+    });
+  }
   const missing = (ref: string) => ({
     ...result({ ref, missing: true }),
     text: `选区对象 ${ref} 已不存在，请重新选择。`,
@@ -130,13 +191,6 @@ export function canvasFocus(
           (entry) => entry.entityRef === ref,
         );
 
-  const progress = gapFlow?.prefixProgress;
-  const range = rehearsalRangeOf(progress);
-  const canProposeExample =
-    slot?.category === 'example' &&
-    range &&
-    slot.stepSequence >= range.fromStep &&
-    slot.stepSequence <= range.toStep;
   const context = {
     selection: gapSlotFocus ? effectiveSelection : selection,
     ...(gapSlotFocus &&
@@ -146,19 +200,11 @@ export function canvasFocus(
         gapSlotFocus: {
           ...gapSlotFocus,
           category: slot.category,
-          interactionMode: canProposeExample
-            ? 'propose_rehearsal_example'
-            : 'clarify_model_spec',
-          frontierStepSequence: progress?.frontierStepSequence,
-          modelingReadyPrefixLength: progress?.modelingReadyPrefixLength,
           storyId: gapStep.storyId,
           stepId: gapStep.stepId,
           status: gapStep.acceptanceStatus,
           source: gapFlow.source,
-          suggestedOperators:
-            slot.category === 'modeling' || canProposeExample
-              ? operatorsByGap[slot.kind]
-              : [],
+          suggestedOperators: operatorsByGap[slot.kind],
         },
       }),
     ...(details && {

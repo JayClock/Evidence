@@ -8,6 +8,7 @@ import type {
   ModelPatchRequest,
   ModelPatchResult,
   ModelSelection,
+  StoryReviewFocus,
 } from '@evidence/model-session';
 import type { FlowReadinessInput, ModelDiff } from '@evidence/model-core';
 import type { WhatIfTriggerEvaluation } from '@evidence/fulfillment';
@@ -58,6 +59,7 @@ export interface McpAppState {
     decisionOwedCount: number;
     isStageGateReady: boolean;
   } | null;
+  storyReviewFocus?: StoryReviewFocus;
   storyReadiness?: readonly FlowReadinessInput[];
   whatIf?: {
     request: { id: string };

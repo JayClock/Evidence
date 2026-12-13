@@ -26,6 +26,7 @@ import {
   primaryNodeIdOf,
   MODEL_OPERATORS,
   type ModelSelection,
+  type StoryReviewFocus,
 } from '@evidence/model-session';
 import {
   createInProcessMcpSession,
@@ -121,11 +122,11 @@ function rehearsalStepsOf(
   if (
     !selected ||
     !range ||
-    fromStep !== range.fromStep ||
+    fromStep < range.fromStep ||
     toStep > range.toStep ||
     toStep < fromStep
   )
-    throw new Error('演练前沿已变化或尚有规范缺口，请重新选择。');
+    throw new Error('演练范围已变化，请重新选择。');
   const sequences = new Set(
     selected.projection.gapSlots
       .filter(
@@ -160,6 +161,7 @@ type ActiveTurn = {
   readOnly: boolean;
   rehearsalSteps?: ReadonlySet<string>;
   whatIf?: WhatIfFocusContext;
+  storyReviewFocus?: StoryReviewFocus;
   controller: AbortController;
   sessionToken?: string;
   running: boolean;
@@ -403,6 +405,7 @@ export function createDesktopMcpSession({
           return session.client.getAppState({
             selection: turn?.canvas.selection ?? publishedSelection,
             whatIf: turn?.whatIf,
+            storyReviewFocus: turn?.storyReviewFocus,
           });
         case 'get_domain_model':
           return session.client.getDomainModel(request);

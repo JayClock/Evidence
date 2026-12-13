@@ -225,6 +225,7 @@ export function createInProcessMcpSession(options: SessionOptions) {
     async getAppState(view?: {
       selection: ModelSelection;
       whatIf?: McpAppState['whatIf'];
+      storyReviewFocus?: McpAppState['storyReviewFocus'];
     }) {
       return {
         isRunning: !closed,
@@ -241,6 +242,7 @@ export function createInProcessMcpSession(options: SessionOptions) {
           options.storyReadiness && {
             storyReadiness: options.storyReadiness(snapshot.document),
           }),
+        storyReviewFocus: view?.storyReviewFocus,
         whatIf: view
           ? view.whatIf
           : snapshot && options.whatIf?.(snapshot.document),
