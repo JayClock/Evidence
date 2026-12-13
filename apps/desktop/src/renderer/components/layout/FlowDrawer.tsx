@@ -140,20 +140,35 @@ function FlowSteps({
   activeStep,
   onSelectStep,
   onPreviewStep,
+  reviewScenes,
+  hardening,
   title,
   journey,
-}: Pick<FlowControls, 'activeStep' | 'onSelectStep' | 'onPreviewStep'> & {
+}: Pick<
+  FlowControls,
+  'activeStep' | 'onSelectStep' | 'onPreviewStep' | 'reviewScenes' | 'hardening'
+> & {
   flow: FlowHighlightResult;
   steps: Steps;
   title: string;
   journey?: boolean;
 }) {
+  const scenesByIndex = new Map(
+    reviewScenes?.map((scene) => [scene.stepIndex, scene]),
+  );
   return (
     <ol aria-label={`${title}的步骤`} className="my-1">
       {steps.map((step, index) => {
         const acceptance = step.acceptanceStatus
           ? ACCEPTANCE_STATUS_LABELS[step.acceptanceStatus]
           : undefined;
+        const scene = scenesByIndex.get(step.sequence);
+        const stage =
+          scene &&
+          hardening?.storyId === scene.storyId &&
+          hardening?.stepId === scene.stepId
+            ? 'working'
+            : scene?.hardeningStatus;
         return (
           <li key={step.sequence}>
             <button
@@ -187,10 +202,14 @@ function FlowSteps({
                     .length ? (
                     <Badge variant="outline">跨合同变化点</Badge>
                   ) : null}
-                  {acceptance && (
-                    <Badge variant={acceptance.variant}>
-                      {acceptance.label}
-                    </Badge>
+                  {stage ? (
+                    <IncrementalHardeningBadge status={stage} />
+                  ) : (
+                    acceptance && (
+                      <Badge variant={acceptance.variant}>
+                        {acceptance.label}
+                      </Badge>
+                    )
                   )}
                   {step.breached && (
                     <Badge variant="destructive">触发违约</Badge>

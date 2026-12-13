@@ -189,11 +189,18 @@ export const StoryDrawer = ({
       reviewJump.nonce === consumedReviewJump.current
     )
       return;
+    if (reviewJump.target === 'variation') {
+      consumedReviewJump.current = reviewJump.nonce;
+      setReviewTab('variations');
+      return;
+    }
+    if (reviewTab !== 'script' || !scriptMode) {
+      setReviewTab('script');
+      onModeChange?.('script');
+      if (mode === undefined) setLocalMode('script');
+      return;
+    }
     consumedReviewJump.current = reviewJump.nonce;
-    setReviewTab(reviewJump.target === 'assumption' ? 'script' : 'variations');
-    if (reviewJump.target !== 'assumption') return;
-    onModeChange?.('script');
-    if (mode === undefined) setLocalMode('script');
     const frame = requestAnimationFrame(() => {
       scrollRoot.current
         ?.querySelector<HTMLElement>(
@@ -202,7 +209,16 @@ export const StoryDrawer = ({
         ?.scrollIntoView?.({ block: 'nearest' });
     });
     return () => cancelAnimationFrame(frame);
-  }, [reviewJump, collapsed, playback.ready, activeFlowId, mode, onModeChange]);
+  }, [
+    reviewJump,
+    collapsed,
+    playback.ready,
+    activeFlowId,
+    mode,
+    onModeChange,
+    reviewTab,
+    scriptMode,
+  ]);
   useEffect(() => {
     if (collapsed || !playback.ready || scriptMode) return;
     if (
