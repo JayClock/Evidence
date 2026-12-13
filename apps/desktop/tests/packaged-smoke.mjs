@@ -215,6 +215,51 @@ async function run() {
     'Packaged dashboard, procurement template and routed canvas passed',
   );
 
+  const topBar = editor.getByRole('banner', { name: '工作台顶栏' });
+  const review = editor.getByRole('region', { name: '业务故事' });
+  const canvasTools = editor.getByRole('group', { name: '画布工具' });
+  await review.waitFor();
+  const reviewBounds = await review.boundingBox();
+  const companionBounds = await canvasTools.boundingBox();
+  assert(reviewBounds && companionBounds && reviewBounds.x < companionBounds.x);
+  await editor.getByRole('button', { name: '隐藏伴随画布' }).click();
+  await canvasTools.waitFor({ state: 'hidden' });
+  await review.waitFor();
+
+  await editor.keyboard.press('Shift+D');
+  await topBar
+    .getByRole('radio', { name: '工程视角', checked: true })
+    .waitFor();
+  await canvasTools.waitFor();
+  await review.waitFor({ state: 'hidden' });
+  await editor.getByRole('tab', { name: '节点契约与 CEL' }).waitFor();
+  await editor.getByRole('radio', { name: '总台账' }).click();
+  await editor.getByLabel('业务总台账').waitFor();
+  await canvasTools.waitFor({ state: 'hidden' });
+
+  await editor.keyboard.press('Alt+D');
+  const deliveryView = editor.getByRole('region', { name: '交付中枢' });
+  await deliveryView
+    .getByRole('tab', { name: 'OpenAPI 3.1 增量契约', selected: true })
+    .waitFor();
+  await deliveryView
+    .getByRole('complementary', { name: '验收前沿截断清单' })
+    .waitFor();
+  await editor.getByLabel('业务总台账').waitFor({ state: 'hidden' });
+  assert.equal(await editor.getByRole('dialog').count(), 0);
+
+  await topBar.getByRole('radio', { name: '业务审阅' }).click();
+  await review.waitFor();
+  await deliveryView.waitFor({ state: 'hidden' });
+  await editor.getByRole('button', { name: '显示伴随画布' }).click();
+  await canvasTools.waitFor();
+  const thread = editor.getByRole('region', { name: '画布 AI 对话' });
+  await editor.keyboard.press('ControlOrMeta+L');
+  await thread.waitFor();
+  await editor.keyboard.press('ControlOrMeta+L');
+  await thread.waitFor({ state: 'hidden' });
+  console.log('Packaged workbench modes and shortcuts passed');
+
   const preview = await editor.evaluate(
     (input) => window.evidenceAPI.projects.deliveryLivePreview(input),
     { rootPath: workspace, revision: 0, document, baseDocument: document },
