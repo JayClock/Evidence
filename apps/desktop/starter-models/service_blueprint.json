@@ -142,6 +142,7 @@
       "label": "服务方案征询",
       "contextRef": "823aa1c3-df88-5528-9f69-21811e75575a",
       "responsibleRoleRef": "0e94752d-ec95-5f09-a024-0a24e36dc65b",
+      "subjectMatter": "service",
       "attributes": [
         {
           "name": "started_at",
