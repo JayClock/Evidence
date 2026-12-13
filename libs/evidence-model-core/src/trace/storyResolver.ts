@@ -82,9 +82,9 @@ function canonicalPathParameters(
 
 function replaceReplayIds(
   value: unknown,
-  ids: ReadonlyMap<string, string>,
+  ids: ReadonlyMap<string, string> | undefined,
 ): unknown {
-  if (typeof value === 'string') return ids.get(value) ?? value;
+  if (typeof value === 'string') return ids?.get(value) ?? value;
   if (Array.isArray(value))
     return value.map((item) => replaceReplayIds(item, ids));
   if (value && typeof value === 'object')
@@ -101,6 +101,7 @@ function expand(
   lineage: ReturnType<typeof storyLineage> & { exception?: true },
   entities: ReadonlyMap<string, EntityAST>,
   rules: readonly RuleAST[],
+  fixturesOnly = false,
 ): {
   steps: ResolvedStoryStep[];
   fixtures: ResolvedStoryFixture[];
@@ -154,6 +155,7 @@ function expand(
       ...Object.values(seed.pathParameters ?? {}).map(({ stepRef }) => stepRef),
     ]);
   }
+  if (fixturesOnly) return { steps: [], fixtures };
   // The runner binds replayed IDs to actual response IDs. Follow resolved refs
   // rather than the display alias, which is shared by nested replay instances.
   const idsFor = (ref: string, value: unknown) => {
@@ -187,31 +189,31 @@ function expand(
         ...dependencies,
         ...Object.values(pathParameters ?? {}).map(({ stepRef }) => stepRef),
       ]);
-      const values = storyRehearsalValues(
-        { step, rehearsal },
-        entities.get(step.workObjectRef),
-        rules,
-      );
+      const copy = structuredClone(step);
+      const values = rehearsal
+        ? structuredClone(
+            storyRehearsalValues(
+              { step, rehearsal },
+              entities.get(step.workObjectRef),
+              rules,
+            ),
+          )
+        : (copy.values ?? {});
       if (owner.prerequisiteAlias && typeof values.id === 'string')
         replayIdByRef.set(owner.ref, [
           values.id,
           storyStepInstanceId(owner.ref, {}),
         ]);
-      const ids = idsFor(owner.ref, values.id);
+      // Without replay identities, traversing ancestors cannot change any value.
+      const ids = replayIdByRef.size ? idsFor(owner.ref, values.id) : undefined;
       return {
-        ...structuredClone(step),
+        ...copy,
         ...owner,
         sequence: index + 1,
-        values: replaceReplayIds(
-          structuredClone(values),
-          ids,
-        ) as StoryStepAST['values'],
+        values: replaceReplayIds(values, ids) as StoryStepAST['values'],
         basedOn: dependencies,
-        ...(step.expect && {
-          expect: replaceReplayIds(
-            structuredClone(step.expect),
-            ids,
-          ) as StoryStepAST['expect'],
+        ...(copy.expect && {
+          expect: replaceReplayIds(copy.expect, ids) as StoryStepAST['expect'],
         }),
         ...(pathParameters && { pathParameters }),
       };
@@ -225,6 +227,13 @@ function expand(
 }
 
 export const resolveStory = (model: DomainModelDocument, storyId: string) =>
+  expandStory(model, storyId);
+
+const expandStory = (
+  model: DomainModelDocument,
+  storyId: string,
+  fixturesOnly = false,
+) =>
   expand(
     storyLineage(
       new Map(model.stories.map((story) => [story.id, story])),
@@ -232,6 +241,7 @@ export const resolveStory = (model: DomainModelDocument, storyId: string) =>
     ),
     new Map(model.entities.map((entity) => [entity.id, entity])),
     model.rules,
+    fixturesOnly,
   );
 export const resolveJourney = (model: DomainModelDocument, journeyId: string) =>
   expand(
@@ -246,7 +256,7 @@ export const resolveStorySteps = (
 export const resolveStoryFixtures = (
   model: DomainModelDocument,
   storyId: string,
-) => resolveStory(model, storyId).fixtures;
+) => expandStory(model, storyId, true).fixtures;
 
 const unique = (values: (string | undefined)[]): string[] =>
   [

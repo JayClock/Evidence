@@ -1,6 +1,7 @@
 import type { DomainModelDocument, EntityAST } from '@evidence/schema';
 
 import {
+  createCatalogModel,
   createPaymentStory,
   createProcurementModel,
 } from '../testing/modelFixture.js';
@@ -52,24 +53,192 @@ describe('diffDomainModels', () => {
     ).toBe(true);
   });
 
-  it('marks review-relevant changes to relationship notes and fulfillment details', () => {
+  it.each([
+    'notes',
+    'fulfillmentAction',
+    'callbackRoleRefs',
+    'timeRole',
+    'source',
+  ] as const)(
+    'reports a change to %s precisely in both diff directions',
+    (field) => {
+      const base = clone();
+      const target = clone();
+      const edge = target.relationships[0]!;
+      const request = target.entities.find(
+        ({ key }) => key === 'request.payment',
+      );
+      if (request?.category !== 'evidence')
+        throw new Error('Expected evidence');
+      const attr = request.attributes!.find(
+        ({ name }) => name === 'started_at',
+      )!;
+      if (field === 'notes') edge.notes = '按约定时间交付';
+      if (field === 'fulfillmentAction')
+        request.fulfillmentAction = '支付验收款';
+      if (field === 'callbackRoleRefs')
+        request.callbackRoleRefs = [request.responsibleRoleRef!];
+      if (field === 'timeRole') delete attr.timeRole;
+      if (field === 'source') attr.source = { kind: 'result-fact' };
+      for (const [before, after] of [
+        [base, target],
+        [target, base],
+      ] as const) {
+        const diff = diffDomainModels(before, after);
+        expect(diff.summary.modifiedCount).toBe(1);
+        if (field === 'notes') {
+          expect(
+            diff.relationships.find(({ id }) => id === edge.id),
+          ).toMatchObject({ changeType: 'modified', fields: [field] });
+        } else {
+          const item = diff.entities.find(({ id }) => id === request.id);
+          if (field === 'source' || field === 'timeRole') {
+            expect(item?.fields).toEqual(['attributes']);
+            expect(
+              item?.attributeDiffs?.find(({ name }) => name === attr.name),
+            ).toMatchObject({ changeType: 'modified', fields: [field] });
+          } else
+            expect(item).toMatchObject({
+              changeType: 'modified',
+              fields: [field],
+            });
+        }
+      }
+    },
+  );
+
+  it.each(['trigger', 'counterexamples', 'notes', 'immutable'] as const)(
+    'surfaces a modeled %s edit in patch review',
+    (field) => {
+      const base = createCatalogModel();
+      const target = structuredClone(base);
+      const rule = target.rules[0]!;
+      const subject = entity(target, rule.trigger!.subjectRef);
+      if (field === 'trigger')
+        rule.trigger!.subjectRef = target.entities.find(
+          ({ key }) => key === 'thing.chapter',
+        )!.id;
+      if (field === 'counterexamples')
+        rule.counterexamples = [
+          {
+            id: 'published',
+            title: '出版后拒绝写入',
+            storyId: 'publish',
+            atStepId: 'release',
+            expectedStatus: 409,
+          },
+        ];
+      if (field === 'notes') rule.notes = '已出版的状态保持不变';
+      if (field === 'immutable')
+        subject.attributes!.find(({ name }) => name === 'status')!.immutable =
+          true;
+      const diff = diffDomainModels(base, target);
+      expect(diff.summary.modifiedCount).toBe(1);
+      const object =
+        field === 'immutable'
+          ? diff.entities
+              .find(({ id }) => id === subject.id)
+              ?.attributeDiffs?.find(({ name }) => name === 'status')
+          : diff.rules.find(({ id }) => id === rule.id);
+      expect(object).toMatchObject({ changeType: 'modified', fields: [field] });
+    },
+  );
+
+  it('compares JSON object values independent of member order', () => {
     const base = clone();
-    const target = clone();
-    const [edge] = target.relationships;
-    edge.notes = '按约定时间交付';
-    const request = entity(target, '186b3e07-8be8-5cea-ad93-f899c416d066');
-    if (request.category !== 'evidence') throw new Error('Expected evidence');
-    request.fulfillmentAction = '支付验收款';
-    const diff = diffDomainModels(base, target);
-    expect(diff.relationships.find(({ id }) => id === edge.id)).toMatchObject({
-      changeType: 'modified',
-      fields: ['notes'],
-    });
-    expect(diff.entities.find(({ id }) => id === request.id)).toMatchObject({
-      changeType: 'modified',
-      fields: ['fulfillmentAction'],
-    });
+    base.relationships[0]!.targetCardinality = { min: 0, max: 1 };
+    const target = structuredClone(base);
+    target.relationships[0]!.targetCardinality = { max: 1, min: 0 };
+    expect(diffDomainModels(base, target).summary.modifiedCount).toBe(0);
   });
+
+  it.each([
+    ['identical', { a: 1, b: [null, 'null'] }, false],
+    ['reordered members', { b: [null, 'null'], a: 1 }, false],
+    ['omitted member', { a: 1, b: [null, 'null'], c: undefined }, false],
+    ['reordered items', { a: 1, b: ['null', null] }, true],
+    ['explicit null member', { a: 1, b: [null, 'null'], c: null }, true],
+  ] as const)(
+    'compares %s in nested story values',
+    (_case, variant, changed) => {
+      const base = clone();
+      base.stories.push(createPaymentStory());
+      const target = structuredClone(base);
+      base.stories[0]!.steps[0]!.values.example = { a: 1, b: [null, 'null'] };
+      target.stories[0]!.steps[0]!.values.example = variant;
+      for (const [before, after] of [
+        [base, target],
+        [target, base],
+      ] as const) {
+        const diff = diffDomainModels(before, after);
+        expect(diff.stories[0]?.fields).toEqual(changed ? ['steps'] : []);
+        expect(diff.summary.modifiedCount).toBe(Number(changed));
+      }
+    },
+  );
+
+  it.each(['primaryContextRef', 'prerequisites', 'inputs'] as const)(
+    'surfaces a story %s edit in patch review',
+    (field) => {
+      const base = clone();
+      base.stories.push(createPaymentStory());
+      const target = structuredClone(base);
+      const story = target.stories[0]!;
+      const attachment = target.entities.find(
+        ({ category, id }) =>
+          category === 'context' && id !== story.primaryContextRef,
+      )!;
+      if (field === 'primaryContextRef')
+        story.primaryContextRef = attachment.id;
+      if (field === 'prerequisites')
+        story.prerequisites = [{ storyId: 'prior', stepId: 'produce' }];
+      if (field === 'inputs')
+        story.inputs = [
+          { id: 'item', entityRef: story.steps[0]!.workObjectRef },
+        ];
+      const diff = diffDomainModels(base, target);
+      expect(diff.summary.modifiedCount).toBe(1);
+      expect(diff.stories[0]).toMatchObject({
+        changeType: 'modified',
+        fields: [field],
+      });
+    },
+  );
+
+  it.each(['domain story', 'journey'] as const)(
+    'includes a %s in patch review when its behavior changes',
+    (kind) => {
+      const base = createCatalogModel();
+      const story = createPaymentStory();
+      base.stories.push(story);
+      const domainStory = base.domainStories![0]!;
+      const journey = {
+        type: 'journey' as const,
+        id: 'walkthrough',
+        title: '演练',
+        rootStoryId: story.id,
+        prerequisites: [domainStory.id],
+        prerequisiteBindings: [],
+        roleBindings: [],
+      };
+      base.journeys.push(journey);
+      const target = structuredClone(base);
+      if (kind === 'domain story')
+        target.domainStories![0]!.steps[0]!.values.status = 'updated';
+      else target.journeys[0]!.prerequisites = [];
+      const diff = diffDomainModels(base, target);
+      expect(diff.summary.modifiedCount).toBe(1);
+      expect(
+        diff.stories.find(
+          ({ id }) =>
+            id === (kind === 'domain story' ? domainStory.id : journey.id),
+        ),
+      ).toMatchObject({
+        changeType: 'modified',
+        fields: [kind === 'domain story' ? 'steps' : 'prerequisites'],
+      });
+    },
+  );
 
   it('separates Context containers from business objects', () => {
     const base = clone();

@@ -2,6 +2,8 @@ import {
   ownerContextOf,
   groupDefinedBy,
   type AttributeAST,
+  type ContextEntityAST,
+  type DomainHierarchy,
   type DomainModelDocument,
   type EntityAST,
   type EvidenceEntityAST,
@@ -27,6 +29,7 @@ import {
   isFulfillmentRequest,
   isParticipantEntity,
   isRoleEntity,
+  indexDomainHierarchies,
 } from '@evidence/schema';
 
 /** One request paired with the results and rules that decide its fulfillment. */
@@ -117,6 +120,7 @@ export interface DomainGraph {
   relatedIds(objectId: string): readonly string[];
   /** Objects owned by one Context through `contextRef`. */
   entitiesInContext(contextId: string): readonly EntityAST[];
+  domainHierarchyOf(context: ContextEntityAST): DomainHierarchy;
   /** Resolve supporting evidence against its own context and direct channel references. */
   evidenceStageOf(entity: EvidenceEntityAST): EvidenceStage | undefined;
   /** Root Contract of a Contract Context. */
@@ -539,6 +543,7 @@ export function createDomainGraph(document: DomainModelDocument): DomainGraph {
     return branches;
   };
 
+  let lookupHierarchy: ReturnType<typeof indexDomainHierarchies> | undefined;
   return {
     document,
     ...adjacency,
@@ -567,6 +572,8 @@ export function createDomainGraph(document: DomainModelDocument): DomainGraph {
       return [...related];
     },
     entitiesInContext: (contextId) => inContext.get(contextId) ?? [],
+    domainHierarchyOf: (context) =>
+      (lookupHierarchy ??= indexDomainHierarchies(document))(context),
     evidenceStageOf: (entity) => {
       const context = entity.contextRef
         ? entityById.get(entity.contextRef)

@@ -22,147 +22,65 @@ import {
   type ModelSourceParseResult,
 } from '../../src/index.js';
 
-const isIgnored = (relativePath: string): boolean =>
-  relativePath
-    .split('/')
-    .some(
-      (part) =>
-        part === 'generated' || part === '__pycache__' || part.startsWith('.'),
-    );
+const isMissing = (error: unknown) =>
+  (error as NodeJS.ErrnoException).code === 'ENOENT';
 
-const readTree = async (
+async function collectFiles(
   root: string,
-  relativeDirectory: string,
-): Promise<ModelSourceFile[]> => {
-  const absolute = path.join(root, relativeDirectory);
+  directory = '',
+  files: string[] = [],
+) {
   let entries: Dirent[];
-
   try {
-    entries = await readdir(absolute, { withFileTypes: true });
+    entries = await readdir(path.join(root, directory), {
+      withFileTypes: true,
+    });
   } catch (error) {
-    if ((error as NodeJS.ErrnoException).code === 'ENOENT') {
-      return [];
-    }
-
+    if (isMissing(error)) return files;
     throw error;
   }
-
-  const files: ModelSourceFile[] = [];
-
-  for (const entry of entries.sort((left, right) =>
-    left.name.localeCompare(right.name),
-  )) {
-    const relative = `${relativeDirectory}/${entry.name}`;
-
-    if (isIgnored(relative)) {
+  for (const entry of entries.sort((a, b) => a.name.localeCompare(b.name))) {
+    const { name } = entry;
+    if (name === 'generated' || name === '__pycache__' || name.startsWith('.'))
       continue;
-    }
-
-    if (entry.isDirectory()) {
-      files.push(...(await readTree(root, relative)));
-      continue;
-    }
-
-    if (!entry.isFile() || !entry.name.endsWith('.json')) {
-      continue;
-    }
-
-    files.push({
-      path: relative,
-      content: await readFile(path.join(root, relative), 'utf8'),
-    });
+    const relative = directory ? `${directory}/${name}` : name;
+    if (entry.isDirectory()) await collectFiles(root, relative, files);
+    else if (entry.isFile()) files.push(relative);
   }
-
   return files;
-};
+}
 
 /** Every source file under a fixture model root, manifest first. */
-export async function readModelRootFiles(
-  root: string,
-): Promise<ModelSourceFile[]> {
-  const manifest = await readFile(path.join(root, MODEL_MANIFEST_PATH), 'utf8')
-    .then((content): ModelSourceFile[] => [
-      { path: MODEL_MANIFEST_PATH, content },
-    ])
-    .catch((error: NodeJS.ErrnoException) => {
-      if (error.code === 'ENOENT') {
-        return [];
-      }
-
-      throw error;
+async function readModelRootFiles(root: string): Promise<ModelSourceFile[]> {
+  const files: ModelSourceFile[] = [];
+  try {
+    files.push({
+      path: MODEL_MANIFEST_PATH,
+      content: await readFile(path.join(root, MODEL_MANIFEST_PATH), 'utf8'),
     });
-
-  const files: ModelSourceFile[] = [...manifest];
-
-  for (const tree of MODEL_SOURCE_TREES) {
-    files.push(...(await readTree(root, tree)));
+  } catch (error) {
+    if (!isMissing(error)) throw error;
   }
-
+  for (const tree of MODEL_SOURCE_TREES)
+    for (const relative of await collectFiles(root, tree))
+      if (relative.endsWith('.json'))
+        files.push({
+          path: relative,
+          content: await readFile(path.join(root, relative), 'utf8'),
+        });
   return files;
 }
 
-/** One file as the digest reads it: its path and its bytes. */
-export interface ModelRootBytes {
-  path: string;
-  bytes: Buffer;
-}
-
-const readTreeBytes = async (
-  root: string,
-  relativeDirectory = '',
-): Promise<ModelRootBytes[]> => {
-  const absolute = path.join(root, relativeDirectory);
-  let entries: Dirent[];
-
-  try {
-    entries = await readdir(absolute, { withFileTypes: true });
-  } catch (error) {
-    if ((error as NodeJS.ErrnoException).code === 'ENOENT') {
-      return [];
-    }
-
-    throw error;
-  }
-
-  const files: ModelRootBytes[] = [];
-
-  for (const entry of entries.sort((left, right) =>
-    left.name.localeCompare(right.name),
-  )) {
-    const relative =
-      relativeDirectory === ''
-        ? entry.name
-        : `${relativeDirectory}/${entry.name}`;
-
-    if (isIgnored(relative)) {
-      continue;
-    }
-
-    if (entry.isDirectory()) {
-      files.push(...(await readTreeBytes(root, relative)));
-      continue;
-    }
-
-    if (!entry.isFile()) {
-      continue;
-    }
-
+/** Every file under a fixture model root, with its bytes. */
+export async function readModelRootBytes(root: string) {
+  const files = [];
+  const paths = (await collectFiles(root)).sort((a, b) => a.localeCompare(b));
+  for (const relative of paths)
     files.push({
       path: relative,
       bytes: await readFile(path.join(root, relative)),
     });
-  }
-
   return files;
-};
-
-/** Every file under a fixture model root, with its bytes. */
-export async function readModelRootBytes(
-  root: string,
-): Promise<ModelRootBytes[]> {
-  return (await readTreeBytes(root)).sort((left, right) =>
-    left.path.localeCompare(right.path),
-  );
 }
 
 /** `sha256:...` over the sorted `path → sha256(bytes)` map. */

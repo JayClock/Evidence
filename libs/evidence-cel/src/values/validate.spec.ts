@@ -1,6 +1,16 @@
 import { validateTypedValue } from './validate.js';
 
 describe('CEL JSON typed values', () => {
+  it('accepts generated UUID identities for every possible leading hex digit', () => {
+    for (const prefix of '0123456789abcdef') {
+      const uuid = `${prefix}1234567-1234-4234-8234-123456789abc`;
+      expect(validateTypedValue(uuid, 'id')).toBeNull();
+    }
+    expect(validateTypedValue('1.invalid', 'id')).toBe(
+      'must be a stable FM id',
+    );
+  });
+
   it.each([
     ['int', 0],
     ['int', Number.MIN_SAFE_INTEGER],

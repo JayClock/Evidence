@@ -1,5 +1,8 @@
 import {
-  aggregatePaths,
+  indexDomainHierarchies,
+  isContextEntity,
+  isRoleEntity,
+  rootedAggregatePaths,
   type DomainModelDocument,
   type ParticipantEntityAST,
 } from '@evidence/schema';
@@ -17,31 +20,48 @@ export interface AggregateNode {
 export function aggregateTree(
   document: DomainModelDocument,
   contextRef?: string,
+  hierarchyOf?: ReturnType<typeof indexDomainHierarchies>,
 ) {
   const nodes = new Map<string, AggregateNode>();
+  const contexts = document.entities
+    .filter(isContextEntity)
+    .filter(
+      ({ kind, id }) => kind === 'domain' && (!contextRef || id === contextRef),
+    );
+  if (!contexts.length) return nodes;
+  hierarchyOf ??= indexDomainHierarchies(document);
   const byId = new Map(document.entities.map((entity) => [entity.id, entity]));
-  for (const context of document.entities) {
-    if (
-      context.category !== 'context' ||
-      context.kind !== 'domain' ||
-      (contextRef && context.id !== contextRef)
-    )
-      continue;
-    const roles = document.entities
-      .filter(
-        (entity) =>
-          entity.category === 'role' &&
-          entity.kind === 'party' &&
-          entity.contextRef === context.id,
-      )
-      .map((entity) => entity.id);
-    const players = document.relationships.filter(
-      (edge) => edge.kind === 'plays_role' && roles.includes(edge.targetRef),
+  const roles = document.entities
+    .filter(isRoleEntity)
+    .filter(({ kind }) => kind === 'party');
+  const rolesByContext = Map.groupBy(roles, ({ contextRef }) => contextRef);
+  const rolesById = Map.groupBy(roles, ({ id }) => id);
+  const playersByContext = new Map<string, typeof document.relationships>();
+  for (const edge of document.relationships) {
+    if (edge.kind !== 'plays_role') continue;
+    const contexts = new Set(
+      rolesById.get(edge.targetRef)?.map(({ contextRef }) => contextRef),
     );
-    const globalRoleRefs = roles.filter(
-      (id) => !players.some((edge) => edge.targetRef === id),
-    );
-    for (const [id, path] of aggregatePaths(document, context)) {
+    for (const owner of contexts) {
+      if (owner === undefined) continue;
+      const players = playersByContext.get(owner) ?? [];
+      players.push(edge);
+      playersByContext.set(owner, players);
+    }
+  }
+  for (const context of contexts) {
+    const players = playersByContext.get(context.id) ?? [];
+    const occupied = new Set(players.map(({ targetRef }) => targetRef));
+    const globalRoleRefs = (rolesByContext.get(context.id) ?? [])
+      .map(({ id }) => id)
+      .filter((id) => !occupied.has(id));
+    const ownersByRoot = new Map<string, string[]>();
+    for (const { sourceRef, targetRef } of players) {
+      const owners = ownersByRoot.get(sourceRef) ?? [];
+      owners.push(targetRef);
+      ownersByRoot.set(sourceRef, owners);
+    }
+    for (const [id, path] of rootedAggregatePaths(hierarchyOf(context))) {
       const entity = byId.get(id);
       if (entity?.category !== 'participant') continue;
       const rootRef = path[0]!;
@@ -51,9 +71,7 @@ export function aggregateTree(
         rootRef,
         parentRef: path.at(-2),
         globalRoleRefs,
-        ownerRoleRefs: players
-          .filter((edge) => edge.sourceRef === rootRef)
-          .map((edge) => edge.targetRef),
+        ownerRoleRefs: ownersByRoot.get(rootRef) ?? [],
       });
     }
   }

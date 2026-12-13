@@ -257,47 +257,49 @@ describe('fulfillment topology', () => {
     );
   });
 
-  it('centres a directly shared confirmation between its requests, even with an open request', () => {
-    const doc = createFixtureDocument();
-    const request = doc.entities.find(
-      (e) => e.id === '6ac6863c-9d02-5af7-a463-9c4021c495f4',
-    )!;
-    doc.entities.push(
-      { ...request, id: '5e3bc1db-47fd-5d64-a134-d97689a17011' },
-      { ...request, id: '40bdc987-1022-5641-a23e-c8c95c5a61b9' },
-    );
-    doc.relationships.push({
-      ...doc.relationships.find(
-        (r) => r.sourceRef === '6b402d90-a772-5e64-a301-e5b2404b8ef3',
-      )!,
-      id: 'shared',
-      targetRef: '5e3bc1db-47fd-5d64-a134-d97689a17011',
-    });
-    const layout = computeFulfillmentLayout(createDomainGraph(doc));
-    const box = (id: string) => layout.nodeById.get(id)!.worldBox;
-    const first = box(request.id);
-    const second = box('5e3bc1db-47fd-5d64-a134-d97689a17011');
-    const open = box('40bdc987-1022-5641-a23e-c8c95c5a61b9');
-    const shared = box('6b402d90-a772-5e64-a301-e5b2404b8ef3');
-    expect(open.x).toBe(first.x);
-    expect(new Set([open.y, first.y, second.y]).size).toBe(3);
-    expect(shared.x).toBeGreaterThan(
-      Math.max(rectRight(first), rectRight(second)),
-    );
-    expect(rectCenter(shared).y).toBe(
-      (rectCenter(first).y + rectCenter(second).y) / 2,
-    );
-    expectRow(
-      layout,
-      '6b402d90-a772-5e64-a301-e5b2404b8ef3',
-      '5f4b9e51-5c38-5657-ac39-e7af452ad0e4',
-    );
-    expect(
-      layout.fulfillmentPairs.filter(
-        (p) => p.confirmationId === '6b402d90-a772-5e64-a301-e5b2404b8ef3',
-      ),
-    ).toHaveLength(2);
-  });
+  it.each([2, 3, 7])(
+    'places one shared confirmation for %i requests alongside an open request',
+    (count) => {
+      const doc = createFixtureDocument();
+      const confirmation = '6b402d90-a772-5e64-a301-e5b2404b8ef3';
+      const request = doc.entities.find(
+        (e) => e.id === '6ac6863c-9d02-5af7-a463-9c4021c495f4',
+      )!;
+      const requestIds = [request.id];
+      for (let i = 1; i < count; i++) {
+        const id = `shared-request-${i}`;
+        doc.entities.push({ ...request, id });
+        doc.relationships.push(reference(confirmation, id));
+        requestIds.push(id);
+      }
+      doc.entities.push({ ...request, id: 'open-request' });
+      const layout = computeFulfillmentLayout(createDomainGraph(doc));
+      const box = (id: string) => layout.nodeById.get(id)!.worldBox;
+      const requestBoxes = requestIds.map(box);
+      const open = box('open-request');
+      const shared = box(confirmation);
+      expect(
+        layout.nodes.filter(({ nodeId }) => nodeId === confirmation),
+      ).toHaveLength(1);
+      expect(new Set([...requestBoxes, open].map(({ y }) => y)).size).toBe(
+        count + 1,
+      );
+      for (const requestBox of requestBoxes) {
+        expect(open.x).toBe(requestBox.x);
+        expect(shared.x).toBeGreaterThan(rectRight(requestBox));
+      }
+      const center =
+        requestBoxes.reduce((y, box) => y + rectCenter(box).y, 0) / count;
+      expect(rectCenter(shared).y).toBeCloseTo(center);
+      expectRow(layout, confirmation, '5f4b9e51-5c38-5657-ac39-e7af452ad0e4');
+      expect(
+        layout.fulfillmentPairs
+          .filter(({ confirmationId }) => confirmationId === confirmation)
+          .map(({ requestId }) => requestId)
+          .sort(),
+      ).toEqual(requestIds.sort());
+    },
+  );
 
   it('places shared follow-ups by hop, avoiding collisions before centring their proofs', () => {
     const doc = createFixtureDocument();

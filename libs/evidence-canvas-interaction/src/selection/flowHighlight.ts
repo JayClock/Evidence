@@ -316,14 +316,17 @@ export function computeFlowHighlight({
   >();
   const nodes = new Map<
     string,
-    FlowNodeOverlay & { sequences: number[]; fallbackSequences: number[] }
+    Omit<FlowNodeOverlay, 'sequences' | 'fallbackSequences'> & {
+      sequences: Set<number>;
+      fallbackSequences: number[];
+    }
   >();
   function visitNode(id: string, badge: FlowStepBadge, numbered = true) {
     let node = nodes.get(id);
     if (!node) {
       node = {
         nodeId: id,
-        sequences: [],
+        sequences: new Set(),
         fallbackSequences: [],
         role: badge.role,
         isStart: false,
@@ -332,8 +335,7 @@ export function computeFlowHighlight({
       };
       nodes.set(id, node);
     }
-    if (numbered && !node.sequences.includes(badge.sequence))
-      node.sequences.push(badge.sequence);
+    if (numbered) node.sequences.add(badge.sequence);
     if (priority[badge.role] > priority[node.role]) node.role = badge.role;
     return node;
   }
@@ -495,7 +497,6 @@ export function computeFlowHighlight({
     if (owner) contextIds.add(owner);
   };
   for (const node of nodes.values()) {
-    node.sequences.sort((a, b) => a - b);
     boxes.push(layout.nodeById.get(node.nodeId)!.worldBox);
     includeOwner(node.nodeId);
   }
@@ -512,7 +513,7 @@ export function computeFlowHighlight({
     if (!nodes.has(id))
       nodes.set(id, {
         nodeId: id,
-        sequences: [],
+        sequences: new Set(),
         fallbackSequences: [],
         role: 'primary',
         participantRole: 'flow_member',
@@ -533,6 +534,17 @@ export function computeFlowHighlight({
         participantLink: 'context_link',
       });
   for (const id of participants.actorNodeIds) includeOwner(id);
+  const structural = trace?.source === 'structural';
+  const missingConfirmations =
+    trace?.gapSlots &&
+    new Set(
+      trace.gapSlots.flatMap(({ entityId, kind }) =>
+        kind === 'missing_confirmation' ? [entityId] : [],
+      ),
+    );
+  const hasAcceptanceStatus = trace?.steps.some(
+    ({ acceptanceStatus }) => acceptanceStatus !== undefined,
+  );
   return {
     ...participants,
     preconditions: fixtures.map(({ ref, values, workObjectRef }) => {
@@ -566,12 +578,8 @@ export function computeFlowHighlight({
         id,
         {
           ...node,
-          ghostConfirmation:
-            trace?.source === 'structural' &&
-            trace.gapSlots?.some(
-              ({ entityId, kind }) =>
-                entityId === id && kind === 'missing_confirmation',
-            ),
+          sequences: [...node.sequences].sort((a, b) => a - b),
+          ghostConfirmation: structural && missingConfirmations?.has(id),
         },
       ]),
     ),
@@ -581,11 +589,9 @@ export function computeFlowHighlight({
         {
           ...edge,
           draft:
-            trace?.source === 'structural' ||
+            structural ||
             (edge.badges.length > 0 &&
-              trace?.steps.some(
-                ({ acceptanceStatus }) => acceptanceStatus !== undefined,
-              ) === true &&
+              hasAcceptanceStatus === true &&
               edge.badges.every(
                 ({ acceptanceStatus }) => acceptanceStatus !== 'compiled',
               )),

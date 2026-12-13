@@ -1,4 +1,4 @@
-import { buildFmCheckReport } from './fmCheck.js';
+import { buildFmCheckReport, evaluateFmCheckContract } from './fmCheck.js';
 import { fileURLToPath } from 'node:url';
 import {
   EVIDENCE_KINDS,
@@ -20,7 +20,6 @@ import {
   completenessIssues,
   fulfillmentResults,
   referencesOf,
-  readyScope,
   selectScope,
 } from './scope.js';
 
@@ -38,16 +37,19 @@ const load = async (name: string) => {
 describe('model hand-off report', () => {
   it('accepts static completeness without claiming to have executed backend tests', async () => {
     const { document } = await load('valid-traceable-subscription');
-    const { report } = buildFmCheckReport({
+    const scopeRefs = ['96f16a76-8ee3-583d-a94a-b482dd97066e'];
+    const { report, selected } = buildFmCheckReport({
       model: document,
-      scopeRefs: ['96f16a76-8ee3-583d-a94a-b482dd97066e'],
+      scopeRefs,
     });
     expect(report.valid).toBe(true);
     expect(report).not.toHaveProperty('simulationPassed');
-    expect(readyScope(document, report).entities.length).toBeGreaterThan(0);
-    expect(() => readyScope(document, { ...report, complete: null })).toThrow(
-      'successful scope completeness',
-    );
+    expect(selected).toEqual(selectScope(document, scopeRefs));
+    const options = { requireComplete: true, requiredScopes: scopeRefs };
+    expect(evaluateFmCheckContract(report, options).valid).toBe(true);
+    expect(
+      evaluateFmCheckContract({ ...report, complete: null }, options).valid,
+    ).toBe(false);
   });
   it('never treats test example refs or raw input Ref keys as model scope edges', () => {
     expect([
@@ -239,34 +241,41 @@ describe('selectScope', () => {
 });
 
 describe('completenessGaps', () => {
-  it('recognizes a direct compensation receipt without traversing a secondary exception edge', () => {
-    const model = createProcurementModel();
-    model.rules = [];
-    const receipt = model.entities.find(
-      ({ id }) => id === '462c8452-5d3d-53b2-a9a6-e4450c3c83f1',
-    )!;
-    model.entities.push(
-      { ...receipt, id: 'ccc27bf1-719b-5649-a106-b4000f5f7cb9' },
-      { ...receipt, id: '66b7d037-dbde-5406-afdf-83a5815ae157' },
-    );
-    model.relationships = [
-      {
-        ...link(receipt.id, '186b3e07-8be8-5cea-ad93-f899c416d066'),
-        flowKind: 'breach_compensation',
-      },
-      link('ccc27bf1-719b-5649-a106-b4000f5f7cb9', receipt.id),
-      {
-        ...link('66b7d037-dbde-5406-afdf-83a5815ae157', receipt.id),
-        flowKind: 'escalation',
-      },
-    ];
-    expect(
-      fulfillmentResults(
-        model,
-        '186b3e07-8be8-5cea-ad93-f899c416d066',
-      ).confirmations.map(({ id }) => id),
-    ).toEqual([receipt.id, 'ccc27bf1-719b-5649-a106-b4000f5f7cb9']);
-  });
+  it.each([
+    ['breach_compensation', false],
+    ['breach_compensation', true],
+    ['escalation', false],
+    ['escalation', true],
+  ] as const)(
+    'retains a direct %s receipt without traversing a secondary exception edge (reversed: %s)',
+    (flowKind, reverse) => {
+      const model = createProcurementModel();
+      model.rules = [];
+      const receipt = model.entities.find(
+        ({ id }) => id === '462c8452-5d3d-53b2-a9a6-e4450c3c83f1',
+      )!;
+      model.entities.push(
+        { ...receipt, id: 'ccc27bf1-719b-5649-a106-b4000f5f7cb9' },
+        { ...receipt, id: '66b7d037-dbde-5406-afdf-83a5815ae157' },
+      );
+      const requestId = '186b3e07-8be8-5cea-ad93-f899c416d066';
+      const directlyCited = { ...link(receipt.id, requestId), flowKind };
+      const secondary = [
+        link('ccc27bf1-719b-5649-a106-b4000f5f7cb9', receipt.id),
+        {
+          ...link('66b7d037-dbde-5406-afdf-83a5815ae157', receipt.id),
+          flowKind: 'escalation' as const,
+        },
+      ];
+      model.relationships = [directlyCited, ...secondary];
+      if (reverse) model.relationships.reverse();
+      expect(
+        fulfillmentResults(model, requestId).confirmations.map(({ id }) => id),
+      ).toEqual([receipt.id, 'ccc27bf1-719b-5649-a106-b4000f5f7cb9']);
+      model.relationships = secondary;
+      expect(fulfillmentResults(model, requestId).confirmations).toEqual([]);
+    },
+  );
 
   it('follows primary confirmation chains from rule-bound results and accepts sockets only in the request direction', () => {
     const model = contractModel('local', 'foreign');
@@ -414,18 +423,21 @@ describe('completenessGaps', () => {
     );
   });
 
-  it('accepts Fulfillment Requests held by only one Contract Party', async () => {
-    const { document } = await load('valid-traceable-subscription');
-    for (const contract of document.entities.filter(isContractEntity)) {
-      const rightHolder = contract.roleRefs?.[0];
-      expect(rightHolder).toBeDefined();
-      for (const request of document.entities.filter(isFulfillmentRequest)) {
-        if (request.contextRef === contract.contextRef) {
-          request.responsibleRoleRef = rightHolder;
+  it.each([0, 1])(
+    'accepts Fulfillment Requests all held by Contract Party %i',
+    async (party) => {
+      const { document } = await load('valid-traceable-subscription');
+      for (const contract of document.entities.filter(isContractEntity)) {
+        const rightHolder = contract.roleRefs?.[party];
+        expect(rightHolder).toBeDefined();
+        for (const request of document.entities.filter(isFulfillmentRequest)) {
+          if (request.contextRef === contract.contextRef) {
+            request.responsibleRoleRef = rightHolder;
+          }
         }
       }
-    }
 
-    expect(completenessGaps(document, [])).toEqual([]);
-  });
+      expect(completenessGaps(document, [])).toEqual([]);
+    },
+  );
 });

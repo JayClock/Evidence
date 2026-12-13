@@ -707,18 +707,25 @@ it('closes each subscription period through its own payment and preserves both p
     ]);
   }
   const paid = first.steps.find(({ stepId }) => stepId === 'paid')!;
-  const secondRecorder = {
-    ...paid,
-    sequence: first.steps.length + 1,
-    stepId: 'also-recorded',
-    ref: 'purchase-and-activate#also-recorded',
-    actorRef: first.steps[0]!.actorRef,
-  };
-  expect(
-    project(first, [...first.steps, secondRecorder]).find(
-      ({ stepId }) => stepId === 'charge',
-    )?.expectation?.assignedToRoleLabel,
-  ).toBe('个人会员');
+  const assigned = (steps: typeof first.steps) =>
+    project(first, steps).find(({ stepId }) => stepId === 'charge')?.expectation
+      ?.assignedToRoleLabel;
+  for (const count of [1, 2, 4]) {
+    const conflicting = Array.from({ length: count }, (_, i) => ({
+      ...paid,
+      sequence: first.steps.length + 1 + i,
+      stepId: `also-recorded-${i}`,
+      ref: `purchase-and-activate#also-recorded-${i}`,
+      actorRef: first.steps[0]!.actorRef,
+    }));
+    expect(assigned([...first.steps, ...conflicting])).toBe('个人会员');
+    expect(
+      assigned([
+        ...first.steps,
+        ...conflicting.map((step) => ({ ...step, actorRef: paid.actorRef })),
+      ]),
+    ).toBe('支付通道');
+  }
   expect(
     project(first, first.steps.slice(0, paid.sequence - 1)).find(
       ({ stepId }) => stepId === 'charge',

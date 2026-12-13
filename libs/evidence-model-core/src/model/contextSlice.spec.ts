@@ -113,4 +113,41 @@ describe('sliceDocumentByContext', () => {
       }),
     ).toMatchObject({ rules: [], stories: [] });
   });
+
+  // Regression for 034ffa4d7. A single matching reference retains the entire story.
+  it('retains exactly the stories that touch the selected context', () => {
+    const model = createProcurementModel();
+    const [localContext, otherContext] = model.manifest.entryContextRefs;
+    const local = model.entities.find(({ key }) => key === 'role.buyer')!.id;
+    const other = model.entities.find(
+      ({ key }) => key === 'party.buyer-agent',
+    )!.id;
+    const payment = createPaymentStory();
+    for (let matches = 0; matches < 16; matches++) {
+      const story = {
+        ...payment,
+        primaryContextRef: matches & 1 ? localContext : otherContext,
+        steps: [
+          {
+            ...payment.steps[0],
+            actorRef: other,
+            workObjectRef: other,
+            targetActorRef: undefined,
+          },
+          {
+            ...payment.steps[1],
+            actorRef: matches & 2 ? local : other,
+            workObjectRef: matches & 4 ? local : other,
+            targetActorRef: matches & 8 ? local : undefined,
+          },
+        ],
+      };
+      model.stories = [story];
+      const slice = sliceDocumentByContext(model, { contextRef: localContext });
+      expect(slice.stories, `matching references: ${matches}`).toEqual(
+        matches ? [story] : [],
+      );
+      if (matches) expect(slice.stories[0]).toBe(story);
+    }
+  });
 });

@@ -34,6 +34,82 @@ export interface FlowStepParticipant {
   readonly supportingRoleifyEdgeIds: readonly string[];
 }
 
+function precedingVisits(steps: readonly ResolvedStoryStep[]) {
+  const byRef = new Map(steps.map((step) => [step.ref, step]));
+  const parentsOf = (step: ResolvedStoryStep) =>
+    step.basedOn.flatMap((ref) => byRef.get(ref) ?? []);
+  const ordered =
+    byRef.size === steps.length &&
+    steps.every(
+      (step, index) =>
+        (index === 0 || steps[index - 1]!.sequence < step.sequence) &&
+        parentsOf(step).every((parent) => parent.sequence < step.sequence),
+    );
+  const byObject = new Map<
+    string,
+    Map<ResolvedStoryStep, ResolvedStoryStep | undefined>
+  >();
+  function causalPredecessor(current: ResolvedStoryStep, object: string) {
+    let cache = byObject.get(object);
+    if (!cache) byObject.set(object, (cache = new Map()));
+    const parents = parentsOf(current);
+    const pending = parents.map((step) => ({ step, expanded: false }));
+    const latest = (candidates: readonly ResolvedStoryStep[]) => {
+      let best: ResolvedStoryStep | undefined;
+      for (const step of candidates) {
+        const match = cache.get(step);
+        if (match && (!best || best.sequence < match.sequence)) best = match;
+      }
+      return best;
+    };
+    while (pending.length) {
+      const { step, expanded } = pending.pop()!;
+      if (cache.has(step)) continue;
+      // Known parents have smaller sequences, so a matching step wins over its parents.
+      if (step.workObjectRef === object) cache.set(step, step);
+      else if (expanded) cache.set(step, latest(parentsOf(step)));
+      else {
+        pending.push({ step, expanded: true });
+        for (const parent of parentsOf(step))
+          pending.push({ step: parent, expanded: false });
+      }
+    }
+    return latest(parents);
+  }
+  return (
+    earlier: readonly ResolvedStoryStep[],
+    current: ResolvedStoryStep,
+  ) => {
+    if (ordered) {
+      const causal = causalPredecessor(current, earlier[0]!.workObjectRef);
+      if (causal) return causal;
+      let low = 0;
+      let high = earlier.length;
+      while (low < high) {
+        const mid = low + Math.floor((high - low) / 2);
+        if (earlier[mid]!.sequence < current.sequence) low = mid + 1;
+        else high = mid;
+      }
+      return earlier[low - 1];
+    }
+    const ancestors = new Set<string>();
+    const pending = parentsOf(current);
+    while (pending.length) {
+      const parent = pending.pop()!;
+      if (ancestors.has(parent.ref)) continue;
+      ancestors.add(parent.ref);
+      for (const upstream of parentsOf(parent)) pending.push(upstream);
+    }
+    const precedes = (candidate: ResolvedStoryStep) =>
+      candidate.sequence < current.sequence;
+    return (
+      earlier.findLast(
+        (candidate) => precedes(candidate) && ancestors.has(candidate.ref),
+      ) ?? earlier.findLast(precedes)
+    );
+  };
+}
+
 /** Resolve original endpoints before translating them to visible cards and aggregate edges. */
 export function collectFlowParticipants(
   graph: DomainGraph,
@@ -131,19 +207,7 @@ export function collectFlowParticipants(
         contextLinkEdgeIds.add(edge.relationshipId);
     }
   }
-  const byRef = new Map(steps.map((step) => [step.ref, step]));
-  const ancestorsOf = (step: ResolvedStoryStep) => {
-    const ancestors = new Set<string>();
-    const pending = [...step.basedOn];
-    while (pending.length) {
-      const ref = pending.pop()!;
-      const parent = byRef.get(ref);
-      if (!parent || ancestors.has(ref)) continue;
-      ancestors.add(ref);
-      pending.push(...parent.basedOn);
-    }
-    return ancestors;
-  };
+  let precedingVisit: ReturnType<typeof precedingVisits> | undefined;
   const bridges = new Map<
     number,
     { socketIds: Set<string>; edgeIds: Set<string> }
@@ -172,12 +236,10 @@ export function collectFlowParticipants(
           ? [consumers, providers]
           : [providers, consumers];
         for (const current of later) {
-          const prior = earlier
-            .filter((candidate) => candidate.sequence < current.sequence)
-            .reverse();
-          const ancestors = ancestorsOf(current);
-          const match =
-            prior.find((candidate) => ancestors.has(candidate.ref)) ?? prior[0];
+          const match = (precedingVisit ??= precedingVisits(steps))(
+            earlier,
+            current,
+          );
           if (!match) continue;
           for (const step of [match, current]) {
             const bridge = bridges.get(step.sequence) ?? {
@@ -246,6 +308,10 @@ export function collectFlowParticipants(
   };
   const actorNodeIds = new Set<string>();
   const stepParticipants = new Map<number, FlowStepParticipant>();
+  const supportByObject = new Map<
+    string,
+    ReturnType<typeof collectStepSupportingContext>
+  >();
   for (const step of steps) {
     const object = graph.getEntity(step.workObjectRef);
     const context = contractOf(object);
@@ -263,7 +329,12 @@ export function collectFlowParticipants(
         parties.flatMap((party) => visibleNode(party.id, context) ?? []),
       ),
     ];
-    const support = collectStepSupportingContext(graph, step.workObjectRef);
+    let support = supportByObject.get(step.workObjectRef);
+    if (!support)
+      supportByObject.set(
+        step.workObjectRef,
+        (support = collectStepSupportingContext(graph, step.workObjectRef)),
+      );
     const bridge = bridges.get(step.sequence);
     const socketIds = new Set([
       ...(bridge?.socketIds ?? []),

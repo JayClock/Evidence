@@ -9,4 +9,3 @@ export {
   completenessIssues,
   fulfillmentResults,
 } from './scope/completeness.js';
-export { readyScope } from './scope/readyScope.js';

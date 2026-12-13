@@ -326,60 +326,77 @@ describe('fulfillment pairs', () => {
 });
 
 describe('confirmation topology', () => {
-  it('traces shared results and proofs once without crossing contracts or exception edges', () => {
-    const model = createProcurementModel();
-    const payment = model.entities.find(isFulfillmentRequest)!;
-    const receipt = model.entities.find(isFulfillmentConfirmation)!;
-    const balance = { ...payment, id: 'ef5537a1-4e07-580c-a85f-d2e4a1889fc8' };
-    const otherReceipt = {
-      ...receipt,
-      id: 'c64bb05e-1a77-52b2-ae50-f71360180270',
-    };
-    const shared = { ...receipt, id: 'ccc27bf1-719b-5649-a106-b4000f5f7cb9' };
-    const foreign = {
-      ...receipt,
-      id: '45437ec2-ab14-5fbe-ae72-9e9a3c284e7d',
-      contextRef: '24beecf4-e24d-5406-ad02-f2ba6cfb70b4',
-    };
-    const exception = {
-      ...receipt,
-      id: '66b7d037-dbde-5406-afdf-83a5815ae157',
-    };
-    model.entities.push(balance, otherReceipt, shared, foreign, exception);
-    model.relationships = model.relationships.filter(
-      ({ sourceRef }) => sourceRef !== 'bf5e7bcd-5fd6-53e1-af74-aacade851f6a',
-    );
-    model.relationships.push(
-      link(otherReceipt.id, balance.id),
-      link(shared.id, receipt.id),
-      link(shared.id, otherReceipt.id),
-      link(receipt.id, shared.id),
-      link(foreign.id, shared.id),
-      { ...link(exception.id, shared.id), flowKind: 'escalation' },
-      link('bf5e7bcd-5fd6-53e1-af74-aacade851f6a', shared.id),
-    );
-    const graph = createDomainGraph(model);
-    const pair = graph.fulfillmentPair(payment.id)!;
-    expect(pair.confirmations.map(({ id }) => id)).toEqual([
-      receipt.id,
-      shared.id,
-    ]);
-    expect(pair.proofs.map(({ id }) => id)).toEqual([
-      'bf5e7bcd-5fd6-53e1-af74-aacade851f6a',
-    ]);
-    const classified = (id: string) =>
-      graph.fulfillmentConfirmations().find(({ entity }) => entity.id === id)!;
-    expect(classified(shared.id)).toMatchObject({
-      incomingRequests: [payment, balance],
-      topologyKind: 'shared',
-    });
-    expect(classified(receipt.id)).toMatchObject({
-      incomingRequests: [payment, balance],
-      topologyKind: 'exclusive_singleton',
-    });
-    expect(classified(foreign.id).incomingRequests).toEqual([]);
-    expect(classified(exception.id).incomingRequests).toEqual([]);
-  });
+  it.each([
+    [false, false],
+    [false, true],
+    [true, false],
+    [true, true],
+  ] as const)(
+    'traces shared cyclic results and proofs with reversed entities %s and edges %s',
+    (reverseEntities, reverseEdges) => {
+      const model = createProcurementModel();
+      const payment = model.entities.find(isFulfillmentRequest)!;
+      const receipt = model.entities.find(isFulfillmentConfirmation)!;
+      const balance = {
+        ...payment,
+        id: 'ef5537a1-4e07-580c-a85f-d2e4a1889fc8',
+      };
+      const otherReceipt = {
+        ...receipt,
+        id: 'c64bb05e-1a77-52b2-ae50-f71360180270',
+      };
+      const shared = { ...receipt, id: 'ccc27bf1-719b-5649-a106-b4000f5f7cb9' };
+      const foreign = {
+        ...receipt,
+        id: '45437ec2-ab14-5fbe-ae72-9e9a3c284e7d',
+        contextRef: '24beecf4-e24d-5406-ad02-f2ba6cfb70b4',
+      };
+      const exception = {
+        ...receipt,
+        id: '66b7d037-dbde-5406-afdf-83a5815ae157',
+      };
+      model.entities.push(balance, otherReceipt, shared, foreign, exception);
+      model.relationships = model.relationships.filter(
+        ({ sourceRef }) => sourceRef !== 'bf5e7bcd-5fd6-53e1-af74-aacade851f6a',
+      );
+      model.relationships.push(
+        link(otherReceipt.id, balance.id),
+        link(shared.id, receipt.id),
+        link(shared.id, otherReceipt.id),
+        link(receipt.id, shared.id),
+        link(foreign.id, shared.id),
+        { ...link(exception.id, shared.id), flowKind: 'escalation' },
+        link('bf5e7bcd-5fd6-53e1-af74-aacade851f6a', shared.id),
+      );
+      if (reverseEntities) model.entities.reverse();
+      if (reverseEdges) model.relationships.reverse();
+      const graph = createDomainGraph(model);
+      const pair = graph.fulfillmentPair(payment.id)!;
+      expect(pair.confirmations.map(({ id }) => id)).toEqual([
+        receipt.id,
+        shared.id,
+      ]);
+      expect(pair.proofs.map(({ id }) => id)).toEqual([
+        'bf5e7bcd-5fd6-53e1-af74-aacade851f6a',
+      ]);
+      const classified = (id: string) =>
+        graph
+          .fulfillmentConfirmations()
+          .find(({ entity }) => entity.id === id)!;
+      for (const [id, topologyKind] of [
+        [shared.id, 'shared'],
+        [receipt.id, 'exclusive_singleton'],
+      ] as const) {
+        const classification = classified(id);
+        expect(classification.topologyKind).toBe(topologyKind);
+        expect(
+          classification.incomingRequests.map(({ id }) => id).sort(),
+        ).toEqual([payment.id, balance.id].sort());
+      }
+      expect(classified(foreign.id).incomingRequests).toEqual([]);
+      expect(classified(exception.id).incomingRequests).toEqual([]);
+    },
+  );
 
   it.each([
     [1, 1, 'exclusive_singleton'],

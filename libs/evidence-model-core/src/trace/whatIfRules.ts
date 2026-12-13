@@ -10,7 +10,7 @@ import type { FlowStepTrace } from './types.js';
 type DecisionRule = RuleAST & { kind: 'completion' | 'breach' };
 
 /** A shared confirmation may decide different requests through distinct rules. */
-export function whatIfDecisionRules(
+export function whatIfRulesForStep(
   graph: DomainGraph,
   requestId: string,
   candidates: readonly RuleAST[] = graph.rules(),
@@ -22,8 +22,6 @@ export function whatIfDecisionRules(
     )
     .sort((a, b) => a.id.localeCompare(b.id));
 }
-
-export { whatIfDecisionRules as whatIfRulesForStep };
 
 /** Collect causal dependents in replay order, not all later story steps. */
 export function collectBlockedStorySteps(

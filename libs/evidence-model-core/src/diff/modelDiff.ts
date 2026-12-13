@@ -1,5 +1,8 @@
 import {
+  compactCanonicalJson,
+  type AggregateStory,
   type AttributeAST,
+  type DomainJourneyAST,
   type DomainModelDocument,
   type DomainStoryAST,
   type EntityAST,
@@ -8,7 +11,10 @@ import {
   type RuleAST,
 } from '@evidence/schema';
 
-import { buildKeyDataLedger } from '../keyData/keyDataLedger.js';
+import {
+  buildKeyDataLedger,
+  type KeyDataLedger,
+} from '../keyData/keyDataLedger.js';
 
 /** How one object changed between two model snapshots. */
 export type DiffChangeType = 'added' | 'removed' | 'modified' | 'unchanged';
@@ -63,13 +69,15 @@ export interface RuleDiff {
   target?: RuleAST;
 }
 
+type StorySource = DomainStoryAST | AggregateStory | DomainJourneyAST;
+
 export interface StoryDiff {
   id: string;
   title: string;
   changeType: DiffChangeType;
   fields: readonly string[];
-  base?: DomainStoryAST;
-  target?: DomainStoryAST;
+  base?: StorySource;
+  target?: StorySource;
 }
 
 /**
@@ -118,144 +126,195 @@ export interface ModelDiff {
   keyData: readonly KeyDataDiff[];
 }
 
-/** Fields compared per object kind; everything else is copied through. */
-const ENTITY_FIELDS = [
-  'key',
-  'category',
-  'kind',
-  'name',
-  'label',
-  'aliases',
-  'notes',
-  'stage',
-  'contextRef',
-  'responsibleRoleRef',
-  'fulfillmentAction',
-  'callbackRoleRefs',
-  'capabilities',
-  'asyncAcceptance',
-  'roleRefs',
-  'entryPlacement',
-  'subjectMatter',
-  'rootRefs',
-] as const;
+type KeysOf<T> = T extends object ? keyof T : never;
 
-const RELATIONSHIP_FIELDS = [
-  'kind',
-  'flowKind',
-  'terminalRemedyKind',
-  'label',
-  'sourceRef',
-  'targetRef',
-  'sourceCardinality',
-  'targetCardinality',
-  'notes',
-] as const;
+// Identity is compared by the enclosing index, including attribute names.
 
-const RULE_FIELDS = [
-  'kind',
-  'label',
-  'description',
-  'contextRef',
-  'bindings',
-  'expression',
-  'resultType',
-  'target',
-] as const;
+const ENTITY_FIELDS = Object.keys({
+  key: true,
+  category: true,
+  kind: true,
+  name: true,
+  label: true,
+  aliases: true,
+  notes: true,
+  stage: true,
+  contextRef: true,
+  responsibleRoleRef: true,
+  fulfillmentAction: true,
+  callbackRoleRefs: true,
+  capabilities: true,
+  asyncAcceptance: true,
+  roleRefs: true,
+  entryPlacement: true,
+  subjectMatter: true,
+  rootRefs: true,
+} satisfies Record<
+  Exclude<KeysOf<EntityAST>, 'type' | 'id' | 'attributes'>,
+  true
+>);
 
-const ATTRIBUTE_FIELDS = [
-  'label',
-  'meaning',
-  'valueType',
-  'timeRole',
-  'required',
-  'keyData',
-  'derivedByRuleRef',
-  'source',
-  'notes',
-] as const;
+const RELATIONSHIP_FIELDS = Object.keys({
+  kind: true,
+  flowKind: true,
+  terminalRemedyKind: true,
+  label: true,
+  sourceRef: true,
+  targetRef: true,
+  sourceCardinality: true,
+  targetCardinality: true,
+  notes: true,
+} satisfies Record<Exclude<keyof RelationshipAST, 'type' | 'id'>, true>);
 
-/**
- * Stable comparison token for one field value.
- *
- * Model sources are plain JSON, so stringifying is enough; `undefined` must be
- * distinguished from `null` because an omitted optional field is not the same
- * as an explicit one.
- */
-const token = (value: unknown): string =>
-  value === undefined ? 'undefined' : JSON.stringify(value);
+const RULE_FIELDS = Object.keys({
+  kind: true,
+  label: true,
+  description: true,
+  contextRef: true,
+  bindings: true,
+  expression: true,
+  resultType: true,
+  target: true,
+  trigger: true,
+  counterexamples: true,
+  notes: true,
+} satisfies Record<Exclude<keyof RuleAST, 'type' | 'id'>, true>);
 
-const changedFields = (
-  base: Readonly<Record<string, unknown>>,
-  target: Readonly<Record<string, unknown>>,
-  fields: readonly string[],
-): readonly string[] =>
-  fields.filter((field) => token(base[field]) !== token(target[field]));
+const ATTRIBUTE_FIELDS = Object.keys({
+  label: true,
+  meaning: true,
+  valueType: true,
+  timeRole: true,
+  required: true,
+  keyData: true,
+  derivedByRuleRef: true,
+  source: true,
+  notes: true,
+  immutable: true,
+} satisfies Record<Exclude<keyof AttributeAST, 'name'>, true>);
 
-const changeTypeOf = (hasBase: boolean, hasTarget: boolean): DiffChangeType => {
-  if (!hasBase) {
-    return 'added';
-  }
+const STORY_FIELDS = Object.keys({
+  title: true,
+  kind: true,
+  description: true,
+  tags: true,
+  notes: true,
+  forkedFrom: true,
+  fixtures: true,
+  steps: true,
+  primaryContextRef: true,
+  prerequisites: true,
+  inputs: true,
+} satisfies Record<Exclude<keyof DomainStoryAST, 'type' | 'id'>, true>);
 
-  return hasTarget ? 'unchanged' : 'removed';
+const STORY_FIELDS_BY_TYPE = {
+  story: STORY_FIELDS,
+  domain_story: Object.keys({
+    title: true,
+    contextRef: true,
+    rootEntityRef: true,
+    steps: true,
+    tags: true,
+    description: true,
+  } satisfies Record<Exclude<keyof AggregateStory, 'type' | 'id'>, true>),
+  journey: Object.keys({
+    title: true,
+    rootStoryId: true,
+    prerequisites: true,
+    prerequisiteBindings: true,
+    roleBindings: true,
+    tags: true,
+    description: true,
+  } satisfies Record<Exclude<keyof DomainJourneyAST, 'type' | 'id'>, true>),
 };
 
-const markModified = (
-  changeType: DiffChangeType,
+const changedFields = (
+  base: object | undefined,
+  target: object | undefined,
   fields: readonly string[],
-): DiffChangeType =>
-  changeType === 'unchanged' && fields.length > 0 ? 'modified' : changeType;
+): readonly string[] => {
+  if (base === undefined || target === undefined) return [];
+  const previous = base as Readonly<Record<string, unknown>>;
+  const next = target as Readonly<Record<string, unknown>>;
+  return fields.filter((field) => {
+    const before = previous[field];
+    const after = next[field];
+    if (before === after) return false;
+    if (before === undefined || after === undefined) return true;
+    // Equal JSON bytes already imply equal canonical JSON for model values.
+    return (
+      JSON.stringify(before) !== JSON.stringify(after) &&
+      compactCanonicalJson(before) !== compactCanonicalJson(after)
+    );
+  });
+};
+
+const changeTypeOf = (
+  base: object | undefined,
+  target: object | undefined,
+  fields: readonly string[],
+): DiffChangeType => {
+  if (base === undefined) return 'added';
+  if (target === undefined) return 'removed';
+  return fields.length ? 'modified' : 'unchanged';
+};
+
+const describeChange = (
+  base: object | undefined,
+  target: object | undefined,
+  fields: readonly string[],
+) => ({
+  changeType: changeTypeOf(base, target, fields),
+  ...(fields.length ? { fields } : {}),
+});
+
+const sources = <T>(base: T | undefined, target: T | undefined) => ({
+  ...(base === undefined ? {} : { base }),
+  ...(target === undefined ? {} : { target }),
+});
+
+const compareById = <T extends { id: string }, Diff>(
+  base: readonly T[],
+  target: readonly T[],
+  makeDiff: (id: string, before: T | undefined, after: T | undefined) => Diff,
+) => {
+  const before = new Map(base.map((item) => [item.id, item]));
+  const after = new Map(target.map((item) => [item.id, item]));
+  return unionIds(before, after).map((id) =>
+    makeDiff(id, before.get(id), after.get(id)),
+  );
+};
 
 const attributeDiff = (
   base: AttributeAST | undefined,
   target: AttributeAST | undefined,
   name: string,
-): AttributeDiff => {
-  const fields =
-    base === undefined || target === undefined
-      ? []
-      : changedFields(
-          base as unknown as Record<string, unknown>,
-          target as unknown as Record<string, unknown>,
-          ATTRIBUTE_FIELDS,
-        );
-
-  return {
-    name,
-    label: target?.label ?? base?.label ?? name,
-    changeType: markModified(
-      changeTypeOf(base !== undefined, target !== undefined),
-      fields,
-    ),
-    ...(fields.length === 0 ? {} : { fields }),
-    ...(base === undefined ? {} : { base }),
-    ...(target === undefined ? {} : { target }),
-  };
-};
+): AttributeDiff => ({
+  name,
+  label: target?.label ?? base?.label ?? name,
+  ...describeChange(
+    base,
+    target,
+    changedFields(base, target, ATTRIBUTE_FIELDS),
+  ),
+  ...sources(base, target),
+});
 
 const attributeDiffs = (
   base: EntityAST | undefined,
   target: EntityAST | undefined,
 ): readonly AttributeDiff[] => {
-  const names = new Set<string>();
-
-  for (const attribute of base?.attributes ?? []) {
-    names.add(attribute.name);
-  }
-
-  for (const attribute of target?.attributes ?? []) {
-    names.add(attribute.name);
-  }
-
-  return [...names]
-    .sort((left, right) => left.localeCompare(right))
-    .map((name) =>
-      attributeDiff(
-        base?.attributes?.find((attribute) => attribute.name === name),
-        target?.attributes?.find((attribute) => attribute.name === name),
-        name,
-      ),
-    );
+  const byName = (attributes: readonly AttributeAST[] = []) => {
+    const index = new Map<string, AttributeAST>();
+    for (const attribute of attributes)
+      if (!index.has(attribute.name)) index.set(attribute.name, attribute);
+    return index;
+  };
+  const before = byName(base?.attributes);
+  const after = byName(target?.attributes);
+  return unionIds(before, after).map((name) =>
+    attributeDiff(before.get(name), after.get(name), name),
+  );
 };
 
 const entityDiff = (
@@ -267,14 +326,7 @@ const entityDiff = (
   const attributesChanged = attributes.some(
     (attribute) => attribute.changeType !== 'unchanged',
   );
-  const fields =
-    base === undefined || target === undefined
-      ? []
-      : changedFields(
-          base as unknown as Record<string, unknown>,
-          target as unknown as Record<string, unknown>,
-          ENTITY_FIELDS,
-        );
+  const fields = changedFields(base, target, ENTITY_FIELDS);
   const allFields = attributesChanged ? [...fields, 'attributes'] : fields;
 
   return {
@@ -282,14 +334,9 @@ const entityDiff = (
     label: target?.label ?? base?.label ?? id,
     category: (target ?? base)!.category,
     kind: (target ?? base)!.kind,
-    changeType: markModified(
-      changeTypeOf(base !== undefined, target !== undefined),
-      allFields,
-    ),
-    ...(allFields.length === 0 ? {} : { fields: allFields }),
+    ...describeChange(base, target, allFields),
     attributeDiffs: attributes,
-    ...(base === undefined ? {} : { base }),
-    ...(target === undefined ? {} : { target }),
+    ...sources(base, target),
   };
 };
 
@@ -297,67 +344,41 @@ const relationshipDiff = (
   id: string,
   base: RelationshipAST | undefined,
   target: RelationshipAST | undefined,
-): RelationshipDiff => {
-  const fields =
-    base === undefined || target === undefined
-      ? []
-      : changedFields(
-          base as unknown as Record<string, unknown>,
-          target as unknown as Record<string, unknown>,
-          RELATIONSHIP_FIELDS,
-        );
-
-  return {
-    id,
-    label: target?.label ?? base?.label ?? id,
-    kind: (target ?? base)!.kind,
-    changeType: markModified(
-      changeTypeOf(base !== undefined, target !== undefined),
-      fields,
-    ),
-    ...(fields.length === 0 ? {} : { fields }),
-    ...(base === undefined ? {} : { base }),
-    ...(target === undefined ? {} : { target }),
-  };
-};
+): RelationshipDiff => ({
+  id,
+  label: target?.label ?? base?.label ?? id,
+  kind: (target ?? base)!.kind,
+  ...describeChange(
+    base,
+    target,
+    changedFields(base, target, RELATIONSHIP_FIELDS),
+  ),
+  ...sources(base, target),
+});
 
 const ruleDiff = (
   id: string,
   base: RuleAST | undefined,
   target: RuleAST | undefined,
-): RuleDiff => {
-  const fields =
-    base === undefined || target === undefined
-      ? []
-      : changedFields(
-          base as unknown as Record<string, unknown>,
-          target as unknown as Record<string, unknown>,
-          RULE_FIELDS,
-        );
+): RuleDiff => ({
+  id,
+  label: target?.label ?? base?.label ?? id,
+  kind: (target ?? base)!.kind,
+  ...describeChange(base, target, changedFields(base, target, RULE_FIELDS)),
+  ...(base?.expression === undefined
+    ? {}
+    : { baseExpression: base.expression }),
+  ...(target?.expression === undefined
+    ? {}
+    : { targetExpression: target.expression }),
+  ...sources(base, target),
+});
 
-  return {
-    id,
-    label: target?.label ?? base?.label ?? id,
-    kind: (target ?? base)!.kind,
-    changeType: markModified(
-      changeTypeOf(base !== undefined, target !== undefined),
-      fields,
-    ),
-    ...(fields.length === 0 ? {} : { fields }),
-    ...(base?.expression === undefined
-      ? {}
-      : { baseExpression: base.expression }),
-    ...(target?.expression === undefined
-      ? {}
-      : { targetExpression: target.expression }),
-    ...(base === undefined ? {} : { base }),
-    ...(target === undefined ? {} : { target }),
-  };
-};
-
-const byId = <T extends { id: string }>(
-  items: readonly T[],
-): ReadonlyMap<string, T> => new Map(items.map((item) => [item.id, item]));
+const storiesOf = (document: DomainModelDocument): StorySource[] => [
+  ...document.stories,
+  ...(document.domainStories ?? []),
+  ...(document.journeys ?? []),
+];
 
 const unionIds = (
   ...maps: readonly ReadonlyMap<string, unknown>[]
@@ -380,16 +401,16 @@ const unionIds = (
  * diff never implies a decision was carried across branches by accident.
  */
 const keyDataDiffs = (
-  base: DomainModelDocument,
-  target: DomainModelDocument,
+  base: KeyDataLedger,
+  target: KeyDataLedger,
 ): readonly KeyDataDiff[] => {
   const keyOf = (entry: { entityRef: string; attribute: string }): string =>
     `${entry.entityRef}#${entry.attribute}`;
   const baseEntries = new Map(
-    buildKeyDataLedger(base).entries.map((entry) => [keyOf(entry), entry]),
+    base.entries.map((entry) => [keyOf(entry), entry]),
   );
   const targetEntries = new Map(
-    buildKeyDataLedger(target).entries.map((entry) => [keyOf(entry), entry]),
+    target.entries.map((entry) => [keyOf(entry), entry]),
   );
   const diffs: KeyDataDiff[] = [];
 
@@ -401,8 +422,8 @@ const keyDataDiffs = (
       baseEntry !== undefined &&
       targetEntry !== undefined &&
       baseEntry.source === targetEntry.source &&
-      token(baseEntry.expression) === token(targetEntry.expression) &&
-      token(baseEntry.ruleRef) === token(targetEntry.ruleRef);
+      baseEntry.expression === targetEntry.expression &&
+      baseEntry.ruleRef === targetEntry.ruleRef;
 
     if (same) {
       continue;
@@ -451,72 +472,49 @@ export const diffDomainModels = (
   base: DomainModelDocument,
   target: DomainModelDocument,
 ): ModelDiff => {
-  const baseEntities = byId(base.entities);
-  const targetEntities = byId(target.entities);
-  const entityDiffs = unionIds(baseEntities, targetEntities).map((id) =>
-    entityDiff(id, baseEntities.get(id), targetEntities.get(id)),
+  const entityDiffs = compareById(base.entities, target.entities, entityDiff);
+  const relationships = compareById(
+    base.relationships,
+    target.relationships,
+    relationshipDiff,
   );
-  const baseRelationships = byId(base.relationships);
-  const targetRelationships = byId(target.relationships);
-  const relationships = unionIds(baseRelationships, targetRelationships).map(
-    (id) =>
-      relationshipDiff(
+  const rules = compareById(base.rules, target.rules, ruleDiff);
+  const stories = compareById(
+    storiesOf(base),
+    storiesOf(target),
+    (id, before, after): StoryDiff => {
+      const fields =
+        before && after
+          ? before.type === after.type
+            ? changedFields(before, after, STORY_FIELDS_BY_TYPE[before.type])
+            : ['type']
+          : [];
+      return {
         id,
-        baseRelationships.get(id),
-        targetRelationships.get(id),
-      ),
+        title: (after ?? before)!.title,
+        fields,
+        changeType: changeTypeOf(before, after, fields),
+        base: before,
+        target: after,
+      };
+    },
   );
-  const baseRules = byId(base.rules);
-  const targetRules = byId(target.rules);
-  const rules = unionIds(baseRules, targetRules).map((id) =>
-    ruleDiff(id, baseRules.get(id), targetRules.get(id)),
-  );
-  const baseStories = byId(base.stories);
-  const targetStories = byId(target.stories);
-  const stories = unionIds(baseStories, targetStories).map((id): StoryDiff => {
-    const before = baseStories.get(id);
-    const after = targetStories.get(id);
-    const fields =
-      before && after
-        ? changedFields(before, after, [
-            'title',
-            'kind',
-            'description',
-            'tags',
-            'notes',
-            'forkedFrom',
-            'fixtures',
-            'steps',
-          ])
-        : [];
-    return {
-      id,
-      title: (after ?? before)!.title,
-      fields,
-      changeType: markModified(changeTypeOf(!!before, !!after), fields),
-      base: before,
-      target: after,
-    };
-  });
-  const keyData = keyDataDiffs(base, target);
-  const changed = [
-    ...entityDiffs,
-    ...relationships,
-    ...rules,
-    ...stories,
-  ].filter((item) => item.changeType !== 'unchanged');
-  const baseDecisionOwed = buildKeyDataLedger(base).decisionOwed.length;
-  const targetDecisionOwed = buildKeyDataLedger(target).decisionOwed.length;
+  const baseLedger = buildKeyDataLedger(base);
+  const targetLedger = buildKeyDataLedger(target);
+  const keyData = keyDataDiffs(baseLedger, targetLedger);
+  const baseDecisionOwed = baseLedger.decisionOwed.length;
+  const targetDecisionOwed = targetLedger.decisionOwed.length;
+  const counts = { added: 0, removed: 0, modified: 0, unchanged: 0 };
+  for (const item of [...entityDiffs, ...relationships, ...rules, ...stories])
+    counts[item.changeType]++;
 
   return {
     baseModelId: base.manifest.id,
     targetModelId: target.manifest.id,
     summary: {
-      addedCount: changed.filter((item) => item.changeType === 'added').length,
-      removedCount: changed.filter((item) => item.changeType === 'removed')
-        .length,
-      modifiedCount: changed.filter((item) => item.changeType === 'modified')
-        .length,
+      addedCount: counts.added,
+      removedCount: counts.removed,
+      modifiedCount: counts.modified,
       keyDataChangedCount: keyData.length,
       hasKeyDataDrift:
         baseDecisionOwed !== targetDecisionOwed || keyData.length > 0,

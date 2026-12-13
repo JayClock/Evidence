@@ -1,4 +1,12 @@
-import { extractRuleAttributeAccesses } from './traceability.js';
+import {
+  createEmptyDomainModel,
+  type EvidenceEntityAST,
+} from '@evidence/schema';
+import { buildKeyDataLedger } from '../keyData/keyDataLedger.js';
+import {
+  analyzeTraceability,
+  extractRuleAttributeAccesses,
+} from './traceability.js';
 
 const extract = (expression: string) =>
   extractRuleAttributeAccesses({
@@ -23,6 +31,97 @@ const access = (entityRef: string, attribute: string, binding: string) => ({
   attribute,
   binding,
 });
+
+it.each([false, true])(
+  'uses the last declaration when a duplicate entity has its attribute: %s',
+  (lastHasAttribute) => {
+    const model = createEmptyDomainModel();
+    const entity: EvidenceEntityAST = {
+      type: 'entity',
+      category: 'evidence',
+      kind: 'other_evidence',
+      id: '186b3e07-8be8-5cea-ad93-f899c416d066',
+      key: 'receipt',
+      name: 'Receipt',
+      label: '回执',
+    };
+    const amount = { name: 'amount', label: '金额', meaning: '单位为分' };
+    const withAmount = { ...entity, attributes: [amount, amount] };
+    model.entities = lastHasAttribute
+      ? [entity, withAmount]
+      : [withAmount, entity];
+    model.rules = [
+      {
+        type: 'rule',
+        id: 'rule.amount',
+        kind: 'invariant',
+        label: '检查金额',
+        description: '金额为正',
+        contextRef: '6b07ebba-75ee-4b13-9263-23bba8f09338',
+        bindings: { receipt: { ref: entity.id } },
+        expression: 'receipt.amount > 0',
+        resultType: 'bool',
+      },
+    ];
+    expect(analyzeTraceability(model).errors).toEqual([
+      `${entity.id}: duplicate attribute name 'amount'`,
+      ...(lastHasAttribute
+        ? []
+        : [
+            `rule.amount: CEL binding 'receipt' reads unknown attribute '${entity.id}#amount'`,
+          ]),
+    ]);
+  },
+);
+
+it.each([false, true])(
+  'traces a 12,000-field source chain with reversed IDs: %s',
+  (reverseIds) => {
+    const model = createEmptyDomainModel();
+    const length = 12_000;
+    const ref = (index: number) =>
+      `00000000-0000-4000-8000-${String(reverseIds ? length - index : index).padStart(12, '0')}`;
+    model.entities = Array.from({ length }, (_, index) => ({
+      type: 'entity',
+      category: 'evidence',
+      kind: 'other_evidence',
+      id: ref(index),
+      key: `evidence.${index}`,
+      name: `Receipt ${index}`,
+      label: `回执 ${index}`,
+      attributes: [
+        {
+          name: 'amount',
+          label: '金额',
+          meaning: '单位为分',
+          valueType: 'int',
+          keyData: true,
+          ...(index + 1 < length && {
+            source: {
+              kind: 'preceding-evidence',
+              entityRef: ref(index + 1),
+              attribute: 'amount',
+            },
+          }),
+        },
+      ],
+    }));
+    const ledger = buildKeyDataLedger(model);
+    expect(ledger.entries).toHaveLength(length);
+    expect(ledger.counts['preceding-evidence']).toBe(length - 1);
+    const { document, errors, advisories } = analyzeTraceability(model);
+    expect(errors).toEqual([]);
+    expect(advisories).toEqual([]);
+    expect(document.edges).toHaveLength(length - 1);
+    expect(
+      document.edges.find(({ target }) => target === `${ref(0)}#amount`),
+    ).toEqual({
+      source: `${ref(1)}#amount`,
+      target: `${ref(0)}#amount`,
+      sourceKind: 'preceding-evidence',
+    });
+  },
+);
 
 describe('native CEL attribute lineage', () => {
   it('traces nested and chained macros, including filtered maps', () => {

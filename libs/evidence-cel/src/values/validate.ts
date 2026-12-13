@@ -1,6 +1,11 @@
 import { parse } from '@marcbachmann/cel-js';
 
-import { isRecord, DOMAIN_ID_PATTERN, isTimestampText } from '@evidence/schema';
+import {
+  DOMAIN_ID_PATTERN,
+  EntityIdSchema,
+  isRecord,
+  isTimestampText,
+} from '@evidence/schema';
 
 /** Typed-value rules for compile-time example evaluation. */
 const ISO_DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
@@ -76,7 +81,9 @@ export const validateTypedValue = (
       }
       return 'must be a CEL duration string';
     case 'id':
-      return typeof value === 'string' && DOMAIN_ID_PATTERN.test(value)
+      return typeof value === 'string' &&
+        (DOMAIN_ID_PATTERN.test(value) ||
+          EntityIdSchema.safeParse(value).success)
         ? null
         : 'must be a stable FM id';
     case 'list':

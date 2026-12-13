@@ -92,7 +92,7 @@ export const buildKeyDataLedger = (
   document: DomainModelDocument,
 ): KeyDataLedger => {
   const ruleById = new Map(document.rules.map((rule) => [rule.id, rule]));
-  const warnings = inspectAttributeSources(document);
+  const { warnings } = inspectAttributeSources(document);
   const counts = emptyCounts();
   const entries: KeyDataEntry[] = [];
 

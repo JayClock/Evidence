@@ -157,20 +157,21 @@ it('attributes a domain dependency to the referenced persistent resource', () =>
   ]);
 });
 
-it.each([
-  ['rfp', '82aae343-c8ab-5187-a945-0ef6d01f597f'],
-  ['proposal', '13dc0364-ba36-50cb-a3cc-8a207f944d61'],
-] as const)(
-  'derives the domain dependency of a standalone %s subject reference',
-  (kind, subjectRef) => {
+it.each(['rfp', 'proposal'] as const)(
+  'preserves every domain subject reference from a standalone %s',
+  (kind) => {
     const model = createEmptyDomainModel();
     const evidenceRef = `${kind}.subscription`;
+    const sales = '05310dfc-5ec1-5b30-a90f-da60ce735658';
+    const publishing = '206d7ba3-ade2-5296-a39e-b2230ef25095';
+    const party = '13dc0364-ba36-50cb-a3cc-8a207f944d61';
+    const thing = '82aae343-c8ab-5187-a945-0ef6d01f597f';
     model.entities.push(
       {
         type: 'entity',
         category: 'context',
         kind: 'pre_contract',
-        id: '05310dfc-5ec1-5b30-a90f-da60ce735658',
+        id: sales,
         key: 'context.sales',
         name: 'Sales',
         label: '订阅洽谈',
@@ -179,7 +180,7 @@ it.each([
         type: 'entity',
         category: 'context',
         kind: 'domain',
-        id: '206d7ba3-ade2-5296-a39e-b2230ef25095',
+        id: publishing,
         key: 'context.publishing',
         name: 'Publishing',
         label: '出版领域',
@@ -188,21 +189,21 @@ it.each([
         type: 'entity',
         category: 'participant',
         kind: 'party',
-        id: '13dc0364-ba36-50cb-a3cc-8a207f944d61',
+        id: party,
         key: 'party.publisher',
         name: 'Publisher',
         label: '出版方',
-        contextRef: '206d7ba3-ade2-5296-a39e-b2230ef25095',
+        contextRef: publishing,
       },
       {
         type: 'entity',
         category: 'participant',
         kind: 'thing',
-        id: '82aae343-c8ab-5187-a945-0ef6d01f597f',
+        id: thing,
         key: 'thing.column',
         name: 'Column',
         label: '专栏',
-        contextRef: '206d7ba3-ade2-5296-a39e-b2230ef25095',
+        contextRef: publishing,
       },
       {
         type: 'entity',
@@ -212,30 +213,43 @@ it.each([
         key: evidenceRef,
         name: 'Subscription',
         label: '专栏订阅',
-        contextRef: '05310dfc-5ec1-5b30-a90f-da60ce735658',
+        contextRef: sales,
       },
     );
-    model.relationships.push({
-      type: 'relationship',
-      kind: 'references',
-      id: 'relation.subject',
-      sourceRef: evidenceRef,
-      targetRef: subjectRef,
-      label: '标的物',
-    });
-    const { clusters, edges } = deriveContextMapGraph(createDomainGraph(model));
-    expect(edges).toMatchObject([
-      {
-        kind: 'domain',
-        sourceRef: '05310dfc-5ec1-5b30-a90f-da60ce735658',
-        targetRef: '206d7ba3-ade2-5296-a39e-b2230ef25095',
-        originRefs: ['relation.subject'],
-      },
-    ]);
-    expect(
-      clusters.find(({ id }) => id === '206d7ba3-ade2-5296-a39e-b2230ef25095')
-        ?.counts.subjects,
-    ).toBe(2);
+    for (const targets of [
+      [],
+      [party],
+      [thing],
+      [party, thing],
+      [thing, party],
+    ]) {
+      model.relationships = targets.map((targetRef) => ({
+        type: 'relationship',
+        kind: 'references',
+        id: `relation.${targetRef}`,
+        sourceRef: evidenceRef,
+        targetRef,
+        label: '标的物',
+      }));
+      const { clusters, edges } = deriveContextMapGraph(
+        createDomainGraph(model),
+      );
+      expect(edges).toMatchObject(
+        targets.length === 0
+          ? []
+          : [
+              {
+                kind: 'domain',
+                sourceRef: sales,
+                targetRef: publishing,
+                originRefs: model.relationships.map(({ id }) => id).sort(),
+              },
+            ],
+      );
+      expect(
+        clusters.find(({ id }) => id === publishing)?.counts.subjects,
+      ).toBe(2);
+    }
   },
 );
 

@@ -248,25 +248,31 @@ describe('computeFlowHighlight', () => {
     expect(result.bounds).not.toEqual(layout.bounds);
   });
 
-  it('resolves every explicit predecessor, even when it is not the preceding sentence', () => {
-    const doc = model();
-    link(doc, 'confirmation', 'unlinked');
-    const flow = story(doc, 'main', ['request', 'unlinked', 'confirmation']);
-    flow.steps[2]!.basedOn = ['s1', 'main#s2'];
-    const result = highlight(doc, flow);
-    expect([...result.edgeIds].sort()).toEqual([
-      'confirmation-request',
-      'confirmation-unlinked',
-    ]);
-    expect(
-      result.edgeOverlays.get('confirmation-request')?.badges[0]?.label,
-    ).toBe('3a');
-    expect(
-      result.edgeOverlays.get('confirmation-unlinked')?.badges[0]?.label,
-    ).toBe('3b');
-    expect(result.orderedSteps[2]?.label).toBe('3');
-    expect(result.nodeOverlays.get('unlinked')?.fallbackSequences).toEqual([2]);
-  });
+  it.each([false, true])(
+    'numbers every explicit predecessor in declared order (reversed: %s)',
+    (reverse) => {
+      const doc = model();
+      link(doc, 'confirmation', 'unlinked');
+      const flow = story(doc, 'main', ['request', 'unlinked', 'confirmation']);
+      flow.steps[2]!.basedOn = ['s1', 'main#s2'];
+      if (reverse) flow.steps[2]!.basedOn.reverse();
+      const result = highlight(doc, flow);
+      expect([...result.edgeIds].sort()).toEqual([
+        'confirmation-request',
+        'confirmation-unlinked',
+      ]);
+      expect(
+        result.edgeOverlays.get('confirmation-request')?.badges[0]?.label,
+      ).toBe(reverse ? '3b' : '3a');
+      expect(
+        result.edgeOverlays.get('confirmation-unlinked')?.badges[0]?.label,
+      ).toBe(reverse ? '3a' : '3b');
+      expect(result.orderedSteps[2]?.label).toBe('3');
+      expect(result.nodeOverlays.get('unlinked')?.fallbackSequences).toEqual([
+        2,
+      ]);
+    },
+  );
 
   it('marks the authored fork anchor and merges shared and breach visits in sequence and direction', () => {
     const doc = model();
@@ -390,12 +396,15 @@ describe('computeFlowHighlight', () => {
 
   it('expands only the contract visited by the flow when two providers share one folded role and edge', () => {
     const doc = model();
+    const escrow = '70f14054-70ba-51c7-a526-dc4e9e482830';
+    const receipt = 'c44f106f-21c2-591c-a4ec-c9cdb4f8c97c';
+    const provider = 'c9c27140-6e3d-5edb-aa0f-993bd010311d';
     doc.entities.push(
       {
         type: 'entity',
         category: 'context',
         kind: 'contract',
-        id: '70f14054-70ba-51c7-a526-dc4e9e482830',
+        id: escrow,
         key: 'escrow',
         name: 'Escrow',
         label: '托管',
@@ -404,45 +413,45 @@ describe('computeFlowHighlight', () => {
         type: 'entity',
         category: 'evidence',
         kind: 'other_evidence',
-        id: 'c44f106f-21c2-591c-a4ec-c9cdb4f8c97c',
+        id: receipt,
         key: 'escrow.note',
         name: 'Escrow Receipt',
         label: '托管凭证',
-        contextRef: '70f14054-70ba-51c7-a526-dc4e9e482830',
+        contextRef: escrow,
       },
       {
         type: 'entity',
         category: 'role',
         kind: 'context',
-        id: 'c9c27140-6e3d-5edb-aa0f-993bd010311d',
+        id: provider,
         key: 'provider',
         name: 'Service Provider',
         label: '服务方',
         contextRef: 'buyer',
       },
     );
-    link(doc, 'bank', 'c9c27140-6e3d-5edb-aa0f-993bd010311d', 'plays_role');
-    link(
-      doc,
-      '70f14054-70ba-51c7-a526-dc4e9e482830',
-      'c9c27140-6e3d-5edb-aa0f-993bd010311d',
-      'plays_role',
-    );
-    link(doc, 'c44f106f-21c2-591c-a4ec-c9cdb4f8c97c', 'confirmation');
-    const flow = story(doc, 'main', ['confirmation', 'bank.start']);
-    const result = highlight(
-      doc,
-      flow,
-      'bank',
-      '70f14054-70ba-51c7-a526-dc4e9e482830',
-    );
-    expect(result.orderedSteps[1]).toMatchObject({
-      nodeId: 'c9c27140-6e3d-5edb-aa0f-993bd010311d',
-      collapsedContextId: 'bank',
-    });
-    expect([...result.edgeOverlays.values()]).toMatchObject([
-      { collapsedContextIds: ['bank'] },
-    ]);
+    link(doc, 'bank', provider, 'plays_role');
+    link(doc, escrow, provider, 'plays_role');
+    link(doc, receipt, 'confirmation');
+    for (const [context, evidence] of [
+      ['bank', 'bank.start'],
+      [escrow, receipt],
+    ] as const) {
+      const flow = story(doc, context, ['confirmation', evidence]);
+      for (const folded of [
+        ['bank', escrow],
+        [escrow, 'bank'],
+      ]) {
+        const result = highlight(doc, flow, ...folded);
+        expect(result.orderedSteps[1]).toMatchObject({
+          nodeId: provider,
+          collapsedContextId: context,
+        });
+        expect([...result.edgeOverlays.values()]).toMatchObject([
+          { collapsedContextIds: [context] },
+        ]);
+      }
+    }
   });
 
   it('keeps missing work objects in the drawer without inventing geometry', () => {
@@ -788,63 +797,78 @@ describe('applySimulationToFlowHighlight', () => {
     });
     expect(result.nodeOverlays.get('request')?.progressState).toBe('completed');
   });
-  it('matches later confirmations to the request in their causal chain across periods', () => {
-    const doc = model();
-    const socket = 'receipt-role';
-    doc.entities.push({
-      type: 'entity',
-      category: 'role',
-      kind: 'evidence',
-      id: socket,
-      key: socket,
-      contextRef: 'buyer',
-      name: 'Receipt',
-      label: '充值确认',
-    });
-    const request = doc.entities.find((entity) => entity.id === 'request');
-    assert(request?.category === 'evidence');
-    request.kind = 'fulfillment_request';
-    link(doc, 'request', socket);
-    for (const id of ['bank.start', 'bank.end']) {
-      const provider = doc.entities.find((entity) => entity.id === id);
-      assert(provider?.category === 'evidence');
-      provider.kind = 'fulfillment_confirmation';
-      link(doc, id, socket, 'plays_role');
-    }
-    const flow = story(doc, 'periods', [
-      'request',
-      'unlinked',
-      'request',
-      'bank.start',
-      'bank.end',
-    ]);
-    flow.steps[1]!.basedOn = ['s1'];
-    flow.steps[3]!.basedOn = ['s2']; // The newer request is closer, but unrelated.
-    const base = highlight(doc, flow);
-    for (const [sequence, provider] of [
-      [1, 'bank.start'],
-      [4, 'bank.start'],
-      [3, 'bank.end'],
-      [5, 'bank.end'],
-    ] as const) {
-      expect(base.stepParticipants.get(sequence)?.roleifyEdgeIds).toEqual([
-        `${provider}-${socket}`,
-        `request-${socket}`,
+  it.each([1, 3, 7])(
+    'matches confirmations to their causal request through %i intermediate steps',
+    (count) => {
+      const doc = model();
+      const socket = 'receipt-role';
+      doc.entities.push({
+        type: 'entity',
+        category: 'role',
+        kind: 'evidence',
+        id: socket,
+        key: socket,
+        contextRef: 'buyer',
+        name: 'Receipt',
+        label: '充值确认',
+      });
+      const request = doc.entities.find((entity) => entity.id === 'request');
+      assert(request?.category === 'evidence');
+      request.kind = 'fulfillment_request';
+      link(doc, 'request', socket);
+      for (const id of ['bank.start', 'bank.end']) {
+        const provider = doc.entities.find((entity) => entity.id === id);
+        assert(provider?.category === 'evidence');
+        provider.kind = 'fulfillment_confirmation';
+        link(doc, id, socket, 'plays_role');
+      }
+      const flow = story(doc, 'periods', [
+        'request',
+        ...Array.from({ length: count }, () => 'unlinked'),
+        'request',
+        'bank.start',
+        'bank.end',
       ]);
-      const active = applySimulationToFlowHighlight(base, {
-        ...simulation,
-        activeStep: sequence,
-      });
-      expect(active.nodeOverlays.get(socket)).toMatchObject({
-        participantRole: 'flow_member',
-        sequences: [],
-      });
-      expect(
-        active.edgeOverlays.get(`${provider}-${socket}`)?.participantLink,
-      ).toBe('roleify_link');
-    }
-    expect(base.stepParticipants.get(2)?.roleifyEdgeIds).toEqual([]);
-  });
+      for (let i = 1; i <= count; i++) flow.steps[i]!.basedOn = [`s${i}`];
+      // The newer request is closer, but unrelated to the first confirmation.
+      flow.steps[count + 2]!.basedOn = [`s${count + 1}`];
+      const base = highlight(doc, flow);
+      for (const [sequence, provider] of [
+        [1, 'bank.start'],
+        [count + 3, 'bank.start'],
+        [count + 2, 'bank.end'],
+        [count + 4, 'bank.end'],
+      ] as const) {
+        expect(base.stepParticipants.get(sequence)?.roleifyEdgeIds).toEqual([
+          `${provider}-${socket}`,
+          `request-${socket}`,
+        ]);
+        const active = applySimulationToFlowHighlight(base, {
+          ...simulation,
+          activeStep: sequence,
+        });
+        expect(active.nodeOverlays.get(socket)).toMatchObject({
+          participantRole: 'flow_member',
+          sequences: [],
+        });
+        expect(
+          active.edgeOverlays.get(`${provider}-${socket}`)?.participantLink,
+        ).toBe('roleify_link');
+      }
+      expect(base.stepParticipants.get(2)?.roleifyEdgeIds).toEqual([]);
+
+      const firstConfirmation = flow.steps[count + 2]!;
+      const parents = [`s${count + 1}`, `s${count + 2}`];
+      for (const basedOn of [parents, [...parents].reverse()]) {
+        firstConfirmation.basedOn = basedOn;
+        const merged = highlight(doc, flow);
+        expect(merged.stepParticipants.get(1)?.roleifyEdgeIds).toEqual([]);
+        expect(
+          merged.stepParticipants.get(count + 2)?.roleifyEdgeIds,
+        ).toContain(`bank.start-${socket}`);
+      }
+    },
+  );
   it('preserves the identity of a folded actor and projects their role onto the visible placeholder', () => {
     const doc = model();
     doc.entities.push({

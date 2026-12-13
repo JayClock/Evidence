@@ -2,7 +2,6 @@ import {
   isAttributeSourceReference,
   type AttributeAST,
   type DomainModelDocument,
-  type EntityAST,
   type RuleAST,
 } from '@evidence/schema';
 
@@ -15,10 +14,7 @@ import {
 } from '@evidence/cel/ast';
 
 import { compileCelExpression } from '@evidence/cel';
-import {
-  inspectAttributeSources,
-  sourceProviderRefs,
-} from '../keyData/attributeSources.js';
+import { inspectAttributeSources } from '../keyData/attributeSources.js';
 import { aggregateTree } from '../model/aggregateTree.js';
 import { aggregateCollectionName } from '../model/domainSegments.js';
 import type { ModelAdvisory } from './lintRules.js';
@@ -74,15 +70,6 @@ export interface TraceabilityDocument {
 /** `entity.attribute` in the `entity#attribute` form the reports use. */
 export const attributePath = (entityRef: string, attribute: string): string =>
   `${entityRef}#${attribute}`;
-
-const attributesOf = (
-  entity: EntityAST | undefined,
-): Map<string, AttributeAST> =>
-  new Map(
-    (entity?.attributes ?? []).map(
-      (attribute) => [attribute.name, attribute] as const,
-    ),
-  );
 
 const dedupe = (messages: readonly string[]): string[] => [
   ...new Set(messages),
@@ -209,36 +196,38 @@ const lineageCycleErrors = (edges: readonly TraceabilityEdge[]): string[] => {
     adjacency.set(edge.source, targets);
   }
 
-  const visiting: string[] = [];
-  const active = new Set<string>();
+  const active = new Map<string, number>();
   const complete = new Set<string>();
   const cycles = new Set<string>();
-
-  const walk = (node: string): void => {
-    if (complete.has(node)) {
-      return;
-    }
-    if (active.has(node)) {
-      const start = visiting.indexOf(node);
-      cycles.add([...visiting.slice(start), node].join(' -> '));
-
-      return;
-    }
-
-    active.add(node);
-    visiting.push(node);
-
-    for (const target of [...(adjacency.get(node) ?? [])].sort()) {
-      walk(target);
-    }
-
-    visiting.pop();
-    active.delete(node);
-    complete.add(node);
-  };
-
+  const frame = (node: string) => ({
+    node,
+    targets: [...(adjacency.get(node) ?? [])].sort().values(),
+  });
   for (const node of [...adjacency.keys()].sort()) {
-    walk(node);
+    if (complete.has(node)) continue;
+    const stack = [frame(node)];
+    active.set(node, 0);
+    while (stack.length) {
+      const top = stack.at(-1)!;
+      const { value: target, done } = top.targets.next();
+      if (done) {
+        complete.add(top.node);
+        active.delete(top.node);
+        stack.pop();
+      } else if (!complete.has(target)) {
+        const start = active.get(target);
+        if (start === undefined) {
+          active.set(target, stack.length);
+          stack.push(frame(target));
+        } else {
+          cycles.add(
+            [...stack.slice(start).map(({ node }) => node), target].join(
+              ' -> ',
+            ),
+          );
+        }
+      }
+    }
   }
 
   return [...cycles].sort().map((cycle) => `attribute lineage cycle: ${cycle}`);
@@ -257,26 +246,31 @@ export const analyzeTraceability = (
   errors: readonly string[];
   advisories: readonly ModelAdvisory[];
 } => {
-  const sourceWarnings = inspectAttributeSources(model);
-  const entities = new Map(
-    model.entities.map((entity) => [entity.id, entity] as const),
-  );
+  const { warnings: sourceWarnings, providerRefs } =
+    inspectAttributeSources(model);
   const rules = new Map(model.rules.map((rule) => [rule.id, rule] as const));
-  const aggregateNodes = [...aggregateTree(model).values()];
+  const aggregateCollections = new Map<string, Set<string>>();
+  for (const { entity, parentRef } of aggregateTree(model).values()) {
+    if (parentRef === undefined) continue;
+    const names = aggregateCollections.get(parentRef) ?? new Set<string>();
+    names.add(aggregateCollectionName(entity.key));
+    aggregateCollections.set(parentRef, names);
+  }
+  const attributes = new Map<string, Map<string, AttributeAST>>();
   const accessesByRule = new Map<string, readonly AttributeAccess[]>();
   const errors: string[] = [];
 
   for (const entity of model.entities) {
-    const names = new Set<string>();
-
+    const names = new Map<string, AttributeAST>();
     for (const attribute of entity.attributes ?? []) {
       if (names.has(attribute.name)) {
         errors.push(
           `${entity.id}: duplicate attribute name '${attribute.name}'`,
         );
       }
-      names.add(attribute.name);
+      names.set(attribute.name, attribute);
     }
+    attributes.set(entity.id, names);
   }
 
   for (const rule of model.rules) {
@@ -286,19 +280,17 @@ export const analyzeTraceability = (
     errors.push(...accessErrors);
 
     for (const access of accesses) {
-      const declared = attributesOf(entities.get(access.entityRef));
-
+      const path = attributePath(access.entityRef, access.attribute);
       const collection =
         (rule.trigger?.event === 'before_write' ||
           rule.trigger?.event === 'on_write') &&
-        aggregateNodes.some(
-          ({ entity, parentRef }) =>
-            parentRef === access.entityRef &&
-            aggregateCollectionName(entity.key) === access.attribute,
-        );
-      if (!declared.has(access.attribute) && !collection) {
+        aggregateCollections.get(access.entityRef)?.has(access.attribute);
+      if (
+        !attributes.get(access.entityRef)?.has(access.attribute) &&
+        !collection
+      ) {
         errors.push(
-          `${rule.id}: CEL binding '${access.binding}' reads unknown attribute '${attributePath(access.entityRef, access.attribute)}'`,
+          `${rule.id}: CEL binding '${access.binding}' reads unknown attribute '${path}'`,
         );
       }
 
@@ -310,7 +302,7 @@ export const analyzeTraceability = (
         binding.ref !== access.entityRef
       ) {
         errors.push(
-          `${rule.id}: attribute access '${attributePath(access.entityRef, access.attribute)}' does not match binding '${access.binding}'`,
+          `${rule.id}: attribute access '${path}' does not match binding '${access.binding}'`,
         );
       }
     }
@@ -375,12 +367,7 @@ export const analyzeTraceability = (
       if (!isAttributeSourceReference(source)) continue;
       const target = attributePath(entity.id, attribute.name);
       if (sourceWarnings.has(target)) continue;
-      for (const ref of sourceProviderRefs(
-        entity.id,
-        source,
-        model.relationships,
-        entities,
-      )) {
+      for (const ref of providerRefs(entity.id, source)) {
         const sourcePath = attributePath(ref, source.attribute);
         accessedPaths.add(sourcePath);
         accessedPaths.add(target);
@@ -459,7 +446,7 @@ export const analyzeTraceability = (
     const separator = target.indexOf('#');
     const entityRef = target.slice(0, separator);
     const attribute = target.slice(separator + 1);
-    const declared = attributesOf(entities.get(entityRef)).get(attribute);
+    const declared = attributes.get(entityRef)?.get(attribute);
 
     if (declared !== undefined && declared.derivedByRuleRef !== ruleRef) {
       errors.push(

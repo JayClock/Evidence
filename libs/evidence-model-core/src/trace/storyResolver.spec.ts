@@ -7,6 +7,7 @@ import {
   resolveStoryTraces,
   resolveStoryFixtures,
   resolveStorySteps,
+  resolveStory,
 } from './storyResolver.js';
 
 it('resolves prerequisite and fork visits with their source and keeps only one instance per alias', () => {
@@ -41,37 +42,97 @@ it('resolves prerequisite and fork visits with their source and keeps only one i
   ]);
 });
 
-it('binds identities and their echoes to the correct nested alias', () => {
-  const model = createProcurementModel();
-  const payment = createPaymentStory();
-  payment.steps[0]!.values.id = 'original-agreement';
-  payment.steps[1]!.values.agreement_id = 'original-agreement';
-  const aggregate = {
-    ...createPaymentStory(),
-    id: 'aggregate',
-    prerequisites: [
-      { storyId: payment.id, alias: 'first' },
-      { storyId: payment.id, alias: 'second' },
-    ],
-  };
-  model.stories = [
-    payment,
-    aggregate,
-    {
+it.each([false, true])(
+  'returns independent fixture and step data with replay enabled: %s',
+  (replay) => {
+    const model = createProcurementModel();
+    const payment = createPaymentStory();
+    const step = payment.steps[0]!;
+    const request = payment.steps[1]!;
+    const id = 'authored-agreement';
+    const nested = { ids: [id] };
+    step.values = { ...step.values, id };
+    request.values = { ...request.values, nested, sameInput: nested };
+    request.expect = { ...request.expect, nested };
+    payment.fixtures = [
+      { id: 'seed', workObjectRef: step.workObjectRef, values: { nested } },
+    ];
+    model.stories.push(payment);
+    if (replay)
+      model.stories.push({
+        ...createPaymentStory(),
+        id: 'consumer',
+        prerequisites: [{ storyId: payment.id, alias: 'replayed' }],
+      });
+    const flow = replay ? 'consumer' : payment.id;
+    const snapshot = structuredClone(model);
+    const resolved = resolveStory(model, flow);
+    expect(resolveStoryFixtures(model, flow)).toEqual(resolved.fixtures);
+    const sign = resolved.steps[0]!;
+    const read = resolved.steps[1]!;
+    expect(sign.values.id === id).toBe(!replay);
+    expect(read.values.nested).toEqual({ ids: [sign.values.id] });
+    expect(read.values.sameInput).toEqual(read.values.nested);
+    expect(read.values.sameInput).not.toBe(read.values.nested);
+    sign.values.id = 'modified';
+    resolved.fixtures[0]!.values.nested = null;
+    (read.values.nested as typeof nested).ids.push('temporary');
+    expect(model).toEqual(snapshot);
+  },
+);
+
+it.each([
+  [2, 2],
+  [3, 2],
+  [2, 4],
+] as const)(
+  'keeps identity echoes within their own replay across %i batches of %i copies',
+  (batches, copies) => {
+    const model = createProcurementModel();
+    const payment = createPaymentStory();
+    payment.steps[0]!.values.id = 'original-agreement';
+    payment.steps[1]!.values.agreement_id = 'original-agreement';
+    const aggregate = {
       ...createPaymentStory(),
-      id: 'replay',
-      prerequisites: [{ storyId: aggregate.id, alias: 'batch' }],
-    },
-  ];
-  const steps = new Map(
-    resolveStorySteps(model, 'replay').map(({ ref, values }) => [ref, values]),
-  );
-  const first = steps.get('batch/first#sign')!.id;
-  const second = steps.get('batch/second#sign')!.id;
-  expect(first).not.toBe(second);
-  expect(steps.get('batch/first#request')!.agreement_id).toBe(first);
-  expect(steps.get('batch/second#request')!.agreement_id).toBe(second);
-});
+      id: 'aggregate',
+      prerequisites: Array.from({ length: copies }, (_, i) => ({
+        storyId: payment.id,
+        alias: `copy-${i}`,
+      })),
+    };
+    model.stories = [
+      payment,
+      aggregate,
+      {
+        ...createPaymentStory(),
+        id: 'replay',
+        prerequisites: Array.from({ length: batches }, (_, i) => ({
+          storyId: aggregate.id,
+          alias: `batch-${i}`,
+        })),
+      },
+    ];
+    const steps = new Map(
+      resolveStorySteps(model, 'replay').map(({ ref, values }) => [
+        ref,
+        values,
+      ]),
+    );
+    const ids = new Set();
+    for (let batch = 0; batch < batches; batch++) {
+      for (let copy = 0; copy < copies; copy++) {
+        const alias = `batch-${batch}/copy-${copy}`;
+        const id = steps.get(`${alias}#sign`)!.id;
+        expect(typeof id).toBe('string');
+        expect(steps.get(`${alias}#request`)!.agreement_id).toBe(id);
+        ids.add(id);
+      }
+    }
+    expect(ids.size).toBe(batches * copies);
+    expect(payment.steps[0]!.values.id).toBe('original-agreement');
+    expect(payment.steps[1]!.values.agreement_id).toBe('original-agreement');
+  },
+);
 
 it('pins the fingerprints of evidence steps', () => {
   const model = createProcurementModel();

@@ -1,11 +1,7 @@
 import { createDomainGraph } from '../model/graph.js';
 import { createProcurementModel } from '../testing/modelFixture.js';
 import type { FlowStepTrace } from './types.js';
-import {
-  collectBlockedStorySteps,
-  whatIfDecisionRules,
-  whatIfRulesForStep,
-} from './whatIfRules.js';
+import { collectBlockedStorySteps, whatIfRulesForStep } from './whatIfRules.js';
 
 const step: FlowStepTrace = {
   sequence: 1,
@@ -81,7 +77,7 @@ describe('What-If decision rules', () => {
     };
     completion.expression = 'receipts.exists(r, r.paid_minor_units > 0)';
     const graph = createDomainGraph(model);
-    const decisions = whatIfDecisionRules(graph, step.entityId);
+    const decisions = whatIfRulesForStep(graph, step.entityId);
     expect(decisions.map((rule) => rule.id)).toEqual([
       'rule.bank-slip',
       completion.id,
@@ -102,7 +98,7 @@ describe('What-If decision rules', () => {
       'bf5e7bcd-5fd6-53e1-af74-aacade851f6a',
       'bec92c11-2455-5e8f-a8c0-07e6e3759259',
     ] as const) {
-      expect(whatIfDecisionRules(graph, entityId)).toEqual([]);
+      expect(whatIfRulesForStep(graph, entityId)).toEqual([]);
       expect(whatIfRulesForStep(graph, entityId, decisions)).toEqual([]);
     }
   });
