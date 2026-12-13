@@ -1,5 +1,13 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { createDesktopStoryFixture } from '@evidence/desktop-testing/story';
+import { projectModelStories } from '@evidence/model-core';
 import { EditorScreen } from './EditorScreen';
 import {
   closeWorkbenchDialog,
@@ -25,6 +33,107 @@ describe('EditorScreen stage navigation', () => {
   afterAll(() => {
     Reflect.deleteProperty(HTMLElement.prototype, 'clientHeight');
     Reflect.deleteProperty(HTMLElement.prototype, 'clientWidth');
+  });
+
+  it('prioritizes assumptions and opens the remaining dispute in its own flow', async () => {
+    const model = createDesktopStoryFixture();
+    const primary = model.stories[0]!;
+    const alternate = {
+      ...structuredClone(primary),
+      id: 'second-procurement',
+      title: '另一条采购履约流',
+    };
+    model.stories.push(alternate);
+    model.assumptions = [
+      {
+        type: 'assumption',
+        id: 'assumption.signing',
+        category: 'pre_contract_boundary',
+        status: 'ai_assumed',
+        impact: 'high',
+        summary: '签署即生效',
+        currentChoice: '双方签署时生效',
+        rationale: '材料未明示生效条件。',
+        alternatives: [
+          {
+            id: 'deposit',
+            label: '付定金后生效',
+            businessEffect: '签署与生效分开。',
+          },
+        ],
+        targetRefs: [{ storyId: primary.id, stepId: primary.steps[0]!.id }],
+      },
+    ];
+    model.disputes = [
+      {
+        type: 'dispute_playback',
+        id: 'dispute.second-procurement',
+        title: '核对另一条采购流的签署时点',
+        challengerRole: '财务',
+        claim: '采购协议的签署时点待复核。',
+        evidenceChain: [
+          {
+            stepRef: { storyId: alternate.id, stepId: alternate.steps[0]!.id },
+            evidenceLabel: '采购协议',
+            proofField: 'asOf',
+            explanation: '核对签署时点。',
+          },
+        ],
+        verdict: '以原始采购协议为准。',
+        status: 'gap_reported',
+      },
+    ];
+    const api = readyProject(model);
+    api.story.load = vi.fn(async ({ document, preferredFlowId }) => ({
+      ...projectModelStories(document ?? model, { preferredFlowId }),
+      snapshotId: crypto.randomUUID(),
+    }));
+    render(<EditorScreen rootPath="/models/procurement" />);
+    await readyCanvas();
+    const top = within(screen.getByRole('banner', { name: '工作台顶栏' }));
+    const rail = within(screen.getByRole('complementary', { name: '业务流' }));
+    const pending = (count: number) => ({ name: `待拍板 ${count}` });
+    expect(top.getByRole('button', pending(2))).toBeVisible();
+    fireEvent.click(rail.getByRole('button', pending(2)));
+
+    const review = within(screen.getByRole('region', { name: '业务故事' }));
+    const assumption = (
+      await review.findByRole('heading', { name: '签署即生效' })
+    ).closest('article');
+    await waitFor(() => expect(assumption).toHaveFocus());
+    expect(review.queryByText('1 项争议待举证核对')).toBeNull();
+    fireEvent.click(review.getByRole('button', { name: '确认当前口径' }));
+    expect(await rail.findByRole('button', pending(1))).toBeVisible();
+
+    fireEvent.click(top.getByRole('radio', { name: '工程视角' }));
+    fireEvent.click(top.getByRole('button', pending(1)));
+    expect(
+      top.getByRole('radio', { name: '业务视角', checked: true }),
+    ).toBeVisible();
+    expect(
+      await review.findByRole('heading', { name: alternate.title }),
+    ).toBeVisible();
+    const card = await review.findByRole('article', {
+      name: model.disputes[0]!.title,
+    });
+    const disclosure = card.closest('details')!;
+    await waitFor(() => expect(card).toHaveFocus());
+    expect(disclosure).toHaveAttribute('open');
+
+    fireEvent.click(disclosure.querySelector('summary')!);
+    fireEvent.keyDown(window, { key: 'k', metaKey: true });
+    fireEvent.click(
+      await screen.findByRole('option', { name: /跳转下一项待拍板/ }),
+    );
+    await waitFor(() => expect(card).toHaveFocus());
+    expect(disclosure).toHaveAttribute('open');
+
+    fireEvent.click(within(card).getByRole('button', { name: '确认举证' }));
+    await waitFor(() => {
+      expect(top.queryByRole('button', pending(1))).toBeNull();
+      expect(rail.queryByRole('button', pending(1))).toBeNull();
+      expect(review.queryByText('1 项争议待举证核对')).toBeNull();
+    });
   });
 
   it('opens the engineering ledger above the same canvas', async () => {

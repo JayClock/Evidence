@@ -4,6 +4,7 @@ import type { CommandTarget } from '../../components/command/CommandPalette';
 import type {
   CommandCapabilities,
   CommandHandlers,
+  CommandItem,
 } from '../../state/commandRegistry';
 import { useCommandRegistry } from '../../state/useCommandRegistry';
 import { useEditorShortcuts } from '../../state/useEditorShortcuts';
@@ -21,6 +22,7 @@ export const useWorkspaceCommands = (
   playback: EditorPlayback,
   requestZoom: CanvasNavigation['requestZoom'],
   sensors: SensorsController,
+  reviewPending?: () => void,
 ) => {
   const { state, flush } = session;
   const { refresh: refreshSensors } = sensors;
@@ -156,23 +158,26 @@ export const useWorkspaceCommands = (
     commandCapabilities,
     commandHandlers,
   );
-  const commands = useMemo(
-    () =>
-      ai
-        ? [
-            ...registeredCommands,
-            {
-              id: 'ai-settings',
-              title: '配置大模型 / AI Settings',
-              category: 'agent' as const,
-              shortcut: '⌘+,',
-              keywords: ['Pi', '模型', 'provider'],
-              perform: ai.openSettings,
-            },
-          ]
-        : registeredCommands,
-    [registeredCommands, ai],
-  );
+  const commands = useMemo(() => {
+    const commands: CommandItem[] = [...registeredCommands];
+    if (reviewPending)
+      commands.push({
+        id: 'story.review-pending',
+        title: '跳转下一项待拍板（假设 / 争议）',
+        category: 'view',
+        perform: reviewPending,
+      });
+    if (ai)
+      commands.push({
+        id: 'ai-settings',
+        title: '配置大模型 / AI Settings',
+        category: 'agent',
+        shortcut: '⌘+,',
+        keywords: ['Pi', '模型', 'provider'],
+        perform: ai.openSettings,
+      });
+    return commands;
+  }, [registeredCommands, ai, reviewPending]);
 
   const { domainFocus, exitDomain } = surfaces;
   const shortcuts = {

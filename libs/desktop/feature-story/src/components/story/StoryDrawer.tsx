@@ -72,6 +72,7 @@ interface StoryDrawerProps {
   onReviewStep?: (sequence: number) => void;
   diff?: StoryProjectionDiff;
   onResolveAssumption?: (resolution: AssumptionResolution) => void;
+  disputes?: NonNullable<StoryPlaybackController['projection']>['disputes'];
   onReviewDispute?: (id: string, status: 'accepted' | 'gap_reported') => void;
   onReviewRequest?: (request: StoryReviewRequest) => void;
   onOpenVariation?: (id: string) => void;
@@ -86,11 +87,12 @@ interface StoryDrawerProps {
 }
 
 export interface StoryReviewJump {
-  target: 'assumption' | 'step';
+  target: 'assumption' | 'dispute' | 'step';
   nonce: number;
   flowId: string;
   sequence?: number;
   assumptionId?: string;
+  disputeId?: string;
 }
 
 export const StoryDrawer = ({
@@ -111,6 +113,7 @@ export const StoryDrawer = ({
   onReviewStep,
   diff,
   onResolveAssumption,
+  disputes = playback.projection?.disputes,
   onReviewDispute,
   onReviewRequest,
   onOpenVariation,
@@ -173,12 +176,15 @@ export const StoryDrawer = ({
   };
   const { step, scene, activeFlowId, projection } = playback;
   const consumedReviewJump = useRef<number>(undefined);
+  const disputesDisclosure = useRef<HTMLDetailsElement>(null);
   const scriptMode = activeMode === 'script' && !focusWhatIf;
   useEffect(() => {
     if (
       !reviewJump ||
       collapsed ||
-      !playback.ready ||
+      !projection ||
+      playback.loading ||
+      playback.stale ||
       reviewJump.flowId !== activeFlowId ||
       reviewJump.nonce === consumedReviewJump.current
     )
@@ -196,17 +202,25 @@ export const StoryDrawer = ({
           : root?.querySelector<HTMLElement>(
               `[data-story-step="${reviewJump.sequence}"]`,
             );
-      const assumption = reviewJump.assumptionId
-        ? Array.from(
-            root?.querySelectorAll<HTMLElement>('[data-assumption-id]') ?? [],
-          ).find(
-            (card) => card.dataset.assumptionId === reviewJump.assumptionId,
-          )
-        : (scene ?? root)?.querySelector<HTMLElement>(
-            '[data-assumption-card][data-pending="true"]',
-          );
-      const target =
-        reviewJump.target === 'assumption' ? (assumption ?? scene) : scene;
+      let target = scene;
+      if (reviewJump.target === 'assumption') {
+        const assumption = reviewJump.assumptionId
+          ? Array.from(
+              root?.querySelectorAll<HTMLElement>('[data-assumption-id]') ?? [],
+            ).find(
+              (card) => card.dataset.assumptionId === reviewJump.assumptionId,
+            )
+          : (scene ?? root)?.querySelector<HTMLElement>(
+              '[data-assumption-card][data-pending="true"]',
+            );
+        target = assumption ?? scene;
+      } else if (reviewJump.target === 'dispute') {
+        const disclosure = disputesDisclosure.current;
+        target = Array.from(
+          disclosure?.querySelectorAll<HTMLElement>('[data-dispute-id]') ?? [],
+        ).find((card) => card.dataset.disputeId === reviewJump.disputeId);
+        if (target && disclosure) disclosure.open = true;
+      }
       if (target) {
         consumedReviewJump.current = reviewJump.nonce;
         if (
@@ -223,7 +237,8 @@ export const StoryDrawer = ({
     reviewJump,
     activeReviewStep,
     collapsed,
-    playback.ready,
+    playback.loading,
+    playback.stale,
     activeFlowId,
     mode,
     onModeChange,
@@ -260,7 +275,7 @@ export const StoryDrawer = ({
   const sceneKey = step && JSON.stringify([activeFlowId, step.ref]);
   const title = flowTitle ?? projection?.storyTitle;
   const progress = projection?.prefixProgress;
-  const unresolvedDisputes = (projection?.disputes ?? []).filter(
+  const unresolvedDisputes = (disputes ?? []).filter(
     ({ status }) => status !== 'accepted',
   );
   const firstDispute = unresolvedDisputes[0];
@@ -390,6 +405,7 @@ export const StoryDrawer = ({
           {!engineering && scriptMode && firstDispute && (
             <details
               key={`disputes:${activeFlowId}`}
+              ref={disputesDisclosure}
               className="group rounded-lg border border-warning-border bg-warning-subtle text-warning"
             >
               <summary className="flex cursor-pointer items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs focus-visible:outline-2 focus-visible:outline-primary">

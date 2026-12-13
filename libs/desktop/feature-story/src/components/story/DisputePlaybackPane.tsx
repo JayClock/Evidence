@@ -1,3 +1,4 @@
+import { useId } from 'react';
 import { Badge, Button } from '@evidence/desktop-ui-kit';
 import type { BusinessStoryProjection } from '@evidence/model-core';
 
@@ -16,20 +17,27 @@ export function DisputePlaybackPane({
   onJump?: (storyId: string, stepId: string) => void;
   disabled?: boolean;
 }) {
+  const id = useId();
   return (
     <div className="space-y-2 px-2 pb-2 text-xs text-foreground">
       {disputes.map((dispute) => {
         const hasGap = dispute.proof.some(
           ({ status }) => status !== 'supported',
         );
+        const headingId = `${id}-${dispute.id}`;
         return (
           <article
             key={dispute.id}
-            className="space-y-2 rounded-md border border-border bg-surface p-2"
+            data-dispute-id={dispute.id}
+            aria-labelledby={headingId}
+            tabIndex={-1}
+            className="space-y-2 rounded-md border border-border bg-surface p-2 focus-visible:outline-2 focus-visible:outline-primary"
           >
             <header className="space-y-1">
               <div className="flex flex-wrap items-center gap-2">
-                <h4 className="font-semibold">{dispute.title}</h4>
+                <h4 id={headingId} className="font-semibold">
+                  {dispute.title}
+                </h4>
                 <Badge variant={hasGap ? 'warning' : 'outline'}>
                   {hasGap ? '凭证待核对' : '待审阅'}
                 </Badge>

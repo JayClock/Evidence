@@ -42,6 +42,16 @@ export const StoryReviewStage = ({
   const { selectedFlowId, selectFlowStep } = surfaces;
   const { ai, modelActionsBlocked, dispatchIntent, checkpoints, hardening } =
     modeling;
+  const projectedDisputes = story.projection?.disputes;
+  const disputes = useMemo(() => {
+    // Review actions update the document before the evidence projection reloads.
+    const pending = new Set(
+      state.document.disputes
+        ?.filter(({ status }) => status !== 'accepted')
+        .map(({ id }) => id),
+    );
+    return projectedDisputes?.filter(({ id }) => pending.has(id));
+  }, [state.document.disputes, projectedDisputes]);
   const checkpoint = checkpoints.latest;
   const storyDiff = useMemo(() => {
     if (
@@ -121,6 +131,7 @@ export const StoryReviewStage = ({
           ? undefined
           : onReviewRequest
       }
+      disputes={disputes}
       onReviewDispute={(id, status) => {
         try {
           state.session.dispatch({

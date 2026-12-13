@@ -64,6 +64,26 @@ function stubChainStep(
 }
 
 describe('EditorScreen', () => {
+  it('omits the pending review entries for a historical project with a business story', async () => {
+    readyProject(createDesktopStoryFixture());
+    render(<EditorScreen rootPath="/models/procurement" />);
+    await readyCanvas();
+
+    const pending = { name: /待拍板/ };
+    expect(
+      within(screen.getByRole('banner', { name: '工作台顶栏' })).queryByRole(
+        'button',
+        pending,
+      ),
+    ).toBeNull();
+    expect(
+      within(screen.getByRole('complementary', { name: '业务流' })).queryByRole(
+        'button',
+        pending,
+      ),
+    ).toBeNull();
+  });
+
   const modelWithContextRole = () => {
     const doc = createDesktopFixture();
     doc.entities.push(

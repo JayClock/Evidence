@@ -369,7 +369,8 @@ describe('Editor modeling and patch review', () => {
     api.agent.hardenStory = vi.fn(async () => undefined);
     render(<EditorScreen rootPath="/models/procurement" />);
     await readyCanvas();
-    fireEvent.click(await screen.findByRole('button', { name: '待拍板 1' }));
+    const top = within(screen.getByRole('banner', { name: '工作台顶栏' }));
+    fireEvent.click(await top.findByRole('button', { name: '待拍板 1' }));
     const drawer = within(
       await screen.findByRole('region', { name: '业务故事' }),
     );
@@ -429,7 +430,8 @@ describe('Editor modeling and patch review', () => {
     );
     render(<EditorScreen rootPath="/models/procurement" />);
     await readyCanvas();
-    fireEvent.click(screen.getByRole('button', { name: '待拍板假设 1' }));
+    const rail = within(screen.getByRole('complementary', { name: '业务流' }));
+    fireEvent.click(rail.getByRole('button', { name: '待拍板 1' }));
     const review = within(screen.getByRole('region', { name: '业务故事' }));
     const card = (
       await review.findByRole('heading', { name: '约定周五交付' })

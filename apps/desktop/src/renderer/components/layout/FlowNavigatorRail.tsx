@@ -844,8 +844,7 @@ export function FlowNavigatorRail({
               aria-hidden="true"
               className="size-1.5 rounded-full bg-current"
             />{' '}
-            待拍板假设{' '}
-            <span className="ml-auto tabular-nums">{pendingCount}</span>
+            待拍板 <span className="ml-auto tabular-nums">{pendingCount}</span>
           </Button>
         )}
         {visibleJourneys.length > 0 && (

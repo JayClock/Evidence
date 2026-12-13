@@ -147,14 +147,12 @@ const EditorWorkspace = ({
   const { pause } = story;
   const [reviewJump, setReviewJump] = useState<StoryReviewJump>();
   const openReview = (
-    target: StoryReviewJump['target'],
-    flowId: string,
+    jump: Omit<StoryReviewJump, 'nonce'>,
     stepId?: string,
-    assumptionId?: string,
-    sequenceHint?: number,
   ) => {
+    const { flowId } = jump;
     const sequence =
-      sequenceHint ??
+      jump.sequence ??
       (stepId === undefined
         ? undefined
         : playback.localFlows
@@ -171,10 +169,8 @@ const EditorWorkspace = ({
       if (step) navigation.focusNode(step.entityId);
     }
     setReviewJump((current) => ({
-      target,
-      flowId,
+      ...jump,
       sequence,
-      assumptionId,
       nonce: (current?.nonce ?? 0) + 1,
     }));
   };
@@ -193,11 +189,27 @@ const EditorWorkspace = ({
   const openAssumption = (assumption: Assumption) => {
     const target = assumption.targetRefs[0];
     if (target)
-      openReview('assumption', target.storyId, target.stepId, assumption.id);
+      openReview(
+        {
+          target: 'assumption',
+          flowId: target.storyId,
+          assumptionId: assumption.id,
+        },
+        target.stepId,
+      );
   };
+  const unresolvedDisputes = useMemo(
+    () =>
+      (state.document.disputes ?? []).filter(
+        ({ status }) => status !== 'accepted',
+      ),
+    [state.document.disputes],
+  );
+  const pendingCount = pendingAssumptions.length + unresolvedDisputes.length;
   const [lastReviewedAssumption, setLastReviewedAssumption] =
     useState<string>();
-  const reviewNextAssumption = () => {
+  const [lastReviewedDispute, setLastReviewedDispute] = useState<string>();
+  const reviewPending = () => {
     const targets = pendingAssumptions.filter(
       ({ targetRefs }) => targetRefs.length > 0,
     );
@@ -208,7 +220,35 @@ const EditorWorkspace = ({
     if (next) {
       setLastReviewedAssumption(next.id);
       openAssumption(next);
+      return;
     }
+    const previousDispute = unresolvedDisputes.findIndex(
+      ({ id }) => id === lastReviewedDispute,
+    );
+    const dispute =
+      unresolvedDisputes[(previousDispute + 1) % unresolvedDisputes.length];
+    if (!dispute) return;
+    const flows = playback.localFlows.filter(({ steps }) =>
+      steps.some((step) =>
+        dispute.evidenceChain.some(
+          ({ stepRef }) =>
+            step.storyId === stepRef.storyId && step.stepId === stepRef.stepId,
+        ),
+      ),
+    );
+    const flow =
+      flows.find(({ flowId }) => flowId === selectedFlowId) ??
+      flows.find(
+        ({ flowId }) => flowId === dispute.evidenceChain[0]?.stepRef.storyId,
+      ) ??
+      flows[0];
+    setLastReviewedDispute(dispute.id);
+    if (flow)
+      openReview({
+        target: 'dispute',
+        flowId: flow.flowId,
+        disputeId: dispute.id,
+      });
   };
   const inspectorWidth = {
     collapsed: '0px',
@@ -253,6 +293,7 @@ const EditorWorkspace = ({
       playback,
       navigation.requestZoom,
       sensors,
+      pendingCount > 0 ? reviewPending : undefined,
     );
   const { persistence } = state;
   const pendingPersistence = persistence.kind !== 'persisted';
@@ -429,8 +470,8 @@ const EditorWorkspace = ({
         <WorkbenchTopBar
           state={state}
           surfaces={surfaces}
-          pendingCount={pendingAssumptions.length}
-          reviewPending={reviewNextAssumption}
+          pendingCount={pendingCount}
+          reviewPending={reviewPending}
           saveStatus={
             <WorkbenchSaveStatus
               persistence={persistence}
@@ -467,8 +508,8 @@ const EditorWorkspace = ({
             hidden={!layout.sidebarOpen}
           >
             <FlowNavigatorRail
-              pendingCount={pendingAssumptions.length}
-              onReviewPending={reviewNextAssumption}
+              pendingCount={pendingCount}
+              onReviewPending={reviewPending}
               flowProgress={flowProgress}
               terminalWorkObjectRefs={terminalWorkObjectRefs}
               coverage={storyFlows}
@@ -677,11 +718,13 @@ const EditorWorkspace = ({
             if (assumption && !exact) openAssumption(assumption);
             else
               openReview(
-                assumption ? 'assumption' : 'step',
-                storyId,
+                {
+                  target: assumption ? 'assumption' : 'step',
+                  flowId: storyId,
+                  sequence,
+                  assumptionId,
+                },
                 stepId,
-                assumptionId,
-                sequence,
               );
           }}
           onFocusEntity={(entityRef, lens) => {
