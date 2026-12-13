@@ -1,11 +1,1 @@
-{
-  "description": "一线销售跟进客户拜访中发现的商机，促成签约后向销售经理登记《大客户签约凭证》。凭证关联首季与年度两份指标申请，并归档对应的确认编号。",
-  "summary": "credit-quarter-and-year#achieved",
-  "value": {
-    "outcome_id": "key-account-opportunity-001",
-    "request_ids": [
-      "credit-quarter-and-year-quarter",
-      "credit-quarter-and-year-annual"
-    ]
-  }
-}
+{"description":"一线销售跟进客户拜访中发现的商机，促成签约后向销售经理登记《大客户签约凭证》。凭证关联首季与年度两份指标申请，并归档对应的确认编号。","summary":"credit-quarter-and-year#achieved","value":{"outcome_id":"key-account-opportunity-001","request_ids":["credit-quarter-and-year-quarter","credit-quarter-and-year-annual"]}}
