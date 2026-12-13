@@ -4,7 +4,7 @@ const pathSegment = parseTemplate('{value}');
 
 export function expandPath(
   template: string,
-  variables: ReadonlyMap<string, unknown>,
+  variables: Pick<ReadonlyMap<string, unknown>, 'get'>,
 ): string {
   // Evidence placeholders stand for one encoded segment, never RFC 6570
   // operators that could inject reserved delimiters into the request URL.

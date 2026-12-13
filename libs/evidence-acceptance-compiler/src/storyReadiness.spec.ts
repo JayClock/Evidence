@@ -1,6 +1,14 @@
 import { expect, it } from 'vitest';
+import {
+  bindStoryFlowsToRoutes,
+  buildDeliveryRoutes,
+} from '@evidence/api/delivery';
 import { createAcceptanceModel } from '@evidence/api/testing';
+import { createDomainGraph } from '@evidence/model-core';
+import { projectCompiledExample } from './compiledExamples.js';
 import { projectAcceptanceTests } from './projectSuite.js';
+import { AcceptanceCompileError } from './storyCompiler.js';
+import { compileStoryPrefix } from './storyReadiness.js';
 
 it('exports only the contiguous prefix, then advances past a waiting step when the frontier is filled', () => {
   const model = createAcceptanceModel();
@@ -108,30 +116,164 @@ it('derives a modeling-ready prefix across consecutive missing rehearsal samples
   });
 });
 
-it('finds ambiguous derivation bindings even without the suffix rehearsal clock', () => {
+// Regression for 8ce8d7fec.
+it.each([1, 2, 3, 4])(
+  'finds derivation binding gaps with %i causal requests even without clocks',
+  (count) => {
+    const model = createAcceptanceModel();
+    const story = model.stories[0]!;
+    const [sign, request, confirmation] = story.steps;
+    const requests = Array.from({ length: count }, (_, index) => ({
+      ...request!,
+      id: `request-${index + 1}`,
+      sequence: index + 2,
+      asOf: undefined,
+    }));
+    story.steps = [
+      sign!,
+      ...requests,
+      {
+        ...confirmation!,
+        sequence: count + 2,
+        basedOn: requests.map(({ id }) => id),
+        asOf: undefined,
+      },
+    ];
+    const result = projectAcceptanceTests(model, undefined, story.id)
+      .storyReadiness[0]!;
+    expect(result).toMatchObject({
+      compiledPrefixLength: 1,
+      frontierCategory: 'example',
+      modelingReadyPrefixLength: count + (count === 1 ? 2 : 1),
+    });
+    expect(result.steps.at(-1)?.ownGaps).toMatchObject([
+      ...(count === 1
+        ? []
+        : [
+            {
+              kind: 'unresolvable_derivation',
+              category: 'modeling',
+              message: expect.stringContaining(`found ${count}`),
+            },
+          ]),
+      { kind: 'missing_as_of', category: 'example' },
+    ]);
+  },
+);
+
+// Regression for a2b172ea6. An unusable suffix can have authored examples of its own.
+it.each([1, 2, 4, 7])(
+  'publishes generated values only before the first rejected command at index %i',
+  (frontier) => {
+    const model = createAcceptanceModel();
+    const story = model.stories[0]!;
+    const sign = story.steps[0]!;
+    story.steps = Array.from({ length: 9 }, (_, index) => ({
+      ...sign,
+      id: `signed-${index}`,
+      sequence: index + 1,
+      values:
+        (index >= frontier && index - frontier < 2) || index === 0
+          ? { id: 'agreement-first' }
+          : {},
+    }));
+    const result = projectAcceptanceTests(model, undefined, story.id);
+    const readiness = result.storyReadiness[0]!;
+    expect(readiness.compiledPrefixLength).toBe(frontier);
+    expect(readiness.steps[frontier]?.ownGaps).toMatchObject([
+      { message: expect.stringContaining('409 state.conflict') },
+    ]);
+
+    const includeExample = projectCompiledExample(result);
+    const { steps } = result.flows[0]!;
+    for (const [index, step] of story.steps.entries()) {
+      const example = includeExample({
+        storyId: story.id,
+        stepId: step.id,
+        storyKind: story.kind,
+        label: step.id,
+        expectedStatus: 201,
+        value: step.values,
+      });
+      if (index >= frontier) {
+        expect(example).toBe(false);
+        continue;
+      }
+      const actual = steps[index]!;
+      expect(actual.generatedId).toBeTypeOf('string');
+      expect(example).toMatchObject({
+        value: { id: actual.generatedId, signed_at: step.asOf },
+      });
+    }
+  },
+);
+
+it.each([false, true])(
+  'only adds async polling results for a compiled receipt (%s)',
+  (compiledReceipt) => {
+    const model = createAcceptanceModel();
+    const [story] = model.stories;
+    const [, request, receipt] = story!.steps;
+    const entity = model.entities.find(
+      ({ id }) => id === request!.workObjectRef,
+    );
+    if (entity?.category !== 'evidence') throw new Error('Missing request');
+    entity.asyncAcceptance = true;
+    if (!compiledReceipt) receipt!.values.total_amount = -1;
+    const projection = projectAcceptanceTests(model, undefined, story!.id);
+    const steps = projection.flows[0]!.steps;
+    const submitted = steps.find(({ status }) => status === 202)!;
+    expect(projection.storyReadiness[0]?.compiledPrefixLength).toBe(
+      compiledReceipt ? 3 : 2,
+    );
+    expect(
+      submitted.asyncPoll?.results.map(({ afterStepRef }) => afterStepRef),
+    ).toEqual(compiledReceipt ? ['payment#confirmed'] : []);
+    expect(steps.some(({ ref }) => ref === 'payment#confirmed')).toBe(
+      compiledReceipt,
+    );
+  },
+);
+
+it('stops at the first failure when a draft depends on a later step', () => {
   const model = createAcceptanceModel();
-  const story = model.stories[0]!;
-  const [, request, confirmation] = story.steps;
-  story.steps.splice(2, 0, { ...request!, id: 'second-request', sequence: 3 });
-  confirmation!.sequence = 4;
-  confirmation!.basedOn = ['requested', 'second-request'];
-  delete request!.asOf;
-  delete confirmation!.asOf;
-  const result = projectAcceptanceTests(model, undefined, story.id)
-    .storyReadiness[0]!;
-  expect(result).toMatchObject({
-    compiledPrefixLength: 1,
-    frontierCategory: 'example',
-    modelingReadyPrefixLength: 3,
-  });
-  expect(result.steps[3]?.ownGaps).toMatchObject([
-    {
-      kind: 'unresolvable_derivation',
-      category: 'modeling',
-      message: expect.stringContaining('found 2'),
+  const [story] = bindStoryFlowsToRoutes(model, buildDeliveryRoutes(model));
+  const [first, later] = story!.steps;
+  const draft = {
+    ...story!,
+    steps: [
+      { ...first!, source: { ...first!.source, basedOn: [later!.ref] } },
+      later!,
+    ],
+  };
+  const compiled = projectAcceptanceTests(model);
+  const attempts: number[] = [];
+  const prefix = compileStoryPrefix(
+    draft,
+    ({ steps }) => {
+      attempts.push(steps.length);
+      if (steps.length === 1)
+        throw new AcceptanceCompileError(
+          later!.ref,
+          'missing causal dependency',
+          'missing_causal_dependency',
+        );
+      return {
+        flow: compiled.flows[0]!,
+        exampleValues: compiled.exampleValues,
+      };
     },
-    { kind: 'missing_as_of', category: 'example' },
-  ]);
+    new Map(),
+    () => true,
+    createDomainGraph(model),
+  );
+  expect(attempts).toEqual([1]);
+  expect(prefix.flow).toBeUndefined();
+  expect(prefix.readiness).toMatchObject({
+    compiledPrefixLength: 0,
+    frontierStepId: first!.stepId,
+    frontierCategory: 'modeling',
+  });
 });
 
 it('keeps zero-prefix and partial stories from blocking independent ready stories', () => {

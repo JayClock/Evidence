@@ -1,8 +1,9 @@
 import type { StoryCallFrame } from '@evidence/schema';
-import type { BoundStoryFlow } from '@evidence/api/delivery';
+import type { BoundStoryFlow, BoundStoryStep } from '@evidence/api/delivery';
 import { matchesRuleBinding, type DomainGraph } from '@evidence/model-core';
 import {
   AcceptanceCompileError,
+  acceptanceDependenciesOf,
   resolveDerivationRule,
   type StoryReadinessGapKind,
 } from './storyCompiler.js';
@@ -69,16 +70,8 @@ function causalEntityRefsOf(story: BoundStoryFlow) {
       (item) => [item.ref, item],
     ),
   );
-  const deps = (
-    item:
-      | (typeof story.fixtures)[number]
-      | (typeof story.steps)[number]['source'],
-  ) => [
-    ...('basedOn' in item ? item.basedOn : item.dependsOn),
-    ...Object.values(item.pathParameters ?? {}).map(({ stepRef }) => stepRef),
-  ];
   return (step: (typeof story.steps)[number]['source']) => {
-    const visited = new Set(deps(step));
+    const visited = new Set(acceptanceDependenciesOf(step));
     const entityRefs = [step.workObjectRef];
     for (const ref of visited) {
       const prior = refs.get(ref);
@@ -87,7 +80,7 @@ function causalEntityRefsOf(story: BoundStoryFlow) {
         if (input && input !== step.workObjectRef) entityRefs.push(input);
         continue;
       }
-      for (const parent of deps(prior)) visited.add(parent);
+      for (const parent of acceptanceDependenciesOf(prior)) visited.add(parent);
       // The compiler uses the current receipt instead of earlier instances of its type.
       if (prior.workObjectRef !== step.workObjectRef)
         entityRefs.push(prior.workObjectRef);
@@ -96,9 +89,44 @@ function causalEntityRefsOf(story: BoundStoryFlow) {
   };
 }
 
-/** A candidate can only be attempted after every preceding candidate succeeded.
- * Recompile the slice so captures, observations and async polling never reference its suffix.
- */
+function gapOf(
+  storyId: string,
+  step: BoundStoryStep,
+  kind: StoryReadinessGapKind,
+  message: string,
+  fieldName?: string,
+  callStack = step.source.callStack,
+): StoryReadinessGap {
+  return {
+    storyId,
+    stepId: step.stepId,
+    stepSequence: step.sequence,
+    entityId: step.workObjectRef,
+    kind,
+    category: categoryOfReadinessGap(kind),
+    message,
+    ...(fieldName !== undefined && { fieldName }),
+    ...(callStack && { callStack }),
+  };
+}
+
+function hasCausalOrder(story: BoundStoryFlow, limit: number): boolean {
+  const refs = new Set<string>();
+  for (const source of [
+    ...story.fixtures,
+    ...story.steps.slice(0, limit).map((step) => step.source),
+  ]) {
+    if (
+      refs.has(source.ref) ||
+      acceptanceDependenciesOf(source).some((ref) => !refs.has(ref))
+    )
+      return false;
+    refs.add(source.ref);
+  }
+  return true;
+}
+
+/** Compile a self-contained prefix so captures, observations and polling exclude the suffix. */
 export function compileStoryPrefix(
   story: BoundStoryFlow,
   compile: (slice: BoundStoryFlow) => ReturnType<typeof projectStory>,
@@ -106,36 +134,15 @@ export function compileStoryPrefix(
   hasDetailRoute: (entityId: string) => boolean,
   graph: DomainGraph,
 ) {
-  const rules = new Map(graph.rules().map((rule) => [rule.id, rule]));
   const causalEntityRefs = causalEntityRefsOf(story);
-  let compiled: ReturnType<typeof projectStory> | undefined;
-  let compiledPrefixLength = 0;
-  const steps = story.steps.map((step, index): StoryStepReadiness => {
-    const {
-      stepId,
-      sequence: stepSequence,
-      workObjectRef: entityId,
-      route,
-      source,
-    } = step;
+  const gaps = story.steps.map((step) => {
+    const { stepId, workObjectRef: entityId, route, source } = step;
     const ownGaps: StoryReadinessGap[] = [];
     const add = (
       kind: StoryReadinessGapKind,
       message: string,
       fieldName?: string,
-      callStack = source.callStack,
-    ) =>
-      ownGaps.push({
-        storyId: story.storyId,
-        stepId,
-        stepSequence,
-        entityId,
-        kind,
-        category: categoryOfReadinessGap(kind),
-        message,
-        ...(fieldName !== undefined && { fieldName }),
-        ...(callStack && { callStack }),
-      });
+    ) => ownGaps.push(gapOf(story.storyId, step, kind, message, fieldName));
     if (!route && (!step.slot || step.bindingError)) {
       const message =
         step.bindingError ?? 'No delivery route for this receipt.';
@@ -157,7 +164,7 @@ export function compileStoryPrefix(
       if (route.derived.length) {
         const causalEntities = causalEntityRefs(source);
         for (const field of route.derived) {
-          const rule = resolveDerivationRule(rules, route, field);
+          const rule = resolveDerivationRule(graph, route, field);
           if (!rule) {
             add(
               'unresolvable_derivation',
@@ -211,31 +218,56 @@ export function compileStoryPrefix(
             `missing required input '${field.name}'`,
             field.name,
           );
-    if (index === compiledPrefixLength && ownGaps.length === 0) {
+    return ownGaps;
+  });
+  const firstStaticGap = gaps.findIndex((ownGaps) => ownGaps.length);
+  const limit = firstStaticGap === -1 ? gaps.length : firstStaticGap;
+  let compiled: ReturnType<typeof projectStory> | undefined;
+  let compiledPrefixLength = story.template ? limit : 0;
+  let failure: { error: unknown } | undefined;
+  if (!story.template && limit > 0) {
+    // With unique, backward dependencies, any failed prefix stays failed when extended.
+    // Keep sequential trials for unresolved or non-causal draft data.
+    const causal = hasCausalOrder(story, limit);
+    let upper = limit + 1;
+    let candidate = causal ? limit : 1;
+    while (candidate > compiledPrefixLength && candidate < upper) {
       try {
-        if (!story.template)
-          compiled = compile({
-            ...story,
-            steps: story.steps.slice(0, index + 1),
-          });
-        compiledPrefixLength += 1;
+        compiled = compile({
+          ...story,
+          steps: story.steps.slice(0, candidate),
+        });
+        compiledPrefixLength = candidate;
       } catch (error) {
-        if (!(error instanceof AcceptanceCompileError)) throw error;
-        add(
-          error.kind,
-          error.ref === step.ref
-            ? error.reason
-            : `${error.ref}: ${error.reason}`,
-          error.fieldName,
-          error.callStack ??
-            story.steps.find(({ ref }) => ref === error.ref)?.callStack,
-        );
+        failure = { error };
+        upper = candidate;
       }
+      candidate = causal
+        ? Math.floor((compiledPrefixLength + upper) / 2)
+        : compiledPrefixLength + 1;
     }
-    return {
-      stepId,
-      stepSequence,
-      ...(source.callStack && { callStack: source.callStack }),
+  }
+  if (failure) {
+    const { error } = failure;
+    if (!(error instanceof AcceptanceCompileError)) throw error;
+    const step = story.steps[compiledPrefixLength]!;
+    gaps[compiledPrefixLength]!.push(
+      gapOf(
+        story.storyId,
+        step,
+        error.kind,
+        error.ref === step.ref ? error.reason : `${error.ref}: ${error.reason}`,
+        error.fieldName,
+        error.callStack ??
+          story.steps.find(({ ref }) => ref === error.ref)?.callStack,
+      ),
+    );
+  }
+  const steps = story.steps.map(
+    (step, index): StoryStepReadiness => ({
+      stepId: step.stepId,
+      stepSequence: step.sequence,
+      ...(step.source.callStack && { callStack: step.source.callStack }),
       status:
         index < compiledPrefixLength
           ? story.template
@@ -244,12 +276,12 @@ export function compileStoryPrefix(
           : index === compiledPrefixLength
             ? 'frontier'
             : 'waiting_upstream',
-      ownGaps: ownGaps.toSorted(
+      ownGaps: gaps[index]!.toSorted(
         (a, b) =>
           Number(a.category === 'example') - Number(b.category === 'example'),
       ),
-    };
-  });
+    }),
+  );
   const frontier = steps[compiledPrefixLength];
   const firstModelingGap = steps.findIndex(({ ownGaps }) =>
     ownGaps.some(({ category }) => category === 'modeling'),

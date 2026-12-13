@@ -1,5 +1,5 @@
 import {
-  createAggregateRuntime,
+  prepareAggregateRuntime,
   type AggregateCommand,
 } from '@evidence/fulfillment';
 import type { DomainModelDocument } from '@evidence/schema';
@@ -16,7 +16,32 @@ export function deriveDomainNegativeFlows(
 ) {
   const seen = new Set<string>();
   const cases: AcceptanceFlow[] = [];
+  let createRuntime: ReturnType<typeof prepareAggregateRuntime> | undefined;
   for (const { flow, story, trace } of compiled) {
+    function replay() {
+      const runtime = (createRuntime ??= prepareAggregateRuntime(model))();
+      const latest = new Map<string, (typeof trace)[number]>();
+      let length = 0;
+      return {
+        runtime,
+        advance(target: number) {
+          while (length < target) {
+            const entry = trace[length]!;
+            if (!runtime.execute(entry.command).ok) return false;
+            latest.set(entry.root, entry);
+            length++;
+          }
+          return true;
+        },
+        latest,
+      };
+    }
+    const original = replay();
+    let moved: ReturnType<typeof replay> | undefined;
+    let movedLength = 0;
+    const stepPositions = new Map<string, number>();
+    for (const [i, { step }] of trace.entries())
+      if (!stepPositions.has(step.id)) stepPositions.set(step.id, i);
     for (const [i, entry] of trace.entries()) {
       const source = flow.steps[i]!;
       if (!source.route.domainWrite) continue;
@@ -30,13 +55,20 @@ export function deriveDomainNegativeFlows(
       ) {
         const key = `${source.route.id}.${rule}`;
         if (seen.has(key)) return;
-        const runtime = createAggregateRuntime(model);
-        const previous = trace.slice(0, length);
-        for (const event of previous)
-          if (!runtime.execute(event.command).ok) return;
-        const latest = previous.findLast((event) => event.root === entry.root);
+        let replayed = original;
+        if (length !== i) {
+          if (!moved || movedLength > length) moved = replay();
+          movedLength = length;
+          replayed = moved;
+        }
+        if (!replayed.advance(length)) return;
+        const latest = replayed.latest.get(entry.root);
         const ifMatch = source.ifMatchFrom ? latest?.result.etag : undefined;
-        const rejection = runtime.execute({ ...command, ifMatch, ...change });
+        const rejection = replayed.runtime.preview({
+          ...command,
+          ifMatch,
+          ...change,
+        });
         if (rejection.ok) return;
         const codes: Partial<Record<DerivedRule, string>> = {
           'domain.before_write': 'guard.rejected',
@@ -130,6 +162,12 @@ export function deriveDomainNegativeFlows(
             { actorSlot: 'foreign' },
           );
       }
+      const events = (['before_write', 'on_write'] as const).filter(
+        (event) =>
+          original.runtime.hasWriteRules(command.entityRef, event) &&
+          !seen.has(`${source.route.id}.domain.${event}`),
+      );
+      if (!events.length) continue;
       const inputs = model.rules.flatMap((rule) =>
         (rule.counterexamples ?? [])
           .filter(
@@ -141,14 +179,14 @@ export function deriveDomainNegativeFlows(
           .map((example) => ({ ...source.inputs, ...example.inputs })),
       );
       const earliest =
-        trace.findIndex(
-          (event) =>
-            event.step.id === (step.parentStepRef ?? step.targetStepRef),
-        ) + 1;
-      for (const rule of ['domain.before_write', 'domain.on_write'] as const) {
+        (stepPositions.get(step.parentStepRef ?? step.targetStepRef ?? '') ??
+          -1) + 1;
+      for (const event of events) {
+        const rule = `domain.${event}` as const;
+        const key = `${source.route.id}.${rule}`;
         for (const values of inputs)
           probe(rule, i, { values }, { inputs: values });
-        for (let n = earliest; n <= trace.length; n++)
+        for (let n = earliest; n <= trace.length && !seen.has(key); n++)
           if (n !== i) probe(rule, n, {});
       }
     }

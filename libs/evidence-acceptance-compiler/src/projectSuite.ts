@@ -25,6 +25,10 @@ import {
 } from '@evidence/api/delivery';
 import { createDomainGraph } from '@evidence/model-core';
 import {
+  createFulfillmentRuntime,
+  type FulfillmentRuntime,
+} from '@evidence/fulfillment';
+import {
   compileDomainStory,
   prependDomainStories,
 } from './domainStoryCompiler.js';
@@ -233,6 +237,7 @@ export function projectAcceptanceTests(
     ]),
   );
   const graph = createDomainGraph(model);
+  let runtime: FulfillmentRuntime | undefined;
   const schemas = new Map<string, Record<string, unknown> | undefined>();
   const responseSchemaOf = (entityKey: string) => {
     if (!schemas.has(entityKey))
@@ -244,10 +249,19 @@ export function projectAcceptanceTests(
     .map((flow) =>
       compileStoryPrefix(
         flow,
-        (slice) =>
-          projectStory(
-            model,
+        (slice) => {
+          runtime ??= createFulfillmentRuntime(model, {
+            clock: () => {
+              throw new Error(
+                'Story compilation requires an explicit business clock.',
+              );
+            },
+            idGenerator: (key, n) => `${key}-${n}`,
+          });
+          return projectStory(
+            graph,
             slice,
+            runtime.fork(),
             tags.get(flow.storyId),
             responseSchemaOf,
             navigationOf,
@@ -255,7 +269,8 @@ export function projectAcceptanceTests(
             readRoutes,
             seedRoutes,
             execution.acceptance.asyncPoll,
-          ),
+          );
+        },
         invalidAttributes,
         (entityId) => readRoutes.has(entityId),
         graph,
@@ -358,6 +373,7 @@ export function projectAcceptanceTests(
         ? deriveHttpFlows(
             [...business, ...standalone.map((entry) => entry.flow)],
             routes,
+            readRoutes,
             execution.acceptance,
             skippedDerivations,
           )

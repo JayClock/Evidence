@@ -15,20 +15,23 @@ export function compileDomainStory(
   schemaOf: (key: string) => string | undefined,
 ) {
   const trace = rehearseAggregate(model, story);
+  const routesById = new Map<string, DeliveryRoute>();
+  for (const route of routes)
+    if (!routesById.has(route.id)) routesById.set(route.id, route);
+  const entitiesByStep = new Map(
+    story.steps.map(({ id, entityRef }) => [id, entityRef]),
+  );
   const ref = (id: string) => `${story.id}#${id}`;
   const variable = (id: string) => `domain_${ref(id)}`;
   const steps = trace.map(
     ({ step, ancestors, result, ifMatchStepId }, index): AcceptanceStep => {
       const route =
-        routes.find(
-          (route) => route.id === `route.${step.operation}.${step.entityRef}`,
-        ) ?? compilerFail(ref(step.id), 'Missing selected domain operation');
+        routesById.get(`route.${step.operation}.${step.entityRef}`) ??
+        compilerFail(ref(step.id), 'Missing selected domain operation');
       const parameters: Record<string, string> = {};
       for (const [, name] of route.path.matchAll(/\{([^{}]+)\}/g)) {
         const source = ancestors.find(
-          (id) =>
-            story.steps.find((s) => s.id === id)?.entityRef ===
-            route.parameterEntityRefs[name!],
+          (id) => entitiesByStep.get(id) === route.parameterEntityRefs[name!],
         );
         if (!source)
           return compilerFail(
@@ -101,33 +104,41 @@ export function prependDomainStories(
   const prefix = prerequisites.flatMap(({ flow }) =>
     structuredClone(flow.steps),
   );
+  const prefixByRef = new Map(prefix.map((step) => [step.ref, step]));
   // Match the final representation of each live instance, within its own
   // parent, so two columns with different chapters cannot exchange IDs.
-  const created = prerequisites.flatMap(({ story, trace }) =>
-    trace.flatMap((event) => {
+  const created = prerequisites.flatMap(({ story, trace }) => {
+    const finalByInstance = new Map<string, (typeof trace)[number]>();
+    const lastWriteByRoot = new Map<string, string>();
+    const deleted = new Set<string>();
+    for (const event of trace) {
+      const { operation, id } = event.step;
+      const instance = operation === 'create' ? id : event.ancestors.at(-1);
+      if (instance !== undefined) {
+        finalByInstance.set(instance, event);
+        if (operation === 'delete') deleted.add(instance);
+      }
+      if (operation !== 'read') lastWriteByRoot.set(event.root, id);
+    }
+    return trace.flatMap((event) => {
       if (event.step.operation !== 'create') return [];
       const ref = (id: string) => `${story.id}#${id}`;
-      const final = trace.findLast(
-        (item) =>
-          item === event ||
-          (item.step.operation !== 'create' &&
-            item.ancestors.at(-1) === event.step.id),
-      )!;
-      if (final.step.operation === 'delete') return [];
-      const latest = trace.findLast(
-        (item) => item.root === event.root && item.step.operation !== 'read',
-      )!;
+      if (
+        deleted.has(event.step.id) ||
+        event.ancestors.some((id) => deleted.has(id))
+      )
+        return [];
       return [
         {
-          step: prefix.find((item) => item.ref === ref(event.step.id))!,
-          values: final.result.values,
-          latest: ref(latest.step.id),
+          step: prefixByRef.get(ref(event.step.id))!,
+          values: finalByInstance.get(event.step.id)!.result.values,
+          latest: ref(lastWriteByRoot.get(event.root)!),
           ancestors: event.ancestors.map(ref),
           storyId: story.id,
         },
       ];
-    }),
-  );
+    });
+  });
   const matched = new Map<string, (typeof created)[number]>();
   for (const seed of flow.domainSeeds) {
     const parents = seed.dependsOn.flatMap(

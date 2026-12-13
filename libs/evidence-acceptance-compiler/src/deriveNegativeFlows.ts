@@ -13,7 +13,7 @@ import {
 } from '@evidence/schema';
 import { createDomainGraph, storyStepInstanceId } from '@evidence/model-core';
 import {
-  createFulfillmentRuntime,
+  prepareFulfillmentRuntime,
   type DispatchResult,
   readResponsePath,
 } from '@evidence/fulfillment';
@@ -23,6 +23,7 @@ import {
   type DeliveryRoute,
 } from '@evidence/api/delivery';
 import { domainSeedResourceId } from './pathValues.js';
+import { copyAcceptancePrefix } from './acceptancePrefix.js';
 import { compilerFail } from './storyCompiler.js';
 import type {
   AcceptanceFlow,
@@ -76,6 +77,8 @@ export function deriveNegativeFlows(
   partialStoryIds: ReadonlySet<string> = new Set(),
 ): AcceptanceFlow[] {
   const covered = new Set<string>();
+  const pending = (route: DeliveryRoute, rule: ModelRule, field?: string) =>
+    includeDerived && !covered.has(signature(route, rule, field));
   const graph = createDomainGraph(model);
   const flowIds = new Set(authored.map(({ id }) => id));
   const journeyIds = new Set(model.journeys.map(({ id }) => id));
@@ -117,9 +120,27 @@ export function deriveNegativeFlows(
     }
   }
   const derived: AcceptanceFlow[] = [];
-  const positiveSteps = authored.flatMap(({ steps }) => steps);
+  if (!authored.length || (!includeDerived && !counterexamples.size))
+    return derived;
+  const exampleByRoute = new Map<string, AcceptanceStep>();
+  for (const { steps } of authored)
+    for (const step of steps)
+      if (!exampleByRoute.has(step.route.id))
+        exampleByRoute.set(step.route.id, step);
+  const branchesByRequest = Map.groupBy(
+    routes.filter((route) => route.method === 'POST' && route.breachBranch),
+    (route) => route.breachBranch!.breachedRequestRef,
+  );
+  const rolesByContext = Map.groupBy(
+    model.entities
+      .filter(isRoleEntity)
+      .filter(({ kind }) => kind === 'party')
+      .sort((a, b) => compareText(a.id, b.id)),
+    ({ contextRef }) => contextRef,
+  );
+  const createRuntime = prepareFulfillmentRuntime(model, graph);
   for (const flow of authored) {
-    let runtime = createFulfillmentRuntime(model, {
+    let runtime = createRuntime({
       clock: () => flow.steps[0]!.asOf,
       idGenerator: (key, n) => `${key}-${n}`,
     });
@@ -237,17 +258,8 @@ export function deriveNegativeFlows(
               `runtime response disagrees with assertion '${path}'`,
             );
         }
-        const prefix = structuredClone(flow.steps.slice(0, prefixLength));
+        const prefix = copyAcceptancePrefix(flow.steps, prefixLength);
         const domainSeeds = structuredClone(flow.domainSeeds);
-        const refs = new Set(prefix.map(({ ref }) => ref));
-        for (const prior of prefix)
-          if (prior.asyncPoll)
-            prior.asyncPoll = {
-              ...prior.asyncPoll,
-              results: prior.asyncPoll.results.filter(({ afterStepRef }) =>
-                refs.has(afterStepRef),
-              ),
-            };
         const parameters = { ...step.parameters };
         // Entry navigation needs concrete bindings even when the authored call used a link.
         const available = [...domainSeeds, ...prefix];
@@ -398,7 +410,7 @@ export function deriveNegativeFlows(
         }
       }
       const causalRequests = new Map(
-        parents(source)
+        (pending(route, 'state.deadline_expired') ? parents(source) : [])
           .flatMap((id) => [runtime.get(id), ...runtime.ancestors(id)])
           .filter((fact) => fact !== undefined)
           .map((fact) => [fact.instanceId, fact]),
@@ -441,49 +453,15 @@ export function deriveNegativeFlows(
       const id =
         source.generatedId ??
         storyStepInstanceId(source.ref, { id: source.assertions['$["id"]'] });
-      const next = runtime.fork();
-      const call = next.dispatch({
-        ...command(source),
-        injectedInstanceId: id,
-      });
-      if (!call.ok) break;
-      const allowed = new Set([
-        ...route.allowedPartyRoleRefs,
-        ...(route.allowedCallbackRoleRefs ?? []),
-      ]);
-      const role =
-        model.entities
-          .filter(
-            (entity) =>
-              isRoleEntity(entity) &&
-              entity.kind === 'party' &&
-              entity.contextRef === route.contextRef &&
-              !allowed.has(entity.id),
-          )
-          .sort((a, b) => compareText(a.id, b.id))[0]?.id ??
-        'role.unauthorized';
-      if (testRole)
-        candidate(
-          'auth.forbidden_role',
-          role,
-          { ...source, actingRoleRef: role },
-          index,
-        );
-      const required = route.fields
-        .filter(
-          (field) => field.required && Object.hasOwn(source.inputs, field.name),
-        )
-        .sort((a, b) => compareText(a.name, b.name))[0];
-      if (required) {
-        const inputs = { ...source.inputs };
-        delete inputs[required.name];
-        candidate(
-          'input.missing_required',
-          required.name,
-          { ...source, inputs },
-          index,
-        );
-      }
+      const probeRole = testRole && pending(route, 'auth.forbidden_role');
+      const required = pending(route, 'input.missing_required')
+        ? route.fields
+            .filter(
+              (field) =>
+                field.required && Object.hasOwn(source.inputs, field.name),
+            )
+            .sort((a, b) => compareText(a.name, b.name))[0]
+        : undefined;
       const representative = [
         ...route.derived,
         ...route.stamped,
@@ -494,7 +472,42 @@ export function deriveNegativeFlows(
         ...route.serviceValues.filter(
           ({ preceding }) => preceding !== undefined,
         ),
-      ];
+      ].filter(({ name }) => pending(route, 'input.forbidden_field', name));
+      // These defenses run only after a successful authored write. Keep its
+      // earlier prefix when there are still candidates to verify against it.
+      const next =
+        probeRole || required || forbidden.length ? runtime.fork() : runtime;
+      const call = next.dispatch({
+        ...command(source),
+        injectedInstanceId: id,
+      });
+      if (!call.ok) break;
+      if (probeRole) {
+        const allowed = new Set([
+          ...route.allowedPartyRoleRefs,
+          ...(route.allowedCallbackRoleRefs ?? []),
+        ]);
+        const role =
+          rolesByContext
+            .get(route.contextRef)
+            ?.find(({ id }) => !allowed.has(id))?.id ?? 'role.unauthorized';
+        candidate(
+          'auth.forbidden_role',
+          role,
+          { ...source, actingRoleRef: role },
+          index,
+        );
+      }
+      if (required) {
+        const inputs = { ...source.inputs };
+        delete inputs[required.name];
+        candidate(
+          'input.missing_required',
+          required.name,
+          { ...source, inputs },
+          index,
+        );
+      }
       for (const field of forbidden)
         candidate(
           'input.forbidden_field',
@@ -521,16 +534,10 @@ export function deriveNegativeFlows(
           source,
           index + 1,
         );
-      if (runtime.get(call.instance.instanceId)?.requestState !== 'open')
-        continue;
-      for (const branch of routes.filter(
-        (route) =>
-          route.method === 'POST' &&
-          route.breachBranch?.breachedRequestRef === source.route.entityRef,
-      )) {
-        const example = positiveSteps.find(
-          (step) => step.route.id === branch.id,
-        );
+      if (call.instance.requestState !== 'open') continue;
+      for (const branch of branchesByRequest.get(route.entityRef) ?? []) {
+        if (!pending(branch, 'state.breach_not_open')) continue;
+        const example = exampleByRoute.get(branch.id);
         const actor =
           example?.actingRoleRef ??
           branch.allowedPartyRoleRefs[0] ??

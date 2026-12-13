@@ -1,19 +1,18 @@
 import {
   compactCanonicalJson,
   equalJsonData,
-  type DomainModelDocument,
   type RuleAST,
   type StoryCallFrame,
   type WorkspaceAcceptanceConfig,
 } from '@evidence/schema';
 import {
-  createFulfillmentRuntime,
   deriveExampleValues,
   exampleCapabilityResults,
   readResponsePath,
+  type FulfillmentRuntime,
   type RequestTransition,
 } from '@evidence/fulfillment';
-import { createDomainGraph, storyStepInstanceId } from '@evidence/model-core';
+import { storyStepInstanceId, type DomainGraph } from '@evidence/model-core';
 import {
   bindRuntimeHypermedia,
   type BoundStoryFlow,
@@ -74,12 +73,12 @@ export const compilerFail = (
 };
 
 export function resolveDerivationRule(
-  rules: ReadonlyMap<string, RuleAST>,
+  graph: Pick<DomainGraph, 'getRule'>,
   route: DeliveryRoute,
   field: DeliveryRoute['derived'][number],
 ): RuleAST | undefined {
   const rule =
-    field.ruleRef === undefined ? undefined : rules.get(field.ruleRef);
+    field.ruleRef === undefined ? undefined : graph.getRule(field.ruleRef);
   return rule?.kind === 'derivation' &&
     rule.target?.entityRef === route.entityRef &&
     rule.target.attribute === field.name
@@ -91,6 +90,15 @@ const fieldPath = (name: string): string => `$[${JSON.stringify(name)}]`;
 
 const hasRepresentation = (status: number): boolean =>
   [200, 201, 202].includes(status);
+
+export const acceptanceDependenciesOf = (
+  source: BoundStoryStep['source'] | BoundStoryFlow['fixtures'][number],
+): string[] => [
+  ...new Set([
+    ...('basedOn' in source ? source.basedOn : source.dependsOn),
+    ...Object.values(source.pathParameters ?? {}).map(({ stepRef }) => stepRef),
+  ]),
+];
 
 export function projectStory(...args: Parameters<typeof projectStoryInternal>) {
   try {
@@ -114,8 +122,9 @@ export function projectStory(...args: Parameters<typeof projectStoryInternal>) {
 }
 
 function projectStoryInternal(
-  model: DomainModelDocument,
+  graph: DomainGraph,
   story: BoundStoryFlow,
+  runtime: FulfillmentRuntime,
   tags: readonly string[] | undefined,
   responseSchemaOf: (entityKey: string) => string | undefined,
   navigationOf: (routeId: string) => HypermediaGraph,
@@ -143,24 +152,14 @@ function projectStoryInternal(
         'business clock (asOf) is required',
         'missing_as_of',
       );
-    const dependencies = [
-      ...new Set([
-        ...source.basedOn,
-        ...Object.values(source.pathParameters ?? {}).map(
-          (capture) => capture.stepRef,
-        ),
-      ]),
-    ];
     cases.set(ref, {
       ref,
       route,
       source: { ...source, asOf: source.asOf },
-      dependencies,
+      dependencies: acceptanceDependenciesOf(source),
       status: expectedStatus,
     });
   }
-  const graph = createDomainGraph(model);
-  const rulesById = new Map(model.rules.map((rule) => [rule.id, rule]));
   const facts = new Map<string, Record<string, unknown>>();
   const steps = new Map<string, AcceptanceStep>();
   const seeds = new Map<string, DomainSeed>();
@@ -210,21 +209,12 @@ function projectStoryInternal(
     source.captures[variable] = path;
     return variable;
   };
-  const runtime = createFulfillmentRuntime(model, {
-    clock: () => cases.values().next().value!.source.asOf,
-    idGenerator: (key, n) => `${key}-${n}`,
-  });
   const emitted = new Map<string, string>();
   for (const source of story.fixtures) {
     const { ref, workObjectRef: entityRef, values } = source;
     const route = seedRoutes.get(entityRef);
     const bindings = Object.entries(source.pathParameters ?? {});
-    const dependsOn = [
-      ...new Set([
-        ...source.dependsOn,
-        ...bindings.map(([, binding]) => binding.stepRef),
-      ]),
-    ];
+    const dependsOn = acceptanceDependenciesOf(source);
     try {
       const upstream = ancestors(dependsOn);
       const parameters = new Map<string, unknown>();
@@ -413,7 +403,7 @@ function projectStoryInternal(
     }
     const rules: RuleAST[] = route.derived.map((field) => {
       return (
-        resolveDerivationRule(rulesById, route, field) ??
+        resolveDerivationRule(graph, route, field) ??
         compilerFail(
           ref,
           `missing derivation for '${field.name}'`,

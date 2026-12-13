@@ -289,53 +289,59 @@ describe('native story acceptance projection', () => {
       JSON.stringify(projectAcceptanceTests(model).partialStories),
     ).toContain('requires one breach branch');
   });
-  it('replays a rule counterexample with the same positive prefix and verifies the exact rule', () => {
-    const model = createAcceptanceModel();
-    const step = model.stories[0]!.steps[1]!;
-    const rule = {
-      type: 'rule' as const,
-      id: 'rule.minimum-quantity',
-      kind: 'eligibility' as const,
-      label: '最小订购量',
-      description: '数量必须大于零',
-      contextRef: model.stories[0]!.primaryContextRef,
-      trigger: {
-        event: 'before_emit' as const,
-        subjectRef: step.workObjectRef,
-      },
-      bindings: { request: { ref: step.workObjectRef } },
-      expression: 'request.quantity > 0',
-      resultType: 'bool' as const,
-      counterexamples: [
-        {
-          id: 'zero',
-          title: '拒绝零数量',
-          storyId: 'payment',
-          atStepId: step.id,
-          expectedStatus: 422,
-          inputs: { quantity: 0 },
-        },
-      ],
-    };
-    model.rules.push(rule);
-    const projection = projectAcceptanceTests(model);
-    const example = projection.flows.find(
-      ({ origin }) => origin === 'rule_counterexample',
-    )!;
-    expect(example.steps.map(({ status }) => status)).toEqual([201, 200, 422]);
-    expect(example.steps.at(-1)?.assertions).toMatchObject({
-      '$.code': 'guard.rejected',
-      '$.failedRuleRef': rule.id,
-    });
-    rule.counterexamples[0]!.inputs.quantity = 1;
-    expect(() => projectAcceptanceTests(model)).toThrow(
-      'runtime accepted the counterexample',
-    );
-    rule.counterexamples[0]!.atStepId = 'renamed';
-    expect(() => projectAcceptanceTests(model)).toThrow(
-      'unknown counterexample target',
-    );
-  });
+  it.each([0, -1, -20])(
+    'reproduces the authored counterexample for quantity %i with the same prefix, status and problem code',
+    (quantity) => {
+      const model = createAcceptanceModel();
+      const step = model.stories[0]!.steps[1]!;
+      const example = {
+        id: 'nonpositive',
+        title: '拒绝非正数量',
+        storyId: 'payment',
+        atStepId: step.id,
+        expectedStatus: 422,
+        inputs: { quantity },
+        expect: { '$.code': 'guard.rejected' },
+      };
+      const ruleRef = 'rule.minimum-quantity';
+      model.rules.push({
+        type: 'rule',
+        id: ruleRef,
+        kind: 'eligibility',
+        label: '最小订购量',
+        description: '数量必须大于零',
+        contextRef: model.stories[0]!.primaryContextRef,
+        trigger: { event: 'before_emit', subjectRef: step.workObjectRef },
+        bindings: { request: { ref: step.workObjectRef } },
+        expression: 'request.quantity > 0',
+        resultType: 'bool',
+        counterexamples: [example],
+      });
+      const project = () => projectAcceptanceTests(model);
+      const flow = project().flows.find(
+        ({ origin }) => origin === 'rule_counterexample',
+      )!;
+      expect(flow.steps.map(({ status }) => status)).toEqual([201, 200, 422]);
+      expect(flow.steps.at(-1)).toMatchObject({
+        inputs: { quantity },
+        assertions: { '$.code': 'guard.rejected', '$.failedRuleRef': ruleRef },
+      });
+      example.expectedStatus = 409;
+      expect(project).toThrow(
+        `runtime returned 422 guard.rejected (${ruleRef}), expected 409`,
+      );
+      example.expectedStatus = 422;
+      example.expect['$.code'] = 'input.forbiddenField';
+      expect(project).toThrow(
+        `runtime returned 422 guard.rejected (${ruleRef}), expected 422 input.forbiddenField`,
+      );
+      example.expect['$.code'] = 'guard.rejected';
+      example.inputs.quantity = Math.abs(quantity) + 1;
+      expect(project).toThrow('runtime accepted the counterexample');
+      example.atStepId = 'renamed';
+      expect(project).toThrow('unknown counterexample target');
+    },
+  );
   it('does not turn documentation-only examples into executable tests', () => {
     const model = createAcceptanceModel();
     model.stories = [];

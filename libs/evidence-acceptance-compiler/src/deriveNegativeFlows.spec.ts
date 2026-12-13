@@ -6,6 +6,8 @@ import { readModelDirectory } from '@evidence/model-io';
 import { workspaceConfigSchema } from '@evidence/schema';
 import { projectAcceptanceTests } from './projectSuite.js';
 import { deriveNegativeFlows } from './deriveNegativeFlows.js';
+import { deriveHttpFlows } from './deriveHttpFlows.js';
+import type { SkippedDerivation } from './types.js';
 
 it('derives each structural rejection with a causal prefix, stable identity and origin', async () => {
   const { document } = await readModelDirectory(
@@ -195,6 +197,46 @@ it('derives only one representative per route and rule across positive stories',
   expect(forbidden?.derivation?.distinguishingKey).toBe('total_amount');
 });
 
+it.each(['sign', 'request', 'confirm'] as const)(
+  'takes post-success defenses from a later story when the original %s write fails',
+  (purpose) => {
+    const model = createAcceptanceModel();
+    model.stories.push({ ...model.stories[0]!, id: 'z-good' });
+    const { routes } = buildDelivery(model);
+    const { flows } = projectAcceptanceTests(
+      model,
+      routes,
+      undefined,
+      undefined,
+      {
+        includeDerivedNegative: false,
+      },
+    );
+    const original = flows.find(({ id }) => id === 'payment')!;
+    const later = flows.find(({ id }) => id === 'z-good')!;
+    const first = original.steps.find(
+      (step) => step.route.purpose === purpose,
+    )!;
+    const next = later.steps.find((step) => step.route.id === first.route.id)!;
+    first.inputs = { ...first.inputs, id: 'forbidden' };
+    const derived = deriveNegativeFlows(model, [original, later], routes);
+    expect(
+      derived.find(
+        ({ derivation, steps }) =>
+          derivation?.rule === 'auth.forbidden_role' &&
+          steps.at(-1)?.route.id === first.route.id,
+      )?.derivation?.sourceStepRef,
+    ).toBe(next.ref);
+    expect(
+      derived.some(
+        ({ derivation }) =>
+          derivation?.sourceStepRef === first.ref &&
+          derivation.rule === 'input.forbidden_field',
+      ),
+    ).toBe(false);
+  },
+);
+
 it('does not emit a duplicate rejection when the modeled runtime allows another request', () => {
   const model = createAcceptanceModel();
   const { routes } = buildDelivery(model);
@@ -233,3 +275,75 @@ it('does not emit a duplicate rejection when the modeled runtime allows another 
     }).flows.some(({ origin }) => origin === 'derived'),
   ).toBe(true);
 });
+
+it.each([0, 1, 4])(
+  'uses the first distinct payload after %i equivalent examples',
+  (repeats) => {
+    const projection = projectAcceptanceTests(
+      createAcceptanceModel(),
+      undefined,
+      undefined,
+      undefined,
+      { includeDerivedNegative: false },
+    );
+    const flow = projection.flows[0]!;
+    const source = flow.steps[0]!;
+    const route = { ...source.route, fields: [] };
+    const active = {
+      ...source,
+      route: {
+        ...route,
+        idempotencyHeader: {
+          name: 'Idempotency-Key',
+          required: true,
+          payloadMismatchStatus: 409 as const,
+        },
+      },
+      inputs: { value: { first: 1, second: 2 } },
+    };
+    const equivalents = Array.from({ length: repeats }, () => ({
+      ...source,
+      route,
+      inputs: { value: { second: 2, first: 1 } },
+    }));
+    const unrelated = {
+      ...source,
+      route: { ...route, id: 'route.unrelated' },
+      inputs: { value: false },
+    };
+    for (const alternatives of [[], [3, 4], [4, 3]]) {
+      const samples = alternatives.map((value) => ({
+        ...source,
+        route,
+        inputs: { value },
+      }));
+      const skipped: SkippedDerivation[] = [];
+      const cases = deriveHttpFlows(
+        [
+          { ...flow, steps: [active] },
+          {
+            ...flow,
+            id: 'examples',
+            steps: [unrelated, ...equivalents, ...samples],
+          },
+        ],
+        [route],
+        new Map(),
+        projection.execution.acceptance,
+        skipped,
+      );
+      const conflict = cases.find(
+        ({ derivation }) => derivation?.rule === 'idempotency.conflict',
+      );
+      expect(conflict?.steps.at(-1)?.idempotencyConflictInputs).toEqual(
+        samples[0]?.inputs,
+      );
+      expect(
+        skipped.some(
+          ({ rule, sourceStepRef }) =>
+            rule === 'idempotency.conflict' && sourceStepRef === active.ref,
+        ),
+      ).toBe(samples.length === 0);
+    }
+  },
+);
