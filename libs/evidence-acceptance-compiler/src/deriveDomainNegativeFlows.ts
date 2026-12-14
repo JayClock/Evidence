@@ -4,8 +4,11 @@ import {
 } from '@evidence/fulfillment';
 import {
   canonicalStepRef,
+  ownershipRejectionContract,
+  problemAssertions,
   ruleRejectionContract,
   type DomainModelDocument,
+  type OwnershipRejectionStatus,
 } from '@evidence/schema';
 import {
   compileRuleRejection,
@@ -13,16 +16,18 @@ import {
   type RuleCase,
 } from './ruleCounterexample.js';
 import { compilerFail } from './storyCompiler.js';
-import type { AcceptanceFlow, AcceptanceStep, DerivedRule } from './types.js';
+import {
+  derivedNegativeContract,
+  type FixedDerivedNegativeRule,
+} from './negativeContracts.js';
+import type { AcceptanceFlow, AcceptanceStep } from './types.js';
 import type { CompiledDomainStory } from './domainStoryCompiler.js';
 
-const technicalCodes: Partial<Record<DerivedRule, string>> = {
-  'request.preconditionFailed': 'request.preconditionFailed',
-  'auth.forbidden_role': 'role.forbidden',
-  'auth.foreign_instance': 'role.forbidden',
-  'input.forbidden_field': 'input.forbiddenField',
-  'state.duplicate_singleton': 'state.conflict',
-};
+type DomainNegativeRule =
+  | FixedDerivedNegativeRule
+  | 'auth.foreign_instance'
+  | 'domain.before_write'
+  | 'domain.on_write';
 
 /** Replay only successful prefixes. Moving a proven write earlier can break an
  * invariant, repeating it later can violate a state transition. Only emit
@@ -31,6 +36,7 @@ export function deriveDomainNegativeFlows(
   model: DomainModelDocument,
   compiled: CompiledDomainStory[],
   auth: boolean,
+  ownershipRejectionStatus: OwnershipRejectionStatus,
   includeDerived = true,
 ) {
   const examples = Map.groupBy(ruleCases(model), ({ example }) =>
@@ -44,7 +50,9 @@ export function deriveDomainNegativeFlows(
   let createRuntime: ReturnType<typeof prepareAggregateRuntime> | undefined;
   for (const { flow, story, trace } of compiled) {
     function replay() {
-      const runtime = (createRuntime ??= prepareAggregateRuntime(model))();
+      const runtime = (createRuntime ??= prepareAggregateRuntime(model, {
+        ownershipRejectionStatus,
+      }))();
       const latest = new Map<string, (typeof trace)[number]>();
       let length = 0;
       return {
@@ -78,7 +86,7 @@ export function deriveDomainNegativeFlows(
       const { ownerRoleRefs } = source.route.domainWrite;
       const { command, step } = entry;
       function probe(
-        rule: DerivedRule | RuleCase,
+        rule: DomainNegativeRule | RuleCase,
         length: number,
         change: Partial<AggregateCommand>,
         wire: Partial<AcceptanceStep> = {},
@@ -116,17 +124,23 @@ export function deriveDomainNegativeFlows(
             : compileRuleRejection(rule, source, rejection);
         if (rejection.ok) return;
         if (typeof rule === 'string') {
+          let expected;
           if (rule === 'domain.before_write' || rule === 'domain.on_write') {
             const failed =
               rejection.failedRuleRef && rules.get(rejection.failedRuleRef);
             if (!failed || `domain.${failed.trigger?.event}` !== rule) return;
-            const expected = ruleRejectionContract(failed.kind);
-            if (
-              expected?.status !== rejection.status ||
-              expected.code !== rejection.code
-            )
-              return;
-          } else if (rejection.code !== technicalCodes[rule]) return;
+            expected = ruleRejectionContract(failed.kind);
+          } else {
+            expected =
+              rule === 'auth.foreign_instance'
+                ? ownershipRejectionContract(ownershipRejectionStatus)
+                : derivedNegativeContract(rule);
+          }
+          if (
+            expected?.status !== rejection.status ||
+            expected.code !== rejection.code
+          )
+            return;
         }
         seen.add(key);
         const id =
@@ -172,13 +186,7 @@ export function deriveDomainNegativeFlows(
               responseSchemaRef: undefined,
               captures: {},
               requiredLinkRels: [],
-              assertions: checked?.assertions ?? {
-                '$.status': rejection.status,
-                '$.code': rejection.code,
-                ...(rejection.failedRuleRef && {
-                  '$.failedRuleRef': rejection.failedRuleRef,
-                }),
-              },
+              assertions: checked?.assertions ?? problemAssertions(rejection),
               ...wire,
             },
           ],

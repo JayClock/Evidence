@@ -37,7 +37,10 @@ export async function runPlaywrightSuite(
   if (!stages.length) return [];
   const { request: requestFactory } = await import('@playwright/test');
   const { targetUrl, stubContract, openApi, concurrency } = options;
-  const prepared = prepareStubContract(stubContract);
+  const prepared = prepareStubContract(
+    stubContract,
+    projection.execution.acceptance.ownership.rejectionStatus,
+  );
   const controller = new AbortController();
   const signal = options.signal
     ? AbortSignal.any([options.signal, controller.signal])

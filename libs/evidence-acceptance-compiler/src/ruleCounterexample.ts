@@ -6,6 +6,7 @@ import {
 } from '@evidence/fulfillment';
 import {
   equalJsonData,
+  problemAssertions,
   ruleRejectionContract,
   type DomainModelDocument,
   type RuleCounterexample,
@@ -84,9 +85,7 @@ export function compileRuleRejection(
     status,
     assertions: {
       ...example.expect,
-      '$.status': status,
-      '$.code': code,
-      '$.failedRuleRef': ruleRef,
+      ...problemAssertions({ ...rejection, failedRuleRef: ruleRef }),
     },
   };
 }

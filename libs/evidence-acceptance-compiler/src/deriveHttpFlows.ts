@@ -1,9 +1,16 @@
 import {
   equalJsonData,
+  ownershipRejectionContract,
+  problemAssertions,
+  type ProblemResponse,
   type WorkspaceAcceptanceConfig,
 } from '@evidence/schema';
 import type { DeliveryRoute } from '@evidence/api/delivery';
 import { copyAcceptancePrefix } from './acceptancePrefix.js';
+import {
+  derivedNegativeContract,
+  type FixedDerivedNegativeRule,
+} from './negativeContracts.js';
 import type {
   AcceptanceFlow,
   AcceptanceStep,
@@ -86,18 +93,13 @@ export function deriveHttpFlows(
         step: AcceptanceStep,
         length: number,
         changes: Partial<AcceptanceStep>,
+        problem?: ProblemResponse,
       ) {
         const key = `${step.route.id}:${rule}`;
         if (covered.has(key)) return;
         covered.add(key);
         const id = `${flow.id}__http__${encodeURIComponent(source.ref.split('#').at(-1)!)}__${encodeURIComponent(step.route.id)}__${rule.replace(/[._]/g, '-')}`;
         const prefix = copyAcceptancePrefix(flow.steps, length);
-        const rejectionCode =
-          rule === 'auth.foreign_instance'
-            ? changes.status === 404
-              ? 'resource.missing'
-              : 'role.forbidden'
-            : rule;
         checks.push({
           id,
           origin: 'derived',
@@ -121,16 +123,25 @@ export function deriveHttpFlows(
               generatedId: undefined,
               asyncPoll: undefined,
               requiresLocation: undefined,
-              assertions:
-                changes.status && changes.status >= 400
-                  ? { '$.status': changes.status, '$.code': rejectionCode }
-                  : {},
+              assertions: {},
               requiredLinkRels: [],
               responseSchemaRef: undefined,
               ...changes,
+              ...(problem && {
+                status: problem.status,
+                assertions: problemAssertions(problem),
+              }),
             },
           ],
         });
+      }
+      function addFixed(
+        rule: FixedDerivedNegativeRule,
+        step: AcceptanceStep,
+        length: number,
+        changes: Partial<AcceptanceStep>,
+      ) {
+        add(rule, step, length, changes, derivedNegativeContract(rule));
       }
       function authChecks(
         step: AcceptanceStep,
@@ -138,15 +149,17 @@ export function deriveHttpFlows(
         owned: boolean,
       ) {
         if (step.route.requiresAuth === true) {
-          add('auth.unauthenticated', step, prefixLength, {
+          addFixed('auth.unauthenticated', step, prefixLength, {
             omitAuth: true,
-            status: 401,
           });
           if (owned && options.ownership.mode === 'strict')
-            add('auth.foreign_instance', step, prefixLength, {
-              actorSlot: 'foreign',
-              status: options.ownership.rejectionStatus,
-            });
+            add(
+              'auth.foreign_instance',
+              step,
+              prefixLength,
+              { actorSlot: 'foreign' },
+              ownershipRejectionContract(options.ownership.rejectionStatus),
+            );
         }
       }
       function readChecks(
@@ -192,8 +205,7 @@ export function deriveHttpFlows(
             source.stepKind === 'aggregate_read') &&
           source.navigation.kind === 'entry'
         ) {
-          add('resource.missing', source, index, {
-            status: 404,
+          addFixed('resource.missing', source, index, {
             navigation: {
               kind: 'entry',
               path:
@@ -215,14 +227,9 @@ export function deriveHttpFlows(
                   (method) => !methods.includes(method),
                 );
           if (disabled && !methods.includes(disabled))
-            add('method.notAllowed', source, index, {
+            addFixed('method.notAllowed', source, index, {
               route: { ...route, method: disabled },
-              status: 405,
               expectedAllow: methods,
-              assertions: {
-                '$.status': 405,
-                '$.code': 'route.methodNotAllowed',
-              },
             });
         }
         continue;
@@ -236,12 +243,20 @@ export function deriveHttpFlows(
         add('idempotency.replay', source, index, { idempotencyMode: 'replay' });
         const payload = differentPayload(source) ?? alternatePayload(source);
         if (payload !== undefined)
-          add('idempotency.conflict', source, index, {
-            idempotencyMode: 'conflict',
-            idempotencyInitialStatus: source.status === 202 ? 202 : 201,
-            idempotencyConflictInputs: payload,
-            status: route.idempotencyHeader.payloadMismatchStatus,
-          });
+          add(
+            'idempotency.conflict',
+            source,
+            index,
+            {
+              idempotencyMode: 'conflict',
+              idempotencyInitialStatus: source.status === 202 ? 202 : 201,
+              idempotencyConflictInputs: payload,
+            },
+            {
+              status: route.idempotencyHeader.payloadMismatchStatus,
+              code: 'idempotency.conflict',
+            },
+          );
         else if (!skippedConflicts.has(source.ref)) {
           skippedConflicts.add(source.ref);
           skipped.push({

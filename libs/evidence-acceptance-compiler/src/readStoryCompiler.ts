@@ -1,6 +1,11 @@
 import { bindReadStories, type DeliveryRoute } from '@evidence/api/delivery';
-import type { DomainModelDocument, ReadStoryAST } from '@evidence/schema';
+import {
+  problemAssertions,
+  type DomainModelDocument,
+  type ReadStoryAST,
+} from '@evidence/schema';
 import { copyAcceptancePrefix } from './acceptancePrefix.js';
+import { derivedNegativeContract } from './negativeContracts.js';
 import { compilerFail } from './storyCompiler.js';
 import type { AcceptanceFlow, AcceptanceStep } from './types.js';
 
@@ -185,6 +190,7 @@ export function compileReadStories(
         ...(route.requiresAuth === false && { omitAuth: true }),
       };
       if (negative) {
+        const denied = derivedNegativeContract('auth.forbidden_role');
         for (const actor of step.deniedActorRefs ?? []) {
           const id = `${story.id}__${step.id}__forbidden-${actor}`;
           output.push({
@@ -206,8 +212,8 @@ export function compileReadStories(
                 ref: `${id}#reject`,
                 actingRoleRef: actor,
                 navigation: { kind: 'entry', path },
-                status: 403,
-                assertions: { '$.status': 403 },
+                status: denied.status,
+                assertions: problemAssertions(denied),
                 requiredLinkRels: [],
                 responseSchemaRef: undefined,
               },

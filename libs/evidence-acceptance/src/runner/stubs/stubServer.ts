@@ -30,6 +30,7 @@ import {
   equalJsonData,
   fixedProblem,
   type FixedProblemCode,
+  type OwnershipRejectionStatus,
 } from '@evidence/schema';
 import {
   domainSeedResourceId,
@@ -77,7 +78,10 @@ function indexOperations(operations: readonly Operation[]) {
   };
 }
 
-export function prepareStubContract(source: StubContract | undefined) {
+export function prepareStubContract(
+  source: StubContract | undefined,
+  defaultOwnershipRejectionStatus?: OwnershipRejectionStatus,
+) {
   if (!source) return undefined;
   let runtimeFactory: ReturnType<typeof prepareFulfillmentRuntime> | undefined;
   const dispatchers = new Map<
@@ -153,7 +157,8 @@ export function prepareStubContract(source: StubContract | undefined) {
           document: source.model,
           routes,
           hypermedia,
-          ownershipRejectionStatus: source.ownershipRejectionStatus,
+          ownershipRejectionStatus:
+            source.ownershipRejectionStatus ?? defaultOwnershipRejectionStatus,
         });
         dispatchers.set(context, factory);
       }

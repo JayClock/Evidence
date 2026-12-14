@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { executeOperator } from '@evidence/model-session';
+import { workspaceConfigSchema } from '@evidence/schema';
+import { buildDelivery } from '@evidence/api';
 import { projectAcceptanceTests } from './projectSuite.js';
 import {
   synthesizeReadStories,
@@ -13,6 +15,40 @@ const getStep = (
 ) => model.stories[0]!.steps.find((step) => step.workObjectRef === entity)!;
 
 describe('native story acceptance projection', () => {
+  it.each([
+    [403, 'role.forbidden'],
+    [404, 'resource.missing'],
+  ] as const)('derives HTTP ownership probes for %i %s', (status, code) => {
+    const {
+      delivery: { auth },
+      acceptance,
+    } = workspaceConfigSchema.parse({
+      acceptance: { ownership: { mode: 'strict', rejectionStatus: status } },
+    });
+    const model = createAcceptanceModel();
+    const delivery = buildDelivery(model);
+    const { flows } = projectAcceptanceTests(
+      model,
+      delivery.routes,
+      undefined,
+      delivery.openapi,
+      {
+        delivery,
+        execution: { auth, acceptance },
+      },
+    );
+    const foreign = flows.filter(
+      ({ derivation }) => derivation?.rule === 'auth.foreign_instance',
+    );
+    expect(foreign.length).toBeGreaterThan(0);
+    for (const flow of foreign)
+      expect(flow.steps.at(-1)).toMatchObject({
+        actorSlot: 'foreign',
+        status,
+        assertions: { '$.status': status, '$.code': code },
+      });
+  });
+
   it('reports the canonical step ref for a binding gap and compiles an independently selected story', () => {
     const model = createAcceptanceModel();
     const main = model.stories[0]!;

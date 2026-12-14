@@ -1,6 +1,7 @@
 import { expect, it } from 'vitest';
 import { catalogIds, createCatalogModel } from '@evidence/model-core/testing';
 import { buildDelivery } from '@evidence/api';
+import { workspaceConfigSchema } from '@evidence/schema';
 import { projectAcceptanceTests } from './projectSuite.js';
 import {
   compileDomainStory,
@@ -36,6 +37,33 @@ it('captures ancestor identities, uses the latest root version and covers domain
       'input.forbidden_field',
     ]),
   );
+});
+
+it.each([
+  [403, 'role.forbidden'],
+  [404, 'resource.missing'],
+] as const)('derives domain ownership probes for %i %s', (status, code) => {
+  const model = createCatalogModel();
+  const { routes, openapi } = buildDelivery(model);
+  const {
+    delivery: { auth },
+    acceptance,
+  } = workspaceConfigSchema.parse({
+    acceptance: { ownership: { mode: 'strict', rejectionStatus: status } },
+  });
+  const { flows } = projectAcceptanceTests(model, routes, undefined, openapi, {
+    execution: { auth, acceptance },
+  });
+  const foreign = flows.filter(
+    ({ derivation }) => derivation?.rule === 'auth.foreign_instance',
+  );
+  expect(foreign.length).toBeGreaterThan(0);
+  for (const flow of foreign)
+    expect(flow.steps.at(-1)).toMatchObject({
+      actorSlot: 'foreign',
+      status,
+      assertions: { '$.status': status, '$.code': code },
+    });
 });
 
 it.each([0, 1, 4])(

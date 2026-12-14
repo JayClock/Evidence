@@ -431,6 +431,7 @@ export function projectAcceptanceTests(
         model,
         standalone,
         execution.auth.scheme !== 'none',
+        execution.acceptance.ownership.rejectionStatus,
         includeDerivedNegative,
       ),
     );

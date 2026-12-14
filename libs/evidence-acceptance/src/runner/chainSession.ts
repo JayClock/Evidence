@@ -101,6 +101,7 @@ export async function startChainSession(
   const contextIds = [...contexts].filter((id) => !stubMap.has(id));
   const local = prepareStubContract(
     contextIds.length ? { ...source, contextIds } : undefined,
+    projection.execution.acceptance.ownership.rejectionStatus,
   );
   const inspectDrift = await createSuiteDrift(projection, source.document);
   const authProfiles =
