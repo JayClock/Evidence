@@ -1,0 +1,54 @@
+{
+  "type": "entity",
+  "id": "3fd031c4-b0aa-4b9f-836c-ec56275fafca",
+  "category": "evidence",
+  "kind": "rfp",
+  "key": "rfp.redesign-brief",
+  "name": "Redesign Brief",
+  "label": "官网改版需求单",
+  "contextRef": "b3d4c2aa-aef2-5bcc-a975-9cb19611fc5d",
+  "responsibleRoleRef": "64259502-1923-5f4d-b939-b5fc489ccfc8",
+  "subjectMatter": "service",
+  "attributes": [
+    {
+      "name": "id",
+      "label": "凭证编号",
+      "meaning": "服务登记凭证时分配的唯一编号。",
+      "valueType": "id",
+      "required": true
+    },
+    {
+      "name": "started_at",
+      "label": "需求提出时间",
+      "meaning": "客户提出改版范围并开始征询报价和排期的时刻。",
+      "valueType": "timestamp",
+      "required": true,
+      "timeRole": "start",
+      "keyData": true
+    },
+    {
+      "name": "expired_at",
+      "label": "期望答复截止时间",
+      "meaning": "客户希望收到报价和排期的最晚时刻，具体期限待双方确认。",
+      "valueType": "timestamp",
+      "required": true,
+      "timeRole": "deadline",
+      "keyData": true,
+      "derivedByRuleRef": "rule.redesign-brief-deadline"
+    },
+    {
+      "name": "scope",
+      "label": "改版需求",
+      "meaning": "客户希望改版的页面、设计范围与交付内容。",
+      "valueType": "string",
+      "required": true
+    },
+    {
+      "name": "reply_window",
+      "label": "期望报价用时",
+      "meaning": "客户本次提出需求时给出的答复时长，从询价发出时算起。",
+      "valueType": "string",
+      "required": true
+    }
+  ]
+}

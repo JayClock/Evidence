@@ -1,0 +1,30 @@
+meta {
+  name: read.context-website-redesign-c3ebd96ba7f1#get-6
+  type: http
+  seq: 16
+}
+
+get {
+  url: {{host}}/website-redesigns/{{capture_53_5_1}}
+  body: none
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  Authorization: Bearer {{auth_primary_983cd7f549baad39}}
+  x-evidence-asof: {{asOf_5}}
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  evidenceChecks.response(200, {"cache":{"control":["private","no-cache"],"vary":["accept","authorization"],"etag":false},"required":["self"]});
+}
+
+settings {
+  followRedirects: false
+  timeout: 5000
+}

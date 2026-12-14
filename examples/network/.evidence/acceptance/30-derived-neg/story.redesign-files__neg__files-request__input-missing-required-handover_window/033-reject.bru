@@ -1,0 +1,38 @@
+meta {
+  name: story.redesign-files__neg__files-request__input-missing-required-handover_window#reject
+  type: http
+  seq: 33
+}
+
+post {
+  url: {{host}}/website-redesigns/{{capture_89_5_1}}/source-files
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  Authorization: Bearer {{auth_primary_0a8d798c42ac6ed1}}
+  x-evidence-asof: {{asOf_16}}
+}
+
+body:json {
+  {}
+}
+
+assert {
+  res.status: eq 422
+  res.body?.code: eq "input.invalid"
+  res.body?.errors?.[0]?.code: eq "input.invalid"
+  res.body?.errors?.[0]?.pointer: eq "/handover_window"
+  res.body?.status: eq 422
+}
+
+tests {
+  evidenceChecks.response(422);
+}
+
+settings {
+  followRedirects: false
+  timeout: 5000
+}

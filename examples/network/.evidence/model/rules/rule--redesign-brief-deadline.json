@@ -1,0 +1,19 @@
+{
+  "type": "rule",
+  "id": "rule.redesign-brief-deadline",
+  "kind": "derivation",
+  "label": "官网改版需求单的截止时间按本次约定的时长计算",
+  "description": "官网改版需求单的截止时间按本次约定的时长计算",
+  "contextRef": "b3d4c2aa-aef2-5bcc-a975-9cb19611fc5d",
+  "bindings": {
+    "self": {
+      "ref": "3fd031c4-b0aa-4b9f-836c-ec56275fafca"
+    }
+  },
+  "expression": "self.started_at + duration(self.reply_window)",
+  "resultType": "timestamp",
+  "target": {
+    "entityRef": "3fd031c4-b0aa-4b9f-836c-ec56275fafca",
+    "attribute": "expired_at"
+  }
+}

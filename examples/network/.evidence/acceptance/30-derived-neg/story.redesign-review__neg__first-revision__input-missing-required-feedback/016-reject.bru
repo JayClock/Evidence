@@ -1,0 +1,41 @@
+meta {
+  name: story.redesign-review__neg__first-revision__input-missing-required-feedback#reject
+  type: http
+  seq: 16
+}
+
+post {
+  url: {{host}}/website-redesigns/{{capture_56_5_1}}/major-revisions
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  Authorization: Bearer {{auth_primary_0a8d798c42ac6ed1}}
+  x-evidence-asof: {{asOf_8}}
+}
+
+body:json {
+  {
+    "revision_round": 1,
+    "revision_window": "24h"
+  }
+}
+
+assert {
+  res.status: eq 422
+  res.body?.code: eq "input.invalid"
+  res.body?.errors?.[0]?.code: eq "input.invalid"
+  res.body?.errors?.[0]?.pointer: eq "/feedback"
+  res.body?.status: eq 422
+}
+
+tests {
+  evidenceChecks.response(422);
+}
+
+settings {
+  followRedirects: false
+  timeout: 5000
+}

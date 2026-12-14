@@ -1,0 +1,10 @@
+{
+  "type": "entity",
+  "id": "a97d9d1e-f83f-58a6-8f20-7914442bd097",
+  "category": "role",
+  "kind": "party",
+  "key": "role.quoter",
+  "name": "Quoting Designer",
+  "label": "报价设计方",
+  "contextRef": "b3d4c2aa-aef2-5bcc-a975-9cb19611fc5d"
+}

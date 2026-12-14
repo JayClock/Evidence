@@ -1,0 +1,19 @@
+{
+  "type": "rule",
+  "id": "rule.final-approval-deadline",
+  "kind": "derivation",
+  "label": "定稿确认请求的截止时间按本次约定的时长计算",
+  "description": "定稿确认请求的截止时间按本次约定的时长计算",
+  "contextRef": "079a173e-b1b3-587c-a505-162c2242afe8",
+  "bindings": {
+    "self": {
+      "ref": "b5379e74-9f74-438c-8f1b-7956281b0b77"
+    }
+  },
+  "expression": "self.started_at + duration(self.review_window)",
+  "resultType": "timestamp",
+  "target": {
+    "entityRef": "b5379e74-9f74-438c-8f1b-7956281b0b77",
+    "attribute": "expired_at"
+  }
+}

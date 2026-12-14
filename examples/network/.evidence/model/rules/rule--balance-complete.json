@@ -1,0 +1,23 @@
+{
+  "type": "rule",
+  "id": "rule.balance-complete",
+  "kind": "completion",
+  "label": "尾款到账凭证符合尾款结算单的约定",
+  "description": "尾款到账凭证符合尾款结算单的约定",
+  "contextRef": "079a173e-b1b3-587c-a505-162c2242afe8",
+  "bindings": {
+    "request": {
+      "ref": "9aa7dfbb-e1cc-4f0c-9d85-7e8f1da4f338"
+    },
+    "receipt": {
+      "ref": "841a22bc-b3ee-5da9-b32c-095652d5f3f3"
+    }
+  },
+  "expression": "receipt.confirmed_at <= request.expired_at && receipt.received_fen >= request.balance_due_fen",
+  "resultType": "bool",
+  "trigger": {
+    "event": "on_emit",
+    "subjectRef": "841a22bc-b3ee-5da9-b32c-095652d5f3f3",
+    "requestRef": "9aa7dfbb-e1cc-4f0c-9d85-7e8f1da4f338"
+  }
+}

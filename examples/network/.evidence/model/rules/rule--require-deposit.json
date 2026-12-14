@@ -1,0 +1,32 @@
+{
+  "type": "rule",
+  "id": "rule.require-deposit",
+  "kind": "precondition",
+  "label": "收足定金后才能开工",
+  "description": "收足定金后才能开工",
+  "contextRef": "079a173e-b1b3-587c-a505-162c2242afe8",
+  "bindings": {
+    "agreement": {
+      "ref": "d5e7b78b-39e4-4f5d-8e25-860ecfef67c0"
+    },
+    "deposits": {
+      "ref": "932ffdf1-f46d-5a8a-9664-c0aed7d5e4eb",
+      "cardinality": "many"
+    }
+  },
+  "expression": "deposits.exists(d, d.received_fen >= agreement.price_fen / 2)",
+  "resultType": "bool",
+  "trigger": {
+    "event": "before_emit",
+    "subjectRef": "2e16441a-2643-43d6-b146-ddd658c2030c"
+  },
+  "counterexamples": [
+    {
+      "id": "without-deposit",
+      "title": "只有签约记录，定金尚未到账",
+      "storyId": "story.redesign-draft",
+      "atStepId": "draft-request",
+      "basedOn": ["story.redesign-deposit#sign"]
+    }
+  ]
+}

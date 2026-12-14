@@ -1,0 +1,8 @@
+{
+  "version": "1",
+  "name": "model-mxmv1uy9 acceptance",
+  "type": "collection",
+  "scripts": {
+    "flow": "sequential"
+  }
+}

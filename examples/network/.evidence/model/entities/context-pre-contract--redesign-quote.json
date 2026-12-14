@@ -1,0 +1,10 @@
+{
+  "type": "entity",
+  "id": "b3d4c2aa-aef2-5bcc-a975-9cb19611fc5d",
+  "category": "context",
+  "kind": "pre_contract",
+  "key": "context.redesign-quote",
+  "name": "Redesign Quotation",
+  "label": "改版询价与排期",
+  "rootRefs": ["3fd031c4-b0aa-4b9f-836c-ec56275fafca"]
+}

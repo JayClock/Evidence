@@ -1,0 +1,40 @@
+meta {
+  name: story.redesign-files#files-delivered#discover
+  type: http
+  seq: 34
+}
+
+get {
+  url: {{host}}
+  body: none
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  Authorization: Bearer {{auth_primary_983cd7f549baad39}}
+  x-evidence-asof: {{asOf_17}}
+}
+
+vars:post-response {
+  address_13_34: req.getUrl()
+  address_13_34_1: res.body?._links?.["ev:confirm-source-file"]
+}
+
+assert {
+  res.status: eq 200
+  res.body?.requestState: eq "open"
+}
+
+script:pre-request {
+  globalThis.followEvidenceLink("address_13_33", "address_13_33_1", null);
+}
+
+tests {
+  evidenceChecks.response(200, {"cache":{"control":["private","no-cache"],"vary":["accept","authorization"],"etag":false},"required":["self","curies","ev:confirmations","ev:contract","ev:confirm-source-file"],"curieHref":"https://evidence.local/rels/{rel}"});
+}
+
+settings {
+  followRedirects: false
+  timeout: 5000
+}

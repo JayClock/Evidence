@@ -1,0 +1,199 @@
+{
+  "activatedByStories": [
+    "story.redesign-review"
+  ],
+  "sliceKey": "requestRequestMajorRevision",
+  "tier": "happy",
+  "dependsOn": [
+    "confirmConfirmationDesignDraft",
+    "readConfirmationDesignDraft"
+  ],
+  "dependsOnDomainSeeds": false,
+  "introducedIn": {
+    "flowId": "story.redesign-review",
+    "flowFolder": "10-happy-path/flow-007",
+    "stepSeq": 16,
+    "stepRef": "story.redesign-review#first-revision",
+    "bruFile": "10-happy-path/flow-007/016-first-revision.bru",
+    "expectedStatus": 201,
+    "asyncPoll": null
+  },
+  "refs": {
+    "post": {
+      "routeId": "route.request.efe436a5-b650-43c5-8e3d-deb64f267a2c",
+      "operation": ".evidence/delivery/release/paths/website-redesigns--contractId--major-revisions.json#/post",
+      "schemas": [
+        ".evidence/delivery/release/components/schemas/HALLink.json",
+        ".evidence/delivery/release/components/schemas/HALLinks.json",
+        ".evidence/delivery/release/components/schemas/ProblemDetails.json",
+        ".evidence/delivery/release/components/schemas/request_major-revision.json"
+      ]
+    },
+    "get": {
+      "routeId": "route.read.efe436a5-b650-43c5-8e3d-deb64f267a2c",
+      "operation": ".evidence/delivery/release/paths/major-revision-requests--majorRevisionRequestId.json#/get",
+      "schemas": [
+        ".evidence/delivery/release/components/schemas/HALLink.json",
+        ".evidence/delivery/release/components/schemas/HALLinks.json",
+        ".evidence/delivery/release/components/schemas/ProblemDetails.json",
+        ".evidence/delivery/release/components/schemas/request_major-revision.json"
+      ]
+    },
+    "rules": [
+      {
+        "id": "rule.free-revision-limit",
+        "file": ".evidence/model/rules/rule--free-revision-limit.json"
+      },
+      {
+        "id": "rule.major-revision-deadline",
+        "file": ".evidence/model/rules/rule--major-revision-deadline.json"
+      }
+    ],
+    "topology": {
+      "file": ".evidence/delivery/release/topology.json",
+      "asyncSeamIds": [
+        "seam.fulfillment.efe436a5-b650-43c5-8e3d-deb64f267a2c"
+      ],
+      "variationPointIds": []
+    }
+  },
+  "runtime": {
+    "entityRef": "efe436a5-b650-43c5-8e3d-deb64f267a2c",
+    "contextRef": "079a173e-b1b3-587c-a505-162c2242afe8",
+    "purpose": "request",
+    "allowedRoles": [
+      "ba84f00c-06e7-5cb5-9f78-0fa25df35c1d"
+    ],
+    "forbiddenFields": [
+      {
+        "name": "id",
+        "reason": "service-id"
+      },
+      {
+        "name": "started_at",
+        "reason": "service-time"
+      },
+      {
+        "name": "expired_at",
+        "reason": "derived"
+      }
+    ],
+    "breachBranch": null,
+    "concurrency": {
+      "shape": "collection"
+    },
+    "lineageRefs": [
+      "5331453d-6bc6-57ab-8537-f954580e57a5",
+      "d5e7b78b-39e4-4f5d-8e25-860ecfef67c0"
+    ],
+    "causalPredecessors": [
+      "5331453d-6bc6-57ab-8537-f954580e57a5",
+      "d5e7b78b-39e4-4f5d-8e25-860ecfef67c0"
+    ],
+    "capabilities": [],
+    "readAllowedRoles": [
+      "54d3a865-eb0f-5b8b-9112-8266dffe9fa3",
+      "ba84f00c-06e7-5cb5-9f78-0fa25df35c1d"
+    ]
+  },
+  "navigation": {
+    "outgoingLinks": [
+      "self",
+      "curies",
+      "ev:confirmations",
+      "ev:contract",
+      "ev:confirm-major-revision",
+      "ev:result"
+    ],
+    "targetSlices": [
+      "confirmConfirmationMajorRevision",
+      "listConfirmationMajorRevision",
+      "readAgreementWebsiteRedesign",
+      "readConfirmationMajorRevision",
+      "readRequestMajorRevision"
+    ]
+  },
+  "bruno": {
+    "cwd": ".evidence/acceptance",
+    "flowFolder": "10-happy-path/flow-007",
+    "prefixFiles": [
+      "10-happy-path/flow-007/001-brief.bru",
+      "10-happy-path/flow-007/002-discover.bru",
+      "10-happy-path/flow-007/003-quote.bru",
+      "10-happy-path/flow-007/004-discover.bru",
+      "10-happy-path/flow-007/005-sign.bru",
+      "10-happy-path/flow-007/006-discover.bru",
+      "10-happy-path/flow-007/007-deposit-request.bru",
+      "10-happy-path/flow-007/008-discover.bru",
+      "10-happy-path/flow-007/009-deposit-received.bru",
+      "10-happy-path/flow-007/010-deposit-request.bru",
+      "10-happy-path/flow-007/011-draft-request.bru",
+      "10-happy-path/flow-007/012-discover.bru",
+      "10-happy-path/flow-007/013-draft-delivered.bru",
+      "10-happy-path/flow-007/014-draft-request.bru",
+      "10-happy-path/flow-007/015-discover.bru",
+      "10-happy-path/flow-007/016-first-revision.bru"
+    ],
+    "prefixCommand": "(cd .evidence/acceptance && npx @usebruno/cli run 10-happy-path/flow-007/001-brief.bru 10-happy-path/flow-007/002-discover.bru 10-happy-path/flow-007/003-quote.bru 10-happy-path/flow-007/004-discover.bru 10-happy-path/flow-007/005-sign.bru 10-happy-path/flow-007/006-discover.bru 10-happy-path/flow-007/007-deposit-request.bru 10-happy-path/flow-007/008-discover.bru 10-happy-path/flow-007/009-deposit-received.bru 10-happy-path/flow-007/010-deposit-request.bru 10-happy-path/flow-007/011-draft-request.bru 10-happy-path/flow-007/012-discover.bru 10-happy-path/flow-007/013-draft-delivered.bru 10-happy-path/flow-007/014-draft-request.bru 10-happy-path/flow-007/015-discover.bru 10-happy-path/flow-007/016-first-revision.bru --env test --bail)",
+    "inPlaceDerived": [
+      {
+        "id": "story.redesign-review__neg__first-revision__auth-forbidden-role",
+        "folder": "30-derived-neg/story.redesign-review__neg__first-revision__auth-forbidden-role",
+        "origin": "derived",
+        "rule": "auth.forbidden_role",
+        "key": "54d3a865-eb0f-5b8b-9112-8266dffe9fa3",
+        "sourceFlowId": "story.redesign-review",
+        "sourceStepRef": "story.redesign-review#first-revision",
+        "stepCount": 16,
+        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/story.redesign-review__neg__first-revision__auth-forbidden-role --env test --bail)"
+      },
+      {
+        "id": "story.redesign-review__http__first-revision__route.request.efe436a5-b650-43c5-8e3d-deb64f267a2c__auth-unauthenticated",
+        "folder": "30-derived-neg/story.redesign-review__http__first-revision__route.request.efe436a5-b650-43c5-8e3d-deb64f267a2c__auth-unauthenticated",
+        "origin": "derived",
+        "rule": "auth.unauthenticated",
+        "key": "route.request.efe436a5-b650-43c5-8e3d-deb64f267a2c",
+        "sourceFlowId": "story.redesign-review",
+        "sourceStepRef": "story.redesign-review#first-revision",
+        "stepCount": 16,
+        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/story.redesign-review__http__first-revision__route.request.efe436a5-b650-43c5-8e3d-deb64f267a2c__auth-unauthenticated --env test --bail)"
+      },
+      {
+        "id": "story.redesign-review__neg__first-revision__input-missing-required-feedback",
+        "folder": "30-derived-neg/story.redesign-review__neg__first-revision__input-missing-required-feedback",
+        "origin": "derived",
+        "rule": "input.missing_required",
+        "key": "feedback",
+        "sourceFlowId": "story.redesign-review",
+        "sourceStepRef": "story.redesign-review#first-revision",
+        "stepCount": 16,
+        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/story.redesign-review__neg__first-revision__input-missing-required-feedback --env test --bail)"
+      },
+      {
+        "id": "story.redesign-review__neg__first-revision__input-forbidden-field-expired_at",
+        "folder": "30-derived-neg/story.redesign-review__neg__first-revision__input-forbidden-field-expired_at",
+        "origin": "derived",
+        "rule": "input.forbidden_field",
+        "key": "expired_at",
+        "sourceFlowId": "story.redesign-review",
+        "sourceStepRef": "story.redesign-review#first-revision",
+        "stepCount": 16,
+        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/story.redesign-review__neg__first-revision__input-forbidden-field-expired_at --env test --bail)"
+      }
+    ],
+    "otherDerived": [
+      {
+        "id": "rule__rule.free-revision-limit__third-round",
+        "folder": "20-rule-counterexamples/flow-002",
+        "origin": "rule_counterexample",
+        "ruleRef": "rule.free-revision-limit",
+        "key": "third-round",
+        "title": "第三轮大改超出免费次数",
+        "sourceFlowId": "story.redesign-review",
+        "sourceStepRef": "story.redesign-review#second-revision",
+        "stepCount": 21,
+        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 20-rule-counterexamples/flow-002 --env test --bail)"
+      }
+    ]
+  }
+}

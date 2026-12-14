@@ -1,0 +1,36 @@
+meta {
+  name: story.redesign-draft__neg__draft-request__auth-forbidden-role#reject
+  type: http
+  seq: 11
+}
+
+post {
+  url: {{host}}/website-redesigns/{{capture_44_5_1}}/design-drafts
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  Authorization: Bearer {{auth_primary_983cd7f549baad39}}
+  x-evidence-asof: {{asOf_6}}
+}
+
+body:json {
+  {}
+}
+
+assert {
+  res.status: eq 403
+  res.body?.code: eq "role.forbidden"
+  res.body?.status: eq 403
+}
+
+tests {
+  evidenceChecks.response(403);
+}
+
+settings {
+  followRedirects: false
+  timeout: 5000
+}

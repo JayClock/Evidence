@@ -1,0 +1,33 @@
+{
+  "type": "rule",
+  "id": "rule.files-after-balance",
+  "kind": "precondition",
+  "label": "尾款结清后才能交付源文件",
+  "description": "尾款结清后才能交付源文件",
+  "contextRef": "079a173e-b1b3-587c-a505-162c2242afe8",
+  "bindings": {
+    "payments": {
+      "ref": "841a22bc-b3ee-5da9-b32c-095652d5f3f3",
+      "cardinality": "many"
+    },
+    "bills": {
+      "ref": "9aa7dfbb-e1cc-4f0c-9d85-7e8f1da4f338",
+      "cardinality": "many"
+    }
+  },
+  "expression": "bills.exists(b, payments.exists(p, p.received_fen >= b.balance_due_fen))",
+  "resultType": "bool",
+  "trigger": {
+    "event": "before_emit",
+    "subjectRef": "8bb5ab6e-7e27-4c42-8ca2-772b50f9141d"
+  },
+  "counterexamples": [
+    {
+      "id": "without-balance",
+      "title": "已发出结算单但尾款尚未到账",
+      "storyId": "story.redesign-files",
+      "atStepId": "files-request",
+      "basedOn": ["story.redesign-balance#balance-request"]
+    }
+  ]
+}

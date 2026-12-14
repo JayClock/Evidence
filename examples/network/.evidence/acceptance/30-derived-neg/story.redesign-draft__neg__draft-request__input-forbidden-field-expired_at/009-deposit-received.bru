@@ -1,0 +1,46 @@
+meta {
+  name: story.redesign-deposit#deposit-received
+  type: http
+  seq: 9
+}
+
+post {
+  url: {{host}}
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  Authorization: Bearer {{auth_primary_0a8d798c42ac6ed1}}
+  x-evidence-asof: {{asOf_5}}
+}
+
+body:json {
+  {
+    "received_fen": 1000000
+  }
+}
+
+vars:post-response {
+  identity_46_9: res.body?.id
+}
+
+assert {
+  res.status: eq 201
+  res.body?.received_fen: eq 1000000
+}
+
+script:pre-request {
+  globalThis.followEvidenceLink("address_46_8", "address_46_8_1", "ev:confirm-deposit", null, {"depositRequestId":"capture_46_7_1"});
+}
+
+tests {
+  evidenceChecks.response(201, {"location":true,"singleton":false,"required":["self","curies","ev:contract","ev:request","ev:request-design-draft"],"forbidden":["ev:request-balance"],"curieHref":"https://evidence.local/rels/{rel}"});
+  evidenceChecks.value("$[\"confirmed_at\"]", () => res.body?.confirmed_at, () => "2026-12-03T11:00:00+08:00", false);
+}
+
+settings {
+  followRedirects: false
+  timeout: 5000
+}

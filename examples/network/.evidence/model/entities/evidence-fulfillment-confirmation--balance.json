@@ -1,0 +1,39 @@
+{
+  "type": "entity",
+  "id": "841a22bc-b3ee-5da9-b32c-095652d5f3f3",
+  "category": "evidence",
+  "kind": "fulfillment_confirmation",
+  "key": "confirmation.balance",
+  "name": "Balance Confirmation",
+  "label": "尾款到账凭证",
+  "contextRef": "079a173e-b1b3-587c-a505-162c2242afe8",
+  "responsibleRoleRef": "ba84f00c-06e7-5cb5-9f78-0fa25df35c1d",
+  "attributes": [
+    {
+      "name": "id",
+      "label": "凭证编号",
+      "meaning": "服务登记凭证时分配的唯一编号。",
+      "valueType": "id",
+      "required": true
+    },
+    {
+      "name": "confirmed_at",
+      "label": "尾款到账时间",
+      "meaning": "客户支付的尾款记入设计方收款账户的时刻。",
+      "valueType": "timestamp",
+      "required": true,
+      "timeRole": "occurrence",
+      "keyData": true
+    },
+    {
+      "name": "received_fen",
+      "label": "尾款实收额（分）",
+      "meaning": "收款记录中本笔尾款的实际到账金额，单位为人民币分。",
+      "valueType": "int",
+      "required": true,
+      "source": {
+        "kind": "fact"
+      }
+    }
+  ]
+}

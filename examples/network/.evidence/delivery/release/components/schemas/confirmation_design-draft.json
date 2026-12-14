@@ -1,0 +1,57 @@
+{
+  "additionalProperties": false,
+  "description": "读取资源详情",
+  "examples": [
+    {
+      "_links": {
+        "curies": [
+          {
+            "href": "https://evidence.local/rels/{rel}",
+            "name": "ev",
+            "templated": true
+          }
+        ],
+        "self": {
+          "href": "/design-draft-confirmations/{designDraftConfirmationId}",
+          "templated": true
+        },
+        "start": {
+          "href": "/"
+        }
+      },
+      "confirmed_at": "2026-12-10T15:00:00+08:00",
+      "id": "redesign-draft-delivered",
+      "version": "V1"
+    }
+  ],
+  "properties": {
+    "_links": {
+      "$ref": "./HALLinks.json"
+    },
+    "confirmed_at": {
+      "description": "设计方向客户发出供审阅的设计稿的时刻，交稿以发出或签收为准待确认。",
+      "format": "date-time",
+      "readOnly": true,
+      "title": "设计稿送审时间",
+      "type": "string"
+    },
+    "id": {
+      "description": "服务登记凭证时分配的唯一编号。",
+      "readOnly": true,
+      "title": "凭证编号",
+      "type": "string"
+    },
+    "version": {
+      "description": "设计方本次交给客户审阅的设计稿版本。",
+      "title": "送审版本",
+      "type": "string"
+    }
+  },
+  "required": [
+    "id",
+    "confirmed_at",
+    "version",
+    "_links"
+  ],
+  "type": "object"
+}

@@ -1,0 +1,47 @@
+meta {
+  name: story.redesign-review#first-revised
+  type: http
+  seq: 18
+}
+
+post {
+  url: {{host}}
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  Authorization: Bearer {{auth_primary_983cd7f549baad39}}
+  x-evidence-asof: {{asOf_9}}
+}
+
+body:json {
+  {
+    "version": "V2"
+  }
+}
+
+vars:post-response {
+  identity_8_18: res.body?.id
+  collection_8_18: req.getUrl()
+}
+
+assert {
+  res.status: eq 201
+  res.body?.version: eq "V2"
+}
+
+script:pre-request {
+  globalThis.followEvidenceLink("address_8_17", "address_8_17_1", "ev:confirm-major-revision", null, {"majorRevisionRequestId":"capture_8_16_1"});
+}
+
+tests {
+  evidenceChecks.response(201, {"location":true,"singleton":false,"required":["self","curies","ev:contract","ev:request","ev:request-final-approval"],"curieHref":"https://evidence.local/rels/{rel}"});
+  evidenceChecks.value("$[\"confirmed_at\"]", () => res.body?.confirmed_at, () => "2026-12-11T14:00:00+08:00", false);
+}
+
+settings {
+  followRedirects: false
+  timeout: 5000
+}

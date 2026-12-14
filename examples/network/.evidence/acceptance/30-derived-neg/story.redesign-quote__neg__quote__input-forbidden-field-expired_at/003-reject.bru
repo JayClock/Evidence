@@ -1,0 +1,43 @@
+meta {
+  name: story.redesign-quote__neg__quote__input-forbidden-field-expired_at#reject
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{host}}/redesign-briefs/{{capture_27_1_1}}/redesign-quotes
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  Authorization: Bearer {{auth_primary_0d825362d8d3838b}}
+  x-evidence-asof: {{asOf_2}}
+}
+
+body:json {
+  {
+    "expired_at": "forged-value",
+    "planned_delivery_at": "2026-12-11T18:00:00+08:00",
+    "quoted_fen": 2000000,
+    "valid_for": "56h"
+  }
+}
+
+assert {
+  res.status: eq 422
+  res.body?.code: eq "input.forbiddenField"
+  res.body?.errors?.[0]?.code: eq "input.forbiddenField"
+  res.body?.errors?.[0]?.pointer: eq "/expired_at"
+  res.body?.status: eq 422
+}
+
+tests {
+  evidenceChecks.response(422);
+}
+
+settings {
+  followRedirects: false
+  timeout: 5000
+}

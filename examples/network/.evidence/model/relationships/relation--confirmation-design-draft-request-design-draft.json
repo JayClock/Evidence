@@ -1,0 +1,16 @@
+{
+  "type": "relationship",
+  "id": "relation.confirmation.design-draft-request.design-draft",
+  "kind": "references",
+  "sourceRef": "5331453d-6bc6-57ab-8537-f954580e57a5",
+  "targetRef": "2e16441a-2643-43d6-b146-ddd658c2030c",
+  "label": "凭设计稿送审记录核对设计稿交付要求",
+  "sourceCardinality": {
+    "min": 0,
+    "max": "many"
+  },
+  "targetCardinality": {
+    "min": 1,
+    "max": 1
+  }
+}

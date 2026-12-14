@@ -1,0 +1,10 @@
+{
+  "type": "entity",
+  "id": "64259502-1923-5f4d-b939-b5fc489ccfc8",
+  "category": "role",
+  "kind": "party",
+  "key": "role.inquirer",
+  "name": "Inquirer",
+  "label": "询价客户",
+  "contextRef": "b3d4c2aa-aef2-5bcc-a975-9cb19611fc5d"
+}

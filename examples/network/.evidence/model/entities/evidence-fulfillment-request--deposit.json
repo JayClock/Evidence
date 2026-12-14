@@ -1,0 +1,58 @@
+{
+  "type": "entity",
+  "id": "015ffaec-53a5-4150-9122-ed4f2a1853ca",
+  "category": "evidence",
+  "kind": "fulfillment_request",
+  "key": "request.deposit",
+  "name": "Deposit Request",
+  "label": "定金付款通知",
+  "contextRef": "079a173e-b1b3-587c-a505-162c2242afe8",
+  "responsibleRoleRef": "54d3a865-eb0f-5b8b-9112-8266dffe9fa3",
+  "fulfillmentAction": "支付合同总价一半的定金",
+  "attributes": [
+    {
+      "name": "id",
+      "label": "凭证编号",
+      "meaning": "服务登记凭证时分配的唯一编号。",
+      "valueType": "id",
+      "required": true
+    },
+    {
+      "name": "started_at",
+      "label": "发起时间",
+      "meaning": "履约请求发起的业务时间。",
+      "valueType": "timestamp",
+      "required": true,
+      "timeRole": "start",
+      "keyData": true
+    },
+    {
+      "name": "expired_at",
+      "label": "履约截止时间",
+      "meaning": "客户应付清定金的最晚时刻，具体付款期限待约定。定金到账前设计方不开工。",
+      "valueType": "timestamp",
+      "required": true,
+      "timeRole": "deadline",
+      "keyData": true,
+      "derivedByRuleRef": "rule.deposit-deadline"
+    },
+    {
+      "name": "deposit_due_fen",
+      "label": "应付定金（分）",
+      "meaning": "按合同总价的50%要求客户支付的定金，按人民币分记录。",
+      "valueType": "int",
+      "required": true,
+      "derivedByRuleRef": "rule.deposit-due"
+    },
+    {
+      "name": "payment_window",
+      "label": "本次定金付款时限",
+      "meaning": "本次通知约定从发出到定金付款截止的时长，由双方给定，未设固定天数。",
+      "valueType": "string",
+      "required": true,
+      "source": {
+        "kind": "fact"
+      }
+    }
+  ]
+}

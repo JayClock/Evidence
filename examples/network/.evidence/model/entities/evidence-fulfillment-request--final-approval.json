@@ -1,0 +1,60 @@
+{
+  "type": "entity",
+  "id": "b5379e74-9f74-438c-8f1b-7956281b0b77",
+  "category": "evidence",
+  "kind": "fulfillment_request",
+  "key": "request.final-approval",
+  "name": "Final Approval Request",
+  "label": "定稿确认请求",
+  "contextRef": "079a173e-b1b3-587c-a505-162c2242afe8",
+  "responsibleRoleRef": "54d3a865-eb0f-5b8b-9112-8266dffe9fa3",
+  "fulfillmentAction": "核对送审版本并明确确认定稿",
+  "attributes": [
+    {
+      "name": "id",
+      "label": "凭证编号",
+      "meaning": "服务登记凭证时分配的唯一编号。",
+      "valueType": "id",
+      "required": true
+    },
+    {
+      "name": "started_at",
+      "label": "发起时间",
+      "meaning": "履约请求发起的业务时间。",
+      "valueType": "timestamp",
+      "required": true,
+      "timeRole": "start",
+      "keyData": true
+    },
+    {
+      "name": "expired_at",
+      "label": "履约截止时间",
+      "meaning": "设计方提请客户完成本次审阅的期望截止时刻，未约定逾期视为同意。",
+      "valueType": "timestamp",
+      "required": true,
+      "timeRole": "deadline",
+      "keyData": true,
+      "derivedByRuleRef": "rule.final-approval-deadline"
+    },
+    {
+      "name": "submitted_version",
+      "label": "提请定稿版本",
+      "meaning": "设计方提请客户确认的具体设计稿版本，可为原稿或修订稿。",
+      "valueType": "string",
+      "required": true,
+      "source": {
+        "kind": "fact"
+      }
+    },
+    {
+      "name": "review_window",
+      "label": "本次审阅时限",
+      "meaning": "本次提请客户审阅所给的时长，超时不推定客户确认。",
+      "valueType": "string",
+      "required": true,
+      "source": {
+        "kind": "fact"
+      }
+    }
+  ]
+}

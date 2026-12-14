@@ -1,0 +1,19 @@
+{
+  "type": "rule",
+  "id": "rule.major-revision-deadline",
+  "kind": "derivation",
+  "label": "免费大改要求的截止时间按本次约定的时长计算",
+  "description": "免费大改要求的截止时间按本次约定的时长计算",
+  "contextRef": "079a173e-b1b3-587c-a505-162c2242afe8",
+  "bindings": {
+    "self": {
+      "ref": "efe436a5-b650-43c5-8e3d-deb64f267a2c"
+    }
+  },
+  "expression": "self.started_at + duration(self.revision_window)",
+  "resultType": "timestamp",
+  "target": {
+    "entityRef": "efe436a5-b650-43c5-8e3d-deb64f267a2c",
+    "attribute": "expired_at"
+  }
+}

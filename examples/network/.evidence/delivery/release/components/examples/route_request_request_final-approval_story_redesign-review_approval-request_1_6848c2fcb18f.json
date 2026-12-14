@@ -1,0 +1,1 @@
+{"description":"设计方依据《修订稿送审记录》向委托客户发出《定稿确认请求》。这次送审的是 V3，请客户在 48 小时内明确答复。","summary":"story.redesign-review#approval-request","value":{"review_window":"48h","submitted_version":"V3"}}

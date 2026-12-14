@@ -1,0 +1,53 @@
+{
+  "type": "story",
+  "id": "story.redesign-balance",
+  "title": "定稿后结清尾款",
+  "kind": "primary",
+  "primaryContextRef": "079a173e-b1b3-587c-a505-162c2242afe8",
+  "prerequisites": [
+    {
+      "storyId": "story.redesign-review"
+    }
+  ],
+  "steps": [
+    {
+      "id": "balance-request",
+      "sequence": 1,
+      "actorRef": "54d3a865-eb0f-5b8b-9112-8266dffe9fa3",
+      "activity": "结算",
+      "workObjectRef": "9aa7dfbb-e1cc-4f0c-9d85-7e8f1da4f338",
+      "targetActorRef": "ba84f00c-06e7-5cb5-9f78-0fa25df35c1d",
+      "asOf": "2026-12-13T09:00:00+08:00",
+      "basedOn": ["story.redesign-review#approved"],
+      "values": {
+        "id": "redesign-balance-request",
+        "started_at": "2026-12-13T09:00:00+08:00",
+        "deduction_fen": 0,
+        "balance_due_fen": 1000000,
+        "payment_window": "48h",
+        "expired_at": "2026-12-15T01:00:00Z"
+      },
+      "narration": "设计方收到《客户定稿确认单》后核对《定金到账凭证》，合同总价 2 万元，已收定金 1 万元。本次首稿按期交付，延期扣减为零，设计方发出《尾款结算单》，请客户在 48 小时内支付余下的 1 万元。"
+    },
+    {
+      "id": "balance-received",
+      "sequence": 2,
+      "actorRef": "ba84f00c-06e7-5cb5-9f78-0fa25df35c1d",
+      "activity": "结清",
+      "workObjectRef": "841a22bc-b3ee-5da9-b32c-095652d5f3f3",
+      "targetActorRef": "54d3a865-eb0f-5b8b-9112-8266dffe9fa3",
+      "asOf": "2026-12-13T12:00:00+08:00",
+      "basedOn": ["balance-request"],
+      "values": {
+        "id": "redesign-balance-received",
+        "confirmed_at": "2026-12-13T12:00:00+08:00",
+        "received_fen": 1000000
+      },
+      "narration": "委托客户按《尾款结算单》付清余款。设计方核对《尾款到账凭证》，12 月 13 日 12 时实收 1 万元。"
+    }
+  ],
+  "deliveryRevisions": {
+    "balance-request": "sha256:9722537efa8ae9eb8bf8789026685a02b732e2047cb9e241ec7d4ccd468d159a",
+    "balance-received": "sha256:1402df66940d0d040ebda57efaed42ffe2184bc190cb3354339bc6977f421727"
+  }
+}

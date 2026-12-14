@@ -1,0 +1,168 @@
+{
+  "activatedByStories": [
+    "story.redesign-quote"
+  ],
+  "sliceKey": "proposeProposalRedesignQuote",
+  "tier": "smoke",
+  "dependsOn": [
+    "openRfpRedesignBrief",
+    "readRfpRedesignBrief"
+  ],
+  "dependsOnDomainSeeds": false,
+  "introducedIn": {
+    "flowId": "story.redesign-quote",
+    "flowFolder": "00-smoke/flow-001",
+    "stepSeq": 3,
+    "stepRef": "story.redesign-quote#quote",
+    "bruFile": "00-smoke/flow-001/003-quote.bru",
+    "expectedStatus": 201,
+    "asyncPoll": null
+  },
+  "refs": {
+    "post": {
+      "routeId": "route.propose.c5f536e7-7004-4800-a2c5-2f4702d2c921",
+      "operation": ".evidence/delivery/release/paths/redesign-briefs--briefId--redesign-quotes.json#/post",
+      "schemas": [
+        ".evidence/delivery/release/components/schemas/HALLink.json",
+        ".evidence/delivery/release/components/schemas/HALLinks.json",
+        ".evidence/delivery/release/components/schemas/ProblemDetails.json",
+        ".evidence/delivery/release/components/schemas/proposal_redesign-quote.json"
+      ]
+    },
+    "get": {
+      "routeId": "route.read.c5f536e7-7004-4800-a2c5-2f4702d2c921",
+      "operation": ".evidence/delivery/release/paths/redesign-quotes--redesignQuoteId.json#/get",
+      "schemas": [
+        ".evidence/delivery/release/components/schemas/HALLink.json",
+        ".evidence/delivery/release/components/schemas/HALLinks.json",
+        ".evidence/delivery/release/components/schemas/ProblemDetails.json",
+        ".evidence/delivery/release/components/schemas/proposal_redesign-quote.json"
+      ]
+    },
+    "rules": [
+      {
+        "id": "rule.redesign-quote-deadline",
+        "file": ".evidence/model/rules/rule--redesign-quote-deadline.json"
+      }
+    ],
+    "topology": {
+      "file": ".evidence/delivery/release/topology.json",
+      "asyncSeamIds": [
+        "seam.pre_contract.3fd031c4-b0aa-4b9f-836c-ec56275fafca"
+      ],
+      "variationPointIds": [
+        "vp.channel.b3d4c2aa-aef2-5bcc-a975-9cb19611fc5d.079a173e-b1b3-587c-a505-162c2242afe8"
+      ]
+    }
+  },
+  "runtime": {
+    "entityRef": "c5f536e7-7004-4800-a2c5-2f4702d2c921",
+    "contextRef": "b3d4c2aa-aef2-5bcc-a975-9cb19611fc5d",
+    "purpose": "propose",
+    "allowedRoles": [
+      "a97d9d1e-f83f-58a6-8f20-7914442bd097"
+    ],
+    "forbiddenFields": [
+      {
+        "name": "id",
+        "reason": "service-id"
+      },
+      {
+        "name": "started_at",
+        "reason": "service-time"
+      },
+      {
+        "name": "expired_at",
+        "reason": "derived"
+      }
+    ],
+    "breachBranch": null,
+    "concurrency": {
+      "shape": "collection"
+    },
+    "lineageRefs": [
+      "3fd031c4-b0aa-4b9f-836c-ec56275fafca"
+    ],
+    "causalPredecessors": [
+      "3fd031c4-b0aa-4b9f-836c-ec56275fafca"
+    ],
+    "capabilities": [],
+    "channelBasisRef": "3fd031c4-b0aa-4b9f-836c-ec56275fafca",
+    "readAllowedRoles": [
+      "64259502-1923-5f4d-b939-b5fc489ccfc8",
+      "a97d9d1e-f83f-58a6-8f20-7914442bd097"
+    ]
+  },
+  "navigation": {
+    "outgoingLinks": [
+      "self",
+      "curies",
+      "ev:rfp",
+      "ev:sign-website-redesign",
+      "ev:contracts"
+    ],
+    "targetSlices": [
+      "list-from-proposal.redesign-quoteAgreementWebsiteRedesign",
+      "readProposalRedesignQuote",
+      "readRfpRedesignBrief",
+      "sign-from-proposal.redesign-quoteAgreementWebsiteRedesign"
+    ]
+  },
+  "bruno": {
+    "cwd": ".evidence/acceptance",
+    "flowFolder": "00-smoke/flow-001",
+    "prefixFiles": [
+      "00-smoke/flow-001/001-brief.bru",
+      "00-smoke/flow-001/002-discover.bru",
+      "00-smoke/flow-001/003-quote.bru"
+    ],
+    "prefixCommand": "(cd .evidence/acceptance && npx @usebruno/cli run 00-smoke/flow-001/001-brief.bru 00-smoke/flow-001/002-discover.bru 00-smoke/flow-001/003-quote.bru --env test --bail)",
+    "inPlaceDerived": [
+      {
+        "id": "story.redesign-quote__neg__quote__auth-forbidden-role",
+        "folder": "30-derived-neg/story.redesign-quote__neg__quote__auth-forbidden-role",
+        "origin": "derived",
+        "rule": "auth.forbidden_role",
+        "key": "64259502-1923-5f4d-b939-b5fc489ccfc8",
+        "sourceFlowId": "story.redesign-quote",
+        "sourceStepRef": "story.redesign-quote#quote",
+        "stepCount": 3,
+        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/story.redesign-quote__neg__quote__auth-forbidden-role --env test --bail)"
+      },
+      {
+        "id": "story.redesign-quote__http__quote__route.propose.c5f536e7-7004-4800-a2c5-2f4702d2c921__auth-unauthenticated",
+        "folder": "30-derived-neg/story.redesign-quote__http__quote__route.propose.c5f536e7-7004-4800-a2c5-2f4702d2c921__auth-unauthenticated",
+        "origin": "derived",
+        "rule": "auth.unauthenticated",
+        "key": "route.propose.c5f536e7-7004-4800-a2c5-2f4702d2c921",
+        "sourceFlowId": "story.redesign-quote",
+        "sourceStepRef": "story.redesign-quote#quote",
+        "stepCount": 3,
+        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/story.redesign-quote__http__quote__route.propose.c5f536e7-7004-4800-a2c5-2f4702d2c921__auth-unauthenticated --env test --bail)"
+      },
+      {
+        "id": "story.redesign-quote__neg__quote__input-missing-required-planned_delivery_at",
+        "folder": "30-derived-neg/story.redesign-quote__neg__quote__input-missing-required-planned_delivery_at",
+        "origin": "derived",
+        "rule": "input.missing_required",
+        "key": "planned_delivery_at",
+        "sourceFlowId": "story.redesign-quote",
+        "sourceStepRef": "story.redesign-quote#quote",
+        "stepCount": 3,
+        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/story.redesign-quote__neg__quote__input-missing-required-planned_delivery_at --env test --bail)"
+      },
+      {
+        "id": "story.redesign-quote__neg__quote__input-forbidden-field-expired_at",
+        "folder": "30-derived-neg/story.redesign-quote__neg__quote__input-forbidden-field-expired_at",
+        "origin": "derived",
+        "rule": "input.forbidden_field",
+        "key": "expired_at",
+        "sourceFlowId": "story.redesign-quote",
+        "sourceStepRef": "story.redesign-quote#quote",
+        "stepCount": 3,
+        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/story.redesign-quote__neg__quote__input-forbidden-field-expired_at --env test --bail)"
+      }
+    ],
+    "otherDerived": []
+  }
+}

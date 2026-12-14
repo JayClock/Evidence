@@ -1,0 +1,39 @@
+meta {
+  name: story.redesign-deposit#sign#discover
+  type: http
+  seq: 4
+}
+
+get {
+  url: {{host}}
+  body: none
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  Authorization: Bearer {{auth_primary_8b6d1ec832f08be3}}
+  x-evidence-asof: {{asOf_3}}
+}
+
+vars:post-response {
+  address_14_4: req.getUrl()
+  address_14_4_1: res.body?._links?.["ev:sign-website-redesign"]
+}
+
+assert {
+  res.status: eq 200
+}
+
+script:pre-request {
+  globalThis.followEvidenceLink("address_14_3", "address_14_3_1", null);
+}
+
+tests {
+  evidenceChecks.response(200, {"cache":{"control":["private","no-cache"],"vary":["accept","authorization"],"etag":false},"required":["self","curies","ev:rfp","ev:sign-website-redesign"],"curieHref":"https://evidence.local/rels/{rel}"});
+}
+
+settings {
+  followRedirects: false
+  timeout: 5000
+}

@@ -1,0 +1,433 @@
+{
+  "get": {
+    "operationId": "listConfirmationDesignDraft",
+    "parameters": [
+      {
+        "in": "path",
+        "name": "designDraftRequestId",
+        "required": true,
+        "schema": {
+          "type": "string"
+        }
+      },
+      {
+        "in": "query",
+        "name": "offset",
+        "schema": {
+          "default": 0,
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      {
+        "in": "query",
+        "name": "limit",
+        "schema": {
+          "default": 20,
+          "maximum": 100,
+          "minimum": 1,
+          "type": "integer"
+        }
+      }
+    ],
+    "responses": {
+      "200": {
+        "content": {
+          "application/hal+json": {
+            "examples": {
+              "route_list_confirmation_design-draft_story_redesign-draft_draft-delivered_1": {
+                "$ref": "../components/examples/route_list_confirmation_design-draft_story_redesign-draft_draft-delivered_1_3d1065062c35.json"
+              }
+            },
+            "schema": {
+              "$ref": "../components/schemas/confirmation_design-draftCollection.json"
+            }
+          }
+        },
+        "description": "读取资源集合",
+        "headers": {
+          "Allow": {
+            "description": "资源支持的 HTTP 方法",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          "Cache-Control": {
+            "description": "当前业务表示的缓存策略。",
+            "required": true,
+            "schema": {
+              "const": "private, no-cache",
+              "type": "string"
+            }
+          },
+          "Vary": {
+            "description": "影响响应选择的请求头（字段名不区分大小写）。",
+            "required": true,
+            "schema": {
+              "example": "Accept, Authorization",
+              "type": "string"
+            }
+          }
+        }
+      },
+      "400": {
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "$ref": "../components/schemas/ProblemDetails.json"
+            }
+          }
+        },
+        "description": "分页参数无效",
+        "headers": {
+          "Allow": {
+            "description": "资源支持的 HTTP 方法",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "401": {
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "$ref": "../components/schemas/ProblemDetails.json"
+            }
+          }
+        },
+        "description": "缺少有效的认证凭据",
+        "headers": {
+          "Allow": {
+            "description": "资源支持的 HTTP 方法",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "403": {
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "$ref": "../components/schemas/ProblemDetails.json"
+            }
+          }
+        },
+        "description": "调用方业务角色无权执行此操作",
+        "headers": {
+          "Allow": {
+            "description": "资源支持的 HTTP 方法",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "404": {
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "$ref": "../components/schemas/ProblemDetails.json"
+            }
+          }
+        },
+        "description": "资源不存在",
+        "headers": {
+          "Allow": {
+            "description": "资源支持的 HTTP 方法",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "405": {
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "$ref": "../components/schemas/ProblemDetails.json"
+            }
+          }
+        },
+        "description": "该资源不支持此方法",
+        "headers": {
+          "Allow": {
+            "description": "资源支持的 HTTP 方法",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "406": {
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "$ref": "../components/schemas/ProblemDetails.json"
+            }
+          }
+        },
+        "description": "不支持请求的响应媒体类型",
+        "headers": {
+          "Allow": {
+            "description": "资源支持的 HTTP 方法",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    "security": [
+      {
+        "BearerAuth": []
+      }
+    ],
+    "summary": "读取资源集合",
+    "tags": [
+      "flow:queries"
+    ]
+  },
+  "post": {
+    "operationId": "confirmConfirmationDesignDraft",
+    "parameters": [
+      {
+        "in": "path",
+        "name": "designDraftRequestId",
+        "required": true,
+        "schema": {
+          "type": "string"
+        }
+      }
+    ],
+    "requestBody": {
+      "content": {
+        "application/json": {
+          "examples": {
+            "route_confirm_confirmation_design-draft_story_redesign-draft_draft-delivered_1": {
+              "$ref": "../components/examples/route_confirm_confirmation_design-draft_story_redesign-draft_draft-delivered_1_18f8169efb5f.json"
+            }
+          },
+          "schema": {
+            "additionalProperties": false,
+            "properties": {
+              "version": {
+                "description": "设计方本次交给客户审阅的设计稿版本。",
+                "title": "送审版本",
+                "type": "string"
+              }
+            },
+            "required": [
+              "version"
+            ],
+            "type": "object"
+          }
+        }
+      },
+      "required": true
+    },
+    "responses": {
+      "201": {
+        "content": {
+          "application/hal+json": {
+            "examples": {
+              "route_confirm_confirmation_design-draft_story_redesign-draft_draft-delivered_1": {
+                "$ref": "../components/examples/route_confirm_confirmation_design-draft_story_redesign-draft_draft-delivered_1_1cc4e7609135.json"
+              }
+            },
+            "schema": {
+              "$ref": "../components/schemas/confirmation_design-draft.json"
+            }
+          }
+        },
+        "description": "登记设计稿送审记录",
+        "headers": {
+          "Allow": {
+            "description": "资源支持的 HTTP 方法",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          "Location": {
+            "description": "新凭证地址",
+            "required": true,
+            "schema": {
+              "format": "uri-reference",
+              "type": "string"
+            }
+          }
+        }
+      },
+      "400": {
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "$ref": "../components/schemas/ProblemDetails.json"
+            }
+          }
+        },
+        "description": "请求语法或媒体类型无效",
+        "headers": {
+          "Allow": {
+            "description": "资源支持的 HTTP 方法",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "401": {
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "$ref": "../components/schemas/ProblemDetails.json"
+            }
+          }
+        },
+        "description": "缺少有效的认证凭据",
+        "headers": {
+          "Allow": {
+            "description": "资源支持的 HTTP 方法",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "403": {
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "$ref": "../components/schemas/ProblemDetails.json"
+            }
+          }
+        },
+        "description": "调用方业务角色无权执行此操作",
+        "headers": {
+          "Allow": {
+            "description": "资源支持的 HTTP 方法",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "404": {
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "$ref": "../components/schemas/ProblemDetails.json"
+            }
+          }
+        },
+        "description": "资源不存在",
+        "headers": {
+          "Allow": {
+            "description": "资源支持的 HTTP 方法",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "405": {
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "$ref": "../components/schemas/ProblemDetails.json"
+            }
+          }
+        },
+        "description": "该资源不支持此方法",
+        "headers": {
+          "Allow": {
+            "description": "资源支持的 HTTP 方法",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "406": {
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "$ref": "../components/schemas/ProblemDetails.json"
+            }
+          }
+        },
+        "description": "不支持请求的响应媒体类型",
+        "headers": {
+          "Allow": {
+            "description": "资源支持的 HTTP 方法",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "409": {
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "$ref": "../components/schemas/ProblemDetails.json"
+            }
+          }
+        },
+        "description": "业务窗口已关闭或资源状态冲突",
+        "headers": {
+          "Allow": {
+            "description": "资源支持的 HTTP 方法",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "422": {
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "$ref": "../components/schemas/ProblemDetails.json"
+            }
+          }
+        },
+        "description": "输入内容或业务角色不成立",
+        "headers": {
+          "Allow": {
+            "description": "资源支持的 HTTP 方法",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    "security": [
+      {
+        "BearerAuth": []
+      }
+    ],
+    "summary": "登记设计稿送审记录",
+    "tags": [
+      "flow:fulfillment"
+    ]
+  }
+}

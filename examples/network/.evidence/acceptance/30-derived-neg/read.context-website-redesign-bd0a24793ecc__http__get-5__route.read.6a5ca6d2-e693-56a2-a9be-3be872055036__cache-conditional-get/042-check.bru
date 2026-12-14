@@ -1,0 +1,31 @@
+meta {
+  name: read.context-website-redesign-bd0a24793ecc__http__get-5__route.read.6a5ca6d2-e693-56a2-a9be-3be872055036__cache-conditional-get#check
+  type: http
+  seq: 42
+}
+
+get {
+  url: {{host}}/source-file-confirmations/{{capture_98_35_1}}
+  body: none
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  If-None-Match: {{conditional_etag}}
+  Authorization: Bearer {{auth_primary_0a8d798c42ac6ed1}}
+  x-evidence-asof: {{asOf_17}}
+}
+
+assert {
+  res.status: eq 304
+}
+
+tests {
+  evidenceChecks.response(304, {"empty":true});
+}
+
+settings {
+  followRedirects: false
+  timeout: 5000
+}

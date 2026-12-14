@@ -1,0 +1,39 @@
+meta {
+  name: story.redesign-quote__neg__brief__auth-forbidden-role#reject
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{host}}/redesign-briefs
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  Authorization: Bearer {{auth_primary_0d825362d8d3838b}}
+  x-evidence-asof: {{asOf}}
+}
+
+body:json {
+  {
+    "reply_window": "33h",
+    "scope": "官网首页和产品页改版设计，交付可编辑源文件"
+  }
+}
+
+assert {
+  res.status: eq 403
+  res.body?.code: eq "role.forbidden"
+  res.body?.status: eq 403
+}
+
+tests {
+  evidenceChecks.response(403);
+}
+
+settings {
+  followRedirects: false
+  timeout: 5000
+}

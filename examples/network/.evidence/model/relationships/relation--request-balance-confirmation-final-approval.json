@@ -1,0 +1,8 @@
+{
+  "type": "relationship",
+  "id": "relation.request.balance-confirmation.final-approval",
+  "kind": "references",
+  "sourceRef": "9aa7dfbb-e1cc-4f0c-9d85-7e8f1da4f338",
+  "targetRef": "a1444efa-c567-5cf8-928a-0c8629491685",
+  "label": "凭确认的定稿结算"
+}

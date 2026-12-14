@@ -1,0 +1,981 @@
+{
+  "paths": {
+    "workspaceIndexFile": ".evidence/INDEX.md",
+    "acceptanceDir": ".evidence/acceptance",
+    "releaseDir": ".evidence/delivery/release",
+    "openapiEntryFile": ".evidence/delivery/release/openapi.json",
+    "openapiPathsDir": ".evidence/delivery/release/paths",
+    "openapiSchemasDir": ".evidence/delivery/release/components/schemas",
+    "topologyFile": ".evidence/delivery/release/topology.json",
+    "rulesDir": ".evidence/model/rules",
+    "manifestFile": ".evidence/acceptance/index/manifest.json",
+    "triageFile": ".evidence/acceptance/index/triage.json"
+  },
+  "activatedByStories": [
+    "read.context-redesign-quote-be83b84a7d0a",
+    "read.context-redesign-quote-c3ebd96ba7f1",
+    "read.context-website-redesign-298b5e3cb1cf",
+    "read.context-website-redesign-bd0a24793ecc",
+    "read.context-website-redesign-c3ebd96ba7f1",
+    "read.context-website-redesign-e8687f000606",
+    "read.context-website-redesign-f126108a8079",
+    "story.redesign-balance",
+    "story.redesign-deposit",
+    "story.redesign-draft",
+    "story.redesign-files",
+    "story.redesign-quote",
+    "story.redesign-review"
+  ],
+  "model": {
+    "id": "model-mxmv1uy9",
+    "name": "官网改版设计与源文件交付",
+    "digest": "sha256:2907ff2090cc1ef0eeef7c4c6f461d4e73fa43ec40b1696666891495238e0079",
+    "mediaType": "application/hal+json"
+  },
+  "env": {
+    "host": "http://localhost:8080",
+    "environment": "test"
+  },
+  "contexts": [
+    {
+      "id": "b3d4c2aa-aef2-5bcc-a975-9cb19611fc5d",
+      "kind": "channel",
+      "name": "改版询价与排期",
+      "routeCount": 8
+    },
+    {
+      "id": "079a173e-b1b3-587c-a505-162c2242afe8",
+      "kind": "fulfillment",
+      "name": "官网改版委托",
+      "routeCount": 37
+    }
+  ],
+  "tierCounts": {
+    "smoke": 1,
+    "happy": 13,
+    "rule_counterexample": 4,
+    "derived_negative": 80
+  },
+  "contract": {
+    "readOnlyPaths": [
+      ".evidence/"
+    ],
+    "avoidLoadingFullFiles": [
+      ".evidence/acceptance/evidence-acceptance.json"
+    ],
+    "requestContextHeaders": {
+      "scheme": "bearer",
+      "auth": [
+        "Authorization"
+      ],
+      "asOf": "x-evidence-asof"
+    },
+    "nativeOnlyChecks": [
+      "idempotency.replay",
+      "idempotency.conflict",
+      "concurrency.singleton_race"
+    ],
+    "credentials": "Set the auth_* secret variables locally in Bruno (never commit credentials). Use evidence test with EVIDENCE_ACCEPTANCE_AUTH_PROFILES for the full suite.",
+    "problemDetails": {
+      "mediaType": "application/problem+json",
+      "fields": [
+        "type",
+        "title",
+        "status",
+        "detail",
+        "instance",
+        "code"
+      ],
+      "fieldErrors": "errors[].pointer"
+    },
+    "pipelineOrder": [
+      {
+        "step": 1,
+        "check": "route_match",
+        "status": 404,
+        "code": "route.missing"
+      },
+      {
+        "step": 2,
+        "check": "role_auth",
+        "status": [
+          401,
+          403
+        ],
+        "code": "role.forbidden"
+      },
+      {
+        "step": 3,
+        "check": "forbidden_fields",
+        "status": 422,
+        "code": "input.forbiddenField"
+      },
+      {
+        "step": 4,
+        "check": "schema_validation",
+        "status": 422,
+        "code": "input.invalid"
+      },
+      {
+        "step": 5,
+        "check": "parent_and_state",
+        "status": [
+          404,
+          409
+        ],
+        "codes": [
+          "resource.missing",
+          "state.conflict"
+        ]
+      },
+      {
+        "step": 6,
+        "check": "rules_and_capabilities",
+        "status": [
+          409,
+          422,
+          502,
+          503
+        ],
+        "codes": [
+          "guard.rejected",
+          "invariant.violated",
+          "derivation.failed",
+          "capability.rejected",
+          "capability.contractViolation",
+          "capability.missingProvider"
+        ]
+      }
+    ],
+    "hypermedia": {
+      "mediaType": "application/hal+json",
+      "actionContainer": "_links",
+      "curie": {
+        "name": "ev",
+        "href": "https://evidence.local/rels/{rel}",
+        "templated": true
+      },
+      "invariants": [
+        "Use the declared media type for successful representations; always emit _links.self and _links.curies.",
+        "On 201/202, publish the concrete itemPath in Location; the decoded leaf of Location and _links.self.href must equal the generated body.id.",
+        "Emit modeled structural links and select available actions using resource state, caller role and asOf.",
+        "Emit available POST actions as _links[rel] with href and title. Set templated to true for URI templates.",
+        "On 202, Location addresses the request item; its GET exposes ev:result when the result becomes available."
+      ]
+    },
+    "backend": {
+      "immutability": "Append immutable business evidence. Record exceptions as new compensation or handoff facts, never edits to history.",
+      "instanceOwnership": "Bind the authenticated caller to the parties of the specific contract or inquiry. Verify parent-child ownership and keep causal parent instance IDs for navigation.",
+      "exactArithmetic": "Use exact integer or decimal arithmetic for monetary and quantity derivations.",
+      "monotonicClock": "Evaluate business windows and stamp facts in UTC using RequestContext.asOf. An occurrence cannot precede its causal predecessors.",
+      "atomicity": "Commit evidence and the resulting parent requestState together, enforcing any singleton slot atomically. Failed checks and capability calls leave no partial writes.",
+      "contextBoundaries": "Business flows only read domain resources. Domain stories use selected aggregate writes with the latest strong ETag in If-Match after root creation. Signing does not write back to the channel. Use topology.json to identify business seams without changing public addresses.",
+      "httpCaching": "Follow the GET operation’s OpenAPI headers. Never use public caching for role-scoped or state-dependent navigation; authorize before checking If-None-Match.",
+      "flowIsolation": "Reset or isolate the test ledger before each independent flow (including retries and derived flows), reloading its domain fixtures. Preserve state within a flow."
+    }
+  },
+  "domainResources": {
+    "contexts": [],
+    "routes": [],
+    "seeds": []
+  },
+  "slices": [
+    {
+      "activatedByStories": [
+        "story.redesign-balance"
+      ],
+      "sliceKey": "confirmConfirmationBalance",
+      "routeId": "route.confirm.841a22bc-b3ee-5da9-b32c-095652d5f3f3",
+      "method": "POST",
+      "path": "/balance-requests/{balanceRequestId}/balances",
+      "contextRef": "079a173e-b1b3-587c-a505-162c2242afe8",
+      "tier": "happy",
+      "dependsOn": [
+        "readRequestBalance",
+        "requestRequestBalance"
+      ],
+      "dependsOnDomainSeeds": false,
+      "digest": "sha256:ab3fde7df633ae16cae7d14ca2cb0be03abdf259f7f84f497c3ac9e170a9ba33",
+      "file": ".evidence/acceptance/index/slices/confirmConfirmationBalance.json"
+    },
+    {
+      "activatedByStories": [
+        "story.redesign-deposit"
+      ],
+      "sliceKey": "confirmConfirmationDeposit",
+      "routeId": "route.confirm.932ffdf1-f46d-5a8a-9664-c0aed7d5e4eb",
+      "method": "POST",
+      "path": "/deposit-requests/{depositRequestId}/deposits",
+      "contextRef": "079a173e-b1b3-587c-a505-162c2242afe8",
+      "tier": "happy",
+      "dependsOn": [
+        "readRequestDeposit",
+        "requestRequestDeposit"
+      ],
+      "dependsOnDomainSeeds": false,
+      "digest": "sha256:94b65319b61813c3495dc9de2482ba6cb5c25b3cc085e5e66e3538d7703bcc78",
+      "file": ".evidence/acceptance/index/slices/confirmConfirmationDeposit.json"
+    },
+    {
+      "activatedByStories": [
+        "story.redesign-draft"
+      ],
+      "sliceKey": "confirmConfirmationDesignDraft",
+      "routeId": "route.confirm.5331453d-6bc6-57ab-8537-f954580e57a5",
+      "method": "POST",
+      "path": "/design-draft-requests/{designDraftRequestId}/design-drafts",
+      "contextRef": "079a173e-b1b3-587c-a505-162c2242afe8",
+      "tier": "happy",
+      "dependsOn": [
+        "readRequestDesignDraft",
+        "requestRequestDesignDraft"
+      ],
+      "dependsOnDomainSeeds": false,
+      "digest": "sha256:f0db944fedac04af7f8c0d429922088f62c32a0d0514354c3b18380efed32090",
+      "file": ".evidence/acceptance/index/slices/confirmConfirmationDesignDraft.json"
+    },
+    {
+      "activatedByStories": [
+        "story.redesign-review"
+      ],
+      "sliceKey": "confirmConfirmationFinalApproval",
+      "routeId": "route.confirm.a1444efa-c567-5cf8-928a-0c8629491685",
+      "method": "POST",
+      "path": "/final-approval-requests/{finalApprovalRequestId}/final-approvals",
+      "contextRef": "079a173e-b1b3-587c-a505-162c2242afe8",
+      "tier": "happy",
+      "dependsOn": [
+        "readRequestFinalApproval",
+        "requestRequestFinalApproval"
+      ],
+      "dependsOnDomainSeeds": false,
+      "digest": "sha256:667f1ec93d4a6ee57c71a8d1f88c6ae9d449a91e59bace435a3f719366121d5c",
+      "file": ".evidence/acceptance/index/slices/confirmConfirmationFinalApproval.json"
+    },
+    {
+      "activatedByStories": [
+        "story.redesign-review"
+      ],
+      "sliceKey": "confirmConfirmationMajorRevision",
+      "routeId": "route.confirm.d20e54fb-d9e5-587b-ac1d-41e95bf97922",
+      "method": "POST",
+      "path": "/major-revision-requests/{majorRevisionRequestId}/major-revisions",
+      "contextRef": "079a173e-b1b3-587c-a505-162c2242afe8",
+      "tier": "happy",
+      "dependsOn": [
+        "readRequestMajorRevision",
+        "requestRequestMajorRevision"
+      ],
+      "dependsOnDomainSeeds": false,
+      "digest": "sha256:aabce1480e0f7fa6b76a3c7214fa730e789ec3003213ae831b10ef3e7897ed32",
+      "file": ".evidence/acceptance/index/slices/confirmConfirmationMajorRevision.json"
+    },
+    {
+      "activatedByStories": [
+        "story.redesign-files"
+      ],
+      "sliceKey": "confirmConfirmationSourceFile",
+      "routeId": "route.confirm.6a5ca6d2-e693-56a2-a9be-3be872055036",
+      "method": "POST",
+      "path": "/source-file-requests/{sourceFileRequestId}/source-files",
+      "contextRef": "079a173e-b1b3-587c-a505-162c2242afe8",
+      "tier": "happy",
+      "dependsOn": [
+        "readRequestSourceFile",
+        "requestRequestSourceFile"
+      ],
+      "dependsOnDomainSeeds": false,
+      "digest": "sha256:bd769609985e9962be41f080c31116928dd03ece372f2e7da66d355115682822",
+      "file": ".evidence/acceptance/index/slices/confirmConfirmationSourceFile.json"
+    },
+    {
+      "activatedByStories": [
+        "read.context-website-redesign-e8687f000606"
+      ],
+      "sliceKey": "ledgerRequestBalance",
+      "routeId": "route.ledger.9aa7dfbb-e1cc-4f0c-9d85-7e8f1da4f338",
+      "method": "GET",
+      "path": "/website-redesigns/{contractId}/balances",
+      "contextRef": "079a173e-b1b3-587c-a505-162c2242afe8",
+      "tier": "happy",
+      "dependsOn": [
+        "requestRequestBalance",
+        "sign-from-proposal.redesign-quoteAgreementWebsiteRedesign"
+      ],
+      "dependsOnDomainSeeds": false,
+      "digest": "sha256:8d34f2253ca715796f07a9f4637bbd9321168bd9c342081bce12ad4e837fa733",
+      "file": ".evidence/acceptance/index/slices/ledgerRequestBalance.json"
+    },
+    {
+      "activatedByStories": [
+        "read.context-website-redesign-c3ebd96ba7f1"
+      ],
+      "sliceKey": "ledgerRequestDeposit",
+      "routeId": "route.ledger.015ffaec-53a5-4150-9122-ed4f2a1853ca",
+      "method": "GET",
+      "path": "/website-redesigns/{contractId}/deposits",
+      "contextRef": "079a173e-b1b3-587c-a505-162c2242afe8",
+      "tier": "happy",
+      "dependsOn": [
+        "requestRequestDeposit",
+        "sign-from-proposal.redesign-quoteAgreementWebsiteRedesign"
+      ],
+      "dependsOnDomainSeeds": false,
+      "digest": "sha256:1cbb0cfe4b83388df74591b6a34e03ffb47a3da4f744981f98f445183c288c5a",
+      "file": ".evidence/acceptance/index/slices/ledgerRequestDeposit.json"
+    },
+    {
+      "activatedByStories": [
+        "read.context-website-redesign-298b5e3cb1cf"
+      ],
+      "sliceKey": "ledgerRequestDesignDraft",
+      "routeId": "route.ledger.2e16441a-2643-43d6-b146-ddd658c2030c",
+      "method": "GET",
+      "path": "/website-redesigns/{contractId}/design-drafts",
+      "contextRef": "079a173e-b1b3-587c-a505-162c2242afe8",
+      "tier": "happy",
+      "dependsOn": [
+        "requestRequestDesignDraft",
+        "sign-from-proposal.redesign-quoteAgreementWebsiteRedesign"
+      ],
+      "dependsOnDomainSeeds": false,
+      "digest": "sha256:dc7e5d33c394bc261cb68c0ebfee50fd1a66fa9b3315f008215416a8e0b3d00b",
+      "file": ".evidence/acceptance/index/slices/ledgerRequestDesignDraft.json"
+    },
+    {
+      "activatedByStories": [
+        "read.context-website-redesign-f126108a8079"
+      ],
+      "sliceKey": "ledgerRequestFinalApproval",
+      "routeId": "route.ledger.b5379e74-9f74-438c-8f1b-7956281b0b77",
+      "method": "GET",
+      "path": "/website-redesigns/{contractId}/final-approvals",
+      "contextRef": "079a173e-b1b3-587c-a505-162c2242afe8",
+      "tier": "happy",
+      "dependsOn": [
+        "requestRequestFinalApproval",
+        "sign-from-proposal.redesign-quoteAgreementWebsiteRedesign"
+      ],
+      "dependsOnDomainSeeds": false,
+      "digest": "sha256:265ea0e6005a1ab12b082bda1eca8fa8bbbd523876c563e1f5a297c1d6c2b820",
+      "file": ".evidence/acceptance/index/slices/ledgerRequestFinalApproval.json"
+    },
+    {
+      "activatedByStories": [
+        "read.context-website-redesign-f126108a8079"
+      ],
+      "sliceKey": "ledgerRequestMajorRevision",
+      "routeId": "route.ledger.efe436a5-b650-43c5-8e3d-deb64f267a2c",
+      "method": "GET",
+      "path": "/website-redesigns/{contractId}/major-revisions",
+      "contextRef": "079a173e-b1b3-587c-a505-162c2242afe8",
+      "tier": "happy",
+      "dependsOn": [
+        "requestRequestMajorRevision",
+        "sign-from-proposal.redesign-quoteAgreementWebsiteRedesign"
+      ],
+      "dependsOnDomainSeeds": false,
+      "digest": "sha256:4a0026b1d0a77b3f54cea731d3e1523cef7399de4a645a16799866dec6e26981",
+      "file": ".evidence/acceptance/index/slices/ledgerRequestMajorRevision.json"
+    },
+    {
+      "activatedByStories": [
+        "read.context-website-redesign-bd0a24793ecc"
+      ],
+      "sliceKey": "ledgerRequestSourceFile",
+      "routeId": "route.ledger.8bb5ab6e-7e27-4c42-8ca2-772b50f9141d",
+      "method": "GET",
+      "path": "/website-redesigns/{contractId}/source-files",
+      "contextRef": "079a173e-b1b3-587c-a505-162c2242afe8",
+      "tier": "happy",
+      "dependsOn": [
+        "sign-from-proposal.redesign-quoteAgreementWebsiteRedesign"
+      ],
+      "dependsOnDomainSeeds": false,
+      "digest": "sha256:f82a409d28cd1a8dbbf52f426a1eeaaa50c5efe4d2b4a8a078b923416196a78e",
+      "file": ".evidence/acceptance/index/slices/ledgerRequestSourceFile.json"
+    },
+    {
+      "activatedByStories": [
+        "read.context-redesign-quote-c3ebd96ba7f1"
+      ],
+      "sliceKey": "list-from-proposal.redesign-quoteAgreementWebsiteRedesign",
+      "routeId": "route.list-from-c5f536e7-7004-4800-a2c5-2f4702d2c921.d5e7b78b-39e4-4f5d-8e25-860ecfef67c0",
+      "method": "GET",
+      "path": "/redesign-quotes/{redesignQuoteId}/website-redesigns",
+      "contextRef": "b3d4c2aa-aef2-5bcc-a975-9cb19611fc5d",
+      "tier": "happy",
+      "dependsOn": [
+        "proposeProposalRedesignQuote",
+        "sign-from-proposal.redesign-quoteAgreementWebsiteRedesign"
+      ],
+      "dependsOnDomainSeeds": false,
+      "digest": "sha256:cc3f76977fb93543507754a82c1da8f1332c250560d2cb19ff4fb0406827cf50",
+      "file": ".evidence/acceptance/index/slices/list-from-proposal.redesign-quoteAgreementWebsiteRedesign.json"
+    },
+    {
+      "activatedByStories": [
+        "read.context-website-redesign-e8687f000606"
+      ],
+      "sliceKey": "listConfirmationBalance",
+      "routeId": "route.list.841a22bc-b3ee-5da9-b32c-095652d5f3f3",
+      "method": "GET",
+      "path": "/balance-requests/{balanceRequestId}/balances",
+      "contextRef": "079a173e-b1b3-587c-a505-162c2242afe8",
+      "tier": "happy",
+      "dependsOn": [
+        "confirmConfirmationBalance",
+        "requestRequestBalance"
+      ],
+      "dependsOnDomainSeeds": false,
+      "digest": "sha256:3ba9699a3f5583bd5c1ac427d8bff0acdf133dc0d66a726539821223af91e596",
+      "file": ".evidence/acceptance/index/slices/listConfirmationBalance.json"
+    },
+    {
+      "activatedByStories": [
+        "read.context-website-redesign-c3ebd96ba7f1"
+      ],
+      "sliceKey": "listConfirmationDeposit",
+      "routeId": "route.list.932ffdf1-f46d-5a8a-9664-c0aed7d5e4eb",
+      "method": "GET",
+      "path": "/deposit-requests/{depositRequestId}/deposits",
+      "contextRef": "079a173e-b1b3-587c-a505-162c2242afe8",
+      "tier": "happy",
+      "dependsOn": [
+        "confirmConfirmationDeposit",
+        "requestRequestDeposit"
+      ],
+      "dependsOnDomainSeeds": false,
+      "digest": "sha256:3c9b4376dc59b0a47cf1cde0d500d30944645940d4cfd9f3721758cc0dec8d90",
+      "file": ".evidence/acceptance/index/slices/listConfirmationDeposit.json"
+    },
+    {
+      "activatedByStories": [
+        "read.context-website-redesign-298b5e3cb1cf"
+      ],
+      "sliceKey": "listConfirmationDesignDraft",
+      "routeId": "route.list.5331453d-6bc6-57ab-8537-f954580e57a5",
+      "method": "GET",
+      "path": "/design-draft-requests/{designDraftRequestId}/design-drafts",
+      "contextRef": "079a173e-b1b3-587c-a505-162c2242afe8",
+      "tier": "happy",
+      "dependsOn": [
+        "confirmConfirmationDesignDraft",
+        "requestRequestDesignDraft"
+      ],
+      "dependsOnDomainSeeds": false,
+      "digest": "sha256:df73249e4cd9f0f3483144b1e7b69947a930ec5be8230d3102cf16691609105c",
+      "file": ".evidence/acceptance/index/slices/listConfirmationDesignDraft.json"
+    },
+    {
+      "activatedByStories": [
+        "read.context-website-redesign-f126108a8079"
+      ],
+      "sliceKey": "listConfirmationFinalApproval",
+      "routeId": "route.list.a1444efa-c567-5cf8-928a-0c8629491685",
+      "method": "GET",
+      "path": "/final-approval-requests/{finalApprovalRequestId}/final-approvals",
+      "contextRef": "079a173e-b1b3-587c-a505-162c2242afe8",
+      "tier": "happy",
+      "dependsOn": [
+        "confirmConfirmationFinalApproval",
+        "requestRequestFinalApproval"
+      ],
+      "dependsOnDomainSeeds": false,
+      "digest": "sha256:8f3d297bfe1d557e80744f675da76b3211e910b03d9cc96ec29b146ce2604660",
+      "file": ".evidence/acceptance/index/slices/listConfirmationFinalApproval.json"
+    },
+    {
+      "activatedByStories": [
+        "read.context-website-redesign-f126108a8079"
+      ],
+      "sliceKey": "listConfirmationMajorRevision",
+      "routeId": "route.list.d20e54fb-d9e5-587b-ac1d-41e95bf97922",
+      "method": "GET",
+      "path": "/major-revision-requests/{majorRevisionRequestId}/major-revisions",
+      "contextRef": "079a173e-b1b3-587c-a505-162c2242afe8",
+      "tier": "happy",
+      "dependsOn": [
+        "confirmConfirmationMajorRevision",
+        "requestRequestMajorRevision"
+      ],
+      "dependsOnDomainSeeds": false,
+      "digest": "sha256:72fbfe5e10977d89b4cfcc67362a20b977eedc5c40173a83186ea1bc0e0ba8f9",
+      "file": ".evidence/acceptance/index/slices/listConfirmationMajorRevision.json"
+    },
+    {
+      "activatedByStories": [
+        "read.context-website-redesign-bd0a24793ecc"
+      ],
+      "sliceKey": "listConfirmationSourceFile",
+      "routeId": "route.list.6a5ca6d2-e693-56a2-a9be-3be872055036",
+      "method": "GET",
+      "path": "/source-file-requests/{sourceFileRequestId}/source-files",
+      "contextRef": "079a173e-b1b3-587c-a505-162c2242afe8",
+      "tier": "happy",
+      "dependsOn": [
+        "requestRequestSourceFile"
+      ],
+      "dependsOnDomainSeeds": false,
+      "digest": "sha256:fb444d08acb029716e5f107a817f7322433b2144e3effb1a331cf04878daefef",
+      "file": ".evidence/acceptance/index/slices/listConfirmationSourceFile.json"
+    },
+    {
+      "activatedByStories": [
+        "read.context-redesign-quote-be83b84a7d0a"
+      ],
+      "sliceKey": "listProposalRedesignQuote",
+      "routeId": "route.list.c5f536e7-7004-4800-a2c5-2f4702d2c921",
+      "method": "GET",
+      "path": "/redesign-briefs/{briefId}/redesign-quotes",
+      "contextRef": "b3d4c2aa-aef2-5bcc-a975-9cb19611fc5d",
+      "tier": "happy",
+      "dependsOn": [
+        "openRfpRedesignBrief",
+        "proposeProposalRedesignQuote"
+      ],
+      "dependsOnDomainSeeds": false,
+      "digest": "sha256:85455799bb68e3db5b005cebc4a5b0d7e9337c397eaff06405d8ed73a823bed9",
+      "file": ".evidence/acceptance/index/slices/listProposalRedesignQuote.json"
+    },
+    {
+      "activatedByStories": [
+        "read.context-redesign-quote-be83b84a7d0a"
+      ],
+      "sliceKey": "listRfpRedesignBrief",
+      "routeId": "route.list.3fd031c4-b0aa-4b9f-836c-ec56275fafca",
+      "method": "GET",
+      "path": "/redesign-briefs",
+      "contextRef": "b3d4c2aa-aef2-5bcc-a975-9cb19611fc5d",
+      "tier": "happy",
+      "dependsOn": [
+        "openRfpRedesignBrief"
+      ],
+      "dependsOnDomainSeeds": false,
+      "digest": "sha256:66893b082180cc1c63e01b13a19971c1761a4c38ffccad7d1181d441dc4ea026",
+      "file": ".evidence/acceptance/index/slices/listRfpRedesignBrief.json"
+    },
+    {
+      "activatedByStories": [
+        "story.redesign-quote"
+      ],
+      "sliceKey": "openRfpRedesignBrief",
+      "routeId": "route.open.3fd031c4-b0aa-4b9f-836c-ec56275fafca",
+      "method": "POST",
+      "path": "/redesign-briefs",
+      "contextRef": "b3d4c2aa-aef2-5bcc-a975-9cb19611fc5d",
+      "tier": "smoke",
+      "dependsOn": [],
+      "dependsOnDomainSeeds": false,
+      "digest": "sha256:073f76e84bcfcce79c5ddbe824fb370da16eabf52653c00505247786141e4104",
+      "file": ".evidence/acceptance/index/slices/openRfpRedesignBrief.json"
+    },
+    {
+      "activatedByStories": [
+        "story.redesign-quote"
+      ],
+      "sliceKey": "proposeProposalRedesignQuote",
+      "routeId": "route.propose.c5f536e7-7004-4800-a2c5-2f4702d2c921",
+      "method": "POST",
+      "path": "/redesign-briefs/{briefId}/redesign-quotes",
+      "contextRef": "b3d4c2aa-aef2-5bcc-a975-9cb19611fc5d",
+      "tier": "smoke",
+      "dependsOn": [
+        "openRfpRedesignBrief",
+        "readRfpRedesignBrief"
+      ],
+      "dependsOnDomainSeeds": false,
+      "digest": "sha256:405ffeb9fe56ea7d3b0db72863ddf98f5d8add1b26d2e64d42fd503647c9548c",
+      "file": ".evidence/acceptance/index/slices/proposeProposalRedesignQuote.json"
+    },
+    {
+      "activatedByStories": [
+        "read.context-website-redesign-c3ebd96ba7f1"
+      ],
+      "sliceKey": "readAgreementWebsiteRedesign",
+      "routeId": "route.read.d5e7b78b-39e4-4f5d-8e25-860ecfef67c0",
+      "method": "GET",
+      "path": "/website-redesigns/{contractId}",
+      "contextRef": "079a173e-b1b3-587c-a505-162c2242afe8",
+      "tier": "happy",
+      "dependsOn": [
+        "sign-from-proposal.redesign-quoteAgreementWebsiteRedesign"
+      ],
+      "dependsOnDomainSeeds": false,
+      "digest": "sha256:6f6c0aa2075b40e50e315167f73107fdacfe09e3df4862e8f0fdaff55d72201f",
+      "file": ".evidence/acceptance/index/slices/readAgreementWebsiteRedesign.json"
+    },
+    {
+      "activatedByStories": [
+        "read.context-website-redesign-e8687f000606"
+      ],
+      "sliceKey": "readConfirmationBalance",
+      "routeId": "route.read.841a22bc-b3ee-5da9-b32c-095652d5f3f3",
+      "method": "GET",
+      "path": "/balance-confirmations/{balanceConfirmationId}",
+      "contextRef": "079a173e-b1b3-587c-a505-162c2242afe8",
+      "tier": "happy",
+      "dependsOn": [
+        "confirmConfirmationBalance"
+      ],
+      "dependsOnDomainSeeds": false,
+      "digest": "sha256:eb5d950023bb530d7c267aff183d501b54861b1fd8f89f22b6d3a7fd43cc68d9",
+      "file": ".evidence/acceptance/index/slices/readConfirmationBalance.json"
+    },
+    {
+      "activatedByStories": [
+        "read.context-website-redesign-c3ebd96ba7f1"
+      ],
+      "sliceKey": "readConfirmationDeposit",
+      "routeId": "route.read.932ffdf1-f46d-5a8a-9664-c0aed7d5e4eb",
+      "method": "GET",
+      "path": "/deposit-confirmations/{depositConfirmationId}",
+      "contextRef": "079a173e-b1b3-587c-a505-162c2242afe8",
+      "tier": "happy",
+      "dependsOn": [
+        "confirmConfirmationDeposit"
+      ],
+      "dependsOnDomainSeeds": false,
+      "digest": "sha256:0fb4650eca8811f4ee114cbe394eb01cb6db52f87dd857d5fe91daa8eacf42a9",
+      "file": ".evidence/acceptance/index/slices/readConfirmationDeposit.json"
+    },
+    {
+      "activatedByStories": [
+        "read.context-website-redesign-298b5e3cb1cf"
+      ],
+      "sliceKey": "readConfirmationDesignDraft",
+      "routeId": "route.read.5331453d-6bc6-57ab-8537-f954580e57a5",
+      "method": "GET",
+      "path": "/design-draft-confirmations/{designDraftConfirmationId}",
+      "contextRef": "079a173e-b1b3-587c-a505-162c2242afe8",
+      "tier": "happy",
+      "dependsOn": [
+        "confirmConfirmationDesignDraft"
+      ],
+      "dependsOnDomainSeeds": false,
+      "digest": "sha256:02a5f80f9cf3d523b57b9dbd33db935de0f87870fdc2f4185d57585cba8f9dcc",
+      "file": ".evidence/acceptance/index/slices/readConfirmationDesignDraft.json"
+    },
+    {
+      "activatedByStories": [
+        "read.context-website-redesign-f126108a8079"
+      ],
+      "sliceKey": "readConfirmationFinalApproval",
+      "routeId": "route.read.a1444efa-c567-5cf8-928a-0c8629491685",
+      "method": "GET",
+      "path": "/final-approval-confirmations/{finalApprovalConfirmationId}",
+      "contextRef": "079a173e-b1b3-587c-a505-162c2242afe8",
+      "tier": "happy",
+      "dependsOn": [
+        "confirmConfirmationFinalApproval"
+      ],
+      "dependsOnDomainSeeds": false,
+      "digest": "sha256:a1d38f7c910978c9f1d2d752356decf543cf9bbd32d0772f2e3aef9e71285f22",
+      "file": ".evidence/acceptance/index/slices/readConfirmationFinalApproval.json"
+    },
+    {
+      "activatedByStories": [
+        "read.context-website-redesign-f126108a8079"
+      ],
+      "sliceKey": "readConfirmationMajorRevision",
+      "routeId": "route.read.d20e54fb-d9e5-587b-ac1d-41e95bf97922",
+      "method": "GET",
+      "path": "/major-revision-confirmations/{majorRevisionConfirmationId}",
+      "contextRef": "079a173e-b1b3-587c-a505-162c2242afe8",
+      "tier": "happy",
+      "dependsOn": [
+        "confirmConfirmationMajorRevision"
+      ],
+      "dependsOnDomainSeeds": false,
+      "digest": "sha256:f882f12508cf49002d471e4a9bff88a43b2635cfbbe0905e0f08714046037576",
+      "file": ".evidence/acceptance/index/slices/readConfirmationMajorRevision.json"
+    },
+    {
+      "activatedByStories": [
+        "read.context-website-redesign-bd0a24793ecc"
+      ],
+      "sliceKey": "readConfirmationSourceFile",
+      "routeId": "route.read.6a5ca6d2-e693-56a2-a9be-3be872055036",
+      "method": "GET",
+      "path": "/source-file-confirmations/{sourceFileConfirmationId}",
+      "contextRef": "079a173e-b1b3-587c-a505-162c2242afe8",
+      "tier": "happy",
+      "dependsOn": [
+        "confirmConfirmationSourceFile"
+      ],
+      "dependsOnDomainSeeds": false,
+      "digest": "sha256:197beb5386feb59da19251e37e506e098a8474e21c5a8a29d739a7f6b7762c19",
+      "file": ".evidence/acceptance/index/slices/readConfirmationSourceFile.json"
+    },
+    {
+      "activatedByStories": [
+        "read.context-redesign-quote-be83b84a7d0a"
+      ],
+      "sliceKey": "readProposalRedesignQuote",
+      "routeId": "route.read.c5f536e7-7004-4800-a2c5-2f4702d2c921",
+      "method": "GET",
+      "path": "/redesign-quotes/{redesignQuoteId}",
+      "contextRef": "b3d4c2aa-aef2-5bcc-a975-9cb19611fc5d",
+      "tier": "happy",
+      "dependsOn": [
+        "proposeProposalRedesignQuote"
+      ],
+      "dependsOnDomainSeeds": false,
+      "digest": "sha256:45d82c03ea347306a8465c9a683aa02b9b5101878bbdc366af78aad13d1f0358",
+      "file": ".evidence/acceptance/index/slices/readProposalRedesignQuote.json"
+    },
+    {
+      "activatedByStories": [
+        "read.context-website-redesign-e8687f000606"
+      ],
+      "sliceKey": "readRequestBalance",
+      "routeId": "route.read.9aa7dfbb-e1cc-4f0c-9d85-7e8f1da4f338",
+      "method": "GET",
+      "path": "/balance-requests/{balanceRequestId}",
+      "contextRef": "079a173e-b1b3-587c-a505-162c2242afe8",
+      "tier": "happy",
+      "dependsOn": [
+        "requestRequestBalance"
+      ],
+      "dependsOnDomainSeeds": false,
+      "digest": "sha256:982b655f33dc88b8e013b7b723b68a11c44a05c463c2b5fb33dc37f7b8125d3c",
+      "file": ".evidence/acceptance/index/slices/readRequestBalance.json"
+    },
+    {
+      "activatedByStories": [
+        "read.context-website-redesign-c3ebd96ba7f1"
+      ],
+      "sliceKey": "readRequestDeposit",
+      "routeId": "route.read.015ffaec-53a5-4150-9122-ed4f2a1853ca",
+      "method": "GET",
+      "path": "/deposit-requests/{depositRequestId}",
+      "contextRef": "079a173e-b1b3-587c-a505-162c2242afe8",
+      "tier": "happy",
+      "dependsOn": [
+        "requestRequestDeposit"
+      ],
+      "dependsOnDomainSeeds": false,
+      "digest": "sha256:ffe2f2934835b6860f7a72a853b3c262ae74f01ebf7dea4a1d54403d4d448d9b",
+      "file": ".evidence/acceptance/index/slices/readRequestDeposit.json"
+    },
+    {
+      "activatedByStories": [
+        "read.context-website-redesign-298b5e3cb1cf"
+      ],
+      "sliceKey": "readRequestDesignDraft",
+      "routeId": "route.read.2e16441a-2643-43d6-b146-ddd658c2030c",
+      "method": "GET",
+      "path": "/design-draft-requests/{designDraftRequestId}",
+      "contextRef": "079a173e-b1b3-587c-a505-162c2242afe8",
+      "tier": "happy",
+      "dependsOn": [
+        "requestRequestDesignDraft"
+      ],
+      "dependsOnDomainSeeds": false,
+      "digest": "sha256:798be873549ad70323dbf8616a137ca11262aa38bdb535cd3831ad93b8647b28",
+      "file": ".evidence/acceptance/index/slices/readRequestDesignDraft.json"
+    },
+    {
+      "activatedByStories": [
+        "read.context-website-redesign-f126108a8079"
+      ],
+      "sliceKey": "readRequestFinalApproval",
+      "routeId": "route.read.b5379e74-9f74-438c-8f1b-7956281b0b77",
+      "method": "GET",
+      "path": "/final-approval-requests/{finalApprovalRequestId}",
+      "contextRef": "079a173e-b1b3-587c-a505-162c2242afe8",
+      "tier": "happy",
+      "dependsOn": [
+        "requestRequestFinalApproval"
+      ],
+      "dependsOnDomainSeeds": false,
+      "digest": "sha256:e5475e3ab25c088344d9307b4d4dc5d6978290dfac7fbaebd9275c0d275673ef",
+      "file": ".evidence/acceptance/index/slices/readRequestFinalApproval.json"
+    },
+    {
+      "activatedByStories": [
+        "read.context-website-redesign-f126108a8079"
+      ],
+      "sliceKey": "readRequestMajorRevision",
+      "routeId": "route.read.efe436a5-b650-43c5-8e3d-deb64f267a2c",
+      "method": "GET",
+      "path": "/major-revision-requests/{majorRevisionRequestId}",
+      "contextRef": "079a173e-b1b3-587c-a505-162c2242afe8",
+      "tier": "happy",
+      "dependsOn": [
+        "requestRequestMajorRevision"
+      ],
+      "dependsOnDomainSeeds": false,
+      "digest": "sha256:91b072577669930ac374cf1f221c29adc4f43891236fd9e28801090a55843b27",
+      "file": ".evidence/acceptance/index/slices/readRequestMajorRevision.json"
+    },
+    {
+      "activatedByStories": [
+        "read.context-website-redesign-bd0a24793ecc"
+      ],
+      "sliceKey": "readRequestSourceFile",
+      "routeId": "route.read.8bb5ab6e-7e27-4c42-8ca2-772b50f9141d",
+      "method": "GET",
+      "path": "/source-file-requests/{sourceFileRequestId}",
+      "contextRef": "079a173e-b1b3-587c-a505-162c2242afe8",
+      "tier": "happy",
+      "dependsOn": [
+        "requestRequestSourceFile"
+      ],
+      "dependsOnDomainSeeds": false,
+      "digest": "sha256:b2766dfcd813d7496b6c46462cfa566574ad5ccbc5a775358d12f4fba5f5b654",
+      "file": ".evidence/acceptance/index/slices/readRequestSourceFile.json"
+    },
+    {
+      "activatedByStories": [
+        "read.context-redesign-quote-be83b84a7d0a"
+      ],
+      "sliceKey": "readRfpRedesignBrief",
+      "routeId": "route.read.3fd031c4-b0aa-4b9f-836c-ec56275fafca",
+      "method": "GET",
+      "path": "/redesign-briefs/{briefId}",
+      "contextRef": "b3d4c2aa-aef2-5bcc-a975-9cb19611fc5d",
+      "tier": "smoke",
+      "dependsOn": [
+        "openRfpRedesignBrief"
+      ],
+      "dependsOnDomainSeeds": false,
+      "digest": "sha256:bbeb7c1d0bae34c67f79a89d94d83ebb81ba39f60d7e15c4f2cb338302f0de72",
+      "file": ".evidence/acceptance/index/slices/readRfpRedesignBrief.json"
+    },
+    {
+      "activatedByStories": [
+        "story.redesign-balance"
+      ],
+      "sliceKey": "requestRequestBalance",
+      "routeId": "route.request.9aa7dfbb-e1cc-4f0c-9d85-7e8f1da4f338",
+      "method": "POST",
+      "path": "/website-redesigns/{contractId}/balances",
+      "contextRef": "079a173e-b1b3-587c-a505-162c2242afe8",
+      "tier": "happy",
+      "dependsOn": [
+        "confirmConfirmationFinalApproval",
+        "readConfirmationFinalApproval"
+      ],
+      "dependsOnDomainSeeds": false,
+      "digest": "sha256:3ac649c0a284f2697f7313c1325fe9b8951505bb95605fc3f6c86702a270b7aa",
+      "file": ".evidence/acceptance/index/slices/requestRequestBalance.json"
+    },
+    {
+      "activatedByStories": [
+        "story.redesign-deposit"
+      ],
+      "sliceKey": "requestRequestDeposit",
+      "routeId": "route.request.015ffaec-53a5-4150-9122-ed4f2a1853ca",
+      "method": "POST",
+      "path": "/website-redesigns/{contractId}/deposits",
+      "contextRef": "079a173e-b1b3-587c-a505-162c2242afe8",
+      "tier": "happy",
+      "dependsOn": [
+        "readAgreementWebsiteRedesign",
+        "sign-from-proposal.redesign-quoteAgreementWebsiteRedesign"
+      ],
+      "dependsOnDomainSeeds": false,
+      "digest": "sha256:373faabffce16faa5fb1602658f967adaeffdba333a0b87b243cb8dd134ea5fb",
+      "file": ".evidence/acceptance/index/slices/requestRequestDeposit.json"
+    },
+    {
+      "activatedByStories": [
+        "story.redesign-draft"
+      ],
+      "sliceKey": "requestRequestDesignDraft",
+      "routeId": "route.request.2e16441a-2643-43d6-b146-ddd658c2030c",
+      "method": "POST",
+      "path": "/website-redesigns/{contractId}/design-drafts",
+      "contextRef": "079a173e-b1b3-587c-a505-162c2242afe8",
+      "tier": "happy",
+      "dependsOn": [
+        "confirmConfirmationDeposit"
+      ],
+      "dependsOnDomainSeeds": false,
+      "digest": "sha256:b60686aa0b114d06108d2de3e518d40bae1e5b44b4de1d21172a10388f6eb0d4",
+      "file": ".evidence/acceptance/index/slices/requestRequestDesignDraft.json"
+    },
+    {
+      "activatedByStories": [
+        "story.redesign-review"
+      ],
+      "sliceKey": "requestRequestFinalApproval",
+      "routeId": "route.request.b5379e74-9f74-438c-8f1b-7956281b0b77",
+      "method": "POST",
+      "path": "/website-redesigns/{contractId}/final-approvals",
+      "contextRef": "079a173e-b1b3-587c-a505-162c2242afe8",
+      "tier": "happy",
+      "dependsOn": [
+        "confirmConfirmationMajorRevision"
+      ],
+      "dependsOnDomainSeeds": false,
+      "digest": "sha256:68735a65ae2526d7eabdb401172c2b4fa283366f6af7f488ab4b8608bb041711",
+      "file": ".evidence/acceptance/index/slices/requestRequestFinalApproval.json"
+    },
+    {
+      "activatedByStories": [
+        "story.redesign-review"
+      ],
+      "sliceKey": "requestRequestMajorRevision",
+      "routeId": "route.request.efe436a5-b650-43c5-8e3d-deb64f267a2c",
+      "method": "POST",
+      "path": "/website-redesigns/{contractId}/major-revisions",
+      "contextRef": "079a173e-b1b3-587c-a505-162c2242afe8",
+      "tier": "happy",
+      "dependsOn": [
+        "confirmConfirmationDesignDraft",
+        "readConfirmationDesignDraft"
+      ],
+      "dependsOnDomainSeeds": false,
+      "digest": "sha256:2f8897cf2beb4ef7d3a86161cb4e0e46f81aab50f385819d99dfb5275e52a49d",
+      "file": ".evidence/acceptance/index/slices/requestRequestMajorRevision.json"
+    },
+    {
+      "activatedByStories": [
+        "story.redesign-files"
+      ],
+      "sliceKey": "requestRequestSourceFile",
+      "routeId": "route.request.8bb5ab6e-7e27-4c42-8ca2-772b50f9141d",
+      "method": "POST",
+      "path": "/website-redesigns/{contractId}/source-files",
+      "contextRef": "079a173e-b1b3-587c-a505-162c2242afe8",
+      "tier": "happy",
+      "dependsOn": [
+        "confirmConfirmationBalance"
+      ],
+      "dependsOnDomainSeeds": false,
+      "digest": "sha256:7555d061fbcb76687de655a77f77af5c174551faf3f6b31cd0a481f0eb4de21d",
+      "file": ".evidence/acceptance/index/slices/requestRequestSourceFile.json"
+    },
+    {
+      "activatedByStories": [
+        "story.redesign-deposit"
+      ],
+      "sliceKey": "sign-from-proposal.redesign-quoteAgreementWebsiteRedesign",
+      "routeId": "route.sign-from-c5f536e7-7004-4800-a2c5-2f4702d2c921.d5e7b78b-39e4-4f5d-8e25-860ecfef67c0",
+      "method": "POST",
+      "path": "/redesign-quotes/{redesignQuoteId}/website-redesigns",
+      "contextRef": "b3d4c2aa-aef2-5bcc-a975-9cb19611fc5d",
+      "tier": "happy",
+      "dependsOn": [
+        "proposeProposalRedesignQuote",
+        "readProposalRedesignQuote"
+      ],
+      "dependsOnDomainSeeds": false,
+      "digest": "sha256:4a14d6bd02c58e83a58288034c9e59abd0539bd01e86563a357a1c7d24538450",
+      "file": ".evidence/acceptance/index/slices/sign-from-proposal.redesign-quoteAgreementWebsiteRedesign.json"
+    }
+  ],
+  "gates": {
+    "smoke": "(cd .evidence/acceptance && npx @usebruno/cli run 00-smoke -r --env test --bail)",
+    "happy": "(cd .evidence/acceptance && npx @usebruno/cli run 10-happy-path -r --env test)",
+    "ruleCounterexamples": "(cd .evidence/acceptance && npx @usebruno/cli run 20-rule-counterexamples -r --env test)",
+    "full": "(cd .evidence/acceptance && npx @usebruno/cli run 00-smoke 10-happy-path 20-rule-counterexamples 30-derived-neg -r --env test)"
+  },
+  "flowIsolation": "Tier commands require per-flow ledger isolation. If isolation is manual, run one generated flow folder at a time with --env test and reset the ledger before the next folder. A null command means no flows in that gate.",
+  "unexercisedPostRoutes": [],
+  "limitations": [
+    "派生属性 proposal.redesign-quote.expired_at、rfp.redesign-brief.expired_at、request.balance.expired_at、request.balance.balance_due_fen、request.deposit.expired_at、request.deposit.deposit_due_fen、request.design-draft.expired_at、request.final-approval.expired_at、request.major-revision.expired_at、request.source-file.expired_at 需要服务端的规则运行时求值，本契约只声明其来源。"
+  ]
+}

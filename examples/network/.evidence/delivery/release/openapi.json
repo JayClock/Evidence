@@ -1,0 +1,535 @@
+{
+  "components": {
+    "examples": {
+      "route_confirm_confirmation_balance_story_redesign-balance_balance-received_1_45c2ce2f24ad": {
+        "$ref": "./components/examples/route_confirm_confirmation_balance_story_redesign-balance_balance-received_1_45c2ce2f24ad.json"
+      },
+      "route_confirm_confirmation_balance_story_redesign-balance_balance-received_1_4949dc751fcb": {
+        "$ref": "./components/examples/route_confirm_confirmation_balance_story_redesign-balance_balance-received_1_4949dc751fcb.json"
+      },
+      "route_confirm_confirmation_deposit_story_redesign-deposit_deposit-received_1_66fb98019ad9": {
+        "$ref": "./components/examples/route_confirm_confirmation_deposit_story_redesign-deposit_deposit-received_1_66fb98019ad9.json"
+      },
+      "route_confirm_confirmation_deposit_story_redesign-deposit_deposit-received_1_a67cd0355bc2": {
+        "$ref": "./components/examples/route_confirm_confirmation_deposit_story_redesign-deposit_deposit-received_1_a67cd0355bc2.json"
+      },
+      "route_confirm_confirmation_design-draft_story_redesign-draft_draft-delivered_1_18f8169efb5f": {
+        "$ref": "./components/examples/route_confirm_confirmation_design-draft_story_redesign-draft_draft-delivered_1_18f8169efb5f.json"
+      },
+      "route_confirm_confirmation_design-draft_story_redesign-draft_draft-delivered_1_1cc4e7609135": {
+        "$ref": "./components/examples/route_confirm_confirmation_design-draft_story_redesign-draft_draft-delivered_1_1cc4e7609135.json"
+      },
+      "route_confirm_confirmation_final-approval_story_redesign-review_approved_1_6781471dde7f": {
+        "$ref": "./components/examples/route_confirm_confirmation_final-approval_story_redesign-review_approved_1_6781471dde7f.json"
+      },
+      "route_confirm_confirmation_final-approval_story_redesign-review_approved_1_deb4ab055e71": {
+        "$ref": "./components/examples/route_confirm_confirmation_final-approval_story_redesign-review_approved_1_deb4ab055e71.json"
+      },
+      "route_confirm_confirmation_major-revision_story_redesign-review_first-revised_1_3a508b939673": {
+        "$ref": "./components/examples/route_confirm_confirmation_major-revision_story_redesign-review_first-revised_1_3a508b939673.json"
+      },
+      "route_confirm_confirmation_major-revision_story_redesign-review_first-revised_1_f20bd02e9951": {
+        "$ref": "./components/examples/route_confirm_confirmation_major-revision_story_redesign-review_first-revised_1_f20bd02e9951.json"
+      },
+      "route_confirm_confirmation_major-revision_story_redesign-review_second-revised_2_b4d95db1ec8e": {
+        "$ref": "./components/examples/route_confirm_confirmation_major-revision_story_redesign-review_second-revised_2_b4d95db1ec8e.json"
+      },
+      "route_confirm_confirmation_major-revision_story_redesign-review_second-revised_2_c7984d89df9a": {
+        "$ref": "./components/examples/route_confirm_confirmation_major-revision_story_redesign-review_second-revised_2_c7984d89df9a.json"
+      },
+      "route_confirm_confirmation_source-file_story_redesign-files_files-delivered_1_740ac972bea6": {
+        "$ref": "./components/examples/route_confirm_confirmation_source-file_story_redesign-files_files-delivered_1_740ac972bea6.json"
+      },
+      "route_confirm_confirmation_source-file_story_redesign-files_files-delivered_1_c3142922c003": {
+        "$ref": "./components/examples/route_confirm_confirmation_source-file_story_redesign-files_files-delivered_1_c3142922c003.json"
+      },
+      "route_ledger_request_balance_story_redesign-balance_balance-request_1_5c51d3cd2aca": {
+        "$ref": "./components/examples/route_ledger_request_balance_story_redesign-balance_balance-request_1_5c51d3cd2aca.json"
+      },
+      "route_ledger_request_deposit_story_redesign-deposit_deposit-request_1_9b70b776d42a": {
+        "$ref": "./components/examples/route_ledger_request_deposit_story_redesign-deposit_deposit-request_1_9b70b776d42a.json"
+      },
+      "route_ledger_request_design-draft_story_redesign-draft_draft-request_1_8d86cf79bc86": {
+        "$ref": "./components/examples/route_ledger_request_design-draft_story_redesign-draft_draft-request_1_8d86cf79bc86.json"
+      },
+      "route_ledger_request_final-approval_story_redesign-review_approval-request_1_2e201ae903ed": {
+        "$ref": "./components/examples/route_ledger_request_final-approval_story_redesign-review_approval-request_1_2e201ae903ed.json"
+      },
+      "route_ledger_request_major-revision_story_redesign-review_first-revision_1_ef259b9934a4": {
+        "$ref": "./components/examples/route_ledger_request_major-revision_story_redesign-review_first-revision_1_ef259b9934a4.json"
+      },
+      "route_ledger_request_major-revision_story_redesign-review_second-revision_2_ed20dcf38567": {
+        "$ref": "./components/examples/route_ledger_request_major-revision_story_redesign-review_second-revision_2_ed20dcf38567.json"
+      },
+      "route_ledger_request_source-file_story_redesign-files_files-request_1_189d18caf262": {
+        "$ref": "./components/examples/route_ledger_request_source-file_story_redesign-files_files-request_1_189d18caf262.json"
+      },
+      "route_list-from-proposal_redesign-quote_agreement_website-redesign_story_redesign-deposit_sign_1_44683791caef": {
+        "$ref": "./components/examples/route_list-from-proposal_redesign-quote_agreement_website-redesign_story_redesign-deposit_sign_1_44683791caef.json"
+      },
+      "route_list_confirmation_balance_story_redesign-balance_balance-received_1_959bcc218978": {
+        "$ref": "./components/examples/route_list_confirmation_balance_story_redesign-balance_balance-received_1_959bcc218978.json"
+      },
+      "route_list_confirmation_deposit_story_redesign-deposit_deposit-received_1_8e8483d9e46a": {
+        "$ref": "./components/examples/route_list_confirmation_deposit_story_redesign-deposit_deposit-received_1_8e8483d9e46a.json"
+      },
+      "route_list_confirmation_design-draft_story_redesign-draft_draft-delivered_1_3d1065062c35": {
+        "$ref": "./components/examples/route_list_confirmation_design-draft_story_redesign-draft_draft-delivered_1_3d1065062c35.json"
+      },
+      "route_list_confirmation_final-approval_story_redesign-review_approved_1_fa9b1cbf11d9": {
+        "$ref": "./components/examples/route_list_confirmation_final-approval_story_redesign-review_approved_1_fa9b1cbf11d9.json"
+      },
+      "route_list_confirmation_major-revision_story_redesign-review_first-revised_1_474652834b66": {
+        "$ref": "./components/examples/route_list_confirmation_major-revision_story_redesign-review_first-revised_1_474652834b66.json"
+      },
+      "route_list_confirmation_major-revision_story_redesign-review_second-revised_2_6e9f2e02812b": {
+        "$ref": "./components/examples/route_list_confirmation_major-revision_story_redesign-review_second-revised_2_6e9f2e02812b.json"
+      },
+      "route_list_confirmation_source-file_story_redesign-files_files-delivered_1_7ac12a368492": {
+        "$ref": "./components/examples/route_list_confirmation_source-file_story_redesign-files_files-delivered_1_7ac12a368492.json"
+      },
+      "route_list_proposal_redesign-quote_story_redesign-quote_quote_1_9d68c233cd50": {
+        "$ref": "./components/examples/route_list_proposal_redesign-quote_story_redesign-quote_quote_1_9d68c233cd50.json"
+      },
+      "route_list_rfp_redesign-brief_story_redesign-quote_brief_1_1d99090cc0ba": {
+        "$ref": "./components/examples/route_list_rfp_redesign-brief_story_redesign-quote_brief_1_1d99090cc0ba.json"
+      },
+      "route_open_rfp_redesign-brief_story_redesign-quote_brief_1_4439f992c794": {
+        "$ref": "./components/examples/route_open_rfp_redesign-brief_story_redesign-quote_brief_1_4439f992c794.json"
+      },
+      "route_open_rfp_redesign-brief_story_redesign-quote_brief_1_c2232abc5be5": {
+        "$ref": "./components/examples/route_open_rfp_redesign-brief_story_redesign-quote_brief_1_c2232abc5be5.json"
+      },
+      "route_propose_proposal_redesign-quote_story_redesign-quote_quote_1_3535394117f9": {
+        "$ref": "./components/examples/route_propose_proposal_redesign-quote_story_redesign-quote_quote_1_3535394117f9.json"
+      },
+      "route_propose_proposal_redesign-quote_story_redesign-quote_quote_1_bb159d5f9296": {
+        "$ref": "./components/examples/route_propose_proposal_redesign-quote_story_redesign-quote_quote_1_bb159d5f9296.json"
+      },
+      "route_read_agreement_website-redesign_story_redesign-deposit_sign_1": {
+        "$ref": "./components/examples/route_read_agreement_website-redesign_story_redesign-deposit_sign_1.json"
+      },
+      "route_read_agreement_website-redesign_story_redesign-deposit_sign_1_9a7e0841198e": {
+        "$ref": "./components/examples/route_read_agreement_website-redesign_story_redesign-deposit_sign_1_9a7e0841198e.json"
+      },
+      "route_read_confirmation_balance_story_redesign-balance_balance-received_1": {
+        "$ref": "./components/examples/route_read_confirmation_balance_story_redesign-balance_balance-received_1.json"
+      },
+      "route_read_confirmation_balance_story_redesign-balance_balance-received_1_3a12b6c581ef": {
+        "$ref": "./components/examples/route_read_confirmation_balance_story_redesign-balance_balance-received_1_3a12b6c581ef.json"
+      },
+      "route_read_confirmation_deposit_story_redesign-deposit_deposit-received_1": {
+        "$ref": "./components/examples/route_read_confirmation_deposit_story_redesign-deposit_deposit-received_1.json"
+      },
+      "route_read_confirmation_deposit_story_redesign-deposit_deposit-received_1_69f2ab90fcbb": {
+        "$ref": "./components/examples/route_read_confirmation_deposit_story_redesign-deposit_deposit-received_1_69f2ab90fcbb.json"
+      },
+      "route_read_confirmation_design-draft_story_redesign-draft_draft-delivered_1": {
+        "$ref": "./components/examples/route_read_confirmation_design-draft_story_redesign-draft_draft-delivered_1.json"
+      },
+      "route_read_confirmation_design-draft_story_redesign-draft_draft-delivered_1_37c86ed37047": {
+        "$ref": "./components/examples/route_read_confirmation_design-draft_story_redesign-draft_draft-delivered_1_37c86ed37047.json"
+      },
+      "route_read_confirmation_final-approval_story_redesign-review_approved_1": {
+        "$ref": "./components/examples/route_read_confirmation_final-approval_story_redesign-review_approved_1.json"
+      },
+      "route_read_confirmation_final-approval_story_redesign-review_approved_1_178a656c40a9": {
+        "$ref": "./components/examples/route_read_confirmation_final-approval_story_redesign-review_approved_1_178a656c40a9.json"
+      },
+      "route_read_confirmation_major-revision_story_redesign-review_first-revised_1": {
+        "$ref": "./components/examples/route_read_confirmation_major-revision_story_redesign-review_first-revised_1.json"
+      },
+      "route_read_confirmation_major-revision_story_redesign-review_first-revised_1_8465894be8dd": {
+        "$ref": "./components/examples/route_read_confirmation_major-revision_story_redesign-review_first-revised_1_8465894be8dd.json"
+      },
+      "route_read_confirmation_major-revision_story_redesign-review_second-revised_2": {
+        "$ref": "./components/examples/route_read_confirmation_major-revision_story_redesign-review_second-revised_2.json"
+      },
+      "route_read_confirmation_major-revision_story_redesign-review_second-revised_2_56c5d85678f6": {
+        "$ref": "./components/examples/route_read_confirmation_major-revision_story_redesign-review_second-revised_2_56c5d85678f6.json"
+      },
+      "route_read_confirmation_source-file_story_redesign-files_files-delivered_1": {
+        "$ref": "./components/examples/route_read_confirmation_source-file_story_redesign-files_files-delivered_1.json"
+      },
+      "route_read_confirmation_source-file_story_redesign-files_files-delivered_1_7b33be438470": {
+        "$ref": "./components/examples/route_read_confirmation_source-file_story_redesign-files_files-delivered_1_7b33be438470.json"
+      },
+      "route_read_proposal_redesign-quote_story_redesign-quote_quote_1": {
+        "$ref": "./components/examples/route_read_proposal_redesign-quote_story_redesign-quote_quote_1.json"
+      },
+      "route_read_proposal_redesign-quote_story_redesign-quote_quote_1_1d638b5001d8": {
+        "$ref": "./components/examples/route_read_proposal_redesign-quote_story_redesign-quote_quote_1_1d638b5001d8.json"
+      },
+      "route_read_request_balance_story_redesign-balance_balance-request_1": {
+        "$ref": "./components/examples/route_read_request_balance_story_redesign-balance_balance-request_1.json"
+      },
+      "route_read_request_balance_story_redesign-balance_balance-request_1_c0f96de66b26": {
+        "$ref": "./components/examples/route_read_request_balance_story_redesign-balance_balance-request_1_c0f96de66b26.json"
+      },
+      "route_read_request_deposit_story_redesign-deposit_deposit-request_1": {
+        "$ref": "./components/examples/route_read_request_deposit_story_redesign-deposit_deposit-request_1.json"
+      },
+      "route_read_request_deposit_story_redesign-deposit_deposit-request_1_2e040c0afce1": {
+        "$ref": "./components/examples/route_read_request_deposit_story_redesign-deposit_deposit-request_1_2e040c0afce1.json"
+      },
+      "route_read_request_design-draft_story_redesign-draft_draft-request_1": {
+        "$ref": "./components/examples/route_read_request_design-draft_story_redesign-draft_draft-request_1.json"
+      },
+      "route_read_request_design-draft_story_redesign-draft_draft-request_1_4872d50bceff": {
+        "$ref": "./components/examples/route_read_request_design-draft_story_redesign-draft_draft-request_1_4872d50bceff.json"
+      },
+      "route_read_request_final-approval_story_redesign-review_approval-request_1": {
+        "$ref": "./components/examples/route_read_request_final-approval_story_redesign-review_approval-request_1.json"
+      },
+      "route_read_request_final-approval_story_redesign-review_approval-request_1_c9be472e797e": {
+        "$ref": "./components/examples/route_read_request_final-approval_story_redesign-review_approval-request_1_c9be472e797e.json"
+      },
+      "route_read_request_major-revision_story_redesign-review_first-revision_1": {
+        "$ref": "./components/examples/route_read_request_major-revision_story_redesign-review_first-revision_1.json"
+      },
+      "route_read_request_major-revision_story_redesign-review_first-revision_1_fbf9b6cae7a8": {
+        "$ref": "./components/examples/route_read_request_major-revision_story_redesign-review_first-revision_1_fbf9b6cae7a8.json"
+      },
+      "route_read_request_major-revision_story_redesign-review_second-revision_2": {
+        "$ref": "./components/examples/route_read_request_major-revision_story_redesign-review_second-revision_2.json"
+      },
+      "route_read_request_major-revision_story_redesign-review_second-revision_2_df04c34ea4b4": {
+        "$ref": "./components/examples/route_read_request_major-revision_story_redesign-review_second-revision_2_df04c34ea4b4.json"
+      },
+      "route_read_request_source-file_story_redesign-files_files-request_1": {
+        "$ref": "./components/examples/route_read_request_source-file_story_redesign-files_files-request_1.json"
+      },
+      "route_read_request_source-file_story_redesign-files_files-request_1_7940feee6fde": {
+        "$ref": "./components/examples/route_read_request_source-file_story_redesign-files_files-request_1_7940feee6fde.json"
+      },
+      "route_read_rfp_redesign-brief_story_redesign-quote_brief_1": {
+        "$ref": "./components/examples/route_read_rfp_redesign-brief_story_redesign-quote_brief_1.json"
+      },
+      "route_read_rfp_redesign-brief_story_redesign-quote_brief_1_7a896a099105": {
+        "$ref": "./components/examples/route_read_rfp_redesign-brief_story_redesign-quote_brief_1_7a896a099105.json"
+      },
+      "route_request_request_balance_story_redesign-balance_balance-request_1_a1b01f87f65d": {
+        "$ref": "./components/examples/route_request_request_balance_story_redesign-balance_balance-request_1_a1b01f87f65d.json"
+      },
+      "route_request_request_balance_story_redesign-balance_balance-request_1_b41d9fc57087": {
+        "$ref": "./components/examples/route_request_request_balance_story_redesign-balance_balance-request_1_b41d9fc57087.json"
+      },
+      "route_request_request_deposit_story_redesign-deposit_deposit-request_1_8cd29eef7a44": {
+        "$ref": "./components/examples/route_request_request_deposit_story_redesign-deposit_deposit-request_1_8cd29eef7a44.json"
+      },
+      "route_request_request_deposit_story_redesign-deposit_deposit-request_1_a3b74c6f4e9e": {
+        "$ref": "./components/examples/route_request_request_deposit_story_redesign-deposit_deposit-request_1_a3b74c6f4e9e.json"
+      },
+      "route_request_request_design-draft_story_redesign-draft_draft-request_1_a3bbaf6f40b1": {
+        "$ref": "./components/examples/route_request_request_design-draft_story_redesign-draft_draft-request_1_a3bbaf6f40b1.json"
+      },
+      "route_request_request_design-draft_story_redesign-draft_draft-request_1_c0bdd5cd50fe": {
+        "$ref": "./components/examples/route_request_request_design-draft_story_redesign-draft_draft-request_1_c0bdd5cd50fe.json"
+      },
+      "route_request_request_final-approval_story_redesign-review_approval-request_1_3e0b28d58573": {
+        "$ref": "./components/examples/route_request_request_final-approval_story_redesign-review_approval-request_1_3e0b28d58573.json"
+      },
+      "route_request_request_final-approval_story_redesign-review_approval-request_1_6848c2fcb18f": {
+        "$ref": "./components/examples/route_request_request_final-approval_story_redesign-review_approval-request_1_6848c2fcb18f.json"
+      },
+      "route_request_request_major-revision_story_redesign-review_first-revision_1_dff9347360ee": {
+        "$ref": "./components/examples/route_request_request_major-revision_story_redesign-review_first-revision_1_dff9347360ee.json"
+      },
+      "route_request_request_major-revision_story_redesign-review_first-revision_1_eff7c263f398": {
+        "$ref": "./components/examples/route_request_request_major-revision_story_redesign-review_first-revision_1_eff7c263f398.json"
+      },
+      "route_request_request_major-revision_story_redesign-review_second-revision_2_f1e1abe7d338": {
+        "$ref": "./components/examples/route_request_request_major-revision_story_redesign-review_second-revision_2_f1e1abe7d338.json"
+      },
+      "route_request_request_major-revision_story_redesign-review_second-revision_2_f9656669e4b0": {
+        "$ref": "./components/examples/route_request_request_major-revision_story_redesign-review_second-revision_2_f9656669e4b0.json"
+      },
+      "route_request_request_source-file_story_redesign-files_files-request_1_1cfecf81a3a3": {
+        "$ref": "./components/examples/route_request_request_source-file_story_redesign-files_files-request_1_1cfecf81a3a3.json"
+      },
+      "route_request_request_source-file_story_redesign-files_files-request_1_9546b0524eb3": {
+        "$ref": "./components/examples/route_request_request_source-file_story_redesign-files_files-request_1_9546b0524eb3.json"
+      },
+      "route_sign-from-proposal_redesign-quote_agreement_website-redesign_story_redesign-deposit_sign_1_96273dd52c1b": {
+        "$ref": "./components/examples/route_sign-from-proposal_redesign-quote_agreement_website-redesign_story_redesign-deposit_sign_1_96273dd52c1b.json"
+      },
+      "route_sign-from-proposal_redesign-quote_agreement_website-redesign_story_redesign-deposit_sign_1_de7b2f284db2": {
+        "$ref": "./components/examples/route_sign-from-proposal_redesign-quote_agreement_website-redesign_story_redesign-deposit_sign_1_de7b2f284db2.json"
+      }
+    },
+    "schemas": {
+      "ApiRoot": {
+        "$ref": "./components/schemas/ApiRoot.json"
+      },
+      "HALLink": {
+        "$ref": "./components/schemas/HALLink.json"
+      },
+      "HALLinks": {
+        "$ref": "./components/schemas/HALLinks.json"
+      },
+      "ProblemDetails": {
+        "$ref": "./components/schemas/ProblemDetails.json"
+      },
+      "agreement_website-redesign": {
+        "$ref": "./components/schemas/agreement_website-redesign.json"
+      },
+      "agreement_website-redesignCollection": {
+        "$ref": "./components/schemas/agreement_website-redesignCollection.json"
+      },
+      "agreement_website-redesignSummary": {
+        "$ref": "./components/schemas/agreement_website-redesignSummary.json"
+      },
+      "confirmation_balance": {
+        "$ref": "./components/schemas/confirmation_balance.json"
+      },
+      "confirmation_balanceCollection": {
+        "$ref": "./components/schemas/confirmation_balanceCollection.json"
+      },
+      "confirmation_balanceSummary": {
+        "$ref": "./components/schemas/confirmation_balanceSummary.json"
+      },
+      "confirmation_deposit": {
+        "$ref": "./components/schemas/confirmation_deposit.json"
+      },
+      "confirmation_depositCollection": {
+        "$ref": "./components/schemas/confirmation_depositCollection.json"
+      },
+      "confirmation_depositSummary": {
+        "$ref": "./components/schemas/confirmation_depositSummary.json"
+      },
+      "confirmation_design-draft": {
+        "$ref": "./components/schemas/confirmation_design-draft.json"
+      },
+      "confirmation_design-draftCollection": {
+        "$ref": "./components/schemas/confirmation_design-draftCollection.json"
+      },
+      "confirmation_design-draftSummary": {
+        "$ref": "./components/schemas/confirmation_design-draftSummary.json"
+      },
+      "confirmation_final-approval": {
+        "$ref": "./components/schemas/confirmation_final-approval.json"
+      },
+      "confirmation_final-approvalCollection": {
+        "$ref": "./components/schemas/confirmation_final-approvalCollection.json"
+      },
+      "confirmation_final-approvalSummary": {
+        "$ref": "./components/schemas/confirmation_final-approvalSummary.json"
+      },
+      "confirmation_major-revision": {
+        "$ref": "./components/schemas/confirmation_major-revision.json"
+      },
+      "confirmation_major-revisionCollection": {
+        "$ref": "./components/schemas/confirmation_major-revisionCollection.json"
+      },
+      "confirmation_major-revisionSummary": {
+        "$ref": "./components/schemas/confirmation_major-revisionSummary.json"
+      },
+      "confirmation_source-file": {
+        "$ref": "./components/schemas/confirmation_source-file.json"
+      },
+      "confirmation_source-fileCollection": {
+        "$ref": "./components/schemas/confirmation_source-fileCollection.json"
+      },
+      "confirmation_source-fileSummary": {
+        "$ref": "./components/schemas/confirmation_source-fileSummary.json"
+      },
+      "proposal_redesign-quote": {
+        "$ref": "./components/schemas/proposal_redesign-quote.json"
+      },
+      "proposal_redesign-quoteCollection": {
+        "$ref": "./components/schemas/proposal_redesign-quoteCollection.json"
+      },
+      "proposal_redesign-quoteSummary": {
+        "$ref": "./components/schemas/proposal_redesign-quoteSummary.json"
+      },
+      "request_balance": {
+        "$ref": "./components/schemas/request_balance.json"
+      },
+      "request_balanceCollection": {
+        "$ref": "./components/schemas/request_balanceCollection.json"
+      },
+      "request_balanceSummary": {
+        "$ref": "./components/schemas/request_balanceSummary.json"
+      },
+      "request_deposit": {
+        "$ref": "./components/schemas/request_deposit.json"
+      },
+      "request_depositCollection": {
+        "$ref": "./components/schemas/request_depositCollection.json"
+      },
+      "request_depositSummary": {
+        "$ref": "./components/schemas/request_depositSummary.json"
+      },
+      "request_design-draft": {
+        "$ref": "./components/schemas/request_design-draft.json"
+      },
+      "request_design-draftCollection": {
+        "$ref": "./components/schemas/request_design-draftCollection.json"
+      },
+      "request_design-draftSummary": {
+        "$ref": "./components/schemas/request_design-draftSummary.json"
+      },
+      "request_final-approval": {
+        "$ref": "./components/schemas/request_final-approval.json"
+      },
+      "request_final-approvalCollection": {
+        "$ref": "./components/schemas/request_final-approvalCollection.json"
+      },
+      "request_final-approvalSummary": {
+        "$ref": "./components/schemas/request_final-approvalSummary.json"
+      },
+      "request_major-revision": {
+        "$ref": "./components/schemas/request_major-revision.json"
+      },
+      "request_major-revisionCollection": {
+        "$ref": "./components/schemas/request_major-revisionCollection.json"
+      },
+      "request_major-revisionSummary": {
+        "$ref": "./components/schemas/request_major-revisionSummary.json"
+      },
+      "request_source-file": {
+        "$ref": "./components/schemas/request_source-file.json"
+      },
+      "request_source-fileCollection": {
+        "$ref": "./components/schemas/request_source-fileCollection.json"
+      },
+      "request_source-fileSummary": {
+        "$ref": "./components/schemas/request_source-fileSummary.json"
+      },
+      "rfp_redesign-brief": {
+        "$ref": "./components/schemas/rfp_redesign-brief.json"
+      },
+      "rfp_redesign-briefCollection": {
+        "$ref": "./components/schemas/rfp_redesign-briefCollection.json"
+      },
+      "rfp_redesign-briefSummary": {
+        "$ref": "./components/schemas/rfp_redesign-briefSummary.json"
+      }
+    },
+    "securitySchemes": {
+      "BearerAuth": {
+        "scheme": "bearer",
+        "type": "http"
+      }
+    }
+  },
+  "info": {
+    "description": "由履约模型直接投影的契约：业务上下文路径对应只可创建和读取的凭证，领域上下文为持久化主体与标的物聚合提供服务间只读支撑契约，其写生命周期由领域服务独立管理。\n凭证主键由服务端生成，业务时间由服务端打点，派生值由服务端计算，调用方不能提交或回填。",
+    "title": "官网改版设计与源文件交付",
+    "version": "0.0.0"
+  },
+  "openapi": "3.1.0",
+  "paths": {
+    "/": {
+      "$ref": "./paths/root-8a5edab28263.json"
+    },
+    "/balance-confirmations/{balanceConfirmationId}": {
+      "$ref": "./paths/balance-confirmations--balanceConfirmationId.json"
+    },
+    "/balance-requests/{balanceRequestId}": {
+      "$ref": "./paths/balance-requests--balanceRequestId.json"
+    },
+    "/balance-requests/{balanceRequestId}/balances": {
+      "$ref": "./paths/balance-requests--balanceRequestId--balances.json"
+    },
+    "/deposit-confirmations/{depositConfirmationId}": {
+      "$ref": "./paths/deposit-confirmations--depositConfirmationId.json"
+    },
+    "/deposit-requests/{depositRequestId}": {
+      "$ref": "./paths/deposit-requests--depositRequestId.json"
+    },
+    "/deposit-requests/{depositRequestId}/deposits": {
+      "$ref": "./paths/deposit-requests--depositRequestId--deposits.json"
+    },
+    "/design-draft-confirmations/{designDraftConfirmationId}": {
+      "$ref": "./paths/design-draft-confirmations--designDraftConfirmationId.json"
+    },
+    "/design-draft-requests/{designDraftRequestId}": {
+      "$ref": "./paths/design-draft-requests--designDraftRequestId.json"
+    },
+    "/design-draft-requests/{designDraftRequestId}/design-drafts": {
+      "$ref": "./paths/design-draft-requests--designDraftRequestId--design-drafts.json"
+    },
+    "/final-approval-confirmations/{finalApprovalConfirmationId}": {
+      "$ref": "./paths/final-approval-confirmations--finalApprovalConfirmationId.json"
+    },
+    "/final-approval-requests/{finalApprovalRequestId}": {
+      "$ref": "./paths/final-approval-requests--finalApprovalRequestId.json"
+    },
+    "/final-approval-requests/{finalApprovalRequestId}/final-approvals": {
+      "$ref": "./paths/final-approval-requests--finalApprovalRequestId--final-approvals.json"
+    },
+    "/major-revision-confirmations/{majorRevisionConfirmationId}": {
+      "$ref": "./paths/major-revision-confirmations--majorRevisionConfirmationId.json"
+    },
+    "/major-revision-requests/{majorRevisionRequestId}": {
+      "$ref": "./paths/major-revision-requests--majorRevisionRequestId.json"
+    },
+    "/major-revision-requests/{majorRevisionRequestId}/major-revisions": {
+      "$ref": "./paths/major-revision-requests--majorRevisionRequestId--major-revisions.json"
+    },
+    "/redesign-briefs": {
+      "$ref": "./paths/redesign-briefs.json"
+    },
+    "/redesign-briefs/{briefId}": {
+      "$ref": "./paths/redesign-briefs--briefId.json"
+    },
+    "/redesign-briefs/{briefId}/redesign-quotes": {
+      "$ref": "./paths/redesign-briefs--briefId--redesign-quotes.json"
+    },
+    "/redesign-quotes/{redesignQuoteId}": {
+      "$ref": "./paths/redesign-quotes--redesignQuoteId.json"
+    },
+    "/redesign-quotes/{redesignQuoteId}/website-redesigns": {
+      "$ref": "./paths/redesign-quotes--redesignQuoteId--website-redesigns.json"
+    },
+    "/source-file-confirmations/{sourceFileConfirmationId}": {
+      "$ref": "./paths/source-file-confirmations--sourceFileConfirmationId.json"
+    },
+    "/source-file-requests/{sourceFileRequestId}": {
+      "$ref": "./paths/source-file-requests--sourceFileRequestId.json"
+    },
+    "/source-file-requests/{sourceFileRequestId}/source-files": {
+      "$ref": "./paths/source-file-requests--sourceFileRequestId--source-files.json"
+    },
+    "/website-redesigns/{contractId}": {
+      "$ref": "./paths/website-redesigns--contractId.json"
+    },
+    "/website-redesigns/{contractId}/balances": {
+      "$ref": "./paths/website-redesigns--contractId--balances.json"
+    },
+    "/website-redesigns/{contractId}/deposits": {
+      "$ref": "./paths/website-redesigns--contractId--deposits.json"
+    },
+    "/website-redesigns/{contractId}/design-drafts": {
+      "$ref": "./paths/website-redesigns--contractId--design-drafts.json"
+    },
+    "/website-redesigns/{contractId}/final-approvals": {
+      "$ref": "./paths/website-redesigns--contractId--final-approvals.json"
+    },
+    "/website-redesigns/{contractId}/major-revisions": {
+      "$ref": "./paths/website-redesigns--contractId--major-revisions.json"
+    },
+    "/website-redesigns/{contractId}/source-files": {
+      "$ref": "./paths/website-redesigns--contractId--source-files.json"
+    }
+  },
+  "tags": [
+    {
+      "description": "发起征询与提交方案。",
+      "name": "flow:pre_contract"
+    },
+    {
+      "description": "签署契约，确立双方权责。",
+      "name": "flow:signing"
+    },
+    {
+      "description": "发起履约请求与登记确认凭证。",
+      "name": "flow:fulfillment"
+    },
+    {
+      "description": "读取凭证与领域资源详情、集合及关联台账。",
+      "name": "flow:queries"
+    }
+  ]
+}

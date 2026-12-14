@@ -1,0 +1,60 @@
+{
+  "type": "entity",
+  "id": "c5f536e7-7004-4800-a2c5-2f4702d2c921",
+  "category": "evidence",
+  "kind": "proposal",
+  "key": "proposal.redesign-quote",
+  "name": "Redesign Quote",
+  "label": "改版报价与排期单",
+  "contextRef": "b3d4c2aa-aef2-5bcc-a975-9cb19611fc5d",
+  "responsibleRoleRef": "a97d9d1e-f83f-58a6-8f20-7914442bd097",
+  "attributes": [
+    {
+      "name": "id",
+      "label": "凭证编号",
+      "meaning": "服务登记凭证时分配的唯一编号。",
+      "valueType": "id",
+      "required": true
+    },
+    {
+      "name": "started_at",
+      "label": "报价发出时间",
+      "meaning": "设计方向客户发出报价和拟定排期的时刻。",
+      "valueType": "timestamp",
+      "required": true,
+      "timeRole": "start",
+      "keyData": true
+    },
+    {
+      "name": "expired_at",
+      "label": "报价有效期截止时间",
+      "meaning": "本次报价和排期供客户接受的最晚时刻，是否保留档期待确认。",
+      "valueType": "timestamp",
+      "required": true,
+      "timeRole": "deadline",
+      "keyData": true,
+      "derivedByRuleRef": "rule.redesign-quote-deadline"
+    },
+    {
+      "name": "quoted_fen",
+      "label": "改版报价（分）",
+      "meaning": "设计方对本次改版提出的总价，按人民币分记录。",
+      "valueType": "int",
+      "required": true
+    },
+    {
+      "name": "planned_delivery_at",
+      "label": "拟交稿时间",
+      "meaning": "设计方报价时提出的设计稿送审时间。",
+      "valueType": "timestamp",
+      "required": true
+    },
+    {
+      "name": "valid_for",
+      "label": "本次报价有效时长",
+      "meaning": "设计方本次给出的报价有效时长，从报价发出时算起。",
+      "valueType": "string",
+      "required": true
+    }
+  ]
+}

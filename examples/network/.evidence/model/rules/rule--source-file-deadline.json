@@ -1,0 +1,19 @@
+{
+  "type": "rule",
+  "id": "rule.source-file-deadline",
+  "kind": "derivation",
+  "label": "源文件交付要求的截止时间按本次约定的时长计算",
+  "description": "源文件交付要求的截止时间按本次约定的时长计算",
+  "contextRef": "079a173e-b1b3-587c-a505-162c2242afe8",
+  "bindings": {
+    "self": {
+      "ref": "8bb5ab6e-7e27-4c42-8ca2-772b50f9141d"
+    }
+  },
+  "expression": "self.started_at + duration(self.handover_window)",
+  "resultType": "timestamp",
+  "target": {
+    "entityRef": "8bb5ab6e-7e27-4c42-8ca2-772b50f9141d",
+    "attribute": "expired_at"
+  }
+}

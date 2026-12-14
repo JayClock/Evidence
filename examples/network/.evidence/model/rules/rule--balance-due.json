@@ -1,0 +1,25 @@
+{
+  "type": "rule",
+  "id": "rule.balance-due",
+  "kind": "derivation",
+  "label": "应付尾款为总价扣除实收定金和核定的延期扣减额",
+  "description": "应付尾款为总价扣除实收定金和核定的延期扣减额",
+  "contextRef": "079a173e-b1b3-587c-a505-162c2242afe8",
+  "bindings": {
+    "agreement": {
+      "ref": "d5e7b78b-39e4-4f5d-8e25-860ecfef67c0"
+    },
+    "deposit": {
+      "ref": "932ffdf1-f46d-5a8a-9664-c0aed7d5e4eb"
+    },
+    "settlement": {
+      "ref": "9aa7dfbb-e1cc-4f0c-9d85-7e8f1da4f338"
+    }
+  },
+  "expression": "agreement.price_fen - deposit.received_fen - settlement.deduction_fen",
+  "resultType": "int",
+  "target": {
+    "entityRef": "9aa7dfbb-e1cc-4f0c-9d85-7e8f1da4f338",
+    "attribute": "balance_due_fen"
+  }
+}

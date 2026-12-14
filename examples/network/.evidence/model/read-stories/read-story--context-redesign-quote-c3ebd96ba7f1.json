@@ -1,0 +1,30 @@
+{
+  "type": "read_story",
+  "id": "read.context-redesign-quote-c3ebd96ba7f1",
+  "title": "查阅签约并支付定金 · 改版询价与排期",
+  "origin": "ai_derived",
+  "primaryContextRef": "b3d4c2aa-aef2-5bcc-a975-9cb19611fc5d",
+  "prerequisites": [
+    {
+      "storyId": "story.redesign-deposit"
+    }
+  ],
+  "steps": [
+    {
+      "id": "get-1",
+      "sequence": 1,
+      "actorRef": "64259502-1923-5f4d-b939-b5fc489ccfc8",
+      "targetEntityRef": "d5e7b78b-39e4-4f5d-8e25-860ecfef67c0",
+      "readKind": "contextual_collection",
+      "sourceStepRef": "story.redesign-deposit#sign"
+    },
+    {
+      "id": "get-2",
+      "sequence": 2,
+      "actorRef": "a97d9d1e-f83f-58a6-8f20-7914442bd097",
+      "targetEntityRef": "d5e7b78b-39e4-4f5d-8e25-860ecfef67c0",
+      "readKind": "contextual_collection",
+      "sourceStepRef": "story.redesign-deposit#sign"
+    }
+  ]
+}

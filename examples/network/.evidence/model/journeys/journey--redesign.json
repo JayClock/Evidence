@@ -1,0 +1,8 @@
+{
+  "type": "journey",
+  "id": "journey.redesign",
+  "title": "官网改版从询价到源文件交付",
+  "rootStoryId": "story.redesign-files",
+  "prerequisiteBindings": [],
+  "roleBindings": []
+}

@@ -1,0 +1,30 @@
+meta {
+  name: read.context-redesign-quote-be83b84a7d0a#get-6
+  type: http
+  seq: 9
+}
+
+get {
+  url: {{host}}/redesign-quotes/{{capture_3_3_1}}
+  body: none
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  Authorization: Bearer {{auth_primary_0d825362d8d3838b}}
+  x-evidence-asof: {{asOf_2}}
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  evidenceChecks.response(200, {"cache":{"control":["private","no-cache"],"vary":["accept","authorization"],"etag":false},"required":["self"]});
+}
+
+settings {
+  followRedirects: false
+  timeout: 5000
+}

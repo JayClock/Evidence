@@ -1,0 +1,78 @@
+{
+  "type": "read_story",
+  "id": "read.context-website-redesign-298b5e3cb1cf",
+  "title": "查阅定金到账后提交首稿 · 官网改版委托",
+  "origin": "ai_derived",
+  "primaryContextRef": "079a173e-b1b3-587c-a505-162c2242afe8",
+  "prerequisites": [
+    {
+      "storyId": "story.redesign-draft"
+    }
+  ],
+  "steps": [
+    {
+      "id": "get-1",
+      "sequence": 1,
+      "actorRef": "ba84f00c-06e7-5cb5-9f78-0fa25df35c1d",
+      "targetEntityRef": "2e16441a-2643-43d6-b146-ddd658c2030c",
+      "readKind": "contextual_collection",
+      "sourceStepRef": "story.redesign-draft#draft-request"
+    },
+    {
+      "id": "get-2",
+      "sequence": 2,
+      "actorRef": "54d3a865-eb0f-5b8b-9112-8266dffe9fa3",
+      "targetEntityRef": "2e16441a-2643-43d6-b146-ddd658c2030c",
+      "readKind": "contextual_collection",
+      "sourceStepRef": "story.redesign-draft#draft-request"
+    },
+    {
+      "id": "get-3",
+      "sequence": 3,
+      "actorRef": "ba84f00c-06e7-5cb5-9f78-0fa25df35c1d",
+      "targetEntityRef": "5331453d-6bc6-57ab-8537-f954580e57a5",
+      "readKind": "contextual_collection",
+      "sourceStepRef": "story.redesign-draft#draft-delivered"
+    },
+    {
+      "id": "get-4",
+      "sequence": 4,
+      "actorRef": "54d3a865-eb0f-5b8b-9112-8266dffe9fa3",
+      "targetEntityRef": "5331453d-6bc6-57ab-8537-f954580e57a5",
+      "readKind": "contextual_collection",
+      "sourceStepRef": "story.redesign-draft#draft-delivered"
+    },
+    {
+      "id": "get-5",
+      "sequence": 5,
+      "actorRef": "ba84f00c-06e7-5cb5-9f78-0fa25df35c1d",
+      "targetEntityRef": "5331453d-6bc6-57ab-8537-f954580e57a5",
+      "readKind": "canonical_detail",
+      "sourceStepRef": "story.redesign-draft#draft-delivered"
+    },
+    {
+      "id": "get-6",
+      "sequence": 6,
+      "actorRef": "54d3a865-eb0f-5b8b-9112-8266dffe9fa3",
+      "targetEntityRef": "5331453d-6bc6-57ab-8537-f954580e57a5",
+      "readKind": "canonical_detail",
+      "sourceStepRef": "story.redesign-draft#draft-delivered"
+    },
+    {
+      "id": "get-7",
+      "sequence": 7,
+      "actorRef": "ba84f00c-06e7-5cb5-9f78-0fa25df35c1d",
+      "targetEntityRef": "2e16441a-2643-43d6-b146-ddd658c2030c",
+      "readKind": "canonical_detail",
+      "sourceStepRef": "story.redesign-draft#draft-request"
+    },
+    {
+      "id": "get-8",
+      "sequence": 8,
+      "actorRef": "54d3a865-eb0f-5b8b-9112-8266dffe9fa3",
+      "targetEntityRef": "2e16441a-2643-43d6-b146-ddd658c2030c",
+      "readKind": "canonical_detail",
+      "sourceStepRef": "story.redesign-draft#draft-request"
+    }
+  ]
+}

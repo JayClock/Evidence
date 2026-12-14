@@ -1,0 +1,16 @@
+{
+  "type": "relationship",
+  "id": "relation.request.deposit-agreement.website-redesign",
+  "kind": "references",
+  "sourceRef": "015ffaec-53a5-4150-9122-ed4f2a1853ca",
+  "targetRef": "d5e7b78b-39e4-4f5d-8e25-860ecfef67c0",
+  "label": "依据官网改版合同发出定金付款通知",
+  "sourceCardinality": {
+    "min": 0,
+    "max": "many"
+  },
+  "targetCardinality": {
+    "min": 1,
+    "max": 1
+  }
+}

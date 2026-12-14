@@ -1,0 +1,126 @@
+{
+  "type": "story",
+  "id": "story.redesign-review",
+  "title": "两轮免费大改与定稿",
+  "kind": "primary",
+  "primaryContextRef": "079a173e-b1b3-587c-a505-162c2242afe8",
+  "prerequisites": [
+    {
+      "storyId": "story.redesign-draft"
+    }
+  ],
+  "steps": [
+    {
+      "id": "first-revision",
+      "sequence": 1,
+      "actorRef": "ba84f00c-06e7-5cb5-9f78-0fa25df35c1d",
+      "activity": "提出修改",
+      "workObjectRef": "efe436a5-b650-43c5-8e3d-deb64f267a2c",
+      "targetActorRef": "54d3a865-eb0f-5b8b-9112-8266dffe9fa3",
+      "asOf": "2026-12-10T16:00:00+08:00",
+      "basedOn": ["story.redesign-draft#draft-delivered"],
+      "values": {
+        "id": "redesign-first-revision",
+        "started_at": "2026-12-10T16:00:00+08:00",
+        "revision_round": 1,
+        "feedback": "突出首页的产品入口",
+        "revision_window": "24h",
+        "expired_at": "2026-12-11T08:00:00Z"
+      },
+      "narration": "委托客户审阅《设计稿送审记录》中的 V1，要求把首页的产品入口放在更醒目的位置。双方约定第一轮免费大改在 24 小时内完成。"
+    },
+    {
+      "id": "first-revised",
+      "sequence": 2,
+      "actorRef": "54d3a865-eb0f-5b8b-9112-8266dffe9fa3",
+      "activity": "送审",
+      "workObjectRef": "d20e54fb-d9e5-587b-ac1d-41e95bf97922",
+      "targetActorRef": "ba84f00c-06e7-5cb5-9f78-0fa25df35c1d",
+      "asOf": "2026-12-11T14:00:00+08:00",
+      "basedOn": ["first-revision"],
+      "values": {
+        "id": "redesign-first-revised",
+        "confirmed_at": "2026-12-11T14:00:00+08:00",
+        "version": "V2"
+      },
+      "narration": "设计方按照第一轮《免费大改要求》调整首页，12 月 11 日 14 时提交 V2。委托客户收到这版《修订稿送审记录》。"
+    },
+    {
+      "id": "second-revision",
+      "sequence": 3,
+      "actorRef": "ba84f00c-06e7-5cb5-9f78-0fa25df35c1d",
+      "activity": "提出修改",
+      "workObjectRef": "efe436a5-b650-43c5-8e3d-deb64f267a2c",
+      "targetActorRef": "54d3a865-eb0f-5b8b-9112-8266dffe9fa3",
+      "asOf": "2026-12-11T15:00:00+08:00",
+      "basedOn": ["first-revised"],
+      "values": {
+        "id": "redesign-second-revision",
+        "started_at": "2026-12-11T15:00:00+08:00",
+        "revision_round": 2,
+        "feedback": "在产品页增加规格对比区",
+        "revision_window": "24h",
+        "expired_at": "2026-12-12T07:00:00Z"
+      },
+      "narration": "委托客户核对 V2 的《修订稿送审记录》，提出在产品页增加规格对比区。双方约定第二轮免费大改也在 24 小时内完成。"
+    },
+    {
+      "id": "second-revised",
+      "sequence": 4,
+      "actorRef": "54d3a865-eb0f-5b8b-9112-8266dffe9fa3",
+      "activity": "送审",
+      "workObjectRef": "d20e54fb-d9e5-587b-ac1d-41e95bf97922",
+      "targetActorRef": "ba84f00c-06e7-5cb5-9f78-0fa25df35c1d",
+      "asOf": "2026-12-12T10:00:00+08:00",
+      "basedOn": ["second-revision"],
+      "values": {
+        "id": "redesign-second-revised",
+        "confirmed_at": "2026-12-12T10:00:00+08:00",
+        "version": "V3"
+      },
+      "narration": "设计方根据第二轮《免费大改要求》补上规格对比区，向委托客户提交 V3。《修订稿送审记录》载明交付时间为 12 月 12 日 10 时。"
+    },
+    {
+      "id": "approval-request",
+      "sequence": 5,
+      "actorRef": "54d3a865-eb0f-5b8b-9112-8266dffe9fa3",
+      "activity": "提请定稿",
+      "workObjectRef": "b5379e74-9f74-438c-8f1b-7956281b0b77",
+      "targetActorRef": "ba84f00c-06e7-5cb5-9f78-0fa25df35c1d",
+      "asOf": "2026-12-12T10:30:00+08:00",
+      "basedOn": ["second-revised"],
+      "values": {
+        "id": "redesign-approval-request",
+        "started_at": "2026-12-12T10:30:00+08:00",
+        "submitted_version": "V3",
+        "review_window": "48h",
+        "expired_at": "2026-12-14T02:30:00Z"
+      },
+      "narration": "设计方依据《修订稿送审记录》向委托客户发出《定稿确认请求》。这次送审的是 V3，请客户在 48 小时内明确答复。"
+    },
+    {
+      "id": "approved",
+      "sequence": 6,
+      "actorRef": "ba84f00c-06e7-5cb5-9f78-0fa25df35c1d",
+      "activity": "确认定稿",
+      "workObjectRef": "a1444efa-c567-5cf8-928a-0c8629491685",
+      "targetActorRef": "54d3a865-eb0f-5b8b-9112-8266dffe9fa3",
+      "asOf": "2026-12-12T17:00:00+08:00",
+      "basedOn": ["approval-request"],
+      "values": {
+        "id": "redesign-approved",
+        "confirmed_at": "2026-12-12T17:00:00+08:00",
+        "approved_version": "V3"
+      },
+      "narration": "委托客户核对《定稿确认请求》中的首页和产品页，确认 V3 可以定稿。12 月 12 日 17 时，客户向设计方出具《客户定稿确认单》。"
+    }
+  ],
+  "deliveryRevisions": {
+    "first-revision": "sha256:64d82405f44f554e3e3d703dbf3ce1c571cebbcefc135b65b86340149531d224",
+    "first-revised": "sha256:95b35b983d47b47f58dded1403e8d6a2ce441500b8cfc04feabbf93d84a218d2",
+    "second-revision": "sha256:1d8174feb2f599b073b6831e3d66335d25c636c18c090cbce1adb1e5b84daf0e",
+    "second-revised": "sha256:6df104f2ae649cd17439cd9e002d10a0fa427ed33ae256f5870e98843867f17d",
+    "approval-request": "sha256:ce0e8d73db9dbb9a212ad5c0aea150595e642cfba803cf41c47e025a44986b0a",
+    "approved": "sha256:4222acb0b48d899908268b7116944ab7015cc5ef23425a9324e4c77fafbcfacb"
+  }
+}

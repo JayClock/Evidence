@@ -1,0 +1,31 @@
+meta {
+  name: read.context-website-redesign-e8687f000606__http__get-5__route.read.841a22bc-b3ee-5da9-b32c-095652d5f3f3__cache-conditional-get#check
+  type: http
+  seq: 38
+}
+
+get {
+  url: {{host}}/balance-confirmations/{{capture_97_31_1}}
+  body: none
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  If-None-Match: {{conditional_etag}}
+  Authorization: Bearer {{auth_primary_0a8d798c42ac6ed1}}
+  x-evidence-asof: {{asOf_15}}
+}
+
+assert {
+  res.status: eq 304
+}
+
+tests {
+  evidenceChecks.response(304, {"empty":true});
+}
+
+settings {
+  followRedirects: false
+  timeout: 5000
+}

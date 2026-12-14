@@ -1,0 +1,19 @@
+{
+  "type": "entity",
+  "id": "5276cf1b-d178-537a-91fa-d404ecab6fed",
+  "category": "participant",
+  "kind": "party",
+  "key": "party.client",
+  "name": "Client Company",
+  "label": "委托企业",
+  "contextRef": "b44854e5-42ee-5789-8042-22ae4df03b3c",
+  "attributes": [
+    {
+      "name": "id",
+      "label": "企业编号",
+      "meaning": "标识业务往来中的企业。",
+      "valueType": "id",
+      "required": true
+    }
+  ]
+}

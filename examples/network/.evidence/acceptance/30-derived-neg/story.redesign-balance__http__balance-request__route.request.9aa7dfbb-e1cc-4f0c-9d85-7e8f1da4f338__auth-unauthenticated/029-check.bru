@@ -1,0 +1,42 @@
+meta {
+  name: story.redesign-balance__http__balance-request__route.request.9aa7dfbb-e1cc-4f0c-9d85-7e8f1da4f338__auth-unauthenticated#check
+  type: http
+  seq: 29
+}
+
+post {
+  url: {{host}}
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  x-evidence-asof: {{asOf_14}}
+}
+
+body:json {
+  {
+    "deduction_fen": 0,
+    "payment_window": "48h"
+  }
+}
+
+assert {
+  res.status: eq 401
+  res.body?.code: eq "auth.unauthenticated"
+  res.body?.status: eq 401
+}
+
+script:pre-request {
+  globalThis.followEvidenceLink("address_76_28", "address_76_28_1", "ev:request-balance", null, {"contractId":"capture_76_5_1"});
+}
+
+tests {
+  evidenceChecks.response(401, {"forbidden":["ev:confirm-balance"]});
+}
+
+settings {
+  followRedirects: false
+  timeout: 5000
+}

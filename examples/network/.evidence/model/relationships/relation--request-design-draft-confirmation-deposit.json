@@ -1,0 +1,8 @@
+{
+  "type": "relationship",
+  "id": "relation.request.design-draft-confirmation.deposit",
+  "kind": "references",
+  "sourceRef": "2e16441a-2643-43d6-b146-ddd658c2030c",
+  "targetRef": "932ffdf1-f46d-5a8a-9664-c0aed7d5e4eb",
+  "label": "定金到账后开始设计"
+}

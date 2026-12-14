@@ -1,0 +1,8 @@
+{
+  "type": "relationship",
+  "id": "relation.request.major-revision-confirmation.design-draft",
+  "kind": "references",
+  "sourceRef": "efe436a5-b650-43c5-8e3d-deb64f267a2c",
+  "targetRef": "5331453d-6bc6-57ab-8537-f954580e57a5",
+  "label": "针对送审稿提出修改意见"
+}

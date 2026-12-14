@@ -1,0 +1,41 @@
+meta {
+  name: story.redesign-deposit__http__deposit-request__route.request.015ffaec-53a5-4150-9122-ed4f2a1853ca__auth-unauthenticated#check
+  type: http
+  seq: 7
+}
+
+post {
+  url: {{host}}
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  x-evidence-asof: {{asOf_4}}
+}
+
+body:json {
+  {
+    "payment_window": "32h30m"
+  }
+}
+
+assert {
+  res.status: eq 401
+  res.body?.code: eq "auth.unauthenticated"
+  res.body?.status: eq 401
+}
+
+script:pre-request {
+  globalThis.followEvidenceLink("address_35_6", "address_35_6_1", "ev:request-deposit", null, {"contractId":"capture_35_5_1"});
+}
+
+tests {
+  evidenceChecks.response(401, {"forbidden":["ev:confirm-deposit"]});
+}
+
+settings {
+  followRedirects: false
+  timeout: 5000
+}

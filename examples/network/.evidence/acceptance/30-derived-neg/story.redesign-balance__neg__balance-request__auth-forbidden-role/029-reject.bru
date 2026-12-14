@@ -1,0 +1,39 @@
+meta {
+  name: story.redesign-balance__neg__balance-request__auth-forbidden-role#reject
+  type: http
+  seq: 29
+}
+
+post {
+  url: {{host}}/website-redesigns/{{capture_75_5_1}}/balances
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  Authorization: Bearer {{auth_primary_0a8d798c42ac6ed1}}
+  x-evidence-asof: {{asOf_14}}
+}
+
+body:json {
+  {
+    "deduction_fen": 0,
+    "payment_window": "48h"
+  }
+}
+
+assert {
+  res.status: eq 403
+  res.body?.code: eq "role.forbidden"
+  res.body?.status: eq 403
+}
+
+tests {
+  evidenceChecks.response(403);
+}
+
+settings {
+  followRedirects: false
+  timeout: 5000
+}

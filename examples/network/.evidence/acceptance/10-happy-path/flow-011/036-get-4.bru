@@ -1,0 +1,30 @@
+meta {
+  name: read.context-website-redesign-e8687f000606#get-4
+  type: http
+  seq: 36
+}
+
+get {
+  url: {{host}}/balance-requests/{{capture_12_29_1}}/balances
+  body: none
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  Authorization: Bearer {{auth_primary_983cd7f549baad39}}
+  x-evidence-asof: {{asOf_15}}
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  evidenceChecks.response(200, {"cache":{"control":["private","no-cache"],"vary":["accept","authorization"],"etag":false},"required":["self"]});
+}
+
+settings {
+  followRedirects: false
+  timeout: 5000
+}

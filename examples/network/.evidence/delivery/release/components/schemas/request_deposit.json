@@ -1,0 +1,85 @@
+{
+  "additionalProperties": false,
+  "description": "读取资源详情",
+  "examples": [
+    {
+      "_links": {
+        "curies": [
+          {
+            "href": "https://evidence.local/rels/{rel}",
+            "name": "ev",
+            "templated": true
+          }
+        ],
+        "self": {
+          "href": "/deposit-requests/{depositRequestId}",
+          "templated": true
+        },
+        "start": {
+          "href": "/"
+        }
+      },
+      "deposit_due_fen": 1000000,
+      "expired_at": "2026-12-04T10:00:00Z",
+      "id": "redesign-deposit-request",
+      "payment_window": "32h30m",
+      "started_at": "2026-12-03T09:30:00+08:00"
+    }
+  ],
+  "properties": {
+    "_links": {
+      "$ref": "./HALLinks.json"
+    },
+    "deposit_due_fen": {
+      "description": "按合同总价的50%要求客户支付的定金，按人民币分记录。",
+      "readOnly": true,
+      "title": "应付定金（分）",
+      "type": "integer"
+    },
+    "expired_at": {
+      "description": "客户应付清定金的最晚时刻，具体付款期限待约定。定金到账前设计方不开工。",
+      "format": "date-time",
+      "readOnly": true,
+      "title": "履约截止时间",
+      "type": "string"
+    },
+    "id": {
+      "description": "服务登记凭证时分配的唯一编号。",
+      "readOnly": true,
+      "title": "凭证编号",
+      "type": "string"
+    },
+    "payment_window": {
+      "description": "本次通知约定从发出到定金付款截止的时长，由双方给定，未设固定天数。",
+      "title": "本次定金付款时限",
+      "type": "string"
+    },
+    "requestState": {
+      "description": "履约请求当前所处的业务状态",
+      "enum": [
+        "open",
+        "completed",
+        "breached"
+      ],
+      "readOnly": true,
+      "title": "履约请求状态",
+      "type": "string"
+    },
+    "started_at": {
+      "description": "履约请求发起的业务时间。",
+      "format": "date-time",
+      "readOnly": true,
+      "title": "发起时间",
+      "type": "string"
+    }
+  },
+  "required": [
+    "id",
+    "started_at",
+    "expired_at",
+    "deposit_due_fen",
+    "payment_window",
+    "_links"
+  ],
+  "type": "object"
+}

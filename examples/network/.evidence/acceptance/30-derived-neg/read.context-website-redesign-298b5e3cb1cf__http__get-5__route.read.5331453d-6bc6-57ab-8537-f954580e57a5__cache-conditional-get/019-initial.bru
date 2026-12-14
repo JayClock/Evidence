@@ -1,0 +1,34 @@
+meta {
+  name: read.context-website-redesign-298b5e3cb1cf__http__get-5__route.read.5331453d-6bc6-57ab-8537-f954580e57a5__cache-conditional-get#check#initial
+  type: http
+  seq: 19
+}
+
+get {
+  url: {{host}}/design-draft-confirmations/{{capture_64_13_1}}
+  body: none
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  Authorization: Bearer {{auth_primary_0a8d798c42ac6ed1}}
+  x-evidence-asof: {{asOf_7}}
+}
+
+assert {
+  res.status: eq 200
+}
+
+script:post-response {
+  bru.setVar("conditional_etag", res.getHeader("etag"));
+}
+
+tests {
+  evidenceChecks.response(200, {"cache":{"control":["private","no-cache"],"vary":["accept","authorization"],"etag":true}});
+}
+
+settings {
+  followRedirects: false
+  timeout: 5000
+}

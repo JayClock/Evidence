@@ -1,0 +1,142 @@
+{
+  "type": "read_story",
+  "id": "read.context-website-redesign-f126108a8079",
+  "title": "查阅两轮免费大改与定稿 · 官网改版委托",
+  "origin": "ai_derived",
+  "primaryContextRef": "079a173e-b1b3-587c-a505-162c2242afe8",
+  "prerequisites": [
+    {
+      "storyId": "story.redesign-review"
+    }
+  ],
+  "steps": [
+    {
+      "id": "get-1",
+      "sequence": 1,
+      "actorRef": "ba84f00c-06e7-5cb5-9f78-0fa25df35c1d",
+      "targetEntityRef": "b5379e74-9f74-438c-8f1b-7956281b0b77",
+      "readKind": "contextual_collection",
+      "sourceStepRef": "story.redesign-review#approval-request"
+    },
+    {
+      "id": "get-2",
+      "sequence": 2,
+      "actorRef": "54d3a865-eb0f-5b8b-9112-8266dffe9fa3",
+      "targetEntityRef": "b5379e74-9f74-438c-8f1b-7956281b0b77",
+      "readKind": "contextual_collection",
+      "sourceStepRef": "story.redesign-review#approval-request"
+    },
+    {
+      "id": "get-3",
+      "sequence": 3,
+      "actorRef": "ba84f00c-06e7-5cb5-9f78-0fa25df35c1d",
+      "targetEntityRef": "efe436a5-b650-43c5-8e3d-deb64f267a2c",
+      "readKind": "contextual_collection",
+      "sourceStepRef": "story.redesign-review#first-revision"
+    },
+    {
+      "id": "get-4",
+      "sequence": 4,
+      "actorRef": "54d3a865-eb0f-5b8b-9112-8266dffe9fa3",
+      "targetEntityRef": "efe436a5-b650-43c5-8e3d-deb64f267a2c",
+      "readKind": "contextual_collection",
+      "sourceStepRef": "story.redesign-review#first-revision"
+    },
+    {
+      "id": "get-5",
+      "sequence": 5,
+      "actorRef": "ba84f00c-06e7-5cb5-9f78-0fa25df35c1d",
+      "targetEntityRef": "a1444efa-c567-5cf8-928a-0c8629491685",
+      "readKind": "contextual_collection",
+      "sourceStepRef": "story.redesign-review#approved"
+    },
+    {
+      "id": "get-6",
+      "sequence": 6,
+      "actorRef": "54d3a865-eb0f-5b8b-9112-8266dffe9fa3",
+      "targetEntityRef": "a1444efa-c567-5cf8-928a-0c8629491685",
+      "readKind": "contextual_collection",
+      "sourceStepRef": "story.redesign-review#approved"
+    },
+    {
+      "id": "get-7",
+      "sequence": 7,
+      "actorRef": "ba84f00c-06e7-5cb5-9f78-0fa25df35c1d",
+      "targetEntityRef": "d20e54fb-d9e5-587b-ac1d-41e95bf97922",
+      "readKind": "contextual_collection",
+      "sourceStepRef": "story.redesign-review#first-revised"
+    },
+    {
+      "id": "get-8",
+      "sequence": 8,
+      "actorRef": "54d3a865-eb0f-5b8b-9112-8266dffe9fa3",
+      "targetEntityRef": "d20e54fb-d9e5-587b-ac1d-41e95bf97922",
+      "readKind": "contextual_collection",
+      "sourceStepRef": "story.redesign-review#first-revised"
+    },
+    {
+      "id": "get-9",
+      "sequence": 9,
+      "actorRef": "ba84f00c-06e7-5cb5-9f78-0fa25df35c1d",
+      "targetEntityRef": "a1444efa-c567-5cf8-928a-0c8629491685",
+      "readKind": "canonical_detail",
+      "sourceStepRef": "story.redesign-review#approved"
+    },
+    {
+      "id": "get-10",
+      "sequence": 10,
+      "actorRef": "54d3a865-eb0f-5b8b-9112-8266dffe9fa3",
+      "targetEntityRef": "a1444efa-c567-5cf8-928a-0c8629491685",
+      "readKind": "canonical_detail",
+      "sourceStepRef": "story.redesign-review#approved"
+    },
+    {
+      "id": "get-11",
+      "sequence": 11,
+      "actorRef": "ba84f00c-06e7-5cb5-9f78-0fa25df35c1d",
+      "targetEntityRef": "d20e54fb-d9e5-587b-ac1d-41e95bf97922",
+      "readKind": "canonical_detail",
+      "sourceStepRef": "story.redesign-review#first-revised"
+    },
+    {
+      "id": "get-12",
+      "sequence": 12,
+      "actorRef": "54d3a865-eb0f-5b8b-9112-8266dffe9fa3",
+      "targetEntityRef": "d20e54fb-d9e5-587b-ac1d-41e95bf97922",
+      "readKind": "canonical_detail",
+      "sourceStepRef": "story.redesign-review#first-revised"
+    },
+    {
+      "id": "get-13",
+      "sequence": 13,
+      "actorRef": "ba84f00c-06e7-5cb5-9f78-0fa25df35c1d",
+      "targetEntityRef": "b5379e74-9f74-438c-8f1b-7956281b0b77",
+      "readKind": "canonical_detail",
+      "sourceStepRef": "story.redesign-review#approval-request"
+    },
+    {
+      "id": "get-14",
+      "sequence": 14,
+      "actorRef": "54d3a865-eb0f-5b8b-9112-8266dffe9fa3",
+      "targetEntityRef": "b5379e74-9f74-438c-8f1b-7956281b0b77",
+      "readKind": "canonical_detail",
+      "sourceStepRef": "story.redesign-review#approval-request"
+    },
+    {
+      "id": "get-15",
+      "sequence": 15,
+      "actorRef": "ba84f00c-06e7-5cb5-9f78-0fa25df35c1d",
+      "targetEntityRef": "efe436a5-b650-43c5-8e3d-deb64f267a2c",
+      "readKind": "canonical_detail",
+      "sourceStepRef": "story.redesign-review#first-revision"
+    },
+    {
+      "id": "get-16",
+      "sequence": 16,
+      "actorRef": "54d3a865-eb0f-5b8b-9112-8266dffe9fa3",
+      "targetEntityRef": "efe436a5-b650-43c5-8e3d-deb64f267a2c",
+      "readKind": "canonical_detail",
+      "sourceStepRef": "story.redesign-review#first-revision"
+    }
+  ]
+}

@@ -1,0 +1,116 @@
+{
+  "activatedByStories": [
+    "read.context-website-redesign-c3ebd96ba7f1"
+  ],
+  "sliceKey": "ledgerRequestDeposit",
+  "tier": "happy",
+  "dependsOn": [
+    "requestRequestDeposit",
+    "sign-from-proposal.redesign-quoteAgreementWebsiteRedesign"
+  ],
+  "dependsOnDomainSeeds": false,
+  "introducedIn": {
+    "flowId": "read.context-website-redesign-c3ebd96ba7f1",
+    "flowFolder": "10-happy-path/flow-005",
+    "stepSeq": 11,
+    "stepRef": "read.context-website-redesign-c3ebd96ba7f1#get-1",
+    "bruFile": "10-happy-path/flow-005/011-get-1.bru",
+    "expectedStatus": 200,
+    "asyncPoll": null
+  },
+  "refs": {
+    "post": null,
+    "get": {
+      "routeId": "route.ledger.015ffaec-53a5-4150-9122-ed4f2a1853ca",
+      "operation": ".evidence/delivery/release/paths/website-redesigns--contractId--deposits.json#/get",
+      "schemas": [
+        ".evidence/delivery/release/components/schemas/HALLink.json",
+        ".evidence/delivery/release/components/schemas/HALLinks.json",
+        ".evidence/delivery/release/components/schemas/ProblemDetails.json",
+        ".evidence/delivery/release/components/schemas/request_depositCollection.json",
+        ".evidence/delivery/release/components/schemas/request_depositSummary.json"
+      ]
+    },
+    "rules": [
+      {
+        "id": "rule.deposit-deadline",
+        "file": ".evidence/model/rules/rule--deposit-deadline.json"
+      },
+      {
+        "id": "rule.deposit-due",
+        "file": ".evidence/model/rules/rule--deposit-due.json"
+      }
+    ],
+    "topology": {
+      "file": ".evidence/delivery/release/topology.json",
+      "asyncSeamIds": [
+        "seam.fulfillment.015ffaec-53a5-4150-9122-ed4f2a1853ca"
+      ],
+      "variationPointIds": []
+    }
+  },
+  "runtime": {
+    "entityRef": "015ffaec-53a5-4150-9122-ed4f2a1853ca",
+    "contextRef": "079a173e-b1b3-587c-a505-162c2242afe8",
+    "purpose": "read",
+    "allowedRoles": [
+      "54d3a865-eb0f-5b8b-9112-8266dffe9fa3",
+      "ba84f00c-06e7-5cb5-9f78-0fa25df35c1d"
+    ],
+    "forbiddenFields": [
+      {
+        "name": "id",
+        "reason": "service-id"
+      },
+      {
+        "name": "started_at",
+        "reason": "service-time"
+      },
+      {
+        "name": "expired_at",
+        "reason": "derived"
+      },
+      {
+        "name": "deposit_due_fen",
+        "reason": "derived"
+      }
+    ],
+    "breachBranch": null,
+    "concurrency": {
+      "shape": "collection"
+    },
+    "lineageRefs": [],
+    "causalPredecessors": [],
+    "capabilities": [],
+    "readAllowedRoles": [
+      "54d3a865-eb0f-5b8b-9112-8266dffe9fa3",
+      "ba84f00c-06e7-5cb5-9f78-0fa25df35c1d"
+    ]
+  },
+  "navigation": {
+    "outgoingLinks": [
+      "self"
+    ],
+    "targetSlices": []
+  },
+  "bruno": {
+    "cwd": ".evidence/acceptance",
+    "flowFolder": "10-happy-path/flow-005",
+    "prefixFiles": [
+      "10-happy-path/flow-005/001-brief.bru",
+      "10-happy-path/flow-005/002-discover.bru",
+      "10-happy-path/flow-005/003-quote.bru",
+      "10-happy-path/flow-005/004-discover.bru",
+      "10-happy-path/flow-005/005-sign.bru",
+      "10-happy-path/flow-005/006-discover.bru",
+      "10-happy-path/flow-005/007-deposit-request.bru",
+      "10-happy-path/flow-005/008-discover.bru",
+      "10-happy-path/flow-005/009-deposit-received.bru",
+      "10-happy-path/flow-005/010-deposit-request.bru",
+      "10-happy-path/flow-005/011-get-1.bru"
+    ],
+    "prefixCommand": "(cd .evidence/acceptance && npx @usebruno/cli run 10-happy-path/flow-005/001-brief.bru 10-happy-path/flow-005/002-discover.bru 10-happy-path/flow-005/003-quote.bru 10-happy-path/flow-005/004-discover.bru 10-happy-path/flow-005/005-sign.bru 10-happy-path/flow-005/006-discover.bru 10-happy-path/flow-005/007-deposit-request.bru 10-happy-path/flow-005/008-discover.bru 10-happy-path/flow-005/009-deposit-received.bru 10-happy-path/flow-005/010-deposit-request.bru 10-happy-path/flow-005/011-get-1.bru --env test --bail)",
+    "inPlaceDerived": [],
+    "otherDerived": []
+  }
+}

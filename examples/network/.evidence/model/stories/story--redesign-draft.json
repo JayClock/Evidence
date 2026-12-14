@@ -1,0 +1,50 @@
+{
+  "type": "story",
+  "id": "story.redesign-draft",
+  "title": "定金到账后提交首稿",
+  "kind": "primary",
+  "primaryContextRef": "079a173e-b1b3-587c-a505-162c2242afe8",
+  "prerequisites": [
+    {
+      "storyId": "story.redesign-deposit"
+    }
+  ],
+  "steps": [
+    {
+      "id": "draft-request",
+      "sequence": 1,
+      "actorRef": "ba84f00c-06e7-5cb5-9f78-0fa25df35c1d",
+      "activity": "要求交稿",
+      "workObjectRef": "2e16441a-2643-43d6-b146-ddd658c2030c",
+      "targetActorRef": "54d3a865-eb0f-5b8b-9112-8266dffe9fa3",
+      "asOf": "2026-12-03T11:30:00+08:00",
+      "basedOn": ["story.redesign-deposit#deposit-received"],
+      "values": {
+        "id": "redesign-draft-request",
+        "started_at": "2026-12-03T11:30:00+08:00",
+        "expired_at": "2026-12-11T10:00:00Z"
+      },
+      "narration": "模拟演练中，委托客户凭《定金到账凭证》向设计方发出《设计稿交付要求》。按《官网改版合同》，首页和产品页的首稿最晚应在 12 月 11 日 18 时送审。"
+    },
+    {
+      "id": "draft-delivered",
+      "sequence": 2,
+      "actorRef": "54d3a865-eb0f-5b8b-9112-8266dffe9fa3",
+      "activity": "提交首稿",
+      "workObjectRef": "5331453d-6bc6-57ab-8537-f954580e57a5",
+      "targetActorRef": "ba84f00c-06e7-5cb5-9f78-0fa25df35c1d",
+      "asOf": "2026-12-10T15:00:00+08:00",
+      "basedOn": ["draft-request"],
+      "values": {
+        "id": "redesign-draft-delivered",
+        "confirmed_at": "2026-12-10T15:00:00+08:00",
+        "version": "V1"
+      },
+      "narration": "12 月 10 日，设计方按《设计稿交付要求》将首页和产品页的首稿交给委托客户。双方在《设计稿送审记录》中把这份稿件记为 V1。"
+    }
+  ],
+  "deliveryRevisions": {
+    "draft-request": "sha256:182574c4cb57c159ef2e7e900d5330300e9d762dcdada6683a6c9ec79834a899",
+    "draft-delivered": "sha256:3d64a0b1962aafb3cbacd1b8e4e4e019587da4cbc13b3a1e3683c81debdba5e3"
+  }
+}

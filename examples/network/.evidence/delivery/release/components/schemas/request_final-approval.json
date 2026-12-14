@@ -1,0 +1,84 @@
+{
+  "additionalProperties": false,
+  "description": "读取资源详情",
+  "examples": [
+    {
+      "_links": {
+        "curies": [
+          {
+            "href": "https://evidence.local/rels/{rel}",
+            "name": "ev",
+            "templated": true
+          }
+        ],
+        "self": {
+          "href": "/final-approval-requests/{finalApprovalRequestId}",
+          "templated": true
+        },
+        "start": {
+          "href": "/"
+        }
+      },
+      "expired_at": "2026-12-14T02:30:00Z",
+      "id": "redesign-approval-request",
+      "review_window": "48h",
+      "started_at": "2026-12-12T10:30:00+08:00",
+      "submitted_version": "V3"
+    }
+  ],
+  "properties": {
+    "_links": {
+      "$ref": "./HALLinks.json"
+    },
+    "expired_at": {
+      "description": "设计方提请客户完成本次审阅的期望截止时刻，未约定逾期视为同意。",
+      "format": "date-time",
+      "readOnly": true,
+      "title": "履约截止时间",
+      "type": "string"
+    },
+    "id": {
+      "description": "服务登记凭证时分配的唯一编号。",
+      "readOnly": true,
+      "title": "凭证编号",
+      "type": "string"
+    },
+    "requestState": {
+      "description": "履约请求当前所处的业务状态",
+      "enum": [
+        "open",
+        "completed",
+        "breached"
+      ],
+      "readOnly": true,
+      "title": "履约请求状态",
+      "type": "string"
+    },
+    "review_window": {
+      "description": "本次提请客户审阅所给的时长，超时不推定客户确认。",
+      "title": "本次审阅时限",
+      "type": "string"
+    },
+    "started_at": {
+      "description": "履约请求发起的业务时间。",
+      "format": "date-time",
+      "readOnly": true,
+      "title": "发起时间",
+      "type": "string"
+    },
+    "submitted_version": {
+      "description": "设计方提请客户确认的具体设计稿版本，可为原稿或修订稿。",
+      "title": "提请定稿版本",
+      "type": "string"
+    }
+  },
+  "required": [
+    "id",
+    "started_at",
+    "expired_at",
+    "submitted_version",
+    "review_window",
+    "_links"
+  ],
+  "type": "object"
+}

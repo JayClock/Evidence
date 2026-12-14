@@ -1,0 +1,53 @@
+{
+  "type": "entity",
+  "id": "d5e7b78b-39e4-4f5d-8e25-860ecfef67c0",
+  "category": "evidence",
+  "kind": "contract",
+  "key": "agreement.website-redesign",
+  "name": "Website Redesign Agreement",
+  "label": "官网改版合同",
+  "contextRef": "079a173e-b1b3-587c-a505-162c2242afe8",
+  "roleRefs": [
+    "ba84f00c-06e7-5cb5-9f78-0fa25df35c1d",
+    "54d3a865-eb0f-5b8b-9112-8266dffe9fa3"
+  ],
+  "attributes": [
+    {
+      "name": "id",
+      "label": "凭证编号",
+      "meaning": "服务登记凭证时分配的唯一编号。",
+      "valueType": "id",
+      "required": true
+    },
+    {
+      "name": "signed_at",
+      "label": "签约时间",
+      "meaning": "双方签署合约的时间。",
+      "valueType": "timestamp",
+      "required": true,
+      "timeRole": "occurrence",
+      "keyData": true
+    },
+    {
+      "name": "price_fen",
+      "label": "合同总价（分）",
+      "meaning": "双方签约时确定的官网改版总价，单位为人民币分。定金为该总价的一半。",
+      "valueType": "int",
+      "required": true
+    },
+    {
+      "name": "draft_due_at",
+      "label": "约定交稿截止时间",
+      "meaning": "签约时双方约定的交稿截止时刻，暂按首次提交设计稿供客户审阅的排期核对。",
+      "valueType": "timestamp",
+      "required": true
+    },
+    {
+      "name": "scope",
+      "label": "约定改版范围",
+      "meaning": "签约时双方认可的设计范围和交付内容。",
+      "valueType": "string",
+      "required": true
+    }
+  ]
+}

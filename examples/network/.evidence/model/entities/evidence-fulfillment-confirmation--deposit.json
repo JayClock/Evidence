@@ -1,0 +1,39 @@
+{
+  "type": "entity",
+  "id": "932ffdf1-f46d-5a8a-9664-c0aed7d5e4eb",
+  "category": "evidence",
+  "kind": "fulfillment_confirmation",
+  "key": "confirmation.deposit",
+  "name": "Deposit Confirmation",
+  "label": "定金到账凭证",
+  "contextRef": "079a173e-b1b3-587c-a505-162c2242afe8",
+  "responsibleRoleRef": "ba84f00c-06e7-5cb5-9f78-0fa25df35c1d",
+  "attributes": [
+    {
+      "name": "id",
+      "label": "凭证编号",
+      "meaning": "服务登记凭证时分配的唯一编号。",
+      "valueType": "id",
+      "required": true
+    },
+    {
+      "name": "confirmed_at",
+      "label": "定金到账时间",
+      "meaning": "客户支付的定金记入设计方收款账户的时刻，暂按收款记录核对。",
+      "valueType": "timestamp",
+      "required": true,
+      "timeRole": "occurrence",
+      "keyData": true
+    },
+    {
+      "name": "received_fen",
+      "label": "定金实收额（分）",
+      "meaning": "本次付款在设计方收款记录中实际入账的人民币分数。",
+      "valueType": "int",
+      "required": true,
+      "source": {
+        "kind": "fact"
+      }
+    }
+  ]
+}

@@ -1,0 +1,37 @@
+{
+  "type": "assumption",
+  "id": "assumption.review-schedule",
+  "category": "deadline_and_breach",
+  "impact": "medium",
+  "status": "ai_assumed",
+  "summary": "演练按每次请求约定的时长核对截止时间",
+  "rationale": "改稿、审阅、结算和交付时限均由当次通知给出，样本时长用于演练。",
+  "currentChoice": "各次通知从发出时开始计时",
+  "alternatives": [
+    {
+      "id": "receipt",
+      "label": "从对方签收时起算",
+      "businessEffect": "需另外记录签收时间才能计算截止时间。"
+    }
+  ],
+  "targetRefs": [
+    {
+      "storyId": "story.redesign-quote"
+    },
+    {
+      "storyId": "story.redesign-deposit"
+    },
+    {
+      "storyId": "story.redesign-draft"
+    },
+    {
+      "storyId": "story.redesign-review"
+    },
+    {
+      "storyId": "story.redesign-balance"
+    },
+    {
+      "storyId": "story.redesign-files"
+    }
+  ]
+}

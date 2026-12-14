@@ -1,0 +1,94 @@
+{
+  "type": "read_story",
+  "id": "read.context-website-redesign-c3ebd96ba7f1",
+  "title": "查阅签约并支付定金 · 官网改版委托",
+  "origin": "ai_derived",
+  "primaryContextRef": "079a173e-b1b3-587c-a505-162c2242afe8",
+  "prerequisites": [
+    {
+      "storyId": "story.redesign-deposit"
+    }
+  ],
+  "steps": [
+    {
+      "id": "get-1",
+      "sequence": 1,
+      "actorRef": "ba84f00c-06e7-5cb5-9f78-0fa25df35c1d",
+      "targetEntityRef": "015ffaec-53a5-4150-9122-ed4f2a1853ca",
+      "readKind": "contextual_collection",
+      "sourceStepRef": "story.redesign-deposit#deposit-request"
+    },
+    {
+      "id": "get-2",
+      "sequence": 2,
+      "actorRef": "54d3a865-eb0f-5b8b-9112-8266dffe9fa3",
+      "targetEntityRef": "015ffaec-53a5-4150-9122-ed4f2a1853ca",
+      "readKind": "contextual_collection",
+      "sourceStepRef": "story.redesign-deposit#deposit-request"
+    },
+    {
+      "id": "get-3",
+      "sequence": 3,
+      "actorRef": "ba84f00c-06e7-5cb5-9f78-0fa25df35c1d",
+      "targetEntityRef": "932ffdf1-f46d-5a8a-9664-c0aed7d5e4eb",
+      "readKind": "contextual_collection",
+      "sourceStepRef": "story.redesign-deposit#deposit-received"
+    },
+    {
+      "id": "get-4",
+      "sequence": 4,
+      "actorRef": "54d3a865-eb0f-5b8b-9112-8266dffe9fa3",
+      "targetEntityRef": "932ffdf1-f46d-5a8a-9664-c0aed7d5e4eb",
+      "readKind": "contextual_collection",
+      "sourceStepRef": "story.redesign-deposit#deposit-received"
+    },
+    {
+      "id": "get-5",
+      "sequence": 5,
+      "actorRef": "ba84f00c-06e7-5cb5-9f78-0fa25df35c1d",
+      "targetEntityRef": "d5e7b78b-39e4-4f5d-8e25-860ecfef67c0",
+      "readKind": "canonical_detail",
+      "sourceStepRef": "story.redesign-deposit#sign"
+    },
+    {
+      "id": "get-6",
+      "sequence": 6,
+      "actorRef": "54d3a865-eb0f-5b8b-9112-8266dffe9fa3",
+      "targetEntityRef": "d5e7b78b-39e4-4f5d-8e25-860ecfef67c0",
+      "readKind": "canonical_detail",
+      "sourceStepRef": "story.redesign-deposit#sign"
+    },
+    {
+      "id": "get-7",
+      "sequence": 7,
+      "actorRef": "ba84f00c-06e7-5cb5-9f78-0fa25df35c1d",
+      "targetEntityRef": "932ffdf1-f46d-5a8a-9664-c0aed7d5e4eb",
+      "readKind": "canonical_detail",
+      "sourceStepRef": "story.redesign-deposit#deposit-received"
+    },
+    {
+      "id": "get-8",
+      "sequence": 8,
+      "actorRef": "54d3a865-eb0f-5b8b-9112-8266dffe9fa3",
+      "targetEntityRef": "932ffdf1-f46d-5a8a-9664-c0aed7d5e4eb",
+      "readKind": "canonical_detail",
+      "sourceStepRef": "story.redesign-deposit#deposit-received"
+    },
+    {
+      "id": "get-9",
+      "sequence": 9,
+      "actorRef": "ba84f00c-06e7-5cb5-9f78-0fa25df35c1d",
+      "targetEntityRef": "015ffaec-53a5-4150-9122-ed4f2a1853ca",
+      "readKind": "canonical_detail",
+      "sourceStepRef": "story.redesign-deposit#deposit-request"
+    },
+    {
+      "id": "get-10",
+      "sequence": 10,
+      "actorRef": "54d3a865-eb0f-5b8b-9112-8266dffe9fa3",
+      "targetEntityRef": "015ffaec-53a5-4150-9122-ed4f2a1853ca",
+      "readKind": "canonical_detail",
+      "sourceStepRef": "story.redesign-deposit#deposit-request"
+    }
+  ]
+}

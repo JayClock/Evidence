@@ -1,0 +1,43 @@
+meta {
+  name: story.redesign-quote__http__quote__route.propose.c5f536e7-7004-4800-a2c5-2f4702d2c921__auth-unauthenticated#check
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{host}}
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  x-evidence-asof: {{asOf_2}}
+}
+
+body:json {
+  {
+    "planned_delivery_at": "2026-12-11T18:00:00+08:00",
+    "quoted_fen": 2000000,
+    "valid_for": "56h"
+  }
+}
+
+assert {
+  res.status: eq 401
+  res.body?.code: eq "auth.unauthenticated"
+  res.body?.status: eq 401
+}
+
+script:pre-request {
+  globalThis.followEvidenceLink("address_25_2", "address_25_2_1", "ev:propose-redesign-quote", null, {"briefId":"capture_25_1_1"});
+}
+
+tests {
+  evidenceChecks.response(401, {"forbidden":["ev:sign-website-redesign"]});
+}
+
+settings {
+  followRedirects: false
+  timeout: 5000
+}

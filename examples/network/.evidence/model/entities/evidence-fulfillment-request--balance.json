@@ -1,0 +1,68 @@
+{
+  "type": "entity",
+  "id": "9aa7dfbb-e1cc-4f0c-9d85-7e8f1da4f338",
+  "category": "evidence",
+  "kind": "fulfillment_request",
+  "key": "request.balance",
+  "name": "Balance Request",
+  "label": "尾款结算单",
+  "contextRef": "079a173e-b1b3-587c-a505-162c2242afe8",
+  "responsibleRoleRef": "54d3a865-eb0f-5b8b-9112-8266dffe9fa3",
+  "fulfillmentAction": "按结算单付清尾款",
+  "attributes": [
+    {
+      "name": "id",
+      "label": "凭证编号",
+      "meaning": "服务登记凭证时分配的唯一编号。",
+      "valueType": "id",
+      "required": true
+    },
+    {
+      "name": "started_at",
+      "label": "发起时间",
+      "meaning": "履约请求发起的业务时间。",
+      "valueType": "timestamp",
+      "required": true,
+      "timeRole": "start",
+      "keyData": true
+    },
+    {
+      "name": "expired_at",
+      "label": "履约截止时间",
+      "meaning": "客户确认定稿后应结清尾款的最晚时刻，具体结算期限待约定。",
+      "valueType": "timestamp",
+      "required": true,
+      "timeRole": "deadline",
+      "keyData": true,
+      "derivedByRuleRef": "rule.balance-deadline"
+    },
+    {
+      "name": "deduction_fen",
+      "label": "延期扣减额（分）",
+      "meaning": "因设计方延期交稿，双方按天核定的尾款扣减总额，单位为人民币分。未延期为零。每日扣减标准、计日和封顶方式待定，暂按结算时核定的金额记录。",
+      "valueType": "int",
+      "required": true,
+      "source": {
+        "kind": "fact"
+      }
+    },
+    {
+      "name": "balance_due_fen",
+      "label": "应结尾款（分）",
+      "meaning": "从合同总价扣除已收定金和按天核定的延期扣减额后，本次应结的尾款，按人民币分记录。",
+      "valueType": "int",
+      "required": true,
+      "derivedByRuleRef": "rule.balance-due"
+    },
+    {
+      "name": "payment_window",
+      "label": "本次尾款支付时限",
+      "meaning": "本次尾款结算单约定的付款时长，演练从结算单发出时算起。",
+      "valueType": "string",
+      "required": true,
+      "source": {
+        "kind": "fact"
+      }
+    }
+  ]
+}

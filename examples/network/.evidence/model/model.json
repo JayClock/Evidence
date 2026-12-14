@@ -1,0 +1,8 @@
+{
+  "type": "fm_model",
+  "id": "model-mxmv1uy9",
+  "name": "官网改版设计与源文件交付",
+  "ruleLanguage": "CEL",
+  "entryContextRefs": ["079a173e-b1b3-587c-a505-162c2242afe8"],
+  "description": "委托客户与设计方协商改版范围和排期，签约付款后经历首稿、两轮大改、确认定稿、尾款结算与源文件交接。"
+}

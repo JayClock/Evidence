@@ -1,0 +1,16 @@
+{
+  "type": "relationship",
+  "id": "relation.confirmation.source-file-request.source-file",
+  "kind": "references",
+  "sourceRef": "6a5ca6d2-e693-56a2-a9be-3be872055036",
+  "targetRef": "8bb5ab6e-7e27-4c42-8ca2-772b50f9141d",
+  "label": "凭源文件交付记录核对源文件交付要求",
+  "sourceCardinality": {
+    "min": 0,
+    "max": "many"
+  },
+  "targetCardinality": {
+    "min": 1,
+    "max": 1
+  }
+}

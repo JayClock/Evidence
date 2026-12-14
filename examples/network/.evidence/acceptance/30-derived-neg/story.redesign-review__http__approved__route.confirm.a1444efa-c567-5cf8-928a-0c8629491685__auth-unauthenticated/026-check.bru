@@ -1,0 +1,41 @@
+meta {
+  name: story.redesign-review__http__approved__route.confirm.a1444efa-c567-5cf8-928a-0c8629491685__auth-unauthenticated#check
+  type: http
+  seq: 26
+}
+
+post {
+  url: {{host}}
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  x-evidence-asof: {{asOf_13}}
+}
+
+body:json {
+  {
+    "approved_version": "V3"
+  }
+}
+
+assert {
+  res.status: eq 401
+  res.body?.code: eq "auth.unauthenticated"
+  res.body?.status: eq 401
+}
+
+script:pre-request {
+  globalThis.followEvidenceLink("address_71_25", "address_71_25_1", "ev:confirm-final-approval", null, {"finalApprovalRequestId":"capture_71_24_1"});
+}
+
+tests {
+  evidenceChecks.response(401, {"forbidden":["ev:request-balance"]});
+}
+
+settings {
+  followRedirects: false
+  timeout: 5000
+}

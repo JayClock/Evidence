@@ -1,0 +1,38 @@
+meta {
+  name: story.redesign-files__neg__files-delivered__input-missing-required-file_manifest#reject
+  type: http
+  seq: 35
+}
+
+post {
+  url: {{host}}/source-file-requests/{{capture_94_33_1}}/source-files
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  Authorization: Bearer {{auth_primary_983cd7f549baad39}}
+  x-evidence-asof: {{asOf_17}}
+}
+
+body:json {
+  {}
+}
+
+assert {
+  res.status: eq 422
+  res.body?.code: eq "input.invalid"
+  res.body?.errors?.[0]?.code: eq "input.invalid"
+  res.body?.errors?.[0]?.pointer: eq "/file_manifest"
+  res.body?.status: eq 422
+}
+
+tests {
+  evidenceChecks.response(422);
+}
+
+settings {
+  followRedirects: false
+  timeout: 5000
+}

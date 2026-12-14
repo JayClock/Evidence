@@ -1,0 +1,50 @@
+{
+  "type": "entity",
+  "id": "8bb5ab6e-7e27-4c42-8ca2-772b50f9141d",
+  "category": "evidence",
+  "kind": "fulfillment_request",
+  "key": "request.source-file",
+  "name": "Source File Request",
+  "label": "源文件交付要求",
+  "contextRef": "079a173e-b1b3-587c-a505-162c2242afe8",
+  "responsibleRoleRef": "ba84f00c-06e7-5cb5-9f78-0fa25df35c1d",
+  "fulfillmentAction": "交付定稿版本的可编辑源文件",
+  "attributes": [
+    {
+      "name": "id",
+      "label": "凭证编号",
+      "meaning": "服务登记凭证时分配的唯一编号。",
+      "valueType": "id",
+      "required": true
+    },
+    {
+      "name": "started_at",
+      "label": "发起时间",
+      "meaning": "履约请求发起的业务时间。",
+      "valueType": "timestamp",
+      "required": true,
+      "timeRole": "start",
+      "keyData": true
+    },
+    {
+      "name": "expired_at",
+      "label": "履约截止时间",
+      "meaning": "尾款结清后设计方应交付源文件的最晚时刻，交付期限待约定。",
+      "valueType": "timestamp",
+      "required": true,
+      "timeRole": "deadline",
+      "keyData": true,
+      "derivedByRuleRef": "rule.source-file-deadline"
+    },
+    {
+      "name": "handover_window",
+      "label": "本次交付时限",
+      "meaning": "本次源文件交付要求中确定的交付时长，演练从交付要求发出时算起。",
+      "valueType": "string",
+      "required": true,
+      "source": {
+        "kind": "fact"
+      }
+    }
+  ]
+}

@@ -1,0 +1,71 @@
+{
+  "type": "story",
+  "id": "story.redesign-deposit",
+  "title": "签约并支付定金",
+  "kind": "primary",
+  "primaryContextRef": "079a173e-b1b3-587c-a505-162c2242afe8",
+  "prerequisites": [
+    {
+      "storyId": "story.redesign-quote"
+    }
+  ],
+  "steps": [
+    {
+      "id": "sign",
+      "sequence": 1,
+      "actorRef": "64259502-1923-5f4d-b939-b5fc489ccfc8",
+      "activity": "签署",
+      "workObjectRef": "d5e7b78b-39e4-4f5d-8e25-860ecfef67c0",
+      "targetActorRef": "a97d9d1e-f83f-58a6-8f20-7914442bd097",
+      "asOf": "2026-12-03T09:00:00+08:00",
+      "basedOn": ["story.redesign-quote#quote"],
+      "values": {
+        "id": "redesign-sign",
+        "signed_at": "2026-12-03T09:00:00+08:00",
+        "draft_due_at": "2026-12-11T18:00:00+08:00",
+        "price_fen": 2000000,
+        "scope": "官网首页和产品页改版设计，交付可编辑源文件"
+      },
+      "narration": "模拟演练中，12月3日9时，询价客户接受《改版报价与排期单》，作为委托客户与设计方签署《官网改版合同》，约定首页和产品页设计及源文件总价20,000元，12月11日18时前交稿。客户先付一半定金，设计方再开工，最多免费大改两轮，客户确认定稿并结清尾款后交源文件。客户中途取消，定金不退，设计方延期交稿则按天扣尾款。"
+    },
+    {
+      "id": "deposit-request",
+      "sequence": 2,
+      "actorRef": "54d3a865-eb0f-5b8b-9112-8266dffe9fa3",
+      "activity": "发出",
+      "workObjectRef": "015ffaec-53a5-4150-9122-ed4f2a1853ca",
+      "targetActorRef": "ba84f00c-06e7-5cb5-9f78-0fa25df35c1d",
+      "asOf": "2026-12-03T09:30:00+08:00",
+      "basedOn": ["sign"],
+      "values": {
+        "id": "redesign-deposit-request",
+        "started_at": "2026-12-03T09:30:00+08:00",
+        "deposit_due_fen": 1000000,
+        "expired_at": "2026-12-04T10:00:00Z",
+        "payment_window": "32h30m"
+      },
+      "narration": "模拟演练中，12月3日9时30分，设计方依据《官网改版合同》向委托客户发出《定金付款通知》。定金为总价的一半，即10,000元，本次通知给出32小时30分钟的付款时间，截止到12月4日18时。"
+    },
+    {
+      "id": "deposit-received",
+      "sequence": 3,
+      "actorRef": "ba84f00c-06e7-5cb5-9f78-0fa25df35c1d",
+      "activity": "支付",
+      "workObjectRef": "932ffdf1-f46d-5a8a-9664-c0aed7d5e4eb",
+      "targetActorRef": "54d3a865-eb0f-5b8b-9112-8266dffe9fa3",
+      "asOf": "2026-12-03T11:00:00+08:00",
+      "basedOn": ["deposit-request"],
+      "values": {
+        "id": "redesign-deposit-received",
+        "confirmed_at": "2026-12-03T11:00:00+08:00",
+        "received_fen": 1000000
+      },
+      "narration": "模拟演练中，委托客户按照《定金付款通知》向设计方支付定金，并提供《定金到账凭证》。12月3日11时，设计方核对入账记录，实收10,000元，定金已付清。"
+    }
+  ],
+  "deliveryRevisions": {
+    "sign": "sha256:8040fa3ceec190eccd847125daa3378445592da4218a70b8d32f40f068052f41",
+    "deposit-request": "sha256:e8153ae6748e2122d7d901518a7ab1ba751e5b052b2145bdcce229c2aca8395f",
+    "deposit-received": "sha256:2dc344960dc90c0193530ec36b8aca38b2698940b7a61bf09239d62de0e6a774"
+  }
+}

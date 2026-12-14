@@ -1,0 +1,38 @@
+meta {
+  name: story.redesign-draft__neg__draft-delivered__auth-forbidden-role#reject
+  type: http
+  seq: 13
+}
+
+post {
+  url: {{host}}/design-draft-requests/{{capture_48_11_1}}/design-drafts
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  Authorization: Bearer {{auth_primary_0a8d798c42ac6ed1}}
+  x-evidence-asof: {{asOf_7}}
+}
+
+body:json {
+  {
+    "version": "V1"
+  }
+}
+
+assert {
+  res.status: eq 403
+  res.body?.code: eq "role.forbidden"
+  res.body?.status: eq 403
+}
+
+tests {
+  evidenceChecks.response(403);
+}
+
+settings {
+  followRedirects: false
+  timeout: 5000
+}

@@ -1,0 +1,16 @@
+{
+  "type": "relationship",
+  "id": "relation.proposal.redesign-quote-rfp.redesign-brief",
+  "kind": "references",
+  "sourceRef": "c5f536e7-7004-4800-a2c5-2f4702d2c921",
+  "targetRef": "3fd031c4-b0aa-4b9f-836c-ec56275fafca",
+  "label": "按需求报价并给出排期",
+  "sourceCardinality": {
+    "min": 0,
+    "max": "many"
+  },
+  "targetCardinality": {
+    "min": 1,
+    "max": 1
+  }
+}

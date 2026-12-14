@@ -1,0 +1,49 @@
+meta {
+  name: story.redesign-draft#draft-delivered
+  type: http
+  seq: 13
+}
+
+post {
+  url: {{host}}
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  Authorization: Bearer {{auth_primary_983cd7f549baad39}}
+  x-evidence-asof: {{asOf_7}}
+}
+
+body:json {
+  {
+    "version": "V1"
+  }
+}
+
+vars:post-response {
+  capture_59_13_1: res.body?.id
+  address_59_13: req.getUrl()
+  address_59_13_1: res.headers.location
+  identity_59_13: res.body?.id
+}
+
+assert {
+  res.status: eq 201
+  res.body?.version: eq "V1"
+}
+
+script:pre-request {
+  globalThis.followEvidenceLink("address_59_12", "address_59_12_1", "ev:confirm-design-draft", null, {"designDraftRequestId":"capture_59_11_1"});
+}
+
+tests {
+  evidenceChecks.response(201, {"location":true,"singleton":false,"required":["self","curies","ev:contract","ev:request"],"forbidden":["ev:request-major-revision"],"curieHref":"https://evidence.local/rels/{rel}"});
+  evidenceChecks.value("$[\"confirmed_at\"]", () => res.body?.confirmed_at, () => "2026-12-10T15:00:00+08:00", false);
+}
+
+settings {
+  followRedirects: false
+  timeout: 5000
+}

@@ -1,0 +1,48 @@
+meta {
+  name: story.redesign-balance#balance-received
+  type: http
+  seq: 31
+}
+
+post {
+  url: {{host}}
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  Authorization: Bearer {{auth_primary_0a8d798c42ac6ed1}}
+  x-evidence-asof: {{asOf_15}}
+}
+
+body:json {
+  {
+    "received_fen": 1000000
+  }
+}
+
+vars:post-response {
+  address_95_31: req.getUrl()
+  address_95_31_1: res.body?._links?.["ev:request-source-file"]
+  identity_95_31: res.body?.id
+}
+
+assert {
+  res.status: eq 201
+  res.body?.received_fen: eq 1000000
+}
+
+script:pre-request {
+  globalThis.followEvidenceLink("address_95_30", "address_95_30_1", "ev:confirm-balance", null, {"balanceRequestId":"capture_95_29_1"});
+}
+
+tests {
+  evidenceChecks.response(201, {"location":true,"singleton":false,"required":["self","curies","ev:contract","ev:request","ev:request-source-file"],"curieHref":"https://evidence.local/rels/{rel}"});
+  evidenceChecks.value("$[\"confirmed_at\"]", () => res.body?.confirmed_at, () => "2026-12-13T12:00:00+08:00", false);
+}
+
+settings {
+  followRedirects: false
+  timeout: 5000
+}

@@ -1,0 +1,35 @@
+meta {
+  name: story.redesign-deposit__http__sign__route.read.d5e7b78b-39e4-4f5d-8e25-860ecfef67c0__auth-unauthenticated#check
+  type: http
+  seq: 6
+}
+
+get {
+  url: {{host}}
+  body: none
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  x-evidence-asof: {{asOf_3}}
+}
+
+assert {
+  res.status: eq 401
+  res.body?.code: eq "auth.unauthenticated"
+  res.body?.status: eq 401
+}
+
+script:pre-request {
+  globalThis.followEvidenceLink("address_33_5", "address_33_5_1", null);
+}
+
+tests {
+  evidenceChecks.response(401, {"forbidden":["ev:request-balance","ev:request-deposit","ev:request-design-draft","ev:request-final-approval","ev:request-major-revision","ev:request-source-file"]});
+}
+
+settings {
+  followRedirects: false
+  timeout: 5000
+}

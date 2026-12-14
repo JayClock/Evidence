@@ -1,0 +1,40 @@
+meta {
+  name: rule__rule.balance-after-approval__without-approval#reject
+  type: http
+  seq: 10
+}
+
+post {
+  url: {{host}}/website-redesigns/{{capture_17_5_1}}/balances
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  Authorization: Bearer {{auth_primary_983cd7f549baad39}}
+  x-evidence-asof: {{asOf_14}}
+}
+
+body:json {
+  {
+    "deduction_fen": 0,
+    "payment_window": "48h"
+  }
+}
+
+assert {
+  res.status: eq 409
+  res.body?.code: eq "guard.rejected"
+  res.body?.failedRuleRef: eq "rule.balance-after-approval"
+  res.body?.status: eq 409
+}
+
+tests {
+  evidenceChecks.response(409);
+}
+
+settings {
+  followRedirects: false
+  timeout: 5000
+}

@@ -1,0 +1,23 @@
+{
+  "type": "rule",
+  "id": "rule.major-revision-complete",
+  "kind": "completion",
+  "label": "修订稿送审记录符合免费大改要求的约定",
+  "description": "修订稿送审记录符合免费大改要求的约定",
+  "contextRef": "079a173e-b1b3-587c-a505-162c2242afe8",
+  "bindings": {
+    "request": {
+      "ref": "efe436a5-b650-43c5-8e3d-deb64f267a2c"
+    },
+    "receipt": {
+      "ref": "d20e54fb-d9e5-587b-ac1d-41e95bf97922"
+    }
+  },
+  "expression": "receipt.confirmed_at <= request.expired_at && size(receipt.version) > 0",
+  "resultType": "bool",
+  "trigger": {
+    "event": "on_emit",
+    "subjectRef": "d20e54fb-d9e5-587b-ac1d-41e95bf97922",
+    "requestRef": "efe436a5-b650-43c5-8e3d-deb64f267a2c"
+  }
+}

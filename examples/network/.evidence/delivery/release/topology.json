@@ -1,0 +1,238 @@
+{
+  "asyncSeams": [
+    {
+      "breachRouteIds": [],
+      "confirmRouteIds": [
+        "route.confirm.932ffdf1-f46d-5a8a-9664-c0aed7d5e4eb"
+      ],
+      "contextRef": "079a173e-b1b3-587c-a505-162c2242afe8",
+      "httpAsyncAcceptance": false,
+      "id": "seam.fulfillment.015ffaec-53a5-4150-9122-ed4f2a1853ca",
+      "kind": "fulfillment",
+      "rationale": "履约主张与确认之间可独立持久化业务中间态；超时或失败由明确的违约分支处理。",
+      "requestEntityRef": "015ffaec-53a5-4150-9122-ed4f2a1853ca",
+      "requestRouteId": "route.request.015ffaec-53a5-4150-9122-ed4f2a1853ca"
+    },
+    {
+      "breachRouteIds": [],
+      "confirmRouteIds": [
+        "route.confirm.5331453d-6bc6-57ab-8537-f954580e57a5"
+      ],
+      "contextRef": "079a173e-b1b3-587c-a505-162c2242afe8",
+      "httpAsyncAcceptance": false,
+      "id": "seam.fulfillment.2e16441a-2643-43d6-b146-ddd658c2030c",
+      "kind": "fulfillment",
+      "rationale": "履约主张与确认之间可独立持久化业务中间态；超时或失败由明确的违约分支处理。",
+      "requestEntityRef": "2e16441a-2643-43d6-b146-ddd658c2030c",
+      "requestRouteId": "route.request.2e16441a-2643-43d6-b146-ddd658c2030c"
+    },
+    {
+      "breachRouteIds": [],
+      "confirmRouteIds": [
+        "route.confirm.6a5ca6d2-e693-56a2-a9be-3be872055036"
+      ],
+      "contextRef": "079a173e-b1b3-587c-a505-162c2242afe8",
+      "httpAsyncAcceptance": false,
+      "id": "seam.fulfillment.8bb5ab6e-7e27-4c42-8ca2-772b50f9141d",
+      "kind": "fulfillment",
+      "rationale": "履约主张与确认之间可独立持久化业务中间态；超时或失败由明确的违约分支处理。",
+      "requestEntityRef": "8bb5ab6e-7e27-4c42-8ca2-772b50f9141d",
+      "requestRouteId": "route.request.8bb5ab6e-7e27-4c42-8ca2-772b50f9141d"
+    },
+    {
+      "breachRouteIds": [],
+      "confirmRouteIds": [
+        "route.confirm.841a22bc-b3ee-5da9-b32c-095652d5f3f3"
+      ],
+      "contextRef": "079a173e-b1b3-587c-a505-162c2242afe8",
+      "httpAsyncAcceptance": false,
+      "id": "seam.fulfillment.9aa7dfbb-e1cc-4f0c-9d85-7e8f1da4f338",
+      "kind": "fulfillment",
+      "rationale": "履约主张与确认之间可独立持久化业务中间态；超时或失败由明确的违约分支处理。",
+      "requestEntityRef": "9aa7dfbb-e1cc-4f0c-9d85-7e8f1da4f338",
+      "requestRouteId": "route.request.9aa7dfbb-e1cc-4f0c-9d85-7e8f1da4f338"
+    },
+    {
+      "breachRouteIds": [],
+      "confirmRouteIds": [
+        "route.confirm.a1444efa-c567-5cf8-928a-0c8629491685"
+      ],
+      "contextRef": "079a173e-b1b3-587c-a505-162c2242afe8",
+      "httpAsyncAcceptance": false,
+      "id": "seam.fulfillment.b5379e74-9f74-438c-8f1b-7956281b0b77",
+      "kind": "fulfillment",
+      "rationale": "履约主张与确认之间可独立持久化业务中间态；超时或失败由明确的违约分支处理。",
+      "requestEntityRef": "b5379e74-9f74-438c-8f1b-7956281b0b77",
+      "requestRouteId": "route.request.b5379e74-9f74-438c-8f1b-7956281b0b77"
+    },
+    {
+      "breachRouteIds": [],
+      "confirmRouteIds": [
+        "route.confirm.d20e54fb-d9e5-587b-ac1d-41e95bf97922"
+      ],
+      "contextRef": "079a173e-b1b3-587c-a505-162c2242afe8",
+      "httpAsyncAcceptance": false,
+      "id": "seam.fulfillment.efe436a5-b650-43c5-8e3d-deb64f267a2c",
+      "kind": "fulfillment",
+      "rationale": "履约主张与确认之间可独立持久化业务中间态；超时或失败由明确的违约分支处理。",
+      "requestEntityRef": "efe436a5-b650-43c5-8e3d-deb64f267a2c",
+      "requestRouteId": "route.request.efe436a5-b650-43c5-8e3d-deb64f267a2c"
+    },
+    {
+      "breachRouteIds": [],
+      "confirmRouteIds": [
+        "route.propose.c5f536e7-7004-4800-a2c5-2f4702d2c921",
+        "route.sign-from-c5f536e7-7004-4800-a2c5-2f4702d2c921.d5e7b78b-39e4-4f5d-8e25-860ecfef67c0"
+      ],
+      "contextRef": "b3d4c2aa-aef2-5bcc-a975-9cb19611fc5d",
+      "httpAsyncAcceptance": false,
+      "id": "seam.pre_contract.3fd031c4-b0aa-4b9f-836c-ec56275fafca",
+      "kind": "pre_contract",
+      "rationale": "征询与提案独立演进；签约单向进入合同上下文，不要求回写渠道状态。",
+      "requestEntityRef": "3fd031c4-b0aa-4b9f-836c-ec56275fafca",
+      "requestRouteId": "route.open.3fd031c4-b0aa-4b9f-836c-ec56275fafca"
+    }
+  ],
+  "contexts": [
+    {
+      "consumes": [],
+      "evidenceRefs": [
+        "3fd031c4-b0aa-4b9f-836c-ec56275fafca",
+        "c5f536e7-7004-4800-a2c5-2f4702d2c921"
+      ],
+      "id": "b3d4c2aa-aef2-5bcc-a975-9cb19611fc5d",
+      "kind": "channel",
+      "name": "改版询价与排期",
+      "notes": "合同前上下文：并发高、无需强一致；签约后单向触发核心履约，不回写渠道状态。",
+      "rootRefs": [
+        "3fd031c4-b0aa-4b9f-836c-ec56275fafca"
+      ],
+      "routePrefixes": [
+        "/redesign-briefs",
+        "/redesign-quotes"
+      ],
+      "routes": [
+        "route.list-from-c5f536e7-7004-4800-a2c5-2f4702d2c921.d5e7b78b-39e4-4f5d-8e25-860ecfef67c0",
+        "route.list.3fd031c4-b0aa-4b9f-836c-ec56275fafca",
+        "route.list.c5f536e7-7004-4800-a2c5-2f4702d2c921",
+        "route.open.3fd031c4-b0aa-4b9f-836c-ec56275fafca",
+        "route.propose.c5f536e7-7004-4800-a2c5-2f4702d2c921",
+        "route.read.3fd031c4-b0aa-4b9f-836c-ec56275fafca",
+        "route.read.c5f536e7-7004-4800-a2c5-2f4702d2c921",
+        "route.sign-from-c5f536e7-7004-4800-a2c5-2f4702d2c921.d5e7b78b-39e4-4f5d-8e25-860ecfef67c0"
+      ],
+      "supplies": []
+    },
+    {
+      "consumes": [],
+      "evidenceRefs": [
+        "015ffaec-53a5-4150-9122-ed4f2a1853ca",
+        "2e16441a-2643-43d6-b146-ddd658c2030c",
+        "5331453d-6bc6-57ab-8537-f954580e57a5",
+        "6a5ca6d2-e693-56a2-a9be-3be872055036",
+        "841a22bc-b3ee-5da9-b32c-095652d5f3f3",
+        "8bb5ab6e-7e27-4c42-8ca2-772b50f9141d",
+        "932ffdf1-f46d-5a8a-9664-c0aed7d5e4eb",
+        "9aa7dfbb-e1cc-4f0c-9d85-7e8f1da4f338",
+        "a1444efa-c567-5cf8-928a-0c8629491685",
+        "b5379e74-9f74-438c-8f1b-7956281b0b77",
+        "d20e54fb-d9e5-587b-ac1d-41e95bf97922",
+        "d5e7b78b-39e4-4f5d-8e25-860ecfef67c0",
+        "efe436a5-b650-43c5-8e3d-deb64f267a2c"
+      ],
+      "id": "079a173e-b1b3-587c-a505-162c2242afe8",
+      "kind": "fulfillment",
+      "name": "官网改版委托",
+      "notes": "合同上下文：拥有独立的履约账本，异常走补偿履约而非回滚。",
+      "rootRefs": [
+        "d5e7b78b-39e4-4f5d-8e25-860ecfef67c0"
+      ],
+      "routePrefixes": [
+        "/balance-confirmations",
+        "/balance-requests",
+        "/deposit-confirmations",
+        "/deposit-requests",
+        "/design-draft-confirmations",
+        "/design-draft-requests",
+        "/final-approval-confirmations",
+        "/final-approval-requests",
+        "/major-revision-confirmations",
+        "/major-revision-requests",
+        "/source-file-confirmations",
+        "/source-file-requests",
+        "/website-redesigns"
+      ],
+      "routes": [
+        "route.confirm.5331453d-6bc6-57ab-8537-f954580e57a5",
+        "route.confirm.6a5ca6d2-e693-56a2-a9be-3be872055036",
+        "route.confirm.841a22bc-b3ee-5da9-b32c-095652d5f3f3",
+        "route.confirm.932ffdf1-f46d-5a8a-9664-c0aed7d5e4eb",
+        "route.confirm.a1444efa-c567-5cf8-928a-0c8629491685",
+        "route.confirm.d20e54fb-d9e5-587b-ac1d-41e95bf97922",
+        "route.ledger.015ffaec-53a5-4150-9122-ed4f2a1853ca",
+        "route.ledger.2e16441a-2643-43d6-b146-ddd658c2030c",
+        "route.ledger.8bb5ab6e-7e27-4c42-8ca2-772b50f9141d",
+        "route.ledger.9aa7dfbb-e1cc-4f0c-9d85-7e8f1da4f338",
+        "route.ledger.b5379e74-9f74-438c-8f1b-7956281b0b77",
+        "route.ledger.efe436a5-b650-43c5-8e3d-deb64f267a2c",
+        "route.list.5331453d-6bc6-57ab-8537-f954580e57a5",
+        "route.list.6a5ca6d2-e693-56a2-a9be-3be872055036",
+        "route.list.841a22bc-b3ee-5da9-b32c-095652d5f3f3",
+        "route.list.932ffdf1-f46d-5a8a-9664-c0aed7d5e4eb",
+        "route.list.a1444efa-c567-5cf8-928a-0c8629491685",
+        "route.list.d20e54fb-d9e5-587b-ac1d-41e95bf97922",
+        "route.read.015ffaec-53a5-4150-9122-ed4f2a1853ca",
+        "route.read.2e16441a-2643-43d6-b146-ddd658c2030c",
+        "route.read.5331453d-6bc6-57ab-8537-f954580e57a5",
+        "route.read.6a5ca6d2-e693-56a2-a9be-3be872055036",
+        "route.read.841a22bc-b3ee-5da9-b32c-095652d5f3f3",
+        "route.read.8bb5ab6e-7e27-4c42-8ca2-772b50f9141d",
+        "route.read.932ffdf1-f46d-5a8a-9664-c0aed7d5e4eb",
+        "route.read.9aa7dfbb-e1cc-4f0c-9d85-7e8f1da4f338",
+        "route.read.a1444efa-c567-5cf8-928a-0c8629491685",
+        "route.read.b5379e74-9f74-438c-8f1b-7956281b0b77",
+        "route.read.d20e54fb-d9e5-587b-ac1d-41e95bf97922",
+        "route.read.d5e7b78b-39e4-4f5d-8e25-860ecfef67c0",
+        "route.read.efe436a5-b650-43c5-8e3d-deb64f267a2c",
+        "route.request.015ffaec-53a5-4150-9122-ed4f2a1853ca",
+        "route.request.2e16441a-2643-43d6-b146-ddd658c2030c",
+        "route.request.8bb5ab6e-7e27-4c42-8ca2-772b50f9141d",
+        "route.request.9aa7dfbb-e1cc-4f0c-9d85-7e8f1da4f338",
+        "route.request.b5379e74-9f74-438c-8f1b-7956281b0b77",
+        "route.request.efe436a5-b650-43c5-8e3d-deb64f267a2c"
+      ],
+      "supplies": []
+    }
+  ],
+  "limitations": [
+    "派生属性 proposal.redesign-quote.expired_at、rfp.redesign-brief.expired_at、request.balance.expired_at、request.balance.balance_due_fen、request.deposit.expired_at、request.deposit.deposit_due_fen、request.design-draft.expired_at、request.final-approval.expired_at、request.major-revision.expired_at、request.source-file.expired_at 需要服务端的规则运行时求值，本契约只声明其来源。"
+  ],
+  "links": [
+    {
+      "from": "b3d4c2aa-aef2-5bcc-a975-9cb19611fc5d",
+      "id": "link.signs.b3d4c2aa-aef2-5bcc-a975-9cb19611fc5d.079a173e-b1b3-587c-a505-162c2242afe8",
+      "kind": "signs",
+      "label": "签约官网改版合同",
+      "mode": "sync",
+      "to": "079a173e-b1b3-587c-a505-162c2242afe8",
+      "viaRef": "d5e7b78b-39e4-4f5d-8e25-860ecfef67c0"
+    }
+  ],
+  "modelId": "model-mxmv1uy9",
+  "modelName": "官网改版设计与源文件交付",
+  "variationPoints": [
+    {
+      "asyncSeamIds": [
+        "seam.pre_contract.3fd031c4-b0aa-4b9f-836c-ec56275fafca"
+      ],
+      "consumerContextRef": "079a173e-b1b3-587c-a505-162c2242afe8",
+      "id": "vp.channel.b3d4c2aa-aef2-5bcc-a975-9cb19611fc5d.079a173e-b1b3-587c-a505-162c2242afe8",
+      "kind": "pre_contract_channel",
+      "providerContextRefs": [
+        "b3d4c2aa-aef2-5bcc-a975-9cb19611fc5d"
+      ],
+      "rationale": "合同前渠道经签约单向接入履约，可独立扩容或替换。",
+      "socketRef": "b3d4c2aa-aef2-5bcc-a975-9cb19611fc5d"
+    }
+  ]
+}

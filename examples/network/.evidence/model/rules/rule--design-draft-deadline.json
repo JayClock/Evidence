@@ -1,0 +1,19 @@
+{
+  "type": "rule",
+  "id": "rule.design-draft-deadline",
+  "kind": "derivation",
+  "label": "首稿须在合同约定的交稿时间前送审",
+  "description": "首稿须在合同约定的交稿时间前送审",
+  "contextRef": "079a173e-b1b3-587c-a505-162c2242afe8",
+  "bindings": {
+    "agreement": {
+      "ref": "d5e7b78b-39e4-4f5d-8e25-860ecfef67c0"
+    }
+  },
+  "expression": "agreement.draft_due_at",
+  "resultType": "timestamp",
+  "target": {
+    "entityRef": "2e16441a-2643-43d6-b146-ddd658c2030c",
+    "attribute": "expired_at"
+  }
+}

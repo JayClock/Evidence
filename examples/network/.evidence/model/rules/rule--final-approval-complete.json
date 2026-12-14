@@ -1,0 +1,23 @@
+{
+  "type": "rule",
+  "id": "rule.final-approval-complete",
+  "kind": "completion",
+  "label": "客户定稿确认单符合定稿确认请求的约定",
+  "description": "客户定稿确认单符合定稿确认请求的约定",
+  "contextRef": "079a173e-b1b3-587c-a505-162c2242afe8",
+  "bindings": {
+    "request": {
+      "ref": "b5379e74-9f74-438c-8f1b-7956281b0b77"
+    },
+    "receipt": {
+      "ref": "a1444efa-c567-5cf8-928a-0c8629491685"
+    }
+  },
+  "expression": "receipt.confirmed_at <= request.expired_at && receipt.approved_version == request.submitted_version",
+  "resultType": "bool",
+  "trigger": {
+    "event": "on_emit",
+    "subjectRef": "a1444efa-c567-5cf8-928a-0c8629491685",
+    "requestRef": "b5379e74-9f74-438c-8f1b-7956281b0b77"
+  }
+}

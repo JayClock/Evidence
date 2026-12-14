@@ -1,0 +1,39 @@
+meta {
+  name: rule__rule.files-after-balance__without-balance#reject
+  type: http
+  seq: 30
+}
+
+post {
+  url: {{host}}/website-redesigns/{{capture_18_5_1}}/source-files
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  Authorization: Bearer {{auth_primary_0a8d798c42ac6ed1}}
+  x-evidence-asof: {{asOf_16}}
+}
+
+body:json {
+  {
+    "handover_window": "24h"
+  }
+}
+
+assert {
+  res.status: eq 409
+  res.body?.code: eq "guard.rejected"
+  res.body?.failedRuleRef: eq "rule.files-after-balance"
+  res.body?.status: eq 409
+}
+
+tests {
+  evidenceChecks.response(409);
+}
+
+settings {
+  followRedirects: false
+  timeout: 5000
+}

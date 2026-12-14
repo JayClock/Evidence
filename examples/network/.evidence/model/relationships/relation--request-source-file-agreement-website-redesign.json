@@ -1,0 +1,16 @@
+{
+  "type": "relationship",
+  "id": "relation.request.source-file-agreement.website-redesign",
+  "kind": "references",
+  "sourceRef": "8bb5ab6e-7e27-4c42-8ca2-772b50f9141d",
+  "targetRef": "d5e7b78b-39e4-4f5d-8e25-860ecfef67c0",
+  "label": "依据官网改版合同发出源文件交付要求",
+  "sourceCardinality": {
+    "min": 0,
+    "max": "many"
+  },
+  "targetCardinality": {
+    "min": 1,
+    "max": 1
+  }
+}

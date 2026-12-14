@@ -1,0 +1,38 @@
+meta {
+  name: story.redesign-deposit__neg__deposit-received__input-missing-required-received_fen#reject
+  type: http
+  seq: 9
+}
+
+post {
+  url: {{host}}/deposit-requests/{{capture_41_7_1}}/deposits
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  Authorization: Bearer {{auth_primary_0a8d798c42ac6ed1}}
+  x-evidence-asof: {{asOf_5}}
+}
+
+body:json {
+  {}
+}
+
+assert {
+  res.status: eq 422
+  res.body?.code: eq "input.invalid"
+  res.body?.errors?.[0]?.code: eq "input.invalid"
+  res.body?.errors?.[0]?.pointer: eq "/received_fen"
+  res.body?.status: eq 422
+}
+
+tests {
+  evidenceChecks.response(422);
+}
+
+settings {
+  followRedirects: false
+  timeout: 5000
+}

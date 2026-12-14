@@ -1,0 +1,8 @@
+{
+  "type": "relationship",
+  "id": "relation.party.client-role.inquirer",
+  "kind": "plays_role",
+  "sourceRef": "5276cf1b-d178-537a-91fa-d404ecab6fed",
+  "targetRef": "64259502-1923-5f4d-b939-b5fc489ccfc8",
+  "label": "担任询价客户"
+}

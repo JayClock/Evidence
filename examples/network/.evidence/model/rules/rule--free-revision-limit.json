@@ -1,0 +1,30 @@
+{
+  "type": "rule",
+  "id": "rule.free-revision-limit",
+  "kind": "eligibility",
+  "label": "合同包含两轮免费大改",
+  "description": "合同包含两轮免费大改",
+  "contextRef": "079a173e-b1b3-587c-a505-162c2242afe8",
+  "bindings": {
+    "revision": {
+      "ref": "efe436a5-b650-43c5-8e3d-deb64f267a2c"
+    }
+  },
+  "expression": "revision.revision_round >= 1 && revision.revision_round <= 2",
+  "resultType": "bool",
+  "trigger": {
+    "event": "before_emit",
+    "subjectRef": "efe436a5-b650-43c5-8e3d-deb64f267a2c"
+  },
+  "counterexamples": [
+    {
+      "id": "third-round",
+      "title": "第三轮大改超出免费次数",
+      "storyId": "story.redesign-review",
+      "atStepId": "second-revision",
+      "inputs": {
+        "revision_round": 3
+      }
+    }
+  ]
+}

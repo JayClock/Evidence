@@ -1,0 +1,16 @@
+{
+  "type": "relationship",
+  "id": "relation.confirmation.major-revision-request.major-revision",
+  "kind": "references",
+  "sourceRef": "d20e54fb-d9e5-587b-ac1d-41e95bf97922",
+  "targetRef": "efe436a5-b650-43c5-8e3d-deb64f267a2c",
+  "label": "凭修订稿送审记录核对免费大改要求",
+  "sourceCardinality": {
+    "min": 0,
+    "max": "many"
+  },
+  "targetCardinality": {
+    "min": 1,
+    "max": 1
+  }
+}

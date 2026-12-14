@@ -1,0 +1,42 @@
+meta {
+  name: story.redesign-balance__neg__balance-request__input-forbidden-field-expired_at#reject
+  type: http
+  seq: 29
+}
+
+post {
+  url: {{host}}/website-redesigns/{{capture_78_5_1}}/balances
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  Authorization: Bearer {{auth_primary_983cd7f549baad39}}
+  x-evidence-asof: {{asOf_14}}
+}
+
+body:json {
+  {
+    "deduction_fen": 0,
+    "expired_at": "forged-value",
+    "payment_window": "48h"
+  }
+}
+
+assert {
+  res.status: eq 422
+  res.body?.code: eq "input.forbiddenField"
+  res.body?.errors?.[0]?.code: eq "input.forbiddenField"
+  res.body?.errors?.[0]?.pointer: eq "/expired_at"
+  res.body?.status: eq 422
+}
+
+tests {
+  evidenceChecks.response(422);
+}
+
+settings {
+  followRedirects: false
+  timeout: 5000
+}

@@ -1,0 +1,40 @@
+meta {
+  name: story.redesign-quote__neg__quote__auth-forbidden-role#reject
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{host}}/redesign-briefs/{{capture_24_1_1}}/redesign-quotes
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  Authorization: Bearer {{auth_primary_8b6d1ec832f08be3}}
+  x-evidence-asof: {{asOf_2}}
+}
+
+body:json {
+  {
+    "planned_delivery_at": "2026-12-11T18:00:00+08:00",
+    "quoted_fen": 2000000,
+    "valid_for": "56h"
+  }
+}
+
+assert {
+  res.status: eq 403
+  res.body?.code: eq "role.forbidden"
+  res.body?.status: eq 403
+}
+
+tests {
+  evidenceChecks.response(403);
+}
+
+settings {
+  followRedirects: false
+  timeout: 5000
+}

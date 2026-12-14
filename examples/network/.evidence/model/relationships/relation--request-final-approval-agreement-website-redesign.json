@@ -1,0 +1,16 @@
+{
+  "type": "relationship",
+  "id": "relation.request.final-approval-agreement.website-redesign",
+  "kind": "references",
+  "sourceRef": "b5379e74-9f74-438c-8f1b-7956281b0b77",
+  "targetRef": "d5e7b78b-39e4-4f5d-8e25-860ecfef67c0",
+  "label": "依据官网改版合同发出定稿确认请求",
+  "sourceCardinality": {
+    "min": 0,
+    "max": "many"
+  },
+  "targetCardinality": {
+    "min": 1,
+    "max": 1
+  }
+}

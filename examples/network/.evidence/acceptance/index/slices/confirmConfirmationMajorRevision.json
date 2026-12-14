@@ -1,0 +1,178 @@
+{
+  "activatedByStories": [
+    "story.redesign-review"
+  ],
+  "sliceKey": "confirmConfirmationMajorRevision",
+  "tier": "happy",
+  "dependsOn": [
+    "readRequestMajorRevision",
+    "requestRequestMajorRevision"
+  ],
+  "dependsOnDomainSeeds": false,
+  "introducedIn": {
+    "flowId": "story.redesign-review",
+    "flowFolder": "10-happy-path/flow-007",
+    "stepSeq": 18,
+    "stepRef": "story.redesign-review#first-revised",
+    "bruFile": "10-happy-path/flow-007/018-first-revised.bru",
+    "expectedStatus": 201,
+    "asyncPoll": null
+  },
+  "refs": {
+    "post": {
+      "routeId": "route.confirm.d20e54fb-d9e5-587b-ac1d-41e95bf97922",
+      "operation": ".evidence/delivery/release/paths/major-revision-requests--majorRevisionRequestId--major-revisions.json#/post",
+      "schemas": [
+        ".evidence/delivery/release/components/schemas/HALLink.json",
+        ".evidence/delivery/release/components/schemas/HALLinks.json",
+        ".evidence/delivery/release/components/schemas/ProblemDetails.json",
+        ".evidence/delivery/release/components/schemas/confirmation_major-revision.json"
+      ]
+    },
+    "get": {
+      "routeId": "route.read.d20e54fb-d9e5-587b-ac1d-41e95bf97922",
+      "operation": ".evidence/delivery/release/paths/major-revision-confirmations--majorRevisionConfirmationId.json#/get",
+      "schemas": [
+        ".evidence/delivery/release/components/schemas/HALLink.json",
+        ".evidence/delivery/release/components/schemas/HALLinks.json",
+        ".evidence/delivery/release/components/schemas/ProblemDetails.json",
+        ".evidence/delivery/release/components/schemas/confirmation_major-revision.json"
+      ]
+    },
+    "rules": [
+      {
+        "id": "rule.major-revision-complete",
+        "file": ".evidence/model/rules/rule--major-revision-complete.json"
+      }
+    ],
+    "topology": {
+      "file": ".evidence/delivery/release/topology.json",
+      "asyncSeamIds": [
+        "seam.fulfillment.efe436a5-b650-43c5-8e3d-deb64f267a2c"
+      ],
+      "variationPointIds": []
+    }
+  },
+  "runtime": {
+    "entityRef": "d20e54fb-d9e5-587b-ac1d-41e95bf97922",
+    "contextRef": "079a173e-b1b3-587c-a505-162c2242afe8",
+    "purpose": "confirm",
+    "allowedRoles": [
+      "54d3a865-eb0f-5b8b-9112-8266dffe9fa3"
+    ],
+    "forbiddenFields": [
+      {
+        "name": "id",
+        "reason": "service-id"
+      },
+      {
+        "name": "confirmed_at",
+        "reason": "service-time"
+      }
+    ],
+    "breachBranch": null,
+    "concurrency": {
+      "shape": "collection"
+    },
+    "lineageRefs": [
+      "d5e7b78b-39e4-4f5d-8e25-860ecfef67c0",
+      "efe436a5-b650-43c5-8e3d-deb64f267a2c"
+    ],
+    "causalPredecessors": [
+      "d5e7b78b-39e4-4f5d-8e25-860ecfef67c0",
+      "efe436a5-b650-43c5-8e3d-deb64f267a2c"
+    ],
+    "capabilities": [],
+    "readAllowedRoles": [
+      "54d3a865-eb0f-5b8b-9112-8266dffe9fa3",
+      "ba84f00c-06e7-5cb5-9f78-0fa25df35c1d"
+    ]
+  },
+  "navigation": {
+    "outgoingLinks": [
+      "self",
+      "curies",
+      "ev:contract",
+      "ev:request",
+      "ev:request-final-approval"
+    ],
+    "targetSlices": [
+      "readAgreementWebsiteRedesign",
+      "readConfirmationMajorRevision",
+      "readRequestMajorRevision",
+      "requestRequestFinalApproval"
+    ]
+  },
+  "bruno": {
+    "cwd": ".evidence/acceptance",
+    "flowFolder": "10-happy-path/flow-007",
+    "prefixFiles": [
+      "10-happy-path/flow-007/001-brief.bru",
+      "10-happy-path/flow-007/002-discover.bru",
+      "10-happy-path/flow-007/003-quote.bru",
+      "10-happy-path/flow-007/004-discover.bru",
+      "10-happy-path/flow-007/005-sign.bru",
+      "10-happy-path/flow-007/006-discover.bru",
+      "10-happy-path/flow-007/007-deposit-request.bru",
+      "10-happy-path/flow-007/008-discover.bru",
+      "10-happy-path/flow-007/009-deposit-received.bru",
+      "10-happy-path/flow-007/010-deposit-request.bru",
+      "10-happy-path/flow-007/011-draft-request.bru",
+      "10-happy-path/flow-007/012-discover.bru",
+      "10-happy-path/flow-007/013-draft-delivered.bru",
+      "10-happy-path/flow-007/014-draft-request.bru",
+      "10-happy-path/flow-007/015-discover.bru",
+      "10-happy-path/flow-007/016-first-revision.bru",
+      "10-happy-path/flow-007/017-discover.bru",
+      "10-happy-path/flow-007/018-first-revised.bru"
+    ],
+    "prefixCommand": "(cd .evidence/acceptance && npx @usebruno/cli run 10-happy-path/flow-007/001-brief.bru 10-happy-path/flow-007/002-discover.bru 10-happy-path/flow-007/003-quote.bru 10-happy-path/flow-007/004-discover.bru 10-happy-path/flow-007/005-sign.bru 10-happy-path/flow-007/006-discover.bru 10-happy-path/flow-007/007-deposit-request.bru 10-happy-path/flow-007/008-discover.bru 10-happy-path/flow-007/009-deposit-received.bru 10-happy-path/flow-007/010-deposit-request.bru 10-happy-path/flow-007/011-draft-request.bru 10-happy-path/flow-007/012-discover.bru 10-happy-path/flow-007/013-draft-delivered.bru 10-happy-path/flow-007/014-draft-request.bru 10-happy-path/flow-007/015-discover.bru 10-happy-path/flow-007/016-first-revision.bru 10-happy-path/flow-007/017-discover.bru 10-happy-path/flow-007/018-first-revised.bru --env test --bail)",
+    "inPlaceDerived": [
+      {
+        "id": "story.redesign-review__neg__first-revised__auth-forbidden-role",
+        "folder": "30-derived-neg/story.redesign-review__neg__first-revised__auth-forbidden-role",
+        "origin": "derived",
+        "rule": "auth.forbidden_role",
+        "key": "ba84f00c-06e7-5cb5-9f78-0fa25df35c1d",
+        "sourceFlowId": "story.redesign-review",
+        "sourceStepRef": "story.redesign-review#first-revised",
+        "stepCount": 18,
+        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/story.redesign-review__neg__first-revised__auth-forbidden-role --env test --bail)"
+      },
+      {
+        "id": "story.redesign-review__http__first-revised__route.confirm.d20e54fb-d9e5-587b-ac1d-41e95bf97922__auth-unauthenticated",
+        "folder": "30-derived-neg/story.redesign-review__http__first-revised__route.confirm.d20e54fb-d9e5-587b-ac1d-41e95bf97922__auth-unauthenticated",
+        "origin": "derived",
+        "rule": "auth.unauthenticated",
+        "key": "route.confirm.d20e54fb-d9e5-587b-ac1d-41e95bf97922",
+        "sourceFlowId": "story.redesign-review",
+        "sourceStepRef": "story.redesign-review#first-revised",
+        "stepCount": 18,
+        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/story.redesign-review__http__first-revised__route.confirm.d20e54fb-d9e5-587b-ac1d-41e95bf97922__auth-unauthenticated --env test --bail)"
+      },
+      {
+        "id": "story.redesign-review__neg__first-revised__input-missing-required-version",
+        "folder": "30-derived-neg/story.redesign-review__neg__first-revised__input-missing-required-version",
+        "origin": "derived",
+        "rule": "input.missing_required",
+        "key": "version",
+        "sourceFlowId": "story.redesign-review",
+        "sourceStepRef": "story.redesign-review#first-revised",
+        "stepCount": 18,
+        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/story.redesign-review__neg__first-revised__input-missing-required-version --env test --bail)"
+      },
+      {
+        "id": "story.redesign-review__neg__first-revised__input-forbidden-field-confirmed_at",
+        "folder": "30-derived-neg/story.redesign-review__neg__first-revised__input-forbidden-field-confirmed_at",
+        "origin": "derived",
+        "rule": "input.forbidden_field",
+        "key": "confirmed_at",
+        "sourceFlowId": "story.redesign-review",
+        "sourceStepRef": "story.redesign-review#first-revised",
+        "stepCount": 18,
+        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/story.redesign-review__neg__first-revised__input-forbidden-field-confirmed_at --env test --bail)"
+      }
+    ],
+    "otherDerived": []
+  }
+}

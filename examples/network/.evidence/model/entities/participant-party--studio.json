@@ -1,0 +1,19 @@
+{
+  "type": "entity",
+  "id": "6a22c996-1804-5bea-acaf-f4b5321198d2",
+  "category": "participant",
+  "kind": "party",
+  "key": "party.studio",
+  "name": "Design Studio",
+  "label": "设计工作室",
+  "contextRef": "b44854e5-42ee-5789-8042-22ae4df03b3c",
+  "attributes": [
+    {
+      "name": "id",
+      "label": "企业编号",
+      "meaning": "标识业务往来中的企业。",
+      "valueType": "id",
+      "required": true
+    }
+  ]
+}

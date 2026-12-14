@@ -1,0 +1,119 @@
+{
+  "activatedByStories": [
+    "read.context-redesign-quote-be83b84a7d0a"
+  ],
+  "sliceKey": "readProposalRedesignQuote",
+  "tier": "happy",
+  "dependsOn": [
+    "proposeProposalRedesignQuote"
+  ],
+  "dependsOnDomainSeeds": false,
+  "introducedIn": {
+    "flowId": "story.redesign-deposit",
+    "flowFolder": "10-happy-path/flow-001",
+    "stepSeq": 4,
+    "stepRef": "story.redesign-deposit#sign#discover",
+    "bruFile": "10-happy-path/flow-001/004-discover.bru",
+    "expectedStatus": 200,
+    "asyncPoll": null
+  },
+  "refs": {
+    "post": null,
+    "get": {
+      "routeId": "route.read.c5f536e7-7004-4800-a2c5-2f4702d2c921",
+      "operation": ".evidence/delivery/release/paths/redesign-quotes--redesignQuoteId.json#/get",
+      "schemas": [
+        ".evidence/delivery/release/components/schemas/HALLink.json",
+        ".evidence/delivery/release/components/schemas/HALLinks.json",
+        ".evidence/delivery/release/components/schemas/ProblemDetails.json",
+        ".evidence/delivery/release/components/schemas/proposal_redesign-quote.json"
+      ]
+    },
+    "rules": [
+      {
+        "id": "rule.redesign-quote-deadline",
+        "file": ".evidence/model/rules/rule--redesign-quote-deadline.json"
+      }
+    ],
+    "topology": {
+      "file": ".evidence/delivery/release/topology.json",
+      "asyncSeamIds": [],
+      "variationPointIds": [
+        "vp.channel.b3d4c2aa-aef2-5bcc-a975-9cb19611fc5d.079a173e-b1b3-587c-a505-162c2242afe8"
+      ]
+    }
+  },
+  "runtime": {
+    "entityRef": "c5f536e7-7004-4800-a2c5-2f4702d2c921",
+    "contextRef": "b3d4c2aa-aef2-5bcc-a975-9cb19611fc5d",
+    "purpose": "read",
+    "allowedRoles": [
+      "64259502-1923-5f4d-b939-b5fc489ccfc8",
+      "a97d9d1e-f83f-58a6-8f20-7914442bd097"
+    ],
+    "forbiddenFields": [
+      {
+        "name": "id",
+        "reason": "service-id"
+      },
+      {
+        "name": "started_at",
+        "reason": "service-time"
+      },
+      {
+        "name": "expired_at",
+        "reason": "derived"
+      }
+    ],
+    "breachBranch": null,
+    "concurrency": {
+      "shape": "collection"
+    },
+    "lineageRefs": [],
+    "causalPredecessors": [],
+    "capabilities": [],
+    "readAllowedRoles": [
+      "64259502-1923-5f4d-b939-b5fc489ccfc8",
+      "a97d9d1e-f83f-58a6-8f20-7914442bd097"
+    ]
+  },
+  "navigation": {
+    "outgoingLinks": [
+      "self",
+      "curies",
+      "ev:rfp",
+      "ev:sign-website-redesign",
+      "ev:contracts"
+    ],
+    "targetSlices": [
+      "list-from-proposal.redesign-quoteAgreementWebsiteRedesign",
+      "readRfpRedesignBrief",
+      "sign-from-proposal.redesign-quoteAgreementWebsiteRedesign"
+    ]
+  },
+  "bruno": {
+    "cwd": ".evidence/acceptance",
+    "flowFolder": "10-happy-path/flow-001",
+    "prefixFiles": [
+      "10-happy-path/flow-001/001-brief.bru",
+      "10-happy-path/flow-001/002-discover.bru",
+      "10-happy-path/flow-001/003-quote.bru",
+      "10-happy-path/flow-001/004-discover.bru"
+    ],
+    "prefixCommand": "(cd .evidence/acceptance && npx @usebruno/cli run 10-happy-path/flow-001/001-brief.bru 10-happy-path/flow-001/002-discover.bru 10-happy-path/flow-001/003-quote.bru 10-happy-path/flow-001/004-discover.bru --env test --bail)",
+    "inPlaceDerived": [],
+    "otherDerived": [
+      {
+        "id": "story.redesign-quote__http__quote__route.read.c5f536e7-7004-4800-a2c5-2f4702d2c921__auth-unauthenticated",
+        "folder": "30-derived-neg/story.redesign-quote__http__quote__route.read.c5f536e7-7004-4800-a2c5-2f4702d2c921__auth-unauthenticated",
+        "origin": "derived",
+        "rule": "auth.unauthenticated",
+        "key": "route.read.c5f536e7-7004-4800-a2c5-2f4702d2c921",
+        "sourceFlowId": "story.redesign-quote",
+        "sourceStepRef": "story.redesign-quote#quote",
+        "stepCount": 4,
+        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/story.redesign-quote__http__quote__route.read.c5f536e7-7004-4800-a2c5-2f4702d2c921__auth-unauthenticated --env test --bail)"
+      }
+    ]
+  }
+}

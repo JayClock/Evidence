@@ -1,0 +1,41 @@
+meta {
+  name: story.redesign-deposit__neg__deposit-received__input-forbidden-field-confirmed_at#reject
+  type: http
+  seq: 9
+}
+
+post {
+  url: {{host}}/deposit-requests/{{capture_42_7_1}}/deposits
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  Authorization: Bearer {{auth_primary_0a8d798c42ac6ed1}}
+  x-evidence-asof: {{asOf_5}}
+}
+
+body:json {
+  {
+    "confirmed_at": "forged-value",
+    "received_fen": 1000000
+  }
+}
+
+assert {
+  res.status: eq 422
+  res.body?.code: eq "input.forbiddenField"
+  res.body?.errors?.[0]?.code: eq "input.forbiddenField"
+  res.body?.errors?.[0]?.pointer: eq "/confirmed_at"
+  res.body?.status: eq 422
+}
+
+tests {
+  evidenceChecks.response(422);
+}
+
+settings {
+  followRedirects: false
+  timeout: 5000
+}

@@ -1,0 +1,29 @@
+{
+  "type": "rule",
+  "id": "rule.balance-after-approval",
+  "kind": "precondition",
+  "label": "客户确认定稿后才能结算尾款",
+  "description": "客户确认定稿后才能结算尾款",
+  "contextRef": "079a173e-b1b3-587c-a505-162c2242afe8",
+  "bindings": {
+    "approvals": {
+      "ref": "a1444efa-c567-5cf8-928a-0c8629491685",
+      "cardinality": "many"
+    }
+  },
+  "expression": "approvals.exists(a, size(a.approved_version) > 0)",
+  "resultType": "bool",
+  "trigger": {
+    "event": "before_emit",
+    "subjectRef": "9aa7dfbb-e1cc-4f0c-9d85-7e8f1da4f338"
+  },
+  "counterexamples": [
+    {
+      "id": "without-approval",
+      "title": "客户尚未确认定稿就发起结算",
+      "storyId": "story.redesign-balance",
+      "atStepId": "balance-request",
+      "basedOn": ["story.redesign-deposit#deposit-received"]
+    }
+  ]
+}

@@ -1,0 +1,8 @@
+{
+  "type": "relationship",
+  "id": "relation.party.studio-role.quoter",
+  "kind": "plays_role",
+  "sourceRef": "6a22c996-1804-5bea-acaf-f4b5321198d2",
+  "targetRef": "a97d9d1e-f83f-58a6-8f20-7914442bd097",
+  "label": "担任报价设计方"
+}

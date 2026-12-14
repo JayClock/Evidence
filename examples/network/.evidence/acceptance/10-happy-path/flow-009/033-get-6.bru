@@ -1,0 +1,30 @@
+meta {
+  name: read.context-website-redesign-f126108a8079#get-6
+  type: http
+  seq: 33
+}
+
+get {
+  url: {{host}}/final-approval-requests/{{capture_10_24_1}}/final-approvals
+  body: none
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  Authorization: Bearer {{auth_primary_983cd7f549baad39}}
+  x-evidence-asof: {{asOf_13}}
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  evidenceChecks.response(200, {"cache":{"control":["private","no-cache"],"vary":["accept","authorization"],"etag":false},"required":["self"]});
+}
+
+settings {
+  followRedirects: false
+  timeout: 5000
+}

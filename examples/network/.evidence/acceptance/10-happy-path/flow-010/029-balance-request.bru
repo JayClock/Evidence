@@ -1,0 +1,54 @@
+meta {
+  name: story.redesign-balance#balance-request
+  type: http
+  seq: 29
+}
+
+post {
+  url: {{host}}
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  Authorization: Bearer {{auth_primary_983cd7f549baad39}}
+  x-evidence-asof: {{asOf_14}}
+}
+
+body:json {
+  {
+    "deduction_fen": 0,
+    "payment_window": "48h"
+  }
+}
+
+vars:post-response {
+  capture_11_29_1: res.body?.id
+  address_11_29: req.getUrl()
+  address_11_29_1: res.headers.location
+  identity_11_29: res.body?.id
+  collection_11_29: req.getUrl()
+}
+
+assert {
+  res.status: eq 201
+  res.body?.balance_due_fen: eq 1000000
+  res.body?.deduction_fen: eq 0
+  res.body?.expired_at: eq "2026-12-15T01:00:00Z"
+  res.body?.payment_window: eq "48h"
+}
+
+script:pre-request {
+  globalThis.followEvidenceLink("address_11_28", "address_11_28_1", "ev:request-balance", null, {"contractId":"capture_11_5_1"});
+}
+
+tests {
+  evidenceChecks.response(201, {"location":true,"singleton":false,"required":["self","curies","ev:confirmations","ev:contract"],"forbidden":["ev:confirm-balance"],"curieHref":"https://evidence.local/rels/{rel}"});
+  evidenceChecks.value("$[\"started_at\"]", () => res.body?.started_at, () => "2026-12-13T09:00:00+08:00", false);
+}
+
+settings {
+  followRedirects: false
+  timeout: 5000
+}

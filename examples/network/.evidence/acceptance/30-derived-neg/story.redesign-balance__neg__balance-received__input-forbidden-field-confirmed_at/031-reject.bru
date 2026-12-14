@@ -1,0 +1,41 @@
+meta {
+  name: story.redesign-balance__neg__balance-received__input-forbidden-field-confirmed_at#reject
+  type: http
+  seq: 31
+}
+
+post {
+  url: {{host}}/balance-requests/{{capture_83_29_1}}/balances
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  Authorization: Bearer {{auth_primary_0a8d798c42ac6ed1}}
+  x-evidence-asof: {{asOf_15}}
+}
+
+body:json {
+  {
+    "confirmed_at": "forged-value",
+    "received_fen": 1000000
+  }
+}
+
+assert {
+  res.status: eq 422
+  res.body?.code: eq "input.forbiddenField"
+  res.body?.errors?.[0]?.code: eq "input.forbiddenField"
+  res.body?.errors?.[0]?.pointer: eq "/confirmed_at"
+  res.body?.status: eq 422
+}
+
+tests {
+  evidenceChecks.response(422);
+}
+
+settings {
+  followRedirects: false
+  timeout: 5000
+}

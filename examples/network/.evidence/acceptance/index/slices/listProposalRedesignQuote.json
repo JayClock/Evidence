@@ -1,0 +1,101 @@
+{
+  "activatedByStories": [
+    "read.context-redesign-quote-be83b84a7d0a"
+  ],
+  "sliceKey": "listProposalRedesignQuote",
+  "tier": "happy",
+  "dependsOn": [
+    "openRfpRedesignBrief",
+    "proposeProposalRedesignQuote"
+  ],
+  "dependsOnDomainSeeds": false,
+  "introducedIn": {
+    "flowId": "read.context-redesign-quote-be83b84a7d0a",
+    "flowFolder": "10-happy-path/flow-002",
+    "stepSeq": 4,
+    "stepRef": "read.context-redesign-quote-be83b84a7d0a#get-1",
+    "bruFile": "10-happy-path/flow-002/004-get-1.bru",
+    "expectedStatus": 200,
+    "asyncPoll": null
+  },
+  "refs": {
+    "post": null,
+    "get": {
+      "routeId": "route.list.c5f536e7-7004-4800-a2c5-2f4702d2c921",
+      "operation": ".evidence/delivery/release/paths/redesign-briefs--briefId--redesign-quotes.json#/get",
+      "schemas": [
+        ".evidence/delivery/release/components/schemas/HALLink.json",
+        ".evidence/delivery/release/components/schemas/HALLinks.json",
+        ".evidence/delivery/release/components/schemas/ProblemDetails.json",
+        ".evidence/delivery/release/components/schemas/proposal_redesign-quoteCollection.json",
+        ".evidence/delivery/release/components/schemas/proposal_redesign-quoteSummary.json"
+      ]
+    },
+    "rules": [
+      {
+        "id": "rule.redesign-quote-deadline",
+        "file": ".evidence/model/rules/rule--redesign-quote-deadline.json"
+      }
+    ],
+    "topology": {
+      "file": ".evidence/delivery/release/topology.json",
+      "asyncSeamIds": [],
+      "variationPointIds": [
+        "vp.channel.b3d4c2aa-aef2-5bcc-a975-9cb19611fc5d.079a173e-b1b3-587c-a505-162c2242afe8"
+      ]
+    }
+  },
+  "runtime": {
+    "entityRef": "c5f536e7-7004-4800-a2c5-2f4702d2c921",
+    "contextRef": "b3d4c2aa-aef2-5bcc-a975-9cb19611fc5d",
+    "purpose": "read",
+    "allowedRoles": [
+      "64259502-1923-5f4d-b939-b5fc489ccfc8",
+      "a97d9d1e-f83f-58a6-8f20-7914442bd097"
+    ],
+    "forbiddenFields": [
+      {
+        "name": "id",
+        "reason": "service-id"
+      },
+      {
+        "name": "started_at",
+        "reason": "service-time"
+      },
+      {
+        "name": "expired_at",
+        "reason": "derived"
+      }
+    ],
+    "breachBranch": null,
+    "concurrency": {
+      "shape": "collection"
+    },
+    "lineageRefs": [],
+    "causalPredecessors": [],
+    "capabilities": [],
+    "readAllowedRoles": [
+      "64259502-1923-5f4d-b939-b5fc489ccfc8",
+      "a97d9d1e-f83f-58a6-8f20-7914442bd097"
+    ]
+  },
+  "navigation": {
+    "outgoingLinks": [
+      "self"
+    ],
+    "targetSlices": []
+  },
+  "bruno": {
+    "cwd": ".evidence/acceptance",
+    "flowFolder": "10-happy-path/flow-002",
+    "prefixFiles": [
+      "10-happy-path/flow-002/001-brief.bru",
+      "10-happy-path/flow-002/002-discover.bru",
+      "10-happy-path/flow-002/003-quote.bru",
+      "10-happy-path/flow-002/004-get-1.bru"
+    ],
+    "prefixCommand": "(cd .evidence/acceptance && npx @usebruno/cli run 10-happy-path/flow-002/001-brief.bru 10-happy-path/flow-002/002-discover.bru 10-happy-path/flow-002/003-quote.bru 10-happy-path/flow-002/004-get-1.bru --env test --bail)",
+    "inPlaceDerived": [],
+    "otherDerived": []
+  }
+}

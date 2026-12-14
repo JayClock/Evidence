@@ -1,0 +1,139 @@
+{
+  "activatedByStories": [
+    "read.context-website-redesign-c3ebd96ba7f1"
+  ],
+  "sliceKey": "readConfirmationDeposit",
+  "tier": "happy",
+  "dependsOn": [
+    "confirmConfirmationDeposit"
+  ],
+  "dependsOnDomainSeeds": false,
+  "introducedIn": {
+    "flowId": "read.context-website-redesign-c3ebd96ba7f1",
+    "flowFolder": "10-happy-path/flow-005",
+    "stepSeq": 17,
+    "stepRef": "read.context-website-redesign-c3ebd96ba7f1#get-7",
+    "bruFile": "10-happy-path/flow-005/017-get-7.bru",
+    "expectedStatus": 200,
+    "asyncPoll": null
+  },
+  "refs": {
+    "post": null,
+    "get": {
+      "routeId": "route.read.932ffdf1-f46d-5a8a-9664-c0aed7d5e4eb",
+      "operation": ".evidence/delivery/release/paths/deposit-confirmations--depositConfirmationId.json#/get",
+      "schemas": [
+        ".evidence/delivery/release/components/schemas/HALLink.json",
+        ".evidence/delivery/release/components/schemas/HALLinks.json",
+        ".evidence/delivery/release/components/schemas/ProblemDetails.json",
+        ".evidence/delivery/release/components/schemas/confirmation_deposit.json"
+      ]
+    },
+    "rules": [
+      {
+        "id": "rule.deposit-complete",
+        "file": ".evidence/model/rules/rule--deposit-complete.json"
+      }
+    ],
+    "topology": {
+      "file": ".evidence/delivery/release/topology.json",
+      "asyncSeamIds": [],
+      "variationPointIds": []
+    }
+  },
+  "runtime": {
+    "entityRef": "932ffdf1-f46d-5a8a-9664-c0aed7d5e4eb",
+    "contextRef": "079a173e-b1b3-587c-a505-162c2242afe8",
+    "purpose": "read",
+    "allowedRoles": [
+      "54d3a865-eb0f-5b8b-9112-8266dffe9fa3",
+      "ba84f00c-06e7-5cb5-9f78-0fa25df35c1d"
+    ],
+    "forbiddenFields": [
+      {
+        "name": "id",
+        "reason": "service-id"
+      },
+      {
+        "name": "confirmed_at",
+        "reason": "service-time"
+      }
+    ],
+    "breachBranch": null,
+    "concurrency": {
+      "shape": "collection"
+    },
+    "lineageRefs": [],
+    "causalPredecessors": [],
+    "capabilities": [],
+    "readAllowedRoles": [
+      "54d3a865-eb0f-5b8b-9112-8266dffe9fa3",
+      "ba84f00c-06e7-5cb5-9f78-0fa25df35c1d"
+    ]
+  },
+  "navigation": {
+    "outgoingLinks": [
+      "self",
+      "ev:contract",
+      "ev:request",
+      "ev:request-balance",
+      "ev:request-design-draft"
+    ],
+    "targetSlices": [
+      "readAgreementWebsiteRedesign",
+      "readRequestDeposit",
+      "requestRequestBalance",
+      "requestRequestDesignDraft"
+    ]
+  },
+  "bruno": {
+    "cwd": ".evidence/acceptance",
+    "flowFolder": "10-happy-path/flow-005",
+    "prefixFiles": [
+      "10-happy-path/flow-005/001-brief.bru",
+      "10-happy-path/flow-005/002-discover.bru",
+      "10-happy-path/flow-005/003-quote.bru",
+      "10-happy-path/flow-005/004-discover.bru",
+      "10-happy-path/flow-005/005-sign.bru",
+      "10-happy-path/flow-005/006-discover.bru",
+      "10-happy-path/flow-005/007-deposit-request.bru",
+      "10-happy-path/flow-005/008-discover.bru",
+      "10-happy-path/flow-005/009-deposit-received.bru",
+      "10-happy-path/flow-005/010-deposit-request.bru",
+      "10-happy-path/flow-005/011-get-1.bru",
+      "10-happy-path/flow-005/012-get-2.bru",
+      "10-happy-path/flow-005/013-get-3.bru",
+      "10-happy-path/flow-005/014-get-4.bru",
+      "10-happy-path/flow-005/015-get-5.bru",
+      "10-happy-path/flow-005/016-get-6.bru",
+      "10-happy-path/flow-005/017-get-7.bru"
+    ],
+    "prefixCommand": "(cd .evidence/acceptance && npx @usebruno/cli run 10-happy-path/flow-005/001-brief.bru 10-happy-path/flow-005/002-discover.bru 10-happy-path/flow-005/003-quote.bru 10-happy-path/flow-005/004-discover.bru 10-happy-path/flow-005/005-sign.bru 10-happy-path/flow-005/006-discover.bru 10-happy-path/flow-005/007-deposit-request.bru 10-happy-path/flow-005/008-discover.bru 10-happy-path/flow-005/009-deposit-received.bru 10-happy-path/flow-005/010-deposit-request.bru 10-happy-path/flow-005/011-get-1.bru 10-happy-path/flow-005/012-get-2.bru 10-happy-path/flow-005/013-get-3.bru 10-happy-path/flow-005/014-get-4.bru 10-happy-path/flow-005/015-get-5.bru 10-happy-path/flow-005/016-get-6.bru 10-happy-path/flow-005/017-get-7.bru --env test --bail)",
+    "inPlaceDerived": [
+      {
+        "id": "read.context-website-redesign-c3ebd96ba7f1__http__get-7__route.read.932ffdf1-f46d-5a8a-9664-c0aed7d5e4eb__cache-conditional-get",
+        "folder": "30-derived-neg/read.context-website-redesign-c3ebd96ba7f1__http__get-7__route.read.932ffdf1-f46d-5a8a-9664-c0aed7d5e4eb__cache-conditional-get",
+        "origin": "derived",
+        "rule": "cache.conditional_get",
+        "key": "route.read.932ffdf1-f46d-5a8a-9664-c0aed7d5e4eb",
+        "sourceFlowId": "read.context-website-redesign-c3ebd96ba7f1",
+        "sourceStepRef": "read.context-website-redesign-c3ebd96ba7f1#get-7",
+        "stepCount": 18,
+        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/read.context-website-redesign-c3ebd96ba7f1__http__get-7__route.read.932ffdf1-f46d-5a8a-9664-c0aed7d5e4eb__cache-conditional-get --env test --bail)"
+      }
+    ],
+    "otherDerived": [
+      {
+        "id": "story.redesign-deposit__http__deposit-received__route.read.932ffdf1-f46d-5a8a-9664-c0aed7d5e4eb__auth-unauthenticated",
+        "folder": "30-derived-neg/story.redesign-deposit__http__deposit-received__route.read.932ffdf1-f46d-5a8a-9664-c0aed7d5e4eb__auth-unauthenticated",
+        "origin": "derived",
+        "rule": "auth.unauthenticated",
+        "key": "route.read.932ffdf1-f46d-5a8a-9664-c0aed7d5e4eb",
+        "sourceFlowId": "story.redesign-deposit",
+        "sourceStepRef": "story.redesign-deposit#deposit-received",
+        "stepCount": 10,
+        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/story.redesign-deposit__http__deposit-received__route.read.932ffdf1-f46d-5a8a-9664-c0aed7d5e4eb__auth-unauthenticated --env test --bail)"
+      }
+    ]
+  }
+}

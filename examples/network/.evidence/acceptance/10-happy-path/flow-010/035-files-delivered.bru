@@ -1,0 +1,47 @@
+meta {
+  name: story.redesign-files#files-delivered
+  type: http
+  seq: 35
+}
+
+post {
+  url: {{host}}
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  Authorization: Bearer {{auth_primary_983cd7f549baad39}}
+  x-evidence-asof: {{asOf_17}}
+}
+
+body:json {
+  {
+    "file_manifest": "首页-V3.fig、产品页-V3.fig"
+  }
+}
+
+vars:post-response {
+  identity_11_35: res.body?.id
+  collection_11_35: req.getUrl()
+}
+
+assert {
+  res.status: eq 201
+}
+
+script:pre-request {
+  globalThis.followEvidenceLink("address_11_34", "address_11_34_1", "ev:confirm-source-file", null, {"sourceFileRequestId":"capture_11_33_1"});
+}
+
+tests {
+  evidenceChecks.response(201, {"location":true,"singleton":false,"required":["self","curies","ev:contract","ev:request"],"curieHref":"https://evidence.local/rels/{rel}"});
+  evidenceChecks.value("$[\"confirmed_at\"]", () => res.body?.confirmed_at, () => "2026-12-14T09:00:00+08:00", false);
+  evidenceChecks.value("$[\"file_manifest\"]", () => res.body?.file_manifest, () => "首页-V3.fig、产品页-V3.fig", false);
+}
+
+settings {
+  followRedirects: false
+  timeout: 5000
+}

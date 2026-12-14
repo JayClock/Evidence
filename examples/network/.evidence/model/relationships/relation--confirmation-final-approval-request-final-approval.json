@@ -1,0 +1,16 @@
+{
+  "type": "relationship",
+  "id": "relation.confirmation.final-approval-request.final-approval",
+  "kind": "references",
+  "sourceRef": "a1444efa-c567-5cf8-928a-0c8629491685",
+  "targetRef": "b5379e74-9f74-438c-8f1b-7956281b0b77",
+  "label": "凭客户定稿确认单核对定稿确认请求",
+  "sourceCardinality": {
+    "min": 0,
+    "max": "many"
+  },
+  "targetCardinality": {
+    "min": 1,
+    "max": 1
+  }
+}

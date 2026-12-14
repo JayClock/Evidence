@@ -1,0 +1,38 @@
+meta {
+  name: story.redesign-files__neg__files-request__auth-forbidden-role#reject
+  type: http
+  seq: 33
+}
+
+post {
+  url: {{host}}/website-redesigns/{{capture_87_5_1}}/source-files
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  Authorization: Bearer {{auth_primary_983cd7f549baad39}}
+  x-evidence-asof: {{asOf_16}}
+}
+
+body:json {
+  {
+    "handover_window": "24h"
+  }
+}
+
+assert {
+  res.status: eq 403
+  res.body?.code: eq "role.forbidden"
+  res.body?.status: eq 403
+}
+
+tests {
+  evidenceChecks.response(403);
+}
+
+settings {
+  followRedirects: false
+  timeout: 5000
+}

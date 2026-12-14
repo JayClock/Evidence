@@ -1,0 +1,26 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "_links": {
+      "$ref": "./HALLinks.json"
+    },
+    "confirmed_at": {
+      "description": "客户支付的尾款记入设计方收款账户的时刻。",
+      "format": "date-time",
+      "readOnly": true,
+      "title": "尾款到账时间",
+      "type": "string"
+    },
+    "id": {
+      "description": "服务登记凭证时分配的唯一编号。",
+      "readOnly": true,
+      "title": "凭证编号",
+      "type": "string"
+    }
+  },
+  "required": [
+    "_links",
+    "id"
+  ],
+  "type": "object"
+}

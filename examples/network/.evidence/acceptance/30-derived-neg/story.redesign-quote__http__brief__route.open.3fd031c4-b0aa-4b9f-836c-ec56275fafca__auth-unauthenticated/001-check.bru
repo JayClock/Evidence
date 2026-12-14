@@ -1,0 +1,38 @@
+meta {
+  name: story.redesign-quote__http__brief__route.open.3fd031c4-b0aa-4b9f-836c-ec56275fafca__auth-unauthenticated#check
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{host}}/redesign-briefs
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  x-evidence-asof: {{asOf}}
+}
+
+body:json {
+  {
+    "reply_window": "33h",
+    "scope": "官网首页和产品页改版设计，交付可编辑源文件"
+  }
+}
+
+assert {
+  res.status: eq 401
+  res.body?.code: eq "auth.unauthenticated"
+  res.body?.status: eq 401
+}
+
+tests {
+  evidenceChecks.response(401, {"forbidden":["ev:propose-redesign-quote"]});
+}
+
+settings {
+  followRedirects: false
+  timeout: 5000
+}

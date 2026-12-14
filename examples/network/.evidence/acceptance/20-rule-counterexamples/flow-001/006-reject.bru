@@ -1,0 +1,37 @@
+meta {
+  name: rule__rule.require-deposit__without-deposit#reject
+  type: http
+  seq: 6
+}
+
+post {
+  url: {{host}}/website-redesigns/{{capture_15_5_1}}/design-drafts
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  Authorization: Bearer {{auth_primary_0a8d798c42ac6ed1}}
+  x-evidence-asof: {{asOf_6}}
+}
+
+body:json {
+  {}
+}
+
+assert {
+  res.status: eq 409
+  res.body?.code: eq "guard.rejected"
+  res.body?.failedRuleRef: eq "rule.require-deposit"
+  res.body?.status: eq 409
+}
+
+tests {
+  evidenceChecks.response(409);
+}
+
+settings {
+  followRedirects: false
+  timeout: 5000
+}

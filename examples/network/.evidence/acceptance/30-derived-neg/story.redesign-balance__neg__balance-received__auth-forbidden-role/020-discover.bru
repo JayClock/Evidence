@@ -1,0 +1,39 @@
+meta {
+  name: story.redesign-review#second-revision#discover
+  type: http
+  seq: 20
+}
+
+get {
+  url: {{host}}
+  body: none
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  Authorization: Bearer {{auth_primary_0a8d798c42ac6ed1}}
+  x-evidence-asof: {{asOf_10}}
+}
+
+vars:post-response {
+  address_80_20: req.getUrl()
+  address_80_20_1: res.body?._links?.["ev:request-major-revision"]
+}
+
+assert {
+  res.status: eq 200
+}
+
+script:pre-request {
+  globalThis.followEvidenceLink("address_80_13", "address_80_13_1", null);
+}
+
+tests {
+  evidenceChecks.response(200, {"cache":{"control":["private","no-cache"],"vary":["accept","authorization"],"etag":true},"required":["self","curies","ev:contract","ev:request","ev:request-major-revision"],"curieHref":"https://evidence.local/rels/{rel}"});
+}
+
+settings {
+  followRedirects: false
+  timeout: 5000
+}

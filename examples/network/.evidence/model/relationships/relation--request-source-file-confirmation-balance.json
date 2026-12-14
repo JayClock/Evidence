@@ -1,0 +1,8 @@
+{
+  "type": "relationship",
+  "id": "relation.request.source-file-confirmation.balance",
+  "kind": "references",
+  "sourceRef": "8bb5ab6e-7e27-4c42-8ca2-772b50f9141d",
+  "targetRef": "841a22bc-b3ee-5da9-b32c-095652d5f3f3",
+  "label": "凭尾款到账记录交付源文件"
+}

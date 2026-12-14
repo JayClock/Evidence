@@ -1,0 +1,1891 @@
+{
+  "modelId": "model-mxmv1uy9",
+  "problems": [
+    {
+      "category": "not_found",
+      "code": "route.missing"
+    },
+    {
+      "category": "transient_error",
+      "code": "route.methodNotAllowed"
+    },
+    {
+      "category": "field_validation",
+      "code": "request.malformed"
+    },
+    {
+      "category": "transient_error",
+      "code": "request.notAcceptable"
+    },
+    {
+      "category": "state_conflict",
+      "code": "request.preconditionFailed"
+    },
+    {
+      "category": "auth_required",
+      "code": "auth.unauthenticated"
+    },
+    {
+      "category": "permission_denied",
+      "code": "role.forbidden"
+    },
+    {
+      "category": "not_found",
+      "code": "resource.missing"
+    },
+    {
+      "category": "field_validation",
+      "code": "input.invalid"
+    },
+    {
+      "category": "field_validation",
+      "code": "input.forbiddenField"
+    },
+    {
+      "category": "business_rule",
+      "code": "guard.rejected"
+    },
+    {
+      "category": "business_rule",
+      "code": "invariant.violated"
+    },
+    {
+      "category": "business_rule",
+      "code": "derivation.failed"
+    },
+    {
+      "category": "state_conflict",
+      "code": "state.conflict"
+    },
+    {
+      "category": "state_conflict",
+      "code": "idempotency.conflict"
+    },
+    {
+      "category": "transient_error",
+      "code": "capability.missingProvider"
+    },
+    {
+      "category": "transient_error",
+      "code": "capability.rejected"
+    },
+    {
+      "category": "transient_error",
+      "code": "capability.contractViolation"
+    },
+    {
+      "category": "transient_error",
+      "code": "internal.error"
+    }
+  ],
+  "resources": [
+    {
+      "entityKey": "agreement.website-redesign",
+      "entityRef": "d5e7b78b-39e4-4f5d-8e25-860ecfef67c0",
+      "initialState": "recorded",
+      "label": "官网改版合同",
+      "mermaid": "stateDiagram-v2\n  [*] --> recorded\n  recorded : ev:request-balance / requestRequestBalance\n  recorded : ev:request-deposit / requestRequestDeposit\n  recorded : ev:request-design-draft / requestRequestDesignDraft\n  recorded : ev:request-final-approval / requestRequestFinalApproval\n  recorded : ev:request-major-revision / requestRequestMajorRevision\n  recorded : ev:request-source-file / requestRequestSourceFile",
+      "states": [
+        {
+          "links": [
+            {
+              "halRel": "ev:request-balance",
+              "method": "POST",
+              "operationId": "requestRequestBalance",
+              "path": "/website-redesigns/{contractId}/balances",
+              "targetResource": "request.balance",
+              "targetState": "open",
+              "title": "发起尾款结算单，开启一个有截止时间的履约窗口"
+            },
+            {
+              "halRel": "ev:request-deposit",
+              "method": "POST",
+              "operationId": "requestRequestDeposit",
+              "path": "/website-redesigns/{contractId}/deposits",
+              "targetResource": "request.deposit",
+              "targetState": "open",
+              "title": "发起定金付款通知，开启一个有截止时间的履约窗口"
+            },
+            {
+              "halRel": "ev:request-design-draft",
+              "method": "POST",
+              "operationId": "requestRequestDesignDraft",
+              "path": "/website-redesigns/{contractId}/design-drafts",
+              "targetResource": "request.design-draft",
+              "targetState": "open",
+              "title": "发起设计稿交付要求，开启一个有截止时间的履约窗口"
+            },
+            {
+              "halRel": "ev:request-final-approval",
+              "method": "POST",
+              "operationId": "requestRequestFinalApproval",
+              "path": "/website-redesigns/{contractId}/final-approvals",
+              "targetResource": "request.final-approval",
+              "targetState": "open",
+              "title": "发起定稿确认请求，开启一个有截止时间的履约窗口"
+            },
+            {
+              "halRel": "ev:request-major-revision",
+              "method": "POST",
+              "operationId": "requestRequestMajorRevision",
+              "path": "/website-redesigns/{contractId}/major-revisions",
+              "targetResource": "request.major-revision",
+              "targetState": "open",
+              "title": "发起免费大改要求，开启一个有截止时间的履约窗口"
+            },
+            {
+              "halRel": "ev:request-source-file",
+              "method": "POST",
+              "operationId": "requestRequestSourceFile",
+              "path": "/website-redesigns/{contractId}/source-files",
+              "targetResource": "request.source-file",
+              "targetState": "open",
+              "title": "发起源文件交付要求，开启一个有截止时间的履约窗口"
+            },
+            {
+              "halRel": "ev:child-balances",
+              "method": "GET",
+              "operationId": "ledgerRequestBalance",
+              "path": "/website-redesigns/{contractId}/balances",
+              "targetResource": "request.balance",
+              "title": "读取资源集合"
+            },
+            {
+              "halRel": "ev:child-deposits",
+              "method": "GET",
+              "operationId": "ledgerRequestDeposit",
+              "path": "/website-redesigns/{contractId}/deposits",
+              "targetResource": "request.deposit",
+              "title": "读取资源集合"
+            },
+            {
+              "halRel": "ev:child-design-drafts",
+              "method": "GET",
+              "operationId": "ledgerRequestDesignDraft",
+              "path": "/website-redesigns/{contractId}/design-drafts",
+              "targetResource": "request.design-draft",
+              "title": "读取资源集合"
+            },
+            {
+              "halRel": "ev:child-final-approvals",
+              "method": "GET",
+              "operationId": "ledgerRequestFinalApproval",
+              "path": "/website-redesigns/{contractId}/final-approvals",
+              "targetResource": "request.final-approval",
+              "title": "读取资源集合"
+            },
+            {
+              "halRel": "ev:child-major-revisions",
+              "method": "GET",
+              "operationId": "ledgerRequestMajorRevision",
+              "path": "/website-redesigns/{contractId}/major-revisions",
+              "targetResource": "request.major-revision",
+              "title": "读取资源集合"
+            },
+            {
+              "halRel": "ev:child-source-files",
+              "method": "GET",
+              "operationId": "ledgerRequestSourceFile",
+              "path": "/website-redesigns/{contractId}/source-files",
+              "targetResource": "request.source-file",
+              "title": "读取资源集合"
+            },
+            {
+              "halRel": "ev:proposal",
+              "method": "GET",
+              "operationId": "readProposalRedesignQuote",
+              "path": "/redesign-quotes/{redesignQuoteId}",
+              "targetResource": "proposal.redesign-quote",
+              "title": "读取资源详情"
+            }
+          ],
+          "state": "recorded",
+          "terminal": false
+        }
+      ],
+      "transitions": []
+    },
+    {
+      "entityKey": "proposal.redesign-quote",
+      "entityRef": "c5f536e7-7004-4800-a2c5-2f4702d2c921",
+      "initialState": "recorded",
+      "label": "改版报价与排期单",
+      "mermaid": "stateDiagram-v2\n  [*] --> recorded\n  recorded : ev:sign-website-redesign / sign-from-proposal.redesign-quoteAgreementWebsiteRedesign",
+      "states": [
+        {
+          "links": [
+            {
+              "halRel": "ev:sign-website-redesign",
+              "method": "POST",
+              "operationId": "sign-from-proposal.redesign-quoteAgreementWebsiteRedesign",
+              "path": "/redesign-quotes/{redesignQuoteId}/website-redesigns",
+              "targetResource": "agreement.website-redesign",
+              "targetState": "recorded",
+              "title": "接受改版报价与排期单并签署官网改版合同"
+            },
+            {
+              "halRel": "ev:contracts",
+              "method": "GET",
+              "operationId": "list-from-proposal.redesign-quoteAgreementWebsiteRedesign",
+              "path": "/redesign-quotes/{redesignQuoteId}/website-redesigns",
+              "targetResource": "agreement.website-redesign",
+              "title": "读取资源集合"
+            },
+            {
+              "halRel": "ev:rfp",
+              "method": "GET",
+              "operationId": "readRfpRedesignBrief",
+              "path": "/redesign-briefs/{briefId}",
+              "targetResource": "rfp.redesign-brief",
+              "title": "读取资源详情"
+            }
+          ],
+          "state": "recorded",
+          "terminal": false
+        }
+      ],
+      "transitions": []
+    },
+    {
+      "entityKey": "rfp.redesign-brief",
+      "entityRef": "3fd031c4-b0aa-4b9f-836c-ec56275fafca",
+      "initialState": "recorded",
+      "label": "官网改版需求单",
+      "mermaid": "stateDiagram-v2\n  [*] --> recorded\n  recorded : ev:propose-redesign-quote / proposeProposalRedesignQuote",
+      "states": [
+        {
+          "links": [
+            {
+              "halRel": "ev:propose-redesign-quote",
+              "method": "POST",
+              "operationId": "proposeProposalRedesignQuote",
+              "path": "/redesign-briefs/{briefId}/redesign-quotes",
+              "targetResource": "proposal.redesign-quote",
+              "targetState": "recorded",
+              "title": "提交改版报价与排期单，回应官网改版需求单"
+            },
+            {
+              "halRel": "ev:proposals",
+              "method": "GET",
+              "operationId": "listProposalRedesignQuote",
+              "path": "/redesign-briefs/{briefId}/redesign-quotes",
+              "targetResource": "proposal.redesign-quote",
+              "title": "读取资源集合"
+            }
+          ],
+          "state": "recorded",
+          "terminal": false
+        }
+      ],
+      "transitions": []
+    },
+    {
+      "entityKey": "confirmation.balance",
+      "entityRef": "841a22bc-b3ee-5da9-b32c-095652d5f3f3",
+      "initialState": "recorded",
+      "label": "尾款到账凭证",
+      "mermaid": "stateDiagram-v2\n  [*] --> recorded\n  recorded : ev:request-source-file / requestRequestSourceFile",
+      "states": [
+        {
+          "links": [
+            {
+              "halRel": "ev:request-source-file",
+              "method": "POST",
+              "operationId": "requestRequestSourceFile",
+              "path": "/website-redesigns/{contractId}/source-files",
+              "targetResource": "request.source-file",
+              "targetState": "open",
+              "title": "发起源文件交付要求，开启一个有截止时间的履约窗口"
+            },
+            {
+              "halRel": "ev:contract",
+              "method": "GET",
+              "operationId": "readAgreementWebsiteRedesign",
+              "path": "/website-redesigns/{contractId}",
+              "targetResource": "agreement.website-redesign",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:request",
+              "method": "GET",
+              "operationId": "readRequestBalance",
+              "path": "/balance-requests/{balanceRequestId}",
+              "targetResource": "request.balance",
+              "title": "读取资源详情"
+            }
+          ],
+          "state": "recorded",
+          "terminal": false
+        }
+      ],
+      "transitions": []
+    },
+    {
+      "entityKey": "confirmation.deposit",
+      "entityRef": "932ffdf1-f46d-5a8a-9664-c0aed7d5e4eb",
+      "initialState": "recorded",
+      "label": "定金到账凭证",
+      "mermaid": "stateDiagram-v2\n  [*] --> recorded\n  recorded : ev:request-balance / requestRequestBalance\n  recorded : ev:request-design-draft / requestRequestDesignDraft",
+      "states": [
+        {
+          "links": [
+            {
+              "halRel": "ev:request-balance",
+              "method": "POST",
+              "operationId": "requestRequestBalance",
+              "path": "/website-redesigns/{contractId}/balances",
+              "targetResource": "request.balance",
+              "targetState": "open",
+              "title": "发起尾款结算单，开启一个有截止时间的履约窗口"
+            },
+            {
+              "halRel": "ev:request-design-draft",
+              "method": "POST",
+              "operationId": "requestRequestDesignDraft",
+              "path": "/website-redesigns/{contractId}/design-drafts",
+              "targetResource": "request.design-draft",
+              "targetState": "open",
+              "title": "发起设计稿交付要求，开启一个有截止时间的履约窗口"
+            },
+            {
+              "halRel": "ev:contract",
+              "method": "GET",
+              "operationId": "readAgreementWebsiteRedesign",
+              "path": "/website-redesigns/{contractId}",
+              "targetResource": "agreement.website-redesign",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:request",
+              "method": "GET",
+              "operationId": "readRequestDeposit",
+              "path": "/deposit-requests/{depositRequestId}",
+              "targetResource": "request.deposit",
+              "title": "读取资源详情"
+            }
+          ],
+          "state": "recorded",
+          "terminal": false
+        }
+      ],
+      "transitions": []
+    },
+    {
+      "entityKey": "confirmation.design-draft",
+      "entityRef": "5331453d-6bc6-57ab-8537-f954580e57a5",
+      "initialState": "recorded",
+      "label": "设计稿送审记录",
+      "mermaid": "stateDiagram-v2\n  [*] --> recorded\n  recorded : ev:request-major-revision / requestRequestMajorRevision",
+      "states": [
+        {
+          "links": [
+            {
+              "halRel": "ev:request-major-revision",
+              "method": "POST",
+              "operationId": "requestRequestMajorRevision",
+              "path": "/website-redesigns/{contractId}/major-revisions",
+              "targetResource": "request.major-revision",
+              "targetState": "open",
+              "title": "发起免费大改要求，开启一个有截止时间的履约窗口"
+            },
+            {
+              "halRel": "ev:contract",
+              "method": "GET",
+              "operationId": "readAgreementWebsiteRedesign",
+              "path": "/website-redesigns/{contractId}",
+              "targetResource": "agreement.website-redesign",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:request",
+              "method": "GET",
+              "operationId": "readRequestDesignDraft",
+              "path": "/design-draft-requests/{designDraftRequestId}",
+              "targetResource": "request.design-draft",
+              "title": "读取资源详情"
+            }
+          ],
+          "state": "recorded",
+          "terminal": false
+        }
+      ],
+      "transitions": []
+    },
+    {
+      "entityKey": "confirmation.final-approval",
+      "entityRef": "a1444efa-c567-5cf8-928a-0c8629491685",
+      "initialState": "recorded",
+      "label": "客户定稿确认单",
+      "mermaid": "stateDiagram-v2\n  [*] --> recorded\n  recorded : ev:request-balance / requestRequestBalance",
+      "states": [
+        {
+          "links": [
+            {
+              "halRel": "ev:request-balance",
+              "method": "POST",
+              "operationId": "requestRequestBalance",
+              "path": "/website-redesigns/{contractId}/balances",
+              "targetResource": "request.balance",
+              "targetState": "open",
+              "title": "发起尾款结算单，开启一个有截止时间的履约窗口"
+            },
+            {
+              "halRel": "ev:contract",
+              "method": "GET",
+              "operationId": "readAgreementWebsiteRedesign",
+              "path": "/website-redesigns/{contractId}",
+              "targetResource": "agreement.website-redesign",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:request",
+              "method": "GET",
+              "operationId": "readRequestFinalApproval",
+              "path": "/final-approval-requests/{finalApprovalRequestId}",
+              "targetResource": "request.final-approval",
+              "title": "读取资源详情"
+            }
+          ],
+          "state": "recorded",
+          "terminal": false
+        }
+      ],
+      "transitions": []
+    },
+    {
+      "entityKey": "confirmation.major-revision",
+      "entityRef": "d20e54fb-d9e5-587b-ac1d-41e95bf97922",
+      "initialState": "recorded",
+      "label": "修订稿送审记录",
+      "mermaid": "stateDiagram-v2\n  [*] --> recorded\n  recorded : ev:request-final-approval / requestRequestFinalApproval",
+      "states": [
+        {
+          "links": [
+            {
+              "halRel": "ev:request-final-approval",
+              "method": "POST",
+              "operationId": "requestRequestFinalApproval",
+              "path": "/website-redesigns/{contractId}/final-approvals",
+              "targetResource": "request.final-approval",
+              "targetState": "open",
+              "title": "发起定稿确认请求，开启一个有截止时间的履约窗口"
+            },
+            {
+              "halRel": "ev:contract",
+              "method": "GET",
+              "operationId": "readAgreementWebsiteRedesign",
+              "path": "/website-redesigns/{contractId}",
+              "targetResource": "agreement.website-redesign",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:request",
+              "method": "GET",
+              "operationId": "readRequestMajorRevision",
+              "path": "/major-revision-requests/{majorRevisionRequestId}",
+              "targetResource": "request.major-revision",
+              "title": "读取资源详情"
+            }
+          ],
+          "state": "recorded",
+          "terminal": false
+        }
+      ],
+      "transitions": []
+    },
+    {
+      "entityKey": "confirmation.source-file",
+      "entityRef": "6a5ca6d2-e693-56a2-a9be-3be872055036",
+      "initialState": "recorded",
+      "label": "源文件交付记录",
+      "mermaid": "stateDiagram-v2\n  [*] --> recorded",
+      "states": [
+        {
+          "links": [
+            {
+              "halRel": "ev:contract",
+              "method": "GET",
+              "operationId": "readAgreementWebsiteRedesign",
+              "path": "/website-redesigns/{contractId}",
+              "targetResource": "agreement.website-redesign",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:request",
+              "method": "GET",
+              "operationId": "readRequestSourceFile",
+              "path": "/source-file-requests/{sourceFileRequestId}",
+              "targetResource": "request.source-file",
+              "title": "读取资源详情"
+            }
+          ],
+          "state": "recorded",
+          "terminal": false
+        }
+      ],
+      "transitions": []
+    },
+    {
+      "entityKey": "request.balance",
+      "entityRef": "9aa7dfbb-e1cc-4f0c-9d85-7e8f1da4f338",
+      "initialState": "open",
+      "label": "尾款结算单",
+      "mermaid": "stateDiagram-v2\n  [*] --> open\n  open --> completed : confirmConfirmationBalance\n  completed --> [*]\n  breached --> [*]",
+      "stateField": "requestState",
+      "states": [
+        {
+          "links": [
+            {
+              "halRel": "ev:confirm-balance",
+              "method": "POST",
+              "operationId": "confirmConfirmationBalance",
+              "path": "/balance-requests/{balanceRequestId}/balances",
+              "targetResource": "confirmation.balance",
+              "targetState": "recorded",
+              "title": "登记尾款到账凭证",
+              "transitions": [
+                {
+                  "ruleRef": "rule.balance-complete",
+                  "to": "completed"
+                }
+              ]
+            },
+            {
+              "halRel": "ev:confirmations",
+              "method": "GET",
+              "operationId": "listConfirmationBalance",
+              "path": "/balance-requests/{balanceRequestId}/balances",
+              "targetResource": "confirmation.balance",
+              "title": "读取资源集合"
+            },
+            {
+              "halRel": "ev:contract",
+              "method": "GET",
+              "operationId": "readAgreementWebsiteRedesign",
+              "path": "/website-redesigns/{contractId}",
+              "targetResource": "agreement.website-redesign",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:result",
+              "method": "GET",
+              "operationId": "readConfirmationBalance",
+              "path": "/balance-confirmations/{balanceConfirmationId}",
+              "targetResource": "confirmation.balance",
+              "title": "读取资源详情"
+            }
+          ],
+          "state": "open",
+          "terminal": false
+        },
+        {
+          "links": [
+            {
+              "halRel": "ev:confirmations",
+              "method": "GET",
+              "operationId": "listConfirmationBalance",
+              "path": "/balance-requests/{balanceRequestId}/balances",
+              "targetResource": "confirmation.balance",
+              "title": "读取资源集合"
+            },
+            {
+              "halRel": "ev:contract",
+              "method": "GET",
+              "operationId": "readAgreementWebsiteRedesign",
+              "path": "/website-redesigns/{contractId}",
+              "targetResource": "agreement.website-redesign",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:result",
+              "method": "GET",
+              "operationId": "readConfirmationBalance",
+              "path": "/balance-confirmations/{balanceConfirmationId}",
+              "targetResource": "confirmation.balance",
+              "title": "读取资源详情"
+            }
+          ],
+          "state": "completed",
+          "terminal": true
+        },
+        {
+          "links": [
+            {
+              "halRel": "ev:confirmations",
+              "method": "GET",
+              "operationId": "listConfirmationBalance",
+              "path": "/balance-requests/{balanceRequestId}/balances",
+              "targetResource": "confirmation.balance",
+              "title": "读取资源集合"
+            },
+            {
+              "halRel": "ev:contract",
+              "method": "GET",
+              "operationId": "readAgreementWebsiteRedesign",
+              "path": "/website-redesigns/{contractId}",
+              "targetResource": "agreement.website-redesign",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:result",
+              "method": "GET",
+              "operationId": "readConfirmationBalance",
+              "path": "/balance-confirmations/{balanceConfirmationId}",
+              "targetResource": "confirmation.balance",
+              "title": "读取资源详情"
+            }
+          ],
+          "state": "breached",
+          "terminal": true
+        }
+      ],
+      "transitions": [
+        {
+          "event": "on_emit",
+          "from": "open",
+          "operationIds": [
+            "confirmConfirmationBalance"
+          ],
+          "requestRef": "9aa7dfbb-e1cc-4f0c-9d85-7e8f1da4f338",
+          "ruleRef": "rule.balance-complete",
+          "to": "completed"
+        }
+      ]
+    },
+    {
+      "entityKey": "request.deposit",
+      "entityRef": "015ffaec-53a5-4150-9122-ed4f2a1853ca",
+      "initialState": "open",
+      "label": "定金付款通知",
+      "mermaid": "stateDiagram-v2\n  [*] --> open\n  open --> completed : confirmConfirmationDeposit\n  completed --> [*]\n  breached --> [*]",
+      "stateField": "requestState",
+      "states": [
+        {
+          "links": [
+            {
+              "halRel": "ev:confirm-deposit",
+              "method": "POST",
+              "operationId": "confirmConfirmationDeposit",
+              "path": "/deposit-requests/{depositRequestId}/deposits",
+              "targetResource": "confirmation.deposit",
+              "targetState": "recorded",
+              "title": "登记定金到账凭证",
+              "transitions": [
+                {
+                  "ruleRef": "rule.deposit-complete",
+                  "to": "completed"
+                }
+              ]
+            },
+            {
+              "halRel": "ev:confirmations",
+              "method": "GET",
+              "operationId": "listConfirmationDeposit",
+              "path": "/deposit-requests/{depositRequestId}/deposits",
+              "targetResource": "confirmation.deposit",
+              "title": "读取资源集合"
+            },
+            {
+              "halRel": "ev:contract",
+              "method": "GET",
+              "operationId": "readAgreementWebsiteRedesign",
+              "path": "/website-redesigns/{contractId}",
+              "targetResource": "agreement.website-redesign",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:result",
+              "method": "GET",
+              "operationId": "readConfirmationDeposit",
+              "path": "/deposit-confirmations/{depositConfirmationId}",
+              "targetResource": "confirmation.deposit",
+              "title": "读取资源详情"
+            }
+          ],
+          "state": "open",
+          "terminal": false
+        },
+        {
+          "links": [
+            {
+              "halRel": "ev:confirmations",
+              "method": "GET",
+              "operationId": "listConfirmationDeposit",
+              "path": "/deposit-requests/{depositRequestId}/deposits",
+              "targetResource": "confirmation.deposit",
+              "title": "读取资源集合"
+            },
+            {
+              "halRel": "ev:contract",
+              "method": "GET",
+              "operationId": "readAgreementWebsiteRedesign",
+              "path": "/website-redesigns/{contractId}",
+              "targetResource": "agreement.website-redesign",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:result",
+              "method": "GET",
+              "operationId": "readConfirmationDeposit",
+              "path": "/deposit-confirmations/{depositConfirmationId}",
+              "targetResource": "confirmation.deposit",
+              "title": "读取资源详情"
+            }
+          ],
+          "state": "completed",
+          "terminal": true
+        },
+        {
+          "links": [
+            {
+              "halRel": "ev:confirmations",
+              "method": "GET",
+              "operationId": "listConfirmationDeposit",
+              "path": "/deposit-requests/{depositRequestId}/deposits",
+              "targetResource": "confirmation.deposit",
+              "title": "读取资源集合"
+            },
+            {
+              "halRel": "ev:contract",
+              "method": "GET",
+              "operationId": "readAgreementWebsiteRedesign",
+              "path": "/website-redesigns/{contractId}",
+              "targetResource": "agreement.website-redesign",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:result",
+              "method": "GET",
+              "operationId": "readConfirmationDeposit",
+              "path": "/deposit-confirmations/{depositConfirmationId}",
+              "targetResource": "confirmation.deposit",
+              "title": "读取资源详情"
+            }
+          ],
+          "state": "breached",
+          "terminal": true
+        }
+      ],
+      "transitions": [
+        {
+          "event": "on_emit",
+          "from": "open",
+          "operationIds": [
+            "confirmConfirmationDeposit"
+          ],
+          "requestRef": "015ffaec-53a5-4150-9122-ed4f2a1853ca",
+          "ruleRef": "rule.deposit-complete",
+          "to": "completed"
+        }
+      ]
+    },
+    {
+      "entityKey": "request.design-draft",
+      "entityRef": "2e16441a-2643-43d6-b146-ddd658c2030c",
+      "initialState": "open",
+      "label": "设计稿交付要求",
+      "mermaid": "stateDiagram-v2\n  [*] --> open\n  open --> completed : confirmConfirmationDesignDraft\n  completed --> [*]\n  breached --> [*]",
+      "stateField": "requestState",
+      "states": [
+        {
+          "links": [
+            {
+              "halRel": "ev:confirm-design-draft",
+              "method": "POST",
+              "operationId": "confirmConfirmationDesignDraft",
+              "path": "/design-draft-requests/{designDraftRequestId}/design-drafts",
+              "targetResource": "confirmation.design-draft",
+              "targetState": "recorded",
+              "title": "登记设计稿送审记录",
+              "transitions": [
+                {
+                  "ruleRef": "rule.design-draft-complete",
+                  "to": "completed"
+                }
+              ]
+            },
+            {
+              "halRel": "ev:confirmations",
+              "method": "GET",
+              "operationId": "listConfirmationDesignDraft",
+              "path": "/design-draft-requests/{designDraftRequestId}/design-drafts",
+              "targetResource": "confirmation.design-draft",
+              "title": "读取资源集合"
+            },
+            {
+              "halRel": "ev:contract",
+              "method": "GET",
+              "operationId": "readAgreementWebsiteRedesign",
+              "path": "/website-redesigns/{contractId}",
+              "targetResource": "agreement.website-redesign",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:result",
+              "method": "GET",
+              "operationId": "readConfirmationDesignDraft",
+              "path": "/design-draft-confirmations/{designDraftConfirmationId}",
+              "targetResource": "confirmation.design-draft",
+              "title": "读取资源详情"
+            }
+          ],
+          "state": "open",
+          "terminal": false
+        },
+        {
+          "links": [
+            {
+              "halRel": "ev:confirmations",
+              "method": "GET",
+              "operationId": "listConfirmationDesignDraft",
+              "path": "/design-draft-requests/{designDraftRequestId}/design-drafts",
+              "targetResource": "confirmation.design-draft",
+              "title": "读取资源集合"
+            },
+            {
+              "halRel": "ev:contract",
+              "method": "GET",
+              "operationId": "readAgreementWebsiteRedesign",
+              "path": "/website-redesigns/{contractId}",
+              "targetResource": "agreement.website-redesign",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:result",
+              "method": "GET",
+              "operationId": "readConfirmationDesignDraft",
+              "path": "/design-draft-confirmations/{designDraftConfirmationId}",
+              "targetResource": "confirmation.design-draft",
+              "title": "读取资源详情"
+            }
+          ],
+          "state": "completed",
+          "terminal": true
+        },
+        {
+          "links": [
+            {
+              "halRel": "ev:confirmations",
+              "method": "GET",
+              "operationId": "listConfirmationDesignDraft",
+              "path": "/design-draft-requests/{designDraftRequestId}/design-drafts",
+              "targetResource": "confirmation.design-draft",
+              "title": "读取资源集合"
+            },
+            {
+              "halRel": "ev:contract",
+              "method": "GET",
+              "operationId": "readAgreementWebsiteRedesign",
+              "path": "/website-redesigns/{contractId}",
+              "targetResource": "agreement.website-redesign",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:result",
+              "method": "GET",
+              "operationId": "readConfirmationDesignDraft",
+              "path": "/design-draft-confirmations/{designDraftConfirmationId}",
+              "targetResource": "confirmation.design-draft",
+              "title": "读取资源详情"
+            }
+          ],
+          "state": "breached",
+          "terminal": true
+        }
+      ],
+      "transitions": [
+        {
+          "event": "on_emit",
+          "from": "open",
+          "operationIds": [
+            "confirmConfirmationDesignDraft"
+          ],
+          "requestRef": "2e16441a-2643-43d6-b146-ddd658c2030c",
+          "ruleRef": "rule.design-draft-complete",
+          "to": "completed"
+        }
+      ]
+    },
+    {
+      "entityKey": "request.final-approval",
+      "entityRef": "b5379e74-9f74-438c-8f1b-7956281b0b77",
+      "initialState": "open",
+      "label": "定稿确认请求",
+      "mermaid": "stateDiagram-v2\n  [*] --> open\n  open --> completed : confirmConfirmationFinalApproval\n  completed --> [*]\n  breached --> [*]",
+      "stateField": "requestState",
+      "states": [
+        {
+          "links": [
+            {
+              "halRel": "ev:confirm-final-approval",
+              "method": "POST",
+              "operationId": "confirmConfirmationFinalApproval",
+              "path": "/final-approval-requests/{finalApprovalRequestId}/final-approvals",
+              "targetResource": "confirmation.final-approval",
+              "targetState": "recorded",
+              "title": "登记客户定稿确认单",
+              "transitions": [
+                {
+                  "ruleRef": "rule.final-approval-complete",
+                  "to": "completed"
+                }
+              ]
+            },
+            {
+              "halRel": "ev:confirmations",
+              "method": "GET",
+              "operationId": "listConfirmationFinalApproval",
+              "path": "/final-approval-requests/{finalApprovalRequestId}/final-approvals",
+              "targetResource": "confirmation.final-approval",
+              "title": "读取资源集合"
+            },
+            {
+              "halRel": "ev:contract",
+              "method": "GET",
+              "operationId": "readAgreementWebsiteRedesign",
+              "path": "/website-redesigns/{contractId}",
+              "targetResource": "agreement.website-redesign",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:result",
+              "method": "GET",
+              "operationId": "readConfirmationFinalApproval",
+              "path": "/final-approval-confirmations/{finalApprovalConfirmationId}",
+              "targetResource": "confirmation.final-approval",
+              "title": "读取资源详情"
+            }
+          ],
+          "state": "open",
+          "terminal": false
+        },
+        {
+          "links": [
+            {
+              "halRel": "ev:confirmations",
+              "method": "GET",
+              "operationId": "listConfirmationFinalApproval",
+              "path": "/final-approval-requests/{finalApprovalRequestId}/final-approvals",
+              "targetResource": "confirmation.final-approval",
+              "title": "读取资源集合"
+            },
+            {
+              "halRel": "ev:contract",
+              "method": "GET",
+              "operationId": "readAgreementWebsiteRedesign",
+              "path": "/website-redesigns/{contractId}",
+              "targetResource": "agreement.website-redesign",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:result",
+              "method": "GET",
+              "operationId": "readConfirmationFinalApproval",
+              "path": "/final-approval-confirmations/{finalApprovalConfirmationId}",
+              "targetResource": "confirmation.final-approval",
+              "title": "读取资源详情"
+            }
+          ],
+          "state": "completed",
+          "terminal": true
+        },
+        {
+          "links": [
+            {
+              "halRel": "ev:confirmations",
+              "method": "GET",
+              "operationId": "listConfirmationFinalApproval",
+              "path": "/final-approval-requests/{finalApprovalRequestId}/final-approvals",
+              "targetResource": "confirmation.final-approval",
+              "title": "读取资源集合"
+            },
+            {
+              "halRel": "ev:contract",
+              "method": "GET",
+              "operationId": "readAgreementWebsiteRedesign",
+              "path": "/website-redesigns/{contractId}",
+              "targetResource": "agreement.website-redesign",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:result",
+              "method": "GET",
+              "operationId": "readConfirmationFinalApproval",
+              "path": "/final-approval-confirmations/{finalApprovalConfirmationId}",
+              "targetResource": "confirmation.final-approval",
+              "title": "读取资源详情"
+            }
+          ],
+          "state": "breached",
+          "terminal": true
+        }
+      ],
+      "transitions": [
+        {
+          "event": "on_emit",
+          "from": "open",
+          "operationIds": [
+            "confirmConfirmationFinalApproval"
+          ],
+          "requestRef": "b5379e74-9f74-438c-8f1b-7956281b0b77",
+          "ruleRef": "rule.final-approval-complete",
+          "to": "completed"
+        }
+      ]
+    },
+    {
+      "entityKey": "request.major-revision",
+      "entityRef": "efe436a5-b650-43c5-8e3d-deb64f267a2c",
+      "initialState": "open",
+      "label": "免费大改要求",
+      "mermaid": "stateDiagram-v2\n  [*] --> open\n  open --> completed : confirmConfirmationMajorRevision\n  completed --> [*]\n  breached --> [*]",
+      "stateField": "requestState",
+      "states": [
+        {
+          "links": [
+            {
+              "halRel": "ev:confirm-major-revision",
+              "method": "POST",
+              "operationId": "confirmConfirmationMajorRevision",
+              "path": "/major-revision-requests/{majorRevisionRequestId}/major-revisions",
+              "targetResource": "confirmation.major-revision",
+              "targetState": "recorded",
+              "title": "登记修订稿送审记录",
+              "transitions": [
+                {
+                  "ruleRef": "rule.major-revision-complete",
+                  "to": "completed"
+                }
+              ]
+            },
+            {
+              "halRel": "ev:confirmations",
+              "method": "GET",
+              "operationId": "listConfirmationMajorRevision",
+              "path": "/major-revision-requests/{majorRevisionRequestId}/major-revisions",
+              "targetResource": "confirmation.major-revision",
+              "title": "读取资源集合"
+            },
+            {
+              "halRel": "ev:contract",
+              "method": "GET",
+              "operationId": "readAgreementWebsiteRedesign",
+              "path": "/website-redesigns/{contractId}",
+              "targetResource": "agreement.website-redesign",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:result",
+              "method": "GET",
+              "operationId": "readConfirmationMajorRevision",
+              "path": "/major-revision-confirmations/{majorRevisionConfirmationId}",
+              "targetResource": "confirmation.major-revision",
+              "title": "读取资源详情"
+            }
+          ],
+          "state": "open",
+          "terminal": false
+        },
+        {
+          "links": [
+            {
+              "halRel": "ev:confirmations",
+              "method": "GET",
+              "operationId": "listConfirmationMajorRevision",
+              "path": "/major-revision-requests/{majorRevisionRequestId}/major-revisions",
+              "targetResource": "confirmation.major-revision",
+              "title": "读取资源集合"
+            },
+            {
+              "halRel": "ev:contract",
+              "method": "GET",
+              "operationId": "readAgreementWebsiteRedesign",
+              "path": "/website-redesigns/{contractId}",
+              "targetResource": "agreement.website-redesign",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:result",
+              "method": "GET",
+              "operationId": "readConfirmationMajorRevision",
+              "path": "/major-revision-confirmations/{majorRevisionConfirmationId}",
+              "targetResource": "confirmation.major-revision",
+              "title": "读取资源详情"
+            }
+          ],
+          "state": "completed",
+          "terminal": true
+        },
+        {
+          "links": [
+            {
+              "halRel": "ev:confirmations",
+              "method": "GET",
+              "operationId": "listConfirmationMajorRevision",
+              "path": "/major-revision-requests/{majorRevisionRequestId}/major-revisions",
+              "targetResource": "confirmation.major-revision",
+              "title": "读取资源集合"
+            },
+            {
+              "halRel": "ev:contract",
+              "method": "GET",
+              "operationId": "readAgreementWebsiteRedesign",
+              "path": "/website-redesigns/{contractId}",
+              "targetResource": "agreement.website-redesign",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:result",
+              "method": "GET",
+              "operationId": "readConfirmationMajorRevision",
+              "path": "/major-revision-confirmations/{majorRevisionConfirmationId}",
+              "targetResource": "confirmation.major-revision",
+              "title": "读取资源详情"
+            }
+          ],
+          "state": "breached",
+          "terminal": true
+        }
+      ],
+      "transitions": [
+        {
+          "event": "on_emit",
+          "from": "open",
+          "operationIds": [
+            "confirmConfirmationMajorRevision"
+          ],
+          "requestRef": "efe436a5-b650-43c5-8e3d-deb64f267a2c",
+          "ruleRef": "rule.major-revision-complete",
+          "to": "completed"
+        }
+      ]
+    },
+    {
+      "entityKey": "request.source-file",
+      "entityRef": "8bb5ab6e-7e27-4c42-8ca2-772b50f9141d",
+      "initialState": "open",
+      "label": "源文件交付要求",
+      "mermaid": "stateDiagram-v2\n  [*] --> open\n  open --> completed : confirmConfirmationSourceFile\n  completed --> [*]\n  breached --> [*]",
+      "stateField": "requestState",
+      "states": [
+        {
+          "links": [
+            {
+              "halRel": "ev:confirm-source-file",
+              "method": "POST",
+              "operationId": "confirmConfirmationSourceFile",
+              "path": "/source-file-requests/{sourceFileRequestId}/source-files",
+              "targetResource": "confirmation.source-file",
+              "targetState": "recorded",
+              "title": "登记源文件交付记录",
+              "transitions": [
+                {
+                  "ruleRef": "rule.source-file-complete",
+                  "to": "completed"
+                }
+              ]
+            },
+            {
+              "halRel": "ev:confirmations",
+              "method": "GET",
+              "operationId": "listConfirmationSourceFile",
+              "path": "/source-file-requests/{sourceFileRequestId}/source-files",
+              "targetResource": "confirmation.source-file",
+              "title": "读取资源集合"
+            },
+            {
+              "halRel": "ev:contract",
+              "method": "GET",
+              "operationId": "readAgreementWebsiteRedesign",
+              "path": "/website-redesigns/{contractId}",
+              "targetResource": "agreement.website-redesign",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:result",
+              "method": "GET",
+              "operationId": "readConfirmationSourceFile",
+              "path": "/source-file-confirmations/{sourceFileConfirmationId}",
+              "targetResource": "confirmation.source-file",
+              "title": "读取资源详情"
+            }
+          ],
+          "state": "open",
+          "terminal": false
+        },
+        {
+          "links": [
+            {
+              "halRel": "ev:confirmations",
+              "method": "GET",
+              "operationId": "listConfirmationSourceFile",
+              "path": "/source-file-requests/{sourceFileRequestId}/source-files",
+              "targetResource": "confirmation.source-file",
+              "title": "读取资源集合"
+            },
+            {
+              "halRel": "ev:contract",
+              "method": "GET",
+              "operationId": "readAgreementWebsiteRedesign",
+              "path": "/website-redesigns/{contractId}",
+              "targetResource": "agreement.website-redesign",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:result",
+              "method": "GET",
+              "operationId": "readConfirmationSourceFile",
+              "path": "/source-file-confirmations/{sourceFileConfirmationId}",
+              "targetResource": "confirmation.source-file",
+              "title": "读取资源详情"
+            }
+          ],
+          "state": "completed",
+          "terminal": true
+        },
+        {
+          "links": [
+            {
+              "halRel": "ev:confirmations",
+              "method": "GET",
+              "operationId": "listConfirmationSourceFile",
+              "path": "/source-file-requests/{sourceFileRequestId}/source-files",
+              "targetResource": "confirmation.source-file",
+              "title": "读取资源集合"
+            },
+            {
+              "halRel": "ev:contract",
+              "method": "GET",
+              "operationId": "readAgreementWebsiteRedesign",
+              "path": "/website-redesigns/{contractId}",
+              "targetResource": "agreement.website-redesign",
+              "title": "读取资源详情"
+            },
+            {
+              "halRel": "ev:result",
+              "method": "GET",
+              "operationId": "readConfirmationSourceFile",
+              "path": "/source-file-confirmations/{sourceFileConfirmationId}",
+              "targetResource": "confirmation.source-file",
+              "title": "读取资源详情"
+            }
+          ],
+          "state": "breached",
+          "terminal": true
+        }
+      ],
+      "transitions": [
+        {
+          "event": "on_emit",
+          "from": "open",
+          "operationIds": [
+            "confirmConfirmationSourceFile"
+          ],
+          "requestRef": "8bb5ab6e-7e27-4c42-8ca2-772b50f9141d",
+          "ruleRef": "rule.source-file-complete",
+          "to": "completed"
+        }
+      ]
+    }
+  ],
+  "roles": [
+    {
+      "entryRels": [],
+      "label": "设计方",
+      "operations": [
+        {
+          "halRel": "ev:confirm-design-draft",
+          "method": "POST",
+          "operationId": "confirmConfirmationDesignDraft",
+          "path": "/design-draft-requests/{designDraftRequestId}/design-drafts",
+          "resource": "confirmation.design-draft"
+        },
+        {
+          "halRel": "ev:confirm-major-revision",
+          "method": "POST",
+          "operationId": "confirmConfirmationMajorRevision",
+          "path": "/major-revision-requests/{majorRevisionRequestId}/major-revisions",
+          "resource": "confirmation.major-revision"
+        },
+        {
+          "halRel": "ev:confirm-source-file",
+          "method": "POST",
+          "operationId": "confirmConfirmationSourceFile",
+          "path": "/source-file-requests/{sourceFileRequestId}/source-files",
+          "resource": "confirmation.source-file"
+        },
+        {
+          "halRel": "ev:child-balances",
+          "method": "GET",
+          "operationId": "ledgerRequestBalance",
+          "path": "/website-redesigns/{contractId}/balances",
+          "resource": "request.balance"
+        },
+        {
+          "halRel": "ev:child-deposits",
+          "method": "GET",
+          "operationId": "ledgerRequestDeposit",
+          "path": "/website-redesigns/{contractId}/deposits",
+          "resource": "request.deposit"
+        },
+        {
+          "halRel": "ev:child-design-drafts",
+          "method": "GET",
+          "operationId": "ledgerRequestDesignDraft",
+          "path": "/website-redesigns/{contractId}/design-drafts",
+          "resource": "request.design-draft"
+        },
+        {
+          "halRel": "ev:child-final-approvals",
+          "method": "GET",
+          "operationId": "ledgerRequestFinalApproval",
+          "path": "/website-redesigns/{contractId}/final-approvals",
+          "resource": "request.final-approval"
+        },
+        {
+          "halRel": "ev:child-major-revisions",
+          "method": "GET",
+          "operationId": "ledgerRequestMajorRevision",
+          "path": "/website-redesigns/{contractId}/major-revisions",
+          "resource": "request.major-revision"
+        },
+        {
+          "halRel": "ev:child-source-files",
+          "method": "GET",
+          "operationId": "ledgerRequestSourceFile",
+          "path": "/website-redesigns/{contractId}/source-files",
+          "resource": "request.source-file"
+        },
+        {
+          "halRel": "ev:confirmations",
+          "method": "GET",
+          "operationId": "listConfirmationBalance",
+          "path": "/balance-requests/{balanceRequestId}/balances",
+          "resource": "confirmation.balance"
+        },
+        {
+          "halRel": "ev:confirmations",
+          "method": "GET",
+          "operationId": "listConfirmationDeposit",
+          "path": "/deposit-requests/{depositRequestId}/deposits",
+          "resource": "confirmation.deposit"
+        },
+        {
+          "halRel": "ev:confirmations",
+          "method": "GET",
+          "operationId": "listConfirmationDesignDraft",
+          "path": "/design-draft-requests/{designDraftRequestId}/design-drafts",
+          "resource": "confirmation.design-draft"
+        },
+        {
+          "halRel": "ev:confirmations",
+          "method": "GET",
+          "operationId": "listConfirmationFinalApproval",
+          "path": "/final-approval-requests/{finalApprovalRequestId}/final-approvals",
+          "resource": "confirmation.final-approval"
+        },
+        {
+          "halRel": "ev:confirmations",
+          "method": "GET",
+          "operationId": "listConfirmationMajorRevision",
+          "path": "/major-revision-requests/{majorRevisionRequestId}/major-revisions",
+          "resource": "confirmation.major-revision"
+        },
+        {
+          "halRel": "ev:confirmations",
+          "method": "GET",
+          "operationId": "listConfirmationSourceFile",
+          "path": "/source-file-requests/{sourceFileRequestId}/source-files",
+          "resource": "confirmation.source-file"
+        },
+        {
+          "halRel": "ev:contract",
+          "method": "GET",
+          "operationId": "readAgreementWebsiteRedesign",
+          "path": "/website-redesigns/{contractId}",
+          "resource": "agreement.website-redesign"
+        },
+        {
+          "halRel": "ev:result",
+          "method": "GET",
+          "operationId": "readConfirmationBalance",
+          "path": "/balance-confirmations/{balanceConfirmationId}",
+          "resource": "confirmation.balance"
+        },
+        {
+          "halRel": "ev:result",
+          "method": "GET",
+          "operationId": "readConfirmationDeposit",
+          "path": "/deposit-confirmations/{depositConfirmationId}",
+          "resource": "confirmation.deposit"
+        },
+        {
+          "halRel": "ev:result",
+          "method": "GET",
+          "operationId": "readConfirmationDesignDraft",
+          "path": "/design-draft-confirmations/{designDraftConfirmationId}",
+          "resource": "confirmation.design-draft"
+        },
+        {
+          "halRel": "ev:result",
+          "method": "GET",
+          "operationId": "readConfirmationFinalApproval",
+          "path": "/final-approval-confirmations/{finalApprovalConfirmationId}",
+          "resource": "confirmation.final-approval"
+        },
+        {
+          "halRel": "ev:result",
+          "method": "GET",
+          "operationId": "readConfirmationMajorRevision",
+          "path": "/major-revision-confirmations/{majorRevisionConfirmationId}",
+          "resource": "confirmation.major-revision"
+        },
+        {
+          "halRel": "ev:result",
+          "method": "GET",
+          "operationId": "readConfirmationSourceFile",
+          "path": "/source-file-confirmations/{sourceFileConfirmationId}",
+          "resource": "confirmation.source-file"
+        },
+        {
+          "halRel": "ev:request",
+          "method": "GET",
+          "operationId": "readRequestBalance",
+          "path": "/balance-requests/{balanceRequestId}",
+          "resource": "request.balance"
+        },
+        {
+          "halRel": "ev:request",
+          "method": "GET",
+          "operationId": "readRequestDeposit",
+          "path": "/deposit-requests/{depositRequestId}",
+          "resource": "request.deposit"
+        },
+        {
+          "halRel": "ev:request",
+          "method": "GET",
+          "operationId": "readRequestDesignDraft",
+          "path": "/design-draft-requests/{designDraftRequestId}",
+          "resource": "request.design-draft"
+        },
+        {
+          "halRel": "ev:request",
+          "method": "GET",
+          "operationId": "readRequestFinalApproval",
+          "path": "/final-approval-requests/{finalApprovalRequestId}",
+          "resource": "request.final-approval"
+        },
+        {
+          "halRel": "ev:request",
+          "method": "GET",
+          "operationId": "readRequestMajorRevision",
+          "path": "/major-revision-requests/{majorRevisionRequestId}",
+          "resource": "request.major-revision"
+        },
+        {
+          "halRel": "ev:request",
+          "method": "GET",
+          "operationId": "readRequestSourceFile",
+          "path": "/source-file-requests/{sourceFileRequestId}",
+          "resource": "request.source-file"
+        },
+        {
+          "halRel": "ev:request-balance",
+          "method": "POST",
+          "operationId": "requestRequestBalance",
+          "path": "/website-redesigns/{contractId}/balances",
+          "resource": "request.balance"
+        },
+        {
+          "halRel": "ev:request-deposit",
+          "method": "POST",
+          "operationId": "requestRequestDeposit",
+          "path": "/website-redesigns/{contractId}/deposits",
+          "resource": "request.deposit"
+        },
+        {
+          "halRel": "ev:request-final-approval",
+          "method": "POST",
+          "operationId": "requestRequestFinalApproval",
+          "path": "/website-redesigns/{contractId}/final-approvals",
+          "resource": "request.final-approval"
+        }
+      ],
+      "resources": [
+        "agreement.website-redesign",
+        "confirmation.balance",
+        "confirmation.deposit",
+        "confirmation.design-draft",
+        "confirmation.final-approval",
+        "confirmation.major-revision",
+        "confirmation.source-file",
+        "request.balance",
+        "request.deposit",
+        "request.design-draft",
+        "request.final-approval",
+        "request.major-revision",
+        "request.source-file"
+      ],
+      "roleRef": "54d3a865-eb0f-5b8b-9112-8266dffe9fa3"
+    },
+    {
+      "entryRels": [
+        "ev:open-redesign-brief",
+        "ev:redesign-briefs"
+      ],
+      "label": "询价客户",
+      "operations": [
+        {
+          "halRel": "ev:contracts",
+          "method": "GET",
+          "operationId": "list-from-proposal.redesign-quoteAgreementWebsiteRedesign",
+          "path": "/redesign-quotes/{redesignQuoteId}/website-redesigns",
+          "resource": "agreement.website-redesign"
+        },
+        {
+          "halRel": "ev:proposals",
+          "method": "GET",
+          "operationId": "listProposalRedesignQuote",
+          "path": "/redesign-briefs/{briefId}/redesign-quotes",
+          "resource": "proposal.redesign-quote"
+        },
+        {
+          "halRel": "ev:redesign-briefs",
+          "method": "GET",
+          "operationId": "listRfpRedesignBrief",
+          "path": "/redesign-briefs",
+          "resource": "rfp.redesign-brief"
+        },
+        {
+          "halRel": "ev:open-redesign-brief",
+          "method": "POST",
+          "operationId": "openRfpRedesignBrief",
+          "path": "/redesign-briefs",
+          "resource": "rfp.redesign-brief"
+        },
+        {
+          "halRel": "ev:proposal",
+          "method": "GET",
+          "operationId": "readProposalRedesignQuote",
+          "path": "/redesign-quotes/{redesignQuoteId}",
+          "resource": "proposal.redesign-quote"
+        },
+        {
+          "halRel": "ev:rfp",
+          "method": "GET",
+          "operationId": "readRfpRedesignBrief",
+          "path": "/redesign-briefs/{briefId}",
+          "resource": "rfp.redesign-brief"
+        },
+        {
+          "halRel": "ev:sign-website-redesign",
+          "method": "POST",
+          "operationId": "sign-from-proposal.redesign-quoteAgreementWebsiteRedesign",
+          "path": "/redesign-quotes/{redesignQuoteId}/website-redesigns",
+          "resource": "agreement.website-redesign"
+        }
+      ],
+      "resources": [
+        "agreement.website-redesign",
+        "proposal.redesign-quote",
+        "rfp.redesign-brief"
+      ],
+      "roleRef": "64259502-1923-5f4d-b939-b5fc489ccfc8"
+    },
+    {
+      "entryRels": [
+        "ev:redesign-briefs"
+      ],
+      "label": "报价设计方",
+      "operations": [
+        {
+          "halRel": "ev:contracts",
+          "method": "GET",
+          "operationId": "list-from-proposal.redesign-quoteAgreementWebsiteRedesign",
+          "path": "/redesign-quotes/{redesignQuoteId}/website-redesigns",
+          "resource": "agreement.website-redesign"
+        },
+        {
+          "halRel": "ev:proposals",
+          "method": "GET",
+          "operationId": "listProposalRedesignQuote",
+          "path": "/redesign-briefs/{briefId}/redesign-quotes",
+          "resource": "proposal.redesign-quote"
+        },
+        {
+          "halRel": "ev:redesign-briefs",
+          "method": "GET",
+          "operationId": "listRfpRedesignBrief",
+          "path": "/redesign-briefs",
+          "resource": "rfp.redesign-brief"
+        },
+        {
+          "halRel": "ev:propose-redesign-quote",
+          "method": "POST",
+          "operationId": "proposeProposalRedesignQuote",
+          "path": "/redesign-briefs/{briefId}/redesign-quotes",
+          "resource": "proposal.redesign-quote"
+        },
+        {
+          "halRel": "ev:proposal",
+          "method": "GET",
+          "operationId": "readProposalRedesignQuote",
+          "path": "/redesign-quotes/{redesignQuoteId}",
+          "resource": "proposal.redesign-quote"
+        },
+        {
+          "halRel": "ev:rfp",
+          "method": "GET",
+          "operationId": "readRfpRedesignBrief",
+          "path": "/redesign-briefs/{briefId}",
+          "resource": "rfp.redesign-brief"
+        }
+      ],
+      "resources": [
+        "agreement.website-redesign",
+        "proposal.redesign-quote",
+        "rfp.redesign-brief"
+      ],
+      "roleRef": "a97d9d1e-f83f-58a6-8f20-7914442bd097"
+    },
+    {
+      "entryRels": [],
+      "label": "委托客户",
+      "operations": [
+        {
+          "halRel": "ev:confirm-balance",
+          "method": "POST",
+          "operationId": "confirmConfirmationBalance",
+          "path": "/balance-requests/{balanceRequestId}/balances",
+          "resource": "confirmation.balance"
+        },
+        {
+          "halRel": "ev:confirm-deposit",
+          "method": "POST",
+          "operationId": "confirmConfirmationDeposit",
+          "path": "/deposit-requests/{depositRequestId}/deposits",
+          "resource": "confirmation.deposit"
+        },
+        {
+          "halRel": "ev:confirm-final-approval",
+          "method": "POST",
+          "operationId": "confirmConfirmationFinalApproval",
+          "path": "/final-approval-requests/{finalApprovalRequestId}/final-approvals",
+          "resource": "confirmation.final-approval"
+        },
+        {
+          "halRel": "ev:child-balances",
+          "method": "GET",
+          "operationId": "ledgerRequestBalance",
+          "path": "/website-redesigns/{contractId}/balances",
+          "resource": "request.balance"
+        },
+        {
+          "halRel": "ev:child-deposits",
+          "method": "GET",
+          "operationId": "ledgerRequestDeposit",
+          "path": "/website-redesigns/{contractId}/deposits",
+          "resource": "request.deposit"
+        },
+        {
+          "halRel": "ev:child-design-drafts",
+          "method": "GET",
+          "operationId": "ledgerRequestDesignDraft",
+          "path": "/website-redesigns/{contractId}/design-drafts",
+          "resource": "request.design-draft"
+        },
+        {
+          "halRel": "ev:child-final-approvals",
+          "method": "GET",
+          "operationId": "ledgerRequestFinalApproval",
+          "path": "/website-redesigns/{contractId}/final-approvals",
+          "resource": "request.final-approval"
+        },
+        {
+          "halRel": "ev:child-major-revisions",
+          "method": "GET",
+          "operationId": "ledgerRequestMajorRevision",
+          "path": "/website-redesigns/{contractId}/major-revisions",
+          "resource": "request.major-revision"
+        },
+        {
+          "halRel": "ev:child-source-files",
+          "method": "GET",
+          "operationId": "ledgerRequestSourceFile",
+          "path": "/website-redesigns/{contractId}/source-files",
+          "resource": "request.source-file"
+        },
+        {
+          "halRel": "ev:confirmations",
+          "method": "GET",
+          "operationId": "listConfirmationBalance",
+          "path": "/balance-requests/{balanceRequestId}/balances",
+          "resource": "confirmation.balance"
+        },
+        {
+          "halRel": "ev:confirmations",
+          "method": "GET",
+          "operationId": "listConfirmationDeposit",
+          "path": "/deposit-requests/{depositRequestId}/deposits",
+          "resource": "confirmation.deposit"
+        },
+        {
+          "halRel": "ev:confirmations",
+          "method": "GET",
+          "operationId": "listConfirmationDesignDraft",
+          "path": "/design-draft-requests/{designDraftRequestId}/design-drafts",
+          "resource": "confirmation.design-draft"
+        },
+        {
+          "halRel": "ev:confirmations",
+          "method": "GET",
+          "operationId": "listConfirmationFinalApproval",
+          "path": "/final-approval-requests/{finalApprovalRequestId}/final-approvals",
+          "resource": "confirmation.final-approval"
+        },
+        {
+          "halRel": "ev:confirmations",
+          "method": "GET",
+          "operationId": "listConfirmationMajorRevision",
+          "path": "/major-revision-requests/{majorRevisionRequestId}/major-revisions",
+          "resource": "confirmation.major-revision"
+        },
+        {
+          "halRel": "ev:confirmations",
+          "method": "GET",
+          "operationId": "listConfirmationSourceFile",
+          "path": "/source-file-requests/{sourceFileRequestId}/source-files",
+          "resource": "confirmation.source-file"
+        },
+        {
+          "halRel": "ev:contract",
+          "method": "GET",
+          "operationId": "readAgreementWebsiteRedesign",
+          "path": "/website-redesigns/{contractId}",
+          "resource": "agreement.website-redesign"
+        },
+        {
+          "halRel": "ev:result",
+          "method": "GET",
+          "operationId": "readConfirmationBalance",
+          "path": "/balance-confirmations/{balanceConfirmationId}",
+          "resource": "confirmation.balance"
+        },
+        {
+          "halRel": "ev:result",
+          "method": "GET",
+          "operationId": "readConfirmationDeposit",
+          "path": "/deposit-confirmations/{depositConfirmationId}",
+          "resource": "confirmation.deposit"
+        },
+        {
+          "halRel": "ev:result",
+          "method": "GET",
+          "operationId": "readConfirmationDesignDraft",
+          "path": "/design-draft-confirmations/{designDraftConfirmationId}",
+          "resource": "confirmation.design-draft"
+        },
+        {
+          "halRel": "ev:result",
+          "method": "GET",
+          "operationId": "readConfirmationFinalApproval",
+          "path": "/final-approval-confirmations/{finalApprovalConfirmationId}",
+          "resource": "confirmation.final-approval"
+        },
+        {
+          "halRel": "ev:result",
+          "method": "GET",
+          "operationId": "readConfirmationMajorRevision",
+          "path": "/major-revision-confirmations/{majorRevisionConfirmationId}",
+          "resource": "confirmation.major-revision"
+        },
+        {
+          "halRel": "ev:result",
+          "method": "GET",
+          "operationId": "readConfirmationSourceFile",
+          "path": "/source-file-confirmations/{sourceFileConfirmationId}",
+          "resource": "confirmation.source-file"
+        },
+        {
+          "halRel": "ev:request",
+          "method": "GET",
+          "operationId": "readRequestBalance",
+          "path": "/balance-requests/{balanceRequestId}",
+          "resource": "request.balance"
+        },
+        {
+          "halRel": "ev:request",
+          "method": "GET",
+          "operationId": "readRequestDeposit",
+          "path": "/deposit-requests/{depositRequestId}",
+          "resource": "request.deposit"
+        },
+        {
+          "halRel": "ev:request",
+          "method": "GET",
+          "operationId": "readRequestDesignDraft",
+          "path": "/design-draft-requests/{designDraftRequestId}",
+          "resource": "request.design-draft"
+        },
+        {
+          "halRel": "ev:request",
+          "method": "GET",
+          "operationId": "readRequestFinalApproval",
+          "path": "/final-approval-requests/{finalApprovalRequestId}",
+          "resource": "request.final-approval"
+        },
+        {
+          "halRel": "ev:request",
+          "method": "GET",
+          "operationId": "readRequestMajorRevision",
+          "path": "/major-revision-requests/{majorRevisionRequestId}",
+          "resource": "request.major-revision"
+        },
+        {
+          "halRel": "ev:request",
+          "method": "GET",
+          "operationId": "readRequestSourceFile",
+          "path": "/source-file-requests/{sourceFileRequestId}",
+          "resource": "request.source-file"
+        },
+        {
+          "halRel": "ev:request-design-draft",
+          "method": "POST",
+          "operationId": "requestRequestDesignDraft",
+          "path": "/website-redesigns/{contractId}/design-drafts",
+          "resource": "request.design-draft"
+        },
+        {
+          "halRel": "ev:request-major-revision",
+          "method": "POST",
+          "operationId": "requestRequestMajorRevision",
+          "path": "/website-redesigns/{contractId}/major-revisions",
+          "resource": "request.major-revision"
+        },
+        {
+          "halRel": "ev:request-source-file",
+          "method": "POST",
+          "operationId": "requestRequestSourceFile",
+          "path": "/website-redesigns/{contractId}/source-files",
+          "resource": "request.source-file"
+        }
+      ],
+      "resources": [
+        "agreement.website-redesign",
+        "confirmation.balance",
+        "confirmation.deposit",
+        "confirmation.design-draft",
+        "confirmation.final-approval",
+        "confirmation.major-revision",
+        "confirmation.source-file",
+        "request.balance",
+        "request.deposit",
+        "request.design-draft",
+        "request.final-approval",
+        "request.major-revision",
+        "request.source-file"
+      ],
+      "roleRef": "ba84f00c-06e7-5cb5-9f78-0fa25df35c1d"
+    }
+  ]
+}

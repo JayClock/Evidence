@@ -1,0 +1,23 @@
+{
+  "type": "rule",
+  "id": "rule.source-file-complete",
+  "kind": "completion",
+  "label": "源文件交付记录符合源文件交付要求的约定",
+  "description": "源文件交付记录符合源文件交付要求的约定",
+  "contextRef": "079a173e-b1b3-587c-a505-162c2242afe8",
+  "bindings": {
+    "request": {
+      "ref": "8bb5ab6e-7e27-4c42-8ca2-772b50f9141d"
+    },
+    "receipt": {
+      "ref": "6a5ca6d2-e693-56a2-a9be-3be872055036"
+    }
+  },
+  "expression": "receipt.confirmed_at <= request.expired_at && size(receipt.file_manifest) > 0",
+  "resultType": "bool",
+  "trigger": {
+    "event": "on_emit",
+    "subjectRef": "6a5ca6d2-e693-56a2-a9be-3be872055036",
+    "requestRef": "8bb5ab6e-7e27-4c42-8ca2-772b50f9141d"
+  }
+}

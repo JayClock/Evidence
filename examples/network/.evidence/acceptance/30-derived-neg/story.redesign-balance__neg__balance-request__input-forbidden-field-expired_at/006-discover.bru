@@ -1,0 +1,39 @@
+meta {
+  name: story.redesign-deposit#deposit-request#discover
+  type: http
+  seq: 6
+}
+
+get {
+  url: {{host}}
+  body: none
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  Authorization: Bearer {{auth_primary_983cd7f549baad39}}
+  x-evidence-asof: {{asOf_4}}
+}
+
+vars:post-response {
+  address_78_6: req.getUrl()
+  address_78_6_1: res.body?._links?.["ev:request-deposit"]
+}
+
+assert {
+  res.status: eq 200
+}
+
+script:pre-request {
+  globalThis.followEvidenceLink("address_78_5", "address_78_5_1", null);
+}
+
+tests {
+  evidenceChecks.response(200, {"cache":{"control":["private","no-cache"],"vary":["accept","authorization"],"etag":false},"required":["self","curies","ev:child-balances","ev:child-deposits","ev:child-design-drafts","ev:child-final-approvals","ev:child-major-revisions","ev:child-source-files","ev:proposal","ev:request-deposit","ev:request-final-approval"],"forbidden":["ev:request-balance","ev:request-design-draft","ev:request-major-revision","ev:request-source-file"],"curieHref":"https://evidence.local/rels/{rel}"});
+}
+
+settings {
+  followRedirects: false
+  timeout: 5000
+}

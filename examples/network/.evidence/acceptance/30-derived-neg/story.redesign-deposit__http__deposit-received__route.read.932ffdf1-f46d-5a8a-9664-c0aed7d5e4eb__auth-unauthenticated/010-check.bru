@@ -1,0 +1,35 @@
+meta {
+  name: story.redesign-deposit__http__deposit-received__route.read.932ffdf1-f46d-5a8a-9664-c0aed7d5e4eb__auth-unauthenticated#check
+  type: http
+  seq: 10
+}
+
+get {
+  url: {{host}}
+  body: none
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  x-evidence-asof: {{asOf_5}}
+}
+
+assert {
+  res.status: eq 401
+  res.body?.code: eq "auth.unauthenticated"
+  res.body?.status: eq 401
+}
+
+script:pre-request {
+  globalThis.followEvidenceLink("address_43_9", "address_43_9_1", null);
+}
+
+tests {
+  evidenceChecks.response(401, {"forbidden":["ev:request-balance"]});
+}
+
+settings {
+  followRedirects: false
+  timeout: 5000
+}

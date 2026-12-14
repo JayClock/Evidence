@@ -1,0 +1,34 @@
+meta {
+  name: read.context-website-redesign-c3ebd96ba7f1__http__get-7__route.read.932ffdf1-f46d-5a8a-9664-c0aed7d5e4eb__cache-conditional-get#check#initial
+  type: http
+  seq: 17
+}
+
+get {
+  url: {{host}}/deposit-confirmations/{{capture_53_9_1}}
+  body: none
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  Authorization: Bearer {{auth_primary_0a8d798c42ac6ed1}}
+  x-evidence-asof: {{asOf_5}}
+}
+
+assert {
+  res.status: eq 200
+}
+
+script:post-response {
+  bru.setVar("conditional_etag", res.getHeader("etag"));
+}
+
+tests {
+  evidenceChecks.response(200, {"cache":{"control":["private","no-cache"],"vary":["accept","authorization"],"etag":true}});
+}
+
+settings {
+  followRedirects: false
+  timeout: 5000
+}

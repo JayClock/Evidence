@@ -1,0 +1,10 @@
+{
+  "type": "entity",
+  "id": "54d3a865-eb0f-5b8b-9112-8266dffe9fa3",
+  "category": "role",
+  "kind": "party",
+  "key": "role.designer",
+  "name": "Designer",
+  "label": "设计方",
+  "contextRef": "079a173e-b1b3-587c-a505-162c2242afe8"
+}

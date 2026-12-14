@@ -1,0 +1,19 @@
+{
+  "type": "rule",
+  "id": "rule.deposit-due",
+  "kind": "derivation",
+  "label": "定金为合同总价的一半",
+  "description": "定金为合同总价的一半",
+  "contextRef": "079a173e-b1b3-587c-a505-162c2242afe8",
+  "bindings": {
+    "agreement": {
+      "ref": "d5e7b78b-39e4-4f5d-8e25-860ecfef67c0"
+    }
+  },
+  "expression": "agreement.price_fen / 2",
+  "resultType": "int",
+  "target": {
+    "entityRef": "015ffaec-53a5-4150-9122-ed4f2a1853ca",
+    "attribute": "deposit_due_fen"
+  }
+}

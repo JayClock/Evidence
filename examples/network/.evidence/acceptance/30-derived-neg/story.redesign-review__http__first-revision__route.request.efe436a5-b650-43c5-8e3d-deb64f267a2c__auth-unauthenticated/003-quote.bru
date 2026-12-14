@@ -1,0 +1,54 @@
+meta {
+  name: story.redesign-quote#quote
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{host}}
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  Authorization: Bearer {{auth_primary_0d825362d8d3838b}}
+  x-evidence-asof: {{asOf_2}}
+}
+
+body:json {
+  {
+    "planned_delivery_at": "2026-12-11T18:00:00+08:00",
+    "quoted_fen": 2000000,
+    "valid_for": "56h"
+  }
+}
+
+vars:post-response {
+  capture_55_3_1: res.body?.id
+  address_55_3: req.getUrl()
+  address_55_3_1: res.headers.location
+  identity_55_3: res.body?.id
+}
+
+assert {
+  res.status: eq 201
+  res.body?.expired_at: eq "2026-12-04T10:00:00Z"
+  res.body?.quoted_fen: eq 2000000
+  res.body?.valid_for: eq "56h"
+}
+
+script:pre-request {
+  globalThis.followEvidenceLink("address_55_2", "address_55_2_1", "ev:propose-redesign-quote", null, {"briefId":"capture_55_1_1"});
+}
+
+tests {
+  evidenceChecks.response(201, {"location":true,"singleton":false,"required":["self","curies","ev:rfp"],"forbidden":["ev:sign-website-redesign"],"curieHref":"https://evidence.local/rels/{rel}"});
+  evidenceChecks.value("$[\"planned_delivery_at\"]", () => res.body?.planned_delivery_at, () => "2026-12-11T18:00:00+08:00", false);
+  evidenceChecks.value("$[\"started_at\"]", () => res.body?.started_at, () => "2026-12-02T10:00:00+08:00", false);
+}
+
+settings {
+  followRedirects: false
+  timeout: 5000
+}

@@ -1,0 +1,10 @@
+{
+  "type": "entity",
+  "id": "ba84f00c-06e7-5cb5-9f78-0fa25df35c1d",
+  "category": "role",
+  "kind": "party",
+  "key": "role.client",
+  "name": "Client",
+  "label": "委托客户",
+  "contextRef": "079a173e-b1b3-587c-a505-162c2242afe8"
+}

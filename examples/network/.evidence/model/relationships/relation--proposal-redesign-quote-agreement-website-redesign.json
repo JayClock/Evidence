@@ -1,0 +1,16 @@
+{
+  "type": "relationship",
+  "id": "relation.proposal.redesign-quote-agreement.website-redesign",
+  "kind": "signs",
+  "sourceRef": "c5f536e7-7004-4800-a2c5-2f4702d2c921",
+  "targetRef": "d5e7b78b-39e4-4f5d-8e25-860ecfef67c0",
+  "label": "接受报价并签署官网改版合同",
+  "sourceCardinality": {
+    "min": 1,
+    "max": 1
+  },
+  "targetCardinality": {
+    "min": 0,
+    "max": "many"
+  }
+}

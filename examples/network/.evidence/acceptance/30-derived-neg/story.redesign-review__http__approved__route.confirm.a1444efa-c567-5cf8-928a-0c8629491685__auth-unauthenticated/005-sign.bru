@@ -1,0 +1,53 @@
+meta {
+  name: story.redesign-deposit#sign
+  type: http
+  seq: 5
+}
+
+post {
+  url: {{host}}
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  Authorization: Bearer {{auth_primary_8b6d1ec832f08be3}}
+  x-evidence-asof: {{asOf_3}}
+}
+
+body:json {
+  {
+    "draft_due_at": "2026-12-11T18:00:00+08:00",
+    "price_fen": 2000000,
+    "scope": "官网首页和产品页改版设计，交付可编辑源文件"
+  }
+}
+
+vars:post-response {
+  capture_71_5_1: res.body?.id
+  address_71_5: req.getUrl()
+  address_71_5_1: res.headers.location
+  identity_71_5: res.body?.id
+}
+
+assert {
+  res.status: eq 201
+  res.body?.price_fen: eq 2000000
+}
+
+script:pre-request {
+  globalThis.followEvidenceLink("address_71_4", "address_71_4_1", "ev:sign-website-redesign", null, {"redesignQuoteId":"capture_71_3_1"});
+}
+
+tests {
+  evidenceChecks.response(201, {"location":true,"singleton":false,"required":["self","curies","ev:child-balances","ev:child-deposits","ev:child-design-drafts","ev:child-final-approvals","ev:child-major-revisions","ev:child-source-files","ev:proposal"],"forbidden":["ev:request-balance","ev:request-deposit","ev:request-design-draft","ev:request-final-approval","ev:request-major-revision","ev:request-source-file"],"curieHref":"https://evidence.local/rels/{rel}"});
+  evidenceChecks.value("$[\"draft_due_at\"]", () => res.body?.draft_due_at, () => "2026-12-11T18:00:00+08:00", false);
+  evidenceChecks.value("$[\"scope\"]", () => res.body?.scope, () => "官网首页和产品页改版设计，交付可编辑源文件", false);
+  evidenceChecks.value("$[\"signed_at\"]", () => res.body?.signed_at, () => "2026-12-03T09:00:00+08:00", false);
+}
+
+settings {
+  followRedirects: false
+  timeout: 5000
+}

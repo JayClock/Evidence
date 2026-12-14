@@ -1,0 +1,41 @@
+meta {
+  name: story.redesign-files__neg__files-delivered__input-forbidden-field-confirmed_at#reject
+  type: http
+  seq: 35
+}
+
+post {
+  url: {{host}}/source-file-requests/{{capture_95_33_1}}/source-files
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  Authorization: Bearer {{auth_primary_983cd7f549baad39}}
+  x-evidence-asof: {{asOf_17}}
+}
+
+body:json {
+  {
+    "confirmed_at": "forged-value",
+    "file_manifest": "首页-V3.fig、产品页-V3.fig"
+  }
+}
+
+assert {
+  res.status: eq 422
+  res.body?.code: eq "input.forbiddenField"
+  res.body?.errors?.[0]?.code: eq "input.forbiddenField"
+  res.body?.errors?.[0]?.pointer: eq "/confirmed_at"
+  res.body?.status: eq 422
+}
+
+tests {
+  evidenceChecks.response(422);
+}
+
+settings {
+  followRedirects: false
+  timeout: 5000
+}

@@ -1,0 +1,8 @@
+{
+  "type": "relationship",
+  "id": "relation.request.final-approval-confirmation.major-revision",
+  "kind": "references",
+  "sourceRef": "b5379e74-9f74-438c-8f1b-7956281b0b77",
+  "targetRef": "d20e54fb-d9e5-587b-ac1d-41e95bf97922",
+  "label": "按修订后的版本提请定稿"
+}

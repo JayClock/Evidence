@@ -1,0 +1,19 @@
+{
+  "type": "rule",
+  "id": "rule.balance-deadline",
+  "kind": "derivation",
+  "label": "尾款结算单的截止时间按本次约定的时长计算",
+  "description": "尾款结算单的截止时间按本次约定的时长计算",
+  "contextRef": "079a173e-b1b3-587c-a505-162c2242afe8",
+  "bindings": {
+    "self": {
+      "ref": "9aa7dfbb-e1cc-4f0c-9d85-7e8f1da4f338"
+    }
+  },
+  "expression": "self.started_at + duration(self.payment_window)",
+  "resultType": "timestamp",
+  "target": {
+    "entityRef": "9aa7dfbb-e1cc-4f0c-9d85-7e8f1da4f338",
+    "attribute": "expired_at"
+  }
+}

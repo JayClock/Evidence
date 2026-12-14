@@ -1,0 +1,16 @@
+{
+  "type": "relationship",
+  "id": "relation.request.balance-agreement.website-redesign",
+  "kind": "references",
+  "sourceRef": "9aa7dfbb-e1cc-4f0c-9d85-7e8f1da4f338",
+  "targetRef": "d5e7b78b-39e4-4f5d-8e25-860ecfef67c0",
+  "label": "依据官网改版合同发出尾款结算单",
+  "sourceCardinality": {
+    "min": 0,
+    "max": "many"
+  },
+  "targetCardinality": {
+    "min": 1,
+    "max": 1
+  }
+}

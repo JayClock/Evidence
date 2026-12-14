@@ -1,0 +1,19 @@
+{
+  "type": "rule",
+  "id": "rule.deposit-deadline",
+  "kind": "derivation",
+  "label": "定金付款通知的截止时间按本次约定的时长计算",
+  "description": "定金付款通知的截止时间按本次约定的时长计算",
+  "contextRef": "079a173e-b1b3-587c-a505-162c2242afe8",
+  "bindings": {
+    "self": {
+      "ref": "015ffaec-53a5-4150-9122-ed4f2a1853ca"
+    }
+  },
+  "expression": "self.started_at + duration(self.payment_window)",
+  "resultType": "timestamp",
+  "target": {
+    "entityRef": "015ffaec-53a5-4150-9122-ed4f2a1853ca",
+    "attribute": "expired_at"
+  }
+}

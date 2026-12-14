@@ -1,0 +1,19 @@
+{
+  "type": "rule",
+  "id": "rule.redesign-quote-deadline",
+  "kind": "derivation",
+  "label": "改版报价与排期单的截止时间按本次约定的时长计算",
+  "description": "改版报价与排期单的截止时间按本次约定的时长计算",
+  "contextRef": "b3d4c2aa-aef2-5bcc-a975-9cb19611fc5d",
+  "bindings": {
+    "self": {
+      "ref": "c5f536e7-7004-4800-a2c5-2f4702d2c921"
+    }
+  },
+  "expression": "self.started_at + duration(self.valid_for)",
+  "resultType": "timestamp",
+  "target": {
+    "entityRef": "c5f536e7-7004-4800-a2c5-2f4702d2c921",
+    "attribute": "expired_at"
+  }
+}

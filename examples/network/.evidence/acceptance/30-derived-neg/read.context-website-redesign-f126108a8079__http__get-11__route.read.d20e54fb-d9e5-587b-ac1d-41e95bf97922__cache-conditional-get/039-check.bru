@@ -1,0 +1,31 @@
+meta {
+  name: read.context-website-redesign-f126108a8079__http__get-11__route.read.d20e54fb-d9e5-587b-ac1d-41e95bf97922__cache-conditional-get#check
+  type: http
+  seq: 39
+}
+
+get {
+  url: {{host}}/major-revision-confirmations/{{capture_86_18_1}}
+  body: none
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  If-None-Match: {{conditional_etag}}
+  Authorization: Bearer {{auth_primary_0a8d798c42ac6ed1}}
+  x-evidence-asof: {{asOf_13}}
+}
+
+assert {
+  res.status: eq 304
+}
+
+tests {
+  evidenceChecks.response(304, {"empty":true});
+}
+
+settings {
+  followRedirects: false
+  timeout: 5000
+}

@@ -1,0 +1,39 @@
+{
+  "type": "entity",
+  "id": "5331453d-6bc6-57ab-8537-f954580e57a5",
+  "category": "evidence",
+  "kind": "fulfillment_confirmation",
+  "key": "confirmation.design-draft",
+  "name": "Design Draft Confirmation",
+  "label": "设计稿送审记录",
+  "contextRef": "079a173e-b1b3-587c-a505-162c2242afe8",
+  "responsibleRoleRef": "54d3a865-eb0f-5b8b-9112-8266dffe9fa3",
+  "attributes": [
+    {
+      "name": "id",
+      "label": "凭证编号",
+      "meaning": "服务登记凭证时分配的唯一编号。",
+      "valueType": "id",
+      "required": true
+    },
+    {
+      "name": "confirmed_at",
+      "label": "设计稿送审时间",
+      "meaning": "设计方向客户发出供审阅的设计稿的时刻，交稿以发出或签收为准待确认。",
+      "valueType": "timestamp",
+      "required": true,
+      "timeRole": "occurrence",
+      "keyData": true
+    },
+    {
+      "name": "version",
+      "label": "送审版本",
+      "meaning": "设计方本次交给客户审阅的设计稿版本。",
+      "valueType": "string",
+      "required": true,
+      "source": {
+        "kind": "fact"
+      }
+    }
+  ]
+}

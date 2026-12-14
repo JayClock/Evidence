@@ -1,0 +1,23 @@
+{
+  "type": "rule",
+  "id": "rule.deposit-complete",
+  "kind": "completion",
+  "label": "定金到账凭证符合定金付款通知的约定",
+  "description": "定金到账凭证符合定金付款通知的约定",
+  "contextRef": "079a173e-b1b3-587c-a505-162c2242afe8",
+  "bindings": {
+    "request": {
+      "ref": "015ffaec-53a5-4150-9122-ed4f2a1853ca"
+    },
+    "receipt": {
+      "ref": "932ffdf1-f46d-5a8a-9664-c0aed7d5e4eb"
+    }
+  },
+  "expression": "receipt.confirmed_at <= request.expired_at && receipt.received_fen >= request.deposit_due_fen",
+  "resultType": "bool",
+  "trigger": {
+    "event": "on_emit",
+    "subjectRef": "932ffdf1-f46d-5a8a-9664-c0aed7d5e4eb",
+    "requestRef": "015ffaec-53a5-4150-9122-ed4f2a1853ca"
+  }
+}

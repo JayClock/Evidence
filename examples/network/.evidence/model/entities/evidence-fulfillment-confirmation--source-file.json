@@ -1,0 +1,39 @@
+{
+  "type": "entity",
+  "id": "6a5ca6d2-e693-56a2-a9be-3be872055036",
+  "category": "evidence",
+  "kind": "fulfillment_confirmation",
+  "key": "confirmation.source-file",
+  "name": "Source File Confirmation",
+  "label": "源文件交付记录",
+  "contextRef": "079a173e-b1b3-587c-a505-162c2242afe8",
+  "responsibleRoleRef": "54d3a865-eb0f-5b8b-9112-8266dffe9fa3",
+  "attributes": [
+    {
+      "name": "id",
+      "label": "凭证编号",
+      "meaning": "服务登记凭证时分配的唯一编号。",
+      "valueType": "id",
+      "required": true
+    },
+    {
+      "name": "confirmed_at",
+      "label": "源文件交付时间",
+      "meaning": "设计方向客户交付定稿源文件并留下交付记录的时刻。",
+      "valueType": "timestamp",
+      "required": true,
+      "timeRole": "occurrence",
+      "keyData": true
+    },
+    {
+      "name": "file_manifest",
+      "label": "源文件清单",
+      "meaning": "交给客户的可编辑源文件及其版本标识。",
+      "valueType": "string",
+      "required": true,
+      "source": {
+        "kind": "fact"
+      }
+    }
+  ]
+}

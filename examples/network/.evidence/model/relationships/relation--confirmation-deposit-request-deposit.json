@@ -1,0 +1,16 @@
+{
+  "type": "relationship",
+  "id": "relation.confirmation.deposit-request.deposit",
+  "kind": "references",
+  "sourceRef": "932ffdf1-f46d-5a8a-9664-c0aed7d5e4eb",
+  "targetRef": "015ffaec-53a5-4150-9122-ed4f2a1853ca",
+  "label": "凭定金到账凭证核对定金付款通知",
+  "sourceCardinality": {
+    "min": 0,
+    "max": "many"
+  },
+  "targetCardinality": {
+    "min": 1,
+    "max": 1
+  }
+}

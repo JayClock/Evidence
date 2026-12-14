@@ -1,0 +1,8 @@
+{
+  "type": "relationship",
+  "id": "relation.party.studio-role.designer",
+  "kind": "plays_role",
+  "sourceRef": "6a22c996-1804-5bea-acaf-f4b5321198d2",
+  "targetRef": "54d3a865-eb0f-5b8b-9112-8266dffe9fa3",
+  "label": "担任设计方"
+}

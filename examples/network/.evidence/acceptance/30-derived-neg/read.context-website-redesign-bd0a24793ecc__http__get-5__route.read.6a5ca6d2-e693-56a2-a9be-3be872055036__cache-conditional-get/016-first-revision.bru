@@ -1,0 +1,54 @@
+meta {
+  name: story.redesign-review#first-revision
+  type: http
+  seq: 16
+}
+
+post {
+  url: {{host}}
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  Authorization: Bearer {{auth_primary_0a8d798c42ac6ed1}}
+  x-evidence-asof: {{asOf_8}}
+}
+
+body:json {
+  {
+    "feedback": "突出首页的产品入口",
+    "revision_round": 1,
+    "revision_window": "24h"
+  }
+}
+
+vars:post-response {
+  capture_98_16_1: res.body?.id
+  address_98_16: req.getUrl()
+  address_98_16_1: res.headers.location
+  identity_98_16: res.body?.id
+}
+
+assert {
+  res.status: eq 201
+  res.body?.expired_at: eq "2026-12-11T08:00:00Z"
+  res.body?.revision_round: eq 1
+  res.body?.revision_window: eq "24h"
+}
+
+script:pre-request {
+  globalThis.followEvidenceLink("address_98_15", "address_98_15_1", "ev:request-major-revision", null, {"contractId":"capture_98_5_1"});
+}
+
+tests {
+  evidenceChecks.response(201, {"location":true,"singleton":false,"required":["self","curies","ev:confirmations","ev:contract"],"forbidden":["ev:confirm-major-revision"],"curieHref":"https://evidence.local/rels/{rel}"});
+  evidenceChecks.value("$[\"feedback\"]", () => res.body?.feedback, () => "突出首页的产品入口", false);
+  evidenceChecks.value("$[\"started_at\"]", () => res.body?.started_at, () => "2026-12-10T16:00:00+08:00", false);
+}
+
+settings {
+  followRedirects: false
+  timeout: 5000
+}

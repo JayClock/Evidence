@@ -1,0 +1,78 @@
+{
+  "type": "read_story",
+  "id": "read.context-redesign-quote-be83b84a7d0a",
+  "title": "查阅询价与报价 · 改版询价与排期",
+  "origin": "ai_derived",
+  "primaryContextRef": "b3d4c2aa-aef2-5bcc-a975-9cb19611fc5d",
+  "prerequisites": [
+    {
+      "storyId": "story.redesign-quote"
+    }
+  ],
+  "steps": [
+    {
+      "id": "get-1",
+      "sequence": 1,
+      "actorRef": "64259502-1923-5f4d-b939-b5fc489ccfc8",
+      "targetEntityRef": "c5f536e7-7004-4800-a2c5-2f4702d2c921",
+      "readKind": "contextual_collection",
+      "sourceStepRef": "story.redesign-quote#quote"
+    },
+    {
+      "id": "get-2",
+      "sequence": 2,
+      "actorRef": "a97d9d1e-f83f-58a6-8f20-7914442bd097",
+      "targetEntityRef": "c5f536e7-7004-4800-a2c5-2f4702d2c921",
+      "readKind": "contextual_collection",
+      "sourceStepRef": "story.redesign-quote#quote"
+    },
+    {
+      "id": "get-3",
+      "sequence": 3,
+      "actorRef": "64259502-1923-5f4d-b939-b5fc489ccfc8",
+      "targetEntityRef": "3fd031c4-b0aa-4b9f-836c-ec56275fafca",
+      "readKind": "top_level_collection",
+      "sourceStepRef": "story.redesign-quote#brief"
+    },
+    {
+      "id": "get-4",
+      "sequence": 4,
+      "actorRef": "a97d9d1e-f83f-58a6-8f20-7914442bd097",
+      "targetEntityRef": "3fd031c4-b0aa-4b9f-836c-ec56275fafca",
+      "readKind": "top_level_collection",
+      "sourceStepRef": "story.redesign-quote#brief"
+    },
+    {
+      "id": "get-5",
+      "sequence": 5,
+      "actorRef": "64259502-1923-5f4d-b939-b5fc489ccfc8",
+      "targetEntityRef": "c5f536e7-7004-4800-a2c5-2f4702d2c921",
+      "readKind": "canonical_detail",
+      "sourceStepRef": "story.redesign-quote#quote"
+    },
+    {
+      "id": "get-6",
+      "sequence": 6,
+      "actorRef": "a97d9d1e-f83f-58a6-8f20-7914442bd097",
+      "targetEntityRef": "c5f536e7-7004-4800-a2c5-2f4702d2c921",
+      "readKind": "canonical_detail",
+      "sourceStepRef": "story.redesign-quote#quote"
+    },
+    {
+      "id": "get-7",
+      "sequence": 7,
+      "actorRef": "64259502-1923-5f4d-b939-b5fc489ccfc8",
+      "targetEntityRef": "3fd031c4-b0aa-4b9f-836c-ec56275fafca",
+      "readKind": "canonical_detail",
+      "sourceStepRef": "story.redesign-quote#brief"
+    },
+    {
+      "id": "get-8",
+      "sequence": 8,
+      "actorRef": "a97d9d1e-f83f-58a6-8f20-7914442bd097",
+      "targetEntityRef": "3fd031c4-b0aa-4b9f-836c-ec56275fafca",
+      "readKind": "canonical_detail",
+      "sourceStepRef": "story.redesign-quote#brief"
+    }
+  ]
+}

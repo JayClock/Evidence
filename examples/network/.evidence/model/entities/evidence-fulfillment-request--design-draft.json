@@ -1,0 +1,40 @@
+{
+  "type": "entity",
+  "id": "2e16441a-2643-43d6-b146-ddd658c2030c",
+  "category": "evidence",
+  "kind": "fulfillment_request",
+  "key": "request.design-draft",
+  "name": "Design Draft Request",
+  "label": "设计稿交付要求",
+  "contextRef": "079a173e-b1b3-587c-a505-162c2242afe8",
+  "responsibleRoleRef": "ba84f00c-06e7-5cb5-9f78-0fa25df35c1d",
+  "fulfillmentAction": "提交首页和产品页的首版设计稿",
+  "attributes": [
+    {
+      "name": "id",
+      "label": "凭证编号",
+      "meaning": "服务登记凭证时分配的唯一编号。",
+      "valueType": "id",
+      "required": true
+    },
+    {
+      "name": "started_at",
+      "label": "发起时间",
+      "meaning": "履约请求发起的业务时间。",
+      "valueType": "timestamp",
+      "required": true,
+      "timeRole": "start",
+      "keyData": true
+    },
+    {
+      "name": "expired_at",
+      "label": "履约截止时间",
+      "meaning": "合同约定的交稿截止时刻。演练暂按首次交稿核对，延期按天扣尾款，计日方式待确认。",
+      "valueType": "timestamp",
+      "required": true,
+      "timeRole": "deadline",
+      "keyData": true,
+      "derivedByRuleRef": "rule.design-draft-deadline"
+    }
+  ]
+}

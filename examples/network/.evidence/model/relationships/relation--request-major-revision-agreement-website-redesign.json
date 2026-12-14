@@ -1,0 +1,16 @@
+{
+  "type": "relationship",
+  "id": "relation.request.major-revision-agreement.website-redesign",
+  "kind": "references",
+  "sourceRef": "efe436a5-b650-43c5-8e3d-deb64f267a2c",
+  "targetRef": "d5e7b78b-39e4-4f5d-8e25-860ecfef67c0",
+  "label": "依据官网改版合同发出免费大改要求",
+  "sourceCardinality": {
+    "min": 0,
+    "max": "many"
+  },
+  "targetCardinality": {
+    "min": 1,
+    "max": 1
+  }
+}

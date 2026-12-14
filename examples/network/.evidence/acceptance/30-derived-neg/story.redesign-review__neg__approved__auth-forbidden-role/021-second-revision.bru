@@ -1,0 +1,54 @@
+meta {
+  name: story.redesign-review#second-revision
+  type: http
+  seq: 21
+}
+
+post {
+  url: {{host}}
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  Authorization: Bearer {{auth_primary_0a8d798c42ac6ed1}}
+  x-evidence-asof: {{asOf_10}}
+}
+
+body:json {
+  {
+    "feedback": "在产品页增加规格对比区",
+    "revision_round": 2,
+    "revision_window": "24h"
+  }
+}
+
+vars:post-response {
+  capture_70_21_1: res.body?.id
+  address_70_21: req.getUrl()
+  address_70_21_1: res.headers.location
+  identity_70_21: res.body?.id
+}
+
+assert {
+  res.status: eq 201
+  res.body?.expired_at: eq "2026-12-12T07:00:00Z"
+  res.body?.revision_round: eq 2
+  res.body?.revision_window: eq "24h"
+}
+
+script:pre-request {
+  globalThis.followEvidenceLink("address_70_20", "address_70_20_1", "ev:request-major-revision", null, {"contractId":"capture_70_5_1"});
+}
+
+tests {
+  evidenceChecks.response(201, {"location":true,"singleton":false,"required":["self","curies","ev:confirmations","ev:contract"],"forbidden":["ev:confirm-major-revision"],"curieHref":"https://evidence.local/rels/{rel}"});
+  evidenceChecks.value("$[\"feedback\"]", () => res.body?.feedback, () => "在产品页增加规格对比区", false);
+  evidenceChecks.value("$[\"started_at\"]", () => res.body?.started_at, () => "2026-12-11T15:00:00+08:00", false);
+}
+
+settings {
+  followRedirects: false
+  timeout: 5000
+}

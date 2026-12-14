@@ -1,0 +1,38 @@
+meta {
+  name: story.redesign-review__neg__approved__auth-forbidden-role#reject
+  type: http
+  seq: 26
+}
+
+post {
+  url: {{host}}/final-approval-requests/{{capture_70_24_1}}/final-approvals
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  Authorization: Bearer {{auth_primary_983cd7f549baad39}}
+  x-evidence-asof: {{asOf_13}}
+}
+
+body:json {
+  {
+    "approved_version": "V3"
+  }
+}
+
+assert {
+  res.status: eq 403
+  res.body?.code: eq "role.forbidden"
+  res.body?.status: eq 403
+}
+
+tests {
+  evidenceChecks.response(403);
+}
+
+settings {
+  followRedirects: false
+  timeout: 5000
+}

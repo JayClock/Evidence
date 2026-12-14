@@ -1,0 +1,16 @@
+{
+  "type": "relationship",
+  "id": "relation.confirmation.balance-request.balance",
+  "kind": "references",
+  "sourceRef": "841a22bc-b3ee-5da9-b32c-095652d5f3f3",
+  "targetRef": "9aa7dfbb-e1cc-4f0c-9d85-7e8f1da4f338",
+  "label": "凭尾款到账凭证核对尾款结算单",
+  "sourceCardinality": {
+    "min": 0,
+    "max": "many"
+  },
+  "targetCardinality": {
+    "min": 1,
+    "max": 1
+  }
+}

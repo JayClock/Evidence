@@ -1,0 +1,8 @@
+{
+  "type": "relationship",
+  "id": "relation.request.balance-confirmation.deposit",
+  "kind": "references",
+  "sourceRef": "9aa7dfbb-e1cc-4f0c-9d85-7e8f1da4f338",
+  "targetRef": "932ffdf1-f46d-5a8a-9664-c0aed7d5e4eb",
+  "label": "从总价扣除定金"
+}

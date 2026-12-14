@@ -1,0 +1,35 @@
+meta {
+  name: story.redesign-quote__http__brief__route.read.3fd031c4-b0aa-4b9f-836c-ec56275fafca__auth-unauthenticated#check
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{host}}
+  body: none
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  x-evidence-asof: {{asOf}}
+}
+
+assert {
+  res.status: eq 401
+  res.body?.code: eq "auth.unauthenticated"
+  res.body?.status: eq 401
+}
+
+script:pre-request {
+  globalThis.followEvidenceLink("address_23_1", "address_23_1_1", null);
+}
+
+tests {
+  evidenceChecks.response(401, {"forbidden":["ev:propose-redesign-quote"]});
+}
+
+settings {
+  followRedirects: false
+  timeout: 5000
+}

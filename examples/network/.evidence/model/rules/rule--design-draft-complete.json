@@ -1,0 +1,23 @@
+{
+  "type": "rule",
+  "id": "rule.design-draft-complete",
+  "kind": "completion",
+  "label": "设计稿送审记录符合设计稿交付要求的约定",
+  "description": "设计稿送审记录符合设计稿交付要求的约定",
+  "contextRef": "079a173e-b1b3-587c-a505-162c2242afe8",
+  "bindings": {
+    "request": {
+      "ref": "2e16441a-2643-43d6-b146-ddd658c2030c"
+    },
+    "receipt": {
+      "ref": "5331453d-6bc6-57ab-8537-f954580e57a5"
+    }
+  },
+  "expression": "receipt.confirmed_at <= request.expired_at && size(receipt.version) > 0",
+  "resultType": "bool",
+  "trigger": {
+    "event": "on_emit",
+    "subjectRef": "5331453d-6bc6-57ab-8537-f954580e57a5",
+    "requestRef": "2e16441a-2643-43d6-b146-ddd658c2030c"
+  }
+}

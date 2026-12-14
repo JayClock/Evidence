@@ -1,0 +1,51 @@
+{
+  "type": "story",
+  "id": "story.redesign-files",
+  "title": "结清后交付可编辑源文件",
+  "kind": "primary",
+  "primaryContextRef": "079a173e-b1b3-587c-a505-162c2242afe8",
+  "prerequisites": [
+    {
+      "storyId": "story.redesign-balance"
+    }
+  ],
+  "steps": [
+    {
+      "id": "files-request",
+      "sequence": 1,
+      "actorRef": "ba84f00c-06e7-5cb5-9f78-0fa25df35c1d",
+      "activity": "要求交付",
+      "workObjectRef": "8bb5ab6e-7e27-4c42-8ca2-772b50f9141d",
+      "targetActorRef": "54d3a865-eb0f-5b8b-9112-8266dffe9fa3",
+      "asOf": "2026-12-13T13:00:00+08:00",
+      "basedOn": ["story.redesign-balance#balance-received"],
+      "values": {
+        "id": "redesign-files-request",
+        "started_at": "2026-12-13T13:00:00+08:00",
+        "handover_window": "24h",
+        "expired_at": "2026-12-14T05:00:00Z"
+      },
+      "narration": "委托客户凭《尾款到账凭证》向设计方发出《源文件交付要求》。双方约定在 24 小时内交付 V3 的首页和产品页源文件。"
+    },
+    {
+      "id": "files-delivered",
+      "sequence": 2,
+      "actorRef": "54d3a865-eb0f-5b8b-9112-8266dffe9fa3",
+      "activity": "交付",
+      "workObjectRef": "6a5ca6d2-e693-56a2-a9be-3be872055036",
+      "targetActorRef": "ba84f00c-06e7-5cb5-9f78-0fa25df35c1d",
+      "asOf": "2026-12-14T09:00:00+08:00",
+      "basedOn": ["files-request"],
+      "values": {
+        "id": "redesign-files-delivered",
+        "confirmed_at": "2026-12-14T09:00:00+08:00",
+        "file_manifest": "首页-V3.fig、产品页-V3.fig"
+      },
+      "narration": "设计方按《源文件交付要求》交付可编辑的首页和产品页设计文件。双方核对《源文件交付记录》，清单包含首页和产品页的 V3 文件各一份。"
+    }
+  ],
+  "deliveryRevisions": {
+    "files-request": "sha256:fb2842524966b616909f84821241c1dbe80d6859644573452c678ab17c505b74",
+    "files-delivered": "sha256:a370a408b7a1a9deb174c41cd538d6094c725860fd3ecda6ae61b28d199cd35a"
+  }
+}

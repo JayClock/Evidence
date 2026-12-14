@@ -1,0 +1,70 @@
+{
+  "type": "entity",
+  "id": "efe436a5-b650-43c5-8e3d-deb64f267a2c",
+  "category": "evidence",
+  "kind": "fulfillment_request",
+  "key": "request.major-revision",
+  "name": "Major Revision Request",
+  "label": "免费大改要求",
+  "contextRef": "079a173e-b1b3-587c-a505-162c2242afe8",
+  "responsibleRoleRef": "ba84f00c-06e7-5cb5-9f78-0fa25df35c1d",
+  "fulfillmentAction": "按本轮意见修改设计稿并再次送审",
+  "attributes": [
+    {
+      "name": "id",
+      "label": "凭证编号",
+      "meaning": "服务登记凭证时分配的唯一编号。",
+      "valueType": "id",
+      "required": true
+    },
+    {
+      "name": "started_at",
+      "label": "发起时间",
+      "meaning": "履约请求发起的业务时间。",
+      "valueType": "timestamp",
+      "required": true,
+      "timeRole": "start",
+      "keyData": true
+    },
+    {
+      "name": "expired_at",
+      "label": "履约截止时间",
+      "meaning": "本轮修订稿的约定交付截止时刻，按轮协商的口径待确认。",
+      "valueType": "timestamp",
+      "required": true,
+      "timeRole": "deadline",
+      "keyData": true,
+      "derivedByRuleRef": "rule.major-revision-deadline"
+    },
+    {
+      "name": "revision_round",
+      "label": "免费大改轮次",
+      "meaning": "同一合同本次申请的免费大改轮次，从第一轮起，最多两轮。",
+      "valueType": "int",
+      "required": true,
+      "source": {
+        "kind": "fact"
+      }
+    },
+    {
+      "name": "feedback",
+      "label": "本轮大改意见",
+      "meaning": "客户对本次送审版本提出的成组修改要求，留存对应稿次。",
+      "valueType": "string",
+      "required": true,
+      "source": {
+        "kind": "fact"
+      }
+    },
+    {
+      "name": "revision_window",
+      "label": "本轮改稿时限",
+      "meaning": "客户给出本轮大改意见时与设计方暂定的改稿时长，分轮填写。",
+      "valueType": "string",
+      "required": true,
+      "source": {
+        "kind": "fact"
+      }
+    }
+  ]
+}

@@ -1,0 +1,41 @@
+meta {
+  name: story.redesign-files__http__files-request__route.request.8bb5ab6e-7e27-4c42-8ca2-772b50f9141d__auth-unauthenticated#check
+  type: http
+  seq: 33
+}
+
+post {
+  url: {{host}}
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  x-evidence-asof: {{asOf_16}}
+}
+
+body:json {
+  {
+    "handover_window": "24h"
+  }
+}
+
+assert {
+  res.status: eq 401
+  res.body?.code: eq "auth.unauthenticated"
+  res.body?.status: eq 401
+}
+
+script:pre-request {
+  globalThis.followEvidenceLink("address_88_31", "address_88_31_1", "ev:request-source-file", null, {"contractId":"capture_88_5_1"});
+}
+
+tests {
+  evidenceChecks.response(401, {"forbidden":["ev:confirm-source-file"]});
+}
+
+settings {
+  followRedirects: false
+  timeout: 5000
+}

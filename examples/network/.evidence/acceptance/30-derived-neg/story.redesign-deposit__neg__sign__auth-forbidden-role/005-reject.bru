@@ -1,0 +1,40 @@
+meta {
+  name: story.redesign-deposit__neg__sign__auth-forbidden-role#reject
+  type: http
+  seq: 5
+}
+
+post {
+  url: {{host}}/redesign-quotes/{{capture_29_3_1}}/website-redesigns
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  Authorization: Bearer {{auth_primary_0d825362d8d3838b}}
+  x-evidence-asof: {{asOf_3}}
+}
+
+body:json {
+  {
+    "draft_due_at": "2026-12-11T18:00:00+08:00",
+    "price_fen": 2000000,
+    "scope": "官网首页和产品页改版设计，交付可编辑源文件"
+  }
+}
+
+assert {
+  res.status: eq 403
+  res.body?.code: eq "role.forbidden"
+  res.body?.status: eq 403
+}
+
+tests {
+  evidenceChecks.response(403);
+}
+
+settings {
+  followRedirects: false
+  timeout: 5000
+}

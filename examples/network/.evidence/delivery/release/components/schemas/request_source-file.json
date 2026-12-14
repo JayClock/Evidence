@@ -1,0 +1,77 @@
+{
+  "additionalProperties": false,
+  "description": "读取资源详情",
+  "examples": [
+    {
+      "_links": {
+        "curies": [
+          {
+            "href": "https://evidence.local/rels/{rel}",
+            "name": "ev",
+            "templated": true
+          }
+        ],
+        "self": {
+          "href": "/source-file-requests/{sourceFileRequestId}",
+          "templated": true
+        },
+        "start": {
+          "href": "/"
+        }
+      },
+      "expired_at": "2026-12-14T05:00:00Z",
+      "handover_window": "24h",
+      "id": "redesign-files-request",
+      "started_at": "2026-12-13T13:00:00+08:00"
+    }
+  ],
+  "properties": {
+    "_links": {
+      "$ref": "./HALLinks.json"
+    },
+    "expired_at": {
+      "description": "尾款结清后设计方应交付源文件的最晚时刻，交付期限待约定。",
+      "format": "date-time",
+      "readOnly": true,
+      "title": "履约截止时间",
+      "type": "string"
+    },
+    "handover_window": {
+      "description": "本次源文件交付要求中确定的交付时长，演练从交付要求发出时算起。",
+      "title": "本次交付时限",
+      "type": "string"
+    },
+    "id": {
+      "description": "服务登记凭证时分配的唯一编号。",
+      "readOnly": true,
+      "title": "凭证编号",
+      "type": "string"
+    },
+    "requestState": {
+      "description": "履约请求当前所处的业务状态",
+      "enum": [
+        "open",
+        "completed",
+        "breached"
+      ],
+      "readOnly": true,
+      "title": "履约请求状态",
+      "type": "string"
+    },
+    "started_at": {
+      "description": "履约请求发起的业务时间。",
+      "format": "date-time",
+      "readOnly": true,
+      "title": "发起时间",
+      "type": "string"
+    }
+  },
+  "required": [
+    "id",
+    "started_at",
+    "expired_at",
+    "handover_window",
+    "_links"
+  ],
+  "type": "object"
+}

@@ -1,0 +1,39 @@
+{
+  "type": "entity",
+  "id": "a1444efa-c567-5cf8-928a-0c8629491685",
+  "category": "evidence",
+  "kind": "fulfillment_confirmation",
+  "key": "confirmation.final-approval",
+  "name": "Final Approval Confirmation",
+  "label": "客户定稿确认单",
+  "contextRef": "079a173e-b1b3-587c-a505-162c2242afe8",
+  "responsibleRoleRef": "ba84f00c-06e7-5cb5-9f78-0fa25df35c1d",
+  "attributes": [
+    {
+      "name": "id",
+      "label": "凭证编号",
+      "meaning": "服务登记凭证时分配的唯一编号。",
+      "valueType": "id",
+      "required": true
+    },
+    {
+      "name": "confirmed_at",
+      "label": "客户确认定稿时间",
+      "meaning": "客户明确认可某个版本为定稿的时刻，作为结算尾款的前提。",
+      "valueType": "timestamp",
+      "required": true,
+      "timeRole": "occurrence",
+      "keyData": true
+    },
+    {
+      "name": "approved_version",
+      "label": "客户确认版本",
+      "meaning": "客户明确认可并同意定稿的版本。",
+      "valueType": "string",
+      "required": true,
+      "source": {
+        "kind": "fact"
+      }
+    }
+  ]
+}
