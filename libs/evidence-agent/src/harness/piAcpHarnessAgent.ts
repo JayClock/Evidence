@@ -291,6 +291,28 @@ export const createPiAcpHarnessAgent = ({
             void publishQueue.catch(cancelTurn);
           }, span),
         );
+        const stream = session.agent.streamFunction;
+        if (span) {
+          session.agent.streamFunction = async (model, context, options) => {
+            const generation = span.startGeneration(model, context);
+            const cancelled = () => options?.signal?.aborted === true;
+            try {
+              const events = await stream(model, context, options);
+              // Pi consumes the event iterator. Its result promise can be observed independently.
+              void events
+                .result()
+                .then(
+                  (response) => generation.finish(response),
+                  () => generation.interrupt(cancelled()),
+                )
+                .catch(() => generation.interrupt(cancelled()));
+              return events;
+            } catch (error) {
+              generation.interrupt(cancelled());
+              throw error;
+            }
+          };
+        }
         try {
           signal.throwIfAborted();
           await session.prompt(text, { expandPromptTemplates: false });
@@ -326,6 +348,7 @@ export const createPiAcpHarnessAgent = ({
           if (error instanceof RequestError) throw error;
           throw new RequestError(-32603, '模型请求失败，请检查模型连接。');
         } finally {
+          if (span) session.agent.streamFunction = stream;
           unsubscribe();
         }
       };
@@ -375,10 +398,11 @@ function projectPiUpdates(
         if (event.message.role === 'assistant') messageId = randomUUID();
         break;
       case 'message_end':
-        if (span && event.message.role === 'assistant') {
-          const { input, cacheRead, cacheWrite, output } = event.message.usage;
-          span.recordUsage(input + cacheRead + cacheWrite, output);
-          span.recordResponse?.(
+        if (
+          event.message.role === 'assistant' &&
+          event.message.stopReason !== 'error'
+        ) {
+          span?.recordResponse?.(
             event.message.content
               .flatMap((part) => (part.type === 'text' ? [part.text] : []))
               .join('\n'),

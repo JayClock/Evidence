@@ -1,6 +1,6 @@
 ---
 title: 采集 OTLP / Langfuse 建模轨迹与评测回流
-description: 按需开启 OTLP / Langfuse 轨迹采集、解读模型与 MCP 工具 Span 属性，并将零分反馈轨迹回流至 Promptfoo 评测套件。
+description: 按需开启 OTLP / Langfuse 轨迹采集，查看逐次模型生成与 MCP 工具调用，并将零分反馈轨迹回流至 Promptfoo 评测套件。
 docType: how-to
 nxProjects:
   - evidence-agent
@@ -35,34 +35,35 @@ pnpm desktop
 export LANGFUSE_PUBLIC_KEY=pk-lf-...
 export LANGFUSE_SECRET_KEY=sk-lf-...
 export LANGFUSE_BASE_URL=https://cloud.langfuse.com   # 自托管实例替换为实际根地址
+export LANGFUSE_TRACING_ENVIRONMENT=development
 pnpm desktop
 ```
 
-应用会自动把 OTLP/HTTP protobuf 数据发送至 `${LANGFUSE_BASE_URL}/api/public/otel/v1/traces`（当两者同时设置时，显式的 `EVIDENCE_OTEL_ENDPOINT` 优先级更高）。
+应用通过 Langfuse SDK 向 `${LANGFUSE_BASE_URL}/api/public/otel/v1/traces` 发送 OTLP/HTTP 数据。请使用对应区域的项目密钥和地址，自托管实例需支持 Langfuse v4 写入。`LANGFUSE_TRACING_ENVIRONMENT` 可用于区分开发与生产。显式配置 `EVIDENCE_OTEL_ENDPOINT` 时，应用选用该端点。
 
 ## 第二步：解读 Trace 层级与关键属性
 
-在观测平台中，可以按 `gen_ai.conversation.id` 聚合一次完整的建模会话，按 `evidence.turn.id` 定位单轮对话：
+在 Langfuse 的 Sessions 中可以查看整场建模访谈。OTLP collector 可按 `gen_ai.conversation.id` 聚合会话。按 `evidence.turn.id` 定位单轮对话。
 
-- **根 Span（`invoke_agent evidence-pi`）**：记录模型 ID、系统提示词 SHA-256 散列、结束原因，以及包含缓存读写的本轮累计输入/输出 token；Langfuse 会自动将其映射为 generation 节点以便核算成本。
-- **子 Span（`execute_tool <工具名>`）**：记录每次 MCP 工具调用 ID、耗时与错误状态。
-- **循环体检检测（`evidence.sensor_loop=true`）**：当同一轮内连续两次 `run_sensors` 返回相同的阻塞错误码时自动标记，方便识别 Agent 卡死。
+- `invoke_agent evidence-pi` 是每轮的 agent 根节点，记录系统提示的 SHA-256 和轮次结束原因。
+- `generate-model-response` 是每次模型请求的 generation 节点，记录模型、提供商、耗时、结束原因和 token 用量，按可用数据区分缓存和推理。故事硬化单独记录为 `generate-story-hardening-patch`。
+- `execute_tool <工具名>` 是与 generation 并列的工具节点，记录 MCP 调用 ID、耗时与错误状态。同一轮连续两次 `run_sensors` 返回相同的阻塞码时，根节点会标记 `evidence.sensor_loop=true`。
 
 ## 第三步：隐私与内容采集边界
 
 ::: warning 默认只发元数据
-在默认模式下，**用户输入、业务合同正文、模型回复与工具参数均不会离开本机**。只有当你明确确认目标观测平台可接收业务文本后，才额外设置：
+追踪默认只发送元数据。需要在观测平台查看业务文本时，显式启用内容采集。
 
 ```sh
 export EVIDENCE_OTEL_CAPTURE_CONTENT=1
 ```
 
-开启后每段载荷截断为最多 `2,048` 字符，并自动屏蔽常见密钥、邮箱与长数字串；但合同自由文本中仍可能保留业务术语、单据名称或人名，用于真实合同时请谨慎评估。
+开启后会记录截断并脱敏的用户输入、助手回复、最近的模型上下文、可见推理和工具数据。每段原文最多 `2,048` 个字符，自动屏蔽常见密钥、邮箱与长数字串。合同正文仍可能保留业务术语、单据名称或人名。
 :::
 
 ## 第四步：隐式反馈归属与回流 Promptfoo
 
-桌面主进程会为每个编辑器窗口缓存最近 **100 个已采集轮次** 的 W3C Trace Context。当发生以下四种人类审阅行为时，系统会自动把 `evidence.feedback` 子 Span 精确挂回**产生该修改的原始轮次**（分数记为 `0` 并附加 `eval-candidate` 标签，同轮每类仅记一次）：
+桌面主进程为每个编辑器窗口缓存最近 **100 个已采集轮次** 的 W3C Trace Context。以下操作会在原轮次下记录 `evidence.feedback` 子节点。直连 Langfuse 时，还会按信号名写入数值 `0` 的 trace score。同轮每类仅记一次。
 
 | 人类操作             | 信号名               | 触发窗口与条件                                                 |
 | -------------------- | -------------------- | -------------------------------------------------------------- |

@@ -27,8 +27,16 @@ it.each(['otlp', 'langfuse'] as const)(
       headers: IncomingHttpHeaders;
       body: string;
     }[] = [];
+    const scores: unknown[] = [];
     const server = createServer(async (req, res) => {
       const bytes = await buffer(req);
+      if (req.url === '/api/public/scores') {
+        scores.push(JSON.parse(bytes.toString()));
+        res
+          .writeHead(202, { 'content-type': 'application/json' })
+          .end('{"accepted":1,"rejected":0}');
+        return;
+      }
       exports.push({
         url: req.url,
         headers: req.headers,
@@ -55,15 +63,15 @@ it.each(['otlp', 'langfuse'] as const)(
           EVIDENCE_OTEL_HEADERS: 'x-test=hello%20world',
         }),
       });
+      let original: TurnTrace | undefined;
       try {
         await telemetry.withTurnSpan(turn, async (span) => {
           assert(span);
-          telemetry.recordFeedback(
-            { ...turn, parent: span.parent },
-            'reject_patch',
-          );
+          original = { ...turn, parent: span.parent };
           return { stopReason: 'end_turn' };
         });
+        assert(original);
+        await telemetry.recordFeedback(original, 'reject_patch');
       } finally {
         await telemetry.shutdown();
       }
@@ -76,12 +84,27 @@ it.each(['otlp', 'langfuse'] as const)(
           headers: { 'x-test': 'hello world' },
         });
         expect(body).not.toContain('langfuse.');
+        expect(scores).toEqual([]);
       } else {
         expect(exports[0]).toMatchObject({
           url: '/api/public/otel/v1/traces',
-          headers: { authorization: expect.stringMatching(/^Basic /) },
+          headers: {
+            authorization: expect.stringMatching(/^Basic /),
+            'x-langfuse-ingestion-version': '4',
+          },
         });
-        expect(body).toContain('eval-candidate');
+        expect(body).toContain('evidence-modeling');
+        expect(scores).toEqual([
+          [
+            expect.objectContaining({
+              dataType: 'NUMERIC',
+              id: `${original.parent.traceId}-reject_patch`,
+              traceId: original.parent.traceId,
+              name: 'reject_patch',
+              value: 0,
+            }),
+          ],
+        ]);
       }
     } finally {
       await new Promise<void>((resolve) => {
@@ -137,23 +160,53 @@ it.each([false, true])(
             }),
           );
         }
-        span.recordUsage(2, 3);
-        span.recordUsage(3, 4);
+        const generation = span.startGeneration(
+          { id: 'example', provider: 'fixture' },
+          { messages: [] },
+        );
+        generation.finish({
+          role: 'assistant',
+          api: 'openai-completions',
+          provider: 'fixture',
+          model: 'example',
+          stopReason: 'stop',
+          timestamp: Date.now(),
+          content: [],
+          usage: {
+            input: 2,
+            cacheRead: 1,
+            cacheWrite: 2,
+            output: 7,
+            totalTokens: 12,
+            cost: {
+              input: 0,
+              output: 0,
+              cacheRead: 0,
+              cacheWrite: 0,
+              total: 0,
+            },
+          },
+        });
         return { stopReason: 'end_turn' };
       });
       assert(original);
-      telemetry.recordFeedback(original, 'undo_ai_write');
+      await telemetry.recordFeedback(original, 'undo_ai_write');
       await processor.forceFlush();
-      const [tool, other, root, feedback] = exporter.getFinishedSpans();
-      for (const child of [tool, other, feedback]) {
+      const [tool, other, generation, root, feedback] =
+        exporter.getFinishedSpans();
+      for (const child of [tool, other, generation, feedback]) {
         expect(child.parentSpanContext?.spanId).toBe(root.spanContext().spanId);
         expect(child.spanContext().traceId).toBe(root.spanContext().traceId);
       }
       expect(root.attributes).toMatchObject({
-        'gen_ai.usage.input_tokens': 5,
-        'gen_ai.usage.output_tokens': 7,
         'evidence.sensor_loop': true,
         'gen_ai.conversation.id': 'session',
+      });
+      expect(generation.attributes).toMatchObject({
+        'gen_ai.usage.input_tokens': 5,
+        'gen_ai.usage.output_tokens': 7,
+        'gen_ai.usage.cache_read.input_tokens': 1,
+        'gen_ai.usage.cache_creation.input_tokens': 2,
       });
       expect(tool.attributes['evidence.sensor.block_codes']).toEqual([
         'FM_BLOCK',

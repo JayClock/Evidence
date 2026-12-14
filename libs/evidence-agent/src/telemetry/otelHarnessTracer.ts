@@ -1,6 +1,13 @@
+import type {
+  Api,
+  AssistantMessage,
+  Context,
+  Model,
+} from '@earendil-works/pi-ai';
 import type { SpanContext } from '@opentelemetry/api';
 import type { SpanProcessor } from '@opentelemetry/sdk-trace';
 
+export const TURN_TRACE_NAME = 'invoke_agent evidence-pi';
 export type FeedbackKind =
   | 'undo_ai_write'
   | 'reject_patch'
@@ -13,8 +20,14 @@ export interface TurnIdentity {
 export interface TurnTrace extends TurnIdentity {
   parent: SpanContext;
 }
+export type RequestModel = Pick<Model<Api>, 'id' | 'provider'>;
+export interface GenerationSpan {
+  finish(response: AssistantMessage): void;
+  interrupt(cancelled: boolean): void;
+}
 export interface TurnSpan {
   readonly parent: SpanContext;
+  startGeneration(model: RequestModel, context: Context): GenerationSpan;
   startTool(name: string, callId: string, args: unknown): void;
   endTool(
     name: string,
@@ -23,7 +36,6 @@ export interface TurnSpan {
     output?: string,
   ): void;
   recordResponse?: (text: string) => void;
-  recordUsage(input: number, output: number): void;
 }
 export interface HarnessTelemetry {
   withTurnSpan<T extends { stopReason: string }>(
@@ -34,12 +46,18 @@ export interface HarnessTelemetry {
     },
     run: (span?: TurnSpan) => Promise<T>,
   ): Promise<T>;
-  recordFeedback(turn: TurnTrace, kind: FeedbackKind): void;
+  startCompletion(
+    name: string,
+    model: RequestModel,
+    context: Context,
+  ): GenerationSpan | undefined;
+  recordFeedback(turn: TurnTrace, kind: FeedbackKind): Promise<void>;
   shutdown(): Promise<void>;
 }
 export const noopTelemetry: HarnessTelemetry = {
   withTurnSpan: (_turn, run) => run(),
-  recordFeedback: () => undefined,
+  startCompletion: () => undefined,
+  recordFeedback: () => Promise.resolve(),
   shutdown: () => Promise.resolve(),
 };
 
@@ -51,6 +69,33 @@ export async function createHarnessTelemetry(
   const langfuse = env.LANGFUSE_PUBLIC_KEY && env.LANGFUSE_SECRET_KEY;
   if (!env.EVIDENCE_OTEL_ENDPOINT && !langfuse && !processor)
     return noopTelemetry;
-  const { otlpTelemetry } = await import('./otlpTelemetry.js');
-  return otlpTelemetry(env, processor);
+  try {
+    const { otlpTelemetry } = await import('./otlpTelemetry.js');
+    return otlpTelemetry(env, processor);
+  } catch {
+    console.warn('Evidence could not initialize trace export.');
+    return noopTelemetry;
+  }
+}
+
+export async function traceModelCompletion(
+  name: string,
+  model: RequestModel,
+  context: Context,
+  signal: AbortSignal | undefined,
+  complete: () => Promise<AssistantMessage>,
+): Promise<AssistantMessage> {
+  const telemetry = await createHarnessTelemetry();
+  const generation = telemetry.startCompletion(name, model, context);
+  try {
+    const response = await complete();
+    generation?.finish(response);
+    return response;
+  } catch (error) {
+    generation?.interrupt(signal?.aborted === true);
+    throw error;
+  } finally {
+    // A slow collector must not delay the desktop operation.
+    void telemetry.shutdown().catch(() => undefined);
+  }
 }

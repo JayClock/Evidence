@@ -115,6 +115,7 @@ it('runs the Windows npm shim without a shell and filters inherited and remote e
     ELECTRON_RUN_AS_NODE: 'private',
     ANTHROPIC_AUTH_TOKEN: 'private',
     OPENAI_API_KEY: 'private',
+    LANGFUSE_SECRET_KEY: 'private',
   };
   const installer = new AcpInstallerService(root, fetch, 'windows-x86_64');
   const resolver = createAcpLaunchResolver({
@@ -148,4 +149,5 @@ it('runs the Windows npm shim without a shell and filters inherited and remote e
   );
   expect(custom?.env?.OPENAI_API_KEY).toBe('user supplied');
   expect(custom?.env?.NODE_OPTIONS).toBeUndefined();
+  expect(custom?.env?.LANGFUSE_SECRET_KEY).toBeUndefined();
 });

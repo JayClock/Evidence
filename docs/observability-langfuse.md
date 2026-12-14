@@ -1,31 +1,25 @@
 # 桌面建模轨迹与评测回流
 
-内置 Pi 每次 `session/prompt` 产生一个 `invoke_agent evidence-pi` 根 span，每次 MCP 调用产生一个 `execute_tool <工具名>` 子 span。按 `gen_ai.conversation.id` 或 Langfuse 的 Session 查看同一场访谈，按 `evidence.turn.id` 定位轮次。外部 ACP 助手使用各自的观测配置。
+内置 Pi 每次 `session/prompt` 产生一条 trace，`invoke_agent evidence-pi` 是根 agent observation。每次模型请求生成独立的 `generate-model-response` generation，每次 MCP 调用生成并列的 `execute_tool <工具名>` tool observation。按 `gen_ai.conversation.id` 或 Langfuse 的 Sessions 查看整场访谈，按 `evidence.turn.id` 定位轮次。故事硬化的模型请求单独记录为 `generate-story-hardening-patch`。外部 ACP 助手使用各自的观测配置。
 
 ## 开启采集
 
-默认关闭。要使用自托管或云端 Langfuse，在启动桌面应用的同一环境中设置 `LANGFUSE_PUBLIC_KEY`、`LANGFUSE_SECRET_KEY` 和 `LANGFUSE_BASE_URL`。后者是实例根地址，省略时使用 `https://cloud.langfuse.com`。应用会向该实例的 `/api/public/otel/v1/traces` 发送带 Basic 认证的 OTLP/HTTP protobuf。使用对应区域的 Langfuse 项目密钥和地址。
+默认关闭。要使用支持 Langfuse v4 写入的自托管实例或云端项目，在启动桌面应用的同一环境中设置 `LANGFUSE_PUBLIC_KEY`、`LANGFUSE_SECRET_KEY` 和 `LANGFUSE_BASE_URL`。后者是实例根地址，省略时使用 `https://cloud.langfuse.com`。应用通过 Langfuse SDK 向 `/api/public/otel/v1/traces` 发送带 Basic 认证的 OTLP/HTTP 请求。使用对应区域的项目密钥和地址。可用 `LANGFUSE_TRACING_ENVIRONMENT=development` 区分开发轨迹。
 
-也可以指定完整的 OTLP traces URL 和请求头。例如本地 collector 或已配置认证的 Langfuse 端点：
+也可以指定本地 collector 的完整 OTLP traces URL 和请求头。
 
 ```sh
 export EVIDENCE_OTEL_ENDPOINT=http://127.0.0.1:4318/v1/traces
 pnpm desktop
 ```
 
-```sh
-export EVIDENCE_OTEL_ENDPOINT="${LANGFUSE_BASE_URL%/}/api/public/otel/v1/traces"
-export EVIDENCE_OTEL_HEADERS="Authorization=Basic $(printf '%s:%s' "$LANGFUSE_PUBLIC_KEY" "$LANGFUSE_SECRET_KEY" | base64 | tr -d '\n')"
-pnpm desktop
-```
+显式端点优先，认证来自 `EVIDENCE_OTEL_HEADERS`。多个请求头用逗号分隔，值中的逗号和百分号需进行百分号编码。根 span 记录系统提示的 SHA-256 和轮次结束原因。每次 generation 记录实际模型、提供商、结束原因和 token 用量，分别计量缓存读写、可用的推理 token 与其他输入输出。Langfuse 使用模型费率估算成本，提供商返回账单金额时直接记录该金额。每次工具调用记录耗时、调用 ID 和错误标志。`run_sensors` 提取 `block` 的机器错误码，同一轮相邻两次体检有相同阻塞码时，根 span 带 `evidence.sensor_loop=true`。ACP 进程退出时会刷新待发送的 span。
 
-显式端点优先，认证来自 `EVIDENCE_OTEL_HEADERS`。多个请求头用逗号分隔，值中的逗号和百分号需进行百分号编码。根 span 带实际系统提示的 SHA-256、模型 ID、结束原因和本轮累计输入、输出 token。输入计数含缓存读写。Langfuse 将该根 span 映射为 generation，可按项目里的模型费率计算成本。每次工具调用记录耗时、调用 ID 和错误标志。`run_sensors` 仅提取 `block` 的机器错误码；同一轮相邻两次体检有相同阻塞码时，根 span 带 `evidence.sensor_loop=true`。ACP 进程通过 HTTP 导出，关闭会话后刷盘。
-
-默认只上报元数据。仅在接受将业务内容发给该观测平台时设置 `EVIDENCE_OTEL_CAPTURE_CONTENT=1`。启用后附带用户输入、助手可见回复、工具参数及返回摘要，每段最多 2,048 个字符，屏蔽常见凭据、邮箱及长号码。自由文本仍可能包含合同条款、姓名或其他业务标识，导入草稿需要人工复核。[Langfuse 的 OTLP 接入与字段映射](https://langfuse.com/integrations/native/opentelemetry)
+默认只上报元数据。仅在接受将业务内容发给该观测平台时设置 `EVIDENCE_OTEL_CAPTURE_CONTENT=1`。启用后附带用户输入、助手可见回复、最近八条非系统消息的片段、模型可见推理、工具参数及成功结果。每段原文最多保留 2,048 个字符，并屏蔽常见凭据、邮箱及长号码。系统提示和原始异常消息只在本地处理。自由文本仍可能包含合同条款、姓名或其他业务标识，导入草稿需要人工复核。[Langfuse 的 OTLP 接入与字段映射](https://langfuse.com/integrations/native/opentelemetry)
 
 ## 反馈归属
 
-桌面主进程按编辑器保存最近 100 个已采集轮次的 W3C trace context。操作完成后，`evidence.feedback` 以事件型子 span 写入原轮次，带 `evidence.feedback.score=0`、`evidence.feedback.kind` 和 Langfuse 标签 `eval-candidate`。在瀑布图中可直接查看已经结束的轮次与后续反馈的关系。
+桌面主进程按编辑器保存最近 100 个已采集轮次的 W3C trace context。操作完成后，`evidence.feedback` 以事件型子 span 写入原轮次。直连 Langfuse 时，也会以信号名写入数值 `0` 的 trace score，可在 Scores 中筛选评测候选。
 
 | 操作         | 信号                 | 触发时机                                                 |
 | ------------ | -------------------- | -------------------------------------------------------- |
@@ -44,7 +38,7 @@ pnpm desktop
 pnpm evals:import-traces --tag eval-candidate
 ```
 
-命令分页读取指定标签或数值评分为 0 的 trace，仅处理 Evidence 的建模轮次。它使用 Observations v2 / Scores v3，旧版自托管实例使用 Traces / Scores v2。每条 trace 在 `libs/evidence-evals/promptfoo/cases/imported/` 生成一个 YAML 文件，同一 trace 重跑保留已有草稿。`metadata.observed` 是初始轨迹快照，只含已知工具的调用顺序、反馈种类、传感器错误码及循环标志。没有采集用户文本时，`metadata.needsRequest` 为 `true`，请用合成业务场景补写 `vars.request`。
+命令通过 Observations v2 和 Scores v3 分页读取指定标签或数值评分为 0 的 trace，仅处理 Evidence 的建模轮次。每条 trace 在 `libs/evidence-evals/promptfoo/cases/imported/` 生成一个 YAML 文件，同一 trace 重跑保留已有草稿。`metadata.observed` 是初始轨迹快照，只含已知工具的调用顺序、反馈种类、传感器错误码及循环标志。没有采集用户文本时，`metadata.needsRequest` 为 `true`，请用合成业务场景补写 `vars.request`。
 
 先检查脱敏，将 `vars.criterion` 改成一条可判 0/1 的业务标准，并在 `vars.checks` 写入期望的工具或模型断言。历史中调用过的工具可能正是失败原因，故只保存在快照中。草稿提供合成的空模型作为 `vars.document` 初始快照。需要非空画布时补写脱敏的实体与关系，或移除 `vars.document` 并指定仓库中的 `vars.example`。配置评测模型与裁判后，可单独试跑草稿：
 

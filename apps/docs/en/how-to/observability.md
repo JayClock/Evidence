@@ -1,6 +1,6 @@
 ---
 title: Trace Modeling Turns with OTLP & Langfuse
-description: Enable opt-in OTLP/Langfuse tracing for Pi modeling turns, inspect span attributes and sensor loops, and import feedback traces into Promptfoo evals.
+description: Enable OTLP or Langfuse tracing, inspect individual model requests and MCP tool calls, and import feedback traces into Promptfoo evals.
 docType: how-to
 nxProjects:
   - evidence-agent
@@ -35,34 +35,35 @@ Optionally pass `EVIDENCE_OTEL_HEADERS` (comma-separated `Key=Value` pairs; perc
 export LANGFUSE_PUBLIC_KEY=pk-lf-...
 export LANGFUSE_SECRET_KEY=sk-lf-...
 export LANGFUSE_BASE_URL=https://cloud.langfuse.com   # replace for self-hosted instances
+export LANGFUSE_TRACING_ENVIRONMENT=development
 pnpm desktop
 ```
 
-Evidence exports OTLP/HTTP protobuf traces to `${LANGFUSE_BASE_URL}/api/public/otel/v1/traces` with Basic auth. When both are set, an explicit `EVIDENCE_OTEL_ENDPOINT` takes precedence.
+The Langfuse SDK sends OTLP/HTTP traces to `${LANGFUSE_BASE_URL}/api/public/otel/v1/traces` with Basic auth. Use the address and project keys for your region. Self-hosted instances need Langfuse v4 ingestion. Set `LANGFUSE_TRACING_ENVIRONMENT` to distinguish development from production. An explicit `EVIDENCE_OTEL_ENDPOINT` takes precedence.
 
 ## Step 2: Trace Hierarchy & Key Attributes
 
-Filter sessions by `gen_ai.conversation.id` and individual turns by `evidence.turn.id`:
+Use Sessions in Langfuse or filter on `gen_ai.conversation.id` in an OTLP collector to find the conversation. Use `evidence.turn.id` to locate a turn.
 
-- **Root Span (`invoke_agent evidence-pi`)**: Records model ID, system prompt SHA-256 hash, stop reason, and total input/output tokens (including cache read/write). Langfuse maps this span to a generation for cost tracking.
-- **Child Spans (`execute_tool <tool_name>`)**: Record each MCP call ID, duration, and error flag.
-- **Sensor Loop Flag (`evidence.sensor_loop=true`)**: Flagged automatically when two consecutive `run_sensors` calls in the same turn emit the exact same blocking code.
+- `invoke_agent evidence-pi` is the agent root for one modeling turn. It records the system prompt's SHA-256 hash and the turn's stop reason.
+- `generate-model-response` is a generation for each model request. It records the model, provider, timing, stop reason, and token counts, including cache and reasoning breakdowns when available. Story hardening has a separate `generate-story-hardening-patch` generation.
+- `execute_tool <tool_name>` is a tool observation alongside the generations. It records the MCP call ID, timing, and error status. Two successive `run_sensors` calls with a shared blocking code set `evidence.sensor_loop=true` on the turn.
 
 ## Step 3: Privacy & Content Capture Boundary
 
 ::: warning Metadata-Only by Default
-By default, **user prompts, business contracts, assistant replies, and tool arguments never leave your machine**. Only set the following when your target telemetry platform is authorized to store model text:
+Tracing exports metadata by default. Enable content capture when your target telemetry platform is authorized to store model text.
 
 ```sh
 export EVIDENCE_OTEL_CAPTURE_CONTENT=1
 ```
 
-Captured snippets are truncated to `2,048` characters with common credentials, emails, and long numeric identifiers masked; however, free-form text from real agreements can still contain business terms or names.
+Content capture adds user messages, visible replies, recent model context, visible reasoning, and tool data. Snippets are limited to `2,048` characters each. Common credentials, email addresses, and long numeric identifiers are masked. Free-form contract text can still contain business terms and names.
 :::
 
 ## Step 4: Feedback Attribution & Promptfoo Trace Import
 
-The desktop main process tracks the W3C trace contexts of the most recent **100 traced turns** per editor window. Four human review actions emit an `evidence.feedback` event span attributed back to the originating turn (`score=0`, Langfuse tag `eval-candidate`, deduplicated once per kind per turn):
+The desktop main process tracks the W3C trace contexts of the most recent **100 traced turns** per editor window. The actions below record an `evidence.feedback` event on the original turn. The direct Langfuse integration also writes a numeric trace score of `0` named for the signal. Each signal is recorded once per turn.
 
 | Human Action                      | Signal               | Trigger Window                                                               |
 | --------------------------------- | -------------------- | ---------------------------------------------------------------------------- |

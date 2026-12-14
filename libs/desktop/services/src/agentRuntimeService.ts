@@ -152,7 +152,7 @@ export const createAgentRuntime = ({
   exportFeedback = async (trace, kind) => {
     const telemetry = await createHarnessTelemetry();
     try {
-      telemetry.recordFeedback(trace, kind);
+      await telemetry.recordFeedback(trace, kind);
     } finally {
       await telemetry.shutdown();
     }

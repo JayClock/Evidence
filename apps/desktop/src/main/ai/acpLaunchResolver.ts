@@ -23,6 +23,7 @@ const readyFile = (file: string, mode: number) =>
       (info) => info.isFile(),
       () => false,
     );
+const isLangfuseEnv = (name: string) => /^LANGFUSE_/i.test(name);
 
 // Probe each runtime once per status snapshot. A subsequent status read can
 // detect a newly installed runtime without restarting Evidence.
@@ -65,6 +66,7 @@ export function createAcpLaunchResolver({
         ([name]) =>
           !isInternalEnv(name) &&
           !isProviderEnv(name) &&
+          !isLangfuseEnv(name) &&
           name.toUpperCase() !== 'PATH',
       ),
     );
@@ -72,7 +74,10 @@ export function createAcpLaunchResolver({
     for (const [name, value] of Object.entries(overrides ?? {})) {
       if (
         isInternalEnv(name) ||
-        (remote && (name.toUpperCase() === 'PATH' || isProviderEnv(name)))
+        (remote &&
+          (name.toUpperCase() === 'PATH' ||
+            isProviderEnv(name) ||
+            isLangfuseEnv(name)))
       )
         continue;
       if (win) {

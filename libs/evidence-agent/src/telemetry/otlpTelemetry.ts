@@ -1,4 +1,5 @@
 import { digestBytes } from '@evidence/schema';
+import type { Context } from '@earendil-works/pi-ai';
 import { LangfuseSpanProcessor } from '@langfuse/otel';
 import {
   createObservationAttributes,
@@ -21,7 +22,14 @@ import {
 } from '@opentelemetry/sdk-trace';
 import { blockCodes, genAi } from './genAiAttributes.js';
 import { redactTraceText } from './redactTraceText.js';
-import type { HarnessTelemetry, TurnIdentity } from './otelHarnessTracer.js';
+import { traceJson, traceMessage } from './piTraceContent.js';
+import {
+  TURN_TRACE_NAME,
+  type GenerationSpan,
+  type HarnessTelemetry,
+  type RequestModel,
+  type TurnIdentity,
+} from './otelHarnessTracer.js';
 
 function configuredProcessor(env: NodeJS.ProcessEnv): SpanProcessor {
   if (env.EVIDENCE_OTEL_ENDPOINT) {
@@ -37,6 +45,8 @@ function configuredProcessor(env: NodeJS.ProcessEnv): SpanProcessor {
     baseUrl: env.LANGFUSE_BASE_URL,
     publicKey: env.LANGFUSE_PUBLIC_KEY,
     secretKey: env.LANGFUSE_SECRET_KEY,
+    environment: env.LANGFUSE_TRACING_ENVIRONMENT,
+    release: env.LANGFUSE_RELEASE,
     timeout: 2,
     mediaUploadEnabled: false,
     shouldExportSpan: ({ otelSpan }) =>
@@ -44,93 +54,235 @@ function configuredProcessor(env: NodeJS.ProcessEnv): SpanProcessor {
   });
 }
 
-const identity = ({ sessionId, turnId }: TurnIdentity) => ({
-  [genAi.session]: sessionId,
-  ...(turnId && { 'evidence.turn.id': turnId }),
-});
-
 export function otlpTelemetry(
   env: NodeJS.ProcessEnv,
   processor?: SpanProcessor,
 ): HarnessTelemetry {
   const langfuse = !processor && !env.EVIDENCE_OTEL_ENDPOINT;
-  const langfuseSession = (sessionId: string) =>
-    langfuse
-      ? { [LangfuseOtelSpanAttributes.TRACE_SESSION_ID]: sessionId }
-      : {};
   const provider = new TracerProvider({
-    resource: resourceFromAttributes({ [ATTR_SERVICE_NAME]: 'evidence-pi' }),
+    resource: resourceFromAttributes({ [ATTR_SERVICE_NAME]: 'evidence' }),
     spanProcessors: [processor ?? configuredProcessor(env)],
   });
   const tracer = provider.getTracer('evidence-agent');
   const capture = env.EVIDENCE_OTEL_CAPTURE_CONTENT === '1';
+  const observation: typeof createObservationAttributes = (type, attrs) =>
+    langfuse ? createObservationAttributes(type, attrs) : {};
+  const identity = ({ sessionId, turnId }: TurnIdentity) => ({
+    [genAi.session]: sessionId,
+    ...(turnId && { 'evidence.turn.id': turnId }),
+    ...(langfuse && {
+      [LangfuseOtelSpanAttributes.TRACE_NAME]: TURN_TRACE_NAME,
+      [LangfuseOtelSpanAttributes.TRACE_SESSION_ID]: sessionId,
+      [LangfuseOtelSpanAttributes.TRACE_TAGS]: ['evidence-modeling'],
+      [`${LangfuseOtelSpanAttributes.OBSERVATION_METADATA}.turnId`]: turnId,
+    }),
+  });
+
+  const startGeneration = (
+    name: string,
+    model: RequestModel,
+    context: Context,
+    parent?: Span,
+    turn?: TurnIdentity,
+  ): GenerationSpan => {
+    const input = capture
+      ? context.messages
+          .filter((message) => message.role !== 'system')
+          .slice(-8)
+          .map(traceMessage)
+      : undefined;
+    const span = tracer.startSpan(
+      name,
+      {
+        attributes: {
+          ...(turn ? identity(turn) : {}),
+          [genAi.operation]: 'chat',
+          [genAi.provider]: model.provider,
+          [genAi.model]: model.id,
+          [genAi.input]: input?.length ? JSON.stringify(input) : undefined,
+          ...observation('generation', {
+            model: model.id,
+            input: input?.length ? input : undefined,
+            metadata: {
+              provider: model.provider,
+              promptDigest: context.systemPrompt
+                ? digestBytes(context.systemPrompt)
+                : undefined,
+            },
+          }),
+        },
+      },
+      parent ? trace.setSpan(ROOT_CONTEXT, parent) : ROOT_CONTEXT,
+    );
+    let finished = false;
+    return {
+      finish(response) {
+        if (finished) return;
+        finished = true;
+        const { usage, stopReason } = response;
+        const failed = stopReason === 'error';
+        const output =
+          capture && !failed && response.content.length
+            ? [traceMessage(response)]
+            : undefined;
+        const reasoning = Math.min(usage.reasoning ?? 0, usage.output);
+        const cacheWrite1h = Math.min(
+          usage.cacheWrite1h ?? 0,
+          usage.cacheWrite,
+        );
+        span.setAttributes({
+          [genAi.provider]: response.provider,
+          [genAi.responseModel]: response.responseModel ?? response.model,
+          [genAi.finishReasons]: [stopReason],
+          [genAi.inputTokens]: usage.input + usage.cacheRead + usage.cacheWrite,
+          [genAi.outputTokens]: usage.output,
+          [genAi.cacheReadTokens]: usage.cacheRead,
+          [genAi.cacheWriteTokens]: usage.cacheWrite,
+          [genAi.output]: output ? JSON.stringify(output) : undefined,
+          ...observation('generation', {
+            model: response.responseModel ?? response.model,
+            output,
+            metadata: { provider: response.provider, stopReason },
+            modelParameters: response.thinkingLevel
+              ? { thinkingLevel: response.thinkingLevel }
+              : undefined,
+            usageDetails: {
+              input: usage.input,
+              output: usage.output - reasoning,
+              ...(usage.cacheRead > 0 && {
+                input_cached_tokens: usage.cacheRead,
+              }),
+              ...(usage.cacheWrite > cacheWrite1h && {
+                input_cache_creation: usage.cacheWrite - cacheWrite1h,
+              }),
+              ...(cacheWrite1h > 0 && {
+                input_cache_creation_1h: cacheWrite1h,
+              }),
+              ...(reasoning > 0 && { output_reasoning_tokens: reasoning }),
+            },
+            costDetails: usage.cost.totalFromProvider
+              ? { total: usage.cost.total }
+              : undefined,
+          }),
+        });
+        span.setStatus({
+          code: failed
+            ? SpanStatusCode.ERROR
+            : stopReason === 'aborted'
+              ? SpanStatusCode.UNSET
+              : SpanStatusCode.OK,
+        });
+        span.end();
+      },
+      interrupt(cancelled) {
+        if (finished) return;
+        finished = true;
+        span.setAttribute(genAi.finishReasons, [
+          cancelled ? 'aborted' : 'error',
+        ]);
+        if (!cancelled) span.setStatus({ code: SpanStatusCode.ERROR });
+        span.end();
+      },
+    };
+  };
+
   return {
+    startCompletion: (name, model, context) =>
+      startGeneration(name, model, context),
     async withTurnSpan(turn, run) {
+      const input = capture ? redactTraceText(turn.userText) : undefined;
+      const promptDigest = digestBytes(turn.systemPrompt);
       const root = tracer.startSpan(
-        'invoke_agent evidence-pi',
+        TURN_TRACE_NAME,
         {
           attributes: {
             ...identity(turn),
             [genAi.operation]: 'invoke_agent',
-            ...langfuseSession(turn.sessionId),
-            ...(langfuse &&
-              createObservationAttributes('generation', {
-                model: turn.modelId,
-              })),
             [genAi.model]: turn.modelId,
-            'evidence.prompt_digest': digestBytes(turn.systemPrompt),
+            [genAi.input]:
+              input === undefined
+                ? undefined
+                : JSON.stringify([
+                    { role: 'user', parts: [{ type: 'text', content: input }] },
+                  ]),
+            'evidence.prompt_digest': promptDigest,
+            ...observation('agent', { input, metadata: { promptDigest } }),
           },
         },
         ROOT_CONTEXT,
       );
-      if (capture) {
-        const content = redactTraceText(turn.userText);
-        root.setAttribute(
-          genAi.input,
-          JSON.stringify([
-            { role: 'user', parts: [{ type: 'text', content }] },
-          ]),
-        );
-      }
       const context = trace.setSpan(ROOT_CONTEXT, root);
       const tools = new Map<string, Span>();
+      const generations = new Set<GenerationSpan>();
       let previousBlocks: string[] = [];
-      let inputTokens = 0,
-        outputTokens = 0;
+      let response = '';
+      let stopReason = 'error';
       try {
         const result = await run({
           parent: root.spanContext(),
+          startGeneration(model, request) {
+            const generation = startGeneration(
+              'generate-model-response',
+              model,
+              request,
+              root,
+              turn,
+            );
+            generations.add(generation);
+            return {
+              finish(message) {
+                generation.finish(message);
+                generations.delete(generation);
+              },
+              interrupt(cancelled) {
+                generation.interrupt(cancelled);
+                generations.delete(generation);
+              },
+            };
+          },
           startTool(name, callId, args) {
+            const input = capture ? traceJson(args) : undefined;
             const span = tracer.startSpan(
               `execute_tool ${name}`,
               {
                 attributes: {
+                  ...identity(turn),
                   [genAi.operation]: 'execute_tool',
                   [genAi.tool]: name,
                   [genAi.callId]: callId,
+                  [genAi.arguments]: input,
+                  ...observation('tool', {
+                    input,
+                    metadata: { toolCallId: callId },
+                  }),
                 },
               },
               context,
             );
             tools.set(callId, span);
-            if (capture)
-              span.setAttribute(
-                genAi.arguments,
-                redactTraceText(JSON.stringify(args) ?? ''),
-              );
           },
           endTool(name, callId, isError, output) {
             const span = tools.get(callId);
             if (!span) return;
             tools.delete(callId);
-            if (capture && output)
-              span.setAttribute(genAi.result, redactTraceText(output));
+            const content =
+              capture && !isError && output
+                ? redactTraceText(output)
+                : undefined;
+            if (content) {
+              span.setAttribute(genAi.result, content);
+              span.setAttributes(observation('tool', { output: content }));
+            }
             if (name === 'run_sensors') {
               const codes = blockCodes(output);
               if (codes.length)
                 span.setAttribute('evidence.sensor.block_codes', codes);
-              if (codes.some((code) => previousBlocks.includes(code)))
+              if (codes.some((code) => previousBlocks.includes(code))) {
                 root.setAttribute('evidence.sensor_loop', true);
+                root.setAttributes(
+                  observation('agent', { metadata: { sensorLoop: true } }),
+                );
+              }
               previousBlocks = codes;
             }
             span.setAttribute('evidence.tool.is_error', isError);
@@ -141,49 +293,55 @@ export function otlpTelemetry(
           },
           recordResponse: capture
             ? (text) => {
-                const content = redactTraceText(text);
-                root.setAttribute(
-                  genAi.output,
-                  JSON.stringify([
-                    { role: 'assistant', parts: [{ type: 'text', content }] },
-                  ]),
-                );
+                if (text && response.length < 2048)
+                  response = [response, redactTraceText(text)]
+                    .filter(Boolean)
+                    .join('\n')
+                    .slice(0, 2048);
               }
             : undefined,
-          recordUsage(input, output) {
-            inputTokens += input;
-            outputTokens += output;
-            root.setAttribute(genAi.inputTokens, inputTokens);
-            root.setAttribute(genAi.outputTokens, outputTokens);
-            if (langfuse)
-              root.setAttributes(
-                createObservationAttributes('generation', {
-                  usageDetails: { input: inputTokens, output: outputTokens },
-                }),
-              );
-          },
         });
-        root.setAttribute('evidence.stop_reason', result.stopReason);
-        root.setStatus({
-          code:
-            result.stopReason === 'cancelled'
-              ? SpanStatusCode.UNSET
-              : SpanStatusCode.OK,
-        });
+        stopReason = result.stopReason;
         return result;
-      } catch (error) {
-        root.setAttribute('evidence.stop_reason', 'error');
-        root.setStatus({ code: SpanStatusCode.ERROR });
-        throw error;
       } finally {
+        for (const generation of generations)
+          generation.interrupt(stopReason === 'cancelled');
         for (const span of tools.values()) {
           span.setAttribute('evidence.tool.incomplete', true);
+          if (stopReason !== 'cancelled')
+            span.setStatus({ code: SpanStatusCode.ERROR });
           span.end();
         }
+        if (response) {
+          root.setAttribute(
+            genAi.output,
+            JSON.stringify([
+              {
+                role: 'assistant',
+                parts: [{ type: 'text', content: response }],
+              },
+            ]),
+          );
+        }
+        root.setAttribute('evidence.stop_reason', stopReason);
+        root.setAttributes(
+          observation('agent', {
+            output: response || undefined,
+            metadata: { stopReason },
+          }),
+        );
+        root.setStatus({
+          code:
+            stopReason === 'error'
+              ? SpanStatusCode.ERROR
+              : stopReason === 'cancelled'
+                ? SpanStatusCode.UNSET
+                : SpanStatusCode.OK,
+        });
         root.end();
       }
     },
-    recordFeedback(turn, kind) {
+    async recordFeedback(turn, kind) {
       const signal = {
         'evidence.feedback.kind': kind,
         'evidence.feedback.score': 0,
@@ -194,17 +352,35 @@ export function otlpTelemetry(
           attributes: {
             ...identity(turn),
             ...signal,
-            ...langfuseSession(turn.sessionId),
-            ...(langfuse && {
-              ...createObservationAttributes('event', {}),
-              [LangfuseOtelSpanAttributes.TRACE_TAGS]: ['eval-candidate', kind],
-            }),
+            ...observation('event', { metadata: { feedbackKind: kind } }),
           },
         },
         trace.setSpanContext(ROOT_CONTEXT, turn.parent),
       );
       span.addEvent('evidence.feedback', signal);
       span.end();
+      if (!langfuse) return;
+      const { LangfuseClient } = await import('@langfuse/client');
+      const { api } = new LangfuseClient({
+        baseUrl: env.LANGFUSE_BASE_URL,
+        publicKey: env.LANGFUSE_PUBLIC_KEY,
+        secretKey: env.LANGFUSE_SECRET_KEY,
+      });
+      const result = await api.scores.create(
+        [
+          {
+            id: `${turn.parent.traceId}-${kind}`,
+            traceId: turn.parent.traceId,
+            name: kind,
+            dataType: 'NUMERIC',
+            value: 0,
+            environment: env.LANGFUSE_TRACING_ENVIRONMENT,
+          },
+        ],
+        { timeoutInSeconds: 2, maxRetries: 0 },
+      );
+      if ('rejected' in result && result.rejected)
+        throw new Error('Langfuse rejected the Evidence feedback score.');
     },
     shutdown: () => provider.shutdown(),
   };

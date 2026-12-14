@@ -16,6 +16,7 @@ import {
   createIsolatedPiModelRuntime,
   PI_AGENT_DIR_ENV,
   testAcpHandshake,
+  traceModelCompletion,
   type BuiltinPiLaunchConfig,
 } from '@evidence/agent';
 import {
@@ -692,21 +693,28 @@ export class AiConfigService {
       throw new Error('未配置内置硬化模型');
     const tool: Tool = hardeningCompletionTool;
     const model = state.model;
-    const response = await abortable(signal, () =>
-      state.runtime.completeSimple(
-        model,
+    const context = {
+      systemPrompt: L2_SUBGRAPH_HARDENING_PROMPT,
+      messages: [
         {
-          systemPrompt: L2_SUBGRAPH_HARDENING_PROMPT,
-          messages: [
-            {
-              role: 'user',
-              content: JSON.stringify({ scope, sensorGaps: gaps, previous }),
-              timestamp: Date.now(),
-            },
-          ],
-          tools: [tool],
+          role: 'user' as const,
+          content: JSON.stringify({ scope, sensorGaps: gaps, previous }),
+          timestamp: Date.now(),
         },
-        { signal, maxTokens: 4096 },
+      ],
+      tools: [tool],
+    };
+    const response = await abortable(signal, () =>
+      traceModelCompletion(
+        'generate-story-hardening-patch',
+        model,
+        context,
+        signal,
+        () =>
+          state.runtime.completeSimple(model, context, {
+            signal,
+            maxTokens: 4096,
+          }),
       ),
     );
     const call = response.content.find(
