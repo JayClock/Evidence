@@ -236,3 +236,4 @@ export {
 } from './contracts/operatorToolInputs.js';
 export * from './contracts/evidenceGrowthToolInputs.js';
 export * from './contracts/workspacePolicy.js';
+export * from './protocol/problem.js';

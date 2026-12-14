@@ -10,6 +10,10 @@ import {
   ValueTypeSchema,
 } from '../primitives/valueTypes.js';
 import { isVocabularyId, vocabularyIds } from '../primitives/vocabulary.js';
+import {
+  RULE_REJECTION_CONTRACT,
+  type RuleRejectionContract,
+} from './ruleRejection.js';
 
 import { JsonObjectSchema } from '../primitives/json.js';
 import {
@@ -76,21 +80,11 @@ export const RULE_KIND_DEFINITIONS = {
 
 export type RuleKind = keyof typeof RULE_KIND_DEFINITIONS;
 
-export interface RuleRejectionContract {
-  readonly status: 409 | 422;
-  readonly code: 'guard.rejected' | 'invariant.violated';
-}
-
-export const RULE_REJECTION_CONTRACT = {
-  eligibility: { status: 422, code: 'guard.rejected' },
-  precondition: { status: 409, code: 'guard.rejected' },
-  invariant: { status: 409, code: 'invariant.violated' },
-} as const satisfies Record<
-  'eligibility' | 'precondition' | 'invariant',
-  RuleRejectionContract
->;
-
-export type GuardRuleKind = keyof typeof RULE_REJECTION_CONTRACT;
+export {
+  RULE_REJECTION_CONTRACT,
+  type GuardRuleKind,
+  type RuleRejectionContract,
+} from './ruleRejection.js';
 
 export function ruleRejectionContract(
   kind: RuleKind,

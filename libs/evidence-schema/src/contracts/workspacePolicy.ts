@@ -1,4 +1,8 @@
 import { z } from 'zod';
+import {
+  DYNAMIC_PROBLEM_CONTRACTS,
+  fixedProblem,
+} from '../protocol/problem.js';
 
 export const WORKSPACE_ACCEPTANCE_LIMITS = {
   timeoutMs: { min: 500, max: 120000 },
@@ -35,7 +39,9 @@ export const deliveryIdempotencySchema = z.strictObject({
     .enum(['disabled', 'optional', 'required'])
     .default('disabled'),
   headerName: header.default('Idempotency-Key'),
-  payloadMismatchStatus: z.literal([409, 422]).default(422),
+  payloadMismatchStatus: z
+    .literal(DYNAMIC_PROBLEM_CONTRACTS['idempotency.conflict'].allowedStatuses)
+    .default(422),
 });
 
 export const deliveryCacheSchema = z.strictObject({
@@ -128,7 +134,12 @@ export const workspaceConfigSchema = z
         ownership: z
           .strictObject({
             mode: z.enum(['off', 'strict']).default('off'),
-            rejectionStatus: z.literal([403, 404]).default(404),
+            rejectionStatus: z
+              .literal([
+                fixedProblem('role.forbidden').status,
+                fixedProblem('resource.missing').status,
+              ])
+              .default(fixedProblem('resource.missing').status),
           })
           .prefault({}),
         verifyConditionalGet: z.boolean().default(false),

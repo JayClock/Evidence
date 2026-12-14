@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { AttributeNameSchema } from '../primitives/identifiers.js';
 import { ValueTypeSchema } from '../primitives/valueTypes.js';
+import { DYNAMIC_PROBLEM_CONTRACTS } from '../protocol/problem.js';
 
 export const CapabilityIdempotencySchema = z.enum([
   'none',
@@ -21,12 +22,11 @@ export const CapabilityErrorSchema = z
   .object({
     code: CapabilityErrorCodeSchema,
     label: z.string().min(1),
-    httpStatus: z.union([
-      z.literal(409),
-      z.literal(422),
-      z.literal(502),
-      z.literal(503),
-    ]),
+    httpStatus: z.union(
+      DYNAMIC_PROBLEM_CONTRACTS['capability.rejected'].allowedStatuses.map(
+        (status) => z.literal(status),
+      ),
+    ),
     retryable: z.boolean().default(false),
   })
   .strict();
