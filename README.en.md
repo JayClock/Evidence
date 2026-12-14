@@ -122,7 +122,7 @@ pnpm evidence export --workspace examples/commodity-rfp --verify
 Expected key output:
 
 ```text
-商品询价与订单签约 (commodity-rfp) — 27 entities, 21 relationships, 11 rules
+商品询价与订单签约 (commodity-rfp) — 27 entities, 24 relationships, 11 rules
 Model: commodity-rfp
 PASSED: static model checks (not HTTP acceptance)
 ...
@@ -145,7 +145,9 @@ pnpm evidence test --workspace examples/commodity-rfp --target http://127.0.0.1:
 pnpm evidence test --workspace examples/commodity-rfp --target http://127.0.0.1:8080 --rule input.forbidden_field
 ```
 
-Or run `pnpm example:commodity-rfp:accept` to spin up an ephemeral port and verify all 93 flows (368 steps, 0 drift issues) in one command. When testing your own backend implementation, point `--target` at your service base URL (and slice incrementally via `.evidence/INDEX.md`); the runner sends real HTTP requests, follows `Location` and HAL hypermedia links, verifies negative rejections (`422` when attempting to override `total_amount_minor`), and asserts derived values.
+A terminal quotation creates an order via `proposal --signs--> contract`. Both direct and quoted signing requests carry the SKU, quantity and unit price. The server calculates the total and rejects a caller-supplied `total_amount_minor` with HTTP 422. Quoted signing also returns HTTP 409 if the submitted price differs from the quotation.
+
+Run `pnpm example:commodity-rfp:accept` to verify all 94 flows (559 steps, 0 drift issues) on an ephemeral port. To test your own backend, point `--target` at the service base URL. The runner follows `Location` and HAL links and checks response statuses and amounts. To run individual slices, use `.evidence/INDEX.md`.
 
 ---
 

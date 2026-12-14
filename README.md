@@ -122,7 +122,7 @@ pnpm evidence export --workspace examples/commodity-rfp --verify
 预期关键输出：
 
 ```text
-商品询价与订单签约 (commodity-rfp) — 27 entities, 21 relationships, 11 rules
+商品询价与订单签约 (commodity-rfp) — 27 entities, 24 relationships, 11 rules
 Model: commodity-rfp
 PASSED: static model checks (not HTTP acceptance)
 ...
@@ -145,7 +145,9 @@ pnpm evidence test --workspace examples/commodity-rfp --target http://127.0.0.1:
 pnpm evidence test --workspace examples/commodity-rfp --target http://127.0.0.1:8080 --rule input.forbidden_field
 ```
 
-也可以直接执行 `pnpm example:commodity-rfp:accept` 在临时端口一键跑通全量 93 条验收流（368 步，0 漂移）。对自己的后端实现运行验收时，只需把 `--target` 替换为你的测试服务基址（并按切片索引 `.evidence/INDEX.md` 分片验证）；验收运行器会发送真实 HTTP 请求、沿 `Location` 或 HAL 链接推进流程，并校验响应状态（包括手填总价时预期返回 HTTP `422`）与金额断言。
+经报价签约时，终局报价通过 `proposal --signs--> contract` 创建订单。直签和报价签约都要在请求体中提交货号、数量和单价。服务端计算总价，拒绝调用方提交 `total_amount_minor`（HTTP 422）。经报价签约时，若提交的单价与报价不符，服务端返回 HTTP 409。
+
+运行 `pnpm example:commodity-rfp:accept` 可在临时端口验证全部 94 条验收流（559 步，0 漂移）。测试自己的后端时，将 `--target` 换成测试服务基址。运行器会沿 `Location` 或 HAL 链接推进流程，核对响应状态和金额。也可按 `.evidence/INDEX.md` 选择验收切片。
 
 ---
 
