@@ -172,9 +172,21 @@ it('loads a single trace or chronological session, with generation fallback and 
         name: 'generate-model-response',
         startTime,
         input: JSON.stringify([
-          { role: 'user', parts: [{ type: 'text', content: traceId }] },
+          {
+            role: 'user',
+            parts: [
+              {
+                type: 'text',
+                content: `【选区上下文】在 Evidence 画布中问询和建模。\n\n${traceId}`,
+              },
+            ],
+          },
         ]),
-        output: { password: 'sensitive' },
+        output: {
+          password: 'sensitive',
+          privateKey: 'sensitive',
+          apiToken: 'sensitive',
+        },
         usageDetails: { total: 27 },
       },
     ]);

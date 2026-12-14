@@ -107,7 +107,7 @@ function scrub(value: unknown): unknown {
     return Object.fromEntries(
       Object.entries(value).map(([key, item]) => [
         key,
-        /(?:api[_-]?key|password|secret|authorization|cookie|access[_-]?token|refresh[_-]?token|^token$)/i.test(
+        /(?:api[_-]?key|private[_-]?key|password|secret|authorization|cookie|token$)/i.test(
           key,
         )
           ? '[redacted]'
@@ -139,7 +139,7 @@ function diagnosticObservation(observation: Observation) {
     updatedAt: observation.updatedAt,
   };
 }
-function userRequest(value: unknown): string | undefined {
+function userRequest(value: unknown, generation = false): string | undefined {
   if (typeof value === 'string') {
     try {
       value = JSON.parse(value);
@@ -168,8 +168,20 @@ function userRequest(value: unknown): string | undefined {
             .join('\n')
         : undefined);
   }
-  if (typeof value !== 'string' || !value.trim()) return;
-  return redactTraceText(value).replace(
+  if (typeof value !== 'string') return;
+  let text = value;
+  // Historical generations contain the desktop's context prefix before the actual request.
+  // A truncated prefix can have no user text at all.
+  if (generation) {
+    const marker = text.indexOf('在 Evidence 画布中问询和建模。');
+    if (marker !== -1) {
+      const separator = text.indexOf('\n\n', marker);
+      if (separator === -1) return;
+      text = text.slice(separator + 2);
+    }
+  }
+  if (!text.trim()) return;
+  return redactTraceText(text).replace(
     /\{\{[\s\S]*?(?:\}\}|$)|\{%[\s\S]*?(?:%\}|$)/g,
     '[模板]',
   );
@@ -185,13 +197,14 @@ function describeTrace(observations: Observation[]) {
   const generations = observations.filter(
     (o) => o.type === 'GENERATION' || o.name === 'generate-model-response',
   );
-  const input = (obs: Observation) =>
-    userRequest(obs.input) ?? userRequest(attrs(obs)['gen_ai.input.messages']);
+  const input = (obs: Observation, generation = false) =>
+    userRequest(obs.input, generation) ??
+    userRequest(attrs(obs)['gen_ai.input.messages'], generation);
   const hardening = root.name === 'generate-story-hardening-patch';
   // Hardening input is a serialized workspace snapshot, unsuitable as a regression prompt.
   const request = hardening
     ? undefined
-    : (input(root) ?? (generations[0] && input(generations[0])));
+    : (input(root) ?? (generations[0] && input(generations[0], true)));
   const example =
     root.metadata?.workspaceExample ??
     attrs(root)['evidence.workspace_example'];
