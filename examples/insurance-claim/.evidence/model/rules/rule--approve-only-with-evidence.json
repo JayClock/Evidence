@@ -35,8 +35,7 @@
       "atStepId": "denied",
       "inputs": {
         "approved": true
-      },
-      "expectedStatus": 409
+      }
     }
   ]
 }

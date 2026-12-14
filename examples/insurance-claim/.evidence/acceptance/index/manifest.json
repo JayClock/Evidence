@@ -19,7 +19,7 @@
   "model": {
     "id": "insurance-claim",
     "name": "保险理赔与复议",
-    "digest": "sha256:db617d2893196bcd868399b71c8e23f2092b0df0ad60fa2d8a913a5c477ec5ed",
+    "digest": "sha256:23b880e949c62046163d612d3a1f36c22aaf8faf56e4a27059de287826020189",
     "mediaType": "application/hal+json"
   },
   "env": {
@@ -199,7 +199,7 @@
         "requestRequestAssessment"
       ],
       "dependsOnDomainSeeds": false,
-      "digest": "sha256:7e996808647c34a8811faf159a13400251fa1dc4d31b288df759bc1892a27f78",
+      "digest": "sha256:06219f1f47ed06011458ef9abd47bb15289fc1184ea220d0d466ed5ec5fcb0bb",
       "file": ".evidence/acceptance/index/slices/confirmConfirmationDecision.json"
     },
     {
@@ -328,7 +328,7 @@
         "signContractCoverage"
       ],
       "dependsOnDomainSeeds": false,
-      "digest": "sha256:b607b2b8cf314ecbe44d871dd78e9f09ab0da5acc9dce206d620d465a816ad7a",
+      "digest": "sha256:f3384545ea5e9cdc887b32bcba92a59cb172bb8a2d64761f9e50278fd834ac72",
       "file": ".evidence/acceptance/index/slices/read-from-contract.coverageRequestClaim.json"
     },
     {
@@ -418,7 +418,7 @@
         "requestRequestAssessment"
       ],
       "dependsOnDomainSeeds": false,
-      "digest": "sha256:c321162c69f36d32e65096e679cf389bdb9ad32026a3642cf0635471ad62ff2e",
+      "digest": "sha256:4313de533a3ca6d1449d094bcaab395fa5aa11e0fffca4069e314511f5c7cfa6",
       "file": ".evidence/acceptance/index/slices/read-from-request.assessmentConfirmationDecision.json"
     },
     {
@@ -543,7 +543,7 @@
         "confirmConfirmationDecision"
       ],
       "dependsOnDomainSeeds": false,
-      "digest": "sha256:13a14e36693921d546187601788102c0f8f7cd0c44dadebe0f45b65de8039b55",
+      "digest": "sha256:98a47ce9b6ff6e27162b49146219e0343209435c980d293ab2d486e92fa82e46",
       "file": ".evidence/acceptance/index/slices/readConfirmationDecision.json"
     },
     {
@@ -662,7 +662,7 @@
         "requestRequestClaim"
       ],
       "dependsOnDomainSeeds": false,
-      "digest": "sha256:b6c6cbf10c902c63e48625b389d64f28f4b2bf9ef89b2e6ff15d9f76af177405",
+      "digest": "sha256:9db4ad9dd48203ba93088c3969f5b6625fae34eafeba123e878db033fecb21cf",
       "file": ".evidence/acceptance/index/slices/readRequestClaim.json"
     },
     {
@@ -769,7 +769,7 @@
         "signContractCoverage"
       ],
       "dependsOnDomainSeeds": false,
-      "digest": "sha256:e6331c58555e9e4dd1320c7bf71e32e5d389eacd18e19fed94e1e9818cde0975",
+      "digest": "sha256:25892703e1f45f3015bba635e3165c5d7f09a3f1438ca1707c1c52a2a8643430",
       "file": ".evidence/acceptance/index/slices/requestRequestClaim.json"
     },
     {

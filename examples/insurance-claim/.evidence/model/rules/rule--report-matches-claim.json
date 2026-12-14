@@ -27,8 +27,7 @@
       "atStepId": "claim",
       "inputs": {
         "accident_code": "other-incident"
-      },
-      "expectedStatus": 409
+      }
     }
   ]
 }

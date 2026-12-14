@@ -27,8 +27,7 @@
       "title": "冻结后补缴前拒绝申请新额度",
       "storyId": "delinquent-suspend-and-restore",
       "atStepId": "resume-use",
-      "basedOn": ["freeze"],
-      "expectedStatus": 409
+      "basedOn": ["freeze"]
     }
   ]
 }

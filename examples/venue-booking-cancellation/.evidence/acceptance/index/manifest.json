@@ -25,7 +25,7 @@
   "model": {
     "id": "venue-booking-cancellation",
     "name": "场地预订与阶梯退改",
-    "digest": "sha256:e2ddf0208769140839e6c1ee6ffc2e15f40965b103ddb1a3b005d90279c9d4c3",
+    "digest": "sha256:80b876f28a36b2a8104c776b9f1da2a20a78f5abd65bfbdb31f3748eebe54147",
     "mediaType": "application/hal+json"
   },
   "env": {
@@ -300,7 +300,7 @@
         "signContractVenueBooking"
       ],
       "dependsOnDomainSeeds": false,
-      "digest": "sha256:8e7c22ec87effff4cc5c14c7b1922652e882f97f20a25ed8b0a316f824ad20d2",
+      "digest": "sha256:de0f5567936911683dd073e79b40c79e1d1271f043830bffdb52a69be1a62a93",
       "file": ".evidence/acceptance/index/slices/read-from-contract.venue-bookingRequestCancellation.json"
     },
     {
@@ -528,7 +528,7 @@
         "requestRequestCancellation"
       ],
       "dependsOnDomainSeeds": false,
-      "digest": "sha256:b123edcf56abd312fb41b7a7ce8ee173094f377fea10b7e981a9521bd1a42b6a",
+      "digest": "sha256:7cfcb63e02a0493e248709632617daf4ba7c773c8a3bfa17f92325ff22e2bb88",
       "file": ".evidence/acceptance/index/slices/readRequestCancellation.json"
     },
     {
@@ -599,7 +599,7 @@
         "confirmConfirmationDeposit"
       ],
       "dependsOnDomainSeeds": false,
-      "digest": "sha256:b4af22d50e8c885d52ac85183ff84f0525a19766506faf5b56439d30aa8f91d1",
+      "digest": "sha256:df9dac9e8e171eba7ffc0f6ec4e0359ed329f0fb54faaeadb8b22ea0e9d9027b",
       "file": ".evidence/acceptance/index/slices/requestRequestCancellation.json"
     },
     {

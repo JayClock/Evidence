@@ -18,7 +18,7 @@
   "model": {
     "id": "performance-agreement",
     "name": "销售绩效协议",
-    "digest": "sha256:7f0fd29b845d8b834827d98e8673474a1025f062aebbd4ac9d037805ba566bc1",
+    "digest": "sha256:7920597c4bf56e5fedca24a9df37957d916c80f9d9fa81c42c0b7448a1ec998a",
     "mediaType": "application/hal+json"
   },
   "env": {
@@ -215,7 +215,7 @@
         "requestRequestQuarterlyTarget"
       ],
       "dependsOnDomainSeeds": false,
-      "digest": "sha256:4788a34cde4b5f3767c59e8ac76de9ff58e1c5c18bde63a838ce6b496018120d",
+      "digest": "sha256:6c9d110b4f1b0b206d81e396f786791e684c726fc015fdf199f87891db44821c",
       "file": ".evidence/acceptance/index/slices/confirmConfirmationQuarterLock.json"
     },
     {
@@ -376,7 +376,7 @@
         "requestRequestQuarterlyTarget"
       ],
       "dependsOnDomainSeeds": false,
-      "digest": "sha256:7b4eea16018f7081c1cdf5a0f25511c7e345d01727f3daaf26ea8de38e65a246",
+      "digest": "sha256:34634ad62bb58274b90accb274e5ff5c38258fa9a579192859df332c03b19972",
       "file": ".evidence/acceptance/index/slices/read-from-request.quarterly-targetConfirmationQuarterLock.json"
     },
     {
@@ -445,7 +445,7 @@
         "confirmConfirmationQuarterLock"
       ],
       "dependsOnDomainSeeds": false,
-      "digest": "sha256:09ce910894bd4af3be2af09fcc5798f6f61be48494e7cbf7b38189acad8919e8",
+      "digest": "sha256:4a97899410b88cea257c4a423583f42e5de39b431fb4b175835e00b1a7f1bf68",
       "file": ".evidence/acceptance/index/slices/readConfirmationQuarterLock.json"
     },
     {

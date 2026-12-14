@@ -754,7 +754,7 @@
   "collection.bru": "5218032511bb43a76fa41f0e19da1de085cde4888d52674ad5bc81a924f834b0",
   "environments/test.bru": "835576f6a0716c39c812886373369091604e322038a8a5b389c9b52dd604e898",
   "evidence-acceptance.json": "e3f2ed107646429027c9edb829172458ca3912350e65c7ecc15515063c176f70",
-  "index/manifest.json": "dcb80aa9d28db5ca0d695115a64e42c63441f7d58f15bff2e363425a3538cd07",
+  "index/manifest.json": "f8133f6779f6f2b4297011ce1a34f734c4b455e0f9644905bbfcbf34eb18e73e",
   "index/slices/branch-relation.request.upgrade-request.check-inRequestUpgrade.json": "582fba7ac93636b5c6610bc9676d827fe84efb46ee20bef4de651c27e4e30ab7",
   "index/slices/confirmConfirmationCancellation.json": "347b52878439e85720f7cefa483815e19453f009353b8f82fcc8f25d83c6d4db",
   "index/slices/confirmConfirmationCheckIn.json": "90a30b04321c658d57781dfd107e01e53d14d28fbc1c0d14822e6b9bf7104f50",

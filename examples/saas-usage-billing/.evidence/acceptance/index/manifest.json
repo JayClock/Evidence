@@ -20,7 +20,7 @@
   "model": {
     "id": "saas-usage-billing",
     "name": "SaaS 周期用量计费",
-    "digest": "sha256:b93b37e8d255ae58afe950b5364fb50a0b94b9fac0bca81277f6c2812739b04b",
+    "digest": "sha256:3e4d8d1b42d6c5b08563f8fd52634278b0e43da1176bf091793109ca35c75d48",
     "mediaType": "application/hal+json"
   },
   "env": {
@@ -323,7 +323,7 @@
         "signContractApiSubscription"
       ],
       "dependsOnDomainSeeds": false,
-      "digest": "sha256:f75ae29fdf9e673aa9f2fa36d85c634e56b28f7687188e39995e865cb51c8014",
+      "digest": "sha256:c649d7ccc84a44d1a08493a3137c68fae749908561734c7778b811a6043a559e",
       "file": ".evidence/acceptance/index/slices/ledgerRequestUsageGrant.json"
     },
     {
@@ -689,7 +689,7 @@
         "requestRequestUsageGrant"
       ],
       "dependsOnDomainSeeds": false,
-      "digest": "sha256:0dba309c7eb869fdfa2a68c3597c50c8e4c7b7cbbdd7fe0a85374d221a86b7a4",
+      "digest": "sha256:3341a3bf2decb323b95f865de5795b03179be05c9ac3868c6d6ecae1236b0136",
       "file": ".evidence/acceptance/index/slices/readRequestUsageGrant.json"
     },
     {
@@ -760,7 +760,7 @@
         "signContractApiSubscription"
       ],
       "dependsOnDomainSeeds": false,
-      "digest": "sha256:3384b427ddffaa0bc72061fcad9323d1dd23b4295335450ef124ccb5319bbd0a",
+      "digest": "sha256:5c6edba1e1bd7fb8ace1da433f003f679e58499afdbbca9226816d95cb36624a",
       "file": ".evidence/acceptance/index/slices/requestRequestUsageGrant.json"
     },
     {

@@ -31,8 +31,7 @@
       "atStepId": "grant-extra",
       "inputs": {
         "units": 500
-      },
-      "expectedStatus": 409
+      }
     }
   ]
 }

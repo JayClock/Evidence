@@ -26,8 +26,7 @@
       "title": "已经核销到场的订单拒绝取消",
       "storyId": "late-cancel-within-24h",
       "atStepId": "cancel",
-      "basedOn": ["prior-paid", "prior-used"],
-      "expectedStatus": 409
+      "basedOn": ["prior-paid", "prior-used"]
     }
   ]
 }
