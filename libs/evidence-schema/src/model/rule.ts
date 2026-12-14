@@ -12,13 +12,18 @@ import {
 import { isVocabularyId, vocabularyIds } from '../primitives/vocabulary.js';
 
 import { JsonObjectSchema } from '../primitives/json.js';
-import { StoryStepIdSchema, StoryStepRefSchema } from './story.js';
+import {
+  StoryExpectationSchema,
+  StoryStepIdSchema,
+  StoryStepRefSchema,
+} from './story.js';
 
+// The assertion reader accepts dot notation and either form of bracket notation.
 export const REJECTION_ASSERTION_PATHS = [
-  '$.status',
-  '$.code',
-  '$.failedRuleRef',
-] as const;
+  'status',
+  'code',
+  'failedRuleRef',
+].flatMap((key) => [`$.${key}`, `$["${key}"]`, `$['${key}']`]);
 
 const RuleCounterexampleSchema = z.strictObject({
   id: StoryStepIdSchema,
@@ -27,7 +32,7 @@ const RuleCounterexampleSchema = z.strictObject({
   atStepId: StoryStepIdSchema,
   inputs: JsonObjectSchema.optional(),
   basedOn: z.array(StoryStepRefSchema).optional(),
-  expect: JsonObjectSchema.optional(),
+  expect: StoryExpectationSchema.optional(),
 });
 export type RuleCounterexample = z.infer<typeof RuleCounterexampleSchema>;
 

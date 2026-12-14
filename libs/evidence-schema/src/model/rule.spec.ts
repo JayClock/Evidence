@@ -118,23 +118,31 @@ describe('rule counterexamples', () => {
         counterexamples: [{ ...example, ...extra }],
       });
     expect(parse({ expect: { '$.detail': '定金未到账' } }).success).toBe(true);
+    expect(parse({ expect: { '$.errors[0].code': 'missing' } }).success).toBe(
+      true,
+    );
+    expect(parse({ expect: { code: 'guard.rejected' } }).success).toBe(false);
     expect(parse({ expectedStatus: 409 }).error?.issues).toMatchObject([
       { code: 'unrecognized_keys', keys: ['expectedStatus'] },
     ]);
   });
 
-  it.each(['$.status', '$.code', '$.failedRuleRef'])(
-    'reserves %s for acceptance',
-    (key) => {
-      const parsed = RuleASTSchema.safeParse({
-        ...guard,
-        counterexamples: [{ ...example, expect: { [key]: null } }],
-      });
-      expect(parsed.error?.issues).toMatchObject([
-        { path: ['counterexamples', 0, 'expect', key] },
-      ]);
-    },
-  );
+  it.each([
+    '$.status',
+    '$.code',
+    '$.failedRuleRef',
+    '$["status"]',
+    "$['code']",
+    '$["failedRuleRef"]',
+  ])('reserves %s for acceptance', (key) => {
+    const parsed = RuleASTSchema.safeParse({
+      ...guard,
+      counterexamples: [{ ...example, expect: { [key]: null } }],
+    });
+    expect(parsed.error?.issues).toMatchObject([
+      { path: ['counterexamples', 0, 'expect', key] },
+    ]);
+  });
 });
 
 describe('rule bindings', () => {

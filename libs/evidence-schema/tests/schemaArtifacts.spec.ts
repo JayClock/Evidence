@@ -135,6 +135,10 @@ describe('published FM JSON Schemas', () => {
       { expect: { '$.status': 409 } },
       { expect: { '$.code': 'guard.rejected' } },
       { expect: { '$.failedRuleRef': guard!.id } },
+      { expect: { '$["status"]': 409 } },
+      { expect: { "$['code']": 'guard.rejected' } },
+      { expect: { '$["failedRuleRef"]': guard!.id } },
+      { expect: { code: 'guard.rejected' } },
     ])
       expect(
         validate({ ...guard, counterexamples: [{ ...example, ...extra }] }),

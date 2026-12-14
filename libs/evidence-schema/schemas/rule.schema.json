@@ -208,7 +208,11 @@
             }
           },
           "expect": {
-            "type": "object"
+            "type": "object",
+            "patternProperties": {
+              "^\\$": {}
+            },
+            "additionalProperties": false
           }
         },
         "required": [
@@ -259,8 +263,14 @@
                 "expect": {
                   "properties": {
                     "$.status": false,
+                    "$[\"status\"]": false,
+                    "$['status']": false,
                     "$.code": false,
-                    "$.failedRuleRef": false
+                    "$[\"code\"]": false,
+                    "$['code']": false,
+                    "$.failedRuleRef": false,
+                    "$[\"failedRuleRef\"]": false,
+                    "$['failedRuleRef']": false
                   }
                 }
               }
