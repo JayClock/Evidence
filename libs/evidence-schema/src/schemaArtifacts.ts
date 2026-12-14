@@ -201,6 +201,7 @@ const contractMetadata = () => {
   });
   metadata.add(RelationshipASTSchema, {
     allOf: [
+      whenKind('signs', fields({ flowKind: is('primary') })),
       whenKind(
         'plays_role',
         fields({

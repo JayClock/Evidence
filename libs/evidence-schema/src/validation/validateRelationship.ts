@@ -9,6 +9,7 @@ import {
   entitySignature,
   isContractContext,
   isContractEntity,
+  isPreContractContext,
   isEvidenceMoment,
   isFulfillmentConfirmation,
   isFulfillmentRequest,
@@ -69,29 +70,37 @@ export function isAllowedReferenceEndpoints(
   );
 }
 
-/** The two peer contexts linked by a Contract's reference to signing evidence. */
+export function isAllowedSignsEndpoints(
+  source: EntityAST,
+  target: EntityAST,
+): boolean {
+  return (
+    source.category === 'evidence' &&
+    source.kind === 'proposal' &&
+    isContractEntity(target)
+  );
+}
+
+/** A proposal signs across the channel boundary into the contract context. */
 export function signingContextsOf(
   edge: RelationshipAST,
   resolve: (id: string) => EntityAST | undefined,
 ): { contractContextId: string; channelId: string } | undefined {
-  if (edge.kind !== 'references' || (edge.flowKind ?? 'primary') !== 'primary')
+  if (edge.kind !== 'signs' || (edge.flowKind ?? 'primary') !== 'primary')
     return;
-  const contract = resolve(edge.sourceRef);
-  if (!isContractEntity(contract) || !contract.contextRef) return;
-  const basis = resolve(edge.targetRef);
-  if (
-    basis?.category !== 'evidence' ||
-    (basis.kind !== 'proposal' && basis.kind !== 'rfp') ||
-    !basis.contextRef
-  )
+  const proposal = resolve(edge.sourceRef);
+  const contract = resolve(edge.targetRef);
+  if (!proposal || !contract || !isAllowedSignsEndpoints(proposal, contract))
     return;
-  const channel = resolve(basis.contextRef);
+  const channelId = ownerContextOf(proposal);
+  const contractContextId = ownerContextOf(contract);
   if (
-    channel?.category === 'context' &&
-    channel.kind === 'pre_contract' &&
-    isContractContext(resolve(contract.contextRef))
+    channelId &&
+    contractContextId &&
+    isPreContractContext(resolve(channelId)) &&
+    isContractContext(resolve(contractContextId))
   )
-    return { contractContextId: contract.contextRef, channelId: channel.id };
+    return { contractContextId, channelId };
   return undefined;
 }
 
@@ -113,6 +122,27 @@ export function* referenceConstraintIssues(
 ): Iterable<ReferenceIssue> {
   const sourceContext = ownerContextOf(source);
   const targetContext = ownerContextOf(target);
+  if (isChannelEvidence(source) && isContractEntity(target)) {
+    yield {
+      code: 'relationship.references.endpoints',
+      message:
+        'Use a signs relationship from a terminal Proposal to sign a Contract.',
+    };
+    return;
+  }
+  if (
+    isContractEntity(source) &&
+    (isChannelEvidence(target) ||
+      (targetContext !== undefined &&
+        isPreContractContext(resolve(targetContext))))
+  ) {
+    yield {
+      code: 'relationship.references.crossContext',
+      message:
+        'A Contract cannot reference evidence in a Pre-contract Context; use a signs relationship from a terminal Proposal.',
+    };
+    return;
+  }
   const negotiating = isChannelEvidence(source) && isChannelEvidence(target);
   if (negotiating) {
     if (sourceContext !== targetContext) {
@@ -212,38 +242,6 @@ export function* referenceConstraintIssues(
       };
     return;
   }
-  if (
-    source.category === 'evidence' &&
-    (source.kind === 'proposal' || source.kind === 'rfp') &&
-    isContractEntity(target)
-  ) {
-    yield {
-      code: 'relationship.references.crossContext',
-      message: 'A Contract must reference its preceding Proposal or RFP.',
-    };
-    return;
-  }
-  if (isContractEntity(source) && isChannelEvidence(target)) {
-    const preContractContext =
-      targetContext === undefined ? undefined : resolve(targetContext);
-    if (
-      preContractContext?.category !== 'context' ||
-      preContractContext.kind !== 'pre_contract'
-    ) {
-      yield {
-        code: 'relationship.references.crossContext',
-        message:
-          'Contract references to a Proposal or RFP must target a Pre-contract Context.',
-      };
-    }
-    if ((edge.flowKind ?? 'primary') !== 'primary') {
-      yield {
-        code: 'relationship.references.endpoints',
-        message: 'Signing from a channel must use primary flow.',
-      };
-    }
-    return;
-  }
   if (targetContext === undefined) return;
   if (
     sourceContext !== undefined &&
@@ -322,23 +320,27 @@ export const validateRelationships = (
   ctx: IssueContext,
   hierarchyOf: ReturnType<typeof indexDomainHierarchies>,
 ): void => {
-  const seenPlaysRole = new Set<string>();
+  const seenPairs = new Set<string>();
   const resolve = (id: string) => entityOf(index, id);
   for (const [position, edge] of document.relationships.entries()) {
     const path: Path = ['relationships', position];
     const source = resolve(edge.sourceRef);
     const target = resolve(edge.targetRef);
-    if (edge.kind === 'plays_role') {
-      const pair = `${edge.sourceRef}>${edge.targetRef}`;
-      if (seenPlaysRole.has(pair))
+    if (edge.kind === 'plays_role' || edge.kind === 'signs') {
+      const pair = `${edge.kind}:${edge.sourceRef}>${edge.targetRef}`;
+      if (seenPairs.has(pair))
         addIssue(
           ctx,
-          'relationship.playsRole.duplicate',
+          edge.kind === 'signs'
+            ? 'relationship.signs.duplicate'
+            : 'relationship.playsRole.duplicate',
           path,
-          'This player already plays this Role.',
+          edge.kind === 'signs'
+            ? 'This Proposal already signs this Contract.'
+            : 'This player already plays this Role.',
           edge.id,
         );
-      seenPlaysRole.add(pair);
+      seenPairs.add(pair);
     }
     if (source === undefined)
       addIssue(
@@ -373,6 +375,23 @@ export const validateRelationships = (
         'Contract must not connect directly to Contract.',
         edge.id,
       );
+    } else if (edge.kind === 'signs') {
+      if (!isAllowedSignsEndpoints(source, target))
+        addIssue(
+          ctx,
+          'relationship.signs.endpoints',
+          path,
+          'Only a Proposal can sign a Contract.',
+          edge.id,
+        );
+      else if (!signingContextsOf(edge, resolve))
+        addIssue(
+          ctx,
+          'relationship.signs.crossContext',
+          path,
+          'A signs relationship must link a Proposal in a Pre-contract Context to a Contract in a Contract Context.',
+          edge.id,
+        );
     } else if (edge.kind === 'plays_role') {
       if (isAllowedPlaysRoleEndpoints(source, target)) continue;
       if (
@@ -450,16 +469,12 @@ export const validateRelationships = (
   }
   for (const id of predecessors.keys()) visit(id);
   for (const [position, edge] of document.relationships.entries()) {
-    if (
-      edge.kind === 'references' &&
-      continued.has(edge.targetRef) &&
-      isContractEntity(resolve(edge.sourceRef))
-    ) {
+    if (edge.kind === 'signs' && continued.has(edge.sourceRef)) {
       addIssue(
         ctx,
         'relationship.signing.nonTerminal',
         ['relationships', position],
-        'A Contract must reference a terminal Proposal or RFP, not an earlier round.',
+        'Only a terminal Proposal can sign a Contract, not an earlier round.',
         edge.id,
       );
     }

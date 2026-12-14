@@ -53,7 +53,7 @@ describe('full-spectrum procurement golden model', () => {
         ),
       ).toEqual(new Set(kinds));
     expect(new Set(model.relationships.map((r) => r.kind))).toEqual(
-      new Set(['plays_role', 'references']),
+      new Set(['plays_role', 'references', 'signs']),
     );
     expect(
       new Set(
@@ -115,10 +115,11 @@ describe('full-spectrum procurement golden model', () => {
         .filter((r) => !boundaryRoles.has(r.targetRef))
         .every((r) => r.sourceCardinality && r.targetCardinality),
     ).toBe(true);
-    expect(references).toContainEqual(
+    expect(model.relationships).toContainEqual(
       expect.objectContaining({
-        sourceRef: 'c3745721-6290-50f0-9f79-e429d096c364',
-        targetRef: 'c751ec83-0d18-52e6-8341-cf40402fbde8',
+        kind: 'signs',
+        targetRef: 'c3745721-6290-50f0-9f79-e429d096c364',
+        sourceRef: 'c751ec83-0d18-52e6-8341-cf40402fbde8',
       }),
     );
   });

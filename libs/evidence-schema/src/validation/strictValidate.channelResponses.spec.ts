@@ -91,7 +91,7 @@ const channelModel = (
 };
 
 describe('channel responses', () => {
-  it('accepts a counter-inquiry as terminal signing evidence and rejects cycles and premature signing', () => {
+  it('allows only a terminal proposal to sign after a counter-inquiry and rejects cycles', () => {
     const channel = '3267f59a-addf-5fef-a647-8083660159dc';
     const model = channelModel(channel, channel);
     const reply = model.relationships[0]!;
@@ -140,11 +140,13 @@ describe('channel responses', () => {
         name: 'Party',
         label: '签约方',
       });
+    const final = '452a40d3-d899-5f0e-a9cd-a3695ffa395f';
     const signing = {
       ...reply,
       id: 'relation.sign',
-      sourceRef: contract,
-      targetRef: counter,
+      kind: 'signs' as const,
+      sourceRef: counter,
+      targetRef: contract,
     };
     model.relationships.push(
       {
@@ -155,12 +157,29 @@ describe('channel responses', () => {
       },
       signing,
     );
-    expect(DomainModelDocumentSchema.safeParse(model).success).toBe(true);
-    signing.targetRef = reply.sourceRef;
+    for (const rfp of [reply.targetRef, counter]) {
+      signing.sourceRef = rfp;
+      expect(() => DomainModelDocumentSchema.parse(model)).toThrow(
+        'Only a Proposal can sign a Contract',
+      );
+    }
+    signing.sourceRef = reply.sourceRef;
     expect(() => DomainModelDocumentSchema.parse(model)).toThrow(
-      'terminal Proposal or RFP',
+      'terminal Proposal',
     );
-    signing.targetRef = counter;
+    model.entities.push({
+      ...model.entities[3]!,
+      id: final,
+      key: 'proposal.final',
+    });
+    model.relationships.push({
+      ...reply,
+      id: 'relation.final',
+      sourceRef: final,
+      targetRef: counter,
+    });
+    signing.sourceRef = final;
+    expect(DomainModelDocumentSchema.parse(model).rules).toEqual([]);
     model.relationships.push({
       ...reply,
       id: 'relation.cycle',

@@ -1,8 +1,6 @@
 import {
-  channelSigningBases,
   isAttributeSourceReference,
   validateAttributeSource,
-  type AttributeSource,
   type DomainModelDocument,
   type RelationshipAST,
 } from '@evidence/schema';
@@ -19,25 +17,8 @@ export const inspectAttributeSources = (model: DomainModelDocument) => {
       model.relationships,
       ({ sourceRef }) => sourceRef,
     )).get(ref) ?? [];
-  const providerRefs = (
-    consumerRef: string,
-    source: Extract<AttributeSource, { entityRef: string }>,
-  ) => {
-    const provider = entities.get(source.entityRef);
-    return provider?.category === 'context' && provider.kind === 'pre_contract'
-      ? channelSigningBases(
-          consumerRef,
-          provider.id,
-          outgoingOf(consumerRef),
-          (id) => entities.get(id),
-        ).map(({ id }) => id)
-      : [source.entityRef];
-  };
   const warnings = new Map<string, ModelAdvisory>();
-  const links = new Map<
-    string,
-    { entityId: string; providers: readonly string[] }
-  >();
+  const links = new Map<string, { entityId: string; provider: string }>();
   const warn = (path: string, entityId: string, reason: string) => {
     warnings.set(path, {
       code: 'ATTRIBUTE_SOURCE_UNVERIFIED',
@@ -53,9 +34,7 @@ export const inspectAttributeSources = (model: DomainModelDocument) => {
       if (source === null || typeof source !== 'object') continue;
       const path = pathOf(entity.id, attribute.name);
       const outgoing =
-        source.kind === 'capability-output' || source.kind === 'reference'
-          ? outgoingOf(entity.id)
-          : undefined;
+        source.kind === 'capability-output' ? outgoingOf(entity.id) : undefined;
       const issue = validateAttributeSource(
         entity,
         attribute,
@@ -66,55 +45,32 @@ export const inspectAttributeSources = (model: DomainModelDocument) => {
       else if (isAttributeSourceReference(source)) {
         links.set(path, {
           entityId: entity.id,
-          providers: providerRefs(entity.id, source).map((ref) =>
-            pathOf(ref, source.attribute),
-          ),
+          provider: pathOf(source.entityRef, source.attribute),
         });
       }
     }
   }
 
   const checked = new Set<string>();
-  const active = new Set<string>();
   for (const path of links.keys()) {
-    if (checked.has(path) || warnings.has(path)) continue;
-    active.add(path);
-    const stack = [frame(path, links.get(path)!)];
-    while (stack.length) {
-      const top = stack.at(-1)!;
-      const { value: provider, done } = top.providers.next();
-      if (done) {
-        active.delete(top.path);
-        checked.add(top.path);
-        stack.pop();
-        continue;
-      }
-      const reason = active.has(provider)
+    const chain = new Set<string>();
+    let current = path;
+    while (!checked.has(current) && links.has(current)) {
+      chain.add(current);
+      const { provider } = links.get(current)!;
+      const reason = chain.has(provider)
         ? `Source chain reaches a cycle at '${provider}'.`
         : warnings.has(provider)
           ? `Source chain reaches an unverified declaration at '${provider}'.`
           : undefined;
-      if (reason !== undefined) {
-        // The first failed provider ends the current chain, deepest frame first.
-        for (const { path, entityId } of stack.reverse()) {
-          checked.add(path);
-          warn(path, entityId, reason);
-        }
-        active.clear();
+      if (reason) {
+        for (const item of [...chain].reverse())
+          warn(item, links.get(item)!.entityId, reason);
         break;
       }
-      const link = links.get(provider);
-      if (!link || checked.has(provider)) continue;
-      active.add(provider);
-      stack.push(frame(provider, link));
+      current = provider;
     }
+    for (const item of chain) checked.add(item);
   }
-  return { providerRefs, warnings };
+  return { warnings };
 };
-
-function frame(
-  path: string,
-  { entityId, providers }: { entityId: string; providers: readonly string[] },
-) {
-  return { path, entityId, providers: providers.values() };
-}

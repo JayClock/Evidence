@@ -7,6 +7,7 @@ import { vocabularyIds, vocabularyLabels } from '../primitives/vocabulary.js';
 export const RELATIONSHIP_KIND_DEFINITIONS = {
   plays_role: { label: '扮演角色（Plays Role）' },
   references: { label: '引用（References）' },
+  signs: { label: '签约创建（Signs）' },
 } as const satisfies Record<string, { readonly label: string }>;
 
 export type RelationshipKind = keyof typeof RELATIONSHIP_KIND_DEFINITIONS;
@@ -91,21 +92,23 @@ export const RelationshipASTSchema = z
     },
   )
   .superRefine((edge, ctx) => {
-    if (edge.kind !== 'plays_role') return;
-    for (const field of ['sourceCardinality', 'targetCardinality'] as const) {
-      if (edge[field] !== undefined)
-        ctx.addIssue({
-          code: 'custom',
-          path: [field],
-          message: 'A plays_role relationship cannot declare cardinality.',
-          params: { validationCode: 'relationship.cardinality' },
-        });
+    if (edge.kind === 'references') return;
+    if (edge.kind === 'plays_role') {
+      for (const field of ['sourceCardinality', 'targetCardinality'] as const) {
+        if (edge[field] !== undefined)
+          ctx.addIssue({
+            code: 'custom',
+            path: [field],
+            message: 'A plays_role relationship cannot declare cardinality.',
+            params: { validationCode: 'relationship.cardinality' },
+          });
+      }
     }
     if (edge.flowKind !== undefined && edge.flowKind !== 'primary')
       ctx.addIssue({
         code: 'custom',
         path: ['flowKind'],
-        message: 'A plays_role relationship only supports primary flow.',
+        message: `A ${edge.kind} relationship only supports primary flow.`,
         params: { validationCode: 'relationship.shape' },
       });
   });

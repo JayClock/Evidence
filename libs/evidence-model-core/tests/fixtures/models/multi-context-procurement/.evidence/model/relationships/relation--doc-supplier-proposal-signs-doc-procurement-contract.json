@@ -1,10 +1,10 @@
 {
   "type": "relationship",
-  "id": "rel-contract-references-proposal",
-  "kind": "references",
+  "id": "relation.doc-supplier-proposal-signs-doc-procurement-contract",
+  "kind": "signs",
   "flowKind": "primary",
-  "sourceRef": "c3745721-6290-50f0-9f79-e429d096c364",
-  "targetRef": "c751ec83-0d18-52e6-8341-cf40402fbde8",
+  "sourceRef": "c751ec83-0d18-52e6-8341-cf40402fbde8",
+  "targetRef": "c3745721-6290-50f0-9f79-e429d096c364",
   "label": "主合同签署依据寻源中选之投标报价方案",
   "sourceCardinality": {
     "min": 1,

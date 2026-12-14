@@ -3,11 +3,12 @@ import {
   isCapabilityRole,
   isContractEntity,
   isEvidenceEntity,
+  isPreContractContext,
   type AttributeAST,
   type EntityAST,
 } from '../model/entity.js';
 import { isDomainParticipant } from '../queries/domainParticipant.js';
-import { channelSigningBases } from '../queries/channelNegotiation.js';
+import { isChannelEvidence } from '../queries/channelNegotiation.js';
 
 import type { RelationshipAST } from '../model/relationship.js';
 import type { ValidationCode } from './errors.js';
@@ -15,6 +16,28 @@ import type { ValidationCode } from './errors.js';
 export interface AttributeSourceIssue {
   readonly code?: ValidationCode;
   readonly reason: string;
+}
+
+/** Other unresolved direct sources remain advisory during authoring. */
+export function contractSourceIssue(
+  entity: EntityAST,
+  source: AttributeAST['source'],
+  entities: ReadonlyMap<string, EntityAST>,
+): AttributeSourceIssue | null {
+  if (!isContractEntity(entity) || source?.kind !== 'reference') return null;
+  const provider = entities.get(source.entityRef);
+  if (
+    isPreContractContext(provider) ||
+    isChannelEvidence(provider) ||
+    (isEvidenceEntity(provider) &&
+      provider.contextRef &&
+      isPreContractContext(entities.get(provider.contextRef)))
+  )
+    return {
+      reason:
+        'A Contract attribute cannot reference a Pre-contract Context or its evidence; copy signing values into the Contract at signing time.',
+    };
+  return null;
 }
 
 /** Check a single source declaration; lineage chains are checked separately. */
@@ -29,6 +52,8 @@ export function validateAttributeSource(
 ): AttributeSourceIssue | null {
   const { source, derivedByRuleRef, valueType } = attribute;
   if (source === undefined) return null;
+  const boundary = contractSourceIssue(entity, source, entities);
+  if (boundary) return boundary;
   if (source.kind === 'capability-output') {
     if (derivedByRuleRef !== undefined)
       return {
@@ -93,35 +118,6 @@ export function validateAttributeSource(
   }
 
   const provider = entities.get(source.entityRef);
-  if (
-    isContractEntity(entity) &&
-    provider?.category === 'context' &&
-    provider.kind === 'pre_contract'
-  ) {
-    const bases = channelSigningBases(
-      entity.id,
-      provider.id,
-      relationships,
-      (id) => entities.get(id),
-    );
-    if (
-      bases.length &&
-      bases.every((basis) => {
-        const input = findAttribute(basis, source.attribute);
-        return (
-          input &&
-          (input.valueType === undefined ||
-            valueType === undefined ||
-            input.valueType === valueType)
-        );
-      })
-    )
-      return null;
-    return {
-      reason:
-        'A channel source must provide a matching attribute on every linked signing basis in that channel.',
-    };
-  }
   const input = findAttribute(provider, source.attribute);
   const providerPath = `${source.entityRef}#${source.attribute}`;
   if (input === undefined)

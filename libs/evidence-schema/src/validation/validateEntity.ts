@@ -14,7 +14,10 @@ import {
   type RoleEntityAST,
 } from '../model/entity.js';
 import type { RelationshipAST } from '../model/relationship.js';
-import { validateAttributeSource } from './validateAttributeSource.js';
+import {
+  contractSourceIssue,
+  validateAttributeSource,
+} from './validateAttributeSource.js';
 import { validateAttributes } from './validateAttribute.js';
 import { checkEvidencePlacement } from './validateEvidence.js';
 import {
@@ -301,8 +304,10 @@ export const validateEntities = (
           'Only participant attributes can be immutable.',
           entity.id,
         );
-      if (attr.source?.kind !== 'capability-output') continue;
-      const issue = validateAttributeSource(entity, attr, entities, outgoing);
+      const issue =
+        attr.source?.kind === 'capability-output'
+          ? validateAttributeSource(entity, attr, entities, outgoing)
+          : contractSourceIssue(entity, attr.source, entities);
       if (issue)
         addIssue(
           ctx,

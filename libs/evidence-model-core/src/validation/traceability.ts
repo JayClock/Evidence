@@ -246,8 +246,7 @@ export const analyzeTraceability = (
   errors: readonly string[];
   advisories: readonly ModelAdvisory[];
 } => {
-  const { warnings: sourceWarnings, providerRefs } =
-    inspectAttributeSources(model);
+  const { warnings: sourceWarnings } = inspectAttributeSources(model);
   const rules = new Map(model.rules.map((rule) => [rule.id, rule] as const));
   const aggregateCollections = new Map<string, Set<string>>();
   for (const { entity, parentRef } of aggregateTree(model).values()) {
@@ -367,12 +366,10 @@ export const analyzeTraceability = (
       if (!isAttributeSourceReference(source)) continue;
       const target = attributePath(entity.id, attribute.name);
       if (sourceWarnings.has(target)) continue;
-      for (const ref of providerRefs(entity.id, source)) {
-        const sourcePath = attributePath(ref, source.attribute);
-        accessedPaths.add(sourcePath);
-        accessedPaths.add(target);
-        edges.push({ source: sourcePath, target, sourceKind: 'reference' });
-      }
+      const sourcePath = attributePath(source.entityRef, source.attribute);
+      accessedPaths.add(sourcePath);
+      accessedPaths.add(target);
+      edges.push({ source: sourcePath, target, sourceKind: 'reference' });
     }
   }
 

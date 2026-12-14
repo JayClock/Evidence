@@ -15,7 +15,8 @@
       "type": "string",
       "enum": [
         "plays_role",
-        "references"
+        "references",
+        "signs"
       ]
     },
     "flowKind": {
@@ -121,6 +122,22 @@
   ],
   "additionalProperties": false,
   "allOf": [
+    {
+      "if": {
+        "properties": {
+          "kind": {
+            "const": "signs"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "flowKind": {
+            "const": "primary"
+          }
+        }
+      }
+    },
     {
       "if": {
         "properties": {

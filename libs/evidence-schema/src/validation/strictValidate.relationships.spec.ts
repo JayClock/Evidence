@@ -14,6 +14,7 @@ import {
   baseDocument,
   expectIssue,
   publishedSchema,
+  standardTimes,
   validate,
 } from '../../tests/support/strictValidation.js';
 
@@ -274,6 +275,19 @@ describe('relationship metadata', () => {
     expect(RelationshipASTSchema.safeParse(ref).success).toBe(true);
     expect(validateJson(ref)).toBe(true);
   });
+  it('publishes primary-only signing with optional cardinalities and no remedies', () => {
+    const signing = model().relationships.find(({ kind }) => kind === 'signs')!;
+    for (const flowKind of ['primary', 'breach_compensation', 'escalation']) {
+      const candidate = { ...signing, flowKind };
+      expect(validateJson(candidate)).toBe(flowKind === 'primary');
+      expect(RelationshipASTSchema.safeParse(candidate).success).toBe(
+        flowKind === 'primary',
+      );
+    }
+    const remedy = { ...signing, terminalRemedyKind: 'lawsuit' };
+    expect(validateJson(remedy)).toBe(false);
+    expect(RelationshipASTSchema.safeParse(remedy).success).toBe(false);
+  });
   it('accepts an explicit primary plays_role flow', () => {
     const play = {
       ...edge(
@@ -338,35 +352,81 @@ describe('references endpoints', () => {
   it.each([
     '95232770-9aee-515f-aaef-2b64df229d8a',
     'd1a05da0-3a76-5036-bd46-4532ecee98e7',
-  ])('allows two contracts to trace back to the same %s', (target) => {
+  ])(
+    'blocks references in either direction between a contract and %s',
+    (target) => {
+      const document = model();
+      const contract = '25cc1ca8-aa76-5b05-9b4f-cc85b10747f4';
+      const reference = edge('references', contract, target);
+      document.relationships.push(reference);
+      expectIssue(document, 'relationship.references.crossContext');
+      [reference.sourceRef, reference.targetRef] = [target, contract];
+      expectIssue(document, 'relationship.references.endpoints');
+    },
+  );
+
+  it('allows a proposal to sign distinct contracts and rejects repeated pairs', () => {
     const document = model();
+    const signing = document.relationships.find(
+      ({ kind }) => kind === 'signs',
+    )!;
+    document.relationships.push(
+      edge('signs', signing.sourceRef, '42d11755-4444-59b1-b58b-9d3dc0e957f1'),
+    );
+    expect(validate(document).issues).toEqual([]);
+    document.relationships.push({ ...signing, id: 'relation.duplicate' });
+    expectIssue(document, 'relationship.signs.duplicate');
+  });
+
+  it('checks context ownership on both sides of a signing', () => {
+    for (const end of ['sourceRef', 'targetRef'] as const) {
+      const document = model();
+      const signing = document.relationships.find(
+        ({ kind }) => kind === 'signs',
+      )!;
+      requireEvidence(document, signing[end]).contextRef = catalogue;
+      expectIssue(document, 'relationship.signs.crossContext');
+    }
+  });
+
+  it('keeps supporting evidence available for fulfillment while isolating contract terms', () => {
+    const document = model();
+    const signing = document.relationships.find(
+      ({ kind }) => kind === 'signs',
+    )!;
+    const proposal = requireEvidence(document, signing.sourceRef);
+    const contract = requireEvidence(document, signing.targetRef);
+    const approval = '0151f678-7d58-54de-aa51-4765f84d66f8';
+    document.entities.push({
+      ...proposal,
+      kind: 'other_evidence',
+      id: approval,
+      key: 'evidence.approval',
+      stage: 'proposal',
+      attributes: standardTimes('other_evidence'),
+    });
     const reference = edge(
       'references',
-      '25cc1ca8-aa76-5b05-9b4f-cc85b10747f4',
-      target,
+      '05d382d1-d743-5da3-8985-3f8277790a2c',
+      approval,
     );
-    if (target === '95232770-9aee-515f-aaef-2b64df229d8a') {
-      document.relationships = document.relationships.filter(
-        ({ id }) => id !== 'relation.inquiry-precedes-quotation',
-      );
-      requireEvidence(
-        document,
-        'd1a05da0-3a76-5036-bd46-4532ecee98e7',
-      ).subjectMatter = 'service';
-      requireContext(document, sourcing).rootRefs = [
-        target,
-        'd1a05da0-3a76-5036-bd46-4532ecee98e7',
-      ];
-    }
-    document.relationships.push(reference);
-    expect(validate(document).issues).toEqual([]);
-    document.relationships.push({
-      ...edge('references', '42d11755-4444-59b1-b58b-9d3dc0e957f1', target),
-      id: 'relation.second-contract',
+    document.relationships.push(reference, {
+      ...edge('references', approval, proposal.id),
+      id: 'relation.audit',
     });
     expect(validate(document).issues).toEqual([]);
-    [reference.sourceRef, reference.targetRef] = [target, reference.sourceRef];
+    reference.sourceRef = contract.id;
     expectIssue(document, 'relationship.references.crossContext');
+    document.relationships.pop();
+    document.relationships.pop();
+    for (const entityRef of [approval, proposal.id, sourcing]) {
+      contract.attributes![0]!.source = {
+        kind: 'reference',
+        entityRef,
+        attribute: 'amount',
+      };
+      expectIssue(document, 'attribute.source');
+    }
   });
 
   it.each([

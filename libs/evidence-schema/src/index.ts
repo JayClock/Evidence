@@ -169,7 +169,6 @@ export { isDomainParticipant } from './queries/domainParticipant.js';
 export {
   channelEntryHost,
   channelParticipantReferences,
-  channelSigningBases,
   channelSubjectInputs,
   type ChannelSubjectInput,
   isChannelEvidence,
@@ -218,6 +217,7 @@ export { validateAttributeSource } from './validation/validateAttributeSource.js
 export {
   isAllowedPlaysRoleEndpoints,
   isAllowedReferenceEndpoints,
+  isAllowedSignsEndpoints,
   referenceConstraintIssues,
   signingContextsOf,
 } from './validation/validateRelationship.js';
