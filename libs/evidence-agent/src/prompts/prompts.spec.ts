@@ -4,6 +4,7 @@ import {
   composeEvidenceSystemPrompt,
   EVIDENCE_SYSTEM_PROMPT,
   MODELING_PROMPT,
+  L1_STORY_DRAFTING_PROMPT,
   STORY_SAMPLE_INSTRUCTIONS,
   ROLE_PROMPT,
   STORMING_PROMPT,
@@ -38,6 +39,22 @@ describe('evidence modeling instructions', () => {
         CLARIFICATION_PROMPT,
       ].join('\n\n'),
     );
+  });
+
+  it('distinguishes negotiated proposals from contract terms in every signing workflow', () => {
+    for (const prompt of [
+      MODELING_PROMPT,
+      CLARIFICATION_PROMPT,
+      L1_STORY_DRAFTING_PROMPT,
+    ]) {
+      expect(prompt).toContain("kind: 'signs'");
+      expect(prompt).toContain('终局 proposal');
+      expect(prompt).toMatch(/rfp[^。]*不能[^。]*签约/);
+    }
+    expect(MODELING_PROMPT).toContain(
+      'source.entityRef 不得指向渠道或其中的凭证',
+    );
+    expect(STORMING_PROMPT).toContain('在 values 中按值写入合同条款');
   });
 
   it('routes targeted model reads before asking for the full document', () => {

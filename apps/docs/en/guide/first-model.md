@@ -41,7 +41,7 @@ Select **Start AI Drafting** to open a local draft. Review signing, payment, and
 
 1. **Selection-Scoped Clarification**: Select the delivery request on the auto-laid-out canvas and press `/` to ask with context: _"Who is responsible for completing a partial delivery, and which document proves the received count?"_ Verify `responsibleRoleRef` and supporting references.
 2. **Audit the Ledger & Lock CEL Derivation**: Press `Cmd/Ctrl+1` to open the **Total Ledger**. Expand `total_amount_minor` on the order:
-   - `quantity` and `unit_price_minor` are contract terms. The caller supplies them on the direct signing route. The quoted route inherits them through `reference`.
+   - `quantity` and `unit_price_minor` are contract terms. The caller supplies both values when signing directly or accepting a quotation. The contract stores the agreed values as a snapshot.
    - `total_amount_minor` must bind to a **CEL derivation rule (`quantity * unit_price_minor`)** with conflicting input sources removed so clients cannot override the payable amount. See [Server-Side CEL & Capability Outputs](../how-to/cel-derivation).
 3. **Review the checkpoint**. A completed turn applies automatically. Inspect story changes or restore a checkpoint from the summary bar.
 4. **Diagnostics, Replay & Flow Review**: Press `Cmd/Ctrl+2` to inspect non-blocking health probes, press `Cmd/Ctrl+3` to replay the story and confirm the calculated order total equals `15,000` minor units, and press `Alt+D` to audit the projected OpenAPI routes step by step by story flow.

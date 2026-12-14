@@ -232,18 +232,26 @@ A singleton POST returns `409 state.conflict` if it already exists for its
 parent. Descendant writes use the singleton entrance or the collection item's
 canonical URI.
 
-A Contract references terminal RFPs or Proposals as alternative signing bases;
-the channel must not reference the Contract back. The channel owns its signing
-POST. Direct signing, canonical contract reads, and fulfillment belong to the
-Contract Context. Both signing paths return the same canonical contract URI
-shape in `Location`. A field with `source.kind: "reference"` is a
-`service-value` on that signing route when the selected basis or a guaranteed
-earlier round supplies it.
-Use the channel Context as the source when each of its terminal signing bases
-provides the same typed attribute. Inherited fields are excluded from that
-POST body and tested with derived `input.forbidden_field` checks (HTTP 422,
-`input.forbiddenField`). At a direct entrance the same field is caller-owned.
-References to domain participants also project as `service-value` fields.
+Only a terminal Proposal in a `pre_contract` Context can sign a Contract in a
+`contract` Context. Model this as `proposal --signs--> contract`. A Proposal is
+terminal when no later negotiation round responds to it. An RFP, including a
+counter-inquiry, cannot sign. A Contract cannot reference any evidence in a
+channel or use the channel or its evidence as an attribute source.
+
+The channel owns the signing POST under the Proposal's item URI. The route ID
+is `route.sign-from-<proposalId>.<contractId>` and `channelBasisRef` identifies
+the Proposal. The target cardinality of `signs` determines whether the signed
+Contract is a singleton or a collection item under that Proposal. HAL exposes
+`ev:contracts` on the Proposal and an optional `ev:proposal` audit link on the
+Contract. Direct signing, canonical contract reads and fulfillment belong to
+the Contract Context. Both signing paths return the canonical contract URI in
+`Location`.
+
+The caller supplies negotiated terms by value in the signing request. For
+example, a quoted order records the agreed SKU, quantity and unit price as a
+snapshot. The service still computes the total and supplies fields that
+reference domain participants. Neither signing path accepts overrides for
+these service-owned values.
 
 Fulfillment requests are created under the contract item. Confirmation creation
 uses the modeled relationship topology.

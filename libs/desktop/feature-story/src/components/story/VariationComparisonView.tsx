@@ -23,7 +23,7 @@ const choices = [
     kind: 'pre_contract',
     title: '抽离签约前渠道',
     detail:
-      '让各渠道独立处理定价、资格与协商，共用签约及后续履约。新增渠道时只需接上终局凭据。',
+      '让各渠道独立处理定价、资格与协商，共用签约及后续履约。新增渠道时，将终局提案连到合同。',
   },
   {
     kind: 'roleify_and_invert_dependency',

@@ -36,7 +36,10 @@ covers:
 | `entity.domainHierarchy.ambiguousParent` / `entity.domainHierarchy.cycle` | 领域上下文内 `thing` 存在多个聚合父级或循环引用                                | `A -> B` 且 `B -> A`，或 `C` 同时被 `A` 与 `B` 聚合           | 在 `domain` 上下文的 `rootRefs` 中显式声明独立根资源，消除环路          |
 | `entity.preContract.entryPlacement`                                       | 渠道入口定位无效                                                               | 仅在入口声明；`anchored` 需要唯一一条 `1..1` 领域参与者引用。 |
 | `relationship.negotiation.cycle`                                          | 询价与报价的协商引用成环                                                       | 让每轮凭证引用较早的一轮。                                    |
-| `relationship.signing.nonTerminal`                                        | 合同引用了非终局轮次                                                           | 让合同引用终局询价或报价，早期轮次沿协商链追溯。              |
+| `relationship.signs.duplicate`                                            | 签约关系重复                                                                   | 同一对提案和合同之间有两条 `signs`                            | 同一对端点只保留一条签约关系。                                          |
+| `relationship.signs.endpoints`                                            | 签约端点类型错误                                                               | `rfp --signs--> contract`                                     | 改用 `proposal --signs--> contract`。                                   |
+| `relationship.signs.crossContext`                                         | 签约端点归属错误                                                               | 提案不在 `pre_contract` 中                                    | 把提案放在 `pre_contract` 中，合同放在合同上下文中。                    |
+| `relationship.signing.nonTerminal`                                        | 签约提案还有后续协商响应                                                       | 报价后仍有反询价                                              | 将 `signs` 移到终局提案。                                               |
 
 ## 2. 属性、时间角色与来源契约（`evidence-schema`）
 

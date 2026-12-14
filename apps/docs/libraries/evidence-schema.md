@@ -120,7 +120,7 @@ FM 的静态校验直接编码了履约建模法的业务不变量。下面 6 �
 
 - **构造与形态守卫**：`DomainModelManifestSchema`、`createEmptyDomainModel`、`isDomainModelDocumentShape`、`isDomainModelManifest`。
 - **全量校验**：`DomainModelDocumentSyntaxSchema`（语法 `.strict()` 校验）、`DomainModelDocumentSchema`（语法 + 语义 `superRefine`）、`strictValidateDomainModel`、`assertValidDomainModel`、`DomainModelValidationError`。
-- **细粒度预检（供编辑器与算子复用）**：`entityPlacementIssues`、`isAllowedRoleContext`、`validateAttributeSource`、`isAllowedPlaysRoleEndpoints`、`isAllowedReferenceEndpoints`、`referenceConstraintIssues`、`signingContextsOf`、`ruleTriggerIssues`。
+- **细粒度预检（供编辑器与算子复用）**：`entityPlacementIssues`、`isAllowedRoleContext`、`validateAttributeSource`、`isAllowedPlaysRoleEndpoints`、`isAllowedReferenceEndpoints`、`isAllowedSignsEndpoints`、`referenceConstraintIssues`、`signingContextsOf`、`ruleTriggerIssues`。
 
 ### 3.2 纯只读领域查询
 

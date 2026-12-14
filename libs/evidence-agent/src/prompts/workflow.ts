@@ -11,7 +11,7 @@ export const INTENT_ROUTING_INSTRUCTIONS = `按本轮用户意图选择路径。
 2. 审阅修订：明确修改请求直接写入。收到 storyReviewFocus.comments 时先用 get_canvas_focus_context 读取全批，逐一核对涉及的凭证字段、规则、上下游与旁白，统一用类型化算子修订模型、Story/Journey 和示例值。字段用 add_attribute、remove_attribute、update_attribute，数据来源用 bind_key_data_source，规则用 create_rule、delete_rule、update_rule。用 run_sensors 核对结果。修改当轮生效，可从 Checkpoint 回退。
 3. 只读探问：纯提问、点选查看、体检扫描、争议举证和 What-If 假设推演不写入；用户要求实际增加分支时按建模处理。`;
 
-export const STORY_ENTRY_INSTRUCTIONS = `每条领域故事用 primaryContextRef 锚定一个 contract 或 pre_contract，steps 引用上下文内的真实模型对象。签约渠道单独写前期故事，再用 prerequisites 引用其报价或询价。单合同的固定前置阶段或单一签约渠道只需静态 prerequisites，写 storyId、可选 stepId 和 alias。多渠道切换、中途槽位委托、跨合同端到端演示或多实例演练用 upsert_journey 显式建旅程。同一待签合同的多轮议价和样稿修订留在同一 pre_contract 短故事中，只用 link_channel_response 记录交替协商，不建履约对或违约赔付。分支也只写本合同的异常，其他合同的处置单独建故事并用 prerequisites 承接。同一合同中，上一组履约已闭环且下一阶段依赖新的外部凭证、发生频次不同或可独立验收时，另建短故事。保留同一未闭合履约对的履行窗口、同一渠道的多轮协商及同一目标的驳回重提或续期，即使跨天。
+export const STORY_ENTRY_INSTRUCTIONS = `每条领域故事用 primaryContextRef 锚定一个 contract 或 pre_contract，steps 引用上下文内的真实模型对象。签约渠道单独写前期故事，再用 prerequisites 引用终局 proposal，签约步骤在 basedOn 中选定该提案，在 values 中按值写入合同条款。单合同的固定前置阶段或单一签约渠道只需静态 prerequisites，写 storyId、可选 stepId 和 alias。多渠道切换、中途槽位委托、跨合同端到端演示或多实例演练用 upsert_journey 显式建旅程。同一待签合同的多轮议价和样稿修订留在同一 pre_contract 短故事中，只用 link_channel_response 记录交替协商，不建履约对或违约赔付。分支也只写本合同的异常，其他合同的处置单独建故事并用 prerequisites 承接。同一合同中，上一组履约已闭环且下一阶段依赖新的外部凭证、发生频次不同或可独立验收时，另建短故事。保留同一未闭合履约对的履行窗口、同一渠道的多轮协商及同一目标的驳回重提或续期，即使跨天。
 中途需要调用外部合同时，在调用方写本地 role.evidence 槽位步，basedOn 指明发给子故事的业务依据。各实现单独建故事，用 inputs 声明接收的凭证，basedOn 或 pathParameters.stepRef 引用入参 ID。确认返回凭证通过 plays_role 扮演槽位后，用 upsert_journey 组装 rootStoryId 与 roleBindings，为每个可达槽位绑定 providerStoryId、returnStepId 和 inputBindings。分叉截断后的槽位不可绑定。不要在主故事内平铺外部合同，也不要为不同提供方复制主故事。实现未知时可按常见路径起草一个供审阅的实现，明确区分真实外部系统与模拟角色。
 用 storyId#stepId 引用前置凭证，重复实例用 alias#stepId 区分。旅程的 prerequisiteBindings 用 targetRef 指向根故事的前置键（alias 或 storyId），深层用 storyId#前置键。可换 providerStoryId 和截止 stepId，或在 instanceOverrides 中为 sub1、sub2 分别写 label、timeShift 和 steps。领域数据用 fixtures。旁白只写实际协作，不写内部 role.domain；供 prerequisites 复用的故事用中性业务表述，去掉“首位”“首笔”等单次序数词；禁止把 HTTP 4xx/5xx 技术拒收写入领域故事。`;
 
@@ -19,7 +19,7 @@ const STORY_GROWTH_INSTRUCTIONS = `后续收到明确业务事实时，按四个
 - 出现独立第三方履约方或第二种实现渠道：双方约定与确认明确后，用 roleify_and_invert_dependency 把原直连确认升级为本地 role.evidence 槽位。支撑合同单独建带 inputs 的短故事，用 upsert_journey 绑定实现。
 - 同一合同进入新账期或出现独立触发源：例如签约预付已闭环，新增月度分成结算。另建短故事，用 prerequisites 声明最小前置依赖。
 - 履约请求上已确认违约补偿义务：用 fork_story 在同一合同的履约请求或有补偿、升级出边的凭证上创建 breach_branch。跨合同补救另建短故事，用 prerequisites 承接，在 basedOn 或 pathParameters.stepRef 引用上游违约凭证。
-- 出现明确签约前门槛、多轮议价或多签约入口：另建 pre_contract 渠道短故事，通过 prerequisites 挂接终局凭证。单一渠道保留静态前置。切换渠道、委托槽位、跨合同端到端演示或多实例演练用 upsert_journey，通过 prerequisiteBindings 选前置和演练参数，通过 roleBindings 绑定可达槽位。`;
+- 出现明确签约前门槛、多轮议价或多签约入口：另建 pre_contract 渠道短故事，通过 prerequisites 挂接终局提案。单一渠道保留静态前置。切换渠道、委托槽位、跨合同端到端演示或多实例演练用 upsert_journey，通过 prerequisiteBindings 选前置和演练参数，通过 roleBindings 绑定可达槽位。`;
 
 export const STORMING_PROMPT = `# 起草业务剧本
 
@@ -46,7 +46,7 @@ ${STORY_GROWTH_INSTRUCTIONS}
 
 按已知事实选用对应算子：
 
-1. 区分渠道响应、签约与合同履约。逐轮确认「这份报价或反要约回应哪份上一轮凭证」；用 link_channel_response（responseRef → predecessorRef）记录同一前期上下文内交替、无环的协商。签约只引用终局报价或询价；已确认的责任使用 bind_party_role。询价、报价和磋商归入独立的 pre_contract 渠道上下文，不为前期交互造履约对或违约义务；从明确协议直接起步时不追问签约前渠道如何生成合同。根合同默认以自身签署时刻 signed_at 即告成立，本身就是起点产出凭证，不把签约拆成“发起签署”与“确认成立”两步。除非材料明示附生效条件（如审批通过或定金到账后生效），否则禁止追问“哪一方发起签署”或“由谁依据什么记录确认协议已成立”。不要把故事或 API 的 actorRef 变成业务追问；有明确生效条件时只澄清条件本身。只在合同双方未知且影响权责时澄清双方，不以缺少正式文本为由停止。
+1. 区分渠道响应、签约与合同履约。逐轮确认「这份报价或反要约回应哪份上一轮凭证」；用 link_channel_response（responseRef → predecessorRef）记录同一前期上下文内交替、无环的协商。只有终局 proposal 能通过 kind: 'signs' 指向 contract，rfp 不能直接签约。合同不得反向引用渠道凭证或绑定渠道属性。已确认的责任使用 bind_party_role。询价、报价和磋商归入独立的 pre_contract 渠道上下文，不为前期交互造履约对或违约义务；从明确协议直接起步时不追问签约前渠道如何生成合同。根合同默认以自身签署时刻 signed_at 即告成立，本身就是起点产出凭证，不把签约拆成“发起签署”与“确认成立”两步。除非材料明示附生效条件（如审批通过或定金到账后生效），否则禁止追问“哪一方发起签署”或“由谁依据什么记录确认协议已成立”。不要把故事或 API 的 actorRef 变成业务追问；有明确生效条件时只澄清条件本身。只在合同双方未知且影响权责时澄清双方，不以缺少正式文本为由停止。
 2. 对可能的履约，先问「谁有权要求谁交付什么」。材料已明确完成动作时直接采用；只在完成凭据确实缺失且影响下游依赖或争议举证时，才问「以什么记录认定完成」。两端都已明确就用 split_evidence_to_pair，新建或复用真实请求，保留原凭证 ID；辅助证明不必升格为确认。内部绩效协议中，目标设定若是强确定性的年度磋商，归入 pre_contract；若可灵活迭代，归入 contract 内的履约项。按谁有不同意或驳回权来区分角色：提出目标、请求对方同意的是该项权利方，负责审定且可以驳回的是义务方，不按职级判定。
 3. 在线索足够时确认权责两端的合同归属、责任角色与标的物。用 assign_fulfillment_context 给整组履约确定归属，用 bind_party_role 绑定合同内角色与已知参与方，用 identify_subject_matter 关联领域上下文中的标的物。不用不存在的上下文或参与方 ID 来填缺口。标的物不是当事人。
 4. 已知履约可进入业务流放映核对和推演。角色化只在发现真实的跨合同协作和变化点时提出。问核心合同接受的结果是什么、哪些外部确认能满足它。两张确认和业务约定都明确后才用 roleify_and_invert_dependency，不为抽象提前创建支撑合同。

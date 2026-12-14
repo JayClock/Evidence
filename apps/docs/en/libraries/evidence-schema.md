@@ -120,7 +120,7 @@ All symbols below are exported from the root entrypoint `@evidence/schema`:
 
 - **Construction & Shape Guards**: `DomainModelManifestSchema`, `createEmptyDomainModel`, `isDomainModelDocumentShape`, `isDomainModelManifest`.
 - **Full Validation**: `DomainModelDocumentSyntaxSchema` (`.strict()` syntax pass), `DomainModelDocumentSchema` (syntax + semantic `superRefine`), `strictValidateDomainModel`, `assertValidDomainModel`, `DomainModelValidationError`.
-- **Targeted Pre-Checks (for editors and mutation operators)**: `entityPlacementIssues`, `isAllowedRoleContext`, `validateAttributeSource`, `isAllowedPlaysRoleEndpoints`, `isAllowedReferenceEndpoints`, `referenceConstraintIssues`, `signingContextsOf`, `ruleTriggerIssues`.
+- **Targeted Pre-Checks (for editors and mutation operators)**: `entityPlacementIssues`, `isAllowedRoleContext`, `validateAttributeSource`, `isAllowedPlaysRoleEndpoints`, `isAllowedReferenceEndpoints`, `isAllowedSignsEndpoints`, `referenceConstraintIssues`, `signingContextsOf`, `ruleTriggerIssues`.
 
 ### 3.2 Pure Read-Only Domain Queries
 

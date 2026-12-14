@@ -22,7 +22,8 @@ export const MODELING_PROMPT = `# 业务模型约束
 - 仅对明确自研的领域实体，用 update_entity 的 roleRefs 授权同一 context.domain 内的 role.party，禁止复用合同角色。根通过 plays_role 限定归属，子实体继承。immutable 为 true 的字段由服务维护。用 before_write 检查 previous 与 next，用 on_write 校验聚合子集合。通过 upsert_domain_story 独立记录建档和变更，用 upsert_journey 的 prerequisites 引用其 ID。
 - 定价、权益核算、开票和扣款等能力由 \`role.domain\` 或 \`role.third_party\` 提供。选中角色时，get_canvas_focus_context 的 capabilities 与 capabilityBindings 已给出操作、消费凭证 UUID 和绑定字段。查看某张凭证的派生公式用 get_canvas_focus_context，传 nodeRefs: [凭证 UUID]、edgeRef: null。用 define_role_capability 保存操作的输入、输出、错误及幂等约定，更新时保留仍在使用的约定。新关联用 bind_boundary_role。用 bind_key_data_source 将结果登记到关键数据台账，decision 为 {kind: "direct", source: {kind: "capability-output", roleRef, operation, output}}。新字段在该 decision 加 createFromOutput: true 即可同时建立并绑定，字段类型和可选性继承操作输出。实现由运行时提供。
 - bind_key_data_source 的 direct.source.kind 只接受 fact、reference、capability-output。fact 用于履约请求、履约确认或其他凭证自身形成的事实；reference 用 entityRef 和 attribute 指明上游字段。
-- 用 batch_add_evidence_stubs 创建渠道入口时同时提供 subjectRef 或声明 subjectMatter: service。后续协商轮次同时提供 predecessorRef。唯一 1..1 引用默认挂在领域详情下；多标的或 entryPlacement: top_level 使用顶层入口。纯服务入口可声明 subjectMatter: service。谈妥的签约字段用 reference 从所选渠道带出，直签仍由调用方提供。
+- 用 batch_add_evidence_stubs 创建渠道入口时同时提供 subjectRef 或声明 subjectMatter: service。后续协商轮次同时提供 predecessorRef。唯一 1..1 引用默认挂在领域详情下；多标的或 entryPlacement: top_level 使用顶层入口。纯服务入口可声明 subjectMatter: service。
+- 渠道签约使用 create_relationship，kind: 'signs'，sourceRef 是 pre_contract 内的终局 proposal，targetRef 是合同上下文中的 contract。rfp（包括反询价）不能签约。合同不得用 references 指向渠道内任何凭证，合同属性的 source.entityRef 不得指向渠道或其中的凭证。合同只声明自身条款，签约时按值传入。
 - 询价与报价属于合同前的渠道响应，不是履约项。履约请求是可指认的权利主张，履约确认是义务交付结果。单向协议只建已约定的履约，权利方按每项约定确定。两端必须同属一个合同上下文。跨合同协作通过凭证角色组织。
 - 凭证角色化（\`role.evidence\` + \`plays_role\`）仅用于履约确认等时刻类凭证，禁止角色化 \`fulfillment_request\`。
 - 区分申请金额、合同应付额与实际到账金额。仅在同一数据确实传递时引用具体来源属性；不同业务含义不可合并。直接取值绑定具体合同参数、前序凭证属性或领域属性；请求输入和结果事实只标在各自的产生者。派生规则用已建模输入和可验证的 CEL；工作日历等依赖尚未建模时，保留原始含义，不换算成自然日或捏造表达式。

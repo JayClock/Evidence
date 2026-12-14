@@ -19,16 +19,16 @@ Server-side calculations—such as `quantity * unit_price_minor`, tiered late-de
 
 Press `Cmd/Ctrl+1` to open the **Total Ledger** and expand any document's fields. The ledger infers each key attribute’s provenance. In the model, a `fact` becomes a request input or a result fact based on its evidence type. A `reference` becomes a contract term, a domain source, or preceding evidence based on its target.
 
-| Ledger category or binding     | Meaning                                                                                      | Exposed in Request Input?                                                   |
-| ------------------------------ | -------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
-| `request-input`                | External input genuinely supplied by the caller (e.g., `quantity`, `unit_price_minor`).      | Yes                                                                         |
-| `contract-term`                | Fixed parameter carried from the parent contract (e.g., plan duration, base freight).        | No (projected from contract)                                                |
-| `domain-source`                | Attribute read from a domain context or subject matter record.                               | No                                                                          |
-| `negotiation-source`           | Attribute captured on a pre-contract `rfp` or `proposal`.                                    | Pre-contract input only                                                     |
-| `preceding-evidence`           | Inherit a field from an earlier document or the selected channel basis.                      | Server-owned when the signing route supplies it; direct signing accepts it. |
-| `result-fact`                  | Outcome observed when confirming fulfillment (e.g., actual delivered count, confirmed time). | Yes (on confirmation endpoint)                                              |
-| `capability-output`            | Output produced by a `role.domain` or `role.third_party` capability operation.               | **No (stripped from request schema)**                                       |
-| `derived` (`derivedByRuleRef`) | Bound to a `derivation` CEL rule evaluated by the server.                                    | **No (stripped from request schema)**                                       |
+| Ledger category or binding     | Meaning                                                                                          | Exposed in Request Input?                                                             |
+| ------------------------------ | ------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------- |
+| `request-input`                | External input genuinely supplied by the caller (e.g., `quantity`, `unit_price_minor`).          | Yes                                                                                   |
+| `contract-term`                | An agreed term such as quantity or unit price.                                                   | The caller submits the agreed value at signing, including when accepting a quotation. |
+| `domain-source`                | Attribute read from a domain context or subject matter record.                                   | No                                                                                    |
+| `negotiation-source`           | Attribute captured on a pre-contract `rfp` or `proposal`.                                        | Pre-contract input only                                                               |
+| `preceding-evidence`           | A field that references an earlier evidence record. Contracts cannot reference channel evidence. | Check the request schema. A reference alone does not make a field service-owned.      |
+| `result-fact`                  | Outcome observed when confirming fulfillment (e.g., actual delivered count, confirmed time).     | Yes (on confirmation endpoint)                                                        |
+| `capability-output`            | Output produced by a `role.domain` or `role.third_party` capability operation.                   | **No (stripped from request schema)**                                                 |
+| `derived` (`derivedByRuleRef`) | Bound to a `derivation` CEL rule evaluated by the server.                                        | **No (stripped from request schema)**                                                 |
 
 ### Choosing Between Inline CEL `derivation` and `capability-output`
 
