@@ -13,7 +13,11 @@ import addFormats from 'ajv-formats';
 import { AsyncLocalStorage } from 'node:async_hooks';
 import type { AddressInfo } from 'node:net';
 import { prepareHttpDispatcher } from '@evidence/api';
-import { problemBody, PROBLEM_MEDIA_TYPE } from '@evidence/api/delivery';
+import {
+  numericConstraints,
+  problemBody,
+  PROBLEM_MEDIA_TYPE,
+} from '@evidence/api/delivery';
 import {
   exampleCapabilityResults,
   prepareFulfillmentRuntime,
@@ -327,8 +331,22 @@ export async function startContractStubs(
         errors.some(({ keyword }) => keyword === 'parse')
       )
         return problem(http, 400, 'request.malformed');
-      const inputError = errors.length
-        ? errors.some(
+      // Bounds projected from CEL describe successful writes. Let the dispatcher
+      // check primitive types and run the rule so the rejection identifies it.
+      const inputErrors = errors.filter(({ keyword, instancePath, params }) => {
+        if (
+          keyword !== 'minimum' &&
+          keyword !== 'maximum' &&
+          keyword !== 'exclusiveMinimum' &&
+          keyword !== 'exclusiveMaximum'
+        )
+          return true;
+        const field = /^\/requestBody\/([^/]+)$/u.exec(instancePath)?.[1];
+        if (!field || typeof params.limit !== 'number') return true;
+        return numericConstraints(route).get(field)?.[keyword] !== params.limit;
+      });
+      const inputError = inputErrors.length
+        ? inputErrors.some(
             ({ keyword }) =>
               keyword === 'additionalProperties' ||
               keyword === 'unevaluatedProperties',

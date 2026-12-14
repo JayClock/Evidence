@@ -4,6 +4,7 @@ import {
   type CompiledCel,
 } from '@evidence/cel';
 import type { DeliveryRoute } from '../projection/routes.js';
+import { ruleRejectionContract } from '@evidence/schema';
 
 type Node = CompiledCel['expr']['ast'];
 type Constraints = {
@@ -81,7 +82,7 @@ export function numericConstraints(route: DeliveryRoute) {
     const derived = rule.kind === 'derivation';
     if (
       !derived &&
-      (!['precondition', 'eligibility', 'invariant'].includes(rule.kind) ||
+      (!ruleRejectionContract(rule.kind) ||
         rule.trigger?.subjectRef !== route.entityRef)
     )
       continue;

@@ -313,6 +313,18 @@ it('handles unscripted HTTP commands in causal order and rechecks guards, roles 
       expression: 'now < timestamp("2027-01-01T00:00:00Z")',
       resultType: 'bool',
     },
+    {
+      type: 'rule',
+      kind: 'invariant',
+      id: 'rule.quantity',
+      label: '数量上限',
+      description: '单次最多十件',
+      contextRef,
+      trigger: { event: 'on_emit', subjectRef: request!.workObjectRef },
+      bindings: { request: { ref: request!.workObjectRef } },
+      expression: 'request.quantity <= 10',
+      resultType: 'bool',
+    },
   );
   const root = await mkdtemp(path.join(tmpdir(), 'runtime-stub-'));
   try {
@@ -458,6 +470,28 @@ it('handles unscripted HTTP commands in causal order and rechecks guards, roles 
           await call(open, request!.actorRef, input, '2027-01-02T00:00:00Z')
         ).json(),
       ).toMatchObject({ code: 'guard.rejected', failedRuleRef: 'rule.window' });
+      const overLimit = { ...input, quantity: 11 };
+      expect(
+        await (await call(open, request!.actorRef, overLimit)).json(),
+      ).toMatchObject({
+        status: 409,
+        code: 'invariant.violated',
+        failedRuleRef: 'rule.quantity',
+      });
+      expect(
+        await (await call(open, request!.actorRef, { quantity: 11 })).json(),
+      ).toMatchObject({
+        status: 422,
+        code: 'input.invalid',
+      });
+      expect(
+        await (
+          await call(open, request!.actorRef, { ...overLimit, id: 'extra' })
+        ).json(),
+      ).toMatchObject({
+        status: 422,
+        code: 'input.forbiddenField',
+      });
       const opened = await call(open, request!.actorRef, input);
       expect(opened.status).toBe(201);
       const location = opened.headers.get('location')!;

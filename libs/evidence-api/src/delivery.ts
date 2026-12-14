@@ -13,6 +13,7 @@ export {
   PROBLEM_MEDIA_TYPE,
 } from './hypermedia/problem.js';
 export { buildDeliveryRoutes } from './projection/routes.js';
+export { numericConstraints } from './openapi/numericConstraints.js';
 export { fieldFor } from '@evidence/fulfillment';
 export type { DeliveryField } from './projection/routes.js';
 
