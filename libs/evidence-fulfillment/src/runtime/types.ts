@@ -1,5 +1,9 @@
 import type { RuleExecutionOutcome } from '@evidence/model-core';
-import type { DomainStoryAST, RuleAST } from '@evidence/schema';
+import type {
+  DomainStoryAST,
+  RuleAST,
+  RuleRejectionContract,
+} from '@evidence/schema';
 import type { DeliveryRoutePurpose } from '../delivery/routeAddressing.js';
 
 export interface CapabilityInvocation {
@@ -100,8 +104,7 @@ export type DispatchResult =
         | 'role.forbidden'
         | 'input.forbiddenField'
         | 'input.invalid'
-        | 'guard.rejected'
-        | 'invariant.violated'
+        | RuleRejectionContract['code']
         | 'derivation.failed'
         | 'capability.missingProvider'
         | 'capability.rejected'

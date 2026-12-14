@@ -34,7 +34,8 @@ it('commits a new version only after validating the whole aggregate and rejects 
     values: { status: 'published' },
   };
   expect(execute(publish)).toMatchObject({
-    status: 422,
+    status: 409,
+    code: 'invariant.violated',
     failedRuleRef: 'has-content',
   });
   expect(execute({ ...publish, values: { id: 'bogus' } })).toMatchObject({
@@ -54,6 +55,8 @@ it('commits a new version only after validating the whole aggregate and rejects 
   const published = success(execute({ ...publish, ifMatch: child.etag }));
   expect(execute({ ...publish, ifMatch: published.etag })).toMatchObject({
     status: 409,
+    code: 'guard.rejected',
+    failedRuleRef: 'editable',
   });
   const remove = {
     ...publish,
@@ -64,7 +67,8 @@ it('commits a new version only after validating the whole aggregate and rejects 
     address: [root.id, child.id],
   };
   expect(execute(remove)).toMatchObject({
-    status: 422,
+    status: 409,
+    code: 'invariant.violated',
     failedRuleRef: 'has-content',
   });
   expect(execute({ ...remove, operation: 'read' })).toMatchObject({
@@ -154,7 +158,7 @@ it.each([1, 3, 5])(
     ).toMatchObject({ code: 'resource.missing' });
     expect(
       active.execute({ ...update, values: { title: 'denied' } }),
-    ).toMatchObject({ code: 'invariant.violated' });
+    ).toMatchObject({ status: 409, code: 'invariant.violated' });
     for (const item of paragraphs) {
       const read = { ...item, operation: 'read' as const };
       const result = success(active.execute(read));

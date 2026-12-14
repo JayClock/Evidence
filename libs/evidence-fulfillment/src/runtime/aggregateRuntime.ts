@@ -8,6 +8,7 @@ import {
   compactCanonicalJson,
   digestBytes,
   HTTP_VALUE_SCHEMAS,
+  ruleRejectionContract,
   type DomainModelDocument,
   type DomainOperation,
   type RuleAST,
@@ -146,6 +147,10 @@ function bindAggregateRuntime(
     failedRuleRef?: string,
     field?: string,
   ): AggregateResult => ({ ok: false, status, code, failedRuleRef, field });
+  const rejectRule = (rule: RuleAST) => {
+    const { status, code } = ruleRejectionContract(rule.kind)!;
+    return fail(status, code, rule.id);
+  };
   const missing = () => fail(404, 'resource.missing');
   const forbidden = () => fail(403, 'role.forbidden');
   const tag = (root: Instance, version: number) =>
@@ -318,7 +323,7 @@ function bindAggregateRuntime(
       const before = snapshot(root);
       for (const rule of guards)
         if (!applies(rule, create ? candidate : target!, before))
-          return fail(409, 'guard.rejected', rule.id);
+          return rejectRule(rule);
     }
     if (operation === 'delete') {
       if (parent)
@@ -329,8 +334,7 @@ function bindAggregateRuntime(
       const all = snapshot(root);
       for (const subject of all.all.keys())
         for (const rule of onWrite.get(subject.entityRef) ?? [])
-          if (!applies(rule, subject, all))
-            return fail(422, 'invariant.violated', rule.id);
+          if (!applies(rule, subject, all)) return rejectRule(rule);
     }
     const version = (current?.version ?? 0) + 1;
     const etag = tag(root, version);

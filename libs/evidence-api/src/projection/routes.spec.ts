@@ -3,6 +3,7 @@ import type { DomainModelDocument } from '@evidence/schema';
 
 import { API_FIXTURES } from '../testing/fixtures.js';
 import { sharedConfirmationModel } from '../testing/fulfillment.js';
+import { generateDeliveryContract } from '../openapi/contractBuilder.js';
 
 import { buildDeliveryRoutes } from './routes.js';
 
@@ -13,6 +14,44 @@ const model = async (): Promise<DomainModelDocument> => {
 };
 
 describe('buildDeliveryRoutes', () => {
+  it.each([
+    ['precondition', 'before_emit', 409],
+    ['invariant', 'on_emit', 409],
+    ['eligibility', 'before_emit', 422],
+  ] as const)(
+    'declares the rejection of a top-level %s on the RFP POST',
+    async (kind, event, status) => {
+      const document = await model();
+      const entry = buildDeliveryRoutes(document).find(
+        ({ purpose }) => purpose === 'open',
+      )!;
+      expect(entry.responses.map((response) => response.status)).not.toContain(
+        409,
+      );
+      document.rules.push({
+        type: 'rule',
+        id: 'rule.inquiry',
+        kind,
+        label: '询价条件',
+        description: '校验询价内容',
+        contextRef: entry.contextRef,
+        trigger: { event, subjectRef: entry.entityRef },
+        bindings: {},
+        expression: 'true',
+        resultType: 'bool',
+      });
+      const routes = buildDeliveryRoutes(document);
+      const write = routes.find(({ id }) => id === entry.id)!;
+      expect(write.responses.filter((r) => r.status === status)).toHaveLength(
+        1,
+      );
+      const { openapi } = generateDeliveryContract(document, routes);
+      expect(
+        openapi.paths[entry.path]?.post?.responses?.[status],
+      ).toBeDefined();
+    },
+  );
+
   it('gives every fulfillment pair a request route and one confirm route per confirmation', async () => {
     const routes = buildDeliveryRoutes(await model());
     const paymentRequest = routes.find(

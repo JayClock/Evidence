@@ -1,5 +1,8 @@
 import type { CapabilityRef } from '@evidence/fulfillment';
-import { escapeJsonPointerSegment } from '@evidence/schema';
+import {
+  escapeJsonPointerSegment,
+  RULE_REJECTION_CONTRACT,
+} from '@evidence/schema';
 
 export const PROBLEM_MEDIA_TYPE = 'application/problem+json';
 export const problemCodes = [
@@ -13,8 +16,7 @@ export const problemCodes = [
   'resource.missing',
   'input.invalid',
   'input.forbiddenField',
-  'guard.rejected',
-  'invariant.violated',
+  ...new Set(Object.values(RULE_REJECTION_CONTRACT).map(({ code }) => code)),
   'derivation.failed',
   'state.conflict',
   'idempotency.conflict',
@@ -44,8 +46,8 @@ export const problemCategories = {
   'resource.missing': 'not_found',
   'input.invalid': 'field_validation',
   'input.forbiddenField': 'field_validation',
-  'guard.rejected': 'business_rule',
-  'invariant.violated': 'business_rule',
+  [RULE_REJECTION_CONTRACT.precondition.code]: 'business_rule',
+  [RULE_REJECTION_CONTRACT.invariant.code]: 'business_rule',
   'derivation.failed': 'business_rule',
   'state.conflict': 'state_conflict',
   'idempotency.conflict': 'state_conflict',

@@ -21,11 +21,12 @@ export type {
   DeliveryBreachBranch,
   DeliveryField,
 } from '@evidence/fulfillment';
-import type {
-  DeliveryProjectionPolicy,
-  DomainModelDocument,
-  RuleAST,
-  StoryKind,
+import {
+  ruleRejectionContract,
+  type DeliveryProjectionPolicy,
+  type DomainModelDocument,
+  type RuleAST,
+  type StoryKind,
 } from '@evidence/schema';
 
 import { callbackRoles, callerRoles } from './addressing.js';
@@ -356,11 +357,12 @@ export const buildDeliveryRoutes = (
             : []),
           { status: 404, description: '资源不存在' },
           ...(!reading &&
-          !(
-            purpose === 'open' &&
-            shape === 'collection' &&
-            !capabilities.length
-          )
+          (purpose !== 'open' ||
+            shape !== 'collection' ||
+            capabilities.length ||
+            rules.some(
+              ({ kind }) => ruleRejectionContract(kind)?.status === 409,
+            ))
             ? [{ status: 409, description: '业务窗口已关闭或资源状态冲突' }]
             : []),
           ...(!reading

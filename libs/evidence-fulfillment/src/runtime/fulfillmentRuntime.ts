@@ -13,6 +13,7 @@ import {
   isDomainParticipant,
   isFulfillmentRequest,
   isTimestampText,
+  ruleRejectionContract,
   timeAttributeOf,
   type DomainModelDocument,
   type EvidenceEntityAST,
@@ -636,16 +637,9 @@ export function prepareFulfillmentRuntime(
           resolveRuleBindings(graph, rule, facts, asOf),
         );
         outcomes.push(outcome);
-        return outcome.value === true
-          ? undefined
-          : fail(
-              rule.kind === 'eligibility' ? 422 : 409,
-              rule.kind === 'invariant'
-                ? 'invariant.violated'
-                : 'guard.rejected',
-              outcome.error ?? rule.description,
-              rule.id,
-            );
+        if (outcome.value === true) return undefined;
+        const { status, code } = ruleRejectionContract(rule.kind)!;
+        return fail(status, code, outcome.error ?? rule.description, rule.id);
       };
       for (const rule of triggered.filter(
         (r) => r.trigger!.event === 'before_emit',

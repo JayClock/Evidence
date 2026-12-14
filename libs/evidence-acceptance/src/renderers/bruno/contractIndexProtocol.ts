@@ -2,6 +2,7 @@ import { EVIDENCE_CURIE, HAL_MEDIA_TYPE } from '@evidence/api/delivery';
 import { WORKSPACE_RELATIVE_PATHS } from '@evidence/model-io';
 import {
   authHeadersOf,
+  RULE_REJECTION_CONTRACT,
   type WorkspaceAcceptanceConfig,
   type DeliveryProjectionPolicy,
 } from '@evidence/schema';
@@ -27,6 +28,7 @@ export function protocolContract(
   acceptance: WorkspaceAcceptanceConfig,
   curieHrefTemplate = EVIDENCE_CURIE.href,
 ) {
+  const rejections = Object.values(RULE_REJECTION_CONTRACT);
   return {
     readOnlyPaths: [`${evidenceDir}/`],
     avoidLoadingFullFiles: [
@@ -78,10 +80,13 @@ export function protocolContract(
       {
         step: 6,
         check: 'rules_and_capabilities',
-        status: [409, 422, 502, 503],
+        status: [
+          ...new Set(rejections.map(({ status }) => status)),
+          502,
+          503,
+        ].sort((a, b) => a - b),
         codes: [
-          'guard.rejected',
-          'invariant.violated',
+          ...new Set(rejections.map(({ code }) => code)),
           'derivation.failed',
           'capability.rejected',
           'capability.contractViolation',
