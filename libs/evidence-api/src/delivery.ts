@@ -10,6 +10,8 @@ export { resolveEffectiveRoutes } from './projection/storyRouteActivation.js';
 export {
   problemBody,
   fieldProblem,
+  problemCategories,
+  problemCodes,
   PROBLEM_MEDIA_TYPE,
 } from './hypermedia/problem.js';
 export { buildDeliveryRoutes } from './projection/routes.js';

@@ -1,5 +1,10 @@
 import { validateTypedValue } from '@evidence/cel';
-import { compactCanonicalJson, isJsonValue } from '@evidence/schema';
+import {
+  compactCanonicalJson,
+  fixedProblem,
+  isJsonValue,
+  type ProblemResponse,
+} from '@evidence/schema';
 import type { DeliveryCapabilityRequirement } from '../delivery/capabilities.js';
 import type {
   CapabilityProvider,
@@ -37,20 +42,18 @@ export function invokeCapabilities(
   for (const contract of operations) {
     const { roleRef, roleKey, operation } = contract;
     const fail = (
-      status: Failure['status'],
-      code: Failure['code'],
+      problem: ProblemResponse<Failure['code']>,
       message: string,
       detail?: { errorCode: string; retryable?: boolean },
     ): Failure => ({
       ok: false,
-      status,
-      code,
+      ...problem,
       message,
       capabilityRef: { roleRef, operation, ...detail },
       ruleOutcomes: [],
     });
     const violation = (message: string) =>
-      fail(502, 'capability.contractViolation', message);
+      fail(fixedProblem('capability.contractViolation'), message);
     const inputs: Record<string, unknown> = {};
     for (const field of contract.inputs) {
       const name = field.name;
@@ -65,8 +68,7 @@ export function invokeCapabilities(
       if (value === undefined && !field.required) continue;
       if (value === undefined || validateTypedValue(value, field.valueType))
         return fail(
-          422,
-          'input.invalid',
+          fixedProblem('input.invalid'),
           `Invalid capability input '${roleKey}.${operation}.${name}'.`,
         );
       inputs[name] = structuredClone(value);
@@ -79,8 +81,7 @@ export function invokeCapabilities(
       const provider = providerFor(ports.capabilities, roleRef, roleKey);
       if (!provider)
         return fail(
-          503,
-          'capability.missingProvider',
+          fixedProblem('capability.missingProvider'),
           `Missing provider for '${roleKey}.${operation}'.`,
         );
       const idempotencyKey =
@@ -120,8 +121,7 @@ export function invokeCapabilities(
       if (!error)
         return violation(`Undeclared capability error '${result.errorCode}'.`);
       return fail(
-        error.httpStatus,
-        'capability.rejected',
+        { status: error.httpStatus, code: 'capability.rejected' },
         result.message ?? error.label,
         { errorCode: error.code, retryable: error.retryable },
       );

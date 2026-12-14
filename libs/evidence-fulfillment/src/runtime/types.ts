@@ -1,6 +1,8 @@
 import type { RuleExecutionOutcome } from '@evidence/model-core';
 import type {
   DomainStoryAST,
+  ProblemCode,
+  ProblemResponse,
   RuleAST,
   RuleRejectionContract,
 } from '@evidence/schema';
@@ -87,6 +89,27 @@ export interface DynamicAffordance {
   status: 'ready' | 'blocked';
   reason?: string;
 }
+type FulfillmentProblemCode = Extract<
+  ProblemCode,
+  | 'role.forbidden'
+  | 'input.forbiddenField'
+  | 'input.invalid'
+  | RuleRejectionContract['code']
+  | 'derivation.failed'
+  | 'capability.missingProvider'
+  | 'capability.rejected'
+  | 'capability.contractViolation'
+  | 'state.conflict'
+>;
+
+type DispatchFailure = ProblemResponse<FulfillmentProblemCode> & {
+  ok: false;
+  capabilityRef?: CapabilityRef;
+  message: string;
+  failedRuleRef?: string;
+  ruleOutcomes: RuleExecutionOutcome[];
+};
+
 export type DispatchResult =
   | {
       ok: true;
@@ -96,24 +119,7 @@ export type DispatchResult =
       ruleOutcomes: RuleExecutionOutcome[];
       transitionedRequests: RequestTransition[];
     }
-  | {
-      ok: false;
-      status: 403 | 409 | 422 | 502 | 503;
-      capabilityRef?: CapabilityRef;
-      code:
-        | 'role.forbidden'
-        | 'input.forbiddenField'
-        | 'input.invalid'
-        | RuleRejectionContract['code']
-        | 'derivation.failed'
-        | 'capability.missingProvider'
-        | 'capability.rejected'
-        | 'capability.contractViolation'
-        | 'state.conflict';
-      message: string;
-      failedRuleRef?: string;
-      ruleOutcomes: RuleExecutionOutcome[];
-    };
+  | DispatchFailure;
 export interface FulfillmentRuntime {
   /** Load a read-only domain fact and its already seeded parents. */
   seedDomainFact(seed: DomainFactSeed): DomainFactInstance;

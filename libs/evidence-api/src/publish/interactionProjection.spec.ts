@@ -2,8 +2,11 @@ import {
   createProcurementModel,
   createPaymentStory,
 } from '@evidence/model-core/testing';
-import { workspaceConfigSchema } from '@evidence/schema';
-import { problemCodes } from '../hypermedia/problem.js';
+import {
+  problemCategories,
+  problemCodes,
+  workspaceConfigSchema,
+} from '@evidence/schema';
 import { rootLinks } from '../hypermedia/discovery.js';
 import { buildDelivery } from '../projection/projector.js';
 import { allowedCallerRoleRefs } from '../projection/addressing.js';
@@ -49,8 +52,12 @@ it('publishes only story operations, with distinct root relations, public reads 
     (file) => file.path === 'interaction-map.json',
   )!;
   expect(JSON.parse(published.content)).toEqual(map);
-  expect(map.problems.map((problem) => problem.code)).toEqual(problemCodes);
-  expect(new Set(map.problems.map((problem) => problem.category)).size).toBe(7);
+  expect(map.problems).toEqual(
+    problemCodes.map((code) => ({
+      code,
+      category: problemCategories[code],
+    })),
+  );
   expect(map.roles.find((r) => r.roleRef === 'anonymous')?.operations).toEqual(
     expect.arrayContaining([expect.objectContaining({ method: 'GET' })]),
   );

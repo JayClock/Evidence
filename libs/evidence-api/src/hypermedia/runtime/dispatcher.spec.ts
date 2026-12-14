@@ -2,6 +2,8 @@ import { expect, it } from 'vitest';
 import { workspaceConfigSchema } from '@evidence/schema';
 import { createFulfillmentRuntime } from '@evidence/fulfillment';
 import {
+  catalogIds,
+  createCatalogModel,
   createCapabilityModel,
   createProcurementModel,
   createPaymentStory,
@@ -18,6 +20,57 @@ import { generateDeliveryContract } from '../../openapi/contractBuilder.js';
 import { fixtureProjection } from '../../testing/contract.js';
 import { weaveHypermedia } from '../weaver.js';
 import { createHttpDispatcher } from './dispatcher.js';
+
+it.each([
+  [403, 'role.forbidden'],
+  [404, 'resource.missing'],
+] as const)(
+  'publishes the configured ownership rejection %i %s',
+  (status, code) => {
+    const document = createCatalogModel();
+    const routes = buildDeliveryRoutes(document);
+    const { handle } = createHttpDispatcher({
+      document,
+      routes,
+      hypermedia: weaveHypermedia(document, routes),
+      runtime: createFulfillmentRuntime(document, {
+        clock: () => '2026-02-01T00:00:00Z',
+        idGenerator: () => 'id',
+      }),
+      ownershipRejectionStatus: status,
+    });
+    const create = routes.find(
+      ({ entityRef, purpose }) =>
+        entityRef === catalogIds.publisher && purpose === 'create',
+    )!;
+    const root = handle({
+      method: 'POST',
+      path: create.path,
+      headers: {
+        'x-evidence-role': catalogIds.ops,
+        'x-evidence-actor': 'owner',
+      },
+      body: { status: 'draft' },
+    });
+    expect(root.status).toBe(201);
+    expect(
+      handle({
+        method: 'PATCH',
+        path: root.headers.Location!,
+        headers: {
+          'x-evidence-role': catalogIds.admin,
+          'x-evidence-actor': 'foreign',
+          'if-match': root.headers.etag,
+        },
+        body: { status: 'draft' },
+      }),
+    ).toMatchObject({
+      status,
+      headers: { 'content-type': 'application/problem+json' },
+      body: { status, code },
+    });
+  },
+);
 
 it('discovers authorized entries, paged empty collections and supported methods', () => {
   const document = createProcurementModel();

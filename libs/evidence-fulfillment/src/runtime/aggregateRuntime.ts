@@ -7,10 +7,14 @@ import {
 import {
   compactCanonicalJson,
   digestBytes,
+  fixedProblem,
   HTTP_VALUE_SCHEMAS,
+  ownershipRejectionContract,
   ruleRejectionContract,
   type DomainModelDocument,
   type DomainOperation,
+  type OwnershipRejectionStatus,
+  type ProblemResponse,
   type RuleAST,
 } from '@evidence/schema';
 import { childShape } from '../delivery/routeAddressing.js';
@@ -48,13 +52,11 @@ export type AggregateResult =
       etag: string;
       version: number;
     }
-  | {
+  | (ProblemResponse & {
       ok: false;
-      status: 403 | 404 | 409 | 412 | 422;
-      code: string;
       failedRuleRef?: string;
       field?: string;
-    };
+    });
 
 export function createAggregateRuntime(
   model: DomainModelDocument,
@@ -64,10 +66,20 @@ export function createAggregateRuntime(
 }
 
 /** Share the model indexes between sessions with independent roots and IDs. */
-export function prepareAggregateRuntime(model: DomainModelDocument) {
+export function prepareAggregateRuntime(
+  model: DomainModelDocument,
+  {
+    ownershipRejectionStatus = fixedProblem('role.forbidden').status,
+  }: {
+    ownershipRejectionStatus?: OwnershipRejectionStatus;
+  } = {},
+) {
   const index = indexAggregateModel(model);
+  const ownershipRejection = ownershipRejectionContract(
+    ownershipRejectionStatus,
+  );
   return (generateId = (key: string, n: number) => `${key}-${n}`) =>
-    bindAggregateRuntime(index, generateId);
+    bindAggregateRuntime(index, generateId, ownershipRejection);
 }
 
 function indexAggregateModel(model: DomainModelDocument) {
@@ -137,22 +149,19 @@ function bindAggregateRuntime(
     singleton,
   }: ReturnType<typeof indexAggregateModel>,
   generateId: (key: string, n: number) => string,
+  ownershipRejection: ReturnType<typeof ownershipRejectionContract>,
 ) {
   const store = new Map<string, Aggregate>();
   let serial = 0;
   const keyOf = (ref: string, id: string) => JSON.stringify([ref, id]);
   const fail = (
-    status: 403 | 404 | 409 | 412 | 422,
-    code: string,
+    problem: ProblemResponse,
     failedRuleRef?: string,
     field?: string,
-  ): AggregateResult => ({ ok: false, status, code, failedRuleRef, field });
-  const rejectRule = (rule: RuleAST) => {
-    const { status, code } = ruleRejectionContract(rule.kind)!;
-    return fail(status, code, rule.id);
-  };
-  const missing = () => fail(404, 'resource.missing');
-  const forbidden = () => fail(403, 'role.forbidden');
+  ): AggregateResult => ({ ok: false, ...problem, failedRuleRef, field });
+  const rejectRule = (rule: RuleAST) =>
+    fail(ruleRejectionContract(rule.kind)!, rule.id);
+  const missing = () => fail(fixedProblem('resource.missing'));
   const tag = (root: Instance, version: number) =>
     `"${digestBytes(compactCanonicalJson({ version, root }))}"`;
   function snapshot(root: Instance) {
@@ -195,7 +204,7 @@ function bindAggregateRuntime(
         (!node.globalRoleRefs.includes(actingRoleRef) &&
           !node.ownerRoleRefs.includes(actingRoleRef)))
     )
-      return forbidden();
+      return fail(fixedProblem('role.forbidden'));
     const current = address.length
       ? store.get(keyOf(node.rootRef, address[0]!))
       : undefined;
@@ -206,7 +215,7 @@ function bindAggregateRuntime(
       node.ownerRoleRefs.includes(actingRoleRef) &&
       current.owner !== actor
     )
-      return forbidden();
+      return fail(ownershipRejection);
     const positions: number[] = [];
     const stored = findInstance(current?.root, node.path, address, positions);
     if (address.length && !stored) return missing();
@@ -220,7 +229,7 @@ function bindAggregateRuntime(
         etag: current.etag,
       };
     if (current && ifMatch !== current.etag)
-      return fail(412, 'request.preconditionFailed');
+      return fail(fixedProblem('request.preconditionFailed'));
     const id = create ? generateId(node.entity.key, serial + 1) : stored!.id;
     if (
       create &&
@@ -232,7 +241,7 @@ function bindAggregateRuntime(
           )
         : store.has(keyOf(entityRef, id)))
     )
-      return fail(409, 'state.conflict');
+      return fail(fixedProblem('state.conflict'));
     const previous = create ? null : stored!.values;
     const input = structuredClone(command.values ?? {});
     const fields = new Map(
@@ -252,12 +261,12 @@ function bindAggregateRuntime(
         !spec ||
         spec.field.reason !== 'caller'
       )
-        return fail(422, 'input.forbiddenField', undefined, name);
+        return fail(fixedProblem('input.forbiddenField'), undefined, name);
       if (
         !HTTP_VALUE_SCHEMAS[spec.attr.valueType ?? 'string'].safeParse(value)
           .success
       )
-        return fail(422, 'input.invalid', undefined, name);
+        return fail(fixedProblem('input.invalid'), undefined, name);
     }
     const values: Values = { ...previous, ...input, id };
     if (operation !== 'delete')
@@ -266,7 +275,7 @@ function bindAggregateRuntime(
         if (operation === 'replace' && !Object.hasOwn(input, name))
           delete values[name];
         if (field.required && !Object.hasOwn(values, name))
-          return fail(422, 'input.invalid', undefined, name);
+          return fail(fixedProblem('input.invalid'), undefined, name);
       }
     const next = operation === 'delete' ? null : values;
     const applies = (

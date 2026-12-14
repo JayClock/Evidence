@@ -78,6 +78,42 @@ it('commits a new version only after validating the whole aggregate and rejects 
   });
 });
 
+it.each([
+  [403, 'role.forbidden'],
+  [404, 'resource.missing'],
+] as const)('returns %i %s for a foreign writer', (status, code) => {
+  const { publisher, ops, admin } = catalogIds;
+  const { execute, preview } = prepareAggregateRuntime(createCatalogModel(), {
+    ownershipRejectionStatus: status,
+  })();
+  const root = success(
+    execute({
+      operation: 'create',
+      address: [],
+      entityRef: publisher,
+      actingRoleRef: ops,
+      actor: 'owner',
+      values: { status: 'draft' },
+    }),
+  );
+  const update = {
+    operation: 'update',
+    address: [root.id],
+    entityRef: publisher,
+    actingRoleRef: admin,
+    actor: 'foreign',
+    ifMatch: root.etag,
+    values: { status: 'published' },
+  } as const;
+  expect(preview(update)).toMatchObject({ ok: false, status, code });
+  expect(execute(update)).toMatchObject({ ok: false, status, code });
+  expect(execute({ ...update, actingRoleRef: 'unknown' })).toMatchObject({
+    ok: false,
+    status: 403,
+    code: 'role.forbidden',
+  });
+});
+
 it.each([1, 3, 5])(
   'keeps nested writes and reads isolated across %i sibling branches',
   (branches) => {

@@ -26,7 +26,11 @@ import {
   type FactInstance,
   type RuntimePorts,
 } from '@evidence/fulfillment';
-import { equalJsonData } from '@evidence/schema';
+import {
+  equalJsonData,
+  fixedProblem,
+  type FixedProblemCode,
+} from '@evidence/schema';
 import {
   domainSeedResourceId,
   type SuiteFlow,
@@ -149,6 +153,7 @@ export function prepareStubContract(source: StubContract | undefined) {
           document: source.model,
           routes,
           hypermedia,
+          ownershipRejectionStatus: source.ownershipRejectionStatus,
         });
         dispatchers.set(context, factory);
       }
@@ -226,15 +231,17 @@ export async function startContractStubs(
   const parents = (step: SuiteStep) =>
     step.dependencies.flatMap((ref) => ids.get(ref) ?? []);
   const app = new Hono();
-  const problem = (http: HttpContext, status: number, code: string) =>
-    new Response(
+  const problem = (http: HttpContext, code: FixedProblemCode) => {
+    const { status } = fixedProblem(code);
+    return new Response(
       JSON.stringify(
         problemBody(status, code, http.req.path.replace(/^\/[^/]+\//, '/')),
       ),
       { status, headers: { 'content-type': PROBLEM_MEDIA_TYPE } },
     );
-  app.notFound((http) => problem(http, 404, 'route.missing'));
-  app.onError((_error, http) => problem(http, 500, 'internal.error'));
+  };
+  app.notFound((http) => problem(http, 'route.missing'));
+  app.onError((_error, http) => problem(http, 'internal.error'));
   let server: ServerType | undefined;
   if (contract && runtime) {
     const { source, contexts, routesByOperation } = contract;
@@ -330,7 +337,7 @@ export async function startContractStubs(
         (hasBody && !json()) ||
         errors.some(({ keyword }) => keyword === 'parse')
       )
-        return problem(http, 400, 'request.malformed');
+        return problem(http, 'request.malformed');
       // Bounds projected from CEL describe successful writes. Let the dispatcher
       // check primitive types and run the rule so the rejection identifies it.
       const inputErrors = errors.filter(({ keyword, instancePath, params }) => {
@@ -356,7 +363,7 @@ export async function startContractStubs(
         : undefined;
       const role = req.header('x-evidence-role') ?? '';
       if (route.requiresAuth && !role)
-        return problem(http, 401, 'auth.unauthenticated');
+        return problem(http, 'auth.unauthenticated');
       const inputs = hasBody ? body : {};
       const step = stepFor(
         operationKey(contextId, req.method, route.path),
@@ -367,7 +374,7 @@ export async function startContractStubs(
       const expectedId = step?.assertions['$["id"]'];
       const asOf =
         req.header('x-evidence-asof') ?? step?.asOf ?? runtime.clock();
-      if (typeof asOf !== 'string') return problem(http, 422, 'input.invalid');
+      if (typeof asOf !== 'string') return problem(http, 'input.invalid');
       const response = fixtures.run(
         bindEvidenceIds(step?.capabilityResults ?? {}, evidenceIds),
         () =>

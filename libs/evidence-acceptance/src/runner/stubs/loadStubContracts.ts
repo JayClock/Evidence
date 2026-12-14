@@ -17,6 +17,7 @@ import { assertLocalReferences } from '../localOpenApi.js';
 import {
   compactCanonicalJson,
   type DomainModelDocument,
+  type OwnershipRejectionStatus,
 } from '@evidence/schema';
 import {
   readWorkspaceConfig,
@@ -29,6 +30,7 @@ export interface StubContract
   model: DomainModelDocument;
   document: DeliveryContract;
   contextIds: readonly string[];
+  ownershipRejectionStatus?: OwnershipRejectionStatus;
   /** Pre-existing read-only records supplied by a reference service fixture. */
   readFixtures?: Readonly<
     Record<string, readonly (Record<string, unknown> & { id: string })[]>
@@ -101,6 +103,7 @@ export async function loadStubContracts(
       hypermedia,
       affordances,
       contextIds,
+      ownershipRejectionStatus: acceptance.ownership.rejectionStatus,
     };
   } catch (cause) {
     throw new Error(

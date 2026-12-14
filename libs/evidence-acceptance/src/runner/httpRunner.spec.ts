@@ -8,7 +8,11 @@ import path from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
 import { HAL_MEDIA_TYPE } from '@evidence/api';
 import { problemBody, PROBLEM_MEDIA_TYPE } from '@evidence/api/delivery';
-import { DEFAULT_WORKSPACE_CONFIG } from '@evidence/schema';
+import {
+  DEFAULT_WORKSPACE_CONFIG,
+  fixedProblem,
+  ownershipRejectionContract,
+} from '@evidence/schema';
 import {
   addExternalPayment,
   createAcceptanceModel,
@@ -289,13 +293,10 @@ it.each([403, 404] as const)(
             })
             .end(JSON.stringify({ _links: hal }));
         else {
-          const status = auth === 'Bearer user-b' ? rejectionStatus : 401;
-          const code =
-            status === 401
-              ? 'auth.unauthenticated'
-              : status === 403
-                ? 'role.forbidden'
-                : 'resource.missing';
+          const { status, code } =
+            auth === 'Bearer user-b'
+              ? ownershipRejectionContract(rejectionStatus)
+              : fixedProblem('auth.unauthenticated');
           res
             .writeHead(status, { 'content-type': PROBLEM_MEDIA_TYPE })
             .end(JSON.stringify(problemBody(status, code, route.path)));

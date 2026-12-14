@@ -18,7 +18,7 @@ import { componentName } from '../shared/primitives.js';
 import { assertOpenApiContract } from './validateContract.js';
 import { createAcceptanceModel } from '../testing/acceptance.js';
 import { EVIDENCE_CURIE, HAL_MEDIA_TYPE } from '../hypermedia/format.js';
-import { problemCodes } from '../hypermedia/problem.js';
+import { problemCodes } from '@evidence/schema';
 import { rejectionBodyOf } from './rejectionExample.js';
 
 const addSample = (
@@ -99,7 +99,11 @@ describe('OpenAPI consumer contract', () => {
   // Regression for 6ad22cc25. Authored assertions can only publish valid problem bodies.
   it('publishes valid rejection examples across problem codes and HTTP statuses', () => {
     const { openapi } = fixtureContract(createAcceptanceModel());
-    const schema = compileSchema(openapi.components.schemas.ProblemDetails!);
+    const problem = openapi.components.schemas.ProblemDetails!;
+    expect(problem).toMatchObject({
+      properties: { code: { enum: problemCodes } },
+    });
+    const schema = compileSchema(problem);
     for (const status of [400, 403, 409, 422, 503]) {
       for (const code of problemCodes) {
         const assertions = {

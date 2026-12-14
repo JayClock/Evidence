@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { parseResponsePath } from '@evidence/fulfillment';
 import {
   deliveryAuthSchema,
+  DYNAMIC_PROBLEM_CONTRACTS,
   StoryKindSchema,
   workspaceConfigSchema,
   WORKSPACE_ACCEPTANCE_LIMITS,
@@ -93,7 +94,9 @@ const stepSchema = z.strictObject({
       .strictObject({
         name: z.string().regex(/^[!#$%&'*+.^_`|~0-9A-Za-z-]+$/),
         required: z.boolean(),
-        payloadMismatchStatus: z.literal([409, 422]),
+        payloadMismatchStatus: z.literal(
+          DYNAMIC_PROBLEM_CONTRACTS['idempotency.conflict'].allowedStatuses,
+        ),
       })
       .optional(),
   }),

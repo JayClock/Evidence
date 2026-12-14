@@ -6,6 +6,8 @@ import type {
 } from '@evidence/api/delivery';
 import {
   DomainModelValidationError,
+  isProblemCode,
+  isProblemHttpStatus,
   type DomainModelDocument,
 } from '@evidence/schema';
 import { projectAcceptanceTests } from './projectSuite.js';
@@ -196,7 +198,7 @@ export function acceptanceReviewOf(
           })),
         requestBody: inputs,
         responseBody:
-          typeof code === 'string'
+          isProblemCode(code) && isProblemHttpStatus(status)
             ? problemBody(
                 status,
                 code,

@@ -1,5 +1,6 @@
 import {
   DEFAULT_WORKSPACE_CONFIG,
+  fixedProblem,
   type DeliveryProjectionPolicy,
 } from '@evidence/schema';
 import { withReadCacheContracts } from './cacheContract.js';
@@ -46,13 +47,25 @@ export function applyRoutePolicies(
         : undefined;
     const responses = [
       ...route.responses,
-      { status: 405, description: '该资源不支持此方法' },
-      { status: 406, description: '不支持请求的响应媒体类型' },
+      {
+        status: fixedProblem('route.methodNotAllowed').status,
+        description: '该资源不支持此方法',
+      },
+      {
+        status: fixedProblem('request.notAcceptable').status,
+        description: '不支持请求的响应媒体类型',
+      },
     ];
     if (pagination && pagination.style !== 'none')
-      responses.push({ status: 400, description: '分页参数无效' });
+      responses.push({
+        status: fixedProblem('request.malformed').status,
+        description: '分页参数无效',
+      });
     if (requiresAuth)
-      responses.push({ status: 401, description: '缺少有效的认证凭据' });
+      responses.push({
+        status: fixedProblem('auth.unauthenticated').status,
+        description: '缺少有效的认证凭据',
+      });
     if (idempotencyHeader) {
       const status = idempotencyHeader.payloadMismatchStatus;
       const mismatch = '同一幂等键不能用于不同的请求体';

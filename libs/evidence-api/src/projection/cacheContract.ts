@@ -1,5 +1,6 @@
 import {
   authHeadersOf,
+  fixedProblem,
   type DeliveryProjectionPolicy,
   type DomainModelDocument,
 } from '@evidence/schema';
@@ -38,7 +39,12 @@ export function withReadCacheContracts(
         responses: [
           ...route.responses,
           ...(route.domainWrite.requiresIfMatch
-            ? [{ status: 412, description: '缺少或已过期的聚合版本' }]
+            ? [
+                {
+                  status: fixedProblem('request.preconditionFailed').status,
+                  description: '缺少或已过期的聚合版本',
+                },
+              ]
             : []),
         ],
       };
@@ -75,7 +81,10 @@ export function withReadCacheContracts(
         ? [
             ...route.responses,
             { status: 304, description: '表示未修改；不返回响应体' },
-            { status: 412, description: 'If-Match 前置条件不满足' },
+            {
+              status: fixedProblem('request.preconditionFailed').status,
+              description: 'If-Match 前置条件不满足',
+            },
           ]
         : route.responses,
     };

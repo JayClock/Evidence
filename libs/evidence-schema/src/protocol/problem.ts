@@ -1,5 +1,5 @@
 import { RULE_REJECTION_CONTRACT } from '../model/ruleRejection.js';
-import { vocabularyIds } from '../primitives/vocabulary.js';
+import { isVocabularyId, vocabularyIds } from '../primitives/vocabulary.js';
 
 export const PROBLEM_MEDIA_TYPE = 'application/problem+json';
 
@@ -110,17 +110,29 @@ export type ProblemStatus<C extends ProblemCode> = C extends FixedProblemCode
     ? (typeof DYNAMIC_PROBLEM_CONTRACTS)[C]['allowedStatuses'][number]
     : never;
 
+export type ProblemResponse<C extends ProblemCode = ProblemCode> = {
+  [K in C]: { readonly code: K; readonly status: ProblemStatus<K> };
+}[C];
+
 export type OwnershipRejectionStatus = ProblemStatus<
   'role.forbidden' | 'resource.missing'
 >;
 
+export function isProblemCode(value: unknown): value is ProblemCode {
+  return isVocabularyId(PROBLEM_CONTRACTS, value);
+}
+
+export function isProblemHttpStatus(value: number): value is ProblemHttpStatus {
+  return Object.hasOwn(HTTP_PROBLEM_TITLES, value);
+}
+
 export function fixedProblem<C extends FixedProblemCode>(
   code: C,
-): {
-  readonly code: C;
-  readonly status: (typeof FIXED_PROBLEM_CONTRACTS)[C]['status'];
-} {
-  return { code, status: FIXED_PROBLEM_CONTRACTS[code].status };
+): ProblemResponse<C> {
+  return {
+    code,
+    status: FIXED_PROBLEM_CONTRACTS[code].status,
+  } as ProblemResponse<C>;
 }
 
 export function ownershipRejectionContract(

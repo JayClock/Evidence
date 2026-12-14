@@ -13,10 +13,13 @@ import {
   isDomainParticipant,
   isFulfillmentRequest,
   isTimestampText,
+  fixedProblem,
   ruleRejectionContract,
   timeAttributeOf,
   type DomainModelDocument,
   type EvidenceEntityAST,
+  type FixedProblemCode,
+  type ProblemResponse,
   type RuleAST,
 } from '@evidence/schema';
 import { capabilityRequirements } from '../delivery/capabilities.js';
@@ -357,23 +360,26 @@ export function prepareFulfillmentRuntime(
       const { entityRef, actingRoleRef, callerInputs, parentInstanceIds } =
         command;
       const outcomes: RuleExecutionOutcome[] = [];
+      type FailureCode = Extract<DispatchResult, { ok: false }>['code'];
       const fail = (
-        status: 403 | 409 | 422,
-        code: Extract<DispatchResult, { ok: false }>['code'],
+        problem: ProblemResponse<FailureCode>,
         message: string,
         failedRuleRef?: string,
       ): DispatchResult => ({
         ok: false,
-        status,
-        code,
+        ...problem,
         message,
         failedRuleRef,
         ruleOutcomes: outcomes,
       });
+      const failFixed = (
+        code: Extract<FailureCode, FixedProblemCode>,
+        message: string,
+        failedRuleRef?: string,
+      ) => fail(fixedProblem(code), message, failedRuleRef);
       const entity = graph.getEntity(entityRef);
       if (entity?.category !== 'evidence')
-        return fail(
-          422,
+        return failFixed(
           'input.invalid',
           `Unknown writable entity '${entityRef}'.`,
         );
@@ -383,8 +389,7 @@ export function prepareFulfillmentRuntime(
         routeId !== undefined &&
         routesById.get(routeId)?.entityRef !== entityRef
       )
-        return fail(
-          422,
+        return failFixed(
           'input.invalid',
           'Operation does not emit this entity.',
         );
@@ -397,8 +402,7 @@ export function prepareFulfillmentRuntime(
           .map((ref) => `route.sign-from-${ref}.${entityRef}`)
           .filter((id) => channelSignings.has(id));
         if (entrances.length > 1)
-          return fail(
-            422,
+          return failFixed(
             'input.invalid',
             'Ambiguous channel signing entrance.',
           );
@@ -410,8 +414,7 @@ export function prepareFulfillmentRuntime(
             !channelBasisRef || parentTypes.has(channelBasisRef),
         );
         if (entrances.length !== 1 && entityRoutes.length)
-          return fail(
-            422,
+          return failFixed(
             'input.invalid',
             'Missing or ambiguous negotiation predecessor.',
           );
@@ -419,7 +422,7 @@ export function prepareFulfillmentRuntime(
       }
       const route = routeId === undefined ? undefined : routesById.get(routeId);
       if (!allowed(entity, actingRoleRef, routeId))
-        return fail(403, 'role.forbidden', `Role cannot emit ${entity.label}.`);
+        return failFixed('role.forbidden', `Role cannot emit ${entity.label}.`);
       const basis =
         route?.channelBasisRef === undefined
           ? []
@@ -427,27 +430,25 @@ export function prepareFulfillmentRuntime(
               (id) => instances.get(id)?.entityRef === route.channelBasisRef,
             );
       if (route?.channelBasisRef && new Set(basis).size !== 1)
-        return fail(
-          422,
+        return failFixed(
           'input.invalid',
           'Expected one selected negotiation predecessor.',
         );
       if (!isTimestampText(asOf))
-        return fail(422, 'input.invalid', 'Invalid business clock.');
+        return failFixed('input.invalid', 'Invalid business clock.');
       const attributes = fields(entityRef, route);
       for (const key of Object.keys(callerInputs))
         if (
           key === 'id' ||
           attributes.find((f) => f.name === key)?.reason !== 'caller'
         )
-          return fail(
-            422,
+          return failFixed(
             'input.forbiddenField',
             `Field '${key}' is not a caller field.`,
           );
       const missing = parentInstanceIds.find((id) => !instances.has(id));
       if (missing)
-        return fail(422, 'input.invalid', `缺少前置用例 ${missing}。`);
+        return failFixed('input.invalid', `缺少前置用例 ${missing}。`);
       const subjectIds: string[] = [];
       for (const { name, targetRef, cardinality } of route?.subjectInputs ??
         []) {
@@ -465,8 +466,7 @@ export function prepareFulfillmentRuntime(
               instances.get(id)?.entityRef !== targetRef,
           )
         )
-          return fail(
-            422,
+          return failFixed(
             'input.invalid',
             `Invalid participant references in '${name}'.`,
           );
@@ -478,7 +478,7 @@ export function prepareFulfillmentRuntime(
         command.injectedInstanceId ??
         ports.idGenerator(entity.key, emittedCount + 1);
       if (!id || id === '.' || id === '..' || instances.has(id))
-        return fail(409, 'state.conflict', `Unavailable instance ID '${id}'.`);
+        return failFixed('state.conflict', `Unavailable instance ID '${id}'.`);
       const values: Record<string, unknown> = {};
       for (const field of attributes) {
         if (field.reason === 'derived') {
@@ -486,8 +486,7 @@ export function prepareFulfillmentRuntime(
             !field.ruleRef ||
             graph.getRule(field.ruleRef)?.target?.attribute !== field.name
           )
-            return fail(
-              422,
+            return failFixed(
               'derivation.failed',
               `Missing derivation '${field.ruleRef}'.`,
               field.ruleRef,
@@ -509,8 +508,7 @@ export function prepareFulfillmentRuntime(
                   : undefined;
         if (value === undefined) {
           if (field.required)
-            return fail(
-              422,
+            return failFixed(
               'input.invalid',
               `尚未输入【${entity.label}.${field.label}】。`,
             );
@@ -518,7 +516,7 @@ export function prepareFulfillmentRuntime(
         }
         const problem = validateTypedValue(value, field.valueType);
         if (problem)
-          return fail(422, 'input.invalid', `【${field.label}】：${problem}`);
+          return failFixed('input.invalid', `【${field.label}】：${problem}`);
         values[field.name] = structuredClone(value);
       }
       if (
@@ -528,8 +526,7 @@ export function prepareFulfillmentRuntime(
             Date.parse(parent.emittedAt) > Date.parse(asOf),
         )
       )
-        return fail(
-          422,
+        return failFixed(
           'input.invalid',
           'Dependency clock is after the command.',
         );
@@ -549,7 +546,7 @@ export function prepareFulfillmentRuntime(
           ) &&
         !ancestors.some((f) => f.entityRef === contract.id)
       )
-        return fail(422, 'input.invalid', 'Missing upstream contract.');
+        return failFixed('input.invalid', 'Missing upstream contract.');
       if (
         contract &&
         entityRoutes.some((r) => r.uniquenessScope !== undefined) &&
@@ -557,8 +554,7 @@ export function prepareFulfillmentRuntime(
           alreadyEmitted(entityRef, owner),
         )
       )
-        return fail(
-          409,
+        return failFixed(
           'state.conflict',
           'Request already exists for this contract.',
         );
@@ -575,18 +571,18 @@ export function prepareFulfillmentRuntime(
           nativeOwners.some((p) => p.request.id === f.entityRef),
         )
       )
-        return fail(422, 'input.invalid', 'Missing upstream request.');
+        return failFixed('input.invalid', 'Missing upstream request.');
       if (
         receiptsByEntity.get(entityRef)?.[0]?.topologyKind ===
           'exclusive_singleton' &&
         owners.some((owner) => alreadyEmitted(entityRef, owner))
       )
-        return fail(409, 'state.conflict', 'Confirmation already exists.');
+        return failFixed('state.conflict', 'Confirmation already exists.');
       if (owners.some((f) => f.requestState !== 'open'))
-        return fail(409, 'state.conflict', 'Request is already closed.');
+        return failFixed('state.conflict', 'Request is already closed.');
       const host = graph.channelEntryHost(entityRef);
       if (host && !ancestors.some((f) => f.entityRef === host))
-        return fail(422, 'input.invalid', 'Missing domain participant.');
+        return failFixed('input.invalid', 'Missing domain participant.');
       const branches = entityRoutes.filter((r) => r.breachBranch);
       if (
         branches.length &&
@@ -598,8 +594,7 @@ export function prepareFulfillmentRuntime(
           ),
         )
       )
-        return fail(
-          409,
+        return failFixed(
           'state.conflict',
           'This action requires a breached request.',
         );
@@ -614,7 +609,7 @@ export function prepareFulfillmentRuntime(
       if (capabilityFailure) return capabilityFailure;
       // A synchronous capability may have dispatched another command in this session.
       if (instances.has(id))
-        return fail(409, 'state.conflict', `Unavailable instance ID '${id}'.`);
+        return failFixed('state.conflict', `Unavailable instance ID '${id}'.`);
       const candidate: EvidenceFactInstance = {
         instanceId: id,
         entityRef,
@@ -638,8 +633,11 @@ export function prepareFulfillmentRuntime(
         );
         outcomes.push(outcome);
         if (outcome.value === true) return undefined;
-        const { status, code } = ruleRejectionContract(rule.kind)!;
-        return fail(status, code, outcome.error ?? rule.description, rule.id);
+        return fail(
+          ruleRejectionContract(rule.kind)!,
+          outcome.error ?? rule.description,
+          rule.id,
+        );
       };
       for (const rule of triggered.filter(
         (r) => r.trigger!.event === 'before_emit',
@@ -649,7 +647,7 @@ export function prepareFulfillmentRuntime(
       }
       const issue = deriveValues(graph, candidate, facts, values, outcomes);
       if (issue)
-        return fail(422, 'derivation.failed', issue.error!, issue.ruleRef);
+        return failFixed('derivation.failed', issue.error!, issue.ruleRef);
       for (const rule of triggered.filter(
         (r) => r.kind === 'invariant' && r.trigger!.event === 'on_emit',
       )) {

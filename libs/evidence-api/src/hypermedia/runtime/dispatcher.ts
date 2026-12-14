@@ -6,17 +6,20 @@ import {
   prepareAggregateRuntime,
   type FactInstance,
   type DispatchCommand,
-  type CapabilityRef,
   type FulfillmentRuntime,
   type RouteAddress,
 } from '@evidence/fulfillment';
 import {
   DEFAULT_WORKSPACE_CONFIG,
   escapeJsonPointerSegment,
+  fixedProblem,
   isTimestampText,
   digestBytes,
   prettyCanonicalJson,
   type DomainModelDocument,
+  type FixedProblemCode,
+  type OwnershipRejectionStatus,
+  type ProblemResponse,
 } from '@evidence/schema';
 import { allowedCallerRoleRefs } from '../../projection/addressing.js';
 import {
@@ -93,6 +96,7 @@ interface DispatcherDefinition {
   routes: readonly DeliveryRoute[];
   hypermedia: HypermediaGraph;
   policy?: HypermediaPolicy;
+  ownershipRejectionStatus?: OwnershipRejectionStatus;
 }
 
 export function createHttpDispatcher({
@@ -111,6 +115,7 @@ export function prepareHttpDispatcher({
   document,
   routes,
   hypermedia,
+  ownershipRejectionStatus,
   policy = routes[0]?.hypermedia ??
     DEFAULT_WORKSPACE_CONFIG.delivery.hypermedia,
 }: DispatcherDefinition) {
@@ -170,7 +175,9 @@ export function prepareHttpDispatcher({
   let createAggregates: ReturnType<typeof prepareAggregateRuntime> | undefined;
   return (
     runtime: FulfillmentRuntime,
-    aggregates = (createAggregates ??= prepareAggregateRuntime(document))(),
+    aggregates = (createAggregates ??= prepareAggregateRuntime(document, {
+      ownershipRejectionStatus,
+    }))(),
   ) =>
     bindHttpDispatcher({
       routes,
@@ -249,8 +256,8 @@ function bindHttpDispatcher({
       });
       if (
         !check.ok &&
-        (check.status === 403 ||
-          check.status === 404 ||
+        (check.code === 'role.forbidden' ||
+          check.code === 'resource.missing' ||
           check.code === 'state.conflict')
       )
         continue;
@@ -268,22 +275,17 @@ function bindHttpDispatcher({
     return validator;
   };
   const fail = (
-    status: number,
-    code: string,
-    message?: string,
-    failedRuleRef?: string,
-    capabilityRef?: CapabilityRef,
-    errors?: { pointer: string; code: string; detail: string }[],
+    { status, code }: ProblemResponse,
+    options?: Parameters<typeof problemBody>[3],
   ): DispatchHttpResponse => ({
     status,
     headers: { 'content-type': PROBLEM_MEDIA_TYPE },
-    body: problemBody(status, code, '', {
-      detail: message,
-      capabilityRef,
-      failedRuleRef,
-      errors,
-    }),
+    body: problemBody(status, code, '', options),
   });
+  const failFixed = (
+    code: FixedProblemCode,
+    options?: Parameters<typeof problemBody>[3],
+  ) => fail(fixedProblem(code), options);
   function dispatch(
     request: DispatchHttpRequest,
     requestHeaders: NonNullable<DispatchHttpRequest['headers']>,
@@ -292,7 +294,7 @@ function bindHttpDispatcher({
   ): DispatchHttpResponse {
     const role = requestHeaders['x-evidence-role'];
     if (!acceptsHal(requestHeaders.accept))
-      return fail(406, 'request.notAcceptable');
+      return failFixed('request.notAcceptable');
     if (root)
       return {
         status: 200,
@@ -302,7 +304,7 @@ function bindHttpDispatcher({
         },
         body: { _links: rootLinks(routes, policy, role) },
       };
-    if (!match) return fail(405, 'route.methodNotAllowed');
+    if (!match) return failFixed('route.methodNotAllowed');
     const [{ route, parameterNames }, parameters] = match;
     const domainAddress = (parentOnly: boolean) =>
       aggregates.resolveAddress(
@@ -317,7 +319,7 @@ function bindHttpDispatcher({
       );
     const allowed = allowedCallerRoleRefs(route);
     if (allowed.length && (!role || !allowed.includes(role)))
-      return fail(403, 'role.forbidden');
+      return failFixed('role.forbidden');
     if (
       route.domainWrite ||
       (domainContexts.has(route.contextRef) &&
@@ -338,9 +340,9 @@ function bindHttpDispatcher({
       try {
         address = domainAddress(operation === 'create');
       } catch {
-        return fail(422, 'input.invalid');
+        return failFixed('input.invalid');
       }
-      if (request.inputError) return fail(422, request.inputError);
+      if (request.inputError) return failFixed(request.inputError);
       if (
         route.domainWrite &&
         route.method !== 'DELETE' &&
@@ -349,7 +351,7 @@ function bindHttpDispatcher({
         const extra = Object.keys(request.body ?? {}).find(
           (key) => !route.fields.some((field) => field.name === key),
         );
-        return fail(422, extra ? 'input.forbiddenField' : 'input.invalid');
+        return failFixed(extra ? 'input.forbiddenField' : 'input.invalid');
       }
       const result = aggregates.execute({
         operation,
@@ -377,7 +379,7 @@ function bindHttpDispatcher({
             requestHeaders['if-match'] &&
             !['*', result.etag].includes(requestHeaders['if-match'])
           )
-            return fail(412, 'request.preconditionFailed');
+            return failFixed('request.preconditionFailed');
           if (fresh(requestHeaders, { etag: result.etag }))
             return { status: 304, headers, body: {} };
         }
@@ -400,13 +402,8 @@ function bindHttpDispatcher({
           },
         };
       }
-      if (route.domainWrite || result.status !== 404)
-        return fail(
-          result.status,
-          result.code,
-          undefined,
-          result.failedRuleRef,
-        );
+      if (route.domainWrite || result.code !== 'resource.missing')
+        return fail(result, { failedRuleRef: result.failedRuleRef });
       // A business-only run reads the immutable fixture store below.
     }
     if (route.method === 'POST') {
@@ -432,19 +429,12 @@ function bindHttpDispatcher({
         )
           ? 'input.forbiddenField'
           : (request.inputError ?? 'input.invalid');
-        return fail(
-          422,
-          code,
-          errors?.[0]?.detail,
-          undefined,
-          undefined,
-          errors,
-        );
+        return failFixed(code, { detail: errors?.[0]?.detail, errors });
       }
     }
     const asOf = request.asOf ?? runtime.clock();
     if (!isTimestampText(asOf))
-      return fail(422, 'input.invalid', 'Invalid business clock');
+      return failFixed('input.invalid', { detail: 'Invalid business clock' });
     if (!domainContexts.has(route.contextRef)) runtime.advanceClock(asOf);
     let live: ReturnType<typeof aggregates.list>;
     if (
@@ -455,7 +445,7 @@ function bindHttpDispatcher({
       try {
         live = aggregates.list(route.entityRef, domainAddress(true));
       } catch {
-        return fail(422, 'input.invalid');
+        return failFixed('input.invalid');
       }
     }
     const parents: FactInstance[] = [];
@@ -473,18 +463,18 @@ function bindHttpDispatcher({
     };
     for (const name of live ? [] : parameterNames) {
       const capture = parameters[name];
-      if (typeof capture !== 'string') return fail(422, 'input.invalid');
+      if (typeof capture !== 'string') return failFixed('input.invalid');
       let id: string;
       try {
         id = decodeURIComponent(capture);
       } catch {
-        return fail(422, 'input.invalid');
+        return failFixed('input.invalid');
       }
       const f = runtime.get(id);
       if (!f || f.entityRef !== route.parameterEntityRefs[name])
-        return fail(404, 'resource.missing');
+        return failFixed('resource.missing');
       if (parents.some((p) => !ancestorsOf(id).has(p.instanceId)))
-        return fail(404, 'resource.missing');
+        return failFixed('resource.missing');
       parents.push(f);
     }
     const within = (f: FactInstance) =>
@@ -514,7 +504,7 @@ function bindHttpDispatcher({
       const matches = instancesNear(parent.entityRef).filter(
         withinType(parent.entityRef),
       );
-      if (matches.length !== 1) return fail(404, 'resource.missing');
+      if (matches.length !== 1) return failFixed('resource.missing');
       parents.push(matches[0]!);
     }
     const headers: Record<string, string> = {
@@ -562,7 +552,7 @@ function bindHttpDispatcher({
               requestHeaders['if-match'] &&
               requestHeaders['if-match'].trim() !== '*'
             )
-              return fail(412, 'request.preconditionFailed');
+              return failFixed('request.preconditionFailed');
             if (fresh(requestHeaders, { etag: headers.etag })) {
               delete headers['content-type'];
               return { status: 304, headers, body: {} };
@@ -668,11 +658,11 @@ function bindHttpDispatcher({
           limit < 1 ||
           limit > pagination.maxPageSize
         )
-          return fail(400, 'request.malformed');
+          return failFixed('request.malformed');
         if (pagination.style === 'offset') {
           const offset = integer('offset', 0);
           if (!Number.isSafeInteger(offset))
-            return fail(400, 'request.malformed');
+            return failFixed('request.malformed');
           return embed(sorted.slice(offset, offset + limit), {
             total: items.length,
             limit,
@@ -691,7 +681,7 @@ function bindHttpDispatcher({
           cursor !== null &&
           (after < 0 || query.getAll('cursor').length !== 1)
         )
-          return fail(400, 'request.malformed');
+          return failFixed('request.malformed');
         const page = sorted.slice(after + 1, after + 1 + limit);
         const nextCursor =
           after + 1 + limit < sorted.length
@@ -699,7 +689,7 @@ function bindHttpDispatcher({
             : null;
         return embed(page, { nextCursor }, limit);
       }
-      if (matches.length !== 1) return fail(404, 'resource.missing');
+      if (matches.length !== 1) return failFixed('resource.missing');
       const fact = matches[0]!;
       return read(
         contractIndex ? indexEntry(fact) : representation(fact, route),
@@ -707,7 +697,7 @@ function bindHttpDispatcher({
     }
     const body = request.body === undefined ? {} : request.body;
     if (!body || typeof body !== 'object' || Array.isArray(body))
-      return fail(422, 'input.invalid');
+      return failFixed('input.invalid');
     const inputs = { ...body } as Record<string, unknown>;
     const ids = new Set([
       ...parents.map((f) => f.instanceId),
@@ -722,7 +712,7 @@ function bindHttpDispatcher({
       ![...ids].some((id) => runtime.get(id)?.entityRef === implicit)
     ) {
       const candidates = instancesNear(implicit).filter(withinType(implicit));
-      if (candidates.length !== 1) return fail(404, 'resource.missing');
+      if (candidates.length !== 1) return failFixed('resource.missing');
       ids.add(candidates[0]!.instanceId);
     }
     if (route.requestRefs) {
@@ -732,11 +722,11 @@ function bindHttpDispatcher({
         !shared.length ||
         new Set(shared).size !== shared.length
       )
-        return fail(422, 'input.invalid');
+        return failFixed('input.invalid');
       for (const id of shared) {
         const f = typeof id === 'string' && runtime.get(id);
         if (!f || !route.requestRefs.includes(f.entityRef) || !within(f))
-          return fail(422, 'input.invalid');
+          return failFixed('input.invalid');
         ids.add(f.instanceId);
       }
       if (
@@ -749,11 +739,12 @@ function bindHttpDispatcher({
     }
     const slot = route.uniquenessScope;
     if (slot && instancesNear(slot.entityRef).some(withinType(slot.entityRef)))
-      return fail(slot.conflictStatus, slot.conflictCode);
+      return failFixed(slot.conflictCode);
     const ancestry = new Map<string, FactInstance>();
     for (const id of ids) {
       const f = runtime.get(id);
-      if (!f) return fail(422, 'input.invalid', 'Missing causal parent.');
+      if (!f)
+        return failFixed('input.invalid', { detail: 'Missing causal parent.' });
       for (const ancestor of [...runtime.ancestors(id), f])
         ancestry.set(ancestor.instanceId, ancestor);
     }
@@ -767,11 +758,9 @@ function bindHttpDispatcher({
         route.parameterEntityRefs[name] === route.entityRef ? '_' : part,
     );
     if (!boundPath(parentPath, route, scope))
-      return fail(
-        422,
-        'input.invalid',
-        'Cannot resolve the canonical resource parents.',
-      );
+      return failFixed('input.invalid', {
+        detail: 'Cannot resolve the canonical resource parents.',
+      });
     const result = runtime.dispatch({
       entityRef: route.entityRef,
       routeId: route.id,
@@ -783,13 +772,11 @@ function bindHttpDispatcher({
       injectedInstanceId: request.injectedInstanceId,
     });
     if (!result.ok)
-      return fail(
-        result.status,
-        result.code,
-        result.message,
-        result.failedRuleRef,
-        result.capabilityRef,
-      );
+      return fail(result, {
+        detail: result.message,
+        failedRuleRef: result.failedRuleRef,
+        capabilityRef: result.capabilityRef,
+      });
     const { instance } = result;
     headers.Location = boundPath(route.itemPath, route, [instance, ...scope])!;
     return {
@@ -824,9 +811,9 @@ function bindHttpDispatcher({
     );
     const response: DispatchHttpResponse =
       methods.length === 1
-        ? fail(404, 'route.missing')
+        ? failFixed('route.missing')
         : !methods.includes(method)
-          ? fail(405, 'route.methodNotAllowed')
+          ? failFixed('route.methodNotAllowed')
           : method === 'OPTIONS'
             ? { status: 204, headers: {}, body: {} }
             : dispatch(request, headers, writes.get(method) ?? get, root);

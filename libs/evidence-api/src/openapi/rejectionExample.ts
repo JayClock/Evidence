@@ -1,4 +1,5 @@
 import { parseResponsePath } from '@evidence/fulfillment';
+import { isProblemCode, isProblemHttpStatus } from '@evidence/schema';
 import { problemBody } from '../hypermedia/problem.js';
 import { problemDetails } from './contractSchemas.js';
 
@@ -61,7 +62,8 @@ export function rejectionBodyOf(
     !body ||
     typeof body !== 'object' ||
     !('code' in body) ||
-    typeof body.code !== 'string'
+    !isProblemCode(body.code) ||
+    !isProblemHttpStatus(status)
   )
     return undefined;
   const parsed = problemDetails.safeParse({

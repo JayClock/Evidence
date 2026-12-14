@@ -22,9 +22,11 @@ export type {
   DeliveryField,
 } from '@evidence/fulfillment';
 import {
+  fixedProblem,
   ruleRejectionContract,
   type DeliveryProjectionPolicy,
   type DomainModelDocument,
+  type ProblemStatus,
   type RuleAST,
   type StoryKind,
 } from '@evidence/schema';
@@ -81,7 +83,7 @@ export interface DeliveryRoute extends Omit<RouteAddress, 'accepted'> {
   idempotencyHeader?: {
     name: string;
     required: boolean;
-    payloadMismatchStatus: 409 | 422;
+    payloadMismatchStatus: ProblemStatus<'idempotency.conflict'>;
   };
   pagination?: DeliveryProjectionPolicy['pagination'];
   hypermedia?: DeliveryProjectionPolicy['hypermedia'];
@@ -348,30 +350,61 @@ export const buildDeliveryRoutes = (
                   entityRef,
                 },
           ...(!reading
-            ? [{ status: 400, description: '请求语法或媒体类型无效' }]
+            ? [
+                {
+                  status: fixedProblem('request.malformed').status,
+                  description: '请求语法或媒体类型无效',
+                },
+              ]
             : []),
           ...(!reading ||
           allowedPartyRoleRefs.length ||
           allowedCallbackRoleRefs.length
-            ? [{ status: 403, description: '调用方业务角色无权执行此操作' }]
+            ? [
+                {
+                  status: fixedProblem('role.forbidden').status,
+                  description: '调用方业务角色无权执行此操作',
+                },
+              ]
             : []),
-          { status: 404, description: '资源不存在' },
+          {
+            status: fixedProblem('resource.missing').status,
+            description: '资源不存在',
+          },
           ...(!reading &&
           (purpose !== 'open' ||
             shape !== 'collection' ||
             capabilities.length ||
             rules.some(
-              ({ kind }) => ruleRejectionContract(kind)?.status === 409,
+              ({ kind }) =>
+                ruleRejectionContract(kind)?.status ===
+                fixedProblem('state.conflict').status,
             ))
-            ? [{ status: 409, description: '业务窗口已关闭或资源状态冲突' }]
+            ? [
+                {
+                  status: fixedProblem('state.conflict').status,
+                  description: '业务窗口已关闭或资源状态冲突',
+                },
+              ]
             : []),
           ...(!reading
-            ? [{ status: 422, description: '输入内容或业务角色不成立' }]
+            ? [
+                {
+                  status: fixedProblem('input.invalid').status,
+                  description: '输入内容或业务角色不成立',
+                },
+              ]
             : []),
           ...(capabilities.length
             ? [
-                { status: 502, description: '能力提供方返回不符合契约的结果' },
-                { status: 503, description: '能力服务暂时不可用' },
+                {
+                  status: fixedProblem('capability.contractViolation').status,
+                  description: '能力提供方返回不符合契约的结果',
+                },
+                {
+                  status: fixedProblem('capability.missingProvider').status,
+                  description: '能力服务暂时不可用',
+                },
               ]
             : []),
         ],

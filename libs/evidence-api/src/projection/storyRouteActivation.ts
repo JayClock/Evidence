@@ -1,4 +1,4 @@
-import type { DomainModelDocument } from '@evidence/schema';
+import { fixedProblem, type DomainModelDocument } from '@evidence/schema';
 import { errorDiagnostic } from '../diagnostics.js';
 import { bindReadStories } from './readStoryBinding.js';
 import { bindStoryFlowsToRoutes } from './storyBinding.js';
@@ -97,9 +97,17 @@ export function resolveEffectiveRoutes(
       ...(denied.has(route.id) && { requiresAuth: true }),
       ...(roles && {
         allowedPartyRoleRefs: [...roles].sort(),
-        responses: route.responses.some((r) => r.status === 403)
+        responses: route.responses.some(
+          (r) => r.status === fixedProblem('role.forbidden').status,
+        )
           ? route.responses
-          : [...route.responses, { status: 403, description: '无权查阅' }],
+          : [
+              ...route.responses,
+              {
+                status: fixedProblem('role.forbidden').status,
+                description: '无权查阅',
+              },
+            ],
       }),
     });
   }

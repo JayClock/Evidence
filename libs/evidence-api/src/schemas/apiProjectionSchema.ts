@@ -1,6 +1,8 @@
 import {
   deliveryHypermediaSchema,
   deliveryPaginationSchema,
+  DYNAMIC_PROBLEM_CONTRACTS,
+  fixedProblem,
 } from '@evidence/schema';
 import { z } from 'zod';
 
@@ -8,6 +10,7 @@ const text = z.string();
 const nonempty = text.min(1);
 const path = text.regex(/^\//);
 const method = z.enum(['GET', 'POST', 'PATCH', 'PUT', 'DELETE']);
+const singletonConflict = fixedProblem('state.conflict');
 const purpose = z.enum([
   'create',
   'update',
@@ -70,7 +73,9 @@ const capability = z.looseObject({
     z.looseObject({
       code: text,
       label: text,
-      httpStatus: z.literal([409, 422, 502, 503]),
+      httpStatus: z.literal(
+        DYNAMIC_PROBLEM_CONTRACTS['capability.rejected'].allowedStatuses,
+      ),
       retryable: z.boolean(),
     }),
   ),
@@ -108,8 +113,8 @@ const route = z.looseObject({
     .strictObject({
       parentEntityRefs: strings,
       entityRef: text,
-      conflictStatus: z.literal(409),
-      conflictCode: z.literal('state.conflict'),
+      conflictStatus: z.literal(singletonConflict.status),
+      conflictCode: z.literal(singletonConflict.code),
     })
     .optional(),
   lineageRefs: uniqueStrings.optional(),
@@ -126,7 +131,9 @@ const route = z.looseObject({
     .strictObject({
       name: nonempty,
       required: z.boolean(),
-      payloadMismatchStatus: z.literal([409, 422]),
+      payloadMismatchStatus: z.literal(
+        DYNAMIC_PROBLEM_CONTRACTS['idempotency.conflict'].allowedStatuses,
+      ),
     })
     .optional(),
   pagination: deliveryPaginationSchema.optional(),

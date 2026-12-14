@@ -1,8 +1,10 @@
 import {
+  fixedProblem,
   isChannelEvidence,
   type ChannelSubjectInput,
   type DomainModelDocument,
   type EvidenceEntityAST,
+  type ProblemStatus,
   type TerminalRemedyKind,
 } from '@evidence/schema';
 import { createDomainGraph, type DomainGraph } from '@evidence/model-core';
@@ -17,6 +19,7 @@ import {
 } from './segments.js';
 
 export type DeliveryRouteMethod = 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE';
+const singletonConflict = fixedProblem('state.conflict');
 
 /** The business operation a route carries. */
 export type DeliveryRoutePurpose =
@@ -47,7 +50,7 @@ export interface RouteUniquenessScope {
   /** Parent instance types, in creation-path parameter order. An empty list is a global slot. */
   parentEntityRefs: readonly string[];
   entityRef: string;
-  conflictStatus: 409;
+  conflictStatus: ProblemStatus<'state.conflict'>;
   conflictCode: 'state.conflict';
 }
 
@@ -355,8 +358,8 @@ export const buildRouteAddresses = (
               ([, name]) => parameterEntityRefs[name!]!,
             ),
             entityRef,
-            conflictStatus: 409,
-            conflictCode: 'state.conflict',
+            conflictStatus: singletonConflict.status,
+            conflictCode: singletonConflict.code,
           }
         : undefined;
     routes.push({
