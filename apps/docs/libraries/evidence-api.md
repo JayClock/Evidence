@@ -37,15 +37,14 @@ covers:
 
 ```ts
 import { assertOpenApiContract, buildDelivery, planDelivery, splitOpenApiContract, writeDelivery } from '@evidence/api';
-import { openWorkspace, readDeliverySelection, readModelRoot } from '@evidence/model-io';
+import { openWorkspace, readModelRoot } from '@evidence/model-io';
 
 const workspace = openWorkspace(process.cwd());
 const { document, issues } = await readModelRoot(workspace.model);
 if (issues.length) throw new Error(JSON.stringify(issues));
-const selection = readDeliverySelection(workspace.root);
-const snapshot = buildDelivery(document, 'hal', selection);
+const snapshot = buildDelivery(document);
 await assertOpenApiContract(splitOpenApiContract(snapshot.openapi).files);
-const plan = await planDelivery(document, 'hal', selection);
+const plan = await planDelivery(document);
 await writeDelivery(workspace.delivery, plan, workspace.model);
 ```
 
@@ -65,7 +64,7 @@ await writeDelivery(workspace.delivery, plan, workspace.model);
 ### 3.1 投影核心与模型加载（`@evidence/api`）
 
 - **索引与校验**：`loadModel(modelDirectory, checkReport?)`（读取磁盘源树并校验读取期间未发生外部变更）、`loadModelFromDocument(document, options?)`、`digestBytes`、`assertOpenApiContract`、`reviewExamplesOf`、`diagnosticToJson`、`hasErrors`、`hasContractErrors`。
-- **投影与契约构造**：`buildProjection({ index, selection, policy })`、`buildDelivery(document, selection?, policy?)`、`buildDeliveryRoutes`、`resolveEffectiveRoutes`、`allowedCallerRoleRefs`、`bindStoryFlowsToRoutes`、`canonicalJson`。
+- **投影与契约构造**：`buildProjection({ index, policy })`、`buildDelivery(document, policy?)`、`buildDeliveryRoutes`、`resolveEffectiveRoutes`、`allowedCallerRoleRefs`、`bindStoryFlowsToRoutes`, `bindReadStories`、`canonicalJson`。
 
 ### 3.2 拓扑、草稿同步与发布
 
@@ -80,18 +79,18 @@ await writeDelivery(workspace.delivery, plan, workspace.model);
 
 ### 3.4 浏览器安全子入口与测试子入口
 
-- **`@evidence/api/delivery`（`surface:browser-safe`）**：导出无 `node:fs` 依赖的投影与网络能力，包括 `buildDeliveryRoutes`、`buildDeliveryContract`、`resolveEffectiveRoutes`、`fieldFor`、`bindStoryFlowsToRoutes`、`itemResponseSchemaOf`、`weaveHypermedia`、`HAL_MEDIA_TYPE`、`EVIDENCE_CURIE`、`buildApiNetwork`、`indexApiNetwork`、`API_NETWORK_DIAGNOSTIC_CODES`、`parseResponsePath` 与 `compareText`。
+- **`@evidence/api/delivery`（`surface:browser-safe`）**：导出无 `node:fs` 依赖的投影与网络能力，包括 `buildDeliveryRoutes`、`buildDeliveryContract`、`resolveEffectiveRoutes`、`fieldFor`、`bindStoryFlowsToRoutes`, `bindReadStories`、`itemResponseSchemaOf`、`weaveHypermedia`、`HAL_MEDIA_TYPE`、`EVIDENCE_CURIE`、`buildApiNetwork`、`indexApiNetwork`、`API_NETWORK_DIAGNOSTIC_CODES`、`parseResponsePath` 与 `compareText`。
 - **`@evidence/api/testing`**：导出跨库共享的契约与投影测试夹具构造器。
 
 ## 4. 常见错误与诊断排查表
 
-| 错误类 / 诊断码                                      | 典型触发原因                                                                              | 修复方向                                                                       |
-| :--------------------------------------------------- | :---------------------------------------------------------------------------------------- | :----------------------------------------------------------------------------- |
-| `FM_CHECK_INVALID` / `FM_CHECK_STALE`                | 传入的检查报告未通过门禁，或其 `modelDigest` 与当前模型已不一致                           | 重新运行 `buildFmCheckReport` 或 `evidence check` 获取匹配当前摘要的报告       |
-| `API_ROUTE_COLLISION`                                | 两个不同实体在去上下文化前缀后映射到相同的 `METHOD + path` 模式                           | 为其中一方调整唯一业务 `key`（通过 `rename_entity`）或核对层级归属             |
-| `API_OVERLAY_BROKEN_CHAIN` / `API_ROUTE_UNREACHABLE` | 路由选区裁剪了关键中间动作导致下游超媒体迁移边断裂，或某非入口路由无法从入口 HATEOAS 到达 | 在 `selection.json` 中恢复必需的上游前置路由，或补齐入口与导航链               |
-| `API_DEAD_END_REQUEST` / `API_BREACH_UNWIRED`        | 履约请求路由缺少确认/补偿/升级下游入口，或模型已建违约分支但在当前投影中未接通超媒体跳转  | 补齐对应确认或违约处置路由并保留在选区中                                       |
-| `DELIVERY_BUSY` / `DELIVERY_MODEL_MISMATCH`          | 另一同步进程持有 `.delivery-sync.lock`，或输出目录的 `delivery-status.json` 属于其他模型  | 等待并发同步完成；超过 60 秒未续租的锁可由下次同步回收。不同模型应写入不同目录 |
+| 错误类 / 诊断码                                      | 典型触发原因                                                                             | 修复方向                                                                       |
+| :--------------------------------------------------- | :--------------------------------------------------------------------------------------- | :----------------------------------------------------------------------------- |
+| `FM_CHECK_INVALID` / `FM_CHECK_STALE`                | 传入的检查报告未通过门禁，或其 `modelDigest` 与当前模型已不一致                          | 重新运行 `buildFmCheckReport` 或 `evidence check` 获取匹配当前摘要的报告       |
+| `API_ROUTE_COLLISION`                                | 两个不同实体在去上下文化前缀后映射到相同的 `METHOD + path` 模式                          | 为其中一方调整唯一业务 `key`（通过 `rename_entity`）或核对层级归属             |
+| `API_OVERLAY_BROKEN_CHAIN` / `API_ROUTE_UNREACHABLE` | HAL 导航无法到达目标操作                                                                 | 补齐上游步骤或入口对应的故事                                                   |
+| `API_DEAD_END_REQUEST` / `API_BREACH_UNWIRED`        | 履约请求路由缺少确认/补偿/升级下游入口，或模型已建违约分支但在当前投影中未接通超媒体跳转 | 补齐对应确认或违约处置路由并保留在选区中                                       |
+| `DELIVERY_BUSY` / `DELIVERY_MODEL_MISMATCH`          | 另一同步进程持有 `.delivery-sync.lock`，或输出目录的 `delivery-status.json` 属于其他模型 | 等待并发同步完成；超过 60 秒未续租的锁可由下次同步回收。不同模型应写入不同目录 |
 
 ## 5. 开发与验证命令
 

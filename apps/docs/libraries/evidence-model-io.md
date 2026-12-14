@@ -98,10 +98,10 @@ void updateModelName(process.cwd(), 'Commodity Order v2');
 - **模型读写**：`readModelDirectory`（读取 `model.json` 与四类受管源树并调用 `parseModelSourceFiles`）、`writeModelDirectory`（返回 `{ written, unchanged, removed }`，支持 `sortKeys` 与 `expectedFiles`）、`ModelSourceChangedError`。
 - **根指纹与诊断读取**：`readModelRoot`、`readModelRootBytes`、`modelDigestOf`（忽略 `generated/`、`__pycache__` 与点目录，按相对路径排序汇总 `path -> sha256(bytes)` 生成 `sha256:...` 指纹，保证迁移工作区目录不改变哈希）。
 
-### 3.3 工作区配置与路由选区
+### 3.3 工作区配置与查阅故事
 
 - **共享配置（`.evidence/config.json`）**：`DEFAULT_WORKSPACE_CONFIG`、`WORKSPACE_ACCEPTANCE_LIMITS`（`timeoutMs`: `500..120000`、`concurrency`: `1..32`）、`parseWorkspaceConfig`、`readWorkspaceConfig`、`resolveWorkspaceConfig`、`writeWorkspaceConfig`；类型含 `WorkspaceConfig`、`ResolvedWorkspaceConfig`、`WorkspaceDeliveryConfig`、`WorkspaceAcceptanceConfig`。
-- **发布路由选区（`.evidence/delivery/selection.json`）**：`parseDeliverySelection`、`readDeliverySelection`、`selectionForModelDirectory`、`ApiSelectionDocument`（`selectedOptionalRouteIds`）。
+- **查阅故事**存放在 `.evidence/model/read-stories/*.json`，随模型源文件一起读取、写入和监听。
 
 ### 3.4 受管工作流同步
 
@@ -119,7 +119,6 @@ void updateModelName(process.cwd(), 'Commodity Order v2');
 | `WORKSPACE_ALREADY_EXISTS` / `WORKSPACE_NOT_DIRECTORY` | 对已存在 `.evidence/` 的目录调用 `initializeWorkspace`，或传入了非目录路径                      | 改用 `openWorkspace` 打开现有工作区，或先确认目标路径为目录                |
 | `WORKSPACE_CONFIG_INVALID`                             | `.evidence/config.json` 含未知键、`timeoutMs`/`concurrency` 超出范围或 JSON 损坏                | 用 `parseWorkspaceConfig` 校验，确保取值符合 `WORKSPACE_ACCEPTANCE_LIMITS` |
 | `WORKFLOW_NOT_MANAGED`                                 | `writeManagedFiles` 遇到首行缺少 `workflowMarker` 的工作流文件，或文件名不匹配 `evidence-*.yml` | 保留文件首行注释标记，或改名保留用户自定义工作流                           |
-| `API_SELECTION_INVALID`                                | `delivery/selection.json` 含有未知字段或 `selectedOptionalRouteIds` 格式无效                    | 用 `parseDeliverySelection` 校验并输出规范化的去重排序路由列表             |
 
 ## 5. 开发与验证命令
 

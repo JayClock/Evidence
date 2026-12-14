@@ -67,7 +67,9 @@ Expand **What if this step breaches the agreement or times out?** at the bottom 
 
 ### Bridge to Delivery Center: Flow-by-Flow API Review
 
-Press `Alt+D` to open the **Delivery Center** and jump from the candidate checklist into **Flow Review** to inspect how each story step maps to its OpenAPI route, stripped derived inputs, and `403` / `409` / `422` / `502` / `503` acceptance examples.
+Press `Alt+D` to open the **Delivery Center** and jump from the story browser into **Flow Review** to inspect how each story step maps to its OpenAPI route, stripped derived inputs, and `403` / `409` / `422` / `502` / `503` acceptance examples.
+
+Choose a read story and a GET to review its readers. Removing a reader adds a 403 test and saves the story as `authored`. Keep at least one reader. Open the Bruno preview to inspect the copied prerequisites. The gap list shows operations on active entities. Select an operation there to ask AI for a story.
 
 ## Walkthrough · Simulating Late Delivery from Unloading
 

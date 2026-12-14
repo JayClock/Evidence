@@ -57,7 +57,7 @@ The fix is not more approvals—it is moving human judgment to **high-leverage, 
 - **Fact-checking drafts**: Discuss unresolved branches in chat. When the main flow is clear, the assistant can lay down known evidence for people to review and keep or revert on the canvas.
 - **Checkpoint history**. Each desktop AI turn applies as one undoable edit. Review the story and restore any checkpoint in the timeline.
 - **What-If breach decisions**: Humans decide how overdue deliveries, partial quantities, or missing evidence trigger remedy branches before backend handlers are written.
-- **Delivery route selection**: Teams explicitly choose which routes publish externally (saved in `.evidence/delivery/selection.json`) and guard compatibility with `evidence diff`.
+- **Publication follows stories.** Review the stories behind each operation and check compatibility with `evidence diff`.
 
 When humans spend their attention on contracts and breach rules rather than boilerplate diffs, downstream coding can lean confidently on automated black-box gates.
 

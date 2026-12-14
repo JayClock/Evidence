@@ -13,7 +13,7 @@ covers:
 
 # 模块三：OpenAPI 3.1 与超媒体投影
 
-本模块位于 `layer:projection`（`scope:api`），负责把领域模型与可选路由选区**确定性地投影为可审查的 HTTP 契约、超媒体导航与服务拓扑**，并且绝不反向依赖验收执行层或捏造模型之外的接口。
+本模块位于 `layer:projection`（`scope:api`），负责把领域模型与故事**确定性地投影为可审查的 HTTP 契约、超媒体导航与服务拓扑**，并且绝不反向依赖验收执行层或捏造模型之外的接口。
 
 - **源码位置**：[`libs/evidence-api`](https://github.com/JayClock/Evidence/tree/main/libs/evidence-api)
 - **边界约束**：标记 `surface:browser-safe`，允许桌面端交付中心直接导入投影逻辑进行实时预览；禁止依赖 `evidence-acceptance`、`@usebruno/lang` 或原生 `oasdiff`。
@@ -24,7 +24,7 @@ covers:
 
 | 维度           | 说明                                                                                                                                                                  |
 | :------------- | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **输入**       | `loadModel` / `loadModelFromDocument` 产出的索引、可选 `ApiSelectionDocument`（选定发布路由）。                                                                       |
+| **输入**       | `loadModel` / `loadModelFromDocument` 产出的索引，其中包含主业务故事、违约分支、领域生命周期和查阅故事。                                                              |
 | **输出**       | `EvidenceApiSnapshot`（含规范化 `routes`、`topology`、`hypermedia`、`openapi`、`limitations` 与有序 `diagnostics`），以及通过 `releaseFilesOf` 生成的静态发布文件树。 |
 | **关键不变量** | 投影草稿在存在静态警告或阻断时仍可返回诊断，但 `renderDeliverables` 在有 error 诊断时拒绝发布正式交付物；`POST` 请求体严格剔除派生字段与服务端时间字段。              |
 
@@ -59,8 +59,8 @@ covers:
 `buildProjection` 按固定流水线执行：
 
 1. 用 `buildDeliveryRoutes` 生成基线路由及资源的规范地址，再用 `strictValidateDomainModel` 校验模型。
-2. 用 `resolveEffectiveRoutes` 应用选区，确定交付范围。
-3. 用 `buildModelDelivery` 生成所选路由的契约与服务拓扑。
+2. 用 `resolveEffectiveRoutes` 绑定四类故事并按 `activatedByStories` 追溯发布来源。
+3. 用 `buildModelDelivery` 生成活跃路由的契约与服务拓扑。
 4. 编织超媒体链接：通过 `_links["ev:<actionKey>"]` 暴露后续动作，OpenAPI 描述请求方法与输入 Schema；启用 `asyncAcceptance` 的请求返回 `202 Accepted`、`Location` 与轮询链接 `ev:result`；
 5. 构建并校验超媒体状态迁移网络（`buildApiNetwork` / `validateApiNetwork`）及 OpenAPI 3.1 契约结构（`assertOpenApiContract`）。
 

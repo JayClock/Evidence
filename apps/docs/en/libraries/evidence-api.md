@@ -37,15 +37,14 @@ The draft writer produces one contract tree. If any check blocks the model, it r
 
 ```ts
 import { assertOpenApiContract, buildDelivery, planDelivery, splitOpenApiContract, writeDelivery } from '@evidence/api';
-import { openWorkspace, readDeliverySelection, readModelRoot } from '@evidence/model-io';
+import { openWorkspace, readModelRoot } from '@evidence/model-io';
 
 const workspace = openWorkspace(process.cwd());
 const { document, issues } = await readModelRoot(workspace.model);
 if (issues.length) throw new Error(JSON.stringify(issues));
-const selection = readDeliverySelection(workspace.root);
-const snapshot = buildDelivery(document, 'hal', selection);
+const snapshot = buildDelivery(document);
 await assertOpenApiContract(splitOpenApiContract(snapshot.openapi).files);
-const plan = await planDelivery(document, 'hal', selection);
+const plan = await planDelivery(document);
 await writeDelivery(workspace.delivery, plan, workspace.model);
 ```
 
@@ -65,7 +64,7 @@ await writeDelivery(workspace.delivery, plan, workspace.model);
 ### 3.1 Model Loading & Projection Core (`@evidence/api`)
 
 - **Loading & Validation**: `loadModel(modelDirectory, checkReport?)` (detects concurrent disk edits via `SOURCE_CHANGED`), `loadModelFromDocument(document, options?)`, `digestBytes`, `assertOpenApiContract`, `reviewExamplesOf`, `diagnosticToJson`, `hasErrors`, `hasContractErrors`.
-- **Projection & Contracts**: `buildProjection({ index, selection, policy })`, `buildDelivery(document, selection?, policy?)`, `buildDeliveryRoutes`, `resolveEffectiveRoutes`, `allowedCallerRoleRefs`, `bindStoryFlowsToRoutes`, `canonicalJson`.
+- **Projection & Contracts**: `buildProjection({ index, policy })`, `buildDelivery(document, policy?)`, `buildDeliveryRoutes`, `resolveEffectiveRoutes`, `allowedCallerRoleRefs`, `bindStoryFlowsToRoutes`, `bindReadStories`, `canonicalJson`.
 
 ### 3.2 Topology, sync and release
 
@@ -80,18 +79,18 @@ await writeDelivery(workspace.delivery, plan, workspace.model);
 
 ### 3.4 Browser-Safe & Testing Subpaths
 
-- **`@evidence/api/delivery` (`surface:browser-safe`)**: Exports pure in-memory helpers (`buildDeliveryRoutes`, `buildDeliveryContract`, `resolveEffectiveRoutes`, `fieldFor`, `bindStoryFlowsToRoutes`, `itemResponseSchemaOf`, `weaveHypermedia`, `HAL_MEDIA_TYPE`, `EVIDENCE_CURIE`, `buildApiNetwork`, `indexApiNetwork`, `API_NETWORK_DIAGNOSTIC_CODES`, `parseResponsePath`, `compareText`).
+- **`@evidence/api/delivery` (`surface:browser-safe`)**: Exports pure in-memory helpers (`buildDeliveryRoutes`, `buildDeliveryContract`, `resolveEffectiveRoutes`, `fieldFor`, `bindStoryFlowsToRoutes`, `bindReadStories`, `itemResponseSchemaOf`, `weaveHypermedia`, `HAL_MEDIA_TYPE`, `EVIDENCE_CURIE`, `buildApiNetwork`, `indexApiNetwork`, `API_NETWORK_DIAGNOSTIC_CODES`, `parseResponsePath`, `compareText`).
 - **`@evidence/api/testing`**: Exports shared contract and projection fixtures for cross-library tests.
 
 ## 4. Common Errors & Diagnostics
 
-| Error Class / Diagnostic Code                        | Typical Cause                                                                                         | How to Fix                                                                                                                            |
-| :--------------------------------------------------- | :---------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------ |
-| `FM_CHECK_INVALID` / `FM_CHECK_STALE`                | Supplied check report failed validation or its `modelDigest` no longer matches the current model      | Re-run `buildFmCheckReport` or `evidence check` against the current model                                                             |
-| `API_ROUTE_COLLISION`                                | Two entities map to the same normalized `METHOD + path` after stripping context prefixes              | Update one entity's business `key` via `rename_entity` or verify hierarchy                                                            |
-| `API_OVERLAY_BROKEN_CHAIN` / `API_ROUTE_UNREACHABLE` | Route selection pruned an intermediate transition, or an active route is unreachable from entrypoints | Restore required upstream routes in `selection.json` or connect navigation links                                                      |
-| `API_DEAD_END_REQUEST` / `API_BREACH_UNWIRED`        | A fulfillment request lacks downstream confirmation/remedy routes, or a breach link is not wired      | Include the missing confirmation/remedy routes in the effective selection                                                             |
-| `DELIVERY_BUSY` / `DELIVERY_MODEL_MISMATCH`          | Another sync holds `.delivery-sync.lock`, or `delivery-status.json` belongs to another `modelId`      | Wait for the active sync (a lock with no heartbeat for 60 seconds is reclaimed on the next sync), or use a dedicated output directory |
+| Error Class / Diagnostic Code                        | Typical Cause                                                                                    | How to Fix                                                                                                                            |
+| :--------------------------------------------------- | :----------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------ |
+| `FM_CHECK_INVALID` / `FM_CHECK_STALE`                | Supplied check report failed validation or its `modelDigest` no longer matches the current model | Re-run `buildFmCheckReport` or `evidence check` against the current model                                                             |
+| `API_ROUTE_COLLISION`                                | Two entities map to the same normalized `METHOD + path` after stripping context prefixes         | Update one entity's business `key` via `rename_entity` or verify hierarchy                                                            |
+| `API_OVERLAY_BROKEN_CHAIN` / `API_ROUTE_UNREACHABLE` | An operation is unreachable through HAL                                                          | Add the story for the missing transition or entry point                                                                               |
+| `API_DEAD_END_REQUEST` / `API_BREACH_UNWIRED`        | A fulfillment request lacks downstream confirmation/remedy routes, or a breach link is not wired | Include the missing confirmation/remedy routes in the effective selection                                                             |
+| `DELIVERY_BUSY` / `DELIVERY_MODEL_MISMATCH`          | Another sync holds `.delivery-sync.lock`, or `delivery-status.json` belongs to another `modelId` | Wait for the active sync (a lock with no heartbeat for 60 seconds is reclaimed on the next sync), or use a dedicated output directory |
 
 ## 5. Development & Verification Commands
 

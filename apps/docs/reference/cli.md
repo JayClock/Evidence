@@ -66,6 +66,12 @@ pnpm evidence story --workspace examples/commodity-rfp --export
 
 ---
 
+### 查阅故事同步与接口下线
+
+用 `evidence story sync-reads` 刷新 `.evidence/model/read-stories/` 下的自动生成故事，手写的 `authored` 故事会保留。
+
+若导出遇到 `API_CONTRACT_STORY_REMOVED`，先在工作区运行 `evidence diff --review-removals`，逐项核对方法和路径。执行 `evidence export --confirm-removal <digest>` 可确认本次下线。需要过渡期时，用 `evidence export --deprecate-removed <ISO日期>` 保留标记为废弃的操作及 `Deprecation`、`Sunset` 响应头，HAL 不再提供对应动作。
+
 ## `export`
 
 CLI 从 [工作区设置](workspace-layout.md#共享设置) 读取交付与验收默认值。已保存配置可直接用 `evidence export --verify` 校验。显式参数优先，`init --no-github` 会写入 `delivery.githubWorkflows: false`。

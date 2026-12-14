@@ -66,6 +66,12 @@ pnpm evidence story --workspace examples/commodity-rfp --export
 
 ---
 
+### Read scenarios and removal review
+
+Run `evidence story sync-reads` to refresh generated scenarios and preserve `authored` stories in `.evidence/model/read-stories/`.
+
+If `API_CONTRACT_STORY_REMOVED` blocks export, run `evidence diff --review-removals` in the workspace. Review each method and path, then use `evidence export --confirm-removal <digest>` to retire them or `evidence export --deprecate-removed <ISO-date>` to retain deprecated operations with `Deprecation` and `Sunset` headers. HAL omits those actions.
+
 ## `export`
 
 The CLI reads delivery and acceptance defaults from the [shared workspace settings](workspace-layout.md#shared-settings). Run `evidence export --verify` to check artifacts against the saved configuration. Explicit flags take priority. `init --no-github` records `delivery.githubWorkflows: false`.

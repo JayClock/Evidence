@@ -30,10 +30,10 @@ my-business-project/
 │   │   ├── relationships/*.json        # `references` and `plays_role` links
 │   │   ├── rules/*.json                # CEL derivation, invariant, completion & breach rules
 │   │   ├── stories/*.json              # Primary flows, breach branches & negative steps
+│   │   ├── read-stories/*.json         # Read scenarios, roles and prerequisites
 │   │   ├── domain-stories/*.json       # Create, read, modify and delete domain participants
 │   │   └── journeys/*.json             # Journey roots, overrides and role bindings
 │   ├── delivery/
-│   │   ├── selection.json              # [Optional] Explicit delivery route selections
 │   │   ├── openapi.json, paths/, components/  # Split draft contract
 │   │   ├── manifest.json, delivery-status.json  # Draft digests and diagnostics
 │   │   └── release/                    # Contracts, interaction map and topology (commit to Git)
@@ -73,7 +73,7 @@ With a workspace open in the desktop app, press `Cmd/Ctrl+,` and choose **项目
 
 `timeoutMs` accepts integers from 500 to 120000 and `concurrency` accepts integers from 1 to 32. `allowPending` applies only to the `dod` gate. Successful representations use `application/hal+json`; OpenAPI 3.1 declares operation methods and input schemas.
 
-Use the Delivery Hub to select optional API routes in `.evidence/delivery/selection.json`. The release contains one `openapi.json` entry with relative references to `paths/` and `components/`. `topology.json` identifies business context links, async seams and variation points. `interaction-map.json` lists roles, entry relations, transitions and problem categories. Each step in `stories/journeys.md` links to its published operation.
+The Delivery Hub traces each operation to its stories. The release contains one `openapi.json` entry with relative references to `paths/` and `components/`. `topology.json` identifies business context links, async seams and variation points. `interaction-map.json` lists roles, entry relations, transitions and problem categories. Each step in `stories/journeys.md` links to its published operation.
 
 Explicit CLI flags override shared settings. Unknown configuration fields fail validation. Omitted settings use built-in defaults, not values inferred from published artifacts. `evidence init --no-github` records the workflow opt-out.
 
@@ -87,7 +87,6 @@ Turning off GitHub workflows stops updating and verifying those files; GitHub co
 | ------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------- |
 | `.evidence/config.json`                                | Delivery and acceptance settings shared by the desktop, CLI, and CI. Commit with the model.                                      |
 | `.evidence/model/`                                     | Single source of truth. Always review and commit with business changes.                                                          |
-| `.evidence/delivery/selection.json`                    | Optional API route selection; commit with the model for reproducible exports.                                                    |
 | `.evidence/delivery/release/`, `.evidence/acceptance/` | Released contracts and acceptance suites for implementers and CI diffing. Verify parity via `export --verify` before committing. |
 | `.github/workflows/evidence-*.yml`                     | Managed CI workflows placed at the business repo root (skip with `--no-github`).                                                 |
 | `.evidence/stories/`                                   | Commit `story.md` and `journeys.md` with the release. Regenerate with `export` and check with `export --verify`.                 |

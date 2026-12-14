@@ -30,10 +30,10 @@ my-business-project/
 │   │   ├── relationships/*.json        # references 与 plays_role 关系
 │   │   ├── rules/*.json                # CEL 派生、前置、完成与违约规则
 │   │   ├── stories/*.json              # 主流程、违约分支与负向场景
+│   │   ├── read-stories/*.json         # 查阅故事、角色和前置步骤
 │   │   ├── domain-stories/*.json       # 领域聚合的建档、读写和删除步骤
 │   │   └── journeys/*.json             # 旅程起点、前置替换与角色绑定
 │   ├── delivery/
-│   │   ├── selection.json              # [可选] 显式选择的发布路由
 │   │   ├── openapi.json、paths/、components/  # 单点草稿契约
 │   │   ├── manifest.json、delivery-status.json  # 草稿摘要与诊断
 │   │   └── release/                    # 发布契约、交互地图和拓扑（Git 必提交）
@@ -73,7 +73,7 @@ my-business-project/
 
 `timeoutMs` 必须为 500–120000 的整数，`concurrency` 必须为 1–32 的整数。`allowPending` 仅作用于 `dod` 门禁。成功响应使用固定媒体类型 `application/hal+json`，操作方法和输入 Schema 由 OpenAPI 3.1 声明。
 
-在「交付中心」勾选可选接口，选区记录于 `.evidence/delivery/selection.json`。发布使用单点 `openapi.json` 入口，相对引用 `paths/` 和 `components/` 文件；`topology.json` 记录业务上下文连接、异步缝隙与变化点。`interaction-map.json` 列出角色、入口关系、状态迁移和错误分类。`stories/journeys.md` 将旅程步骤链接到对应的发布操作。
+在「交付中心」查看每个接口对应的故事和当前活跃节点的能力缺口。发布使用单点 `openapi.json` 入口，相对引用 `paths/` 和 `components/` 文件；`topology.json` 记录业务上下文连接、异步缝隙与变化点。`interaction-map.json` 列出角色、入口关系、状态迁移和错误分类。`stories/journeys.md` 将旅程步骤链接到对应的发布操作。
 
 CLI 显式参数优先于共享设置。配置中的未知字段会导致校验失败；未指定的字段采用内置默认值，不从发布产物推断。`evidence init --no-github` 会写入工作流关闭设置。
 
@@ -87,7 +87,6 @@ CLI 显式参数优先于共享设置。配置中的未知字段会导致校验�
 | ------------------------------------------------------ | ------------------------------------------------------------------------------------------- |
 | `.evidence/config.json`                                | 桌面端、CLI 与 CI 共同读取的交付和验收设置，随模型提交。                                    |
 | `.evidence/model/`                                     | 业务真相源，每次模型修改后随 PR 一并提交与评审。                                            |
-| `.evidence/delivery/selection.json`                    | 可选路由选区，随模型提交以保证导出可复现。                                                  |
 | `.evidence/delivery/release/`、`.evidence/acceptance/` | 供后端实现、CI 核对与 `oasdiff` 基线对比的正式交付物；提交前用 `export --verify` 核对一致。 |
 | `.github/workflows/evidence-*.yml`                     | `export` 托管的 CI 工作流，置于业务仓库根目录（跳过可传 `--no-github`）。                   |
 | `.evidence/stories/`                                   | `export` 生成 `story.md` 与 `journeys.md`。随发布契约提交，使用 `export --verify` 校验。    |

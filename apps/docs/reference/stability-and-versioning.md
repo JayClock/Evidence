@@ -17,9 +17,9 @@ Evidence 将模型源格式、导出契约与交互工作面划分为不同的�
 
 ## 1. 内部契约
 
-Evidence 处于快速迭代期。模型源文件、工作区配置、路由选区、检查报告和导出产物均不设内部版本号。运行时按当前 Zod 结构校验输入，已发布的 JSON Schema 与运行时定义同步生成。履约规则统一使用 `CEL`。
+Evidence 处于快速迭代期。模型源文件、工作区配置、检查报告和导出产物均不设内部版本号。运行时按当前 Zod 结构校验输入，已发布的 JSON Schema 与运行时定义同步生成。履约规则统一使用 `CEL`。
 
-升级工具链后，按当前 Schema 修正旧工作区的源文件，再运行 `evidence export` 重新生成交付产物。运行 `evidence export --verify` 逐字节比较磁盘内容与当前模型、配置和路由选区的确定性导出结果。
+升级工具链后，按当前 Schema 修正旧工作区的源文件，再运行 `evidence export` 重新生成交付产物。运行 `evidence export --verify` 逐字节比较磁盘内容与当前模型和配置的确定性导出结果。
 
 CLI 与桌面安装包继续使用工程发布版本。`openapi`、OpenAPI 的 `info.version` 和 Bruno 清单中的协议版本遵循外部规范。Evidence 导出的 OpenAPI 文档统一使用 `info.version: "0.0.0"`。用 `evidence diff` 比较实际 API 契约的兼容性。
 
@@ -67,7 +67,7 @@ pnpm examples:verify
 ```
 
 - **若 `evidence export --verify` 报错**：说明当前工具链版本或模型变更影响了导出产物，重新运行 `pnpm evidence export --workspace <dir>` 刷新 `.evidence/delivery/release/`、`.evidence/acceptance/` 与受管工作流，并审阅 Git Diff。
-- **若 `evidence diff` 报出破坏性变更**：说明旧客户端或线上实现将受影响，需先在 `selection.json` 或业务模型中评估兼容过渡，再推进部署。
+- 若发布会移除接口，请运行 `evidence diff --review-removals` 核对清单，再设置废弃期限或确认下线。
 
 ## 延伸阅读
 

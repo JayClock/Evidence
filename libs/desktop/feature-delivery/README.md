@@ -1,22 +1,25 @@
 # Delivery feature
 
-Nx project: `desktop-feature-delivery`; package: `@evidence/desktop-feature-delivery`.
+The Nx project `desktop-feature-delivery` builds `@evidence/desktop-feature-delivery`.
 
-Owns the delivery hub, API candidate checklist, incremental diff panel and preview hook.
-Preview revision guards and the opening baseline live for the editor lifetime,
-not the dialog lifetime. The application supplies persisted artifact status.
+Owns the delivery hub, story browser and capability gaps, incremental diff panel and preview hook.
+Preview revision guards and the opening baseline survive closing and reopening the dialog. The application supplies persisted artifact status.
 
 ```tsx
 const delivery = useDeliveryHub(desktopApi.projects, rootPath, session, baseDocument);
 // The editor passes the sync result only if it matches the current revision.
-return <DeliveryHub hub={delivery} sync={currentSyncResult} {...presentationProps} />;
+return <DeliverySheet hub={delivery} sync={currentSyncResult} {...presentationProps} />;
 ```
 
-The hook reads the current model through `deliveryLivePreview`. A checkbox calls
-`updateDeliverySelection`, which saves optional route IDs and regenerates the
-validated context contracts in `.evidence/delivery/`. The diff compares the
-selection with the published contract in `release/openapi.json`, falling back
-to the opening model and selection before the first publication.
+The hook reads the current model through `deliveryLivePreview`. The browser
+links primary stories, breach branches, domain lifecycles and read stories to
+their published operations, HAL relations, OpenAPI and compiled Bruno steps.
+Editing a reader promotes the scenario to `authored`. Removing a reader
+adds a 403 assertion and keeps at least one allowed reader.
+The gap list is limited to active entities. Deletion previews dependencies and
+optional domain cleanup before dispatching a single undoable `delete_story`.
+The diff uses `release/openapi.json` when available and the opening model
+before the first publication.
 
 ```bash
 pnpm exec nx run-many -t test,typecheck,lint -p desktop-feature-delivery

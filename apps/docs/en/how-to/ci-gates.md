@@ -34,7 +34,7 @@ evidence export --workspace "$MODEL_DIR"
 Review and commit these paths together in your business repository:
 
 - `.evidence/model/` — domain model sources;
-- `.evidence/delivery/selection.json` (when present) and `.evidence/delivery/release/` — the OpenAPI entry, its referenced files, and business topology;
+- `.evidence/delivery/release/` — the OpenAPI entry, its referenced files, and business topology;
 - `.evidence/acceptance/` — compiled HTTP acceptance manifest with Bruno collection and index;
 - `.github/workflows/evidence-*.yml` — managed CI workflows (use `--github-only` to refresh workflows alone).
 

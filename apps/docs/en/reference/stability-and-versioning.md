@@ -17,9 +17,9 @@ Evidence assigns explicit stability guarantees across model sources, projected d
 
 ## 1. Internal contracts
 
-Evidence is iterating rapidly. Model sources, workspace configuration, route selections, check reports, and generated artifacts carry no internal version fields. Runtime inputs are checked against the current Zod structures. The published JSON Schemas are generated from the runtime definitions. Fulfillment rules use `CEL`.
+Evidence is iterating rapidly. Model sources, workspace configuration, check reports, and generated artifacts carry no internal version fields. Runtime inputs are checked against the current Zod structures. The published JSON Schemas are generated from the runtime definitions. Fulfillment rules use `CEL`.
 
-After upgrading the toolchain, bring older workspace sources into line with the current schemas and run `evidence export` to regenerate the deliverables. Run `evidence export --verify` to compare committed artifacts byte for byte against the deterministic export of the current model, configuration, and route selection.
+After upgrading the toolchain, bring older workspace sources into line with the current schemas and run `evidence export` to regenerate the deliverables. Run `evidence export --verify` to compare committed artifacts byte for byte against the deterministic export of the current model and configuration.
 
 The CLI and Desktop installers use their release versions. The OpenAPI and Bruno version fields follow their respective protocols. Evidence uses `info.version: "0.0.0"` in exported OpenAPI documents. Run `evidence diff` to compare API contracts for compatibility.
 
@@ -67,7 +67,7 @@ pnpm examples:verify
 ```
 
 - **If `evidence export --verify` fails**: the upgraded projector or model edit changed generated deliverables—run `pnpm evidence export --workspace <dir>` to refresh `.evidence/delivery/release/`, `.evidence/acceptance/`, and managed workflows, then review the Git diff.
-- **If `evidence diff` reports breaking changes**: existing API consumers may break—resolve compatibility in your model or `selection.json` before deploying.
+- Review removed operations with `evidence diff --review-removals` and choose a sunset date or confirm their removal before deployment.
 
 ## Related Reading
 

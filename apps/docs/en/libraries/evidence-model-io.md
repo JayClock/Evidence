@@ -98,10 +98,10 @@ All symbols below are exported from the root entrypoint `@evidence/model-io`:
 - **Model Persistence**: `readModelDirectory` (reads `model.json` and the four managed source trees, returning `{ document, issues, files }`), `writeModelDirectory` (returns `{ written, unchanged, removed }`, supports `sortKeys` and `expectedFiles`), `ModelSourceChangedError`.
 - **Root Digest & Diagnostics**: `readModelRoot`, `readModelRootBytes`, `modelDigestOf` (ignores `generated/`, `__pycache__`, and dot directories; computes a path-sorted `sha256:...` digest independent of checkout directory location).
 
-### 3.3 Workspace Config & Route Selection
+### 3.3 Workspace Config and Read Stories
 
 - **Shared Settings (`.evidence/config.json`)**: `DEFAULT_WORKSPACE_CONFIG`, `WORKSPACE_ACCEPTANCE_LIMITS` (`timeoutMs`: `500..120000`, `concurrency`: `1..32`), `parseWorkspaceConfig`, `readWorkspaceConfig`, `resolveWorkspaceConfig`, `writeWorkspaceConfig`, and types `WorkspaceConfig`, `ResolvedWorkspaceConfig`, `WorkspaceDeliveryConfig`, `WorkspaceAcceptanceConfig`.
-- **Route Selection (`.evidence/delivery/selection.json`)**: `parseDeliverySelection`, `readDeliverySelection`, `selectionForModelDirectory`, `ApiSelectionDocument` (`selectedOptionalRouteIds`).
+- **Read stories** live in `.evidence/model/read-stories/*.json`. The model loader, writer and watcher treat these as model sources.
 
 ### 3.4 Managed GitHub Workflows
 
@@ -119,7 +119,6 @@ This package fails closed on path traversal, invalid workspace configs, and conc
 | `WORKSPACE_ALREADY_EXISTS` / `WORKSPACE_NOT_DIRECTORY` | Calling `initializeWorkspace` when `.evidence/` already exists, or passing a non-directory path             | Use `openWorkspace` for existing workspaces or pass a valid directory path         |
 | `WORKSPACE_CONFIG_INVALID`                             | `.evidence/config.json` has unknown keys, out-of-range limits, or malformed JSON                            | Validate with `parseWorkspaceConfig` within `WORKSPACE_ACCEPTANCE_LIMITS`          |
 | `WORKFLOW_NOT_MANAGED`                                 | `writeManagedFiles` encountered a workflow missing `workflowMarker`, or a filename outside `evidence-*.yml` | Preserve the leading marker line or keep custom workflows under another filename   |
-| `API_SELECTION_INVALID`                                | `delivery/selection.json` has unknown fields or malformed `selectedOptionalRouteIds`                        | Validate via `parseDeliverySelection` to normalize and deduplicate route IDs       |
 
 ## 5. Development & Verification Commands
 

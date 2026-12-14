@@ -34,7 +34,7 @@ evidence export --workspace "$MODEL_DIR"
 将以下目录随模型改动一并审阅并提交到业务仓库：
 
 - `.evidence/model/`：领域模型源文件；
-- `.evidence/delivery/selection.json`（如有）和 `.evidence/delivery/release/`：OpenAPI 入口、被引用的契约单元及业务拓扑；
+- `.evidence/delivery/release/`：OpenAPI 入口、被引用的契约单元及业务拓扑；
 - `.evidence/acceptance/`：编译后的 HTTP 验收清单、Bruno 调试集合与索引；
 - `.github/workflows/evidence-*.yml`：受管 CI 工作流（仅刷新工作流可加 `--github-only`）。
 

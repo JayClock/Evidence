@@ -162,11 +162,18 @@ descendants. A role without a player is global on the participants
 that grant it. Map each role to a trusted subject in the backend. The primary
 and foreign profiles for an owner role must identify different subjects.
 
-Delivery selects the operations in `model/domain-stories/` and locks their
-detail reads. Other candidate writes start disabled. Select them in the
-Delivery Hub to persist the choice in `selection.json`. Each selected write has
-a `scope: "domain"` slice with `refs.write`. A slice without an authored
-example has no Bruno prefix. The interaction map lists the allowed operations,
+Each lifecycle in `model/domain-stories/` publishes its operations and the
+aggregate reads needed for discovery and version checks. The API root exposes
+`ev:create-<root>`. A parent item can expose `ev:create-<child>` and an item
+can offer `ev:update-<entity>`, `ev:replace-<entity>` and `ev:delete-<entity>`.
+Look up the relation in `interaction-map.json` and use OpenAPI 3.1 for the
+method, request body and `If-Match` requirement. Each action link supplies
+`href` and `title`. The acceptance runner reads as the command actor, follows
+the link and sends the strong ETag from discovery when required. A foreign
+owner must see no action link and receive 403 on a direct write.
+
+Each published write has a `scope: "domain"` slice with `refs.write`.
+The interaction map lists the allowed operations,
 root and owner roles. An unpublished method on an existing path returns
 `405 route.methodNotAllowed` with its available methods in `Allow`.
 
@@ -312,8 +319,8 @@ Use `start` to return to the root and `collection` to reach a published list.
 Issued evidence is immutable. Its contract exposes no PATCH operation.
 
 `exposeApiRoot` and `exposeTopLevelCollections` both default to true. The latter
-selects a collection GET alongside a top-level POST on the same path. Explicit
-selection can still publish an optional collection when automatic selection is off.
+controls whether `story sync-reads` adds a collection read alongside a top-level
+POST. A read story can also publish a collection independently.
 Collection responses always include `_embedded["ev:<collection>"]`, an empty
 array when the page has no items. Use `search` for the query template and follow
 the returned page links directly.
@@ -550,14 +557,52 @@ references. For a scoped HTTP acceptance run, use `evidence test --scope <contex
 with an optional `--stub-map` of dependency context IDs to HTTP URLs. Built-in
 stubs use the same contract, bundled in memory, and the current model.
 
+## Story-driven publication
+
+The projection allocates canonical addresses before binding stories. Primary and
+breach stories publish business writes. Domain lifecycles publish aggregate
+operations. A `read_story` in `.evidence/model/read-stories/` describes a detail,
+a contextual or top-level collection, or an asynchronous result. The delivery
+hub groups these four sources and shows uncovered operations only on active
+entities. Check `activatedByStories` on the acceptance index manifest and slice
+cards to trace a published operation back to its sources.
+
+Run `evidence story sync-reads` to refresh `ai_derived` companions after editing
+sources by hand. The desktop maintains companions in the same transaction as story edits.
+Set `origin` to `authored` to keep a custom scenario and its role constraints.
+Run `evidence export`, then `evidence export --verify` to check the result.
+
+A prerequisite names a `storyId`. Optional `stepId` ends the copied prefix at
+that step, and `alias` disambiguates references such as `order#signed`. Each
+read step supplies `actorRef`, `targetEntityRef` and `readKind`. `sourceStepRef`
+can select a captured resource, and `halRel` selects a link. Use `queryParams`
+and `expect` for query values and response assertions. The compiler derives
+conditional GET checks for cacheable resources and 403 probes for
+`deniedActorRefs`. An explicit denial requires authentication, even for a domain
+listed in `publicReadContexts`. Conflicting role grants and denials block
+publication. In the delivery hub, choose a read story, then a GET and edit its
+readers. Removing a reader records a denial and promotes the story to `authored`.
+Open the Bruno preview to check the prerequisite steps and response assertions.
+
+Review dependent stories, unbound journeys, unused entities and disappearing
+operations before confirming deletion. The desktop keeps independent support
+domains unless the reviewer chooses to recycle them. A journey marked
+`NEEDS_REBIND` needs a new provider. A remaining request without a confirmation
+raises `UNPAIRED_FULFILLMENT_REQUEST`.
+
 ## Automatic delivery sync
 
 The desktop and `evidence export --watch` synchronize the latest verified disk
 revision, including draft, release and acceptance artifacts.
-Both use the single split contract layout under `.evidence/delivery/`. Selection in
-`selection.json` applies after allocating the full candidate URI space; without a
-selection file, bound story operations, their canonical GETs, and required
-seed/poll/result reads are locked automatically.
+Both use the single split contract layout under `.evidence/delivery/`.
+If the new draft removes a published operation, `API_CONTRACT_STORY_REMOVED`
+blocks automatic replacement. Run `evidence diff --review-removals` to review
+the exact method and path list. Use `evidence export --confirm-removal <digest>`
+to approve that specific change. The digest expires when either contract changes.
+For a transition period, `evidence export --deprecate-removed <ISO-date>` keeps
+the removed operations in OpenAPI with `deprecated: true`, `Deprecation` and
+`Sunset` response headers. Live HAL links omit these operations. The server
+implementation still needs to serve the deprecated operations until retirement.
 
 - Any blocking issue retains the last valid draft and writes `delivery-status.json`
   with `status: blocked`, the current model digest and diagnostics.
