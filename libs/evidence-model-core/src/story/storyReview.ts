@@ -217,7 +217,18 @@ export function computeSubgraphDependencyClosure(
       prerequisites: fact.story.prerequisites,
       fork: fact.story.forkedFrom,
     },
-    entities: [...entityIds].sort().map((id) => graph.getEntity(id)),
+    // Parsing a saved model fills in keyData. Omission and false must hash alike.
+    entities: [...entityIds].sort().map((id) => {
+      const entity = graph.getEntity(id);
+      if (!entity?.attributes) return entity;
+      return {
+        ...entity,
+        attributes: entity.attributes.map((field) => ({
+          ...field,
+          keyData: field.keyData ?? false,
+        })),
+      };
+    }),
     rules,
     relationships: [...relationshipIds]
       .sort()

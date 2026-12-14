@@ -43,6 +43,25 @@ function setup() {
   return { session, story, decide };
 }
 
+it('keeps a signing revision stable when parsing supplies the keyData default', () => {
+  const { session, story, decide } = setup();
+  decide('confirm');
+  const document = structuredClone(session.getDocument());
+  const contract = document.entities.find(
+    ({ id }) => id === story.steps[0]!.workObjectRef,
+  )!;
+  const quantity = contract.attributes!.find(
+    ({ name }) => name === 'quantity',
+  )!;
+  delete quantity.keyData;
+  const revision = () => pendingHardeningJobs(document)[0]!.baseRevision;
+  const original = revision();
+  quantity.keyData = false;
+  expect(revision()).toBe(original);
+  quantity.keyData = true;
+  expect(revision()).not.toBe(original);
+});
+
 it('queues only after local confirmation and discards a worker answer after reopening', async () => {
   const { session, story, decide } = setup();
   const completion = Promise.withResolvers<EngineeringPatch>();
