@@ -4,7 +4,7 @@ import { problemCodes } from '../hypermedia/problem.js';
 import { rootLinks } from '../hypermedia/discovery.js';
 import { buildDelivery } from '../projection/projector.js';
 import { allowedCallerRoleRefs } from '../projection/addressing.js';
-import { selectAllRoutes } from '../testing/selectedRoutes.js';
+import { fixtureContract } from '../testing/contract.js';
 import { interactionProjection } from './interactionProjection.js';
 import { releaseFilesOf } from './releaseFiles.js';
 
@@ -13,7 +13,7 @@ it('publishes only selected operations, with distinct root relations, public rea
   const { delivery } = workspaceConfigSchema.parse({
     delivery: { auth: { publicReadContexts: ['domain'] } },
   });
-  const bundle = buildDelivery(model, selectAllRoutes(model), delivery);
+  const bundle = fixtureContract(model, delivery);
   const map = interactionProjection(bundle);
   const published = releaseFilesOf(bundle).find(
     (file) => file.path === 'interaction-map.json',
@@ -41,7 +41,7 @@ it('publishes only selected operations, with distinct root relations, public rea
       if (role.roleRef === 'anonymous') expect(op.method).toBe('GET');
     }
   }
-  const hidden = buildDelivery(model, undefined, {
+  const hidden = buildDelivery(model, {
     ...delivery,
     hypermedia: { ...delivery.hypermedia, exposeApiRoot: false },
   });
@@ -62,7 +62,7 @@ it.each([
   const { delivery } = workspaceConfigSchema.parse({
     delivery: { auth },
   });
-  const bundle = buildDelivery(model, selectAllRoutes(model), delivery);
+  const bundle = fixtureContract(model, delivery);
   const anonymous = interactionProjection(bundle).roles.find(
     (role) => role.roleRef === 'anonymous',
   )!;

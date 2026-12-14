@@ -14,7 +14,6 @@ import {
   initializeWorkspace,
   readModelDirectory,
   readModelRoot,
-  selectionForModelDirectory,
   writeDirectoryAtomically,
   writeModelDirectory,
   writeWorkspaceConfig,
@@ -22,6 +21,7 @@ import {
 import { executeOperator } from '@evidence/model-session';
 import {
   buildDelivery,
+  synthesizeReadStories,
   readOpenApiContractFiles,
   readPublishedContract,
   assertOpenApiContract,
@@ -43,11 +43,7 @@ const model = fileURLToPath(
 async function writeSuite(modelDirectory: string, out: string) {
   const { document, issues } = await readModelRoot(modelDirectory);
   expect(issues).toEqual([]);
-  const delivery = buildDelivery(
-    document,
-    selectionForModelDirectory(modelDirectory),
-    fixtureConfig.delivery,
-  );
+  const delivery = buildDelivery(document, fixtureConfig.delivery);
   const projection = projectAcceptanceTests(
     document,
     delivery.routes,
@@ -95,8 +91,13 @@ describe(
           2,
         ),
       ).toBe(true);
-      const steps = report.steps;
-      expect(report.selectedFlowCount).toBe(1);
+      const steps = report.steps.filter((s) => s.flow === 'payment');
+      expect(report.selectedFlowCount).toBe(2);
+      expect(
+        report.steps.some(
+          (s) => s.flow.startsWith('read.') && s.method === 'GET',
+        ),
+      ).toBe(true);
       expect(steps.map(({ method }) => method)).toEqual([
         'POST',
         'GET',
@@ -302,6 +303,7 @@ it('runs HAL exports against a monolith, a split gateway, and scoped HTTP depend
   modelDailyDeadlines(document);
   const workspaceRoot = path.join(root, 'workspace');
   mkdirSync(workspaceRoot);
+  document.readStories = synthesizeReadStories(document);
   const workspace = await initializeWorkspace(workspaceRoot, document);
   await writeWorkspaceConfig(workspaceRoot, fixtureConfig);
   const { files, releaseFiles, delivery } = renderRunnerFixture(document);
@@ -379,7 +381,9 @@ it('runs HAL exports against a monolith, a split gateway, and scoped HTTP depend
       report.passed,
       JSON.stringify(report.steps.filter((step) => !step.passed)),
     ).toBe(true);
-    expect(report.steps.at(-1)?.assertions).toContainEqual(
+    expect(
+      report.steps.filter((s) => s.flow === 'payment').at(-1)?.assertions,
+    ).toContainEqual(
       expect.objectContaining({
         path: 'result.ev:result[confirmation.payment].res.status',
         actual: 200,
@@ -551,6 +555,10 @@ it('runs commodity stories over HTTP with contextual and canonical reads', async
         ),
     )
   ).flatMap((report) => report.steps);
-  expect(steps.filter(({ method }) => method === 'POST')).toHaveLength(18);
+  expect(
+    steps.filter(
+      ({ method, flow }) => method === 'POST' && !flow.startsWith('read.'),
+    ),
+  ).toHaveLength(18);
   expect(steps.filter((step) => !step.passed)).toEqual([]);
 });

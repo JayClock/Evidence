@@ -3,7 +3,7 @@ import {
   type DeliveryRoute,
 } from '../projection/routes.js';
 import { createAcceptanceModel } from '../testing/acceptance.js';
-import { buildSelectedDelivery } from '../testing/selectedRoutes.js';
+import { fixtureContract } from '../testing/contract.js';
 import { validateApiNetwork } from '../diagnostics.js';
 import { validateProjection } from '../testing/validateProjection.js';
 import type { HypermediaAffordance, HypermediaGraph } from './format.js';
@@ -180,7 +180,7 @@ it('checks each modeled breach relationship against the active branch affordance
 });
 
 it('keeps network and fixture routing headers out of HAL OpenAPI', () => {
-  const snapshot = buildSelectedDelivery(model);
+  const snapshot = fixtureContract(model);
   expect(snapshot.openapi.openapi).toBe('3.1.0');
   expect(JSON.stringify(snapshot.openapi)).not.toMatch(
     /"(?:network|prunedEdges|brokenByOverlay|x-evidence-asof)"/,

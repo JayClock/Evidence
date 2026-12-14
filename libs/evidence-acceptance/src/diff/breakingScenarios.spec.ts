@@ -1,8 +1,5 @@
 import { OasdiffRunner } from './oasdiffRunner.js';
-import {
-  buildSelectedDelivery,
-  procurementEvolution,
-} from '@evidence/api/testing';
+import { fixtureContract, procurementEvolution } from '@evidence/api/testing';
 import { compareContracts } from './compareContracts.js';
 
 const spec = () => ({
@@ -111,8 +108,8 @@ it('detects forbidden caller values when a field becomes derived', async () => {
     .attributes!.find((field) => field.name === 'total_amount')!
     .derivedByRuleRef;
   const comparison = await compareContracts(
-    buildSelectedDelivery(caller),
-    buildSelectedDelivery(derived),
+    fixtureContract(caller),
+    fixtureContract(derived),
   );
   expect(comparison.hasBreakingChanges).toBe(true);
   expect(
@@ -128,15 +125,15 @@ it('does not claim that an unchanged OpenAPI proves unchanged CEL semantics', as
   const total = target.rules.find((rule) => rule.id === 'rule.total-amount')!;
   total.expression = `(${total.expression}) * 2.0`;
   const comparison = await compareContracts(
-    buildSelectedDelivery(base),
-    buildSelectedDelivery(target),
+    fixtureContract(base),
+    fixtureContract(target),
   );
   expect(comparison.changes).toEqual([]);
   expect(comparison.baseModelDigest).not.toBe(comparison.targetModelDigest);
 });
 
 it('rejects invalid models and mismatched identities before invoking a process', async () => {
-  const base = buildSelectedDelivery(procurementEvolution()[0]!);
+  const base = fixtureContract(procurementEvolution()[0]!);
   const runner = new OasdiffRunner({ binary: '/does/not/exist' });
   await expect(
     compareContracts(base, { ...base, modelId: 'other' }, runner),

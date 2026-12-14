@@ -12,7 +12,6 @@ import { OasdiffError, OasdiffRunner } from './oasdiffRunner.js';
 import {
   resolveWorkspaceDiffTarget,
   verifyContainedPath,
-  selectionForModelDirectory,
   configForModelDirectory,
   type WorkspaceDiffTarget,
 } from '@evidence/model-io';
@@ -110,12 +109,10 @@ export const runDiff = async (options: DiffCliOptions): Promise<CliResult> => {
     const before = buildProjection({
       policy: beforePolicy,
       index: base.index,
-      selection: selectionForModelDirectory(beforeTarget.path),
     }).projection;
     const after = buildProjection({
       policy: afterPolicy,
       index: target.index,
-      selection: selectionForModelDirectory(afterTarget.path),
     }).projection;
     const diff = await compareContracts(before, after);
     return {

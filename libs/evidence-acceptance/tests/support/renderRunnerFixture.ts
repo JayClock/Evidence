@@ -19,7 +19,7 @@ export const fixtureExecution = {
   acceptance: fixtureConfig.acceptance,
 };
 export function renderRunnerFixture(document: DomainModelDocument) {
-  const delivery = buildDelivery(document, undefined, fixtureConfig.delivery);
+  const delivery = buildDelivery(document, fixtureConfig.delivery);
   const split = splitOpenApiContract(delivery.openapi);
   const projection = projectAcceptanceTests(
     document,

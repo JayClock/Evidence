@@ -9,7 +9,7 @@ import { operationFor, type Operation } from '../testing/contract.js';
 import type { EvidenceApiSnapshot } from '../types.js';
 import { readModelRoot } from '@evidence/model-io';
 import { fullLifecycle } from '../testing/fixtures.js';
-import { buildSelectedDelivery } from '../testing/selectedRoutes.js';
+import { fixtureContract } from '../testing/contract.js';
 import {
   buildDeliveryContract,
   itemResponseSchemaOf,
@@ -98,7 +98,7 @@ const minimalContract = {
 describe('OpenAPI consumer contract', () => {
   // Regression for 6ad22cc25. Authored assertions can only publish valid problem bodies.
   it('publishes valid rejection examples across problem codes and HTTP statuses', () => {
-    const { openapi } = buildSelectedDelivery(createAcceptanceModel());
+    const { openapi } = fixtureContract(createAcceptanceModel());
     const schema = compileSchema(openapi.components.schemas.ProblemDetails!);
     for (const status of [400, 403, 409, 422, 503]) {
       for (const code of problemCodes) {
@@ -129,7 +129,7 @@ describe('OpenAPI consumer contract', () => {
   });
 
   it('publishes the error schema in the contract without fixture headers', () => {
-    const snapshot = buildSelectedDelivery(createAcceptanceModel());
+    const snapshot = fixtureContract(createAcceptanceModel());
     const schemas = snapshot.openapi.components.schemas;
     const error = compileSchema(schemas.ProblemDetails!);
     const problem = {
@@ -192,7 +192,7 @@ describe('OpenAPI consumer contract', () => {
 
   it('documents protocol errors while projecting only successful story examples', async () => {
     const model = createAcceptanceModel();
-    const snapshot = buildSelectedDelivery(model);
+    const snapshot = fixtureContract(model);
     const route = snapshot.routes.find((r) => r.purpose === 'confirm')!;
     const operation = operationFor(snapshot, route.id);
     await assertOpenApiContract(snapshot.openapi);
@@ -221,7 +221,7 @@ describe('OpenAPI consumer contract', () => {
   it.each(stages.map((document, index) => [index + 1, document] as const))(
     'validates lifecycle stage %s with the bundled OpenAPI 3.1 meta-schema',
     async (_stage, document) => {
-      const snapshot = buildSelectedDelivery(document);
+      const snapshot = fixtureContract(document);
       const original = JSON.stringify(snapshot);
       await assertOpenApiContract(snapshot.openapi);
       expect(snapshot.openapi.openapi).toMatch(/^3\.1\./);
@@ -260,13 +260,13 @@ describe('OpenAPI consumer contract', () => {
 
   it('also validates the full saved model through the same generation path', async () => {
     const { document } = await readModelRoot(fullLifecycle().modelRoot);
-    const contract = buildSelectedDelivery(document).openapi;
+    const contract = fixtureContract(document).openapi;
     await assertOpenApiContract(contract);
   });
 
   it('projects entity examples into request, response and component examples', async () => {
     const document = structuredClone(stages[3]!);
-    const baseline = buildSelectedDelivery(document);
+    const baseline = fixtureContract(document);
     const route = baseline.routes.find(
       (item) =>
         item.id === 'route.confirm.462c8452-5d3d-53b2-a9a6-e4450c3c83f1',
@@ -291,7 +291,7 @@ describe('OpenAPI consumer contract', () => {
       'A complete business moment.',
     );
 
-    const snapshot = buildSelectedDelivery(document);
+    const snapshot = fixtureContract(document);
     const operation = operationFor(snapshot, route.id);
     const requestExamples =
       operation.requestBody!.content['application/json']!.examples!;
@@ -344,7 +344,7 @@ describe('OpenAPI consumer contract', () => {
       example.label,
       example.value,
     );
-    expect(buildSelectedDelivery(document).diagnostics).toContainEqual(
+    expect(fixtureContract(document).diagnostics).toContainEqual(
       expect.objectContaining({ code: 'API_EXAMPLE_INVALID' }),
     );
   });
@@ -393,9 +393,7 @@ describe('OpenAPI consumer contract', () => {
   it.each(['reference', 'duplicate-id', 'path-parameter', 'get-body'] as const)(
     'detects semantic corruption: %s',
     async (kind) => {
-      const contract = structuredClone(
-        buildSelectedDelivery(stages[3]!).openapi,
-      );
+      const contract = structuredClone(fixtureContract(stages[3]!).openapi);
       const operations = Object.values(contract.paths).flatMap((methods) =>
         Object.entries(methods).map(
           ([method, operation]) => [method, operation as Operation] as const,
@@ -420,7 +418,7 @@ describe('OpenAPI consumer contract', () => {
   );
 
   it('generates and strictly compiles real consumer types with no scalar type escape', async () => {
-    const contract = buildSelectedDelivery(stages[3]!).openapi;
+    const contract = fixtureContract(stages[3]!).openapi;
     // A local object with checked local refs: generation never fetches a document.
     await assertOpenApiContract(contract);
     const original = JSON.stringify(contract);
@@ -489,7 +487,7 @@ it('publishes distinct HAL collection schemas with linked summaries', () => {
     id: 'a',
     signed_at: '2026-01-01T00:00:00Z',
   });
-  const snapshot = buildSelectedDelivery(model);
+  const snapshot = fixtureContract(model);
   const operation = operationFor(
     withResolvedSchemas(snapshot),
     'route.list.99473381-f84a-57cd-a9e8-8d41c8866698',
@@ -526,7 +524,7 @@ it('publishes distinct HAL collection schemas with linked summaries', () => {
 });
 
 it('publishes HAL response examples and schema from the same navigation and commands', async () => {
-  const snapshot = buildSelectedDelivery(createAcceptanceModel());
+  const snapshot = fixtureContract(createAcceptanceModel());
   const { openapi } = snapshot;
   await assertOpenApiContract(openapi);
   const request = operationFor(
@@ -559,7 +557,6 @@ it('publishes HAL response examples and schema from the same navigation and comm
 
   expect(value._links['ev:confirm-payment']).toEqual({
     href: '/payment-requests/{paymentRequestId}/confirmation',
-    templated: true,
     title: '登记货款支付确认',
   });
   expect(media).not.toHaveProperty('x-evidence-action-templates');
@@ -586,7 +583,7 @@ it('publishes HAL response examples and schema from the same navigation and comm
 
 it('registers schemas even when an entity key would shadow an object prototype key', async () => {
   const model = stages[1]!;
-  const snapshot = buildSelectedDelivery(model);
+  const snapshot = fixtureContract(model);
   const entityKey = 'constructor';
   const route = snapshot.routes.find(
     ({ id }) => id === 'route.read.99473381-f84a-57cd-a9e8-8d41c8866698',
@@ -611,7 +608,7 @@ it('preserves shared-confirmation input constraints and async acceptance headers
   );
   if (request?.category !== 'evidence') throw new Error('Missing request');
   request.asyncAcceptance = true;
-  const snapshot = buildSelectedDelivery(model);
+  const snapshot = fixtureContract(model);
   const confirm = operationFor(
     snapshot,
     'route.confirm.3625d3a3-dedc-5dee-86b0-05af5d63dac2',

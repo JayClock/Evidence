@@ -1,3 +1,4 @@
+import { synthesizeReadStories } from '../projection/synthesizeReads.js';
 import type { DomainModelDocument, StoryStepAST } from '@evidence/schema';
 import {
   addPaymentFulfillment,
@@ -80,5 +81,6 @@ export const createAcceptanceModel = (): DomainModelDocument => {
       ),
     ],
   });
+  model.readStories = synthesizeReadStories(model);
   return model;
 };

@@ -10,9 +10,15 @@ it('captures ancestor identities, uses the latest root version and covers domain
   const model = createCatalogModel();
   const { routes, openapi } = buildDelivery(model);
   const suite = projectAcceptanceTests(model, routes, undefined, openapi);
-  const [create, add, publish] = suite.flows[0]!.steps;
+  const [create, add, publish] = suite.flows[0]!.steps.filter(
+    (s) => s.stepKind === 'domain_write',
+  );
+  expect(publish!.navigation).toMatchObject({
+    kind: 'follow-hal',
+    rel: 'ev:update-publisher',
+  });
   expect(Object.values(add!.parameters)).toEqual(Object.keys(create!.captures));
-  expect(publish!.ifMatchFrom).toBe(add!.ref);
+  expect(publish!.ifMatchFrom).toBe('publish#release-discover');
   expect(suite.networkCoverage.domainWrite).toMatchObject({
     covered: 3,
     total: 3,
@@ -60,7 +66,9 @@ it.each([0, 1, 4])(
     const guard = flows.find(
       ({ derivation }) => derivation?.rule === 'domain.before_write',
     );
-    expect(guard?.steps).toHaveLength(story.steps.length + 1);
+    expect(
+      guard?.steps.filter((s) => !s.ref.endsWith('-discover')),
+    ).toHaveLength(story.steps.length + 1);
     expect(guard?.steps.at(-1)).toMatchObject({
       ifMatchFrom: 'publish#release',
       assertions: { '$.status': 409, '$.failedRuleRef': 'editable' },
@@ -68,7 +76,9 @@ it.each([0, 1, 4])(
     const invariant = flows.find(
       ({ derivation }) => derivation?.rule === 'domain.on_write',
     );
-    expect(invariant?.steps).toHaveLength(count + 2);
+    expect(
+      invariant?.steps.filter((s) => !s.ref.endsWith('-discover')),
+    ).toHaveLength(count + 2);
     expect(invariant?.steps.at(-1)).toMatchObject({
       ifMatchFrom: 'publish#new',
       dependencies: ['publish#new', 'publish#new'],

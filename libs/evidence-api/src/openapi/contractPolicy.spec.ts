@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 import { createProcurementModel } from '@evidence/model-core/testing';
 import { workspaceConfigSchema } from '@evidence/schema';
-import { selectAllRoutes } from '../testing/selectedRoutes.js';
+import { fixtureContract } from '../testing/contract.js';
 import { buildDelivery } from '../projection/projector.js';
 import { splitOpenApiContract } from './splitContract.js';
 import { assertOpenApiContract } from './validateContract.js';
@@ -14,7 +14,7 @@ it('supports opt-out from discovery and validates lifecycle bounds', () => {
   });
   expect(delivery.idempotency.payloadMismatchStatus).toBe(422);
   const model = createProcurementModel();
-  const { openapi } = buildDelivery(model, undefined, delivery);
+  const { openapi } = buildDelivery(model, delivery);
   expect(openapi.paths).not.toHaveProperty('/');
   expect(openapi.paths['/procurements']?.get).toBeUndefined();
   expect(JSON.stringify(openapi)).not.toContain('"start":{"href"');
@@ -52,11 +52,7 @@ it.each(['cursor', 'offset'] as const)(
         pagination: { style, defaultPageSize: 5, maxPageSize: 10 },
       },
     });
-    const { openapi, routes } = buildDelivery(
-      model,
-      selectAllRoutes(model),
-      delivery,
-    );
+    const { openapi, routes } = fixtureContract(model, delivery);
     const write = routes.find((r) => r.idempotencyHeader)!;
     const collection = routes.find((r) => r.pagination && !r.requiresAuth)!;
     const post = openapi.paths[write.path]!.post!;

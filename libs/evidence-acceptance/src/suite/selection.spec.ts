@@ -7,7 +7,7 @@ const fixture = () =>
   projectAcceptanceTests(
     createAcceptanceModel(),
     undefined,
-    undefined,
+    'payment',
     undefined,
     { includeDerivedNegative: false },
   );

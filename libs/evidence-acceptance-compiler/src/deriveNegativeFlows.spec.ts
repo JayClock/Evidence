@@ -98,6 +98,7 @@ it('derives each structural rejection with a causal prefix, stable identity and 
       parent.steps
         .filter(
           (step) =>
+            step.route.id !== 'api.root' &&
             step.stepKind !== 'domain_write' &&
             step.stepKind !== 'aggregate_read',
         )

@@ -150,6 +150,111 @@ export async function withPaymentServer<T>(
       );
     };
     if (req.method === 'GET') {
+      if (req.headers['if-none-match'] === 'W/"payment-fixture"') {
+        res.writeHead(304, { etag: 'W/"payment-fixture"' }).end();
+        return;
+      }
+      if (url.startsWith('/quotations/') && url.endsWith('/agreements')) {
+        const href = [...signedFrom].find(
+          ([, from]) => from + '/agreements' === url,
+        )?.[0];
+        if (!href) {
+          reply(404, {});
+          return;
+        }
+        reply(200, representation(href, { id: href.split('/').at(-1) }));
+        return;
+      }
+      if (
+        url === '/inquiries' ||
+        url.endsWith('/quotations') ||
+        url.endsWith('/agreements') ||
+        url.endsWith('/payments')
+      ) {
+        const collection = url.split('/').at(-1)!;
+        const items =
+          collection === 'inquiries'
+            ? [...inquiries].map(([href, data]) =>
+                representation(href, data, {}, inquiryLinks(href)),
+              )
+            : collection === 'quotations'
+              ? [...quotations]
+                  .filter(([, q]) => q.inquiry + '/quotations' === url)
+                  .map(([href, data]) =>
+                    representation(
+                      href,
+                      data.value,
+                      {},
+                      { 'ev:rfp': { href: data.inquiry } },
+                    ),
+                  )
+              : collection === 'agreements'
+                ? [...agreements]
+                    .filter(
+                      ([href]) =>
+                        url === '/agreements' ||
+                        signedFrom.get(href) + '/agreements' === url,
+                    )
+                    .map(([href, data]) =>
+                      representation(
+                        href,
+                        url === '/agreements'
+                          ? data
+                          : { id: href.split('/').at(-1) },
+                        {},
+                        agreementLinks(href),
+                      ),
+                    )
+                : [...payments]
+                    .filter(([, p]) => p.contract + '/payments' === url)
+                    .map(([href, p]) =>
+                      representation(
+                        href,
+                        {
+                          ...p.value,
+                          requestState: p.result ? 'completed' : 'open',
+                        },
+                        {},
+                        { 'ev:contract': { href: p.contract } },
+                      ),
+                    );
+        reply(
+          200,
+          representation(
+            url,
+            {
+              _embedded: { ['ev:' + collection]: items },
+              limit: 20,
+              offset: 0,
+              total: items.length,
+            },
+            {},
+            {
+              first: { href: `${url}?limit=20&offset=0` },
+              last: { href: `${url}?limit=20&offset=0` },
+              search: { href: `${url}{?offset,limit}`, templated: true },
+            },
+          ),
+        );
+        return;
+      }
+      if (url.endsWith('/confirmation')) {
+        const result = payments.get(
+          url.slice(0, -'/confirmation'.length),
+        )?.result;
+        if (result) {
+          reply(
+            200,
+            representation(
+              result,
+              results.get(result)!,
+              {},
+              receiptLinks.get(result),
+            ),
+          );
+          return;
+        }
+      }
       const payment = payments.get(url);
       if (payment) {
         reply(

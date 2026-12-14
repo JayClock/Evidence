@@ -322,7 +322,6 @@ function sliceKeys(routes: ReadonlyMap<string, SuiteStep['route']>) {
   const counts = new Map<string, number>();
   const bases = new Map<string, string>();
   for (const [key, { method, path, operationId }] of routes) {
-    if (method === 'GET') continue;
     const slug = path
       .toLowerCase()
       .replace(/[^a-z0-9]+/g, '-')
@@ -414,6 +413,7 @@ function buildContractIndex(
     ...domain,
     routes: domain.routes.map((route) => ({
       routeId: route.id,
+      activatedByStories: route.activatedByStories ?? [],
       refs: { operation: operationOf(route)?.refs.operation ?? null },
       bruno: {
         reads: (authoredReads.get(route.path) ?? []).map(
@@ -480,7 +480,12 @@ function buildContractIndex(
       const { method, path } = step.route;
       const key = routeKey(step.route);
       seenSteps.set(step.ref, step);
-      if (method === 'GET' || step.expectedAllow || sliceByRoute.has(key))
+      if (
+        (method === 'GET' &&
+          (!step.ref.startsWith(`${flow.id}#`) || !byOperation.has(key))) ||
+        step.expectedAllow ||
+        sliceByRoute.has(key)
+      )
         continue;
 
       const sliceKey = keys.get(key)!;
@@ -495,7 +500,7 @@ function buildContractIndex(
       sliceByRoute.set(key, sliceKey);
       const route = byOperation.get(key);
       if (!route) missingRouteMetadata = true;
-      const getRoute = route && canonicalGet(route);
+      const getRoute = method === 'GET' ? route : route && canonicalGet(route);
       const routeIds = new Set([route?.id, getRoute?.id]);
       const relatedSeams = (delivery?.asyncSeams ?? []).filter(
         (seam) =>
@@ -555,6 +560,7 @@ function buildContractIndex(
         step.stepKind === 'domain_write' ? { scope: 'domain' as const } : {};
       const card = {
         ...scope,
+        activatedByStories: route?.activatedByStories ?? [],
         sliceKey,
         tier: flow.tier,
         ...dependencies,
@@ -606,6 +612,7 @@ function buildContractIndex(
       const file = `index/slices/${sliceKey}.json`;
       const entry = {
         ...scope,
+        activatedByStories: route?.activatedByStories ?? [],
         sliceKey,
         routeId: route?.id ?? null,
         method,
@@ -673,6 +680,7 @@ function buildContractIndex(
     const entry = {
       ...common,
       routeId: route.id,
+      activatedByStories: route.activatedByStories ?? [],
       method: route.method,
       path: route.path,
       contextRef: route.contextRef,
@@ -780,6 +788,9 @@ function buildContractIndex(
   return {
     'index/manifest.json': {
       paths: indexPaths,
+      activatedByStories: [
+        ...new Set(routes.flatMap((route) => route.activatedByStories ?? [])),
+      ].sort(),
       model: {
         id: modelId,
         name: delivery?.modelName ?? modelId,

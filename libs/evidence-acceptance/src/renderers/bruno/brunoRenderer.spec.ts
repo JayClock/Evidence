@@ -87,7 +87,7 @@ it('renders a deterministic native collection with ordered requests, tags and is
   const projection = projectAcceptanceTests(
     createAcceptanceModel(),
     undefined,
-    undefined,
+    'payment',
     undefined,
     { includeDerivedNegative: false },
   );

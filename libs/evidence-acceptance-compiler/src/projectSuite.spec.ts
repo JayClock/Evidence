@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { executeOperator } from '@evidence/model-session';
 import { projectAcceptanceTests } from './projectSuite.js';
-import { buildDeliveryRoutes } from '@evidence/api/delivery';
+import {
+  synthesizeReadStories,
+  buildDeliveryRoutes,
+} from '@evidence/api/delivery';
 import { createAcceptanceModel, EXAMPLE_AS_OF } from '@evidence/api/testing';
 
 const getStep = (
@@ -55,11 +58,9 @@ describe('native story acceptance projection', () => {
       });
     const projection = project();
     expect(
-      projection.flows.map(({ id, tier, parentFlowId }) => [
-        id,
-        tier,
-        parentFlowId,
-      ]),
+      projection.flows
+        .filter((f) => !model.readStories.some((r) => r.id === f.id))
+        .map(({ id, tier, parentFlowId }) => [id, tier, parentFlowId]),
     ).toEqual([
       ['sign-only', 'smoke', undefined],
       ['payment', 'happy', undefined],
@@ -113,9 +114,17 @@ describe('native story acceptance projection', () => {
       ['z-follow-up', 'happy'],
       ['a-fork', 'happy'],
     ];
-    expect(project().flows.map(({ id, tier }) => [id, tier])).toEqual(order);
+    expect(
+      project()
+        .flows.filter((f) => !model.readStories.some((r) => r.id === f.id))
+        .map(({ id, tier }) => [id, tier]),
+    ).toEqual(order);
     model.stories.reverse();
-    expect(project().flows.map(({ id, tier }) => [id, tier])).toEqual(order);
+    expect(
+      project()
+        .flows.filter((f) => !model.readStories.some((r) => r.id === f.id))
+        .map(({ id, tier }) => [id, tier]),
+    ).toEqual(order);
     expect(project('z-follow-up').flows).toMatchObject([
       { id: 'z-follow-up', tier: 'happy' },
     ]);
@@ -251,6 +260,7 @@ describe('native story acceptance projection', () => {
         },
       }).document,
     );
+    model.readStories = synthesizeReadStories(model);
     const branch = model.stories[1]!;
     const projection = projectAcceptanceTests(model, undefined, branch.id);
     const { steps } = projection.flows[0]!;
@@ -345,6 +355,7 @@ describe('native story acceptance projection', () => {
   it('does not turn documentation-only examples into executable tests', () => {
     const model = createAcceptanceModel();
     model.stories = [];
+    model.readStories = [];
     expect(projectAcceptanceTests(model)).toMatchObject({
       flows: [],
       storyReadiness: [],
@@ -473,7 +484,11 @@ describe('native story acceptance projection', () => {
     const projection = projectAcceptanceTests(model);
     expect(
       projection.flows
-        .filter(({ origin }) => origin === 'authored')
+        .filter(
+          ({ origin, id }) =>
+            origin === 'authored' &&
+            !model.readStories.some((s) => s.id === id),
+        )
         .map((flow) => flow.steps.length)
         .sort(),
     ).toEqual([1, 5]);
@@ -532,6 +547,7 @@ it('selects proposal signing from example causality and captures business-named 
     basedOn: ['negotiation#offered'],
     actorRef: '2a8d52bd-3a76-5cfc-add2-03ddf66ada86',
   });
+  model.readStories = synthesizeReadStories(model);
   const projection = projectAcceptanceTests(model);
   const flow = projection.flows.find(({ id }) => id === payment.id)!;
   const steps = flow.steps.filter(({ route }) => route.method === 'POST');

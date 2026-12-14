@@ -22,7 +22,7 @@ import {
   type DeliveryContract,
 } from '../openapi/contractBuilder.js';
 import { hypermediaSchemaNames } from '../openapi/contractSchemas.js';
-import { resolveEffectiveRoutes } from './routeSelection.js';
+import { resolveEffectiveRoutes } from './storyRouteActivation.js';
 import { componentName } from '../shared/primitives.js';
 import { buildDeliveryRoutes, type DeliveryRoute } from './routes.js';
 import { buildDeliveryTopology, type DeliveryTopology } from './topology.js';
@@ -167,13 +167,7 @@ export const buildModelDelivery = (
   policy?: DeliveryProjectionPolicy,
 ): ModelDelivery => {
   candidates ??= buildDeliveryRoutes(document, undefined, graph);
-  routes ??= resolveEffectiveRoutes(
-    document,
-    candidates,
-    undefined,
-    graph,
-    policy?.hypermedia.exposeTopLevelCollections,
-  ).effectiveRoutes;
+  routes ??= resolveEffectiveRoutes(document, candidates).effectiveRoutes;
   const topology = buildDeliveryTopology(document, routes, graph);
   const byId = new Map(candidates.map((route) => [route.id, route]));
   for (const route of routes) byId.set(route.id, route);
@@ -186,8 +180,8 @@ export const buildModelDelivery = (
   const network = buildApiNetwork(
     document,
     routes,
-    candidates,
-    candidateGraph,
+    routes,
+    hypermedia,
     graph.domainHierarchyOf,
   );
   const contract = generateDeliveryContract(

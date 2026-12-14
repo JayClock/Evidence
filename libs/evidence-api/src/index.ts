@@ -1,8 +1,8 @@
 export {
-  resolveEffectiveRoutes,
-  type CandidateRouteEntry,
-} from './projection/routeSelection.js';
-export type { ApiSelectionDocument } from '@evidence/model-io';
+  protectStoryRemovals,
+  type RemovalDecision,
+} from './publish/storyRemoval.js';
+export { resolveEffectiveRoutes } from './projection/storyRouteActivation.js';
 export { HAL_MEDIA_TYPE } from './hypermedia/format.js';
 
 export { syncWorkspaceDraft } from './publish/workspaceDraft.js';
@@ -93,3 +93,5 @@ export {
   type DeliveryDomainContextMeta,
   type DeliveryContractFlowMeta,
 } from './projection/deliveryMeta.js';
+
+export { synthesizeReadStories } from './projection/synthesizeReads.js';

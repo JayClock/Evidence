@@ -1,6 +1,6 @@
 import { halLinksFor } from '../hypermedia/weaver.js';
 import { releaseFilesOf } from '../publish/releaseFiles.js';
-import { buildSelectedDelivery } from '../testing/selectedRoutes.js';
+import { fixtureContract } from '../testing/contract.js';
 import {
   adaptation,
   byId,
@@ -16,7 +16,7 @@ it('keeps a multi-subject proposal top-level and projects a required ID list', (
   document.relationships.find(
     (edge) => edge.sourceRef === proposalRef && edge.targetRef === targetRef,
   )!.targetCardinality = { min: 1, max: 'many' };
-  const snapshot = buildSelectedDelivery(document);
+  const snapshot = fixtureContract(document);
   const route = snapshot.routes.find(({ purpose }) => purpose === 'propose');
   expect(route).toMatchObject({
     path: '/adaptation-proposals',
@@ -106,7 +106,7 @@ it.each([false, true])(
       document.entities.reverse();
       document.relationships.reverse();
     }
-    const snapshot = buildSelectedDelivery(document);
+    const snapshot = fixtureContract(document);
     const routes = buildDeliveryRoutes(document);
     expect(routes.find(({ purpose }) => purpose === 'open')).toMatchObject({
       path: '/adaptation-proposals/{adaptationProposalId}/counter-inquiries',
@@ -181,7 +181,7 @@ it.each([
 ] as const)('projects a $shape Proposal anchored to $anchorRef', (example) => {
   const { shape, max, anchorRef, anchorPath, reverseRel } = example;
   const document = adaptation(anchorRef, max);
-  const snapshot = buildSelectedDelivery(document);
+  const snapshot = fixtureContract(document);
   expect(
     snapshot.diagnostics.filter(({ severity }) => severity === 'error'),
   ).toEqual([]);

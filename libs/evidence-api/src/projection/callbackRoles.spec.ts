@@ -1,6 +1,6 @@
 import { createAcceptanceModel } from '../testing/acceptance.js';
 import { validateProjection } from '../testing/validateProjection.js';
-import { buildSelectedDelivery } from '../testing/selectedRoutes.js';
+import { fixtureContract } from '../testing/contract.js';
 
 const callback = '01000005-0000-5000-8000-000000000000';
 const confirm = 'route.confirm.462c8452-5d3d-53b2-a9a6-e4450c3c83f1';
@@ -28,7 +28,7 @@ const model = (delegated: boolean) => {
 
 it('delegates only the confirmation write to the named third-party system', () => {
   const { doc } = model(true);
-  const snapshot = buildSelectedDelivery(doc);
+  const snapshot = fixtureContract(doc);
   expect(
     snapshot.diagnostics.filter(({ severity }) => severity === 'error'),
   ).toEqual([]);
@@ -48,7 +48,7 @@ it('delegates only the confirmation write to the named third-party system', () =
 it('requires explicit delegation on the confirmation', () => {
   const { doc } = model(false);
   expect(
-    buildSelectedDelivery(doc).routes.find(({ id }) => id === confirm)
+    fixtureContract(doc).routes.find(({ id }) => id === confirm)
       ?.allowedCallbackRoleRefs,
   ).toBeUndefined();
 });
@@ -56,7 +56,7 @@ it('requires explicit delegation on the confirmation', () => {
 it('keeps an explicit callback grant separate from party read and write access', () => {
   const { doc, payment } = model(true);
   delete payment.responsibleRoleRef;
-  const { routes } = buildSelectedDelivery(doc);
+  const { routes } = fixtureContract(doc);
   expect(routes.find(({ id }) => id === confirm)).toMatchObject({
     allowedPartyRoleRefs: [],
     allowedCallbackRoleRefs: [callback],
@@ -75,7 +75,7 @@ it('keeps an explicit callback grant separate from party read and write access',
 it('rejects delegation to an arbitrary role and does not grant it', () => {
   const { doc, payment } = model(true);
   payment.callbackRoleRefs = ['49cf3b57-b5d5-5982-a5a6-dda759fc3da4'];
-  const snapshot = buildSelectedDelivery(doc);
+  const snapshot = fixtureContract(doc);
   expect(snapshot.diagnostics).toContainEqual(
     expect.objectContaining({
       code: 'FM_INVALID',

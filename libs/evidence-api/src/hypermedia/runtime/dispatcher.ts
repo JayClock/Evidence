@@ -212,6 +212,56 @@ function bindHttpDispatcher({
   singletons: readonly { parent: RouteAddress; prefix: string[] }[];
   schemas: Map<DeliveryRoute, ReturnType<typeof requestSchema>>;
 }) {
+  const targets = new Map(routes.map((route) => [route.id, route]));
+  function domainLinks(
+    route: DeliveryRoute,
+    self: string,
+    role: string | undefined,
+    actor: string,
+    address: string[],
+    etag: string,
+  ) {
+    const links: Record<string, unknown> = { ...halSelf(self, policy) };
+    for (const action of hypermedia.affordances) {
+      if (action.sourceRouteId !== route.id) continue;
+      const target = targets.get(action.targetRouteId);
+      if (
+        !target?.domainWrite ||
+        !role ||
+        !allowedCallerRoleRefs(target).includes(role)
+      )
+        continue;
+      const operation =
+        target.method === 'POST'
+          ? 'create'
+          : target.method === 'PUT'
+            ? 'replace'
+            : target.method === 'PATCH'
+              ? 'update'
+              : 'delete';
+      const check = aggregates.preview({
+        operation,
+        entityRef: target.entityRef,
+        actingRoleRef: role,
+        actor,
+        address,
+        ifMatch: etag,
+      });
+      if (
+        !check.ok &&
+        (check.status === 403 ||
+          check.status === 404 ||
+          check.code === 'state.conflict')
+      )
+        continue;
+      const href =
+        operation === 'create'
+          ? self + target.path.slice(route.itemPath.length)
+          : self;
+      links[action.rel] = { href, title: action.title };
+    }
+    return links;
+  }
   const schema = (route: DeliveryRoute) => {
     let validator = schemas.get(route);
     if (!validator) schemas.set(route, (validator = requestSchema(route)));
@@ -337,7 +387,17 @@ function bindHttpDispatcher({
         return {
           status: result.status,
           headers,
-          body: { ...result.values, _links: halSelf(self, policy) },
+          body: {
+            ...result.values,
+            _links: domainLinks(
+              route,
+              self,
+              role,
+              requestHeaders['x-evidence-actor'] ?? '',
+              operation === 'create' ? [...address, result.id] : address,
+              result.etag,
+            ),
+          },
         };
       }
       if (route.domainWrite || result.status !== 404)

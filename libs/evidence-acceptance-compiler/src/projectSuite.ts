@@ -30,8 +30,10 @@ import {
 } from '@evidence/fulfillment';
 import {
   compileDomainStory,
+  followDomainActions,
   prependDomainStories,
 } from './domainStoryCompiler.js';
+import { compileReadStories } from './readStoryCompiler.js';
 import { deriveDomainNegativeFlows } from './deriveDomainNegativeFlows.js';
 import { networkCoverageOf } from './networkCoverage.js';
 import { createHypermediaNavigation } from './hypermediaRequirements.js';
@@ -219,8 +221,9 @@ export function projectAcceptanceTests(
         readRoutes.get(route.entityRef) ?? route,
       ]),
   );
+  const reading = model.readStories.some((s) => s.id === storyId);
   const selected =
-    storyId === undefined
+    storyId === undefined || reading
       ? bound
       : bound.filter((flow) => flow.storyId === storyId);
   const domainStories = model.domainStories ?? [];
@@ -229,6 +232,7 @@ export function projectAcceptanceTests(
   );
   if (
     storyId !== undefined &&
+    !reading &&
     !selected.length &&
     !domainStories.some((story) => story.id === storyId)
   )
@@ -253,7 +257,8 @@ export function projectAcceptanceTests(
   };
   const domains = domainStories
     .filter(
-      (story) => !storyId || story.id === storyId || required.has(story.id),
+      (story) =>
+        !storyId || reading || story.id === storyId || required.has(story.id),
     )
     .filter((story) => {
       if (!isolatePrefixes || validation.valid) return true;
@@ -327,7 +332,7 @@ export function projectAcceptanceTests(
     });
   const flows = compiled.flatMap(({ flow }) => (flow ? [flow] : []));
   const standalone = domains.filter(
-    ({ story }) => !storyId || story.id === storyId,
+    ({ story }) => !storyId || reading || story.id === storyId,
   );
   flows.push(...standalone.map((entry) => entry.flow));
   const executable = new Set(flows.map(({ id }) => id));
@@ -363,6 +368,8 @@ export function projectAcceptanceTests(
   const storyGraph = buildStoryDependencyGraph(model.stories);
   const dependenciesOf: FlowDependencies = (flow) => {
     if (flow.origin === 'authored') {
+      const read = model.readStories.find((s) => s.id === flow.id);
+      if (read) return read.prerequisites?.map((p) => p.storyId) ?? [];
       if (storyGraph.hasNode(flow.id)) return storyGraph.inNeighbors(flow.id);
       const journey = selected.find(({ storyId }) => storyId === flow.id);
       return journey
@@ -429,12 +436,52 @@ export function projectAcceptanceTests(
         execution.auth.scheme !== 'none',
       ),
     );
+  for (const flow of new Set([...flows, ...domains.map((d) => d.flow)]))
+    if (flow.steps.some((s) => s.route.domainWrite))
+      followDomainActions(flow, routes, navigationOf);
   for (const flow of business) {
     const prerequisites = journeys.get(flow.id)?.prerequisites;
     if (prerequisites?.length)
       prependDomainStories(
         flow,
         prerequisites.map((id) => domainById.get(id)!),
+      );
+  }
+  if (
+    !isolatePrefixes &&
+    !readinessOnly &&
+    validation.valid &&
+    model.readStories.length
+  ) {
+    const incomplete = new Set(
+      storyReadiness.filter((r) => !r.fullyReady).map((r) => r.storyId),
+    );
+    const readyReads = model.readStories.filter(
+      (s) =>
+        !s.prerequisites?.some((p) => incomplete.has(p.storyId) && !p.stepId),
+    );
+    const reads = compileReadStories(
+      { ...model, readStories: readyReads },
+      routes,
+      flows,
+      responseSchemaOf,
+      includeDerivedNegative,
+      storyId,
+    );
+    if (reading) flows.length = 0;
+    flows.push(...reads);
+    if (includeDerivedNegative)
+      flows.push(
+        ...deriveHttpFlows(
+          reads
+            .filter((f) => f.origin === 'authored')
+            .map((flow) => ({ ...flow, steps: flow.steps })),
+          routes,
+          readRoutes,
+          { ...execution.acceptance, verifyConditionalGet: true },
+          skippedDerivations,
+          true,
+        ),
       );
   }
   sortFlows();

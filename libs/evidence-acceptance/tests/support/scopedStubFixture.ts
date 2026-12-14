@@ -114,7 +114,7 @@ export async function runScopedStubFixture(
           .filter((context) => context !== scope)
           .map((context) => [context, address(context)]),
       ),
-      filter: flow.id,
+      exactFlowId: flow.id,
       tiers: [flow.tier],
     });
   } finally {

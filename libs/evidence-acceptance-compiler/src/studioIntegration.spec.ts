@@ -57,7 +57,7 @@ describe('scenario studio to standard acceptance', () => {
       undefined,
       { includeDerivedNegative: false },
     );
-    expect(projection.flows).toHaveLength(2);
+    expect(projection.flows).toHaveLength(3);
     expect(
       projection.flows.every(
         (f) =>
@@ -79,6 +79,6 @@ describe('scenario studio to standard acceptance', () => {
         undefined,
         { includeDerivedNegative: false },
       ).flows,
-    ).toHaveLength(1);
+    ).toHaveLength(2);
   });
 });

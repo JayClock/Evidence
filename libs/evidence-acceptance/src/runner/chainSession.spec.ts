@@ -3,7 +3,7 @@ import type { AddressInfo } from 'node:net';
 import { fileURLToPath } from 'node:url';
 import { readModelDirectory } from '@evidence/model-io';
 import { describe, expect, it, vi } from 'vitest';
-import { buildDelivery, buildDeliveryRoutes } from '@evidence/api';
+import { buildDelivery } from '@evidence/api';
 import { createAcceptanceModel } from '@evidence/api/testing';
 import { projectAcceptanceTests } from '@evidence/acceptance-compiler';
 import { ChainStoryNotReadyError, startChainSession } from './chainSession.js';
@@ -72,9 +72,7 @@ describe('chain session', () => {
   it('walks real affordances, isolates a negative case and resets captures', async () => {
     const model = createAcceptanceModel();
     modelDailyDeadlines(model);
-    const delivery = buildDelivery(model, {
-      selectedOptionalRouteIds: buildDeliveryRoutes(model).map(({ id }) => id),
-    });
+    const delivery = buildDelivery(model);
     const { routes, openapi } = delivery;
     const projection = projectAcceptanceTests(
       model,
@@ -459,9 +457,7 @@ it('keeps a 202 receipt and discovers the delegated callback', async () => {
   });
   callback.callbackRoleRefs = [roleRef];
   steps[2]!.actorRef = roleRef;
-  const delivery = buildDelivery(model, {
-    selectedOptionalRouteIds: buildDeliveryRoutes(model).map(({ id }) => id),
-  });
+  const delivery = buildDelivery(model);
   const { routes, openapi } = delivery;
   const projection = projectAcceptanceTests(model, routes, undefined, openapi, {
     delivery,
@@ -508,9 +504,7 @@ it.each(['', '/gateway', '/services/contracts'])(
   async (prefix) => {
     const model = createAcceptanceModel();
     modelDailyDeadlines(model);
-    const delivery = buildDelivery(model, {
-      selectedOptionalRouteIds: buildDeliveryRoutes(model).map(({ id }) => id),
-    });
+    const delivery = buildDelivery(model);
     const { routes, openapi } = delivery;
     const projection = projectAcceptanceTests(
       model,

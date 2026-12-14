@@ -1,7 +1,7 @@
 import { interactionProjection } from '../publish/interactionProjection.js';
 import { executeOperator } from '@evidence/model-session';
 import { validateProjection } from '../testing/validateProjection.js';
-import { buildSelectedDelivery } from '../testing/selectedRoutes.js';
+import { fixtureContract } from '../testing/contract.js';
 import { operationFor } from '../testing/contract.js';
 import { procurementEvolution } from '../testing/procurement.js';
 import { halLinksFor } from './format.js';
@@ -65,7 +65,7 @@ const modeledBranches = () => {
       },
     }).document,
   );
-  return buildSelectedDelivery(model);
+  return fixtureContract(model);
 };
 
 it('projects each confirmed branch once and records legal hand-off rather than filing a case', () => {

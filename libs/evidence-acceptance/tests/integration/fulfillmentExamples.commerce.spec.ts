@@ -41,7 +41,7 @@ it('signs the same renovation contract from a revised design, a standalone packa
   ).toMatchObject({
     method: 'GET',
     exposure: 'internal',
-    allowedPartyRoleRefs: [],
+    allowedPartyRoleRefs: expect.arrayContaining([expect.any(String)]),
   });
   expect(snapshot.openapi.paths['/houses']?.post).toBeUndefined();
   const parent = document.stories.find(

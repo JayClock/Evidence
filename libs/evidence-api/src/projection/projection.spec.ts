@@ -1,10 +1,6 @@
 import { readModelRoot } from '@evidence/model-io';
 import { fullLifecycle, fullLifecycleIndex } from '../testing/fixtures.js';
-import {
-  buildSelectedDelivery,
-  buildSelectedProjection,
-  selectAllRoutes,
-} from '../testing/selectedRoutes.js';
+import { fixtureContract, fixtureProjection } from '../testing/contract.js';
 import { splitOpenApiContract } from '../openapi/splitContract.js';
 import { releaseFilesOf } from '../publish/releaseFiles.js';
 import { validateProjection } from '../testing/validateProjection.js';
@@ -23,17 +19,15 @@ it.each(['manifest', 'entity', 'relationship'] as const)(
   (part) => {
     const model = procurementEvolution()[2]!;
     const index = loadModelFromDocument(model).index!;
-    const expected = releaseFilesOf(
-      buildSelectedProjection({ index }).projection,
-    );
+    const expected = releaseFilesOf(fixtureProjection({ index }).projection);
     if (part === 'manifest') model.manifest.name += ' changed';
     if (part === 'entity') model.entities[0]!.label += ' changed';
     if (part === 'relationship') model.relationships[0]!.label += ' changed';
     const next = loadModelFromDocument(model).index!;
     expect(next.modelDigest).not.toBe(index.modelDigest);
-    expect(
-      releaseFilesOf(buildSelectedProjection({ index }).projection),
-    ).toEqual(expected);
+    expect(releaseFilesOf(fixtureProjection({ index }).projection)).toEqual(
+      expected,
+    );
   },
 );
 
@@ -42,29 +36,25 @@ describe('model-driven snapshots', () => {
     'publishes the independently projected contract when a rehearsal chooses to %s examples',
     (mode) => {
       const model = createAcceptanceModel();
-      const selection = selectAllRoutes(model);
+
       const includeExample = (example: DeliveryExample) =>
         mode === 'replace'
           ? { ...example, label: `${example.label} (compiled)` }
           : mode === 'keep';
       const expected = buildDelivery(
         model,
-        selection,
+
         undefined,
         includeExample,
       );
-      const { delivery } = buildDeliveryWithExamples(
-        model,
-        { selection },
-        (preview) => {
-          expect(
-            preview.routes.every(({ examples }) => examples.length === 0),
-          ).toBe(true);
-          preview.openapi.info.title = 'changed in rehearsal';
-          preview.routes[0]!.summary = 'changed in rehearsal';
-          return { value: null, includeExample };
-        },
-      );
+      const { delivery } = buildDeliveryWithExamples(model, {}, (preview) => {
+        expect(
+          preview.routes.every(({ examples }) => examples.length === 0),
+        ).toBe(true);
+        preview.openapi.info.title = 'changed in rehearsal';
+        preview.routes[0]!.summary = 'changed in rehearsal';
+        return { value: null, includeExample };
+      });
       expect(delivery).toEqual(expected);
       expect(releaseFilesOf(delivery)).toEqual(releaseFilesOf(expected));
     },
@@ -73,8 +63,8 @@ describe('model-driven snapshots', () => {
   it('projects new model branches while keeping existing generated routes', async () => {
     const before = procurementEvolution()[2]!;
     const after = addFulfillmentBranches(before);
-    const baseline = buildSelectedDelivery(before);
-    const current = buildSelectedDelivery(after);
+    const baseline = fixtureContract(before);
+    const current = fixtureContract(after);
     expect(
       current.diagnostics.filter(({ severity }) => severity === 'error'),
     ).toEqual([]);
@@ -91,8 +81,8 @@ describe('model-driven snapshots', () => {
   });
   it('uses the same contract for memory, indexed projection and delivery exports', async () => {
     const { document } = await readModelRoot(fullLifecycle().modelRoot);
-    const memory = buildSelectedDelivery(document);
-    const projected = buildSelectedProjection({
+    const memory = fixtureContract(document);
+    const projected = fixtureProjection({
       index: loadModelFromDocument(document).index!,
     }).projection;
     expect(memory).toEqual(projected);
@@ -124,7 +114,7 @@ describe('model-driven snapshots', () => {
 
   it('rejects invalid navigation link metadata', async () => {
     const index = await fullLifecycleIndex();
-    const hal = buildSelectedProjection({ index }).projection;
+    const hal = fixtureProjection({ index }).projection;
     expect(
       validateProjection({
         ...hal,
@@ -139,7 +129,7 @@ describe('model-driven snapshots', () => {
       ...document,
       entities: [...document.entities, document.entities[0]!],
     };
-    expect(buildSelectedDelivery(broken).diagnostics).toContainEqual(
+    expect(fixtureContract(broken).diagnostics).toContainEqual(
       expect.objectContaining({ code: 'FM_INVALID', severity: 'error' }),
     );
   });

@@ -5,7 +5,8 @@ import {
   promotion,
 } from '../../tests/support/domainRoutesFixtures.js';
 import { buildDeliveryRoutes } from './routes.js';
-import { resolveEffectiveRoutes } from './routeSelection.js';
+import { resolveEffectiveRoutes } from './storyRouteActivation.js';
+import { synthesizeReadStories } from './synthesizeReads.js';
 import { bindStoryFlowsToRoutes } from './storyBinding.js';
 
 it('renames a domain party and keeps authored captures, inherited bindings and selected route IDs together', () => {
@@ -105,9 +106,15 @@ it('renames a domain party and keeps authored captures, inherited bindings and s
   expect(routes.find(({ purpose }) => purpose === 'open')?.path).toBe(
     '/users/{userId}/promotion',
   );
-  const selected = resolveEffectiveRoutes(renamed, routes, {
-    selectedOptionalRouteIds: [list.id],
-  });
+  const selected = resolveEffectiveRoutes(
+    {
+      ...renamed,
+      readStories: synthesizeReadStories(renamed, {
+        additionalRouteIds: [list.id],
+      }),
+    },
+    routes,
+  );
   expect(selected.diagnostics).toEqual([]);
   expect(
     selected.effectiveRoutes.find(({ id }) => id === list.id)?.collectionRel,

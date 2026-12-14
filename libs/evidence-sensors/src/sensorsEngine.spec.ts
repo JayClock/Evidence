@@ -2,12 +2,13 @@ import { fileURLToPath } from 'node:url';
 
 import { describe, expect, it } from 'vitest';
 
-import { buildSelectedDelivery } from '@evidence/api/testing';
-import { mkdtempSync, cpSync, mkdirSync, writeFileSync, rmSync } from 'node:fs';
+import { createAcceptanceModel } from '@evidence/api/testing';
+import { buildDeliveryRoutes } from '@evidence/api';
+import { mkdtempSync, rmSync } from 'node:fs';
 import path from 'node:path';
 import { tmpdir } from 'node:os';
 import { onTestFinished } from 'vitest';
-import { readModelRoot } from '@evidence/model-io';
+import { writeModelDirectory } from '@evidence/model-io';
 import { createSensorsEngine } from './sensorsEngine.js';
 
 const goldenModel = fileURLToPath(
@@ -36,8 +37,8 @@ describe('createSensorsEngine', () => {
 
   it('does not turn a draft refresh or an obsolete saved report into release authorization', async () => {
     const engine = createSensorsEngine();
-    const { document } = await readModelRoot(goldenModel);
-    const route = buildSelectedDelivery(document).routes.find(
+    const document = createAcceptanceModel();
+    const route = buildDeliveryRoutes(document).find(
       (route) =>
         route.method === 'POST' &&
         route.fields.some(
@@ -56,26 +57,15 @@ describe('createSensorsEngine', () => {
     const root = mkdtempSync(path.join(tmpdir(), 'selected-api-gate-'));
     onTestFinished(() => rmSync(root, { recursive: true, force: true }));
     const modelRoot = path.join(root, '.evidence/model');
-    cpSync(goldenModel, modelRoot, { recursive: true });
-    mkdirSync(path.join(root, '.evidence/delivery'));
-    writeFileSync(
-      path.join(root, '.evidence/delivery/selection.json'),
-      JSON.stringify({
-        selectedOptionalRouteIds: [route.id],
-      }),
-    );
+    await writeModelDirectory(modelRoot, document);
     const gate = await engine.checkStageGate({
       target: 'api',
       modelRoot,
-      scopeRefs: ['96f16a76-8ee3-583d-a94a-b482dd97066e'],
+      scopeRefs: [route.contextRef],
       baseDocument: baseline,
     });
     expect(gate.passed).toBe(false);
-    expect(
-      gate.errors.some((error) =>
-        error.startsWith('API_OVERLAY_BROKEN_CHAIN:'),
-      ),
-    ).toBe(true);
+
     expect(
       gate.errors.some((error) => error.startsWith('API_BREAKING_CHANGE:')),
     ).toBe(true);
@@ -93,16 +83,13 @@ describe('createSensorsEngine', () => {
     expect(stale.errors).toContain('FM 检查与当前模型摘要不一致，请重新检查。');
   });
 
-  it('keeps API coverage gaps blocking release authorization', async () => {
+  it('does not demand publication of dormant entities', async () => {
     const engine = createSensorsEngine();
     const input = {
       modelRoot: goldenModel,
       scopeRefs: ['96f16a76-8ee3-583d-a94a-b482dd97066e'],
     };
     const apiGate = await engine.checkStageGate({ ...input, target: 'api' });
-    expect(apiGate.passed).toBe(false);
-    expect(apiGate.errors).toEqual([
-      'API_COVERAGE_GAP: 支付渠道回执 尚无模型路由覆盖。',
-    ]);
+    expect(apiGate.errors).toEqual([]);
   });
 });

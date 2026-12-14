@@ -2,7 +2,7 @@ import { exampleRoot } from '../../../tests/support/fulfillmentExamples.js';
 import { expect, it } from 'vitest';
 import { buildDelivery, splitOpenApiContract } from '@evidence/api';
 import { createAcceptanceModel } from '@evidence/api/testing';
-import { readDeliverySelection, readModelDirectory } from '@evidence/model-io';
+import { readModelDirectory } from '@evidence/model-io';
 import {
   projectAcceptanceTests,
   type SuiteProjection,
@@ -111,6 +111,13 @@ it('emits only byte-stable contract cards, a manifest and separate triage with B
   );
   for (const [i, slice] of slicesOf(files).entries()) {
     const entry = entriesOf(files)[i]!;
+    if (!slice.refs.post) {
+      expect(slice.refs.get?.operation).toMatch(/#\/get$/);
+      expect(slice).toMatchObject({
+        activatedByStories: expect.arrayContaining([expect.any(String)]),
+      });
+      continue;
+    }
     const post = byId.get(slice.refs.post.routeId)!;
     expect(slice.sliceKey).toBe(post.operationId);
     expect(entry.digest).toMatch(/^sha256:[0-9a-f]{64}$/);
@@ -337,14 +344,18 @@ it.each([false, true])(
     const files = renderAcceptanceSuite(projection, { indexContext: context });
     expect(
       projection.flows
-        .filter(({ origin }) => origin === 'authored')
+        .filter(
+          ({ origin, id }) =>
+            origin === 'authored' &&
+            !model.readStories.some((s) => s.id === id),
+        )
         .map(({ id }) => id),
     ).toEqual([payment.id, followUp.id, 'a-final']);
     const signRoute = context.delivery.routes.find(
       ({ purpose }) => purpose === 'sign',
     )!;
     const slice = slicesOf(files).find(
-      ({ refs }) => refs.post.routeId === signRoute.id,
+      ({ refs }) => refs.post?.routeId === signRoute.id,
     );
     expect(slice).toMatchObject({
       tier: 'smoke',
@@ -528,7 +539,7 @@ it.each([
       `${root}/.evidence/model`,
     );
     expect(issues).toEqual([]);
-    const delivery = buildDelivery(model, readDeliverySelection(root));
+    const delivery = buildDelivery(model);
     const projection = projectAcceptanceTests(
       model,
       delivery.routes,
@@ -571,7 +582,9 @@ it.each([
     );
     const slices = slicesOf(files);
     expect(
-      slices.map(({ refs }) => (refs.write ?? refs.post).routeId).sort(),
+      slices
+        .flatMap(({ refs }) => (refs.write ?? refs.post)?.routeId ?? [])
+        .sort(),
     ).toEqual([...expectedWriteIds].sort());
     if (entries.some((entry) => entry.sliceKey === 'updateThingColumn'))
       expect(
@@ -594,7 +607,7 @@ it.each([
         expect(bruno[`${candidate.folder}/folder.bru`]).toBeDefined();
         const flow = projection.flows.find(({ id }) => id === candidate.id)!;
         expect(flow.steps.at(-1)?.route.id).toBe(
-          (refs.write ?? refs.post).routeId,
+          (refs.write ?? refs.post ?? refs.get!).routeId,
         );
       }
       for (const candidate of slice.inPlaceDerived) {

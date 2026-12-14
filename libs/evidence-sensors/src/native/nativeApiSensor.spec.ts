@@ -6,9 +6,10 @@ import { checkNativeApiSensor } from './nativeApiSensor.js';
 import { runNativeSensors } from './nativeSensors.js';
 import { finalizeSensorReport } from '@evidence/model-core';
 
-import { createAcceptanceModel, selectAllRoutes } from '@evidence/api/testing';
-const model = async () =>
-  (
+import { createAcceptanceModel } from '@evidence/api/testing';
+import { buildDeliveryRoutes } from '@evidence/api';
+const model = async (active = true) => {
+  const document = (
     await readModelRoot(
       fileURLToPath(
         new URL(
@@ -18,6 +19,79 @@ const model = async () =>
       ),
     )
   ).document;
+  if (active) {
+    const route = buildDeliveryRoutes(document).find(
+      (r) =>
+        r.method === 'GET' &&
+        r.id === 'route.read.3625d3a3-dedc-5dee-86b0-05af5d63dac2',
+    )!;
+    const writes = buildDeliveryRoutes(document).filter(
+      (r) => r.method === 'POST',
+    );
+    document.stories.push({
+      id: 'payment',
+      title: '付款',
+      kind: 'primary',
+      type: 'story',
+      primaryContextRef: route.contextRef,
+      steps: [
+        'contract.product-procurement',
+        'request.payment',
+        'confirmation.payment',
+      ].map((key, index) => {
+        const write = writes.find((r) => r.entityKey === key)!;
+        return {
+          id: `step-${index}`,
+          sequence: index + 1,
+          actorRef: write.allowedPartyRoleRefs[0]!,
+          workObjectRef: write.entityRef,
+          activity: write.summary,
+          basedOn: index ? [`step-${index - 1}`] : [],
+          asOf: '2026-01-01T00:00:00Z',
+          values: (
+            {
+              0: {
+                signed_at: '2026-01-01T00:00:00Z',
+                quantity: 1,
+                total_minor_units: 100,
+              },
+              1: {
+                started_at: '2026-01-01T00:00:00Z',
+                expired_at: '2026-01-02T00:00:00Z',
+                requested_minor_units: 100,
+                request_number: 'A',
+              },
+              2: {
+                confirmed_at: '2026-01-01T00:00:00Z',
+                paid_minor_units: 100,
+                request_number: 'A',
+                payment_number: 'P',
+              },
+            } as Record<number, Record<string, unknown>>
+          )[index]!,
+        };
+      }),
+    });
+    document.readStories.push({
+      prerequisites: [{ storyId: 'payment' }],
+      type: 'read_story',
+      origin: 'authored',
+      primaryContextRef: route.contextRef,
+      id: 'read.payment',
+      title: '付款确认',
+      steps: [
+        {
+          id: 'read',
+          sequence: 1,
+          actorRef: route.allowedPartyRoleRefs[0]!,
+          targetEntityRef: route.entityRef,
+          readKind: 'canonical_detail',
+        },
+      ],
+    });
+  }
+  return document;
+};
 
 describe('API sensor', () => {
   it('reports a generated ID in the snapshot without marking it as request input', async () => {
@@ -60,6 +134,7 @@ describe('API sensor', () => {
         attribute: 'total_amount',
       },
     });
+    baseDocument.stories[0]!.steps[2]!.values['total_amount'] = 42;
     const currentDocument = structuredClone(baseDocument);
     currentDocument.rules = currentDocument.rules.filter(
       (rule) => rule.id !== 'rule.total-amount',
@@ -72,12 +147,10 @@ describe('API sensor', () => {
     const draft = await checkNativeApiSensor({
       baseDocument,
       currentDocument,
-      selection: selectAllRoutes(baseDocument),
     });
     const release = await checkNativeApiSensor({
       baseDocument,
       currentDocument,
-      selection: selectAllRoutes(baseDocument),
       mode: 'release',
     });
     expect(
@@ -98,7 +171,7 @@ describe('API sensor', () => {
     expect(JSON.stringify([baseDocument, currentDocument])).toBe(original);
   });
   it('analyses an unsaved document without reading modelRoot or inventing a baseline', async () => {
-    const document = await model();
+    const document = await model(false);
     const result = await runNativeSensors({
       document,
       modelRoot: '/does-not-exist',
@@ -111,25 +184,26 @@ describe('API sensor', () => {
 
   it('keeps a stable baseline and escalates breaking changes only for release analysis', async () => {
     const before = await model();
-    const { document: after } = executeOperator(before, {
-      operator: 'delete_entities',
-      input: {
-        entityIds: [
-          '3625d3a3-dedc-5dee-86b0-05af5d63dac2',
-          '05d382d1-d743-5da3-8985-3f8277790a2c',
-        ],
-        cascade: true,
+    const { document: after } = executeOperator(
+      { ...before, readStories: [], stories: [] },
+      {
+        operator: 'delete_entities',
+        input: {
+          entityIds: [
+            '3625d3a3-dedc-5dee-86b0-05af5d63dac2',
+            '05d382d1-d743-5da3-8985-3f8277790a2c',
+          ],
+          cascade: true,
+        },
       },
-    });
+    );
     const draft = await checkNativeApiSensor({
       currentDocument: after,
       baseDocument: before,
-      selection: selectAllRoutes(before),
     });
     const release = await checkNativeApiSensor({
       currentDocument: after,
       baseDocument: before,
-      selection: selectAllRoutes(before),
       mode: 'release',
     });
     expect(draft.issues).toContainEqual(
@@ -154,7 +228,6 @@ describe('API sensor', () => {
         await checkNativeApiSensor({
           currentDocument: after,
           baseDocument: before,
-          selection: selectAllRoutes(before),
         })
       ).diff,
     ).toEqual(draft.diff);
@@ -163,7 +236,6 @@ describe('API sensor', () => {
         await checkNativeApiSensor({
           currentDocument: before,
           baseDocument: before,
-          selection: selectAllRoutes(before),
         })
       ).diff?.changes.length,
     ).toBe(0);
@@ -179,7 +251,6 @@ describe('API sensor', () => {
     const report = await checkNativeApiSensor({
       baseDocument,
       currentDocument,
-      selection: selectAllRoutes(baseDocument),
       mode: 'release',
     });
     expect(report.issues).toContainEqual(

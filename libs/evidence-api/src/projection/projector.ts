@@ -28,22 +28,18 @@ import {
 } from '../diagnostics.js';
 import type { EvidenceApiSnapshot } from '../types.js';
 
-import {
-  resolveEffectiveRoutes,
-  type CandidateRouteEntry,
-} from './routeSelection.js';
-import { type ApiSelectionDocument } from '@evidence/model-io';
+import { resolveEffectiveRoutes } from './storyRouteActivation.js';
 
 export interface BuildProjectionInput {
   index: ModelIndex;
-  selection?: ApiSelectionDocument;
   policy?: DeliveryProjectionPolicy;
   /** Return true to keep the declared example, false to omit it, or a replacement. */
   includeExample?: (example: DeliveryExample) => boolean | DeliveryExample;
 }
 
 export interface BuildProjectionResult {
-  candidateRoutes: readonly CandidateRouteEntry[];
+  uncoveredCapabilities: readonly DeliveryRoute[];
+  provenanceByRouteId: ReadonlyMap<string, readonly string[]>;
   projection: EvidenceApiSnapshot;
   diagnostics: readonly Diagnostic[];
 }
@@ -62,7 +58,7 @@ const exampleRoutes = (
       }))
     : candidates;
 
-/** Projects the model and selected routes into a draft API contract. */
+/** Projects the story-bound routes into a draft API contract. */
 export const buildProjection = (
   input: BuildProjectionInput,
 ): BuildProjectionResult =>
@@ -72,7 +68,7 @@ export const buildProjection = (
   );
 
 function projectRoutes(
-  { index, selection, policy, includeExample }: BuildProjectionInput,
+  { index, policy, includeExample }: BuildProjectionInput,
   candidates: readonly DeliveryRoute[],
 ): BuildProjectionResult {
   const { document: model, graph } = index;
@@ -102,13 +98,7 @@ function projectRoutes(
     occupied.set(key, route.id);
   }
 
-  const resolved = resolveEffectiveRoutes(
-    model,
-    routes,
-    selection,
-    graph,
-    policy?.hypermedia.exposeTopLevelCollections,
-  );
+  const resolved = resolveEffectiveRoutes(model, routes);
   diagnostics.push(...resolved.diagnostics);
   const delivery = buildModelDelivery(
     model,
@@ -137,14 +127,15 @@ function projectRoutes(
   return {
     projection,
     diagnostics: sorted,
-    candidateRoutes: resolved.candidateRoutes,
+    uncoveredCapabilities: resolved.uncoveredCapabilities,
+    provenanceByRouteId: resolved.provenanceByRouteId,
   };
 }
 
 /** Reuse the selected topology when examples depend on a rehearsal of the contract. */
 export function buildDeliveryWithExamples<T>(
   document: DomainModelDocument,
-  options: Pick<BuildProjectionInput, 'selection' | 'policy'>,
+  options: Pick<BuildProjectionInput, 'policy'>,
   rehearse: (preview: EvidenceApiSnapshot) => {
     value: T;
     includeExample: NonNullable<BuildProjectionInput['includeExample']>;
@@ -156,7 +147,7 @@ export function buildDeliveryWithExamples<T>(
     undefined,
     index!.graph,
   );
-  const { projection, candidateRoutes } = projectRoutes(
+  const { projection } = projectRoutes(
     { index: index!, ...options, includeExample: () => false },
     candidates,
   );
@@ -165,7 +156,7 @@ export function buildDeliveryWithExamples<T>(
   const examples = exampleRoutes(candidates, includeExample);
   const contract = generateDeliveryContract(
     index!.document,
-    examples.filter((_, i) => candidateRoutes[i]!.selected),
+    resolveEffectiveRoutes(index!.document, examples).effectiveRoutes,
     { links: projection.hypermedia, affordances: projection.affordances },
     options.policy,
   );
@@ -185,11 +176,9 @@ export function buildDeliveryWithExamples<T>(
 /** Synchronous authoring entry point used by desktop and agent previews. */
 export const buildDelivery = (
   document: DomainModelDocument,
-  selection?: ApiSelectionDocument,
   policy?: DeliveryProjectionPolicy,
   includeExample?: BuildProjectionInput['includeExample'],
 ): EvidenceApiSnapshot => {
   const { index } = loadModelFromDocument(document);
-  return buildProjection({ index: index!, selection, policy, includeExample })
-    .projection;
+  return buildProjection({ index: index!, policy, includeExample }).projection;
 };

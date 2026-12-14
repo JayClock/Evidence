@@ -61,6 +61,7 @@ export function deriveHttpFlows(
   readRoutes: ReadonlyMap<string, DeliveryRoute>,
   options: WorkspaceAcceptanceConfig,
   skipped: SkippedDerivation[],
+  readsOnly = false,
 ): AcceptanceFlow[] {
   const checks: AcceptanceFlow[] = [];
   const covered = new Set<string>();
@@ -166,6 +167,17 @@ export function deriveHttpFlows(
           });
       }
       const { route } = source;
+      if (readsOnly) {
+        if (
+          source.ref.startsWith(`${flow.id}#`) &&
+          route.cacheContract?.supportsEtag
+        )
+          add('cache.conditional_get', source, index, {
+            conditionalGet: true,
+            status: 304,
+          });
+        continue;
+      }
       const owned =
         Object.keys(route.parameterEntityRefs).length > 0 &&
         source.dependencies.some((ref) => !seeds.has(ref));

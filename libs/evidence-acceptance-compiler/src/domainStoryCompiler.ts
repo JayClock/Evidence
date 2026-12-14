@@ -4,7 +4,11 @@ import {
   type AggregateStory,
   type DomainModelDocument,
 } from '@evidence/schema';
-import type { DeliveryRoute } from '@evidence/api/delivery';
+import {
+  requirementsOf,
+  type createHypermediaNavigation,
+} from './hypermediaRequirements.js';
+import { rootEntries, type DeliveryRoute } from '@evidence/api/delivery';
 import { compilerFail } from './storyCompiler.js';
 import type { AcceptanceFlow, AcceptanceStep } from './types.js';
 
@@ -194,4 +198,106 @@ export function prependDomainStories(
     read.dependencies = [...new Set([...read.dependencies, source.latest])];
   }
   flow.steps.unshift(...prefix);
+}
+
+/** Add discovery after negative probes so the aggregate trace retains one event per command. */
+export function followDomainActions(
+  flow: AcceptanceFlow,
+  routes: readonly DeliveryRoute[],
+  navigationOf: ReturnType<typeof createHypermediaNavigation>,
+) {
+  const entries = rootEntries(routes);
+  const output: AcceptanceStep[] = [];
+  const byRef = new Map(flow.steps.map((s) => [s.ref, s]));
+  for (const step of flow.steps) {
+    const target = step.route;
+    const foreign = step.status === 403;
+    if (!target.domainWrite || (step.status >= 400 && !foreign)) {
+      output.push(step);
+      continue;
+    }
+    const root = !target.domainWrite.requiresIfMatch;
+    const parent = root
+      ? undefined
+      : step.dependencies
+          .map((ref) => byRef.get(ref))
+          .find(
+            (s) =>
+              s &&
+              (target.method === 'POST'
+                ? s.route.entityRef !== target.entityRef
+                : s.route.entityRef === target.entityRef) &&
+              navigationOf(s.route.id).affordances.some(
+                (a) => a.targetRouteId === target.id,
+              ),
+          );
+    const source = root
+      ? undefined
+      : routes.find(
+          (r) =>
+            r.id ===
+            `route.read.${parent?.route.entityRef ?? target.entityRef}`,
+        );
+    const action = source
+      ? navigationOf(source.id).affordances.find(
+          (a) => a.targetRouteId === target.id,
+        )
+      : undefined;
+    const rel = root
+      ? entries.find((e) => e.route.id === target.id)?.rel
+      : action?.rel;
+    if (!rel || (root && target.hypermedia?.exposeApiRoot === false)) {
+      output.push(step);
+      continue;
+    }
+    const ref = `${step.ref}-discover`;
+    const discovery: DeliveryRoute = source ?? {
+      ...target,
+      id: 'api.root',
+      method: 'GET',
+      operationId: 'getApiRoot',
+      domainWrite: undefined,
+      path: '/',
+      itemPath: '/',
+      cacheContract: undefined,
+      parameterEntityRefs: {},
+      responseShape: 'item',
+    };
+    const parameters = Object.fromEntries(
+      Object.entries(step.parameters).filter(([key]) =>
+        discovery.path.includes(`{${key}}`),
+      ),
+    );
+    const requirements = requirementsOf(
+      { links: [], affordances: !foreign && action ? [action] : [] },
+      action ? [action] : [],
+    );
+    output.push({
+      ref,
+      route: discovery,
+      contextRef: step.contextRef,
+      navigation: { kind: 'entry', path: discovery.path },
+      dependencies: step.dependencies,
+      actingRoleRef: step.actingRoleRef,
+      actorSlot: step.actorSlot,
+      asOf: step.asOf,
+      status: 200,
+      parameters,
+      captures: {},
+      inputs: {},
+      assertions: {},
+      ...(source && { stepKind: 'aggregate_read' as const }),
+      ...requirements,
+      ...(root && {
+        requiredLinkRels: foreign ? ['self'] : ['self', rel],
+        ...(foreign && { forbiddenLinkRels: [rel] }),
+      }),
+    });
+    if (!foreign)
+      step.navigation = { kind: 'follow-hal', fromStepRef: ref, rel };
+    step.dependencies = [...step.dependencies, ref];
+    if (!root) step.ifMatchFrom = ref;
+    output.push(step);
+  }
+  flow.steps = output;
 }

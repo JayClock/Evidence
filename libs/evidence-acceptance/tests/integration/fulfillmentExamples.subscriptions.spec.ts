@@ -107,13 +107,21 @@ it('seeds the publishing aggregate before crediting the originating transfer rec
   const publisherRead = step(paid, publisher!.ref);
   const prerequisite = paid.steps.slice(0, paid.steps.indexOf(publisherRead));
   expect(prerequisite.map(({ route }) => route.method)).toEqual([
+    'GET',
     'POST',
+    'GET',
     'POST',
+    'GET',
     'POST',
+    'GET',
     'POST',
+    'GET',
     'PATCH',
+    'GET',
     'PUT',
+    'GET',
     'DELETE',
+    'GET',
     'PATCH',
     'GET',
     'GET',

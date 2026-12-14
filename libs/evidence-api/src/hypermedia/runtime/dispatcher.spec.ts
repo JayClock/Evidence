@@ -15,7 +15,7 @@ import {
 import { loadModelFromDocument } from '../../model/modelIndex.js';
 import { buildDeliveryRoutes } from '../../projection/routes.js';
 import { generateDeliveryContract } from '../../openapi/contractBuilder.js';
-import { buildSelectedProjection } from '../../testing/selectedRoutes.js';
+import { fixtureProjection } from '../../testing/contract.js';
 import { weaveHypermedia } from '../weaver.js';
 import { createHttpDispatcher } from './dispatcher.js';
 
@@ -182,7 +182,7 @@ it.each([
   'pages a domain collection using %s after authorization (inserted %j)',
   (style, insertionOrder) => {
     const document = createProcurementModel();
-    const { routes: candidates } = buildSelectedProjection({
+    const { routes: candidates } = fixtureProjection({
       index: loadModelFromDocument(document).index!,
     }).projection;
     const { delivery } = workspaceConfigSchema.parse({
@@ -260,7 +260,7 @@ it.each([
 
 it('projects and serves private conditional reads without validating dynamic hypermedia', () => {
   const document = createProcurementModel();
-  const { routes: candidates } = buildSelectedProjection({
+  const { routes: candidates } = fixtureProjection({
     index: loadModelFromDocument(document).index!,
   }).projection;
   const hypermedia = weaveHypermedia(document, candidates);
@@ -410,7 +410,7 @@ it.each([[[]], [['ev:result']], [['ev:child-proof', 'ev:result']]] as const)(
 
 it('matches literal routes before parameters and decodes captured IDs once', () => {
   const document = createProcurementModel();
-  const { routes } = buildSelectedProjection({
+  const { routes } = fixtureProjection({
     index: loadModelFromDocument(document).index!,
   }).projection;
   const detail = routes.find(
@@ -465,7 +465,7 @@ it.each([false, true])(
     if (payment?.kind !== 'fulfillment_request')
       throw new Error('Missing request');
     if (asynchronous) payment.asyncAcceptance = true;
-    const { projection, diagnostics } = buildSelectedProjection({
+    const { projection, diagnostics } = fixtureProjection({
       index: loadModelFromDocument(document).index!,
     });
     expect(diagnostics.filter(({ severity }) => severity === 'error')).toEqual(

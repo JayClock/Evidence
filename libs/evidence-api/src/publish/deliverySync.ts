@@ -1,7 +1,4 @@
-import {
-  syncManagedDirectory,
-  type ApiSelectionDocument,
-} from '@evidence/model-io';
+import { syncManagedDirectory } from '@evidence/model-io';
 import path from 'node:path';
 import {
   digestBytes,
@@ -114,16 +111,13 @@ export async function writeDelivery(
   plan: DeliveryPlan,
   modelSource?: string,
   {
-    selection,
     beforeCommit,
   }: {
-    selection?: ApiSelectionDocument;
     beforeCommit?: () => void | Promise<void>;
   } = {},
 ): Promise<DeliverySyncResult> {
   const sourceKey = sourceKeyOf(out, modelSource);
   const files = new Map<string, string>();
-  if (selection) files.set('selection.json', canonicalJson(selection));
   for (const [file, content] of deliveryFiles(plan, sourceKey))
     files.set(file, content);
   const result = await syncManagedDirectory({

@@ -2,20 +2,39 @@ import { expect, it } from 'vitest';
 import { createCatalogModel, catalogIds } from '@evidence/model-core/testing';
 import { buildDelivery } from './projector.js';
 import { buildDeliveryRoutes } from './routes.js';
-import { resolveEffectiveRoutes } from './routeSelection.js';
+import { resolveEffectiveRoutes } from './storyRouteActivation.js';
 import { assertOpenApiContract } from '../openapi/validateContract.js';
 
-it('locks lifecycle operations, leaves other methods optional and publishes strict schemas', async () => {
+it('publishes only authored lifecycle operations and publishes strict schemas', async () => {
   const model = createCatalogModel();
   const routes = buildDeliveryRoutes(model);
-  const { candidateRoutes } = resolveEffectiveRoutes(model, routes);
-  const writes = candidateRoutes.filter(({ route }) => route.domainWrite);
-  expect(writes).toHaveLength(8);
-  expect(writes.filter((entry) => entry.locked)).toHaveLength(3);
-  expect(writes.filter((entry) => entry.selected)).toHaveLength(3);
-  const delivery = buildDelivery(model, {
-    selectedOptionalRouteIds: [`route.delete.${catalogIds.chapter}`],
-  });
+  const { effectiveRoutes, uncoveredCapabilities } = resolveEffectiveRoutes(
+    model,
+    routes,
+  );
+  expect(effectiveRoutes.filter((r) => r.domainWrite)).toHaveLength(3);
+  expect(uncoveredCapabilities.filter((r) => r.domainWrite)).toHaveLength(5);
+  const story = model.domainStories![0]!;
+  story.steps.splice(
+    2,
+    1,
+    {
+      id: 'delete',
+      operation: 'delete',
+      entityRef: catalogIds.chapter,
+      targetStepRef: 'add',
+      actingRoleRef: catalogIds.admin,
+      values: {},
+    },
+    { ...story.steps[2]!, values: { status: 'draft' } },
+  );
+  const delivery = buildDelivery(model);
+  expect(delivery.affordances).toEqual(
+    expect.arrayContaining([
+      expect.objectContaining({ rel: 'ev:delete-chapter' }),
+      expect.objectContaining({ rel: 'ev:update-publisher' }),
+    ]),
+  );
   expect(delivery.diagnostics.filter((d) => d.severity === 'error')).toEqual(
     [],
   );
@@ -32,7 +51,7 @@ it('locks lifecycle operations, leaves other methods optional and publishes stri
   expect(openapi.components.schemas.party_publisherCreateRequest).toMatchObject(
     { additionalProperties: false, required: ['status'] },
   );
-  expect(patch.examples[0]?.inputs).toEqual({ status: 'published' });
+  expect(patch.examples[0]?.inputs).toEqual({ status: 'draft' });
   const remove = delivery.routes.find((route) => route.method === 'DELETE')!;
   expect(remove.path).toMatch(/^\/publishers\/\{.+\}\/chapters\/\{.+\}$/);
   expect(

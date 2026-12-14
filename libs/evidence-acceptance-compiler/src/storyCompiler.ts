@@ -262,7 +262,7 @@ function projectStoryInternal(
   }
   flow.domainSeeds = [...seeds.values()];
   for (const seed of flow.domainSeeds) {
-    const route = seedRoutes.get(seed.entityRef);
+    const route = readRoutes.get(seed.entityRef);
     if (!route || !seed.path) continue;
     const consumer =
       [...cases.values()].find(({ dependencies }) =>
@@ -775,7 +775,7 @@ function projectStoryInternal(
   for (const [index, step] of flow.steps.entries()) {
     if (step.status !== 202) continue;
     const read = readRoutes.get(step.route.entityRef);
-    if (!read) compilerFail(step.ref, 'accepted request needs a detail route');
+    if (!read) continue; // A 202 alone does not publish a polling resource.
     const detailNavigation = navigationOf(read!.id);
     const results = detailNavigation.links
       .filter(({ rel }) => rel === 'ev:result')

@@ -4,7 +4,7 @@ import type { DomainModelDocument } from '@evidence/schema';
 import { API_FIXTURES } from '../testing/fixtures.js';
 
 import { buildDeliveryContract } from './modelDelivery.js';
-import { buildSelectedDelivery } from '../testing/selectedRoutes.js';
+import { fixtureContract } from '../testing/contract.js';
 import { releaseFilesOf } from '../publish/releaseFiles.js';
 import { createAcceptanceModel } from '../testing/acceptance.js';
 import { buildDeliveryRoutes } from './routes.js';
@@ -147,7 +147,7 @@ describe('buildDeliveryContract', () => {
   });
 
   it('publishes the service business prefixes with the document', async () => {
-    const delivery = buildSelectedDelivery(await model());
+    const delivery = fixtureContract(await model());
 
     expect(
       delivery.contexts.map(({ id, routePrefixes }) => ({
@@ -325,7 +325,7 @@ const openEndedModel = (): DomainModelDocument => ({
 
 describe('buildDelivery', () => {
   it('reports unanswered questions and lists each qualified derived field once', () => {
-    const bundle = buildSelectedDelivery(openEndedModel());
+    const bundle = fixtureContract(openEndedModel());
     expect(bundle.modelId).toBe('open-ended');
     expect(bundle.limitations).toEqual([
       'request.delivery 没有履约确认，未生成确认回调接口。',
@@ -334,11 +334,11 @@ describe('buildDelivery', () => {
   });
 
   it('has nothing to report when every pair is closed and nothing is derived', async () => {
-    expect(buildSelectedDelivery(await model()).limitations).toEqual([]);
+    expect(fixtureContract(await model()).limitations).toEqual([]);
   });
 
   it('serializes the bundle into the files a hand-off writes', async () => {
-    const files = releaseFilesOf(buildSelectedDelivery(await model()));
+    const files = releaseFilesOf(fixtureContract(await model()));
 
     const paths = files.map((file) => file.path);
     expect(paths.filter((file) => !file.includes('/'))).toEqual([
@@ -359,8 +359,8 @@ describe('buildDelivery', () => {
     const swapped = JSON.parse(
       JSON.stringify(document).replaceAll('wechat', 'alipay'),
     ) as DomainModelDocument;
-    const before = buildSelectedDelivery(document);
-    const after = buildSelectedDelivery(swapped);
+    const before = fixtureContract(document);
+    const after = fixtureContract(swapped);
     const corePaths = (bundle: typeof before): string[] =>
       bundle.routes
         .filter(
@@ -381,7 +381,7 @@ describe('buildDelivery', () => {
   });
 
   it('keeps the contract and the topology naming the same contexts', async () => {
-    const bundle = buildSelectedDelivery(await model());
+    const bundle = fixtureContract(await model());
     const fromTopology = bundle.contexts.map((service) => service.id).sort();
     const fromContract = [
       ...new Set(bundle.routes.map((route) => route.contextRef)),

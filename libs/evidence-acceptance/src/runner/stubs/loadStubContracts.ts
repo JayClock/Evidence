@@ -18,7 +18,6 @@ import {
   type DomainModelDocument,
 } from '@evidence/schema';
 import {
-  readDeliverySelection,
   readWorkspaceConfig,
   resolveWorkspaceConfig,
   workspacePaths,
@@ -43,11 +42,10 @@ export async function loadStubContracts(
     if (!document || !index || index.document.manifest.id !== modelId)
       throw new Error('Missing contract or mismatched model');
     const model = index.document;
-    const selection = readDeliverySelection(workspaceRoot);
     const { delivery, acceptance } = resolveWorkspaceConfig(
       readWorkspaceConfig(workspaceRoot),
     );
-    const projection = buildDelivery(model, selection, delivery);
+    const projection = buildDelivery(model, delivery);
     const encoded = compactCanonicalJson(document);
     const matches = (contract: DeliveryContract) =>
       encoded === compactCanonicalJson(hoistOpenApiExamples(contract));
@@ -55,7 +53,7 @@ export async function loadStubContracts(
       // Workspace exports publish compiled examples, not the incomplete samples of a fragment.
       const compiled = buildDeliveryWithExamples(
         model,
-        { selection, policy: delivery },
+        { policy: delivery },
         (candidate) => {
           const value = projectAcceptanceTests(
             model,

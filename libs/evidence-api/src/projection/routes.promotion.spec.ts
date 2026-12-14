@@ -1,6 +1,6 @@
 import { strictValidateDomainModel } from '@evidence/schema';
 import { halLinksFor } from '../hypermedia/weaver.js';
-import { buildSelectedDelivery } from '../testing/selectedRoutes.js';
+import { fixtureContract } from '../testing/contract.js';
 import {
   byId as namesById,
   link,
@@ -9,7 +9,7 @@ import {
   promotion,
 } from '../../tests/support/domainRoutesFixtures.js';
 import { buildDeliveryRoutes } from './routes.js';
-import { resolveEffectiveRoutes } from './routeSelection.js';
+import { resolveEffectiveRoutes } from './storyRouteActivation.js';
 import { buildDeliveryTopology } from './topology.js';
 
 it('projects explicit roots, nested collections and singletons, and internal read-only exposure', () => {
@@ -156,7 +156,7 @@ it('projects explicit roots, nested collections and singletons, and internal rea
       }),
     ]),
   );
-  const snapshot = buildSelectedDelivery(document);
+  const snapshot = fixtureContract(document);
   expect(
     snapshot.diagnostics.filter(({ severity }) => severity === 'error'),
   ).toEqual([]);
@@ -253,7 +253,7 @@ it('anchors promotion but switches signing and all fulfillment operations to the
     '/payment-confirmations/{paymentConfirmationId}',
     '/payment-requests/{paymentRequestId}',
   ]);
-  const snapshot = buildSelectedDelivery(document);
+  const snapshot = fixtureContract(document);
   const promotionPath = '/ads/{adId}/promotion';
   const ownership = Object.fromEntries(
     snapshot.routes
@@ -301,15 +301,11 @@ it('anchors promotion but switches signing and all fulfillment operations to the
     expect.objectContaining({ method: 'GET', path: '/sponsors' }),
     expect.objectContaining({ method: 'GET', path: '/sponsors/{sponsorId}' }),
   ]);
-  const selection = resolveEffectiveRoutes(document, routes);
   expect(
-    selection.candidateRoutes.filter(
-      ({ route }) => route.entityRef === named('party.sponsor').id,
+    resolveEffectiveRoutes(document, routes).effectiveRoutes.some(
+      (route) => route.entityRef === named('party.sponsor').id,
     ),
-  ).toEqual([
-    expect.objectContaining({ locked: false, selected: false }),
-    expect.objectContaining({ locked: false, selected: false }),
-  ]);
+  ).toBe(false);
   expect(
     new Set(
       routes
@@ -367,7 +363,7 @@ it('keeps the same contract and fulfillment details when a second channel signs 
   expect(details(buildDeliveryRoutes(document, new Set([owner])))).toEqual(
     before,
   );
-  const snapshot = buildSelectedDelivery(document);
+  const snapshot = fixtureContract(document);
   expect(details([...snapshot.routes])).toEqual(before);
   expect(
     snapshot.hypermedia.filter(

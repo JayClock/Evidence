@@ -3,7 +3,7 @@ import type { EvidenceKind } from '@evidence/schema';
 import type { ModelDelivery } from './modelDelivery.js';
 import { reviewExamplesOf } from '../openapi/contractBuilder.js';
 import { allowedCallerRoleRefs } from './addressing.js';
-import type { CandidateRouteEntry } from './routeSelection.js';
+
 import type { DeliveryRoute } from './routes.js';
 
 export interface DeliveryReviewRoute extends Readonly<DeliveryRoute> {
@@ -18,8 +18,7 @@ export interface DeliveryReviewRoute extends Readonly<DeliveryRoute> {
 }
 
 export interface DeliveryCandidateRoute extends DeliveryReviewRoute {
-  readonly locked: boolean;
-  readonly selected: boolean;
+  readonly activatedByStories: readonly string[];
   readonly allowedRoleLabels: readonly string[];
 }
 
@@ -30,17 +29,14 @@ export function projectCandidateReviewRoutes(
     affordances,
     routes,
   }: Pick<ModelDelivery, 'hypermedia' | 'affordances' | 'routes'>,
-  candidateRoutes: readonly CandidateRouteEntry[],
+  gaps: readonly DeliveryRoute[] = [],
 ): DeliveryCandidateRoute[] {
-  const published = new Map(routes.map((route) => [route.id, route]));
-  return candidateRoutes.map(({ route: candidate, locked, selected }) => {
-    const route = published.get(candidate.id) ?? candidate;
+  return [...routes, ...gaps].map((route) => {
     const entity = graph.getEntity(route.entityRef);
     const anchorEntityRef = graph.channelEntryHost(route.entityRef);
     return {
       ...route,
-      locked,
-      selected,
+      activatedByStories: route.activatedByStories ?? [],
       allowedRoleLabels: [
         ...new Set(
           allowedCallerRoleRefs(route).map(

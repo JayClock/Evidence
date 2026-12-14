@@ -46,7 +46,9 @@ it('serializes ordered flows with shared response schemas and rejects invalid ma
         projection: { ...suiteProjection(projection), flows },
       }),
     );
-  const [smoke, parent, child] = projection.flows;
+  const [smoke, parent, child] = projection.flows.filter(
+    (f) => !model.readStories.some((r) => r.id === f.id),
+  );
   const parsed = parse(projection.flows);
   const repeated = parsed.flows.map(({ steps }) => steps[0]);
   const key = repeated[0]!.responseSchemaRef!;
@@ -120,7 +122,7 @@ it.each([
       projectAcceptanceTests(
         createAcceptanceModel(),
         undefined,
-        undefined,
+        'payment',
         undefined,
         { includeDerivedNegative: false },
       ),

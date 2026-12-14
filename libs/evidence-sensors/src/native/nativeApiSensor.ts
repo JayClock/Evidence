@@ -18,26 +18,23 @@ import {
   buildDelivery,
   buildProjection,
   loadModelFromDocument,
-  type CandidateRouteEntry,
-  type ApiSelectionDocument,
+  type DeliveryRoute,
   hasContractErrors,
   type EvidenceApiSnapshot,
 } from '@evidence/api';
 
 export interface ApiSensorInput {
   currentDocument: DomainModelDocument;
-  selection?: ApiSelectionDocument;
-  baseSelection?: ApiSelectionDocument;
   publishedContract?: Record<string, unknown>;
   policy?: DeliveryProjectionPolicy;
   baseDocument?: DomainModelDocument;
   mode?: 'draft' | 'release';
-  includeExample?: Parameters<typeof buildDelivery>[3];
+  includeExample?: Parameters<typeof buildDelivery>[2];
 }
 
 export interface ApiSensorOutcome {
   graph: DomainGraph;
-  candidateRoutes: readonly CandidateRouteEntry[];
+  uncoveredCapabilities: readonly DeliveryRoute[];
   issues: readonly SensorIssue[];
   summary: ApiCoverageSummary;
   snapshot: EvidenceApiSnapshot;
@@ -48,24 +45,21 @@ export interface ApiSensorOutcome {
 export const checkNativeApiSensor = async ({
   currentDocument,
   baseDocument,
-  selection,
-  baseSelection = selection,
   publishedContract,
   policy,
   mode = 'draft',
   includeExample,
 }: ApiSensorInput): Promise<ApiSensorOutcome> => {
   const index = loadModelFromDocument(currentDocument).index!;
-  const { projection: snapshot, candidateRoutes } = buildProjection({
+  const { projection: snapshot, uncoveredCapabilities } = buildProjection({
     index,
-    selection,
     policy,
     includeExample,
   });
   const baseline =
     baseDocument === undefined || publishedContract
       ? undefined
-      : buildDelivery(baseDocument, baseSelection, policy);
+      : buildDelivery(baseDocument, policy);
   const invalidBaseline =
     baseline !== undefined && hasContractErrors(baseline.diagnostics);
   const diff =
@@ -82,9 +76,22 @@ export const checkNativeApiSensor = async ({
         : baseline
           ? await compareContracts(baseline, snapshot)
           : null;
+  const candidateRoutes = [...snapshot.routes, ...uncoveredCapabilities].map(
+    (route) => ({ route }),
+  );
   const covered = new Set(candidateRoutes.map(({ route }) => route.entityRef));
   // Roles and participants are not automatically public CRUD resources.
-  const expected = currentDocument.entities.filter(isEvidenceEntity);
+  const active = new Set([
+    ...currentDocument.stories.flatMap((s) =>
+      [...(s.fixtures ?? []), ...s.steps].map((t) => t.workObjectRef),
+    ),
+    ...currentDocument.readStories.flatMap((s) =>
+      s.steps.map((t) => t.targetEntityRef),
+    ),
+  ]);
+  const expected = currentDocument.entities
+    .filter(isEvidenceEntity)
+    .filter((e) => active.has(e.id));
   const uncovered = expected.filter((entity) => !covered.has(entity.id));
   const issues: SensorIssue[] = uncovered.map((entity) => ({
     issueId: `audit_api:API_COVERAGE_GAP:${entity.id}`,
@@ -157,7 +164,7 @@ export const checkNativeApiSensor = async ({
   return {
     graph: index.graph,
     snapshot,
-    candidateRoutes,
+    uncoveredCapabilities,
     diff,
     issues,
     summary: {

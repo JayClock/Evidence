@@ -1,7 +1,4 @@
-import {
-  configForModelDirectory,
-  selectionForModelDirectory,
-} from '@evidence/model-io';
+import { configForModelDirectory } from '@evidence/model-io';
 import { buildDelivery } from '@evidence/api';
 import {
   projectAcceptanceTests,
@@ -88,15 +85,9 @@ export const runNativeSensors = async (
   let report = baseReport;
   try {
     const { delivery, acceptance } = configForModelDirectory(input.modelRoot);
-    const selection = selectionForModelDirectory(input.modelRoot);
-    let includeExample: Parameters<typeof buildDelivery>[3] = () => false;
+    let includeExample: Parameters<typeof buildDelivery>[2] = () => false;
     if (sources.model.stories.length || sources.model.domainStories?.length) {
-      const snapshot = buildDelivery(
-        sources.model,
-        selection,
-        delivery,
-        () => false,
-      );
+      const snapshot = buildDelivery(sources.model, delivery, () => false);
       const projection = projectAcceptanceTests(
         sources.model,
         snapshot.routes,
@@ -131,7 +122,6 @@ export const runNativeSensors = async (
     const api = await checkNativeApiSensor({
       policy: delivery,
       currentDocument: sources.model,
-      selection,
       includeExample,
       ...(input.baseDocument === undefined
         ? {}

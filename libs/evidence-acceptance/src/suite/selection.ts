@@ -16,6 +16,8 @@ export interface SuiteSelection {
   readonly gate?: AcceptanceGate;
   /** Flow ID substring, or * / ? glob. Always selects whole flows. */
   readonly filter?: string;
+  /** Isolate one flow when replaying against its own fixture. */
+  readonly exactFlowId?: string;
   readonly tags?: readonly string[];
   readonly tiers?: readonly AcceptanceTier[];
   readonly rules?: readonly DerivedRule[];
@@ -227,6 +229,8 @@ export function selectAcceptanceFlows(
           })
         : (name: string) => name.includes(filter);
   const selected = source.flows.filter((flow) => {
+    if (options.exactFlowId !== undefined && options.exactFlowId !== flow.id)
+      return false;
     if (matches && !matches(flow.id)) return false;
     if (tags?.some((tag) => !flow.tags?.includes(tag))) return false;
     if (tiers?.length && !tiers.includes(flow.tier)) return false;
@@ -254,7 +258,11 @@ export function selectAcceptanceFlows(
     }
     return flow.tags?.includes(gate) ?? false;
   });
-  const namedSelection = filter !== undefined || tags?.length || rules?.length;
+  const namedSelection =
+    options.exactFlowId !== undefined ||
+    filter !== undefined ||
+    tags?.length ||
+    rules?.length;
   const optionalStage =
     tiers?.length &&
     (!gate ||

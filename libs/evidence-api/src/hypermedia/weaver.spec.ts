@@ -1,14 +1,11 @@
 import { readModelRoot } from '@evidence/model-io';
 import { API_FIXTURES } from '../testing/fixtures.js';
-import {
-  buildSelectedDelivery,
-  buildSelectedProjection,
-} from '../testing/selectedRoutes.js';
+import { fixtureContract, fixtureProjection } from '../testing/contract.js';
 import { loadModelFromDocument } from '../model/modelIndex.js';
 import { EVIDENCE_CURIE, halLinksFor } from './format.js';
 
 const linksFor = (
-  { hypermedia, affordances }: ReturnType<typeof buildSelectedDelivery>,
+  { hypermedia, affordances }: ReturnType<typeof fixtureContract>,
   routeId: string,
 ) => halLinksFor(hypermedia, affordances, routeId);
 import { procurementEvolution } from '../testing/procurement.js';
@@ -17,7 +14,7 @@ import { sharedConfirmationModel } from '../testing/fulfillment.js';
 
 it('keeps branch links and HAL responses consistent across cycles', () => {
   const document = procurementEvolution()[3]!;
-  const snapshot = buildSelectedDelivery(document);
+  const snapshot = fixtureContract(document);
   const paymentId = 'route.confirm.462c8452-5d3d-53b2-a9a6-e4450c3c83f1';
   const links = linksFor(snapshot, paymentId);
   expect(Object.keys(links).sort()).toEqual([
@@ -56,7 +53,7 @@ it('keeps branch links and HAL responses consistent across cycles', () => {
       edge.targetRef === '462c8452-5d3d-53b2-a9a6-e4450c3c83f1',
   )!;
   [edge.sourceRef, edge.targetRef] = [edge.targetRef, edge.sourceRef];
-  const changed = buildSelectedDelivery(reversed);
+  const changed = fixtureContract(reversed);
   expect(linksFor(changed, paymentId)).not.toHaveProperty(
     'ev:request-delivery',
   );
@@ -70,14 +67,14 @@ it('keeps branch links and HAL responses consistent across cycles', () => {
     sourceRef: '56f272c4-3923-57fe-a3a8-63d6189daea8',
     targetRef: '462c8452-5d3d-53b2-a9a6-e4450c3c83f1',
   });
-  const cyclic = buildSelectedDelivery(reversed);
-  expect(cyclic.network).toEqual(buildSelectedDelivery(reversed).network);
+  const cyclic = fixtureContract(reversed);
+  expect(cyclic.network).toEqual(fixtureContract(reversed).network);
   expect(linksFor(cyclic, paymentId)).toHaveProperty('ev:request-delivery');
 });
 
 it('moves possible navigation when a prerequisite changes', async () => {
   const { document } = await readModelRoot(`${API_FIXTURES}full-lifecycle/fm`);
-  const before = buildSelectedDelivery(document);
+  const before = fixtureContract(document);
   const changed = {
     ...document,
     relationships: document.relationships.map((edge) =>
@@ -86,7 +83,7 @@ it('moves possible navigation when a prerequisite changes', async () => {
         : edge,
     ),
   };
-  const after = buildSelectedDelivery(changed);
+  const after = fixtureContract(changed);
   const target = 'route.request.3010ffdf-64e4-54fa-92fc-6a66f945b326';
   expect(before.affordances).toContainEqual(
     expect.objectContaining({
@@ -125,7 +122,7 @@ it('moves possible navigation when a prerequisite changes', async () => {
 
 it('keeps navigation templates explicit and derives links from modeled relationships', async () => {
   const { document } = await readModelRoot(`${API_FIXTURES}full-lifecycle/fm`);
-  const result = buildSelectedDelivery(document);
+  const result = fixtureContract(document);
   const delivery = result.routes.find(
     ({ id }) => id === 'route.request.3010ffdf-64e4-54fa-92fc-6a66f945b326',
   )!;
@@ -135,10 +132,9 @@ it('keeps navigation templates explicit and derives links from modeled relations
     'ev:request-delivery': {
       href: delivery.path,
       title: delivery.summary,
-      templated: true,
     },
   });
-  const empty = buildSelectedDelivery({ ...document, relationships: [] });
+  const empty = fixtureContract({ ...document, relationships: [] });
   expect(
     empty.hypermedia.every(
       ({ rel }) =>
@@ -155,7 +151,7 @@ it('keeps navigation templates explicit and derives links from modeled relations
 });
 
 it('uses GET self links for every creation and signs proposals into the contract primary URI', () => {
-  const snapshot = buildSelectedDelivery(procurementEvolution()[1]!);
+  const snapshot = fixtureContract(procurementEvolution()[1]!);
   const sign = snapshot.routes.find((route) =>
     route.id.startsWith('route.sign-from-'),
   )!;
@@ -215,7 +211,7 @@ it.each([0, 1, 3])(
       }
     }
     const confirm = 'route.confirm.3625d3a3-dedc-5dee-86b0-05af5d63dac2';
-    const { projection, diagnostics } = buildSelectedProjection({
+    const { projection, diagnostics } = fixtureProjection({
       index: loadModelFromDocument(document).index!,
     });
     const path = projection.routes.find(
@@ -273,7 +269,7 @@ it('tracks routine local results and keeps cross-contract socket relations stabl
   const providerEdge = document.relationships.find(
     ({ sourceRef, kind }) => sourceRef === providerRef && kind === 'plays_role',
   )!;
-  const snapshot = buildSelectedDelivery(document);
+  const snapshot = fixtureContract(document);
   expect(linksFor(snapshot, request)['ev:result']).toMatchObject({
     name: 'confirmation.payment',
   });
@@ -289,9 +285,9 @@ it('tracks routine local results and keeps cross-contract socket relations stabl
         : entity,
     ),
   };
-  expect(linksFor(buildSelectedDelivery(renamed), confirm)[capability]).toEqual(
-    [expect.objectContaining({ name: 'confirmation.replacement' })],
-  );
+  expect(linksFor(fixtureContract(renamed), confirm)[capability]).toEqual([
+    expect.objectContaining({ name: 'confirmation.replacement' }),
+  ]);
 
   document.relationships.push({
     ...providerEdge,
@@ -306,7 +302,7 @@ it('tracks routine local results and keeps cross-contract socket relations stabl
     sourceRef: '05d382d1-d743-5da3-8985-3f8277790a2c',
     targetRef: providerEdge.targetRef,
   });
-  const { hypermedia, affordances } = buildSelectedDelivery(document);
+  const { hypermedia, affordances } = fixtureContract(document);
   expect(
     halLinksFor(hypermedia, affordances, request)['ev:result'],
   ).toMatchObject([

@@ -159,7 +159,6 @@ export const halLinksFor = (
     rendered.set(action.rel, {
       href: action.target,
       title: action.title,
-      ...(action.target.includes('{') && { templated: true }),
     });
   }
   return Object.fromEntries(rendered);

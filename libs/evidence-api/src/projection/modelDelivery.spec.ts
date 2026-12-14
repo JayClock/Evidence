@@ -1,11 +1,11 @@
 import { expect, it } from 'vitest';
 import { createProcurementModel } from '@evidence/model-core/testing';
 import { componentName } from '../shared/primitives.js';
-import { buildSelectedDelivery } from '../testing/selectedRoutes.js';
+import { fixtureContract } from '../testing/contract.js';
 import { validateDeliveryExamples } from './modelDelivery.js';
 
 it('keys example validation by schema content and keeps cached schemas detached', () => {
-  const { openapi, routes } = buildSelectedDelivery(createProcurementModel());
+  const { openapi, routes } = fixtureContract(createProcurementModel());
   const route = routes[0]!;
   const key = componentName(route.entityKey);
   const payload = { count: 1 };

@@ -5,7 +5,8 @@
  * loader, runner or filesystem adapters. Keep the package root's Node-only
  * exports out of browser bundles.
  */
-export { resolveEffectiveRoutes } from './projection/routeSelection.js';
+export { bindReadStories } from './projection/readStoryBinding.js';
+export { resolveEffectiveRoutes } from './projection/storyRouteActivation.js';
 export {
   problemBody,
   fieldProblem,
@@ -26,6 +27,7 @@ export {
   type BoundStoryFlow,
   type BoundStoryStep,
 } from './projection/storyBinding.js';
+export { rootEntries } from './hypermedia/discovery.js';
 export { weaveHypermedia } from './hypermedia/weaver.js';
 export { bindRuntimeHypermedia } from './hypermedia/runtime/render.js';
 export {
@@ -73,3 +75,5 @@ export {
   type PostReadItem,
   type RouteAffordance,
 } from './projection/entityApiView.js';
+
+export { synthesizeReadStories } from './projection/synthesizeReads.js';

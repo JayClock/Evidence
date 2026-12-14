@@ -4,7 +4,6 @@ import {
   type DomainModelDocument,
 } from '@evidence/schema';
 import { digestOf } from '@evidence/model-core';
-import type { ApiSelectionDocument } from '@evidence/model-io';
 import {
   errorDiagnostic,
   hasErrors,
@@ -34,7 +33,6 @@ export type DeliveryPlan = {
 /** A draft is one contract: any blocking diagnostic retains the last valid tree. */
 export async function planDelivery(
   input: DomainModelDocument,
-  selection?: ApiSelectionDocument,
   policy?: DeliveryProjectionPolicy,
   includeExample?: BuildProjectionInput['includeExample'],
 ): Promise<DeliveryPlan> {
@@ -66,7 +64,6 @@ export async function planDelivery(
     const index = loadModelFromDocument(model, { modelDigest }).index!;
     const { projection: snapshot } = buildProjection({
       index,
-      selection,
       policy,
       includeExample,
     });

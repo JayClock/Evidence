@@ -68,6 +68,7 @@ export const apiRootRoute = {
 } as const;
 
 export interface DeliveryRoute extends Omit<RouteAddress, 'accepted'> {
+  activatedByStories?: readonly string[];
   /** Present on the final GET projection, after hypermedia selection. */
   cacheContract?: ReadCacheContract;
   domainWrite?: {

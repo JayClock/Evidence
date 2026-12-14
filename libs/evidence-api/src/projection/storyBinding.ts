@@ -138,6 +138,7 @@ export function bindStoryFlowsToRoutes(
     let lineageError: string | undefined;
     let exception: true | undefined;
     try {
+      if (journey?.status === 'NEEDS_REBIND') return;
       ({
         steps: resolved,
         fixtures: resolvedFixtures,

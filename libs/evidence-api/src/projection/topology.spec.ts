@@ -8,7 +8,7 @@ import {
 import { API_FIXTURES } from '../testing/fixtures.js';
 import { sharedConfirmationModel } from '../testing/fulfillment.js';
 
-import { buildSelectedDelivery } from '../testing/selectedRoutes.js';
+import { fixtureContract } from '../testing/contract.js';
 import {
   buildDeliveryTopology,
   projectDeliveryTopologySummary,
@@ -21,7 +21,7 @@ const model = async (): Promise<DomainModelDocument> => {
 };
 
 it('projects a detached review topology without internal context refs', async () => {
-  const bundle = await buildSelectedDelivery(await model());
+  const bundle = await fixtureContract(await model());
   const summary = projectDeliveryTopologySummary(bundle);
   expect(summary.contexts).toHaveLength(bundle.contexts.length);
   for (const [index, context] of summary.contexts.entries()) {
@@ -96,7 +96,7 @@ describe('buildDeliveryTopology', () => {
 
   it('only supplies a context-map socket when a valid provider is selected', async () => {
     const document = await model();
-    const routes = buildSelectedDelivery(document).routes;
+    const routes = fixtureContract(document).routes;
     const supplier = 'c5bedf93-d5a9-597b-83b4-dd0597ac2c92';
     const provider = 'dd19c516-4b69-5212-b87e-d89177192dff';
     const socketRef = '0085166c-6073-5b8f-9d86-fbe31383b602';
@@ -142,7 +142,7 @@ describe('buildDeliveryTopology', () => {
 
   it('does not treat a non-primary proposal reference as a channel response', async () => {
     const document = await model();
-    const routes = buildSelectedDelivery(document).routes;
+    const routes = fixtureContract(document).routes;
     const rfp = document.entities.find(({ kind }) => kind === 'rfp')!;
     const proposal = document.entities.find(({ kind }) => kind === 'proposal')!;
     const edge = document.relationships.find(
@@ -233,7 +233,7 @@ describe('buildDeliveryTopology', () => {
 });
 
 it('keeps shared confirmation creation and reverse lookup with their owner', async () => {
-  const delivery = buildSelectedDelivery(await sharedConfirmationModel());
+  const delivery = fixtureContract(await sharedConfirmationModel());
   const contract = delivery.openapi;
   expect(
     contract.paths['/product-procurements/{contractId}/confirmations/payments'],
@@ -250,7 +250,7 @@ it('keeps shared confirmation creation and reverse lookup with their owner', asy
 
 it('projects fulfillment responses, inquiry handoffs and replaceable providers from the selected routes', async () => {
   const document = await model();
-  const routes = buildSelectedDelivery(document).routes;
+  const routes = fixtureContract(document).routes;
   const { asyncSeams, variationPoints } = buildDeliveryTopology(
     document,
     routes,

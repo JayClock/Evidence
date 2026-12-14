@@ -152,6 +152,22 @@ export const weaveHypermedia = (
     if (!isContextEntity(context) || context.kind !== 'domain') continue;
     const { roots, parents } = graph.domainHierarchyOf(context);
     for (const { id } of roots) domainRoots.add(id);
+    for (const target of routes) {
+      if (!target.domainWrite || target.contextRef !== context.id) continue;
+      const create = target.method === 'POST';
+      const parent = parents.get(target.entityRef);
+      const source = create
+        ? parent?.size === 1
+          ? detailOf([...parent][0]!)
+          : forEntity(target.entityRef).find(
+              (r) =>
+                r.method === 'GET' &&
+                r.responseShape === 'collection' &&
+                !r.path.includes('{'),
+            )
+        : detailOf(target.entityRef);
+      if (source) addAction(source, target);
+    }
     const children = new Map<string, Map<string, DeliveryRoute>>();
     for (const [child, candidates] of parents) {
       if (candidates.size !== 1) continue;

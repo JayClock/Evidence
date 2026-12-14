@@ -126,6 +126,7 @@ it.each([1, 2, 3, 4])(
   (count) => {
     const model = createAcceptanceModel();
     const story = model.stories[0]!;
+    model.readStories = [];
     const [sign, request, confirmation] = story.steps;
     const requests = Array.from({ length: count }, (_, index) => ({
       ...request!,
@@ -171,6 +172,7 @@ it.each([1, 2, 4, 7])(
   (frontier) => {
     const model = createAcceptanceModel();
     const story = model.stories[0]!;
+    model.readStories = [];
     const sign = story.steps[0]!;
     story.steps = Array.from({ length: 9 }, (_, index) => ({
       ...sign,
@@ -308,7 +310,10 @@ it('keeps zero-prefix and partial stories from blocking independent ready storie
   });
   expect(
     projection.flows
-      .filter(({ origin }) => origin === 'authored')
+      .filter(
+        ({ origin, id }) =>
+          origin === 'authored' && !model.readStories.some((s) => s.id === id),
+      )
       .map(({ id }) => id)
       .sort(),
   ).toEqual(['partial', ready.id].sort());

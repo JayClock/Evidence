@@ -275,6 +275,7 @@ export function buildApiNetwork(
   const { incoming } = adjacency(allEdges.filter(navigation));
   const candidateEntries = [...routes.values()]
     .filter((route) => {
+      if (route.domainWrite && !route.domainWrite.requiresIfMatch) return true;
       if (
         route.method === 'GET' &&
         roots.has(route.entityRef) &&

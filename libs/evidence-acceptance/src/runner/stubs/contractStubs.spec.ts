@@ -1,4 +1,4 @@
-import { mkdtemp, rm, mkdir, writeFile } from 'node:fs/promises';
+import { mkdtemp, rm, mkdir } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { it, expect } from 'vitest';
@@ -8,7 +8,10 @@ import {
 } from '@evidence/acceptance-compiler';
 import { buildDeliveryRoutes } from '@evidence/api';
 import { createAcceptanceModel, EXAMPLE_AS_OF } from '@evidence/api/testing';
-import { createCapabilityModel } from '@evidence/model-core/testing';
+import {
+  createCapabilityModel,
+  createPaymentStory,
+} from '@evidence/model-core/testing';
 import {
   writeDirectoryAtomically,
   initializeWorkspace,
@@ -227,7 +230,7 @@ it.for(['private', 'id', 'key', 'kind'] as const)(
         },
       },
     });
-    const delivery = buildDelivery(model, undefined, policy);
+    const delivery = buildDelivery(model, policy);
     const stubs = await startContractStubs(
       {
         ...delivery,
@@ -314,18 +317,15 @@ it('handles unscripted HTTP commands in causal order and rechecks guards, roles 
   const root = await mkdtemp(path.join(tmpdir(), 'runtime-stub-'));
   try {
     const workspace = await initializeWorkspace(root, document);
-    const routes = buildDeliveryRoutes(document);
-    const selection = {
-      selectedOptionalRouteIds: routes.map(({ id }) => id),
-    };
-    const delivery = buildDelivery(document, selection);
+    const delivery = buildDelivery(document);
+    const routes = delivery.routes;
     const releaseFiles = Object.fromEntries(
       releaseFilesOf(delivery, splitOpenApiContract(delivery.openapi)).map(
         ({ path, content }) => [path, content],
       ),
     );
     await mkdir(workspace.delivery, { recursive: true });
-    await writeFile(workspace.deliverySelection, JSON.stringify(selection));
+
     writeDirectoryAtomically(workspace.release, releaseFiles);
     const contracts = await loadStubContracts(
       root,
@@ -576,12 +576,13 @@ it.for([2, 4])(
   'isolates capability fixtures across %i concurrent stubs and unmatched requests',
   async (count, { onTestFinished }) => {
     const model = createCapabilityModel();
-    const signing = buildDeliveryRoutes(model).find(
-      ({ purpose }) => purpose === 'sign',
-    )!;
-    const delivery = buildDelivery(model, {
-      selectedOptionalRouteIds: [signing.id],
-    });
+    model.stories = [
+      {
+        ...createPaymentStory(),
+        steps: createPaymentStory().steps.slice(0, 1),
+      },
+    ];
+    const delivery = buildDelivery(model);
     const route = delivery.routes.find(({ purpose }) => purpose === 'sign')!;
     const { contextRef, path } = route;
     const contract = prepareStubContract({

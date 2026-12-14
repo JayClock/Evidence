@@ -136,6 +136,7 @@ it.each([
     for (const route of snapshot.routes)
       expect(entities.get(route.entityRef)?.category).not.toBe('role');
     const publishedIds = new Set(snapshot.routes.map((route) => route.id));
+    if (snapshot.openapi.paths['/']?.get) publishedIds.add('api.root');
     for (const flow of flows)
       for (const step of flow.steps)
         expect(publishedIds.has(step.route.id)).toBe(true);

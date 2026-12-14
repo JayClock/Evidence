@@ -3,7 +3,6 @@ import { expect } from 'vitest';
 import { buildDelivery } from '@evidence/api';
 import { evaluateRuleOnExample } from '@evidence/cel';
 import {
-  readDeliverySelection,
   readModelDirectory,
   readWorkspaceConfig,
   resolveWorkspaceConfig,
@@ -27,11 +26,10 @@ export async function loadExample(name: string) {
     `${root}/.evidence/model`,
   );
   expect(issues).toEqual([]);
-  const selection = readDeliverySelection(root);
   const { delivery, acceptance } = resolveWorkspaceConfig(
     readWorkspaceConfig(root),
   );
-  const snapshot = buildDelivery(document, selection, delivery);
+  const snapshot = buildDelivery(document, delivery);
   expect(
     snapshot.diagnostics.filter(({ severity }) => severity === 'error'),
   ).toEqual([]);

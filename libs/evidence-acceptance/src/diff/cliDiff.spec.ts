@@ -8,7 +8,7 @@ import {
 } from '@evidence/model-io';
 import { API_FIXTURES } from '@evidence/api/testing';
 import { bundleOpenApiContract, splitOpenApiContract } from '@evidence/api';
-import { buildSelectedDelivery } from '@evidence/api/testing';
+import { fixtureContract } from '@evidence/api/testing';
 import { runDiff } from './diffCommand.js';
 
 it('compares model directories as JSON or Markdown without touching inputs', async () => {
@@ -77,7 +77,7 @@ it('compares a standalone baseline with split revisions and detects a removed op
     const { document } = await readModelDirectory(
       `${API_FIXTURES}full-lifecycle/fm`,
     );
-    const contract = buildSelectedDelivery(document).openapi;
+    const contract = fixtureContract(document).openapi;
     const split = splitOpenApiContract(contract);
     const outputs = Object.fromEntries(
       split.files.map(({ path, content }) => [path, content]),
