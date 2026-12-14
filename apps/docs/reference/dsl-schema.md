@@ -91,7 +91,9 @@ Evidence 使用语言无关的 JSON AST 描述履约模型，规则语言固定�
 
 `kind` 支持 `derivation`、`precondition`、`invariant`、`eligibility`、`completion`、`breach`。其中 `derivation` 类型必须提供 `target`（目标实体 UUID 与属性名），并通过 `bindings` 将 CEL 变量绑定到单个（`one`）或集合（`many`）实体。支持的 `resultType` 包括 `bool`、`int`、`uint`、`double`、`decimal`、`string`、`bytes`、`timestamp`、`duration`、`date`、`money`、`enum`、`id`、`list`、`map`、`dynamic`。
 
-只有下表中的三类规则可以声明 `counterexamples`。每条反例填写 `id`、`title`，用 `storyId` 和 `atStepId` 指向已有的正向步骤。可用 `inputs` 覆盖输入，或用 `basedOn` 改变前置依据。对于领域聚合写入，`basedOn` 选取所引用步骤中最后一步执行后的聚合版本。`expect` 只用于补充业务响应断言。
+只有下表中的三类规则可以声明 `counterexamples`。每条反例填写 `id`、`title`，用 `storyId` 和 `atStepId` 指向已有的正向步骤。`inputs` 可覆盖输入，`expect` 只用于补充业务响应断言。
+
+默认重放目标步骤之前的全部操作。指定 `basedOn` 时，验收只重放到所引步骤中最后执行的一步，再尝试目标操作。履约请求以指定凭证为依据，领域写入使用该时刻的聚合版本。例如，要验证未付定金时无法开工，`basedOn` 可以只引用签约步骤。
 
 验收会重放前置步骤，并核对拒收请求的确实是指定规则。履约和领域聚合运行时都按 `rule.kind` 推导 HTTP 状态码和 `ProblemDetails.code`。编译器自动生成 `$.status`、`$.code`、`$.failedRuleRef`，禁止在 `expect` 中填写这三个键。
 

@@ -368,6 +368,56 @@ describe('native story acceptance projection', () => {
       expect(project).toThrow('unknown counterexample target');
     },
   );
+  it('omits a receipt from the HTTP prefix when the rule case only cites the signed agreement', () => {
+    const model = createAcceptanceModel();
+    const story = model.stories[0]!;
+    const [signed, request, receipt] = story.steps;
+    story.steps.push({
+      ...request!,
+      id: 'next-request',
+      sequence: 4,
+      values: { ...request!.values, id: 'request-002', quantity: 20 },
+      basedOn: [receipt!.id],
+    });
+    model.rules.push({
+      type: 'rule',
+      id: 'rule.previous-payment',
+      kind: 'precondition',
+      label: '前一笔付款',
+      description: '超过十件需要前一笔付款凭证',
+      contextRef: story.primaryContextRef,
+      trigger: { event: 'before_emit', subjectRef: request!.workObjectRef },
+      bindings: {
+        request: { ref: request!.workObjectRef },
+        receipts: { ref: receipt!.workObjectRef, cardinality: 'many' },
+      },
+      expression: 'request.quantity <= 10 || size(receipts) > 0',
+      resultType: 'bool',
+      counterexamples: [
+        {
+          id: 'unpaid',
+          title: '未付款就追加订购',
+          storyId: story.id,
+          atStepId: 'next-request',
+          basedOn: [signed!.id],
+        },
+      ],
+    });
+    const projection = projectAcceptanceTests(model, undefined, story.id);
+    expect(projection.partialStories).toEqual([]);
+    const rejected = projection.flows.find(
+      ({ counterexample }) => counterexample?.counterexampleId === 'unpaid',
+    );
+    expect(rejected?.steps.map(({ ref }) => ref)).toEqual([
+      'payment#signed',
+      'rule__rule.previous-payment__unpaid#reject',
+    ]);
+    expect(rejected?.steps.at(-1)).toMatchObject({
+      status: 409,
+      dependencies: ['payment#signed'],
+      assertions: { '$.failedRuleRef': 'rule.previous-payment' },
+    });
+  });
   it('does not turn documentation-only examples into executable tests', () => {
     const model = createAcceptanceModel();
     model.stories = [];

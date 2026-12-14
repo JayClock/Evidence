@@ -63,6 +63,43 @@ function slug(text: string): string {
   return encodeURIComponent(text);
 }
 
+function indexRuleCases(
+  model: DomainModelDocument,
+  flow: AcceptanceFlow,
+  cases: RuleCase[],
+) {
+  const journey =
+    cases.length && model.journeys.some(({ id }) => id === flow.id)
+      ? resolveJourneyLineage(model, flow.id)
+      : undefined;
+  const checkpoints = new Set<number>();
+  const byRef = Map.groupBy(
+    cases.map((item) => {
+      const { example } = item;
+      const target = journey?.steps.find(
+        ({ step }) => step.id === example.atStepId,
+      );
+      const resolve =
+        target?.resolveRef ?? ((ref: string) => canonicalStepRef(flow.id, ref));
+      const dependencies = example.basedOn?.map(resolve);
+      // An HTTP client cannot hide a later payment or approval from the server.
+      // Replay only through the last selected fact, or just the seeds for an empty prefix.
+      const prefixLength =
+        dependencies &&
+        flow.steps.findLastIndex(({ ref }) => dependencies.includes(ref)) + 1;
+      if (prefixLength !== undefined) checkpoints.add(prefixLength);
+      return {
+        ...item,
+        ref: target?.ref ?? resolve(example.atStepId),
+        dependencies,
+        prefixLength,
+      };
+    }),
+    ({ ref }) => ref,
+  );
+  return { byRef, checkpoints };
+}
+
 /** Replay authored facts once, then fork the runtime for each candidate rejection. */
 export function deriveNegativeFlows(
   model: DomainModelDocument,
@@ -83,42 +120,10 @@ export function deriveNegativeFlows(
   const pending = (route: DeliveryRoute, rule: ModelRule, field?: string) =>
     includeDerived && !covered.has(signature(route, rule, field));
   const graph = createDomainGraph(model);
-  const flowIds = new Set(authored.map(({ id }) => id));
-  const journeyIds = new Set(model.journeys.map(({ id }) => id));
-  const lineage = new Map<string, ReturnType<typeof resolveJourneyLineage>>();
-  const keyOf = (flowId: string, ref: string) => `${flowId}:${ref}`;
-  const counterexamples = new Map<
-    string,
-    (RuleCase & {
-      resolveRef: (ref: string) => string;
-    })[]
-  >();
-  for (const item of ruleCases(model)) {
-    const { example } = item;
-    if (!flowIds.has(example.storyId)) continue;
-    let target;
-    if (journeyIds.has(example.storyId)) {
-      if (!lineage.has(example.storyId))
-        lineage.set(
-          example.storyId,
-          resolveJourneyLineage(model, example.storyId),
-        );
-      target = lineage
-        .get(example.storyId)!
-        .steps.find(({ step }) => step.id === example.atStepId);
-      if (!target) continue;
-    }
-    const resolveRef =
-      target?.resolveRef ??
-      ((ref: string) => canonicalStepRef(example.storyId, ref));
-    const key = keyOf(
-      example.storyId,
-      target?.ref ?? resolveRef(example.atStepId),
-    );
-    const group = counterexamples.get(key) ?? [];
-    group.push({ ...item, resolveRef });
-    counterexamples.set(key, group);
-  }
+  const counterexamples = Map.groupBy(
+    ruleCases(model),
+    ({ example }) => example.storyId,
+  );
   const derived: AcceptanceFlow[] = [];
   if (!authored.length || (!includeDerived && !counterexamples.size))
     return derived;
@@ -140,10 +145,14 @@ export function deriveNegativeFlows(
   );
   const createRuntime = prepareFulfillmentRuntime(model, graph);
   for (const flow of authored) {
+    const cases = counterexamples.get(flow.id) ?? [];
+    if (!includeDerived && !cases.length) continue;
+    const { byRef, checkpoints } = indexRuleCases(model, flow, cases);
     let runtime = createRuntime({
       clock: () => flow.steps[0]!.asOf,
       idGenerator: (key, n) => `${key}-${n}`,
     });
+    const snapshots = new Map<number, typeof runtime>();
     const ids = new Map<string, string>();
     for (const seed of flow.domainSeeds) {
       const id = domainSeedResourceId(seed.ref, seed.values);
@@ -167,6 +176,7 @@ export function deriveNegativeFlows(
       injectedCapabilityResults: step.capabilityResults,
     });
     for (const [index, source] of flow.steps.entries()) {
+      if (checkpoints.has(index)) snapshots.set(index, runtime.fork());
       runtime.advanceClock(source.asOf);
       const route = source.route;
       if (route.method !== 'POST') {
@@ -199,9 +209,11 @@ export function deriveNegativeFlows(
           return;
         // A replay must conflict because of business state, not because the
         // synthetic identity happens to match a previously emitted fact.
+        const base =
+          prefixLength < index ? snapshots.get(prefixLength)! : runtime;
         let trialId = storyStepInstanceId(`${flow.id}#derived`, {});
-        while (runtime.get(trialId)) trialId += '-next';
-        const trial = runtime.fork();
+        while (base.get(trialId)) trialId += '-next';
+        const trial = base.fork();
         trial.advanceClock(step.asOf);
         const call: DispatchResult = trial.dispatch({
           ...command(step),
@@ -258,7 +270,7 @@ export function deriveNegativeFlows(
           const ancestorIds = new Set(
             parents(step).flatMap((id) => [
               id,
-              ...runtime.ancestors(id).map((fact) => fact.instanceId),
+              ...base.ancestors(id).map((fact) => fact.instanceId),
             ]),
           );
           const producers = available.filter(
@@ -344,12 +356,10 @@ export function deriveNegativeFlows(
           steps: [...prefix, negative],
         });
       }
-      const examples = counterexamples.get(keyOf(flow.id, source.ref));
+      const examples = byRef.get(source.ref);
       for (const item of examples ?? []) {
-        const { ruleRef, example, resolveRef } = item;
-        if (example.storyId !== flow.id) continue;
-        const dependencies =
-          example.basedOn?.map(resolveRef) ?? source.dependencies;
+        const { ruleRef, example } = item;
+        const dependencies = item.dependencies ?? source.dependencies;
         const unknown = dependencies.find((ref) => !ids.has(ref));
         if (unknown)
           compilerFail(
@@ -367,11 +377,10 @@ export function deriveNegativeFlows(
             parameters,
             inputs: { ...source.inputs, ...example.inputs },
           },
-          index,
+          item.prefixLength ?? index,
         );
       }
-      if (examples?.[0]?.example.storyId === flow.id)
-        counterexamples.delete(keyOf(flow.id, source.ref));
+      byRef.delete(source.ref);
       for (const capability of route.capabilities) {
         for (const error of capability.errors) {
           const key = `${capability.roleKey}.${capability.operation}`;
@@ -561,14 +570,14 @@ export function deriveNegativeFlows(
         );
       }
     }
-  }
-  for (const [ref, group] of counterexamples) {
-    const { ruleRef, example } = group[0]!;
-    if (partialStoryIds.has(example.storyId)) continue;
-    compilerFail(
-      `${ruleRef}/${example.id}`,
-      `no executable POST step at '${ref}'`,
-    );
+    if (partialStoryIds.has(flow.id)) continue;
+    for (const [ref, group] of byRef) {
+      const { ruleRef, example } = group[0]!;
+      compilerFail(
+        `${ruleRef}/${example.id}`,
+        `no executable POST step at '${ref}'`,
+      );
+    }
   }
   return derived;
 }

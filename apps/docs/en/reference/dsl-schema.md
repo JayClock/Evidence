@@ -91,7 +91,9 @@ Example `plays_role` binding from `examples/video-vip-membership`:
 
 Supported `kind` values: `derivation`, `precondition`, `invariant`, `eligibility`, `completion`, `breach`. `derivation` rules require a `target` (`entityRef` + `attribute`). `bindings` map CEL identifiers to either single (`one`) or collection (`many`) entities or typed values. Supported `resultType`s: `bool`, `int`, `uint`, `double`, `decimal`, `string`, `bytes`, `timestamp`, `duration`, `date`, `money`, `enum`, `id`, `list`, `map`, `dynamic`.
 
-Only the three rule kinds below accept `counterexamples`. Each example identifies an existing positive step with `storyId` and `atStepId` and has its own `id` and `title`. Use `inputs` to override values or `basedOn` to change the preceding facts. For an aggregate write, `basedOn` selects the version after the last referenced step. Use `expect` only for additional business assertions.
+Only the three rule kinds below accept `counterexamples`. Each example identifies an existing positive step with `storyId` and `atStepId` and has its own `id` and `title`. Use `inputs` to override values and `expect` only for additional business assertions.
+
+By default, acceptance replays all operations before the target step. With `basedOn`, replay stops after the last referenced step in story order and then attempts the target operation. Fulfillment requests use the specified evidence, and domain writes use the aggregate version at that point. For example, cite only the signing step to verify that work cannot start before the deposit arrives.
 
 Acceptance replays the prefix and checks that the named rule rejects the write. Both runtimes derive the HTTP status and `ProblemDetails.code` from `rule.kind`. The compiler supplies `$.status`, `$.code`, and `$.failedRuleRef` and rejects those keys in `expect`.
 

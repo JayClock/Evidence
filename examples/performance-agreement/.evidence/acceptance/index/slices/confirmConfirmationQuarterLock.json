@@ -157,7 +157,7 @@
         "title": "季度目标尚未复核时拒绝锁账",
         "sourceFlowId": "credit-quarter-and-year",
         "sourceStepRef": "credit-quarter-and-year#lock",
-        "stepCount": 14,
+        "stepCount": 9,
         "command": "(cd .evidence/acceptance && npx @usebruno/cli run 20-rule-counterexamples/flow-001 --env test --bail)"
       },
       {

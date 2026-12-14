@@ -203,7 +203,7 @@
         "title": "已经核销到场的订单拒绝取消",
         "sourceFlowId": "late-cancel-within-24h",
         "sourceStepRef": "late-cancel-within-24h#cancel",
-        "stepCount": 17,
+        "stepCount": 10,
         "command": "(cd .evidence/acceptance && npx @usebruno/cli run 20-rule-counterexamples/flow-001 --env test --bail)"
       }
     ]

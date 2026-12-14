@@ -191,7 +191,7 @@
         "title": "冻结后补缴前拒绝申请新额度",
         "sourceFlowId": "delinquent-suspend-and-restore",
         "sourceStepRef": "delinquent-suspend-and-restore#resume-use",
-        "stepCount": 22,
+        "stepCount": 15,
         "command": "(cd .evidence/acceptance && npx @usebruno/cli run 20-rule-counterexamples/flow-002 --env test --bail)"
       }
     ]

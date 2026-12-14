@@ -760,7 +760,7 @@
         "signContractApiSubscription"
       ],
       "dependsOnDomainSeeds": false,
-      "digest": "sha256:5c6edba1e1bd7fb8ace1da433f003f679e58499afdbbca9226816d95cb36624a",
+      "digest": "sha256:40de4d3d0e1811700e7125d0d4730f2ae8307a152d5d499bc02e9cb2f2426a8c",
       "file": ".evidence/acceptance/index/slices/requestRequestUsageGrant.json"
     },
     {
