@@ -135,7 +135,7 @@ export async function afterAll({
       topFailureReasons([trial], Infinity).map((r) => r.reason),
     );
     return {
-      provider: trials[0]?.provider.label ?? prompt.provider,
+      provider: trials[0]?.provider.label || prompt.provider,
       ...columnMetrics(trials),
       errors: prompt.metrics?.testErrorCount,
       graderErrors: trials.filter((t) =>

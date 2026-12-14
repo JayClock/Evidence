@@ -13,7 +13,23 @@ on:
       - 'examples/**/.evidence/model/**'
       - 'examples/*/README.md'
       - '.github/workflows/agent-evals.yml'
+      - 'pnpm-lock.yaml'
   workflow_dispatch:
+    inputs:
+      suite:
+        description: Evaluation suite
+        type: choice
+        required: true
+        default: regression
+        options:
+          [
+            regression,
+            capability,
+            ablation,
+            matrix,
+            hardening,
+            grader-calibration,
+          ]
 
 permissions:
   contents: read
@@ -29,9 +45,42 @@ env:
   PROMPTFOO_DISABLE_UPDATE: '1'
 
 jobs:
-  evaluate:
+  select:
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    outputs:
+      evaluate: ${{ steps.changes.outputs.evaluate }}
+      calibrate: ${{ steps.changes.outputs.calibrate }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - id: changes
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          evaluate=true
+          calibrate=false
+          if [[ -n "$BASE_SHA" ]]; then
+            files=$(git diff --name-only "$BASE_SHA...$HEAD_SHA")
+            lock=$(git diff --unified=0 "$BASE_SHA...$HEAD_SHA" -- pnpm-lock.yaml)
+            if grep -Eq '^[-+].*(@earendil-works/pi-(coding-agent|ai)|promptfoo)' <<< "$lock"; then
+              echo 'Pi or Promptfoo changed. Run the model matrix before upgrading.' >> "$GITHUB_STEP_SUMMARY"
+            elif [[ "$files" == pnpm-lock.yaml ]]; then
+              evaluate=false
+              echo 'Skipped model calls for an unrelated lockfile update.' >> "$GITHUB_STEP_SUMMARY"
+            fi
+            if grep -Eq '^libs/evidence-evals/promptfoo/(defaults.yaml|rubric-prompt.txt|(cases/)?grader-calibration.yaml)$' <<< "$files"; then calibrate=true; fi
+          fi
+          echo "evaluate=$evaluate" >> "$GITHUB_OUTPUT"
+          echo "calibrate=$calibrate" >> "$GITHUB_OUTPUT"
+
+  evaluate:
+    needs: select
+    if: needs.select.outputs.evaluate == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
     steps:
       - uses: actions/checkout@v4
         with:
@@ -43,22 +92,16 @@ jobs:
           node-version: 22
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - name: Locate the Promptfoo cache
-        run: echo "PROMPTFOO_CACHE_PATH=$HOME/.cache/promptfoo" >> "$GITHUB_ENV"
-      - uses: actions/cache@v4
-        with:
-          path: ~/.cache/promptfoo
-          key: promptfoo-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml', 'libs/evidence-evals/promptfoo/**') }}
+      - run: pnpm api:setup
       - name: Verify model access is configured
         env:
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
-        run: test -n "$OPENAI_API_KEY" || { echo 'Agent evaluations require the OPENAI_API_KEY repository secret.' >&2; exit 1; }
-      - name: Run the base revision for comparison
+        run: test -n "$OPENAI_API_KEY" || { echo 'Set the OPENAI_API_KEY repository secret.' >&2; exit 1; }
+      - name: Evaluate base regression
         if: github.event_name == 'pull_request'
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
-          PROMPTFOO_CACHE_PATH: ${{ runner.temp }}/promptfoo-base-cache
           PROMPTFOO_FAILED_TEST_EXIT_CODE: '0'
         run: |
           if git cat-file -e "$BASE_SHA:libs/evidence-evals/promptfoo/regression.yaml"; then
@@ -66,40 +109,47 @@ jobs:
             cd "$RUNNER_TEMP/evals-base"
             pnpm install --frozen-lockfile
             pnpm api:setup
-            pnpm evals:regression --no-table
-            cp dist/evals/regression.json "$RUNNER_TEMP/base.json"
+            pnpm evals:regression --no-table --no-cache
           fi
-      - name: Gate on all three regression runs
-        id: regression
+      - name: Run selected suite
         env:
+          SUITE: ${{ inputs.suite || 'regression' }}
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
-          PROMPTFOO_CONFIG_DIR: ${{ runner.temp }}/promptfoo-head
           PROMPTFOO_PASS_RATE_THRESHOLD: '100'
-        run: pnpm exec nx run evidence-evals:eval-regression -- --no-table --no-cache
-      - name: Comment with the before and after results
+        run: |
+          if [[ "$SUITE" =~ ^(capability|ablation|matrix)$ ]]; then
+            export PROMPTFOO_FAILED_TEST_EXIT_CODE=0
+          fi
+          pnpm "evals:$SUITE" --no-table --no-cache
+          if [[ "$SUITE" =~ ^(capability|ablation|matrix)$ ]]; then
+            node -e 'const {columns}=require(`./dist/evals/${process.env.SUITE}-summary.json`); if(columns.some(c=>c.errors || c.graderErrors)) throw Error("Incomplete evaluation")'
+          fi
+      - name: Compare base and head
+        if: "!cancelled() && github.event_name == 'pull_request' && hashFiles('dist/evals/regression.json') != ''"
+        run: node libs/evidence-evals/dist/promptfoo/prComparison.js "$RUNNER_TEMP/evals-base/dist/evals" dist/evals > "$RUNNER_TEMP/comparison.md"
+      - name: Comment with the comparison
         if: "!cancelled() && github.event_name == 'pull_request' && hashFiles('dist/evals/regression.json') != ''"
         uses: actions/github-script@v7
         with:
           script: |
-            const fs = require('node:fs');
-            function summary(path) {
-              if (!fs.existsSync(path)) return 'Suite unavailable on the base revision';
-              const { successes, failures, errors } = JSON.parse(fs.readFileSync(path)).results.stats;
-              const total = successes + failures + errors;
-              return `${successes}/${total} passed (${(100 * successes / total).toFixed(1)}%), ${errors} errors`;
-            }
-            await github.rest.issues.createComment({ ...context.repo, issue_number: context.issue.number,
-              body: `**Agent regression** · each case must pass 3/3\n\n| Revision | Result |\n|---|---|\n| Base | ${summary(process.env.RUNNER_TEMP + '/base.json')} |\n| Proposed merge | ${summary('dist/evals/regression.json')} |` });
-      - name: Run the capability suite on manual dispatch
-        if: "!cancelled() && github.event_name == 'workflow_dispatch' && steps.regression.outcome != 'skipped'"
+            const body = require('node:fs').readFileSync(process.env.RUNNER_TEMP + '/comparison.md', 'utf8');
+            await github.rest.issues.createComment({ ...context.repo, issue_number: context.issue.number, body });
+      - name: Check L2 hardening
+        if: github.event_name == 'pull_request'
         env:
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
-          PROMPTFOO_FAILED_TEST_EXIT_CODE: '0'
-        run: |
-          pnpm exec nx run evidence-evals:eval-capability -- --no-table
-          node -e "const {errors} = require('./dist/evals/capability.json').results.stats; if (errors) throw Error(errors + ' capability errors')"
+          PROMPTFOO_PASS_RATE_THRESHOLD: '100'
+        run: pnpm evals:hardening --no-table
+      - name: Calibrate the changed grader
+        if: needs.select.outputs.calibrate == 'true'
+        env:
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          PROMPTFOO_PASS_RATE_THRESHOLD: '100'
+        run: pnpm evals:grader-calibration --no-table
       - uses: actions/upload-artifact@v4
         if: "!cancelled() && hashFiles('dist/evals/*.json') != ''"
         with:
           name: agent-evals
-          path: dist/evals/*.json
+          path: |
+            dist/evals/*.json
+            dist/evals/*.html
