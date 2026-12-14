@@ -100,6 +100,7 @@ export function ablationDecision(
   full: Comparison,
   omit: Comparison,
   redLine: boolean,
+  complete = true,
 ) {
   const deltaPassRate =
     full.passRate === null || omit.passRate === null
@@ -110,7 +111,7 @@ export function ablationDecision(
       ? null
       : (full.meanTokens - omit.meanTokens) / omit.meanTokens;
   let decision = 'keep';
-  if (deltaPassRate !== null) {
+  if (complete && deltaPassRate !== null) {
     if (
       deltaMeanTokensPct !== null &&
       deltaMeanTokensPct > 0.25 &&
@@ -156,11 +157,13 @@ export async function afterAll({
           ...ablationDecision(
             full,
             c,
-            c.redLine ||
-              !!c.errors ||
-              !!c.graderErrors ||
-              c['pass^3'] === null ||
-              full['pass^3'] === null,
+            c.redLine,
+            [full, c].every(
+              (column) =>
+                column['pass^3'] !== null &&
+                !column.errors &&
+                !column.graderErrors,
+            ) && c.trials === full.trials,
           ),
         }
       : c,

@@ -14,6 +14,9 @@ function yaml(file: string) {
 it('compares every removable section on three trials of every regression case', () => {
   const ablation = yaml('ablation');
   expect(ablation.evaluateOptions.repeat).toBe(3);
+  expect(ablation.providers).toHaveLength(
+    Object.keys(EVIDENCE_PROMPT_SECTIONS).length,
+  );
   expect(
     ablation.providers.map(
       (p: { label: string; config: { omitPromptSections: string[] } }) => [

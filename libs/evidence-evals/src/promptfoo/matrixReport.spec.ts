@@ -97,6 +97,10 @@ it('limits the ranking to ten reasons with ties sorted by reason', () => {
 it('flags inefficient sections before retirement and preserves red lines', () => {
   const full = { passRate: 0.95, meanTokens: 125 };
   expect(
+    ablationDecision(full, { passRate: 0.94, meanTokens: 50 }, false, false)
+      .decision,
+  ).toBe('keep');
+  expect(
     ablationDecision(full, { passRate: 0.94, meanTokens: 100 }, false).decision,
   ).toBe('retire_candidate');
   expect(
