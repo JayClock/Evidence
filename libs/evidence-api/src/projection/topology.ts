@@ -241,9 +241,10 @@ function businessChanges(
           ? [request.entityRef]
           : []
     ).flatMap((entityRef) =>
-      graph.incoming(entityRef).flatMap((edge) => {
+      graph.outgoing(entityRef).flatMap((edge) => {
+        if (edge.kind !== 'signs') return [];
         const route = byId.get(
-          `route.sign-from-${entityRef}.${edge.sourceRef}`,
+          `route.sign-from-${entityRef}.${edge.targetRef}`,
         );
         return route ? [route] : [];
       }),
@@ -508,15 +509,11 @@ export const buildDeliveryTopology = (
 
     if (context.kind !== 'pre_contract') continue;
     for (const quote of members) {
-      if (
-        !isEvidenceEntity(quote) ||
-        (quote.kind !== 'proposal' && quote.kind !== 'rfp')
-      )
-        continue;
-      for (const edge of graph.incoming(quote.id)) {
-        const contract = graph.getEntity(edge.sourceRef);
+      if (!isEvidenceEntity(quote) || quote.kind !== 'proposal') continue;
+      for (const edge of graph.outgoing(quote.id)) {
+        const contract = graph.getEntity(edge.targetRef);
         if (
-          edge.kind !== 'references' ||
+          edge.kind !== 'signs' ||
           !isEvidenceEntity(contract) ||
           contract.kind !== 'contract' ||
           contract.contextRef === undefined

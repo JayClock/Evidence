@@ -1,10 +1,10 @@
 {
   "type": "relationship",
   "id": "relation.quotation-precedes-procurement",
-  "kind": "references",
-  "sourceRef": "25cc1ca8-aa76-5b05-9b4f-cc85b10747f4",
-  "targetRef": "d1a05da0-3a76-5036-bd46-4532ecee98e7",
-  "label": "凭证引用形成依据",
+  "kind": "signs",
+  "sourceRef": "d1a05da0-3a76-5036-bd46-4532ecee98e7",
+  "targetRef": "25cc1ca8-aa76-5b05-9b4f-cc85b10747f4",
+  "label": "接受商品报价并签署商品采购协议",
   "sourceCardinality": {
     "min": 1,
     "max": 1

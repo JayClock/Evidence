@@ -357,7 +357,13 @@ it('keeps the same contract and fulfillment details when a second channel signs 
       contextRef: channel.id,
     },
   );
-  link(document, '677e6d80-e43f-5f90-a616-f7cd63ddb3cb', proposal.id, 1);
+  link(
+    document,
+    proposal.id,
+    '677e6d80-e43f-5f90-a616-f7cd63ddb3cb',
+    1,
+    'signs',
+  );
   expect(details(buildDeliveryRoutes(document, new Set([owner])))).toEqual(
     before,
   );

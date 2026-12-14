@@ -80,10 +80,9 @@ export function projectContractFlows(
   const channelsByContract = new Map<string, string[]>();
   for (const edge of contextMap.edges) {
     if (edge.kind !== 'channel') continue;
-    // Context map edges point from the consuming contract to its signing channel.
-    const channels = channelsByContract.get(edge.sourceRef) ?? [];
-    channels.push(edge.targetRef);
-    channelsByContract.set(edge.sourceRef, channels);
+    const channels = channelsByContract.get(edge.targetRef) ?? [];
+    channels.push(edge.sourceRef);
+    channelsByContract.set(edge.targetRef, channels);
   }
   return orderContractContexts(graph, contextMap).map((flow) => ({
     ...flow,

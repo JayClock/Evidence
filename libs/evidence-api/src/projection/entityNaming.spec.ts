@@ -51,14 +51,15 @@ it('keeps public names and HAL stable with different entity IDs and multiple sig
     };
     document.entities.push(alternate);
     const answers = document.relationships.find(
-      ({ sourceRef }) => sourceRef === proposal.id,
+      ({ kind, sourceRef }) =>
+        kind === 'references' && sourceRef === proposal.id,
     )!;
     const signs = document.relationships.find(
-      ({ targetRef }) => targetRef === proposal.id,
+      ({ kind, sourceRef }) => kind === 'signs' && sourceRef === proposal.id,
     )!;
     document.relationships.push(
       { ...answers, id: 'relation.alternate-answers', sourceRef: alternate.id },
-      { ...signs, id: 'relation.alternate-signs', targetRef: alternate.id },
+      { ...signs, id: 'relation.alternate-signs', sourceRef: alternate.id },
     );
     return document;
   };

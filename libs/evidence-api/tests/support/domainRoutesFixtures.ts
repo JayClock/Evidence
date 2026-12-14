@@ -65,7 +65,7 @@ export function link(
   sourceRef: string,
   targetRef: string,
   max: 1 | 'many' = 'many',
-  kind: 'references' | 'plays_role' = 'references',
+  kind: 'references' | 'plays_role' | 'signs' = 'references',
 ) {
   document.relationships.push({
     type: 'relationship',
@@ -75,6 +75,7 @@ export function link(
     targetRef,
     kind,
     ...(kind === 'references' && { sourceCardinality: { min: 0, max } }),
+    ...(kind === 'signs' && { targetCardinality: { min: 0, max } }),
   });
 }
 
@@ -310,9 +311,10 @@ export function promotion(document: DomainModelDocument, anchorRef: string) {
   );
   link(
     document,
-    '677e6d80-e43f-5f90-a616-f7cd63ddb3cb',
     'c659f0f5-9849-5e59-ab49-4084b808c102',
+    '677e6d80-e43f-5f90-a616-f7cd63ddb3cb',
     1,
+    'signs',
   );
   link(
     document,
@@ -435,7 +437,13 @@ export function adaptation(anchorRef: string, max?: 1 | 'many') {
   );
   link(document, proposalRef, anchorRef, max);
   document.relationships.at(-1)!.targetCardinality = { min: 1, max: 1 };
-  link(document, '261518d9-9491-57f6-a3ca-768fea4efcc3', proposalRef, max);
+  link(
+    document,
+    proposalRef,
+    '261518d9-9491-57f6-a3ca-768fea4efcc3',
+    max,
+    'signs',
+  );
   link(
     document,
     '186b3e07-8be8-5cea-ad93-f899c416d066',

@@ -472,21 +472,21 @@ describe('buildDeliveryRoutes', () => {
     ).toBe('collection');
   });
 
-  it('projects independent signing operations for two contracts citing the same proposal', async () => {
+  it('projects independent signing operations for two contracts signed from the same proposal', async () => {
     const document = await model();
     const signing = document.relationships.find(
       ({ id }) => id === 'relation.quotation-precedes-procurement',
     )!;
     const routesFromQuote = () =>
       buildDeliveryRoutes(document).filter(({ id }) =>
-        id.startsWith(`route.sign-from-${signing.targetRef}.`),
+        id.startsWith(`route.sign-from-${signing.sourceRef}.`),
       );
     const [procurement] = routesFromQuote();
     const paymentId = '42d11755-4444-59b1-b58b-9d3dc0e957f1';
     document.relationships.push({
       ...signing,
       id: 'relation.quotation-precedes-payment',
-      sourceRef: paymentId,
+      targetRef: paymentId,
     });
     const routes = routesFromQuote();
     expect(routes).toHaveLength(2);

@@ -377,33 +377,6 @@ function projectStoryInternal(
     if (generatedId !== undefined) values.id = generatedId;
     const upstreamRefs = ancestors(dependencies);
     const upstream = upstreamRefs.flatMap((ref) => cases.get(ref) ?? []);
-    const basis = dependencies.find(
-      (ref) => entityOf(ref) === route.channelBasisRef,
-    );
-    const basisLineage = basis
-      ? [basis, ...ancestors(cases.get(basis)?.dependencies ?? [])]
-      : [];
-    for (const { name, preceding } of route.serviceValues) {
-      if (!preceding) continue;
-      const provider = basisLineage.find(
-        (ref) => entityOf(ref) === preceding.entityRef,
-      );
-      const value =
-        provider === undefined
-          ? undefined
-          : facts.get(provider)?.[preceding.attribute];
-      if (
-        Object.hasOwn(test.values, name) &&
-        !equalJsonData(test.values[name], value)
-      )
-        compilerFail(
-          ref,
-          `expected '${name}' disagrees with the selected channel evidence`,
-          'invalid_example_attribute',
-          name,
-        );
-      if (value !== undefined) values[name] = value;
-    }
     const rules: RuleAST[] = route.derived.map((field) => {
       return (
         resolveDerivationRule(graph, route, field) ??

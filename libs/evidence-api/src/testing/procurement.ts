@@ -63,7 +63,7 @@ const reference = (
   sourceRef,
   targetRef,
   label: kind,
-  ...(kind === 'references' && {
+  ...(kind !== 'plays_role' && {
     sourceCardinality: { min: 1, max: 1 },
     targetCardinality: { min: 1, max: 1 },
   }),
@@ -217,8 +217,9 @@ export const createProcurementBaseModel = (): DomainModelDocument => {
       '453022f2-8c60-5ac9-aec0-e31038c1d46d',
     ),
     reference(
-      '99473381-f84a-57cd-a9e8-8d41c8866698',
       '0d26abae-2c9c-5122-a989-fc0c6f98f345',
+      '99473381-f84a-57cd-a9e8-8d41c8866698',
+      'signs',
     ),
   ];
   return document;
@@ -433,13 +434,15 @@ export const introduceContractDrift = (
   )!.derivedByRuleRef;
   confirmation.attributes!.find((field) => field.name === 'note')!.required =
     true;
-  document.entities = document.entities.filter(
-    (entity) => entity.id !== 'f47d193f-141d-5413-adf7-cf08099cc721',
-  );
+  // Remove the entire delivery pair so the drift remains a valid model.
+  const removed = new Set([
+    identity('request.delivery').id,
+    identity('confirmation.delivery').id,
+  ]);
+  document.entities = document.entities.filter(({ id }) => !removed.has(id));
   document.relationships = document.relationships.filter(
-    (edge) =>
-      edge.sourceRef !== 'f47d193f-141d-5413-adf7-cf08099cc721' &&
-      edge.targetRef !== 'f47d193f-141d-5413-adf7-cf08099cc721',
+    ({ sourceRef, targetRef }) =>
+      !removed.has(sourceRef) && !removed.has(targetRef),
   );
   return document;
 };

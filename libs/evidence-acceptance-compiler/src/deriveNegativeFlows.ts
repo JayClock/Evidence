@@ -467,16 +467,15 @@ export function deriveNegativeFlows(
         ...route.stamped,
         ...route.serviceIds,
       ][0];
-      const forbidden = [
-        ...(representative ? [representative] : []),
-        ...route.serviceValues.filter(
-          ({ preceding }) => preceding !== undefined,
-        ),
-      ].filter(({ name }) => pending(route, 'input.forbidden_field', name));
+      const forbidden =
+        representative &&
+        pending(route, 'input.forbidden_field', representative.name)
+          ? representative
+          : undefined;
       // These defenses run only after a successful authored write. Keep its
       // earlier prefix when there are still candidates to verify against it.
       const next =
-        probeRole || required || forbidden.length ? runtime.fork() : runtime;
+        probeRole || required || forbidden ? runtime.fork() : runtime;
       const call = next.dispatch({
         ...command(source),
         injectedInstanceId: id,
@@ -508,20 +507,13 @@ export function deriveNegativeFlows(
           index,
         );
       }
-      for (const field of forbidden)
+      if (forbidden)
         candidate(
           'input.forbidden_field',
-          field.name,
+          forbidden.name,
           {
             ...source,
-            inputs: {
-              ...source.inputs,
-              [field.name]:
-                field.preceding &&
-                ['int', 'uint', 'money'].includes(field.valueType)
-                  ? 1
-                  : 'forged-value',
-            },
+            inputs: { ...source.inputs, [forbidden.name]: 'forged-value' },
           },
           index,
         );

@@ -44,7 +44,7 @@ it('keeps a multi-subject proposal top-level and projects a required ID list', (
 });
 
 it.each([false, true])(
-  'opens a counter-inquiry and keeps its inherited field when signing (reversed: %s)',
+  'opens a counter-inquiry and signs only its final proposal with caller-supplied terms (reversed: %s)',
   (reverse) => {
     const document = adaptation(identities['thing.novel'], 'many');
     const proposal = document.entities.find(({ id }) => id === proposalRef)!;
@@ -73,20 +73,27 @@ it.each([false, true])(
     if (contract.category !== 'evidence') throw new Error('Missing contract');
     contract.attributes = [
       ...(contract.attributes ?? []),
-      {
-        ...counter.attributes[0]!,
-        source: {
-          kind: 'reference',
-          entityRef: counter.id,
-          attribute: 'unit_price',
-        },
-      },
+      counter.attributes[0]!,
     ];
+    const final = {
+      ...proposal,
+      id: '452a40d3-d899-5f0e-a9cd-a3695ffa395f',
+      key: 'proposal.final-offer',
+      name: 'Final Offer',
+    };
+    document.entities.push(final);
     const signing = document.relationships.find(
-      ({ sourceRef, targetRef }) =>
-        sourceRef === contract.id && targetRef === proposalRef,
+      ({ kind }) => kind === 'signs',
     )!;
-    signing.targetRef = counter.id;
+    signing.sourceRef = final.id;
+    document.relationships.push({
+      type: 'relationship',
+      kind: 'references',
+      id: 'relation.final',
+      sourceRef: final.id,
+      targetRef: counter.id,
+      label: '最终报价',
+    });
     document.relationships.push({
       type: 'relationship',
       kind: 'references',
@@ -105,21 +112,18 @@ it.each([false, true])(
       path: '/adaptation-proposals/{adaptationProposalId}/counter-inquiries',
       channelBasisRef: proposalRef,
     });
-    const mediated = routes.find(
-      ({ purpose, channelBasisRef }) =>
-        purpose === 'sign' && channelBasisRef === counter.id,
-    )!;
-    expect(mediated.path).toBe('/counter-inquiries/{inquiryId}/contracts');
-    expect(mediated.fields.some(({ name }) => name === 'unit_price')).toBe(
-      false,
+    const mediated = routes.filter(
+      ({ purpose, channelBasisRef }) => purpose === 'sign' && channelBasisRef,
     );
-    expect(mediated.serviceValues).toContainEqual(
-      expect.objectContaining({
-        name: 'unit_price',
-        reason: 'service-value',
-        preceding: { entityRef: counter.id, attribute: 'unit_price' },
-      }),
-    );
+    expect(mediated).toMatchObject([
+      {
+        channelBasisRef: final.id,
+        fields: expect.arrayContaining([
+          expect.objectContaining({ name: 'unit_price', reason: 'caller' }),
+        ]),
+      },
+    ]);
+    expect(mediated[0]!.path).toBe('/final-offers/{finalOfferId}/contracts');
     expect(
       routes.find(({ id }) => id === `route.sign.${contract.id}`)?.fields,
     ).toContainEqual(
@@ -141,7 +145,7 @@ it.each([false, true])(
         `route.read.${contract.id}`,
       ),
     ).toMatchObject({
-      'ev:rfp': { href: '/counter-inquiries/{inquiryId}' },
+      'ev:proposal': { href: '/final-offers/{finalOfferId}' },
     });
   },
 );

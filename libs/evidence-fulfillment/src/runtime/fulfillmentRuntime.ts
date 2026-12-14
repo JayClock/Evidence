@@ -473,7 +473,6 @@ export function prepareFulfillmentRuntime(
       }
       const parents = [...new Set([...parentInstanceIds, ...subjectIds])];
       const ancestors = lineage(parents, true);
-      const basisLineage = lineage(basis, true);
       const id =
         command.injectedInstanceId ??
         ports.idGenerator(entity.key, emittedCount + 1);
@@ -503,14 +502,10 @@ export function prepareFulfillmentRuntime(
               ? id
               : field.reason === 'service-time'
                 ? asOf
-                : field.preceding
-                  ? basisLineage.find(
-                      (f) => f.entityRef === field.preceding!.entityRef,
-                    )?.values[field.preceding.attribute]
-                  : isAttributeSourceReference(source)
-                    ? ancestors.find((f) => f.entityRef === source.entityRef)
-                        ?.values[source.attribute]
-                    : undefined;
+                : isAttributeSourceReference(source)
+                  ? ancestors.find((f) => f.entityRef === source.entityRef)
+                      ?.values[source.attribute]
+                  : undefined;
         if (value === undefined) {
           if (field.required)
             return fail(

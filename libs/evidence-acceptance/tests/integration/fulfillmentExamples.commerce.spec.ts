@@ -217,22 +217,11 @@ it('signs commodity orders directly and from a quotation while keeping the total
       status: 422,
       inputs: { total_amount_minor: expect.anything() },
     });
-    if (id === 'order-from-quotation') {
-      expect(sign.inputs).toEqual({});
-      expect(
-        flows.some(
-          ({ derivation, steps }) =>
-            derivation?.rule === 'input.forbidden_field' &&
-            steps.at(-1)?.route.id === sign.route.id &&
-            steps.at(-1)?.inputs.unit_price_minor === 1,
-        ),
-      ).toBe(true);
-    } else
-      expect(sign.inputs).toMatchObject({
-        sku: expect.any(String),
-        quantity: expect.any(Number),
-        unit_price_minor: expect.any(Number),
-      });
+    expect(sign.inputs).toEqual({
+      sku: 'cotton-01',
+      quantity: id === 'order-from-quotation' ? 12 : 3,
+      unit_price_minor: id === 'order-from-quotation' ? 1250 : 1500,
+    });
     expect(step(order, `${id}#pay`).assertions['$["payment_proof_id"]']).toBe(
       `${id}-payment-trace`,
     );

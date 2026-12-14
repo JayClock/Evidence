@@ -5,6 +5,7 @@ import {
 } from '../projection/routeHelpers.js';
 import {
   isFulfillmentRequest,
+  signingContextsOf,
   isContextEntity,
   isEvidenceEntity,
   isRoleEntity,
@@ -218,12 +219,24 @@ export const weaveHypermedia = (
 
   for (const edge of document.relationships) {
     if (
-      edge.kind !== 'references' ||
+      edge.kind === 'plays_role' ||
       (edge.flowKind ?? 'primary') !== 'primary'
     )
       continue;
-    const dependent = graph.getEntity(edge.sourceRef);
-    const prerequisite = graph.getEntity(edge.targetRef);
+    const signing = edge.kind === 'signs';
+    if (
+      signing &&
+      (!signingContextsOf(edge, graph.getEntity) ||
+        !byId.has(`route.sign-from-${edge.sourceRef}.${edge.targetRef}`))
+    )
+      continue;
+    // Negotiation references point upstream. A signing points at its result.
+    const dependent = graph.getEntity(
+      signing ? edge.targetRef : edge.sourceRef,
+    );
+    const prerequisite = graph.getEntity(
+      signing ? edge.sourceRef : edge.targetRef,
+    );
     if (
       isParticipantEntity(dependent) &&
       isParticipantEntity(prerequisite) &&
@@ -258,9 +271,6 @@ export const weaveHypermedia = (
     if (!isEvidenceEntity(prerequisite)) continue;
     const negotiating =
       graph.classifyRelationshipSemantic(edge) === 'channelResponse';
-    const signing =
-      dependent.kind === 'contract' &&
-      (prerequisite.kind === 'rfp' || prerequisite.kind === 'proposal');
     const upstreamRel =
       negotiating || signing
         ? prerequisite.kind === 'rfp'

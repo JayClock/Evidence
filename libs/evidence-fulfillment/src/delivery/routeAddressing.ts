@@ -104,7 +104,7 @@ export const childShape = (
     ...graph.outgoing(child),
     ...(parent === child ? [] : graph.incoming(child)),
   ]) {
-    if (edge.kind !== 'references') continue;
+    if (edge.kind === 'plays_role') continue;
     const cardinality =
       edge.sourceRef === child && edge.targetRef === parent
         ? edge.sourceCardinality
@@ -331,10 +331,9 @@ export const buildRouteAddresses = (
               // The address carries the selected channel alternative, if any.
               if (
                 isChannelEvidence(target) &&
-                (purpose === 'sign' ||
-                  graph
-                    .negotiationPredecessors(entityRef)
-                    .some(({ id }) => id === target.id))
+                graph
+                  .negotiationPredecessors(entityRef)
+                  .some(({ id }) => id === target.id)
               )
                 return [];
               return target?.category === 'evidence' ||

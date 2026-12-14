@@ -147,10 +147,10 @@ it('maps a shared signing channel to both consuming contracts in business review
   );
   model.manifest.entryContextRefs = ['seller'];
   model.relationships.push(
-    references('buyer.contract', 'quote'),
-    references('buyer.contract', 'quote-2'),
-    references('seller.contract', 'quote'),
-    references('buyer.contract', 'request'),
+    { ...references('quote', 'buyer.contract'), kind: 'signs' },
+    { ...references('quote-2', 'buyer.contract'), kind: 'signs' },
+    { ...references('quote', 'seller.contract'), kind: 'signs' },
+    { ...references('request', 'buyer.contract'), kind: 'signs' },
     references('seller.contract', 'memo'),
     references('buyer.contract', 'seller.contract'),
   );
@@ -163,7 +163,7 @@ it('maps a shared signing channel to both consuming contracts in business review
       preContractContextIds,
     ]),
   ).toEqual([
-    ['buyer', ['inquiry', 'shared']],
+    ['buyer', ['shared']],
     ['seller', ['shared']],
   ]);
   expect(
