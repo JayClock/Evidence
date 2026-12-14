@@ -46,11 +46,7 @@ function createCli(context: CommandContext): CAC {
   cli
     .command(
       'story [action]',
-      'Project single-context stories and composed journeys',
-    )
-    .option(
-      '--migrate-legacy',
-      'Import legacy read operations during sync-reads',
+      'Project stories and journeys, or run sync-reads to update read stories',
     )
     .option('--flow <id>', 'Filter by exact story or journey ID')
     .option('--format <type>', 'Output format: markdown | json | text', {

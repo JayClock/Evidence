@@ -38,7 +38,6 @@
       }
     },
     "readStories": {
-      "default": [],
       "type": "array",
       "items": {
         "$ref": "https://jayclock.dev/fm/read-story.schema.json"
@@ -68,7 +67,8 @@
     "entities",
     "relationships",
     "rules",
-    "stories"
+    "stories",
+    "readStories"
   ],
   "additionalProperties": false,
   "title": "履约建模法编译文档",

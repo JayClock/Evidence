@@ -7,7 +7,6 @@ import {
   readWorkspaceDeliverableInputs,
 } from '@evidence/delivery-pipeline';
 import {
-  readWorkspaceJson,
   syncManagedDirectory,
   readModelDirectory,
   writeWorkspaceFile,
@@ -33,33 +32,15 @@ export async function storyCommand(
 ): Promise<number> {
   if (action && action !== 'sync-reads')
     throw new Error(`Unknown story action ${action}`);
-  if (options.migrateLegacy && !action)
-    throw new Error('--migrate-legacy requires story sync-reads');
   if (action === 'sync-reads') {
     const workspace = getWorkspace(context, options);
     const { document, issues, files } = await readModelDirectory(
       workspace.model,
     );
     if (issues.length) throw new Error(issues.map((i) => i.message).join('\n'));
-    const legacy = path.join(workspace.delivery, 'selection.json');
-    const previous = options.migrateLegacy
-      ? readWorkspaceJson(workspace.root, legacy)
-      : undefined;
-    const ids =
-      previous &&
-      typeof previous === 'object' &&
-      'selectedOptionalRouteIds' in previous
-        ? previous.selectedOptionalRouteIds
-        : undefined;
-    if (
-      previous !== undefined &&
-      (!Array.isArray(ids) || !ids.every((id) => typeof id === 'string'))
-    )
-      throw new Error('Invalid legacy route list');
     const { hypermedia } =
       readWorkspaceDeliverableInputs(workspace).effectiveConfig.delivery;
     document.readStories = synthesizeReadStories(document, {
-      additionalRouteIds: Array.isArray(ids) ? ids : [],
       exposeTopLevelCollections: hypermedia.exposeTopLevelCollections,
     });
     assertValidDomainModel(document);
@@ -96,22 +77,6 @@ export async function storyCommand(
       },
       obsoletePaths: () => obsolete.map((f) => f.path),
     });
-    if (previous !== undefined)
-      await syncManagedDirectory({
-        directory: workspace.delivery,
-        lockName: '.delivery-sync.lock',
-        files: new Map(),
-        obsoletePaths: ({ readRegular }) => {
-          const value = readRegular(path.basename(legacy));
-          if (
-            !value ||
-            compactCanonicalJson(JSON.parse(value.toString())) !==
-              compactCanonicalJson(previous)
-          )
-            throw new Error('Legacy file changed during migration');
-          return [path.basename(legacy)];
-        },
-      });
     context.stdout(`已同步 ${reads.length} 个查阅故事`);
     return 0;
   }

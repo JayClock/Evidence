@@ -6,10 +6,9 @@ import {
 } from '../../tests/support/domainRoutesFixtures.js';
 import { buildDeliveryRoutes } from './routes.js';
 import { resolveEffectiveRoutes } from './storyRouteActivation.js';
-import { synthesizeReadStories } from './synthesizeReads.js';
 import { bindStoryFlowsToRoutes } from './storyBinding.js';
 
-it('renames a domain party and keeps authored captures, inherited bindings and selected route IDs together', () => {
+it('renames a domain party and keeps authored captures, inherited bindings and story-bound route IDs together', () => {
   const document = model();
   const subscriber = document.entities.find(
     ({ key }) => key === 'party.author',
@@ -75,6 +74,24 @@ it('renames a domain party and keeps authored captures, inherited bindings and s
       ],
     },
   ];
+  document.readStories = [
+    {
+      type: 'read_story',
+      id: 'read.subscribers',
+      title: '查阅订阅者',
+      origin: 'authored',
+      primaryContextRef: identities.domain!,
+      steps: [
+        {
+          id: 'list',
+          sequence: 1,
+          readKind: 'top_level_collection',
+          targetEntityRef: subscriber.id,
+          actorRef,
+        },
+      ],
+    },
+  ];
   const session = createModelSession({ document });
   const before = buildDeliveryRoutes(document);
   const detail = before.find(
@@ -106,15 +123,7 @@ it('renames a domain party and keeps authored captures, inherited bindings and s
   expect(routes.find(({ purpose }) => purpose === 'open')?.path).toBe(
     '/users/{userId}/promotion',
   );
-  const selected = resolveEffectiveRoutes(
-    {
-      ...renamed,
-      readStories: synthesizeReadStories(renamed, {
-        additionalRouteIds: [list.id],
-      }),
-    },
-    routes,
-  );
+  const selected = resolveEffectiveRoutes(renamed, routes);
   expect(selected.diagnostics).toEqual([]);
   expect(
     selected.effectiveRoutes.find(({ id }) => id === list.id)?.collectionRel,

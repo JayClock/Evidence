@@ -29,7 +29,7 @@ export const DomainModelDocumentSyntaxSchema = z
     relationships: z.array(RelationshipASTSchema),
     rules: z.array(RuleASTSchema),
     stories: z.array(DomainStoryASTSchema),
-    readStories: z.array(ReadStorySchema).default([]),
+    readStories: z.array(ReadStorySchema),
     domainStories: z.array(AggregateStorySchema).optional(),
     journeys: z.array(DomainJourneyASTSchema).default([]),
     assumptions: z.array(AssumptionSchema).optional(),
@@ -82,6 +82,7 @@ export function isDomainModelDocumentShape(
     Array.isArray(candidate.relationships) &&
     Array.isArray(candidate.rules) &&
     Array.isArray(candidate.stories) &&
+    Array.isArray(candidate.readStories) &&
     Array.isArray(candidate.journeys)
   );
 }

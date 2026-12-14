@@ -13,7 +13,6 @@ import { weaveHypermedia } from '../hypermedia/weaver.js';
 export function synthesizeReadStories(
   model: DomainModelDocument,
   options: {
-    additionalRouteIds?: readonly string[];
     exposeTopLevelCollections?: boolean;
   } = {},
 ) {
@@ -34,7 +33,6 @@ export function synthesizeReadStories(
       ).bindings.values(),
     ].map((r) => r.id),
   );
-  const extra = new Set(options.additionalRouteIds);
   const links = weaveHypermedia(model, routes, routes).links;
   const requested = new Set<string>();
   const commands = new Set<string>();
@@ -70,17 +68,6 @@ export function synthesizeReadStories(
   const parties = model.entities.filter(
     (e) => e.category === 'role' && e.kind === 'party',
   );
-  const generated = model.readStories.filter(
-    (s) => s.origin === 'ai_derived' && s.id.startsWith('read.extra-'),
-  );
-  for (const route of bindReadStories(
-    { ...model, readStories: generated },
-    routes,
-  ).bindings.values())
-    extra.add(route.id);
-  for (const id of extra)
-    if (!routes.some((r) => r.id === id && r.method === 'GET'))
-      throw new Error(`无法迁移未绑定的接口 ${id}`);
   const providerFor = (route: DeliveryRoute) =>
     flows.find((f) => {
       const refs = new Set(
@@ -98,7 +85,7 @@ export function synthesizeReadStories(
     if (
       route.method !== 'GET' ||
       covered.has(route.id) ||
-      !(requested.has(route.id) || extra.has(route.id))
+      !requested.has(route.id)
     )
       continue;
     const kind = polls.has(route.id) ? 'async_poll_result' : readKindOf(route);
@@ -122,10 +109,11 @@ export function synthesizeReadStories(
             )?.id ??
             parties[0]?.id,
         ];
-    const additional = extra.has(route.id) && !requested.has(route.id);
-    const id = `read.${additional ? 'extra-' : ''}${slugifyIdentifier(context.key)}-${digestBytes(owner ?? route.entityRef).slice(0, 12)}`;
-    if (authored.some((s) => s.id === id))
-      throw new Error(`查阅故事 ID 冲突 ${id}`);
+    const baseId = `read.${slugifyIdentifier(context.key)}-${digestBytes(owner ?? route.entityRef).slice(0, 12)}`;
+    // A reviewer may have promoted the generated file to an authored scenario.
+    let id = baseId;
+    for (let n = 2; authored.some((s) => s.id === id); n++)
+      id = `${baseId}-${n}`;
     const story: ReadStoryAST = groups.get(id) ?? {
       type: 'read_story',
       id,

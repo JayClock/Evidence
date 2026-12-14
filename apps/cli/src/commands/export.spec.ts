@@ -540,7 +540,7 @@ it('syncs read sources idempotently and preserves authored bytes', async () => {
   const file = path.join(reads, 'read-story--audit.json');
   const bytes = JSON.stringify(authored) + '\n';
   writeFileSync(file, bytes);
-  const sync = ['story', 'sync-reads', '--migrate-legacy'];
+  const sync = ['story', 'sync-reads'];
   expect(await dispatch(sync, context())).toBe(0);
   const first = await readModelDirectory(paths.model);
   expect(first.document.readStories).toContainEqual(authored);
