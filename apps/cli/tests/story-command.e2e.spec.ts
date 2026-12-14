@@ -404,6 +404,7 @@ describe('built evidence story binary', () => {
   it('projects a read-only structural walkthrough when there are no authored stories', async () => {
     await editModel((document) => {
       document.stories = [];
+      document.readStories = [];
     });
     const json = await invoke(['--format', 'json', '--export']);
     expect(json.code, json.stderr).toBe(0);

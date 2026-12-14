@@ -2,7 +2,7 @@ import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { expect, it, vi } from 'vitest';
-import { buildDeliveryRoutes } from '@evidence/api/delivery';
+
 import { readAcceptanceSuite } from '@evidence/acceptance';
 import {
   createCatalogModel,
@@ -97,14 +97,7 @@ it('publishes an executable acceptance prefix while keeping the last valid OpenA
     const story = createPaymentStory();
     document.stories = [story];
     const workspace = await initializeWorkspace(root, document);
-    const inputs = {
-      ...readWorkspaceDeliverableInputs(workspace),
-      selection: {
-        selectedOptionalRouteIds: buildDeliveryRoutes(document).map(
-          ({ id }) => id,
-        ),
-      },
-    };
+    const inputs = readWorkspaceDeliverableInputs(workspace);
     const onAcceptance = vi.fn();
     const sync = (model: typeof document) =>
       syncWorkspacePipeline({

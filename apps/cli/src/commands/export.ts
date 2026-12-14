@@ -4,7 +4,11 @@ import {
   verifyWorkspaceDeliverables,
 } from '@evidence/delivery-pipeline';
 import { watchDelivery } from './watchDelivery.js';
-import { type CommandContext, type CommandOptions } from '../context.js';
+import {
+  stringOption,
+  type CommandContext,
+  type CommandOptions,
+} from '../context.js';
 import { getWorkspace, readSourceModel } from '../model.js';
 
 export async function exportCommand(
@@ -20,6 +24,17 @@ export async function exportCommand(
     (values.github === false || values.openapi || values.tests || watch)
   )
     throw new Error('--github-only is exclusive with other output selections');
+  const confirm = stringOption(values.confirmRemoval);
+  const sunset = stringOption(values.deprecateRemoved);
+  if (
+    (confirm || sunset) &&
+    ((confirm && sunset) ||
+      verify ||
+      watch ||
+      githubOnly ||
+      (values.tests && !values.openapi))
+  )
+    throw new Error('Choose one removal decision for an OpenAPI export');
   if (watch) {
     if (values.openapi || values.tests || verify)
       throw new Error(
@@ -39,6 +54,7 @@ export async function exportCommand(
     tests,
     verify,
     rulePaths,
+    removal: confirm ? { confirm } : sunset ? { sunset } : undefined,
     overrides: {
       ...(typeof values.agentsMd === 'boolean' && {
         agentsMd: values.agentsMd,

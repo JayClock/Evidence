@@ -20,7 +20,7 @@ for (const name of workspaces.filter((name) => name !== 'business')) {
   const target = join(workspace, '.evidence');
   try {
     await cp(join(source, 'model'), join(target, 'model'), { recursive: true });
-    for (const file of ['config.json', 'delivery/selection.json']) {
+    for (const file of ['config.json']) {
       try {
         await cp(join(source, file), join(target, file));
       } catch (error) {

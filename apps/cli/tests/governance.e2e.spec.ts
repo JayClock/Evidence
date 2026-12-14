@@ -131,7 +131,9 @@ it('selects baseline and incremental flows and records pending and unchanged DoD
       );
       expect(red.code, red.stderr).toBe(1);
       const { steps, selectedFlowCount } = JSON.parse(red.stdout).suites[0];
-      expect(selectedFlowCount).toBe(flows.length);
+      expect(selectedFlowCount).toBe(
+        flows.length + (gate === 'regression' ? 1 : 2),
+      );
       const attempted = steps.filter(
         (step: { skipped: boolean }) => !step.skipped,
       );

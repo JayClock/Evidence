@@ -1,5 +1,4 @@
 import {
-  readDeliverySelection,
   readWorkspaceConfig,
   resolveWorkspaceConfig,
   type openWorkspace,
@@ -13,10 +12,8 @@ export function readWorkspaceDeliverableInputs(
   workspace: ReturnType<typeof openWorkspace>,
   options?: ResolveEffectiveConfigOptions,
 ) {
-  const selection = readDeliverySelection(workspace.root);
   const config = readWorkspaceConfig(workspace.root);
   return {
-    selection,
     config,
     effectiveConfig: resolveEffectiveWorkspaceConfig(config, options),
   };

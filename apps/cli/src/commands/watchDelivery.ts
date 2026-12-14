@@ -56,7 +56,7 @@ export async function watchDelivery(
     try {
       const job = await read();
       const { workspace, inputs, sourceDigest } = job;
-      const key = [sourceDigest, inputs.selection, inputs.effectiveConfig];
+      const key = [sourceDigest, inputs.effectiveConfig];
       if (equalJsonData(key, synced) || stopping) return;
       const guard = createWorkspaceRevisionGuard(workspace, {
         inputs,
@@ -115,7 +115,7 @@ export async function watchDelivery(
 
   const workspace = openWorkspace(root);
   const watcher = watchModelSource(workspace.model, schedule, {
-    additionalFiles: [workspace.config, workspace.deliverySelection],
+    additionalFiles: [workspace.config],
     persistent: true,
     onError: (error) => {
       context.stderr(error instanceof Error ? error.message : String(error));

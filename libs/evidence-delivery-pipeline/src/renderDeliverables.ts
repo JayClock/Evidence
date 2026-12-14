@@ -8,9 +8,11 @@ import { readWorkspaceDeliverableInputs } from './workspaceConfig.js';
 import type { DomainModelDocument } from '@evidence/schema';
 import {
   buildDelivery,
+  protectStoryRemovals,
+  type DeliveryContract,
+  type RemovalDecision,
   buildDeliveryWithExamples,
   splitOpenApiContract,
-  type ApiSelectionDocument,
   type Diagnostic,
   type EvidenceApiSnapshot,
   hasErrors,
@@ -42,10 +44,9 @@ export async function compileWorkspaceAcceptanceBaseline(
   workspace: ReturnType<typeof openWorkspace>,
   model: DomainModelDocument,
 ) {
-  const { effectiveConfig, selection } =
-    readWorkspaceDeliverableInputs(workspace);
+  const { effectiveConfig } = readWorkspaceDeliverableInputs(workspace);
   const delivery = validatedDelivery(
-    buildDelivery(model, selection, effectiveConfig.delivery, () => false),
+    buildDelivery(model, effectiveConfig.delivery, () => false),
   );
   await assertOpenApiContract(delivery.openapi);
   return projectAcceptanceTests(
@@ -69,9 +70,8 @@ export function compileWorkspaceStoryContext(
 ) {
   const {
     effectiveConfig: { delivery, acceptance },
-    selection,
   } = readWorkspaceDeliverableInputs(workspace);
-  const snapshot = buildDelivery(model, selection, delivery, () => false);
+  const snapshot = buildDelivery(model, delivery, () => false);
   const readiness = projectAcceptanceTests(
     model,
     snapshot.routes,
@@ -92,17 +92,17 @@ export async function renderDeliverables(
   options: {
     openapi: boolean;
     tests: boolean;
-    selection?: ApiSelectionDocument;
     effectiveConfig?: ResolvedWorkspaceConfig;
     rulePaths?: ReadonlyMap<string, string>;
     isolatePrefixes?: boolean;
+    published?: DeliveryContract;
+    removal?: RemovalDecision;
   },
 ) {
   const previewsOnly = options.isolatePrefixes && !options.openapi;
   const { value: projection, delivery } = buildDeliveryWithExamples(
     model,
     {
-      selection: options.selection,
       policy: options.effectiveConfig?.delivery,
     },
     (candidate) => {
@@ -129,7 +129,16 @@ export async function renderDeliverables(
   );
   if (!previewsOnly) validatedDelivery(delivery);
   const files: Record<string, string> = {};
-  const split = splitOpenApiContract(delivery.openapi);
+  const contract =
+    options.published && options.effectiveConfig
+      ? protectStoryRemovals(
+          options.published,
+          delivery.openapi,
+          options.effectiveConfig.delivery,
+          options.removal,
+        )
+      : delivery.openapi;
+  const split = splitOpenApiContract(contract);
   if (!previewsOnly) await assertOpenApiContract(split.files);
   const releaseFiles = options.openapi
     ? Object.fromEntries(
@@ -191,7 +200,7 @@ export async function renderDeliverables(
     agentsEntryBlock: renderAgentsEntryBlock(),
     contexts: delivery.contexts,
     warnings,
-    endpointCount: Object.values(delivery.openapi.paths).reduce(
+    endpointCount: Object.values(contract.paths).reduce(
       (count, methods) => count + Object.keys(methods).length,
       0,
     ),

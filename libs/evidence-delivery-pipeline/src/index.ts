@@ -1,3 +1,4 @@
+export type { RemovalDecision } from '@evidence/api';
 export { scaffoldWorkspace } from './scaffoldWorkspace.js';
 export {
   createWorkspaceRevisionGuard,
@@ -30,3 +31,5 @@ export {
 } from './workspaceIndex.js';
 export { renderStoryText } from './storyReporter.js';
 export { renderStoryReports } from './storyReferences.js';
+
+export { synthesizeReadStories } from '@evidence/api';

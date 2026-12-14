@@ -1,10 +1,8 @@
 import { equalJsonData, type DomainModelDocument } from '@evidence/schema';
 import {
   modelDigestOf,
-  readDeliverySelection,
   readModelRootBytes,
   readWorkspaceConfig,
-  type ApiSelectionDocument,
   type workspacePaths,
 } from '@evidence/model-io';
 import {
@@ -39,7 +37,7 @@ const fingerprintOf = async (workspace: Workspace) => {
     : null;
 };
 
-/** Bind one job to the saved model bytes, selection, settings, and caller lifetime. */
+/** Bind one job to the saved model bytes, settings, and caller lifetime. */
 export function createWorkspaceRevisionGuard(
   workspace: Workspace,
   {
@@ -58,7 +56,6 @@ export function createWorkspaceRevisionGuard(
     isCurrent() &&
     (await fingerprint(workspace.root)) === sourceDigest &&
     isCurrent() &&
-    equalJsonData(readDeliverySelection(workspace.root), inputs.selection) &&
     equalJsonData(readWorkspaceConfig(workspace.root), inputs.config);
 }
 
@@ -82,8 +79,6 @@ export async function syncWorkspacePipeline({
   document,
   inputs,
   guard,
-  selection = inputs.selection,
-  saveSelection,
   rulePaths,
   onDraft,
   onAcceptance,
@@ -95,8 +90,6 @@ export async function syncWorkspacePipeline({
   document: DomainModelDocument;
   inputs: Inputs;
   guard: () => Promise<boolean>;
-  selection?: ApiSelectionDocument;
-  saveSelection?: boolean;
   rulePaths?: ReadonlyMap<string, string>;
   onStart?: () => void;
   onDraft?: (
@@ -114,17 +107,14 @@ export async function syncWorkspacePipeline({
   onStart?.();
   const { delivery, acceptance } = inputs.effectiveConfig;
   const hasStories =
-    document.stories.length > 0 || Boolean(document.domainStories?.length);
+    document.stories.length > 0 ||
+    document.readStories.length > 0 ||
+    Boolean(document.domainStories?.length);
   let hasReadyPrefix = false;
   const planned = Promise.resolve().then(() => {
-    let includeExample: Parameters<typeof buildDelivery>[3] = () => false;
+    let includeExample: Parameters<typeof buildDelivery>[2] = () => false;
     if (hasStories) {
-      const snapshot = buildDelivery(
-        document,
-        selection,
-        delivery,
-        () => false,
-      );
+      const snapshot = buildDelivery(document, delivery, () => false);
       const result = projectAcceptanceTests(
         document,
         snapshot.routes,
@@ -140,12 +130,7 @@ export async function syncWorkspacePipeline({
       hasReadyPrefix = result.flows.length > 0;
       includeExample = projectCompiledExample(result);
     }
-    return (tools.plan ?? planDelivery)(
-      document,
-      selection,
-      delivery,
-      includeExample,
-    );
+    return (tools.plan ?? planDelivery)(document, delivery, includeExample);
   });
   async function draft() {
     try {
@@ -154,8 +139,6 @@ export async function syncWorkspacePipeline({
           workspace,
           document,
           planned,
-          selection,
-          saveSelection,
           isStillCurrent: guard,
         },
         tools.writeDelivery,

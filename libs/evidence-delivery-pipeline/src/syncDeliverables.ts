@@ -1,5 +1,10 @@
 import path from 'node:path';
 import {
+  readPublishedContract,
+  type DeliveryContract,
+  type RemovalDecision,
+} from '@evidence/api';
+import {
   checkManagedFiles,
   checkWorkspacePath,
   readWorkspaceFile,
@@ -45,6 +50,7 @@ function withAcceptanceDigests(files: Files): Files {
 
 type Inputs = ReturnType<typeof readWorkspaceDeliverableInputs>;
 interface PlanOptions extends ResolveEffectiveConfigOptions {
+  removal?: RemovalDecision;
   openapi: boolean;
   tests: boolean;
   verify?: boolean;
@@ -127,7 +133,7 @@ export async function planWorkspaceDeliverables(
     render = renderDeliverables,
     isolatePrefixes,
   } = options;
-  const { effectiveConfig, selection } = inputs;
+  const { effectiveConfig } = inputs;
   const { agentsMd } = effectiveConfig.delivery;
   const rendered =
     openapi || tests
@@ -135,9 +141,14 @@ export async function planWorkspaceDeliverables(
           openapi,
           tests,
           isolatePrefixes,
-          selection,
           effectiveConfig,
           rulePaths: options.rulePaths,
+          published: openapi
+            ? (readPublishedContract(workspace.root) as unknown as
+                | DeliveryContract
+                | undefined)
+            : undefined,
+          removal: options.removal,
         })
       : undefined;
   const plan: WorkspaceDeliverablesPlan = {

@@ -414,25 +414,19 @@ it('refuses symlinks at every managed workflow path component', async () => {
   ).toBe('external');
 });
 
-it('diffs each workspace selection independently and detects stale exported bytes', async () => {
+it('diffs read stories independently and detects stale exported bytes', async () => {
   const other = path.join(root, 'baseline');
   mkdirSync(other);
-  const original = await initializeWorkspace(
-    other,
-    (await readModelDirectory(paths.model)).document,
-  );
-  // Keep the procurement list optional in both revisions for this selection test.
-  for (const workspace of [root, other])
-    await writeWorkspaceConfig(workspace, {
-      delivery: { hypermedia: { exposeTopLevelCollections: false } },
-    });
-  const selection = {
-    selectedOptionalRouteIds: [
-      'route.list.52edbfe4-97ec-5df6-ad1b-7e418d90d52b',
-    ],
-  };
-  mkdirSync(original.delivery, { recursive: true });
-  writeFileSync(original.deliverySelection, JSON.stringify(selection));
+  const sourceModel = (await readModelDirectory(paths.model)).document;
+  sourceModel.readStories = [];
+  await writeModelDirectory(paths.model, sourceModel);
+  const original = await initializeWorkspace(other, sourceModel);
+  expect(
+    await dispatch(
+      ['story', 'sync-reads', '--workspace', original.root],
+      context(),
+    ),
+  ).toBe(0);
   const diff: string[] = [];
   const ctx = { ...context(), stdout: (message: string) => diff.push(message) };
   expect(await dispatch(['diff', other, root, '--format', 'json'], ctx)).toBe(
@@ -444,7 +438,7 @@ it('diffs each workspace selection independently and detects stale exported byte
   );
   const args = ['export', '--openapi', '--no-github'];
   expect(await dispatch(args, context())).toBe(0);
-  writeFileSync(paths.deliverySelection, JSON.stringify(selection));
+  expect(await dispatch(['story', 'sync-reads'], context())).toBe(0);
   expect(await dispatch([...args, '--verify'], context())).toBe(1);
   expect(await dispatch(args, context())).toBe(0);
   expect(await dispatch([...args, '--verify'], context())).toBe(0);
@@ -532,3 +526,82 @@ it('records the GitHub opt-out during initialization', async () => {
   });
   expect(() => statSync(workspacePaths(child).workflows)).toThrow();
 });
+
+it('syncs read sources idempotently and preserves authored bytes', async () => {
+  const reads = path.join(paths.model, 'read-stories');
+  const name = path.join(reads, readdirSync(reads)[0]!);
+  const original = JSON.parse(readFileSync(name, 'utf8'));
+  const authored = {
+    ...original,
+    id: 'read.audit',
+    origin: 'authored',
+    steps: [original.steps[0]],
+  };
+  const file = path.join(reads, 'read-story--audit.json');
+  const bytes = JSON.stringify(authored) + '\n';
+  writeFileSync(file, bytes);
+  const sync = ['story', 'sync-reads', '--migrate-legacy'];
+  expect(await dispatch(sync, context())).toBe(0);
+  const first = await readModelDirectory(paths.model);
+  expect(first.document.readStories).toContainEqual(authored);
+  expect(await dispatch(sync, context())).toBe(0);
+  expect((await readModelDirectory(paths.model)).files).toEqual(first.files);
+  expect(readFileSync(file, 'utf8')).toBe(bytes);
+});
+
+it('protects released order operations through deprecation and an acknowledged diff', async () => {
+  const orders = fileURLToPath(
+    new URL(
+      '../../../../examples/workflows/order-evolution/v1/.evidence/model',
+      import.meta.url,
+    ),
+  );
+  const { document } = await readModelDirectory(orders);
+  await writeModelDirectory(paths.model, document);
+  const run = (...args: string[]) => dispatch(args, context());
+  expect(await run('export')).toBe(0);
+  const published = path.join(paths.release, 'openapi.json');
+  const previous = readFileSync(published, 'utf8');
+  document.readStories = [];
+  await writeModelDirectory(paths.model, document);
+  const errors: string[] = [];
+  expect(
+    await dispatch(['export'], { ...context(), stderr: (m) => errors.push(m) }),
+  ).toBe(1);
+  expect(errors.join('')).toContain('API_CONTRACT_STORY_REMOVED');
+  expect(readFileSync(published, 'utf8')).toBe(previous);
+  expect(
+    await run('export', '--deprecate-removed', '2099-01-01T00:00:00Z'),
+  ).toBe(0);
+  expect(await run('export', '--verify')).toBe(0);
+  const collection = () =>
+    JSON.parse(
+      readFileSync(path.join(paths.release, 'paths/orders.json'), 'utf8'),
+    );
+  expect(collection().get).toMatchObject({
+    deprecated: true,
+    responses: {
+      200: {
+        headers: {
+          Deprecation: expect.any(Object),
+          Sunset: expect.any(Object),
+        },
+      },
+    },
+  });
+  let review = '';
+  expect(
+    await dispatch(['diff', '--review-removals', '--format', 'json'], {
+      ...context(),
+      stdout: (m) => {
+        review = m;
+      },
+    }),
+  ).toBe(0);
+  const { operations, digest } = JSON.parse(review);
+  expect(operations).toContain('GET /orders');
+  expect(await run('export', '--confirm-removal', 'wrong')).toBe(1);
+  expect(await run('export', '--confirm-removal', digest)).toBe(0);
+  expect(collection().get).toBeUndefined();
+  expect(collection().post).toBeDefined();
+}, 30000);

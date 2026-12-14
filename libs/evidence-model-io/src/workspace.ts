@@ -5,7 +5,7 @@ import { mkdir, rename, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { MODEL_MANIFEST_PATH } from '@evidence/model-core';
 import type { DomainModelDocument } from '@evidence/schema';
-import { z, type ZodType } from 'zod';
+import { type ZodType } from 'zod';
 import { writeModelDirectory } from './adapters/diskAdapter.js';
 import {
   readWorkspaceConfig,
@@ -30,7 +30,6 @@ export const WORKSPACE_RELATIVE_PATHS = {
   configFile: `${evidenceDir}/config.json`,
   indexFile: `${evidenceDir}/INDEX.md`,
   deliveryDir,
-  deliverySelectionFile: `${deliveryDir}/selection.json`,
   releaseDir: `${deliveryDir}/release`,
   acceptanceDir: `${evidenceDir}/acceptance`,
   derivedDir: `${evidenceDir}/derived`,
@@ -55,7 +54,6 @@ export function workspacePaths(rootPath: string) {
     domainStories: absolute(relative.domainStoriesDir),
     journeys: absolute(relative.journeysDir),
     delivery: absolute(relative.deliveryDir),
-    deliverySelection: absolute(relative.deliverySelectionFile),
     cache: absolute(relative.cacheDir),
     manifest: absolute(relative.manifestFile),
     config: absolute(relative.configFile),
@@ -69,31 +67,6 @@ export function workspacePaths(rootPath: string) {
   };
 }
 
-const deliverySelectionSchema = z.strictObject({
-  selectedOptionalRouteIds: z.array(z.string().min(1)).readonly(),
-});
-
-export type ApiSelectionDocument = z.infer<typeof deliverySelectionSchema>;
-
-export function parseDeliverySelection(value: unknown): ApiSelectionDocument {
-  const parsed = deliverySelectionSchema.safeParse(value);
-  if (!parsed.success)
-    throw new Error('API_SELECTION_INVALID: expected selectedOptionalRouteIds');
-  return {
-    selectedOptionalRouteIds: [
-      ...new Set(parsed.data.selectedOptionalRouteIds),
-    ].sort(),
-  };
-}
-
-export function readDeliverySelection(root: string): ApiSelectionDocument {
-  const { deliverySelection } = workspacePaths(root);
-  const value = readWorkspaceJson(root, deliverySelection);
-  return value === undefined
-    ? { selectedOptionalRouteIds: [] }
-    : parseDeliverySelection(value);
-}
-
 /** Standalone model directories have no workspace-owned delivery policy. */
 export function configForModelDirectory(modelDirectory: string) {
   const paths = workspacePaths(path.resolve(modelDirectory, '../..'));
@@ -102,16 +75,6 @@ export function configForModelDirectory(modelDirectory: string) {
       ? readWorkspaceConfig(paths.root)
       : {},
   );
-}
-
-/** Standalone model directories have no workspace-owned selection file. */
-export function selectionForModelDirectory(
-  modelDirectory: string,
-): ApiSelectionDocument | undefined {
-  const paths = workspacePaths(path.resolve(modelDirectory, '../..'));
-  return paths.model === path.resolve(modelDirectory)
-    ? readDeliverySelection(paths.root)
-    : undefined;
 }
 
 export const entryAt = (file: string) =>

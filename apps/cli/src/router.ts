@@ -44,14 +44,23 @@ function createCli(context: CommandContext): CAC {
     .option('--json', 'Machine-readable report')
     .action((options: CommandOptions) => checkCommand(options, context));
   cli
-    .command('story', 'Project single-context stories and composed journeys')
+    .command(
+      'story [action]',
+      'Project single-context stories and composed journeys',
+    )
+    .option(
+      '--migrate-legacy',
+      'Import legacy read operations during sync-reads',
+    )
     .option('--flow <id>', 'Filter by exact story or journey ID')
     .option('--format <type>', 'Output format: markdown | json | text', {
       default: 'markdown',
     })
     .option('--export', 'Write to .evidence/stories')
     .option('--compact', 'Compact stories (single-line JSON)')
-    .action((options: CommandOptions) => storyCommand(options, context));
+    .action((action: string | undefined, options: CommandOptions) =>
+      storyCommand(options, context, action),
+    );
   cli
     .command('test', 'Run black-box HTTP acceptance suites')
     .ignoreOptionDefaultValue()
@@ -105,6 +114,14 @@ function createCli(context: CommandContext): CAC {
     .command('export', 'Export OpenAPI 3.1 and HTTP acceptance suites')
     .ignoreOptionDefaultValue()
     .option('--openapi', 'Export only the contract')
+    .option(
+      '--confirm-removal <digest>',
+      'Approve the exact removal reviewed with diff',
+    )
+    .option(
+      '--deprecate-removed <sunset>',
+      'Retain deprecated operations until the specified ISO sunset date',
+    )
     .option('--tests', 'Export the HTTP acceptance suite without OpenAPI')
     .option(
       '--agents-md, --no-agents-md',
@@ -122,7 +139,11 @@ function createCli(context: CommandContext): CAC {
     )
     .action((options: CommandOptions) => exportCommand(options, context));
   cli
-    .command('diff <base> <target>', 'Compare contracts')
+    .command('diff [base] [target]', 'Compare contracts')
+    .option(
+      '--review-removals',
+      'List operations removed from the workspace release and print the confirmation digest',
+    )
     .option('--format <format>', 'json | markdown (default: markdown)')
     .action((base: string, target: string, options: CommandOptions) =>
       diffCommand(base, target, options, context),

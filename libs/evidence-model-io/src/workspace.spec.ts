@@ -15,7 +15,6 @@ import {
   findWorkspace,
   initializeWorkspace,
   openWorkspace,
-  parseDeliverySelection,
   readWorkspaceFile,
   workspacePaths,
 } from './workspace.js';
@@ -28,15 +27,6 @@ beforeEach(async () => {
 });
 afterEach(async () => {
   await rm(root, { recursive: true, force: true });
-});
-
-it('normalizes route selections and rejects fields outside the selection contract', () => {
-  expect(
-    parseDeliverySelection({ selectedOptionalRouteIds: ['b', 'a', 'b'] }),
-  ).toEqual({ selectedOptionalRouteIds: ['a', 'b'] });
-  expect(() =>
-    parseDeliverySelection({ selectedOptionalRouteIds: [], extra: true }),
-  ).toThrow('API_SELECTION_INVALID');
 });
 
 it('resolves workspace and model operands and rejects a redirected release', async () => {
@@ -77,7 +67,7 @@ it.each([0, 1, 2, 3])(
       workspace.delivery,
     ].slice(0, count))
       await mkdir(directory);
-    for (const file of [workspace.config, workspace.deliverySelection])
+    for (const file of [workspace.config])
       expect(readWorkspaceFile(workspace.root, file)).toBeUndefined();
   },
 );

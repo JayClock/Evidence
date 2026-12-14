@@ -12,7 +12,6 @@ import path from 'node:path';
 import { afterEach, beforeEach, expect, it } from 'vitest';
 import {
   initializeWorkspace,
-  writeWorkspaceFile,
   readModelRoot,
   workspacePaths,
   writeWorkspaceConfig,
@@ -285,11 +284,7 @@ it('publishes expanded journey and story links, verifies both reports and preser
   );
   const { document } = await readModelRoot(example.model);
   await initializeWorkspace(workspace.root, document);
-  await writeWorkspaceFile(
-    workspace.root,
-    workspace.deliverySelection,
-    await readFile(example.deliverySelection),
-  );
+
   const ids = await readdir(workspace.journeys);
   expect(ids).toHaveLength(document.journeys.length);
   const source = path.join(workspace.journeys, ids[0]!);
