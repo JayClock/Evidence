@@ -209,10 +209,13 @@ export function followDomainActions(
   const entries = rootEntries(routes);
   const output: AcceptanceStep[] = [];
   const byRef = new Map(flow.steps.map((s) => [s.ref, s]));
+  const rejectsAccess =
+    flow.derivation?.rule === 'auth.foreign_instance' ||
+    flow.derivation?.rule === 'auth.forbidden_role';
   for (const step of flow.steps) {
     const target = step.route;
-    const foreign = step.status === 403;
-    if (!target.domainWrite || (step.status >= 400 && !foreign)) {
+    const denied = step.status >= 400 && rejectsAccess;
+    if (!target.domainWrite || (step.status >= 400 && !denied)) {
       output.push(step);
       continue;
     }
@@ -272,7 +275,7 @@ export function followDomainActions(
       ),
     );
     const requirements = requirementsOf(
-      { links: [], affordances: !foreign && action ? [action] : [] },
+      { links: [], affordances: !denied && action ? [action] : [] },
       action ? [action] : [],
     );
     output.push({
@@ -292,11 +295,11 @@ export function followDomainActions(
       ...(source && { stepKind: 'aggregate_read' as const }),
       ...requirements,
       ...(root && {
-        requiredLinkRels: foreign ? ['self'] : ['self', rel],
-        ...(foreign && { forbiddenLinkRels: [rel] }),
+        requiredLinkRels: denied ? ['self'] : ['self', rel],
+        ...(denied && { forbiddenLinkRels: [rel] }),
       }),
     });
-    if (!foreign)
+    if (!denied)
       step.navigation = { kind: 'follow-hal', fromStepRef: ref, rel };
     step.dependencies = [...step.dependencies, ref];
     if (!root) step.ifMatchFrom = ref;

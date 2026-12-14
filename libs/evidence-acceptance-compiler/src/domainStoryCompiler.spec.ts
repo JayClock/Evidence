@@ -58,12 +58,19 @@ it.each([
     ({ derivation }) => derivation?.rule === 'auth.foreign_instance',
   );
   expect(foreign.length).toBeGreaterThan(0);
-  for (const flow of foreign)
+  for (const flow of foreign) {
     expect(flow.steps.at(-1)).toMatchObject({
       actorSlot: 'foreign',
       status,
       assertions: { '$.status': status, '$.code': code },
     });
+    expect(flow.steps.at(-2)).toMatchObject({
+      ref: `${flow.steps.at(-1)!.ref}-discover`,
+      actorSlot: 'foreign',
+      status: 200,
+      forbiddenLinkRels: [expect.stringMatching(/^ev:/)],
+    });
+  }
 });
 
 it.each([0, 1, 4])(
