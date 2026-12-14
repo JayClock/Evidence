@@ -11,6 +11,25 @@ npx nx run-many -t test typecheck lint
 npx nx start desktop
 ```
 
+## Local environment variables
+
+From the repository root, copy the template to create your local settings file.
+
+```bash
+cp .env.example .env.local
+```
+
+Uncomment and fill in the settings you need in `.env.local`. In Bash or Zsh,
+load them for the desktop launch. Git ignores `.env.local`.
+
+```bash
+(set -a && source .env.local && set +a && pnpm desktop)
+```
+
+Use the same loading step before running `pnpm evidence test` with local
+authentication profiles. See [desktop tracing setup](docs/observability-langfuse.md#开启采集)
+for the Langfuse and OTLP settings.
+
 ## Architecture & runtime boundaries
 
 Runtime containers, shared library responsibilities, and browser-safe boundaries are maintained in the single-source C4 model at [`docs/architecture/`](docs/architecture/likec4.config.json) (verified by `pnpm c4:check`; see the [Architecture Overview](https://jayclock.github.io/Evidence/en/architecture/)).

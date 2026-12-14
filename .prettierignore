@@ -8,6 +8,10 @@
 package-lock.json
 pnpm-lock.yaml
 
+# Local environment files
+.env
+.env.*
+
 # Maintained by their generators/installers, not by Prettier.
 /.agents/skills/
 /openwiki/

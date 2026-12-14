@@ -6,12 +6,19 @@
 
 默认关闭。要使用支持 Langfuse v4 写入的自托管实例或云端项目，在启动桌面应用的同一环境中设置 `LANGFUSE_PUBLIC_KEY`、`LANGFUSE_SECRET_KEY` 和 `LANGFUSE_BASE_URL`。后者是实例根地址，省略时使用 `https://cloud.langfuse.com`。应用通过 Langfuse SDK 向 `/api/public/otel/v1/traces` 发送带 Basic 认证的 OTLP/HTTP 请求。使用对应区域的项目密钥和地址。可用 `LANGFUSE_TRACING_ENVIRONMENT=development` 区分开发轨迹。
 
-也可以指定本地 collector 的完整 OTLP traces URL 和请求头。
+在仓库根目录复制模板，按需取消注释并填写 `.env.local` 中的配置。Git 会忽略 `.env.local`。
 
 ```sh
-export EVIDENCE_OTEL_ENDPOINT=http://127.0.0.1:4318/v1/traces
-pnpm desktop
+cp .env.example .env.local
 ```
+
+使用 Bash 或 Zsh 加载配置并启动桌面端。
+
+```sh
+(set -a && source .env.local && set +a && pnpm desktop)
+```
+
+使用本地 collector 时，在 `.env.local` 中设置 `EVIDENCE_OTEL_ENDPOINT` 为完整的 OTLP traces URL，例如 `http://127.0.0.1:4318/v1/traces`。
 
 显式端点优先，认证来自 `EVIDENCE_OTEL_HEADERS`。多个请求头用逗号分隔，值中的逗号和百分号需进行百分号编码。根 span 记录系统提示的 SHA-256 和轮次结束原因。每次 generation 记录实际模型、提供商、结束原因和 token 用量，分别计量缓存读写、可用的推理 token 与其他输入输出。Langfuse 使用模型费率估算成本，提供商返回账单金额时直接记录该金额。每次工具调用记录耗时、调用 ID 和错误标志。`run_sensors` 提取 `block` 的机器错误码，同一轮相邻两次体检有相同阻塞码时，根 span 带 `evidence.sensor_loop=true`。ACP 进程退出时会刷新待发送的 span。
 

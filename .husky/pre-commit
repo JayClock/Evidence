@@ -1,3 +1,10 @@
+if ! git diff --cached --quiet --no-ext-diff --no-renames --diff-filter=AMT -- \
+  ':(glob)**/.env' ':(glob)**/.env.*' \
+  ':(exclude,glob)**/.env.example' ':(exclude,glob)**/.env.*.example'; then
+  echo '[pre-commit] Remove local .env files from the staging area. Only .env.example and .env.*.example templates may be committed.' >&2
+  exit 1
+fi
+
 if ! pnpm nx format:check --uncommitted; then
   echo '[pre-commit] Run pnpm format, review the changes and stage them again.' >&2
   exit 1

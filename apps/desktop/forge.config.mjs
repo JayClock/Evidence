@@ -14,6 +14,7 @@ import { VitePlugin } from '@electron-forge/plugin-vite';
 import { stageMakeResults } from './scripts/release-assets.mjs';
 
 const productName = 'Evidence Modeling';
+const envPath = /(?:^|\/)\.env(?:[./]|$)/;
 
 const asset = (name) => path.join(import.meta.dirname, 'build-assets', name);
 const windowIcon = asset('icon.png');
@@ -53,7 +54,9 @@ const config = {
     extraResource: [stagedOasdiff, windowIcon],
     // Ship the main/renderer bundles and the JSON seeds read relative to the app root.
     ignore: (file) =>
-      Boolean(file) && !/^\/(?:\.vite|starter-models)(?:\/|$)/.test(file),
+      Boolean(file) &&
+      (envPath.test(file) ||
+        !/^\/(?:\.vite|starter-models)(?:\/|$)/.test(file)),
     ...(APPLE_SIGNING_IDENTITY && {
       osxSign: {
         identity: APPLE_SIGNING_IDENTITY,
@@ -78,7 +81,9 @@ const config = {
     postMake: stageMakeResults,
     async postPackage(_config, { platform, outputPaths }) {
       const assets = path.join(import.meta.dirname, 'starter-models');
-      const templates = await readdir(assets);
+      const templates = (await readdir(assets)).filter(
+        (name) => !envPath.test(name),
+      );
       const routingWasm = await readFile(
         new URL(import.meta.resolve('libavoid-js/libavoid.wasm')),
       );
