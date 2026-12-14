@@ -109,7 +109,7 @@ export interface StepEngineeringProjection {
   readonly derived: readonly string[];
   readonly rules: readonly Pick<
     RuleAST,
-    'id' | 'label' | 'expression' | 'counterexamples'
+    'id' | 'kind' | 'label' | 'expression' | 'counterexamples'
   >[];
 }
 

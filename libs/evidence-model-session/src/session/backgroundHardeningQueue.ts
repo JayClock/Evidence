@@ -186,17 +186,27 @@ export function pendingHardeningJobs(
   });
 }
 
+export type HardeningRunResult =
+  | { ok: true; engineering: EngineeringPatch }
+  | { ok: false; reason: string; gaps?: readonly string[] };
+
+export interface HardeningFailure {
+  job: HardeningJob;
+  reason: string;
+  gaps?: readonly string[];
+}
+
 export type HardeningRunner = (
   document: DomainModelDocument,
   job: HardeningJob,
-) => Promise<EngineeringPatch | undefined>;
+) => Promise<HardeningRunResult>;
 
 /** Run one worker per editor. Scope revisions allow unrelated edits during the request. */
 export function createBackgroundHardeningQueue(
   session: ModelSession,
   run: HardeningRunner,
   onActive: (job?: HardeningJob) => void,
-  onFailure?: (job: HardeningJob) => void,
+  onFailure?: (failure: HardeningFailure) => void,
 ) {
   const attempts = new Map<string, string>();
   let active = false;
@@ -214,11 +224,23 @@ export function createBackgroundHardeningQueue(
     active = true;
     attempts.set(job.storyId, job.baseRevision);
     onActive(job);
+    const fail = (reason: string, gaps?: readonly string[]) => {
+      if (
+        !disposed &&
+        pendingHardeningJobs(session.getDocument()).some(
+          ({ storyId, stepId, baseRevision }) =>
+            storyId === job.storyId &&
+            stepId === job.stepId &&
+            baseRevision === job.baseRevision,
+        )
+      )
+        onFailure?.({ job, reason, gaps });
+    };
     void Promise.resolve()
       .then(() => run(snapshot, job))
-      .then((engineering) => {
+      .then((result) => {
         if (disposed) return;
-        if (!engineering) throw new Error('契约校验未返回结果。');
+        if (!result.ok) return fail(result.reason, result.gaps);
         if (session.isDocumentLocked()) {
           attempts.delete(job.storyId);
           return;
@@ -226,20 +248,11 @@ export function createBackgroundHardeningQueue(
         // The typed operator rechecks its entire local footprint synchronously.
         session.dispatch({
           operator: 'harden_subgraph_to_l2',
-          input: { ...job, engineering },
+          input: { ...job, engineering: result.engineering },
         });
       })
-      .catch(() => {
-        if (
-          !disposed &&
-          pendingHardeningJobs(session.getDocument()).some(
-            ({ storyId, stepId, baseRevision }) =>
-              storyId === job.storyId &&
-              stepId === job.stepId &&
-              baseRevision === job.baseRevision,
-          )
-        )
-          onFailure?.(job);
+      .catch((error: unknown) => {
+        fail(error instanceof Error ? error.message : String(error));
       })
       .finally(() => {
         active = false;

@@ -689,7 +689,7 @@ export class AiConfigService {
     await this.queue;
     const state = await this.load();
     if (!state.model || !(await state.runtime.getAuth(state.model)))
-      return undefined;
+      throw new Error('未配置内置硬化模型');
     const tool: Tool = hardeningCompletionTool;
     const model = state.model;
     const response = await abortable(signal, () =>
@@ -712,7 +712,8 @@ export class AiConfigService {
     const call = response.content.find(
       (part) => part.type === 'toolCall' && part.name === tool.name,
     );
-    if (call?.type !== 'toolCall') return undefined;
+    if (call?.type !== 'toolCall')
+      throw new Error('内置硬化模型未返回工程补丁。');
     return readHardeningCompletion(call.arguments);
   };
 

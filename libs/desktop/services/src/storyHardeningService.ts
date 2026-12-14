@@ -17,6 +17,7 @@ import {
   executeOperator,
   hardeningScope,
   type EngineeringPatch,
+  type HardeningRunResult,
 } from '@evidence/model-session';
 
 export type HardeningCompletion = (input: {
@@ -24,7 +25,7 @@ export type HardeningCompletion = (input: {
   gaps: readonly string[];
   previous: EngineeringPatch;
   signal: AbortSignal;
-}) => Promise<EngineeringPatch | undefined>;
+}) => Promise<EngineeringPatch>;
 
 export const hardeningCompletionTool = {
   name: 'harden_subgraph_to_l2',
@@ -32,11 +33,8 @@ export const hardeningCompletionTool = {
   parameters: z.toJSONSchema(EngineeringPatchSchema),
 };
 
-export function readHardeningCompletion(
-  input: unknown,
-): EngineeringPatch | undefined {
-  const result = EngineeringPatchSchema.safeParse(input);
-  return result.success ? result.data : undefined;
+export function readHardeningCompletion(input: unknown): EngineeringPatch {
+  return EngineeringPatchSchema.parse(input);
 }
 
 export async function runStoryHardening(
@@ -45,7 +43,40 @@ export async function runStoryHardening(
   rawJob: unknown,
   complete?: HardeningCompletion,
   signal = AbortSignal.timeout(90_000),
-): Promise<EngineeringPatch | undefined> {
+): Promise<HardeningRunResult> {
+  let gaps: string[] = [];
+  try {
+    const { proposalScope, check } = prepareHardening(
+      rootPath,
+      rawDocument,
+      rawJob,
+      signal,
+    );
+    let engineering: EngineeringPatch = {};
+    for (let round = 0; round <= 3; round++) {
+      signal.throwIfAborted();
+      gaps = await check(engineering);
+      if (!gaps.length) return { ok: true, engineering };
+      if (!complete || round === 3) break;
+      engineering = await complete({
+        scope: proposalScope,
+        gaps: [...gaps],
+        previous: engineering,
+        signal,
+      });
+    }
+  } catch (error) {
+    gaps.push(error instanceof Error ? error.message : String(error));
+  }
+  return { ok: false, reason: gaps[0] ?? '未配置内置硬化模型', gaps };
+}
+
+function prepareHardening(
+  rootPath: string,
+  rawDocument: unknown,
+  rawJob: unknown,
+  signal: AbortSignal,
+) {
   const document = DomainModelDocumentSchema.parse(rawDocument);
   const job = HardeningJobSchema.parse(rawJob);
   const scope = hardeningScope(document, job);
@@ -87,10 +118,8 @@ export async function runStoryHardening(
       )
       .map(({ id }) => id),
   );
-  let engineering: EngineeringPatch = {};
-  for (let round = 0; round <= 3; round++) {
-    signal.throwIfAborted();
-    let gaps: string[];
+  async function check(engineering: EngineeringPatch) {
+    let gaps: string[] = [];
     try {
       const { document: candidate } = executeOperator(document, {
         operator: 'harden_subgraph_to_l2',
@@ -162,18 +191,9 @@ export async function runStoryHardening(
         }
       }
     } catch (error) {
-      gaps = [error instanceof Error ? error.message : String(error)];
+      gaps.push(error instanceof Error ? error.message : String(error));
     }
-    if (!gaps.length) return engineering;
-    if (!complete || round === 3) break;
-    const next = await complete({
-      scope: proposalScope,
-      gaps: [...new Set(gaps)],
-      previous: engineering,
-      signal,
-    });
-    if (!next) break;
-    engineering = next;
+    return [...new Set(gaps)];
   }
-  return undefined;
+  return { proposalScope, check };
 }

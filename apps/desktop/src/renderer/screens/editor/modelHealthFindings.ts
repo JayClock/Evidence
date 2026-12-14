@@ -3,7 +3,7 @@ import {
   type DomainGraph,
   type SensorIssue,
 } from '@evidence/model-core';
-import type { HardeningJob } from '@evidence/model-session';
+import type { HardeningFailure, HardeningJob } from '@evidence/model-session';
 import type { ValidationResult } from '@evidence/schema';
 import type {
   AcceptanceSyncStatus,
@@ -38,7 +38,7 @@ export function modelHealthFindings({
   sync: DeliverySyncStatus | null | undefined;
   acceptance: AcceptanceSyncStatus | null | undefined;
   active?: HardeningJob;
-  failures: ReadonlyMap<string, HardeningJob>;
+  failures: ReadonlyMap<string, HardeningFailure>;
 }): HealthFinding[] {
   const findings = new Map<string, HealthFinding>();
   const add = (issue: HealthFinding) => {
@@ -157,13 +157,15 @@ export function modelHealthFindings({
           bound?.steps.find(({ sequence }) => sequence === gap.stepSequence)
             ?.storyId ?? flow.storyId;
         const job = active?.storyId === ownerId && active.stepId === gap.stepId;
-        const failure = failures.get(ownerId)?.stepId === gap.stepId;
+        const failure = failures.get(ownerId);
         const hardening = gap.kind === 'delivery_hardening';
         const field = graph
           .getEntity(gap.entityId)
           ?.attributes?.find(({ name }) => name === gap.fieldName);
         const reason = hardening
-          ? `业务口径已确认，但交付校验尚未同步（${job ? '后台运行中' : failure ? '校验失败，需重试' : '等待后台校验'}）。`
+          ? !job && failure?.job.stepId === gap.stepId
+            ? `业务口径已确认，但交付校验失败：${failure.reason}（可重试）。`
+            : `业务口径已确认，但交付校验尚未同步（${job ? '后台运行中' : '等待后台校验'}）。`
           : gaps[gap.kind];
         add({
           id: `${flow.storyId}-${gap.stepSequence}-${gap.kind}-${gap.fieldName ?? ''}`,

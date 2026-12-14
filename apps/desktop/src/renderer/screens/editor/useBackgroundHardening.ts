@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import {
   createBackgroundHardeningQueue,
+  type HardeningFailure,
   type HardeningJob,
   type ModelSession,
 } from '@evidence/model-session';
@@ -12,9 +13,9 @@ export function useBackgroundHardening(
   settingsRevision: number,
 ) {
   const [active, setActive] = useState<HardeningJob>();
-  const [failures, setFailures] = useState<ReadonlyMap<string, HardeningJob>>(
-    () => new Map(),
-  );
+  const [failures, setFailures] = useState<
+    ReadonlyMap<string, HardeningFailure>
+  >(() => new Map());
   const queue = useRef<ReturnType<typeof createBackgroundHardeningQueue>>(null);
   useEffect(() => {
     if (paused) return;
@@ -32,7 +33,10 @@ export function useBackgroundHardening(
             return next;
           });
       },
-      (job) => setFailures((current) => new Map(current).set(job.storyId, job)),
+      (failure) =>
+        setFailures((current) =>
+          new Map(current).set(failure.job.storyId, failure),
+        ),
     );
     queue.current = worker;
     return () => {

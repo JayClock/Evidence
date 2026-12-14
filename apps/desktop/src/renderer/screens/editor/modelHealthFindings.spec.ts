@@ -138,11 +138,15 @@ it('translates route, rule, hardening and sample blockers into actionable busine
     modelHealthFindings({
       ...args,
       active: undefined,
-      failures: new Map([[story.id, job]]),
+      failures: new Map([
+        [story.id, { job, reason: 'rule.deposit: missing counterexample' }],
+      ]),
     }),
   ).toContainEqual(
     expect.objectContaining({
-      label: expect.stringContaining('校验失败，需重试'),
+      label: expect.stringContaining(
+        '交付校验失败：rule.deposit: missing counterexample（可重试）',
+      ),
       repair: 'retry',
     }),
   );

@@ -377,7 +377,10 @@ describe('Editor modeling and patch review', () => {
       ...projectModelStories(live ?? document, { preferredFlowId }),
       snapshotId: crypto.randomUUID(),
     }));
-    api.agent.hardenStory = vi.fn(async () => undefined);
+    api.agent.hardenStory = vi.fn(async () => ({
+      ok: false as const,
+      reason: '未配置内置硬化模型',
+    }));
     render(<EditorScreen rootPath="/models/procurement" />);
     await readyCanvas();
     const top = within(screen.getByRole('banner', { name: '工作台顶栏' }));

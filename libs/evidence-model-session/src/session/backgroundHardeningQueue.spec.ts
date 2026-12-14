@@ -7,7 +7,7 @@ import type { Assumption } from '@evidence/schema';
 import {
   createBackgroundHardeningQueue,
   pendingHardeningJobs,
-  type EngineeringPatch,
+  type HardeningRunResult,
 } from './backgroundHardeningQueue.js';
 import { createModelSession } from './createModelSession.js';
 
@@ -64,7 +64,7 @@ it('keeps a signing revision stable when parsing supplies the keyData default', 
 
 it('queues only after local confirmation and discards a worker answer after reopening', async () => {
   const { session, story, decide } = setup();
-  const completion = Promise.withResolvers<EngineeringPatch>();
+  const completion = Promise.withResolvers<HardeningRunResult>();
   const run = vi.fn(() => completion.promise);
   const active = vi.fn();
   const worker = createBackgroundHardeningQueue(session, run, active);
@@ -75,7 +75,7 @@ it('queues only after local confirmation and discards a worker answer after reop
     { before: 'ai_assumed', after: 'user_confirmed' },
   ]);
   decide('reopen');
-  completion.resolve({});
+  completion.resolve({ ok: true, engineering: {} });
   await vi.waitFor(() => expect(active).toHaveBeenLastCalledWith());
   expect(session.getDocument().stories[0]?.deliveryRevisions).toBeUndefined();
   expect(pendingHardeningJobs(session.getDocument())).toEqual([]);
@@ -113,4 +113,53 @@ it('accepts a validated scoped edit across an unrelated write and rejects scope 
   ).toBe(job.baseRevision);
   expect(session.getDocument().stories[0]?.steps).toEqual(story.steps);
   expect(session.getDocument().manifest.name).toBe('采购模型');
+});
+
+it('reports the failing revision, retains all gaps and commits only a successful retry', async () => {
+  const { session, decide } = setup();
+  decide('confirm');
+  const job = pendingHardeningJobs(session.getDocument())[0]!;
+  const gaps = ['rule.deposit: invalid sample', 'missing payment'];
+  const run = vi
+    .fn<() => Promise<HardeningRunResult>>()
+    .mockResolvedValueOnce({ ok: false, reason: gaps[0]!, gaps })
+    .mockRejectedValueOnce(new Error('IPC disconnected'))
+    .mockResolvedValue({ ok: true, engineering: {} });
+  const failed = vi.fn();
+  const worker = createBackgroundHardeningQueue(session, run, vi.fn(), failed);
+  await vi.waitFor(() =>
+    expect(failed).toHaveBeenCalledWith({ job, reason: gaps[0], gaps }),
+  );
+  expect(pendingHardeningJobs(session.getDocument())).toEqual([job]);
+  worker.retry();
+  await vi.waitFor(() =>
+    expect(failed).toHaveBeenLastCalledWith(
+      expect.objectContaining({ job, reason: 'IPC disconnected' }),
+    ),
+  );
+  worker.retry();
+  await vi.waitFor(() =>
+    expect(pendingHardeningJobs(session.getDocument())).toEqual([]),
+  );
+  expect(failed).toHaveBeenCalledTimes(2);
+  worker.dispose();
+});
+
+it('discards a failure from a revision reopened during validation', async () => {
+  const { session, decide } = setup();
+  decide('confirm');
+  const result = Promise.withResolvers<HardeningRunResult>();
+  const failed = vi.fn();
+  const active = vi.fn();
+  const worker = createBackgroundHardeningQueue(
+    session,
+    () => result.promise,
+    active,
+    failed,
+  );
+  decide('reopen');
+  result.resolve({ ok: false, reason: 'obsolete failure' });
+  await vi.waitFor(() => expect(active).toHaveBeenLastCalledWith());
+  expect(failed).not.toHaveBeenCalled();
+  worker.dispose();
 });

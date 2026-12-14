@@ -1,4 +1,5 @@
 import type { StoryScene } from '@evidence/model-core';
+import { ruleRejectionContract } from '@evidence/schema';
 import { Badge } from '@evidence/desktop-ui-kit';
 
 export interface StepRouteXRay {
@@ -55,26 +56,29 @@ export function StepEngineeringXRay({
               <code>{derived.join('、')}</code>
             </p>
           )}
-          {xray?.rules.map(({ id, label, expression, counterexamples }) => (
-            <div key={id} className="space-y-1 border-t border-border pt-1.5">
-              <p className="font-medium">CEL · {label}</p>
-              <code className="block whitespace-pre-wrap wrap-anywhere">
-                {expression}
-              </code>
-              {counterexamples?.map((example) => (
-                <div key={example.id} className="text-warning">
-                  <p>
-                    反例 · {example.title} · HTTP {example.expectedStatus}
-                  </p>
-                  {example.inputs && (
-                    <code className="wrap-anywhere">
-                      {JSON.stringify(example.inputs)}
-                    </code>
-                  )}
-                </div>
-              ))}
-            </div>
-          ))}
+          {xray?.rules.map(
+            ({ id, kind, label, expression, counterexamples }) => (
+              <div key={id} className="space-y-1 border-t border-border pt-1.5">
+                <p className="font-medium">CEL · {label}</p>
+                <code className="block whitespace-pre-wrap wrap-anywhere">
+                  {expression}
+                </code>
+                {counterexamples?.map((example) => (
+                  <div key={example.id} className="text-warning">
+                    <p>
+                      反例 · {example.title} · HTTP{' '}
+                      {ruleRejectionContract(kind)?.status}
+                    </p>
+                    {example.inputs && (
+                      <code className="wrap-anywhere">
+                        {JSON.stringify(example.inputs)}
+                      </code>
+                    )}
+                  </div>
+                ))}
+              </div>
+            ),
+          )}
         </div>
       )}
     </section>
