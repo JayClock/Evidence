@@ -12,6 +12,7 @@ import { projectAcceptanceTests } from './projectSuite.js';
 import { fieldProblem, problemBody } from '@evidence/api/delivery';
 import type {
   AcceptanceExecutionPolicy,
+  AcceptanceFlow,
   DerivedFlowMeta,
   RuleCounterexampleMeta,
 } from './types.js';
@@ -120,17 +121,31 @@ const defenseTitle = {
 } satisfies Record<DerivedFlowMeta['rule'], (key: string) => string>;
 
 export function negativeDefensesOf(
+  ...args: Parameters<typeof acceptanceReviewOf>
+) {
+  return acceptanceReviewOf(...args).negativeDefenses;
+}
+
+/** Share a single compilation between defenses and the live Bruno preview. */
+export function acceptanceReviewOf(
   document: DomainModelDocument,
   routes: readonly DeliveryRoute[],
   openapi: DeliveryContract,
   delivery?: { network: ApiNetwork; hypermedia: readonly HypermediaLink[] },
   execution?: AcceptanceExecutionPolicy,
-): Readonly<Partial<Record<string, readonly RouteNegativeCase[]>>> {
+): {
+  flows: readonly AcceptanceFlow[];
+  negativeDefenses: Readonly<
+    Partial<Record<string, readonly RouteNegativeCase[]>>
+  >;
+} {
   if (
-    (!document.stories.length && !document.domainStories?.length) ||
-    !routes.some(({ method }) => method === 'POST')
+    !document.stories.length &&
+    !document.domainStories?.length &&
+    !document.readStories.length
   )
-    return {};
+    return { flows: [], negativeDefenses: {} };
+  let authored: AcceptanceFlow[] = [];
 
   const labels = new Map(document.entities.map(({ id, label }) => [id, label]));
   const byRoute = new Map<string, RouteNegativeCase[]>();
@@ -146,6 +161,7 @@ export function negativeDefensesOf(
         execution,
       },
     );
+    authored = flows.filter((flow) => flow.origin === 'authored');
     for (const { id, origin, derivation, counterexample, steps } of flows) {
       if (origin === 'authored') continue;
       const meta = derivation
@@ -210,5 +226,5 @@ export function negativeDefensesOf(
     )
       throw error;
   }
-  return Object.fromEntries(byRoute);
+  return { flows: authored, negativeDefenses: Object.fromEntries(byRoute) };
 }

@@ -251,18 +251,21 @@ export function followDomainActions(
       continue;
     }
     const ref = `${step.ref}-discover`;
-    const discovery: DeliveryRoute = source ?? {
-      ...target,
-      id: 'api.root',
-      method: 'GET',
-      operationId: 'getApiRoot',
-      domainWrite: undefined,
-      path: '/',
-      itemPath: '/',
-      cacheContract: undefined,
-      parameterEntityRefs: {},
-      responseShape: 'item',
-    };
+    // Even on a public representation, action links depend on the command actor.
+    const discovery: DeliveryRoute = source
+      ? { ...source, requiresAuth: target.requiresAuth }
+      : {
+          ...target,
+          id: 'api.root',
+          method: 'GET',
+          operationId: 'getApiRoot',
+          domainWrite: undefined,
+          path: '/',
+          itemPath: '/',
+          cacheContract: undefined,
+          parameterEntityRefs: {},
+          responseShape: 'item',
+        };
     const parameters = Object.fromEntries(
       Object.entries(step.parameters).filter(([key]) =>
         discovery.path.includes(`{${key}}`),

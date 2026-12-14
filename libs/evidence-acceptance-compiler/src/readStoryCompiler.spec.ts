@@ -30,8 +30,12 @@ it('trims and aliases the prefix and derives conditional and denied GET probes',
   ];
   const delivery = buildDelivery(
     model,
-    workspaceConfigSchema.parse({ delivery: { cache: { etag: 'all-get' } } })
-      .delivery,
+    workspaceConfigSchema.parse({
+      delivery: {
+        cache: { etag: 'all-get' },
+        auth: { publicReadContexts: [story.primaryContextRef] },
+      },
+    }).delivery,
   );
   const { flows } = projectAcceptanceTests(
     model,
@@ -42,6 +46,7 @@ it('trims and aliases the prefix and derives conditional and denied GET probes',
   );
   const positive = flows.find((f) => f.id === story.id)!;
   expect(positive.steps.map((s) => s.route.method)).toEqual(['POST', 'GET']);
+  expect(positive.steps.at(-1)!.route.requiresAuth).toBe(true);
   expect(positive.steps[0]!.ref).toMatch(/^order#/);
   expect(positive.steps.at(-1)).toMatchObject({
     status: 200,

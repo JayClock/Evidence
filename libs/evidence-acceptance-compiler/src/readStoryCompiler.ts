@@ -136,7 +136,11 @@ export function compileReadStories(
                   matching(s) &&
                   s.route.responseShape === 'item' &&
                   s.route.method === 'POST',
-              ) ?? steps.findLast(matching));
+              ) ??
+              steps.findLast(
+                (s) => matching(s) && s.route.responseShape === 'item',
+              ) ??
+              steps.findLast(matching));
         if (!provider)
           return compilerFail(
             ref,

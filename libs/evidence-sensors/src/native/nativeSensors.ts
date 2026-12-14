@@ -86,7 +86,11 @@ export const runNativeSensors = async (
   try {
     const { delivery, acceptance } = configForModelDirectory(input.modelRoot);
     let includeExample: Parameters<typeof buildDelivery>[2] = () => false;
-    if (sources.model.stories.length || sources.model.domainStories?.length) {
+    if (
+      sources.model.stories.length ||
+      sources.model.domainStories?.length ||
+      sources.model.readStories.length
+    ) {
       const snapshot = buildDelivery(sources.model, delivery, () => false);
       const projection = projectAcceptanceTests(
         sources.model,

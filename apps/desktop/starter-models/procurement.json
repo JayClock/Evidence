@@ -744,6 +744,7 @@
     }
   ],
   "stories": [],
+  "readStories": [],
   "rules": [
     {
       "type": "rule",

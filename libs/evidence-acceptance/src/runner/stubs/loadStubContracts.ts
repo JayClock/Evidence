@@ -5,6 +5,7 @@ import {
   hoistOpenApiExamples,
   loadModel,
   readPublishedContract,
+  protectStoryRemovals,
   type EvidenceApiSnapshot,
   type DeliveryContract,
 } from '@evidence/api';
@@ -28,6 +29,10 @@ export interface StubContract
   model: DomainModelDocument;
   document: DeliveryContract;
   contextIds: readonly string[];
+  /** Pre-existing read-only records supplied by a reference service fixture. */
+  readFixtures?: Readonly<
+    Record<string, readonly (Record<string, unknown> & { id: string })[]>
+  >;
 }
 
 export async function loadStubContracts(
@@ -47,8 +52,16 @@ export async function loadStubContracts(
     );
     const projection = buildDelivery(model, delivery);
     const encoded = compactCanonicalJson(document);
-    const matches = (contract: DeliveryContract) =>
-      encoded === compactCanonicalJson(hoistOpenApiExamples(contract));
+    // Deprecated shells are release metadata. Only live operations belong to the stub router.
+    const matches = (contract: DeliveryContract) => {
+      const expected = protectStoryRemovals(
+        document as unknown as DeliveryContract,
+        contract,
+        delivery,
+      );
+      return encoded === compactCanonicalJson(hoistOpenApiExamples(expected));
+    };
+    let active = projection.openapi;
     if (!matches(projection.openapi)) {
       // Workspace exports publish compiled examples, not the incomplete samples of a fragment.
       const compiled = buildDeliveryWithExamples(
@@ -69,9 +82,10 @@ export async function loadStubContracts(
           return { value, includeExample: projectCompiledExample(value) };
         },
       );
-      if (!matches(compiled.delivery.openapi))
+      active = compiled.delivery.openapi;
+      if (!matches(active))
         throw new Error(
-          'Published contract does not match the selected operations',
+          'Published contract does not match the story operations',
         );
     }
     assertLocalReferences(document);
@@ -82,7 +96,7 @@ export async function loadStubContracts(
         throw new Error('Unknown stub context: ' + id);
     return {
       model,
-      document: document as unknown as DeliveryContract,
+      document: active,
       routes,
       hypermedia,
       affordances,

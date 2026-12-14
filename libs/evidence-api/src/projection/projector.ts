@@ -100,6 +100,17 @@ function projectRoutes(
 
   const resolved = resolveEffectiveRoutes(model, routes);
   diagnostics.push(...resolved.diagnostics);
+  if (policy?.auth.scheme === 'none')
+    for (const route of resolved.effectiveRoutes) {
+      if (route.requiresAuth)
+        diagnostics.push(
+          errorDiagnostic(
+            'API_READ_ROLE_CONFLICT',
+            `查阅步骤声明了拒绝角色，需启用身份认证 ${route.path}`,
+            route.id,
+          ),
+        );
+    }
   const delivery = buildModelDelivery(
     model,
     resolved.effectiveRoutes,

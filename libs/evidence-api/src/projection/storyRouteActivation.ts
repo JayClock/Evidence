@@ -68,6 +68,20 @@ export function resolveEffectiveRoutes(
     }
     sources.sort();
     const roles = readers.get(route.id);
+    if (roles)
+      for (const story of model.domainStories ?? []) {
+        if (!sources.includes(story.id)) continue;
+        for (const step of story.steps) {
+          const parent =
+            'parentStepRef' in step &&
+            story.steps.find((s) => s.id === step.parentStepRef);
+          if (
+            step.entityRef === route.entityRef ||
+            (parent && parent.entityRef === route.entityRef)
+          )
+            roles.add(step.actingRoleRef);
+        }
+      }
     if (roles && [...roles].some((id) => denied.get(route.id)?.has(id)))
       diagnostics.push(
         errorDiagnostic(
@@ -79,6 +93,8 @@ export function resolveEffectiveRoutes(
     effectiveRoutes.push({
       ...route,
       activatedByStories: sources,
+      // An explicit denial needs an identified caller even in a public context.
+      ...(denied.has(route.id) && { requiresAuth: true }),
       ...(roles && {
         allowedPartyRoleRefs: [...roles].sort(),
         responses: route.responses.some((r) => r.status === 403)

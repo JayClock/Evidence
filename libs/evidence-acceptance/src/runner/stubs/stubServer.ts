@@ -19,6 +19,7 @@ import {
   prepareFulfillmentRuntime,
   readResponseField as field,
   type FulfillmentRuntime,
+  type FactInstance,
   type RuntimePorts,
 } from '@evidence/fulfillment';
 import { equalJsonData } from '@evidence/schema';
@@ -181,6 +182,29 @@ export async function startContractStubs(
       },
     },
   });
+  if (runtime && source?.readFixtures) {
+    const records = new Map<string, FactInstance>();
+    for (const [key, rows] of Object.entries(source.readFixtures)) {
+      const entity = source.model.entities.find((e) => e.key === key);
+      if (!entity || !('contextRef' in entity))
+        throw new Error(`Unknown reference data ${key}`);
+      for (const values of rows)
+        records.set(values.id, {
+          instanceId: values.id,
+          entityKey: key,
+          entityRef: entity.id,
+          contextRef: entity.contextRef,
+          values,
+          parentRefs: [],
+        });
+    }
+    const { get, instances } = runtime;
+    runtime.get = (id) => get(id) ?? records.get(id);
+    runtime.instances = (ref) => [
+      ...instances(ref),
+      ...[...records.values()].filter((row) => !ref || ref === row.entityRef),
+    ];
+  }
   const ids = new Map<string, string>();
   const seeds = new Map(flow.domainSeeds.map((seed) => [seed.ref, seed]));
   if (runtime) {

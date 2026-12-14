@@ -25,7 +25,8 @@ export function applyRoutePolicies(
   const configured = routes.map((route): DeliveryRoute => {
     const requiresAuth =
       policy.auth.scheme !== 'none' &&
-      !(route.method === 'GET' && anonymous.has(route.contextRef));
+      (route.requiresAuth === true ||
+        !(route.method === 'GET' && anonymous.has(route.contextRef)));
     const idempotencyHeader =
       !route.domainWrite &&
       route.method === 'POST' &&
