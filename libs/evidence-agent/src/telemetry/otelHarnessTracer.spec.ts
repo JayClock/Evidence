@@ -87,6 +87,17 @@ it.each(['otlp', 'langfuse'] as const)(
             },
           );
         }
+        await telemetry.withTurnSpan(
+          { ...turn, writeTools: new Set(['write']) },
+          async (span) => {
+            assert(span);
+            span.startTool('write', 'w', {});
+            span.startTool('run_sensors', 'concurrent', {});
+            span.endTool('write', 'w', true);
+            span.endTool('run_sensors', 'concurrent', false);
+            return { stopReason: 'end_turn' };
+          },
+        );
         await telemetry.withTurnSpan(turn, async (span) => {
           assert(span);
           for (const id of ['s1', 's2']) {
@@ -143,6 +154,8 @@ it.each(['otlp', 'langfuse'] as const)(
           'sensor_loop',
           'turn_error',
           'turn_error',
+          'turn_error',
+          'write_without_sensors',
           'write_without_sensors',
         ]);
         expect(scores).toContainEqual([

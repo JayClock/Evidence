@@ -93,7 +93,7 @@ export function otlpTelemetry(
       [
         {
           id: `${traceId}-${kind}`,
-          traceId: traceId,
+          traceId,
           name: kind,
           dataType: 'NUMERIC',
           value: 0,
@@ -285,6 +285,7 @@ export function otlpTelemetry(
       const failures = new Set<AutoFailureKind>();
       let writes = 0,
         checkedWrites = 0;
+      const pendingWrites = new Set<string>();
       const sensorStarts = new Map<string, number>();
       let previousBlocks: string[] = [];
       let response = '';
@@ -331,6 +332,7 @@ export function otlpTelemetry(
               },
               context,
             );
+            if (turn.writeTools?.has(name)) pendingWrites.add(callId);
             if (name === 'run_sensors') sensorStarts.set(callId, writes);
             tools.set(callId, span);
           },
@@ -339,7 +341,7 @@ export function otlpTelemetry(
             if (!span) return;
             tools.delete(callId);
             if (isError) failures.add('turn_error');
-            if (!isError && turn.writeTools?.has(name)) writes++;
+            if (pendingWrites.delete(callId)) writes++;
             if (name === 'run_sensors' && !isError)
               checkedWrites = Math.max(
                 checkedWrites,
@@ -421,7 +423,8 @@ export function otlpTelemetry(
                 : SpanStatusCode.OK,
         });
         if (stopReason === 'error') failures.add('turn_error');
-        if (writes > checkedWrites) failures.add('write_without_sensors');
+        if (pendingWrites.size || writes > checkedWrites)
+          failures.add('write_without_sensors');
         markFailures(root, 'evidence-modeling', failures);
         root.end();
       }
