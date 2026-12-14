@@ -1,5 +1,5 @@
 /** Best-effort scrubbing for explicitly opted-in text, also applied at import. */
-export function redactTraceText(text: string): string {
+export function redactTraceText(text: string, limit = 2048): string {
   return text
     .replace(
       /-----BEGIN [^-]*PRIVATE KEY-----[\s\S]*?(?:-----END [^-]*PRIVATE KEY-----|$)/gi,
@@ -15,5 +15,5 @@ export function redactTraceText(text: string): string {
       /\b(?:sk|pk)-(?:lf-)?[\w-]+|[\w.%+-]+@[\w.-]+\.[a-z]{2,}|\b\d[\d -]{8,}\d\b/gi,
       '[redacted]',
     )
-    .slice(0, 2048);
+    .slice(0, limit);
 }

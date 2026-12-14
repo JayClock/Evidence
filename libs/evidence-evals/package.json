@@ -49,7 +49,7 @@
         ]
       },
       "import-traces": {
-        "command": "node libs/evidence-evals/dist/sync/importFromLangfuse.js",
+        "command": "node --env-file-if-exists=.env --env-file-if-exists=.env.local libs/evidence-evals/dist/sync/importFromLangfuse.js",
         "dependsOn": [
           "build"
         ]

@@ -27,6 +27,7 @@ beforeEach(() => {
 
 it('imports tagged and zero-score turns exactly once, without raw snapshots or secrets', async () => {
   const directory = await mkdtemp(path.join(tmpdir(), 'evidence-import-'));
+  const dumpDirectory = await mkdtemp(path.join(tmpdir(), 'evidence-dumps-'));
   sdk.scores.mockResolvedValue(
     page([
       {
@@ -60,6 +61,7 @@ it('imports tagged and zero-score turns exactly once, without raw snapshots or s
         {
           name: 'invoke_agent evidence-pi',
           startTime: '2025-12-31',
+          projectId: 'project',
           input:
             traceId === 'tagged' ? '请核对 user@example.com 的条款。' : null,
         },
@@ -74,11 +76,14 @@ it('imports tagged and zero-score turns exactly once, without raw snapshots or s
     );
   });
   try {
-    expect(await importFromLangfuse({ directory, env })).toEqual({
-      created: 2,
-      existing: 0,
-      skipped: 0,
-    });
+    expect(await importFromLangfuse({ directory, dumpDirectory, env })).toEqual(
+      {
+        dumped: 2,
+        created: 2,
+        existing: 0,
+        skipped: 0,
+      },
+    );
     const files = await readdir(directory);
     expect(files).toHaveLength(2);
     const drafts = await Promise.all(
@@ -96,8 +101,17 @@ it('imports tagged and zero-score turns exactly once, without raw snapshots or s
           readStories: [],
           journeys: [],
         });
-        expect(draft.metadata.observed).toMatchObject({
-          tools: ['run_sensors'],
+        expect(draft.metadata.langfuseUrl).toBe(
+          `https://example.test/project/project/traces/${draft.metadata.sourceTraceId}`,
+        );
+        expect(
+          await readFile(
+            path.join(dumpDirectory, `${draft.metadata.sourceTraceId}.json`),
+            'utf8',
+          ),
+        ).toContain('private tool arguments');
+        expect(draft.metadata.summary).toMatchObject({
+          toolCount: 1,
           feedback: ['undo_ai_write'],
         });
         return draft;
@@ -109,19 +123,23 @@ it('imports tagged and zero-score turns exactly once, without raw snapshots or s
     expect(drafts.some((d) => d.metadata.needsRequest)).toBe(true);
     const edited = path.join(directory, files[0]!);
     await writeFile(edited, 'human-reviewed');
-    expect((await importFromLangfuse({ directory, env })).existing).toBe(2);
+    expect(
+      (await importFromLangfuse({ directory, dumpDirectory, env })).existing,
+    ).toBe(2);
     expect(await readFile(edited, 'utf8')).toBe('human-reviewed');
     expect(sdk.scores).toHaveBeenCalledWith(
       expect.objectContaining({ value: '0' }),
       expect.any(Object),
     );
   } finally {
+    await rm(dumpDirectory, { recursive: true, force: true });
     await rm(directory, { recursive: true, force: true });
   }
 });
 
 it('does not create drafts for empty pages and propagates API failures', async () => {
   expect(await importFromLangfuse({ env })).toEqual({
+    dumped: 0,
     created: 0,
     existing: 0,
     skipped: 0,
@@ -129,4 +147,60 @@ it('does not create drafts for empty pages and propagates API failures', async (
   sdk.scores.mockRejectedValue(new Error('unauthorized'));
   await expect(importFromLangfuse({ env })).rejects.toThrow('unauthorized');
   expect(sdk.observations).toHaveBeenCalledOnce();
+});
+
+it('loads a single trace or chronological session, with generation fallback and example metadata', async () => {
+  const tmp = await mkdtemp(path.join(tmpdir(), 'evidence-session-'));
+  const options = {
+    env,
+    directory: path.join(tmp, 'cases'),
+    dumpDirectory: path.join(tmp, 'traces'),
+  };
+  sdk.observations.mockImplementation(async ({ traceId, sessionId }) => {
+    if (sessionId) return page([{ traceId: 'later' }, { traceId: 'first' }]);
+    const startTime = traceId === 'later' ? '2026-01-02' : '2026-01-01';
+    return page([
+      {
+        name: 'invoke_agent evidence-pi',
+        projectId: 'pid',
+        startTime,
+        input: '',
+        metadata: { 'attributes.evidence.workspace_example': 'commodity-rfp' },
+      },
+      {
+        type: 'GENERATION',
+        name: 'generate-model-response',
+        startTime,
+        input: JSON.stringify([
+          { role: 'user', parts: [{ type: 'text', content: traceId }] },
+        ]),
+        output: { password: 'sensitive' },
+        usageDetails: { total: 27 },
+      },
+    ]);
+  });
+  try {
+    await importFromLangfuse({ ...options, traceId: 'first', dumpOnly: true });
+    expect(await readdir(tmp)).toEqual(['traces']);
+    expect(
+      await readFile(path.join(options.dumpDirectory, 'first.json'), 'utf8'),
+    ).not.toContain('sensitive');
+    await importFromLangfuse({ ...options, sessionId: 'session' });
+    const [draft] = parse(
+      await readFile(path.join(options.directory, 'later.yaml'), 'utf8'),
+    );
+    expect(draft.vars).toMatchObject({
+      request: 'first',
+      turns: ['later'],
+      example: 'commodity-rfp',
+    });
+    expect(draft.vars.document).toBeUndefined();
+    expect(draft.metadata).toMatchObject({
+      needsRequest: false,
+      summary: { totalTokens: 27 },
+    });
+    expect(sdk.scores).not.toHaveBeenCalled();
+  } finally {
+    await rm(tmp, { recursive: true, force: true });
+  }
 });

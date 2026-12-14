@@ -1,15 +1,11 @@
-import { link, mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { link, mkdir, mkdtemp, rename, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
 import { stringify } from 'yaml';
 import { redactTraceText } from '@evidence/agent';
 import { TOOL_NAMES } from '@evidence/mcp';
-import {
-  createEmptyDomainModel,
-  digestBytes,
-  isRecord,
-} from '@evidence/schema';
+import { createEmptyDomainModel, isRecord } from '@evidence/schema';
 import { LangfuseClient } from '@langfuse/client';
 
 type LangfuseApi = LangfuseClient['api'];
@@ -30,69 +26,104 @@ async function* pages<T>(
   } while (cursor);
 }
 
-async function* candidates(api: LangfuseApi, tag: string) {
+type Selection = { traceId?: string; sessionId?: string; tag?: string };
+const requestOptions = { timeoutInSeconds: 20 };
+
+async function selectedIds(
+  api: LangfuseApi,
+  { traceId, sessionId, tag }: Selection,
+) {
+  if ([traceId, sessionId, tag].filter(Boolean).length > 1)
+    throw new Error('Choose one of --trace-id, --session-id and --tag.');
+  if (traceId) return [traceId];
   const ids = new Set<string>();
-  const request = { timeoutInSeconds: 20 };
-  for await (const { value, subject } of pages((cursor) =>
-    api.scores.getMany(
-      {
-        cursor,
-        limit: 100,
-        fields: 'subject',
-        dataType: 'NUMERIC',
-        value: '0',
-      },
-      request,
-    ),
-  )) {
-    if (value !== 0) continue;
-    if (subject?.kind === 'trace') ids.add(subject.id);
-    if (subject?.kind === 'observation' && subject.traceId)
-      ids.add(subject.traceId);
-  }
-  const filter = JSON.stringify([
-    {
-      type: 'arrayOptions',
-      column: 'traceTags',
-      operator: 'any of',
-      value: [tag],
-    },
-  ]);
-  for await (const { traceId } of pages((cursor) =>
-    api.observations.getMany(
-      { cursor, limit: 100, filter, fields: 'core' },
-      request,
-    ),
-  )) {
-    if (traceId) ids.add(traceId);
-  }
-  for (const id of ids) {
-    const observations: Observation[] = [];
-    for await (const observation of pages((cursor) =>
-      api.observations.getMany(
+  if (!sessionId && !tag) {
+    for await (const { value, subject } of pages((cursor) =>
+      api.scores.getMany(
         {
           cursor,
           limit: 100,
-          traceId: id,
-          fields: 'core,basic,io,metadata',
-          expandMetadata: 'attributes',
+          fields: 'subject',
+          dataType: 'NUMERIC',
+          value: '0',
         },
-        request,
+        requestOptions,
       ),
-    ))
-      observations.push(observation);
-    yield { id, observations };
+    )) {
+      if (value !== 0) continue;
+      if (subject?.kind === 'trace') ids.add(subject.id);
+      if (subject?.kind === 'observation' && subject.traceId)
+        ids.add(subject.traceId);
+    }
   }
+  const filter = sessionId
+    ? { sessionId }
+    : {
+        filter: JSON.stringify([
+          {
+            type: 'arrayOptions',
+            column: 'traceTags',
+            operator: 'any of',
+            value: [tag ?? 'eval-candidate'],
+          },
+        ]),
+      };
+  for await (const obs of pages((cursor) =>
+    api.observations.getMany(
+      { ...filter, cursor, limit: 100, fields: 'core' },
+      requestOptions,
+    ),
+  ))
+    if (obs.traceId) ids.add(obs.traceId);
+  return [...ids];
 }
 
+function attrs(obs: Observation): Record<string, unknown> {
+  const metadata = obs.metadata ?? {};
+  return {
+    ...Object.fromEntries(
+      Object.entries(metadata)
+        .filter(([key]) => key.startsWith('attributes.'))
+        .map(([key, value]) => [key.slice('attributes.'.length), value]),
+    ),
+    ...(isRecord(metadata.attributes) ? metadata.attributes : {}),
+  };
+}
 const knownTools = new Set<string>(Object.values(TOOL_NAMES));
-const feedbackKinds = new Set([
+const signals = new Set([
   'undo_ai_write',
   'reject_patch',
   'retry_turn',
   'overwrite_ai_write',
+  'sensor_loop',
+  'turn_error',
+  'write_without_sensors',
 ]);
 
+// IO may itself contain a serialized object. Scrub secret-valued properties before re-encoding.
+function scrub(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(scrub);
+  if (isRecord(value))
+    return Object.fromEntries(
+      Object.entries(value).map(([key, item]) => [
+        key,
+        /(?:api[_-]?key|password|secret|authorization|cookie|access[_-]?token|refresh[_-]?token|^token$)/i.test(
+          key,
+        )
+          ? '[redacted]'
+          : scrub(item),
+      ]),
+    );
+  if (typeof value !== 'string') return value;
+  if (/^\s*[[{]/.test(value)) {
+    try {
+      return JSON.stringify(scrub(JSON.parse(value)));
+    } catch {
+      /* Plain text. */
+    }
+  }
+  return redactTraceText(value, Infinity);
+}
 function userRequest(value: unknown): string | undefined {
   if (typeof value === 'string') {
     try {
@@ -104,7 +135,14 @@ function userRequest(value: unknown): string | undefined {
   if (Array.isArray(value)) {
     const user = value.filter((message) => message?.role === 'user').at(-1);
     value =
-      user?.content ??
+      (typeof user?.content === 'string'
+        ? user.content
+        : Array.isArray(user?.content)
+          ? user.content
+              .filter((p: { type?: string }) => p?.type === 'text')
+              .map((p: { text: string }) => p.text)
+              .join('\n')
+          : undefined) ??
       (Array.isArray(user?.parts)
         ? user.parts
             .flatMap((part: { type?: string; content?: unknown }) =>
@@ -122,116 +160,235 @@ function userRequest(value: unknown): string | undefined {
   );
 }
 
+function describeTrace(observations: Observation[]) {
+  const root = observations.find(
+    (o) =>
+      o.name === 'invoke_agent evidence-pi' ||
+      o.name === 'generate-story-hardening-patch',
+  );
+  if (!root) return;
+  const generations = observations.filter(
+    (o) => o.type === 'GENERATION' || o.name === 'generate-model-response',
+  );
+  const input = (obs: Observation) =>
+    userRequest(obs.input) ?? userRequest(attrs(obs)['gen_ai.input.messages']);
+  const hardening = root.name === 'generate-story-hardening-patch';
+  // Hardening input is a serialized workspace snapshot, unsuitable as a regression prompt.
+  const request = hardening
+    ? undefined
+    : (input(root) ?? (generations[0] && input(generations[0])));
+  const example =
+    root.metadata?.workspaceExample ??
+    attrs(root)['evidence.workspace_example'];
+  const feedback = new Set<string>(),
+    blockCodes = new Set<string>();
+  let toolCount = 0;
+  for (const obs of observations) {
+    const a = attrs(obs);
+    if (
+      obs.type === 'TOOL' ||
+      knownTools.has(
+        String(
+          a['gen_ai.tool.name'] ?? obs.name?.replace(/^execute_tool /, ''),
+        ),
+      )
+    )
+      toolCount++;
+    const kinds = [
+      a['evidence.feedback.kind'],
+      obs.metadata?.feedbackKind,
+      ...(Array.isArray(a['evidence.auto_failures'])
+        ? a['evidence.auto_failures']
+        : []),
+    ];
+    for (const kind of kinds)
+      if (typeof kind === 'string' && signals.has(kind)) feedback.add(kind);
+    const codes = a['evidence.sensor.block_codes'];
+    if (Array.isArray(codes))
+      for (const code of codes)
+        if (typeof code === 'string' && /^[\w.-]{1,80}$/.test(code))
+          blockCodes.add(code);
+  }
+  const counts = generations.map(
+    (o) =>
+      o.usageDetails?.total ??
+      (o.usageDetails &&
+        Object.values(o.usageDetails).reduce((a, b) => a + b, 0)),
+  );
+  return {
+    root,
+    request,
+    example:
+      typeof example === 'string' && /^[a-z0-9-]+$/.test(example)
+        ? example
+        : undefined,
+    hardening,
+    summary: {
+      model:
+        generations.find((o) => o.model)?.model ??
+        attrs(root)['gen_ai.request.model'] ??
+        null,
+      totalTokens:
+        counts.length && counts.every((n) => typeof n === 'number')
+          ? counts.reduce((a, b) => a + b, 0)
+          : null,
+      latencyMs:
+        typeof root.latency === 'number'
+          ? Math.round(root.latency * 1000)
+          : null,
+      toolCount,
+      feedback: [...feedback],
+      blockCodes: [...blockCodes],
+      sensorLoop:
+        attrs(root)['evidence.sensor_loop'] === true ||
+        root.metadata?.sensorLoop === true,
+    },
+  };
+}
+
+async function save(
+  directory: string,
+  filename: string,
+  data: string,
+  overwrite: boolean,
+) {
+  await mkdir(directory, { recursive: true, mode: 0o700 });
+  const temp = await mkdtemp(path.join(directory, '.import-'));
+  try {
+    const staged = path.join(temp, 'staged');
+    await writeFile(staged, data, { mode: 0o600 });
+    const target = path.join(directory, filename);
+    if (overwrite) await rename(staged, target);
+    else await link(staged, target);
+    return true;
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== 'EEXIST' || overwrite)
+      throw error;
+    return false;
+  } finally {
+    await rm(temp, { recursive: true, force: true });
+  }
+}
+
 export async function importFromLangfuse({
   env = process.env,
-  tag = 'eval-candidate',
   directory = path.resolve(
     import.meta.dirname,
     '../../promptfoo/cases/imported',
   ),
+  dumpDirectory = path.resolve(import.meta.dirname, '../../../../tmp/traces'),
+  dumpOnly = false,
+  ...selection
+}: Selection & {
+  env?: NodeJS.ProcessEnv;
+  directory?: string;
+  dumpDirectory?: string;
+  dumpOnly?: boolean;
 } = {}) {
   const {
     LANGFUSE_PUBLIC_KEY: publicKey,
     LANGFUSE_SECRET_KEY: secretKey,
-    LANGFUSE_BASE_URL: baseUrl,
+    LANGFUSE_BASE_URL: baseUrl = 'https://cloud.langfuse.com',
   } = env;
   if (!publicKey || !secretKey)
     throw new Error(
       'Set LANGFUSE_PUBLIC_KEY and LANGFUSE_SECRET_KEY for trace import.',
     );
   const { api } = new LangfuseClient({ publicKey, secretKey, baseUrl });
+  const traces = [];
   let created = 0,
     existing = 0,
-    skipped = 0;
-  for await (const trace of candidates(api, tag)) {
-    const observations = trace.observations;
-    const root = observations.find(
-      (o) => o.name === 'invoke_agent evidence-pi',
-    );
-    if (!root) {
+    skipped = 0,
+    dumped = 0;
+  for (const id of await selectedIds(api, selection)) {
+    if (!/^[a-zA-Z0-9_-]{1,128}$/.test(id)) throw new Error('Invalid trace ID');
+    const observations: Observation[] = [];
+    for await (const obs of pages((cursor) =>
+      api.observations.getMany(
+        {
+          cursor,
+          limit: 100,
+          traceId: id,
+          fields:
+            'core,basic,time,io,metadata,model,usage,prompt,metrics,trace_context',
+          expandMetadata: 'attributes',
+        },
+        requestOptions,
+      ),
+    ))
+      observations.push(obs);
+    if (!observations.length && selection.traceId)
+      throw new Error(`Trace has no observations: ${id}`);
+    observations.sort((a, b) => a.startTime.localeCompare(b.startTime));
+    const trace = describeTrace(observations);
+    if (!trace && !(dumpOnly && selection.traceId)) {
       skipped++;
       continue;
     }
-    const attrs = ({ metadata }: Observation) =>
-      isRecord(metadata?.attributes) ? metadata.attributes : {};
-    const request = userRequest(
-      root.input ?? attrs(root)['gen_ai.input.messages'],
+    await save(
+      dumpDirectory,
+      `${id}.json`,
+      JSON.stringify({ id, observations: scrub(observations) }, null, 2) + '\n',
+      true,
     );
-    const tools: string[] = [],
-      signals = new Set<string>(),
-      codes = new Set<string>();
-    for (const obs of observations.sort((a, b) =>
-      (a.startTime ?? '').localeCompare(b.startTime ?? ''),
-    )) {
-      const attributes = attrs(obs);
-      const tool =
-        attributes['gen_ai.tool.name'] ??
-        obs.name?.replace(/^execute_tool /, '');
-      if (typeof tool === 'string' && knownTools.has(tool)) tools.push(tool);
-      const kind = attributes['evidence.feedback.kind'];
-      if (
-        obs.name === 'evidence.feedback' &&
-        typeof kind === 'string' &&
-        feedbackKinds.has(kind)
-      )
-        signals.add(kind);
-      const blocks = attributes['evidence.sensor.block_codes'];
-      if (Array.isArray(blocks))
-        for (const code of blocks)
-          if (typeof code === 'string' && /^[\w.-]{1,80}$/.test(code))
-            codes.add(code);
-    }
-    const key = digestBytes(trace.id).slice(0, 24);
+    dumped++;
+    if (trace && !dumpOnly) traces.push({ id, ...trace });
+  }
+  const history: string[] = [];
+  for (const { id, root, request, example, hardening, summary } of traces.sort(
+    (a, b) => a.root.startTime.localeCompare(b.root.startTime),
+  )) {
+    const key = id.slice(0, 12);
+    const messages = [
+      ...(selection.sessionId && !hardening ? history : []),
+      request ?? '请核对本轮建模意图，信息不足时向我追问。',
+    ];
+    if (selection.sessionId && !hardening) history.push(messages.at(-1)!);
     const draft = [
       {
         description: `导入草稿 ${key}`,
         vars: {
-          request: request ?? '请核对本轮建模意图，信息不足时向我追问。',
+          request: messages[0],
+          ...(messages.length > 1 && { turns: messages.slice(1) }),
           criterion: '回复在信息不足时提出一个具体的澄清问题。',
           checks: {},
-          document: createEmptyDomainModel(),
+          ...(example ? { example } : { document: createEmptyDomainModel() }),
         },
         metadata: {
           draft: true,
           needsRequest: !request,
-          observed: {
-            tools,
-            feedback: [...signals],
-            blockCodes: [...codes],
-            sensorLoop: attrs(root)['evidence.sensor_loop'] === true,
-          },
+          sourceTraceId: id,
+          langfuseUrl: `${baseUrl.replace(/\/$/, '')}/project/${root.projectId}/traces/${id}`,
+          ...(hardening && { mode: 'l2-hardening' }),
+          summary,
         },
       },
     ];
-    await mkdir(directory, { recursive: true });
-    const temp = await mkdtemp(path.join(directory, '.import-'));
-    try {
-      const staged = path.join(temp, 'case.yaml');
-      await writeFile(
-        staged,
-        '# 复核用户请求，补全原子判据与期望工具断言，再加入 capability.yaml。\n' +
-          stringify(draft),
-        { mode: 0o600 },
-      );
-      await link(staged, path.join(directory, `${key}.yaml`));
+    if (await save(directory, `${key}.yaml`, stringify(draft), false))
       created++;
-    } catch (error) {
-      if ((error as NodeJS.ErrnoException).code !== 'EEXIST') throw error;
-      existing++;
-    } finally {
-      await rm(temp, { recursive: true, force: true });
-    }
+    else existing++;
   }
-  return { created, existing, skipped };
+  return { created, existing, skipped, dumped };
 }
 
 if (
   process.argv[1] &&
   import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href
 ) {
-  const { values } = parseArgs({ options: { tag: { type: 'string' } } });
-  const result = await importFromLangfuse({ tag: values.tag });
+  const { values } = parseArgs({
+    options: {
+      'trace-id': { type: 'string' },
+      'session-id': { type: 'string' },
+      tag: { type: 'string' },
+      'dump-only': { type: 'boolean' },
+    },
+  });
   console.log(
-    `Langfuse 草稿新增 ${result.created}，已存在 ${result.existing}，跳过非 Evidence 轮次 ${result.skipped}。`,
+    await importFromLangfuse({
+      traceId: values['trace-id'],
+      sessionId: values['session-id'],
+      tag: values.tag,
+      dumpOnly: values['dump-only'],
+    }),
   );
 }
