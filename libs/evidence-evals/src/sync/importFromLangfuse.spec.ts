@@ -204,3 +204,45 @@ it('loads a single trace or chronological session, with generation fallback and 
     await rm(tmp, { recursive: true, force: true });
   }
 });
+
+it('dumps complete standalone hardening observations and preserves span timestamps', async () => {
+  const tmp = await mkdtemp(path.join(tmpdir(), 'evidence-hardening-trace-'));
+  try {
+    const stamp = '2026-12-14T12:30:12.500Z';
+    const id = '123456789012abcdef';
+    sdk.observations.mockResolvedValue(
+      page([
+        {
+          id,
+          startTime: stamp,
+          endTime: stamp,
+          projectId: 'pid',
+          name: 'generate-story-hardening-patch',
+          type: 'GENERATION',
+          input: { scope: 'x'.repeat(3900), authorization: 'private' },
+          usageDetails: { input: 12, output: 2 },
+          latency: 0.25,
+        },
+      ]),
+    );
+    const options = { traceId: 'abc', env, dumpDirectory: tmp, directory: tmp };
+    await importFromLangfuse(options);
+    const {
+      observations: [root],
+    } = JSON.parse(await readFile(path.join(tmp, 'abc.json'), 'utf8'));
+    expect(root).toMatchObject({
+      id,
+      startTime: stamp,
+      input: { authorization: '[redacted]', scope: 'x'.repeat(3900) },
+    });
+    const text = await readFile(path.join(tmp, 'abc.yaml'), 'utf8');
+    expect(text).not.toContain('xxxx');
+    expect(parse(text)[0].metadata).toMatchObject({
+      mode: 'l2-hardening',
+      needsRequest: true,
+      summary: { totalTokens: 14, latencyMs: 250 },
+    });
+  } finally {
+    await rm(tmp, { recursive: true, force: true });
+  }
+});

@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { lstat } from 'node:fs/promises';
+import { lstat, readFile } from 'node:fs/promises';
 import path from 'node:path';
 import {
   agent,
@@ -64,6 +64,26 @@ const chunk = (
   content: { type: 'text', text },
   messageId,
 });
+
+async function workspaceExample(cwd: string) {
+  const examples = path.dirname(cwd);
+  const name = path.basename(cwd);
+  if (path.basename(examples) !== 'examples' || !/^[a-z0-9-]+$/.test(name))
+    return;
+  try {
+    const manifest = JSON.parse(
+      await readFile(path.join(examples, '../package.json'), 'utf8'),
+    );
+    if (
+      manifest.name === '@evidence/source' &&
+      (await lstat(path.join(cwd, '.evidence/model/model.json'))).isFile()
+    )
+      return name;
+  } catch {
+    /* Other workspaces can also contain an examples directory. */
+  }
+  return undefined;
+}
 
 type Session = {
   runtime: AgentSessionRuntime;
@@ -191,16 +211,12 @@ export const createPiAcpHarnessAgent = ({
       signal.throwIfAborted();
       if (closing || sessions.has(sessionId))
         throw new Error('ACP 会话已关闭或已被加载。');
-      const example = path.basename(cwd);
       const entry: Session = {
         runtime,
         systemPrompt,
         closeTools: mcp.close,
         workspaceExample:
-          path.basename(path.dirname(cwd)) === 'examples' &&
-          /^[a-z0-9-]+$/.test(example)
-            ? example
-            : undefined,
+          telemetry === noopTelemetry ? undefined : await workspaceExample(cwd),
         writeTools: new Set(
           mcp.tools
             .filter((tool) => tool.annotations?.readOnlyHint === false)

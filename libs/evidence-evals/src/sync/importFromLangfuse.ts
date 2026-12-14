@@ -124,6 +124,21 @@ function scrub(value: unknown): unknown {
   }
   return redactTraceText(value, Infinity);
 }
+// Preserve timestamps and identifiers needed to reconstruct the span tree. Other strings
+// (including IO, status messages and custom metadata) pass through the content scrubber.
+function diagnosticObservation(observation: Observation) {
+  return {
+    ...(scrub(observation) as Observation),
+    id: observation.id,
+    traceId: observation.traceId,
+    parentObservationId: observation.parentObservationId,
+    startTime: observation.startTime,
+    endTime: observation.endTime,
+    completionStartTime: observation.completionStartTime,
+    createdAt: observation.createdAt,
+    updatedAt: observation.updatedAt,
+  };
+}
 function userRequest(value: unknown): string | undefined {
   if (typeof value === 'string') {
     try {
@@ -311,7 +326,8 @@ export async function importFromLangfuse({
           traceId: id,
           fields:
             'core,basic,time,io,metadata,model,usage,prompt,metrics,trace_context',
-          expandMetadata: 'attributes',
+          expandMetadata:
+            'attributes,attributes.gen_ai.input.messages,attributes.gen_ai.output.messages,attributes.gen_ai.tool.call.arguments,attributes.gen_ai.tool.call.result',
         },
         requestOptions,
       ),
@@ -328,22 +344,27 @@ export async function importFromLangfuse({
     await save(
       dumpDirectory,
       `${id}.json`,
-      JSON.stringify({ id, observations: scrub(observations) }, null, 2) + '\n',
+      JSON.stringify(
+        { id, observations: observations.map(diagnosticObservation) },
+        null,
+        2,
+      ) + '\n',
       true,
     );
     dumped++;
     if (trace && !dumpOnly) traces.push({ id, ...trace });
   }
-  const history: string[] = [];
+  const history: (string | undefined)[] = [];
   for (const { id, root, request, example, hardening, summary } of traces.sort(
     (a, b) => a.root.startTime.localeCompare(b.root.startTime),
   )) {
     const key = id.slice(0, 12);
-    const messages = [
-      ...(selection.sessionId && !hardening ? history : []),
-      request ?? '请核对本轮建模意图，信息不足时向我追问。',
-    ];
-    if (selection.sessionId && !hardening) history.push(messages.at(-1)!);
+    const sessionTurn = selection.sessionId && !hardening;
+    if (sessionTurn) history.push(request);
+    const inputs = sessionTurn ? history : [request];
+    const messages = inputs.map(
+      (input) => input ?? '请核对本轮建模意图，信息不足时向我追问。',
+    );
     const draft = [
       {
         description: `导入草稿 ${key}`,
@@ -356,7 +377,7 @@ export async function importFromLangfuse({
         },
         metadata: {
           draft: true,
-          needsRequest: !request,
+          needsRequest: inputs.some((input) => !input),
           sourceTraceId: id,
           langfuseUrl: `${baseUrl.replace(/\/$/, '')}/project/${root.projectId}/traces/${id}`,
           ...(hardening && { mode: 'l2-hardening' }),
