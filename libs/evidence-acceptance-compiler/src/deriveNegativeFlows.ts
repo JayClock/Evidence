@@ -8,7 +8,6 @@ import {
   isTimestampText,
   timeAttributeOf,
   type DomainModelDocument,
-  type RuleCounterexample,
   type WorkspaceAcceptanceConfig,
 } from '@evidence/schema';
 import { createDomainGraph, storyStepInstanceId } from '@evidence/model-core';
@@ -23,13 +22,17 @@ import {
   type DeliveryRoute,
 } from '@evidence/api/delivery';
 import { domainSeedResourceId } from './pathValues.js';
+import {
+  compileRuleRejection,
+  ruleCases,
+  type RuleCase,
+} from './ruleCounterexample.js';
 import { copyAcceptancePrefix } from './acceptancePrefix.js';
 import { compilerFail } from './storyCompiler.js';
 import type {
   AcceptanceFlow,
   AcceptanceStep,
   DerivedFlowMeta,
-  RuleCounterexampleMeta,
   SkippedDerivation,
 } from './types.js';
 
@@ -86,38 +89,35 @@ export function deriveNegativeFlows(
   const keyOf = (flowId: string, ref: string) => `${flowId}:${ref}`;
   const counterexamples = new Map<
     string,
-    {
-      ruleRef: string;
-      example: RuleCounterexample;
+    (RuleCase & {
       resolveRef: (ref: string) => string;
-    }[]
+    })[]
   >();
-  for (const { id: ruleRef, counterexamples: examples } of model.rules) {
-    for (const example of examples ?? []) {
-      if (!flowIds.has(example.storyId)) continue;
-      let target;
-      if (journeyIds.has(example.storyId)) {
-        if (!lineage.has(example.storyId))
-          lineage.set(
-            example.storyId,
-            resolveJourneyLineage(model, example.storyId),
-          );
-        target = lineage
-          .get(example.storyId)!
-          .steps.find(({ step }) => step.id === example.atStepId);
-        if (!target) continue;
-      }
-      const resolveRef =
-        target?.resolveRef ??
-        ((ref: string) => canonicalStepRef(example.storyId, ref));
-      const key = keyOf(
-        example.storyId,
-        target?.ref ?? resolveRef(example.atStepId),
-      );
-      const group = counterexamples.get(key) ?? [];
-      group.push({ ruleRef, example, resolveRef });
-      counterexamples.set(key, group);
+  for (const item of ruleCases(model)) {
+    const { example } = item;
+    if (!flowIds.has(example.storyId)) continue;
+    let target;
+    if (journeyIds.has(example.storyId)) {
+      if (!lineage.has(example.storyId))
+        lineage.set(
+          example.storyId,
+          resolveJourneyLineage(model, example.storyId),
+        );
+      target = lineage
+        .get(example.storyId)!
+        .steps.find(({ step }) => step.id === example.atStepId);
+      if (!target) continue;
     }
+    const resolveRef =
+      target?.resolveRef ??
+      ((ref: string) => canonicalStepRef(example.storyId, ref));
+    const key = keyOf(
+      example.storyId,
+      target?.ref ?? resolveRef(example.atStepId),
+    );
+    const group = counterexamples.get(key) ?? [];
+    group.push({ ...item, resolveRef });
+    counterexamples.set(key, group);
   }
   const derived: AcceptanceFlow[] = [];
   if (!authored.length || (!includeDerived && !counterexamples.size))
@@ -177,32 +177,13 @@ export function deriveNegativeFlows(
         continue;
       }
       function candidate(
-        rule: ModelRule | RuleCounterexampleMeta,
+        rule: ModelRule | RuleCase,
         key: string,
         step: AcceptanceStep,
         prefixLength: number,
         statusOverride?: number,
         extraAssertions?: Record<string, unknown>,
       ) {
-        const example = typeof rule === 'string' ? undefined : rule;
-        const [defaultStatus, code] =
-          typeof rule === 'string'
-            ? expectations[rule]
-            : [422, extraAssertions?.['$.code'] ?? 'guard.rejected'];
-        const status = statusOverride ?? defaultStatus;
-        const field =
-          rule === 'input.missing_required' || rule === 'input.forbidden_field'
-            ? fieldProblem(key, String(code))
-            : undefined;
-        const assertions = {
-          '$.status': status,
-          '$.code': code,
-          ...(field && {
-            '$.errors[0].pointer': field.pointer,
-            '$.errors[0].code': code,
-          }),
-          ...extraAssertions,
-        };
         const ruleKey = typeof rule === 'string' ? rule : 'rule_counterexample';
         const routeRule = signature(
           step.route,
@@ -211,20 +192,11 @@ export function deriveNegativeFlows(
             ? key
             : undefined,
         );
-        const failExample = (message: string) => {
-          if (example)
-            compilerFail(
-              `${example.ruleRef}/${example.counterexampleId}`,
-              message,
-            );
-        };
-        if (!example && (!includeDerived || covered.has(routeRule))) return;
         if (
-          !step.route.responses.some((response) => response.status === status)
+          typeof rule === 'string' &&
+          (!includeDerived || covered.has(routeRule))
         )
-          return failExample(
-            `status ${status} is not declared by ${step.route.id}`,
-          );
+          return;
         // A replay must conflict because of business state, not because the
         // synthetic identity happens to match a previously emitted fact.
         let trialId = storyStepInstanceId(`${flow.id}#derived`, {});
@@ -235,28 +207,45 @@ export function deriveNegativeFlows(
           ...command(step),
           injectedInstanceId: trialId,
         });
-        if (
-          call.ok ||
-          call.status !== status ||
-          call.code !== code ||
-          (example && call.failedRuleRef !== example.ruleRef)
-        )
-          return failExample(
-            call.ok
-              ? 'runtime accepted the counterexample'
-              : `runtime returned ${call.status} ${call.code}${call.failedRuleRef ? ` (${call.failedRuleRef})` : ''}, expected ${status} ${String(code)} (${example?.ruleRef ?? ''})`,
-          );
-        const response = problemBody(status, call.code, step.route.path, {
-          failedRuleRef: call.failedRuleRef,
-          capabilityRef: call.capabilityRef,
-          detail: call.message,
-          errors: field && [field],
-        });
-        for (const [path, expected] of Object.entries(assertions)) {
-          if (!equalJsonData(readResponsePath(response, path), expected))
-            return failExample(
-              `runtime response disagrees with assertion '${path}'`,
-            );
+        let checked: ReturnType<typeof compileRuleRejection> | undefined;
+        let status: number;
+        let assertions: Record<string, unknown>;
+        if (typeof rule === 'string') {
+          const [defaultStatus, code] = expectations[rule];
+          status = statusOverride ?? defaultStatus;
+          if (
+            call.ok ||
+            call.status !== status ||
+            call.code !== code ||
+            !step.route.responses.some((response) => response.status === status)
+          )
+            return;
+          const field =
+            rule === 'input.missing_required' ||
+            rule === 'input.forbidden_field'
+              ? fieldProblem(key, code)
+              : undefined;
+          assertions = {
+            '$.status': status,
+            '$.code': code,
+            ...(field && {
+              '$.errors[0].pointer': field.pointer,
+              '$.errors[0].code': code,
+            }),
+            ...extraAssertions,
+          };
+          const response = problemBody(status, call.code, step.route.path, {
+            failedRuleRef: call.failedRuleRef,
+            capabilityRef: call.capabilityRef,
+            detail: call.message,
+            errors: field && [field],
+          });
+          for (const [path, expected] of Object.entries(assertions))
+            if (!equalJsonData(readResponsePath(response, path), expected))
+              return;
+        } else {
+          checked = compileRuleRejection(rule, source, call);
+          ({ status, assertions } = checked);
         }
         const prefix = copyAcceptancePrefix(flow.steps, prefixLength);
         const domainSeeds = structuredClone(flow.domainSeeds);
@@ -282,8 +271,16 @@ export function deriveNegativeFlows(
                 : Object.hasOwn(prior.values, 'id')),
           );
           // A discovery/re-read can observe the same instance as its producer.
-          if (new Set(producers.map((prior) => ids.get(prior.ref))).size !== 1)
-            return failExample(`cannot bind path parameter '${name}'`);
+          if (
+            new Set(producers.map((prior) => ids.get(prior.ref))).size !== 1
+          ) {
+            if (typeof rule !== 'string')
+              compilerFail(
+                `${rule.ruleRef}/${rule.example.id}`,
+                `cannot bind path parameter '${name}'`,
+              );
+            return;
+          }
           const producer = producers[0]!;
           const existing = Object.entries(producer.captures).find(
             ([, path]) => path === '$.id',
@@ -305,11 +302,8 @@ export function deriveNegativeFlows(
             : ruleKey.startsWith('input.') || ruleKey === 'capability.error'
               ? `-${slug(key)}`
               : '';
-        const counterexampleSlug = (value: string) =>
-          slug(value).replace(/_/g, '%5F');
-        const id = example
-          ? `rule__${counterexampleSlug(example.ruleRef)}__${counterexampleSlug(example.counterexampleId)}`
-          : `${flow.id}__neg__${stepSlug}__${ruleSlug}${suffix}`;
+        const id =
+          checked?.id ?? `${flow.id}__neg__${stepSlug}__${ruleSlug}${suffix}`;
         const negative: AcceptanceStep = {
           ref: `${id}#reject`,
           contextRef: step.route.contextRef,
@@ -331,9 +325,9 @@ export function deriveNegativeFlows(
         covered.add(routeRule);
         derived.push({
           id,
-          origin: example ? 'rule_counterexample' : 'derived',
+          origin: checked ? 'rule_counterexample' : 'derived',
           storyKind: flow.storyKind,
-          tier: example ? 'rule_counterexample' : 'derived_negative',
+          tier: checked ? 'rule_counterexample' : 'derived_negative',
           parentFlowId: flow.id,
           ...(typeof rule === 'string'
             ? {
@@ -344,14 +338,15 @@ export function deriveNegativeFlows(
                   distinguishingKey: key,
                 },
               }
-            : { counterexample: rule }),
+            : { counterexample: checked!.counterexample }),
           ...(flow.tags && { tags: [...flow.tags] }),
           domainSeeds,
           steps: [...prefix, negative],
         });
       }
       const examples = counterexamples.get(keyOf(flow.id, source.ref));
-      for (const { ruleRef, example, resolveRef } of examples ?? []) {
+      for (const item of examples ?? []) {
+        const { ruleRef, example, resolveRef } = item;
         if (example.storyId !== flow.id) continue;
         const dependencies =
           example.basedOn?.map(resolveRef) ?? source.dependencies;
@@ -364,13 +359,7 @@ export function deriveNegativeFlows(
         const parameters =
           example.basedOn === undefined ? source.parameters : {};
         candidate(
-          {
-            ruleRef,
-            counterexampleId: example.id,
-            title: example.title,
-            sourceFlowId: flow.id,
-            sourceStepRef: source.ref,
-          },
+          item,
           example.id,
           {
             ...source,
@@ -379,8 +368,6 @@ export function deriveNegativeFlows(
             inputs: { ...source.inputs, ...example.inputs },
           },
           index,
-          example.expectedStatus,
-          { '$.failedRuleRef': ruleRef, ...example.expect },
         );
       }
       if (examples?.[0]?.example.storyId === flow.id)

@@ -299,9 +299,13 @@ describe('native story acceptance projection', () => {
       JSON.stringify(projectAcceptanceTests(model).partialStories),
     ).toContain('requires one breach branch');
   });
-  it.each([0, -1, -20])(
-    'reproduces the authored counterexample for quantity %i with the same prefix, status and problem code',
-    (quantity) => {
+  it.each([
+    ['eligibility', 'before_emit', 0, 422, 'guard.rejected'],
+    ['precondition', 'before_emit', -1, 409, 'guard.rejected'],
+    ['invariant', 'on_emit', -20, 409, 'invariant.violated'],
+  ] as const)(
+    'derives and verifies the %s rejection at the authored prefix',
+    (kind, event, quantity: number, status, code) => {
       const model = createAcceptanceModel();
       const step = model.stories[0]!.steps[1]!;
       const example = {
@@ -309,19 +313,18 @@ describe('native story acceptance projection', () => {
         title: '拒绝非正数量',
         storyId: 'payment',
         atStepId: step.id,
-        expectedStatus: 422,
         inputs: { quantity },
-        expect: { '$.code': 'guard.rejected' },
+        expect: { '$.detail': '数量必须大于零' },
       };
       const ruleRef = 'rule.minimum-quantity';
       model.rules.push({
         type: 'rule',
         id: ruleRef,
-        kind: 'eligibility',
+        kind,
         label: '最小订购量',
         description: '数量必须大于零',
         contextRef: model.stories[0]!.primaryContextRef,
-        trigger: { event: 'before_emit', subjectRef: step.workObjectRef },
+        trigger: { event, subjectRef: step.workObjectRef },
         bindings: { request: { ref: step.workObjectRef } },
         expression: 'request.quantity > 0',
         resultType: 'bool',
@@ -331,21 +334,34 @@ describe('native story acceptance projection', () => {
       const flow = project().flows.find(
         ({ origin }) => origin === 'rule_counterexample',
       )!;
-      expect(flow.steps.map(({ status }) => status)).toEqual([201, 200, 422]);
+      expect(flow.steps.map(({ status }) => status)).toEqual([
+        201,
+        200,
+        status,
+      ]);
       expect(flow.steps.at(-1)).toMatchObject({
         inputs: { quantity },
-        assertions: { '$.code': 'guard.rejected', '$.failedRuleRef': ruleRef },
+        assertions: {
+          '$.status': status,
+          '$.code': code,
+          '$.failedRuleRef': ruleRef,
+          '$.detail': '数量必须大于零',
+        },
       });
-      example.expectedStatus = 409;
+      example.expect['$.detail'] = '其他原因';
       expect(project).toThrow(
-        `runtime returned 422 guard.rejected (${ruleRef}), expected 409`,
+        "runtime response disagrees with assertion '$.detail'",
       );
-      example.expectedStatus = 422;
-      example.expect['$.code'] = 'input.forbiddenField';
+      example.expect['$.detail'] = '数量必须大于零';
+      model.rules.unshift({
+        ...model.rules.at(-1)!,
+        id: 'rule.other',
+        counterexamples: [],
+      });
       expect(project).toThrow(
-        `runtime returned 422 guard.rejected (${ruleRef}), expected 422 input.forbiddenField`,
+        `runtime returned ${status} ${code} (rule.other), expected ${status} ${code} (${ruleRef})`,
       );
-      example.expect['$.code'] = 'guard.rejected';
+      model.rules.shift();
       example.inputs.quantity = Math.abs(quantity) + 1;
       expect(project).toThrow('runtime accepted the counterexample');
       example.atStepId = 'renamed';

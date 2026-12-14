@@ -82,10 +82,61 @@ it.each([0, 1, 4])(
     expect(invariant?.steps.at(-1)).toMatchObject({
       ifMatchFrom: 'publish#new',
       dependencies: ['publish#new', 'publish#new'],
-      assertions: { '$.status': 422, '$.failedRuleRef': 'has-content' },
+      assertions: {
+        '$.status': 409,
+        '$.code': 'invariant.violated',
+        '$.failedRuleRef': 'has-content',
+      },
     });
   },
 );
+
+it('replays each declared domain counterexample even without automatic probes', () => {
+  const model = createCatalogModel();
+  const example = {
+    id: 'empty',
+    title: '拒绝空白出版',
+    storyId: 'publish',
+    atStepId: 'new',
+    inputs: { status: 'published' },
+    expect: { '$.title': 'Conflict' },
+  };
+  const rule = model.rules.find(({ id }) => id === 'has-content')!;
+  rule.counterexamples = [
+    example,
+    { ...example, id: 'early', atStepId: 'release', basedOn: ['new'] },
+  ];
+  const project = () => projectAcceptanceTests(model, undefined, 'publish');
+  const cases = project().flows.filter(
+    (flow) => flow.origin === 'rule_counterexample',
+  );
+  expect(
+    cases.map(({ counterexample }) => counterexample?.counterexampleId),
+  ).toEqual(['empty', 'early']);
+  for (const flow of cases)
+    expect(flow.steps.at(-1)).toMatchObject({
+      status: 409,
+      assertions: {
+        '$.status': 409,
+        '$.code': 'invariant.violated',
+        '$.failedRuleRef': rule.id,
+        '$.title': 'Conflict',
+      },
+    });
+  expect(cases[1]!.steps.at(-1)?.ifMatchFrom).toBe('publish#new');
+  example.expect['$.title'] = 'Other';
+  expect(project).toThrow(
+    "runtime response disagrees with assertion '$.title'",
+  );
+  example.expect['$.title'] = 'Conflict';
+  model.rules.unshift({ ...rule, id: 'other', counterexamples: [] });
+  expect(project).toThrow(
+    'runtime returned 409 invariant.violated (other), expected 409 invariant.violated (has-content)',
+  );
+  model.rules.shift();
+  example.inputs.status = 'draft';
+  expect(project).toThrow('runtime accepted the counterexample');
+});
 
 it('sets immutable caller fields on create and probes their rejection on replacement', () => {
   const model = createCatalogModel();

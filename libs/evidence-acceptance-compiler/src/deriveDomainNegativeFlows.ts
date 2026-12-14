@@ -2,9 +2,27 @@ import {
   prepareAggregateRuntime,
   type AggregateCommand,
 } from '@evidence/fulfillment';
-import type { DomainModelDocument } from '@evidence/schema';
+import {
+  canonicalStepRef,
+  ruleRejectionContract,
+  type DomainModelDocument,
+} from '@evidence/schema';
+import {
+  compileRuleRejection,
+  ruleCases,
+  type RuleCase,
+} from './ruleCounterexample.js';
+import { compilerFail } from './storyCompiler.js';
 import type { AcceptanceFlow, AcceptanceStep, DerivedRule } from './types.js';
 import type { CompiledDomainStory } from './domainStoryCompiler.js';
+
+const technicalCodes: Partial<Record<DerivedRule, string>> = {
+  'request.preconditionFailed': 'request.preconditionFailed',
+  'auth.forbidden_role': 'role.forbidden',
+  'auth.foreign_instance': 'role.forbidden',
+  'input.forbidden_field': 'input.forbiddenField',
+  'state.duplicate_singleton': 'state.conflict',
+};
 
 /** Replay only successful prefixes. Moving a proven write earlier can break an
  * invariant, repeating it later can violate a state transition. Only emit
@@ -13,7 +31,13 @@ export function deriveDomainNegativeFlows(
   model: DomainModelDocument,
   compiled: CompiledDomainStory[],
   auth: boolean,
+  includeDerived = true,
 ) {
+  const examples = Map.groupBy(ruleCases(model), ({ example }) =>
+    canonicalStepRef(example.storyId, example.atStepId),
+  );
+  if (!includeDerived && !examples.size) return [];
+  const rules = new Map(model.rules.map((rule) => [rule.id, rule]));
   const seen = new Set<string>();
   const cases: AcceptanceFlow[] = [];
   const entities = new Map(model.entities.map((entity) => [entity.id, entity]));
@@ -45,25 +69,40 @@ export function deriveDomainNegativeFlows(
       if (!stepPositions.has(step.id)) stepPositions.set(step.id, i);
     for (const [i, entry] of trace.entries()) {
       const source = flow.steps[i]!;
-      if (!source.route.domainWrite) continue;
+      const declared = examples.get(source.ref) ?? [];
+      if (!source.route.domainWrite) {
+        if (declared.length)
+          compilerFail(source.ref, 'counterexamples require a domain write');
+        continue;
+      }
       const { ownerRoleRefs } = source.route.domainWrite;
       const { command, step } = entry;
       function probe(
-        rule: DerivedRule,
+        rule: DerivedRule | RuleCase,
         length: number,
         change: Partial<AggregateCommand>,
         wire: Partial<AcceptanceStep> = {},
         variant = '',
       ) {
-        const key = `${source.route.id}.${rule}${variant}`;
-        if (seen.has(key)) return;
+        const key =
+          typeof rule === 'string'
+            ? `${source.route.id}.${rule}${variant}`
+            : `${source.route.id}.domain.${rules.get(rule.ruleRef)?.trigger?.event}`;
+        if (typeof rule === 'string' && seen.has(key)) return;
         let replayed = original;
         if (length !== i) {
           if (!moved || movedLength > length) moved = replay();
           movedLength = length;
           replayed = moved;
         }
-        if (!replayed.advance(length)) return;
+        if (!replayed.advance(length)) {
+          if (typeof rule !== 'string')
+            compilerFail(
+              source.ref,
+              'failed to replay the counterexample prefix',
+            );
+          return;
+        }
         const latest = replayed.latest.get(entry.root);
         const ifMatch = source.ifMatchFrom ? latest?.result.etag : undefined;
         const rejection = replayed.runtime.preview({
@@ -71,19 +110,29 @@ export function deriveDomainNegativeFlows(
           ifMatch,
           ...change,
         });
+        const checked =
+          typeof rule === 'string'
+            ? undefined
+            : compileRuleRejection(rule, source, rejection);
         if (rejection.ok) return;
-        const codes: Partial<Record<DerivedRule, string>> = {
-          'domain.before_write': 'guard.rejected',
-          'domain.on_write': 'invariant.violated',
-          'request.preconditionFailed': 'request.preconditionFailed',
-          'auth.forbidden_role': 'role.forbidden',
-          'auth.foreign_instance': 'role.forbidden',
-          'input.forbidden_field': 'input.forbiddenField',
-          'state.duplicate_singleton': 'state.conflict',
-        };
-        if (rejection.code !== codes[rule]) return;
+        if (typeof rule === 'string') {
+          if (rule === 'domain.before_write' || rule === 'domain.on_write') {
+            const failed =
+              rejection.failedRuleRef && rules.get(rejection.failedRuleRef);
+            if (!failed || `domain.${failed.trigger?.event}` !== rule) return;
+            const expected = ruleRejectionContract(failed.kind);
+            if (
+              expected?.status !== rejection.status ||
+              expected.code !== rejection.code
+            )
+              return;
+          } else if (rejection.code !== technicalCodes[rule]) return;
+        }
         seen.add(key);
-        const id = `${story.id}__domain__${step.id}__${rule.replace(/[._]/g, '-')}${variant}`;
+        const id =
+          typeof rule === 'string'
+            ? `${story.id}__domain__${step.id}__${rule.replace(/[._]/g, '-')}${variant}`
+            : checked!.id;
         const ifMatchFrom =
           ifMatch && latest ? `${story.id}#${latest.step.id}` : undefined;
         const dependencies = source.dependencies.filter(
@@ -93,18 +142,22 @@ export function deriveDomainNegativeFlows(
         cases.push({
           ...flow,
           id,
-          origin: 'derived',
-          tier: 'derived_negative',
+          origin: checked ? 'rule_counterexample' : 'derived',
+          tier: checked ? 'rule_counterexample' : 'derived_negative',
           parentFlowId: story.id,
-          derivation: {
-            rule,
-            sourceFlowId: story.id,
-            sourceStepRef: source.ref,
-            distinguishingKey:
-              rejection.failedRuleRef ??
-              (rejection.field !== 'id' ? rejection.field : undefined) ??
-              source.route.id,
-          },
+          ...(typeof rule === 'string'
+            ? {
+                derivation: {
+                  rule,
+                  sourceFlowId: story.id,
+                  sourceStepRef: source.ref,
+                  distinguishingKey:
+                    rejection.failedRuleRef ??
+                    (rejection.field !== 'id' ? rejection.field : undefined) ??
+                    source.route.id,
+                },
+              }
+            : { counterexample: checked!.counterexample }),
           steps: [
             ...structuredClone(flow.steps.slice(0, length)),
             {
@@ -119,7 +172,7 @@ export function deriveDomainNegativeFlows(
               responseSchemaRef: undefined,
               captures: {},
               requiredLinkRels: [],
-              assertions: {
+              assertions: checked?.assertions ?? {
                 '$.status': rejection.status,
                 '$.code': rejection.code,
                 ...(rejection.failedRuleRef && {
@@ -131,6 +184,29 @@ export function deriveDomainNegativeFlows(
           ],
         });
       }
+      // An aggregate's state is a versioned prefix. A dependency override
+      // selects the version after its last preceding step.
+      for (const item of declared) {
+        const { example } = item;
+        const inputs = { ...source.inputs, ...example.inputs };
+        let length = i;
+        if (example.basedOn) {
+          length = 0;
+          for (const ref of example.basedOn) {
+            const index = flow.steps.findIndex(
+              ({ ref: prior }) => prior === canonicalStepRef(story.id, ref),
+            );
+            if (index < 0 || index >= i)
+              compilerFail(
+                `${item.ruleRef}/${example.id}`,
+                `unknown preceding dependency '${ref}'`,
+              );
+            length = Math.max(length, index + 1);
+          }
+        }
+        probe(item, length, { values: inputs }, { inputs });
+      }
+      if (!includeDerived) continue;
       if (step.operation !== 'delete') {
         const immutable = entities
           .get(command.entityRef)
@@ -195,24 +271,12 @@ export function deriveDomainNegativeFlows(
           !seen.has(`${source.route.id}.domain.${event}`),
       );
       if (!events.length) continue;
-      const inputs = model.rules.flatMap((rule) =>
-        (rule.counterexamples ?? [])
-          .filter(
-            (example) =>
-              example.storyId === story.id &&
-              example.atStepId === step.id &&
-              example.inputs,
-          )
-          .map((example) => ({ ...source.inputs, ...example.inputs })),
-      );
       const earliest =
         (stepPositions.get(step.parentStepRef ?? step.targetStepRef ?? '') ??
           -1) + 1;
       for (const event of events) {
         const rule = `domain.${event}` as const;
         const key = `${source.route.id}.${rule}`;
-        for (const values of inputs)
-          probe(rule, i, { values }, { inputs: values });
         for (let n = earliest; n <= trace.length && !seen.has(key); n++)
           if (n !== i) probe(rule, n, {});
       }

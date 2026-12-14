@@ -427,13 +427,11 @@ export function projectAcceptanceTests(
             skippedDerivations,
           )
         : []),
-    );
-  if (!readinessOnly && validation.valid && includeDerivedNegative)
-    flows.push(
       ...deriveDomainNegativeFlows(
         model,
         standalone,
         execution.auth.scheme !== 'none',
+        includeDerivedNegative,
       ),
     );
   for (const flow of new Set([...flows, ...domains.map((d) => d.flow)]))
