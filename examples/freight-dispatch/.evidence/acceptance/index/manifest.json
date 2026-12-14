@@ -14,7 +14,7 @@
   "model": {
     "id": "freight-dispatch",
     "name": "三方货运调度与托运履约",
-    "digest": "sha256:f1fc989fc72416adeaef35252822d5d8e4e37d81510c02b36d90fadb464ce323",
+    "digest": "sha256:51ba9a83048985e5ee6862394deca0e343b0f5fb424990e04b6e629313a80e72",
     "mediaType": "application/hal+json"
   },
   "env": {

@@ -29,7 +29,7 @@
 
 2026年2月12日 10:00 UTC · 资金托管委托人（领航智能装备） → 托管结算代理人（远东信托银行）
 
-[`requestReqEscrowFreeze`](../delivery/release/paths/doc-escrow-agreements--contractId--req-escrow-freeze.json#/post) · 直接调用
+[`requestReqEscrowFreeze`](../delivery/release/paths/doc-escrow-agreements--contractId--req-escrow-freeze.json#/post) · `ev:request-req-escrow-freeze`
 
 
 这一步以《买方与托管行资金托管协议》、《国际海运多式联运提单签收确认》、《通标技术检验证书备案》为依据。
@@ -41,13 +41,13 @@
 - 冻结申请开始：2026年2月12日 10:00 UTC
 - 冻结办理期限：2026年2月15日 10:00 UTC
 
-> **协同待办**：待托管结算代理人接续托管冻结确认。
+> **协同待办**：待托管结算代理人于2026年2月15日 10:00 UTC前接续质押凭单、托管冻结确认。
 
 #### 2. 托管结算代理人就「冻结托管资金」出具《托管冻结确认》
 
 2026年2月12日 11:00 UTC · 托管结算代理人（远东信托银行） → 资金托管委托人（领航智能装备）
 
-未绑定已发布操作
+[`confirmConfEscrowFreeze`](../delivery/release/paths/doc-escrow-agreements--contractId--req-escrow-freeze--confirmation.json#/post) · `ev:confirm-conf-escrow-freeze`
 
 - **承接第 1 步**：资金托管委托人就「冻结托管资金」发起《托管冻结请求》
 
@@ -264,7 +264,7 @@
 
 - **承接第 2 步**：买方就「支付首期生产预付款」出具《首期预付款到账回执登记》
 
-这一步以《首期预付款到账回执登记》为依据。
+这一步以《首期预付款到账回执登记》为依据，并以《交付争议移交记录》为佐证。
 
 2026年1月7日 09:00 UTC，买方向卖方就「完成整机出厂与航运交付」发起《整机出厂及航运交付催告请求》。
 
@@ -360,7 +360,7 @@
 - 清偿宽限期截止时间：2026年2月15日 18:00 UTC
 - 索赔违约金总额：¥1,000\.00（按「按逾期天数与固定日费率核算违约金」自动核算）
 
-> **协同待办**：待卖方接续违约金抵扣与赔偿结清确认凭据。
+> **协同待办**：待卖方于2026年2月15日 18:00 UTC前接续违约金抵扣与赔偿结清确认凭据。
 
 #### 3. 卖方登记《通标技术检验证书备案》
 
@@ -384,7 +384,7 @@
 
 2026年2月13日 10:00 UTC · 卖方（顶峰高精数控） → 买方（领航智能装备）
 
-未绑定已发布操作
+[`confirmConfBreachSettlement`](../delivery/release/paths/req-breach-penalties--reqBreachPenaltyId--confirmation.json#/post) · `ev:confirm-conf-breach-settlement`
 
 - **承接第 2 步**：买方就「赔付交货逾期违约金」发起《交货逾期违约赔偿与滞纳金索赔请求》
 
@@ -444,7 +444,7 @@
 - 招标启动时间：2026年1月1日 09:00 UTC
 - 截标时间：2026年1月2日 18:00 UTC
 
-> **协同闭环待补**：待报价方于2026年1月2日 18:00 UTC前落实顶峰数控智能制造装备竞标技术报价单。
+> **协同待办**：待报价方于2026年1月2日 18:00 UTC前接续顶峰数控智能制造装备竞标技术报价单。
 
 #### 2. 报价方提交《顶峰数控智能制造装备竞标技术报价单》
 
