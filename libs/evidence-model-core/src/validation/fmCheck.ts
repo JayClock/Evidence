@@ -11,6 +11,7 @@ import { analyzeTraceability } from './traceability.js';
 import {
   auditContractContextConnectivity,
   auditDomainRoleNaming,
+  auditUnpairedRequests,
   type ModelAdvisory,
 } from './lintRules.js';
 
@@ -203,6 +204,7 @@ export const buildFmCheckReport = (request: FmCheckRequest): FmCheckOutcome => {
       errors,
       advisories: [
         ...auditDomainRoleNaming(model),
+        ...auditUnpairedRequests(model),
         ...auditContractContextConnectivity(model),
         ...(traceability?.advisories ?? []),
       ],

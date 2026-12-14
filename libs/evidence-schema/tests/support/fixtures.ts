@@ -75,6 +75,7 @@ export function loadFixtureModel(
     relationships: [],
     rules: [],
     stories: [],
+    readStories: [],
     journeys: [],
   };
 

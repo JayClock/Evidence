@@ -15,6 +15,7 @@ import { createDomainGraph } from '../model/graph.js';
 export type ModelAdvisoryCode =
   | 'ROLE_DOMAIN_NAME_NOT_ANTHROPOMORPHIC'
   | 'ATTRIBUTE_SOURCE_UNVERIFIED'
+  | 'UNPAIRED_FULFILLMENT_REQUEST'
   | 'CONTRACT_CONTEXT_ISOLATED';
 
 export interface ModelAdvisory {
@@ -132,5 +133,21 @@ export function auditContractContextConnectivity(
       message: `合同上下文「${label}」与模型内其他合同既无能力供给或凭证依赖，也未共享领域标的物上下文；请确认是否遗漏了跨合同协作关系，或应将其拆分为独立模型。`,
       suggestion:
         '通过能力插槽（plays_role）、跨合同凭证引用或共享领域上下文建立协同，或在独立项目中维护该合同。',
+    }));
+}
+
+export function auditUnpairedRequests(
+  model: DomainModelDocument,
+): ModelAdvisory[] {
+  return createDomainGraph(model)
+    .fulfillmentPairs()
+    .filter(
+      (pair) => !pair.confirmations.length && !pair.confirmationRoles.length,
+    )
+    .map(({ request }) => ({
+      code: 'UNPAIRED_FULFILLMENT_REQUEST',
+      entityId: request.id,
+      message: `${request.label} 尚无履约确认。`,
+      suggestion: '补充确认故事。',
     }));
 }

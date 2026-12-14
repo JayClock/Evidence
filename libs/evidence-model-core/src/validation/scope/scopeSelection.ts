@@ -215,6 +215,17 @@ export const selectScope = (
         eligible.delete(story.id);
   } while (count !== eligible.size);
   return {
+    readStories: model.readStories.filter(
+      (s) =>
+        members.has(s.primaryContextRef) &&
+        s.steps.every(
+          (step) =>
+            members.has(step.targetEntityRef) &&
+            members.has(step.actorRef) &&
+            step.deniedActorRefs?.every((id) => members.has(id)) !== false,
+        ) &&
+        s.prerequisites?.every((p) => eligible.has(p.storyId)) !== false,
+    ),
     stories: model.stories.filter((story) => eligible.has(story.id)),
     journeys: model.journeys.filter(
       (journey) =>

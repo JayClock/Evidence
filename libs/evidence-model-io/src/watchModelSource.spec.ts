@@ -112,16 +112,17 @@ describe('model source watching (real filesystem)', () => {
     const source = path.join(root, 'model');
     const delivery = path.join(root, 'delivery');
     const format = path.join(root, 'config.json');
-    const selection = path.join(delivery, 'selection.json');
+    const readStory = path.join(source, 'read-stories', 'read.json');
     await mkdir(source);
-    await start(source, [format, selection]);
+    await mkdir(path.dirname(readStory));
+    await start(source, [format]);
     await writeFile(format, '{}');
     await received(format);
     await mkdir(delivery);
     await writeFile(path.join(delivery, 'openapi.json'), '{}');
-    await writeFile(selection, '{}');
-    await received(selection);
-    expect(seen()).toEqual([format, selection]);
+    await writeFile(readStory, '{}');
+    await received(readStory);
+    expect(seen()).toEqual([format, readStory]);
   });
 
   it('cancels pending notifications and releases resources on close', async () => {

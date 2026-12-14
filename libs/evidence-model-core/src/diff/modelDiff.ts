@@ -1,6 +1,7 @@
 import {
   compactCanonicalJson,
   type AggregateStory,
+  type ReadStoryAST,
   type AttributeAST,
   type DomainJourneyAST,
   type DomainModelDocument,
@@ -69,7 +70,11 @@ export interface RuleDiff {
   target?: RuleAST;
 }
 
-type StorySource = DomainStoryAST | AggregateStory | DomainJourneyAST;
+type StorySource =
+  | ReadStoryAST
+  | DomainStoryAST
+  | AggregateStory
+  | DomainJourneyAST;
 
 export interface StoryDiff {
   id: string;
@@ -211,6 +216,14 @@ const STORY_FIELDS = Object.keys({
 
 const STORY_FIELDS_BY_TYPE = {
   story: STORY_FIELDS,
+  read_story: [
+    'title',
+    'description',
+    'origin',
+    'primaryContextRef',
+    'prerequisites',
+    'steps',
+  ],
   domain_story: Object.keys({
     title: true,
     contextRef: true,
@@ -222,6 +235,7 @@ const STORY_FIELDS_BY_TYPE = {
   journey: Object.keys({
     title: true,
     rootStoryId: true,
+    status: true,
     prerequisites: true,
     prerequisiteBindings: true,
     roleBindings: true,
@@ -378,6 +392,7 @@ const ruleDiff = (
 
 const storiesOf = (document: DomainModelDocument): StorySource[] => [
   ...document.stories,
+  ...document.readStories,
   ...(document.domainStories ?? []),
   ...(document.journeys ?? []),
 ];

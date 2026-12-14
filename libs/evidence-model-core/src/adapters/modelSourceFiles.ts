@@ -8,6 +8,7 @@ import {
   type DomainStoryAST,
   type DomainJourneyAST,
   type AggregateStory,
+  type ReadStoryAST,
   type Assumption,
   type DisputePlayback,
   type EntityAST,
@@ -26,6 +27,7 @@ export const MODEL_SOURCE_TREES = [
   'stories',
   'journeys',
   'domain-stories',
+  'read-stories',
   'assumptions',
   'disputes',
 ] as const;
@@ -106,6 +108,7 @@ type ModelItem =
   | DomainStoryAST
   | DomainJourneyAST
   | AggregateStory
+  | ReadStoryAST
   | Assumption
   | DisputePlayback;
 
@@ -121,6 +124,8 @@ const relativePathFor = (item: ModelItem): string => {
   }
 
   if (item.type === 'story') return `stories/story--${slug}.json`;
+  if (item.type === 'read_story')
+    return `read-stories/read-story--${slug}.json`;
   if (item.type === 'domain_story')
     return `domain-stories/domain-story--${slug}.json`;
   if (item.type === 'assumption') return `assumptions/assumption--${slug}.json`;
@@ -213,6 +218,7 @@ export function serializeDomainModel(
     ...document.relationships,
     ...document.rules,
     ...document.stories,
+    ...document.readStories,
     ...document.journeys,
     ...(document.domainStories ?? []),
     ...(document.assumptions ?? []),
@@ -230,6 +236,7 @@ export function serializeDomainModel(
     document.relationships,
     document.rules,
     document.stories,
+    document.readStories,
     document.journeys,
     document.domainStories ?? [],
     document.assumptions ?? [],
@@ -337,6 +344,9 @@ export function parseModelSourceFiles(
         break;
       case 'story':
         document.stories.push(parsed as unknown as DomainStoryAST);
+        break;
+      case 'read_story':
+        document.readStories.push(parsed as unknown as ReadStoryAST);
         break;
       case 'domain_story':
         (document.domainStories ??= []).push(

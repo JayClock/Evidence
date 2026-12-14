@@ -1,4 +1,8 @@
 import {
+  deleteStoryWithCascadeMutator,
+  type StoryDeleteOptions,
+} from './storyCascadeGc.js';
+import {
   assertValidDomainModel,
   DomainStoryASTSchema,
   DomainJourneyASTSchema,
@@ -124,10 +128,10 @@ export function forkStory(
     kind: 'breach_branch',
   });
 }
-export function deleteStory(draft: DomainModelDocument, storyId: string): void {
-  requireStory(draft, storyId);
-  publish(
-    draft,
-    draft.stories.filter((story) => story.id !== storyId),
-  );
+export function deleteStory(
+  draft: DomainModelDocument,
+  storyId: string,
+  options?: StoryDeleteOptions,
+): void {
+  deleteStoryWithCascadeMutator(draft, storyId, options);
 }

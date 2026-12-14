@@ -255,6 +255,7 @@ describe('ACP editor runtime', () => {
             expect.objectContaining({ id: focus.nodeIds[0] }),
           ]),
           stories: [],
+          readStories: [],
           journeys: [],
         },
       });

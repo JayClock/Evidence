@@ -9,6 +9,7 @@ const objectsById = (document: DomainModelDocument) =>
       ...document.relationships,
       ...document.rules,
       ...document.stories,
+      ...document.readStories,
       ...(document.domainStories ?? []),
       ...document.journeys,
       ...(document.assumptions ?? []),

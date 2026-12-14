@@ -77,6 +77,7 @@ const createClient = (
       entities: [],
       relationships: [],
       stories: [],
+      readStories: [],
       journeys: [],
       rules: [],
     },
@@ -237,6 +238,7 @@ const procurementDocument = (): DomainModelDocument => ({
   ],
   relationships: [],
   stories: [],
+  readStories: [],
   journeys: [],
   rules: [],
 });

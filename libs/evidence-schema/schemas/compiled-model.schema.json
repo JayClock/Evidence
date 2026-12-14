@@ -37,6 +37,13 @@
         "$ref": "https://jayclock.dev/fm/journey.schema.json"
       }
     },
+    "readStories": {
+      "default": [],
+      "type": "array",
+      "items": {
+        "$ref": "https://jayclock.dev/fm/read-story.schema.json"
+      }
+    },
     "domainStories": {
       "type": "array",
       "items": {

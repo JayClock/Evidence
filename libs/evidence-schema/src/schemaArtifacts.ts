@@ -1,3 +1,4 @@
+import { ReadStorySchema, ReadStoryStepSchema } from './model/readStory.js';
 import { AggregateStorySchema } from './model/domainStory.js';
 import { z } from 'zod';
 import { workspaceConfigSchema } from './contracts/workspacePolicy.js';
@@ -264,6 +265,9 @@ const contractMetadata = () => {
   });
   metadata.add(StoryFixtureASTSchema.shape.dependsOn, { uniqueItems: true });
   metadata.add(StoryStepASTSchema.shape.basedOn, { uniqueItems: true });
+  metadata.add(ReadStoryStepSchema.shape.deniedActorRefs, {
+    uniqueItems: true,
+  });
   metadata.add(StoryExpectationSchema, {
     patternProperties: { '^\\$': {} },
     additionalProperties: false,
@@ -279,6 +283,7 @@ const compiled = z.strictObject({
   rules: model.rules,
   stories: model.stories,
   journeys: model.journeys,
+  readStories: model.readStories,
   domainStories: model.domainStories,
   assumptions: model.assumptions,
   disputes: model.disputes,
@@ -345,6 +350,7 @@ export function generateSchemaArtifacts(): Record<string, string> {
     ['story', DomainStoryASTSchema, 'Domain Story'],
     ['assumption', AssumptionSchema, 'Story assumption'],
     ['dispute-playback', DisputePlaybackSchema, 'Dispute playback'],
+    ['read-story', ReadStorySchema, 'Read Story'],
     ['domain-story', AggregateStorySchema, 'Domain aggregate lifecycle'],
     ['journey', DomainJourneyASTSchema, 'Domain Journey'],
     ['compiled-model', compiled, '履约建模法编译文档'],

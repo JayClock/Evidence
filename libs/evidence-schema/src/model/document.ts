@@ -1,3 +1,4 @@
+import { ReadStorySchema } from './readStory.js';
 import { z } from 'zod';
 import { DomainIdSchema } from '../primitives/identifiers.js';
 import { EntityIdSchema, EntityASTSchema } from './entity.js';
@@ -28,6 +29,7 @@ export const DomainModelDocumentSyntaxSchema = z
     relationships: z.array(RelationshipASTSchema),
     rules: z.array(RuleASTSchema),
     stories: z.array(DomainStoryASTSchema),
+    readStories: z.array(ReadStorySchema).default([]),
     domainStories: z.array(AggregateStorySchema).optional(),
     journeys: z.array(DomainJourneyASTSchema).default([]),
     assumptions: z.array(AssumptionSchema).optional(),
@@ -58,6 +60,7 @@ export function createEmptyDomainModel(
     relationships: [],
     rules: [],
     stories: [],
+    readStories: [],
     journeys: [],
   };
 }

@@ -43,3 +43,5 @@ export {
 } from './selection/storyReviewFocus.js';
 
 export * from './session/backgroundHardeningQueue.js';
+
+export * from './mutations/storyCascadeGc.js';

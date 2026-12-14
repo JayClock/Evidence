@@ -23,6 +23,7 @@ export function sliceDocumentByContext(
       : {
           ...document,
           rules: includeRules ? document.rules : [],
+          readStories: includeStories ? document.readStories : [],
           stories: includeStories ? document.stories : [],
           ...(document.domainStories &&
             !includeStories && { domainStories: [] }),
@@ -38,6 +39,9 @@ export function sliceDocumentByContext(
     ...document,
     // A one-context slice does not contain a journey’s cross-context bindings.
     journeys: [],
+    readStories: includeStories
+      ? document.readStories.filter((s) => s.primaryContextRef === contextRef)
+      : [],
     ...(document.domainStories && {
       domainStories: includeStories
         ? document.domainStories.filter(

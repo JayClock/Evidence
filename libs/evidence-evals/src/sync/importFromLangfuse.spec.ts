@@ -93,6 +93,7 @@ it('imports tagged and zero-score turns exactly once, without raw snapshots or s
           relationships: [],
           rules: [],
           stories: [],
+          readStories: [],
           journeys: [],
         });
         expect(draft.metadata.observed).toMatchObject({

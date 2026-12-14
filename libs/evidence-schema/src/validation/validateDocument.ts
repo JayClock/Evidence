@@ -11,6 +11,7 @@ import {
 import { validateRelationships } from './validateRelationship.js';
 import { validateDerivedAttributes, validateRules } from './validateRule.js';
 import { validateJourneys } from './validateJourney.js';
+import { validateReadStories } from './validateReadStory.js';
 import { validateDomainStories } from './validateDomainStory.js';
 import { validateStoryReview } from './validateStoryReview.js';
 import {
@@ -158,6 +159,7 @@ export function refineDomainModel(
     ids.add(journey.id);
   }
   validateDomainStories(document, ctx, ids, hierarchyOf);
+  validateReadStories(document, ctx, ids);
   validateStories(document, index.outgoing, ctx, warnings);
   validateJourneys(document, ctx);
   validateStoryReview(document, index, ctx, ids);

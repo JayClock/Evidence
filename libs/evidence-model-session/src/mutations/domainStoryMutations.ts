@@ -1,3 +1,4 @@
+import { deleteStoryWithCascadeMutator } from './storyCascadeGc.js';
 import {
   assertValidDomainModel,
   type AggregateStory,
@@ -18,11 +19,7 @@ export function upsertDomainStory(
   return { createdIds: exists ? [] : [story.id] };
 }
 export function deleteDomainStory(draft: DomainModelDocument, storyId: string) {
-  const items = draft.domainStories ?? [];
-  const domainStories = items.filter((item) => item.id !== storyId);
-  if (domainStories.length === items.length)
+  if (!draft.domainStories?.some((s) => s.id === storyId))
     throw new Error(`Unknown domain story '${storyId}'`);
-  assertValidDomainModel({ ...draft, domainStories });
-  if (domainStories.length) draft.domainStories = domainStories;
-  else delete draft.domainStories;
+  deleteStoryWithCascadeMutator(draft, storyId);
 }

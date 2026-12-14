@@ -62,6 +62,7 @@ describe('sliceDocumentByContext', () => {
       relationships: slice.relationships.map(({ id }) => id),
       rules: slice.rules.map(({ id }) => id),
       stories: slice.stories.map(({ id }) => id),
+      readStories: slice.readStories.map(({ id }) => id),
       journeys: slice.journeys.map(({ id }) => id),
     } satisfies {
       [Key in keyof typeof slice as (typeof slice)[Key] extends unknown[]
@@ -86,6 +87,7 @@ describe('sliceDocumentByContext', () => {
       ],
       rules: ['rule.payment-completed', 'rule.contract-total'],
       stories: ['payment', 'crossing', 'target-only', 'primary-only'],
+      readStories: [],
       journeys: [],
     });
     expect(slice.stories[1]).toEqual(crossing);
@@ -99,6 +101,7 @@ describe('sliceDocumentByContext', () => {
     expect(sliceDocumentByContext(model, { includeStories: false })).toEqual({
       ...model,
       stories: [],
+      readStories: [],
       journeys: [],
     });
     expect(sliceDocumentByContext(model, { includeRules: false })).toEqual({

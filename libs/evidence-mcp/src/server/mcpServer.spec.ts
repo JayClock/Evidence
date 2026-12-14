@@ -37,6 +37,7 @@ const client = (): EvidenceMcpAppClient => ({
       entities: [],
       relationships: [],
       stories: [],
+      readStories: [],
       journeys: [],
       rules: [],
     },

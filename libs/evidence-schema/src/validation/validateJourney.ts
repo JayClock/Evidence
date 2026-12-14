@@ -14,6 +14,11 @@ export function validateJourneys(
     document.entities.map((entity) => [entity.id, entity]),
   );
   for (const [index, journey] of document.journeys.entries()) {
+    if (
+      journey.status === 'NEEDS_REBIND' &&
+      document.stories.some((s) => s.id === journey.rootStoryId)
+    )
+      continue;
     try {
       const { steps } = expandJourney(document, journey);
       validateStoryInstanceValues(

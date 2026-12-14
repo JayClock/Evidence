@@ -875,10 +875,14 @@ const definitions = [
   defineModelOperator({
     name: 'delete_story',
     label: '删除故事',
-    description: '删除指定故事。如果仍有子故事引用，则拒绝删除。',
-    inputSchema: storyIdInput,
-    apply: (draft, { storyId }) => {
-      deleteStory(draft, storyId);
+    description: '删除故事并回收独占资源，存在强依赖时需明确确认级联。',
+    inputSchema: storyIdInput.extend({
+      cascade: z.boolean().optional(),
+      recycleDomainRefs: z.array(z.string()).optional(),
+      deleteJourneys: z.boolean().optional(),
+    }),
+    apply: (draft, { storyId, ...options }) => {
+      deleteStory(draft, storyId, options);
       return noCreatedIds;
     },
   }),

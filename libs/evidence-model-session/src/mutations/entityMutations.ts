@@ -270,6 +270,50 @@ export const entityReferences = (
       });
     }
   }
+  for (const read of document.readStories)
+    if (
+      read.primaryContextRef === entityId ||
+      read.steps.some(
+        (s) =>
+          s.actorRef === entityId ||
+          s.targetEntityRef === entityId ||
+          s.deniedActorRefs?.includes(entityId),
+      )
+    )
+      references.push({
+        id: read.id,
+        description: `read story '${read.id}'`,
+        removable: false,
+      });
+  for (const assumption of document.assumptions ?? [])
+    if (assumption.targetRefs.some((ref) => ref.entityIds?.includes(entityId)))
+      references.push({
+        id: assumption.id,
+        description: `assumption '${assumption.id}'`,
+        removable: false,
+      });
+  for (const dispute of document.disputes ?? []) {
+    const steps = [
+      dispute.fieldTarget?.targetStepRef,
+      ...dispute.evidenceChain.map((e) => e.stepRef),
+    ];
+    if (
+      steps.some(
+        (ref) =>
+          ref &&
+          document.stories
+            .find((s) => s.id === ref.storyId)
+            ?.steps.some(
+              (s) => s.id === ref.stepId && s.workObjectRef === entityId,
+            ),
+      )
+    )
+      references.push({
+        id: dispute.id,
+        description: `dispute '${dispute.id}'`,
+        removable: false,
+      });
+  }
   for (const story of document.domainStories ?? [])
     if (
       story.contextRef === entityId ||
@@ -297,13 +341,29 @@ export const entityReferences = (
       references.push({
         id: rule.id,
         description: `rule '${rule.id}'`,
-        removable: !document.stories.some(
-          (story) => story.forkedFrom?.triggerRuleRef === rule.id,
-        ),
+        removable:
+          !document.entities.some(
+            (e) =>
+              e.id !== entityId &&
+              (e.id === rule.trigger?.subjectRef ||
+                e.id === rule.target?.entityRef),
+          ) &&
+          !document.stories.some(
+            (story) => story.forkedFrom?.triggerRuleRef === rule.id,
+          ),
       });
     }
   }
   for (const story of document.stories) {
+    if (
+      story.primaryContextRef === entityId ||
+      story.inputs?.some((input) => input.entityRef === entityId)
+    )
+      references.push({
+        id: story.id,
+        description: `story '${story.id}'`,
+        removable: false,
+      });
     for (const fixture of story.fixtures ?? []) {
       if (fixture.workObjectRef === entityId)
         references.push({

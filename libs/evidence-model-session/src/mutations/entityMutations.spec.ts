@@ -594,6 +594,7 @@ describe('deleteEntitiesMutator', () => {
       '49cf3b57-b5d5-5982-a5a6-dda759fc3da4',
       '186b3e07-8be8-5cea-ad93-f899c416d066',
       'bec92c11-2455-5e8f-a8c0-07e6e3759259',
+      '462c8452-5d3d-53b2-a9a6-e4450c3c83f1',
     ];
     const remove = (ids: string[]) =>
       runMutation(document, (draft) =>
@@ -658,9 +659,16 @@ describe('deleteEntitiesMutator', () => {
     const outcome = runMutation(
       document,
       (draft: Parameters<MutationRecipe>[0]) =>
-        deleteEntitiesMutator(draft, ['186b3e07-8be8-5cea-ad93-f899c416d066'], {
-          cascade: true,
-        }),
+        deleteEntitiesMutator(
+          draft,
+          [
+            '186b3e07-8be8-5cea-ad93-f899c416d066',
+            '462c8452-5d3d-53b2-a9a6-e4450c3c83f1',
+          ],
+          {
+            cascade: true,
+          },
+        ),
     );
 
     expect(

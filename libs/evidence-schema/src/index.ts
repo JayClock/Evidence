@@ -41,6 +41,7 @@ export {
 } from './primitives/jsonPatch.js';
 
 // L1 Model AST
+export * from './model/readStory.js';
 export {
   AggregateStorySchema,
   DomainStoryStepSchema,

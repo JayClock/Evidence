@@ -35,6 +35,11 @@ export const modelIds = (document: DomainModelDocument): Set<string> =>
       document.relationships,
       document.rules,
       document.stories,
+      document.readStories,
+      document.domainStories ?? [],
+      document.journeys,
+      document.assumptions ?? [],
+      document.disputes ?? [],
     ].flatMap((items) => items.map(({ id }) => id)),
   );
 

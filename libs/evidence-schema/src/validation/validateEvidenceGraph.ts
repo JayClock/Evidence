@@ -93,7 +93,13 @@ export function validateEvidenceGraph(
           target.contextRef === entity.contextRef
         );
       });
-      if (results.size === 1 && !hasSlot)
+      if (
+        results.size === 1 &&
+        !hasSlot &&
+        !document.stories.some((story) =>
+          story.steps.some((step) => step.workObjectRef === entity.id),
+        )
+      )
         addIssue(
           ctx,
           'entity.fulfillmentPair.required',
