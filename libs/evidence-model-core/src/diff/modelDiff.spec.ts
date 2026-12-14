@@ -125,7 +125,6 @@ describe('diffDomainModels', () => {
             title: '出版后拒绝写入',
             storyId: 'publish',
             atStepId: 'release',
-            expectedStatus: 409,
           },
         ];
       if (field === 'notes') rule.notes = '已出版的状态保持不变';

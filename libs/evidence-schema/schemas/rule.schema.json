@@ -207,11 +207,6 @@
               "pattern": "^[a-z0-9][a-z0-9._-]*(?:#[a-z0-9][a-z0-9._-]*)?$"
             }
           },
-          "expectedStatus": {
-            "type": "integer",
-            "minimum": 400,
-            "maximum": 499
-          },
           "expect": {
             "type": "object"
           }
@@ -220,8 +215,7 @@
           "id",
           "title",
           "storyId",
-          "atStepId",
-          "expectedStatus"
+          "atStepId"
         ],
         "additionalProperties": false
       }
@@ -244,6 +238,37 @@
   ],
   "additionalProperties": false,
   "allOf": [
+    {
+      "if": {
+        "required": [
+          "counterexamples"
+        ]
+      },
+      "then": {
+        "properties": {
+          "kind": {
+            "enum": [
+              "eligibility",
+              "precondition",
+              "invariant"
+            ]
+          },
+          "counterexamples": {
+            "items": {
+              "properties": {
+                "expect": {
+                  "properties": {
+                    "$.status": false,
+                    "$.code": false,
+                    "$.failedRuleRef": false
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     {
       "if": {
         "properties": {

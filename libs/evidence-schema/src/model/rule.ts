@@ -14,6 +14,12 @@ import { isVocabularyId, vocabularyIds } from '../primitives/vocabulary.js';
 import { JsonObjectSchema } from '../primitives/json.js';
 import { StoryStepIdSchema, StoryStepRefSchema } from './story.js';
 
+export const REJECTION_ASSERTION_PATHS = [
+  '$.status',
+  '$.code',
+  '$.failedRuleRef',
+] as const;
+
 const RuleCounterexampleSchema = z.strictObject({
   id: StoryStepIdSchema,
   title: z.string().trim().min(1),
@@ -21,7 +27,6 @@ const RuleCounterexampleSchema = z.strictObject({
   atStepId: StoryStepIdSchema,
   inputs: JsonObjectSchema.optional(),
   basedOn: z.array(StoryStepRefSchema).optional(),
-  expectedStatus: z.number().int().min(400).max(499),
   expect: JsonObjectSchema.optional(),
 });
 export type RuleCounterexample = z.infer<typeof RuleCounterexampleSchema>;
@@ -65,6 +70,31 @@ export const RULE_KIND_DEFINITIONS = {
 } as const satisfies Record<string, RuleKindDefinition>;
 
 export type RuleKind = keyof typeof RULE_KIND_DEFINITIONS;
+
+export interface RuleRejectionContract {
+  readonly status: 409 | 422;
+  readonly code: 'guard.rejected' | 'invariant.violated';
+}
+
+export const RULE_REJECTION_CONTRACT = {
+  eligibility: { status: 422, code: 'guard.rejected' },
+  precondition: { status: 409, code: 'guard.rejected' },
+  invariant: { status: 409, code: 'invariant.violated' },
+} as const satisfies Record<
+  'eligibility' | 'precondition' | 'invariant',
+  RuleRejectionContract
+>;
+
+export type GuardRuleKind = keyof typeof RULE_REJECTION_CONTRACT;
+
+export function ruleRejectionContract(
+  kind: RuleKind,
+): RuleRejectionContract | undefined {
+  return isVocabularyId(RULE_REJECTION_CONTRACT, kind)
+    ? RULE_REJECTION_CONTRACT[kind]
+    : undefined;
+}
+
 export const RULE_KINDS = vocabularyIds(RULE_KIND_DEFINITIONS);
 export const RuleKindSchema = z.enum(
   RULE_KINDS as unknown as [RuleKind, ...RuleKind[]],
@@ -121,6 +151,13 @@ export const RuleASTSyntaxSchema = z
   .strict();
 
 export const RuleASTSchema = RuleASTSyntaxSchema.superRefine((rule, ctx) => {
+  const { kind, trigger } = rule;
+  if (rule.counterexamples !== undefined && !ruleRejectionContract(kind))
+    ctx.addIssue({
+      code: 'custom',
+      path: ['counterexamples'],
+      message: `${kind} rules cannot declare counterexamples.`,
+    });
   const counterexampleIds = new Set<string>();
   for (const [index, example] of (rule.counterexamples ?? []).entries()) {
     if (counterexampleIds.has(example.id))
@@ -130,8 +167,14 @@ export const RuleASTSchema = RuleASTSyntaxSchema.superRefine((rule, ctx) => {
         message: `duplicate counterexample id '${example.id}'`,
       });
     counterexampleIds.add(example.id);
+    for (const path of REJECTION_ASSERTION_PATHS)
+      if (example.expect && Object.hasOwn(example.expect, path))
+        ctx.addIssue({
+          code: 'custom',
+          path: ['counterexamples', index, 'expect', path],
+          message: `${path} is derived from the rejecting rule.`,
+        });
   }
-  const { kind, trigger } = rule;
   if (kind === 'derivation') {
     if (trigger !== undefined)
       ctx.addIssue({

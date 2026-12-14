@@ -127,6 +127,11 @@ export {
 } from './model/relationship.js';
 export {
   BOOLEAN_RULE_KINDS,
+  RULE_REJECTION_CONTRACT,
+  ruleRejectionContract,
+  type GuardRuleKind,
+  type RuleKind,
+  type RuleRejectionContract,
   RuleASTSchema,
   type RuleCounterexample,
   RuleASTSyntaxSchema,

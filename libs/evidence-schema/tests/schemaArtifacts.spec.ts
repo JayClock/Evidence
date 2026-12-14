@@ -118,6 +118,29 @@ describe('published FM JSON Schemas', () => {
     }
   });
 
+  it('publishes business-only counterexamples on rejecting rules', () => {
+    const validate = validatorFor('rule');
+    const example = {
+      id: 'missing',
+      title: 'No evidence',
+      storyId: story.id,
+      atStepId: step.id,
+    };
+    const guard = document.rules.find(({ kind }) => kind === 'precondition');
+    const completion = document.rules.find(({ kind }) => kind === 'completion');
+    expect(validate({ ...guard, counterexamples: [example] })).toBe(true);
+    expect(validate({ ...completion, counterexamples: [example] })).toBe(false);
+    for (const extra of [
+      { expectedStatus: 409 },
+      { expect: { '$.status': 409 } },
+      { expect: { '$.code': 'guard.rejected' } },
+      { expect: { '$.failedRuleRef': guard!.id } },
+    ])
+      expect(
+        validate({ ...guard, counterexamples: [{ ...example, ...extra }] }),
+      ).toBe(false);
+  });
+
   it('preserves story input defaults and story dependency and JSONPath constraints', () => {
     const validate = validatorFor('story');
     const withStep = (override: object) => ({

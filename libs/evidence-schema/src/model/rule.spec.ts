@@ -6,6 +6,8 @@ import {
   isDerivationRule,
   isRuleBinding,
   isRuleKind,
+  RuleASTSchema,
+  ruleRejectionContract,
   ruleTargetsAttribute,
   type RuleAST,
 } from '../index.js';
@@ -56,6 +58,83 @@ describe('rule kinds', () => {
     expect(isBooleanRuleKind('derivation')).toBe(false);
     expect(BOOLEAN_RULE_KINDS).not.toContain('derivation');
   });
+});
+
+describe('rule counterexamples', () => {
+  const example = {
+    id: 'missing-deposit',
+    title: '拒绝未收定金的交付',
+    storyId: 'delivery',
+    atStepId: 'request',
+  };
+  const guard = {
+    ...derivationRule,
+    kind: 'precondition',
+    target: undefined,
+    trigger: {
+      event: 'before_emit',
+      subjectRef: derivationRule.target!.entityRef,
+    },
+    expression: 'request.paid',
+    resultType: 'bool',
+  };
+
+  it.each([
+    ['eligibility', 422, 'guard.rejected'],
+    ['precondition', 409, 'guard.rejected'],
+    ['invariant', 409, 'invariant.violated'],
+  ] as const)('derives the rejection for %s', (kind, status, code) => {
+    expect(ruleRejectionContract(kind)).toEqual({ status, code });
+  });
+
+  it.each(['derivation', 'completion', 'breach'] as const)(
+    'forbids counterexamples on %s rules',
+    (kind) => {
+      expect(ruleRejectionContract(kind)).toBeUndefined();
+      const rule =
+        kind === 'derivation'
+          ? derivationRule
+          : {
+              ...guard,
+              kind,
+              trigger: {
+                ...guard.trigger,
+                event: 'on_emit',
+                requestRef: guard.contextRef,
+              },
+            };
+      expect(RuleASTSchema.safeParse(rule).success).toBe(true);
+      expect(
+        RuleASTSchema.safeParse({ ...rule, counterexamples: [example] }).error
+          ?.issues,
+      ).toMatchObject([{ path: ['counterexamples'] }]);
+    },
+  );
+
+  it('accepts business assertions and rejects a handwritten status', () => {
+    const parse = (extra: object) =>
+      RuleASTSchema.safeParse({
+        ...guard,
+        counterexamples: [{ ...example, ...extra }],
+      });
+    expect(parse({ expect: { '$.detail': '定金未到账' } }).success).toBe(true);
+    expect(parse({ expectedStatus: 409 }).error?.issues).toMatchObject([
+      { code: 'unrecognized_keys', keys: ['expectedStatus'] },
+    ]);
+  });
+
+  it.each(['$.status', '$.code', '$.failedRuleRef'])(
+    'reserves %s for acceptance',
+    (key) => {
+      const parsed = RuleASTSchema.safeParse({
+        ...guard,
+        counterexamples: [{ ...example, expect: { [key]: null } }],
+      });
+      expect(parsed.error?.issues).toMatchObject([
+        { path: ['counterexamples', 0, 'expect', key] },
+      ]);
+    },
+  );
 });
 
 describe('rule bindings', () => {
