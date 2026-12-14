@@ -1,7 +1,15 @@
 {
+  "activatedByStories": [
+    "free-cancel-before-72h",
+    "half-charge-at-24h",
+    "late-cancel-within-24h",
+    "no-show",
+    "standard-check-in"
+  ],
   "sliceKey": "confirmConfirmationDeposit",
   "tier": "smoke",
   "dependsOn": [
+    "readRequestDeposit",
     "requestRequestDeposit"
   ],
   "dependsOnDomainSeeds": false,
@@ -110,6 +118,9 @@
       "ev:request-check-in"
     ],
     "targetSlices": [
+      "readConfirmationDeposit",
+      "readContractVenueBooking",
+      "readRequestDeposit",
       "requestRequestCancellation",
       "requestRequestCheckIn"
     ]

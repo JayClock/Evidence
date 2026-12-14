@@ -1,0 +1,37 @@
+meta {
+  name: direct-signing__http__sign__route.sign.e6be410d-cc32-5ea6-9173-bde42eec7935__auth-unauthenticated#check
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{host}}/renovations
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  x-evidence-asof: {{asOf_4}}
+}
+
+body:json {
+  {
+    "work_scope": "客厅墙面翻新"
+  }
+}
+
+assert {
+  res.status: eq 401
+  res.body?.code: eq "auth.unauthenticated"
+  res.body?.status: eq 401
+}
+
+tests {
+  evidenceChecks.response(401, {"forbidden":["ev:request-handover"]});
+}
+
+settings {
+  followRedirects: false
+  timeout: 5000
+}

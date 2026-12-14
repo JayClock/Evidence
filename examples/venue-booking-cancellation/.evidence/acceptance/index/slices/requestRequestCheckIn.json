@@ -1,4 +1,8 @@
 {
+  "activatedByStories": [
+    "late-cancel-within-24h",
+    "standard-check-in"
+  ],
   "sliceKey": "requestRequestCheckIn",
   "tier": "happy",
   "dependsOn": [
@@ -114,7 +118,13 @@
     ],
     "targetSlices": [
       "branch-relation.request.upgrade-request.check-inRequestUpgrade",
-      "confirmConfirmationCheckIn"
+      "confirmConfirmationCheckIn",
+      "read-from-request.check-in-relation.request.upgrade-request.check-inRequestUpgrade",
+      "read-from-request.check-inConfirmationCheckIn",
+      "readConfirmationCheckIn",
+      "readContractVenueBooking",
+      "readRequestCheckIn",
+      "readRequestUpgrade"
     ]
   },
   "bruno": {

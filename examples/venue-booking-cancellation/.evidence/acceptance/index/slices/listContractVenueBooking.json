@@ -1,0 +1,99 @@
+{
+  "activatedByStories": [
+    "read.context-venue-booking-e5a0cd4bef2f"
+  ],
+  "sliceKey": "listContractVenueBooking",
+  "tier": "happy",
+  "dependsOn": [
+    "signContractVenueBooking"
+  ],
+  "dependsOnDomainSeeds": false,
+  "introducedIn": {
+    "flowId": "read.context-venue-booking-e5a0cd4bef2f",
+    "flowFolder": "10-happy-path/flow-007",
+    "stepSeq": 10,
+    "stepRef": "read.context-venue-booking-e5a0cd4bef2f#get-1",
+    "bruFile": "10-happy-path/flow-007/010-get-1.bru",
+    "expectedStatus": 200,
+    "asyncPoll": null
+  },
+  "refs": {
+    "post": null,
+    "get": {
+      "routeId": "route.list.351bebaa-63ad-53cb-a866-66e24ea3bcd4",
+      "operation": ".evidence/delivery/release/paths/venue-bookings.json#/get",
+      "schemas": [
+        ".evidence/delivery/release/components/schemas/HALLink.json",
+        ".evidence/delivery/release/components/schemas/HALLinks.json",
+        ".evidence/delivery/release/components/schemas/ProblemDetails.json",
+        ".evidence/delivery/release/components/schemas/contract_venue-bookingCollection.json",
+        ".evidence/delivery/release/components/schemas/contract_venue-bookingSummary.json"
+      ]
+    },
+    "rules": [],
+    "topology": {
+      "file": ".evidence/delivery/release/topology.json",
+      "asyncSeamIds": [],
+      "variationPointIds": []
+    }
+  },
+  "runtime": {
+    "entityRef": "351bebaa-63ad-53cb-a866-66e24ea3bcd4",
+    "contextRef": "64124c83-d61a-5260-a54f-b5196d34bb8d",
+    "purpose": "read",
+    "allowedRoles": [
+      "03c3b18c-5024-5299-a35a-e9b0d740ee33",
+      "a8359a02-949a-5476-a85d-ee02bf3d5750"
+    ],
+    "forbiddenFields": [
+      {
+        "name": "id",
+        "reason": "service-id"
+      },
+      {
+        "name": "hold_id",
+        "reason": "service-value"
+      },
+      {
+        "name": "signed_at",
+        "reason": "service-time"
+      }
+    ],
+    "breachBranch": null,
+    "concurrency": {
+      "shape": "collection"
+    },
+    "lineageRefs": [],
+    "causalPredecessors": [],
+    "capabilities": [],
+    "readAllowedRoles": [
+      "03c3b18c-5024-5299-a35a-e9b0d740ee33",
+      "a8359a02-949a-5476-a85d-ee02bf3d5750"
+    ]
+  },
+  "navigation": {
+    "outgoingLinks": [
+      "self"
+    ],
+    "targetSlices": []
+  },
+  "bruno": {
+    "cwd": ".evidence/acceptance",
+    "flowFolder": "10-happy-path/flow-007",
+    "prefixFiles": [
+      "10-happy-path/flow-007/001-book.bru",
+      "10-happy-path/flow-007/002-discover.bru",
+      "10-happy-path/flow-007/003-deposit.bru",
+      "10-happy-path/flow-007/004-discover.bru",
+      "10-happy-path/flow-007/005-paid.bru",
+      "10-happy-path/flow-007/006-deposit.bru",
+      "10-happy-path/flow-007/007-cancel.bru",
+      "10-happy-path/flow-007/008-discover.bru",
+      "10-happy-path/flow-007/009-refunded.bru",
+      "10-happy-path/flow-007/010-get-1.bru"
+    ],
+    "prefixCommand": "(cd .evidence/acceptance && npx @usebruno/cli run 10-happy-path/flow-007/001-book.bru 10-happy-path/flow-007/002-discover.bru 10-happy-path/flow-007/003-deposit.bru 10-happy-path/flow-007/004-discover.bru 10-happy-path/flow-007/005-paid.bru 10-happy-path/flow-007/006-deposit.bru 10-happy-path/flow-007/007-cancel.bru 10-happy-path/flow-007/008-discover.bru 10-happy-path/flow-007/009-refunded.bru 10-happy-path/flow-007/010-get-1.bru --env test --bail)",
+    "inPlaceDerived": [],
+    "otherDerived": []
+  }
+}

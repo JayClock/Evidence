@@ -1,4 +1,7 @@
 {
+  "activatedByStories": [
+    "delinquent-suspend-and-restore"
+  ],
   "sliceKey": "confirmConfirmationRestoration",
   "tier": "happy",
   "dependsOn": [
@@ -97,7 +100,12 @@
       "ev:request",
       "ev:upstream"
     ],
-    "targetSlices": []
+    "targetSlices": [
+      "readConfirmationArrears",
+      "readConfirmationRestoration",
+      "readContractApiSubscription",
+      "readRequestArrears"
+    ]
   },
   "bruno": {
     "cwd": ".evidence/acceptance",

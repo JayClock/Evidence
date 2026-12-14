@@ -1,0 +1,30 @@
+meta {
+  name: read.context-custom-design-bidding-3edd51d74eee#get-3
+  type: http
+  seq: 9
+}
+
+get {
+  url: {{host}}/design-briefs/{{capture_8_2_1}}/designs
+  body: none
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  Authorization: Bearer {{auth_primary_ff8e14460d5d3970}}
+  x-evidence-asof: {{asOf_3}}
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  evidenceChecks.response(200, {"cache":{"control":["private","no-cache"],"vary":["accept","authorization"],"etag":false},"required":["self"]});
+}
+
+settings {
+  followRedirects: false
+  timeout: 5000
+}

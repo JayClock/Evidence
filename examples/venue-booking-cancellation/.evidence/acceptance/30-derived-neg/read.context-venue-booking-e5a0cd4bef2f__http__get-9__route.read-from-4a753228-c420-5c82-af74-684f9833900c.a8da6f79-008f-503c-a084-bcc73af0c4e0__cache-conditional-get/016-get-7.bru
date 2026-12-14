@@ -1,0 +1,30 @@
+meta {
+  name: read.context-venue-booking-e5a0cd4bef2f#get-7
+  type: http
+  seq: 16
+}
+
+get {
+  url: {{host}}/venue-bookings/{{capture_65_1_1}}/cancellation/confirmation
+  body: none
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  Authorization: Bearer {{auth_primary_f16dfdc4743b5f1e}}
+  x-evidence-asof: {{asOf_4}}
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  evidenceChecks.response(200, {"cache":{"control":["private","no-cache"],"vary":["accept","authorization"],"etag":true},"required":["self"]});
+}
+
+settings {
+  followRedirects: false
+  timeout: 5000
+}

@@ -1,4 +1,8 @@
 {
+  "activatedByStories": [
+    "approved-claim-payout",
+    "rejected-and-reconsidered-claim"
+  ],
   "sliceKey": "requestRequestLossVerification",
   "tier": "smoke",
   "dependsOn": [
@@ -104,7 +108,11 @@
       "ev:result"
     ],
     "targetSlices": [
-      "confirmConfirmationLossVerification"
+      "confirmConfirmationLossVerification",
+      "read-from-request.loss-verificationConfirmationLossVerification",
+      "readConfirmationLossVerification",
+      "readContractCoverage",
+      "readRequestLossVerification"
     ]
   },
   "bruno": {

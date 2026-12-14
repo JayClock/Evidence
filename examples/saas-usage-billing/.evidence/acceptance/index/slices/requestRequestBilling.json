@@ -1,4 +1,7 @@
 {
+  "activatedByStories": [
+    "within-quota-and-overage-paid"
+  ],
   "sliceKey": "requestRequestBilling",
   "tier": "smoke",
   "dependsOn": [
@@ -99,7 +102,11 @@
       "ev:result"
     ],
     "targetSlices": [
-      "confirmConfirmationStatement"
+      "confirmConfirmationStatement",
+      "read-from-request.billingConfirmationStatement",
+      "readConfirmationStatement",
+      "readContractApiSubscription",
+      "readRequestBilling"
     ]
   },
   "bruno": {

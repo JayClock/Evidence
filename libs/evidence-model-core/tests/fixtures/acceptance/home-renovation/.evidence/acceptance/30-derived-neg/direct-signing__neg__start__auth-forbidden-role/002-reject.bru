@@ -1,0 +1,36 @@
+meta {
+  name: direct-signing__neg__start__auth-forbidden-role#reject
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{host}}/renovations/{{capture_26_1_1}}/start-work
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  Authorization: Bearer {{auth_primary_75a631b336fb1d88}}
+  x-evidence-asof: {{asOf_5}}
+}
+
+body:json {
+  {}
+}
+
+assert {
+  res.status: eq 403
+  res.body?.code: eq "role.forbidden"
+  res.body?.status: eq 403
+}
+
+tests {
+  evidenceChecks.response(403);
+}
+
+settings {
+  followRedirects: false
+  timeout: 5000
+}

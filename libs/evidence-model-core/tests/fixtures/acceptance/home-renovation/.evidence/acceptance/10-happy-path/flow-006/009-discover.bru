@@ -1,0 +1,39 @@
+meta {
+  name: custom-design#start#discover
+  type: http
+  seq: 9
+}
+
+get {
+  url: {{host}}
+  body: none
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  Authorization: Bearer {{auth_primary_a3306f171a9dcf23}}
+  x-evidence-asof: {{asOf_5}}
+}
+
+vars:post-response {
+  address_9_9: req.getUrl()
+  address_9_9_1: res.body?._links?.["ev:request-start-work"]
+}
+
+assert {
+  res.status: eq 200
+}
+
+script:pre-request {
+  globalThis.followEvidenceLink("address_9_8", "address_9_8_1", null);
+}
+
+tests {
+  evidenceChecks.response(200, {"cache":{"control":["private","no-cache"],"vary":["accept","authorization"],"etag":false},"required":["self","curies","collection","ev:proposal","ev:request-start-work"],"forbidden":["ev:request-handover"],"curieHref":"https://evidence.local/rels/{rel}"});
+}
+
+settings {
+  followRedirects: false
+  timeout: 5000
+}

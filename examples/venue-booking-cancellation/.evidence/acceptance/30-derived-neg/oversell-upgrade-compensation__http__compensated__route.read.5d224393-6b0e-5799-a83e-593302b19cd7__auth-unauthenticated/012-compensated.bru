@@ -23,9 +23,9 @@ body:json {
 }
 
 vars:post-response {
-  address_57_12: req.getUrl()
-  address_57_12_1: res.headers.location
-  identity_57_12: res.body?.id
+  address_60_12: req.getUrl()
+  address_60_12_1: res.headers.location
+  identity_60_12: res.body?.id
 }
 
 assert {
@@ -36,7 +36,7 @@ assert {
 }
 
 script:pre-request {
-  globalThis.followEvidenceLink("address_57_11", "address_57_11_1", "ev:confirm-upgrade", null, {"upgradeRequestId":"capture_57_9_1"});
+  globalThis.followEvidenceLink("address_60_11", "address_60_11_1", "ev:confirm-upgrade", null, {"upgradeRequestId":"capture_60_9_1"});
 }
 
 tests {

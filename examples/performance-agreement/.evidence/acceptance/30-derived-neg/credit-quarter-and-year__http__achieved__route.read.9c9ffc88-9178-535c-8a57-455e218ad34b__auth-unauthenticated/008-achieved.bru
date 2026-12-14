@@ -27,9 +27,9 @@ body:json {
 }
 
 vars:post-response {
-  address_33_8: req.getUrl()
-  address_33_8_1: res.headers.location
-  identity_33_8: res.body?.id
+  address_34_8: req.getUrl()
+  address_34_8_1: res.headers.location
+  identity_34_8: res.body?.id
 }
 
 assert {
@@ -39,15 +39,15 @@ assert {
 }
 
 script:pre-request {
-  req.setBody(Object.fromEntries([["outcome_id", JSON.parse("\"key-account-opportunity-001\"")], ["request_ids", [bru.getVar("identity_33_3"), bru.getVar("identity_33_2")]]]));
-  globalThis.followEvidenceLink("address_33_7", "address_33_7_1", "ev:confirm-achievement", null, {"contractId":"capture_33_1_1"});
+  req.setBody(Object.fromEntries([["outcome_id", JSON.parse("\"key-account-opportunity-001\"")], ["request_ids", [bru.getVar("identity_34_3"), bru.getVar("identity_34_2")]]]));
+  globalThis.followEvidenceLink("address_34_7", "address_34_7_1", "ev:confirm-achievement", null, {"contractId":"capture_34_1_1"});
 }
 
 tests {
   evidenceChecks.response(201, {"location":true,"singleton":false,"required":["self","curies","ev:contract","ev:request","ev:upstream","ev:request-quarter-review"],"curieHref":"https://evidence.local/rels/{rel}"});
-  evidenceChecks.value("$[\"annual_confirmation_id\"]", () => res.body?.annual_confirmation_id, () => bru.getVar("identity_33_5"), true);
-  evidenceChecks.value("$[\"quarter_confirmation_id\"]", () => res.body?.quarter_confirmation_id, () => bru.getVar("identity_33_7"), true);
-  evidenceChecks.value("$[\"request_ids\"]", () => res.body?.request_ids, () => [bru.getVar("identity_33_3"), bru.getVar("identity_33_2")], true);
+  evidenceChecks.value("$[\"annual_confirmation_id\"]", () => res.body?.annual_confirmation_id, () => bru.getVar("identity_34_5"), true);
+  evidenceChecks.value("$[\"quarter_confirmation_id\"]", () => res.body?.quarter_confirmation_id, () => bru.getVar("identity_34_7"), true);
+  evidenceChecks.value("$[\"request_ids\"]", () => res.body?.request_ids, () => [bru.getVar("identity_34_3"), bru.getVar("identity_34_2")], true);
 }
 
 settings {

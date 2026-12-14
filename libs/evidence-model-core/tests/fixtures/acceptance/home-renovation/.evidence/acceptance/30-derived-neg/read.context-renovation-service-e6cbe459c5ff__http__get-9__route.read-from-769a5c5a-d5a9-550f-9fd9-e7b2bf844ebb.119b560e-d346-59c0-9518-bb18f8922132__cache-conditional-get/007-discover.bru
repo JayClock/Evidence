@@ -1,0 +1,40 @@
+meta {
+  name: direct-signing#accepted#discover
+  type: http
+  seq: 7
+}
+
+get {
+  url: {{host}}
+  body: none
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  Authorization: Bearer {{auth_primary_a3306f171a9dcf23}}
+  x-evidence-asof: {{asOf_8}}
+}
+
+vars:post-response {
+  address_70_7: req.getUrl()
+  address_70_7_1: res.body?._links?.["ev:confirm-handover"]
+}
+
+assert {
+  res.status: eq 200
+  res.body?.requestState: eq "open"
+}
+
+script:pre-request {
+  globalThis.followEvidenceLink("address_70_6", "address_70_6_1", null);
+}
+
+tests {
+  evidenceChecks.response(200, {"cache":{"control":["private","no-cache"],"vary":["accept","authorization"],"etag":false},"required":["self","curies","ev:contract","ev:confirm-handover"],"curieHref":"https://evidence.local/rels/{rel}"});
+}
+
+settings {
+  followRedirects: false
+  timeout: 5000
+}

@@ -1,0 +1,43 @@
+meta {
+  name: standard-package__neg__sign__auth-forbidden-role#reject
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{host}}/packages/{{capture_59_1_1}}/renovations
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  Authorization: Bearer {{auth_primary_cefa5da3571c7af1}}
+  x-evidence-asof: {{asOf_4}}
+}
+
+body:json {
+  {
+    "selected_offer_id": "standard-package-offer",
+    "work_scope": "整屋基础装修"
+  }
+}
+
+assert {
+  res.status: eq 403
+  res.body?.code: eq "role.forbidden"
+  res.body?.status: eq 403
+}
+
+script:pre-request {
+  req.setBody(Object.fromEntries([["selected_offer_id", bru.getVar("identity_59_1")], ["work_scope", JSON.parse("\"整屋基础装修\"")]]));
+}
+
+tests {
+  evidenceChecks.response(403);
+}
+
+settings {
+  followRedirects: false
+  timeout: 5000
+}

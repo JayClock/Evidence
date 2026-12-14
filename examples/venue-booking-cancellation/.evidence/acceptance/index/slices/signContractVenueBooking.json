@@ -1,4 +1,11 @@
 {
+  "activatedByStories": [
+    "free-cancel-before-72h",
+    "half-charge-at-24h",
+    "late-cancel-within-24h",
+    "no-show",
+    "standard-check-in"
+  ],
   "sliceKey": "signContractVenueBooking",
   "tier": "smoke",
   "dependsOn": [],
@@ -139,6 +146,11 @@
       "ev:child-deposit"
     ],
     "targetSlices": [
+      "listContractVenueBooking",
+      "read-from-contract.venue-bookingRequestCancellation",
+      "read-from-contract.venue-bookingRequestCheckIn",
+      "read-from-contract.venue-bookingRequestDeposit",
+      "readContractVenueBooking",
       "requestRequestCancellation",
       "requestRequestCheckIn",
       "requestRequestDeposit"

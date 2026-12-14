@@ -1,0 +1,286 @@
+{
+  "type": "read_story",
+  "id": "read.context-performance-contract-94682fe362f4",
+  "title": "查阅一份大客户签约凭证同时核销季度与年度销售指标 · 年度与季度销售绩效协议",
+  "origin": "ai_derived",
+  "primaryContextRef": "74f8c0ab-3650-5e30-9442-246de9b6f9d3",
+  "prerequisites": [
+    {
+      "storyId": "credit-quarter-and-year"
+    }
+  ],
+  "steps": [
+    {
+      "id": "get-1",
+      "sequence": 1,
+      "actorRef": "f5cc0474-23e9-582d-92ba-5c00167d61ef",
+      "targetEntityRef": "29d20be9-ac57-5da7-a5e7-c76a4b1879fd",
+      "readKind": "contextual_collection",
+      "sourceStepRef": "credit-quarter-and-year#review"
+    },
+    {
+      "id": "get-2",
+      "sequence": 2,
+      "actorRef": "f3d051e1-89c9-5d27-929c-aa59a7d6b877",
+      "targetEntityRef": "29d20be9-ac57-5da7-a5e7-c76a4b1879fd",
+      "readKind": "contextual_collection",
+      "sourceStepRef": "credit-quarter-and-year#review"
+    },
+    {
+      "id": "get-3",
+      "sequence": 3,
+      "actorRef": "f5cc0474-23e9-582d-92ba-5c00167d61ef",
+      "targetEntityRef": "1b3d9a74-e6a5-5817-bc97-ea16691e706b",
+      "readKind": "contextual_collection",
+      "sourceStepRef": "credit-quarter-and-year#quarter"
+    },
+    {
+      "id": "get-4",
+      "sequence": 4,
+      "actorRef": "f3d051e1-89c9-5d27-929c-aa59a7d6b877",
+      "targetEntityRef": "1b3d9a74-e6a5-5817-bc97-ea16691e706b",
+      "readKind": "contextual_collection",
+      "sourceStepRef": "credit-quarter-and-year#quarter"
+    },
+    {
+      "id": "get-5",
+      "sequence": 5,
+      "actorRef": "f5cc0474-23e9-582d-92ba-5c00167d61ef",
+      "targetEntityRef": "67bea59c-949a-5a85-bdf3-ec99da750795",
+      "readKind": "top_level_collection",
+      "sourceStepRef": "credit-quarter-and-year#agree"
+    },
+    {
+      "id": "get-6",
+      "sequence": 6,
+      "actorRef": "f3d051e1-89c9-5d27-929c-aa59a7d6b877",
+      "targetEntityRef": "67bea59c-949a-5a85-bdf3-ec99da750795",
+      "readKind": "top_level_collection",
+      "sourceStepRef": "credit-quarter-and-year#agree"
+    },
+    {
+      "id": "get-7",
+      "sequence": 7,
+      "actorRef": "f5cc0474-23e9-582d-92ba-5c00167d61ef",
+      "targetEntityRef": "6d76d7fb-564c-5308-98fe-ebb78073a92a",
+      "readKind": "contextual_collection",
+      "sourceStepRef": "credit-quarter-and-year#annual"
+    },
+    {
+      "id": "get-8",
+      "sequence": 8,
+      "actorRef": "f3d051e1-89c9-5d27-929c-aa59a7d6b877",
+      "targetEntityRef": "6d76d7fb-564c-5308-98fe-ebb78073a92a",
+      "readKind": "contextual_collection",
+      "sourceStepRef": "credit-quarter-and-year#annual"
+    },
+    {
+      "id": "get-9",
+      "sequence": 9,
+      "actorRef": "f5cc0474-23e9-582d-92ba-5c00167d61ef",
+      "targetEntityRef": "fed64d3b-b48c-5e9c-8b95-7383e0981360",
+      "readKind": "contextual_collection",
+      "sourceStepRef": "credit-quarter-and-year#annual-confirmed"
+    },
+    {
+      "id": "get-10",
+      "sequence": 10,
+      "actorRef": "f3d051e1-89c9-5d27-929c-aa59a7d6b877",
+      "targetEntityRef": "fed64d3b-b48c-5e9c-8b95-7383e0981360",
+      "readKind": "contextual_collection",
+      "sourceStepRef": "credit-quarter-and-year#annual-confirmed"
+    },
+    {
+      "id": "get-11",
+      "sequence": 11,
+      "actorRef": "f5cc0474-23e9-582d-92ba-5c00167d61ef",
+      "targetEntityRef": "b0d1975e-f7b6-5b37-8029-887fda4d2ea3",
+      "readKind": "contextual_collection",
+      "sourceStepRef": "credit-quarter-and-year#reviewed"
+    },
+    {
+      "id": "get-12",
+      "sequence": 12,
+      "actorRef": "f3d051e1-89c9-5d27-929c-aa59a7d6b877",
+      "targetEntityRef": "b0d1975e-f7b6-5b37-8029-887fda4d2ea3",
+      "readKind": "contextual_collection",
+      "sourceStepRef": "credit-quarter-and-year#reviewed"
+    },
+    {
+      "id": "get-13",
+      "sequence": 13,
+      "actorRef": "f5cc0474-23e9-582d-92ba-5c00167d61ef",
+      "targetEntityRef": "b1d8609e-b088-5f32-b71c-17d8cdb739bf",
+      "readKind": "contextual_collection",
+      "sourceStepRef": "credit-quarter-and-year#lock"
+    },
+    {
+      "id": "get-14",
+      "sequence": 14,
+      "actorRef": "f3d051e1-89c9-5d27-929c-aa59a7d6b877",
+      "targetEntityRef": "b1d8609e-b088-5f32-b71c-17d8cdb739bf",
+      "readKind": "contextual_collection",
+      "sourceStepRef": "credit-quarter-and-year#lock"
+    },
+    {
+      "id": "get-15",
+      "sequence": 15,
+      "actorRef": "f5cc0474-23e9-582d-92ba-5c00167d61ef",
+      "targetEntityRef": "60166131-ac92-54a2-a968-47d514c7fdd8",
+      "readKind": "contextual_collection",
+      "sourceStepRef": "credit-quarter-and-year#quarter-confirmed"
+    },
+    {
+      "id": "get-16",
+      "sequence": 16,
+      "actorRef": "f3d051e1-89c9-5d27-929c-aa59a7d6b877",
+      "targetEntityRef": "60166131-ac92-54a2-a968-47d514c7fdd8",
+      "readKind": "contextual_collection",
+      "sourceStepRef": "credit-quarter-and-year#quarter-confirmed"
+    },
+    {
+      "id": "get-17",
+      "sequence": 17,
+      "actorRef": "f5cc0474-23e9-582d-92ba-5c00167d61ef",
+      "targetEntityRef": "9c9ffc88-9178-535c-8a57-455e218ad34b",
+      "readKind": "canonical_detail",
+      "sourceStepRef": "credit-quarter-and-year#achieved"
+    },
+    {
+      "id": "get-18",
+      "sequence": 18,
+      "actorRef": "f3d051e1-89c9-5d27-929c-aa59a7d6b877",
+      "targetEntityRef": "9c9ffc88-9178-535c-8a57-455e218ad34b",
+      "readKind": "canonical_detail",
+      "sourceStepRef": "credit-quarter-and-year#achieved"
+    },
+    {
+      "id": "get-19",
+      "sequence": 19,
+      "actorRef": "f5cc0474-23e9-582d-92ba-5c00167d61ef",
+      "targetEntityRef": "fed64d3b-b48c-5e9c-8b95-7383e0981360",
+      "readKind": "canonical_detail",
+      "sourceStepRef": "credit-quarter-and-year#annual-confirmed"
+    },
+    {
+      "id": "get-20",
+      "sequence": 20,
+      "actorRef": "f3d051e1-89c9-5d27-929c-aa59a7d6b877",
+      "targetEntityRef": "fed64d3b-b48c-5e9c-8b95-7383e0981360",
+      "readKind": "canonical_detail",
+      "sourceStepRef": "credit-quarter-and-year#annual-confirmed"
+    },
+    {
+      "id": "get-21",
+      "sequence": 21,
+      "actorRef": "f5cc0474-23e9-582d-92ba-5c00167d61ef",
+      "targetEntityRef": "b1d8609e-b088-5f32-b71c-17d8cdb739bf",
+      "readKind": "canonical_detail",
+      "sourceStepRef": "credit-quarter-and-year#lock"
+    },
+    {
+      "id": "get-22",
+      "sequence": 22,
+      "actorRef": "f3d051e1-89c9-5d27-929c-aa59a7d6b877",
+      "targetEntityRef": "b1d8609e-b088-5f32-b71c-17d8cdb739bf",
+      "readKind": "canonical_detail",
+      "sourceStepRef": "credit-quarter-and-year#lock"
+    },
+    {
+      "id": "get-23",
+      "sequence": 23,
+      "actorRef": "f5cc0474-23e9-582d-92ba-5c00167d61ef",
+      "targetEntityRef": "b0d1975e-f7b6-5b37-8029-887fda4d2ea3",
+      "readKind": "canonical_detail",
+      "sourceStepRef": "credit-quarter-and-year#reviewed"
+    },
+    {
+      "id": "get-24",
+      "sequence": 24,
+      "actorRef": "f3d051e1-89c9-5d27-929c-aa59a7d6b877",
+      "targetEntityRef": "b0d1975e-f7b6-5b37-8029-887fda4d2ea3",
+      "readKind": "canonical_detail",
+      "sourceStepRef": "credit-quarter-and-year#reviewed"
+    },
+    {
+      "id": "get-25",
+      "sequence": 25,
+      "actorRef": "f5cc0474-23e9-582d-92ba-5c00167d61ef",
+      "targetEntityRef": "60166131-ac92-54a2-a968-47d514c7fdd8",
+      "readKind": "canonical_detail",
+      "sourceStepRef": "credit-quarter-and-year#quarter-confirmed"
+    },
+    {
+      "id": "get-26",
+      "sequence": 26,
+      "actorRef": "f3d051e1-89c9-5d27-929c-aa59a7d6b877",
+      "targetEntityRef": "60166131-ac92-54a2-a968-47d514c7fdd8",
+      "readKind": "canonical_detail",
+      "sourceStepRef": "credit-quarter-and-year#quarter-confirmed"
+    },
+    {
+      "id": "get-27",
+      "sequence": 27,
+      "actorRef": "f5cc0474-23e9-582d-92ba-5c00167d61ef",
+      "targetEntityRef": "67bea59c-949a-5a85-bdf3-ec99da750795",
+      "readKind": "canonical_detail",
+      "sourceStepRef": "credit-quarter-and-year#agree"
+    },
+    {
+      "id": "get-28",
+      "sequence": 28,
+      "actorRef": "f3d051e1-89c9-5d27-929c-aa59a7d6b877",
+      "targetEntityRef": "67bea59c-949a-5a85-bdf3-ec99da750795",
+      "readKind": "canonical_detail",
+      "sourceStepRef": "credit-quarter-and-year#agree"
+    },
+    {
+      "id": "get-29",
+      "sequence": 29,
+      "actorRef": "f5cc0474-23e9-582d-92ba-5c00167d61ef",
+      "targetEntityRef": "6d76d7fb-564c-5308-98fe-ebb78073a92a",
+      "readKind": "canonical_detail",
+      "sourceStepRef": "credit-quarter-and-year#annual"
+    },
+    {
+      "id": "get-30",
+      "sequence": 30,
+      "actorRef": "f3d051e1-89c9-5d27-929c-aa59a7d6b877",
+      "targetEntityRef": "6d76d7fb-564c-5308-98fe-ebb78073a92a",
+      "readKind": "canonical_detail",
+      "sourceStepRef": "credit-quarter-and-year#annual"
+    },
+    {
+      "id": "get-31",
+      "sequence": 31,
+      "actorRef": "f5cc0474-23e9-582d-92ba-5c00167d61ef",
+      "targetEntityRef": "29d20be9-ac57-5da7-a5e7-c76a4b1879fd",
+      "readKind": "canonical_detail",
+      "sourceStepRef": "credit-quarter-and-year#review"
+    },
+    {
+      "id": "get-32",
+      "sequence": 32,
+      "actorRef": "f3d051e1-89c9-5d27-929c-aa59a7d6b877",
+      "targetEntityRef": "29d20be9-ac57-5da7-a5e7-c76a4b1879fd",
+      "readKind": "canonical_detail",
+      "sourceStepRef": "credit-quarter-and-year#review"
+    },
+    {
+      "id": "get-33",
+      "sequence": 33,
+      "actorRef": "f5cc0474-23e9-582d-92ba-5c00167d61ef",
+      "targetEntityRef": "1b3d9a74-e6a5-5817-bc97-ea16691e706b",
+      "readKind": "canonical_detail",
+      "sourceStepRef": "credit-quarter-and-year#quarter"
+    },
+    {
+      "id": "get-34",
+      "sequence": 34,
+      "actorRef": "f3d051e1-89c9-5d27-929c-aa59a7d6b877",
+      "targetEntityRef": "1b3d9a74-e6a5-5817-bc97-ea16691e706b",
+      "readKind": "canonical_detail",
+      "sourceStepRef": "credit-quarter-and-year#quarter"
+    }
+  ]
+}

@@ -1,0 +1,30 @@
+meta {
+  name: read.context-api-subscription-1c3d4c629cda#get-28
+  type: http
+  seq: 43
+}
+
+get {
+  url: {{host}}/usage-payment-requests/{{capture_3_12_1}}
+  body: none
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  Authorization: Bearer {{auth_primary_707766a32e46f285}}
+  x-evidence-asof: {{asOf_9}}
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  evidenceChecks.response(200, {"cache":{"control":["private","no-cache"],"vary":["accept","authorization"],"etag":false},"required":["self"]});
+}
+
+settings {
+  followRedirects: false
+  timeout: 5000
+}

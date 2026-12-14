@@ -1,7 +1,12 @@
 {
+  "activatedByStories": [
+    "approved-claim-payout",
+    "rejected-and-reconsidered-claim"
+  ],
   "sliceKey": "confirmConfirmationLossVerification",
   "tier": "smoke",
   "dependsOn": [
+    "readRequestLossVerification",
     "requestRequestLossVerification"
   ],
   "dependsOnDomainSeeds": false,
@@ -96,6 +101,9 @@
       "ev:request-assessment"
     ],
     "targetSlices": [
+      "readConfirmationLossVerification",
+      "readContractCoverage",
+      "readRequestLossVerification",
       "requestRequestAssessment"
     ]
   },

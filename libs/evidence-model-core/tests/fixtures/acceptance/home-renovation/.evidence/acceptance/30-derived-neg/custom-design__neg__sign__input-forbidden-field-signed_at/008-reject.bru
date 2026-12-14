@@ -1,0 +1,47 @@
+meta {
+  name: custom-design__neg__sign__input-forbidden-field-signed_at#reject
+  type: http
+  seq: 8
+}
+
+post {
+  url: {{host}}/designs/{{capture_68_6_1}}/renovations
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  Authorization: Bearer {{auth_primary_e6adc9b3d648e4d7}}
+  x-evidence-asof: {{asOf_4}}
+}
+
+body:json {
+  {
+    "design_brief_id": "custom-design-brief",
+    "selected_offer_id": "custom-design-revised-design",
+    "signed_at": "forged-value",
+    "work_scope": "厨房与卫生间翻新"
+  }
+}
+
+assert {
+  res.status: eq 422
+  res.body?.code: eq "input.forbiddenField"
+  res.body?.errors?.[0]?.code: eq "input.forbiddenField"
+  res.body?.errors?.[0]?.pointer: eq "/signed_at"
+  res.body?.status: eq 422
+}
+
+script:pre-request {
+  req.setBody(Object.fromEntries([["design_brief_id", bru.getVar("identity_68_2")], ["selected_offer_id", bru.getVar("identity_68_6")], ["signed_at", JSON.parse("\"forged-value\"")], ["work_scope", JSON.parse("\"厨房与卫生间翻新\"")]]));
+}
+
+tests {
+  evidenceChecks.response(422);
+}
+
+settings {
+  followRedirects: false
+  timeout: 5000
+}

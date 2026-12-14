@@ -11,10 +11,15 @@
     "manifestFile": ".evidence/acceptance/index/manifest.json",
     "triageFile": ".evidence/acceptance/index/triage.json"
   },
+  "activatedByStories": [
+    "approved-claim-payout",
+    "read.context-coverage-ee32a4f41f9f",
+    "rejected-and-reconsidered-claim"
+  ],
   "model": {
     "id": "insurance-claim",
     "name": "保险理赔与复议",
-    "digest": "sha256:3204cd723a13aac6e62f7b89c68f5d564c2e4cb128ba6702a3e51b164d68ebef",
+    "digest": "sha256:db617d2893196bcd868399b71c8e23f2092b0df0ad60fa2d8a913a5c477ec5ed",
     "mediaType": "application/hal+json"
   },
   "env": {
@@ -31,9 +36,9 @@
   ],
   "tierCounts": {
     "smoke": 1,
-    "happy": 1,
+    "happy": 2,
     "rule_counterexample": 2,
-    "derived_negative": 72
+    "derived_negative": 84
   },
   "contract": {
     "readOnlyPaths": [
@@ -160,6 +165,10 @@
   },
   "slices": [
     {
+      "activatedByStories": [
+        "approved-claim-payout",
+        "rejected-and-reconsidered-claim"
+      ],
       "sliceKey": "confirmConfirmationClaimIntake",
       "routeId": "route.confirm.1a1d172b-ed67-5126-a09f-d0d0063ba266",
       "method": "POST",
@@ -167,13 +176,18 @@
       "contextRef": "42ded521-cfd9-5647-ae99-fa77b06d7084",
       "tier": "smoke",
       "dependsOn": [
+        "readRequestClaim",
         "requestRequestClaim"
       ],
       "dependsOnDomainSeeds": false,
-      "digest": "sha256:5c5beabe48e14174127a5156d66829479ea3ca85d415b967bf896bc9f7d60617",
+      "digest": "sha256:96a5693b8def98c58629cdcb4d651856d47a5cf27f08af65e7582fdf75a5d557",
       "file": ".evidence/acceptance/index/slices/confirmConfirmationClaimIntake.json"
     },
     {
+      "activatedByStories": [
+        "approved-claim-payout",
+        "rejected-and-reconsidered-claim"
+      ],
       "sliceKey": "confirmConfirmationDecision",
       "routeId": "route.confirm.a43e33a6-f5d8-5bb6-a663-ed9501fb5f02",
       "method": "POST",
@@ -181,13 +195,18 @@
       "contextRef": "42ded521-cfd9-5647-ae99-fa77b06d7084",
       "tier": "smoke",
       "dependsOn": [
+        "readRequestAssessment",
         "requestRequestAssessment"
       ],
       "dependsOnDomainSeeds": false,
-      "digest": "sha256:1d299593c6ea24f1cc498e900ac5b69c49f091aab0553a2c5c076b95288a0812",
+      "digest": "sha256:7e996808647c34a8811faf159a13400251fa1dc4d31b288df759bc1892a27f78",
       "file": ".evidence/acceptance/index/slices/confirmConfirmationDecision.json"
     },
     {
+      "activatedByStories": [
+        "approved-claim-payout",
+        "rejected-and-reconsidered-claim"
+      ],
       "sliceKey": "confirmConfirmationIncidentRegistration",
       "routeId": "route.confirm.e0463168-5919-5868-a701-a66432517da4",
       "method": "POST",
@@ -195,13 +214,18 @@
       "contextRef": "42ded521-cfd9-5647-ae99-fa77b06d7084",
       "tier": "smoke",
       "dependsOn": [
+        "readRequestIncidentRegistration",
         "requestRequestIncidentRegistration"
       ],
       "dependsOnDomainSeeds": false,
-      "digest": "sha256:527b776a6ec242607550087db78f7ada215c26c4148f79c3640de7f5e638ac59",
+      "digest": "sha256:52f73f7f4552e2abe7d1bf7a3c30b0175b8c1585e0b021481319798c289b12f4",
       "file": ".evidence/acceptance/index/slices/confirmConfirmationIncidentRegistration.json"
     },
     {
+      "activatedByStories": [
+        "approved-claim-payout",
+        "rejected-and-reconsidered-claim"
+      ],
       "sliceKey": "confirmConfirmationInvoiceVerification",
       "routeId": "route.confirm.533b66c0-7261-5e4c-a496-81f0e3a6fd0e",
       "method": "POST",
@@ -209,13 +233,18 @@
       "contextRef": "42ded521-cfd9-5647-ae99-fa77b06d7084",
       "tier": "smoke",
       "dependsOn": [
+        "readRequestInvoiceVerification",
         "requestRequestInvoiceVerification"
       ],
       "dependsOnDomainSeeds": false,
-      "digest": "sha256:020c9db965c5b8fce4daa324c792cff4fd156446fe4bda53720ca06a3315b0b0",
+      "digest": "sha256:450ec3853aaf37452eee25d0209ab42e9aee77cd2f4a83984cc91628fb138265",
       "file": ".evidence/acceptance/index/slices/confirmConfirmationInvoiceVerification.json"
     },
     {
+      "activatedByStories": [
+        "approved-claim-payout",
+        "rejected-and-reconsidered-claim"
+      ],
       "sliceKey": "confirmConfirmationLossVerification",
       "routeId": "route.confirm.1a1a757b-4229-564c-a018-42e8ca9347fd",
       "method": "POST",
@@ -223,13 +252,18 @@
       "contextRef": "42ded521-cfd9-5647-ae99-fa77b06d7084",
       "tier": "smoke",
       "dependsOn": [
+        "readRequestLossVerification",
         "requestRequestLossVerification"
       ],
       "dependsOnDomainSeeds": false,
-      "digest": "sha256:dfbe9bdf323ffb91ba82abab7803ddbc05ae8937a0986c17aa65675144dd38e5",
+      "digest": "sha256:98c912a70e6c2bb3f92ed3e00dd5b6c5d193127d73b0a92ad698e376af4708be",
       "file": ".evidence/acceptance/index/slices/confirmConfirmationLossVerification.json"
     },
     {
+      "activatedByStories": [
+        "approved-claim-payout",
+        "rejected-and-reconsidered-claim"
+      ],
       "sliceKey": "confirmConfirmationPayout",
       "routeId": "route.confirm.b1207570-c1f8-5a33-ad6b-e52a1e2e46e9",
       "method": "POST",
@@ -237,13 +271,473 @@
       "contextRef": "42ded521-cfd9-5647-ae99-fa77b06d7084",
       "tier": "smoke",
       "dependsOn": [
+        "readRequestPayout",
         "requestRequestPayout"
       ],
       "dependsOnDomainSeeds": false,
-      "digest": "sha256:23a460db583fc1ada428ff931760049455dc33f620cfbd13bc5c7153a98196f0",
+      "digest": "sha256:534a54753cd2956a83c3e3656df0c38e347da74f6836e639a03926b1aff2a1cf",
       "file": ".evidence/acceptance/index/slices/confirmConfirmationPayout.json"
     },
     {
+      "activatedByStories": [
+        "read.context-coverage-ee32a4f41f9f"
+      ],
+      "sliceKey": "ledgerRequestAssessment",
+      "routeId": "route.ledger.74042a2d-123f-56fa-ae9d-69f7a1885297",
+      "method": "GET",
+      "path": "/coverages/{contractId}/assessments",
+      "contextRef": "42ded521-cfd9-5647-ae99-fa77b06d7084",
+      "tier": "happy",
+      "dependsOn": [
+        "requestRequestAssessment",
+        "signContractCoverage"
+      ],
+      "dependsOnDomainSeeds": false,
+      "digest": "sha256:a6ce448a4c74a9b6f4fc53d36e1b1a4e041e57410771b24f78ab82ea37897360",
+      "file": ".evidence/acceptance/index/slices/ledgerRequestAssessment.json"
+    },
+    {
+      "activatedByStories": [
+        "read.context-coverage-ee32a4f41f9f"
+      ],
+      "sliceKey": "listContractCoverage",
+      "routeId": "route.list.19c6f0d5-8e68-57e7-a2ea-b9cfb26e3c0d",
+      "method": "GET",
+      "path": "/coverages",
+      "contextRef": "42ded521-cfd9-5647-ae99-fa77b06d7084",
+      "tier": "happy",
+      "dependsOn": [
+        "signContractCoverage"
+      ],
+      "dependsOnDomainSeeds": false,
+      "digest": "sha256:b8bd6e181da52c8849e756d7013603ae241e08f360a2fafd98c70096eb55f699",
+      "file": ".evidence/acceptance/index/slices/listContractCoverage.json"
+    },
+    {
+      "activatedByStories": [
+        "read.context-coverage-ee32a4f41f9f"
+      ],
+      "sliceKey": "read-from-contract.coverageRequestClaim",
+      "routeId": "route.read-from-19c6f0d5-8e68-57e7-a2ea-b9cfb26e3c0d.dc3625e2-fa8c-532d-aaa6-2210fe2ec88d",
+      "method": "GET",
+      "path": "/coverages/{contractId}/claim",
+      "contextRef": "42ded521-cfd9-5647-ae99-fa77b06d7084",
+      "tier": "happy",
+      "dependsOn": [
+        "requestRequestClaim",
+        "signContractCoverage"
+      ],
+      "dependsOnDomainSeeds": false,
+      "digest": "sha256:b607b2b8cf314ecbe44d871dd78e9f09ab0da5acc9dce206d620d465a816ad7a",
+      "file": ".evidence/acceptance/index/slices/read-from-contract.coverageRequestClaim.json"
+    },
+    {
+      "activatedByStories": [
+        "read.context-coverage-ee32a4f41f9f"
+      ],
+      "sliceKey": "read-from-contract.coverageRequestIncidentRegistration",
+      "routeId": "route.read-from-19c6f0d5-8e68-57e7-a2ea-b9cfb26e3c0d.af1ad662-65e0-53c5-a16e-9ca7c0dd328d",
+      "method": "GET",
+      "path": "/coverages/{contractId}/incident-registration",
+      "contextRef": "42ded521-cfd9-5647-ae99-fa77b06d7084",
+      "tier": "happy",
+      "dependsOn": [
+        "requestRequestIncidentRegistration",
+        "signContractCoverage"
+      ],
+      "dependsOnDomainSeeds": false,
+      "digest": "sha256:5c807075c3be0f4a3f7f6f5f9d62da8f2d56be21f604f4ec7cb388ea6b2bedcb",
+      "file": ".evidence/acceptance/index/slices/read-from-contract.coverageRequestIncidentRegistration.json"
+    },
+    {
+      "activatedByStories": [
+        "read.context-coverage-ee32a4f41f9f"
+      ],
+      "sliceKey": "read-from-contract.coverageRequestInvoiceVerification",
+      "routeId": "route.read-from-19c6f0d5-8e68-57e7-a2ea-b9cfb26e3c0d.1f652a3e-8944-582b-af8d-29c699ff1ad6",
+      "method": "GET",
+      "path": "/coverages/{contractId}/invoice-verification",
+      "contextRef": "42ded521-cfd9-5647-ae99-fa77b06d7084",
+      "tier": "happy",
+      "dependsOn": [
+        "requestRequestInvoiceVerification",
+        "signContractCoverage"
+      ],
+      "dependsOnDomainSeeds": false,
+      "digest": "sha256:11fa0f521c691fc463e7c0c4b2db4f67faf7bee24ee7d219900e39bff598c2fe",
+      "file": ".evidence/acceptance/index/slices/read-from-contract.coverageRequestInvoiceVerification.json"
+    },
+    {
+      "activatedByStories": [
+        "read.context-coverage-ee32a4f41f9f"
+      ],
+      "sliceKey": "read-from-contract.coverageRequestLossVerification",
+      "routeId": "route.read-from-19c6f0d5-8e68-57e7-a2ea-b9cfb26e3c0d.a8f31185-3db5-5f36-af6c-9055f2ea8dac",
+      "method": "GET",
+      "path": "/coverages/{contractId}/loss-verification",
+      "contextRef": "42ded521-cfd9-5647-ae99-fa77b06d7084",
+      "tier": "happy",
+      "dependsOn": [
+        "requestRequestLossVerification",
+        "signContractCoverage"
+      ],
+      "dependsOnDomainSeeds": false,
+      "digest": "sha256:d05637081ace8b6f269a465f61c5e1a6bd4087897065ecbeee4905cdfcb50139",
+      "file": ".evidence/acceptance/index/slices/read-from-contract.coverageRequestLossVerification.json"
+    },
+    {
+      "activatedByStories": [
+        "read.context-coverage-ee32a4f41f9f"
+      ],
+      "sliceKey": "read-from-contract.coverageRequestPayout",
+      "routeId": "route.read-from-19c6f0d5-8e68-57e7-a2ea-b9cfb26e3c0d.ba822cb8-72ff-517e-a56e-9ec23ca9ab52",
+      "method": "GET",
+      "path": "/coverages/{contractId}/payout",
+      "contextRef": "42ded521-cfd9-5647-ae99-fa77b06d7084",
+      "tier": "happy",
+      "dependsOn": [
+        "requestRequestPayout",
+        "signContractCoverage"
+      ],
+      "dependsOnDomainSeeds": false,
+      "digest": "sha256:fe8bcee9d828586c8a42f6cdbf88c7e4a406ade4693945a405a8e477fc9609d7",
+      "file": ".evidence/acceptance/index/slices/read-from-contract.coverageRequestPayout.json"
+    },
+    {
+      "activatedByStories": [
+        "read.context-coverage-ee32a4f41f9f"
+      ],
+      "sliceKey": "read-from-request.assessmentConfirmationDecision",
+      "routeId": "route.read-from-74042a2d-123f-56fa-ae9d-69f7a1885297.a43e33a6-f5d8-5bb6-a663-ed9501fb5f02",
+      "method": "GET",
+      "path": "/assessments/{assessmentId}/confirmation",
+      "contextRef": "42ded521-cfd9-5647-ae99-fa77b06d7084",
+      "tier": "happy",
+      "dependsOn": [
+        "confirmConfirmationDecision",
+        "requestRequestAssessment"
+      ],
+      "dependsOnDomainSeeds": false,
+      "digest": "sha256:c321162c69f36d32e65096e679cf389bdb9ad32026a3642cf0635471ad62ff2e",
+      "file": ".evidence/acceptance/index/slices/read-from-request.assessmentConfirmationDecision.json"
+    },
+    {
+      "activatedByStories": [
+        "read.context-coverage-ee32a4f41f9f"
+      ],
+      "sliceKey": "read-from-request.claimConfirmationClaimIntake",
+      "routeId": "route.read-from-dc3625e2-fa8c-532d-aaa6-2210fe2ec88d.1a1d172b-ed67-5126-a09f-d0d0063ba266",
+      "method": "GET",
+      "path": "/coverages/{contractId}/claim/confirmation",
+      "contextRef": "42ded521-cfd9-5647-ae99-fa77b06d7084",
+      "tier": "happy",
+      "dependsOn": [
+        "confirmConfirmationClaimIntake",
+        "signContractCoverage"
+      ],
+      "dependsOnDomainSeeds": false,
+      "digest": "sha256:b5bc2b8517f582fe98bed4f1afe889bcedb89b99261e46a5da9ff910c4c4f268",
+      "file": ".evidence/acceptance/index/slices/read-from-request.claimConfirmationClaimIntake.json"
+    },
+    {
+      "activatedByStories": [
+        "read.context-coverage-ee32a4f41f9f"
+      ],
+      "sliceKey": "read-from-request.incident-registrationConfirmationIncidentRegistration",
+      "routeId": "route.read-from-af1ad662-65e0-53c5-a16e-9ca7c0dd328d.e0463168-5919-5868-a701-a66432517da4",
+      "method": "GET",
+      "path": "/coverages/{contractId}/incident-registration/confirmation",
+      "contextRef": "42ded521-cfd9-5647-ae99-fa77b06d7084",
+      "tier": "happy",
+      "dependsOn": [
+        "confirmConfirmationIncidentRegistration",
+        "signContractCoverage"
+      ],
+      "dependsOnDomainSeeds": false,
+      "digest": "sha256:521a4718f3bff7c69391f9347f68ed5aaf665a8fffc9b459c2f6ccde9846e64a",
+      "file": ".evidence/acceptance/index/slices/read-from-request.incident-registrationConfirmationIncidentRegistration.json"
+    },
+    {
+      "activatedByStories": [
+        "read.context-coverage-ee32a4f41f9f"
+      ],
+      "sliceKey": "read-from-request.invoice-verificationConfirmationInvoiceVerification",
+      "routeId": "route.read-from-1f652a3e-8944-582b-af8d-29c699ff1ad6.533b66c0-7261-5e4c-a496-81f0e3a6fd0e",
+      "method": "GET",
+      "path": "/coverages/{contractId}/invoice-verification/confirmation",
+      "contextRef": "42ded521-cfd9-5647-ae99-fa77b06d7084",
+      "tier": "happy",
+      "dependsOn": [
+        "confirmConfirmationInvoiceVerification",
+        "signContractCoverage"
+      ],
+      "dependsOnDomainSeeds": false,
+      "digest": "sha256:764332289bde20e733fbcee27c5e6a3cbfa88c8a3235eca6d54726797a0cddbe",
+      "file": ".evidence/acceptance/index/slices/read-from-request.invoice-verificationConfirmationInvoiceVerification.json"
+    },
+    {
+      "activatedByStories": [
+        "read.context-coverage-ee32a4f41f9f"
+      ],
+      "sliceKey": "read-from-request.loss-verificationConfirmationLossVerification",
+      "routeId": "route.read-from-a8f31185-3db5-5f36-af6c-9055f2ea8dac.1a1a757b-4229-564c-a018-42e8ca9347fd",
+      "method": "GET",
+      "path": "/coverages/{contractId}/loss-verification/confirmation",
+      "contextRef": "42ded521-cfd9-5647-ae99-fa77b06d7084",
+      "tier": "happy",
+      "dependsOn": [
+        "confirmConfirmationLossVerification",
+        "signContractCoverage"
+      ],
+      "dependsOnDomainSeeds": false,
+      "digest": "sha256:c2013694e652856737946094f37a1770bbea2dd3f074d47af66258667667c8de",
+      "file": ".evidence/acceptance/index/slices/read-from-request.loss-verificationConfirmationLossVerification.json"
+    },
+    {
+      "activatedByStories": [
+        "read.context-coverage-ee32a4f41f9f"
+      ],
+      "sliceKey": "read-from-request.payoutConfirmationPayout",
+      "routeId": "route.read-from-ba822cb8-72ff-517e-a56e-9ec23ca9ab52.b1207570-c1f8-5a33-ad6b-e52a1e2e46e9",
+      "method": "GET",
+      "path": "/coverages/{contractId}/payout/confirmation",
+      "contextRef": "42ded521-cfd9-5647-ae99-fa77b06d7084",
+      "tier": "happy",
+      "dependsOn": [
+        "confirmConfirmationPayout",
+        "signContractCoverage"
+      ],
+      "dependsOnDomainSeeds": false,
+      "digest": "sha256:acbfe4b05a1fb1377f65c73663bb93e523fc78bada07d14cd108a0005337858a",
+      "file": ".evidence/acceptance/index/slices/read-from-request.payoutConfirmationPayout.json"
+    },
+    {
+      "activatedByStories": [
+        "read.context-coverage-ee32a4f41f9f"
+      ],
+      "sliceKey": "readConfirmationClaimIntake",
+      "routeId": "route.read.1a1d172b-ed67-5126-a09f-d0d0063ba266",
+      "method": "GET",
+      "path": "/claim-intakes/{claimIntakeId}",
+      "contextRef": "42ded521-cfd9-5647-ae99-fa77b06d7084",
+      "tier": "happy",
+      "dependsOn": [
+        "confirmConfirmationClaimIntake"
+      ],
+      "dependsOnDomainSeeds": false,
+      "digest": "sha256:4dcecfb774939cce3a2fff06cb15f1cdafa254e134fe1acd86b7dc5ca2e8920d",
+      "file": ".evidence/acceptance/index/slices/readConfirmationClaimIntake.json"
+    },
+    {
+      "activatedByStories": [
+        "read.context-coverage-ee32a4f41f9f"
+      ],
+      "sliceKey": "readConfirmationDecision",
+      "routeId": "route.read.a43e33a6-f5d8-5bb6-a663-ed9501fb5f02",
+      "method": "GET",
+      "path": "/decisions/{decisionId}",
+      "contextRef": "42ded521-cfd9-5647-ae99-fa77b06d7084",
+      "tier": "smoke",
+      "dependsOn": [
+        "confirmConfirmationClaimIntake",
+        "confirmConfirmationDecision"
+      ],
+      "dependsOnDomainSeeds": false,
+      "digest": "sha256:13a14e36693921d546187601788102c0f8f7cd0c44dadebe0f45b65de8039b55",
+      "file": ".evidence/acceptance/index/slices/readConfirmationDecision.json"
+    },
+    {
+      "activatedByStories": [
+        "read.context-coverage-ee32a4f41f9f"
+      ],
+      "sliceKey": "readConfirmationIncidentRegistration",
+      "routeId": "route.read.e0463168-5919-5868-a701-a66432517da4",
+      "method": "GET",
+      "path": "/incident-registration-confirmations/{incidentRegistrationConfirmationId}",
+      "contextRef": "42ded521-cfd9-5647-ae99-fa77b06d7084",
+      "tier": "happy",
+      "dependsOn": [
+        "confirmConfirmationIncidentRegistration"
+      ],
+      "dependsOnDomainSeeds": false,
+      "digest": "sha256:8c1e308a8f55671b79936aafe8e5fb361bc369e9546e1f99bcb7d6dd9573bcc1",
+      "file": ".evidence/acceptance/index/slices/readConfirmationIncidentRegistration.json"
+    },
+    {
+      "activatedByStories": [
+        "read.context-coverage-ee32a4f41f9f"
+      ],
+      "sliceKey": "readConfirmationInvoiceVerification",
+      "routeId": "route.read.533b66c0-7261-5e4c-a496-81f0e3a6fd0e",
+      "method": "GET",
+      "path": "/invoice-verification-confirmations/{invoiceVerificationConfirmationId}",
+      "contextRef": "42ded521-cfd9-5647-ae99-fa77b06d7084",
+      "tier": "happy",
+      "dependsOn": [
+        "confirmConfirmationInvoiceVerification"
+      ],
+      "dependsOnDomainSeeds": false,
+      "digest": "sha256:5c024ecbbb829d0b599272dc35c851fc8bd5f5397376558d82e8ab467622dfb5",
+      "file": ".evidence/acceptance/index/slices/readConfirmationInvoiceVerification.json"
+    },
+    {
+      "activatedByStories": [
+        "read.context-coverage-ee32a4f41f9f"
+      ],
+      "sliceKey": "readConfirmationLossVerification",
+      "routeId": "route.read.1a1a757b-4229-564c-a018-42e8ca9347fd",
+      "method": "GET",
+      "path": "/loss-verification-confirmations/{lossVerificationConfirmationId}",
+      "contextRef": "42ded521-cfd9-5647-ae99-fa77b06d7084",
+      "tier": "happy",
+      "dependsOn": [
+        "confirmConfirmationLossVerification"
+      ],
+      "dependsOnDomainSeeds": false,
+      "digest": "sha256:2514ca0cbce0ee618ca34bf9a816397206b13bfae323aa3183ab6ea419eeffe7",
+      "file": ".evidence/acceptance/index/slices/readConfirmationLossVerification.json"
+    },
+    {
+      "activatedByStories": [
+        "read.context-coverage-ee32a4f41f9f"
+      ],
+      "sliceKey": "readConfirmationPayout",
+      "routeId": "route.read.b1207570-c1f8-5a33-ad6b-e52a1e2e46e9",
+      "method": "GET",
+      "path": "/payout-confirmations/{payoutConfirmationId}",
+      "contextRef": "42ded521-cfd9-5647-ae99-fa77b06d7084",
+      "tier": "happy",
+      "dependsOn": [
+        "confirmConfirmationPayout"
+      ],
+      "dependsOnDomainSeeds": false,
+      "digest": "sha256:d2b4d561918bc09db75b459a642112b4b7b451db317886ae900c551340e2010a",
+      "file": ".evidence/acceptance/index/slices/readConfirmationPayout.json"
+    },
+    {
+      "activatedByStories": [
+        "read.context-coverage-ee32a4f41f9f"
+      ],
+      "sliceKey": "readContractCoverage",
+      "routeId": "route.read.19c6f0d5-8e68-57e7-a2ea-b9cfb26e3c0d",
+      "method": "GET",
+      "path": "/coverages/{contractId}",
+      "contextRef": "42ded521-cfd9-5647-ae99-fa77b06d7084",
+      "tier": "smoke",
+      "dependsOn": [
+        "signContractCoverage"
+      ],
+      "dependsOnDomainSeeds": false,
+      "digest": "sha256:db92aa4ddb3cd2ecc2b1a57ef6e6e67c93a315970cdbfb29d5edc1b610b91dff",
+      "file": ".evidence/acceptance/index/slices/readContractCoverage.json"
+    },
+    {
+      "activatedByStories": [
+        "read.context-coverage-ee32a4f41f9f"
+      ],
+      "sliceKey": "readRequestAssessment",
+      "routeId": "route.read.74042a2d-123f-56fa-ae9d-69f7a1885297",
+      "method": "GET",
+      "path": "/assessments/{assessmentId}",
+      "contextRef": "42ded521-cfd9-5647-ae99-fa77b06d7084",
+      "tier": "smoke",
+      "dependsOn": [
+        "requestRequestAssessment"
+      ],
+      "dependsOnDomainSeeds": false,
+      "digest": "sha256:5c99f6b976827dde2cd6f0c6b2b245b2bdfb7b7b0c1b4e1799a74ee1e5f0b0c3",
+      "file": ".evidence/acceptance/index/slices/readRequestAssessment.json"
+    },
+    {
+      "activatedByStories": [
+        "read.context-coverage-ee32a4f41f9f"
+      ],
+      "sliceKey": "readRequestClaim",
+      "routeId": "route.read.dc3625e2-fa8c-532d-aaa6-2210fe2ec88d",
+      "method": "GET",
+      "path": "/claims/{claimId}",
+      "contextRef": "42ded521-cfd9-5647-ae99-fa77b06d7084",
+      "tier": "smoke",
+      "dependsOn": [
+        "requestRequestClaim"
+      ],
+      "dependsOnDomainSeeds": false,
+      "digest": "sha256:b6c6cbf10c902c63e48625b389d64f28f4b2bf9ef89b2e6ff15d9f76af177405",
+      "file": ".evidence/acceptance/index/slices/readRequestClaim.json"
+    },
+    {
+      "activatedByStories": [
+        "read.context-coverage-ee32a4f41f9f"
+      ],
+      "sliceKey": "readRequestIncidentRegistration",
+      "routeId": "route.read.af1ad662-65e0-53c5-a16e-9ca7c0dd328d",
+      "method": "GET",
+      "path": "/incident-registration-requests/{incidentRegistrationRequestId}",
+      "contextRef": "42ded521-cfd9-5647-ae99-fa77b06d7084",
+      "tier": "smoke",
+      "dependsOn": [
+        "requestRequestIncidentRegistration"
+      ],
+      "dependsOnDomainSeeds": false,
+      "digest": "sha256:89ae02c25b126c691897fc06bd693c5c15d91c5e997b40dace773987642eedcd",
+      "file": ".evidence/acceptance/index/slices/readRequestIncidentRegistration.json"
+    },
+    {
+      "activatedByStories": [
+        "read.context-coverage-ee32a4f41f9f"
+      ],
+      "sliceKey": "readRequestInvoiceVerification",
+      "routeId": "route.read.1f652a3e-8944-582b-af8d-29c699ff1ad6",
+      "method": "GET",
+      "path": "/invoice-verification-requests/{invoiceVerificationRequestId}",
+      "contextRef": "42ded521-cfd9-5647-ae99-fa77b06d7084",
+      "tier": "smoke",
+      "dependsOn": [
+        "requestRequestInvoiceVerification"
+      ],
+      "dependsOnDomainSeeds": false,
+      "digest": "sha256:5845db91f4a7497fc2a45444ba077749ae84dfb4c2c36c51f56e6c9234264738",
+      "file": ".evidence/acceptance/index/slices/readRequestInvoiceVerification.json"
+    },
+    {
+      "activatedByStories": [
+        "read.context-coverage-ee32a4f41f9f"
+      ],
+      "sliceKey": "readRequestLossVerification",
+      "routeId": "route.read.a8f31185-3db5-5f36-af6c-9055f2ea8dac",
+      "method": "GET",
+      "path": "/loss-verification-requests/{lossVerificationRequestId}",
+      "contextRef": "42ded521-cfd9-5647-ae99-fa77b06d7084",
+      "tier": "smoke",
+      "dependsOn": [
+        "requestRequestLossVerification"
+      ],
+      "dependsOnDomainSeeds": false,
+      "digest": "sha256:a3403d11ac069184ea8edc04c8b129ba7d8f459762abf8f4960c5f907ea102fb",
+      "file": ".evidence/acceptance/index/slices/readRequestLossVerification.json"
+    },
+    {
+      "activatedByStories": [
+        "read.context-coverage-ee32a4f41f9f"
+      ],
+      "sliceKey": "readRequestPayout",
+      "routeId": "route.read.ba822cb8-72ff-517e-a56e-9ec23ca9ab52",
+      "method": "GET",
+      "path": "/payout-requests/{payoutRequestId}",
+      "contextRef": "42ded521-cfd9-5647-ae99-fa77b06d7084",
+      "tier": "smoke",
+      "dependsOn": [
+        "requestRequestPayout"
+      ],
+      "dependsOnDomainSeeds": false,
+      "digest": "sha256:0e50b5e9eb6da5296cac1c4a37d926ceb27781f170cbec6c41c1b04e8dae922e",
+      "file": ".evidence/acceptance/index/slices/readRequestPayout.json"
+    },
+    {
+      "activatedByStories": [
+        "approved-claim-payout",
+        "rejected-and-reconsidered-claim"
+      ],
       "sliceKey": "requestRequestAssessment",
       "routeId": "route.request.74042a2d-123f-56fa-ae9d-69f7a1885297",
       "method": "POST",
@@ -256,10 +750,14 @@
         "confirmConfirmationLossVerification"
       ],
       "dependsOnDomainSeeds": false,
-      "digest": "sha256:cbb9ac43a787ae53df5fe14fddf252b123c46e2942f7b732a2b79f3c79d71124",
+      "digest": "sha256:eb97c81d85fb5dc6b8cb3595db186f7e0514ecb8d9b4fc3e5ddaca928c579017",
       "file": ".evidence/acceptance/index/slices/requestRequestAssessment.json"
     },
     {
+      "activatedByStories": [
+        "approved-claim-payout",
+        "rejected-and-reconsidered-claim"
+      ],
       "sliceKey": "requestRequestClaim",
       "routeId": "route.request.dc3625e2-fa8c-532d-aaa6-2210fe2ec88d",
       "method": "POST",
@@ -271,10 +769,14 @@
         "signContractCoverage"
       ],
       "dependsOnDomainSeeds": false,
-      "digest": "sha256:bb986121ec5918d6e9434e936ae46d722d94a1b6b21c86d485a3c8a216c5bdf1",
+      "digest": "sha256:e6331c58555e9e4dd1320c7bf71e32e5d389eacd18e19fed94e1e9818cde0975",
       "file": ".evidence/acceptance/index/slices/requestRequestClaim.json"
     },
     {
+      "activatedByStories": [
+        "approved-claim-payout",
+        "rejected-and-reconsidered-claim"
+      ],
       "sliceKey": "requestRequestIncidentRegistration",
       "routeId": "route.request.af1ad662-65e0-53c5-a16e-9ca7c0dd328d",
       "method": "POST",
@@ -285,10 +787,14 @@
         "signContractCoverage"
       ],
       "dependsOnDomainSeeds": false,
-      "digest": "sha256:8a82ba2c96b769d7e29b26f85609cfc566373c386873e424622fcb1c64e9cba1",
+      "digest": "sha256:afaf53f9125fe1b848d704718b3b5a425e2dfe29320336f73071b1d6ddaaf378",
       "file": ".evidence/acceptance/index/slices/requestRequestIncidentRegistration.json"
     },
     {
+      "activatedByStories": [
+        "approved-claim-payout",
+        "rejected-and-reconsidered-claim"
+      ],
       "sliceKey": "requestRequestInvoiceVerification",
       "routeId": "route.request.1f652a3e-8944-582b-af8d-29c699ff1ad6",
       "method": "POST",
@@ -296,13 +802,18 @@
       "contextRef": "42ded521-cfd9-5647-ae99-fa77b06d7084",
       "tier": "smoke",
       "dependsOn": [
+        "readContractCoverage",
         "signContractCoverage"
       ],
       "dependsOnDomainSeeds": false,
-      "digest": "sha256:b0d38d106626b375adae91006e23e57b0d7a7d7a44bd5e3e0103291d61b3c0bd",
+      "digest": "sha256:00e9d929770e39d098fa881cfb4bc513087ecfe3bae26ef914c0f12ad8d18d6e",
       "file": ".evidence/acceptance/index/slices/requestRequestInvoiceVerification.json"
     },
     {
+      "activatedByStories": [
+        "approved-claim-payout",
+        "rejected-and-reconsidered-claim"
+      ],
       "sliceKey": "requestRequestLossVerification",
       "routeId": "route.request.a8f31185-3db5-5f36-af6c-9055f2ea8dac",
       "method": "POST",
@@ -313,10 +824,14 @@
         "signContractCoverage"
       ],
       "dependsOnDomainSeeds": false,
-      "digest": "sha256:520c9e5a0acf3d36d47a22a2f152f6c211eb0a2c7c53975a52ad3b95f921ab6a",
+      "digest": "sha256:ac69be516a16259d12699d4105a2c5bd3b38e06909d493bf2c5ad1eb2be73d8c",
       "file": ".evidence/acceptance/index/slices/requestRequestLossVerification.json"
     },
     {
+      "activatedByStories": [
+        "approved-claim-payout",
+        "rejected-and-reconsidered-claim"
+      ],
       "sliceKey": "requestRequestPayout",
       "routeId": "route.request.ba822cb8-72ff-517e-a56e-9ec23ca9ab52",
       "method": "POST",
@@ -325,13 +840,18 @@
       "tier": "smoke",
       "dependsOn": [
         "confirmConfirmationClaimIntake",
-        "confirmConfirmationDecision"
+        "confirmConfirmationDecision",
+        "readConfirmationDecision"
       ],
       "dependsOnDomainSeeds": false,
-      "digest": "sha256:92197e8536f422fbac0ae61797b8015298229b1a43dd28e54bb9d3ceb246be1f",
+      "digest": "sha256:0d209b69739366dd0c135ed74f36e70a057d481a2f67ed06832fc59fb59b78d6",
       "file": ".evidence/acceptance/index/slices/requestRequestPayout.json"
     },
     {
+      "activatedByStories": [
+        "approved-claim-payout",
+        "rejected-and-reconsidered-claim"
+      ],
       "sliceKey": "signContractCoverage",
       "routeId": "route.sign.19c6f0d5-8e68-57e7-a2ea-b9cfb26e3c0d",
       "method": "POST",
@@ -340,7 +860,7 @@
       "tier": "smoke",
       "dependsOn": [],
       "dependsOnDomainSeeds": false,
-      "digest": "sha256:43de825cb9850ec2288b448704ee8c749c7e1cb50c0820831a22f728f2bcea1d",
+      "digest": "sha256:75a57811bbb1565f23aad8138aba6d8256d963760dce7c1b36a46c5d48ecd64a",
       "file": ".evidence/acceptance/index/slices/signContractCoverage.json"
     }
   ],

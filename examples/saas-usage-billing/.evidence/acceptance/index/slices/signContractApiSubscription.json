@@ -1,4 +1,7 @@
 {
+  "activatedByStories": [
+    "within-quota-and-overage-paid"
+  ],
   "sliceKey": "signContractApiSubscription",
   "tier": "smoke",
   "dependsOn": [],
@@ -151,6 +154,13 @@
     ],
     "targetSlices": [
       "confirmConfirmationRestoration",
+      "ledgerRequestBilling",
+      "ledgerRequestUsageGrant",
+      "listContractApiSubscription",
+      "read-from-contract.api-subscriptionRequestArrears",
+      "read-from-contract.api-subscriptionRequestUsagePayment",
+      "readConfirmationRestoration",
+      "readContractApiSubscription",
       "requestRequestArrears",
       "requestRequestBilling",
       "requestRequestUsageGrant",

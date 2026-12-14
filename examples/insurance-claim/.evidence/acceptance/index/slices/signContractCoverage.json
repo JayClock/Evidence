@@ -1,4 +1,8 @@
 {
+  "activatedByStories": [
+    "approved-claim-payout",
+    "rejected-and-reconsidered-claim"
+  ],
   "sliceKey": "signContractCoverage",
   "tier": "smoke",
   "dependsOn": [],
@@ -136,6 +140,14 @@
       "ev:request-payout"
     ],
     "targetSlices": [
+      "ledgerRequestAssessment",
+      "listContractCoverage",
+      "read-from-contract.coverageRequestClaim",
+      "read-from-contract.coverageRequestIncidentRegistration",
+      "read-from-contract.coverageRequestInvoiceVerification",
+      "read-from-contract.coverageRequestLossVerification",
+      "read-from-contract.coverageRequestPayout",
+      "readContractCoverage",
       "requestRequestAssessment",
       "requestRequestClaim",
       "requestRequestIncidentRegistration",

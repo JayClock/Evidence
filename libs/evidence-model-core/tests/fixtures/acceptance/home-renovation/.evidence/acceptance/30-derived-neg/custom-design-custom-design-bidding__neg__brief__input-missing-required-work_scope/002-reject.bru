@@ -1,0 +1,38 @@
+meta {
+  name: custom-design-custom-design-bidding__neg__brief__input-missing-required-work_scope#reject
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{host}}/houses/{{capture_31_1_1}}/design-briefs
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  Authorization: Bearer {{auth_primary_e6adc9b3d648e4d7}}
+  x-evidence-asof: {{asOf}}
+}
+
+body:json {
+  {}
+}
+
+assert {
+  res.status: eq 422
+  res.body?.code: eq "input.invalid"
+  res.body?.errors?.[0]?.code: eq "input.invalid"
+  res.body?.errors?.[0]?.pointer: eq "/work_scope"
+  res.body?.status: eq 422
+}
+
+tests {
+  evidenceChecks.response(422);
+}
+
+settings {
+  followRedirects: false
+  timeout: 5000
+}

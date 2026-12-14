@@ -1,8 +1,12 @@
 {
+  "activatedByStories": [
+    "oversell-upgrade-compensation"
+  ],
   "sliceKey": "confirmConfirmationUpgrade",
   "tier": "happy",
   "dependsOn": [
-    "branch-relation.request.upgrade-request.check-inRequestUpgrade"
+    "branch-relation.request.upgrade-request.check-inRequestUpgrade",
+    "readRequestUpgrade"
   ],
   "dependsOnDomainSeeds": false,
   "introducedIn": {
@@ -103,7 +107,11 @@
       "ev:contract",
       "ev:request"
     ],
-    "targetSlices": []
+    "targetSlices": [
+      "readConfirmationUpgrade",
+      "readContractVenueBooking",
+      "readRequestUpgrade"
+    ]
   },
   "bruno": {
     "cwd": ".evidence/acceptance",

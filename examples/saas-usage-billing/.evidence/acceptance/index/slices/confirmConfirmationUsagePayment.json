@@ -1,7 +1,11 @@
 {
+  "activatedByStories": [
+    "within-quota-and-overage-paid"
+  ],
   "sliceKey": "confirmConfirmationUsagePayment",
   "tier": "smoke",
   "dependsOn": [
+    "readRequestUsagePayment",
     "requestRequestUsagePayment"
   ],
   "dependsOnDomainSeeds": false,
@@ -107,7 +111,11 @@
       "ev:contract",
       "ev:request"
     ],
-    "targetSlices": []
+    "targetSlices": [
+      "readConfirmationUsagePayment",
+      "readContractApiSubscription",
+      "readRequestUsagePayment"
+    ]
   },
   "bruno": {
     "cwd": ".evidence/acceptance",

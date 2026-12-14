@@ -1,0 +1,31 @@
+meta {
+  name: read.context-coverage-ee32a4f41f9f__http__get-15__route.read-from-74042a2d-123f-56fa-ae9d-69f7a1885297.a43e33a6-f5d8-5bb6-a663-ed9501fb5f02__cache-conditional-get#check
+  type: http
+  seq: 38
+}
+
+get {
+  url: {{host}}/assessments/{{capture_78_15_1}}/confirmation
+  body: none
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  If-None-Match: {{conditional_etag}}
+  Authorization: Bearer {{auth_primary_812810adc0db85be}}
+  x-evidence-asof: {{asOf_11}}
+}
+
+assert {
+  res.status: eq 304
+}
+
+tests {
+  evidenceChecks.response(304, {"empty":true});
+}
+
+settings {
+  followRedirects: false
+  timeout: 5000
+}

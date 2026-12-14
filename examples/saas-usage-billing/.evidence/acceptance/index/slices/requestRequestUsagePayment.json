@@ -1,4 +1,7 @@
 {
+  "activatedByStories": [
+    "within-quota-and-overage-paid"
+  ],
   "sliceKey": "requestRequestUsagePayment",
   "tier": "smoke",
   "dependsOn": [
@@ -114,7 +117,13 @@
     ],
     "targetSlices": [
       "branch-relation.request.suspension-request.usage-paymentRequestSuspension",
-      "confirmConfirmationUsagePayment"
+      "confirmConfirmationUsagePayment",
+      "read-from-request.usage-payment-relation.request.suspension-request.usage-paymentRequestSuspension",
+      "read-from-request.usage-paymentConfirmationUsagePayment",
+      "readConfirmationUsagePayment",
+      "readContractApiSubscription",
+      "readRequestSuspension",
+      "readRequestUsagePayment"
     ]
   },
   "bruno": {

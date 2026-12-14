@@ -1,0 +1,42 @@
+meta {
+  name: custom-design-custom-design-bidding__http__first-design__route.propose.60761307-7ffd-5309-b368-86b574eaf818__auth-unauthenticated#check
+  type: http
+  seq: 4
+}
+
+post {
+  url: {{host}}
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  x-evidence-asof: {{asOf_2}}
+}
+
+body:json {
+  {
+    "revision": 1,
+    "work_scope": "厨房翻新"
+  }
+}
+
+assert {
+  res.status: eq 401
+  res.body?.code: eq "auth.unauthenticated"
+  res.body?.status: eq 401
+}
+
+script:pre-request {
+  globalThis.followEvidenceLink("address_39_3", "address_39_3_1", "ev:propose-design", null, {"briefId":"capture_39_2_1"});
+}
+
+tests {
+  evidenceChecks.response(401, {"forbidden":["ev:sign-renovation"]});
+}
+
+settings {
+  followRedirects: false
+  timeout: 5000
+}

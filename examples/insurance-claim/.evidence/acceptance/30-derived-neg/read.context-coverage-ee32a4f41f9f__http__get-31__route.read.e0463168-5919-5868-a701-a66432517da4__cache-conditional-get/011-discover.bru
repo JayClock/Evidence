@@ -1,0 +1,39 @@
+meta {
+  name: approved-claim-payout#invoice-request#discover
+  type: http
+  seq: 11
+}
+
+get {
+  url: {{host}}
+  body: none
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  Authorization: Bearer {{auth_primary_d7aaf88ac5cc2aa5}}
+  x-evidence-asof: {{asOf_7}}
+}
+
+vars:post-response {
+  address_86_11: req.getUrl()
+  address_86_11_1: res.body?._links?.["ev:request-invoice-verification"]
+}
+
+assert {
+  res.status: eq 200
+}
+
+script:pre-request {
+  globalThis.followEvidenceLink("address_86_1", "address_86_1_4", null);
+}
+
+tests {
+  evidenceChecks.response(200, {"cache":{"control":["private","no-cache"],"vary":["accept","authorization"],"etag":false},"required":["self","curies","collection","ev:child-assessments","ev:child-claim","ev:child-incident-registration","ev:child-loss-verification","ev:request-invoice-verification"],"forbidden":["ev:request-assessment","ev:request-claim","ev:request-incident-registration","ev:request-loss-verification","ev:request-payout"],"curieHref":"https://evidence.local/rels/{rel}"});
+}
+
+settings {
+  followRedirects: false
+  timeout: 5000
+}

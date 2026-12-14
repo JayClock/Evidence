@@ -23,9 +23,9 @@ body:json {
 }
 
 vars:post-response {
-  address_24_5: req.getUrl()
-  address_24_5_1: res.body?._links?.["ev:request-sprint-review"]
-  identity_24_5: res.body?.id
+  address_25_5: req.getUrl()
+  address_25_5_1: res.body?._links?.["ev:request-sprint-review"]
+  identity_25_5: res.body?.id
 }
 
 assert {
@@ -35,12 +35,12 @@ assert {
 }
 
 script:pre-request {
-  globalThis.followEvidenceLink("address_24_4", "address_24_4_1", "ev:confirm-user-story", null, {"contractId":"capture_24_1_1"});
+  globalThis.followEvidenceLink("address_25_4", "address_25_4_1", "ev:confirm-user-story", null, {"contractId":"capture_25_1_1"});
 }
 
 tests {
   evidenceChecks.response(201, {"location":true,"singleton":false,"required":["self","curies","ev:contract","ev:request","ev:upstream","ev:request-sprint-review"],"curieHref":"https://evidence.local/rels/{rel}"});
-  evidenceChecks.value("$[\"backlog_id\"]", () => res.body?.backlog_id, () => bru.getVar("identity_24_4"), true);
+  evidenceChecks.value("$[\"backlog_id\"]", () => res.body?.backlog_id, () => bru.getVar("identity_25_4"), true);
 }
 
 settings {

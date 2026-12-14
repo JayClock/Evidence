@@ -1,0 +1,32 @@
+meta {
+  name: read.context-waybill-fulfillment-e798b29cf8b1__http__get-13__route.read-from-ebfd2d23-a7e1-5b3b-a521-24583c363d83.95cd5e52-866e-57cf-8a99-44af5f80a176__cache-conditional-get#check
+  type: http
+  seq: 33
+}
+
+get {
+  url: {{host}}/waybills/{{capture_98_5_1}}/loading/confirmation
+  body: none
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  If-None-Match: {{conditional_etag}}
+  x-evidence-role: 27b2d78f-4da4-5893-b0d8-49f6d5aa7794
+  x-evidence-actor: primary
+  x-evidence-asof: {{asOf_11}}
+}
+
+assert {
+  res.status: eq 304
+}
+
+tests {
+  evidenceChecks.response(304, {"empty":true});
+}
+
+settings {
+  followRedirects: false
+  timeout: 5000
+}

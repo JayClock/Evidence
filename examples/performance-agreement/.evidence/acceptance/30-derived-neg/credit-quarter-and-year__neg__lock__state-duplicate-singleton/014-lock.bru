@@ -21,7 +21,7 @@ body:json {
 }
 
 vars:post-response {
-  identity_48_14: res.body?.id
+  identity_49_14: res.body?.id
 }
 
 assert {
@@ -30,12 +30,12 @@ assert {
 }
 
 script:pre-request {
-  globalThis.followEvidenceLink("address_48_13", "address_48_13_1", "ev:confirm-quarter-lock", null, {"quarterlyTargetRequestId":"capture_48_3_1"});
+  globalThis.followEvidenceLink("address_49_13", "address_49_13_1", "ev:confirm-quarter-lock", null, {"quarterlyTargetRequestId":"capture_49_3_1"});
 }
 
 tests {
   evidenceChecks.response(201, {"location":true,"singleton":false,"required":["self","curies","ev:contract","ev:request","ev:upstream"],"curieHref":"https://evidence.local/rels/{rel}"});
-  evidenceChecks.value("$[\"review_id\"]", () => res.body?.review_id, () => bru.getVar("identity_48_12"), true);
+  evidenceChecks.value("$[\"review_id\"]", () => res.body?.review_id, () => bru.getVar("identity_49_12"), true);
 }
 
 settings {

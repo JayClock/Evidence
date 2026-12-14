@@ -1,0 +1,148 @@
+{
+  "activatedByStories": [
+    "read.context-coverage-ee32a4f41f9f"
+  ],
+  "sliceKey": "read-from-request.invoice-verificationConfirmationInvoiceVerification",
+  "tier": "happy",
+  "dependsOn": [
+    "confirmConfirmationInvoiceVerification",
+    "signContractCoverage"
+  ],
+  "dependsOnDomainSeeds": false,
+  "introducedIn": {
+    "flowId": "read.context-coverage-ee32a4f41f9f",
+    "flowFolder": "10-happy-path/flow-002",
+    "stepSeq": 43,
+    "stepRef": "read.context-coverage-ee32a4f41f9f#get-21",
+    "bruFile": "10-happy-path/flow-002/043-get-21.bru",
+    "expectedStatus": 200,
+    "asyncPoll": null
+  },
+  "refs": {
+    "post": null,
+    "get": {
+      "routeId": "route.read-from-1f652a3e-8944-582b-af8d-29c699ff1ad6.533b66c0-7261-5e4c-a496-81f0e3a6fd0e",
+      "operation": ".evidence/delivery/release/paths/coverages--contractId--invoice-verification--confirmation.json#/get",
+      "schemas": [
+        ".evidence/delivery/release/components/schemas/HALLink.json",
+        ".evidence/delivery/release/components/schemas/HALLinks.json",
+        ".evidence/delivery/release/components/schemas/ProblemDetails.json",
+        ".evidence/delivery/release/components/schemas/confirmation_invoice-verification.json"
+      ]
+    },
+    "rules": [],
+    "topology": {
+      "file": ".evidence/delivery/release/topology.json",
+      "asyncSeamIds": [],
+      "variationPointIds": []
+    }
+  },
+  "runtime": {
+    "entityRef": "533b66c0-7261-5e4c-a496-81f0e3a6fd0e",
+    "contextRef": "42ded521-cfd9-5647-ae99-fa77b06d7084",
+    "purpose": "read",
+    "allowedRoles": [
+      "71601a4b-caad-51f5-adf5-8a307f178c27",
+      "717fc96c-694d-5cd7-ae7a-323dfbc9049a"
+    ],
+    "forbiddenFields": [
+      {
+        "name": "id",
+        "reason": "service-id"
+      },
+      {
+        "name": "confirmed_at",
+        "reason": "service-time"
+      }
+    ],
+    "breachBranch": null,
+    "concurrency": {
+      "shape": "singleton"
+    },
+    "lineageRefs": [],
+    "causalPredecessors": [],
+    "capabilities": [],
+    "readAllowedRoles": [
+      "71601a4b-caad-51f5-adf5-8a307f178c27",
+      "717fc96c-694d-5cd7-ae7a-323dfbc9049a"
+    ]
+  },
+  "navigation": {
+    "outgoingLinks": [
+      "self",
+      "ev:contract",
+      "ev:request",
+      "ev:request-assessment"
+    ],
+    "targetSlices": [
+      "readConfirmationInvoiceVerification",
+      "readContractCoverage",
+      "readRequestInvoiceVerification",
+      "requestRequestAssessment"
+    ]
+  },
+  "bruno": {
+    "cwd": ".evidence/acceptance",
+    "flowFolder": "10-happy-path/flow-002",
+    "prefixFiles": [
+      "10-happy-path/flow-002/001-policy.bru",
+      "10-happy-path/flow-002/002-report-request.bru",
+      "10-happy-path/flow-002/003-discover.bru",
+      "10-happy-path/flow-002/004-report.bru",
+      "10-happy-path/flow-002/005-claim.bru",
+      "10-happy-path/flow-002/006-discover.bru",
+      "10-happy-path/flow-002/007-accepted.bru",
+      "10-happy-path/flow-002/008-estimate-request.bru",
+      "10-happy-path/flow-002/009-discover.bru",
+      "10-happy-path/flow-002/010-estimate.bru",
+      "10-happy-path/flow-002/011-discover.bru",
+      "10-happy-path/flow-002/012-invoice-request.bru",
+      "10-happy-path/flow-002/013-discover.bru",
+      "10-happy-path/flow-002/014-invoice.bru",
+      "10-happy-path/flow-002/015-review.bru",
+      "10-happy-path/flow-002/016-discover.bru",
+      "10-happy-path/flow-002/017-approved.bru",
+      "10-happy-path/flow-002/018-discover.bru",
+      "10-happy-path/flow-002/019-payout.bru",
+      "10-happy-path/flow-002/020-discover.bru",
+      "10-happy-path/flow-002/021-paid.bru",
+      "10-happy-path/flow-002/022-payout.bru",
+      "10-happy-path/flow-002/023-get-1.bru",
+      "10-happy-path/flow-002/024-get-2.bru",
+      "10-happy-path/flow-002/025-get-3.bru",
+      "10-happy-path/flow-002/026-get-4.bru",
+      "10-happy-path/flow-002/027-get-5.bru",
+      "10-happy-path/flow-002/028-get-6.bru",
+      "10-happy-path/flow-002/029-get-7.bru",
+      "10-happy-path/flow-002/030-get-8.bru",
+      "10-happy-path/flow-002/031-get-9.bru",
+      "10-happy-path/flow-002/032-get-10.bru",
+      "10-happy-path/flow-002/033-get-11.bru",
+      "10-happy-path/flow-002/034-get-12.bru",
+      "10-happy-path/flow-002/035-get-13.bru",
+      "10-happy-path/flow-002/036-get-14.bru",
+      "10-happy-path/flow-002/037-get-15.bru",
+      "10-happy-path/flow-002/038-get-16.bru",
+      "10-happy-path/flow-002/039-get-17.bru",
+      "10-happy-path/flow-002/040-get-18.bru",
+      "10-happy-path/flow-002/041-get-19.bru",
+      "10-happy-path/flow-002/042-get-20.bru",
+      "10-happy-path/flow-002/043-get-21.bru"
+    ],
+    "prefixCommand": "(cd .evidence/acceptance && npx @usebruno/cli run 10-happy-path/flow-002/001-policy.bru 10-happy-path/flow-002/002-report-request.bru 10-happy-path/flow-002/003-discover.bru 10-happy-path/flow-002/004-report.bru 10-happy-path/flow-002/005-claim.bru 10-happy-path/flow-002/006-discover.bru 10-happy-path/flow-002/007-accepted.bru 10-happy-path/flow-002/008-estimate-request.bru 10-happy-path/flow-002/009-discover.bru 10-happy-path/flow-002/010-estimate.bru 10-happy-path/flow-002/011-discover.bru 10-happy-path/flow-002/012-invoice-request.bru 10-happy-path/flow-002/013-discover.bru 10-happy-path/flow-002/014-invoice.bru 10-happy-path/flow-002/015-review.bru 10-happy-path/flow-002/016-discover.bru 10-happy-path/flow-002/017-approved.bru 10-happy-path/flow-002/018-discover.bru 10-happy-path/flow-002/019-payout.bru 10-happy-path/flow-002/020-discover.bru 10-happy-path/flow-002/021-paid.bru 10-happy-path/flow-002/022-payout.bru 10-happy-path/flow-002/023-get-1.bru 10-happy-path/flow-002/024-get-2.bru 10-happy-path/flow-002/025-get-3.bru 10-happy-path/flow-002/026-get-4.bru 10-happy-path/flow-002/027-get-5.bru 10-happy-path/flow-002/028-get-6.bru 10-happy-path/flow-002/029-get-7.bru 10-happy-path/flow-002/030-get-8.bru 10-happy-path/flow-002/031-get-9.bru 10-happy-path/flow-002/032-get-10.bru 10-happy-path/flow-002/033-get-11.bru 10-happy-path/flow-002/034-get-12.bru 10-happy-path/flow-002/035-get-13.bru 10-happy-path/flow-002/036-get-14.bru 10-happy-path/flow-002/037-get-15.bru 10-happy-path/flow-002/038-get-16.bru 10-happy-path/flow-002/039-get-17.bru 10-happy-path/flow-002/040-get-18.bru 10-happy-path/flow-002/041-get-19.bru 10-happy-path/flow-002/042-get-20.bru 10-happy-path/flow-002/043-get-21.bru --env test --bail)",
+    "inPlaceDerived": [
+      {
+        "id": "read.context-coverage-ee32a4f41f9f__http__get-21__route.read-from-1f652a3e-8944-582b-af8d-29c699ff1ad6.533b66c0-7261-5e4c-a496-81f0e3a6fd0e__cache-conditional-get",
+        "folder": "30-derived-neg/read.context-coverage-ee32a4f41f9f__http__get-21__route.read-from-1f652a3e-8944-582b-af8d-29c699ff1ad6.533b66c0-7261-5e4c-a496-81f0e3a6fd0e__cache-conditional-get",
+        "origin": "derived",
+        "rule": "cache.conditional_get",
+        "key": "route.read-from-1f652a3e-8944-582b-af8d-29c699ff1ad6.533b66c0-7261-5e4c-a496-81f0e3a6fd0e",
+        "sourceFlowId": "read.context-coverage-ee32a4f41f9f",
+        "sourceStepRef": "read.context-coverage-ee32a4f41f9f#get-21",
+        "stepCount": 44,
+        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/read.context-coverage-ee32a4f41f9f__http__get-21__route.read-from-1f652a3e-8944-582b-af8d-29c699ff1ad6.533b66c0-7261-5e4c-a496-81f0e3a6fd0e__cache-conditional-get --env test --bail)"
+      }
+    ],
+    "otherDerived": []
+  }
+}

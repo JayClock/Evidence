@@ -1,7 +1,11 @@
 {
+  "activatedByStories": [
+    "complete-sprint-stories"
+  ],
   "sliceKey": "confirmConfirmationSprintReview",
   "tier": "smoke",
   "dependsOn": [
+    "readRequestSprintReview",
     "requestRequestSprintReview"
   ],
   "dependsOnDomainSeeds": false,
@@ -94,7 +98,11 @@
       "ev:contract",
       "ev:request"
     ],
-    "targetSlices": []
+    "targetSlices": [
+      "readConfirmationSprintReview",
+      "readContractSprintPlan",
+      "readRequestSprintReview"
+    ]
   },
   "bruno": {
     "cwd": ".evidence/acceptance",

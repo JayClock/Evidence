@@ -1,9 +1,14 @@
 {
+  "activatedByStories": [
+    "approved-claim-payout",
+    "rejected-and-reconsidered-claim"
+  ],
   "sliceKey": "requestRequestPayout",
   "tier": "smoke",
   "dependsOn": [
     "confirmConfirmationClaimIntake",
-    "confirmConfirmationDecision"
+    "confirmConfirmationDecision",
+    "readConfirmationDecision"
   ],
   "dependsOnDomainSeeds": false,
   "introducedIn": {
@@ -113,7 +118,11 @@
       "ev:result"
     ],
     "targetSlices": [
-      "confirmConfirmationPayout"
+      "confirmConfirmationPayout",
+      "read-from-request.payoutConfirmationPayout",
+      "readConfirmationPayout",
+      "readContractCoverage",
+      "readRequestPayout"
     ]
   },
   "bruno": {

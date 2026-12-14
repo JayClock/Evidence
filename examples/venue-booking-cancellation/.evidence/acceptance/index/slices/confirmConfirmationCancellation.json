@@ -1,7 +1,14 @@
 {
+  "activatedByStories": [
+    "free-cancel-before-72h",
+    "half-charge-at-24h",
+    "late-cancel-within-24h",
+    "no-show"
+  ],
   "sliceKey": "confirmConfirmationCancellation",
   "tier": "smoke",
   "dependsOn": [
+    "readRequestCancellation",
     "requestRequestCancellation"
   ],
   "dependsOnDomainSeeds": false,
@@ -111,7 +118,11 @@
       "ev:contract",
       "ev:request"
     ],
-    "targetSlices": []
+    "targetSlices": [
+      "readConfirmationCancellation",
+      "readContractVenueBooking",
+      "readRequestCancellation"
+    ]
   },
   "bruno": {
     "cwd": ".evidence/acceptance",

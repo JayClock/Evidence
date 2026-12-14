@@ -1,0 +1,125 @@
+{
+  "activatedByStories": [
+    "read.context-venue-booking-03a4890bf08c"
+  ],
+  "sliceKey": "read-from-request.check-in-relation.request.upgrade-request.check-inRequestUpgrade",
+  "tier": "happy",
+  "dependsOn": [
+    "branch-relation.request.upgrade-request.check-inRequestUpgrade",
+    "signContractVenueBooking"
+  ],
+  "dependsOnDomainSeeds": false,
+  "introducedIn": {
+    "flowId": "read.context-venue-booking-03a4890bf08c",
+    "flowFolder": "10-happy-path/flow-008",
+    "stepSeq": 13,
+    "stepRef": "read.context-venue-booking-03a4890bf08c#get-1",
+    "bruFile": "10-happy-path/flow-008/013-get-1.bru",
+    "expectedStatus": 200,
+    "asyncPoll": null
+  },
+  "refs": {
+    "post": null,
+    "get": {
+      "routeId": "route.read-from-09524520-f28d-5838-a312-ff4045219d8b-relation.request.upgrade-request.check-in.3bef52ba-7b96-5810-a845-02bb50a1fb70",
+      "operation": ".evidence/delivery/release/paths/venue-bookings--contractId--check-in--compensations--upgrade.json#/get",
+      "schemas": [
+        ".evidence/delivery/release/components/schemas/HALLink.json",
+        ".evidence/delivery/release/components/schemas/HALLinks.json",
+        ".evidence/delivery/release/components/schemas/ProblemDetails.json",
+        ".evidence/delivery/release/components/schemas/request_upgrade.json"
+      ]
+    },
+    "rules": [
+      {
+        "id": "rule.upgrade-deadline",
+        "file": ".evidence/model/rules/rule--upgrade-deadline.json"
+      }
+    ],
+    "topology": {
+      "file": ".evidence/delivery/release/topology.json",
+      "asyncSeamIds": [
+        "seam.fulfillment.3bef52ba-7b96-5810-a845-02bb50a1fb70"
+      ],
+      "variationPointIds": []
+    }
+  },
+  "runtime": {
+    "entityRef": "3bef52ba-7b96-5810-a845-02bb50a1fb70",
+    "contextRef": "64124c83-d61a-5260-a54f-b5196d34bb8d",
+    "purpose": "read",
+    "allowedRoles": [
+      "03c3b18c-5024-5299-a35a-e9b0d740ee33",
+      "a8359a02-949a-5476-a85d-ee02bf3d5750"
+    ],
+    "forbiddenFields": [
+      {
+        "name": "id",
+        "reason": "service-id"
+      },
+      {
+        "name": "started_at",
+        "reason": "service-time"
+      },
+      {
+        "name": "expired_at",
+        "reason": "derived"
+      }
+    ],
+    "breachBranch": {
+      "relationshipRef": "relation.request.upgrade-request.check-in",
+      "breachedRequestRef": "09524520-f28d-5838-a312-ff4045219d8b",
+      "kind": "breach_compensation"
+    },
+    "concurrency": {
+      "shape": "singleton"
+    },
+    "lineageRefs": [],
+    "causalPredecessors": [],
+    "capabilities": [],
+    "readAllowedRoles": [
+      "03c3b18c-5024-5299-a35a-e9b0d740ee33",
+      "a8359a02-949a-5476-a85d-ee02bf3d5750"
+    ]
+  },
+  "navigation": {
+    "outgoingLinks": [
+      "self",
+      "ev:breached-request",
+      "ev:confirmations",
+      "ev:contract",
+      "ev:result",
+      "ev:confirm-upgrade"
+    ],
+    "targetSlices": [
+      "confirmConfirmationUpgrade",
+      "read-from-request.upgradeConfirmationUpgrade",
+      "readConfirmationUpgrade",
+      "readContractVenueBooking",
+      "readRequestCheckIn",
+      "readRequestUpgrade"
+    ]
+  },
+  "bruno": {
+    "cwd": ".evidence/acceptance",
+    "flowFolder": "10-happy-path/flow-008",
+    "prefixFiles": [
+      "10-happy-path/flow-008/001-book.bru",
+      "10-happy-path/flow-008/002-discover.bru",
+      "10-happy-path/flow-008/003-deposit.bru",
+      "10-happy-path/flow-008/004-discover.bru",
+      "10-happy-path/flow-008/005-paid.bru",
+      "10-happy-path/flow-008/006-deposit.bru",
+      "10-happy-path/flow-008/007-visit.bru",
+      "10-happy-path/flow-008/008-discover.bru",
+      "10-happy-path/flow-008/009-upgrade.bru",
+      "10-happy-path/flow-008/010-remedies.bru",
+      "10-happy-path/flow-008/011-discover.bru",
+      "10-happy-path/flow-008/012-compensated.bru",
+      "10-happy-path/flow-008/013-get-1.bru"
+    ],
+    "prefixCommand": "(cd .evidence/acceptance && npx @usebruno/cli run 10-happy-path/flow-008/001-book.bru 10-happy-path/flow-008/002-discover.bru 10-happy-path/flow-008/003-deposit.bru 10-happy-path/flow-008/004-discover.bru 10-happy-path/flow-008/005-paid.bru 10-happy-path/flow-008/006-deposit.bru 10-happy-path/flow-008/007-visit.bru 10-happy-path/flow-008/008-discover.bru 10-happy-path/flow-008/009-upgrade.bru 10-happy-path/flow-008/010-remedies.bru 10-happy-path/flow-008/011-discover.bru 10-happy-path/flow-008/012-compensated.bru 10-happy-path/flow-008/013-get-1.bru --env test --bail)",
+    "inPlaceDerived": [],
+    "otherDerived": []
+  }
+}

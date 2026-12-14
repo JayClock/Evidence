@@ -1,7 +1,15 @@
 {
+  "activatedByStories": [
+    "free-cancel-before-72h",
+    "half-charge-at-24h",
+    "late-cancel-within-24h",
+    "no-show",
+    "standard-check-in"
+  ],
   "sliceKey": "requestRequestDeposit",
   "tier": "smoke",
   "dependsOn": [
+    "readContractVenueBooking",
     "signContractVenueBooking"
   ],
   "dependsOnDomainSeeds": false,
@@ -104,7 +112,11 @@
       "ev:result"
     ],
     "targetSlices": [
-      "confirmConfirmationDeposit"
+      "confirmConfirmationDeposit",
+      "read-from-request.depositConfirmationDeposit",
+      "readConfirmationDeposit",
+      "readContractVenueBooking",
+      "readRequestDeposit"
     ]
   },
   "bruno": {

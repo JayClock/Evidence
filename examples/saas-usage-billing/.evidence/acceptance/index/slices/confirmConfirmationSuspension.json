@@ -1,8 +1,12 @@
 {
+  "activatedByStories": [
+    "delinquent-suspend-and-restore"
+  ],
   "sliceKey": "confirmConfirmationSuspension",
   "tier": "happy",
   "dependsOn": [
-    "branch-relation.request.suspension-request.usage-paymentRequestSuspension"
+    "branch-relation.request.suspension-request.usage-paymentRequestSuspension",
+    "readRequestSuspension"
   ],
   "dependsOnDomainSeeds": false,
   "introducedIn": {
@@ -94,7 +98,11 @@
       "ev:contract",
       "ev:request"
     ],
-    "targetSlices": []
+    "targetSlices": [
+      "readConfirmationSuspension",
+      "readContractApiSubscription",
+      "readRequestSuspension"
+    ]
   },
   "bruno": {
     "cwd": ".evidence/acceptance",

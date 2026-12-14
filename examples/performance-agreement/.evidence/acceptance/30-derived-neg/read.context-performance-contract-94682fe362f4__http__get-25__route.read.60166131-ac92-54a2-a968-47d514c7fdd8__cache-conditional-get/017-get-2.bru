@@ -1,0 +1,30 @@
+meta {
+  name: read.context-performance-contract-94682fe362f4#get-2
+  type: http
+  seq: 17
+}
+
+get {
+  url: {{host}}/performance-agreements/{{capture_58_1_1}}/quarter-reviews
+  body: none
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  Authorization: Bearer {{auth_primary_695973c4571ebbc1}}
+  x-evidence-asof: {{asOf_7}}
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  evidenceChecks.response(200, {"cache":{"control":["private","no-cache"],"vary":["accept","authorization"],"etag":false},"required":["self"]});
+}
+
+settings {
+  followRedirects: false
+  timeout: 5000
+}

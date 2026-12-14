@@ -1,0 +1,31 @@
+meta {
+  name: read.context-freight-settlement-31cda1d92021#get-4
+  type: http
+  seq: 31
+}
+
+get {
+  url: {{host}}/freight-settlements/{{capture_107_20_1}}/freight-payment
+  body: none
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  x-evidence-role: ef095a9a-2db3-590f-b86d-a379cc9b5b4a
+  x-evidence-actor: primary
+  x-evidence-asof: {{asOf_19}}
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  evidenceChecks.response(200, {"cache":{"control":["private","no-cache"],"vary":["accept"],"etag":false},"required":["self"]});
+}
+
+settings {
+  followRedirects: false
+  timeout: 5000
+}

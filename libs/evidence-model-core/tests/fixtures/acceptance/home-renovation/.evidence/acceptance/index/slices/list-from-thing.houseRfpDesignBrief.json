@@ -1,0 +1,105 @@
+{
+  "activatedByStories": [
+    "read.context-custom-design-bidding-3edd51d74eee"
+  ],
+  "sliceKey": "list-from-thing.houseRfpDesignBrief",
+  "tier": "happy",
+  "dependsOn": [
+    "openRfpDesignBrief"
+  ],
+  "dependsOnDomainSeeds": true,
+  "introducedIn": {
+    "flowId": "read.context-custom-design-bidding-3edd51d74eee",
+    "flowFolder": "10-happy-path/flow-005",
+    "stepSeq": 7,
+    "stepRef": "read.context-custom-design-bidding-3edd51d74eee#get-1",
+    "bruFile": "10-happy-path/flow-005/007-get-1.bru",
+    "expectedStatus": 200,
+    "asyncPoll": null
+  },
+  "refs": {
+    "post": null,
+    "get": {
+      "routeId": "route.list-from-e0458137-66bc-5901-adc7-e5ac3b0d7013.cac2a808-316a-5b13-a943-8b414b06b0f9",
+      "operation": ".evidence/delivery/release/paths/houses--houseId--design-briefs.json#/get",
+      "schemas": [
+        ".evidence/delivery/release/components/schemas/HALLink.json",
+        ".evidence/delivery/release/components/schemas/HALLinks.json",
+        ".evidence/delivery/release/components/schemas/ProblemDetails.json",
+        ".evidence/delivery/release/components/schemas/rfp_design-briefCollection.json",
+        ".evidence/delivery/release/components/schemas/rfp_design-briefSummary.json"
+      ]
+    },
+    "rules": [
+      {
+        "id": "rule.rfp.design-brief-deadline",
+        "file": ".evidence/model/rules/rule--rfp-design-brief-deadline.json"
+      }
+    ],
+    "topology": {
+      "file": ".evidence/delivery/release/topology.json",
+      "asyncSeamIds": [
+        "seam.pre_contract.cac2a808-316a-5b13-a943-8b414b06b0f9"
+      ],
+      "variationPointIds": [
+        "vp.channel.2a3e46fc-218f-5121-a7ee-1b61ccf06970.fc2f0a19-d344-5226-a893-fb0f0bf1bb36"
+      ]
+    }
+  },
+  "runtime": {
+    "entityRef": "cac2a808-316a-5b13-a943-8b414b06b0f9",
+    "contextRef": "2a3e46fc-218f-5121-a7ee-1b61ccf06970",
+    "purpose": "read",
+    "allowedRoles": [
+      "06a3e503-e8c7-55de-b8aa-fdeeda9eca56",
+      "add85db1-ef8e-5043-95e0-8f73932cdf00"
+    ],
+    "forbiddenFields": [
+      {
+        "name": "id",
+        "reason": "service-id"
+      },
+      {
+        "name": "started_at",
+        "reason": "service-time"
+      },
+      {
+        "name": "expired_at",
+        "reason": "derived"
+      }
+    ],
+    "breachBranch": null,
+    "concurrency": {
+      "shape": "collection"
+    },
+    "lineageRefs": [],
+    "causalPredecessors": [],
+    "capabilities": [],
+    "readAllowedRoles": [
+      "06a3e503-e8c7-55de-b8aa-fdeeda9eca56",
+      "add85db1-ef8e-5043-95e0-8f73932cdf00"
+    ]
+  },
+  "navigation": {
+    "outgoingLinks": [
+      "self"
+    ],
+    "targetSlices": []
+  },
+  "bruno": {
+    "cwd": ".evidence/acceptance",
+    "flowFolder": "10-happy-path/flow-005",
+    "prefixFiles": [
+      "10-happy-path/flow-005/001-register-house.bru",
+      "10-happy-path/flow-005/002-brief.bru",
+      "10-happy-path/flow-005/003-discover.bru",
+      "10-happy-path/flow-005/004-first-design.bru",
+      "10-happy-path/flow-005/005-discover.bru",
+      "10-happy-path/flow-005/006-revised-design.bru",
+      "10-happy-path/flow-005/007-get-1.bru"
+    ],
+    "prefixCommand": "(cd .evidence/acceptance && npx @usebruno/cli run 10-happy-path/flow-005/001-register-house.bru 10-happy-path/flow-005/002-brief.bru 10-happy-path/flow-005/003-discover.bru 10-happy-path/flow-005/004-first-design.bru 10-happy-path/flow-005/005-discover.bru 10-happy-path/flow-005/006-revised-design.bru 10-happy-path/flow-005/007-get-1.bru --env test --bail)",
+    "inPlaceDerived": [],
+    "otherDerived": []
+  }
+}

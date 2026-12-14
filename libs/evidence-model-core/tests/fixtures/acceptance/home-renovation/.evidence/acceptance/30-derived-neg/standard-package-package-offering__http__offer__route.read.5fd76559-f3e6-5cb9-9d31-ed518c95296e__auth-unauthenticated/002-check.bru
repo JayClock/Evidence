@@ -1,0 +1,35 @@
+meta {
+  name: standard-package-package-offering__http__offer__route.read.5fd76559-f3e6-5cb9-9d31-ed518c95296e__auth-unauthenticated#check
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{host}}
+  body: none
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  x-evidence-asof: {{asOf}}
+}
+
+assert {
+  res.status: eq 401
+  res.body?.code: eq "auth.unauthenticated"
+  res.body?.status: eq 401
+}
+
+script:pre-request {
+  globalThis.followEvidenceLink("address_30_1", "address_30_1_1", null);
+}
+
+tests {
+  evidenceChecks.response(401, {"forbidden":["ev:sign-renovation"]});
+}
+
+settings {
+  followRedirects: false
+  timeout: 5000
+}

@@ -1,0 +1,30 @@
+meta {
+  name: read.context-renovation-service-e6cbe459c5ff#get-12
+  type: http
+  seq: 21
+}
+
+get {
+  url: {{host}}/handover-confirmations/{{capture_72_8_1}}
+  body: none
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  Authorization: Bearer {{auth_primary_75a631b336fb1d88}}
+  x-evidence-asof: {{asOf_8}}
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  evidenceChecks.response(200, {"cache":{"control":["private","no-cache"],"vary":["accept","authorization"],"etag":true},"required":["self"]});
+}
+
+settings {
+  followRedirects: false
+  timeout: 5000
+}

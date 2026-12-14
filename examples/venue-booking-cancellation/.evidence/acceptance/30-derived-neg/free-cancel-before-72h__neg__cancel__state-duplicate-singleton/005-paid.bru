@@ -21,9 +21,9 @@ body:json {
 }
 
 vars:post-response {
-  address_33_5: req.getUrl()
-  address_33_5_1: res.body?._links?.["ev:request-cancellation"]
-  identity_33_5: res.body?.id
+  address_36_5: req.getUrl()
+  address_36_5_1: res.body?._links?.["ev:request-cancellation"]
+  identity_36_5: res.body?.id
 }
 
 assert {
@@ -33,7 +33,7 @@ assert {
 }
 
 script:pre-request {
-  globalThis.followEvidenceLink("address_33_4", "address_33_4_1", "ev:confirm-deposit", null, {"contractId":"capture_33_1_1"});
+  globalThis.followEvidenceLink("address_36_4", "address_36_4_1", "ev:confirm-deposit", null, {"contractId":"capture_36_1_1"});
 }
 
 tests {

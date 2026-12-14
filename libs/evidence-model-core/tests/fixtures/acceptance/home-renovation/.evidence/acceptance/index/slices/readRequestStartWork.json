@@ -1,0 +1,120 @@
+{
+  "activatedByStories": [
+    "read.context-renovation-service-e6cbe459c5ff"
+  ],
+  "sliceKey": "readRequestStartWork",
+  "tier": "smoke",
+  "dependsOn": [
+    "requestRequestStartWork"
+  ],
+  "dependsOnDomainSeeds": false,
+  "introducedIn": {
+    "flowId": "direct-signing",
+    "flowFolder": "00-smoke/flow-003",
+    "stepSeq": 3,
+    "stepRef": "direct-signing#started#discover",
+    "bruFile": "00-smoke/flow-003/003-discover.bru",
+    "expectedStatus": 200,
+    "asyncPoll": null
+  },
+  "refs": {
+    "post": null,
+    "get": {
+      "routeId": "route.read.769a5c5a-d5a9-550f-9fd9-e7b2bf844ebb",
+      "operation": ".evidence/delivery/release/paths/start-work-requests--startWorkRequestId.json#/get",
+      "schemas": [
+        ".evidence/delivery/release/components/schemas/HALLink.json",
+        ".evidence/delivery/release/components/schemas/HALLinks.json",
+        ".evidence/delivery/release/components/schemas/ProblemDetails.json",
+        ".evidence/delivery/release/components/schemas/request_start-work.json"
+      ]
+    },
+    "rules": [
+      {
+        "id": "rule.request.start-work-deadline",
+        "file": ".evidence/model/rules/rule--request-start-work-deadline.json"
+      }
+    ],
+    "topology": {
+      "file": ".evidence/delivery/release/topology.json",
+      "asyncSeamIds": [
+        "seam.fulfillment.769a5c5a-d5a9-550f-9fd9-e7b2bf844ebb"
+      ],
+      "variationPointIds": []
+    }
+  },
+  "runtime": {
+    "entityRef": "769a5c5a-d5a9-550f-9fd9-e7b2bf844ebb",
+    "contextRef": "fc2f0a19-d344-5226-a893-fb0f0bf1bb36",
+    "purpose": "read",
+    "allowedRoles": [
+      "f04e157f-d101-52df-a9c2-512a3af90b15",
+      "f72b5106-993d-5bec-aab9-4de5ca177d48"
+    ],
+    "forbiddenFields": [
+      {
+        "name": "id",
+        "reason": "service-id"
+      },
+      {
+        "name": "started_at",
+        "reason": "service-time"
+      },
+      {
+        "name": "expired_at",
+        "reason": "derived"
+      }
+    ],
+    "breachBranch": null,
+    "concurrency": {
+      "shape": "collection"
+    },
+    "lineageRefs": [],
+    "causalPredecessors": [],
+    "capabilities": [],
+    "readAllowedRoles": [
+      "f04e157f-d101-52df-a9c2-512a3af90b15",
+      "f72b5106-993d-5bec-aab9-4de5ca177d48"
+    ]
+  },
+  "navigation": {
+    "outgoingLinks": [
+      "self",
+      "curies",
+      "ev:contract",
+      "ev:confirm-start-work",
+      "ev:confirmations",
+      "ev:result"
+    ],
+    "targetSlices": [
+      "confirmConfirmationStartWork",
+      "read-from-request.start-workConfirmationStartWork",
+      "readConfirmationStartWork",
+      "readContractRenovation"
+    ]
+  },
+  "bruno": {
+    "cwd": ".evidence/acceptance",
+    "flowFolder": "00-smoke/flow-003",
+    "prefixFiles": [
+      "00-smoke/flow-003/001-sign.bru",
+      "00-smoke/flow-003/002-start.bru",
+      "00-smoke/flow-003/003-discover.bru"
+    ],
+    "prefixCommand": "(cd .evidence/acceptance && npx @usebruno/cli run 00-smoke/flow-003/001-sign.bru 00-smoke/flow-003/002-start.bru 00-smoke/flow-003/003-discover.bru --env test --bail)",
+    "inPlaceDerived": [
+      {
+        "id": "direct-signing__http__start__route.read.769a5c5a-d5a9-550f-9fd9-e7b2bf844ebb__auth-unauthenticated",
+        "folder": "30-derived-neg/direct-signing__http__start__route.read.769a5c5a-d5a9-550f-9fd9-e7b2bf844ebb__auth-unauthenticated",
+        "origin": "derived",
+        "rule": "auth.unauthenticated",
+        "key": "route.read.769a5c5a-d5a9-550f-9fd9-e7b2bf844ebb",
+        "sourceFlowId": "direct-signing",
+        "sourceStepRef": "direct-signing#start",
+        "stepCount": 3,
+        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/direct-signing__http__start__route.read.769a5c5a-d5a9-550f-9fd9-e7b2bf844ebb__auth-unauthenticated --env test --bail)"
+      }
+    ],
+    "otherDerived": []
+  }
+}

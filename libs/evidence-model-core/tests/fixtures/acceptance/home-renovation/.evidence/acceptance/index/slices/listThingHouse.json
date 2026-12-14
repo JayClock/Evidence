@@ -1,0 +1,100 @@
+{
+  "activatedByStories": [
+    "read.houses"
+  ],
+  "sliceKey": "listThingHouse",
+  "tier": "happy",
+  "dependsOn": [],
+  "dependsOnDomainSeeds": false,
+  "introducedIn": {
+    "flowId": "read.houses",
+    "flowFolder": "10-happy-path/flow-003",
+    "stepSeq": 7,
+    "stepRef": "read.houses#get-1",
+    "bruFile": "10-happy-path/flow-003/007-get-1.bru",
+    "expectedStatus": 200,
+    "asyncPoll": null
+  },
+  "refs": {
+    "post": null,
+    "get": {
+      "routeId": "route.list.e0458137-66bc-5901-adc7-e5ac3b0d7013",
+      "operation": ".evidence/delivery/release/paths/houses.json#/get",
+      "schemas": [
+        ".evidence/delivery/release/components/schemas/HALLink.json",
+        ".evidence/delivery/release/components/schemas/HALLinks.json",
+        ".evidence/delivery/release/components/schemas/ProblemDetails.json",
+        ".evidence/delivery/release/components/schemas/thing_houseCollection.json",
+        ".evidence/delivery/release/components/schemas/thing_houseSummary.json"
+      ]
+    },
+    "rules": [],
+    "topology": {
+      "file": ".evidence/delivery/release/topology.json",
+      "asyncSeamIds": [],
+      "variationPointIds": []
+    }
+  },
+  "runtime": {
+    "entityRef": "e0458137-66bc-5901-adc7-e5ac3b0d7013",
+    "contextRef": "ae9b898f-3ce9-5244-824f-c7964bb23a20",
+    "purpose": "read",
+    "allowedRoles": [
+      "06a3e503-e8c7-55de-b8aa-fdeeda9eca56"
+    ],
+    "forbiddenFields": [
+      {
+        "name": "id",
+        "reason": "service-id"
+      },
+      {
+        "name": "address",
+        "reason": "service-value"
+      }
+    ],
+    "breachBranch": null,
+    "concurrency": {
+      "shape": "collection"
+    },
+    "lineageRefs": [],
+    "causalPredecessors": [],
+    "capabilities": [],
+    "readAllowedRoles": [
+      "06a3e503-e8c7-55de-b8aa-fdeeda9eca56"
+    ]
+  },
+  "navigation": {
+    "outgoingLinks": [
+      "self"
+    ],
+    "targetSlices": []
+  },
+  "bruno": {
+    "cwd": ".evidence/acceptance",
+    "flowFolder": "10-happy-path/flow-003",
+    "prefixFiles": [
+      "10-happy-path/flow-003/001-register-house.bru",
+      "10-happy-path/flow-003/002-brief.bru",
+      "10-happy-path/flow-003/003-discover.bru",
+      "10-happy-path/flow-003/004-first-design.bru",
+      "10-happy-path/flow-003/005-discover.bru",
+      "10-happy-path/flow-003/006-revised-design.bru",
+      "10-happy-path/flow-003/007-get-1.bru"
+    ],
+    "prefixCommand": "(cd .evidence/acceptance && npx @usebruno/cli run 10-happy-path/flow-003/001-register-house.bru 10-happy-path/flow-003/002-brief.bru 10-happy-path/flow-003/003-discover.bru 10-happy-path/flow-003/004-first-design.bru 10-happy-path/flow-003/005-discover.bru 10-happy-path/flow-003/006-revised-design.bru 10-happy-path/flow-003/007-get-1.bru --env test --bail)",
+    "inPlaceDerived": [
+      {
+        "id": "read.houses__http__get-1__route.list.e0458137-66bc-5901-adc7-e5ac3b0d7013__cache-conditional-get",
+        "folder": "30-derived-neg/read.houses__http__get-1__route.list.e0458137-66bc-5901-adc7-e5ac3b0d7013__cache-conditional-get",
+        "origin": "derived",
+        "rule": "cache.conditional_get",
+        "key": "route.list.e0458137-66bc-5901-adc7-e5ac3b0d7013",
+        "sourceFlowId": "read.houses",
+        "sourceStepRef": "read.houses#get-1",
+        "stepCount": 8,
+        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/read.houses__http__get-1__route.list.e0458137-66bc-5901-adc7-e5ac3b0d7013__cache-conditional-get --env test --bail)"
+      }
+    ],
+    "otherDerived": []
+  }
+}

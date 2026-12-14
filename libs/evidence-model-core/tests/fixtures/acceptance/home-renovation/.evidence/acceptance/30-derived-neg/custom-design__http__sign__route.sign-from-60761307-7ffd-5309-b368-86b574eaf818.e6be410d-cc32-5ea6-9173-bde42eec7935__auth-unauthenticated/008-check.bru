@@ -1,0 +1,44 @@
+meta {
+  name: custom-design__http__sign__route.sign-from-60761307-7ffd-5309-b368-86b574eaf818.e6be410d-cc32-5ea6-9173-bde42eec7935__auth-unauthenticated#check
+  type: http
+  seq: 8
+}
+
+post {
+  url: {{host}}
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  x-evidence-asof: {{asOf_4}}
+}
+
+body:json {
+  {
+    "design_brief_id": "custom-design-brief",
+    "selected_offer_id": "custom-design-revised-design",
+    "work_scope": "厨房与卫生间翻新"
+  }
+}
+
+assert {
+  res.status: eq 401
+  res.body?.code: eq "auth.unauthenticated"
+  res.body?.status: eq 401
+}
+
+script:pre-request {
+  req.setBody(Object.fromEntries([["design_brief_id", bru.getVar("identity_66_2")], ["selected_offer_id", bru.getVar("identity_66_6")], ["work_scope", JSON.parse("\"厨房与卫生间翻新\"")]]));
+  globalThis.followEvidenceLink("address_66_7", "address_66_7_1", "ev:sign-renovation", null, {"designId":"capture_66_6_1"});
+}
+
+tests {
+  evidenceChecks.response(401, {"forbidden":["ev:request-handover","ev:request-start-work"]});
+}
+
+settings {
+  followRedirects: false
+  timeout: 5000
+}

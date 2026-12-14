@@ -1,0 +1,31 @@
+meta {
+  name: read.context-venue-booking-e5a0cd4bef2f__http__get-13__route.read.a8da6f79-008f-503c-a084-bcc73af0c4e0__cache-conditional-get#check
+  type: http
+  seq: 23
+}
+
+get {
+  url: {{host}}/deposit-confirmations/{{capture_67_5_1}}
+  body: none
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  If-None-Match: {{conditional_etag}}
+  Authorization: Bearer {{auth_primary_f16dfdc4743b5f1e}}
+  x-evidence-asof: {{asOf_4}}
+}
+
+assert {
+  res.status: eq 304
+}
+
+tests {
+  evidenceChecks.response(304, {"empty":true});
+}
+
+settings {
+  followRedirects: false
+  timeout: 5000
+}

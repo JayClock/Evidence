@@ -1,0 +1,34 @@
+meta {
+  name: read.context-sprint-plan-803f22a58171__http__get-17__route.read.4bd11717-b411-5def-9ecf-edaeb99ebafe__cache-conditional-get#check#initial
+  type: http
+  seq: 27
+}
+
+get {
+  url: {{host}}/user-stories/{{capture_39_5_1}}
+  body: none
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  Authorization: Bearer {{auth_primary_ad5529cb35cdcbd8}}
+  x-evidence-asof: {{asOf_7}}
+}
+
+assert {
+  res.status: eq 200
+}
+
+script:post-response {
+  bru.setVar("conditional_etag", res.getHeader("etag"));
+}
+
+tests {
+  evidenceChecks.response(200, {"cache":{"control":["private","no-cache"],"vary":["accept","authorization"],"etag":true}});
+}
+
+settings {
+  followRedirects: false
+  timeout: 5000
+}

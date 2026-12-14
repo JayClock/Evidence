@@ -27,7 +27,7 @@ body:json {
 }
 
 vars:post-response {
-  identity_36_8: res.body?.id
+  identity_37_8: res.body?.id
 }
 
 assert {
@@ -37,15 +37,15 @@ assert {
 }
 
 script:pre-request {
-  req.setBody(Object.fromEntries([["outcome_id", JSON.parse("\"key-account-opportunity-001\"")], ["request_ids", [bru.getVar("identity_36_3"), bru.getVar("identity_36_2")]]]));
-  globalThis.followEvidenceLink("address_36_7", "address_36_7_1", "ev:confirm-achievement", null, {"contractId":"capture_36_1_1"});
+  req.setBody(Object.fromEntries([["outcome_id", JSON.parse("\"key-account-opportunity-001\"")], ["request_ids", [bru.getVar("identity_37_3"), bru.getVar("identity_37_2")]]]));
+  globalThis.followEvidenceLink("address_37_7", "address_37_7_1", "ev:confirm-achievement", null, {"contractId":"capture_37_1_1"});
 }
 
 tests {
   evidenceChecks.response(201, {"location":true,"singleton":false,"required":["self","curies","ev:contract","ev:request","ev:upstream","ev:request-quarter-review"],"curieHref":"https://evidence.local/rels/{rel}"});
-  evidenceChecks.value("$[\"annual_confirmation_id\"]", () => res.body?.annual_confirmation_id, () => bru.getVar("identity_36_5"), true);
-  evidenceChecks.value("$[\"quarter_confirmation_id\"]", () => res.body?.quarter_confirmation_id, () => bru.getVar("identity_36_7"), true);
-  evidenceChecks.value("$[\"request_ids\"]", () => res.body?.request_ids, () => [bru.getVar("identity_36_3"), bru.getVar("identity_36_2")], true);
+  evidenceChecks.value("$[\"annual_confirmation_id\"]", () => res.body?.annual_confirmation_id, () => bru.getVar("identity_37_5"), true);
+  evidenceChecks.value("$[\"quarter_confirmation_id\"]", () => res.body?.quarter_confirmation_id, () => bru.getVar("identity_37_7"), true);
+  evidenceChecks.value("$[\"request_ids\"]", () => res.body?.request_ids, () => [bru.getVar("identity_37_3"), bru.getVar("identity_37_2")], true);
 }
 
 settings {

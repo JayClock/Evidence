@@ -1,0 +1,34 @@
+meta {
+  name: read.context-coverage-ee32a4f41f9f__http__get-19__route.read-from-af1ad662-65e0-53c5-a16e-9ca7c0dd328d.e0463168-5919-5868-a701-a66432517da4__cache-conditional-get#check#initial
+  type: http
+  seq: 41
+}
+
+get {
+  url: {{host}}/coverages/{{capture_80_1_1}}/incident-registration/confirmation
+  body: none
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  Authorization: Bearer {{auth_primary_812810adc0db85be}}
+  x-evidence-asof: {{asOf_11}}
+}
+
+assert {
+  res.status: eq 200
+}
+
+script:post-response {
+  bru.setVar("conditional_etag", res.getHeader("etag"));
+}
+
+tests {
+  evidenceChecks.response(200, {"cache":{"control":["private","no-cache"],"vary":["accept","authorization"],"etag":true}});
+}
+
+settings {
+  followRedirects: false
+  timeout: 5000
+}

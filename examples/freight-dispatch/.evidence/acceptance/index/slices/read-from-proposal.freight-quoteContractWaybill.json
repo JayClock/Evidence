@@ -1,0 +1,128 @@
+{
+  "activatedByStories": [
+    "read.context-freight-matching-e798b29cf8b1"
+  ],
+  "sliceKey": "read-from-proposal.freight-quoteContractWaybill",
+  "tier": "happy",
+  "dependsOn": [
+    "openRfpLoadOffer"
+  ],
+  "dependsOnDomainSeeds": false,
+  "introducedIn": {
+    "flowId": "read.context-freight-matching-e798b29cf8b1",
+    "flowFolder": "10-happy-path/flow-005",
+    "stepSeq": 20,
+    "stepRef": "read.context-freight-matching-e798b29cf8b1#get-1",
+    "bruFile": "10-happy-path/flow-005/020-get-1.bru",
+    "expectedStatus": 200,
+    "asyncPoll": null
+  },
+  "refs": {
+    "post": null,
+    "get": {
+      "routeId": "route.read-from-f8ad0bcf-e6c0-52c7-9ad6-be40f2e40d2b.7d907933-1d49-5cf9-938b-3e695b1a4e7b",
+      "operation": ".evidence/delivery/release/paths/load-offers--offerId--freight-quote--waybills.json#/get",
+      "schemas": [
+        ".evidence/delivery/release/components/schemas/HALLink.json",
+        ".evidence/delivery/release/components/schemas/HALLinks.json",
+        ".evidence/delivery/release/components/schemas/ProblemDetails.json"
+      ]
+    },
+    "rules": [
+      {
+        "id": "rule.waybill-quote",
+        "file": ".evidence/model/rules/rule--waybill-quote.json"
+      },
+      {
+        "id": "rule.waybill-total",
+        "file": ".evidence/model/rules/rule--waybill-total.json"
+      }
+    ],
+    "topology": {
+      "file": ".evidence/delivery/release/topology.json",
+      "asyncSeamIds": [],
+      "variationPointIds": [
+        "vp.channel.b2b61a5c-8988-595a-8ce7-9a393eb19e48.ecd39f3c-6a46-51da-b5b3-598899394175"
+      ]
+    }
+  },
+  "runtime": {
+    "entityRef": "7d907933-1d49-5cf9-938b-3e695b1a4e7b",
+    "contextRef": "b2b61a5c-8988-595a-8ce7-9a393eb19e48",
+    "purpose": "read",
+    "allowedRoles": [
+      "9bfdd829-3221-5ac9-9792-868e13a5c3c5",
+      "f73c533f-d10a-5c68-a6f0-5ff04dbe1276"
+    ],
+    "forbiddenFields": [
+      {
+        "name": "id",
+        "reason": "service-id"
+      },
+      {
+        "name": "signed_at",
+        "reason": "service-time"
+      },
+      {
+        "name": "freight_minor",
+        "reason": "derived"
+      }
+    ],
+    "breachBranch": null,
+    "concurrency": {
+      "shape": "singleton"
+    },
+    "lineageRefs": [],
+    "causalPredecessors": [],
+    "capabilities": [],
+    "readAllowedRoles": [
+      "9bfdd829-3221-5ac9-9792-868e13a5c3c5",
+      "f73c533f-d10a-5c68-a6f0-5ff04dbe1276"
+    ]
+  },
+  "navigation": {
+    "outgoingLinks": [
+      "self",
+      "ev:request-cargo-signoff",
+      "ev:request-dispatch",
+      "ev:request-loading",
+      "ev:request-unloading"
+    ],
+    "targetSlices": [
+      "readContractWaybill",
+      "requestRequestCargoSignoff",
+      "requestRequestDispatch",
+      "requestRequestLoading",
+      "requestRequestUnloading"
+    ]
+  },
+  "bruno": {
+    "cwd": ".evidence/acceptance",
+    "flowFolder": "10-happy-path/flow-005",
+    "prefixFiles": [
+      "10-happy-path/flow-005/001-post-load.bru",
+      "10-happy-path/flow-005/002-discover.bru",
+      "10-happy-path/flow-005/003-quote.bru",
+      "10-happy-path/flow-005/004-discover.bru",
+      "10-happy-path/flow-005/005-waybill.bru",
+      "10-happy-path/flow-005/006-discover.bru",
+      "10-happy-path/flow-005/007-dispatch.bru",
+      "10-happy-path/flow-005/008-matched.bru",
+      "10-happy-path/flow-005/009-discover.bru",
+      "10-happy-path/flow-005/010-load.bru",
+      "10-happy-path/flow-005/011-discover.bru",
+      "10-happy-path/flow-005/012-loaded.bru",
+      "10-happy-path/flow-005/013-discover.bru",
+      "10-happy-path/flow-005/014-unload.bru",
+      "10-happy-path/flow-005/015-discover.bru",
+      "10-happy-path/flow-005/016-arrived.bru",
+      "10-happy-path/flow-005/017-ask-signoff.bru",
+      "10-happy-path/flow-005/018-discover.bru",
+      "10-happy-path/flow-005/019-signed.bru",
+      "10-happy-path/flow-005/020-get-1.bru"
+    ],
+    "prefixCommand": "(cd .evidence/acceptance && npx @usebruno/cli run 10-happy-path/flow-005/001-post-load.bru 10-happy-path/flow-005/002-discover.bru 10-happy-path/flow-005/003-quote.bru 10-happy-path/flow-005/004-discover.bru 10-happy-path/flow-005/005-waybill.bru 10-happy-path/flow-005/006-discover.bru 10-happy-path/flow-005/007-dispatch.bru 10-happy-path/flow-005/008-matched.bru 10-happy-path/flow-005/009-discover.bru 10-happy-path/flow-005/010-load.bru 10-happy-path/flow-005/011-discover.bru 10-happy-path/flow-005/012-loaded.bru 10-happy-path/flow-005/013-discover.bru 10-happy-path/flow-005/014-unload.bru 10-happy-path/flow-005/015-discover.bru 10-happy-path/flow-005/016-arrived.bru 10-happy-path/flow-005/017-ask-signoff.bru 10-happy-path/flow-005/018-discover.bru 10-happy-path/flow-005/019-signed.bru 10-happy-path/flow-005/020-get-1.bru --env test --bail)",
+    "inPlaceDerived": [],
+    "otherDerived": []
+  }
+}

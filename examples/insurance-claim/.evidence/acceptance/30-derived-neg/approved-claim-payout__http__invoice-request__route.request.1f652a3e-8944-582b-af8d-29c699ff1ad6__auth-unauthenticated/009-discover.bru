@@ -17,8 +17,8 @@ headers {
 }
 
 vars:post-response {
-  address_45_9: req.getUrl()
-  address_45_9_1: res.body?._links?.["ev:confirm-loss-verification"]
+  address_46_9: req.getUrl()
+  address_46_9_1: res.body?._links?.["ev:confirm-loss-verification"]
 }
 
 assert {
@@ -27,7 +27,7 @@ assert {
 }
 
 script:pre-request {
-  globalThis.followEvidenceLink("address_45_8", "address_45_8_1", null);
+  globalThis.followEvidenceLink("address_46_8", "address_46_8_1", null);
 }
 
 tests {

@@ -1,0 +1,41 @@
+meta {
+  name: direct-signing__http__accepted__route.confirm.4828368e-aefb-5f80-b41b-510dcdc31e99__auth-unauthenticated#check
+  type: http
+  seq: 8
+}
+
+post {
+  url: {{host}}
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  x-evidence-asof: {{asOf_8}}
+}
+
+body:json {
+  {
+    "accepted_scope": "客厅墙面翻新"
+  }
+}
+
+assert {
+  res.status: eq 401
+  res.body?.code: eq "auth.unauthenticated"
+  res.body?.status: eq 401
+}
+
+script:pre-request {
+  globalThis.followEvidenceLink("address_54_7", "address_54_7_1", "ev:confirm-handover", null, {"contractId":"capture_54_1_1"});
+}
+
+tests {
+  evidenceChecks.response(401);
+}
+
+settings {
+  followRedirects: false
+  timeout: 5000
+}

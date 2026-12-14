@@ -1,0 +1,35 @@
+meta {
+  name: direct-signing__http__sign__route.read.e6be410d-cc32-5ea6-9173-bde42eec7935__auth-unauthenticated#check
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{host}}
+  body: none
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  x-evidence-asof: {{asOf_4}}
+}
+
+assert {
+  res.status: eq 401
+  res.body?.code: eq "auth.unauthenticated"
+  res.body?.status: eq 401
+}
+
+script:pre-request {
+  globalThis.followEvidenceLink("address_28_1", "address_28_1_1", null);
+}
+
+tests {
+  evidenceChecks.response(401, {"forbidden":["ev:request-handover"]});
+}
+
+settings {
+  followRedirects: false
+  timeout: 5000
+}

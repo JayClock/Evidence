@@ -1,0 +1,430 @@
+{
+  "type": "read_story",
+  "id": "read.context-coverage-ee32a4f41f9f",
+  "title": "查阅核赔通过，按保额封顶打款 · 单次事故财产保单",
+  "origin": "ai_derived",
+  "primaryContextRef": "42ded521-cfd9-5647-ae99-fa77b06d7084",
+  "prerequisites": [
+    {
+      "storyId": "approved-claim-payout"
+    }
+  ],
+  "steps": [
+    {
+      "id": "get-1",
+      "sequence": 1,
+      "actorRef": "71601a4b-caad-51f5-adf5-8a307f178c27",
+      "targetEntityRef": "74042a2d-123f-56fa-ae9d-69f7a1885297",
+      "readKind": "contextual_collection",
+      "sourceStepRef": "approved-claim-payout#review"
+    },
+    {
+      "id": "get-2",
+      "sequence": 2,
+      "actorRef": "717fc96c-694d-5cd7-ae7a-323dfbc9049a",
+      "targetEntityRef": "74042a2d-123f-56fa-ae9d-69f7a1885297",
+      "readKind": "contextual_collection",
+      "sourceStepRef": "approved-claim-payout#review"
+    },
+    {
+      "id": "get-3",
+      "sequence": 3,
+      "actorRef": "71601a4b-caad-51f5-adf5-8a307f178c27",
+      "targetEntityRef": "19c6f0d5-8e68-57e7-a2ea-b9cfb26e3c0d",
+      "readKind": "top_level_collection",
+      "sourceStepRef": "approved-claim-payout#policy"
+    },
+    {
+      "id": "get-4",
+      "sequence": 4,
+      "actorRef": "717fc96c-694d-5cd7-ae7a-323dfbc9049a",
+      "targetEntityRef": "19c6f0d5-8e68-57e7-a2ea-b9cfb26e3c0d",
+      "readKind": "top_level_collection",
+      "sourceStepRef": "approved-claim-payout#policy"
+    },
+    {
+      "id": "get-5",
+      "sequence": 5,
+      "actorRef": "71601a4b-caad-51f5-adf5-8a307f178c27",
+      "targetEntityRef": "dc3625e2-fa8c-532d-aaa6-2210fe2ec88d",
+      "readKind": "contextual_collection",
+      "sourceStepRef": "approved-claim-payout#claim"
+    },
+    {
+      "id": "get-6",
+      "sequence": 6,
+      "actorRef": "717fc96c-694d-5cd7-ae7a-323dfbc9049a",
+      "targetEntityRef": "dc3625e2-fa8c-532d-aaa6-2210fe2ec88d",
+      "readKind": "contextual_collection",
+      "sourceStepRef": "approved-claim-payout#claim"
+    },
+    {
+      "id": "get-7",
+      "sequence": 7,
+      "actorRef": "71601a4b-caad-51f5-adf5-8a307f178c27",
+      "targetEntityRef": "af1ad662-65e0-53c5-a16e-9ca7c0dd328d",
+      "readKind": "contextual_collection",
+      "sourceStepRef": "approved-claim-payout#report-request"
+    },
+    {
+      "id": "get-8",
+      "sequence": 8,
+      "actorRef": "717fc96c-694d-5cd7-ae7a-323dfbc9049a",
+      "targetEntityRef": "af1ad662-65e0-53c5-a16e-9ca7c0dd328d",
+      "readKind": "contextual_collection",
+      "sourceStepRef": "approved-claim-payout#report-request"
+    },
+    {
+      "id": "get-9",
+      "sequence": 9,
+      "actorRef": "71601a4b-caad-51f5-adf5-8a307f178c27",
+      "targetEntityRef": "1f652a3e-8944-582b-af8d-29c699ff1ad6",
+      "readKind": "contextual_collection",
+      "sourceStepRef": "approved-claim-payout#invoice-request"
+    },
+    {
+      "id": "get-10",
+      "sequence": 10,
+      "actorRef": "717fc96c-694d-5cd7-ae7a-323dfbc9049a",
+      "targetEntityRef": "1f652a3e-8944-582b-af8d-29c699ff1ad6",
+      "readKind": "contextual_collection",
+      "sourceStepRef": "approved-claim-payout#invoice-request"
+    },
+    {
+      "id": "get-11",
+      "sequence": 11,
+      "actorRef": "71601a4b-caad-51f5-adf5-8a307f178c27",
+      "targetEntityRef": "a8f31185-3db5-5f36-af6c-9055f2ea8dac",
+      "readKind": "contextual_collection",
+      "sourceStepRef": "approved-claim-payout#estimate-request"
+    },
+    {
+      "id": "get-12",
+      "sequence": 12,
+      "actorRef": "717fc96c-694d-5cd7-ae7a-323dfbc9049a",
+      "targetEntityRef": "a8f31185-3db5-5f36-af6c-9055f2ea8dac",
+      "readKind": "contextual_collection",
+      "sourceStepRef": "approved-claim-payout#estimate-request"
+    },
+    {
+      "id": "get-13",
+      "sequence": 13,
+      "actorRef": "71601a4b-caad-51f5-adf5-8a307f178c27",
+      "targetEntityRef": "ba822cb8-72ff-517e-a56e-9ec23ca9ab52",
+      "readKind": "contextual_collection",
+      "sourceStepRef": "approved-claim-payout#payout"
+    },
+    {
+      "id": "get-14",
+      "sequence": 14,
+      "actorRef": "717fc96c-694d-5cd7-ae7a-323dfbc9049a",
+      "targetEntityRef": "ba822cb8-72ff-517e-a56e-9ec23ca9ab52",
+      "readKind": "contextual_collection",
+      "sourceStepRef": "approved-claim-payout#payout"
+    },
+    {
+      "id": "get-15",
+      "sequence": 15,
+      "actorRef": "71601a4b-caad-51f5-adf5-8a307f178c27",
+      "targetEntityRef": "a43e33a6-f5d8-5bb6-a663-ed9501fb5f02",
+      "readKind": "contextual_collection",
+      "sourceStepRef": "approved-claim-payout#approved"
+    },
+    {
+      "id": "get-16",
+      "sequence": 16,
+      "actorRef": "717fc96c-694d-5cd7-ae7a-323dfbc9049a",
+      "targetEntityRef": "a43e33a6-f5d8-5bb6-a663-ed9501fb5f02",
+      "readKind": "contextual_collection",
+      "sourceStepRef": "approved-claim-payout#approved"
+    },
+    {
+      "id": "get-17",
+      "sequence": 17,
+      "actorRef": "71601a4b-caad-51f5-adf5-8a307f178c27",
+      "targetEntityRef": "1a1d172b-ed67-5126-a09f-d0d0063ba266",
+      "readKind": "contextual_collection",
+      "sourceStepRef": "approved-claim-payout#accepted"
+    },
+    {
+      "id": "get-18",
+      "sequence": 18,
+      "actorRef": "717fc96c-694d-5cd7-ae7a-323dfbc9049a",
+      "targetEntityRef": "1a1d172b-ed67-5126-a09f-d0d0063ba266",
+      "readKind": "contextual_collection",
+      "sourceStepRef": "approved-claim-payout#accepted"
+    },
+    {
+      "id": "get-19",
+      "sequence": 19,
+      "actorRef": "71601a4b-caad-51f5-adf5-8a307f178c27",
+      "targetEntityRef": "e0463168-5919-5868-a701-a66432517da4",
+      "readKind": "contextual_collection",
+      "sourceStepRef": "approved-claim-payout#report"
+    },
+    {
+      "id": "get-20",
+      "sequence": 20,
+      "actorRef": "717fc96c-694d-5cd7-ae7a-323dfbc9049a",
+      "targetEntityRef": "e0463168-5919-5868-a701-a66432517da4",
+      "readKind": "contextual_collection",
+      "sourceStepRef": "approved-claim-payout#report"
+    },
+    {
+      "id": "get-21",
+      "sequence": 21,
+      "actorRef": "71601a4b-caad-51f5-adf5-8a307f178c27",
+      "targetEntityRef": "533b66c0-7261-5e4c-a496-81f0e3a6fd0e",
+      "readKind": "contextual_collection",
+      "sourceStepRef": "approved-claim-payout#invoice"
+    },
+    {
+      "id": "get-22",
+      "sequence": 22,
+      "actorRef": "717fc96c-694d-5cd7-ae7a-323dfbc9049a",
+      "targetEntityRef": "533b66c0-7261-5e4c-a496-81f0e3a6fd0e",
+      "readKind": "contextual_collection",
+      "sourceStepRef": "approved-claim-payout#invoice"
+    },
+    {
+      "id": "get-23",
+      "sequence": 23,
+      "actorRef": "71601a4b-caad-51f5-adf5-8a307f178c27",
+      "targetEntityRef": "1a1a757b-4229-564c-a018-42e8ca9347fd",
+      "readKind": "contextual_collection",
+      "sourceStepRef": "approved-claim-payout#estimate"
+    },
+    {
+      "id": "get-24",
+      "sequence": 24,
+      "actorRef": "717fc96c-694d-5cd7-ae7a-323dfbc9049a",
+      "targetEntityRef": "1a1a757b-4229-564c-a018-42e8ca9347fd",
+      "readKind": "contextual_collection",
+      "sourceStepRef": "approved-claim-payout#estimate"
+    },
+    {
+      "id": "get-25",
+      "sequence": 25,
+      "actorRef": "71601a4b-caad-51f5-adf5-8a307f178c27",
+      "targetEntityRef": "b1207570-c1f8-5a33-ad6b-e52a1e2e46e9",
+      "readKind": "contextual_collection",
+      "sourceStepRef": "approved-claim-payout#paid"
+    },
+    {
+      "id": "get-26",
+      "sequence": 26,
+      "actorRef": "717fc96c-694d-5cd7-ae7a-323dfbc9049a",
+      "targetEntityRef": "b1207570-c1f8-5a33-ad6b-e52a1e2e46e9",
+      "readKind": "contextual_collection",
+      "sourceStepRef": "approved-claim-payout#paid"
+    },
+    {
+      "id": "get-27",
+      "sequence": 27,
+      "actorRef": "71601a4b-caad-51f5-adf5-8a307f178c27",
+      "targetEntityRef": "1a1d172b-ed67-5126-a09f-d0d0063ba266",
+      "readKind": "canonical_detail",
+      "sourceStepRef": "approved-claim-payout#accepted"
+    },
+    {
+      "id": "get-28",
+      "sequence": 28,
+      "actorRef": "717fc96c-694d-5cd7-ae7a-323dfbc9049a",
+      "targetEntityRef": "1a1d172b-ed67-5126-a09f-d0d0063ba266",
+      "readKind": "canonical_detail",
+      "sourceStepRef": "approved-claim-payout#accepted"
+    },
+    {
+      "id": "get-29",
+      "sequence": 29,
+      "actorRef": "71601a4b-caad-51f5-adf5-8a307f178c27",
+      "targetEntityRef": "a43e33a6-f5d8-5bb6-a663-ed9501fb5f02",
+      "readKind": "canonical_detail",
+      "sourceStepRef": "approved-claim-payout#approved"
+    },
+    {
+      "id": "get-30",
+      "sequence": 30,
+      "actorRef": "717fc96c-694d-5cd7-ae7a-323dfbc9049a",
+      "targetEntityRef": "a43e33a6-f5d8-5bb6-a663-ed9501fb5f02",
+      "readKind": "canonical_detail",
+      "sourceStepRef": "approved-claim-payout#approved"
+    },
+    {
+      "id": "get-31",
+      "sequence": 31,
+      "actorRef": "71601a4b-caad-51f5-adf5-8a307f178c27",
+      "targetEntityRef": "e0463168-5919-5868-a701-a66432517da4",
+      "readKind": "canonical_detail",
+      "sourceStepRef": "approved-claim-payout#report"
+    },
+    {
+      "id": "get-32",
+      "sequence": 32,
+      "actorRef": "717fc96c-694d-5cd7-ae7a-323dfbc9049a",
+      "targetEntityRef": "e0463168-5919-5868-a701-a66432517da4",
+      "readKind": "canonical_detail",
+      "sourceStepRef": "approved-claim-payout#report"
+    },
+    {
+      "id": "get-33",
+      "sequence": 33,
+      "actorRef": "71601a4b-caad-51f5-adf5-8a307f178c27",
+      "targetEntityRef": "533b66c0-7261-5e4c-a496-81f0e3a6fd0e",
+      "readKind": "canonical_detail",
+      "sourceStepRef": "approved-claim-payout#invoice"
+    },
+    {
+      "id": "get-34",
+      "sequence": 34,
+      "actorRef": "717fc96c-694d-5cd7-ae7a-323dfbc9049a",
+      "targetEntityRef": "533b66c0-7261-5e4c-a496-81f0e3a6fd0e",
+      "readKind": "canonical_detail",
+      "sourceStepRef": "approved-claim-payout#invoice"
+    },
+    {
+      "id": "get-35",
+      "sequence": 35,
+      "actorRef": "71601a4b-caad-51f5-adf5-8a307f178c27",
+      "targetEntityRef": "1a1a757b-4229-564c-a018-42e8ca9347fd",
+      "readKind": "canonical_detail",
+      "sourceStepRef": "approved-claim-payout#estimate"
+    },
+    {
+      "id": "get-36",
+      "sequence": 36,
+      "actorRef": "717fc96c-694d-5cd7-ae7a-323dfbc9049a",
+      "targetEntityRef": "1a1a757b-4229-564c-a018-42e8ca9347fd",
+      "readKind": "canonical_detail",
+      "sourceStepRef": "approved-claim-payout#estimate"
+    },
+    {
+      "id": "get-37",
+      "sequence": 37,
+      "actorRef": "71601a4b-caad-51f5-adf5-8a307f178c27",
+      "targetEntityRef": "b1207570-c1f8-5a33-ad6b-e52a1e2e46e9",
+      "readKind": "canonical_detail",
+      "sourceStepRef": "approved-claim-payout#paid"
+    },
+    {
+      "id": "get-38",
+      "sequence": 38,
+      "actorRef": "717fc96c-694d-5cd7-ae7a-323dfbc9049a",
+      "targetEntityRef": "b1207570-c1f8-5a33-ad6b-e52a1e2e46e9",
+      "readKind": "canonical_detail",
+      "sourceStepRef": "approved-claim-payout#paid"
+    },
+    {
+      "id": "get-39",
+      "sequence": 39,
+      "actorRef": "71601a4b-caad-51f5-adf5-8a307f178c27",
+      "targetEntityRef": "19c6f0d5-8e68-57e7-a2ea-b9cfb26e3c0d",
+      "readKind": "canonical_detail",
+      "sourceStepRef": "approved-claim-payout#policy"
+    },
+    {
+      "id": "get-40",
+      "sequence": 40,
+      "actorRef": "717fc96c-694d-5cd7-ae7a-323dfbc9049a",
+      "targetEntityRef": "19c6f0d5-8e68-57e7-a2ea-b9cfb26e3c0d",
+      "readKind": "canonical_detail",
+      "sourceStepRef": "approved-claim-payout#policy"
+    },
+    {
+      "id": "get-41",
+      "sequence": 41,
+      "actorRef": "71601a4b-caad-51f5-adf5-8a307f178c27",
+      "targetEntityRef": "74042a2d-123f-56fa-ae9d-69f7a1885297",
+      "readKind": "canonical_detail",
+      "sourceStepRef": "approved-claim-payout#review"
+    },
+    {
+      "id": "get-42",
+      "sequence": 42,
+      "actorRef": "717fc96c-694d-5cd7-ae7a-323dfbc9049a",
+      "targetEntityRef": "74042a2d-123f-56fa-ae9d-69f7a1885297",
+      "readKind": "canonical_detail",
+      "sourceStepRef": "approved-claim-payout#review"
+    },
+    {
+      "id": "get-43",
+      "sequence": 43,
+      "actorRef": "71601a4b-caad-51f5-adf5-8a307f178c27",
+      "targetEntityRef": "dc3625e2-fa8c-532d-aaa6-2210fe2ec88d",
+      "readKind": "canonical_detail",
+      "sourceStepRef": "approved-claim-payout#claim"
+    },
+    {
+      "id": "get-44",
+      "sequence": 44,
+      "actorRef": "717fc96c-694d-5cd7-ae7a-323dfbc9049a",
+      "targetEntityRef": "dc3625e2-fa8c-532d-aaa6-2210fe2ec88d",
+      "readKind": "canonical_detail",
+      "sourceStepRef": "approved-claim-payout#claim"
+    },
+    {
+      "id": "get-45",
+      "sequence": 45,
+      "actorRef": "71601a4b-caad-51f5-adf5-8a307f178c27",
+      "targetEntityRef": "af1ad662-65e0-53c5-a16e-9ca7c0dd328d",
+      "readKind": "canonical_detail",
+      "sourceStepRef": "approved-claim-payout#report-request"
+    },
+    {
+      "id": "get-46",
+      "sequence": 46,
+      "actorRef": "717fc96c-694d-5cd7-ae7a-323dfbc9049a",
+      "targetEntityRef": "af1ad662-65e0-53c5-a16e-9ca7c0dd328d",
+      "readKind": "canonical_detail",
+      "sourceStepRef": "approved-claim-payout#report-request"
+    },
+    {
+      "id": "get-47",
+      "sequence": 47,
+      "actorRef": "71601a4b-caad-51f5-adf5-8a307f178c27",
+      "targetEntityRef": "1f652a3e-8944-582b-af8d-29c699ff1ad6",
+      "readKind": "canonical_detail",
+      "sourceStepRef": "approved-claim-payout#invoice-request"
+    },
+    {
+      "id": "get-48",
+      "sequence": 48,
+      "actorRef": "717fc96c-694d-5cd7-ae7a-323dfbc9049a",
+      "targetEntityRef": "1f652a3e-8944-582b-af8d-29c699ff1ad6",
+      "readKind": "canonical_detail",
+      "sourceStepRef": "approved-claim-payout#invoice-request"
+    },
+    {
+      "id": "get-49",
+      "sequence": 49,
+      "actorRef": "71601a4b-caad-51f5-adf5-8a307f178c27",
+      "targetEntityRef": "a8f31185-3db5-5f36-af6c-9055f2ea8dac",
+      "readKind": "canonical_detail",
+      "sourceStepRef": "approved-claim-payout#estimate-request"
+    },
+    {
+      "id": "get-50",
+      "sequence": 50,
+      "actorRef": "717fc96c-694d-5cd7-ae7a-323dfbc9049a",
+      "targetEntityRef": "a8f31185-3db5-5f36-af6c-9055f2ea8dac",
+      "readKind": "canonical_detail",
+      "sourceStepRef": "approved-claim-payout#estimate-request"
+    },
+    {
+      "id": "get-51",
+      "sequence": 51,
+      "actorRef": "71601a4b-caad-51f5-adf5-8a307f178c27",
+      "targetEntityRef": "ba822cb8-72ff-517e-a56e-9ec23ca9ab52",
+      "readKind": "canonical_detail",
+      "sourceStepRef": "approved-claim-payout#payout"
+    },
+    {
+      "id": "get-52",
+      "sequence": 52,
+      "actorRef": "717fc96c-694d-5cd7-ae7a-323dfbc9049a",
+      "targetEntityRef": "ba822cb8-72ff-517e-a56e-9ec23ca9ab52",
+      "readKind": "canonical_detail",
+      "sourceStepRef": "approved-claim-payout#payout"
+    }
+  ]
+}

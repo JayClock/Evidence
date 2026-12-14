@@ -32,8 +32,8 @@ assert {
 }
 
 script:pre-request {
-  req.setBody(Object.fromEntries([["outcome_id", JSON.parse("\"key-account-opportunity-001\"")], ["request_ids", [bru.getVar("identity_28_3"), bru.getVar("identity_28_2")]]]));
-  globalThis.followEvidenceLink("address_28_7", "address_28_7_1", "ev:confirm-achievement", null, {"contractId":"capture_28_1_1"});
+  req.setBody(Object.fromEntries([["outcome_id", JSON.parse("\"key-account-opportunity-001\"")], ["request_ids", [bru.getVar("identity_29_3"), bru.getVar("identity_29_2")]]]));
+  globalThis.followEvidenceLink("address_29_7", "address_29_7_1", "ev:confirm-achievement", null, {"contractId":"capture_29_1_1"});
 }
 
 tests {

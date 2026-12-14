@@ -1,4 +1,7 @@
 {
+  "activatedByStories": [
+    "complete-sprint-stories"
+  ],
   "sliceKey": "requestRequestBacklog",
   "tier": "smoke",
   "dependsOn": [
@@ -104,7 +107,13 @@
       "ev:result"
     ],
     "targetSlices": [
-      "confirmConfirmationBacklog"
+      "confirmConfirmationBacklog",
+      "listConfirmationUserStory",
+      "read-from-request.backlogConfirmationBacklog",
+      "readConfirmationBacklog",
+      "readConfirmationUserStory",
+      "readContractSprintPlan",
+      "readRequestBacklog"
     ]
   },
   "bruno": {

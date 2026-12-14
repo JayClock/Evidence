@@ -1,0 +1,47 @@
+meta {
+  name: approved-claim-payout#report-request
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{host}}
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  Authorization: Bearer {{auth_primary_812810adc0db85be}}
+  x-evidence-asof: {{asOf_2}}
+}
+
+body:json {
+  {}
+}
+
+vars:post-response {
+  capture_83_2_1: res.body?.id
+  address_83_2: req.getUrl()
+  address_83_2_1: res.headers.location
+  identity_83_2: res.body?.id
+}
+
+assert {
+  res.status: eq 201
+  res.body?.expired_at: eq "2026-09-03T09:00:00Z"
+  res.body?.started_at: eq "2026-09-02T09:00:00Z"
+}
+
+script:pre-request {
+  globalThis.followEvidenceLink("address_83_1", "address_83_1_1", "ev:request-incident-registration", null, {"contractId":"capture_83_1_1"});
+}
+
+tests {
+  evidenceChecks.response(201, {"location":true,"singleton":false,"required":["self","curies","ev:contract"],"forbidden":["ev:confirm-incident-registration"],"curieHref":"https://evidence.local/rels/{rel}"});
+}
+
+settings {
+  followRedirects: false
+  timeout: 5000
+}

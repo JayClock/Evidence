@@ -1,0 +1,34 @@
+meta {
+  name: read.context-api-subscription-1c3d4c629cda__http__get-9__route.read-from-2d49a039-8655-52c2-ad87-200281de8db1.e6239336-288f-59ed-a143-af258cb33303__cache-conditional-get#check#initial
+  type: http
+  seq: 24
+}
+
+get {
+  url: {{host}}/billings/{{capture_71_9_1}}/confirmation
+  body: none
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  Authorization: Bearer {{auth_primary_719e4e3706476692}}
+  x-evidence-asof: {{asOf_9}}
+}
+
+assert {
+  res.status: eq 200
+}
+
+script:post-response {
+  bru.setVar("conditional_etag", res.getHeader("etag"));
+}
+
+tests {
+  evidenceChecks.response(200, {"cache":{"control":["private","no-cache"],"vary":["accept","authorization"],"etag":true}});
+}
+
+settings {
+  followRedirects: false
+  timeout: 5000
+}

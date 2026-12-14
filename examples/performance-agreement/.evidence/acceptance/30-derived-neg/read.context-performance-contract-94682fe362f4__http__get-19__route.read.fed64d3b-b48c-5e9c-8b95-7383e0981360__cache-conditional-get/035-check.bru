@@ -1,0 +1,31 @@
+meta {
+  name: read.context-performance-contract-94682fe362f4__http__get-19__route.read.fed64d3b-b48c-5e9c-8b95-7383e0981360__cache-conditional-get#check
+  type: http
+  seq: 35
+}
+
+get {
+  url: {{host}}/annual-target-confirmations/{{capture_55_5_1}}
+  body: none
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  If-None-Match: {{conditional_etag}}
+  Authorization: Bearer {{auth_primary_8e9bfce749de3068}}
+  x-evidence-asof: {{asOf_7}}
+}
+
+assert {
+  res.status: eq 304
+}
+
+tests {
+  evidenceChecks.response(304, {"empty":true});
+}
+
+settings {
+  followRedirects: false
+  timeout: 5000
+}

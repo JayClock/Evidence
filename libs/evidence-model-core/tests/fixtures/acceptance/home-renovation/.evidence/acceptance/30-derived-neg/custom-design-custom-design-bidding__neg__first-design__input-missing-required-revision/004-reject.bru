@@ -1,0 +1,40 @@
+meta {
+  name: custom-design-custom-design-bidding__neg__first-design__input-missing-required-revision#reject
+  type: http
+  seq: 4
+}
+
+post {
+  url: {{host}}/design-briefs/{{capture_41_2_1}}/designs
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  Authorization: Bearer {{auth_primary_ff8e14460d5d3970}}
+  x-evidence-asof: {{asOf_2}}
+}
+
+body:json {
+  {
+    "work_scope": "厨房翻新"
+  }
+}
+
+assert {
+  res.status: eq 422
+  res.body?.code: eq "input.invalid"
+  res.body?.errors?.[0]?.code: eq "input.invalid"
+  res.body?.errors?.[0]?.pointer: eq "/revision"
+  res.body?.status: eq 422
+}
+
+tests {
+  evidenceChecks.response(422);
+}
+
+settings {
+  followRedirects: false
+  timeout: 5000
+}

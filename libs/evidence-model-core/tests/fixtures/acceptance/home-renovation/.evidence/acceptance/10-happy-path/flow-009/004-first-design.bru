@@ -1,0 +1,50 @@
+meta {
+  name: custom-design-custom-design-bidding#first-design
+  type: http
+  seq: 4
+}
+
+post {
+  url: {{host}}
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  Authorization: Bearer {{auth_primary_ff8e14460d5d3970}}
+  x-evidence-asof: {{asOf_2}}
+}
+
+body:json {
+  {
+    "revision": 1,
+    "work_scope": "厨房翻新"
+  }
+}
+
+vars:post-response {
+  identity_12_4: res.body?.id
+  collection_12_4: req.getUrl()
+}
+
+assert {
+  res.status: eq 201
+  res.body?.expired_at: eq "2026-04-05T08:00:00Z"
+  res.body?.revision: eq 1
+  res.body?.started_at: eq "2026-04-02T08:00:00Z"
+}
+
+script:pre-request {
+  globalThis.followEvidenceLink("address_12_3", "address_12_3_1", "ev:propose-design", null, {"briefId":"capture_12_2_1"});
+}
+
+tests {
+  evidenceChecks.response(201, {"location":true,"singleton":false,"required":["self","curies","ev:rfp"],"forbidden":["ev:sign-renovation"],"curieHref":"https://evidence.local/rels/{rel}"});
+  evidenceChecks.value("$[\"work_scope\"]", () => res.body?.work_scope, () => "厨房翻新", false);
+}
+
+settings {
+  followRedirects: false
+  timeout: 5000
+}

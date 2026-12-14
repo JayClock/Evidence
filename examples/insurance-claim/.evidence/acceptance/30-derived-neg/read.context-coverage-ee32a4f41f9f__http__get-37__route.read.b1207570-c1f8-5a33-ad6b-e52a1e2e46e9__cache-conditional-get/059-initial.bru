@@ -1,0 +1,34 @@
+meta {
+  name: read.context-coverage-ee32a4f41f9f__http__get-37__route.read.b1207570-c1f8-5a33-ad6b-e52a1e2e46e9__cache-conditional-get#check#initial
+  type: http
+  seq: 59
+}
+
+get {
+  url: {{host}}/payout-confirmations/{{capture_89_21_1}}
+  body: none
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  Authorization: Bearer {{auth_primary_812810adc0db85be}}
+  x-evidence-asof: {{asOf_11}}
+}
+
+assert {
+  res.status: eq 200
+}
+
+script:post-response {
+  bru.setVar("conditional_etag", res.getHeader("etag"));
+}
+
+tests {
+  evidenceChecks.response(200, {"cache":{"control":["private","no-cache"],"vary":["accept","authorization"],"etag":true}});
+}
+
+settings {
+  followRedirects: false
+  timeout: 5000
+}

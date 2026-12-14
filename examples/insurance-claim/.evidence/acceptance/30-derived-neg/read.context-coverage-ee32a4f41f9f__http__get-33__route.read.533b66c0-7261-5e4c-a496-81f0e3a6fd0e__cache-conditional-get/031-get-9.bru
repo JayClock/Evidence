@@ -1,0 +1,30 @@
+meta {
+  name: read.context-coverage-ee32a4f41f9f#get-9
+  type: http
+  seq: 31
+}
+
+get {
+  url: {{host}}/coverages/{{capture_87_1_1}}/invoice-verification
+  body: none
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  Authorization: Bearer {{auth_primary_812810adc0db85be}}
+  x-evidence-asof: {{asOf_11}}
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  evidenceChecks.response(200, {"cache":{"control":["private","no-cache"],"vary":["accept","authorization"],"etag":false},"required":["self"]});
+}
+
+settings {
+  followRedirects: false
+  timeout: 5000
+}

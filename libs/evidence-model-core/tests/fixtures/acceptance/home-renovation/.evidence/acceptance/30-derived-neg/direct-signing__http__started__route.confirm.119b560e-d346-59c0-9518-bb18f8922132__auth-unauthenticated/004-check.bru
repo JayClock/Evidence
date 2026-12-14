@@ -1,0 +1,41 @@
+meta {
+  name: direct-signing__http__started__route.confirm.119b560e-d346-59c0-9518-bb18f8922132__auth-unauthenticated#check
+  type: http
+  seq: 4
+}
+
+post {
+  url: {{host}}
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  x-evidence-asof: {{asOf_6}}
+}
+
+body:json {
+  {
+    "crew_code": "crew-07"
+  }
+}
+
+assert {
+  res.status: eq 401
+  res.body?.code: eq "auth.unauthenticated"
+  res.body?.status: eq 401
+}
+
+script:pre-request {
+  globalThis.followEvidenceLink("address_40_3", "address_40_3_1", "ev:confirm-start-work", null, {"contractId":"capture_40_1_1"});
+}
+
+tests {
+  evidenceChecks.response(401);
+}
+
+settings {
+  followRedirects: false
+  timeout: 5000
+}

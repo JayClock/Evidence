@@ -1,0 +1,30 @@
+meta {
+  name: read.context-venue-booking-03a4890bf08c#get-4
+  type: http
+  seq: 16
+}
+
+get {
+  url: {{host}}/upgrade-requests/{{capture_69_9_1}}/confirmation
+  body: none
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  Authorization: Bearer {{auth_primary_e668abc4f3033bdc}}
+  x-evidence-asof: {{asOf_14}}
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  evidenceChecks.response(200, {"cache":{"control":["private","no-cache"],"vary":["accept","authorization"],"etag":true},"required":["self"]});
+}
+
+settings {
+  followRedirects: false
+  timeout: 5000
+}

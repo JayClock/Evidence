@@ -1,0 +1,123 @@
+{
+  "activatedByStories": [
+    "read.context-freight-matching-0fab5e287552"
+  ],
+  "sliceKey": "readProposalFreightQuote",
+  "tier": "happy",
+  "dependsOn": [
+    "proposeProposalFreightQuote"
+  ],
+  "dependsOnDomainSeeds": false,
+  "introducedIn": {
+    "flowId": "read.context-freight-matching-0fab5e287552",
+    "flowFolder": "10-happy-path/flow-001",
+    "stepSeq": 8,
+    "stepRef": "read.context-freight-matching-0fab5e287552#get-5",
+    "bruFile": "10-happy-path/flow-001/008-get-5.bru",
+    "expectedStatus": 200,
+    "asyncPoll": null
+  },
+  "refs": {
+    "post": null,
+    "get": {
+      "routeId": "route.read.f8ad0bcf-e6c0-52c7-9ad6-be40f2e40d2b",
+      "operation": ".evidence/delivery/release/paths/freight-quotes--freightQuoteId.json#/get",
+      "schemas": [
+        ".evidence/delivery/release/components/schemas/HALLink.json",
+        ".evidence/delivery/release/components/schemas/HALLinks.json",
+        ".evidence/delivery/release/components/schemas/ProblemDetails.json",
+        ".evidence/delivery/release/components/schemas/proposal_freight-quote.json"
+      ]
+    },
+    "rules": [
+      {
+        "id": "rule.proposal.freight-quote-deadline",
+        "file": ".evidence/model/rules/rule--proposal-freight-quote-deadline.json"
+      }
+    ],
+    "topology": {
+      "file": ".evidence/delivery/release/topology.json",
+      "asyncSeamIds": [],
+      "variationPointIds": [
+        "vp.channel.b2b61a5c-8988-595a-8ce7-9a393eb19e48.ecd39f3c-6a46-51da-b5b3-598899394175"
+      ]
+    }
+  },
+  "runtime": {
+    "entityRef": "f8ad0bcf-e6c0-52c7-9ad6-be40f2e40d2b",
+    "contextRef": "b2b61a5c-8988-595a-8ce7-9a393eb19e48",
+    "purpose": "read",
+    "allowedRoles": [
+      "9bfdd829-3221-5ac9-9792-868e13a5c3c5",
+      "f73c533f-d10a-5c68-a6f0-5ff04dbe1276"
+    ],
+    "forbiddenFields": [
+      {
+        "name": "id",
+        "reason": "service-id"
+      },
+      {
+        "name": "started_at",
+        "reason": "service-time"
+      },
+      {
+        "name": "expired_at",
+        "reason": "derived"
+      }
+    ],
+    "breachBranch": null,
+    "concurrency": {
+      "shape": "collection"
+    },
+    "lineageRefs": [],
+    "causalPredecessors": [],
+    "capabilities": [],
+    "readAllowedRoles": [
+      "9bfdd829-3221-5ac9-9792-868e13a5c3c5",
+      "f73c533f-d10a-5c68-a6f0-5ff04dbe1276"
+    ]
+  },
+  "navigation": {
+    "outgoingLinks": [
+      "self",
+      "curies",
+      "ev:rfp",
+      "ev:sign-waybill",
+      "ev:contracts"
+    ],
+    "targetSlices": [
+      "read-from-proposal.freight-quoteContractWaybill",
+      "readRfpLoadOffer",
+      "sign-from-proposal.freight-quoteContractWaybill"
+    ]
+  },
+  "bruno": {
+    "cwd": ".evidence/acceptance",
+    "flowFolder": "10-happy-path/flow-001",
+    "prefixFiles": [
+      "10-happy-path/flow-001/001-post-load.bru",
+      "10-happy-path/flow-001/002-discover.bru",
+      "10-happy-path/flow-001/003-quote.bru",
+      "10-happy-path/flow-001/004-get-1.bru",
+      "10-happy-path/flow-001/005-get-2.bru",
+      "10-happy-path/flow-001/006-get-3.bru",
+      "10-happy-path/flow-001/007-get-4.bru",
+      "10-happy-path/flow-001/008-get-5.bru"
+    ],
+    "prefixCommand": "(cd .evidence/acceptance && npx @usebruno/cli run 10-happy-path/flow-001/001-post-load.bru 10-happy-path/flow-001/002-discover.bru 10-happy-path/flow-001/003-quote.bru 10-happy-path/flow-001/004-get-1.bru 10-happy-path/flow-001/005-get-2.bru 10-happy-path/flow-001/006-get-3.bru 10-happy-path/flow-001/007-get-4.bru 10-happy-path/flow-001/008-get-5.bru --env test --bail)",
+    "inPlaceDerived": [],
+    "otherDerived": [
+      {
+        "id": "waybill-fulfillment-freight-matching__http__quote__route.read.f8ad0bcf-e6c0-52c7-9ad6-be40f2e40d2b__auth-unauthenticated",
+        "folder": "30-derived-neg/waybill-fulfillment-freight-matching__http__quote__route.read.f8ad0bcf-e6c0-52c7-9ad6-be40f2e40d2b__auth-unauthenticated",
+        "origin": "derived",
+        "rule": "auth.unauthenticated",
+        "key": "route.read.f8ad0bcf-e6c0-52c7-9ad6-be40f2e40d2b",
+        "sourceFlowId": "waybill-fulfillment-freight-matching",
+        "sourceStepRef": "waybill-fulfillment-freight-matching#quote",
+        "stepCount": 4,
+        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/waybill-fulfillment-freight-matching__http__quote__route.read.f8ad0bcf-e6c0-52c7-9ad6-be40f2e40d2b__auth-unauthenticated --env test --bail)"
+      }
+    ]
+  }
+}

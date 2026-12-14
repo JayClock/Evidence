@@ -11,10 +11,21 @@
     "manifestFile": ".evidence/acceptance/index/manifest.json",
     "triageFile": ".evidence/acceptance/index/triage.json"
   },
+  "activatedByStories": [
+    "late-settlement",
+    "late-waybill-fulfillment",
+    "on-time-settlement",
+    "read.context-freight-matching-0fab5e287552",
+    "read.context-freight-matching-e798b29cf8b1",
+    "read.context-freight-settlement-31cda1d92021",
+    "read.context-waybill-fulfillment-e798b29cf8b1",
+    "waybill-fulfillment",
+    "waybill-fulfillment-freight-matching"
+  ],
   "model": {
     "id": "freight-dispatch",
     "name": "三方货运调度与托运履约",
-    "digest": "sha256:51ba9a83048985e5ee6862394deca0e343b0f5fb424990e04b6e629313a80e72",
+    "digest": "sha256:b23a78eb8c94f802693a2b229cb78d0b2d027487bffe5891e0319b830fe925bf",
     "mediaType": "application/hal+json"
   },
   "env": {
@@ -43,9 +54,9 @@
   ],
   "tierCounts": {
     "smoke": 1,
-    "happy": 5,
+    "happy": 9,
     "rule_counterexample": 0,
-    "derived_negative": 85
+    "derived_negative": 97
   },
   "contract": {
     "readOnlyPaths": [
@@ -173,6 +184,10 @@
   },
   "slices": [
     {
+      "activatedByStories": [
+        "late-waybill-fulfillment",
+        "waybill-fulfillment"
+      ],
       "sliceKey": "confirmConfirmationCargoSignoff",
       "routeId": "route.confirm.9e93b844-2d83-5013-92ab-08d5b1963d1b",
       "method": "POST",
@@ -180,13 +195,17 @@
       "contextRef": "ecd39f3c-6a46-51da-b5b3-598899394175",
       "tier": "happy",
       "dependsOn": [
+        "readRequestCargoSignoff",
         "requestRequestCargoSignoff"
       ],
       "dependsOnDomainSeeds": false,
-      "digest": "sha256:caf6be3db2e4d7206775ae5dcb3ed6ebdd955937df77191830becf0372201638",
+      "digest": "sha256:454a11457f766bce35470dbd7437f74f5853b818cdcca9c377cbb161e521d8ae",
       "file": ".evidence/acceptance/index/slices/confirmConfirmationCargoSignoff.json"
     },
     {
+      "activatedByStories": [
+        "waybill-fulfillment"
+      ],
       "sliceKey": "confirmConfirmationDispatch",
       "routeId": "route.confirm.ad64a27d-3b6a-5a6a-97a3-d6b63a273792",
       "method": "POST",
@@ -197,10 +216,14 @@
         "requestRequestDispatch"
       ],
       "dependsOnDomainSeeds": false,
-      "digest": "sha256:220cfb11e308e25e14283477d54fe71c2c8a3673dd3429b3e41d9f26d9a99785",
+      "digest": "sha256:f19fdf9069b887d938b23043f687727223bbb110e2af1b4b1ae0182ff6394115",
       "file": ".evidence/acceptance/index/slices/confirmConfirmationDispatch.json"
     },
     {
+      "activatedByStories": [
+        "late-settlement",
+        "on-time-settlement"
+      ],
       "sliceKey": "confirmConfirmationFreightPayment",
       "routeId": "route.confirm.e3b3cdc3-ec40-5c50-83d4-d102866addd1",
       "method": "POST",
@@ -208,13 +231,18 @@
       "contextRef": "9f3d2feb-1bfc-565e-b476-fe3ab2c1ab0f",
       "tier": "happy",
       "dependsOn": [
+        "readRequestFreightPayment",
         "requestRequestFreightPayment"
       ],
       "dependsOnDomainSeeds": false,
-      "digest": "sha256:1d379e51c4eaf9046ca35c62dfd46bd52e3032493cd19ab227b270eb26abf899",
+      "digest": "sha256:b365603f0364f250816b848dc8c7683338d09610e83adbc4fa9acf535c48e99e",
       "file": ".evidence/acceptance/index/slices/confirmConfirmationFreightPayment.json"
     },
     {
+      "activatedByStories": [
+        "late-settlement",
+        "on-time-settlement"
+      ],
       "sliceKey": "confirmConfirmationInvoice",
       "routeId": "route.confirm.a8a02748-5b96-5a8c-a0c5-c486d7d9e858",
       "method": "POST",
@@ -222,13 +250,17 @@
       "contextRef": "9f3d2feb-1bfc-565e-b476-fe3ab2c1ab0f",
       "tier": "happy",
       "dependsOn": [
+        "readRequestInvoice",
         "requestRequestInvoice"
       ],
       "dependsOnDomainSeeds": false,
-      "digest": "sha256:ca1a861488aabdf9584105709ee0aa23ba80bfc2518449f7b6a42c445fba1fd7",
+      "digest": "sha256:d8666f4d4265ee176d4a828519a138ce9ffde259d20de1acc6182f35ee9684fe",
       "file": ".evidence/acceptance/index/slices/confirmConfirmationInvoice.json"
     },
     {
+      "activatedByStories": [
+        "waybill-fulfillment"
+      ],
       "sliceKey": "confirmConfirmationLoading",
       "routeId": "route.confirm.95cd5e52-866e-57cf-8a99-44af5f80a176",
       "method": "POST",
@@ -236,13 +268,18 @@
       "contextRef": "ecd39f3c-6a46-51da-b5b3-598899394175",
       "tier": "happy",
       "dependsOn": [
+        "readRequestLoading",
         "requestRequestLoading"
       ],
       "dependsOnDomainSeeds": false,
-      "digest": "sha256:bd1e23ab917324686a5494758db6c51622258dd0e464064b2bf3acd83d9edff8",
+      "digest": "sha256:274e44f5a8848ce936990a836c012279935a07794a8a0996a567a6677ed032ff",
       "file": ".evidence/acceptance/index/slices/confirmConfirmationLoading.json"
     },
     {
+      "activatedByStories": [
+        "late-waybill-fulfillment",
+        "waybill-fulfillment"
+      ],
       "sliceKey": "confirmConfirmationUnloading",
       "routeId": "route.confirm.3197146f-effb-5209-9879-6e8e738f3236",
       "method": "POST",
@@ -250,13 +287,49 @@
       "contextRef": "ecd39f3c-6a46-51da-b5b3-598899394175",
       "tier": "happy",
       "dependsOn": [
+        "readRequestUnloading",
         "requestRequestUnloading"
       ],
       "dependsOnDomainSeeds": false,
-      "digest": "sha256:3bf3d14d54d447196638dce99e3cd772b740b25bafa3629eb46da3a931bd22ef",
+      "digest": "sha256:4410a47893d20fa5440aae235bfa09c485f8bb46c5aeda405302332c9aa777e6",
       "file": ".evidence/acceptance/index/slices/confirmConfirmationUnloading.json"
     },
     {
+      "activatedByStories": [
+        "read.context-freight-settlement-31cda1d92021"
+      ],
+      "sliceKey": "listContractFreightSettlement",
+      "routeId": "route.list.ea172db3-7015-55ca-b76d-eddaadc8c3f8",
+      "method": "GET",
+      "path": "/freight-settlements",
+      "contextRef": "9f3d2feb-1bfc-565e-b476-fe3ab2c1ab0f",
+      "tier": "happy",
+      "dependsOn": [],
+      "dependsOnDomainSeeds": false,
+      "digest": "sha256:d69e2a3c6ebf4e3766359e91bace67d4b56718b187bf7599615bf27a66db5b84",
+      "file": ".evidence/acceptance/index/slices/listContractFreightSettlement.json"
+    },
+    {
+      "activatedByStories": [
+        "read.context-freight-matching-0fab5e287552"
+      ],
+      "sliceKey": "listRfpLoadOffer",
+      "routeId": "route.list.bfc51985-7014-55f1-bc0c-b0c7a40126b1",
+      "method": "GET",
+      "path": "/load-offers",
+      "contextRef": "b2b61a5c-8988-595a-8ce7-9a393eb19e48",
+      "tier": "happy",
+      "dependsOn": [
+        "openRfpLoadOffer"
+      ],
+      "dependsOnDomainSeeds": false,
+      "digest": "sha256:cad6d4760dc05f514a852ff7666a98e31c9347025eaf584c4cd65cddfcb5743b",
+      "file": ".evidence/acceptance/index/slices/listRfpLoadOffer.json"
+    },
+    {
+      "activatedByStories": [
+        "waybill-fulfillment-freight-matching"
+      ],
       "sliceKey": "openRfpLoadOffer",
       "routeId": "route.open.bfc51985-7014-55f1-bc0c-b0c7a40126b1",
       "method": "POST",
@@ -265,10 +338,13 @@
       "tier": "smoke",
       "dependsOn": [],
       "dependsOnDomainSeeds": false,
-      "digest": "sha256:7b24fa9ce6fadd3c8d8ca91abfbf98fabea301e49aaff826f5fdb0ab75486d0d",
+      "digest": "sha256:94a78184a0f11f7782c566f487c0000e27ead77251e113591a33fbb5c46c01ce",
       "file": ".evidence/acceptance/index/slices/openRfpLoadOffer.json"
     },
     {
+      "activatedByStories": [
+        "waybill-fulfillment-freight-matching"
+      ],
       "sliceKey": "proposeProposalFreightQuote",
       "routeId": "route.propose.f8ad0bcf-e6c0-52c7-9ad6-be40f2e40d2b",
       "method": "POST",
@@ -276,13 +352,532 @@
       "contextRef": "b2b61a5c-8988-595a-8ce7-9a393eb19e48",
       "tier": "smoke",
       "dependsOn": [
-        "openRfpLoadOffer"
+        "openRfpLoadOffer",
+        "readRfpLoadOffer"
       ],
       "dependsOnDomainSeeds": false,
-      "digest": "sha256:c44a4a69e356f472c8659bf0f731447624f9dba26b5cdd078d3e1d118bf84060",
+      "digest": "sha256:c94db485176642af2101990baab5aff958f76462b977398af0631875530922f7",
       "file": ".evidence/acceptance/index/slices/proposeProposalFreightQuote.json"
     },
     {
+      "activatedByStories": [
+        "read.context-freight-settlement-31cda1d92021"
+      ],
+      "sliceKey": "read-from-contract.freight-settlementRequestFreightPayment",
+      "routeId": "route.read-from-ea172db3-7015-55ca-b76d-eddaadc8c3f8.107e3743-f9cc-5238-808b-121c32be78f7",
+      "method": "GET",
+      "path": "/freight-settlements/{contractId}/freight-payment",
+      "contextRef": "9f3d2feb-1bfc-565e-b476-fe3ab2c1ab0f",
+      "tier": "happy",
+      "dependsOn": [
+        "signContractFreightSettlement"
+      ],
+      "dependsOnDomainSeeds": false,
+      "digest": "sha256:60b325f66d70c4589a90d6a5e7efacd4604d9f59a923fc1989d0cd36329b033a",
+      "file": ".evidence/acceptance/index/slices/read-from-contract.freight-settlementRequestFreightPayment.json"
+    },
+    {
+      "activatedByStories": [
+        "read.context-freight-settlement-31cda1d92021"
+      ],
+      "sliceKey": "read-from-contract.freight-settlementRequestInvoice",
+      "routeId": "route.read-from-ea172db3-7015-55ca-b76d-eddaadc8c3f8.14c3f1c8-2e53-5d96-8aa5-0ee6d42529bf",
+      "method": "GET",
+      "path": "/freight-settlements/{contractId}/invoice",
+      "contextRef": "9f3d2feb-1bfc-565e-b476-fe3ab2c1ab0f",
+      "tier": "happy",
+      "dependsOn": [
+        "signContractFreightSettlement"
+      ],
+      "dependsOnDomainSeeds": false,
+      "digest": "sha256:56209c629107ff9fe74aba4d3b41fad100b583e6c0e5fe544b0a2096b55acb1e",
+      "file": ".evidence/acceptance/index/slices/read-from-contract.freight-settlementRequestInvoice.json"
+    },
+    {
+      "activatedByStories": [
+        "read.context-waybill-fulfillment-e798b29cf8b1"
+      ],
+      "sliceKey": "read-from-contract.waybillRequestCargoSignoff",
+      "routeId": "route.read-from-7d907933-1d49-5cf9-938b-3e695b1a4e7b.f312814a-0c0f-5f33-ba5c-c46243a90158",
+      "method": "GET",
+      "path": "/waybills/{contractId}/cargo-signoff",
+      "contextRef": "ecd39f3c-6a46-51da-b5b3-598899394175",
+      "tier": "happy",
+      "dependsOn": [
+        "requestRequestCargoSignoff",
+        "sign-from-proposal.freight-quoteContractWaybill"
+      ],
+      "dependsOnDomainSeeds": false,
+      "digest": "sha256:69a19f4711fb9ab262af6234f386dd23fd3caf711e1933de1d9d22c7438c7dab",
+      "file": ".evidence/acceptance/index/slices/read-from-contract.waybillRequestCargoSignoff.json"
+    },
+    {
+      "activatedByStories": [
+        "read.context-waybill-fulfillment-e798b29cf8b1"
+      ],
+      "sliceKey": "read-from-contract.waybillRequestDispatch",
+      "routeId": "route.read-from-7d907933-1d49-5cf9-938b-3e695b1a4e7b.b825defb-c148-50ee-b88f-1ecc27c0f465",
+      "method": "GET",
+      "path": "/waybills/{contractId}/dispatch",
+      "contextRef": "ecd39f3c-6a46-51da-b5b3-598899394175",
+      "tier": "happy",
+      "dependsOn": [
+        "sign-from-proposal.freight-quoteContractWaybill"
+      ],
+      "dependsOnDomainSeeds": false,
+      "digest": "sha256:e5275fec040a35ad55a7600abb7e772b4f4dcacfee6a534a1a8456b7915afd62",
+      "file": ".evidence/acceptance/index/slices/read-from-contract.waybillRequestDispatch.json"
+    },
+    {
+      "activatedByStories": [
+        "read.context-waybill-fulfillment-e798b29cf8b1"
+      ],
+      "sliceKey": "read-from-contract.waybillRequestLoading",
+      "routeId": "route.read-from-7d907933-1d49-5cf9-938b-3e695b1a4e7b.ebfd2d23-a7e1-5b3b-a521-24583c363d83",
+      "method": "GET",
+      "path": "/waybills/{contractId}/loading",
+      "contextRef": "ecd39f3c-6a46-51da-b5b3-598899394175",
+      "tier": "happy",
+      "dependsOn": [
+        "sign-from-proposal.freight-quoteContractWaybill"
+      ],
+      "dependsOnDomainSeeds": false,
+      "digest": "sha256:fedb7e611a04269ddad0791adb711eeca9e530ece85b01e7041988bfcabc99d5",
+      "file": ".evidence/acceptance/index/slices/read-from-contract.waybillRequestLoading.json"
+    },
+    {
+      "activatedByStories": [
+        "read.context-waybill-fulfillment-e798b29cf8b1"
+      ],
+      "sliceKey": "read-from-contract.waybillRequestUnloading",
+      "routeId": "route.read-from-7d907933-1d49-5cf9-938b-3e695b1a4e7b.00b1db17-3200-570d-b681-29c7953cbfb9",
+      "method": "GET",
+      "path": "/waybills/{contractId}/unloading",
+      "contextRef": "ecd39f3c-6a46-51da-b5b3-598899394175",
+      "tier": "happy",
+      "dependsOn": [
+        "sign-from-proposal.freight-quoteContractWaybill"
+      ],
+      "dependsOnDomainSeeds": false,
+      "digest": "sha256:c3eda2f6a8f223e26b02a898492be909cbbdb89e4d532faca088680baa4f52e6",
+      "file": ".evidence/acceptance/index/slices/read-from-contract.waybillRequestUnloading.json"
+    },
+    {
+      "activatedByStories": [
+        "read.context-freight-matching-e798b29cf8b1"
+      ],
+      "sliceKey": "read-from-proposal.freight-quoteContractWaybill",
+      "routeId": "route.read-from-f8ad0bcf-e6c0-52c7-9ad6-be40f2e40d2b.7d907933-1d49-5cf9-938b-3e695b1a4e7b",
+      "method": "GET",
+      "path": "/load-offers/{offerId}/freight-quote/waybills",
+      "contextRef": "b2b61a5c-8988-595a-8ce7-9a393eb19e48",
+      "tier": "happy",
+      "dependsOn": [
+        "openRfpLoadOffer"
+      ],
+      "dependsOnDomainSeeds": false,
+      "digest": "sha256:e3f6562c6f6f7a86a94a1422edd54e7cad178d900c3f90172d2e8bd9e283de4f",
+      "file": ".evidence/acceptance/index/slices/read-from-proposal.freight-quoteContractWaybill.json"
+    },
+    {
+      "activatedByStories": [
+        "read.context-waybill-fulfillment-e798b29cf8b1"
+      ],
+      "sliceKey": "read-from-request.cargo-signoffConfirmationCargoSignoff",
+      "routeId": "route.read-from-f312814a-0c0f-5f33-ba5c-c46243a90158.9e93b844-2d83-5013-92ab-08d5b1963d1b",
+      "method": "GET",
+      "path": "/waybills/{contractId}/cargo-signoff/confirmation",
+      "contextRef": "ecd39f3c-6a46-51da-b5b3-598899394175",
+      "tier": "happy",
+      "dependsOn": [
+        "confirmConfirmationCargoSignoff",
+        "sign-from-proposal.freight-quoteContractWaybill"
+      ],
+      "dependsOnDomainSeeds": false,
+      "digest": "sha256:5859724558656dfe1e0f37905746be758147f8aba8881b30ef8deaca6bba2db9",
+      "file": ".evidence/acceptance/index/slices/read-from-request.cargo-signoffConfirmationCargoSignoff.json"
+    },
+    {
+      "activatedByStories": [
+        "read.context-waybill-fulfillment-e798b29cf8b1"
+      ],
+      "sliceKey": "read-from-request.dispatchConfirmationDispatch",
+      "routeId": "route.read-from-b825defb-c148-50ee-b88f-1ecc27c0f465.ad64a27d-3b6a-5a6a-97a3-d6b63a273792",
+      "method": "GET",
+      "path": "/waybills/{contractId}/dispatch/confirmation",
+      "contextRef": "ecd39f3c-6a46-51da-b5b3-598899394175",
+      "tier": "happy",
+      "dependsOn": [
+        "sign-from-proposal.freight-quoteContractWaybill"
+      ],
+      "dependsOnDomainSeeds": false,
+      "digest": "sha256:d8114bebf9f53741a3ea6b091a588021c670a856ca63339fa5dda7e0b25c8123",
+      "file": ".evidence/acceptance/index/slices/read-from-request.dispatchConfirmationDispatch.json"
+    },
+    {
+      "activatedByStories": [
+        "read.context-freight-settlement-31cda1d92021"
+      ],
+      "sliceKey": "read-from-request.freight-paymentConfirmationFreightPayment",
+      "routeId": "route.read-from-107e3743-f9cc-5238-808b-121c32be78f7.e3b3cdc3-ec40-5c50-83d4-d102866addd1",
+      "method": "GET",
+      "path": "/freight-settlements/{contractId}/freight-payment/confirmation",
+      "contextRef": "9f3d2feb-1bfc-565e-b476-fe3ab2c1ab0f",
+      "tier": "happy",
+      "dependsOn": [
+        "signContractFreightSettlement"
+      ],
+      "dependsOnDomainSeeds": false,
+      "digest": "sha256:df1fdeee5e5419746dd1cf83f116d4a97cfd906bf787e1f3ba844efceaa0ae09",
+      "file": ".evidence/acceptance/index/slices/read-from-request.freight-paymentConfirmationFreightPayment.json"
+    },
+    {
+      "activatedByStories": [
+        "read.context-freight-settlement-31cda1d92021"
+      ],
+      "sliceKey": "read-from-request.invoiceConfirmationInvoice",
+      "routeId": "route.read-from-14c3f1c8-2e53-5d96-8aa5-0ee6d42529bf.a8a02748-5b96-5a8c-a0c5-c486d7d9e858",
+      "method": "GET",
+      "path": "/freight-settlements/{contractId}/invoice/confirmation",
+      "contextRef": "9f3d2feb-1bfc-565e-b476-fe3ab2c1ab0f",
+      "tier": "happy",
+      "dependsOn": [
+        "signContractFreightSettlement"
+      ],
+      "dependsOnDomainSeeds": false,
+      "digest": "sha256:154c6ca9f8b68eea125ac076ad14c88066b1576a201021dd445f512c4310920d",
+      "file": ".evidence/acceptance/index/slices/read-from-request.invoiceConfirmationInvoice.json"
+    },
+    {
+      "activatedByStories": [
+        "read.context-waybill-fulfillment-e798b29cf8b1"
+      ],
+      "sliceKey": "read-from-request.loadingConfirmationLoading",
+      "routeId": "route.read-from-ebfd2d23-a7e1-5b3b-a521-24583c363d83.95cd5e52-866e-57cf-8a99-44af5f80a176",
+      "method": "GET",
+      "path": "/waybills/{contractId}/loading/confirmation",
+      "contextRef": "ecd39f3c-6a46-51da-b5b3-598899394175",
+      "tier": "happy",
+      "dependsOn": [
+        "sign-from-proposal.freight-quoteContractWaybill"
+      ],
+      "dependsOnDomainSeeds": false,
+      "digest": "sha256:26604987d8f7197926e5fcdcf94d7722c244b8509b2abaad8a43d5ec834af7bf",
+      "file": ".evidence/acceptance/index/slices/read-from-request.loadingConfirmationLoading.json"
+    },
+    {
+      "activatedByStories": [
+        "read.context-waybill-fulfillment-e798b29cf8b1"
+      ],
+      "sliceKey": "read-from-request.unloadingConfirmationUnloading",
+      "routeId": "route.read-from-00b1db17-3200-570d-b681-29c7953cbfb9.3197146f-effb-5209-9879-6e8e738f3236",
+      "method": "GET",
+      "path": "/waybills/{contractId}/unloading/confirmation",
+      "contextRef": "ecd39f3c-6a46-51da-b5b3-598899394175",
+      "tier": "happy",
+      "dependsOn": [
+        "confirmConfirmationUnloading",
+        "sign-from-proposal.freight-quoteContractWaybill"
+      ],
+      "dependsOnDomainSeeds": false,
+      "digest": "sha256:2086dc905b81dc9d52483ff5c173946898021412a27685647d7c74ba7b1e6f4b",
+      "file": ".evidence/acceptance/index/slices/read-from-request.unloadingConfirmationUnloading.json"
+    },
+    {
+      "activatedByStories": [
+        "read.context-freight-matching-0fab5e287552"
+      ],
+      "sliceKey": "read-from-rfp.load-offerProposalFreightQuote",
+      "routeId": "route.read-from-bfc51985-7014-55f1-bc0c-b0c7a40126b1.f8ad0bcf-e6c0-52c7-9ad6-be40f2e40d2b",
+      "method": "GET",
+      "path": "/load-offers/{offerId}/freight-quote",
+      "contextRef": "b2b61a5c-8988-595a-8ce7-9a393eb19e48",
+      "tier": "happy",
+      "dependsOn": [
+        "openRfpLoadOffer",
+        "proposeProposalFreightQuote"
+      ],
+      "dependsOnDomainSeeds": false,
+      "digest": "sha256:a34dbc0b98ff67e208496ab46ef511b7bf6d37c556940990ac8380794c67ee5a",
+      "file": ".evidence/acceptance/index/slices/read-from-rfp.load-offerProposalFreightQuote.json"
+    },
+    {
+      "activatedByStories": [
+        "read.context-waybill-fulfillment-e798b29cf8b1"
+      ],
+      "sliceKey": "readConfirmationCargoSignoff",
+      "routeId": "route.read.9e93b844-2d83-5013-92ab-08d5b1963d1b",
+      "method": "GET",
+      "path": "/cargo-signoff-confirmations/{cargoSignoffConfirmationId}",
+      "contextRef": "ecd39f3c-6a46-51da-b5b3-598899394175",
+      "tier": "happy",
+      "dependsOn": [
+        "confirmConfirmationCargoSignoff"
+      ],
+      "dependsOnDomainSeeds": false,
+      "digest": "sha256:83e62a418af1afbac3d02d6e4b715fb97fe9a16b9cb90eecc2640865bbcdb10d",
+      "file": ".evidence/acceptance/index/slices/readConfirmationCargoSignoff.json"
+    },
+    {
+      "activatedByStories": [
+        "read.context-waybill-fulfillment-e798b29cf8b1"
+      ],
+      "sliceKey": "readConfirmationDispatch",
+      "routeId": "route.read.ad64a27d-3b6a-5a6a-97a3-d6b63a273792",
+      "method": "GET",
+      "path": "/dispatch-confirmations/{dispatchConfirmationId}",
+      "contextRef": "ecd39f3c-6a46-51da-b5b3-598899394175",
+      "tier": "happy",
+      "dependsOn": [
+        "confirmConfirmationDispatch"
+      ],
+      "dependsOnDomainSeeds": false,
+      "digest": "sha256:14204af05c209423203bdbd82a8005d903edcd18d4a7d5ef9d3cac24d2c04049",
+      "file": ".evidence/acceptance/index/slices/readConfirmationDispatch.json"
+    },
+    {
+      "activatedByStories": [
+        "read.context-freight-settlement-31cda1d92021"
+      ],
+      "sliceKey": "readConfirmationFreightPayment",
+      "routeId": "route.read.e3b3cdc3-ec40-5c50-83d4-d102866addd1",
+      "method": "GET",
+      "path": "/freight-payment-confirmations/{freightPaymentConfirmationId}",
+      "contextRef": "9f3d2feb-1bfc-565e-b476-fe3ab2c1ab0f",
+      "tier": "happy",
+      "dependsOn": [
+        "confirmConfirmationFreightPayment"
+      ],
+      "dependsOnDomainSeeds": false,
+      "digest": "sha256:42c25faaeb9186e68a25f2d403dbf1cd78995b1a111f95ef83e164930e539b03",
+      "file": ".evidence/acceptance/index/slices/readConfirmationFreightPayment.json"
+    },
+    {
+      "activatedByStories": [
+        "read.context-freight-settlement-31cda1d92021"
+      ],
+      "sliceKey": "readConfirmationInvoice",
+      "routeId": "route.read.a8a02748-5b96-5a8c-a0c5-c486d7d9e858",
+      "method": "GET",
+      "path": "/invoice-confirmations/{invoiceConfirmationId}",
+      "contextRef": "9f3d2feb-1bfc-565e-b476-fe3ab2c1ab0f",
+      "tier": "happy",
+      "dependsOn": [
+        "confirmConfirmationInvoice"
+      ],
+      "dependsOnDomainSeeds": false,
+      "digest": "sha256:3e1ef81d80f862b8f09d810f1b2e22528cd86f00c300466a975b5ae3ea72131b",
+      "file": ".evidence/acceptance/index/slices/readConfirmationInvoice.json"
+    },
+    {
+      "activatedByStories": [
+        "read.context-waybill-fulfillment-e798b29cf8b1"
+      ],
+      "sliceKey": "readConfirmationLoading",
+      "routeId": "route.read.95cd5e52-866e-57cf-8a99-44af5f80a176",
+      "method": "GET",
+      "path": "/loading-confirmations/{loadingConfirmationId}",
+      "contextRef": "ecd39f3c-6a46-51da-b5b3-598899394175",
+      "tier": "happy",
+      "dependsOn": [
+        "confirmConfirmationLoading"
+      ],
+      "dependsOnDomainSeeds": false,
+      "digest": "sha256:2d2ba1e7149a969278aaa42eacf90060822a1d60065c14790d96d59a68c2927c",
+      "file": ".evidence/acceptance/index/slices/readConfirmationLoading.json"
+    },
+    {
+      "activatedByStories": [
+        "read.context-waybill-fulfillment-e798b29cf8b1"
+      ],
+      "sliceKey": "readConfirmationUnloading",
+      "routeId": "route.read.3197146f-effb-5209-9879-6e8e738f3236",
+      "method": "GET",
+      "path": "/unloading-confirmations/{unloadingConfirmationId}",
+      "contextRef": "ecd39f3c-6a46-51da-b5b3-598899394175",
+      "tier": "happy",
+      "dependsOn": [
+        "confirmConfirmationUnloading"
+      ],
+      "dependsOnDomainSeeds": false,
+      "digest": "sha256:685002e44caee26c3b0a8902acf7594aa4a466a4ae5b70b5425219844e0aaa23",
+      "file": ".evidence/acceptance/index/slices/readConfirmationUnloading.json"
+    },
+    {
+      "activatedByStories": [
+        "read.context-freight-settlement-31cda1d92021"
+      ],
+      "sliceKey": "readContractFreightSettlement",
+      "routeId": "route.read.ea172db3-7015-55ca-b76d-eddaadc8c3f8",
+      "method": "GET",
+      "path": "/freight-settlements/{contractId}",
+      "contextRef": "9f3d2feb-1bfc-565e-b476-fe3ab2c1ab0f",
+      "tier": "happy",
+      "dependsOn": [
+        "signContractFreightSettlement"
+      ],
+      "dependsOnDomainSeeds": false,
+      "digest": "sha256:2da13c0411d894a042d8ea0592af3e255d3f108d21f52cb5cfb1e75c1211012d",
+      "file": ".evidence/acceptance/index/slices/readContractFreightSettlement.json"
+    },
+    {
+      "activatedByStories": [
+        "read.context-waybill-fulfillment-e798b29cf8b1"
+      ],
+      "sliceKey": "readContractWaybill",
+      "routeId": "route.read.7d907933-1d49-5cf9-938b-3e695b1a4e7b",
+      "method": "GET",
+      "path": "/waybills/{contractId}",
+      "contextRef": "ecd39f3c-6a46-51da-b5b3-598899394175",
+      "tier": "happy",
+      "dependsOn": [
+        "sign-from-proposal.freight-quoteContractWaybill"
+      ],
+      "dependsOnDomainSeeds": false,
+      "digest": "sha256:26b57a1a3fecec3d5c38bbedc027ea1779b616fcea409032891ced17f6dd281f",
+      "file": ".evidence/acceptance/index/slices/readContractWaybill.json"
+    },
+    {
+      "activatedByStories": [
+        "read.context-freight-matching-0fab5e287552"
+      ],
+      "sliceKey": "readProposalFreightQuote",
+      "routeId": "route.read.f8ad0bcf-e6c0-52c7-9ad6-be40f2e40d2b",
+      "method": "GET",
+      "path": "/freight-quotes/{freightQuoteId}",
+      "contextRef": "b2b61a5c-8988-595a-8ce7-9a393eb19e48",
+      "tier": "happy",
+      "dependsOn": [
+        "proposeProposalFreightQuote"
+      ],
+      "dependsOnDomainSeeds": false,
+      "digest": "sha256:15c7b1ca533d690d940fbc59e5751e058d91cf68b4cbb74214a9d289605d4c4e",
+      "file": ".evidence/acceptance/index/slices/readProposalFreightQuote.json"
+    },
+    {
+      "activatedByStories": [
+        "read.context-waybill-fulfillment-e798b29cf8b1"
+      ],
+      "sliceKey": "readRequestCargoSignoff",
+      "routeId": "route.read.f312814a-0c0f-5f33-ba5c-c46243a90158",
+      "method": "GET",
+      "path": "/cargo-signoff-requests/{cargoSignoffRequestId}",
+      "contextRef": "ecd39f3c-6a46-51da-b5b3-598899394175",
+      "tier": "happy",
+      "dependsOn": [
+        "requestRequestCargoSignoff"
+      ],
+      "dependsOnDomainSeeds": false,
+      "digest": "sha256:53595324385884d617357c55f7d36c5ec0ec6c058d883417f5f3d534382f14bb",
+      "file": ".evidence/acceptance/index/slices/readRequestCargoSignoff.json"
+    },
+    {
+      "activatedByStories": [
+        "read.context-waybill-fulfillment-e798b29cf8b1"
+      ],
+      "sliceKey": "readRequestDispatch",
+      "routeId": "route.read.b825defb-c148-50ee-b88f-1ecc27c0f465",
+      "method": "GET",
+      "path": "/dispatch-requests/{dispatchRequestId}",
+      "contextRef": "ecd39f3c-6a46-51da-b5b3-598899394175",
+      "tier": "happy",
+      "dependsOn": [
+        "requestRequestDispatch"
+      ],
+      "dependsOnDomainSeeds": false,
+      "digest": "sha256:bae2ec6d2a706a55405ed30c793c3f0a2b6d1a5965c971209b13c52b9b2ffb8e",
+      "file": ".evidence/acceptance/index/slices/readRequestDispatch.json"
+    },
+    {
+      "activatedByStories": [
+        "read.context-freight-settlement-31cda1d92021"
+      ],
+      "sliceKey": "readRequestFreightPayment",
+      "routeId": "route.read.107e3743-f9cc-5238-808b-121c32be78f7",
+      "method": "GET",
+      "path": "/freight-payment-requests/{freightPaymentRequestId}",
+      "contextRef": "9f3d2feb-1bfc-565e-b476-fe3ab2c1ab0f",
+      "tier": "happy",
+      "dependsOn": [
+        "requestRequestFreightPayment"
+      ],
+      "dependsOnDomainSeeds": false,
+      "digest": "sha256:3199edd57d5175f8e54bf02f0ac3034ade482f14e4bb1f0b0f1975bda31f9c7e",
+      "file": ".evidence/acceptance/index/slices/readRequestFreightPayment.json"
+    },
+    {
+      "activatedByStories": [
+        "read.context-freight-settlement-31cda1d92021"
+      ],
+      "sliceKey": "readRequestInvoice",
+      "routeId": "route.read.14c3f1c8-2e53-5d96-8aa5-0ee6d42529bf",
+      "method": "GET",
+      "path": "/invoice-requests/{invoiceRequestId}",
+      "contextRef": "9f3d2feb-1bfc-565e-b476-fe3ab2c1ab0f",
+      "tier": "happy",
+      "dependsOn": [
+        "requestRequestInvoice"
+      ],
+      "dependsOnDomainSeeds": false,
+      "digest": "sha256:cac7c1034c82a56aaa9ba3e3b8a02c68ea4d66d34e15204a1ffc7427339c8360",
+      "file": ".evidence/acceptance/index/slices/readRequestInvoice.json"
+    },
+    {
+      "activatedByStories": [
+        "read.context-waybill-fulfillment-e798b29cf8b1"
+      ],
+      "sliceKey": "readRequestLoading",
+      "routeId": "route.read.ebfd2d23-a7e1-5b3b-a521-24583c363d83",
+      "method": "GET",
+      "path": "/loading-requests/{loadingRequestId}",
+      "contextRef": "ecd39f3c-6a46-51da-b5b3-598899394175",
+      "tier": "happy",
+      "dependsOn": [
+        "requestRequestLoading"
+      ],
+      "dependsOnDomainSeeds": false,
+      "digest": "sha256:74beffdb2ad09ad10f050ab9c8cf2b6aaa4f56e807db49ce6468fa9afe75b7e4",
+      "file": ".evidence/acceptance/index/slices/readRequestLoading.json"
+    },
+    {
+      "activatedByStories": [
+        "read.context-waybill-fulfillment-e798b29cf8b1"
+      ],
+      "sliceKey": "readRequestUnloading",
+      "routeId": "route.read.00b1db17-3200-570d-b681-29c7953cbfb9",
+      "method": "GET",
+      "path": "/unloading-requests/{unloadingRequestId}",
+      "contextRef": "ecd39f3c-6a46-51da-b5b3-598899394175",
+      "tier": "happy",
+      "dependsOn": [
+        "requestRequestUnloading"
+      ],
+      "dependsOnDomainSeeds": false,
+      "digest": "sha256:e5bae9494629467eb666ac3541444c61e97f1d2145900fe861be9c0fd28697d3",
+      "file": ".evidence/acceptance/index/slices/readRequestUnloading.json"
+    },
+    {
+      "activatedByStories": [
+        "read.context-freight-matching-0fab5e287552"
+      ],
+      "sliceKey": "readRfpLoadOffer",
+      "routeId": "route.read.bfc51985-7014-55f1-bc0c-b0c7a40126b1",
+      "method": "GET",
+      "path": "/load-offers/{offerId}",
+      "contextRef": "b2b61a5c-8988-595a-8ce7-9a393eb19e48",
+      "tier": "smoke",
+      "dependsOn": [
+        "openRfpLoadOffer"
+      ],
+      "dependsOnDomainSeeds": false,
+      "digest": "sha256:5ec058270eef5a22c7b18e71b013620645a4c5c8d365d8ebdfc715cbdca48477",
+      "file": ".evidence/acceptance/index/slices/readRfpLoadOffer.json"
+    },
+    {
+      "activatedByStories": [
+        "late-waybill-fulfillment",
+        "waybill-fulfillment"
+      ],
       "sliceKey": "requestRequestCargoSignoff",
       "routeId": "route.request.f312814a-0c0f-5f33-ba5c-c46243a90158",
       "method": "POST",
@@ -293,10 +888,13 @@
         "confirmConfirmationUnloading"
       ],
       "dependsOnDomainSeeds": false,
-      "digest": "sha256:e9391044e0ed6ff3e068c913127d7f7c053e4a62f51f6ce7a4f67fce6921d274",
+      "digest": "sha256:d1e97f71398c09f9466d4b777f1a1d7696df9780dfb9b17dc101d4f4ec29859a",
       "file": ".evidence/acceptance/index/slices/requestRequestCargoSignoff.json"
     },
     {
+      "activatedByStories": [
+        "waybill-fulfillment"
+      ],
       "sliceKey": "requestRequestDispatch",
       "routeId": "route.request.b825defb-c148-50ee-b88f-1ecc27c0f465",
       "method": "POST",
@@ -304,13 +902,18 @@
       "contextRef": "ecd39f3c-6a46-51da-b5b3-598899394175",
       "tier": "happy",
       "dependsOn": [
+        "readContractWaybill",
         "sign-from-proposal.freight-quoteContractWaybill"
       ],
       "dependsOnDomainSeeds": false,
-      "digest": "sha256:133c804d35f2f8963779c0b5e83ddc82af44ce2c90b31d78febbe1d0707ec43d",
+      "digest": "sha256:bfe2d0a22d51d7139aa04252028cff29cd2beb71d2abb2ea2cff7662ad81c95b",
       "file": ".evidence/acceptance/index/slices/requestRequestDispatch.json"
     },
     {
+      "activatedByStories": [
+        "late-settlement",
+        "on-time-settlement"
+      ],
       "sliceKey": "requestRequestFreightPayment",
       "routeId": "route.request.107e3743-f9cc-5238-808b-121c32be78f7",
       "method": "POST",
@@ -318,13 +921,18 @@
       "contextRef": "9f3d2feb-1bfc-565e-b476-fe3ab2c1ab0f",
       "tier": "happy",
       "dependsOn": [
+        "readContractFreightSettlement",
         "signContractFreightSettlement"
       ],
       "dependsOnDomainSeeds": false,
-      "digest": "sha256:f0ff78734062dc5c536f198ffc9f548597f8447f32429eeb4126a5211e0a2f5a",
+      "digest": "sha256:06e2391960cec489c2747134c093eb09def5f49ed2bcbd6665428649482cd771",
       "file": ".evidence/acceptance/index/slices/requestRequestFreightPayment.json"
     },
     {
+      "activatedByStories": [
+        "late-settlement",
+        "on-time-settlement"
+      ],
       "sliceKey": "requestRequestInvoice",
       "routeId": "route.request.14c3f1c8-2e53-5d96-8aa5-0ee6d42529bf",
       "method": "POST",
@@ -335,10 +943,13 @@
         "confirmConfirmationFreightPayment"
       ],
       "dependsOnDomainSeeds": false,
-      "digest": "sha256:e21b41efdf6e57818a6413ba9075be2e30e151ea3afdec6ce8df19949d671545",
+      "digest": "sha256:160ea3d18066c6533ea102e7268e4aad5005872adc8ed09f205462c5a4a26453",
       "file": ".evidence/acceptance/index/slices/requestRequestInvoice.json"
     },
     {
+      "activatedByStories": [
+        "waybill-fulfillment"
+      ],
       "sliceKey": "requestRequestLoading",
       "routeId": "route.request.ebfd2d23-a7e1-5b3b-a521-24583c363d83",
       "method": "POST",
@@ -346,13 +957,17 @@
       "contextRef": "ecd39f3c-6a46-51da-b5b3-598899394175",
       "tier": "happy",
       "dependsOn": [
-        "confirmConfirmationDispatch"
+        "confirmConfirmationDispatch",
+        "readConfirmationDispatch"
       ],
       "dependsOnDomainSeeds": false,
-      "digest": "sha256:5f75eb35ee1525543c4d61a204989e8dfc0df8ed561996fe74ef683526f32e56",
+      "digest": "sha256:fe35dc6e1288b9b17219a5b52a65f5640d4cfb41d8f53ce97f8d1d5364ab409c",
       "file": ".evidence/acceptance/index/slices/requestRequestLoading.json"
     },
     {
+      "activatedByStories": [
+        "waybill-fulfillment"
+      ],
       "sliceKey": "requestRequestUnloading",
       "routeId": "route.request.00b1db17-3200-570d-b681-29c7953cbfb9",
       "method": "POST",
@@ -360,13 +975,17 @@
       "contextRef": "ecd39f3c-6a46-51da-b5b3-598899394175",
       "tier": "happy",
       "dependsOn": [
-        "confirmConfirmationLoading"
+        "confirmConfirmationLoading",
+        "readConfirmationLoading"
       ],
       "dependsOnDomainSeeds": false,
-      "digest": "sha256:61542c325350473dc8bf79628becc91b6752ace2ec35e998b5d8834400c47719",
+      "digest": "sha256:d8e00dca5799ff41d66c111121db4ec0da1364ccdf46b31298120e56b53b1fab",
       "file": ".evidence/acceptance/index/slices/requestRequestUnloading.json"
     },
     {
+      "activatedByStories": [
+        "waybill-fulfillment"
+      ],
       "sliceKey": "sign-from-proposal.freight-quoteContractWaybill",
       "routeId": "route.sign-from-f8ad0bcf-e6c0-52c7-9ad6-be40f2e40d2b.7d907933-1d49-5cf9-938b-3e695b1a4e7b",
       "method": "POST",
@@ -374,13 +993,18 @@
       "contextRef": "b2b61a5c-8988-595a-8ce7-9a393eb19e48",
       "tier": "happy",
       "dependsOn": [
-        "proposeProposalFreightQuote"
+        "proposeProposalFreightQuote",
+        "readProposalFreightQuote"
       ],
       "dependsOnDomainSeeds": false,
-      "digest": "sha256:d57ee6c59addac7bf1754a9d543c6a4edd003ba6f78aeb293e4af68dccb70a7d",
+      "digest": "sha256:4e4cbd7c0f8d5cd46a1df760dc7efb78a95f2642dfb15a55cf99e64649f4884a",
       "file": ".evidence/acceptance/index/slices/sign-from-proposal.freight-quoteContractWaybill.json"
     },
     {
+      "activatedByStories": [
+        "late-settlement",
+        "on-time-settlement"
+      ],
       "sliceKey": "signContractFreightSettlement",
       "routeId": "route.sign.ea172db3-7015-55ca-b76d-eddaadc8c3f8",
       "method": "POST",
@@ -392,7 +1016,7 @@
         "confirmConfirmationUnloading"
       ],
       "dependsOnDomainSeeds": false,
-      "digest": "sha256:ef15e7556f206b25953f6e2abc99c2407b37dbfe352d99181715e4c8b24fad67",
+      "digest": "sha256:108d76e936bbb1445d4444cc1f86a5111f67a6e55c238c8aa6b8a23d77f486c9",
       "file": ".evidence/acceptance/index/slices/signContractFreightSettlement.json"
     }
   ],

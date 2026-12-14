@@ -701,9 +701,7 @@
       "roleRef": "06a3e503-e8c7-55de-b8aa-fdeeda9eca56"
     },
     {
-      "entryRels": [
-        "ev:houses"
-      ],
+      "entryRels": [],
       "label": "设计投标方",
       "operations": [
         {
@@ -747,33 +745,17 @@
           "operationId": "readRfpDesignBrief",
           "path": "/design-briefs/{briefId}",
           "resource": "rfp.design-brief"
-        },
-        {
-          "halRel": "ev:houses",
-          "method": "GET",
-          "operationId": "listThingHouse",
-          "path": "/houses",
-          "resource": "thing.house"
-        },
-        {
-          "halRel": "ev:subject",
-          "method": "GET",
-          "operationId": "readThingHouse",
-          "path": "/houses/{houseId}",
-          "resource": "thing.house"
         }
       ],
       "resources": [
         "contract.renovation",
         "proposal.design",
-        "rfp.design-brief",
-        "thing.house"
+        "rfp.design-brief"
       ],
       "roleRef": "add85db1-ef8e-5043-95e0-8f73932cdf00"
     },
     {
       "entryRels": [
-        "ev:houses",
         "ev:packages"
       ],
       "label": "套餐意向方",
@@ -805,51 +787,21 @@
           "operationId": "sign-from-proposal.packageContractRenovation",
           "path": "/packages/{packageId}/renovations",
           "resource": "contract.renovation"
-        },
-        {
-          "halRel": "ev:houses",
-          "method": "GET",
-          "operationId": "listThingHouse",
-          "path": "/houses",
-          "resource": "thing.house"
-        },
-        {
-          "halRel": "ev:subject",
-          "method": "GET",
-          "operationId": "readThingHouse",
-          "path": "/houses/{houseId}",
-          "resource": "thing.house"
         }
       ],
       "resources": [
         "contract.renovation",
-        "proposal.package",
-        "thing.house"
+        "proposal.package"
       ],
       "roleRef": "cf60c19d-5a45-51c6-a2e7-3138c97d09d8"
     },
     {
       "entryRels": [
-        "ev:houses",
         "ev:renovations",
         "ev:sign-renovation"
       ],
       "label": "装修服务商",
       "operations": [
-        {
-          "halRel": "ev:houses",
-          "method": "GET",
-          "operationId": "listThingHouse",
-          "path": "/houses",
-          "resource": "thing.house"
-        },
-        {
-          "halRel": "ev:subject",
-          "method": "GET",
-          "operationId": "readThingHouse",
-          "path": "/houses/{houseId}",
-          "resource": "thing.house"
-        },
         {
           "halRel": "ev:confirm-start-work",
           "method": "POST",
@@ -947,14 +899,12 @@
         "confirmation.start-work",
         "contract.renovation",
         "request.handover",
-        "request.start-work",
-        "thing.house"
+        "request.start-work"
       ],
       "roleRef": "f04e157f-d101-52df-a9c2-512a3af90b15"
     },
     {
       "entryRels": [
-        "ev:houses",
         "ev:packages",
         "ev:propose-package"
       ],
@@ -987,51 +937,21 @@
           "operationId": "readProposalPackage",
           "path": "/packages/{packageId}",
           "resource": "proposal.package"
-        },
-        {
-          "halRel": "ev:houses",
-          "method": "GET",
-          "operationId": "listThingHouse",
-          "path": "/houses",
-          "resource": "thing.house"
-        },
-        {
-          "halRel": "ev:subject",
-          "method": "GET",
-          "operationId": "readThingHouse",
-          "path": "/houses/{houseId}",
-          "resource": "thing.house"
         }
       ],
       "resources": [
         "contract.renovation",
-        "proposal.package",
-        "thing.house"
+        "proposal.package"
       ],
       "roleRef": "f315701f-6c79-5701-aeaa-88e1ce972e56"
     },
     {
       "entryRels": [
-        "ev:houses",
         "ev:renovations",
         "ev:sign-renovation"
       ],
       "label": "业主",
       "operations": [
-        {
-          "halRel": "ev:houses",
-          "method": "GET",
-          "operationId": "listThingHouse",
-          "path": "/houses",
-          "resource": "thing.house"
-        },
-        {
-          "halRel": "ev:subject",
-          "method": "GET",
-          "operationId": "readThingHouse",
-          "path": "/houses/{houseId}",
-          "resource": "thing.house"
-        },
         {
           "halRel": "ev:confirm-handover",
           "method": "POST",
@@ -1129,8 +1049,7 @@
         "confirmation.start-work",
         "contract.renovation",
         "request.handover",
-        "request.start-work",
-        "thing.house"
+        "request.start-work"
       ],
       "roleRef": "f72b5106-993d-5bec-aab9-4de5ca177d48"
     }

@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { readAcceptanceSuite } from '../../libs/evidence-acceptance/dist/index.js';
 import { runPlaywrightSuite } from '../../libs/evidence-acceptance/dist/runner/playwright/runSuite.js';
@@ -15,6 +16,9 @@ const stubContract = await loadStubContracts(
   [...contexts],
   suite.modelId,
 );
+const data = resolve(root, 'reference-data.json');
+if (existsSync(data))
+  stubContract.readFixtures = JSON.parse(readFileSync(data, 'utf8'));
 const steps = await runPlaywrightSuite(suite, {
   stubContract,
   targetUrl: 'http://stub.evidence.invalid',

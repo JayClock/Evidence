@@ -1,0 +1,129 @@
+{
+  "activatedByStories": [
+    "read.context-waybill-fulfillment-e798b29cf8b1"
+  ],
+  "sliceKey": "readConfirmationLoading",
+  "tier": "happy",
+  "dependsOn": [
+    "confirmConfirmationLoading"
+  ],
+  "dependsOnDomainSeeds": false,
+  "introducedIn": {
+    "flowId": "waybill-fulfillment",
+    "flowFolder": "10-happy-path/flow-002",
+    "stepSeq": 13,
+    "stepRef": "waybill-fulfillment#unload#discover",
+    "bruFile": "10-happy-path/flow-002/013-discover.bru",
+    "expectedStatus": 200,
+    "asyncPoll": null
+  },
+  "refs": {
+    "post": null,
+    "get": {
+      "routeId": "route.read.95cd5e52-866e-57cf-8a99-44af5f80a176",
+      "operation": ".evidence/delivery/release/paths/loading-confirmations--loadingConfirmationId.json#/get",
+      "schemas": [
+        ".evidence/delivery/release/components/schemas/HALLink.json",
+        ".evidence/delivery/release/components/schemas/HALLinks.json",
+        ".evidence/delivery/release/components/schemas/ProblemDetails.json",
+        ".evidence/delivery/release/components/schemas/confirmation_loading.json"
+      ]
+    },
+    "rules": [],
+    "topology": {
+      "file": ".evidence/delivery/release/topology.json",
+      "asyncSeamIds": [],
+      "variationPointIds": []
+    }
+  },
+  "runtime": {
+    "entityRef": "95cd5e52-866e-57cf-8a99-44af5f80a176",
+    "contextRef": "ecd39f3c-6a46-51da-b5b3-598899394175",
+    "purpose": "read",
+    "allowedRoles": [
+      "1adcf302-bead-54f7-93cf-98115bcce8a3",
+      "27b2d78f-4da4-5893-b0d8-49f6d5aa7794"
+    ],
+    "forbiddenFields": [
+      {
+        "name": "id",
+        "reason": "service-id"
+      },
+      {
+        "name": "confirmed_at",
+        "reason": "service-time"
+      }
+    ],
+    "breachBranch": null,
+    "concurrency": {
+      "shape": "collection"
+    },
+    "lineageRefs": [],
+    "causalPredecessors": [],
+    "capabilities": [],
+    "readAllowedRoles": [
+      "1adcf302-bead-54f7-93cf-98115bcce8a3",
+      "27b2d78f-4da4-5893-b0d8-49f6d5aa7794"
+    ]
+  },
+  "navigation": {
+    "outgoingLinks": [
+      "self",
+      "curies",
+      "ev:contract",
+      "ev:request",
+      "ev:request-unloading"
+    ],
+    "targetSlices": [
+      "readContractWaybill",
+      "readRequestLoading",
+      "requestRequestUnloading"
+    ]
+  },
+  "bruno": {
+    "cwd": ".evidence/acceptance",
+    "flowFolder": "10-happy-path/flow-002",
+    "prefixFiles": [
+      "10-happy-path/flow-002/001-post-load.bru",
+      "10-happy-path/flow-002/002-discover.bru",
+      "10-happy-path/flow-002/003-quote.bru",
+      "10-happy-path/flow-002/004-discover.bru",
+      "10-happy-path/flow-002/005-waybill.bru",
+      "10-happy-path/flow-002/006-discover.bru",
+      "10-happy-path/flow-002/007-dispatch.bru",
+      "10-happy-path/flow-002/008-matched.bru",
+      "10-happy-path/flow-002/009-discover.bru",
+      "10-happy-path/flow-002/010-load.bru",
+      "10-happy-path/flow-002/011-discover.bru",
+      "10-happy-path/flow-002/012-loaded.bru",
+      "10-happy-path/flow-002/013-discover.bru"
+    ],
+    "prefixCommand": "(cd .evidence/acceptance && npx @usebruno/cli run 10-happy-path/flow-002/001-post-load.bru 10-happy-path/flow-002/002-discover.bru 10-happy-path/flow-002/003-quote.bru 10-happy-path/flow-002/004-discover.bru 10-happy-path/flow-002/005-waybill.bru 10-happy-path/flow-002/006-discover.bru 10-happy-path/flow-002/007-dispatch.bru 10-happy-path/flow-002/008-matched.bru 10-happy-path/flow-002/009-discover.bru 10-happy-path/flow-002/010-load.bru 10-happy-path/flow-002/011-discover.bru 10-happy-path/flow-002/012-loaded.bru 10-happy-path/flow-002/013-discover.bru --env test --bail)",
+    "inPlaceDerived": [
+      {
+        "id": "waybill-fulfillment__http__loaded__route.read.95cd5e52-866e-57cf-8a99-44af5f80a176__auth-unauthenticated",
+        "folder": "30-derived-neg/waybill-fulfillment__http__loaded__route.read.95cd5e52-866e-57cf-8a99-44af5f80a176__auth-unauthenticated",
+        "origin": "derived",
+        "rule": "auth.unauthenticated",
+        "key": "route.read.95cd5e52-866e-57cf-8a99-44af5f80a176",
+        "sourceFlowId": "waybill-fulfillment",
+        "sourceStepRef": "waybill-fulfillment#loaded",
+        "stepCount": 13,
+        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/waybill-fulfillment__http__loaded__route.read.95cd5e52-866e-57cf-8a99-44af5f80a176__auth-unauthenticated --env test --bail)"
+      }
+    ],
+    "otherDerived": [
+      {
+        "id": "read.context-waybill-fulfillment-e798b29cf8b1__http__get-21__route.read.95cd5e52-866e-57cf-8a99-44af5f80a176__cache-conditional-get",
+        "folder": "30-derived-neg/read.context-waybill-fulfillment-e798b29cf8b1__http__get-21__route.read.95cd5e52-866e-57cf-8a99-44af5f80a176__cache-conditional-get",
+        "origin": "derived",
+        "rule": "cache.conditional_get",
+        "key": "route.read.95cd5e52-866e-57cf-8a99-44af5f80a176",
+        "sourceFlowId": "read.context-waybill-fulfillment-e798b29cf8b1",
+        "sourceStepRef": "read.context-waybill-fulfillment-e798b29cf8b1#get-21",
+        "stepCount": 41,
+        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/read.context-waybill-fulfillment-e798b29cf8b1__http__get-21__route.read.95cd5e52-866e-57cf-8a99-44af5f80a176__cache-conditional-get --env test --bail)"
+      }
+    ]
+  }
+}

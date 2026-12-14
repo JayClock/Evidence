@@ -1,0 +1,34 @@
+meta {
+  name: read.context-coverage-ee32a4f41f9f__http__get-21__route.read-from-1f652a3e-8944-582b-af8d-29c699ff1ad6.533b66c0-7261-5e4c-a496-81f0e3a6fd0e__cache-conditional-get#check#initial
+  type: http
+  seq: 43
+}
+
+get {
+  url: {{host}}/coverages/{{capture_81_1_1}}/invoice-verification/confirmation
+  body: none
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  Authorization: Bearer {{auth_primary_812810adc0db85be}}
+  x-evidence-asof: {{asOf_11}}
+}
+
+assert {
+  res.status: eq 200
+}
+
+script:post-response {
+  bru.setVar("conditional_etag", res.getHeader("etag"));
+}
+
+tests {
+  evidenceChecks.response(200, {"cache":{"control":["private","no-cache"],"vary":["accept","authorization"],"etag":true}});
+}
+
+settings {
+  followRedirects: false
+  timeout: 5000
+}

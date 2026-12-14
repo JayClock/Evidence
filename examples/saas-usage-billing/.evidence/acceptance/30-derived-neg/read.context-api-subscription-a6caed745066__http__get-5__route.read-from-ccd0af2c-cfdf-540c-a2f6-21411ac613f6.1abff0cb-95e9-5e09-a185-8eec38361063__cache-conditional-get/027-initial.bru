@@ -1,0 +1,34 @@
+meta {
+  name: read.context-api-subscription-a6caed745066__http__get-5__route.read-from-ccd0af2c-cfdf-540c-a2f6-21411ac613f6.1abff0cb-95e9-5e09-a185-8eec38361063__cache-conditional-get#check#initial
+  type: http
+  seq: 27
+}
+
+get {
+  url: {{host}}/api-subscriptions/{{capture_78_1_1}}/arrears/confirmation/restoration
+  body: none
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  Authorization: Bearer {{auth_primary_719e4e3706476692}}
+  x-evidence-asof: {{asOf_15}}
+}
+
+assert {
+  res.status: eq 200
+}
+
+script:post-response {
+  bru.setVar("conditional_etag", res.getHeader("etag"));
+}
+
+tests {
+  evidenceChecks.response(200, {"cache":{"control":["private","no-cache"],"vary":["accept","authorization"],"etag":true}});
+}
+
+settings {
+  followRedirects: false
+  timeout: 5000
+}

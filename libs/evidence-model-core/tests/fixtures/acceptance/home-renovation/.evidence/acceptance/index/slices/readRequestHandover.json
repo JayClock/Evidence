@@ -1,0 +1,124 @@
+{
+  "activatedByStories": [
+    "read.context-renovation-service-e6cbe459c5ff"
+  ],
+  "sliceKey": "readRequestHandover",
+  "tier": "smoke",
+  "dependsOn": [
+    "requestRequestHandover"
+  ],
+  "dependsOnDomainSeeds": false,
+  "introducedIn": {
+    "flowId": "direct-signing",
+    "flowFolder": "00-smoke/flow-003",
+    "stepSeq": 7,
+    "stepRef": "direct-signing#accepted#discover",
+    "bruFile": "00-smoke/flow-003/007-discover.bru",
+    "expectedStatus": 200,
+    "asyncPoll": null
+  },
+  "refs": {
+    "post": null,
+    "get": {
+      "routeId": "route.read.6a56e701-e7a4-51a4-98f3-97fdf31b3a39",
+      "operation": ".evidence/delivery/release/paths/handover-requests--handoverRequestId.json#/get",
+      "schemas": [
+        ".evidence/delivery/release/components/schemas/HALLink.json",
+        ".evidence/delivery/release/components/schemas/HALLinks.json",
+        ".evidence/delivery/release/components/schemas/ProblemDetails.json",
+        ".evidence/delivery/release/components/schemas/request_handover.json"
+      ]
+    },
+    "rules": [
+      {
+        "id": "rule.request.handover-deadline",
+        "file": ".evidence/model/rules/rule--request-handover-deadline.json"
+      }
+    ],
+    "topology": {
+      "file": ".evidence/delivery/release/topology.json",
+      "asyncSeamIds": [
+        "seam.fulfillment.6a56e701-e7a4-51a4-98f3-97fdf31b3a39"
+      ],
+      "variationPointIds": []
+    }
+  },
+  "runtime": {
+    "entityRef": "6a56e701-e7a4-51a4-98f3-97fdf31b3a39",
+    "contextRef": "fc2f0a19-d344-5226-a893-fb0f0bf1bb36",
+    "purpose": "read",
+    "allowedRoles": [
+      "f04e157f-d101-52df-a9c2-512a3af90b15",
+      "f72b5106-993d-5bec-aab9-4de5ca177d48"
+    ],
+    "forbiddenFields": [
+      {
+        "name": "id",
+        "reason": "service-id"
+      },
+      {
+        "name": "started_at",
+        "reason": "service-time"
+      },
+      {
+        "name": "expired_at",
+        "reason": "derived"
+      }
+    ],
+    "breachBranch": null,
+    "concurrency": {
+      "shape": "collection"
+    },
+    "lineageRefs": [],
+    "causalPredecessors": [],
+    "capabilities": [],
+    "readAllowedRoles": [
+      "f04e157f-d101-52df-a9c2-512a3af90b15",
+      "f72b5106-993d-5bec-aab9-4de5ca177d48"
+    ]
+  },
+  "navigation": {
+    "outgoingLinks": [
+      "self",
+      "curies",
+      "ev:contract",
+      "ev:confirm-handover",
+      "ev:confirmations",
+      "ev:result"
+    ],
+    "targetSlices": [
+      "confirmConfirmationHandover",
+      "read-from-request.handoverConfirmationHandover",
+      "readConfirmationHandover",
+      "readContractRenovation"
+    ]
+  },
+  "bruno": {
+    "cwd": ".evidence/acceptance",
+    "flowFolder": "00-smoke/flow-003",
+    "prefixFiles": [
+      "00-smoke/flow-003/001-sign.bru",
+      "00-smoke/flow-003/002-start.bru",
+      "00-smoke/flow-003/003-discover.bru",
+      "00-smoke/flow-003/004-started.bru",
+      "00-smoke/flow-003/005-start.bru",
+      "00-smoke/flow-003/006-handover.bru",
+      "00-smoke/flow-003/007-discover.bru"
+    ],
+    "prefixCommand": "(cd .evidence/acceptance && npx @usebruno/cli run 00-smoke/flow-003/001-sign.bru 00-smoke/flow-003/002-start.bru 00-smoke/flow-003/003-discover.bru 00-smoke/flow-003/004-started.bru 00-smoke/flow-003/005-start.bru 00-smoke/flow-003/006-handover.bru 00-smoke/flow-003/007-discover.bru --env test --bail)",
+    "inPlaceDerived": [
+      {
+        "id": "direct-signing__http__handover__route.read.6a56e701-e7a4-51a4-98f3-97fdf31b3a39__auth-unauthenticated",
+        "folder": "30-derived-neg/direct-signing__http__handover__route.read.6a56e701-e7a4-51a4-98f3-97fdf31b3a39__auth-unauthenticated",
+        "origin": "derived",
+        "rule": "auth.unauthenticated",
+        "key": "route.read.6a56e701-e7a4-51a4-98f3-97fdf31b3a39",
+        "sourceFlowId": "direct-signing",
+        "sourceStepRef": "direct-signing#handover",
+        "stepCount": 7,
+        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/direct-signing__http__handover__route.read.6a56e701-e7a4-51a4-98f3-97fdf31b3a39__auth-unauthenticated --env test --bail)"
+      }
+    ],
+    "otherDerived": []
+  }
+}

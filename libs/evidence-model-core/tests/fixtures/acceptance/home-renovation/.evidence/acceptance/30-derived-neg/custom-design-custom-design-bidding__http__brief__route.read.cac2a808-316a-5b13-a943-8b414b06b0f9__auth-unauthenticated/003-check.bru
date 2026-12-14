@@ -1,0 +1,35 @@
+meta {
+  name: custom-design-custom-design-bidding__http__brief__route.read.cac2a808-316a-5b13-a943-8b414b06b0f9__auth-unauthenticated#check
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{host}}
+  body: none
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  x-evidence-asof: {{asOf}}
+}
+
+assert {
+  res.status: eq 401
+  res.body?.code: eq "auth.unauthenticated"
+  res.body?.status: eq 401
+}
+
+script:pre-request {
+  globalThis.followEvidenceLink("address_34_2", "address_34_2_1", null);
+}
+
+tests {
+  evidenceChecks.response(401, {"forbidden":["ev:propose-design"]});
+}
+
+settings {
+  followRedirects: false
+  timeout: 5000
+}

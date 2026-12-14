@@ -1,8 +1,12 @@
 {
+  "activatedByStories": [
+    "waybill-fulfillment-freight-matching"
+  ],
   "sliceKey": "proposeProposalFreightQuote",
   "tier": "smoke",
   "dependsOn": [
-    "openRfpLoadOffer"
+    "openRfpLoadOffer",
+    "readRfpLoadOffer"
   ],
   "dependsOnDomainSeeds": false,
   "introducedIn": {
@@ -93,8 +97,8 @@
     "capabilities": [],
     "channelBasisRef": "bfc51985-7014-55f1-bc0c-b0c7a40126b1",
     "readAllowedRoles": [
-      "f73c533f-d10a-5c68-a6f0-5ff04dbe1276",
-      "9bfdd829-3221-5ac9-9792-868e13a5c3c5"
+      "9bfdd829-3221-5ac9-9792-868e13a5c3c5",
+      "f73c533f-d10a-5c68-a6f0-5ff04dbe1276"
     ]
   },
   "navigation": {
@@ -106,6 +110,9 @@
       "ev:contracts"
     ],
     "targetSlices": [
+      "read-from-proposal.freight-quoteContractWaybill",
+      "readProposalFreightQuote",
+      "readRfpLoadOffer",
       "sign-from-proposal.freight-quoteContractWaybill"
     ]
   },

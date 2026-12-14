@@ -83,9 +83,10 @@ export function httpSurface(workspace, contexts) {
   for (const { file } of manifest.slices) {
     const { refs, runtime } = read(file);
     const write = refs.write ?? refs.post;
-    const entrance = operationRoute(write);
+    const entrance = operationRoute(write ?? refs.get);
     const detail = refs.get && operationRoute(refs.get);
-    entrance[`${write.operation.split('#/')[1]}Roles`] = runtime.allowedRoles;
+    if (write)
+      entrance[`${write.operation.split('#/')[1]}Roles`] = runtime.allowedRoles;
     if (detail) detail.getRoles = runtime.readAllowedRoles;
     if (!contexts || contexts.includes(runtime.contextRef)) {
       local.add(entrance.path);
@@ -192,6 +193,36 @@ export function httpSurface(workspace, contexts) {
       },
     );
   }
+  const operationsByRole = new Map(
+    read(join(releaseDir, 'interaction-map.json')).roles.map((role) => [
+      role.roleRef,
+      role.operations,
+    ]),
+  );
+  function domainActions(links, actor, owner, occupied = () => false) {
+    if (!actor) return;
+    const self = links.self.href;
+    const source = find(self);
+    if (!source) return;
+    for (const operation of operationsByRole.get(actor.id) ?? []) {
+      const { domainWrite, method, path, halRel } = operation;
+      if (
+        !domainWrite ||
+        !halRel ||
+        (domainWrite.ownerRoleRefs.includes(actor.id) && owner !== actor.owner)
+      )
+        continue;
+      const create = method === 'POST';
+      if (
+        (create ? path.slice(0, path.lastIndexOf('/')) : path) !== source.path
+      )
+        continue;
+      const href = create ? self + path.slice(source.path.length) : self;
+      if (create && occupied(href)) continue;
+      const title = routeFor(method, href)?.contract.summary;
+      if (title) links[halRel] = { href, title };
+    }
+  }
   function decorate(links) {
     const parent = links.self.href.split('/').slice(0, -1).join('/');
     if (entries) links.start = { href: '/' };
@@ -289,5 +320,13 @@ export function httpSurface(workspace, contexts) {
       ...(cursor ? { nextCursor } : { offset, limit, total }),
     };
   }
-  return { prepare, root, decorate, page, collectionOf, routeFor };
+  return {
+    prepare,
+    root,
+    decorate,
+    domainActions,
+    page,
+    collectionOf,
+    routeFor,
+  };
 }

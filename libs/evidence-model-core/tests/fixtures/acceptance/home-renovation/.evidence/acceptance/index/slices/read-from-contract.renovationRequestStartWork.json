@@ -1,0 +1,120 @@
+{
+  "activatedByStories": [
+    "read.context-renovation-service-e6cbe459c5ff"
+  ],
+  "sliceKey": "read-from-contract.renovationRequestStartWork",
+  "tier": "happy",
+  "dependsOn": [
+    "requestRequestStartWork",
+    "signContractRenovation"
+  ],
+  "dependsOnDomainSeeds": false,
+  "introducedIn": {
+    "flowId": "read.context-renovation-service-e6cbe459c5ff",
+    "flowFolder": "10-happy-path/flow-007",
+    "stepSeq": 14,
+    "stepRef": "read.context-renovation-service-e6cbe459c5ff#get-5",
+    "bruFile": "10-happy-path/flow-007/014-get-5.bru",
+    "expectedStatus": 200,
+    "asyncPoll": null
+  },
+  "refs": {
+    "post": null,
+    "get": {
+      "routeId": "route.read-from-e6be410d-cc32-5ea6-9173-bde42eec7935.769a5c5a-d5a9-550f-9fd9-e7b2bf844ebb",
+      "operation": ".evidence/delivery/release/paths/renovations--contractId--start-work.json#/get",
+      "schemas": [
+        ".evidence/delivery/release/components/schemas/HALLink.json",
+        ".evidence/delivery/release/components/schemas/HALLinks.json",
+        ".evidence/delivery/release/components/schemas/ProblemDetails.json",
+        ".evidence/delivery/release/components/schemas/request_start-work.json"
+      ]
+    },
+    "rules": [
+      {
+        "id": "rule.request.start-work-deadline",
+        "file": ".evidence/model/rules/rule--request-start-work-deadline.json"
+      }
+    ],
+    "topology": {
+      "file": ".evidence/delivery/release/topology.json",
+      "asyncSeamIds": [
+        "seam.fulfillment.769a5c5a-d5a9-550f-9fd9-e7b2bf844ebb"
+      ],
+      "variationPointIds": []
+    }
+  },
+  "runtime": {
+    "entityRef": "769a5c5a-d5a9-550f-9fd9-e7b2bf844ebb",
+    "contextRef": "fc2f0a19-d344-5226-a893-fb0f0bf1bb36",
+    "purpose": "read",
+    "allowedRoles": [
+      "f04e157f-d101-52df-a9c2-512a3af90b15",
+      "f72b5106-993d-5bec-aab9-4de5ca177d48"
+    ],
+    "forbiddenFields": [
+      {
+        "name": "id",
+        "reason": "service-id"
+      },
+      {
+        "name": "started_at",
+        "reason": "service-time"
+      },
+      {
+        "name": "expired_at",
+        "reason": "derived"
+      }
+    ],
+    "breachBranch": null,
+    "concurrency": {
+      "shape": "singleton"
+    },
+    "lineageRefs": [],
+    "causalPredecessors": [],
+    "capabilities": [],
+    "readAllowedRoles": [
+      "f04e157f-d101-52df-a9c2-512a3af90b15",
+      "f72b5106-993d-5bec-aab9-4de5ca177d48"
+    ]
+  },
+  "navigation": {
+    "outgoingLinks": [
+      "self",
+      "ev:confirmations",
+      "ev:contract",
+      "ev:result",
+      "ev:confirm-start-work"
+    ],
+    "targetSlices": [
+      "confirmConfirmationStartWork",
+      "read-from-request.start-workConfirmationStartWork",
+      "readConfirmationStartWork",
+      "readContractRenovation",
+      "readRequestStartWork"
+    ]
+  },
+  "bruno": {
+    "cwd": ".evidence/acceptance",
+    "flowFolder": "10-happy-path/flow-007",
+    "prefixFiles": [
+      "10-happy-path/flow-007/001-sign.bru",
+      "10-happy-path/flow-007/002-start.bru",
+      "10-happy-path/flow-007/003-discover.bru",
+      "10-happy-path/flow-007/004-started.bru",
+      "10-happy-path/flow-007/005-start.bru",
+      "10-happy-path/flow-007/006-handover.bru",
+      "10-happy-path/flow-007/007-discover.bru",
+      "10-happy-path/flow-007/008-accepted.bru",
+      "10-happy-path/flow-007/009-handover.bru",
+      "10-happy-path/flow-007/010-get-1.bru",
+      "10-happy-path/flow-007/011-get-2.bru",
+      "10-happy-path/flow-007/012-get-3.bru",
+      "10-happy-path/flow-007/013-get-4.bru",
+      "10-happy-path/flow-007/014-get-5.bru"
+    ],
+    "prefixCommand": "(cd .evidence/acceptance && npx @usebruno/cli run 10-happy-path/flow-007/001-sign.bru 10-happy-path/flow-007/002-start.bru 10-happy-path/flow-007/003-discover.bru 10-happy-path/flow-007/004-started.bru 10-happy-path/flow-007/005-start.bru 10-happy-path/flow-007/006-handover.bru 10-happy-path/flow-007/007-discover.bru 10-happy-path/flow-007/008-accepted.bru 10-happy-path/flow-007/009-handover.bru 10-happy-path/flow-007/010-get-1.bru 10-happy-path/flow-007/011-get-2.bru 10-happy-path/flow-007/012-get-3.bru 10-happy-path/flow-007/013-get-4.bru 10-happy-path/flow-007/014-get-5.bru --env test --bail)",
+    "inPlaceDerived": [],
+    "otherDerived": []
+  }
+}

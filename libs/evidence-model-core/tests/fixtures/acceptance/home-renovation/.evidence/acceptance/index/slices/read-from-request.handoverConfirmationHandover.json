@@ -1,0 +1,124 @@
+{
+  "activatedByStories": [
+    "read.context-renovation-service-e6cbe459c5ff"
+  ],
+  "sliceKey": "read-from-request.handoverConfirmationHandover",
+  "tier": "happy",
+  "dependsOn": [
+    "confirmConfirmationHandover",
+    "signContractRenovation"
+  ],
+  "dependsOnDomainSeeds": false,
+  "introducedIn": {
+    "flowId": "read.context-renovation-service-e6cbe459c5ff",
+    "flowFolder": "10-happy-path/flow-007",
+    "stepSeq": 16,
+    "stepRef": "read.context-renovation-service-e6cbe459c5ff#get-7",
+    "bruFile": "10-happy-path/flow-007/016-get-7.bru",
+    "expectedStatus": 200,
+    "asyncPoll": null
+  },
+  "refs": {
+    "post": null,
+    "get": {
+      "routeId": "route.read-from-6a56e701-e7a4-51a4-98f3-97fdf31b3a39.4828368e-aefb-5f80-b41b-510dcdc31e99",
+      "operation": ".evidence/delivery/release/paths/renovations--contractId--handover--confirmation.json#/get",
+      "schemas": [
+        ".evidence/delivery/release/components/schemas/HALLink.json",
+        ".evidence/delivery/release/components/schemas/HALLinks.json",
+        ".evidence/delivery/release/components/schemas/ProblemDetails.json",
+        ".evidence/delivery/release/components/schemas/confirmation_handover.json"
+      ]
+    },
+    "rules": [
+      {
+        "id": "rule.handover-completed",
+        "file": ".evidence/model/rules/rule--handover-completed.json"
+      }
+    ],
+    "topology": {
+      "file": ".evidence/delivery/release/topology.json",
+      "asyncSeamIds": [],
+      "variationPointIds": []
+    }
+  },
+  "runtime": {
+    "entityRef": "4828368e-aefb-5f80-b41b-510dcdc31e99",
+    "contextRef": "fc2f0a19-d344-5226-a893-fb0f0bf1bb36",
+    "purpose": "read",
+    "allowedRoles": [
+      "f04e157f-d101-52df-a9c2-512a3af90b15",
+      "f72b5106-993d-5bec-aab9-4de5ca177d48"
+    ],
+    "forbiddenFields": [
+      {
+        "name": "id",
+        "reason": "service-id"
+      },
+      {
+        "name": "confirmed_at",
+        "reason": "service-time"
+      }
+    ],
+    "breachBranch": null,
+    "concurrency": {
+      "shape": "singleton"
+    },
+    "lineageRefs": [],
+    "causalPredecessors": [],
+    "capabilities": [],
+    "readAllowedRoles": [
+      "f04e157f-d101-52df-a9c2-512a3af90b15",
+      "f72b5106-993d-5bec-aab9-4de5ca177d48"
+    ]
+  },
+  "navigation": {
+    "outgoingLinks": [
+      "self",
+      "ev:contract",
+      "ev:request"
+    ],
+    "targetSlices": [
+      "readConfirmationHandover",
+      "readContractRenovation",
+      "readRequestHandover"
+    ]
+  },
+  "bruno": {
+    "cwd": ".evidence/acceptance",
+    "flowFolder": "10-happy-path/flow-007",
+    "prefixFiles": [
+      "10-happy-path/flow-007/001-sign.bru",
+      "10-happy-path/flow-007/002-start.bru",
+      "10-happy-path/flow-007/003-discover.bru",
+      "10-happy-path/flow-007/004-started.bru",
+      "10-happy-path/flow-007/005-start.bru",
+      "10-happy-path/flow-007/006-handover.bru",
+      "10-happy-path/flow-007/007-discover.bru",
+      "10-happy-path/flow-007/008-accepted.bru",
+      "10-happy-path/flow-007/009-handover.bru",
+      "10-happy-path/flow-007/010-get-1.bru",
+      "10-happy-path/flow-007/011-get-2.bru",
+      "10-happy-path/flow-007/012-get-3.bru",
+      "10-happy-path/flow-007/013-get-4.bru",
+      "10-happy-path/flow-007/014-get-5.bru",
+      "10-happy-path/flow-007/015-get-6.bru",
+      "10-happy-path/flow-007/016-get-7.bru"
+    ],
+    "prefixCommand": "(cd .evidence/acceptance && npx @usebruno/cli run 10-happy-path/flow-007/001-sign.bru 10-happy-path/flow-007/002-start.bru 10-happy-path/flow-007/003-discover.bru 10-happy-path/flow-007/004-started.bru 10-happy-path/flow-007/005-start.bru 10-happy-path/flow-007/006-handover.bru 10-happy-path/flow-007/007-discover.bru 10-happy-path/flow-007/008-accepted.bru 10-happy-path/flow-007/009-handover.bru 10-happy-path/flow-007/010-get-1.bru 10-happy-path/flow-007/011-get-2.bru 10-happy-path/flow-007/012-get-3.bru 10-happy-path/flow-007/013-get-4.bru 10-happy-path/flow-007/014-get-5.bru 10-happy-path/flow-007/015-get-6.bru 10-happy-path/flow-007/016-get-7.bru --env test --bail)",
+    "inPlaceDerived": [
+      {
+        "id": "read.context-renovation-service-e6cbe459c5ff__http__get-7__route.read-from-6a56e701-e7a4-51a4-98f3-97fdf31b3a39.4828368e-aefb-5f80-b41b-510dcdc31e99__cache-conditional-get",
+        "folder": "30-derived-neg/read.context-renovation-service-e6cbe459c5ff__http__get-7__route.read-from-6a56e701-e7a4-51a4-98f3-97fdf31b3a39.4828368e-aefb-5f80-b41b-510dcdc31e99__cache-conditional-get",
+        "origin": "derived",
+        "rule": "cache.conditional_get",
+        "key": "route.read-from-6a56e701-e7a4-51a4-98f3-97fdf31b3a39.4828368e-aefb-5f80-b41b-510dcdc31e99",
+        "sourceFlowId": "read.context-renovation-service-e6cbe459c5ff",
+        "sourceStepRef": "read.context-renovation-service-e6cbe459c5ff#get-7",
+        "stepCount": 17,
+        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/read.context-renovation-service-e6cbe459c5ff__http__get-7__route.read-from-6a56e701-e7a4-51a4-98f3-97fdf31b3a39.4828368e-aefb-5f80-b41b-510dcdc31e99__cache-conditional-get --env test --bail)"
+      }
+    ],
+    "otherDerived": []
+  }
+}

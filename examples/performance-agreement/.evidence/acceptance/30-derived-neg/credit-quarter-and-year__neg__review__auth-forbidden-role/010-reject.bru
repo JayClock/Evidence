@@ -5,7 +5,7 @@ meta {
 }
 
 post {
-  url: {{host}}/performance-agreements/{{capture_34_1_1}}/quarter-reviews
+  url: {{host}}/performance-agreements/{{capture_35_1_1}}/quarter-reviews
   body: json
   auth: none
 }
@@ -30,7 +30,7 @@ assert {
 }
 
 script:pre-request {
-  req.setBody(Object.fromEntries([["achievement_id", bru.getVar("identity_34_8")], ["quarter_id", bru.getVar("identity_34_3")]]));
+  req.setBody(Object.fromEntries([["achievement_id", bru.getVar("identity_35_8")], ["quarter_id", bru.getVar("identity_35_3")]]));
 }
 
 tests {

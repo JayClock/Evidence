@@ -1,0 +1,174 @@
+{
+  "activatedByStories": [
+    "read.context-waybill-fulfillment-e798b29cf8b1"
+  ],
+  "sliceKey": "readConfirmationUnloading",
+  "tier": "happy",
+  "dependsOn": [
+    "confirmConfirmationUnloading"
+  ],
+  "dependsOnDomainSeeds": false,
+  "introducedIn": {
+    "flowId": "read.context-waybill-fulfillment-e798b29cf8b1",
+    "flowFolder": "10-happy-path/flow-007",
+    "stepSeq": 42,
+    "stepRef": "read.context-waybill-fulfillment-e798b29cf8b1#get-23",
+    "bruFile": "10-happy-path/flow-007/042-get-23.bru",
+    "expectedStatus": 200,
+    "asyncPoll": null
+  },
+  "refs": {
+    "post": null,
+    "get": {
+      "routeId": "route.read.3197146f-effb-5209-9879-6e8e738f3236",
+      "operation": ".evidence/delivery/release/paths/unloading-confirmations--unloadingConfirmationId.json#/get",
+      "schemas": [
+        ".evidence/delivery/release/components/schemas/HALLink.json",
+        ".evidence/delivery/release/components/schemas/HALLinks.json",
+        ".evidence/delivery/release/components/schemas/ProblemDetails.json",
+        ".evidence/delivery/release/components/schemas/confirmation_unloading.json"
+      ]
+    },
+    "rules": [
+      {
+        "id": "rule.late-arrival",
+        "file": ".evidence/model/rules/rule--late-arrival.json"
+      },
+      {
+        "id": "rule.late-days",
+        "file": ".evidence/model/rules/rule--late-days.json"
+      }
+    ],
+    "topology": {
+      "file": ".evidence/delivery/release/topology.json",
+      "asyncSeamIds": [],
+      "variationPointIds": []
+    }
+  },
+  "runtime": {
+    "entityRef": "3197146f-effb-5209-9879-6e8e738f3236",
+    "contextRef": "ecd39f3c-6a46-51da-b5b3-598899394175",
+    "purpose": "read",
+    "allowedRoles": [
+      "1adcf302-bead-54f7-93cf-98115bcce8a3",
+      "27b2d78f-4da4-5893-b0d8-49f6d5aa7794"
+    ],
+    "forbiddenFields": [
+      {
+        "name": "id",
+        "reason": "service-id"
+      },
+      {
+        "name": "confirmed_at",
+        "reason": "service-time"
+      },
+      {
+        "name": "late_days",
+        "reason": "derived"
+      }
+    ],
+    "breachBranch": null,
+    "concurrency": {
+      "shape": "collection"
+    },
+    "lineageRefs": [],
+    "causalPredecessors": [],
+    "capabilities": [],
+    "readAllowedRoles": [
+      "1adcf302-bead-54f7-93cf-98115bcce8a3",
+      "27b2d78f-4da4-5893-b0d8-49f6d5aa7794"
+    ]
+  },
+  "navigation": {
+    "outgoingLinks": [
+      "self",
+      "ev:contract",
+      "ev:downstream",
+      "ev:request",
+      "ev:request-cargo-signoff",
+      "ev:sign-freight-settlement"
+    ],
+    "targetSlices": [
+      "readContractFreightSettlement",
+      "readContractWaybill",
+      "readRequestUnloading",
+      "requestRequestCargoSignoff",
+      "signContractFreightSettlement"
+    ]
+  },
+  "bruno": {
+    "cwd": ".evidence/acceptance",
+    "flowFolder": "10-happy-path/flow-007",
+    "prefixFiles": [
+      "10-happy-path/flow-007/001-post-load.bru",
+      "10-happy-path/flow-007/002-discover.bru",
+      "10-happy-path/flow-007/003-quote.bru",
+      "10-happy-path/flow-007/004-discover.bru",
+      "10-happy-path/flow-007/005-waybill.bru",
+      "10-happy-path/flow-007/006-discover.bru",
+      "10-happy-path/flow-007/007-dispatch.bru",
+      "10-happy-path/flow-007/008-matched.bru",
+      "10-happy-path/flow-007/009-discover.bru",
+      "10-happy-path/flow-007/010-load.bru",
+      "10-happy-path/flow-007/011-discover.bru",
+      "10-happy-path/flow-007/012-loaded.bru",
+      "10-happy-path/flow-007/013-discover.bru",
+      "10-happy-path/flow-007/014-unload.bru",
+      "10-happy-path/flow-007/015-discover.bru",
+      "10-happy-path/flow-007/016-arrived.bru",
+      "10-happy-path/flow-007/017-ask-signoff.bru",
+      "10-happy-path/flow-007/018-discover.bru",
+      "10-happy-path/flow-007/019-signed.bru",
+      "10-happy-path/flow-007/020-get-1.bru",
+      "10-happy-path/flow-007/021-get-2.bru",
+      "10-happy-path/flow-007/022-get-3.bru",
+      "10-happy-path/flow-007/023-get-4.bru",
+      "10-happy-path/flow-007/024-get-5.bru",
+      "10-happy-path/flow-007/025-get-6.bru",
+      "10-happy-path/flow-007/026-get-7.bru",
+      "10-happy-path/flow-007/027-get-8.bru",
+      "10-happy-path/flow-007/028-get-9.bru",
+      "10-happy-path/flow-007/029-get-10.bru",
+      "10-happy-path/flow-007/030-get-11.bru",
+      "10-happy-path/flow-007/031-get-12.bru",
+      "10-happy-path/flow-007/032-get-13.bru",
+      "10-happy-path/flow-007/033-get-14.bru",
+      "10-happy-path/flow-007/034-get-15.bru",
+      "10-happy-path/flow-007/035-get-16.bru",
+      "10-happy-path/flow-007/036-get-17.bru",
+      "10-happy-path/flow-007/037-get-18.bru",
+      "10-happy-path/flow-007/038-get-19.bru",
+      "10-happy-path/flow-007/039-get-20.bru",
+      "10-happy-path/flow-007/040-get-21.bru",
+      "10-happy-path/flow-007/041-get-22.bru",
+      "10-happy-path/flow-007/042-get-23.bru"
+    ],
+    "prefixCommand": "(cd .evidence/acceptance && npx @usebruno/cli run 10-happy-path/flow-007/001-post-load.bru 10-happy-path/flow-007/002-discover.bru 10-happy-path/flow-007/003-quote.bru 10-happy-path/flow-007/004-discover.bru 10-happy-path/flow-007/005-waybill.bru 10-happy-path/flow-007/006-discover.bru 10-happy-path/flow-007/007-dispatch.bru 10-happy-path/flow-007/008-matched.bru 10-happy-path/flow-007/009-discover.bru 10-happy-path/flow-007/010-load.bru 10-happy-path/flow-007/011-discover.bru 10-happy-path/flow-007/012-loaded.bru 10-happy-path/flow-007/013-discover.bru 10-happy-path/flow-007/014-unload.bru 10-happy-path/flow-007/015-discover.bru 10-happy-path/flow-007/016-arrived.bru 10-happy-path/flow-007/017-ask-signoff.bru 10-happy-path/flow-007/018-discover.bru 10-happy-path/flow-007/019-signed.bru 10-happy-path/flow-007/020-get-1.bru 10-happy-path/flow-007/021-get-2.bru 10-happy-path/flow-007/022-get-3.bru 10-happy-path/flow-007/023-get-4.bru 10-happy-path/flow-007/024-get-5.bru 10-happy-path/flow-007/025-get-6.bru 10-happy-path/flow-007/026-get-7.bru 10-happy-path/flow-007/027-get-8.bru 10-happy-path/flow-007/028-get-9.bru 10-happy-path/flow-007/029-get-10.bru 10-happy-path/flow-007/030-get-11.bru 10-happy-path/flow-007/031-get-12.bru 10-happy-path/flow-007/032-get-13.bru 10-happy-path/flow-007/033-get-14.bru 10-happy-path/flow-007/034-get-15.bru 10-happy-path/flow-007/035-get-16.bru 10-happy-path/flow-007/036-get-17.bru 10-happy-path/flow-007/037-get-18.bru 10-happy-path/flow-007/038-get-19.bru 10-happy-path/flow-007/039-get-20.bru 10-happy-path/flow-007/040-get-21.bru 10-happy-path/flow-007/041-get-22.bru 10-happy-path/flow-007/042-get-23.bru --env test --bail)",
+    "inPlaceDerived": [
+      {
+        "id": "read.context-waybill-fulfillment-e798b29cf8b1__http__get-23__route.read.3197146f-effb-5209-9879-6e8e738f3236__cache-conditional-get",
+        "folder": "30-derived-neg/read.context-waybill-fulfillment-e798b29cf8b1__http__get-23__route.read.3197146f-effb-5209-9879-6e8e738f3236__cache-conditional-get",
+        "origin": "derived",
+        "rule": "cache.conditional_get",
+        "key": "route.read.3197146f-effb-5209-9879-6e8e738f3236",
+        "sourceFlowId": "read.context-waybill-fulfillment-e798b29cf8b1",
+        "sourceStepRef": "read.context-waybill-fulfillment-e798b29cf8b1#get-23",
+        "stepCount": 43,
+        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/read.context-waybill-fulfillment-e798b29cf8b1__http__get-23__route.read.3197146f-effb-5209-9879-6e8e738f3236__cache-conditional-get --env test --bail)"
+      }
+    ],
+    "otherDerived": [
+      {
+        "id": "waybill-fulfillment__http__arrived__route.read.3197146f-effb-5209-9879-6e8e738f3236__auth-unauthenticated",
+        "folder": "30-derived-neg/waybill-fulfillment__http__arrived__route.read.3197146f-effb-5209-9879-6e8e738f3236__auth-unauthenticated",
+        "origin": "derived",
+        "rule": "auth.unauthenticated",
+        "key": "route.read.3197146f-effb-5209-9879-6e8e738f3236",
+        "sourceFlowId": "waybill-fulfillment",
+        "sourceStepRef": "waybill-fulfillment#arrived",
+        "stepCount": 17,
+        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/waybill-fulfillment__http__arrived__route.read.3197146f-effb-5209-9879-6e8e738f3236__auth-unauthenticated --env test --bail)"
+      }
+    ]
+  }
+}

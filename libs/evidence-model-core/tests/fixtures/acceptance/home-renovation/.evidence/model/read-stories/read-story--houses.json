@@ -1,0 +1,21 @@
+{
+  "type": "read_story",
+  "id": "read.houses",
+  "title": "查阅房屋列表",
+  "origin": "authored",
+  "primaryContextRef": "ae9b898f-3ce9-5244-824f-c7964bb23a20",
+  "prerequisites": [
+    {
+      "storyId": "custom-design-custom-design-bidding"
+    }
+  ],
+  "steps": [
+    {
+      "id": "get-1",
+      "sequence": 1,
+      "actorRef": "06a3e503-e8c7-55de-b8aa-fdeeda9eca56",
+      "targetEntityRef": "e0458137-66bc-5901-adc7-e5ac3b0d7013",
+      "readKind": "top_level_collection"
+    }
+  ]
+}

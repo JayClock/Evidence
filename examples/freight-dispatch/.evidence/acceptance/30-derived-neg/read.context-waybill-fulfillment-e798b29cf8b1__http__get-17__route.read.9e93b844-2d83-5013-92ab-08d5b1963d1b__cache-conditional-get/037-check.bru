@@ -1,0 +1,32 @@
+meta {
+  name: read.context-waybill-fulfillment-e798b29cf8b1__http__get-17__route.read.9e93b844-2d83-5013-92ab-08d5b1963d1b__cache-conditional-get#check
+  type: http
+  seq: 37
+}
+
+get {
+  url: {{host}}/cargo-signoff-confirmations/{{capture_100_19_1}}
+  body: none
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  If-None-Match: {{conditional_etag}}
+  x-evidence-role: 27b2d78f-4da4-5893-b0d8-49f6d5aa7794
+  x-evidence-actor: primary
+  x-evidence-asof: {{asOf_11}}
+}
+
+assert {
+  res.status: eq 304
+}
+
+tests {
+  evidenceChecks.response(304, {"empty":true});
+}
+
+settings {
+  followRedirects: false
+  timeout: 5000
+}

@@ -11,10 +11,16 @@
     "manifestFile": ".evidence/acceptance/index/manifest.json",
     "triageFile": ".evidence/acceptance/index/triage.json"
   },
+  "activatedByStories": [
+    "delinquent-suspend-and-restore",
+    "read.context-api-subscription-1c3d4c629cda",
+    "read.context-api-subscription-a6caed745066",
+    "within-quota-and-overage-paid"
+  ],
   "model": {
     "id": "saas-usage-billing",
     "name": "SaaS 周期用量计费",
-    "digest": "sha256:2133982396c13eb7787a726fd17f1757f5a8676a4f76e53055045a170e000516",
+    "digest": "sha256:b93b37e8d255ae58afe950b5364fb50a0b94b9fac0bca81277f6c2812739b04b",
     "mediaType": "application/hal+json"
   },
   "env": {
@@ -31,9 +37,9 @@
   ],
   "tierCounts": {
     "smoke": 1,
-    "happy": 1,
+    "happy": 3,
     "rule_counterexample": 2,
-    "derived_negative": 64
+    "derived_negative": 76
   },
   "contract": {
     "readOnlyPaths": [
@@ -160,6 +166,9 @@
   },
   "slices": [
     {
+      "activatedByStories": [
+        "delinquent-suspend-and-restore"
+      ],
       "sliceKey": "branch-relation.request.suspension-request.usage-paymentRequestSuspension",
       "routeId": "route.branch-relation.request.suspension-request.usage-payment.e8864ca3-4e1b-553e-ad4c-cffa96552eba",
       "method": "POST",
@@ -167,13 +176,17 @@
       "contextRef": "d66edb68-d7ae-58c3-aed4-59ffab2ceba1",
       "tier": "happy",
       "dependsOn": [
+        "readRequestUsagePayment",
         "requestRequestUsagePayment"
       ],
       "dependsOnDomainSeeds": false,
-      "digest": "sha256:3efb3eb51fea0654fb2000a66c51d7b55ce6eca6cd0b62a8219c820bc65d8489",
+      "digest": "sha256:0662c6de581a0cbf078dd56f3a1c96423fe7d356d842da954fd110ddaa6d559f",
       "file": ".evidence/acceptance/index/slices/branch-relation.request.suspension-request.usage-paymentRequestSuspension.json"
     },
     {
+      "activatedByStories": [
+        "delinquent-suspend-and-restore"
+      ],
       "sliceKey": "confirmConfirmationArrears",
       "routeId": "route.confirm.dc99c48e-681c-5ffe-a0e1-d759217a63e5",
       "method": "POST",
@@ -181,13 +194,17 @@
       "contextRef": "d66edb68-d7ae-58c3-aed4-59ffab2ceba1",
       "tier": "happy",
       "dependsOn": [
+        "readRequestArrears",
         "requestRequestArrears"
       ],
       "dependsOnDomainSeeds": false,
-      "digest": "sha256:d9cb8b79f404aa5258f0a5ea3b33cf6ff60a9c40fd393d0c2d38aecfc5589ba8",
+      "digest": "sha256:37af46c90683d04e4c5ee9980d45d017d85f8da752bc380e914855ba74c20474",
       "file": ".evidence/acceptance/index/slices/confirmConfirmationArrears.json"
     },
     {
+      "activatedByStories": [
+        "delinquent-suspend-and-restore"
+      ],
       "sliceKey": "confirmConfirmationRestoration",
       "routeId": "route.confirm.1abff0cb-95e9-5e09-a185-8eec38361063",
       "method": "POST",
@@ -198,10 +215,13 @@
         "confirmConfirmationArrears"
       ],
       "dependsOnDomainSeeds": false,
-      "digest": "sha256:3d7f8be3a9a3facce319bba4f4a118ab47671b3917140247980a095bd1e638bb",
+      "digest": "sha256:0a3fc71184e5fd2f13841e10ed258f237bbd92f5da7d75ea333d6eb7939acf4d",
       "file": ".evidence/acceptance/index/slices/confirmConfirmationRestoration.json"
     },
     {
+      "activatedByStories": [
+        "within-quota-and-overage-paid"
+      ],
       "sliceKey": "confirmConfirmationStatement",
       "routeId": "route.confirm.e6239336-288f-59ed-a143-af258cb33303",
       "method": "POST",
@@ -209,13 +229,17 @@
       "contextRef": "d66edb68-d7ae-58c3-aed4-59ffab2ceba1",
       "tier": "smoke",
       "dependsOn": [
+        "readRequestBilling",
         "requestRequestBilling"
       ],
       "dependsOnDomainSeeds": false,
-      "digest": "sha256:d9ac674f326bc7d4082a5b8405e51baeb9540545bc05d6f86c6ff6e1603615b7",
+      "digest": "sha256:e6bddfcdb760018bf852fb505d65ac9c235851d643e602697e9ebc6337cfbc25",
       "file": ".evidence/acceptance/index/slices/confirmConfirmationStatement.json"
     },
     {
+      "activatedByStories": [
+        "delinquent-suspend-and-restore"
+      ],
       "sliceKey": "confirmConfirmationSuspension",
       "routeId": "route.confirm.f312049b-acde-5e0a-a961-01993ab84857",
       "method": "POST",
@@ -223,13 +247,17 @@
       "contextRef": "d66edb68-d7ae-58c3-aed4-59ffab2ceba1",
       "tier": "happy",
       "dependsOn": [
-        "branch-relation.request.suspension-request.usage-paymentRequestSuspension"
+        "branch-relation.request.suspension-request.usage-paymentRequestSuspension",
+        "readRequestSuspension"
       ],
       "dependsOnDomainSeeds": false,
-      "digest": "sha256:9a9952f187c0164ae03146b972772d2485167b84cb95e0ce6279bf5447d58b8b",
+      "digest": "sha256:d76223b99c7d41dbe445c5990b1f6f19081e668073dda554a1e41d926668621e",
       "file": ".evidence/acceptance/index/slices/confirmConfirmationSuspension.json"
     },
     {
+      "activatedByStories": [
+        "within-quota-and-overage-paid"
+      ],
       "sliceKey": "confirmConfirmationUsage",
       "routeId": "route.confirm.02aef249-c4dc-5ec5-aba3-29bb08c6c800",
       "method": "POST",
@@ -237,13 +265,17 @@
       "contextRef": "d66edb68-d7ae-58c3-aed4-59ffab2ceba1",
       "tier": "smoke",
       "dependsOn": [
+        "readRequestUsageGrant",
         "requestRequestUsageGrant"
       ],
       "dependsOnDomainSeeds": false,
-      "digest": "sha256:0736995486647d7632cf92c759dbe8913a146f27deffb1f5797a82e88dc3fb16",
+      "digest": "sha256:2219d1674c1716849c851644cd7f1d35e64dab4bc021d696b0a30732c789fe1b",
       "file": ".evidence/acceptance/index/slices/confirmConfirmationUsage.json"
     },
     {
+      "activatedByStories": [
+        "within-quota-and-overage-paid"
+      ],
       "sliceKey": "confirmConfirmationUsagePayment",
       "routeId": "route.confirm.e3a59f9d-6245-5fe8-a32d-b4fdc83b4b63",
       "method": "POST",
@@ -251,13 +283,436 @@
       "contextRef": "d66edb68-d7ae-58c3-aed4-59ffab2ceba1",
       "tier": "smoke",
       "dependsOn": [
+        "readRequestUsagePayment",
         "requestRequestUsagePayment"
       ],
       "dependsOnDomainSeeds": false,
-      "digest": "sha256:3c0929b4a6bf4ed879f6efb55b9d00bb5fab07796a36d9a6312a8daaf79f480e",
+      "digest": "sha256:35fef88067cf04871b09e41338d74cb488d2ad455c84e9290e4c810426630ac6",
       "file": ".evidence/acceptance/index/slices/confirmConfirmationUsagePayment.json"
     },
     {
+      "activatedByStories": [
+        "read.context-api-subscription-1c3d4c629cda"
+      ],
+      "sliceKey": "ledgerRequestBilling",
+      "routeId": "route.ledger.2d49a039-8655-52c2-ad87-200281de8db1",
+      "method": "GET",
+      "path": "/api-subscriptions/{contractId}/billings",
+      "contextRef": "d66edb68-d7ae-58c3-aed4-59ffab2ceba1",
+      "tier": "happy",
+      "dependsOn": [
+        "requestRequestBilling",
+        "signContractApiSubscription"
+      ],
+      "dependsOnDomainSeeds": false,
+      "digest": "sha256:a418580b3e813b2df3f3ac5b93f6f8de60a2f02fcc8e44db04f3509cd2d0600e",
+      "file": ".evidence/acceptance/index/slices/ledgerRequestBilling.json"
+    },
+    {
+      "activatedByStories": [
+        "read.context-api-subscription-1c3d4c629cda"
+      ],
+      "sliceKey": "ledgerRequestUsageGrant",
+      "routeId": "route.ledger.be7764ca-6a00-5394-ae30-a34b0b7927f5",
+      "method": "GET",
+      "path": "/api-subscriptions/{contractId}/usage-grants",
+      "contextRef": "d66edb68-d7ae-58c3-aed4-59ffab2ceba1",
+      "tier": "happy",
+      "dependsOn": [
+        "requestRequestUsageGrant",
+        "signContractApiSubscription"
+      ],
+      "dependsOnDomainSeeds": false,
+      "digest": "sha256:f75ae29fdf9e673aa9f2fa36d85c634e56b28f7687188e39995e865cb51c8014",
+      "file": ".evidence/acceptance/index/slices/ledgerRequestUsageGrant.json"
+    },
+    {
+      "activatedByStories": [
+        "read.context-api-subscription-1c3d4c629cda"
+      ],
+      "sliceKey": "listContractApiSubscription",
+      "routeId": "route.list.c7596d5f-63ca-5493-ae49-26788960654d",
+      "method": "GET",
+      "path": "/api-subscriptions",
+      "contextRef": "d66edb68-d7ae-58c3-aed4-59ffab2ceba1",
+      "tier": "happy",
+      "dependsOn": [
+        "signContractApiSubscription"
+      ],
+      "dependsOnDomainSeeds": false,
+      "digest": "sha256:673e30564aff731de330a14f31f902825562aa92254a02941f0ebf67ca390fd1",
+      "file": ".evidence/acceptance/index/slices/listContractApiSubscription.json"
+    },
+    {
+      "activatedByStories": [
+        "read.context-api-subscription-a6caed745066"
+      ],
+      "sliceKey": "read-from-contract.api-subscriptionRequestArrears",
+      "routeId": "route.read-from-c7596d5f-63ca-5493-ae49-26788960654d.ccd0af2c-cfdf-540c-a2f6-21411ac613f6",
+      "method": "GET",
+      "path": "/api-subscriptions/{contractId}/arrears",
+      "contextRef": "d66edb68-d7ae-58c3-aed4-59ffab2ceba1",
+      "tier": "happy",
+      "dependsOn": [
+        "requestRequestArrears",
+        "signContractApiSubscription"
+      ],
+      "dependsOnDomainSeeds": false,
+      "digest": "sha256:e0430660b085b98152b8eec37f53fdaca828d9ff481ed035b786bae70066ea77",
+      "file": ".evidence/acceptance/index/slices/read-from-contract.api-subscriptionRequestArrears.json"
+    },
+    {
+      "activatedByStories": [
+        "read.context-api-subscription-1c3d4c629cda"
+      ],
+      "sliceKey": "read-from-contract.api-subscriptionRequestUsagePayment",
+      "routeId": "route.read-from-c7596d5f-63ca-5493-ae49-26788960654d.c65d40c2-240c-5a81-a194-c8274d64631a",
+      "method": "GET",
+      "path": "/api-subscriptions/{contractId}/usage-payment",
+      "contextRef": "d66edb68-d7ae-58c3-aed4-59ffab2ceba1",
+      "tier": "happy",
+      "dependsOn": [
+        "requestRequestUsagePayment",
+        "signContractApiSubscription"
+      ],
+      "dependsOnDomainSeeds": false,
+      "digest": "sha256:3dc7e972244af5c7cdcb2954f3fefd835ea47ae30936c446caeb56af574d57ad",
+      "file": ".evidence/acceptance/index/slices/read-from-contract.api-subscriptionRequestUsagePayment.json"
+    },
+    {
+      "activatedByStories": [
+        "read.context-api-subscription-a6caed745066"
+      ],
+      "sliceKey": "read-from-request.arrearsConfirmationArrears",
+      "routeId": "route.read-from-ccd0af2c-cfdf-540c-a2f6-21411ac613f6.dc99c48e-681c-5ffe-a0e1-d759217a63e5",
+      "method": "GET",
+      "path": "/api-subscriptions/{contractId}/arrears/confirmation/arrears",
+      "contextRef": "d66edb68-d7ae-58c3-aed4-59ffab2ceba1",
+      "tier": "happy",
+      "dependsOn": [
+        "confirmConfirmationArrears",
+        "signContractApiSubscription"
+      ],
+      "dependsOnDomainSeeds": false,
+      "digest": "sha256:dfa6968b244b19a19c10230bebf5746fbf1979fd8495add2c759918173624e7f",
+      "file": ".evidence/acceptance/index/slices/read-from-request.arrearsConfirmationArrears.json"
+    },
+    {
+      "activatedByStories": [
+        "read.context-api-subscription-a6caed745066"
+      ],
+      "sliceKey": "read-from-request.arrearsConfirmationRestoration",
+      "routeId": "route.read-from-ccd0af2c-cfdf-540c-a2f6-21411ac613f6.1abff0cb-95e9-5e09-a185-8eec38361063",
+      "method": "GET",
+      "path": "/api-subscriptions/{contractId}/arrears/confirmation/restoration",
+      "contextRef": "d66edb68-d7ae-58c3-aed4-59ffab2ceba1",
+      "tier": "happy",
+      "dependsOn": [
+        "confirmConfirmationRestoration",
+        "signContractApiSubscription"
+      ],
+      "dependsOnDomainSeeds": false,
+      "digest": "sha256:97342198dc47fa47ede99fa7cb94faf7e2481c6f2b2d3c3b0e3fefcb091fbdd2",
+      "file": ".evidence/acceptance/index/slices/read-from-request.arrearsConfirmationRestoration.json"
+    },
+    {
+      "activatedByStories": [
+        "read.context-api-subscription-1c3d4c629cda"
+      ],
+      "sliceKey": "read-from-request.billingConfirmationStatement",
+      "routeId": "route.read-from-2d49a039-8655-52c2-ad87-200281de8db1.e6239336-288f-59ed-a143-af258cb33303",
+      "method": "GET",
+      "path": "/billings/{billingId}/confirmation",
+      "contextRef": "d66edb68-d7ae-58c3-aed4-59ffab2ceba1",
+      "tier": "happy",
+      "dependsOn": [
+        "confirmConfirmationStatement",
+        "requestRequestBilling"
+      ],
+      "dependsOnDomainSeeds": false,
+      "digest": "sha256:065f35e82192159eba126070510e1db422b5850d5be37bc9ef17b887deb3c1fe",
+      "file": ".evidence/acceptance/index/slices/read-from-request.billingConfirmationStatement.json"
+    },
+    {
+      "activatedByStories": [
+        "read.context-api-subscription-a6caed745066"
+      ],
+      "sliceKey": "read-from-request.suspensionConfirmationSuspension",
+      "routeId": "route.read-from-e8864ca3-4e1b-553e-ad4c-cffa96552eba.f312049b-acde-5e0a-a961-01993ab84857",
+      "method": "GET",
+      "path": "/suspension-requests/{suspensionRequestId}/confirmation",
+      "contextRef": "d66edb68-d7ae-58c3-aed4-59ffab2ceba1",
+      "tier": "happy",
+      "dependsOn": [
+        "branch-relation.request.suspension-request.usage-paymentRequestSuspension",
+        "confirmConfirmationSuspension"
+      ],
+      "dependsOnDomainSeeds": false,
+      "digest": "sha256:74ba7e36236a8f75a1a92e4bc70baa486338504b2388ac1d95df3c0a47fa173a",
+      "file": ".evidence/acceptance/index/slices/read-from-request.suspensionConfirmationSuspension.json"
+    },
+    {
+      "activatedByStories": [
+        "read.context-api-subscription-1c3d4c629cda"
+      ],
+      "sliceKey": "read-from-request.usage-grantConfirmationUsage",
+      "routeId": "route.read-from-be7764ca-6a00-5394-ae30-a34b0b7927f5.02aef249-c4dc-5ec5-aba3-29bb08c6c800",
+      "method": "GET",
+      "path": "/usage-grants/{usageGrantId}/confirmation",
+      "contextRef": "d66edb68-d7ae-58c3-aed4-59ffab2ceba1",
+      "tier": "happy",
+      "dependsOn": [
+        "confirmConfirmationUsage",
+        "requestRequestUsageGrant"
+      ],
+      "dependsOnDomainSeeds": false,
+      "digest": "sha256:2f16e584a9f5e9dcd0e3157455198ed210df40968611cdc8b1c0b2bef2b246a1",
+      "file": ".evidence/acceptance/index/slices/read-from-request.usage-grantConfirmationUsage.json"
+    },
+    {
+      "activatedByStories": [
+        "read.context-api-subscription-a6caed745066"
+      ],
+      "sliceKey": "read-from-request.usage-payment-relation.request.suspension-request.usage-paymentRequestSuspension",
+      "routeId": "route.read-from-c65d40c2-240c-5a81-a194-c8274d64631a-relation.request.suspension-request.usage-payment.e8864ca3-4e1b-553e-ad4c-cffa96552eba",
+      "method": "GET",
+      "path": "/api-subscriptions/{contractId}/usage-payment/compensations/suspension",
+      "contextRef": "d66edb68-d7ae-58c3-aed4-59ffab2ceba1",
+      "tier": "happy",
+      "dependsOn": [
+        "branch-relation.request.suspension-request.usage-paymentRequestSuspension",
+        "signContractApiSubscription"
+      ],
+      "dependsOnDomainSeeds": false,
+      "digest": "sha256:9fb861e1ecf1832baa08d50766c96d2aad98271dc9eecbdb9881a1f3c91af4c8",
+      "file": ".evidence/acceptance/index/slices/read-from-request.usage-payment-relation.request.suspension-request.usage-paymentRequestSuspension.json"
+    },
+    {
+      "activatedByStories": [
+        "read.context-api-subscription-1c3d4c629cda"
+      ],
+      "sliceKey": "read-from-request.usage-paymentConfirmationUsagePayment",
+      "routeId": "route.read-from-c65d40c2-240c-5a81-a194-c8274d64631a.e3a59f9d-6245-5fe8-a32d-b4fdc83b4b63",
+      "method": "GET",
+      "path": "/api-subscriptions/{contractId}/usage-payment/confirmation",
+      "contextRef": "d66edb68-d7ae-58c3-aed4-59ffab2ceba1",
+      "tier": "happy",
+      "dependsOn": [
+        "confirmConfirmationUsagePayment",
+        "signContractApiSubscription"
+      ],
+      "dependsOnDomainSeeds": false,
+      "digest": "sha256:737d53ef4c2b5d5ba1a577ee6ed372e61eea072bc4da34986a28a1dd00551f04",
+      "file": ".evidence/acceptance/index/slices/read-from-request.usage-paymentConfirmationUsagePayment.json"
+    },
+    {
+      "activatedByStories": [
+        "read.context-api-subscription-a6caed745066"
+      ],
+      "sliceKey": "readConfirmationArrears",
+      "routeId": "route.read.dc99c48e-681c-5ffe-a0e1-d759217a63e5",
+      "method": "GET",
+      "path": "/arrears-confirmations/{arrearsConfirmationId}",
+      "contextRef": "d66edb68-d7ae-58c3-aed4-59ffab2ceba1",
+      "tier": "happy",
+      "dependsOn": [
+        "confirmConfirmationArrears"
+      ],
+      "dependsOnDomainSeeds": false,
+      "digest": "sha256:d9d58d22b53b6f24ab36ba5e4186ad0047b707c78c1c4feb1d7c495828098cf6",
+      "file": ".evidence/acceptance/index/slices/readConfirmationArrears.json"
+    },
+    {
+      "activatedByStories": [
+        "read.context-api-subscription-a6caed745066"
+      ],
+      "sliceKey": "readConfirmationRestoration",
+      "routeId": "route.read.1abff0cb-95e9-5e09-a185-8eec38361063",
+      "method": "GET",
+      "path": "/restorations/{restorationId}",
+      "contextRef": "d66edb68-d7ae-58c3-aed4-59ffab2ceba1",
+      "tier": "happy",
+      "dependsOn": [
+        "confirmConfirmationRestoration"
+      ],
+      "dependsOnDomainSeeds": false,
+      "digest": "sha256:de09c44f78ea933da95d86965b1e32067569a24aa921bed947f3806b5b9229f4",
+      "file": ".evidence/acceptance/index/slices/readConfirmationRestoration.json"
+    },
+    {
+      "activatedByStories": [
+        "read.context-api-subscription-1c3d4c629cda"
+      ],
+      "sliceKey": "readConfirmationStatement",
+      "routeId": "route.read.e6239336-288f-59ed-a143-af258cb33303",
+      "method": "GET",
+      "path": "/statements/{statementId}",
+      "contextRef": "d66edb68-d7ae-58c3-aed4-59ffab2ceba1",
+      "tier": "happy",
+      "dependsOn": [
+        "confirmConfirmationStatement"
+      ],
+      "dependsOnDomainSeeds": false,
+      "digest": "sha256:b98b1a22448799c4633be6fa19bcb171b057e31bad04d6a21e4d66596ed4f9dc",
+      "file": ".evidence/acceptance/index/slices/readConfirmationStatement.json"
+    },
+    {
+      "activatedByStories": [
+        "read.context-api-subscription-a6caed745066"
+      ],
+      "sliceKey": "readConfirmationSuspension",
+      "routeId": "route.read.f312049b-acde-5e0a-a961-01993ab84857",
+      "method": "GET",
+      "path": "/suspension-confirmations/{suspensionConfirmationId}",
+      "contextRef": "d66edb68-d7ae-58c3-aed4-59ffab2ceba1",
+      "tier": "happy",
+      "dependsOn": [
+        "confirmConfirmationSuspension"
+      ],
+      "dependsOnDomainSeeds": false,
+      "digest": "sha256:703fedbf9c5f032d417f0425d25f27d81465a30e90d4c626d3ef3c39174477af",
+      "file": ".evidence/acceptance/index/slices/readConfirmationSuspension.json"
+    },
+    {
+      "activatedByStories": [
+        "read.context-api-subscription-1c3d4c629cda"
+      ],
+      "sliceKey": "readConfirmationUsage",
+      "routeId": "route.read.02aef249-c4dc-5ec5-aba3-29bb08c6c800",
+      "method": "GET",
+      "path": "/usages/{usageId}",
+      "contextRef": "d66edb68-d7ae-58c3-aed4-59ffab2ceba1",
+      "tier": "happy",
+      "dependsOn": [
+        "confirmConfirmationUsage"
+      ],
+      "dependsOnDomainSeeds": false,
+      "digest": "sha256:b2d3662c901f976d5b6bde0f6f148ae75917d0057bc7b742242954f47ac3f818",
+      "file": ".evidence/acceptance/index/slices/readConfirmationUsage.json"
+    },
+    {
+      "activatedByStories": [
+        "read.context-api-subscription-1c3d4c629cda"
+      ],
+      "sliceKey": "readConfirmationUsagePayment",
+      "routeId": "route.read.e3a59f9d-6245-5fe8-a32d-b4fdc83b4b63",
+      "method": "GET",
+      "path": "/usage-payment-confirmations/{usagePaymentConfirmationId}",
+      "contextRef": "d66edb68-d7ae-58c3-aed4-59ffab2ceba1",
+      "tier": "happy",
+      "dependsOn": [
+        "confirmConfirmationUsagePayment"
+      ],
+      "dependsOnDomainSeeds": false,
+      "digest": "sha256:1b1b5ca19e882f5fc18f488792577c70830e87d594e1d5f013a468e578bfb2b7",
+      "file": ".evidence/acceptance/index/slices/readConfirmationUsagePayment.json"
+    },
+    {
+      "activatedByStories": [
+        "read.context-api-subscription-1c3d4c629cda"
+      ],
+      "sliceKey": "readContractApiSubscription",
+      "routeId": "route.read.c7596d5f-63ca-5493-ae49-26788960654d",
+      "method": "GET",
+      "path": "/api-subscriptions/{contractId}",
+      "contextRef": "d66edb68-d7ae-58c3-aed4-59ffab2ceba1",
+      "tier": "happy",
+      "dependsOn": [
+        "signContractApiSubscription"
+      ],
+      "dependsOnDomainSeeds": false,
+      "digest": "sha256:e1438dc87c7440d43327faaa10cdde83e6a9f7891f90c5ac077af98655d98fbb",
+      "file": ".evidence/acceptance/index/slices/readContractApiSubscription.json"
+    },
+    {
+      "activatedByStories": [
+        "read.context-api-subscription-a6caed745066"
+      ],
+      "sliceKey": "readRequestArrears",
+      "routeId": "route.read.ccd0af2c-cfdf-540c-a2f6-21411ac613f6",
+      "method": "GET",
+      "path": "/arrears-requests/{arrearsRequestId}",
+      "contextRef": "d66edb68-d7ae-58c3-aed4-59ffab2ceba1",
+      "tier": "happy",
+      "dependsOn": [
+        "requestRequestArrears"
+      ],
+      "dependsOnDomainSeeds": false,
+      "digest": "sha256:efb7a3459e5e9fb20de9640e9586cc95b27a56531d38b7eb3c3b5faf503f460f",
+      "file": ".evidence/acceptance/index/slices/readRequestArrears.json"
+    },
+    {
+      "activatedByStories": [
+        "read.context-api-subscription-1c3d4c629cda"
+      ],
+      "sliceKey": "readRequestBilling",
+      "routeId": "route.read.2d49a039-8655-52c2-ad87-200281de8db1",
+      "method": "GET",
+      "path": "/billings/{billingId}",
+      "contextRef": "d66edb68-d7ae-58c3-aed4-59ffab2ceba1",
+      "tier": "smoke",
+      "dependsOn": [
+        "requestRequestBilling"
+      ],
+      "dependsOnDomainSeeds": false,
+      "digest": "sha256:4b77921a6364932c9e816d17fd7cb172e5eaae3599de1c17b3858d82156f6b17",
+      "file": ".evidence/acceptance/index/slices/readRequestBilling.json"
+    },
+    {
+      "activatedByStories": [
+        "read.context-api-subscription-a6caed745066"
+      ],
+      "sliceKey": "readRequestSuspension",
+      "routeId": "route.read.e8864ca3-4e1b-553e-ad4c-cffa96552eba",
+      "method": "GET",
+      "path": "/suspension-requests/{suspensionRequestId}",
+      "contextRef": "d66edb68-d7ae-58c3-aed4-59ffab2ceba1",
+      "tier": "happy",
+      "dependsOn": [
+        "branch-relation.request.suspension-request.usage-paymentRequestSuspension"
+      ],
+      "dependsOnDomainSeeds": false,
+      "digest": "sha256:a797d5cf12a00cce96fbdb467dda9b58da5fa867e0435dd64c9fba25bbd0299a",
+      "file": ".evidence/acceptance/index/slices/readRequestSuspension.json"
+    },
+    {
+      "activatedByStories": [
+        "read.context-api-subscription-1c3d4c629cda"
+      ],
+      "sliceKey": "readRequestUsageGrant",
+      "routeId": "route.read.be7764ca-6a00-5394-ae30-a34b0b7927f5",
+      "method": "GET",
+      "path": "/usage-grants/{usageGrantId}",
+      "contextRef": "d66edb68-d7ae-58c3-aed4-59ffab2ceba1",
+      "tier": "smoke",
+      "dependsOn": [
+        "requestRequestUsageGrant"
+      ],
+      "dependsOnDomainSeeds": false,
+      "digest": "sha256:0dba309c7eb869fdfa2a68c3597c50c8e4c7b7cbbdd7fe0a85374d221a86b7a4",
+      "file": ".evidence/acceptance/index/slices/readRequestUsageGrant.json"
+    },
+    {
+      "activatedByStories": [
+        "read.context-api-subscription-1c3d4c629cda"
+      ],
+      "sliceKey": "readRequestUsagePayment",
+      "routeId": "route.read.c65d40c2-240c-5a81-a194-c8274d64631a",
+      "method": "GET",
+      "path": "/usage-payment-requests/{usagePaymentRequestId}",
+      "contextRef": "d66edb68-d7ae-58c3-aed4-59ffab2ceba1",
+      "tier": "smoke",
+      "dependsOn": [
+        "requestRequestUsagePayment"
+      ],
+      "dependsOnDomainSeeds": false,
+      "digest": "sha256:44f2709c4351338d5a106974f79d1d0889f0392526db3f699cf4d768ab81db64",
+      "file": ".evidence/acceptance/index/slices/readRequestUsagePayment.json"
+    },
+    {
+      "activatedByStories": [
+        "delinquent-suspend-and-restore"
+      ],
       "sliceKey": "requestRequestArrears",
       "routeId": "route.request.ccd0af2c-cfdf-540c-a2f6-21411ac613f6",
       "method": "POST",
@@ -269,10 +724,13 @@
         "signContractApiSubscription"
       ],
       "dependsOnDomainSeeds": false,
-      "digest": "sha256:6ef4c06c2b1b462691ef93b2abcb300184f733ed31d1487110e4dcc8d98676d2",
+      "digest": "sha256:914b29c49cd52027cd6abe0c9188f4b5f443465dfe92aeaf763788c4a5051a00",
       "file": ".evidence/acceptance/index/slices/requestRequestArrears.json"
     },
     {
+      "activatedByStories": [
+        "within-quota-and-overage-paid"
+      ],
       "sliceKey": "requestRequestBilling",
       "routeId": "route.request.2d49a039-8655-52c2-ad87-200281de8db1",
       "method": "POST",
@@ -284,10 +742,14 @@
         "signContractApiSubscription"
       ],
       "dependsOnDomainSeeds": false,
-      "digest": "sha256:5065d32f8cadeedc4cdd2e3cce702ab5c7de65b7b5d5e722c2920ba5c805b253",
+      "digest": "sha256:b7788474303c86dc42a758c42caacc60fc450a8d5a67cc3542e2856bf0d10fc7",
       "file": ".evidence/acceptance/index/slices/requestRequestBilling.json"
     },
     {
+      "activatedByStories": [
+        "delinquent-suspend-and-restore",
+        "within-quota-and-overage-paid"
+      ],
       "sliceKey": "requestRequestUsageGrant",
       "routeId": "route.request.be7764ca-6a00-5394-ae30-a34b0b7927f5",
       "method": "POST",
@@ -298,10 +760,13 @@
         "signContractApiSubscription"
       ],
       "dependsOnDomainSeeds": false,
-      "digest": "sha256:ae824395df653e4e7bd7b1468aef4e655cc3f65919148e4b283dfd644ee81135",
+      "digest": "sha256:3384b427ddffaa0bc72061fcad9323d1dd23b4295335450ef124ccb5319bbd0a",
       "file": ".evidence/acceptance/index/slices/requestRequestUsageGrant.json"
     },
     {
+      "activatedByStories": [
+        "within-quota-and-overage-paid"
+      ],
       "sliceKey": "requestRequestUsagePayment",
       "routeId": "route.request.c65d40c2-240c-5a81-a194-c8274d64631a",
       "method": "POST",
@@ -312,10 +777,13 @@
         "confirmConfirmationStatement"
       ],
       "dependsOnDomainSeeds": false,
-      "digest": "sha256:02328adbebd4f523fd7346c649582689b684bbc0fa450819d2ab2c98d48e6cf3",
+      "digest": "sha256:cfea98ac911851f8c32a4a4e58bbb7227f9b6523754cccf39c96c535f9a339dd",
       "file": ".evidence/acceptance/index/slices/requestRequestUsagePayment.json"
     },
     {
+      "activatedByStories": [
+        "within-quota-and-overage-paid"
+      ],
       "sliceKey": "signContractApiSubscription",
       "routeId": "route.sign.c7596d5f-63ca-5493-ae49-26788960654d",
       "method": "POST",
@@ -324,7 +792,7 @@
       "tier": "smoke",
       "dependsOn": [],
       "dependsOnDomainSeeds": false,
-      "digest": "sha256:529dfc8ae1b82412a7feacc0ea9e5f53a0bf3047bba91ee315354238729cc666",
+      "digest": "sha256:8588cd96dc1ced87d9b312ca56c76608abdd1a0a1989ba8397cd1047e4fbb0bf",
       "file": ".evidence/acceptance/index/slices/signContractApiSubscription.json"
     }
   ],

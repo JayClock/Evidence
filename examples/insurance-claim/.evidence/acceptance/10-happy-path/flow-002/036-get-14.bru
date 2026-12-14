@@ -1,0 +1,30 @@
+meta {
+  name: read.context-coverage-ee32a4f41f9f#get-14
+  type: http
+  seq: 36
+}
+
+get {
+  url: {{host}}/coverages/{{capture_3_1_1}}/payout
+  body: none
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  Authorization: Bearer {{auth_primary_d7aaf88ac5cc2aa5}}
+  x-evidence-asof: {{asOf_11}}
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  evidenceChecks.response(200, {"cache":{"control":["private","no-cache"],"vary":["accept","authorization"],"etag":false},"required":["self"]});
+}
+
+settings {
+  followRedirects: false
+  timeout: 5000
+}

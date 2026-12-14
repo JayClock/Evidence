@@ -1,0 +1,34 @@
+meta {
+  name: read.context-renovation-service-e6cbe459c5ff__http__get-13__route.read.119b560e-d346-59c0-9518-bb18f8922132__cache-conditional-get#check#initial
+  type: http
+  seq: 22
+}
+
+get {
+  url: {{host}}/start-work-confirmations/{{capture_72_4_1}}
+  body: none
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  Authorization: Bearer {{auth_primary_a3306f171a9dcf23}}
+  x-evidence-asof: {{asOf_8}}
+}
+
+assert {
+  res.status: eq 200
+}
+
+script:post-response {
+  bru.setVar("conditional_etag", res.getHeader("etag"));
+}
+
+tests {
+  evidenceChecks.response(200, {"cache":{"control":["private","no-cache"],"vary":["accept","authorization"],"etag":true}});
+}
+
+settings {
+  followRedirects: false
+  timeout: 5000
+}

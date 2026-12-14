@@ -1,0 +1,49 @@
+meta {
+  name: standard-package-package-offering#offer
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{host}}/packages
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  Authorization: Bearer {{auth_primary_cefa5da3571c7af1}}
+  x-evidence-asof: {{asOf}}
+}
+
+body:json {
+  {
+    "package_code": "standard-flat",
+    "work_scope": "整屋基础装修"
+  }
+}
+
+vars:post-response {
+  capture_7_1_1: res.body?.id
+  address_7_1: req.getUrl()
+  address_7_1_1: res.headers.location
+  identity_7_1: res.body?.id
+  collection_7_1: req.getUrl()
+}
+
+assert {
+  res.status: eq 201
+  res.body?.expired_at: eq "2026-04-08T09:00:00Z"
+  res.body?.package_code: eq "standard-flat"
+  res.body?.started_at: eq "2026-04-01T09:00:00Z"
+}
+
+tests {
+  evidenceChecks.response(201, {"location":true,"singleton":false,"required":["self","curies","collection"],"forbidden":["ev:sign-renovation"],"curieHref":"https://evidence.local/rels/{rel}"});
+  evidenceChecks.value("$[\"work_scope\"]", () => res.body?.work_scope, () => "整屋基础装修", false);
+}
+
+settings {
+  followRedirects: false
+  timeout: 5000
+}

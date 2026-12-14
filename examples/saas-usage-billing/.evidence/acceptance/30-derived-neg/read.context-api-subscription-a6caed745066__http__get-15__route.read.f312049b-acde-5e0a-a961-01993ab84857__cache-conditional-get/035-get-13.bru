@@ -1,0 +1,30 @@
+meta {
+  name: read.context-api-subscription-a6caed745066#get-13
+  type: http
+  seq: 35
+}
+
+get {
+  url: {{host}}/restorations/{{capture_82_21_1}}
+  body: none
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  Authorization: Bearer {{auth_primary_719e4e3706476692}}
+  x-evidence-asof: {{asOf_15}}
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  evidenceChecks.response(200, {"cache":{"control":["private","no-cache"],"vary":["accept","authorization"],"etag":true},"required":["self"]});
+}
+
+settings {
+  followRedirects: false
+  timeout: 5000
+}

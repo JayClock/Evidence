@@ -1,0 +1,41 @@
+meta {
+  name: direct-signing__neg__sign__input-forbidden-field-signed_at#reject
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{host}}/renovations
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  Authorization: Bearer {{auth_primary_a3306f171a9dcf23}}
+  x-evidence-asof: {{asOf_4}}
+}
+
+body:json {
+  {
+    "signed_at": "forged-value",
+    "work_scope": "客厅墙面翻新"
+  }
+}
+
+assert {
+  res.status: eq 422
+  res.body?.code: eq "input.forbiddenField"
+  res.body?.errors?.[0]?.code: eq "input.forbiddenField"
+  res.body?.errors?.[0]?.pointer: eq "/signed_at"
+  res.body?.status: eq 422
+}
+
+tests {
+  evidenceChecks.response(422);
+}
+
+settings {
+  followRedirects: false
+  timeout: 5000
+}

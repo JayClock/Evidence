@@ -1,4 +1,7 @@
 {
+  "activatedByStories": [
+    "complete-sprint-stories"
+  ],
   "sliceKey": "requestRequestSprintReview",
   "tier": "smoke",
   "dependsOn": [
@@ -106,7 +109,11 @@
       "ev:result"
     ],
     "targetSlices": [
-      "confirmConfirmationSprintReview"
+      "confirmConfirmationSprintReview",
+      "read-from-request.sprint-reviewConfirmationSprintReview",
+      "readConfirmationSprintReview",
+      "readContractSprintPlan",
+      "readRequestSprintReview"
     ]
   },
   "bruno": {

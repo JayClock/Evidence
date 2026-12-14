@@ -1,7 +1,11 @@
 {
+  "activatedByStories": [
+    "within-quota-and-overage-paid"
+  ],
   "sliceKey": "confirmConfirmationUsage",
   "tier": "smoke",
   "dependsOn": [
+    "readRequestUsageGrant",
     "requestRequestUsageGrant"
   ],
   "dependsOnDomainSeeds": false,
@@ -101,6 +105,9 @@
       "ev:request-billing"
     ],
     "targetSlices": [
+      "readConfirmationUsage",
+      "readContractApiSubscription",
+      "readRequestUsageGrant",
       "requestRequestBilling"
     ]
   },

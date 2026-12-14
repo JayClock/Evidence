@@ -1,7 +1,11 @@
 {
+  "activatedByStories": [
+    "delinquent-suspend-and-restore"
+  ],
   "sliceKey": "branch-relation.request.suspension-request.usage-paymentRequestSuspension",
   "tier": "happy",
   "dependsOn": [
+    "readRequestUsagePayment",
     "requestRequestUsagePayment"
   ],
   "dependsOnDomainSeeds": false,
@@ -114,6 +118,11 @@
     ],
     "targetSlices": [
       "confirmConfirmationSuspension",
+      "read-from-request.suspensionConfirmationSuspension",
+      "readConfirmationSuspension",
+      "readContractApiSubscription",
+      "readRequestSuspension",
+      "readRequestUsagePayment",
       "requestRequestArrears"
     ]
   },

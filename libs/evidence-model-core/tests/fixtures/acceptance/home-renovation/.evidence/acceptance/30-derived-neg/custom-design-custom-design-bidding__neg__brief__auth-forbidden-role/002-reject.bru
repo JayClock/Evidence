@@ -1,0 +1,38 @@
+meta {
+  name: custom-design-custom-design-bidding__neg__brief__auth-forbidden-role#reject
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{host}}/houses/{{capture_25_1_1}}/design-briefs
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  Authorization: Bearer {{auth_primary_ff8e14460d5d3970}}
+  x-evidence-asof: {{asOf}}
+}
+
+body:json {
+  {
+    "work_scope": "厨房与卫生间翻新"
+  }
+}
+
+assert {
+  res.status: eq 403
+  res.body?.code: eq "role.forbidden"
+  res.body?.status: eq 403
+}
+
+tests {
+  evidenceChecks.response(403);
+}
+
+settings {
+  followRedirects: false
+  timeout: 5000
+}

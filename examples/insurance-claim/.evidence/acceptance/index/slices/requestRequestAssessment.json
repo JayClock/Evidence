@@ -1,4 +1,8 @@
 {
+  "activatedByStories": [
+    "approved-claim-payout",
+    "rejected-and-reconsidered-claim"
+  ],
   "sliceKey": "requestRequestAssessment",
   "tier": "smoke",
   "dependsOn": [
@@ -108,7 +112,11 @@
       "ev:result"
     ],
     "targetSlices": [
-      "confirmConfirmationDecision"
+      "confirmConfirmationDecision",
+      "read-from-request.assessmentConfirmationDecision",
+      "readConfirmationDecision",
+      "readContractCoverage",
+      "readRequestAssessment"
     ]
   },
   "bruno": {

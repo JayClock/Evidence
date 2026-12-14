@@ -1,4 +1,7 @@
 {
+  "activatedByStories": [
+    "delinquent-suspend-and-restore"
+  ],
   "sliceKey": "requestRequestArrears",
   "tier": "happy",
   "dependsOn": [
@@ -107,7 +110,13 @@
       "ev:result"
     ],
     "targetSlices": [
-      "confirmConfirmationArrears"
+      "confirmConfirmationArrears",
+      "read-from-request.arrearsConfirmationArrears",
+      "read-from-request.arrearsConfirmationRestoration",
+      "readConfirmationArrears",
+      "readConfirmationRestoration",
+      "readContractApiSubscription",
+      "readRequestArrears"
     ]
   },
   "bruno": {

@@ -1,7 +1,12 @@
 {
+  "activatedByStories": [
+    "late-cancel-within-24h",
+    "standard-check-in"
+  ],
   "sliceKey": "confirmConfirmationCheckIn",
   "tier": "happy",
   "dependsOn": [
+    "readRequestCheckIn",
     "requestRequestCheckIn"
   ],
   "dependsOnDomainSeeds": false,
@@ -99,7 +104,11 @@
       "ev:contract",
       "ev:request"
     ],
-    "targetSlices": []
+    "targetSlices": [
+      "readConfirmationCheckIn",
+      "readContractVenueBooking",
+      "readRequestCheckIn"
+    ]
   },
   "bruno": {
     "cwd": ".evidence/acceptance",

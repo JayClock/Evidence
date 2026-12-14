@@ -1,0 +1,123 @@
+{
+  "activatedByStories": [
+    "read.context-api-subscription-1c3d4c629cda"
+  ],
+  "sliceKey": "ledgerRequestUsageGrant",
+  "tier": "happy",
+  "dependsOn": [
+    "requestRequestUsageGrant",
+    "signContractApiSubscription"
+  ],
+  "dependsOnDomainSeeds": false,
+  "introducedIn": {
+    "flowId": "read.context-api-subscription-1c3d4c629cda",
+    "flowFolder": "10-happy-path/flow-002",
+    "stepSeq": 18,
+    "stepRef": "read.context-api-subscription-1c3d4c629cda#get-3",
+    "bruFile": "10-happy-path/flow-002/018-get-3.bru",
+    "expectedStatus": 200,
+    "asyncPoll": null
+  },
+  "refs": {
+    "post": null,
+    "get": {
+      "routeId": "route.ledger.be7764ca-6a00-5394-ae30-a34b0b7927f5",
+      "operation": ".evidence/delivery/release/paths/api-subscriptions--contractId--usage-grants.json#/get",
+      "schemas": [
+        ".evidence/delivery/release/components/schemas/HALLink.json",
+        ".evidence/delivery/release/components/schemas/HALLinks.json",
+        ".evidence/delivery/release/components/schemas/ProblemDetails.json",
+        ".evidence/delivery/release/components/schemas/request_usage-grantCollection.json",
+        ".evidence/delivery/release/components/schemas/request_usage-grantSummary.json"
+      ]
+    },
+    "rules": [
+      {
+        "id": "rule.no-usage-while-suspended",
+        "file": ".evidence/model/rules/rule--no-usage-while-suspended.json"
+      },
+      {
+        "id": "rule.quota-cap",
+        "file": ".evidence/model/rules/rule--quota-cap.json"
+      },
+      {
+        "id": "rule.usage-grant-deadline",
+        "file": ".evidence/model/rules/rule--usage-grant-deadline.json"
+      }
+    ],
+    "topology": {
+      "file": ".evidence/delivery/release/topology.json",
+      "asyncSeamIds": [
+        "seam.fulfillment.be7764ca-6a00-5394-ae30-a34b0b7927f5"
+      ],
+      "variationPointIds": []
+    }
+  },
+  "runtime": {
+    "entityRef": "be7764ca-6a00-5394-ae30-a34b0b7927f5",
+    "contextRef": "d66edb68-d7ae-58c3-aed4-59ffab2ceba1",
+    "purpose": "read",
+    "allowedRoles": [
+      "05982cea-6ecd-5ab6-aef2-0f989b6b4db8",
+      "5fecb0f7-e2f7-54b9-af44-e58885d4a402"
+    ],
+    "forbiddenFields": [
+      {
+        "name": "id",
+        "reason": "service-id"
+      },
+      {
+        "name": "started_at",
+        "reason": "service-time"
+      },
+      {
+        "name": "expired_at",
+        "reason": "derived"
+      }
+    ],
+    "breachBranch": null,
+    "concurrency": {
+      "shape": "collection"
+    },
+    "lineageRefs": [],
+    "causalPredecessors": [],
+    "capabilities": [],
+    "readAllowedRoles": [
+      "05982cea-6ecd-5ab6-aef2-0f989b6b4db8",
+      "5fecb0f7-e2f7-54b9-af44-e58885d4a402"
+    ]
+  },
+  "navigation": {
+    "outgoingLinks": [
+      "self"
+    ],
+    "targetSlices": []
+  },
+  "bruno": {
+    "cwd": ".evidence/acceptance",
+    "flowFolder": "10-happy-path/flow-002",
+    "prefixFiles": [
+      "10-happy-path/flow-002/001-subscribe.bru",
+      "10-happy-path/flow-002/002-grant-base.bru",
+      "10-happy-path/flow-002/003-discover.bru",
+      "10-happy-path/flow-002/004-used-base.bru",
+      "10-happy-path/flow-002/005-grant-base.bru",
+      "10-happy-path/flow-002/006-grant-extra.bru",
+      "10-happy-path/flow-002/007-discover.bru",
+      "10-happy-path/flow-002/008-used-extra.bru",
+      "10-happy-path/flow-002/009-billing.bru",
+      "10-happy-path/flow-002/010-discover.bru",
+      "10-happy-path/flow-002/011-statement.bru",
+      "10-happy-path/flow-002/012-charge.bru",
+      "10-happy-path/flow-002/013-discover.bru",
+      "10-happy-path/flow-002/014-paid.bru",
+      "10-happy-path/flow-002/015-charge.bru",
+      "10-happy-path/flow-002/016-get-1.bru",
+      "10-happy-path/flow-002/017-get-2.bru",
+      "10-happy-path/flow-002/018-get-3.bru"
+    ],
+    "prefixCommand": "(cd .evidence/acceptance && npx @usebruno/cli run 10-happy-path/flow-002/001-subscribe.bru 10-happy-path/flow-002/002-grant-base.bru 10-happy-path/flow-002/003-discover.bru 10-happy-path/flow-002/004-used-base.bru 10-happy-path/flow-002/005-grant-base.bru 10-happy-path/flow-002/006-grant-extra.bru 10-happy-path/flow-002/007-discover.bru 10-happy-path/flow-002/008-used-extra.bru 10-happy-path/flow-002/009-billing.bru 10-happy-path/flow-002/010-discover.bru 10-happy-path/flow-002/011-statement.bru 10-happy-path/flow-002/012-charge.bru 10-happy-path/flow-002/013-discover.bru 10-happy-path/flow-002/014-paid.bru 10-happy-path/flow-002/015-charge.bru 10-happy-path/flow-002/016-get-1.bru 10-happy-path/flow-002/017-get-2.bru 10-happy-path/flow-002/018-get-3.bru --env test --bail)",
+    "inPlaceDerived": [],
+    "otherDerived": []
+  }
+}

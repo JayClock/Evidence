@@ -1,0 +1,34 @@
+meta {
+  name: read.context-performance-contract-94682fe362f4__http__get-13__route.read-from-1b3d9a74-e6a5-5817-bc97-ea16691e706b.b1d8609e-b088-5f32-b71c-17d8cdb739bf__cache-conditional-get#check#initial
+  type: http
+  seq: 28
+}
+
+get {
+  url: {{host}}/quarterly-target-requests/{{capture_52_3_1}}/confirmation/quarter-lock
+  body: none
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  Authorization: Bearer {{auth_primary_8e9bfce749de3068}}
+  x-evidence-asof: {{asOf_7}}
+}
+
+assert {
+  res.status: eq 200
+}
+
+script:post-response {
+  bru.setVar("conditional_etag", res.getHeader("etag"));
+}
+
+tests {
+  evidenceChecks.response(200, {"cache":{"control":["private","no-cache"],"vary":["accept","authorization"],"etag":true}});
+}
+
+settings {
+  followRedirects: false
+  timeout: 5000
+}

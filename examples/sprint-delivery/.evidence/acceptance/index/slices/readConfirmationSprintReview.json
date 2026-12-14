@@ -1,0 +1,138 @@
+{
+  "activatedByStories": [
+    "read.context-sprint-plan-803f22a58171"
+  ],
+  "sliceKey": "readConfirmationSprintReview",
+  "tier": "happy",
+  "dependsOn": [
+    "confirmConfirmationSprintReview"
+  ],
+  "dependsOnDomainSeeds": false,
+  "introducedIn": {
+    "flowId": "read.context-sprint-plan-803f22a58171",
+    "flowFolder": "10-happy-path/flow-001",
+    "stepSeq": 25,
+    "stepRef": "read.context-sprint-plan-803f22a58171#get-15",
+    "bruFile": "10-happy-path/flow-001/025-get-15.bru",
+    "expectedStatus": 200,
+    "asyncPoll": null
+  },
+  "refs": {
+    "post": null,
+    "get": {
+      "routeId": "route.read.5e4ad518-150f-5d1b-a9d7-4b40b596b95f",
+      "operation": ".evidence/delivery/release/paths/sprint-review-confirmations--sprintReviewConfirmationId.json#/get",
+      "schemas": [
+        ".evidence/delivery/release/components/schemas/HALLink.json",
+        ".evidence/delivery/release/components/schemas/HALLinks.json",
+        ".evidence/delivery/release/components/schemas/ProblemDetails.json",
+        ".evidence/delivery/release/components/schemas/confirmation_sprint-review.json"
+      ]
+    },
+    "rules": [],
+    "topology": {
+      "file": ".evidence/delivery/release/topology.json",
+      "asyncSeamIds": [],
+      "variationPointIds": []
+    }
+  },
+  "runtime": {
+    "entityRef": "5e4ad518-150f-5d1b-a9d7-4b40b596b95f",
+    "contextRef": "0e734d86-6623-589b-8f66-9e064000d5e0",
+    "purpose": "read",
+    "allowedRoles": [
+      "6d80047d-f18e-5648-8a0e-ed97af2a7ca5",
+      "72f5ec6e-678d-5ec2-b2a5-74d1260cf7db"
+    ],
+    "forbiddenFields": [
+      {
+        "name": "id",
+        "reason": "service-id"
+      },
+      {
+        "name": "confirmed_at",
+        "reason": "service-time"
+      }
+    ],
+    "breachBranch": null,
+    "concurrency": {
+      "shape": "collection"
+    },
+    "lineageRefs": [],
+    "causalPredecessors": [],
+    "capabilities": [],
+    "readAllowedRoles": [
+      "6d80047d-f18e-5648-8a0e-ed97af2a7ca5",
+      "72f5ec6e-678d-5ec2-b2a5-74d1260cf7db"
+    ]
+  },
+  "navigation": {
+    "outgoingLinks": [
+      "self",
+      "ev:contract",
+      "ev:request"
+    ],
+    "targetSlices": [
+      "readContractSprintPlan",
+      "readRequestSprintReview"
+    ]
+  },
+  "bruno": {
+    "cwd": ".evidence/acceptance",
+    "flowFolder": "10-happy-path/flow-001",
+    "prefixFiles": [
+      "10-happy-path/flow-001/001-plan.bru",
+      "10-happy-path/flow-001/002-backlog.bru",
+      "10-happy-path/flow-001/003-discover.bru",
+      "10-happy-path/flow-001/004-committed.bru",
+      "10-happy-path/flow-001/005-search.bru",
+      "10-happy-path/flow-001/006-save.bru",
+      "10-happy-path/flow-001/007-backlog.bru",
+      "10-happy-path/flow-001/008-review.bru",
+      "10-happy-path/flow-001/009-discover.bru",
+      "10-happy-path/flow-001/010-accepted.bru",
+      "10-happy-path/flow-001/011-get-1.bru",
+      "10-happy-path/flow-001/012-get-2.bru",
+      "10-happy-path/flow-001/013-get-3.bru",
+      "10-happy-path/flow-001/014-get-4.bru",
+      "10-happy-path/flow-001/015-get-5.bru",
+      "10-happy-path/flow-001/016-get-6.bru",
+      "10-happy-path/flow-001/017-get-7.bru",
+      "10-happy-path/flow-001/018-get-8.bru",
+      "10-happy-path/flow-001/019-get-9.bru",
+      "10-happy-path/flow-001/020-get-10.bru",
+      "10-happy-path/flow-001/021-get-11.bru",
+      "10-happy-path/flow-001/022-get-12.bru",
+      "10-happy-path/flow-001/023-get-13.bru",
+      "10-happy-path/flow-001/024-get-14.bru",
+      "10-happy-path/flow-001/025-get-15.bru"
+    ],
+    "prefixCommand": "(cd .evidence/acceptance && npx @usebruno/cli run 10-happy-path/flow-001/001-plan.bru 10-happy-path/flow-001/002-backlog.bru 10-happy-path/flow-001/003-discover.bru 10-happy-path/flow-001/004-committed.bru 10-happy-path/flow-001/005-search.bru 10-happy-path/flow-001/006-save.bru 10-happy-path/flow-001/007-backlog.bru 10-happy-path/flow-001/008-review.bru 10-happy-path/flow-001/009-discover.bru 10-happy-path/flow-001/010-accepted.bru 10-happy-path/flow-001/011-get-1.bru 10-happy-path/flow-001/012-get-2.bru 10-happy-path/flow-001/013-get-3.bru 10-happy-path/flow-001/014-get-4.bru 10-happy-path/flow-001/015-get-5.bru 10-happy-path/flow-001/016-get-6.bru 10-happy-path/flow-001/017-get-7.bru 10-happy-path/flow-001/018-get-8.bru 10-happy-path/flow-001/019-get-9.bru 10-happy-path/flow-001/020-get-10.bru 10-happy-path/flow-001/021-get-11.bru 10-happy-path/flow-001/022-get-12.bru 10-happy-path/flow-001/023-get-13.bru 10-happy-path/flow-001/024-get-14.bru 10-happy-path/flow-001/025-get-15.bru --env test --bail)",
+    "inPlaceDerived": [
+      {
+        "id": "read.context-sprint-plan-803f22a58171__http__get-15__route.read.5e4ad518-150f-5d1b-a9d7-4b40b596b95f__cache-conditional-get",
+        "folder": "30-derived-neg/read.context-sprint-plan-803f22a58171__http__get-15__route.read.5e4ad518-150f-5d1b-a9d7-4b40b596b95f__cache-conditional-get",
+        "origin": "derived",
+        "rule": "cache.conditional_get",
+        "key": "route.read.5e4ad518-150f-5d1b-a9d7-4b40b596b95f",
+        "sourceFlowId": "read.context-sprint-plan-803f22a58171",
+        "sourceStepRef": "read.context-sprint-plan-803f22a58171#get-15",
+        "stepCount": 26,
+        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/read.context-sprint-plan-803f22a58171__http__get-15__route.read.5e4ad518-150f-5d1b-a9d7-4b40b596b95f__cache-conditional-get --env test --bail)"
+      }
+    ],
+    "otherDerived": [
+      {
+        "id": "complete-sprint-stories__http__accepted__route.read.5e4ad518-150f-5d1b-a9d7-4b40b596b95f__auth-unauthenticated",
+        "folder": "30-derived-neg/complete-sprint-stories__http__accepted__route.read.5e4ad518-150f-5d1b-a9d7-4b40b596b95f__auth-unauthenticated",
+        "origin": "derived",
+        "rule": "auth.unauthenticated",
+        "key": "route.read.5e4ad518-150f-5d1b-a9d7-4b40b596b95f",
+        "sourceFlowId": "complete-sprint-stories",
+        "sourceStepRef": "complete-sprint-stories#accepted",
+        "stepCount": 11,
+        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/complete-sprint-stories__http__accepted__route.read.5e4ad518-150f-5d1b-a9d7-4b40b596b95f__auth-unauthenticated --env test --bail)"
+      }
+    ]
+  }
+}

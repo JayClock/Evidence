@@ -1,0 +1,115 @@
+{
+  "activatedByStories": [
+    "read.context-renovation-service-e6cbe459c5ff"
+  ],
+  "sliceKey": "readContractRenovation",
+  "tier": "happy",
+  "dependsOn": [
+    "sign-from-proposal.packageContractRenovation"
+  ],
+  "dependsOnDomainSeeds": false,
+  "introducedIn": {
+    "flowId": "standard-package",
+    "flowFolder": "10-happy-path/flow-004",
+    "stepSeq": 4,
+    "stepRef": "standard-package#start#discover",
+    "bruFile": "10-happy-path/flow-004/004-discover.bru",
+    "expectedStatus": 200,
+    "asyncPoll": null
+  },
+  "refs": {
+    "post": null,
+    "get": {
+      "routeId": "route.read.e6be410d-cc32-5ea6-9173-bde42eec7935",
+      "operation": ".evidence/delivery/release/paths/renovations--contractId.json#/get",
+      "schemas": [
+        ".evidence/delivery/release/components/schemas/HALLink.json",
+        ".evidence/delivery/release/components/schemas/HALLinks.json",
+        ".evidence/delivery/release/components/schemas/ProblemDetails.json",
+        ".evidence/delivery/release/components/schemas/contract_renovation.json"
+      ]
+    },
+    "rules": [],
+    "topology": {
+      "file": ".evidence/delivery/release/topology.json",
+      "asyncSeamIds": [],
+      "variationPointIds": []
+    }
+  },
+  "runtime": {
+    "entityRef": "e6be410d-cc32-5ea6-9173-bde42eec7935",
+    "contextRef": "fc2f0a19-d344-5226-a893-fb0f0bf1bb36",
+    "purpose": "read",
+    "allowedRoles": [
+      "f04e157f-d101-52df-a9c2-512a3af90b15",
+      "f72b5106-993d-5bec-aab9-4de5ca177d48"
+    ],
+    "forbiddenFields": [
+      {
+        "name": "id",
+        "reason": "service-id"
+      },
+      {
+        "name": "signed_at",
+        "reason": "service-time"
+      }
+    ],
+    "breachBranch": null,
+    "concurrency": {
+      "shape": "collection"
+    },
+    "lineageRefs": [],
+    "causalPredecessors": [],
+    "capabilities": [],
+    "readAllowedRoles": [
+      "f04e157f-d101-52df-a9c2-512a3af90b15",
+      "f72b5106-993d-5bec-aab9-4de5ca177d48"
+    ]
+  },
+  "navigation": {
+    "outgoingLinks": [
+      "self",
+      "curies",
+      "collection",
+      "ev:proposal",
+      "ev:request-start-work",
+      "ev:child-handover",
+      "ev:child-start-work",
+      "ev:request-handover"
+    ],
+    "targetSlices": [
+      "listContractRenovation",
+      "read-from-contract.renovationRequestHandover",
+      "read-from-contract.renovationRequestStartWork",
+      "readProposalDesign",
+      "readProposalPackage",
+      "requestRequestHandover",
+      "requestRequestStartWork"
+    ]
+  },
+  "bruno": {
+    "cwd": ".evidence/acceptance",
+    "flowFolder": "10-happy-path/flow-004",
+    "prefixFiles": [
+      "10-happy-path/flow-004/001-offer.bru",
+      "10-happy-path/flow-004/002-discover.bru",
+      "10-happy-path/flow-004/003-sign.bru",
+      "10-happy-path/flow-004/004-discover.bru"
+    ],
+    "prefixCommand": "(cd .evidence/acceptance && npx @usebruno/cli run 10-happy-path/flow-004/001-offer.bru 10-happy-path/flow-004/002-discover.bru 10-happy-path/flow-004/003-sign.bru 10-happy-path/flow-004/004-discover.bru --env test --bail)",
+    "inPlaceDerived": [],
+    "otherDerived": [
+      {
+        "id": "direct-signing__http__sign__route.read.e6be410d-cc32-5ea6-9173-bde42eec7935__auth-unauthenticated",
+        "folder": "30-derived-neg/direct-signing__http__sign__route.read.e6be410d-cc32-5ea6-9173-bde42eec7935__auth-unauthenticated",
+        "origin": "derived",
+        "rule": "auth.unauthenticated",
+        "key": "route.read.e6be410d-cc32-5ea6-9173-bde42eec7935",
+        "sourceFlowId": "direct-signing",
+        "sourceStepRef": "direct-signing#sign",
+        "stepCount": 2,
+        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/direct-signing__http__sign__route.read.e6be410d-cc32-5ea6-9173-bde42eec7935__auth-unauthenticated --env test --bail)"
+      }
+    ]
+  }
+}

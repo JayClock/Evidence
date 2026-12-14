@@ -17,8 +17,8 @@ headers {
 }
 
 vars:post-response {
-  address_4_16: req.getUrl()
-  address_4_16_1: res.body?._links?.["ev:confirm-suspension"]
+  address_6_16: req.getUrl()
+  address_6_16_1: res.body?._links?.["ev:confirm-suspension"]
 }
 
 assert {
@@ -27,7 +27,7 @@ assert {
 }
 
 script:pre-request {
-  globalThis.followEvidenceLink("address_4_14", "address_4_14_1", null);
+  globalThis.followEvidenceLink("address_6_14", "address_6_14_1", null);
 }
 
 tests {

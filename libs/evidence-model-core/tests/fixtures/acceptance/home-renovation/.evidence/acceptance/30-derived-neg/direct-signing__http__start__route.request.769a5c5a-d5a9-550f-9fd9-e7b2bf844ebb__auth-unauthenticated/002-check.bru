@@ -1,0 +1,39 @@
+meta {
+  name: direct-signing__http__start__route.request.769a5c5a-d5a9-550f-9fd9-e7b2bf844ebb__auth-unauthenticated#check
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{host}}
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  x-evidence-asof: {{asOf_5}}
+}
+
+body:json {
+  {}
+}
+
+assert {
+  res.status: eq 401
+  res.body?.code: eq "auth.unauthenticated"
+  res.body?.status: eq 401
+}
+
+script:pre-request {
+  globalThis.followEvidenceLink("address_29_1", "address_29_1_1", "ev:request-start-work", null, {"contractId":"capture_29_1_1"});
+}
+
+tests {
+  evidenceChecks.response(401, {"forbidden":["ev:confirm-start-work"]});
+}
+
+settings {
+  followRedirects: false
+  timeout: 5000
+}

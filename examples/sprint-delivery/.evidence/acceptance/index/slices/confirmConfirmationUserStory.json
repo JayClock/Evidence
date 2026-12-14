@@ -1,4 +1,7 @@
 {
+  "activatedByStories": [
+    "complete-sprint-stories"
+  ],
   "sliceKey": "confirmConfirmationUserStory",
   "tier": "smoke",
   "dependsOn": [
@@ -104,6 +107,10 @@
       "ev:request-sprint-review"
     ],
     "targetSlices": [
+      "readConfirmationBacklog",
+      "readConfirmationUserStory",
+      "readContractSprintPlan",
+      "readRequestBacklog",
       "requestRequestSprintReview"
     ]
   },

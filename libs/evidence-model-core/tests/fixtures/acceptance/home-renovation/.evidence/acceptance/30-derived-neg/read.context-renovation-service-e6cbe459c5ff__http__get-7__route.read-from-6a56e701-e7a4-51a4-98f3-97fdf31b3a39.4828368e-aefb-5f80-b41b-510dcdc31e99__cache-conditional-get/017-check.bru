@@ -1,0 +1,31 @@
+meta {
+  name: read.context-renovation-service-e6cbe459c5ff__http__get-7__route.read-from-6a56e701-e7a4-51a4-98f3-97fdf31b3a39.4828368e-aefb-5f80-b41b-510dcdc31e99__cache-conditional-get#check
+  type: http
+  seq: 17
+}
+
+get {
+  url: {{host}}/renovations/{{capture_69_1_1}}/handover/confirmation
+  body: none
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  If-None-Match: {{conditional_etag}}
+  Authorization: Bearer {{auth_primary_a3306f171a9dcf23}}
+  x-evidence-asof: {{asOf_8}}
+}
+
+assert {
+  res.status: eq 304
+}
+
+tests {
+  evidenceChecks.response(304, {"empty":true});
+}
+
+settings {
+  followRedirects: false
+  timeout: 5000
+}

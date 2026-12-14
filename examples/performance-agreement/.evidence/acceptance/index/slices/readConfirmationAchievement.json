@@ -1,0 +1,172 @@
+{
+  "activatedByStories": [
+    "read.context-performance-contract-94682fe362f4"
+  ],
+  "sliceKey": "readConfirmationAchievement",
+  "tier": "happy",
+  "dependsOn": [
+    "confirmConfirmationAchievement"
+  ],
+  "dependsOnDomainSeeds": false,
+  "introducedIn": {
+    "flowId": "read.context-performance-contract-94682fe362f4",
+    "flowFolder": "10-happy-path/flow-001",
+    "stepSeq": 32,
+    "stepRef": "read.context-performance-contract-94682fe362f4#get-17",
+    "bruFile": "10-happy-path/flow-001/032-get-17.bru",
+    "expectedStatus": 200,
+    "asyncPoll": null
+  },
+  "refs": {
+    "post": null,
+    "get": {
+      "routeId": "route.read.9c9ffc88-9178-535c-8a57-455e218ad34b",
+      "operation": ".evidence/delivery/release/paths/achievements--achievementId.json#/get",
+      "schemas": [
+        ".evidence/delivery/release/components/schemas/HALLink.json",
+        ".evidence/delivery/release/components/schemas/HALLinks.json",
+        ".evidence/delivery/release/components/schemas/ProblemDetails.json",
+        ".evidence/delivery/release/components/schemas/confirmation_achievement.json"
+      ]
+    },
+    "rules": [
+      {
+        "id": "rule.achievement-annual",
+        "file": ".evidence/model/rules/rule--achievement-annual.json"
+      },
+      {
+        "id": "rule.achievement-quarter",
+        "file": ".evidence/model/rules/rule--achievement-quarter.json"
+      },
+      {
+        "id": "rule.request.annual-target-completed",
+        "file": ".evidence/model/rules/rule--request-annual-target-completed.json"
+      }
+    ],
+    "topology": {
+      "file": ".evidence/delivery/release/topology.json",
+      "asyncSeamIds": [],
+      "variationPointIds": []
+    }
+  },
+  "runtime": {
+    "entityRef": "9c9ffc88-9178-535c-8a57-455e218ad34b",
+    "contextRef": "74f8c0ab-3650-5e30-9442-246de9b6f9d3",
+    "purpose": "read",
+    "allowedRoles": [
+      "f3d051e1-89c9-5d27-929c-aa59a7d6b877",
+      "f5cc0474-23e9-582d-92ba-5c00167d61ef"
+    ],
+    "forbiddenFields": [
+      {
+        "name": "id",
+        "reason": "service-id"
+      },
+      {
+        "name": "confirmed_at",
+        "reason": "service-time"
+      },
+      {
+        "name": "annual_confirmation_id",
+        "reason": "derived"
+      },
+      {
+        "name": "quarter_confirmation_id",
+        "reason": "derived"
+      }
+    ],
+    "breachBranch": null,
+    "concurrency": {
+      "shape": "collection"
+    },
+    "lineageRefs": [],
+    "causalPredecessors": [],
+    "capabilities": [],
+    "readAllowedRoles": [
+      "f3d051e1-89c9-5d27-929c-aa59a7d6b877",
+      "f5cc0474-23e9-582d-92ba-5c00167d61ef"
+    ]
+  },
+  "navigation": {
+    "outgoingLinks": [
+      "self",
+      "ev:contract",
+      "ev:request",
+      "ev:upstream",
+      "ev:request-quarter-review"
+    ],
+    "targetSlices": [
+      "readConfirmationAnnualTarget",
+      "readConfirmationQuarterlyTarget",
+      "readContractPerformanceAgreement",
+      "readRequestAnnualTarget",
+      "readRequestQuarterlyTarget",
+      "requestRequestQuarterReview"
+    ]
+  },
+  "bruno": {
+    "cwd": ".evidence/acceptance",
+    "flowFolder": "10-happy-path/flow-001",
+    "prefixFiles": [
+      "10-happy-path/flow-001/001-agree.bru",
+      "10-happy-path/flow-001/002-annual.bru",
+      "10-happy-path/flow-001/003-quarter.bru",
+      "10-happy-path/flow-001/004-discover.bru",
+      "10-happy-path/flow-001/005-annual-confirmed.bru",
+      "10-happy-path/flow-001/006-discover.bru",
+      "10-happy-path/flow-001/007-quarter-confirmed.bru",
+      "10-happy-path/flow-001/008-achieved.bru",
+      "10-happy-path/flow-001/009-annual.bru",
+      "10-happy-path/flow-001/010-review.bru",
+      "10-happy-path/flow-001/011-discover.bru",
+      "10-happy-path/flow-001/012-reviewed.bru",
+      "10-happy-path/flow-001/013-discover.bru",
+      "10-happy-path/flow-001/014-lock.bru",
+      "10-happy-path/flow-001/015-quarter.bru",
+      "10-happy-path/flow-001/016-get-1.bru",
+      "10-happy-path/flow-001/017-get-2.bru",
+      "10-happy-path/flow-001/018-get-3.bru",
+      "10-happy-path/flow-001/019-get-4.bru",
+      "10-happy-path/flow-001/020-get-5.bru",
+      "10-happy-path/flow-001/021-get-6.bru",
+      "10-happy-path/flow-001/022-get-7.bru",
+      "10-happy-path/flow-001/023-get-8.bru",
+      "10-happy-path/flow-001/024-get-9.bru",
+      "10-happy-path/flow-001/025-get-10.bru",
+      "10-happy-path/flow-001/026-get-11.bru",
+      "10-happy-path/flow-001/027-get-12.bru",
+      "10-happy-path/flow-001/028-get-13.bru",
+      "10-happy-path/flow-001/029-get-14.bru",
+      "10-happy-path/flow-001/030-get-15.bru",
+      "10-happy-path/flow-001/031-get-16.bru",
+      "10-happy-path/flow-001/032-get-17.bru"
+    ],
+    "prefixCommand": "(cd .evidence/acceptance && npx @usebruno/cli run 10-happy-path/flow-001/001-agree.bru 10-happy-path/flow-001/002-annual.bru 10-happy-path/flow-001/003-quarter.bru 10-happy-path/flow-001/004-discover.bru 10-happy-path/flow-001/005-annual-confirmed.bru 10-happy-path/flow-001/006-discover.bru 10-happy-path/flow-001/007-quarter-confirmed.bru 10-happy-path/flow-001/008-achieved.bru 10-happy-path/flow-001/009-annual.bru 10-happy-path/flow-001/010-review.bru 10-happy-path/flow-001/011-discover.bru 10-happy-path/flow-001/012-reviewed.bru 10-happy-path/flow-001/013-discover.bru 10-happy-path/flow-001/014-lock.bru 10-happy-path/flow-001/015-quarter.bru 10-happy-path/flow-001/016-get-1.bru 10-happy-path/flow-001/017-get-2.bru 10-happy-path/flow-001/018-get-3.bru 10-happy-path/flow-001/019-get-4.bru 10-happy-path/flow-001/020-get-5.bru 10-happy-path/flow-001/021-get-6.bru 10-happy-path/flow-001/022-get-7.bru 10-happy-path/flow-001/023-get-8.bru 10-happy-path/flow-001/024-get-9.bru 10-happy-path/flow-001/025-get-10.bru 10-happy-path/flow-001/026-get-11.bru 10-happy-path/flow-001/027-get-12.bru 10-happy-path/flow-001/028-get-13.bru 10-happy-path/flow-001/029-get-14.bru 10-happy-path/flow-001/030-get-15.bru 10-happy-path/flow-001/031-get-16.bru 10-happy-path/flow-001/032-get-17.bru --env test --bail)",
+    "inPlaceDerived": [
+      {
+        "id": "read.context-performance-contract-94682fe362f4__http__get-17__route.read.9c9ffc88-9178-535c-8a57-455e218ad34b__cache-conditional-get",
+        "folder": "30-derived-neg/read.context-performance-contract-94682fe362f4__http__get-17__route.read.9c9ffc88-9178-535c-8a57-455e218ad34b__cache-conditional-get",
+        "origin": "derived",
+        "rule": "cache.conditional_get",
+        "key": "route.read.9c9ffc88-9178-535c-8a57-455e218ad34b",
+        "sourceFlowId": "read.context-performance-contract-94682fe362f4",
+        "sourceStepRef": "read.context-performance-contract-94682fe362f4#get-17",
+        "stepCount": 33,
+        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/read.context-performance-contract-94682fe362f4__http__get-17__route.read.9c9ffc88-9178-535c-8a57-455e218ad34b__cache-conditional-get --env test --bail)"
+      }
+    ],
+    "otherDerived": [
+      {
+        "id": "credit-quarter-and-year__http__achieved__route.read.9c9ffc88-9178-535c-8a57-455e218ad34b__auth-unauthenticated",
+        "folder": "30-derived-neg/credit-quarter-and-year__http__achieved__route.read.9c9ffc88-9178-535c-8a57-455e218ad34b__auth-unauthenticated",
+        "origin": "derived",
+        "rule": "auth.unauthenticated",
+        "key": "route.read.9c9ffc88-9178-535c-8a57-455e218ad34b",
+        "sourceFlowId": "credit-quarter-and-year",
+        "sourceStepRef": "credit-quarter-and-year#achieved",
+        "stepCount": 9,
+        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/credit-quarter-and-year__http__achieved__route.read.9c9ffc88-9178-535c-8a57-455e218ad34b__auth-unauthenticated --env test --bail)"
+      }
+    ]
+  }
+}

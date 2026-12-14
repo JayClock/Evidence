@@ -1,0 +1,40 @@
+meta {
+  name: oversell-upgrade-compensation#compensated#discover
+  type: http
+  seq: 11
+}
+
+get {
+  url: {{host}}
+  body: none
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  Authorization: Bearer {{auth_primary_e668abc4f3033bdc}}
+  x-evidence-asof: {{asOf_14}}
+}
+
+vars:post-response {
+  address_68_11: req.getUrl()
+  address_68_11_1: res.body?._links?.["ev:confirm-upgrade"]
+}
+
+assert {
+  res.status: eq 200
+  res.body?.requestState: eq "open"
+}
+
+script:pre-request {
+  globalThis.followEvidenceLink("address_68_9", "address_68_9_1", null);
+}
+
+tests {
+  evidenceChecks.response(200, {"cache":{"control":["private","no-cache"],"vary":["accept","authorization"],"etag":false},"required":["self","curies","ev:breached-request","ev:contract","ev:confirm-upgrade"],"curieHref":"https://evidence.local/rels/{rel}"});
+}
+
+settings {
+  followRedirects: false
+  timeout: 5000
+}

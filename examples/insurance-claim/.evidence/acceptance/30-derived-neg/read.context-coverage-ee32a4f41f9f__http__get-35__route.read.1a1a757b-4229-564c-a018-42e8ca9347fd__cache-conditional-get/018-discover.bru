@@ -1,0 +1,39 @@
+meta {
+  name: approved-claim-payout#payout#discover
+  type: http
+  seq: 18
+}
+
+get {
+  url: {{host}}
+  body: none
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  Authorization: Bearer {{auth_primary_812810adc0db85be}}
+  x-evidence-asof: {{asOf_10}}
+}
+
+vars:post-response {
+  address_88_18: req.getUrl()
+  address_88_18_1: res.body?._links?.["ev:request-payout"]
+}
+
+assert {
+  res.status: eq 200
+}
+
+script:pre-request {
+  globalThis.followEvidenceLink("address_88_17", "address_88_17_1", null);
+}
+
+tests {
+  evidenceChecks.response(200, {"cache":{"control":["private","no-cache"],"vary":["accept","authorization"],"etag":true},"required":["self","curies","ev:contract","ev:request","ev:request-payout"],"curieHref":"https://evidence.local/rels/{rel}"});
+}
+
+settings {
+  followRedirects: false
+  timeout: 5000
+}

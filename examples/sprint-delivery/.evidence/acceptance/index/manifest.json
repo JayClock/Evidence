@@ -11,10 +11,14 @@
     "manifestFile": ".evidence/acceptance/index/manifest.json",
     "triageFile": ".evidence/acceptance/index/triage.json"
   },
+  "activatedByStories": [
+    "complete-sprint-stories",
+    "read.context-sprint-plan-803f22a58171"
+  ],
   "model": {
     "id": "sprint-delivery",
     "name": "研发敏捷迭代交付",
-    "digest": "sha256:15e1ef79ac9ec3e8d548c0ef7c4f4fccf45295d05a52427e5028d8e2ea8db17b",
+    "digest": "sha256:6923e8895f796864ce21cd4877448188eefc326c2ce69622c309ad4b2b4e8c90",
     "mediaType": "application/hal+json"
   },
   "env": {
@@ -31,9 +35,9 @@
   ],
   "tierCounts": {
     "smoke": 1,
-    "happy": 0,
+    "happy": 1,
     "rule_counterexample": 0,
-    "derived_negative": 32
+    "derived_negative": 37
   },
   "contract": {
     "readOnlyPaths": [
@@ -160,6 +164,9 @@
   },
   "slices": [
     {
+      "activatedByStories": [
+        "complete-sprint-stories"
+      ],
       "sliceKey": "confirmConfirmationBacklog",
       "routeId": "route.confirm.6532d0a5-1f5c-5ff1-b883-99ae4fccd044",
       "method": "POST",
@@ -167,13 +174,17 @@
       "contextRef": "0e734d86-6623-589b-8f66-9e064000d5e0",
       "tier": "smoke",
       "dependsOn": [
+        "readRequestBacklog",
         "requestRequestBacklog"
       ],
       "dependsOnDomainSeeds": false,
-      "digest": "sha256:63fb65e400da08e581829c2cea8f9cf41e16f3f150d0c4a27015cf5f96fb8758",
+      "digest": "sha256:8a99a60dd886e2620c5a84bd443ac0fbdea837dc8c290bcf7000730e3ac41b5e",
       "file": ".evidence/acceptance/index/slices/confirmConfirmationBacklog.json"
     },
     {
+      "activatedByStories": [
+        "complete-sprint-stories"
+      ],
       "sliceKey": "confirmConfirmationSprintReview",
       "routeId": "route.confirm.5e4ad518-150f-5d1b-a9d7-4b40b596b95f",
       "method": "POST",
@@ -181,13 +192,17 @@
       "contextRef": "0e734d86-6623-589b-8f66-9e064000d5e0",
       "tier": "smoke",
       "dependsOn": [
+        "readRequestSprintReview",
         "requestRequestSprintReview"
       ],
       "dependsOnDomainSeeds": false,
-      "digest": "sha256:d4e31821e98d6097e3822cd7cfbb32a875d03b66ffc315661adf9cc2fef2cd4c",
+      "digest": "sha256:f312c0510bfd630392eaa828073855113670e678a23abfa622f51352ab9426b1",
       "file": ".evidence/acceptance/index/slices/confirmConfirmationSprintReview.json"
     },
     {
+      "activatedByStories": [
+        "complete-sprint-stories"
+      ],
       "sliceKey": "confirmConfirmationUserStory",
       "routeId": "route.confirm.4bd11717-b411-5def-9ecf-edaeb99ebafe",
       "method": "POST",
@@ -198,10 +213,222 @@
         "confirmConfirmationBacklog"
       ],
       "dependsOnDomainSeeds": false,
-      "digest": "sha256:f1fd98cf675f1013bc809912b9b5303830cb12ffcf46bc04a176145e9377b3a0",
+      "digest": "sha256:dfc5572b15dce4accea0433b59dd919985937ebbb1243e2cd675ef5787e1e712",
       "file": ".evidence/acceptance/index/slices/confirmConfirmationUserStory.json"
     },
     {
+      "activatedByStories": [
+        "read.context-sprint-plan-803f22a58171"
+      ],
+      "sliceKey": "listConfirmationUserStory",
+      "routeId": "route.list.4bd11717-b411-5def-9ecf-edaeb99ebafe",
+      "method": "GET",
+      "path": "/sprint-plans/{contractId}/user-stories",
+      "contextRef": "0e734d86-6623-589b-8f66-9e064000d5e0",
+      "tier": "happy",
+      "dependsOn": [
+        "confirmConfirmationUserStory",
+        "signContractSprintPlan"
+      ],
+      "dependsOnDomainSeeds": false,
+      "digest": "sha256:a35749e8a57f53882e2a2ae0291f9c83639919141225588e47ad1caf379481bb",
+      "file": ".evidence/acceptance/index/slices/listConfirmationUserStory.json"
+    },
+    {
+      "activatedByStories": [
+        "read.context-sprint-plan-803f22a58171"
+      ],
+      "sliceKey": "listContractSprintPlan",
+      "routeId": "route.list.add8c65a-297f-5e90-9c89-b9ee9a2df439",
+      "method": "GET",
+      "path": "/sprint-plans",
+      "contextRef": "0e734d86-6623-589b-8f66-9e064000d5e0",
+      "tier": "happy",
+      "dependsOn": [
+        "signContractSprintPlan"
+      ],
+      "dependsOnDomainSeeds": false,
+      "digest": "sha256:23ed18f453e2790ea4aa630eb434cb95f46bce4827af47f73e6bc141416f8eb2",
+      "file": ".evidence/acceptance/index/slices/listContractSprintPlan.json"
+    },
+    {
+      "activatedByStories": [
+        "read.context-sprint-plan-803f22a58171"
+      ],
+      "sliceKey": "read-from-contract.sprint-planRequestBacklog",
+      "routeId": "route.read-from-add8c65a-297f-5e90-9c89-b9ee9a2df439.87334273-f3cc-5d16-98ea-a9010014d457",
+      "method": "GET",
+      "path": "/sprint-plans/{contractId}/backlog",
+      "contextRef": "0e734d86-6623-589b-8f66-9e064000d5e0",
+      "tier": "happy",
+      "dependsOn": [
+        "requestRequestBacklog",
+        "signContractSprintPlan"
+      ],
+      "dependsOnDomainSeeds": false,
+      "digest": "sha256:291772b9a2fd5826133074f77914332a2dd62c411c0d7c2624f0cb74becff4b4",
+      "file": ".evidence/acceptance/index/slices/read-from-contract.sprint-planRequestBacklog.json"
+    },
+    {
+      "activatedByStories": [
+        "read.context-sprint-plan-803f22a58171"
+      ],
+      "sliceKey": "read-from-contract.sprint-planRequestSprintReview",
+      "routeId": "route.read-from-add8c65a-297f-5e90-9c89-b9ee9a2df439.b62ac868-edc7-5dd9-a788-711fdf29b5b6",
+      "method": "GET",
+      "path": "/sprint-plans/{contractId}/sprint-review",
+      "contextRef": "0e734d86-6623-589b-8f66-9e064000d5e0",
+      "tier": "happy",
+      "dependsOn": [
+        "requestRequestSprintReview",
+        "signContractSprintPlan"
+      ],
+      "dependsOnDomainSeeds": false,
+      "digest": "sha256:62e874b9feba69ca3fcd26e82085ae0617d33d66f8337d4b48ea4c0bb6fba543",
+      "file": ".evidence/acceptance/index/slices/read-from-contract.sprint-planRequestSprintReview.json"
+    },
+    {
+      "activatedByStories": [
+        "read.context-sprint-plan-803f22a58171"
+      ],
+      "sliceKey": "read-from-request.backlogConfirmationBacklog",
+      "routeId": "route.read-from-87334273-f3cc-5d16-98ea-a9010014d457.6532d0a5-1f5c-5ff1-b883-99ae4fccd044",
+      "method": "GET",
+      "path": "/sprint-plans/{contractId}/backlog/confirmation",
+      "contextRef": "0e734d86-6623-589b-8f66-9e064000d5e0",
+      "tier": "happy",
+      "dependsOn": [
+        "confirmConfirmationBacklog",
+        "signContractSprintPlan"
+      ],
+      "dependsOnDomainSeeds": false,
+      "digest": "sha256:033e928e9926b597c9329abb120972b832306cd8d2bce39c060b6d0b2085f12f",
+      "file": ".evidence/acceptance/index/slices/read-from-request.backlogConfirmationBacklog.json"
+    },
+    {
+      "activatedByStories": [
+        "read.context-sprint-plan-803f22a58171"
+      ],
+      "sliceKey": "read-from-request.sprint-reviewConfirmationSprintReview",
+      "routeId": "route.read-from-b62ac868-edc7-5dd9-a788-711fdf29b5b6.5e4ad518-150f-5d1b-a9d7-4b40b596b95f",
+      "method": "GET",
+      "path": "/sprint-plans/{contractId}/sprint-review/confirmation",
+      "contextRef": "0e734d86-6623-589b-8f66-9e064000d5e0",
+      "tier": "happy",
+      "dependsOn": [
+        "confirmConfirmationSprintReview",
+        "signContractSprintPlan"
+      ],
+      "dependsOnDomainSeeds": false,
+      "digest": "sha256:d50ad1079fdb56d515cde053b5dfc0bf1096c5346489c655b37eb542a08de6d4",
+      "file": ".evidence/acceptance/index/slices/read-from-request.sprint-reviewConfirmationSprintReview.json"
+    },
+    {
+      "activatedByStories": [
+        "read.context-sprint-plan-803f22a58171"
+      ],
+      "sliceKey": "readConfirmationBacklog",
+      "routeId": "route.read.6532d0a5-1f5c-5ff1-b883-99ae4fccd044",
+      "method": "GET",
+      "path": "/backlog-confirmations/{backlogConfirmationId}",
+      "contextRef": "0e734d86-6623-589b-8f66-9e064000d5e0",
+      "tier": "happy",
+      "dependsOn": [
+        "confirmConfirmationBacklog"
+      ],
+      "dependsOnDomainSeeds": false,
+      "digest": "sha256:063e3c6be6e4fffd29b2b304b30b6ec7c5e7e808bb3aec56215eadeb04b7fde4",
+      "file": ".evidence/acceptance/index/slices/readConfirmationBacklog.json"
+    },
+    {
+      "activatedByStories": [
+        "read.context-sprint-plan-803f22a58171"
+      ],
+      "sliceKey": "readConfirmationSprintReview",
+      "routeId": "route.read.5e4ad518-150f-5d1b-a9d7-4b40b596b95f",
+      "method": "GET",
+      "path": "/sprint-review-confirmations/{sprintReviewConfirmationId}",
+      "contextRef": "0e734d86-6623-589b-8f66-9e064000d5e0",
+      "tier": "happy",
+      "dependsOn": [
+        "confirmConfirmationSprintReview"
+      ],
+      "dependsOnDomainSeeds": false,
+      "digest": "sha256:a0f0cc10ee1013aa678d70202b8d86b69ab568a103a0691357c41c40a695eaae",
+      "file": ".evidence/acceptance/index/slices/readConfirmationSprintReview.json"
+    },
+    {
+      "activatedByStories": [
+        "read.context-sprint-plan-803f22a58171"
+      ],
+      "sliceKey": "readConfirmationUserStory",
+      "routeId": "route.read.4bd11717-b411-5def-9ecf-edaeb99ebafe",
+      "method": "GET",
+      "path": "/user-stories/{userStoryId}",
+      "contextRef": "0e734d86-6623-589b-8f66-9e064000d5e0",
+      "tier": "happy",
+      "dependsOn": [
+        "confirmConfirmationUserStory"
+      ],
+      "dependsOnDomainSeeds": false,
+      "digest": "sha256:fc75a17e98b9228c22622d38b53a9a29715ee0a07b85865c77f745f95c351b3e",
+      "file": ".evidence/acceptance/index/slices/readConfirmationUserStory.json"
+    },
+    {
+      "activatedByStories": [
+        "read.context-sprint-plan-803f22a58171"
+      ],
+      "sliceKey": "readContractSprintPlan",
+      "routeId": "route.read.add8c65a-297f-5e90-9c89-b9ee9a2df439",
+      "method": "GET",
+      "path": "/sprint-plans/{contractId}",
+      "contextRef": "0e734d86-6623-589b-8f66-9e064000d5e0",
+      "tier": "happy",
+      "dependsOn": [
+        "signContractSprintPlan"
+      ],
+      "dependsOnDomainSeeds": false,
+      "digest": "sha256:f00c04c75726c050db75d9927446486311ead0a71677ef1f9df1b156731f7920",
+      "file": ".evidence/acceptance/index/slices/readContractSprintPlan.json"
+    },
+    {
+      "activatedByStories": [
+        "read.context-sprint-plan-803f22a58171"
+      ],
+      "sliceKey": "readRequestBacklog",
+      "routeId": "route.read.87334273-f3cc-5d16-98ea-a9010014d457",
+      "method": "GET",
+      "path": "/backlog-requests/{backlogRequestId}",
+      "contextRef": "0e734d86-6623-589b-8f66-9e064000d5e0",
+      "tier": "smoke",
+      "dependsOn": [
+        "requestRequestBacklog"
+      ],
+      "dependsOnDomainSeeds": false,
+      "digest": "sha256:109a67e9fd455429eaa9dfe03de88e555fe6ddfc5251d54f2a63b80aa4c94ad5",
+      "file": ".evidence/acceptance/index/slices/readRequestBacklog.json"
+    },
+    {
+      "activatedByStories": [
+        "read.context-sprint-plan-803f22a58171"
+      ],
+      "sliceKey": "readRequestSprintReview",
+      "routeId": "route.read.b62ac868-edc7-5dd9-a788-711fdf29b5b6",
+      "method": "GET",
+      "path": "/sprint-review-requests/{sprintReviewRequestId}",
+      "contextRef": "0e734d86-6623-589b-8f66-9e064000d5e0",
+      "tier": "smoke",
+      "dependsOn": [
+        "requestRequestSprintReview"
+      ],
+      "dependsOnDomainSeeds": false,
+      "digest": "sha256:e640fb2e82ba17074d39f5ea5b580bbf934c31189064e1ac98d9af9f43e7d90a",
+      "file": ".evidence/acceptance/index/slices/readRequestSprintReview.json"
+    },
+    {
+      "activatedByStories": [
+        "complete-sprint-stories"
+      ],
       "sliceKey": "requestRequestBacklog",
       "routeId": "route.request.87334273-f3cc-5d16-98ea-a9010014d457",
       "method": "POST",
@@ -212,10 +439,13 @@
         "signContractSprintPlan"
       ],
       "dependsOnDomainSeeds": false,
-      "digest": "sha256:ada684377115936724cb27255347b35fa69d56ae3771c1840a389c5058018b39",
+      "digest": "sha256:df81b4b727829ba3c68ef7e80914578db1c19f45a55f8e57cb6d020cae3ab6cc",
       "file": ".evidence/acceptance/index/slices/requestRequestBacklog.json"
     },
     {
+      "activatedByStories": [
+        "complete-sprint-stories"
+      ],
       "sliceKey": "requestRequestSprintReview",
       "routeId": "route.request.b62ac868-edc7-5dd9-a788-711fdf29b5b6",
       "method": "POST",
@@ -226,10 +456,13 @@
         "confirmConfirmationUserStory"
       ],
       "dependsOnDomainSeeds": false,
-      "digest": "sha256:91d40dbb5d347f42a7ab598498877b817c2e5e1c71ee541fcf209df560a57ff6",
+      "digest": "sha256:02f08d55eb6863da75b225e1da41c32b48807eecec67ddbcf541d53c9d483c17",
       "file": ".evidence/acceptance/index/slices/requestRequestSprintReview.json"
     },
     {
+      "activatedByStories": [
+        "complete-sprint-stories"
+      ],
       "sliceKey": "signContractSprintPlan",
       "routeId": "route.sign.add8c65a-297f-5e90-9c89-b9ee9a2df439",
       "method": "POST",
@@ -238,15 +471,15 @@
       "tier": "smoke",
       "dependsOn": [],
       "dependsOnDomainSeeds": false,
-      "digest": "sha256:dd84ad531ee3f7f4d0d3a883db8de31acfd8d84ed58835b8253846a26ff82bf3",
+      "digest": "sha256:65c0382bc77188aecd8416edccae12b4066418f826d039f8725b1300bb15c9ba",
       "file": ".evidence/acceptance/index/slices/signContractSprintPlan.json"
     }
   ],
   "gates": {
     "smoke": "(cd .evidence/acceptance && npx @usebruno/cli run 00-smoke -r --env test --bail)",
-    "happy": null,
+    "happy": "(cd .evidence/acceptance && npx @usebruno/cli run 10-happy-path -r --env test)",
     "ruleCounterexamples": null,
-    "full": "(cd .evidence/acceptance && npx @usebruno/cli run 00-smoke 30-derived-neg -r --env test)"
+    "full": "(cd .evidence/acceptance && npx @usebruno/cli run 00-smoke 10-happy-path 30-derived-neg -r --env test)"
   },
   "flowIsolation": "Tier commands require per-flow ledger isolation. If isolation is manual, run one generated flow folder at a time with --env test and reset the ledger before the next folder. A null command means no flows in that gate.",
   "unexercisedPostRoutes": [],

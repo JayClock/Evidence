@@ -21,9 +21,9 @@ body:json {
 }
 
 vars:post-response {
-  address_54_17: req.getUrl()
-  address_54_17_1: res.headers.location
-  identity_54_17: res.body?.id
+  address_56_17: req.getUrl()
+  address_56_17_1: res.headers.location
+  identity_56_17: res.body?.id
 }
 
 assert {
@@ -32,7 +32,7 @@ assert {
 }
 
 script:pre-request {
-  globalThis.followEvidenceLink("address_54_16", "address_54_16_1", "ev:confirm-suspension", null, {"suspensionRequestId":"capture_54_14_1"});
+  globalThis.followEvidenceLink("address_56_16", "address_56_16_1", "ev:confirm-suspension", null, {"suspensionRequestId":"capture_56_14_1"});
 }
 
 tests {

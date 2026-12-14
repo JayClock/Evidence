@@ -1,0 +1,53 @@
+meta {
+  name: credit-quarter-and-year#review
+  type: http
+  seq: 10
+}
+
+post {
+  url: {{host}}
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  Authorization: Bearer {{auth_primary_695973c4571ebbc1}}
+  x-evidence-asof: {{asOf_5}}
+}
+
+body:json {
+  {
+    "achievement_id": "credit-quarter-and-year-achieved",
+    "quarter_id": "credit-quarter-and-year-quarter"
+  }
+}
+
+vars:post-response {
+  capture_58_10_1: res.body?.id
+  address_58_10: req.getUrl()
+  address_58_10_1: res.headers.location
+  identity_58_10: res.body?.id
+}
+
+assert {
+  res.status: eq 201
+  res.body?.expired_at: eq "2026-03-31T23:59:00Z"
+  res.body?.started_at: eq "2026-03-28T09:00:00Z"
+}
+
+script:pre-request {
+  req.setBody(Object.fromEntries([["achievement_id", bru.getVar("identity_58_8")], ["quarter_id", bru.getVar("identity_58_3")]]));
+  globalThis.followEvidenceLink("address_58_8", "address_58_8_1", "ev:request-quarter-review", null, {"contractId":"capture_58_1_1"});
+}
+
+tests {
+  evidenceChecks.response(201, {"location":true,"singleton":false,"required":["self","curies","ev:contract"],"forbidden":["ev:confirm-quarter-review"],"curieHref":"https://evidence.local/rels/{rel}"});
+  evidenceChecks.value("$[\"achievement_id\"]", () => res.body?.achievement_id, () => bru.getVar("identity_58_8"), true);
+  evidenceChecks.value("$[\"quarter_id\"]", () => res.body?.quarter_id, () => bru.getVar("identity_58_3"), true);
+}
+
+settings {
+  followRedirects: false
+  timeout: 5000
+}

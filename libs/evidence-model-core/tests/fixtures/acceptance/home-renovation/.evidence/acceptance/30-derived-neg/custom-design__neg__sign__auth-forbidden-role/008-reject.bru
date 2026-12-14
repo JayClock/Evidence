@@ -1,0 +1,44 @@
+meta {
+  name: custom-design__neg__sign__auth-forbidden-role#reject
+  type: http
+  seq: 8
+}
+
+post {
+  url: {{host}}/designs/{{capture_65_6_1}}/renovations
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  Authorization: Bearer {{auth_primary_ff8e14460d5d3970}}
+  x-evidence-asof: {{asOf_4}}
+}
+
+body:json {
+  {
+    "design_brief_id": "custom-design-brief",
+    "selected_offer_id": "custom-design-revised-design",
+    "work_scope": "厨房与卫生间翻新"
+  }
+}
+
+assert {
+  res.status: eq 403
+  res.body?.code: eq "role.forbidden"
+  res.body?.status: eq 403
+}
+
+script:pre-request {
+  req.setBody(Object.fromEntries([["design_brief_id", bru.getVar("identity_65_2")], ["selected_offer_id", bru.getVar("identity_65_6")], ["work_scope", JSON.parse("\"厨房与卫生间翻新\"")]]));
+}
+
+tests {
+  evidenceChecks.response(403);
+}
+
+settings {
+  followRedirects: false
+  timeout: 5000
+}

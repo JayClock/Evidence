@@ -1,0 +1,134 @@
+{
+  "activatedByStories": [
+    "read.context-property-3edd51d74eee"
+  ],
+  "sliceKey": "readThingHouse",
+  "tier": "smoke",
+  "dependsOn": [],
+  "dependsOnDomainSeeds": false,
+  "introducedIn": {
+    "flowId": "custom-design-custom-design-bidding",
+    "flowFolder": "00-smoke/flow-002",
+    "stepSeq": 1,
+    "stepRef": "custom-design-custom-design-bidding#register-house",
+    "bruFile": "00-smoke/flow-002/001-register-house.bru",
+    "expectedStatus": 200,
+    "asyncPoll": null
+  },
+  "refs": {
+    "post": null,
+    "get": {
+      "routeId": "route.read.e0458137-66bc-5901-adc7-e5ac3b0d7013",
+      "operation": ".evidence/delivery/release/paths/houses--houseId.json#/get",
+      "schemas": [
+        ".evidence/delivery/release/components/schemas/HALLink.json",
+        ".evidence/delivery/release/components/schemas/HALLinks.json",
+        ".evidence/delivery/release/components/schemas/ProblemDetails.json",
+        ".evidence/delivery/release/components/schemas/thing_house.json"
+      ]
+    },
+    "rules": [],
+    "topology": {
+      "file": ".evidence/delivery/release/topology.json",
+      "asyncSeamIds": [],
+      "variationPointIds": []
+    }
+  },
+  "runtime": {
+    "entityRef": "e0458137-66bc-5901-adc7-e5ac3b0d7013",
+    "contextRef": "ae9b898f-3ce9-5244-824f-c7964bb23a20",
+    "purpose": "read",
+    "allowedRoles": [
+      "06a3e503-e8c7-55de-b8aa-fdeeda9eca56"
+    ],
+    "forbiddenFields": [
+      {
+        "name": "id",
+        "reason": "service-id"
+      },
+      {
+        "name": "address",
+        "reason": "service-value"
+      }
+    ],
+    "breachBranch": null,
+    "concurrency": {
+      "shape": "collection"
+    },
+    "lineageRefs": [],
+    "causalPredecessors": [],
+    "capabilities": [],
+    "readAllowedRoles": [
+      "06a3e503-e8c7-55de-b8aa-fdeeda9eca56"
+    ]
+  },
+  "navigation": {
+    "outgoingLinks": [
+      "self",
+      "collection",
+      "ev:child-design-briefs",
+      "ev:open-design-brief"
+    ],
+    "targetSlices": [
+      "list-from-thing.houseRfpDesignBrief",
+      "listThingHouse",
+      "openRfpDesignBrief"
+    ]
+  },
+  "bruno": {
+    "cwd": ".evidence/acceptance",
+    "flowFolder": "00-smoke/flow-002",
+    "prefixFiles": [
+      "00-smoke/flow-002/001-register-house.bru"
+    ],
+    "prefixCommand": "(cd .evidence/acceptance && npx @usebruno/cli run 00-smoke/flow-002/001-register-house.bru --env test --bail)",
+    "inPlaceDerived": [
+      {
+        "id": "custom-design-custom-design-bidding__http__register-house__route.read.e0458137-66bc-5901-adc7-e5ac3b0d7013__resource-missing",
+        "folder": "30-derived-neg/custom-design-custom-design-bidding__http__register-house__route.read.e0458137-66bc-5901-adc7-e5ac3b0d7013__resource-missing",
+        "origin": "derived",
+        "rule": "resource.missing",
+        "key": "route.read.e0458137-66bc-5901-adc7-e5ac3b0d7013",
+        "sourceFlowId": "custom-design-custom-design-bidding",
+        "sourceStepRef": "custom-design-custom-design-bidding#register-house",
+        "stepCount": 1,
+        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/custom-design-custom-design-bidding__http__register-house__route.read.e0458137-66bc-5901-adc7-e5ac3b0d7013__resource-missing --env test --bail)"
+      },
+      {
+        "id": "custom-design-custom-design-bidding__http__register-house__route.read.e0458137-66bc-5901-adc7-e5ac3b0d7013__auth-unauthenticated",
+        "folder": "30-derived-neg/custom-design-custom-design-bidding__http__register-house__route.read.e0458137-66bc-5901-adc7-e5ac3b0d7013__auth-unauthenticated",
+        "origin": "derived",
+        "rule": "auth.unauthenticated",
+        "key": "route.read.e0458137-66bc-5901-adc7-e5ac3b0d7013",
+        "sourceFlowId": "custom-design-custom-design-bidding",
+        "sourceStepRef": "custom-design-custom-design-bidding#register-house",
+        "stepCount": 1,
+        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/custom-design-custom-design-bidding__http__register-house__route.read.e0458137-66bc-5901-adc7-e5ac3b0d7013__auth-unauthenticated --env test --bail)"
+      },
+      {
+        "id": "custom-design-custom-design-bidding__http__register-house__route.read.e0458137-66bc-5901-adc7-e5ac3b0d7013__cache-conditional-get",
+        "folder": "30-derived-neg/custom-design-custom-design-bidding__http__register-house__route.read.e0458137-66bc-5901-adc7-e5ac3b0d7013__cache-conditional-get",
+        "origin": "derived",
+        "rule": "cache.conditional_get",
+        "key": "route.read.e0458137-66bc-5901-adc7-e5ac3b0d7013",
+        "sourceFlowId": "custom-design-custom-design-bidding",
+        "sourceStepRef": "custom-design-custom-design-bidding#register-house",
+        "stepCount": 2,
+        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/custom-design-custom-design-bidding__http__register-house__route.read.e0458137-66bc-5901-adc7-e5ac3b0d7013__cache-conditional-get --env test --bail)"
+      }
+    ],
+    "otherDerived": [
+      {
+        "id": "read.context-property-3edd51d74eee__http__get-1__route.read.e0458137-66bc-5901-adc7-e5ac3b0d7013__cache-conditional-get",
+        "folder": "30-derived-neg/read.context-property-3edd51d74eee__http__get-1__route.read.e0458137-66bc-5901-adc7-e5ac3b0d7013__cache-conditional-get",
+        "origin": "derived",
+        "rule": "cache.conditional_get",
+        "key": "route.read.e0458137-66bc-5901-adc7-e5ac3b0d7013",
+        "sourceFlowId": "read.context-property-3edd51d74eee",
+        "sourceStepRef": "read.context-property-3edd51d74eee#get-1",
+        "stepCount": 8,
+        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/read.context-property-3edd51d74eee__http__get-1__route.read.e0458137-66bc-5901-adc7-e5ac3b0d7013__cache-conditional-get --env test --bail)"
+      }
+    ]
+  }
+}

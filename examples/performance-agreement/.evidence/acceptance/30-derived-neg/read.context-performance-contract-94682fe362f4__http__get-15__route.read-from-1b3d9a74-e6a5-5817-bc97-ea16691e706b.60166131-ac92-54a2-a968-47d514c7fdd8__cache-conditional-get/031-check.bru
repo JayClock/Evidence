@@ -1,0 +1,31 @@
+meta {
+  name: read.context-performance-contract-94682fe362f4__http__get-15__route.read-from-1b3d9a74-e6a5-5817-bc97-ea16691e706b.60166131-ac92-54a2-a968-47d514c7fdd8__cache-conditional-get#check
+  type: http
+  seq: 31
+}
+
+get {
+  url: {{host}}/quarterly-target-requests/{{capture_53_3_1}}/confirmation/quarterly-target
+  body: none
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  If-None-Match: {{conditional_etag}}
+  Authorization: Bearer {{auth_primary_8e9bfce749de3068}}
+  x-evidence-asof: {{asOf_7}}
+}
+
+assert {
+  res.status: eq 304
+}
+
+tests {
+  evidenceChecks.response(304, {"empty":true});
+}
+
+settings {
+  followRedirects: false
+  timeout: 5000
+}

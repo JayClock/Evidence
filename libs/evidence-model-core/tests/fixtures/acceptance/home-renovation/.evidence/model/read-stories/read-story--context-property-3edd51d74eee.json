@@ -1,0 +1,21 @@
+{
+  "type": "read_story",
+  "id": "read.context-property-3edd51d74eee",
+  "title": "查阅两轮定制设计后签约开工：定制装修磋商 · 房屋资料",
+  "origin": "ai_derived",
+  "primaryContextRef": "ae9b898f-3ce9-5244-824f-c7964bb23a20",
+  "prerequisites": [
+    {
+      "storyId": "custom-design-custom-design-bidding"
+    }
+  ],
+  "steps": [
+    {
+      "id": "get-1",
+      "sequence": 1,
+      "actorRef": "06a3e503-e8c7-55de-b8aa-fdeeda9eca56",
+      "targetEntityRef": "e0458137-66bc-5901-adc7-e5ac3b0d7013",
+      "readKind": "canonical_detail"
+    }
+  ]
+}

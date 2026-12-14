@@ -1,0 +1,30 @@
+meta {
+  name: read.context-performance-contract-94682fe362f4#get-19
+  type: http
+  seq: 34
+}
+
+get {
+  url: {{host}}/annual-target-confirmations/{{capture_56_5_1}}
+  body: none
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  Authorization: Bearer {{auth_primary_8e9bfce749de3068}}
+  x-evidence-asof: {{asOf_7}}
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  evidenceChecks.response(200, {"cache":{"control":["private","no-cache"],"vary":["accept","authorization"],"etag":true},"required":["self"]});
+}
+
+settings {
+  followRedirects: false
+  timeout: 5000
+}

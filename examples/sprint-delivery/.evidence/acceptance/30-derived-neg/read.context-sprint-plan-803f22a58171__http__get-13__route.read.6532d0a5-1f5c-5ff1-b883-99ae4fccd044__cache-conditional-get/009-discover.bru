@@ -1,0 +1,40 @@
+meta {
+  name: complete-sprint-stories#accepted#discover
+  type: http
+  seq: 9
+}
+
+get {
+  url: {{host}}
+  body: none
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  Authorization: Bearer {{auth_primary_ce8a0d28f2457f7a}}
+  x-evidence-asof: {{asOf_7}}
+}
+
+vars:post-response {
+  address_37_9: req.getUrl()
+  address_37_9_1: res.body?._links?.["ev:confirm-sprint-review"]
+}
+
+assert {
+  res.status: eq 200
+  res.body?.requestState: eq "open"
+}
+
+script:pre-request {
+  globalThis.followEvidenceLink("address_37_8", "address_37_8_1", null);
+}
+
+tests {
+  evidenceChecks.response(200, {"cache":{"control":["private","no-cache"],"vary":["accept","authorization"],"etag":false},"required":["self","curies","ev:contract","ev:confirm-sprint-review"],"curieHref":"https://evidence.local/rels/{rel}"});
+}
+
+settings {
+  followRedirects: false
+  timeout: 5000
+}

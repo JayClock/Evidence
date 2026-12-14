@@ -1,4 +1,8 @@
 {
+  "activatedByStories": [
+    "delinquent-suspend-and-restore",
+    "within-quota-and-overage-paid"
+  ],
   "sliceKey": "requestRequestUsageGrant",
   "tier": "smoke",
   "dependsOn": [
@@ -104,7 +108,11 @@
       "ev:result"
     ],
     "targetSlices": [
-      "confirmConfirmationUsage"
+      "confirmConfirmationUsage",
+      "read-from-request.usage-grantConfirmationUsage",
+      "readConfirmationUsage",
+      "readContractApiSubscription",
+      "readRequestUsageGrant"
     ]
   },
   "bruno": {

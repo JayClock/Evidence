@@ -1,0 +1,153 @@
+{
+  "activatedByStories": [
+    "read.context-freight-settlement-31cda1d92021"
+  ],
+  "sliceKey": "readContractFreightSettlement",
+  "tier": "happy",
+  "dependsOn": [
+    "signContractFreightSettlement"
+  ],
+  "dependsOnDomainSeeds": false,
+  "introducedIn": {
+    "flowId": "on-time-settlement",
+    "flowFolder": "10-happy-path/flow-004",
+    "stepSeq": 21,
+    "stepRef": "on-time-settlement#bill#discover",
+    "bruFile": "10-happy-path/flow-004/021-discover.bru",
+    "expectedStatus": 200,
+    "asyncPoll": null
+  },
+  "refs": {
+    "post": null,
+    "get": {
+      "routeId": "route.read.ea172db3-7015-55ca-b76d-eddaadc8c3f8",
+      "operation": ".evidence/delivery/release/paths/freight-settlements--contractId.json#/get",
+      "schemas": [
+        ".evidence/delivery/release/components/schemas/HALLink.json",
+        ".evidence/delivery/release/components/schemas/HALLinks.json",
+        ".evidence/delivery/release/components/schemas/ProblemDetails.json",
+        ".evidence/delivery/release/components/schemas/contract_freight-settlement.json"
+      ]
+    },
+    "rules": [
+      {
+        "id": "rule.late-deduction",
+        "file": ".evidence/model/rules/rule--late-deduction.json"
+      },
+      {
+        "id": "rule.net-freight",
+        "file": ".evidence/model/rules/rule--net-freight.json"
+      },
+      {
+        "id": "rule.settlement-signoff",
+        "file": ".evidence/model/rules/rule--settlement-signoff.json"
+      }
+    ],
+    "topology": {
+      "file": ".evidence/delivery/release/topology.json",
+      "asyncSeamIds": [],
+      "variationPointIds": []
+    }
+  },
+  "runtime": {
+    "entityRef": "ea172db3-7015-55ca-b76d-eddaadc8c3f8",
+    "contextRef": "9f3d2feb-1bfc-565e-b476-fe3ab2c1ab0f",
+    "purpose": "read",
+    "allowedRoles": [
+      "871c5a2c-b0c9-5f61-9078-4da07a1ee1f8",
+      "ef095a9a-2db3-590f-b86d-a379cc9b5b4a"
+    ],
+    "forbiddenFields": [
+      {
+        "name": "id",
+        "reason": "service-id"
+      },
+      {
+        "name": "signed_at",
+        "reason": "service-time"
+      },
+      {
+        "name": "penalty_minor",
+        "reason": "derived"
+      },
+      {
+        "name": "payable_minor",
+        "reason": "derived"
+      }
+    ],
+    "breachBranch": null,
+    "concurrency": {
+      "shape": "collection"
+    },
+    "lineageRefs": [],
+    "causalPredecessors": [],
+    "capabilities": [],
+    "readAllowedRoles": [
+      "871c5a2c-b0c9-5f61-9078-4da07a1ee1f8",
+      "ef095a9a-2db3-590f-b86d-a379cc9b5b4a"
+    ]
+  },
+  "navigation": {
+    "outgoingLinks": [
+      "self",
+      "curies",
+      "collection",
+      "ev:upstream",
+      "ev:request-freight-payment",
+      "ev:child-freight-payment",
+      "ev:child-invoice",
+      "ev:request-invoice"
+    ],
+    "targetSlices": [
+      "listContractFreightSettlement",
+      "read-from-contract.freight-settlementRequestFreightPayment",
+      "read-from-contract.freight-settlementRequestInvoice",
+      "readConfirmationCargoSignoff",
+      "readConfirmationUnloading",
+      "requestRequestFreightPayment",
+      "requestRequestInvoice"
+    ]
+  },
+  "bruno": {
+    "cwd": ".evidence/acceptance",
+    "flowFolder": "10-happy-path/flow-004",
+    "prefixFiles": [
+      "10-happy-path/flow-004/001-post-load.bru",
+      "10-happy-path/flow-004/002-discover.bru",
+      "10-happy-path/flow-004/003-quote.bru",
+      "10-happy-path/flow-004/004-discover.bru",
+      "10-happy-path/flow-004/005-waybill.bru",
+      "10-happy-path/flow-004/006-discover.bru",
+      "10-happy-path/flow-004/007-dispatch.bru",
+      "10-happy-path/flow-004/008-matched.bru",
+      "10-happy-path/flow-004/009-discover.bru",
+      "10-happy-path/flow-004/010-load.bru",
+      "10-happy-path/flow-004/011-discover.bru",
+      "10-happy-path/flow-004/012-loaded.bru",
+      "10-happy-path/flow-004/013-discover.bru",
+      "10-happy-path/flow-004/014-unload.bru",
+      "10-happy-path/flow-004/015-discover.bru",
+      "10-happy-path/flow-004/016-arrived.bru",
+      "10-happy-path/flow-004/017-ask-signoff.bru",
+      "10-happy-path/flow-004/018-discover.bru",
+      "10-happy-path/flow-004/019-signed.bru",
+      "10-happy-path/flow-004/020-settle.bru",
+      "10-happy-path/flow-004/021-discover.bru"
+    ],
+    "prefixCommand": "(cd .evidence/acceptance && npx @usebruno/cli run 10-happy-path/flow-004/001-post-load.bru 10-happy-path/flow-004/002-discover.bru 10-happy-path/flow-004/003-quote.bru 10-happy-path/flow-004/004-discover.bru 10-happy-path/flow-004/005-waybill.bru 10-happy-path/flow-004/006-discover.bru 10-happy-path/flow-004/007-dispatch.bru 10-happy-path/flow-004/008-matched.bru 10-happy-path/flow-004/009-discover.bru 10-happy-path/flow-004/010-load.bru 10-happy-path/flow-004/011-discover.bru 10-happy-path/flow-004/012-loaded.bru 10-happy-path/flow-004/013-discover.bru 10-happy-path/flow-004/014-unload.bru 10-happy-path/flow-004/015-discover.bru 10-happy-path/flow-004/016-arrived.bru 10-happy-path/flow-004/017-ask-signoff.bru 10-happy-path/flow-004/018-discover.bru 10-happy-path/flow-004/019-signed.bru 10-happy-path/flow-004/020-settle.bru 10-happy-path/flow-004/021-discover.bru --env test --bail)",
+    "inPlaceDerived": [
+      {
+        "id": "on-time-settlement__http__settle__route.read.ea172db3-7015-55ca-b76d-eddaadc8c3f8__auth-unauthenticated",
+        "folder": "30-derived-neg/on-time-settlement__http__settle__route.read.ea172db3-7015-55ca-b76d-eddaadc8c3f8__auth-unauthenticated",
+        "origin": "derived",
+        "rule": "auth.unauthenticated",
+        "key": "route.read.ea172db3-7015-55ca-b76d-eddaadc8c3f8",
+        "sourceFlowId": "on-time-settlement",
+        "sourceStepRef": "on-time-settlement#settle",
+        "stepCount": 21,
+        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/on-time-settlement__http__settle__route.read.ea172db3-7015-55ca-b76d-eddaadc8c3f8__auth-unauthenticated --env test --bail)"
+      }
+    ],
+    "otherDerived": []
+  }
+}

@@ -1,0 +1,126 @@
+{
+  "activatedByStories": [
+    "read.context-coverage-ee32a4f41f9f"
+  ],
+  "sliceKey": "readRequestLossVerification",
+  "tier": "smoke",
+  "dependsOn": [
+    "requestRequestLossVerification"
+  ],
+  "dependsOnDomainSeeds": false,
+  "introducedIn": {
+    "flowId": "approved-claim-payout",
+    "flowFolder": "00-smoke/flow-001",
+    "stepSeq": 9,
+    "stepRef": "approved-claim-payout#estimate#discover",
+    "bruFile": "00-smoke/flow-001/009-discover.bru",
+    "expectedStatus": 200,
+    "asyncPoll": null
+  },
+  "refs": {
+    "post": null,
+    "get": {
+      "routeId": "route.read.a8f31185-3db5-5f36-af6c-9055f2ea8dac",
+      "operation": ".evidence/delivery/release/paths/loss-verification-requests--lossVerificationRequestId.json#/get",
+      "schemas": [
+        ".evidence/delivery/release/components/schemas/HALLink.json",
+        ".evidence/delivery/release/components/schemas/HALLinks.json",
+        ".evidence/delivery/release/components/schemas/ProblemDetails.json",
+        ".evidence/delivery/release/components/schemas/request_loss-verification.json"
+      ]
+    },
+    "rules": [
+      {
+        "id": "rule.loss-verification-deadline",
+        "file": ".evidence/model/rules/rule--loss-verification-deadline.json"
+      }
+    ],
+    "topology": {
+      "file": ".evidence/delivery/release/topology.json",
+      "asyncSeamIds": [
+        "seam.fulfillment.a8f31185-3db5-5f36-af6c-9055f2ea8dac"
+      ],
+      "variationPointIds": []
+    }
+  },
+  "runtime": {
+    "entityRef": "a8f31185-3db5-5f36-af6c-9055f2ea8dac",
+    "contextRef": "42ded521-cfd9-5647-ae99-fa77b06d7084",
+    "purpose": "read",
+    "allowedRoles": [
+      "71601a4b-caad-51f5-adf5-8a307f178c27",
+      "717fc96c-694d-5cd7-ae7a-323dfbc9049a"
+    ],
+    "forbiddenFields": [
+      {
+        "name": "id",
+        "reason": "service-id"
+      },
+      {
+        "name": "started_at",
+        "reason": "service-time"
+      },
+      {
+        "name": "expired_at",
+        "reason": "derived"
+      }
+    ],
+    "breachBranch": null,
+    "concurrency": {
+      "shape": "collection"
+    },
+    "lineageRefs": [],
+    "causalPredecessors": [],
+    "capabilities": [],
+    "readAllowedRoles": [
+      "71601a4b-caad-51f5-adf5-8a307f178c27",
+      "717fc96c-694d-5cd7-ae7a-323dfbc9049a"
+    ]
+  },
+  "navigation": {
+    "outgoingLinks": [
+      "self",
+      "curies",
+      "ev:contract",
+      "ev:confirm-loss-verification",
+      "ev:confirmations",
+      "ev:result"
+    ],
+    "targetSlices": [
+      "confirmConfirmationLossVerification",
+      "read-from-request.loss-verificationConfirmationLossVerification",
+      "readConfirmationLossVerification",
+      "readContractCoverage"
+    ]
+  },
+  "bruno": {
+    "cwd": ".evidence/acceptance",
+    "flowFolder": "00-smoke/flow-001",
+    "prefixFiles": [
+      "00-smoke/flow-001/001-policy.bru",
+      "00-smoke/flow-001/002-report-request.bru",
+      "00-smoke/flow-001/003-discover.bru",
+      "00-smoke/flow-001/004-report.bru",
+      "00-smoke/flow-001/005-claim.bru",
+      "00-smoke/flow-001/006-discover.bru",
+      "00-smoke/flow-001/007-accepted.bru",
+      "00-smoke/flow-001/008-estimate-request.bru",
+      "00-smoke/flow-001/009-discover.bru"
+    ],
+    "prefixCommand": "(cd .evidence/acceptance && npx @usebruno/cli run 00-smoke/flow-001/001-policy.bru 00-smoke/flow-001/002-report-request.bru 00-smoke/flow-001/003-discover.bru 00-smoke/flow-001/004-report.bru 00-smoke/flow-001/005-claim.bru 00-smoke/flow-001/006-discover.bru 00-smoke/flow-001/007-accepted.bru 00-smoke/flow-001/008-estimate-request.bru 00-smoke/flow-001/009-discover.bru --env test --bail)",
+    "inPlaceDerived": [
+      {
+        "id": "approved-claim-payout__http__estimate-request__route.read.a8f31185-3db5-5f36-af6c-9055f2ea8dac__auth-unauthenticated",
+        "folder": "30-derived-neg/approved-claim-payout__http__estimate-request__route.read.a8f31185-3db5-5f36-af6c-9055f2ea8dac__auth-unauthenticated",
+        "origin": "derived",
+        "rule": "auth.unauthenticated",
+        "key": "route.read.a8f31185-3db5-5f36-af6c-9055f2ea8dac",
+        "sourceFlowId": "approved-claim-payout",
+        "sourceStepRef": "approved-claim-payout#estimate-request",
+        "stepCount": 9,
+        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/approved-claim-payout__http__estimate-request__route.read.a8f31185-3db5-5f36-af6c-9055f2ea8dac__auth-unauthenticated --env test --bail)"
+      }
+    ],
+    "otherDerived": []
+  }
+}

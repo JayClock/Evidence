@@ -1,7 +1,12 @@
 {
+  "activatedByStories": [
+    "approved-claim-payout",
+    "rejected-and-reconsidered-claim"
+  ],
   "sliceKey": "confirmConfirmationDecision",
   "tier": "smoke",
   "dependsOn": [
+    "readRequestAssessment",
     "requestRequestAssessment"
   ],
   "dependsOnDomainSeeds": false,
@@ -109,6 +114,9 @@
       "ev:request-payout"
     ],
     "targetSlices": [
+      "readConfirmationDecision",
+      "readContractCoverage",
+      "readRequestAssessment",
       "requestRequestPayout"
     ]
   },

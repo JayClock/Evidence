@@ -11,10 +11,21 @@
     "manifestFile": ".evidence/acceptance/index/manifest.json",
     "triageFile": ".evidence/acceptance/index/triage.json"
   },
+  "activatedByStories": [
+    "free-cancel-before-72h",
+    "half-charge-at-24h",
+    "late-cancel-within-24h",
+    "no-show",
+    "oversell-upgrade-compensation",
+    "read.context-venue-booking-03a4890bf08c",
+    "read.context-venue-booking-50df38d5e080",
+    "read.context-venue-booking-e5a0cd4bef2f",
+    "standard-check-in"
+  ],
   "model": {
     "id": "venue-booking-cancellation",
     "name": "场地预订与阶梯退改",
-    "digest": "sha256:30c38cda06e713d357f1135c3e8abf301ddbc903565d95b2594f4af367b2a509",
+    "digest": "sha256:e2ddf0208769140839e6c1ee6ffc2e15f40965b103ddb1a3b005d90279c9d4c3",
     "mediaType": "application/hal+json"
   },
   "env": {
@@ -31,9 +42,9 @@
   ],
   "tierCounts": {
     "smoke": 1,
-    "happy": 5,
+    "happy": 8,
     "rule_counterexample": 1,
-    "derived_negative": 51
+    "derived_negative": 59
   },
   "contract": {
     "readOnlyPaths": [
@@ -160,6 +171,9 @@
   },
   "slices": [
     {
+      "activatedByStories": [
+        "oversell-upgrade-compensation"
+      ],
       "sliceKey": "branch-relation.request.upgrade-request.check-inRequestUpgrade",
       "routeId": "route.branch-relation.request.upgrade-request.check-in.3bef52ba-7b96-5810-a845-02bb50a1fb70",
       "method": "POST",
@@ -167,13 +181,20 @@
       "contextRef": "64124c83-d61a-5260-a54f-b5196d34bb8d",
       "tier": "happy",
       "dependsOn": [
+        "readRequestCheckIn",
         "requestRequestCheckIn"
       ],
       "dependsOnDomainSeeds": false,
-      "digest": "sha256:492c71f2353493b7fad6eb6d7ef0c47a0c402bb3603b7000047e23a6e22215f3",
+      "digest": "sha256:84db5f04924918cdc3c51526f30bd788df1901fa46223fc77fef4d4def2679bd",
       "file": ".evidence/acceptance/index/slices/branch-relation.request.upgrade-request.check-inRequestUpgrade.json"
     },
     {
+      "activatedByStories": [
+        "free-cancel-before-72h",
+        "half-charge-at-24h",
+        "late-cancel-within-24h",
+        "no-show"
+      ],
       "sliceKey": "confirmConfirmationCancellation",
       "routeId": "route.confirm.a6ba7b1e-4ca9-592c-a257-af3ac3ffd784",
       "method": "POST",
@@ -181,13 +202,18 @@
       "contextRef": "64124c83-d61a-5260-a54f-b5196d34bb8d",
       "tier": "smoke",
       "dependsOn": [
+        "readRequestCancellation",
         "requestRequestCancellation"
       ],
       "dependsOnDomainSeeds": false,
-      "digest": "sha256:679677e223403b7e2711c69129a5269b2ca1c287213f976c81f461e958f5455a",
+      "digest": "sha256:60577e72aef5433555d94bf3e6bd73267a1858dbee0a4dc61264ed228a781625",
       "file": ".evidence/acceptance/index/slices/confirmConfirmationCancellation.json"
     },
     {
+      "activatedByStories": [
+        "late-cancel-within-24h",
+        "standard-check-in"
+      ],
       "sliceKey": "confirmConfirmationCheckIn",
       "routeId": "route.confirm.a5a471d1-9e7f-525e-a026-138a1e5e04ee",
       "method": "POST",
@@ -195,13 +221,21 @@
       "contextRef": "64124c83-d61a-5260-a54f-b5196d34bb8d",
       "tier": "happy",
       "dependsOn": [
+        "readRequestCheckIn",
         "requestRequestCheckIn"
       ],
       "dependsOnDomainSeeds": false,
-      "digest": "sha256:b2a0aed2c40196e5955dceddad33e1c2a53f2602527f4167a8110e5a5b90f49c",
+      "digest": "sha256:3542b2f3d4e786888b68801dae8d8545aabc53f905e6fbe32e019679067ba6ef",
       "file": ".evidence/acceptance/index/slices/confirmConfirmationCheckIn.json"
     },
     {
+      "activatedByStories": [
+        "free-cancel-before-72h",
+        "half-charge-at-24h",
+        "late-cancel-within-24h",
+        "no-show",
+        "standard-check-in"
+      ],
       "sliceKey": "confirmConfirmationDeposit",
       "routeId": "route.confirm.a8da6f79-008f-503c-a084-bcc73af0c4e0",
       "method": "POST",
@@ -209,13 +243,17 @@
       "contextRef": "64124c83-d61a-5260-a54f-b5196d34bb8d",
       "tier": "smoke",
       "dependsOn": [
+        "readRequestDeposit",
         "requestRequestDeposit"
       ],
       "dependsOnDomainSeeds": false,
-      "digest": "sha256:acc352753c812518e4b12469688bc97227cf536b7c219b644b296a22b28131f3",
+      "digest": "sha256:0b9d50118998e600bef25d1cdd9f000f2e69ce47f359542b3395bb494b327607",
       "file": ".evidence/acceptance/index/slices/confirmConfirmationDeposit.json"
     },
     {
+      "activatedByStories": [
+        "oversell-upgrade-compensation"
+      ],
       "sliceKey": "confirmConfirmationUpgrade",
       "routeId": "route.confirm.5d224393-6b0e-5799-a83e-593302b19cd7",
       "method": "POST",
@@ -223,13 +261,334 @@
       "contextRef": "64124c83-d61a-5260-a54f-b5196d34bb8d",
       "tier": "happy",
       "dependsOn": [
-        "branch-relation.request.upgrade-request.check-inRequestUpgrade"
+        "branch-relation.request.upgrade-request.check-inRequestUpgrade",
+        "readRequestUpgrade"
       ],
       "dependsOnDomainSeeds": false,
-      "digest": "sha256:8e6285f2fd8d4cce9f70aa39b5f114053a5fae9e2ecf7d609b5c0c7c3d63b660",
+      "digest": "sha256:63c5541c794c362bdb7f6bef9e0c7f6b2685801ca2777d77a5c112cd602af6c8",
       "file": ".evidence/acceptance/index/slices/confirmConfirmationUpgrade.json"
     },
     {
+      "activatedByStories": [
+        "read.context-venue-booking-e5a0cd4bef2f"
+      ],
+      "sliceKey": "listContractVenueBooking",
+      "routeId": "route.list.351bebaa-63ad-53cb-a866-66e24ea3bcd4",
+      "method": "GET",
+      "path": "/venue-bookings",
+      "contextRef": "64124c83-d61a-5260-a54f-b5196d34bb8d",
+      "tier": "happy",
+      "dependsOn": [
+        "signContractVenueBooking"
+      ],
+      "dependsOnDomainSeeds": false,
+      "digest": "sha256:094f2681f58a6c5f0c51f2b7efea35516d154955346ac09fbc2e098db1bd7cd2",
+      "file": ".evidence/acceptance/index/slices/listContractVenueBooking.json"
+    },
+    {
+      "activatedByStories": [
+        "read.context-venue-booking-e5a0cd4bef2f"
+      ],
+      "sliceKey": "read-from-contract.venue-bookingRequestCancellation",
+      "routeId": "route.read-from-351bebaa-63ad-53cb-a866-66e24ea3bcd4.57a65853-3b10-507d-ae3f-6bcfce95aaa1",
+      "method": "GET",
+      "path": "/venue-bookings/{contractId}/cancellation",
+      "contextRef": "64124c83-d61a-5260-a54f-b5196d34bb8d",
+      "tier": "happy",
+      "dependsOn": [
+        "requestRequestCancellation",
+        "signContractVenueBooking"
+      ],
+      "dependsOnDomainSeeds": false,
+      "digest": "sha256:8e7c22ec87effff4cc5c14c7b1922652e882f97f20a25ed8b0a316f824ad20d2",
+      "file": ".evidence/acceptance/index/slices/read-from-contract.venue-bookingRequestCancellation.json"
+    },
+    {
+      "activatedByStories": [
+        "read.context-venue-booking-50df38d5e080"
+      ],
+      "sliceKey": "read-from-contract.venue-bookingRequestCheckIn",
+      "routeId": "route.read-from-351bebaa-63ad-53cb-a866-66e24ea3bcd4.09524520-f28d-5838-a312-ff4045219d8b",
+      "method": "GET",
+      "path": "/venue-bookings/{contractId}/check-in",
+      "contextRef": "64124c83-d61a-5260-a54f-b5196d34bb8d",
+      "tier": "happy",
+      "dependsOn": [
+        "requestRequestCheckIn",
+        "signContractVenueBooking"
+      ],
+      "dependsOnDomainSeeds": false,
+      "digest": "sha256:3fbf45b0053246045519ca1895cd1cc97c759db7a37b64a70d9084a48cb142c5",
+      "file": ".evidence/acceptance/index/slices/read-from-contract.venue-bookingRequestCheckIn.json"
+    },
+    {
+      "activatedByStories": [
+        "read.context-venue-booking-e5a0cd4bef2f"
+      ],
+      "sliceKey": "read-from-contract.venue-bookingRequestDeposit",
+      "routeId": "route.read-from-351bebaa-63ad-53cb-a866-66e24ea3bcd4.4a753228-c420-5c82-af74-684f9833900c",
+      "method": "GET",
+      "path": "/venue-bookings/{contractId}/deposit",
+      "contextRef": "64124c83-d61a-5260-a54f-b5196d34bb8d",
+      "tier": "happy",
+      "dependsOn": [
+        "requestRequestDeposit",
+        "signContractVenueBooking"
+      ],
+      "dependsOnDomainSeeds": false,
+      "digest": "sha256:136e5b9768943d6baea173cd40f0aae0967cdde382dde1f3b32294a6c49d278a",
+      "file": ".evidence/acceptance/index/slices/read-from-contract.venue-bookingRequestDeposit.json"
+    },
+    {
+      "activatedByStories": [
+        "read.context-venue-booking-e5a0cd4bef2f"
+      ],
+      "sliceKey": "read-from-request.cancellationConfirmationCancellation",
+      "routeId": "route.read-from-57a65853-3b10-507d-ae3f-6bcfce95aaa1.a6ba7b1e-4ca9-592c-a257-af3ac3ffd784",
+      "method": "GET",
+      "path": "/venue-bookings/{contractId}/cancellation/confirmation",
+      "contextRef": "64124c83-d61a-5260-a54f-b5196d34bb8d",
+      "tier": "happy",
+      "dependsOn": [
+        "confirmConfirmationCancellation",
+        "signContractVenueBooking"
+      ],
+      "dependsOnDomainSeeds": false,
+      "digest": "sha256:1830540d263c7853944ed50453db39a6e33493f1ebfec7ad066d2854ae4e64d5",
+      "file": ".evidence/acceptance/index/slices/read-from-request.cancellationConfirmationCancellation.json"
+    },
+    {
+      "activatedByStories": [
+        "read.context-venue-booking-03a4890bf08c"
+      ],
+      "sliceKey": "read-from-request.check-in-relation.request.upgrade-request.check-inRequestUpgrade",
+      "routeId": "route.read-from-09524520-f28d-5838-a312-ff4045219d8b-relation.request.upgrade-request.check-in.3bef52ba-7b96-5810-a845-02bb50a1fb70",
+      "method": "GET",
+      "path": "/venue-bookings/{contractId}/check-in/compensations/upgrade",
+      "contextRef": "64124c83-d61a-5260-a54f-b5196d34bb8d",
+      "tier": "happy",
+      "dependsOn": [
+        "branch-relation.request.upgrade-request.check-inRequestUpgrade",
+        "signContractVenueBooking"
+      ],
+      "dependsOnDomainSeeds": false,
+      "digest": "sha256:b5373d2b085d6d4a006eaca1bd42d8387a89ff007382d856e206c5eff2960f8b",
+      "file": ".evidence/acceptance/index/slices/read-from-request.check-in-relation.request.upgrade-request.check-inRequestUpgrade.json"
+    },
+    {
+      "activatedByStories": [
+        "read.context-venue-booking-50df38d5e080"
+      ],
+      "sliceKey": "read-from-request.check-inConfirmationCheckIn",
+      "routeId": "route.read-from-09524520-f28d-5838-a312-ff4045219d8b.a5a471d1-9e7f-525e-a026-138a1e5e04ee",
+      "method": "GET",
+      "path": "/venue-bookings/{contractId}/check-in/confirmation",
+      "contextRef": "64124c83-d61a-5260-a54f-b5196d34bb8d",
+      "tier": "happy",
+      "dependsOn": [
+        "confirmConfirmationCheckIn",
+        "signContractVenueBooking"
+      ],
+      "dependsOnDomainSeeds": false,
+      "digest": "sha256:35f161cfa3962b46ce9d6d0301477398f7ff2fcd997fc9c14bca57fb8d17df71",
+      "file": ".evidence/acceptance/index/slices/read-from-request.check-inConfirmationCheckIn.json"
+    },
+    {
+      "activatedByStories": [
+        "read.context-venue-booking-e5a0cd4bef2f"
+      ],
+      "sliceKey": "read-from-request.depositConfirmationDeposit",
+      "routeId": "route.read-from-4a753228-c420-5c82-af74-684f9833900c.a8da6f79-008f-503c-a084-bcc73af0c4e0",
+      "method": "GET",
+      "path": "/venue-bookings/{contractId}/deposit/confirmation",
+      "contextRef": "64124c83-d61a-5260-a54f-b5196d34bb8d",
+      "tier": "happy",
+      "dependsOn": [
+        "confirmConfirmationDeposit",
+        "signContractVenueBooking"
+      ],
+      "dependsOnDomainSeeds": false,
+      "digest": "sha256:4010b5c6be8f59cd569ef2b57611f7563694f0cd79cf66134ba3e2df80920ac8",
+      "file": ".evidence/acceptance/index/slices/read-from-request.depositConfirmationDeposit.json"
+    },
+    {
+      "activatedByStories": [
+        "read.context-venue-booking-03a4890bf08c"
+      ],
+      "sliceKey": "read-from-request.upgradeConfirmationUpgrade",
+      "routeId": "route.read-from-3bef52ba-7b96-5810-a845-02bb50a1fb70.5d224393-6b0e-5799-a83e-593302b19cd7",
+      "method": "GET",
+      "path": "/upgrade-requests/{upgradeRequestId}/confirmation",
+      "contextRef": "64124c83-d61a-5260-a54f-b5196d34bb8d",
+      "tier": "happy",
+      "dependsOn": [
+        "branch-relation.request.upgrade-request.check-inRequestUpgrade",
+        "confirmConfirmationUpgrade"
+      ],
+      "dependsOnDomainSeeds": false,
+      "digest": "sha256:34de5bbb7c8348500a9d2911566fee1ce73501e69dd87406cc1c592212d8aef3",
+      "file": ".evidence/acceptance/index/slices/read-from-request.upgradeConfirmationUpgrade.json"
+    },
+    {
+      "activatedByStories": [
+        "read.context-venue-booking-e5a0cd4bef2f"
+      ],
+      "sliceKey": "readConfirmationCancellation",
+      "routeId": "route.read.a6ba7b1e-4ca9-592c-a257-af3ac3ffd784",
+      "method": "GET",
+      "path": "/cancellation-confirmations/{cancellationConfirmationId}",
+      "contextRef": "64124c83-d61a-5260-a54f-b5196d34bb8d",
+      "tier": "happy",
+      "dependsOn": [
+        "confirmConfirmationCancellation"
+      ],
+      "dependsOnDomainSeeds": false,
+      "digest": "sha256:2e7b8f76dc2634651594054693d25971dd58e0aa58b948f80ce7d335f17288d2",
+      "file": ".evidence/acceptance/index/slices/readConfirmationCancellation.json"
+    },
+    {
+      "activatedByStories": [
+        "read.context-venue-booking-50df38d5e080"
+      ],
+      "sliceKey": "readConfirmationCheckIn",
+      "routeId": "route.read.a5a471d1-9e7f-525e-a026-138a1e5e04ee",
+      "method": "GET",
+      "path": "/check-in-confirmations/{checkInConfirmationId}",
+      "contextRef": "64124c83-d61a-5260-a54f-b5196d34bb8d",
+      "tier": "happy",
+      "dependsOn": [
+        "confirmConfirmationCheckIn"
+      ],
+      "dependsOnDomainSeeds": false,
+      "digest": "sha256:59f8f8dbaccdf7ee97c0faee196bc3e9f594c0aa40dee592cb29f7468291e412",
+      "file": ".evidence/acceptance/index/slices/readConfirmationCheckIn.json"
+    },
+    {
+      "activatedByStories": [
+        "read.context-venue-booking-e5a0cd4bef2f"
+      ],
+      "sliceKey": "readConfirmationDeposit",
+      "routeId": "route.read.a8da6f79-008f-503c-a084-bcc73af0c4e0",
+      "method": "GET",
+      "path": "/deposit-confirmations/{depositConfirmationId}",
+      "contextRef": "64124c83-d61a-5260-a54f-b5196d34bb8d",
+      "tier": "happy",
+      "dependsOn": [
+        "confirmConfirmationDeposit"
+      ],
+      "dependsOnDomainSeeds": false,
+      "digest": "sha256:b8580adafde762b8195520c7eec0637647bdd0716ed4235ed1807f90c51f7ebd",
+      "file": ".evidence/acceptance/index/slices/readConfirmationDeposit.json"
+    },
+    {
+      "activatedByStories": [
+        "read.context-venue-booking-03a4890bf08c"
+      ],
+      "sliceKey": "readConfirmationUpgrade",
+      "routeId": "route.read.5d224393-6b0e-5799-a83e-593302b19cd7",
+      "method": "GET",
+      "path": "/upgrade-confirmations/{upgradeConfirmationId}",
+      "contextRef": "64124c83-d61a-5260-a54f-b5196d34bb8d",
+      "tier": "happy",
+      "dependsOn": [
+        "confirmConfirmationUpgrade"
+      ],
+      "dependsOnDomainSeeds": false,
+      "digest": "sha256:957bde00cc17f17eb3b873d85ffd4f489b48de5d492dbc8565f3d3badb3cdead",
+      "file": ".evidence/acceptance/index/slices/readConfirmationUpgrade.json"
+    },
+    {
+      "activatedByStories": [
+        "read.context-venue-booking-e5a0cd4bef2f"
+      ],
+      "sliceKey": "readContractVenueBooking",
+      "routeId": "route.read.351bebaa-63ad-53cb-a866-66e24ea3bcd4",
+      "method": "GET",
+      "path": "/venue-bookings/{contractId}",
+      "contextRef": "64124c83-d61a-5260-a54f-b5196d34bb8d",
+      "tier": "smoke",
+      "dependsOn": [
+        "signContractVenueBooking"
+      ],
+      "dependsOnDomainSeeds": false,
+      "digest": "sha256:32347bb7d6d5d9cd6cb47fa0511dbb919b222712ddb190ef001deca463854dfb",
+      "file": ".evidence/acceptance/index/slices/readContractVenueBooking.json"
+    },
+    {
+      "activatedByStories": [
+        "read.context-venue-booking-e5a0cd4bef2f"
+      ],
+      "sliceKey": "readRequestCancellation",
+      "routeId": "route.read.57a65853-3b10-507d-ae3f-6bcfce95aaa1",
+      "method": "GET",
+      "path": "/cancellation-requests/{cancellationRequestId}",
+      "contextRef": "64124c83-d61a-5260-a54f-b5196d34bb8d",
+      "tier": "smoke",
+      "dependsOn": [
+        "requestRequestCancellation"
+      ],
+      "dependsOnDomainSeeds": false,
+      "digest": "sha256:b123edcf56abd312fb41b7a7ce8ee173094f377fea10b7e981a9521bd1a42b6a",
+      "file": ".evidence/acceptance/index/slices/readRequestCancellation.json"
+    },
+    {
+      "activatedByStories": [
+        "read.context-venue-booking-50df38d5e080"
+      ],
+      "sliceKey": "readRequestCheckIn",
+      "routeId": "route.read.09524520-f28d-5838-a312-ff4045219d8b",
+      "method": "GET",
+      "path": "/check-in-requests/{checkInRequestId}",
+      "contextRef": "64124c83-d61a-5260-a54f-b5196d34bb8d",
+      "tier": "happy",
+      "dependsOn": [
+        "requestRequestCheckIn"
+      ],
+      "dependsOnDomainSeeds": false,
+      "digest": "sha256:9cba361011f190cbe13b0ee6c0d6ad111bec2a54a82f977d45d9fb514d5e74fa",
+      "file": ".evidence/acceptance/index/slices/readRequestCheckIn.json"
+    },
+    {
+      "activatedByStories": [
+        "read.context-venue-booking-e5a0cd4bef2f"
+      ],
+      "sliceKey": "readRequestDeposit",
+      "routeId": "route.read.4a753228-c420-5c82-af74-684f9833900c",
+      "method": "GET",
+      "path": "/deposit-requests/{depositRequestId}",
+      "contextRef": "64124c83-d61a-5260-a54f-b5196d34bb8d",
+      "tier": "smoke",
+      "dependsOn": [
+        "requestRequestDeposit"
+      ],
+      "dependsOnDomainSeeds": false,
+      "digest": "sha256:f0bb900cffa269bbe089e3a4a061e8a5fc5c02323b28b149ef0cd737d7692128",
+      "file": ".evidence/acceptance/index/slices/readRequestDeposit.json"
+    },
+    {
+      "activatedByStories": [
+        "read.context-venue-booking-03a4890bf08c"
+      ],
+      "sliceKey": "readRequestUpgrade",
+      "routeId": "route.read.3bef52ba-7b96-5810-a845-02bb50a1fb70",
+      "method": "GET",
+      "path": "/upgrade-requests/{upgradeRequestId}",
+      "contextRef": "64124c83-d61a-5260-a54f-b5196d34bb8d",
+      "tier": "happy",
+      "dependsOn": [
+        "branch-relation.request.upgrade-request.check-inRequestUpgrade"
+      ],
+      "dependsOnDomainSeeds": false,
+      "digest": "sha256:608ad44636ac1e4c79cba3eca8220eb013214229435ca0101b96557eb818a171",
+      "file": ".evidence/acceptance/index/slices/readRequestUpgrade.json"
+    },
+    {
+      "activatedByStories": [
+        "free-cancel-before-72h",
+        "half-charge-at-24h",
+        "late-cancel-within-24h",
+        "no-show"
+      ],
       "sliceKey": "requestRequestCancellation",
       "routeId": "route.request.57a65853-3b10-507d-ae3f-6bcfce95aaa1",
       "method": "POST",
@@ -240,10 +599,14 @@
         "confirmConfirmationDeposit"
       ],
       "dependsOnDomainSeeds": false,
-      "digest": "sha256:59c7507acd8d6acad9f56be19b9af66791ccab611f44edc46f4887f50b5d1f5f",
+      "digest": "sha256:b4af22d50e8c885d52ac85183ff84f0525a19766506faf5b56439d30aa8f91d1",
       "file": ".evidence/acceptance/index/slices/requestRequestCancellation.json"
     },
     {
+      "activatedByStories": [
+        "late-cancel-within-24h",
+        "standard-check-in"
+      ],
       "sliceKey": "requestRequestCheckIn",
       "routeId": "route.request.09524520-f28d-5838-a312-ff4045219d8b",
       "method": "POST",
@@ -254,10 +617,17 @@
         "confirmConfirmationDeposit"
       ],
       "dependsOnDomainSeeds": false,
-      "digest": "sha256:2a71ff9ebdf1b52ca05c0aa29b8fca5fbcbd153123d5ddb11e7e281bc1f5cfaa",
+      "digest": "sha256:66abc8901c07496f8f5a03b655246c2da02af3e01f7cf544f9bc1abacb3d3ca6",
       "file": ".evidence/acceptance/index/slices/requestRequestCheckIn.json"
     },
     {
+      "activatedByStories": [
+        "free-cancel-before-72h",
+        "half-charge-at-24h",
+        "late-cancel-within-24h",
+        "no-show",
+        "standard-check-in"
+      ],
       "sliceKey": "requestRequestDeposit",
       "routeId": "route.request.4a753228-c420-5c82-af74-684f9833900c",
       "method": "POST",
@@ -265,13 +635,21 @@
       "contextRef": "64124c83-d61a-5260-a54f-b5196d34bb8d",
       "tier": "smoke",
       "dependsOn": [
+        "readContractVenueBooking",
         "signContractVenueBooking"
       ],
       "dependsOnDomainSeeds": false,
-      "digest": "sha256:37351c0e5be62cbf784d913875c6dcd5c744535e5b420c207d98a1c1d97d2c34",
+      "digest": "sha256:f89bf6920d2999bdb205c96018c2ba8b349b3cc66aafcb155b54b254583a2b3d",
       "file": ".evidence/acceptance/index/slices/requestRequestDeposit.json"
     },
     {
+      "activatedByStories": [
+        "free-cancel-before-72h",
+        "half-charge-at-24h",
+        "late-cancel-within-24h",
+        "no-show",
+        "standard-check-in"
+      ],
       "sliceKey": "signContractVenueBooking",
       "routeId": "route.sign.351bebaa-63ad-53cb-a866-66e24ea3bcd4",
       "method": "POST",
@@ -280,7 +658,7 @@
       "tier": "smoke",
       "dependsOn": [],
       "dependsOnDomainSeeds": false,
-      "digest": "sha256:050ce1ae754da8baa09b3a8c1656c459196b755f5de7420031fc637bb26039b7",
+      "digest": "sha256:85b21bf3acd3a075ceec794a70bc448988c8851e352e02b65293c487df92ef38",
       "file": ".evidence/acceptance/index/slices/signContractVenueBooking.json"
     }
   ],

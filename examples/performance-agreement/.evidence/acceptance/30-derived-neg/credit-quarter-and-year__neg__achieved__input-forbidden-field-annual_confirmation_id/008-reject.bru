@@ -5,7 +5,7 @@ meta {
 }
 
 post {
-  url: {{host}}/performance-agreements/{{capture_31_1_1}}/confirmations/achievements
+  url: {{host}}/performance-agreements/{{capture_32_1_1}}/confirmations/achievements
   body: json
   auth: none
 }
@@ -36,7 +36,7 @@ assert {
 }
 
 script:pre-request {
-  req.setBody(Object.fromEntries([["annual_confirmation_id", JSON.parse("\"forged-value\"")], ["outcome_id", JSON.parse("\"key-account-opportunity-001\"")], ["request_ids", [bru.getVar("identity_31_3"), bru.getVar("identity_31_2")]]]));
+  req.setBody(Object.fromEntries([["annual_confirmation_id", JSON.parse("\"forged-value\"")], ["outcome_id", JSON.parse("\"key-account-opportunity-001\"")], ["request_ids", [bru.getVar("identity_32_3"), bru.getVar("identity_32_2")]]]));
 }
 
 tests {

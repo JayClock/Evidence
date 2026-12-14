@@ -1,0 +1,30 @@
+{
+  "type": "read_story",
+  "id": "read.context-package-offering-c7ea02b652ac",
+  "title": "查阅选用整屋基础装修套餐 · 装修套餐选购",
+  "origin": "ai_derived",
+  "primaryContextRef": "40767036-68bf-5239-9f63-6e1e6300cd07",
+  "prerequisites": [
+    {
+      "storyId": "standard-package"
+    }
+  ],
+  "steps": [
+    {
+      "id": "get-1",
+      "sequence": 1,
+      "actorRef": "cf60c19d-5a45-51c6-a2e7-3138c97d09d8",
+      "targetEntityRef": "e6be410d-cc32-5ea6-9173-bde42eec7935",
+      "readKind": "contextual_collection",
+      "sourceStepRef": "standard-package#sign"
+    },
+    {
+      "id": "get-2",
+      "sequence": 2,
+      "actorRef": "f315701f-6c79-5701-aeaa-88e1ce972e56",
+      "targetEntityRef": "e6be410d-cc32-5ea6-9173-bde42eec7935",
+      "readKind": "contextual_collection",
+      "sourceStepRef": "standard-package#sign"
+    }
+  ]
+}

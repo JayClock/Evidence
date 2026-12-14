@@ -1,0 +1,139 @@
+{
+  "activatedByStories": [
+    "read.context-venue-booking-03a4890bf08c"
+  ],
+  "sliceKey": "readConfirmationUpgrade",
+  "tier": "happy",
+  "dependsOn": [
+    "confirmConfirmationUpgrade"
+  ],
+  "dependsOnDomainSeeds": false,
+  "introducedIn": {
+    "flowId": "read.context-venue-booking-03a4890bf08c",
+    "flowFolder": "10-happy-path/flow-008",
+    "stepSeq": 17,
+    "stepRef": "read.context-venue-booking-03a4890bf08c#get-5",
+    "bruFile": "10-happy-path/flow-008/017-get-5.bru",
+    "expectedStatus": 200,
+    "asyncPoll": null
+  },
+  "refs": {
+    "post": null,
+    "get": {
+      "routeId": "route.read.5d224393-6b0e-5799-a83e-593302b19cd7",
+      "operation": ".evidence/delivery/release/paths/upgrade-confirmations--upgradeConfirmationId.json#/get",
+      "schemas": [
+        ".evidence/delivery/release/components/schemas/HALLink.json",
+        ".evidence/delivery/release/components/schemas/HALLinks.json",
+        ".evidence/delivery/release/components/schemas/ProblemDetails.json",
+        ".evidence/delivery/release/components/schemas/confirmation_upgrade.json"
+      ]
+    },
+    "rules": [
+      {
+        "id": "rule.upgrade-difference",
+        "file": ".evidence/model/rules/rule--upgrade-difference.json"
+      }
+    ],
+    "topology": {
+      "file": ".evidence/delivery/release/topology.json",
+      "asyncSeamIds": [],
+      "variationPointIds": []
+    }
+  },
+  "runtime": {
+    "entityRef": "5d224393-6b0e-5799-a83e-593302b19cd7",
+    "contextRef": "64124c83-d61a-5260-a54f-b5196d34bb8d",
+    "purpose": "read",
+    "allowedRoles": [
+      "03c3b18c-5024-5299-a35a-e9b0d740ee33",
+      "a8359a02-949a-5476-a85d-ee02bf3d5750"
+    ],
+    "forbiddenFields": [
+      {
+        "name": "id",
+        "reason": "service-id"
+      },
+      {
+        "name": "confirmed_at",
+        "reason": "service-time"
+      },
+      {
+        "name": "compensation_minor",
+        "reason": "derived"
+      }
+    ],
+    "breachBranch": null,
+    "concurrency": {
+      "shape": "collection"
+    },
+    "lineageRefs": [],
+    "causalPredecessors": [],
+    "capabilities": [],
+    "readAllowedRoles": [
+      "03c3b18c-5024-5299-a35a-e9b0d740ee33",
+      "a8359a02-949a-5476-a85d-ee02bf3d5750"
+    ]
+  },
+  "navigation": {
+    "outgoingLinks": [
+      "self",
+      "ev:contract",
+      "ev:request"
+    ],
+    "targetSlices": [
+      "readContractVenueBooking",
+      "readRequestUpgrade"
+    ]
+  },
+  "bruno": {
+    "cwd": ".evidence/acceptance",
+    "flowFolder": "10-happy-path/flow-008",
+    "prefixFiles": [
+      "10-happy-path/flow-008/001-book.bru",
+      "10-happy-path/flow-008/002-discover.bru",
+      "10-happy-path/flow-008/003-deposit.bru",
+      "10-happy-path/flow-008/004-discover.bru",
+      "10-happy-path/flow-008/005-paid.bru",
+      "10-happy-path/flow-008/006-deposit.bru",
+      "10-happy-path/flow-008/007-visit.bru",
+      "10-happy-path/flow-008/008-discover.bru",
+      "10-happy-path/flow-008/009-upgrade.bru",
+      "10-happy-path/flow-008/010-remedies.bru",
+      "10-happy-path/flow-008/011-discover.bru",
+      "10-happy-path/flow-008/012-compensated.bru",
+      "10-happy-path/flow-008/013-get-1.bru",
+      "10-happy-path/flow-008/014-get-2.bru",
+      "10-happy-path/flow-008/015-get-3.bru",
+      "10-happy-path/flow-008/016-get-4.bru",
+      "10-happy-path/flow-008/017-get-5.bru"
+    ],
+    "prefixCommand": "(cd .evidence/acceptance && npx @usebruno/cli run 10-happy-path/flow-008/001-book.bru 10-happy-path/flow-008/002-discover.bru 10-happy-path/flow-008/003-deposit.bru 10-happy-path/flow-008/004-discover.bru 10-happy-path/flow-008/005-paid.bru 10-happy-path/flow-008/006-deposit.bru 10-happy-path/flow-008/007-visit.bru 10-happy-path/flow-008/008-discover.bru 10-happy-path/flow-008/009-upgrade.bru 10-happy-path/flow-008/010-remedies.bru 10-happy-path/flow-008/011-discover.bru 10-happy-path/flow-008/012-compensated.bru 10-happy-path/flow-008/013-get-1.bru 10-happy-path/flow-008/014-get-2.bru 10-happy-path/flow-008/015-get-3.bru 10-happy-path/flow-008/016-get-4.bru 10-happy-path/flow-008/017-get-5.bru --env test --bail)",
+    "inPlaceDerived": [
+      {
+        "id": "read.context-venue-booking-03a4890bf08c__http__get-5__route.read.5d224393-6b0e-5799-a83e-593302b19cd7__cache-conditional-get",
+        "folder": "30-derived-neg/read.context-venue-booking-03a4890bf08c__http__get-5__route.read.5d224393-6b0e-5799-a83e-593302b19cd7__cache-conditional-get",
+        "origin": "derived",
+        "rule": "cache.conditional_get",
+        "key": "route.read.5d224393-6b0e-5799-a83e-593302b19cd7",
+        "sourceFlowId": "read.context-venue-booking-03a4890bf08c",
+        "sourceStepRef": "read.context-venue-booking-03a4890bf08c#get-5",
+        "stepCount": 18,
+        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/read.context-venue-booking-03a4890bf08c__http__get-5__route.read.5d224393-6b0e-5799-a83e-593302b19cd7__cache-conditional-get --env test --bail)"
+      }
+    ],
+    "otherDerived": [
+      {
+        "id": "oversell-upgrade-compensation__http__compensated__route.read.5d224393-6b0e-5799-a83e-593302b19cd7__auth-unauthenticated",
+        "folder": "30-derived-neg/oversell-upgrade-compensation__http__compensated__route.read.5d224393-6b0e-5799-a83e-593302b19cd7__auth-unauthenticated",
+        "origin": "derived",
+        "rule": "auth.unauthenticated",
+        "key": "route.read.5d224393-6b0e-5799-a83e-593302b19cd7",
+        "sourceFlowId": "oversell-upgrade-compensation",
+        "sourceStepRef": "oversell-upgrade-compensation#compensated",
+        "stepCount": 13,
+        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/oversell-upgrade-compensation__http__compensated__route.read.5d224393-6b0e-5799-a83e-593302b19cd7__auth-unauthenticated --env test --bail)"
+      }
+    ]
+  }
+}

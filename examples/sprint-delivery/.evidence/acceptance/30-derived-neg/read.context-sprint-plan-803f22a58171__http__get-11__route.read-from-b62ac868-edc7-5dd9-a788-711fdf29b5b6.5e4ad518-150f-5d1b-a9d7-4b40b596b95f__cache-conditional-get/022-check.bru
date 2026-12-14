@@ -1,0 +1,31 @@
+meta {
+  name: read.context-sprint-plan-803f22a58171__http__get-11__route.read-from-b62ac868-edc7-5dd9-a788-711fdf29b5b6.5e4ad518-150f-5d1b-a9d7-4b40b596b95f__cache-conditional-get#check
+  type: http
+  seq: 22
+}
+
+get {
+  url: {{host}}/sprint-plans/{{capture_36_1_1}}/sprint-review/confirmation
+  body: none
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  If-None-Match: {{conditional_etag}}
+  Authorization: Bearer {{auth_primary_ad5529cb35cdcbd8}}
+  x-evidence-asof: {{asOf_7}}
+}
+
+assert {
+  res.status: eq 304
+}
+
+tests {
+  evidenceChecks.response(304, {"empty":true});
+}
+
+settings {
+  followRedirects: false
+  timeout: 5000
+}

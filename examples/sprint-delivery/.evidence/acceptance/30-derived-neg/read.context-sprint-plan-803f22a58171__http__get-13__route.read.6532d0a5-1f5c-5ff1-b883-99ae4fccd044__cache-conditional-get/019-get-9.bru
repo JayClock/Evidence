@@ -1,0 +1,30 @@
+meta {
+  name: read.context-sprint-plan-803f22a58171#get-9
+  type: http
+  seq: 19
+}
+
+get {
+  url: {{host}}/sprint-plans/{{capture_37_1_1}}/backlog/confirmation
+  body: none
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  Authorization: Bearer {{auth_primary_ad5529cb35cdcbd8}}
+  x-evidence-asof: {{asOf_7}}
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  evidenceChecks.response(200, {"cache":{"control":["private","no-cache"],"vary":["accept","authorization"],"etag":true},"required":["self"]});
+}
+
+settings {
+  followRedirects: false
+  timeout: 5000
+}

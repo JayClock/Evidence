@@ -24,10 +24,10 @@ body:json {
 }
 
 vars:post-response {
-  capture_2_10_1: res.body?.id
-  address_2_10: req.getUrl()
-  address_2_10_1: res.headers.location
-  identity_2_10: res.body?.id
+  capture_3_10_1: res.body?.id
+  address_3_10: req.getUrl()
+  address_3_10_1: res.headers.location
+  identity_3_10: res.body?.id
 }
 
 assert {
@@ -37,14 +37,14 @@ assert {
 }
 
 script:pre-request {
-  req.setBody(Object.fromEntries([["achievement_id", bru.getVar("identity_2_8")], ["quarter_id", bru.getVar("identity_2_3")]]));
-  globalThis.followEvidenceLink("address_2_8", "address_2_8_1", "ev:request-quarter-review", null, {"contractId":"capture_2_1_1"});
+  req.setBody(Object.fromEntries([["achievement_id", bru.getVar("identity_3_8")], ["quarter_id", bru.getVar("identity_3_3")]]));
+  globalThis.followEvidenceLink("address_3_8", "address_3_8_1", "ev:request-quarter-review", null, {"contractId":"capture_3_1_1"});
 }
 
 tests {
   evidenceChecks.response(201, {"location":true,"singleton":false,"required":["self","curies","ev:contract"],"forbidden":["ev:confirm-quarter-review"],"curieHref":"https://evidence.local/rels/{rel}"});
-  evidenceChecks.value("$[\"achievement_id\"]", () => res.body?.achievement_id, () => bru.getVar("identity_2_8"), true);
-  evidenceChecks.value("$[\"quarter_id\"]", () => res.body?.quarter_id, () => bru.getVar("identity_2_3"), true);
+  evidenceChecks.value("$[\"achievement_id\"]", () => res.body?.achievement_id, () => bru.getVar("identity_3_8"), true);
+  evidenceChecks.value("$[\"quarter_id\"]", () => res.body?.quarter_id, () => bru.getVar("identity_3_3"), true);
 }
 
 settings {

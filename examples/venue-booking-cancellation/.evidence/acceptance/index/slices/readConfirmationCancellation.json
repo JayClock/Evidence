@@ -1,0 +1,150 @@
+{
+  "activatedByStories": [
+    "read.context-venue-booking-e5a0cd4bef2f"
+  ],
+  "sliceKey": "readConfirmationCancellation",
+  "tier": "happy",
+  "dependsOn": [
+    "confirmConfirmationCancellation"
+  ],
+  "dependsOnDomainSeeds": false,
+  "introducedIn": {
+    "flowId": "read.context-venue-booking-e5a0cd4bef2f",
+    "flowFolder": "10-happy-path/flow-007",
+    "stepSeq": 20,
+    "stepRef": "read.context-venue-booking-e5a0cd4bef2f#get-11",
+    "bruFile": "10-happy-path/flow-007/020-get-11.bru",
+    "expectedStatus": 200,
+    "asyncPoll": null
+  },
+  "refs": {
+    "post": null,
+    "get": {
+      "routeId": "route.read.a6ba7b1e-4ca9-592c-a257-af3ac3ffd784",
+      "operation": ".evidence/delivery/release/paths/cancellation-confirmations--cancellationConfirmationId.json#/get",
+      "schemas": [
+        ".evidence/delivery/release/components/schemas/HALLink.json",
+        ".evidence/delivery/release/components/schemas/HALLinks.json",
+        ".evidence/delivery/release/components/schemas/ProblemDetails.json",
+        ".evidence/delivery/release/components/schemas/confirmation_cancellation.json"
+      ]
+    },
+    "rules": [
+      {
+        "id": "rule.cancellation-charge",
+        "file": ".evidence/model/rules/rule--cancellation-charge.json"
+      },
+      {
+        "id": "rule.cancellation-refund",
+        "file": ".evidence/model/rules/rule--cancellation-refund.json"
+      }
+    ],
+    "topology": {
+      "file": ".evidence/delivery/release/topology.json",
+      "asyncSeamIds": [],
+      "variationPointIds": []
+    }
+  },
+  "runtime": {
+    "entityRef": "a6ba7b1e-4ca9-592c-a257-af3ac3ffd784",
+    "contextRef": "64124c83-d61a-5260-a54f-b5196d34bb8d",
+    "purpose": "read",
+    "allowedRoles": [
+      "03c3b18c-5024-5299-a35a-e9b0d740ee33",
+      "a8359a02-949a-5476-a85d-ee02bf3d5750"
+    ],
+    "forbiddenFields": [
+      {
+        "name": "id",
+        "reason": "service-id"
+      },
+      {
+        "name": "confirmed_at",
+        "reason": "service-time"
+      },
+      {
+        "name": "charge_minor",
+        "reason": "derived"
+      },
+      {
+        "name": "refund_minor",
+        "reason": "derived"
+      }
+    ],
+    "breachBranch": null,
+    "concurrency": {
+      "shape": "collection"
+    },
+    "lineageRefs": [],
+    "causalPredecessors": [],
+    "capabilities": [],
+    "readAllowedRoles": [
+      "03c3b18c-5024-5299-a35a-e9b0d740ee33",
+      "a8359a02-949a-5476-a85d-ee02bf3d5750"
+    ]
+  },
+  "navigation": {
+    "outgoingLinks": [
+      "self",
+      "ev:contract",
+      "ev:request"
+    ],
+    "targetSlices": [
+      "readContractVenueBooking",
+      "readRequestCancellation"
+    ]
+  },
+  "bruno": {
+    "cwd": ".evidence/acceptance",
+    "flowFolder": "10-happy-path/flow-007",
+    "prefixFiles": [
+      "10-happy-path/flow-007/001-book.bru",
+      "10-happy-path/flow-007/002-discover.bru",
+      "10-happy-path/flow-007/003-deposit.bru",
+      "10-happy-path/flow-007/004-discover.bru",
+      "10-happy-path/flow-007/005-paid.bru",
+      "10-happy-path/flow-007/006-deposit.bru",
+      "10-happy-path/flow-007/007-cancel.bru",
+      "10-happy-path/flow-007/008-discover.bru",
+      "10-happy-path/flow-007/009-refunded.bru",
+      "10-happy-path/flow-007/010-get-1.bru",
+      "10-happy-path/flow-007/011-get-2.bru",
+      "10-happy-path/flow-007/012-get-3.bru",
+      "10-happy-path/flow-007/013-get-4.bru",
+      "10-happy-path/flow-007/014-get-5.bru",
+      "10-happy-path/flow-007/015-get-6.bru",
+      "10-happy-path/flow-007/016-get-7.bru",
+      "10-happy-path/flow-007/017-get-8.bru",
+      "10-happy-path/flow-007/018-get-9.bru",
+      "10-happy-path/flow-007/019-get-10.bru",
+      "10-happy-path/flow-007/020-get-11.bru"
+    ],
+    "prefixCommand": "(cd .evidence/acceptance && npx @usebruno/cli run 10-happy-path/flow-007/001-book.bru 10-happy-path/flow-007/002-discover.bru 10-happy-path/flow-007/003-deposit.bru 10-happy-path/flow-007/004-discover.bru 10-happy-path/flow-007/005-paid.bru 10-happy-path/flow-007/006-deposit.bru 10-happy-path/flow-007/007-cancel.bru 10-happy-path/flow-007/008-discover.bru 10-happy-path/flow-007/009-refunded.bru 10-happy-path/flow-007/010-get-1.bru 10-happy-path/flow-007/011-get-2.bru 10-happy-path/flow-007/012-get-3.bru 10-happy-path/flow-007/013-get-4.bru 10-happy-path/flow-007/014-get-5.bru 10-happy-path/flow-007/015-get-6.bru 10-happy-path/flow-007/016-get-7.bru 10-happy-path/flow-007/017-get-8.bru 10-happy-path/flow-007/018-get-9.bru 10-happy-path/flow-007/019-get-10.bru 10-happy-path/flow-007/020-get-11.bru --env test --bail)",
+    "inPlaceDerived": [
+      {
+        "id": "read.context-venue-booking-e5a0cd4bef2f__http__get-11__route.read.a6ba7b1e-4ca9-592c-a257-af3ac3ffd784__cache-conditional-get",
+        "folder": "30-derived-neg/read.context-venue-booking-e5a0cd4bef2f__http__get-11__route.read.a6ba7b1e-4ca9-592c-a257-af3ac3ffd784__cache-conditional-get",
+        "origin": "derived",
+        "rule": "cache.conditional_get",
+        "key": "route.read.a6ba7b1e-4ca9-592c-a257-af3ac3ffd784",
+        "sourceFlowId": "read.context-venue-booking-e5a0cd4bef2f",
+        "sourceStepRef": "read.context-venue-booking-e5a0cd4bef2f#get-11",
+        "stepCount": 21,
+        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/read.context-venue-booking-e5a0cd4bef2f__http__get-11__route.read.a6ba7b1e-4ca9-592c-a257-af3ac3ffd784__cache-conditional-get --env test --bail)"
+      }
+    ],
+    "otherDerived": [
+      {
+        "id": "free-cancel-before-72h__http__refunded__route.read.a6ba7b1e-4ca9-592c-a257-af3ac3ffd784__auth-unauthenticated",
+        "folder": "30-derived-neg/free-cancel-before-72h__http__refunded__route.read.a6ba7b1e-4ca9-592c-a257-af3ac3ffd784__auth-unauthenticated",
+        "origin": "derived",
+        "rule": "auth.unauthenticated",
+        "key": "route.read.a6ba7b1e-4ca9-592c-a257-af3ac3ffd784",
+        "sourceFlowId": "free-cancel-before-72h",
+        "sourceStepRef": "free-cancel-before-72h#refunded",
+        "stepCount": 10,
+        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/free-cancel-before-72h__http__refunded__route.read.a6ba7b1e-4ca9-592c-a257-af3ac3ffd784__auth-unauthenticated --env test --bail)"
+      }
+    ]
+  }
+}

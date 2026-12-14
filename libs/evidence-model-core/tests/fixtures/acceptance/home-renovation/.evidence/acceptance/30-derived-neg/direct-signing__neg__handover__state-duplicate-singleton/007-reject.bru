@@ -1,0 +1,36 @@
+meta {
+  name: direct-signing__neg__handover__state-duplicate-singleton#reject
+  type: http
+  seq: 7
+}
+
+post {
+  url: {{host}}/renovations/{{capture_52_1_1}}/handover
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  Authorization: Bearer {{auth_primary_75a631b336fb1d88}}
+  x-evidence-asof: {{asOf_7}}
+}
+
+body:json {
+  {}
+}
+
+assert {
+  res.status: eq 409
+  res.body?.code: eq "state.conflict"
+  res.body?.status: eq 409
+}
+
+tests {
+  evidenceChecks.response(409);
+}
+
+settings {
+  followRedirects: false
+  timeout: 5000
+}

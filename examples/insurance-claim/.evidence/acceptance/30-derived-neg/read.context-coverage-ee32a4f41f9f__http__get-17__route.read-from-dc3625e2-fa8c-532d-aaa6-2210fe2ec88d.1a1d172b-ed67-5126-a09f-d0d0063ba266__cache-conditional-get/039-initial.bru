@@ -1,0 +1,34 @@
+meta {
+  name: read.context-coverage-ee32a4f41f9f__http__get-17__route.read-from-dc3625e2-fa8c-532d-aaa6-2210fe2ec88d.1a1d172b-ed67-5126-a09f-d0d0063ba266__cache-conditional-get#check#initial
+  type: http
+  seq: 39
+}
+
+get {
+  url: {{host}}/coverages/{{capture_79_1_1}}/claim/confirmation
+  body: none
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  Authorization: Bearer {{auth_primary_812810adc0db85be}}
+  x-evidence-asof: {{asOf_11}}
+}
+
+assert {
+  res.status: eq 200
+}
+
+script:post-response {
+  bru.setVar("conditional_etag", res.getHeader("etag"));
+}
+
+tests {
+  evidenceChecks.response(200, {"cache":{"control":["private","no-cache"],"vary":["accept","authorization"],"etag":true}});
+}
+
+settings {
+  followRedirects: false
+  timeout: 5000
+}

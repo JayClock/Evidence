@@ -1,16 +1,20 @@
 {
+  "activatedByStories": [
+    "waybill-fulfillment"
+  ],
   "sliceKey": "sign-from-proposal.freight-quoteContractWaybill",
   "tier": "happy",
   "dependsOn": [
-    "proposeProposalFreightQuote"
+    "proposeProposalFreightQuote",
+    "readProposalFreightQuote"
   ],
   "dependsOnDomainSeeds": false,
   "introducedIn": {
     "flowId": "waybill-fulfillment",
-    "flowFolder": "10-happy-path/flow-001",
+    "flowFolder": "10-happy-path/flow-002",
     "stepSeq": 5,
     "stepRef": "waybill-fulfillment#waybill",
-    "bruFile": "10-happy-path/flow-001/005-waybill.bru",
+    "bruFile": "10-happy-path/flow-002/005-waybill.bru",
     "expectedStatus": 201,
     "asyncPoll": null
   },
@@ -99,8 +103,8 @@
     "capabilities": [],
     "channelBasisRef": "f8ad0bcf-e6c0-52c7-9ad6-be40f2e40d2b",
     "readAllowedRoles": [
-      "27b2d78f-4da4-5893-b0d8-49f6d5aa7794",
-      "1adcf302-bead-54f7-93cf-98115bcce8a3"
+      "1adcf302-bead-54f7-93cf-98115bcce8a3",
+      "27b2d78f-4da4-5893-b0d8-49f6d5aa7794"
     ]
   },
   "navigation": {
@@ -118,6 +122,12 @@
       "ev:request-cargo-signoff"
     ],
     "targetSlices": [
+      "read-from-contract.waybillRequestCargoSignoff",
+      "read-from-contract.waybillRequestDispatch",
+      "read-from-contract.waybillRequestLoading",
+      "read-from-contract.waybillRequestUnloading",
+      "readContractWaybill",
+      "readProposalFreightQuote",
       "requestRequestCargoSignoff",
       "requestRequestDispatch",
       "requestRequestLoading",
@@ -126,15 +136,15 @@
   },
   "bruno": {
     "cwd": ".evidence/acceptance",
-    "flowFolder": "10-happy-path/flow-001",
+    "flowFolder": "10-happy-path/flow-002",
     "prefixFiles": [
-      "10-happy-path/flow-001/001-post-load.bru",
-      "10-happy-path/flow-001/002-discover.bru",
-      "10-happy-path/flow-001/003-quote.bru",
-      "10-happy-path/flow-001/004-discover.bru",
-      "10-happy-path/flow-001/005-waybill.bru"
+      "10-happy-path/flow-002/001-post-load.bru",
+      "10-happy-path/flow-002/002-discover.bru",
+      "10-happy-path/flow-002/003-quote.bru",
+      "10-happy-path/flow-002/004-discover.bru",
+      "10-happy-path/flow-002/005-waybill.bru"
     ],
-    "prefixCommand": "(cd .evidence/acceptance && npx @usebruno/cli run 10-happy-path/flow-001/001-post-load.bru 10-happy-path/flow-001/002-discover.bru 10-happy-path/flow-001/003-quote.bru 10-happy-path/flow-001/004-discover.bru 10-happy-path/flow-001/005-waybill.bru --env test --bail)",
+    "prefixCommand": "(cd .evidence/acceptance && npx @usebruno/cli run 10-happy-path/flow-002/001-post-load.bru 10-happy-path/flow-002/002-discover.bru 10-happy-path/flow-002/003-quote.bru 10-happy-path/flow-002/004-discover.bru 10-happy-path/flow-002/005-waybill.bru --env test --bail)",
     "inPlaceDerived": [
       {
         "id": "waybill-fulfillment__neg__waybill__auth-forbidden-role",

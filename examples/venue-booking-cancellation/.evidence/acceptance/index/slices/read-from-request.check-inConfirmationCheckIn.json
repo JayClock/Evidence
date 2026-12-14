@@ -1,0 +1,121 @@
+{
+  "activatedByStories": [
+    "read.context-venue-booking-50df38d5e080"
+  ],
+  "sliceKey": "read-from-request.check-inConfirmationCheckIn",
+  "tier": "happy",
+  "dependsOn": [
+    "confirmConfirmationCheckIn",
+    "signContractVenueBooking"
+  ],
+  "dependsOnDomainSeeds": false,
+  "introducedIn": {
+    "flowId": "read.context-venue-booking-50df38d5e080",
+    "flowFolder": "10-happy-path/flow-006",
+    "stepSeq": 13,
+    "stepRef": "read.context-venue-booking-50df38d5e080#get-3",
+    "bruFile": "10-happy-path/flow-006/013-get-3.bru",
+    "expectedStatus": 200,
+    "asyncPoll": null
+  },
+  "refs": {
+    "post": null,
+    "get": {
+      "routeId": "route.read-from-09524520-f28d-5838-a312-ff4045219d8b.a5a471d1-9e7f-525e-a026-138a1e5e04ee",
+      "operation": ".evidence/delivery/release/paths/venue-bookings--contractId--check-in--confirmation.json#/get",
+      "schemas": [
+        ".evidence/delivery/release/components/schemas/HALLink.json",
+        ".evidence/delivery/release/components/schemas/HALLinks.json",
+        ".evidence/delivery/release/components/schemas/ProblemDetails.json",
+        ".evidence/delivery/release/components/schemas/confirmation_check-in.json"
+      ]
+    },
+    "rules": [
+      {
+        "id": "rule.checked-in",
+        "file": ".evidence/model/rules/rule--checked-in.json"
+      }
+    ],
+    "topology": {
+      "file": ".evidence/delivery/release/topology.json",
+      "asyncSeamIds": [],
+      "variationPointIds": []
+    }
+  },
+  "runtime": {
+    "entityRef": "a5a471d1-9e7f-525e-a026-138a1e5e04ee",
+    "contextRef": "64124c83-d61a-5260-a54f-b5196d34bb8d",
+    "purpose": "read",
+    "allowedRoles": [
+      "03c3b18c-5024-5299-a35a-e9b0d740ee33",
+      "a8359a02-949a-5476-a85d-ee02bf3d5750"
+    ],
+    "forbiddenFields": [
+      {
+        "name": "id",
+        "reason": "service-id"
+      },
+      {
+        "name": "confirmed_at",
+        "reason": "service-time"
+      }
+    ],
+    "breachBranch": null,
+    "concurrency": {
+      "shape": "singleton"
+    },
+    "lineageRefs": [],
+    "causalPredecessors": [],
+    "capabilities": [],
+    "readAllowedRoles": [
+      "03c3b18c-5024-5299-a35a-e9b0d740ee33",
+      "a8359a02-949a-5476-a85d-ee02bf3d5750"
+    ]
+  },
+  "navigation": {
+    "outgoingLinks": [
+      "self",
+      "ev:contract",
+      "ev:request"
+    ],
+    "targetSlices": [
+      "readConfirmationCheckIn",
+      "readContractVenueBooking",
+      "readRequestCheckIn"
+    ]
+  },
+  "bruno": {
+    "cwd": ".evidence/acceptance",
+    "flowFolder": "10-happy-path/flow-006",
+    "prefixFiles": [
+      "10-happy-path/flow-006/001-book.bru",
+      "10-happy-path/flow-006/002-discover.bru",
+      "10-happy-path/flow-006/003-deposit.bru",
+      "10-happy-path/flow-006/004-discover.bru",
+      "10-happy-path/flow-006/005-paid.bru",
+      "10-happy-path/flow-006/006-deposit.bru",
+      "10-happy-path/flow-006/007-visit.bru",
+      "10-happy-path/flow-006/008-discover.bru",
+      "10-happy-path/flow-006/009-used.bru",
+      "10-happy-path/flow-006/010-visit.bru",
+      "10-happy-path/flow-006/011-get-1.bru",
+      "10-happy-path/flow-006/012-get-2.bru",
+      "10-happy-path/flow-006/013-get-3.bru"
+    ],
+    "prefixCommand": "(cd .evidence/acceptance && npx @usebruno/cli run 10-happy-path/flow-006/001-book.bru 10-happy-path/flow-006/002-discover.bru 10-happy-path/flow-006/003-deposit.bru 10-happy-path/flow-006/004-discover.bru 10-happy-path/flow-006/005-paid.bru 10-happy-path/flow-006/006-deposit.bru 10-happy-path/flow-006/007-visit.bru 10-happy-path/flow-006/008-discover.bru 10-happy-path/flow-006/009-used.bru 10-happy-path/flow-006/010-visit.bru 10-happy-path/flow-006/011-get-1.bru 10-happy-path/flow-006/012-get-2.bru 10-happy-path/flow-006/013-get-3.bru --env test --bail)",
+    "inPlaceDerived": [
+      {
+        "id": "read.context-venue-booking-50df38d5e080__http__get-3__route.read-from-09524520-f28d-5838-a312-ff4045219d8b.a5a471d1-9e7f-525e-a026-138a1e5e04ee__cache-conditional-get",
+        "folder": "30-derived-neg/read.context-venue-booking-50df38d5e080__http__get-3__route.read-from-09524520-f28d-5838-a312-ff4045219d8b.a5a471d1-9e7f-525e-a026-138a1e5e04ee__cache-conditional-get",
+        "origin": "derived",
+        "rule": "cache.conditional_get",
+        "key": "route.read-from-09524520-f28d-5838-a312-ff4045219d8b.a5a471d1-9e7f-525e-a026-138a1e5e04ee",
+        "sourceFlowId": "read.context-venue-booking-50df38d5e080",
+        "sourceStepRef": "read.context-venue-booking-50df38d5e080#get-3",
+        "stepCount": 14,
+        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/read.context-venue-booking-50df38d5e080__http__get-3__route.read-from-09524520-f28d-5838-a312-ff4045219d8b.a5a471d1-9e7f-525e-a026-138a1e5e04ee__cache-conditional-get --env test --bail)"
+      }
+    ],
+    "otherDerived": []
+  }
+}

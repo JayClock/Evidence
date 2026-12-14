@@ -1,0 +1,40 @@
+meta {
+  name: standard-package-package-offering__neg__offer__input-missing-required-package_code#reject
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{host}}/packages
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  Authorization: Bearer {{auth_primary_cefa5da3571c7af1}}
+  x-evidence-asof: {{asOf}}
+}
+
+body:json {
+  {
+    "work_scope": "整屋基础装修"
+  }
+}
+
+assert {
+  res.status: eq 422
+  res.body?.code: eq "input.invalid"
+  res.body?.errors?.[0]?.code: eq "input.invalid"
+  res.body?.errors?.[0]?.pointer: eq "/package_code"
+  res.body?.status: eq 422
+}
+
+tests {
+  evidenceChecks.response(422);
+}
+
+settings {
+  followRedirects: false
+  timeout: 5000
+}

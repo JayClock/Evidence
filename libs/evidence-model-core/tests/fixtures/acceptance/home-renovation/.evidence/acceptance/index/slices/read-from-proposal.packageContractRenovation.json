@@ -1,0 +1,105 @@
+{
+  "activatedByStories": [
+    "read.context-package-offering-c7ea02b652ac"
+  ],
+  "sliceKey": "read-from-proposal.packageContractRenovation",
+  "tier": "happy",
+  "dependsOn": [
+    "proposeProposalPackage",
+    "sign-from-proposal.packageContractRenovation"
+  ],
+  "dependsOnDomainSeeds": false,
+  "introducedIn": {
+    "flowId": "read.context-package-offering-c7ea02b652ac",
+    "flowFolder": "10-happy-path/flow-008",
+    "stepSeq": 13,
+    "stepRef": "read.context-package-offering-c7ea02b652ac#get-1",
+    "bruFile": "10-happy-path/flow-008/013-get-1.bru",
+    "expectedStatus": 200,
+    "asyncPoll": null
+  },
+  "refs": {
+    "post": null,
+    "get": {
+      "routeId": "route.read-from-5fd76559-f3e6-5cb9-9d31-ed518c95296e.e6be410d-cc32-5ea6-9173-bde42eec7935",
+      "operation": ".evidence/delivery/release/paths/packages--packageId--renovations.json#/get",
+      "schemas": [
+        ".evidence/delivery/release/components/schemas/HALLink.json",
+        ".evidence/delivery/release/components/schemas/HALLinks.json",
+        ".evidence/delivery/release/components/schemas/ProblemDetails.json"
+      ]
+    },
+    "rules": [],
+    "topology": {
+      "file": ".evidence/delivery/release/topology.json",
+      "asyncSeamIds": [],
+      "variationPointIds": [
+        "vp.channel.40767036-68bf-5239-9f63-6e1e6300cd07.fc2f0a19-d344-5226-a893-fb0f0bf1bb36"
+      ]
+    }
+  },
+  "runtime": {
+    "entityRef": "e6be410d-cc32-5ea6-9173-bde42eec7935",
+    "contextRef": "40767036-68bf-5239-9f63-6e1e6300cd07",
+    "purpose": "read",
+    "allowedRoles": [
+      "cf60c19d-5a45-51c6-a2e7-3138c97d09d8",
+      "f315701f-6c79-5701-aeaa-88e1ce972e56"
+    ],
+    "forbiddenFields": [
+      {
+        "name": "id",
+        "reason": "service-id"
+      },
+      {
+        "name": "signed_at",
+        "reason": "service-time"
+      }
+    ],
+    "breachBranch": null,
+    "concurrency": {
+      "shape": "singleton"
+    },
+    "lineageRefs": [],
+    "causalPredecessors": [],
+    "capabilities": [],
+    "readAllowedRoles": [
+      "cf60c19d-5a45-51c6-a2e7-3138c97d09d8",
+      "f315701f-6c79-5701-aeaa-88e1ce972e56"
+    ]
+  },
+  "navigation": {
+    "outgoingLinks": [
+      "self",
+      "ev:request-handover",
+      "ev:request-start-work"
+    ],
+    "targetSlices": [
+      "readContractRenovation",
+      "requestRequestHandover",
+      "requestRequestStartWork"
+    ]
+  },
+  "bruno": {
+    "cwd": ".evidence/acceptance",
+    "flowFolder": "10-happy-path/flow-008",
+    "prefixFiles": [
+      "10-happy-path/flow-008/001-offer.bru",
+      "10-happy-path/flow-008/002-discover.bru",
+      "10-happy-path/flow-008/003-sign.bru",
+      "10-happy-path/flow-008/004-discover.bru",
+      "10-happy-path/flow-008/005-start.bru",
+      "10-happy-path/flow-008/006-discover.bru",
+      "10-happy-path/flow-008/007-started.bru",
+      "10-happy-path/flow-008/008-start.bru",
+      "10-happy-path/flow-008/009-handover.bru",
+      "10-happy-path/flow-008/010-discover.bru",
+      "10-happy-path/flow-008/011-accepted.bru",
+      "10-happy-path/flow-008/012-handover.bru",
+      "10-happy-path/flow-008/013-get-1.bru"
+    ],
+    "prefixCommand": "(cd .evidence/acceptance && npx @usebruno/cli run 10-happy-path/flow-008/001-offer.bru 10-happy-path/flow-008/002-discover.bru 10-happy-path/flow-008/003-sign.bru 10-happy-path/flow-008/004-discover.bru 10-happy-path/flow-008/005-start.bru 10-happy-path/flow-008/006-discover.bru 10-happy-path/flow-008/007-started.bru 10-happy-path/flow-008/008-start.bru 10-happy-path/flow-008/009-handover.bru 10-happy-path/flow-008/010-discover.bru 10-happy-path/flow-008/011-accepted.bru 10-happy-path/flow-008/012-handover.bru 10-happy-path/flow-008/013-get-1.bru --env test --bail)",
+    "inPlaceDerived": [],
+    "otherDerived": []
+  }
+}

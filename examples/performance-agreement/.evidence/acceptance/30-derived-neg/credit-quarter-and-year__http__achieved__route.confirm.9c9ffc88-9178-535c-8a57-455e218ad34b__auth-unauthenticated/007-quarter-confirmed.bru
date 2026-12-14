@@ -21,9 +21,9 @@ body:json {
 }
 
 vars:post-response {
-  address_28_7: req.getUrl()
-  address_28_7_1: res.body?._links?.["ev:confirm-achievement"]
-  identity_28_7: res.body?.id
+  address_29_7: req.getUrl()
+  address_29_7_1: res.body?._links?.["ev:confirm-achievement"]
+  identity_29_7: res.body?.id
 }
 
 assert {
@@ -32,12 +32,12 @@ assert {
 }
 
 script:pre-request {
-  globalThis.followEvidenceLink("address_28_6", "address_28_6_1", "ev:confirm-quarterly-target", null, {"quarterlyTargetRequestId":"capture_28_3_1"});
+  globalThis.followEvidenceLink("address_29_6", "address_29_6_1", "ev:confirm-quarterly-target", null, {"quarterlyTargetRequestId":"capture_29_3_1"});
 }
 
 tests {
   evidenceChecks.response(201, {"location":true,"singleton":false,"required":["self","curies","ev:contract","ev:request","ev:confirm-achievement"],"curieHref":"https://evidence.local/rels/{rel}"});
-  evidenceChecks.value("$[\"request_id\"]", () => res.body?.request_id, () => bru.getVar("identity_28_3"), true);
+  evidenceChecks.value("$[\"request_id\"]", () => res.body?.request_id, () => bru.getVar("identity_29_3"), true);
 }
 
 settings {

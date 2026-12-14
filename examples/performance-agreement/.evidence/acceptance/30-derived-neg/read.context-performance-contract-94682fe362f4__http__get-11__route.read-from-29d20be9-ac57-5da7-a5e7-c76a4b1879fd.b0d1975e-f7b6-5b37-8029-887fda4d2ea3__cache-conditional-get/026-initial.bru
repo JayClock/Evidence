@@ -1,0 +1,34 @@
+meta {
+  name: read.context-performance-contract-94682fe362f4__http__get-11__route.read-from-29d20be9-ac57-5da7-a5e7-c76a4b1879fd.b0d1975e-f7b6-5b37-8029-887fda4d2ea3__cache-conditional-get#check#initial
+  type: http
+  seq: 26
+}
+
+get {
+  url: {{host}}/quarter-review-requests/{{capture_51_10_1}}/confirmation
+  body: none
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  Authorization: Bearer {{auth_primary_8e9bfce749de3068}}
+  x-evidence-asof: {{asOf_7}}
+}
+
+assert {
+  res.status: eq 200
+}
+
+script:post-response {
+  bru.setVar("conditional_etag", res.getHeader("etag"));
+}
+
+tests {
+  evidenceChecks.response(200, {"cache":{"control":["private","no-cache"],"vary":["accept","authorization"],"etag":true}});
+}
+
+settings {
+  followRedirects: false
+  timeout: 5000
+}

@@ -1,0 +1,43 @@
+meta {
+  name: standard-package__http__sign__route.sign-from-5fd76559-f3e6-5cb9-9d31-ed518c95296e.e6be410d-cc32-5ea6-9173-bde42eec7935__auth-unauthenticated#check
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{host}}
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  x-evidence-asof: {{asOf_4}}
+}
+
+body:json {
+  {
+    "selected_offer_id": "standard-package-offer",
+    "work_scope": "整屋基础装修"
+  }
+}
+
+assert {
+  res.status: eq 401
+  res.body?.code: eq "auth.unauthenticated"
+  res.body?.status: eq 401
+}
+
+script:pre-request {
+  req.setBody(Object.fromEntries([["selected_offer_id", bru.getVar("identity_60_1")], ["work_scope", JSON.parse("\"整屋基础装修\"")]]));
+  globalThis.followEvidenceLink("address_60_2", "address_60_2_1", "ev:sign-renovation", null, {"packageId":"capture_60_1_1"});
+}
+
+tests {
+  evidenceChecks.response(401, {"forbidden":["ev:request-handover","ev:request-start-work"]});
+}
+
+settings {
+  followRedirects: false
+  timeout: 5000
+}

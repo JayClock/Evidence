@@ -1,0 +1,36 @@
+meta {
+  name: custom-design-custom-design-bidding#register-house
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{host}}/houses/house-18
+  body: none
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  Authorization: Bearer {{auth_primary_e6adc9b3d648e4d7}}
+  x-evidence-asof: {{asOf}}
+}
+
+vars:post-response {
+  capture_63_1_1: res.body?.id
+}
+
+assert {
+  res.status: eq 200
+  res.body?.id: eq "house-18"
+}
+
+tests {
+  evidenceChecks.response(200, {"cache":{"control":["private","no-cache"],"vary":["accept","authorization"],"etag":true}});
+  evidenceChecks.value("$[\"address\"]", () => res.body?.address, () => "示例路 18 号", false);
+}
+
+settings {
+  followRedirects: false
+  timeout: 5000
+}

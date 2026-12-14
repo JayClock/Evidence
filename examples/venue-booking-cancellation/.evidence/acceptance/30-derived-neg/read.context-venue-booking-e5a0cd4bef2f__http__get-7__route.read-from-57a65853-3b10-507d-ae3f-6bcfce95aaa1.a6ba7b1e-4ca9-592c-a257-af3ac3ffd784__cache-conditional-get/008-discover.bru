@@ -1,0 +1,40 @@
+meta {
+  name: free-cancel-before-72h#refunded#discover
+  type: http
+  seq: 8
+}
+
+get {
+  url: {{host}}
+  body: none
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  Authorization: Bearer {{auth_primary_e668abc4f3033bdc}}
+  x-evidence-asof: {{asOf_4}}
+}
+
+vars:post-response {
+  address_64_8: req.getUrl()
+  address_64_8_1: res.body?._links?.["ev:confirm-cancellation"]
+}
+
+assert {
+  res.status: eq 200
+  res.body?.requestState: eq "open"
+}
+
+script:pre-request {
+  globalThis.followEvidenceLink("address_64_7", "address_64_7_1", null);
+}
+
+tests {
+  evidenceChecks.response(200, {"cache":{"control":["private","no-cache"],"vary":["accept","authorization"],"etag":false},"required":["self","curies","ev:contract","ev:confirm-cancellation"],"curieHref":"https://evidence.local/rels/{rel}"});
+}
+
+settings {
+  followRedirects: false
+  timeout: 5000
+}

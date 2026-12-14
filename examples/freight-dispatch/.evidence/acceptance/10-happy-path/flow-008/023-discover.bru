@@ -1,0 +1,41 @@
+meta {
+  name: late-settlement#paid#discover
+  type: http
+  seq: 23
+}
+
+get {
+  url: {{host}}
+  body: none
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  x-evidence-role: 871c5a2c-b0c9-5f61-9078-4da07a1ee1f8
+  x-evidence-actor: primary
+  x-evidence-asof: {{asOf_17}}
+}
+
+vars:post-response {
+  address_9_23: req.getUrl()
+  address_9_23_1: res.body?._links?.["ev:confirm-freight-payment"]
+}
+
+assert {
+  res.status: eq 200
+  res.body?.requestState: eq "open"
+}
+
+script:pre-request {
+  globalThis.followEvidenceLink("address_9_22", "address_9_22_1", null);
+}
+
+tests {
+  evidenceChecks.response(200, {"cache":{"control":["private","no-cache"],"vary":["accept"],"etag":false},"required":["self","curies","ev:contract","ev:confirm-freight-payment"],"curieHref":"https://evidence.local/rels/{rel}"});
+}
+
+settings {
+  followRedirects: false
+  timeout: 5000
+}

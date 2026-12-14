@@ -1,0 +1,45 @@
+meta {
+  name: custom-design__neg__sign__input-missing-required-work_scope#reject
+  type: http
+  seq: 8
+}
+
+post {
+  url: {{host}}/designs/{{capture_67_6_1}}/renovations
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  Authorization: Bearer {{auth_primary_e6adc9b3d648e4d7}}
+  x-evidence-asof: {{asOf_4}}
+}
+
+body:json {
+  {
+    "design_brief_id": "custom-design-brief",
+    "selected_offer_id": "custom-design-revised-design"
+  }
+}
+
+assert {
+  res.status: eq 422
+  res.body?.code: eq "input.invalid"
+  res.body?.errors?.[0]?.code: eq "input.invalid"
+  res.body?.errors?.[0]?.pointer: eq "/work_scope"
+  res.body?.status: eq 422
+}
+
+script:pre-request {
+  req.setBody(Object.fromEntries([["design_brief_id", bru.getVar("identity_67_2")], ["selected_offer_id", bru.getVar("identity_67_6")]]));
+}
+
+tests {
+  evidenceChecks.response(422);
+}
+
+settings {
+  followRedirects: false
+  timeout: 5000
+}

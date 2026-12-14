@@ -1,0 +1,49 @@
+meta {
+  name: delinquent-suspend-and-restore#resume-use
+  type: http
+  seq: 22
+}
+
+post {
+  url: {{host}}
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  Authorization: Bearer {{auth_primary_719e4e3706476692}}
+  x-evidence-asof: {{asOf_15}}
+}
+
+body:json {
+  {
+    "cycle": "2026-10",
+    "units": 40
+  }
+}
+
+vars:post-response {
+  identity_82_22: res.body?.id
+}
+
+assert {
+  res.status: eq 201
+  res.body?.cycle: eq "2026-10"
+  res.body?.expired_at: eq "2026-10-04T09:00:00Z"
+  res.body?.started_at: eq "2026-10-03T09:00:00Z"
+  res.body?.units: eq 40
+}
+
+script:pre-request {
+  globalThis.followEvidenceLink("address_82_1", "address_82_1_1", "ev:request-usage-grant", null, {"contractId":"capture_82_1_1"});
+}
+
+tests {
+  evidenceChecks.response(201, {"location":true,"singleton":false,"required":["self","curies","ev:contract"],"forbidden":["ev:confirm-usage"],"curieHref":"https://evidence.local/rels/{rel}"});
+}
+
+settings {
+  followRedirects: false
+  timeout: 5000
+}

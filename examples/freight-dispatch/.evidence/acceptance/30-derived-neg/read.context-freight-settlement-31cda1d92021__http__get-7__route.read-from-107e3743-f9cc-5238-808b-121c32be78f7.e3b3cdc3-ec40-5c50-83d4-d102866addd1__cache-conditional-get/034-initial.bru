@@ -1,0 +1,35 @@
+meta {
+  name: read.context-freight-settlement-31cda1d92021__http__get-7__route.read-from-107e3743-f9cc-5238-808b-121c32be78f7.e3b3cdc3-ec40-5c50-83d4-d102866addd1__cache-conditional-get#check#initial
+  type: http
+  seq: 34
+}
+
+get {
+  url: {{host}}/freight-settlements/{{capture_104_20_1}}/freight-payment/confirmation
+  body: none
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  x-evidence-role: 871c5a2c-b0c9-5f61-9078-4da07a1ee1f8
+  x-evidence-actor: primary
+  x-evidence-asof: {{asOf_19}}
+}
+
+assert {
+  res.status: eq 200
+}
+
+script:post-response {
+  bru.setVar("conditional_etag", res.getHeader("etag"));
+}
+
+tests {
+  evidenceChecks.response(200, {"cache":{"control":["private","no-cache"],"vary":["accept"],"etag":true}});
+}
+
+settings {
+  followRedirects: false
+  timeout: 5000
+}

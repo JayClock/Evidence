@@ -1,7 +1,11 @@
 {
+  "activatedByStories": [
+    "credit-quarter-and-year"
+  ],
   "sliceKey": "confirmConfirmationQuarterReview",
   "tier": "smoke",
   "dependsOn": [
+    "readRequestQuarterReview",
     "requestRequestQuarterReview"
   ],
   "dependsOnDomainSeeds": false,
@@ -92,8 +96,8 @@
     ],
     "capabilities": [],
     "readAllowedRoles": [
-      "f5cc0474-23e9-582d-92ba-5c00167d61ef",
-      "f3d051e1-89c9-5d27-929c-aa59a7d6b877"
+      "f3d051e1-89c9-5d27-929c-aa59a7d6b877",
+      "f5cc0474-23e9-582d-92ba-5c00167d61ef"
     ]
   },
   "navigation": {
@@ -106,7 +110,11 @@
       "ev:confirm-quarter-lock"
     ],
     "targetSlices": [
-      "confirmConfirmationQuarterLock"
+      "confirmConfirmationQuarterLock",
+      "readConfirmationQuarterLock",
+      "readConfirmationQuarterReview",
+      "readContractPerformanceAgreement",
+      "readRequestQuarterReview"
     ]
   },
   "bruno": {

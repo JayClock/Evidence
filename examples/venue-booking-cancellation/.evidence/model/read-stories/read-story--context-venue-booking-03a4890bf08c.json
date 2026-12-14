@@ -1,0 +1,78 @@
+{
+  "type": "read_story",
+  "id": "read.context-venue-booking-03a4890bf08c",
+  "title": "查阅超售未按时交付，免费升级并赔付差价 · 场地预订合同",
+  "origin": "ai_derived",
+  "primaryContextRef": "64124c83-d61a-5260-a54f-b5196d34bb8d",
+  "prerequisites": [
+    {
+      "storyId": "oversell-upgrade-compensation"
+    }
+  ],
+  "steps": [
+    {
+      "id": "get-1",
+      "sequence": 1,
+      "actorRef": "03c3b18c-5024-5299-a35a-e9b0d740ee33",
+      "targetEntityRef": "3bef52ba-7b96-5810-a845-02bb50a1fb70",
+      "readKind": "contextual_collection",
+      "sourceStepRef": "oversell-upgrade-compensation#upgrade"
+    },
+    {
+      "id": "get-2",
+      "sequence": 2,
+      "actorRef": "a8359a02-949a-5476-a85d-ee02bf3d5750",
+      "targetEntityRef": "3bef52ba-7b96-5810-a845-02bb50a1fb70",
+      "readKind": "contextual_collection",
+      "sourceStepRef": "oversell-upgrade-compensation#upgrade"
+    },
+    {
+      "id": "get-3",
+      "sequence": 3,
+      "actorRef": "03c3b18c-5024-5299-a35a-e9b0d740ee33",
+      "targetEntityRef": "5d224393-6b0e-5799-a83e-593302b19cd7",
+      "readKind": "contextual_collection",
+      "sourceStepRef": "oversell-upgrade-compensation#compensated"
+    },
+    {
+      "id": "get-4",
+      "sequence": 4,
+      "actorRef": "a8359a02-949a-5476-a85d-ee02bf3d5750",
+      "targetEntityRef": "5d224393-6b0e-5799-a83e-593302b19cd7",
+      "readKind": "contextual_collection",
+      "sourceStepRef": "oversell-upgrade-compensation#compensated"
+    },
+    {
+      "id": "get-5",
+      "sequence": 5,
+      "actorRef": "03c3b18c-5024-5299-a35a-e9b0d740ee33",
+      "targetEntityRef": "5d224393-6b0e-5799-a83e-593302b19cd7",
+      "readKind": "canonical_detail",
+      "sourceStepRef": "oversell-upgrade-compensation#compensated"
+    },
+    {
+      "id": "get-6",
+      "sequence": 6,
+      "actorRef": "a8359a02-949a-5476-a85d-ee02bf3d5750",
+      "targetEntityRef": "5d224393-6b0e-5799-a83e-593302b19cd7",
+      "readKind": "canonical_detail",
+      "sourceStepRef": "oversell-upgrade-compensation#compensated"
+    },
+    {
+      "id": "get-7",
+      "sequence": 7,
+      "actorRef": "03c3b18c-5024-5299-a35a-e9b0d740ee33",
+      "targetEntityRef": "3bef52ba-7b96-5810-a845-02bb50a1fb70",
+      "readKind": "canonical_detail",
+      "sourceStepRef": "oversell-upgrade-compensation#upgrade"
+    },
+    {
+      "id": "get-8",
+      "sequence": 8,
+      "actorRef": "a8359a02-949a-5476-a85d-ee02bf3d5750",
+      "targetEntityRef": "3bef52ba-7b96-5810-a845-02bb50a1fb70",
+      "readKind": "canonical_detail",
+      "sourceStepRef": "oversell-upgrade-compensation#upgrade"
+    }
+  ]
+}

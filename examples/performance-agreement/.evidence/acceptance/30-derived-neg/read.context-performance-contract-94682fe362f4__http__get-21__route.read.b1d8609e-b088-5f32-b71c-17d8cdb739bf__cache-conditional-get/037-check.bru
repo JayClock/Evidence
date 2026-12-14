@@ -1,0 +1,31 @@
+meta {
+  name: read.context-performance-contract-94682fe362f4__http__get-21__route.read.b1d8609e-b088-5f32-b71c-17d8cdb739bf__cache-conditional-get#check
+  type: http
+  seq: 37
+}
+
+get {
+  url: {{host}}/quarter-locks/{{capture_56_14_1}}
+  body: none
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  If-None-Match: {{conditional_etag}}
+  Authorization: Bearer {{auth_primary_8e9bfce749de3068}}
+  x-evidence-asof: {{asOf_7}}
+}
+
+assert {
+  res.status: eq 304
+}
+
+tests {
+  evidenceChecks.response(304, {"empty":true});
+}
+
+settings {
+  followRedirects: false
+  timeout: 5000
+}

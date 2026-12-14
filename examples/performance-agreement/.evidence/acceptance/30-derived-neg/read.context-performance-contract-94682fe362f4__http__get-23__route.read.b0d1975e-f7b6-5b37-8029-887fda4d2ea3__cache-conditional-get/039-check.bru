@@ -1,0 +1,31 @@
+meta {
+  name: read.context-performance-contract-94682fe362f4__http__get-23__route.read.b0d1975e-f7b6-5b37-8029-887fda4d2ea3__cache-conditional-get#check
+  type: http
+  seq: 39
+}
+
+get {
+  url: {{host}}/quarter-review-confirmations/{{capture_57_12_1}}
+  body: none
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  If-None-Match: {{conditional_etag}}
+  Authorization: Bearer {{auth_primary_8e9bfce749de3068}}
+  x-evidence-asof: {{asOf_7}}
+}
+
+assert {
+  res.status: eq 304
+}
+
+tests {
+  evidenceChecks.response(304, {"empty":true});
+}
+
+settings {
+  followRedirects: false
+  timeout: 5000
+}

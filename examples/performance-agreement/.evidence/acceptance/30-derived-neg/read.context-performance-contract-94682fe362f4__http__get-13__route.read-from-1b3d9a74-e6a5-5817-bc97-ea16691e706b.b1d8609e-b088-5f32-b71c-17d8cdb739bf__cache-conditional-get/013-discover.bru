@@ -1,0 +1,40 @@
+meta {
+  name: credit-quarter-and-year#lock#discover
+  type: http
+  seq: 13
+}
+
+get {
+  url: {{host}}
+  body: none
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  Authorization: Bearer {{auth_primary_695973c4571ebbc1}}
+  x-evidence-asof: {{asOf_7}}
+}
+
+vars:post-response {
+  address_52_13: req.getUrl()
+  address_52_13_1: res.body?._links?.["ev:confirm-quarter-lock"]
+}
+
+assert {
+  res.status: eq 200
+  res.body?.requestState: eq "open"
+}
+
+script:pre-request {
+  globalThis.followEvidenceLink("address_52_3", "address_52_3_1", null);
+}
+
+tests {
+  evidenceChecks.response(200, {"cache":{"control":["private","no-cache"],"vary":["accept","authorization"],"etag":false},"required":["self","curies","ev:confirmations","ev:contract","ev:result","ev:confirm-quarter-lock","ev:request-quarter-review"],"forbidden":["ev:confirm-quarterly-target"],"curieHref":"https://evidence.local/rels/{rel}"});
+}
+
+settings {
+  followRedirects: false
+  timeout: 5000
+}

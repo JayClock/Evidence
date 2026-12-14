@@ -1,0 +1,39 @@
+meta {
+  name: direct-signing__http__handover__route.request.6a56e701-e7a4-51a4-98f3-97fdf31b3a39__auth-unauthenticated#check
+  type: http
+  seq: 6
+}
+
+post {
+  url: {{host}}
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  x-evidence-asof: {{asOf_7}}
+}
+
+body:json {
+  {}
+}
+
+assert {
+  res.status: eq 401
+  res.body?.code: eq "auth.unauthenticated"
+  res.body?.status: eq 401
+}
+
+script:pre-request {
+  globalThis.followEvidenceLink("address_49_4", "address_49_4_1", "ev:request-handover", null, {"contractId":"capture_49_1_1"});
+}
+
+tests {
+  evidenceChecks.response(401, {"forbidden":["ev:confirm-handover"]});
+}
+
+settings {
+  followRedirects: false
+  timeout: 5000
+}

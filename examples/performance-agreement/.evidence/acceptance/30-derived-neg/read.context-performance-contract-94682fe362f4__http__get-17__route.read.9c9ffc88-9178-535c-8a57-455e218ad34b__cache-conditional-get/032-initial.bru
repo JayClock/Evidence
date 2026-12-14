@@ -1,0 +1,34 @@
+meta {
+  name: read.context-performance-contract-94682fe362f4__http__get-17__route.read.9c9ffc88-9178-535c-8a57-455e218ad34b__cache-conditional-get#check#initial
+  type: http
+  seq: 32
+}
+
+get {
+  url: {{host}}/achievements/{{capture_54_8_1}}
+  body: none
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  Authorization: Bearer {{auth_primary_8e9bfce749de3068}}
+  x-evidence-asof: {{asOf_7}}
+}
+
+assert {
+  res.status: eq 200
+}
+
+script:post-response {
+  bru.setVar("conditional_etag", res.getHeader("etag"));
+}
+
+tests {
+  evidenceChecks.response(200, {"cache":{"control":["private","no-cache"],"vary":["accept","authorization"],"etag":true}});
+}
+
+settings {
+  followRedirects: false
+  timeout: 5000
+}

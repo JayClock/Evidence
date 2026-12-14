@@ -1,0 +1,110 @@
+{
+  "activatedByStories": [
+    "read.context-sprint-plan-803f22a58171"
+  ],
+  "sliceKey": "listConfirmationUserStory",
+  "tier": "happy",
+  "dependsOn": [
+    "confirmConfirmationUserStory",
+    "signContractSprintPlan"
+  ],
+  "dependsOnDomainSeeds": false,
+  "introducedIn": {
+    "flowId": "read.context-sprint-plan-803f22a58171",
+    "flowFolder": "10-happy-path/flow-001",
+    "stepSeq": 11,
+    "stepRef": "read.context-sprint-plan-803f22a58171#get-1",
+    "bruFile": "10-happy-path/flow-001/011-get-1.bru",
+    "expectedStatus": 200,
+    "asyncPoll": null
+  },
+  "refs": {
+    "post": null,
+    "get": {
+      "routeId": "route.list.4bd11717-b411-5def-9ecf-edaeb99ebafe",
+      "operation": ".evidence/delivery/release/paths/sprint-plans--contractId--user-stories.json#/get",
+      "schemas": [
+        ".evidence/delivery/release/components/schemas/HALLink.json",
+        ".evidence/delivery/release/components/schemas/HALLinks.json",
+        ".evidence/delivery/release/components/schemas/ProblemDetails.json",
+        ".evidence/delivery/release/components/schemas/confirmation_user-storyCollection.json",
+        ".evidence/delivery/release/components/schemas/confirmation_user-storySummary.json"
+      ]
+    },
+    "rules": [
+      {
+        "id": "rule.backlog-completed",
+        "file": ".evidence/model/rules/rule--backlog-completed.json"
+      },
+      {
+        "id": "rule.story-backlog",
+        "file": ".evidence/model/rules/rule--story-backlog.json"
+      }
+    ],
+    "topology": {
+      "file": ".evidence/delivery/release/topology.json",
+      "asyncSeamIds": [],
+      "variationPointIds": []
+    }
+  },
+  "runtime": {
+    "entityRef": "4bd11717-b411-5def-9ecf-edaeb99ebafe",
+    "contextRef": "0e734d86-6623-589b-8f66-9e064000d5e0",
+    "purpose": "read",
+    "allowedRoles": [
+      "6d80047d-f18e-5648-8a0e-ed97af2a7ca5",
+      "72f5ec6e-678d-5ec2-b2a5-74d1260cf7db"
+    ],
+    "forbiddenFields": [
+      {
+        "name": "id",
+        "reason": "service-id"
+      },
+      {
+        "name": "confirmed_at",
+        "reason": "service-time"
+      },
+      {
+        "name": "backlog_id",
+        "reason": "derived"
+      }
+    ],
+    "breachBranch": null,
+    "concurrency": {
+      "shape": "collection"
+    },
+    "lineageRefs": [],
+    "causalPredecessors": [],
+    "capabilities": [],
+    "readAllowedRoles": [
+      "6d80047d-f18e-5648-8a0e-ed97af2a7ca5",
+      "72f5ec6e-678d-5ec2-b2a5-74d1260cf7db"
+    ]
+  },
+  "navigation": {
+    "outgoingLinks": [
+      "self"
+    ],
+    "targetSlices": []
+  },
+  "bruno": {
+    "cwd": ".evidence/acceptance",
+    "flowFolder": "10-happy-path/flow-001",
+    "prefixFiles": [
+      "10-happy-path/flow-001/001-plan.bru",
+      "10-happy-path/flow-001/002-backlog.bru",
+      "10-happy-path/flow-001/003-discover.bru",
+      "10-happy-path/flow-001/004-committed.bru",
+      "10-happy-path/flow-001/005-search.bru",
+      "10-happy-path/flow-001/006-save.bru",
+      "10-happy-path/flow-001/007-backlog.bru",
+      "10-happy-path/flow-001/008-review.bru",
+      "10-happy-path/flow-001/009-discover.bru",
+      "10-happy-path/flow-001/010-accepted.bru",
+      "10-happy-path/flow-001/011-get-1.bru"
+    ],
+    "prefixCommand": "(cd .evidence/acceptance && npx @usebruno/cli run 10-happy-path/flow-001/001-plan.bru 10-happy-path/flow-001/002-backlog.bru 10-happy-path/flow-001/003-discover.bru 10-happy-path/flow-001/004-committed.bru 10-happy-path/flow-001/005-search.bru 10-happy-path/flow-001/006-save.bru 10-happy-path/flow-001/007-backlog.bru 10-happy-path/flow-001/008-review.bru 10-happy-path/flow-001/009-discover.bru 10-happy-path/flow-001/010-accepted.bru 10-happy-path/flow-001/011-get-1.bru --env test --bail)",
+    "inPlaceDerived": [],
+    "otherDerived": []
+  }
+}

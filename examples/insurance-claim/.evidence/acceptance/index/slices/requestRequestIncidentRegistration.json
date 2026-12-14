@@ -1,4 +1,8 @@
 {
+  "activatedByStories": [
+    "approved-claim-payout",
+    "rejected-and-reconsidered-claim"
+  ],
   "sliceKey": "requestRequestIncidentRegistration",
   "tier": "smoke",
   "dependsOn": [
@@ -104,7 +108,11 @@
       "ev:result"
     ],
     "targetSlices": [
-      "confirmConfirmationIncidentRegistration"
+      "confirmConfirmationIncidentRegistration",
+      "read-from-request.incident-registrationConfirmationIncidentRegistration",
+      "readConfirmationIncidentRegistration",
+      "readContractCoverage",
+      "readRequestIncidentRegistration"
     ]
   },
   "bruno": {

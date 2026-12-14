@@ -1,0 +1,55 @@
+meta {
+  name: custom-design#sign
+  type: http
+  seq: 8
+}
+
+post {
+  url: {{host}}
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  Authorization: Bearer {{auth_primary_e6adc9b3d648e4d7}}
+  x-evidence-asof: {{asOf_4}}
+}
+
+body:json {
+  {
+    "design_brief_id": "custom-design-brief",
+    "selected_offer_id": "custom-design-revised-design",
+    "work_scope": "厨房与卫生间翻新"
+  }
+}
+
+vars:post-response {
+  capture_9_8_1: res.body?.id
+  address_9_8: req.getUrl()
+  address_9_8_1: res.headers.location
+  identity_9_8: res.body?.id
+  collection_9_8: req.getUrl()
+}
+
+assert {
+  res.status: eq 201
+  res.body?.signed_at: eq "2026-04-03T09:00:00Z"
+}
+
+script:pre-request {
+  req.setBody(Object.fromEntries([["design_brief_id", bru.getVar("identity_9_2")], ["selected_offer_id", bru.getVar("identity_9_6")], ["work_scope", JSON.parse("\"厨房与卫生间翻新\"")]]));
+  globalThis.followEvidenceLink("address_9_7", "address_9_7_1", "ev:sign-renovation", null, {"designId":"capture_9_6_1"});
+}
+
+tests {
+  evidenceChecks.response(201, {"location":true,"singleton":false,"required":["self","curies","collection","ev:proposal"],"forbidden":["ev:request-handover","ev:request-start-work"],"curieHref":"https://evidence.local/rels/{rel}"});
+  evidenceChecks.value("$[\"design_brief_id\"]", () => res.body?.design_brief_id, () => bru.getVar("identity_9_2"), true);
+  evidenceChecks.value("$[\"selected_offer_id\"]", () => res.body?.selected_offer_id, () => bru.getVar("identity_9_6"), true);
+  evidenceChecks.value("$[\"work_scope\"]", () => res.body?.work_scope, () => "厨房与卫生间翻新", false);
+}
+
+settings {
+  followRedirects: false
+  timeout: 5000
+}

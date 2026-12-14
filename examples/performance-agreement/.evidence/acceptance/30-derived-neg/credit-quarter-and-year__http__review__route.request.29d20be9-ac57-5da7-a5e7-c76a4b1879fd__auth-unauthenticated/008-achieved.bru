@@ -27,9 +27,9 @@ body:json {
 }
 
 vars:post-response {
-  address_35_8: req.getUrl()
-  address_35_8_1: res.body?._links?.["ev:request-quarter-review"]
-  identity_35_8: res.body?.id
+  address_36_8: req.getUrl()
+  address_36_8_1: res.body?._links?.["ev:request-quarter-review"]
+  identity_36_8: res.body?.id
 }
 
 assert {
@@ -39,15 +39,15 @@ assert {
 }
 
 script:pre-request {
-  req.setBody(Object.fromEntries([["outcome_id", JSON.parse("\"key-account-opportunity-001\"")], ["request_ids", [bru.getVar("identity_35_3"), bru.getVar("identity_35_2")]]]));
-  globalThis.followEvidenceLink("address_35_7", "address_35_7_1", "ev:confirm-achievement", null, {"contractId":"capture_35_1_1"});
+  req.setBody(Object.fromEntries([["outcome_id", JSON.parse("\"key-account-opportunity-001\"")], ["request_ids", [bru.getVar("identity_36_3"), bru.getVar("identity_36_2")]]]));
+  globalThis.followEvidenceLink("address_36_7", "address_36_7_1", "ev:confirm-achievement", null, {"contractId":"capture_36_1_1"});
 }
 
 tests {
   evidenceChecks.response(201, {"location":true,"singleton":false,"required":["self","curies","ev:contract","ev:request","ev:upstream","ev:request-quarter-review"],"curieHref":"https://evidence.local/rels/{rel}"});
-  evidenceChecks.value("$[\"annual_confirmation_id\"]", () => res.body?.annual_confirmation_id, () => bru.getVar("identity_35_5"), true);
-  evidenceChecks.value("$[\"quarter_confirmation_id\"]", () => res.body?.quarter_confirmation_id, () => bru.getVar("identity_35_7"), true);
-  evidenceChecks.value("$[\"request_ids\"]", () => res.body?.request_ids, () => [bru.getVar("identity_35_3"), bru.getVar("identity_35_2")], true);
+  evidenceChecks.value("$[\"annual_confirmation_id\"]", () => res.body?.annual_confirmation_id, () => bru.getVar("identity_36_5"), true);
+  evidenceChecks.value("$[\"quarter_confirmation_id\"]", () => res.body?.quarter_confirmation_id, () => bru.getVar("identity_36_7"), true);
+  evidenceChecks.value("$[\"request_ids\"]", () => res.body?.request_ids, () => [bru.getVar("identity_36_3"), bru.getVar("identity_36_2")], true);
 }
 
 settings {
