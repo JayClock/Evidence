@@ -188,7 +188,6 @@ export function computeSubgraphDependencyClosure(
       }
     }
     for (const edge of graph.outgoing(id)) {
-      if (edge.kind !== 'references' && edge.kind !== 'plays_role') continue;
       relationshipIds.add(edge.id);
       entityIds.add(edge.targetRef);
     }

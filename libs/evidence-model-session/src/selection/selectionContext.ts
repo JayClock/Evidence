@@ -3,6 +3,8 @@ import {
   isCapabilityRole,
   isContextEntity,
   isContractContext,
+  isContractEntity,
+  isPreContractContext,
   isChannelEvidence,
   isEvidenceEntity,
   isFulfillmentConfirmation,
@@ -130,6 +132,7 @@ export function describeSelectionContext(
 }
 
 export type SelectionOperator = OperatorCommand<
+  | 'create_relationship'
   | 'link_channel_response'
   | 'identify_subject_matter'
   | 'bind_boundary_role'
@@ -144,11 +147,39 @@ export function selectionOperators(
 ): SelectionOperator[] {
   if (entities.length !== 2) return [];
   const [first, second] = entities;
+  const proposal = entities.find(
+    (entity) => isChannelEvidence(entity) && entity.kind === 'proposal',
+  );
+  const contract = entities.find(isContractEntity);
+  if (
+    proposal?.category === 'evidence' &&
+    contract &&
+    proposal.contextRef &&
+    contract.contextRef &&
+    isPreContractContext(graph.getEntity(proposal.contextRef)) &&
+    isContractContext(graph.getEntity(contract.contextRef)) &&
+    !graph.negotiationResponses(proposal.id).length &&
+    !graph
+      .outgoing(proposal.id)
+      .some((edge) => edge.kind === 'signs' && edge.targetRef === contract.id)
+  )
+    return [
+      {
+        operator: 'create_relationship',
+        input: {
+          kind: 'signs',
+          sourceRef: proposal.id,
+          targetRef: contract.id,
+          label: '签约创建',
+        },
+      },
+    ];
   if (
     isChannelEvidence(first) &&
     isChannelEvidence(second) &&
     first.kind !== second.kind &&
     first.contextRef === second.contextRef &&
+    !graph.outgoing(second.id).some(({ kind }) => kind === 'signs') &&
     (!first.contextRef ||
       graph.getEntity(first.contextRef)?.kind === 'pre_contract')
   )

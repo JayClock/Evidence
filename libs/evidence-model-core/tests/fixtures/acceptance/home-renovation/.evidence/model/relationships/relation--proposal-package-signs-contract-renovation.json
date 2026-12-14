@@ -1,0 +1,16 @@
+{
+  "type": "relationship",
+  "id": "relation.proposal.package-signs-contract.renovation",
+  "kind": "signs",
+  "sourceRef": "5fd76559-f3e6-5cb9-9d31-ed518c95296e",
+  "targetRef": "e6be410d-cc32-5ea6-9173-bde42eec7935",
+  "label": "接受装修服务套餐并签署装修服务合同",
+  "sourceCardinality": {
+    "min": 0,
+    "max": 1
+  },
+  "targetCardinality": {
+    "min": 0,
+    "max": 1
+  }
+}

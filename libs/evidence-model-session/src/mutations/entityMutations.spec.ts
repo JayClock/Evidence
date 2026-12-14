@@ -568,7 +568,7 @@ describe('structural entity edits', () => {
 });
 
 describe('deleteEntitiesMutator', () => {
-  it('retains the shared channel and other signing reference when deleting one contract context and its members', () => {
+  it('retains the shared channel and other signing edge when deleting one contract context and its members', () => {
     const model = sharedSigningChannelModel();
     const buyerRefs = model.entities
       .filter(
@@ -584,7 +584,7 @@ describe('deleteEntitiesMutator', () => {
       expect.arrayContaining(['channel', 'quote', 'seller.agreement']),
     );
     expect(document.relationships.map(({ id }) => id)).toEqual([
-      'seller.agreement-quote',
+      'quote-seller.agreement',
     ]);
   });
 

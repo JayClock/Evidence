@@ -4,6 +4,8 @@ import {
   RelationshipASTSchema,
   isAllowedPlaysRoleEndpoints,
   isAllowedReferenceEndpoints,
+  isAllowedSignsEndpoints,
+  signingContextsOf,
   referenceConstraintIssues,
   isContractEntity,
   isChannelEvidence,
@@ -42,16 +44,37 @@ export const assertRelationshipValid = (
       );
     return;
   }
+  const resolve = (id: string) =>
+    document.entities.find((item) => item.id === id);
+  const edges = document.relationships.filter(({ id }) => id !== edge.id);
+  if (edge.kind === 'signs') {
+    if (!isAllowedSignsEndpoints(source, target))
+      fail('relationship.signs.endpoints', '只有方案可以签约创建合同。');
+    if (!signingContextsOf(edge, resolve))
+      fail(
+        'relationship.signs.crossContext',
+        '签约必须从前期上下文中的方案指向合同上下文中的合同。',
+      );
+    if (
+      edges.some(
+        (candidate) =>
+          candidate.targetRef === source.id &&
+          isNegotiationReference(candidate, resolve),
+      )
+    )
+      fail(
+        'relationship.signing.nonTerminal',
+        '只有终局方案可以签约创建合同。',
+      );
+    return;
+  }
   if (!isAllowedReferenceEndpoints(source, target))
     fail(
       'relationship.endpoint',
       `'${source.id}' cannot reference '${target.id}'.`,
     );
-  const resolve = (id: string) =>
-    document.entities.find((item) => item.id === id);
   for (const issue of referenceConstraintIssues(edge, source, target, resolve))
     fail(issue.code, issue.message);
-  const edges = document.relationships.filter(({ id }) => id !== edge.id);
   if (isChannelEvidence(source) && source.entryPlacement !== undefined)
     assertEntityPlacement(
       { ...document, relationships: [...edges, edge] },
@@ -74,24 +97,9 @@ export const assertRelationshipValid = (
     if (
       edges.some(
         (candidate) =>
-          candidate.targetRef === target.id &&
-          candidate.kind === 'references' &&
-          isContractEntity(resolve(candidate.sourceRef)),
+          candidate.sourceRef === target.id && candidate.kind === 'signs',
       )
     )
-      fail(
-        'relationship.signing.nonTerminal',
-        '不能继续已作为签约依据的协商轮次。',
-      );
+      fail('relationship.signing.nonTerminal', '已签约的方案不能继续协商。');
   }
-  if (
-    isContractEntity(source) &&
-    isChannelEvidence(target) &&
-    edges.some(
-      (candidate) =>
-        candidate.targetRef === target.id &&
-        isNegotiationReference(candidate, resolve),
-    )
-  )
-    fail('relationship.signing.nonTerminal', '合同必须引用终局协商凭证。');
 };

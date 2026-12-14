@@ -27,14 +27,16 @@ export const createRelationshipMutator = (
   assertUniqueId(draft, relationship.id);
   assertRelationshipValid(draft, relationship);
   if (
-    relationship.kind === 'plays_role' &&
+    (relationship.kind === 'plays_role' || relationship.kind === 'signs') &&
     draft.relationships.some(
       (edge) =>
-        edge.kind === 'plays_role' &&
+        edge.kind === relationship.kind &&
         edge.sourceRef === relationship.sourceRef &&
         edge.targetRef === relationship.targetRef,
     )
   ) {
+    if (relationship.kind === 'signs')
+      fail('relationship.signs.duplicate', '该方案已签约创建此合同。');
     fail(
       'relationship.playsRole.duplicate',
       'This player already plays this Role.',
@@ -123,8 +125,8 @@ export function updateRelationshipCardinalityMutator(
 ) {
   const edge = draft.relationships.find((item) => item.id === relationshipId);
   if (!edge) fail('relationship.notFound', `找不到关系 ${relationshipId}。`);
-  if (edge.kind !== 'references')
-    fail('relationship.cardinality', '只有引用关系可以设置基数。');
+  if (edge.kind === 'plays_role')
+    fail('relationship.cardinality', '只有引用和签约关系可以设置基数。');
   const field = end === 'source' ? 'sourceCardinality' : 'targetCardinality';
   assertRelationshipValid(draft, { ...edge, [field]: cardinality });
   if (cardinality === undefined) delete edge[field];

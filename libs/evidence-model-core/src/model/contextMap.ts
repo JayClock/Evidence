@@ -81,12 +81,15 @@ export function deriveContextMapGraph(graph: DomainGraph) {
   for (const relationship of graph.relationships()) {
     const source = contextOf(relationship.sourceRef);
     const target = graph.getEntity(relationship.targetRef);
-    if (relationship.kind === 'references') {
-      const owner = contextOf(relationship.targetRef);
+    if (relationship.kind === 'signs') {
       const signing = signingContextsOf(relationship, graph.getEntity);
-      add(signing ? 'channel' : classify(owner), source?.id, owner?.id, [
-        relationship.id,
-      ]);
+      if (signing)
+        add('channel', signing.channelId, signing.contractContextId, [
+          relationship.id,
+        ]);
+    } else if (relationship.kind === 'references') {
+      const owner = contextOf(relationship.targetRef);
+      add(classify(owner), source?.id, owner?.id, [relationship.id]);
     } else if (
       target?.category === 'role' &&
       target.kind === 'context' &&

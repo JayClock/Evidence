@@ -8,20 +8,20 @@ import {
 import { deriveContextMapGraph, orderContractContexts } from './contextMap.js';
 import { createDomainGraph } from './graph.js';
 
-it('attributes a shared signing channel to each citing contract and its reference IDs', () => {
+it('points a shared channel at each signed contract and records the signs edge IDs', () => {
   const model = sharedSigningChannelModel();
   expect(deriveContextMapGraph(createDomainGraph(model)).edges).toMatchObject([
     {
       kind: 'channel',
-      sourceRef: 'buyer',
-      targetRef: 'channel',
-      originRefs: ['buyer.agreement-quote'],
+      sourceRef: 'channel',
+      targetRef: 'buyer',
+      originRefs: ['quote-buyer.agreement'],
     },
     {
       kind: 'channel',
-      sourceRef: 'seller',
-      targetRef: 'channel',
-      originRefs: ['seller.agreement-quote'],
+      sourceRef: 'channel',
+      targetRef: 'seller',
+      originRefs: ['quote-seller.agreement'],
     },
   ]);
 });

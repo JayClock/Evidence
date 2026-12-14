@@ -475,7 +475,7 @@ const definitions = [
     name: 'create_relationship',
     label: '建立关系',
     description:
-      '在两已存在实体之间建立引用或扮演关系。使用实体 UUID，系统分配关系 ID。',
+      '在已有实体间建立引用、扮演或签约关系。签约用 kind: signs，sourceRef 为终局 proposal 的 UUID，targetRef 为 contract 的 UUID。系统分配关系 ID。',
     inputSchema: z.strictObject({
       kind: RelationshipKindSchema,
       sourceRef: EntityIdSchema,
@@ -507,9 +507,9 @@ const definitions = [
   }),
   defineModelOperator({
     name: 'update_relationship_cardinality',
-    label: '调整引用基数',
+    label: '调整关系基数',
     description:
-      '设置引用关系一端的数量约束，省略 cardinality 可清除该端约束。',
+      '设置引用或签约关系一端的数量约束，省略 cardinality 可清除该端约束。',
     inputSchema: z
       .object({
         relationshipId: DomainIdSchema,

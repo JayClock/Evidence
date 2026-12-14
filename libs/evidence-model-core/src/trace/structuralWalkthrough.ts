@@ -60,7 +60,7 @@ export function synthesizeStructuralFlows(
     const owned = objects.filter(({ contextRef }) => contextRef === context.id);
     const channels = new Set(
       owned.flatMap(({ id }) =>
-        graph.outgoing(id).flatMap((edge) => {
+        graph.incoming(id).flatMap((edge) => {
           const signing = signingContextsOf(edge, graph.getEntity);
           return signing ? [signing.channelId] : [];
         }),
@@ -104,13 +104,19 @@ export function synthesizeStructuralFlows(
           graph
             .outgoing(id)
             .flatMap((edge) =>
-              edge.kind !== 'plays_role' && ids.has(edge.targetRef)
+              edge.kind === 'references' && ids.has(edge.targetRef)
                 ? [edge.targetRef]
                 : [],
             ),
         ),
       ]),
     );
+    for (const { id, kind } of objects) {
+      if (kind !== 'contract') continue;
+      for (const edge of graph.incoming(id))
+        if (ids.has(edge.sourceRef) && signingContextsOf(edge, graph.getEntity))
+          dependencies.get(id)!.add(edge.sourceRef);
+    }
     for (const pair of graph.fulfillmentPairs()) {
       for (const { id } of pair.confirmations)
         if (ids.has(pair.request.id))

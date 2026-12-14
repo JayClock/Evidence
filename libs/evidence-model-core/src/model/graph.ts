@@ -91,6 +91,7 @@ export interface ClassifiedConfirmation {
 export type RelationshipSemantic =
   | 'fulfillment'
   | 'channelResponse'
+  | 'signing'
   | 'subjectMatter'
   | 'compensation'
   | 'escalation'
@@ -248,6 +249,7 @@ export function createDomainGraph(document: DomainModelDocument): DomainGraph {
   ): RelationshipSemantic | undefined => {
     const source = entityById.get(edge.sourceRef);
     const target = entityById.get(edge.targetRef);
+    if (edge.kind === 'signs') return 'signing';
     if (edge.kind === 'plays_role') {
       return isEvidenceEntity(source) &&
         isRoleEntity(target) &&
@@ -364,17 +366,13 @@ export function createDomainGraph(document: DomainModelDocument): DomainGraph {
       evidence,
       predecessors: negotiationPredecessors(evidence.id),
       responses: negotiationResponses(evidence.id),
-      signingContracts: responses.has(evidence.id)
-        ? []
-        : referencesTo(evidence.id).filter(
-            (entity): entity is EvidenceEntityAST =>
-              isContractEntity(entity) &&
-              (incoming.get(evidence.id) ?? []).some(
-                (edge) =>
-                  edge.sourceRef === entity.id &&
-                  signingContextsOf(edge, resolve) !== undefined,
-              ),
-          ),
+      signingContracts:
+        evidence.kind !== 'proposal' || responses.has(evidence.id)
+          ? []
+          : (outgoing.get(evidence.id) ?? [])
+              .filter((edge) => signingContextsOf(edge, resolve) !== undefined)
+              .map(({ targetRef }) => resolve(targetRef))
+              .filter(isContractEntity),
     }));
   };
 

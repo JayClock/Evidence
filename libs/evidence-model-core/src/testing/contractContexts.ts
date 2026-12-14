@@ -88,8 +88,8 @@ export function sharedSigningChannelModel() {
     },
   );
   model.relationships.push(
-    link('buyer.agreement', 'quote'),
-    link('seller.agreement', 'quote'),
+    link('quote', 'buyer.agreement', 'signs'),
+    link('quote', 'seller.agreement', 'signs'),
   );
   return model;
 }

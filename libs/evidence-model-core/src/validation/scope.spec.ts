@@ -75,6 +75,10 @@ describe('selectScope', () => {
     const { document } = await load(
       'multi-context-procurement/.evidence/model',
     );
+    // Keep the contract story outside this isolated channel.
+    document.relationships = document.relationships.filter(
+      ({ kind }) => kind !== 'signs',
+    );
     const channel = document.stories.find(
       (story) => story.id === 'procurement-signing-ctx-sourcing',
     )!;
@@ -129,46 +133,50 @@ describe('selectScope', () => {
     );
   });
 
-  it('selects a signing channel independently without pulling its citing contracts', async () => {
+  it('keeps contract scope independent from channels and follows signs from a channel', async () => {
     const { document } = await load(
       'multi-context-procurement/.evidence/model',
     );
-    const channelId = '0af03ba9-e29b-5f67-b4b7-36f434f17a5c';
-    const scoped = selectScope(document, [channelId]);
-    expect(scoped.entities.some(({ id }) => id === channelId)).toBe(true);
-    expect(scoped.entities.filter(({ kind }) => kind === 'contract')).toEqual(
-      [],
-    );
-  });
-
-  it('keeps a multi-round channel and its subject when selecting a signing contract', async () => {
-    const { document } = await load(
-      'multi-context-procurement/.evidence/model',
-    );
+    const signing = document.relationships.find(
+      ({ kind }) => kind === 'signs',
+    )!;
+    const contract = document.entities.find(
+      ({ id }) => id === signing.targetRef,
+    )!;
+    const proposal = document.entities.find(
+      ({ id }) => id === signing.sourceRef,
+    )!;
+    if (!isContractEntity(contract) || proposal.category !== 'evidence')
+      throw new Error('Missing signing endpoints');
+    const standalone = selectScope(document, [contract.contextRef!]);
+    expect(
+      standalone.entities.some(({ id }) => id === proposal.contextRef),
+    ).toBe(false);
+    expect(standalone.relationships).not.toContainEqual(signing);
     const first = document.entities.find(
       (entity): entity is EvidenceEntityAST =>
         entity.category === 'evidence' && entity.kind === 'rfp',
-    )!;
-    const proposal = document.entities.find(({ kind }) => kind === 'proposal')!;
-    const contract = document.entities.find(
-      (entity) =>
-        entity.kind === 'contract' &&
-        document.relationships.some(
-          (edge) =>
-            edge.sourceRef === entity.id && edge.targetRef === proposal.id,
-        ),
     )!;
     const counter = {
       ...first,
       id: 'db42d2b2-6942-5761-8c9f-6592d2a2b44b',
       key: 'rfp.counter-inquiry',
     };
-    document.entities.push(counter);
-    const signing = document.relationships.find(
-      (edge) =>
-        edge.sourceRef === contract.id && edge.targetRef === proposal.id,
-    )!;
-    signing.targetRef = counter.id;
+    const final = {
+      ...proposal,
+      id: '452a40d3-d899-5f0e-a9cd-a3695ffa395f',
+      key: 'proposal.final',
+    };
+    document.entities.push(counter, final);
+    signing.sourceRef = final.id;
+    document.relationships.push({
+      type: 'relationship',
+      kind: 'references',
+      id: 'relation.final',
+      sourceRef: final.id,
+      targetRef: counter.id,
+      label: '最终报价',
+    });
     document.relationships.push({
       type: 'relationship',
       kind: 'references',
@@ -177,16 +185,23 @@ describe('selectScope', () => {
       targetRef: proposal.id,
       label: '回应上一轮',
     });
-    if (contract.category !== 'evidence') throw new Error('Missing contract');
     const subjectLink = document.relationships.find(
       ({ id }) => id === 'rel-sourcing-targets-asset',
     )!;
     const subject = document.entities.find(
       ({ id }) => id === subjectLink.targetRef,
     )!;
-    const scoped = selectScope(document, [contract.contextRef!]);
+    const scoped = selectScope(document, [proposal.contextRef!]);
+    expect(scoped.relationships).toContainEqual(signing);
     expect(scoped.entities.map(({ id }) => id)).toEqual(
-      expect.arrayContaining([first.id, proposal.id, counter.id, subject.id]),
+      expect.arrayContaining([
+        first.id,
+        proposal.id,
+        counter.id,
+        final.id,
+        contract.id,
+        subject.id,
+      ]),
     );
     const channelIssues = () =>
       strictValidateDomainModel(scoped).issues.filter(({ code }) =>

@@ -9,6 +9,7 @@ import {
   evidenceTimeRolesOf,
 } from '@evidence/schema';
 import { createDomainGraph } from '@evidence/model-core';
+import { selectionOperators } from '../selection/selectionContext.js';
 import { createModelSession } from '../session/createModelSession.js';
 
 const buyerRef = '68200043-0f73-48d1-9781-bb3b2901ba06';
@@ -228,6 +229,77 @@ const link = {
 };
 
 describe('business bindings', () => {
+  it('suggests a terminal signing once, supports cardinalities and locks the signed round', () => {
+    const session = setup();
+    const contract = 'd97680ab-dfe6-511d-a7cf-d2b9d0b21625';
+    const selection = () => {
+      const graph = createDomainGraph(session.getDocument());
+      return selectionOperators(graph, [
+        graph.getEntity(contract)!,
+        graph.getEntity(link.responseRef)!,
+      ]);
+    };
+    const input = {
+      kind: 'signs' as const,
+      sourceRef: link.responseRef,
+      targetRef: contract,
+      label: '签约创建',
+    };
+    const command = { operator: 'create_relationship' as const, input };
+    expect(selection()).toEqual([command]);
+    expect(() =>
+      session.dispatch({
+        ...command,
+        input: { ...input, sourceRef: link.predecessorRef },
+      }),
+    ).toThrowError(
+      expect.objectContaining({ code: 'relationship.signs.endpoints' }),
+    );
+    session.dispatch(command);
+    expect(selection()).toEqual([]);
+    const signing = session
+      .getDocument()
+      .relationships.find(({ kind }) => kind === 'signs')!;
+    const graph = createDomainGraph(session.getDocument());
+    expect(graph.classifyRelationshipSemantic(signing)).toBe('signing');
+    expect(
+      graph
+        .negotiationRounds('10532f4a-f1bf-519a-a378-462613b6b837')
+        .find(({ evidence }) => evidence.id === link.responseRef)
+        ?.signingContracts.map(({ id }) => id),
+    ).toEqual([contract]);
+    session.dispatch({
+      operator: 'update_relationship_cardinality',
+      input: {
+        relationshipId: signing.id,
+        end: 'target',
+        cardinality: { min: 0, max: 1 },
+      },
+    });
+    expect(() => session.dispatch(command)).toThrowError(
+      expect.objectContaining({ code: 'relationship.signs.duplicate' }),
+    );
+    const response = {
+      operator: 'link_channel_response' as const,
+      input: {
+        responseRef: link.predecessorRef,
+        predecessorRef: link.responseRef,
+      },
+    };
+    expect(() => session.dispatch(response)).toThrowError(
+      expect.objectContaining({ code: 'relationship.signing.nonTerminal' }),
+    );
+    session.dispatch({
+      operator: 'delete_relationship',
+      input: { relationshipId: signing.id },
+    });
+    session.dispatch(response);
+    expect(selection()).toEqual([]);
+    expect(() => session.dispatch(command)).toThrow(
+      '只有终局方案可以签约创建合同',
+    );
+  });
+
   it('links a proposal to its RFP only once, without creating a fulfillment item', () => {
     const session = setup();
     const before = session.getDocument();

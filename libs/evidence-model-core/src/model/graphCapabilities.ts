@@ -44,8 +44,9 @@ export function relationshipCapabilities(
     isContractContext(graph.getEntity(from)) &&
     isContractContext(graph.getEntity(to));
   const canSetCardinality =
-    edge.kind === 'references' &&
-    (target?.category !== 'role' || target.kind === 'evidence');
+    edge.kind === 'signs' ||
+    (edge.kind === 'references' &&
+      (target?.category !== 'role' || target.kind === 'evidence'));
   return { isCrossContext, canRoleify, canSetCardinality };
 }
 
