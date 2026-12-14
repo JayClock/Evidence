@@ -13,6 +13,10 @@ export type FeedbackKind =
   | 'reject_patch'
   | 'retry_turn'
   | 'overwrite_ai_write';
+export type AutoFailureKind =
+  | 'sensor_loop'
+  | 'turn_error'
+  | 'write_without_sensors';
 export interface TurnIdentity {
   sessionId: string;
   turnId?: string;
@@ -41,6 +45,8 @@ export interface HarnessTelemetry {
   withTurnSpan<T extends { stopReason: string }>(
     turn: TurnIdentity & {
       modelId?: string;
+      writeTools?: ReadonlySet<string>;
+      workspaceExample?: string;
       systemPrompt: string;
       userText: string;
     },

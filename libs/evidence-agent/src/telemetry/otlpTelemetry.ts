@@ -25,6 +25,8 @@ import { redactTraceText } from './redactTraceText.js';
 import { traceJson, traceMessage } from './piTraceContent.js';
 import {
   TURN_TRACE_NAME,
+  type AutoFailureKind,
+  type FeedbackKind,
   type GenerationSpan,
   type HarnessTelemetry,
   type RequestModel,
@@ -78,6 +80,51 @@ export function otlpTelemetry(
     }),
   });
 
+  const pending = new Set<Promise<void>>();
+  async function score(traceId: string, kind: FeedbackKind | AutoFailureKind) {
+    if (!langfuse) return;
+    const { LangfuseClient } = await import('@langfuse/client');
+    const { api } = new LangfuseClient({
+      baseUrl: env.LANGFUSE_BASE_URL,
+      publicKey: env.LANGFUSE_PUBLIC_KEY,
+      secretKey: env.LANGFUSE_SECRET_KEY,
+    });
+    const result = await api.scores.create(
+      [
+        {
+          id: `${traceId}-${kind}`,
+          traceId: traceId,
+          name: kind,
+          dataType: 'NUMERIC',
+          value: 0,
+          environment: env.LANGFUSE_TRACING_ENVIRONMENT,
+        },
+      ],
+      { timeoutInSeconds: 2, maxRetries: 0 },
+    );
+    if ('rejected' in result && result.rejected)
+      throw new Error('Langfuse rejected the Evidence feedback score.');
+  }
+  function markFailures(
+    span: Span,
+    tag: string,
+    failures: Set<AutoFailureKind>,
+  ) {
+    if (!failures.size) return;
+    span.setAttribute('evidence.auto_failures', [...failures]);
+    if (!langfuse) return;
+    span.setAttribute(LangfuseOtelSpanAttributes.TRACE_TAGS, [
+      tag,
+      'eval-candidate',
+    ]);
+    for (const kind of failures) {
+      const task = score(span.spanContext().traceId, kind).catch(() => {
+        console.warn('Evidence could not export an automatic failure score.');
+      });
+      pending.add(task);
+      void task.then(() => pending.delete(task));
+    }
+  }
   const startGeneration = (
     name: string,
     model: RequestModel,
@@ -95,7 +142,15 @@ export function otlpTelemetry(
       name,
       {
         attributes: {
-          ...(turn ? identity(turn) : {}),
+          ...(turn
+            ? identity(turn)
+            : langfuse
+              ? {
+                  [LangfuseOtelSpanAttributes.TRACE_TAGS]: [
+                    'evidence-hardening',
+                  ],
+                }
+              : {}),
           [genAi.operation]: 'chat',
           [genAi.provider]: model.provider,
           [genAi.model]: model.id,
@@ -172,6 +227,8 @@ export function otlpTelemetry(
               ? SpanStatusCode.UNSET
               : SpanStatusCode.OK,
         });
+        if (failed && !parent)
+          markFailures(span, 'evidence-hardening', new Set(['turn_error']));
         span.end();
       },
       interrupt(cancelled) {
@@ -180,7 +237,11 @@ export function otlpTelemetry(
         span.setAttribute(genAi.finishReasons, [
           cancelled ? 'aborted' : 'error',
         ]);
-        if (!cancelled) span.setStatus({ code: SpanStatusCode.ERROR });
+        if (!cancelled) {
+          span.setStatus({ code: SpanStatusCode.ERROR });
+          if (!parent)
+            markFailures(span, 'evidence-hardening', new Set(['turn_error']));
+        }
         span.end();
       },
     };
@@ -206,7 +267,14 @@ export function otlpTelemetry(
                     { role: 'user', parts: [{ type: 'text', content: input }] },
                   ]),
             'evidence.prompt_digest': promptDigest,
-            ...observation('agent', { input, metadata: { promptDigest } }),
+            'evidence.workspace_example': turn.workspaceExample,
+            ...observation('agent', {
+              input,
+              metadata: {
+                promptDigest,
+                workspaceExample: turn.workspaceExample,
+              },
+            }),
           },
         },
         ROOT_CONTEXT,
@@ -214,6 +282,10 @@ export function otlpTelemetry(
       const context = trace.setSpan(ROOT_CONTEXT, root);
       const tools = new Map<string, Span>();
       const generations = new Set<GenerationSpan>();
+      const failures = new Set<AutoFailureKind>();
+      let writes = 0,
+        checkedWrites = 0;
+      const sensorStarts = new Map<string, number>();
       let previousBlocks: string[] = [];
       let response = '';
       let stopReason = 'error';
@@ -259,12 +331,21 @@ export function otlpTelemetry(
               },
               context,
             );
+            if (name === 'run_sensors') sensorStarts.set(callId, writes);
             tools.set(callId, span);
           },
           endTool(name, callId, isError, output) {
             const span = tools.get(callId);
             if (!span) return;
             tools.delete(callId);
+            if (isError) failures.add('turn_error');
+            if (!isError && turn.writeTools?.has(name)) writes++;
+            if (name === 'run_sensors' && !isError)
+              checkedWrites = Math.max(
+                checkedWrites,
+                sensorStarts.get(callId) ?? 0,
+              );
+            sensorStarts.delete(callId);
             const content =
               capture && !isError && output
                 ? redactTraceText(output)
@@ -278,6 +359,7 @@ export function otlpTelemetry(
               if (codes.length)
                 span.setAttribute('evidence.sensor.block_codes', codes);
               if (codes.some((code) => previousBlocks.includes(code))) {
+                failures.add('sensor_loop');
                 root.setAttribute('evidence.sensor_loop', true);
                 root.setAttributes(
                   observation('agent', { metadata: { sensorLoop: true } }),
@@ -338,6 +420,9 @@ export function otlpTelemetry(
                 ? SpanStatusCode.UNSET
                 : SpanStatusCode.OK,
         });
+        if (stopReason === 'error') failures.add('turn_error');
+        if (writes > checkedWrites) failures.add('write_without_sensors');
+        markFailures(root, 'evidence-modeling', failures);
         root.end();
       }
     },
@@ -359,29 +444,10 @@ export function otlpTelemetry(
       );
       span.addEvent('evidence.feedback', signal);
       span.end();
-      if (!langfuse) return;
-      const { LangfuseClient } = await import('@langfuse/client');
-      const { api } = new LangfuseClient({
-        baseUrl: env.LANGFUSE_BASE_URL,
-        publicKey: env.LANGFUSE_PUBLIC_KEY,
-        secretKey: env.LANGFUSE_SECRET_KEY,
-      });
-      const result = await api.scores.create(
-        [
-          {
-            id: `${turn.parent.traceId}-${kind}`,
-            traceId: turn.parent.traceId,
-            name: kind,
-            dataType: 'NUMERIC',
-            value: 0,
-            environment: env.LANGFUSE_TRACING_ENVIRONMENT,
-          },
-        ],
-        { timeoutInSeconds: 2, maxRetries: 0 },
-      );
-      if ('rejected' in result && result.rejected)
-        throw new Error('Langfuse rejected the Evidence feedback score.');
+      await score(turn.parent.traceId, kind);
     },
-    shutdown: () => provider.shutdown(),
+    async shutdown() {
+      await Promise.all([provider.shutdown(), ...pending]);
+    },
   };
 }

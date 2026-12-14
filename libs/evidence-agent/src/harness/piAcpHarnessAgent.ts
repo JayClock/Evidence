@@ -68,6 +68,8 @@ const chunk = (
 type Session = {
   runtime: AgentSessionRuntime;
   systemPrompt: string;
+  writeTools: Set<string>;
+  workspaceExample?: string;
   closeTools: () => Promise<void>;
   turn?: { cancelled: boolean; done?: Promise<unknown> };
 };
@@ -189,7 +191,22 @@ export const createPiAcpHarnessAgent = ({
       signal.throwIfAborted();
       if (closing || sessions.has(sessionId))
         throw new Error('ACP 会话已关闭或已被加载。');
-      const entry: Session = { runtime, systemPrompt, closeTools: mcp.close };
+      const example = path.basename(cwd);
+      const entry: Session = {
+        runtime,
+        systemPrompt,
+        closeTools: mcp.close,
+        workspaceExample:
+          path.basename(path.dirname(cwd)) === 'examples' &&
+          /^[a-z0-9-]+$/.test(example)
+            ? example
+            : undefined,
+        writeTools: new Set(
+          mcp.tools
+            .filter((tool) => tool.annotations?.readOnlyHint === false)
+            .map((tool) => tool.name),
+        ),
+      };
       sessions.set(sessionId, entry);
       if ('sessionId' in request) {
         try {
@@ -358,6 +375,8 @@ export const createPiAcpHarnessAgent = ({
             sessionId,
             turnId,
             modelId: session.model?.id,
+            writeTools: entry.writeTools,
+            workspaceExample: entry.workspaceExample,
             systemPrompt: entry.systemPrompt,
             userText:
               typeof offset === 'number' &&

@@ -72,6 +72,43 @@ it.each(['otlp', 'langfuse'] as const)(
         });
         assert(original);
         await telemetry.recordFeedback(original, 'reject_patch');
+        for (const checked of [true, false]) {
+          await telemetry.withTurnSpan(
+            { ...turn, writeTools: new Set(['write']) },
+            async (span) => {
+              assert(span);
+              span.startTool('write', 'w', {});
+              span.endTool('write', 'w', false);
+              if (checked) {
+                span.startTool('run_sensors', 's', {});
+                span.endTool('run_sensors', 's', false);
+              }
+              return { stopReason: 'end_turn' };
+            },
+          );
+        }
+        await telemetry.withTurnSpan(turn, async (span) => {
+          assert(span);
+          for (const id of ['s1', 's2']) {
+            span.startTool('run_sensors', id, {});
+            span.endTool(
+              'run_sensors',
+              id,
+              false,
+              JSON.stringify({
+                issues: [{ severity: 'block', code: 'BLOCK' }],
+              }),
+            );
+          }
+          return { stopReason: 'error' };
+        });
+        telemetry
+          .startCompletion(
+            'generate-story-hardening-patch',
+            { id: 'example', provider: 'fixture' },
+            { messages: [] },
+          )
+          ?.interrupt(false);
       } finally {
         await telemetry.shutdown();
       }
@@ -94,16 +131,28 @@ it.each(['otlp', 'langfuse'] as const)(
           },
         });
         expect(body).toContain('evidence-modeling');
-        expect(scores).toEqual([
-          [
-            expect.objectContaining({
-              dataType: 'NUMERIC',
-              id: `${original.parent.traceId}-reject_patch`,
-              traceId: original.parent.traceId,
-              name: 'reject_patch',
-              value: 0,
-            }),
-          ],
+        expect(body).toContain('evidence-hardening');
+        expect(body).toContain('eval-candidate');
+        expect(
+          scores
+            .flat()
+            .map((score) => (score as { name: string }).name)
+            .sort(),
+        ).toEqual([
+          'reject_patch',
+          'sensor_loop',
+          'turn_error',
+          'turn_error',
+          'write_without_sensors',
+        ]);
+        expect(scores).toContainEqual([
+          expect.objectContaining({
+            dataType: 'NUMERIC',
+            id: `${original.parent.traceId}-reject_patch`,
+            traceId: original.parent.traceId,
+            name: 'reject_patch',
+            value: 0,
+          }),
         ]);
       }
     } finally {
