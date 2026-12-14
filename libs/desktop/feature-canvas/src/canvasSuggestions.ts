@@ -364,7 +364,7 @@ export function gapSlotPrompt(
   }: BusinessStoryProjection['gapSlots'][number],
 ) {
   const focus = { flowId, stepSequence, entityId, kind };
-  return `请先调用 get_canvas_focus_context，传入 gapSlotFocus: ${JSON.stringify(focus)}，读取目标步骤和当前缺口。${suggestedPrompt}`;
+  return `请先调用 get_gap_slot_context，传入 ${JSON.stringify(focus)}，读取目标步骤和当前缺口。${suggestedPrompt}`;
 }
 
 export function canvasFocusLabel(graph: DomainGraph, focus: AgentTurnFocus) {

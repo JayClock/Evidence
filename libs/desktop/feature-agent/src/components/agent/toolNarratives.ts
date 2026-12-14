@@ -24,10 +24,9 @@ function text(value: unknown): string | undefined {
 }
 
 function focusSummary(args: Args, result: unknown): string | undefined {
-  if (args.storyReviewFocus || field(result, 'storyReviewFocus'))
-    return '故事审阅批注';
-  if (args.gapSlotFocus || field(result, 'gapSlotFocus'))
-    return '单据缺口上下文';
+  if (field(result, 'reviewRequest')) return '桌面审阅请求';
+  if (field(result, 'storyReviewFocus')) return '故事审阅批注';
+  if (field(result, 'gapSlotFocus')) return '单据缺口上下文';
   const selection = field(result, 'selection');
   if (args.edgeRef || field(selection, 'kind') === 'relationship')
     return '选中关系';
@@ -90,6 +89,18 @@ const narratives = {
     '已读取',
     focusSummary,
   ),
+  get_entity_focus_context: read(
+    '查阅指定业务对象',
+    '正在了解对象与关联上下文…',
+    '已读取',
+    focusSummary,
+  ),
+  get_relationship_focus_context: read(
+    '查阅指定关系',
+    '正在核对关系及两端对象…',
+  ),
+  get_gap_slot_context: read('查阅单据缺口', '正在查阅缺口及原始步骤…'),
+  get_story_review_context: read('查阅指定故事批注', '正在核对批注及相关步骤…'),
   get_domain_model: read('通读业务模型', '正在通读当前业务模型…'),
   get_model_history: read('回看建模变更记录', '正在回看本轮建模记录…'),
   get_canvas_screenshot: read(

@@ -571,9 +571,9 @@ export const createAgentRuntime = ({
         const inquiry = turn.readOnly
           ? '本轮任务：只读探问，不提交模型变更。'
           : turn.reviewRequest
-            ? '本轮任务：执行在审核台点选的业务请求。用 get_canvas_focus_context({}) 读取 reviewRequest 与对应记录。选择替代口径时先更新受影响的事实，再记录决议；补证或新增第二例子时只处理所选目标。'
+            ? '本轮任务：执行在审核台点选的业务请求。用 无参工具 get_canvas_focus_context 读取 reviewRequest 与对应记录。选择替代口径时先更新受影响的事实，再记录决议；补证或新增第二例子时只处理所选目标。'
             : turn.storyReviewFocus
-              ? '本轮任务：批量修订故事。先调用 get_canvas_focus_context({}) 读取 storyReviewFocus.comments，一次协调全部批注和关联步骤，完成后用 run_sensors 核对。'
+              ? '本轮任务：批量修订故事。先调用 无参工具 get_canvas_focus_context 读取 storyReviewFocus.comments，一次协调全部批注和关联步骤，完成后用 run_sensors 核对。'
               : rehearsalSteps
                 ? '本轮任务：拟定模拟演练样本。仅对所选范围内有演练缺口的已有步骤暂存 asOf、values 和必要旁白，不修改模型规范。'
                 : whatIf

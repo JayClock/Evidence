@@ -48,7 +48,7 @@ describe('evidence modeling instructions', () => {
       CLARIFICATION_PROMPT,
       L1_STORY_DRAFTING_PROMPT,
     ]) {
-      expect(prompt).toContain("kind: 'signs'");
+      expect(prompt).toContain('sign_contract');
       expect(prompt).toContain('终局 proposal');
       expect(prompt).toMatch(/rfp[^。]*不能[^。]*签约/);
     }
