@@ -112,6 +112,7 @@
     },
     "desktop-feature-story": {
       "dependencies": {
+        "lucide-react": "^1.72.0",
         "react": "^19.2.8",
         "tslib": "^2.3.0"
       }
