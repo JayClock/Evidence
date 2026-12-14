@@ -246,10 +246,10 @@ const procurementDocument = (): DomainModelDocument => ({
 const readToolByDomain = {
   model: TOOL_NAMES.domainModel,
   entity: TOOL_NAMES.searchModelEntities,
-  relationship: TOOL_NAMES.getCanvasFocusContext,
+  relationship: TOOL_NAMES.getRelationshipFocusContext,
   context: TOOL_NAMES.inspectContextMap,
   fulfillment: TOOL_NAMES.inspectFulfillmentRequest,
-  capability: TOOL_NAMES.getCanvasFocusContext,
+  capability: TOOL_NAMES.getEntityFocusContext,
   keyData: TOOL_NAMES.runSensors,
   rule: TOOL_NAMES.evaluateRuleOrScenario,
   story: TOOL_NAMES.inspectStory,
@@ -269,6 +269,7 @@ const operatorDomain = {
   rename_relationship: 'relationship',
   delete_relationship: 'relationship',
   create_relationship: 'relationship',
+  sign_contract: 'relationship',
   set_relationship_flow: 'relationship',
   update_relationship_cardinality: 'relationship',
   link_channel_response: 'relationship',
@@ -344,7 +345,9 @@ describe('createEvidenceTools', () => {
       nodeIds: [request.id],
       attributeName: 'expired_at',
     };
-    expect(canvasFocus(document, selection, {}, whatIf).value).toMatchObject({
+    expect(
+      canvasFocus(document, { mode: 'current', selection }, whatIf).value,
+    ).toMatchObject({
       selection,
       entity: request,
       attributeName: 'expired_at',
@@ -363,8 +366,7 @@ describe('createEvidenceTools', () => {
     });
     const targeted = canvasFocus(
       document,
-      selection,
-      { nodeRefs: [contract.id] },
+      { mode: 'entities', nodeRefs: [contract.id] },
       whatIf,
     ).value;
     expect(targeted).toMatchObject({
@@ -376,12 +378,11 @@ describe('createEvidenceTools', () => {
     expect(targeted).not.toHaveProperty('whatIf');
   });
 
-  it('resolves a frontier slot to its current receipt and rejects a stale pointer', () => {
+  it('resolves a frontier slot to its current receipt and rejects a stale pointer', async () => {
     const document = createProcurementModel();
     const story = createPaymentStory();
     document.stories = [story];
     delete story.steps[0]!.asOf;
-    const selection = { kind: 'none' } as const;
     const gapSlotFocus = {
       flowId: story.id,
       stepSequence: 1,
@@ -410,10 +411,17 @@ describe('createEvidenceTools', () => {
         ],
       },
     ];
-    expect(
-      canvasFocus(document, selection, { gapSlotFocus }, undefined, readiness)
-        .value,
-    ).toMatchObject({
+    const { client, tool } = toolOf(TOOL_NAMES.getGapSlotContext);
+    vi.mocked(client.getAppState).mockResolvedValue({
+      ...(await client.getAppState()),
+      storyReadiness: readiness,
+    });
+    vi.mocked(client.getDomainModel).mockResolvedValue({
+      ...(await client.getDomainModel({ includeRules: true })),
+      document,
+    });
+    await expect(tool.run({ gapSlotFocus })).rejects.toThrow();
+    expect((await tool.run(gapSlotFocus)).value).toMatchObject({
       entity: { id: gapSlotFocus.entityId },
       gapSlotFocus: {
         category: 'example',
@@ -429,20 +437,15 @@ describe('createEvidenceTools', () => {
     receipt.attributes = receipt.attributes?.filter(
       ({ timeRole }) => !timeRole,
     );
-    expect(
-      canvasFocus(document, selection, { gapSlotFocus }, undefined, readiness)
-        .value,
-    ).toMatchObject({
+    expect((await tool.run(gapSlotFocus)).value).toMatchObject({
       gapSlotFocus: {
         category: 'example',
         suggestedOperators: ['upsert_story_step'],
       },
     });
-    expect(
-      canvasFocus(document, selection, {
-        gapSlotFocus: { ...gapSlotFocus, stepSequence: 99 },
-      }),
-    ).toMatchObject({ isError: true });
+    expect(await tool.run({ ...gapSlotFocus, stepSequence: 99 })).toMatchObject(
+      { isError: true },
+    );
   });
 
   it('clarifies structural time attributes without proposing a story edit', () => {
@@ -456,18 +459,15 @@ describe('createEvidenceTools', () => {
       ({ timeRole }) => !timeRole,
     );
     expect(
-      canvasFocus(
-        document,
-        { kind: 'none' },
-        {
-          gapSlotFocus: {
-            flowId: `structural:${receipt.contextRef}`,
-            stepSequence: 1,
-            entityId: receipt.id,
-            kind: 'missing_time_attribute',
-          },
+      canvasFocus(document, {
+        mode: 'gap_slot',
+        gapSlotFocus: {
+          flowId: `structural:${receipt.contextRef}`,
+          stepSequence: 1,
+          entityId: receipt.id,
+          kind: 'missing_time_attribute',
         },
-      ).value,
+      }).value,
     ).toMatchObject({
       gapSlotFocus: {
         category: 'modeling',
@@ -482,7 +482,8 @@ describe('createEvidenceTools', () => {
     const relation = document.relationships[0];
     const selection = { kind: 'none' } as const;
     expect(
-      canvasFocus(document, selection, {
+      canvasFocus(document, {
+        mode: 'entities',
         nodeRefs: [relation.sourceRef, relation.targetRef],
       }).value,
     ).toMatchObject({
@@ -490,13 +491,16 @@ describe('createEvidenceTools', () => {
       relationships: [relation],
     });
     expect(
-      canvasFocus(document, selection, { edgeRef: relation.id }).value,
+      canvasFocus(document, { mode: 'relationship', edgeRef: relation.id })
+        .value,
     ).toMatchObject({
       relationship: relation,
       source: { id: relation.sourceRef },
       target: { id: relation.targetRef },
     });
-    expect(canvasFocus(document, selection, {}).value).toMatchObject({
+    expect(
+      canvasFocus(document, { mode: 'current', selection }).value,
+    ).toMatchObject({
       entity: null,
       flowReadiness: null,
       keyData: [],
@@ -508,7 +512,7 @@ describe('createEvidenceTools', () => {
     const document = createCapabilityModel();
     const role = document.entities.find((e) => e.key === 'role.pricing')!;
     expect(
-      canvasFocus(document, { kind: 'none' }, { nodeRefs: [role.id] }).value,
+      canvasFocus(document, { mode: 'entities', nodeRefs: [role.id] }).value,
     ).toMatchObject({
       entity: {
         capabilities: [
@@ -526,7 +530,7 @@ describe('createEvidenceTools', () => {
   });
 
   it('reports channel responses and undecided stages for supporting evidence in canvas focus', async () => {
-    const { client, tool } = toolOf(TOOL_NAMES.getCanvasFocusContext);
+    const { client, tool } = toolOf(TOOL_NAMES.getEntityFocusContext);
     const document = createEmptyDomainModel();
     const channel = {
       type: 'entity',
@@ -582,7 +586,7 @@ describe('createEvidenceTools', () => {
       summary: { contracts: 0, fulfillments: 0, entities: 5, rules: 0 },
     });
     const focus = async (id: string) =>
-      JSON.parse((await tool.run({ nodeRefs: [id], edgeRef: null })).text);
+      JSON.parse((await tool.run({ nodeRefs: [id] })).text);
     const unresolved = await focus(draft.id);
     expect(unresolved.evidences).toEqual(
       expect.arrayContaining([
@@ -620,7 +624,7 @@ describe('createEvidenceTools', () => {
   ] as const)(
     'suggests tracing pending fulfillment data (%s) until its source is declared',
     async (name, label, valueType) => {
-      const { client, tool } = toolOf(TOOL_NAMES.getCanvasFocusContext);
+      const { client, tool } = toolOf(TOOL_NAMES.getEntityFocusContext);
       const document = createProcurementModel();
       const confirmation = document.entities.find(
         ({ key }) => key === 'confirmation.payment',
@@ -723,7 +727,7 @@ describe('createEvidenceTools', () => {
       },
     );
     const focus = (ref: string) =>
-      canvasFocus(document, { kind: 'none' }, { nodeRefs: [ref] }).value;
+      canvasFocus(document, { mode: 'entities', nodeRefs: [ref] }).value;
 
     expect(focus('ce4af3b3-730e-5a01-a94d-21bb82fe405c')).toMatchObject({
       flowReadiness: {
@@ -777,6 +781,10 @@ describe('createEvidenceTools', () => {
       TOOL_NAMES.runSensors,
       TOOL_NAMES.getApiDiff,
       TOOL_NAMES.getCanvasFocusContext,
+      TOOL_NAMES.getEntityFocusContext,
+      TOOL_NAMES.getRelationshipFocusContext,
+      TOOL_NAMES.getGapSlotContext,
+      TOOL_NAMES.getStoryReviewContext,
       TOOL_NAMES.matchBusinessArchetype,
       TOOL_NAMES.inspectContextMap,
       TOOL_NAMES.inspectFulfillmentRequest,
@@ -915,7 +923,7 @@ describe('createEvidenceTools', () => {
     );
   });
 
-  it('aggregates field and story comments with their receipts and neighbors', () => {
+  it('aggregates field and story comments with their receipts and neighbors', async () => {
     const document = createProcurementModel();
     const story = createPaymentStory();
     document.stories = [story];
@@ -926,13 +934,24 @@ describe('createEvidenceTools', () => {
       workObjectRef: step.workObjectRef,
       comment: '调整演练金额',
     }));
-    const { value } = canvasFocus(
+    const storyReviewFocus = { flowId: story.id, comments };
+    const { client, tool } = toolOf(TOOL_NAMES.getCanvasFocusContext);
+    vi.mocked(client.getAppState).mockResolvedValue({
+      ...(await client.getAppState()),
+      storyReviewFocus,
+    });
+    vi.mocked(client.getDomainModel).mockResolvedValue({
+      ...(await client.getDomainModel({ includeRules: true })),
       document,
-      { kind: 'none' },
-      {
-        storyReviewFocus: { flowId: story.id, comments },
-      },
-    );
+    });
+    await expect(
+      tool.run({ gapSlotFocus: {}, storyReviewFocus }),
+    ).rejects.toThrow();
+    const { value } = await tool.run({});
+    const explicitReview = createEvidenceTools(client).find(
+      ({ name }) => name === TOOL_NAMES.getStoryReviewContext,
+    )!;
+    expect((await explicitReview.run(storyReviewFocus)).value).toEqual(value);
     expect(value).toMatchObject({
       storyReviewFocus: {
         comments: [

@@ -239,18 +239,15 @@ describe('business bindings', () => {
         graph.getEntity(link.responseRef)!,
       ]);
     };
-    const input = {
-      kind: 'signs' as const,
-      sourceRef: link.responseRef,
-      targetRef: contract,
-      label: '签约创建',
-    };
-    const command = { operator: 'create_relationship' as const, input };
-    expect(selection()).toEqual([command]);
+    const input = { proposalRef: link.responseRef, contractRef: contract };
+    const command = { operator: 'sign_contract' as const, input };
+    expect(selection()).toEqual([
+      { ...command, input: { ...input, label: '签约创建' } },
+    ]);
     expect(() =>
       session.dispatch({
         ...command,
-        input: { ...input, sourceRef: link.predecessorRef },
+        input: { ...input, proposalRef: link.predecessorRef },
       }),
     ).toThrowError(
       expect.objectContaining({ code: 'relationship.signs.endpoints' }),
@@ -260,6 +257,11 @@ describe('business bindings', () => {
     const signing = session
       .getDocument()
       .relationships.find(({ kind }) => kind === 'signs')!;
+    expect(signing).toMatchObject({
+      sourceRef: input.proposalRef,
+      targetRef: input.contractRef,
+      label: '签约创建',
+    });
     const graph = createDomainGraph(session.getDocument());
     expect(graph.classifyRelationshipSemantic(signing)).toBe('signing');
     expect(
@@ -298,6 +300,25 @@ describe('business bindings', () => {
     expect(() => session.dispatch(command)).toThrow(
       '只有终局方案可以签约创建合同',
     );
+  });
+
+  it('explains a conflicting fulfillment role before mutating the model', () => {
+    const session = setup();
+    const before = session.getDocument();
+    const buyer = before.entities.find(({ id }) => id === buyerRef)!;
+    const seller = before.entities.find(({ id }) => id === sellerRef)!;
+    expect(() =>
+      session.dispatch({
+        operator: 'rebind_responsible_role',
+        input: {
+          evidenceRef: 'f47d193f-141d-5413-adf7-cf08099cc721',
+          responsibleRoleRef: buyerRef,
+        },
+      }),
+    ).toThrow(
+      `配对端「请求交货」已由「${buyer.label}」负责。可选角色：${seller.label}。若需表达该方核对或内部留痕，请单列普通凭证。`,
+    );
+    expect(session.getDocument()).toEqual(before);
   });
 
   it('links a proposal to its RFP only once, without creating a fulfillment item', () => {

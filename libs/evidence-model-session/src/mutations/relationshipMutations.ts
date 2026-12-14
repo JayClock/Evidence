@@ -86,7 +86,7 @@ export const setRelationshipFlowMutator = (
   if (flowKind !== 'escalation' && terminalRemedyKind !== undefined)
     fail(
       'relationship.shape',
-      'A terminal remedy requires an escalation reference.',
+      `创建或修改 ${edge.kind} 关系不允许填写 terminalRemedyKind（仅 references 且 flowKind 为 escalation 时可用），请移除 terminalRemedyKind 后重试。`,
     );
   const next: RelationshipAST = { ...edge, flowKind };
   if (flowKind === 'primary') delete next.flowKind;

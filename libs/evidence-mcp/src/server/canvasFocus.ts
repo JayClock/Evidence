@@ -50,25 +50,32 @@ export interface GapSlotFocus {
 
 const result = (value: unknown) => ({ value, text: JSON.stringify(value) });
 
+type CanvasFocus =
+  | {
+      mode: 'current';
+      selection: ModelSelection;
+      reviewRequest?: McpAppState['reviewRequest'];
+      storyReviewFocus?: StoryReviewFocus;
+    }
+  | { mode: 'entities'; nodeRefs: string[] }
+  | { mode: 'relationship'; edgeRef: string }
+  | { mode: 'gap_slot'; gapSlotFocus: GapSlotFocus }
+  | { mode: 'story_review'; storyReviewFocus: StoryReviewFocus };
+
 export function canvasFocus(
   document: DomainModelDocument,
-  selection: ModelSelection,
-  {
-    nodeRefs,
-    edgeRef,
-    gapSlotFocus,
-    storyReviewFocus,
-    reviewRequest,
-  }: {
-    nodeRefs?: string[];
-    edgeRef?: string;
-    gapSlotFocus?: GapSlotFocus;
-    storyReviewFocus?: StoryReviewFocus;
-    reviewRequest?: McpAppState['reviewRequest'];
-  },
+  focus: CanvasFocus,
   whatIf?: McpAppState['whatIf'],
   readiness?: McpAppState['storyReadiness'],
 ) {
+  const reviewRequest =
+    focus.mode === 'current' ? focus.reviewRequest : undefined;
+  const storyReviewFocus =
+    focus.mode === 'current' || focus.mode === 'story_review'
+      ? focus.storyReviewFocus
+      : undefined;
+  const gapSlotFocus =
+    focus.mode === 'gap_slot' ? focus.gapSlotFocus : undefined;
   const graph = createDomainGraph(document);
   if (reviewRequest) {
     const review = indexStoryReview(document, graph);
@@ -222,23 +229,24 @@ export function canvasFocus(
       text: '业务流步骤已变化，请重新选择缺口。',
       isError: true,
     };
-  if (gapSlotFocus) nodeRefs = [gapSlotFocus.entityId];
-  const effectiveSelection: ModelSelection = edgeRef
-    ? { kind: 'relationship', edgeId: edgeRef }
-    : nodeRefs
-      ? nodeRefs.length
-        ? {
-            kind: 'entities',
-            nodeIds: nodeRefs,
-            primaryId: nodeRefs[0]!,
-            attributeName: null,
-          }
-        : { kind: 'none' }
-      : selection;
-  const { kind, ...description } = describeSelectionContext(
-    graph,
-    effectiveSelection,
-  );
+  const nodeRefs =
+    focus.mode === 'entities'
+      ? focus.nodeRefs
+      : gapSlotFocus && [gapSlotFocus.entityId];
+  const selection: ModelSelection =
+    focus.mode === 'current'
+      ? focus.selection
+      : focus.mode === 'relationship'
+        ? { kind: 'relationship', edgeId: focus.edgeRef }
+        : nodeRefs?.length
+          ? {
+              kind: 'entities',
+              nodeIds: nodeRefs,
+              primaryId: nodeRefs[0]!,
+              attributeName: null,
+            }
+          : { kind: 'none' };
+  const { kind, ...description } = describeSelectionContext(graph, selection);
   if (
     kind === 'relationship' &&
     'missingRef' in description &&
@@ -267,7 +275,7 @@ export function canvasFocus(
         );
 
   const context = {
-    selection: gapSlotFocus ? effectiveSelection : selection,
+    selection,
     ...(gapSlotFocus &&
       gapFlow &&
       slot &&

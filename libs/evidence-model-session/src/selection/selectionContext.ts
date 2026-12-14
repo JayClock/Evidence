@@ -132,7 +132,7 @@ export function describeSelectionContext(
 }
 
 export type SelectionOperator = OperatorCommand<
-  | 'create_relationship'
+  | 'sign_contract'
   | 'link_channel_response'
   | 'identify_subject_matter'
   | 'bind_boundary_role'
@@ -165,11 +165,10 @@ export function selectionOperators(
   )
     return [
       {
-        operator: 'create_relationship',
+        operator: 'sign_contract',
         input: {
-          kind: 'signs',
-          sourceRef: proposal.id,
-          targetRef: contract.id,
+          proposalRef: proposal.id,
+          contractRef: contract.id,
           label: '签约创建',
         },
       },

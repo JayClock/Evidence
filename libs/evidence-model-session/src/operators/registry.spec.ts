@@ -292,7 +292,7 @@ it('allocates unique relationship IDs and checks endpoint constraints', () => {
     ({ id }) => id === 'relation.slip-references-request',
   )!;
   const input = {
-    kind: source.kind,
+    kind: 'references' as const,
     sourceRef: source.sourceRef,
     targetRef: source.targetRef,
     label: 'Supporting record',

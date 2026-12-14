@@ -371,6 +371,16 @@ const cases = {
     valid: safeReference,
     invalid: { ...safeReference, targetRef: safeReference.sourceRef },
   },
+  sign_contract: {
+    valid: {
+      proposalRef: 'f4e052b8-0f1c-5416-a2b8-73ae9ce5c8cc',
+      contractRef: sign.workObjectRef,
+    },
+    invalid: {
+      proposalRef: '21028d3e-6700-5dec-a2eb-d50e7d7383d0',
+      contractRef: sign.workObjectRef,
+    },
+  },
   set_relationship_flow: {
     valid: {
       relationshipId: 'relation.slip-references-request',

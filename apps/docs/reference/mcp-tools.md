@@ -19,14 +19,18 @@ covers:
 
 ### 1. 画布、模型与会话（只读）
 
-| 工具名                     | 作用                                                                                                                                                                                           |
-| -------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `get_app_state`            | 确认打开的工作区、画布选区、传感器状态与 MCP 连接。                                                                                                                                            |
-| `get_canvas_screenshot`    | 按 1:1 渲染当前画布或指定对象为 PNG，不含编辑器辅助线。                                                                                                                                        |
-| `get_canvas_focus_context` | 读取选区或指定的 `nodeRefs`、`edgeRef`、`gapSlotFocus`。用带 `flowId` 和 `comments` 的 `storyReviewFocus` 定位批注，桌面已附带批注时传 `{}`。返回原属步骤、单据字段、相关规则、上下游和旁白。  |
-| `search_model_entities`    | 用 `query` 模糊匹配 key、英文 name 或中文 label，按 `category`、`kind`、`contextRef` 筛选。返回简要对象及 UUID，`total` 是截断前的匹配数，`limit` 默认 20、最大 100。                          |
-| `get_domain_model`         | 返回实体、关系、规则和故事。指定 `contextRef` 时只保留以该上下文为主或步骤引用该上下文实体的故事，保留这些故事的完整定义。可用 `includeRules: false` 或 `includeStories: false` 省略对应集合。 |
-| `get_model_history`        | 返回当前会话的算子事务摘要，最新优先，`limit` 默认 20、最大 100。可设 `includeBaselineDiff: true` 查看模型差异；没有会话基线时差异为 `null`，不读取 Git 历史。                                 |
+| 工具名                           | 作用                                                                                                                                                                                           |
+| -------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `get_app_state`                  | 确认打开的工作区、画布选区、传感器状态与 MCP 连接。                                                                                                                                            |
+| `get_canvas_screenshot`          | 按 1:1 渲染当前画布或指定对象为 PNG，不含编辑器辅助线。                                                                                                                                        |
+| `get_canvas_focus_context`       | 无参读取当前画布选区、异常推演情境或桌面审阅请求和故事批注。                                                                                                                                   |
+| `get_entity_focus_context`       | 按 `nodeRefs` 读取指定实体及其进出关系、字段来源、派生公式、能力和履约配对。                                                                                                                   |
+| `get_relationship_focus_context` | 按 `edgeRef` 读取指定关系、两端实体和候选算子。                                                                                                                                                |
+| `get_gap_slot_context`           | 按 `flowId`、`stepSequence`、`entityId` 和 `kind` 读取指定缺口的原始步骤和候选算子。                                                                                                           |
+| `get_story_review_context`       | 传入 `flowId` 和 `comments` 读取相关步骤、字段、规则、依赖和旁白。                                                                                                                             |
+| `search_model_entities`          | 用 `query` 模糊匹配 key、英文 name 或中文 label，按 `category`、`kind`、`contextRef` 筛选。返回简要对象及 UUID，`total` 是截断前的匹配数，`limit` 默认 20、最大 100。                          |
+| `get_domain_model`               | 返回实体、关系、规则和故事。指定 `contextRef` 时只保留以该上下文为主或步骤引用该上下文实体的故事，保留这些故事的完整定义。可用 `includeRules: false` 或 `includeStories: false` 省略对应集合。 |
+| `get_model_history`              | 返回当前会话的算子事务摘要，最新优先，`limit` 默认 20、最大 100。可设 `includeBaselineDiff: true` 查看模型差异；没有会话基线时差异为 `null`，不读取 Git 历史。                                 |
 
 ### 2. 模型诊断与 API 预览（只读）
 
@@ -49,14 +53,16 @@ covers:
 
 ### 3. 对象、关系与履约组织算子（写入）
 
-| 类别                       | 工具名                                                                                                                                                                                                                                                                                        |
-| -------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **对象与关系增删改**       | `create_entities`、`batch_add_evidence_stubs`、`update_entity`、`rename_entity`、`rename_relationship`、`delete_entities`、`create_relationship`、`delete_relationship`、`set_relationship_flow`、`update_relationship_cardinality`、`link_cross_context_evidence`、`identify_subject_matter` |
-| **权责、角色与成对履约**   | `rebind_responsible_role`、`expand_context_role`、`split_evidence_to_pair`、`promote_evidence_to_confirmation`、`link_channel_response`、`bind_party_role`、`bind_boundary_role`、`assign_fulfillment_context`、`roleify_and_invert_dependency`                                               |
-| **属性、能力、规则与违约** | `add_attribute`、`update_attribute`、`remove_attribute`、`define_role_capability`、`remove_role_capability`、`bind_key_data_source`、`create_rule`、`update_rule`、`delete_rule`、`record_breach_outcome`                                                                                     |
-| **业务剧本审阅**           | `record_assumptions`, `resolve_assumptions`, `upsert_dispute_playbacks`, `spawn_variation_story`                                                                                                                                                                                              |
-| **故事与验收场景**         | `create_story`、`fork_story`、`upsert_story_step`、`reorder_story_steps`、`remove_story_step`、`replace_story`、`delete_story`、`upsert_read_story`、`upsert_domain_story`、`delete_domain_story`、`upsert_journey`、`delete_journey`                                                         |
-| **上下文与模型资料**       | `create_contract_context`、`set_context_roots`、`update_model_manifest`                                                                                                                                                                                                                       |
+| 类别                       | 工具名                                                                                                                                                                                                                                                                                                         |
+| -------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **对象与关系增删改**       | `create_entities`、`batch_add_evidence_stubs`、`update_entity`、`rename_entity`、`rename_relationship`、`delete_entities`、`create_relationship`、`sign_contract`、`delete_relationship`、`set_relationship_flow`、`update_relationship_cardinality`、`link_cross_context_evidence`、`identify_subject_matter` |
+| **权责、角色与成对履约**   | `rebind_responsible_role`、`expand_context_role`、`split_evidence_to_pair`、`promote_evidence_to_confirmation`、`link_channel_response`、`bind_party_role`、`bind_boundary_role`、`assign_fulfillment_context`、`roleify_and_invert_dependency`                                                                |
+| **属性、能力、规则与违约** | `add_attribute`、`update_attribute`、`remove_attribute`、`define_role_capability`、`remove_role_capability`、`bind_key_data_source`、`create_rule`、`update_rule`、`delete_rule`、`record_breach_outcome`                                                                                                      |
+| **业务剧本审阅**           | `record_assumptions`, `resolve_assumptions`, `upsert_dispute_playbacks`, `spawn_variation_story`                                                                                                                                                                                                               |
+| **故事与验收场景**         | `create_story`、`fork_story`、`upsert_story_step`、`reorder_story_steps`、`remove_story_step`、`replace_story`、`delete_story`、`upsert_read_story`、`upsert_domain_story`、`delete_domain_story`、`upsert_journey`、`delete_journey`                                                                          |
+| **上下文与模型资料**       | `create_contract_context`、`set_context_roots`、`update_model_manifest`                                                                                                                                                                                                                                        |
+
+用 `sign_contract` 的 `proposalRef` 和 `contractRef` 将终局方案关联到合同。用 `create_relationship` 建立引用和扮演关系，用 `record_breach_outcome` 新增违约处置，用 `set_relationship_flow` 调整已有关系的流向。
 
 ## 架构边界与使用准则
 

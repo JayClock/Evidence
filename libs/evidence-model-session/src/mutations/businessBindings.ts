@@ -17,6 +17,7 @@ import {
 
 import {
   createDomainGraph,
+  fulfillmentRolePartners,
   responsibleRoleOptions,
 } from '@evidence/model-core';
 
@@ -98,13 +99,24 @@ export function rebindResponsibleRoleMutator(
   const evidence = requireEntity(draft, evidenceRef);
   if (!isEvidenceEntity(evidence) || evidence.kind === 'contract')
     throw new Error('请选择可绑定责任角色的业务凭证。');
-  if (
-    responsibleRoleRef !== undefined &&
-    !responsibleRoleOptions(createDomainGraph(draft), evidence).some(
-      (role) => role.id === responsibleRoleRef,
-    )
-  )
-    throw new Error('请选择凭证所属上下文中可承担责任的参与方角色。');
+  if (responsibleRoleRef !== undefined) {
+    const graph = createDomainGraph(draft);
+    const options = responsibleRoleOptions(graph, evidence);
+    if (!options.some((role) => role.id === responsibleRoleRef)) {
+      const partner = fulfillmentRolePartners(graph, evidence).find(
+        (item) => item.responsibleRoleRef === responsibleRoleRef,
+      );
+      if (partner) {
+        const roleLabel =
+          graph.getEntity(responsibleRoleRef)?.label ?? responsibleRoleRef;
+        const allowedLabels = options.map(({ label }) => label).join('、');
+        throw new Error(
+          `履约请求与履约确认必须由不同参与方角色负责。配对端「${partner.label}」已由「${roleLabel}」负责。可选角色：${allowedLabels || '无'}。若需表达该方核对或内部留痕，请单列普通凭证。`,
+        );
+      }
+      throw new Error('请选择凭证所属上下文中可承担责任的参与方角色。');
+    }
+  }
   updateEntityMutator(draft, evidenceRef, { responsibleRoleRef });
   return { createdIds: [] };
 }

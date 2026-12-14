@@ -42,7 +42,6 @@ import {
   FulfillmentActionSchema,
   NamedEntitySchema,
   RelationshipFlowKindSchema,
-  RelationshipKindSchema,
   TerminalRemedyKindSchema,
   DomainStoryASTSchema,
   DomainStoryASTSyntaxSchema,
@@ -477,19 +476,55 @@ const definitions = [
     name: 'create_relationship',
     label: '建立关系',
     description:
-      '在已有实体间建立引用、扮演或签约关系。签约用 kind: signs，sourceRef 为终局 proposal 的 UUID，targetRef 为 contract 的 UUID。系统分配关系 ID。',
+      '在已有实体间建立引用或扮演关系。签约用 sign_contract，违约处置用 record_breach_outcome，已有关系的流向用 set_relationship_flow 调整。系统分配关系 ID。',
+    inputSchema: z.strictObject(
+      {
+        kind: z.enum(['references', 'plays_role'], {
+          error: (issue) =>
+            issue.input === 'signs'
+              ? '签约请改用 sign_contract，传入 proposalRef 和 contractRef。'
+              : undefined,
+        }),
+        sourceRef: EntityIdSchema,
+        targetRef: EntityIdSchema,
+        label: nonEmptyText,
+        sourceCardinality: CardinalityASTSchema.optional(),
+        targetCardinality: CardinalityASTSchema.optional(),
+        notes: nonEmptyText.optional(),
+      },
+      {
+        error: (issue) =>
+          issue.code === 'unrecognized_keys' &&
+          issue.keys.some(
+            (key) => key === 'flowKind' || key === 'terminalRemedyKind',
+          )
+            ? `请移除多余字段 ${issue.keys.join('、')}。新增违约处置请用 record_breach_outcome，修改已有关系请用 set_relationship_flow。`
+            : undefined,
+      },
+    ),
+    apply: createTypedRelationshipMutator,
+  }),
+  defineModelOperator({
+    name: 'sign_contract',
+    label: '签约创建合同',
+    description:
+      '建立终局报价方案到合同的签约关系。传入两端的 UUID，系统分配关系 ID。',
     inputSchema: z.strictObject({
-      kind: RelationshipKindSchema,
-      sourceRef: EntityIdSchema,
-      targetRef: EntityIdSchema,
-      label: nonEmptyText,
-      flowKind: RelationshipFlowKindSchema.optional(),
-      terminalRemedyKind: TerminalRemedyKindSchema.optional(),
+      proposalRef: EntityIdSchema,
+      contractRef: EntityIdSchema,
+      label: nonEmptyText.optional(),
       sourceCardinality: CardinalityASTSchema.optional(),
       targetCardinality: CardinalityASTSchema.optional(),
       notes: nonEmptyText.optional(),
     }),
-    apply: createTypedRelationshipMutator,
+    apply: (draft, { proposalRef, contractRef, label, ...fields }) =>
+      createTypedRelationshipMutator(draft, {
+        ...fields,
+        kind: 'signs',
+        sourceRef: proposalRef,
+        targetRef: contractRef,
+        label: label ?? '签约创建',
+      }),
   }),
   defineModelOperator({
     name: 'set_relationship_flow',
