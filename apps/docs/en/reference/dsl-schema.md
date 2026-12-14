@@ -91,7 +91,15 @@ Example `plays_role` binding from `examples/video-vip-membership`:
 
 Supported `kind` values: `derivation`, `precondition`, `invariant`, `eligibility`, `completion`, `breach`. `derivation` rules require a `target` (`entityRef` + `attribute`). `bindings` map CEL identifiers to either single (`one`) or collection (`many`) entities or typed values. Supported `resultType`s: `bool`, `int`, `uint`, `double`, `decimal`, `string`, `bytes`, `timestamp`, `duration`, `date`, `money`, `enum`, `id`, `list`, `map`, `dynamic`.
 
-Rules can declare `counterexamples` with `id`, `title`, `storyId`, `atStepId`, and `expectedStatus` (400–499). Optional `inputs`, `basedOn`, and `expect` define the input overrides, causal dependencies, and response assertions. Acceptance replays the positive prefix and verifies the target rule rejected the attempt.
+Only the three rule kinds below accept `counterexamples`. Each example identifies an existing positive step with `storyId` and `atStepId` and has its own `id` and `title`. Use `inputs` to override values or `basedOn` to change the preceding facts. For an aggregate write, `basedOn` selects the version after the last referenced step. Use `expect` only for additional business assertions.
+
+Acceptance replays the prefix and checks that the named rule rejects the write. Both runtimes derive the HTTP status and `ProblemDetails.code` from `rule.kind`. The compiler supplies `$.status`, `$.code`, and `$.failedRuleRef` and rejects those keys in `expect`.
+
+| `rule.kind`    | HTTP status | `ProblemDetails.code` |
+| -------------- | ----------- | --------------------- |
+| `eligibility`  | 422         | `guard.rejected`      |
+| `precondition` | 409         | `guard.rejected`      |
+| `invariant`    | 409         | `invariant.violated`  |
 
 ## 5. Business Stories (`stories/*.json`)
 

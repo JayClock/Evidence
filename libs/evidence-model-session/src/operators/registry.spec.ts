@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { ZodError } from 'zod';
 import { createDomainGraph } from '@evidence/model-core';
-import { createProcurementModel } from '@evidence/model-core/testing';
+import {
+  createCatalogModel,
+  createProcurementModel,
+} from '@evidence/model-core/testing';
 import { applyModelPatches } from '../session/jsonPatches.js';
 import { executeOperator } from './execute.js';
 import {
@@ -140,6 +143,26 @@ it.each([
       expect.objectContaining({ code: 'rule.celInvalid' }),
     );
   }
+});
+
+it('accepts a domain write counterexample through update_rule', () => {
+  const model = createCatalogModel();
+  const example = {
+    id: 'early',
+    title: '缺少章节',
+    storyId: 'publish',
+    atStepId: 'new',
+    inputs: { status: 'published' },
+  };
+  const result = executeOperator(model, {
+    operator: 'update_rule',
+    input: { ruleId: 'has-content', patch: { counterexamples: [example] } },
+  });
+  expect(
+    result.document.rules.find(({ id }) => id === 'has-content')
+      ?.counterexamples,
+  ).toEqual([example]);
+  expectReplay(model, result);
 });
 
 it('creates a derivation and its target binding in one reversible transaction', () => {

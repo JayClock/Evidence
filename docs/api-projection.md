@@ -199,7 +199,7 @@ server-owned values and attempts to write an immutable field after creation
 (`422 input.forbiddenField`).
 A `before_write` precondition checks `previous` and `next` (`409 guard.rejected`).
 An `on_write` invariant sees the proposed tree, including child collections.
-Failure returns `422 invariant.violated` and preserves the entire previous tree
+Failure returns `409 invariant.violated` and preserves the entire previous tree
 and ETag. The compiler also probes disallowed roles and foreign owners (403).
 
 For a singleton child, POST, GET and selected item writes share a URI without a

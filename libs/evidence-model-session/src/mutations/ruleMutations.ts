@@ -78,7 +78,11 @@ const assertRuleWritable = (
   }
 
   for (const example of rule.counterexamples ?? []) {
-    const story = document.stories.find(({ id }) => id === example.storyId);
+    // Journey step uniqueness is checked when the document expands its bindings.
+    if (document.journeys.some(({ id }) => id === example.storyId)) continue;
+    const story =
+      document.stories.find(({ id }) => id === example.storyId) ??
+      document.domainStories?.find(({ id }) => id === example.storyId);
     if (!story?.steps.some(({ id }) => id === example.atStepId))
       fail(
         'rule.context',

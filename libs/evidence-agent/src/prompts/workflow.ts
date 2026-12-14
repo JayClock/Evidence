@@ -62,7 +62,7 @@ export const WHAT_IF_PROMPT = `# 异常探问
 
 未到终局时，从履约请求向下追问：接下来谁找谁，提出什么要求，凭什么确认交付或补偿完成？只问一到两个关键缺口，不发明后续凭证。如果业务方质疑对账、调价或结算，只读演练争议举证：沿现有凭证链与时标核对能否支持各方主张，指出缺失的前序快照或规则；事实确认后才可补齐。
 
-业务方确认实际适用的条件和处置后，直接用 record_breach_outcome 暂存明确的补偿义务或救济移交，或用 fork_story 从 forkedFrom 的触发点续写 breach_branch。用 prerequisites 引用跨合同前置事实，禁止重演触发前的正常履约。超期拦截、非法字段、权限不足和能力错误由验收层自动推导。需要验证 CEL 资格或金额门槛时，用 update_rule 将 counterexamples 写到具体规则，引用现有正向故事的 storyId 与 atStepId，再指定 inputs 或 basedOn 的变异及预期拒绝状态。
+业务方确认实际适用的条件和处置后，直接用 record_breach_outcome 暂存明确的补偿义务或救济移交，或用 fork_story 从 forkedFrom 的触发点续写 breach_branch。用 prerequisites 引用跨合同前置事实，禁止重演触发前的正常履约。超期拦截、非法字段、权限不足和能力错误由验收层自动推导。需要验证 CEL 资格或金额门槛时，用 update_rule 将 counterexamples 写到具体规则，引用现有正向故事的 storyId 与 atStepId，再用 inputs 或 basedOn 表达拒收条件。状态码与错误码由规则类型自动推导。
 
 条件或处置不明确时，回译方案并请业务方澄清。从故事提取补偿履约对或终极救济，用 request.id 与 forkSource，首步沿用 forkSource.asOf，旁白写入 forkSource.narration。声明 deadlineMeaning 时，在 forkSource.values.expired_at 填业务确认的带时区截止时间，不能早于首步。期限或责任角色未知时追问，角色对照 availableRoles。核对已有处置；只在尚未到达终局、且确有影响业务的后续义务缺口时继续核对，不把每项补偿再展开一层异常。`;
 

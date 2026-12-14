@@ -91,7 +91,15 @@ Evidence 使用语言无关的 JSON AST 描述履约模型，规则语言固定�
 
 `kind` 支持 `derivation`、`precondition`、`invariant`、`eligibility`、`completion`、`breach`。其中 `derivation` 类型必须提供 `target`（目标实体 UUID 与属性名），并通过 `bindings` 将 CEL 变量绑定到单个（`one`）或集合（`many`）实体。支持的 `resultType` 包括 `bool`、`int`、`uint`、`double`、`decimal`、`string`、`bytes`、`timestamp`、`duration`、`date`、`money`、`enum`、`id`、`list`、`map`、`dynamic`。
 
-规则可声明 `counterexamples`。每条反例填写 `id`、`title`、`storyId`、`atStepId`、`expectedStatus`（400–499），可选 `inputs`、`basedOn` 与 `expect`。验收重放目标步骤前的事实，再验证规则确实拒绝该次请求。
+只有下表中的三类规则可以声明 `counterexamples`。每条反例填写 `id`、`title`，用 `storyId` 和 `atStepId` 指向已有的正向步骤。可用 `inputs` 覆盖输入，或用 `basedOn` 改变前置依据。对于领域聚合写入，`basedOn` 选取所引用步骤中最后一步执行后的聚合版本。`expect` 只用于补充业务响应断言。
+
+验收会重放前置步骤，并核对拒收请求的确实是指定规则。履约和领域聚合运行时都按 `rule.kind` 推导 HTTP 状态码和 `ProblemDetails.code`。编译器自动生成 `$.status`、`$.code`、`$.failedRuleRef`，禁止在 `expect` 中填写这三个键。
+
+| `rule.kind`    | HTTP 状态码 | `ProblemDetails.code` |
+| -------------- | ----------- | --------------------- |
+| `eligibility`  | 422         | `guard.rejected`      |
+| `precondition` | 409         | `guard.rejected`      |
+| `invariant`    | 409         | `invariant.violated`  |
 
 ## 5. 业务故事（`stories/*.json`）
 
