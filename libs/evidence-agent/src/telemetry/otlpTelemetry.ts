@@ -27,6 +27,7 @@ import {
   TURN_TRACE_NAME,
   type AutoFailureKind,
   type FeedbackKind,
+  type GenerationErrorInfo,
   type GenerationSpan,
   type HarnessTelemetry,
   type RequestModel,
@@ -169,9 +170,34 @@ export function otlpTelemetry(
       },
       parent ? trace.setSpan(ROOT_CONTEXT, parent) : ROOT_CONTEXT,
     );
+    const recordError = (error: GenerationErrorInfo) => {
+      const { name, code, causeCode, elapsedMs, provider, receivedChunks } =
+        error;
+      const message = capture ? redactTraceText(error.message) : undefined;
+      span.setAttributes({
+        'evidence.error.name': name,
+        'evidence.error.code': code,
+        'evidence.error.cause_code': causeCode,
+        'evidence.error.elapsed_ms': elapsedMs,
+        'evidence.error.provider': provider,
+        'evidence.error.received_chunks': receivedChunks,
+        'evidence.error.message': message,
+        ...observation('generation', {
+          metadata: {
+            errorName: name,
+            errorCode: code,
+            causeCode,
+            elapsedMs,
+            provider,
+            receivedChunks,
+            errorMessage: message,
+          },
+        }),
+      });
+    };
     let finished = false;
     return {
-      finish(response) {
+      finish(response, error) {
         if (finished) return;
         finished = true;
         const { usage, stopReason } = response;
@@ -227,16 +253,18 @@ export function otlpTelemetry(
               ? SpanStatusCode.UNSET
               : SpanStatusCode.OK,
         });
+        if (error) recordError(error);
         if (failed && !parent)
           markFailures(span, 'evidence-hardening', new Set(['turn_error']));
         span.end();
       },
-      interrupt(cancelled) {
+      interrupt(cancelled, error) {
         if (finished) return;
         finished = true;
         span.setAttribute(genAi.finishReasons, [
           cancelled ? 'aborted' : 'error',
         ]);
+        if (error) recordError(error);
         if (!cancelled) {
           span.setStatus({ code: SpanStatusCode.ERROR });
           if (!parent)
@@ -303,12 +331,12 @@ export function otlpTelemetry(
             );
             generations.add(generation);
             return {
-              finish(message) {
-                generation.finish(message);
+              finish(message, error) {
+                generation.finish(message, error);
                 generations.delete(generation);
               },
-              interrupt(cancelled) {
-                generation.interrupt(cancelled);
+              interrupt(cancelled, error) {
+                generation.interrupt(cancelled, error);
                 generations.delete(generation);
               },
             };

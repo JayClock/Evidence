@@ -11,6 +11,18 @@ import {
   type SessionUpdate,
   type NewSessionRequest,
 } from '@agentclientprotocol/sdk';
+import {
+  createFauxCore,
+  fauxAssistantMessage,
+  fauxToolCall,
+  normalizeContext,
+} from '@earendil-works/pi-ai';
+import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
+import { Server } from '@modelcontextprotocol/sdk/server/index.js';
+import {
+  CallToolRequestSchema,
+  ListToolsRequestSchema,
+} from '@modelcontextprotocol/sdk/types.js';
 import { createHarnessTelemetry } from '../telemetry/otelHarnessTracer.js';
 import { expect, it, vi } from 'vitest';
 import { createIsolatedPiModelRuntime } from '../completion/modelOptions.js';
@@ -25,10 +37,13 @@ type ExportedSpan = {
   traceId: string;
   spanId: string;
   parentSpanId?: string;
-  attributes: { key: string; value: { stringValue?: string } }[];
+  attributes: {
+    key: string;
+    value: { stringValue?: string; intValue?: string | number };
+  }[];
 };
 
-it('exports typed Langfuse observations for a Pi turn with MCP and for a cancelled turn', async () => {
+it('exports Langfuse observations for MCP, cancellation and a disconnected model stream', async () => {
   const directory = await mkdtemp(path.join(tmpdir(), 'evidence-acp-'));
   const log = path.join(directory, 'calls');
   const requested = vi.fn();
@@ -37,6 +52,8 @@ it('exports typed Langfuse observations for a Pi turn with MCP and for a cancell
     readyToCancel = resolve;
   });
   let call = 0;
+  let dropSocket: (() => void) | undefined;
+  const partial = Promise.withResolvers<void>();
   const exported: ExportedSpan[] = [];
   const provider = createServer(async (req, res) => {
     if (req.url === '/api/public/otel/v1/traces') {
@@ -57,6 +74,11 @@ it('exports typed Langfuse observations for a Pi turn with MCP and for a cancell
       res.writeHead(200, { 'content-type': 'application/json' }).end('{}');
       return;
     }
+    if (!req.url?.startsWith('/v1/')) {
+      req.resume();
+      res.writeHead(200, { 'content-type': 'application/json' }).end('{}');
+      return;
+    }
     let body = '';
     for await (const chunk of req) body += chunk.toString();
     requested(JSON.parse(body));
@@ -68,10 +90,17 @@ it('exports typed Langfuse observations for a Pi turn with MCP and for a cancell
     const event = (delta: object, finish_reason: string | null) =>
       `data: ${JSON.stringify({ id: 'completion', model: 'local', choices: [{ index: 0, delta, finish_reason }] })}\n\n`;
     res.writeHead(200, { 'Content-Type': 'text/event-stream' });
+    if (round === 4) {
+      dropSocket = () => res.destroy();
+      res.write(
+        event({ role: 'assistant', content: 'Before socket drop.' }, null),
+      );
+      return;
+    }
     res.write(
       event({ role: 'assistant', reasoning_content: 'Check canvas. ' }, null),
     );
-    if (round % 2 === 1) {
+    if (round === 1) {
       res.write(
         event(
           {
@@ -88,7 +117,7 @@ it('exports typed Langfuse observations for a Pi turn with MCP and for a cancell
         ),
       );
     } else res.write(event({ content: 'Finished.' }, null));
-    res.write(event({}, round % 2 === 1 ? 'tool_calls' : 'stop'));
+    res.write(event({}, round === 1 ? 'tool_calls' : 'stop'));
     res.write(
       `data: ${JSON.stringify({
         id: 'completion',
@@ -143,6 +172,13 @@ it('exports typed Langfuse observations for a Pi turn with MCP and for a cancell
   const updates: SessionUpdate[] = [];
   const connection = client()
     .onNotification('session/update', ({ params }) => {
+      const { update } = params;
+      if (
+        update.sessionUpdate === 'agent_message_chunk' &&
+        update.content.type === 'text' &&
+        update.content.text === 'Before socket drop.'
+      )
+        partial.resolve();
       updates.push(params.update);
     })
     .connect(harness.app);
@@ -235,6 +271,12 @@ it('exports typed Langfuse observations for a Pi turn with MCP and for a cancell
     await waiting;
     await agent.notify('session/cancel', { sessionId });
     await expect(pending).resolves.toMatchObject({ stopReason: 'cancelled' });
+    const disconnected = prompt('disconnect mid-stream');
+    await partial.promise;
+    dropSocket!();
+    await expect(disconnected).resolves.toMatchObject({
+      stopReason: 'end_turn',
+    });
     await telemetry.shutdown();
     const attr = (span: ExportedSpan | undefined, key: string) =>
       span?.attributes.find((entry) => entry.key === key)?.value.stringValue;
@@ -244,8 +286,9 @@ it('exports typed Langfuse observations for a Pi turn with MCP and for a cancell
     expect(turns.map((span) => attr(span, 'evidence.stop_reason'))).toEqual([
       'end_turn',
       'cancelled',
+      'end_turn',
     ]);
-    const [root, cancelled] = turns;
+    const [root, cancelled, disconnectedTurn] = turns;
     expect(attr(root, 'langfuse.observation.type')).toBe('agent');
     expect(attr(root, 'langfuse.observation.input')).toBe('update the canvas');
     expect(attr(root, 'langfuse.observation.output')).toBe('Finished.');
@@ -285,6 +328,24 @@ it('exports typed Langfuse observations for a Pi turn with MCP and for a cancell
     expect(
       exported.filter((span) => span.parentSpanId === cancelled.spanId),
     ).toHaveLength(1);
+    const disconnectedGeneration = exported.find(
+      (span) => span.parentSpanId === disconnectedTurn.spanId,
+    );
+    expect(attr(disconnectedGeneration, 'evidence.error.cause_code')).toBe(
+      'UND_ERR_SOCKET',
+    );
+    expect(attr(disconnectedGeneration, 'evidence.error.provider')).toBe(
+      'fixture',
+    );
+    const numberAttribute = (key: string) =>
+      Number(
+        disconnectedGeneration?.attributes.find((entry) => entry.key === key)
+          ?.value.intValue,
+      );
+    expect(numberAttribute('evidence.error.elapsed_ms')).toBeGreaterThanOrEqual(
+      0,
+    );
+    expect(numberAttribute('evidence.error.received_chunks')).toBe(1);
     expect(JSON.stringify(exported)).not.toContain(ablatedPrompt);
     await agent.request('session/close', { sessionId });
     updates.length = 0;
@@ -307,6 +368,168 @@ it('exports typed Langfuse observations for a Pi turn with MCP and for a cancell
     await telemetry.shutdown();
     provider.closeAllConnections();
     await new Promise<void>((resolve) => provider.close(() => resolve()));
+    await rm(directory, { recursive: true, force: true });
+  }
+}, 15_000);
+
+it('stops repeated MCP validation errors on the third attempt and resets the guard next turn', async () => {
+  const directory = await mkdtemp(path.join(tmpdir(), 'evidence-acp-guard-'));
+  const modelRuntime = await createIsolatedPiModelRuntime(directory, {
+    openai: 'fixture-key',
+  });
+  const faux = createFauxCore({});
+  vi.spyOn(modelRuntime, 'streamSimple').mockImplementation(
+    (model, context, options) =>
+      faux.streamSimple(model, normalizeContext(context), options),
+  );
+
+  const readFocus = 'get_canvas_focus_context';
+  const rebind = 'rebind_responsible_role';
+  const readOnly = { readOnlyHint: true };
+  const mcp = new Server(
+    { name: 'fixture', version: '1.0.0' },
+    { capabilities: { tools: {} } },
+  );
+  mcp.setRequestHandler(ListToolsRequestSchema, () => ({
+    tools: [
+      {
+        name: readFocus,
+        annotations: readOnly,
+        inputSchema: {
+          type: 'object',
+          properties: {},
+          additionalProperties: false,
+        },
+      },
+      {
+        name: rebind,
+        annotations: { readOnlyHint: false },
+        inputSchema: {
+          type: 'object',
+          properties: {
+            evidenceRef: { type: 'string' },
+            responsibleRoleRef: { type: 'string' },
+          },
+          required: ['evidenceRef'],
+          additionalProperties: false,
+        },
+      },
+    ],
+  }));
+  const onCall = vi.fn(
+    ({
+      params,
+    }: {
+      params: { name: string; arguments?: Record<string, unknown> };
+    }) =>
+      params.name === readFocus
+        ? { content: [{ type: 'text' as const, text: 'Current selection' }] }
+        : {
+            isError: true,
+            content: [
+              {
+                type: 'text' as const,
+                text: `履约请求与履约确认必须由不同参与方角色负责。冲突角色 ${params.arguments?.responsibleRoleRef}。`,
+              },
+            ],
+          },
+  );
+  mcp.setRequestHandler(CallToolRequestSchema, onCall);
+
+  const harness = createPiAcpHarnessAgent({
+    sessionDirectory: path.join(directory, 'sessions'),
+    getModelOptions: async () => ({
+      agentDir: directory,
+      modelRuntime,
+      model: modelRuntime.getModel('openai', 'gpt-4o-mini'),
+    }),
+    localMcp: async () => {
+      const [serverTransport, clientTransport] =
+        InMemoryTransport.createLinkedPair();
+      await mcp.connect(serverTransport);
+      return clientTransport;
+    },
+  });
+  const updates: SessionUpdate[] = [];
+  const connection = client()
+    .onNotification('session/update', ({ params }) => {
+      updates.push(params.update);
+    })
+    .connect(harness.app);
+  const callFocus = (index: number) =>
+    fauxToolCall(
+      readFocus,
+      { nodeRefs: [], edgeRef: null, gapSlotFocus: {}, storyReviewFocus: {} },
+      { id: `focus_${index}` },
+    );
+  const callRebind = (index: number) =>
+    fauxToolCall(
+      rebind,
+      { evidenceRef: 'receipt', responsibleRoleRef: String(index) },
+      { id: `rebind_${index}` },
+    );
+  try {
+    await connection.agent.request('initialize', { protocolVersion: 1 });
+    const { sessionId } = await connection.agent.request('session/new', {
+      cwd: directory,
+      mcpServers: [],
+    });
+    const prompt = () =>
+      connection.agent.request('session/prompt', {
+        sessionId,
+        prompt: [{ type: 'text', text: 'Review the canvas.' }],
+      });
+    faux.setResponses([
+      fauxAssistantMessage([callRebind(1), callRebind(2), callRebind(3)]),
+      fauxAssistantMessage([callFocus(1), callFocus(2), callFocus(3)]),
+      fauxAssistantMessage(
+        fauxToolCall(readFocus, {}, { id: 'focus_corrected' }),
+      ),
+      fauxAssistantMessage('Done.'),
+    ]);
+    await expect(prompt()).resolves.toMatchObject({ stopReason: 'end_turn' });
+    expect(onCall.mock.calls.map(([request]) => request.params.name)).toEqual([
+      rebind,
+      rebind,
+      readFocus,
+    ]);
+
+    const output = (id: string) =>
+      updates.find(
+        (
+          update,
+        ): update is Extract<
+          SessionUpdate,
+          { sessionUpdate: 'tool_call_update' }
+        > =>
+          update.sessionUpdate === 'tool_call_update' &&
+          update.toolCallId === id,
+      )?.rawOutput;
+    expect(output('rebind_1')).toBe(
+      '履约请求与履约确认必须由不同参与方角色负责。冲突角色 1。',
+    );
+    expect(output('rebind_2')).toContain('[HARNESS_GUARD]');
+    expect(output('rebind_3')).toContain('[HARNESS_CIRCUIT_OPEN]');
+    expect(output('focus_1')).toContain('Validation failed');
+    expect(output('focus_2')).toContain('[HARNESS_GUARD]');
+    expect(output('focus_3')).toContain('[HARNESS_CIRCUIT_OPEN]');
+    expect(output('focus_corrected')).toBe('Current selection');
+
+    faux.setResponses([
+      fauxAssistantMessage(callRebind(4)),
+      fauxAssistantMessage('Done.'),
+    ]);
+    await expect(prompt()).resolves.toMatchObject({ stopReason: 'end_turn' });
+    expect(
+      onCall.mock.calls.filter(([request]) => request.params.name === rebind),
+    ).toHaveLength(3);
+    expect(output('rebind_4')).toBe(
+      '履约请求与履约确认必须由不同参与方角色负责。冲突角色 4。',
+    );
+  } finally {
+    connection.close();
+    await harness.close();
+    await mcp.close();
     await rm(directory, { recursive: true, force: true });
   }
 }, 15_000);

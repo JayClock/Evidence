@@ -181,3 +181,92 @@ it.each(['D01', 'D02', 'D03'])(
     expect(host.getSnapshot()).toEqual(before);
   },
 );
+
+it('replays channel signing without clearing the four business review decisions', async () => {
+  const fixture = await createInMemoryMcpClient({ example: 'commodity-rfp' });
+  const document = structuredClone(fixture.getSnapshot().document);
+  const signing = document.relationships.find(({ kind }) => kind === 'signs')!;
+  document.relationships = document.relationships.filter(
+    ({ id }) => id !== signing.id,
+  );
+  const story = document.stories.find(({ id }) => id === 'direct-order')!;
+  const step = story.steps.find(
+    ({ workObjectRef }) => workObjectRef === signing.targetRef,
+  )!;
+  const summaries = ['首款条款', '开通期限', '开通完成凭据', '退款范围'];
+  document.assumptions = summaries.map((summary, index) => ({
+    type: 'assumption',
+    id: `assumption.review-${index + 1}`,
+    category: 'pricing_and_derivation',
+    impact: 'high',
+    status: 'ai_assumed',
+    summary,
+    rationale: '口径等待业务方确认。',
+    currentChoice: '按现有故事示例执行',
+    alternatives: [
+      {
+        id: 'agreement',
+        label: '以补充协议为准',
+        businessEffect: '更新该步骤对应条款。',
+      },
+    ],
+    targetRefs: [{ storyId: story.id, stepId: step.id }],
+  }));
+  const host = await createInMemoryMcpClient({ document });
+  const tools = createEvidenceTools(host);
+  const run = (name: string, input: Record<string, unknown>) =>
+    tools.find((tool) => tool.name === name)!.run(input);
+  const unresolved = async () =>
+    (await host.runSensors()).report.issues
+      .filter(({ code }) => code === 'ASSUMPTION_UNRESOLVED')
+      .map(({ message }) => message)
+      .sort();
+
+  await expect(
+    run('get_canvas_focus_context', {
+      nodeRefs: [],
+      edgeRef: null,
+      gapSlotFocus: {},
+      storyReviewFocus: {},
+    }),
+  ).rejects.toThrow();
+  expect((await run('get_canvas_focus_context', {})).isError).toBeFalsy();
+  await expect(
+    run('create_relationship', {
+      kind: 'signs',
+      sourceRef: signing.sourceRef,
+      targetRef: signing.targetRef,
+      label: signing.label,
+      terminalRemedyKind: 'arbitration',
+    }),
+  ).rejects.toThrow();
+  expect(
+    (
+      await run('sign_contract', {
+        proposalRef: signing.sourceRef,
+        contractRef: signing.targetRef,
+      })
+    ).isError,
+  ).toBeFalsy();
+  expect(host.getSnapshot().document.relationships).toContainEqual(
+    expect.objectContaining({
+      kind: 'signs',
+      sourceRef: signing.sourceRef,
+      targetRef: signing.targetRef,
+      label: '签约创建',
+    }),
+  );
+  expect(await unresolved()).toEqual(summaries.sort());
+
+  expect(
+    (
+      await run('resolve_assumptions', {
+        resolutions: document.assumptions.map(({ id }) => ({
+          action: 'confirm',
+          id,
+        })),
+      })
+    ).isError,
+  ).toBeFalsy();
+  expect(await unresolved()).toEqual([]);
+}, 20_000);

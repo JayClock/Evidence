@@ -5,11 +5,13 @@ import {
   type McpServer,
   type McpServerStdio,
 } from '@agentclientprotocol/sdk';
+import type { ToolCall } from '@earendil-works/pi-ai';
 import type { ToolDefinition } from '@earendil-works/pi-coding-agent';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
 import type { Transport } from '@modelcontextprotocol/sdk/shared/transport.js';
 import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js';
+import { ToolErrorGuard } from './toolErrorGuard.js';
 
 const validateServers = (servers: McpServer[]): McpServerStdio[] => {
   const names = new Set<string>();
@@ -73,6 +75,7 @@ export async function connectMcpTools({
   cwd: string;
   signal: AbortSignal;
 }) {
+  const guard = new ToolErrorGuard();
   const configs = validateServers(servers).map((server) => ({
     name: server.name,
     open: async () => stdioTransport(server, cwd) as Transport,
@@ -85,6 +88,7 @@ export async function connectMcpTools({
     await Promise.allSettled(clients.map((mcp) => mcp.close()));
   };
   try {
+    const { validateToolArguments } = await import('@earendil-works/pi-ai');
     for (const { name, open } of configs) {
       const mcp = new Client({ name: 'evidence-pi', version: '0.0.1' });
       const transport = await open();
@@ -117,23 +121,43 @@ export async function connectMcpTools({
             if (usedNames.has(localName))
               throw new Error('MCP listed a duplicate tool.');
             usedNames.add(localName);
+            const parameters = inputSchema as unknown as Parameters;
             tools.push({
               name: localName,
               label: title,
               description: description ?? title,
               annotations: tool.annotations,
-              parameters: inputSchema as unknown as Parameters,
+              parameters,
               executionMode: isReadOnly ? 'parallel' : 'sequential',
-              async execute(_toolCallId, input, toolSignal) {
-                toolSignal?.throwIfAborted();
-                const result = await mcp.callTool(
-                  { name: remoteName, arguments: input },
-                  undefined,
-                  { signal: toolSignal },
+              prepareArguments(args) {
+                const input = args as ToolCall['arguments'];
+                return guard.prepare(localName, input, () =>
+                  validateToolArguments(
+                    {
+                      name: localName,
+                      description: description ?? title,
+                      parameters,
+                    },
+                    {
+                      type: 'toolCall',
+                      id: '',
+                      name: localName,
+                      arguments: input,
+                    },
+                  ),
                 );
-                if (!('content' in result) || !Array.isArray(result.content))
-                  throw new Error('MCP returned no tool content.');
-                return toPiResult(result as CallToolResult);
+              },
+              execute(_toolCallId, input, toolSignal) {
+                return guard.run(localName, input, toolSignal, async () => {
+                  const result = await mcp.callTool(
+                    { name: remoteName, arguments: input },
+                    undefined,
+                    { signal: toolSignal },
+                  );
+                  if (!('content' in result) || !Array.isArray(result.content))
+                    throw new Error('MCP returned no tool content.');
+                  return toPiResult(result as CallToolResult);
+                });
               },
             });
           }
@@ -142,7 +166,7 @@ export async function connectMcpTools({
         signal.removeEventListener('abort', onAbort);
       }
     }
-    return { tools, close };
+    return { tools, close, guard };
   } catch {
     await close();
     signal.throwIfAborted();

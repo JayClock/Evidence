@@ -25,9 +25,19 @@ export interface TurnTrace extends TurnIdentity {
   parent: SpanContext;
 }
 export type RequestModel = Pick<Model<Api>, 'id' | 'provider'>;
+export interface GenerationErrorInfo {
+  name?: string;
+  message: string;
+  code?: string;
+  causeCode?: string;
+  elapsedMs: number;
+  provider?: string;
+  receivedChunks: number;
+}
+
 export interface GenerationSpan {
-  finish(response: AssistantMessage): void;
-  interrupt(cancelled: boolean): void;
+  finish(response: AssistantMessage, error?: GenerationErrorInfo): void;
+  interrupt(cancelled: boolean, error?: GenerationErrorInfo): void;
 }
 export interface TurnSpan {
   readonly parent: SpanContext;

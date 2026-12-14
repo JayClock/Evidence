@@ -22,11 +22,13 @@ import type { EvidenceModelOptions } from '../completion/modelOptions.js';
 import { EVIDENCE_SYSTEM_PROMPT } from '../prompts/index.js';
 import {
   noopTelemetry,
+  type GenerationErrorInfo,
   type HarnessTelemetry,
   type TurnSpan,
 } from '../telemetry/otelHarnessTracer.js';
 import { TURN_TRACE_NOTIFICATION } from '../telemetry/acpTurnTrace.js';
 import { connectMcpTools } from './mcpToPiTools.js';
+import type { ToolErrorGuard } from './toolErrorGuard.js';
 
 export type PiSessionUsage = Pick<SessionStats, 'tokens' | 'cost'>;
 
@@ -91,6 +93,7 @@ type Session = {
   writeTools: Set<string>;
   workspaceExample?: string;
   closeTools: () => Promise<void>;
+  toolGuard: ToolErrorGuard;
   turn?: { cancelled: boolean; done?: Promise<unknown> };
 };
 
@@ -215,6 +218,7 @@ export const createPiAcpHarnessAgent = ({
         runtime,
         systemPrompt,
         closeTools: mcp.close,
+        toolGuard: mcp.guard,
         workspaceExample:
           telemetry === noopTelemetry ? undefined : await workspaceExample(cwd),
         writeTools: new Set(
@@ -292,6 +296,7 @@ export const createPiAcpHarnessAgent = ({
       const { session } = entry.runtime;
       const turn: NonNullable<Session['turn']> = { cancelled: false };
       entry.turn = turn;
+      entry.toolGuard.resetTurn();
       const cancelTurn = () => {
         void cancel(entry).catch(() => undefined);
       };
@@ -327,21 +332,46 @@ export const createPiAcpHarnessAgent = ({
         const stream = session.agent.streamFunction;
         if (span) {
           session.agent.streamFunction = async (model, context, options) => {
+            const startedAt = performance.now();
             const generation = span.startGeneration(model, context);
-            const cancelled = () => options?.signal?.aborted === true;
+            let receivedChunks = 0;
+            const interrupt = (error: unknown) =>
+              generation.interrupt(
+                options?.signal?.aborted === true,
+                generationErrorInfo(
+                  error,
+                  model.provider,
+                  startedAt,
+                  receivedChunks,
+                ),
+              );
             try {
-              const events = await stream(model, context, options);
-              // Pi consumes the event iterator. Its result promise can be observed independently.
+              const events = await stream(model, context, {
+                ...options,
+                onProviderStreamEvent(data, eventModel) {
+                  receivedChunks++;
+                  return options?.onProviderStreamEvent?.(data, eventModel);
+                },
+              });
+              // Observe the result without consuming Pi's stream iterator.
               void events
                 .result()
-                .then(
-                  (response) => generation.finish(response),
-                  () => generation.interrupt(cancelled()),
-                )
-                .catch(() => generation.interrupt(cancelled()));
+                .then((response) => {
+                  const error =
+                    response.stopReason === 'error'
+                      ? generationErrorInfo(
+                          response.errorMessage,
+                          response.provider,
+                          startedAt,
+                          receivedChunks,
+                        )
+                      : undefined;
+                  generation.finish(response, error);
+                })
+                .catch(interrupt);
               return events;
             } catch (error) {
-              generation.interrupt(cancelled());
+              interrupt(error);
               throw error;
             }
           };
@@ -408,11 +438,62 @@ export const createPiAcpHarnessAgent = ({
         return await done;
       } finally {
         signal.removeEventListener('abort', cancelTurn);
+        entry.toolGuard.resetTurn();
         entry.turn = undefined;
       }
     });
   return { app, close };
 };
+
+const errorCodeOf = (error: unknown) => {
+  const code =
+    error && typeof error === 'object' && 'code' in error
+      ? error.code
+      : undefined;
+  return typeof code === 'string' || typeof code === 'number'
+    ? String(code)
+    : undefined;
+};
+
+function generationErrorInfo(
+  error: unknown,
+  provider: string,
+  startedAt: number,
+  receivedChunks: number,
+): GenerationErrorInfo {
+  const message =
+    typeof error === 'string'
+      ? error
+      : error instanceof Error
+        ? error.message
+        : 'Model stream failed.';
+  let causeCode: string | undefined;
+  let cause = error;
+  const seen = new Set<unknown>();
+  while (
+    cause &&
+    typeof cause === 'object' &&
+    'cause' in cause &&
+    !seen.has(cause)
+  ) {
+    seen.add(cause);
+    cause = cause.cause;
+    causeCode = errorCodeOf(cause) ?? causeCode;
+  }
+  // Pi providers can serialize the cause chain into AssistantMessage.errorMessage.
+  causeCode ??= message.match(
+    /\b(?:UND_ERR_[A-Z_]+|ECONNRESET|ECONNREFUSED|ETIMEDOUT|EPIPE|ENOTFOUND|EAI_AGAIN)\b/u,
+  )?.[0];
+  return {
+    name: error instanceof Error ? error.name : undefined,
+    code: errorCodeOf(error),
+    message,
+    causeCode,
+    elapsedMs: Math.round(performance.now() - startedAt),
+    provider,
+    receivedChunks,
+  };
+}
 
 function promptText(block: ContentBlock): string {
   if (block.type === 'text') return block.text;
