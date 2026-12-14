@@ -1,0 +1,24 @@
+import {
+  equalJsonData,
+  type DomainModelDocument,
+  type ReadStoryAST,
+} from '@evidence/schema';
+
+/** Reconcile companion stories in the author's transaction, never on open, undo or projection. */
+export function createReadStorySynthesizer(
+  project: (model: DomainModelDocument) => ReadStoryAST[],
+) {
+  return (before: DomainModelDocument, after: DomainModelDocument) => {
+    if (
+      equalJsonData(before.stories, after.stories) &&
+      equalJsonData(before.domainStories, after.domainStories) &&
+      equalJsonData(before.journeys, after.journeys) &&
+      equalJsonData(before.readStories, after.readStories)
+    )
+      return after.readStories;
+    const generated = project(after);
+    return equalJsonData(generated, after.readStories)
+      ? after.readStories
+      : generated;
+  };
+}

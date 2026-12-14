@@ -25,6 +25,7 @@ import type { ModelSelection, ModelSessionEvent } from './types.js';
 export interface ModelSessionOptions {
   document: DomainModelDocument;
   historyLimit?: number;
+  maintainReads?: import('../operators/execute.js').MaintainReads;
 }
 
 export interface OperatorDispatchResult<TName extends ModelOperatorName> {
@@ -95,6 +96,7 @@ export interface ModelSession {
 }
 
 export function createModelSession(options: ModelSessionOptions): ModelSession {
+  const { maintainReads } = options;
   const requestedLimit = options.historyLimit ?? 100;
   const historyLimit = Number.isFinite(requestedLimit)
     ? Math.max(1, Math.floor(requestedLimit))
@@ -278,7 +280,7 @@ export function createModelSession(options: ModelSessionOptions): ModelSession {
       affectedIds,
       createdIds,
       createdEntities,
-    } = executeOperator<TName>(document, command);
+    } = executeOperator<TName>(document, command, maintainReads);
     if (!patches.length) return { result, document, transaction: null };
     const transaction: ModelTransaction<'ui'> = {
       operator,

@@ -214,3 +214,4 @@ export {
   variationExamples,
   type VariationAlignmentRow,
 } from './projection/variationAlignment.js';
+export { auditUnpairedRequests } from './validation/lintRules.js';

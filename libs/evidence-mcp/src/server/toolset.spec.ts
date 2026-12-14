@@ -298,6 +298,7 @@ const operatorDomain = {
   remove_story_step: 'story',
   replace_story: 'story',
   delete_story: 'story',
+  upsert_read_story: 'story',
   upsert_domain_story: 'aggregate',
   delete_domain_story: 'aggregate',
   upsert_journey: 'story',

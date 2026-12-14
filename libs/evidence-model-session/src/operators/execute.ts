@@ -1,4 +1,4 @@
-import { produceWithPatches } from 'immer';
+import { produceWithPatches, current } from 'immer';
 import { ZodError } from 'zod';
 import {
   DomainModelDocumentSchema,
@@ -20,6 +20,10 @@ import {
   type OperatorResultFor,
 } from './registry.js';
 
+export type MaintainReads = (
+  before: DomainModelDocument,
+  after: DomainModelDocument,
+) => DomainModelDocument['readStories'];
 export interface OperatorExecutionResult<
   TResult extends OperatorResult = OperatorResult,
   TName extends ModelOperatorName = ModelOperatorName,
@@ -38,10 +42,12 @@ export interface OperatorExecutionResult<
 export function executeOperator<TName extends ModelOperatorName>(
   document: DomainModelDocument,
   command: OperatorCommand<TName>,
+  maintainReads?: MaintainReads,
 ): OperatorExecutionResult<OperatorResultFor<TName>, TName>;
 export function executeOperator(
   document: DomainModelDocument,
   command: OperatorCommand,
+  maintainReads?: MaintainReads,
 ): OperatorExecutionResult {
   const { operator } = command;
   if (!Object.hasOwn(MODEL_OPERATORS, operator))
@@ -58,7 +64,28 @@ export function executeOperator(
     document,
     (draft) => {
       try {
+        const sync =
+          maintainReads &&
+          operator !== 'delete_story' &&
+          operator !== 'delete_domain_story';
+        // Remove generated step references before the operator validates an edited prefix.
+        const editing =
+          sync &&
+          operator !== 'upsert_read_story' &&
+          /story|journey/.test(operator);
+        if (editing)
+          draft.readStories = draft.readStories.filter(
+            (s) => s.origin === 'authored',
+          );
         result = snapshotRecipeResult(def.apply(draft, input));
+        if (sync) {
+          const after = current(draft);
+          const sources = editing
+            ? { ...after, readStories: document.readStories }
+            : after;
+          const reads = maintainReads(document, sources);
+          if (reads !== after.readStories) draft.readStories = reads;
+        }
       } catch (error) {
         if (
           error instanceof ModelMutationError ||

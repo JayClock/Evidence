@@ -48,6 +48,8 @@ import {
   DomainStoryASTSyntaxSchema,
   DomainJourneyASTSchema,
   AggregateStorySchema,
+  ReadStorySchema,
+  assertValidDomainModel,
   IdentifySubjectMatterInputSchema,
   LinkChannelResponseInputSchema,
   RecordBreachOutcomeInputSyntaxSchema,
@@ -903,6 +905,23 @@ const definitions = [
     apply: (draft, { story }) => {
       createStory(draft, story);
       return { createdIds: [story.id] };
+    },
+  }),
+  defineModelOperator({
+    name: 'upsert_read_story',
+    label: '保存查阅故事',
+    description:
+      '独立声明 GET 读者、前置故事、查阅断言及拒绝角色。人工编辑的故事使用 authored，自动同步时保留。',
+    inputSchema: z.strictObject({ story: ReadStorySchema }),
+    apply: (draft, { story }) => {
+      const exists = draft.readStories.some((s) => s.id === story.id);
+      const readStories = [
+        ...draft.readStories.filter((s) => s.id !== story.id),
+        story,
+      ];
+      assertValidDomainModel({ ...draft, readStories });
+      draft.readStories = readStories;
+      return { createdIds: exists ? [] : [story.id] };
     },
   }),
   defineModelOperator({

@@ -55,3 +55,5 @@ export {
   type FeedbackKind,
 } from './telemetry/otelHarnessTracer.js';
 export { redactTraceText } from './telemetry/redactTraceText.js';
+
+export { createReadStorySynthesizer } from './story/readStorySynthesizer.js';

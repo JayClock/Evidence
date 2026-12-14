@@ -27,7 +27,6 @@ import {
   buildDelivery,
   projectDeliveryTopologySummary,
   queryApiNetwork,
-  type ApiSelectionDocument,
   type DeliveryBundle,
 } from '@evidence/api';
 import { toMcpSensorsSummary } from '../browser.js';
@@ -52,6 +51,7 @@ export interface McpSessionSnapshot {
 }
 
 type SessionOptions = {
+  maintainReads?: Parameters<typeof prepareCommittedTransaction>[3];
   rootPath: string;
   modelRoot: string;
   initial?: McpSessionSnapshot;
@@ -60,7 +60,6 @@ type SessionOptions = {
   storyReadiness?: (
     document: DomainModelDocument,
   ) => McpAppState['storyReadiness'];
-  deliverySelection?: () => ApiSelectionDocument | undefined;
   loadDocument?: () => Promise<DomainModelDocument>;
   /** Desktop handoffs read saved sources rather than uncommitted authoring state. */
   loadSavedDelivery?: () => Promise<DeliveryBundle>;
@@ -128,6 +127,7 @@ export function createInProcessMcpSession(options: SessionOptions) {
         snapshot.document,
         request,
         source,
+        options.maintainReads,
       );
       const { transaction, document, operatorResult } = prepared;
       const diagnostics = strictValidateDomainModel(document).issues.map(
@@ -218,10 +218,7 @@ export function createInProcessMcpSession(options: SessionOptions) {
   const project = async () =>
     options.loadSavedDelivery
       ? options.loadSavedDelivery()
-      : buildDelivery(
-          requireSnapshot().document,
-          options.deliverySelection?.(),
-        );
+      : buildDelivery(requireSnapshot().document);
   const client = {
     async getAppState(view?: {
       selection: ModelSelection;
@@ -323,7 +320,6 @@ export function createInProcessMcpSession(options: SessionOptions) {
           ? applyModelPatches(current, patches)
           : current,
         baseDocument: patches ? current : captured?.baseDocument,
-        selection: options.deliverySelection?.(),
       });
       return { value: { summary, diff, issues } };
     },

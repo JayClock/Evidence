@@ -70,6 +70,7 @@ export function prepareCommittedTransaction(
   document: DomainModelDocument,
   request: ModelPatchRequest,
   source: ExternalOperatorSource,
+  maintainReads?: import('../operators/execute.js').MaintainReads,
 ): {
   document: DomainModelDocument;
   transaction: CommittedOperatorTransaction | null;
@@ -83,7 +84,11 @@ export function prepareCommittedTransaction(
     throw new Error('模型算子的基线已过期，请重新读取模型后重试。');
 
   // Select the strict input schema on the host. Only the host produces patches.
-  const executed = executeOperator(document, command as OperatorCommand);
+  const executed = executeOperator(
+    document,
+    command as OperatorCommand,
+    maintainReads,
+  );
   return {
     document: executed.document,
     operatorResult: executed.result,

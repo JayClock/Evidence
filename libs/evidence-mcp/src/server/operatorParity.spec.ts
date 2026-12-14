@@ -749,6 +749,48 @@ const cases = {
     },
     invalid: { story },
   },
+  upsert_read_story: {
+    valid: {
+      story: {
+        id: 'read.sign',
+        title: '查阅签约',
+        origin: 'authored',
+        type: 'read_story',
+        primaryContextRef: story.primaryContextRef,
+        prerequisites: [{ storyId: story.id }],
+        steps: [
+          {
+            id: 'detail',
+            sequence: 1,
+            readKind: 'canonical_detail',
+            actorRef: sign!.actorRef,
+            targetEntityRef: sign!.workObjectRef,
+            sourceStepRef: sign!.id,
+          },
+        ],
+      },
+    },
+    invalid: {
+      story: {
+        id: 'read.sign',
+        title: '查阅签约',
+        origin: 'authored',
+        type: 'read_story',
+        primaryContextRef: story.primaryContextRef,
+        prerequisites: [{ storyId: story.id }],
+        steps: [
+          {
+            id: 'detail',
+            sequence: 1,
+            readKind: 'canonical_detail',
+            actorRef: missingEntity,
+            targetEntityRef: sign!.workObjectRef,
+            sourceStepRef: sign!.id,
+          },
+        ],
+      },
+    },
+  },
   upsert_domain_story: {
     valid: {
       story: { ...createCatalogModel().domainStories![0]!, title: '新标题' },

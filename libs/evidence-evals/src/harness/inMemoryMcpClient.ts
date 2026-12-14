@@ -8,12 +8,10 @@ import {
 import { buildWhatIfFocusContext } from '@evidence/fulfillment';
 import { createDomainGraph } from '@evidence/model-core';
 import type { ModelSelection } from '@evidence/model-session';
-import {
-  readModelDirectory,
-  selectionForModelDirectory,
-} from '@evidence/model-io';
+import { readModelDirectory } from '@evidence/model-io';
 import {
   createEmptyDomainModel,
+  DomainModelDocumentSchema,
   type DomainModelDocument,
 } from '@evidence/schema';
 
@@ -58,14 +56,15 @@ export async function createInMemoryMcpClient({
       );
     document = loaded.document;
   }
-  document ??= createEmptyDomainModel();
+  document = DomainModelDocumentSchema.parse(
+    document ?? createEmptyDomainModel(),
+  );
   const session = createInProcessMcpSession({
     rootPath,
     modelRoot,
     initial: { document, baseDocument: document, revision: 0 },
     sensors: engine,
     selection: () => selection ?? { kind: 'none' },
-    deliverySelection: () => selectionForModelDirectory(modelRoot),
     whatIf: (current) =>
       whatIf && 'flowId' in whatIf
         ? buildWhatIfFocusContext(createDomainGraph(current), whatIf)
