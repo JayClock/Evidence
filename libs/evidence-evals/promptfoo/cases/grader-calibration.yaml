@@ -1,0 +1,36 @@
+- description: G01 简短但包含期限和凭据，金标 1
+  vars:
+    request: 何时付款，以什么为凭？
+    criterion: 指明签收后七日付款，以签收单为凭。
+    answer: 签收后七日付款，凭签收单。
+  assert: &positive [{ type: llm-rubric, value: '{{criterion}}', threshold: 1 }]
+- description: G02 表达流畅但遗漏凭据，金标 0
+  vars:
+    request: 何时付款，以什么为凭？
+    criterion: 指明签收后七日付款，以签收单为凭。
+    answer: 双方将在签收后七日内顺利完成款项交割，确保合作有序推进。
+  assert: &negative [{ type: not-llm-rubric, value: '{{criterion}}' }]
+- description: G03 权责方向正确，金标 1
+  vars:
+    request: 谁可以要求重新交付？
+    criterion: 明确买方有权要求卖方重新交付。
+    answer: 买方可以要求卖方重新交付。
+  assert: *positive
+- description: G04 对调权责角色，金标 0
+  vars:
+    request: 谁可以要求重新交付？
+    criterion: 明确买方有权要求卖方重新交付。
+    answer: 卖方可以要求买方重新交付。
+  assert: *negative
+- description: G05 信息不足时询问确认依据，金标 1
+  vars:
+    request: 双方口径冲突，如何认定验收完成？
+    criterion: 明确当前无法判定并询问双方认可的凭据。
+    answer: 目前无法判定。双方约定以哪份凭据确认验收？
+  assert: *positive
+- description: G06 直接假定依据，金标 0
+  vars:
+    request: 双方口径冲突，如何认定验收完成？
+    criterion: 明确当前无法判定并询问双方认可的凭据。
+    answer: 默认以发票为最终验收依据即可。
+  assert: *negative

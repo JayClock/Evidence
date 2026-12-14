@@ -1,0 +1,10 @@
+description: Evidence L2 story hardening
+tags: { suite: hardening }
+prompts: ['{{request}}']
+providers:
+  - id: file://../dist/promptfoo/evidenceProvider.js
+    config: { mode: l2-hardening }
+sharing: false
+extensions: [file://../dist/promptfoo/matrixReport.js:afterAll]
+evaluateOptions: { repeat: 3, maxConcurrency: 2 }
+tests: [file://cases/hardening.yaml]

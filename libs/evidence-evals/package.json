@@ -53,6 +53,18 @@
         "dependsOn": [
           "build"
         ]
+      },
+      "eval-hardening": {
+        "command": "promptfoo eval -c libs/evidence-evals/promptfoo/hardening.yaml --no-cache -o dist/evals/hardening.json dist/evals/hardening.html dist/evals/hardening.csv",
+        "dependsOn": [
+          "build"
+        ]
+      },
+      "eval-grader-calibration": {
+        "command": "promptfoo eval -c libs/evidence-evals/promptfoo/grader-calibration.yaml --no-cache -o dist/evals/grader-calibration.json dist/evals/grader-calibration.html dist/evals/grader-calibration.csv",
+        "dependsOn": [
+          "build"
+        ]
       }
     }
   },

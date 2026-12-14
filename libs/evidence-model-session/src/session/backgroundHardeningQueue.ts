@@ -64,6 +64,12 @@ export const EngineeringPatchSchema = z.strictObject({
     )
     .optional(),
 });
+export const hardeningCompletionTool = {
+  name: 'harden_subgraph_to_l2',
+  description: 'Return a scoped engineering patch for the current revision.',
+  parameters: z.toJSONSchema(EngineeringPatchSchema),
+};
+
 export type EngineeringPatch = z.infer<typeof EngineeringPatchSchema>;
 export const HardenSubgraphInputSchema = HardeningJobSchema.extend({
   engineering: EngineeringPatchSchema,

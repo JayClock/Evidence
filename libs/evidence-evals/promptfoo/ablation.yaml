@@ -28,7 +28,8 @@ extensions: [file://../dist/promptfoo/matrixReport.js:afterAll]
 evaluateOptions:
   repeat: 3
   maxConcurrency: 2
-defaultTest: file://defaults.yaml
+defaultTest:
+  $ref: libs/evidence-evals/promptfoo/defaults.yaml
 tests:
   - file://cases/domain.yaml
   - file://cases/routing.yaml

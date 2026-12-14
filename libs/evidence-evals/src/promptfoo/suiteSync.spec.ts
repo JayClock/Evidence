@@ -34,12 +34,16 @@ it('compares every removable section on three trials of every regression case', 
       expect.arrayContaining(yaml('regression').tests),
     );
 });
-it.each(['regression', 'capability', 'ablation', 'models'])(
-  'loads every case referenced by %s',
-  (name) => {
-    for (const ref of yaml(name).tests) {
-      expect(ref).toMatch(/^file:\/\/cases\/.*\.yaml$/);
-      expect(yaml(ref.slice(7, -5))).toBeInstanceOf(Array);
-    }
-  },
-);
+it.each([
+  'regression',
+  'capability',
+  'ablation',
+  'models',
+  'hardening',
+  'grader-calibration',
+])('loads every case referenced by %s', (name) => {
+  for (const ref of yaml(name).tests) {
+    expect(ref).toMatch(/^file:\/\/cases\/.*\.yaml$/);
+    expect(yaml(ref.slice(7, -5))).toBeInstanceOf(Array);
+  }
+});

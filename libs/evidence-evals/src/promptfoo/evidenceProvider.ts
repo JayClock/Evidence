@@ -15,12 +15,17 @@ import {
   createIsolatedPiModelRuntime,
   createPiAcpHarnessAgent,
   EVIDENCE_PROMPT_SECTIONS,
+  L2_SUBGRAPH_HARDENING_PROMPT,
   PI_AGENT_DIR_ENV,
   type PiSessionUsage,
   type PromptSectionKey,
 } from '@evidence/agent';
 import { createEvidenceMcpServer, createEvidenceTools } from '@evidence/mcp';
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
+import {
+  EngineeringPatchSchema,
+  hardeningCompletionTool,
+} from '@evidence/model-session';
 import type { DomainModelDocument } from '@evidence/schema';
 import type { SensorOutcome } from '@evidence/sensors';
 import type {
@@ -49,6 +54,7 @@ export interface EvidenceMetadata {
 }
 
 interface ProviderConfig {
+  mode?: 'l2-hardening';
   providerId?: string;
   modelId?: string;
   thinkingLevel?: ModelThinkingLevel;
@@ -57,6 +63,7 @@ interface ProviderConfig {
 
 /** @public Loaded by Promptfoo from the suite configuration. */
 export default class EvidenceProvider implements ApiProvider {
+  private readonly mode?: ProviderConfig['mode'];
   private readonly provider: string;
   private readonly modelId: string;
   private readonly thinkingLevel?: ModelThinkingLevel;
@@ -67,6 +74,7 @@ export default class EvidenceProvider implements ApiProvider {
       config.providerId ?? process.env.EVIDENCE_EVAL_PROVIDER ?? 'openai';
     this.modelId =
       config.modelId ?? process.env.EVIDENCE_EVAL_MODEL ?? 'gpt-4.1-mini';
+    this.mode = config.mode;
     this.thinkingLevel = config.thinkingLevel;
     const omit = config.omitPromptSections;
     if (
@@ -84,14 +92,87 @@ export default class EvidenceProvider implements ApiProvider {
   }
 
   id() {
-    return `evidence-pi:${this.provider}:${this.modelId}:${this.thinkingLevel ?? 'default'}:omit-${this.omit?.join(',') || 'none'}`;
+    return `evidence-${this.mode ?? 'pi'}:${this.provider}:${this.modelId}:${this.thinkingLevel ?? 'default'}:omit-${this.omit?.join(',') || 'none'}`;
   }
 
+  private async modelOptions(directory?: string) {
+    const agentDir = process.env[PI_AGENT_DIR_ENV] ?? directory;
+    const key =
+      this.provider === (process.env.EVIDENCE_EVAL_PROVIDER ?? 'openai')
+        ? process.env.EVIDENCE_EVAL_API_KEY
+        : undefined;
+    const modelRuntime = await createIsolatedPiModelRuntime(
+      agentDir,
+      key ? { [this.provider]: key } : {},
+    );
+    const model = modelRuntime
+      .getAvailableSnapshot()
+      .find((m) => m.provider === this.provider && m.id === this.modelId);
+    if (!model)
+      throw new Error(
+        `Model unavailable: ${this.id()}. Configure the Pi model and its API key.`,
+      );
+    if (
+      this.thinkingLevel !== undefined &&
+      !getSupportedThinkingLevels(model).includes(this.thinkingLevel)
+    )
+      throw new Error(`Unsupported thinking level: ${this.id()}`);
+    return {
+      agentDir: agentDir ?? tmpdir(),
+      modelRuntime,
+      model,
+      thinkingLevel: this.thinkingLevel,
+    };
+  }
+  private async harden(
+    prompt: string,
+    signal?: AbortSignal,
+  ): Promise<ProviderResponse> {
+    const { model, modelRuntime, thinkingLevel } = await this.modelOptions();
+    const response = await modelRuntime.completeSimple(
+      model,
+      {
+        systemPrompt: L2_SUBGRAPH_HARDENING_PROMPT,
+        messages: [{ role: 'user', content: prompt, timestamp: Date.now() }],
+        tools: [hardeningCompletionTool],
+      },
+      {
+        signal,
+        maxTokens: 4096,
+        reasoning: thinkingLevel === 'off' ? undefined : thinkingLevel,
+      },
+    );
+    const calls = response.content.filter((p) => p.type === 'toolCall');
+    const patch = EngineeringPatchSchema.safeParse(calls[0]?.arguments);
+    const valid =
+      response.stopReason === 'toolUse' &&
+      calls.length === 1 &&
+      calls[0].name === hardeningCompletionTool.name &&
+      patch.success;
+    return {
+      output: valid ? JSON.stringify(patch.data) : '',
+      error: valid
+        ? undefined
+        : 'Expected one valid harden_subgraph_to_l2 patch',
+      tokenUsage: {
+        total: response.usage.totalTokens,
+        prompt:
+          response.usage.input +
+          response.usage.cacheRead +
+          response.usage.cacheWrite,
+        completion: response.usage.output,
+      },
+      cost: response.usage.cost.total,
+      metadata: { tools: calls.map((c) => c.name) },
+    };
+  }
   async callApi(
     prompt: string,
     context?: CallApiContextParams,
     options?: CallApiOptionsParams,
   ): Promise<ProviderResponse> {
+    if (this.mode === 'l2-hardening')
+      return this.harden(prompt, options?.abortSignal);
     const vars = context?.vars ?? {};
     const turns = vars.turns ?? [];
     if (
@@ -111,35 +192,7 @@ export default class EvidenceProvider implements ApiProvider {
         await server.connect(remote);
         return local;
       },
-      getModelOptions: async () => {
-        const agentDir = process.env[PI_AGENT_DIR_ENV] ?? directory;
-        const key =
-          this.provider === (process.env.EVIDENCE_EVAL_PROVIDER ?? 'openai')
-            ? process.env.EVIDENCE_EVAL_API_KEY
-            : undefined;
-        const modelRuntime = await createIsolatedPiModelRuntime(
-          agentDir,
-          key ? { [this.provider]: key } : {},
-        );
-        const model = modelRuntime
-          .getAvailableSnapshot()
-          .find((m) => m.provider === this.provider && m.id === this.modelId);
-        if (!model)
-          throw new Error(
-            `Model unavailable: ${this.id()}. Configure the Pi model and its API key.`,
-          );
-        if (
-          this.thinkingLevel !== undefined &&
-          !getSupportedThinkingLevels(model).includes(this.thinkingLevel)
-        )
-          throw new Error(`Unsupported thinking level: ${this.id()}`);
-        return {
-          agentDir,
-          modelRuntime,
-          model,
-          thinkingLevel: this.thinkingLevel,
-        };
-      },
+      getModelOptions: () => this.modelOptions(directory),
     });
     const toolCalls: ToolUpdate[] = [];
     const turnEnds: number[] = [];

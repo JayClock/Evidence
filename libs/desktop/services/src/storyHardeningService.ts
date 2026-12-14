@@ -1,4 +1,3 @@
-import { z } from 'zod';
 import { buildDelivery, assertOpenApiContract } from '@evidence/api';
 import { projectAcceptanceTests } from '@evidence/acceptance-compiler';
 import {
@@ -27,11 +26,7 @@ export type HardeningCompletion = (input: {
   signal: AbortSignal;
 }) => Promise<EngineeringPatch>;
 
-export const hardeningCompletionTool = {
-  name: 'harden_subgraph_to_l2',
-  description: 'Return a scoped engineering patch for the current revision.',
-  parameters: z.toJSONSchema(EngineeringPatchSchema),
-};
+export { hardeningCompletionTool } from '@evidence/model-session';
 
 export function readHardeningCompletion(input: unknown): EngineeringPatch {
   return EngineeringPatchSchema.parse(input);

@@ -1,0 +1,10 @@
+description: Evidence binary business rubric calibration
+tags: { suite: grader-calibration }
+prompts: ['{{answer}}']
+providers: [echo]
+sharing: false
+extensions: [file://../dist/promptfoo/matrixReport.js:afterAll]
+defaultTest:
+  options:
+    $ref: libs/evidence-evals/promptfoo/defaults.yaml#/options
+tests: [file://cases/grader-calibration.yaml]
