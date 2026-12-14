@@ -1,3 +1,4 @@
+tags: { suite: capability }
 description: Evidence modeling capability
 prompts: [file://request.txt]
 providers: [file://../dist/promptfoo/evidenceProvider.js]

@@ -1,3 +1,4 @@
+tags: { suite: matrix }
 description: Evidence model upgrade matrix
 prompts: [file://request.txt]
 providers:
@@ -13,8 +14,13 @@ evaluateOptions:
   maxConcurrency: 2
 defaultTest: file://defaults.yaml
 tests:
+  - file://cases/domain.yaml
   - file://cases/routing.yaml
   - file://cases/storming.yaml
   - file://cases/clarification.yaml
+  - file://cases/assumption-elicitation.yaml
+  - file://cases/dispute-playback.yaml
+  - file://cases/second-example-variation.yaml
+  - file://cases/incremental-hardening.yaml
   - file://cases/whatif.yaml
   - file://cases/injection.yaml

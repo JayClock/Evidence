@@ -1,3 +1,4 @@
+tags: { suite: ablation }
 description: Evidence instruction ablation
 prompts: [file://request.txt]
 providers:
@@ -19,13 +20,22 @@ providers:
   - id: *provider
     label: omit-workflow
     config: { omitPromptSections: [workflow] }
+  - id: *provider
+    label: omit-rehearsal
+    config: { omitPromptSections: [rehearsal] }
 sharing: false
 extensions: [file://../dist/promptfoo/matrixReport.js:afterAll]
 evaluateOptions:
+  repeat: 3
   maxConcurrency: 2
 defaultTest: file://defaults.yaml
 tests:
+  - file://cases/domain.yaml
   - file://cases/routing.yaml
   - file://cases/storming.yaml
   - file://cases/clarification.yaml
+  - file://cases/assumption-elicitation.yaml
+  - file://cases/dispute-playback.yaml
+  - file://cases/second-example-variation.yaml
+  - file://cases/incremental-hardening.yaml
   - file://cases/whatif.yaml

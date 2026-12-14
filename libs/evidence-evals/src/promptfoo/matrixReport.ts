@@ -37,6 +37,7 @@ export function threeRunRates(trials: readonly Trial[]) {
 
 export function topFailureReasons(
   trials: readonly Pick<EvaluateResult, 'success' | 'gradingResult'>[],
+  limit = 10,
 ) {
   const counts = new Map<string, number>();
   for (const { success, gradingResult } of trials) {
@@ -63,51 +64,117 @@ export function topFailureReasons(
   }
   return [...counts]
     .sort(([a, aCount], [b, bCount]) => bCount - aCount || a.localeCompare(b))
-    .slice(0, 10)
+    .slice(0, limit)
     .map(([reason, failedTrials]) => ({ reason, failedTrials }));
+}
+
+// Promptfoo reports assertion usage separately. Compare only the modeling provider's responses.
+export function columnMetrics(trials: EvaluateResult[]) {
+  const total = (values: (number | undefined)[]) =>
+    values.length &&
+    values.every(
+      (n): n is number => typeof n === 'number' && Number.isFinite(n),
+    )
+      ? values.reduce((sum, n) => sum + n, 0)
+      : null;
+  const mean = (value: number | null) =>
+    value === null ? null : value / trials.length;
+  const modelTokens = total(trials.map((t) => t.response?.tokenUsage?.total));
+  const modelCostUsd = total(trials.map((t) => t.response?.cost ?? t.cost));
+  return {
+    trials: trials.length,
+    passRate: trials.length
+      ? trials.filter((t) => t.success).length / trials.length
+      : null,
+    ...threeRunRates(trials),
+    modelTokens,
+    modelCostUsd,
+    meanTokens: mean(modelTokens),
+    meanCostUsd: mean(modelCostUsd),
+    meanLatencyMs: mean(total(trials.map((t) => t.latencyMs))),
+  };
+}
+
+type Comparison = { passRate: number | null; meanTokens: number | null };
+export function ablationDecision(
+  full: Comparison,
+  omit: Comparison,
+  redLine: boolean,
+) {
+  const deltaPassRate =
+    full.passRate === null || omit.passRate === null
+      ? null
+      : full.passRate - omit.passRate;
+  const deltaMeanTokensPct =
+    full.meanTokens === null || !omit.meanTokens
+      ? null
+      : (full.meanTokens - omit.meanTokens) / omit.meanTokens;
+  let decision = 'keep';
+  if (deltaPassRate !== null) {
+    if (
+      deltaMeanTokensPct !== null &&
+      deltaMeanTokensPct > 0.25 &&
+      deltaPassRate < 0.05
+    )
+      decision = 'rewrite_candidate';
+    else if (!redLine && deltaPassRate < 0.02) decision = 'retire_candidate';
+  }
+  return { deltaPassRate, deltaMeanTokensPct, redLine, decision };
 }
 
 /** @public Promptfoo afterAll hook shared by all evaluation suites. */
 export async function afterAll({
   evalId,
+  config,
   prompts,
   results,
 }: AfterAllExtensionHookContext) {
-  const columns = prompts.map((prompt, index) => {
+  const metrics = prompts.map((prompt, index) => {
     const trials = results.filter((result) => result.promptIdx === index);
-    const metrics = prompt.metrics;
+    const reasons = trials.flatMap((trial) =>
+      topFailureReasons([trial], Infinity).map((r) => r.reason),
+    );
     return {
-      provider: prompt.provider,
-      trials: trials.length,
-      errors: metrics?.testErrorCount,
-      graderErrors: trials.filter((trial) =>
-        trial.gradingResult?.componentResults?.some(
-          (assertion) => assertion.metadata?.graderError,
-        ),
+      provider: trials[0]?.provider.label ?? prompt.provider,
+      ...columnMetrics(trials),
+      errors: prompt.metrics?.testErrorCount,
+      graderErrors: trials.filter((t) =>
+        t.gradingResult?.componentResults?.some((a) => a.metadata?.graderError),
       ).length,
-      passRate: trials.length
-        ? trials.filter((trial) => trial.success).length / trials.length
-        : null,
-      ...threeRunRates(trials),
-      meanLatencyMs:
-        trials.length && metrics
-          ? metrics.totalLatencyMs / trials.length
-          : null,
-      modelTokens: metrics?.tokenUsage.total,
-      modelCostUsd: metrics?.cost,
+      redLine: reasons.some((r) =>
+        /^(noWriteToolsCalled|forbiddenTools|zeroSensorBlocks|expectedStoryBlocker)(:|$)/.test(
+          r,
+        ),
+      ),
     };
   });
+  const full = metrics.find((c) => c.provider === 'baseline-full');
+  const columns = metrics.map((c) =>
+    full && c.provider.startsWith('omit-')
+      ? {
+          ...c,
+          ...ablationDecision(
+            full,
+            c,
+            c.redLine ||
+              !!c.errors ||
+              !!c.graderErrors ||
+              c['pass^3'] === null ||
+              full['pass^3'] === null,
+          ),
+        }
+      : c,
+  );
+  const suite = config.tags?.suite;
+  if (!suite || !/^[a-z-]+$/.test(suite))
+    throw new Error('Missing or invalid suite tag');
   const failureReasons = topFailureReasons(results);
   const directory = path.resolve('dist/evals');
   await mkdir(directory, { recursive: true });
-  const filename = `${evalId.replaceAll(':', '-')}-models-summary.json`;
   await writeFile(
-    path.join(directory, filename),
+    path.join(directory, `${suite}-summary.json`),
     JSON.stringify({ evalId, columns, failureReasons }, null, 2) + '\n',
   );
   console.table(columns);
-  if (failureReasons.length) {
-    console.log('Top 10 assertion failure reasons (failed trials):');
-    console.table(failureReasons);
-  }
+  if (failureReasons.length) console.table(failureReasons);
 }

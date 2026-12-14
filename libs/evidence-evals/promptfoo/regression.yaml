@@ -1,3 +1,4 @@
+tags: { suite: regression }
 description: Evidence modeling regression
 prompts: [file://request.txt]
 providers: [file://../dist/promptfoo/evidenceProvider.js]
