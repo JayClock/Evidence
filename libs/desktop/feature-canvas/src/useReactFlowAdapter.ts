@@ -77,7 +77,7 @@ export interface FulfillmentEdgeData extends Record<string, unknown> {
   stepMuted: boolean;
   label: string;
   hiddenLabels?: readonly string[];
-  hoverRole: 'outgoing' | 'incoming' | 'plays_role' | null;
+  hoverRole: 'outgoing' | 'incoming' | 'plays_role' | 'signs' | null;
   cardinality: {
     source?: { min: number; max: number | 'many' };
     target?: { min: number; max: number | 'many' };
@@ -304,12 +304,13 @@ export const convertLayoutToReactFlow = ({
     const hoverRole =
       flowHighlight || !incident || edge.kind === 'role_refs'
         ? null
-        : edge.kind === 'plays_role'
-          ? 'plays_role'
+        : edge.kind === 'plays_role' || edge.kind === 'signs'
+          ? edge.kind
           : edge.sourceRef === focusNodeId
             ? 'outgoing'
             : 'incoming';
-    const supportsCardinality = edge.kind === 'references';
+    const supportsCardinality =
+      edge.kind === 'references' || edge.kind === 'signs';
 
     edges.push({
       id: edge.relationshipId,
@@ -341,7 +342,10 @@ export const convertLayoutToReactFlow = ({
           (flowOverlay.progressState
             ? flowOverlay.progressState !== 'active'
             : activeFlowStep !== null && !activeVisit),
-        label: relationship?.label ?? edge.label,
+        label:
+          edge.kind === 'signs' && relationship
+            ? `《${graph.getEntity(edge.sourceRef)?.label}》→ 签约创建 →《${graph.getEntity(edge.targetRef)?.label}》`
+            : (relationship?.label ?? edge.label),
         hiddenLabels: hiddenLabels?.get(edge.relationshipId),
         hoverRole,
         cardinality: {

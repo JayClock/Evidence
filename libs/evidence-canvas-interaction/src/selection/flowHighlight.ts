@@ -172,6 +172,7 @@ function routeFinder(
         .map((rel) => ({ rel, to: rel.targetRef, reversed: false })),
       ...graph
         .incoming(id)
+        .filter(({ kind }) => kind !== 'signs')
         .map((rel) => ({ rel, to: rel.sourceRef, reversed: true })),
     ].filter(
       ({ rel, to }) =>
@@ -203,14 +204,16 @@ function routeFinder(
       return [];
     const starts = neighbours(from);
     const direct = starts.filter((hop) => hop.to === to);
-    const references = direct.filter((hop) => hop.rel.kind === 'references');
+    const connections = direct.filter(
+      ({ rel }) => rel.kind === 'references' || rel.kind === 'signs',
+    );
     const preferred =
-      references.find(({ rel }) =>
+      connections.find(({ rel }) =>
         role === 'breach'
           ? rel.flowKind && rel.flowKind !== 'primary'
           : (rel.flowKind ?? 'primary') === 'primary',
       ) ??
-      references[0] ??
+      connections[0] ??
       direct[0];
     if (preferred) return visibleHop(preferred);
     for (const first of starts) {

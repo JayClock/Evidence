@@ -56,7 +56,11 @@ export function RelationshipInspector({
     edge,
   );
   const flow = edge.flowKind ?? 'primary';
-  const kind = edge.kind === 'references' ? '引用' : '扮演角色';
+  const kind = {
+    references: '引用',
+    plays_role: '扮演角色',
+    signs: '签约创建',
+  }[edge.kind];
   const source = graph.getEntity(edge.sourceRef);
   const target = graph.getEntity(edge.targetRef);
   return (
@@ -64,6 +68,11 @@ export function RelationshipInspector({
       <Card className="flex flex-col gap-2 p-2.5 shadow-inspector-card">
         <Badge>{kind}</Badge>
         <EdgeName edge={edge} quick={quick} />
+        {edge.kind === 'signs' && (
+          <p>
+            《{source?.label}》→ 签约创建 →《{target?.label}》
+          </p>
+        )}
         <div className="flex flex-wrap items-center gap-1 text-muted-foreground">
           <code className="wrap-anywhere">{edge.id}</code> ·{' '}
           {RELATIONSHIP_FLOW_LABELS[flow]} ({flow})
@@ -100,7 +109,9 @@ export function RelationshipInspector({
       <InspectorCard title="业务说明">
         <p>
           {edge.notes ??
-            `「${source?.label ?? '起点对象'}」${kind}「${target?.label ?? '终点对象'}」。`}
+            (edge.kind === 'signs'
+              ? '签约时按值写入合同条款。'
+              : `「${source?.label ?? '起点对象'}」${kind}「${target?.label ?? '终点对象'}」。`)}
         </p>
       </InspectorCard>
       {canRoleify && (

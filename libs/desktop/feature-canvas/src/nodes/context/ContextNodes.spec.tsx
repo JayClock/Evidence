@@ -3,7 +3,7 @@ import { expect, it, vi } from 'vitest';
 import { NODE_STRATEGY_MANIFEST } from '../index';
 import { testNodeProps, TestNodeProviders } from '../testSupport';
 
-it('keeps folding specific to contract paper and shares deletion markers and colors', () => {
+it('allows folding contract and channel paper and shares deletion markers and colors', () => {
   const onFoldContext = vi.fn();
   const types = [
     'context.contract',
@@ -47,10 +47,12 @@ it('keeps folding specific to contract paper and shares deletion markers and col
     true,
   );
   expect(contract.getByText(/已删除 1 个对象 · 2 条关系/)).toBeVisible();
-  expect(screen.getAllByRole('button')).toHaveLength(1);
+  fireEvent.click(screen.getByRole('button', { name: /收起渠道/ }));
+  expect(onFoldContext).toHaveBeenLastCalledWith('context.pre_contract', true);
+  expect(screen.getAllByRole('button')).toHaveLength(2);
   expect(
     screen.getByRole('group', { name: 'context.domain' }).getAttribute('style'),
   ).toContain('--color-domain-participant-border');
   rerender(tree('context.contract'));
-  expect(screen.queryByRole('button')).not.toBeInTheDocument();
+  expect(contract.queryByRole('button')).not.toBeInTheDocument();
 });

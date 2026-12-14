@@ -38,6 +38,7 @@ describe('RightInspector', () => {
       valueType: 'id',
       label: '主键',
       meaning: '实例标识',
+      required: true,
     } as const;
     evidence.attributes = [...(evidence.attributes ?? []), identity];
     domain.attributes = [
@@ -47,6 +48,7 @@ describe('RightInspector', () => {
         valueType: 'string',
         label: '标题',
         meaning: '领域服务维护',
+        required: true,
       },
     ];
     const session = createModelSession({ document });
@@ -195,6 +197,7 @@ describe('RightInspector', () => {
                 name: 'total_amount',
                 label: '合同总额（Total Amount）',
                 meaning: '按协议数量与单价派生。',
+                required: true,
                 valueType: 'money',
                 keyData: true,
                 derivedByRuleRef: 'rule.contract-total',

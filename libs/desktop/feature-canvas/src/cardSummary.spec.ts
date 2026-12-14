@@ -9,11 +9,18 @@ describe('business card summaries', () => {
       (entity) => entity.id === '9f790b4d-f91f-59f1-afa0-5408679f49dd',
     )!;
     request.attributes!.push(
-      { name: 'note', label: '备注', meaning: '补充说明', valueType: 'string' },
+      {
+        name: 'note',
+        label: '备注',
+        meaning: '补充说明',
+        required: false,
+        valueType: 'string',
+      },
       {
         name: 'amount',
         label: '金额',
         meaning: '请求金额',
+        required: true,
         valueType: 'int',
         keyData: true,
         derivedByRuleRef: 'rule.amount',
@@ -22,6 +29,7 @@ describe('business card summaries', () => {
         name: 'status',
         label: '状态',
         meaning: '请求状态',
+        required: true,
         valueType: 'string',
       },
     );

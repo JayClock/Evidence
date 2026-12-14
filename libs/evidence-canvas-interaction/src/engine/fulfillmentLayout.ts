@@ -35,6 +35,8 @@ function causalOrder(graph: DomainGraph) {
   for (const edge of graph.relationships()) {
     if (edge.kind === 'references' && next.has(edge.sourceRef))
       next.get(edge.targetRef)?.add(edge.sourceRef);
+    else if (edge.kind === 'signs' && next.has(edge.targetRef))
+      next.get(edge.sourceRef)?.add(edge.targetRef);
   }
   return new Map(
     stableTopologicalOrder(next, (a, b) => a.localeCompare(b)).map((id, i) => [

@@ -150,6 +150,35 @@ function highlight(...args: Parameters<typeof projectFlow>) {
 }
 
 describe('computeFlowHighlight', () => {
+  it('follows a signing arrow from proposal to contract with either endpoint folded', () => {
+    const doc = model();
+    const channel = doc.entities.find(({ id }) => id === 'bank')!;
+    const proposal = doc.entities.find(({ id }) => id === 'bank.middle')!;
+    const contract = doc.entities.find(({ id }) => id === 'unlinked')!;
+    assert(
+      channel.category === 'context' &&
+        proposal.category === 'evidence' &&
+        contract.category === 'evidence',
+    );
+    channel.kind = 'pre_contract';
+    proposal.kind = 'proposal';
+    contract.kind = 'contract';
+    link(doc, proposal.id, contract.id, 'signs');
+    const flow = story(doc, 'main', [proposal.id, contract.id]);
+    for (const fold of [[], ['bank'], ['buyer'], ['bank', 'buyer']]) {
+      const result = highlight(doc, flow, ...fold);
+      expect([...result.edgeOverlays.values()]).toContainEqual(
+        expect.objectContaining({
+          reversed: false,
+          collapsedContextIds: expect.arrayContaining(fold),
+          badges: expect.arrayContaining([
+            expect.objectContaining({ sequence: 2, reversed: false }),
+          ]),
+        }),
+      );
+    }
+  });
+
   it('highlights an anchored resource and inherited fixtures without numbering them', () => {
     const doc = model();
     const anchorRef = 'house';

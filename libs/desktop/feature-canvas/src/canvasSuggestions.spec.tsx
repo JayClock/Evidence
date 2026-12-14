@@ -64,8 +64,9 @@ it.each([
       name: 'Attachment',
       label: '附件',
       stage,
-      contextRef: owner && 'context',
+      contextRef: 'context',
     });
+    if (!owner) Reflect.deleteProperty(document.entities.at(-1)!, 'contextRef');
     const suggestions = canvasSuggestionsFor(
       createDomainGraph(document),
       { kind: 'entities', nodeIds: [id] },

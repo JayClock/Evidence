@@ -50,6 +50,7 @@ export const EDGE_STYLES = {
   outgoing: '#2563eb',
   incoming: '#7c3aed',
   plays_role: '#d97706',
+  signs: '#0f766e',
   dashed: '5 4',
   width: 1.65,
   activeWidth: 2.6,

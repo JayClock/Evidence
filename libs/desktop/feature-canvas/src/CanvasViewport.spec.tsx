@@ -278,6 +278,7 @@ describe('CanvasViewport', () => {
         name: `extra_${i}`,
         label: `自定义字段 ${i}`,
         meaning: 'Schema preview fixture',
+        required: false,
         valueType: 'int' as const,
         ...(i === 5
           ? { keyData: true, derivedByRuleRef: 'rule.schema.5' }
@@ -410,6 +411,7 @@ describe('CanvasViewport', () => {
       name: 'confirmed_amount',
       label: '确认金额',
       meaning: '按履约结果计算。',
+      required: true,
       valueType: 'money',
       derivedByRuleRef: 'rule.confirmed-amount',
     });
@@ -560,14 +562,6 @@ describe('CanvasViewport', () => {
     vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(600);
     const doc = createDesktopStoryFixture();
     const story = doc.stories[0]!;
-    doc.relationships.push({
-      type: 'relationship',
-      kind: 'references',
-      id: 'request-contract',
-      sourceRef: '9f790b4d-f91f-59f1-afa0-5408679f49dd',
-      targetRef: '35f8cb1d-50ea-5a11-a3d0-20b967bfd12a',
-      label: '依据采购协议',
-    });
     const graph = createDomainGraph(doc);
     const layout = computeFulfillmentLayout(graph);
     const flow = computeFlowHighlight({
@@ -652,7 +646,7 @@ describe('CanvasViewport', () => {
       '#2563eb',
     );
     const primary = container.querySelector(
-      '[data-edge-id="request-contract"]',
+      '[data-edge-id="relation.delivery-references-contract"]',
     )!;
     expect(primary.querySelector('[data-edge-line]')).toHaveAttribute(
       'stroke',
@@ -1043,7 +1037,7 @@ describe('CanvasViewport', () => {
   });
 
   it.each(['primary', 'breach_compensation', 'escalation'] as const)(
-    'draws a single solid reference for %s and a dashed arrow only for plays_role',
+    'draws a single solid reference for %s and a dashed arrow for plays_role',
     (flowKind) => {
       const model = createDesktopFixture();
       for (const rel of model.relationships) {
@@ -1083,6 +1077,76 @@ describe('CanvasViewport', () => {
       expect(plays.querySelector('[data-cardinality-end]')).toBeNull();
     },
   );
+  it('draws a directed signing and lets the modeler cycle both endpoints', () => {
+    const model = createDesktopFixture();
+    const targetRef = '35f8cb1d-50ea-5a11-a3d0-20b967bfd12a';
+    model.entities.push(
+      {
+        type: 'entity',
+        id: 'channel',
+        key: 'channel',
+        name: 'Sales',
+        label: '销售',
+        category: 'context',
+        kind: 'pre_contract',
+      },
+      {
+        type: 'entity',
+        id: 'proposal',
+        key: 'proposal',
+        name: 'Offer',
+        label: '报价单',
+        category: 'evidence',
+        kind: 'proposal',
+        contextRef: 'channel',
+      },
+    );
+    model.relationships.push({
+      type: 'relationship',
+      id: 'sign',
+      kind: 'signs',
+      sourceRef: 'proposal',
+      targetRef,
+      label: '接受报价',
+      sourceCardinality: { min: 0, max: 1 },
+      targetCardinality: { min: 1, max: 1 },
+    });
+    const graph = createDomainGraph(model);
+    const quick = quickActions();
+    const { container } = setup({
+      graph,
+      document: model,
+      layout: computeFulfillmentLayout(graph),
+      onQuickMutate: quick,
+      selection: {
+        kind: 'entities',
+        nodeIds: [targetRef],
+        primaryId: targetRef,
+        attributeName: null,
+      },
+    });
+    const edge = container.querySelector('[data-edge-kind="signs"]')!;
+    expect(edge).toHaveAttribute('data-hover-role', 'signs');
+    expect(edge).toHaveAccessibleName(/《报价单》→ 签约创建 →《采购协议》/);
+    expect(edge.querySelector('[data-edge-line]')).toHaveAttribute(
+      'stroke-dasharray',
+      EDGE_STYLES.dashed,
+    );
+    expect(edge.querySelector('[data-edge-arrow]')).toHaveAttribute(
+      'fill',
+      EDGE_STYLES.signs,
+    );
+    for (const end of ['source', 'target']) {
+      fireEvent.click(
+        container.querySelector(
+          `[data-cardinality-edge="sign"][data-cardinality-end="${end}"]`,
+        )!,
+      );
+      expect(quick.updateCardinality).toHaveBeenLastCalledWith(
+        expect.objectContaining({ relationshipId: 'sign', end }),
+      );
+    }
+  });
   it('shows explicit subjects, compensation and only the typed handoff as a remedy endpoint', () => {
     let model = createDesktopFixture();
     for (const [key, name, label] of [
@@ -1127,6 +1191,7 @@ describe('CanvasViewport', () => {
               key: 'request.refund',
               name: 'Refund Request',
               label: '退款要求',
+              deadlineMeaning: '退款应在申请后三日内完成',
             },
             confirmation: {
               key: 'evidence.refund',

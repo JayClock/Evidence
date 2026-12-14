@@ -37,6 +37,11 @@ const multiSelectionIntents: Record<
   SelectionOperator['operator'],
   IntentSuggestion
 > = {
+  create_relationship: {
+    title: '签约创建合同',
+    prompt:
+      '请用 signs 将选中的终局提案指向合同。签约条款按值写入合同，保留渠道内的协商记录。',
+  },
   link_channel_response: {
     title: '澄清本轮协商条款',
     prompt: '请核对选中的报价或反要约回应了上一轮的哪些条款。',

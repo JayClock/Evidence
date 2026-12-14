@@ -520,11 +520,11 @@
   "relationships": [
     {
       "type": "relationship",
-      "id": "relation.contract-references-quotation",
-      "kind": "references",
-      "sourceRef": "d0406977-0edb-5997-be97-449f22f0b9e3",
-      "targetRef": "4ac8ef4d-3207-5411-8301-ff26da790141",
-      "label": "协议引用报价作为签订依据",
+      "id": "relation.quotation-signs-contract",
+      "kind": "signs",
+      "sourceRef": "4ac8ef4d-3207-5411-8301-ff26da790141",
+      "targetRef": "d0406977-0edb-5997-be97-449f22f0b9e3",
+      "label": "接受报价并签署采购协议",
       "sourceCardinality": {
         "min": 1,
         "max": 1

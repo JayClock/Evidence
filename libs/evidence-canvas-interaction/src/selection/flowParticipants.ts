@@ -200,7 +200,7 @@ export function collectFlowParticipants(
     const node = visibleNode(ref);
     if (node) contextNodeIds.add(node);
     for (const rel of incident.get(ref) ?? []) {
-      if (rel.kind !== 'references') continue;
+      if (rel.kind !== 'references' && rel.kind !== 'signs') continue;
       const other = rel.sourceRef === ref ? rel.targetRef : rel.sourceRef;
       const edge = visibleEdges.get(rel.id);
       if (edge && (contextRefs.has(other) || visits.has(other)))

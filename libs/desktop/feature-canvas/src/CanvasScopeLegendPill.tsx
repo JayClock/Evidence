@@ -32,6 +32,14 @@ const flowEntries = [
 const relationshipEntries = [
   { compact: '关联', standard: '关联（有数量）', numbered: true },
   { standard: '关联（无数量）' },
+  {
+    compact: '签约创建',
+    standard: '签约创建（有数量）',
+    numbered: true,
+    dashed: true,
+    arrow: true,
+    color: EDGE_STYLES.signs,
+  },
   { compact: '扮演某角色', standard: '扮演某角色', dashed: true, arrow: true },
   {
     compact: '跨上下文关联',
@@ -217,7 +225,8 @@ const BusinessLegendEntries = ({ standard }: { standard: boolean }) => (
               height="12"
               fill="none"
               stroke={
-                standard ? EDGE_STYLES.engineeringStroke : EDGE_STYLES.stroke
+                entry.color ??
+                (standard ? EDGE_STYLES.engineeringStroke : EDGE_STYLES.stroke)
               }
             >
               <path
@@ -225,7 +234,9 @@ const BusinessLegendEntries = ({ standard }: { standard: boolean }) => (
                 strokeWidth={2}
                 strokeDasharray={entry.dashed ? EDGE_STYLES.dashed : undefined}
               />
-              {entry.arrow && <path d="m24 2 6 4 -6 4" />}
+              {entry.arrow && (
+                <path d={numbered ? 'm18 2 6 4 -6 4' : 'm24 2 6 4 -6 4'} />
+              )}
               {numbered && (
                 <g fontSize="8" fill="currentColor" stroke="none">
                   <text x="0" y="9">
@@ -247,6 +258,7 @@ const BusinessLegendEntries = ({ standard }: { standard: boolean }) => (
           [EDGE_STYLES.outgoing, '发出引用'],
           [EDGE_STYLES.incoming, '收到引用'],
           [EDGE_STYLES.plays_role, '扮演关系'],
+          [EDGE_STYLES.signs, '签约创建'],
         ].map(([color, label]) => (
           <span key={label} className="inline-flex items-center gap-1">
             <i

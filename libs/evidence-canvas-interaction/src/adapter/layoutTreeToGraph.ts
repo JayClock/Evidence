@@ -92,6 +92,8 @@ export const layoutTreeToGraph = (
   const edges = canvasRelationships(graph).flatMap((relationship) => {
     const points = routes.get(relationshipEdgeId(relationship.id));
     if (points === undefined) return [];
+    const arrow =
+      relationship.kind === 'plays_role' || relationship.kind === 'signs';
     const crossContext =
       ownerOf(relationship.sourceRef) !== ownerOf(relationship.targetRef);
     return [
@@ -111,8 +113,8 @@ export const layoutTreeToGraph = (
           endPoint: points.at(-1)!,
         },
         crossContext,
-        dashed: relationship.kind === 'plays_role' || crossContext,
-        arrow: relationship.kind === 'plays_role',
+        dashed: arrow || crossContext,
+        arrow,
       },
     ];
   });

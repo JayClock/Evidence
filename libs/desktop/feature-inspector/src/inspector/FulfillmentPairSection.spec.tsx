@@ -66,7 +66,11 @@ describe('FulfillmentPairSection', () => {
         condition: '未按期交付',
         outcome: {
           kind: 'compensation_pair',
-          request: { name: 'Refund Request', label: '请求退款' },
+          request: {
+            name: 'Refund Request',
+            label: '请求退款',
+            deadlineMeaning: '退款应在申请后三日内完成',
+          },
           confirmation: { name: 'Refund Receipt', label: '退款确认' },
         },
       },

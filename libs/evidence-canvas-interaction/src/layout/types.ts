@@ -1,4 +1,8 @@
-import type { ContextEntityAST, EntityAST } from '@evidence/schema';
+import type {
+  ContextEntityAST,
+  EntityAST,
+  RelationshipAST,
+} from '@evidence/schema';
 import type { Point, Rect } from '../geometry.js';
 
 import type { CanvasNodeType, ContextNodeType } from './nodeDescriptors.js';
@@ -35,7 +39,7 @@ export interface LayoutEdgeRoute {
   endPoint: Point;
 }
 
-export type LayoutEdgeKind = 'plays_role' | 'references' | 'role_refs';
+export type LayoutEdgeKind = RelationshipAST['kind'] | 'role_refs';
 
 export interface LayoutEdge {
   relationshipId: string;

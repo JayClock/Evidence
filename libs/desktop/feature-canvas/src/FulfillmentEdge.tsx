@@ -145,9 +145,11 @@ export const FulfillmentEdge = ({ data }: EdgeProps<FulfillmentFlowEdge>) => {
         }
       : undefined;
   const backgroundStroke =
-    viewMode === 'standard' && !data.selected && !hovered
-      ? EDGE_STYLES.engineeringStroke
-      : EDGE_STYLES.stroke;
+    edge.kind === 'signs'
+      ? EDGE_STYLES.signs
+      : viewMode === 'standard' && !data.selected && !hovered
+        ? EDGE_STYLES.engineeringStroke
+        : EDGE_STYLES.stroke;
   const stroke =
     data.selected && !flowActive
       ? 'var(--color-primary)'
@@ -429,6 +431,7 @@ export const FulfillmentEdge = ({ data }: EdgeProps<FulfillmentFlowEdge>) => {
               transform: `translate(-50%, -100%) translate(${midpoint.x}px, ${midpoint.y - 8}px)`,
             }}
           >
+            {edge.kind === 'signs' && <p>{label}</p>}
             <ul aria-label="已收起的关联对象">
               {hiddenLabels.map((name, index) => (
                 <li key={index}>{name}</li>

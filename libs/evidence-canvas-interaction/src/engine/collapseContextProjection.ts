@@ -1,6 +1,7 @@
 import { createDomainGraph, type DomainGraph } from '@evidence/model-core';
 import {
   isContractContext,
+  isPreContractContext,
   isChannelEvidence,
   isFulfillmentRequest,
   signingContextsOf,
@@ -18,6 +19,7 @@ export interface CollapsedContextSummary {
   readonly contextId: string;
   readonly label: string;
   readonly requestCount: number;
+  readonly negotiationCount?: number;
 }
 
 export interface CollapsedEdgeOrigins {
@@ -52,10 +54,13 @@ export function collapseContextProjection({
   const summaries = new Map<string, CollapsedContextSummary>();
   for (const id of [...collapsedContextIds].sort()) {
     const context = graph.getEntity(id);
-    if (!isContractContext(context)) continue;
+    if (!isPreContractContext(context) && !isContractContext(context)) continue;
     summaries.set(id, {
       contextId: id,
       label: context.label,
+      ...(isPreContractContext(context) && {
+        negotiationCount: graph.negotiationRounds(id).length,
+      }),
       requestCount: graph.entitiesInContext(id).filter(isFulfillmentRequest)
         .length,
     });
@@ -121,7 +126,10 @@ export function collapseContextProjection({
     const existing = linked ?? local[0];
     if (existing) return existing.id;
 
-    const host = consumer ?? entry;
+    // A shared channel has one independent card, even when it signs several contracts.
+    const host = isPreContractContext(graph.getEntity(contextId))
+      ? undefined
+      : (consumer ?? entry);
     const id = `__collapsed_ctx:${host ?? ''}:${contextId}`;
     if (!virtualRoles.has(id)) {
       const summary = summaries.get(contextId)!;
@@ -162,15 +170,14 @@ export function collapseContextProjection({
       !(target.category === 'role' && target.kind === 'evidence')
     )
       continue;
-    // A signing reference cites the channel as its basis. The channel does not consume the hidden contract.
     const sourceRef = sourceOwner
-      ? placeholderFor(
-          sourceOwner,
-          signingContextsOf(edge, graph.getEntity) ? undefined : target,
-        )
+      ? placeholderFor(sourceOwner, target)
       : source.id;
     const targetRef = targetOwner
-      ? placeholderFor(targetOwner, source)
+      ? placeholderFor(
+          targetOwner,
+          signingContextsOf(edge, graph.getEntity) ? undefined : source,
+        )
       : target.id;
     if (sourceRef === targetRef) continue;
     const key = [
@@ -216,9 +223,11 @@ export function collapseContextProjection({
           graph.classifyRelationshipSemantic(edge) === 'subjectMatter',
       )
         ? '标的物'
-        : first.kind === 'references'
-          ? '引用'
-          : '扮演',
+        : first.kind === 'signs'
+          ? '签约创建'
+          : first.kind === 'references'
+            ? '引用'
+            : '扮演',
     });
     edgeOrigins.set(id, {
       relationshipIds: group.originals.map((edge) => edge.id).sort(),

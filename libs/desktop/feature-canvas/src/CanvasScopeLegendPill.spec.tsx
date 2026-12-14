@@ -37,6 +37,7 @@ describe('CanvasScopeLegendPill', () => {
       '扮演关系',
     ])
       expect(screen.getByText(label)).toBeVisible();
+    expect(screen.getAllByText('签约创建')).toHaveLength(2);
     expect(screen.queryByText(/有数量|无数量/)).toBeNull();
 
     for (const viewMode of ['simplified', 'standard'] as const) {
@@ -44,7 +45,9 @@ describe('CanvasScopeLegendPill', () => {
       expect(screen.getByText('扮演某角色')).toBeVisible();
       const standard = viewMode === 'standard';
       const pill = screen.getByRole('complementary', { name: '业务图例' });
-      expect(pill).not.toHaveTextContent(/references|roleRefs|plays_role|基数/);
+      expect(pill).not.toHaveTextContent(
+        /references|roleRefs|plays_role|signs|基数/,
+      );
       expect(pill).toHaveClass(
         standard ? 'border-dev-border' : 'border-border',
       );
@@ -67,6 +70,7 @@ describe('CanvasScopeLegendPill', () => {
       '关联（有数量）',
       '关联（无数量）',
       '跨上下文关联（有数量）',
+      '签约创建（有数量）',
     ]) {
       expect(screen.getByText(label)).toBeVisible();
     }

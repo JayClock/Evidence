@@ -18,6 +18,7 @@ const setup = () => {
     label: '采购数量',
     meaning: '合同约定采购数量。',
     valueType: 'int',
+    required: true,
   });
   document.rules.push({
     type: 'rule',

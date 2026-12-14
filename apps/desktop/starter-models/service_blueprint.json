@@ -335,11 +335,11 @@
   "relationships": [
     {
       "type": "relationship",
-      "id": "relation.contract-references-proposal",
-      "kind": "references",
-      "sourceRef": "8189a57d-c2d0-58da-ad0f-38137c58f202",
-      "targetRef": "cd245d12-16f7-5b57-8bc4-f578e80c1b74",
-      "label": "合同引用方案作为签订依据",
+      "id": "relation.proposal-signs-contract",
+      "kind": "signs",
+      "sourceRef": "cd245d12-16f7-5b57-8bc4-f578e80c1b74",
+      "targetRef": "8189a57d-c2d0-58da-ad0f-38137c58f202",
+      "label": "接受方案并签署服务合同",
       "sourceCardinality": {
         "min": 1,
         "max": 1

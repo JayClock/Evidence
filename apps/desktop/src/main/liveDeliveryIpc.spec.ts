@@ -265,56 +265,43 @@ describe('live delivery IPC', () => {
     });
   });
 
-  it.each(['proposal', 'rfp'] as const)(
-    'includes a shared %s channel in every signing contract and leaves an unsigned channel independent',
-    async (kind) => {
-      registerDeliveryIpc(() => true);
-      const value = await input();
-      const channelId = '35c9520e-e827-5d80-9f42-d2a4e1ad217f';
-      const channel = value.document.entities.find(
-        ({ id }) => id === channelId,
-      )!;
-      if (channel.category !== 'context')
-        throw new Error('Missing signing channel');
-      value.document.entities.push({
-        ...channel,
-        id: '6da5c9a1-9297-5e9b-a02b-91db35638fc6',
-        key: 'context.unsigned',
-        rootRefs: [],
-      });
-      const basis = value.document.entities.find(
-        (entity) => entity.kind === kind,
-      )!;
-      for (const contract of [
-        '25cc1ca8-aa76-5b05-9b4f-cc85b10747f4',
-        '42d11755-4444-59b1-b58b-9d3dc0e957f1',
-      ]) {
-        value.document.relationships.push({
-          type: 'relationship',
-          kind: 'references',
-          id: `${contract}-shared`,
-          label: '签约依据',
-          sourceRef: contract,
-          targetRef: basis.id,
-        });
-      }
-      expect(await invoke(value)).toMatchObject({
-        success: true,
-        analysis: {
-          contractFlows: [
-            {
-              contextId: 'b42f9151-623d-5450-b4a0-8d9713d923bf',
-              preContractContextIds: [channelId],
-            },
-            {
-              contextId: 'c5bedf93-d5a9-597b-83b4-dd0597ac2c92',
-              preContractContextIds: [channelId],
-            },
-          ],
-        },
-      });
-    },
-  );
+  it('includes a shared proposal channel in every signing contract and leaves an unsigned channel independent', async () => {
+    registerDeliveryIpc(() => true);
+    const value = await input();
+    const channelId = '35c9520e-e827-5d80-9f42-d2a4e1ad217f';
+    const channel = value.document.entities.find(({ id }) => id === channelId)!;
+    if (channel.category !== 'context')
+      throw new Error('Missing signing channel');
+    value.document.entities.push({
+      ...channel,
+      id: '6da5c9a1-9297-5e9b-a02b-91db35638fc6',
+      key: 'context.unsigned',
+      rootRefs: [],
+    });
+    const signing = value.document.relationships.find(
+      ({ kind }) => kind === 'signs',
+    )!;
+    value.document.relationships.push({
+      ...signing,
+      id: 'relation.shared',
+      targetRef: '42d11755-4444-59b1-b58b-9d3dc0e957f1',
+    });
+    expect(await invoke(value)).toMatchObject({
+      success: true,
+      analysis: {
+        contractFlows: [
+          {
+            contextId: 'b42f9151-623d-5450-b4a0-8d9713d923bf',
+            preContractContextIds: [channelId],
+          },
+          {
+            contextId: 'c5bedf93-d5a9-597b-83b4-dd0597ac2c92',
+            preContractContextIds: [channelId],
+          },
+        ],
+      },
+    });
+  });
 
   it('projects a remedy, its named wire examples and its conditional HAL entrance', async () => {
     registerDeliveryIpc(() => true);

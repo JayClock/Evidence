@@ -27,6 +27,7 @@ describe('evidence node strategies', () => {
         kind,
         id,
         key: 'draft',
+        contextRef: 'draft-context',
         name: 'Draft',
         label: '草稿',
       });
@@ -73,6 +74,7 @@ describe('evidence node strategies', () => {
       stage: 'fulfillment',
       id: 'b3fddea5-e2d7-5daf-a560-1fd47ec02a27',
       key: 'evidence.payment',
+      contextRef: 'e0d0675e-06b3-5915-af89-0107287723fe',
       name: 'Payment Voucher',
       label: '付款凭证',
       attributes: [
@@ -80,6 +82,8 @@ describe('evidence node strategies', () => {
           name: 'amount',
           label: '实付金额',
           meaning: '实际付款金额',
+          valueType: 'money',
+          required: true,
           keyData: true,
         },
         {

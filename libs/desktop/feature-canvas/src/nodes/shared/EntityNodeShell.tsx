@@ -498,27 +498,35 @@ export function EntityNodeShell({
           className="nodrag nopan nowheel absolute inset-x-1 bottom-full mb-1 flex max-h-8 flex-wrap gap-1 overflow-auto"
           style={{ opacity: decorationOpacity }}
         >
-          {collapsed.map(({ contextId, label, requestCount }) => (
-            <Button
-              key={contextId}
-              type="button"
-              size="xs"
-              variant="outline"
-              className="max-w-full shrink-0"
-              data-context-toggle={contextId}
-              aria-label={`展开上下文：${label}，${requestCount} 项履约`}
-              aria-expanded={false}
-              onClick={(event) => {
-                event.stopPropagation();
-                onFoldContext?.(contextId, false);
-              }}
-            >
-              <span className="truncate">
-                {requestCount} 项履约 · 展开
-                {collapsed.length > 1 ? label : '上下文'}
-              </span>
-            </Button>
-          ))}
+          {collapsed.map(
+            ({ contextId, label, requestCount, negotiationCount }) => {
+              const count =
+                negotiationCount === undefined
+                  ? `${requestCount} 项履约`
+                  : `${negotiationCount} 类协商凭证`;
+              return (
+                <Button
+                  key={contextId}
+                  type="button"
+                  size="xs"
+                  variant="outline"
+                  className="max-w-full shrink-0"
+                  data-context-toggle={contextId}
+                  aria-label={`展开上下文：${label}，${count}`}
+                  aria-expanded={false}
+                  onClick={(event) => {
+                    event.stopPropagation();
+                    onFoldContext?.(contextId, false);
+                  }}
+                >
+                  <span className="truncate">
+                    {count} · 展开
+                    {collapsed.length > 1 ? label : '上下文'}
+                  </span>
+                </Button>
+              );
+            },
+          )}
         </div>
       )}
       {flowOverlay?.ghostConfirmation && !outOfScope && (

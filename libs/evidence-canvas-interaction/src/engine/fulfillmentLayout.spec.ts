@@ -189,8 +189,9 @@ describe('fulfillment topology', () => {
     }
     expect(layout.edges.filter((e) => e.kind === 'role_refs')).toHaveLength(4);
     for (const edge of layout.edges) {
-      expect(edge.dashed).toBe(edge.kind === 'plays_role' || edge.crossContext);
-      expect(edge.arrow).toBe(edge.kind === 'plays_role');
+      const arrow = edge.kind === 'signs' || edge.kind === 'plays_role';
+      expect(edge.dashed).toBe(arrow || edge.crossContext);
+      expect(edge.arrow).toBe(arrow);
     }
     for (const row of [
       [
