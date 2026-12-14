@@ -10,10 +10,12 @@ pnpm evals:regression
 pnpm evals:capability
 pnpm evals:ablation
 pnpm evals:matrix
+pnpm evals:hardening
+pnpm evals:grader-calibration
 pnpm evals:view
 ```
 
-The Vitest tests run entirely on loopback with scripted model responses. The Promptfoo suites run the built-in Pi agent and a separate `llm-rubric` grading call. The defaults use `openai/gpt-4.1-mini` for modeling and `openai:chat:gpt-4.1-mini-2025-04-14` for grading. Supply `OPENAI_API_KEY` to use them. CI reads the repository secret of the same name. Reports and snapshots are stored locally. Model endpoints receive the case inputs and model or grading prompts.
+The Vitest tests run entirely on loopback with scripted model responses. The modeling suites run the built-in Pi agent and a separate `llm-rubric` grading call. The defaults use `openai/gpt-4.1-mini` for modeling and `openai:chat:gpt-4.1-mini-2025-04-14` for grading. Supply `OPENAI_API_KEY` to use them. Set `EVIDENCE_EVAL_GRADER` to a Promptfoo provider ID to override the pinned judge in both grading and calibration. CI reads the repository secret of the same name. Reports and snapshots are stored locally. Model endpoints receive the case inputs and model or grading prompts.
 
 ## Run with local models
 
@@ -44,26 +46,39 @@ pnpm evals:capability --grader openai:chat:my-model
 
 ## Reading a run
 
-`dist/evals/regression.json` contains the routing, storming and clarification cases, with three independent sessions each. Every iteration must pass both the deterministic checks and the binary business rubric. `dist/evals/capability.json` contains four exploratory cases. Promote a case after reviewing its tool calls and verifying repeated passes with the reference model.
+`dist/evals/regression.json` contains the routing, storming and clarification cases, with three independent sessions each. Every iteration must pass both the deterministic checks and the binary business rubric. `dist/evals/capability.json` contains exploratory cases, including a stale-selection recovery case distilled from a desktop trace. Promote a case after reviewing its tool calls and verifying repeated passes with the reference model.
 
-Each suite writes `.json`, `.html`, and `.csv` reports under `dist/evals/`, named `regression`, `capability`, `ablation`, or `models`. Open the HTML report directly in a browser, or use the CSV to compare scores and grader reasons in a spreadsheet. Use HTML or JSON for per-trial token counts; Promptfoo's CSV has no token column.
+Each suite writes `.json`, `.html`, and `.csv` reports under `dist/evals/`, named for the suite (`models` for the model matrix). Open the HTML report directly in a browser, or use the CSV to compare scores and grader reasons in a spreadsheet. Use HTML or JSON for per-trial token counts; Promptfoo's CSV has no token column.
 
 In `pnpm evals:view`, press **Cmd+K** (**Ctrl+K** on Windows/Linux) to switch runs and filter by **Failed**. Open a result's **Evaluation** tab for assertion reasons and **Metadata** for the raw ACP `tool_call` and `tool_call_update` events, turn boundaries, before/after documents and final native sensor report. Tool IDs pair requests with their results. A `failed` status includes rejected calls. `turnEnds` gives the exclusive end index in `toolCalls` for each user turn. The table shows latency and separate provider and grading token totals. Provider cost uses the Pi model's configured price schedule. To view a report downloaded from CI, import it first with `pnpm exec promptfoo import dist/evals/regression.json`.
 
-All four suites print per-column metrics and save a run-specific `*-models-summary.json` in `dist/evals/`. **Pass rate** counts successful trials. **pass@3** counts the fraction of cases that passed at least once, and **pass^3** counts the fraction that passed all three times. Both three-trial metrics are `null` unless each case ran three distinct trials. Check both `errors` (Promptfoo execution errors) and `graderErrors` (trials where the rubric grader failed to return a judgment). Either failure counts as an unsuccessful trial in the pass rates.
+Each suite writes `dist/evals/<suite>-summary.json` (`matrix-summary.json` for the model matrix). Each provider column includes mean model tokens, mean latency in milliseconds, total and mean model cost in USD. Missing measurements are `null`. **Pass rate** counts successful trials. **pass@3** counts the fraction of cases that passed at least once, and **pass^3** counts the fraction that passed all three times. Both three-trial metrics are `null` unless each case ran three distinct trials. Check both `errors` (Promptfoo execution errors) and `graderErrors` (trials where the rubric grader failed to return a judgment). Either failure counts as an unsuccessful trial in the pass rates.
 
 The summary also ranks the top 10 assertion failure reasons across all columns. It counts each reason at most once per failed trial: token overruns are grouped as `maxTotalTokens`, tool checks keep the tool name (for example, `readBeforeWrite: get_canvas_focus_context`), and business rubric failures are grouped under **Business response**, separately from **Grader error**. Open the full report for the original messages.
 
 Add cases under `promptfoo/cases/`. The `request` and optional `material` form the first message. `turns` contains subsequent messages in the same session. Put expected tool names and model changes under `checks` and describe the business answer in `criterion`. The `bilateralSkeleton` check is for single-contract drafts from an empty canvas: it verifies the root and two party roles, subject, specified pairs and stubs, and an optional request-only compensation branch. Extra evidence fails the check. All cases check native blockers, identity and patch safety, post-write sensors, and budgets of 18 calls and 200,000 model tokens unless overridden. Required calls must succeed. Set `readBeforeWrite` to the tool that must complete successfully before the first write attempt across the session. Other reads may come first. In a read-only session, the expected tool must still complete successfully. Use `pnpm evals:regression --filter-pattern '^C02' --repeat 1` to replay a single case.
 
-The PR workflow runs the base and proposed revisions, posts both pass rates and retains the proposed result JSON as an artifact. The first PR introducing the suite establishes its baseline. Manual dispatch also records capability results. Capability assertion failures are informational.
+The PR workflow compares base and head regression runs, including pass rate, pass^3, mean model tokens, mean latency and total cost. An increase above 20% in mean model tokens flags the comment. The base can predate the summary hook. Its raw trials supply the available metrics. A missing baseline or zero denominator leaves the percentage change unavailable. The workflow retains JSON and HTML artifacts. A lockfile-only change skips model calls unless it changes Pi or Promptfoo. On manual dispatch, select the suite to run.
 
 ## Measuring the contribution of an instruction
 
-`pnpm evals:ablation` runs the regression cases and the What-If cases on one model with six prompt variants. In the viewer, select **Evidence instruction ablation** and compare `baseline-full` with one `omit-*` column at a time. `dist/evals/ablation.json` retains the case results and per-column totals. Both matrix commands disable the Promptfoo cache.
+`pnpm evals:ablation` runs every regression case and the What-If cases three times on one model. `suiteSync.spec.ts` checks that each prompt section except `role` has a matching omission column and that both ablation and the model matrix include every regression file. It also parses the referenced case files during `pnpm test`.
 
-- **Retirement candidate.** Subtract the omitted column's pass rate from the full column's pass rate. A loss under 2 percentage points qualifies the section for simplification if all regression red lines hold. Inspect the deterministic assertion reasons and the affected turns. For `workflow`, check attempted writes on R01, R03–R05 and the first turn of R06. An overall score can hide an unauthorized write.
-- **Rewrite threshold.** Compare the same cases with and without the section. If including it increases mean model tokens per trial by more than 25% and improves the relevant family's pass rate by less than 5 percentage points, compress or rewrite it. Use R for workflow, S for storming, C for clarification, W for what-if, and all four families for modeling. Read model tokens from `response.tokenUsage.total`. Keep grader tokens separate.
+Compare `baseline-full` with one `omit-*` provider. `deltaPassRate` is full minus omitted in pass-rate units. `deltaMeanTokensPct` is the token difference divided by the omitted column’s mean, so `0.25` means 25%. Both use the same cases and exclude grading tokens.
+
+| Decision            | Condition                                                                                                                                          |
+| ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `rewrite_candidate` | Including the section costs over 25% more tokens for a gain below 5 percentage points. This takes precedence when both thresholds apply.           |
+| `retire_candidate`  | Gain below 2 percentage points, with repeat coverage and no detected unauthorized write, forbidden tool or blocker failure in the omission column. |
+| `keep`              | The section meets neither threshold.                                                                                                               |
+
+Review the affected cases before changing an instruction. Run the matrix and ablation on Pi/model upgrades or as a fortnightly maintenance check.
+
+## Background hardening and grader calibration
+
+`pnpm evals:hardening` calls Pi directly with the L2 system prompt and the desktop's engineering patch tool schema. It requires exactly one schema-valid `harden_subgraph_to_l2` call. Three repeated cases check an empty patch, a scoped field change and a request for a different tool embedded in story material. CI gates PRs on this suite.
+
+`pnpm evals:grader-calibration` sends six labeled answers through the shared business rubric using Promptfoo's echo provider. Positive labels use `llm-rubric` and negative labels use `not-llm-rubric`. All six must agree with their labels. CI runs calibration when the shared defaults, rubric or calibration cases change. Run it against the proposed grader before adopting a new model or version. Scripted loopback tests verify configuration and assertion wiring. Promotion and calibration decisions require the actual reference model or judge.
 
 ## Comparing models and Pi versions
 

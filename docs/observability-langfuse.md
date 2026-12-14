@@ -1,6 +1,6 @@
 # 桌面建模轨迹与评测回流
 
-内置 Pi 每次 `session/prompt` 产生一条 trace，`invoke_agent evidence-pi` 是根 agent observation。每次模型请求生成独立的 `generate-model-response` generation，每次 MCP 调用生成并列的 `execute_tool <工具名>` tool observation。按 `gen_ai.conversation.id` 或 Langfuse 的 Sessions 查看整场访谈，按 `evidence.turn.id` 定位轮次。故事硬化的模型请求单独记录为 `generate-story-hardening-patch`。外部 ACP 助手使用各自的观测配置。
+内置 Pi 每次 `session/prompt` 产生一条 trace，`invoke_agent evidence-pi` 是根 agent observation。每次模型请求生成独立的 `generate-model-response` generation，每次 MCP 调用生成并列的 `execute_tool <工具名>` tool observation。按 `gen_ai.conversation.id` 或 Langfuse 的 Sessions 查看整场访谈，按 `evidence.turn.id` 定位轮次。故事硬化的模型请求单独记录为 `generate-story-hardening-patch`，标签为 `evidence-hardening`。外部 ACP 助手使用各自的观测配置。
 
 ## 开启采集
 
@@ -37,22 +37,38 @@ cp .env.example .env.local
 
 同一轮每种信号只记一次。可用本地 collector 验证：在桌面请求一次明确写入，点击「保留修改」，在画布按 Cmd+Z（Windows/Linux 为 Ctrl+Z）。工具和 `undo_ai_write` 应与原轮具有相同的 trace ID 和父 span ID。
 
-## 导入 Promptfoo 草稿
+## 自动失败信号
 
-配置读取项目用的 `LANGFUSE_BASE_URL`、`LANGFUSE_PUBLIC_KEY` 和 `LANGFUSE_SECRET_KEY`，在仓库根目录执行：
+内置 Pi 根据 MCP 的 `readOnlyHint` 识别写工具。直连 Langfuse 时，下列信号在根 observation 上附加 `eval-candidate`，并按 `traceId` 和信号名写入幂等的数值 0 分。导出到自定义 OTLP collector 时可以读取 `evidence.auto_failures`。
+
+| 信号                    | 触发条件                                                                                     |
+| ----------------------- | -------------------------------------------------------------------------------------------- |
+| `sensor_loop`           | 同一轮相邻两次 `run_sensors` 返回相同的阻塞码                                                |
+| `turn_error`            | 建模轮次报错、已结束的工具调用失败，或后台 L2 模型请求报错                                   |
+| `write_without_sensors` | 最后一次成功写入后，轮次结束时仍缺少一次成功的 `run_sensors`。写入前已开始的体检不覆盖该写入 |
+
+一次工具报错后即使恢复并完成任务，仍会保留该信号，供排查失败原因。用户主动取消本身不会产生 `turn_error`。已发生的写入仍参与写后体检检查。
+
+## 从 trace 到回归用例
+
+在仓库根目录运行。Node 22 自动读取 `.env` 和 `.env.local`，已有终端变量优先。以下命令使用同一组 Langfuse 项目密钥。
 
 ```sh
+pnpm evals:trace <traceId>
+pnpm evals:import-traces
+pnpm evals:import-traces --trace-id <traceId>
+pnpm evals:import-traces --session-id <sessionId>
 pnpm evals:import-traces --tag eval-candidate
 ```
 
-命令通过 Observations v2 和 Scores v3 分页读取指定标签或数值评分为 0 的 trace，仅处理 Evidence 的建模轮次。每条 trace 在 `libs/evidence-evals/promptfoo/cases/imported/` 生成一个 YAML 文件，同一 trace 重跑保留已有草稿。`metadata.observed` 是初始轨迹快照，只含已知工具的调用顺序、反馈种类、传感器错误码及循环标志。没有采集用户文本时，`metadata.needsRequest` 为 `true`，请用合成业务场景补写 `vars.request`。
+`evals:trace` 只更新本地 `tmp/traces/<traceId>.json`。诊断包包含分页取回的全部 observations，包括时间、父子关系、模型、用量、工具调用和服务端实际保存的输入输出。导入器再次屏蔽常见凭据和个人标识。历史采集未启用内容、采集时已截断的文本都无法还原。`tmp/` 已由 Git 忽略。
 
-先检查脱敏，将 `vars.criterion` 改成一条可判 0/1 的业务标准，并在 `vars.checks` 写入期望的工具或模型断言。历史中调用过的工具可能正是失败原因，故只保存在快照中。草稿提供合成的空模型作为 `vars.document` 初始快照。需要非空画布时补写脱敏的实体与关系，或移除 `vars.document` 并指定仓库中的 `vars.example`。配置评测模型与裁判后，可单独试跑草稿：
+`evals:import-traces` 默认合并 0 分和 `eval-candidate` 标签两类候选。指定 `--tag`、`--trace-id` 或 `--session-id` 可限定范围。对于建模轮次和后台 L2 请求，命令同时更新本地诊断包并在 `libs/evidence-evals/promptfoo/cases/imported/` 新建 `<traceId前12位>.yaml`。重复导入会保留人工修改过的草稿。
 
-```sh
-pnpm exec promptfoo eval -c libs/evidence-evals/promptfoo/capability.yaml \
-  --tests "$PWD/libs/evidence-evals/promptfoo/cases/imported/<文件名>.yaml" \
-  -o dist/evals/imported.json
-```
+草稿的 `metadata.sourceTraceId`、`langfuseUrl` 指向现场，`summary` 只记录模型、总 token、毫秒延迟、工具数、反馈和阻塞信号。根输入缺失时取首个 generation 内最新的用户消息。按会话导入时，首条用户消息写入 `vars.request`，其后的消息依次写入 `vars.turns`。仓库示例画布带 `workspaceExample` 时映射为 `vars.example`。其他画布从空模型开始，复核时补上必要的合成数据。L2 草稿标有 `mode: l2-hardening`，需用合成的范围和缺口替换现场模型快照。
 
-单独试跑的结果写入 `dist/evals/imported.json`。复核后将用例以 `file://cases/imported/<文件名>.yaml` 加入 `capability.yaml` 的 `tests`，用 `pnpm evals:capability` 运行完整能力集。结果稳定后再纳入 `regression.yaml`。[评测模型、裁判及断言配置](../libs/evidence-evals/README.md)
+1. 从诊断包核实失败轨迹。若 `needsRequest` 为真，补写最小合成请求，注明复现假设。
+2. 将 `criterion` 改为一条可判 0/1 的业务标准，`checks` 写明必须成功的工具、模型结果和预算。复核用户文本和标识后，只提交最小用例。建模用例先加入 `capability.yaml`，后台补丁用例加入 `hardening.yaml`。
+3. 用 `pnpm evals:capability --filter-pattern '^T01' --repeat 3 --no-cache` 单独回放。参考模型和真实裁判稳定通过 3/3 后，再将用例加入 `regression.yaml` 并同步消融和模型矩阵。
+
+评测配置、指标口径及 CI 门禁见[建模 Agent 评测说明](../libs/evidence-evals/README.md)。
