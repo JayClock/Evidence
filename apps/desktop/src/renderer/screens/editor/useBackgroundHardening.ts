@@ -17,6 +17,7 @@ export function useBackgroundHardening(
     ReadonlyMap<string, HardeningFailure>
   >(() => new Map());
   const queue = useRef<ReturnType<typeof createBackgroundHardeningQueue>>(null);
+  const previousSettingsRevision = useRef(settingsRevision);
   useEffect(() => {
     if (paused) return;
     const worker = createBackgroundHardeningQueue(
@@ -45,6 +46,9 @@ export function useBackgroundHardening(
     };
   }, [rootPath, session, paused]);
   useEffect(() => {
+    // A new queue already schedules the first pending job on creation.
+    if (previousSettingsRevision.current === settingsRevision) return;
+    previousSettingsRevision.current = settingsRevision;
     queue.current?.retry();
   }, [settingsRevision]);
   return {

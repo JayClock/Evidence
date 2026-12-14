@@ -237,8 +237,9 @@ export function createBackgroundHardeningQueue(
         onFailure?.({ job, reason, gaps });
     };
     void Promise.resolve()
-      .then(() => run(snapshot, job))
-      .then((result) => {
+      .then(async () => {
+        if (disposed) return;
+        const result = await run(snapshot, job);
         if (disposed) return;
         if (!result.ok) return fail(result.reason, result.gaps);
         if (session.isDocumentLocked()) {
