@@ -5,12 +5,12 @@ description: How Evidence tracks business field providers, key-data decisions, a
 tags: [key-data, lineage, provenance, cel, model]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-13T02:06:15.365Z
+    at: 2026-12-14T00:42:48.498Z
 sources:
   - id: openwiki-source-000b39f31699cab4b8d68ff9
     resource: repo://libs/desktop/feature-inspector/src/inspector/AttributeDataGrid.tsx
-  - id: openwiki-source-1bcdd5bda2c60a0dc3de3aef
-    resource: repo://libs/evidence-api/src/projection/modelDelivery.ts
+  - id: openwiki-source-c8b6a1aaa064c81359698781
+    resource: repo://libs/evidence-api/src/openapi/contractSchemas.ts
   - id: openwiki-source-b0e375f7daff08ad608bc15f
     resource: repo://libs/evidence-model-core/src/diagnostics/sensorReport.ts
   - id: openwiki-source-bab9cd022cd0c06c4edacf32
@@ -25,8 +25,6 @@ sources:
     resource: repo://libs/evidence-model-core/src/story/flowStoryProjector.ts
   - id: openwiki-source-9008514a60858ff717f539ab
     resource: repo://libs/evidence-model-core/src/validation/fmCheck.ts
-  - id: openwiki-source-bb6561cac02f8a21961ea926
-    resource: repo://libs/evidence-model-core/src/validation/scope.ts
   - id: openwiki-source-94d8041b675559a722964cce
     resource: repo://libs/evidence-model-core/src/validation/traceability.ts
   - id: openwiki-source-25b1b611aedd0cd58919fa02
@@ -55,7 +53,7 @@ sources:
     resource: repo://libs/evidence-sensors/src/native/nativeKeyDataAudit.ts
   - id: openwiki-source-6158767bcaa9474b5a41084f
     resource: repo://libs/evidence-sensors/src/native/nativeSensors.ts
-generated: { by: "codex", at: "2026-12-13T02:06:15.365Z" }
+generated: { by: "pi", at: "2026-12-14T00:42:48.498Z" }
 ---
 
 # Key data, derivation and provenance
@@ -64,11 +62,11 @@ generated: { by: "codex", at: "2026-12-13T02:06:15.365Z" }
 
 ## Ledger and readiness
 
-The shared vocabulary defines ten source categories: `derived`, `capability-output`, `contract-term`, `domain-source`, `negotiation-source`, `preceding-evidence`, `result-fact`, `request-input`, `needs-decision` and `other`. Classification prefers a derivation, then a verified explicit source, then modeled defaults. It infers the business meaning of `fact` from the host evidence and the meaning of `reference` from the target entity. A reference to a contract is a contract term, a reference to a domain participant is a domain source, and a reference to other evidence or a signing channel is preceding evidence. For example, a contract field can default to a term, a participant field to a domain source, and request start time to request input. A confirmation's standard occurrence time can default to a result fact, but other confirmation fields are not assumed to have providers. Invalid explicit sources or cycles produce `ATTRIBUTE_SOURCE_UNVERIFIED` and lower the classification to `needs-decision`. `other` is neither a resolved provider nor a decision-owed item.
+The shared vocabulary defines ten source categories: `derived`, `capability-output`, `contract-term`, `domain-source`, `negotiation-source`, `preceding-evidence`, `result-fact`, `request-input`, `needs-decision` and `other`. Classification prefers a derivation, then a verified explicit source, then modeled defaults. It infers the business meaning of `fact` from the host evidence and the meaning of `reference` from the target entity. A reference to a contract is a contract term, a reference to a domain participant is a domain source, and a reference to other evidence or a signing channel is preceding evidence. For example, a contract field can default to a term, a participant field to a domain source, and request start time to request input. A deadline does not inherit that default: it needs a verified source or derivation. A confirmation's standard occurrence time can default to a result fact, but other confirmation fields are not assumed to have providers. Invalid explicit sources or cycles produce `ATTRIBUTE_SOURCE_UNVERIFIED` and lower the classification to `needs-decision`. `other` is neither a resolved provider nor a decision-owed item.
 
 A derived ledger item carries the rule, expression and provider bindings (entity and cardinality or runtime type). The native audit lists encountered categories and unresolved `entity#attribute` paths with types and context, and pairs derived entries with the fields their rules read. The inspector uses the same ledger; the typed source-binding operator checks the replacement before deleting a previous derivation, and can create a missing field from a capability output. Baseline model diffs compare source, rule and expression drift as well as decisions owed on both sides.
 
-The report counts all decisions but limits the listed warnings to 40. Missing decisions are not blocking report findings, yet they prevent `isStageGateReady`: readiness also requires an explicit passing gate, zero blocking findings and clean API coverage and compatibility. A zero owed count is not proof that every provider is known. Business time roles have defined names and require timestamp key-data fields; missing required time fields are a scope-completeness issue.
+The report counts all decisions but limits the listed warnings to 40. Missing decisions are not blocking report findings, yet they prevent `isStageGateReady`: readiness also requires an explicit passing gate, zero blocking findings and clean API coverage and compatibility. A zero owed count is not proof that every provider is known. Business time roles have defined names and require timestamp key-data fields; omitting a required evidence time field fails schema validation, even before a scope is evaluated.
 
 ## CEL lineage
 

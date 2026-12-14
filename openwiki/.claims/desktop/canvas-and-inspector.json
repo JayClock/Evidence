@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:fa0399b69396969089e5930dcd425a399825fd0bbb4c5897c58cf76c5c7a7b44",
+  "pageVersion": "sha256:d04827d3140142e52c91728adbb6067ee87a5ccac4246404c7f020f11bea7aa5",
   "claims": [
     {
       "id": "claim_268478c2f76e469a8fa21a385f68eec1",
@@ -8,17 +8,7 @@
       "evidence": [
         {
           "resource": "repo://libs/evidence-canvas-interaction/src/engine/fulfillmentLayout.ts",
-          "version": "repo-file-v1:sha256:fd0b67338ccf6261b73e2bbb0e5425eb44af9af3406a331a530eee5cdc372470"
-        }
-      ]
-    },
-    {
-      "id": "claim_77512ae7b4f448a38fc27b6428a4ee6a",
-      "statement": "布局普通卡宽 220，高度按显示模式为 82 或 156；Party Role 和参与者等用紧凑尺寸。",
-      "evidence": [
-        {
-          "resource": "repo://libs/evidence-canvas-interaction/src/adapter/domainToLayoutTree.ts#L12-L25",
-          "version": "repo-lines-v1:sha256:9967eced1453cce2183c6ea89f82ce675f1b4fc00436fc39303c2bfdaf79e2b1:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFhMWQxYTYzMzkwMjI5Yzc5ODM0N2U4M2EwNDA1NDQxYzk0MDAwMzUyODRhZDE2OGMxYmY2Y2RmMWQ3MGEzNzAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImI5NTViYWJiNGVhY2I3NTIwOWZhMWQ4ODI4ZjZiZGMyMDFjMzI5YTJhZGU5ZTVkYWY2ZWJkOTQ4ZjM3MWU2NDYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjcxYTU2YWI1ZWU2YzBhZGI2NGUyOWY5YWUwNDQwOWQwZGE0MDZiYTNkN2ZiMzAyNGVkNTM1ZTVlY2MyNDkwZTgifQ"
+          "version": "repo-file-v1:sha256:f520ab4ac3b9ab08f6969465834652461de0a2347ef7816d7ea621820700ae7b"
         }
       ]
     },
@@ -27,8 +17,8 @@
       "statement": "每个 Context 都是布局根的直接子节点，非 Context 对象按 contextRef 归属，空 Context 保留边界。",
       "evidence": [
         {
-          "resource": "repo://libs/evidence-canvas-interaction/src/adapter/domainToLayoutTree.ts#L65-L100",
-          "version": "repo-lines-v1:sha256:08b5078ce1ad0c3b0b58754061e17794983f4391f43a5b122903384a39cb13b2:eyJzZWxlY3RlZExpbmVDb3VudCI6MzYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijg5MzFhMjQ5Y2VjOGYzZjJhY2IyYjMxNzY5YmQ2ZmQ4MjE4YTY1YWE5OTEzOTE3ZmJkNGU0N2IyMzM5NGY1YTUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjMxYjUzODJiOTVmNjAzMTdiMmI2OWUyNDNlZTMxZTE1NWZjNzQ1NDg4N2I3ZjQ4YWQ1Y2VmMDE1ZTE1ZDg0NjAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImM4NWJhZWJmZmViMGMwN2UzZjViYzAwOTNmZDI1MTdmMzE5MmUxNzVlM2Q5MjNhZmNhOWY2ZGRlZWY0ZmNjOWQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImU2ZWFkNDVmZjc3MzU5YjFkYTkyMTY1MWQ5N2FiY2NkNjI0ZWIzYmNhYjMyYzY5ZjNlNTZjZTFhNzQzNTY3ZjAifQ"
+          "resource": "repo://libs/evidence-canvas-interaction/src/adapter/domainToLayoutTree.ts#L53-L86",
+          "version": "repo-lines-v1:sha256:2be669409d790f8c597b36ea2fc57a662186c3b126d87a807b55900b9fc0b0bc:eyJzZWxlY3RlZExpbmVDb3VudCI6MzQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijg5MzFhMjQ5Y2VjOGYzZjJhY2IyYjMxNzY5YmQ2ZmQ4MjE4YTY1YWE5OTEzOTE3ZmJkNGU0N2IyMzM5NGY1YTUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjMxYjUzODJiOTVmNjAzMTdiMmI2OWUyNDNlZTMxZTE1NWZjNzQ1NDg4N2I3ZjQ4YWQ1Y2VmMDE1ZTE1ZDg0NjAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImM4NWJhZWJmZmViMGMwN2UzZjViYzAwOTNmZDI1MTdmMzE5MmUxNzVlM2Q5MjNhZmNhOWY2ZGRlZWY0ZmNjOWQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImU2ZWFkNDVmZjc3MzU5YjFkYTkyMTY1MWQ5N2FiY2NkNjI0ZWIzYmNhYjMyYzY5ZjNlNTZjZTFhNzQzNTY3ZjAifQ"
         }
       ]
     },
@@ -37,11 +27,11 @@
       "statement": "跨 Context 或 plays_role 边为虚线，plays_role 有箭头；凭证责任线使用显式 responsibleRoleRef，签约角色的布局读取合同 roleRefs。",
       "evidence": [
         {
-          "resource": "repo://libs/evidence-canvas-interaction/src/adapter/domainToLayoutTree.ts#L39-L45",
+          "resource": "repo://libs/evidence-canvas-interaction/src/adapter/domainToLayoutTree.ts#L27-L33",
           "version": "repo-lines-v1:sha256:a4608f8346b90e739cb0caf40c48b67d338bfafeff8d92dbb145a87e399ebd0f:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNDAwZDNiODg4YTE1MWI0MDJiOTJlMmM2ZDU4NzdkZjBmMjA0OWMxMzVmNTEyOTRiOGZiMmM5ZTgxNGExMzAxYSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMDdlNmFlZGUwMTk1NjY0MjZjODJmZjcyYWI3ZmFhZDNlYWQ5ZGNjZjBiOWFhMjhhMjU3ZDFmYjM3ZmE5MmQ0OSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNTI2OGNiM2VlYjkyYmY4MjE5OTBlNjBkMGZlZWEwNjkyM2I0YzUxYmVkMzlkNTVhYzlmZmY3OWY2NjU4MDlkYyJ9"
         },
         {
-          "resource": "repo://libs/evidence-canvas-interaction/src/adapter/layoutTreeToGraph.ts#L80-L144",
+          "resource": "repo://libs/evidence-canvas-interaction/src/adapter/layoutTreeToGraph.ts#L90-L154",
           "version": "repo-lines-v1:sha256:fec7de7d3967f496394a3f84e8d36554a02dc4bcd40e70d38ad8ede43bb08342:eyJzZWxlY3RlZExpbmVDb3VudCI6NjUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImIzOTU1NDg3NzNiYzVhZjA0M2JmOTk0ZjMxOWNkYjIyYmFkZDExNmY0ODdjMTFlNmU5NzUxZWMzYjE3ZWYyMDEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjcxN2FmMTEwMWM5N2I3YzJmNTI1NDA3ODJlNjM0Y2M0NDQwZjBlOTcwMzQxZTUyZjk3NTIzMTFkNzhiN2Q3ZDAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjJkZjEyYzkyMmFiOTIzZjYzNjNkMTFkZTM5ODQ5YTVmNmQzZTBmZWZjYWIyM2FiZmEzNGQ0ZGY1NTUwMWRlYzgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImQ0Y2RmOGI5OTU4ZDU5Mzc4ZTk0N2FhNzVlMmQ3NTM2ZDkzZDk2NzdkODE1NWI2ZmUwNTk5NmIyYzYyNjUwMjgifQ"
         }
       ]
@@ -51,8 +41,8 @@
       "statement": "展平布局时将本地折线换算为世界坐标，缺路线的布局边会报错。",
       "evidence": [
         {
-          "resource": "repo://libs/evidence-canvas-interaction/src/adapter/layoutTreeToGraph.ts#L22-L52",
-          "version": "repo-lines-v1:sha256:6f020beea6132c5fbf92d2dd0f6c14946321d398254c1bca98dbfa00f2056fcc:eyJzZWxlY3RlZExpbmVDb3VudCI6MzEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBmOTZkNmQ2NzkxM2RmYzhlZjU2ZmU4ZjQ0YTE1YjY1YWM5NjNjNzE1NzE2NjZiNDhjNzYyNjg0YWRlMjk1MjkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImUxZmIzYzkwYjI0N2U4MWE2M2UyYjllMGEzNDViMjM5YjViMmY1MjBiNTMwOTQwMWI5ZDA3NDgyYmIzN2Q1YzAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjY0ZjhjZWVjZTMwOTc3YWUwNDQ3MWJiMmY0NmVkNzdmMjBhYzA5Mzk1MGM5ZDQ1MDBjZmRkM2U3OWQxYmI0Y2IiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImEzNGMzYjU4OWEzMmNkMTNiZmU3MzJmMjNkMjllM2VhNDQ3YzAyZTA3MGZkYTM4NDc2NjgyNDA4NTA4NDdiYTIifQ"
+          "resource": "repo://libs/evidence-canvas-interaction/src/adapter/layoutTreeToGraph.ts#L33-L52",
+          "version": "repo-lines-v1:sha256:208d9c90f6691dfe3aaf662c2f8b521088503af98d5e6f222d0313caee6611fa:eyJzZWxlY3RlZExpbmVDb3VudCI6MjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRjZjg0MmZhMzQ2NTljZTE4ZGQ4YTU4ODI5NGE4MGI5NWRmYWJmNTQ5ZjQzZjFiMjE5NmJjYzM1OTU0ZTIxYmEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjkwM2ZkZGUyNzEwMDI4Yzc4Zjg5NGY3OWM1N2VhOWFlMTYzNzEzOWQyMDI3MmY3OGEyZWUzYTAyZDBlN2ZkN2QiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImJjZDk4NTExMjczYmMxM2M3YzAzZGJmNzA5MmNjZDBkYzk4NTc1N2JjOTI1NWIxNzEzZThhYmJkYjJhZjU3MjkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjU3Mzk5NmQxYWRlN2U5ZThkOTY3MzBmNGFiZDI5ZThlNWNkZWNiZjYzNDEzMjhmNmQyMjA1OTEyNWViMDQ0ZWIifQ"
         }
       ]
     },
@@ -68,29 +58,25 @@
     },
     {
       "id": "claim_f119e31896a64934870a8752399082c9",
-      "statement": "编辑器持 ModelSession；画布按图及密度计算几何，显式从磁盘重载时重置历史。",
+      "statement": "The editor owns the model session and memoizes geometry by graph rather than lens, selection or playback.",
       "evidence": [
         {
           "resource": "repo://apps/desktop/src/renderer/state/useEditorSession.ts",
-          "version": "repo-file-v1:sha256:509abe0ea350e86483b5039bb1fa4787f069205dae9e257009e2020ce4aff8d9"
+          "version": "repo-file-v1:sha256:1cde42e3bd461c60c066037492f7a999cf1169a4be712bf5fc15af4da28492ff"
         },
         {
-          "resource": "repo://apps/desktop/src/renderer/state/useGraphLayout.ts",
-          "version": "repo-file-v1:sha256:fb1ebbdddea03ecff36f333331f5d8d0f82103d83a6ec06d696bdf4d9c24411c"
+          "resource": "repo://apps/desktop/src/renderer/state/useGraphLayout.ts#L36-L38",
+          "version": "repo-lines-v1:sha256:c17b99fdc86b8628956b19981f96d5631f06483db5308acfcc9c6a11e7aafb6e:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiY2MwYjk0NmI3Zjg3MWYxNDkwOTQ4OTA1OWQ0MDFmMGI4YTM4OTA0YmMwMTMxZDNiMmNlZWQ4NjJlMDVmODI1ZSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDczNjdjYmM2MTc1OGIzMWFhYWRlODIyYmFkNmFkYzg1OWYwYjk1YzZkZWJhM2ZmMmU1NWVjODM4ZTFkZDIxNSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNzIxMjljMjczNTJiNDk1NTQ4YjA3MWFlMzRhYjkwODExNzI4NzM0MjhmNmY4N2Y1NGI1ODBlNTE1M2M5YWEwMiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjAsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSJ9"
         }
       ]
     },
     {
       "id": "claim_7196e81329cf4d7195992e8661d968ae",
-      "statement": "The inspector routes object, edge, multi-selection and overview views; the engineering lens exposes entity API views and connectivity.",
+      "statement": "The right inspector routes object, relationship, multi-selection and overview details.",
       "evidence": [
         {
-          "resource": "repo://libs/desktop/feature-inspector/src/RightInspector.tsx#L54-L104",
-          "version": "repo-lines-v1:sha256:53af3ebe567b1612788b3c21bbac6e9605d50a2542a54d2517b5cb0780de9b51:eyJzZWxlY3RlZExpbmVDb3VudCI6NTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImNlZGZiOTJmNjIzNjY0ZmU0YzJkOTYyNjBlODgwZTdiYzE4YjYyYTBhYWQwMGIxMWEyZjMyMDMyODhhOTgxMGIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFhMWQxYTYzMzkwMjI5Yzc5ODM0N2U4M2EwNDA1NDQxYzk0MDAwMzUyODRhZDE2OGMxYmY2Y2RmMWQ3MGEzNzAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjE3MzhlYzg4YjAwYzNjN2UxNzgyN2NkMWJiODljY2Q0MzJmNGJmYTNjYWFjMzkyNzUwYzhhOTg2Y2NhMTk4NTkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
-        },
-        {
-          "resource": "repo://libs/desktop/feature-inspector/src/inspector/EntityInspectorPane.tsx#L53-L112",
-          "version": "repo-lines-v1:sha256:782184edc63fd6d22d40c79b14f62836b42cd743bc3d425255ded5415303c6c5:eyJzZWxlY3RlZExpbmVDb3VudCI6NjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU2NzdkMmYwMzFlOThiNWU5MTFjNWFkNGZiOWIyMTg2YTkzMjUyMmU4ZjQ2ZWU0MGJhYmZhZTNkYTAwZmMxMjEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhmMGY1N2JkZDlkOTQxZTliNzMxYjQ0ZDdmNDg0YWI1MzE3YWFhOTkyYTVmZmRjMThmYzEyMjYyYmNkM2JjOWIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImJhMWFiYWU3NzliNjViNTlkNDQ1NzY1N2Q4NThjNGFkMmRkYjZkOTY2ZTlmOWI5OGEyMjVlZDVjMDlhZTk3YmMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjM4NDAwZGYwNzY3MDVmMDM2YjZhZjlhZjg4MWM2ZGNkMWEwYmQ4YmQ1OTdlYTAyNTBmMDYwYTljZTYyODAzYTIifQ"
+          "resource": "repo://libs/desktop/feature-inspector/src/RightInspector.tsx#L47-L100",
+          "version": "repo-lines-v1:sha256:a06e8ecc6d23c5e14b49d5819d16f768983f911a13c21e78a356d61656b5f4da:eyJzZWxlY3RlZExpbmVDb3VudCI6NTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ0NTk0MzQwOWRhYTU4ZDE3NjhiMGM4NzczMTRkMzVjMzAwNTQwM2VjY2FlNDFkOWJhZjE5NDg1NjE1MjY1NTgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjEwNWMwMDMxOTQwZmU3MzI5YzVhMjUyOWU4MDgzZjJhNDU5ZTg0YTg1MDVlMDU5YWRlOGViYzRiMjBhNGQyN2MiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImMzNjIxZGNmMjBlMzRhMmQyMjNhN2ZhMjgwZGY5ODNhZTFhNzNlNmQ3MDUyY2FkMzZkMTM0MTBmOTAxMThjOTIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijg5YWIxOWJiODkzMDEzYmQxZGU5OTU5N2RhZTJlNmU5YWVjNTBhMzc5OGI4OGU5NjI3NjA0OWZhZTNiMGViMmMifQ"
         }
       ]
     },
@@ -100,7 +86,7 @@
       "evidence": [
         {
           "resource": "repo://libs/evidence-canvas-interaction/src/engine/fulfillmentLayout.spec.ts",
-          "version": "repo-file-v1:sha256:96689586db6d338ea4de904d815186e788b1b83209240c548c43646cbd442168"
+          "version": "repo-file-v1:sha256:e31a87e92fdfb80c4a9f9639149031455e6415e205c936a9c39e1c6e74602831"
         },
         {
           "resource": "repo://libs/evidence-canvas-interaction/src/engine/libavoidRouter.spec.ts",
@@ -114,7 +100,7 @@
       "evidence": [
         {
           "resource": "repo://libs/evidence-canvas-interaction/src/layout/serializable.ts",
-          "version": "repo-file-v1:sha256:278199e0b9410087e2fa69e268595db691ff4fac4da83efe12e5adc7a95d9441"
+          "version": "repo-file-v1:sha256:79f0dc8beeb654088e67b37d9d2aa5cafb173ff3f90777e9528285c563f0a791"
         }
       ]
     },
@@ -123,12 +109,12 @@
       "statement": "React Flow controls viewport pan, zoom and fit, but cannot drag or connect nodes. Zoom is 0.1 through 2 and clicking the background clears selection.",
       "evidence": [
         {
-          "resource": "repo://libs/desktop/feature-canvas/src/CanvasViewport.tsx#L1013-L1042",
-          "version": "repo-lines-v1:sha256:b2751d9184ae40150d3c0c2cdb7864233fe02f8ea53ed884178dcc6409d8ce9c:eyJzZWxlY3RlZExpbmVDb3VudCI6MzAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjcxMzAwNDg0N2UwNGQ4ODQxMmY5NGVhYjZiMDU2NDlkNjJiMDQyM2QwNDliYjRiMzI3YTgxNjMxNmQ2NDQzY2IiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjUzZTlhMjljNTBjZDNiYTlhZDVkZjAxMjcyOWFhMjIxNmEwZjM4OGY3MTRhNTM2MzM0MzM0MjFiOGUwODM5MzIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijg5NDNkNTVmZjdjMzU3ODdkMzhhMmFkZDM2NDc0NzRiOWI1Yzk2MjAzODkwZjc3ZmVjNmYzMjJmMjA5MzBkMTYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjYxZTk0NWMyMmI1ODMzMzFkMjNjYzZjZjg4YmY2ODU4M2RhM2EwMGIwOWJiYmFkZThlODc5NjA4MzA3NGE4NTgifQ"
+          "resource": "repo://libs/desktop/feature-canvas/src/CanvasViewport.tsx#L180-L181",
+          "version": "repo-lines-v1:sha256:6411df974933d140229a818ed7a981f2d9007b05bdfddde41fe312e25d0b2392:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMjk4NDlmYjkyMzg2ZmFiOGE1OWRjNmQ3MGU2ZjBhOGQ4YTZmNjNlYTNmMWU1MGNmMWYyYzBjNmIzOTczMDlkMyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZjM0ZDU5OGY5MmRlMjQzYzliMzE4MjFjZWQxNGNjZDUxNmVmYjFjMzU5NGYzMzZjNTZhNzNiZmQ5YzYwNThlZCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYjc4MmFiMmU1MmU3MWNhZDNiYjVlMmU4MjE0NTFlM2RhZWYxOWZmYzBhZmE2MzE5MGRlM2YxMzUxYWQzOTk2ZCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZjllZTcwM2Q5ZDFjNDc0NzhhNzlhZTA2YWUzNTYzYzQxMWUwYmFhNTE2MmZmZmYzNzU2MmI3MDJlMTIwYWRhZSJ9"
         },
         {
-          "resource": "repo://libs/desktop/feature-canvas/src/CanvasViewport.tsx#L204-L205",
-          "version": "repo-lines-v1:sha256:6411df974933d140229a818ed7a981f2d9007b05bdfddde41fe312e25d0b2392:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMjk4NDlmYjkyMzg2ZmFiOGE1OWRjNmQ3MGU2ZjBhOGQ4YTZmNjNlYTNmMWU1MGNmMWYyYzBjNmIzOTczMDlkMyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZjM0ZDU5OGY5MmRlMjQzYzliMzE4MjFjZWQxNGNjZDUxNmVmYjFjMzU5NGYzMzZjNTZhNzNiZmQ5YzYwNThlZCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYjc4MmFiMmU1MmU3MWNhZDNiYjVlMmU4MjE0NTFlM2RhZWYxOWZmYzBhZmE2MzE5MGRlM2YxMzUxYWQzOTk2ZCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZjllZTcwM2Q5ZDFjNDc0NzhhNzlhZTA2YWUzNTYzYzQxMWUwYmFhNTE2MmZmZmYzNzU2MmI3MDJlMTIwYWRhZSJ9"
+          "resource": "repo://libs/desktop/feature-canvas/src/CanvasViewport.tsx#L981-L1001",
+          "version": "repo-lines-v1:sha256:79f9283cf1bef6f5fd5e381255dab35a72f828adcbe3eb339712f124d4dab217:eyJzZWxlY3RlZExpbmVDb3VudCI6MjEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQ5ZGYxMTQ2MzQzYTA1YTYyODc0ZTAxYzJkYzI0MjA2OTFmYmY0M2I3YmEwNjkxMDQ5ZTlhN2ExOTFkMzgyYmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjIwOWZhZmVhMjVlYjNiNTU0MzMwZmY3OThkYzI2ZDY1OTIwMzNlMjUxNWI3ZmI4YTI1OTcwMWFhMjFjYmFhM2IiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjNlY2UwODhhZDI1MmRlYTJhZjU5NmQ1ZjFjOGRhZTdlZDQ0N2E4ZTJkMjhiNzgwODk5OTlkYmVmY2M5NWIzZTkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijg5MTA4MzBmMjc3MWRlZTg0NmVmMmU2MmU4MjI4ZGYxNjk2YTg3ZDg0YTAyNDQ2ZDUyYmU1ZmZiNzE0MzQyMTAifQ"
         }
       ]
     },
@@ -138,7 +124,7 @@
       "evidence": [
         {
           "resource": "repo://libs/desktop/feature-canvas/src/useReactFlowAdapter.ts",
-          "version": "repo-file-v1:sha256:e2e7dfaf9757ac52eb1a2d8d93074190734f098fb1a11111481309ebdc549527"
+          "version": "repo-file-v1:sha256:cf624949ba526b593a005096abd74a406c32d38224040c764a35bdf42d3f390c"
         }
       ]
     },
@@ -148,53 +134,35 @@
       "evidence": [
         {
           "resource": "repo://libs/desktop/feature-canvas/src/CanvasViewport.tsx",
-          "version": "repo-file-v1:sha256:d2dbd61919eaf900145faf633a09da0ae902022d0d68a9e308f3670c4d98056a"
+          "version": "repo-file-v1:sha256:dae70b0c0cdb13aee2b02cfb3350168fabd3783890d7b525fa2d43ee6823d2e4"
         }
       ]
     },
     {
       "id": "claim_6c9733f9195644fb81111f9937053412",
-      "statement": "CanvasViewport 以 HUD render prop 提供视口与网格、小地图操作，EditorCanvasStage 叠加工程透视与清除选择。",
+      "statement": "EditorCanvasStage uses the viewport HUD render prop to mount the floating canvas dock.",
       "evidence": [
         {
-          "resource": "repo://apps/desktop/src/renderer/screens/editor/EditorCanvasStage.tsx#L414-L422",
-          "version": "repo-lines-v1:sha256:d2c3a7df4b7bfd83262127c498a1107e9dc444451a775f445102c1f47a092476:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYjg0ODc4ZjYxNDE2NWZkOGFjOWVkZTNhYmVkOTU2NDUzMTIyMzhhNjE5MjhhODQ2NjkwM2MzYmRiOWMyMzRlNCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZTU4MWU0ZjM2MGJhZWFmNjlhNTA2YjFkMjE4OWQzMjA4NjE0YjFiMzU2YzY3ZjQ0OTg0Yzg1N2I0Njg0ZTlmYyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTdmZDgwMzVlNjdjNzg4NWY4N2VhOTU4OWUzZDFkZjhkYmM5MzlmNzliNTFjYzVjNWFmY2I3YTcxZmFkNDE0OCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZWNmZGQ2MDg5ZWRiYzNjYWU4ZjIyMTBiZTliYmM1OWY0OWJkYzdiNTk5YmYzYzllY2E4OWUyMjBkNjE5NTk3ZSJ9"
+          "resource": "repo://apps/desktop/src/renderer/screens/editor/EditorCanvasStage.tsx#L119-L139",
+          "version": "repo-lines-v1:sha256:513fa37da7b80338c39c1e88d28a9e3a73cb147029a1593ef4f0956daf4504ed:eyJzZWxlY3RlZExpbmVDb3VudCI6MjEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU4NDQ2ODZmOTZlZjhiOTM2OGM3ZjEwM2IwMzVjNzMzYWJiZWZmZTZjZjZmMTAzMGQ2YjAwNmI4MTkwOTJmZjQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFjMzkyNDlkOWQzY2FhMDBhNDVlNWQ3MjRkNmI3OTY0NjgzZjMyNTNhZjdmOTYzZTIyZTEzNTQyMmVlM2FkMjIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjYxZmFmMzQ2MGQ0NjcyM2E4N2YwOTFkNzk0MDQwNTg2ZWI0Y2VjMDg0ZGFhZGJiOGZjMDhiODU5OGZkZjE0MzkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImE5MDgwMGU0ZTZjYmNhN2U0MGU1NzA4ZmM1NGU4ZmRjNjY2YjA0NzdkNjhmMTc0Y2I0MGJkYzcwNTUzZDE2N2MifQ"
         },
         {
-          "resource": "repo://libs/desktop/feature-canvas/src/CanvasViewport.tsx#L1244-L1262",
-          "version": "repo-lines-v1:sha256:2dd179f0904b264703c5513e920f285a8b8e2d49b023db1c3b28e66c2aafa757:eyJzZWxlY3RlZExpbmVDb3VudCI6MTksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImJhNWU1MWIxMzUxODNmMWRjNTQxMmQ3MjkwMTEyNDJiNDQzYTY1MmEwZmZiNTllNGRjNjNhOTI3N2I2ZGRlZDMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk1ZWYwMWJjMDhkYmMzYjYzZTRlNzVlYTNkMjZhNWI5NDE4OTE4NzdlMjdhZDg5MTMyOWM4NDExZDdkOGRjNGQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjNjYzEyYzllOTM0YjBhNThhYmM3NjdhNzA2NDBkMzRiNTE2OWM4ODM4NTlhMWJmZGU2MWI5MzU3ZGFhNzQxNTYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoxLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImFhMWQxYTYzMzkwMjI5Yzc5ODM0N2U4M2EwNDA1NDQxYzk0MDAwMzUyODRhZDE2OGMxYmY2Y2RmMWQ3MGEzNzAifQ"
-        }
-      ]
-    },
-    {
-      "id": "claim_71d69c108dcf4e8f84870029667bcd3d",
-      "statement": "Node cards present occurrence evidence as an instant, other evidence as a span and non-evidence as ordinary cards.",
-      "evidence": [
-        {
-          "resource": "repo://libs/desktop/feature-canvas/src/NodeCard.tsx",
-          "version": "repo-file-v1:sha256:6a338527e773fd701142829bfbee14b2a2fca6b3284f13bc623eaf5d48253c67"
-        },
-        {
-          "resource": "repo://libs/desktop/feature-canvas/src/colors.ts",
-          "version": "repo-file-v1:sha256:45aad0974a2ff87dba078fff6ae7338990a4fb28c5b1e2ef36bc77b2d53a1200"
+          "resource": "repo://libs/desktop/feature-canvas/src/CanvasViewport.tsx#L132-L164",
+          "version": "repo-lines-v1:sha256:5fab4424ccb7d2ea719d1fbb6cdd91cbcedeab8131cec46b1d126b5d6bf294f7:eyJzZWxlY3RlZExpbmVDb3VudCI6MzMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU2YTIwMjE0YzZiNzgxNGI4NzRlZjVkYmQxZjVhZGEyNzgxNzUxNjM4OWU1ODVhYTY4NzBhYjFhZjExN2YyM2IiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE0M2ViMjEzZTQxMTYxNDk0ZjEwNzAyZGM1MTEzNzZhOWE5NmVjM2JmMTQxOTRjOGI4ZDNjNWE2NjRlOTE2ZGQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjA1ZTY4YTVhNThiNTkwZWRmOGM1NDQxNmIyOTBhOTBiNmIxOTM1N2RhOTA0ODQxMDYxOTM1OWJjNTU4NGIzZmIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImY0ZWM1NWEyMzcyYWExNDQ1ZTk5ZGI3YjQ4MmU0ZDUyMTg2Mzk2OTk5Njk5MDQ0M2M0YzhhNDliOWMxNGUxMmYifQ"
         }
       ]
     },
     {
       "id": "claim_91446fad50bb4864ba5a75ffb8050f6e",
-      "statement": "关系边使用布局提供的折线，叠加诊断、基数与播放样式；plays_role 有箭头，履约配对用细虚线表达模型中的履约声明。",
+      "statement": "The canvas uses routed world points for edges and resolves declared fulfillment pairs by endpoints.",
       "evidence": [
         {
-          "resource": "repo://libs/desktop/feature-canvas/src/FulfillmentEdge.tsx",
-          "version": "repo-file-v1:sha256:a6467f14cd113c2644e8e969bd79d0895144d4d7225cfd1de5f93dfa70bb41b9"
+          "resource": "repo://libs/desktop/feature-canvas/src/FulfillmentEdge.tsx#L58-L85",
+          "version": "repo-lines-v1:sha256:2fb2af13067dd04a04e91c115543e194ecfb5865c64c0e4d47ac44b08021275f:eyJzZWxlY3RlZExpbmVDb3VudCI6MjgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijg3MDE5Njg4YzQ2NDY1MWJkYTFhMjkxYTc2YmExMDMzYjYwODZiNWQ2MGExOGVlNTAyNDM3YWEzZDM4MWJkYTUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjY0NmE5MWY5NGQ1Yjk0YWNkMDM2NTQ0MzI4OTA4NDU3YzQwYTQ5NzBjYmNmNjBmYjY5MDJiMzg5ZmEyNGEwZmEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjZlZjQxYTMxYWQ0ZjA5ZmMyMDA1OTVjMzYzMjE1Y2ExOGZmNjhlNjg0YjMwZjYxN2Q5N2ZlMDNkZWFlNWUxYzUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImFlZDgyNjZkNTE1MzBhOTdiZWNlNjg5MGI2ZjU1YzcxYWZkNWMzYWQ0OTA0MGE2MmE1NzdiNDFkYzJkMzM0MDEifQ"
         },
         {
-          "resource": "repo://libs/desktop/feature-canvas/src/useReactFlowAdapter.ts",
-          "version": "repo-file-v1:sha256:e2e7dfaf9757ac52eb1a2d8d93074190734f098fb1a11111481309ebdc549527"
-        },
-        {
-          "resource": "repo://libs/evidence-canvas-interaction/src/adapter/layoutTreeToGraph.ts#L100-L128",
-          "version": "repo-lines-v1:sha256:2f99e697e4c5897ea79daf3b4320be79b6aa8aba0283adc7179ffaad6c7824ac:eyJzZWxlY3RlZExpbmVDb3VudCI6MjksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFjYzhiYjVjNTM4Y2Q5YTYzM2I5NmE0ZWJjZWE0YTdlODNlNWVkZThmN2MxMjI5MzQ2OWU1NTE1ODAyMWIzZmEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijc4OWQ4YjJjN2YwZWYzYTk1NGU4MzkyY2JiMzEyZTk2NzQ1MTliZmJkMzhhNzhkOTAyZTM0NTk1MTNhZjVhYjAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjQ4Zjk2NTk0ZTVhOWE0ZWJlMmZjOGNiYWNmYjcxYWIxYTQ4ODE2ZjNiZDA0NzAxOGYxNjAxMjUxYmEyMWY2NjIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjYzYTBhNzUxM2JmZmFmZWMxMmZhYmRjNTNiNDBhNjRiYWU4ZDU4NzA1M2MwNThjMWRiNDkzNWIzYzE4OGRiOWEifQ"
+          "resource": "repo://libs/desktop/feature-canvas/src/useReactFlowAdapter.ts#L380-L400",
+          "version": "repo-lines-v1:sha256:1ffd8cc4ccee667c7ebc81f38000ed73b180fc7f121bab804e6766221ecf8492:eyJzZWxlY3RlZExpbmVDb3VudCI6MjEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE2MGFlZDg5MjJkMWVkMGZmOWIxOGI5NDUyNTUzNTk3MTJmZjk4YTFhNTU0MGZkNmVkZDYzMjlmMzk1YjBkYzUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ5NWI4YzViZjg2Mzc0MzY3MWRlZjNmNjMwZWIyMzJkNTlhN2E2MzRhMDcwZmM0MzZlZWMzN2E4Njc0ZTZjMzAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjFhY2UwNGEwYjkwMTRjOWQ2YjZiZjE3MzBmNjJhNDkwOGFhOTMyOTFkZDQ4ZWJkNTUzYjRkMGQxOGMxNTI0MWIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjcyMDdhZjYxNjQ3Nzc1YWQ3M2JiNzQxZTI4ZDI0ZDYyY2U4ZjMyODBlZmVjMWM3ZDA0Zjg1MGQ4NTE5YmFmYzAifQ"
         }
       ]
     },
@@ -227,16 +195,12 @@
       "statement": "Fulfillment details display the declared confirmations and roles; quick edits such as rename use typed session commands and broader intents can go to the agent.",
       "evidence": [
         {
-          "resource": "repo://apps/desktop/src/renderer/screens/editor/EditorDetailsRail.tsx#L154-L176",
-          "version": "repo-lines-v1:sha256:7313a9317c3a711b45254aa1714890e239e0fc938732e7815afeaea21b31edd0:eyJzZWxlY3RlZExpbmVDb3VudCI6MjMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdhNGM5NDdmNGFiZWRkMWZlMTFhY2JlZTllMGQ2NjkxM2MzZmRmNmEwNTA3NmI2ZTRlZDg5MzUzZDQ0OTc1MGMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU2YjA0NDkxNDY5NzIyZTgzNjNhOTRlNDA0NDUzOGUwMTNhMmEyMTdlMzZiMWU1NjhiYTYwYWNiN2I0YzhmMmUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjFjNjM2YWM2NTdmMmM0NzU2NjkxMGRhZDczYmQzODViNGViOWEzZTUyMzZjMWVkMGFiNjJjMjM3MDZkMmMxOGQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImMxNTAyNDI0NzczODYzMDI1MzcxOTJjYWU4YjgyZjkyYTliZjk5NGY4ZGNkMDc3YTRmZmQ0ODVjZGEyYTI2YTQifQ"
+          "resource": "repo://apps/desktop/src/renderer/screens/editor/useCanvasQuickMutations.ts#L45-L60",
+          "version": "repo-lines-v1:sha256:3b626d7a0dc2a243fb96a77b575818de0309396d115a071a74b69005f0f13ba9:eyJzZWxlY3RlZExpbmVDb3VudCI6MTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjMxZjNlZjZhZDQ0MDM4NzUwNjBjNjQyNGMxMjI0ZWU4ZTU2MDZiNDQxNDIyNTcxMjg0ODM2YTJiOTA0YjYwZDgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjMxYjg1NjIyMTRiY2FmODZjMGZlY2MxZjVmNmY1ZTljNTRjY2U4Mjg4N2Y3ZmI3MWU2NzUzOWE2ZGNkMzczOGEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjRmNjkwOGZmYTEzOTY5ZGViMTliY2RiNWM0ZGE2Yzg1ZjVlYjdmNzMxZDg2NjIzODYwMGZhMjYyZDdhZmYwZmIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImQ4YzI1NGQ3NWJjMzllNGMzNGVmNTg0ZDJmYzIwNjc1YTIxYWYxMTVlMGVlNDhmNmVhNWFkMTMxZGE3NDJkYzQifQ"
         },
         {
-          "resource": "repo://apps/desktop/src/renderer/screens/editor/useCanvasQuickMutations.ts",
-          "version": "repo-file-v1:sha256:cefa7d3d85ce6a590f3ada9b00106cefd950943a1614f7b11dae5e3e10435a66"
-        },
-        {
-          "resource": "repo://libs/desktop/feature-inspector/src/inspector/FulfillmentPairSection.tsx",
-          "version": "repo-file-v1:sha256:86e0dbbe040791b4027b4ed2464e643294ff1357ef7c88e929407dc9e397d079"
+          "resource": "repo://libs/desktop/feature-inspector/src/inspector/FulfillmentPairSection.tsx#L10-L60",
+          "version": "repo-lines-v1:sha256:a50099ca8a265d5158705ccf7c22826f3adf70121d830b3ea774711fd341cd73:eyJzZWxlY3RlZExpbmVDb3VudCI6NTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImM4YzE0OGIwNGIzNWJkNjhiNDNlNWFkMWJjMTNlNmE4NDQ1MjlhZTAzNDhkODcyNDAwZTNjYjBlOGQyMGI0OWQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImI3ZDA1Njg4ZjU0ZmE4ODc1NjBkYjFiZjJmZDg0YWY2MGQ0NzMxZDZlOTQ5MzkzYzI4NWFiNzZmNTQ0NDQ5MjIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImVhODQ4OTNlN2VmNTU0YWNmODAyNzQ4ODRhNTlmZTJkMzNlOWI0NzIxMTBhZTU2NTk5MDkwZDc5NzhkNDczOWQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjNhOTkzYjJiZmI3NDhlNTkxODczOGNmNzM4ZGQzNmY1Njg4NzMyZTk3ODk4ZTZjNjRkYjBiOTE3ZDc1ZjJmNTEifQ"
         }
       ]
     },
@@ -269,16 +233,12 @@
       "statement": "Story I/O is presented as prerequisite reads, write and result reads; domain fixtures are prerequisites only if the step uses them.",
       "evidence": [
         {
-          "resource": "repo://apps/desktop/src/renderer/screens/EditorPlayback.integration.spec.tsx#L228-L292",
-          "version": "repo-lines-v1:sha256:8811a79fee64e9a38c6dfa15a4fbb5a0522d1589a8f727734802bf5e3d2c01fa:eyJzZWxlY3RlZExpbmVDb3VudCI6NjUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZmM2YzZTg5YTg4YzkwYWY0NWE5ZGJjZTkwMzQwYjliYjExZmM2NTlmY2Q5MDdhMTZjYjE3N2I4OWYwZTEyOWMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImUyYzRjMzkzMDAwMjEzNTM2OTY2ZTI0NTE4NmU2Y2UzMGJjMjcxZDIyMTZlMzdmNDQzMmU0NWVhMzc0NWNjOTYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImRjNzcyMWFjNTNjNDg4MWE4NjI5MWJjMTU0MzMwMzQyZTZhMDYxZDUwZGJhOGE4OTlkMWJjMjg1OTFmZmZjYjgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImJkZGMyYjQzYzRlZmZhMTE4OTIzYzJhYjU3ODBlODU3YzI0Yzg3YTVkY2U1NTVlMDY4MTFkMWIxOTFhZjI2ZTgifQ"
+          "resource": "repo://libs/desktop/feature-inspector/src/inspector/resolveEntityApiView.spec.ts#L304-L346",
+          "version": "repo-lines-v1:sha256:e4c327bad16b622778249495aa5fd868e92ca2def02ba35e7d306a65dfde1a61:eyJzZWxlY3RlZExpbmVDb3VudCI6NDMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImM2YWJmNmQ1ZTNlOTM2MmRmMWM2Y2ZiZDFiODg0YTJlNDljNWUxOTc1MDAxM2ZhYzgxOGNhMjdiNTQ3ZWFkYWMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjllOTU1ZDIyYjNjZTMzZjkxN2U1MmI5NWM0ZGQ3NmM3ZmIyMWFjYzdiNzhlODg4ZmU3MGNmNjE1YWRkNjVlNDIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImE1OTQwNjZjMjk1NjdlY2Q3NWEzMGEyYzYyMGQ3ZjBlNWRiNjgzMjM5OWVhZTAwZjU4NDU2ZjRiYjdmYWZhNGEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQwM2VhOTEyZjA2NGRmNjJmMWI0ZDliNDgyMDU2Y2RhYTZiZTAzMmQ3N2MyMTAxNjkyM2Y0ODk1Y2NmZjg5NDMifQ"
         },
         {
-          "resource": "repo://libs/desktop/feature-inspector/src/inspector/FlowChainTable.tsx",
-          "version": "repo-file-v1:sha256:741f9bdf77f3b3c2e72e8cf70a0b9459b57c69028caa9a3bfdef6868d29b2360"
-        },
-        {
-          "resource": "repo://libs/evidence-api/src/projection/entityApiView.ts#L183-L295",
-          "version": "repo-lines-v1:sha256:bdcc83824edd502c81c1c4c2346a84901f559daa4d99425ab342d859ffde6019:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEzLCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiIxNzkzN2Y3YmQzYTQ1NWIzM2I4Mzc3NDc4M2MwODc3ODBlYmY5OWM4ZWViODk2ZjBmYmUxMTJlZTQyZWI0OTJiIiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiI0N2MzZjgwNjI0YWRkMzNiZTQ0ODJkNzQxODJhNWE3MDBlZjQyZjY5MWMxYWNjZWI5YWY1NjE0MGEyMGY0MjNmIiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiI3N2E0NWFkYjBjOTUwYzU1NWY5YTQ4NzI3NTAzMmRlYTU5OTM3MzVlNWY4OGFiYjNhYzM5ODRmMTIzMTJiODJjIiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MywiZm9sbG93aW5nQ29udGV4dEhhc2giOiJhMTY4MWE0NThmOTY1MzRiNGYzMDY3MTI1MmFmZGRmNmQyMWIzZjUyOTkwYWRlZjkyZDI3MWZiMmE1ZWYyZjNlIn0"
+          "resource": "repo://libs/evidence-api/src/projection/entityApiView.ts#L230-L291",
+          "version": "repo-lines-v1:sha256:d0975a2ea9a7f16fa7d368cf40271408ab0b2a36c10151695178c1872b5a86b3:eyJzZWxlY3RlZExpbmVDb3VudCI6NjIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjMwODgyNjczZWQ3OTFkYjM2MjE2MmMwZjJmYmY4ZmUzODMyZTMxMmJiNmYzYjQ0OTdiNjhjMzY4OTM2MmI0NDciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjNmMGVkODZlMjVjMDFmMDQxYzBmN2MzZGMzYTA3ZmIxODVhNWVlZDIxZTUxY2QwYjcxZjczZDUyZWE4YmM5N2IiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjNjZmU2ODQwNDY1ODMwYTg2MTc5YjFlNzk2NWZhMmUyM2FhOGVlNmFlMWZjMjI5ZjVlYjhlYmZkYmE2NzE5ZWIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijk4YjAwNzQ0ZTYzNjQ2N2E5MjAyNTRlZjAzZjUyNzgyMmU0ZTBjOWM2MjU0NDBiNDE4ZmY2YWFmZGYyZmI2YzEifQ"
         }
       ]
     },
@@ -287,16 +247,16 @@
       "statement": "Successful request creation shows open state in write and canonical read summaries and existing examples.",
       "evidence": [
         {
-          "resource": "repo://libs/desktop/feature-inspector/src/inspector/resolveEntityApiView.spec.ts#L237-L285",
+          "resource": "repo://libs/desktop/feature-inspector/src/inspector/resolveEntityApiView.spec.ts#L234-L282",
           "version": "repo-lines-v1:sha256:0edea1f90ec3f0bec6cf058d05a657fe0efe3a4f471e2cf22da0b6f9265d5ec9:eyJzZWxlY3RlZExpbmVDb3VudCI6NDksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk4ZjU2M2FkODVjNGM4OGRkZGM2YThmZmM5MjM2NzU2MGVlNGE4YmU2NjdkMDgxN2IzNzljNDg2OGY5NTRiMWUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjIyZDExY2FmNDNlOTdlZjM2OWU2YmVlZDFhMjY4YmQwNTgzOGYyOWI5ZGQyNTRiZjY5YmE2NDg4NDE0NzIzNGEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjkyZGRlOTJmYTk5MjgxNGM5MWNmZDg1MTI3NjlhNzk0OWI4ZTg4ZGMzNDBhOWJlNWQ1ODQ5YzQ3YjFkYzY2OTMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjlkY2UxZDRkNmE0M2ExYzEyODgzNzlkOTVkOThmNTZjMzk4OThmODc5NjJlOGU1OTY0NDdlNTdiODk1ZDNlNzkifQ"
         },
         {
-          "resource": "repo://libs/desktop/feature-inspector/src/inspector/resolveEntityApiView.spec.ts#L382-L410",
+          "resource": "repo://libs/desktop/feature-inspector/src/inspector/resolveEntityApiView.spec.ts#L379-L407",
           "version": "repo-lines-v1:sha256:f8f411203baea7022cfd1d339f257c55d9cb81f5054ff6d25f1b78e676d6fbd1:eyJzZWxlY3RlZExpbmVDb3VudCI6MjksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE2YzM0ZDVkMDc0NWExNGVhNTgzODU0Njc2OWZjZTAwMDFkMzQwZDAyNjQ2MDhkZWMyZTQ0OGY5MjQ0MTAwZTMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQzNzJiZDYyYzlkZDMxY2QwMjU5MTJiYTM2Y2E3ODE0YjNlYWJhZTQ3ZTc3Yjc3ODMyYTJkYTJmODVhMmU5NDMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjA5YmE5MGY2Nzk4YTZhNDI5NTZkODExMjJlNDc5NmYzZWQ1MWZmZDBiODljYzA4ZmUwOGE4NzdlNGE2MGViZTYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjE0Y2YzZmYzOTY1Mjg2NDAwZGFlMGZiYTE2ZWQwNGZjNzBkNDRmZGUxZDM2YzhhM2MzZGM5MTRjMmU0OGU4ZjYifQ"
         },
         {
-          "resource": "repo://libs/evidence-api/src/projection/entityApiView.ts#L295-L399",
-          "version": "repo-lines-v1:sha256:86dbe79e598aa38a7b7435e41a736f6afa73ab5a20e9949c46d4e73fe3e98e53:eyJzZWxlY3RlZExpbmVDb3VudCI6MTA1LCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiI0N2MzZjgwNjI0YWRkMzNiZTQ0ODJkNzQxODJhNWE3MDBlZjQyZjY5MWMxYWNjZWI5YWY1NjE0MGEyMGY0MjNmIiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiIwOTY0YWFiMmNiZjhhOTE3Yzk3M2ZmNjFiYTk0MjRlOTgxMjcwOTkxZWY4ZTZjZTI5MTIyNWQ1YTdmZTE5MTYxIiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiI0ZDExODhjODczYTE1MmFmOTVhMmU0NGVlNzdlZGI3MGU1MTIzN2RmOGVhYTJmNzRkMGZhOWFiMWJiNDdkMjEwIiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MywiZm9sbG93aW5nQ29udGV4dEhhc2giOiJkNGUwMzdhNmFiZTdlMjEzM2VjYjFkYmM2ZGYzMjVkODUyMmYxMDBmYjQ5YWI1MjI5NDQ3MjUwZDI4ZmQ4OTNhIn0"
+          "resource": "repo://libs/evidence-api/src/projection/entityApiView.ts#L285-L388",
+          "version": "repo-lines-v1:sha256:bd5897a357720f570ab39f3dbd1b883abe79be05c1b02e050fd95cf4638b7795:eyJzZWxlY3RlZExpbmVDb3VudCI6MTA0LCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiI0N2MzZjgwNjI0YWRkMzNiZTQ0ODJkNzQxODJhNWE3MDBlZjQyZjY5MWMxYWNjZWI5YWY1NjE0MGEyMGY0MjNmIiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiIwOTY0YWFiMmNiZjhhOTE3Yzk3M2ZmNjFiYTk0MjRlOTgxMjcwOTkxZWY4ZTZjZTI5MTIyNWQ1YTdmZTE5MTYxIiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiI0ZDExODhjODczYTE1MmFmOTVhMmU0NGVlNzdlZGI3MGU1MTIzN2RmOGVhYTJmNzRkMGZhOWFiMWJiNDdkMjEwIiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MywiZm9sbG93aW5nQ29udGV4dEhhc2giOiJkNGUwMzdhNmFiZTdlMjEzM2VjYjFkYmM2ZGYzMjVkODUyMmYxMDBmYjQ5YWI1MjI5NDQ3MjUwZDI4ZmQ4OTNhIn0"
         }
       ]
     },
@@ -305,54 +265,48 @@
       "statement": "Confirmation processing scopes on_emit completion and breach rules to the request and confirmation and surfaces the corresponding state transition.",
       "evidence": [
         {
-          "resource": "repo://libs/desktop/feature-inspector/src/inspector/FlowChainTable.tsx",
-          "version": "repo-file-v1:sha256:741f9bdf77f3b3c2e72e8cf70a0b9459b57c69028caa9a3bfdef6868d29b2360"
+          "resource": "repo://libs/desktop/feature-inspector/src/inspector/resolveEntityApiView.spec.ts#L489-L545",
+          "version": "repo-lines-v1:sha256:6d90cebe4deb003dad7077ffac74b627399e97c38ba5b90487f4c846c6814fbb:eyJzZWxlY3RlZExpbmVDb3VudCI6NTcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM1YzlhOGQ3ODZiOWU3OTU5NGMyOTFjNzZlYTE1ZTUzODMwN2E2NzA0Zjg3NTA1MmQ3NjRhYTJlMjBkNjM2ZDQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBiMzllMTZkY2I1YTAyODlmMTQ0MGJiMGNmOGQ1MmRiZTU4MWQyYWI2N2IzNmIzNDQwZWRmZjRmMWRmOGFlNTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjNkM2VlNmIzNGYzNDA4OGQ5OTY1OWYzNGEyN2YzMzU2NjhkZjNhNmU5MjRmZDJhODlkZjQwMGM5NmQ0NDg4MjYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjRhYTQwZmZmYjEwZTEwZmE4YzBmNzJmZTQ3M2QxM2Q3YWI4ZmJkODM0OGZjZGVmOTBiMDllNWRlMDc4ZWYxNzkifQ"
         },
         {
-          "resource": "repo://libs/desktop/feature-inspector/src/inspector/resolveEntityApiView.spec.ts#L468-L514",
-          "version": "repo-lines-v1:sha256:a0e9e129b89789a5c0b12657bb95a3e29b805186aa386dc0d87c5b96a7aee3a7:eyJzZWxlY3RlZExpbmVDb3VudCI6NDcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY1MThjOGE3MzYzOWU1ODFlYzMwZWZmMzI0MWRhYjBiZjYxZTBkOTNhYjVhMTFjMGU2NmNjMmFmZWExMzZlODkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImNhZmJkNTM0MjgwNGM3ZmNhYzNiMjkzMzQwZTkyYWFhYWQ5YWU2MThmNDU1M2ZhZDU5YTRjMjg3NjhhYWU4MDIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjMwNzYyNzFjOTU5ZWE4MmI3NjNmODQxOWE4NDY0MTU0NzIzZWU3NmE1NDVmMmI5ZmQ2Y2FhZGYwZDZmZDUzNTkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImYzMjgyOWIxYjk1MjAyM2QxNTFkMTY3ODMwMDI2MDBiM2E5NTVlOWFjNjc5MjNjM2JkZGNiNmJkNDdlNzEzYTEifQ"
-        },
-        {
-          "resource": "repo://libs/evidence-api/src/projection/entityApiView.ts#L330-L377",
-          "version": "repo-lines-v1:sha256:cd367707b21a23c8a87c902a646d3bea1cf604d91bbe397ccbdb7849e1331bbc:eyJzZWxlY3RlZExpbmVDb3VudCI6NDgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQ2NDc1YWJiYjExMTQ5ODA5N2RmOGM2NDIzN2NkZDg1ODEwZjliMmI1YzVhNTFiMzU5ZTE4MDU3NDM4MDBkMzQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE3ZTFlNTE1MTNiYzA5MGRiOTAyODFiNzYwMGQzZWExZTNiNGZjNWI1MmFiNzhiNmMxYzFhNWJjMWJhZTUxNTIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjhmMWVmMTZmZTJhMmZiMGIwZjkxZjMwZjUyZDFkMDkyODI5NmQ0MWYyN2QzMTE5MGRjY2FjY2Q3MTYzZDM2MzYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImFkMTM5ZjJlNGVkNTFlMjBlMzRiOTU3Zjc4MjRiZGRiYjU0YTg5ZTEzOGU0YWM0N2JmMmU3NzYyZmRlNDIzYzUifQ"
+          "resource": "repo://libs/evidence-api/src/projection/entityApiView.ts#L330-L350",
+          "version": "repo-lines-v1:sha256:0fb3e1ac5a6373fdee61d6bf5e59d2e700d502274b1d4c495c138e7fabf6e03b:eyJzZWxlY3RlZExpbmVDb3VudCI6MjEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFmMGNkYjk3MmE3YmZiN2VkMjQ2ZjlmZjY3MjM4NWU1NWY0OTY4ZmMxMTA0M2RjNWI2ODRkNTFkZmEzMWRiY2IiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFjYzgzYzgxMGU0NDgzZDQzOTc2YzBmMjg5MzkxZTRmNTY5N2M1N2VkNjQzYWI1MGI3ZTkyOTY2M2FmZmY1OGIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjE5MTdkOGU1MTQ3ZTAxMTc0NGUyODQ1M2Q5MTA2Y2JmZDc3YTZiY2I4YTcyZTNhNmE4YmZjOTVlZGI2NzljMmUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImZiMzNlYzc0ZWRkOTFmNGNhN2RkMTVkNWU3YjBjYjVmZWQyYTZlNGY3MmI2MmVjMjMzMTQ4MjM2MWY2MGI1OTIifQ"
         }
       ]
     },
     {
       "id": "claim_3ba25fb761f24dc09ef3ddb6387ada3a",
-      "statement": "Engineering view marks routes and entrypoints with reachability, pruning or broken-chain data.",
+      "statement": "The engineering lens supplies diagnostic markers and route labels to the canvas.",
       "evidence": [
         {
-          "resource": "repo://libs/desktop/feature-canvas/src/ArchitectureRoutes.tsx",
-          "version": "repo-file-v1:sha256:ff17918eeafbe58ed70ae958065690c118cf6a436a552fac8dcb6c89ae2d2e31"
-        },
-        {
-          "resource": "repo://libs/desktop/feature-inspector/src/inspector/EntityInspectorPane.tsx#L53-L91",
-          "version": "repo-lines-v1:sha256:d3dc2de55afc23ec84394a300e8ac50a6f28dc2e2ff7fa4aa78d87e54223d161:eyJzZWxlY3RlZExpbmVDb3VudCI6MzksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU2NzdkMmYwMzFlOThiNWU5MTFjNWFkNGZiOWIyMTg2YTkzMjUyMmU4ZjQ2ZWU0MGJhYmZhZTNkYTAwZmMxMjEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFiZTkxODZjYTY3NWQ2ZDc0NDM5ZWVlNTI4ZmFmMjZiZWRjZWM3YWM5MzdhNTQyY2IzMzg1NTQzZjhiNzgwODEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImJhMWFiYWU3NzliNjViNTlkNDQ1NzY1N2Q4NThjNGFkMmRkYjZkOTY2ZTlmOWI5OGEyMjVlZDVjMDlhZTk3YmMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImQzNzFmODhmZDJlZDQwYjM5Mjc4OTIyNDRmM2IzMzU3ZGIwMjNmN2MzY2M3MzhjNDVjYjA0OTcyOWIyMmVmNmQifQ"
-        },
-        {
-          "resource": "repo://libs/evidence-canvas-interaction/src/overlay/devOverlay.ts",
-          "version": "repo-file-v1:sha256:92b9e6a940d72cda120537e3a645bc45dad0f39546e0cf59f9567f414c056fa0"
+          "resource": "repo://apps/desktop/src/renderer/screens/editor/EditorCanvasStage.tsx#L123-L145",
+          "version": "repo-lines-v1:sha256:39435476643760e931a50d785391b666858acd68a943dd69b00ecb151f6ce58a:eyJzZWxlY3RlZExpbmVDb3VudCI6MjMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjY3ZDQ1MTQ4NDMyMDQyYzc5OTUwZGQwMjkyMzgwNTBlZGE2MDQ5ZDljMGY3ZTNmYzAyYjYwMDBhOWE5OWI2MjMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE2NDE1NWY2NDExMmE1MDZlOGE1ZGExYjk5OWRiZTU1NWQ2ODFlYzM3YzM0MjhiOTRlZGVhNmZjMWUwOWJlNzYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjNlMWM0MjFmY2VhZmY1N2VmZmNiODc0NTRhZjVkM2RmY2E4ODlmYThiYjVhMDhjNThjYTA0ZjBkYTdkNWRmYWIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImFlY2I3N2JlYjczMTc3MmFmY2JkMDlkNTExN2ZlYjAwNWM5YzNjNjEzM2E2ODNiNjA5MTVjOWQ5MTU0ODFlYTUifQ"
         }
       ]
     },
     {
       "id": "claim_21a3858aeb774fe8bb63b457ca99f0cd",
-      "statement": "The inspector collects authored counterexamples and compiled negative defenses per POST and displays them in a collapsible view.",
+      "statement": "Delivery review combines route counterexamples and compiled negative defenses by route.",
       "evidence": [
         {
-          "resource": "repo://libs/desktop/feature-inspector/src/inspector/EntityInspectorPane.tsx#L93-L112",
-          "version": "repo-lines-v1:sha256:4030ed45a066a0c9f721027b4c40e930e381dd21beaee7559b761ff3092b3142:eyJzZWxlY3RlZExpbmVDb3VudCI6MjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQxNjdhZGIzMTY3NWQ5NTE1YmM1ZGU0YmRjMWUxMzY1MjUzY2YxNGQ0ZjJmYjAxZjk4NjJhNDYwYzU0MWJjMGQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhmMGY1N2JkZDlkOTQxZTliNzMxYjQ0ZDdmNDg0YWI1MzE3YWFhOTkyYTVmZmRjMThmYzEyMjYyYmNkM2JjOWIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjMwYmQwZTNjMjFmMDFlZGQ0OTk1YWIyM2RlMzM5ZTkzMDg4YWNhMzA2NjIzYTllNzhiZmU1MjhkMGQyZjliZjgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjM4NDAwZGYwNzY3MDVmMDM2YjZhZjlhZjg4MWM2ZGNkMWEwYmQ4YmQ1OTdlYTAyNTBmMDYwYTljZTYyODAzYTIifQ"
-        },
+          "resource": "repo://libs/desktop/feature-delivery/src/model/buildFlowReviewTree.ts#L102-L115",
+          "version": "repo-lines-v1:sha256:184062828a205980cacd25f46b1fdd7c65c229934a688a4e1bd85824773ecf46:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjZjM2EwNTY5N2QxYzAwMzgyOGY0ODVjOWQyMjVkMDA0MDQ1N2ExOGJjMGE5NDdiNTU2NTg2NzVjNzBmYmEyNjQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijg3MjNjMGM1OWE4NDU5ZjJiMzgxZjEzNjBmOGJmZTkwMzU2NGVjZjBkNzZiY2I4NDU5YWZkMWJhOTI4OWY3NjMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImMzOGNiNWY4NTY4M2RhMjRjNTAwYjQ4ZmRiNWNjNDI0YzIyMTA5NzQxYjQyN2U1YTAzMmFmNTNmMDg3ODk2YzMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjFkZDM3OTlkZDQ1ZTNmNDcyNDJhNTc0OGJkZTNiYTNmNzFmMDliMWM5YTdmNDE3Njk5M2IwNjQ1MDU1ZGY4MmUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_17cf2e2cf6aa41a8b005cbf21e795f7b",
+      "statement": "Missing edge endpoints do not prevent the rest of the draft layout from rendering.",
+      "evidence": [
         {
-          "resource": "repo://libs/desktop/feature-inspector/src/inspector/EntityRoutesSection.tsx",
-          "version": "repo-file-v1:sha256:afc814f02e57da61ef02cd59f509f75e460bd87b4408032e487f52c04e621600"
+          "resource": "repo://libs/evidence-canvas-interaction/src/adapter/domainToLayoutTree.ts#L79-L90",
+          "version": "repo-lines-v1:sha256:bda83eb558f03c06b0014ea67aa8c82c0ba829fa116968f1512fccaa392c080e:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ3ZGY0NTFiMzVlMmNjYjc1NGFkMzE5MzM2MzVlODk3OWE4YjY1NWNlY2ZjYjY4NWI2MTg3YTMyYjc3NmI1MjEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdjOWU3ODMxMWQ0ZWIzMmZlNDUxYmUyMDc0MjIyMjU2ODE3ZGNhODIzMDQ1MjNlZDhmYmI0MGQ4MDUwZmI4ZTYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjcxMGRhMDdmOWRmYjZiNzU1YTJlZGYwZWYzNWJkZjA2MzY3NGNkOGMyNTE3YTJkYThjOGRmYTUwNjkzMWMyMzEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijc4N2Q0ZDhhZDkzYjU5MjAyYzU1NzlmMGEyOTJkNGZlYWE0MzhiZGNhMGJjM2E1YjVjYWQ4NjM4NjZhYTRlMTcifQ"
         }
       ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-08T11:13:44.479Z"
+    "at": "2026-12-14T00:42:48.498Z"
   }
 }

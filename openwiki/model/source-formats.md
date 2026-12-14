@@ -1,16 +1,18 @@
 ---
 type: reference
 title: Model workspace and source files
-description: The managed FM v11 source tree, workspace discovery and configuration, deterministic digests and concurrent-write protection.
+description: The managed FM source tree, workspace discovery and configuration, deterministic digests and concurrent-write protection.
 tags: [model, workspace, source-files, persistence, digest]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-08T11:13:44.479Z
+    at: 2026-12-14T00:57:49.838Z
 sources:
   - id: openwiki-source-52a825b501b0001cef1b2ecc
     resource: repo://apps/cli/src/commands/check.ts
   - id: openwiki-source-64a2b18876b184e07c424672
     resource: repo://apps/cli/src/commands/model.ts
+  - id: openwiki-source-69d58f985d20203ea0c2f899
+    resource: repo://apps/cli/src/router.ts
   - id: openwiki-source-77a8089435db7392f02644cd
     resource: repo://libs/desktop/services/src/livePersistence.ts
   - id: openwiki-source-2306dab465324d948cf1f035
@@ -39,26 +41,28 @@ sources:
     resource: repo://libs/evidence-model-io/src/workspace.ts
   - id: openwiki-source-1abe5bdff2f8d82bcf1b43e7
     resource: repo://libs/evidence-model-io/src/workspaceConfig.ts
+  - id: openwiki-source-03a1f5c371ebcec6375d3004
+    resource: repo://libs/evidence-schema/src/contracts/workspacePolicy.ts
   - id: openwiki-source-ebae7169c4c86b4368b9d4c7
     resource: repo://libs/evidence-schema/src/model/document.ts
   - id: openwiki-source-e12423d7a58654d9825f39d4
     resource: repo://libs/evidence-sensors/src/native/modelSources.ts
-generated: { by: "pi", at: "2026-12-08T11:13:44.479Z" }
+generated: { by: "pi", at: "2026-12-14T00:57:49.838Z" }
 ---
 
 # Model workspace and source files
 
-The handwritten source of truth is `.evidence/model/`: `model.json` plus managed JSON trees for `entities`, `relationships`, `rules` and `stories`. Workspace paths also identify `config.json`, delivery selection, release, acceptance, derived files, reports, story projections and managed workflows. These generated outputs do not become model inputs. `@evidence/model-core` implements browser-safe parsing and serialization; `@evidence/model-io` owns Node path and disk access. Its workspace helpers reject symlinks in managed paths rather than following them. Model-core's purity tests reject Node built-ins and its tests use a fixture reader, not the production Node reader.
+The handwritten source of truth is `.evidence/model/`: `model.json` plus managed JSON trees for `entities`, `relationships`, `rules`, `stories`, `journeys`, `domain-stories`, `assumptions` and `disputes`. Workspace paths also identify `config.json`, delivery selection, release, acceptance, derived files, reports, story projections and managed workflows. These generated outputs do not become model inputs. `@evidence/model-core` implements browser-safe parsing and serialization; `@evidence/model-io` owns Node path and disk access. Its workspace helpers reject symlinks in managed paths rather than following them. Model-core's purity tests reject Node built-ins and its tests use a fixture reader, not the production Node reader.
 
 ## Discovery and parsing
 
-Workspace discovery picks the nearest `.evidence` root without crossing a Git boundary. An invalid nearest root is reported rather than silently falling back; initialization never overwrites an existing `.evidence` entry. Workspace config v1 uses strict delivery and acceptance schemas (for example HAL/HAL-FORMS, Bruno and workflow options; timeout 500–120000 ms and concurrency 1–32). `delivery/selection.json` selects optional delivery routes, not model facts.
+Workspace discovery picks the nearest `.evidence` root without crossing a Git boundary. An invalid nearest root is reported rather than silently falling back; initialization never overwrites an existing `.evidence` entry. Workspace config uses strict delivery and acceptance schemas (for example timeout 500–120000 ms and concurrency 1–32). Invalid settings report `WORKSPACE_CONFIG_INVALID` with the field path. `delivery/selection.json` selects optional delivery routes, not model facts.
 
-Entity paths derive from category, kind and business key; relationship, rule and story paths derive from their IDs. Stable ordering and deterministic suffixes disambiguate conflicting file paths. The parser reports invalid JSON, unknown record kinds, duplicate IDs, and missing manifest or empty sources. FM `schemaVersion: '11.0'` is mandatory, with a dedicated `model.schema-version` diagnostic. Optional strict validation adds cross-reference checks. `evidence model inspect` summarizes the model; `evidence check` reports the static result, while `evidence model compile` and `lineage` write derived outputs only after validation.
+Entity paths derive from category, kind and business key; relationship, rule, story, journey and review paths derive from their IDs. Pretty JSON includes a trailing newline. Stable ordering and deterministic suffixes disambiguate conflicting file paths. The parser reports invalid JSON, unknown record kinds, duplicate IDs, and missing manifest or empty sources. The strict manifest uses `type: "fm_model"`, identity, CEL and entry contexts; do not add `schemaVersion`. Optional strict validation adds cross-reference checks. `evidence inspect` summarizes the model; `evidence check` reports the static result, while `evidence compile` and `evidence lineage` write derived outputs only after validation.
 
 ## Stable reads and writes
 
-The reader includes the root README, manifest and four managed JSON trees and ignores generated or hidden directories. A digest hashes each file's bytes and then the sorted path-to-digest map, yielding a location-independent `sha256:` value that changes when files are renamed or content changes. Verification can re-read the digest: FM reports drift as `inputChanged` and not consistent; API indexing refuses a torn read.
+The reader includes the root README, manifest and eight managed JSON trees and ignores generated or hidden directories. A digest hashes each file's bytes and then the sorted path-to-digest map, yielding a location-independent `sha256:` value that changes when files are renamed or content changes. Verification can re-read the digest: FM reports drift as `inputChanged` and not consistent; API indexing refuses a torn read.
 
 Disk commits compare the expected source digest and actual managed file bytes, skip unchanged files, atomically replace individual changed files and remove only owned obsolete sources. The desktop watcher detects changes even if the whole root is replaced, filters managed files and compares the fingerprint against the persistence lane's last write. Missing/unreadable sources do not fabricate a valid digest. External modifications invalidate the saved view and require an explicit reload rather than overwriting pending edits.
 

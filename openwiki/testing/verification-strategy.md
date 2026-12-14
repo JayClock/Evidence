@@ -5,7 +5,7 @@ description: Which Evidence test layer proves schema, editing, delivery, HTTP, d
 tags: [testing, vitest, nx, api, desktop, contracts]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-08T11:13:44.479Z
+    at: 2026-12-14T00:42:48.498Z
 sources:
   - id: openwiki-source-66c2ef915cc65b281496d068
     resource: repo://apps/cli/vitest.config.mts
@@ -55,32 +55,40 @@ sources:
     resource: repo://libs/evidence-model-core/tests/fixtures/README.md
   - id: openwiki-source-dedfc22fcf8046b31159c04e
     resource: repo://libs/evidence-model-io/src/workspace.spec.ts
+  - id: openwiki-source-ab7357e137066983da886ef4
+    resource: repo://libs/evidence-model-session/src/mutations/graphAuthoring.spec.ts
+  - id: openwiki-source-1e4673b91571005a01c29e78
+    resource: repo://libs/evidence-model-session/src/session/createModelSession.spec.ts
   - id: openwiki-source-6ba748254f38112b13d529da
     resource: repo://nx.json
   - id: openwiki-source-7bc79a2fc50d74e54fb7a2bf
     resource: repo://tools/architecture/check-c4-drift.test.mjs
+  - id: openwiki-source-d14fcd773fa50fef250e8b80
+    resource: repo://tools/examples/verify-strict-delivery.mjs
   - id: openwiki-source-d8dbf281c85f8a886745ac24
     resource: repo://tools/workspace-rules/boundary-drill.mjs
   - id: openwiki-source-b58f839a189d87a7e1f37d39
     resource: repo://vitest.config.mts
-generated: { by: "pi", at: "2026-12-08T11:13:44.479Z" }
+generated: { by: "pi", at: "2026-12-14T00:42:48.498Z" }
 ---
 
 # Verification boundaries and focused tests
 
-Choose the narrowest test that exercises the changed contract. Repository tests are not a statement that a target service or history revision has passed. The root Vitest project set uses package configs; CLI and core use Node, desktop uses a jsdom project. Nx can build dependency outputs first; subprocess CLI tests need `dist/cli.js`. Provision pinned oasdiff with `pnpm api:setup` for compatibility tests.
+Choose the narrowest test that exercises the changed contract. Repository tests are not a statement that a target service or history revision has passed. The root Vitest project set uses package configs; CLI and core use Node, desktop uses a jsdom project. Nx can build dependency outputs first; subprocess CLI tests need `dist/cli.js`. Nx provisions pinned oasdiff for tests that need it. Run `pnpm api:setup` before raw Vitest runs that invoke the native comparator.
 
 | Boundary | Representative tests and contract |
 | --- | --- |
 | FM syntax and static graph | Schema strict-validation tests prove ownership, story and rule counterexamples, rejection of unknown keys and stable diagnostic codes. Core `fmCheck.spec.ts` and digest tests protect scope evidence and canonical hashes. |
-| Editor operators and history | `evidence-model-session` mutation, session and patch tests cover guards, rejected and empty edits, replay and undo without rerunning operators. |
+| Editor operators and history | `evidence-model-session` mutation, session and patch tests cover guards, rejected and empty edits, atomic fulfillment pairs, streamed batches sharing one checkpoint, replay and undo without rerunning operators. |
 | CEL and analysis | CEL evaluator and example tests cover lexical scope, exact integers and explicit `asOf`; core lineage tests protect field references and cycles. |
 | Workspace and persistence | `workspace.spec.ts`, desktop project IPC and integration tests cover nearest-root discovery, external conflicts, repeated saves without churn, parsing, layout and 50 edits with undo. |
 | Desktop ACP and IPC | `phase-3-loop.spec.ts` uses an injected ACP client to verify real host transactions and renderer session replay. Agent harness tests use controlled child processes; renderer tests use `installDesktopApi`. Loopback MCP tests still exercise the HTTP/stdio handshake and trust boundary. |
-| API and compiler | Route, topology and OpenAPI tests protect canonical business addresses, HAL parity and contract validation. `deriveNegativeFlows.spec.ts` protects forks for missing and forbidden input, unauthorized roles and state conflicts; `networkCoverage.spec.ts` checks authored transitions and breach links. |
+| API and compiler | Route, topology and OpenAPI tests protect canonical business addresses, HAL navigation and contract validation. `deriveNegativeFlows.spec.ts` protects forks for missing and forbidden input, unauthorized roles and state conflicts; `networkCoverage.spec.ts` checks authored transitions and breach links. |
 | Execution and tooling | `httpRunner.spec.ts` binds a local fixture on a temporary port and executes HTTP via Playwright API Testing. oasdiff tests use the pinned native tool. Generated workspace CI performs API compatibility and Schemathesis checks; tutorial artifact verification is separate from runtime HTTP acceptance. |
 | Architecture | Boundary tests keep API independent of acceptance and the compiler browser-safe. `pnpm c4:check` compares the architecture snapshot with Nx; `pnpm c4:test` tests digest, translation and graph drift detection. |
 
 Reuse actual managed model trees and clone fixture input instead of mutating shared examples. The API testing entry provides shared fixture builders; acceptance can reuse them without importing private tests. Re-pin digest vectors only for an intentional canonicalization change, because path and content hashes are part of the saved evidence contract.
+
+`tools/examples/verify-strict-delivery.mjs` copies the model and available config and selection into a temporary workspace, excluding `business`. It checks the manifest’s entry scopes with full sensors and rejects invalid FM or blocking findings before invoking CLI export. This is separate from exercising a running service.
 
 Example targeted command: `pnpm exec vitest run --config libs/evidence-model-session/vitest.config.mts libs/evidence-model-session/src/session/jsonPatches.spec.ts`. See [build and package](../operations/build-and-package.md), [agent evaluations](./agent-evaluations.md) and [CLI governance](../workflows/cli-governance.md).

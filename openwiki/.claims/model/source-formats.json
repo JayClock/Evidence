@@ -1,28 +1,28 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:f6235835efee52e3ba86bd09061c9db3051082df99ec6d609d5d582667581100",
+  "pageVersion": "sha256:e519ad91704643d7f1f9fb118e8ab6ab65f9ed989db6145d9c0bf8330a9e4efd",
   "claims": [
     {
       "id": "claim_bda93da0553b4aee8e3362edf44058c2",
-      "statement": "Workspace paths separate the manifest and four model source trees from delivery selection, release, acceptance, reports, derived artifacts and workflows.",
+      "statement": "Workspace paths separate the manifest and eight source trees from config, delivery selection and generated outputs.",
       "evidence": [
         {
-          "resource": "repo://libs/evidence-model-core/src/adapters/modelSourceFiles.ts#L14-L25",
-          "version": "repo-lines-v1:sha256:3eb5549a1b7a969ea89131ab2564ea875110c049d51d0f4b51221545f04cad8f:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjdmOTY0ZDkyZDZiMzE0ZmVmNGQ2NDU4OTg3ZjU1ZWJkZDM3ZTk1ZTQyZjE3M2QyYWUyMDZjOTczNGE2MmVjNzMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjdhMzUxZDMwZTEzZjNhMjYwZDUwMmRmN2NkNWI0NjVlMzVlNjJkZTFkZmZmODljZDIxNDY1ZDVjYmU1MGQ5NDUifQ"
+          "resource": "repo://libs/evidence-model-core/src/adapters/modelSourceFiles.ts#L19-L34",
+          "version": "repo-lines-v1:sha256:308d40f6f3e4bd3c19d498db12b49ad0134211224e5932c21a3f09c9d4eb5429:eyJzZWxlY3RlZExpbmVDb3VudCI6MTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE4NWUxZGJjMzgzMDRmZTdmZDdlMWQwYTA2YWM3MjI2ZjM4ZmQ3Mzc5ZmFlODJmZDVhNzU3NmQ3M2EzYmVlNTMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjZmZjY1YzRkNGJjZmQxMDk5YmM4NzViZWRkYjE0MDJlZTgxNzczYmM3ZGQ1OTNlMmU1NTg1ODViMmNiYjZiZmMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjI0OThiZjhkMmNiYjYyZGVhYWU3MWU1ODYwZDQ2MjBhNjY1YWQxYTcyZThiMTc1ODdlNmI3NzE2MWIwZDdmOGUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjBjNDZkMmNhMmU3YTA4ZGI0ZjY4MTBiMWFmMDI5YzQ1Y2JmNTQ0M2NkYTU3MjA2NTkyYzg2MjgyMDRiY2QxMTIifQ"
         },
         {
-          "resource": "repo://libs/evidence-model-io/src/workspace.ts#L14-L65",
-          "version": "repo-lines-v1:sha256:d186d0235d2a9afe3f7005d813ca8d79ad89766c45e398a5408e373b6b952c8e:eyJzZWxlY3RlZExpbmVDb3VudCI6NTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImIzZThkNTI5NDY3MmU2MmY1MTFhOTcwYWE5M2NjYTAwMTljMWRiZTY3YWFlMDI0NmM4NDczNDdmZGQ1ZWQ4NDEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjMwMmUxZmRiYmQ3NGI0OWUwMDUxMWU3Y2UyN2I0NWM1OTk2MmJkYjc4OTJhOTdkN2MzYTAxYjFiNGMyMjU2NWYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjQ2NGYyYmViNjkxYjliNTY3YWUwYjk4NWYyMTA1ZDI5MzUxNmMzMDRjZmZkZGUxNjcyM2I2MjVkOTdkMGJiNWQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijc5YWIwNGIzMDgzYjFiNDcyMTNmYjU5Y2Q1NTFmMjgxY2YwNDlmZGQ1ZDhiMTkwZTMwYmY2N2FmYjNjYjI3OTkifQ"
+          "resource": "repo://libs/evidence-model-io/src/workspace.ts#L17-L40",
+          "version": "repo-lines-v1:sha256:215ff4e3ae6c3173809cc89fe0aa6e7849868b0908e0a0808e89011fc5fae284:eyJzZWxlY3RlZExpbmVDb3VudCI6MjQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY2ZTU4NGIxYzUyZWQ0MTBhY2RlMTZkMDY5NTdjMzkzYWRkZWQ4Zjc4YjYwNTQ5MDExMDUwYWRjMDI1YTBiMDciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE3NGVlOGE4ZDFhYTg0NTM5MWJjNjc5ZWI3MGNlN2Y0NmEzY2Q2ZmIyZDE2ZmNjYTY3ZmExNzhmNGY4YzFlMGUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImZkYWI4MjhhNTFiYTQ5Nzk1NjVjOGM2MmI0ODJiNGZiMjU2OTY0ZjBiNzE3MWY0NWI4YWY0MTU3NTZmMzQ0NzkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjA2Yzc0MTc0OGUyN2ZhOTg1YTRjZWYxN2RhZjNkMzQ2YjM5MThlYWI3MzljZTEyMDA3N2E5MzdmMmQ5NDQyYTkifQ"
         }
       ]
     },
     {
       "id": "claim_61c86a3dcaac40d4a91415d1e264c34b",
-      "statement": "文件名按对象 ID 生成 category-kind--、relation--、rule-- 或 story-- 前缀；冲突追加递增后缀消歧。",
+      "statement": "Entity paths use category, kind and key; other item paths use typed ID slugs with deterministic collision suffixes.",
       "evidence": [
         {
-          "resource": "repo://libs/evidence-model-core/src/adapters/modelSourceFiles.ts#L90-L152",
-          "version": "repo-lines-v1:sha256:2ff61008674742bea8701c7d28ca56cba0913ff964a5ad4e08745623531b9fc7:eyJzZWxlY3RlZExpbmVDb3VudCI6NjMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImYwYjQzY2E4NjkzMjU0ZTRmN2U2YzkyNDZjNDYwYTYzMTFmMGE5MjdlMWEwYWQ1OWE4NWE4OTA0NDk0ZTMwNjIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ2M2ZlOWU1MTliNzAzYThhMDY4N2E0MjY0ZjMzMzExNzRiODVjMzU5NDg5ZWMwMjhkNDY5ZmY2MzE2OTU0MDEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjBmZTgzM2YyY2E0OTk1M2EyMTQ0MDc3MDZkYjRhYmZiYjI4YmViZDIwNGJhYWQ5NDUxNDQ0MmY5N2MzZjQxYTgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImIzOTNlOTY5MTE4ZTVmNTlmYmI0ZmFhODI0MTE5NDMyMWM4YTZjNWFhZmI3NWZlODk1YzcwNzYzZTJkMWFkOWIifQ"
+          "resource": "repo://libs/evidence-model-core/src/adapters/modelSourceFiles.ts#L112-L164",
+          "version": "repo-lines-v1:sha256:c2fa45362b1da910f5d3250346ef22a83e119c6969b7136c2d4e5050ec87a2a0:eyJzZWxlY3RlZExpbmVDb3VudCI6NTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQ0YTZmNmVlZjc4ODkxYmVlZWI0YmM1MGUyOTcwZTVkNmU2ODA3ZTZlNjQ4ODNiNTc0N2U5NWRjNWVmZjQ2MTMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijk5NzU0NmMyYjQyZGY5M2YyMDYwOGYwN2RiZmQyZmNkNmVhNGYwNTU3Yjk5NTNmOTdiYmUyNzQwNjdlYjRhMjIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImM3YmE2ZGFmYzkxZGZiYjU2NzMxNWJjNDIyMTZhOTJjMDUwMThmYzlhNjU2NDBhYjFhZmRmN2QyYzVkNjg5MzEifQ"
         }
       ]
     },
@@ -31,8 +31,8 @@
       "statement": "序列化使用两空格与末尾换行；manifest 在前，各组实体、关系、规则、故事按路径稳定排序。",
       "evidence": [
         {
-          "resource": "repo://libs/evidence-model-core/src/adapters/modelSourceFiles.ts#L158-L223",
-          "version": "repo-lines-v1:sha256:f80c64273438a6264caeca3b983fffec0abf869f1f71af86cca25cf4508c0323:eyJzZWxlY3RlZExpbmVDb3VudCI6NjYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVkMWE1MzNmZGExMDNjYTM2NzBmNThhOWQ4OWFkNTBhOTBiN2E1MTJkN2UzNTQxNzE1MGExM2FlNzUxNDY3NWEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVhZjIyY2YwNzMyNTkyYzI0NzE0MWNiZTYxZWZhMTEwMTI2MTJmNWEzMTIyYjlhZjliYmFmNTJmNTcyNGQxOTQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjVhMzYyMTkxYTFhYzY1MzU4NWY5NDZkYWExNzRkZTk1MGI2ODAwNWJjM2JhNzllM2UzOGExYWExMDM5Njk5ZmYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijk5YmJhMmNjYmU2NzlkMWMzMTUzYTA1MzcxNmEyM2YxMzY2MmFlNDhhYzc3MDc0ODVhYTRmODg2ZTY2OTIxMTIifQ"
+          "resource": "repo://libs/evidence-model-core/src/adapters/modelSourceFiles.ts#L178-L251",
+          "version": "repo-lines-v1:sha256:90ca2d86358e503763f19564274dba7429da942a9620f487120ddc1ec26c8e86:eyJzZWxlY3RlZExpbmVDb3VudCI6NzQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVkMWE1MzNmZGExMDNjYTM2NzBmNThhOWQ4OWFkNTBhOTBiN2E1MTJkN2UzNTQxNzE1MGExM2FlNzUxNDY3NWEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVhZjIyY2YwNzMyNTkyYzI0NzE0MWNiZTYxZWZhMTEwMTI2MTJmNWEzMTIyYjlhZjliYmFmNTJmNTcyNGQxOTQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjVhMzYyMTkxYTFhYzY1MzU4NWY5NDZkYWExNzRkZTk1MGI2ODAwNWJjM2JhNzllM2UzOGExYWExMDM5Njk5ZmYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijk5YmJhMmNjYmU2NzlkMWMzMTUzYTA1MzcxNmEyM2YxMzY2MmFlNDhhYzc3MDc0ODVhYTRmODg2ZTY2OTIxMTIifQ"
         }
       ]
     },
@@ -42,7 +42,7 @@
       "evidence": [
         {
           "resource": "repo://libs/evidence-model-core/src/adapters/modelSourceFiles.ts",
-          "version": "repo-file-v1:sha256:905d6ff46093451bbc4de8d1f5e7e85cd9e6b50576db623e87240f909ace2642"
+          "version": "repo-file-v1:sha256:08c03d82a46c4dcf5222658e4cfbe64f48920b9a9f834eda32e77f951e6081e0"
         }
       ]
     },
@@ -52,21 +52,21 @@
       "evidence": [
         {
           "resource": "repo://libs/evidence-model-io/src/adapters/diskAdapter.ts",
-          "version": "repo-file-v1:sha256:9fe4962a2bec97c145c52feed3b7bffc3feed51bbae5972612517af6e065ee92"
+          "version": "repo-file-v1:sha256:5fdb5c3235a4e70337b1918d5ff24a77e1a0704a4dd81aee396bab5e83e22ab8"
         }
       ]
     },
     {
       "id": "claim_f201b5c8199641a89089600faa3c4f0c",
-      "statement": "The stable model reader includes manifest, root README and the four managed JSON trees and ignores generated paths.",
+      "statement": "The stable reader includes the root README, manifest and eight managed JSON trees but ignores generated and hidden directories.",
       "evidence": [
         {
-          "resource": "repo://libs/evidence-model-core/src/adapters/modelSourceFiles.ts#L14-L25",
-          "version": "repo-lines-v1:sha256:3eb5549a1b7a969ea89131ab2564ea875110c049d51d0f4b51221545f04cad8f:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjdmOTY0ZDkyZDZiMzE0ZmVmNGQ2NDU4OTg3ZjU1ZWJkZDM3ZTk1ZTQyZjE3M2QyYWUyMDZjOTczNGE2MmVjNzMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjdhMzUxZDMwZTEzZjNhMjYwZDUwMmRmN2NkNWI0NjVlMzVlNjJkZTFkZmZmODljZDIxNDY1ZDVjYmU1MGQ5NDUifQ"
+          "resource": "repo://libs/evidence-model-core/src/adapters/modelSourceFiles.ts#L19-L34",
+          "version": "repo-lines-v1:sha256:308d40f6f3e4bd3c19d498db12b49ad0134211224e5932c21a3f09c9d4eb5429:eyJzZWxlY3RlZExpbmVDb3VudCI6MTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE4NWUxZGJjMzgzMDRmZTdmZDdlMWQwYTA2YWM3MjI2ZjM4ZmQ3Mzc5ZmFlODJmZDVhNzU3NmQ3M2EzYmVlNTMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjZmZjY1YzRkNGJjZmQxMDk5YmM4NzViZWRkYjE0MDJlZTgxNzczYmM3ZGQ1OTNlMmU1NTg1ODViMmNiYjZiZmMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjI0OThiZjhkMmNiYjYyZGVhYWU3MWU1ODYwZDQ2MjBhNjY1YWQxYTcyZThiMTc1ODdlNmI3NzE2MWIwZDdmOGUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjBjNDZkMmNhMmU3YTA4ZGI0ZjY4MTBiMWFmMDI5YzQ1Y2JmNTQ0M2NkYTU3MjA2NTkyYzg2MjgyMDRiY2QxMTIifQ"
         },
         {
           "resource": "repo://libs/evidence-model-io/src/adapters/modelRoot.ts",
-          "version": "repo-file-v1:sha256:2d6923c14878c945685954688339602b5f8142fdbc4ed554d39b61da7cd0fdfd"
+          "version": "repo-file-v1:sha256:8eb035a1329686444ada117ee74a7348889576d3a5aac3c2da8c9fe1b4c7129a"
         }
       ]
     },
@@ -76,7 +76,7 @@
       "evidence": [
         {
           "resource": "repo://libs/evidence-model-io/src/adapters/modelRoot.ts",
-          "version": "repo-file-v1:sha256:2d6923c14878c945685954688339602b5f8142fdbc4ed554d39b61da7cd0fdfd"
+          "version": "repo-file-v1:sha256:8eb035a1329686444ada117ee74a7348889576d3a5aac3c2da8c9fe1b4c7129a"
         }
       ]
     },
@@ -104,21 +104,21 @@
         },
         {
           "resource": "repo://libs/evidence-model-core/tests/support/modelRoot.ts",
-          "version": "repo-file-v1:sha256:1c10c12e4e32cbcb28b9ebd1603cee07c01091231a31fab2bbfcf364935fae25"
+          "version": "repo-file-v1:sha256:777bd790c5f959e348e60c188751f7eff9be252db2f949de6006feee54774a43"
         }
       ]
     },
     {
       "id": "claim_4f7f665a5b1f47438a3b00fb4387837d",
-      "statement": "目录读取清单和四类受管源树并调用 parseModelSourceFiles。",
+      "statement": "The directory reader feeds managed files into the source parser.",
       "evidence": [
         {
-          "resource": "repo://libs/evidence-model-core/src/adapters/modelSourceFiles.ts#L16-L25",
-          "version": "repo-lines-v1:sha256:4902333a2c2c3f1d02bd12a28106fd1627e8479c28ffc10b5ee6cba9775ba178:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQ2MDlhNWM5MjRjMTVjZTQwNmM1Y2U0ZTU3ZTU5Mjc4ODU5Yjc5NzU1MDdiYjgzMDdmNTc5MTFkMzdmOTlhMzIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImRkYTkyMjg3ODhiYTZhMDA4MmM2NmI1ZWJmMmQyYmE3YWU3OGE1YjlkNzk0ZWVhMWVjNjQ2NTc2ZDgzYjY5YjQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjdhMzUxZDMwZTEzZjNhMjYwZDUwMmRmN2NkNWI0NjVlMzVlNjJkZTFkZmZmODljZDIxNDY1ZDVjYmU1MGQ5NDUifQ"
+          "resource": "repo://libs/evidence-model-core/src/adapters/modelSourceFiles.ts#L19-L34",
+          "version": "repo-lines-v1:sha256:308d40f6f3e4bd3c19d498db12b49ad0134211224e5932c21a3f09c9d4eb5429:eyJzZWxlY3RlZExpbmVDb3VudCI6MTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE4NWUxZGJjMzgzMDRmZTdmZDdlMWQwYTA2YWM3MjI2ZjM4ZmQ3Mzc5ZmFlODJmZDVhNzU3NmQ3M2EzYmVlNTMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjZmZjY1YzRkNGJjZmQxMDk5YmM4NzViZWRkYjE0MDJlZTgxNzczYmM3ZGQ1OTNlMmU1NTg1ODViMmNiYjZiZmMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjI0OThiZjhkMmNiYjYyZGVhYWU3MWU1ODYwZDQ2MjBhNjY1YWQxYTcyZThiMTc1ODdlNmI3NzE2MWIwZDdmOGUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjBjNDZkMmNhMmU3YTA4ZGI0ZjY4MTBiMWFmMDI5YzQ1Y2JmNTQ0M2NkYTU3MjA2NTkyYzg2MjgyMDRiY2QxMTIifQ"
         },
         {
-          "resource": "repo://libs/evidence-model-io/src/adapters/diskAdapter.ts",
-          "version": "repo-file-v1:sha256:9fe4962a2bec97c145c52feed3b7bffc3feed51bbae5972612517af6e065ee92"
+          "resource": "repo://libs/evidence-model-io/src/adapters/diskAdapter.ts#L93-L117",
+          "version": "repo-lines-v1:sha256:123b1912618022a5c410991f85a62b889cc71bd437b5832fa5262f59882627b6:eyJzZWxlY3RlZExpbmVDb3VudCI6MjUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjMyMDNjZmRiZGJlYmY5ODRjMTA5NGE2YThhZDJlMzBkODJiYWMwN2U0MmIxNDVlMmZhNTdiMGQ0MDE0MjM2NjAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjgxNDBjOTU1YjM4YjFhN2MxZTBjMThiMGRkNTllOGRlOTdkMjQ3ZThhYTc0OTdmOWYyYmQzNzk3OWM2NzEzMzUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImNkNGU4MTRhNTc0ZGRkMzEwYTRkNzFlNzRjOTJmZTJmOGY3MWY4Mzk3MmFmM2U0ZTBhMmMzMmJkNjhhODM5OGIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjY3MjFkZDRjMTRhOTcyZjk3YzU1ZmFlNmI1ZDE4YWVkNThiZjM0ZDdiMmI3N2Y1ZmQyY2VmNTE4MzFlNzVjYzgifQ"
         }
       ]
     },
@@ -127,8 +127,8 @@
       "statement": "Stable checks can detect changed managed source digests; changed inputs make the FM report inconsistent.",
       "evidence": [
         {
-          "resource": "repo://libs/evidence-model-core/src/validation/fmCheck.ts#L180-L206",
-          "version": "repo-lines-v1:sha256:e255ba2c89147566b79cd7a657e61798b5a43bd967ed66bc1557b7375bc8e5d6:eyJzZWxlY3RlZExpbmVDb3VudCI6MjcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE5ODZhMTc5NGMzMDEzZWY5YjUwMTM1Zjc2NWU5NWM4NDBhMzc0MjljNThiY2ViMzFhOGVkOGY4NTNlOWU0OTciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjY1ZGU1NWYxYmU2ZWIyZmJhNzBlNzJkZWMwM2JjY2MwYzAzMDI1YzcxY2VkZmU5ZjY1Y2U3OTM5OGJlOWJmYjYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjllYmRjYzJlMmRlZTNlZmM0ZGZlYzU2NTE3OWEwZGExZjIwMTI2N2RmNDk5Njg4NzMyYWE0ZTczYzA3ZDA0M2UiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijc2MDlkMDk5MzAwNTA1YmIxZGJhNjdmZDNjMTgwMzAwM2NhYmRlNzYyZGQzNDlhYWYwODIxZWZlNTg5NDFlMWEifQ"
+          "resource": "repo://libs/evidence-model-core/src/validation/fmCheck.ts#L174-L201",
+          "version": "repo-lines-v1:sha256:e0627024f542aa3b5f8b7ec68a9bec1f1dbf205b0eb98de9454e55cf48bc05d4:eyJzZWxlY3RlZExpbmVDb3VudCI6MjgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFkOGIxMmM0NzU1YTRhNzM1NzA5YzQ2NzVkNWYxNjhhMzZiZDZhMDYyMDk2MzE5M2E1YmQyOWNiMTQ3OGRlMGQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjYxYTJiNDg4NDVkMzliNDM5ZDMyNjZlMWIwOWZiZWE2N2ZlYWFhMTVmNGNhYmUwNjY0ZjJjMzdjNzNhZTRjM2IiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImVmNjA4ZjVkN2M2OGViZGEwODQ1MTFkMGJjOThlZTQ5ZDI3MDJhNTY4ZjBlMjAyNjE5ZTE1YmQ4NTA0ODIwZjEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijk1ZWE4OWI3YWI5ZDFlOTE3MDA1NGJhODM3MGIwYjc2Y2I2YmU0ZjQ3ZTRjOGE1MWYyYjkwYWJkNjc3MjZmYTcifQ"
         },
         {
           "resource": "repo://libs/evidence-sensors/src/native/modelSources.ts",
@@ -141,11 +141,11 @@
       "statement": "Project fingerprint is a digest of managed files or null if unavailable; the editor service uses it to identify external edits.",
       "evidence": [
         {
-          "resource": "repo://libs/desktop/services/src/projectEditorService.ts#L104-L126",
+          "resource": "repo://libs/desktop/services/src/projectEditorService.ts#L105-L127",
           "version": "repo-lines-v1:sha256:107f507d280b84aa20c23f36e1d03b9b83b20116f257725a275931e0a078eb88:eyJzZWxlY3RlZExpbmVDb3VudCI6MjMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBlYTQ0M2FjNWQ1ZDY2NDRiNTdkNDQyM2E4NzIwMzVlM2IyN2UzMmU2Y2JhYjhhOGIyNjBhZGZhZGJmNzhhMTUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFlNzVjNzBkOTQ2MzYyNWUxMDc5ZmQ4ZmM4ZWU2MmFkMmU5MmM0MmJlYWFiZmQ4NWI3OGQ4ZTBhNDk3OWI5NGEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImM4NWYyNGY2ZTEyNjFiOTc4OTFjMDM4ZGI4ODA5MTUxZGJhMGE2YzVmY2JmMWM2ZjFjMzYyNDZiODRmZWVhY2UiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImY1MmFmNmI4ZTk5YzlmZWZjMjEwM2RhNjVhMmIyMWRjNjRmNDhjZjczNTBhMjU4MDI4YTY2MWQ2ZTMxYTJmZmIifQ"
         },
         {
-          "resource": "repo://libs/desktop/services/src/projectStoreService.ts#L133-L140",
+          "resource": "repo://libs/desktop/services/src/projectStoreService.ts#L161-L168",
           "version": "repo-lines-v1:sha256:af25f309f8c7c87ed930201668a5fe879230bcad1740130ee1a415808037c726:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZmZkYjkyZmMxOGMzYTcwNmJjMTFlYjdjZDFiZmMxMWYwNjgwMzdlNzNjZDBlYTBkODI1MzkyMjM0N2M3MThkOSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDJhMmNiMjVhMTIyYjQ0MjIxYTYyMzRlYzY2MGE3YjVmYjdmOWJkZTdiM2I5ZTJiM2M1NTlhMGQ5NmZhYzczOSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMDc0YjdiYTQ1NWNlZjFlZWY2ODM0YzY5MmQ1MzMyODY2NDY0MWNkMjUxNGUxYjQ1NWU5ODc4NTdkZWYxOWFhNSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiN2ZlMWVlMzk0NjQ3NzYwOGJkNDI2YWI3NDA2MmEwM2I3ZTgwOGViNWNhOWZiMDNiNGJjNDg4NTc5MzM3OTk1NyJ9"
         }
       ]
@@ -156,11 +156,11 @@
       "evidence": [
         {
           "resource": "repo://libs/evidence-model-io/src/workspace.spec.ts",
-          "version": "repo-file-v1:sha256:97b72a0e78d0abfbf8c2c2ff8b4a18b9e4dfddd0643ae9cf12cd80b90afb9a1f"
+          "version": "repo-file-v1:sha256:89997d68f613b3f2a8a38d0f63d51291b01f3694dcbdd8c063340fe4b998b734"
         },
         {
           "resource": "repo://libs/evidence-model-io/src/workspace.ts",
-          "version": "repo-file-v1:sha256:5f669e6a2ccd709bb75796564217c8e60240152fda4f9934922683d49708a7dc"
+          "version": "repo-file-v1:sha256:d85624429bdb26740f94c975702199e86c7f0e1cd5886995aaa7ed4de7602394"
         }
       ]
     },
@@ -169,12 +169,12 @@
       "statement": "Disk commit checks source digest and expected managed bytes before overwriting files.",
       "evidence": [
         {
-          "resource": "repo://libs/desktop/services/src/projectStoreService.ts#L191-L207",
-          "version": "repo-lines-v1:sha256:7bed9e60c3f6d484189fc963239cdd151a0f1b6f417fd4f29a7705700b5b7379:eyJzZWxlY3RlZExpbmVDb3VudCI6MTcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBjYjJiNzgwNzE0OTIyZjg4MWU1YTZmNDY1MGIwZmMyN2Q3MDkxMjI0Y2I5NTJhZjEwZmY0NTZmNDAzZTdlMjciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFmMGNkYjk3MmE3YmZiN2VkMjQ2ZjlmZjY3MjM4NWU1NWY0OTY4ZmMxMTA0M2RjNWI2ODRkNTFkZmEzMWRiY2IiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijk3MWZhOTJjNTJmYzA4Y2UwZDMyM2VhNmI4ODk4YzcyMWJhNzg4ODQ5ZWJiYzg2MjljYTE3M2ViYmU0MTZiNzMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImJhMzFhNmZjNGE1ZGM1MDQwOGUyNzc5YzliNmE1ZTc3MGI1NDZhYTA3ZTIyMmNjMGMyOGM5YmJjMTBkODdkNTQifQ"
+          "resource": "repo://libs/desktop/services/src/projectStoreService.ts#L257-L264",
+          "version": "repo-lines-v1:sha256:996d3fc2fd40a425ce1c96f322451ad90c6e04bf293838b9506c674cdddb4702:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMGNiMmI3ODA3MTQ5MjJmODgxZTVhNmY0NjUwYjBmYzI3ZDcwOTEyMjRjYjk1MmFmMTBmZjQ1NmY0MDNlN2UyNyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYzFkZjdmYjY1MTJmNzgwNzQ1MGRhYmJiMWY4M2JjZDI2OWQ1NWRjMzQ0YmQzOTFhNmUxOTAxYjg1NzFiMmRmYiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOTcxZmE5MmM1MmZjMDhjZTBkMzIzZWE2Yjg4OThjNzIxYmE3ODg4NDllYmJjODYyOWNhMTczZWJiZTQxNmI3MyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMTcyNDM5NjJmMjFkOGFlMzk0YmRmNjk2YWU1MTYxNTdlZTYyNjU4NTE2OGYwMWJhOGZmNmIxOWViZDhlM2U1MSJ9"
         },
         {
           "resource": "repo://libs/evidence-model-io/src/adapters/diskAdapter.ts",
-          "version": "repo-file-v1:sha256:9fe4962a2bec97c145c52feed3b7bffc3feed51bbae5972612517af6e065ee92"
+          "version": "repo-file-v1:sha256:5fdb5c3235a4e70337b1918d5ff24a77e1a0704a4dd81aee396bab5e83e22ab8"
         }
       ]
     },
@@ -187,50 +187,54 @@
           "version": "repo-file-v1:sha256:05cdd2c5846927b90f2d69f5731941695ec6a053c4974b1accab11629968940d"
         },
         {
-          "resource": "repo://libs/desktop/services/src/projectEditorService.ts#L104-L126",
+          "resource": "repo://libs/desktop/services/src/projectEditorService.ts#L105-L127",
           "version": "repo-lines-v1:sha256:107f507d280b84aa20c23f36e1d03b9b83b20116f257725a275931e0a078eb88:eyJzZWxlY3RlZExpbmVDb3VudCI6MjMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBlYTQ0M2FjNWQ1ZDY2NDRiNTdkNDQyM2E4NzIwMzVlM2IyN2UzMmU2Y2JhYjhhOGIyNjBhZGZhZGJmNzhhMTUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFlNzVjNzBkOTQ2MzYyNWUxMDc5ZmQ4ZmM4ZWU2MmFkMmU5MmM0MmJlYWFiZmQ4NWI3OGQ4ZTBhNDk3OWI5NGEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImM4NWYyNGY2ZTEyNjFiOTc4OTFjMDM4ZGI4ODA5MTUxZGJhMGE2YzVmY2JmMWM2ZjFjMzYyNDZiODRmZWVhY2UiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImY1MmFmNmI4ZTk5YzlmZWZjMjEwM2RhNjVhMmIyMWRjNjRmNDhjZjczNTBhMjU4MDI4YTY2MWQ2ZTMxYTJmZmIifQ"
         },
         {
           "resource": "repo://libs/evidence-model-io/src/watchModelSource.ts",
-          "version": "repo-file-v1:sha256:d092a76058a79ceeb07da33e946a6c449b7f64fe989c7681aa8e5d4e265495a1"
+          "version": "repo-file-v1:sha256:ff0cb5fb125769b0927ec11fc5cbc736a4dc563748de96fd1c2e86f3c71a1c80"
         }
       ]
     },
     {
       "id": "claim_d8b4cee54b354cd2b52d53679ba3bdf0",
-      "statement": "inspect 可输出模型标识与对象计数，check 输出静态报告。",
+      "statement": "Top-level evidence inspect returns model identity and counts; evidence check reports static checks.",
       "evidence": [
         {
-          "resource": "repo://apps/cli/src/commands/check.ts",
-          "version": "repo-file-v1:sha256:854e288695cdbc07dab44edbb2ed381bc7cac6bca02aea04359b588f27a18dc0"
+          "resource": "repo://apps/cli/src/commands/check.ts#L15-L27",
+          "version": "repo-lines-v1:sha256:3d449c1cea9352f5a7a05c808df1f826050d8c092d722b70baf6d7ab85f699dc:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImEwYmEwNDBiMzI0NzIxNDAyYzBhMjFhZDRlMGVlNWFkOTFmODczMDNiZDYyNjc4NTMzNzI2ZjkwMDdkZTU3YmQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk1NmQwZjlhZTBhZTg5NjFjZTYzNjZjNjIzNDJhMWIyMmFjYjc0NzkyYzU0NjJkMDIyMzcyMDcwZmE2NTk1N2QiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjcxODNhMzNmYzUzODg3MjhiMzA2NmQ4YmZkYjIyNzZkMmJlZmY0ZTdmNzdhNjAwN2FlYmY5MjlhNmEwMDk3ZmEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImJiZDM2ZTNlZmJkZDVmNWQ0ODQzMTk0M2ZhMzU5MmQ5OTBhNTU2ZDFlNzAxNjEwNjg1ZDVlNDZkY2M2ZTA5YTEifQ"
         },
         {
-          "resource": "repo://apps/cli/src/commands/model.ts",
-          "version": "repo-file-v1:sha256:fcf2402ce1f2d2ccc89f68d41e2b0c316c5e97a2e460886185c48aaa37d5eca7"
+          "resource": "repo://apps/cli/src/commands/model.ts#L16-L31",
+          "version": "repo-lines-v1:sha256:eac2e8a624812750f944863125adfca013f6b5bbefb91ec3575d1aed56bc3fec:eyJzZWxlY3RlZExpbmVDb3VudCI6MTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAwM2IwNWVhNDE1MzE4YTAyNzIzODYyZDQzZDBmNDNhYmNmNzgxOGE3NWRkMjE3ZjI5NzFlNmVhYzY2Zjc4YTgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI2MjA3NTE1MzNmOGY5ODlhYTY3NWMwOTUwZmY2YzY1MTM4ZTJiODM2ODQzMWI2NGY0ODc1NzBkNTI1MzNjOWYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjQ1ZjhlYmNjYTgyZGQ3YzM3ZmY3ZTI2Y2RiNzU5NWZjMzg5NzVjOGE0NzIzYmYwZDBjNjE3ODk2MWZkN2YyODkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijg4YjZkYTgzMzc2YjRhNmViYjJiMDNjMGRhNzk0OGQ1MDcwZTZlM2Q3NWRmMDJjMzViYjlhM2JlZWI4MzVhNjYifQ"
+        },
+        {
+          "resource": "repo://apps/cli/src/router.ts#L130-L142",
+          "version": "repo-lines-v1:sha256:7b8efa66caef0922af18cc228136d2fc0fb1608ed564b945cb32282e4596ddbd:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFjNjE4YTBmY2I4OWI1NjQ5YTNjN2M4MmM2YWIyOGRkMThjODFjOTJmZjBkOWFhYzk5NjA1MGFjM2MyMjJmMjUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU1M2NhODQyZTlmNzVkMmIxNzA3YTg5YWQwNjE1ODQ1YWNkNjg0YWYzMDMyYmNjNzlhYzNiZjg1NmM2ZmNlNWYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImZiYjQzNmMwMjNhZDE1YTViOTE2NjIwYTdlZTYzZTU5MmMyZDU5NGYyMjdhYjA4YjY2NjFjMDE2MzE0Mjc3MGIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijk2ZjEwZGJmN2FiNjU3ZDE5NmE5NjQxMzYzYWU1MWI2NDk5ZjJiMmZhYWZkZDVjOGMxZDgwNmJmMzIzNjVhM2IifQ"
         }
       ]
     },
     {
       "id": "claim_80c7161bd12245ff81bb4f5a7e649cad",
-      "statement": "compile 和 lineage 检查报告有效后写固定的 derived 目录。",
+      "statement": "Top-level evidence compile and evidence lineage validate the model before writing to the derived directory.",
       "evidence": [
         {
-          "resource": "repo://apps/cli/src/commands/model.ts",
-          "version": "repo-file-v1:sha256:fcf2402ce1f2d2ccc89f68d41e2b0c316c5e97a2e460886185c48aaa37d5eca7"
+          "resource": "repo://apps/cli/src/commands/model.ts#L35-L50",
+          "version": "repo-lines-v1:sha256:3459e53b766aae6fc8112eb15aa910b7244c0a6316afbf3b71572a8f5f4257bc:eyJzZWxlY3RlZExpbmVDb3VudCI6MTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijc1NDVmODRlMzk0YjU1YmE2NTE3NDU5YTg4NzIwMjg1MDUyYjYzNzNlNjA1ZmFmZDMyMGY0NzcwNjZmMTBlNWMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjEzOGZjMTQxZjgzNTgyYmFhMWU5NjY3MDk2ZTBjZmZlYzFjMDg1YjQyZGU5N2I5YzU5MTUwYzRmZjIxYzhkYjAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijg4YjZkYTgzMzc2YjRhNmViYjJiMDNjMGRhNzk0OGQ1MDcwZTZlM2Q3NWRmMDJjMzViYjlhM2JlZWI4MzVhNjYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoyLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjA0NWY2NTExZjg0OTI1NGI5NzQ4ZWQ3MGRmMzVjNTQ1YTJkYjlhNTRmYWYwNGU4ODQ2NzQyOGQ5OGE2MTI0M2IifQ"
+        },
+        {
+          "resource": "repo://apps/cli/src/router.ts#L130-L142",
+          "version": "repo-lines-v1:sha256:7b8efa66caef0922af18cc228136d2fc0fb1608ed564b945cb32282e4596ddbd:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFjNjE4YTBmY2I4OWI1NjQ5YTNjN2M4MmM2YWIyOGRkMThjODFjOTJmZjBkOWFhYzk5NjA1MGFjM2MyMjJmMjUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU1M2NhODQyZTlmNzVkMmIxNzA3YTg5YWQwNjE1ODQ1YWNkNjg0YWYzMDMyYmNjNzlhYzNiZjg1NmM2ZmNlNWYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImZiYjQzNmMwMjNhZDE1YTViOTE2NjIwYTdlZTYzZTU5MmMyZDU5NGYyMjdhYjA4YjY2NjFjMDE2MzE0Mjc3MGIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijk2ZjEwZGJmN2FiNjU3ZDE5NmE5NjQxMzYzYWU1MWI2NDk5ZjJiMmZhYWZkZDVjOGMxZDgwNmJmMzIzNjVhM2IifQ"
         }
       ]
     },
     {
       "id": "claim_f4686ff415e84b4cbe1df974fa5853b7",
-      "statement": "The manifest version must be FM 11.0; a mismatch reports model.schema-version.",
+      "statement": "The strict FM manifest specifies CEL and entry contexts without an internal schemaVersion.",
       "evidence": [
         {
-          "resource": "repo://libs/evidence-model-core/src/adapters/modelSourceFiles.ts",
-          "version": "repo-file-v1:sha256:905d6ff46093451bbc4de8d1f5e7e85cd9e6b50576db623e87240f909ace2642"
-        },
-        {
-          "resource": "repo://libs/evidence-schema/src/model/document.ts#L13-L39",
-          "version": "repo-lines-v1:sha256:545ad37f54748da1c57552008f5078b944c90e562ed3c0a727c000c69b1b578e:eyJzZWxlY3RlZExpbmVDb3VudCI6MjcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjMxZWNmODY1YTQwYjA2NTkyYjIwZTFiNGViODAxNzM2NDdkNTgwMTFiNGEzMmU3ODNhZGZkNmY3Y2Y5ZWJmM2UiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImIyMzUyNTg5YzM0ZDNjNjA2ODU5MzFiNmVjYzRkNTA5OTFhN2M1NmM4ZmJhMjg5NDExNDY1NzY5MDI3MmNhYzMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjM1YmE2ZWU2NjVkOWE0MGE4MTVlMDA4NGVmYzk5YTlhMThlZmE5Y2Y1YWNjYTgyYTVmNTg4ZTMyMDUzNjJjYzgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImYyOGExYWEzOGI5MjEwMzA1ZjBmNGJiYWFhMDJhNDZiZTUzMDA3NDM1ZjVkMWZhNDRiOTliZmFlNjFmNGZlOGEifQ"
+          "resource": "repo://libs/evidence-schema/src/model/document.ts#L11-L22",
+          "version": "repo-lines-v1:sha256:3f63c76955c4e0404e5dd6e89ab4341d8b05f0bd90f775baafe936e9b9e15198:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijc0ZTAyYjZkYjUxNmQzMzU1MTNkMmMxMDQ3MGIyNTk5YzExN2ExMzcwNWM0MzBkNzFmYWY5NmVlMjJlZTkyOTUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY3OTI1YzJiMTg0OWJhZTcwNjVjZDM2Y2Y5NzYwZWVjOGMyODY0N2NlMDc3MmU1NTU3NWY3OWU3NDdiY2I2NzIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImZhMjg0YjJlYjI0MGRjOGJmNmYzOWFiM2U3YjQzNDQ2YWU0NjMxYTE0Zjc5MjBiZjhjMzkyMGEzYjE5MjJiYWQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjM1MWUzMTcwMjNlYmQ0M2MzODc3NjhhNjZmN2ZhYjc0Yzc2MjVkYjcyNjhmNDBhZGE0YzUyNzNhNjc2Yjg1MDEifQ"
         }
       ]
     },
@@ -240,11 +244,11 @@
       "evidence": [
         {
           "resource": "repo://libs/evidence-model-io/src/workspace.spec.ts",
-          "version": "repo-file-v1:sha256:97b72a0e78d0abfbf8c2c2ff8b4a18b9e4dfddd0643ae9cf12cd80b90afb9a1f"
+          "version": "repo-file-v1:sha256:89997d68f613b3f2a8a38d0f63d51291b01f3694dcbdd8c063340fe4b998b734"
         },
         {
           "resource": "repo://libs/evidence-model-io/src/workspace.ts",
-          "version": "repo-file-v1:sha256:5f669e6a2ccd709bb75796564217c8e60240152fda4f9934922683d49708a7dc"
+          "version": "repo-file-v1:sha256:d85624429bdb26740f94c975702199e86c7f0e1cd5886995aaa7ed4de7602394"
         }
       ]
     },
@@ -254,31 +258,39 @@
       "evidence": [
         {
           "resource": "repo://libs/evidence-model-io/src/adapters/modelRoot.ts",
-          "version": "repo-file-v1:sha256:2d6923c14878c945685954688339602b5f8142fdbc4ed554d39b61da7cd0fdfd"
+          "version": "repo-file-v1:sha256:8eb035a1329686444ada117ee74a7348889576d3a5aac3c2da8c9fe1b4c7129a"
         }
       ]
     },
     {
       "id": "claim_9f7ee552fb9045bbaaccbc129243fb04",
-      "statement": "The workspace validates delivery and bounded acceptance settings and route selection, and ignores generated and dot directories in the model scan.",
+      "statement": "Configuration validates delivery and bounded acceptance settings, rejecting invalid paths with WORKSPACE_CONFIG_INVALID. Selection is separate.",
       "evidence": [
         {
-          "resource": "repo://libs/evidence-model-io/src/adapters/modelRoot.ts",
-          "version": "repo-file-v1:sha256:2d6923c14878c945685954688339602b5f8142fdbc4ed554d39b61da7cd0fdfd"
+          "resource": "repo://libs/evidence-model-io/src/adapters/modelRoot.ts#L17-L32",
+          "version": "repo-lines-v1:sha256:de67b630a12517833b382c4a09f4783f141f10144253ab323ad280a791d87913:eyJzZWxlY3RlZExpbmVDb3VudCI6MTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjMyZTQ3OTBhZGI1OTk2NWJjOGUzMDhiNGFhMDc0NTJhMGM4NjBmZDliOTE2ZWJmODMwMDNlYmZkOTg5OTQ0ZDYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjY1OTEwZTE0ZTY5ZGY2YTQzYzYwMjg0MThkNDY4NjljNjM2Y2U1MDc0NGFlYWRhOTIwYmVhOThmN2RiYjVkYTgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjdlZDYwMjdmNTk0YTgxOWU2YTIyYjc3YWMzOGU2ZjFhMmRjMjEyZDAyZmY3ZThiZDY1MmVjY2E1ZDY1MjM3YzEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImFlNWQ4NzQ2OGVjZTlkZGNmNDkxNWE0MzUyNDg4YzdhMzBlNWEyYTgyYzZlZjE5YzE0OWFhYmQwMzkyNTkzZjcifQ"
         },
         {
-          "resource": "repo://libs/evidence-model-io/src/workspace.ts",
-          "version": "repo-file-v1:sha256:5f669e6a2ccd709bb75796564217c8e60240152fda4f9934922683d49708a7dc"
+          "resource": "repo://libs/evidence-model-io/src/workspace.ts#L71-L83",
+          "version": "repo-lines-v1:sha256:2333b10fca6a2ed6dc606d0538f460971990f74ac3ebf20e8d210640b9cf0614:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImM5ZWUzZTkxYTgwODZkNzg1MTg4YTliNjU1YzQxNDg0NDRjMzM1MjA0YTc1MzUwNmI4M2ViNWIxZDkyYTg3YWQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY5ZGE2ZTc1MDdlZjIxNDNmMGMyZjQ2YjMyZDNiOGZhYmQ4MDg3MjY2ZmE5YjUyYjE0YWZjNjhmNmY5ODdmNGQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUyNDkwODUyNTY2NWU2YTlmNWE4MWJlNjkyZjg2NmYwNzA2ZTUxZjMyZjM1NTQ0MDA1NTVmMjZkNDU5OTZlNzEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjkyMDQwZTA5NWE5NGUyYWRhNzRlNDIxZjM3MTg3NTFhOTFhODEwYmZkNjZmNDhmNGU5MzljN2I3NDgwZWI2NzAifQ"
         },
         {
-          "resource": "repo://libs/evidence-model-io/src/workspaceConfig.ts",
-          "version": "repo-file-v1:sha256:756a5cd982e7251a40fd5c6061ee94ffa28e83284ba9f0ba976d41d8f85f88cb"
+          "resource": "repo://libs/evidence-model-io/src/workspaceConfig.ts#L21-L32",
+          "version": "repo-lines-v1:sha256:30151c24f5a17965914edb8b6abe9263314f9c5eabc8ed53e4a63db9def5cef0:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjVmZTY1ZmI2NDgzYzg5YWE0NDAxZGFmMTI4Yzk5YjNiODQ3YWNhZDY5MjBlMDhiYzNkNGYyZDcwMWZlOGIzMTciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk1ZWYwMWJjMDhkYmMzYjYzZTRlNzVlYTNkMjZhNWI5NDE4OTE4NzdlMjdhZDg5MTMyOWM4NDExZDdkOGRjNGQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImNjYmZhYTZjNzdlMTRkNDQ0NmNlOWUxM2U2ZmVmZmFhMDU1OWNkYWI5ZTBkMjA5OTM0ZmJhNjZmNjU5NTFjZWQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImY3YjY1MWM5M2ZjYTJlODE1ODNjOGQwMThjZjZiNGI3MzY3N2Q4ZGQxNDRlOWFkMDc0NmZkM2NkZGI3YmFmMmQifQ"
+        },
+        {
+          "resource": "repo://libs/evidence-schema/src/contracts/workspacePolicy.ts#L1-L6",
+          "version": "repo-lines-v1:sha256:781a4a6d60e4daaa301958f6c9a891fe07cbc599b260d736e0ae94fb3fd48ae2:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNWRiZDNlODJhMDBlYmM0Njk4YzJlNDM4NjdhMDE5ODdhM2RiNzE3Y2QxMWY3OGExMTllMmVmMGQyNjRmZGU1ZiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZjA5MGM5ODUwNGMxY2YyZTI5OTZkZWNkNjg2ZGZhODkzYjU1MTNiMDBiYzQ4ZjA2ZWFhZjM1ZWZjMWNiOWI5NiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjAsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNDQ3Yjk1NDNhMjAzNWExZjhlNzFmOTQ5OGU3NzZlYzQyNjBmZTIyNDQzYjNmOWE2OWMwMzlmMmYxMzY2ODVhNiJ9"
+        },
+        {
+          "resource": "repo://libs/evidence-schema/src/contracts/workspacePolicy.ts#L109-L118",
+          "version": "repo-lines-v1:sha256:9f434bc14ab6aca31d0678f5d6f7ade62bcacb794321ef26ebbd1196ad0d6546:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY1NDhiZjI4OGZjODRjM2ZmN2M5NDM1ZWEyMmFjMDBiMzhlOTI5M2UzMzI1M2MxY2ZmN2FlNTljZTQ1MWE0N2EiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjY3YTgzMjliNmJmZTE1MmI3YzMxMjM3N2RlYjczYmFlYTY2YWRkNGM4OTgzNmMyN2EwNGQ4NTdmYzBiNTIwZTAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImQ0N2MxMjlkNTFhYThiNTI4YjdjZGQzYmRhNWUzOTFhZTk1NGEwMzFmOWVmNzYxZjBmY2I3NmNhYzk4NWVmZDYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjJkMTFiOTE3YTZmYTA4YjJjYjE1Njk3NzNjMzI5ZmMwZGZiOWQ4MzhkYTBhODcyMjdiZTBjMzRmNjI2Y2Y4M2YifQ"
         }
       ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-08T11:13:44.479Z"
+    "at": "2026-12-14T00:57:49.838Z"
   }
 }

@@ -4,7 +4,7 @@ okf_version: "0.2"
 
 # Files
 
-- [Evidence quickstart and task map](quickstart.md) - Install Evidence, verify a tutorial workspace, and find the right guide for FM v11, the desktop, OpenAPI and Acceptance v16.
+- [Evidence quickstart and task map](quickstart.md) - Install Evidence, verify a tutorial workspace, and find guides to modeling, story review, OpenAPI and HTTP acceptance.
 
 # Directories
 

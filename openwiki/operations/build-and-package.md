@@ -5,7 +5,7 @@ description: Workspace tooling, source resolution, architecture checks, desktop 
 tags: [build, pnpm, nx, electron, ci, openwiki]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-08T11:13:44.479Z
+    at: 2026-12-14T00:42:48.498Z
 sources:
   - id: openwiki-source-164e2da859b5277df81c7d94
     resource: repo://.github/workflows/ci.yml
@@ -65,24 +65,30 @@ sources:
     resource: repo://tools/architecture/sync-architecture.mjs
   - id: openwiki-source-04d439a4726a77f120e211e4
     resource: repo://tools/eslint/browser-platform.mjs
+  - id: openwiki-source-81d9524eebd2cd59365fae53
+    resource: repo://tools/eslint/react-browser-project.mjs
+  - id: openwiki-source-cf3107ea0c52b904c7f45522
+    resource: repo://tools/eslint/standard-project.mjs
+  - id: openwiki-source-03b697fde431821529cace7f
+    resource: repo://tools/vitest/project-config.mjs
   - id: openwiki-source-d8dbf281c85f8a886745ac24
     resource: repo://tools/workspace-rules/boundary-drill.mjs
   - id: openwiki-source-df1e4d0dc0a35c64fd0e652b
     resource: repo://tsconfig.base.json
-generated: { by: "pi", at: "2026-12-08T11:13:44.479Z" }
+generated: { by: "pi", at: "2026-12-14T00:42:48.498Z" }
 ---
 
 # Build, package and maintain Evidence
 
-Use Node 22 and the root-pinned pnpm 12.16.1 / Nx 23.2.0 workspace. `pnpm install` installs the dependencies; run `pnpm api:setup` separately for pinned native oasdiff 1.38.0 when running compatibility checks and their tests. Acceptance uses Playwright API Testing without browser binaries; Bruno is optional debugging output. No Go or Docker is required locally. Generated workspace CI can use the official oasdiff and Schemathesis actions; there is no local `evidence fuzz` runner or `fuzz:setup` command in this tree.
+Use Node 22 and the root-pinned pnpm 12.16.1 / Nx 23.2.0 workspace. `pnpm install` installs the dependencies; Nx provisions pinned native oasdiff 1.38.0 for tests that need it. Run `pnpm api:setup` before direct compatibility checks or raw Vitest runs that use the comparator. Acceptance uses Playwright API Testing without browser binaries; Bruno is optional debugging output. No Go or Docker is required locally. Generated workspace CI can use the official oasdiff and Schemathesis actions; there is no local `evidence fuzz` runner or `fuzz:setup` command in this tree.
 
 ## Dependencies and CI
 
 The hoisted linker supports Forge's flora-colossus traversal, and exotic subdependencies are allowed for electron-winstaller's Git dependency. Workspace configuration explicitly decides which dependency lifecycle scripts run and exempts exact Pi SDK versions from the release-age policy. Every importing project declares its dependencies (workspace packages use `workspace:*`). Nx dependency checks catch undeclared or unused packages that hoisting could otherwise hide.
 
-`@evidence/source` resolves workspace sources before the built entry when configured in TypeScript/Vite/Vitest. Test configuration is project-specific; missing source conditions can fall back to `dist`, and Nx can build dependencies first. Root Evidence and CLI convenience scripts execute `apps/cli/dist/cli.js` after CLI build. Boundary lint checks app/layer/platform/surface/scope direction; browser rules ban Node built-ins and Node package roots except the explicitly browser-safe entries. `pnpm boundaries:drill` proves the lint rules reject temporary invalid probes and cleans up afterwards. Bundle-purity tests provide an independent check for model packages.
+`@evidence/source` resolves workspace sources before the built entry when configured in TypeScript/Vite/Vitest. Shared Vitest presets select Node or browser entries. Missing source conditions can fall back to `dist`. Nx infers TypeScript build and typecheck, ESLint lint and Vitest test targets. Tests depend on upstream builds; production inputs exclude tests and lint configuration, while shared ESLint files invalidate caches. Root Evidence and CLI convenience scripts execute `apps/cli/dist/cli.js` after CLI build. Boundary lint checks app/layer/platform/surface/scope direction; browser rules ban Node built-ins and Node package roots except the explicitly browser-safe entries. `pnpm boundaries:drill` proves the lint rules reject temporary invalid probes and cleans up afterwards. Bundle-purity tests provide an independent check for model packages.
 
-Repository CI has static quality (architecture and boundary checks, lint and types), unit tests after oasdiff setup, and desktop build. `pnpm c4:sync` validates the LikeC4 model and generates the snapshot plus 14 bilingual SVGs. `pnpm c4:check` and `pnpm c4:test` guard project tags, dependencies and rendered data; Docs CI verifies architecture and tutorial artifacts before building and deploying VitePress to GitHub Pages.
+Repository CI has static quality (architecture and boundary checks, lint and types), unit tests with Nx-managed provisioning, and desktop build. `pnpm exec nx sync` validates the LikeC4 model and generates the snapshot plus 14 bilingual SVGs. `pnpm c4:check` and `pnpm c4:test` guard project tags, dependencies and rendered data; Docs CI verifies architecture and tutorial artifacts before building and deploying VitePress to GitHub Pages.
 
 ## Desktop packaging
 

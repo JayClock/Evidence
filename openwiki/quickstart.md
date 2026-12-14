@@ -1,11 +1,11 @@
 ---
 type: guide
 title: Evidence quickstart and task map
-description: Install Evidence, verify a tutorial workspace, and find the right guide for FM v11, the desktop, OpenAPI and Acceptance v16.
+description: Install Evidence, verify a tutorial workspace, and find guides to modeling, story review, OpenAPI and HTTP acceptance.
 tags: [quickstart, evidence, cli, desktop, acceptance]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-08T11:13:44.479Z
+    at: 2026-12-14T00:42:48.498Z
 sources:
   - id: openwiki-source-5466111549d3bdae4dce66a7
     resource: repo://apps/cli/package.json
@@ -17,14 +17,16 @@ sources:
     resource: repo://apps/desktop/src/main/headless.ts
   - id: openwiki-source-5d33672c45ec58cd29dce507
     resource: repo://apps/desktop/src/main/main.ts
+  - id: openwiki-source-0b7892a5f0d44bbaaa6bd71c
+    resource: repo://apps/desktop/src/renderer/screens/EditorModeling.integration.spec.tsx
   - id: openwiki-source-9459ee1a8fc917f2d94619ce
     resource: repo://apps/desktop/src/renderer/screens/EditorScreen.tsx
-  - id: openwiki-source-e4eff0404180d86ccc5c9300
-    resource: repo://apps/desktop/src/renderer/state/useEditorShortcuts.ts
   - id: openwiki-source-87e5669496e1e215691f3e0c
     resource: repo://apps/desktop/src/renderer/state/useLiveModelBridge.ts
-  - id: openwiki-source-eb64da3d440064cfd8e29c7a
-    resource: repo://docs/api-projection-v6.md
+  - id: openwiki-source-88c2cf158d909847e6c52c0d
+    resource: repo://apps/docs/en/reference/desktop-shortcuts.md
+  - id: openwiki-source-a965c9157c2ae7565de28ee8
+    resource: repo://docs/api-projection.md
   - id: openwiki-source-0c1cc5dc86ad401eb9678504
     resource: repo://ENVIRONMENT.md
   - id: openwiki-source-b3d72f991963ce59e3fd552c
@@ -39,12 +41,12 @@ sources:
     resource: repo://libs/desktop/services/src/livePersistence.ts
   - id: openwiki-source-1d03de27b22f1e35cff14582
     resource: repo://libs/evidence-acceptance/src/runner/index.ts
+  - id: openwiki-source-62d475441d0f1428f3726f5b
+    resource: repo://libs/evidence-acceptance/src/runner/playwright/runSuite.ts
   - id: openwiki-source-3bf2637afb6a612cd6f62ce5
     resource: repo://libs/evidence-acceptance/src/suite/schema.ts
   - id: openwiki-source-be4ecf29feda5ec973d60afb
     resource: repo://libs/evidence-agent/src/prompts/index.ts
-  - id: openwiki-source-c2661f92a019ff62d0f18c05
-    resource: repo://libs/evidence-api/src/projection/routes.ts
   - id: openwiki-source-f99a8ad205e191b6e17d7c5b
     resource: repo://libs/evidence-api/src/projection/topology.ts
   - id: openwiki-source-38e18c58a2be3089edddbc1a
@@ -63,26 +65,26 @@ sources:
     resource: repo://libs/evidence-schema/src/model/rule.ts
   - id: openwiki-source-5b54a58d1b51cd490b0e7162
     resource: repo://package.json
-generated: { by: "pi", at: "2026-12-08T11:13:44.479Z" }
+generated: { by: "pi", at: "2026-12-14T00:42:48.498Z" }
 ---
 
 # Evidence quickstart and task map
 
-Evidence starts with a business model, not an ORM or HTTP framework. FM v11 describes parties, responsibilities, evidence, fulfillment, capabilities, rules and stories. Desktop, CLI and sensors share the `.evidence/model` sources; OpenAPI 3.1 and Acceptance v16 are projections, not evidence that a backend is already correct.
+Evidence starts with a business model, not an ORM or HTTP framework. FM describes parties, responsibilities, evidence, fulfillment, capabilities, rules stories and journeys. Desktop, CLI and sensors share the `.evidence/model` sources; OpenAPI 3.1 and HTTP acceptance suites are projections, not evidence that a backend is already correct.
 
 ## Set up and try a working example
 
-Use Node 22 and the repository's pinned pnpm. Install `oasdiff` separately for API comparison and the tests that use it; browser binaries, Go and Docker are not needed for local HTTP acceptance.
+Use Node 22 and the repository's pinned pnpm. Nx provisions `oasdiff` for dependent tests. Run `pnpm api:setup` before a direct compatibility check; browser binaries, Go and Docker are not needed for local HTTP acceptance.
 
 ```sh
 pnpm install
-pnpm api:setup
+
 pnpm exec nx build cli
 pnpm evidence --help
 pnpm desktop
 ```
 
-Start with `examples/commodity-rfp`, one of seven runnable tutorial workspaces. Inspect the model, check a responsibility scope, render a story offline and verify that published artifacts match the current model. Then run the example's local HTTP acceptance:
+Start with `examples/commodity-rfp`. Inspect the model, check a responsibility scope, render a story offline and verify that published artifacts match the current model. Then run the example's local HTTP acceptance:
 
 ```sh
 pnpm evidence inspect --workspace examples/commodity-rfp --json
@@ -92,14 +94,14 @@ pnpm evidence export --workspace examples/commodity-rfp --verify
 pnpm example:commodity-rfp:accept
 ```
 
-`pnpm examples:verify` checks all tutorial artifacts without rewriting them. For a new workspace, run `pnpm evidence init --workspace /path/to/existing-directory --name 'My model'` or create one in the desktop. The models are stored as a manifest and managed entity, relationship, rule and story JSON files. Modeling prompts and schemas come from the packages, not instructions in the user workspace.
+`pnpm examples:verify` checks all tutorial artifacts without rewriting them. For a new workspace, run `pnpm evidence init --workspace /path/to/existing-directory --name 'My model'` or create one in the desktop. The models are stored as a manifest and managed entity, relationship, rule, story, journey and review JSON files. Modeling prompts and schemas come from the packages, not instructions in the user workspace.
 
 ## Pick the right form of evidence
 
 - `check` proves static consistency and optionally scope completeness; `testExampleCount` is a count of declared steps, not backend execution.
-- Story playback prioritizes authored narration, otherwise presenting deterministic model facts. What-If is a read-only rehearsal unless the user authorizes a separate write.
-- `export --verify` compares bytes. `export` can publish one split OpenAPI graph and Acceptance v16 with smoke, happy, rule-counterexample and derived-negative tiers; offline outputs are not a runtime pass. `evidence test` sends HTTP requests, and generated CI can add oasdiff and Schemathesis.
-- The desktop shares the model across canvas, ledger, diagnostics, flows and delivery. ACP and external MCP use the local authenticated bridge or stdio adapter; writes commit in main and are reviewed by turn. `Mod+Enter` keeps an eligible reviewed turn and `Mod+Backspace` retracts it. Verified saved revisions drive artifact regeneration, while live previews do not write to disk.
+- Story review prioritizes authored narration, otherwise presenting deterministic model facts. What-If is a read-only rehearsal unless the user authorizes a separate write.
+- `export --verify` compares bytes. `export` can publish one split OpenAPI graph and a native acceptance suite with smoke, happy, rule-counterexample and derived-negative tiers; HAL links and `Location` identify business resources, not deployment units. Offline outputs are not a runtime pass. `evidence test` sends HTTP requests, and generated CI can add oasdiff and Schemathesis.
+- The desktop shares the model across canvas, ledger, diagnostics, flows and delivery. ACP and external MCP use the local authenticated bridge or stdio adapter; writes commit in main and are reviewed by turn. Streamed edits can persist before the turn ends and share an undo checkpoint. Use `Mod+2` for global model checks and `Mod+E` for delivery. Verified saved revisions drive artifact regeneration, while live previews do not write to disk.
 
 ## Find a topic
 

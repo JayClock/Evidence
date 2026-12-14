@@ -1,11 +1,11 @@
 ---
 type: architecture
 title: Static checks, CEL and model rehearsal
-description: How the FM v6 check, scope completeness, deterministic CEL evaluation, story replay and What-If differ from HTTP acceptance.
+description: How the FM check, scope completeness, deterministic CEL evaluation, story replay and What-If differ from HTTP acceptance.
 tags: [model, fm-check, cel, simulation, what-if, acceptance]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-08T11:13:44.479Z
+    at: 2026-12-14T00:57:49.838Z
 sources:
   - id: openwiki-source-52a825b501b0001cef1b2ecc
     resource: repo://apps/cli/src/commands/check.ts
@@ -39,28 +39,32 @@ sources:
     resource: repo://libs/evidence-model-core/src/trace/journeyPreview.ts
   - id: openwiki-source-f201ffc0ff01adb8f2133181
     resource: repo://libs/evidence-model-core/src/trace/storyResolver.ts
-  - id: openwiki-source-1375ef32da94e5a47494a6c0
-    resource: repo://libs/evidence-model-core/src/validation/breachFlow.ts
   - id: openwiki-source-9008514a60858ff717f539ab
     resource: repo://libs/evidence-model-core/src/validation/fmCheck.ts
   - id: openwiki-source-f1f4a36fd7c708ebe345d142
     resource: repo://libs/evidence-model-core/src/validation/lintRules.ts
-  - id: openwiki-source-bb6561cac02f8a21961ea926
-    resource: repo://libs/evidence-model-core/src/validation/scope.ts
-  - id: openwiki-source-bfca71fdc96c1a1b34c96307
-    resource: repo://libs/evidence-schema/src/validation/validateRelationship.ts
-generated: { by: "pi", at: "2026-12-08T11:13:44.479Z" }
+  - id: openwiki-source-9d87ff3d6529a4d3a8c0cb5c
+    resource: repo://libs/evidence-model-core/src/validation/scope/completeness.ts
+  - id: openwiki-source-6cb2575ba15d61a5ab346399
+    resource: repo://libs/evidence-model-core/src/validation/scope/scopeSelection.ts
+  - id: openwiki-source-8b53e11e448e84683dfc92bb
+    resource: repo://libs/evidence-schema/src/model/entity.ts
+  - id: openwiki-source-b109ceafd293e4c90505ff09
+    resource: repo://libs/evidence-schema/src/validation/validateEvidenceGraph.ts
+  - id: openwiki-source-3acd4a9207221c1e731f00a5
+    resource: repo://libs/evidence-sensors/src/sensorsEngine.ts
+generated: { by: "pi", at: "2026-12-14T00:57:49.838Z" }
 ---
 
 # Static checks, CEL and model rehearsal
 
-The FM v6 report is static evidence, not a signature or an HTTP result. `buildFmCheckReport` gathers source errors, strict model issues with story locations, traceability and scope findings. A different ending digest sets `inputChanged` and makes the run inconsistent. Without a scope, `complete` is null; with one it requires consistency and no gaps. `valid` requires no errors and `complete !== false`. Advisories are separate, and `testExampleCount` counts declared story steps rather than executed examples.
+The FM report is static evidence, not a signature or an HTTP result. `buildFmCheckReport` gathers source errors, strict model issues, story business-evidence errors, traceability and scope findings. A different ending digest sets `inputChanged` and makes the run inconsistent. Without a scope, `complete` is null even when whole-model gaps are listed; with one it requires consistency and no gaps. `valid` requires no errors and `complete !== false`. Advisories are separate, and `testExampleCount` counts declared story steps rather than executed examples.
 
 ## Scope and downstream evidence
 
-Scope selection uses explicit Context IDs, not duplicate IDs or partial slices. It follows structural and rule dependencies without pulling in unrelated contracts just because they share a party. Completeness checks roots, key data and time roles, fulfillment responsibilities, confirmation closure and breach hand-offs. Compensation must point to a breached request, be acyclic, and still meet within-contract fulfillment checks; escalation preserves responsibility and hand-off notes rather than deciding a legal outcome. Downstream FM evidence must match the current model digest and cover the requested scope.
+Scope selection uses distinct independent Context IDs, not partial slices. It follows structural and rule dependencies without pulling in unrelated contracts just because they share a party. `completenessGaps` asks a narrow question: does each contract context contain a fulfillment request? A structurally sound draft can still owe that obligation. Mandatory evidence times, responsibility roles and confirmation chains are [schema constraints](../language/fm-dsl.md), not deferred scope gaps. Downstream gates check report consistency, coverage and the current digest.
 
-Run `evidence check --scope <id> --json` for the shared report; repeat the scope option as needed. `evidence model compile` and `evidence model lineage` write derived artifacts only when the model is valid. Desktop disk artifacts run checks on saved revisions; manual refresh can inspect the current canvas. FM errors become blockers and scope gaps, input drift and advisories become warnings in the aggregated sensor report.
+Run `evidence check --scope <id> --json` for the shared report; repeat the scope option as needed. `evidence compile` and `evidence lineage` write derived artifacts only when the model is valid. Desktop disk artifacts run checks on saved revisions; manual refresh can inspect the current canvas. FM errors become blockers and scope gaps, input drift and advisories become warnings in the aggregated sensor report.
 
 ## Deterministic CEL and story inputs
 

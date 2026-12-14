@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:150af173e33d7977f65c655aa3501297810aa878368b62ebe7519f3914a7319c",
+  "pageVersion": "sha256:348a15b646c9096b0b1648991f85675554da0ec830d8e39824f42b1965690a22",
   "claims": [
     {
       "id": "claim_2e23d63c615949bcbde260388194c88b",
@@ -8,7 +8,7 @@
       "evidence": [
         {
           "resource": "repo://apps/cli/src/router.ts",
-          "version": "repo-file-v1:sha256:6863d16fb5441e26d31eb0518d3056a01c84708c0930ab8c0bff803b2f3b5270"
+          "version": "repo-file-v1:sha256:89f760b7a24c4390d4c1f250e2028dfa71387d4545305d29a6dae53a0c35a233"
         }
       ]
     },
@@ -17,12 +17,12 @@
       "statement": "Export plans and validates deliverables before commit; verify compares actual bytes and only the managed agent entry block without writing.",
       "evidence": [
         {
-          "resource": "repo://apps/cli/src/commands/export.ts",
-          "version": "repo-file-v1:sha256:6fee3fe5504c1bde03478cedf31b3a78bf7342a1fa3b5446de386ce35d2bef35"
+          "resource": "repo://apps/cli/src/commands/export.ts#L34-L74",
+          "version": "repo-lines-v1:sha256:03b5ba4a4615003792839bef655fcb999d23aa437295beb5ae22c5d5e91d36d2:eyJzZWxlY3RlZExpbmVDb3VudCI6NDEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjgyZTlmMTIwMzZmNWZlZTA2MTc2NDZhMjk0ZDU4NDM2MzA4OTUyMjFjMWRlZWFjNjJmODcwYzdkNzE1N2U1NWIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjNiZWRmNWIwNmI2ZjEyMjkxNmQ2YTlmYTNjOGQxMjBjYzMxYThlZmE2ZjUyMjJkOWFlYmU5ZGI3NDIyY2JmNzkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjQ1YTY5ZmFiMjljOWZkOWYzYmNkNTcwMmFjNGY3ODQ2MzljN2RlNDE0ZGY1NGM0MDUxZWQyOWRiMTE2ZDU3MDgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjUwMzJlN2IyODg1MzE2NThlOTE0N2I0YmEyYjNhOGU1NGVmYTk1ZTdkMTJkYjY5NjNlMjRjMDJlNzdmZmU3NDgifQ"
         },
         {
-          "resource": "repo://libs/evidence-delivery-pipeline/src/syncDeliverables.ts#L226-L351",
-          "version": "repo-lines-v1:sha256:a36608ba172a2a3f023c0bb4c300d1a5dfee2f39518f3e581b2a6ec8db4ca265:eyJzZWxlY3RlZExpbmVDb3VudCI6MTI2LCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiI1NTNmZDc0YmQ2NGU3YzQzNTk4MWFmYjllNjAwMDQ4MjMxNTc3MWY4Y2I0YzMzMTZjMGMyZWZkMDAxOGZlZTc1IiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiIzZjE2M2Y3Nzg2YzQyY2E4ODkyNzBmNzUzYTc4MDYyNjQyNmMwM2Y5NzNhMDVhZGVhZWRkNGZhNGQyNzBmMGQ1IiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiIyMzRhMDFlOGYxZDM0M2YzODM3OWEzMGVlYzNkMmRlZDkwNjM3MzcwNGU0Mzk2OWU1NzY5MzUwNzBiYzliMTM5IiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MywiZm9sbG93aW5nQ29udGV4dEhhc2giOiJmYWI4NmZkYWI3MjNiNmQzMDI0MDgwZWE1ZGNjMmI1N2ZkNTA1OTIyMmFhMjEwN2Q2ZjFlNzkyMThmMmI3NTczIn0"
+          "resource": "repo://libs/evidence-delivery-pipeline/src/syncDeliverables.ts#L254-L342",
+          "version": "repo-lines-v1:sha256:3c90b72d3978c0c32508540d91ce6eb6e58ca2099f59a6a8776d19ff788d79bc:eyJzZWxlY3RlZExpbmVDb3VudCI6ODksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU1M2ZkNzRiZDY0ZTdjNDM1OTgxYWZiOWU2MDAwNDgyMzE1NzcxZjhjYjRjMzMxNmMwYzJlZmQwMDE4ZmVlNzUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU4ZjZlMGU4NTM2MTFjMjk0OThmZjYzMjI0ZmM5ZWI1NzQ5OWYwMDNlN2Q0NzlhM2Q1ZTVlMjYzMTg3ZTRiNDQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjIzNGEwMWU4ZjFkMzQzZjM4Mzc5YTMwZWVjM2QyZGVkOTA2MzczNzA0ZTQzOTY5ZTU3NjkzNTA3MGJjOWIxMzkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjA5YzE0NzA2OWRhNTQ2OGI1ZDQyMDgwNmEyODI5MTViNTcxYmQ1OTk3ZGJhYmEyOWVjYTE4NDVhMGJjZWJlY2UifQ"
         },
         {
           "resource": "repo://libs/evidence-model-io/src/managedSections.ts",
@@ -35,12 +35,12 @@
       "statement": "The CLI can HEAD preflight global runs; scoped HTTP acceptance uses projected context flows and explicit or contract stubs.",
       "evidence": [
         {
-          "resource": "repo://apps/cli/src/commands/test.ts",
-          "version": "repo-file-v1:sha256:3bd82a0a68a17ad1c63a1554814a53e0fc787572bb0fb1efda80dd8c66fffc79"
+          "resource": "repo://apps/cli/src/commands/test.ts#L116-L180",
+          "version": "repo-lines-v1:sha256:9d1bd778f2e5b56be74db8e9949cd172ae96fad8e50f2ff311944e4bcb1acc85:eyJzZWxlY3RlZExpbmVDb3VudCI6NjUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU0Y2ZhZGM0ZTgxZGNmZGU3N2FhZjhjMmY0Yjg2MTlkMTc2MzI4NGQzMzczYjk1NjdiZTIxNzkzZThkZjU0MWMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijc2ZGIxZGE3M2Y2ZWViZjI1NWRhOGQ3OGMwN2IxMmQ5NjZlNDE5NDQ4OGJmYTkyZDBhNTJhNTE3ZGIzMGJhOTUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImFhMjYyMGU4ZTVkNjI1MjlmMDM0ZTBiYmNiYzAyOTk3ZDJjNWQ0MTc0MWJjOWVkZDAxZmE4OGZjNTUxMGEwNzkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjY1MjFhNDZlZjcwOWMxZTlhMjdlNWFhZDBiZTNkZjUyMzI5ZDkxNDJkYTE4NTAzOWU0MzBhNzFiZmVkNjBlOTMifQ"
         },
         {
-          "resource": "repo://libs/evidence-acceptance/src/runner/index.ts#L110-L240",
-          "version": "repo-lines-v1:sha256:e431fe756e1103dd7f1a6f3949d81a46fbb0cba1e12d02f49670509651fd2a5d:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMxLCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiIyNjM1N2I0YTU5ODg3ZGM5YjAxNTIzNTM4NjA0NDU4ZWFkZTA1NWQxNjgxNjBjZDNkMjkyZTk4ZjU2NWZmNzIwIiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiJiNWJhYjBlZmJlYzM2NzA3NWUxNjYwMjMwMTVlN2FmMzA3Mjg0N2Q1OTgzOGQ0ODk3ODg3NmVjM2RjNTdlMWRiIiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiI3MTg4NzBhODA0MDlmOGM0Yzk5NDgwN2FmODI1OWNjMDRiZDBjNWNhMmU5ZjFjM2IxM2RlZjEwYjE2Mjc4NmQ2IiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MywiZm9sbG93aW5nQ29udGV4dEhhc2giOiIwZjk1ZDAwOWQ2MTJiZmIzNGRmZmRmYjQyMmQ2ZWZlN2IxOTVjNWZlMDRjMTRjMjNhOWZkYmVmMTU1YWNkOWQwIn0"
+          "resource": "repo://libs/evidence-acceptance/src/runner/index.ts#L143-L223",
+          "version": "repo-lines-v1:sha256:5cdc81e978330b250ee52e20e7033e47a43286430229595d993f7c854cf813d7:eyJzZWxlY3RlZExpbmVDb3VudCI6ODEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU2ODA2YzA1NThiZmRkMDdmZGZjMWU0Y2M3ZWYzMThkOGUyZTRiYmZiMTA5ODA0NWVkMmNkZGI3NWJjMzViODMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImNlY2MyMjljOTZhMmNjMGZiZDYyYjEzNmZlYTY5ZWQzOGQ5ZjE5ZGIzN2VkNDVjYTc1ZDhkMTZhMmE3M2Y5YTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjQwZDdlMjQzMzY2ODMwY2E2ZTkzODFlMDQ1NzE4ZWU3MmZmYmY0M2NhZjg5Zjc5ZGQ5NmVhODU5YzhhNzk3NGEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjA5ZmJhZDYyY2QwNTkxNTIzNGJiZGQ5MzRmM2IxMmM4ZDMyY2M2YjA1NTNjYzEzOGJjMGQwMGY5YWU5NWJhYWMifQ"
         }
       ]
     },
@@ -50,11 +50,11 @@
       "evidence": [
         {
           "resource": "repo://libs/evidence-acceptance/src/runner/index.ts",
-          "version": "repo-file-v1:sha256:e33a26eadf15d591cd159ec5ee102e7126f5e64a412d5414ace5729cb385c9e4"
+          "version": "repo-file-v1:sha256:d734e2fa2a2aa6b66222c30f40ee69c696f9da985f15cbf1f76febf1f046ba93"
         },
         {
           "resource": "repo://libs/evidence-acceptance/src/suite/selection.ts",
-          "version": "repo-file-v1:sha256:555cdbc7b249763a3c59a938a4e4e77a6307cd85b3668dbbc1401ab9e3a4a9d5"
+          "version": "repo-file-v1:sha256:0f7c8fd58c7033528f6ed9fac13a12cb34076325658eb9e50c5b9e0b73735796"
         }
       ]
     },
@@ -64,11 +64,11 @@
       "evidence": [
         {
           "resource": "repo://apps/cli/src/commands/test.ts",
-          "version": "repo-file-v1:sha256:3bd82a0a68a17ad1c63a1554814a53e0fc787572bb0fb1efda80dd8c66fffc79"
+          "version": "repo-file-v1:sha256:046aa5dd3278da23da590839ecc3fc470f9e009847f2ed5306bc95564a1c641e"
         },
         {
           "resource": "repo://apps/cli/tests/governance.e2e.spec.ts",
-          "version": "repo-file-v1:sha256:17937af76bff64799dae7cf38e666993d7b4175822ca453808a73d9d3bd809ef"
+          "version": "repo-file-v1:sha256:601aee5e75b10bdb0d5f5e47f1d24915acd8e1eb2045ae1f68ab713afc721070"
         }
       ]
     },
@@ -78,15 +78,15 @@
       "evidence": [
         {
           "resource": "repo://apps/cli/src/commands/test.ts",
-          "version": "repo-file-v1:sha256:3bd82a0a68a17ad1c63a1554814a53e0fc787572bb0fb1efda80dd8c66fffc79"
+          "version": "repo-file-v1:sha256:046aa5dd3278da23da590839ecc3fc470f9e009847f2ed5306bc95564a1c641e"
         },
         {
-          "resource": "repo://libs/evidence-acceptance/src/runner/playwright/flowSteps.ts#L210-L306",
-          "version": "repo-lines-v1:sha256:428fe35696d333b57e14a4430379e883791fafd74b31333b0cf529a8aca19cea:eyJzZWxlY3RlZExpbmVDb3VudCI6OTcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRmZjM5MTZiZThkNTI5YWVkNGY4YWE1NmQ5YjM0NmVkN2VmZWY3NTFlNzdiZWFiM2Y2MTM2NGM4MjQ1NGM0OTEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjZiMDk1ZTM1ZWJlNmU0ZjdjMjZiZmYzYzY3ZjllNmRiMWQ5YTBiODZhYmU4NDNjMjM1MmJmN2FhYTUwNzFkZjIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImVmMTA0NDk2ZGNmZTBiMTI2NGRkYzIwMmIzYzJjZWEyNzJiNDY0ZDg5YTBkYTFlZWJhMDg0Y2VlYmMzZjEwNmQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijk3ZDg2MzJlNTRlOTI5OGFiYjk1ODcyN2UyZDUxNDA4YWJhZjEzNjYwMzUzNzkxMDE0MGFiZjY1YjMwYWI2MTMifQ"
+          "resource": "repo://libs/evidence-acceptance/src/runner/playwright/flowSteps.ts#L331-L443",
+          "version": "repo-lines-v1:sha256:0a148b37ac8ef99047005ef5465e8f7ce1c9aab5dc49845dfdc328b8231febb8:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEzLCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiJkZmYzOTE2YmU4ZDUyOWFlZDRmOGFhNTZkOWIzNDZlZDdlZmVmNzUxZTc3YmVhYjNmNjEzNjRjODI0NTRjNDkxIiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiI2YjA5NWUzNWViZTZlNGY3YzI2YmZmM2M2N2Y5ZTZkYjFkOWEwYjg2YWJlODQzYzIzNTJiZjdhYWE1MDcxZGYyIiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiJlZjEwNDQ5NmRjZmUwYjEyNjRkZGMyMDJiM2MyY2VhMjcyYjQ2NGQ4OWEwZGExZWViYTA4NGNlZWJjM2YxMDZkIiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MywiZm9sbG93aW5nQ29udGV4dEhhc2giOiI5N2Q4NjMyZTU0ZTkyOThhYmI5NTg3MjdlMmQ1MTQwOGFiYWYxMzY2MDM1Mzc5MTAxNDBhYmY2NWIzMGFiNjEzIn0"
         },
         {
           "resource": "repo://libs/evidence-acceptance/src/runner/suiteDrift.ts",
-          "version": "repo-file-v1:sha256:7e55df71a0224869700946d583995a506bfa3592a802b466b331b819138ae837"
+          "version": "repo-file-v1:sha256:6896e2a9213bf734106e8fa4bbde48d9147035747a50d7b8c285ca1ccc432c6e"
         }
       ]
     },
@@ -96,7 +96,7 @@
       "evidence": [
         {
           "resource": "repo://libs/evidence-delivery-pipeline/src/githubWorkflows.ts",
-          "version": "repo-file-v1:sha256:ac702290c90b0f405aa2dd3d2c317e54237a2de855ec70ca053f2788ad2c4d84"
+          "version": "repo-file-v1:sha256:3822ce5b8e38568f62108faf95f675b49c323203d2f4b8ae73f9de6750b68e8c"
         }
       ]
     },
@@ -105,12 +105,12 @@
       "statement": "Repository example verification checks exact current export artifacts without rewriting the examples.",
       "evidence": [
         {
-          "resource": "repo://apps/cli/src/commands/export.ts#L58-L78",
-          "version": "repo-lines-v1:sha256:8500f161a31359ca27bfe7f4dae0530f39dde0d8187ce219e77ccf0a6b2dbaac:eyJzZWxlY3RlZExpbmVDb3VudCI6MjEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE3YjQ1NTVkNmU2ZGMzYTUyYmFhZDQzMmRiOGJlMGZlOTIzZDk5NTZkNjNlNTQyN2YzYWUzNzM3ZjdlMDg3ODkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImRiYzQ4ODQwODIzYmIwZmEwNmY3ZDU2ZGQ3YTY3ZjdiNDhkMTlkOTU5OWZlZjc1ZDE4MWRmYzBjODc3ZTI5M2QiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjRlMDgxNjdmNTVkZTQ0MDdkZjhjZmU0ZDczMTJhMDUyZWJjNTg3YjAwNTIzYzU3YWY5OTE3M2Q3ZTBjY2UxZDMifQ"
+          "resource": "repo://apps/cli/src/commands/export.ts#L49-L67",
+          "version": "repo-lines-v1:sha256:47e346be5ad77194772c0d8f1ce7716d23c60020c6cbc81473d970a58ff0d514:eyJzZWxlY3RlZExpbmVDb3VudCI6MTksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE3YjQ1NTVkNmU2ZGMzYTUyYmFhZDQzMmRiOGJlMGZlOTIzZDk5NTZkNjNlNTQyN2YzYWUzNzM3ZjdlMDg3ODkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImRiYzQ4ODQwODIzYmIwZmEwNmY3ZDU2ZGQ3YTY3ZjdiNDhkMTlkOTU5OWZlZjc1ZDE4MWRmYzBjODc3ZTI5M2QiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjRlMDgxNjdmNTVkZTQ0MDdkZjhjZmU0ZDczMTJhMDUyZWJjNTg3YjAwNTIzYzU3YWY5OTE3M2Q3ZTBjY2UxZDMifQ"
         },
         {
           "resource": "repo://tools/verify-fulfillment-examples.mjs",
-          "version": "repo-file-v1:sha256:56c5efd2e649be1e645092d1f3396b35417d5040a839bc17fdf092ac4fba87f0"
+          "version": "repo-file-v1:sha256:7b5c0a9e8b0ddbd6fe1c1f8f751fe290442ca7f092ce523f8181ce2bb8b2b3e6"
         }
       ]
     },
@@ -120,77 +120,65 @@
       "evidence": [
         {
           "resource": "repo://apps/cli/src/commands/story.ts",
-          "version": "repo-file-v1:sha256:50ce84aefa570501a00814dc5cfb8f19b42c1ef0c74959c37c34833442683ddc"
+          "version": "repo-file-v1:sha256:6ee1981fe3f56726fff2c599aa3b30c856c079899355d1a82226ff1551a987d0"
         },
         {
           "resource": "repo://libs/evidence-model-core/src/story/flowStoryProjector.ts",
-          "version": "repo-file-v1:sha256:74b597014932674e5e6cab8de76fc1e79c1888f6b4666e8889988c54e186d2d6"
+          "version": "repo-file-v1:sha256:8fb8893feae88ba3799315fa8e00c645f833fa828b26d4ea17644bcbb24702f6"
         }
       ]
     },
     {
       "id": "claim_d89119d25c134f68a2af1b270164cc7a",
-      "statement": "The same export configuration controls hypermedia, Bruno and agent block handling; equivalently configured verify checks expected bytes and skipping agent blocks does not suppress the workspace index.",
+      "statement": "Watch uses workspace settings rather than partial export flags. Skipping agent blocks does not skip the workspace index.",
       "evidence": [
         {
-          "resource": "repo://apps/cli/src/commands/export.ts",
-          "version": "repo-file-v1:sha256:6fee3fe5504c1bde03478cedf31b3a78bf7342a1fa3b5446de386ce35d2bef35"
+          "resource": "repo://apps/cli/src/commands/export.ts#L17-L47",
+          "version": "repo-lines-v1:sha256:b1c16b678d7fd40bb5b62e715636635e447867f956ec65e16fbdf0598dc724f3:eyJzZWxlY3RlZExpbmVDb3VudCI6MzEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhhOWYzOTZjYmE0ZWY5ZDU1NTkwMmU5YTZhN2JhYzEwYTU2NzU0ZDgyOTZkZDhiNWQyY2E4OWEzYTZkYTc3MDAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE2ODhhZjcyOTc1MTU5NmU0NTg1NmE4NDQ1NmJhMTRkZDM3MGI5NTA3ZjQ3YzdmYzVjZjMwNjFiY2FkMzFkOTIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjVmNDQ0YTQzMzQ2MWEyMzk1OWFkOTk3NzBkYTM4N2IwNGYzMGZjMjc1Zjg5NzVkZThjM2U0ZjI0YzkwY2UzNTEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjZmYmY1ZWZmMjUyMzNiYzA3YjEyNjZjMTY2MGViMjIwZjJjZjVlOGJlOTExZmQ1M2E3NjNlZmRhY2I4MGNlOTYifQ"
         },
         {
-          "resource": "repo://apps/cli/src/router.ts#L92-L115",
-          "version": "repo-lines-v1:sha256:62d55f7141445f84140773458ca0e49d1061c819eb807f419ec2489456c1241c:eyJzZWxlY3RlZExpbmVDb3VudCI6MjQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjMyZWY0MDZkYWVkMzk0MDI1MTNjZmI4ODg4MWUwNmJhZmFkMWFiMzYzNzUwOWQxOWJjMTY5NDI5ZDg5Y2VlMjkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU5ZDg5OWFkMzkwNWEyOTBmNmIwMDg0N2YyNDA3ZDZjNzhlMGRkOWVjNDE2NTQ0YjllZWNmZGQ1MjZjNzYwZDMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjQyYTg0NzFmZTUyZGJiOGQxMDJiMTkzNjYxNWRmNDYyYTk5NzFhNTlmMzQxMTdhMGEwZGYxYTEyMjI4MTIwYmUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImNmYjlhMDk4NzJiMWE1YWJiMDlmZjIyOWM5ZGM4ZDNhMDY4MThkNWU1MDFlNjUyYzNjNDE2YWYyMDI5YzUyYmYifQ"
+          "resource": "repo://apps/cli/src/router.ts#L105-L123",
+          "version": "repo-lines-v1:sha256:e500cc6803dcecc91b4602738964d3cc7e1e1d6c295d62af9d25e64b9a51694e:eyJzZWxlY3RlZExpbmVDb3VudCI6MTksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjMyZWY0MDZkYWVkMzk0MDI1MTNjZmI4ODg4MWUwNmJhZmFkMWFiMzYzNzUwOWQxOWJjMTY5NDI5ZDg5Y2VlMjkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU5ZDg5OWFkMzkwNWEyOTBmNmIwMDg0N2YyNDA3ZDZjNzhlMGRkOWVjNDE2NTQ0YjllZWNmZGQ1MjZjNzYwZDMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjQyYTg0NzFmZTUyZGJiOGQxMDJiMTkzNjYxNWRmNDYyYTk5NzFhNTlmMzQxMTdhMGEwZGYxYTEyMjI4MTIwYmUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImNmYjlhMDk4NzJiMWE1YWJiMDlmZjIyOWM5ZGM4ZDNhMDY4MThkNWU1MDFlNjUyYzNjNDE2YWYyMDI5YzUyYmYifQ"
         },
         {
-          "resource": "repo://libs/evidence-delivery-pipeline/src/renderDeliverables.ts#L64-L107",
-          "version": "repo-lines-v1:sha256:67603a4336b73376cce3835a413965f5f8f32419d4b0114b5ebb9cdc840e7168:eyJzZWxlY3RlZExpbmVDb3VudCI6NDQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhhYWIzMWZjMzFkOTE2MTM2ZDkzNTIzNjQ3NGRjYjJkNzBhMjY1ZDQyMDNhNmIwM2UwNzNjMjFmNjRmNGMyZmUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjkxOWIxZWQ5N2JkMzQxMzQ4Y2ViZjUwM2NmYmM2YWEyNmUxNmRlMjgwNmEzNzU2MDc5OTA1MjdmNzU5OTBjZDciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImQ0OTc1YjYwOTQ0M2FkOTc5YjQ3Njg4ODU1YjNjODlhMzUwZThhODIyZjcyYWE5ZDFhMTg2NWMzNWJjNTVjZTQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjE3ZmM0YjQzOGEzYjM2MTY2NTRmNmY4NzNlZjE4MTE3MWU0YzJmOTU0ZTg2NDYwNTgwOWRjMGYwNDYwMmRjZTYifQ"
-        },
-        {
-          "resource": "repo://libs/evidence-delivery-pipeline/src/syncDeliverables.ts#L118-L145",
-          "version": "repo-lines-v1:sha256:563c6d0e29500faa86140df75335e273c7c34ffabed9164fa0c396c5d1c756dc:eyJzZWxlY3RlZExpbmVDb3VudCI6MjgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM5NmI3MWRhNGJlNDA1YWU1MDBmYjhhNWRiMzExYWY3MzJhNjE0N2VjNWM5MDFjMjAzNzRlOGNmYmI3ZWU4YjUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU5MjZmYzIwOTczOGE5OTFlZmM0MjZjNjNkNmFjMGFkZjQwZmQ3MDFiYjBjMzBmOTZlZGZjZWUwNWI3Y2I3YTQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjJjOTgwMjFkMTkwZjgzNmQ4ZGYxNjI3N2U3MjBkNWQ3NmU5Njk4OTJlMzg3MDY0OWEzNzNlMDFkYTE3OWRlNWEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjVjYjU1ODc0MzUxYjdiMmVkZTE0OGEyYzJjNjVkYmI5MWZiYjExOTYxYTZjMjVhMzY3YmI0YTk4NTNjMmM2OWEifQ"
+          "resource": "repo://libs/evidence-delivery-pipeline/src/syncDeliverables.ts#L131-L156",
+          "version": "repo-lines-v1:sha256:f7b08e40624811019baee5fd440858bbfc54b3f8a1deef1aeb1c30f0ccf01c78:eyJzZWxlY3RlZExpbmVDb3VudCI6MjYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImM4ZmEyOTk2OTMzZjNmMTRiZDAwNDEyNTZkMzlhNWVkMzdmNDQwOTU3MGFkZGJjZDVlZDFkNTNjMWEyZDdhMGQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRmYWMyZDk4M2FhY2JjZjFjYjI5NmFkMWE4OGMyZjNmY2JjODg3MTAwYjcxZjNiOWEzNjAxMjljMDQ5M2JmMzQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjZjYjlhMzg3Njk4NmI1MzMxZDBkZGE1MzQ3MzM0NWZmYmFlMzk2ZWQ5YjQ5NGVkYTcxMmQ1YmJhZDc5MzlmZWQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjU4ZjBlNzVkNTc3ZDFkZGVkOWY2OWIxZWU0N2Y5NmQ2YzcxZTY4Mjk2NTM1ZjVlZDRiOGRlMDY1YTRiY2NmMjQifQ"
         }
       ]
     },
     {
       "id": "claim_74d5cb9bbc884fceaeda5e41e92a19a3",
-      "statement": "Desktop story loading uses the saved model and the same projected flow presentation as CLI.",
+      "statement": "Desktop story projection uses the supplied document or saved fallback and shares presentation with CLI.",
       "evidence": [
         {
-          "resource": "repo://apps/desktop/src/main/storyIpc.ts",
-          "version": "repo-file-v1:sha256:e9899fce36982910e22e872a4043bda85ac569b380f087490f1f668036699763"
+          "resource": "repo://apps/cli/src/commands/story.ts",
+          "version": "repo-file-v1:sha256:6ee1981fe3f56726fff2c599aa3b30c856c079899355d1a82226ff1551a987d0"
         },
         {
-          "resource": "repo://libs/desktop/services/src/storyService.ts",
-          "version": "repo-file-v1:sha256:a3ab4809df995956074d600d3ed6444874d09d61d3750bb7a45aeaafea7aa5e1"
+          "resource": "repo://libs/desktop/services/src/storyService.ts#L56-L70",
+          "version": "repo-lines-v1:sha256:6edd66080a5187949ed9f6bfcb5c39a512c997c7fbefeac0b6f92513032707d3:eyJzZWxlY3RlZExpbmVDb3VudCI6MTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjZjZDdkNzc1ZTZmMDAwZGZiMjMxMDljMjA5YjI0NDE1MTJlMjI1ZWZhZGU0ZjQ5ZjczNTk5MGRlZGRkNmJmNTAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRmNWVlMWNjZDg5YWM0YjRiODBhZDk2N2U0ZGU1MTBlOGY5ZDExYzI5MDRlOTQ3Y2EyNDQ1N2RmNWIzNTVjNmUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjMxYmIyZWE1Yjg0OWIyNjBjYWFmMTRkNWQ3OTQ0NjI3MWNmZGNkNTJlMjc0ZmVlODgxYjQ0MTI2YjIzOTAwYzUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoxLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEifQ"
         },
         {
           "resource": "repo://libs/evidence-model-core/src/story/flowStoryProjector.ts",
-          "version": "repo-file-v1:sha256:74b597014932674e5e6cab8de76fc1e79c1888f6b4666e8889988c54e186d2d6"
+          "version": "repo-file-v1:sha256:8fb8893feae88ba3799315fa8e00c645f833fa828b26d4ea17644bcbb24702f6"
         }
       ]
     },
     {
       "id": "claim_92461527334b446e981ebb37b9535ab8",
-      "statement": "Acceptance v16 uses smoke, happy, rule_counterexample and derived_negative tiers, records network coverage and runs scheduled Playwright projects with ancestor failure tracking.",
+      "statement": "The suite records network coverage and four tiers. Playwright request contexts execute staged workers with ancestor checks and bail policy.",
       "evidence": [
         {
-          "resource": "repo://libs/evidence-acceptance-compiler/src/projectSuite.ts",
-          "version": "repo-file-v1:sha256:350c395cac9d962db7bf7c711726edc73054f472b55f50f41b7345d589eebfec"
-        },
-        {
-          "resource": "repo://libs/evidence-acceptance-compiler/src/types.ts#L88-L96",
+          "resource": "repo://libs/evidence-acceptance-compiler/src/types.ts#L112-L120",
           "version": "repo-lines-v1:sha256:b7f0af2f3264244666982f9332d9d1ca40b733c9960aaf8d0df9219de61e8f12:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZDZkZjdiYTUwMGRlMzhiZTQ4ZmE1NTQyZmUzMWQ2NTlmMzA2NTFmMTdmNWNkYjEwYjZlYjFjNTYwMWRlMjZlNiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOGZjMmE5ZWU3M2EyNmE3MzQ2NzYyYjgwYWMxN2IzOWRlYzI5NTIzZWU4MDAxZmRmNmI3ZWE3ODJkMDE2N2MwMyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZmZkYmYzNWE4MjE3YWZkMTcxZTdhNzYxMzJlZTQ3OGRmMWFjYWNkYjA1MmEwZTMzZDgyYzAzYzRlNTk0NDgyNSJ9"
         },
         {
-          "resource": "repo://libs/evidence-acceptance/src/runner/playwright/configBuilder.ts",
-          "version": "repo-file-v1:sha256:449ca5d230f24b352fb50bf51eba0991ff4a22acfc9ef366a5688e9317641c4a"
+          "resource": "repo://libs/evidence-acceptance/src/runner/playwright/runSuite.ts#L36-L137",
+          "version": "repo-lines-v1:sha256:b95082c065e863072a7c8a5d8701871d36128f38929e490cabcfd805fab59036:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAyLCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiI2YmRmZWM4MmExZmIzY2E3ZTY0MTM4MDE1MzU1YWM1OTM3NGNmNTdjMGZkY2JiOWUwMjQ5M2U4ZGY0ZjRlNTFlIiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiI1NTIyYzQyY2QxOWM2ZDAzZDgwOGM0NTI3MjA1NTI4MjViN2VhMWM1YjQ5MWIyMTg1MTFjYWM3NDE1Y2Y5ZDliIiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiI3NTRhZmQ2NTk1ODA4N2UzY2YwMjYzMzBkZTc3ZWIzODk4NDYxOTUzMTJkMjcwZjMyYjNmMWE2ZmRmNGZiMzg5IiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MywiZm9sbG93aW5nQ29udGV4dEhhc2giOiIyNjE5MmIzNGJkN2QwZWI1MGI4NDE2N2Q5OGQxYmM4MmU2NGRlN2MzNDllNzk3ZmNhZGYwZGExOGIzMWQzYzc2In0"
         },
         {
-          "resource": "repo://libs/evidence-acceptance/src/runner/playwright/reportMapper.ts",
-          "version": "repo-file-v1:sha256:3f21668a344737427691809f8a19c53b919dd2088c8986b19fd52c24df045fb6"
-        },
-        {
-          "resource": "repo://libs/evidence-acceptance/src/suite/schema.ts#L10-L13",
-          "version": "repo-lines-v1:sha256:39b687f76111ce4641a3490256c31cc67e4a57341ed30b2e8118c972fbc45bb9:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYjgyNjk1YWE2YzliZWM5OTljNGZmOWZiMGQyMTBkOWM3MGFlNmUwMWIyMjI5Yzg0YWIzMzY3NmZkYzJhZGVhMSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNmRmYzM3OGUxODg2YTQ0Mzk4NmIwN2U3MThlYWY0YWNhNDdiM2RkZGE2YjYyMWI1NWI5OWFmN2UxZmZmYjZiZiJ9"
+          "resource": "repo://libs/evidence-acceptance/src/suite/schema.ts#L196-L210",
+          "version": "repo-lines-v1:sha256:96c8250304c8af8b2a39f8ee32683f18e469d39633237299de1a88842c9cb04c:eyJzZWxlY3RlZExpbmVDb3VudCI6MTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjljYTgzMThlOGIyYTcyZDBkZGM0MTVmMzJjYzJkOGRlNTc5NTQ2Y2NkYTFkOTA5MmI3NmRlODNjYzJhOWRiMmYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE5ODg0NzhiNmMwNzllNTA0YzY1Y2U2ZGVjZmE3YjY3Mjg0Y2FhNjE4YWI1Mjc1NTZlMmJkYjVmN2U3N2E2YmMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjIzZmUxNzQ2MzBhYjY1ZWQ3NjdhY2EzZTUxNDY3MzNkZTlkMDNjMzJjMzgyMzE1OTI2YzYwOGVkYTg5MGIzNTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImZiMmJhMzgwZmI2OWJkODdjYzNkOGYwMTg3YWJkYmRlYjg4YmI1ZjdmYjQxOWUxNTI4Y2VkNDk1NDZkY2Q5MDYifQ"
         }
       ]
     },
@@ -199,7 +187,7 @@
       "statement": "The generated Schemathesis workflow runs against published OpenAPI and uploads structured results.",
       "evidence": [
         {
-          "resource": "repo://libs/evidence-delivery-pipeline/src/githubWorkflows.ts#L373-L435",
+          "resource": "repo://libs/evidence-delivery-pipeline/src/githubWorkflows.ts#L409-L471",
           "version": "repo-lines-v1:sha256:74311fac08cd7596c26378a80df781815320e38614bf2e16b8bdbd65f8f86510:eyJzZWxlY3RlZExpbmVDb3VudCI6NjMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjA3ZGNhM2MyMTMwMDhhN2U2ZGRiZGY2MmUxN2JjMWU5MWEyYzQ5NTMxNjRkNDVjOWQwNTY0ZjZkOGI2YTk1YzciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQyYTJjYjI1YTEyMmI0NDIyMWE2MjM0ZWM2NjBhN2I1ZmI3ZjliZGU3YjNiOWUyYjNjNTU5YTBkOTZmYWM3MzkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjlhZjg4ZTNkODk5ZGZjNjI0NDI3NzI2MjkwY2EzNDFkODRjNmE4ZGNiZDY2YWRmYjIyN2I0MTU2ZWVhMmZkYWUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImY2ZWUxNWNjNzAwODQyOTI4NTM2ZmUxNTIzZDVhMTA2Mzk1Y2UyMmY0MDkyOTkwMzBjOTI3YmRlODJlMGFkOGQifQ"
         }
       ]
@@ -209,34 +197,26 @@
       "statement": "Bruno uses 20-rule-counterexamples and 30-derived-neg; the HTTP tier remains derived_negative.",
       "evidence": [
         {
-          "resource": "repo://libs/evidence-acceptance-compiler/src/types.ts#L88-L96",
-          "version": "repo-lines-v1:sha256:b7f0af2f3264244666982f9332d9d1ca40b733c9960aaf8d0df9219de61e8f12:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZDZkZjdiYTUwMGRlMzhiZTQ4ZmE1NTQyZmUzMWQ2NTlmMzA2NTFmMTdmNWNkYjEwYjZlYjFjNTYwMWRlMjZlNiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOGZjMmE5ZWU3M2EyNmE3MzQ2NzYyYjgwYWMxN2IzOWRlYzI5NTIzZWU4MDAxZmRmNmI3ZWE3ODJkMDE2N2MwMyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZmZkYmYzNWE4MjE3YWZkMTcxZTdhNzYxMzJlZTQ3OGRmMWFjYWNkYjA1MmEwZTMzZDgyYzAzYzRlNTk0NDgyNSJ9"
+          "resource": "repo://libs/evidence-acceptance-compiler/src/types.ts#L112-L119",
+          "version": "repo-lines-v1:sha256:1731cd5b9d8a10802619778470df29c6f795cb5b93584d5222d555152f76a282:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZDZkZjdiYTUwMGRlMzhiZTQ4ZmE1NTQyZmUzMWQ2NTlmMzA2NTFmMTdmNWNkYjEwYjZlYjFjNTYwMWRlMjZlNiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYThkNDAzMjkwOTQ3NTE4NTBlYWIxOTliYWExZmI3MDhkMWQwMTllZTQ3ZDc3ZTRjNDEzZjQ5MjlmOWE1MTRhMiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOGZjMmE5ZWU3M2EyNmE3MzQ2NzYyYjgwYWMxN2IzOWRlYzI5NTIzZWU4MDAxZmRmNmI3ZWE3ODJkMDE2N2MwMyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZGY0MTUxMjMwNjdjMzA0NDQ1NzdlNTg3MDI2YjhjNzlmZTI1ZDU5NjU4MmViYTU5M2U1YmVlZTI4NmJjNjEzMSJ9"
         },
         {
-          "resource": "repo://libs/evidence-acceptance/src/renderers/bruno/brunoRenderer.ts#L55-L71",
-          "version": "repo-lines-v1:sha256:92f1940ea756620b5d2200f999ceb9ba322431594692fb2feba6b58a864b6584:eyJzZWxlY3RlZExpbmVDb3VudCI6MTcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjcwYzhmNmE1ODZmNGRlNjMxMGYyZGNjODQ5YTBmNTFiYzFmYTk2NDU0ZWQ5YWM4MjAzODYyMDc0ZWNmZDAwZWEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjZlMzk1YjkwYmVmYjgyYzQ0NzliZmNjYWNjMWQyYmU5NWNmZGE0ZjAyNWViNTIyOWQ3NjVlNjJiYTk2MGYyMzMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImYxM2Q4Yjk1NjE0ZGMyYzljOTQ2NGFlZWMxNzNiOTcwODkyN2RiNWRkZTkwNjZhMjQ1YzRhMzA1MTQwMTdjNWIifQ"
-        },
-        {
-          "resource": "repo://libs/evidence-delivery-pipeline/src/syncDeliverables.ts#L283-L332",
-          "version": "repo-lines-v1:sha256:523727128475f50945591834811efc838168069d7d7e5b5342f0d20e71d208bc:eyJzZWxlY3RlZExpbmVDb3VudCI6NTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdhNDA0M2QxODVlM2Y5NDdlOGIzZWRlOTA2Y2M2OTZlODhmOTI3ZTQ4MDIxNDc4NWE1OGNiMDJjYzIwNDcwM2UiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijg1NDEyZWI2MDZmNDEwMzVmNmY1YzM3MmNmMDEzNGQ0YWZiYjg4ZTEzZDY1Nzk5MjllNzMwNThiNTQ0YTk4NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjllZDhjMjliZGRiYTVjMDZjMGRjNGJkMjc0ODI2ZTVhNTY5MDcwN2Y4MGFlMWFhZGM1NjJlOGJiM2QzZjFiNmYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjVmM2ZkMDc2MDBlZjViYWI5YmFkMDIyY2VmMzAyMDgyZmFmZWRhZWEzYzUxNzcyNTcxZDc5ZjVjNGI2ZDU3NDcifQ"
+          "resource": "repo://libs/evidence-acceptance/src/renderers/bruno/brunoRenderer.ts#L58-L70",
+          "version": "repo-lines-v1:sha256:52b1eabdddc529f970678b6fd2bcef86be5366d93642404e9abf800773a112ab:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk4ZTkxZDY4NGQ5NWY1NzI0YThlZGYwYzc4ODlmMTczYjlkMDZmZDZhMjgxYTU2NzBjYzgwNWZiMWYxYjU3MTAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjRkNWNkMmZiNGYzZGY4ODQ1MTUyNTViMzk1MjNmMmY4YjU0NzJiZWVhOWY1NjZmZmNhMjA0ZGI4MDI1NjEwNDEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjIxZmU1NmM2Mzk0YWVhZTVhOGI5MWQ3M2RhNjk2NDZiYjYxYTY0ZTU5ZWExNmNhNmE5ZThkMDQ0N2RlMTUyYWUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImJlNDIyMmZhMzI0MzVkMDk1NmMzMTA5NmZiYTYyOTg3ODI3NTUxMTlkZWZlMDk2NDY2MjUzZTE1NjAyNmIxZTcifQ"
         }
       ]
     },
     {
       "id": "claim_60adcc3dda6f4071950fcfdd64f4cf04",
-      "statement": "Bruno contract index generation is optional and no-Bruno export and verify preserve existing collections and index.",
+      "statement": "Acceptance rendering supplies Bruno index context, excludes replay and race flows from Bruno and expands conditional GET into two reads.",
       "evidence": [
         {
-          "resource": "repo://apps/cli/src/commands/export.spec.ts",
-          "version": "repo-file-v1:sha256:3aed211ecdf2d51afa719afe72d7e4ff8dcd69d9aae82ef0ebb47e9aede92b2c"
+          "resource": "repo://libs/evidence-acceptance/src/renderers/suiteRenderer.ts#L89-L125",
+          "version": "repo-lines-v1:sha256:c113c5e7d7c171b5bf0230d5127b10340f2355f00dffe9be7e9ce821de67a3bd:eyJzZWxlY3RlZExpbmVDb3VudCI6MzcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImJjNmRiODdhM2Y2ZTJjOWMxZTkyZGM1ZjhlNGIwNDExY2EzZTU5NGE3M2Q0ZTg3NGM2MWRkYWVlNWM0NDE1NmMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM3NGM2NmRhNDZjYTgxOTVkZTUxZDc1M2ZkY2UzMTUxM2U3Yjg0YmQyY2NhOGUyNzUwNThiMWNiZGQxYThhYTIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjMwMzU2NDMyNzZjNTY5OTY4ZDI5MDA4Yjc2MzY5MjBkYjdkNzViMzgxNzI3MWNiZGI3NzM0ZTU3NGViMjhjOWIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijc1MGUyNTA5NjAwMjY0NmFhNjRkZTYzMjI0OGExYjgzMjc1ZjUwYTlkZDY3NWVlNGZmMDJmZWJiNWJmYTIwZTIifQ"
         },
         {
-          "resource": "repo://libs/evidence-acceptance/src/renderers/suiteRenderer.ts",
-          "version": "repo-file-v1:sha256:5acaf6e0fe5341327f3487ceee9cdbb811e46db2b140882fcb4fea7315bad956"
-        },
-        {
-          "resource": "repo://libs/evidence-delivery-pipeline/src/syncDeliverables.ts",
-          "version": "repo-file-v1:sha256:12c32970ef098af58e5d5d16657de06bdf406b472d3b537857e725b0666dbcd4"
+          "resource": "repo://libs/evidence-delivery-pipeline/src/renderDeliverables.ts#L146-L152",
+          "version": "repo-lines-v1:sha256:69ce39e75b0b22ec45d948afd911b8975cff3e3db6cfdb03ab154a5418d45ad0:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYWNkOTk4YmY5ODQwZmFkNjU1Y2FlZmZiZDUzMDM4ZTI3MTdkNTUzZmMzNDRlNTM0NjNkMjZlOWIxMjA5OGQwNiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiODRlNDIwOGNkNmZmYjhjNGEzNTQ3YjJmNTRhZGExOTk3OGMzZjM2NWU3OGY5NTAyZWY1MTQ1Y2RkMmFhODU0MyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOTkwYjY2Y2IzZTE3YWE0YmNiYWM3NDc5MWYxNDg4ZmZiYjM0YTZiNzllZmY0M2U5Nzg4NDNmYjUwMWM0NTQyYiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNzA0OWE5OTFhNjAxZDlkMjk3NmJhOTliMWE3MzEzNjljYjQ1OGE2NWVjNzRiZGRmMDY2N2IwN2FiMDBmMzMxMiJ9"
         }
       ]
     },
@@ -246,21 +226,35 @@
       "evidence": [
         {
           "resource": "repo://libs/evidence-acceptance/src/renderers/bruno/contractIndexProtocol.ts",
-          "version": "repo-file-v1:sha256:88911793943dc816549977fb58150094e7c070336af9de84ff2f37fb8ae9c626"
+          "version": "repo-file-v1:sha256:10521274b6e3d723f701fc9d185e7ab9f1a61a6583c295e7b875f35f045fe35a"
         },
         {
           "resource": "repo://libs/evidence-acceptance/src/renderers/bruno/contractIndexRenderer.spec.ts",
-          "version": "repo-file-v1:sha256:7e87a6b4748385ddba20e11a2fc6300d7996f81aedc44125ac75032c93690e93"
+          "version": "repo-file-v1:sha256:a72316084a00c757846d8b775899af31f1834b7a857e12af3e0184cda0ea446f"
         },
         {
           "resource": "repo://libs/evidence-acceptance/src/renderers/bruno/contractIndexRenderer.ts",
-          "version": "repo-file-v1:sha256:ca38b937bc94126787f4a9b31bd4aa20e7ea84f1174971d033f044565b20812c"
+          "version": "repo-file-v1:sha256:e09bb6e01087e3785e0ff6bc5e02db15430f77bc18398891223178abf3cbd6ef"
+        }
+      ]
+    },
+    {
+      "id": "claim_512a4ed207374f638e0943e0ae0aefa8",
+      "statement": "Native suites index shared step definitions. If assumptions or hardening block every executable flow, the renderer withholds the suite.",
+      "evidence": [
+        {
+          "resource": "repo://libs/evidence-acceptance/src/renderers/suiteRenderer.ts#L41-L92",
+          "version": "repo-lines-v1:sha256:c4f3818c261ef5896ef1fa7dd36779903030ea694df27fda4601b84befc4ddba:eyJzZWxlY3RlZExpbmVDb3VudCI6NTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQxZDcwMzVmYzg5NmZmYzNkMjA0NmZlZjMxZTJlOGU3NjYxMTBiNTNiOGIwZmQ5YjdkZjQxYjllMWQ2ODY4NjgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM2ZWUxNjhhMzBkNzg1NzI4YjhkZDYzYjVmNjU2NTI5MDU3M2YwODQ5MTkzMThlN2E1YjQ4YjUwZjY5ZGMzNjAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjZjNzZjOTEwYjNhYjNiNzkzOWFiZGZmMjUxN2FiNTYxNTQ4ZjQxOGMxYTlmM2Q2NGM0MGE1MjMwMjY0MTc0NzMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQyNWE3MzQ4OTA2M2NlMzJlOTRiMjllNTg0OGRkZGQ1ZWMyODk3MzcxYTc0ZmE2ZGNlMTBlMDFhODYwMjJlYTYifQ"
+        },
+        {
+          "resource": "repo://libs/evidence-delivery-pipeline/src/renderDeliverables.ts#L142-L152",
+          "version": "repo-lines-v1:sha256:8d7686e597b3fabeabf20577b089ce41fe087faebc49be005f606e2a808083ce:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM3Y2RhOWFiNjhiNDAwYzNhNGJhMTBlZGM4NjcwMDI4MmY2OWM1MTkyNTgwNjlhOGEzYWI4YTIzOTBmZjVhMDEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijg0ZTQyMDhjZDZmZmI4YzRhMzU0N2IyZjU0YWRhMTk5NzhjM2YzNjVlNzhmOTUwMmVmNTE0NWNkZDJhYTg1NDMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjdiYTdiY2VhZWZmZTA3MDY0YjhlNzU4ZWY0NmJhMTMyMjU3YmY3YTc5NmIwNjg3YTg4N2YxOTA1OWNhZTFhZmQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjcwNDlhOTkxYTYwMWQ5ZDI5NzZiYTk5YjFhNzMxMzY5Y2I0NThhNjVlYzc0YmRkZjA2NjdiMDdhYjAwZjMzMTIifQ"
         }
       ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-08T11:13:44.479Z"
+    "at": "2026-12-14T00:42:48.498Z"
   }
 }

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:0d1c6f74b041da3be723bacaa73ece0e75620ad0dbfbef7232cb2f0817c8ff7e",
+  "pageVersion": "sha256:20e03a2c0ea224ffc8ea874c0bd030050a867ff8f74620c54aace3950d538c1f",
   "claims": [
     {
       "id": "claim_8f09d2f9e00849f7b31f776628bec281",
@@ -12,7 +12,7 @@
         },
         {
           "resource": "repo://libs/evidence-evals/src/harness/inMemoryMcpClient.ts",
-          "version": "repo-file-v1:sha256:55afa5957f6fea2eec9d7e0f576444f4263c4398938fd23642027ae710958b31"
+          "version": "repo-file-v1:sha256:c8ff683c3a3f9fc7c3f49829c70baba5a25fbf9e77b25efbc2a38d513c94c950"
         },
         {
           "resource": "repo://libs/evidence-evals/src/promptfoo/evidenceProvider.ts",
@@ -22,12 +22,8 @@
     },
     {
       "id": "claim_ade4666f75a14e3c93d01901dee23aaf",
-      "statement": "regression（21 案例×3 轮）、capability（4 案例）、ablation（25 案例×6 变体）与 matrix（25 案例+3 注入对照×3 轮）分别衡量稳定性、探索能力、提示消融与模型升级风险。",
+      "statement": "Regression repeats eight case groups three times; capability isolates What-If, ablation removes prompt sections and the model matrix includes injection controls.",
       "evidence": [
-        {
-          "resource": "repo://libs/evidence-evals/README.md",
-          "version": "repo-file-v1:sha256:4f9de0161ad36931c900321469a1eccf2d8bce6bb5b29e3b1fa427219294f318"
-        },
         {
           "resource": "repo://libs/evidence-evals/promptfoo/ablation.yaml",
           "version": "repo-file-v1:sha256:e2b51282de97690433effdd37d6d3b1fd3afbde889391027c9ae0ec40282787b"
@@ -42,7 +38,7 @@
         },
         {
           "resource": "repo://libs/evidence-evals/promptfoo/regression.yaml",
-          "version": "repo-file-v1:sha256:09e37f3c63796df561281202c830dc94567b4259a2b1b0026832069aa7d45663"
+          "version": "repo-file-v1:sha256:aad38f09b176f5855ede3f269efe09b48dab46571d7a1f6beacae54aed612f9c"
         }
       ]
     },
@@ -72,17 +68,39 @@
       "evidence": [
         {
           "resource": "repo://libs/evidence-evals/src/harness/inMemoryMcpClient.ts",
-          "version": "repo-file-v1:sha256:55afa5957f6fea2eec9d7e0f576444f4263c4398938fd23642027ae710958b31"
+          "version": "repo-file-v1:sha256:c8ff683c3a3f9fc7c3f49829c70baba5a25fbf9e77b25efbc2a38d513c94c950"
         },
         {
           "resource": "repo://libs/evidence-evals/src/sync/importFromLangfuse.ts#L175-L228",
           "version": "repo-lines-v1:sha256:bf64c91098717bb49606cd81094893890a6fccf59cf2c792a00f2a7ebceb7a92:eyJzZWxlY3RlZExpbmVDb3VudCI6NTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU5Mzk1MzhhZTQ3NjBjN2FhY2M0NzdlNzczMWFhYmNmN2NhNzAxNWFhZTkxOGU4ODc4Y2QyMmU4ZGZiMTQ1YjIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjJjODgxOGEyZGVlMTc5ODM4YThlNmJhYzhkNmU1ZjBmNzlkMmI2NmQzZWM3ZjMwZDE3NDM1NjFjODhiYWY4YWIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjdhNGI0ODk1OWRjMDUzMTQ5ZWNlNDEyZGUyODU2ZWMxNzVmZTg4N2RjZjU3YWE2MTIzZjBmY2IyMmIyNzM2N2EiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQwNmQwMDgzOTVlZWFhODg3YjVmNmJhZTg2YzFmZjQyOWYyNGE1NzcyYmUyOGIzMmQ4MDM4MzdjZGM3Njg0N2IifQ"
         }
       ]
+    },
+    {
+      "id": "claim_ce4fccddda3f4b33a0364b8641e2de0b",
+      "statement": "The provider grades final fixed-clock sensors; expected frontier and assumption-review exceptions do not exempt unrelated blockers, and required reads must complete before writing.",
+      "evidence": [
+        {
+          "resource": "repo://libs/evidence-evals/src/graders/sensorAssertions.ts#L293-L328",
+          "version": "repo-lines-v1:sha256:52d79a3f379fea5825c8d63700aedf2110681c79d2f4b96afdc6426167d72658:eyJzZWxlY3RlZExpbmVDb3VudCI6MzYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM3ZmFjYjUwZjM3YzZlNjhkYzRhYjAyNjU3MThmMWQzZDUxZDZkYzZiMWVkMjRkY2JmNTI3NmFlMGVmYTk3NGUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI3ZTU3ODhkNWQ5ZDczZDI0YTgxZGJjMGE1YTc0YmZhODJjOWMzYjNhZjk5ZTUyYWY3OTZlOTBiNDY4YThhM2QiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjQ0MjFkMzBkMWY3NjliYmQ1NjVhZjJiMzU5MzE0Njg3NjYzOGIyNmM5MTA3YzgyOTQyODgxZDJiOTFkMTQ1MGIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjRmM2IyM2U5MjZlYTlmNGZiYjNhZDQ1N2IzZDM2MTc4YjUwMWQ4ZmFmZjY4YzE0NjJiMWVhMjFiZTU3ZjI4OTgifQ"
+        },
+        {
+          "resource": "repo://libs/evidence-evals/src/harness/inMemoryMcpClient.ts#L20-L23",
+          "version": "repo-lines-v1:sha256:6cbbd9859898c65f39552a9fc45521000a9aeb461377e9b486c00b116898df5d:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiY2VhMDg3ZThlMGFkZjE4MWEwN2E5YzdlMDZhOTJkMWI4YzgzN2I1MDQyZDRkNzEyMmFkNjg4MjdhOWU0Y2RlMyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZjZmNWI0MGIxNTg0NTdkMTc4NjRmMjE3OTA3ODZkZDVhMmVjZGI2NGI2NmE2NTFmNzg4ZDRlMjVjZDMzMDNkMiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMmMzYTJkZmI3MmMxMWY2NGU2YTYyNjBkMzNjZTYzZDA3NDQzZmNkNzFhN2UxYTI1MTkzNmQzMmY1MzQ4OTQ0YiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNGU3ZWRjNDgyODc1NGI4OTVhNjBlYWE4NmU0YWVlMDlkNWViODVjNzQ5MmIzNDUxY2RjMTMzY2Q2MjI2ZTcwNiJ9"
+        },
+        {
+          "resource": "repo://libs/evidence-evals/src/harness/inMemoryMcpClient.ts#L62-L82",
+          "version": "repo-lines-v1:sha256:b1dae212e5599e8796073354b78a298ebb17478c20a93dfd826001020f21018c:eyJzZWxlY3RlZExpbmVDb3VudCI6MjEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU0MWZkMzAyOTM1M2M1ODhiYjk0ZmM4Mjg1MGExMWNhMTNiYmMzMjNjMjQ2MjdmMGY3YWYzZGZiZjAzYjViMmQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFhZDkzY2FlODU2ZDEzZmMzZDVjMWUwMWQ5YjVjMDMwMWFhZjRlN2ZhM2E0NTc4MzFjOTIyNjZhNzliZDIyOWIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImYyNTdiNTQ0YTBhMjU2NGU1OWFmODdiNmNlYTkxMDdjZWJhMmVkYmY0MjUyODNmY2U0N2M2NGIwMjQ4MDMwYjgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjY5ZTE1NjgzNjEzMjE3ZWNjZDA4YTU4ZTkzM2JkNDI0YWI4ZjY3YTYyZjk3YjJmNDA3OTZmNzJlZGJiZTM0MzYifQ"
+        },
+        {
+          "resource": "repo://libs/evidence-evals/src/promptfoo/evidenceProvider.ts#L230-L238",
+          "version": "repo-lines-v1:sha256:2d3ce976dd31cacd8c5a69ac95e47e4917953456ef8165aae6a1793b94e22b3e:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMjA5NDIyMGYzNzg4ZDY0NWU5M2UwZDk3ZWY3ZDYyYjQzNWYxOTY2OTg0NGEzNTljZjdhODc2Y2Y4YmUyNWIyOCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNzY3N2ZlMWYxY2QxYmEyY2ZjYzcwYTY2MWVlYjFhYjhhOWMyZjRlMmQxMmE5ZWYyNGQ1MTk4NjY0MmMwMTc5YSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNDM2NmMxYjFiNDg0MTkxYmY2ODhjOTI0ZTA3Y2ViMTY3MDAyOWQxNmZiZmU3NzQ1ZGI0OWE5MGRlZTdlMDJkMSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiODYzYTI4ZDcxOTc4M2E4ZTExMjRiODcyNDk3Mzc3OWZkZDZiNmQ5Zjg2NmMwM2M3OGQwZTU0NzkyZDc3MDBhMiJ9"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-08T11:13:44.479Z"
+    "at": "2026-12-14T00:42:48.498Z"
   }
 }

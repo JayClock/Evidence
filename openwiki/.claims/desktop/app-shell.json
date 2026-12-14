@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:ac4a22d02f1d26c189a0c5893070f4a767852c52f4e6a6ce1ab59285a3d49327",
+  "pageVersion": "sha256:5bf520161199c4cb06727a73c460eb757d206213e999a2ee7d94018b57a64bd6",
   "claims": [
     {
       "id": "claim_319186a606cf4eb5b41077fcdfadf0b8",
@@ -12,27 +12,31 @@
         },
         {
           "resource": "repo://apps/desktop/src/preload/index.ts",
-          "version": "repo-file-v1:sha256:dd2e4a0bbd60687280a103f42f7a81aac3a3c6f31e5a8c8cb9b421f261523b42"
+          "version": "repo-file-v1:sha256:39ad9b0516856175fb045e7a3089f16fbc908673e794b1da776632c1ff278c27"
         }
       ]
     },
     {
       "id": "claim_05befca32a3f4158ae3b52cd6757edd6",
-      "statement": "The preload exposes seven typed groups, returns unsubscribers for events and sends MCP renderer replies one-way.",
+      "statement": "Preload exposes eight typed groups including chainDebug, with event cleanup and one-way MCP responses.",
       "evidence": [
         {
-          "resource": "repo://apps/desktop/src/preload/index.ts",
-          "version": "repo-file-v1:sha256:dd2e4a0bbd60687280a103f42f7a81aac3a3c6f31e5a8c8cb9b421f261523b42"
+          "resource": "repo://apps/desktop/src/preload/index.ts#L30-L128",
+          "version": "repo-lines-v1:sha256:8dbfa0645175517e862f069469752e178dd13e4f3ca32deac4b7503640a38549:eyJzZWxlY3RlZExpbmVDb3VudCI6OTksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQyYTJjYjI1YTEyMmI0NDIyMWE2MjM0ZWM2NjBhN2I1ZmI3ZjliZGU3YjNiOWUyYjNjNTU5YTBkOTZmYWM3MzkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVhODJkYmNhYTJhOGZlMjc4MmJmNjU3MDRhOTc1MTE1OTlhOGRlNWIzZDkxOTI0MzA2N2FhMmY1ZTNmNzc1YmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImQ5YmRhZGUxNDcxMjVlOWViYWY1NGYxMDI0NWY1Zjg1NTdjMTgyMWUxZDEzMWIzNjQ5ZTdhMDFlYmIxNzExNDciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
         }
       ]
     },
     {
       "id": "claim_f56eb7c5fa72408f818137022475698a",
-      "statement": "Desktop main composes project, story, AI, delivery, settings, agent and MCP services, degrades on bridge failure and drains background work before quit.",
+      "statement": "Main composes project, story, AI, delivery, chain debugging, settings, agent and MCP services. Persistence must drain successfully before the artifact drain and quit.",
       "evidence": [
         {
-          "resource": "repo://apps/desktop/src/main/main.ts#L81-L222",
-          "version": "repo-lines-v1:sha256:60f9362d96e777ce1cc162943ca19a6194dd38c36f1b00564472cd8721da6201:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQyLCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiJjM2NkMWI0Y2E5Zjk3Yzk4ZjAzZjg3MTkwZGQ3ZDZmZTE2ZTkyMDgzY2FjMGEwNWEwZDYyNmJlN2ZiMDhjZTY2IiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiI2OTIwNzFkZGEyNzM0ZWQ5ZmY2Zjc1MjUxM2RhY2I2Mzc5NGUwNzZhM2YzMTYwNDkyZmFhYmYyY2FlNjQyYjc5IiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiJiNzcwMTlhYjhkZWRhZGNlNWMzOTk3MjMzMWNjZDE0MDAwOTk5ODZlOGE2YTIwZjZkM2NkYjNkM2Q3ZDNiYzc3IiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MywiZm9sbG93aW5nQ29udGV4dEhhc2giOiJmMDk2NzM3ZDJiMjUzZmEzMTkyODdlZjg5MTU4NjIzMGUxNWM5NWQ0MzBmZDMyZDc0MDAyMzU4M2Y2YTNiYjJjIn0"
+          "resource": "repo://apps/desktop/src/main/main.ts#L184-L216",
+          "version": "repo-lines-v1:sha256:2d651b4998335fd1d00cc2963df1c57699e1208e58348256ef48af425e8d9937:eyJzZWxlY3RlZExpbmVDb3VudCI6MzMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFjYWFjZTE0ZTY1OGFiMzllZmY4NGI4MmM3ZDdjNWU5MmRiYzM5ZjIyOTVlNzk3YzJkNjY5NWVmNGMwZjhmMmEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijg2NGQwMTNiZDFmMDIwNmQzNTdhMmU1Y2EyMjg2MzliODVkYmYxOTRmNDA3YmNjYjQ2ODA3Mjk1YjZkMzYyZjMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImEzYTg3M2IwYTk5NTY4ZmExNDc4MTM3MTYwNzE0MDEyZTc0MzUxMDFkZDU3ZTRhNzE0ZTQxZjk3NGU1OTQwNmUifQ"
+        },
+        {
+          "resource": "repo://apps/desktop/src/main/main.ts#L99-L145",
+          "version": "repo-lines-v1:sha256:9cfa85f4ea31877c3942a3d238b8bf111a3778157a96a87d216d26f88a951d5d:eyJzZWxlY3RlZExpbmVDb3VudCI6NDcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE3NWE0OGU0MmJhNWI5YzgzYTBkMWI0NzVmYmVmMWMyMDc0YjU4ZWI1MDVjMWJkYzM1OTNiZDVmMmNmNzU4MDAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImJiODNhODZmOThiMDNlNjE5NDJlYzc3NmY5NTFmYTFjNGJlYjhkMTNhNzU1YWE0NTg2ZGRiMjRlYjllNTBlYTkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjM5MWJmOTI2YTZkZjU0YThkMjkzMzc1ZGQxYmYzMGY2NDEyMzUwYzFkMzhhZGUxNDg0ZDQzYmVjNDcyMjRiZWUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImE4YTJhYzJkZWU0NDAzNTU3MzRhY2Y5MmY5MmYyNzU3ZDU1OGMwZGY0NGE3YWRiOGYwYzE5YzZiNDE5ODBhMGEifQ"
         }
       ]
     },
@@ -65,8 +69,8 @@
       "statement": "Project opening reads the disk model and returns a managed-source digest rather than relying on cache.",
       "evidence": [
         {
-          "resource": "repo://libs/desktop/services/src/projectStoreService.ts#L175-L203",
-          "version": "repo-lines-v1:sha256:80f3bdfa63dd144727409d90700c9661bd975cf83fa0ee4bab27935f2f5e8794:eyJzZWxlY3RlZExpbmVDb3VudCI6MjksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijc4NmY5OWFjZjg5MzNjM2Q5ZGJkOTFhMzRlOGU2YzlkY2RiNmUxMmVjZWYyYWI1N2I3NWQ0MDIxZDJiODllZGIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFmMGNkYjk3MmE3YmZiN2VkMjQ2ZjlmZjY3MjM4NWU1NWY0OTY4ZmMxMTA0M2RjNWI2ODRkNTFkZmEzMWRiY2IiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijk3MWZhOTJjNTJmYzA4Y2UwZDMyM2VhNmI4ODk4YzcyMWJhNzg4ODQ5ZWJiYzg2MjljYTE3M2ViYmU0MTZiNzMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImIyNjM1OWFkM2ZkNjljZWI4ODI3NDUzYWJmZDRiMjYyNmYzZmMwNzRmYWJkYTEwNjA3OTc3MjU3N2ZmNjM0ZDYifQ"
+          "resource": "repo://libs/desktop/services/src/projectStoreService.ts#L227-L252",
+          "version": "repo-lines-v1:sha256:a6ad66cc93c1a5746cbb5be8f97b808ce1bf8f14ae2ec10c778ba22bb3958d26:eyJzZWxlY3RlZExpbmVDb3VudCI6MjYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijc4NmY5OWFjZjg5MzNjM2Q5ZGJkOTFhMzRlOGU2YzlkY2RiNmUxMmVjZWYyYWI1N2I3NWQ0MDIxZDJiODllZGIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImMxZGY3ZmI2NTEyZjc4MDc0NTBkYWJiYjFmODNiY2QyNjlkNTVkYzM0NGJkMzkxYTZlMTkwMWI4NTcxYjJkZmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijk3MWZhOTJjNTJmYzA4Y2UwZDMyM2VhNmI4ODk4YzcyMWJhNzg4ODQ5ZWJiYzg2MjljYTE3M2ViYmU0MTZiNzMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjY5MTE5NDlkZDBjZGU5MTFkYjczOTQ5OTMyZDQ2MTE3MjIyZTg2YTk1N2I4N2M4MzVjZmJmZWQ4NjllOTAzNjkifQ"
         }
       ]
     },
@@ -75,16 +79,16 @@
       "statement": "Model writes use the expected digest to block external changes, avoid rewriting unchanged bytes, and verify the commit.",
       "evidence": [
         {
-          "resource": "repo://libs/desktop/services/src/projectStoreService.ts#L205-L221",
+          "resource": "repo://libs/desktop/services/src/projectStoreService.ts#L257-L273",
           "version": "repo-lines-v1:sha256:7bed9e60c3f6d484189fc963239cdd151a0f1b6f417fd4f29a7705700b5b7379:eyJzZWxlY3RlZExpbmVDb3VudCI6MTcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBjYjJiNzgwNzE0OTIyZjg4MWU1YTZmNDY1MGIwZmMyN2Q3MDkxMjI0Y2I5NTJhZjEwZmY0NTZmNDAzZTdlMjciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFmMGNkYjk3MmE3YmZiN2VkMjQ2ZjlmZjY3MjM4NWU1NWY0OTY4ZmMxMTA0M2RjNWI2ODRkNTFkZmEzMWRiY2IiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijk3MWZhOTJjNTJmYzA4Y2UwZDMyM2VhNmI4ODk4YzcyMWJhNzg4ODQ5ZWJiYzg2MjljYTE3M2ViYmU0MTZiNzMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImJhMzFhNmZjNGE1ZGM1MDQwOGUyNzc5YzliNmE1ZTc3MGI1NDZhYTA3ZTIyMmNjMGMyOGM5YmJjMTBkODdkNTQifQ"
         },
         {
           "resource": "repo://libs/evidence-model-io/src/adapters/diskAdapter.ts",
-          "version": "repo-file-v1:sha256:9fe4962a2bec97c145c52feed3b7bffc3feed51bbae5972612517af6e065ee92"
+          "version": "repo-file-v1:sha256:5fdb5c3235a4e70337b1918d5ff24a77e1a0704a4dd81aee396bab5e83e22ab8"
         },
         {
           "resource": "repo://libs/evidence-model-io/src/adapters/modelRoot.ts",
-          "version": "repo-file-v1:sha256:2d6923c14878c945685954688339602b5f8142fdbc4ed554d39b61da7cd0fdfd"
+          "version": "repo-file-v1:sha256:8eb035a1329686444ada117ee74a7348889576d3a5aac3c2da8c9fe1b4c7129a"
         }
       ]
     },
@@ -93,8 +97,8 @@
       "statement": "Scaffolding claims a new workspace exclusively and refuses an existing .evidence root.",
       "evidence": [
         {
-          "resource": "repo://libs/evidence-model-io/src/workspace.ts#L289-L304",
-          "version": "repo-lines-v1:sha256:d4a275ba8813cbad5a87712f1d7bcd3a7a70cfa91df360a2c5c5f7d62940d2ed:eyJzZWxlY3RlZExpbmVDb3VudCI6MTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjcwNTFhYjVkODkzYzZlZDVmMmZjYmE5ODU5YzhmZGJhZGNjZWViMGI0YzFlZDI4NWFiNmE4YmJmYjc1ZDg3YmYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjA2NTk1ZjRlZTVmZjYzZDUwOTUwNDE5ZGMzNDQxNDUxMzg1MWRjOTczNmZkMTdhNGY3YmZhOTMwYjI2MWI2ZjIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImJkMGYyZDNhM2FhZGEyNzU4NjQ1NzhkMGE0MzkxNTYzOGQ1NDNmZWNhMmM5NDg1OGRiOTQxMjExZTg2Y2VmMmIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImQ0ZDAwZmY3Njg1NzQzMTdiZTc1MmMzNjE3ZWFiZDQxYmQzMWVlZWYyNjcwY2NkMzEwZWRhZTRmMjE3MTY5YjQifQ"
+          "resource": "repo://libs/evidence-model-io/src/workspace.ts#L282-L297",
+          "version": "repo-lines-v1:sha256:8ba7df882d87975c1181c597a57a7a7e5a9099ff84b8148f757bc7939adde27f:eyJzZWxlY3RlZExpbmVDb3VudCI6MTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjcwNTFhYjVkODkzYzZlZDVmMmZjYmE5ODU5YzhmZGJhZGNjZWViMGI0YzFlZDI4NWFiNmE4YmJmYjc1ZDg3YmYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjA2NTk1ZjRlZTVmZjYzZDUwOTUwNDE5ZGMzNDQxNDUxMzg1MWRjOTczNmZkMTdhNGY3YmZhOTMwYjI2MWI2ZjIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImJkMGYyZDNhM2FhZGEyNzU4NjQ1NzhkMGE0MzkxNTYzOGQ1NDNmZWNhMmM5NDg1OGRiOTQxMjExZTg2Y2VmMmIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImQ0ZDAwZmY3Njg1NzQzMTdiZTc1MmMzNjE3ZWFiZDQxYmQzMWVlZWYyNjcwY2NkMzEwZWRhZTRmMjE3MTY5YjQifQ"
         }
       ]
     },
@@ -107,7 +111,7 @@
           "version": "repo-lines-v1:sha256:107f507d280b84aa20c23f36e1d03b9b83b20116f257725a275931e0a078eb88:eyJzZWxlY3RlZExpbmVDb3VudCI6MjMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBlYTQ0M2FjNWQ1ZDY2NDRiNTdkNDQyM2E4NzIwMzVlM2IyN2UzMmU2Y2JhYjhhOGIyNjBhZGZhZGJmNzhhMTUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFlNzVjNzBkOTQ2MzYyNWUxMDc5ZmQ4ZmM4ZWU2MmFkMmU5MmM0MmJlYWFiZmQ4NWI3OGQ4ZTBhNDk3OWI5NGEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImM4NWYyNGY2ZTEyNjFiOTc4OTFjMDM4ZGI4ODA5MTUxZGJhMGE2YzVmY2JmMWM2ZjFjMzYyNDZiODRmZWVhY2UiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImY1MmFmNmI4ZTk5YzlmZWZjMjEwM2RhNjVhMmIyMWRjNjRmNDhjZjczNTBhMjU4MDI4YTY2MWQ2ZTMxYTJmZmIifQ"
         },
         {
-          "resource": "repo://libs/desktop/services/src/projectStoreService.ts#L136-L143",
+          "resource": "repo://libs/desktop/services/src/projectStoreService.ts#L161-L168",
           "version": "repo-lines-v1:sha256:af25f309f8c7c87ed930201668a5fe879230bcad1740130ee1a415808037c726:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZmZkYjkyZmMxOGMzYTcwNmJjMTFlYjdjZDFiZmMxMWYwNjgwMzdlNzNjZDBlYTBkODI1MzkyMjM0N2M3MThkOSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDJhMmNiMjVhMTIyYjQ0MjIxYTYyMzRlYzY2MGE3YjVmYjdmOWJkZTdiM2I5ZTJiM2M1NTlhMGQ5NmZhYzczOSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMDc0YjdiYTQ1NWNlZjFlZWY2ODM0YzY5MmQ1MzMyODY2NDY0MWNkMjUxNGUxYjQ1NWU5ODc4NTdkZWYxOWFhNSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiN2ZlMWVlMzk0NjQ3NzYwOGJkNDI2YWI3NDA2MmEwM2I3ZTgwOGViNWNhOWZiMDNiNGJjNDg4NTc5MzM3OTk1NyJ9"
         }
       ]
@@ -117,12 +121,12 @@
       "statement": "Workspace discovery derives the model directory as .evidence/model.",
       "evidence": [
         {
-          "resource": "repo://libs/desktop/services/src/projectStoreService.ts#L175-L199",
-          "version": "repo-lines-v1:sha256:20b3e9e797fb05b84e81019141558c452c46e9f3b8e3631bbebffc9ea1e21f66:eyJzZWxlY3RlZExpbmVDb3VudCI6MjUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijc4NmY5OWFjZjg5MzNjM2Q5ZGJkOTFhMzRlOGU2YzlkY2RiNmUxMmVjZWYyYWI1N2I3NWQ0MDIxZDJiODllZGIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImM1Y2RlZjgwODVhZTc0YWI2MzZkNjQ1OWY1YzZkNWZiZmIwZGIyNjRmMWIwZDc1YmFjNTE5YzliM2Y2NzE3YWMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijk3MWZhOTJjNTJmYzA4Y2UwZDMyM2VhNmI4ODk4YzcyMWJhNzg4ODQ5ZWJiYzg2MjljYTE3M2ViYmU0MTZiNzMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImNkZGM1ZjVjNzA3NjhhMGYzMzY0OTA1ZTVhOWI0ODJkYjBmODBkNWM4MTU3ZGIyNjJiYjVhMDRkMzgxYjUzNTYifQ"
+          "resource": "repo://libs/desktop/services/src/projectStoreService.ts#L227-L235",
+          "version": "repo-lines-v1:sha256:846fbe0ac419da8d73df8f70c1a74816b7d50024c309ec1af1fe7ddcb853ce3f:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNzg2Zjk5YWNmODkzM2MzZDlkYmQ5MWEzNGU4ZTZjOWRjZGI2ZTEyZWNlZjJhYjU3Yjc1ZDQwMjFkMmI4OWVkYiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiN2RiZDE1MDM4YWFiNzk4ZmY0OTEwOTg2OGQ5NmY4OTQxMDk1M2E5YzA0ODNhZGYwZWU2MjdiY2ZjYjc5NjI5NCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOTcxZmE5MmM1MmZjMDhjZTBkMzIzZWE2Yjg4OThjNzIxYmE3ODg4NDllYmJjODYyOWNhMTczZWJiZTQxNmI3MyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZWNkYmIxYzJmYTJlZGU5MDg5NGY4MmVhNTJiZDFmMDA5OGE5ZjViOTdmMjllMWM2OTM5MzkzMWZjZDI2OGUyYyJ9"
         },
         {
-          "resource": "repo://libs/evidence-model-io/src/workspace.ts",
-          "version": "repo-file-v1:sha256:6b79f58dd3f69938fcc0d6dfbf5fb07eb68954e1a19991ca4f871239cd3d3df3"
+          "resource": "repo://libs/evidence-model-io/src/workspace.ts#L17-L35",
+          "version": "repo-lines-v1:sha256:4bd605c984fc52616632ac58d8d901414b6ea59982b9f0817f22851fc4a4c0c3:eyJzZWxlY3RlZExpbmVDb3VudCI6MTksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY2ZTU4NGIxYzUyZWQ0MTBhY2RlMTZkMDY5NTdjMzkzYWRkZWQ4Zjc4YjYwNTQ5MDExMDUwYWRjMDI1YTBiMDciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImNhMjY0MDE1OGNlZWQxN2FmYTk0M2JiNWFkZjRhM2YxMDc5YzMxMjE3YTZhN2FjNjhjYzg3NzYzMzViOGEyZmQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImZkYWI4MjhhNTFiYTQ5Nzk1NjVjOGM2MmI0ODJiNGZiMjU2OTY0ZjBiNzE3MWY0NWI4YWY0MTU3NTZmMzQ0NzkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImY3NTlmYTkwM2VhYzk4Yjg0YWNlYjhjYTRlMjUwNTk5Nzk0OWM3NjRmYjYyODRkNzUwZDAyYjI2YzM0YTYwMGQifQ"
         }
       ]
     },
@@ -132,7 +136,7 @@
       "evidence": [
         {
           "resource": "repo://libs/evidence-model-io/src/watchModelSource.ts",
-          "version": "repo-file-v1:sha256:d092a76058a79ceeb07da33e946a6c449b7f64fe989c7681aa8e5d4e265495a1"
+          "version": "repo-file-v1:sha256:ff0cb5fb125769b0927ec11fc5cbc736a4dc563748de96fd1c2e86f3c71a1c80"
         }
       ]
     },
@@ -156,11 +160,11 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/src/renderer/components/dashboard/CreateProjectModal.tsx",
-          "version": "repo-file-v1:sha256:a91302cee367367846c581ba8efb579d3991df6160e3aa4d812b60544067f755"
+          "version": "repo-file-v1:sha256:f47673e139bb6cca757dd6a1c4d3c2fc022f584eb1c96d2fa9bda15d9e87b9ff"
         },
         {
           "resource": "repo://apps/desktop/src/renderer/screens/DashboardScreen.tsx",
-          "version": "repo-file-v1:sha256:6cb759ab14d89b5f5713e954fe57af603ae4a0250fb3b4f4fd1d5f124bd49f7f"
+          "version": "repo-file-v1:sha256:bca875be88f307a7af80c63335724397b0efcc3ab2a90be42f6d4ba3183fad16"
         }
       ]
     },
@@ -174,7 +178,7 @@
         },
         {
           "resource": "repo://libs/desktop/services/src/projectStoreService.ts",
-          "version": "repo-file-v1:sha256:bab478639852adb0372b4b9f00e27f3aa2d0df109bd42e2ff6a9b81d6574d281"
+          "version": "repo-file-v1:sha256:c481bdaa2c2d5f7bd75b21b9a52ae0704a1a4c6e62a9a7f700f565b504352a09"
         }
       ]
     },
@@ -202,7 +206,7 @@
         },
         {
           "resource": "repo://libs/desktop/services/src/liveDeliveryPreview.ts",
-          "version": "repo-file-v1:sha256:dfd1f81a9258a40e5263d0583a21a0698c757a889f4763adda94c427c07295af"
+          "version": "repo-file-v1:sha256:ce45fd26cd8665f34999411367d2890b20aea88afcb0dcc7d47ecce6a3080256"
         }
       ]
     },
@@ -211,16 +215,20 @@
       "statement": "The dashboard source composer creates a blank model and forwards the text as a one-time editor handoff, with an explicit flag controlling whether to start AI drafting.",
       "evidence": [
         {
-          "resource": "repo://apps/desktop/src/main/projectIpc.ts#L208-L225",
-          "version": "repo-lines-v1:sha256:7272aef4c299be893cf5050e66c2738b46dd97fe68ba77cbe3bbe62ad0a2c118:eyJzZWxlY3RlZExpbmVDb3VudCI6MTgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE3ZGNjYzQ5NzJmYTU5Mjk0YWFlNjZjOTZjY2U2ODdiNTU5NTM5NjI3ZTg0YjlhNGJlN2M0ODA1YTg3MjA0ZGEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4ZGE3ZTkzYTU1Nzg0OWFlYjhjNDRjNmZmOTA1NjRkOTcxYzE4NzAxMDVkY2EzYzI1ZDE0YzQ0NGZjODBhYjQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImVkNTFhMTAyYmRkYTAxYzZhZTBhYjNiYWExZTllN2E3ZDg0ZDc3Mjg5ZmQ1ZDVjMWIyYjNmNDA4ODIwNGMwYzAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjY5ODk0NDliOGMwZDU2NTMwNjQ3NTAwZDBjMWZiNzBhNGE4YzQ4MmM2YmNkODE3ZWQwNmZiMzcwZmJiM2U5OGMifQ"
+          "resource": "repo://apps/desktop/src/main/projectIpc.ts#L173-L199",
+          "version": "repo-lines-v1:sha256:b0ea27f2be1d272131dc22487edbb0e1943a03775dd67f08029731029ce72494:eyJzZWxlY3RlZExpbmVDb3VudCI6MjcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQ1ZGZkMDMxMGU3MjQzNTU3MjI0NTM5MjY4YWY1YWI5YzcxNjU3Yzk0MTE1ZGY2YmUyNmM3MDc2MzAyNTQ3NjgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjRhY2YyMTk0MzIxZmY4Y2ZhOGJjMjE5ZDdlYzY0NjJmNzc5MDA4Y2FkNzg1OTJhYTM4ODc4OWFiZjgyZjJjNmMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjgyMmZjYjE0NTViNjZmYmQ3NDJlZGE0OTk5MGZmMmZiMzM1ODFkZWJmNjYzZTFiOTBkNTMwMGJiYTFhNTBmNGMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjcyMTNhNjU0ZDM1NTMzYTlhMTUxMmUwYzc1NGRjNGJhM2E3MmZhZWI1ZTgyMjA0YTA3MDkxNjY3ZGE5MzhlYzcifQ"
         },
         {
-          "resource": "repo://apps/desktop/src/main/windows.ts#L124-L156",
-          "version": "repo-lines-v1:sha256:58e704ff626454e084cba5149b6a3788a3490d829c8d15e7df1838e54ee4bc92:eyJzZWxlY3RlZExpbmVDb3VudCI6MzMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjNjODNmNzJmYjQ3MDlmZTEzYWY1MWQ2ZWEzNmU1ZjBiNzI3YzAzMzg3M2M2ZjhhMWFjODIzNTUzNDQ3MGNhOTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRkNzg1ZGIzMTlhZDQ3Njk0MTMwMjY1NmY0N2EzNzFkNWM3MThlNzI2NzUzZDBkYjIxN2EyZDY2ODg5NmI5ZTUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjFlOGQ5NjVmODU5YmJkNTA2MGJiYzQ1OGYwMjk3MTc1NjE1ZWVhM2MyNDI5YTA5YzY3MTg2MWI1NDkwYmU2MGIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImEyNmRjY2YwMWY3NGRlODAxYTllYjMyZmUxMWY3MGQ5Y2E3YmZkOTA0Mzg3NzBjNjg0Nzc5MzdiNjhkMWY1NjIifQ"
+          "resource": "repo://apps/desktop/src/main/windows.ts#L130-L156",
+          "version": "repo-lines-v1:sha256:3d8635d039f3b1d37f700b9bbabaec262c37fcd4df3df768a35f697b59ad9758:eyJzZWxlY3RlZExpbmVDb3VudCI6MjcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjUyYjdkZWRiMjc1NGNkOTVhNThjNTU1NmIyMmIxNWU3MDBkMDhhOTJmZDQyMmQwYmE2NzAyYzMzZjg4ZjU3YjMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRkNzg1ZGIzMTlhZDQ3Njk0MTMwMjY1NmY0N2EzNzFkNWM3MThlNzI2NzUzZDBkYjIxN2EyZDY2ODg5NmI5ZTUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImNkZmEyMjZlMWQ5ZjE1MjEzZTQ0NjU1YWIwYzUwMjQ5OGM0MzE1MTg4YjVjNGU5YjRmODAwNWViMDUxZDdiY2UiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImEyNmRjY2YwMWY3NGRlODAxYTllYjMyZmUxMWY3MGQ5Y2E3YmZkOTA0Mzg3NzBjNjg0Nzc5MzdiNjhkMWY1NjIifQ"
         },
         {
-          "resource": "repo://apps/desktop/src/renderer/components/dashboard/DashboardAiComposer.tsx#L112-L143",
-          "version": "repo-lines-v1:sha256:ca17586fd4e9f7bfe92ada9163701f47d9eaefd9f8b3401e3da61e376f368dd2:eyJzZWxlY3RlZExpbmVDb3VudCI6MzIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjYyZDdiZGJjYmE2MTQ2NTRkZDY5ZDc5ZmVhYzQxODIxMTQwYjJlYzgxMmU3NWVhZDQ0ZTYzODViY2ExODI4NjAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImYzYjMyYWUzZDI4NjRkOTE2NjVmNmQyNjExYjY4ODk4NTU3ZjU3MDljM2RkOWZmZjg4NDlkOWQ2OWVlZWJhMzQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjY4NWY2MTcwYTUzNDQzZGI2MTE1ZWFjNzkxMmIwNzFhYTk1OWJmOTAwMmNhNDhhOGVlNDBmODRkNTAxZDM3ZjQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjUxZTM3MjVkYTAwMmI0NmVkOGI0ZGU4ODAwM2FkOTcxMGRjYWYxOGQ1N2M0NzAxZGMzYmVmZjBiMmM1Y2IxM2YifQ"
+          "resource": "repo://apps/desktop/src/renderer/components/dashboard/DashboardAiComposer.tsx#L91-L108",
+          "version": "repo-lines-v1:sha256:3d4f397452b2e8286cb4b01042745564f7090184998d34f82b86ca622b373d13:eyJzZWxlY3RlZExpbmVDb3VudCI6MTgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU0ZmM1Y2JhYWVhMWRmNmZjNGZmZTI5ZWQzNjc3MTg5MGM4M2Q5ODhjN2ZhMmRjMjJhNGMyNGVkMzEyZmI2ZGUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjlhMWQ5YjNiZDUxYTA5ZmU1OGFhYmZkYzdlMmFkMDA4YmViYWZjZDJhOTQzYmQ5NTRhNzNhZDg4ZGM0MjFlODIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijg2MWFmYTg0Zjc5Njg1MmQzNTAyYTVlMzc1NTQ2YmZlNzQwNTUwOTYzMzlhMmIzYjI2ZTUwZWE4OWY4OGZlYjEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjgzOTc3ZmRlZjY4MGUyYTEzMmQwZGQ0MTc1ZDg3YzEyZWI2OTE2M2I2MmQxOTQ3MmQ3M2UyODA5Njk4NjE1MzEifQ"
+        },
+        {
+          "resource": "repo://libs/desktop/services/src/projectStoreService.ts#L173-L183",
+          "version": "repo-lines-v1:sha256:57b7365dc38d67e6049342bf81e3a60e5acfae5623c909c2f95b118d99d71101:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImI3MzUyZTdmOWU1YTQ2ZjA5OGU4NmU5NzBjYjdkODk5ZGYyNzIzODdjZWVkMmM2N2MwMTY4M2EyNzEyMzcyZjciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImMxZGY3ZmI2NTEyZjc4MDc0NTBkYWJiYjFmODNiY2QyNjlkNTVkYzM0NGJkMzkxYTZlMTkwMWI4NTcxYjJkZmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjEwMWIzZmI2ODhhYjViZjJjYWJjY2NiODUyZTIyNmM1ZTc4OGJjNmFlY2JkYmNlYzYzMDI1ODQ5NDE3ZGYxMmEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjY5MTE5NDlkZDBjZGU5MTFkYjczOTQ5OTMyZDQ2MTE3MjIyZTg2YTk1N2I4N2M4MzVjZmJmZWQ4NjllOTAzNjkifQ"
         }
       ]
     },
@@ -230,7 +238,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/src/main/agentIpcHandlers.ts",
-          "version": "repo-file-v1:sha256:b7ec06b53ba68e9195ed32eac03ecd9d399e6ee2088cd32bcd705a79adffcabf"
+          "version": "repo-file-v1:sha256:23564b1e423f28a24f84217595226c12b2c52c7d44f4c5122928432b72e8874a"
         }
       ]
     },
@@ -239,12 +247,12 @@
       "statement": "Main commits revision-checked agent changes and notifies the owning renderer without waiting for acknowledgement.",
       "evidence": [
         {
-          "resource": "repo://apps/desktop/src/main/agentIpcHandlers.ts#L103-L109",
-          "version": "repo-lines-v1:sha256:14f28496d7a82cbef4998875595992ea24ee5e40a6f76d611ec44680a959d457:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNDE5YTI4N2ZiN2VmNDYxOGViYmFkMjYwY2YzNzVlMGM3NzZiNGI4YmVlMTRmZWZmMzYxZDEyMjdjODEyNTY5NSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYjk3OGUyNTAzYjhjZjM3YTA2ZjdkNmYwYTNhNmI2ZmUzNTY5MWZiY2FiNTBiODc3NWNhYjZmYWJjNzFjNTkyYiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOTVlNmMxY2EzNmY4OTI5NWE2OTQ0MjgxZTcyZDllODc2OWQ0ZDVhOGM0OGI0M2RhNmQ1ZGViZjA1MWQyNTY1NiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOTZiMGEzOGIxNTI4YWJkMTcyZGEzODliMjdlNzI5MjFiMTlmOGMzYmMzMTI5MTY2NzBmNjM2ZTljMDM5MjI2MiJ9"
+          "resource": "repo://apps/desktop/src/main/agentIpcHandlers.ts#L103-L113",
+          "version": "repo-lines-v1:sha256:ee6b6484af378b1443aa5cc6dea8d251920da7da3957cee18667f297e6832767:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImUzYTE4NjMwNjIzNWMxOGQ2Y2FhYmIyNmQ3ZTZiNTlhZTJhODg2MWYxZGYwYzg5NWQ1Yjg5NzIxMGJlOTNkNjUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImI5NzhlMjUwM2I4Y2YzN2EwNmY3ZDZmMGEzYTZiNmZlMzU2OTFmYmNhYjUwYjg3NzVjYWI2ZmFiYzcxYzU5MmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjdmMzM3YjFjNzgwYTg4MTQ3MWQ1M2M3Y2ZjNmIxZjMyODE3MGZhZmYzOGEyODYxMjg2YWY2NTQyNjdhMmYwMDMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijk2YjBhMzhiMTUyOGFiZDE3MmRhMzg5YjI3ZTcyOTIxYjE5ZjhjM2JjMzEyOTE2NjcwZjYzNmU5YzAzOTIyNjIifQ"
         },
         {
-          "resource": "repo://libs/desktop/services/src/agentRuntimeService.ts",
-          "version": "repo-file-v1:sha256:60a88918b285440f20b9aa9c3eda2653259145e05599afc5a8f46a1b8da74e28"
+          "resource": "repo://libs/desktop/services/src/desktopMcpSession.ts#L353-L420",
+          "version": "repo-lines-v1:sha256:0ef61a3aa9cf30d2cf7eb5b41aa3bab57f964dab3e79edbd59c8fbc5bacf1fae:eyJzZWxlY3RlZExpbmVDb3VudCI6NjgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdiNjhlYzhmZjUwYWQ1NmM0NGFhM2M0NjM1ZWY2YTI3ZGJlYTZjZmY4MTdkNjNkNDk2ZDViZmFlZjRlZTQxZGUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjliNjJmNjBkODU5MGE1NzljZjQ2ZjhkNjczNzhjNGM1NzJiOTYyY2VjY2RiOTBjN2E1ZjdiNDJiOTYwNzgyYTQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjQ2MjU2NzUwNDY3ZDAxZDk4OWIzM2JjN2RkYTdlNDdmOGQ3YzgyM2E1MWE1OWRjYWE3YmI0MzNmMDQwNjllMmMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjBhZTNlYTUxNzRlYTEzNTZmY2Q2OTk2MmY0NjYxMWY0MmNmOWFlZjc3ZDc0MjNiMDgwMmQ3OWU2M2MyNTEwMGYifQ"
         }
       ]
     },
@@ -253,7 +261,7 @@
       "statement": "Global MCP calls use the first editor; ACP calls require the token-owning editor. Status is pushed to live windows and can be pulled.",
       "evidence": [
         {
-          "resource": "repo://apps/desktop/src/main/main.ts#L157-L191",
+          "resource": "repo://apps/desktop/src/main/main.ts#L156-L190",
           "version": "repo-lines-v1:sha256:0d32d7990ee5a679f86fc44201589710d8ec62e2a8ff01db34adc25f48459e32:eyJzZWxlY3RlZExpbmVDb3VudCI6MzUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZmN2Q0Yzk4ODI1M2U3YzMyZWU3ODJkOGNmZjVjNDIwOTFhZDg0NjU3ZjlhZTVjODAxNzQ4ZDU1ZWIxN2U5ODMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFmMGNkYjk3MmE3YmZiN2VkMjQ2ZjlmZjY3MjM4NWU1NWY0OTY4ZmMxMTA0M2RjNWI2ODRkNTFkZmEzMWRiY2IiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImU4NGZmMjhkM2FmNjg0ZmUyMWM2YTgzNDRmNmQyYWFkM2UxMTY1ZTk3NDY2Y2Q5YTRmMGVjYTgzZjQxZmY5MjIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImE4NDRkNTg1NzU0MmJhMmI3MWQ5NjljN2E5YzY1OWNlYzAyODgxNjI4ZDQ1ZmY3MWVmOTY1MDgwN2EwMTI5ZGMifQ"
         },
         {
@@ -272,10 +280,10 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/src/main/ai/aiConfigService.ts",
-          "version": "repo-file-v1:sha256:1d3b5be21a27d6c2855d6ae8c5f10b61cf048716c25730822a809593156d42c1"
+          "version": "repo-file-v1:sha256:4eda65b4df5cc2704e9479689e4e1fb75e5fa82e782f5ed242dfbeb7578e03a8"
         },
         {
-          "resource": "repo://apps/desktop/src/main/main.ts#L138-L155",
+          "resource": "repo://apps/desktop/src/main/main.ts#L137-L154",
           "version": "repo-lines-v1:sha256:33e83919c04985e82f7e69e5c2337ebdc5b07bd9d8ff8d83036b47526a5d7655:eyJzZWxlY3RlZExpbmVDb3VudCI6MTgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjJkMjU0MWFiMjhjM2VlNTYxMTkyODhkY2RmN2YzOWVmNjVhYWZhODFmMjFiZmI3YzJjN2Y3YmI3MDcwNjhmODEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY0YzcwZTY2NGFjMjIyMDgyNTU2ZmI2Mzk4ZjY5YTFlMGI1NDlmZDhhMGYyMWQxOTk0MGZlNWRmZmU4NzNmNWUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjM4OTdhNGIxMWVkZDJlMGFjYzRlMGFiYmZkYTUxNjZiYzQ4NjAxY2VhMzUyZmU3OGQyMDU4NmJjMTgxOWFjMTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjNkMDI0MzZjNTBhMDgwZDE3ZmMwM2M3NDFkMWJmNmUxNWNhOGYyYmRkY2MxZjEyMDdmYmI3YWNlOGY0MjQ3NzYifQ"
         }
       ]
@@ -285,7 +293,7 @@
       "statement": "A 400 ms main-process debounce retains the latest pending edit and serializes writes, with an explicit flush on close or quit.",
       "evidence": [
         {
-          "resource": "repo://apps/desktop/src/main/main.ts#L124-L135",
+          "resource": "repo://apps/desktop/src/main/main.ts#L123-L134",
           "version": "repo-lines-v1:sha256:13f435d985150da3e1bddd3c21673abd5f22b101d1c273109a91ca705e8ea9a6:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjcyMjA1ZTEyMDVhZTlhNTg2MTc5YmJlNjRjOWZkNDU2ZjEzNGZiNWI5OGM1MDM3OWVhNmE1MjE0NTk3NDMyNmUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjNhM2U0NmY5NDI3NmI2ZjZmNGVkMWYwMmFmNzhiZWY2YTJlZTFjNDM5ZGQ1NTg0Yjk3Mzk0ODMxMzIxNGQyYjciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjhlYTU0YzFkZjUxY2I5MDg0OGExZjBjMWExOGM5OTVjYTE2NDQwNmRjZmY1OWY0NTE5ZDUwNzg0NGE1YzljZTgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImViNzJkNGJmZTBjNGI3MzViMThjMTA3ZmE3NTYwZWZhZmMwNzMwZmMxN2E5MDllODBjMjJlZWIwMGY5NzBlZjIifQ"
         },
         {
@@ -311,10 +319,24 @@
           "version": "repo-file-v1:sha256:fad0842ead0c7eb51d50d874ea6e1602c6566d2c26ee2160d2d7a07e2d1f6484"
         }
       ]
+    },
+    {
+      "id": "claim_034dc2b023604cb186132540bcc23102",
+      "statement": "Draft creation uses a UUID directory; saving checks draft ownership and reads the model without source issues before writing the destination.",
+      "evidence": [
+        {
+          "resource": "repo://libs/desktop/services/src/projectStoreService.ts#L134-L139",
+          "version": "repo-lines-v1:sha256:4d688c8728bd48acfe4af116fc96b16a43039ff9be884bb8b6c4044652d29b38:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiM2Y1Njk4ZDI5MGRiZjgxZjYzYjQ4YjVlOWJjMGMzNzA3NWMxZDkwZWY3NmE4ZjU3MDgxZDI1ZjIxYTEwMjkyYSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiODRlNDIwOGNkNmZmYjhjNGEzNTQ3YjJmNTRhZGExOTk3OGMzZjM2NWU3OGY5NTAyZWY1MTQ1Y2RkMmFhODU0MyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMDZmNDc2YTQ4YjZlNzc0NTQ2OGU0YWI0MGZjZDJjZWE5ODE0MDNmN2NlOGM0Y2JjODgzMTZmY2ViOGIyYzY0ZCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNTAzZTkwZDYyMDIwZDQzOTY5NDg4ZTE4NTQ5Nzg5YTk3ODFmYzE4OWE0NjlmM2Q1ZTljY2JhZTg5MGJhYTAyYiJ9"
+        },
+        {
+          "resource": "repo://libs/desktop/services/src/projectStoreService.ts#L173-L197",
+          "version": "repo-lines-v1:sha256:7e9a797a30ddb2c93255aaf97108caaf5dc90a7473c661fc4f6b7cf41d22f610:eyJzZWxlY3RlZExpbmVDb3VudCI6MjUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImI3MzUyZTdmOWU1YTQ2ZjA5OGU4NmU5NzBjYjdkODk5ZGYyNzIzODdjZWVkMmM2N2MwMTY4M2EyNzEyMzcyZjciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjliNjJmNjBkODU5MGE1NzljZjQ2ZjhkNjczNzhjNGM1NzJiOTYyY2VjY2RiOTBjN2E1ZjdiNDJiOTYwNzgyYTQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjEwMWIzZmI2ODhhYjViZjJjYWJjY2NiODUyZTIyNmM1ZTc4OGJjNmFlY2JkYmNlYzYzMDI1ODQ5NDE3ZGYxMmEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImQxYTkzNjg4NDIyODZiZTMwODE2Mzc5MTcxMDZjNzQwMThlOTczYWU2ZmMyNzRiNjNlMGE0ODk4NWRmMDc0MGUifQ"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-10T08:33:29.738Z"
+    "at": "2026-12-14T00:42:48.498Z"
   }
 }

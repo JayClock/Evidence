@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:2c789c201cdf4dfa73598575e5af99246855898ea193eea46183a8db859cf4a1",
+  "pageVersion": "sha256:63ca811ef0ed5c69165dbce3aa4d7969025b696a03487d3a205c19fe467fdb16",
   "claims": [
     {
       "id": "claim_ee126c5ec7e54e45ba574ec335210e21",
@@ -12,7 +12,7 @@
         },
         {
           "resource": "repo://libs/evidence-schema/src/queries/keyDataSource.ts",
-          "version": "repo-file-v1:sha256:0d1f4f901610a3309eca13e770dd854026141e2411113d707482ac772eec78bb"
+          "version": "repo-file-v1:sha256:715ce19cdbce207a5e79de754a2096e0da2b2a5d5a22a6ca67ab8b018b70eedf"
         }
       ]
     },
@@ -26,7 +26,7 @@
         },
         {
           "resource": "repo://libs/evidence-schema/src/queries/keyDataSource.ts",
-          "version": "repo-file-v1:sha256:0d1f4f901610a3309eca13e770dd854026141e2411113d707482ac772eec78bb"
+          "version": "repo-file-v1:sha256:715ce19cdbce207a5e79de754a2096e0da2b2a5d5a22a6ca67ab8b018b70eedf"
         }
       ]
     },
@@ -36,7 +36,7 @@
       "evidence": [
         {
           "resource": "repo://libs/evidence-schema/src/queries/keyDataSource.ts",
-          "version": "repo-file-v1:sha256:0d1f4f901610a3309eca13e770dd854026141e2411113d707482ac772eec78bb"
+          "version": "repo-file-v1:sha256:715ce19cdbce207a5e79de754a2096e0da2b2a5d5a22a6ca67ab8b018b70eedf"
         }
       ]
     },
@@ -46,7 +46,7 @@
       "evidence": [
         {
           "resource": "repo://libs/evidence-schema/src/queries/keyDataSource.ts",
-          "version": "repo-file-v1:sha256:0d1f4f901610a3309eca13e770dd854026141e2411113d707482ac772eec78bb"
+          "version": "repo-file-v1:sha256:715ce19cdbce207a5e79de754a2096e0da2b2a5d5a22a6ca67ab8b018b70eedf"
         }
       ]
     },
@@ -56,7 +56,7 @@
       "evidence": [
         {
           "resource": "repo://libs/evidence-model-core/src/keyData/keyDataLedger.spec.ts",
-          "version": "repo-file-v1:sha256:115c532613c2c26a79762d5306c6dcbd4497bc741666bdc47517a67ed378b08e"
+          "version": "repo-file-v1:sha256:8735e65819ce57a25fbbeacce10f5a4d365a0afacf865fe574afff9227e5fb19"
         },
         {
           "resource": "repo://libs/evidence-model-core/src/keyData/keyDataLedger.ts",
@@ -90,15 +90,11 @@
     },
     {
       "id": "claim_9129f6f7e61f42c1a5398a5a3b68ce98",
-      "statement": "Standard business time roles have named required timestamp key-data attributes; missing required roles are scope completeness findings.",
+      "statement": "Evidence syntax requires standard named timestamp key-data fields, not merely a scope-level check.",
       "evidence": [
         {
-          "resource": "repo://libs/evidence-model-core/src/validation/scope.ts",
-          "version": "repo-file-v1:sha256:ffd11bc58662c9b3fbc140f5c596daf20b6d2f1a4ae85bc23dede18c50b5f1b7"
-        },
-        {
-          "resource": "repo://libs/evidence-schema/src/model/entity.ts",
-          "version": "repo-file-v1:sha256:688bc6d8271b202662ea3fd8d622f7cd172e75be3b3cef1d12546b71edddf965"
+          "resource": "repo://libs/evidence-schema/src/model/entity.ts#L222-L241",
+          "version": "repo-lines-v1:sha256:3eb786f6c9d2ca33b9bc0d7ccc5b8eacbf01b881cab7df325568b6440a6dbaab:eyJzZWxlY3RlZExpbmVDb3VudCI6MjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk2OTZiZDk5MDIwYTExY2RmM2JiODFkOGNlMjUzMTI5NzY2Mjg1ZTg0ODdmYTYyODUyZDEzOGZkOTU4YWQzMzYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjgzMzgxZGI3NGQ0ODk3M2ExODBlMjAxNDkxYzU1Yjg5ZGM2ODBjMTM2YjU5OGUyZTIxZDhhYmQ1ZDkzODFkNjciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImI4Zjg1ZGNjYzcwNjMzMzk2NjEzNzE2MzViZDc5MDVhNTk4MzFhZWYyZWJiMjVhMGQ5MWRlY2M2OWUxYmNlZjQifQ"
         },
         {
           "resource": "repo://libs/evidence-schema/src/validation/validateAttribute.ts",
@@ -146,7 +142,7 @@
         },
         {
           "resource": "repo://libs/evidence-schema/src/queries/keyDataSource.ts",
-          "version": "repo-file-v1:sha256:0d1f4f901610a3309eca13e770dd854026141e2411113d707482ac772eec78bb"
+          "version": "repo-file-v1:sha256:715ce19cdbce207a5e79de754a2096e0da2b2a5d5a22a6ca67ab8b018b70eedf"
         }
       ]
     },
@@ -174,7 +170,7 @@
       "evidence": [
         {
           "resource": "repo://libs/evidence-schema/src/queries/keyDataSource.ts",
-          "version": "repo-file-v1:sha256:0d1f4f901610a3309eca13e770dd854026141e2411113d707482ac772eec78bb"
+          "version": "repo-file-v1:sha256:715ce19cdbce207a5e79de754a2096e0da2b2a5d5a22a6ca67ab8b018b70eedf"
         }
       ]
     },
@@ -202,7 +198,7 @@
         },
         {
           "resource": "repo://libs/evidence-model-core/src/validation/fmCheck.ts",
-          "version": "repo-file-v1:sha256:111ccc5ce53db6bb27a223741550cbeceda839ab6504cf71f1caef61360f4607"
+          "version": "repo-file-v1:sha256:f865eb710bf09f080c0ce4b04621d43ddfe1c537ebb8cd7141e2f4699713f910"
         }
       ]
     },
@@ -221,7 +217,7 @@
       "statement": "Native sensors analyze model inputs from saved sources or a supplied in-memory document, not interviews or the business source material.",
       "evidence": [
         {
-          "resource": "repo://libs/evidence-sensors/src/native/nativeSensors.ts#L32-L67",
+          "resource": "repo://libs/evidence-sensors/src/native/nativeSensors.ts#L33-L68",
           "version": "repo-lines-v1:sha256:bdc8290245a8f50354f564bde29e148d65e5c914a006601b7971b6dabbd99824:eyJzZWxlY3RlZExpbmVDb3VudCI6MzYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjcxZDNiY2FjMjg4OGY0YjM1ODJjZmEyYWM3ZTRhNWM3YzEwNjI2YTcxZWFmMGMyMzBiM2Q5ZjhiMDhjYjMzM2YiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImEyZjhiNmRkZmE1OGZmYTY4YmU5NmRiNmVkNzFkZWJkOTlkYTM1ZmI0ZmM1MzNiMGM2ZGMzZmY1NzQ5YTdjMTkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjIyOTAxODczNjEzNzY4N2Y0YWIzMTIyOTNmMGM5ZGVhZTk0NTc1MGY5NGM4NTUzOTU1MzY1YTY5YjIxMTVmNTEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjliZDBhZjk3NGNhMjQ3MDQ4N2ZiN2UwMDQ4NjMwYzk3MGJiNWUyZjUzZDJjYmZhMzVkZDYzNjJiYWQ3YzljOTEifQ"
         }
       ]
@@ -231,16 +227,16 @@
       "statement": "API and story presentation both project modeled business fields. Raw source documents and excerpts do not belong in the strict model manifest.",
       "evidence": [
         {
-          "resource": "repo://libs/evidence-api/src/projection/modelDelivery.ts",
-          "version": "repo-file-v1:sha256:e43cf2359b48a8cf7c58b487add6ff2f19b579c04782950a77635e0c296e6b39"
+          "resource": "repo://libs/evidence-api/src/openapi/contractSchemas.ts#L173-L192",
+          "version": "repo-lines-v1:sha256:47ebd44e0df145a48f3889cc2e4502dfbba3e44e0adc84a37eb259d3853593c2:eyJzZWxlY3RlZExpbmVDb3VudCI6MjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjZiZjRiMDc5MDgwZjdkOGU0NDM4NTdkZmFjNzkxMGY1YmVlNjU2YTYwNzgwZGJkNjI0ODhmNGMxMjRjODljMjAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjkzY2YwN2ZiNzVlNzZkZGI4OWQ0MjJjNDA3NDRmYTlmNjcwZmFhMDNmY2ZlMTdmZThkNjk5NjMxYzM4MjRlNWMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjAwNzgxM2IyMmQ3OWI3NGY2NTVlN2FmMDE3NzRjOTBhMDFhMzJmNWIxNzMzYzM2ZDNlNWFjMDY3NGVlMzA2NTAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjdhZjk5MTcyNGI1Yzk1NzYwMTViN2U3ZjY1MDE4OWJjZWIxYTRkYzFlYmQ3MWNjYWViODczZGIxMzMzMjU2MjUifQ"
         },
         {
-          "resource": "repo://libs/evidence-model-core/src/story/flowStoryProjector.ts",
-          "version": "repo-file-v1:sha256:17dad4991452769aa393102cc87735809212d5492111747b9f83329c682467d9"
+          "resource": "repo://libs/evidence-model-core/src/story/flowStoryProjector.ts#L690-L742",
+          "version": "repo-lines-v1:sha256:3ca53b243a8b74972413b37b481a906203f3795111a6743facc5800cdc77009f:eyJzZWxlY3RlZExpbmVDb3VudCI6NTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjUyMmMwNzJmY2VmNGU5ZmQ0MTkyMzc0OWYxZGZlNDQxYTRkZjlhZmEzYTVjYmEyYTQ0OTFhY2FlOGZmMjhjNTkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVkODEzMTZiYjE2NWY0ZmYwZGRmN2U2NzI3MjZhNTVjN2YxNTA4ZWExYzc4MjdjMWIxMDQzN2YzMDVmZWQ3NzEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImI5OWExOTM5OTFlMTE4MTY3OGQyODQ4NWYyNGE5MzA0MmUzNzM0MzRjYWM1OTI5NDhmYTkwNzRhNTdkYTRmYzMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjAxNjliY2RjZTNlMjUwMjgwYWQxNmI4YzM5N2FlN2UwODM4MDU5OTZlYjlhMjgzZDk4OTM1NmJiMzRhMjM4YmIifQ"
         },
         {
-          "resource": "repo://libs/evidence-schema/src/model/document.ts",
-          "version": "repo-file-v1:sha256:9d50075bb627f802d3c7c7fbe2d80ad9ec783468e6f9d48a0ac8c7efe23e5085"
+          "resource": "repo://libs/evidence-schema/src/model/document.ts#L13-L37",
+          "version": "repo-lines-v1:sha256:bbbe288545cdb246603385658998d738cf2367b40b50a9e05526bfe6a4a5d990:eyJzZWxlY3RlZExpbmVDb3VudCI6MjUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImMwYzBkMTY2ODc0NjNkMmZhZTgwY2VmNTgyMDRmZjQyMmRhMjQ1MTk2NWUyMzJjM2E4M2MzMThiOTFhMTUxOTgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY3OTI1YzJiMTg0OWJhZTcwNjVjZDM2Y2Y5NzYwZWVjOGMyODY0N2NlMDc3MmU1NTU3NWY3OWU3NDdiY2I2NzIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjkxZjI1NmVhMjdlNDg5ODcxZWMzM2Q0ZWNmYWM5NDQwNjBiYmRmMDQ4YWVkYzlmZGUwYTY3NmVjNTY4NjcyNzgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImZiMTUwZmI3ZDk2MGRlODgzM2EyYTNjZjcwYjU2OTcyMTJiN2JkZDQ3YzNjMDk2NTA1YzE0NzIyZTE2MDI2OWMifQ"
         }
       ]
     },
@@ -250,7 +246,7 @@
       "evidence": [
         {
           "resource": "repo://libs/evidence-model-core/src/diff/modelDiff.ts",
-          "version": "repo-file-v1:sha256:d0b7b0aaba1ba26e7994f83a9f64b99282992c3d33ea3d550c755decab6d4a53"
+          "version": "repo-file-v1:sha256:b45198e15e50b244583bed5944c75d2fd4a9e6e8f1c05570e0756d4030a6ec81"
         }
       ]
     },
@@ -260,11 +256,11 @@
       "evidence": [
         {
           "resource": "repo://libs/evidence-model-core/src/keyData/keyDataLedger.spec.ts",
-          "version": "repo-file-v1:sha256:115c532613c2c26a79762d5306c6dcbd4497bc741666bdc47517a67ed378b08e"
+          "version": "repo-file-v1:sha256:8735e65819ce57a25fbbeacce10f5a4d365a0afacf865fe574afff9227e5fb19"
         },
         {
           "resource": "repo://libs/evidence-model-session/src/mutations/fieldSource.spec.ts",
-          "version": "repo-file-v1:sha256:d0029202d030991695e6f7d7aeaf7a086d93674be0ef0fd5b3192f473c544617"
+          "version": "repo-file-v1:sha256:dfbf962b18b5f0d183e1677697b25eb00f0dbd5e2aee33c11af0e5ff34f555e9"
         },
         {
           "resource": "repo://libs/evidence-schema/src/queries/keyDataSource.spec.ts",
@@ -272,11 +268,11 @@
         },
         {
           "resource": "repo://libs/evidence-schema/src/validation/strictValidate.capabilities.spec.ts",
-          "version": "repo-file-v1:sha256:cf7cfa5d27fd0a5e7546d18d6fc089fc308d53120332ea21721b1a2b75e5f7f9"
+          "version": "repo-file-v1:sha256:799b757292167828d148a844164dbb5295bac68ddc7f84957b1f15829d916510"
         },
         {
           "resource": "repo://libs/evidence-schema/src/validation/validateAttributeSource.spec.ts",
-          "version": "repo-file-v1:sha256:e467a8e0c5fb11efc76d934446744cc34eba15c4514481519467725317df493c"
+          "version": "repo-file-v1:sha256:41c92323b2dc5935f8e683b82ed0a736ebfe8b4d10ffc07fecef431183e5db4d"
         }
       ]
     },
@@ -318,13 +314,13 @@
         },
         {
           "resource": "repo://libs/evidence-schema/src/schemaArtifacts.ts",
-          "version": "repo-file-v1:sha256:fa7c026d28c9eb5b58919dd699f450e805e7ea68b6d463a43fbd721bf35c40c4"
+          "version": "repo-file-v1:sha256:069e0df6d90dc7b1318a26cd0f8bf98c67c77e474bc93ea5273ea194d84d3704"
         }
       ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-13T02:06:15.365Z"
+    "at": "2026-12-14T00:42:48.498Z"
   }
 }

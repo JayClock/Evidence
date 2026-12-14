@@ -5,10 +5,8 @@ description: From scoped FM checks and story projection to workspace export, com
 tags: [cli, delivery, openapi, acceptance, bruno, ci]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-08T11:13:44.479Z
+    at: 2026-12-14T00:42:48.498Z
 sources:
-  - id: openwiki-source-fd189a15e19db91275487e84
-    resource: repo://apps/cli/src/commands/export.spec.ts
   - id: openwiki-source-0665c978968bd863d445c79a
     resource: repo://apps/cli/src/commands/export.ts
   - id: openwiki-source-fbc96cb4b0e8dd1af286891a
@@ -19,12 +17,8 @@ sources:
     resource: repo://apps/cli/src/router.ts
   - id: openwiki-source-02a26c76270021edd7d42c0b
     resource: repo://apps/cli/tests/governance.e2e.spec.ts
-  - id: openwiki-source-e9f3db93565f2ef43eb5bb8c
-    resource: repo://apps/desktop/src/main/storyIpc.ts
   - id: openwiki-source-52f5f270ea69cd6183c25a73
     resource: repo://libs/desktop/services/src/storyService.ts
-  - id: openwiki-source-2149c487f4c1d99f96c6406f
-    resource: repo://libs/evidence-acceptance-compiler/src/projectSuite.ts
   - id: openwiki-source-ac3751105dbbd11429d0d43d
     resource: repo://libs/evidence-acceptance-compiler/src/types.ts
   - id: openwiki-source-49c62f3ade6c768711f1ac2a
@@ -39,12 +33,10 @@ sources:
     resource: repo://libs/evidence-acceptance/src/renderers/suiteRenderer.ts
   - id: openwiki-source-1d03de27b22f1e35cff14582
     resource: repo://libs/evidence-acceptance/src/runner/index.ts
-  - id: openwiki-source-2cd6d1a43cf314f889be3189
-    resource: repo://libs/evidence-acceptance/src/runner/playwright/configBuilder.ts
   - id: openwiki-source-cec6296407a616e6b1ccf9b9
     resource: repo://libs/evidence-acceptance/src/runner/playwright/flowSteps.ts
-  - id: openwiki-source-ba971ada435b384a1d23d2ee
-    resource: repo://libs/evidence-acceptance/src/runner/playwright/reportMapper.ts
+  - id: openwiki-source-62d475441d0f1428f3726f5b
+    resource: repo://libs/evidence-acceptance/src/runner/playwright/runSuite.ts
   - id: openwiki-source-a83268a09f8a2db8e23b1e95
     resource: repo://libs/evidence-acceptance/src/runner/suiteDrift.ts
   - id: openwiki-source-3bf2637afb6a612cd6f62ce5
@@ -63,12 +55,12 @@ sources:
     resource: repo://libs/evidence-model-io/src/managedSections.ts
   - id: openwiki-source-7c69eb298e88106dc73939dd
     resource: repo://tools/verify-fulfillment-examples.mjs
-generated: { by: "pi", at: "2026-12-08T11:13:44.479Z" }
+generated: { by: "pi", at: "2026-12-14T00:42:48.498Z" }
 ---
 
 # Evidence CLI and layered HTTP acceptance
 
-Use the `evidence` CLI for workspace initialization, static checks, model inspection and derivation, story projection, delivery export, HTTP testing and contract comparison. Build it with `pnpm exec nx build cli`; install native oasdiff separately for `diff`.
+Use the `evidence` CLI for workspace initialization, static checks, model inspection and derivation, story projection, delivery export, HTTP testing and contract comparison. Build it with `pnpm exec nx build cli`; install native oasdiff separately for `diff`. `inspect`, `compile` and `lineage` are top-level commands.
 
 ```sh
 pnpm evidence check --workspace examples/commodity-rfp --json
@@ -78,15 +70,15 @@ pnpm evidence test --workspace examples/commodity-rfp --target "$TEST_URL" --jso
 
 ## Export and contract review
 
-The delivery pipeline loads saved workspace config and route selection, compiles acceptance from projected routes, validates OpenAPI and renders managed artifacts before changing disk. Release output uses one split OpenAPI graph plus logical topology. Acceptance v16 is recorded in `evidence-acceptance.json`; Bruno is optional debugging output. `--verify` compares expected bytes without writing or following symlinks. It reports missing, changed and extra files, checks only the managed Evidence block in root agent documents and leaves surrounding text alone. Skipping agent blocks does not skip `.evidence/INDEX.md`. `--watch` syncs a draft, not a release approval.
+The delivery pipeline loads saved workspace config and route selection, compiles acceptance from projected routes, validates OpenAPI and renders managed artifacts before changing disk. Release output uses one split OpenAPI graph plus logical topology. The native suite in `evidence-acceptance.json` stores shared step definitions and indexes steps from each flow. When nothing is executable and an assumption or hardening frontier holds a story for review, rendering withholds the suite. `--verify` compares expected bytes without writing or following symlinks. It reports missing, changed and extra files, checks only the managed Evidence block in root agent documents and leaves surrounding text alone. Skipping agent blocks does not skip `.evidence/INDEX.md`. `--watch` syncs saved-model artifacts using workspace settings. Do not combine it with `--openapi`, `--tests`, `--verify` or workflow and agent overrides.
 
-With Bruno enabled, the workspace index points to the acceptance index manifest and then one endpoint slice. Slice keys and digests locate changes. Each card points to the write and canonical read, causal dependencies, rules and Bruno commands without prescribing an implementation sequence. Reset or isolate the ledger between independent flows. If a prefix does not exercise the canonical read, test it separately. Re-export replaces managed stale collections, while `--no-bruno` preserves and skips them. Folders include `00-smoke`, `10-happy-path`, `20-rule-counterexamples` and `30-derived-neg`.
+The workspace index points to the acceptance index manifest and then one endpoint slice. Slice keys and digests locate changes. Each card points to the write and canonical read, causal dependencies, rules and Bruno commands without prescribing an implementation sequence. Reset or isolate the ledger between independent flows. If a prefix does not exercise the canonical read, test it separately. Bruno is for debugging. It omits idempotency and race flows and expands a conditional GET into two ordered requests. Folders include `00-smoke`, `10-happy-path`, `20-rule-counterexamples` and `30-derived-neg`.
 
-`evidence story` renders declared stories offline using the same deterministic model projection as desktop playback; explicit narration takes precedence. Offline model facts are not backend results.
+`evidence story` renders stories and composed journeys offline using the same deterministic model projection as desktop review (which accepts a live document or falls back to saved sources); explicit narration takes precedence. Offline model facts are not backend results.
 
 ## HTTP execution and gates
 
-The compiler separates `smoke`, `happy`, `rule_counterexample`, and `derived_negative`, tracks authored transition and breach coverage, and respects dependency order. The runner reads the exported suite and uses Playwright API projects for the tier barriers (no browser download); smoke failure can bail, and failed ancestors suppress affected descendants. Global CLI runs can preflight with HEAD. `--scope` selects a business context, not a deployment unit. External dependencies can use explicit stub URLs via `--stub-map` or contract stubs from saved output.
+The compiler separates `smoke`, `happy`, `rule_counterexample`, and `derived_negative`, tracks authored transition and breach coverage, and respects dependency order. The runner reads the exported suite and uses Playwright API request contexts with a worker schedule per tier (no browser download); smoke failure can bail, and failed ancestors suppress affected descendants. Global CLI runs can preflight with HEAD. `--scope` selects a business context, not a deployment unit. External dependencies can use explicit stub URLs via `--stub-map` or contract stubs from saved output.
 
 With a baseline, regression exercises the selected baseline flows; DoD checks added or semantically changed flows and can be empty when there is no relevant change. Scope, tier, rule and other filters preserve dependency information. `--allow-drift` can lower a contract validation finding but cannot waive business assertions; `--allow-pending` applies only to DoD and does not allow execution errors or unwaived drift. `--write-reports` writes JSON, Markdown and JUnit. An `--as-of` override changes outbound business time rather than recompiling expected assertions.
 

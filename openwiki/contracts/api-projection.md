@@ -5,12 +5,12 @@ description: How Evidence turns a stable FM model and route selection into OpenA
 tags: [api, openapi, projection, hypermedia, delivery]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-08T11:13:44.479Z
+    at: 2026-12-14T00:42:48.498Z
 sources:
   - id: openwiki-source-0665c978968bd863d445c79a
     resource: repo://apps/cli/src/commands/export.ts
-  - id: openwiki-source-eb64da3d440064cfd8e29c7a
-    resource: repo://docs/api-projection-v6.md
+  - id: openwiki-source-a965c9157c2ae7565de28ee8
+    resource: repo://docs/api-projection.md
   - id: openwiki-source-e7b8e25706f35341e5dd6899
     resource: repo://libs/evidence-api/src/diagnostics.ts
   - id: openwiki-source-026833012f41a5c6a638c25e
@@ -21,12 +21,8 @@ sources:
     resource: repo://libs/evidence-api/src/model/modelIndex.ts
   - id: openwiki-source-3ff920acca6046b36bfb203f
     resource: repo://libs/evidence-api/src/openapi/contractBuilder.ts
-  - id: openwiki-source-c8b6a1aaa064c81359698781
-    resource: repo://libs/evidence-api/src/openapi/contractSchemas.ts
   - id: openwiki-source-561a740200649f731d1630c1
     resource: repo://libs/evidence-api/src/openapi/openapi.spec.ts
-  - id: openwiki-source-1f503f00b11806868abd12bc
-    resource: repo://libs/evidence-api/src/openapi/tagGroups.ts
   - id: openwiki-source-f10d9ded3c94154409ce6601
     resource: repo://libs/evidence-api/src/openapi/validateContract.ts
   - id: openwiki-source-1bcdd5bda2c60a0dc3de3aef
@@ -35,8 +31,6 @@ sources:
     resource: repo://libs/evidence-api/src/projection/projection.spec.ts
   - id: openwiki-source-c5b5eb647891c695a7ba9bed
     resource: repo://libs/evidence-api/src/projection/projector.ts
-  - id: openwiki-source-c2661f92a019ff62d0f18c05
-    resource: repo://libs/evidence-api/src/projection/routes.ts
   - id: openwiki-source-f99a8ad205e191b6e17d7c5b
     resource: repo://libs/evidence-api/src/projection/topology.ts
   - id: openwiki-source-9d0b8a0bb5e2504a4218baff
@@ -61,27 +55,27 @@ sources:
     resource: repo://libs/evidence-model-io/src/adapters/atomicIo.ts
   - id: openwiki-source-92171a4c3c39a01ff84ed700
     resource: repo://libs/evidence-sensors/src/native/nativeApiSensor.ts
-generated: { by: "pi", at: "2026-12-08T11:13:44.479Z" }
+generated: { by: "pi", at: "2026-12-14T00:42:48.498Z" }
 ---
 
 # API projection and hypermedia contracts
 
-`@evidence/api` projects the current FM model and delivery selection into an `EvidenceApiSnapshot` (`schemaVersion: '14.0'`, `mode: 'draft'`). The snapshot includes routes, topology, hypermedia, capabilities, the route network, limitations and diagnostics as well as OpenAPI. A draft is not release approval. Route identity comes from the model; a selection resolves effective routes rather than rewriting paths or defining custom journeys.
+`@evidence/api` projects the current FM model and delivery selection into an `EvidenceApiSnapshot` (`mode: 'draft'`). The snapshot includes routes, topology, hypermedia, capabilities, the route network, limitations and diagnostics as well as OpenAPI. A draft is not release approval. Route identity comes from the model; a selection resolves effective routes rather than rewriting paths or defining custom journeys.
 
 ## Source index and projection
 
-`loadModelFromDocument` clones the model before building its graph. The disk path reads a stable model directory; file changes during the read return `SOURCE_CHANGED` with no index. An absent FM report means no evidence was supplied. Optional version 6 check evidence is validated against the digest and completeness requirements. Invalid or stale evidence produces gaps rather than preventing draft projection. Projection itself strictly validates FM again, reports `FM_INVALID` and route-pattern collisions, resolves effective routes, builds the contract and checks delivery examples and network consistency. Diagnostics are normalized with full-identity deduplication and deterministic severity/code/target/message ordering.
+`loadModelFromDocument` clones the model before building its graph. The disk path reads a stable model directory; file changes during the read return `SOURCE_CHANGED` with no index. An absent FM report means no evidence was supplied. Optional FM check evidence is validated against the digest and completeness requirements. Invalid or stale evidence produces gaps rather than preventing draft projection. Projection itself strictly validates FM again, reports `FM_INVALID` and route-pattern collisions, resolves effective routes, builds the contract and checks delivery examples and network consistency. Diagnostics are normalized with full-identity deduplication and deterministic severity/code/target/message ordering.
 
-Canonical addresses are defined in fulfillment and consumed by API. Public paths name business aggregates rather than deployment units. An unowned evidence item can stay on the canvas without becoming a public route. Domain Things and Parties are read-only supporting resources; a channel inquiry or standalone proposal can be anchored below one. Collections have independent read views and creation responses lead to the resource's canonical GET. Logical services expose `routePrefixes` and precise `routes`; that ownership is not a topology for deployment. Unpaired requests and server-side derivations can remain limitations rather than being invented as endpoints or behavior. Sensor coverage counts evidence items and reports missing routes as `API_COVERAGE_GAP`, not CRUD requirements on roles.
+Fulfillment allocates business addresses before scope filtering. Child cardinality distinguishes singleton from collection; a confirmation without a context or root contract gets no route. Stories read domain Things and Parties, but writes to aggregates can be published separately with an explicit root, unique parent chain and domain role grants. A channel entry with a single primary 1..1 participant reference defaults to that participant’s detail address unless `entryPlacement` is `top_level`. Channel and direct signing return the same canonical contract URI. Logical service `routePrefixes` and precise `routes` describe ownership, not deployment. The topology records limitations such as missing confirmation callbacks and server-side derivations. API coverage counts evidence, not CRUD for roles.
 
 ## Navigation and wire contract
 
-Candidate and effective routes feed `ApiNetwork`: route and capability nodes are linked across transition, breach, navigation, reference and capability layers. Selection can prune paths without removing their diagnostics. Network validation checks broken chains, unreachable steps, requests with no continuation, isolated role steps and disconnected breach branches. Role-scoped reads expose reachable entrypoints and only the links or actions a role can use; advertised templates do not prove runtime availability.
+Candidate and effective routes feed `ApiNetwork`: route and capability nodes are linked across transition, breach, navigation, reference and capability layers. Selection can prune paths without removing their diagnostics. Network validation checks broken chains, unreachable steps, requests with no continuation, isolated role steps and disconnected breach branches. Role-scoped reads expose reachable entrypoints and only the links or actions a role can use; advertised actions do not prove runtime availability.
 
-HAL exposes POST affordances as action links, whereas HAL-FORMS emits templates and uses links for GET navigation. Both use the same route and service model; `ev:result` links a request to its result. OpenAPI 3.1 uses the model version, standard tags, `x-tagGroups` and unique operation IDs. POST schemas accept only caller fields and reject extra properties; derived, stamped and service fields are response-owned. A successful create or asynchronous acceptance advertises `Location`; the HAL document uses the canonical item GET for `self`. Shared contract checks assert resolvable local references, exact required path parameters and no GET request bodies.
+Start at `GET /` and follow HAL links. An `ev:<actionKey>` link advertises a POST; its absence hides the action. The server rechecks role and state on submission. `ev:result` links requests to results. Creation and asynchronous acceptance advertise `Location`; `_links.self` addresses the resource. OpenAPI 3.1 uses `info.version: 0.0.0`, operation IDs and standard tags, not vendor extensions. Read the operation’s request schema for caller-owned fields; extra properties are forbidden and service IDs are read-only. Shared checks validate local references and reject GET bodies.
 
 ## Draft synchronization and export
 
-`@evidence/delivery-pipeline` renders the workspace export, rejecting error diagnostics before validating and emitting the OpenAPI units and `topology.json`, which includes limitations. CLI export can select HAL or HAL-FORMS. Draft sync uses a content-addressed manifest and status with `releaseAuthorized: false`; its writes are atomic per file with the marker last. The explicit export path stages managed trees before replacement and can recover the previous tree if replacement fails. The API projection JSON Schema is generated from Zod and tested against the published artifact. Projection, OpenAPI and managed-write tests cover shared contracts, format parity, draft diagnostics and output ownership.
+`@evidence/delivery-pipeline` renders the workspace export, rejecting error diagnostics before validating and emitting the OpenAPI units and `topology.json`, which includes limitations. Draft sync uses a content-addressed manifest and status with `releaseAuthorized: false`; its writes are atomic per file with the manifest after artifacts and status last. The explicit export path stages managed trees before replacement and can recover the previous tree if replacement fails. The API projection JSON Schema is generated from Zod and tested against the published artifact. Projection, OpenAPI and managed-write tests cover shared contracts, in-memory and exported parity, draft diagnostics and output ownership.
 
 See [delivery and contract diff](./delivery-routes-and-diff.md), [FM language](../language/fm-dsl.md), and [CLI governance](../workflows/cli-governance.md).

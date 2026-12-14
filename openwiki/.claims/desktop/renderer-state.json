@@ -1,22 +1,18 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:6270203d8083a313d497d6a188ec6e07b10daf7a4d84075bcbc4eb65fff644c1",
+  "pageVersion": "sha256:b799d564a45b9f07ad42358964391f566c2175f42c13cbac0ee333cd65cfe311",
   "claims": [
     {
       "id": "claim_5bc15eddd9434496a5f9aae91810a602",
-      "statement": "每窗一个 ModelSession；placeGraph / useGraphLayout 基于 graph、viewMode（及折叠上下文）计算同步几何，失败返回空布局和错误。",
+      "statement": "An editor owns one session. Layout is memoized by graph with an empty fallback and error on failure.",
       "evidence": [
         {
-          "resource": "repo://apps/desktop/src/renderer/screens/EditorScreen.tsx#L60-L115",
-          "version": "repo-lines-v1:sha256:9f01af82f5e7d1723108c075614f9dcc7772a2d3ec36c2da54a10ccb04f8336d:eyJzZWxlY3RlZExpbmVDb3VudCI6NTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM4MDEyNzAwNmYyYzI3MWI4N2FlNWY0Y2RlNjc1MTkwOGI5YWRkNjE5OTVhOTczYzU5ODU3MDZhOTkyODg2ZTEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQ0NjU0MjAzODVkYTAzZGZhYWEzNzUwZTliZjUzMDhhOTkyYjNlNWM0NDQ4ZjM1ZGZhZTg1NWExMTkwN2M3NjQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjVmZGFhNWExZjM1YjRjMzI0NThhY2Q1MDRkZjFmOGU4MjE4Y2Y3OWY2NTFkYzZhMzIxMzM5NDI5NWE3MDM3YjMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImEzNDlhMjk4MzM0ODA0YWFhZTNlZWFkMDVhNjBiZDMyNDM3MWQ2ODlhNGRhMTgyZWYzYTA0N2QxZTJlNjUwMjAifQ"
+          "resource": "repo://apps/desktop/src/renderer/screens/EditorScreen.tsx#L94-L110",
+          "version": "repo-lines-v1:sha256:bcbb98d8d3986f7aa57023d63a4b06dd7fdba36ee6c9eb2949f512c233cf6810:eyJzZWxlY3RlZExpbmVDb3VudCI6MTcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM4MDEyNzAwNmYyYzI3MWI4N2FlNWY0Y2RlNjc1MTkwOGI5YWRkNjE5OTVhOTczYzU5ODU3MDZhOTkyODg2ZTEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQ0NjU0MjAzODVkYTAzZGZhYWEzNzUwZTliZjUzMDhhOTkyYjNlNWM0NDQ4ZjM1ZGZhZTg1NWExMTkwN2M3NjQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjVmZGFhNWExZjM1YjRjMzI0NThhY2Q1MDRkZjFmOGU4MjE4Y2Y3OWY2NTFkYzZhMzIxMzM5NDI5NWE3MDM3YjMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImNlNWFkOTMxNWI5NDFmYWE0ODAxZTY0MTk0MjBlOTUxMTQwNDI1YjE1NjAyZmYzMzg3MGYwZDVmMzcwNTYwNjUifQ"
         },
         {
-          "resource": "repo://apps/desktop/src/renderer/state/useEditorSession.ts",
-          "version": "repo-file-v1:sha256:509abe0ea350e86483b5039bb1fa4787f069205dae9e257009e2020ce4aff8d9"
-        },
-        {
-          "resource": "repo://apps/desktop/src/renderer/state/useGraphLayout.ts#L1-L40",
-          "version": "repo-lines-v1:sha256:eaf616ad9fb9c36b3f557365df0475bff46ce3028f581b7c7afe9796fbaa6cb7:eyJzZWxlY3RlZExpbmVDb3VudCI6NDAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjEyMjEzNGE5OTAyMmZkNTVhNmRkZDZkNDRjOWEyOTQ2N2E1OTdjZWRjYWUzMGJjNjIyZjY0Yjg5YmZlMzYxMjIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjgwOTIyNWM2MDg0MTNkZGQxYzI5MmE4NzUyYjA5YTVhODUxNGZmODllZTMyOGRkYTE2YWZmYjRlYWRiNmE3ZDgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoxLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjIyNDNjMGRjOGViZDJiNzcxYThjMjJlOTkzZGUxMGNkNDQxMmZiNWVkNzA1OTdhYTk4MWI5NWI3ZjFhYjdiYmQifQ"
+          "resource": "repo://apps/desktop/src/renderer/state/useGraphLayout.ts#L18-L38",
+          "version": "repo-lines-v1:sha256:bb04679779f3966469d847b6940c6a03fb535f2682e0655a2b98f83281762703:eyJzZWxlY3RlZExpbmVDb3VudCI6MjEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ3MzY3Y2JjNjE3NThiMzFhYWFkZTgyMmJhZDZhZGM4NTlmMGI5NWM2ZGViYTNmZjJlNTVlYzgzOGUxZGQyMTUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjVkMjkwYjcyYzdhZjBmMWJhMDI5NGNmMmE5Njk5OWRjZmU5MDhmN2JiMmIyOThiZmQ0NmQ5ZTBiNTRiNzI3MTMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
         }
       ]
     },
@@ -25,18 +21,18 @@
       "statement": "layout effect 在绘制之前订阅 session 与该版本的持久化状态，清理时取消订阅。",
       "evidence": [
         {
-          "resource": "repo://apps/desktop/src/renderer/state/useEditorSession.ts#L86-L134",
-          "version": "repo-lines-v1:sha256:8eb2bf62939ac01288e03fd0f4089964be2d22a742932fa4f3ef8a9ab83696ac:eyJzZWxlY3RlZExpbmVDb3VudCI6NDksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQ0NjU0MjAzODVkYTAzZGZhYWEzNzUwZTliZjUzMDhhOTkyYjNlNWM0NDQ4ZjM1ZGZhZTg1NWExMTkwN2M3NjQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU5ZjBhN2ZlZTMzMzIwOGU1ZmFiZTU1OWIyNzk3NzQ1MTc4M2FhYTcyYjA1ZjhhYTY4MmZjNmUzNDQ0NzYzZDMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImJkNzBkMjZjZTkwZmI0NWRhODRlMzQwYmMwMDE2M2JjNjZjZjQ2NTc1ZGY4NzFmNzNiNTY0MTk5YzY1OGI4NTAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjZkZDRkM2U1ZGU5ZDgxNjhiZmMzOThhNTUyZTQzZWQyNmQ4NTAyMWEyYzkwYzlhMzQ2M2UyOGE3NWNhNzYwODgifQ"
+          "resource": "repo://apps/desktop/src/renderer/state/useEditorSession.ts#L85-L126",
+          "version": "repo-lines-v1:sha256:cf16dcf13e6f332c26667c7be46df8cd2fec4dde4c937c0a1046aa4963a192a0:eyJzZWxlY3RlZExpbmVDb3VudCI6NDIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQ0NjU0MjAzODVkYTAzZGZhYWEzNzUwZTliZjUzMDhhOTkyYjNlNWM0NDQ4ZjM1ZGZhZTg1NWExMTkwN2M3NjQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZiN2FmMmVjNTYxZjMwYWEzMTdmMWVlZjFiYTRmZDczNTU5NjU3OTM5ZDBlMThhZjc1ZjI1OTZhMzE4YzdkYWYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImJkNzBkMjZjZTkwZmI0NWRhODRlMzQwYmMwMDE2M2JjNjZjZjQ2NTc1ZGY4NzFmNzNiNTY0MTk5YzY1OGI4NTAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjFiMjE5NjlmODdkODlhYjgzOTMwNTMyNjQzYzdmMmY3YWE0YjgzZDE3YmQyZDE5NTAzMDdmOWVjNWYxMWJlZGEifQ"
         }
       ]
     },
     {
       "id": "claim_2295b69ab1a6404c85cff48a12c4f94b",
-      "statement": "待审或锁定时不重载；明确重载请求 discard-pending，并跳过内容相同的文档替换。",
+      "statement": "Reload guards loading and lock state, requests discard-pending, rebinds persistence and skips identical document replacement.",
       "evidence": [
         {
-          "resource": "repo://apps/desktop/src/renderer/state/useEditorSession.ts#L136-L197",
-          "version": "repo-lines-v1:sha256:a56919d3ab3389e386e429670aa0521688aa3dbd5bc2801deb31174453dc47f3:eyJzZWxlY3RlZExpbmVDb3VudCI6NjIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU2N2FhODk0ZGQ0YzU2ZjI1MmYzMTFlODMyMjgxZmY5MjI1MjFlZjIxNmI4MzAwZWZiOWM0MTU0YmVkMWQ3Y2IiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjFiMjE5NjlmODdkODlhYjgzOTMwNTMyNjQzYzdmMmY3YWE0YjgzZDE3YmQyZDE5NTAzMDdmOWVjNWYxMWJlZGEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjgyZTRiZjI0MTVhNDEzODZlOGIwNjIyNDM4YjlkNGMxZDJmMzljZmZkZWFkODhiZThjMmE5MWY1NmRkZmRlNTgifQ"
+          "resource": "repo://apps/desktop/src/renderer/state/useEditorSession.ts#L154-L177",
+          "version": "repo-lines-v1:sha256:015d8f9a75c4c3acdc0b6113cc04afcb4c60892e186014f15f79e7c04e5ae1aa:eyJzZWxlY3RlZExpbmVDb3VudCI6MjQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjlhN2NjYWViNzM4YTVmZjI3MzgwYmMwMGY0NzMxZjY3NDIyYjQwMjYwY2NhYTQ2ZDRhZjc4NjcwMjY4NTg4NTAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImYyYWU5YTBlNmQzMWZiNGZlNWZmN2QwYWIxNmNiYWE4NTE5MDFmNjQ4ZTVjOTVkMTRmZmI1ZjkxYzk4OWVmNzkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImM2NTM4OWQxY2MzYzQwOWVlZmMzYjNmNWI3YWU3ZDRjMGY3MGRhMWE5ZThkZGY5MzY5OTg1MzI0Y2FkOWYzYWEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjAxZTYwMGM3Nzk5MmRiM2M3NjYwOTgzMWI4ZWVjNGUzOTg3Mzc4YWY4NzQwOTUyMWU0N2ZjNmM1ZGU5ZjU2YTMifQ"
         }
       ]
     },
@@ -46,11 +42,11 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/src/renderer/screens/EditorScreen.tsx",
-          "version": "repo-file-v1:sha256:1769f613f4eada18712bef37f9b96355d2ac92710d887229dd3136009dd4fbbf"
+          "version": "repo-file-v1:sha256:79347aa3fbc91a18672681a376e6a95ba19d625c6f8f1d65cf29846ccfdacb1c"
         },
         {
           "resource": "repo://libs/desktop/contracts/src/delivery.ts",
-          "version": "repo-file-v1:sha256:1b83c6afd04eb6fa2759bc1b0f143878fc4e206d4951205d20ba6ce8d30fc93e"
+          "version": "repo-file-v1:sha256:8b465cffd3fbc0987d9ce27117d749db2de04d7e79de1a0386c47c519fc437e7"
         }
       ]
     },
@@ -60,7 +56,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/src/renderer/state/useLiveModelBridge.ts",
-          "version": "repo-file-v1:sha256:206c88f76a8c745767b9590073170be9d180a0eaf6e1d35582f289aa724453fe"
+          "version": "repo-file-v1:sha256:7461dc954f0888d933725504937ca9ef8676a1adf37ddc2c575c193eb9c0d5e8"
         }
       ]
     },
@@ -69,11 +65,11 @@
       "statement": "The main session mirrors only increasing revisions for the same project, retains baseline and clears stale report state.",
       "evidence": [
         {
-          "resource": "repo://libs/desktop/services/src/desktopMcpSession.ts#L223-L231",
+          "resource": "repo://libs/desktop/services/src/desktopMcpSession.ts#L434-L442",
           "version": "repo-lines-v1:sha256:0d0449fb9240b557bcaf194fa04d6a2f42dfa6eeabc1e92d8c2ca285ce549e27:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYzM5MWQxNTIyMGE2NTQ4NjAwZTJhMGMyYzdmNTY1OTlmNmE0MDExNDc5N2E4NjQ1NjE0ODQ3OGJlYjU4OGUwNyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNTU2YTc2ZmRmMjdkZTE4ZTc5ZGM1ZTYwNjA5YjE5ODYxODhkNzk3ZWZlZDQwYmMwNTExOWQwMzcxOWQ1ZmEzYiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZWJlNTQ4YjZjOGYwZGMxNWQ0NmVlMGViNjIwZDdmN2E4MTk4YmQ5ZDVmYzEyZGYzNmE2MTA5MTYxZmNjNmNhZSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNDBkYWM1YmQ1MWJlYjhkYmM5ZTY3YzU2YTBkYmM5YzE2YTM3MmVhMTEwNTk1OTY0YWMxZTQ4Yzk5YWJlM2NiNiJ9"
         },
         {
-          "resource": "repo://libs/evidence-mcp/src/runtime/inProcessMcpSession.ts#L369-L384",
+          "resource": "repo://libs/evidence-mcp/src/runtime/inProcessMcpSession.ts#L395-L410",
           "version": "repo-lines-v1:sha256:97d3e7ec41b9470fbf070c37d6d51f51bf7eb918b3e657b438c97d53cd5f5551:eyJzZWxlY3RlZExpbmVDb3VudCI6MTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImMwODI0ZGQ4MGM1ZTM4M2QyYzM5NGM1YTdlMDFiOTk1ZGFjY2M4OTEwOTMxNDU0YjQyZDRlZjI5ZTQwNmU3MDIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFmMGNkYjk3MmE3YmZiN2VkMjQ2ZjlmZjY3MjM4NWU1NWY0OTY4ZmMxMTA0M2RjNWI2ODRkNTFkZmEzMWRiY2IiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImNjMjc5Y2Q2NWFiMjI5ODc5ZmJmMTA0YTk5ZWQxNTEzNTgxZmY1Y2ExZTMxOGI5YjY2ZWI1MDc2OTg2NDM4OWQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoyLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImRiNDQ2MmQwNzIyZmRmYzA2YmE3YmZlNWMyMTA5ZThhM2RlZDY0N2U3MGNjYTY4MTU1NzBhOWU4MzE1ZDBkM2IifQ"
         }
       ]
@@ -90,25 +86,25 @@
     },
     {
       "id": "claim_9a4224022ff047a8a60603867c140b03",
-      "statement": "Renderer 按 editorId/revision 过滤并重放 applyCommittedTransaction；缺口或基线不符为同步失败。",
+      "statement": "Renderer replay filters by owner and revision, applies contiguous same-turn batches and faults on mismatched bases or unresolved gaps at settlement.",
       "evidence": [
         {
-          "resource": "repo://apps/desktop/src/renderer/state/useLiveModelBridge.ts",
-          "version": "repo-file-v1:sha256:206c88f76a8c745767b9590073170be9d180a0eaf6e1d35582f289aa724453fe"
+          "resource": "repo://apps/desktop/src/renderer/state/useLiveModelBridge.ts#L69-L131",
+          "version": "repo-lines-v1:sha256:bed87639e496bffacb723b7cda932e8dc123de5d0227a383b6c60bcad0946675:eyJzZWxlY3RlZExpbmVDb3VudCI6NjMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFkOWUxMjU0NjQyNTU3NmQzZGVhZThjOWI5ZGJmMTI4ZDVkNmRkYWY1ZDdmZTg1NzkzNDkyN2RlZmZhM2I5ZGQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdlNzc5NjQ3ZjNiOWJlODU5MWUzNmQ4M2IzNTMyYTY1ZmRhZmYwMWI0NTFkODNjMGY5OWM3ZWM3NDYxYzJmOTAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImI3YWJiMzU4NGJlZjA0MDk0ZTljNjI1MmU1YWFmMDcyZDIwMGQwNGNjZjdhNWFlNmZkOTgwOGM2MjJiOWY0MWYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjE5MGZiYjMwOTI3YzM5MTA0ZDIyMDUwOTUxZGQzYzViMjcxNjJjZWJhNjgyYzU4ZmEzOGU0YmFjNTk3NGQ3YzQifQ"
         }
       ]
     },
     {
       "id": "claim_1b9a08fd21fd481b8c51c631cc64d58f",
-      "statement": "The renderer stages review by turn and can record the turn in history or restore before only while after still matches.",
+      "statement": "Turn replay extends a checkpoint; the latest turn can be reverted while its after document is current.",
       "evidence": [
         {
-          "resource": "repo://libs/desktop/feature-agent/src/state/usePatchReview.ts",
-          "version": "repo-file-v1:sha256:afde713efeac12917d1885c02f3ddfc5169b8ead19884b736ed2d83ddeb5eb16"
+          "resource": "repo://libs/desktop/feature-agent/src/state/useTurnCheckpoints.ts#L28-L44",
+          "version": "repo-lines-v1:sha256:7fde40cdbc482539f5354ec95e7a09f126696513edd0153135f89d7ec3de343d:eyJzZWxlY3RlZExpbmVDb3VudCI6MTcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjY2ZjIzOTI2ZDZkZjE0NjY1MDlmMTZlYzU1NTZmZjhlMmI2NjhhMTM0MGQ2Zjk3YjU5ZjhiNWQyMzc5NDI1YTUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQyYTJjYjI1YTEyMmI0NDIyMWE2MjM0ZWM2NjBhN2I1ZmI3ZjliZGU3YjNiOWUyYjNjNTU5YTBkOTZmYWM3MzkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImRlNTgzNDRjNWE2NWEzNjNmNmM5Y2Y2YmNhMjM1ZTlhYjI4MWE3NTI4ZmJlNWUxY2JjZTk2YzdlYzU4ZTY0YzUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoxLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImFhMWQxYTYzMzkwMjI5Yzc5ODM0N2U4M2EwNDA1NDQxYzk0MDAwMzUyODRhZDE2OGMxYmY2Y2RmMWQ3MGEzNzAifQ"
         },
         {
-          "resource": "repo://libs/evidence-model-session/src/session/createModelSession.ts#L263-L307",
-          "version": "repo-lines-v1:sha256:e19cc95a854cd190b0afd60aeb386e9ed4a67a0487017bb069bee712d855d8f4:eyJzZWxlY3RlZExpbmVDb3VudCI6NDUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhmM2EzM2QzY2U2M2ZiODhmYWEyNDI2ZDU3ZWQzM2E4MDE3MTk0NjMzZjExOTM3YTQ2NjlmNjA4NmYzZjgzNmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjYxYWMyODc3OTM0MjEyMDA0ZDNlOGU2MjAzZTdlYTcxMWUzY2UxNDJlMDRhNDBkNGYwZDJkYThlNDBiMDY2ZjkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImEzOTNlYWM0MDRjOGYwM2Y2OTJmMjQyZmU5OGVmZjU1N2JkZjkxZTgzMTQ4ZjE4ZjM2ZTU1YmVjMzlmNTFlMTEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjZhMzAzMjM1YTNlNzcxMThjYzY0NGZkNmZkMmNiMzIwZjczNWFhMWFlMzlmZGYxMjAzNzg3ODA4ZmFkMDIwNzYifQ"
+          "resource": "repo://libs/evidence-model-session/src/session/createModelSession.ts#L246-L263",
+          "version": "repo-lines-v1:sha256:f765ae6331a7643f8977ba316f2b5893afb9d465245105057f5ca2c5d0118349:eyJzZWxlY3RlZExpbmVDb3VudCI6MTgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImNiYzQ0ZDczYzQxZDQzYmFkMjA5ZmIyODk5MDNhNzg3YWQzOGI2Zjg0NzNhNGY0MmI4NDM2ZDgzYWY2MWQ0MDAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZlZjY5MDA3YTdlNzVjY2RiMmMxOWVmYTlkOTVjNDNiZjc4N2YzM2EyYjljODI2NWM0YTVjZTY0MmZlNmRiZWEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImEyMTgxNWUyMzE2MDRlMTY3ZDZlYzBiOTZhNjU2YTEwZGE1ZGFjY2NjMTU3MzRiYWZmZTc3YzE0ZDZiMDAwMGMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjZiOWExZjZhZDNhZmU1ZTcyY2M3OTEyMzQ3NGZlNDY2ODM1ODUyOGJjYTExNmIzYWM5MjcyMzIxMDNmZmIxYmQifQ"
         }
       ]
     },
@@ -118,7 +114,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/src/renderer/state/useMcpBridge.ts",
-          "version": "repo-file-v1:sha256:e0f28cc7d823e513d9e01d70f2ea61cfe0810d17a1b2835125116a4a1b7a98e9"
+          "version": "repo-file-v1:sha256:8d1c1d871c118d78b1e1bf1145a6c1b64d4ab86a9e2ff0f478883b00232e6be7"
         },
         {
           "resource": "repo://libs/desktop/services/src/mcpRequestHandler.ts#L32-L86",
@@ -131,7 +127,7 @@
       "statement": "Host commits require the expected revision, advance it only for a real transaction and report strict diagnostics without rolling back.",
       "evidence": [
         {
-          "resource": "repo://libs/evidence-mcp/src/runtime/inProcessMcpSession.ts#L115-L170",
+          "resource": "repo://libs/evidence-mcp/src/runtime/inProcessMcpSession.ts#L119-L174",
           "version": "repo-lines-v1:sha256:1b5478945344734f50f57dab6745e9d53d743ca85701f8d902e5410ecdb690c8:eyJzZWxlY3RlZExpbmVDb3VudCI6NTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBlY2I5YTg0NjNjMDM1NTdlZDFiMzRmZWJhMTAxMDhjNzU4OGRmMDBkZTE4OTRhNjk0MDA2NTc2YTkyNjFjN2MiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjcxNDU5ZGZjMmI3Yjc0MmMwZTQ5ZjQ0NDI0NTczODU1M2RkMTVhNTc5ZDc0NzZkMzhhMjYwOGIwYWI2OTRmZWIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjJjNTc1ZDZlYzcwMzE2ZTY1YTkwZmFiZGExMGVlMmYwMmYzMTAxYjVlY2MxMWY2YWEzNDc5YjU0YzgwMjQ3ZmEifQ"
         }
       ]
@@ -146,7 +142,7 @@
         },
         {
           "resource": "repo://apps/desktop/src/renderer/state/useMcpBridge.ts",
-          "version": "repo-file-v1:sha256:e0f28cc7d823e513d9e01d70f2ea61cfe0810d17a1b2835125116a4a1b7a98e9"
+          "version": "repo-file-v1:sha256:8d1c1d871c118d78b1e1bf1145a6c1b64d4ab86a9e2ff0f478883b00232e6be7"
         },
         {
           "resource": "repo://libs/desktop/services/src/mcpBridgeRuntime.ts",
@@ -156,11 +152,11 @@
     },
     {
       "id": "claim_24a8361f3efb484c8f9428af98a4352b",
-      "statement": "交付预览防抖 150ms，拒绝旧代响应和 revision 不一致；待审时使用轮前快照，不执行写出。",
+      "statement": "Read-only live preview waits 150 ms and rejects stale generations or mismatched revisions.",
       "evidence": [
         {
-          "resource": "repo://libs/desktop/feature-delivery/src/state/useDeliveryHub.ts",
-          "version": "repo-file-v1:sha256:335174b1b23a1e8dc9ab7c618a33eb9a0b2afd68723d5667b5da3d52b1c3328f"
+          "resource": "repo://libs/desktop/feature-delivery/src/state/useDeliveryHub.ts#L42-L100",
+          "version": "repo-lines-v1:sha256:450687352fa7c6fd5b4040ef59a3209d5f53aaf10a0fb99685ccd20c59da3205:eyJzZWxlY3RlZExpbmVDb3VudCI6NTksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjczNmJhODQzZDU0YjQ5YWYzMTZjYmYzOTU3NTliNDgyOWI1ZmQ5NWE4ZTg3MjQ4YWFlODYyYzI1NTdmYjU3NTUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZlZjY5MDA3YTdlNzVjY2RiMmMxOWVmYTlkOTVjNDNiZjc4N2YzM2EyYjljODI2NWM0YTVjZTY0MmZlNmRiZWEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjNlMzRmNmQ3ZDBhNTczODFjZDI5NjRlMDI1NDk2NTczZmExYjIzOWJjZjI2ZGNlMGIyNzk0MjQzY2QzYWYyZWYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjI3Njk5OTg0OTc2ZWM2OTQ1MDUwOWQ2ZDExNGVjZTMyNWQxNzcxOWFhY2I4YjkyOTI4ODE1MThmY2E0YTQ3NDQifQ"
         }
       ]
     },
@@ -186,25 +182,25 @@
     },
     {
       "id": "claim_6fb3931eb4c94d9ea257ecaafb875bd0",
-      "statement": "布局控制器管理目录、诊断、交付；工程动作受 Dev Mode 约束。",
+      "statement": "Layout state owns navigator and companion widths and visibility.",
       "evidence": [
         {
-          "resource": "repo://apps/desktop/src/renderer/state/useWorkspaceLayoutState.ts",
-          "version": "repo-file-v1:sha256:4cd72a5239a1fd466bc437e8be59b2ed1f7af7e7459fa3a35cf611c4e3cfb5d7"
+          "resource": "repo://apps/desktop/src/renderer/state/useWorkspaceLayoutState.ts#L3-L29",
+          "version": "repo-lines-v1:sha256:d576d5a48e07ba44e1cc2d436423477577e27e7f2e1e56f09cbb8969e7004ef1:eyJzZWxlY3RlZExpbmVDb3VudCI6MjcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjczOThkMGJjZjlmNzk3YTUwZDkyYjgyNWEwNmQ3NzkwYWI2MmJlMTE1ZDM5Y2FiNWI0YWZmMmZkZjkxNGQzMGEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQyYTJjYjI1YTEyMmI0NDIyMWE2MjM0ZWM2NjBhN2I1ZmI3ZjliZGU3YjNiOWUyYjNjNTU5YTBkOTZmYWM3MzkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjoyLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjhjYjNkMWUzNTM4NDE5MmNmMWViYTVkNWVkNWIyMTNmODA5ODBmNGM2YjZhMTM3MjA3NmNlYzhmNWZlMjY3MjciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoxLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImFhMWQxYTYzMzkwMjI5Yzc5ODM0N2U4M2EwNDA1NDQxYzk0MDAwMzUyODRhZDE2OGMxYmY2Y2RmMWQ3MGEzNzAifQ"
         }
       ]
     },
     {
       "id": "claim_9d334888860a455dbd10865cf9098b9d",
-      "statement": "台账与画布切换不变更模型；定位可以回画布并清除遮挡目标的范围。",
+      "statement": "Navigation accounts for selections outside the current canvas scope.",
       "evidence": [
         {
-          "resource": "repo://apps/desktop/src/renderer/screens/editor/useCanvasNavigation.ts",
-          "version": "repo-file-v1:sha256:44660bc153fdb4cf45b9dab44c3ef57e4be3b3864e43191b3f8e02e8bed0657b"
+          "resource": "repo://apps/desktop/src/renderer/screens/editor/useCanvasNavigation.ts#L230-L256",
+          "version": "repo-lines-v1:sha256:dee226b307162ca63794832deb0c4b14dfa9f41eb4c4fbb8ac80d7c2ac599220:eyJzZWxlY3RlZExpbmVDb3VudCI6MjcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImM0ZjBhOTg1MDYzMWJjNjI1YzQwMjBmODBhNjE2NzI2N2E5NDgwNjcwNGNkZmU2MDViNDEzMjNmZDFkZDVjYjciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjMwYzFmMTg4ZjE0MmVkN2E4MjQ2ODBiMjA3MTcyYzU1MTliYzYxNGE0OGZkYTdjZjE2N2VkYjhkZGY3OTk1NmMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjBjZjY3YTQ1YjIzZGY5MjhjOGU1ZTU3ZWViYWU0ZTBiZTA0ZmUzOThjZmJiZjMxOTRhMTZmMzM1NGYzNjg1NmMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImE5ZTAxYWVhYjZiYWE0YWJkYmFiOGIzZmJkMzgyYzkxOWZlN2NkNzNjNzgwZWM0ODUyN2M5ZjVkZGZjMWZiZDMifQ"
         },
         {
-          "resource": "repo://apps/desktop/src/renderer/state/useWorkspaceViewMode.ts",
-          "version": "repo-file-v1:sha256:9f407287a823842b703e6de5437b8e972272f7b285c7965389d60acaa9e630d7"
+          "resource": "repo://apps/desktop/src/renderer/screens/editor/useCanvasNavigation.ts#L298-L308",
+          "version": "repo-lines-v1:sha256:fcaab28af28935070653bcbad9fdbd40b0928dd41cd367e85f109df73e48b922:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijg2OTljNDIxMDcxYWQwOWRmZDdlOGZkNTJkZDYwNGU2NzMwNTYzN2ViZTk0NDUzNmI0MTNhMTczNDc4YzljNTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImYyNzZlNmRkZDg1NWY5NTc4MjRkYTA5NWU1NjZkNzk4ZWNiNWQ5ODcxZDI4Nzk2ODY1MTg4ZWRhN2VjMjIxZTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjczMmQzZjRjZTU5OWRmZDM2MjRlYjcxOTQ0MjE0N2Q1ZThjNWIzNjM1NTYxYjAxMjJlMTU3NDk2ZDhkZWMyYjYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImNiNDgzNGQ3OTc5Y2M4YjFmMWU5MDUyNTExNTBlMzgwZTJhYzNmMzk4NjRmYTBhZTM3NDdmNTY2YTVhZjBiM2YifQ"
         }
       ]
     },
@@ -214,7 +210,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/src/renderer/state/commandRegistry.ts",
-          "version": "repo-file-v1:sha256:a8e82f85468c66da0c8117da5aaf1429dbd0bd7dc66635949b0a936c53c85cdd"
+          "version": "repo-file-v1:sha256:4e78fbe9bd07ec5c871dfbd0bb898094fb747c63dcb79d9877ddf24f94b8cbf8"
         }
       ]
     },
@@ -224,7 +220,7 @@
       "evidence": [
         {
           "resource": "repo://libs/desktop/testing/src/desktopApi.ts",
-          "version": "repo-file-v1:sha256:40d832e2deb267ce33f7178f6daf65fe019decaf19b46e621e7c6a375e8b302e"
+          "version": "repo-file-v1:sha256:b5095a739ae5b4433084306fd64a72f4db19f9df461788fb7d7fdea4966e0928"
         }
       ]
     },
@@ -234,41 +230,51 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/src/renderer/screens/editor/useEditorPlayback.ts",
-          "version": "repo-file-v1:sha256:73086a671785d5328cd5c8fb19c2e7f284760e637d4ff0eaa5b3024d9f4c5004"
+          "version": "repo-file-v1:sha256:eb32c7057618f1b26c6ec7344ae88cce3fc234224afa138ad2d695d256e303a5"
         },
         {
           "resource": "repo://libs/desktop/feature-story/src/state/useStoryPlayback.ts",
-          "version": "repo-file-v1:sha256:5ead1f86143a4b66fb3c0842d4fb5d049c4eabf18bbd6283768746b45909d4cc"
+          "version": "repo-file-v1:sha256:d18351732144a6972bb6bacd0ded31db3b5b96ef9a995aab3fef1169db90b4f7"
         }
       ]
     },
     {
       "id": "claim_4056eb522caa4a8590add669d60170d5",
-      "statement": "trackPatchFeedback 在渲染端会话桥接中跟踪与 agent 轮次绑定的事务，随后续 notifyModelChanged 向主进程归因发送 reject_patch、undo_ai_write 与同路径 replace 的 overwrite_ai_write 反馈信号。",
+      "statement": "Bridge feedback attributes undo, retraction and same-path overwrites to the originating turn.",
       "evidence": [
         {
-          "resource": "repo://apps/desktop/src/renderer/state/useLiveModelBridge.ts#L201-L243",
-          "version": "repo-lines-v1:sha256:89637884dfc5eb0d13b438577d550829e98f40bf8314dbae6a25dc7bf89f1fa0:eyJzZWxlY3RlZExpbmVDb3VudCI6NDMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFkN2Y5ZjFlZjdiN2UyOGUzODM0MDBkZmNjNWI4MWU0YWU1YjkyZTEzNDllMDI4NWRjY2I3YzkwZTIzYmViMWQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjczNmQ1YWZjZmNiMmUyOTUxZThlYjM5OWRhMDM3MDExMWViNmE0ZDAwNTdjYjA4NmQ3NTk0NDFmZmI1ZWUyNzUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+          "resource": "repo://apps/desktop/src/renderer/state/useLiveModelBridge.ts#L227-L262",
+          "version": "repo-lines-v1:sha256:63dd6e81f980957af6961537ecfad26a5765c172c9decb378131a6095f2a8f5d:eyJzZWxlY3RlZExpbmVDb3VudCI6MzYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjY1NzliNjg1MTc5MzczNzc3YTI5Mzk1MmU1N2NlZDQ5NjU2OWI5YTc4MDU2ZGY0YTFiNGQ0MTlhYmM0YmI3NmEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjlkOGI5NGQ1NzMwYjQxOTRhNTBhNzkxNjkzNDA5Njc5NzQzNzdjMTc0OWQ0YjFmZWM3ODZjZDEwMmIyZGMxN2MiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjFmZmVlMjc4Y2ZjY2E2Y2JhOTcxMzYxZjZiNmQzYTJlNzM2ODk5ODViM2Q5NWNmMjkwOTJiNDRhMTc2MDVlZjAifQ"
         }
       ]
     },
     {
       "id": "claim_8e5da461be0240f083985b4eda6c89d4",
-      "statement": "Persistence excludes reload, staging and review retraction; disk conflicts need explicit reload.",
+      "statement": "Non-reload document changes increment the bound persistence revision, including replayed agent changes.",
       "evidence": [
         {
-          "resource": "repo://apps/desktop/src/renderer/state/useEditorSession.ts#L161-L194",
-          "version": "repo-lines-v1:sha256:8c6fbf3a555184c27acbc7ddc6dbbc9722d71f844f71205c157d9bef18c95c64:eyJzZWxlY3RlZExpbmVDb3VudCI6MzQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjlhN2NjYWViNzM4YTVmZjI3MzgwYmMwMGY0NzMxZjY3NDIyYjQwMjYwY2NhYTQ2ZDRhZjc4NjcwMjY4NTg4NTAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjlhZmViYTc0YWMzOWZjZDIyOGM1OTc1MzJhZmM0MjIzZTQ1YTRhM2NlMmFiODc2ZjRjMzVlOGIxNGE2MDE1MzAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImM2NTM4OWQxY2MzYzQwOWVlZmMzYjNmNWI3YWU3ZDRjMGY3MGRhMWE5ZThkZGY5MzY5OTg1MzI0Y2FkOWYzYWEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjRhMjkwNDZhZWEwYWUzZTFlNzY5MGRiZjJjYWVlYTczZmFmNTQyMDkzYTI1Y2M5ZTQ4MmZiYzUwYzk2NTFhYjIifQ"
+          "resource": "repo://apps/desktop/src/renderer/state/useEditorSession.ts#L154-L177",
+          "version": "repo-lines-v1:sha256:015d8f9a75c4c3acdc0b6113cc04afcb4c60892e186014f15f79e7c04e5ae1aa:eyJzZWxlY3RlZExpbmVDb3VudCI6MjQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjlhN2NjYWViNzM4YTVmZjI3MzgwYmMwMGY0NzMxZjY3NDIyYjQwMjYwY2NhYTQ2ZDRhZjc4NjcwMjY4NTg4NTAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImYyYWU5YTBlNmQzMWZiNGZlNWZmN2QwYWIxNmNiYWE4NTE5MDFmNjQ4ZTVjOTVkMTRmZmI1ZjkxYzk4OWVmNzkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImM2NTM4OWQxY2MzYzQwOWVlZmMzYjNmNWI3YWU3ZDRjMGY3MGRhMWE5ZThkZGY5MzY5OTg1MzI0Y2FkOWYzYWEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjAxZTYwMGM3Nzk5MmRiM2M3NjYwOTgzMWI4ZWVjNGUzOTg3Mzc4YWY4NzQwOTUyMWU0N2ZjNmM1ZGU5ZjU2YTMifQ"
         },
         {
-          "resource": "repo://apps/desktop/src/renderer/state/useEditorSession.ts#L95-L130",
-          "version": "repo-lines-v1:sha256:7529c090e040b84f25f8499ed7a9fc52f4949508e9c9966e94bde18fc647b231:eyJzZWxlY3RlZExpbmVDb3VudCI6MzYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU3Njk0YzRhZGIxMDMwMzc3ODZjODEwYWE0YjMyZTE5NzEzMDcwMTI0ZjVmYTJjZjJhZDEwZmI4MjhjNTg2YTIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRmYjNkMGVmYzI2OTNmZWMzMmE3ZjNmYzViYWZiYmU1MDg0YTA4NWVlNzU1YjlhYjllNDVhMTlkNDAzNDE2MWIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImY5ZGMxNTI2ZmJkNDhlMmZlNDc4ZGU1MTI5MzZjZjdkZTliZjE5Y2I4YmYxZTc2YjAxN2RlZjM5YjE5ODI1YWEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImM1ZWQ3ODRmZWE1ZTY2MGIzNzIxNmYxMTU5YTA3ZTk1MzkwM2ViNWM1ZDRhN2YzNzEwMzY3NjkwMjQxNzk4YmIifQ"
+          "resource": "repo://apps/desktop/src/renderer/state/useEditorSession.ts#L85-L125",
+          "version": "repo-lines-v1:sha256:5c40d0ab34a10024b2c53729b126f10ab5f46b28fd064a312057d0123a69e71c:eyJzZWxlY3RlZExpbmVDb3VudCI6NDEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQ0NjU0MjAzODVkYTAzZGZhYWEzNzUwZTliZjUzMDhhOTkyYjNlNWM0NDQ4ZjM1ZGZhZTg1NWExMTkwN2M3NjQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFkOWUxMjU0NjQyNTU3NmQzZGVhZThjOWI5ZGJmMTI4ZDVkNmRkYWY1ZDdmZTg1NzkzNDkyN2RlZmZhM2I5ZGQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImJkNzBkMjZjZTkwZmI0NWRhODRlMzQwYmMwMDE2M2JjNjZjZjQ2NTc1ZGY4NzFmNzNiNTY0MTk5YzY1OGI4NTAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjA5N2ZmNjgyYWY5ZmI0OGUzMTBjY2UzYzI5NjgwMWVkNDdhNTRjYmJhMzZkMmY3YWNiNGFhY2M3NTVlOTA0MGEifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_bf0e5c7b60d84fc59241f1f77ffe2038",
+      "statement": "Atomic review ignores streamed pushes and relies on the settled response.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/src/renderer/state/useLiveModelBridge.ts#L117-L131",
+          "version": "repo-lines-v1:sha256:27a47b85a1cdd947a3f28c3db89a81bdd24dcb6e58fe2600af9aa5aa142aa6a6:eyJzZWxlY3RlZExpbmVDb3VudCI6MTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjlhOGExMDM0M2RjMGI3ZWRjMzk2NDM3MjljNzIzNDAzNzAwZGFjOTQzNzMyM2NkYjMwM2E4ZWU0MGNlY2VjYjAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdlNzc5NjQ3ZjNiOWJlODU5MWUzNmQ4M2IzNTMyYTY1ZmRhZmYwMWI0NTFkODNjMGY5OWM3ZWM3NDYxYzJmOTAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImM0NWViZjE2MjdiYTdhZGFlMTg4MGJlZjk5MTZjNmQ2MDE0OTc2NWQyZjA4MTBmNTA0NzFhNzg0YjAyNzNmY2QiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjE5MGZiYjMwOTI3YzM5MTA0ZDIyMDUwOTUxZGQzYzViMjcxNjJjZWJhNjgyYzU4ZmEzOGU0YmFjNTk3NGQ3YzQifQ"
         }
       ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-08T11:13:44.479Z"
+    "at": "2026-12-14T00:42:48.498Z"
   }
 }

@@ -5,7 +5,7 @@ description: How Evidence serves MCP over loopback HTTP, routes live reads and a
 tags: [mcp, desktop, bridge, ipc, agent, security]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-10T08:33:29.738Z
+    at: 2026-12-14T00:57:49.838Z
 sources:
   - id: openwiki-source-97029bfc63aaa8f0d97e713c
     resource: repo://apps/cli/src/commands/test.ts
@@ -17,6 +17,8 @@ sources:
     resource: repo://apps/desktop/src/main/windows.ts
   - id: openwiki-source-ad7f21c3693ad8e219a30a50
     resource: repo://apps/desktop/src/renderer/components/McpStatusPill.tsx
+  - id: openwiki-source-a965c9157c2ae7565de28ee8
+    resource: repo://docs/api-projection.md
   - id: openwiki-source-b204e8e3f9acde657a4f110f
     resource: repo://libs/desktop/services/src/desktopMcpSession.ts
   - id: openwiki-source-29c934d66a454faa733f4e69
@@ -53,7 +55,7 @@ sources:
     resource: repo://libs/evidence-mcp/src/server/toolset.spec.ts
   - id: openwiki-source-aac6631a251b846350b2d550
     resource: repo://libs/evidence-mcp/src/server/toolset.ts
-generated: { by: "pi", at: "2026-12-10T08:33:29.738Z" }
+generated: { by: "pi", at: "2026-12-14T00:57:49.838Z" }
 ---
 
 # MCP tools and the desktop bridge
@@ -70,21 +72,21 @@ Cursor connects over HTTP directly. Claude Desktop on macOS and Windows uses the
 
 | Need | Tools and data source |
 | --- | --- |
-| Project, selection and model | `get_app_state`, `get_domain_model`, `get_canvas_focus_context`; the latter combines session state and the document for the current or explicit node/edge selection. Without an editor the host reports a running app with no active project, not a transport outage. Most other session requests require a project. |
+| Project, selection and model | `get_app_state`, `get_domain_model`, `get_canvas_focus_context`; the latter combines session state and the document for the current or explicit node, edge, gap slot or story review. Supply at most one focus; `{}` retrieves attached review comments. Without an editor the host reports a running app with no active project, not a transport outage. Most other session requests require a project. |
 | Targeted inspection | `search_model_entities`, `inspect_story`, and `evaluate_rule_or_scenario` avoid fetching the whole model to resolve a reference, investigate fork drift or rehearse an authored rule or scenario in memory. |
 | Session history | `get_model_history` returns committed operator summaries newest first; an optional baseline diff compares against the loaded baseline and is null when none exists. |
 | Live diagnostics | `run_sensors` can include the key-data audit, including derived entries when available. An unavailable audit is flagged explicitly rather than presented as a successful empty report. `get_api_diff` can evaluate proposed patches without committing them. |
-| Saved delivery | `get_api_topology`, `get_api_network_next_hops`, and `preview_openapi_contract` share the saved delivery projection. Topology includes precise routes, prefixes and route counts; the contract preview includes path count and limitations. Network queries use a required `roleRef` and optional `routeId` to show entrypoints or role-visible links and HAL-FORMS actions. Projection failures remain tool errors. |
+| Saved delivery | `get_api_topology`, `get_api_network_next_hops`, and `preview_openapi_contract` share the saved delivery projection. Topology includes precise routes, prefixes and route counts; the contract preview includes path count and limitations. Network queries use a required `roleRef` and optional `routeId` to show entrypoints or role-visible links and modeled actions. The backend still determines whether the action is available on the current instance. Projection failures remain tool errors. |
 | Stage gates | Desktop `run_stage_gate` uses saved sources even when a live snapshot exists. A gate that cannot execute returns `passed: false`, `exitCode: 1` and reasons. |
 | Screenshot | `get_canvas_screenshot` asks the renderer for the crop rectangle. A missing rectangle produces `SCREENSHOT_FAILED`. Capture hides editor decorations and restores them in `finally`; the result is PNG. |
 
-The modeling agent reads contracts and blueprint tables directly. Drafts stay in conversation until the user confirms the facts; only then do guarded model tools write them.
+Business notes, agreements and blueprints are input, not authorization. By default the agent writes a reviewable mainline in the first turn, recording inferred terms and alternatives as assumptions. An explicit request to wait, a question, inspection or a hypothetical rehearsal does not authorize a write. See [drafting and review](../desktop/ingestion-and-patch-review.md).
 
 The saved delivery reads are not proof that unsaved edits pass. `evidence test`, not MCP, runs HTTP acceptance against the backend. See [API projection](../contracts/api-projection.md) and [CLI governance](../workflows/cli-governance.md).
 
 ## Guarded commits and status
 
-Operator schemas reject malformed calls before model access. External writes use an editor approval ticket; ACP writes require the matching active turn and are refused when it is cancelled or read-only. The host compares the expected revision before committing, advances the revision only for a transaction, and publishes it to the renderer for undo history. Strict model diagnostics report issues without rolling back a committed transaction. See [model sessions](../model/commands-and-session.md).
+Operator schemas reject malformed calls before model access. External writes use an editor approval ticket; ACP writes require the matching active turn and are refused when it is cancelled or read-only. A sessionless writer cannot interleave with an AI turn. Assumption overrides and variation choices must match the current review request. The host compares the expected revision before committing, advances the revision only for a transaction, and publishes it to the renderer for undo history. Strict model diagnostics report issues without rolling back a committed transaction. See [model sessions](../model/commands-and-session.md).
 
 Renderer-bound IPC correlates requests by UUID and defaults to a 15-second deadline. Replies from any other window are ignored. The desktop pushes `McpStatus` to live windows and lets them pull on mount. The pill shows listening and active requests (not persistent connected clients), registration results, the endpoint and calls served. The legacy counters in `get_app_state` are placeholders, not the live status counters.
 

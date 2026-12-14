@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:870778bd4705d5647a794f7b99a863aa858b54824af74ec14eb71759d83944a2",
+  "pageVersion": "sha256:e898c90cdc97cb6fa25ba4cf9db3a9834145c17adca96302e9f74801b88d6cee",
   "claims": [
     {
       "id": "claim_43d00c9569fe434d960f89fac57a8acd",
@@ -16,11 +16,11 @@
         },
         {
           "resource": "repo://nx.json",
-          "version": "repo-file-v1:sha256:c4683d78f052a49cf0d03be7e7177f4b261f35574d9b485875eef2a65bbf1bb1"
+          "version": "repo-file-v1:sha256:a47a1c2eecece23317c5aed42dea24616113c94f1d35c6d71c3c4c0491df32ca"
         },
         {
           "resource": "repo://vitest.config.mts",
-          "version": "repo-file-v1:sha256:7991c7aa235497151c562f0889e8c46aed29da4770593f5c40b17a54fdd48921"
+          "version": "repo-file-v1:sha256:b97a3dbbb492c3d46addf2d9b7266673206188a2792b6066edc9b77dd5642725"
         }
       ]
     },
@@ -30,11 +30,11 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/tests/phase-3-loop.spec.ts",
-          "version": "repo-file-v1:sha256:659fdc9ef0ef432f44070f7014a53fb37a7b65495f4dd7cfff4f059f1902b38c"
+          "version": "repo-file-v1:sha256:a557bb7034f0818d16e5d2994a414925c70db6a943ff95c05b6b9fd9b58a872a"
         },
         {
           "resource": "repo://libs/evidence-agent/src/client/acpAgentSession.spec.ts",
-          "version": "repo-file-v1:sha256:20607fac3cd53152e0d8f643468e1445d9c2aaa694692f37a2c029c57f94ea30"
+          "version": "repo-file-v1:sha256:a6f748ed028fe7996e69a74b9ca968c2b1ca27618c9488c28e3478de96ccd799"
         },
         {
           "resource": "repo://libs/evidence-agent/src/harness/piAcpHarnessAgent.spec.ts",
@@ -57,8 +57,8 @@
       "statement": "Static model tests use managed fixture trees; acceptance can reuse public testing builders and its HTTP runner tests bind a local ephemeral port.",
       "evidence": [
         {
-          "resource": "repo://libs/evidence-acceptance/src/runner/httpRunner.spec.ts#L59-L120",
-          "version": "repo-lines-v1:sha256:2cedc394f4f20b15f7139df5070521a8603325b2c950d7ae98e39f7b4d5538a0:eyJzZWxlY3RlZExpbmVDb3VudCI6NjIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFlZWNmNTEzMTI3NjI3ZTM4MDRkYTRlOTc3YTIwNjEwZGU2YzY4OTFmNjgwNzg3NmUxNTIzYjU0YTYzNmZlMzMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjliYzM0YzM2ZWJmZDA1ZWJkM2ZkNjI4MjM0YjZjNDNkZmYxMmI2MDM4OWQ1NjVkZDdmNGVhYWRmNTc3MmMxNTUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjkyMDQwZTA5NWE5NGUyYWRhNzRlNDIxZjM3MTg3NTFhOTFhODEwYmZkNjZmNDhmNGU5MzljN2I3NDgwZWI2NzAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImZiNTgwZTk2NGY4M2E0NzNmNDNkNDQzODQ2Mjk0OWQ2OGI1NjAwZmRhNzg3ZjE2Mzc0NWQwMGRlODljYmYzNmEifQ"
+          "resource": "repo://libs/evidence-acceptance/src/runner/httpRunner.spec.ts#L196-L220",
+          "version": "repo-lines-v1:sha256:9a7a7c56a3ac708a293c612590a376b937b130911aecf7e8f5feacbf5d0fdf9f:eyJzZWxlY3RlZExpbmVDb3VudCI6MjUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjA4OTI0YTc4MzZmOWZkNWJmZTRiMzFiMTA5YjEyYzM2NGNlYjZmYTMwNjZhYjYwY2Y5NjcwZTQ1NWZiYWU3YWUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjJiY2E4ZjM0YTY0YWI4OGE2YzUyMmUwODkzZTY3MTllYjkyZTMzOGZjN2NlZWZiYzA0ZGNhMTY1YzNlZGQwODIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImZhYzgxNGUzMmM4N2RjNzgwYTliZWQwYjUwMTE1Yzg1MDc3ZGRmZTg3NDEyYzhiYWFjMTE5YjIwYTM5MTE2MmQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImNkYWRiMDg2ZDI0MTRlNWIzNTQyY2MwZTY0ODMzZWE0NGVjYTc2MzcxMjhjMzUyODc3NDk5MDVlNTlhZjA3OTYifQ"
         },
         {
           "resource": "repo://libs/evidence-api/src/testing/index.ts",
@@ -96,7 +96,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/tests/phase-3-loop.spec.ts",
-          "version": "repo-file-v1:sha256:659fdc9ef0ef432f44070f7014a53fb37a7b65495f4dd7cfff4f059f1902b38c"
+          "version": "repo-file-v1:sha256:a557bb7034f0818d16e5d2994a414925c70db6a943ff95c05b6b9fd9b58a872a"
         }
       ]
     },
@@ -106,11 +106,11 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/tests/phase-3-loop.spec.ts",
-          "version": "repo-file-v1:sha256:659fdc9ef0ef432f44070f7014a53fb37a7b65495f4dd7cfff4f059f1902b38c"
+          "version": "repo-file-v1:sha256:a557bb7034f0818d16e5d2994a414925c70db6a943ff95c05b6b9fd9b58a872a"
         },
         {
           "resource": "repo://libs/desktop/testing/src/desktopApi.ts",
-          "version": "repo-file-v1:sha256:40d832e2deb267ce33f7178f6daf65fe019decaf19b46e621e7c6a375e8b302e"
+          "version": "repo-file-v1:sha256:b5095a739ae5b4433084306fd64a72f4db19f9df461788fb7d7fdea4966e0928"
         }
       ]
     },
@@ -120,7 +120,7 @@
       "evidence": [
         {
           "resource": "repo://libs/evidence-api/package.json",
-          "version": "repo-file-v1:sha256:9163264ce89f9d6428d2f1693c5be96ff91f9f8f8bb2c758ec6e7fd39fc8f476"
+          "version": "repo-file-v1:sha256:242fbc44e8d0523a5f841f98374b98e89dcabdbd8780c42ea403b241b8c06f45"
         },
         {
           "resource": "repo://libs/evidence-api/src/testing/fixtures.ts",
@@ -134,11 +134,11 @@
       "evidence": [
         {
           "resource": "repo://libs/evidence-model-core/src/validation/fmCheck.spec.ts",
-          "version": "repo-file-v1:sha256:30a8bc4d86925482100c2290ec77150515075a36f418d7ad4feb2efffad3009f"
+          "version": "repo-file-v1:sha256:7c1c50eb4f3da85ace807fedb119fbd8a49e1e52b8776e4a9bd548ed30463a36"
         },
         {
           "resource": "repo://libs/evidence-model-core/src/validation/modelDigest.spec.ts",
-          "version": "repo-file-v1:sha256:eac5aa7ed47296d4c502d2c382edcba7c3acc747227dd8c05a62ba6ed6079937"
+          "version": "repo-file-v1:sha256:91e02323dbb7a16ed9489b764f31408f98c623caff74414489d0b11ddfa946c7"
         }
       ]
     },
@@ -152,19 +152,19 @@
         },
         {
           "resource": "repo://libs/evidence-api/src/openapi/openapi.spec.ts",
-          "version": "repo-file-v1:sha256:56eaa924e94eac0c18b76b4154defc9a9078baabe1b6053bc7e55c6d052dc6cd"
+          "version": "repo-file-v1:sha256:57ee6126ee9ad80776e3067e94c5db49fcb44420d397750b7e4b74fe0b8dc719"
         },
         {
           "resource": "repo://libs/evidence-api/src/openapi/splitContract.spec.ts",
-          "version": "repo-file-v1:sha256:9cb3154788bbadf60ac1d99dbdb9bc88806e06924245b0c97d31c9904c497827"
+          "version": "repo-file-v1:sha256:1dcf203fa599673ec54397c8753351bfda6fede3eca6a6e2947f49fea2d67481"
         },
         {
           "resource": "repo://libs/evidence-api/src/projection/routes.spec.ts",
-          "version": "repo-file-v1:sha256:18f27794eecab8f911ff78ebcf363274100d1e06e5909a2e781b5686a4ac1e34"
+          "version": "repo-file-v1:sha256:f6e27ceeaa8b314e9d016bb10f79e91539becd7a944bbe1b7be768bb01671e48"
         },
         {
           "resource": "repo://tools/workspace-rules/boundary-drill.mjs",
-          "version": "repo-file-v1:sha256:9bc79b80a169e8c56982d4ee688e4d9f194eff6376a32091428801499d1c55d3"
+          "version": "repo-file-v1:sha256:26618af99eab7b8d65df7974f301059e2942a65a58aaba15eb0caf6e2955c21c"
         }
       ]
     },
@@ -173,12 +173,12 @@
       "statement": "HTTP runner tests bind local Node fixtures on ephemeral ports and use real HTTP via Playwright API Testing.",
       "evidence": [
         {
-          "resource": "repo://ENVIRONMENT.md#L56-L78",
-          "version": "repo-lines-v1:sha256:b18522097b3b1579d5b2527a4b769d03d9eb166d5142ac905f5291f20bdbeb9d:eyJzZWxlY3RlZExpbmVDb3VudCI6MjMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ3YzA2YzU2MWQ1YzMyNzM0MzY4NTI2OGE0NmIzMzkxZjM5OThlZWU4OTBkMmJlNTFmMGQyMWNjNGE1M2FlNmQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjJlODE4Y2RkZmQzMzUzZDJkMGI3MTU2ODgwNTUzOTMzNGMyNWE0YTg2NDdjYTU5NDk0ZWFhNGMxN2JlNjU3ZTIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjA5OGUwYmNhZTI0MWJjMjRmMzNkMjJjMzdlMjk2Yzg3ODcwMmU0ZTQzOGE2MDg1MmE3NTg1YzdkNWNiZmIzMjgifQ"
+          "resource": "repo://ENVIRONMENT.md#L85-L93",
+          "version": "repo-lines-v1:sha256:6616ab652c37e0113d9ed6c36937f45ee3a99007fb82fef4ed524372723fd40b:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYjJkOTdiYWRiYjUyYjBlMWYwZjM1MzFkNTEwZjA2OWViZjU3YjZkMWNiNjY2MTkxZWQ3YmI1OGI2NTk4NjNjYSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiN2E3MWM3MmE2YzAxYjkwNWM5YzJlZTc0ZjA1OGU2MDY2NDZmYWQwZmU2ZDM4YWU3OTdkMzUwZjllZjU5NDBhMiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOWFjNjIxMjMyNjYzYzAyMjdlZDFjYjI2ZWRlMWQzOWEwYzcyZTgyMTM2YWM0N2YwMjdmYWJkNzBlMzE4OTRkMiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMGYxOTI4NTJiMmYxZDJkMTBhMDlhYTY2NzhiMTBhZmRiZTgwZDgwNjcwNmFmN2VlMzIyMjIxYjVjMzFhNTAyNCJ9"
         },
         {
-          "resource": "repo://libs/evidence-acceptance/src/runner/httpRunner.spec.ts",
-          "version": "repo-file-v1:sha256:f546e5e11acf4a3c9433f5cf02cb56d4dc8f7d9c2c8cbc6e641c9e0e30e4001e"
+          "resource": "repo://libs/evidence-acceptance/src/runner/httpRunner.spec.ts#L196-L220",
+          "version": "repo-lines-v1:sha256:9a7a7c56a3ac708a293c612590a376b937b130911aecf7e8f5feacbf5d0fdf9f:eyJzZWxlY3RlZExpbmVDb3VudCI6MjUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjA4OTI0YTc4MzZmOWZkNWJmZTRiMzFiMTA5YjEyYzM2NGNlYjZmYTMwNjZhYjYwY2Y5NjcwZTQ1NWZiYWU3YWUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjJiY2E4ZjM0YTY0YWI4OGE2YzUyMmUwODkzZTY3MTllYjkyZTMzOGZjN2NlZWZiYzA0ZGNhMTY1YzNlZGQwODIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImZhYzgxNGUzMmM4N2RjNzgwYTliZWQwYjUwMTE1Yzg1MDc3ZGRmZTg3NDEyYzhiYWFjMTE5YjIwYTM5MTE2MmQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImNkYWRiMDg2ZDI0MTRlNWIzNTQyY2MwZTY0ODMzZWE0NGVjYTc2MzcxMjhjMzUyODc3NDk5MDVlNTlhZjA3OTYifQ"
         }
       ]
     },
@@ -188,11 +188,11 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/src/main/projectIpc.spec.ts",
-          "version": "repo-file-v1:sha256:adccb76e8c2006e35e168f3da3cd30dadaa992cbcd9eba76c8de1a11d78f755e"
+          "version": "repo-file-v1:sha256:ab578168e58c27ca5cca26fee4b1f1952eacfac6766f1686b901e4e962b64c32"
         },
         {
           "resource": "repo://libs/evidence-model-io/src/workspace.spec.ts",
-          "version": "repo-file-v1:sha256:97b72a0e78d0abfbf8c2c2ff8b4a18b9e4dfddd0643ae9cf12cd80b90afb9a1f"
+          "version": "repo-file-v1:sha256:89997d68f613b3f2a8a38d0f63d51291b01f3694dcbdd8c063340fe4b998b734"
         }
       ]
     },
@@ -202,11 +202,11 @@
       "evidence": [
         {
           "resource": "repo://libs/evidence-acceptance-compiler/src/deriveNegativeFlows.spec.ts",
-          "version": "repo-file-v1:sha256:1126caf097fd452d422b6af350490cb3aa26dadbb75994fa20e04a751fadb1fa"
+          "version": "repo-file-v1:sha256:4134ec6ec3c39eb95d5317419fe5e07605fc4b93864325eaac17fcf0474696c6"
         },
         {
           "resource": "repo://libs/evidence-acceptance-compiler/src/networkCoverage.spec.ts",
-          "version": "repo-file-v1:sha256:ff871058c2f1f43b18b44f8d7289244aacec9be2b3686425b8c7780636bb5e2f"
+          "version": "repo-file-v1:sha256:00fc2a55408c196e0f3db36a289166e6955d1a96dc443bf1dc17b0b0448053eb"
         }
       ]
     },
@@ -216,17 +216,41 @@
       "evidence": [
         {
           "resource": "repo://libs/evidence-delivery-pipeline/src/githubWorkflows.ts",
-          "version": "repo-file-v1:sha256:ac702290c90b0f405aa2dd3d2c317e54237a2de855ec70ca053f2788ad2c4d84"
+          "version": "repo-file-v1:sha256:3822ce5b8e38568f62108faf95f675b49c323203d2f4b8ae73f9de6750b68e8c"
         },
         {
           "resource": "repo://tools/architecture/check-c4-drift.test.mjs",
-          "version": "repo-file-v1:sha256:3cfc556670d91d4ac716a7396e4f48b99b38b604339fde86ee1b47829fb64396"
+          "version": "repo-file-v1:sha256:46a1b7f8fb6a726df492803803728aebf77f7f369ef8c188bd5186202e12f17b"
+        }
+      ]
+    },
+    {
+      "id": "claim_5fba3113e33b452c83cb521a08630ca1",
+      "statement": "Session tests verify streamed checkpoint extension and graph authoring tests distinguish fulfillment pairs from channel responses.",
+      "evidence": [
+        {
+          "resource": "repo://libs/evidence-model-session/src/mutations/graphAuthoring.spec.ts#L13-L128",
+          "version": "repo-lines-v1:sha256:5940e7acc7b003f9afd4051973d298341711701b7ba49f0fd7c9d37f44a8e9bc:eyJzZWxlY3RlZExpbmVDb3VudCI6MTE2LCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiI4ZTBlZjFkNDMxMjI0ZDJjNzlkMzNjYjkwMzExOWRhMTUyN2QyYzI4YTA5NDVkZDJhYWVkNDE2OWIwMDE1Y2JjIiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiIwYzc5OWEyYzU0NmYxMzU5Y2JmMjYwMmNhMjA5Zjc1NTUwNzRhYmZmNmU4MjQzNjE0NTkyNzg5YzllNGQyYjI4IiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiIxNDYyZTJkNDJkNWY5YzVkNTg1ZGNmMTVjNGFlMTVkNDU3M2Y0NjVkMGIyN2QzYTAwOGMzMTk1ZWRhYTMzMTZjIiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MywiZm9sbG93aW5nQ29udGV4dEhhc2giOiJlY2UxMDRjNTg1N2I4YmQ1NzRhOTdlM2YwN2YyMmI4ZjkwMWQyZTFmNDYxZjU0NTg0MDFkZmU0NzViNmFhYjNiIn0"
+        },
+        {
+          "resource": "repo://libs/evidence-model-session/src/session/createModelSession.spec.ts#L222-L263",
+          "version": "repo-lines-v1:sha256:7eb6ce099fccf5899be4d8fa464f72b4af4ff5e4970329fdb1f788251e93c9bf:eyJzZWxlY3RlZExpbmVDb3VudCI6NDIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU4YmQ0NzBhZWYxZGIwYWUyNjcxYTg4MzMwYWI5ZDM3MWY1NmU0MWI5YTRkNzhhYWEwNWJlZjY5NzMzODljMWIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM4Yjg2NzUzZjc1Zjg0ZmY4OWVlYjI4ZTMwNmY0NDUxZTU2MGZjZmYxZmFlMmE3OTUzYjlmYjJjMDJmNjhlYmYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImI3NzlkMTE4ZDZlM2NiZjQ1MDUzOTc0OGRlZTdhNDMwN2FjYmU2NDQ2Y2JhMjk3ZjI3NjBmYTVkMGJiYTFiYzIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImE5MjdhNTk2ODE3ZjQzZDgyMzY5NGY4MzBlZDg1NjUzZGRlMWVlNTQyMmQzNGM4OGZlY2U5YWNiMzlkNzgwZGYifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_f7487343ab40452f982df4bbe529d056",
+      "statement": "The strict delivery verifier checks copied workspaces except business with full entry-scope sensors and refuses invalid FM or blockers before export.",
+      "evidence": [
+        {
+          "resource": "repo://tools/examples/verify-strict-delivery.mjs#L15-L54",
+          "version": "repo-lines-v1:sha256:963a75c51efcac0b6dd2f4ea5535caedfcfe729487ceaf598e369891abb80221:eyJzZWxlY3RlZExpbmVDb3VudCI6NDAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImI0YTc5MjY2ZjZmYmI3ODQ3ZGM0N2FmN2VlZGJhZDE4ZjFmYmU3YTk0MWE3MTNkM2Q0MzczYTZhYzFjZmZmZWEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQyOGUzZDZmNjk0MTIzMDFiOTcwYzBlMjFkZTQ3OWI2YzE1ODI5MTkyMzEyZTNjODYwYzhjOGY1YzU2ZTcyYmQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImVjM2M2MzM2ZjhiMjAwNmE1Njc5MWNlODMyMDlmY2M5NmI1NWE5YTllMmNmOTBjMWJkZGFmNTU4MWQ4MjkyYjciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjAyMDdkNmQ0YjM1YTg0OTg5NzI4ODlhZGQ5ZDNmZjFmZTAwYTQzZGU0MjZkYWI1Mzk0Y2NiNjUzMzcwYTBmZTMifQ"
         }
       ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-08T11:13:44.479Z"
+    "at": "2026-12-14T00:42:48.498Z"
   }
 }

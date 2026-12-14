@@ -5,8 +5,10 @@ description: How tool groups appear in the desktop conversation and how built-in
 tags: [agent, pi, observability, telemetry, evaluations]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-08T11:13:44.479Z
+    at: 2026-12-14T00:57:49.838Z
 sources:
+  - id: openwiki-source-87e5669496e1e215691f3e0c
+    resource: repo://apps/desktop/src/renderer/state/useLiveModelBridge.ts
   - id: openwiki-source-868f3a421e979f40ec307d55
     resource: repo://docs/observability-langfuse.md
   - id: openwiki-source-0eb1e2486ee737e76d47c212
@@ -17,12 +19,12 @@ sources:
     resource: repo://libs/evidence-agent/src/telemetry/otlpTelemetry.ts
   - id: openwiki-source-3bb9b1c891930b5707f802f3
     resource: repo://libs/evidence-agent/src/telemetry/redactTraceText.ts
-generated: { by: "pi", at: "2026-12-08T11:13:44.479Z" }
+generated: { by: "pi", at: "2026-12-14T00:57:49.838Z" }
 ---
 
 # Modeling turn observability and feedback
 
-The desktop conversation groups the named tool cards for a turn. The group opens while active and can be collapsed when complete; `toolResultNeedsAttention` highlights results that need review. The separate patch review decides whether to keep or revert the model changes.
+The desktop groups adjacent calls into a business progress summary. Running groups and groups with new findings open automatically; `toolResultNeedsAttention` flags results to review. Both custom and fallback cards use `ToolCardShell`. Optional engineering details disclose the raw name, arguments and result separately. Expanding a card does not approve or undo a model change; see [turn review](../desktop/ingestion-and-patch-review.md).
 
 ## Turn and tool spans
 
@@ -32,4 +34,4 @@ Export is off by default. An OTLP endpoint or Langfuse credentials enables metad
 
 ## Feedback and evaluations
 
-The desktop retains trace context for the latest 100 traced turns per editor. Rejecting a pending patch, undoing a kept write, overwriting the same field, or retrying an older prompt attaches feedback to the original turn, once per kind. Undo and overwrite apply only within 60 seconds of an actual write. The feedback is scored zero and tagged `eval-candidate`. An operator's change of mind is not automatically a model failure: reconstruct the intended behavior before promoting a draft into [Promptfoo evaluations](../testing/agent-evaluations.md).
+The desktop retains trace context for the latest 100 traced turns per editor. Undoing an AI edit or reverting its checkpoint reports `undo_ai_write`. Replacing the same field can report `overwrite_ai_write`; retrying a prompt reports `retry_turn`. Feedback targets the original turn, once per kind. Undo and overwrite apply only within 60 seconds of an actual write. The feedback is scored zero and tagged `eval-candidate`. An operator's change of mind is not automatically a model failure: reconstruct the intended behavior before promoting a draft into [Promptfoo evaluations](../testing/agent-evaluations.md).

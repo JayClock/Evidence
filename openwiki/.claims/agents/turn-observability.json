@@ -1,14 +1,14 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:5a989329c0977c042de169abd573e8abfade09ab57b5ec9bb6466e90dd50f6de",
+  "pageVersion": "sha256:90004e5897d11113dadc8e39fb3d61ac9c264ec927e39b2315894f6165a256fb",
   "claims": [
     {
       "id": "claim_e5d6aa527d794078b0ec31220d33771b",
-      "statement": "UI 将连续工具卡分组并对需关注的工具结果提供提示。",
+      "statement": "The thread groups tool progress, opening running groups and new findings automatically.",
       "evidence": [
         {
-          "resource": "repo://libs/desktop/ui-chat/src/assistant-ui/README.md#L11-L15",
-          "version": "repo-lines-v1:sha256:dbd6a4039375a87662296e2804a36e75d13ef42ec8e0006e97812cc25442247f:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDY2ZGMxZTc5ODY0MmY5ZGVlMzViYjUzZmY3N2Y2YmY1Y2VkZjViMmJkNjY1NzNiNzExZGEzZjE3OTAxYWFjZSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYWI3OTgwOWM3YjlhZTQyZTE1ZDQzNTBhMDIzZTI2MTU1ZWRlZDNkNTQ4N2Y4NDAyOThiN2FiYjBjYzRjNjY1NCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNWJhMjQzODg5NmE0NjIyNmE5YWU5OGRjYjFhZmRhNTAwM2EyNTliNDdkM2EwMTFiYTExODMxYWU1Yjg0ZDJlYyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjAsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSJ9"
+          "resource": "repo://libs/desktop/ui-chat/src/assistant-ui/README.md#L15-L16",
+          "version": "repo-lines-v1:sha256:390e5bbd8c4f84c84d0db8851340acbc0d647cd8ffe93be32c680ee53593ee75:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOTcyZmI0M2Y1NTIyOGE2OWViMTdkYjU2YTAzNzM3ZDhkMTE4NmY3MDc5NzVlMGEyNjhkNTFkMmJmMzNmOTRjMiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiN2U5NzVkYjhhMTg1MDAyYzZmYTdiZGZkNGFmYzhmZTllZWU3NzM3NmIzOGE1NGZmYjhlZWI4M2YwNmU1MDUzZCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiN2IwZTA5YmM5NGNkNzY2M2E1YzY0NTY2ZmE5ZjczMTZmNTg1MGRkODVmZTU4YjQ4OWUyMzU5ZmFhNWJlMTgyMSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjAsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSJ9"
         }
       ]
     },
@@ -49,18 +49,42 @@
           "version": "repo-lines-v1:sha256:886c8040b2b5283316b55f79dae7021c58c7be279316b319f74ac0b2bf84d591:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjZhYWVhZWJmMmU4YTFmODdmYzUwMmQ4ZDNiYjdlYmEzMDE4YjIwYTJlZmE0ZTUyODY4ZDgxMmE5NmZhMjlmMDEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjkzYThkODAyNGMwODk1ODM1NGNjNWRhZjFiZGU3N2FhNGM0NTY2MjI4Y2RmMTVhZGUxNjMwOTU2NGYyNmE4MWUifQ"
         },
         {
-          "resource": "repo://libs/desktop/services/src/agentRuntimeService.ts#L126-L140",
+          "resource": "repo://libs/desktop/services/src/agentRuntimeService.ts#L164-L178",
           "version": "repo-lines-v1:sha256:14a330fd9e6a38464ed4a50b04b3f7c971fd8532bbe9b78fa97124ba798a97d6:eyJzZWxlY3RlZExpbmVDb3VudCI6MTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImNlMzU3OTU2M2E0MTVjZmNlNzFlZjAyNDJkNDg2NjM4MWQ4ZTkxYzgwNDc0YTJkNWI0YjViYTAzNzg0MWE4ODQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRjNGQwMzdlYmY2ODAzYTE0NmFkMDM2ZmNlOTlkN2MzNWJlMTk3Mjg2ZDZiODgxZWMxYmIzNGM2NjEyMmZlOTQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjJmNzA2YTZkMmZiMzAzMzMzN2I5NWFhZjcxOTcwM2IzMmFjNzg1MGRhODI0NzE2Mzc4MDcxZjQ4YjJlZDA5MmMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQyMzdlYjYwYzUwOGFjYjcwMTlhNTg4Njc1ODYwMTBiMDQ1NmFlNzI4NTJkMDFiNTAzNGI1ZjRlMzY2ZjM4MjEifQ"
         },
         {
-          "resource": "repo://libs/desktop/services/src/agentRuntimeService.ts#L243-L258",
+          "resource": "repo://libs/desktop/services/src/agentRuntimeService.ts#L309-L324",
           "version": "repo-lines-v1:sha256:3d291ed9584f8275e050269fa48415fba8b74a68dbae9f7131e9b000cf24d278:eyJzZWxlY3RlZExpbmVDb3VudCI6MTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjNmOTU1Y2FjZTUyM2EyNDhmZDY2YjlmMTE4M2NiMTY1OWJkZjBhYzljZWIxNWM5YzE5ZDE3NmQ2YTc5NTNlOTkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjZkMTA2Y2U3OGU5MzdlMmFhNDkyNTcwZTVkY2U3NGNmMzE0MjI2NWM2MDBlNGY1NGM4ZWQwYjI0MDJiNTc5NzMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijk0ODcwNzI5MGRiZTIxZjQ2NzhhMjA5ODIyMTc2MjIzZjIyM2NhMWZiYmJhYWQzMTZmMjY4NDU1MzE4OTkyNTciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImFkZmUwZTliNWYzMzRlYWQwMzM2MTBmMDdiY2UyOWNjOWRlNDhkYzdmNDM1ZWE4NzE1ZDU5M2JjMTM4ODA3MzcifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_f9916cf711564475a975056f97a87c74",
+      "statement": "Custom and default tool cards share a shell that can expose the raw call separately from the business summary.",
+      "evidence": [
+        {
+          "resource": "repo://libs/desktop/ui-chat/src/assistant-ui/README.md#L15-L15",
+          "version": "repo-lines-v1:sha256:972fb43f55228a69eb17db56a03737d8d1186f707975e0a268d51d2bf33f94c2:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOTcyZmI0M2Y1NTIyOGE2OWViMTdkYjU2YTAzNzM3ZDhkMTE4NmY3MDc5NzVlMGEyNjhkNTFkMmJmMzNmOTRjMiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOTcyZmI0M2Y1NTIyOGE2OWViMTdkYjU2YTAzNzM3ZDhkMTE4NmY3MDc5NzVlMGEyNjhkNTFkMmJmMzNmOTRjMiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiN2IwZTA5YmM5NGNkNzY2M2E1YzY0NTY2ZmE5ZjczMTZmNTg1MGRkODVmZTU4YjQ4OWUyMzU5ZmFhNWJlMTgyMSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjEsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiN2U5NzVkYjhhMTg1MDAyYzZmYTdiZGZkNGFmYzhmZTllZWU3NzM3NmIzOGE1NGZmYjhlZWI4M2YwNmU1MDUzZCJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_55c451f64784461da525fc9e456ea0e2",
+      "statement": "Undo and checkpoint retraction both report undo_ai_write; overwriting a field and retrying a turn use distinct feedback kinds.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/src/renderer/state/useLiveModelBridge.ts#L235-L262",
+          "version": "repo-lines-v1:sha256:86d61288cf7a8f753a2fca925d578edb5fcb762250e311c173f2d984178ad278:eyJzZWxlY3RlZExpbmVDb3VudCI6MjgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjRhNTJlZWI0MGFhNWI1Nzg2NTVlMDIxMGFkMGI3NWJmMDBhYmQ2ZTBlNWMwMGNjYWU3MjhjNDdmYWU4YTMzMjYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImMyMDcwODcxOWQwNzMwYTY3MzEwOGE2YTE4OGJkN2QyNzQzYmY2OTIyNGYwYzk2MzVkZTI4N2ZiNTMzMWZjYTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjFmZmVlMjc4Y2ZjY2E2Y2JhOTcxMzYxZjZiNmQzYTJlNzM2ODk5ODViM2Q5NWNmMjkwOTJiNDRhMTc2MDVlZjAifQ"
+        },
+        {
+          "resource": "repo://libs/desktop/services/src/agentRuntimeService.ts#L590-L595",
+          "version": "repo-lines-v1:sha256:641537ee7e79737ad16fd033a11e835926be824b8dac2fe4adc5432cec279227:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYjVmMDY3MzBmOGFiM2VjMDYwYzYzMTYyZDVhZmE2YTc0ZjAwMjdmZDNlMGQ5MmI3MDI2YmFkODJjZDYwN2U0MSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOWQ5OTEyOTY3ZjY4NjQ1ZTg1ZTAzMTU0NTYyMDhlOTA2Njk3NWUzMmMyMjhiNTNkZDNjNmMyYjMwOTk0M2M4MCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYWYyM2RlYWZmNWJkOTA5MTgwMGQ0YWQ4YzU1NmNmYTBhOWE1ZDNmNjM1NTQ0NGFjYzRiNTgzZGZiNjFiYjk2NiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZmZlMzVlZjliN2I3OWZiN2U2NzZjYjExZjk1Mzc2ZjExMzcyMTRjMWMzOTY3YTA3MjdiN2ViNmExMjFmYzJiZSJ9"
         }
       ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-08T11:13:44.479Z"
+    "at": "2026-12-14T00:57:49.838Z"
   }
 }
