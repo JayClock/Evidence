@@ -106,9 +106,21 @@ it('writes API and acceptance outputs from the same persisted revision, blocks b
     JSON.parse(await readFile(aggregate, 'utf8')).components.schemas,
   ).toHaveProperty('HALLinks');
   const draft = structuredClone(document);
-  draft.rules.find(
-    ({ id }) => id === 'rule.request.annual-target-deadline',
-  )!.expression = 'true && (';
+  // A later invalid step can still leave an executable signing prefix.
+  const story = draft.stories[0]!;
+  const subjectRef = story.steps[0]!.workObjectRef;
+  draft.rules.push({
+    type: 'rule',
+    id: 'rule.signing-check',
+    kind: 'precondition',
+    contextRef: story.primaryContextRef,
+    trigger: { event: 'before_emit', subjectRef },
+    label: '签署前校验',
+    description: '签署前校验',
+    bindings: { agreement: { ref: subjectRef } },
+    expression: 'true && (',
+    resultType: 'bool',
+  });
   editor.enqueue({ persistenceId: 'editor', revision: 2, document: draft });
   expect(await editor.flush()).toEqual({ success: true });
   await pipeline.drain();

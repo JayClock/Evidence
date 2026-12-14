@@ -500,6 +500,7 @@ describe('StoryDrawer', () => {
           label: '合同金额',
           meaning: '本合同约定的金额',
           valueType: 'int',
+          required: true,
           source: {
             kind: 'reference',
             entityRef: contract.id,

@@ -59,8 +59,17 @@ it('watches saved model and settings changes, preserving the last valid release 
     writeFileSync(staging, content);
     renameSync(staging, file);
   };
-  const rule = path.join(workspace.model, 'rules', 'rule--total-amount.json');
-  const originalRule = readFileSync(rule, 'utf8');
+  const rule = path.join(workspace.model, 'rules', 'rule--signing-check.json');
+  const contract = JSON.parse(
+    readFileSync(
+      path.join(
+        workspace.model,
+        'entities',
+        'evidence-contract--agreement.json',
+      ),
+      'utf8',
+    ),
+  );
   const release = path.join(workspace.release, 'openapi.json');
   const manifest = path.join(workspace.acceptance, 'evidence-acceptance.json');
   const index = path.join(workspace.acceptance, 'index/manifest.json');
@@ -104,13 +113,25 @@ it('watches saved model and settings changes, preserving the last valid release 
     output = '';
     writeAtomic(
       rule,
-      JSON.stringify({ ...JSON.parse(originalRule), expression: '(' }),
+      // Block the first step so there is no executable prefix to publish.
+      JSON.stringify({
+        type: 'rule',
+        id: 'rule.signing-check',
+        kind: 'precondition',
+        contextRef: contract.contextRef,
+        trigger: { event: 'before_emit', subjectRef: contract.id },
+        label: 'Signing check',
+        description: 'Check the agreement before signing',
+        bindings: { agreement: { ref: contract.id } },
+        expression: '(',
+        resultType: 'bool',
+      }),
     );
     await waitFor('Acceptance blocked:');
     expect(snapshot()).toEqual(previous);
 
     output = '';
-    writeAtomic(rule, originalRule);
+    rmSync(rule);
     writeAtomic(
       workspace.manifest,
       JSON.stringify({

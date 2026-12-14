@@ -53,17 +53,26 @@ it('follows local rule verdicts and cross-contract evidence through the projecte
   await load();
   await advanceTo('51f1ebfe-e665-56b2-8099-f86eaa23bf53');
   expect(hook.result.current.journeyPreview).toMatchObject({
-    flowKind: 'breach_compensation',
+    flowKind: 'escalation',
     triggeredRuleIds: ['rule-breach-detection-overdue'],
   });
-  act(() => hook.result.current.selectFlow('defect-escalation'));
+  act(() =>
+    hook.result.current.selectFlow('defect-escalation-ctx-main-procurement'),
+  );
   expect(hook.result.current.journeyPreview).toBeNull();
+  await load();
+  await advanceTo('58e3b3d7-1505-556a-b5f1-fd1b86e5d899');
+  expect(hook.result.current.journeyPreview).toMatchObject({
+    flowKind: 'breach_compensation',
+    triggeredRuleIds: ['rule-defect-escalation'],
+  });
+  act(() => hook.result.current.selectFlow('defect-escalation'));
   await load();
   await advanceTo('32b3582c-a7d1-550b-9161-da2a03f4647a');
   expect(hook.result.current.scene?.activity.workObject.entityId).toBe(
     '32b3582c-a7d1-550b-9161-da2a03f4647a',
   );
-  expect(hook.result.current.journeyPreview?.flowKind).toBe('escalation');
+  expect(hook.result.current.journeyPreview?.flowKind).toBe('primary');
   act(() => hook.result.current.selectFlow('escrow-release'));
   await load();
   await advanceTo('771bdaaa-13ed-5bf4-bad4-5e4f05a713db');
