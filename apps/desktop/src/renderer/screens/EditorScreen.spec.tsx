@@ -214,7 +214,7 @@ describe('EditorScreen', () => {
     expect(api.calls.persistence).toHaveLength(0);
   });
 
-  it('replaces a deleted flow with a structural walkthrough and restores the story on undo', async () => {
+  it('removes a deleted flow and restores the story on undo', async () => {
     const doc = createDesktopStoryFixture();
     const api = readyProject(doc);
     const { container } = render(<EditorScreen rootPath="/models/flow-edit" />);
@@ -228,14 +228,13 @@ describe('EditorScreen', () => {
       api.mcpMock.requestWrite(
         commandPatch(doc, {
           operator: 'delete_story',
-          input: { storyId: doc.stories[0]!.id },
+          input: { storyId: doc.stories[0]!.id, cascade: true },
         }),
       );
     });
-    expect(
-      await drawer.findByRole('button', { name: /商品采购 · 自动推导流程/ }),
-    ).toBeVisible();
-    expect(screen.getByRole('group', { name: '当前业务流' })).toBeVisible();
+    await waitFor(() =>
+      expect(drawer.queryByRole('treeitem', { name: /采购履约流/ })).toBeNull(),
+    );
     fireEvent.keyDown(window, { key: 'l', metaKey: true });
     expect(
       screen.getByRole('region', { name: '本轮模型修改' }),
@@ -635,9 +634,9 @@ describe('EditorScreen', () => {
       screen.queryByRole('tablist', { name: '业务步骤详情' }),
     ).not.toBeInTheDocument();
     expect(contract.getByText(route.path)).toBeVisible();
-    expect(contract.getByText('候选接口 · 未勾选导出')).toBeVisible();
+    expect(contract.getByText('缺少关联故事')).toBeVisible();
     fireEvent.click(
-      contract.getByRole('button', { name: '在交付中心审阅并勾选' }),
+      contract.getByRole('button', { name: '在交付中心查看缺口' }),
     );
     closeWorkbenchDialog('交付');
     fireEvent.keyDown(screen.getByRole('tab', { name: '正向联调' }), {
@@ -1751,7 +1750,7 @@ describe('EditorScreen', () => {
       }),
     ).toBeVisible();
     expect(
-      await within(hub).findByRole('table', { name: 'API 候选清单' }),
+      await within(hub).findByRole('region', { name: '故事与接口' }),
     ).toHaveTextContent('签署采购协议');
     expect(
       within(hub).getByRole('tab', {

@@ -1,3 +1,10 @@
+import { synthesizeReadStories } from '@evidence/api/delivery';
+import { projectAcceptanceTests } from '@evidence/acceptance-compiler';
+import { createModelSession } from '@evidence/model-session';
+import {
+  createProcurementModel,
+  createPaymentStory,
+} from '@evidence/model-core/testing';
 import { useState } from 'react';
 import {
   fireEvent,
@@ -96,11 +103,11 @@ const controller = (
   stale: false,
   error: null,
   analysis,
-  updateSelection: vi.fn(),
+
   ...overrides,
 });
 
-it('opens the route review from the candidate list and copies the ready contract command', async () => {
+it('opens the route review from the story browser and copies the ready contract command', async () => {
   const writeText = vi.fn(async () => undefined);
   vi.stubGlobal('navigator', { ...navigator, clipboard: { writeText } });
   const command =
@@ -143,8 +150,8 @@ it('opens the route review from the candidate list and copies the ready contract
   expect(
     screen.getByRole('region', { name: '自动派生校验清单' }),
   ).toHaveTextContent(forbiddenRoleDefense.title);
-  fireEvent.click(screen.getByRole('button', { name: '返回候选清单' }));
-  expect(screen.getByRole('table', { name: 'API 候选清单' })).toBeVisible();
+  fireEvent.click(screen.getByRole('button', { name: '返回故事与接口' }));
+  expect(screen.getByRole('region', { name: '故事与接口' })).toBeVisible();
 });
 const show = (
   hub = controller(),
@@ -209,7 +216,7 @@ describe('DeliverySheet', () => {
       null,
       'custom-design',
     );
-    expect(screen.getByRole('table', { name: 'API 候选清单' })).toBeVisible();
+    expect(screen.getByRole('region', { name: '故事与接口' })).toBeVisible();
     fireEvent.click(screen.getByRole('button', { name: '上下文边界' }));
     expect(screen.getByText('领域资源')).toBeVisible();
     expect(screen.queryByText('领域计算')).toBeNull();
@@ -219,7 +226,7 @@ describe('DeliverySheet', () => {
     ).toHaveTextContent('锚定 · 房屋');
     fireEvent.click(screen.getByText('2 条接口'));
     const route = screen.getByRole('button', {
-      name: /GET \/houses\/\{houseId\}/,
+      name: /GET \/houses\/\{houseId\}.*查询|查询.*GET \/houses\/\{houseId\}/,
     });
     expect(route).toHaveTextContent('查询');
     fireEvent.click(route);
@@ -227,7 +234,7 @@ describe('DeliverySheet', () => {
       screen.getByRole('tab', { name: 'OpenAPI 3.1 契约', selected: true }),
     ).toBeVisible();
     expect(
-      screen.getByRole('checkbox', { name: 'GET /houses/{houseId}' }),
+      screen.getByRole('button', { name: 'GET /houses/{houseId}' }),
     ).toBeVisible();
     expect(screen.getByRole('heading', { name: '读取房屋详情' })).toBeVisible();
   });
@@ -341,7 +348,9 @@ describe('DeliverySheet', () => {
     expect(screen.getByText(/采购服务 → 结算服务.*异步结果/)).toBeVisible();
     expect(screen.getByText('尚无确认。')).toBeVisible();
     fireEvent.click(screen.getByText('2 条接口'));
-    fireEvent.click(screen.getByRole('button', { name: /POST \/ship/ }));
+    fireEvent.click(
+      screen.getByRole('button', { name: /POST \/ship.+|.+POST \/ship/ }),
+    );
     expect(
       screen.getByRole('tab', { name: 'OpenAPI 3.1 契约', selected: true }),
     ).toBeVisible();
@@ -410,70 +419,14 @@ describe('DeliverySheet', () => {
   });
 });
 
-it('saves optional selections from the five-column matrix and displays the resulting generated count', () => {
-  const updateSelection = vi.fn();
-  const detail = candidateRoute(reviewRoute('detail', 'read'), false);
-  const candidates = [
-    { ...candidateRoute(sign), allowedRoleLabels: ['采购方', '供货方'] },
-    { ...detail, allowedRoleLabels: [] },
-  ];
-  const preview = {
-    ...analysis,
-    candidateRoutes: candidates,
-    reviewRoutes: [sign],
-  };
-  const props = {
-    pendingPersistence: false,
-    externalChange: false,
-  };
-  const view = render(
-    <DeliveryHarness
-      {...props}
-      hub={controller({ analysis: preview, updateSelection })}
-    />,
-  );
-  const table = within(screen.getByRole('table', { name: 'API 候选清单' }));
-  expect(
-    table.getAllByRole('columnheader').map((cell) => cell.textContent),
-  ).toEqual([
-    '勾选',
-    '角色（允许调用方）',
-    'HTTP 方法',
-    'URI 路径',
-    '业务能力 / 关联故事',
-  ]);
-  expect(table.getByText('采购方 / 供货方')).toBeVisible();
-  expect(table.getByText('内部接口')).toBeVisible();
-  expect(
-    table.getByRole('checkbox', { name: 'POST /agreement' }),
-  ).toBeChecked();
-  expect(
-    table.getByRole('checkbox', { name: 'POST /agreement' }),
-  ).toBeDisabled();
-  fireEvent.click(table.getByRole('checkbox', { name: 'GET /detail' }));
-  expect(updateSelection).toHaveBeenCalledWith(['detail']);
-  expect(screen.getByText('已生成 1 / 2 条')).toBeVisible();
-  view.rerender(
-    <DeliveryHarness
-      {...props}
-      hub={controller({
-        analysis: {
-          ...preview,
-          candidateRoutes: [
-            candidates[0]!,
-            { ...candidates[1]!, selected: true },
-          ],
-          reviewRoutes: [sign, detail],
-        },
-        updateSelection,
-      })}
-    />,
-  );
-  expect(screen.getByText('已生成 2 / 2 条')).toBeVisible();
-  fireEvent.click(screen.getByRole('button', { name: '仅留最小必选' }));
-  expect(updateSelection).toHaveBeenLastCalledWith([]);
+it('shows story provenance and offers generation only for gaps', () => {
+  const gap = candidateRoute(reviewRoute('detail', 'read'), false);
+  show(controller({ analysis: { ...analysis, uncoveredCapabilities: [gap] } }));
+  expect(screen.getByText('查阅故事')).toBeVisible();
+  expect(screen.getByText('缺口雷达')).toBeVisible();
+  expect(screen.getByRole('button', { name: 'POST /agreement' })).toBeVisible();
+  expect(screen.queryByRole('checkbox')).toBeNull();
 });
-
 it('shows the first three delivery blockers and actions without opening status details', () => {
   const onOpenHealth = vi.fn();
   const onRepairBlockers = vi.fn();
@@ -499,4 +452,140 @@ it('shows the first three delivery blockers and actions without opening status d
   fireEvent.click(banner.getByRole('button', { name: '让 AI 修复阻断项' }));
   expect(onOpenHealth).toHaveBeenCalledOnce();
   expect(onRepairBlockers).toHaveBeenCalledOnce();
+});
+
+it('opens a read story, previews its removal and commits only on confirmation', () => {
+  const model = createProcurementModel();
+  const source = createPaymentStory();
+  model.stories.push(source);
+  const id = 'read.payment';
+  model.readStories.push({
+    type: 'read_story',
+    id,
+    title: '付款记录',
+    origin: 'authored',
+    primaryContextRef: source.primaryContextRef,
+    prerequisites: [{ storyId: source.id }],
+    steps: [
+      {
+        id: 'read',
+        sequence: 1,
+        actorRef: source.steps[0]!.actorRef,
+        targetEntityRef: source.steps[1]!.workObjectRef,
+        readKind: 'canonical_detail',
+      },
+    ],
+  });
+  const session = createModelSession({ document: model });
+  const route = { ...ship, method: 'GET' as const, activatedByStories: [id] };
+  show(
+    controller({
+      session,
+      analysis: { ...analysis, reviewRoutes: [sign, route] },
+    }),
+    false,
+    false,
+    null,
+    id,
+  );
+  expect(
+    screen.getByRole('button', { name: '付款记录', pressed: true }),
+  ).toBeVisible();
+  expect(
+    screen.queryByRole('button', { name: `${sign.method} ${sign.path}` }),
+  ).toBeNull();
+  const remove = () =>
+    fireEvent.click(screen.getByRole('button', { name: '删除故事 付款记录' }));
+  remove();
+  expect(screen.getByText('下线接口 · 1')).toBeVisible();
+  fireEvent.click(screen.getByRole('button', { name: '取消' }));
+  expect(session.getDocument().readStories).toHaveLength(1);
+  remove();
+  fireEvent.click(screen.getByRole('button', { name: '确认删除' }));
+  expect(session.getDocument().readStories).toEqual([]);
+  expect(session.getDocument().stories).toEqual([source]);
+  expect(session.undo()).toBe(true);
+  expect(session.getDocument()).toEqual(model);
+});
+
+it('promotes a generated read when restricting a role and generates a 403 check', () => {
+  const document = createProcurementModel();
+  const source = createPaymentStory();
+  document.stories.push(source);
+  document.relationships.push({
+    type: 'relationship',
+    id: 'relation.sales-plays-seller',
+    kind: 'plays_role',
+    sourceRef: document.entities.find((e) => e.key === 'party.seller-sales')!
+      .id,
+    targetRef: source.steps[1]!.actorRef,
+    label: '经办卖方角色',
+  });
+  document.readStories = synthesizeReadStories(document);
+  const read = document.readStories[0]!;
+  const detail = read.steps.find((s) => s.readKind === 'canonical_detail')!;
+  const checks = read.steps.filter(
+    (s) =>
+      s.readKind === detail.readKind &&
+      s.targetEntityRef === detail.targetEntityRef,
+  );
+  expect(checks).toHaveLength(2);
+  const session = createModelSession({ document });
+  const route = reviewRoute(`route.read.${detail.targetEntityRef}`, 'read', {
+    activatedByStories: [read.id],
+  });
+  show(
+    controller({
+      session,
+      analysis: {
+        ...analysis,
+        reviewRoutes: [route],
+        acceptanceFlows: [
+          {
+            id: read.id,
+            steps: [
+              {
+                ref: read.id + '#check',
+                method: 'GET',
+                path: route.path,
+                status: 200,
+                navigation: { kind: 'entry', path: route.path },
+                inputs: {},
+                assertions: {},
+                captures: {},
+              },
+            ],
+          },
+        ],
+      },
+    }),
+    false,
+    false,
+    null,
+    read.id,
+  );
+  fireEvent.click(screen.getByRole('button', { name: '查看 Bruno 验收步骤' }));
+  expect(screen.getByText(`GET ${route.path}`)).toBeVisible();
+  fireEvent.click(screen.getByRole('button', { name: '返回故事与接口' }));
+  const roles = within(
+    screen.getByRole('group', { name: '查阅角色 · AI 生成' }),
+  );
+  const label = document.entities.find((e) => e.id === detail.actorRef)!.label;
+  fireEvent.click(roles.getByRole('checkbox', { name: label }));
+  const edited = session.getDocument();
+  const updated = edited.readStories[0]!;
+  expect(updated.origin).toBe('authored');
+  expect(
+    updated.steps.find((s) => s.id === checks[1]!.id)?.deniedActorRefs,
+  ).toEqual([detail.actorRef]);
+  expect(
+    projectAcceptanceTests(edited).flows.some(
+      (f) =>
+        f.parentFlowId === updated.id &&
+        f.steps.at(-1)?.status === 403 &&
+        f.steps.at(-1)?.actingRoleRef === detail.actorRef,
+    ),
+  ).toBe(true);
+  expect(session.undo()).toBe(true);
+  expect(session.getDocument()).toEqual(document);
 });

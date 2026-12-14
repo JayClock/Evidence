@@ -21,7 +21,7 @@ import type {
 import type { DeliveryHubController } from '../../state/useDeliveryHub';
 import { DeliveryCopyButton } from './DeliveryCopyButton';
 import { DeliveryStatusDetails } from './DeliveryStatusDetails';
-import { ApiCandidateChecklist } from './ApiCandidateChecklist';
+import { StoryGapRadar } from './StoryGapRadar';
 import { FlowReviewWorkspace } from './FlowReviewWorkspace';
 import { ContextBoundaryView } from './ContextBoundaryView';
 import {
@@ -38,6 +38,7 @@ export interface DeliverySheetProps {
   tab: 'openapi' | 'bruno';
   onTabChange: (tab: 'openapi' | 'bruno') => void;
   hub: DeliveryHubController;
+  onGenerateStory?: (entityId: string, capability: string) => void;
   initialStoryId?: string | null;
   pendingPersistence: boolean;
   externalChange: boolean;
@@ -80,6 +81,7 @@ const disclosure =
 
 function DeliveryWorkspace({
   hub,
+  onGenerateStory,
   tab,
   onTabChange,
   initialStoryId,
@@ -98,13 +100,20 @@ function DeliveryWorkspace({
   const [activeStoryId, setActiveStoryId] = useState<string | null>(
     initialStoryId ?? null,
   );
+  const model = hub.session?.getDocument();
+  const [storyFilter, setStoryFilter] = useState(
+    () => model?.readStories.find((s) => s.id === initialStoryId)?.id,
+  );
+  const standalone =
+    model?.readStories.find((s) => s.id === activeStoryId) ??
+    model?.domainStories?.find((s) => s.id === activeStoryId);
   const [initialNegativeId, setInitialNegativeId] = useState<string>();
   const [selection, setSelection] = useState<{
     routeId: string | null;
     stepRef?: string;
     focus?: boolean;
   }>({ routeId: null });
-  const [candidateListVersion, setCandidateListVersion] = useState(0);
+
   const [details, setDetails] = useState<'contract' | 'diff' | 'contexts'>();
   const { analysis } = hub;
   const current = analysis !== null && !hub.loading && !hub.stale && !hub.error;
@@ -118,7 +127,7 @@ function DeliveryWorkspace({
         ? '检测到磁盘变更'
         : pendingPersistence
           ? '模型尚未写入磁盘'
-          : `${analysis.reviewRoutes.length}/${analysis.candidateRoutes.length} 条接口`;
+          : `${analysis.reviewRoutes.length} 条接口 · ${analysis.uncoveredCapabilities.length} 项缺口`;
   const blockers =
     suppliedBlockers ??
     (!hub.stale
@@ -306,15 +315,18 @@ function DeliveryWorkspace({
                   analysis={analysis}
                   onSelectRoute={(id) => {
                     setActiveStoryId(null);
+                    setStoryFilter(undefined);
                     setSelection({ routeId: id });
-                    setCandidateListVersion((version) => version + 1);
                     setDetails(undefined);
                   }}
                 />
               </div>
             )}
-            <ApiCandidateChecklist
-              key={candidateListVersion}
+            <StoryGapRadar
+              filter={storyFilter}
+              onFilter={setStoryFilter}
+              session={hub.session}
+              onGenerate={onGenerateStory}
               analysis={analysis}
               disabled={!current || externalChange || pendingPersistence}
               selectedId={
@@ -325,7 +337,6 @@ function DeliveryWorkspace({
                 null
               }
               onInspect={(routeId) => setSelection({ routeId })}
-              onUpdate={hub.updateSelection}
               onSelectStory={(id) => {
                 setActiveStoryId(id);
                 setInitialNegativeId(undefined);
@@ -350,29 +361,46 @@ function DeliveryWorkspace({
               current={current}
               onJumpToAssumption={onJumpToAssumption}
             />
+            {standalone && (
+              <Button
+                variant="outline"
+                size="xs"
+                className="mx-2 mt-2 self-start"
+                onClick={() => {
+                  setStoryFilter(standalone.id);
+                  onTabChange('openapi');
+                }}
+              >
+                返回故事与接口
+              </Button>
+            )}
             <DeliveryAcceptancePreview
+              key={standalone?.id}
               analysis={analysis}
               storyId={activeStoryId}
+              standaloneTitle={standalone?.title}
             />
-            <FlowReviewWorkspace
-              analysis={analysis}
-              activeStoryId={activeStoryId}
-              onSelectStory={setActiveStoryId}
-              selectedRouteId={selection.routeId}
-              selectedStepRef={selection.stepRef}
-              initialNegativeId={initialNegativeId}
-              onReturnToCandidates={() => {
-                setActiveStoryId(null);
-                onTabChange('openapi');
-              }}
-              focusSelectedRoute={selection.focus}
-              onSelectRoute={(routeId, stepRef, focus) =>
-                setSelection({ routeId, stepRef, focus })
-              }
-              stale={!current}
-              onFocusEntity={revealEntity}
-              onDebugFlow={onDebugFlow}
-            />
+            {!standalone && (
+              <FlowReviewWorkspace
+                analysis={analysis}
+                activeStoryId={activeStoryId}
+                onSelectStory={setActiveStoryId}
+                selectedRouteId={selection.routeId}
+                selectedStepRef={selection.stepRef}
+                initialNegativeId={initialNegativeId}
+                onReturnToStories={() => {
+                  setActiveStoryId(null);
+                  onTabChange('openapi');
+                }}
+                focusSelectedRoute={selection.focus}
+                onSelectRoute={(routeId, stepRef, focus) =>
+                  setSelection({ routeId, stepRef, focus })
+                }
+                stale={!current}
+                onFocusEntity={revealEntity}
+                onDebugFlow={onDebugFlow}
+              />
+            )}
           </>
         )}
       </TabsContent>

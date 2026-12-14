@@ -278,7 +278,7 @@ describe('resolveEntityApiView', () => {
           ],
         },
       ],
-      extraReads: [{ id: extra.id, selected: false }],
+      extraReads: [{ id: extra.id, activatedByStories: [] }],
     });
   });
 

@@ -23,7 +23,8 @@ import { RouteNegativeChecks } from './RouteNegativeChecks';
 
 function purposeOf(node: FlowReviewNode, domain: boolean) {
   const { route, flowLane } = node;
-  if (domain) return '领域资源只读契约';
+  if (domain)
+    return route.domainWrite ? '领域生命周期写操作' : '领域资源只读契约';
   if (flowLane !== 'primary') return RELATIONSHIP_FLOW_LABELS[flowLane];
   switch (route.purpose) {
     case 'open':

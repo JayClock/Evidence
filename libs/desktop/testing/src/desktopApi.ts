@@ -575,10 +575,7 @@ export const installDesktopApi = ({
         if (initialPrompt !== undefined)
           calls.importedSource.push(initialPrompt);
       },
-      updateDeliverySelection: async (input) => ({
-        success: true,
-        analysis: liveDeliveryPreview(input.revision),
-      }),
+
       deliveryLivePreview: async (input) => {
         calls.deliveryLivePreview.push(input.rootPath);
         return deliveryPreviewResult.success

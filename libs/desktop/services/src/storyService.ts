@@ -4,7 +4,6 @@ import { projectAcceptanceTests } from '@evidence/acceptance-compiler';
 import {
   openWorkspace,
   readModelDirectory,
-  readDeliverySelection,
   readWorkspaceConfig,
   resolveWorkspaceConfig,
 } from '@evidence/model-io';
@@ -34,12 +33,7 @@ export function storyReadinessFor(
   if (!model.stories.length || !strictValidateDomainModel(model).valid)
     return [];
   const config = resolveWorkspaceConfig(readWorkspaceConfig(rootPath));
-  const delivery = buildDelivery(
-    model,
-    readDeliverySelection(rootPath),
-    config.delivery,
-    () => false,
-  );
+  const delivery = buildDelivery(model, config.delivery, () => false);
   return projectAcceptanceTests(
     model,
     delivery.routes,

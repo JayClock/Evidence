@@ -43,7 +43,7 @@ export const EngineeringInspectorRail = ({
   debugFlowId,
   activeReadiness,
   onChooseDebugFlow,
-  onOpenDeliveryCandidates,
+  onOpenStoryDelivery,
   onGenerateScenario,
   selectionError,
   onOpenStory,
@@ -63,7 +63,7 @@ export const EngineeringInspectorRail = ({
   debugFlowId?: string;
   activeReadiness?: NonNullable<LiveDeliveryPreview['storyReadiness']>[number];
   onChooseDebugFlow: (id: string) => void;
-  onOpenDeliveryCandidates: () => void;
+  onOpenStoryDelivery: () => void;
   onGenerateScenario?: () => void;
   selectionError?: string | null;
   onOpenStory: (storyId: string) => void;
@@ -249,7 +249,7 @@ export const EngineeringInspectorRail = ({
             onRehearsalPrefix,
             onGenerateScenario,
           }}
-          onOpenDelivery={onOpenDeliveryCandidates}
+          onOpenDelivery={onOpenStoryDelivery}
         />
       </TabsContent>
       <TabsContent value="contract" className="flex min-h-0 flex-1 flex-col">
@@ -296,7 +296,7 @@ export const EngineeringInspectorRail = ({
               stale: deliveryStale,
               flowStepRoute,
             }}
-            onOpenDelivery={onOpenDeliveryCandidates}
+            onOpenDelivery={onOpenStoryDelivery}
             onOpenStory={onOpenStory}
             onNavigateStory={onNavigateStory}
             entityToStories={entityToStories}

@@ -21,7 +21,7 @@ export function DomainFocusCanvas({
   selection?: string | null;
   routes?: readonly Pick<
     DeliveryCandidateRoute,
-    'entityRef' | 'method' | 'selected' | 'locked' | 'id'
+    'entityRef' | 'method' | 'activatedByStories' | 'id'
   >[];
   onExit: () => void;
   onSelect: (id: string) => void;
@@ -54,7 +54,7 @@ export function DomainFocusCanvas({
               (route) =>
                 route.entityRef === entity.id &&
                 route.method !== 'GET' &&
-                route.selected,
+                route.activatedByStories.length > 0,
             ) ?? [];
           const rules = graph
             .rules()
@@ -94,7 +94,7 @@ export function DomainFocusCanvas({
                   {writes.map((route) => (
                     <Badge key={route.id} variant="info">
                       {route.method}
-                      {route.locked ? ' · 已锁定' : ''}
+                      {` · ${route.activatedByStories.length} 个故事`}
                     </Badge>
                   ))}
                   {!writes.length && <Badge variant="outline">只读</Badge>}

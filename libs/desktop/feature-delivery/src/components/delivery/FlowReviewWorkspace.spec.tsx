@@ -30,7 +30,7 @@ function show(
         onSelectStory={setStory}
         selectedRouteId={id}
         selectedStepRef={step}
-        onReturnToCandidates={() => setStory(null)}
+        onReturnToStories={() => setStory(null)}
         focusSelectedRoute={focusSelectedRoute}
         onSelectRoute={(id, ref, focus = false) => {
           setId(id);
@@ -234,7 +234,7 @@ it('nests three domain levels, exposes read-only roots and shows their aggregate
 
 it('isolates interface filters and jumps from the anchored RFP to the canonical domain GET', () => {
   const { spine, inspector } = show(null, false, homeRenovationReviewPreview());
-  expect(screen.getByRole('button', { name: '返回候选清单' })).toBeVisible();
+  expect(screen.getByRole('button', { name: '返回故事与接口' })).toBeVisible();
   fireEvent.click(screen.getByRole('radio', { name: '领域资源' }));
   expect(spine.getByRole('region', { name: '领域资源' })).toBeVisible();
   expect(spine.queryByRole('region', { name: '业务履约' })).toBeNull();

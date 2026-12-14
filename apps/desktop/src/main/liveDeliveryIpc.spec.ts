@@ -1,3 +1,4 @@
+import { synthesizeReadStories } from '@evidence/api/delivery';
 import { describe, expect, it, vi } from 'vitest';
 import path from 'node:path';
 import { mkdtemp, rm } from 'node:fs/promises';
@@ -57,11 +58,10 @@ const exampleInput = async (name: string): Promise<LiveDeliveryInput> => {
 };
 
 describe('live delivery IPC', () => {
-  it('registers the selection writer separately and previews unsaved edits', async () => {
+  it('previews unsaved edits without exposing a route writer', async () => {
     registerDeliveryIpc(() => true);
     expect([...handlers.keys()]).toEqual([
       EVIDENCE_IPC_CHANNELS.deliveryLivePreview,
-      EVIDENCE_IPC_CHANNELS.updateDeliverySelection,
     ]);
     const value = await input();
     value.document.entities.find(
@@ -92,13 +92,8 @@ describe('live delivery IPC', () => {
             preContractContextIds: [],
           },
         ],
-        candidateRoutes: expect.arrayContaining([
-          expect.objectContaining({
-            purpose: 'sign',
-            entityLabel: '新合同',
-            entityRef: '25cc1ca8-aa76-5b05-9b4f-cc85b10747f4',
-          }),
-        ]),
+        reviewRoutes: [],
+        uncoveredCapabilities: [],
       },
     });
     if (result.success) expect(result.analysis).not.toHaveProperty('artifacts');
@@ -106,7 +101,18 @@ describe('live delivery IPC', () => {
 
   it('projects the same aggregate parents and independent roots as the domain routes', async () => {
     registerDeliveryIpc(() => true);
-    const result = await invoke(await exampleInput('column-subscription'));
+    const input = await exampleInput('column-subscription');
+    const result = await invoke(input);
+    if (result.success) {
+      const flows = result.analysis.acceptanceFlows ?? [];
+      for (const story of input.document.readStories) {
+        const flow = flows.find((f) => f.id === story.id);
+        expect(flow?.steps.at(-1), story.id).toMatchObject({
+          method: 'GET',
+          status: 200,
+        });
+      }
+    }
     expect(result).toMatchObject({
       success: true,
       analysis: {
@@ -146,12 +152,6 @@ describe('live delivery IPC', () => {
             method: 'GET',
             contextRef: '6e1f3e1e-7d22-5574-8628-0357373a9129',
             path: '/publishers/{publisherId}/columns/{columnId}/chapters',
-          }),
-          expect.objectContaining({
-            entityRef: '58c06595-1b31-5eb1-bbfa-655ee648ec13',
-            purpose: 'read',
-            contextRef: '6e1f3e1e-7d22-5574-8628-0357373a9129',
-            path: '/topics',
           }),
         ]),
       },
@@ -239,7 +239,7 @@ describe('live delivery IPC', () => {
     expect(await invoke({ ...value, document })).toMatchObject({
       success: true,
       analysis: {
-        candidateRoutes: expect.arrayContaining([
+        candidateRoutes: expect.not.arrayContaining([
           expect.objectContaining({
             id: `route.propose.${proposalRef}`,
             evidenceKind: 'proposal',
@@ -311,6 +311,7 @@ describe('live delivery IPC', () => {
         '../../../../libs/evidence-model-core/tests/fixtures/models/multi-context-procurement/.evidence/model',
       ),
     );
+    document.readStories = synthesizeReadStories(document);
     const id =
       'route.branch-rel-breach-claims-overdue.e0525193-1cd8-5e45-bb4b-2e1ccd5814c5';
     const branch = {
@@ -431,129 +432,24 @@ describe('live delivery IPC', () => {
   });
 });
 
-it('persists optional IDs with the draft contracts and compares deselection with the published API', async () => {
-  const { cp, mkdtemp, readFile, realpath, rm } = await import(
-    'node:fs/promises'
-  );
-  const { tmpdir } = await import('node:os');
-  const rootPath = await realpath(
-    await mkdtemp(path.join(tmpdir(), 'delivery-selection-')),
-  );
-  try {
-    const source = await exampleInput('commodity-rfp');
-    await cp(
-      path.join(source.rootPath, '.evidence'),
-      path.join(rootPath, '.evidence'),
-      { recursive: true },
-    );
-    const value = { ...source, rootPath };
-    registerDeliveryIpc((_sender, project) => project === rootPath);
-    const preview = await invoke(value);
-    if (!preview.success) throw new Error(preview.error);
-    expect(preview.analysis.candidateRoutes).toHaveLength(39);
-    expect(preview.analysis.candidateRoutes).toEqual(
-      expect.arrayContaining([
-        expect.objectContaining({
-          path: '/purchasers/{purchaserId}',
-          method: 'GET',
-          locked: false,
-        }),
-        expect.objectContaining({
-          path: '/vendors/{vendorId}',
-          method: 'GET',
-          locked: false,
-        }),
-      ]),
-    );
-    const lockedRoutes = preview.analysis.reviewRoutes.filter(({ id }) =>
-      preview.analysis.candidateRoutes.some(
-        (route) => route.id === id && route.locked,
-      ),
-    );
-    expect(lockedRoutes).toHaveLength(29);
-    expect(lockedRoutes).toEqual(
-      expect.arrayContaining([
-        expect.objectContaining({ method: 'GET', path: '/commodity-orders' }),
-        expect.objectContaining({ method: 'GET', path: '/inquiries' }),
-      ]),
-    );
-    const internal = preview.analysis.candidateRoutes.find(
-      (route) => route.path === '/skus' && !route.locked,
-    )!;
-    const locked = preview.analysis.candidateRoutes.find(
-      (route) =>
-        route.path === '/commodity-orders/{contractId}' && route.locked,
-    )!;
-    const write = (selectedOptionalRouteIds: string[], project = rootPath) =>
-      handlers.get(EVIDENCE_IPC_CHANNELS.updateDeliverySelection)!(
-        { sender: {} },
-        { rootPath: project, selectedOptionalRouteIds },
-      ) as Promise<LiveDeliveryResult>;
-    expect(await write([], source.rootPath)).toMatchObject({ success: false });
-    const selected = await write([internal.id, locked.id]);
-    if (!selected.success) throw new Error(selected.error);
-    expect(selected.analysis.savedDelivery).toMatchObject({
-      kind: 'synced',
-    });
-    expect(selected.analysis.selection.selectedOptionalRouteIds).toEqual([
-      internal.id,
-    ]);
-    const draft = path.join(rootPath, '.evidence/delivery');
-    const entry = JSON.parse(
-      await readFile(path.join(draft, 'openapi.json'), 'utf8'),
-    );
-    const ref = entry.paths['/skus'].$ref;
-    const contract = path.join(draft, ref);
-    expect(JSON.parse(await readFile(contract, 'utf8')).get).toBeDefined();
-    for (const file of ['openapi.json', 'paths', 'components'])
-      await cp(path.join(draft, file), path.join(draft, 'release', file), {
-        recursive: true,
-      });
-    const stale = await handlers.get(
-      EVIDENCE_IPC_CHANNELS.updateDeliverySelection,
-    )!(
-      { sender: {} },
-      {
-        rootPath,
-        selectedOptionalRouteIds: [],
-        expectedSelection: preview.analysis.selection,
-      },
-    );
-    expect(stale).toMatchObject({ success: false });
-    expect(
-      JSON.parse(await readFile(path.join(draft, 'selection.json'), 'utf8')),
-    ).toEqual(selected.analysis.selection);
-    const minimum = await write([]);
-    if (!minimum.success) throw new Error(minimum.error);
-    expect(minimum.analysis.reviewRoutes).toEqual(lockedRoutes);
-    expect(minimum.analysis.diff?.changes).toContainEqual(
-      expect.objectContaining({
-        path: '/skus',
-        level: expect.any(Number),
-      }),
-    );
-    expect(minimum.analysis.diff?.hasBreakingChanges).toBe(true);
-    expect(
-      JSON.parse(await readFile(path.join(draft, 'selection.json'), 'utf8')),
-    ).toEqual({ selectedOptionalRouteIds: [] });
-    expect(
-      JSON.parse(await readFile(path.join(draft, 'openapi.json'), 'utf8'))
-        .paths['/skus'],
-    ).toBeUndefined();
-    await expect(readFile(contract)).rejects.toMatchObject({ code: 'ENOENT' });
-    expect(await invoke(value)).toMatchObject({
-      success: true,
-      analysis: {
-        selection: minimum.analysis.selection,
-        reviewRoutes: minimum.analysis.reviewRoutes,
-      },
-    });
-  } finally {
-    await rm(rootPath, { recursive: true, force: true });
-  }
+it('shows only operations with provenance and active gaps', async () => {
+  registerDeliveryIpc(() => true);
+  const result = await invoke(await exampleInput('commodity-rfp'));
+  expect(result.success).toBe(true);
+  if (!result.success) return;
+  expect(result.analysis.reviewRoutes.length).toBeGreaterThan(0);
+  expect(
+    result.analysis.reviewRoutes.every(
+      (route) => route.activatedByStories?.length,
+    ),
+  ).toBe(true);
+  expect(
+    result.analysis.uncoveredCapabilities.every(
+      (route) => !route.activatedByStories.length,
+    ),
+  ).toBe(true);
 });
-
-it('uses the configured auth policy for preview and selection saves before a release exists', async () => {
+it('uses the configured auth policy for preview before a release exists', async () => {
   const preview = await input();
   const directory = await mkdtemp(
     path.join(tmpdir(), 'evidence-live-delivery-settings-'),
@@ -566,21 +462,6 @@ it('uses the configured auth policy for preview and selection saves before a rel
     registerDeliveryIpc((_sender, root) => root === workspace.root);
     const rootPath = workspace.root;
     await expect(invoke({ ...preview, rootPath })).resolves.toMatchObject({
-      success: true,
-      analysis: {
-        openapi: {
-          components: {
-            securitySchemes: { BearerAuth: { type: 'http', scheme: 'bearer' } },
-          },
-        },
-      },
-    });
-    await expect(
-      handlers.get(EVIDENCE_IPC_CHANNELS.updateDeliverySelection)!(
-        { sender: {} },
-        { rootPath, selectedOptionalRouteIds: [] },
-      ),
-    ).resolves.toMatchObject({
       success: true,
       analysis: {
         openapi: {

@@ -345,9 +345,9 @@ export function DeliverySettings({
         />
         <SettingsToggle
           name="delivery.hypermedia.exposeTopLevelCollections"
-          label="自动发布顶层集合"
+          label="自动生成顶层集合查阅故事"
           checked={hypermedia.exposeTopLevelCollections}
-          description="发布创建操作时，同时发布同路径的集合查询。关闭后仍可单独选择集合。"
+          description="同步故事时，为顶层创建操作补充同路径的集合查询。关闭后仍可编写查阅故事。"
           onChange={(exposeTopLevelCollections) =>
             updateLinks({ exposeTopLevelCollections })
           }

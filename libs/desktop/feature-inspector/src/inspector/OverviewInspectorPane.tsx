@@ -166,7 +166,9 @@ export function OverviewInspectorPane({
             </p>
           )}
           <code className="text-[10px] text-muted-foreground">
-            exported: {routes?.filter((route) => route.selected).length ?? '—'}{' '}
+            exported:{' '}
+            {routes?.filter((route) => route.activatedByStories.length > 0)
+              .length ?? '—'}{' '}
             / {routes?.length ?? '—'} endpoints · oasdiff:{' '}
             {gateReport?.breakingChangeCount ?? '—'} breaking
           </code>

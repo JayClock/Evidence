@@ -1,8 +1,10 @@
+import { createReadStorySynthesizer } from '@evidence/agent/browser';
+import { synthesizeReadStories } from '@evidence/api/delivery';
 import {
   DomainFocusCanvas,
   LiveChainProvider,
 } from '@evidence/desktop-feature-canvas';
-import { useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeftRight, GitBranch, Sparkles } from 'lucide-react';
 import { createModelSession, primaryNodeIdOf } from '@evidence/model-session';
 import {
@@ -102,10 +104,31 @@ const EditorWorkspace = ({
   initialPrompt,
   startAiDraft,
 }: EditorWorkspaceProps) => {
+  const readPolicy = useRef<{ exposeTopLevelCollections?: boolean }>({});
   const [model] = useState(() =>
-    createModelSession({ document: initialDocument }),
+    createModelSession({
+      maintainReads: createReadStorySynthesizer((document) =>
+        synthesizeReadStories(document, readPolicy.current),
+      ),
+      document: initialDocument,
+    }),
   );
   const ai = useAiConfiguration();
+  useEffect(() => {
+    let current = true;
+    void window.evidenceAPI.settings
+      .getWorkspace(project.rootPath)
+      .then((result) => {
+        if (current && result.success)
+          readPolicy.current = result.data.config.delivery.hypermedia;
+      })
+      .catch(() => {
+        /* Settings reports load failures and retains the last valid policy. */
+      });
+    return () => {
+      current = false;
+    };
+  }, [project.rootPath, ai?.settingsRevision]);
   const setSettingsWorkspace = ai?.setWorkspace;
   useLayoutEffect(() => {
     setSettingsWorkspace?.({ rootPath: project.rootPath, name: project.name });
@@ -147,6 +170,7 @@ const EditorWorkspace = ({
   const [deliveryTab, setDeliveryTab] = useState<'openapi' | 'bruno'>(
     'openapi',
   );
+  const [deliveryReadId, setDeliveryReadId] = useState<string>();
   const deliveryHandoff = useRef(false);
   const { contextKinds, contextLabels } = useMemo(() => {
     const contexts = state.document.entities.filter(isContextEntity);
@@ -552,12 +576,14 @@ const EditorWorkspace = ({
         externalConflict
       )
         return;
-      delivery.updateSelection([
-        ...new Set([
-          ...analysis.selection.selectedOptionalRouteIds,
-          ...item.routeIds,
-        ]),
-      ]);
+      surfaces.setHealthDrawerOpen(false);
+      void modeling.dispatchIntent({
+        focus: item.entityId
+          ? { kind: 'entities', nodeIds: [item.entityId] }
+          : { kind: 'canvas' },
+        prompt: `请为 ${item.routeIds.join('、')} 补齐可执行的故事和前置步骤，并检查交付结果。`,
+        sketch: false,
+      });
     } else if (action === 'locate') {
       surfaces.setHealthDrawerOpen(false);
       if (item.story) {
@@ -667,6 +693,12 @@ const EditorWorkspace = ({
               contextLabels={contextLabels}
               contextKinds={contextKinds}
               domainStories={state.document.domainStories}
+              readStories={state.document.readStories}
+              onOpenReadStory={(id) => {
+                setDeliveryReadId(id);
+                setDeliveryTab('openapi');
+                showDelivery();
+              }}
               activeDomainRef={domain?.contextRef}
               activeDomainStoryId={domain?.domainStoryId}
               onOpenDomain={surfaces.openDomain}
@@ -746,7 +778,7 @@ const EditorWorkspace = ({
                         const route = delivery.analysis?.candidateRoutes.find(
                           (route) =>
                             route.entityRef === step.entityRef &&
-                            route.selected &&
+                            route.activatedByStories.length > 0 &&
                             route.method.toUpperCase() === method &&
                             (step.operation !== 'read' ||
                               route.responseShape === 'item'),
@@ -906,7 +938,7 @@ const EditorWorkspace = ({
             deliveryStale={delivery.stale}
             debugFlowId={flowId}
             activeReadiness={activeReadiness}
-            onOpenDeliveryCandidates={() => {
+            onOpenStoryDelivery={() => {
               setDeliveryTab('openapi');
               showDelivery();
             }}
@@ -963,13 +995,26 @@ const EditorWorkspace = ({
           onOpenChange={surfaces.setDeliveryOpen}
           onCloseAutoFocus={(event) => {
             event.preventDefault();
+            setDeliveryReadId(undefined);
             if (!deliveryHandoff.current) restoreCanvasFocus(event);
             deliveryHandoff.current = false;
           }}
           tab={deliveryTab}
           onTabChange={setDeliveryTab}
           hub={delivery}
-          initialStoryId={selectedFlowId}
+          onGenerateStory={
+            modelActionsBlocked
+              ? undefined
+              : (entityId, capability) => {
+                  closeDelivery();
+                  void modeling.dispatchIntent({
+                    focus: { kind: 'entities', nodeIds: [entityId] },
+                    prompt: `请为「${capability}」补充一条可执行的故事。查阅操作请创建独立 read_story，写操作请使用业务或领域故事，复用已有前置步骤并运行 run_sensors。`,
+                    sketch: false,
+                  });
+                }
+          }
+          initialStoryId={deliveryReadId ?? selectedFlowId}
           sync={deliverySync}
           acceptance={artifacts?.acceptance ?? null}
           blockers={blockers.map(({ label }) => label)}

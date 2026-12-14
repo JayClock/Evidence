@@ -119,7 +119,7 @@ export function ChainContractPane({
         <Badge variant="outline">只读</Badge>
         {selectedForExport !== undefined && (
           <Badge variant={selectedForExport ? 'outline' : 'warning'}>
-            {selectedForExport ? '已导出契约' : '候选接口 · 未勾选导出'}
+            {selectedForExport ? '已导出契约' : '缺少关联故事'}
           </Badge>
         )}
       </div>
@@ -162,9 +162,7 @@ export function ChainContractPane({
           className="self-start"
           onClick={onOpenDelivery}
         >
-          {selectedForExport === false
-            ? '在交付中心审阅并勾选'
-            : '打开交付中心'}
+          {selectedForExport === false ? '在交付中心查看缺口' : '打开交付中心'}
         </Button>
       )}
     </div>

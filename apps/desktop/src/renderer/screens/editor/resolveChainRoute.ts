@@ -62,7 +62,7 @@ export function resolveChainRoute({
   if (boundCandidate)
     return {
       route: boundCandidate,
-      selectedForExport: boundCandidate.selected,
+      selectedForExport: boundCandidate.activatedByStories.length > 0,
       readinessKind,
     };
   const forEntity = routeForEntity(reviewed, targetEntityId);
@@ -71,7 +71,7 @@ export function resolveChainRoute({
   const candidate = routeForEntity(candidates, targetEntityId);
   return {
     route: candidate,
-    selectedForExport: candidate?.selected ?? false,
+    selectedForExport: Boolean(candidate?.activatedByStories.length),
     readinessKind,
   };
 }

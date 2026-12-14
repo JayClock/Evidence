@@ -25,7 +25,6 @@ export type {
 } from '@evidence/api/delivery';
 import type {
   ApiNetwork,
-  ApiSelectionDocument,
   DeliveryContract,
   DeliveryContractFlowMeta,
   DeliveryDomainContextMeta,
@@ -46,23 +45,8 @@ export const LiveDeliveryInputSchema = z.strictObject({
   revision: z.number().int().nonnegative(),
   document: liveModelSchema,
   baseDocument: liveModelSchema,
-  baseSelection: z
-    .strictObject({
-      selectedOptionalRouteIds: z.array(z.string().min(1)).readonly(),
-    })
-    .optional(),
 });
 export type LiveDeliveryInput = z.infer<typeof LiveDeliveryInputSchema>;
-
-export interface UpdateDeliverySelectionInput {
-  rootPath: string;
-  selectedOptionalRouteIds: readonly string[];
-  revision?: number;
-  expectedModelDigest?: string;
-  expectedSelection?: ApiSelectionDocument;
-  baseDocument?: DomainModelDocument;
-  baseSelection?: ApiSelectionDocument;
-}
 
 export type {
   DeliveryDomainContextMeta,
@@ -104,7 +88,7 @@ export interface LiveDeliveryPreview {
   storyFlows: readonly DeliveryStoryFlow[];
   storyReadiness?: readonly StoryReadinessReport[];
   acceptanceFlows?: readonly DeliveryAcceptanceFlow[];
-  selection: ApiSelectionDocument;
+  uncoveredCapabilities: readonly DeliveryCandidateRoute[];
   candidateRoutes: readonly DeliveryCandidateRoute[];
   reviewRoutes: readonly DeliveryReviewRoute[];
 }

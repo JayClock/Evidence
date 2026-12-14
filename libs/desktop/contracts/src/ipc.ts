@@ -4,7 +4,6 @@ import type { EvidenceSettingsApi } from './settings.js';
 import type {
   LiveDeliveryInput,
   LiveDeliveryResult,
-  UpdateDeliverySelectionInput,
   ArtifactStatus,
 } from './delivery.js';
 import type { EvidenceAgentApi } from './agentIpc.js';
@@ -49,7 +48,7 @@ export const EVIDENCE_IPC_CHANNELS = {
   projectsRevealInFinder: 'evidence:projects:reveal-in-finder',
   projectsResolveDefaultPath: 'evidence:projects:resolve-default-path',
   openEditorWindow: 'evidence:project:open-editor-window',
-  updateDeliverySelection: 'evidence:project:update-delivery-selection',
+
   deliveryLivePreview: 'evidence:project:delivery-live-preview',
   artifactStatus: 'evidence:project:artifact-status',
   readArtifactStatus: 'evidence:project:read-artifact-status',
@@ -127,9 +126,7 @@ export interface EvidenceDesktopApi {
     deliveryLivePreview: (
       input: LiveDeliveryInput,
     ) => Promise<LiveDeliveryResult>;
-    updateDeliverySelection: (
-      input: UpdateDeliverySelectionInput,
-    ) => Promise<LiveDeliveryResult>;
+
     readArtifactStatus: (
       persistenceId: string,
     ) => Promise<ArtifactStatus | null>;

@@ -86,7 +86,6 @@ const api: EvidenceDesktopApi = {
         startAiDraft,
       ),
     deliveryLivePreview: request(WORKSPACE.deliveryLivePreview),
-    updateDeliverySelection: request(WORKSPACE.updateDeliverySelection),
     readArtifactStatus: request(WORKSPACE.readArtifactStatus),
     onArtifactStatus: subscribe(WORKSPACE.artifactStatus),
   },

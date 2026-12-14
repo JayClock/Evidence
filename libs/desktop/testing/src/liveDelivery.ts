@@ -61,8 +61,8 @@ export function reviewNetwork(
       exposure: route.exposure,
       allowedRoleRefs: route.allowedPartyRoleRefs,
       isEntrypoint: false,
-      pruned: 'selected' in route && !route.selected,
-      reachable: !('selected' in route) || Boolean(route.selected),
+      pruned: route.activatedByStories?.length === 0,
+      reachable: route.activatedByStories?.length !== 0,
     };
   });
   return {
@@ -141,16 +141,20 @@ export const liveDeliveryPreview = (
   contractFlows: [],
   storyFlows: [],
   reviewRoutes: [],
-  selection: { selectedOptionalRouteIds: [] },
+  uncoveredCapabilities: [],
   candidateRoutes: [],
 });
 
 export function candidateRoute(
   route: DeliveryReviewRoute,
-  locked = true,
-  selected = locked,
+  active = true,
+  selected = active,
 ): LiveDeliveryPreview['candidateRoutes'][number] {
-  return { ...route, locked, selected, allowedRoleLabels: ['采购方'] };
+  return {
+    ...route,
+    activatedByStories: selected ? ['payment'] : [],
+    allowedRoleLabels: ['采购方'],
+  };
 }
 
 export const forbiddenRoleDefense = {

@@ -1,3 +1,5 @@
+import { createReadStorySynthesizer } from '@evidence/agent/browser';
+import { synthesizeReadStories } from '@evidence/api/delivery';
 import { randomUUID } from 'node:crypto';
 import path from 'node:path';
 import type {
@@ -38,8 +40,9 @@ import {
 } from '@evidence/mcp';
 import {
   openWorkspace,
-  readDeliverySelection,
   readModelDirectory,
+  readWorkspaceConfig,
+  resolveWorkspaceConfig,
   workspacePaths,
 } from '@evidence/model-io';
 import {
@@ -185,11 +188,17 @@ export function createDesktopMcpSession({
 }) {
   const workspace = workspacePaths(rootPath);
   const session = createInProcessMcpSession({
+    maintainReads: createReadStorySynthesizer((model) =>
+      synthesizeReadStories(
+        model,
+        resolveWorkspaceConfig(readWorkspaceConfig(rootPath)).delivery
+          .hypermedia,
+      ),
+    ),
     rootPath,
     modelRoot: workspace.model,
     sensors,
     publishReport,
-    deliverySelection: () => readDeliverySelection(rootPath),
     storyReadiness: (document) => storyReadinessFor(rootPath, document),
     loadSavedDelivery: () => readDelivery(openWorkspace(rootPath).model),
     stageGateUsesSavedSources: true,

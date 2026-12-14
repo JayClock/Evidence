@@ -39,7 +39,6 @@ export {
   livePreviewOf,
   parseLiveDeliveryInput,
   savedDeliveryStatus,
-  updateLiveDeliverySelection,
 } from './liveDeliveryPreview.js';
 
 export {

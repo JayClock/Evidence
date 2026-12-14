@@ -1,6 +1,6 @@
 import { checkNativeApiSensor } from '@evidence/sensors';
 import {
-  negativeDefensesOf,
+  acceptanceReviewOf,
   projectAcceptanceTests,
   projectCompiledExample,
 } from '@evidence/acceptance-compiler';
@@ -12,19 +12,8 @@ import {
   type DeliverySyncStatus,
 } from '@evidence/desktop-contracts/delivery';
 import path from 'node:path';
-import { equalJsonData } from '@evidence/schema';
+
 import {
-  createWorkspaceRevisionGuard,
-  readWorkspaceDeliverableInputs,
-  syncWorkspacePipeline,
-} from '@evidence/delivery-pipeline';
-import type { UpdateDeliverySelectionInput } from '@evidence/desktop-contracts/delivery';
-import {
-  modelDigestOf,
-  openWorkspace,
-  parseDeliverySelection,
-  readDeliverySelection,
-  readModelDirectory,
   readWorkspaceConfig,
   resolveWorkspaceConfig,
 } from '@evidence/model-io';
@@ -37,7 +26,6 @@ import {
   projectDeliveryTopologySummary,
   readPublishedContract,
   projectCandidateReviewRoutes,
-  type ApiSelectionDocument,
   type DeliveryPlan,
   type DeliverySyncResult,
 } from '@evidence/api';
@@ -76,19 +64,12 @@ export function parseLiveDeliveryInput(input: unknown): LiveDeliveryInput {
 
 export const livePreviewOf = async (
   request: LiveDeliveryInput,
-  selectionOverride?: ApiSelectionDocument,
 ): Promise<LiveDeliveryPreview> => {
   const input = parseLiveDeliveryInput(request);
-  const selection = selectionOverride ?? readDeliverySelection(input.rootPath);
   const { delivery, acceptance } = resolveWorkspaceConfig(
     readWorkspaceConfig(input.rootPath),
   );
-  const candidate = buildDelivery(
-    input.document,
-    selection,
-    delivery,
-    () => false,
-  );
+  const candidate = buildDelivery(input.document, delivery, () => false);
   const compiled = projectAcceptanceTests(
     input.document,
     candidate.routes,
@@ -103,8 +84,6 @@ export const livePreviewOf = async (
   );
   const outcome = await checkNativeApiSensor({
     currentDocument: input.document,
-    selection,
-    baseSelection: input.baseSelection,
     publishedContract: readPublishedContract(input.rootPath),
     policy: delivery,
     baseDocument: input.baseDocument,
@@ -112,10 +91,19 @@ export const livePreviewOf = async (
   });
   const diff = outcome.diff;
   const { graph, snapshot } = outcome;
+  const review = acceptanceReviewOf(
+    input.document,
+    snapshot.routes,
+    snapshot.openapi,
+    snapshot,
+    { auth: delivery.auth, acceptance },
+  );
+  // An incomplete draft can still expose the valid prefixes of its business stories.
+  const previews = review.flows.length ? review.flows : compiled.flows;
   const candidateRoutes = projectCandidateReviewRoutes(
     graph,
     snapshot,
-    outcome.candidateRoutes,
+    outcome.uncoveredCapabilities,
   );
 
   return {
@@ -127,13 +115,7 @@ export const livePreviewOf = async (
     preview: {
       ...projectDeliveryTopologySummary(outcome.snapshot),
       network: outcome.snapshot.network,
-      negativeDefenses: negativeDefensesOf(
-        input.document,
-        outcome.snapshot.routes,
-        outcome.snapshot.openapi,
-        outcome.snapshot,
-        { auth: delivery.auth, acceptance },
-      ),
+      negativeDefenses: review.negativeDefenses,
       fuzzReadiness: fuzzReadinessOf(outcome.snapshot.openapi),
     },
     openapi: outcome.snapshot.openapi,
@@ -142,30 +124,21 @@ export const livePreviewOf = async (
     domainContexts: projectDomainContexts(graph),
     contractFlows: projectContractFlows(graph),
     storyReadiness: compiled?.storyReadiness ?? [],
-    acceptanceFlows:
-      compiled?.flows.map(({ id, steps }) => ({
-        id,
-        steps: steps.map(
-          ({
-            ref,
-            route,
-            status,
-            navigation,
-            inputs,
-            assertions,
-            captures,
-          }) => ({
-            ref,
-            method: route.method,
-            path: route.path,
-            status,
-            navigation,
-            inputs,
-            assertions,
-            captures,
-          }),
-        ),
-      })) ?? [],
+    acceptanceFlows: previews.map(({ id, steps }) => ({
+      id,
+      steps: steps.map(
+        ({ ref, route, status, navigation, inputs, assertions, captures }) => ({
+          ref,
+          method: route.method,
+          path: route.path,
+          status,
+          navigation,
+          inputs,
+          assertions,
+          captures,
+        }),
+      ),
+    })),
     storyFlows: bindStoryFlowsToRoutes(input.document, candidateRoutes).map(
       ({ fixtures, steps, inputEntities: _inputEntities, ...flow }) => ({
         ...flow,
@@ -178,71 +151,10 @@ export const livePreviewOf = async (
         })),
       }),
     ),
-    selection,
     candidateRoutes,
-    reviewRoutes: candidateRoutes.filter((route) => route.selected),
+    uncoveredCapabilities: candidateRoutes.filter(
+      (r) => !r.activatedByStories.length,
+    ),
+    reviewRoutes: candidateRoutes.filter((r) => r.activatedByStories.length),
   };
 };
-
-/** Update the persisted route selection only against the authorized saved revision. */
-export async function updateLiveDeliverySelection(
-  input: UpdateDeliverySelectionInput,
-  ownsProject: (root: string) => boolean,
-): Promise<LiveDeliveryPreview> {
-  if (!path.isAbsolute(input.rootPath) || !ownsProject(input.rootPath))
-    throw new Error('当前窗口未打开此工作区。');
-  const workspace = openWorkspace(input.rootPath);
-  const inputs = readWorkspaceDeliverableInputs(workspace);
-  const { selection: previous } = inputs;
-  if (
-    input.expectedSelection &&
-    !equalJsonData(parseDeliverySelection(input.expectedSelection), previous)
-  )
-    throw new Error('其他操作已更新接口清单，请核对最新勾选结果。');
-  const requested = parseDeliverySelection({
-    selectedOptionalRouteIds: input.selectedOptionalRouteIds,
-  });
-  const saved = await readModelDirectory(workspace.model);
-  if (saved.issues.length)
-    throw new Error(saved.issues.map((issue) => issue.message).join('\n'));
-  const analysis = await livePreviewOf(
-    {
-      rootPath: workspace.root,
-      revision: input.revision ?? 0,
-      document: saved.document,
-      baseDocument: input.baseDocument ?? saved.document,
-      baseSelection: input.baseSelection ?? previous,
-    },
-    requested,
-  );
-  if (
-    input.expectedModelDigest &&
-    analysis.modelDigest !== input.expectedModelDigest
-  )
-    throw new Error('模型已变更，请刷新接口清单。');
-  const selection = {
-    selectedOptionalRouteIds: analysis.candidateRoutes
-      .filter((route) => route.selected && !route.locked)
-      .map((route) => route.id)
-      .sort(),
-  };
-  const guard = createWorkspaceRevisionGuard(workspace, {
-    sourceDigest: modelDigestOf(saved.files),
-    inputs,
-    isCurrent: () => ownsProject(workspace.root),
-  });
-  const savedDraft = await syncWorkspacePipeline({
-    workspace,
-    document: saved.document,
-    inputs,
-    guard,
-    selection,
-    saveSelection: true,
-  });
-  if (!savedDraft) throw new Error('工作区已变更，请刷新接口清单。');
-  return {
-    ...analysis,
-    selection,
-    savedDelivery: savedDeliveryStatus(savedDraft.plan, savedDraft.result),
-  };
-}

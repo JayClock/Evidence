@@ -136,7 +136,7 @@ const startApplication = async (): Promise<void> => {
   const aiConfigIpc = registerAiConfigIpc(aiConfig, agentIpc.resetModels);
   app.once('will-quit', () => aiConfigIpc.dispose());
   app.once('will-quit', () => storyIpc.dispose());
-  registerDeliveryIpc(ownsEditorProject, persistence.regenerate);
+  registerDeliveryIpc(ownsEditorProject);
   app.once('will-quit', registerChainDebugIpc(ownsEditorProject));
   registerSettingsIpc({
     ownsProject: ownsEditorProject,

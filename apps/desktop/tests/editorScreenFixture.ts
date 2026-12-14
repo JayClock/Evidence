@@ -1,3 +1,4 @@
+import { synthesizeReadStories } from '@evidence/api/delivery';
 import { fireEvent, screen, within } from '@testing-library/react';
 import {
   installDesktopApi,
@@ -25,6 +26,7 @@ export const createReadyChainStoryFixture = () => {
   request!.pathParameters = {
     contractId: { stepRef: `${story.id}#${contract!.id}`, jsonpath: '$.id' },
   };
+  document.readStories = synthesizeReadStories(document);
   return document;
 };
 

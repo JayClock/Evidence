@@ -2,7 +2,6 @@ import { z } from 'zod';
 import { buildDelivery, assertOpenApiContract } from '@evidence/api';
 import { projectAcceptanceTests } from '@evidence/acceptance-compiler';
 import {
-  readDeliverySelection,
   readWorkspaceConfig,
   resolveWorkspaceConfig,
   workspacePaths,
@@ -51,7 +50,6 @@ export async function runStoryHardening(
   const job = HardeningJobSchema.parse(rawJob);
   const scope = hardeningScope(document, job);
   const config = resolveWorkspaceConfig(readWorkspaceConfig(rootPath));
-  const selection = readDeliverySelection(rootPath);
   const engine = createSensorsEngine();
   const proposalScope = {
     ...job,
@@ -131,12 +129,7 @@ export async function runStoryHardening(
             .filter(({ path }) => belongsToScope(path))
             .map(({ path }) => `${path}: 缺少数据来源。`),
         );
-        const delivery = buildDelivery(
-          candidate,
-          selection,
-          config.delivery,
-          () => false,
-        );
+        const delivery = buildDelivery(candidate, config.delivery, () => false);
         await assertOpenApiContract(delivery.openapi);
         const acceptance = projectAcceptanceTests(
           candidate,

@@ -131,7 +131,7 @@ export function FlowReviewWorkspace({
   selectedStepRef,
   focusSelectedRoute = false,
   onSelectRoute,
-  onReturnToCandidates,
+  onReturnToStories,
   initialNegativeId,
   stale,
   onFocusEntity,
@@ -144,7 +144,7 @@ export function FlowReviewWorkspace({
   selectedStepRef: string | undefined;
   focusSelectedRoute?: boolean | undefined;
   onSelectRoute: (id: string | null, stepRef?: string, focus?: boolean) => void;
-  onReturnToCandidates: () => void;
+  onReturnToStories: () => void;
   initialNegativeId?: string | undefined;
   stale: boolean;
   onFocusEntity?: ((ref: string) => void) | undefined;
@@ -230,8 +230,8 @@ export function FlowReviewWorkspace({
           aria-label="审核业务流"
           className="flex min-w-0 flex-wrap items-center gap-1.5"
         >
-          <Button size="xs" variant="outline" onClick={onReturnToCandidates}>
-            返回候选清单
+          <Button size="xs" variant="outline" onClick={onReturnToStories}>
+            返回故事与接口
           </Button>
           {(['journeys', 'stories'] as const).map((group) => {
             const flows = byFlowType[group];

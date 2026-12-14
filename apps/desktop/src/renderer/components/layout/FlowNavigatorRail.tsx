@@ -64,6 +64,8 @@ type FlowNavigatorRailProps = {
   contextLabels?: ReadonlyMap<string, string>;
   contextKinds?: ReadonlyMap<string, ContextKind>;
   domainStories?: readonly AggregateStory[];
+  readStories?: readonly { id: string; title: string }[];
+  onOpenReadStory?: (id: string) => void;
   activeDomainRef?: string;
   activeDomainStoryId?: string;
   onOpenDomain?: (contextRef: string, domainStoryId?: string) => void;
@@ -606,6 +608,8 @@ export function FlowNavigatorRail({
   contextLabels,
   contextKinds,
   domainStories = [],
+  readStories = [],
+  onOpenReadStory,
   activeDomainRef,
   activeDomainStoryId,
   onOpenDomain,
@@ -621,6 +625,14 @@ export function FlowNavigatorRail({
   );
   const contextId = useId();
   const search = query.trim().toLowerCase();
+  const visibleReads =
+    filter === 'all' && !onlyUnready && onOpenReadStory
+      ? readStories.filter(
+          ({ title, id }) =>
+            title.toLowerCase().includes(search) ||
+            id.toLowerCase().includes(search),
+        )
+      : [];
   const supportingDomains = [...(contextKinds ?? [])].flatMap(([id, kind]) => {
     if (kind !== 'domain' || filter !== 'all' || onlyUnready) return [];
     const label = contextLabels?.get(id) ?? id;
@@ -1004,7 +1016,23 @@ export function FlowNavigatorRail({
             ))}
           </section>
         )}
+        {visibleReads.length > 0 && (
+          <section aria-label="查阅故事">
+            <h3 className={headingClass}>查阅故事</h3>
+            {visibleReads.map(({ id, title }) => (
+              <button
+                key={id}
+                type="button"
+                className={rowClass}
+                onClick={() => onOpenReadStory?.(id)}
+              >
+                {title}
+              </button>
+            ))}
+          </section>
+        )}
         {!byContext.size &&
+          !visibleReads.length &&
           !supportingDomains.length &&
           !visibleJourneys.length &&
           !visibleStructural.length && (

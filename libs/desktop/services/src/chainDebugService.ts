@@ -2,7 +2,6 @@ import { buildDelivery } from '@evidence/api';
 import { projectAcceptanceTests } from '@evidence/acceptance-compiler';
 import type { ChainStartInput } from '@evidence/desktop-contracts/chainDebug';
 import {
-  readDeliverySelection,
   readWorkspaceConfig,
   resolveWorkspaceConfig,
 } from '@evidence/model-io';
@@ -15,11 +14,7 @@ export async function startChainDebug(
   const { delivery, acceptance } = resolveWorkspaceConfig(
     readWorkspaceConfig(rootPath),
   );
-  const snapshot = buildDelivery(
-    document,
-    readDeliverySelection(rootPath),
-    delivery,
-  );
+  const snapshot = buildDelivery(document, delivery);
   const { routes, openapi } = snapshot;
   const projection = projectAcceptanceTests(
     document,
