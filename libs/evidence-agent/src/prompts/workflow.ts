@@ -70,6 +70,8 @@ export const WORKFLOW_PROMPT = `# 运行与交付
 
 ${INTENT_ROUTING_INSTRUCTIONS}
 
+选区读取失败时按错误修正参数。选区已失效且用户已明确目标时，用 search_model_entities 按业务键定位，或用 get_domain_model 核对。没有新线索时停止重复读取；目标仍不明确就请用户重选。完成最后一次写入后先运行 run_sensors，再报告结果。
+
 建模写入只通过类型化算子：更名（含修改 key）用 rename_entity，删除用 delete_entities；用 update_entity 修改实体备注、归属等，用 create_relationship 建立关系，set_relationship_flow 调整流向。用 set_context_roots 登记根对象，create_contract_context 同时创建合同上下文、根合同及当事人。用 update_model_manifest 更新模型资料；已有请求时，用 promote_evidence_to_confirmation 复用普通凭证并同时绑定请求。业务尚待定的期限、确认方式和金额来源应登记为高影响 Assumption。结构错误拒绝写入；业务缺口不是保存的阻塞条件。
 
 ${L1_STORY_DRAFTING_PROMPT}

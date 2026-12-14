@@ -10,3 +10,4 @@ defaultTest:
   $ref: libs/evidence-evals/promptfoo/defaults.yaml
 tests:
   - file://cases/whatif.yaml
+  - file://cases/imported/a8b66fcdbbf5.yaml
