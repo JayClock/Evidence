@@ -11,7 +11,7 @@ import {
   sharedSigningChannelModel,
 } from '../testing/contractContexts.js';
 
-import { createDomainGraph } from '../index.js';
+import { createDomainGraph, responsibleRoleOptions } from '../index.js';
 import { createProcurementModel } from '../testing/modelFixture.js';
 
 const graph = () => createDomainGraph(createProcurementModel());
@@ -268,6 +268,19 @@ describe('rules', () => {
 });
 
 describe('fulfillment pairs', () => {
+  it('offers only roles distinct from the responsible party at the paired endpoint', () => {
+    const subject = graph();
+    const {
+      request,
+      confirmations: [receipt],
+    } = subject.fulfillmentPairs()[0]!;
+    for (const evidence of [request, receipt!]) {
+      expect(
+        responsibleRoleOptions(subject, evidence).map((role) => role.id),
+      ).toEqual([evidence.responsibleRoleRef]);
+    }
+  });
+
   it('derives request, confirmation, proof and rules', () => {
     const subject = graph();
     const pair = subject.fulfillmentPair(

@@ -156,7 +156,6 @@ describe('What-If focus context', () => {
           rightHolder: '卖方',
           obligor: '买方',
           availableRoles: [
-            { id: '60db6e9d-fb72-5844-a565-ecfdfeabe61b', label: '买方' },
             { id: '49cf3b57-b5d5-5982-a5a6-dda759fc3da4', label: '卖方' },
           ],
         },

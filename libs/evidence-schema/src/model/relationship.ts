@@ -82,16 +82,16 @@ export const RelationshipASTSchema = z
     notes: z.string().min(1).optional(),
   })
   .strict()
-  .refine(
-    (edge) =>
-      edge.terminalRemedyKind === undefined ||
-      (edge.kind === 'references' && edge.flowKind === 'escalation'),
-    {
-      path: ['terminalRemedyKind'],
-      message: 'A terminal remedy requires an escalation reference.',
-    },
-  )
   .superRefine((edge, ctx) => {
+    if (
+      edge.terminalRemedyKind !== undefined &&
+      (edge.kind !== 'references' || edge.flowKind !== 'escalation')
+    )
+      ctx.addIssue({
+        code: 'custom',
+        path: ['terminalRemedyKind'],
+        message: `创建或修改 ${edge.kind} 关系不允许填写 terminalRemedyKind（仅 references 且 flowKind 为 escalation 时可用），请移除 terminalRemedyKind 后重试。`,
+      });
     if (edge.kind === 'references') return;
     if (edge.kind === 'plays_role') {
       for (const field of ['sourceCardinality', 'targetCardinality'] as const) {
@@ -99,7 +99,7 @@ export const RelationshipASTSchema = z
           ctx.addIssue({
             code: 'custom',
             path: [field],
-            message: 'A plays_role relationship cannot declare cardinality.',
+            message: `plays_role 关系不支持基数约束，请移除 ${field} 后重试。`,
             params: { validationCode: 'relationship.cardinality' },
           });
       }
@@ -108,7 +108,7 @@ export const RelationshipASTSchema = z
       ctx.addIssue({
         code: 'custom',
         path: ['flowKind'],
-        message: `A ${edge.kind} relationship only supports primary flow.`,
+        message: `${edge.kind} 关系仅支持正常履约流向，请移除 flowKind 后重试。`,
         params: { validationCode: 'relationship.shape' },
       });
   });
