@@ -1,6 +1,6 @@
 import { readModelRoot } from '@evidence/model-io';
-import { fullLifecycle, fullLifecycleIndex } from '../testing/fixtures.js';
-import { fixtureContract, fixtureProjection } from '../testing/contract.js';
+import { fullLifecycle } from '../testing/fixtures.js';
+import { fixtureContract } from '../testing/contract.js';
 import { splitOpenApiContract } from '../openapi/splitContract.js';
 import { releaseFilesOf } from '../publish/releaseFiles.js';
 import { validateProjection } from '../testing/validateProjection.js';
@@ -10,22 +10,26 @@ import {
   addFulfillmentBranches,
 } from '../testing/procurement.js';
 import { assertOpenApiContract } from '../openapi/validateContract.js';
-import { buildDelivery, buildDeliveryWithExamples } from './projector.js';
+import {
+  buildDelivery,
+  buildDeliveryWithExamples,
+  buildProjection,
+} from './projector.js';
 import type { DeliveryExample } from './routes.js';
 import { createAcceptanceModel } from '../testing/acceptance.js';
 
 it.each(['manifest', 'entity', 'relationship'] as const)(
   'publishes identical files from an indexed model after a caller edits a %s',
   (part) => {
-    const model = procurementEvolution()[2]!;
+    const model = createAcceptanceModel();
     const index = loadModelFromDocument(model).index!;
-    const expected = releaseFilesOf(fixtureProjection({ index }).projection);
+    const expected = releaseFilesOf(buildProjection({ index }).projection);
     if (part === 'manifest') model.manifest.name += ' changed';
     if (part === 'entity') model.entities[0]!.label += ' changed';
     if (part === 'relationship') model.relationships[0]!.label += ' changed';
     const next = loadModelFromDocument(model).index!;
     expect(next.modelDigest).not.toBe(index.modelDigest);
-    expect(releaseFilesOf(fixtureProjection({ index }).projection)).toEqual(
+    expect(releaseFilesOf(buildProjection({ index }).projection)).toEqual(
       expected,
     );
   },
@@ -41,12 +45,7 @@ describe('model-driven snapshots', () => {
         mode === 'replace'
           ? { ...example, label: `${example.label} (compiled)` }
           : mode === 'keep';
-      const expected = buildDelivery(
-        model,
-
-        undefined,
-        includeExample,
-      );
+      const expected = buildDelivery(model, undefined, includeExample);
       const { delivery } = buildDeliveryWithExamples(model, {}, (preview) => {
         expect(
           preview.routes.every(({ examples }) => examples.length === 0),
@@ -80,9 +79,9 @@ describe('model-driven snapshots', () => {
     expect(validateProjection(current)).toEqual([]);
   });
   it('uses the same contract for memory, indexed projection and delivery exports', async () => {
-    const { document } = await readModelRoot(fullLifecycle().modelRoot);
-    const memory = fixtureContract(document);
-    const projected = fixtureProjection({
+    const document = createAcceptanceModel();
+    const memory = buildDelivery(document);
+    const projected = buildProjection({
       index: loadModelFromDocument(document).index!,
     }).projection;
     expect(memory).toEqual(projected);
@@ -113,8 +112,8 @@ describe('model-driven snapshots', () => {
   });
 
   it('rejects invalid navigation link metadata', async () => {
-    const index = await fullLifecycleIndex();
-    const hal = fixtureProjection({ index }).projection;
+    const index = loadModelFromDocument(createAcceptanceModel()).index!;
+    const hal = buildProjection({ index }).projection;
     expect(
       validateProjection({
         ...hal,
@@ -129,7 +128,7 @@ describe('model-driven snapshots', () => {
       ...document,
       entities: [...document.entities, document.entities[0]!],
     };
-    expect(fixtureContract(broken).diagnostics).toContainEqual(
+    expect(buildDelivery(broken).diagnostics).toContainEqual(
       expect.objectContaining({ code: 'FM_INVALID', severity: 'error' }),
     );
   });

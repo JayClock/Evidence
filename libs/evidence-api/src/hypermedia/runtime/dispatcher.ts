@@ -316,12 +316,7 @@ function bindHttpDispatcher({
         parentOnly,
       );
     const allowed = allowedCallerRoleRefs(route);
-    const publicRead =
-      !role &&
-      domainContexts.has(route.contextRef) &&
-      route.method === 'GET' &&
-      route.requiresAuth === false;
-    if (!publicRead && allowed.length && (!role || !allowed.includes(role)))
+    if (allowed.length && (!role || !allowed.includes(role)))
       return fail(403, 'role.forbidden');
     if (
       route.domainWrite ||

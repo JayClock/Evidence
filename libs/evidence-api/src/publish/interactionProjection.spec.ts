@@ -1,19 +1,49 @@
-import { createProcurementModel } from '@evidence/model-core/testing';
+import {
+  createProcurementModel,
+  createPaymentStory,
+} from '@evidence/model-core/testing';
 import { workspaceConfigSchema } from '@evidence/schema';
 import { problemCodes } from '../hypermedia/problem.js';
 import { rootLinks } from '../hypermedia/discovery.js';
 import { buildDelivery } from '../projection/projector.js';
 import { allowedCallerRoleRefs } from '../projection/addressing.js';
-import { fixtureContract } from '../testing/contract.js';
+import { synthesizeReadStories } from '../projection/synthesizeReads.js';
 import { interactionProjection } from './interactionProjection.js';
 import { releaseFilesOf } from './releaseFiles.js';
 
-it('publishes only selected operations, with distinct root relations, public reads and an exhaustive problem catalog', () => {
+function publicationModel() {
   const model = createProcurementModel();
+  const story = createPaymentStory();
+  model.stories.push(story);
+  const product = model.entities.find((e) => e.key === 'thing.product');
+  if (!product || product.category !== 'participant')
+    throw new Error('Missing product');
+  model.readStories = synthesizeReadStories(model);
+  model.readStories.push({
+    type: 'read_story',
+    id: 'read.catalog',
+    title: '查阅商品',
+    origin: 'authored',
+    primaryContextRef: product.contextRef,
+    steps: [
+      {
+        id: 'list',
+        sequence: 1,
+        actorRef: story.steps[0]!.actorRef,
+        targetEntityRef: product.id,
+        readKind: 'top_level_collection',
+      },
+    ],
+  });
+  return model;
+}
+
+it('publishes only story operations, with distinct root relations, public reads and an exhaustive problem catalog', () => {
+  const model = publicationModel();
   const { delivery } = workspaceConfigSchema.parse({
     delivery: { auth: { publicReadContexts: ['domain'] } },
   });
-  const bundle = fixtureContract(model, delivery);
+  const bundle = buildDelivery(model, delivery);
   const map = interactionProjection(bundle);
   const published = releaseFilesOf(bundle).find(
     (file) => file.path === 'interaction-map.json',
@@ -58,11 +88,11 @@ it.each([
   { scheme: 'bearer', publicReadContexts: ['domain'] },
   { scheme: 'bearer', publicReadContexts: ['domain', 'contract'] },
 ])('limits anonymous discovery under auth policy %j', (auth) => {
-  const model = createProcurementModel();
+  const model = publicationModel();
   const { delivery } = workspaceConfigSchema.parse({
     delivery: { auth },
   });
-  const bundle = fixtureContract(model, delivery);
+  const bundle = buildDelivery(model, delivery);
   const anonymous = interactionProjection(bundle).roles.find(
     (role) => role.roleRef === 'anonymous',
   )!;
@@ -82,5 +112,26 @@ it.each([
           allowedCallerRoleRefs(route).length === 0,
       )
       .map((route) => route.operationId),
+  );
+});
+
+it('keeps denied domain reads out of anonymous discovery in a public context', () => {
+  const model = publicationModel();
+  const story = model.readStories.find((s) => s.id === 'read.catalog')!;
+  story.steps[0]!.deniedActorRefs = [model.stories[0]!.steps[1]!.actorRef];
+  const { delivery } = workspaceConfigSchema.parse({
+    delivery: { auth: { publicReadContexts: ['domain'] } },
+  });
+  const bundle = buildDelivery(model, delivery);
+  const route = bundle.routes.find((r) =>
+    r.activatedByStories?.includes(story.id),
+  )!;
+  expect(route.requiresAuth).toBe(true);
+  expect(route.allowedPartyRoleRefs).toEqual([story.steps[0]!.actorRef]);
+  const anonymous = interactionProjection(bundle).roles.find(
+    (r) => r.roleRef === 'anonymous',
+  );
+  expect(anonymous?.operations.map((op) => op.operationId) ?? []).not.toContain(
+    route.operationId,
   );
 });

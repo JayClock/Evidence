@@ -12,13 +12,14 @@ export function applyRoutePolicies(
   policy: DeliveryProjectionPolicy = DEFAULT_WORKSPACE_CONFIG.delivery,
 ): DeliveryRoute[] {
   const publicContexts = new Set(policy.auth.publicReadContexts);
-  const anonymous = new Set(
+  if (policy.auth.scheme === 'none') publicContexts.add('domain');
+  const anonymous = new Map(
     document.entities.flatMap((entity) =>
       entity.category === 'context' &&
       [entity.id, entity.key, entity.kind].some((key) =>
         publicContexts.has(key),
       )
-        ? [entity.id]
+        ? [[entity.id, entity.kind] as const]
         : [],
     ),
   );
@@ -67,6 +68,14 @@ export function applyRoutePolicies(
     }
     return {
       ...route,
+      // A public domain representation must be discoverable under the same
+      // policy in HAL, the interaction map and the HTTP dispatcher. An explicit
+      // read denial forces authentication and preserves the named reader set.
+      ...(route.method === 'GET' &&
+        !route.requiresAuth &&
+        anonymous.get(route.contextRef) === 'domain' && {
+          allowedPartyRoleRefs: [],
+        }),
       hypermedia: policy.hypermedia,
       requiresAuth,
       responses,
