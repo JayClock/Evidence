@@ -35,7 +35,7 @@ export const TraceEdgeDraftSchema = z.strictObject({
   targetRef: EntityRefSchema.describe('上游凭证、本地边界角色或域内参与者。'),
   label: nonEmptyText.optional(),
   cardinality: CardinalityASTSchema.optional().describe(
-    '上游对象的基数。指向 domain、third_party 或 context 边界角色时不能声明基数。',
+    '上游对象的基数。一张确认核销多笔同类请求时用 { min: 1, max: "many" }。指向 domain、third_party 或 context 边界角色时省略。',
   ),
 });
 export const tracesTo = z

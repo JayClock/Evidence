@@ -119,6 +119,45 @@ describe('model growth', () => {
       'remedyRequest',
     ]);
   });
+  it('uses a local proof role instead of creating a local confirmation', () => {
+    const before = executeOperator(sign(), {
+      operator: 'trace_evidence',
+      input: {
+        anchorEvidenceRef: 'evidence.agreement',
+        boundaryRoles: [
+          {
+            key: 'role.payment-proof',
+            kind: 'evidence',
+            label: '外部支付凭证',
+          },
+        ],
+      },
+    }).document;
+    const { document } = executeOperator(before, {
+      operator: 'grow_fulfillment',
+      input: {
+        contractContextRef: 'context.software',
+        fulfillmentPairs: [
+          {
+            result: { kind: 'proof_role', roleRef: 'role.payment-proof' },
+            request: {
+              key: 'request.payment',
+              label: '付款请求',
+              deadlineMeaning: '按合同期限',
+              responsibleRoleRef: 'role.vendor',
+            },
+          },
+        ],
+      },
+    });
+    const request = resolveEntityInDraft(document, 'request.payment');
+    const pair = createDomainGraph(document).fulfillmentPair(request.id);
+    expect(pair?.confirmationRoles.map(({ key }) => key)).toEqual([
+      'role.payment-proof',
+    ]);
+    expect(pair?.confirmations).toEqual([]);
+  });
+
   it('grows a domain with local roles and a named aggregate root', () => {
     const { document } = executeOperator(createEmptyDomainModel(), {
       operator: 'grow_domain',

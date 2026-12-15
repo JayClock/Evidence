@@ -70,10 +70,12 @@ const SupportingEvidenceDraftSchema = NamedDraftSchema.extend({
   deadlineMeaning: nonEmptyText.optional(),
   fulfillmentAction: FulfillmentActionSchema.optional(),
   asyncAcceptance: z.literal(true).optional(),
-  sourceCardinality:
-    CardinalityASTSchema.optional().describe('默认锚点引用的来源基数。'),
-  targetCardinality:
-    CardinalityASTSchema.optional().describe('默认锚点引用的目标基数。'),
+  sourceCardinality: CardinalityASTSchema.optional().describe(
+    '默认锚点引用的来源基数。确认指向请求时，缺省不限制每笔请求可有多次确认。',
+  ),
+  targetCardinality: CardinalityASTSchema.optional().describe(
+    '默认锚点引用的目标基数。一次确认核销多笔同类请求时设 max: many。',
+  ),
   attributes,
   keyDataSources,
   tracesTo,
