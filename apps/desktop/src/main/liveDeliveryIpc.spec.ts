@@ -358,7 +358,15 @@ describe('live delivery IPC', () => {
             id,
             purpose: 'compensate',
             breachBranch: branch,
-            fields: [expect.objectContaining({ name: 'overdue_days' })],
+            fields: [
+              expect.objectContaining({ name: 'overdue_days' }),
+              expect.objectContaining({
+                name: 'expired_at',
+                required: true,
+                timeRole: 'deadline',
+                reason: 'caller',
+              }),
+            ],
             derived: [
               expect.objectContaining({
                 name: 'claimed_penalty_amount',
@@ -374,7 +382,10 @@ describe('live delivery IPC', () => {
             examples: expect.arrayContaining([
               expect.objectContaining({
                 label: 'late-delivery-ctx-main-procurement#step-9',
-                requestBody: { overdue_days: 2 },
+                requestBody: {
+                  overdue_days: 2,
+                  expired_at: '2026-02-15T18:00:00Z',
+                },
                 responseBody: expect.objectContaining({
                   claimed_penalty_amount: {
                     minorUnits: 100000,
