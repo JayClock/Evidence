@@ -7,13 +7,11 @@ import {
 import { updateEntityMutator } from './entityMutations.js';
 import { requireEntity } from './guards.js';
 
-export function rebindResponsibleRoleMutator(
+export function assertResponsibleRoleBinding(
   draft: DomainModelDocument,
-  {
-    evidenceRef,
-    responsibleRoleRef,
-  }: { evidenceRef: string; responsibleRoleRef?: string },
-) {
+  evidenceRef: string,
+  responsibleRoleRef: string | undefined,
+): void {
   const evidence = requireEntity(draft, evidenceRef);
   if (!isEvidenceEntity(evidence) || evidence.kind === 'contract')
     throw new Error('请选择可绑定责任角色的业务凭证。');
@@ -35,6 +33,16 @@ export function rebindResponsibleRoleMutator(
       throw new Error('请选择凭证所属上下文中可承担责任的参与方角色。');
     }
   }
+}
+
+export function rebindResponsibleRoleMutator(
+  draft: DomainModelDocument,
+  {
+    evidenceRef,
+    responsibleRoleRef,
+  }: { evidenceRef: string; responsibleRoleRef?: string },
+) {
+  assertResponsibleRoleBinding(draft, evidenceRef, responsibleRoleRef);
   updateEntityMutator(draft, evidenceRef, { responsibleRoleRef });
   return { createdIds: [] };
 }

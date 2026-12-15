@@ -197,6 +197,36 @@ it('rechecks an existing reference when its proof becomes a confirmation', () =>
   expect(session.canUndo()).toBe(false);
 });
 
+it.each([false, true])(
+  'swaps both fulfillment roles atomically (reverse order: %s)',
+  (reverse) => {
+    const model = createProcurementModel();
+    const session = createModelSession({ document: model });
+    const entities = [
+      {
+        ref: '186b3e07-8be8-5cea-ad93-f899c416d066',
+        responsibleRoleRef: '60db6e9d-fb72-5844-a565-ecfdfeabe61b',
+      },
+      {
+        ref: '462c8452-5d3d-53b2-a9a6-e4450c3c83f1',
+        responsibleRoleRef: '49cf3b57-b5d5-5982-a5a6-dda759fc3da4',
+      },
+    ];
+    session.dispatch({
+      operator: 'upsert_entities',
+      input: { entities: reverse ? entities.toReversed() : entities },
+    });
+    const document = session.getDocument();
+    for (const { ref, responsibleRoleRef } of entities)
+      expect(document.entities.find(({ id }) => id === ref)).toMatchObject({
+        responsibleRoleRef,
+      });
+    expect(strictValidateDomainModel(document).issues).toEqual([]);
+    session.undo();
+    expect(session.getDocument()).toEqual(model);
+  },
+);
+
 it('rejects assigning one responsible role to both sides in a batch', () => {
   const model = createProcurementModel();
   const session = createModelSession({ document: model });

@@ -153,6 +153,9 @@ const STRUCTURAL_ENTITY_FIELDS = [
   'fulfillmentAction',
 ] as const;
 
+export const hasStructuralEntityPatch = (patch: Readonly<Partial<EntityAST>>) =>
+  STRUCTURAL_ENTITY_FIELDS.some((field) => Object.hasOwn(patch, field));
+
 export const updateEntityMutator = (
   draft: DomainModelDocument,
   entityId: string,
@@ -170,7 +173,7 @@ export const updateEntityMutator = (
       'id, key, type and category are immutable in generic updates.',
     );
   }
-  if (STRUCTURAL_ENTITY_FIELDS.some((field) => Object.hasOwn(patch, field))) {
+  if (hasStructuralEntityPatch(patch)) {
     const next = { ...entity };
     assignFields(next, patch);
     assertEntityEdits(draft, [next]);

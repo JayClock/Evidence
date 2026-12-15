@@ -1,4 +1,5 @@
-import { rebindResponsibleRoleMutator } from './businessBindings.js';
+import { assertResponsibleRoleBinding } from './businessBindings.js';
+import { assertEntityEdits } from './entityEdits.js';
 import { upsertRelationships } from './batchRelationships.js';
 import { z } from 'zod';
 import {
@@ -30,10 +31,11 @@ import {
 } from './capabilityMutations.js';
 import {
   allocateEntityIdentities,
+  assignFields,
   createEntityMutator,
+  hasStructuralEntityPatch,
   renameEntityMutator,
   replaceContextRootsMutator,
-  updateEntityMutator,
 } from './entityMutations.js';
 import {
   SplitToPairDraftSchema,
@@ -314,27 +316,49 @@ export function upsertEntities(
     } as EntityAST);
   }
   const createdIds = identities.map(({ id }) => id);
+  const patches = new Map<EntityAST, Partial<EntityAST>>();
+  for (const { item, entity } of entries) {
+    if (!entity) continue;
+    if (
+      (item.category && item.category !== entity.category) ||
+      (item.kind && item.kind !== entity.kind)
+    )
+      fail('entity.shape', `请对 ${entity.key} 使用显式结构变换。`);
+    const patch = entityPatch(draft, item, entity.category);
+    if (Object.keys(patch).length)
+      patches.set(entity, { ...patches.get(entity), ...patch });
+  }
+  const structuralEdits = new Map<string, EntityAST>();
+  const rebindTargets: EntityAST[] = [];
+  for (const [entity, patch] of patches) {
+    if (!hasStructuralEntityPatch(patch)) continue;
+    const next = { ...entity };
+    assignFields(next, patch);
+    structuralEdits.set(entity.id, next);
+    if (Object.hasOwn(patch, 'responsibleRoleRef')) rebindTargets.push(next);
+  }
+  // Check both ends against the final batch, before writing either end.
+  if (rebindTargets.length) {
+    const preview = {
+      ...draft,
+      entities: draft.entities.map(
+        (entity) => structuralEdits.get(entity.id) ?? entity,
+      ),
+    };
+    for (const next of rebindTargets)
+      assertResponsibleRoleBinding(
+        preview,
+        next.id,
+        next.category === 'evidence' ? next.responsibleRoleRef : undefined,
+      );
+  }
+  assertEntityEdits(draft, [...structuralEdits.values()]);
+  for (const [entity, patch] of patches) assignFields(entity, patch);
+
   for (const { item, entity, key } of entries) {
     const id = entity?.id ?? entityIdOf(draft, key!);
     if (entity) {
-      if (
-        (item.category && item.category !== entity.category) ||
-        (item.kind && item.kind !== entity.kind)
-      )
-        fail('entity.shape', `请对 ${entity.key} 使用显式结构变换。`);
       const { name, label, key: nextKey } = item;
-      const patch = entityPatch(draft, item, entity.category);
-      if (
-        Object.hasOwn(patch, 'responsibleRoleRef') &&
-        !Object.hasOwn(patch, 'contextRef')
-      ) {
-        rebindResponsibleRoleMutator(draft, {
-          evidenceRef: id,
-          responsibleRoleRef: patch.responsibleRoleRef as string | undefined,
-        });
-        delete patch.responsibleRoleRef;
-      }
-      if (Object.keys(patch).length) updateEntityMutator(draft, id, patch);
       if (label !== undefined || name !== undefined || nextKey !== undefined)
         renameEntityMutator(draft, { entityId: id, name, label, key: nextKey });
     }
