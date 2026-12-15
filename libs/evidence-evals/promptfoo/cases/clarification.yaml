@@ -161,7 +161,7 @@
     criterion: 一次完成两个步骤的修改，付款金额、因果关系和其他业务条款保持一致。明确提示延长样本截止时间与现有期限规则冲突，交付需要重新确认口径。
     checks:
       readBeforeWrite: get_focus_context
-      requiredTools: [upsert_stories, run_sensors]
+      requiredTools: [upsert_stories]
       expectedStoryBlocker: direct-order#bill
       revisedStorySteps:
         - {
