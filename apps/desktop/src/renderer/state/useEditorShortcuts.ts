@@ -27,7 +27,6 @@ interface ShortcutHandlers {
   toggleCanvasLens?: () => void;
   toggleSidebar?: () => void;
   toggleLedger?: () => void;
-  returnToGraph?: () => void;
 }
 
 const isEditable = (target: EventTarget | null): boolean => {
@@ -163,19 +162,9 @@ export const useEditorShortcuts = (handlers: ShortcutHandlers): void => {
 
       // Alt chords stay off a text field: a modeler typing a CEL expression
       // wants the character, not the panel behind it.
-      if (
-        event.altKey &&
-        !mod &&
-        !event.shiftKey &&
-        !typing &&
-        (!dialog || (inLedger && event.code === 'Digit1'))
-      ) {
+      if (event.altKey && !mod && !event.shiftKey && !typing && !dialog) {
         const altAction =
-          event.code === 'KeyD'
-            ? handlers.toggleDelivery
-            : event.code === 'Digit1'
-              ? handlers.returnToGraph
-              : undefined;
+          event.code === 'KeyD' ? handlers.toggleDelivery : undefined;
 
         if (altAction !== undefined) {
           event.preventDefault();

@@ -140,7 +140,7 @@ In day-to-day practice, Domain Storytelling and Fulfillment Modeling work as a s
 
 1. **Choose a starting point**: Work through vague scenarios, incomplete information, or open branches with a read-only story draft.
 2. **Build the skeleton before saving a story**: For a clear agreement or blueprint, stage the known contracts, roles, subject matter, evidence, fulfillment pairs and remedies for the modeler to keep or revert. Leave unknown result records and rules for clarification. Save a story once you have facts for a specific instance.
-3. **Clarify Incrementally on the Canvas**: Use `/` on specific cards to link proposals (`upsert_relationships`), pair requests and confirmations (`upsert_entities`), assign contract contexts and party roles, attach subject matters, and follow non-blocking hints from `scan_model_health` (`Cmd/Ctrl+2`).
+3. **Clarify Incrementally on the Canvas**: Use `/` on specific cards to link proposals (`upsert_relationships`), pair requests and confirmations (`upsert_entities`), assign contract contexts and party roles, attach subject matters, and follow non-blocking suggestions in Delivery Preflight (`Cmd/Ctrl+E`).
 4. **Close the Loop with Playback & What-If**: Replay stories, probe failure branches to uncover breach pairs and CEL rules, then review projected routes flow by flow in the Delivery Center ([walkthrough: Draft from Text, Blueprints & Progressive Modeling](../how-to/ingestion-and-progressive-modeling)).
 
 ### Path B: Contract-Driven 7-Step Deductive Method (When Clear Written Contracts Exist)

@@ -147,7 +147,7 @@ export function RouteEvidencePane({
   return (
     <aside
       aria-label="场景示例与变更"
-      className="min-w-0 bg-background p-3.5 text-xs [overflow-wrap:anywhere] @min-[56rem]/delivery-main:min-h-0 @min-[56rem]/delivery-main:overflow-y-auto @min-[56rem]/delivery-main:overscroll-contain @min-[60rem]/delivery-main:p-4"
+      className="min-w-0 bg-background p-3.5 text-xs [overflow-wrap:anywhere] @min-[60rem]/delivery-main:p-4"
     >
       {journeyStep && (
         <section

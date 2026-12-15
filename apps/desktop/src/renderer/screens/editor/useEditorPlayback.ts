@@ -38,7 +38,6 @@ export const useEditorPlayback = (
     activeFlowStep,
     selectFlow: setFlow,
     selectFlowStep,
-    layout,
     cameraFollowMode,
     setCameraFollowMode,
     selectedScope,
@@ -121,7 +120,6 @@ export const useEditorPlayback = (
     },
     [selectedFlowId, selectFlow, selectFlowStep],
   );
-  const canOpenStory = localFlows.some(({ steps }) => steps.length > 0);
   const story = useStoryPlayback({
     api: window.evidenceAPI.story,
     rootPath: project.rootPath,
@@ -131,19 +129,6 @@ export const useEditorPlayback = (
     stepSequence: activeFlowStep,
     onPositionChange,
   });
-  const { openSidebar } = layout;
-  const openStory = useCallback(
-    (id: string) => {
-      showReview();
-      selectFlow(id);
-    },
-    [selectFlow, showReview],
-  );
-  const openFlow = useCallback(() => {
-    if (!primary) return;
-    openSidebar();
-    openStory(primary.flowId);
-  }, [primary, openSidebar, openStory]);
   const currentForks = story.stale ? undefined : story.forksByStep;
   const forksByStep = useMemo(
     () =>
@@ -408,12 +393,9 @@ export const useEditorPlayback = (
     controls,
     simulation,
     chooseStep,
-    openFlow,
-    openStory,
     navigateStory,
     entityToStories,
     selectFlow,
-    canOpenStory,
     localFlows,
   };
 };

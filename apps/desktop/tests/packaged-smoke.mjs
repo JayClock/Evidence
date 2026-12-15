@@ -229,7 +229,9 @@ async function run() {
     0,
   );
   assert.equal(
-    await topBar.getByRole('button', { name: /待确认|待拍板/ }).count(),
+    await topBar
+      .getByRole('button', { name: /待确认|待拍板|模型检查|重新检查/ })
+      .count(),
     0,
   );
   assert.equal(
@@ -239,12 +241,18 @@ async function run() {
       .count(),
     0,
   );
+  const graph = editor.getByRole('complementary', { name: '伴随四色图' });
   const canvasBounds = await canvas.boundingBox();
+  const graphBounds = await graph.boundingBox();
   const stageBounds = await stage.boundingBox();
   const composerBounds = await composer.boundingBox();
-  assert(canvasBounds && stageBounds && composerBounds);
-  assert.equal(stageBounds.x + stageBounds.width, canvasBounds.x - 1);
-  assert.equal(canvasBounds.y, (await topBar.boundingBox()).height);
+  assert(canvasBounds && graphBounds && stageBounds && composerBounds);
+  assert.equal(stageBounds.x + stageBounds.width, graphBounds.x);
+  assert.equal(graphBounds.y, (await topBar.boundingBox()).height);
+  assert(
+    canvasBounds.y > graphBounds.y,
+    'Ledger toolbar belongs above the graph',
+  );
   assert.equal(composerBounds.height, 44);
   assert.equal(
     composerBounds.x + composerBounds.width / 2,
@@ -287,6 +295,7 @@ async function run() {
   );
   await chain.getByRole('button', { name: '关闭' }).click();
   await chain.waitFor({ state: 'hidden' });
+  await graph.getByRole('button', { name: '台账', exact: true }).waitFor();
   await editor.keyboard.press('ControlOrMeta+1');
   await editor.getByLabel('业务总台账').waitFor();
   assert.deepEqual(await canvas.boundingBox(), canvasBounds);
@@ -304,6 +313,20 @@ async function run() {
     await world.evaluate((element) => element.style.transform),
     camera,
   );
+  const preflight = deliveryView.getByRole('region', { name: '交付前检查' });
+  await preflight.waitFor();
+  const blocked = (await preflight.getByRole('status').textContent()).match(
+    /^(\d+) 项阻断交付$/,
+  );
+  if (blocked)
+    await topBar
+      .getByRole('button', {
+        name: `交付 · ${blocked[1]} 项阻断`,
+        includeHidden: true,
+      })
+      .waitFor();
+  await deliveryView.getByRole('tab', { name: '会话变更 (Diff)' }).click();
+  await deliveryView.getByRole('region', { name: 'API 增量变更' }).waitFor();
   await deliveryView.getByRole('tab', { name: 'Bruno 黑盒验收' }).click();
   await editor.keyboard.press('ControlOrMeta+E');
   await deliveryView.waitFor({ state: 'hidden' });
@@ -324,6 +347,9 @@ async function run() {
       .getByRole('textbox', { name: '业务场景' })
       .evaluate((element) => document.activeElement === element),
   );
+  await selection.focus();
+  await editor.keyboard.press('Enter');
+  await thread.waitFor();
   await editor.keyboard.press('Escape');
   await thread.waitFor({ state: 'hidden' });
   assert.deepEqual(await canvas.boundingBox(), canvasBounds);
@@ -448,6 +474,8 @@ async function run() {
       'run_sensors',
       'search_model_entities',
       'inspect_story',
+      'upsert_stories',
+      'record_assumptions',
       'evaluate_rule_or_scenario',
       'inspect_context_map',
       'get_api_topology',
@@ -492,7 +520,78 @@ async function run() {
         .producedBy,
       'native',
     );
-    console.log(`Registered MCP bridge passed (${tools.length} tools)`);
+    const storyId = 'smoke-signing';
+    const stepId = 'signed';
+    const asOf = '2026-03-31T10:00:00Z';
+    assert(contract.contextRef && contract.roleRefs?.length >= 2);
+    await read('upsert_stories', {
+      stories: [
+        {
+          kind: 'fulfillment',
+          story: {
+            type: 'story',
+            kind: 'primary',
+            id: storyId,
+            title: '签署采购协议',
+            primaryContextRef: contract.contextRef,
+            steps: [
+              {
+                id: stepId,
+                sequence: 1,
+                actorRef: contract.roleRefs[0],
+                targetActorRef: contract.roleRefs[1],
+                activity: '签署',
+                workObjectRef: contract.id,
+                asOf,
+                basedOn: [],
+                values: {
+                  id: 'smoke-contract',
+                  signed_at: asOf,
+                  quantity: 1,
+                  total_minor_units: 100,
+                },
+              },
+            ],
+          },
+        },
+      ],
+    });
+    await read('record_assumptions', {
+      assumptions: [
+        {
+          type: 'assumption',
+          id: 'assumption.packaged-smoke',
+          impact: 'high',
+          status: 'ai_assumed',
+          category: 'pricing_and_derivation',
+          summary: '现付不计折扣',
+          rationale: '折扣条件尚待确认。',
+          currentChoice: '不计折扣',
+          alternatives: [
+            {
+              id: 'discount',
+              label: '计入折扣',
+              businessEffect: '结算金额减少。',
+            },
+          ],
+          targetRefs: [{ storyId, stepId }],
+        },
+      ],
+    });
+    const navigation = editor.getByRole('complementary', { name: '业务流' });
+    if (!(await navigation.isVisible()))
+      await topBar.getByRole('button', { name: '展开流程导航' }).click();
+    const inbox = navigation.getByRole('region', { name: '待确认收件箱' });
+    await inbox.getByRole('button', { name: /现付不计折扣/ }).click();
+    await review.getByText('本故事待确认 1 项').waitFor();
+    await review.getByRole('heading', { name: '现付不计折扣' }).waitFor();
+    await editor.keyboard.press('ControlOrMeta+Z');
+    await inbox.waitFor({ state: 'hidden' });
+    await review.getByText('本故事待确认 1 项').waitFor({ state: 'hidden' });
+    await editor.keyboard.press('ControlOrMeta+Z');
+    console.log(
+      `Registered MCP bridge and direct triage passed (${tools.length} tools)`,
+    );
   });
 
   const delivery = path.join(workspace, '.evidence', 'delivery');

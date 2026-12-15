@@ -505,7 +505,10 @@ const EditorWorkspace = ({
     [findings, playback.localFlows],
   );
   const blockers = findings.filter(({ blocking }) => blocking);
+  const checking =
+    sensors.loading || delivery.loading || !!modeling.hardening.active;
   const checkAgain = () => {
+    if (checking) return;
     modeling.hardening.retry();
     void sensors.refresh();
     delivery.refresh?.();
@@ -515,13 +518,11 @@ const EditorWorkspace = ({
       session,
       surfaces,
       modeling,
-      playback,
       navigation.requestZoom,
       checkAgain,
+      checking,
       nextInInbox ? () => openTriageItem(nextInInbox) : undefined,
     );
-  const checking =
-    sensors.loading || delivery.loading || !!modeling.hardening.active;
   const tellAi = (findings: readonly HealthFinding[], bulk = false) => {
     const first = findings[0];
     if (modelActionsBlocked || !first) return;
@@ -710,7 +711,8 @@ const EditorWorkspace = ({
             !delivery.stale &&
             !delivery.error &&
             !pendingPersistence &&
-            !externalConflict
+            !externalConflict &&
+            triage.inbox.length === 0
           }
           saveStatus={
             <WorkbenchSaveStatus

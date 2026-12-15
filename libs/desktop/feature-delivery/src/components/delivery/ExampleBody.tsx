@@ -36,7 +36,7 @@ export function ExampleBody({
       <pre
         aria-label={label}
         tabIndex={0}
-        className="max-h-96 overflow-auto overscroll-contain rounded-md bg-code-surface p-3 text-[11px] leading-relaxed whitespace-pre-wrap text-code-foreground"
+        className="rounded-md bg-code-surface p-3 text-[11px] leading-relaxed whitespace-pre-wrap text-code-foreground"
       >
         <code>{text}</code>
       </pre>

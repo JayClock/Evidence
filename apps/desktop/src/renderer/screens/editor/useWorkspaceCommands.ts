@@ -12,16 +12,15 @@ import type { EditorSessionController } from '../../state/useEditorSession';
 import type { EditorSurfaces } from './useEditorSurfaces';
 import type { EditorModeling } from './useEditorModeling';
 import type { CanvasNavigation } from './useCanvasNavigation';
-import type { EditorPlayback } from './useEditorPlayback';
 
 export const useWorkspaceCommands = (
   session: EditorSessionController,
   surfaces: EditorSurfaces,
   modeling: EditorModeling,
-  playback: EditorPlayback,
   requestZoom: CanvasNavigation['requestZoom'],
   checkAgain: () => void,
-  reviewPending?: () => void,
+  checking: boolean,
+  openNextTriage?: () => void,
 ) => {
   const { state, flush } = session;
   const {
@@ -34,14 +33,13 @@ export const useWorkspaceCommands = (
     toggleDelivery,
     showDelivery,
     selectedFlowId,
-    activeFlowStep,
+    openChainDebug,
     escapeFlow,
     returnToCanvas,
     allowModelAction,
   } = surfaces;
   const { ai, modelActionsBlocked, focusComposer, closeCanvasAi, threadOpen } =
     modeling;
-  const { openFlow, canOpenStory } = playback;
   const [paletteOpen, setPaletteOpen] = useState(false);
   const commandTargets = useMemo<readonly CommandTarget[]>(
     () =>
@@ -62,10 +60,7 @@ export const useWorkspaceCommands = (
     () => ({
       canUndo: !modelActionsBlocked && state.canUndo,
       canRedo: !modelActionsBlocked && state.canRedo,
-      surface: ledgerOpen ? 'ledger' : 'canvas',
-      flowActive: selectedFlowId !== null,
-      simulating: activeFlowStep !== null,
-      canOpenStory,
+      checking,
       hasSelection: state.selection.kind !== 'none',
     }),
     [
@@ -73,10 +68,7 @@ export const useWorkspaceCommands = (
       state.canUndo,
       state.canRedo,
       state.selection.kind,
-      ledgerOpen,
-      selectedFlowId,
-      activeFlowStep,
-      canOpenStory,
+      checking,
     ],
   );
 
@@ -92,9 +84,9 @@ export const useWorkspaceCommands = (
       redo: () => {
         if (allowModelAction()) state.session.redo();
       },
-      returnToGraph: closeLedger,
-      openFlow,
-      clearFlow: escapeFlow,
+      openLedger,
+      openChainDebug,
+      openNextTriage,
       toggleCanvasLens,
       toggleSidebar,
       zoomToSelection: () => requestZoom('selection'),
@@ -103,8 +95,9 @@ export const useWorkspaceCommands = (
       startStorming: focusComposer,
     }),
     [
-      openFlow,
-      escapeFlow,
+      openLedger,
+      openChainDebug,
+      openNextTriage,
       focusComposer,
       showDelivery,
       requestZoom,
@@ -112,7 +105,6 @@ export const useWorkspaceCommands = (
       checkAgain,
       state.session,
       allowModelAction,
-      closeLedger,
       toggleCanvasLens,
       toggleSidebar,
     ],
@@ -124,19 +116,6 @@ export const useWorkspaceCommands = (
   );
   const commands = useMemo(() => {
     const commands: CommandItem[] = [...registeredCommands];
-    commands.push({
-      id: 'model.ledger',
-      title: '打开总台账',
-      category: 'view',
-      perform: openLedger,
-    });
-    if (reviewPending)
-      commands.push({
-        id: 'story.review-pending',
-        title: '跳转下一项待确认（假设 / 争议）',
-        category: 'view',
-        perform: reviewPending,
-      });
     if (ai)
       commands.push({
         id: 'ai-settings',
@@ -147,7 +126,7 @@ export const useWorkspaceCommands = (
         perform: ai.openSettings,
       });
     return commands;
-  }, [registeredCommands, ai, reviewPending, openLedger]);
+  }, [registeredCommands, ai]);
 
   const { domainFocus, exitDomain } = surfaces;
   const shortcuts = {
@@ -173,7 +152,6 @@ export const useWorkspaceCommands = (
     toggleCanvasLens,
     toggleSidebar,
     toggleLedger: ledgerOpen ? closeLedger : openLedger,
-    returnToGraph: ledgerOpen ? closeLedger : undefined,
     escapeFlow: domainFocus
       ? exitDomain
       : surfaces.stageView.kind === 'variation_compare'

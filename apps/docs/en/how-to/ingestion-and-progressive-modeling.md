@@ -31,7 +31,7 @@ Open the story review drawer. Journeys show their acts in order. Scrolling the s
 
 L1 business review checks bilateral responsibilities, request and confirmation pairs, core receipts, and causal order. An unresolved high-impact assumption stops acceptance at its first affected step. After you confirm a choice, the desktop checks the unlocked prefix in the background. A configured built-in model can complete the engineering details, and a successful L2 check makes that step ready for delivery. Editing an upstream decision puts the dependent steps back through validation.
 
-The header shows the delivery-ready step count for the current flow. **Pending Review** combines assumptions awaiting a decision with disputes awaiting evidence review and takes you to the corresponding card. Press `Shift+D` to inspect contract details and negative cases. Ready steps appear in the OpenAPI rehearsal examples and Bruno collection.
+The Delivery button shows blockers or the current flow’s ready-step count. The left inbox collects high-impact assumptions and unresolved disputes; the current story’s **Next** action goes straight to its next review card. Press `Shift+D` to inspect contract details and negative cases. Ready steps appear in the OpenAPI rehearsal examples and Bruno collection.
 
 ## Revise, inspect changes, and restore a checkpoint
 

@@ -227,12 +227,23 @@ also regenerate just the schema packages through their build tasks.
 `apps/desktop/src/renderer/screens/editor` coordinates the flow navigator,
 central story stage, and companion graph. The stage shows the selected story,
 a support domain's aggregate lifecycle, or two aligned examples. The navigator
-and companion graph have independent widths and collapse controls. `Shift+D`
-adds **工程契约 X 光** to each step and contract badges to the graph. Expand the
-step and then a field to see exposure, roles, field provenance, source locks and
-CEL rules. **联调此步** opens the **链式联调** drawer at that step. The drawer
-contains **正向联调** and **负向用例**, not a second contract view. `Alt+D`
-opens delivery.
+and companion graph have independent widths and collapse controls. The navigator
+starts closed below 1180 px and closes when the chain drawer opens below 1360 px;
+users can reopen it at either width. The navigator owns the cross-story pending
+review inbox, and the central story links directly to its next pending card.
+The top-right controls are Delivery, Companion Graph, Search, and Settings.
+
+`Shift+D` adds **工程契约 X 光** to each step and contract badges to the graph.
+Expand the step and then a field to see exposure, roles, field provenance, source
+locks and CEL rules. **联调此步** opens the **链式联调** drawer at that step. The
+drawer contains **正向联调** and **负向用例**, not a second contract view. The graph
+toolbar opens the entity ledger (`Cmd/Ctrl+1`).
+
+The editor groups step-level diagnostic findings by flow and sequence, so repairs
+are available in the step instead of a separate diagnostics drawer. The delivery
+center (`Cmd/Ctrl+E`) owns the cross-model preflight and a single scrolling content
+area for OpenAPI, session Diff, and Bruno. Canvas diagnostic badges focus their
+step contract when available; otherwise they open the preflight list.
 
 `libs/desktop/feature-story` renders sentence rows, receipts, inline disputes and
 step contracts. `libs/desktop/feature-canvas` renders a selection bar for

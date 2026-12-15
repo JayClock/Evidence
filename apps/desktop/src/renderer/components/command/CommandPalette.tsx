@@ -11,6 +11,7 @@ import {
 } from '@evidence/desktop-ui-kit';
 
 import {
+  FREQUENT_COMMAND_IDS,
   groupCommands,
   type CommandItem as Command,
 } from '../../state/commandRegistry';
@@ -51,8 +52,20 @@ export const CommandPalette = ({
   onFocusTarget,
 }: CommandPaletteProps) => {
   const [query, setQuery] = useState('');
-  const buckets = useMemo(() => groupCommands(commands), [commands]);
   const searching = query.trim() !== '';
+  const { frequent, buckets } = useMemo(() => {
+    if (searching) return { frequent: [], buckets: groupCommands(commands) };
+    const byId = new Map(commands.map((command) => [command.id, command]));
+    const frequent = FREQUENT_COMMAND_IDS.flatMap((id) => {
+      const command = byId.get(id);
+      return command ? [command] : [];
+    });
+    const pinned = new Set(frequent.map(({ id }) => id));
+    return {
+      frequent,
+      buckets: groupCommands(commands.filter(({ id }) => !pinned.has(id))),
+    };
+  }, [commands, searching]);
 
   // A dismissed palette must reopen as a menu, not as the previous query.
   useEffect(() => {
@@ -65,6 +78,39 @@ export const CommandPalette = ({
     // the focus trap while the OS takes over cannot be escaped afterwards.
     onOpenChange(false);
     void command.perform();
+  };
+
+  const renderCommand = (command: Command) => {
+    const Icon = command.icon;
+    return (
+      <CommandItem
+        key={command.id}
+        value={command.id}
+        keywords={[
+          command.title,
+          command.subtitle ?? '',
+          ...(command.keywords ?? []),
+        ]}
+        disabled={command.disabled}
+        onSelect={() => run(command)}
+      >
+        {Icon === undefined ? null : (
+          <Icon
+            aria-hidden="true"
+            className="size-3.5 shrink-0 text-muted-foreground"
+          />
+        )}
+        <span className="shrink-0">{command.title}</span>
+        {command.subtitle === undefined ? null : (
+          <span className="truncate text-[10px] text-muted-foreground">
+            {command.subtitle}
+          </span>
+        )}
+        {command.shortcut === undefined ? null : (
+          <CommandShortcut chord={command.shortcut} />
+        )}
+      </CommandItem>
+    );
   };
 
   return (
@@ -110,41 +156,14 @@ export const CommandPalette = ({
           </CommandGroup>
         ) : null}
 
+        {frequent.length > 0 && (
+          <CommandGroup heading="常用">
+            {frequent.map(renderCommand)}
+          </CommandGroup>
+        )}
         {buckets.map(({ group, items }) => (
           <CommandGroup key={group.id} heading={group.label}>
-            {items.map((command) => {
-              const Icon = command.icon;
-
-              return (
-                <CommandItem
-                  key={command.id}
-                  value={command.id}
-                  keywords={[
-                    command.title,
-                    command.subtitle ?? '',
-                    ...(command.keywords ?? []),
-                  ]}
-                  disabled={command.disabled}
-                  onSelect={() => run(command)}
-                >
-                  {Icon === undefined ? null : (
-                    <Icon
-                      aria-hidden="true"
-                      className="size-3.5 shrink-0 text-muted-foreground"
-                    />
-                  )}
-                  <span className="shrink-0">{command.title}</span>
-                  {command.subtitle === undefined ? null : (
-                    <span className="truncate text-[10px] text-muted-foreground">
-                      {command.subtitle}
-                    </span>
-                  )}
-                  {command.shortcut === undefined ? null : (
-                    <CommandShortcut chord={command.shortcut} />
-                  )}
-                </CommandItem>
-              );
-            })}
+            {items.map(renderCommand)}
           </CommandGroup>
         ))}
       </CommandList>

@@ -33,7 +33,6 @@ import {
   selectWorkbenchTab,
   selectCanvasFlow,
   readyProject,
-  startCanvasSimulation,
 } from '../../../tests/editorScreenFixture';
 import { AiConfigurationProvider } from '../state/AiConfiguration';
 import { livePreviewOf } from '@evidence/desktop-services';
@@ -1412,7 +1411,7 @@ describe('Editor modeling and patch review', () => {
     render(<EditorScreen rootPath="/models/procurement" />);
     await readyCanvas();
     const input = screen.getByRole('textbox', { name: '业务场景' });
-    await startCanvasSimulation();
+    await selectCanvasFlow();
     expect(
       await screen.findByRole('region', { name: '业务故事' }),
     ).toBeVisible();
@@ -2090,11 +2089,14 @@ describe('Editor modeling and patch review', () => {
       ),
     );
     fireEvent.click(within(sourcing).getByRole('button', { name: '收起' }));
-    await startCanvasSimulation();
-    const story = within(
-      await screen.findByRole('region', { name: '业务故事' }),
-    );
-    fireEvent.click(screen.getByRole('button', { name: '下一步' }));
+    await selectCanvasFlow(/买卖付款/);
+    const stage = await screen.findByRole('region', { name: '业务故事' });
+    const story = within(stage);
+    const requestStep = await story.findByRole('button', {
+      name: /请款.*付款申请/,
+    });
+    if (requestStep.getAttribute('aria-expanded') !== 'true')
+      fireEvent.click(requestStep);
     const canvas = within(
       container.querySelector<HTMLElement>('[data-region="canvas-viewport"]')!,
     );

@@ -37,7 +37,6 @@ import {
   openChainWorkbench,
   readyProject,
   selectCanvasFlow,
-  startCanvasSimulation,
 } from '../../../tests/editorScreenFixture';
 
 describe('Editor playback', () => {
@@ -562,7 +561,7 @@ describe('Editor playback', () => {
     );
     render(<EditorScreen rootPath="/models/procurement" />);
     await readyCanvas();
-    await startCanvasSimulation();
+    await selectCanvasFlow();
     await screen.findByRole('article', { name: '业务单据' });
     fireEvent.click(screen.getByRole('button', { name: '下一步' }));
     fireEvent.keyDown(window, { key: 'D', shiftKey: true });
@@ -744,7 +743,7 @@ describe('Editor playback', () => {
       </AiConfigurationProvider>,
     );
     await readyCanvas();
-    await startCanvasSimulation();
+    await selectCanvasFlow();
     await screen.findByRole('article', { name: '业务单据' });
     const next = screen.getByRole('button', { name: /下一步/ });
     fireEvent.click(next);
@@ -822,7 +821,7 @@ describe('Editor playback', () => {
     api.story.load = async () => storySnapshot(resolveStoryTraces(document));
     render(<EditorScreen rootPath="/models/procurement" />);
     await readyCanvas();
-    await startCanvasSimulation();
+    await selectCanvasFlow();
     await screen.findByRole('article', { name: '业务单据' });
     fireEvent.click(screen.getByRole('button', { name: '下一步' }));
     fireEvent.click(
@@ -951,7 +950,7 @@ describe('Editor playback', () => {
       </AiConfigurationProvider>,
     );
     await readyCanvas();
-    await startCanvasSimulation();
+    await selectCanvasFlow();
     await screen.findByRole('article', { name: '业务单据' });
     const next = screen.getByRole('button', { name: /下一步/ });
     fireEvent.click(next);
@@ -1109,7 +1108,7 @@ describe('Editor playback', () => {
     };
     render(<EditorScreen rootPath="/models/procurement" />);
     await readyCanvas();
-    await startCanvasSimulation();
+    await selectCanvasFlow();
     await screen.findByRole('article', { name: '业务单据' });
     fireEvent.click(screen.getByRole('button', { name: '下一步' }));
     const pane = within(screen.getByRole('region', { name: '业务故事' }));
@@ -1159,7 +1158,7 @@ describe('Editor playback', () => {
     ).toHaveAttribute('aria-current', 'step');
   });
 
-  it('plays on the stage with the companion graph folded from the command palette', async () => {
+  it('plays on the stage with the companion graph folded', async () => {
     const api = readyProject(createDesktopStoryFixture());
     api.story.load = vi.fn(async () => storySnapshot());
     const { container } = render(
@@ -1174,8 +1173,7 @@ describe('Editor playback', () => {
     fireEvent.keyDown(node, { key: 'i', metaKey: true });
     expect(receipt).toBeVisible();
     expect(screen.getByRole('button', { name: '展开伴随图' })).toBeVisible();
-    fireEvent.click(screen.getByRole('button', { name: '打开快速命令' }));
-    fireEvent.click(await screen.findByRole('option', { name: /打开主流程/ }));
+    await selectCanvasFlow();
     const details = screen.getByRole('region', { name: '业务故事' });
     expect(details).not.toHaveAttribute('inert');
     expect(
@@ -1341,7 +1339,7 @@ describe('Editor playback', () => {
     api.story.load = vi.fn(async () => storySnapshot());
     render(<EditorScreen rootPath="/models/procurement" />);
     await readyCanvas();
-    await startCanvasSimulation();
+    await selectCanvasFlow();
     await screen.findByRole('article', { name: '业务单据' });
     fireEvent.click(screen.getByRole('button', { name: '下一步' }));
     expect(screen.queryByRole('button', { name: '自动播放' })).toBeNull();
@@ -1349,7 +1347,10 @@ describe('Editor playback', () => {
     fireEvent.keyDown(window, { key: '1', metaKey: true });
     expect(screen.getByLabelText('业务总台账')).toBeVisible();
     expect(screen.queryByRole('region', { name: '业务故事' })).toBeNull();
-    fireEvent.keyDown(window, { code: 'Digit1', altKey: true });
+    fireEvent.keyDown(screen.getByRole('dialog', { name: '实体总台账' }), {
+      key: '1',
+      metaKey: true,
+    });
     expect(screen.queryByRole('dialog', { name: '实体总台账' })).toBeNull();
     fireEvent.click(screen.getByRole('radio', { name: '业务视角' }));
     expect(

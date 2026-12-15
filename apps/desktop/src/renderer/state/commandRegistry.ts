@@ -1,13 +1,14 @@
 import {
   Activity,
-  Clapperboard,
+  GitBranch,
+  Inbox,
   Network,
   Redo2,
   RefreshCw,
   Search,
   Sparkles,
   Undo2,
-  Workflow,
+  Table2,
   type LucideIcon,
 } from 'lucide-react';
 
@@ -60,7 +61,6 @@ export const CHORDS = {
   undo: '⌘+Z',
   redo: '⌘+Shift+Z',
   palette: '⌘+K',
-  journey: '⌥+1',
   ledger: '⌘+1',
   canvasLens: '⇧+D',
   zoomSelection: '⇧+2',
@@ -73,10 +73,7 @@ export const CHORDS = {
 export interface CommandCapabilities {
   canUndo: boolean;
   canRedo: boolean;
-  surface: 'canvas' | 'ledger';
-  flowActive: boolean;
-  simulating: boolean;
-  canOpenStory: boolean;
+  checking?: boolean;
   /** Whether anything is selected, so "zoom to selection" can be honest. */
   hasSelection: boolean;
 }
@@ -85,11 +82,11 @@ export interface CommandHandlers {
   flush: () => void;
   undo: () => void;
   redo: () => void;
-  returnToGraph: () => void;
+  openLedger: () => void;
+  openChainDebug: () => void;
+  openNextTriage?: () => void;
   toggleCanvasLens: () => void;
   toggleSidebar: () => void;
-  openFlow: () => void;
-  clearFlow: () => void;
   /** Frames the selected object. */
   zoomToSelection: () => void;
   openDelivery: () => void;
@@ -153,34 +150,30 @@ export const buildCommands = (
       perform: handlers.toggleSidebar,
     },
     {
-      id: 'view.journey',
-      title: '业务旅程',
-      subtitle: '按上下文查看权责履约、签约方与跨界角色',
+      id: 'view.entity-ledger',
+      title: '打开实体总台账',
       category: 'view',
-      shortcut: CHORDS.journey,
-      icon: Workflow,
-      keywords: ['journey', 'topology', '旅程', '拓扑', '权责履约'],
-      disabled: capabilities.surface !== 'ledger',
-      perform: handlers.returnToGraph,
+      shortcut: CHORDS.ledger,
+      icon: Table2,
+      keywords: ['ledger', '实体', '台账'],
+      perform: handlers.openLedger,
     },
     {
-      id: 'story.start',
-      title: '打开主流程',
-      subtitle: '在剧本中查看主流程的步骤',
+      id: 'chain.debug',
+      title: '打开链式联调',
       category: 'view',
-      icon: Clapperboard,
-      keywords: ['story', '剧本', '场景'],
-      disabled: !capabilities.canOpenStory || capabilities.surface !== 'canvas',
-      perform: handlers.openFlow,
+      icon: GitBranch,
+      keywords: ['chain', 'debug', 'Bruno'],
+      perform: handlers.openChainDebug,
     },
     {
-      id: 'story.close',
-      title: '返回当前步骤单据',
+      id: 'triage.next',
+      title: '处理下一项待确认（假设 / 争议）',
       category: 'view',
-      shortcut: 'Esc',
-      icon: Clapperboard,
-      disabled: !capabilities.flowActive || capabilities.surface !== 'canvas',
-      perform: handlers.clearFlow,
+      icon: Inbox,
+      keywords: ['triage', '收件箱', '口径'],
+      disabled: !handlers.openNextTriage,
+      perform: () => handlers.openNextTriage?.(),
     },
     {
       id: 'view.zoom-selection',
@@ -205,7 +198,7 @@ export const buildCommands = (
     },
     {
       id: 'delivery.contract',
-      title: '打开交付抽屉',
+      title: '打开交付中心',
       subtitle: '审核接口契约与验收场景',
       category: 'delivery',
       shortcut: CHORDS.delivery,
@@ -221,10 +214,19 @@ export const buildCommands = (
       shortcut: CHORDS.rerunSensors,
       icon: Activity,
       keywords: ['diagnostics', 'sensors', 'lint', '门禁'],
+      disabled: capabilities.checking,
       perform: handlers.rerunSensors,
     },
   ];
 };
+
+export const FREQUENT_COMMAND_IDS: readonly string[] = [
+  'view.canvas-lens',
+  'triage.next',
+  'view.entity-ledger',
+  'delivery.contract',
+  'diagnostics.rerun',
+];
 
 /** Buckets commands by category in `COMMAND_GROUPS` order, skipping empties. */
 export const groupCommands = (

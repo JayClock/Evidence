@@ -125,7 +125,7 @@ describe('EditorScreen stage navigation', () => {
     expect(toggle).toHaveAttribute('aria-expanded', 'false');
     fireEvent.keyDown(window, { key: 'k', metaKey: true });
     fireEvent.click(
-      await screen.findByRole('option', { name: /跳转下一项待确认/ }),
+      await screen.findByRole('option', { name: /处理下一项待确认/ }),
     );
     const reopened = await review.findByRole('article', {
       name: model.disputes[0]!.title,

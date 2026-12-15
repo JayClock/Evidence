@@ -28,11 +28,12 @@ the local installer, version preview and GitHub release commands.
 
 ## Editor navigation
 
-- **Shift+D** switches between **业务视角** and **工程视角** without moving the story stage or resetting the companion graph. **Cmd/Ctrl+B** folds the flow navigator; **Cmd/Ctrl+I** folds or reopens the companion graph.
-- Select a step in the central story to open its receipt. In **工程视角**, **工程契约 X 光** shows the route, exposure, roles, field sources and CEL rules at that step. Expand a field to read its meaning, derivation and provenance.
-- **Cmd/Ctrl+1** opens the ledger with filtering and CSV export. **Alt+X** or **Cmd/Ctrl+2** opens model health. Engineering links from model health and delivery open the related story contract or select an independent object or relationship on the graph.
-- **交付** or **Cmd/Ctrl+E** opens the delivery sheet. **OpenAPI 3.1 契约** contains optional routes, context filters and the session diff. **Bruno 黑盒验收** contains scenario previews and links from acceptance blockers to the corresponding step or assumption.
-- **Cmd/Ctrl+K** searches commands and business objects. **Cmd/Ctrl+L** focuses the floating AI input at the bottom of the canvas. Focus or submit to expand the conversation and access checkpoints. **Esc** folds it. The same dock provides playback and zoom. Drag during playback to take over the camera, then choose **重新跟随** to resume tracking.
+- The top bar groups **交付**, the companion graph toggle, search and settings. The left rail keeps search and **仅未就绪** in view and shows a **待确认收件箱** only when high-impact assumptions or disputes need a decision. The current story also offers **下一项** to jump to the next review card.
+- **Shift+D** switches between **业务视角** and **工程视角** without moving the story stage or resetting the companion graph. **Cmd/Ctrl+B** toggles the flow navigator; **Cmd/Ctrl+I** toggles the companion graph. The navigator closes automatically below 1180 px, or when chain debugging opens below 1360 px. You can reopen it manually.
+- Select a story step to open its receipt. Step diagnostics show missing examples and rule errors where they occur, with repair or retry actions. In **工程视角**, **工程契约 X 光** also shows the route, exposure, roles, field sources and CEL rules.
+- **台账** in the graph toolbar or **Cmd/Ctrl+1** opens the entity ledger with filtering and CSV export. Direct canvas edits offer **撤回** for four seconds.
+- **交付** or **Cmd/Ctrl+E** opens the delivery center. Its preflight lists blockers and links to their story steps or graph objects. **Cmd/Ctrl+Shift+R** reruns checks. The three tabs are **OpenAPI 3.1 契约** with context filtering and read-only JSON preview, **会话变更 (Diff)**, and **Bruno 黑盒验收**.
+- **Cmd/Ctrl+K** searches commands and business objects. **Cmd/Ctrl+L** opens and focuses the AI composer. Clicking the story or graph leaves the conversation open. Close it explicitly or press **Esc**; the latest checkpoint still offers **撤回本轮** above the input. Drag during playback to take over the camera, then choose **重新跟随** to resume tracking.
 - At a fulfillment request, **如果这一步没按约定发生？** offers the exceptions
   the model can establish locally. These include overdue non-delivery (**到期未交**),
   late confirmation (**超时确认**), a quantity or payment shortfall (**量额不足**),
@@ -167,7 +168,7 @@ Renderer behavior is shared through Nx libraries:
 | layout, viewport                                                   | `@evidence/canvas-interaction`                                               |
 | companion canvas and selection actions                             | `@evidence/desktop-feature-canvas`                                           |
 | story, delivery, modeling agent UI/hooks                           | `desktop-feature-story`, `desktop-feature-delivery`, `desktop-feature-agent` |
-| domain ledger, model diagnostics                                   | `desktop-feature-ledger`, `desktop-feature-diagnostics`                      |
+| entity ledger                                                      | `desktop-feature-ledger`                                                     |
 | chat thread and message parts                                      | `desktop-ui-chat`                                                            |
 | desktop MCP bridge and services                                    | `desktop-services`                                                           |
 | browser agent stream event DTOs                                    | `@evidence/agent/browser`                                                    |

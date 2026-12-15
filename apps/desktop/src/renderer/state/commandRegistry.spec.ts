@@ -14,10 +14,6 @@ const capabilities = (
 ): CommandCapabilities => ({
   canUndo: true,
   canRedo: false,
-  surface: 'canvas',
-  flowActive: false,
-  simulating: false,
-  canOpenStory: true,
   hasSelection: false,
   ...overrides,
 });
@@ -26,11 +22,11 @@ const handlers = (): CommandHandlers => ({
   flush: vi.fn(),
   undo: vi.fn(),
   redo: vi.fn(),
-  returnToGraph: vi.fn(),
+  openLedger: vi.fn(),
+  openChainDebug: vi.fn(),
+  openNextTriage: vi.fn(),
   toggleCanvasLens: vi.fn(),
   toggleSidebar: vi.fn(),
-  openFlow: vi.fn(),
-  clearFlow: vi.fn(),
   zoomToSelection: vi.fn(),
   openDelivery: vi.fn(),
   rerunSensors: vi.fn(),
@@ -56,7 +52,7 @@ describe('buildCommands', () => {
 
   it('prints the chord the shortcut map actually binds', () => {
     expect(find('model.flush')?.shortcut).toBe(CHORDS.flush);
-    expect(find('view.journey')?.shortcut).toBe(CHORDS.journey);
+    expect(find('view.entity-ledger')?.shortcut).toBe(CHORDS.ledger);
     expect(find('delivery.contract')?.shortcut).toBe(CHORDS.delivery);
   });
 
@@ -82,26 +78,36 @@ describe('buildCommands', () => {
     expect(find('model.redo')?.disabled).toBe(true);
     expect(find('model.undo')?.disabled).toBe(false);
     expect(find('view.graph')).toBeUndefined();
-    expect(find('view.journey')?.disabled).toBe(true);
-    expect(find('view.journey', { surface: 'ledger' })?.disabled).toBe(false);
+    expect(find('diagnostics.rerun', { checking: true })?.disabled).toBe(true);
+    expect(find('view.zoom-selection')?.disabled).toBe(true);
+    expect(find('view.zoom-selection', { hasSelection: true })?.disabled).toBe(
+      false,
+    );
   });
 
-  it('offers restart, zoom and return to the receipt during a step', () => {
-    expect(find('story.start', { flowActive: true })?.disabled).toBe(false);
+  it('offers the new workbench actions rather than retired surfaces', () => {
+    const spy = handlers();
+    const commands = buildCommands(capabilities(), spy);
+    for (const id of ['view.entity-ledger', 'chain.debug', 'triage.next'])
+      commands.find((command) => command.id === id)?.perform();
+    expect(spy.openLedger).toHaveBeenCalledOnce();
+    expect(spy.openChainDebug).toHaveBeenCalledOnce();
+    expect(spy.openNextTriage).toHaveBeenCalledOnce();
+    expect(commands.map(({ id }) => id)).not.toEqual(
+      expect.arrayContaining(['view.journey']),
+    );
+    for (const id of [
+      'story.start',
+      'story.close',
+      'view.rail-diagnostics',
+      'diagnostics.problems',
+    ])
+      expect(find(id)).toBeUndefined();
     expect(
-      find('story.start', { flowActive: true, simulating: true })?.disabled,
-    ).toBe(false);
-    expect(find('story.close', { flowActive: true })?.disabled).toBe(false);
-    expect(
-      find('view.zoom-selection', { simulating: true, hasSelection: true })
-        ?.disabled,
-    ).toBe(false);
-  });
-  it('leaves the ledger to the sidebar and omits removed commands', () => {
-    const ids = buildCommands(capabilities(), handlers()).map(({ id }) => id);
-    expect(ids).not.toContain('view.table');
-    expect(ids).not.toContain('view.rail-topology');
-    expect(ids.filter((id) => id.includes('split'))).toEqual([]);
+      buildCommands(capabilities(), { ...spy, openNextTriage: undefined }).find(
+        ({ id }) => id === 'triage.next',
+      )?.disabled,
+    ).toBe(true);
   });
 
   it('runs the handler rather than reimplementing the action', () => {

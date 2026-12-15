@@ -44,7 +44,7 @@ Select **Start AI Drafting** to open a local draft. Review signing, payment, and
    - `quantity` and `unit_price_minor` are contract terms. The caller supplies both values when signing directly or accepting a quotation. The contract stores the agreed values as a snapshot.
    - `total_amount_minor` must bind to a **CEL derivation rule (`quantity * unit_price_minor`)** with conflicting input sources removed so clients cannot override the payable amount. See [Server-Side CEL & Capability Outputs](../how-to/cel-derivation).
 3. **Review the checkpoint**. A completed turn applies automatically. Inspect story changes or restore a checkpoint from the summary bar.
-4. **Diagnostics, Replay & Flow Review**: Press `Cmd/Ctrl+2` to inspect non-blocking health probes, press `Cmd/Ctrl+3` to replay the story and confirm the calculated order total equals `15,000` minor units, and press `Alt+D` to audit the projected OpenAPI routes step by step by story flow.
+4. **Review the story and contract**: Select the story in the flow navigator and confirm the order total is `15,000` minor units. Press `Cmd/Ctrl+E` to open the Delivery Center. Review preflight blockers, then check the projected OpenAPI routes and examples for that story.
 
 ## Step 3: Export Contracts and Hand Off to Implementers
 

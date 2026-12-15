@@ -60,7 +60,7 @@ pnpm evidence story --workspace examples/<example> --export
 
 ### 6. Model saves cleanly, but the API stage gate remains closed
 
-Check **Diagnostics (`Cmd/Ctrl+2`)** and **Total Ledger (`Cmd/Ctrl+1`)** for key data still marked as needing a source (`decision owed`), missing `responsibleRoleRef`, or unpaired fulfillment requests. Workspaces allow saving incomplete drafts, while stage gates wait until provenance and obligations are resolved.
+Check **Delivery Preflight (`Cmd/Ctrl+E`)** and the **Entity Ledger (`Cmd/Ctrl+1`)** for key data still marked as needing a source (`decision owed`), missing `responsibleRoleRef`, or unpaired fulfillment requests. Workspaces allow saving incomplete drafts, while stage gates wait until provenance and obligations are resolved.
 
 ---
 

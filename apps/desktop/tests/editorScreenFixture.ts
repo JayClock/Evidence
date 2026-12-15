@@ -45,9 +45,7 @@ export const openChainWorkbench = () => {
   return within(screen.getByRole('dialog', { name: '链式联调' }));
 };
 
-export const closeWorkbenchDialog = (
-  name: '交付' | '实体总台账' | '模型检查',
-) =>
+export const closeWorkbenchDialog = (name: '交付' | '实体总台账') =>
   fireEvent.click(
     within(screen.getByRole('dialog', { name })).getByRole('button', {
       name: '关闭',
@@ -60,14 +58,5 @@ export const selectCanvasFlow = async (name = /采购履约流/) => {
   const drawer = within(screen.getByRole('complementary', { name: '业务流' }));
   const row = await drawer.findByRole('treeitem', { name });
   if (row.getAttribute('aria-selected') !== 'true') fireEvent.click(row);
-  const summary = drawer.queryByText('流程步骤');
-  if (summary && !summary.closest('details')?.open) {
-    const details = summary.closest('details');
-    if (details) details.open = true;
-  }
   return drawer;
-};
-export const startCanvasSimulation = async () => {
-  fireEvent.click(screen.getByRole('button', { name: '打开快速命令' }));
-  fireEvent.click(await screen.findByRole('option', { name: /打开主流程/ }));
 };

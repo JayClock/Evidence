@@ -27,7 +27,7 @@ function DraftSyncDetails({
       <summary className="cursor-pointer rounded-full border border-border bg-muted px-2.5 py-1">
         API 草稿自动同步{label}
       </summary>
-      <div className="mt-1 max-h-36 overflow-auto text-secondary-foreground">
+      <div className="mt-1 text-secondary-foreground">
         {sync?.kind === 'failed' || sync?.kind === 'blocked' ? (
           <p>{sync.error}</p>
         ) : sync?.kind === 'synced' ? (

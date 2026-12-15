@@ -48,12 +48,20 @@ export const useEditorSurfaces = (
     if (lens.canvasLens === 'business') setChainDebugOpen(false);
   }, [lens.canvasLens]);
   const openChainDebug = useCallback(() => {
+    closeDelivery();
+    setLedgerOpen(false);
     showEngineering();
     setChainDebugOpen(true);
-  }, [showEngineering]);
+  }, [closeDelivery, showEngineering]);
   const openLedger = useCallback(() => {
+    closeDelivery();
     setLedgerOpen(true);
-  }, []);
+  }, [closeDelivery]);
+  const { showDelivery: showDeliverySheet } = lens;
+  const showDelivery = useCallback(() => {
+    setLedgerOpen(false);
+    showDeliverySheet();
+  }, [showDeliverySheet]);
   const closeLedger = useCallback(() => setLedgerOpen(false), []);
   const [stageView, setStageView] = useState<StoryStageView>({
     kind: 'story',
@@ -173,6 +181,7 @@ export const useEditorSurfaces = (
       lens: 'business' | 'engineering' = 'business',
     ) => {
       closeDelivery();
+      setLedgerOpen(false);
       if (lens === 'engineering') showEngineering();
       else showReview();
       setSelectedScope(null);
@@ -183,6 +192,7 @@ export const useEditorSurfaces = (
   useLayoutEffect(() => setPreviewFlowStep(null), [layout.sidebarOpen]);
   return {
     ...lens,
+    showDelivery,
     chainDebugOpen,
     setChainDebugOpen,
     openChainDebug,

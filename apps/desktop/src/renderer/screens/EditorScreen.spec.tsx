@@ -1402,7 +1402,7 @@ describe('EditorScreen', () => {
     expect(screen.queryByText('已保存')).not.toBeInTheDocument();
   });
 
-  it('opens and closes global diagnostics from business view with Alt+X', async () => {
+  it('opens preflight from the only top-bar delivery action in business view', async () => {
     readyProject();
     render(<EditorScreen rootPath="/models/procurement" />);
     await readyCanvas();
@@ -1766,7 +1766,7 @@ describe('EditorScreen', () => {
       target: { value: '交付' },
     });
     fireEvent.click(
-      within(palette).getByRole('option', { name: /打开交付抽屉/ }),
+      within(palette).getByRole('option', { name: /打开交付中心/ }),
     );
     const reopened = await screen.findByRole('dialog', {
       name: '交付',
@@ -2030,13 +2030,40 @@ describe('EditorScreen sensors', () => {
     expect(screen.queryByRole('dialog')).toBeNull();
   });
 
-  it('returns from the ledger using the journey command', async () => {
+  it('pins five commonly used commands and opens real ledger and chain surfaces', async () => {
     readyProject();
     render(<EditorScreen rootPath="/models/procurement" />);
     await readyCanvas();
-    fireEvent.keyDown(window, { key: '1', metaKey: true });
-    fireEvent.keyDown(window, { key: 'K', metaKey: true });
-    fireEvent.click(await screen.findByRole('option', { name: /^业务旅程/ }));
-    expect(screen.queryByLabelText('业务总台账')).toBeNull();
+    fireEvent.keyDown(window, { key: 'k', metaKey: true });
+    const palette = within(
+      await screen.findByRole('dialog', { name: '快速命令' }),
+    );
+    const popular = palette.getAllByRole('option').slice(0, 5);
+    for (const [index, title] of [
+      '切换业务 / 工程视角',
+      '处理下一项待确认',
+      '打开实体总台账',
+      '打开交付中心',
+      '重新检查模型',
+    ].entries())
+      expect(popular[index]).toHaveTextContent(title);
+    expect(
+      palette.queryByRole('option', {
+        name: /业务旅程|打开主流程|模型检查面板/,
+      }),
+    ).toBeNull();
+    fireEvent.click(palette.getByRole('option', { name: /打开实体总台账/ }));
+    const ledger = await screen.findByRole('dialog', { name: '实体总台账' });
+    fireEvent.keyDown(ledger, { code: 'Digit1', altKey: true });
+    expect(ledger).toBeVisible();
+    fireEvent.keyDown(ledger, { key: '1', metaKey: true });
+    expect(ledger).not.toBeInTheDocument();
+    fireEvent.keyDown(window, { key: 'k', metaKey: true });
+    fireEvent.click(
+      await screen.findByRole('option', { name: /打开链式联调/ }),
+    );
+    expect(
+      await screen.findByRole('dialog', { name: '链式联调' }),
+    ).toBeVisible();
   });
 });

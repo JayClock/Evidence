@@ -60,7 +60,7 @@ pnpm evidence story --workspace examples/<案例目录> --export
 
 ### 6. 画布可以保存模型，但无法通过 API 阶段门禁
 
-检查 **体检（`Cmd/Ctrl+2`）** 与 **总台账（`Cmd/Ctrl+1`）** 中是否存在 `decision owed`（来源尚未明确的关键字段），或是否存在未配对的 `fulfillment_request` / 缺失的 `responsibleRoleRef`。虽然工作区允许先保存不完整的模型草稿，但阶段门禁会保持关闭直到阻断项与字段来源补齐。
+检查 **交付前检查（`Cmd/Ctrl+E`）** 与 **实体总台账（`Cmd/Ctrl+1`）** 中是否存在 `decision owed`（来源尚未明确的关键字段），或是否存在未配对的 `fulfillment_request` / 缺失的 `responsibleRoleRef`。虽然工作区允许先保存不完整的模型草稿，但阶段门禁会保持关闭直到阻断项与字段来源补齐。
 
 ---
 

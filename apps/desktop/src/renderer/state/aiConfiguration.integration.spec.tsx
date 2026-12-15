@@ -14,7 +14,7 @@ import {
 import { createDesktopStoryFixture } from '@evidence/desktop-testing/story';
 import type { AiConfigStatus } from '@evidence/desktop-contracts/aiConfig';
 import { AiConfigurationProvider } from './AiConfiguration';
-import { startCanvasSimulation } from '../../../tests/editorScreenFixture';
+import { selectCanvasFlow } from '../../../tests/editorScreenFixture';
 import { EditorScreen } from '../screens/EditorScreen';
 
 const setup = async () => {
@@ -91,7 +91,7 @@ describe('AI model onboarding integration', () => {
   });
   it('plays recorded narration and baseline prose with no AI configured', async () => {
     const { api } = await setup();
-    await startCanvasSimulation();
+    await selectCanvasFlow();
     await screen.findByRole('article', { name: '业务单据' });
     expect(screen.getByRole('article', { name: '本幕叙事' })).toHaveTextContent(
       '双方签署采购协议。',

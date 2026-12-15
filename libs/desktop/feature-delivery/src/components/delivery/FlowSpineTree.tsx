@@ -563,7 +563,7 @@ export function FlowSpineTree({
     <nav
       ref={navRef}
       aria-label={result.story ? '业务流骨架' : '接口骨架'}
-      className="flex min-w-0 flex-col gap-3 bg-background p-3.5 text-xs [overflow-wrap:anywhere] @min-[56rem]/delivery-main:min-h-0 @min-[56rem]/delivery-main:overflow-y-auto @min-[56rem]/delivery-main:overscroll-contain"
+      className="flex min-w-0 flex-col gap-3 bg-background p-3.5 text-xs [overflow-wrap:anywhere]"
     >
       <header className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-1">
         <h2 className="text-sm font-semibold">
