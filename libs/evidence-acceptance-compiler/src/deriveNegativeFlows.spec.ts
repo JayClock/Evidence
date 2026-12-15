@@ -187,7 +187,7 @@ it('derives only one representative per route and rule across positive stories',
   );
   expect(
     missing.map(({ derivation }) => derivation!.distinguishingKey),
-  ).toEqual(['quantity']);
+  ).toEqual(['expired_at']);
   expect(missing[0]!.steps.at(-1)!.inputs).toHaveProperty('unit_price');
 
   const forbidden = flows.find(

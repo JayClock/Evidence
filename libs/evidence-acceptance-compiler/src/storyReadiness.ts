@@ -1,5 +1,8 @@
 import type { prefixValidation } from './prefixValidation.js';
-import type { StoryCallFrame } from '@evidence/schema';
+import {
+  isAttributeSourceReference,
+  type StoryCallFrame,
+} from '@evidence/schema';
 import type { BoundStoryFlow, BoundStoryStep } from '@evidence/api/delivery';
 import {
   computeSubgraphDependencyClosure,
@@ -213,9 +216,26 @@ export function compileStoryPrefix(
         );
       if (step.expectedStatus === 202 && !hasDetailRoute(entityId))
         add('unbound_route', 'accepted request needs a detail route');
+      const causalEntities = causalEntityRefs(source);
+      if (route.method === 'POST') {
+        for (const field of route.serviceValues) {
+          if (!field.required || field.capability) continue;
+          const origin = graph.attribute(route.entityRef, field.name)?.source;
+          // Participant subjects can also be supplied as instance IDs in the body.
+          if (
+            isAttributeSourceReference(origin) &&
+            graph.getEntity(origin.entityRef)?.category === 'evidence' &&
+            !causalEntities.includes(origin.entityRef)
+          )
+            add(
+              'missing_causal_dependency',
+              `missing upstream reference '${origin.entityRef}.${origin.attribute}' for '${field.name}'`,
+              field.name,
+            );
+        }
+      }
       // Check rule bindings without evaluating CEL against missing or invented samples.
       if (route.derived.length) {
-        const causalEntities = causalEntityRefs(source);
         for (const field of route.derived) {
           const rule = resolveDerivationRule(graph, route, field);
           if (!rule) {

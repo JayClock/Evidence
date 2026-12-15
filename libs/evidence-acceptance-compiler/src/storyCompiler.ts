@@ -1,6 +1,8 @@
 import {
   compactCanonicalJson,
   equalJsonData,
+  isAttributeSourceReference,
+  isTimestampText,
   type RuleAST,
   type StoryCallFrame,
   type WorkspaceAcceptanceConfig,
@@ -28,6 +30,13 @@ import type {
   AsyncPollResult,
   DomainSeed,
 } from './types.js';
+
+interface CausalFact {
+  entityRef: string;
+  parentRefs: readonly string[];
+  values: Record<string, unknown>;
+  order: number;
+}
 
 interface Case {
   ref: string;
@@ -163,7 +172,7 @@ function projectStoryInternal(
       status: expectedStatus,
     });
   }
-  const facts = new Map<string, Record<string, unknown>>();
+  const facts = new Map<string, CausalFact>();
   const steps = new Map<string, AcceptanceStep>();
   const seeds = new Map<string, DomainSeed>();
   const flow: AcceptanceFlow = {
@@ -247,14 +256,17 @@ function projectStoryInternal(
       }
       const path = route ? expandPath(route.path, parameters) : null;
       const instanceId = domainSeedResourceId(ref, values);
-      runtime.seedDomainFact({
-        instanceId,
-        entityRef,
-        parentRefs: dependsOn.map((dependency) => emitted.get(dependency)!),
-        values,
-      });
+      const parentRefs = dependsOn.map(
+        (dependency) => emitted.get(dependency)!,
+      );
+      runtime.seedDomainFact({ instanceId, entityRef, parentRefs, values });
       emitted.set(ref, instanceId);
-      facts.set(ref, values);
+      facts.set(instanceId, {
+        entityRef,
+        parentRefs,
+        values,
+        order: facts.size,
+      });
       seeds.set(ref, { ref, entityRef, path, dependsOn, values, captures: {} });
     } catch (error) {
       compilerFail(ref, error instanceof Error ? error.message : String(error));
@@ -377,6 +389,74 @@ function projectStoryInternal(
     if (generatedId !== undefined) values.id = generatedId;
     const upstreamRefs = ancestors(dependencies);
     const upstream = upstreamRefs.flatMap((ref) => cases.get(ref) ?? []);
+    const parentInstanceIds = dependencies.flatMap(
+      (ref) => emitted.get(ref) ?? [],
+    );
+    const subjectIds = (route.subjectInputs ?? []).flatMap(({ name }) => {
+      const value = test.values[name];
+      return (Array.isArray(value) ? value : [value]).filter(
+        (id): id is string => typeof id === 'string',
+      );
+    });
+    // Like runtime lineage: visit all direct parents before their parents, in
+    // the dispatch order. Use emitted instance IDs so aliases do not repeat facts.
+    const causalIds = new Set([...parentInstanceIds, ...subjectIds]);
+    const causalFacts: CausalFact[] = [];
+    for (const id of causalIds) {
+      const fact = facts.get(id);
+      if (!fact) continue;
+      causalFacts.push(fact);
+      for (const parent of fact.parentRefs) causalIds.add(parent);
+    }
+    if (route.method === 'POST') {
+      for (const { name } of route.stamped) {
+        const expected = test.values[name];
+        if (
+          Object.hasOwn(test.values, name) &&
+          !(
+            isTimestampText(expected) &&
+            Date.parse(expected) === Date.parse(test.asOf)
+          )
+        )
+          compilerFail(
+            ref,
+            `expected '${name}' disagrees with asOf: ${test.asOf}`,
+            'invalid_example_attribute',
+            name,
+          );
+        values[name] = test.asOf;
+      }
+      for (const field of route.serviceValues) {
+        if (field.capability) continue;
+        const source = graph.attribute(route.entityRef, field.name)?.source;
+        if (!isAttributeSourceReference(source)) continue;
+        const inherited = causalFacts.find(
+          (fact) => fact.entityRef === source.entityRef,
+        )?.values[source.attribute];
+        if (inherited === undefined) {
+          if (field.required)
+            compilerFail(
+              ref,
+              `missing upstream reference '${source.entityRef}.${source.attribute}' for '${field.name}'`,
+              'missing_causal_dependency',
+              field.name,
+            );
+          delete values[field.name];
+        }
+        if (
+          Object.hasOwn(test.values, field.name) &&
+          !equalJsonData(test.values[field.name], inherited)
+        )
+          compilerFail(
+            ref,
+            `expected '${field.name}' disagrees with referenced ${source.entityRef}.${source.attribute}: ${inherited === undefined ? 'no upstream value' : compactCanonicalJson(inherited)}`,
+            'invalid_example_attribute',
+            field.name,
+          );
+        if (inherited !== undefined)
+          values[field.name] = structuredClone(inherited);
+      }
+    }
     const rules: RuleAST[] = route.derived.map((field) => {
       return (
         resolveDerivationRule(graph, route, field) ??
@@ -390,13 +470,13 @@ function projectStoryInternal(
     });
     // Clear asserted derived values first: the oracle may not read its own expected answer.
     for (const field of route.derived) delete values[field.name];
-    const causalFacts = upstreamRefs
-      .filter((ref) => entityOf(ref) !== route.entityRef)
-      .map((ref) => ({ entityRef: entityOf(ref)!, values: facts.get(ref)! }));
+    const derivationFacts = causalFacts
+      .filter(({ entityRef }) => entityRef !== route.entityRef)
+      .sort((a, b) => a.order - b.order);
     const error = deriveExampleValues(
       graph,
       { entityRef: route.entityRef, emittedAt: test.asOf },
-      [...causalFacts, { entityRef: route.entityRef, values }],
+      [...derivationFacts, { entityRef: route.entityRef, values }],
       values,
       [],
     );
@@ -452,9 +532,6 @@ function projectStoryInternal(
       assertions[path] = value;
     }
     runtime.advanceClock(test.asOf);
-    const parentInstanceIds = dependencies.flatMap(
-      (ref) => emitted.get(ref) ?? [],
-    );
     let instanceId = parentInstanceIds.find(
       (id) => runtime.get(id)?.entityRef === route.entityRef,
     );
@@ -711,12 +788,17 @@ function projectStoryInternal(
           unbound,
         );
     }
-    const representation = instanceId
-      ? runtime.get(instanceId)?.values
-      : undefined;
-    // Fill service-generated output when the story intentionally left it out.
-    exampleValues.set(ref, { ...representation, ...values });
-    facts.set(ref, values);
+    const representation = instanceId ? runtime.get(instanceId) : undefined;
+    // A read aliases an existing instance; it must not replace the emitted fact.
+    const merged = { ...representation?.values, ...values };
+    exampleValues.set(ref, merged);
+    if (representation && route.method === 'POST')
+      facts.set(representation.instanceId, {
+        entityRef: representation.entityRef,
+        parentRefs: representation.parentRefs,
+        values: merged,
+        order: facts.size,
+      });
     steps.set(ref, step);
     flow.steps.push(step);
     if (route.breachBranch && route.method === 'POST') {

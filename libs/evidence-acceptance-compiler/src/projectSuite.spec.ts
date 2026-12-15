@@ -8,11 +8,36 @@ import {
   buildDeliveryRoutes,
 } from '@evidence/api/delivery';
 import { createAcceptanceModel, EXAMPLE_AS_OF } from '@evidence/api/testing';
+import {
+  createCapabilityModel,
+  createPaymentStory,
+} from '@evidence/model-core/testing';
 
 const getStep = (
   model: ReturnType<typeof createAcceptanceModel>,
   entity = '462c8452-5d3d-53b2-a9a6-e4450c3c83f1',
 ) => model.stories[0]!.steps.find((step) => step.workObjectRef === entity)!;
+
+function modelWithInheritedQuantity() {
+  const model = createAcceptanceModel();
+  const story = model.stories[0]!;
+  const signed = story.steps[0]!;
+  const request = story.steps[1]!;
+  const quantity = model.entities
+    .find(({ id }) => id === request.workObjectRef)!
+    .attributes!.find(({ name }) => name === 'quantity')!;
+  model.entities
+    .find(({ id }) => id === signed.workObjectRef)!
+    .attributes!.push({ ...quantity });
+  quantity.source = {
+    kind: 'reference',
+    entityRef: signed.workObjectRef,
+    attribute: 'quantity',
+  };
+  signed.values.quantity = request.values.quantity;
+  delete request.values.quantity;
+  return { model, story, signed, request, confirmation: story.steps[2]! };
+}
 
 describe('native story acceptance projection', () => {
   it.each([
@@ -207,6 +232,214 @@ describe('native story acceptance projection', () => {
     expect(model).toEqual(before);
     expect(projectAcceptanceTests(model)).toEqual(projection);
   });
+  it('derives from omitted inherited values and stamps, including on a later receipt', () => {
+    const { model, story, request, confirmation } =
+      modelWithInheritedQuantity();
+    delete request.values.started_at;
+    delete confirmation.values.total_amount;
+    model.entities
+      .find(({ id }) => id === request.workObjectRef)!
+      .attributes!.push({
+        name: 'billable_quantity',
+        derivedByRuleRef: 'rule.billable-quantity',
+        label: '计费数量',
+        meaning: '按申请时点确定的计费数量。',
+        valueType: 'int',
+        required: true,
+      });
+    model.rules.push({
+      type: 'rule',
+      id: 'rule.billable-quantity',
+      kind: 'derivation',
+      label: '计算计费数量',
+      description: '使用请求时间和合同约定数量。',
+      contextRef: story.primaryContextRef,
+      bindings: { request: { ref: request.workObjectRef } },
+      expression: `request.started_at == timestamp('${EXAMPLE_AS_OF}') ? request.quantity : 0`,
+      resultType: 'int',
+      target: {
+        entityRef: request.workObjectRef,
+        attribute: 'billable_quantity',
+      },
+    });
+    model.rules.find(({ id }) => id === 'rule.total-amount')!.expression =
+      'double(request.billable_quantity) * request.unit_price';
+    const projection = projectAcceptanceTests(model, undefined, story.id);
+    expect(projection.partialStories).toEqual([]);
+    const steps = projection.flows.find(({ id }) => id === story.id)!.steps;
+    const submitted = steps.find(({ route }) => route.purpose === 'request')!;
+    expect(submitted.inputs).toEqual({
+      unit_price: 50,
+      expired_at: request.values.expired_at,
+    });
+    expect(submitted.assertions).toMatchObject({
+      '$["quantity"]': 10,
+      '$["started_at"]': EXAMPLE_AS_OF,
+      '$["billable_quantity"]': 10,
+    });
+    expect(
+      steps.find(({ route }) => route.purpose === 'confirm')!.assertions,
+    ).toMatchObject({ '$["total_amount"]': 500 });
+  });
+
+  it('passes an omitted capability output from the emitted fact to a downstream derivation', () => {
+    const model = createCapabilityModel();
+    const story = createPaymentStory();
+    model.stories.push(story);
+    const sign = story.steps[0]!;
+    sign.values.assessment = 'assessment-001';
+    const contract = model.entities.find(
+      ({ id }) => id === sign.workObjectRef,
+    )!;
+    const quantity = contract.attributes!.find(
+      ({ name }) => name === 'quantity',
+    )!;
+    const identity = {
+      name: 'id',
+      label: 'ID',
+      meaning: '实例标识',
+      valueType: 'id' as const,
+      required: true,
+    };
+    // The same provider output supplies two fields; the story mocks it only once.
+    contract.attributes!.push(identity, {
+      ...quantity,
+      name: 'assessed_quantity',
+    });
+    const request = story.steps[1]!;
+    model.relationships.push({
+      type: 'relationship',
+      id: 'relation.seller-sales-plays-seller',
+      kind: 'plays_role',
+      sourceRef: model.entities.find(({ key }) => key === 'party.seller-sales')!
+        .id,
+      targetRef: request.actorRef,
+      label: '经办卖方角色',
+    });
+    const attributes = model.entities.find(
+      ({ id }) => id === request.workObjectRef,
+    )!.attributes!;
+    attributes.push(identity);
+    const amount = attributes.find(
+      ({ name }) => name === 'requested_minor_units',
+    )!;
+    amount.derivedByRuleRef = 'rule.request-amount';
+    delete request.values.requested_minor_units;
+    model.rules.push({
+      type: 'rule',
+      id: amount.derivedByRuleRef,
+      kind: 'derivation',
+      label: '付款请求金额',
+      description: '按核定数量计算付款金额。',
+      contextRef: story.primaryContextRef,
+      bindings: { contract: { ref: contract.id } },
+      expression: 'contract.assessed_quantity * 100',
+      resultType: 'int',
+      target: { entityRef: request.workObjectRef, attribute: amount.name },
+    });
+    const projection = projectAcceptanceTests(model, undefined, story.id);
+    expect(projection.partialStories).toEqual([]);
+    expect(
+      projection.flows
+        .find(({ id }) => id === story.id)!
+        .steps.find(({ route }) => route.purpose === 'request'),
+    ).toMatchObject({
+      assertions: { '$["requested_minor_units"]': 200 },
+    });
+  });
+
+  it('reports an authored value that disagrees with its upstream reference', () => {
+    const { model, story, request } = modelWithInheritedQuantity();
+    request.values.quantity = 99;
+    expect(
+      projectAcceptanceTests(model).storyReadiness.find(
+        ({ storyId }) => storyId === story.id,
+      )?.steps[1],
+    ).toMatchObject({
+      status: 'frontier',
+      ownGaps: [
+        {
+          kind: 'invalid_example_attribute',
+          fieldName: 'quantity',
+          message: expect.stringContaining('disagrees with referenced'),
+        },
+      ],
+    });
+  });
+
+  it('reports missing upstream evidence and a missing caller deadline as distinct gaps', () => {
+    const { model, story, request, confirmation } =
+      modelWithInheritedQuantity();
+    model.entities
+      .find(({ id }) => id === request.workObjectRef)!
+      .attributes!.push({
+        name: 'prior_confirmation_id',
+        label: '前次确认 ID',
+        meaning: '来自前次付款确认。',
+        valueType: 'id',
+        required: true,
+        source: {
+          kind: 'reference',
+          entityRef: confirmation.workObjectRef,
+          attribute: 'id',
+        },
+      });
+    delete request.values.expired_at;
+    expect(
+      projectAcceptanceTests(model).storyReadiness.find(
+        ({ storyId }) => storyId === story.id,
+      )?.steps[1],
+    ).toMatchObject({
+      status: 'frontier',
+      ownGaps: expect.arrayContaining([
+        expect.objectContaining({
+          kind: 'missing_causal_dependency',
+          fieldName: 'prior_confirmation_id',
+        }),
+        expect.objectContaining({
+          kind: 'missing_required_input',
+          fieldName: 'expired_at',
+        }),
+      ]),
+    });
+  });
+
+  it('prefers a directly referenced renewal to an older contract on another branch', () => {
+    const { model, story, signed, request } = modelWithInheritedQuantity();
+    story.steps = [
+      signed,
+      {
+        ...request,
+        id: 'older-request',
+        values: { ...request.values, id: 'request-older' },
+      },
+      {
+        ...signed,
+        id: 'renewed',
+        sequence: 3,
+        basedOn: [signed.id],
+        values: { ...signed.values, id: 'agreement-renewed', quantity: 15 },
+      },
+      {
+        ...request,
+        sequence: 4,
+        basedOn: ['older-request', 'renewed'],
+        pathParameters: {
+          contractId: { stepRef: 'renewed', jsonpath: '$.id' },
+        },
+      },
+    ];
+    model.readStories = [];
+    const projection = projectAcceptanceTests(model, undefined, story.id);
+    expect(projection.partialStories).toEqual([]);
+    expect(
+      projection.flows.find(({ id }) => id === story.id)!.steps.at(-1),
+    ).toMatchObject({
+      ref: 'payment#requested',
+      assertions: { '$["quantity"]': 15 },
+    });
+  });
+
   it('projects a delegated callback without giving it the request action', () => {
     const before = createAcceptanceModel();
     const confirmationRef = getStep(before).workObjectRef;
@@ -511,6 +744,14 @@ describe('native story acceptance projection', () => {
       (model: ReturnType<typeof createAcceptanceModel>) =>
         Object.assign(getStep(model).values, { total_amount: 501 }),
       'disagrees',
+    ],
+    [
+      'stamp mismatch',
+      (model: ReturnType<typeof createAcceptanceModel>) =>
+        Object.assign(getStep(model).values, {
+          confirmed_at: '2026-03-31T11:00:00Z',
+        }),
+      'disagrees with asOf',
     ],
     [
       'time travel',

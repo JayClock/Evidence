@@ -78,7 +78,10 @@ describe('scenario studio to standard acceptance', () => {
       projection.flows.find(({ id }) => id === 'branch')?.steps.at(-1),
     ).toMatchObject({
       asOf: '2026-03-31T18:00:00+08:00',
-      assertions: { '$["total_amount"]': 500 },
+      assertions: {
+        '$["total_amount"]': 500,
+        '$["confirmed_at"]': '2026-03-31T18:00:00+08:00',
+      },
     });
     expect(session.undo()).toBe(true);
     expect(
