@@ -42012,6 +42012,46 @@
     }
   ],
   "variables": {
+    "motion-duration-state-ms": {
+      "type": "number",
+      "value": 100
+    },
+    "motion-duration-disclosure-ms": {
+      "type": "number",
+      "value": 180
+    },
+    "motion-duration-panel-ms": {
+      "type": "number",
+      "value": 200
+    },
+    "motion-duration-enter-ms": {
+      "type": "number",
+      "value": 240
+    },
+    "motion-duration-exit-ms": {
+      "type": "number",
+      "value": 160
+    },
+    "motion-duration-flow-ms": {
+      "type": "number",
+      "value": 1100
+    },
+    "motion-ease-state": {
+      "type": "string",
+      "value": "ease-out"
+    },
+    "motion-ease-enter": {
+      "type": "string",
+      "value": "cubic-bezier(0.2, 0, 0, 1)"
+    },
+    "motion-ease-exit": {
+      "type": "string",
+      "value": "cubic-bezier(0.3, 0, 1, 1)"
+    },
+    "motion-ease-flow": {
+      "type": "string",
+      "value": "linear"
+    },
     "background": {
       "type": "color",
       "value": "#f8fafc"

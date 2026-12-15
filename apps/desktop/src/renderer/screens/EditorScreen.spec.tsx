@@ -1484,7 +1484,11 @@ describe('EditorScreen', () => {
     const canvas = screen.getByRole('complementary', { name: '伴随四色图' });
     const story = screen.getByRole('region', { name: '业务故事' });
     fireEvent.click(screen.getByRole('button', { name: '收起伴随图' }));
-    expect(canvas).not.toBeVisible();
+    expect(canvas).toHaveAttribute('data-state', 'closed');
+    expect(canvas).toHaveAttribute('inert');
+    expect(
+      screen.queryByRole('complementary', { name: '伴随四色图' }),
+    ).toBeNull();
     expect(story).toBeVisible();
     fireEvent.keyDown(window, { key: 'i', metaKey: true });
     expect(canvas).toBeVisible();
@@ -1514,7 +1518,11 @@ describe('EditorScreen', () => {
     const canvas = screen.getByRole('complementary', { name: '伴随四色图' });
     fireEvent.keyDown(window, { key: 'i', metaKey: true });
     fireEvent.keyDown(window, { key: 'D', shiftKey: true });
-    expect(canvas).not.toBeVisible();
+    expect(canvas).toHaveAttribute('data-state', 'closed');
+    expect(canvas).toHaveAttribute('inert');
+    expect(
+      screen.queryByRole('complementary', { name: '伴随四色图' }),
+    ).toBeNull();
     expect(screen.queryByRole('dialog', { name: '链式联调' })).toBeNull();
     fireEvent.keyDown(window, { key: 'D', shiftKey: true });
     expect(screen.getByRole('region', { name: '业务故事' })).toBeVisible();

@@ -11,6 +11,7 @@ import {
   readFile,
   realpath,
   rm,
+  writeFile,
 } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -22,11 +23,12 @@ import { chromium } from 'playwright-core';
 import pkg from '../package.json' with { type: 'json' };
 
 const {
-  values: { arch, 'check-build': checkBuild },
+  values: { arch, 'check-build': checkBuild, 'motion-only': motionOnly },
 } = parseArgs({
   options: {
     arch: { type: 'string', default: process.arch },
     'check-build': { type: 'boolean' },
+    'motion-only': { type: 'boolean' },
   },
 });
 const { platform } = process;
@@ -118,6 +120,190 @@ async function withRpc(args, extra, check) {
   child.stdin.end();
   const [code] = await until(children.get(child), 10000, 'stdio shutdown');
   assert.equal(code, 0);
+}
+
+async function checkMotion(editor) {
+  const panes = [
+    '#flow-navigator',
+    '#workbench-story',
+    '#workbench-canvas',
+  ].map((selector) => editor.locator(selector));
+  const bounds = () => Promise.all(panes.map((pane) => pane.boundingBox()));
+  const stage = editor.locator('[data-region="workspace-stage"]');
+  const sheet = editor.locator('[data-workbench-delivery]');
+  const ledger = editor.locator('[data-workbench-ledger]');
+  const dock = editor.locator('[data-surface-motion="dock"]');
+  const expectTiming = async (
+    surface,
+    expected,
+    property = 'transitionDuration',
+  ) => {
+    const durations = await surface.evaluate(
+      (element, key) =>
+        getComputedStyle(element)
+          [key].split(',')
+          .map((time) =>
+            time.trim().endsWith('ms')
+              ? parseFloat(time)
+              : parseFloat(time) * 1000,
+          ),
+      property,
+    );
+    assert.equal(
+      Math.max(...durations),
+      expected,
+      `${property} for ${surface}`,
+    );
+  };
+  const frame = () =>
+    editor.evaluate(
+      () =>
+        new Promise((resolve) =>
+          requestAnimationFrame(() => requestAnimationFrame(resolve)),
+        ),
+    );
+  for (const reducedMotion of ['no-preference', 'reduce']) {
+    await editor.emulateMedia({ reducedMotion });
+    const reduced = reducedMotion === 'reduce';
+    await expectTiming(stage, reduced ? 0 : 200);
+    const lens = editor.getByRole('radiogroup', { name: '工作台视角' });
+    const thumb = lens.locator('[data-slot="segment-indicator"]');
+    await expectTiming(thumb, reduced ? 0 : 100);
+    const geometry = await bounds();
+    assert(geometry.every(Boolean));
+    for (const checked of [true, false]) {
+      await editor.keyboard.press('Shift+D');
+      await editor.getByRole('radio', { name: '工程视角', checked }).waitFor();
+      assert.deepEqual(await bounds(), geometry);
+    }
+    await editor.keyboard.press('ControlOrMeta+B');
+    await editor.waitForFunction(
+      () =>
+        document.querySelector('#flow-navigator')?.getBoundingClientRect()
+          .width === 0,
+    );
+    assert.equal(await panes[0].getAttribute('inert'), '');
+    await editor.keyboard.press('ControlOrMeta+B');
+    await editor.waitForFunction(
+      (width) =>
+        document.querySelector('#flow-navigator')?.getBoundingClientRect()
+          .width === width,
+      geometry[0].width,
+    );
+    assert.deepEqual(await bounds(), geometry);
+
+    await editor.keyboard.press('ControlOrMeta+K');
+    const palette = editor.getByRole('dialog', { name: '快速命令' });
+    await palette.waitFor();
+    await expectTiming(palette, 0);
+    const query = palette.getByRole('combobox');
+    await query.press('ArrowDown');
+    assert(await query.getAttribute('aria-activedescendant'));
+    await query.press('Escape');
+    await palette.waitFor({ state: 'detached' });
+
+    await editor.keyboard.press('ControlOrMeta+1');
+    await ledger.waitFor();
+    await expectTiming(ledger, reduced ? 0 : 240);
+    await editor.keyboard.press('Escape');
+    await ledger.waitFor({ state: 'detached' });
+
+    await editor.keyboard.press('ControlOrMeta+L');
+    await dock.waitFor();
+    await expectTiming(dock, reduced ? 0 : 200);
+    await editor.keyboard.press('Escape');
+    await dock.waitFor({ state: 'hidden' });
+
+    for (let round = 0; round < 3; round++) {
+      await editor.keyboard.press('ControlOrMeta+E');
+      await sheet.waitFor();
+      await expectTiming(sheet, reduced ? 0 : 240);
+      const tabs = sheet.getByRole('tablist', { name: '交付视图' });
+      await expectTiming(
+        tabs.locator('[data-slot="segment-indicator"]'),
+        reduced ? 0 : 100,
+      );
+      await editor.keyboard.press('ControlOrMeta+E');
+      if (!reduced && round < 2) {
+        assert.equal(await sheet.getAttribute('data-state'), 'closed');
+        await expectTiming(sheet, 160);
+        await frame();
+      } else {
+        await sheet.waitFor({ state: 'detached' });
+      }
+    }
+    await editor.getByRole('button', { name: '打开快速命令' }).click();
+    await palette.waitFor();
+    await editor.keyboard.press('Escape');
+    assert.deepEqual(await bounds(), geometry);
+  }
+}
+
+async function checkAssumptionMotion(editor, context) {
+  const fixture = fileURLToPath(
+    new URL(
+      '../../../libs/evidence-model-core/tests/fixtures/acceptance/procurement/.evidence/model/',
+      import.meta.url,
+    ),
+  );
+  const project = path.join(temp, 'motion-fixture');
+  const model = path.join(project, '.evidence', 'model');
+  await cp(fixture, model, { recursive: true });
+  await mkdir(path.join(model, 'assumptions'), { recursive: true });
+  await writeFile(
+    path.join(model, 'assumptions', 'assumption--motion.json'),
+    JSON.stringify({
+      type: 'assumption',
+      id: 'assumption.motion',
+      category: 'pricing_and_derivation',
+      impact: 'high',
+      status: 'ai_assumed',
+      summary: '现付不计折扣',
+      rationale: '等待人工确认。',
+      currentChoice: '不计折扣',
+      alternatives: [
+        { id: 'discount', label: '计入折扣', businessEffect: '结算金额减少。' },
+      ],
+      targetRefs: [{ storyId: 'payment', stepId: 'signed' }],
+    }),
+  );
+  const [page] = await Promise.all([
+    context.waitForEvent('page'),
+    editor.evaluate(
+      (root) => window.evidenceAPI.projects.openEditorWindow(root),
+      project,
+    ),
+  ]);
+  const inbox = page.getByRole('region', { name: '待确认收件箱' });
+  const review = page.getByRole('region', { name: '业务故事' });
+  const disclosure = inbox.locator('[data-exit]');
+  for (const reducedMotion of ['no-preference', 'reduce']) {
+    await page.emulateMedia({ reducedMotion });
+    await inbox.getByRole('button', { name: /现付不计折扣/ }).click();
+    const confirm = review.getByRole('button', { name: /^确认当前口径/ });
+    await confirm.click();
+    if (reducedMotion === 'no-preference') {
+      assert.equal(await disclosure.getAttribute('data-state'), 'closed');
+      assert.equal(
+        await disclosure.evaluate(
+          (el) => getComputedStyle(el).transitionDuration,
+        ),
+        '0.16s, 0.16s',
+      );
+    }
+    await inbox.getByText('暂无待确认项').waitFor();
+    const confirmed = review.getByRole('button', { name: /已拍板.*不计折扣/ });
+    await confirmed.waitFor();
+    if (reducedMotion === 'reduce') {
+      assert.equal(
+        await confirmed.evaluate(
+          (el) => getComputedStyle(el).transitionDuration,
+        ),
+        '0s',
+      );
+    }
+    await review.getByRole('button', { name: '重新审阅' }).click();
+  }
 }
 
 async function run() {
@@ -357,6 +543,18 @@ async function run() {
     'Packaged workbench geometry, camera, selection and shortcuts passed',
   );
 
+  if (motionOnly) {
+    await checkMotion(editor);
+    await checkAssumptionMotion(editor, context);
+    assert.deepEqual(errors, []);
+    console.log('Packaged workbench motion passed in both motion preferences');
+    const cdp = await browser.newBrowserCDPSession();
+    await cdp.send('Browser.close').catch(() => undefined);
+    const [exitCode] = await until(children.get(gui), 10000, 'GUI shutdown');
+    assert.equal(exitCode, 0);
+    return;
+  }
+
   const preview = await editor.evaluate(
     (input) => window.evidenceAPI.projects.deliveryLivePreview(input),
     { rootPath: workspace, revision: 0, document, baseDocument: document },
@@ -585,8 +783,13 @@ async function run() {
     await inbox.getByRole('button', { name: /现付不计折扣/ }).click();
     await review.getByText('本故事待确认 1 项').waitFor();
     await review.getByRole('heading', { name: '现付不计折扣' }).waitFor();
+    await review.getByRole('button', { name: /^确认当前口径/ }).click();
+    await review.getByRole('button', { name: /已拍板.*不计折扣/ }).waitFor();
+    await inbox.getByText('暂无待确认项').waitFor();
     await editor.keyboard.press('ControlOrMeta+Z');
-    await inbox.waitFor({ state: 'hidden' });
+    await inbox.getByRole('button', { name: /现付不计折扣/ }).waitFor();
+    await editor.keyboard.press('ControlOrMeta+Z');
+    await inbox.getByText('暂无待确认项').waitFor();
     await review.getByText('本故事待确认 1 项').waitFor({ state: 'hidden' });
     await editor.keyboard.press('ControlOrMeta+Z');
     console.log(

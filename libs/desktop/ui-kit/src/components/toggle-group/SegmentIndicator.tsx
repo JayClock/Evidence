@@ -18,8 +18,9 @@ export function segmentPosition(
     (child) =>
       isValidElement<{ value: string }>(child) && child.props.value === value,
   );
-  if (index >= 0)
-    return { '--segment-count': items.length, '--segment-index': index };
+  return index >= 0
+    ? { '--segment-count': items.length, '--segment-index': index }
+    : undefined;
 }
 
 export function SegmentIndicator() {

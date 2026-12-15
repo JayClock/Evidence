@@ -1,9 +1,11 @@
+import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
 import {
+  checkMotionTokens,
   evaluateDocsDrift,
   extractNxCommandsFromMarkdown,
   extractVitePressSidebarLinks,
@@ -135,6 +137,30 @@ function sampleInputs() {
     matchCoverFiles,
   };
 }
+
+test('detects a motion token drifting from the design contract', () => {
+  const read = (file) =>
+    readFileSync(new URL(`../../${file}`, import.meta.url), 'utf8');
+  const design = read('DESIGN.md');
+  const css = read('apps/desktop/src/renderer/styles.css');
+  const { variables } = JSON.parse(read('docs/workbench.pen'));
+  assert.deepEqual(checkMotionTokens(design, css, variables), []);
+  assert.match(
+    checkMotionTokens(
+      design,
+      css.replace('--duration-flow: 1100ms', '--duration-flow: 1s'),
+      variables,
+    )[0],
+    /--duration-flow/,
+  );
+  assert.match(
+    checkMotionTokens(design, css, {
+      ...variables,
+      'motion-ease-exit': { type: 'string', value: 'linear' },
+    })[0],
+    /motion-ease-exit/,
+  );
+});
 
 test('passes when allowlist, frontmatter, Nx targets, covers, commands, mirrors, and sidebars align', () => {
   const errors = evaluateDocsDrift(sampleInputs());

@@ -102,7 +102,7 @@ motion:
     delay: 0ms
     timingFunction: linear
 date: 2026-12-15 17:28:56
-updated: 2026-12-15 17:46:07
+updated: 2026-12-15 18:16:09
 ---
 
 # Evidence Studio — DESIGN.md
@@ -264,17 +264,17 @@ Motion in Evidence Studio is **calm, fast, and strictly functional** — closer 
 | `state-change`      | `100ms`  | `0ms` | `ease-out`                   | Button hover/active fills, nav row highlights, focus rings, segmented lens pill slide, in-place status flips                                                                                                  |
 | `disclosure-expand` | `180ms`  | `0ms` | `cubic-bezier(0.2, 0, 0, 1)` | Story step accordion expand/collapse, inline `StepEngineeringXRay` reveal, `DeliveryPreflightBar` disclosure, `FlowNavigatorRail` context groups / `JourneyActs` / branch trees / `TriageInboxSection` expand |
 | `panel-toggle`      | `200ms`  | `0ms` | `cubic-bezier(0.2, 0, 0, 1)` | `FlowNavigatorRail` (`⌘B`) and `CompanionGraphPane` collapse/expand, `EditorAiComposer` upward dock expansion                                                                                                 |
-| `surface-enter`     | `240ms`  | `0ms` | `cubic-bezier(0.2, 0, 0, 1)` | `DeliverySheet` (`⌘E`) and `ChainDebugDrawer` right slide-in; `SettingsModal`, `DomainLedgerTable` (`⌘1`), `CommandPalette` (`⌘K`) entrance                                                                   |
-| `surface-exit`      | `160ms`  | `0ms` | `cubic-bezier(0.3, 0, 1, 1)` | All sheets, drawers, popovers, and modals dismissing (exits are ~30% faster than entrances and accelerate out)                                                                                                |
-| `flow-pulse`        | `1100ms` | `0ms` | `linear`                     | Sole permitted loop: dashed directional travel (`evidence-flow-travel`) on the currently active story edge in `CompanionGraphPane`                                                                            |
+| `surface-enter`     | `240ms`  | `0ms` | `cubic-bezier(0.2, 0, 0, 1)` | `DeliverySheet` (`⌘E`) and `ChainDebugDrawer` right slide-in; `SettingsModal` and ledger (`⌘1`) entrance                                                                                                      |
+| `surface-exit`      | `160ms`  | `0ms` | `cubic-bezier(0.3, 0, 1, 1)` | Sheets, drawers, popovers, and modals dismissing (exits are ~30% faster than entrances and accelerate out)                                                                                                    |
+| `flow-pulse`        | `1100ms` | `0ms` | `linear`                     | Directional travel on the active story edge; the only repeating motion besides loading indicators and skeletons                                                                                               |
 
 ### 7.2 What Moves vs. No-Motion Zones (Frequency Gate)
 
 - **Delight scales inversely with frequency**: Frequent modeling operations must feel immediate; only structural surface transitions carry travel.
 - **Strict No-Motion Zones (`0ms`)**:
   - Outer 3-column pane geometry during Business ↔ Engineering Lens toggle (`⇧D`) — **zero-shift**.
-  - Keyboard arrow navigation and filtering inside `CommandPalette` (`⌘K`), `FlowNavigatorRail`, and `DomainLedgerTable`.
-  - Direct-manipulation 4-color canvas pan, drag, and wheel zoom in `CompanionGraphPane`.
+  - `CommandPalette` (`⌘K`) opens, filters, navigates and closes instantly. Filtering and keyboard tree navigation in `FlowNavigatorRail` and `DomainLedgerTable` are also instant.
+  - Direct manipulation (canvas pan, drag, and zoom; pointer and keyboard splitter resizing).
   - Text selection, cursor focus, and inline numeric counter ticks (`tabular-nums`).
 - **Emerge from Trigger & Confirm In-Place**:
   - `EditorAiComposer` expands upward from its pinned bottom bar (`transform-origin: bottom`); modals enter with subtle scale (`0.98 → 1`, never `scale(0)`).
@@ -284,8 +284,8 @@ Motion in Evidence Studio is **calm, fast, and strictly functional** — closer 
 
 - **Asymmetric Easing**: Surfaces entering the viewport decelerate (`cubic-bezier(0.2, 0, 0, 1)`); surfaces leaving accelerate (`cubic-bezier(0.3, 0, 1, 1)`); in-place state transitions use `ease-out`.
 - **Interruptible by Default**: Reversing a sheet, drawer, or accordion mid-flight must smoothly reverse from its current frame — never snap, lock input, or replay from the start.
-- **Compositor-Only Properties**: Animate only `transform`, `opacity`, and color/border tokens (use `grid-template-rows: 0fr → 1fr` for height disclosures). **Never** use `transition: all` and **never** animate `width`, `height`, `top`, or `left`.
-- **Reduced Motion (`@media (prefers-reduced-motion: reduce)`)**: Preserve immediate state/color feedback (`<= 10ms`) while eliminating spatial translation, scale travel, and `flow-pulse` edge loops.
+- **Limit animated properties**: Prefer `transform` and `opacity` for spatial effects. Use color, border and subtle shadow for state feedback. Animate grid tracks only for disclosures (`0fr ↔ 1fr`) and explicit pane toggles. **Never** use `transition: all` and **never** animate `width`, `height`, `top`, or `left`.
+- **Reduced Motion (`@media (prefers-reduced-motion: reduce)`)**: Preserve immediate state and focus feedback. Spatial effects and loops opt in only under `prefers-reduced-motion: no-preference`; reduced mode shows their final states immediately.
 
 ---
 
@@ -321,11 +321,11 @@ Motion in Evidence Studio is **calm, fast, and strictly functional** — closer 
 ## 10. Agent Implementation & Sync Guide
 
 1. **CSS & Tailwind v4 (`apps/desktop/src/renderer/styles.css`)**: All semantic color and motion tokens live in `@theme static`. Domain 4-color tokens live in `libs/desktop/ui-kit/src/tokens/categoryVisuals.ts`; engineering canvas tokens live in `libs/desktop/ui-kit/src/tokens/dev-mode.css`.
-2. **Design Canvas (`docs/workbench.pen`)**: Every color variable in `GetVariables()` maps 1:1 to `--color-*` in `styles.css`.
+2. **Design Canvas (`docs/workbench.pen`)**: Semantic color variables map to `--color-*` in `styles.css`. `motion-duration-*-ms` uses numeric milliseconds; `motion-ease-*` stores the exact timing function.
    - Row 0: `00 · Design System & Tokens (DESIGN.md)`
    - Row 1 (`01a`–`01e`): Dashboard states & Create Project / Drop Overlay
    - Row 2 (`02a`–`02f`): Core Workbench Views (Business Lens, Engineering Lens, Delivery Sheet, Overlays, Domain Zoom, Variation Comparison)
    - Row 3 (`03a`–`03e`): Unified Settings (5 Tabs)
    - Row 4 (`04a`–`04f`): Core Feature State Specs
-3. **Motion Reference Prototype (`docs/workbench-motion-prototype.html`)**: Interactive single-file reference implementing every `motion.*` token, No-Motion Zone, interruptible sheet/modal transition, and `prefers-reduced-motion` fallback.
+3. **Verification**: `workspace:docs-check` compares the motion contract in this file, renderer CSS and Pencil. `workspace:desktop-motion-check` rejects legacy motion classes. Packaged Chromium smoke tests run both motion preferences.
 4. **Sync Rule**: When updating a visual or motion token, update `DESIGN.md`, `styles.css` (or `categoryVisuals.ts` / `dev-mode.css`), and `docs/workbench.pen` variables together.

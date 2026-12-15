@@ -254,7 +254,9 @@ it('drops a document anywhere to load it, without creating a project', async () 
   fireEvent.drop(window, { dataTransfer });
   expect(await screen.findByText('已载入原文：terms.md')).toBeVisible();
   expect(screen.getByRole('textbox', { name: '业务原文' })).toHaveValue(source);
-  expect(screen.queryByText('放下业务文档或项目目录')).not.toBeInTheDocument();
+  expect(
+    screen.getByText('放下业务文档或项目目录').closest('[role="status"]'),
+  ).toHaveAttribute('aria-hidden', 'true');
   expect(api.calls.create).toEqual([]);
 });
 

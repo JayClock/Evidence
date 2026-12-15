@@ -19,8 +19,19 @@
         "nxProjectGraph",
         "{workspaceRoot}/**/*.md",
         "{workspaceRoot}/tools/docs/check-docs-drift.mjs",
+        "{workspaceRoot}/apps/desktop/src/renderer/styles.css",
+        "{workspaceRoot}/docs/workbench.pen",
         "{workspaceRoot}/tools/architecture/check-c4-drift.mjs",
         { "runtime": "git ls-files --cached --others --exclude-standard -z" }
+      ]
+    },
+    "desktop-motion-check": {
+      "command": "node tools/eslint/check-desktop-motion.mjs && node --test tools/eslint/check-desktop-motion.spec.mjs",
+      "cache": true,
+      "inputs": [
+        "{workspaceRoot}/apps/desktop/src/renderer/**/*",
+        "{workspaceRoot}/libs/desktop/**/src/**/*",
+        "{workspaceRoot}/tools/eslint/check-desktop-motion*.mjs"
       ]
     },
     "boundaries-drill": {

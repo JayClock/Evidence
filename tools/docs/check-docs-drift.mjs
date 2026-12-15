@@ -2,13 +2,14 @@
 /**
  * Anti-drift validator for Evidence documentation (`apps/docs/` & `libs/`).
  *
- * Enforces six offline deterministic checks:
+ * Enforces seven offline deterministic checks:
  *  1. Directory allowlist for markdown files across the repository.
  *  2. Unified YAML Frontmatter schema and per-section matrix.
  *  3. Nx project & target liveness against the live Nx graph.
  *  4. `covers` file/glob liveness against repository files.
  *  5. Fenced code block `nx` command liveness against the live Nx graph.
  *  6. Bilingual (`zh`/`en`) mirror parity and VitePress sidebar registration.
+ *  7. Design motion tokens agree across DESIGN.md, renderer CSS and Pencil.
  */
 import { execFileSync } from 'node:child_process';
 import {
@@ -55,6 +56,7 @@ const ROOT_ALLOWED_MD = new Set([
   'CODE_OF_CONDUCT.md',
   'CONTRIBUTING.en.md',
   'CONTRIBUTING.md',
+  'DESIGN.md',
   'ENVIRONMENT.md',
   'README.en.md',
   'README.md',
@@ -777,6 +779,73 @@ function collectRepoMarkdownPaths(rootDir) {
   return [...paths].sort();
 }
 
+const motionTokens = {
+  'state-change': ['state', 'state'],
+  'disclosure-expand': ['disclosure', 'enter'],
+  'panel-toggle': ['panel', 'enter'],
+  'surface-enter': ['enter', 'enter'],
+  'surface-exit': ['exit', 'exit'],
+  'flow-pulse': ['flow', 'flow'],
+};
+
+export function checkMotionTokens(design, css, pencilVariables) {
+  const frontmatter = /^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/.exec(
+    design,
+  )?.[1];
+  const yaml = frontmatter && parseDocument(frontmatter);
+  if (!yaml || yaml.errors.length)
+    return ['DESIGN.md: invalid YAML frontmatter.'];
+  const theme = /@theme static\s*\{/.exec(css);
+  // Use the first declaration (the theme), not a reduced-motion override.
+  const valueOf = (name) =>
+    theme &&
+    new RegExp(`--${name}\\s*:\\s*([^;]+);`)
+      .exec(css.slice(theme.index))?.[1]
+      .trim();
+  const normalize = (value) =>
+    typeof value === 'string' ? value.replace(/\s+/g, '') : value;
+  const errors = [];
+  for (const [token, [duration, ease]] of Object.entries(motionTokens)) {
+    const value = yaml.getIn(['motion', token]);
+    const ms = value?.get?.('duration');
+    const curve = value?.get?.('timingFunction');
+    if (
+      !/^\d+ms$/.test(ms ?? '') ||
+      value?.get?.('delay') !== '0ms' ||
+      typeof curve !== 'string'
+    ) {
+      errors.push(
+        `DESIGN.md: motion.${token} needs duration, 0ms delay and timingFunction.`,
+      );
+      continue;
+    }
+    for (const [name, expected] of [
+      [`duration-${duration}`, ms],
+      [`ease-${ease}`, curve],
+    ]) {
+      if (normalize(valueOf(name)) !== normalize(expected))
+        errors.push(
+          `styles.css: --${name} must match DESIGN.md motion.${token} (${expected}).`,
+        );
+      const pen =
+        pencilVariables?.[
+          `motion-${name}${name.startsWith('duration-') ? '-ms' : ''}`
+        ];
+      if (
+        name.startsWith('duration-')
+          ? pen?.type !== 'number' ||
+            pen.value !== Number.parseInt(expected, 10)
+          : pen?.type !== 'string' ||
+            normalize(pen.value) !== normalize(expected)
+      )
+        errors.push(
+          `workbench.pen: motion-${name} must match DESIGN.md motion.${token} (${expected}).`,
+        );
+    }
+  }
+  return [...new Set(errors)];
+}
+
 /** Run the full offline documentation anti-drift check on `rootDir`. */
 export async function runDocsDriftCheck(rootDir, { nxGraphFile } = {}) {
   const configAbs = path.join(rootDir, VITEPRESS_CONFIG_PATH);
@@ -818,7 +887,7 @@ export async function runDocsDriftCheck(rootDir, { nxGraphFile } = {}) {
     });
   };
 
-  return evaluateDocsDrift({
+  const errors = evaluateDocsDrift({
     nxGraph,
     repoMarkdownPaths,
     docPages,
@@ -826,6 +895,17 @@ export async function runDocsDriftCheck(rootDir, { nxGraphFile } = {}) {
     sidebarLinks,
     matchCoverFiles,
   });
+  if (repoMarkdownPaths.includes('DESIGN.md')) {
+    const read = (file) => readFileSync(path.join(rootDir, file), 'utf8');
+    errors.push(
+      ...checkMotionTokens(
+        read('DESIGN.md'),
+        read('apps/desktop/src/renderer/styles.css'),
+        JSON.parse(read('docs/workbench.pen')).variables,
+      ),
+    );
+  }
+  return errors;
 }
 
 async function main() {
