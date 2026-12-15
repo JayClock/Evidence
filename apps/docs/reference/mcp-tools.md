@@ -60,7 +60,11 @@ covers:
 
 实体引用接受业务键或 UUID，模型以 UUID 保存引用。用 `get_modeling_bootstrap_context` 一次读取当前选区、模型摘要以及 `businessBrief` 对应的范式。`get_focus_context` 省略 `target` 或传 `null` 时读取当前焦点。显式目标只传一项：`target.kind` 为 `entities`、`relationship`、`gap_slot` 或 `story_review`，分别携带 `nodeRefs`、`edgeRef`、`gapSlotFocus` 或 `storyReviewFocus`。例如 `{"target":{"kind":"entities","nodeRefs":["contract.procurement"]}}`。
 
-用 `grow_contract` 建立渠道和合同，`signedFromProposalRef` 连接终局方案与合同。用 `grow_fulfillment` 同批写入履约对、完成规则与已确认的违约救济。自研聚合使用 `grow_domain`。主干建立后，用 `trace_evidence` 从现有凭证一次补齐上游引用、支撑凭证、边界能力、`keyDataSources` 和派生规则。用 `upsert_stories` 一次提交故事、演练数据、旅程、假设与争议举证。这五个写工具返回 `sensorBlockers` 摘要。
+用 `grow_contract` 建立渠道和合同，`signedFromProposalRef` 连接终局方案与合同。用 `grow_fulfillment` 同批写入履约对、完成规则与已确认的违约救济：内嵌履约对先写 `result`，再写 `request`。`result.kind` 为 `confirmation` 时，可省略 `request.responsibleRoleRef`，由根合同推得对端；为 `proof_role` 时仍须显式指定请求角色。用 `breachOutcomes` 从正常 `requestRef` 衍生违约处置。
+
+用 `trace_evidence` 从现有凭证追溯请求、前序确认、支撑凭证、边界能力与字段来源。`supportingEvidences[].anchorRef` 可在同一批中覆盖默认锚点，`completionRules` 可为请求绑定完成判断。已经显式连线的支撑凭证不再自动挂到锚点；如果两条边都需要，记得在锚点的 `tracesTo` 中也声明引用。
+
+自研聚合使用 `grow_domain`。用 `upsert_stories` 一次提交故事、演练数据、旅程、假设与争议举证。首条故事如用到合同或渠道的领域标的，在 `fixtures` 中预置，并让相关步骤在 `basedOn` 引用该 fixture 的 ID。这五个写工具返回 `sensorBlockers` 摘要。
 
 通用编辑使用数组。以下 `upsert_entities` 入参在一次事务内修改单张报价单的名称和备注。
 
