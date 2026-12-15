@@ -231,7 +231,6 @@ const networkEdge = z.discriminatedUnion('layer', [
 export const apiProjectionSchema = z
   .strictObject({
     apiId: nonempty,
-    mode: z.literal('draft'),
     modelId: text,
     modelName: text,
     routes: z.array(route),

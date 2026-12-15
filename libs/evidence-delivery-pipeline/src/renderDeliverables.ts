@@ -2,10 +2,16 @@ import {
   type openWorkspace,
   type ResolvedWorkspaceConfig,
 } from '@evidence/model-io';
-import { projectModelStories } from '@evidence/model-core';
+import {
+  pendingAssumptionsOf,
+  projectModelStories,
+} from '@evidence/model-core';
 import { renderStoryReports } from './storyReferences.js';
 import { readWorkspaceDeliverableInputs } from './workspaceConfig.js';
-import type { DomainModelDocument } from '@evidence/schema';
+import {
+  prettyCanonicalJson,
+  type DomainModelDocument,
+} from '@evidence/schema';
 import {
   buildDelivery,
   protectStoryRemovals,
@@ -140,19 +146,25 @@ export async function renderDeliverables(
       : delivery.openapi;
   const split = splitOpenApiContract(contract);
   if (!previewsOnly) await assertOpenApiContract(split.files);
+  const pendingAssumptions = pendingAssumptionsOf(model);
   const releaseFiles = options.openapi
     ? Object.fromEntries(
-        releaseFilesOf(delivery, split).map(({ path, content }) => [
-          path,
-          content,
-        ]),
+        [
+          ...releaseFilesOf(delivery, split),
+          {
+            path: 'delivery-status.json',
+            content: prettyCanonicalJson({
+              status: 'synced',
+              modelId: delivery.modelId,
+              modelDigest: delivery.digests.model,
+              issues: delivery.diagnostics,
+              pendingAssumptions,
+            }),
+          },
+        ].map(({ path, content }) => [path, content]),
       )
     : {};
-  const heldForReview = projection.incompleteStories.some(
-    ({ frontierCategory }) =>
-      frontierCategory === 'assumption' || frontierCategory === 'hardening',
-  );
-  if (options.tests && (projection.flows.length || !heldForReview))
+  if (options.tests)
     Object.assign(
       files,
       renderAcceptanceSuite(projection, {
@@ -166,22 +178,17 @@ export async function renderDeliverables(
     ...projection.partialStories,
     ...projection.incompleteStories,
   ]) {
-    const state =
-      story.frontierCategory === 'assumption'
-        ? '待拍板'
-        : story.frontierCategory === 'hardening'
-          ? '待契约硬化'
-          : '待补齐';
     warnings.push({
       severity: 'warning',
       code: 'STORY_ACCEPTANCE_FRONTIER',
       targetRef: story.storyId,
-      message: `${story.storyId}: 已生成 ${story.compiledPrefixLength}/${story.totalSteps} 步；第 ${story.frontierStepSequence} 步${state}：${story.steps[story.compiledPrefixLength]?.ownGaps.map(({ message }) => message).join('；')}`,
+      message: `${story.storyId}: 已生成 ${story.compiledPrefixLength}/${story.totalSteps} 步；第 ${story.frontierStepSequence} 步待补齐：${story.steps[story.compiledPrefixLength]?.ownGaps.map(({ message }) => message).join('；')}`,
     });
   }
   return {
     files,
     releaseFiles,
+    pendingAssumptions,
     storyFiles: options.openapi
       ? renderStoryReports(
           model,

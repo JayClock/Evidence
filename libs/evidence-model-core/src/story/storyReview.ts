@@ -17,6 +17,27 @@ export type StepHardeningStatus =
 export const isBlockingAssumption = ({ impact, status }: Assumption) =>
   impact === 'high' && status === 'ai_assumed';
 
+export function pendingAssumptionsOf(model: DomainModelDocument) {
+  return (model.assumptions ?? [])
+    .filter(({ status }) => status === 'ai_assumed')
+    .map(({ id, summary, impact, targetRefs }) => ({
+      id,
+      summary,
+      impact,
+      storyIds: [
+        ...new Set([
+          ...targetRefs.map(({ storyId }) => storyId),
+          ...model.stories
+            .filter(({ assumptionRefs }) => assumptionRefs?.includes(id))
+            .map(({ id }) => id),
+        ]),
+      ].sort(),
+    }))
+    .sort((a, b) => a.id.localeCompare(b.id));
+}
+
+export type PendingAssumption = ReturnType<typeof pendingAssumptionsOf>[number];
+
 /** Indexes the review records against authored facts, before journey expansion. */
 export function indexStoryReview(
   model: DomainModelDocument,

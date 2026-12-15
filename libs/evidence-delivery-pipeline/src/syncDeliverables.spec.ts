@@ -18,10 +18,6 @@ import {
 } from '@evidence/model-io';
 import { createEmptyDomainModel, type Assumption } from '@evidence/schema';
 import {
-  computeSubgraphDependencyClosure,
-  indexStoryReview,
-} from '@evidence/model-core';
-import {
   commitWorkspaceDeliverables,
   planWorkspaceDeliverables,
   verifyWorkspaceDeliverables,
@@ -83,7 +79,10 @@ it.each([1, 2])(
       openapi: true,
       tests: true,
     });
-    const release = Object.values(partial.releaseFiles ?? {}).join('\n');
+    const release = Object.entries(partial.releaseFiles ?? {})
+      .filter(([file]) => file !== 'delivery-status.json')
+      .map(([, content]) => content)
+      .join('\n');
     expect(release).toContain(`"signed_at": "${story.steps[0]!.asOf}"`);
     const acceptance = partial.acceptanceFiles!;
     const requests = Object.entries(acceptance)
@@ -108,7 +107,7 @@ it.each([1, 2])(
   },
 );
 
-it('publishes the approved prefix without serializing the review ledger into OpenAPI or Bruno', async () => {
+it('publishes all steps with pending assumptions without serializing the review ledger into OpenAPI or Bruno', async () => {
   const { document } = await readFixture();
   const story = document.stories[0]!;
   const [first, second] = story.steps;
@@ -156,37 +155,44 @@ it('publishes the approved prefix without serializing the review ledger into Ope
       openapi: true,
       tests: true,
     });
-  expect((await plan()).warnings).toContainEqual(
-    expect.objectContaining({
-      code: 'STORY_ACCEPTANCE_FRONTIER',
-      message: expect.stringContaining('待拍板'),
-    }),
-  );
-  firstDecision.status = 'user_confirmed';
-  expect((await plan()).warnings).toContainEqual(
-    expect.objectContaining({
-      code: 'STORY_ACCEPTANCE_FRONTIER',
-      message: expect.stringContaining('待契约硬化'),
-    }),
-  );
-  story.deliveryRevisions = {
-    [first!.id]: computeSubgraphDependencyClosure(
-      indexStoryReview(document),
-      story.id,
-      first!.id,
-    )!.revision,
-  };
+  const deadline = document.entities
+    .find(({ id }) => id === second!.workObjectRef)!
+    .attributes!.find(({ timeRole }) => timeRole === 'deadline')!;
+  deadline.keyData = true;
+  delete deadline.source;
   const partial = await plan();
-  const release = Object.values(partial.releaseFiles ?? {}).join('\n');
+  expect(partial.stats?.stepCount).toBeGreaterThanOrEqual(story.steps.length);
+  const expectedPending = document.assumptions.map(
+    ({ id, summary, impact }) => ({
+      id,
+      summary,
+      impact,
+      storyIds: [story.id],
+    }),
+  );
+  expect(partial.pendingAssumptions).toEqual(expectedPending);
+  expect(await commitWorkspaceDeliverables(workspace, partial)).toBe(true);
+  expect(
+    JSON.parse(
+      await readFile(
+        path.join(workspace.release, 'delivery-status.json'),
+        'utf8',
+      ),
+    ).pendingAssumptions,
+  ).toEqual(expectedPending);
+  const release = Object.entries(partial.releaseFiles ?? {})
+    .filter(([file]) => file !== 'delivery-status.json')
+    .map(([, content]) => content)
+    .join('\n');
   const requests = Object.entries(partial.acceptanceFiles ?? {})
     .filter(([file]) => file.startsWith('00-smoke/') && file.endsWith('.bru'))
     .map(([, content]) => content)
     .join('\n');
   for (const content of [release, requests]) {
     expect(content).toContain(`${story.id}#${first!.id}`);
-    expect(content).not.toContain(`${story.id}#${second!.id}`);
+    expect(content).toContain(`${story.id}#${second!.id}`);
     expect(content).not.toMatch(
-      /private-review-summary|private-dispute-title|assumption\.first|deliveryRevisions/,
+      /private-review-summary|private-dispute-title|assumption\.first/,
     );
   }
 });

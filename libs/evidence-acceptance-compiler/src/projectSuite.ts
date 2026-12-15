@@ -23,7 +23,7 @@ import {
   type DeliveryContract,
   type DeliveryRoute,
 } from '@evidence/api/delivery';
-import { createDomainGraph, indexStoryReview } from '@evidence/model-core';
+import { createDomainGraph } from '@evidence/model-core';
 import {
   createFulfillmentRuntime,
   type FulfillmentRuntime,
@@ -244,7 +244,6 @@ export function projectAcceptanceTests(
     ]),
   );
   const graph = createDomainGraph(model);
-  const review = indexStoryReview(model, graph);
   const validatePrefixStep = isolatePrefixes
     ? prefixValidation(graph, validation.issues)
     : undefined;
@@ -315,7 +314,6 @@ export function projectAcceptanceTests(
         invalidAttributes,
         (entityId) => readRoutes.has(entityId),
         graph,
-        review,
         missingDomain
           ? (step) =>
               step === flow.steps[0]

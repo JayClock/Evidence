@@ -126,7 +126,6 @@ function projectRoutes(
   const projection: EvidenceApiSnapshot = {
     ...delivery,
     apiId: 'default-api',
-    mode: 'draft',
     diagnostics: sorted,
     digests: {
       model: index.modelDigest,

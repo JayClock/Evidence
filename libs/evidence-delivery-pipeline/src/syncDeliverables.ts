@@ -21,6 +21,7 @@ import {
   prettyCanonicalJson,
   type DomainModelDocument,
 } from '@evidence/schema';
+import { pendingAssumptionsOf } from '@evidence/model-core';
 import { renderGithubWorkflows } from './githubWorkflows.js';
 import { renderDeliverables } from './renderDeliverables.js';
 import {
@@ -76,6 +77,7 @@ export interface WorkspaceDeliverablesPlan {
   agentEntryBlock?: string;
   effectiveConfig: Inputs['effectiveConfig'];
   warnings: Rendered['warnings'];
+  pendingAssumptions: Rendered['pendingAssumptions'];
   stats?: Pick<
     Rendered,
     | 'endpointCount'
@@ -167,6 +169,8 @@ export async function planWorkspaceDeliverables(
       workspaceMetadata && agentsMd ? rendered?.agentsEntryBlock : undefined,
     effectiveConfig,
     warnings: rendered?.warnings ?? [],
+    pendingAssumptions:
+      rendered?.pendingAssumptions ?? pendingAssumptionsOf(document),
     stats: rendered && {
       endpointCount: rendered.endpointCount,
       flowCount: rendered.flowCount,

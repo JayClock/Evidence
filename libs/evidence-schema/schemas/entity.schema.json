@@ -1834,7 +1834,6 @@
                 }
               },
               "idempotency": {
-                "default": "none",
                 "type": "string",
                 "enum": [
                   "none",

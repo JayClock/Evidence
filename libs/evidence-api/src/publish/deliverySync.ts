@@ -24,7 +24,6 @@ function deliveryFiles(
       'manifest.json',
       canonicalJson({
         modelId: plan.modelId,
-        mode: 'draft',
         outputs: Object.fromEntries(
           plan.files.map(({ path: file, content }) => [
             file,
@@ -40,8 +39,7 @@ function deliveryFiles(
       modelId: plan.modelId,
       modelDigest: plan.modelDigest,
       ...(sourceKey === undefined ? {} : { sourceKey }),
-      mode: 'draft',
-      releaseAuthorized: false,
+      pendingAssumptions: plan.pendingAssumptions ?? [],
       status: plan.status,
       issues: plan.issues,
     }),
@@ -73,7 +71,7 @@ function checkOwner(
     );
 }
 
-// Remove only files recorded in this model's previous draft manifest.
+// Remove only files recorded in this model's previous manifest.
 function obsoleteFiles(
   readRegular: ReadRegular,
   plan: DeliveryPlan,
@@ -88,7 +86,7 @@ function obsoleteFiles(
   };
   if (previous.modelId !== plan.modelId)
     throw new Error(
-      'DELIVERY_MODEL_MISMATCH: draft manifest belongs to another model',
+      'DELIVERY_MODEL_MISMATCH: manifest belongs to another model',
     );
   return Object.entries(previous.outputs ?? {}).flatMap(([relative, entry]) => {
     const legacy =

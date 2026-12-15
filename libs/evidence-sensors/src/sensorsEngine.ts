@@ -96,9 +96,7 @@ export const createSensorsEngine = ({
       .filter(
         (issue) =>
           (issue.source === 'audit_api' ||
-            issue.code === 'STORY_ACCEPTANCE_FRONTIER' ||
-            issue.code === 'ASSUMPTION_UNRESOLVED' ||
-            issue.code === 'STORY_HARDENING_REQUIRED') &&
+            issue.code === 'STORY_ACCEPTANCE_FRONTIER') &&
           (issue.severity === 'block' ||
             (issue.severity === 'warn' &&
               !API_NETWORK_DIAGNOSTIC_CODES.some(

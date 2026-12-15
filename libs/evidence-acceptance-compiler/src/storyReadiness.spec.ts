@@ -4,11 +4,7 @@ import {
   buildDeliveryRoutes,
 } from '@evidence/api/delivery';
 import { createAcceptanceModel } from '@evidence/api/testing';
-import {
-  computeSubgraphDependencyClosure,
-  createDomainGraph,
-  indexStoryReview,
-} from '@evidence/model-core';
+import { createDomainGraph } from '@evidence/model-core';
 import { projectCompiledExample } from './compiledExamples.js';
 import { projectAcceptanceTests } from './projectSuite.js';
 import { AcceptanceCompileError } from './storyCompiler.js';
@@ -319,7 +315,7 @@ it('keeps zero-prefix and partial stories from blocking independent ready storie
   ).toEqual(['partial', ready.id].sort());
 });
 
-it('holds the affected prefix through approval and reopening until its revision is validated', () => {
+it('compiles the full story before and after an assumption is confirmed', () => {
   const model = createAcceptanceModel();
   const story = model.stories[0]!;
   const target = story.steps[1]!;
@@ -341,36 +337,12 @@ it('holds the affected prefix through approval and reopening until its revision 
   const readiness = () =>
     projectAcceptanceTests(model, undefined, story.id).storyReadiness[0]!;
   expect(readiness()).toMatchObject({
-    compiledPrefixLength: 1,
-    frontierCategory: 'assumption',
+    compiledPrefixLength: 3,
+    fullyReady: true,
   });
-  expect(readiness().steps[1]?.ownGaps).toContainEqual(
-    expect.objectContaining({ assumptionId: assumption.id }),
-  );
   assumption.status = 'user_confirmed';
-  expect(readiness()).toMatchObject({
-    compiledPrefixLength: 1,
-    frontierCategory: 'hardening',
-  });
-  const index = indexStoryReview(model);
-  story.deliveryRevisions = Object.fromEntries(
-    story.steps.map((step) => [
-      step.id,
-      computeSubgraphDependencyClosure(index, story.id, step.id)!.revision,
-    ]),
-  );
   expect(readiness()).toMatchObject({
     compiledPrefixLength: 3,
     fullyReady: true,
   });
-  assumption.currentChoice = '发货数量';
-  expect(readiness()).toMatchObject({
-    compiledPrefixLength: 1,
-    frontierCategory: 'hardening',
-  });
-  expect(
-    readiness()
-      .steps.slice(1)
-      .map(({ hardeningStatus }) => hardeningStatus),
-  ).toEqual(['stale', 'stale']);
 });

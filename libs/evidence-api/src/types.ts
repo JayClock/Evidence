@@ -9,6 +9,4 @@ export interface EvidenceApiSnapshot extends ModelDelivery {
     model: string;
     checkReport?: string;
   };
-  /** A projection is an authoring artifact, never a claim of release readiness. */
-  mode: 'draft';
 }

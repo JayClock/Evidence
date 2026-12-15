@@ -92,18 +92,10 @@ describe('runNativeKeyDataAudit', () => {
       counts: {
         'contract-term': 3,
         derived: 3,
-        'needs-decision': 1,
-        'request-input': 2,
+        'request-input': 3,
         'result-fact': 5,
       },
-      needsDecision: [
-        {
-          contextRef: '96f16a76-8ee3-583d-a94a-b482dd97066e',
-          meaning: '订阅期内的访问时段截止时间',
-          path: 'f45d9ede-da69-50d9-82be-d21d4b6e70e7#expired_at',
-          valueType: 'timestamp',
-        },
-      ],
+      needsDecision: [],
       derived: [
         {
           path: 'b86e524f-0b1c-5b11-869f-565831880bf2#currency',
@@ -264,8 +256,8 @@ describe('runNativeSensors', () => {
     expect(outcome.report.unavailableSensors).toEqual([]);
     expect(outcome.report.keyDataSummary).toMatchObject({
       totalItems: 14,
-      decisionOwedCount: 1,
-      resolvedCount: 13,
+      decisionOwedCount: 0,
+      resolvedCount: 14,
     });
     expect(outcome).not.toHaveProperty('scenarioResults');
   });

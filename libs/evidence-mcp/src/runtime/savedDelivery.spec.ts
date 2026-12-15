@@ -16,7 +16,6 @@ const bundle = (): DeliveryBundle =>
       roleLabels: {},
     },
     apiId: 'procurement-api',
-    mode: 'draft',
     hypermedia: [],
     affordances: [],
     diagnostics: [],

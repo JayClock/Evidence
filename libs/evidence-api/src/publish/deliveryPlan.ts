@@ -3,7 +3,11 @@ import {
   type DeliveryProjectionPolicy,
   type DomainModelDocument,
 } from '@evidence/schema';
-import { digestOf } from '@evidence/model-core';
+import {
+  digestOf,
+  pendingAssumptionsOf,
+  type PendingAssumption,
+} from '@evidence/model-core';
 import {
   errorDiagnostic,
   hasErrors,
@@ -25,12 +29,13 @@ export type DeliveryPlan = {
   modelId: string;
   modelDigest: string;
   issues: readonly Diagnostic[];
+  pendingAssumptions?: readonly PendingAssumption[];
 } & (
   | { status: 'synced'; files: readonly DeliveryFile[] }
   | { status: 'blocked' }
 );
 
-/** A draft is one contract: any blocking diagnostic retains the last valid tree. */
+/** Delivery is one contract: any blocking diagnostic retains the last valid tree. */
 export async function planDelivery(
   input: DomainModelDocument,
   policy?: DeliveryProjectionPolicy,
@@ -38,12 +43,14 @@ export async function planDelivery(
 ): Promise<DeliveryPlan> {
   const modelId = input.manifest.id;
   let modelDigest = digestOf(input);
+  let pendingAssumptions: PendingAssumption[] = [];
   const diagnostics: Diagnostic[] = [];
   const blocked = (): DeliveryPlan => ({
     modelId,
     modelDigest,
     status: 'blocked',
     issues: normalizeDiagnostics(diagnostics),
+    pendingAssumptions,
   });
   const parsed = DomainModelDocumentSyntaxSchema.safeParse(input);
   if (!parsed.success) {
@@ -60,6 +67,7 @@ export async function planDelivery(
     return blocked();
   }
   const model = parsed.data;
+  pendingAssumptions = pendingAssumptionsOf(model);
   try {
     const index = loadModelFromDocument(model, { modelDigest }).index!;
     const { projection: snapshot } = buildProjection({
@@ -77,12 +85,13 @@ export async function planDelivery(
       modelDigest,
       status: 'synced',
       issues: normalizeDiagnostics(diagnostics),
+      pendingAssumptions,
       files,
     };
   } catch (error) {
     diagnostics.push(
       errorDiagnostic(
-        'API_DRAFT_INVALID',
+        'API_DELIVERY_INVALID',
         error instanceof Error ? error.message : String(error),
       ),
     );

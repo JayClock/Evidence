@@ -7,13 +7,29 @@ import type { DomainGraph } from '@evidence/model-core';
 import type { DeliveryField } from './fieldOrigin.js';
 
 export interface DeliveryCapabilityRequirement
-  extends Omit<CapabilityOperationAST, 'name'> {
+  extends Omit<CapabilityOperationAST, 'name' | 'idempotency'> {
+  idempotency: NonNullable<CapabilityOperationAST['idempotency']>;
   roleRef: string;
   roleKey: string;
   roleKind: 'domain' | 'third_party';
   operation: string;
   bindings: { attribute: string; output: string; required: boolean }[];
 }
+
+const upstreamErrors = [
+  {
+    code: 'UPSTREAM_BAD_GATEWAY',
+    label: '上游响应异常',
+    httpStatus: 502,
+    retryable: true,
+  },
+  {
+    code: 'UPSTREAM_UNAVAILABLE',
+    label: '上游暂不可用',
+    httpStatus: 503,
+    retryable: true,
+  },
+] as const;
 
 export function capabilityRequirements(
   graph: DomainGraph,
@@ -34,6 +50,23 @@ export function capabilityRequirements(
       );
       entry = {
         ...contract,
+        idempotency:
+          contract.idempotency ??
+          (role.kind === 'third_party' ? 'idempotency-key' : 'none'),
+        errors:
+          role.kind === 'third_party'
+            ? [
+                ...contract.errors,
+                ...upstreamErrors.filter(
+                  (fallback) =>
+                    !contract.errors.some(
+                      ({ httpStatus, code }) =>
+                        httpStatus === fallback.httpStatus ||
+                        code === fallback.code,
+                    ),
+                ),
+              ]
+            : contract.errors,
         operation: name,
         roleRef,
         roleKey: role.key,

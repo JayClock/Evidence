@@ -38,7 +38,7 @@ export const CapabilityOperationSchema = z
     inputs: z.array(CapabilityFieldSchema),
     outputs: z.array(CapabilityFieldSchema).min(1),
     errors: z.array(CapabilityErrorSchema).default([]),
-    idempotency: CapabilityIdempotencySchema.default('none'),
+    idempotency: CapabilityIdempotencySchema.optional(),
   })
   .strict();
 export type CapabilityOperationAST = z.infer<typeof CapabilityOperationSchema>;
