@@ -9,6 +9,8 @@ import {
   EntityIdSchema,
   isContextEntity,
   isEvidenceEntity,
+  isFulfillmentConfirmation,
+  isFulfillmentRequest,
   isPartyRole,
   isRoleEntity,
   type DomainModelDocument,
@@ -47,8 +49,16 @@ export interface CaseChecks {
     minExclusiveCollections?: number;
     minChainedConfirmations?: number;
     minSharedConfirmations?: number;
+    minSingletonPairs?: number;
+    minReceiptGuards?: number;
+    minTimeWindowRules?: number;
+    minBreachObligors?: number;
+    minCompensationPairs?: number;
+    minSubjectMatters?: number;
+    minBoundaryCapabilityOutputs?: number;
     minProofRoles?: number;
     minContractContexts?: number;
+    singleContract?: boolean;
     /** Length of a connected RFP-led dialogue, including its opening RFP. */
     minPreContractRounds?: number;
     minReadStoriesWithDenial?: number;
@@ -401,6 +411,108 @@ function fulfillmentTopologyIssues(
     minSharedConfirmations: () =>
       confirmations.filter(({ topologyKind }) => topologyKind === 'shared')
         .length,
+    minSingletonPairs: () => {
+      const singletonIds = new Set(
+        confirmations
+          .filter(({ topologyKind }) => topologyKind === 'exclusive_singleton')
+          .map(({ entity }) => entity.id),
+      );
+      return graph
+        .fulfillmentPairs()
+        .filter(
+          ({ confirmations, completionRules, confirmationRoles }) =>
+            completionRules.length > 0 &&
+            confirmationRoles.length === 0 &&
+            confirmations.length === 1 &&
+            singletonIds.has(confirmations[0]!.id),
+        ).length;
+    },
+    minReceiptGuards: () =>
+      graph
+        .rules()
+        .filter(
+          ({ kind, trigger, bindings }) =>
+            kind === 'precondition' &&
+            trigger?.event === 'before_emit' &&
+            isFulfillmentRequest(graph.getEntity(trigger.subjectRef)) &&
+            Object.values(bindings).some(
+              (binding) =>
+                'ref' in binding &&
+                isFulfillmentConfirmation(graph.getEntity(binding.ref)),
+            ),
+        ).length,
+    minTimeWindowRules: () =>
+      graph
+        .rules()
+        .filter(
+          ({ kind, bindings, expression }) =>
+            (kind === 'precondition' || kind === 'breach') &&
+            Object.entries(bindings).some(
+              ([alias, binding]) =>
+                'ref' in binding &&
+                graph
+                  .attributesOf(binding.ref)
+                  .some(
+                    ({ timeRole, name }) =>
+                      timeRole && expression.includes(`${alias}.${name}`),
+                  ),
+            ),
+        ).length,
+    minBreachObligors: () =>
+      new Set(
+        graph
+          .fulfillmentPairs()
+          .flatMap(({ obligorRoleRef, breachRules }) =>
+            obligorRoleRef && breachRules.length ? [obligorRoleRef] : [],
+          ),
+      ).size,
+    minCompensationPairs: () =>
+      new Set(
+        graph
+          .fulfillmentPairs()
+          .flatMap(({ request }) =>
+            graph
+              .breachOutcomesOf(request.id)
+              .flatMap((branch) =>
+                branch.kind === 'compensation_pair' &&
+                (branch.compensation.confirmations.length ||
+                  branch.compensation.confirmationRoles.length) &&
+                branch.compensation.completionRules.length
+                  ? [branch.compensation.request.id]
+                  : [],
+              ),
+          ),
+      ).size,
+    minSubjectMatters: () =>
+      new Set(
+        graph
+          .entities()
+          .flatMap(({ id }) =>
+            graph.subjectMattersOf(id).map((subject) => subject.id),
+          ),
+      ).size,
+    minBoundaryCapabilityOutputs: () =>
+      graph
+        .entities()
+        .filter(isEvidenceEntity)
+        .flatMap(({ attributes }) => attributes ?? [])
+        .filter(({ source, valueType }) => {
+          if (source?.kind !== 'capability-output') return false;
+          const role = graph.getEntity(source.roleRef);
+          return (
+            isRoleEntity(role) &&
+            role.kind === 'third_party' &&
+            role.capabilities?.some(
+              ({ name, outputs }) =>
+                name === source.operation &&
+                outputs.some(
+                  (output) =>
+                    output.name === source.output &&
+                    output.valueType === valueType,
+                ),
+            )
+          );
+        }).length,
     minProofRoles: () =>
       graph
         .entities()
@@ -421,10 +533,15 @@ function fulfillmentTopologyIssues(
         steps.some(({ deniedActorRefs }) => deniedActorRefs?.length),
       ).length,
   } satisfies Record<
-    Exclude<keyof typeof expected, 'requireSubjectMatterSnapshot'>,
+    Exclude<
+      keyof typeof expected,
+      'requireSubjectMatterSnapshot' | 'singleContract'
+    >,
     () => number
   >;
   const issues: string[] = [];
+  if (expected.singleContract && counts.minContractContexts() !== 1)
+    issues.push('singleContract: expected one rooted contract context');
   for (const key of Object.keys(counts) as (keyof typeof counts)[]) {
     const min = expected[key];
     if (min === undefined) continue;

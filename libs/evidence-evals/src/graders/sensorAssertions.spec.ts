@@ -500,6 +500,55 @@ it('grades contract roots, proof roles and authored denial examples', async () =
   );
 });
 
+it('grades homepage guards, time windows, remedies and gateway outputs on existing graphs', async () => {
+  const membership = await topologyFixture('video-vip-membership');
+  const deliveryChecks = {
+    minSingletonPairs: 1,
+    minReceiptGuards: 1,
+    minTimeWindowRules: 1,
+    minSubjectMatters: 1,
+    minBoundaryCapabilityOutputs: 1,
+  };
+  expect(gradeTopology(membership, deliveryChecks).pass).toBe(true);
+  const withoutRulesOrEdges = {
+    ...membership,
+    relationships: [],
+    rules: [],
+    entities: membership.entities.filter(
+      (entity) =>
+        !(entity.category === 'role' && entity.kind === 'third_party'),
+    ),
+  };
+  for (const key of Object.keys(deliveryChecks))
+    expect(gradeTopology(withoutRulesOrEdges, deliveryChecks).reason).toContain(
+      `${key}: 0 < 1`,
+    );
+  expect(gradeTopology(membership, { singleContract: true }).reason).toContain(
+    'singleContract',
+  );
+  expect(
+    gradeTopology(await topologyFixture(), { singleContract: true }).pass,
+  ).toBe(true);
+
+  const subscriptions = await topologyFixture('column-subscription');
+  const breachChecks = { minCompensationPairs: 1, minBreachObligors: 2 };
+  expect(gradeTopology(subscriptions, breachChecks).pass).toBe(true);
+  expect(
+    gradeTopology({ ...subscriptions, rules: [] }, breachChecks).reason,
+  ).toContain('minBreachObligors: 0 < 2');
+  expect(
+    gradeTopology(
+      {
+        ...subscriptions,
+        relationships: subscriptions.relationships.filter(
+          (edge) => edge.flowKind !== 'breach_compensation',
+        ),
+      },
+      breachChecks,
+    ).reason,
+  ).toContain('minCompensationPairs: 0 < 1');
+});
+
 it('counts connected negotiation rounds rather than parallel quotes', async () => {
   const document = await topologyFixture();
   const [rfp, proposal] = ['rfp.inquiry', 'proposal.quotation'].map(
@@ -704,10 +753,7 @@ it('grades the draft budgets and recognizes an inline check as checking the grow
 it('grades the trace benchmark from a real atomic write and rejects split or incomplete results', async () => {
   const cases = parse(
     await readFile(
-      new URL(
-        '../../promptfoo/cases/operator-consolidation.yaml',
-        import.meta.url,
-      ),
+      new URL('../../promptfoo/cases/clarification.yaml', import.meta.url),
       'utf8',
     ),
   ) as {

@@ -30,6 +30,12 @@
           "build"
         ]
       },
+      "eval-homepage": {
+        "command": "promptfoo eval -c libs/evidence-evals/promptfoo/homepage-presets.yaml --no-cache -o dist/evals/homepage-presets.json dist/evals/homepage-presets.html dist/evals/homepage-presets.csv",
+        "dependsOn": [
+          "build"
+        ]
+      },
       "eval-capability": {
         "command": "promptfoo eval -c libs/evidence-evals/promptfoo/capability.yaml -o dist/evals/capability.json dist/evals/capability.html dist/evals/capability.csv",
         "dependsOn": [

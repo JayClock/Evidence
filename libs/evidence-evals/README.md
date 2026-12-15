@@ -60,28 +60,13 @@ Add cases under `promptfoo/cases/`. The `request` and optional `material` form t
 
 The PR workflow compares base and head regression runs, including pass rate, pass^3, mean model tokens, mean latency and total cost. An increase above 20% in mean model tokens flags the comment. The base can predate the summary hook. Its raw trials supply the available metrics. A missing baseline or zero denominator leaves the percentage change unavailable. The workflow retains JSON and HTML artifacts. A lockfile-only change skips model calls unless it changes Pi or Promptfoo. On manual dispatch, select the suite to run.
 
-## Software subscription growth regression
+## Desktop homepage drafts
 
-Use the reference Pi model with a tool-capable profile. `EVIDENCE_PI_AGENT_DIR`, `EVIDENCE_EVAL_PROVIDER`, and `EVIDENCE_EVAL_MODEL` select the model. Supply its credentials through the Pi profile or `EVIDENCE_EVAL_API_KEY`. When the optional Langfuse credentials are present, the report includes the trace ID for the recorded turn.
+`pnpm nx run evidence-evals:eval-homepage` runs the six desktop preset briefs three times each. The suite checks draft topology in addition to the business rubric. `suiteSync.spec.ts` compares the case material verbatim to the desktop presets. Run only the software subscription baseline with `--filter-pattern '^HP01' --repeat 1`.
 
-```sh
-pnpm nx build evidence-evals
-pnpm exec promptfoo eval -c libs/evidence-evals/promptfoo/operator-consolidation.yaml \
-  --env-file .env --no-cache --no-share -o dist/evals/operator-consolidation.json
-```
+HP01 retains the growth sequence and performance gate from the original software subscription case, including at most six model generations, 135 seconds and 24,000 first-generation input tokens. These limits are gates, not previously achieved results. The original trace took 37 generations and 284.8 seconds; the latest recorded consolidated run took eight generations and 185.8 seconds and still had story acceptance gaps (trace `162d500894ed5a884a50fae9c13b0237`). Use the reference Pi profile when comparing its performance. When optional Langfuse credentials are configured, homepage reports include the first-turn trace ID.
 
-The OC01 case uses the business material from trace `aa84dd36660af7fc2fd389c6ef8f934c`. It checks the ordered contract, fulfillment, trace and story writes without a separate `mutate_rules` call, up to six model generations, 135 seconds end to end, at most 24,000 first-generation input tokens, and zero sensor loops or tool errors. The latency budget allows for variance on the reference model while still requiring over 52% less time than the original trace (37 generations, 284.8 seconds, 42,364 first-generation input tokens).
-
-The `OC02` case starts with an existing reconciliation record. It checks that one `trace_evidence` call saves the bank capability, supporting receipt, references, field sources, and derivation together. Run only this case by adding `--filter-pattern '^OC02'` to the command above.
-Observed with the `krill/gpt-6.2-sol` Pi profile on the same business material.
-
-| Run                                                | Model generations | Elapsed | First input tokens | Sensor loop | Rejected tools |
-| -------------------------------------------------- | ----------------: | ------: | -----------------: | ----------- | -------------: |
-| Original baseline                                  |                37 | 284.8 s |             42,364 | Yes         |     At least 1 |
-| Consolidated operators                             |                 6 | 176.2 s |             38,146 | No          |              0 |
-| Consolidated operators with initial tool selection |                 8 | 185.8 s |             16,725 | No          |              1 |
-
-The last run passed the initial input and sensor-loop checks. The model first referenced an undeclared field in the fulfillment write, then corrected the arguments. It completed the three growth stages and still reported story acceptance gaps. The full performance gate remains unmet. The last trace ID is `162d500894ed5a884a50fae9c13b0237`.
+OC02 now runs with the clarification cases in regression. It checks that one `trace_evidence` call saves the bank capability, supporting receipt, references, field sources and derivation together. Replay it with `pnpm evals:regression --filter-pattern '^OC02' --repeat 1`.
 
 ## Measuring the contribution of an instruction
 
