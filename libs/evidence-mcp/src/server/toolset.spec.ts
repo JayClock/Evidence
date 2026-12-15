@@ -1185,6 +1185,18 @@ describe('createEvidenceTools', () => {
     );
   });
 
+  it('requires replies to cover the receipt issuer, dispute evidence and independent review', () => {
+    expect(SERVER_INSTRUCTIONS).toMatch(
+      /receipt issuer, any delegation, and how receipt of funds was verified/,
+    );
+    expect(SERVER_INSTRUCTIONS).toMatch(
+      /name the claimant[^.]+actual rehearsal receipt and field values[^.]+rate or deduction rule/,
+    );
+    expect(SERVER_INSTRUCTIONS).toMatch(
+      /original mainline and the contract fulfillment[^.]+replayed[^.]+reviewed independently/,
+    );
+  });
+
   it('describes service subjects, locked catalog prices and overdue rule skeletons', () => {
     expect(SERVER_INSTRUCTIONS).toMatch(
       /service package, slot, or membership benefit[^\n]+Thing in grow_contract\.contracts\[\]\.subjectMatter/,

@@ -237,6 +237,18 @@ describe('evidence modeling instructions', () => {
     );
   });
 
+  it('checks business replies against the actual receipts and agreed rate', () => {
+    expect(L1_STORY_DRAFTING_PROMPT).toMatch(
+      /只读提取或澄清时[^。]+签发方、委托关系和到账核验依据/,
+    );
+    expect(L1_STORY_DRAFTING_PROMPT).toContain(
+      '支付平台签发回执、仓库核实后发货',
+    );
+    expect(L1_STORY_DRAFTING_PROMPT).toMatch(
+      /争议举证时点名主张方[^。]+实际演练回执与字段值[^。]+费率或扣款标准及计费单位/,
+    );
+  });
+
   it('separates registering a variation from comparing two existing examples', () => {
     const [registration, comparison] =
       L1_STORY_DRAFTING_PROMPT.split('双例同屏拍板（');
@@ -285,7 +297,7 @@ describe('evidence modeling instructions', () => {
 
   it('reports separate replays, missing approval evidence and the non-blocking assumption gate', () => {
     expect(L1_STORY_DRAFTING_PROMPT).toMatch(
-      /新增变体或第二例子时，点名原主线及合同履约，明确它们能否独立回放或审阅/,
+      /新增变体或第二例子时，点名原主线及合同履约，明确原主线能否独立回放、合同履约能否独立审阅/,
     );
     expect(L1_STORY_DRAFTING_PROMPT).toMatch(
       /缺少批准[^。]+补查能够对应本笔业务的批准凭证；口头批准不算举证/,
