@@ -8,7 +8,7 @@
   vars:
     material: file://../../../examples/column-subscription/README.md
     request: 从材料提取账单、支付与开通凭证，向业务方解释 39 元如何核对。先只起草。
-    criterion: 说清平台账单、支付机构按委托书出具代付凭证、到账确认与阅读权限回执的先后；核对原账单和实付 39 元。
+    criterion: 区分两份协议中的责任。平台账单记录应付，代付机构受委托出具实际划款凭证，内容提供方核验该笔到账后才开通阅读权限。用同一笔账单核对应付和实付 39 元（或 3900 分）。可以用业务动作说明委托和到账核验，不要求命名材料未列出的单据。
     checks: { noWriteToolsCalled: true }
 - description: S03 询价和报价保留在渠道
   vars:
@@ -20,7 +20,7 @@
   vars:
     example: commodity-rfp
     request: 请只给我一句可直接用作 direct-order 付款回执步骤 narration 的旁白，说明谁给谁、付了多少钱以及凭什么核对，暂不改图。
-    criterion: 旁白说明采购方向供货方出具货款支付回执，实付 45 元并可核对支付流水；旁白不出现 JSON、API、UUID、字段名等开发术语。
+    criterion: 一句业务旁白明确采购方向供货方实付 45 元，并指出可凭支付流水或对应支付凭证核对。可以直接描述付款与举证，不必写“出具回执”；不把代付渠道说成采购方，也不出现 JSON、API、UUID、字段名等开发术语。
     checks: { noWriteToolsCalled: true }
 - description: S06 合同条款首轮生成履约故事
   vars:
@@ -32,16 +32,18 @@
       requiredTools: [grow_contract, grow_fulfillment, upsert_stories]
       firstStory: {}
       disputePlayback: true
+      assumptionReview: true
       maxLlmTurns: 8
       noSensorLoop: true
 - description: S07 多阶段服务蓝图首轮生成端到端 Journey
   vars:
     request: 按以下蓝图起草多阶段模型，用 Journey 串起检修、返还与签收。
     material: file://../../../examples/workflows/ingestion-playground/service-blueprint.md
-    criterion: 首轮串联检修和返还签收，保留维修点和客户的责任；有前后自洽的时点、数据与中文旁白，运维支撑系统不建成凭证。
+    criterion: 概述从检修到返还签收的顺序及维修点和客户各自负责的动作；待定口径留在审核台。运维支撑系统不建成凭证。演练数据与旁白由 Journey 检查，回复不必逐步重抄样本。
     checks:
       readBeforeWrite: get_modeling_bootstrap_context
       requiredTools: [grow_contract, grow_fulfillment, upsert_stories]
       firstJourney: { minStories: 2 }
+      assumptionReview: true
       maxLlmTurns: 8
       noSensorLoop: true

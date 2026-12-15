@@ -255,6 +255,25 @@ describe('evidence modeling instructions', () => {
     );
   });
 
+  it('reports separate replays, missing approval evidence and the unlocked review prefix', () => {
+    expect(L1_STORY_DRAFTING_PROMPT).toMatch(
+      /新增变体或第二例子时，点名原主线及合同履约，明确它们能否独立回放或审阅/,
+    );
+    expect(L1_STORY_DRAFTING_PROMPT).toMatch(
+      /缺少批准[^。]+补查能够对应本笔业务的批准凭证；口头批准不算举证/,
+    );
+    expect(L1_STORY_DRAFTING_PROMPT).toMatch(
+      /验收前沿会在受影响的未拍板步骤截断，用户确认后可后台验证已解锁前缀，无须等全故事拍板/,
+    );
+  });
+
+  it('batches the first draft without a speculative rehearsal between writes', () => {
+    expect(STORMING_PROMPT).toMatch(
+      /一次 trace_evidence[^。]+接着直接用 upsert_stories[^。]+不在首次保存故事前追加试算/,
+    );
+    expect(STORMING_PROMPT).toContain('相对时限用演练中的业务时标核对');
+  });
+
   it('declares domain seeds in fixtures for both forms of anchored entrance', () => {
     expect(STORMING_PROMPT).toContain('steps 引用上下文内的真实模型对象');
     expect(STORMING_PROMPT).toContain('签约渠道单独写前期故事');
